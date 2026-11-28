@@ -2,7 +2,7 @@
   "last_successful_delivery_kst": "2026-11-27T01:01:54+09:00",
   "telegram_message_id": 575,
   "bot_username": "khs88798879887988798879_bot",
-  "updated_at_kst": "2026-11-28T13:58:55+09:00",
+  "updated_at_kst": "2026-11-28T23:31:05+09:00",
   "monitoring_model": "topic_event_official_state_change_v2",
   "official_signature": "{\"cpu_gb\": [1536], \"module_gb\": [], \"rack_tb\": [54.0], \"slots\": []}",
   "official_capacity": {
@@ -22,7 +22,9 @@
   "evidence_ids": [],
   "fresh_hours": 96,
   "errors": [
-    "Supermicro 공식 사양 미확인: ValueError: 모델 또는 CPU당 기본 구성 원문 확인 불가"
+    "Supermicro 공식 사양 미확인: ValueError: 모델 또는 CPU당 기본 구성 원문 확인 불가",
+    "뉴스 조회 실패 en: HTTPError: HTTP Error 429: Too Many Requests",
+    "뉴스 조회 실패 en: HTTPError: HTTP Error 429: Too Many Requests"
   ],
   "verified_topic_states_now": 1,
   "new_topic_state_changes": 0
