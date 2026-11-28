@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-11-28T10:50:56.357725+00:00",
+  "updated_at": "2026-11-28T18:53:45.278281+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1068,35 +1068,21 @@
     "d87fc3938d767ed4972ef8c3ebf977f71861d63c88426e390f9896712131aff3",
     "23d07c86c372cc50859f1eef0e514746bfae9406e9785ef4d5bec25b3ccd0fde",
     "0daadaaa595315fe7ff3b21ffc34fb234d3b138f1afb0c7229921d951bd2c27f",
-    "e3933b8fe6a99be48f283d6d001634729edc18268407ea6be58463a1125281b5"
+    "e3933b8fe6a99be48f283d6d001634729edc18268407ea6be58463a1125281b5",
+    "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7"
+  ],
   "groups": [
     "ess_battery",
+    "hyundai_atlas_rollout",
     "lg_factory_loop",
     "lg_robotics",
     "robotis",
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 45532278230,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "661720387e90f563680766e0249177716b86c2fd5dfd5883abfab2cbc8f817a7"
-      ],
-      "message_ids": [
-        408
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-11-25T02:21:45.193743+00:00"
-    },
     {
       "run_id": 45537965507,
       "outcome": "sent",
@@ -1398,19 +1384,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-11-28T10:50:56.357725+00:00"
+    },
+    {
+      "run_id": 46178227510,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7"
+      ],
+      "message_ids": [
+        421
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-11-28T18:53:45.278281+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 46137047128,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-11-28T10:50:56.357725+00:00"
+    "run_id": 46178227510,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7"
+    ],
+    "message_ids": [
+      421
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-11-28T18:53:45.278281+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7",
+      "group": "hyundai_atlas_rollout",
+      "title": "U.S. Humanoid Robotics Market Is Going to Boom |• Boston Dynamics • SoftBank Robotics • Hanson Robotics - openPR.com",
+      "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPRVlrbUh3RHk1Y0dsR09Ock1FMGNRZnpOeWU5R1dvdXl4Y2hsTWtmazJkN2t1MThYTS1IVGdCcWxnU1l5czl2OVlLSWhsZzl4MXJSUUlvbmVsM3RCcXZsWFlmUHY5X19BaS1OT0RxUXFVQ3VlNXUxOWhXVnlYMzA0YUFLbC1LZVdrVTBkcmI5Zl9Ydw?oc=5",
+      "source": "openPR.com",
+      "source_url": null,
+      "published": "2026-11-25T07:12:27+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
