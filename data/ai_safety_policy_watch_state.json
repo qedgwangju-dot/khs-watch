@@ -1,20 +1,24 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_events": 0,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News 실패: \"금융권\" \"연 2회\" \"취약점\" (의무화 OR 규정 개정 OR 시행) / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: (Palo Alto Networks OR CrowdStrike) AI security ARR ann / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: \"Super Intelligence Force\" \"incident\" \"notification\" \"r / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 3,
     "google_news_queries_requested": 120,
-    "google_news_queries_succeeded": 120,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 117,
+    "google_news_rate_limit_429": 3,
     "material_items": 32,
     "new_articles": 0,
     "new_events": 0,
     "official_page_skips": [],
-    "raw_items": 55,
+    "raw_items": 58,
     "sif_new_stages": 0,
-    "source_access_limited": false,
+    "source_access_limited": true,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -100,7 +104,7 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-28T22:59:41.508442+00:00",
+    "updated_at": "2026-11-28T23:00:54.071509+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "seen": {
@@ -1072,11 +1076,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-11-29T07:59:41+09:00",
+  "updated_at_kst": "2026-11-29T08:00:54+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-28T23:00:33.975949+00:00",
+    "last_success_at": "2026-11-28T23:02:44.939584+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
