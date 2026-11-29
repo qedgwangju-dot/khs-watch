@@ -8,422 +8,755 @@
   "site_count": 79,
   "current_it_mw": 13145.3,
   "planned_it_mw_2030": 34218.3,
-  "remaining_it_mw": 21073.0,
+  "remaining_it_mw": 21073,
   "execution_ratio_pct": 38.42,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
       "owner": "Meta #confident",
-      "current_mw": 0.0,
-      "planned_mw": 2064.0,
-      "gap_mw": 2064.0,
+      "current_mw": 0,
+      "planned_mw": 2064,
+      "gap_mw": 2064,
       "planned_date": "2029-12-31"
     },
     {
       "name": "Microsoft Fairwater Wisconsin",
       "owner": "Microsoft #confident",
-      "current_mw": 369.0,
-      "planned_mw": 2263.0,
-      "gap_mw": 1894.0,
+      "current_mw": 369,
+      "planned_mw": 2263,
+      "gap_mw": 1894,
       "planned_date": "2028-05-13"
     },
     {
       "name": "OpenAI Stargate New Mexico",
       "owner": "Oracle #confident",
-      "current_mw": 0.0,
-      "planned_mw": 1750.0,
-      "gap_mw": 1750.0,
+      "current_mw": 0,
+      "planned_mw": 1750,
+      "gap_mw": 1750,
       "planned_date": "2028-12-31"
     },
     {
       "name": "OpenAI Stargate Shackelford",
       "owner": "Oracle #confident",
-      "current_mw": 0.0,
-      "planned_mw": 1400.0,
-      "gap_mw": 1400.0,
+      "current_mw": 0,
+      "planned_mw": 1400,
+      "gap_mw": 1400,
       "planned_date": "2028-11-11"
     },
     {
       "name": "QTS Cedar Rapids",
       "owner": "Meta #speculative",
-      "current_mw": 0.0,
-      "planned_mw": 1133.0,
-      "gap_mw": 1133.0,
+      "current_mw": 0,
+      "planned_mw": 1133,
+      "gap_mw": 1133,
       "planned_date": "2027-11-15"
     },
     {
       "name": "Goodnight",
       "owner": "Google #speculative",
-      "current_mw": 0.0,
-      "planned_mw": 1006.0,
-      "gap_mw": 1006.0,
+      "current_mw": 0,
+      "planned_mw": 1006,
+      "gap_mw": 1006,
       "planned_date": "2027-10-01"
     },
     {
       "name": "OpenAI Stargate Michigan",
       "owner": "Oracle #confident",
-      "current_mw": 0.0,
-      "planned_mw": 988.0,
-      "gap_mw": 988.0,
+      "current_mw": 0,
+      "planned_mw": 988,
+      "gap_mw": 988,
       "planned_date": "2028-12-31"
     },
     {
       "name": "OpenAI Stargate Wisconsin",
       "owner": "Oracle #confident",
-      "current_mw": 0.0,
-      "planned_mw": 902.0,
-      "gap_mw": 902.0,
+      "current_mw": 0,
+      "planned_mw": 902,
+      "gap_mw": 902,
       "planned_date": "2028-12-31"
     },
     {
       "name": "Anthropic-Amazon New Carlisle",
       "owner": "Amazon #confident",
-      "current_mw": 1037.0,
-      "planned_mw": 1925.0,
-      "gap_mw": 888.0,
+      "current_mw": 1037,
+      "planned_mw": 1925,
+      "gap_mw": 888,
       "planned_date": "2028-03-17"
     },
     {
       "name": "Google Fort Wayne",
       "owner": "Google #confident",
-      "current_mw": 0.0,
-      "planned_mw": 863.0,
-      "gap_mw": 863.0,
+      "current_mw": 0,
+      "planned_mw": 863,
+      "gap_mw": 863,
       "planned_date": "2028-06-23"
     },
     {
       "name": "OpenAI Stargate Milam",
       "owner": "Softbank #confident",
-      "current_mw": 0.0,
-      "planned_mw": 857.0,
-      "gap_mw": 857.0,
+      "current_mw": 0,
+      "planned_mw": 857,
+      "gap_mw": 857,
       "planned_date": "2028-12-31"
     },
     {
       "name": "Crusoe Abilene Expansion",
       "owner": "Microsoft #confident",
-      "current_mw": 0.0,
-      "planned_mw": 672.0,
-      "gap_mw": 672.0,
+      "current_mw": 0,
+      "planned_mw": 672,
+      "gap_mw": 672,
       "planned_date": "2027-11-11"
     }
   ],
   "site_capacity_snapshot_mw": {
     "AWS Berwick": {
-      "planned": 169.0,
-      "current": 108.0
+      "planned": 169,
+      "current": 108
     },
     "AWS New Albany": {
-      "planned": 338.0,
-      "current": 213.0
+      "planned": 338,
+      "current": 213
     },
     "Amazon Madison Mega Site": {
-      "planned": 683.0,
-      "current": 284.0
+      "planned": 683,
+      "current": 284
     },
     "Amazon Ridgeland": {
-      "planned": 840.0,
-      "current": 228.0
+      "planned": 840,
+      "current": 228
     },
     "Anthropic Abernathy": {
-      "planned": 168.0,
-      "current": 0.0
+      "planned": 168,
+      "current": 0
     },
     "Anthropic Barber Lake": {
-      "planned": 207.0,
-      "current": 0.0
+      "planned": 207,
+      "current": 0
     },
     "Anthropic Lake Mariner": {
-      "planned": 378.0,
-      "current": 210.0
+      "planned": 378,
+      "current": 210
     },
     "Anthropic River Bend": {
-      "planned": 245.0,
-      "current": 0.0
+      "planned": 245,
+      "current": 0
     },
     "Anthropic-Amazon New Carlisle": {
-      "planned": 1925.0,
-      "current": 1037.0
+      "planned": 1925,
+      "current": 1037
     },
     "Colossus 1": {
-      "planned": 340.0,
-      "current": 340.0
+      "planned": 340,
+      "current": 340
     },
     "Colossus 2": {
-      "planned": 1776.0,
-      "current": 1246.0
+      "planned": 1776,
+      "current": 1246
     },
     "Core42 Lake Mariner": {
-      "planned": 58.0,
-      "current": 58.0
+      "planned": 58,
+      "current": 58
     },
     "CoreWeave Chester VA": {
-      "planned": 113.0,
-      "current": 82.0
+      "planned": 113,
+      "current": 82
     },
     "CoreWeave Dalton 1 & 2": {
-      "planned": 28.0,
-      "current": 28.0
+      "planned": 28,
+      "current": 28
     },
     "CoreWeave Denton TX": {
-      "planned": 282.0,
-      "current": 262.0
+      "planned": 282,
+      "current": 262
     },
     "CoreWeave Ellendale ND": {
-      "planned": 400.0,
-      "current": 68.0
+      "planned": 400,
+      "current": 68
     },
     "CoreWeave Lancaster Greenfield site": {
-      "planned": 92.0,
-      "current": 0.0
+      "planned": 92,
+      "current": 0
     },
     "CoreWeave Marble NC": {
-      "planned": 65.0,
-      "current": 65.0
+      "planned": 65,
+      "current": 65
     },
     "CoreWeave Muskogee OK": {
-      "planned": 153.0,
-      "current": 0.0
+      "planned": 153,
+      "current": 0
     },
     "Coreweave Helios": {
-      "planned": 528.0,
-      "current": 132.0
+      "planned": 528,
+      "current": 132
     },
     "Crusoe Abilene Expansion": {
-      "planned": 672.0,
-      "current": 0.0
+      "planned": 672,
+      "current": 0
     },
     "Goodnight": {
-      "planned": 1006.0,
-      "current": 0.0
+      "planned": 1006,
+      "current": 0
     },
     "Google Arcola": {
-      "planned": 77.0,
-      "current": 77.0
+      "planned": 77,
+      "current": 77
     },
     "Google Bristow": {
-      "planned": 238.0,
-      "current": 238.0
+      "planned": 238,
+      "current": 238
     },
     "Google Cedar Rapids": {
-      "planned": 261.0,
-      "current": 0.0
+      "planned": 261,
+      "current": 0
     },
     "Google Columbus": {
-      "planned": 386.0,
-      "current": 303.0
+      "planned": 386,
+      "current": 303
     },
     "Google Council Bluffs (East)": {
-      "planned": 237.0,
-      "current": 237.0
+      "planned": 237,
+      "current": 237
     },
     "Google Fort Wayne": {
-      "planned": 863.0,
-      "current": 0.0
+      "planned": 863,
+      "current": 0
     },
     "Google Kansas City East": {
-      "planned": 105.0,
-      "current": 105.0
+      "planned": 105,
+      "current": 105
     },
     "Google Lancaster": {
-      "planned": 137.0,
-      "current": 137.0
+      "planned": 137,
+      "current": 137
     },
     "Google Lincoln": {
-      "planned": 283.0,
-      "current": 141.0
+      "planned": 283,
+      "current": 141
     },
     "Google Mesa": {
-      "planned": 183.0,
-      "current": 183.0
+      "planned": 183,
+      "current": 183
     },
     "Google Midlothian": {
-      "planned": 103.0,
-      "current": 103.0
+      "planned": 103,
+      "current": 103
     },
     "Google New Albany": {
-      "planned": 333.0,
-      "current": 333.0
+      "planned": 333,
+      "current": 333
     },
     "Google Omaha": {
-      "planned": 395.0,
-      "current": 237.0
+      "planned": 395,
+      "current": 237
     },
     "Google Papillion": {
-      "planned": 237.0,
-      "current": 237.0
+      "planned": 237,
+      "current": 237
     },
     "Google Pryor (North)": {
-      "planned": 368.0,
-      "current": 368.0
+      "planned": 368,
+      "current": 368
     },
     "Google Red Oak": {
-      "planned": 154.0,
-      "current": 77.0
+      "planned": 154,
+      "current": 77
     },
     "Google Storey County": {
-      "planned": 300.0,
-      "current": 161.0
+      "planned": 300,
+      "current": 161
     },
     "Google The Dalles": {
-      "planned": 154.0,
-      "current": 154.0
+      "planned": 154,
+      "current": 154
     },
     "Meta Aiken": {
-      "planned": 129.0,
-      "current": 129.0
+      "planned": 129,
+      "current": 129
     },
     "Meta Bowling Green": {
-      "planned": 422.0,
-      "current": 0.0
+      "planned": 422,
+      "current": 0
     },
     "Meta Cheyenne": {
-      "planned": 207.0,
-      "current": 152.0
+      "planned": 207,
+      "current": 152
     },
     "Meta Eagle Mountain": {
-      "planned": 133.0,
-      "current": 133.0
+      "planned": 133,
+      "current": 133
     },
     "Meta Gallatin": {
-      "planned": 87.0,
-      "current": 87.0
+      "planned": 87,
+      "current": 87
     },
     "Meta Huntsville": {
-      "planned": 146.0,
-      "current": 146.0
+      "planned": 146,
+      "current": 146
     },
     "Meta Hyperion": {
-      "planned": 2064.0,
-      "current": 0.0
+      "planned": 2064,
+      "current": 0
     },
     "Meta Jeffersonville": {
-      "planned": 178.0,
-      "current": 178.0
+      "planned": 178,
+      "current": 178
     },
     "Meta Kuna": {
-      "planned": 152.0,
-      "current": 152.0
+      "planned": 152,
+      "current": 152
     },
     "Meta Los Lunas": {
-      "planned": 218.0,
-      "current": 118.0
+      "planned": 218,
+      "current": 118
     },
     "Meta Montgomery": {
-      "planned": 358.0,
-      "current": 153.0
+      "planned": 358,
+      "current": 153
     },
     "Meta Prometheus": {
-      "planned": 1022.0,
-      "current": 676.0
+      "planned": 1022,
+      "current": 676
     },
     "Meta Rosemount": {
-      "planned": 178.0,
-      "current": 178.0
+      "planned": 178,
+      "current": 178
     },
     "Meta Sarpy": {
-      "planned": 80.0,
-      "current": 80.0
+      "planned": 80,
+      "current": 80
     },
     "Meta Temple": {
-      "planned": 178.0,
-      "current": 178.0
+      "planned": 178,
+      "current": 178
     },
     "Meta-QTS Hillsboro 2": {
-      "planned": 180.0,
-      "current": 180.0
+      "planned": 180,
+      "current": 180
     },
     "Microsoft Fairwater Atlanta": {
-      "planned": 636.0,
-      "current": 636.0
+      "planned": 636,
+      "current": 636
     },
     "Microsoft Fairwater Wisconsin": {
-      "planned": 2263.0,
-      "current": 369.0
+      "planned": 2263,
+      "current": 369
     },
     "Microsoft Goodyear": {
-      "planned": 202.0,
-      "current": 202.0
+      "planned": 202,
+      "current": 202
     },
     "Microsoft Project Osmium": {
-      "planned": 190.0,
-      "current": 190.0
+      "planned": 190,
+      "current": 190
     },
     "Microsoft SAT14": {
-      "planned": 47.0,
-      "current": 47.0
+      "planned": 47,
+      "current": 47
     },
     "Microsoft SAT40": {
-      "planned": 75.0,
-      "current": 75.0
+      "planned": 75,
+      "current": 75
     },
     "Microsoft-Nebius New Jersey": {
-      "planned": 50.0,
-      "current": 50.0
+      "planned": 50,
+      "current": 50
     },
     "OpenAI Stargate Abilene": {
-      "planned": 824.0,
-      "current": 824.0
+      "planned": 824,
+      "current": 824
     },
     "OpenAI Stargate Lordstown": {
-      "planned": 214.0,
-      "current": 0.0
+      "planned": 214,
+      "current": 0
     },
     "OpenAI Stargate Michigan": {
-      "planned": 988.0,
-      "current": 0.0
+      "planned": 988,
+      "current": 0
     },
     "OpenAI Stargate Milam": {
-      "planned": 857.0,
-      "current": 0.0
+      "planned": 857,
+      "current": 0
     },
     "OpenAI Stargate New Mexico": {
-      "planned": 1750.0,
-      "current": 0.0
+      "planned": 1750,
+      "current": 0
     },
     "OpenAI Stargate Shackelford": {
-      "planned": 1400.0,
-      "current": 0.0
+      "planned": 1400,
+      "current": 0
     },
     "OpenAI Stargate Wisconsin": {
-      "planned": 902.0,
-      "current": 0.0
+      "planned": 902,
+      "current": 0
     },
     "QTS Cedar Rapids": {
-      "planned": 1133.0,
-      "current": 0.0
+      "planned": 1133,
+      "current": 0
     },
     "QTS Eagle Mountain": {
-      "planned": 304.0,
-      "current": 0.0
+      "planned": 304,
+      "current": 0
     },
     "QTS Richmond 1": {
-      "planned": 238.0,
-      "current": 238.0
+      "planned": 238,
+      "current": 238
     },
     "QTS Richmond 2": {
-      "planned": 180.0,
-      "current": 180.0
+      "planned": 180,
+      "current": 180
     },
     "QTS Richmond 3": {
-      "planned": 240.0,
-      "current": 144.0
+      "planned": 240,
+      "current": 144
     },
     "STACK Infrastructure NVA02": {
-      "planned": 348.0,
-      "current": 85.0
+      "planned": 348,
+      "current": 85
     },
     "Stream Phoenix": {
-      "planned": 220.0,
-      "current": 64.0
+      "planned": 220,
+      "current": 64
     },
     "Vantage TX1": {
-      "planned": 128.0,
-      "current": 32.0
+      "planned": 128,
+      "current": 32
     },
     "xAI QTS Atlanta": {
       "planned": 17.3,
       "current": 17.3
     }
+  },
+  "alert_reference": {
+    "format_version": 4,
+    "as_of_kst": "2026-11-28T08:51:16+09:00",
+    "site_count": 79,
+    "current_it_mw": 12940.3,
+    "planned_it_mw_2030": 34218.3,
+    "remaining_it_mw": 21278,
+    "execution_ratio_pct": 37.82,
+    "site_capacity_snapshot_mw": {
+      "AWS Berwick": {
+        "planned": 169,
+        "current": 108
+      },
+      "AWS New Albany": {
+        "planned": 338,
+        "current": 213
+      },
+      "Amazon Madison Mega Site": {
+        "planned": 683,
+        "current": 284
+      },
+      "Amazon Ridgeland": {
+        "planned": 840,
+        "current": 228
+      },
+      "Anthropic Abernathy": {
+        "planned": 168,
+        "current": 0
+      },
+      "Anthropic Barber Lake": {
+        "planned": 207,
+        "current": 0
+      },
+      "Anthropic Lake Mariner": {
+        "planned": 378,
+        "current": 210
+      },
+      "Anthropic River Bend": {
+        "planned": 245,
+        "current": 0
+      },
+      "Anthropic-Amazon New Carlisle": {
+        "planned": 1925,
+        "current": 1037
+      },
+      "Colossus 1": {
+        "planned": 340,
+        "current": 340
+      },
+      "Colossus 2": {
+        "planned": 1776,
+        "current": 1246
+      },
+      "Core42 Lake Mariner": {
+        "planned": 58,
+        "current": 58
+      },
+      "CoreWeave Chester VA": {
+        "planned": 113,
+        "current": 82
+      },
+      "CoreWeave Dalton 1 & 2": {
+        "planned": 28,
+        "current": 28
+      },
+      "CoreWeave Denton TX": {
+        "planned": 282,
+        "current": 262
+      },
+      "CoreWeave Ellendale ND": {
+        "planned": 400,
+        "current": 68
+      },
+      "CoreWeave Lancaster Greenfield site": {
+        "planned": 92,
+        "current": 0
+      },
+      "CoreWeave Marble NC": {
+        "planned": 65,
+        "current": 65
+      },
+      "CoreWeave Muskogee OK": {
+        "planned": 153,
+        "current": 0
+      },
+      "Coreweave Helios": {
+        "planned": 528,
+        "current": 132
+      },
+      "Crusoe Abilene Expansion": {
+        "planned": 672,
+        "current": 0
+      },
+      "Goodnight": {
+        "planned": 1006,
+        "current": 0
+      },
+      "Google Arcola": {
+        "planned": 77,
+        "current": 77
+      },
+      "Google Bristow": {
+        "planned": 238,
+        "current": 238
+      },
+      "Google Cedar Rapids": {
+        "planned": 261,
+        "current": 0
+      },
+      "Google Columbus": {
+        "planned": 386,
+        "current": 303
+      },
+      "Google Council Bluffs (East)": {
+        "planned": 237,
+        "current": 237
+      },
+      "Google Fort Wayne": {
+        "planned": 863,
+        "current": 0
+      },
+      "Google Kansas City East": {
+        "planned": 105,
+        "current": 105
+      },
+      "Google Lancaster": {
+        "planned": 137,
+        "current": 137
+      },
+      "Google Lincoln": {
+        "planned": 283,
+        "current": 141
+      },
+      "Google Mesa": {
+        "planned": 183,
+        "current": 183
+      },
+      "Google Midlothian": {
+        "planned": 103,
+        "current": 103
+      },
+      "Google New Albany": {
+        "planned": 333,
+        "current": 333
+      },
+      "Google Omaha": {
+        "planned": 395,
+        "current": 237
+      },
+      "Google Papillion": {
+        "planned": 237,
+        "current": 237
+      },
+      "Google Pryor (North)": {
+        "planned": 368,
+        "current": 368
+      },
+      "Google Red Oak": {
+        "planned": 154,
+        "current": 77
+      },
+      "Google Storey County": {
+        "planned": 300,
+        "current": 161
+      },
+      "Google The Dalles": {
+        "planned": 154,
+        "current": 154
+      },
+      "Meta Aiken": {
+        "planned": 129,
+        "current": 129
+      },
+      "Meta Bowling Green": {
+        "planned": 422,
+        "current": 0
+      },
+      "Meta Cheyenne": {
+        "planned": 207,
+        "current": 152
+      },
+      "Meta Eagle Mountain": {
+        "planned": 133,
+        "current": 133
+      },
+      "Meta Gallatin": {
+        "planned": 87,
+        "current": 87
+      },
+      "Meta Huntsville": {
+        "planned": 146,
+        "current": 146
+      },
+      "Meta Hyperion": {
+        "planned": 2064,
+        "current": 0
+      },
+      "Meta Jeffersonville": {
+        "planned": 178,
+        "current": 178
+      },
+      "Meta Kuna": {
+        "planned": 152,
+        "current": 152
+      },
+      "Meta Los Lunas": {
+        "planned": 218,
+        "current": 118
+      },
+      "Meta Montgomery": {
+        "planned": 358,
+        "current": 153
+      },
+      "Meta Prometheus": {
+        "planned": 1022,
+        "current": 471
+      },
+      "Meta Rosemount": {
+        "planned": 178,
+        "current": 178
+      },
+      "Meta Sarpy": {
+        "planned": 80,
+        "current": 80
+      },
+      "Meta Temple": {
+        "planned": 178,
+        "current": 178
+      },
+      "Meta-QTS Hillsboro 2": {
+        "planned": 180,
+        "current": 180
+      },
+      "Microsoft Fairwater Atlanta": {
+        "planned": 636,
+        "current": 636
+      },
+      "Microsoft Fairwater Wisconsin": {
+        "planned": 2263,
+        "current": 369
+      },
+      "Microsoft Goodyear": {
+        "planned": 202,
+        "current": 202
+      },
+      "Microsoft Project Osmium": {
+        "planned": 190,
+        "current": 190
+      },
+      "Microsoft SAT14": {
+        "planned": 47,
+        "current": 47
+      },
+      "Microsoft SAT40": {
+        "planned": 75,
+        "current": 75
+      },
+      "Microsoft-Nebius New Jersey": {
+        "planned": 50,
+        "current": 50
+      },
+      "OpenAI Stargate Abilene": {
+        "planned": 824,
+        "current": 824
+      },
+      "OpenAI Stargate Lordstown": {
+        "planned": 214,
+        "current": 0
+      },
+      "OpenAI Stargate Michigan": {
+        "planned": 988,
+        "current": 0
+      },
+      "OpenAI Stargate Milam": {
+        "planned": 857,
+        "current": 0
+      },
+      "OpenAI Stargate New Mexico": {
+        "planned": 1750,
+        "current": 0
+      },
+      "OpenAI Stargate Shackelford": {
+        "planned": 1400,
+        "current": 0
+      },
+      "OpenAI Stargate Wisconsin": {
+        "planned": 902,
+        "current": 0
+      },
+      "QTS Cedar Rapids": {
+        "planned": 1133,
+        "current": 0
+      },
+      "QTS Eagle Mountain": {
+        "planned": 304,
+        "current": 0
+      },
+      "QTS Richmond 1": {
+        "planned": 238,
+        "current": 238
+      },
+      "QTS Richmond 2": {
+        "planned": 180,
+        "current": 180
+      },
+      "QTS Richmond 3": {
+        "planned": 240,
+        "current": 144
+      },
+      "STACK Infrastructure NVA02": {
+        "planned": 348,
+        "current": 85
+      },
+      "Stream Phoenix": {
+        "planned": 220,
+        "current": 64
+      },
+      "Vantage TX1": {
+        "planned": 128,
+        "current": 32
+      },
+      "xAI QTS Atlanta": {
+        "planned": 17.3,
+        "current": 17.3
+      }
+    }
+  },
+  "reference_reconciliation": {
+    "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
+    "observed_report_kst": "2026-11-28 08:51",
+    "evidence": "user-provided receipt text and matching historical workflow state; Telegram API receipt not retrieved",
+    "reconciled_without_resend": true
   }
 }
