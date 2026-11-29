@@ -257,7 +257,7 @@ class RuntimeTests(unittest.TestCase):
             queries[0], [(primary, 20, None, 'denied'), (alternate, 20, b'<html>error</html>', None)]))
         with self.assertRaises(runtime.IncompleteCoverage):
             runtime.install_replay(watch, order,
-                                   dict(traces, **{}), missing_indices=[0, 1],
+                                   dict(traces), missing_indices=[0, 1],
                                    independent_fallback_indices=[0])
 
     def test_broad_and_independent_queries_precede_historical_queries_without_reordering_replay(self):
@@ -707,6 +707,56 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn('부분 확인 전쟁 상황 알림 · 원천 1/2', text)
         self.assertIn('검증된 새 기사', text)
         self.assertNotIn('source denied', text)
+        self.assertEqual(json.loads(watch.STATE.read_text())['seen'], ['confirmed-old'])
+
+    def test_supervisor_uses_gdelt_alternate_only_as_partial_discovery(self):
+        from urllib.error import HTTPError
+        primary = 'https://api.gdeltproject.org/api/v2/doc/doc?query=fixture&format=json'
+        alternate = 'https://www.bing.com/news/search?q=fixture&format=RSS'
+        valid = b'<rss><channel><title>Bing</title><item><title>Fixture peace talks</title><link>https://example.com/news</link></item></channel></rss>'
+        watch = fake_watch(self.root, ['direct-gdelt-ukraine', 'good'])
+        calls = mp.get_context('fork').Value('i', 0)
+
+        def req(url, timeout=20):
+            if url == primary:
+                with calls.get_lock():
+                    calls.value += 1
+                raise HTTPError(url, 429, 'fixture denial', {}, None)
+            if url == alternate:
+                return valid
+            return b'other source'
+
+        def news(query):
+            if query == 'good':
+                return [{'raw': watch.req('https://other.example/feed')}], None
+            try:
+                watch.req(primary)
+            except Exception:
+                return [{'raw': watch.req(alternate), 'source': 'Bing News'}], None
+            return [], 'unexpected primary'
+
+        watch.req, watch.google_news = req, news
+        watch.build_alert = lambda: '검증 절차 회귀검사 자료\n'
+
+        def run():
+            rows = [watch.google_news(q)[0] for q in watch.QUERIES]
+            self.assertEqual(rows[0][0]['raw'], valid)
+            self.assertEqual(rows[0][0]['source'], 'Bing News')
+            self.assertEqual(len(rows[1]), 1)
+            watch.ALERT.write_text(watch.build_alert(), encoding='utf-8')
+            watch.PENDING.write_text('{"ids":["fixture"]}', encoding='utf-8')
+
+        self.assertEqual(runtime.run_bounded(watch, run, total_seconds=3,
+                                             collection_seconds=1, allow_partial=True), 0)
+        report = json.loads((watch.OUT/'war_peace_reconstruction_coverage.json').read_text())
+        self.assertTrue(report['complete'])
+        self.assertFalse(report['source_coverage_complete'])
+        self.assertEqual(report['incomplete_query_indices'], [0])
+        self.assertEqual(report['independent_fallback_replay_indices'], [0])
+        self.assertEqual(report['news'][0]['status'], 'partial')
+        self.assertEqual(calls.value, 1)
+        self.assertIn('원천 1/2', watch.ALERT.read_text())
+        self.assertIn('원래 원천의 수집 범위는 미확인', watch.ALERT.read_text())
         self.assertEqual(json.loads(watch.STATE.read_text())['seen'], ['confirmed-old'])
 
     def test_quality_failure_removes_partial_output_preserves_state(self):
