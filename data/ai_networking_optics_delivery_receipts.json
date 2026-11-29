@@ -225,11 +225,6 @@
       "sent_success": true,
       "started": "2026-11-22T07:25:16+00:00"
     },
-    "44999563372:1": {
-      "checked_at_kst": "2026-11-22T17:11:51+09:00",
-      "fingerprint": "ac49bcd960920275a9fdab5a1439e1bc65acf5a59cc766e24e54cd598813a75a",
-      "outcome": "no_send"
-    },
     "45001493935:1": {
       "checked_at_kst": "2026-11-22T17:38:37+09:00",
       "completed": "2026-11-22T08:11:51+00:00",
@@ -3598,6 +3593,11 @@
     "46204124532:1": {
       "checked_at_kst": "2026-11-29T09:10:40+09:00",
       "fingerprint": "6068ab21d8a8ca8bc90c269f19e614750e4c0d3ca0c367716db56daefa3a4d43",
+      "outcome": "no_send"
+    },
+    "46204959100:1": {
+      "checked_at_kst": "2026-11-29T09:41:01+09:00",
+      "fingerprint": "5484d2d638cab37e4673d02999af9ce23d1034ef0623e5350a7987cfdcff9933",
       "outcome": "no_send"
     }
   },
