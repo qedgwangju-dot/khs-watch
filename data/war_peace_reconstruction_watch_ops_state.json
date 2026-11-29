@@ -1,26 +1,25 @@
 {
   "active": true,
   "first_seen_at": "2026-11-01T10:44:00+00:00",
-  "last_seen_at": "2026-11-28T22:37:10+00:00",
-  "last_warning_sent_at": "2026-11-28T22:37:10+00:00",
+  "last_seen_at": "2026-11-29T03:14:49+00:00",
+  "last_warning_sent_at": "2026-11-29T03:14:49+00:00",
   "last_failure": {
     "query_total": 230,
-    "query_complete": 213,
-    "query_incomplete": 17,
+    "query_complete": 56,
+    "query_incomplete": 174,
     "statuses": {
-      "error": 10,
-      "ok": 213,
-      "partial": 7
+      "error": 170,
+      "ok": 56,
+      "partial": 4
     },
     "causes": {
-      "HTTP 401 인증 거부": 1,
-      "HTTP 403 접근 거부": 3,
+      "HTTP 403 접근 거부": 1,
       "HTTP 429 요청 제한": 3,
-      "대체 원천의 범위 미확인": 7,
+      "대체 원천의 범위 미확인": 4,
       "수집 시간 초과": 2,
-      "원천 접근 제한으로 조회 중단": 8
+      "원천 접근 제한으로 조회 중단": 168
     }
   },
-  "source_run_id": "46197187189",
-  "source_code_sha": "a30381c02f5f93d2ac0a24944d830fb7de0a7e4c"
+  "source_run_id": "46219279180",
+  "source_code_sha": "dfd490512500c5553603caa92399d89081c41507"
 }
