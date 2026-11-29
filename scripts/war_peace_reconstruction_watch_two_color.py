@@ -355,6 +355,13 @@ def _trilateral_peace_meeting(title):
                 and not _completed_attack_headline(title))
 
 
+def _is_israel_terrorism_media_debate(stage, row):
+    # This exact saved headline describes a media debate; extending it with a
+    # separate actual attack must continue through the normal classifier.
+    return ' '.join(stage._headline(row).split()) == (
+        'war of words: israel’s ‘jewish terrorism’ debate')
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -362,6 +369,7 @@ def direction(stage, row):
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
     if (_apec_contact_outlook(stage, row)
+            or _is_israel_terrorism_media_debate(stage, row)
             or _title_only_war_end_pledge(stage, row)
             or stage._conditional_nuclear_inspection_headline(row)
             or stage._north_korea_meeting_possibility_observation(row)
@@ -547,6 +555,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     uncertain_reference = False
     satellite_reference = False
     summit_venue_reference = False
+    media_debate_reference = False
     for n, start in enumerate(starts):
         end = starts[n + 1] if n + 1 < len(starts) else tail_at
         block = lines[start:end]
@@ -570,6 +579,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         satellite_disruption = _unattributed_satellite_disruption(title, row)
         title_only_pledge = _title_only_war_end_pledge(stage, row)
         summit_venue = stage._summit_venue_description_only(row)
+        media_debate = _is_israel_terrorism_media_debate(stage, row)
         meeting_observation = stage._north_korea_meeting_possibility_observation(row)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
@@ -580,7 +590,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or meeting_observation or apec_outlook or inspection_condition
+        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         row['semantic_classification_color'] = row.get('classification_color')
@@ -622,7 +632,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             uncertain_reference |= uncertain
             satellite_reference |= satellite_disruption
             summit_venue_reference |= summit_venue
-            if commentary:
+            media_debate_reference |= media_debate
+            if media_debate:
+                label = '이스라엘 · 테러리즘 관련 언론 논쟁'
+                block = [line.replace(' · 전쟁 · ', ' · 언론 논쟁 · ') for line in block]
+            elif commentary:
                 midterm = re.search(r'중간선거|\bmidterms?\b', title, re.IGNORECASE)
                 if _war_secretary_impeachment_commentary(title):
                     label = '미국 전쟁장관 탄핵 논의'
@@ -691,6 +705,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                          if satellite_reference else
                          '회담 장소·정치 발언·전망은 현재 공격·완화 행동을 입증하지 않음'
                          if summit_venue_reference else
+                         '언론 논쟁은 현재 공격·완화 행동을 입증하지 않음'
+                         if media_debate_reference else
                          '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
         else:
             output += ['<b>시장 참고</b>', '시장 기사는 전쟁·완화 방향 표시에서 제외', '']

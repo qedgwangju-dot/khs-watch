@@ -430,6 +430,10 @@ def _riyadh_missile_headline(row):
 
 def _display_headline(row):
     original = str(row.get('title_original') or row.get('title') or '')
+    if re.fullmatch(r'Saudi-led coalition urges Houthis to return to negotiations',
+                    ' '.join(original.split()), re.I):
+        # This exact saved English headline has a verified, complete translation.
+        return '사우디 주도 연합군, 후티 측에 협상 복귀 촉구'
     if _frontline_ceasefire_offer(row) and not re.search(r'[가-힣]', original):
         # The original headline is retained in evidence. Translate only the
         # explicit offer, not a hypothetical bilateral agreement.
@@ -1326,7 +1330,21 @@ def _negotiation_concession_pressure_headline(title):
 def _diplomatic_appeal_label(title):
     if re.search(r'(?:종전|평화|휴전)?\s*협상.{0,35}(?:요구|촉구)', title) and not re.search(r'재개', title):
         return '종전협상 요구' if '종전' in title else '협상 요구'
-    return KIND_LABELS['diplomatic_appeal']
+    maritime = re.search(r'항행|해상|선박|항로|\b(?:navigation|navigat\w*|shipping|maritime|vessels?|ships?)\b', title)
+    talks = re.search(r'협상|회담|대화|\b(?:negotiat\w*|talks|dialogue)\b', title)
+    if maritime and talks:
+        korean_resume = (re.search(r'항행.{0,20}재개', title)
+                         and re.search(r'협상.{0,20}재개', title))
+        english_resume = (re.search(r'(?:restor|resum)\w*.{0,50}navigation', title, re.S)
+                          and re.search(r'resum\w*.{0,35}negotiat', title, re.S))
+        if korean_resume or english_resume:
+            return KIND_LABELS['diplomatic_appeal']
+        return '항행·협상 관련 촉구'
+    if talks and re.search(r'\breturn\s+to\s+(?:the\s+)?(?:negotiations|talks)\b', title):
+        return '협상 복귀 촉구'
+    if talks:
+        return '협상 관련 촉구'
+    return '항행 관련 촉구' if maritime else '외교 관련 촉구'
 
 
 def _ceasefire_proposal_stage(title):
