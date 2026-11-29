@@ -18,11 +18,13 @@ POLICY_PATCHES = (
         'GOVINFO_S5199 = "https://www.govinfo.gov/app/details/BILLS-119s5199is"\n'
         'HUSTED_RATEPAYER = "https://www.husted.senate.gov/media/press-releases/husted-bill-to-protect-americans-from-footing-the-bill-for-new-data-centers-blocked-from-passage/"\n'
         'HEINRICH_GRID = "https://www.energy.senate.gov/press/dem/heinrich-offers-his-grid-savings-act-to-force-ai-data-centers-to-pay-for-grid-upgrades-highlights-how-husted-backed-bill-falls-short/"\n'
-        'FERC_RM26_4 = "https://www.ferc.gov/rm26-4"\n',
+        'FERC_RM26_4 = "https://www.ferc.gov/rm26-4"\n'
+        'HR9340_SENATE_RECORD = "https://www.govinfo.gov/content/pkg/CREC-2026-09-30/html/CREC-2026-09-30-pt1-PgD954.htm"\n'
+        'PJM_RBP_REFILE_20261109 = "https://www.pjm.com/pjmfiles/directory/etariff/FercDockets/9977/20261109%20er27-454-000.pdf"\n',
     ),
     (
         'DOCKETS = ("ER26-3380", "ER26-3515")',
-        'DOCKETS = ("ER26-3380", "ER26-3515", "EL26-67", "RM26-4")',
+        'DOCKETS = ("ER26-3380", "ER26-3515", "EL26-67", "RM26-4", "ER27-330", "ER27-454", "ER27-520", "ER27-522", "ER27-531")',
     ),
     (
         '    "capacity shortfall", "backstop procurement",\n)',
@@ -49,6 +51,10 @@ POLICY_PATCHES = (
         '    \'"S. 5028" Ratepayer Protection Act data center\',\n'
         '    \'"S. 5199" GRID Savings Act data center\',\n'
         '    \'FERC RM26-4 large load grid upgrade cost data center\',\n'
+        '    \'PJM "ER27-454" revised reliability backstop FERC\',\n'
+        '    \'PJM "ER27-522" ride through computational load FERC\',\n'
+        '    \'PJM "ER27-531" fast energization large load FERC\',\n'
+        '    \'PJM 2029 2030 capacity auction postponement complaint board decision\',\n'
         ')',
     ),
     (
@@ -62,7 +68,7 @@ POLICY_PATCHES = (
 
 LEGISLATION_FUNC = r'''
 LEGISLATION_DEFAULTS = {
-    "hr9340_stage": "하원 통과·상원 절차 대기",
+    "hr9340_stage": "하원 통과·9월30일 상원 절차표결 57대43 부결·심의동의 철회",
     "hr9340_vote_yes": 417.0,
     "hr9340_vote_no": 3.0,
     "hr9340_threshold_mw": 100.0,
@@ -95,36 +101,53 @@ def parse_legislation_status(previous=None):
         if m:
             out["hr9340_vote_yes"] = float(m.group(1).replace(",", ""))
             out["hr9340_vote_no"] = float(m.group(2).replace(",", ""))
-        if "House passage of H.R. 9340" in text or re.search(r"H\.R\.\s*9340.*?passed", text, re.I | re.S):
-            out["hr9340_stage"] = "하원 통과·상원 절차 대기"
-    except Exception:
-        pass
+        # The old House release must not overwrite the later Senate disposition.
+        if not previous.get("hr9340_stage"):
+            out["hr9340_stage"] = LEGISLATION_DEFAULTS["hr9340_stage"]
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"H.R.9340 하원: {type(exc).__name__}")
+
+    try:
+        text = _policy_page_text(HR9340_SENATE_RECORD).lower()
+        if ("h.r. 9340" in text and "57 yeas to 43 nays" in text and
+                "motion to proceed" in text and "withdrawn" in text):
+            if previous.get("hr9340_stage") in (None, "하원 통과·상원 절차 대기", LEGISLATION_DEFAULTS["hr9340_stage"]):
+                out["hr9340_stage"] = LEGISLATION_DEFAULTS["hr9340_stage"]
+        else:
+            PJM_SOURCE_ERRORS.append("H.R.9340 상원 기록: 핵심 문구 확인 실패")
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"H.R.9340 상원 기록: {type(exc).__name__}")
+    # This is a verified historical correction, not a live legislative event.
+    if out.get("hr9340_stage") == "하원 통과·상원 절차 대기":
+        out["hr9340_stage"] = LEGISLATION_DEFAULTS["hr9340_stage"]
 
     try:
         text = _policy_page_text(GOVINFO_S5028)
-        if "referred to the Committee on Energy and Natural Resources" in text:
-            out["s5028_stage"] = "상원 에너지·천연자원위원회 회부"
-    except Exception:
-        pass
+        if "referred to the Committee on Energy and Natural Resources" in text and not previous.get("s5028_stage"):
+            out["s5028_stage"] = LEGISLATION_DEFAULTS["s5028_stage"]
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"S.5028 GovInfo: {type(exc).__name__}")
     try:
         text = _policy_page_text(HUSTED_RATEPAYER)
         if re.search(r"blocked.*passage|objected", text, re.I | re.S):
-            out["s5028_stage"] = "상원 에너지·천연자원위원회 회부·9월17일 만장일치 동의 통과 시도 이의로 불발"
-    except Exception:
-        pass
+            if previous.get("s5028_stage") in (None, "상원 에너지·천연자원위원회 회부", LEGISLATION_DEFAULTS["s5028_stage"]):
+                out["s5028_stage"] = LEGISLATION_DEFAULTS["s5028_stage"]
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"S.5028 상원 발언: {type(exc).__name__}")
 
     try:
         text = _policy_page_text(GOVINFO_S5199)
-        if "referred to the Committee on Energy and Natural Resources" in text:
-            out["s5199_stage"] = "상원 에너지·천연자원위원회 회부"
-    except Exception:
-        pass
+        if "referred to the Committee on Energy and Natural Resources" in text and not previous.get("s5199_stage"):
+            out["s5199_stage"] = LEGISLATION_DEFAULTS["s5199_stage"]
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"S.5199 GovInfo: {type(exc).__name__}")
     try:
         text = _policy_page_text(HEINRICH_GRID)
         if re.search(r"Moreno.*?objected|objected to Heinrich", text, re.I | re.S):
-            out["s5199_stage"] = "상원 에너지·천연자원위원회 회부·9월17일 만장일치 동의 통과 시도 이의로 불발"
-    except Exception:
-        pass
+            if previous.get("s5199_stage") in (None, "상원 에너지·천연자원위원회 회부", LEGISLATION_DEFAULTS["s5199_stage"]):
+                out["s5199_stage"] = LEGISLATION_DEFAULTS["s5199_stage"]
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"S.5199 상원 발언: {type(exc).__name__}")
 
     try:
         text = _policy_page_text(FERC_RM26_4)
@@ -133,8 +156,8 @@ def parse_legislation_status(previous=None):
         m = re.search(r"greater than\s+([0-9.]+)\s+megawatts", text, re.I)
         if m:
             out["rm26_4_threshold_mw"] = float(m.group(1))
-    except Exception:
-        pass
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"FERC RM26-4: {type(exc).__name__}")
     return out
 '''
 
@@ -143,21 +166,27 @@ RBP_STATUS_DEFAULTS = {
     "planned_start": "2027-02-28",
     "rbp_original_start": "2026-09-30",
     "rbp_ferc_status": "FERC 수리·5개월 정지 · 2027-02-28 효력 예정 · 추가 절차 결과에 따름",
+    "rbp_proposed_commencement": "2027-03-01",
+    "rbp_revised_filing": "2026-11-09 ER27-454 (10월29일 ER27-330과 실질 동일)",
+    "rbp_order_requested_by": "2027-01-29",
 }
 
 
 def parse_rbp_ferc_status(previous=None):
+    previous = previous or {}
     out = dict(RBP_STATUS_DEFAULTS)
+    out.update({key: previous[key] for key in RBP_STATUS_DEFAULTS if previous.get(key) is not None})
     try:
         text = normalize(BeautifulSoup(fetch(PJM_RBP_FERC_RESULT, 30).text, "html.parser").get_text(" "))
         low = text.lower()
-        if "suspends it for five months" in low and "2027" in low and "28" in low:
+        if ("suspends it for five months" in low and "2027" in low and "28" in low
+                and previous.get("rbp_ferc_status") in (None, RBP_STATUS_DEFAULTS["rbp_ferc_status"])):
             out["planned_start"] = "2027-02-28"
-            out["rbp_ferc_status"] = "FERC 수리·5개월 정지 · 2027-02-28 효력 예정 · 추가 절차 결과에 따름"
+            out["rbp_ferc_status"] = RBP_STATUS_DEFAULTS["rbp_ferc_status"]
         if "will not proceed" in low and "sept. 30" in low:
             out["rbp_original_start"] = "2026-09-30"
-    except Exception:
-        pass
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"PJM RBP 9월30일 기준: {type(exc).__name__}")
     return out
 '''
 
@@ -166,6 +195,7 @@ CAPACITY_FUNC_ANCHOR = '\ndef collect_pjm_page(url: str, label: str):\n'
 CAPACITY_FUNC = r'''
 CAPACITY_DEFAULTS = {
     "capacity_delivery_year": "2028/2029",
+    "capacity_release_date": "2026-07-14",
     "capacity_cleared_mw": 138318.0,
     "capacity_frr_mw": 10864.0,
     "capacity_total_mw": 149182.0,
@@ -186,8 +216,14 @@ def parse_capacity_stress(previous=None):
     try:
         text = normalize(BeautifulSoup(fetch(PJM_CAPACITY_RESULT).text, "html.parser").get_text(" "))
         m = re.search(r"results of its\s+(\d{4}/\d{4})\s+Base Residual Auction", text, re.I)
-        if m:
-            out["capacity_delivery_year"] = m.group(1)
+        if not m:
+            PJM_SOURCE_ERRORS.append("PJM 용량시장: 발표 대상연도 확인 실패")
+            return out
+        # The fixed July 14 release is historical. Never overwrite a newer
+        # delivery-year snapshot with this older article.
+        if previous.get("capacity_delivery_year") and m.group(1) < str(previous["capacity_delivery_year"]):
+            return out
+        out["capacity_delivery_year"] = m.group(1)
         patterns = {
             "capacity_cleared_mw": r"secured\s+([0-9,]+)\s*MW of unforced capacity",
             "capacity_frr_mw": r"FRR acquired an additional\s+([0-9,]+)\s*MW",
@@ -202,8 +238,8 @@ def parse_capacity_stress(previous=None):
             m = re.search(pattern, text, re.I)
             if m:
                 out[key] = float(m.group(1).replace(",", ""))
-    except Exception:
-        pass
+    except Exception as exc:
+        PJM_SOURCE_ERRORS.append(f"PJM 용량시장 7월14일 원문: {type(exc).__name__}")
     return out
 '''
 
@@ -221,12 +257,14 @@ except requests.RequestException as _exc:
     if not all(_saved_baseline.get(_k) is not None for _k in _required_baseline_keys):
         raise
     baseline = dict(_saved_baseline)
+    PJM_SOURCE_ERRORS.append(f"PJM RBP 기준 원천: {type(_exc).__name__}")
     print(
         "PJM baseline source temporarily unavailable; "
         f"keeping last verified official baseline ({type(_exc).__name__})"
     )
 for _k in _required_baseline_keys:
     if baseline.get(_k) is None and _saved_baseline.get(_k) is not None:
+        PJM_SOURCE_ERRORS.append(f"PJM RBP 기준 {_k}: 원문 추출 실패·기존값 유지")
         baseline[_k] = _saved_baseline[_k]
 baseline.update(parse_capacity_stress(_saved_baseline))
 baseline.update(parse_legislation_status(_saved_baseline))
