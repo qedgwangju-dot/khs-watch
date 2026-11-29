@@ -226,15 +226,6 @@
       "fingerprint": "74c340bb09c2eb1868fcabcdb4386a47e059f26bedcba8a1c2c613eb685e54ab",
       "outcome": "no_send"
     },
-    "45064823809:1": {
-      "checked_at_kst": "2026-11-23T05:49:10+09:00",
-      "completed": "2026-11-22T20:11:30+00:00",
-      "fingerprint": "a5fb090e0ca25b50e475015b11e9fd5c0f5bca7c3fb1f9905a5a8d2bf3db32aa",
-      "outcome": "attempted",
-      "saved": true,
-      "sent_success": true,
-      "started": "2026-11-22T20:11:30+00:00"
-    },
     "45068390807:1": {
       "checked_at_kst": "2026-11-23T06:25:43+09:00",
       "completed": "2026-11-22T20:49:10+00:00",
@@ -243,16 +234,6 @@
       "saved": true,
       "sent_success": true,
       "started": "2026-11-22T20:49:10+00:00"
-    },
-    "45070606498:1": {
-      "checked_at_kst": "2026-11-23T06:25:42+09:00",
-      "fingerprint": "cdfcf5ed690a3083f70a716fd31dccd2b82dc5741aa73890e4bb1364666b55de",
-      "outcome": "no_send"
-    },
-    "45071091299:1": {
-      "checked_at_kst": "2026-11-23T06:25:42+09:00",
-      "fingerprint": "63a90f189db78602f7680bbebd8b2b2a59e2e486d0104213d59f5eb92de667f0",
-      "outcome": "no_send"
     },
     "45071865723:1": {
       "checked_at_kst": "2026-11-23T07:04:11+09:00",
@@ -3526,6 +3507,21 @@
     "46267627920:1": {
       "checked_at_kst": "2026-11-29T22:47:45+09:00",
       "fingerprint": "a98d74511acbc17b6fb67e56824e707839488d9d313e717d9281f50bcb357f0e",
+      "outcome": "no_send"
+    },
+    "46269131794:1": {
+      "checked_at_kst": "2026-11-29T23:33:49+09:00",
+      "fingerprint": "48c30b2055d090ef1df9618363acde05b693eb897aa681fc95b0f89c6e1bb7b0",
+      "outcome": "no_send"
+    },
+    "46269611553:1": {
+      "checked_at_kst": "2026-11-29T23:33:49+09:00",
+      "fingerprint": "7cbf395c4ca8a07f7c7eed56a24a33bf8cb1de19d3b297699d459166a490194c",
+      "outcome": "no_send"
+    },
+    "46271454991:1": {
+      "checked_at_kst": "2026-11-29T23:33:49+09:00",
+      "fingerprint": "636484ef650a8549d8aabad45b02b8bc290f35c921999f1ec8d1c29d4c5094e6",
       "outcome": "no_send"
     }
   },
