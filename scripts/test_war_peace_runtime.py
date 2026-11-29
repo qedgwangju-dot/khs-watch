@@ -176,6 +176,90 @@ class RuntimeTests(unittest.TestCase):
         self.assertGreaterEqual(min(b - a for a, b in zip(stamps, stamps[1:])), 0.055)
         self.assertEqual(report['google_news_min_interval_seconds'], 0.08)
 
+    def test_recent_google_429_adapts_spacing_without_reducing_queries(self):
+        queries = list(range(230))
+        now = 1795940000.0
+        self.assertEqual(runtime._google_interval_for_run(queries, 360, {}, now), 0.9)
+        recent = {'news.google.com': {'code': 429, 'observed_epoch': now - 60, 'denials': 1}}
+        self.assertEqual(runtime._google_interval_for_run(queries, 360, recent, now), 1.2)
+        recent['news.google.com']['denials'] = 3
+        self.assertEqual(runtime._google_interval_for_run(queries, 360, recent, now), 1.4)
+        self.assertEqual(runtime._google_interval_for_run(queries, 5, recent, now), 0.0)
+        self.assertEqual(runtime._google_interval_for_run(queries, 360, recent, now + 86401), 0.9)
+
+    def test_gdelt_requests_have_independent_shared_spacing(self):
+        watch = fake_watch(self.root, ['one', 'two', 'three'],
+                           req=lambda url, timeout=20: str(time.monotonic()).encode())
+        def news(query):
+            return [{'raw': watch.req('https://api.gdeltproject.org/api/v2/doc/doc?query=' + query)}], None
+        watch.google_news = news
+        report = {}
+        _, traces = runtime.prefetch(
+            watch, report, watch.OUT/'coverage.json', seconds=3, workers=3,
+            google_interval=0, gdelt_interval=0.08)
+        stamps = sorted(float(t[2]) for group in traces.values() for t in group if t[3] is None)
+        self.assertEqual(len(stamps), 3)
+        self.assertGreaterEqual(min(b - a for a, b in zip(stamps, stamps[1:])), 0.055)
+        self.assertEqual(report['gdelt_min_interval_seconds'], 0.08)
+
+    def test_gdelt_bing_candidates_replay_without_claiming_missing_source_coverage(self):
+        from urllib.error import HTTPError
+        queries = ['direct-gdelt-ukraine', 'direct-gdelt-iran', 'good']
+        watch = fake_watch(self.root, queries)
+        primary = 'https://api.gdeltproject.org/api/v2/doc/doc?query=fixture&format=json'
+        alternate = 'https://www.bing.com/news/search?q=fixture&format=RSS'
+        valid = b'<rss><channel><title>Bing</title><item><title>Fixture peace talks</title><link>https://example.com/news</link><pubDate>Sun, 29 Nov 2026 08:00:00 GMT</pubDate></item></channel></rss>'
+        calls = mp.get_context('fork').Value('i', 0)
+        def req(url, timeout=20):
+            if url == primary:
+                with calls.get_lock():
+                    calls.value += 1
+                raise HTTPError(url, 429, 'fixture denial', {}, None)
+            if url == alternate:
+                return valid
+            return b'other independent source'
+        def news(query):
+            if query == 'good':
+                return [{'raw': watch.req('https://other.example/feed')}], None
+            try:
+                watch.req(primary)
+            except Exception:
+                return [{'raw': watch.req(alternate), 'source': 'Bing News'}], None
+            return [], 'unexpected primary'
+        watch.req, watch.google_news = req, news
+        report = {}
+        order, traces = runtime.prefetch(
+            watch, report, watch.OUT/'coverage.json', seconds=3, workers=1,
+            allow_partial=True, replay_independent_fallback=True)
+        self.assertEqual(calls.value, 1)
+        self.assertEqual([x['status'] for x in report['news']], ['partial', 'partial', 'ok'])
+        self.assertEqual(report['incomplete_query_indices'], [0, 1])
+        self.assertEqual(report['independent_fallback_replay_indices'], [0, 1])
+        self.assertFalse(report['source_coverage_complete'])
+        self.assertEqual(set(traces), {0, 1, 2})
+        self.assertIn('원천 1/3', runtime._partial_notice(report))
+        self.assertIn('원래 원천의 수집 범위는 미확인', runtime._partial_notice(report))
+        with self.assertRaises(runtime.IncompleteCoverage):
+            runtime.install_replay(watch, order, traces, missing_indices=[0, 1])
+        watch.req = forbidden
+        restore, verify = runtime.install_replay(
+            watch, order, traces, missing_indices=[0, 1], independent_fallback_indices=[0, 1])
+        try:
+            rows = [watch.google_news(q)[0] for q in order]
+            verify()
+        finally:
+            restore()
+        self.assertEqual(rows[0][0]['raw'], valid)
+        self.assertEqual(rows[1][0]['source'], 'Bing News')
+        self.assertEqual(watch.STATE.read_text(), '{"seen":["confirmed-old"]}')
+        self.assertFalse(runtime._independent_gdelt_fallback('direct-kremlin-news', traces[0]))
+        self.assertFalse(runtime._independent_gdelt_fallback(
+            queries[0], [(primary, 20, None, 'denied'), (alternate, 20, b'<html>error</html>', None)]))
+        with self.assertRaises(runtime.IncompleteCoverage):
+            runtime.install_replay(watch, order,
+                                   dict(traces, **{}), missing_indices=[0, 1],
+                                   independent_fallback_indices=[0])
+
     def test_broad_and_independent_queries_precede_historical_queries_without_reordering_replay(self):
         from urllib.error import HTTPError
         broad_original = 'site:ft.com (Iran OR Ukraine) (peace OR ceasefire) when:6h'
