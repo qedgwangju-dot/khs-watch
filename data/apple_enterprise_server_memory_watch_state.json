@@ -30,6 +30,7 @@
     "05ef391a07c6b48133a5",
     "05f317ed3d7bdda8f591",
     "06b7dd5cc5d4979480cf",
+    "06d1f02eb54becec5b00",
     "06f31a2502204ad6f54838c8",
     "072132f32df38780d50e",
     "075b6a8b128741210b33",
@@ -176,6 +177,7 @@
     "2235f379798633e1af71",
     "2276a402dcb55cfff0d6",
     "22bf456562868e50dc36",
+    "22cc9a072fa3e1e73dfd",
     "22ceb064cc084a0f937b",
     "22eb49c6230d679eecd3",
     "230ff0630e20b9fac9bc",
@@ -894,6 +896,7 @@
     "ad1ce2ee8f0a81e04b4c",
     "ad2edda40958298f4bc6",
     "ad5c1b7e868434b4f29e",
+    "adeddd80e0d6b9b92a0e",
     "adf42eaf273b4065ae88",
     "ae3d5d77fd5e8219f5cdc69f",
     "ae46ffa3af62719b9d88ff77",
@@ -994,6 +997,7 @@
     "beeec933a1496469ddcf",
     "bf039c0a5f9a6e650525",
     "bf3d659ac816110886c821e5",
+    "bf53769a6de0424b710a",
     "bf98de5dc7ed531466fe",
     "bfbcf122cd3e75b5d6d7",
     "bfc4a61d2d5cb59dfa3f",
@@ -1353,7 +1357,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-11-29T21:22:08+09:00",
+  "last_scan_kst": "2026-11-30T05:49:49+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1361,8 +1365,6 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 11,
-  "fetch_errors": [
-    "bing_news 애플 M8 서버 엔비디아: ParseError not well-formed (invalid token): line 1, column 41"
-  ]
+  "fetch_ok": 12,
+  "fetch_errors": []
 }
