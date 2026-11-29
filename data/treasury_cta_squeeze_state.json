@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-11-29T21:01:55+09:00",
+  "last_checked_kst": "2026-11-30T01:15:37+09:00",
   "media_id": null,
   "cftc_date": "November 17, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-11-29T21:01:55+09:00",
+    "checked_kst": "2026-11-30T01:15:37+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "November 17, 2026",
@@ -222,7 +222,7 @@
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026112907: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026112907: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026112911: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026112911: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
@@ -446,7 +446,10 @@
       "repo_worse": [],
       "data_fresh": false,
       "stale_reasons": [
-        "CFTC November 17, 2026 · 12일 경과"
+        "CFTC November 17, 2026 · 13일 경과",
+        "NY Fed SOFR 2026-11-25 · 5일 경과",
+        "NY Fed BGCR 2026-11-25 · 5일 경과",
+        "NY Fed TGCR 2026-11-25 · 5일 경과"
       ]
     },
     "cta_short_breadth": {
@@ -458,7 +461,7 @@
       "total_tenors": 6,
       "model_confirmation": "기관 CTA 모델 원문 독립 확인 전",
       "source": "https://www.cftc.gov/dea/futures/financial_lf.htm",
-      "reason": "CFTC 자료 유효기간 경과 또는 미래 날짜 (12일)"
+      "reason": "CFTC 자료 유효기간 경과 또는 미래 날짜 (13일)"
     }
   },
   "format_revision": 14,
@@ -477,7 +480,10 @@
     "repo_not_worse": true,
     "data_fresh": false,
     "stale_reasons": [
-      "CFTC November 17, 2026 · 12일 경과"
+      "CFTC November 17, 2026 · 13일 경과",
+      "NY Fed SOFR 2026-11-25 · 5일 경과",
+      "NY Fed BGCR 2026-11-25 · 5일 경과",
+      "NY Fed TGCR 2026-11-25 · 5일 경과"
     ],
     "composite_confirmed": false,
     "stage": 0,
