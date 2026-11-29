@@ -25,13 +25,15 @@
     "aidc|ulsan-sk|presidential-progress|20261121": 45
   },
   "material_signatures": {},
-  "updated_at": "2026-11-29T10:20:56.375540+00:00",
-  "source_errors": [],
+  "updated_at": "2026-11-29T12:37:55.171178+00:00",
+  "source_errors": [
+    "대한민국 정책브리핑: HTTPError"
+  ],
   "dedupe_version": 4,
   "held_for_verification_count": 3,
   "held_examples": [
     "aidc|decree-preannouncement: Google News 원문 링크 복원 실패; Google News 원문 링크 복원 실패",
-    "aidc|power-special: Google News 원문 링크 복원 실패; Google News 원문 링크 복원 실패",
+    "aidc|power-special: Google News 원문 링크 복원 실패",
     "미분류: 구체적인 사업·정책 상태 추출 필요"
   ],
   "eligible_backlog_count": 0,
