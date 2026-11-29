@@ -47,7 +47,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: main
+          fetch-depth: 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -82,7 +83,7 @@ jobs:
 
       - name: Validate and run thesis watcher
         run: |
-          rm -f out/wonyotti_90d_thesis_alert.html out/wonyotti_90d_thesis_status.md out/wonyotti_90d_thesis_pending_state.json out/wonyotti_90d_thesis_delivery_meta.json out/wonyotti_90d_thesis_delivery_receipt.json
+          rm -f out/wonyotti_90d_thesis_connection_test.html out/wonyotti_90d_thesis_alert.html out/wonyotti_90d_thesis_status.md out/wonyotti_90d_thesis_pending_state.json out/wonyotti_90d_thesis_delivery_meta.json out/wonyotti_90d_thesis_delivery_receipt.json
           python -m py_compile scripts/wonyotti_90d_thesis_watch.py scripts/wonyotti_90d_delivery_guard.py
           python -m unittest discover -s tests -p 'test_wonyotti_direction.py' -v
           python - <<'PY'
@@ -218,6 +219,7 @@ jobs:
           print("wonyotti_regression_tests=pass")
           PY
           python scripts/wonyotti_90d_thesis_watch.py
+          cat out/wonyotti_90d_thesis_status.md
           cat out/wonyotti_90d_thesis_status.md >> "$GITHUB_STEP_SUMMARY"
           if [ -s out/wonyotti_90d_thesis_alert.html ]; then
             printf '\n---\n\nTelegram 알림 미리보기:\n\n' >> "$GITHUB_STEP_SUMMARY"

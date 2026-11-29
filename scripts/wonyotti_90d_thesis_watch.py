@@ -143,10 +143,12 @@ def parse_date(text: str) -> dt.date | None:
 
 
 def load_state() -> dict:
-    try:
-        return json.loads(STATE.read_text(encoding="utf-8"))
-    except Exception:
+    if not STATE.exists():
         return {"initialized": False, "news_seen": []}
+    result = json.loads(STATE.read_text(encoding="utf-8"))
+    if not isinstance(result, dict) or not isinstance(result.get("initialized"), bool):
+        raise RuntimeError("Wonyotti state invalid; refusing to reset the existing baseline")
+    return result
 
 
 def write_json(path: pathlib.Path, value: dict) -> None:
@@ -534,7 +536,7 @@ def nvidia_ir_snapshot(old_nv: dict | None = None) -> tuple[dict, list[str]]:
         net_income, net_income_prev = _quarter_four_values(compact, r"Net income")
 
         out.update({
-            "parsed_ok": True,
+            "parsed_ok": all(v is not None for v in (ar, ar_prev, revenue, revenue_prev)),
             "parser_version": 3,
             "q10_sha256": hashlib.sha256(pdf).hexdigest(),
             "accounts_receivable_m": ar,
@@ -573,7 +575,7 @@ def nvidia_ir_snapshot(old_nv: dict | None = None) -> tuple[dict, list[str]]:
             "checked_at_kst": dt.datetime.now(KST).isoformat(timespec="seconds"),
         })
 
-        if ar is None or revenue is None:
+        if not out["parsed_ok"]:
             errors.append("NVIDIA 10-Q 핵심 재무표 파싱 일부 실패")
     except Exception as exc:
         errors.append(f"NVIDIA IR 10-Q: {exc}")
@@ -628,7 +630,17 @@ def nvidia_earnings_snapshot(old_release: dict | None = None) -> tuple[dict, lis
 
 def google_news(query: str) -> list[dict]:
     params = {"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"}
-    root = ET.fromstring(fetch("https://news.google.com/rss/search?" + urllib.parse.urlencode(params)))
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(params)
+    for attempt in range(2):
+        try:
+            root = ET.fromstring(fetch(url, timeout=12, accept="application/rss+xml, application/xml, text/xml"))
+            if root.tag.lower() != "rss" or root.find("channel") is None:
+                raise ValueError("Invalid Google News RSS response; not a successful empty search")
+            break
+        except Exception:
+            if attempt:
+                raise
+            time.sleep(1)
     results = []
     for item in root.findall(".//item"):
         title = clean(item.findtext("title"))
@@ -728,7 +740,11 @@ def high_signal_news(old_seen: set[str]) -> tuple[list[dict], set[str], list[str
                     published = dt.datetime.fromisoformat(item["published"]) if item["published"] else None
                 except Exception:
                     published = None
-                if published and published < cutoff:
+                if published is None:
+                    continue
+                if published.tzinfo is None:
+                    published = published.replace(tzinfo=KST)
+                if published < cutoff or published > now + dt.timedelta(minutes=5):
                     continue
                 blob = f"{item['title']} {item['description']} {item['source']}".lower()
                 if not any(x in blob for x in CHANGE_WORDS):
@@ -777,11 +793,24 @@ def high_signal_news(old_seen: set[str]) -> tuple[list[dict], set[str], list[str
             continue
         item["link"] = decode_google_news(item.get("link") or "")
         deduped.append(item)
+    # Discovery does not acknowledge delivery. Only rendered events are
+    # checkpointed in main, after translation and final send filtering.
     for emitted in deduped[:8]:
-        for candidate in candidates:
-            if _same_event(emitted, candidate):
-                all_seen.add(candidate["key"])
+        emitted["event_seen_keys"] = sorted({
+            candidate["key"] for candidate in candidates
+            if _same_event(emitted, candidate)
+        })
     return deduped[:8], all_seen, errors
+
+
+def rendered_news_keys(news_items: list[dict], signals: list[tuple]) -> set[str]:
+    rendered = {(signal[0], signal[5]) for signal in signals if signal[5]}
+    return {
+        key
+        for item in news_items
+        if (item.get("category"), item.get("link")) in rendered
+        for key in item.get("event_seen_keys", [])
+    }
 
 
 def btc_threshold_zone(crypto: dict) -> str | None:
@@ -967,6 +996,12 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
             or after.get("status") != before.get("status")
             or before_daily is None
             or abs(float(daily) - float(before_daily)) >= 10
+            or bool(after.get("five_day_complete")) != bool(before.get("five_day_complete"))
+            or bool(after.get("previous_five_day_complete")) != bool(before.get("previous_five_day_complete"))
+            or (before.get("five_day_usd_m") is not None
+                and abs(float(new5) - float(before["five_day_usd_m"])) >= 10)
+            or (before.get("previous_five_day_usd_m") is not None
+                and abs(float(previous_full5) - float(before["previous_five_day_usd_m"])) >= 10)
         )
         flip = float(previous_full5) * float(new5) < 0 and (
             abs(float(new5)) >= 100 or abs(float(daily)) >= 300
@@ -1072,7 +1107,7 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
         ar_yoy = chg(new_nv.get("accounts_receivable_m"), new_nv.get("accounts_receivable_prev_m"))
         rev_yoy = chg(new_nv.get("revenue_q_m"), new_nv.get("revenue_q_prev_m"))
         pieces = [
-            f"매출채권 {fmt_usd((new_nv.get('accounts_receivable_m') or 0)*1_000_000)} ({fmt_pct(ar_yoy)} YoY)",
+            f"매출채권 {fmt_usd((new_nv.get('accounts_receivable_m') or 0)*1_000_000)} (직전 회계연도말 대비 {fmt_pct(ar_yoy)})",
             f"분기 매출 {fmt_usd((new_nv.get('revenue_q_m') or 0)*1_000_000)} ({fmt_pct(rev_yoy)} YoY)",
         ]
         for key, label in (
@@ -1100,7 +1135,7 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
             signals.append((
                 "NVIDIA 수요의 질",
                 "동일 10-Q 기준 NVIDIA 매출채권 숫자 재파싱 변화 감지",
-                f"{old_ar:,.0f} → {new_ar:,.0f}백만달러",
+                f"{old_ar:,.0f}백만달러 → {new_ar:,.0f}백만달러",
                 "원문 파싱 또는 원문 수정 가능성이 있어 즉시 검산 필요",
                 "NVIDIA Investor Relations 10-Q PDF와 SEC 원문 대조",
                 new_q10,
@@ -1133,7 +1168,7 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
             continue
         seen.add(fingerprint)
         unique.append(signal)
-    return unique[:12]
+    return unique
 
 
 def link(url: str | None) -> str:
@@ -1409,7 +1444,7 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
             lines.append("• 코스피: 주주환원 기대에 영향을 줄 가능성이 있으나 실제 집행과 회사 공식 공시를 따로 확인해야 합니다.")
 
     lines.extend(["", "<b>[이번에 실제 바뀐 내용]</b>"])
-    for i, (axis, headline, detail, meaning, next_check, url) in enumerate(signals[:12], 1):
+    for i, (axis, headline, detail, meaning, next_check, url) in enumerate(signals, 1):
         lines.append(f"{i}. <b>{html.escape(axis)} · {html.escape(headline)}</b>")
         lines.append(f"   {html.escape(detail)}")
         if not health_only and axis != "암호화폐":
@@ -1436,12 +1471,16 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
             if flow.get("daily_usd_m") is None:
                 continue
             status = "확정" if flow.get("five_day_complete") else "잠정"
+            if not _fresh_enough(flow.get("date"), now):
+                status += "·오래된 집계, 방향 판정 제외"
             lines.append(
                 f"• {label} ETF {flow.get('date')}: 당일 {_money_usd_m(flow.get('daily_usd_m'), fx)} "
                 f"/ 최근 5거래일 {_money_usd_m(flow.get('five_day_usd_m'), fx)} ({status})"
             )
         lines.append("• 주의: 85,000달러는 서한 작성자의 추정 적정가이며 확정된 기술적 지지선이 아닙니다.")
-        if btc_flow.get("five_day_complete") and eth_flow.get("five_day_complete"):
+        if (btc_flow.get("five_day_complete") and eth_flow.get("five_day_complete")
+                and btc_flow.get("date") == eth_flow.get("date")
+                and _fresh_enough(btc_flow.get("date"), now)):
             if (btc_flow.get("five_day_usd_m") or 0) < 0 and (eth_flow.get("five_day_usd_m") or 0) < 0:
                 lines.append("• BTC와 ETH ETF가 함께 순유출이어서 암호화폐 전반의 자금 이탈 위험도 커진 상태입니다.")
     if nvidia_event:
@@ -1648,6 +1687,7 @@ def main() -> None:
 
         signals = [s for s in signals if _signal_delivery_key(s, new_state, now) not in blocked_keys]
         if signals:
+            new_state["news_seen"] = sorted(seen | rendered_news_keys(news_items, signals))[-5000:]
             market_axes = {signal[0] for signal in signals} - {"감시원천 이상", "감시원천 복구"}
             if market_axes and fx_today is None:
                 # Keep previous baseline and delivery ledger untouched; retry when a fresh official FX exists.
@@ -1665,6 +1705,7 @@ def main() -> None:
         f"- 이전 기준선 존재: {'예' if old.get('initialized') else '아니오 — 이번 실행은 기준선만 저장'}",
         f"- 신규 고신호: {len(signals)}건",
         f"- 교차검증 뉴스 후보: {len(news_items)}건",
+        f"- 전송 미확인·확정 중복 차단키: {len(blocked_keys)}개",
         f"- 부분 조회 오류: {len(errors)}건",
         f"- 원/달러 환율: {fx_today['rate']:,.2f}원 ({fx_today['date']}, {fx_today['source']})" if fx_today else "- 원/달러 환율: 확인 실패·통화 포함 시장알림 보류",
         "- ETF 자료단계: " + ", ".join(f"{key}={(crypto.get(key) or {}).get('status', '조회실패')}" for key in ("btc_etf", "eth_etf")),

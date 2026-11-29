@@ -213,8 +213,11 @@ class WonyottiRegressionTest(unittest.TestCase):
         with patch.object(w, "google_news", side_effect=two_sources):
             alerts, remembered, errors = w.high_signal_news(remembered)
         self.assertEqual(len(alerts), 1)
-        self.assertGreaterEqual(len(remembered), 2)
+        self.assertEqual(remembered, set())
         self.assertFalse(errors)
+        self.assertEqual(w.rendered_news_keys(alerts, []), set())
+        signal = (alerts[0]["category"], "검증 뉴스", "", "", "", alerts[0]["link"])
+        self.assertGreaterEqual(len(w.rendered_news_keys(alerts, [signal])), 2)
 
 
 
@@ -309,6 +312,49 @@ class WonyottiRegressionTest(unittest.TestCase):
             )
         fx.assert_called_once_with("2026-10-31")
 
+
+
+    def test_news_rss_retry_and_valid_empty(self):
+        good = b"<rss><channel><title>News</title></channel></rss>"
+        with patch.object(w, "fetch", side_effect=[TimeoutError("temporary"), good]) as fetch:
+            with patch.object(w.time, "sleep"):
+                self.assertEqual(w.google_news("test"), [])
+            self.assertEqual(fetch.call_count, 2)
+        with patch.object(w, "fetch", return_value=b"<html><body>error</body></html>"):
+            with patch.object(w.time, "sleep"):
+                with self.assertRaises(ValueError):
+                    w.google_news("test")
+
+    def test_complete_rolling_window_can_trigger_after_prior_partial_window(self):
+        current = flow()
+        before = dict(current, five_day_complete=False, trigger_ready=False)
+        hits = w.build_signals({"crypto": {"btc_etf": before}}, {"crypto": {"btc_etf": current}}, [])
+        self.assertEqual(len(hits), 1)
+
+    def test_alert_renders_every_selected_signal(self):
+        signals = [("DRAM", f"검증 사건 {i}", "내용", "의미", "다음", None)
+                   for i in range(1, 16)]
+        body = w.build_alert(signals, NOW, snap(),
+                             {"rate": 1337.3, "date": "2026-10-30", "source": "한국은행 ECOS"})
+        self.assertIn("15. <b>DRAM · 검증 사건 15</b>", body)
+        self.assertIn("13. <b>DRAM · 검증 사건 13</b>", body)
+
+    def test_invalid_existing_state_is_not_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "state.json"
+            path.write_text("{broken", encoding="utf-8")
+            with patch.object(w, "STATE", path):
+                with self.assertRaises(ValueError):
+                    w.load_state()
+
+    def test_nvidia_balance_sheet_comparison_is_not_yoy(self):
+        before = {"nvidia_sec": {"q10_url": "https://example.com/old"}}
+        after = {"nvidia_sec": {"q10_url": "https://example.com/new", "parsed_ok": True,
+                                "accounts_receivable_m": 81033, "accounts_receivable_prev_m": 38466,
+                                "revenue_q_m": 115844, "revenue_q_prev_m": 57006}}
+        hits = w.build_signals(before, after, [])
+        self.assertEqual(len(hits), 1)
+        self.assertIn("직전 회계연도말 대비", hits[0][2])
 
 
 if __name__ == "__main__":
