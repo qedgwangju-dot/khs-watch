@@ -4,12 +4,12 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-11-29T21:39:39+09:00",
+  "as_of_kst": "2026-11-30T02:17:33+09:00",
   "site_count": 79,
-  "current_it_mw": 12940.3,
+  "current_it_mw": 13145.3,
   "planned_it_mw_2030": 34218.3,
-  "remaining_it_mw": 21278.0,
-  "execution_ratio_pct": 37.82,
+  "remaining_it_mw": 21073.0,
+  "execution_ratio_pct": 38.42,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
@@ -315,7 +315,7 @@
     },
     "Meta Prometheus": {
       "planned": 1022.0,
-      "current": 471.0
+      "current": 676.0
     },
     "Meta Rosemount": {
       "planned": 178.0,
