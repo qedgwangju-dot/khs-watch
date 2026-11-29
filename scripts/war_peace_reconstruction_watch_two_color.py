@@ -368,6 +368,9 @@ def direction(stage, row):
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    leader_stage = stage._leader_diplomacy_stage(row)
+    if leader_stage:
+        return 'red' if leader_stage == 'leader_end_war_criticism' else 'green'
     if (_apec_contact_outlook(stage, row)
             or _is_israel_terrorism_media_debate(stage, row)
             or _title_only_war_end_pledge(stage, row)
