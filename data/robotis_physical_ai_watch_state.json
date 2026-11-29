@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-11-28T19:07:11.501860+00:00",
+  "updated_at": "2026-11-29T00:32:53.785990+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1069,9 +1069,12 @@
     "23d07c86c372cc50859f1eef0e514746bfae9406e9785ef4d5bec25b3ccd0fde",
     "0daadaaa595315fe7ff3b21ffc34fb234d3b138f1afb0c7229921d951bd2c27f",
     "e3933b8fe6a99be48f283d6d001634729edc18268407ea6be58463a1125281b5",
-    "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7"
+    "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7",
+    "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6"
+  ],
   "groups": [
     "ess_battery",
     "lg_factory_loop",
@@ -1080,24 +1083,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 45616505506,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "d3824e567c02540cbe75fd67ef9c964e8463c41f8bb033c63ac85849fb1e32d2"
-      ],
-      "message_ids": [
-        410
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-11-25T12:44:23.754960+00:00"
-    },
     {
       "run_id": 45623868889,
       "outcome": "normal_silence",
@@ -1391,19 +1376,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-11-28T19:07:11.501860+00:00"
+    },
+    {
+      "run_id": 46206843118,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6"
+      ],
+      "message_ids": [
+        422
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-11-29T00:32:53.785990+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 46179413595,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-11-28T19:07:11.501860+00:00"
+    "run_id": 46206843118,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6"
+    ],
+    "message_ids": [
+      422
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-11-29T00:32:53.785990+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6",
+      "group": "ess_battery",
+      "title": "국산 공급망 강한 삼성SDI, 정부 ESS 입찰서 59% 확보 - 서울경제",
+      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5STkFXaFBwVXRFaW9WZUI1S3RHRDIwMDNpa09aeWNlelJ3UUQ0Q0RPekRPU09WanpwV2lEdFF0ek1xQTV4SWk4ZmtTMHlELVg3QkHSAVNBVV95cUxQc0ZRbXVmUlpqeF9jU2FlckpzTkFxUFZMcEh2MUJuN29pVnJJM25VcEstYWxveXNvVmJzV1FOcTdTNGNteVpiM1c1RGxVOVVGOUFRWQ?oc=5",
+      "source": "서울경제",
+      "source_url": "https://www.sedaily.com",
+      "published": "2026-11-27T02:56:06+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
