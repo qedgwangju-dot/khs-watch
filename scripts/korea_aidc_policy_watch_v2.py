@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlparse, parse_qs
 
 import requests
 from bs4 import BeautifulSoup
@@ -133,12 +133,109 @@ AIDC_ULSAN_PRESIDENTIAL_BRIEFING = {
 }
 
 
+# Published government documents, not article-text snapshots. Each run still
+# fetches and verifies the original body; the existing 21-day window applies.
+AIDC_NOV20_OFFICIAL_SOURCES = (
+    {
+        "id": "aidc-20261120-decree-156790072",
+        "title": "인공지능 데이터센터 특별법 하위법령 제정안 입법예고",
+        "publisher": "과학기술정보통신부", "source": "대한민국 정책브리핑",
+        "official": True,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156790072",
+        "published": "2026-11-20", "category": "입법예고", "stage": 5,
+    },
+    {
+        "id": "aidc-20261120-decree-148976211",
+        "title": "AI 데이터센터 구축 빨라진다…인허가 일괄처리·평가 특례 마련",
+        "publisher": "과학기술정보통신부", "source": "대한민국 정책브리핑",
+        "official": True,
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976211&pWise=sub&pWiseSub=R1",
+        "published": "2026-11-20", "category": "입법예고", "stage": 5,
+    },
+    {
+        "id": "aidc-20261120-power-156790061",
+        "title": "과기정통부-기후부, AI 데이터센터 신속 구축을 위한 전력계통영향평가 제도 개선 추진",
+        "publisher": "기후에너지환경부·과학기술정보통신부", "source": "대한민국 정책브리핑",
+        "official": True,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?gubun=pressRelease&newsId=156790061&pageIndex=1&repCode=",
+        "published": "2026-11-20", "category": "전력 특례 개선 추진 (미확정)", "stage": 4,
+    },
+    {
+        "id": "aidc-20261120-power-156790068",
+        "title": "과기정통부-기후부, 인공지능 데이터센터 신속 구축을 위한 전력계통영향평가 제도 개선 추진",
+        "publisher": "과학기술정보통신부", "source": "대한민국 정책브리핑",
+        "official": True,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?gubun=pressRelease&newsId=156790068&pageIndex=1&repCode=",
+        "published": "2026-11-20", "category": "전력 특례 개선 추진 (미확정)", "stage": 4,
+    },
+    {
+        "id": "aidc-20261120-power-modu",
+        "title": "과기정통부-기후부, AI 데이터센터 신속 구축을 위한 전력계통영향평가 제도 개선 추진",
+        "publisher": "기후에너지환경부", "source": "정부 모두의 광장 보도자료",
+        "official": True,
+        "url": "https://modu.go.kr/front/board/boardContentsView.do?board_id=250&contents_id=baf11bb23e6b4363a2349bf57800dcec&menu_id=599",
+        "published": "2026-11-20", "category": "전력 특례 개선 추진 (미확정)", "stage": 4,
+    },
+)
+
+
+def direct_policy_event(row: dict[str, Any]) -> str:
+    """Recognize only the exact identified public documents, including official mirrors."""
+    if not row.get("official"):
+        return ""
+    parsed = urlparse(str(row.get("url", "")))
+    if parsed.scheme != "https":
+        return ""
+    host, query = (parsed.hostname or "").lower(), parse_qs(parsed.query)
+    nid = query.get("newsId", [""])[0]
+    if host in ("korea.kr", "www.korea.kr", "m.korea.kr"):
+        if parsed.path == "/briefing/pressReleaseView.do" and nid in ("156790061", "156790068"):
+            return "aidc|power-special"
+        if (parsed.path == "/briefing/pressReleaseView.do" and nid == "156790072") or (
+            parsed.path == "/news/policyNewsView.do" and nid == "148976211"
+        ):
+            return "aidc|decree-preannouncement"
+    if host in ("modu.go.kr", "www.modu.go.kr") and parsed.path == "/front/board/boardContentsView.do" and query.get("contents_id") == ["baf11bb23e6b4363a2349bf57800dcec"]:
+        return "aidc|power-special"
+    return ""
+
+
+def normalize_policy_body(text: str) -> str:
+    return " ".join(text.lower().replace("㎿", "mw").replace("인·허가", "인허가").split())
+
+
+def grid_proposal_facts(body: str) -> str:
+    """Extract the operative proposed threshold, not rejected alternative capacities."""
+    body = normalize_policy_body(body)
+    limit = re.search(r"계약\s*전력\s*(\d+(?:\.\d+)?)\s*(?:mw|메가와트)\s*이하", body)
+    if not limit or not all(x in body for x in ("비수도권", "전력계통영향평가", "특구", "비기술적", "면제")):
+        return ""
+    if not ("메가프로젝트" in body and "인허가 일괄처리" in body and any(x in body for x in ("우선", "패스트트랙"))):
+        return ""
+    if not any(x in body for x in ("추진", "입법예고", "개정할 예정")):
+        return ""
+    return f"proposal|nonmetro={float(limit.group(1)):g}mw|zone=technical-only|priority=mega-and-one-stop"
+
+
+def decree_draft_facts(body: str) -> bool:
+    body = normalize_policy_body(body)
+    return (
+        all(x in body for x in ("입법예고", "시행령", "시행규칙", "인허가", "전력계통영향평가"))
+        and bool(re.search(r"(?:12월|12\.)\s*30|다음\s*달\s*30일", body))
+        and bool(re.search(r"계약\s*전력\s*50\s*(?:mw|메가와트)\s*이하", body))
+        and any(x in body for x in ("특별법", "aidc"))
+    )
+
+
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def semantic_key(row: dict[str, Any]) -> str:
     """URL·언론사·기사 제목 해시가 아니라 사업·법령의 의미 있는 상태로 분류."""
+    direct = direct_policy_event(row)
+    if direct:
+        return direct
     title = base.norm(str(row.get("title", ""))).lower()
     aidc_topic = any(x in title for x in ("aidc", "인공지능 데이터센터", "ai 데이터센터", "ai데이터센터"))
     # 1회성 사업 현장점검: 정책 확정 및 다른 AIDC 법령 사건과 분리.
@@ -179,6 +276,9 @@ def semantic_key(row: dict[str, Any]) -> str:
         return "aidc|tax-credit|eligibility"
     if "그리드코드" in title or "계통 연계 규정" in title:
         return "aidc|grid-code|requirements"
+    # A joint grid-assessment policy announcement is distinct from a draft decree.
+    if aidc_topic and "전력계통영향평가" in title and any(x in title for x in ("제도 개선", "패스트트랙", "우선 평가", "우선 심사")) and not "하위법령" in title:
+        return "aidc|power-special"
     if "입법예고" in title:
         return "aidc|decree-preannouncement"
     if any(x in title for x in ("시행령 확정", "시행령 제정", "국무회의", "시행령 공포")):
@@ -224,6 +324,9 @@ def candidate_priority(row: dict[str, Any], key: str) -> tuple[int, int, int]:
     """Prefer directly verifiable original articles for the AIDC power-demand review."""
     level = event_level(row)
     score = base.source_score(row)
+    if key in ("aidc|decree-preannouncement", "aidc|power-special"):
+        # Known direct government documents must not be crowded out by RSS mirrors.
+        return int(direct_policy_event(row) == key) * 2 + int("news.google.com" not in str(row.get("url", ""))), level, score
     if key == "aidc|power-demand|revision-review":
         direct_original = int("news.google.com" not in str(row.get("url", "")))
         return direct_original, level, score
@@ -363,6 +466,22 @@ def enrich(row: dict[str, Any], session: requests.Session) -> dict[str, Any]:
                 unique.append(paragraph)
                 seen.add(paragraph)
         result["article_body"] = "\n".join(unique)
+        # Some government press releases use DIV/table elements instead of P.
+        # Only on the identified document, try its visible main text and accept
+        # it only when the complete event-specific evidence can be extracted.
+        direct = direct_policy_event(result)
+        if direct:
+            check = decree_draft_facts if direct == "aidc|decree-preannouncement" else grid_proposal_facts
+            if not check(result["article_body"]):
+                for selector in ("#news_body", "#newsBody", "#newsContent", ".view_cont", ".view-content",
+                                 ".article", ".board_view", "main", "#content", "#contents", "body"):
+                    candidates = [
+                        n.get_text(" ", strip=True) for n in soup.select(selector)
+                    ]
+                    valid = [x for x in candidates if 300 <= len(x) <= 50000 and check(x)]
+                    if valid:
+                        result["article_body"] = min(valid, key=len)
+                        break
         if len(result["article_body"]) < 300:
             result["enrich_error"] = f"본문 추출량 부족({len(result['article_body'])}자)"
     except Exception as exc:  # noqa: BLE001
@@ -377,9 +496,9 @@ OFFICIAL_HOSTS = ("msit.go.kr", "korea.kr", "law.go.kr", "mcee.go.kr")
 def verified_official_url(row: dict[str, Any]) -> bool:
     from urllib.parse import urlparse
     host = (urlparse(str(row.get("url", ""))).hostname or "").lower()
-    return bool(row.get("official")) and any(
+    return bool(row.get("official")) and (bool(direct_policy_event(row)) or any(
         host == root or host.endswith("." + root) for root in OFFICIAL_HOSTS
-    )
+    ))
 
 def verified_ulsan_presidential_briefing(row: dict[str, Any]) -> bool:
     from urllib.parse import urlparse
@@ -399,6 +518,8 @@ def material_signature(row: dict[str, Any]) -> str:
             "|rental" if ("코로케이션" in body or "임대" in body) else ""
         )
     if key in ("aidc|power-special", "aidc|grid-code|requirements"):
+        if key == "aidc|power-special" and grid_proposal_facts(body):
+            return grid_proposal_facts(body)
         mw = sorted(set(re.findall(r"\d+(?:\.\d+)?\s*(?:mw|gw)", body)))
         return "|".join(mw[:8]) or "requirements"
     if key.startswith("aidc|sgc-gunsan|"):
@@ -505,6 +626,10 @@ def verify_change(row: dict[str, Any]) -> tuple[bool, str]:
     if key in ("aidc|decree-preannouncement", "aidc|decree-final"):
         if not official:
             return False, "입법예고·확정은 1차 공식 법령으로 재검증 필요"
+        if direct_policy_event(row) == "aidc|decree-preannouncement":
+            if not decree_draft_facts(body):
+                return False, "11월 20일 입법예고 원문 핵심 근거 부족"
+            return True, "공식 시행령·시행규칙 제정안 입법예고 확인: 최종 시행 전"
         if key.endswith("preannouncement") and not any(x in body for x in ("입법예고", "시행령안")):
             return False, "공식 입법예고 본문 증거 없음"
         if key.endswith("final") and not any(x in body for x in ("공포", "국무회의", "시행령 확정", "제정")):
@@ -526,6 +651,10 @@ def verify_change(row: dict[str, Any]) -> tuple[bool, str]:
     if key in ("aidc|power-special", "aidc|grid-code|requirements"):
         if not official:
             return False, "의견·보도는 확정 전력 특례/계통 규칙 변경이 아님"
+        if key == "aidc|power-special" and grid_proposal_facts(body):
+            return True, "관계부처 공식 개선 추진 확인: 고시 개정·실제 적용 전"
+        if direct_policy_event(row) == "aidc|power-special":
+            return False, "11월 20일 전력 특례의 계약전력·특구·우선평가 근거 부족"
         if not any(x in body for x in ("확정", "고시", "의결", "공포", "입법예고", "시행")):
             return False, "공식 내용의 실질적 변화 근거 부족"
         return True, "공식 적용 규정 확인"
@@ -689,10 +818,45 @@ def fact_lines(row: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:
         )
 
     if key == "aidc|decree-preannouncement":
+        if decree_draft_facts(body):
+            new = [
+                "• 시행령·시행규칙 제정안 공식 입법예고: AIDC 인정·신고·인허가 일괄처리 기준 구체화",
+                "• 비수도권 신축·증축·전환 AIDC 계약전력 50MW 이하 전력계통영향평가 면제안",
+            ]
+            normalized = normalize_policy_body(body)
+            if re.search(r"(?:12월|12\.)\s*30|다음\s*달\s*30일", normalized):
+                new.append("• 의견수렴 종료: 12월 30일")
+            if re.search(r"(?:3월|3\.)\s*10일?", normalized):
+                new.append("• 법률 시행일인 2027년 3월 10일에 하위법령 동시 시행 목표")
+            if "공청회" in normalized and re.search(r"(?:12월|12\.)\s*9|다음\s*달\s*9일", normalized):
+                new.append("• 12월 9일 공청회 예정")
+            if "설계전력비율" in normalized and "1.5" in normalized:
+                new.append("• AIDC 설계전력비율 1.5 이하 인정 기준안")
+            return new, ["• 기존 하위법령 설계에서 실제 입법예고안 공개로 진전; 최종 확정·시행 전"], ["• 인허가·착공 일정 단축 가능성; 실제 전력공급계약과 전원 인가·발주는 별도 확인"]
         return (
             ["• 정부 시행령 초안이 공개돼 <b>AIDC 인정·전력·인허가 특례 문구를 실제 조문으로 검증할 수 있는 단계</b>"],
             ["• 토론회·연구반 의견 수준에서 <b>공식 입법예고안</b>으로 단계가 올라감"],
             ["• 숫자·면제 범위가 구체화되면 실제 프로젝트별 전원 인가·착공 가능성을 다시 평가해야 함"],
+        )
+
+    if key == "aidc|power-special":
+        proposal = grid_proposal_facts(body)
+        if proposal:
+            limit = proposal.split("nonmetro=", 1)[1].split("mw", 1)[0]
+            return (
+                [
+                    f"• 비수도권 AIDC 계약전력 {limit}MW 이하 계통영향평가 면제안 (입법예고)",
+                    "• AIDC 특구 내 규모와 무관하게 비기술적 평가 면제 추진; 기술적 평가는 유지",
+                    "• 메가프로젝트·인허가 일괄처리 신청 AIDC 우선 평가 추진",
+                    "• 관련 고시 개정 및 세부 평가 매뉴얼 마련 전으로 최종 적용 미확정",
+                ],
+                ["• 시행령 제정안과 별개로 관계부처가 평가 간소화·우선 처리 방안까지 발표"],
+                ["• 평가 대기·착공 일정 단축 가능; 계통접속·전력공급·실제 발주 확정을 의미하지 않음"],
+            )
+        return (
+            ["• AIDC 전력계통영향평가 관련 공식 규정 변화 확인"],
+            ["• 공식 문서의 적용 시점·면제 대상 및 개정 내용 별도 확인"],
+            ["• 실제 전원 인가·착공·발주 단계가 실적 연결의 기준"],
         )
 
     if key == "aidc|decree-final":
@@ -743,6 +907,10 @@ def render(row: dict[str, Any]) -> str:
         category = "AIDC 전력수요 3~4GW 하향 검토 (미확정)"
     if str(row.get("event_key", "")).startswith("aidc|ecosystem-support|"):
         category = "AIDC 생태계 지원·정부안" if row["event_key"].endswith("government-proposal") else "AIDC 지원 예산 확정"
+    if str(row.get("event_key")) == "aidc|decree-preannouncement":
+        category = "시행령·시행규칙 입법예고 (최종 확정 전)"
+    if str(row.get("event_key")) == "aidc|power-special" and grid_proposal_facts(str(row.get("article_body", ""))):
+        category = "전력계통영향평가 개선 추진 (최종 적용 전)"
     if str(row.get("event_key")) == "aidc|tax-credit|eligibility":
         category = "공식 세제 변경" if verified_official_url(row) else "산업계 세제 개선 요구"
     new, changed, invest = fact_lines(row)
@@ -848,6 +1016,11 @@ def main() -> int:
     if visit_date and timedelta(0) <= now - visit_date.astimezone(timezone.utc) <= timedelta(days=MAX_AGE_DAYS):
         recent.append(dict(AIDC_ULSAN_PRESIDENTIAL_BRIEFING))
 
+    for original in AIDC_NOV20_OFFICIAL_SOURCES:
+        published = base.parse_date(original["published"])
+        if published and timedelta(0) <= now - published.astimezone(timezone.utc) <= timedelta(days=MAX_AGE_DAYS):
+            recent.append(dict(original))
+
     events = collapse(recent)
     seen = {str(k): int(v) for k, v in dict(state.get("seen_events", {})).items()}
     known_signatures = {str(k): str(v) for k, v in dict(state.get("material_signatures", {})).items()}
@@ -889,6 +1062,7 @@ def main() -> int:
         max_candidates = 5 if key in (
             "aidc|ecosystem-support|government-proposal",
             "aidc|power-demand|revision-review",
+            "aidc|decree-preannouncement", "aidc|power-special",
         ) else 3
         for candidate in candidates[:max_candidates]:
             enriched = enrich(candidate, session)
@@ -909,6 +1083,15 @@ def main() -> int:
                 errors.append("청와대 울산 AIDC 공식 브리핑 원문 조회·추출 실패")
             continue
 
+        # Use the verified official document, not the highest unverified RSS stage.
+        if key in ("aidc|decree-preannouncement", "aidc|power-special"):
+            current = event_level(verified)
+            if key == "aidc|decree-preannouncement":
+                current = 55
+            elif grid_proposal_facts(str(verified.get("article_body", ""))):
+                current = 45
+            if current < previous:
+                continue
         evidence = dict(verified.get("timeline_evidence") or {})
         original_age = verified_age_days(evidence, now)
         revised = parse_timestamp(evidence.get("modified", ""))

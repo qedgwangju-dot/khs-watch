@@ -174,6 +174,7 @@ class AIDCSemanticRegression(unittest.TestCase):
              patch.object(v2, "AIDC_POWER_DEMAND_MEDIA_BASELINE", {"published": "Fri, 23 Oct 2020 05:00:00 GMT"}), \
              patch.object(v2, "AIDC_POWER_DEMAND_MEDIA_BASELINE_ALT", {"published": "Fri, 23 Oct 2020 05:00:00 GMT"}), \
              patch.object(v2, "AIDC_ULSAN_PRESIDENTIAL_BRIEFING", {"published": "2020-11-21"}), \
+             patch.object(v2, "AIDC_NOV20_OFFICIAL_SOURCES", ()), \
              patch.object(v2.base, "load_state", return_value={
                  "initialized": True, "dedupe_version": 4,
                  "updated_at": "2026-10-20T09:00:00+00:00", "seen_events": {},
@@ -304,6 +305,61 @@ class AIDCSemanticRegression(unittest.TestCase):
         enacted["article_body"] = BODY + " 국회 본회의 통과 및 예산 확정으로 AIDC 국산화 사업비 2000억원이 최종 확정됐다."
         self.assertEqual(enacted["event_key"], "aidc|ecosystem-support|budget-enacted")
         self.assertTrue(v2.verify_change(enacted)[0])
+
+
+    def test_nov20_direct_sources_keep_two_policy_tracks(self):
+        drafts = [r for r in v2.AIDC_NOV20_OFFICIAL_SOURCES if v2.semantic_key(r) == "aidc|decree-preannouncement"]
+        power = [r for r in v2.AIDC_NOV20_OFFICIAL_SOURCES if v2.semantic_key(r) == "aidc|power-special"]
+        self.assertEqual(len(drafts), 2)
+        self.assertEqual(len(power), 3)
+        self.assertEqual(len(v2.collapse(drafts + power)), 2)
+        for item in drafts + power:
+            self.assertTrue(v2.verified_official_url(item))
+            key = v2.semantic_key(item)
+            rss = dict(item, url="https://news.google.com/rss/articles/opaque", stage=6)
+            self.assertGreater(v2.candidate_priority(item, key), v2.candidate_priority(rss, key))
+        fake = dict(power[-1], url=power[-1]["url"].replace("baf11bb23e6b4363a2349bf57800dcec", "unrelated"))
+        self.assertFalse(v2.verified_official_url(fake))
+
+    def test_nov20_decree_report_requires_draft_evidence(self):
+        item = dict(v2.AIDC_NOV20_OFFICIAL_SOURCES[0])
+        item["event_key"] = v2.semantic_key(item)
+        item["article_body"] = (
+            "인공지능 데이터센터 AIDC 특별법 시행령 및 시행규칙 제정안 입법예고. "
+            "12월 30일까지 의견을 수렴하고 2027년 3월 10일 시행을 목표로 한다. "
+            "비수도권 AIDC 계약전력 50MW 이하 전력계통영향평가 면제 및 "
+            "인허가 일괄처리 시한, 신고제와 특구 지정을 구체화한다. "
+            "사업자는 필요한 설비와 전력 공급을 확보해야 하며, "
+            "정부는 최종 심사에 앞서 의견을 수렴할 예정이다. " * 2
+        )
+        self.assertTrue(v2.verify_change(item)[0])
+        report = v2.render(item)
+        self.assertIn("50MW", report)
+        self.assertIn("12월 30일", report)
+        self.assertIn("최종 확정 전", report)
+        self.assertFalse(v2.verify_change(dict(item, article_body=item["article_body"].replace("50MW", "100MW")))[0])
+
+    def test_nov20_power_proposal_is_not_effective_and_dedup_is_stable(self):
+        item = dict(v2.AIDC_NOV20_OFFICIAL_SOURCES[2])
+        item["event_key"] = v2.semantic_key(item)
+        item["article_body"] = (
+            "인공지능 데이터센터 AIDC 전력계통영향평가 제도 개선 추진. "
+            "비수도권 신축 시설의 계약전력 50㎿ 이하 평가 면제안 입법예고. "
+            "AIDC 특구 내 비기술적 평가 면제 및 기술적 평가 유지. "
+            "메가프로젝트와 인허가 일괄처리 신청 AIDC는 우선 평가 추진. "
+            "관련 고시를 개정할 예정이며 최종 적용 전이다. "
+            "실제 전력 계통의 안정성과 공급 가능성은 별도 심사한다. " * 2
+        )
+        self.assertTrue(v2.verify_change(item)[0])
+        sig = v2.material_signature(item)
+        self.assertIn("nonmetro=50mw", sig)
+        self.assertEqual(sig, v2.material_signature(dict(item, article_body=item["article_body"] + " 검토 대안은 100MW였다.")))
+        self.assertNotEqual(sig, v2.material_signature(dict(item, article_body=item["article_body"].replace("50㎿", "75MW"))))
+        report = v2.render(item)
+        self.assertIn("50MW", report)
+        self.assertIn("기술적 평가는 유지", report)
+        self.assertIn("최종 적용 전", report)
+        self.assertFalse(v2.verify_change(dict(item, article_body=item["article_body"].replace("비기술적", "기술적")))[0])
 
 
 if __name__ == "__main__":
