@@ -397,7 +397,7 @@ def rss(query:str)->list[dict]:
    if not date.tzinfo:date=date.replace(tzinfo=dt.timezone.utc)
    date=date.astimezone(dt.timezone.utc)
   except Exception:continue
-  rows.append({"title":title,"url":url,"publisher":source,"pub":date})
+  rows.append({"title":title,"url":url,"publisher":source,"publisher_url":src.get("url","") if src is not None else "","pub":date})
  return rows
 
 def independent_publisher(item:dict)->bool:
@@ -770,52 +770,122 @@ def event_context(topic:str,status:str)->str:
   "amazon_leo":"아마존 5,105기 D2D 신청과 글로벌스타 거래 승인·종결·위성 가동은 각각 별개.",
  }.get(topic,"기존 사업·협력과 이번 보도의 신규 계약·검증·상용화 단계를 구분.")
 
-def render(topic:str,status:str,item:dict,pair:dict)->str:
- if topic=="rakuten_ast":
-  if status=="jv_agreement":
-   return "\n".join((
-    "[합작 합의·설립 예정] 일본 Rakuten AST",
-    "■ 2026년 11월 6일 라쿠텐과 AST SpaceMobile이 합작법인 설립에 합의했고, 11월 9일 공동 발표했습니다. 법인 설립은 11월 예정입니다.",
-    "■ 지분율은 라쿠텐 51%·AST 49%, 법인 자본금 1억 엔입니다.",
-    "■ 일본 J-LEO 사업에서 약 3년에 걸쳐 최대 1,480억 엔 지원 예정입니다. 전액 수령·AST 확정 매출은 아닙니다.",
-    "■ AST가 일본 위성직접통신용 위성을 공급하며, 국내 위성망 구축과 운용 개시 목표는 2029년 3월 말입니다.",
-    "■ 확인 지표: 실제 법인 등기·정부지원금 교부·위성 발주/납품 금액·실제 발사·운용과 서비스 개시.",
-    "• 원문: "+RAKUTEN_AST_ORIGINAL,
-    "• 원문: "+RAKUTEN_AST_SEC,
-   ))
-  meta=TOPICS[topic]
-  return "\n".join((
-   meta["title"]+" — 후속 단계 보도",
-   "■ 현재 상태: "+LABELS[status],
-   "■ 제목: "+item["title"],
-   "■ 언론 출처: "+item["publisher"]+"·"+pair["publisher"]+
-   " / 당사자 공식 원문 추가 확인 전.",
-   "■ 기존 11월 6일 합작 합의와 새로운 지원금 수령·위성 인도·서비스 개시는 다른 사건입니다.",
-   "■ 확인할 지표: "+meta["indicator"],
-   "• 원문: "+item["url"],
-   "• 원문: "+RAKUTEN_AST_ORIGINAL,
-  ))
- meta=TOPICS[topic]
- timestamp=item["pub"].astimezone(KST).strftime("%Y-%m-%d %H:%M KST")
- lines=[
-  meta["title"],
-  "상태 | "+LABELS[status],
-  "• 제목: "+safe_headline(item["title"]),
-  "근거 | "+item["publisher"]+"·"+pair["publisher"]+" | 보도 "+timestamp,
-  "확인 수준 | 협상·승인·계약·종결은 당사자 원문 확인 전까지 확정하지 않습니다. 동일 보도 재인용 가능.",
-  "비교 기준 | "+event_context(topic,status),
-  "핵심 확인 | 제목에 없는 금액·물량·일정은 미확인.",
-  "매출 | "+meta["meaning"],
-  "역풍 | "+meta["risk"],
-  "지표 | "+meta["indicator"],
- ]
- amounts=list(dict.fromkeys(headline_amounts(item["title"])+headline_amounts(pair["title"])))
- if amounts:lines.insert(3,"보도 수치(원문 단위) | "+"; ".join(amounts))
- if topic=="license":lines.append("금액 | "+TRADE_PRICE_NOTE)
- if any(urlsplit(x["url"]).hostname=="news.google.com" for x in (item,pair)):
-  lines.append("출처 상태 | Google 뉴스 색인은 원문 직접 확인이 아닙니다.")
- lines.extend(("• 원문: "+item["url"],"• 원문: "+pair["url"]))
+# Each event stays one paragraph so the existing shared Telegram sender
+# preserves its heading and repeats the correct event title on continuation.
+def sections(title:str,dated:str,groups:list[tuple[str,list[str]]],urls:list[str])->str:
+ lines=[title]
+ if dated:lines.append(dated)
+ for heading,entries in groups:
+  entries=[entry for entry in entries if entry]
+  if not entries:continue
+  lines.append("["+heading+"]")
+  lines.extend(entries)
+ lines.extend("• 원문: "+url for url in dict.fromkeys(urls))
  return "\n".join(lines)
+
+class PublisherArticle(HTMLParser):
+ def __init__(self):
+  super().__init__();self.in_article=0;self.in_p=False;self.in_title=False;self.paragraph=[];self.paragraphs=[];self.titles=[]
+ def handle_starttag(self,tag,attrs):
+  attrs=dict(attrs)
+  if tag=="article":self.in_article+=1
+  if tag=="meta" and attrs.get("property","")=="og:title":self.titles.append(attrs.get("content",""))
+  if tag in ("title","h1"):self.in_title=True
+  if tag=="p" and self.in_article:self.in_p=True;self.paragraph=[]
+ def handle_endtag(self,tag):
+  if tag=="p" and self.in_p:
+   self.paragraphs.append(" ".join(self.paragraph));self.in_p=False
+  if tag in ("title","h1"):self.in_title=False
+  if tag=="article" and self.in_article:self.in_article-=1
+ def handle_data(self,data):
+  if self.in_title and data.strip():self.titles.append(data.strip())
+  if self.in_p and data.strip():self.paragraph.append(data.strip())
+
+def matching_article_title(expected:str,actual:str)->bool:
+ a,b=keywords(expected),keywords(actual)
+ return bool(len(a)>=3 and len(a&b)>=3 and len(a&b)/len(a)>=.8 and len(a&b)/max(1,len(b))>=.6)
+
+def article_evidence(expected:str,paragraphs:list[str])->str:
+ # Retain a short exact primary text fragment, not an invented summary.
+ # Prefer an event-specific sentence with an explicit amount or date.
+ terms=keywords(expected)
+ candidates=[]
+ for paragraph in paragraphs:
+  for sentence in re.split(r"(?<=[.!?。])\s+",paragraph):
+   sentence=re.sub(r"\s+"," ",sentence).strip()
+   if not sentence or len(sentence.split())>22 or len(sentence)>220:continue
+   if len(sentence)<25 or sentence.casefold() in expected.casefold():continue
+   common=terms&keywords(sentence)
+   if len(common)<2:continue
+   if not re.search(r"\d|million|billion|thousand|contract|agreement|approve|deploy|license|service|signed|승인|계약|발사|가동",sentence,re.I):continue
+   score=len(common)*3+int(bool(re.search(r"\d|million|billion|thousand",sentence,re.I)))*3
+   candidates.append((score,sentence))
+ return max(candidates,key=lambda x:x[0])[1] if candidates else ""
+
+def recover_article(item:dict)->dict:
+ # A normal redirect may expose the original. Do not guess URLs, bypass
+ # access restrictions, or label an index/publisher homepage as the article.
+ result=dict(item);result["source_access"]="원문 접근 미확인"
+ expected=urlsplit(item.get("publisher_url","")).hostname or ""
+ url=item["url"]
+ if not expected:return result
+ try:
+  req=Request(url,headers={"User-Agent":AGENT,"Accept":"text/html"})
+  with urlopen(req,timeout=7) as response:
+   final=response.geturl();p=urlsplit(final);host=p.hostname or ""
+   normalize=lambda h:h.lower().removeprefix("www.")
+   if p.scheme!="https" or p.username or p.password:return result
+   if not (normalize(host)==normalize(expected) or normalize(host).endswith("."+normalize(expected))):return result
+   if not p.path.strip("/") or host=="news.google.com":return result
+   parser=PublisherArticle()
+   parser.feed(response.read(1500000).decode("utf-8",errors="replace"))
+   if not any(matching_article_title(item["title"],title) for title in parser.titles):return result
+   result["url"]=final
+   result["source_access"]="동일 기사 제목 확인·본문 미확인"
+   if parser.paragraphs:
+    result["source_access"]="동일 기사 공개 본문 일부 확인"
+    result["evidence"]=article_evidence(item["title"],parser.paragraphs)
+ except Exception:pass
+ return result
+
+def render(topic:str,status:str,item:dict,pair:dict)->str:
+ meta=TOPICS[topic]
+ if topic=="rakuten_ast" and status=="jv_agreement":
+  return sections("[합작 합의·설립 예정] 일본 Rakuten AST","발표일: 2026년 11월 9일",[
+   ("핵심 변화",["■ 11월 6일 라쿠텐·AST SpaceMobile 합작법인 설립 합의 → 11월 9일 공동 발표. 법인 설립은 11월 예정."]),
+   ("수치·계약 조건·일정",["■ 지분율 라쿠텐 51%·AST 49%, 자본금 1억 엔.","■ 일본 J-LEO 지원: 약 3년간 최대 1,480억 엔(전액 수령 아님).","■ 일본용 위성 공급: AST; 국내 위성망 운용 목표 2029년 3월 말."]),
+   ("투자 영향",["■ AST 위성 공급 및 일본 통신 서비스의 매출 경로 확보 가능."]),
+   ("위험 요인",["■ "+meta["risk"]]),
+   ("아직 미확정",["■ 법인 등기·지원금 실제 수령·위성 공급 금액·발사 및 매출."]),
+   ("다음 확인 지표",["■ "+meta["indicator"]]),
+   ("출처",["■ 기존 공동 발표·SEC 제출자료 기준. 새로운 후속 계약으로 간주하지 않음."])
+  ],[RAKUTEN_AST_ORIGINAL,RAKUTEN_AST_SEC])
+ dated="보도일: "+item["pub"].astimezone(KST).strftime("%Y-%m-%d %H:%M KST")
+ evidence=[]
+ for source in (item,pair):
+  excerpt=source.get("evidence")
+  if excerpt:
+   evidence.append("■ "+source["publisher"]+" 공개 본문 근거(원문 표현): "+excerpt)
+ amounts=list(dict.fromkeys(headline_amounts(item["title"])+headline_amounts(pair["title"])))
+ figures=["■ 보도에 명시된 배수 단위: "+"; ".join(amounts)] if amounts else []
+ if not figures:figures.append("■ 이번 수치·일정은 아래 기사 제목 및 확인된 본문 범위에 한함.")
+ figures+=evidence
+ if topic=="license":figures.append("■ "+TRADE_PRICE_NOTE)
+ sources=[]
+ for source in (item,pair):
+  level=source.get("source_access","원문 직접 확인 전")
+  if urlsplit(source["url"]).hostname=="news.google.com":level="Google 뉴스 색인·원문 직접 확인 전"
+  sources.append("■ "+source["publisher"]+": "+level)
+ sources.append("■ 동일 최초 보도 재인용 가능; 공식 문서 확인 전 보도 단계.")
+ return sections(meta["title"],dated,[
+  ("핵심 변화",["■ "+LABELS[status],"• 제목: "+safe_headline(item["title"]),"■ 기존 대비: "+event_context(topic,status)]),
+  ("수치·계약 조건·일정",figures),
+  ("투자 영향",["■ "+meta["meaning"]]),
+  ("위험 요인",["■ "+meta["risk"]]),
+  ("아직 미확정",["■ 이번 금액·확정 물량·가동일 중 공개 근거 없는 항목은 미확인.","■ 협상·승인·계약·종결은 당사자 원문 확인 전까지 확정하지 않습니다."]),
+  ("다음 확인 지표",["■ "+meta["indicator"]]),
+  ("출처",sources),
+ ],[item["url"],pair["url"]]+([RAKUTEN_AST_ORIGINAL] if topic=="rakuten_ast" else []))
 
 def load_state()->tuple[dict,bool]:
  if not STATE.exists():return {"version":1,"created_at":NOW.isoformat(),"seen":{}},True
@@ -848,7 +918,7 @@ def collect(rss_fn=rss)->tuple[dict,list[str],int]:
     errors.append(f"{name}: {type(exc).__name__}")
  return collected,errors,good
 
-def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False)->tuple[list[str],dict]:
+def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False,resolve=None)->tuple[list[str],dict]:
  alerts=[]
  updated=dict(seen)
  emitted_this_scan=set()
@@ -880,17 +950,22 @@ def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False)->tup
       "competitor:amazon_globalstar:transfer_approved",
    } and NOW-item["pub"]<=dt.timedelta(days=15))
    if NOW-item["pub"]>RECENT and not backfill:continue
-   report=render(topic,status,item,peers[0])
-   if backfill and NOW-item["pub"]>RECENT:report="[지난 보도 누락 보완 · 신규 계약 확정 아님]\n"+report
-   alerts.append((item["pub"],eid,report))
+   alerts.append((item["pub"],eid,topic,status,item,peers[0],backfill))
    emitted_this_scan.add(eid)
    updated[eid]=NOW.isoformat()
  alerts.sort(key=lambda z:z[0],reverse=True)
  # Do not lose validated unreported events; keep them unread for next cycle.
  chosen=alerts[:MAX_ITEMS]
- for _,eid,_ in alerts[MAX_ITEMS:]:
+ for _,eid,*_rest in alerts[MAX_ITEMS:]:
   updated.pop(eid,None)
- return [x[2] for x in chosen],updated
+ reports=[]
+ for _,eid,topic,status,item,peer,backfill in chosen:
+  if resolve is not None and not (topic=="rakuten_ast" and status=="jv_agreement"):
+   item,peer=resolve(item),resolve(peer)
+  report=render(topic,status,item,peer)
+  if backfill and NOW-item["pub"]>RECENT:report="[지난 보도 누락 보완 · 신규 계약 확정 아님]\n"+report
+  reports.append(report)
+ return reports,updated
 
 # One-time correction of an actually delivered November 28 alert.
 STARMIND_WRONG_KEY="fcc:permission:697ca58e02b1cc"
@@ -930,18 +1005,15 @@ def verify_starmind_correction(read=correction_source_text):
 def starmind_correction_notice(sources:tuple[str,str])->str:
  official,independent=sources
  label="FCC 결정문 공개 사본" if official==STARMIND_FCC_COPY else "FCC 결정문 직접 확인"
- return "\n".join((
-  "[중요 정정·별도 사업] Starmind 우주 데이터센터",
-  "■ 11월 28일 알림의 '1백 개' → 최대 100만 기(1,000,000기); 휴대전화 직접통신 2GHz 승인이 아닙니다.",
-  "■ 11월 25일 FCC DA 26-1273(S00798): 조건부 일부 승인·일부 보류, 고도 500~1,002km.",
-  "■ 주통신은 광통신, 비상 추적·제어용 18.8~19.3GHz 하향/28.6~29.1GHz 상향만 허가.",
-  "■ 허가 이행기한: 2033.11.25 첫 1기 → 2035.11.25 10만 기 → 2038.11.25 50만 기 → 2040.11.25 전체. 실제 발사 확정 일정 아님.",
-  "■ 600km 초과 위성 대체 폐기 규정 면제 보류; 15년 면허는 첫 위성 운용 인증일부터.",
-  "■ 의미: 우주 AI 연산사업 인허가 진전; 고객·발주·투자액·실제 매출 미확인. Starship 발사·방열·광통신·전력·자금조달이 관건.",
-  "근거 | "+label+"·독립 언론 교차 확인. 기존 D2D 1만5,000기 허가와 별개.",
-  "• 원문: "+official,
-  "• 원문: "+independent,
- ))
+ return sections("[중요 정정·별도 사업] Starmind 우주 데이터센터","FCC 발표일: 2026년 11월 25일",[
+  ("핵심 변화",["■ 11월 28일 알림의 '1백 개' → 최대 100만 기(1,000,000기); 휴대전화 직접통신 2GHz 승인이 아님.","■ DA 26-1273(S00798): 조건부 일부 승인·일부 보류."]),
+  ("수치·허가 조건",["■ 고도 500~1,002km; 주통신 광통신.","■ 비상 추적·제어용 18.8~19.3GHz 하향/28.6~29.1GHz 상향만 허가.","■ 600km 초과 위성 대체 폐기 규정 면제 보류; 15년 면허는 첫 위성 운용 인증일부터."]),
+  ("FCC 허가 이행기한",["■ 2033.11.25 최초 1기 운용.","■ 2035.11.25 10만 기.","■ 2038.11.25 50만 기.","■ 2040.11.25 전체. 실제 발사 확정 일정 아님."]),
+  ("투자 영향",["■ 우주 AI 연산사업 인허가 진전; 발사·태양광·방열·광통신 수요 확대 가능성."]),
+  ("위험 요인",["■ 위성 대량생산·발사비용·방열·우주 잔해·자금조달."]),
+  ("아직 미확정",["■ 고객·실제 발주량·공급기업·투자액·상용 매출."]),
+  ("출처",["■ "+label+"·독립 언론 교차 확인. 기존 D2D 1만5,000기 허가와 별개."]),
+ ],[official,independent])
 
 def test()->int:
  assert stage("fcc","FCC approves 1 million SpaceX data centers in space. Astronomers are dismayed.") is None
@@ -998,7 +1070,16 @@ def test()->int:
  assert not second
  other,post=choose_events(records,{},False)
  assert len(other)==1 and "협상·승인·계약·종결은 당사자 원문" in other[0]
- assert "매출 | " in other[0] and "역풍 | " in other[0] and "지표 | " in other[0]
+ for heading in ("핵심 변화","수치·계약 조건·일정","투자 영향","위험 요인","아직 미확정","다음 확인 지표","출처"):
+  assert "["+heading+"]" in other[0],heading
+ assert matching_article_title("SpaceX and Grain sign nationwide 800 MHz spectrum deal","SpaceX and Grain sign nationwide 800 MHz spectrum deal")
+ assert not matching_article_title("SpaceX and Grain sign nationwide 800 MHz spectrum deal","Unrelated satellite launch news")
+ fixture="Grain and SpaceX sign an 800 MHz spectrum agreement for nationwide mobile service."
+ assert article_evidence(a["title"],[fixture])==fixture
+ enriched,_=choose_events(records,{},False,resolve=lambda item:dict(item,source_access="동일 기사 공개 본문 일부 확인",evidence=fixture))
+ assert fixture in enriched[0] and "공개 본문 일부 확인" in enriched[0]
+ old_report,old_keys=choose_events(records,post,False,resolve=lambda _: (_ for _ in ()).throw(AssertionError("duplicate fetched")))
+ assert old_report==[] and old_keys==post
  assert other[0].count("• 원문: ")==2
  assert "거래금액: 당사자 공식 발표에서 미공개" in bootstrap()
  assert "2026년 7월 1일" in bootstrap()
@@ -1134,9 +1215,9 @@ def test()->int:
  assert len(alerts)==1 and len(added)==1 and RAKUTEN_AST_JV_KEY in added
  from space_launch_telegram_send import readable_messages
  compact=readable_messages(HEADER+"\n기준: 회귀검사\n\n"+alerts[0]+"\n")
- assert len(compact)==1, "One Rakuten–AST agreement must fit one readable Telegram message"
- assert "51%" in compact[0][0] and "1,480억" in compact[0][0]
- assert [x["url"] for x in compact[0][1] if x["type"]=="text_link"]==[
+ assert len(compact)>=1 and all(len(t)<1000 for t,_ in compact), "Readable bounded event messages"
+ assert "51%" in "".join(t for t,_ in compact) and "1,480억" in "".join(t for t,_ in compact)
+ assert [x["url"] for _,en in compact for x in en if x["type"]=="text_link"]==[
     RAKUTEN_AST_ORIGINAL,RAKUTEN_AST_SEC
  ]
  assert "51%" in alerts[0] and "1,480억" in alerts[0] and "2029년 3월" in alerts[0]
@@ -1163,7 +1244,7 @@ def main()->int:
  if len(organizations)<2:
   raise RuntimeError(f"독립된 공식 발행기관 {len(organizations)}곳: 알림 차단. {failed}")
  force=os.getenv("FORCE_NOTIFY","").strip().lower() in ("true","1","yes")
- events,next_seen=choose_events(groups,state["seen"],initial,force)
+ events,next_seen=choose_events(groups,state["seen"],initial,force,resolve=recover_article)
  starmind_status="해당 없음"
  if not initial and STARMIND_WRONG_KEY in state["seen"] and STARMIND_CORRECTION_KEY not in state["seen"]:
   sources=verify_starmind_correction()
