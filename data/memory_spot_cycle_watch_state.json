@@ -1399,11 +1399,17 @@
       "source": "BigGo Finance",
       "published_kst": "2026-11-20T17:00:00+09:00",
       "first_seen_kst": "2026-11-29T20:06:43+09:00"
+    },
+    "ca6a9ba506eede0296c1fe50": {
+      "title": "[심층분석] 엔비디아 반락에 삼성전자·SK하이닉스 급락…2028년 메모리 전망도 갈렸다 - 굿모닝경제",
+      "source": "굿모닝경제",
+      "published_kst": "2026-11-25T11:45:04+09:00",
+      "first_seen_kst": "2026-11-29T21:08:47+09:00"
     }
   },
-  "updated_at_kst": "2026-11-29T20:06:43+09:00",
-  "last_scan_count": 27,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-11-29T21:08:47+09:00",
+  "last_scan_count": 25,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1463,21 +1469,23 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-11-29T20:06:56+09:00",
+  "last_successful_delivery_kst": "2026-11-29T21:09:00+09:00",
   "telegram_message_ids": [
-    586
+    587,
+    588
   ],
-  "telegram_message_id": 586,
+  "telegram_message_id": 588,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      586
+      587,
+      588
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-11-29T20:06:56+09:00",
-    "alert_signature": "53b98a80972a58ab32338738fbf7a6bc21702570c7cd85230546c7c3181560e5"
+    "confirmed_at_kst": "2026-11-29T21:09:00+09:00",
+    "alert_signature": "15d65bffb5d4c95cd7f7d667afd67b9305f696c7b619e90b04434228db5173eb"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -1969,5 +1977,90 @@
       "US_AIDC_capex_cuts"
     ],
     "scope": "analyst_forecast_not_actual_price_or_profit"
+  },
+  "nomura_ai_server_20261127": {
+    "event_id": "nomura-asia-ai-server-20261127-volume-asp-v1",
+    "report_date": "2026-11-27",
+    "source_url": "https://wallstreetcn.com/articles/3786932",
+    "source_grade": "attributed_press_core_verified_not_nomura_original",
+    "rubin_rubin_ultra_2026_chips_old_new": [
+      2020000,
+      1630000
+    ],
+    "rubin_2027_chips_reported": 8600000,
+    "rubin_2027_revision_pct_reported": -5,
+    "nvl72_rack_2026_old_new": [
+      62000,
+      60000
+    ],
+    "nvl72_rack_2027_old_new": [
+      66000,
+      75000
+    ],
+    "nvl72_rack_2028_reported": 77000,
+    "nvl72_quarterly_reported": {
+      "2026Q3": 16000,
+      "2026Q4": 14000,
+      "2027Q1": 18000,
+      "2027Q2": 20000
+    },
+    "ai_server_chart_yoy_pct": {
+      "2025": {
+        "units": 71,
+        "revenue": 79
+      },
+      "2026": {
+        "units": 84,
+        "revenue": 90
+      },
+      "2027": {
+        "units": 54,
+        "revenue": 143
+      },
+      "2028": {
+        "units": 3,
+        "revenue": 24
+      }
+    },
+    "ai_server_chart_implied_asp_usd": {
+      "2025": 128000,
+      "2026": 132000,
+      "2027": 208000,
+      "2028": 252000
+    },
+    "ai_server_chart_evidence": "user_supplied_zerohedge_chart_attributed_nomura_not_actual_asp",
+    "ai_server_2027_revision_pct_reported": {
+      "units": 5,
+      "revenue": 32
+    },
+    "spacex_2027_nvl72_share_pct_reported": [
+      20,
+      40
+    ],
+    "spacex_neocloud_2027_share_pct_reported": [
+      55,
+      60
+    ],
+    "spacex_2027_new_compute_gw_reported": 7,
+    "data_center_2028_tracked_gw": 79.7,
+    "data_center_2028_confirmed_or_on_track_gw": 37,
+    "data_center_2028_unconfirmed_gw": 42.7,
+    "cowos_annual_wafer_capacity_reported": {
+      "2027": 2000000,
+      "2028": 2600000
+    },
+    "cowos_after_buffer_reported": {
+      "2027": 1810000,
+      "2028": 2340000
+    },
+    "reported_bottlenecks": [
+      "HBM4",
+      "heat_spreader",
+      "PCB",
+      "capacitor"
+    ],
+    "bottleneck_status": "analyst_reported_delays_not_confirmed_cancellation",
+    "additional_metrics_grade": "additional_public_relays_or_user_chart_not_original_table",
+    "scope": "analyst_forecasts_not_orders_or_actual_memory_demand"
   }
 }
