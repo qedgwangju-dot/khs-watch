@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import csv
 import io
+import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -69,8 +70,10 @@ def parse_date(value: str):
 def load_state() -> dict:
     try:
         return json.loads(STATE.read_text(encoding="utf-8"))
-    except Exception:
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as exc:
+        raise RuntimeError("Epoch existing comparison state unreadable") from exc
 
 
 def pct_change(new: float, old: float) -> float:
@@ -121,8 +124,16 @@ def pipeline_flow(old: dict, new: dict) -> dict:
         kind = "기존 계획의 가동 전환(사업 취소 신호 아님)"
     elif live <= -500:
         kind = "가동 추정치 감소·자료 재확인 필요"
+    elif plan > 0.05:
+        kind = "추정 계획 용량 확대(신규 포착·기존 계획 수정 포함)"
+    elif plan < -0.05:
+        kind = "추정 계획 용량 감소(추적 제외·수정 가능, 취소 미확정)"
+    elif live > 0.05:
+        kind = "추정 IT전력 증가(예정일 경과·모델 수정 포함)"
+    elif live < -0.05:
+        kind = "추정 IT전력 감소(원인 확인 필요)"
     else:
-        kind = "새로운 대규모 변화 미확인"
+        kind = "추정 용량 변화 없음"
     return {"kind": kind, "plan": round(plan, 1), "live": round(live, 1),
             "gap": round(gap, 1), "added": added, "removed": removed, "matched": matched}
 
@@ -151,6 +162,21 @@ def regression_checks() -> None:
     assert pipeline_flow(old, online)["kind"].startswith("기존 계획의 가동 전환")
     assert pipeline_flow(old, cut)["kind"].startswith("계획 축소")
     assert pipeline_flow(old, online)["plan"] == 0
+    modest = {"planned_it_mw_2030": 10845, "current_it_mw": 2000, "remaining_it_mw": 8845}
+    assert pipeline_flow(old, modest)["kind"].startswith("추정 계획 용량 확대")
+    assert project_label("Goodnight") == "굿나이트(Goodnight)"
+    assert project_label("New Unknown Proper Name") == "New Unknown Proper Name"
+    assert "미확정" in owner_label("Google #speculative")
+    assert evaluation_day(datetime(2026, 11, 30, 4, 22, tzinfo=KST)).isoformat() == "2026-11-29"
+    anchor = {**old, "site_count": 79, "execution_ratio_pct": 20}
+    quiet = {**anchor, "current_it_mw": 2200, "remaining_it_mw": 7800, "alert_reference": anchor}
+    # 3% is below the existing 5% / 500MW gate for a 10GW anchor.
+    cumulative_anchor = {**anchor, "current_it_mw": 10000, "planned_it_mw_2030": 30000, "remaining_it_mw": 20000, "execution_ratio_pct": 33.33}
+    silent = {**cumulative_anchor, "current_it_mw": 10300, "alert_reference": cumulative_anchor}
+    next_value = {**silent, "current_it_mw": 10600}
+    assert not material_changes(cumulative_anchor, silent)
+    assert material_changes(report_reference(silent), next_value)
+    assert report_reference(quiet)["current_it_mw"] == 2000
     try:
         pipeline_flow(
             {**old, "site_capacity_snapshot_mw": {"A": {"planned": 10000}}},
@@ -161,55 +187,50 @@ def regression_checks() -> None:
         raise AssertionError("Unreconciled site/aggregate IT capacities slipped through")
 
 
-def ko_visible(value: str) -> str:
-    text = re.sub(r"#(?:confident|likely|speculative)\b", "", str(value or ""), flags=re.I).strip()
-    if not text:
-        return ""
-    if not re.search(r"[A-Za-z]", text):
-        return text
+def project_label(value: str) -> str:
+    """Never translate an unfamiliar proper name as an ordinary sentence."""
+    name = str(value or "").strip()
+    return "굿나이트(Goodnight)" if name.casefold() == "goodnight" else (name or "프로젝트명 미확인")
 
-    known = {
-        "Microsoft": "마이크로소프트", "Amazon": "아마존", "AWS": "아마존웹서비스",
-        "Meta": "메타", "Google": "구글", "OpenAI": "오픈AI", "Oracle": "오라클",
-        "Anthropic": "앤트로픽", "xAI": "엑스AI", "QTS": "큐티에스",
-        "Vantage": "밴티지", "CoreWeave": "코어위브", "SoftBank": "소프트뱅크", "Softbank": "소프트뱅크", "Stargate": "스타게이트",
-        "Data Center": "데이터센터", "Data center": "데이터센터",
-        "Hyperscale": "하이퍼스케일", "Fairwater": "페어워터",
-        "Hyperion": "하이페리온", "Prometheus": "프로메테우스", "Colossus": "콜로서스",
-        "Wisconsin": "위스콘신", "Michigan": "미시간", "New Mexico": "뉴멕시코",
-        "Texas": "텍사스", "Louisiana": "루이지애나", "Indiana": "인디애나",
-        "Ohio": "오하이오", "Georgia": "조지아", "Atlanta": "애틀랜타", "Abilene": "애빌린",
-    }
-    translated = text
-    for src, dst in sorted(known.items(), key=lambda kv: len(kv[0]), reverse=True):
-        translated = translated.replace(src, dst)
-    if not re.search(r"[A-Za-z]", translated):
-        return translated
 
-    try:
-        r = requests.get(
-            "https://translate.googleapis.com/translate_a/single",
-            params={"client":"gtx","sl":"auto","tl":"ko","dt":"t","q":text},
-            headers=HEADERS,
-            timeout=12,
-        )
-        r.raise_for_status()
-        data = r.json()
-        out = "".join(seg[0] for seg in (data[0] or []) if isinstance(seg,list) and seg and isinstance(seg[0],str)).strip()
-        if out and re.search(r"[가-힣]", out):
-            return out
-    except Exception:
-        pass
+def owner_label(value: str) -> str:
+    """Epoch's Owner refers to chip ownership; preserve evidence tags."""
+    text = str(value or "").strip()
+    labels = {"confident": "높은 신뢰도 추정", "likely": "가능성 높음", "speculative": "추측·미확정"}
+    return re.sub(r"\s*#(confident|likely|speculative)\b",
+                  lambda m: f" ({labels[m.group(1).lower()]})", text, flags=re.I)
 
-    cleaned = re.sub(r"\b[A-Za-z][A-Za-z0-9._&+\-/]*\b", "", translated)
-    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ·-/")
-    return cleaned or "해외 데이터센터 프로젝트"
+
+def reference_snapshot(data: dict) -> dict:
+    """Small non-recursive snapshot of the last reported comparison point."""
+    return {key: data[key] for key in (
+        "format_version", "as_of_kst", "evaluation_date_utc", "source_hash",
+        "site_count", "current_it_mw", "planned_it_mw_2030",
+        "remaining_it_mw", "execution_ratio_pct", "site_capacity_snapshot_mw",
+    ) if key in data}
+
+
+def report_reference(old: dict) -> dict:
+    reference = old.get("alert_reference")
+    return reference if isinstance(reference, dict) and reference.get("site_count") else reference_snapshot(old)
+
+
+def evaluation_day(now: datetime | None = None):
+    # Align with the existing per-project Epoch watch (UTC calendar date).
+    # A forecast date becoming current is NOT new evidence of commissioning.
+    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).date()
+
 
 
 def build_snapshot() -> dict:
-    centers = rows_from_csv(DATA_URL)
-    timelines = rows_from_csv(TIMELINE_URL)
-    today = datetime.now(KST).date()
+    center_text = fetch_text(DATA_URL)
+    timeline_text = fetch_text(TIMELINE_URL)
+    centers = list(csv.DictReader(io.StringIO(center_text)))
+    timelines = list(csv.DictReader(io.StringIO(timeline_text)))
+    if not centers or not timelines:
+        raise ValueError("Epoch CSV empty or invalid")
+    source_hash = hashlib.sha256((center_text + "\n" + timeline_text).encode("utf-8")).hexdigest()
+    today = evaluation_day()
     cutoff = datetime(2030, 12, 31).date()
 
     us_names = set()
@@ -233,7 +254,10 @@ def build_snapshot() -> dict:
         it = number(row.get("IT power (MW)") if "IT power (MW)" in row else row.get("IT Power (MW)"))
         if d is None or it is None or it < 0:
             continue
-        item = per_site.setdefault(name, {"current": 0.0, "planned": 0.0, "current_date": None, "planned_date": None})
+        item = per_site.setdefault(name, {"current": 0.0, "planned": 0.0, "current_date": None, "planned_date": None, "by_date": {}})
+        earlier = item["by_date"].setdefault(d, it)
+        if earlier != it:
+            raise ValueError(f"Epoch conflicting same-date power value: {name} {d}")
         if d <= today and (item["current_date"] is None or d >= item["current_date"]):
             item["current"] = it
             item["current_date"] = d
@@ -269,6 +293,8 @@ def build_snapshot() -> dict:
         "data_url": DATA_URL,
         "timeline_url": TIMELINE_URL,
         "as_of_kst": datetime.now(KST).isoformat(timespec="seconds"),
+        "evaluation_date_utc": today.isoformat(),
+        "source_hash": source_hash,
         "site_count": len(eligible),
         "current_it_mw": round(current_mw, 1),
         "planned_it_mw_2030": round(planned_mw, 1),
@@ -286,8 +312,7 @@ def material_changes(old: dict, new: dict) -> list[str]:
     if not old:
         return ["기준선 설정"]
     changes = []
-    if int(old.get("format_version", 0) or 0) < FORMAT_VERSION:
-        changes.append("한국어 표기·가독성 형식 업그레이드")
+    # A display-only change is not an investment or capacity event.
     old_current = float(old.get("current_it_mw") or 0)
     new_current = float(new.get("current_it_mw") or 0)
     old_plan = float(old.get("planned_it_mw_2030") or 0)
@@ -319,11 +344,17 @@ def build_alert(new: dict, changes: list[str], first: bool, flow: dict, census: 
     lines = [
         title,
         "",
-        "▶ 전력 증가·감소 방향 (이전 저장값과 같은 지표 비교)",
+        f"• 조회 {new.get('as_of_kst', '미확인')} · 시계열 기준일(UTC) {new.get('evaluation_date_utc', '미확인')}",
+        f"• 비교 기준: 직전 중요 변화 보고 {prior.get('as_of_kst', '미확인')}",
+        "▶ 전력 증가·감소 방향 (직전 보고 기준과 같은 지표 비교)",
         f"• Epoch 현재 추정 IT전력: {power_delta_label(prior.get('current_it_mw'),current)}",
         f"• 2030 최종 계획 IT전력: {power_delta_label(prior.get('planned_it_mw_2030'),planned)}",
         "• 실제 전력회사 공급·공식 전원 인가 MW 증가/감소: 이 자료만으로는 확인 불가",
         "• 추적대상 부지 추가·제외가 있는 경우 합계 증감에 포함될 수 있음",
+        "• 예정일이 도래하면 모델상 현재 추정치가 자동 증가할 수 있으며 새 현장 가동 확인은 아님.",
+        ("• 원천 CSV 동일: 기존 시계열의 기준일 경과에 따른 계산 변화"
+         if prior.get("source_hash") and prior.get("source_hash") == new.get("source_hash")
+         else "• 원천 갱신·예정일 경과의 기여도는 별도 확인 필요"),
         "",
         "▶ 한눈에 보기",
         f"• 현재 추정 IT전력: {current:,.0f}MW",
@@ -351,6 +382,20 @@ def build_alert(new: dict, changes: list[str], first: bool, flow: dict, census: 
             f" / 추적 제외 프로젝트 -{flow['removed']:,.0f}MW"
             f" / 기존 프로젝트 계획 수정 {flow['matched']:+,.0f}MW"
         )
+    previous_sites = prior.get("site_capacity_snapshot_mw") or {}
+    current_sites = new.get("site_capacity_snapshot_mw") or {}
+    if previous_sites and current_sites:
+        changed_sites = []
+        for name in previous_sites.keys() & current_sites.keys():
+            before = previous_sites[name]
+            after = current_sites[name]
+            for metric, label in (("current", "현재 추정"), ("planned", "계획")):
+                delta = float(after[metric]) - float(before[metric])
+                if abs(delta) >= 100:
+                    changed_sites.append((abs(delta), f"• {project_label(name)} {label}: {power_delta_label(before[metric], after[metric])}"))
+        if changed_sites:
+            lines += ["", "■ 개별 프로젝트 변동(100MW 이상)"]
+            lines.extend(line for _, line in sorted(changed_sites, reverse=True))
     if census:
         lines.append(
             f"• Census 민간 데이터센터 건설지출({census['period']}, 계절조정 연율):"
@@ -363,15 +408,15 @@ def build_alert(new: dict, changes: list[str], first: bool, flow: dict, census: 
         "",
         "■ 해석",
         "• Epoch 추정 가동 IT전력 ÷ 2030 추정 계획 IT전력의 비율을 봅니다.",
-        "• 비율 상승은 추정 가동 증가이나 공식 전원 인가·계통 접속·고객 검수의 증거는 아닙니다.",
+        "• 비율은 추정 가동 증가 또는 계획량 감소로 상승할 수 있으며 공식 전원 인가·계통 접속·고객 검수의 증거는 아닙니다.",
         "• 계획만 커지고 추정 가동이 정체되면 전원 인가·건설·냉각 병목을 별도 확인합니다.",
         "",
         "■ 미가동 전력 상위 프로젝트",
     ]
     for row in new.get("top_remaining_sites", [])[:6]:
-        project_name = ko_visible(row.get("name", ""))
-        owner_name = ko_visible(row.get("owner", ""))
-        own = f" · {owner_name}" if owner_name else ""
+        project_name = project_label(row.get("name", ""))
+        owner_name = owner_label(row.get("owner", ""))
+        own = f" · 칩 소유 추정 {owner_name}" if owner_name else " · 칩 소유 미기재"
         lines.append(
             f"• {project_name}{own}: 현재 {row['current_mw']:,.0f}MW / 계획 {row['planned_mw']:,.0f}MW "
             f"→ 잔여 {row['gap_mw']:,.0f}MW"
@@ -394,16 +439,20 @@ def main() -> int:
 
     regression_checks()
     old = load_state()
+    reference = report_reference(old)
     try:
         new = build_snapshot()
         if old.get("site_count") and new["site_count"] < 0.7 * old["site_count"]:
             raise ValueError("Epoch 추적 사이트 수가 30% 넘게 급감: 원천 품질 저하 가능")
-        flow = pipeline_flow(old, new)
+        flow = pipeline_flow(reference, new)
     except Exception as exc:
         # Preserve the baseline and allow the other live monitors to run.
         if not old or not all(k in old for k in ("site_count", "current_it_mw", "planned_it_mw_2030")):
             raise
-        PENDING.write_text(json.dumps(old, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        held = {**old, "last_check_status": "source_error",
+                "last_checked_at_kst": datetime.now(KST).isoformat(timespec="seconds"),
+                "source_errors": [f"{type(exc).__name__}: {exc}"]}
+        PENDING.write_text(json.dumps(held, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         STATUS.write_text(
             "# Epoch AI 투자 사이클 감시\n\n"
             f"- 원천 오류: {type(exc).__name__}: {exc}\n"
@@ -413,13 +462,21 @@ def main() -> int:
         print(f"epoch_ai_dc_execution source_error={type(exc).__name__} baseline_held=True alert=False")
         return 0
     census = census_context()
-    changes = material_changes(old, new)
-    first = not bool(old)
+    changes = material_changes(reference, new)
+    first = not bool(reference)
     should_alert = bool(changes)
 
-    PENDING.write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if should_alert:
-        ALERT.write_text(build_alert(new, changes, first, flow, census, old), encoding="utf-8")
+        ALERT.write_text(build_alert(new, changes, first, flow, census, reference), encoding="utf-8")
+    # Existing workflow saves this candidate only after Telegram send succeeds.
+    # On a quiet run, retain the report anchor so increments accumulate.
+    new["alert_reference"] = reference_snapshot(new) if should_alert else reference
+    new["last_check_status"] = "new_change" if should_alert else "no_meaningful_change"
+    new["last_checked_at_kst"] = new["as_of_kst"]
+    new["source_errors"] = []
+    if old.get("reference_reconciliation"):
+        new["reference_reconciliation"] = old["reference_reconciliation"]
+    PENDING.write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     STATUS.write_text(
         "# 미국 AI 데이터센터 실제 가동률 감시\n\n"
