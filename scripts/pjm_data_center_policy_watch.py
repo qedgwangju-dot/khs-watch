@@ -218,8 +218,11 @@ def collect_federal_register():
                 except ValueError:
                     PJM_SOURCE_ERRORS.append(f"연방관보 {docket}: 공표일 미확인")
                     continue
-                age = (dt.datetime.now(dt.timezone.utc).date() - published_day).days
-                if not 0 <= age <= NEWS_ALERT_MAX_AGE_DAYS:
+                # Keep official filings recoverable after an outage. Only suppress
+                # pre-installation history for the newly added November dockets.
+                if published_day > dt.datetime.now(dt.timezone.utc).date():
+                    continue
+                if docket.startswith("ER27-") and published_day < dt.date(2026, 11, 23):
                     continue
                 title = normalize(
                     f"{row.get('publication_date', '')} {row.get('title', '')} {row.get('abstract', '')}"
@@ -303,6 +306,7 @@ def collect_google_news():
                     "source": source or domain,
                     "title": title[:320],
                     "url": link,
+                    "published_utc": published.astimezone(dt.timezone.utc).date().isoformat(),
                     # RSS headline/source label is discovery, not direct official text verification.
                     "official": False,
                 })
@@ -419,6 +423,10 @@ for key, label in (
 ):
     old_v = old.get("baseline", {}).get(key)
     new_v = baseline.get(key)
+    if (key == "hr9340_stage" and old_v == "하원 통과·상원 절차 대기"
+            and new_v == "하원 통과·9월30일 상원 절차표결 57대43 부결·심의동의 철회"):
+        # Correct historical context without generating a synthetic new bill event.
+        continue
     if old_v is not None and new_v is not None and old_v != new_v:
         changes.append((label, old_v, new_v))
 
@@ -499,6 +507,8 @@ if should_alert:
         for x in shown:
             src = source_short(x["source"])
             title_text = normalize(x["title"])
+            if x.get("published_utc"):
+                title_text = f"{title_text} (보도일 {x['published_utc']} UTC)"
             badge = "공식" if x.get("official") else "보도"
             msg.append(
                 f"• <b>[{h(badge)}] {h(src)}</b> · {h(title_text)}  {a('원문', x['url'])}"
