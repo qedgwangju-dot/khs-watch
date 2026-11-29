@@ -14,7 +14,8 @@ on:
       - "scripts/space_launch_event_guard.py"
       - "scripts/space_launch_alert_filter.py"
   schedule:
-    - cron: "6,21,36,51 * * * *"
+    # Equivalent minute set: 06, 21, 36, 51. Refresh the schedule registration without changing cadence.
+    - cron: "6-51/15 * * * *"
   workflow_dispatch:
     inputs:
       force_notify:
@@ -97,7 +98,10 @@ jobs:
         if: always()
         run: |
           if [ -f out/space_launch_bottleneck_watch_status.md ]; then
-            cat out/space_launch_bottleneck_watch_status.md >> "$GITHUB_STEP_SUMMARY"
+            # Keep source success/failure counts available in downloadable job logs, not only the summary.
+            tee -a "$GITHUB_STEP_SUMMARY" < out/space_launch_bottleneck_watch_status.md
+          else
+            echo "::warning::Space launch watcher status file was not produced; source check result is unknown."
           fi
           if [ -f out/space_launch_bottleneck_watch_telegram.txt ]; then
             printf '\n---\n\nTelegram 알림 미리보기:\n\n' >> "$GITHUB_STEP_SUMMARY"
