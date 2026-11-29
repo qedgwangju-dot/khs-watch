@@ -8,7 +8,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote_plus, urlparse, parse_qs
+from urllib.parse import quote_plus, urlparse, parse_qs, urljoin
+import xml.etree.ElementTree as ET
 
 import requests
 from bs4 import BeautifulSoup
@@ -87,6 +88,48 @@ AIDC_ECOSYSTEM_OFFICIAL_RSS = (
     + quote_plus('site:korea.kr ("AIDC" OR "인공지능 데이터센터") ("규제합리화" OR "생태계 지원" OR "2000억원")')
     + "&hl=ko&gl=KR&ceid=KR:ko"
 )
+# Direct official feeds, independent of Google News redirects.
+# Source URLs are published in the ministries' own RSS guides.
+AIDC_MINISTRY_DIRECT_RSS = (
+    ("과학기술정보통신부 보도자료 직접 RSS", "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=94"),
+    ("과학기술정보통신부 고시 직접 RSS", "https://www.msit.go.kr/user/rss/rss.do?bbsSeqNo=83"),
+    ("기후에너지환경부 보도자료 직접 RSS", "https://www.mcee.go.kr/home/web/board/rss.do?menuId=10598&boardMasterId=939"),
+    ("기후에너지환경부 고시 직접 RSS", "https://www.mcee.go.kr/home/web/law/rss.do?menuId=71&condition.typeCode=admrul"),
+)
+
+
+def parse_ministry_policy_rss(xml_text: str, source: str, feed_url: str) -> list[dict[str, Any]]:
+    """Use direct publisher links and preserve the original AIDC relevance filter."""
+    root = ET.fromstring(xml_text)
+    if root.tag.rsplit("}", 1)[-1].lower() not in ("rss", "rdf"):
+        raise ValueError("not a ministry RSS document")
+    rows = []
+    for item in root.iter():
+        if item.tag.rsplit("}", 1)[-1].lower() != "item":
+            continue
+        title = base.tag_text(item, "title")
+        compact_title = re.sub(r"\s+", "", title.lower())
+        if not any(term in compact_title for term in ("aidc", "인공지능데이터센터", "ai데이터센터")):
+            continue
+        if not any(term in compact_title for term in ("특별법", "시행령", "시행규칙", "하위법령", "입법예고", "전력계통영향평가", "전력특례", "그리드코드", "계통연계규정", "인허가", "특구", "규제합리화", "생태계지원", "세액공제", "전력수요")):
+            continue
+        link = urljoin(feed_url, base.tag_text(item, "link"))
+        host = (urlparse(link).hostname or "").lower()
+        if urlparse(link).scheme != "https" or not any(host == h or host.endswith("." + h) for h in ("msit.go.kr", "mcee.go.kr")):
+            continue
+        published = base.tag_text(item, "pubDate") or base.tag_text(item, "date")
+        if not base.parse_date(published):
+            continue
+        category, stage = base.classify(title)
+        rows.append({
+            "id": base.digest(source + "|" + link),
+            "title": title, "publisher": source.split(" 직접 RSS", 1)[0],
+            "source": source, "official": True, "url": link,
+            "published": published, "category": category, "stage": stage,
+        })
+    return rows
+
+
 EXTRA_RSS_SOURCES = (
     ("국내 AIDC 사업 실행", False, SGC_GUNSAN_RSS),
     ("AIDC 생태계 지원 언론", False, AIDC_ECOSYSTEM_RSS),
@@ -990,6 +1033,19 @@ def main() -> int:
             rows.extend(base.parse_rss(response.text, source, official))
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{source}: {type(exc).__name__}")
+
+    # A failed direct feed is reported as source failure; zero matches in a
+    # successfully parsed feed is distinct and is not a failure.
+    for source, url in AIDC_MINISTRY_DIRECT_RSS:
+        try:
+            response = session.get(url, timeout=12)
+            response.raise_for_status()
+            found = parse_ministry_policy_rss(response.text, source, url)
+            rows.extend(found)
+            print(f"aidc_ministry_rss_ok={source} candidates={len(found)}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{source}: {type(exc).__name__}")
+            print(f"aidc_ministry_rss_failed={source} {type(exc).__name__}")
 
     recent: list[dict[str, Any]] = []
     for row in rows:

@@ -175,6 +175,7 @@ class AIDCSemanticRegression(unittest.TestCase):
              patch.object(v2, "AIDC_POWER_DEMAND_MEDIA_BASELINE_ALT", {"published": "Fri, 23 Oct 2020 05:00:00 GMT"}), \
              patch.object(v2, "AIDC_ULSAN_PRESIDENTIAL_BRIEFING", {"published": "2020-11-21"}), \
              patch.object(v2, "AIDC_NOV20_OFFICIAL_SOURCES", ()), \
+             patch.object(v2, "AIDC_MINISTRY_DIRECT_RSS", ()), \
              patch.object(v2.base, "load_state", return_value={
                  "initialized": True, "dedupe_version": 4,
                  "updated_at": "2026-10-20T09:00:00+00:00", "seen_events": {},
@@ -360,6 +361,28 @@ class AIDCSemanticRegression(unittest.TestCase):
         self.assertIn("기술적 평가는 유지", report)
         self.assertIn("최종 적용 전", report)
         self.assertFalse(v2.verify_change(dict(item, article_body=item["article_body"].replace("비기술적", "기술적")))[0])
+
+
+    def test_direct_ministry_feed_filters_scope_and_preserves_publisher_links(self):
+        source, feed_url = v2.AIDC_MINISTRY_DIRECT_RSS[0]
+        xml = (
+            '<rss version="2.0"><channel>'
+            '<item><title>AI데이터센터 특별법 시행령 제정안 입법예고</title>'
+            '<link>/bbs/view.do?test=123</link><pubDate>Fri, 20 Nov 2026 03:00:00 GMT</pubDate></item>'
+            '<item><title>AIDC 일반 현장 방문</title><link>/bbs/view.do?test=456</link>'
+            '<pubDate>Fri, 20 Nov 2026 03:00:00 GMT</pubDate></item>'
+            '<item><title>AIDC 특별법 시행령 제정안 입법예고</title><link>https://other.invalid/test</link>'
+            '<pubDate>Fri, 20 Nov 2026 03:00:00 GMT</pubDate></item>'
+            '</channel></rss>'
+        )
+        rows = v2.parse_ministry_policy_rss(xml, source, feed_url)
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["official"])
+        self.assertEqual(rows[0]["url"], "https://www.msit.go.kr/bbs/view.do?test=123")
+        self.assertEqual(v2.semantic_key(rows[0]), "aidc|decree-preannouncement")
+        self.assertEqual(v2.parse_ministry_policy_rss("<rss><channel/></rss>", source, feed_url), [])
+        with self.assertRaises(ValueError):
+            v2.parse_ministry_policy_rss("<html/>", source, feed_url)
 
 
 if __name__ == "__main__":
