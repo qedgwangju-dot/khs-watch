@@ -2,6 +2,7 @@
   "schema_version": 2,
   "baseline_at_utc": "2026-09-16T13:45:00+00:00",
   "seen": [
+    "003a4405250fc0d19cd3",
     "004e2053aaf22c0d0cf7",
     "0066db250efe058d81625f00",
     "00c806446d987dd37660",
@@ -1352,7 +1353,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-11-29T12:19:52+09:00",
+  "last_scan_kst": "2026-11-29T21:22:08+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1360,6 +1361,8 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 11,
+  "fetch_errors": [
+    "bing_news 애플 M8 서버 엔비디아: ParseError not well-formed (invalid token): line 1, column 41"
+  ]
 }
