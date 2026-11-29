@@ -10,6 +10,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
+from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 
 import war_peace_reconstruction_watch_oct04_guard as previous
@@ -73,6 +74,26 @@ _DIRECT_PUBLISHER_FEEDS = {
         r'\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|'
         r'war|russia\w*|aggress\w*|attacks?|strikes?|air\s+defen[cs]e|'
         r'security\s+guarantees?|military\s+aid|sanctions?)\b'),
+    # Public publisher RSS, independent of Google News and the government
+    # website. Do not change the identity or route of a denied provider.
+    'direct-pravda-english-rss': (
+        'https://www.pravda.com.ua/eng/rss/view_news/', 'Ukrainska Pravda',
+        r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'
+        r'.{0,160}\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|'
+        r'talks?|front[- ]?lines?|halt\s+fighting|stop\s+fighting)\b|'
+        r'\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|talks?|'
+        r'front[- ]?lines?)\b.{0,160}\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'),
+    'direct-kyiv-independent-rss': (
+        'https://kyivindependent.com/news-archive/rss/', 'The Kyiv Independent',
+        r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'
+        r'.{0,160}\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|'
+        r'talks?|front[- ]?lines?|halt\s+fighting|stop\s+fighting)\b|'
+        r'\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|talks?|'
+        r'front[- ]?lines?)\b.{0,160}\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'),
+    'direct-aljazeera-rss': (
+        'https://www.aljazeera.com/xml/rss/all.xml', 'Al Jazeera',
+        r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin|iran\w*|hormuz|'
+        r'israel\w*|gaza|houthi\w*)\b'),
     'direct-err-news-rss': (
         'https://news.err.ee/rss', 'ERR News',
         r'\b(?:russia\w*|ukrain\w*|nato|poland|polish|finland|finnish|'
@@ -186,6 +207,83 @@ def _january_peace_target_in_recovery_window(row, now):
     return bool(_ukraine_january_peace_target_report(row)
                 and stamp is not None and stamp <= now + dt.timedelta(minutes=5)
                 and dt.timedelta() <= now - stamp <= dt.timedelta(hours=24))
+
+_FRONTLINE_REPORT_HOSTS = frozenset((
+    'pravda.com.ua', 'kyivindependent.com', 'aljazeera.com',
+    'interfax.com.ua', 'en.interfax.com.ua', 'ru.interfax.com.ua',
+    'ukrinform.net', 'ukrinform.ua', 'kyivpost.com', 'aa.com.tr',
+    'reuters.com', 'apnews.com', 'president.gov.ua', 'yna.co.kr',
+    'newsukraine.rbc.ua',
+))
+_FRONTLINE_REPORT_NAMES = frozenset((
+    'ukrainska pravda', 'ukrayinska pravda', 'the kyiv independent', 'kyiv independent',
+    'al jazeera', 'al jazeera english', 'interfax-ukraine', 'interfax ukraine',
+    'ukrinform', 'kyiv post', 'anadolu agency', 'anadolu', 'reuters', 'ap news',
+    'associated press', 'president of ukraine', 'yonhap', '연합뉴스', 'rbc-ukraine',
+    'walter bloomberg', 'walterbloomberg',
+))
+
+
+def _frontline_ceasefire_offer(row):
+    """A newly reported willingness to stop at the front line, not a truce agreement."""
+    title = _headline(row)
+    source = str(row.get('source') or '').strip().casefold()
+    hosts = {(urllib.parse.urlparse(str(row.get(key) or '')).hostname or '').lower().removeprefix('www.')
+             for key in ('source_url', 'link', 'resolved_url')}
+    if source not in _FRONTLINE_REPORT_NAMES and not hosts & _FRONTLINE_REPORT_HOSTS:
+        return False
+    if not re.search(r'\bzelensk\w*\b|젤렌스키|зеленськ\w*|зеленск\w*', title):
+        return False
+    if not re.search(r'\b(?:front[- ]?lines?|contact\s+line|line\s+of\s+contact)\b|'
+                     r'현재(?:의)?\s*전선|접촉선|현\s*전선|ліні[їяю]\s+зіткнення|лини[ияю]\s+столкновения', title):
+        return False
+    if not re.search(r'\b(?:cease[- ]?fire|truce|halt\s+(?:fire|fighting|hostilities)|'
+                     r'stop\s+(?:fire|fighting|hostilities))\b|휴전|교전\s*중단|'
+                     r'припинення\s+вогню|перемир|прекращени\w*\s+огня', title):
+        return False
+    if not re.search(r'\b(?:ready|willing|prepared|offers?|proposes?|readiness)\b|'
+                     r'용의|의향|준비|제안|수용할|받아들일|готов', title):
+        return False
+    # Reject distinct adverse, hypothetical and implemented stages. A
+    # refusal to cede territory is NOT itself an actual truce agreement.
+    if re.search(r'\b(?:not\s+(?:yet\s+)?ready|unwilling|not\s+willing|not\s+prepared|'
+                 r'refuses?|rejects?|rejected|denies|denied|may|might|could|'
+                 r'if|unless|provided|conditional|agreed|signed|implemented|takes?\s+effect|entered\s+into\s+force|'
+                 r'attack(?:s|ed)?|airstrikes?|strikes?|bomb(?:s|ed|ing)?)\b|'
+                 r'거부|부인|불가|의향\s*없|용의\s*없|준비\s*안|가능성|전망|조건부|전제|경우에만|'
+                 r'합의\s*(?:체결|완료|발효)|휴전\s*(?:발효|성립)|공격|공습|피격|폭격|타격|'
+                 r'не\s+готов|не\s+погод|отказ', title):
+        return False
+    return True
+
+
+def _frontline_ceasefire_recovery(row, now):
+    stamp = watch.parse_pub(row.get('published'))
+    return bool(_frontline_ceasefire_offer(row) and stamp is not None
+                and dt.timedelta() <= now - stamp <= dt.timedelta(hours=12))
+
+
+def _diplomatic_recovery_window(row, now):
+    if _january_peace_target_in_recovery_window(row, now):
+        return dt.timedelta(hours=24)
+    if _frontline_ceasefire_recovery(row, now):
+        return dt.timedelta(hours=12)
+    return dt.timedelta(hours=3)
+
+
+def _frontline_statement_id(row):
+    if not _frontline_ceasefire_offer(row):
+        return None
+    stamp = watch.parse_pub(row.get('published'))
+    if stamp is None:
+        return None
+    # Same day's restatements of this specific offer are one stage, not
+    # multiple deals. A refusal, changed condition or implemented ceasefire
+    # is outside this predicate and continues through the original ID path.
+    day = stamp.astimezone(ZoneInfo('Europe/Kyiv')).date().isoformat()
+    key = 'event|ukraine|zelensky-frontline-ceasefire-readiness|' + day
+    return hashlib.sha256(key.encode('utf-8')).hexdigest()[:20]
+
 
 def _headline(row):
     return html.unescape(str(row.get('title_original') or row.get('title') or row.get('title_ko') or '')).lower()
@@ -332,6 +430,15 @@ def _riyadh_missile_headline(row):
 
 def _display_headline(row):
     original = str(row.get('title_original') or row.get('title') or '')
+    if _frontline_ceasefire_offer(row) and not re.search(r'[가-힣]', original):
+        # The original headline is retained in evidence. Translate only the
+        # explicit offer, not a hypothetical bilateral agreement.
+        title = '젤렌스키, 현재 전선 기준 휴전 의향 표명'
+        if re.search(r'\b(?:negotiat\w*|diplomac\w*|peace\s+talks)\b', original, re.I):
+            title += '·외교 협상 추진'
+        if re.search(r'\b(?:major|big|significant)\s+compromise\b', original, re.I):
+            title += '…중대한 양보라고 설명'
+        return title
     if (non_military_kind(row) in ('diplomatic_appeal', 'operational_disruption', 'maritime_shipping', 'maritime_routing', 'oil_market', 'oil_pressure', 'corporate_spending', 'market_reaction', 'commodity_market', 'security_activity')
             or _attack_plan_spans(_headline(row))
             or _summit_openness_headline(_headline(row))
@@ -571,6 +678,8 @@ def _statement_with_actual_action(title):
 
 
 def _primary_topic(row):
+    if _frontline_ceasefire_offer(row):
+        return '우크라이나·러시아 · 현재 전선 휴전 의향'
     if _ukraine_january_peace_target_report(row):
         return '미국·우크라이나·러시아 · 2027년 1월 초 종전 목표 보도'
     title = _headline(row)
@@ -1594,6 +1703,8 @@ def _title_only_unconfirmed_explosion(row):
 
 
 def non_military_kind(row):
+    if _frontline_ceasefire_offer(row):
+        return 'diplomatic_plan'
     if _ukraine_january_peace_target_report(row):
         return 'diplomatic_plan'
     if _conditional_nuclear_inspection_headline(row):
@@ -1737,6 +1848,8 @@ def _clear_market_event_cache(row):
 
 
 def _headline_event_label(row, kind):
+    if _frontline_ceasefire_offer(row):
+        return '현재 전선 휴전 의향 표명·러시아 수락 미확인'
     if _ukraine_january_peace_target_report(row):
         return '1월 초 평화협정 추진 보도·실제 합의 미확정'
     if _conditional_nuclear_inspection_headline(row):
@@ -1943,9 +2056,13 @@ def score_item(row, now):
     stamp = watch.parse_pub(row.get('published'))
     age = watch.age_minutes(row, now)
     delayed_target = _january_peace_target_in_recovery_window(row, now)
+    frontline = _frontline_ceasefire_recovery(row, now)
     if (stamp is None or stamp > now + dt.timedelta(minutes=5)
-            or (age > 3 * 60 and not delayed_target)):
+            or (age > 3 * 60 and not (delayed_target or frontline))):
         return 0, []
+    if frontline:
+        _clear_headline_event_cache(row, 'diplomatic_plan')
+        return 100, list(row['tags'])
     if delayed_target:
         _clear_headline_event_cache(row, 'diplomatic_plan')
         return 98, list(row['tags'])
@@ -2255,7 +2372,8 @@ def _publication_label(row, now):
         return '보도시각 확인 불가'
     prefix = '보도' if metadata.get('publication_status') == 'verified' else 'RSS 보도'
     age = watch.age_minutes(row, now)
-    return f'{prefix} {stamp:%m-%d %H:%M} KST · <b>{age}분 경과</b>'
+    delay = ' · 지연 확인(기존 발언의 후속 보도)' if age is not None and age > 180 and _frontline_ceasefire_recovery(row, now) else ''
+    return f'{prefix} {stamp:%m-%d %H:%M} KST · <b>{age}분 경과</b>{delay}'
 
 
 def _source_aliases(state):
@@ -2414,7 +2532,7 @@ def build_alert(items, markets, now):
             continue
         metadata = row.get('source_metadata') or {}
         dates = [dt.datetime.fromisoformat(value['at_kst']) for value in metadata.get('publication_candidates', [])]
-        allowed_age = dt.timedelta(hours=24 if _january_peace_target_in_recovery_window(row, now) else 3)
+        allowed_age = _diplomatic_recovery_window(row, now)
         if dates and (min(dates) < now - allowed_age or max(dates) > now + dt.timedelta(minutes=5)):
             row['render_withheld'] = 'origin_publication_stale_or_future'
             continue
@@ -2423,7 +2541,7 @@ def build_alert(items, markets, now):
             row['render_withheld'] = 'discovery_publication_unverified' if stamp is None else 'discovery_publication_future'
             continue
         age = watch.age_minutes(row, now)
-        if age is not None and age > 3 * 60 and not _january_peace_target_in_recovery_window(row, now):
+        if age is not None and age > _diplomatic_recovery_window(row, now).total_seconds() / 60:
             row['render_withheld'] = 'discovery_publication_stale'
             continue
         visible.append(row)
@@ -2600,7 +2718,7 @@ def verify_alert(test_mode=False):
             raise RuntimeError('WAR_INTEGRITY_GATE: rendered topic differs from headline event')
         queried = dt.datetime.fromisoformat(receipt['queried_at_kst'])
         age = watch.age_minutes(row, queried)
-        if age is not None and age > 3 * 60 and not _january_peace_target_in_recovery_window(row, queried):
+        if age is not None and age > _diplomatic_recovery_window(row, queried).total_seconds() / 60:
             raise RuntimeError('WAR_INTEGRITY_GATE: stale discovery publication in rendered source')
         if non_military_kind(row) in ('military_statement', 'support_statement', 'military_position', 'corporate_spending', 'market_reaction', 'commodity_market', 'security_activity', 'maritime_routing', 'military_discussion', 'military_analysis', 'market_effect', 'ceasefire_position', 'military_report', 'reaction', 'fuel_shipping', 'trade_proposal', 'diplomatic_contact', 'diplomatic_analysis', 'diplomatic_position', 'diplomatic_plan', 'diplomatic_statement', 'diplomatic_appeal', 'operational_disruption', 'maritime_shipping', 'oil_market', 'oil_pressure') and (
                 row.get('classification_color') != 'yellow' or not lines[start].startswith('🟡')):
@@ -2670,6 +2788,9 @@ _previous_item_id = watch.item_id
 
 
 def _january_peace_item_id(row):
+    frontline_id = _frontline_statement_id(row)
+    if frontline_id:
+        return frontline_id
     if _ukraine_january_peace_target_report(row):
         published = watch.parse_pub(row.get('published'))
         if published is not None:

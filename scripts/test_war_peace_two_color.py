@@ -186,6 +186,106 @@ class TwoColorTests(unittest.TestCase):
         self.assertEqual(stage.score_item(ordinary, now), (0, []))
         self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
 
+    def test_nov29_frontline_ceasefire_offer_prioritised_and_deduped(self):
+        from email.utils import format_datetime
+        # Published headline and source from the November 29 interview.
+        at = dt.datetime(2026, 11, 29, 20, 11, tzinfo=self.watch.KST)
+        pub = dt.datetime(2026, 11, 29, 16, 43, tzinfo=self.watch.KST)
+        title = 'Zelenskyy: Ceasefire along front line is a major compromise, but we are ready'
+        row = {'title': title, 'title_original': title, 'title_ko': '',
+               'source': 'Ukrainska Pravda',
+               'source_url': 'https://www.pravda.com.ua/eng/rss/view_news/',
+               'link': 'https://www.pravda.com.ua/eng/news/2026/11/29/8065182/',
+               'published': format_datetime(pub), 'description': '',
+               'body_verified': False, 'body_checked': True, 'tags': [],
+               'signals_ko': [], 'forced_tags': []}
+        self.assertTrue(stage._frontline_ceasefire_offer(row))
+        self.assertTrue(stage._frontline_ceasefire_recovery(row, at))
+        self.assertEqual(stage.non_military_kind(row), 'diplomatic_plan')
+        score, tags = stage.score_item(row, at)
+        self.assertEqual(score, 100)
+        self.assertIn('러시아 수락 미확인', tags[0])
+        self.assertEqual(presentation.direction(stage, row), 'green')
+        row.update(id=self.watch.item_id(row), score=score, tags=tags,
+                   age=self.watch.age_minutes(row, at))
+        row['title_ko'] = stage._display_headline(row)
+        relay = dict(row, title_original='Ukraine ready for ceasefire along current front line, Zelensky says',
+                     source='The Kyiv Independent', source_url='https://kyivindependent.com/news-archive/rss/',
+                     link='https://kyivindependent.com/ukraine-ready-for-ceasefire-along-current-front-line-zelensky-says/',
+                     published=format_datetime(dt.datetime(2026, 11, 29, 19, 25, tzinfo=self.watch.KST)))
+        self.assertEqual(self.watch.item_id(relay), row['id'])
+        korean = dict(row, title_original='젤렌스키: 우크라이나, 현재 전선을 따라 휴전하고 협상 개시할 용의',
+                      source='Walter Bloomberg', source_url='https://t.me/WalterBloomberg')
+        self.assertEqual(self.watch.item_id(korean), row['id'])
+        self.assertEqual(presentation.direction(stage, korean), 'green')
+        # The >3h discovery delay must be explicit and not become a new agreement.
+        self.assertIn('지연 확인', stage._publication_label(row, at))
+        self.assertEqual(stage.score_item(dict(row), at + dt.timedelta(hours=12)), (0, []))
+        with patch.object(self.watch, 'market_source_status', {}, create=True):
+            semantic = stage.build_alert([row], [], at)
+        receipt = evidence.alert_receipt([row], [], at, semantic, {})
+        self.assertTrue(receipt['articles'][0]['rendered'], semantic)
+        text, projected = presentation.project(stage, semantic, receipt, {}, {})
+        self.assertIn('🟢', text)
+        self.assertIn('지연 확인', text)
+        self.assertIn('러시아 수락 미확인', text)
+        self.assertEqual(projected['articles'][0]['classification_color'], 'green')
+        self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
+
+    def test_frontline_proposal_does_not_override_refusal_attack_or_agreement(self):
+        from email.utils import format_datetime
+        at = dt.datetime(2026, 11, 29, 20, 11, tzinfo=self.watch.KST)
+        title_cases = (
+            'Zelenskyy says Ukraine is not ready for a ceasefire along current front line',
+            'Zelenskyy rejects a ceasefire along current front line',
+            'Zelenskyy ready for ceasefire along current front line if troops withdraw',
+            'Zelenskyy and Putin agreed on a ceasefire along current front line',
+            'Zelenskyy ready for ceasefire along current front line; Russia attacks Kyiv',
+            '젤렌스키, 현재 전선 휴전 의향 없어',
+            '젤렌스키, 현재 전선 휴전 조건부 제안',
+            '젤렌스키, 현재 전선 휴전 용의…러시아 공습 재개',
+        )
+        for title in title_cases:
+            with self.subTest(title=title):
+                row = {'title_original': title, 'source': 'Ukrainska Pravda',
+                       'published': format_datetime(at - dt.timedelta(minutes=240))}
+                self.assertFalse(stage._frontline_ceasefire_offer(row))
+                self.assertFalse(stage._frontline_ceasefire_recovery(row, at))
+        unknown = {'title_original': 'Zelenskyy ready for ceasefire along current front line',
+                   'source': 'unidentified account'}
+        self.assertFalse(stage._frontline_ceasefire_offer(unknown))
+
+    def test_nov29_independent_feeds_in_early_dispatch_and_validated(self):
+        from xml.sax.saxutils import escape
+        for query, title in (
+            ('direct-pravda-english-rss',
+             'Zelenskyy: Ceasefire along front line is a major compromise, but we are ready'),
+            ('direct-kyiv-independent-rss',
+             'Ukraine ready for ceasefire along current front line, Zelensky says'),
+            ('direct-aljazeera-rss',
+             'Zelenskyy says Ukraine ready for ceasefire along current front line'),
+        ):
+            with self.subTest(query=query):
+                url, source, _ = stage._DIRECT_PUBLISHER_FEEDS[query]
+                link = url.split('/', 3)[:3]
+                article_link = '/'.join(link) + '/fixture-ceasefire'
+                raw = ('<rss version="2.0"><channel><title>' + escape(source)
+                       + '</title><item><title>' + escape(title) + '</title><link>'
+                       + escape(article_link) + '</link><pubDate>Sun, 29 Nov 2026 07:43:00 GMT</pubDate>'
+                       + '</item></channel></rss>').encode()
+                with patch.object(self.watch, 'req', return_value=raw) as request:
+                    rows, error = self.watch.google_news(query)
+                request.assert_called_once_with(url)
+                self.assertIsNone(error)
+                self.assertEqual(len(rows), 1)
+                self.assertTrue(stage._frontline_ceasefire_offer(rows[0]))
+                self.assertFalse(rows[0]['body_verified'])
+                self.assertIn(query, self.watch.QUERIES)
+        indices = runtime._initial_collection_order(self.watch, list(self.watch.QUERIES))
+        priority = [self.watch.QUERIES[index] for index in indices[:8]]
+        for query in ('direct-pravda-english-rss', 'direct-kyiv-independent-rss', 'direct-aljazeera-rss'):
+            self.assertIn(query, priority)
+
     def test_record_crude_flow_observation_is_not_new_attack(self):
         # Real 02:03 KST alert message #485 showed this market flow as red.
         row = {

@@ -447,6 +447,11 @@ def direction(stage, row):
         return None
     if _unattributed_satellite_disruption(title, row):
         return None
+    # Explicit, attributed frontline ceasefire willingness is diplomacy.
+    # The stage predicate excludes refusal, conditional or implemented deals
+    # and separate actual strikes; don't infer an accepted ceasefire.
+    if stage._frontline_ceasefire_offer(row):
+        return 'green'
     # A documented summit meeting discussing peace is not an attack even if
     # an older classifier inferred a red marker from Ukraine war background.
     if _trilateral_peace_meeting(title):
