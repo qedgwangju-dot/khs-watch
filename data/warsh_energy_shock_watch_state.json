@@ -2,12 +2,12 @@
   "schema_version": 6,
   "brent": {
     "date": "2026-11-27",
-    "value": 95.44000244140625,
-    "d20_pct": -16.9220014595999,
+    "value": 90.83999633789062,
+    "d20_pct": -20.926185141262344,
     "last3": [
       91.4000015258789,
       94.61000061035156,
-      95.44000244140625
+      90.83999633789062
     ],
     "active": false,
     "source": "Yahoo Finance 브렌트 선물 완료 일봉",
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-11-29T04:42:49.070196+00:00",
+    "date": "2026-11-29T05:20:37.505695+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
-  "updated_at_utc": "2026-11-29T04:42:49.874319+00:00"
+  "updated_at_utc": "2026-11-29T05:20:42.369531+00:00"
 }
