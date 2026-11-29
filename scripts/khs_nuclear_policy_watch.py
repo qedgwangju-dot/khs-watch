@@ -198,7 +198,7 @@ HANUL4_OFFICIAL_OUTLETS = (
 
 # 체코 테믈린 3·4호기는 2025년 두코바니 EPC의 추가 2기 선택권 단계.
 # 2026-10-20 장관 협의는 정치적 후속 협력 기대이며 옵션 행사/별도 본계약 아님.
-TEMELIN_MODEL_VERSION = 2
+TEMELIN_MODEL_VERSION = 3
 TEMELIN_CUTOFF_UTC = dt.datetime(2026, 10, 20, 5, 45, tzinfo=UTC)
 TEMELIN_OPTION_SOURCE = ("https://mpo.gov.cz/en/guidepost/for-the-media/press-releases/"
     "epc-contract-for-completion-of-dukovany-has-been-signed--minister-of-industry-and-trade--lukas-vlcek-will-visit-korea-again-in-july--287912/")
@@ -221,6 +221,9 @@ TEMELIN_OFFICIAL_QUERIES = (
     ('한국 산업부', 'site:motir.go.kr 두코바니 새 시공사 계약 선정 when:30d'),
     ('체코 정부 시공', 'site:mpo.gov.cz Dukovany new construction contractor selected contract when:30d'),
     ('체코 발주처', 'site:cez.cz Dukovany construction contractor tender signed when:30d'),
+    ('한수원 체코 현지 공식', 'site:khnpcesko.cz Dukovany novy stavebni dodavatel vyberove rizeni smlouva when:30d'),
+    ('두코바니 후속 인허가', 'site:sujb.gov.cz Dukovany nove bloky povoleni k vystavbe when:30d'),
+    ('두코바니 국내 공식 후속', 'site:motir.go.kr 두코바니 시공사 공동협력 입찰 건설허가 when:30d'),
 )
 TEMELIN_STAGES = {
     "government_decision": "체코 정부의 테믈린 신규 대형원전 건설 결정",
@@ -235,7 +238,41 @@ TEMELIN_STAGES = {
     "dukovany_new_tender": "두코바니 기존 시공협상 결렬 이후 신규 시공사 입찰 공식 개시",
     "dukovany_contractor_selected": "두코바니 신규 시공사 공식 선정",
     "dukovany_construction_contract_signed": "두코바니 신규 시공계약 공식 체결",
+    "dukovany_cooperation_ended_transition": "두코바니 공동협력 협약 종료·후속 착수",
+    "dukovany_bidder_candidates_named": "두코바니 신규 시공 유력 후보 2곳 공개",
+    "dukovany_prebid_briefing_held": "두코바니 신규 시공사 입찰 사전설명회 개최",
+    "dukovany_permit_application_submitted": "두코바니 신규 5·6호기 건설허가 신청",
+    "dukovany_construction_permit_issued": "두코바니 신규 5·6호기 건설허가 발급",
 }
+# Only the Czech event axis uses these title-specific confirmed-delivery keys.
+# The original shared state file and other nuclear topics are untouched.
+CZECH_TITLE_PREFIX = "체코 원전: "
+CZECH_DIRECT_RECOVERY_HOURS = 168
+CZECH_DIRECT_CASES = (
+    {
+        "stage": "dukovany_cooperation_ended_transition",
+        "published": "2026-11-26T05:00:00+00:00",
+        "published_label": "2026-11-26 14:00 KST(정부 발표)",
+        "title": "시공분야 공동협력 협약 종료 후 후속조치 착수 확인",
+        "sources": (
+            ("산업통상부 공식", "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172457/view?mno=&pageIndex=1"),
+            ("정책브리핑 공식", "https://m.korea.kr/briefing/pressReleaseView.do?gubun=pressRelease&newsId=156791027&pageIndex=2&repCode="),
+        ),
+        "official": True,
+    },
+    {
+        "stage": "dukovany_bidder_candidates_named",
+        "published": "2026-11-28T18:27:00+00:00",
+        "published_label": "2026-11-28(체코 현지 보도일)",
+        "title": "한수원 부사장, 현대건설·삼성물산을 유력 시공 후보로 공개",
+        "sources": (
+            ("체코 공영방송 CT24 직접 인터뷰", "https://ct24.ceskatelevize.cz/clanek/domaci/favority-na-stavebni-prace-v-dukovanech-jsou-podle-khnp-dve-firmy-380041"),
+            ("체코 통신사 CTK 인터뷰 인용", "https://www.ceskenoviny.cz/zpravy/2908118"),
+        ),
+        "official": False,
+    },
+)
+
 TEMELIN_HISTORICAL_BASELINE = {
     "option_2025": {
         "stage": "option_in_dukovany_epc",
@@ -2097,13 +2134,193 @@ def _temelin_official_publisher(url: str) -> bool:
         return False
     approved = (
         "motir.go.kr", "korea.kr", "mpo.gov.cz", "cez.cz", "gov.cz",
-        "khnp.co.kr", "commission.europa.eu", "ec.europa.eu",
+        "khnp.co.kr", "khnpcesko.cz", "sujb.gov.cz", "commission.europa.eu", "ec.europa.eu",
         "europarl.europa.eu", "consilium.europa.eu", "eur-lex.europa.eu",
     )
     return any(host == x or host.endswith("." + x) for x in approved)
 
 
+
+def _czech_direct_case_body_ok(stage: str, raw: str) -> bool:
+    body = _temelin_fold(raw)
+    compact = re.sub(r"[^0-9a-z가-힣]+", "", body)
+    if len(body) < 350:
+        return False
+    if stage == "dukovany_cooperation_ended_transition":
+        return all(x in compact for x in (
+            "두코바니", "공동협력협약", "1120", "종료", "1126",
+            "신규시공사", "후속조치", "착수", "1210", "이행점검협의체",
+        )) and ("20261126" in compact or "26일" in body or "11.26" in body)
+    if stage == "dukovany_bidder_candidates_named":
+        return all(x in compact for x in (
+            "dukovan", "khnp", "hyundaiengineeringconstruction", "samsungct",
+            "nejpravdepodobnejsi", "kandidat",
+        ))
+    return False
+
+
+def _czech_recovery_items(now: dt.datetime, already_known: set[str]) -> tuple[list[dict], int, int]:
+    # Finite recovery window fits inside the existing eight-day receipt retention.
+    # No article gets promoted solely because its URL is known: validate live body.
+    from concurrent.futures import ThreadPoolExecutor
+    cases = [
+        spec for spec in CZECH_DIRECT_CASES
+        if spec["stage"] not in already_known
+        and dt.timedelta(0) <= now.astimezone(UTC) - dt.datetime.fromisoformat(spec["published"])
+        <= dt.timedelta(hours=CZECH_DIRECT_RECOVERY_HOURS)
+    ]
+
+    def fetch_case(spec):
+        stage = spec["stage"]
+        for name, url in spec["sources"]:
+            try:
+                raw, error = shared_fetch_text(
+                    url, "KHS-Czech-nuclear-watch contact=github-actions",
+                    timeout=8, attempts=1,
+                    response_validator=lambda body: None if _czech_direct_case_body_ok(stage, body)
+                    else "Czech nuclear event identity/body mismatch",
+                )
+                if not error and raw and _czech_direct_case_body_ok(stage, raw):
+                    return {
+                        "kind": "temelin_large_nuclear", "stage": stage,
+                        "status": TEMELIN_STAGES[stage], "title": spec["title"],
+                        "source": name, "link": url, "publisher_url": url,
+                        "published_utc": spec["published"],
+                        "published_kst": spec["published_label"],
+                        "official": spec["official"], "verified": True,
+                        "verification": "공식 원문 본문 직접 검증" if spec["official"]
+                        else "직접 인터뷰 또는 실명 발언 인용 본문 검증; 후보 단계",
+                    }
+            except Exception:
+                continue
+        return None
+
+    if not cases:
+        return [], 0, 0
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(fetch_case, cases))
+    found = [item for item in results if item is not None]
+    for spec, item in zip(cases, results):
+        print(f"czech_direct_recovery stage={spec['stage']} verified={str(item is not None).lower()}")
+    return found, len(found), len(cases) - len(found)
+
+
+def _czech_delivery_receipts(sent: dict) -> tuple[dict[str, dict], set[str]]:
+    """Only complete receipts (or all confirmed parts) close an event.
+
+    Part acknowledgments come from the existing chat.id/message_id validator.
+    A partial set is not success and blocks an automatic whole-message resend.
+    """
+    confirmed: dict[str, dict] = {}
+    partial: dict[tuple[str, str, int], dict[int, int]] = {}
+    titles = {CZECH_TITLE_PREFIX + label: stage for stage, label in TEMELIN_STAGES.items()}
+    if not isinstance(sent, dict):
+        return confirmed, set()
+    for row in sent.values():
+        if not isinstance(row, dict) or row.get("route") != "westinghouse":
+            continue
+        stage = titles.get(str(row.get("title") or "").strip())
+        msg = row.get("message_id")
+        sent_at = str(row.get("sent_at_utc") or "")
+        if not stage or type(msg) is not int or msg <= 0 or not sent_at:
+            continue
+        try:
+            at = dt.datetime.fromisoformat(sent_at.replace("Z", "+00:00"))
+            if at.tzinfo is None or at.astimezone(UTC) <= TEMELIN_CUTOFF_UTC:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if "part_index" in row:
+            index, count = row.get("part_index"), row.get("part_count")
+            digest = str(row.get("parent_digest") or "")
+            if digest and type(index) is int and type(count) is int and 1 <= index <= count <= 20:
+                partial.setdefault((stage, digest, count), {})[index] = msg
+            continue
+        ids = row.get("message_ids")
+        if isinstance(ids, list) and ids and all(type(x) is int and x > 0 for x in ids):
+            confirmed[stage] = {"stage": stage, "status": TEMELIN_STAGES[stage],
+                                "message_ids": ids, "sent_at_utc": sent_at,
+                                "verification": "지정 경로의 전체 Telegram 전송 영수증"}
+    held = set()
+    for (stage, _digest, count), parts in partial.items():
+        if stage in confirmed:
+            continue
+        if set(parts) == set(range(1, count + 1)):
+            confirmed[stage] = {"stage": stage, "status": TEMELIN_STAGES[stage],
+                                "message_ids": [parts[i] for i in range(1, count + 1)],
+                                "verification": "모든 Telegram 메시지 부분의 성공 영수증 확인"}
+        else:
+            held.add(stage)
+    return confirmed, held - set(confirmed)
+
+
+def _czech_reconcile_receipts(events: dict) -> tuple[bool, set[str]]:
+    path = DATA_DIR / "khs_telegram_delivery_seen.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        sent = data["sent"]
+        if not isinstance(sent, dict):
+            raise ValueError("invalid sent map")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"czech_delivery_receipts=unavailable error={type(exc).__name__}; Czech send held")
+        return False, set()
+    confirmed, held = _czech_delivery_receipts(sent)
+    for stage, receipt in confirmed.items():
+        if stage not in events:
+            events[stage] = receipt
+            print(f"czech_confirmed_after_telegram_ack=true stage={stage}")
+    for stage in sorted(held):
+        print(f"czech_delivery_partial_hold=true stage={stage}")
+    return True, held
+
+
+def _dukovany_additional_stage(title: str) -> str | None:
+    t = _temelin_fold(title)[:400]
+    if not any(x in t for x in ("두코바니", "dukovan")):
+        return None
+    if any(x in t for x in ("테믈린", "temelin", "냉각탑", "chladic", "cooling tower",
+                              "예정", "계획", "검토", "추진", "가능성", "전망", "후보",
+                              "planned", "plans", "expects", "expected", "will ", "could",
+                              "planuje", "pripravuje", "mohly", "mohl", "ma byt", "chce ")):
+        return None
+    if any(x in t for x in ("1~4호기", "1·4호기", "기존 원전", "기존 호기",
+                            "1. - 4.", "1. – 4.", "stávajících", "stavajicich", "provozu")):
+        return None
+    new_contractor = any(x in t for x in (
+        "신규 시공사", "새 시공사", "new construction contractor", "new construction supplier",
+        "noveho stavebniho dodavatele", "novy stavebni dodavatel", "noveho dodavatele stavebnich prac",
+    ))
+    new_project = any(x in t for x in (
+        "5·6호기", "5, 6호기", "신규 원전", "신규 5", "새 원전", "신규 호기",
+        "new nuclear units", "new nuclear blocks", "nove jaderne bloky", "novych jadernych bloku",
+        "dukovany ii", "dukovany 5", "두코바니 5",
+    ))
+    if new_contractor:
+        if any(x in t for x in ("사전설명회 개최", "입찰설명회 개최", "briefing held",
+                                "informacni setkani probehlo")):
+            return "dukovany_prebid_briefing_held"
+        if any(x in t for x in ("zahajila vyberove rizeni", "zahajeno vyberove rizeni",
+                                "vypsala tendr", "vyhlasen tendr")):
+            return "dukovany_new_tender"
+        if any(x in t for x in ("vybrala noveho", "dodavatel byl vybran")):
+            return "dukovany_contractor_selected"
+        if any(x in t for x in ("podepsala smlouvu", "uzavrela smlouvu", "smlouva podepsana")):
+            return "dukovany_construction_contract_signed"
+    if new_project:
+        if any(x in t for x in ("건설허가 신청서 제출", "건설허가 신청서 접수", "건설허가 신청 완료",
+                                "construction permit application submitted", "podala zadost o povoleni k vystavbe")):
+            return "dukovany_permit_application_submitted"
+        if any(x in t for x in ("건설허가 발급", "건설허가 승인 완료", "construction permit granted",
+                                "construction permit issued", "vydal povoleni k vystavbe")):
+            return "dukovany_construction_permit_issued"
+    return None
+
+
+
 def _temelin_milestone(title: str) -> str | None:
+    extra = _dukovany_additional_stage(title)
+    if extra:
+        return extra
     text = _temelin_fold(title)[:300]
     # 두코바니 시공사 변경은 테믈린 3·4호기의 실제 수주와 별개의 사건이다.
     # 단순 조달 계획, 결렬, 정부 독려, 시공 계약 협의가 확정으로 승격되지 않게 한다.
@@ -2171,26 +2388,38 @@ def _temelin_milestone(title: str) -> str | None:
     return None
 
 
-def collect_temelin_milestones(now: dt.datetime) -> list[dict]:
+def collect_temelin_milestones(now: dt.datetime, already_known: set[str] | None = None) -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
     candidates: dict[str, dict] = {}
     failures = 0
-    for source_name, query in TEMELIN_OFFICIAL_QUERIES:
+    successes = 0
+
+    def fetch_query(pair):
+        source_name, query = pair
         try:
-            # The policy watch timeout is four minutes. Independent source queries
-            # use a bounded 8-second single attempt so Temelin cannot stall others.
             rss, failure = shared_fetch_text(
                 _google_news_url(query),
                 "KHS-Temelin-nuclear-watch contact=github-actions",
-                timeout=8,
-                attempts=1,
+                timeout=8, attempts=1,
             )
             if failure is not None or not rss:
                 raise RuntimeError(failure or "empty RSS response")
             root = ET.fromstring(rss)
+            if root.tag.split("}")[-1].lower() != "rss" or root.find("channel") is None:
+                raise ValueError("not a Google News RSS document")
+            return source_name, root, ""
         except Exception as exc:
+            return source_name, None, type(exc).__name__
+
+    # Bound Czech collection latency without changing other watchers or shared fetch code.
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        results = list(executor.map(fetch_query, TEMELIN_OFFICIAL_QUERIES))
+    for source_name, root, error in results:
+        if root is None:
             failures += 1
-            print(f"temelin_rss_error source={source_name} error={type(exc).__name__}")
+            print(f"temelin_rss_error source={source_name} error={error}")
             continue
+        successes += 1
         for node in root.findall(".//item"):
             source_node = node.find("source")
             publisher_url = (source_node.attrib.get("url") or "") if source_node is not None else ""
@@ -2212,20 +2441,30 @@ def collect_temelin_milestones(now: dt.datetime) -> list[dict]:
                 continue
             if published <= TEMELIN_CUTOFF_UTC or published > now.astimezone(UTC) + dt.timedelta(minutes=10):
                 continue
+            if now.astimezone(UTC) - published > dt.timedelta(days=30):
+                continue
             item = {
                 "kind": "temelin_large_nuclear", "stage": stage,
                 "status": TEMELIN_STAGES[stage], "title": title,
                 "source": clean_text(source_node.text) or source_name,
                 "publisher_url": publisher_url,
                 "link": clean_text(node.findtext("link") or ""),
-                "published_utc": published.astimezone(UTC).isoformat(timespec="seconds"),
+                "published_utc": published.isoformat(timespec="seconds"),
                 "published_kst": published.astimezone(KST).isoformat(timespec="seconds"),
-                "official": True, "verified": True,
-                "verification": "공식기관을 발행자로 표시한 RSS 제목 확인(개별 보도자료 본문 직접 검증과 구별)",
+                "official": True, "verified": False,
+                "verification": "공식기관 발행 RSS 제목 확인; 개별 원문·계약조건 검증 전",
             }
             current = candidates.get(stage)
             if not current or item["published_utc"] > current["published_utc"]:
                 candidates[stage] = item
+    direct, direct_ok, direct_failures = _czech_recovery_items(now, already_known or set())
+    for item in direct:
+        candidates[item["stage"]] = item
+    total_failures = failures + direct_failures
+    total_successes = successes + direct_ok
+    state = "unknown" if not total_successes else ("partial" if total_failures else "checked")
+    print(f"temelin_source_status={state} rss_successes={successes} rss_failures={failures} "
+          f"direct_verified={direct_ok} direct_failures={direct_failures}")
     print(f"temelin_official_stage_candidates={len(candidates)} rss_failures={failures}")
     return sorted(candidates.values(), key=lambda item: item["published_utc"])
 
@@ -2275,15 +2514,68 @@ def _self_test_temelin_milestones() -> None:
     assert TEMELIN_OPTION_EXPECTED_NET_MW_PER_UNIT == 1000
     if TEMELIN_HISTORICAL_BASELINE["option_2025"]["option_tenor_years"] != 5:
         raise RuntimeError("Temelin 5-year option baseline regression")
+
+    assert _temelin_milestone("두코바니 신규 시공사 입찰 사전설명회 개최") == "dukovany_prebid_briefing_held"
+    assert _temelin_milestone("두코바니 신규 시공사 입찰 사전설명회 개최 예정") is None
+    assert _temelin_milestone("두코바니 신규 5·6호기 건설허가 신청서 제출") == "dukovany_permit_application_submitted"
+    assert _temelin_milestone("두코바니 신규 원전 건설허가 발급") == "dukovany_construction_permit_issued"
+    assert _temelin_milestone("두코바니 냉각탑 입찰 공고") is None
+    assert _temelin_milestone("KHNP zahajila vyberove rizeni na noveho stavebniho dodavatele pro Dukovany") == "dukovany_new_tender"
+    assert _temelin_official_publisher("https://www.khnpcesko.cz/")
+    assert not _temelin_official_publisher("https://khnpcesko.cz.invalid/")
+    sample = ("2026-11-26 산업통상부 한수원 두코바니 원전 시공분야 공동협력 협약 종료 "
+              "(11.20일) 이후 11.26일 점검. 신규 시공사 선정 후속조치에 착수. "
+              "12.10일 이행점검 협의체 개최 예정. ") * 4
+    assert _czech_direct_case_body_ok("dukovany_cooperation_ended_transition", sample)
+    assert not _czech_direct_case_body_ok("dukovany_cooperation_ended_transition", "11월 26일 원전 점검")
+    sample = ("KHNP Dukovanech Hyundai Engineering & Construction Samsung C&T "
+              "nejvaznejsimi kandidaty nejpravdepodobnejsimi uchazeci. ") * 4
+    assert _czech_direct_case_body_ok("dukovany_bidder_candidates_named", sample)
+    stage = "dukovany_cooperation_ended_transition"
+    title = CZECH_TITLE_PREFIX + TEMELIN_STAGES[stage]
+    receipt = {"route": "westinghouse", "title": title, "message_id": 101,
+               "sent_at_utc": "2026-11-29T13:00:00Z", "parent_digest": "case",
+               "part_index": 1, "part_count": 2}
+    confirmed, held = _czech_delivery_receipts({"one": receipt})
+    assert not confirmed and held == {stage}
+    confirmed, held = _czech_delivery_receipts({"one": receipt, "two": {
+        **receipt, "part_index": 2, "message_id": 102}})
+    assert confirmed[stage]["message_ids"] == [101, 102] and not held
+    confirmed, held = _czech_delivery_receipts({"other": {
+        "route": "policy", "title": title, "message_id": 101,
+        "message_ids": [101], "sent_at_utc": "2026-11-29T13:00:00Z"}})
+    assert not confirmed and not held
+    print("czech_transition_recovery_and_receipts_regression=passed")
     _self_test_poland_epc_milestones()
 
 
 def _render_temelin_milestone(item: dict, idx: int) -> list[str]:
     stage = item["stage"]
+    if stage == "dukovany_cooperation_ended_transition":
+        return [
+            f"## {idx}. [공식자료 확인·누락 복구] 체코 두코바니",
+            "- 핵심 변화: 10월 29일 시공계약 협상 종료 → 11월 20일 대우건설·두산에너빌리티 컨소시엄과 시공분야 공동협력 협약 종료 공식화 → 11월 26일 산업부 회의에서 후속 조치 착수 확인.",
+            "- 현재 판정: 기존 체코 발주처-한수원 EPC 본계약 해지 아님. 신규 시공사 선정·본계약·별도 기자재 수주는 아직 확정 전.",
+            "- 다음 일정: 12월 10일 제4차 한·체코 이행점검 협의체 개최 예정. 기존 2027년 4월 건설허가 신청·2027년 7월 신규 시공사 선정 목표·2029년 11월 착공 목표 유지.",
+            "- 한국 기업: 한수원·한전기술·한전원자력연료·한전KPS 참여. 두산에너빌리티의 시공 협상과 별도 주기기 계약을 구분.",
+            f"- 출처: [{item['source']}]({item['link']}) · {item['published_kst']}",
+            "- 기존 시공사 선정 일정·발주사 협의·입찰 개시·선정·시공계약을 별도로 확인.",
+            "",
+        ]
+    if stage == "dukovany_bidder_candidates_named":
+        return [
+            f"## {idx}. [한수원 직접 발언 보도·수주 미확정] 체코 두코바니",
+            "- 핵심 변화: 한수원 최일경 부사장이 체코 공영방송 인터뷰에서 현대건설과 삼성물산을 유력 시공 후보로 제시.",
+            "- 현재 판정: 관심·후보 단계이며 입찰 참여·컨소시엄 구성·선정·계약·매출은 미확정. 2027년 7월까지 시공사 문제 해결 목표.",
+            "- 투자 의미: 시공사 경쟁 및 공사비·책임 분담이 핵심이며, 기존 한수원-체코 발주처 EPC 및 기자재 계약과 별개.",
+            f"- 출처: [{item['source']}]({item['link']}) · {item['published_kst']}",
+            "- 다음 확인: 사전설명회 실제 개최 → 입찰 공고 → 참여 업체 확정 → 낙찰·선정 → 계약 공시.",
+            "",
+        ]
     if stage.startswith("dukovany_"):
         return [
             f"## {idx}. [공식기관 발행제목 확인] 체코 두코바니 시공계약 후속 변화",
-            f"- 핵심 변화: {TEMELIN_STAGES[stage]}. 2026년 10월 29일 종료된 한국 시공 컨소시엄 협상의 후속 단계이며, 기존 체코 발주처-KHNP EPC 전체 계약의 해지는 아닙니다.",
+            f"- 핵심 변화: {TEMELIN_STAGES[stage]}에 해당하는 공식기관 발행 제목이 확인됐습니다. 개별 원문·계약·허가 문서 확인 전입니다. 기존 체코 발주처-KHNP EPC 전체 계약의 해지는 아닙니다.",
             "- 숫자: 두코바니 5·6호기 총 2기. 신규 시공사 계약금액·공급범위·원가·마진은 개별 계약서 확인 전 미확정입니다.",
             "- 한국 기업·매출 연결: 한국수력원자력·대우건설·두산에너빌리티의 시공사 역할과 실제 기자재 공급계약은 분리합니다. 새 계약 당사자 확인 전 특정 기업 수주로 계산하지 않습니다.",
             "- 병목·실패모드: 시공사 재선정, 건설비 협상, 현지화 비중, 체코 허가·부지공사 일정이 지연될 수 있습니다. 테믈린 3·4호기 선택권 행사와 혼동하지 않습니다.",
@@ -3141,24 +3433,17 @@ def main() -> int:
     temelin_events = seen.setdefault("temelin_large_nuclear_events", {})
     for baseline_key, baseline in TEMELIN_HISTORICAL_BASELINE.items():
         temelin_events.setdefault(baseline_key, dict(baseline))
-    temelin_candidates = collect_temelin_milestones(now)
-    for candidate in temelin_candidates:
-        milestone = str(candidate["stage"])
-        if milestone in temelin_events:
-            continue
-        candidate["trigger"] = "official_publisher_temelin_execution_milestone"
-        alerts.append(candidate)
-        temelin_events[milestone] = {
-            "stage": milestone,
-            "status": candidate["status"],
-            "title": candidate["title"],
-            "source": candidate["source"],
-            "link": candidate["link"],
-            "published_utc": candidate["published_utc"],
-            "first_seen_kst": now.isoformat(timespec="seconds"),
-            "verification": candidate["verification"],
-        }
-        print(f"temelin_large_state_change=true stage={milestone}")
+    czech_delivery_ready, czech_held = _czech_reconcile_receipts(temelin_events)
+    temelin_candidates = collect_temelin_milestones(now, set(temelin_events) | czech_held)
+    pending_czech = next((item for item in temelin_candidates
+                          if item["stage"] not in temelin_events and item["stage"] not in czech_held), None)
+    if pending_czech and czech_delivery_ready and not alerts:
+        # Separate title/event receipt; unrelated successful sends cannot consume this key.
+        pending_czech["trigger"] = "czech_nuclear_milestone_pending_telegram_ack"
+        alerts.append(pending_czech)
+        print(f"czech_alert_pending_ack=true stage={pending_czech['stage']}")
+    elif pending_czech:
+        print(f"czech_alert_deferred=true stage={pending_czech['stage']} delivery_ready={czech_delivery_ready}")
 
     # 폴란드 EPC 단계는 기존 원전 정책 워처에서만 감시한다.
     # 다른 알림 후보가 있는 실행에서는 섞어 전송하지 않고 다음 실행으로 이월한다.
@@ -3194,8 +3479,8 @@ def main() -> int:
         TITLE_PATH.write_text("한국 SMR 특별법·i-SMR 웹감시: 공식 상태 변화\n", encoding="utf-8")
     elif all(item.get("kind") == "domestic_reactor_operation" for item in alerts):
         TITLE_PATH.write_text("국내 원전 운전·재가동 웹감시: 확인된 상태 변화\n", encoding="utf-8")
-    elif all(item.get("kind") == "temelin_large_nuclear" for item in alerts):
-        TITLE_PATH.write_text("체코 테믈린 3·4호기 대형원전 후속 계약·규제 웹감시\n", encoding="utf-8")
+    elif len(alerts) == 1 and alerts[0].get("kind") == "temelin_large_nuclear":
+        TITLE_PATH.write_text(CZECH_TITLE_PREFIX + TEMELIN_STAGES[alerts[0]["stage"]] + "\n", encoding="utf-8")
     elif len(alerts) == 1 and alerts[0].get("kind") == "poland_ap1000_epc":
         TITLE_PATH.write_text(POLAND_EPC_TITLE_PREFIX + POLAND_EPC_STAGES[alerts[0]["stage"]] + "\n", encoding="utf-8")
     else:
