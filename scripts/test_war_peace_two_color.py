@@ -59,6 +59,40 @@ class TwoColorTests(unittest.TestCase):
         self.presenter.verify_alert()
         return original, self.watch.ALERT.read_text(encoding='utf-8'), json.loads(self.watch.AUDIT.read_text(encoding='utf-8'))
 
+    def test_actual_977_capture_claim_translation_preserves_claimed_action(self):
+        # Actual selected headline and incorrect Korean output from run #977.
+        title = 'Russian strikes on Ukraine kill three as Moscow claims to capture village'
+        incorrect = '러시아가 우크라이나를 공격해 3명이 사망하고 모스크바는 마을을 점령해야 한다고 주장했다.'
+        expected = '러시아의 우크라이나 공격으로 3명 사망…러시아 측은 마을을 점령했다고 주장'
+        with patch.object(quality_guard, '_orig_translate_ko', return_value=incorrect):
+            translated = self.watch.translate_ko(title)
+            self.assertEqual(translated, expected)
+            self.assertEqual(self.watch.translate_ko(title.replace('capture village', 'capture a village')), expected)
+            # A different casualty count or a plan must not become the recorded claim.
+            for unrelated in ('Another unrelated report', title.replace('kill three', 'kill four'),
+                              title.replace('claims to capture', 'plans to capture')):
+                with self.subTest(title=unrelated):
+                    self.assertEqual(self.watch.translate_ko(unrelated), incorrect)
+        row = {
+            'id': 'd4c9039d2c4f83c49f77', 'title_original': title,
+            'title_ko': translated, 'source': 'Al Jazeera',
+            'source_url': 'https://www.aljazeera.com/xml/rss/all.xml',
+            'link': 'https://www.aljazeera.com/news/2026/11/29/russian-strikes-on-ukraine-kill-three-as-moscow-claims-to-capture-village?traffic_source=rss',
+            'published': 'Sun, 29 Nov 2026 19:50:38 +0900',
+            'source_metadata': {'publication_status': 'verified', 'publication_candidates': [
+                {'field': 'jsonld:datePublished', 'at_kst': '2026-11-29T19:50:38+09:00'}]},
+            'score': 8, 'tags': ['확전'], 'body_verified': True,
+        }
+        at = dt.datetime.fromisoformat('2026-11-29T20:23:45+09:00')
+        with patch.object(self.watch, 'market_source_status', {}, create=True):
+            semantic = stage.build_alert([row], [], at)
+        receipt = evidence.alert_receipt([row], [], at, semantic, {})
+        text, _ = presentation.project(stage, semantic, receipt, {}, {})
+        self.assertIn(expected, text)
+        self.assertNotIn('점령해야 한다고 주장', text)
+        self.assertIn('🔴', text)
+        self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
+
     def test_saved_actual_four_sources_and_market_reference(self):
         (_, semantic, ids), text, receipt = self.present()
         shown = [row for row in receipt['articles'] if row.get('rendered')]
