@@ -50,6 +50,7 @@ on:
       - 'scripts/warsh_inflation_market_watch.py'
       - 'scripts/warsh_market_watch.py'
       - 'scripts/warsh_market_watch_v2.py'
+      - 'scripts/warsh_valuation_tone_watch.py'
       - 'scripts/warsh_ai_taskforce_watch.py'
       - 'scripts/warsh_ai_taskforce_watch_v2.py'
       - 'tests/test_warsh_gartner_dedup.py'
@@ -478,3 +479,34 @@ jobs:
           done
           echo 'Failed to persist Warsh state after retries.' >&2
           exit 1
+
+  # Isolated valuation/tone image report. The existing monitor and its state
+  # are not edited; its success/cadence must not depend on this optional job.
+  valuation-tone:
+    needs: [cadence, monitor]
+    if: ${{ always() && !cancelled() && needs.cadence.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - name: Checkout isolated valuation watch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Set up Python for valuation watch
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check isolated watcher and PDF reader
+        run: |
+          python -m py_compile scripts/warsh_valuation_tone_watch.py
+          python scripts/warsh_valuation_tone_watch.py --self-test
+          command -v pdftotext || { sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends poppler-utils; }
+      - name: Collect verified valuation data and send PNG only on new material changes
+        env:
+          VALUATION_GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.WARSH_TELEGRAM_BOT_TOKEN || secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
+          EXPECTED_BOT_USERNAME: ${{ secrets.WARSH_TELEGRAM_BOT_TOKEN != '' && 'hshs8879_bot' || 'khs8879887988798879_bot' }}
+        run: python scripts/warsh_valuation_tone_watch.py
