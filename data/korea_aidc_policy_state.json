@@ -23,18 +23,22 @@
     "aidc|ecosystem-support|government-proposal": 30,
     "aidc|power-demand|revision-review": 30,
     "aidc|ulsan-sk|presidential-progress|20261121": 45,
-    "aidc|decree-preannouncement": 55
+    "aidc|decree-preannouncement": 55,
+    "aidc|power-special": 45
   },
   "material_signatures": {
-    "aidc|decree-preannouncement": "official-document-decree-preannouncement"
+    "aidc|decree-preannouncement": "official-document-decree-preannouncement",
+    "aidc|power-special": "proposal|nonmetro=50mw|zone=technical-only|priority=mega-and-one-stop"
   },
-  "updated_at": "2026-11-29T19:19:36.532886+00:00",
-  "source_errors": [],
+  "updated_at": "2026-11-29T20:59:18.212572+00:00",
+  "source_errors": [
+    "과학기술정보통신부 고시 직접 RSS: ConnectionError"
+  ],
   "dedupe_version": 4,
   "held_for_verification_count": 1,
   "held_examples": [
     "미분류: 구체적인 사업·정책 상태 추출 필요"
   ],
-  "eligible_backlog_count": 1,
+  "eligible_backlog_count": 0,
   "legacy_suppressed_count": 0
 }

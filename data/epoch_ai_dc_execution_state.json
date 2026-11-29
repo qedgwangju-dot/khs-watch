@@ -4,422 +4,424 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-11-30T04:22:20+09:00",
+  "as_of_kst": "2026-11-30T06:01:20+09:00",
+  "evaluation_date_utc": "2026-11-29",
+  "source_hash": "b5ca09c84ee2899406f98c6dab1a7ade57f9b623e7feda28127e410a942792aa",
   "site_count": 79,
-  "current_it_mw": 13145.3,
+  "current_it_mw": 12940.3,
   "planned_it_mw_2030": 34218.3,
-  "remaining_it_mw": 21073,
-  "execution_ratio_pct": 38.42,
+  "remaining_it_mw": 21278.0,
+  "execution_ratio_pct": 37.82,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
       "owner": "Meta #confident",
-      "current_mw": 0,
-      "planned_mw": 2064,
-      "gap_mw": 2064,
+      "current_mw": 0.0,
+      "planned_mw": 2064.0,
+      "gap_mw": 2064.0,
       "planned_date": "2029-12-31"
     },
     {
       "name": "Microsoft Fairwater Wisconsin",
       "owner": "Microsoft #confident",
-      "current_mw": 369,
-      "planned_mw": 2263,
-      "gap_mw": 1894,
+      "current_mw": 369.0,
+      "planned_mw": 2263.0,
+      "gap_mw": 1894.0,
       "planned_date": "2028-05-13"
     },
     {
       "name": "OpenAI Stargate New Mexico",
       "owner": "Oracle #confident",
-      "current_mw": 0,
-      "planned_mw": 1750,
-      "gap_mw": 1750,
+      "current_mw": 0.0,
+      "planned_mw": 1750.0,
+      "gap_mw": 1750.0,
       "planned_date": "2028-12-31"
     },
     {
       "name": "OpenAI Stargate Shackelford",
       "owner": "Oracle #confident",
-      "current_mw": 0,
-      "planned_mw": 1400,
-      "gap_mw": 1400,
+      "current_mw": 0.0,
+      "planned_mw": 1400.0,
+      "gap_mw": 1400.0,
       "planned_date": "2028-11-11"
     },
     {
       "name": "QTS Cedar Rapids",
       "owner": "Meta #speculative",
-      "current_mw": 0,
-      "planned_mw": 1133,
-      "gap_mw": 1133,
+      "current_mw": 0.0,
+      "planned_mw": 1133.0,
+      "gap_mw": 1133.0,
       "planned_date": "2027-11-15"
     },
     {
       "name": "Goodnight",
       "owner": "Google #speculative",
-      "current_mw": 0,
-      "planned_mw": 1006,
-      "gap_mw": 1006,
+      "current_mw": 0.0,
+      "planned_mw": 1006.0,
+      "gap_mw": 1006.0,
       "planned_date": "2027-10-01"
     },
     {
       "name": "OpenAI Stargate Michigan",
       "owner": "Oracle #confident",
-      "current_mw": 0,
-      "planned_mw": 988,
-      "gap_mw": 988,
+      "current_mw": 0.0,
+      "planned_mw": 988.0,
+      "gap_mw": 988.0,
       "planned_date": "2028-12-31"
     },
     {
       "name": "OpenAI Stargate Wisconsin",
       "owner": "Oracle #confident",
-      "current_mw": 0,
-      "planned_mw": 902,
-      "gap_mw": 902,
+      "current_mw": 0.0,
+      "planned_mw": 902.0,
+      "gap_mw": 902.0,
       "planned_date": "2028-12-31"
     },
     {
       "name": "Anthropic-Amazon New Carlisle",
       "owner": "Amazon #confident",
-      "current_mw": 1037,
-      "planned_mw": 1925,
-      "gap_mw": 888,
+      "current_mw": 1037.0,
+      "planned_mw": 1925.0,
+      "gap_mw": 888.0,
       "planned_date": "2028-03-17"
     },
     {
       "name": "Google Fort Wayne",
       "owner": "Google #confident",
-      "current_mw": 0,
-      "planned_mw": 863,
-      "gap_mw": 863,
+      "current_mw": 0.0,
+      "planned_mw": 863.0,
+      "gap_mw": 863.0,
       "planned_date": "2028-06-23"
     },
     {
       "name": "OpenAI Stargate Milam",
       "owner": "Softbank #confident",
-      "current_mw": 0,
-      "planned_mw": 857,
-      "gap_mw": 857,
+      "current_mw": 0.0,
+      "planned_mw": 857.0,
+      "gap_mw": 857.0,
       "planned_date": "2028-12-31"
     },
     {
       "name": "Crusoe Abilene Expansion",
       "owner": "Microsoft #confident",
-      "current_mw": 0,
-      "planned_mw": 672,
-      "gap_mw": 672,
+      "current_mw": 0.0,
+      "planned_mw": 672.0,
+      "gap_mw": 672.0,
       "planned_date": "2027-11-11"
     }
   ],
   "site_capacity_snapshot_mw": {
     "AWS Berwick": {
-      "planned": 169,
-      "current": 108
+      "planned": 169.0,
+      "current": 108.0
     },
     "AWS New Albany": {
-      "planned": 338,
-      "current": 213
+      "planned": 338.0,
+      "current": 213.0
     },
     "Amazon Madison Mega Site": {
-      "planned": 683,
-      "current": 284
+      "planned": 683.0,
+      "current": 284.0
     },
     "Amazon Ridgeland": {
-      "planned": 840,
-      "current": 228
+      "planned": 840.0,
+      "current": 228.0
     },
     "Anthropic Abernathy": {
-      "planned": 168,
-      "current": 0
+      "planned": 168.0,
+      "current": 0.0
     },
     "Anthropic Barber Lake": {
-      "planned": 207,
-      "current": 0
+      "planned": 207.0,
+      "current": 0.0
     },
     "Anthropic Lake Mariner": {
-      "planned": 378,
-      "current": 210
+      "planned": 378.0,
+      "current": 210.0
     },
     "Anthropic River Bend": {
-      "planned": 245,
-      "current": 0
+      "planned": 245.0,
+      "current": 0.0
     },
     "Anthropic-Amazon New Carlisle": {
-      "planned": 1925,
-      "current": 1037
+      "planned": 1925.0,
+      "current": 1037.0
     },
     "Colossus 1": {
-      "planned": 340,
-      "current": 340
+      "planned": 340.0,
+      "current": 340.0
     },
     "Colossus 2": {
-      "planned": 1776,
-      "current": 1246
+      "planned": 1776.0,
+      "current": 1246.0
     },
     "Core42 Lake Mariner": {
-      "planned": 58,
-      "current": 58
+      "planned": 58.0,
+      "current": 58.0
     },
     "CoreWeave Chester VA": {
-      "planned": 113,
-      "current": 82
+      "planned": 113.0,
+      "current": 82.0
     },
     "CoreWeave Dalton 1 & 2": {
-      "planned": 28,
-      "current": 28
+      "planned": 28.0,
+      "current": 28.0
     },
     "CoreWeave Denton TX": {
-      "planned": 282,
-      "current": 262
+      "planned": 282.0,
+      "current": 262.0
     },
     "CoreWeave Ellendale ND": {
-      "planned": 400,
-      "current": 68
+      "planned": 400.0,
+      "current": 68.0
     },
     "CoreWeave Lancaster Greenfield site": {
-      "planned": 92,
-      "current": 0
+      "planned": 92.0,
+      "current": 0.0
     },
     "CoreWeave Marble NC": {
-      "planned": 65,
-      "current": 65
+      "planned": 65.0,
+      "current": 65.0
     },
     "CoreWeave Muskogee OK": {
-      "planned": 153,
-      "current": 0
+      "planned": 153.0,
+      "current": 0.0
     },
     "Coreweave Helios": {
-      "planned": 528,
-      "current": 132
+      "planned": 528.0,
+      "current": 132.0
     },
     "Crusoe Abilene Expansion": {
-      "planned": 672,
-      "current": 0
+      "planned": 672.0,
+      "current": 0.0
     },
     "Goodnight": {
-      "planned": 1006,
-      "current": 0
+      "planned": 1006.0,
+      "current": 0.0
     },
     "Google Arcola": {
-      "planned": 77,
-      "current": 77
+      "planned": 77.0,
+      "current": 77.0
     },
     "Google Bristow": {
-      "planned": 238,
-      "current": 238
+      "planned": 238.0,
+      "current": 238.0
     },
     "Google Cedar Rapids": {
-      "planned": 261,
-      "current": 0
+      "planned": 261.0,
+      "current": 0.0
     },
     "Google Columbus": {
-      "planned": 386,
-      "current": 303
+      "planned": 386.0,
+      "current": 303.0
     },
     "Google Council Bluffs (East)": {
-      "planned": 237,
-      "current": 237
+      "planned": 237.0,
+      "current": 237.0
     },
     "Google Fort Wayne": {
-      "planned": 863,
-      "current": 0
+      "planned": 863.0,
+      "current": 0.0
     },
     "Google Kansas City East": {
-      "planned": 105,
-      "current": 105
+      "planned": 105.0,
+      "current": 105.0
     },
     "Google Lancaster": {
-      "planned": 137,
-      "current": 137
+      "planned": 137.0,
+      "current": 137.0
     },
     "Google Lincoln": {
-      "planned": 283,
-      "current": 141
+      "planned": 283.0,
+      "current": 141.0
     },
     "Google Mesa": {
-      "planned": 183,
-      "current": 183
+      "planned": 183.0,
+      "current": 183.0
     },
     "Google Midlothian": {
-      "planned": 103,
-      "current": 103
+      "planned": 103.0,
+      "current": 103.0
     },
     "Google New Albany": {
-      "planned": 333,
-      "current": 333
+      "planned": 333.0,
+      "current": 333.0
     },
     "Google Omaha": {
-      "planned": 395,
-      "current": 237
+      "planned": 395.0,
+      "current": 237.0
     },
     "Google Papillion": {
-      "planned": 237,
-      "current": 237
+      "planned": 237.0,
+      "current": 237.0
     },
     "Google Pryor (North)": {
-      "planned": 368,
-      "current": 368
+      "planned": 368.0,
+      "current": 368.0
     },
     "Google Red Oak": {
-      "planned": 154,
-      "current": 77
+      "planned": 154.0,
+      "current": 77.0
     },
     "Google Storey County": {
-      "planned": 300,
-      "current": 161
+      "planned": 300.0,
+      "current": 161.0
     },
     "Google The Dalles": {
-      "planned": 154,
-      "current": 154
+      "planned": 154.0,
+      "current": 154.0
     },
     "Meta Aiken": {
-      "planned": 129,
-      "current": 129
+      "planned": 129.0,
+      "current": 129.0
     },
     "Meta Bowling Green": {
-      "planned": 422,
-      "current": 0
+      "planned": 422.0,
+      "current": 0.0
     },
     "Meta Cheyenne": {
-      "planned": 207,
-      "current": 152
+      "planned": 207.0,
+      "current": 152.0
     },
     "Meta Eagle Mountain": {
-      "planned": 133,
-      "current": 133
+      "planned": 133.0,
+      "current": 133.0
     },
     "Meta Gallatin": {
-      "planned": 87,
-      "current": 87
+      "planned": 87.0,
+      "current": 87.0
     },
     "Meta Huntsville": {
-      "planned": 146,
-      "current": 146
+      "planned": 146.0,
+      "current": 146.0
     },
     "Meta Hyperion": {
-      "planned": 2064,
-      "current": 0
+      "planned": 2064.0,
+      "current": 0.0
     },
     "Meta Jeffersonville": {
-      "planned": 178,
-      "current": 178
+      "planned": 178.0,
+      "current": 178.0
     },
     "Meta Kuna": {
-      "planned": 152,
-      "current": 152
+      "planned": 152.0,
+      "current": 152.0
     },
     "Meta Los Lunas": {
-      "planned": 218,
-      "current": 118
+      "planned": 218.0,
+      "current": 118.0
     },
     "Meta Montgomery": {
-      "planned": 358,
-      "current": 153
+      "planned": 358.0,
+      "current": 153.0
     },
     "Meta Prometheus": {
-      "planned": 1022,
-      "current": 676
+      "planned": 1022.0,
+      "current": 471.0
     },
     "Meta Rosemount": {
-      "planned": 178,
-      "current": 178
+      "planned": 178.0,
+      "current": 178.0
     },
     "Meta Sarpy": {
-      "planned": 80,
-      "current": 80
+      "planned": 80.0,
+      "current": 80.0
     },
     "Meta Temple": {
-      "planned": 178,
-      "current": 178
+      "planned": 178.0,
+      "current": 178.0
     },
     "Meta-QTS Hillsboro 2": {
-      "planned": 180,
-      "current": 180
+      "planned": 180.0,
+      "current": 180.0
     },
     "Microsoft Fairwater Atlanta": {
-      "planned": 636,
-      "current": 636
+      "planned": 636.0,
+      "current": 636.0
     },
     "Microsoft Fairwater Wisconsin": {
-      "planned": 2263,
-      "current": 369
+      "planned": 2263.0,
+      "current": 369.0
     },
     "Microsoft Goodyear": {
-      "planned": 202,
-      "current": 202
+      "planned": 202.0,
+      "current": 202.0
     },
     "Microsoft Project Osmium": {
-      "planned": 190,
-      "current": 190
+      "planned": 190.0,
+      "current": 190.0
     },
     "Microsoft SAT14": {
-      "planned": 47,
-      "current": 47
+      "planned": 47.0,
+      "current": 47.0
     },
     "Microsoft SAT40": {
-      "planned": 75,
-      "current": 75
+      "planned": 75.0,
+      "current": 75.0
     },
     "Microsoft-Nebius New Jersey": {
-      "planned": 50,
-      "current": 50
+      "planned": 50.0,
+      "current": 50.0
     },
     "OpenAI Stargate Abilene": {
-      "planned": 824,
-      "current": 824
+      "planned": 824.0,
+      "current": 824.0
     },
     "OpenAI Stargate Lordstown": {
-      "planned": 214,
-      "current": 0
+      "planned": 214.0,
+      "current": 0.0
     },
     "OpenAI Stargate Michigan": {
-      "planned": 988,
-      "current": 0
+      "planned": 988.0,
+      "current": 0.0
     },
     "OpenAI Stargate Milam": {
-      "planned": 857,
-      "current": 0
+      "planned": 857.0,
+      "current": 0.0
     },
     "OpenAI Stargate New Mexico": {
-      "planned": 1750,
-      "current": 0
+      "planned": 1750.0,
+      "current": 0.0
     },
     "OpenAI Stargate Shackelford": {
-      "planned": 1400,
-      "current": 0
+      "planned": 1400.0,
+      "current": 0.0
     },
     "OpenAI Stargate Wisconsin": {
-      "planned": 902,
-      "current": 0
+      "planned": 902.0,
+      "current": 0.0
     },
     "QTS Cedar Rapids": {
-      "planned": 1133,
-      "current": 0
+      "planned": 1133.0,
+      "current": 0.0
     },
     "QTS Eagle Mountain": {
-      "planned": 304,
-      "current": 0
+      "planned": 304.0,
+      "current": 0.0
     },
     "QTS Richmond 1": {
-      "planned": 238,
-      "current": 238
+      "planned": 238.0,
+      "current": 238.0
     },
     "QTS Richmond 2": {
-      "planned": 180,
-      "current": 180
+      "planned": 180.0,
+      "current": 180.0
     },
     "QTS Richmond 3": {
-      "planned": 240,
-      "current": 144
+      "planned": 240.0,
+      "current": 144.0
     },
     "STACK Infrastructure NVA02": {
-      "planned": 348,
-      "current": 85
+      "planned": 348.0,
+      "current": 85.0
     },
     "Stream Phoenix": {
-      "planned": 220,
-      "current": 64
+      "planned": 220.0,
+      "current": 64.0
     },
     "Vantage TX1": {
-      "planned": 128,
-      "current": 32
+      "planned": 128.0,
+      "current": 32.0
     },
     "xAI QTS Atlanta": {
       "planned": 17.3,
@@ -753,6 +755,9 @@
       }
     }
   },
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_kst": "2026-11-30T06:01:20+09:00",
+  "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
     "observed_report_kst": "2026-11-28 08:51",
