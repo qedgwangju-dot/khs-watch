@@ -1683,6 +1683,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         prior[w.DRAM_NOV27_STATE_KEY] = record
         prior[w.JPM_CYCLE_STATE_KEY] = {"event_id": w.JPM_CYCLE_EVENT_ID}
         prior[w.BOFA_NOV27_STATE_KEY] = {"event_id": w.BOFA_NOV27_EVENT_ID, "confirmed_dram_revenue_usd_bn": None}
+        prior[w.NOMURA_NOV27_STATE_KEY] = {"event_id": w.NOMURA_NOV27_EVENT_ID}
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             with patch.object(w, "load_state", return_value=prior), \
@@ -1697,6 +1698,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertEqual(staged[w.DRAM_NOV27_STATE_KEY], record)
                 self.assertEqual(staged[w.JPM_CYCLE_STATE_KEY], prior[w.JPM_CYCLE_STATE_KEY])
                 self.assertEqual(staged[w.BOFA_NOV27_STATE_KEY], prior[w.BOFA_NOV27_STATE_KEY])
+                self.assertEqual(staged[w.NOMURA_NOV27_STATE_KEY], prior[w.NOMURA_NOV27_STATE_KEY])
                 self.assertEqual(staged.get("delivery_receipt"), prior.get("delivery_receipt"))
 
 
@@ -1928,6 +1930,97 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertFalse(w.PENDING_PATH.exists())
                 self.assertFalse(w.ALERT_PATH.exists())
 
+
+    def test_nomura_nov27_bilingual_body_requires_paired_revisions(self):
+        en = ("Nomura cut its 2026 Rubin and Rubin Ultra estimate from 2.02 million to 1.63 million. "
+              "NVL72 racks from 62,000 to 60,000 in 2026; 2027 from 66,000 to 75,000 on SpaceX. "
+              "2027 AI server shipments up 54% and revenue up 143%. 2028 growth slows to 3%.")
+        zh = ("野村預估2026年Rubin晶片供給由202萬顆下修19%至163萬顆。"
+              "NVL72機櫃由6.2萬座下修至6萬座，2027年由6.6萬座上調至7.5萬座，SpaceX需求。"
+              "2027年AI伺服器出貨年增54%，營收成長143%。2028年出貨增速放緩至3%。")
+        self.assertTrue(w._nomura_nov27_body_verified(en))
+        self.assertTrue(w._nomura_nov27_body_verified(zh))
+        for broken in (en.replace("1.63 million", "1.83 million"),
+                       en.replace("75,000", "85,000"),
+                       zh.replace("143%", "43%"),
+                       en.replace("3%.", "13%.")):
+            self.assertFalse(w._nomura_nov27_body_verified(broken))
+        self.assertFalse(w._nomura_nov27_body_verified("Nomura Rubin SpaceX 2028 air pocket"))
+
+    def test_nomura_nov27_routes_exact_report_not_future_updates(self):
+        row = {"title": "Nomura cuts Rubin shipments 19%, SpaceX growth",
+               "published_kst": "2026-11-29T09:00:00+09:00"}
+        self.assertTrue(w._is_nomura_nov27_story(row))
+        self.assertFalse(w._is_nomura_nov27_story(dict(row, published_kst="2027-01-01")))
+        self.assertTrue(w._is_nomura_nov27_story({"link": w.NOMURA_NOV27_URLS[0] + "#from=android"}))
+        self.assertFalse(w._is_nomura_nov27_story({"link": "https://example.org/articles/3786932"}))
+        self.assertFalse(w._is_nomura_nov27_story(dict(row, title="Nomura raises future HBM4 forecasts")))
+
+    def test_nomura_nov27_ack_gated_preserves_other_tracks_and_no_resend(self):
+        import datetime as dt
+        import json
+        prior = {"seen": {"old": {"title": "keep"}},
+                 "delivery_receipt": {"status": "confirmed", "message_ids": [1], "recipient_verified": True},
+                 w.DRAM_NOV27_STATE_KEY: {"event_id": w.DRAM_NOV27_EVENT_ID},
+                 w.JPM_CYCLE_STATE_KEY: {"event_id": w.JPM_CYCLE_EVENT_ID},
+                 w.BOFA_NOV27_STATE_KEY: {"event_id": w.BOFA_NOV27_EVENT_ID}}
+        now = dt.datetime(2026, 11, 29, 21, tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            with patch.object(w, "load_state", return_value=prior), \
+                 patch.object(w, "_nomura_nov27_live_report", return_value=(w.NOMURA_NOV27_URLS[1], "verified")) as probe, \
+                 patch.object(w, "PENDING_PATH", root / "pending.json"), \
+                 patch.object(w, "ALERT_PATH", root / "alert.txt"), \
+                 patch.object(w, "STATUS_PATH", root / "status.md"):
+                self.assertTrue(w._stage_nomura_nov27(["RSS failed"], now))
+                saved = json.loads(w.PENDING_PATH.read_text())
+                for k, v in prior.items():
+                    self.assertEqual(saved[k], v)
+                self.assertNotIn(w.NOMURA_NOV27_STATE_KEY, prior)
+                record = saved[w.NOMURA_NOV27_STATE_KEY]
+                self.assertEqual(record["rubin_rubin_ultra_2026_chips_old_new"], [2020000, 1630000])
+                self.assertEqual(record["ai_server_chart_yoy_pct"]["2028"], {"units": 3, "revenue": 24})
+                self.assertEqual(record["data_center_2028_unconfirmed_gw"], 42.7)
+                self.assertIn(w.NOMURA_NOV27_HEADER, w.ALERT_PATH.read_text())
+                self.assertNotIn(w.BOFA_NOV27_HEADER, w.ALERT_PATH.read_text())
+                with patch.object(w, "load_state", return_value=saved):
+                    self.assertFalse(w._stage_nomura_nov27([], now))
+                probe.assert_called_once()
+
+    def test_nomura_nov27_source_failure_never_stages(self):
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            with patch.object(w, "load_state", return_value={}), \
+                 patch.object(w, "_nomura_nov27_live_report", return_value=("", "access_error:TimeoutError")), \
+                 patch.object(w, "PENDING_PATH", root / "pending.json"), \
+                 patch.object(w, "ALERT_PATH", root / "alert.txt"), \
+                 patch.object(w, "STATUS_PATH", root / "status.md"):
+                self.assertFalse(w._stage_nomura_nov27([], dt.datetime(2026, 11, 29, tzinfo=w.KST)))
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertFalse(w.ALERT_PATH.exists())
+
+    def test_nomura_nov27_alert_readable_and_currency_safe(self):
+        import currency_krw_guard as guard
+        body = w._nomura_nov27_alert(w.NOMURA_NOV27_URLS[1])
+        required = ("202만개 → 163만개", "860만개", "6.2만대 → 6만대", "6.6만대 → 7.5만대",
+                    "7.7만대", "HBM4", "방열커버", "PCB", "커패시터",
+                    "+71% / +79% / 12.8만달러", "+84% / +90% / 13.2만달러",
+                    "+54% / +143% / 20.8만달러", "+3% / +24% / 25.2만달러",
+                    "20~40%", "55~60%", "79.7GW", "37GW", "42.7GW",
+                    "확정 주문 아님", "노무라 원본 보고서 미열람", "출하 개시 확인",
+                    "BofA", "JP모건", "TrendForce")
+        for token in required:
+            self.assertIn(token, body)
+        with patch.object(guard, "_rate", return_value=(1334.9, "2026-11-27 test")):
+            converted = guard.enforce_text(body)
+        self.assertIn("20.8만달러(", converted)
+        self.assertIn("환율 기준:", converted)
+        guard.validate_text(converted)
+        self.assertLessEqual(max(len(converted), len(converted.encode("utf-16-le")) // 2), 3900)
+        self.assertEqual(converted.count("<b>"), converted.count("</b>"))
+        self.assertEqual(converted.count("<a href="), converted.count("</a>"))
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -1936,6 +2029,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_dram_nov27_update", return_value=False), \
              patch.object(w, "_stage_nov28_cycle_followups", return_value=False), \
              patch.object(w, "_stage_bofa_nov27", return_value=False), \
+             patch.object(w, "_stage_nomura_nov27", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)

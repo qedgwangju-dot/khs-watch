@@ -497,6 +497,8 @@ QUERIES = [
     ("en", '(DRAM OR HBM OR memory) ("inventory days" OR "weeks of inventory" OR "lead times" OR "long-term agreement pricing" OR "wafer capacity")'),
     ("ko", '(BofA OR 뱅크오브아메리카 OR 메릴린치) (DRAM OR 메모리) (공급충족률 OR 비트성장 OR 영업이익률 OR 다운턴 OR ASIC)'),
     ("en", '(BofA OR "Bank of America") (DRAM OR memory) ("bit growth" OR "operating margin" OR "supply fulfillment" OR "downturn scenario")'),
+    ("ko", '(노무라 OR 골드만삭스 OR Rubin OR 루빈) (HBM4 OR 메모리) (출하 OR 랙 OR 양산 OR 서버 단가 OR 2028)'),
+    ("en", '(Nomura OR Goldman Sachs OR Rubin) (HBM4 OR memory) ("AI server shipments" OR "rack shipments" OR "server ASP" OR "heat spreader" OR "air pocket")'),
 ]
 
 MEMORY_MARKERS = {
@@ -522,6 +524,7 @@ HIGH_SIGNAL = {
     "bofa", "bank of america", "bernstein", "goldman", "goldman sachs", "trendforce", "dram exchange", "dramexchange", "omdia",
     "reuters", "bloomberg", "citi", "ubs", "micron", "samsung", "sk hynix", "sk하이닉스",
     "jpmorgan", "j.p. morgan", "jp모건", "제이피모건", "摩根大通",
+    "nomura", "노무라", "野村",
     "삼성전자", "nvidia", "엔비디아", "broadcom", "브로드컴", "google", "구글", "amd",
     "applied materials", "amat", "어플라이드 머티어리얼즈", "citi tmt",
     "ymtc", "yangtze memory", "长江存储", "counterpoint", "the wire china",
@@ -4392,6 +4395,8 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[JPM_CYCLE_STATE_KEY] = state[JPM_CYCLE_STATE_KEY]
     if BOFA_NOV27_STATE_KEY in state:
         pending[BOFA_NOV27_STATE_KEY] = state[BOFA_NOV27_STATE_KEY]
+    if NOMURA_NOV27_STATE_KEY in state:
+        pending[NOMURA_NOV27_STATE_KEY] = state[NOMURA_NOV27_STATE_KEY]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -6126,6 +6131,198 @@ def _stage_bofa_nov27(source_errors: list[str], now: dt.datetime | None = None) 
     return True
 
 
+
+# Nomura Asia AI Server, Nov 27: shipment timing, volume/ASP separation and
+# customer/site concentration. The user provided a chart, not the paid note.
+NOMURA_NOV27_STATE_KEY = "nomura_ai_server_20261127"
+NOMURA_NOV27_EVENT_ID = "nomura-asia-ai-server-20261127-volume-asp-v1"
+NOMURA_NOV27_HEADER = "<b>[노무라 AI 서버 전망 — Rubin 출하 지연·2028년 물량 둔화]</b>"
+NOMURA_NOV27_URLS = (
+    "https://wallstreetcn.com/articles/3786932",
+    "https://technews.tw/2026/11/28/rubin-mass-production-progress-falls-short-of-expectations/",
+    "https://www.macrostream.ai/articles/6b0c02aacdb682e4b86af9d3",
+)
+NOMURA_NOV27_OTHER_URLS = (
+    "https://www.zerohedge.com/technology/rubins-rocky-ramp-nomura-cuts-nvidias-2026-bets-2027-spacex-and-sees-2028-air-pocket",
+    "https://econotimes.com/Nomura-Shifts-Nvidia-Rubin-Deliveries-to-2027-as-SpaceX-Plans-Compute-Expansion-1781439",
+    "https://news.nakoda.ai/article/nomura-cuts-nvidia-2026-rubin-estimate-raises-2027-racks-spacex",
+    "https://fourweekmba.com/ai-nomura-spacex-leads-nvidias-2027-ramp-as-rubin-slips/",
+)
+NOMURA_NOV27_DETAIL_URL = "https://06.ai/wire/w272/"
+NOMURA_NVDA_OFFICIAL_URL = "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/"
+
+
+def _is_nomura_nov27_story(item: dict) -> bool:
+    """Only dedupe known report/reprint family, never all future Nomura forecasts."""
+    url = urllib.parse.urlparse(str(item.get("link") or ""))
+    if any(url.hostname == urllib.parse.urlparse(u).hostname
+           and url.path.rstrip("/") == urllib.parse.urlparse(u).path.rstrip("/")
+           for u in NOMURA_NOV27_URLS + NOMURA_NOV27_OTHER_URLS):
+        return True
+    day = str(item.get("published_kst") or "")[:10]
+    if not "2026-11-27" <= day <= "2026-12-02":
+        return False
+    title = _clean(str(item.get("title") or "")).lower()
+    if not any(x in title for x in ("nomura", "노무라", "野村")):
+        return False
+    return (
+        "rubin" in title and "spacex" in title
+        and ("19%" in title or "air pocket" in title)
+    ) or ("asia ai server" in title and "solid 2027f" in title and "2028f" in title)
+
+
+def _nomura_nov27_body_verified(raw: str) -> bool:
+    """Verify exact paired revisions and volume/revenue split on attributed body.
+
+    English and traditional/simplified Chinese sources use different units.
+    A chart or headline alone cannot promote the report to a verified press event.
+    """
+    low = _clean(raw).lower().replace("萬", "万").replace("％", "%")
+    low = re.sub(r"(?<=\d),(?=\d)", "", low)
+    if not ("nomura" in low or "野村" in low) or "rubin" not in low or "nvl72" not in low:
+        return False
+    if not all(x in low for x in ("2026", "2027", "2028")):
+        return False
+
+    def pair(a: str, b: str, distance: int = 150) -> bool:
+        return re.search(r"(?:" + a + r").{0," + str(distance) + r"}(?:" + b + r")|(?:" + b + r").{0," + str(distance) + r"}(?:" + a + r")", low) is not None
+
+    chip_pair = pair(r"2\.02\s*million|202\s*万", r"1\.63\s*million|163\s*万")
+    rack26 = pair(r"\b62000\b|6\.2\s*万", r"\b60000\b|(?<![\d.])6\s*万")
+    rack27 = pair(r"\b66000\b|6\.6\s*万", r"\b75000\b|7\.5\s*万")
+    growth_split = pair(r"\b54\s*%", r"\b143\s*%", 180)
+    slow_2028 = re.search(r"2028.{0,260}?(?<![\d.])3\s*%", low) is not None
+    return bool(chip_pair and rack26 and rack27 and growth_split and slow_2028
+                and "spacex" in low)
+
+
+def _nomura_nov27_live_report() -> tuple[str, str]:
+    """Direct article/reprint verification; source failure is not no-news."""
+    outcomes = []
+    for url in NOMURA_NOV27_URLS:
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0",
+                "Accept": "text/html,application/xhtml+xml",
+            })
+            with urllib.request.urlopen(req, timeout=9) as response:
+                final = urllib.parse.urlparse(response.geturl())
+                expected = urllib.parse.urlparse(url)
+                if (final.scheme != "https" or final.hostname != expected.hostname
+                        or final.path.rstrip("/") != expected.path.rstrip("/")):
+                    outcomes.append("redirect_mismatch")
+                    continue
+                raw = response.read(2200000).decode("utf-8", errors="replace")
+            if _nomura_nov27_body_verified(raw):
+                return url, "attributed_press_core_revisions_verified"
+            outcomes.append("press_body_unverified")
+        except Exception as exc:
+            outcomes.append("access_error:" + type(exc).__name__)
+    return "", "; ".join(outcomes)
+
+
+def _nomura_nov27_alert(url: str) -> str:
+    return "\n".join((
+        NOMURA_NOV27_HEADER,
+        "보고서: 2026년 11월 27일 · 노무라 증권사 전망",
+        "",
+        "<b>■ 핵심 판단</b>",
+        "2026년 Rubin 공급 하향, 2027년 랙 출하 상향, 2028년 서버 물량 증가율 +3% 전망. 가격 상승으로 매출이 늘어도 실제 메모리 사용량·출하는 다르게 움직일 수 있음.",
+        "",
+        "<b>① 엔비디아 출하 전망 변경</b>",
+        "• 2026년 Rubin·Rubin Ultra 칩: 202만개 → 163만개(-19.3%, 39만개 감소).",
+        "• 2027년 Rubin 칩: 860만개(-5% 하향, 추가 인용자료 기준).",
+        "• NVL72 랙: 2026년 6.2만대 → 6만대(-3.2%); 2027년 6.6만대 → 7.5만대(+13.6%); 2028년 7.7만대 전망.",
+        "• HBM4(4세대 고대역폭 메모리)·방열커버·인쇄회로기판(PCB)·커패시터 문제로 일부 랙 출하가 2027년 초로 이연됐다는 분석. 확정 취소·양산 중단 아님.",
+        "• 분기 랙 전망(추가 인용): 2026년 3분기 1.6만대 → 4분기 1.4만대 → 2027년 1분기 1.8만대 → 2분기 2만대.",
+        "",
+        "<b>② 글로벌 AI 서버 — 물량 / 매출 / 역산 평균판매단가</b>",
+        "• 2025년: +71% / +79% / 12.8만달러",
+        "• 2026년 예상: +84% / +90% / 13.2만달러",
+        "• 2027년 예상: +54% / +143% / 20.8만달러",
+        "• 2028년 예상: +3% / +24% / 25.2만달러",
+        "• 성장률은 전년 대비, 평균판매단가는 제공 ZeroHedge·노무라 차트 역산값(제품별 실제 계약가 아님). 2027년 단가 증가율 약 57.8%, 2028년 약 20.4%(성장률로 역산; 반올림 차이 가능).",
+        "• 2027년 AI 서버 매출 전망 상향 +32%, 물량 전망 상향 +5%; 고사양 제품 구성·메모리/웨이퍼/부품 가격 상승 반영.",
+        "",
+        "<b>③ 고객 집중도·실제 수요</b>",
+        "• 2027년 스페이스X 랙 비중 20~40%, 스페이스X·신흥 클라우드 업체 합계 55~60% 예상(노무라 인용 전망, 확정 주문 아님).",
+        "• 2027년 스페이스X 신규 연산능력 기본 가정 약 7GW. 전력·허가·자금조달·공사·실제 전원 인가를 별도 확인.",
+        "",
+        "<b>④ 2028년 공급·설치 불일치 위험</b>",
+        "• 추적 데이터센터 계획 79.7GW 중 확정 또는 정상 진행 37GW, 미확정 42.7GW(추적계획의 약 53.6%). 미확정을 취소로 보지 않음.",
+        "• TSMC 첨단 패키징(CoWoS) 연간 생산능력 전망: 2027년 200만장 → 2028년 260만장, 여유분 제외 추정 181만장 → 234만장.",
+        "• 조기경보: HBM4 고객 승인·수율, 방열커버·기판 검증, GPU/ASIC 출하 및 탑재 메모리 용량, 일반 서버 수요, 납기·데이터센터 전원 인가·자금조달.",
+        "• DRAM 계약가 하락 위험(TrendForce), 수익성 방어 시나리오(BofA), 재고·생산능력·납기·장기계약(JP모건)은 별도 기준 유지.",
+        "",
+        "<b>출처·확인 수준</b>",
+        "• 노무라 원본 보고서 미열람. 핵심 칩·랙 변경 및 서버 성장률은 공개 인용 본문 확인, 기타 수치·차트는 추가 인용/사용자 제공 자료. 같은 보고서 재전재는 독립 증거 아님.",
+        f'• <a href="{html.escape(url, quote=True)}">핵심 전망 인용 본문</a>',
+        f'• <a href="{NOMURA_NOV27_URLS[0]}">사용자 제공 기사</a> · <a href="{NOMURA_NOV27_URLS[2]}">추가 세부 인용</a> · <a href="{NOMURA_NOV27_DETAIL_URL}">데이터센터 수치 대조</a>',
+        f'• <a href="{NOMURA_NVDA_OFFICIAL_URL}">엔비디아 11/17 공식 발표</a>: Rubin 출하 개시 확인; 증권사 전망과 분리.',
+    )) + "\n"
+
+
+def _stage_nomura_nov27(source_errors: list[str], now: dt.datetime | None = None) -> bool:
+    """Stage only verified report, preserve previous ACK and unrelated state."""
+    now = now or dt.datetime.now(KST)
+    if not dt.date(2026, 11, 27) <= now.date() <= dt.date(2026, 12, 27):
+        return False
+    previous = load_state()
+    old = dict(previous.get(NOMURA_NOV27_STATE_KEY) or {})
+    if old.get("event_id") == NOMURA_NOV27_EVENT_ID:
+        print("nomura_nov27_duplicate_suppressed=true")
+        return False
+    url, outcome = _nomura_nov27_live_report()
+    if not url:
+        print("nomura_nov27_source_verification_held=" + outcome)
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a", encoding="utf-8") as f:
+                f.write("- 노무라 11/27 본문 검증 보류(조회 실패/불일치, 새 발표 없음 아님): " + outcome + "\n")
+        return False
+    pending = (dict(previous) if source_errors or not PENDING_PATH.exists()
+               else json.loads(PENDING_PATH.read_text(encoding="utf-8")))
+    prior_alert = (ALERT_PATH.read_text(encoding="utf-8").strip()
+                   if not source_errors and ALERT_PATH.exists() else "")
+    pending[NOMURA_NOV27_STATE_KEY] = {
+        **old, "event_id": NOMURA_NOV27_EVENT_ID, "report_date": "2026-11-27",
+        "source_url": url, "source_grade": "attributed_press_core_verified_not_nomura_original",
+        "rubin_rubin_ultra_2026_chips_old_new": [2020000, 1630000],
+        "rubin_2027_chips_reported": 8600000, "rubin_2027_revision_pct_reported": -5,
+        "nvl72_rack_2026_old_new": [62000, 60000],
+        "nvl72_rack_2027_old_new": [66000, 75000],
+        "nvl72_rack_2028_reported": 77000,
+        "nvl72_quarterly_reported": {"2026Q3": 16000, "2026Q4": 14000, "2027Q1": 18000, "2027Q2": 20000},
+        "ai_server_chart_yoy_pct": {
+            "2025": {"units": 71, "revenue": 79}, "2026": {"units": 84, "revenue": 90},
+            "2027": {"units": 54, "revenue": 143}, "2028": {"units": 3, "revenue": 24}},
+        "ai_server_chart_implied_asp_usd": {"2025": 128000, "2026": 132000, "2027": 208000, "2028": 252000},
+        "ai_server_chart_evidence": "user_supplied_zerohedge_chart_attributed_nomura_not_actual_asp",
+        "ai_server_2027_revision_pct_reported": {"units": 5, "revenue": 32},
+        "spacex_2027_nvl72_share_pct_reported": [20, 40],
+        "spacex_neocloud_2027_share_pct_reported": [55, 60],
+        "spacex_2027_new_compute_gw_reported": 7,
+        "data_center_2028_tracked_gw": 79.7, "data_center_2028_confirmed_or_on_track_gw": 37,
+        "data_center_2028_unconfirmed_gw": 42.7,
+        "cowos_annual_wafer_capacity_reported": {"2027": 2000000, "2028": 2600000},
+        "cowos_after_buffer_reported": {"2027": 1810000, "2028": 2340000},
+        "reported_bottlenecks": ["HBM4", "heat_spreader", "PCB", "capacitor"],
+        "bottleneck_status": "analyst_reported_delays_not_confirmed_cancellation",
+        "additional_metrics_grade": "additional_public_relays_or_user_chart_not_original_table",
+        "scope": "analyst_forecasts_not_orders_or_actual_memory_demand",
+    }
+    pending["updated_at_kst"] = now.isoformat(timespec="seconds")
+    if source_errors:
+        pending["rss_outage_note"] = "Nomura attributed report only; unrelated incomplete RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ALERT_PATH.write_text((prior_alert + "\n<<<TELEGRAM_MESSAGE_BREAK>>>\n" if prior_alert else "")
+                          + _nomura_nov27_alert(url), encoding="utf-8")
+    if STATUS_PATH.exists():
+        with STATUS_PATH.open("a", encoding="utf-8") as f:
+            f.write("- 노무라 11/27 핵심 전망 인용 본문 확인, Telegram 발송 대기\n")
+    return True
+
+
 def _semia_independent_chart_fallback(errors: list[str],
                                       now: dt.datetime | None = None) -> bool:
     """Send only the already-user-supplied scenario when unrelated RSS is 429.
@@ -6184,7 +6381,7 @@ def main() -> int:
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
     generic_items = [item for item in items
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
-                     and not _is_bofa_nov27_story(item)]
+                     and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -6195,6 +6392,9 @@ def main() -> int:
     bofa_followup = (False if errors and (verified_nand_alert or verified_nand_nov19
                                           or verified_dram_nov27 or cycle_followups)
                      else _stage_bofa_nov27(errors))
+    nomura_followup = (False if errors and (verified_nand_alert or verified_nand_nov19
+                                            or verified_dram_nov27 or cycle_followups or bofa_followup)
+                       else _stage_nomura_nov27(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -6229,6 +6429,10 @@ def main() -> int:
         new_bofa = dict(staged_doc.get(BOFA_NOV27_STATE_KEY) or {})
         if old_bofa.get("event_id") != new_bofa.get("event_id"):
             required.append(BOFA_NOV27_HEADER)
+        old_nomura = dict(load_state().get(NOMURA_NOV27_STATE_KEY) or {})
+        new_nomura = dict(staged_doc.get(NOMURA_NOV27_STATE_KEY) or {})
+        if old_nomura.get("event_id") != new_nomura.get("event_id"):
+            required.append(NOMURA_NOV27_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -6236,6 +6440,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if nomura_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"nomura_secondary_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if bofa_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"bofa_secondary_only_alert=true incomplete_rss_sources={len(errors)}")
