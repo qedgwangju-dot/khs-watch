@@ -392,6 +392,7 @@ _EARLY_INDEPENDENT_QUERIES = frozenset((
     'interfax-direct-top-stories',
     'direct-ukraine-president-rss', 'direct-err-news-rss',
     'direct-pravda-english-rss', 'direct-kyiv-independent-rss', 'direct-aljazeera-rss',
+    'direct-clash-report-diplomacy',
 ))
 
 
@@ -424,7 +425,8 @@ def _initial_collection_order(watch, queries):
     independent_indices = [i for i in range(len(queries)) if rank(i)[0] == 1]
     # Put the new direct publisher feeds within the first worker batch.
     # Reorder only acquisition, not parser/replay indices or scope.
-    urgent_feeds = {'direct-pravda-english-rss', 'direct-kyiv-independent-rss', 'direct-aljazeera-rss'}
+    urgent_feeds = {'direct-pravda-english-rss', 'direct-kyiv-independent-rss',
+                    'direct-aljazeera-rss', 'direct-clash-report-diplomacy'}
     independent_indices.sort(key=lambda i: (queries[i] not in urgent_feeds, i))
     others = [i for i in range(len(queries)) if rank(i)[0] == 2]
     early = []
