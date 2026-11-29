@@ -129,8 +129,10 @@ def translate_mymemory(text: str) -> str | None:
 
 def classify(text: str) -> str:
     low = text.lower()
-    if "er26-3515" in low:
-        return "대형부하 접속·등록"
+    if any(x in low for x in ("er26-3515", "er27-520", "er27-531", "fast energization", "ride-through", "ride through", "er27-522")):
+        return "대형부하 접속·등록·운영 요건"
+    if any(x in low for x in ("er27-330", "er27-454", "resource adequacy")):
+        return "전력수급 적정성·조달"
     if any(k in low for k in ("h.r. 9340", "hr 9340", "s. 5028", "s 5028", "s. 5199", "s 5199", "ratepayer protection act", "grid savings act")):
         return "연방법안·비용배분"
     if any(k in low for k in ("consumer", "ratepayer", "transmission", "affordability", "cost allocation", "costs")):
@@ -157,8 +159,7 @@ def fallback_korean(theme: str) -> str:
 def translate_title(title: str, theme: str) -> str:
     clean = strip_source_suffix(title)
     low = clean.lower()
-    if "er26-3515" in low:
-        return "PJM, IRAS·대형부하 등록부 수정안 수용 요청 · 2026년 10월 12일 효력 요청"
+    # A docket identifies a proceeding, not a fixed filing date or outcome.
     if has_korean(clean):
         return clean
 
@@ -174,6 +175,10 @@ def translate_title(title: str, theme: str) -> str:
             "백 스톱": "백스톱",
             "송전 비용": "송전비용",
             "대규모 부하": "대형부하",
+            "리소스 적절성": "전력수급 적정성",
+            "자원 적절성": "전력수급 적정성",
+            "자원 적정성": "전력수급 적정성",
+            "RTO 내부자": "RTO Insider",
         }
         for old, new in replacements.items():
             translated = translated.replace(old, new)
@@ -181,7 +186,7 @@ def translate_title(title: str, theme: str) -> str:
 
     # English headlines are never emitted untranslated. If both translation
     # services fail, emit a Korean topic label while preserving the clickable URL.
-    return fallback_korean(theme)
+    return f"{fallback_korean(theme)} · 원문 제목: {clean}"
 
 
 def extract_docket(text: str) -> str:
@@ -191,15 +196,14 @@ def extract_docket(text: str) -> str:
 
 def event_key(item: dict[str, str]) -> str:
     docket = extract_docket(f"{item.get('title', '')} {item.get('url', '')}")
-    if docket:
-        return f"docket:{docket}"
+    # Do not merge distinct filings, decisions, or appeals sharing a docket.
     url = item.get("url", "")
     parsed = urllib.parse.urlparse(url)
     host = parsed.netloc.lower().replace("www.", "")
     path = parsed.path.rstrip("/") or "/"
     if host == "pjm.com" and path == "/" and item.get("theme") == "기타 정책 변화":
         return "generic:pjm-home"
-    return f"{item.get('theme','')}|{host}|{path}|{normalize(item.get('title','')).casefold()}"
+    return f"{docket}|{host}|{path}|{strip_source_suffix(item.get('title','')).casefold()}"
 
 
 def row_quality(item: dict[str, str]) -> tuple[int, int, int]:
@@ -298,6 +302,11 @@ def _direction_regression():
     new=dict(benchmark,capacity_cleared_mw=139318,capacity_delivery_year="2029/2030")
     assert "↑ 증가 +1,000MW" in " ".join(pjm_power_direction_lines(new,benchmark))
     assert "과거 공식 경매간 비교" not in " ".join(pjm_power_direction_lines(new,benchmark))
+    a = {"title": "ER27-454 revised filing", "url": "https://www.pjm.com/filing.pdf", "theme": "RBP"}
+    b = {"title": "ER27-454 final order", "url": "https://www.ferc.gov/order.pdf", "theme": "RBP"}
+    assert event_key(a) != event_key(b)
+    assert event_key(a) == event_key(dict(a))
+    assert classify("PJM ER27-531 Fast Energization") == "대형부하 접속·등록·운영 요건"
 
 
 def main() -> None:
@@ -356,7 +365,7 @@ def main() -> None:
                 if previous is None or row_quality(item) < row_quality(previous):
                     by_event[key] = item
 
-            chosen = sorted(by_event.values(), key=row_quality)[:4]
+            chosen = sorted(by_event.values(), key=row_quality)
             official_unique = sum(1 for item in chosen if item["badge"] == "공식")
             news_unique = len(chosen) - official_unique
             rebuilt = [
@@ -415,10 +424,24 @@ def main() -> None:
     else:
         compact.append("• <b>변화</b> │ 공식 정책·용량시장 실행 단계 변화")
     compact.append("• <b>판정</b> │ 부족 MW → 실제 조달 MW → 상업운전 MW 순서로 확인")
+    try:
+        current_state = json.loads(PENDING.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        current_state = {}
+    latest_baseline = current_state.get("baseline") or {}
+    failures = current_state.get("source_errors") or []
+    if failures:
+        compact.append(f"• <b>원천 조회 일부 실패</b> │ {len(failures)}건. 공식 신규 0건은 발표 없음과 다름.")
+        for error in failures:
+            compact.append("  ↳ " + html.escape(str(error)))
+    if chosen and any(row["badge"] == "보도" for row in chosen):
+        compact.append("• 보도는 신뢰매체 RSS 제목 기준이며 원문 본문·공식 의결 확인과 구분.")
     compact += ["", "<b>⚡ 전력 증가·감소 방향</b>"] + pjm_power_direction_lines()
 
     if current:
-        compact += ["", "<b>📌 현재 기준</b>"] + current[:4]
+        compact += ["", "<b>📌 기존 공식 기준(새 발표 아님)</b>"] + current[:4]
+        if latest_baseline.get("rbp_proposed_commencement"):
+            compact.append("• RBP 수정 제안: 2027-03-01 조달 개시(2026-11-09 ER27-454, FERC 승인 전제), 법규 효력 예정 2027-02-28과 별개.")
 
     if federal:
         hr = next((x for x in federal if "H.R.9340" in re.sub(r"<[^>]+>", "", x)), None)
@@ -432,7 +455,14 @@ def main() -> None:
             compact.append(rm)
 
     if capacity:
-        compact += ["", "<b>⚡ 용량시장</b>"] + capacity[:4]
+        auction_date = latest_baseline.get("capacity_release_date")
+        if auction_date:
+            label = f"⚡ 용량시장 · {html.escape(str(auction_date))} 발표 기준"
+        elif latest_baseline.get("capacity_delivery_year") == "2028/2029":
+            label = "⚡ 용량시장 · 2026-07-14 발표 기준"
+        else:
+            label = "⚡ 용량시장 · 발표일 미확인"
+        compact += ["", f"<b>{label}</b>"] + capacity[:4]
 
     if cost:
         money = [x for x in cost if "단순상단" in re.sub(r"<[^>]+>", "", x)]
@@ -444,9 +474,9 @@ def main() -> None:
         compact += ["", "<b>🔄 숫자 변경</b>"] + numeric[:5]
 
     if fresh:
-        compact += ["", "<b>🆕 신규 확인</b>"] + fresh[:9]
+        compact += ["", "<b>🆕 신규 확인</b>"] + fresh
         if hidden:
-            compact.append(f"• 중복 원문 {hidden}건은 같은 사건으로 통합")
+            compact.append(f"• 동일 문서·제목 또는 일반 홈페이지 {hidden}건은 표시에서 제외")
 
     compact += [
         "",
@@ -459,11 +489,19 @@ def main() -> None:
     if fx_row:
         compact += ["", "<b>💱 환율</b>", fx_row]
 
+    # Keep the official-source URLs supplied by the existing PJM collector.
+    official_links = sec("<b>🔗 공식 원문</b>")
+    if official_links:
+        compact += ["", "<b>🔗 기준 원문</b>"] + official_links
     output = "\n".join(compact).strip() + "\n"
     output = output.replace("FERC Decisions", "FERC 결정·공고")
     visible = html.unescape(re.sub(r"<[^>]+>", "", output))
-    if len(visible) > 3000:
-        raise RuntimeError(f"compact PJM alert too long: {len(visible)} chars")
+    # The unchanged workflow splits long reports by complete line.
+    if any(len(line) > 3000 for line in output.splitlines()):
+        raise RuntimeError("PJM alert single line exceeds safe split length")
+    missing = [item["url"] for item in chosen if html.escape(item["url"], quote=True) not in output]
+    if missing:
+        raise RuntimeError(f"PJM selected report links missing: {len(missing)}")
     ALERT.write_text(output, encoding="utf-8")
     print(
         f"pjm_alert_compact chars={len(visible)} themes={len(chosen)} "
