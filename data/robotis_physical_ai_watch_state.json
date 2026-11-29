@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-11-29T00:49:38.186800+00:00",
+  "updated_at": "2026-11-29T08:41:35.040901+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1070,9 +1070,14 @@
     "0daadaaa595315fe7ff3b21ffc34fb234d3b138f1afb0c7229921d951bd2c27f",
     "e3933b8fe6a99be48f283d6d001634729edc18268407ea6be58463a1125281b5",
     "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7",
-    "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6"
+    "8c5582ad64f50b53104074cc5e8229ed17c64b5454371e234c23dab0e79f81b6",
+    "5c148f7fd2e3ee04625b988312b52f42a2819fd263fd5d1fcca67e4873295b91",
+    "d3aafca26a8e78ccfef5c370207b448b7407cb786973b879c5e8225a6bca887f"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "5c148f7fd2e3ee04625b988312b52f42a2819fd263fd5d1fcca67e4873295b91",
+    "d3aafca26a8e78ccfef5c370207b448b7407cb786973b879c5e8225a6bca887f"
+  ],
   "groups": [
     "ess_battery",
     "lg_factory_loop",
@@ -1081,16 +1086,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 45713512595,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-11-25T22:29:14.940987+00:00"
-    },
     {
       "run_id": 45715614139,
       "outcome": "normal_silence",
@@ -1392,19 +1387,66 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-11-29T00:49:38.186800+00:00"
+    },
+    {
+      "run_id": 46243740743,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "5c148f7fd2e3ee04625b988312b52f42a2819fd263fd5d1fcca67e4873295b91",
+        "d3aafca26a8e78ccfef5c370207b448b7407cb786973b879c5e8225a6bca887f"
+      ],
+      "message_ids": [
+        423
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-11-29T08:41:35.040901+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 46208190433,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-11-29T00:49:38.186800+00:00"
+    "run_id": 46243740743,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "5c148f7fd2e3ee04625b988312b52f42a2819fd263fd5d1fcca67e4873295b91",
+      "d3aafca26a8e78ccfef5c370207b448b7407cb786973b879c5e8225a6bca887f"
+    ],
+    "message_ids": [
+      423
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-11-29T08:41:35.040901+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "5c148f7fd2e3ee04625b988312b52f42a2819fd263fd5d1fcca67e4873295b91",
+      "group": "ess_battery",
+      "title": "[Weekly Issue] 삼성SDI, 역대 최대 ‘제3차 ESS 정부계약’ 물량 63% 수주…SK온 37% 확보 - KIPOST",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE8xS09qbWZ3U29mcFNDWkMxQjhLT2tXV2w4OW5UaXFUb3p0R01LUDU0bjdWM1NQbXJKZ0NTX1hpZV95UnVzZk1pck83ajROQUhxRnJpaG9jakNXT3pSRXBzcDQ4eEplMFUwbXdqbdIBbEFVX3lxTE8xS09qbWZ3U29mcFNDWkMxQjhLT2tXV2w4OW5UaXFUb3p0R01LUDU0bjdWM1NQbXJKZ0NTX1hpZV95UnVzZk1pck83ajROQUhxRnJpaG9jakNXT3pSRXBzcDQ4eEplMFUwbXdqbQ?oc=5",
+      "source": "KIPOST",
+      "source_url": "https://www.kipost.net",
+      "published": "2026-11-29T06:41:04+00:00"
+    },
+    {
+      "key": "d3aafca26a8e78ccfef5c370207b448b7407cb786973b879c5e8225a6bca887f",
+      "group": "samsung_robot_scale",
+      "title": "[단독] 삼성전자 휴머노이드, 내년 하반기부터 공장 투입…두뇌는 엔비디아 칩 - 한겨레",
+      "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5XbFJjNFBJZUxrQzNJV0doVDByWFlrbmZhNE0yQU9XQXNjaV92dUFLTVkzclRnYjdGazBQcEhXV3JqazRiLV9Bc19kNUVpTDE0V3pMR3U5bkVxbTgzV2ctZGNuZ25DZTcwWnc?oc=5",
+      "source": "한겨레",
+      "source_url": "https://www.hani.co.kr",
+      "published": "2026-11-29T07:29:00+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
