@@ -33,6 +33,109 @@ _HEADERS = {
 }
 
 
+
+# Presidential conditional nuclear expansion is a policy-direction signal,
+# not a renewed consultation announcement or an approved new reactor project.
+PRESIDENT_NUCLEAR_REVIEW_KEY = "12th-plan|nuclear-presidential-review|conditional-expansion"
+_PRESIDENT_SOURCE_ERRORS: list[str] | None = None
+_PRESIDENT_REFERENCE_DATE = "2026-11-29"
+_PRESIDENT_REFERENCES = (
+    ("이데일리", "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01977846645650640",
+     "이 대통령, 추가 원전 가능성 열어둬…여력 있다면 검토", "Sun, 29 Nov 2026 08:52:15 GMT"),
+    ("머니투데이", "https://www.mt.co.kr/politics/2026/11/29/2026112919553945537",
+     "이 대통령, 원전 여력 있다면 추가 검토…국민 의견 모아봐야", "Sun, 29 Nov 2026 10:57:00 GMT"),
+)
+_PRESIDENT_NUCLEAR_SEARCHES = (
+    {"name": "대통령 원전 정책 발언", "official": False,
+     "query": '("대통령" OR "이재명" OR "李" OR "李") ("원전" OR "원자력") ("추가" OR "더 짓" OR "여력") when:7d'},
+    {"name": "청와대 원전 정책 공식", "official": True,
+     "query": '(site:president.go.kr OR site:korea.kr OR site:mcee.go.kr) ("원전" OR "원자력") ("추가 건설" OR "전기본" OR "공론화") when:7d'},
+)
+
+
+def _president_nuclear_headline(title: str) -> bool:
+    import unicodedata
+    value = unicodedata.normalize("NFKC", watch.norm(title)).lower()
+    actor = bool(re.search(r"(?:이재명|이\s*대통령|대통령|李)", value))
+    nuclear = "원전" in value or "원자력" in value
+    additional = any(x in value for x in ("추가", "더 짓", "더 건설", "확대"))
+    conditional = any(x in value for x in ("검토", "여력", "가능성", "열어", "더 짓는 것"))
+    # Only a directly attributed stance, not an editorial prediction or third-party demand.
+    excluded = any(x in value for x in ("촉구", "요구", "기고", "칼럼", "사설", "해야 한다는 주장",
+                                       "최종 확정", "정부안", "건설 확정", "건설 결정", "반대 촉구"))
+    return actor and nuclear and additional and conditional and not excluded
+
+
+def _president_nuclear_body_verified(body: str) -> bool:
+    value = watch.norm(body)
+    actor = "대통령" in value and ("이재명" in value or "이 대통령" in value)
+    nuclear = "원전" in value or "원자력" in value
+    conditional = (
+        any(x in value for x in ("여력이 있다면", "여력이 있으면", "여력 있다면", "여력 있으면",
+                                 "여건이 되면", "추가 원전 건설도 검토", "추가 건설도 검토"))
+        and any(x in value for x in ("검토", "더 하는", "추가 건설", "더 짓"))
+    )
+    # Restrict verification to direct reporting of an actual appearance or statement.
+    context = any(x in value for x in ("간담회", "기자회견", "모두발언", "국무회의", "인터뷰", "질의응답"))
+    return len(value) >= 350 and actor and nuclear and conditional and context
+
+
+def _president_verified_members(row: dict[str, Any]) -> list[dict[str, Any]]:
+    from urllib.parse import urlsplit
+    from datetime import datetime, timezone
+    allowed = {
+        "edaily.co.kr": "이데일리", "mt.co.kr": "머니투데이", "yna.co.kr": "연합뉴스",
+        "news1.kr": "뉴스1", "newsis.com": "뉴시스", "sedaily.com": "서울경제",
+        "mk.co.kr": "매일경제", "hankyung.com": "한국경제", "einfomax.co.kr": "연합인포맥스",
+        "president.go.kr": "청와대", "korea.kr": "정책브리핑", "mcee.go.kr": "기후에너지환경부",
+    }
+    official_domains = {"president.go.kr", "korea.kr", "mcee.go.kr"}
+    groups: dict[str, dict[str, dict[str, Any]]] = {}
+    # Directly known public articles first; bound the number of network requests.
+    members = list(row.get("members") or [row])
+    members.sort(key=lambda m: ("news.google.com" in str(m.get("url", "")), not bool(m.get("official"))))
+    tried: set[str] = set()
+    now = datetime.now(timezone.utc)
+    for member in members[:12]:
+        url = str(member.get("url") or "")
+        if not url or url in tried:
+            continue
+        tried.add(url)
+        evidence: dict[str, str] = {}
+        resolved, body, error = fetch_article_body(url, evidence)
+        host = (urlsplit(resolved).hostname or "").lower()
+        domain = next((d for d in allowed if host == d or host.endswith("." + d)), "")
+        if not domain or error or not _president_nuclear_body_verified(body):
+            continue
+        published = parse_timestamp(evidence.get("published", ""))
+        if published is None or published.tzinfo is None:
+            continue
+        age = (now - published.astimezone(timezone.utc)).total_seconds() / 3600
+        if age < -1 or age > watch.MAX_AGE_HOURS:
+            continue
+        day = published.astimezone(watch.KST).date().isoformat()
+        item = dict(member, publisher=allowed[domain], official=domain in official_domains,
+                    _timeline_evidence=evidence, _original_body=body,
+                    _original_url=resolved, _original_fetch_error="")
+        groups.setdefault(day, {})[domain] = item
+        verified = list(groups[day].values())
+        if any(x["official"] for x in verified) or len(verified) >= 2:
+            return verified
+    return []
+
+
+def _restore_unsent_event(row, seen_ids, seen_events, next_ids, next_events) -> None:
+    key = str(row["event_key"])
+    if key in seen_events:
+        next_events[key] = seen_events[key]
+    else:
+        next_events.pop(key, None)
+    for member in row.get("members") or [row]:
+        member_id = str(member.get("id") or "")
+        if member_id and member_id not in seen_ids:
+            next_ids.discard(member_id)
+
+
 def headline_match(title: str) -> bool:
     """전기본 자체 언급 + 투자판단을 바꾸는 전원·전력망 수치만 보조로 잡는다."""
     lower = watch.norm(title).lower()
@@ -47,6 +150,9 @@ def headline_match(title: str) -> bool:
 def semantic_event_key(row: dict[str, Any]) -> str:
     """기사 날짜·언론사가 아니라 정책 주제와 실제 상태를 기준으로 묶는다."""
     title = watch.norm(str(row.get("title", ""))).lower()
+
+    if _president_nuclear_headline(title):
+        return PRESIDENT_NUCLEAR_REVIEW_KEY
 
     # 2026-10-23 AIDC 수요 3~4GW 감액 검토는 10월 초의 일반 '과잉추계' 언급과 다른 사건.
     # 기존 2040년 총 AIDC 전력수요 11.9GW와 신규 증가분 7.9GW의 분모도 구분한다.
@@ -174,6 +280,10 @@ def semantic_event_level(row: dict[str, Any]) -> int:
     """정책 상태가 없는 기사·여론 재인용은 알림 트리거에서 제외한다."""
     key = semantic_event_key(row)
     title = watch.norm(str(row.get("title", ""))).lower()
+
+    if key == PRESIDENT_NUCLEAR_REVIEW_KEY:
+        # Same policy position: official repost is not a second material event.
+        return 1
 
     if key == "12th-plan|nuclear-opinion":
         return 0
@@ -659,6 +769,18 @@ def _interpret_nuclear_coal_lng(body: str) -> list[str]:
 
 
 def interpret_article_body(row: dict[str, Any], body: str, error: str) -> str:
+    if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY and body:
+        lines = [
+            "<b>대통령 원전 정책 선행경보</b>",
+            "• 기존 원전 건설계획은 유지하되 전력수요와 감당 가능한 여건을 고려해 추가 원전 건설도 검토할 수 있다는 대통령 발언.",
+            "• 이번 발언은 신규 원전 기수·용량·부지의 확정이 아니며, 재생에너지 확대 기조와 국민 의견 수렴 절차를 유지.",
+            "• 다음 확인: 원전 공론화 권고 → 제12차 전기본 정부안의 추가 원전 기수·용량 → 최종 확정 → 입지·인허가·발주.",
+        ]
+        if any(x in body for x in ("대형 원전 2기", "대형원전 2기", "원전 2기")):
+            lines.insert(2, "• 제11차 전기본에 이미 반영된 대형 원전 2기는 이번 추가 건설안과 별개.")
+        if "350만평" in body or "350만 평" in body:
+            lines.append("• 호남 반도체 부지 약 350만 평 및 전력·용수 지원 발언은 정부 지원 의지이며 개별 설비 발주 확정은 아님.")
+        return "\n".join(lines)
     if not body:
         title = watch.norm(str(row.get("title", ""))).lower()
         key = semantic_event_key(row)
@@ -720,6 +842,28 @@ def verify_source_dates_before_notify(
     notify, next_ids, next_events = _ORIGINAL_SELECT_NOTIFY(rows, seen_ids, seen_events)
     checked: list[dict[str, Any]] = []
     for row in notify:
+        if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY:
+            verified = _president_verified_members(row)
+            if not verified:
+                _restore_unsent_event(row, seen_ids, seen_events, next_ids, next_events)
+                if _PRESIDENT_SOURCE_ERRORS is not None:
+                    _PRESIDENT_SOURCE_ERRORS.append("대통령 추가원전 발언: 공식 원문 또는 독립 보도 2개 본문·게시일 검증 부족")
+                print("president_nuclear_review_held=true reason=original_crosscheck_incomplete")
+                continue
+            # Use only verified publishers when the existing renderer describes source status.
+            representative = max(verified, key=lambda x: (bool(x.get("official")), len(x.get("_original_body", ""))))
+            selected = dict(row, **{k: v for k, v in representative.items()
+                                    if k not in ("event_key", "members")})
+            selected["event_key"] = PRESIDENT_NUCLEAR_REVIEW_KEY
+            selected["members"] = verified
+            selected["evidence_publishers"] = [v["publisher"] for v in verified]
+            selected["evidence_count"] = len(verified)
+            selected["plan_stage"] = "대통령 발언·조건부 검토"
+            selected["stage"] = 8
+            selected["category"] = "원전·전원믹스"
+            checked.append(selected)
+            print(f"president_nuclear_review_verified=true source_count={len(verified)}")
+            continue
         evidence: dict[str, str] = {}
         resolved, body, error = fetch_article_body(str(row.get("url", "")), evidence)
         key = str(row.get("event_key", ""))
@@ -775,7 +919,11 @@ def verify_source_dates_before_notify(
                 "RSS pubDate는 발표일로 표시하지 않음"
             )
         checked.append(checked_row)
-    return checked, next_ids, next_events
+    # main() renders only five rows. Never consume a sixth unseen notification.
+    for deferred in checked[5:]:
+        _restore_unsent_event(deferred, seen_ids, seen_events, next_ids, next_events)
+        print(f"energy_notify_deferred=true key={deferred.get('event_key', '')}")
+    return checked[:5], next_ids, next_events
 
 
 def _replace_in_row(body: str, title_marker: str, before: str, after: str) -> str:
@@ -846,7 +994,63 @@ def render_with_linked_source(rows: list[dict[str, Any]]) -> str:
 
 
 def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[str]]:
+    global _PRESIDENT_SOURCE_ERRORS
+    from urllib.parse import quote_plus
+    # Scope the extra feeds to this dedicated runner, retaining original feeds unchanged.
+    additional = tuple(
+        {"name": src["name"], "official": src["official"],
+         "url": "https://news.google.com/rss/search?q=" + quote_plus(src["query"]) + "&hl=ko&gl=KR&ceid=KR:ko"}
+        for src in _PRESIDENT_NUCLEAR_SEARCHES
+    )
+    # Restrict additional queries to the new signal; avoid admitting unrelated rows
+    # into the broad energy mix collection by using the original collector separately.
     rows, errors = _ORIGINAL_COLLECT()
+    _PRESIDENT_SOURCE_ERRORS = errors
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    extra = []
+    for src in additional:
+        try:
+            response = requests.get(src["url"], headers=_HEADERS, timeout=12)
+            response.raise_for_status()
+            parsed = watch.parse_rss(response.text, src["name"], src["official"])
+            for item in parsed:
+                published = watch.parse_date(str(item.get("published", "")))
+                if (
+                    _president_nuclear_headline(str(item.get("title", "")))
+                    and published is not None
+                    and -1 <= (now - published.astimezone(timezone.utc)).total_seconds() / 3600 <= watch.MAX_AGE_HOURS
+                ):
+                    extra.append(item)
+        except Exception as exc:
+            errors.append(f"{src['name']}: {type(exc).__name__}")
+    # Known Nov 29 direct articles cover a missing Google News index. They still
+    # pass the same live two-source body/date verification before any notification.
+    for publisher, url, title, published in _PRESIDENT_REFERENCES:
+        stamp = watch.parse_date(published)
+        if stamp is not None and timedelta(0) <= now - stamp <= timedelta(hours=watch.MAX_AGE_HOURS):
+            extra.append({
+                "id": watch.digest("president-nuclear-review|" + url), "title": title,
+                "publisher": publisher, "source": "직접 원문 복구", "official": False,
+                "url": url, "published": published, "category": "원전·전원믹스",
+                "plan_stage": "대통령 발언·조건부 검토", "stage": 8,
+            })
+    existing_target = []
+    remaining = []
+    for row in rows:
+        if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY:
+            existing_target.extend(row.get("members") or [row])
+        else:
+            remaining.append(row)
+    combined = existing_target + extra
+    if combined:
+        for item in combined:
+            item["stage"] = 8
+            item["plan_stage"] = "대통령 발언·조건부 검토"
+        rows = remaining + watch.collapse_events(combined)
+        rows.sort(key=lambda x: int(x.get("stage", 0)), reverse=True)
+    else:
+        rows = remaining
     # Google News 검색누락에 대비한 2026-10-23 실제 보도 원문.
     # 보도일 기준 96시간 한정이며 본문 검증 실패 시 송출/seen 기록 모두 보류한다.
     from datetime import datetime, timedelta, timezone

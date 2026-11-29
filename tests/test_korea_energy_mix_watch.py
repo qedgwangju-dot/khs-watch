@@ -787,3 +787,45 @@ def test_aidc_electricity_press_is_not_final_approval():
     assert runner.semantic_event_level(row) == 1
     assert runner.semantic_event_level({**row, "official": True}) == 2
     assert runner.semantic_event_key(row) != "12th-plan|final"
+
+
+
+def test_presidential_nuclear_review_separate_from_deliberation():
+    from scripts import korea_energy_mix_watch_runner as runner
+    titles = (
+        '李 “원전 여력 있다면 추가…메가프로젝트 정치적 운명 걸고 추진”',
+        '李대통령, 추가 원전 가능성 열어둬…여력 있다면 검토',
+        '이재명 대통령, 원전 더 짓는 것 검토',
+        '대통령 "기존 계획 외 원전 추가 건설도 검토해야"',
+    )
+    for title in titles:
+        row = {"title": title, "official": False}
+        assert runner.semantic_event_key(row) == runner.PRESIDENT_NUCLEAR_REVIEW_KEY
+        assert runner.semantic_event_level(row) == 1
+        assert runner.semantic_event_level(dict(row, official=True)) == 1
+    assert runner.semantic_event_key({"title": "원전 공론화 시민참여단 숙의토론"}) == "12th-plan|nuclear-deliberation"
+    assert runner.semantic_event_key({"title": "제12차 전기본 최종 확정"}) == "12th-plan|final"
+    assert not runner._president_nuclear_headline("시민단체, 대통령에게 신규 원전 추가 검토 촉구")
+    assert not runner._president_nuclear_body_verified("원전 추가 건설 가능성")
+
+
+def test_president_nuclear_source_failure_keeps_retry_state(monkeypatch):
+    from scripts import korea_energy_mix_watch_runner as runner
+    key = runner.PRESIDENT_NUCLEAR_REVIEW_KEY
+    member = {"id": "president-review-1", "title": "이 대통령 원전 여력 있다면 추가 검토"}
+    row = dict(member, event_key=key, members=[member])
+    prior = {"12th-plan|nuclear-deliberation": 3}
+    monkeypatch.setattr(runner, "_ORIGINAL_SELECT_NOTIFY",
+                        lambda rows, ids, events: ([row], {member["id"]}, dict(prior, **{key: 1})))
+    monkeypatch.setattr(runner, "_president_verified_members", lambda row: [])
+    found, ids, events = runner.verify_source_dates_before_notify([row], set(), prior)
+    assert found == [] and ids == set() and events == prior
+    good = dict(member, publisher="이데일리", official=False,
+                _original_body="이 대통령은 원전 추가 건설도 검토할 수 있다고 밝혔다.",
+                _timeline_evidence={"published": "2026-11-29T17:52:15+09:00"})
+    monkeypatch.setattr(runner, "_president_verified_members",
+                        lambda row: [good, dict(good, publisher="머니투데이")])
+    found, ids, events = runner.verify_source_dates_before_notify([row], set(), prior)
+    assert len(found) == 1 and key in events
+    assert found[0]["plan_stage"] == "대통령 발언·조건부 검토"
+    assert "확정이 아니" in runner.interpret_article_body(found[0], good["_original_body"], "")
