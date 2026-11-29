@@ -46,6 +46,14 @@ def translate_ko(title):
     """출처 귀속이 의미의 일부인 제목은 번역 단계에서 귀속 문구를 보존한다."""
     raw = str(title or "")
     low = raw.lower()
+    # Run #977 translated a claim of capture as an obligation to capture.
+    # Limit this override to the recorded headline's exact factual content.
+    normalized = ' '.join(html.unescape(raw).split())
+    if re.fullmatch(
+        r'Russian strikes on Ukraine kill three as Moscow claims to capture (?:a |the )?village[.!]?',
+        normalized, flags=re.I,
+    ):
+        return '러시아의 우크라이나 공격으로 3명 사망…러시아 측은 마을을 점령했다고 주장'
     if raw in _CHINA_TITLE_OVERRIDES:
         return _CHINA_TITLE_OVERRIDES[raw]
     china_stage = _china_fuel_stage({"title_original": raw, "description": ""})
