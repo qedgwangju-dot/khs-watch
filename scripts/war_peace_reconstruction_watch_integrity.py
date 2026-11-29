@@ -248,9 +248,9 @@ def _frontline_ceasefire_offer(row):
     # refusal to cede territory is NOT itself an actual truce agreement.
     if re.search(r'\b(?:not\s+(?:yet\s+)?ready|unwilling|not\s+willing|not\s+prepared|'
                  r'refuses?|rejects?|rejected|denies|denied|may|might|could|'
-                 r'agreed|signed|implemented|takes?\s+effect|entered\s+into\s+force|'
+                 r'if|unless|provided|conditional|agreed|signed|implemented|takes?\s+effect|entered\s+into\s+force|'
                  r'attack(?:s|ed)?|airstrikes?|strikes?|bomb(?:s|ed|ing)?)\b|'
-                 r'거부|부인|불가|의향\s*없|용의\s*없|준비\s*안|가능성|전망|'
+                 r'거부|부인|불가|의향\s*없|용의\s*없|준비\s*안|가능성|전망|조건부|전제|경우에만|'
                  r'합의\s*(?:체결|완료|발효)|휴전\s*(?:발효|성립)|공격|공습|피격|폭격|타격|'
                  r'не\s+готов|не\s+погод|отказ', title):
         return False
@@ -434,6 +434,8 @@ def _display_headline(row):
         # The original headline is retained in evidence. Translate only the
         # explicit offer, not a hypothetical bilateral agreement.
         title = '젤렌스키, 현재 전선 기준 휴전 의향 표명'
+        if re.search(r'\b(?:negotiat\w*|diplomac\w*|peace\s+talks)\b', original, re.I):
+            title += '·외교 협상 추진'
         if re.search(r'\b(?:major|big|significant)\s+compromise\b', original, re.I):
             title += '…중대한 양보라고 설명'
         return title
