@@ -226,29 +226,6 @@
       "fingerprint": "74c340bb09c2eb1868fcabcdb4386a47e059f26bedcba8a1c2c613eb685e54ab",
       "outcome": "no_send"
     },
-    "45068390807:1": {
-      "checked_at_kst": "2026-11-23T06:25:43+09:00",
-      "completed": "2026-11-22T20:49:10+00:00",
-      "fingerprint": "57df172c3470daa36308979bd2307dfca0441a19729ca9ef4f7332d7bc7e2d90",
-      "outcome": "attempted",
-      "saved": true,
-      "sent_success": true,
-      "started": "2026-11-22T20:49:10+00:00"
-    },
-    "45071865723:1": {
-      "checked_at_kst": "2026-11-23T07:04:11+09:00",
-      "completed": "2026-11-22T21:25:43+00:00",
-      "fingerprint": "6a467a620ffffbddc38b2f03d4d3342568bd449f51dd4555162f1687a41870d9",
-      "outcome": "attempted",
-      "saved": true,
-      "sent_success": true,
-      "started": "2026-11-22T21:25:43+00:00"
-    },
-    "45072784783:1": {
-      "checked_at_kst": "2026-11-23T07:04:11+09:00",
-      "fingerprint": "4eb91f80888b64ebe45d469b8a736878ae2f0e0f51079a90ad793726804f7436",
-      "outcome": "no_send"
-    },
     "45074038077:1": {
       "checked_at_kst": "2026-11-23T16:06:10+09:00",
       "fingerprint": "4ea5f9c7113e88cd413815d5e4aa4f2713dd55d383b58fce6e006a5f946d7357",
@@ -3522,6 +3499,21 @@
     "46271454991:1": {
       "checked_at_kst": "2026-11-29T23:33:49+09:00",
       "fingerprint": "636484ef650a8549d8aabad45b02b8bc290f35c921999f1ec8d1c29d4c5094e6",
+      "outcome": "no_send"
+    },
+    "46273331248:1": {
+      "checked_at_kst": "2026-11-30T00:22:27+09:00",
+      "fingerprint": "e9477f44e2461b2302ca102a599108b969800fe4eb5029d40bd4990444d91a05",
+      "outcome": "no_send"
+    },
+    "46274443519:1": {
+      "checked_at_kst": "2026-11-30T00:22:27+09:00",
+      "fingerprint": "29359088b6fbee4fe8251327281e39cb8f2aeb4875085f6769f96b4a8b5e5b87",
+      "outcome": "no_send"
+    },
+    "46275352959:1": {
+      "checked_at_kst": "2026-11-30T00:22:26+09:00",
+      "fingerprint": "a61f2dcdf7e8e2c06bcdb0d762c3f77691bb2cc19c087dc5da1da95953e6d650",
       "outcome": "no_send"
     }
   },
