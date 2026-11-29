@@ -6188,9 +6188,10 @@ def _nomura_nov27_body_verified(raw: str) -> bool:
         return re.search(r"(?:" + a + r").{0," + str(distance) + r"}(?:" + b + r")|(?:" + b + r").{0," + str(distance) + r"}(?:" + a + r")", low) is not None
 
     chip_pair = pair(r"2\.02\s*million|202\s*万", r"1\.63\s*million|163\s*万")
-    rack26 = pair(r"\b62000\b|6\.2\s*万", r"\b60000\b|(?<![\d.])6\s*万")
-    rack27 = pair(r"\b66000\b|6\.6\s*万", r"\b75000\b|7\.5\s*万")
-    growth_split = pair(r"\b54\s*%", r"\b143\s*%", 180)
+    # Chinese letters and adjacent digits are both Unicode word characters.
+    rack26 = pair(r"(?<![\d.])62000(?!\d)|6\.2\s*万", r"(?<![\d.])60000(?!\d)|(?<![\d.])6\s*万")
+    rack27 = pair(r"(?<![\d.])66000(?!\d)|6\.6\s*万", r"(?<![\d.])75000(?!\d)|7\.5\s*万")
+    growth_split = pair(r"(?<![\d.])54\s*%", r"(?<![\d.])143\s*%", 180)
     slow_2028 = re.search(r"2028.{0,260}?(?<![\d.])3\s*%", low) is not None
     return bool(chip_pair and rack26 and rack27 and growth_split and slow_2028
                 and "spacex" in low)
