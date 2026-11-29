@@ -182,6 +182,42 @@ class OperationsWarningTests(unittest.TestCase):
         self.assertTrue(self.finalize())
         self.assertEqual(self.prepare(self.now + dt.timedelta(minutes=5)), 'throttled')
 
+    def test_observed_coverage_drop_warning_discloses_early_exception(self):
+        """The observed 213/230 -> 56/230 drop may warn before six hours."""
+        last_check = self.now - dt.timedelta(hours=4, minutes=37, seconds=39)
+        previous = {
+            'query_total': 230, 'query_complete': 213, 'query_incomplete': 17,
+        }
+        self.state.write_text(json.dumps({
+            'active': True,
+            'first_seen_at': (self.now - dt.timedelta(days=1)).isoformat(timespec='seconds'),
+            'last_seen_at': last_check.isoformat(timespec='seconds'),
+            'last_warning_sent_at': last_check.isoformat(timespec='seconds'),
+            'last_failure': previous,
+        }), encoding='utf-8')
+        report = {
+            'complete': True, 'phase': 'verified',
+            'source_coverage_complete': False, 'coverage_level': 'partial',
+            'news': ([{'status': 'ok'} for _ in range(56)]
+                     + [{'status': 'partial', 'coverage_issue': {
+                         'reason': 'fallback_scope_not_verified'}} for _ in range(4)]
+                     + [{'status': 'error', 'http': [{'status': 'error',
+                         'error': 'RecordedSourceError: provider access circuit is open'}]}
+                        for _ in range(170)]),
+        }
+        self.write_coverage(report)
+        details = operations._failure_details(report)
+        self.assertEqual(details['query_total'], 230)
+        self.assertEqual(details['query_complete'], 56)
+        self.assertEqual(last_check + dt.timedelta(hours=4, minutes=37, seconds=39), self.now)
+        self.assertTrue(operations._materially_worsened(previous, details))
+        self.assertEqual(self.prepare(), 'send')
+        text = self.warning.read_text(encoding='utf-8')
+        self.assertIn('같은 수준의 반복 경고는 6시간 간격으로 보냅니다.', text)
+        self.assertIn('질의 총수 차이 10% 이내', text)
+        self.assertIn('직전 확인 시점의 절반 이하', text)
+        self.assertIn('6시간이 지나기 전에도 추가 운영 경고를 보낼 수 있습니다.', text)
+        self.assertNotIn('최소 6시간 간격', text)
     def test_coverage_halving_is_not_compared_across_different_query_scopes(self):
         previous = {'query_total': 228, 'query_complete': 43}
         materially_different_scope = {'query_total': 180, 'query_complete': 21}
