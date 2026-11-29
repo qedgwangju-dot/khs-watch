@@ -217,7 +217,8 @@ class _ProviderBlocks:
         self.buffer.value = encoded
 
 
-def _source_worker(connection, watch, blocked, gate_lock, next_google_at, google_interval, previous_backoff):
+def _source_worker(connection, watch, blocked, gate_lock, next_google_at, google_interval,
+                   next_gdelt_at, gdelt_interval, previous_backoff):
     """A private copy of every parser/global; return only an HTTP transcript."""
     original_req = watch.req
     original_hook = getattr(watch, '_before_source_request', None)
@@ -244,12 +245,19 @@ def _source_worker(connection, watch, blocked, gate_lock, next_google_at, google
     # pacing is performed once per logical request, including fixture sources.
     def paced_admit(url):
         admit(url)
-        if provider(url) != 'news.google.com' or google_interval <= 0:
+        host = provider(url)
+        if host == 'news.google.com':
+            clock, interval = next_google_at, google_interval
+        elif host == 'api.gdeltproject.org':
+            clock, interval = next_gdelt_at, gdelt_interval
+        else:
+            return
+        if interval <= 0:
             return
         with gate_lock:
             now = time.monotonic()
-            ready = max(now, next_google_at.value)
-            next_google_at.value = ready + google_interval
+            ready = max(now, clock.value)
+            clock.value = ready + interval
         if ready > now:
             time.sleep(ready - now)
         # Another worker may have observed a rate-limit response while waiting.
@@ -423,8 +431,49 @@ def _initial_collection_order(watch, queries):
     return early + others
 
 
+def _google_interval_for_run(queries, seconds, previous_backoff, now):
+    """Slow a broad sweep after recent 429s without shortening its scope."""
+    if len(queries) < 100 or seconds < 60:
+        return 0.0
+    entry = (previous_backoff or {}).get('news.google.com') or {}
+    recent = (entry.get('code') == 429 and
+              0 <= now - entry.get('observed_epoch', -86401) <= 86400)
+    # 200 Google requests at 1.4 s spacing need about 280 s. Keep this
+    # escalation within the existing 360 s production collection budget.
+    if recent and seconds >= 300:
+        return 1.4 if entry.get('denials', 1) >= 2 else 1.2
+    return 0.9
+
+
+def _independent_gdelt_fallback(query, trace):
+    """Accept only the existing public Bing RSS discovery response, not GDELT coverage."""
+    if query not in ('direct-gdelt-ukraine', 'direct-gdelt-iran'):
+        return False
+    primary_failed = False
+    valid_alternate = False
+    for url, _, raw, error in trace:
+        parsed = urllib.parse.urlparse(url)
+        if parsed.hostname == 'api.gdeltproject.org' and error:
+            primary_failed = True
+        if error or raw is None:
+            continue
+        if (parsed.scheme != 'https' or parsed.hostname not in ('www.bing.com', 'bing.com')
+                or parsed.path != '/news/search'
+                or (urllib.parse.parse_qs(parsed.query).get('format') or [''])[0].lower() != 'rss'):
+            continue
+        try:
+            root = ET.fromstring(raw)
+            channel = root.find('channel')
+            if root.tag == 'rss' and channel is not None and channel.findall('item'):
+                valid_alternate = True
+        except (ET.ParseError, ValueError, TypeError):
+            continue
+    return primary_failed and valid_alternate
+
+
 def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retry_delay=0.5,
-             allow_partial=False, google_interval=None, previous_backoff=None):
+             allow_partial=False, google_interval=None, previous_backoff=None,
+             gdelt_interval=None, replay_independent_fallback=False):
     """Collect each query; retain failed queries as explicit gaps in partial mode."""
     if seconds <= 0 or workers < 1 or payload_retry_delay < 0:
         raise ValueError('collection budget and workers must be positive')
@@ -434,10 +483,13 @@ def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retr
     # Preserve lightweight offline fixtures; pace only broad production sweeps
     # unless a fixture explicitly provides its own interval.
     if google_interval is None:
-        google_interval = 0.9 if len(queries) >= 100 and seconds >= 60 else 0.0
-    if google_interval < 0:
-        raise ValueError('Google News request interval cannot be negative')
+        google_interval = _google_interval_for_run(queries, seconds, previous_backoff, time.time())
+    if gdelt_interval is None:
+        gdelt_interval = 5.1 if len(queries) >= 100 and seconds >= 60 else 0.0
+    if google_interval < 0 or gdelt_interval < 0:
+        raise ValueError('source request interval cannot be negative')
     report['google_news_min_interval_seconds'] = google_interval
+    report['gdelt_min_interval_seconds'] = gdelt_interval
     report['news'] = [dict(index=i, query=q, status='not_started') for i, q in enumerate(queries)]
     report['query_count'] = len(queries)
     _save(report_path, report)
@@ -449,6 +501,7 @@ def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retr
     blocked, gate_lock = _ProviderBlocks(context, active_backoff), context.RLock()
     report['provider_cooldown_carried_over'] = sorted(active_backoff)
     next_google_at = context.RawValue('d', 0.0)
+    next_gdelt_at = context.RawValue('d', 0.0)
     active, processes, traces = {}, [], {}
     failed_transcripts = {}
     pending_indices = _initial_collection_order(watch, queries)
@@ -457,7 +510,8 @@ def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retr
     try:
         for _ in range(min(workers, len(queries))):
             parent, child = context.Pipe()
-            process = context.Process(target=_source_worker, args=(child, watch, blocked, gate_lock, next_google_at, google_interval, previous_backoff), daemon=True)
+            process = context.Process(target=_source_worker, args=(child, watch, blocked, gate_lock, next_google_at, google_interval,
+                                               next_gdelt_at, gdelt_interval, previous_backoff), daemon=True)
             process.start()
             child.close()
             processes.append((process, parent))
@@ -521,6 +575,13 @@ def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retr
                                     'reason': 'fallback_scope_not_verified',
                                 }
                                 record['error'] = 'original source unavailable; fallback scope unverified'
+                                # Preserve the original query's PARTIAL status. A
+                                # successful alternate may contribute candidates only
+                                # via the existing semantic/freshness/dedup gates.
+                                if (allow_partial and replay_independent_fallback and result['rows'] > 0
+                                        and _independent_gdelt_fallback(record['query'], result['trace'])):
+                                    traces[index] = result['trace']
+                                    record['independent_fallback_replay'] = True
                             else:
                                 traces[index] = result['trace']
                         print(f"war_collection_done index={index} status={record['status']} elapsed={elapsed:.3f}s", flush=True)
@@ -582,19 +643,28 @@ def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retr
     missing = [record['index'] for record in report['news'] if record['status'] != 'ok']
     report['source_coverage_complete'] = not missing
     report['incomplete_query_indices'] = missing
+    report['independent_fallback_replay_indices'] = [
+        index for index in missing if report['news'][index].get('independent_fallback_replay') is True
+    ]
     _save(report_path, report)
     if missing and (not allow_partial or not traces):
         raise IncompleteCoverage('one or more configured queries did not complete')
     return queries, traces
 
 
-def install_replay(watch, queries, traces, *, missing_indices=()):
+def install_replay(watch, queries, traces, *, missing_indices=(), independent_fallback_indices=()):
     """Replay in base run's original order; never fetch silently on a cache miss."""
     original_news, original_req = watch.google_news, watch.req
     next_index = 0
     missing_indices = set(missing_indices)
-    if missing_indices & set(traces) or missing_indices | set(traces) != set(range(len(queries))):
+    fallback_indices = set(independent_fallback_indices)
+    if (not fallback_indices <= missing_indices
+            or missing_indices & set(traces) != fallback_indices
+            or missing_indices | set(traces) != set(range(len(queries)))):
         raise IncompleteCoverage('collection replay coverage map is inconsistent')
+    for index in fallback_indices:
+        if not _independent_gdelt_fallback(queries[index], traces[index]):
+            raise IncompleteCoverage('unverified independent fallback transcript')
 
     def news(query):
         nonlocal next_index
@@ -602,9 +672,9 @@ def install_replay(watch, queries, traces, *, missing_indices=()):
         next_index += 1
         if index >= len(queries) or queries[index] != query:
             raise IncompleteCoverage('query order changed after collection')
-        if index in missing_indices:
-            # A failed source contributes no rows. The alert is labelled partial;
-            # alternate-host rows cannot silently replace this missing scope.
+        if index in missing_indices and index not in fallback_indices:
+            # A failed source contributes no rows. Only the explicitly
+            # validated alternate discovery trace may enter the parser.
             return [], None
         trace = iter(traces[index])
         violations = []
@@ -650,9 +720,12 @@ def install_replay(watch, queries, traces, *, missing_indices=()):
 def _partial_notice(report):
     total = len(report['news'])
     missing = len(report['incomplete_query_indices'])
-    return (f'⚠️ <b>부분 확인 전쟁 상황 알림 · 원천 {total - missing}/{total}</b>\n'
-            f'미확인 원천 {missing}개 질의의 새 상황은 확인할 수 없습니다. '
-            '아래 내용은 수집·검증된 기사에 한합니다.\n')
+    notice = (f'⚠️ <b>부분 확인 전쟁 상황 알림 · 원천 {total - missing}/{total}</b>\n'
+              f'미확인 원천 {missing}개 질의의 새 상황은 확인할 수 없습니다. '
+              '아래 내용은 수집·검증된 기사에 한합니다.\n')
+    if report.get('independent_fallback_replay_indices'):
+        notice += 'GDELT 대체 Bing 검색은 기사 후보만 보완하며 원래 원천의 수집 범위는 미확인입니다.\n'
+    return notice
 
 
 def _child_run(watch, run_and_verify, report_path, seconds, workers, allow_partial, previous_backoff):
@@ -660,11 +733,14 @@ def _child_run(watch, run_and_verify, report_path, seconds, workers, allow_parti
     report = {'complete': False, 'phase': 'collection', 'collection_budget_seconds': seconds}
     try:
         queries, traces = prefetch(watch, report, report_path, seconds=seconds, workers=workers,
-                                   allow_partial=allow_partial, previous_backoff=previous_backoff)
+                                   allow_partial=allow_partial, previous_backoff=previous_backoff,
+                                   replay_independent_fallback=allow_partial)
         report['phase'] = 'parse_render_verify'
         _save(report_path, report)
         missing = report.get('incomplete_query_indices', [])
-        restore, verify_replayed = install_replay(watch, queries, traces, missing_indices=missing)
+        restore, verify_replayed = install_replay(
+            watch, queries, traces, missing_indices=missing,
+            independent_fallback_indices=report.get('independent_fallback_replay_indices', []))
         original_builder = getattr(watch, 'build_alert', None)
         if missing and original_builder is not None:
             def build_partial_alert(*args, **kwargs):
