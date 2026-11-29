@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-11-29T12:20:00+09:00",
-  "last_scan_count": 9,
+  "updated_at_kst": "2026-11-29T21:38:11+09:00",
+  "last_scan_count": 10,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "0ca01a219f648e5263ef4714",
     "0d663df29e83195c102df2a8",
@@ -174,6 +174,7 @@
     "64af899b665a191e2b03d200",
     "6505e916cff2e242565142bc",
     "6628e8d2a08bb676c2a08314",
+    "6892323c270b7217b0521dc1",
     "6c59517c78954937ad7fb5b1",
     "6cb3f9fee458cbd5414c2744",
     "6d319ecb56e1812ffb012ec4",
@@ -187,6 +188,7 @@
     "7e449929c571318bb53c56ec",
     "846034484cc2e5ff3727fde9",
     "89e73411422b9d710eee6410",
+    "8a4a6ce19f6855ac50fd3c6e",
     "8d939bc47244d5b36157bde5",
     "8e83ced6f5ddad839f021a48",
     "928e5521196664bfaa5b475c",
@@ -234,7 +236,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|diversification|ASE,TSMC|arizona",
+      "source": "Crypto Briefing",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-11-29T13:10:27+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
