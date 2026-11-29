@@ -1,25 +1,18 @@
 {
   "version": 1,
   "created_at": "2026-10-09T08:29:53.980437+00:00",
-  "updated_at": "2026-11-27T23:48:49.570919+00:00",
+  "updated_at": "2026-11-29T14:48:05.913399+00:00",
   "official_sources_verified": [
     "Grain Management 매각 공식 발표",
     "Grain Management 배포 보도자료",
-    "AT&T·T-Mobile·Verizon 합작법인 공식 발표",
     "T-Mobile 주파수 매각 공식 발표",
-    "AT&T·AST SpaceMobile 상업계약 공식 발표",
     "FCC 2026년 10월 D2D 별도 승인 DA-26-1078",
-    "FCC D2D 공식 결정문 안내",
     "NASA Falcon 9·Dragon Crew-15~17 확정 계약",
-    "AT&T 배당락·주당 배당금 공식 발표",
     "Verizon 2026년 10월 9일 배당락 공식 내역",
-    "AT&T·AST 지상망-위성망 전환 시험 공식 발표",
-    "글로벌스타 아마존 인수 종결 대기 공식 발표",
     "퀄컴 보도자료 Nasdaq 합법 재게시",
     "퀄컴 보도자료 Yahoo BusinessWire 재게시",
     "아마존 레오 5105기 D2D 신청 공식 안내",
-    "라쿠텐·AST 합작법인 공식 발표",
-    "라쿠텐·AST 합작법인 미국 SEC 첨부 공시"
+    "라쿠텐·AST 합작법인 공식 발표"
   ],
   "seen": {
     "license:grain_spacex_800:agreement": "2026-10-09T08:32:09.498848+00:00",
@@ -44,6 +37,7 @@
     "venture:rakuten_ast:jv_agreement:20261106": "2026-11-11T18:46:13.514123+00:00",
     "fcc:permission:07464c01e8825f": "2026-11-25T22:37:52.902677+00:00",
     "fcc:permission:45debc688b7f98": "2026-11-25T22:37:52.902677+00:00",
-    "fcc:permission:697ca58e02b1cc": "2026-11-27T23:48:49.570919+00:00"
+    "fcc:permission:697ca58e02b1cc": "2026-11-27T23:48:49.570919+00:00",
+    "correction:20261128:DA-26-1273:orbital_compute_not_d2d": "2026-11-29T14:48:05.913399+00:00"
   }
 }
