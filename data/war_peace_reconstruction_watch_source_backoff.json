@@ -39,9 +39,9 @@
     "news.google.com": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1795939275.1109068,
-      "retry_at_epoch": 1795942875.1109068,
-      "denials": 3
+      "observed_epoch": 1795942952.7536395,
+      "retry_at_epoch": 1795950152.7536395,
+      "denials": 4
     },
     "news.err.ee": {
       "reason": "HTTPError",
