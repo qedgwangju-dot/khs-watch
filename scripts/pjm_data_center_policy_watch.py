@@ -51,6 +51,7 @@ HEADERS = {"User-Agent": "khs-watch/1.0 (+https://github.com/qedgwangju-dot/khs-
 FORMAT_VERSION = 2
 NEWS_ALERT_MAX_AGE_DAYS = 7
 SEEN_ID_LIMIT = 5000
+PJM_SOURCE_ERRORS: list[str] = []
 
 
 def fetch(url: str, timeout: int = 35):
@@ -212,6 +213,14 @@ def collect_federal_register():
         try:
             data = fetch(FR_API + "?" + urllib.parse.urlencode(params), 30).json()
             for row in data.get("results", []):
+                try:
+                    published_day = dt.date.fromisoformat(str(row.get("publication_date") or ""))
+                except ValueError:
+                    PJM_SOURCE_ERRORS.append(f"연방관보 {docket}: 공표일 미확인")
+                    continue
+                age = (dt.datetime.now(dt.timezone.utc).date() - published_day).days
+                if not 0 <= age <= NEWS_ALERT_MAX_AGE_DAYS:
+                    continue
                 title = normalize(
                     f"{row.get('publication_date', '')} {row.get('title', '')} {row.get('abstract', '')}"
                 )
@@ -224,9 +233,35 @@ def collect_federal_register():
                         "url": url,
                         "official": True,
                     })
-        except Exception:
-            pass
+        except Exception as exc:
+            PJM_SOURCE_ERRORS.append(f"연방관보 {docket}: {type(exc).__name__}")
     return list({x["id"]: x for x in out}.values())
+
+
+def policy_news_is_material(title: str) -> bool:
+    """Suppress headline-only routine discussions, not actual proposals or orders."""
+    low = normalize(html.unescape(title)).casefold()
+    discussion = bool(re.search(r"\b(?:discuss(?:es|ed|ion|ions)?|dialogue|dialog|priorities|feedback|workshop|webinar|training|education session|meeting recap)\b", low))
+    action = bool(re.search(
+        r"\b(?:file[sd]?|filing|submit(?:s|ted)?|approv(?:e[sd]?|al)|reject(?:s|ed|ion)?|adopt(?:s|ed|ion)?|"
+        r"vote[sd]?|order(?:s|ed)?|direct(?:s|ed|ive)?|rule(?:s|making)?|amend(?:s|ed|ment)?|"
+        r"propos(?:e[sd]?|al)|award(?:s|ed)?|clear(?:s|ed|ing)?|"
+        r"delay(?:s|ed)?|postpon(?:e[sd]?|ement)|complaint|waiver|withdraw(?:s|n|al)?|"
+        r"deadline|effective|cancel(?:s|led|ed)?|procures?|secures?)\b", low
+    ))
+    numeric = bool(re.search(r"\b\d[\d,.]*\s*(?:mw|gw|mw-day|%)\b", low))
+    if discussion and not (action or numeric):
+        return False
+    return True
+
+
+def policy_news_regression() -> None:
+    assert not policy_news_is_material("PJM Stakeholders, Board Discuss Resource Adequacy Priorities - RTO Insider")
+    assert not policy_news_is_material("PJM stakeholder feedback and board discussion on resource adequacy")
+    assert policy_news_is_material("PJM Board approves new resource adequacy rules after discussion")
+    assert policy_news_is_material("PJM files revised reliability backstop procurement at FERC")
+    assert policy_news_is_material("Consumer advocates file complaint seeking postponement of PJM capacity auction")
+    assert policy_news_is_material("PJM proposes Fast Energization process for large loads")
 
 
 def collect_google_news():
@@ -246,7 +281,8 @@ def collect_google_news():
                         published = parsedate_to_datetime(pub)
                         if published.tzinfo is None:
                             published = published.replace(tzinfo=dt.timezone.utc)
-                        if published.astimezone(dt.timezone.utc) < dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=NEWS_ALERT_MAX_AGE_DAYS):
+                        age = dt.datetime.now(dt.timezone.utc) - published.astimezone(dt.timezone.utc)
+                        if age > dt.timedelta(days=NEWS_ALERT_MAX_AGE_DAYS) or age < -dt.timedelta(hours=2):
                             continue
                     except Exception:
                         # If Google emits an unparsable date, do not promote it
@@ -258,19 +294,20 @@ def collect_google_news():
                 source = normalize(source_el.text if source_el is not None else "")
                 source_url = normalize(source_el.attrib.get("url", "") if source_el is not None else "")
                 domain = urllib.parse.urlparse(source_url).netloc.lower()
-                if not any(domain.endswith(d) for d in TRUSTED_NEWS_DOMAINS):
+                if not any(domain == d or domain.endswith("." + d) for d in TRUSTED_NEWS_DOMAINS):
                     continue
-                if not relevant(title + " " + source):
+                if not relevant(title + " " + source) or not policy_news_is_material(title):
                     continue
                 out.append({
                     "id": sig("News", title, link),
                     "source": source or domain,
                     "title": title[:320],
                     "url": link,
-                    "official": domain.endswith("pjm.com") or domain.endswith("ferc.gov") or domain.endswith("federalregister.gov"),
+                    # RSS headline/source label is discovery, not direct official text verification.
+                    "official": False,
                 })
-        except Exception:
-            pass
+        except Exception as exc:
+            PJM_SOURCE_ERRORS.append(f"뉴스 RSS [{query}]: {type(exc).__name__}")
     return list({x["id"]: x for x in out}.values())
 
 
@@ -322,6 +359,7 @@ for p in (ALERT, PENDING, STATUS, GRID_ALERT):
     if p.exists():
         p.unlink()
 
+policy_news_regression()
 old = load_state()
 fx, fx_source = fx_rate(old.get("last_fx_krw_per_usd"))
 if fx is None:
@@ -330,7 +368,7 @@ fx_checked = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 baseline = parse_baseline()
 items = []
-errors = []
+errors = PJM_SOURCE_ERRORS
 for url, label in (
     (PJM_HOME, "PJM 최신 공시·명령"),
     (PJM_RBP, "PJM RBP 공식 페이지"),
@@ -384,8 +422,8 @@ for key, label in (
     if old_v is not None and new_v is not None and old_v != new_v:
         changes.append((label, old_v, new_v))
 
-# New trusted items remain alert-worthy, but the message only surfaces the most
-# decision-relevant items. The rest are retained in state for deduplication.
+# Every selected material item is rendered. The existing Telegram sender
+# splits long messages; never silently acknowledge invisible items.
 should_alert = baseline_run or format_upgrade or bool(changes) or bool(new_items)
 
 seen = list(dict.fromkeys(old_seen + [x["id"] for x in items]))[-SEEN_ID_LIMIT:]
@@ -457,10 +495,10 @@ if should_alert:
         msg.append(
             f"• 새 자료 <b>{len(new_items)}건</b> · 공식 <b>{official_count}건</b> · 신뢰보도 <b>{news_count}건</b>"
         )
-        shown = new_items[:6]
+        shown = new_items
         for x in shown:
             src = source_short(x["source"])
-            title_text = concise_title(x["title"], 145)
+            title_text = normalize(x["title"])
             badge = "공식" if x.get("official") else "보도"
             msg.append(
                 f"• <b>[{h(badge)}] {h(src)}</b> · {h(title_text)}  {a('원문', x['url'])}"
@@ -498,30 +536,12 @@ if should_alert:
         f"• {a('FERC Decisions', FERC_DECISIONS)}",
     ]
 
-    # Telegram sendMessage limit is 4096 characters after entity parsing.
-    # Keep the core numbers and interpretation intact; only trim low-priority
-    # source rows if an unusually long title set pushes the body too far.
+    # Preserve every selected source; the existing sender performs line-safe splitting.
     text = "\n".join(msg)
-    if len(re.sub(r"<[^>]+>", "", text)) > 3900 and new_items:
-        # Rebuild with only top 3 new source rows, preserving all core sections.
-        marker = "<b>🆕 신규 확인</b>"
-        start = msg.index(marker)
-        end = next((i for i in range(start + 1, len(msg)) if msg[i] == "<b>📊 투자 해석</b>"), len(msg))
-        replacement = [marker]
-        official_count = sum(1 for x in new_items if x.get("official"))
-        news_count = len(new_items) - official_count
-        replacement.append(
-            f"• 새 자료 <b>{len(new_items)}건</b> · 공식 <b>{official_count}건</b> · 신뢰보도 <b>{news_count}건</b>"
-        )
-        for x in new_items[:3]:
-            badge = "공식" if x.get("official") else "보도"
-            replacement.append(
-                f"• <b>[{h(badge)}] {h(source_short(x['source']))}</b> · {h(concise_title(x['title'], 120))}  {a('원문', x['url'])}"
-            )
-        if len(new_items) > 3:
-            replacement.append(f"• 나머지 <b>{len(new_items)-3}건</b>은 상태에 저장·추적합니다.")
-        msg = msg[:start] + replacement + [""] + msg[end:]
-        text = "\n".join(msg)
+    if new_items and any(h(x["url"]) not in text for x in new_items):
+        raise RuntimeError("PJM material source row missing before Telegram preparation")
+    if any(len(line) > 3000 for line in msg):
+        raise RuntimeError("PJM source line exceeds safe Telegram split length")
 
     ALERT.write_text(text + "\n", encoding="utf-8")
 
