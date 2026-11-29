@@ -209,7 +209,9 @@ class OperationsWarningTests(unittest.TestCase):
         details = operations._failure_details(report)
         self.assertEqual(details['query_total'], 230)
         self.assertEqual(details['query_complete'], 56)
-        self.assertEqual(last_check + dt.timedelta(hours=4, minutes=37, seconds=39), self.now)
+        elapsed = self.now - last_check
+        self.assertEqual(elapsed, dt.timedelta(hours=4, minutes=37, seconds=39))
+        self.assertLess(elapsed, operations.WARNING_INTERVAL)
         self.assertTrue(operations._materially_worsened(previous, details))
         self.assertEqual(self.prepare(), 'send')
         text = self.warning.read_text(encoding='utf-8')
@@ -218,6 +220,7 @@ class OperationsWarningTests(unittest.TestCase):
         self.assertIn('직전 확인 시점의 절반 이하', text)
         self.assertIn('6시간이 지나기 전에도 추가 운영 경고를 보낼 수 있습니다.', text)
         self.assertNotIn('최소 6시간 간격', text)
+
     def test_coverage_halving_is_not_compared_across_different_query_scopes(self):
         previous = {'query_total': 228, 'query_complete': 43}
         materially_different_scope = {'query_total': 180, 'query_complete': 21}
