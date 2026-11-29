@@ -16,6 +16,8 @@ import os
 from pathlib import Path
 import re
 import socket
+import subprocess
+import shutil
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -428,9 +430,13 @@ def migrate_rakuten_ast_state(state:dict)->bool:
   return True
  return False
 
+ORBITAL_COMPUTE=re.compile(r"starmind|star[\s-]*mind|orbital\s+(?:data\s*cent(?:er|re)s?|comput)|data\s*cent(?:er|re)s?\s+in\s+space|space[\s-]+data\s*cent(?:er|re)s?|da[\s-]*26[\s-]*1273|s00798|sat-loa-20260108-00016|스타마인드|우주\s*데이터\s*센터|궤도\s*데이터\s*센터|우주\s*연산\s*위성",re.I)
+D2D_SCOPE=re.compile(r"direct[- ]to[- ](?:device|cell)|\bd2d\b|\bd2c\b|starlink\s+mobile|mobile[- ]satellite|supplemental coverage|2[\s-]*ghz|\bgen2\b|da[\s-]*26[\s-]*(?:1078|36)\b|s00735|25[\s-]*340|휴대전화\s*직접|위성\s*직접\s*통신|직접통신",re.I)
+
 def stage(topic:str,title:str)->str|None:
  t=stem_title(title)
  if NOISE.search(t) or NO_CHANGE.search(t):return None
+ if ORBITAL_COMPUTE.search(t) and topic in {"fcc","license","ground","qualcomm_5g","korean_vendor"}:return None
  if topic=="license":
   if not re.search(r"spacex|starlink",t) or not re.search(r"grain|800[\s-]*mhz",t):return None
   if not re.search(r"spectrum|license|800[\s-]*mhz|grain",t):return None
@@ -449,6 +455,7 @@ def stage(topic:str,title:str)->str|None:
   return None
  if topic=="fcc":
   if not re.search(r"spacex|starlink",t):return None
+  if not D2D_SCOPE.search(t):return None
   if not re.search(r"fcc|regulator|license|authoriz|2[ -]?ghz|gen2|d2d|direct[- ]to[- ]device|spectrum",t):return None
   # Never report a vote, petition or proposed application as granted.
   if re.search(r"\b(to vote|votes? on|will vote|to consider|considering|"
@@ -733,6 +740,36 @@ def user_claims_factcheck()->str:
  # price-return methodology and the compact, fully sourced structure.
  return price_dividend_display_correction()
 
+SCALE_AMOUNT=re.compile(r"\b(\d[\d,]*(?:\.\d+)?)\s*(trillion|billion|million|thousand)\b",re.I)
+WORD_AMOUNT=re.compile(r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|billion|trillion)\s+(?:hundred|thousand|million|billion|trillion)\b",re.I)
+
+def headline_amounts(title:str)->list[str]:
+ from decimal import Decimal,InvalidOperation
+ result=[]
+ for m in SCALE_AMOUNT.finditer(title):
+  try:
+   value=Decimal(m.group(1).replace(",",""))*{"thousand":1000,"million":1000000,"billion":1000000000,"trillion":1000000000000}[m.group(2).lower()]
+   result.append(f"{m.group(0)} = {value:,.0f}" if value==value.to_integral_value() else f"{m.group(0)} = {value:,f}")
+  except (InvalidOperation,ValueError):continue
+ return result
+
+def safe_headline(title:str)->str:
+ # Numeric-token masking alone cannot detect a mistranslated multiplier.
+ if SCALE_AMOUNT.search(title) or WORD_AMOUNT.search(title):
+  return "원문(수량·배수 단위 보존): "+title
+ return title
+
+def event_context(topic:str,status:str)->str:
+ return {
+  "license":"2026년 10월 8일 Grain→SpaceX 800MHz 인수계약(당시 FCC 이전 승인 대기); 7월 T-Mobile→Grain 승인과 별개.",
+  "fcc":"1월 Gen2 광대역 7,500기 추가·총 15,000기와 10월 6일 별도 D2D 최대 15,000기 허가는 서로 다른 사건.",
+  "ground":"기지국 부지 80,000곳 확보 협상은 계약·설치·개통 확정이 아님.",
+  "mobile_entry":"부스트모바일 인수 협상, 지상망 사용권, 계약 체결·거래 종결은 각각 별도 단계.",
+  "qualcomm_5g":"2026년 11월 4일 퀄컴 지상 5G 계약과 실제 기지국 설치·개통은 별개.",
+  "asts_handoff":"AT&T·AST 연결 전환 시험과 실제 베타·유료 상용 가입자는 별개.",
+  "amazon_leo":"아마존 5,105기 D2D 신청과 글로벌스타 거래 승인·종결·위성 가동은 각각 별개.",
+ }.get(topic,"기존 사업·협력과 이번 보도의 신규 계약·검증·상용화 단계를 구분.")
+
 def render(topic:str,status:str,item:dict,pair:dict)->str:
  if topic=="rakuten_ast":
   if status=="jv_agreement":
@@ -763,15 +800,20 @@ def render(topic:str,status:str,item:dict,pair:dict)->str:
  lines=[
   meta["title"],
   "상태 | "+LABELS[status],
-  "• 제목: "+item["title"],
-  "근거 | "+item["publisher"]+"·"+pair["publisher"]+" | "+timestamp,
-  "  여러 매체가 동일 최초 보도를 재인용했을 수 있습니다. 협상·승인·계약·종결은 당사자 원문 확인 전까지 확정하지 않습니다.",
-  "",
+  "• 제목: "+safe_headline(item["title"]),
+  "근거 | "+item["publisher"]+"·"+pair["publisher"]+" | 보도 "+timestamp,
+  "확인 수준 | 협상·승인·계약·종결은 당사자 원문 확인 전까지 확정하지 않습니다. 동일 보도 재인용 가능.",
+  "비교 기준 | "+event_context(topic,status),
+  "핵심 확인 | 제목에 없는 금액·물량·일정은 미확인.",
   "매출 | "+meta["meaning"],
   "역풍 | "+meta["risk"],
   "지표 | "+meta["indicator"],
  ]
+ amounts=list(dict.fromkeys(headline_amounts(item["title"])+headline_amounts(pair["title"])))
+ if amounts:lines.insert(3,"보도 수치(원문 단위) | "+"; ".join(amounts))
  if topic=="license":lines.append("금액 | "+TRADE_PRICE_NOTE)
+ if any(urlsplit(x["url"]).hostname=="news.google.com" for x in (item,pair)):
+  lines.append("출처 상태 | Google 뉴스 색인은 원문 직접 확인이 아닙니다.")
  lines.extend(("• 원문: "+item["url"],"• 원문: "+pair["url"]))
  return "\n".join(lines)
 
@@ -814,6 +856,7 @@ def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False)->tup
   ordered=sorted(candidates.values(),key=lambda z:z[1]["pub"],reverse=True)
   for status,item in ordered:
    # A single RSS headline is not a license, signed contract, or FCC approval.
+   if topic=="fcc" and stage(topic,item["title"])!=status:continue
    if not independent_publisher(item):continue
    eid=event_id(topic,status,item["title"])
    # Original commercial-release and handoff-test notices are emitted only
@@ -827,6 +870,7 @@ def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False)->tup
    if eid in updated and not force:continue
    peers=[p for s,p in ordered if s==status and
           independent_publisher(p) and match_articles(item,p,topic,status)]
+   if topic=="fcc":peers=[p for p in peers if stage(topic,p["title"])==status]
    if not peers:continue
    if bootstrap_run:
     updated[eid]=NOW.isoformat()
@@ -848,7 +892,76 @@ def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False)->tup
   updated.pop(eid,None)
  return [x[2] for x in chosen],updated
 
+# One-time correction of an actually delivered November 28 alert.
+STARMIND_WRONG_KEY="fcc:permission:697ca58e02b1cc"
+STARMIND_CORRECTION_KEY="correction:20261128:DA-26-1273:orbital_compute_not_d2d"
+STARMIND_FCC_PDF="https://docs.fcc.gov/public/attachments/DA-26-1273A1.pdf"
+STARMIND_FCC_COPY="https://eu-assets.contentstack.com/v3/assets/blt23eb5bbc4124baa6/bltf4cdf2af47159e12/6b071c5f5506bb38bca5b0ec/FCC_report_and_order_on_SpaceX_Starmind_AI_constellation_11-25-2026.pdf"
+STARMIND_FCC_TXT="https://docs.fcc.gov/public/attachments/DA-26-1273A1.txt"
+STARMIND_REUTERS="https://www.investing.com/news/stock-market-news/us-authorizes-spacex-to-deploy-1-million-satellites-for-data-centers-in-space-5051261"
+STARMIND_TECHCRUNCH="https://techcrunch.com/2026/11/25/fcc-approves-spacex-plan-to-put-ai-data-centers-in-space/"
+
+def correction_source_text(url:str)->str:
+ raw=http_read(url,attempts=1)
+ if raw.startswith(b"%PDF"):
+  if not shutil.which("pdftotext"):raise RuntimeError("PDF text reader unavailable")
+  txt=subprocess.run(["pdftotext","-layout","-","-"],input=raw,capture_output=True,check=True,timeout=15).stdout.decode("utf-8",errors="replace")
+ else:
+  parser=HTMLText();parser.feed(raw.decode("utf-8",errors="replace"));txt=" ".join(parser.parts)
+ return re.sub(r"\s+"," ",html.unescape(txt)).casefold()
+
+def verify_starmind_correction(read=correction_source_text):
+ markers=("26-1273","s00798","starmind","1,000,000","500","1,002","18.8","19.3","28.6","29.1","2033","2035","2038","2040","deferred")
+ official=None
+ for url in (STARMIND_FCC_TXT,STARMIND_FCC_PDF,STARMIND_FCC_COPY):
+  try:
+   body=read(url)
+   if all(x in body for x in markers):
+    official=url;break
+  except Exception:continue
+ if not official:return None
+ for url in (STARMIND_REUTERS,STARMIND_TECHCRUNCH):
+  try:
+   body=read(url)
+   if "starmind" in body and ("1 million" in body or "1,000,000" in body) and "fcc" in body:return (official,url)
+  except Exception:continue
+ return None
+
+def starmind_correction_notice(sources:tuple[str,str])->str:
+ official,independent=sources
+ label="FCC 결정문 공개 사본" if official==STARMIND_FCC_COPY else "FCC 결정문 직접 확인"
+ return "\n".join((
+  "[중요 정정·별도 사업] Starmind 우주 데이터센터",
+  "■ 11월 28일 알림의 '1백 개' → 최대 100만 기(1,000,000기); 휴대전화 직접통신 2GHz 승인이 아닙니다.",
+  "■ 11월 25일 FCC DA 26-1273(S00798): 조건부 일부 승인·일부 보류, 고도 500~1,002km.",
+  "■ 주통신은 광통신, 비상 추적·제어용 18.8~19.3GHz 하향/28.6~29.1GHz 상향만 허가.",
+  "■ 허가 이행기한: 2033.11.25 첫 1기 → 2035.11.25 10만 기 → 2038.11.25 50만 기 → 2040.11.25 전체. 실제 발사 확정 일정 아님.",
+  "■ 600km 초과 위성 대체 폐기 규정 면제 보류; 15년 면허는 첫 위성 운용 인증일부터.",
+  "■ 의미: 우주 AI 연산사업 인허가 진전; 고객·발주·투자액·실제 매출 미확인. Starship 발사·방열·광통신·전력·자금조달이 관건.",
+  "근거 | "+label+"·독립 언론 교차 확인. 기존 D2D 1만5,000기 허가와 별개.",
+  "• 원문: "+official,
+  "• 원문: "+independent,
+ ))
+
 def test()->int:
+ assert stage("fcc","FCC approves 1 million SpaceX data centers in space. Astronomers are dismayed.") is None
+ assert stage("fcc","FCC approves SpaceX Starmind 1,000,000 orbital data centers") is None
+ assert stage("fcc","FCC approves SpaceX AI orbital computing constellation DA-26-1273") is None
+ assert stage("fcc","FCC approves SpaceX Starlink Mobile D2D satellites")=="permission"
+ assert headline_amounts("1 million satellites")==["1 million = 1,000,000"]
+ assert "원문(수량·배수 단위 보존)" in safe_headline("FCC approves 1 million satellites")
+ assert headline_amounts("2.5 billion dollars")==["2.5 billion = 2,500,000,000"]
+ synthetic="26-1273 s00798 starmind 1,000,000 500 1,002 18.8 19.3 28.6 29.1 2033 2035 2038 2040 deferred"
+ def fake_starmind(url):
+  if url==STARMIND_FCC_COPY:return synthetic
+  if url==STARMIND_REUTERS:return "fcc starmind 1 million"
+  raise RuntimeError("unavailable")
+ verified=verify_starmind_correction(fake_starmind)
+ assert verified==(STARMIND_FCC_COPY,STARMIND_REUTERS)
+ assert verify_starmind_correction(lambda url:"fcc starmind 1 million") is None
+ correction_report=starmind_correction_notice(verified)
+ assert "100만 기(1,000,000기)" in correction_report and "2040.11.25" in correction_report
+ assert "공개 사본" in correction_report and correction_report.count("• 원문: ")==2
  assert stage("license","SpaceX to buy Grain's 800 MHz spectrum, subject to FCC approval")=="agreement"
  assert stage("license","FCC approves 15,000 SpaceX satellites for mobile, 800 MHz Grain deal pending")!="fcc_approval"
  assert stage("license","T-Mobile completes transfer of 800MHz licenses to Grain Management") is None
@@ -1051,6 +1164,16 @@ def main()->int:
   raise RuntimeError(f"독립된 공식 발행기관 {len(organizations)}곳: 알림 차단. {failed}")
  force=os.getenv("FORCE_NOTIFY","").strip().lower() in ("true","1","yes")
  events,next_seen=choose_events(groups,state["seen"],initial,force)
+ starmind_status="해당 없음"
+ if not initial and STARMIND_WRONG_KEY in state["seen"] and STARMIND_CORRECTION_KEY not in state["seen"]:
+  sources=verify_starmind_correction()
+  if sources:
+   events.insert(0,starmind_correction_notice(sources))
+   next_seen[STARMIND_CORRECTION_KEY]=NOW.isoformat()
+   starmind_status="원문 검증 완료·정정 발송 대상"
+  else:
+   starmind_status="원문 재조회 실패·정정 키 미등록"
+ print("starlink_starmind_correction="+starmind_status)
  # One-time missed official milestones; do not infer customer awards from RSS.
  # Pending keys are persisted only after Telegram confirms delivery.
  official_new=newly_verified_official_notices(state["seen"],official,initial)
