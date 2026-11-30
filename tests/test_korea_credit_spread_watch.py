@@ -570,6 +570,68 @@ class CreditWatchTests(unittest.TestCase):
         self.assertEqual(c.morning_delivery_plan(rows+[dict(rows[-1],date="20261130")],
                          state,action,now),(None,False))
 
+    def test_ecos_transient_network_retry_then_success(self):
+        from unittest.mock import MagicMock
+        payload=b'{"StatisticSearch":{"list_total_count":1,"row":[{"DATA_VALUE":"3.91"}]}}'
+        response=MagicMock()
+        response.__enter__.return_value.read.return_value=payload
+        secret="TEST_PRIVATE_KEY"
+        transient=c.urllib.error.URLError("temporary connection failure")
+        with patch.object(c.urllib.request,"urlopen",side_effect=[transient,response]) as call:
+            with patch.object(c.time,"sleep") as pause:
+                rows=c.ecos(secret,dt.date(2026,11,26),dt.date(2026,11,27),"010503000")
+        self.assertEqual(rows,[{"DATA_VALUE":"3.91"}])
+        self.assertEqual(call.call_count,2)
+        pause.assert_called_once_with(2)
+
+    def test_ecos_auth_error_not_retried_and_secret_redacted(self):
+        secret="TEST_PRIVATE_KEY"
+        error=c.urllib.error.HTTPError("https://ecos.bok.or.kr/"+secret,403,"Forbidden",None,None)
+        with patch.object(c.urllib.request,"urlopen",side_effect=error) as call:
+            with patch.object(c.time,"sleep") as pause:
+                with self.assertRaisesRegex(RuntimeError,"ECOS HTTP 403") as failure:
+                    c.ecos(secret,dt.date(2026,11,26),dt.date(2026,11,27),"010503000")
+        self.assertNotIn(secret,str(failure.exception))
+        self.assertEqual(call.call_count,1)
+        pause.assert_not_called()
+
+    def test_ecos_truncated_result_is_rejected(self):
+        from unittest.mock import MagicMock
+        response=MagicMock()
+        response.__enter__.return_value.read.return_value=b'{"StatisticSearch":{"list_total_count":2,"row":[{}]}}'
+        with patch.object(c.urllib.request,"urlopen",return_value=response):
+            with self.assertRaisesRegex(RuntimeError,"페이지 잘림"):
+                c.ecos("test-key",dt.date(2026,11,26),dt.date(2026,11,27),"010503000")
+
+    def test_recent_missing_series_day_does_not_silently_shift_comparison(self):
+        rows=year_sample(dt.date(2026,11,27))
+        series={kind:{row["date"]:row["rates"][kind] for row in rows} for kind in c.KINDS}
+        missing=rows[-3]["date"]
+        del series["cd"][missing]
+        now=dt.datetime(2026,11,30,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        with self.assertRaisesRegex(ValueError,"최근 공식 공표일 금리 4종 누락"):
+            c.aligned(series,now)
+
+    def test_fetch_rates_rejects_unapproved_official_item_mapping(self):
+        wrong=dict(c.EXPECTED_ITEM_CODES,corp="010310000")
+        with patch.object(c,"ecos",return_value=[]):
+            with patch.object(c,"codes_for",return_value=wrong):
+                with self.assertRaisesRegex(ValueError,"기존 공식 금리 항목코드 불일치"):
+                    c.fetch_rates("test-key",dt.datetime(2026,11,30,7,tzinfo=ZoneInfo("Asia/Seoul")))
+
+    def test_fetch_rates_rejects_out_of_range_date_and_wrong_table(self):
+        now=dt.datetime(2026,11,30,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        rows=[{"ITEM_CODE1":"010503000","ITEM_NAME1":"CP(91일)","TIME":"20261201",
+               "UNIT_NAME":"연%","DATA_VALUE":"3.91"}]
+        with patch.object(c,"codes_for",return_value=c.EXPECTED_ITEM_CODES):
+            with patch.object(c,"ecos",return_value=rows):
+                with self.assertRaisesRegex(ValueError,"요청 기간 밖의 날짜"):
+                    c.fetch_rates("test-key",now)
+            rows[0].update(TIME="20261127",STAT_CODE="000Y000")
+            with patch.object(c,"ecos",return_value=rows):
+                with self.assertRaisesRegex(ValueError,"원천 통계표 코드 불일치"):
+                    c.fetch_rates("test-key",now)
+
     def test_utc_cron_mapping_and_health_persistence_declared(self):
         path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"
         workflow=path.read_text(encoding="utf-8")

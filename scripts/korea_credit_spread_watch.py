@@ -9,6 +9,7 @@ import os
 import pathlib
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -29,6 +30,9 @@ LEVELS=("안정","관찰","주의","악화","심각")
 UP=((0,0),(30,70),(50,80),(70,90),(100,120))
 DOWN={0:(30,70,5),1:(40,75,3),2:(60,85,3),3:(90,110,3)}
 KINDS=("cp","cd","corp","gov")
+EXPECTED_ITEM_CODES={"cp":"010503000","cd":"010502000","corp":"010300000","gov":"010200000"}
+ECOS_RETRY_ATTEMPTS=3
+ECOS_TIMEOUT_SECONDS=18
 LABELS={"cp":"기업어음(CP·91일)","cd":"양도성예금증서(CD·91일)","corp":"회사채(AA-·3년)","gov":"국고채(3년)"}
 # 표시용 방향은 5영업일 신용스프레드 변화가 ±2bp를 넘어야 실질 변화로 표시한다.
 # 이는 모니터링 자체 판정선이며 한국은행·금융당국의 공식 위험 기준이 아니다.
@@ -60,27 +64,42 @@ def codes_for(rows):
     return {k:next(iter(names[k])) for k in KINDS}
 
 def ecos(key,start,end,code=""):
+    """공식 API만 사용. 일시적 통신 오류는 제한적으로 재시도하고 인증정보는 출력하지 않는다."""
     u=f"https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/1000/{TABLE}/D/{start:%Y%m%d}/{end:%Y%m%d}"
     if code: u+="/"+code
-    try:
-        req=urllib.request.Request(u,headers={"User-Agent":"khs-watch/1.0"})
-        with urllib.request.urlopen(req,timeout=35) as resp:
-            data=json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"ECOS HTTP {exc.code}; 인증키 주소 비공개") from None
-    except (urllib.error.URLError,TimeoutError,ValueError) as exc:
-        raise RuntimeError("ECOS 응답 수신 실패: "+type(exc).__name__) from None
-    body=data.get("StatisticSearch")
+    for attempt in range(1,ECOS_RETRY_ATTEMPTS+1):
+        failure=None
+        try:
+            req=urllib.request.Request(u,headers={"User-Agent":"khs-watch/1.0"})
+            with urllib.request.urlopen(req,timeout=ECOS_TIMEOUT_SECONDS) as resp:
+                data=json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            failure=f"ECOS HTTP {exc.code}"
+            if exc.code not in (408,429,500,502,503,504):
+                raise RuntimeError(f"{failure}; 인증키 주소 비공개") from None
+        except (urllib.error.URLError,TimeoutError,ConnectionError,ValueError) as exc:
+            failure="ECOS 응답 수신 실패: "+type(exc).__name__
+        if failure is None:
+            break
+        if attempt>=ECOS_RETRY_ATTEMPTS:
+            raise RuntimeError(f"{failure}; {attempt}회 조회 실패") from None
+        print(f"credit_source_retry=true item={code or 'discovery'} attempt={attempt} reason={failure}")
+        time.sleep(2*attempt)
+    body=data.get("StatisticSearch") if isinstance(data,dict) else None
     if not isinstance(body,dict) or not isinstance(body.get("row"),list):
         raise RuntimeError("공식 ECOS 응답에서 검증된 값 없음")
-    count=int(body.get("list_total_count",-1))
-    if count<1 or count>len(body["row"]):
+    try: count=int(body.get("list_total_count",-1))
+    except (TypeError,ValueError):
+        raise RuntimeError("ECOS 응답 전체 건수 검증 실패") from None
+    if count<1 or count!=len(body["row"]):
         raise RuntimeError("ECOS 페이지 잘림/통계 누락")
     return body["row"]
 
 def fetch_rates(key,now):
     today=now.date()
     codes=codes_for(ecos(key,today-dt.timedelta(days=9),today))
+    if codes!=EXPECTED_ITEM_CODES:
+        raise ValueError("ECOS 기존 공식 금리 항목코드 불일치: 다른 계열로 자동 변경 금지")
     # 연초 이후 전 공표일을 유지하되, 연초 5영업일 비교와 연도 전환을
     # 위해 전년도 12월을 포함한다. 1월에는 전년도 전체를 잠시 함께 조회.
     first_year=today.year-1 if today.month==1 else today.year
@@ -94,6 +113,12 @@ def fetch_rates(key,now):
                 raise ValueError("ECOS 출처 항목 불일치")
             day=str(row.get("TIME",""))
             if not re.fullmatch(r"\d{8}",day): raise ValueError("ECOS 날짜 오류")
+            try: observed=dt.datetime.strptime(day,"%Y%m%d").date()
+            except ValueError: raise ValueError("ECOS 실제 달력 날짜 오류") from None
+            if not ytd_start<=observed<=today:
+                raise ValueError("ECOS 요청 기간 밖의 날짜: 잘못된 기준일 사용 금지")
+            if row.get("STAT_CODE") and str(row["STAT_CODE"])!=TABLE:
+                raise ValueError("ECOS 원천 통계표 코드 불일치")
             if normal(row.get("UNIT_NAME","")) not in ("연%","%"):
                 raise ValueError("ECOS 금리 단위 검증 실패")
             rate=float(row["DATA_VALUE"])
@@ -114,8 +139,15 @@ def aligned(series,now):
     latest_by_kind={k:max(series[k]) if series.get(k) else None for k in KINDS}
     if None in latest_by_kind.values() or len(set(latest_by_kind.values()))!=1:
         raise ValueError("네 계열의 최신 공식 기준일 불일치: "+str(latest_by_kind))
-    days=sorted(set.intersection(*(set(series[k]) for k in KINDS)))
+    day_sets={k:set(series[k]) for k in KINDS}
+    union_days=sorted(set.union(*day_sets.values()))
+    days=sorted(set.intersection(*day_sets.values()))
     if len(days)<7: raise ValueError("동일 날짜 4종 금리 7회 미만")
+    # 최근 5영업일 및 직전 비교의 기준일 누락은 단순 교집합으로 숨기지 않는다.
+    recent_days=set(union_days[-7:])
+    incomplete={k:sorted(recent_days-v) for k,v in day_sets.items() if recent_days-v}
+    if incomplete:
+        raise ValueError("최근 공식 공표일 금리 4종 누락: "+str(incomplete))
     result=[]
     for day in days:
         rates={k:series[k][day] for k in KINDS}
@@ -713,11 +745,18 @@ def watch(now):
         HEALTH_PENDING.write_text(json.dumps(health,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     latest=rows[-1]
     d=direction_overview(rows)
+    # 실제 원천의 기간과 건수를 기록한다. 과거에 누락된 날짜의 숫자를 보간하지 않는다.
+    ytd=ytd_history(rows)
+    ytd_first=ytd[0]["date"]
+    ytd_last=ytd[-1]["date"]
+    coverage={k:sum(ytd_first<=day<=ytd_last for day in values[k]) for k in KINDS}
+    print(f"credit_source_coverage=true first={ytd_first} last={ytd_last} common_ytd_days={len(ytd)} item_counts={json.dumps(coverage,sort_keys=True)}")
     sample=os.environ.get("FORMAT_SAMPLE_SEND","").strip().lower()=="true"
     preview=os.environ.get("PREVIEW_FORMAT","").strip().lower()=="true"
     STATUS.write_text("\n\n".join([
         "# 국내 CP·회사채 신용스프레드",
-        f"공식 기준일: {latest['date']}",
+        f"공식 기준일: {latest['date']} / 실제 조회: {now.isoformat(timespec='seconds')}",
+        f"YTD 공통 공표일: {ytd_first}~{ytd_last} ({len(ytd)}개) / 원천별 건수: {coverage}",
         f"데이터 지문: {health['fingerprint'][:12]} / 상태 저장 필요: {HEALTH_PENDING.exists()}",
         f"실측 단계: {LEVELS[latest['rank']]} / 경보 단계: {LEVELS[action['rank']]}",
         f"단기 방향: {d['cp'][0]} / 회사채 방향: {d['aa'][0]} (5영업일 기준)",
