@@ -3408,9 +3408,10 @@ def concise_fact(item: dict) -> str:
     return title
 
 
-def build_alert(events: list[list[dict]], now: dt.datetime) -> tuple[str,str]:
+def build_alert(events: list[list[dict]], now: dt.datetime, quantum_checkpoint: dict | None = None) -> tuple[str,str]:
     title = f"📌 <b>AI 안전표준·보안산업 정책 Watch</b> · 중요 변화 {len(events)}건"
     lines = [f"<i>{now.astimezone(KST).strftime('%m/%d %H:%M KST')}</i>"]
+    quantum_timeline_added = False
     for idx, cluster in enumerate(events, 1):
         rep = cluster[0]
         lines += [
@@ -3426,8 +3427,26 @@ def build_alert(events: list[list[dict]], now: dt.datetime) -> tuple[str,str]:
                 if rep.get("qsec_official_upgrade"):
                     lines.append("• 기존 언론 보도에 대한 공식 발표 추가 확인")
                 if stage[0] == "qsec_kr":
-                    lines.append("• <b>국내 일정</b>: 5/19 법 공포 → 11/16 중요 시스템 2035→2031 목표·지침 2종 초안 → 11/20 제18조의2 시행 → 12/15 시범사업 종료 예정 → 연말 암호키 관리 지침 예정 → 2027 상반기 안전성 기준·전환 가이드북 확정 목표")
-                    lines.append("• <b>5개 실증</b>: 45억원, 과제별 최대 9억원. 통신 드림시큐리티/KREONET·금융 케이스마텍/하나카드·교통 모빌위더스/판교제로시티·국방 대영에스텍/스마트부대·우주 케이사인/위성·지상국. 일정 경과≠검수 완료. 후속 입찰·낙찰·납품·매출 별도")
+                    if not quantum_timeline_added:
+                        checkpoint = quantum_checkpoint
+                        if checkpoint is None:
+                            evidence = {}
+                            for group in events:
+                                for entry in group:
+                                    entry_stage = qsec_stage(entry)
+                                    if entry_stage:
+                                        evidence[":".join(entry_stage)] = {"status":"issuer_official" if entry.get("official") else "trusted_report_not_issuer_or_legislative_confirmation"}
+                            checkpoint = qsec_timeline(now, evidence, False)
+                        lines.append("• <b>국내 일정</b>: 2026.1/30 시범사업 공모 → 5/6 5개 연합체 선정 → 5/19 법 공포 → 11/16 중요 시스템 2035→2031 목표·지침 2종 초안 → 11/20 제18조의2 시행")
+                        lines.append("• <b>다음 관문</b>: 12/15 종료 목표 ["+html.escape(checkpoint["pilot_program_result"])+"] · 2026년 말 암호키 관리 지침 ["+html.escape(checkpoint["key_management"]["status"])+"] · 2027년 상반기 안전성 기준 ["+html.escape(checkpoint["safety_standard"]["status"])+"]·전환 가이드북 ["+html.escape(checkpoint["migration_guidance"]["status"])+"]")
+                        lines.append("• <b>5개 실증</b>: 45억원(과제별 최대 9억원), 종료·검수 별도 확인")
+                        for project in checkpoint["pilot_projects"].values():
+                            detail = f"{project['field']} {project['lead']}/{project['target']} — {project['status']}"
+                            if project["delay_reported"]:
+                                detail += " · 일정 변경 보도 확인"
+                            lines.append("  "+html.escape(detail))
+                        lines.append("• <b>후속 확인</b>: 실제 검수·결과·일정 변경 → 본사업 예산·입찰·낙찰·납품·매출. 계획일 경과만으로 완료 판단 금지.")
+                        quantum_timeline_added = True
                 elif stage[0] == "qsec_eu":
                     lines.append("• <b>구분</b>: 11/25 양자법안 제안; 공공조달 규정은 향후 발효·세부 시행규칙 조건부. 확정 예산·수주 아님")
                 elif stage[0] == "qsec_uk":
@@ -4197,7 +4216,7 @@ def main() -> int:
     save_json(PENDING_PATH, pending)
 
     if events:
-        title,body = build_alert(events,now)
+        title,body = build_alert(events,now,quantum_checkpoint=pending["quantum_security_timeline"])
         ALERT_TITLE.write_text(title+"\n",encoding="utf-8")
         ALERT_BODY.write_text(body.rstrip()+"\n",encoding="utf-8")
 
