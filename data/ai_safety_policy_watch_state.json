@@ -1,13 +1,18 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_events": 0,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News 실패: \"President's Working Group on Scams and Fraud\" (third m / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: (NVIDIA OpenShell OR NemoClaw) Microsoft SAP Canonical  / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>",
+      "Google News 실패: \"SoftBank\" \"Allied Universal\" (robots OR data center se / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>",
+      "Google News 실패: (\"양자내성암호\" OR \"양자보안체계\") (국정원 OR 과기정통부 OR KISA OR 조달청) (지 / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>"
+    ],
+    "google_news_queries_failed": 4,
     "google_news_queries_requested": 135,
-    "google_news_queries_succeeded": 135,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 131,
+    "google_news_rate_limit_429": 1,
     "material_items": 38,
     "new_articles": 0,
     "new_events": 0,
@@ -21,9 +26,9 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_pending_observed"
     },
-    "raw_items": 101,
+    "raw_items": 159,
     "sif_new_stages": 0,
-    "source_access_limited": false,
+    "source_access_limited": true,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -109,12 +114,12 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-30T14:58:52.330912+00:00",
+    "updated_at": "2026-11-30T15:21:16.208381+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-11-30T23:58:52+09:00",
-    "coverage_limited": false,
+    "as_of_kst": "2026-12-01T00:21:16+09:00",
+    "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -138,14 +143,14 @@
     }
   },
   "quantum_security_timeline": {
-    "as_of_kst": "2026-11-30",
+    "as_of_kst": "2026-12-01",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -154,14 +159,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "예정·확인 전",
+    "pilot_program_result": "조회 제한·발표 여부 미확인",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "예정·확인 전",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -169,7 +174,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "예정·확인 전",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -177,7 +182,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "예정·확인 전",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -185,7 +190,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "예정·확인 전",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -193,12 +198,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "예정·확인 전",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2027년 상반기"
     }
   },
@@ -1341,11 +1346,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-11-30T23:58:52+09:00",
+  "updated_at_kst": "2026-12-01T00:21:16+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-30T15:00:06.081523+00:00",
+    "last_success_at": "2026-11-30T15:23:21.972922+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
