@@ -33,7 +33,20 @@
     "rate_unchanged": false,
     "underlying_target_reached": false
   },
-  "unconfirmed_deliveries": {},
+  "unconfirmed_deliveries": {
+    "2026-11-30|우에다 가즈오 총재|speech": {
+      "status": "unconfirmed",
+      "attempt_id": "46358897826:1:dc4d14e66df2627024888af0",
+      "event_id": "2026-11-30|우에다 가즈오 총재|speech",
+      "signal_key": "dc4d14e66df2627024888af0",
+      "run_id": "46358897826",
+      "baseline_signal_key": "9f6f17cf3c060c6a332d822a",
+      "title": "Speech by Governor UEDA in Nagoya (Japan's Economy and Monetary Policy)",
+      "source": "Bank of Japan",
+      "published_at_kst": "2026-11-30T10:05:00+09:00",
+      "prepared_at_kst": "2026-11-30T14:20:40+09:00"
+    }
+  },
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
