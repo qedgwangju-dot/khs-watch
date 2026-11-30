@@ -1109,7 +1109,7 @@
     "2b9d12e50fb34d21732cdeda": {
       "title": "\"낸드플래시 가격 20% 내려, 내년 1분기부터 계약가격도 하락 전망\" - 뉴스핌",
       "source": "뉴스핌",
-      "published_kst": "2026-11-20T12:28:00+09:00",
+      "published_kst": "2026-11-20T17:00:00+09:00",
       "first_seen_kst": "2026-11-24T11:03:19+09:00"
     },
     "4fd362c996417a5c3aff9fbc": {
@@ -1405,11 +1405,17 @@
       "source": "굿모닝경제",
       "published_kst": "2026-11-25T11:45:04+09:00",
       "first_seen_kst": "2026-11-29T21:08:47+09:00"
+    },
+    "892eba5b3861d6394e9b4c7e": {
+      "title": "TrendForce Sees Memory Prices Stabilizing by 2027 - Wisevoter",
+      "source": "Wisevoter",
+      "published_kst": "2026-11-30T09:48:35+09:00",
+      "first_seen_kst": "2026-11-30T10:30:35+09:00"
     }
   },
-  "updated_at_kst": "2026-11-30T04:22:16+09:00",
-  "last_scan_count": 26,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-11-30T10:30:35+09:00",
+  "last_scan_count": 25,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1469,23 +1475,21 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-11-29T21:09:00+09:00",
+  "last_successful_delivery_kst": "2026-11-30T10:30:47+09:00",
   "telegram_message_ids": [
-    587,
-    588
+    589
   ],
-  "telegram_message_id": 588,
+  "telegram_message_id": 589,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      587,
-      588
+      589
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-11-29T21:09:00+09:00",
-    "alert_signature": "15d65bffb5d4c95cd7f7d667afd67b9305f696c7b619e90b04434228db5173eb"
+    "confirmed_at_kst": "2026-11-30T10:30:47+09:00",
+    "alert_signature": "4dd4aa002d50bcba6dc4817706c34dd5c801b5a533a5a8c7fcaea0edbea4d412"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
