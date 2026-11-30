@@ -5,17 +5,23 @@
     "deferred_events": 0,
     "errors": [],
     "google_news_queries_failed": 0,
-    "google_news_queries_requested": 129,
-    "google_news_queries_succeeded": 129,
+    "google_news_queries_requested": 135,
+    "google_news_queries_succeeded": 135,
     "google_news_rate_limit_429": 0,
-    "material_items": 34,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 38,
+    "new_articles": 4,
+    "new_events": 4,
     "official_page_skips": [],
     "quantum_kisa_feeds_requested": 3,
     "quantum_kisa_feeds_succeeded": 3,
     "quantum_kisa_items": 0,
-    "raw_items": 69,
+    "quantum_research_direct_items": 0,
+    "quantum_research_direct_status": {
+      "anthropic_news": "index_retrieved",
+      "anthropic_research": "index_retrieved",
+      "cirg": "statement_pending_observed"
+    },
+    "raw_items": 102,
     "sif_new_stages": 0,
     "source_access_limited": false,
     "si_portal_health": "정상",
@@ -103,8 +109,33 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-30T13:43:38.373726+00:00",
+    "updated_at": "2026-11-30T13:49:32.900749+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
+  },
+  "quantum_cryptanalysis_watch": {
+    "as_of_kst": "2026-11-30T22:49:32+09:00",
+    "coverage_limited": false,
+    "eu": {
+      "fund_target_eur": 50000000000,
+      "fund_target_not_committed": true,
+      "high_risk_target": "2030-12-31",
+      "law_procedure": "COM(2026) 965 / 2026/0365(COD)",
+      "medium_risk_target": "2035-12-31",
+      "member_plan_records": [],
+      "plan_pilot_target": "2026-12-31"
+    },
+    "research_claim": {
+      "cirg_statement_records": [],
+      "date": "2026-11-30",
+      "expected": "발언상 24시간 이내 또는 이번 주, 확정 일정 아님",
+      "official_research_records": [],
+      "status": "미공개 제3자 주장; 공식 논문 및 영향 범위 대조 필요"
+    },
+    "source_status": {
+      "anthropic_news": "index_retrieved",
+      "anthropic_research": "index_retrieved",
+      "cirg": "statement_pending_observed"
+    }
   },
   "quantum_security_timeline": {
     "as_of_kst": "2026-11-30",
@@ -298,6 +329,15 @@
       "title": "금융권 IT자산 관리 의무화…대형 금융사 보안점검 연 2회로 확대 - 파이낸셜포스트",
       "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1tOEJueEVZdmJpamFzdngyN1gxU0tPVlVzM3N5c0J2Um9KZ2J5ZnMxSG9Nakt5bkxnU2NuMy1yaFRfM3VPR1Mtd3RjczRzOUMyalQ0UXNnN2h3NmE5NWlHZ1YyYWdaa3l2eVE4TzdLb1pHTDly?oc=5"
     },
+    "2921c7a911bd62cd842bda12": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "AI 암호분석·CIRG",
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "published_at": "2026-11-30T00:00:00+00:00",
+      "source": "데일리시큐",
+      "title": "RSA-2048 해독설에 국내 전문가들 국가 양자보안 전략 서둘러야",
+      "url": "https://www.dailysecu.com/news/articleView.html?idxno=209856"
+    },
     "29c89e9a14ade63669fcd2bb": {
       "category": "Anthropic 프런티어 AI 안전법안 입법 단계",
       "entity": "Anthropic AI 안전법안",
@@ -333,6 +373,15 @@
       "source": "금융위원회",
       "title": "금융위원회 금융권 555개사 체크리스트 점검 130개사 일부 미흡사항 확인",
       "url": "https://www.fsc.go.kr/no010101/87927"
+    },
+    "328d798bf417f43c8a592bc1": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "EU",
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "published_at": "2026-11-25T00:00:00+00:00",
+      "source": "European Commission",
+      "title": "European Commission proposes Sovereign Tech Equity Fund (STEF) with Quantum Act",
+      "url": "https://digital-strategy.ec.europa.eu/en/news/commission-proposes-quantum-act-and-new-sovereign-tech-equity-fund-strengthen-europes-industrial"
     },
     "33ea9716948b3485a85a1d51": {
       "category": "파이오링크 관리형 탐지·대응 상용화 단계",
@@ -532,6 +581,24 @@
       "source": "매일경제",
       "title": "정부, 민간기반시설 172곳 긴급 점검...이찬진 “IT 보안 강화를” - 매일경제",
       "url": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE9wWjJuemtudVJTZ2JhMkk3Q242VFk5QXI4OUFTN2IxamR4U2hWamxuMFdWbUt0YmpTZFB6WnZXdE54ZVNCTnc?oc=5"
+    },
+    "714f5d2fa27f0d9f024056a8": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "AI 암호분석·CIRG",
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "published_at": "2026-11-29T00:00:00+00:00",
+      "source": "CoinDesk",
+      "title": "Cryptography Incident Review Group formed: 21 researchers",
+      "url": "https://www.coindesk.com/tech/2026/11/29/top-cryptographers-form-review-group-as-rumors-swirl-over-ai-breakthroughs-in-encryption"
+    },
+    "7216e5ede77ec31e8e1081bd": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "AI 암호분석·CIRG",
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "published_at": "2026-11-30T00:00:00+00:00",
+      "source": "Techmeme",
+      "title": "Nadim Kobeissi says he obtained a copy of Anthropic's unpublished cryptanalytic result",
+      "url": "https://www.techmeme.com/261130/p15"
     },
     "7851838e985dae845adfb73c": {
       "category": "파이오링크 PHP 보안 점검 사업화 단계",
@@ -1139,6 +1206,44 @@
       "source_url": "https://www.piolink.com/kr/company/News.php?bbsCode=media_press&idx=925&vType=view",
       "status": "Free PHP2Shell public check page, not paid contract"
     },
+    "qsec_apple:corecrypto_verification_202605": {
+      "source_url": "https://security.apple.com/blog/formal-verification-corecrypto/",
+      "status": "historical_reference_not_delivery: May 2026 implementation correctness proof, not a proof of unbreakability"
+    },
+    "qsec_apple:macos26_network_2025": {
+      "source_url": "https://support.apple.com/guide/security/quantum-secure-cryptography-apple-devices-secc7c82e533/1/web",
+      "status": "historical_reference_not_delivery: macOS 26 TLS VPN SSH CryptoKit; supporting server required; Nov 30 article is historical review"
+    },
+    "qsec_apple:pq3_2024": {
+      "source_url": "https://security.apple.com/blog/imessage-pq3/",
+      "status": "historical_reference_not_delivery: Feb 2024 PQ3 iMessage"
+    },
+    "qsec_crypto:anthropic_claim_20261130": {
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "source": "Techmeme",
+      "source_url": "https://www.techmeme.com/261130/p15",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
+    },
+    "qsec_crypto:cirg_formed_20261129": {
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "source": "CoinDesk",
+      "source_url": "https://www.coindesk.com/tech/2026/11/29/top-cryptographers-form-review-group-as-rumors-swirl-over-ai-breakthroughs-in-encryption",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
+    },
+    "qsec_crypto:hawk_aes_20260728": {
+      "source_url": "https://www.anthropic.com/research/discovering-cryptographic-weaknesses",
+      "status": "historical_reference_not_delivery: Jul 28 HAWK and round-reduced AES research, no production impact"
+    },
+    "qsec_crypto:kr_expert_recommendation_20261130": {
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "source": "데일리시큐",
+      "source_url": "https://www.dailysecu.com/news/articleView.html?idxno=209856",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
+    },
+    "qsec_crypto:rsa896_20260919": {
+      "source_url": "https://postquantum.com/security-pqc/rsa-896-factored-claude-gpus/",
+      "status": "historical_reference_not_delivery: RSA-896 result; 2048 GPU count not RSA-2048 bit size"
+    },
     "qsec_eu:quantum_act_proposal_20261125": {
       "first_seen_at": "2026-11-30T09:53:44.701177+00:00",
       "source": "European Commission",
@@ -1148,6 +1253,12 @@
     "qsec_eu:roadmap_2025": {
       "source_url": "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
       "status": "historical_reference_not_delivery: 2025 roadmap, not binding Quantum Act"
+    },
+    "qsec_eu:stef_proposal_20261125": {
+      "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
+      "source": "European Commission",
+      "source_url": "https://digital-strategy.ec.europa.eu/en/news/commission-proposes-quantum-act-and-new-sovereign-tech-equity-fund-strengthen-europes-industrial",
+      "status": "issuer_official"
     },
     "qsec_google:target_2029": {
       "source_url": "https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/",
@@ -1230,11 +1341,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-11-30T22:43:38+09:00",
+  "updated_at_kst": "2026-11-30T22:49:32+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-30T13:44:40.889985+00:00",
+    "last_success_at": "2026-11-30T13:50:52.987240+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
