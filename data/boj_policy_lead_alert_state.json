@@ -1,12 +1,12 @@
 {
-  "last_signal_key": "c851b9e960f8a086abb0d89c",
-  "last_alert_at_kst": "2026-11-26T11:12:11+09:00",
-  "last_published_at_kst": "2026-11-26T10:15:00+09:00",
-  "last_source": "Reuters",
-  "last_title": "BOJ's Tamura signals chance of faster-pace interest rate hikes - Reuters",
+  "last_signal_key": "9f6f17cf3c060c6a332d822a",
+  "last_alert_at_kst": "2026-11-30T10:14:30+09:00",
+  "last_published_at_kst": "2026-11-30T10:05:00+09:00",
+  "last_source": "Bank of Japan",
+  "last_title": "Speech by Governor UEDA in Nagoya (Japan's Economy and Monetary Policy)",
   "signature": {
-    "level": 2,
-    "event_type": "market_path",
+    "level": 1,
+    "event_type": "official_speech",
     "policy_rate": null,
     "hike_bp": null,
     "vote_for": null,
@@ -29,22 +29,27 @@
     "accommodative": false,
     "neutral_rate": false,
     "inflation_upside": false,
-    "risk_channels": false,
+    "risk_channels": true,
     "rate_unchanged": false,
     "underlying_target_reached": false
   },
-  "unconfirmed_deliveries": {
-    "2026-11-30|official_speech|speech by governor ueda in nagoya japan s economy and monetary policy": {
-      "status": "unconfirmed",
-      "attempt_id": "46333627373:1:9f6f17cf3c060c6a332d822a",
-      "event_id": "2026-11-30|official_speech|speech by governor ueda in nagoya japan s economy and monetary policy",
-      "signal_key": "9f6f17cf3c060c6a332d822a",
-      "run_id": "46333627373",
-      "baseline_signal_key": "c851b9e960f8a086abb0d89c",
-      "title": "Speech by Governor UEDA in Nagoya (Japan's Economy and Monetary Policy)",
-      "source": "Bank of Japan",
-      "published_at_kst": "2026-11-30T10:05:00+09:00",
-      "prepared_at_kst": "2026-11-30T10:14:28+09:00"
+  "unconfirmed_deliveries": {},
+  "delivered_member_events": {
+    "2026-11-26|다무라 나오키 위원|speech": {
+      "signal_key": "c851b9e960f8a086abb0d89c",
+      "confirmed_at_kst": "2026-11-26T11:12:11+09:00"
     }
+  },
+  "last_delivery": {
+    "status": "confirmed",
+    "lane": "boj_policy",
+    "bot_username": "khs8879887988798879_bot",
+    "route_secret": "GLOBAL_RATES_TELEGRAM_*",
+    "message_id": 683,
+    "attempt_id": "46333627373:1:9f6f17cf3c060c6a332d822a",
+    "signal_key": "9f6f17cf3c060c6a332d822a",
+    "render_mode": "HTML",
+    "source_link_label": "원문/중계 링크 구분",
+    "confirmed_at_kst": "2026-11-30T10:14:30+09:00"
   }
 }
