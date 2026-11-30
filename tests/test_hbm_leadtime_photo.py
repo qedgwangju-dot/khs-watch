@@ -138,5 +138,117 @@ class LeadtimePhotoTests(unittest.TestCase):
         self.assertEqual(result["message_id"],101)
 
 
+
+class LeadtimeVisualReportRegression(unittest.TestCase):
+    def actual_report(self):
+        a,_,_=sample()
+        b=copy.deepcopy(a)
+        b["last_checked_at_kst"]="2026-12-01T06:38:11+09:00"
+        b["fcbga_equipment_watch"]={"observations":{
+            "equipment":{"normal_months":6,"reported_months":30,"as_of":"2026-11-25"},
+            "japanese_parts":{"prior":"immediate_purchase","reported_months":6,"as_of":"2026-11-25"},
+        }}
+        history=[
+            {"date":"2026-10-13","kind":"nvidia_quote","value":{"B300_weeks":32,"B200_weeks":[20,22]}},
+            {"date":"2026-10-16","kind":"quick_ship","value":{"status":"closed","prior_weeks":[8,12],"reported_weeks":[30,32]}},
+            {"date":"2026-10-22","kind":"price_direction","value":{"direction":"up","q2_2027_material_cost_quote":True}},
+            {"date":"2026-11-03","kind":"oem_deposit","value":{"pct":50}},
+        ]
+        b["upstation_procurement_watch"]={"history":{x["kind"]:x for x in history}}
+        notice=("\n".join([
+            "<b>FC-BGA 생산장비 납기 급등 — 11/25 전자신문 보도</b>",
+            "• 일부 가공장비: 약 6개월 → 약 30개월(+24개월, 5배). 전체 장비 평균·기판 납기 아님.",
+            "• 구매의향서·선급금으로 장비 선점 시도. 정식 발주·실제 인도와 구분.",
+            '<a href="https://www.etnews.com/20261125000352">보도 근거</a>',
+            "",
+            "<b>FC-BGA 상류 부품 조달 병목 — 동일 보도</b>",
+            "• 일부 일본산 장비 부품: 즉시 구매 가능 → 약 6개월 조달.",
+            "• 정밀모터·서보모터·제어기 등, 특정 부품사 미확인.",
+            '<a href="https://www.etnews.com/20261125000352">보도 근거</a>',
+            "",
+            "<b>B300 조달 조건·납기 선행경보 — UpStation 날짜별 조사 보강</b>",
+            "• 2026-10-13: 공급망 조사상 B300 약 32주, B200 20~22주.",
+            "• 2026-10-16: 기존 8~12주 → 30~32주.",
+            "• 2026-10-22: B200·B300 가격 상승, 원재료비 반영 견적.",
+            "• 2026-11-03: OEM GPU 주문 선급금 약 50%.",
+            "• 공급망 조사 기준, 모든 최종 고객 결제조건 아님.",
+            '<a href="https://ai.upstation.io/">UpStation 원문</a>',
+        ]))
+        return a,b,notice
+
+    def require_renderer(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            if os.environ.get("GITHUB_WORKFLOW")=="Rubin HBM Telegram Watch":raise
+            self.skipTest("Pillow unavailable on unrelated runner")
+        if not Path(photo.FONT_PATH).is_file():
+            if os.environ.get("GITHUB_WORKFLOW")=="Rubin HBM Telegram Watch":
+                self.fail("required Korean font unavailable")
+            self.skipTest("Korean font unavailable on unrelated runner")
+
+    def test_actual_report_structured_charts_not_prose_only(self):
+        self.require_renderer()
+        a,b,notice=self.actual_report()
+        spec=photo.make_spec(a,b,notice)
+        self.assertTrue(photo.valid_spec(spec,b))
+        changed=copy.deepcopy(b)
+        changed["fcbga_equipment_watch"]["observations"]["equipment"]["reported_months"]=36
+        self.assertFalse(photo.valid_spec(spec,changed))
+        pages=photo.prepare_pages(spec,notice)
+        cards=[c for p in pages[1:] for c in p["cards"]]
+        by_title={c["title"]:c for c in cards}
+        self.assertEqual(by_title["일부 FC-BGA 제조장비"]["rows"],[
+            {"label":"통상 납기","values":[6,6]},{"label":"이번 보도","values":[30,30]}])
+        self.assertEqual(by_title["일부 FC-BGA 제조장비"]["unit"],"개월")
+        self.assertEqual(by_title["일부 일본산 장비 부품"]["right"],"약 6개월")
+        self.assertEqual(by_title["일부 일본산 장비 부품"]["left"],"즉시 구매")
+        self.assertEqual(by_title["공급업체 견적"]["rows"][0]["values"],[32,32])
+        self.assertEqual(by_title["B300 신속 출하 경로"]["rows"][0]["values"],[8,12])
+        self.assertEqual(by_title["B300 신속 출하 경로"]["rows"][1]["values"],[30,32])
+        self.assertEqual(by_title["B200 · B300 가격 방향"]["value"],"가격 상승")
+        self.assertEqual(by_title["OEM GPU 주문 선급금"]["value"],50)
+        self.assertEqual(by_title["OEM GPU 주문 선급금"]["kind"],"percent")
+        self.assertTrue(any("https://ai.upstation.io/" in photo.caption(p) for p in pages[1:]))
+        self.assertTrue(any("모든 최종 고객 결제조건 아님" in " ".join(p["lines"]) for p in pages[1:]))
+        # Every actual page renders with its own cards and facts, not a fake image acknowledgement.
+        from PIL import Image
+        for p in pages:
+            blob=photo.render(p)
+            im=Image.open(io.BytesIO(blob))
+            self.assertLess(im.height,8800)
+            im.verify()
+
+    def test_overview_labels_each_bar_and_same_date_comparison(self):
+        self.require_renderer()
+        from PIL import ImageDraw
+        a,b,notice=self.actual_report()
+        page=photo.prepare_pages(photo.make_spec(a,b,notice),notice)[0]
+        drawn=[]
+        original=ImageDraw.ImageDraw.text
+        def spy(draw,xy,value,*args,**kwargs):
+            drawn.append(str(value))
+            return original(draw,xy,value,*args,**kwargs)
+        with patch.object(ImageDraw.ImageDraw,"text",spy):
+            photo.render(page)
+        self.assertGreaterEqual(drawn.count("현재 납기"),8)
+        self.assertGreaterEqual(drawn.count("균형 납기"),8)
+        self.assertIn("공통 축 0~60주",drawn)
+        self.assertIn("동일 수치 기준일 · 주간 비교 보류",drawn)
+        self.assertNotIn("악화 0  ·  개선 0  ·  유지 7  ·  기타 0",drawn)
+        self.assertIn("56주",drawn)
+        self.assertIn("12주",drawn)
+
+    def test_no_mismatched_later_equipment_value_or_fake_zero(self):
+        a,b,notice=self.actual_report()
+        b["fcbga_equipment_watch"]["observations"]["equipment"]["reported_months"]=36
+        sections=photo.notice_sections(notice)
+        charts=photo.section_charts(sections[0],photo.detail_data(b))
+        self.assertFalse(any(c.get("kind")=="bars" and c.get("rows",[])[-1]["values"]==[36,36] for c in charts))
+        part_charts=photo.section_charts(sections[1],photo.detail_data(b))
+        self.assertEqual(part_charts[0]["kind"],"transition")
+        self.assertNotIn("0개월",str(part_charts))
+
+
 if __name__=="__main__":
     unittest.main()
