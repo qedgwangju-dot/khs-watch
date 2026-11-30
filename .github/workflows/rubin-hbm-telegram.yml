@@ -10,6 +10,7 @@ on:
       - "scripts/rubin_hbm_leverage.py"
       - "scripts/hbm_material_event_watch.py"
       - "scripts/ai_component_leadtime_watch.py"
+      - "scripts/leadtime_photo.py"
       - "scripts/agentic_cpu_watch.py"
       - "scripts/samsung_electromechanics_cpu_watch.py"
       - "scripts/abf_cpu_monetization_watch.py"
@@ -78,8 +79,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install existing source dependencies
-        run: python -m pip install --disable-pip-version-check --no-cache-dir googlenewsdecoder==0.1.7 beautifulsoup4 selectolax
+      - name: Install existing source dependencies and lead-time image renderer
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir googlenewsdecoder==0.1.7 beautifulsoup4 selectolax Pillow==11.3.0
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
 
       - name: Validate code and memory/delivery regression tests
         run: |
@@ -141,6 +147,8 @@ jobs:
           path: |
             out/rubin_hbm_status.md
             out/rubin_hbm_alert.md
+            out/leadtime_photo_spec.json
+            out/leadtime_report_*.png
             out/rubin_hbm_pending_state.json
             out/skhynix_us_memory_status.md
             out/skhynix_us_memory_alert.html

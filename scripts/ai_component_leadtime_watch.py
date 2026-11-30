@@ -2643,7 +2643,7 @@ def upstation_update(previous: dict, today: str, read_body=None) -> tuple[dict,l
 
 
 
-def main(include_optical_signals: bool = False) -> None:
+def main(include_optical_signals: bool = False, image_report: bool = False) -> None:
     now = datetime.now(ZoneInfo("Asia/Seoul"))
     state = load_json(STATE_PATH)
     pending = load_json(PENDING_PATH)
@@ -3093,9 +3093,17 @@ def main(include_optical_signals: bool = False) -> None:
                                  else "weekly-radar-006" if latest_source.rstrip("/") == WEEKLY_006_LOCK["source"] else ""),
         "errors": errors[-10:],
     }
+    if image_report:
+        from leadtime_photo import REPORT_FILE, make_spec, remember_history
+        target = pending["ai_component_leadtime"]
+        target["photo_numeric_history"] = remember_history(previous, target)
+        sidecar = PENDING_PATH.parent / REPORT_FILE
+        sidecar.unlink(missing_ok=True)
+        if notify_text:
+            write_json(sidecar, make_spec(previous, target, notify_text))
     write_json(PENDING_PATH, pending)
 
-    if notify_text:
+    if notify_text and not image_report:
         existing = ALERT_PATH.read_text(encoding="utf-8").strip() if ALERT_PATH.exists() else ""
         merged_alert = (existing + "\n\n" + notify_text.strip()).strip() if existing else notify_text.strip()
         ALERT_PATH.write_text(merged_alert + "\n", encoding="utf-8")
@@ -3110,4 +3118,4 @@ def main(include_optical_signals: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    main(include_optical_signals=True)
+    main(include_optical_signals=True, image_report=True)

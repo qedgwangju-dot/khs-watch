@@ -20,6 +20,7 @@ from time import sleep
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -123,8 +124,26 @@ def api(method, payload=None):
     token = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
     if not token:
         raise RuntimeError('HBM Telegram token missing')
-    data = urllib.parse.urlencode(payload).encode() if payload else None
-    req = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method, data=data)
+    if method == 'sendPhoto':
+        values = dict(payload or {})
+        photo = values.pop('photo', None)
+        if not isinstance(photo, bytes) or not photo.startswith(b'\x89PNG\r\n\x1a\n') or len(photo) > 9_500_000:
+            raise ValueError('invalid lead-time image bytes')
+        boundary = 'leadtime-' + uuid.uuid4().hex
+        blocks = []
+        for key, value in values.items():
+            if key not in ('chat_id', 'caption', 'parse_mode'):
+                raise ValueError('unexpected lead-time photo field')
+            blocks.extend([f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n'.encode(),
+                           str(value).encode('utf-8'), b'\r\n'])
+        blocks.extend([f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="leadtime.png"\r\nContent-Type: image/png\r\n\r\n'.encode(), photo,
+                       f'\r\n--{boundary}--\r\n'.encode()])
+        req = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method,
+                                     data=b''.join(blocks),
+                                     headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+    else:
+        data = urllib.parse.urlencode(payload).encode() if payload else None
+        req = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method, data=data)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             result = json.load(r)
@@ -367,19 +386,35 @@ def promote(candidate, before):
     return result
 
 
-def transact(repo, path, before, candidate, text, send=api):
+def transact(repo, path, before, candidate, text, send=api, photo_pages=None):
     if before.get('_delivery'):
         raise RuntimeError('pending delivery must be recovered before a new transaction: ' + path)
     candidate = promote(candidate, before)
-    if not text.strip():
+    photo_pages = photo_pages or []
+    if photo_pages and path != ROUTES['rubin'][0]:
+        raise RuntimeError('lead-time photo is only allowed on Rubin route')
+    if not text.strip() and not photo_pages:
         candidate['delivery_check'] = {'checked_at_kst': now(), 'status': 'no_message_due'}
         repo.checkpoint(path, before, candidate)
         return {'status': 'no_message_due', 'message_ids': []}
+    parts = chunks(text)
     journal = {
         'id': digest({'text': text, 'candidate': candidate}), 'status': 'queued',
-        'created_at_kst': now(), 'chunks': chunks(text), 'next_chunk': 0,
+        'created_at_kst': now(), 'chunks': parts, 'next_chunk': 0,
         'message_ids': [], 'candidate': candidate,
     }
+    if photo_pages:
+        from leadtime_photo import render, caption
+        image_jobs = {}
+        for page in photo_pages:
+            # Validate render and caption before creating the first durable send.
+            render(page)
+            caption(page)
+            idx = len(parts)
+            parts.append('<<<LEADTIME_PNG_' + str(idx) + '>>>')
+            image_jobs[str(idx)] = page
+        journal['photo_pages'] = image_jobs
+        journal['id'] = digest({'chunks': parts, 'photo_pages': image_jobs, 'candidate': candidate})
     queued = copy.deepcopy(before)
     queued['_delivery'] = journal
     repo.checkpoint(path, before, queued)
@@ -402,6 +437,21 @@ def resume_one(repo, path, state, send=api):
             or any(type(mid) is not int or mid <= 0 for mid in ids)
             or not isinstance(journal.get('candidate'), dict)):
         raise RuntimeError('invalid delivery journal; manual review required: ' + path)
+    images = journal.get('photo_pages', {})
+    if not isinstance(images, dict) or (images and path != ROUTES['rubin'][0]):
+        raise RuntimeError('invalid or out-of-scope image journal')
+    # Every marker must map to one image; reject orphaned/forged placeholders.
+    expected = {str(i) for i, part in enumerate(parts) if part == '<<<LEADTIME_PNG_' + str(i) + '>>>'}
+    if set(images) != expected or any('<<<LEADTIME_PNG_' in part and str(i) not in expected for i, part in enumerate(parts)):
+        raise RuntimeError('lead-time image journal mismatch')
+    rendered = {}
+    if images:
+        from leadtime_photo import render, caption
+        for i in range(index_start, len(parts)):
+            if str(i) in images:
+                page = images[str(i)]
+                # No send or in-flight marker until the immutable page can be rendered.
+                rendered[i] = (render(page), caption(page))
     if path == ROUTES['rubin'][0]:
         verify_rubin_recipient()
     current = copy.deepcopy(state)
@@ -412,9 +462,18 @@ def resume_one(repo, path, state, send=api):
         repo.checkpoint(path, current, moving)
         current = moving
         try:
-            result = send('sendMessage', {
-                'chat_id': os.environ.get('TELEGRAM_CHAT_ID', ''), 'text': journal['chunks'][index],
-                'parse_mode': 'HTML', 'disable_web_page_preview': 'true'})
+            if index in rendered:
+                png, desc = rendered[index]
+                result = send('sendPhoto', {
+                    'chat_id': os.environ.get('TELEGRAM_CHAT_ID', ''), 'photo': png,
+                    'caption': desc, 'parse_mode': 'HTML'})
+                if (not isinstance(result, dict) or not isinstance(result.get('photo'), list)
+                        or not any(isinstance(p, dict) and isinstance(p.get('file_id'), str) and p['file_id'] for p in result['photo'])):
+                    raise RuntimeError('Telegram acknowledgement lacks actual photo')
+            else:
+                result = send('sendMessage', {
+                    'chat_id': os.environ.get('TELEGRAM_CHAT_ID', ''), 'text': journal['chunks'][index],
+                    'parse_mode': 'HTML', 'disable_web_page_preview': 'true'})
             mid = result.get('message_id') if isinstance(result, dict) else None
             if type(mid) is not int or mid <= 0:
                 raise RuntimeError('Telegram acknowledgement lacks a usable positive message_id')
@@ -439,9 +498,13 @@ def resume_one(repo, path, state, send=api):
         current = done
     receipt = {'status': 'confirmed', 'bot_username': EXPECTED,
                'message_ids': current['_delivery']['message_ids'], 'confirmed_at_kst': now(),
-               'payload_hash': digest(journal['chunks'])}
+               'payload_hash': digest({'chunks': journal['chunks'], 'photo_pages': images}) if images else digest(journal['chunks'])}
     if path in PRODUCTION_STATE_PATHS:
         receipt['all_message_chat_ids_verified'] = index_start == 0
+    if images:
+        receipt['leadtime_photo_message_ids'] = [receipt['message_ids'][i] for i in range(len(parts)) if str(i) in images]
+        receipt['leadtime_photo_pages'] = len(images)
+        print('leadtime_photo_delivery_confirmed=true pages=' + str(len(images)))
     final = promote(journal['candidate'], current)
     final['last_successful_delivery_kst'] = receipt['confirmed_at_kst']
     final['telegram_message_ids'] = receipt['message_ids']
@@ -466,6 +529,9 @@ def begin():
         # Never let a previous local attempt authorize a new collection.
         baseline.unlink(missing_ok=True)
         (OUT / (name + '_hbm_delivery_receipt.json')).unlink(missing_ok=True)
+        if name == 'rubin':
+            from leadtime_photo import REPORT_FILE
+            (OUT / REPORT_FILE).unlink(missing_ok=True)
         (ROOT / alert).unlink(missing_ok=True)
         if pending:
             (ROOT / pending).unlink(missing_ok=True)
@@ -523,8 +589,24 @@ def finish(name):
         validate_rubin_hybrid_notification(text)
         validate_rubin_nvhbm_foundry_notification(text)
         verify_rubin_recipient()
-    guard({'state': candidate, 'text': text})
-    receipt = transact(Repository(), path, before, candidate, text)
+    pages = []
+    if name == 'rubin':
+        from leadtime_photo import REPORT_FILE, valid_spec, prepare_pages
+        sidecar = OUT / REPORT_FILE
+        if sidecar.exists():
+            spec = read(sidecar)
+            if not valid_spec(spec, candidate.get('ai_component_leadtime') or {}):
+                raise RuntimeError('lead-time report does not match pending snapshot')
+            guard({'leadtime_report': spec})
+            notice = currency_krw_guard.enforce_text(spec['notice'], hbm_mode=True)
+            currency_krw_guard.validate_text(notice, hbm_mode=True)
+            pages = prepare_pages(spec, notice)
+            # Keep images available as normal run artifacts without changing delivery state.
+            from leadtime_photo import render
+            for page in pages:
+                (OUT / ('leadtime_report_' + str(page['page']) + '.png')).write_bytes(render(page))
+    guard({'state': candidate, 'text': text, 'leadtime_pages': pages})
+    receipt = transact(Repository(), path, before, candidate, text, photo_pages=pages) if pages else transact(Repository(), path, before, candidate, text)
     write(OUT / (name + '_hbm_delivery_receipt.json'), receipt)
     print(name + '_hbm_delivery_status=' + receipt['status'] + ' message_ids=' + str(receipt.get('message_ids', [])))
     return receipt

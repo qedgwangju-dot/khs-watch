@@ -82,11 +82,22 @@ class ActualRun1080CurrencyRegression(unittest.TestCase):
             if isinstance(node, ast.Assign)
             and any(isinstance(target, ast.Name) and target.id == "REPORTS" for target in node.targets)
         )
-        report = next(
-            item for item in ast.literal_eval(report_node)
-            if item["key"] == "20261118_trendforce_roadshow_hbm4_per_gb_price"
-        )
-        original = "\n".join(html.escape(fact) for fact in report["facts"])
+        # Other REPORTS entries now legitimately reference named constants.
+        # Locate the exact historical literal key, then evaluate only its facts.
+        # Preserve every original currency assertion; do not execute the module.
+        matches = []
+        for item in report_node.elts:
+            if not isinstance(item, ast.Dict):
+                continue
+            fields = {k.value: v for k, v in zip(item.keys, item.values)
+                      if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+            key = fields.get("key")
+            if isinstance(key, ast.Constant) and key.value == "20261118_trendforce_roadshow_hbm4_per_gb_price":
+                matches.append(fields["facts"])
+        self.assertEqual(len(matches), 1)
+        facts = ast.literal_eval(matches[0])
+        self.assertTrue(facts and all(isinstance(fact, str) for fact in facts))
+        original = "\n".join(html.escape(fact) for fact in facts)
         converted = guard.enforce_text(original, hbm_mode=True)
         self.assertEqual(converted, original)
         self.assertIn("2.05달러(약 2,733원) 이상", converted)
