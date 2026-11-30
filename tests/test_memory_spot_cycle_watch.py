@@ -1684,6 +1684,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         prior[w.JPM_CYCLE_STATE_KEY] = {"event_id": w.JPM_CYCLE_EVENT_ID}
         prior[w.BOFA_NOV27_STATE_KEY] = {"event_id": w.BOFA_NOV27_EVENT_ID, "confirmed_dram_revenue_usd_bn": None}
         prior[w.NOMURA_NOV27_STATE_KEY] = {"event_id": w.NOMURA_NOV27_EVENT_ID}
+        prior[w.EXPORT_PV_STATE_KEY] = {"event_id": "kr-semiconductor-price-volume:2026-10", "month": "2026-10"}
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             with patch.object(w, "load_state", return_value=prior), \
@@ -1699,6 +1700,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertEqual(staged[w.JPM_CYCLE_STATE_KEY], prior[w.JPM_CYCLE_STATE_KEY])
                 self.assertEqual(staged[w.BOFA_NOV27_STATE_KEY], prior[w.BOFA_NOV27_STATE_KEY])
                 self.assertEqual(staged[w.NOMURA_NOV27_STATE_KEY], prior[w.NOMURA_NOV27_STATE_KEY])
+                self.assertEqual(staged[w.EXPORT_PV_STATE_KEY], prior[w.EXPORT_PV_STATE_KEY])
                 self.assertEqual(staged.get("delivery_receipt"), prior.get("delivery_receipt"))
 
 
@@ -2021,6 +2023,87 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         self.assertEqual(converted.count("<b>"), converted.count("</b>"))
         self.assertEqual(converted.count("<a href="), converted.count("</a>"))
 
+
+    def test_export_pv_parse_same_month_arithmetic_and_scope(self):
+        def row(*cells):
+            return "<tr>"+"".join("<td>"+str(x)+"</td>" for x in cells)+"</tr>"
+        raw = ("한국은행 기준월 2026년 10월 · 관세청 기준월: 2026년 10월 "
+               "2020년 평균 = 100 · 403Y001·403Y002 · 1kg당 단가<table>"
+               +row("2026년 9월",844.0,"+259.4%","+25.1%",292.6,"+30.5%","+27.5%",250.5,"+182.0%","+1.5%",1359,"-2.4%","-3.4%")
+               +row("반도체 전체",685.8,"+264.3%","-6.4%",256.9,"+40.2%","-12.2%",267.0,"+159.8%","+6.6%","가격 주도")
+               +row("DRAMi",17.96,"+529.0%","+7.0%",224.8,"+63.0%","-3.8%","79,901","+285.9%","+11.2%","44.9%")
+               +row("HBM 등 (메모리 복합구조칩)i",12.26,"+159.8%","-18.4%",127.7,"+20.1%","-13.6%","95,961","+116.4%","-5.5%")
+               +row("플래시 메모리i",2.97,"+341.5%","-9.9%",29.9,"-21.2%","-28.7%","99,386","+459.9%","+26.4%")
+               +"</table>")
+        core, products = w._export_pv_parse(raw,"2026-10")
+        self.assertEqual(core["quantity_yoy"],40.2)
+        self.assertEqual(core["price_yoy"],159.8)
+        self.assertEqual(core["previous_price_yoy"],182.0)
+        self.assertEqual(set(products), {"8542321010","8542323000","8542321030"})
+        self.assertEqual(products["8542321030"]["quantity_yoy"],-21.2)
+        with self.assertRaises(ValueError):
+            w._export_pv_parse(raw,"2026-11")
+        with self.assertRaises(ValueError):
+            w._export_pv_parse(raw.replace("+264.3%","+26.3%"),"2026-10")
+
+    def test_export_pv_crosscheck_exact_code_month_and_rates(self):
+        def row(*cells):
+            return "<tr>"+"".join("<td>"+str(x)+"</td>" for x in cells)+"</tr>"
+        raw = ("Korea Customs Service<table>"
+               +row("DRAM (DRAM) export amount HS 8542321010 · Oct 2026","23.9T","▲529.0%","▲7.0%")
+               +row("DRAM (DRAM) export price per weight HS 8542321010 · Oct 2026","106,510,549/kg","▲285.9%","▲11.2%")
+               +"</table>")
+        p = {"8542321010":{"value_yoy":529.0,"price_yoy":285.9}}
+        self.assertEqual(w._export_pv_crosscheck(raw,"2026-10",p),p)
+        self.assertEqual(w._export_pv_crosscheck(raw,"2026-11",p),{})
+        self.assertEqual(w._export_pv_crosscheck(raw.replace("285.9","28.5"),"2026-10",p),{})
+
+    def test_export_pv_ack_gated_and_independent_rss_failure(self):
+        import datetime as dt
+        import json
+        prior = {"seen":{"old":{}}, "delivery_receipt":{"status":"confirmed","message_ids":[1]},
+                 w.NOMURA_NOV27_STATE_KEY:{"event_id":w.NOMURA_NOV27_EVENT_ID}}
+        core = {"value_yoy":264.3,"value_mom":-6.4,"quantity_level":256.9,
+                "quantity_yoy":40.2,"quantity_mom":-12.2,"price_level":267,
+                "price_yoy":159.8,"price_mom":6.6}
+        now=dt.datetime(2026,11,30,13,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=prior), \
+                 patch.object(w,"_export_pv_bok_release",return_value=(w.EXPORT_PV_BOK_KNOWN["2026-10"],"verified")), \
+                 patch.object(w,"_export_pv_read",return_value="test"), \
+                 patch.object(w,"_export_pv_parse",return_value=(core,{})), \
+                 patch.object(w,"_export_pv_crosscheck",return_value={}), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertTrue(w._stage_export_pv(["RSS failed"],now))
+                saved=json.loads(w.PENDING_PATH.read_text())
+                for k,v in prior.items():
+                    self.assertEqual(saved[k],v)
+                self.assertEqual(saved[w.EXPORT_PV_STATE_KEY]["month"],"2026-10")
+                self.assertNotIn("product_event_id",saved[w.EXPORT_PV_STATE_KEY])
+                self.assertIn(w.EXPORT_PV_HEADER,w.ALERT_PATH.read_text())
+                self.assertIn("원 첨부표/API 수치 직접 대조 전",w.ALERT_PATH.read_text())
+                with patch.object(w,"load_state",return_value=saved):
+                    self.assertFalse(w._stage_export_pv([],now))
+
+    def test_export_pv_missing_official_or_secondary_never_acknowledges(self):
+        import datetime as dt
+        now=dt.datetime(2026,11,30,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value={}), \
+                 patch.object(w,"_export_pv_bok_release",return_value=("","rss_access_or_parse_error:TimeoutError")), \
+                 patch.object(w,"_export_pv_read") as read, \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertFalse(w._stage_export_pv([],now))
+                read.assert_not_called()
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertFalse(w.ALERT_PATH.exists())
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2030,6 +2113,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_nov28_cycle_followups", return_value=False), \
              patch.object(w, "_stage_bofa_nov27", return_value=False), \
              patch.object(w, "_stage_nomura_nov27", return_value=False), \
+             patch.object(w, "_stage_export_pv", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)

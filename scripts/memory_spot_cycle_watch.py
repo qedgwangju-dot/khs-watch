@@ -499,6 +499,8 @@ QUERIES = [
     ("en", '(BofA OR "Bank of America") (DRAM OR memory) ("bit growth" OR "operating margin" OR "supply fulfillment" OR "downturn scenario")'),
     ("ko", '(노무라 OR 골드만삭스 OR Rubin OR 루빈) (HBM4 OR 메모리) (출하 OR 랙 OR 양산 OR 서버 단가 OR 2028)'),
     ("en", '(Nomura OR Goldman Sachs OR Rubin) (HBM4 OR memory) ("AI server shipments" OR "rack shipments" OR "server ASP" OR "heat spreader" OR "air pocket")'),
+    ("ko", '(메모리 OR DRAM OR HBM OR 반도체) (수출물량지수 OR 수출물가지수 OR 수출중량 OR 비트출하량)'),
+    ("en", '(Korea OR Taiwan) (memory OR DRAM OR HBM OR semiconductors) ("export volume" OR "export price" OR "bit shipments" OR "unit value")'),
 ]
 
 MEMORY_MARKERS = {
@@ -4397,6 +4399,8 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[BOFA_NOV27_STATE_KEY] = state[BOFA_NOV27_STATE_KEY]
     if NOMURA_NOV27_STATE_KEY in state:
         pending[NOMURA_NOV27_STATE_KEY] = state[NOMURA_NOV27_STATE_KEY]
+    if EXPORT_PV_STATE_KEY in state:
+        pending[EXPORT_PV_STATE_KEY] = state[EXPORT_PV_STATE_KEY]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -6324,6 +6328,315 @@ def _stage_nomura_nov27(source_errors: list[str], now: dt.datetime | None = None
     return True
 
 
+
+# Monthly price/volume axis. Official release identity and third-party reproductions
+# are separate evidence; customs weight is NOT company bit shipments.
+EXPORT_PV_STATE_KEY = "kr_memory_export_price_volume"
+EXPORT_PV_HEADER = "<b>[반도체 수출 가격·물량 괴리]</b>"
+EXPORT_PV_PRODUCT_HEADER = "<b>[메모리 품목별 수출 중량·단가]</b>"
+EXPORT_PV_BOK_RSS = "https://www.bok.or.kr/portal/bbs/B0000501/news.rss?menuNo=201264"
+EXPORT_PV_BOK_KNOWN = {
+    "2026-10": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?menuNo=201264&nttId=11066540",
+}
+EXPORT_PV_TABLE_URLS = (
+    "https://macrodashboard.net/semi-export",
+    "https://macro-dashboard-production-e301.up.railway.app/semi-export",
+)
+EXPORT_PV_PRODUCT_CHECK = "https://chipticker.kr/kr?hl=en"
+
+
+def _export_pv_read(url: str, limit: int = 3500000) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0",
+                                              "Accept": "text/html,application/xml,application/rss+xml,*/*"})
+    with urllib.request.urlopen(req, timeout=9) as response:
+        actual = urllib.parse.urlparse(response.geturl())
+        expected = urllib.parse.urlparse(url)
+        if actual.scheme != "https" or actual.hostname != expected.hostname or actual.path.rstrip("/") != expected.path.rstrip("/"):
+            raise ValueError("source_redirect_mismatch")
+        raw = response.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError("source_too_large")
+        return raw.decode("utf-8", errors="replace")
+
+
+def _export_pv_rows(raw: str) -> list[list[str]]:
+    from html.parser import HTMLParser
+    class Rows(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.rows = []
+            self.row = None
+            self.cell = None
+        def handle_starttag(self, tag, attrs):
+            if tag == "tr":
+                self.row, self.cell = [], None
+            elif tag in ("td", "th") and self.row is not None:
+                self.cell = []
+        def handle_data(self, data):
+            if self.cell is not None:
+                self.cell.append(data)
+        def handle_endtag(self, tag):
+            if tag in ("td", "th") and self.cell is not None and self.row is not None:
+                self.row.append(_clean(" ".join(self.cell)))
+                self.cell = None
+            elif tag == "tr" and self.row is not None:
+                if self.row:
+                    self.rows.append(self.row)
+                self.row, self.cell = None, None
+    parser = Rows()
+    parser.feed(raw)
+    return parser.rows
+
+
+def _export_pv_label(month: str) -> str:
+    return f"{month[:4]}년 {int(month[5:])}월"
+
+
+def _export_pv_prior(month: str) -> str:
+    return (dt.date.fromisoformat(month + "-01") - dt.timedelta(days=1)).strftime("%Y-%m")
+
+
+def _export_pv_num(cell: str) -> float:
+    import math
+    s = cell.replace(",", "").replace("−", "-").replace("▼", "-").replace("▲", "+")
+    s = re.sub(r"\s+", "", s).rstrip("%")
+    if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", s):
+        raise ValueError("non_numeric_cell")
+    n = float(s)
+    if not math.isfinite(n):
+        raise ValueError("non_finite_cell")
+    return n
+
+
+def _export_pv_triple(row: list[str]) -> dict:
+    # USD value, quantity/weight, USD unit value; each has level, YoY, MoM.
+    if len(row) < 10:
+        raise ValueError("short_row")
+    v = [_export_pv_num(x) for x in row[1:10]]
+    if min(v[0], v[3], v[6]) <= 0 or any(x <= -100 for x in (v[1], v[2], v[4], v[5], v[7], v[8])):
+        raise ValueError("invalid_domain")
+    for a, b, c in ((v[1], v[4], v[7]), (v[2], v[5], v[8])):
+        calc = ((1 + b / 100) * (1 + c / 100) - 1) * 100
+        if abs(calc - a) > 1.5:
+            raise ValueError("growth_identity_mismatch")
+    return {"value_level": v[0], "value_yoy": v[1], "value_mom": v[2],
+            "quantity_level": v[3], "quantity_yoy": v[4], "quantity_mom": v[5],
+            "price_level": v[6], "price_yoy": v[7], "price_mom": v[8]}
+
+
+def _export_pv_parse(raw: str, month: str) -> tuple[dict, dict]:
+    plain = _clean(raw)
+    label = _export_pv_label(month)
+    if (not re.search(r"한국은행\s*기준월\s*"+re.escape(label)+r"(?!\d)", plain)
+            or "2020년 평균 = 100" not in plain
+            or "403Y001" not in plain or "403Y002" not in plain):
+        raise ValueError("wrong_month_or_series")
+    rows = _export_pv_rows(raw)
+    semis = [row for row in rows if row[0] == "반도체 전체" and len(row) >= 10]
+    if len(semis) != 1:
+        raise ValueError("missing_or_ambiguous_semiconductor_row")
+    core = _export_pv_triple(semis[0])
+    if abs(core["value_level"] - core["quantity_level"] * core["price_level"]/100) > max(0.5, core["value_level"]*0.003):
+        raise ValueError("index_identity_mismatch")
+    # Exact preceding month only; no fallback to a noncontiguous period.
+    prior_label = _export_pv_label(_export_pv_prior(month))
+    history = [row for row in rows if row[0] == prior_label and len(row) == 13]
+    if len(history) == 1:
+        try:
+            core["previous_quantity_yoy"] = _export_pv_num(history[0][5])
+            core["previous_price_yoy"] = _export_pv_num(history[0][8])
+        except ValueError:
+            pass
+    products = {}
+    if re.search(r"관세청\s*기준월\s*:?\s*"+re.escape(label)+r"(?!\d)", plain) and "1kg당 단가" in plain:
+        labels = {"DRAM": "8542321010", "HBM 등 (메모리 복합구조칩)": "8542323000",
+                  "플래시 메모리": "8542321030", "메모리 복합부품 (MCO)": "MCO"}
+        for label_text, key in labels.items():
+            matches = [row for row in rows if re.sub(r"\s*i$", "", row[0]) == label_text and len(row) >= 10]
+            if len(matches) != 1:
+                continue
+            try:
+                product = _export_pv_triple(matches[0])
+                # USD billion / tonnes = million USD per tonne; convert to USD/kg.
+                implied = product["value_level"] * 1000000 / product["quantity_level"]
+                if abs(implied / product["price_level"] - 1) > 0.025:
+                    continue
+                products[key] = product
+            except ValueError:
+                continue
+    return core, products
+
+
+def _export_pv_bok_release(month: str) -> tuple[str, str]:
+    label = _export_pv_label(month)
+    wanted = re.compile(re.escape(label)+r"\s*수출입물가지수\s*및\s*무역지수")
+    options = []
+    failure = ""
+    try:
+        root = ET.fromstring(_export_pv_read(EXPORT_PV_BOK_RSS, 1200000))
+        if root.tag.rsplit("}", 1)[-1] != "rss":
+            raise ValueError("not_official_rss")
+        for item in root.findall(".//item"):
+            if wanted.search(_clean(item.findtext("title"))):
+                url = _clean(item.findtext("link"))
+                parsed = urllib.parse.urlparse(url)
+                if parsed.scheme == "https" and parsed.hostname == "www.bok.or.kr" and "/B0000501/view.do" in parsed.path:
+                    options.append(url)
+    except Exception as exc:
+        failure = "rss_access_or_parse_error:" + type(exc).__name__
+    if month in EXPORT_PV_BOK_KNOWN:
+        options.append(EXPORT_PV_BOK_KNOWN[month])
+    for url in dict.fromkeys(options):
+        try:
+            body = _clean(_export_pv_read(url))
+            if wanted.search(body) and "첨부파일" in body and "수출물량지수" in body:
+                return url, "official_release_page_verified_not_attachment"
+            failure = "official_release_body_mismatch"
+        except Exception as exc:
+            failure = "official_release_access_error:" + type(exc).__name__
+    return "", failure or "target_release_not_found_in_current_feed"
+
+
+def _export_pv_crosscheck(raw: str, month: str, products: dict) -> dict:
+    """Independent presentation of the same customs data, not independent raw observations."""
+    month_en = dt.date.fromisoformat(month + "-01").strftime("%b %Y")
+    if "Korea Customs Service" not in _clean(raw):
+        return {}
+    rows = _export_pv_rows(raw)
+    matched = {}
+    for hs in ("8542321010", "8542323000", "8542321030"):
+        p = products.get(hs)
+        if not p:
+            continue
+        # Verify displayed customs growth rates; never mix displayed KRW levels
+        # with the USD index. Match amount and price-per-weight rows separately.
+        candidates = [row for row in rows if hs in row[0] and month_en in row[0] and len(row) >= 4]
+        amount = [x for x in candidates if "export amount" in x[0].lower() and "per weight" not in x[0].lower()]
+        unit = [x for x in candidates if "export price per weight" in x[0].lower()]
+        try:
+            if len(amount) == len(unit) == 1 and abs(_export_pv_num(amount[0][2])-p["value_yoy"]) <= 0.15 and abs(_export_pv_num(unit[0][2])-p["price_yoy"]) <= 0.15:
+                matched[hs] = p
+        except ValueError:
+            pass
+    return matched
+
+
+def _export_pv_note(message: str) -> None:
+    print("export_price_volume=" + message)
+    if STATUS_PATH.exists():
+        with STATUS_PATH.open("a", encoding="utf-8") as f:
+            f.write("- 수출 가격·물량: " + message + "\n")
+
+
+def _export_pv_alert(month: str, core: dict, official: str, source: str, initial: bool) -> str:
+    q, p = core["quantity_yoy"], core["price_yoy"]
+    qm, pm = core["quantity_mom"], core["price_mom"]
+    lead = "가격 상승 중심" if p > max(q, 0) else ("물량 증가 중심" if q > max(p, 0) else "가격·물량 둔화 또는 혼재")
+    lines = [EXPORT_PV_HEADER, f"기준월: {_export_pv_label(month)} · 한국 반도체 전체 · 잠정",
+             "", f"<b>■ 핵심 판단: {lead}</b>",
+             f"• 달러 수출금액지수: 전년 대비 {core['value_yoy']:+.1f}% / 전월 대비 {core['value_mom']:+.1f}%",
+             f"• 수출물량지수: {core['quantity_level']:.1f} · 전년 대비 {q:+.1f}% / 전월 대비 {qm:+.1f}%",
+             f"• 역산 달러가격지수: {core['price_level']:.1f} · 전년 대비 {p:+.1f}% / 전월 대비 {pm:+.1f}%",
+             "• 지수 기준 2020년 평균=100. 가격은 동일 통계의 달러금액지수÷물량지수×100. 물량은 직접 측정한 칩·비트 출하량이 아님."]
+    if "previous_quantity_yoy" in core and "previous_price_yoy" in core:
+        lines += [f"• 전년비 전월→당월: 물량 {core['previous_quantity_yoy']:+.1f}% → {q:+.1f}%; 가격 {core['previous_price_yoy']:+.1f}% → {p:+.1f}%."]
+    if pm < 0 and qm <= 0:
+        lines += ["• 전월비 가격·물량 동반 감소: 수요 둔화 가능성. 조업일수·계절성 및 계약가·재고·기업 출하로 재확인."]
+    elif pm < 0 and qm > 0:
+        lines += ["• 전월비 가격 하락·물량 증가: 가격 정상화 또는 제품 구성 변화 가능성. 이익률과 실제 비트 수요 확인."]
+    elif pm > 0 and qm < 0:
+        lines += ["• 전월비 가격 상승·물량 감소: 단가가 매출을 지지하나 물량 약화 여부를 재고·실제 출하로 확인."]
+    if initial:
+        lines += ["", "• 제공 차트(2025년 9월=100, 2026년 10월 눈금 근사): 한국 반도체 가격 약 300·물량 약 115. 원계열·산식 미확인; 대만 집적회로 및 글로벌 메모리 비트 지표와 혼용 금지."]
+    lines += ["", "<b>추적 지표</b>", "• DRAM·NAND 기업별 비트 출하, 평균판매단가, HBM 탑재용량·제품 구성, 재고, 실제 서버 구매량. 가격 인하로 절감된 클라우드 투자비가 추가 구매로 연결되는지 확인.",
+              "• 공식 발표 페이지 확인 + 공개 재가공 표의 산식 검산. 한국은행 원 첨부표/API 수치 직접 대조 전.",
+              f'• <a href="{html.escape(official, quote=True)}">한국은행 공식 발표</a> · <a href="{html.escape(source, quote=True)}">수치 재가공 표</a>']
+    return "\n".join(lines)+"\n"
+
+
+def _export_pv_product_alert(month: str, products: dict, source: str) -> str:
+    names = {"8542321010": "DRAM", "8542323000": "HBM 등 복합구조칩", "8542321030": "플래시 메모리"}
+    lines = [EXPORT_PV_PRODUCT_HEADER, f"기준월: {_export_pv_label(month)} · 전년 대비",
+             "■ 수출액 / 중량 / 1kg당 단가 증가율", ""]
+    for key, name in names.items():
+        p = products[key]
+        lines.append(f"• {name}({key}): {p['value_yoy']:+.1f}% / {p['quantity_yoy']:+.1f}% / {p['price_yoy']:+.1f}%")
+    lines += ["", "■ 주의: 중량은 칩 수량·비트 출하와 다르며, 중량당 단가에는 고사양화·제품 구성 변화도 포함. 복합구조칩은 HBM 전용 통계가 아님.",
+              "• 두 공개 재가공 경로의 동일 품목·월·수출액/중량당 단가 증가율 대조 및 곱셈 검산. 관세청 원자료 직접 검증 전.",
+              f'• <a href="{html.escape(source, quote=True)}">품목 수출 재가공 표</a> · <a href="{EXPORT_PV_PRODUCT_CHECK}">보조 대조 자료</a>']
+    return "\n".join(lines)+"\n"
+
+
+def _stage_export_pv(source_errors: list[str], now: dt.datetime | None = None) -> bool:
+    """Supplemental monthly evidence; never fail or acknowledge unrelated feeds."""
+    now = now or dt.datetime.now(KST)
+    month = (now.date().replace(day=1) - dt.timedelta(days=1)).strftime("%Y-%m")
+    previous = load_state()
+    old = dict(previous.get(EXPORT_PV_STATE_KEY) or {})
+    if old.get("month", "") > month:
+        _export_pv_note("older_period_held")
+        return False
+    core_id = "kr-semiconductor-price-volume:" + month
+    product_id = "kr-memory-customs-weight-value:" + month
+    core_due = old.get("event_id") != core_id
+    product_due = old.get("product_event_id") != product_id
+    if not core_due and not product_due:
+        return False
+    official = old.get("official_release_url", "") if not core_due else ""
+    if not official:
+        official, status = _export_pv_bok_release(month)
+        if not official:
+            _export_pv_note(status + " (공식 미발표 확정 아님)")
+            return False
+    source, core, products = "", {}, {}
+    problems = []
+    for base in EXPORT_PV_TABLE_URLS:
+        url = base + "?m=" + month
+        try:
+            core, products = _export_pv_parse(_export_pv_read(url), month)
+            source = url
+            break
+        except Exception as exc:
+            problems.append(type(exc).__name__ + ":" + str(exc)[:70])
+    if not source:
+        _export_pv_note("secondary_data_unavailable:"+";".join(problems))
+        return False
+    matched = {}
+    if product_due:
+        try:
+            matched = _export_pv_crosscheck(_export_pv_read(EXPORT_PV_PRODUCT_CHECK), month, products)
+        except Exception as exc:
+            _export_pv_note("customs_secondary_crosscheck_access_error:" + type(exc).__name__)
+        if len(matched) != 3:
+            _export_pv_note("customs_secondary_crosscheck_incomplete; product figures held")
+    product_ready = product_due and len(matched) == 3
+    if not core_due and not product_ready:
+        return False
+    pending = dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior_alert = ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    record = dict(old)
+    parts = [prior_alert] if prior_alert else []
+    if core_due:
+        record.update({"month": month, "event_id": core_id, "official_release_url": official,
+                       "core": core, "source_url": source, "source_grade": "official_release_page_secondary_reproduced_indices",
+                       "source_scope": "Korea_all_semiconductors_not_global_memory_bit_shipments"})
+        parts.append(_export_pv_alert(month, core, official, source, not bool(old)))
+    if product_ready:
+        record.update({"product_event_id": product_id, "product_month": month, "products": matched,
+                       "product_source_url": source, "product_crosscheck_url": EXPORT_PV_PRODUCT_CHECK,
+                       "product_source_grade": "two_secondary_presentations_same_customs_upstream"})
+        parts.append(_export_pv_product_alert(month, matched, source))
+    pending[EXPORT_PV_STATE_KEY] = record
+    pending["updated_at_kst"] = now.isoformat(timespec="seconds")
+    if source_errors:
+        pending["rss_outage_note"] = "Independent export price-volume evidence only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    ALERT_PATH.write_text("\n".join(x.strip() for x in parts)+"\n", encoding="utf-8")
+    _export_pv_note(f"pending_delivery:{month}:core={core_due}:products={product_ready}")
+    return True
+
+
 def _semia_independent_chart_fallback(errors: list[str],
                                       now: dt.datetime | None = None) -> bool:
     """Send only the already-user-supplied scenario when unrelated RSS is 429.
@@ -6396,6 +6709,10 @@ def main() -> int:
     nomura_followup = (False if errors and (verified_nand_alert or verified_nand_nov19
                                             or verified_dram_nov27 or cycle_followups or bofa_followup)
                        else _stage_nomura_nov27(errors))
+    export_pv_followup = (False if errors and (verified_nand_alert or verified_nand_nov19
+                                                or verified_dram_nov27 or cycle_followups
+                                                or bofa_followup or nomura_followup)
+                          else _stage_export_pv(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -6434,6 +6751,12 @@ def main() -> int:
         new_nomura = dict(staged_doc.get(NOMURA_NOV27_STATE_KEY) or {})
         if old_nomura.get("event_id") != new_nomura.get("event_id"):
             required.append(NOMURA_NOV27_HEADER)
+        old_export_pv = dict(load_state().get(EXPORT_PV_STATE_KEY) or {})
+        new_export_pv = dict(staged_doc.get(EXPORT_PV_STATE_KEY) or {})
+        if old_export_pv.get("event_id") != new_export_pv.get("event_id"):
+            required.append(EXPORT_PV_HEADER)
+        if old_export_pv.get("product_event_id") != new_export_pv.get("product_event_id"):
+            required.append(EXPORT_PV_PRODUCT_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -6441,6 +6764,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if export_pv_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"export_pv_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if nomura_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"nomura_secondary_only_alert=true incomplete_rss_sources={len(errors)}")
