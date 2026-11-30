@@ -264,6 +264,7 @@
     "be9a18924f4d89cd8afdd411",
     "bee139756a421f80518cbc77",
     "bf897f683d51e7619f81e3f9",
+    "bfccbfa592160bc88853aa5e",
     "c02dcd5345c91c226fcb2451",
     "c1344ac7ff787ea008669ee2",
     "c18778cd0c40fe24d07df274",
@@ -319,6 +320,7 @@
     "e08da204223ec51369308f12",
     "e0cd14be8405aa0c535558dc",
     "e1a91542831b1f32e44dd911",
+    "e45fd222a9719bcab269ad81",
     "e4726c2ff3ba37a31e5aab31",
     "e515c9cb3aa19bb708cf37e7",
     "e55b12e4ef6ab319d4a2f1a3",
@@ -386,11 +388,8 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-11-30T19:35:59+09:00",
-  "errors": [
-    "ko:\"애플 폴더블\" 생산 목표 증산 출하량 힌지 수율… -> HTTPError: HTTP Error 429: Too Many Requests",
-    "en:\"iPhone Duo\" Samsung Display panel order s… -> HTTPError: HTTP Error 429: Too Many Requests"
-  ],
+  "last_scan_kst": "2026-12-01T06:35:21+09:00",
+  "errors": [],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
