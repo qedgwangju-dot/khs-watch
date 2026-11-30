@@ -1589,5 +1589,69 @@ class FcbgaEquipmentLeadTimeTests(unittest.TestCase):
         self.assertEqual(updated["observations"]["equipment"]["reported_months"],36)
 
 
+
+class UpstationProcurementTests(unittest.TestCase):
+    BODY=('2026-11-03: HGX lead times, November 2026: the 8-12 week B300 band is gone for new orders. '
+          'Suppliers said on 2026-10-16 that lead times had been 30-32 weeks since NVIDIA closed the quick-ship lane (first reported as ending in January 2027); '
+          'NVIDIA quoted about 32 weeks for B300 and 20-22 weeks for B200 on 2026-10-13. '
+          'NVIDIA has moved OEMs to about 50% upfront on GPU orders, so nothing is reserved without a deposit. '
+          '2026-11-03: Price direction: a system builder reported large B200 and B300 price increases across the industry the week of 2026-10-22, and an OEM priced Q2 2027 B300 lots slightly higher on material costs. ')
+
+    def test_exact_seed(self):
+        state,alerts=w.upstation_update({},'2026-11-30',lambda u:self.BODY)
+        self.assertEqual(len(alerts),1)
+        self.assertEqual(len(state['history']),4)
+        self.assertEqual(state['source_health']['status'],'checked')
+        self.assertIn('8~12주 → 30~32주',alerts[0])
+        self.assertIn('2027년 2분기',alerts[0])
+        self.assertIn('약 50%',alerts[0])
+        self.assertNotIn('components',state)
+        after,again=w.upstation_update(state,'2026-12-01',lambda u:self.BODY)
+        self.assertEqual(again,[])
+        self.assertEqual(after['history'],state['history'])
+
+    def test_failed_partial_recovery(self):
+        def fail(u): raise TimeoutError()
+        state,alerts=w.upstation_update({},'2026-11-30',fail)
+        self.assertFalse(alerts)
+        self.assertEqual(state['source_health']['status'],'lookup_failed')
+        state,alerts=w.upstation_update(state,'2026-11-30',lambda u:self.BODY.split('2026-11-03: Price direction:')[0])
+        self.assertEqual(len(state['history']),3)
+        self.assertEqual(state['source_health']['status'],'partial')
+        state,alerts=w.upstation_update(state,'2026-12-01',lambda u:self.BODY)
+        self.assertEqual(len(state['history']),4)
+        self.assertEqual(len(alerts),1)
+        self.assertIn('가격 상승',alerts[0])
+        self.assertNotIn('50%',alerts[0])
+
+    def test_relay_and_changed_deposit(self):
+        state,_=w.upstation_update({},'2026-11-30',lambda u:self.BODY)
+        extra='2026-12-01: NVIDIA GPU order terms: NVIDIA now requires OEMs to pay about 50% upfront on GPU orders. '
+        state,alerts=w.upstation_update(state,'2026-12-01',lambda u:self.BODY+extra)
+        self.assertFalse(alerts)
+        extra='2026-12-02: NVIDIA GPU order terms: NVIDIA now requires OEMs to pay about 60% upfront on GPU orders. '
+        changed,alerts=w.upstation_update(state,'2026-12-02',lambda u:self.BODY+extra)
+        self.assertIn('50% → 약 60%',alerts[0])
+        self.assertEqual(changed['latest']['oem_deposit']['value']['pct'],60)
+        _,alerts=w.upstation_update(changed,'2026-12-03',lambda u:self.BODY)
+        self.assertFalse(alerts)
+
+    def test_older_baseline_backfill_never_rolls_back(self):
+        later="2026-12-01: NVIDIA GPU order terms: NVIDIA now requires OEMs to pay about 60% upfront on GPU orders."
+        state,_=w.upstation_update({},"2026-12-01",lambda u:later)
+        state,alerts=w.upstation_update(state,"2026-12-02",lambda u:self.BODY+later)
+        self.assertEqual(len(state["history"]),5)
+        self.assertEqual(state["latest"]["oem_deposit"]["value"]["pct"],60)
+        self.assertIn("약 50%",alerts[0])
+
+    def test_scope_and_conflict(self):
+        body='2026-11-03: HGX lead times: Aivres asks OEMs to pay 25% upfront on GPU orders. NVIDIA has moved OEMs to about 50% upfront on GPU orders. NVIDIA has moved OEMs to about 75% upfront on GPU orders.'
+        state,alerts=w.upstation_update({},'2026-11-30',lambda u:body)
+        self.assertFalse(alerts)
+        self.assertEqual(state['source_health']['conflicts'],1)
+        body='2026-12-02: HGX lead times: NVIDIA has moved OEMs to about 50% upfront on GPU orders.'
+        self.assertFalse(w.upstation_update({},'2026-11-30',lambda u:body)[1])
+
+
 if __name__ == "__main__":
     unittest.main()

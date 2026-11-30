@@ -2525,6 +2525,124 @@ def fcbga_equipment_update(previous: dict, today: str, read_body=None, read_feed
     return record,alerts
 
 
+# Supplier-channel observations: separate from TrendForce industry/model ranges.
+UPSTATION_SOURCE = "https://ai.upstation.io/"
+UPSTATION_REQUIRED = {
+    ("nvidia_quote", "2026-10-13"), ("quick_ship", "2026-10-16"),
+    ("price_direction", "2026-10-22"), ("oem_deposit", "2026-11-03"),
+}
+
+
+def upstation_events(body: str, today: str) -> tuple[list[dict], int]:
+    low = clean_text(body).lower().translate(str.maketrans({"–":"-", "—":"-", "‑":"-"}))
+    parts = re.split(r"(?<!\d)(20\d{2}-\d{2}-\d{2})\s*:\s*", low)
+    found = {}
+    def add(kind, date, value, published):
+        if "2026-10-01" <= date <= published <= today:
+            key = (kind, date)
+            item = {"kind":kind, "date":date, "published":published, "value":value}
+            found.setdefault(key, {})[json.dumps(value, sort_keys=True)] = item
+    for i in range(1,len(parts)-1,2):
+        published, note = parts[i], parts[i+1][:3600]
+        if not "2026-10-01" <= published <= today:
+            continue
+        heading = note[:100]
+        if heading.startswith(("hgx lead times", "nvidia quick-ship", "nvidia gpu order terms")):
+            for m in re.finditer(r"nvidia quoted (?:about )?(\d{1,2}) weeks? for b300 and (\d{1,2})\s*-\s*(\d{1,2}) weeks? for b200 on (20\d{2}-\d{2}-\d{2})",note):
+                b300, lo, hi = map(int,m.groups()[:3])
+                if 1<=b300<=99 and 1<=lo<=hi<=99:
+                    add("nvidia_quote",m[4],{"B300_weeks":b300,"B200_weeks":[lo,hi]},published)
+            if ("8-12 week b300 band is gone for new orders" in note and
+                re.search(r"suppliers said on 2026-10-16 that lead times had been 30-32 weeks since nvidia closed the quick-ship lane",note)):
+                add("quick_ship","2026-10-16",{"status":"closed","prior_weeks":[8,12],"reported_weeks":[30,32]},published)
+            if re.search(r"\bnvidia (?:has )?reopened (?:the )?quick-ship lane for b300\b",note):
+                add("quick_ship",published,{"status":"reopened"},published)
+            if re.search(r"\bnvidia (?:has )?closed (?:the )?quick-ship lane for b300\b",note):
+                add("quick_ship",published,{"status":"closed"},published)
+            for m in re.finditer(r"\bnvidia (?:has moved oems to|(?:now )?requires oems to pay) (?:about |approximately )?(\d{1,3})\s*% upfront on gpu orders\b",note):
+                pct=int(m[1])
+                if 0<=pct<=100:
+                    add("oem_deposit",published,{"pct":pct,"scope":"nvidia_gpu_orders_to_oems"},published)
+        elif heading.startswith("price direction:"):
+            m=re.search(r"(?:a )?system builder reported (?:large |significant )?b200 and b300 price (increases|decreases) across the industry the week of (20\d{2}-\d{2}-\d{2})",note)
+            if m:
+                direction="up" if m[1]=="increases" else "down"
+                value={"direction":direction,"scope":"system_builder_report"}
+                if "an oem priced q2 2027 b300 lots slightly higher on material costs" in note:
+                    value["q2_2027_material_cost_quote"]=True
+                if m[2]!="2026-10-22" or value.get("q2_2027_material_cost_quote"):
+                    add("price_direction",m[2],value,published)
+    conflicts=sum(len(values)>1 for values in found.values())
+    events=[next(iter(values.values())) for values in found.values() if len(values)==1]
+    return sorted(events,key=lambda item:(item["date"],item["kind"])),conflicts
+
+
+def upstation_notice(item: dict, prior: dict | None) -> str:
+    d,v=item["date"],item["value"]
+    prefix=f"• {d}: "
+    kind=item["kind"]
+    if kind=="nvidia_quote":
+        return prefix+f'공급망 조사상 NVIDIA 견적 B300 약 {v["B300_weeks"]}주, B200 {v["B200_weeks"][0]}~{v["B200_weeks"][1]}주.'
+    if kind=="quick_ship":
+        if v.get("reported_weeks"):
+            return prefix+"공급업체는 신속 출하 경로 종료, 기존 8~12주 → 30~32주라고 설명. 당초 2027년 1월 종료 예정이라는 안내와 실제 경로 종료 보고를 구분."
+        return prefix+("B300 신속 출하 경로 재개 보도." if v["status"]=="reopened" else "B300 신속 출하 경로 종료 보도.")
+    if kind=="price_direction":
+        line=prefix+"시스템 제조업체의 B200·B300 가격 "+("상승" if v["direction"]=="up" else "하락")+" 보고; 인상률·전체 시장 평균 미공개."
+        if v.get("q2_2027_material_cost_quote"):
+            line+=" 일부 OEM 2027년 2분기 B300 출하분 원재료비 반영 상향 견적."
+        return line
+    old=prior.get("value",{}).get("pct") if prior else None
+    amount=f"약 {v['pct']}%" if old is None else f"약 {old}% → 약 {v['pct']}%"
+    return prefix+f"NVIDIA→OEM GPU 주문 선급금 {amount} (UpStation 조사, 모든 최종 고객 결제조건 아님)."
+
+
+def upstation_update(previous: dict, today: str, read_body=None) -> tuple[dict,list[str]]:
+    record=copy.deepcopy(previous or {})
+    history=copy.deepcopy(record.get("history") or {})
+    latest=copy.deepcopy(record.get("latest") or {})
+    if today<"2026-11-30":
+        return record,[]
+    read_body=read_body or optical_source_body
+    try:
+        body=read_body(UPSTATION_SOURCE)
+        if not isinstance(body,str) or not body.strip():
+            raise ValueError("empty source")
+    except Exception as exc:
+        record["source_health"]={"status":"lookup_failed","checked_date":today,"error_type":type(exc).__name__}
+        return record,[]
+    events,conflicts=upstation_events(body,today)
+    lines=[]
+    for item in events:
+        kind,date,v=item["kind"],item["date"],item["value"]
+        key=f"upstation|{kind}|{date}"
+        old=history.get(key)
+        if old:
+            if old["value"]!=v: conflicts+=1
+            continue
+        prior=latest.get(kind)
+        # Backfill missing historical facts without rolling back the newest signal.
+        if prior and date<=prior["date"]:
+            if (kind,date) in UPSTATION_REQUIRED:
+                history[key]=item
+                lines.append(upstation_notice(item,None))
+            continue
+        history[key]=item
+        latest[kind]=item
+        if not prior or prior["value"]!=v:
+            lines.append(upstation_notice(item,prior))
+    missing=sorted(f"{kind}|{date}" for kind,date in UPSTATION_REQUIRED if f"upstation|{kind}|{date}" not in history)
+    record["history"]=history
+    record["latest"]=latest
+    record["source_health"]={"status":"content_incomplete" if not events else "partial" if missing or conflicts else "checked","checked_date":today,"events_found":len(events),"missing_baseline_events":missing,"conflicts":conflicts,"source":UPSTATION_SOURCE}
+    if not lines:
+        return record,[]
+    notice=["<b>B300 조달 조건·납기 선행경보 — UpStation 날짜별 조사 보강</b>",*lines,"• 공급업체 견적·조사 기준(공식 계약조건 아님). 산업 평균/11월 25일 TrendForce 신규 주문 납기와 분리; 특정 재고·배정 물량은 더 빠를 수 있음.",f'<a href="{UPSTATION_SOURCE}">UpStation 날짜별 시장 메모</a>']
+    # The shared delivery transaction promotes the candidate history only after acknowledgement.
+    return record,["\n".join(notice)]
+
+
+
 def main(include_optical_signals: bool = False) -> None:
     now = datetime.now(ZoneInfo("Asia/Seoul"))
     state = load_json(STATE_PATH)
@@ -2923,6 +3041,12 @@ def main(include_optical_signals: bool = False) -> None:
         for block in equipment_alerts:
             notify_text = (notify_text.rstrip() + "\n\n" + block).strip() if notify_text else block
 
+    upstation_state = copy.deepcopy(previous.get("upstation_procurement_watch") or {})
+    if include_optical_signals:
+        upstation_state, upstation_alerts = upstation_update(upstation_state, now.date().isoformat())
+        for block in upstation_alerts:
+            notify_text = (notify_text.rstrip() + "\n\n" + block).strip() if notify_text else block
+
     pending["ai_component_leadtime"] = {
         "as_of": latest_as_of,
         "source": latest_source,
@@ -2951,6 +3075,7 @@ def main(include_optical_signals: bool = False) -> None:
         **({"optical_supply_capital_watch": optical_state} if optical_state else {}),
         **({"gpu_model_supply_watch": gpu_state} if gpu_state else {}),
         **({"fcbga_equipment_watch": equipment_state} if equipment_state else {}),
+        **({"upstation_procurement_watch": upstation_state} if upstation_state else {}),
         "image_verified_issue": ("weekly-radar-011-user-image-unchanged" if (
                                      latest_as_of == WEEKLY_011_IMAGE_LOCK["as_of"]
                                      and all(canonical_component(latest_components.get(name) or {})
