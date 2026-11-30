@@ -1506,6 +1506,92 @@ jobs:
           print("ai_policy_kr_efinance_law_stage_regression=PASS")
           PY
 
+      - name: Verify quantum migration timelines and source boundaries
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from unittest.mock import patch
+          from scripts.ai_safety_policy_watch import (
+              KST, MAX_AGE_HOURS, QSEC_QUERIES, QSEC_KISA_FEEDS,
+              QSEC_CATEGORY, QSEC_REFERENCES, NEWS_QUERIES,
+              qsec_stage, qsec_source, qsec_timeline, qsec_recent_references,
+              qsec_kisa_items, google_news_url, normalize, material,
+              tracked_policy_event_key, cluster_events, build_alert,
+          )
+          def row(title,source="한국인터넷진흥원",domain="https://www.kisa.or.kr/",date="2026-12-15",desc="",url=None):
+              return normalize({"kind":"news","title":title,"description":desc,
+                  "source":source,"publisher_url":domain,"url":url or domain+"test",
+                  "published_at":date+"T00:00:00+00:00"})
+          assert all(q in NEWS_QUERIES for q in QSEC_QUERIES)
+          assert "ceid=US%3Aen" in google_news_url(QSEC_QUERIES[-1])
+          assert "ceid=KR%3Ako" in google_news_url(QSEC_QUERIES[0])
+          old = row("2026년 양자내성암호 시범전환 사업 참가기업 모집 공모",date="2026-01-30")
+          assert tracked_policy_event_key(old)=="qsec_kr:pilot_2026_call"
+          assert tracked_policy_event_key(old) in QSEC_REFERENCES
+          no_completion = [
+              "2026년 양자내성암호 시범전환 사업기간 12월 15일 종료",
+              "2026년 양자내성암호 시범전환 사업 완료 예정",
+              "2026년 양자내성암호 시범전환 금융 분야 최종 검수 예정",
+              "아톤 양자내성암호 공급계약 협의",
+              "바클레이즈 양자보안 시장 전망 744억달러",
+          ]
+          for title in no_completion:
+              item=row(title)
+              assert qsec_stage(item) is None and not material(item), title
+          names={"telecom":"드림시큐리티 KREONET","finance":"케이스마텍 하나카드",
+                 "traffic":"모빌위더스 판교제로시티","defense":"대영에스텍 스마트부대",
+                 "space":"케이사인 인공위성 지상국"}
+          for sector,name in names.items():
+              a=row("2026년 양자내성암호 시범전환 "+name+" 검수 완료")
+              assert tracked_policy_event_key(a)=="qsec_kr:pilot_2026_"+sector+"_accepted", (sector,a)
+              assert tracked_policy_event_key(a) not in QSEC_REFERENCES
+              assert material(a) and a["official"]
+          report=row("2026년 양자내성암호 시범전환 하나카드 검수 완료","연합뉴스","https://www.yna.co.kr/")
+          official=row("2026년 양자내성암호 시범전환 케이스마텍 하나카드 검수 완료")
+          assert tracked_policy_event_key(report)==tracked_policy_event_key(official)
+          assert len(cluster_events([report,official]))==1 and not report["official"]
+          delay=row("2026년 양자내성암호 시범전환 금융 분야 사업기간 연장")
+          assert tracked_policy_event_key(delay)=="qsec_kr:pilot_2026_finance_delay"
+          assert len(cluster_events([official,delay]))==2
+          bad=row(official["title"],"한국인터넷진흥원","https://kisa.or.kr.spoof.example/")
+          assert not material(bad) and not bad["official"]
+          cross=row("아톤 양자내성암호 공급계약 체결","아톤","https://www.raon.com/")
+          assert not material(cross)
+          rss=row(official["title"],url="https://news.google.com/rss/articles/placeholder")
+          assert material(rss) and not rss["official"]
+          key=row("국정원 양자보안 암호키 관리 가이드라인 공개","국정원","https://nis.go.kr/")
+          both=row("국정원 암호 안전성 기준·양자내성암호 전환 가이드북 확정","국정원","https://nis.go.kr/")
+          assert tracked_policy_event_key(key)=="qsec_kr:key_management_published"
+          assert tracked_policy_event_key(both)=="qsec_kr:guidance_final"
+          cutoff=dt.datetime(2026,12,16,tzinfo=KST)
+          tl=qsec_timeline(cutoff,{},False)
+          assert "미확인" in tl["pilot_projects"]["finance"]["status"]
+          assert "조회 제한" in qsec_timeline(cutoff,{},True)["pilot_program_result"]
+          tl=qsec_timeline(cutoff,{tracked_policy_event_key(official):{"status":"issuer_official"}},False)
+          assert "공식 게시" in tl["pilot_projects"]["finance"]["status"]
+          assert "미확인" in tl["pilot_projects"]["space"]["status"]
+          assert "미확인" in tl["pilot_program_result"]
+          now=dt.datetime(2026,11,30,9,tzinfo=dt.timezone.utc)
+          refs=qsec_recent_references(now)
+          assert len(refs)==2 and all(material(normalize(x)) for x in refs)
+          assert all(tracked_policy_event_key(normalize(x)) not in QSEC_REFERENCES for x in refs)
+          assert not qsec_recent_references(now+dt.timedelta(hours=MAX_AGE_HOURS+1))
+          feed=b'<rss><channel><item><title>Other news</title><link>https://www.kisa.or.kr/402/form?postSeq=123</link><pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate></item></channel></rss>'
+          errs=[]
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=feed):
+              items,success=qsec_kisa_items(now,errs)
+          assert success==len(QSEC_KISA_FEEDS) and not errs and not items
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=TimeoutError("synthetic source outage")):
+              items,success=qsec_kisa_items(now,errs)
+          assert success==0 and len(errs)==len(QSEC_KISA_FEEDS)
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value=official["title"]):
+              _,body=build_alert([[official]],cutoff)
+          assert "12/15" in body and "2031" in body and "45억원" in body and "케이스마텍" in body
+          print("ai_policy_quantum_timeline_regression=PASS")
+          PY
+
       - name: Run live policy watch
         run: |
           rm -f out/ai_safety_policy_watch_alert_title.txt out/ai_safety_policy_watch_alert.html out/ai_safety_policy_watch_telegram_confirmed.json
