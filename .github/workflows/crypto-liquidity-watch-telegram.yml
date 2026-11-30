@@ -786,6 +786,14 @@ jobs:
         if: hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
         continue-on-error: true
         run: |
+          for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py tests/test_crypto_etf_flow_chart.py; do
+            expected="$(git rev-parse "${GITHUB_SHA}:$file")"
+            observed="$(git rev-parse "HEAD:$file")"
+            if [ "$expected" != "$observed" ]; then
+              echo "Chart implementation changed after checkout; image delivery held."
+              exit 1
+            fi
+          done
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-nanum
           python -m pip install 'matplotlib==3.11.2'
