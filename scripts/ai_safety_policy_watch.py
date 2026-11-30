@@ -712,6 +712,7 @@ def google_news_url(query: str) -> str:
             "GPT-6.1 Astra", "OpenAI\" \"ChatGPT",
             "OpenAI\" \"security infrastructure",
         ))
+        or query in QSEC_QUERIES[6:]
         or ("SoftBank" in query and "Allied Universal" in query)
         or ("Anthropic" in query and (
             "AI safety bill" in query or "frontier AI" in query and "bill" in query
@@ -2067,6 +2068,290 @@ def kr_finance_security_issuer(item: dict) -> bool:
         "대한민국 전자관보", "전자관보", "대한민국 정책브리핑", "정책브리핑",
     }
 
+# Quantum migration monitoring belongs only to the policy watcher.
+QSEC_CATEGORY = "양자보안 전환·정책·조달·상용화"
+QSEC_QUERIES = [
+    '("양자내성암호" OR "양자보안체계") (국정원 OR 과기정통부 OR KISA OR 조달청) (지침 OR 가이드라인 OR 입찰 OR 예산 OR 시행 OR 완료)',
+    'site:nis.go.kr ("양자" OR "암호") ("전환" OR "관리 지침" OR "사용기준" OR "가이드라인")',
+    'site:ncsc.go.kr ("양자내성암호" OR "암호 키 관리" OR "암호 안전성 기준")',
+    '("양자내성암호" OR "PQC") ("시범전환" OR "본사업" OR "전환 지원") (선정 OR 협약 OR 완료 OR 검수 OR 연장 OR 조달 OR 공고)',
+    '("양자내성암호" OR "양자암호" OR "암호자산") (드림시큐리티 OR 케이스마텍 OR 모빌위더스 OR 대영에스텍 OR 케이사인 OR 아톤 OR 라온시큐어 OR 아이씨티케이 OR 엑스게이트) (계약 OR 검증 OR 공급 OR 수주 OR 매출 OR 완료)',
+    '("양자암호" OR "양자내성암호") (SK텔레콤 OR SK브로드밴드 OR KT OR 삼성전자 OR 코위버 OR 한국첨단소재 OR 케이씨에스 OR 우리로) (구축 OR 계약 OR 납품 OR 상용화 OR 인증)',
+    '("post-quantum cryptography" OR "quantum-safe") (NIST OR NCSC OR "European Commission" OR "Quantum Act" OR "Bank of England") (migration OR deadline OR procurement OR guidance OR regulation)',
+    '("post-quantum cryptography" OR PQC OR "crypto agility") (Google OR Microsoft OR Cisco OR DigiCert OR "Palo Alto Networks" OR IBM OR Cloudflare) (deployment OR contract OR certification OR migration)',
+    '("quantum key distribution" OR QKD OR "post-quantum cryptography") (government OR bank OR telecom OR "ID Quantique") ("contract awarded" OR procurement OR deployment OR certification)',
+]
+QSEC_KISA_FEEDS = (
+    "https://www.kisa.or.kr/rss/401",
+    "https://www.kisa.or.kr/rss/402",
+    "https://www.kisa.or.kr/rss/403",
+)
+QSEC_PILOTS = {
+    "telecom": ("통신", "드림시큐리티", "국가과학기술연구망(KREONET)"),
+    "finance": ("금융", "케이스마텍", "하나카드 결제 인프라"),
+    "traffic": ("교통", "모빌위더스", "판교제로시티 지능형 교통 시스템"),
+    "defense": ("국방", "대영에스텍", "스마트부대 통합플랫폼"),
+    "space": ("우주", "케이사인", "인공위성·지상국 통신"),
+}
+QSEC_REFERENCES = {
+    "qsec_kr:pilot_2026_call": {"source_url":"https://www.kisa.or.kr/401/form?postSeq=3592","status":"historical_reference_not_delivery: Jan 30 2026; 45억원, 5개 분야 각 최대 9억원, 사업기간 12월 15일까지"},
+    "qsec_kr:pilot_2026_selected": {"source_url":"https://eiec.kdi.re.kr/policy/materialView.do?num=280593","status":"historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"},
+    "qsec_kr:law_2026_promulgated": {"source_url":"https://www.law.go.kr/LSW/lsInfoP.do?efYd=20261120&lsiSeq=286075","status":"historical_reference_not_delivery: May 19 promulgation of Act 21649"},
+    "qsec_kr:law_2026_effective": {"source_url":"https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=286703","status":"historical_reference_not_delivery: Art 18-2 effective Nov 20; conditional agency obligations and possible financial support"},
+    "qsec_kr:target_2031": {"source_url":"https://nis.go.kr/CM/1_4/view.do?seq=433","status":"historical_reference_not_delivery: Nov 16 critical systems 2035 to 2031 target"},
+    "qsec_kr:guidance_draft": {"source_url":"https://nis.go.kr/CM/1_4/view.do?seq=433","status":"historical_reference_not_delivery: Nov 16 drafts, final H1 2027; key management guideline by year end is a plan"},
+    "qsec_us:nist_8547_final": {"source_url":"https://csrc.nist.gov/pubs/ir/8547/final","status":"historical_reference_not_delivery: Oct 27 final NIST IR 8547"},
+    "qsec_eu:roadmap_2025": {"source_url":"https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography","status":"historical_reference_not_delivery: 2025 roadmap, not binding Quantum Act"},
+    "qsec_google:target_2029": {"source_url":"https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/","status":"historical_reference_not_delivery: 2029 target, not completion"},
+    "qsec_microsoft:target_2029": {"source_url":"https://www.microsoft.com/en-us/security/blog/2026/07/10/securing-our-future-july-2026-progress-report-on-microsofts-secure-future-initiative/","status":"historical_reference_not_delivery: 2029 target, not completion"},
+}
+# Per-project selection is old; later acceptance/completion is NOT a baseline.
+for _sector in QSEC_PILOTS:
+    QSEC_REFERENCES[f"qsec_kr:pilot_2026_{_sector}_selected"] = dict(QSEC_REFERENCES["qsec_kr:pilot_2026_selected"])
+
+QSEC_PUBLISHERS = (
+    (("nis.go.kr","ncsc.go.kr"), ("국정원","국가정보원","국가사이버안보센터","nis","ncsc"), True),
+    (("kisa.or.kr","kisa.kr"), ("kisa","한국인터넷진흥원"), True),
+    (("msit.go.kr",), ("과기정통부","과학기술정보통신부","msit"), True),
+    (("law.go.kr","moleg.go.kr"), ("법제처","국가법령정보센터"), True),
+    (("g2b.go.kr","pps.go.kr"), ("나라장터","조달청"), True),
+    (("eiec.kdi.re.kr","korea.kr"), ("kdi","경제정책자료","정책브리핑","과학기술정보통신부"), True),
+    (("iitp.kr","kisti.re.kr","kisa.or.kr","fsc.go.kr","fss.or.kr","fsec.or.kr"), ("iitp","정보통신기획평가원","한국과학기술정보연구원","kisti","금융위원회","금융감독원","금융보안원"), True),
+    (("nist.gov",), ("nist","national institute of standards"), True),
+    (("ncsc.gov.uk",), ("ncsc","national cyber security centre"), True),
+    (("europa.eu",), ("european commission","european union","european parliament","council of the","shaping europe","유럽연합"), True),
+    (("bankofengland.co.uk",), ("bank of england","영란은행"), True),
+    (("google.com","blog.google"), ("google","the keyword"), True),
+    (("microsoft.com",), ("microsoft",), True),
+    (("cisco.com","digicert.com","paloaltonetworks.com","ibm.com","cloudflare.com","ionq.com","idquantique.com"), ("cisco","digicert","palo alto","ibm","cloudflare","ionq","id quantique"), True),
+    (("atoncorp.com","raon.com","ictk.com","dreamsecurity.com","ksign.com","axgate.com","skttelecom.com","sktelecom.com","kt.com","samsung.com"), ("아톤","aton","라온","raon","아이씨티케이","ictk","드림시큐리티","dreamsecurity","케이사인","ksign","엑스게이트","axgate","sk텔레콤","sk telecom","kt","삼성전자","samsung"), True),
+    (("dart.fss.or.kr","kind.krx.co.kr"), ("dart","kind","금융감독원","한국거래소"), True),
+    (("yna.co.kr","etnews.com","newsis.com","news1.kr","mt.co.kr","mk.co.kr","hankyung.com","sedaily.com","edaily.co.kr","chosunbiz.com","inews24.com","ddaily.co.kr","boannews.com","thelec.kr"), ("연합뉴스","yonhap","전자신문","etnews","뉴시스","newsis","뉴스1","머니투데이","매일경제","한국경제","서울경제","이데일리","조선비즈","아이뉴스24","디지털데일리","보안뉴스","디일렉"), False),
+    (("reuters.com","bloomberg.com","ft.com","wsj.com","apnews.com","theinformation.com","securityweek.com","theregister.com","techcrunch.com","wired.com","cnbc.com"), ("reuters","bloomberg","financial times","wall street journal","associated press","ap news","the information","securityweek","the register","techcrunch","wired","cnbc"), False),
+)
+QSEC_COMPANIES = (
+    ("아톤", ("아톤","aton")), ("라온시큐어", ("라온시큐어","raonsecure")),
+    ("아이씨티케이", ("아이씨티케이","ictk")), ("드림시큐리티", ("드림시큐리티","dreamsecurity")),
+    ("케이스마텍", ("케이스마텍","ksmartech")), ("모빌위더스", ("모빌위더스",)),
+    ("대영에스텍", ("대영에스텍",)), ("케이사인", ("케이사인","ksign")),
+    ("엑스게이트", ("엑스게이트","axgate")), ("SK텔레콤", ("sk텔레콤","sk telecom")),
+    ("SK브로드밴드", ("sk브로드밴드","sk broadband")), ("KT", ("kt","케이티")),
+    ("삼성전자", ("삼성전자","samsung electronics")), ("코위버", ("코위버",)),
+    ("한국첨단소재", ("한국첨단소재",)), ("케이씨에스", ("케이씨에스",)),
+    ("우리로", ("우리로",)), ("큐에스아이", ("큐에스아이",)),
+    ("Google", ("google","구글")), ("Microsoft", ("microsoft","마이크로소프트")),
+    ("Cisco", ("cisco","시스코")), ("DigiCert", ("digicert","디지서트")),
+    ("Palo Alto Networks", ("palo alto","팔로알토")), ("IBM", ("ibm",)),
+    ("Cloudflare", ("cloudflare","클라우드플레어")), ("IonQ", ("ionq","아이온큐")),
+    ("ID Quantique", ("id quantique","id퀀티크","id quantique")),
+)
+def qsec_topic(item: dict) -> bool:
+    title = str(item.get("title") or "").lower()
+    return (any(t in title for t in ("양자내성암호","양자보안","양자암호","양자키분배","암호 키 관리","암호키 관리","암호 안전성 기준","양자기술산업법","post-quantum cryptograph","post quantum cryptograph","quantum-safe","quantum resistant cryptograph","quantum-resistant cryptograph","quantum key distribution","crypto-agility","cryptographic inventory","quantum act"))
+            or bool(re.search(r"\b(?:pqc|qkd|nist ir 8547)\b",title)))
+
+def qsec_source(item: dict) -> tuple[bool,bool]:
+    """Return authenticated publisher; official direct URL only, not opaque RSS proxy."""
+    label = str(item.get("source") or "").strip().lower()
+    def host(url):
+        try:
+            return (urllib.parse.urlsplit(str(url or "")).hostname or "").lower()
+        except ValueError:
+            return ""
+    direct = host(item.get("url"))
+    publisher = host(item.get("publisher_url")) or direct
+    for domains, aliases, issuer in QSEC_PUBLISHERS:
+        domain_ok = lambda h: any(h == d or h.endswith("."+d) for d in domains)
+        if domain_ok(publisher) and any(a in label for a in aliases) and (domain_ok(direct) or direct == "news.google.com"):
+            # KISA RSS is official publication metadata, not an attachment read.
+            return True, bool(issuer and domain_ok(direct))
+    return False,False
+
+def qsec_stage(item: dict) -> tuple[str,str] | None:
+    if not qsec_topic(item):
+        return None
+    title = str(item.get("title") or "").lower()
+    detail = str(item.get("description") or "").lower()
+    both = title+" "+detail
+    compact = re.sub(r"\s+","",title)
+    # Research cost estimates, share-price stories and generic forecasts are not events.
+    if any(x in title for x in ("바클레이즈","barclays","특징주","상한가","급등","stock surge","market size","시장 전망","관련주")):
+        return None
+    if any(x in compact for x in ("완료예정","완료목표","완료계획","검수예정","시행예정","확정예정","공개예정","도입예정","계약예정","선정예정","완료할","검토중","완료여부","미완료","완료못","미선정","미체결")):
+        return None
+    if re.search(r"\b(?:plans to|aims to|could|may|expected to|proposes to)\s+(?:complete|deploy|sign|implement|award|certify)\b", title):
+        return None
+    year_match = re.search(r"\b(20\d{2})\s*년?\s*(?:양자내성암호|pqc|post.quantum)",title)
+    date = str(item.get("published_at") or "")
+    year = year_match.group(1) if year_match else date[:4]
+    if not re.fullmatch(r"20\d{2}",year):
+        return None
+    # Named government milestones, distinct from private deployment.
+    kr = any(t in both for t in ("국정원","국가정보원","국가사이버안보센터","과기정통부","과학기술정보통신부","한국인터넷진흥원","kisa","나라장터","조달청","양자기술산업법","양자보안체계"))
+    if "양자기술산업법" in title or ("제18조의2" in compact and "양자" in title):
+        if any(t in title for t in ("공포","시행")):
+            stage = "effective" if "시행" in title else "promulgated"
+            return "qsec_kr", f"law_{year}_{stage}"
+    if "2031" in title and any(t in title for t in ("앞당","단축","목표","전환")) and kr:
+        return "qsec_kr","target_2031"
+    if kr and any(t in title for t in ("암호키 관리","암호 키 관리","암호키관리")) and any(t in title for t in ("공개","발간","배포","확정")):
+        return "qsec_kr","key_management_draft" if "초안" in title else "key_management_published"
+    if kr and any(t in title for t in ("암호 안전성 기준","암호 사용기준","양자내성암호 전환 가이드북","양자내성암호 전환 지침","양자내성암호 기술지침")):
+        if "초안" in title or "제시" in title:
+            return "qsec_kr","guidance_draft"
+        if any(t in title for t in ("확정","최종","배포","발간")):
+            if "암호 안전성 기준" in title and not any(t in title for t in ("전환 가이드북","전환 지침")):
+                return "qsec_kr","safety_standard_final"
+            if "가이드북" in title or "전환 지침" in title or "기술지침" in title:
+                return "qsec_kr","migration_guidance_final"
+            return "qsec_kr","guidance_final"
+    if any(t in title for t in ("시범전환","시범 전환","시범사업","시범 전환사업")):
+        matches = [k for k,(field,lead,target) in QSEC_PILOTS.items() if lead in title or field in title or target.split("(")[0] in title]
+        scope = matches[0]+"_" if len(matches)==1 else ""
+        if any(t in title for t in ("연장","지연","일정 변경","기간 변경","중단","취소")):
+            return "qsec_kr",f"pilot_{year}_{scope}delay"
+        if any(t in title for t in ("검수 완료","검수완료","최종평가 통과","최종 검수")):
+            return "qsec_kr",f"pilot_{year}_{scope}accepted"
+        if any(t in title for t in ("완료","성과 발표","최종 결과","결과 발표","사업 종료")) and not any(t in title for t in ("예정","목표","계획","검토","종료 예정","사업기간")):
+            return "qsec_kr",f"pilot_{year}_{scope}completed"
+        if any(t in title for t in ("최종 선정","선정","협약 체결","본격 착수","착수")):
+            return "qsec_kr",f"pilot_{year}_{scope}selected"
+        if any(t in title for t in ("모집 공고","모집","공모","사업 공고")):
+            return "qsec_kr",f"pilot_{year}_call"
+        return None
+    if kr and any(t in title for t in ("본사업","전환 지원","암호체계 전환","양자보안체계 구축","양자내성암호")):
+        if any(t in title for t in ("낙찰","사업자 선정","계약 체결","수주")):
+            stage="procurement_award"
+        elif any(t in title for t in ("입찰공고","입찰 공고","사업 공고","예산 확정","예산 편성","지원사업 공모")):
+            stage="procurement_tender"
+        elif any(t in title for t in ("구축계획","이행계획","전환계획")) and any(t in title for t in ("수립","확정","시행","제출")):
+            stage="implementation_plan"
+        elif any(t in title for t in ("완료","검수","운영 개시")):
+            stage="implementation_completed"
+        else:
+            stage=""
+        if stage:
+            # Unknown future project identity is kept distinct by exact normalized headline.
+            signature=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:12]
+            return "qsec_kr",f"{stage}_{year}_{signature}"
+    if "quantum act" in title:
+        if any(t in title for t in ("proposal","proposes","proposed","제안")):
+            return "qsec_eu","quantum_act_proposal_20261125"
+        if any(t in title for t in ("enters into force","adopted","passed","공포","시행")):
+            return "qsec_eu","quantum_act_adopted" if "enters into force" not in title else "quantum_act_effective"
+    if "8547" in both and "nist" in both and any(t in title for t in ("final","최종","transition to")):
+        return "qsec_us","nist_8547_final"
+    if ("bank of england" in both or "영란은행" in both) and any(t in both for t in ("financial stability report","금융안정보고서")) and ("november 2026" in both or date.startswith("2026-11")):
+        return "qsec_uk","boe_fsr_quantum_20261126"
+    if "roadmap" in title and "eu" in both and "2025" in both:
+        return "qsec_eu","roadmap_2025"
+    for family, aliases in (("qsec_google",("google","구글")),("qsec_microsoft",("microsoft","마이크로소프트"))):
+        if any(t in title for t in aliases) and "2029" in title and any(t in title for t in ("target","deadline","timeline","goal","목표","앞당")):
+            return family,"target_2029"
+    # A named company's actual commercial milestones. Never a permanent one-key
+    # per company: separate announcements have separate identities.
+    names=[name for name, aliases in QSEC_COMPANIES if any((re.search(r"\b"+re.escape(a)+r"\b",title) if a.isascii() and len(a)<4 else a in title) for a in aliases)]
+    if names:
+        actions=(
+            ("contract",("공급계약","계약 체결","수주","signed contract","contract signed","awarded contract")),
+            ("certification",("인증 획득","인증 취득","검증 통과","fips validation","certified","certification granted")),
+            ("delivery",("납품 완료","검수 완료","운영 개시","구축 완료","deployed in production","migration completed")),
+            ("revenue",("매출 인식","수주잔고","실적 공개","revenue disclosed","recognized revenue")),
+            ("pilot",("고객 검증","기술 검증","실증 착수","실증 완료","pilot deployment","completed pilot")),
+            ("launch",("상용 출시","정식 출시","상용화 완료","양산 개시","generally available","commercial launch")),
+            ("cooperation",("업무협약","공동개발","협약 체결","joint development","partnership signed")),
+        )
+        for stage, terms in actions:
+            if any(t in title for t in terms):
+                actor=sorted(set(names))[0]
+                signature=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:12]
+                return "qsec_company_"+actor,f"{stage}_{year}_{signature}"
+    return None
+
+def qsec_recent_references(now: dt.datetime) -> list[dict]:
+    # Primary releases already independently identified in the current research.
+    # Ordinary 168-hour lookback and delivery gate apply; not pre-acknowledged.
+    rows = [
+        ("2026-11-25","European Commission","https://digital-strategy.ec.europa.eu/en/library/proposal-quantum-act","EU proposal for a Quantum Act: post-quantum cryptography procurement","Proposal only; certain public procurement procedures six months after future entry into force, scope through implementing acts."),
+        ("2026-11-26","Bank of England","https://www.bankofengland.co.uk/financial-stability-report/2026/november-2026","Bank of England November 2026 Financial Stability Report: quantum-resistant cryptography","Risk assessment, not new binding law; UK guidance 2028 inventory and planning, 2031 high-priority, 2035 other systems."),
+    ]
+    out=[]
+    for day,source,url,title,desc in rows:
+        published=dt.datetime.fromisoformat(day).replace(tzinfo=UTC)
+        if dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+            out.append({"kind":"official","query":"verified dated quantum policy reference","source":source,"publisher_url":url,"url":url,"title":title,"description":desc,"published_at":published.isoformat()})
+    return out
+
+def qsec_kisa_items(now: dt.datetime, errors: list[str]) -> tuple[list[dict],int]:
+    """Official KISA RSS, independent of Google indexing. Failed feeds stay gaps."""
+    out=[]; succeeded=0
+    for feed in QSEC_KISA_FEEDS:
+        try:
+            root=ET.fromstring(fetch_bytes(feed,timeout=8))
+            if root.tag.lower().split("}")[-1] != "rss" or root.find("channel") is None:
+                raise ValueError("not a valid RSS channel")
+            for row in root.findall(".//item"):
+                title=strip_html(row.findtext("title") or "")
+                desc=strip_html(row.findtext("description") or "")
+                url=(row.findtext("link") or "").strip()
+                candidate={"kind":"official","query":"KISA direct RSS","source":"한국인터넷진흥원","publisher_url":feed,"url":urllib.parse.urljoin(feed,url),"title":title,"description":desc}
+                if not qsec_topic(candidate):
+                    continue
+                published=parse_pubdate(row.findtext("pubDate"))
+                if not published:
+                    errors.append("양자보안 KISA RSS: 날짜 없는 관련 항목; 게시일 확인 필요")
+                    continue
+                if not dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+                    continue
+                candidate["published_at"]=published.isoformat()
+                if not qsec_source(candidate)[0]:
+                    errors.append("양자보안 KISA RSS: 공식 게시 링크 검증 실패")
+                    continue
+                out.append(candidate)
+            succeeded+=1
+        except Exception as exc:
+            errors.append(f"양자보안 KISA RSS 실패: {feed.rsplit('/',1)[-1]} / {type(exc).__name__}: {exc}")
+    return out,succeeded
+
+def qsec_timeline(now: dt.datetime, tracked: dict, incomplete: bool) -> dict:
+    # Dates are planning references, never artificial completion triggers.
+    today=now.astimezone(KST).date()
+    def status(due, keys):
+        hits=[tracked[k] for k in keys if k in tracked]
+        if hits:
+            return "공식 발표 기록" if any(v.get("status")=="issuer_official" for v in hits) else "보도 확인·공식 결과 추가 검증"
+        if incomplete:
+            return "조회 제한·발표 여부 미확인"
+        return "기한 경과·완료 여부 미확인" if today>dt.date.fromisoformat(due) else "예정·확인 전"
+    sectors={}
+    for sector,(field,lead,target) in QSEC_PILOTS.items():
+        prefix=f"qsec_kr:pilot_2026_{sector}_"
+        sectors[sector]={"field":field,"lead":lead,"target":target,"deadline":"2026-12-15","status":status("2026-12-15",[prefix+"accepted",prefix+"completed"]),"delay_reported":prefix+"delay" in tracked}
+    return {
+        "as_of_kst":today.isoformat(),"funding":"45억원(5개 과제별 최대 9억원)",
+        "original_timeline":{"law_promulgated":"2026-05-19","target_accelerated":"2026-11-16","law_effective":"2026-11-20","critical_systems_target":"2031 (prior 2035)"},
+        "pilot_projects":sectors,
+        "pilot_program_result":status("2026-12-15",["qsec_kr:pilot_2026_accepted","qsec_kr:pilot_2026_completed"]),
+        "key_management":{"target":"2026년 말","status":status("2026-12-31",["qsec_kr:key_management_published"])},
+        "safety_standard":{"target":"2027년 상반기","status":status("2027-06-30",["qsec_kr:safety_standard_final","qsec_kr:guidance_final"])},
+        "migration_guidance":{"target":"2027년 상반기","status":status("2027-06-30",["qsec_kr:migration_guidance_final","qsec_kr:guidance_final"])},
+    }
+
+def qsec_label(stage: tuple[str,str]) -> str:
+    k=stage[1]
+    if k=="quantum_act_proposal_20261125":
+        return "EU 양자법안 제안(법률·조달의무 시행 아님)"
+    if k=="boe_fsr_quantum_20261126":
+        return "영란은행 금융안정 위험평가(신규 의무 규정 아님)"
+    for term,label in (("key_management","암호키 관리 지침"),("guidance_final","지침 확정"),("standard_final","암호 안전성 기준 확정"),("accepted","검수·최종평가"),("completed","완료 또는 결과 발표"),("delay","공식 일정 변경 보도"),("selected","선정·협약·착수"),("call","사업 공모"),("procurement_award","낙찰·계약"),("procurement_tender","예산·입찰"),("contract","공급계약"),("certification","검증·인증"),("delivery","납품·운영"),("revenue","실적"),("pilot","실증"),("launch","상용 출시"),("cooperation","협약·공동개발"),("target","목표 일정"),("law","법률 단계")):
+        if term in k:
+            return label
+    return "새 정책·사업 단계"
+
+
+NEWS_QUERIES.extend(QSEC_QUERIES)
+
+
 def tracked_policy_event_stage(item: dict) -> tuple[str, str] | None:
     """Classify a new *reported* milestone from the headline, never from a
     speculative paragraph about what could happen. No issuer/legislative
@@ -2077,6 +2362,8 @@ def tracked_policy_event_stage(item: dict) -> tuple[str, str] | None:
 
     if kr_finance_security_topic(item):
         return kr_finance_security_stage(item)
+    if qsec_topic(item):
+        return qsec_stage(item)
     bank_stage = bank_agent_policy_stage(item)
     if bank_stage:
         return bank_stage
@@ -2599,6 +2886,8 @@ def material(item: dict) -> bool:
         return False
     if kr_finance_security_topic(item):
         return bool(kr_finance_security_stage(item) and kr_finance_security_source_verified(item))
+    if qsec_topic(item):
+        return bool(qsec_stage(item) and qsec_source(item)[0])
     milestone = tracked_policy_event_stage(item)
     if milestone:
         if (milestone[0] in ("bank_agents", "bank_agent_supervision")
@@ -2692,6 +2981,13 @@ def normalize(item: dict) -> dict:
         out["category"] = KR_FINANCE_LAW_CATEGORY if legal_stage[0] == "kr_efinance_security_bill" else KR_FINANCE_RULE_CATEGORY
         out["entity"] = "국회·전자금융거래법" if legal_stage[0] == "kr_efinance_security_bill" else "금융위원회"
         out["official"] = kr_finance_security_issuer(item)
+        return out
+    quantum_stage = qsec_stage(item)
+    if quantum_stage:
+        out["category"] = QSEC_CATEGORY
+        family = quantum_stage[0]
+        out["entity"] = {"qsec_kr":"한국 양자보안","qsec_eu":"EU","qsec_us":"미국 NIST","qsec_uk":"영란은행","qsec_google":"Google","qsec_microsoft":"Microsoft"}.get(family, family.removeprefix("qsec_company_"))
+        out["official"] = qsec_source(item)[1]
         return out
     out["category"] = detect_category(combined)
     out["entity"] = detect_entity(combined)
@@ -3075,6 +3371,22 @@ def build_alert(events: list[list[dict]], now: dt.datetime) -> tuple[str,str]:
             f"<b>{idx}. {html.escape(rep['entity'])} · {html.escape(rep['category'])}</b>",
             f"• {html.escape(concise_fact(rep))}",
         ]
+        if rep["category"] == QSEC_CATEGORY:
+            stage = qsec_stage(rep)
+            if stage:
+                lines.append("• <b>확인 단계</b>: "+html.escape(qsec_label(stage)))
+                lines.append("• <b>근거 수준</b>: "+("공식 게시 원천(본문·첨부 세부 확인 필요)" if rep.get("official") else "언론 또는 공식 검색색인·원문 대조 필요"))
+                if rep.get("qsec_official_upgrade"):
+                    lines.append("• 기존 언론 보도에 대한 공식 발표 추가 확인")
+                if stage[0] == "qsec_kr":
+                    lines.append("• <b>국내 일정</b>: 5/19 법 공포 → 11/16 중요 시스템 2035→2031 목표·지침 2종 초안 → 11/20 제18조의2 시행 → 12/15 시범사업 종료 예정 → 연말 암호키 관리 지침 예정 → 2027 상반기 안전성 기준·전환 가이드북 확정 목표")
+                    lines.append("• <b>5개 실증</b>: 45억원, 과제별 최대 9억원. 통신 드림시큐리티/KREONET·금융 케이스마텍/하나카드·교통 모빌위더스/판교제로시티·국방 대영에스텍/스마트부대·우주 케이사인/위성·지상국. 일정 경과≠검수 완료. 후속 입찰·낙찰·납품·매출 별도")
+                elif stage[0] == "qsec_eu":
+                    lines.append("• <b>구분</b>: 11/25 양자법안 제안; 공공조달 규정은 향후 발효·세부 시행규칙 조건부. 확정 예산·수주 아님")
+                elif stage[0] == "qsec_uk":
+                    lines.append("• <b>UK 일정</b>: 2028 목록·계획, 2031 우선 시스템, 2035 기타 시스템 목표. 금융안정보고서 위험평가이지 신규 강제 법률 아님")
+                else:
+                    lines.append("• <b>다음 확인</b>: 실제 고객·제품·계약액·인증 범위·납품·검수·유료매출. PQC 소프트웨어/인증·QKD 광장비·난수생성기 구분")
         if rep["category"] in (KR_FINANCE_LAW_CATEGORY, KR_FINANCE_RULE_CATEGORY):
             stage = kr_finance_security_stage(rep)
             names = {
@@ -3505,6 +3817,9 @@ def main() -> int:
     # Expire this manual recovery input after the existing news lookback.
     for row in kr_finance_security_recent_references(now):
         raw.append(row)
+    raw.extend(qsec_recent_references(now))
+    qsec_direct, qsec_feed_success = qsec_kisa_items(now, errors)
+    raw.extend(qsec_direct)
 
     # Dated primary and independent references. The already-known historical
     # milestones are seeded in POLICY_EVENT_BASELINES and are never replayed.
@@ -3649,6 +3964,8 @@ def main() -> int:
     tracked_stages = dict(state.get("tracked_policy_event_stages") or {})
     for baseline_key, baseline_info in POLICY_EVENT_BASELINES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
+    for baseline_key, baseline_info in QSEC_REFERENCES.items():
+        tracked_stages.setdefault(baseline_key, dict(baseline_info))
     # Correct the issuer-verification status of the previously sent official
     # collaboration announcement; this is NOT a new stage or resend.
     recorded = tracked_stages.get("crowdstrike_nvidia_guardian:integration_announced")
@@ -3670,7 +3987,12 @@ def main() -> int:
         tracked_key = tracked_policy_event_key(item)
         if tracked_key:
             if tracked_key in tracked_stages:
-                continue
+                previous = tracked_stages[tracked_key]
+                if (tracked_key.startswith("qsec_") and item.get("official")
+                    and previous.get("status") == "trusted_report_not_issuer_or_legislative_confirmation"):
+                    item["qsec_official_upgrade"] = True
+                else:
+                    continue
             new_items.append(item)
             continue
         stage = trail_of_bits_mna_stage(item)
@@ -3778,6 +4100,8 @@ def main() -> int:
         for item in cluster:
             tracked_key = tracked_policy_event_key(item)
             if tracked_key:
+                if tracked_key.startswith("qsec_") and item.get("official") and item.get("qsec_official_upgrade"):
+                    tracked_stages[tracked_key] = {"source_url": item.get("url"), "source": item.get("source"), "first_seen_at": now.isoformat(), "status": "issuer_official"}
                 tracked_stages.setdefault(tracked_key, {
                     "source_url": item.get("url"),
                     "source": item.get("source"),
@@ -3803,7 +4127,11 @@ def main() -> int:
         "official_pages": official_pages,
         "official_snapshot_schema_version": OFFICIAL_SNAPSHOT_SCHEMA_VERSION,
         "openshell_telemetry": openshell_telemetry,
+        "quantum_security_timeline": qsec_timeline(now, tracked_stages, qsec_feed_success != len(QSEC_KISA_FEEDS) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
         "last_collection": {
+            "quantum_kisa_feeds_requested":len(QSEC_KISA_FEEDS),
+            "quantum_kisa_feeds_succeeded":qsec_feed_success,
+            "quantum_kisa_items":len(qsec_direct),
             "raw_items":len(raw),
             "material_items":len(current),
             "new_articles":len(new_items),
