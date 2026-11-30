@@ -5,14 +5,17 @@
     "deferred_events": 0,
     "errors": [],
     "google_news_queries_failed": 0,
-    "google_news_queries_requested": 120,
-    "google_news_queries_succeeded": 120,
+    "google_news_queries_requested": 129,
+    "google_news_queries_succeeded": 129,
     "google_news_rate_limit_429": 0,
-    "material_items": 32,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 34,
+    "new_articles": 2,
+    "new_events": 2,
     "official_page_skips": [],
-    "raw_items": 51,
+    "quantum_kisa_feeds_requested": 3,
+    "quantum_kisa_feeds_succeeded": 3,
+    "quantum_kisa_items": 0,
+    "raw_items": 59,
     "sif_new_stages": 0,
     "source_access_limited": false,
     "si_portal_health": "정상",
@@ -100,8 +103,73 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-30T09:42:33.909747+00:00",
+    "updated_at": "2026-11-30T09:53:44.701177+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
+  },
+  "quantum_security_timeline": {
+    "as_of_kst": "2026-11-30",
+    "funding": "45억원(5개 과제별 최대 9억원)",
+    "key_management": {
+      "status": "예정·확인 전",
+      "target": "2026년 말"
+    },
+    "migration_guidance": {
+      "status": "예정·확인 전",
+      "target": "2027년 상반기"
+    },
+    "original_timeline": {
+      "critical_systems_target": "2031 (prior 2035)",
+      "law_effective": "2026-11-20",
+      "law_promulgated": "2026-05-19",
+      "target_accelerated": "2026-11-16"
+    },
+    "pilot_program_result": "예정·확인 전",
+    "pilot_projects": {
+      "defense": {
+        "deadline": "2026-12-15",
+        "delay_reported": false,
+        "field": "국방",
+        "lead": "대영에스텍",
+        "status": "예정·확인 전",
+        "target": "스마트부대 통합플랫폼"
+      },
+      "finance": {
+        "deadline": "2026-12-15",
+        "delay_reported": false,
+        "field": "금융",
+        "lead": "케이스마텍",
+        "status": "예정·확인 전",
+        "target": "하나카드 결제 인프라"
+      },
+      "space": {
+        "deadline": "2026-12-15",
+        "delay_reported": false,
+        "field": "우주",
+        "lead": "케이사인",
+        "status": "예정·확인 전",
+        "target": "인공위성·지상국 통신"
+      },
+      "telecom": {
+        "deadline": "2026-12-15",
+        "delay_reported": false,
+        "field": "통신",
+        "lead": "드림시큐리티",
+        "status": "예정·확인 전",
+        "target": "국가과학기술연구망(KREONET)"
+      },
+      "traffic": {
+        "deadline": "2026-12-15",
+        "delay_reported": false,
+        "field": "교통",
+        "lead": "모빌위더스",
+        "status": "예정·확인 전",
+        "target": "판교제로시티 지능형 교통 시스템"
+      }
+    },
+    "safety_standard": {
+      "status": "예정·확인 전",
+      "target": "2027년 상반기"
+    }
   },
   "seen": {
     "04d1d38b0dcfe1072060353e": {
@@ -148,6 +216,15 @@
       "source": "Reuters",
       "title": "OpenAI shelves GPT-6.1 Astra model release September 28 2026 on safety",
       "url": "https://www.reuters.com/business/openai-shelves-new-ai-model-after-internal-safety-tests-wsj-reports-2026-09-28/"
+    },
+    "14f611faf558bb4ea6d86a7b": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "EU",
+      "first_seen_at": "2026-11-30T09:53:44.701177+00:00",
+      "published_at": "2026-11-25T00:00:00+00:00",
+      "source": "European Commission",
+      "title": "EU proposal for a Quantum Act: post-quantum cryptography procurement",
+      "url": "https://digital-strategy.ec.europa.eu/en/library/proposal-quantum-act"
     },
     "1e18622e42701c749b3e3c6c": {
       "category": "금융위 금융권 580개사 점검·사고집계·보안규제 단계",
@@ -202,6 +279,15 @@
       "source": "YTN",
       "title": "'해킹 공격' 금융권 대책회의...\"37개사·40건 신고\" - YTN",
       "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE83b256OTBISEtfOWNFVjQ2QjlCb21IdVBzTlRmel9qZ2JEXzVWRl9rWFB5MFpIQktyODN0TFNrWkVDZTNxcDdiY3Jrc0tOX2IwTjU1RzNnUHlWYlQ4Z2c?oc=5"
+    },
+    "256bde0e3601d8911a2f45e7": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "영란은행",
+      "first_seen_at": "2026-11-30T09:53:44.701177+00:00",
+      "published_at": "2026-11-26T00:00:00+00:00",
+      "source": "Bank of England",
+      "title": "Bank of England November 2026 Financial Stability Report: quantum-resistant cryptography",
+      "url": "https://www.bankofengland.co.uk/financial-stability-report/2026/november-2026"
     },
     "265067124f304833b07deaf5": {
       "category": "금융위 금융권 580개사 점검·사고집계·보안규제 단계",
@@ -1053,6 +1139,78 @@
       "source_url": "https://www.piolink.com/kr/company/News.php?bbsCode=media_press&idx=925&vType=view",
       "status": "Free PHP2Shell public check page, not paid contract"
     },
+    "qsec_eu:quantum_act_proposal_20261125": {
+      "first_seen_at": "2026-11-30T09:53:44.701177+00:00",
+      "source": "European Commission",
+      "source_url": "https://digital-strategy.ec.europa.eu/en/library/proposal-quantum-act",
+      "status": "issuer_official"
+    },
+    "qsec_eu:roadmap_2025": {
+      "source_url": "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
+      "status": "historical_reference_not_delivery: 2025 roadmap, not binding Quantum Act"
+    },
+    "qsec_google:target_2029": {
+      "source_url": "https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/",
+      "status": "historical_reference_not_delivery: 2029 target, not completion"
+    },
+    "qsec_kr:guidance_draft": {
+      "source_url": "https://nis.go.kr/CM/1_4/view.do?seq=433",
+      "status": "historical_reference_not_delivery: Nov 16 drafts, final H1 2027; key management guideline by year end is a plan"
+    },
+    "qsec_kr:law_2026_effective": {
+      "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=286703",
+      "status": "historical_reference_not_delivery: Art 18-2 effective Nov 20; conditional agency obligations and possible financial support"
+    },
+    "qsec_kr:law_2026_promulgated": {
+      "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?efYd=20261120&lsiSeq=286075",
+      "status": "historical_reference_not_delivery: May 19 promulgation of Act 21649"
+    },
+    "qsec_kr:pilot_2026_call": {
+      "source_url": "https://www.kisa.or.kr/401/form?postSeq=3592",
+      "status": "historical_reference_not_delivery: Jan 30 2026; 45억원, 5개 분야 각 최대 9억원, 사업기간 12월 15일까지"
+    },
+    "qsec_kr:pilot_2026_defense_selected": {
+      "source_url": "https://eiec.kdi.re.kr/policy/materialView.do?num=280593",
+      "status": "historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"
+    },
+    "qsec_kr:pilot_2026_finance_selected": {
+      "source_url": "https://eiec.kdi.re.kr/policy/materialView.do?num=280593",
+      "status": "historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"
+    },
+    "qsec_kr:pilot_2026_selected": {
+      "source_url": "https://eiec.kdi.re.kr/policy/materialView.do?num=280593",
+      "status": "historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"
+    },
+    "qsec_kr:pilot_2026_space_selected": {
+      "source_url": "https://eiec.kdi.re.kr/policy/materialView.do?num=280593",
+      "status": "historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"
+    },
+    "qsec_kr:pilot_2026_telecom_selected": {
+      "source_url": "https://eiec.kdi.re.kr/policy/materialView.do?num=280593",
+      "status": "historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"
+    },
+    "qsec_kr:pilot_2026_traffic_selected": {
+      "source_url": "https://eiec.kdi.re.kr/policy/materialView.do?num=280593",
+      "status": "historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"
+    },
+    "qsec_kr:target_2031": {
+      "source_url": "https://nis.go.kr/CM/1_4/view.do?seq=433",
+      "status": "historical_reference_not_delivery: Nov 16 critical systems 2035 to 2031 target"
+    },
+    "qsec_microsoft:target_2029": {
+      "source_url": "https://www.microsoft.com/en-us/security/blog/2026/07/10/securing-our-future-july-2026-progress-report-on-microsofts-secure-future-initiative/",
+      "status": "historical_reference_not_delivery: 2029 target, not completion"
+    },
+    "qsec_uk:boe_fsr_quantum_20261126": {
+      "first_seen_at": "2026-11-30T09:53:44.701177+00:00",
+      "source": "Bank of England",
+      "source_url": "https://www.bankofengland.co.uk/financial-stability-report/2026/november-2026",
+      "status": "issuer_official"
+    },
+    "qsec_us:nist_8547_final": {
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "status": "historical_reference_not_delivery: Oct 27 final NIST IR 8547"
+    },
     "sga_php:virtual_patch_free_20261028": {
       "source_url": "https://www.etnews.com/20261028000059",
       "status": "vAegis and RedCastle virtual patch support, trial not paid revenue"
@@ -1072,11 +1230,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-11-30T18:42:33+09:00",
+  "updated_at_kst": "2026-11-30T18:53:44+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-30T09:43:46.210423+00:00",
+    "last_success_at": "2026-11-30T09:54:46.661556+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
