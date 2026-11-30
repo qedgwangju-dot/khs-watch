@@ -386,8 +386,11 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-11-30T10:33:03+09:00",
-  "errors": [],
+  "last_scan_kst": "2026-11-30T19:35:59+09:00",
+  "errors": [
+    "ko:\"애플 폴더블\" 생산 목표 증산 출하량 힌지 수율… -> HTTPError: HTTP Error 429: Too Many Requests",
+    "en:\"iPhone Duo\" Samsung Display panel order s… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
