@@ -1592,6 +1592,96 @@ jobs:
           print("ai_policy_quantum_timeline_regression=PASS")
           PY
 
+      - name: Verify cryptanalysis, EU STEF and Apple migration boundaries
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from unittest.mock import patch
+          from scripts.ai_safety_policy_watch import (
+              QSEC_REFERENCES, QSEC_CRYPTO_INDEXES, QSEC_EU_COUNTRIES,
+              qsec_ext_recent_references, qsec_ext_direct_items, qsec_ext_checkpoint,
+              qsec_stage, qsec_source, normalize, material, tracked_policy_event_key,
+              cluster_events, build_alert, UTC, KST,
+          )
+          now=dt.datetime(2026,11,30,14,tzinfo=UTC)
+          def row(title,source="Reuters",url="https://www.reuters.com/example",date="2026-11-30",desc="",**kw):
+              return normalize({"kind":"news","title":title,"description":desc,"source":source,
+                  "url":url,"publisher_url":url,"published_at":date+"T00:00:00+00:00",**kw})
+          refs=[normalize(x) for x in qsec_ext_recent_references(now)]
+          keys={tracked_policy_event_key(x) for x in refs}
+          assert keys=={"qsec_crypto:cirg_formed_20261129","qsec_crypto:anthropic_claim_20261130",
+                        "qsec_crypto:kr_expert_recommendation_20261130","qsec_eu:stef_proposal_20261125"},keys
+          assert all(material(x) for x in refs)
+          assert not (keys & set(QSEC_REFERENCES))
+          assert len(cluster_events(refs))==4
+          rumor=row("Rumor: Anthropic cracked RSA-2048")
+          assert qsec_stage(rumor) is None and not material(rumor)
+          old=row("RSA-896 factored with Claude on 2048 GPUs","PostQuantum","https://postquantum.com/security-pqc/rsa-896-factored-claude-gpus/")
+          assert tracked_policy_event_key(old)=="qsec_crypto:rsa896_20260919"
+          assert tracked_policy_event_key(old) in QSEC_REFERENCES
+          old=row("Discovering cryptographic weaknesses with Claude","Anthropic","https://www.anthropic.com/research/discovering-cryptographic-weaknesses")
+          assert tracked_policy_event_key(old)=="qsec_crypto:hawk_aes_20260728"
+          old=row("애플 아이메시지 넘어 맥 통신에도 PQC 방패","블로터","https://www.bloter.net/news/articleView.html?idxno=680058")
+          assert tracked_policy_event_key(old)=="qsec_apple:macos26_network_2025"
+          assert tracked_policy_event_key(old) in QSEC_REFERENCES
+          assert qsec_stage(row("Apple plans to deploy PQC on macOS 27")) is None
+          apple=row("Apple macOS 27 adds post-quantum cryptography to additional protocol","Apple","https://support.apple.com/example-macos-27")
+          assert material(apple) and tracked_policy_event_key(apple).startswith("qsec_apple:platform_update_")
+          assert not material(row(apple["title"],"Apple","https://apple.com.spoof.example/test"))
+          proposal=row("Commission adopted proposal for Quantum Act","European Commission","https://digital-strategy.ec.europa.eu/example")
+          assert tracked_policy_event_key(proposal)=="qsec_eu:quantum_act_proposal_20261125"
+          adopted=row("European Parliament and Council adopt Quantum Act","European Commission","https://digital-strategy.ec.europa.eu/example")
+          assert tracked_policy_event_key(adopted)=="qsec_eu:quantum_act_adopted"
+          assert tracked_policy_event_key(row("Sovereign Tech Equity Fund first close"))=="qsec_eu:stef_first_close"
+          assert tracked_policy_event_key(row("Sovereign Tech Equity Fund first investment"))!=tracked_policy_event_key(row("Sovereign Tech Equity Fund first close"))
+          assert len(QSEC_EU_COUNTRIES)==27
+          fr=row("France publishes post-quantum cryptography national transition plan","ANSSI","https://cyber.gouv.fr/example")
+          de=row("Germany publishes PQC national migration plan","BSI","https://bsi.bund.de/example")
+          assert tracked_policy_event_key(fr)=="qsec_eu_member_france:national_plan_published" and material(fr)
+          assert tracked_policy_event_key(de)=="qsec_eu_member_germany:national_plan_published" and material(de)
+          assert qsec_stage(row("France draft PQC national transition plan")) is None
+          # No result on the index is different from an outage and from publication.
+          new_url="https://www.anthropic.com/research/cryptanalysis-new-result"
+          cirg_url="https://cirg.org/statements/first"
+          index=b'<html><title>Anthropic Research</title><a href="/research/cryptanalysis-new-result">New cryptanalysis research</a></html>'
+          pending=b'<html><h1>Cryptography Incident Review Group</h1><p>This statement has not been published yet</p></html>'
+          cirg_home=b'<html><h1>Cryptography Incident Review Group</h1><a href="/statements/first">Forthcoming statement</a></html>'
+          article=b'<html><meta property="article:published_time" content="2026-11-30"><h1>New cryptanalysis research</h1><p>'+b'Published research; scope and practical applicability require independent review. '*4+b'</p></html>'
+          def fake(url,timeout=8):
+              if url=="https://cirg.org/": return cirg_home
+              if url==cirg_url: return pending
+              if url==new_url: return article
+              if "anthropic.com/" in url: return index
+              raise AssertionError(url)
+          errs=[]
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=fake):
+              items,health=qsec_ext_direct_items(now,errs)
+          assert not errs,(errs,health)
+          assert len(items)==1 and health["cirg"]=="statement_pending_observed", (items,health)
+          paper=normalize(items[0])
+          assert paper["official"] and material(paper)
+          assert tracked_policy_event_key(paper).startswith("qsec_crypto:anthropic_paper_")
+          assert tracked_policy_event_key(paper) not in keys
+          forged=normalize(dict(items[0],url="https://anthropic.com.fake.example/paper",publisher_url="https://anthropic.com.fake.example/paper"))
+          assert not material(forged)
+          errs=[]
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=TimeoutError("synthetic outage")):
+              items,health=qsec_ext_direct_items(now,errs)
+          assert not items and len(errs)==len(QSEC_CRYPTO_INDEXES) and all(v=="source_access_limited" for v in health.values())
+          ck=qsec_ext_checkpoint(now,{},health,True)
+          assert ck["coverage_limited"] and ck["eu"]["plan_pilot_target"]=="2026-12-31"
+          assert ck["eu"]["fund_target_not_committed"]
+          for ref in refs:
+              with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value=ref["title"]):
+                  _,body=build_alert([[ref]],now)
+              assert "확인 단계" in body
+              if "stef_" in tracked_policy_event_key(ref): assert "500억유로" in body and "조성 목표" in body
+              if "anthropic_claim_" in tracked_policy_event_key(ref): assert "선행경보" in body and "공식 논문" in body
+          print("ai_policy_qsec_ext_regression=PASS")
+          PY
+
       - name: Run live policy watch
         run: |
           rm -f out/ai_safety_policy_watch_alert_title.txt out/ai_safety_policy_watch_alert.html out/ai_safety_policy_watch_telegram_confirmed.json
