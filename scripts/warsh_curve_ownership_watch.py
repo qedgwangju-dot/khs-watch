@@ -135,6 +135,69 @@ def curve_label(d210, d230, current, prev):
     return '장단기 금리차 변화 제한적'
 
 
+def daily_changes(current, prev):
+    # Round the displayed official CMT yield differences before sign tests.
+    return tuple(round((current[k] - prev[k]) * 100.0, 1) for k in ('2y', '10y', '30y'))
+
+
+def curve_direction(current, prev):
+    """Interpret the observed move, not an inferred Fed decision or causal proof."""
+    d2, d10, d30 = daily_changes(current, prev)
+    c10, c30 = round(d10 - d2, 1), round(d30 - d2, 1)
+    if c10 <= 0 and c30 <= 0 and min(c10, c30) < 0:
+        shape = '장단기 금리차 축소'
+    elif c10 >= 0 and c30 >= 0 and max(c10, c30) > 0:
+        shape = '장단기 금리차 확대'
+    elif c10 * c30 < 0:
+        shape = '10년·30년 구간의 금리차 방향 엇갈림'
+    else:
+        shape = '장단기 금리차 변화 없음'
+
+    if d2 > 0:
+        short = '단기 긴축 기대 강화 신호'
+        policy = '시장이 추가 금리 인상 또는 고금리 장기화 가능성을 더 반영하는 방향입니다.'
+    elif d2 < 0:
+        short = '단기 완화 기대 강화 신호'
+        policy = '시장이 추가 긴축 부담 감소 또는 향후 금리 인하 가능성을 더 반영하는 방향입니다.'
+    else:
+        short = '단기 정책 기대 변화 제한'
+        policy = '2년물이 보합이라 이번 수치만으로 단기 정책 기대의 뚜렷한 변화는 읽기 어렵습니다.'
+
+    if d10 >= 0 and d30 >= 0 and max(d10, d30) > 0:
+        long = '장기금리 부담 확대'
+        long_detail = '장기금리도 상승 방향으로, 물가·성장 전망이나 국채 공급 및 기간 프리미엄의 영향을 추가 확인해야 합니다.'
+        impact = '장기 할인율 상승은 성장주·반도체 등 미래 이익 비중이 큰 주식에 부담입니다.'
+    elif d10 <= 0 and d30 <= 0 and min(d10, d30) < 0:
+        long = '장기금리 부담 완화'
+        long_detail = '장기금리는 하락 방향으로, 장기 물가·재정 위험까지 동시에 악화됐다는 신호는 아닙니다.'
+        impact = '장기 할인율 부담은 줄어드는 방향이지만 경기 둔화로 인한 하락이라면 증시 호재로 단정할 수 없습니다.'
+    elif d10 == d30 == 0:
+        long = '장기금리 보합'
+        long_detail = '장기금리가 그대로여서 장기 조달비용 부담의 추가 확대·완화는 확인되지 않습니다.'
+        impact = '장기 할인율 측면의 추가 변화는 제한적입니다.'
+    else:
+        long = '장기금리 방향 혼재'
+        long_detail = '10년물과 30년물이 서로 반대로 움직여 장기 물가·재정 위험의 방향을 일률적으로 판단하기 어렵습니다.'
+        impact = '증시 할인율과 장기 조달비용의 방향을 따로 확인해야 합니다.'
+
+    if d2 > 0 and d10 <= 0 and d30 <= 0 and min(d10, d30) < 0:
+        impact = '단기 긴축 기대는 증시 부담이지만 장기금리도 급등하는 상황은 아닙니다. 10년 실질금리가 함께 내려가는지 확인해야 합니다.'
+        follow = '2년물이 계속 오르면 긴축 기대가 강화되는 흐름이며, 10·30년물까지 돌아서 상승하면 증시 부담이 커질 수 있습니다.'
+    elif d2 < 0 and d10 >= 0 and d30 >= 0 and max(d10, d30) > 0:
+        impact = '단기 완화 기대에도 장기 할인율이 오르면 성장주와 장기 자금조달에는 여전히 부담이 될 수 있습니다.'
+        follow = '2년물 하락이 이어져도 장기금리·실질금리 상승이 멈추는지 확인해야 완화의 증시 효과를 판단할 수 있습니다.'
+    elif d2 > 0:
+        impact = '단기 금리 상승은 자금조달과 투자심리에 부담입니다. ' + impact
+        follow = '2년물 상승이 이어지는지, 10년 실질금리·회사채 신용스프레드도 상승하는지 확인합니다.'
+    elif d2 < 0:
+        impact = '단기 금리 하락은 조달 부담 완화 방향입니다. ' + impact
+        follow = '2년물 하락이 이어지면서 물가가 안정되고 신용스프레드가 확대되지 않는지 확인합니다.'
+    else:
+        follow = '다음 공식 거래일의 2년물·10년 실질금리와 신용스프레드에서 같은 방향이 지속되는지 확인합니다.'
+
+    return short + ' · ' + long, shape, policy + ' ' + long_detail, impact, follow
+
+
 def curve_message(current, prev):
     s210 = spread(current, '10y')
     s230 = spread(current, '30y')
@@ -142,21 +205,56 @@ def curve_message(current, prev):
     p230 = spread(prev, '30y')
     d210 = s210 - p210
     d230 = s230 - p230
-    verdict = curve_label(d210, d230, current, prev)
+    d2, d10, d30 = daily_changes(current, prev)
+    verdict, shape, detail, impact, follow = curve_direction(current, prev)
     return '\n'.join([
         '<b>[Warsh·미 재무부 금리곡선 변화]</b>',
-        f"기준일 {html.escape(current['date'])}",
-        f"미 국채 2년 {current['2y']:.2f}% | 10년 {current['10y']:.2f}% | 30년 {current['30y']:.2f}%",
+        f"기준일 {html.escape(current['date'])} | 직전 공식 거래일 {html.escape(prev['date'])}",
+        f"방향: <b>{html.escape(verdict)}</b>",
+        f"금리차 판정: {html.escape(shape)}",
         '',
-        f"2년-10년 금리차(2s10s) {s210:+.0f}bp (전일 대비 {d210:+.1f}bp)",
-        f"2년-30년 금리차(2s30s) {s230:+.0f}bp (전일 대비 {d230:+.1f}bp)",
-        f"판정: <b>{html.escape(verdict)}</b>",
+        f"• 2년물: {prev['2y']:.2f}% → {current['2y']:.2f}% ({d2:+.0f}bp)",
+        f"• 10년물: {prev['10y']:.2f}% → {current['10y']:.2f}% ({d10:+.0f}bp)",
+        f"• 30년물: {prev['30y']:.2f}% → {current['30y']:.2f}% ({d30:+.0f}bp)",
+        f"• 2년-10년 금리차(2s10s): {p210:+.0f}bp → {s210:+.0f}bp ({d210:+.1f}bp)",
+        f"• 2년-30년 금리차(2s30s): {p230:+.0f}bp → {s230:+.0f}bp ({d230:+.1f}bp)",
         '',
-        '쉽게 보면: 2년물이 상대적으로 더 오르면 연준(Fed)의 금리 전망 영향이 강한 것이고, 10~30년물이 상대적으로 더 오르면 재정·국채공급·인플레이션 위험 때문에 시장이 장기채에 더 높은 보상을 요구하는 것입니다.',
+        f"<b>쉽게 보면</b>: {html.escape(detail)}",
+        f"<b>증시 영향</b>: {html.escape(impact)}",
+        f"<b>다음 방향 확인</b>: {html.escape(follow)}",
+        '※ 금리 움직임에 근거한 해석이며 실제 연준 결정·원인 또는 향후 방향 확정은 아닙니다.',
         '※ 1bp = 0.01%포인트',
         '',
         f'<a href="{html.escape(TREASURY_TEXT_URL, quote=True)}">미 재무부 공식 금리 원천</a>',
     ])
+
+
+def curve_message_self_test():
+    # Pure rendering regression. No network, Telegram or state writes.
+    prev = {'date': '2026-11-27', '2y': 4.69, '10y': 4.94, '30y': 5.33}
+    def sample(a, b, c):
+        return {'date': '2026-11-30', '2y': a, '10y': b, '30y': c}
+    observed = sample(4.74, 4.93, 5.31)
+    assert daily_changes(observed, prev) == (5.0, -1.0, -2.0)
+    m = curve_message(observed, prev)
+    for expected in ('단기 긴축 기대 강화 신호 · 장기금리 부담 완화',
+                     '장단기 금리차 축소', '4.69% → 4.74% (+5bp)',
+                     '4.94% → 4.93% (-1bp)', '4.94', '+25bp → +19bp (-6.0bp)',
+                     '+64bp → +57bp (-7.0bp)', '증시 영향', '다음 방향 확인'):
+        assert expected in m, expected
+    cases = (
+        ((4.64, 4.97, 5.38), '단기 완화 기대 강화 신호 · 장기금리 부담 확대', '장단기 금리차 확대'),
+        ((4.79, 4.98, 5.36), '단기 긴축 기대 강화 신호 · 장기금리 부담 확대', '장단기 금리차 축소'),
+        ((4.72, 5.02, 5.44), '단기 긴축 기대 강화 신호 · 장기금리 부담 확대', '장단기 금리차 확대'),
+        ((4.59, 4.90, 5.30), '단기 완화 기대 강화 신호 · 장기금리 부담 완화', '장단기 금리차 확대'),
+        ((4.66, 4.85, 5.23), '단기 완화 기대 강화 신호 · 장기금리 부담 완화', '장단기 금리차 축소'),
+        ((4.69, 4.98, 5.30), '단기 정책 기대 변화 제한 · 장기금리 방향 혼재', '10년·30년 구간의 금리차 방향 엇갈림'),
+        ((4.69, 4.94, 5.33), '단기 정책 기대 변화 제한 · 장기금리 보합', '장단기 금리차 변화 없음'),
+    )
+    for vals, expected_direction, expected_shape in cases:
+        actual = curve_direction(sample(*vals), prev)
+        assert actual[:2] == (expected_direction, expected_shape), actual[:2]
+    print(json.dumps({'curve_message_regression': 'passed', 'scenarios': 8}, ensure_ascii=False))
 
 
 def buyback_market_message(current, prev, d210, d230):
@@ -201,6 +299,7 @@ def schedule_message():
 
 
 def main():
+    curve_message_self_test()
     state = load_state()
     first_run = not bool(state)
     rows = yield_rows()
