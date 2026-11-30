@@ -1465,11 +1465,35 @@
       "source": "TrendForce Research",
       "published_kst": "2026-11-30T09:00:00+09:00",
       "first_seen_kst": "2026-11-30T19:45:57+09:00"
+    },
+    "07416838369f0be5a900982a": {
+      "title": "“삼성전자, 내년 메모리 공급 부족 심화…HBM 가격 150% 인상” - 매일경제 마켓",
+      "source": "매일경제 마켓",
+      "published_kst": "2026-12-01T08:37:47+09:00",
+      "first_seen_kst": "2026-12-01T08:51:09+09:00"
+    },
+    "f1d53692095c7e8200caa9a5": {
+      "title": "\"HBM 가격 150% 올린다\"…삼성전자, 실적·주주환원 쌍끌이 기대 - 한국경제",
+      "source": "한국경제",
+      "published_kst": "2026-12-01T08:30:27+09:00",
+      "first_seen_kst": "2026-12-01T08:51:09+09:00"
+    },
+    "ab28279948e7227d41331ca2": {
+      "title": "KB證 “삼성전자, 2027년 메모리 공급 부족은 심화될 것…HBM 가격 150% 인상” - Chosunbiz",
+      "source": "Chosunbiz",
+      "published_kst": "2026-12-01T08:04:00+09:00",
+      "first_seen_kst": "2026-12-01T08:51:09+09:00"
+    },
+    "eb72c7441a75aa02a427d65f": {
+      "title": "A NAND price benchmark fell 8% but cheaper RAM and SSDs aren't here yet - Startup Fortune",
+      "source": "Startup Fortune",
+      "published_kst": "2026-12-01T02:20:38+09:00",
+      "first_seen_kst": "2026-12-01T08:51:09+09:00"
     }
   },
-  "updated_at_kst": "2026-11-30T19:45:57+09:00",
-  "last_scan_count": 29,
-  "last_new_count": 7,
+  "updated_at_kst": "2026-12-01T08:51:09+09:00",
+  "last_scan_count": 34,
+  "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1529,21 +1553,21 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-11-30T19:46:18+09:00",
+  "last_successful_delivery_kst": "2026-12-01T08:51:23+09:00",
   "telegram_message_ids": [
-    591
+    596
   ],
-  "telegram_message_id": 591,
+  "telegram_message_id": 596,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      591
+      596
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-11-30T19:46:18+09:00",
-    "alert_signature": "ba337917c8e378e1146e9a6ae8dc061442103c134dea3a3446ece8820e0acda8"
+    "confirmed_at_kst": "2026-12-01T08:51:23+09:00",
+    "alert_signature": "5d9bec2f7598f6556df1f894674d7ea3664d9a60fe5a56883fc86a717eff93c3"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -1855,7 +1879,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-11-30",
+      "checked_date": "2026-12-01",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
