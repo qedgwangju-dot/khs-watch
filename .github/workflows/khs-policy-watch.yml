@@ -17,6 +17,8 @@ on:
       - "scripts/khs_policy_alert_router.py"
       - "scripts/khs_telegram_delivery_guard.py"
       - "scripts/khs_trusted_policy_news_watch.py"
+      - "scripts/khs_china_robot_export_control.py"
+      - "tests/test_khs_china_export_controls.py"
       - "scripts/khs_bis_remote_rule.py"
       - "scripts/khs_ndaa_ai_policy.py"
       - "tests/test_khs_bis_remote_rule.py"
@@ -147,6 +149,8 @@ jobs:
           watcher._self_test_mofcom_2026_notices()
           print('mofcom_2026_policy_stage_regression=passed')
           PY
+      - name: Verify China export-control discovery and robot notice
+        run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_china_export_controls -v
       - name: Verify DOE Grid SCALED USD/KRW parentheses and rate provenance
         run: |
           PYTHONPATH=scripts:. python - <<'PY'

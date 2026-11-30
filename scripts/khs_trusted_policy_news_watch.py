@@ -23,6 +23,19 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
+    from khs_china_robot_export_control import (
+        RULE_KEY as CHINA_ROBOT_RULE, EVENT_KEY as CHINA_ROBOT_EVENT,
+        OFFICIAL_URL as CHINA_ROBOT_URL, ANNOUNCED as CHINA_ROBOT_ANNOUNCED,
+        official_body_verified as china_robot_body_verified, is_baseline_reprint as china_robot_reprint,
+    )
+except ImportError:
+    from scripts.khs_china_robot_export_control import (
+        RULE_KEY as CHINA_ROBOT_RULE, EVENT_KEY as CHINA_ROBOT_EVENT,
+        OFFICIAL_URL as CHINA_ROBOT_URL, ANNOUNCED as CHINA_ROBOT_ANNOUNCED,
+        official_body_verified as china_robot_body_verified, is_baseline_reprint as china_robot_reprint,
+    )
+
+try:
     from khs_ndaa_ai_policy import NDAA_KEY, collect_ndaa_items, get_source_failures as ndaa_source_failures
 except ImportError:
     from scripts.khs_ndaa_ai_policy import NDAA_KEY, collect_ndaa_items, get_source_failures as ndaa_source_failures
@@ -472,6 +485,7 @@ RULE_MAX_AGE_HOURS = {
     "china_mofcom_2026_drone_controls": 24 * 40,
     "china_mofcom_2026_tunnel_machine_controls": 24 * 40,
     "china_mofcom_2026_dredging_controls": 24 * 40,
+    CHINA_ROBOT_RULE: 24 * 7,
     # Backfill only the verified launch/current execution stages once; after
     # that semantic event keys prevent republications from becoming new alerts.
     "us_dow_project_meridian_future_warfare": 24 * 7,
@@ -671,6 +685,20 @@ STORY_RULES = (
         paths=("제48호 공고", "수출 전 등록", "수출금지·제한 목록 의견수렴", "최종 개정·허가 예외", "기술도입 계약"),
         follow_up="2026년 11월 15일 중국 의견수렴 마감, 최종 목록의 14개·26개 범위와 시행일, 임시 등록 종료·기술이전 허가·바이오 사용권 예외 변경 및 실제 계약 영향을 확인합니다.",
         trusted_sources=("Reuters", "Associated Press", "South China Morning Post", "Xinhua"),
+    ),
+    StoryRule(
+        key=CHINA_ROBOT_RULE,
+        title="중국, 일부 보행 로봇·관절·기술 수출허가제 발표",
+        google_queries=(),
+        required_groups=(("2026年第63号",), ("腿式机器人",), ("出口管制",)),
+        core="중국이 12월 29일부터 일부 보행 로봇과 관절·소프트웨어·기술에 수출허가를 요구할 예정입니다.",
+        impact="로봇·구동부품·소프트웨어의 중국발 공급과 조달 일정",
+        point="제품별 요건과 수출허가 처리에 따라 조달 일정이 달라질 수 있습니다.",
+        counter="전면 수출금지가 아니며 로봇 완제품과 소프트웨어·기술의 범위가 다릅니다.",
+        sectors="보행 로봇, 로봇 관절·제어 소프트웨어, 공급망",
+        impacts=("수급", "시간표"),
+        paths=("공고", "시행", "수출허가", "납기"),
+        follow_up="후속 정정·유예, 허가 처리 및 실제 조달 영향을 확인합니다.",
     ),
     StoryRule(
         key="china_mofcom_2026_drone_controls",
@@ -2333,6 +2361,35 @@ def collect_jetson_policy_items(rule: StoryRule, now: dt.datetime) -> list[dict]
 def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
     items: list[dict] = []
     seen_links: set[str] = set()
+    if rule.key == CHINA_ROBOT_RULE:
+        published = dt.datetime.combine(CHINA_ROBOT_ANNOUNCED, dt.time.min, tzinfo=KST)
+        if not 0 <= (now - published).total_seconds() / 3600 <= max_age_hours_for_rule(rule):
+            return []
+        delivered_item = {"china_robot_event_key": CHINA_ROBOT_EVENT, "official_direct_verified": True, "link": CHINA_ROBOT_URL}
+        if story_event_fingerprint(rule, [delivered_item]) in (load_seen().get("seen") or {}):
+            return []
+        try:
+            raw = fetch_text(CHINA_ROBOT_URL, timeout=10)
+        except Exception as exc:
+            record_policy_source_failure(
+                lane="trusted_policy", source_name="China MOFCOM legged robot notice 63",
+                source_url=CHINA_ROBOT_URL, error=f"원문 조회 실패: {type(exc).__name__}", checked_at=now,
+            )
+            return []
+        if not china_robot_body_verified(raw):
+            record_policy_source_failure(
+                lane="trusted_policy", source_name="China MOFCOM legged robot notice 63",
+                source_url=CHINA_ROBOT_URL, error="문서번호·통제 범위·시행일 또는 세부 조건 원문 검증 실패",
+                checked_at=now, failure_kind="source_content_mismatch",
+            )
+            return []
+        return [{
+            "title": rule.title, "description": clean_text(raw)[:45000],
+            "link": CHINA_ROBOT_URL, "source": "중국 상무부·해관총서",
+            "published_kst": published.isoformat(timespec="seconds"),
+            "published_precision": "date", "priority": 0,
+            "official_direct_verified": True, "china_robot_event_key": CHINA_ROBOT_EVENT,
+        }]
     if rule.key == JETSON_EXPORT_RULE:
         items.extend(collect_jetson_policy_items(rule, now))
         seen_links.update(str(item["link"]) for item in items)
@@ -3314,6 +3371,10 @@ def is_polysilicon_11052_base_rehash_text(value: str) -> bool:
 
 
 def semantic_policy_event_key(item: dict) -> str:
+    if (item.get("china_robot_event_key") == CHINA_ROBOT_EVENT
+        and item.get("official_direct_verified") is True
+        and item.get("link") == CHINA_ROBOT_URL):
+        return CHINA_ROBOT_EVENT
     if item.get("body_verified") is True and isinstance(item.get("fcc_optics_followup"), dict):
         return FCC_OPTICS_FOLLOWUP
     if item.get("ndaa_event_key") and item.get("official_direct_verified") is True:
@@ -4600,6 +4661,23 @@ def korean_trump_story_title(title: str) -> str:
 def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] | None:
     if not items:
         return None
+    if rule.key == CHINA_ROBOT_RULE and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
+        return {
+            "title": rule.title, "core": rule.core,
+            "stage": "2026년 11월 30일 공식 공고, 12월 29일 시행 예정.",
+            "event_date": "2026년 11월 30일", "event_date_label": "공고일 (중국 현지)",
+            "actual_bullets": [
+                "성능 기준을 충족하는 보행형·바퀴결합형 로봇은 시행일부터 수출 전 허가가 필요합니다.",
+                "해당 완제품 전용 일체형 관절은 최대 토크 200N·m 초과와 토크 밀도 100N·m/kg 초과를 모두 충족할 때 대상입니다.",
+                "모든 유형의 보행 로봇 전용 운영·시뮬레이션·클라우드 협업·모델학습 소프트웨어와 지정 기술도 별도 통제 대상입니다.",
+            ],
+            "timeline": "2026년 11월 30일 중국 상무부·해관총서 공고 → 2026년 12월 29일 시행 예정·이중용도 목록 갱신 → 후속 정정·허가 처리 확인",
+            "scope_note": "완제품 2B905.a는 해당 통제품으로 결합할 수 없는 외다리·두다리 로봇을 제외합니다. 이 예외를 소프트웨어·기술까지 확대하면 안 됩니다. 일괄 수출금지가 아닙니다.",
+            "next": rule.follow_up, "investment": rule.point,
+            "priced_in": "시장 반영 여부 확인 불가.", "counter": rule.counter,
+            "failure": "공식 정정·유예와 허가 적용 범위를 별도 확인합니다.",
+            "impacts": rule.impacts, "paths": rule.paths, "sectors": rule.sectors,
+        }
     if rule.key == JETSON_EXPORT_RULE:
         item = items[0]
         stage = str(item.get("jetson_stage") or "reported-review")
@@ -5659,6 +5737,22 @@ def alert_latest_kst(alert: dict) -> str:
     return max((str(item.get("published_kst", "")) for item in items), default="")
 
 
+def suppress_china_robot_reprints(alerts: list[dict], covered: bool) -> list[dict]:
+    if not covered:
+        return alerts
+    filtered = []
+    for alert in alerts:
+        if alert["rule"].key == "china_mofcom_export_controls_tariffs":
+            remaining = [item for item in alert["items"] if not china_robot_reprint(item)]
+            if not remaining:
+                continue
+            alert = {**alert, "items": remaining,
+                     "fingerprint": story_event_fingerprint(alert["rule"], remaining),
+                     "legacy_fingerprint": fingerprint(alert["rule"], remaining)}
+        filtered.append(alert)
+    return filtered
+
+
 def source_bits(items: list[dict], limit: int = 1) -> str:
     bits: list[str] = []
     for item in items[:limit]:
@@ -5833,6 +5927,8 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
+    if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
+        return "공식 확인", "중국 상무부·해관총서 제63호 원문·품목·시행일 확인"
     if rule.key == JETSON_EXPORT_RULE:
         if any(
             item.get("official_api_verified") is True
@@ -6728,6 +6824,7 @@ def main() -> int:
         "china_mofcom_2026_drone_controls": 8,
         "china_mofcom_2026_tunnel_machine_controls": 8,
         "china_mofcom_2026_dredging_controls": 8,
+        CHINA_ROBOT_RULE: 20,
     }
     alerts.sort(
         key=lambda alert: (
@@ -6736,6 +6833,11 @@ def main() -> int:
         ),
         reverse=True,
     )
+    robot_rule = next((rule for rule in STORY_RULES if rule.key == CHINA_ROBOT_RULE), None)
+    robot_identity = {"china_robot_event_key": CHINA_ROBOT_EVENT, "official_direct_verified": True, "link": CHINA_ROBOT_URL}
+    robot_delivered = bool(robot_rule and story_event_fingerprint(robot_rule, [robot_identity]) in seen)
+    robot_pending = any(alert["rule"].key == CHINA_ROBOT_RULE for alert in alerts)
+    alerts = suppress_china_robot_reprints(alerts, robot_delivered or robot_pending)
     ai_force_alerts = dedupe_alerts_for_display(
         [alert for alert in alerts if is_ai_force_alert(alert)]
     )
@@ -6744,6 +6846,11 @@ def main() -> int:
     )
 
     selected_alerts = select_currency_safe_general_alerts(general_alerts, now)
+    robot_alert = next((alert for alert in selected_alerts if alert["rule"].key == CHINA_ROBOT_RULE), None)
+    if robot_alert:
+        # Preserve the full qualifications within Telegram's size limit. Other
+        # unseen policy events remain eligible on the next scheduled run.
+        selected_alerts = [robot_alert]
     if selected_alerts:
         top = selected_alerts[0]
         extra_count = max(0, len(selected_alerts) - 1)

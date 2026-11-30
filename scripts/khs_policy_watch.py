@@ -24,11 +24,13 @@ from zoneinfo import ZoneInfo
 try:
     from khs_policy_alert_explainer import ensure_explained, explanation_lines, is_state_smr_moc_policy
     from khs_article_detail import extract_article_detail
-    from khs_source_fetch import fetch_text as shared_fetch_text
+    from khs_source_fetch import fetch_text as shared_fetch_text, record_source_failure
+    from khs_china_robot_export_control import is_notice_63_listing, extract_mofcom_article
 except ImportError:  # pragma: no cover - supports module-style local tests.
     from scripts.khs_policy_alert_explainer import ensure_explained, explanation_lines, is_state_smr_moc_policy
     from scripts.khs_article_detail import extract_article_detail
-    from scripts.khs_source_fetch import fetch_text as shared_fetch_text
+    from scripts.khs_source_fetch import fetch_text as shared_fetch_text, record_source_failure
+    from scripts.khs_china_robot_export_control import is_notice_63_listing, extract_mofcom_article
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "out"
@@ -290,6 +292,11 @@ class Source:
 
 
 SOURCES = [
+    Source(
+        "China MOFCOM announcements",
+        "https://www.mofcom.gov.cn/zcjd/index.html",
+        "mofcom_html",
+    ),
     Source(
         "China MOFCOM announcements",
         f"https://www.mofcom.gov.cn/zcfb/blgg/gg/{MOFCOM_YEAR}/index.html",
@@ -1508,10 +1515,16 @@ def parse_mofcom_html(text: str, source: Source) -> list[dict]:
         if not broad_control and not material_trade_remedy:
             continue
         link = urllib.parse.urljoin(source.url, html.unescape(match.group("href")))
-        link_lower = link.lower()
-        if "mofcom.gov.cn" not in link_lower or "/art/" not in link_lower:
+        parsed_link = urllib.parse.urlparse(link)
+        if parsed_link.scheme != "https" or parsed_link.hostname != "www.mofcom.gov.cn" or "/art/" not in parsed_link.path:
             continue
-        tail = clean_text(text[match.end(): match.end() + 260])
+        # The source-specific trusted lane owns notice 63, including mirrors.
+        if is_notice_63_listing(title, link):
+            continue
+        if "条件企业名单" in title or "符合申领" in title:
+            continue
+        tail_html = text[match.end(): match.end() + 260]
+        tail = clean_text(re.split(r"</(?:li|div)>|<a\b", tail_html, maxsplit=1, flags=re.I)[0])
         date_match = re.search(r"\b20\d{2}-\d{2}-\d{2}\b", tail)
         published = parse_date(date_match.group(0)) if date_match else None
         if not published:
@@ -1525,6 +1538,47 @@ def parse_mofcom_html(text: str, source: Source) -> list[dict]:
             "published_kst": published.astimezone(KST).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),
         }
     return list(deduped.values())[:30]
+
+
+def enrich_mofcom_items(items: list[dict], now: dt.datetime) -> list[dict]:
+    """Send only a current index entry whose own official page matches its title."""
+    verified = []
+    for item in items:
+        age = item_age_hours(item, now)
+        if age is None or age < 0 or age > MAX_SOURCE_AGE_HOURS:
+            continue
+        raw, error = fetch_text(str(item.get("link") or ""), timeout=10)
+        if error or not raw:
+            print(f"mofcom_detail_unavailable title={item.get('title')!r}")
+            record_source_failure(lane="trusted_policy", source_name="China MOFCOM announcement detail",
+                                  source_url=str(item.get("link") or ""), error=str(error or "empty response"), checked_at=now)
+            continue
+        title_match = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
+        listing_title = re.sub(r"\s+", "", clean_text(str(item.get("title") or "")))
+        page_title = re.sub(r"\s+", "", clean_text(title_match.group(1) if title_match else ""))
+        article_body = extract_mofcom_article(raw)
+        if len(listing_title) < 8 or listing_title not in page_title or len(article_body.strip()) < 100:
+            print(f"mofcom_detail_rejected title={item.get('title')!r} reason=title_or_body_mismatch")
+            record_source_failure(lane="trusted_policy", source_name="China MOFCOM announcement detail",
+                                  source_url=str(item.get("link") or ""), error="official index title and detail page did not match",
+                                  checked_at=now, failure_kind="source_content_mismatch")
+            continue
+        candidate = dict(item)
+        candidate.update({"body_verified": True, "mofcom_index_verified": True})
+        published_day = str(candidate.get("published_kst") or "")[:10]
+        candidate["policy_timeline"] = [{"date": published_day, "stage": "중국 상무부 공식 공고일(현지)"}]
+        compact_raw = re.sub(r"\s+", "", article_body)
+        effective = re.search(r"本公告自(20\d{2})年(\d{1,2})月(\d{1,2})日起(?:正式)?(?:施行|实施)", compact_raw)
+        if effective:
+            try:
+                day = dt.date(*(int(part) for part in effective.groups()))
+            except ValueError:
+                pass
+            else:
+                candidate["policy_timeline"].append({"date": day.isoformat(), "stage": "공고상 시행일(중국 현지)"})
+        candidate["policy_timeline_note"] = "품목·대상·시행 세부와 후속 변경을 원문에서 추가 확인"
+        verified.append(candidate)
+    return verified
 
 
 def parse_kind_html(text: str, source: Source, now: dt.datetime) -> list[dict]:
@@ -1993,8 +2047,11 @@ def classify_item(item: dict) -> dict | None:
         else doe_grid_dpa_event_key(item, haystack)
         or polysilicon_11052_event_key(item, haystack)
     )
+    notice_number = re.search(r"(20\d{2})年第(\d+)号", str(item.get("title") or ""))
     if semantic_event_key:
         fingerprint_input = f"policy-event-v1|{semantic_event_key}"
+    elif item.get("mofcom_index_verified") and notice_number:
+        fingerprint_input = f"policy-event-v1|china-mofcom-{notice_number.group(1)}-{notice_number.group(2)}"
     elif is_whitehouse_source:
         story_key = item.get("whitehouse_story_key") or whitehouse_story_key(item)
         fingerprint_input = f"whitehouse-detail-v2|{story_key}"
@@ -2172,7 +2229,7 @@ def collect_candidates(now: dt.datetime) -> tuple[list[dict], list[str]]:
         elif source.kind == "state_html":
             items = parse_state_html(text or "", source)
         elif source.kind == "mofcom_html":
-            items = parse_mofcom_html(text or "", source)
+            items = enrich_mofcom_items(parse_mofcom_html(text or "", source), now)
         elif source.kind == "treasury_html":
             items = enrich_treasury_items(parse_treasury_html(text or "", source))
         elif source.kind == "link_html":

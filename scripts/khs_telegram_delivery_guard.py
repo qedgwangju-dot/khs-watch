@@ -8,6 +8,7 @@ blocking source mismatches, low-impact notices, and raw detector-language leaks.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -576,6 +577,23 @@ def has_source_body_mismatch(title: str, body: str) -> str | None:
     return None
 
 
+def is_verified_mofcom_only_lane(lane: Lane, body: str) -> bool:
+    if lane.name != "policy" or lane.json is None or not lane.json.exists():
+        return False
+    try:
+        items = json.loads(lane.json.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(items, list) and bool(items) and all(
+        isinstance(item, dict)
+        and item.get("mofcom_index_verified") is True
+        and item.get("body_verified") is True
+        and str(item.get("link") or "").startswith("https://www.mofcom.gov.cn/")
+        and str(item.get("link") or "") in body
+        for item in items
+    )
+
+
 def guard_lane(lane: Lane) -> None:
     if not lane.body.exists():
         return
@@ -647,7 +665,7 @@ def guard_lane(lane: Lane) -> None:
             delete_lane(lane, f"long_english_run:{marker}")
             return
 
-    if lane.name in {"trusted_policy_news", "ai_force_policy_news"}:
+    if lane.name in {"trusted_policy_news", "ai_force_policy_news"} or is_verified_mofcom_only_lane(lane, body):
         required_field_groups = TRUSTED_POLICY_REQUIRED_FIELD_GROUPS
     elif lane.name == "nuclear_policy":
         required_field_groups = NUCLEAR_POLICY_REQUIRED_FIELD_GROUPS
