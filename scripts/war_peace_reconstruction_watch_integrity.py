@@ -289,6 +289,17 @@ def _headline(row):
     return html.unescape(str(row.get('title_original') or row.get('title') or row.get('title_ko') or '')).lower()
 
 
+def _unverified_stalled_talks_without_action(row):
+    """Hold a headline-only stall when it proves neither progress nor a breakdown."""
+    if row.get('body_verified'):
+        return False
+    title = _headline(row)
+    stalled = re.search(r'(?:종전|평화|휴전)?\s*협상.{0,12}지지부진', title)
+    separate_action = re.search(
+        r'재개|타결|합의|체결|결렬|중단|철회|거부|압박|요구|공격|피격|공습|타격', title)
+    return bool(stalled and not separate_action)
+
+
 def _reported_conflict_escalation(title):
     """An escalation report stays military even when talks are background context."""
     return bool(re.search(r'(?:충돌|교전|전투)\s*격화(?!\s*(?:우려|가능성|전망))', title))
@@ -688,6 +699,18 @@ def _primary_topic(row):
         return '미국·우크라이나·러시아 · 2027년 1월 초 종전 목표 보도'
     title = _headline(row)
     kind = non_military_kind(row)
+    if (not row.get('body_verified')
+            and re.search(r'사우디(?:아라비아)?\s*(?:국영\s*)?정유(?:시설|소)|\bsaudi\s+refiner\w*\b', title)
+            and re.search(r'피격|공격|\b(?:attacked|struck|hit)\b', title)
+            and not re.search(r'후티|\bhouthi|부인|사실무근|가능성|우려|전망|예고|계획|검토|'
+                              r'하지\s*않|\b(?:den(?:y|ies|ied)|not|possible|planned)\b', title)):
+        return '사우디 · 정유시설 피격 보도'
+    if (not row.get('body_verified') and re.search(r'^(?:러시아(?:는|가)|russia\s)', title)
+            and re.search(r'나토|\bnato\b', title)
+            and re.search(r'충돌|\b(?:clash|conflict)\b', title)
+            and re.search(r'위험|\brisk\b', title) and re.search(r'경고|\bwarn\w*\b', title)
+            and not re.search(r'우크라이나|\bukrain\w*\b', title)):
+        return '러시아·나토 · 군사 충돌 위험 경고'
     if _conditional_nuclear_inspection_headline(row):
         return '이란 · 종전 전 핵시설 사찰 제한 입장'
     if _us_north_korea_possible_meeting_headline(row):
@@ -2533,7 +2556,8 @@ def build_alert(items, markets, now):
         # These annotations belong to this render, not an earlier replay.
         if row.get('render_withheld') in ('duplicate_source_article', 'source_alias_already_seen', 'discovery_publication_stale',
                                         'discovery_publication_unverified', 'discovery_publication_future',
-                                        'same_headline_distinct_publisher', 'same_rendered_event_summary'):
+                                        'same_headline_distinct_publisher', 'same_rendered_event_summary',
+                                        'title_only_stalled_negotiations'):
             row.pop('render_withheld')
             row.pop('duplicate_of', None)
             row.pop('duplicate_basis', None)
@@ -2547,6 +2571,9 @@ def build_alert(items, markets, now):
     visible = []
     for row in items:
         if row.get('render_withheld') == 'source_alias_already_seen':
+            continue
+        if _unverified_stalled_talks_without_action(row):
+            row['render_withheld'] = 'title_only_stalled_negotiations'
             continue
         metadata = row.get('source_metadata') or {}
         dates = [dt.datetime.fromisoformat(value['at_kst']) for value in metadata.get('publication_candidates', [])]
@@ -2658,6 +2685,11 @@ def build_alert(items, markets, now):
         for i, line in enumerate(lines):
             if needle in line:
                 lines[i] += f" · {html.escape(market.get('source', '출처 확인 대기'))} {html.escape(market.get('symbol', ''))}"
+                # These oil quotes have no verified currency/unit/FX operands in
+                # this evidence record; never imply a computed KRW equivalent.
+                if market.get('symbol') in ('CL=F', 'BZ=F'):
+                    amount = f"<b>{market['price']:,.2f}</b>"
+                    lines[i] = lines[i].replace(amount, amount + ' (원화 환산 확인 불가)', 1)
     missing = [row for row in getattr(watch, 'market_source_status', {}).values() if row.get('status') != 'available']
     if missing:
         at = next((i for i, line in enumerate(lines) if line == '<b>투자 판정</b>'), len(lines))
