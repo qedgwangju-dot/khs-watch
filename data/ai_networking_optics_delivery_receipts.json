@@ -236,11 +236,6 @@
       "fingerprint": "576b2034d0b096f53f364d2bc4647340b8f4c673652a97c10ddf8df4902da3a2",
       "outcome": "no_send"
     },
-    "45230517683:1": {
-      "checked_at_kst": "2026-11-24T02:58:23+09:00",
-      "fingerprint": "799ea1b4a45914d961c8b4dd50459a32cbd4752044e1ff2950e9f9f095fc1735",
-      "outcome": "no_send"
-    },
     "45232967629:1": {
       "checked_at_kst": "2026-11-24T03:47:01+09:00",
       "fingerprint": "783e70e3e39e82c0e8f58406354dfdff2f2d72b47335283c66315799c181d031",
@@ -3438,6 +3433,11 @@
     "46431287192:1": {
       "checked_at_kst": "2026-11-30T23:10:49+09:00",
       "fingerprint": "0588d35ed9d46a3485445098bf9404cb89bf731fdb7e38f9e67a0719378de86b",
+      "outcome": "no_send"
+    },
+    "46435690501:1": {
+      "checked_at_kst": "2026-11-30T23:25:06+09:00",
+      "fingerprint": "f5ac6ed017ef520d4e1c708cae98b9b3c61c2350890ec8f0167270d89c30f9b6",
       "outcome": "no_send"
     }
   },
