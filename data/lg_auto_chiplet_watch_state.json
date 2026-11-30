@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-10-09T18:58:06+09:00",
-  "last_checked_kst": "2026-11-30T17:08:43+09:00",
+  "last_checked_kst": "2026-11-30T17:56:31+09:00",
   "seen": {
     "43cceaed20a8c7450e6ef644": {
       "title": "[단독] LG전자 “우리도 반도체 개발합니다”…보쉬와 손잡고 ‘차량 칩렛’ 도전 - 매일경제",
@@ -32,6 +32,16 @@
       "published_kst": "2026-10-20T15:16+09:00",
       "first_seen_kst": "2026-10-20T16:02:56+09:00",
       "alerted": true
+    },
+    "d8cc4e46028dd88fc723059c": {
+      "title": "LG전자, 보쉬와 차량용 '칩렛반도체' 개발 - 매일경제",
+      "url": "https://news.google.com/rss/articles/CBMiRkFVX3lxTFBSaTRzbkE2MG43YVNYWHpRUF9HNGJOdlpwcjd4eDFzQUNON29lMlg5OEtxcUNDWHVYUVZNT0d1dTljSDJhY0E?oc=5",
+      "source": "매일경제",
+      "event_id": "lg_bos_hana|bosch_coverage",
+      "stage": 1,
+      "published_kst": "2026-10-09T16:00+09:00",
+      "first_seen_kst": "2026-11-30T17:56:31+09:00",
+      "suppressed_stale": true
     }
   },
   "events": {
