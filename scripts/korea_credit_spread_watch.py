@@ -212,6 +212,20 @@ def delivery_plan(rows,state,decision,now):
     if daily_due: return "daily",True
     return None,False
 
+def morning_delivery_window(now):
+    """한국시간 월~금 07:00~11:59만 실발송 허용. 검증 실행은 시간 제한 없이 가능."""
+    if now.tzinfo is None: raise ValueError("한국시간 판정에 시간대 필요")
+    kst=now.astimezone(ZoneInfo("Asia/Seoul"))
+    return kst.weekday()<5 and 7<=kst.hour<12
+
+def morning_delivery_plan(rows,state,decision,now):
+    """기존 경보 판정을 유지하되 오전 보고는 장 시작 전 직전 공표일로 제한."""
+    if not morning_delivery_window(now):
+        return None,False
+    if rows[-1]["date"]>=now.astimezone(ZoneInfo("Asia/Seoul")).date().strftime("%Y%m%d"):
+        return None,False
+    return delivery_plan(rows,state,decision,now)
+
 def pending_delivery_state(state,decision,latest,now,kind,daily_due):
     """실제 전송 전에는 커밋하지 않으며 기존 경보 기록도 보존."""
     if kind not in ("alert","daily"): raise ValueError("잘못된 발송 종류")
@@ -357,7 +371,7 @@ def photo_caption(rows,decision,now,daily=False,sample=False):
         lines.append(f"하향: CP–CD {low_cp:g}bp·AA- {low_aa:g}bp 미만 동시 {n}영업일({count}/{n})")
     if decision["events"]:
         lines.append("선행경보: "+"; ".join(html.escape(x) for x in decision["events"]))
-    lines += [f"공식 기준일 {day} · 한국은행 ECOS {TABLE} (자체 위험 기준)",SOURCE]
+    lines += [f"공식 기준일 {day} · 보고일 {delivery_kst_date(now)} (KST) · 한국은행 ECOS {TABLE} (자체 위험 기준)",SOURCE]
     caption="\n".join(lines)
     if len(telegram_plaintext(caption))>1024 or len(caption)>1150:
         raise ValueError("Telegram 사진 설명 길이 초과: 생략 없이 발송 차단")
@@ -640,6 +654,8 @@ def send(now):
             raise RuntimeError("정기 보고 중복 방지 상태 누락")
         if pending.get("last_sent_kst_date")!=delivery_kst_date(now):
             raise RuntimeError("자정 경과로 발송 예정일 변경: 재조회 후 재판정 필요")
+        if not morning_delivery_window(now):
+            raise RuntimeError("한국시간 오전 7시~12시 이전 발송 시간대 아님: 전송 차단")
     who=telegram(f"https://api.telegram.org/bot{token}/getMe")
     got=str((who.get("result") or {}).get("username") or "")
     if who.get("ok") is not True or got.lower()!=BOT.lower():
@@ -690,7 +706,7 @@ def watch(now):
     rows=aligned(values,now)
     state=json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     action=decide(rows,state)
-    kind,daily_due=delivery_plan(rows,state,action,now)
+    kind,daily_due=morning_delivery_plan(rows,state,action,now)
     health=verified_health_snapshot(rows,codes,now,action)
     prior=json.loads(HEALTH.read_text(encoding="utf-8")) if HEALTH.exists() else {}
     if prior.get("fingerprint")!=health["fingerprint"] or prior.get("alert_rank")!=health["alert_rank"]:
@@ -708,9 +724,9 @@ def watch(now):
         f"추가 신호: {'; '.join(action['events']) or '없음'}",
         f"CP–CD {latest['cp_cd']:.1f}bp / 회사채 AA- {latest['credit']:.1f}bp",
         "공식 항목코드: "+", ".join(k+"="+v for k,v in codes.items()),
-        "알림 상태: "+("형식 시험(실제 새 경보 아님)" if sample else ("신규 경보" if kind=="alert" else ("공식 기준일 신규 일일 보고" if kind=="daily" else "중복 기준일·신규 경보 없음"))),
+        "알림 상태: "+("형식 시험(실제 새 경보 아님)" if sample else ("신규 경보" if kind=="alert" else ("공식 기준일 신규 오전 일일 보고" if kind=="daily" else ("오전 발송 시간대 아님" if not morning_delivery_window(now) else "중복 기준일·신규 경보 없음")))),
         "원천: "+SOURCE])+"\n",encoding="utf-8")
-    print(f"credit_source_valid=true day={latest['date']} cp_cd={latest['cp_cd']} credit={latest['credit']} alert={action['send']} daily_due={daily_due} message_kind={kind}")
+    print(f"credit_source_valid=true day={latest['date']} cp_cd={latest['cp_cd']} credit={latest['credit']} alert={action['send']} daily_due={daily_due} message_kind={kind} morning_window={morning_delivery_window(now)}")
     if kind or sample or preview:
         ALERT.write_text(photo_caption(rows,action,now,sample=sample,daily=(kind=="daily"))+"\n",encoding="utf-8")
         render_chart(rows,action,now,CHART)

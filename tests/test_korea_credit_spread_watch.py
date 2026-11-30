@@ -325,7 +325,7 @@ class CreditWatchTests(unittest.TestCase):
                         "TELEGRAM_CHAT_ID":"-1234567","FORMAT_SAMPLE_SEND":"false"}):
                 with patch.object(c,"ALERT",alert),patch.object(c,"CHART",chart),patch.object(c,"PENDING",statefile),patch.object(c,"ACK",ack):
                     with patch.object(c,"telegram",side_effect=fake):
-                        c.send(dt.datetime(2026,11,16,20,1,tzinfo=ZoneInfo("Asia/Seoul")))
+                        c.send(dt.datetime(2026,11,16,7,1,tzinfo=ZoneInfo("Asia/Seoul")))
             done=__import__("json").loads(statefile.read_text(encoding="utf-8"))
             self.assertNotIn("_pending_message_kind",done)
             self.assertNotIn("_pending_daily_due",done)
@@ -436,7 +436,7 @@ class CreditWatchTests(unittest.TestCase):
 
     def test_photo_delivery_rejects_missing_photo_in_telegram_reply(self):
         rows=sample(52,68.3)
-        now=dt.datetime(2026,11,16,20,1,tzinfo=ZoneInfo("Asia/Seoul"))
+        now=dt.datetime(2026,11,16,7,1,tzinfo=ZoneInfo("Asia/Seoul"))
         act=c.decide(rows,{"notified_rank":2})
         pending=c.pending_delivery_state({"notified_rank":2},act,rows[-1],now,"daily",True)
         with tempfile.TemporaryDirectory() as d:
@@ -534,12 +534,52 @@ class CreditWatchTests(unittest.TestCase):
         # 연도 첫 주에는 직전 연도 연간 데이터도 유지하여 잘못된 짧은 차트를 방지.
         self.assertEqual({q[0] for q in calls[1:]},{dt.date(2025,12,11)})
 
+    def test_morning_schedule_monday_friday_and_utc_conversion(self):
+        zone=ZoneInfo("Asia/Seoul")
+        for day in (30,):
+            self.assertFalse(c.morning_delivery_window(dt.datetime(2026,11,day,6,59,tzinfo=zone)))
+            self.assertTrue(c.morning_delivery_window(dt.datetime(2026,11,day,7,0,tzinfo=zone)))
+            self.assertTrue(c.morning_delivery_window(dt.datetime(2026,11,day,11,59,tzinfo=zone)))
+            self.assertFalse(c.morning_delivery_window(dt.datetime(2026,11,day,12,0,tzinfo=zone)))
+            self.assertFalse(c.morning_delivery_window(dt.datetime(2026,11,day,18,10,tzinfo=zone)))
+        self.assertTrue(c.morning_delivery_window(dt.datetime(2026,11,29,22,0,tzinfo=dt.timezone.utc)))
+        self.assertTrue(c.morning_delivery_window(dt.datetime(2026,11,27,7,0,tzinfo=zone)))
+        self.assertFalse(c.morning_delivery_window(dt.datetime(2026,11,28,7,0,tzinfo=zone)))
+        self.assertFalse(c.morning_delivery_window(dt.datetime(2026,11,29,7,0,tzinfo=zone)))
+
+    def test_monday_morning_uses_friday_close_and_retry_is_deduped(self):
+        rows=year_sample(dt.date(2026,11,27))
+        z=ZoneInfo("Asia/Seoul")
+        state={"notified_rank":2,"last_daily_report_date":"20261126",
+               "last_sent_kst_date":"2026-11-27"}
+        action=c.decide(rows,state)
+        now=dt.datetime(2026,11,30,7,tzinfo=z)
+        self.assertEqual(rows[-1]["date"],"20261127")
+        self.assertEqual(c.morning_delivery_plan(rows,state,action,now),("daily",True))
+        pending=c.pending_delivery_state(state,action,rows[-1],now,"daily",True)
+        self.assertEqual(c.morning_delivery_plan(rows,pending,action,
+                         dt.datetime(2026,11,30,8,17,tzinfo=z)),(None,False))
+        self.assertEqual(c.morning_delivery_plan(rows,state,action,
+                         dt.datetime(2026,11,28,7,tzinfo=z)),(None,False))
+        self.assertEqual(c.morning_delivery_plan(rows,state,action,
+                         dt.datetime(2026,11,30,18,10,tzinfo=z)),(None,False))
+        # 기존 토요일 발송이 확인된 전환일에는 동일 공식 자료 재발송 없음.
+        old=dict(state,last_daily_report_date="20261127",last_sent_kst_date="2026-11-28")
+        self.assertEqual(c.morning_delivery_plan(rows,old,action,now),(None,False))
+        # 오전에 오늘 마감 수치를 잘못 받아도 전송하지 않는다.
+        self.assertEqual(c.morning_delivery_plan(rows+[dict(rows[-1],date="20261130")],
+                         state,action,now),(None,False))
+
     def test_utc_cron_mapping_and_health_persistence_declared(self):
         path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"
         workflow=path.read_text(encoding="utf-8")
-        self.assertIn('cron: "10 9-12 * * 1-5"',workflow)
-        self.assertIn('cron: "37 13 * * 1-5"',workflow)
-        self.assertIn('cron: "37 22 * * 1-5"',workflow)
+        self.assertIn('cron: "0 22 * * 0-4"',workflow)
+        self.assertIn('cron: "17,37 22 * * 0-4"',workflow)
+        self.assertIn('cron: "17 23 * * 0-4"',workflow)
+        self.assertIn('cron: "17 1-2 * * 1-5"',workflow)
+        self.assertNotIn('cron: "10 9-12 * * 1-5"',workflow)
+        self.assertNotIn('cron: "37 13 * * 1-5"',workflow)
+        self.assertNotIn('cron: "37 22 * * 1-5"',workflow)
         self.assertNotIn('timezone: "Asia/Seoul"',workflow)
         self.assertIn("credit_spread_watch_health_pending.json",workflow)
         self.assertIn("--probe",workflow)
