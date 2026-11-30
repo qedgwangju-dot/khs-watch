@@ -59,6 +59,10 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
         self.assertIsNone(m._mlcc_refusal_kind("삼성전기, 애플 MLCC 단가 인하 요구 거부하지 않았다"))
         self.assertIsNone(m._mlcc_refusal_kind("LG이노텍 애플 가격 인하 요구 거부"))
         self.assertIsNone(m._mlcc_refusal_kind("삼성전기 애플 MLCC 가격 인하 요구"))
+        self.assertEqual(m._mlcc_refusal_kind(
+            "삼성전기 글로벌 빅테크 MLCC 단가 인하 요구 거부. 애플 CEO는 메모리 비용을 설명했다."),
+            "anonymous_report")
+        self.assertEqual(m._mlcc_refusal_kind("三星电机拒绝苹果MLCC降价要求。"), "named_report")
 
     def test_mlcc_direct_named_report_keeps_anonymous_variant_and_distinct_context(self):
         named = ("삼성전기 애플 MLCC 단가 인하 요구 거부. 전용 생산 물량 배정 실익 낮음. "
@@ -112,6 +116,8 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
         result, health = m._mlcc_original_report(get)
         self.assertEqual(result["source"], m.MLCC_CHINA_URL)
         self.assertEqual(result["source_grade"], "direct_named_media_report_not_company_confirmation")
+        self.assertEqual(result["source_kind"], "publisher_rss_exact_item")
+        self.assertIn("원문 전체 열람은 아닙니다", m._mlcc_report_alert(result))
 
     def test_source_failure_and_deferred_candidate_do_not_consume_new_fact(self):
         import json

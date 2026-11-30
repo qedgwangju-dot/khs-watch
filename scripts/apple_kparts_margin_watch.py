@@ -280,7 +280,7 @@ def _mlcc_refusal_kind(blob: str) -> str | None:
     text = _clean(blob)
     if not re.search(r"삼성전기|Samsung\s+Electro[- ]Mechanics|三星电机|三星電機", text, re.I):
         return None
-    if not re.search(r"\bMLCC\b|적층세라믹|多层陶瓷|多層陶瓷", text, re.I):
+    if not re.search(r"(?<![A-Za-z0-9])MLCC(?![A-Za-z0-9])|적층세라믹|多层陶瓷|多層陶瓷", text, re.I):
         return None
     cut = bool(re.search(r"단가\s*인하|가격\s*인하|판가\s*인하|깎아달라|price[- ]cut|"
                          r"reduction\s+in.{0,35}(?:unit\s+)?prices?|lower.{0,30}prices?|"
@@ -294,9 +294,20 @@ def _mlcc_refusal_kind(blob: str) -> str | None:
     if re.search(r"거부하지\s*않|거부한\s*것은\s*아니|(?:did|does)\s+not\s+"
                  r"(?:reject|refuse)|否认.{0,35}拒绝", text, re.I):
         return None
-    if re.search(r"\bApple(?:'s)?\b|애플|苹果|蘋果", text, re.I):
+    # Tie the customer identity to the actual refusal clause. An Apple CEO
+    # quote or another story elsewhere on an anonymous article is not proof
+    # that the unnamed customer in this negotiation was Apple.
+    named_rx = r"\bApple\b|애플|苹果|蘋果"
+    anonymous_rx = r"글로벌\s*빅테크|글로벌\s*대형\s*기업|global\s+(?:big\s*tech|technology\s+buyer)"
+    cut_rx = (r"단가\s*인하|가격\s*인하|판가\s*인하|깎아달라|price[- ]cuts?|"
+              r"reduction\s+in.{0,35}(?:unit\s+)?prices?|lower.{0,30}prices?|降价|降價|压价|壓價")
+    reject_rx = r"거부|거절|선을\s*그|양보하지|(?:^|[\s\"'])no(?:[\s\"'.!]|$)|reject(?:ed|s|ion)?|refus(?:ed|es|al)|拒绝|拒絕"
+    clauses = re.split(r"[.!?。！？;；]+", text)
+    matched = [clause for clause in clauses
+               if re.search(cut_rx, clause, re.I) and re.search(reject_rx, clause, re.I)]
+    if any(re.search(named_rx, clause, re.I) for clause in matched):
         return "named_report"
-    if re.search(r"글로벌\s*빅테크|글로벌\s*대형\s*기업|global\s+(?:big\s*tech|technology\s+buyer)", text, re.I):
+    if any(re.search(anonymous_rx, clause, re.I) for clause in matched):
         return "anonymous_report"
     return None
 
@@ -343,11 +354,13 @@ def _mlcc_original_report(fetcher=None) -> tuple[dict | None, dict]:
         if named and anonymous:
             break
     china = ""
+    china_kind = ""
     if not named:
         try:
             body = _mlcc_direct_text(MLCC_CHINA_URL, fetcher)
             if _mlcc_refusal_kind(body) == "named_report" and re.search(r"专用产能|分配产能|專用產能", body):
                 china = MLCC_CHINA_URL
+                china_kind = "direct_article"
                 bodies[china] = body
             else:
                 errors.append("WallstreetCN:article_content_unverified")
@@ -366,6 +379,7 @@ def _mlcc_original_report(fetcher=None) -> tuple[dict | None, dict]:
                     body = _clean((node.findtext("title") or "") + " " + (node.findtext("description") or ""))
                     if _mlcc_refusal_kind(body) == "named_report" and re.search(r"专用产能|分配产能|專用產能", body):
                         china = url
+                        china_kind = "publisher_rss_exact_item"
                         bodies[china] = body
                         break
                 if not china:
@@ -386,7 +400,8 @@ def _mlcc_original_report(fetcher=None) -> tuple[dict | None, dict]:
         nums["consumer_hike_pct"] = [25, 30]
     if re.search(r"10\s*[%％]?\s*[-~–—至到]\s*20\s*[%％]", body):
         nums["ai_hike_pct"] = [10, 20]
-    return {"source": lead_url, "anonymous_versions": anonymous, "numbers": nums,
+    return {"source": lead_url, "source_kind": "direct_article" if named else china_kind,
+            "anonymous_versions": anonymous, "numbers": nums,
             "source_grade": "direct_named_media_report_not_company_confirmation",
             "same_origin_reprints_not_independent": True}, {
         "status": "named_media_report_verified", "errors": errors,
@@ -440,6 +455,8 @@ def _mlcc_report_alert(evidence: dict) -> str:
         "■ 11월 29일 취재 보도(11월 30일 중국 재보도): 삼성전기가 애플의 MLCC 가격 인하 요구를 거부하고 단가 인상 없이는 전용 생산능력 배정의 실익이 낮다고 판단한 것으로 전해졌습니다.",
         "• 확인 단계: 언론 취재 보도. 삼성전기·애플의 공식 확인, 인상 합의·실제 공급계약·배정물량·매출은 미확인입니다. '처음'이라는 평가는 업계 보도이며 회사 공식 역사 확인이 아닙니다.",
     ]
+    if evidence.get("source_kind") == "publisher_rss_exact_item":
+        lines.append("• 기사 원문 접근과 별개로 발행처 RSS의 해당 기사 식별자·본문 요약을 확인했습니다. 원문 전체 열람은 아닙니다.")
     if evidence.get("anonymous_versions"):
         lines.append("• 동일 머니투데이 기사 판본 중 고객을 글로벌 빅테크로 익명 처리한 자료도 확인됩니다. 애플 실명은 보도상 주장으로만 유지합니다.")
     if nums.get("leadtime_weeks") == [12, 40]:
@@ -776,6 +793,7 @@ def main() -> None:
             "fact_key": MLCC_REFUSAL_KEY,
             "stage": "reported_refusal_not_confirmed_contract",
             "source": mlcc["source"],
+            "source_kind": mlcc.get("source_kind"),
             "observed_kst": now.isoformat(timespec="seconds"),
             "anonymous_versions": mlcc.get("anonymous_versions", []),
             "numbers": mlcc.get("numbers", {}),
