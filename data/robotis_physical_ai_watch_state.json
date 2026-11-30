@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-11-30T10:34:00.879933+00:00",
+  "updated_at": "2026-11-30T21:20:33.786805+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1083,10 +1083,7 @@
     "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f",
     "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c"
   ],
-  "last_selected": [
-    "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f",
-    "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c"
-  ],
+  "last_selected": [],
   "groups": [
     "ess_battery",
     "lg_factory_loop",
@@ -1095,34 +1092,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 45964428340,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "05d53a8da4b739efba7c173325b752e8cc1801dc73143f418c2beca6f70581ea",
-        "1293585835f383aeafaef101e8a1fbce50f2c6acc507de047f672638a397d0e9",
-        "2767bb9708f1ec8773af172dd586edc052b11cddbf748d614f6a97ff1aeefe2a",
-        "94c52cb5b0047e5c203ae5d02491e54c3b3b16249d3509332e227d2adc5709ef",
-        "b9f84138b7eaf54e83da1ed4fded9b5b371247f0d099f0a1086fd3c9cb520c42",
-        "cf93bfa5f230575f436189533f52cb39cd79d5ff4ccf92eef2ba585c8042ca9f",
-        "e8f8d53243855c813427d6850d975989441737c0c6076c6f275e0084417a88f9",
-        "ea60e0171983c0710c623d4acf4794ba6ce6b3ded6a3a8867c73502c694a4c2a"
-      ],
-      "message_ids": [
-        414,
-        415
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-11-27T08:17:48.256312+00:00"
-    },
     {
       "run_id": 45979199634,
       "outcome": "sent",
@@ -1422,47 +1391,29 @@
         false
       ],
       "state_timestamp_utc": "2026-11-30T10:34:00.879933+00:00"
+    },
+    {
+      "run_id": 46515549426,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-11-30T21:20:33.786805+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 46401058092,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c",
-      "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f"
-    ],
-    "message_ids": [
-      427
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-11-30T10:34:00.879933+00:00"
+    "run_id": 46515549426,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-11-30T21:20:33.786805+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f",
-      "group": "ess_battery",
-      "title": "[단독] LG엔솔, 배터리 제국 中에 첫 ESS 제조·공급 기지 구축 - 서울경제",
-      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBzcnhXMmQyc3ZlQm1fRFk1UkE1cjhaWmg2RHBhNEJ0eXJreXhvNmJJbkxQSWpVSGhRTWNlVFlNTDNFWXg4bG02R3BVMTNOaGx4aFHSAVNBVV95cUxQWG1KR2ZzMkNKY3dNWVNXcjBZYjNuNzBodENvYmNQRzdTaUhfLWR2R2dxdzNzSnRVT0VyMmFzT0tFa1FrR0F0bjcyWWJLV25PRUFuWQ?oc=5",
-      "source": "서울경제",
-      "source_url": "https://www.sedaily.com",
-      "published": "2026-11-30T07:55:21+00:00"
-    },
-    {
-      "key": "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c",
-      "group": "ess_battery",
-      "title": "SK온 ESS 20년 보증…수주 증가만큼 미래 비용도 떠안아 - 스트레이트뉴스",
-      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTFA1Z0dsV2diRlM0RzFNMmxpREtla3J2Yld4bGNsZ1ZTR2l4eWlHcTdCbG5DaE5veldEREY5Vk5EZWZHUnFPQWdTYmh3ejRrUm5jbWdiNl9jUHRKWmVqMURFbklYVkIwZDFYaV9lOWRSdXhlWDA?oc=5",
-      "source": "스트레이트뉴스",
-      "source_url": "https://www.straightnews.co.kr",
-      "published": "2026-11-30T08:47:52+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
