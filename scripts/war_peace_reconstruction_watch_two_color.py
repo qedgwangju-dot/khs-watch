@@ -185,6 +185,19 @@ def _explicit_ceasefire_progress(title):
         r'(?:휴전|정전).{0,40}(?:확인|조율|협의|협력|합의|발효|연장|재개)', title))
 
 
+def _ceasefire_stance_assessed_as_progress(title):
+    """Preserve an attributed assessment without inventing an energy ceasefire."""
+    if (_active_adverse(title) or _separate_attack_headline(title)
+            or _completed_attack_headline(title)
+            or re.search(r'\b(?:attacks?|airstrikes?|bomb\w*|missiles?|drones?)\b|'
+                         r'공격|공습|폭격|포격|미사일|드론', title)):
+        return False
+    return bool(re.search(
+        r'^\s*(?:donald\s+)?trump\s+(?:sees|views|regards)\s+'
+        r'zelensk(?:y|yy|iy)[\'’]s\s+cease[- ]?fire\s+(?:stance|position)\s+'
+        r'as\s+[\'"‘“]?progress\b', title))
+
+
 def _explicit_peace_negotiation(title):
     """Recognize an active negotiation or proposal without implying a signed deal."""
     if (_active_adverse(title) or _separate_attack_headline(title)
@@ -455,6 +468,10 @@ def direction(stage, row):
         return None
     if _unattributed_satellite_disruption(title, row):
         return None
+    # A president's positive assessment is a diplomatic statement, not a
+    # separately announced energy ceasefire or an implemented agreement.
+    if _ceasefire_stance_assessed_as_progress(title):
+        return 'green'
     # Explicit, attributed frontline ceasefire willingness is diplomacy.
     # The stage predicate excludes refusal, conditional or implemented deals
     # and separate actual strikes; don't infer an accepted ceasefire.
@@ -600,7 +617,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if color:
             first = re.sub(r'^[🔴🟢🟡]?\s*', MARKERS[color] + ' ', block[0])
             first = re.sub(r'(<b>)\d+\.', lambda m: m[1] + str(len(core) + 1) + '.', first, count=1)
-            if color == 'green' and _trilateral_summit_time_allocation(title):
+            if color == 'green' and _ceasefire_stance_assessed_as_progress(title):
+                # The inherited semantic card can carry an unrelated energy
+                # event label; bind this heading to the matched source title.
+                label = '미국·우크라이나 · 휴전 입장 평가'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+            elif color == 'green' and _trilateral_summit_time_allocation(title):
                 label = '미국·중국·러시아 · 정상회담 시간 배정 보도'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
