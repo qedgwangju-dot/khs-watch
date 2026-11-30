@@ -457,6 +457,13 @@ BOARD_MEMBERS = {
 
 def member_from_title(title: str) -> str:
     title = clean(title).lower().replace("’", "'")
+    if re.search(r"\bspeech by governor (?:kazuo )?ueda\b", title) or re.search(
+        r"\b(?:boj|bank of japan) (?:governor (?:kazuo )?ueda|chief)\b.*\b(?:speech|in nagoya)\b", title
+    ):
+        return "우에다 가즈오 총재"
+    # This headline concerns the official Nov 30 speech, not an enacted decision.
+    if re.search(r"\bboj chief signals strong chance of december rate hike\b", title):
+        return "우에다 가즈오 총재"
     for surname, korean in BOARD_MEMBERS.items():
         if re.search(
             r"\b(?:speech by (?:board member|deputy governor)|"
@@ -650,6 +657,76 @@ def member_policy_details(body: str) -> dict:
             "neutral": neutral}
 
 
+
+def governor_speech_details(body: str) -> dict:
+    """Read a governor's explicit institutional guidance, never economic-growth
+    acceleration or chart labels as an enacted rate move."""
+    lower = clean(body).lower()
+    # The two parts of the conclusion must be confirmed independently.
+    further = bool(re.search(r"\b(?:the bank|the boj|bank of japan)\b.{0,120}?\b(?:will continue to raise|will continue raising|will keep raising)\s+(?:the\s+)?(?:policy (?:interest )?rate|interest rates?)\b", lower))
+    if not further:
+        return {"facts": (), "further": False, "conditional": False, "level": 1}
+    timing = bool(re.search(r"\b(?:timing and pace of (?:adjustment|rate hikes)|timing and pace)\b", lower))
+    next_meeting = bool(re.search(
+        r"\b(?:make (?:policy )?decisions? as appropriate|make appropriate (?:policy )?decisions?)\b.{0,130}?\bincluding (?:at )?the next (?:policy )?meeting\b",
+        lower,
+    ))
+    facts = ["경제·물가·금융 여건에 따라 기준금리를 계속 인상해 통화 완화 정도를 조정"]
+    if timing:
+        facts.append("인상 시기·속도는 중심 전망 실현 가능성과 위험을 점검하며 결정")
+    if next_meeting:
+        facts.append("다음 회의를 포함해 매 회의에서 적절하게 판단 — 다음 회의 인상 확약은 아님")
+    target = bool(re.search(r"\bunderlying (?:cpi )?inflation (?:is at a level that is generally consistent with the price stability target of 2 percent|has reached 2 percent)\b", lower))
+    if target:
+        facts.append("기조물가 2% 목표에 대체로 도달 — 일시적 달성이 아니라 지속적 안정이 목표")
+    if target and "both upside and downside risks" in lower:
+        facts.append("기존 하방 위험 중심에서 상·하방 위험 모두 점검, 특히 2% 초과 방지에 무게")
+    if re.search(r"\bfinancial conditions (?:have been|have remained|remain) accommodative\b", lower):
+        facts.append("금융환경은 여전히 완화적")
+        if "real interest rates" in lower and "short-term zone" in lower and "low levels" in lower:
+            facts.append("실질금리는 전 만기에서 상승했지만 단기구간 중심으로 낮고 기업 이자비용도 수익 대비 낮음")
+    if "annual spring labor-management wage negotiations" in lower and "wages and prices rise in interaction" in lower:
+        facts.append("임금·물가의 상호 상승 구조 회복과 내년 춘투의 적극적 임금 협상 방침")
+    if "inflation expectations have risen to 2 percent" in lower and "several decades" in lower:
+        facts.append("수십 년 만에 기대물가 2% 도달 — 외부 충격으로 다시 이탈할 위험")
+    ppi = re.search(r"producer price index.{0,190}?around (\d+(?:\.\d+)?) percent", lower)
+    if ppi:
+        facts.append(f"생산자물가 전년 대비 약 {ppi.group(1)}% — 유가·엔화 약세·AI 수요의 기업 비용 압력")
+    cpi = re.search(r"(?:range of )(\d+(?:\.\d+)?)[-–](\d+(?:\.\d+)?) percent", lower)
+    if cpi and "consumer price index" in lower and "excluding fresh food" in lower:
+        facts.append(f"신선식품 제외 소비자물가 {cpi.group(1)}~{cpi.group(2)}% — 기업 비용이 소비자물가로 전이")
+    median = re.search(r"median of the forecasts.{0,240}?(\d+(?:\.\d+)?) percent in the cpi", lower)
+    if median:
+        facts.append(f"이번 회계연도 신선식품 제외 CPI 위원 전망 중앙값 {median.group(1)}%")
+    month = re.search(r"(?:monthly\s+(?:\d+\s+)?figure for the cpi will surpass|monthly figure.{0,80}?surpass) (\d+(?:\.\d+)?) percent toward the end of the fiscal year", lower)
+    if month:
+        facts.append(f"회계연도 말 단월 CPI {month.group(1)}% 초과 가능성, 이후 유가 영향 약화로 둔화 전망")
+    if "japan's economy has recovered moderately" in lower and "temporary factors" in lower:
+        facts.append("경기 완만한 회복 유지 — 3분기 성장 둔화는 날씨·내구재 반동 등 일시 요인 중심")
+    if "fiscal 2027 onward" in lower and "growth rate is likely to rise" in lower:
+        facts.append("2026회계연도 완만한 성장, 2027회계연도 이후 성장률 점진 개선 전망")
+    if "delays in construction schedules" in lower and "labor shortages" in lower:
+        facts.append("자재비 상승·인력 부족에 따른 설비투자 계획 변경 및 공사 지연 위험")
+    if "yen has recently depreciated" in lower and "more likely to affect prices" in lower:
+        facts.append("연준 정책 전환 등으로 엔화 약세 — 환율의 물가·기대물가 파급 확대를 경계")
+    if "profitability of such investment" in lower and "developments in financing" in lower:
+        facts.append("AI 투자 성장 효과와 별개로 수익성·외부 자금조달·수요 지속성을 점검")
+    if "regulations on data center construction" in lower:
+        facts.append("미국 중간선거 이후 데이터센터 건설 규제가 쟁점이 될 가능성")
+    current = re.search(r"policy interest rate is currently around (\d+(?:\.\d+)?) percent", lower)
+    if current:
+        facts.insert(0, f"현재 정책금리 {current.group(1)}% — 이번 연설에서 새 금리 결정 없음")
+    return {"facts": tuple(facts), "level": 1, "further": True, "conditional": timing,
+            "next_meeting": next_meeting, "target": target}
+
+
+def speech_details(title: str, body: str) -> dict:
+    if member_from_title(title) == "우에다 가즈오 총재":
+        return governor_speech_details(body)
+    return member_policy_details(body)
+
+
+
 def official_speech_pdf_url(page_url: str, document: str) -> str:
     """Follow only same-document, official English PDF links, never unrelated chart PDFs."""
     base = urllib.parse.urlparse(page_url)
@@ -659,6 +736,9 @@ def official_speech_pdf_url(page_url: str, document: str) -> str:
     for href in re.findall(r"""href\s*=\s*["']([^"']+)["']""", document, flags=re.I):
         absolute = urllib.parse.urljoin(page_url, html.unescape(href))
         parsed = urllib.parse.urlparse(absolute)
+        if parsed.scheme == "http" and parsed.hostname in {"www.boj.or.jp", "boj.or.jp"}:
+            parsed = parsed._replace(scheme="https")
+            absolute = parsed.geturl()
         if (parsed.scheme == "https" and parsed.hostname in {"www.boj.or.jp", "boj.or.jp"}
             and "/en/about/press/koen_" in parsed.path
             and re.search(r"/" + stem.group(1) + r"\d*\.pdf$", parsed.path, re.I)):
@@ -669,7 +749,7 @@ def official_speech_pdf_url(page_url: str, document: str) -> str:
 def enrich_named_speech_media(items: list[Item], official: list[Item], now: dt.datetime) -> list[Item]:
     """Use verified official text first; a headline is only a discovery hint."""
     complete = {(member_from_title(x.title), x.published.date(), member_event_kind(x.title) == "기자회견")
-                for x in official if x.body_verified and member_policy_details(x.description)["facts"]}
+                for x in official if x.body_verified and speech_details(x.title, x.description)["facts"]}
     output = []
     attempted = set()
     for item in items:
@@ -688,7 +768,7 @@ def enrich_named_speech_media(items: list[Item], official: list[Item], now: dt.d
             output.append(item)
             continue
         body, error = fetch_text(url, UA, timeout=12, attempts=1, accept="text/html,*/*")
-        if body and not error and member_policy_details(body)["facts"]:
+        if body and not error and speech_details(item.title, body)["facts"]:
             output.append(replace(item, link=url, description=clean(body), body_verified=True))
         else:
             record_source_failure(lane="boj_policy_path", source_name="BOJ member media full text",
@@ -706,6 +786,9 @@ def enrich_official_items(items: list[Item], now: dt.datetime) -> list[Item]:
             continue
         if not (now - dt.timedelta(hours=MAX_AGE_HOURS) <= item.published <= now + dt.timedelta(minutes=10)):
             continue
+        parsed_link = urllib.parse.urlparse(item.link)
+        if parsed_link.scheme == "http" and parsed_link.hostname in {"www.boj.or.jp", "boj.or.jp"}:
+            item = replace(item, link=parsed_link._replace(scheme="https").geturl())
         # BOJ RSS sometimes links directly to a policy PDF, not an HTML page.
         # A 200 response to a PDF must not be treated as verified empty prose.
         if item.link.lower().split("?", 1)[0].endswith(".pdf"):
@@ -726,9 +809,9 @@ def enrich_official_items(items: list[Item], now: dt.datetime) -> list[Item]:
                 pdf_body, pdf_error = _fetch_boj_document_text(pdf_url)
                 if pdf_body and not pdf_error:
                     body, document_url = pdf_body, pdf_url
-                elif not member_policy_details(body)["facts"]:
+                elif not speech_details(item.title, body)["facts"]:
                     body, error = None, pdf_error or "speech PDF body unavailable"
-            if body and not member_policy_details(body)["facts"]:
+            if body and not speech_details(item.title, body)["facts"]:
                 body, error = None, "speech listing/title only; substantive policy clauses unavailable"
         if member:
             k = "speech_fulltext_ok" if body and not error else "speech_fulltext_pending"
@@ -1411,7 +1494,7 @@ def classify(item: Item) -> Signal | None:
         note = "국회 답변: 기조물가가 2% 목표에 상당히 근접 — 인상 시점·속도 가속 확정은 아님"
 
     speaker = member_from_title(item.title) if kind == "official_speech" else ""
-    speech = member_policy_details(item.description) if speaker and item.body_verified else {}
+    speech = speech_details(item.title, item.description) if speaker and item.body_verified else {}
     speech_facts = tuple(speech.get("facts") or ())
     if speaker:
         # An individual's speech does not create a new policy vote or actual hike.
@@ -1426,6 +1509,8 @@ def classify(item: Item) -> Signal | None:
         further = bool(speech.get("further"))
         conditional = bool(speech.get("conditional"))
         neutral = bool(speech.get("neutral"))
+        if speaker == "우에다 가즈오 총재":
+            underlying_target_reached = bool(speech.get("target"))
         level = int(speech.get("level", 1))
         note = speech_facts[0] if speech_facts else "발언 제목만 확인 — 본문·조건 확인 대기"
 
@@ -1589,6 +1674,14 @@ def collect(now: dt.datetime) -> list[Signal]:
         anchor = Item("Speech by Board Member TAMURA in Yamanashi", "Bank of Japan",
                       "https://www.boj.or.jp/en/about/press/koen_2026/data/ko261126a1.pdf",
                       tamura_time, "")
+        official.extend(enrich_official_items([anchor], now))
+    ueda_time = dt.datetime(2026, 11, 30, 10, 5, tzinfo=KST)
+    if (now - dt.timedelta(hours=MAX_AGE_HOURS) <= ueda_time <= now
+        and not any(member_from_title(x.title) == "우에다 가즈오 총재" and
+                    x.published.date() == ueda_time.date() and x.body_verified for x in official)):
+        anchor = Item("Speech by Governor UEDA in Nagoya (Japan's Economy and Monetary Policy)",
+                      "Bank of Japan", "https://www.boj.or.jp/en/about/press/koen_2026/data/ko261130a1.pdf",
+                      ueda_time, "")
         official.extend(enrich_official_items([anchor], now))
     media: list[Item] = []
     for query in QUERIES:
@@ -1916,6 +2009,19 @@ def should_alert(signal: Signal, state: dict, now: dt.datetime) -> tuple[bool, s
         return False, "Telegram 명시적 전송 거절 — 안전 재시도 대기"
     if signal.speaker:
         if same_member_event(signal, state):
+            # Correct a previously delivered but empty governor-speech report ONCE.
+            # The actual receipt must match the old signal; never use a test send.
+            prev = state.get("signature") or {}
+            receipt = state.get("last_delivery") or {}
+            if (signal.speaker == "우에다 가즈오 총재" and signal.source == "Bank of Japan"
+                and signal.speech_verified and signal.further_hikes
+                and any("다음 회의를 포함" in x for x in signal.speech_evidence)
+                and not prev.get("speech_verified") and not prev.get("further_hikes")
+                and normalize(signal.title) == normalize(str(state.get("last_title") or ""))
+                and receipt.get("status") == "confirmed" and receipt.get("signal_key") == state.get("last_signal_key")
+                and type(receipt.get("message_id")) is int and receipt["message_id"] > 0
+                and dt.timedelta(0) <= now - signal.published <= dt.timedelta(hours=MEDIA_POLICY_EVENT_MAX_AGE_HOURS)):
+                return True, "기존 총재 연설 알림 핵심 내용 보완"
             return False, "이미 발송한 동일 위원 발언 — 공식 원문과 보도 중복 제외"
         if not signal.speech_verified or not signal.speech_evidence:
             return False, "위원 발언 원문·핵심 조건 확인 대기"
@@ -2153,6 +2259,9 @@ def next_official_check(now: dt.datetime) -> str:
         (dt.datetime(2026, 11, 10, 8, 50, tzinfo=KST), "10월 회의 주요 의견 11월 10일 08:50 KST"),
         (dt.datetime(2026, 11, 27, 23, 59, tzinfo=KST), "11월 27일 다무라 위원 회견록(시각 미정) · 11월 30일 10:05 우에다 총재 연설 · 12월 17~18일 회의"),
         (dt.datetime(2026, 11, 30, 10, 5, tzinfo=KST), "11월 30일 10:05 우에다 총재 연설 · 12월 17~18일 회의"),
+        (dt.datetime(2026, 12, 1, 23, 59, tzinfo=KST), "12월 1일 우에다 총재 11월 30일 회견록(시각 미정) · 12월 10일 기업물가 · 12월 14일 단칸 · 12월 17~18일 금융정책회의"),
+        (dt.datetime(2026, 12, 10, 8, 50, tzinfo=KST), "12월 10일 08:50 기업물가 · 12월 14일 단칸 · 12월 17~18일 금융정책회의"),
+        (dt.datetime(2026, 12, 14, 8, 50, tzinfo=KST), "12월 14일 08:50 단칸 · 12월 17~18일 금융정책회의"),
         (dt.datetime(2026, 12, 17, 0, 0, tzinfo=KST), "금융정책결정회의 12월 17~18일"),
         (dt.datetime(2026, 12, 28, 8, 50, tzinfo=KST), "12월 회의 주요 의견 12월 28일 08:50 JST"),
     ]
@@ -2393,6 +2502,16 @@ def market_quote_age_label(quote: dict, now: dt.datetime) -> str:
 
 def first_glance_policy(signal: Signal) -> dict[str, str]:
     """Make the actual decision and *conditional* next path readable separately."""
+    if signal.speaker == "우에다 가즈오 총재":
+        explicit_next = any("다음 회의를 포함" in x for x in signal.speech_evidence)
+        return {"today": "우에다 가즈오 총재 연설 — 새 금리 결정 없음",
+                "short_today": "우에다 총재 연설",
+                "future": "추가 인상 유지·다음 회의 인상 가능성 강화 — 시점·폭 미확정" if explicit_next else "추가 인상 유지 — 시점·폭은 경제·물가·금융 여건에 따라 판단",
+                "short_future": "다음 회의 인상 가능성 강화" if explicit_next else "추가 인상 방향 유지",
+                "why": "기조물가 2% 안정과 완화 정도 조정" if signal.underlying_target_reached else "공식 연설의 금리 방향",
+                "meaning": "총재의 공식 정책 설명이지 금융정책결정회의의 확정 결정은 아님",
+                "market": "인상 기대 강화 시 엔화 강세·일본 단기금리 상승·위험자산 부담 가능 — 실제 시세와 구분",
+                "vote": ""}
     if signal.speaker:
         why = signal.speech_evidence[0] if signal.speech_evidence else "본문 확인 대기"
         if signal.level == 2:
@@ -2537,6 +2656,8 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
     title = f"🏦 BOJ | {glance['short_today']} · {glance['short_future']}"
     if "기존 제목 알림" in reason:
         title += " | 핵심 수치 보완"
+    elif "기존 총재 연설 알림 핵심 내용 보완" in reason:
+        title += " | 기존 알림 정정·보완"
 
     decision_lines = []
     if signal.rate_unchanged:
@@ -2893,7 +3014,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
         # A speech has neither a policy vote nor a new executed adjustment.
         lines = [
             "【핵심 내용】",
-            f"• 발언 | {signal.speaker} {signal.speech_event} (위원 개인 의견)",
+            f"• 발언 | {signal.speaker} {signal.speech_event} (" + ("총재 공식 정책 설명" if signal.speaker == "우에다 가즈오 총재" else "위원 개인 의견") + ")",
             f"• 방향 | {glance['future']}",
             *[f"• 근거 | {fact}" for fact in signal.speech_evidence],
             f"• 의미 | {glance['meaning']}",
@@ -3087,6 +3208,18 @@ def finalize() -> int:
         seen.setdefault(member_event_id(prior_member, prior_date, prior_kind),
                         {"signal_key": state["last_signal_key"], "confirmed_at_kst": state.get("last_alert_at_kst")})
     if (new_state.get("signature") or {}).get("speaker"):
+        # Preserve the positive receipt for the superseded report when a genuine
+        # missing-facts correction is sent for the same governor speech.
+        previous_receipt = state.get("last_delivery") or {}
+        if (prior_member == "우에다 가즈오 총재" and prior_date
+            and member_event_id(prior_member, prior_date, prior_kind) == event_id
+            and previous_receipt.get("status") == "confirmed"
+            and previous_receipt.get("signal_key") == state.get("last_signal_key")
+            and type(previous_receipt.get("message_id")) is int
+            and previous_receipt["message_id"] > 0):
+            corrected = dict(state.get("superseded_delivery_receipts") or {})
+            corrected[str(previous_receipt["message_id"])] = previous_receipt
+            state["superseded_delivery_receipts"] = corrected
         seen[event_id] = {"signal_key": attempt["signal_key"], "message_id": confirmation["message_id"],
                           "confirmed_at_kst": confirmation["confirmed_at_kst"]}
     state.update(new_state)

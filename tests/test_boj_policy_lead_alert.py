@@ -1641,5 +1641,114 @@ class BojPolicyPathAlertTests(unittest.TestCase):
 
 
 
+    def ueda_nov30_fixture(self, verified=True):
+        return Item(
+            title="Speech by Governor UEDA in Nagoya (Japan's Economy and Monetary Policy)",
+            source="Bank of Japan",
+            link="https://www.boj.or.jp/en/about/press/koen_2026/data/ko261130a1.pdf",
+            published=dt.datetime(2026, 11, 30, 10, 5, tzinfo=KST),
+            description=(
+                "The Bank assesses that Japan's economy has recovered moderately. "
+                "GDP growth decelerated due to temporary factors. "
+                "The economic growth rate is likely to rise moderately from fiscal 2027 onward. "
+                "There are delays in construction schedules arising from labor shortages. "
+                "The rate of increase in the producer price index has continued to be high on a year-on-year basis, at around 7 percent. "
+                "The rate of increase in the consumer price index (CPI) for all items excluding fresh food has accelerated to the range of 2.0-2.5 percent. "
+                "The median of the forecasts of the Bank's nine Policy Board members projects a year-on-year rate of increase of 2.5 percent in the CPI for all items excluding fresh food for this fiscal year. "
+                "There is a possibility that the monthly 4 figure for the CPI will surpass 3 percent toward the end of the fiscal year. "
+                "The mechanism in which wages and prices rise in interaction with each other has been restored. "
+                "Both sides have set out positive stances for next year's annual spring labor-management wage negotiations. "
+                "This is the first time in several decades that people's inflation expectations have risen to 2 percent. "
+                "The yen has recently depreciated and exchange rate developments are more likely to affect prices. "
+                "It is necessary to pay attention to the profitability of such investment and to developments in financing. "
+                "Regulations on data center construction in the United States could become a topic of discussion. "
+                "The policy interest rate is currently around 1.25 percent. "
+                "Real interest rates have remained at low levels, mainly in the short-term zone. "
+                "Financial conditions have remained accommodative. "
+                "Given that underlying CPI inflation is at a level that is generally consistent with the price stability target of 2 percent and financial conditions have been accommodative, the Bank will continue to raise the policy interest rate and adjust the degree of monetary accommodation. "
+                "The Bank will consider the timing and pace of adjustment. "
+                "Underlying CPI inflation has reached 2 percent, and it is necessary to pay attention to both upside and downside risks. "
+                "The Bank will thoroughly analyze developments and make policy decisions as appropriate at each MPM, including the next meeting."
+            ),
+            body_verified=verified,
+        )
+
+    def test_ueda_governor_verified_speech_has_direction_conditions_and_numbers(self):
+        from boj_policy_lead_alert import governor_speech_details
+        item = self.ueda_nov30_fixture()
+        speech = governor_speech_details(item.description)
+        self.assertTrue(speech["next_meeting"])
+        self.assertTrue(speech["target"])
+        signal = classify(item)
+        self.assertEqual(signal.speaker, "우에다 가즈오 총재")
+        self.assertEqual(signal.event_type, "official_speech")
+        self.assertTrue(signal.speech_verified)
+        self.assertTrue(signal.further_hikes)
+        self.assertTrue(signal.conditional_pace)
+        self.assertTrue(signal.underlying_target_reached)
+        self.assertIsNone(signal.policy_rate)
+        self.assertIsNone(signal.hike_bp)
+        self.assertIsNone(signal.vote_for)
+        title, body, _ = build(signal, "기존 총재 연설 알림 핵심 내용 보완", item.published + dt.timedelta(minutes=5), {})
+        self.assertIn("다음 회의 인상 가능성 강화", title)
+        self.assertIn("기존 알림 정정·보완", title)
+        self.assertIn("총재 공식 정책 설명", body)
+        self.assertIn("현재 정책금리 1.25%", body)
+        self.assertIn("생산자물가 전년 대비 약 7%", body)
+        self.assertIn("2.0~2.5%", body)
+        self.assertIn("회계연도 말 단월 CPI 3% 초과 가능성", body)
+        self.assertIn("전망 중앙값 2.5%", body)
+        self.assertIn("데이터센터 건설 규제", body)
+        self.assertIn("다음 회의 인상 확약은 아님", body)
+        self.assertIn("12월 1일", body)
+        self.assertNotIn("위원 개인 의견", body)
+        self.assertNotIn("조정폭 추가 확인", body)
+        self.assertNotIn("다음 금리 방향은 아직 명시적으로 확인되지 않음", body)
+        self.assertLess(len(title + body), 3880)
+
+    def test_ueda_legacy_683_receipt_allows_one_material_correction_only(self):
+        from dataclasses import replace
+        item = self.ueda_nov30_fixture()
+        signal = classify(item)
+        now = item.published + dt.timedelta(hours=4)
+        state = {
+            "last_title": item.title, "last_source": "Bank of Japan",
+            "last_signal_key": "9f6f17cf3c060c6a332d822a",
+            "last_published_at_kst": item.published.isoformat(),
+            "last_alert_at_kst": "2026-11-30T10:14:30+09:00",
+            "signature": {"level": 1, "event_type": "official_speech", "further_hikes": False},
+            "last_delivery": {"status": "confirmed", "message_id": 683,
+                              "signal_key": "9f6f17cf3c060c6a332d822a"},
+        }
+        ok, reason = should_alert(signal, state, now)
+        self.assertTrue(ok)
+        self.assertIn("핵심 내용 보완", reason)
+        self.assertFalse(should_alert(classify(replace(item, description="", body_verified=False)), state, now)[0])
+        self.assertFalse(should_alert(signal, dict(state, last_delivery={}), now)[0])
+        self.assertFalse(should_alert(signal, state, item.published + dt.timedelta(hours=13))[0])
+        corrected = dict(state, signature=signal_signature(signal), last_signal_key=signal.key)
+        self.assertFalse(should_alert(signal, corrected, now)[0])
+        recap = classify(replace(item, source="Reuters", title="BOJ chief signals strong chance of December rate hike - Reuters"))
+        self.assertFalse(should_alert(recap, corrected, now)[0])
+
+    def test_governor_http_rss_landing_follows_https_pdf(self):
+        from unittest.mock import patch
+        from dataclasses import replace
+        import boj_policy_lead_alert as mod
+        item = replace(self.ueda_nov30_fixture(False), description="",
+                       link="http://www.boj.or.jp/en/about/press/koen_2026/ko261130a.htm")
+        landing = '<a href="data/ko261130a1.pdf">Full Text</a>'
+        with patch.object(mod, "fetch_text", return_value=(landing, None)), \
+             patch.object(mod, "_fetch_boj_document_text", return_value=(self.ueda_nov30_fixture().description, None)) as pdf:
+            rows = mod.enrich_official_items([item], item.published)
+        self.assertTrue(rows[0].body_verified)
+        pdf.assert_called_once_with("https://www.boj.or.jp/en/about/press/koen_2026/data/ko261130a1.pdf")
+        self.assertTrue(classify(rows[0]).further_hikes)
+
+    def test_governor_economic_acceleration_is_not_rate_guidance(self):
+        from boj_policy_lead_alert import governor_speech_details
+        self.assertFalse(governor_speech_details("Economic growth may accelerate next year. The next meeting is in December.")["facts"])
+
+
 if __name__ == "__main__":
     unittest.main()
