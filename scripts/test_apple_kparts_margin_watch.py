@@ -50,6 +50,101 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
         self.assertIsNone(m._extract_pricing_pressure(blob))
 
 
+    def test_mlcc_refusal_is_not_a_negative_pricing_pressure_alert(self):
+        title = "Samsung Electro-Mechanics rejects Apple's MLCC price cut request"
+        self.assertEqual(m._mlcc_refusal_kind(title), "named_report")
+        self.assertIsNone(m._news_signal({"title": title, "description": "", "source": "MoneyToday"}))
+        self.assertEqual(m._mlcc_refusal_kind(
+            "삼성전기, 글로벌 빅테크 MLCC 단가 인하 요구 거부"), "anonymous_report")
+        self.assertIsNone(m._mlcc_refusal_kind("삼성전기, 애플 MLCC 단가 인하 요구 거부하지 않았다"))
+        self.assertIsNone(m._mlcc_refusal_kind("LG이노텍 애플 가격 인하 요구 거부"))
+        self.assertIsNone(m._mlcc_refusal_kind("삼성전기 애플 MLCC 가격 인하 요구"))
+
+    def test_mlcc_direct_named_report_keeps_anonymous_variant_and_distinct_context(self):
+        named = ("삼성전기 애플 MLCC 단가 인하 요구 거부. 전용 생산 물량 배정 실익 낮음. "
+                 "납기 정상 12주에서 40주. 소비자용 25~30%, AI 서버용 10~20%.")
+        anonymous = "삼성전기 글로벌 빅테크 MLCC 단가 인하 요구 거부. 전용 생산 물량 배정."
+        def get(url, timeout=9):
+            if url == m.MLCC_REPORT_URLS[0]:
+                return named.encode()
+            if url in m.MLCC_REPORT_URLS:
+                return anonymous.encode()
+            if url == m.MLCC_SEMCO_Q3_URL:
+                return "MLCC 1조 8,830억원 장기공급계약".encode()
+            if url == m.MLCC_TREND_URL:
+                return b"consumer electronics MLCC orders 20-25% decline; AI orders 5% QoQ; first half of 2027"
+            raise TimeoutError()
+        now = m.dt.datetime(2026, 12, 1, tzinfo=m.KST)
+        result, status = m._mlcc_report_signal({}, now, get)
+        self.assertEqual(status["status"], "named_media_report_verified")
+        self.assertTrue(result["anonymous_versions"])
+        self.assertEqual(result["numbers"]["leadtime_weeks"], [12, 40])
+        body = m._mlcc_report_alert(result)
+        self.assertIn("공식 확인", body)
+        self.assertIn("애플 협상 자체는 미확인", body)
+        self.assertIn("미확인", body)
+        self.assertIn("-20~25%", body)
+        self.assertIn("25~30%", body)
+        self.assertIsNone(m._mlcc_report_signal(
+            {"seen_fact_keys": [m.MLCC_REFUSAL_KEY]}, now,
+            lambda *args, **kwargs: self.fail("already delivered event queried again"))[0])
+
+    def test_anonymous_only_or_blocked_source_is_not_named_event(self):
+        anonymous = "삼성전기 글로벌 빅테크 MLCC 단가 인하 요구 거부. 전용 생산 물량 배정."
+        def get(url, timeout=9):
+            return (anonymous if url in m.MLCC_REPORT_URLS else "Access denied").encode()
+        result, health = m._mlcc_original_report(get)
+        self.assertIsNone(result)
+        self.assertTrue(health["anonymous_source"])
+        self.assertEqual(health["status"], "named_report_unverified")
+        result, health = m._mlcc_original_report(lambda *args, **kwargs: b"Access denied")
+        self.assertIsNone(result)
+        self.assertFalse(health["anonymous_source"])
+
+    def test_chinese_exact_feed_item_is_report_not_confirmation(self):
+        def get(url, timeout=9):
+            if url == m.MLCC_CHINA_FEED:
+                return ('<rss><channel><item><link>https://wallstreetcn.com/articles/3786988</link>'
+                        '<title>三星电机拒绝苹果MLCC降价要求</title>'
+                        '<description>否则专用产能缺乏经济效益</description>'
+                        '</item></channel></rss>').encode()
+            return b"Access denied"
+        result, health = m._mlcc_original_report(get)
+        self.assertEqual(result["source"], m.MLCC_CHINA_URL)
+        self.assertEqual(result["source_grade"], "direct_named_media_report_not_company_confirmation")
+
+    def test_source_failure_and_deferred_candidate_do_not_consume_new_fact(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        now = m.dt.datetime.now(m.KST)
+        base = {"initial_alert_sent": True, "seen": [], "last_fx_bucket": "orange",
+                "seen_fact_keys": ["prior-verified-event"]}
+        items = [
+            {"title": f"LG디스플레이 북미 고객 판가 인하 압박 {idx}",
+             "description": "", "source": "한국경제", "link": f"https://example.com/{idx}",
+             "published_at_kst": now.isoformat(timespec="seconds")}
+            for idx in range(3)
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            with patch.object(m, "_load_state", return_value=base), \
+                 patch.object(m, "_fx_snapshot", side_effect=TimeoutError), \
+                 patch.object(m, "_collect_news", return_value=(items, ["ko:HTTPError"])), \
+                 patch.object(m, "_mlcc_report_signal", return_value=(None, {"status": "named_report_unverified"})), \
+                 patch.object(m, "PENDING_PATH", root/"pending.json"), \
+                 patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
+                 patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
+                 patch.object(m, "STATUS_PATH", root/"status.md"):
+                m.main()
+                pending = json.loads(m.PENDING_PATH.read_text())
+                self.assertEqual(pending["seen_fact_keys"], ["prior-verified-event"])
+                self.assertEqual(pending["news_source_status"], "partial")
+                self.assertEqual(pending["last_fx_bucket"], "orange")
+                self.assertEqual(len(pending["seen"]), 2)
+                self.assertNotIn(m.MLCC_REFUSAL_KEY, pending["seen_fact_keys"])
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(
         unittest.defaultTestLoader.loadTestsFromTestCase(AppleKPartsMarginWatchTests)

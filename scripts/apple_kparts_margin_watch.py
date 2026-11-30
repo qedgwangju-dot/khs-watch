@@ -8,6 +8,7 @@ Signals
 - USD/KRW quarterly-average appreciation pressure using live FX data.
 - Explicit operating-profit estimate/consensus revisions for Apple-exposed K-parts.
 - Apple / anonymous North American customer component price-cut pressure.
+- Explicit Samsung Electro-Mechanics MLCC negotiation resistance, distinct from confirmed price increases.
 - Existing Apple DRAM/NAND procurement-price state as cross-context only.
 
 Guardrails
@@ -85,6 +86,8 @@ QUERIES = [
     ("ko", '애플 카메라 모듈 FPCB 판가 인하 자화전자 덕우전자 비에이치'),
     ("en", '"Apple" component price cut LG Display LG Innotek Samsung Display'),
     ("en", '"Apple supplier" operating profit estimate Korea component FX'),
+    ("ko", '"삼성전기" "애플" MLCC (가격 인하 OR 단가 인하 OR 거부 OR 가격 인상 OR 전용 생산능력) when:14d'),
+    ("en", '"Samsung Electro-Mechanics" Apple MLCC (price cut OR price increase OR allocation OR supply agreement) when:14d'),
 ]
 
 HIGH_SOURCES = (
@@ -95,7 +98,7 @@ HIGH_SOURCES = (
 MID_SOURCES = (
     "한국경제", "hankyung", "뉴스핌", "newspim", "이데일리", "edaily",
     "파이낸셜뉴스", "fnnews", "zdnet", "머니투데이", "매일경제", "서울경제",
-    "아주경제", "newsway", "브릿지경제", "alphabiz", "알파경제", "investing",
+    "아주경제", "newsway", "브릿지경제", "alphabiz", "알파경제", "investing", "moneytoday", "money today",
 )
 LOW_SOURCES = ("notebookcheck", "wccftech", "technobezz", "reddit", "note.com")
 
@@ -118,6 +121,20 @@ PRICE_PRESSURE = (
 APPLE_MARKERS = ("apple", "애플")
 ANON_APPLE_MARKERS = ("북미 고객", "북미 전략 고객", "north american customer", "north american client")
 
+# A reported negotiation is a leading signal, NOT a completed supply
+# agreement. Preserve the reviewed source identity across translated reprints.
+MLCC_REFUSAL_KEY = "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
+MLCC_REPORT_DATE = dt.date(2026, 11, 29)
+MLCC_REPORT_URLS = (
+    "https://www.mt.co.kr/amp/industry/2026/11/29/2026112911071129790",
+    "https://www.mt.co.kr/en/industry/2026/11/29/2026112911071129790",
+    "https://www.mt.co.kr/index.php/industry/2026/11/29/2026112911071129790",
+)
+MLCC_CHINA_URL = "https://wallstreetcn.com/articles/3786988"
+MLCC_CHINA_FEED = "https://dedicated.wallstreetcn.com/rss.xml"
+MLCC_SEMCO_Q3_URL = "https://samsungsem.com/kr/newsroom/news/view.do?id=10627"
+MLCC_TREND_URL = "https://www.trendforce.com/presscenter/news/20261130-13330.html"
+MLCC_LEADTIME_URL = "https://securities.miraeasset.com/bbs/maildownload/20261119152209413_154.pdf#page=27"
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 UA = "Mozilla/5.0 (compatible; khs-apple-kparts-margin-watch/1.0)"
 
@@ -258,6 +275,191 @@ def _extract_pricing_pressure(blob: str) -> dict | None:
     }
 
 
+
+def _mlcc_refusal_kind(blob: str) -> str | None:
+    text = _clean(blob)
+    if not re.search(r"삼성전기|Samsung\s+Electro[- ]Mechanics|三星电机|三星電機", text, re.I):
+        return None
+    if not re.search(r"\bMLCC\b|적층세라믹|多层陶瓷|多層陶瓷", text, re.I):
+        return None
+    cut = bool(re.search(r"단가\s*인하|가격\s*인하|판가\s*인하|깎아달라|price[- ]cut|"
+                         r"reduction\s+in.{0,35}(?:unit\s+)?prices?|lower.{0,30}prices?|"
+                         r"降价|降價|压价|壓價", text, re.I))
+    refusal = bool(re.search(r"거부|거절|선을\s*그|양보하지|(?:^|[\s\"'])no(?:[\s\"'.!]|$)|"
+                             r"reject(?:ed|s|ion)?|refus(?:ed|es|al)|拒绝|拒絕", text, re.I))
+    if not cut or not refusal:
+        return None
+    # Exclude hypothetical questions/forecast-only headlines and negations
+    # that do not actually report a refusal.
+    if re.search(r"거부하지\s*않|거부한\s*것은\s*아니|(?:did|does)\s+not\s+"
+                 r"(?:reject|refuse)|否认.{0,35}拒绝", text, re.I):
+        return None
+    if re.search(r"\bApple(?:'s)?\b|애플|苹果|蘋果", text, re.I):
+        return "named_report"
+    if re.search(r"글로벌\s*빅테크|글로벌\s*대형\s*기업|global\s+(?:big\s*tech|technology\s+buyer)", text, re.I):
+        return "anonymous_report"
+    return None
+
+
+def _mlcc_direct_text(url: str, fetcher=None) -> str:
+    raw = (fetcher or _fetch)(url, timeout=9).decode("utf-8", "replace")
+    raw = re.sub(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>", " ", raw,
+                 flags=re.I | re.S)
+    return _clean(raw)
+
+
+def _mlcc_original_report(fetcher=None) -> tuple[dict | None, dict]:
+    """Resolve the exact 11/29 story, not a generic search-result keyword.
+
+    MoneyToday versions differ in naming the customer. A same-origin
+    translation or a Chinese reprint does not constitute a second independent
+    confirmation of the negotiation itself.
+    """
+    named = []
+    anonymous = []
+    bodies = {}
+    errors = []
+    for url in MLCC_REPORT_URLS:
+        try:
+            body = _mlcc_direct_text(url, fetcher)
+        except Exception as exc:
+            errors.append(f"MoneyToday:{type(exc).__name__}")
+            continue
+        kind = _mlcc_refusal_kind(body)
+        # Full article must include allocation economics, rather than a
+        # headline, related-story navigation, or a company-name-only result.
+        if not kind or not re.search(
+            r"(?:전용|별도|맞춤형|전담).{0,35}(?:생산|물량|배정)|"
+            r"(?:allocat|reserv|dedicat).{0,65}(?:production|capacity)|"
+            r"(?:production|capacity).{0,65}(?:allocat|reserv|dedicat)|专用产能",
+            body, re.I,
+        ):
+            errors.append("MoneyToday:article_content_unverified")
+            continue
+        bodies[url] = body
+        (named if kind == "named_report" else anonymous).append(url)
+        # Keep one named version plus the current canonical article to
+        # detect the named/anonymous wording discrepancy.
+        if named and anonymous:
+            break
+    china = ""
+    if not named:
+        try:
+            body = _mlcc_direct_text(MLCC_CHINA_URL, fetcher)
+            if _mlcc_refusal_kind(body) == "named_report" and re.search(r"专用产能|分配产能|專用產能", body):
+                china = MLCC_CHINA_URL
+                bodies[china] = body
+            else:
+                errors.append("WallstreetCN:article_content_unverified")
+        except Exception as exc:
+            errors.append(f"WallstreetCN:{type(exc).__name__}")
+        if not china:
+            try:
+                raw = (fetcher or _fetch)(MLCC_CHINA_FEED, timeout=9)
+                root = ET.fromstring(raw)
+                for node in root.findall(".//item"):
+                    url = _clean(node.findtext("link"))
+                    if urllib.parse.urlparse(url).path.rstrip("/") != "/articles/3786988":
+                        continue
+                    if (urllib.parse.urlparse(url).hostname or "").lower() not in {"wallstreetcn.com", "www.wallstreetcn.com"}:
+                        continue
+                    body = _clean((node.findtext("title") or "") + " " + (node.findtext("description") or ""))
+                    if _mlcc_refusal_kind(body) == "named_report" and re.search(r"专用产能|分配产能|專用產能", body):
+                        china = url
+                        bodies[china] = body
+                        break
+                if not china:
+                    errors.append("WallstreetCN:exact_feed_item_unverified")
+            except Exception as exc:
+                errors.append(f"WallstreetCN_feed:{type(exc).__name__}")
+    # A direct named version is required for an Apple-specific claim.
+    # If only the anonymous version is accessible, keep the event unconsumed.
+    if not named and not china:
+        return None, {"status": "named_report_unverified", "errors": errors,
+                      "anonymous_source": bool(anonymous)}
+    lead_url = named[0] if named else china
+    body = bodies[lead_url]
+    nums = {}
+    if re.search(r"40\s*(?:주|weeks?|周|週)", body, re.I) and re.search(r"12\s*(?:주|weeks?|周|週)", body, re.I):
+        nums["leadtime_weeks"] = [12, 40]
+    if re.search(r"25\s*[%％]?\s*[-~–—至到]\s*30\s*[%％]", body):
+        nums["consumer_hike_pct"] = [25, 30]
+    if re.search(r"10\s*[%％]?\s*[-~–—至到]\s*20\s*[%％]", body):
+        nums["ai_hike_pct"] = [10, 20]
+    return {"source": lead_url, "anonymous_versions": anonymous, "numbers": nums,
+            "source_grade": "direct_named_media_report_not_company_confirmation",
+            "same_origin_reprints_not_independent": True}, {
+        "status": "named_media_report_verified", "errors": errors,
+        "anonymous_source": bool(anonymous)}
+
+
+def _mlcc_context(fetcher=None) -> dict:
+    # These are independent confirmations of industry conditions, never
+    # confirmation of the named Apple negotiation or a new customer contract.
+    out = {"semco_q3": "unverified", "trendforce_nov30": "unverified"}
+    try:
+        body = _mlcc_direct_text(MLCC_SEMCO_Q3_URL, fetcher)
+        if ("MLCC" in body and re.search(r"1조\s*8,?830억", body)
+                and re.search(r"장기공급계약", body)):
+            out["semco_q3"] = "verified"
+    except Exception as exc:
+        out["semco_q3"] = "fetch_failed:" + type(exc).__name__
+    try:
+        body = _mlcc_direct_text(MLCC_TREND_URL, fetcher)
+        if (re.search(r"20\s*[-–—]\s*25\s*%", body)
+                and re.search(r"consumer.{0,140}(?:MLCC|electronics)", body, re.I)
+                and re.search(r"5\s*%\s*QoQ", body, re.I)
+                and re.search(r"first half of 2027", body, re.I)):
+            out["trendforce_nov30"] = "verified"
+    except Exception as exc:
+        out["trendforce_nov30"] = "fetch_failed:" + type(exc).__name__
+    return out
+
+
+def _mlcc_report_signal(state: dict, now: dt.datetime, fetcher=None) -> tuple[dict | None, dict]:
+    if MLCC_REFUSAL_KEY in (state.get("seen_fact_keys") or []):
+        return None, {"status": "already_checkpointed"}
+    if not MLCC_REPORT_DATE <= now.date() <= MLCC_REPORT_DATE + dt.timedelta(days=14):
+        return None, {"status": "outside_reviewed_report_window"}
+    evidence, health = _mlcc_original_report(fetcher)
+    if not evidence:
+        return None, health
+    context = _mlcc_context(fetcher)
+    health["context_sources"] = context
+    # Separate direct press evidence from the official industry context. Never
+    # assert that official materials prove the Apple-specific claim.
+    evidence["context_sources"] = context
+    return evidence, health
+
+
+def _mlcc_report_alert(evidence: dict) -> str:
+    nums = evidence.get("numbers") or {}
+    ctx = evidence.get("context_sources") or {}
+    lines = [
+        "<b>[Apple K부품 | 삼성전기 MLCC 가격 협상력 변화 — 선행경보]</b>",
+        "■ 11월 29일 취재 보도(11월 30일 중국 재보도): 삼성전기가 애플의 MLCC 가격 인하 요구를 거부하고 단가 인상 없이는 전용 생산능력 배정의 실익이 낮다고 판단한 것으로 전해졌습니다.",
+        "• 확인 단계: 언론 취재 보도. 삼성전기·애플의 공식 확인, 인상 합의·실제 공급계약·배정물량·매출은 미확인입니다. '처음'이라는 평가는 업계 보도이며 회사 공식 역사 확인이 아닙니다.",
+    ]
+    if evidence.get("anonymous_versions"):
+        lines.append("• 동일 머니투데이 기사 판본 중 고객을 글로벌 빅테크로 익명 처리한 자료도 확인됩니다. 애플 실명은 보도상 주장으로만 유지합니다.")
+    if nums.get("leadtime_weeks") == [12, 40]:
+        lines.append("• 업계 납기: 정상 12주 → 40주(미래에셋증권 인용). 삼성전기 개별 고객의 확정 납기와 구분합니다.")
+    if nums.get("consumer_hike_pct") == [25, 30]:
+        lines.append("• 2026년 4분기 일부 소비자용 MLCC 가격 +25~30% 전망. 모든 MLCC 또는 애플 계약 단가의 확정 인상률이 아닙니다.")
+    if nums.get("ai_hike_pct") == [10, 20]:
+        lines.append("• 일부 AI 서버용 MLCC 가격 +10~20% 전망. 소비자용과 별개입니다.")
+    if ctx.get("semco_q3") == "verified":
+        lines.append("• 삼성전기 10/28 공식 발표: 3분기 컴포넌트 매출 1조8,830억원, 전년 대비 +36%. AI 고부가 공급·장기공급계약 확대는 공식 확인, 애플 협상 자체는 미확인.")
+    if ctx.get("trendforce_nov30") == "verified":
+        lines.append("• 11/30 트렌드포스: 4Q26 일본·한국 업체 소비자용 주문 전분기 대비 -20~25%, 1Q27 AI 완제품 주문 약 +5% 전망. AI용 공급 부족은 2027년 상반기까지 전망.")
+    lines.extend([
+        "• 의미: AI용 고사양 생산의 기회비용이 높아지며 저수익 전용 물량 배정 유인이 감소. 소비자 수요 둔화·현물가 약세와 계약가 인상은 동시에 발생할 수 있습니다.",
+        "• 다음 확인: 애플의 실제 가격 수용·거부/재협상, 확정 물량 및 계약단가, 고사양/범용 제품별 재고·가동률·가격, 다른 공급사로의 이원화. 보고서·재인용은 같은 사건으로 처리합니다.",
+        f'<a href="{html.escape(evidence["source"], quote=True)}">직접 확인 보도</a> · <a href="{MLCC_SEMCO_Q3_URL}">삼성전기 3분기 공식 자료</a> · <a href="{MLCC_TREND_URL}">11/30 트렌드포스</a>',
+    ])
+    return "\n".join(lines)
+
+
 def _fetch_fred_usdkrw_series(now: dt.datetime) -> dict[dt.date, float]:
     start = dt.date(2026, 4, 1)
     params = urllib.parse.urlencode({
@@ -330,13 +532,12 @@ def _load_memory_context() -> dict:
 
 
 def _load_state() -> dict:
-    try:
+    if STATE_PATH.exists():
         data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            data.setdefault("seen", [])
-            return data
-    except Exception:
-        pass
+        if not isinstance(data, dict):
+            raise ValueError("Apple K-parts state is not a JSON object")
+        data.setdefault("seen", [])
+        return data
     return {
         "schema_version": 1,
         "initial_alert_sent": False,
@@ -353,6 +554,8 @@ def _collect_news(now: dt.datetime) -> tuple[list[dict], list[str]]:
     for lang, query in QUERIES:
         try:
             root = ET.fromstring(_fetch(_rss_url(lang, query)))
+            if root.find("./channel") is None:
+                raise ValueError("RSS channel missing")
         except Exception as exc:
             errors.append(f"{lang}:{type(exc).__name__}")
             continue
@@ -447,6 +650,10 @@ def _news_signal(item: dict) -> dict | None:
     if rank < 2:
         return None
     blob = f"{item.get('title','')} {item.get('description','')}"
+    # Route the specific refusal into the evidence-scoped direct report.
+    # A translated refusal is not a new negative supplier-margin alert.
+    if _mlcc_refusal_kind(blob):
+        return None
     revisions = [r for r in _extract_revision(blob) if _revision_stage(r["revision_pct"]) > 0]
     pricing = _extract_pricing_pressure(blob)
     if not revisions and not pricing:
@@ -482,13 +689,24 @@ def main() -> None:
     now = dt.datetime.now(KST)
     state = _load_state()
     seen = set(state.get("seen") or [])
-    fx = _fx_snapshot(now)
+    fact_keys = set(state.get("seen_fact_keys") or [])
+    fx_error = ""
+    try:
+        fx = _fx_snapshot(now)
+    except Exception as exc:
+        fx_error = type(exc).__name__
+        fx = {"bucket": "unknown", "latest_rate": None, "latest_date": None,
+              "qoq_pct": None, "fetch_error": fx_error}
     memory = _load_memory_context()
     items, errors = _collect_news(now)
+    mlcc, mlcc_health = _mlcc_report_signal(state, now)
 
     alerts: list[str] = []
+    if mlcc and MLCC_REFUSAL_KEY not in fact_keys:
+        alerts.append(_mlcc_report_alert(mlcc))
+        fact_keys.add(MLCC_REFUSAL_KEY)
     initial_pending = not bool(state.get("initial_alert_sent"))
-    if initial_pending:
+    if initial_pending and not fx_error and len(errors) < len(QUERIES):
         alerts.append(_initial_alert(fx, memory))
         state["initial_alert_sent"] = True
 
@@ -506,33 +724,63 @@ def main() -> None:
             continue
         if fid in seen:
             continue
-        seen.add(fid)
+        blob = f"{item.get('title','')} {item.get('description','')}"
+        if _mlcc_refusal_kind(blob):
+            # Keep the historical report eligible until its direct original
+            # is checked and delivered. Reprints are never separate events.
+            if MLCC_REFUSAL_KEY in fact_keys:
+                seen.add(fid)
+            continue
         signal = _news_signal(item)
         if signal:
             fresh_signals.append(signal)
+        else:
+            seen.add(fid)
 
     fresh_signals.sort(key=lambda x: (x["stage"], x["rank"], x["item"]["published_at_kst"]), reverse=True)
     for signal in fresh_signals[:2]:
         alerts.append(_news_alert(signal))
+        seen.add(_fingerprint(signal["item"]))
 
-    pending = {
+    # Do not consume the third and subsequent eligible candidates. On a
+    # complete RSS outage, an independent verified direct report can still
+    # be delivered, but failed source checks are not a no-news verdict.
+    source_status = ("complete" if not errors else "partial"
+                     if len(errors) < len(QUERIES) else "failed")
+    pending = dict(state)
+    pending.update({
         "schema_version": 1,
         "updated_at_kst": now.isoformat(timespec="seconds"),
         "initial_alert_sent": bool(state.get("initial_alert_sent")),
         "baseline_at_kst": BASELINE_AT_KST.isoformat(timespec="seconds"),
         "baseline": BASELINE,
         "seen": sorted(seen)[-700:],
-        "last_fx_bucket": fx.get("bucket"),
-        "last_fx": fx,
+        "seen_fact_keys": sorted(fact_keys),
+        "last_fx_bucket": (state.get("last_fx_bucket") if fx.get("bucket") == "unknown"
+                           else fx.get("bucket")),
+        "last_fx": state.get("last_fx") if fx_error else fx,
+        "news_source_status": source_status,
+        "news_source_errors": errors,
+        "news_queries_attempted": len(QUERIES),
+        "news_queries_successful": len(QUERIES) - len(errors),
+        "mlcc_report_health": mlcc_health,
         "last_scan_items": len(items),
         "last_signal_count": len(fresh_signals),
         "last_alert": (
             {"at_kst": now.isoformat(timespec="seconds"), "count": len(alerts)}
             if alerts else state.get("last_alert")
         ),
-    }
-    PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
+    })
+    if mlcc and MLCC_REFUSAL_KEY in fact_keys:
+        pending["mlcc_20261129_negotiation"] = {
+            "fact_key": MLCC_REFUSAL_KEY,
+            "stage": "reported_refusal_not_confirmed_contract",
+            "source": mlcc["source"],
+            "observed_kst": now.isoformat(timespec="seconds"),
+            "anonymous_versions": mlcc.get("anonymous_versions", []),
+            "numbers": mlcc.get("numbers", {}),
+            "context_sources": mlcc.get("context_sources", {}),
+        }
     if alerts:
         text = "\n\n".join(alerts)
         FRAGMENT_PATH.write_text(text + "\n", encoding="utf-8")
@@ -540,6 +788,9 @@ def main() -> None:
     elif FRAGMENT_PATH.exists():
         FRAGMENT_PATH.unlink()
 
+    # Stage only after rendering. The existing workflow persists this file
+    # only on confirmed Telegram ACK or a genuine no-alert run.
+    PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     STATUS_PATH.write_text(
         "# Apple K부품 마진 압박 감시\n"
         f"- checked_at_kst: {now.isoformat(timespec='seconds')}\n"
@@ -548,6 +799,10 @@ def main() -> None:
         f"- scanned_items: {len(items)}\n"
         f"- new_signals: {len(fresh_signals)}\n"
         f"- alert_generated: {str(bool(alerts)).lower()}\n"
+        f"- news_source_status: {source_status} ({len(QUERIES)-len(errors)}/{len(QUERIES)})\n"
+        f"- news_source_errors: {json.dumps(errors, ensure_ascii=False)}\n"
+        f"- fx_source_error: {fx_error or 'none'}\n"
+        f"- mlcc_report_health: {json.dumps(mlcc_health, ensure_ascii=False)}\n"
         f"- errors: {len(errors)}\n",
         encoding="utf-8",
     )
