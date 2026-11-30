@@ -713,6 +713,7 @@ def google_news_url(query: str) -> str:
             "OpenAI\" \"security infrastructure",
         ))
         or query in QSEC_QUERIES[6:]
+        or query in CYBER_MARKET_QUERIES
         or ("SoftBank" in query and "Allied Universal" in query)
         or ("Anthropic" in query and (
             "AI safety bill" in query or "frontier AI" in query and "bill" in query
@@ -2678,6 +2679,197 @@ def qsec_label(stage: tuple[str,str]) -> str:
 NEWS_QUERIES.extend(QSEC_QUERIES)
 
 
+# AI defensive demand and operational supply-chain impact, not another incident watcher.
+CYBER_MARKET_CATEGORY = "AI 사이버방어 수요·취약점·공급망 운영 변화"
+CYBER_MARKET_URL = "https://newsletter.semianalysis.com/p/cybersecurity-monday-the-covid-moment"
+CYBER_MARKET_KEY = "cyber_market:semianalysis_20261130"
+CYBER_MARKET_QUERIES = (
+    '"SemiAnalysis" ("cybersecurity" OR "cyber defense") (revenue OR ARR OR contract)',
+    '("Anthropic" OR "OpenAI" OR "Google") ("cyber defense" OR "AI security patching") ("paid contract" OR "signed contract" OR "revenue disclosed" OR "paying customers")',
+    '("Fireworks AI" OR "neocloud" OR "inference provider") (security OR breach) (customer migration OR independent audit OR remediation completed OR contract terminated)',
+    '("security patch" OR "AI security") ("service outage" OR "rollback" OR "patch deployment failure") (confirmed OR investigation OR audit)',
+)
+NEWS_QUERIES.extend(CYBER_MARKET_QUERIES)
+CYBER_MARKET_REFERENCES = {
+    "cyber_market:fireworks_october_disclosure": {"source_url":"https://fireworks.ai/security-bulletins","status":"historical_reference_not_delivery: Nov 17 bulletin confirms two earlier incidents and revised data impact; contained/remediated per vendor"},
+    "cyber_market:cursor_nov13_migration": {"source_url":"https://prod.cursor.com/blog/security-incident-update","status":"historical_reference_not_delivery: Nov 13; inference moved off Fireworks; up to 5000 potential recipients"},
+    "cyber_market:notion_nov12_disconnection": {"source_url":"https://www.notion.com/security/advisories/security-incident-involving-a-third-party-ai-vendor","status":"historical_reference_not_delivery: Nov 12; under 1% workspaces; connection cut Nov 3"},
+    "cyber_market:uber_nov13_notice": {"source_url":"https://www.reuters.com/business/uber-says-us-drivers-license-data-stolen-data-breach-2026-11-13/","status":"historical_reference_not_delivery: provider-linked notice; nationwide 150000 estimate not independently totaled"},
+    "cyber_market:anthropic_cvp_oct06": {"source_url":"https://www.anthropic.com/news/cyber-verification-program","status":"historical_reference_not_delivery: at least 129000 verified partner findings Apr-Jul, 5500 own Apr-Oct; >33000 high/critical; partial survey, not public CVEs or patches"},
+}
+CYBER_MARKET_SOURCES = (
+    (("semianalysis.com",),("semianalysis","semianalysis newsletter"),False),
+    (("anthropic.com",),("anthropic",),True),
+    (("openai.com",),("openai",),True),
+    (("google.com","blog.google"),("google","the keyword"),True),
+    (("fireworks.ai",),("fireworks ai","fireworks"),True),
+    (("cursor.com",),("cursor",),True),
+    (("notion.com",),("notion",),True),
+    (("uber.com",),("uber",),True),
+    (("nist.gov",),("nist","national vulnerability database"),True),
+    (("reuters.com",),("reuters",),False),
+    (("bloomberg.com",),("bloomberg",),False),
+    (("theinformation.com",),("the information",),False),
+    (("ft.com",),("financial times",),False),
+    (("techcrunch.com",),("techcrunch",),False),
+    (("securityweek.com",),("securityweek",),False),
+    (("etnews.com",),("전자신문",),False),
+    (("yna.co.kr",),("연합뉴스","yonhap"),False),
+)
+def cyber_market_source(item: dict) -> tuple[bool,bool]:
+    label=str(item.get("source") or "").strip().lower()
+    try:
+        direct=(urllib.parse.urlsplit(str(item.get("url") or "")).hostname or "").lower()
+        pub=(urllib.parse.urlsplit(str(item.get("publisher_url") or item.get("url") or "")).hostname or "").lower()
+    except ValueError:
+        return False,False
+    for domains,aliases,issuer in CYBER_MARKET_SOURCES:
+        def match(h):
+            return any(h==d or h.endswith("."+d) for d in domains)
+        if match(pub) and label in aliases and (match(direct) or direct=="news.google.com"):
+            return True,bool(issuer and match(direct))
+    return False,False
+
+def cyber_market_stage(item: dict) -> tuple[str,str] | None:
+    t=str(item.get("title") or "").lower()
+    u=str(item.get("url") or "").lower()
+    date=str(item.get("published_at") or "")[:10]
+    if "cybersecurity-monday-the-covid-moment" in u or "cybersecurity monday: the covid moment is here" in t:
+        return "cyber_market","semianalysis_20261130"
+    period=str(item.get("nvd_month") or "")
+    if item.get("kind")=="nvd_monthly" and re.fullmatch(r"20\d{2}-\d{2}",period) and period>="2026-11":
+        return "cyber_market","nvd_month_"+period
+    if "cursor.com/blog/security-incident-update" in u and (not date or date<="2026-11-13"):
+        return "cyber_market","cursor_nov13_migration"
+    if "notion.com/security/advisories/security-incident-involving-a-third-party-ai-vendor" in u and (not date or date<="2026-11-12"):
+        return "cyber_market","notion_nov12_disconnection"
+    if "fireworks" in t and "october 2026 security incident" in t and date<="2026-11-17":
+        return "cyber_market","fireworks_october_disclosure"
+    if "uber-says-us-drivers-license-data-stolen-data-breach-2026-11-13" in u:
+        return "cyber_market","uber_nov13_notice"
+    if "anthropic.com/news/cyber-verification-program" in u and date<="2026-11-18":
+        return "cyber_market","anthropic_cvp_oct06"
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-01":
+        return None
+    if any(x in t for x in ("rumor","rumour","could","may ","might","plans to","expected","forecast","estimate","outlook","negotiat","no evidence","not confirmed","not signed","denies","소문","전망","추정","예정","협의","검토")):
+        return None
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",t).encode()).hexdigest()[:12]
+    # Existing OpenAI-specific milestones remain under the existing classifier.
+    if ("anthropic" in t or "google" in t) and any(x in t for x in ("cyber defense","cybersecurity","security patch","cyber defence")):
+        for name,terms in (
+            ("contract",("paid contract signed","signs paid","signed cybersecurity contract","awarded cybersecurity contract","signs cyber defense deal")),
+            ("revenue",("cybersecurity revenue disclosed","discloses cyber defense revenue","cyber defense arr disclosed")),
+            ("customers",("paying cybersecurity customers disclosed","discloses paid cyber customers")),
+        ):
+            if any(x in t for x in terms):
+                return "cyber_market",name+"_"+date+"_"+sig
+    if any(x in t for x in ("fireworks ai","fireworks","neocloud","neo-cloud","inference provider")):
+        if any(x in t for x in ("completed independent security audit","independent audit results","publishes independent security audit")):
+            return "cyber_market","audit_"+date+"_"+sig
+        if any(x in t for x in ("moves inference off","terminates contract","cuts ties","switches inference provider")):
+            return "cyber_market","migration_"+date+"_"+sig
+        if any(x in t for x in ("restores service","completed remediation","resumes service","reopens service")):
+            return "cyber_market","remediation_"+date+"_"+sig
+    if any(x in t for x in ("security patch","security update","cyber patch")) and any(x in t for x in ("caused outage","outage caused by","confirmed patch failure","patch rollback completed","security patch forced shutdown")):
+        return "cyber_market","patch_operational_risk_"+date+"_"+sig
+    return None
+
+def cyber_market_reference(now: dt.datetime) -> list[dict]:
+    published=dt.datetime(2026,11,30,tzinfo=UTC)
+    if not dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+        return []
+    return [{"kind":"news","source":"SemiAnalysis","url":CYBER_MARKET_URL,
+             "publisher_url":"https://newsletter.semianalysis.com/","title":"Cybersecurity Monday: The COVID Moment Is Here",
+             "description":"Nov 30 external research estimate: 2027 cyber defense revenue >USD50bn, unnamed eight/nine-figure deals cited to IR teams; Jan-Oct CVE 4x and CVSS 9+ 2.6x, not independently reproduced. Historical Fireworks downstream exposure and remediation risks.",
+             "published_at":published.isoformat()}]
+
+NVD_CVE_API = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+def nvd_month_url(period: str, extra: dict | None=None) -> str:
+    start=dt.date.fromisoformat(period+"-01")
+    end=(start.replace(day=28)+dt.timedelta(days=4)).replace(day=1)-dt.timedelta(days=1)
+    params={"pubStartDate":start.isoformat()+"T00:00:00.000Z","pubEndDate":end.isoformat()+"T23:59:59.999Z","resultsPerPage":1,**(extra or {})}
+    return NVD_CVE_API+"?"+urllib.parse.urlencode(params)+"&noRejected"
+
+def nvd_month_count(period: str, *, getter=fetch_bytes, pause=time.sleep) -> dict:
+    values={}
+    filters=(("total",{}),("critical_v3",{"cvssV3Severity":"CRITICAL"}),("critical_v4",{"cvssV4Severity":"CRITICAL"}))
+    for i,(label,extra) in enumerate(filters):
+        if i: pause(6.2)
+        payload=json.loads(getter(nvd_month_url(period,extra),timeout=12))
+        count=payload.get("totalResults")
+        if type(count) is not int or count<0 or not isinstance(payload.get("vulnerabilities"),list) or (count>0 and not payload["vulnerabilities"]):
+            raise ValueError("invalid NVD count response")
+        values[label]=count
+    if max(values["critical_v3"],values["critical_v4"])>values["total"]:
+        raise ValueError("NVD severity exceeds total")
+    return {"period":period,"period_basis":"NVD publication UTC; rejected excluded; overlapping CVSS v3 and v4 counts NOT additive",**values}
+
+def nvd_monthly_collect(now: dt.datetime, prior: dict, errors: list[str]) -> tuple[dict,list[dict]]:
+    state=dict(prior or {})
+    months=dict(state.get("months") or {})
+    attempts=dict(state.get("attempts") or {})
+    last=(now.astimezone(UTC).date().replace(day=1)-dt.timedelta(days=1)).strftime("%Y-%m")
+    targets=list(dict.fromkeys(["2026-01","2026-10",last]))
+    missing=[p for p in targets if p<=last and p not in months]
+    eligible=[]
+    for p in missing:
+        try: cooling=dt.timedelta(0)<=now-dt.datetime.fromisoformat(attempts[p])<dt.timedelta(hours=6)
+        except (KeyError,TypeError,ValueError): cooling=False
+        if not cooling:
+            eligible.append(p)
+    status="cached_closed_months"
+    if eligible:
+        period=eligible[0]
+        attempts[period]=now.isoformat()
+        try:
+            row=nvd_month_count(period)
+            row["observed_at"]=now.isoformat()
+            months[period]=row
+            status="closed_month_retrieved"
+        except Exception as exc:
+            status="source_access_limited"
+            errors.append(f"NVD 월간 {period} 조회 실패: {type(exc).__name__}: {exc}")
+    elif missing:
+        status="retry_deferred_source_access_unconfirmed"
+        errors.append("NVD 월간 조회 실패 재시도 대기: "+",".join(missing)+"; 집계 미확인")
+    state.update({"months":months,"attempts":attempts,"latest_closed_month_utc":last,"status":status,
+                  "missing_months":[p for p in targets if p<=last and p not in months]})
+    rows=[]
+    if last>="2026-11" and last in months:
+        m=months[last]
+        try: observed=dt.datetime.fromisoformat(m["observed_at"])
+        except (ValueError,KeyError,TypeError): return state,[]
+        if dt.timedelta(0)<=now-observed<=dt.timedelta(hours=MAX_AGE_HOURS):
+            rows.append({"kind":"nvd_monthly","nvd_month":last,"source":"NIST","publisher_url":"https://nvd.nist.gov/","url":nvd_month_url(last),"title":f"{last} NVD 월간 공개 취약점 집계","description":"Closed UTC month; noRejected; separate overlapping CVSS v3/v4 critical counts; not attacks or patches.","published_at":observed.isoformat()})
+    return state,rows
+
+def cyber_market_details(stage: tuple[str,str], monthly: dict | None) -> list[str]:
+    k=stage[1]
+    months=(monthly or {}).get("months",{})
+    if k=="semianalysis_20261130":
+        lines=[
+            "• <b>외부 전망</b>: 2027년 프런티어 AI 사이버방어 매출 500억달러 이상(약 66.24조원, 11/30 1,324.8원/달러). 확정 매출·ARR 아님.",
+            "• <b>계약</b>: IR팀 인용 8~9자리 달러 계약 여러 건(고객·금액·기간 미공개). 보조금·무료 사용권·유료 계약·인식 매출·ARR 구분.",
+            "• <b>취약점</b>: 보고서상 1월→10월 공개 CVE 4배, CVSS 9점 이상 2.6배. 동일 정의 NVD 재계산 전; 4/15 심각도 평가 우선순위 변경 주의.",
+            "• <b>공급망</b>: Fireworks 11/17 기존 두 침해 정정, Cursor 최대 5천 잠재 수신·추론 이전, Notion 작업공간 1% 미만·연결 중단, Uber 약 15만명은 외부 보도 추정. 새로운 11/30 침해 아님.",
+            "• <b>병목</b>: 발견→검증→공개→패치 시험→승인→배포→검수, 장애·되돌리기·서비스 연속성·독립감사·고객 이탈과 실제 유료 매출 추적.",
+        ]
+        a,b=months.get("2026-01"),months.get("2026-10")
+        if a and b and a["total"]>0:
+            lines.append(f"• <b>NVD 자체 집계</b>: 1월 {a['total']:,}건→10월 {b['total']:,}건 ({b['total']/a['total']:.2f}배); v3 긴급 {a['critical_v3']:,}→{b['critical_v3']:,}, v4 긴급 {a['critical_v4']:,}→{b['critical_v4']:,}. 심각도 버전 중복 합산 금지.")
+        return lines
+    if k.startswith("nvd_month_"):
+        m=months.get(k.removeprefix("nvd_month_"),{})
+        if m:
+            lines=[f"• <b>NVD 공개월(UTC)</b>: {m['period']} 총 {m['total']:,}건, CVSS v3 긴급 {m['critical_v3']:,}건, v4 긴급 {m['critical_v4']:,}건(중복 가능, 합산 금지).", "• <b>기준</b>: 거절 기록 제외·조회 시점 스냅샷. 미평가 및 소급 수정 가능. 실제 공격·패치 완료와 별개."]
+            prev=(dt.date.fromisoformat(m["period"]+"-01")-dt.timedelta(days=1)).strftime("%Y-%m")
+            old=months.get(prev)
+            if old and old.get("total",0)>0:
+                lines.append(f"• <b>전월 비교</b>: {prev} {old['total']:,}건 → {m['total']:,}건 ({(m['total']/old['total']-1)*100:+.1f}%).")
+            return lines
+    return ["• <b>현재 단계</b>: 개별 계약·유료고객·실적 또는 공급망 운영 변화. 발행사 자료·계약 금액·적용 범위·매출 인식·감사 결과 및 장애 원인 확인; 과거 침해 재보도와 구분."]
+
+
 def tracked_policy_event_stage(item: dict) -> tuple[str, str] | None:
     """Classify a new *reported* milestone from the headline, never from a
     speculative paragraph about what could happen. No issuer/legislative
@@ -2688,6 +2880,9 @@ def tracked_policy_event_stage(item: dict) -> tuple[str, str] | None:
 
     if kr_finance_security_topic(item):
         return kr_finance_security_stage(item)
+    market_stage = cyber_market_stage(item)
+    if market_stage:
+        return market_stage
     if qsec_topic(item):
         return qsec_stage(item)
     bank_stage = bank_agent_policy_stage(item)
@@ -3212,6 +3407,8 @@ def material(item: dict) -> bool:
         return False
     if kr_finance_security_topic(item):
         return bool(kr_finance_security_stage(item) and kr_finance_security_source_verified(item))
+    if cyber_market_stage(item):
+        return cyber_market_source(item)[0]
     if qsec_topic(item):
         return bool(qsec_stage(item) and qsec_source(item)[0])
     milestone = tracked_policy_event_stage(item)
@@ -3307,6 +3504,12 @@ def normalize(item: dict) -> dict:
         out["category"] = KR_FINANCE_LAW_CATEGORY if legal_stage[0] == "kr_efinance_security_bill" else KR_FINANCE_RULE_CATEGORY
         out["entity"] = "국회·전자금융거래법" if legal_stage[0] == "kr_efinance_security_bill" else "금융위원회"
         out["official"] = kr_finance_security_issuer(item)
+        return out
+    market_stage = cyber_market_stage(item)
+    if market_stage:
+        out["category"] = CYBER_MARKET_CATEGORY
+        out["entity"] = "NIST·NVD" if market_stage[1].startswith("nvd_month_") else ("SemiAnalysis" if market_stage[1]=="semianalysis_20261130" else "AI 사이버방어·추론 공급망")
+        out["official"] = cyber_market_source(item)[1]
         return out
     quantum_stage = qsec_stage(item)
     if quantum_stage:
@@ -3687,7 +3890,7 @@ def concise_fact(item: dict) -> str:
     return title
 
 
-def build_alert(events: list[list[dict]], now: dt.datetime, quantum_checkpoint: dict | None = None) -> tuple[str,str]:
+def build_alert(events: list[list[dict]], now: dt.datetime, quantum_checkpoint: dict | None = None, nvd_monthly: dict | None = None) -> tuple[str,str]:
     title = f"📌 <b>AI 안전표준·보안산업 정책 Watch</b> · 중요 변화 {len(events)}건"
     lines = [f"<i>{now.astimezone(KST).strftime('%m/%d %H:%M KST')}</i>"]
     quantum_timeline_added = False
@@ -3698,6 +3901,10 @@ def build_alert(events: list[list[dict]], now: dt.datetime, quantum_checkpoint: 
             f"<b>{idx}. {html.escape(rep['entity'])} · {html.escape(rep['category'])}</b>",
             f"• {html.escape(concise_fact(rep))}",
         ]
+        if rep["category"] == CYBER_MARKET_CATEGORY:
+            stage = cyber_market_stage(rep)
+            if stage:
+                lines.extend(cyber_market_details(stage,nvd_monthly))
         if rep["category"] == QSEC_CATEGORY:
             stage = qsec_stage(rep)
             if stage:
@@ -4180,6 +4387,9 @@ def main() -> int:
         raw.append(row)
     raw.extend(qsec_recent_references(now))
     raw.extend(qsec_ext_recent_references(now))
+    raw.extend(cyber_market_reference(now))
+    nvd_monthly, nvd_rows = nvd_monthly_collect(now, state.get("nvd_cve_monthly") or {}, errors)
+    raw.extend(nvd_rows)
     qsec_research_direct, qsec_research_health = qsec_ext_direct_items(now, errors)
     raw.extend(qsec_research_direct)
     qsec_direct, qsec_feed_success = qsec_kisa_items(now, errors)
@@ -4329,6 +4539,8 @@ def main() -> int:
     for baseline_key, baseline_info in POLICY_EVENT_BASELINES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
     for baseline_key, baseline_info in QSEC_REFERENCES.items():
+        tracked_stages.setdefault(baseline_key, dict(baseline_info))
+    for baseline_key, baseline_info in CYBER_MARKET_REFERENCES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
     # Correct the issuer-verification status of the previously sent official
     # collaboration announcement; this is NOT a new stage or resend.
@@ -4491,9 +4703,12 @@ def main() -> int:
         "official_pages": official_pages,
         "official_snapshot_schema_version": OFFICIAL_SNAPSHOT_SCHEMA_VERSION,
         "openshell_telemetry": openshell_telemetry,
+        "nvd_cve_monthly": nvd_monthly,
         "quantum_security_timeline": qsec_timeline(now, tracked_stages, qsec_feed_success != len(QSEC_KISA_FEEDS) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
         "quantum_cryptanalysis_watch": qsec_ext_checkpoint(now, tracked_stages, qsec_research_health, any(v=="source_access_limited" for v in qsec_research_health.values()) or any("양자 암호분석" in e for e in errors) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
         "last_collection": {
+            "nvd_monthly_status":nvd_monthly.get("status"),
+            "nvd_closed_months_observed":sorted(nvd_monthly.get("months",{})),
             "quantum_kisa_feeds_requested":len(QSEC_KISA_FEEDS),
             "quantum_kisa_feeds_succeeded":qsec_feed_success,
             "quantum_kisa_items":len(qsec_direct),
@@ -4517,7 +4732,7 @@ def main() -> int:
     save_json(PENDING_PATH, pending)
 
     if events:
-        title,body = build_alert(events,now,quantum_checkpoint=pending["quantum_security_timeline"])
+        title,body = build_alert(events,now,quantum_checkpoint=pending["quantum_security_timeline"],nvd_monthly=nvd_monthly)
         ALERT_TITLE.write_text(title+"\n",encoding="utf-8")
         ALERT_BODY.write_text(body.rstrip()+"\n",encoding="utf-8")
 

@@ -1682,6 +1682,58 @@ jobs:
           print("ai_policy_qsec_ext_regression=PASS")
           PY
 
+      - name: Verify cyber market and NVD monthly evidence boundaries
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt, json
+          from unittest.mock import patch
+          from scripts.ai_safety_policy_watch import (
+              UTC, MAX_AGE_HOURS, CYBER_MARKET_KEY, CYBER_MARKET_REFERENCES,
+              cyber_market_stage, cyber_market_reference, cyber_market_source,
+              normalize, material, tracked_policy_event_key, build_alert,
+              nvd_month_count, nvd_monthly_collect, nvd_month_url,
+          )
+          now=dt.datetime(2026,11,30,21,tzinfo=UTC)
+          row=normalize(cyber_market_reference(now)[0])
+          assert tracked_policy_event_key(row)==CYBER_MARKET_KEY and material(row) and not row["official"]
+          assert CYBER_MARKET_KEY not in CYBER_MARKET_REFERENCES
+          assert not cyber_market_reference(now+dt.timedelta(hours=MAX_AGE_HOURS+1))
+          spoof=normalize(dict(row,url="https://semianalysis.com.fake.example/cybersecurity-monday-the-covid-moment",publisher_url="https://semianalysis.com.fake.example/"))
+          assert not material(spoof) and not spoof["official"]
+          old=normalize({"title":"Cursor Fireworks security incident update","source":"Cursor",
+                         "url":"https://prod.cursor.com/blog/security-incident-update","published_at":"2026-11-13T12:00:00Z"})
+          assert tracked_policy_event_key(old) in CYBER_MARKET_REFERENCES
+          claim=dict(row,title="Anthropic plans to sign paid cyber defense contracts",url="https://www.anthropic.com/news/test",source="Anthropic",publisher_url="https://www.anthropic.com/",published_at="2026-12-01T12:00:00Z")
+          assert cyber_market_stage(claim) is None
+          calls=[]
+          def fake(url,timeout=12):
+              calls.append(url)
+              n=12 if "cvssV3Severity" in url else 8 if "cvssV4Severity" in url else 100
+              return json.dumps({"totalResults":n,"vulnerabilities":[{"cve":{"id":"CVE-example"}}]}).encode()
+          m=nvd_month_count("2026-10",getter=fake,pause=lambda _:None)
+          assert (m["total"],m["critical_v3"],m["critical_v4"])==(100,12,8)
+          assert len(calls)==3 and all("noRejected" in u for u in calls)
+          assert not any("cvssV3Severity" in u and "cvssV4Severity" in u for u in calls)
+          errs=[]
+          with patch("scripts.ai_safety_policy_watch.nvd_month_count",side_effect=TimeoutError("synthetic outage")):
+              state,rows=nvd_monthly_collect(now,{},errs)
+          assert not rows and not state["months"] and errs and state["status"]=="source_access_limited"
+          with patch("scripts.ai_safety_policy_watch.nvd_month_count",side_effect=TimeoutError("synthetic outage")):
+              state,rows=nvd_monthly_collect(now+dt.timedelta(minutes=30),state,[])
+          with patch("scripts.ai_safety_policy_watch.nvd_month_count",side_effect=AssertionError("must throttle retries")) as fetch:
+              state,rows=nvd_monthly_collect(now+dt.timedelta(minutes=45),state,[])
+          assert state["status"]=="retry_deferred_source_access_unconfirmed" and not fetch.called
+          with patch("scripts.ai_safety_policy_watch.nvd_month_count",return_value=dict(m,period="2026-01")):
+              state,rows=nvd_monthly_collect(now,{},[])
+          assert "2026-01" in state["months"] and not rows
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="AI 보안 시장 전망"):
+              _,body=build_alert([[row]],now)
+          assert "500억달러" in body and "4배" in body and "확정 매출" in body
+          print("ai_policy_cyber_market_nvd_regression=PASS")
+          PY
+
       - name: Run live policy watch
         run: |
           rm -f out/ai_safety_policy_watch_alert_title.txt out/ai_safety_policy_watch_alert.html out/ai_safety_policy_watch_telegram_confirmed.json
@@ -1742,8 +1794,8 @@ jobs:
           })
           req=urllib.request.Request(rss,headers={"User-Agent":"Mozilla/5.0 khs-ai-policy-sif-watch/1.0"})
 
-          # Retry transient feed outages; persistent failures still stop the job
-          # so an unobserved policy change is never checkpointed as "no news".
+          # Retry transient feed outages; persist a coverage gap on failure.
+          # Preserve unrelated verified events without recording SIF as no news.
           def fetch_sif_feed(request, *, opener=urllib.request.urlopen, sleep=time.sleep):
               for attempt in range(3):
                   try:
@@ -1786,7 +1838,27 @@ jobs:
               raise AssertionError("403 must not be silently retried")
           print("ai_policy_sif_feed_retry_regression=PASS")
 
-          root=fetch_sif_feed(req)
+          # Persist an isolated feed failure rather than dropping valid base alerts.
+          # No SIF semantic event is acknowledged without a retrieved source.
+          try:
+              root=fetch_sif_feed(req)
+              if root.tag!="rss" or root.find("channel") is None:
+                  raise ValueError("SIF response is not a valid RSS channel")
+          except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError, ValueError) as exc:
+              collection=state.setdefault("last_collection",{})
+              gap=f"SIF 정책 검색 조회 실패: {type(exc).__name__}: {exc}"
+              collection.setdefault("errors",[]).append(gap)
+              collection.update({"sif_source_status":"source_access_limited","sif_new_stages":0,
+                                 "all_sources_verified":False,"source_access_limited":True})
+              pending.write_text(json.dumps(state,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+              status_file=pathlib.Path("out/ai_safety_policy_watch_status.md")
+              if status_file.exists():
+                  with status_file.open("a",encoding="utf-8") as status_out:
+                      status_out.write("\n- SIF 원천 조회 실패 — 발표 부재 미확인; 다른 확인 사건의 발송은 유지\n")
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as summary:
+                  summary.write("\n- SIF 원천 조회 실패 — 발표 부재 미확인; 다른 확인 사건의 발송은 유지\n")
+              print("ai_policy_sif_source_access_limited; existing alerts preserved")
+              raise SystemExit(0)
 
           trusted={
               "Reuters","AP News","Associated Press","The Associated Press","Axios",
@@ -2231,6 +2303,7 @@ jobs:
           # appends a real Telegram alert. Reconcile the final event count.
           collection=state.setdefault("last_collection",{})
           previous_count=int(collection.get("new_events") or 0)
+          collection["sif_source_status"]="feed_retrieved"
           collection["sif_new_stages"]=stage_count
           collection["new_events"]=previous_count+stage_count
           pending.write_text(
