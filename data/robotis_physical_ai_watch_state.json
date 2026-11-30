@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-11-30T00:04:44.321793+00:00",
+  "updated_at": "2026-11-30T00:44:51.059832+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1078,10 +1078,7 @@
     "17063ffcb75205fc3c9cb149e1edd13086520be144e652b07b830dd536ba31c3",
     "15d216c398ccc7e06c793aa3261f2701df4ad256fc211a7546cadde49d57ad5e"
   ],
-  "last_selected": [
-    "17063ffcb75205fc3c9cb149e1edd13086520be144e652b07b830dd536ba31c3",
-    "15d216c398ccc7e06c793aa3261f2701df4ad256fc211a7546cadde49d57ad5e"
-  ],
+  "last_selected": [],
   "groups": [
     "ess_battery",
     "lg_factory_loop",
@@ -1091,16 +1088,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 45852033228,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-11-26T15:44:56.946672+00:00"
-    },
     {
       "run_id": 45912966036,
       "outcome": "normal_silence",
@@ -1408,47 +1395,29 @@
         false
       ],
       "state_timestamp_utc": "2026-11-30T00:04:44.321793+00:00"
+    },
+    {
+      "run_id": 46330660811,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-11-30T00:44:51.059832+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 46326662708,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "15d216c398ccc7e06c793aa3261f2701df4ad256fc211a7546cadde49d57ad5e",
-      "17063ffcb75205fc3c9cb149e1edd13086520be144e652b07b830dd536ba31c3"
-    ],
-    "message_ids": [
-      425
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-11-30T00:04:44.321793+00:00"
+    "run_id": 46330660811,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-11-30T00:44:51.059832+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "17063ffcb75205fc3c9cb149e1edd13086520be144e652b07b830dd536ba31c3",
-      "group": "samhyun",
-      "title": "삼현, 북미 최상위 휴머노이드 기업 핵심 액추에이터 모듈 단독 수주…12월 첫 출하·내년 연산 50만개 생산능력 구축 추진 - Investing.com 한국어",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5mMFEyX2x4SVR3cHRJa2ducmNDbUJPU1dmZ0RqZGQ3bXlvT2dzejJPcEJDcXF2ODY5Z2VMd09NOHNsNzBlaDFRUmNPRWRZVXNuUjJaN09pcDdXQmlrRzdFMHNMdFRuZTJGSmZzTXhDQi0?oc=5",
-      "source": "Investing.com 한국어",
-      "source_url": "https://kr.investing.com",
-      "published": "2026-11-29T23:45:00+00:00"
-    },
-    {
-      "key": "15d216c398ccc7e06c793aa3261f2701df4ad256fc211a7546cadde49d57ad5e",
-      "group": "ess_battery",
-      "title": "2조원대 ESS 수주전…삼성SDI 과반 확보 - 디일렉",
-      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5PeWJkQnF4ZkRYM1UzM0FRTWszb0ZXTFVGYmJxR0ZCMEdqMTBIb3FKU3h0ZUFfU0kyTVQtRFE5NDdsbVExTk50cXpSWWF3aHZhQlRVNWpBcTlnV1pHcjZROW05Y3o4UQ?oc=5",
-      "source": "디일렉",
-      "source_url": "https://www.thelec.kr",
-      "published": "2026-11-27T02:02:44+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
