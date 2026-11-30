@@ -1,8 +1,8 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Nov 27, 2026",
-  "source_hash": "0bc28e1e5d4a2d1a076088582e56dae25c7f3bc71547c131724b0ec22e640146",
+  "dataset_updated": "Nov 30, 2026",
+  "source_hash": "b0ed1c6e7d98a88a6d26006102d09097b58fcd9f18d67f86c60ee446497bf82e",
   "snapshot_hash": "ca6509b7ecee8ed177595d7396887d713b62b9a96719f478a505b5dea4e96e25",
   "projects": [
     {
@@ -457,10 +457,10 @@
   ],
   "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-11-30T04:37:44+00:00",
+  "updated_at_utc": "2026-11-30T09:59:32+00:00",
   "dataset_dates": {
-    "metadata": "Nov 27, 2026",
-    "timeline": "Nov 27, 2026"
+    "metadata": "Nov 30, 2026",
+    "timeline": "Nov 30, 2026"
   },
   "alert_reference_projects": [
     {
@@ -919,5 +919,5 @@
     "Meta Prometheus (OH) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·가동 확대"
   ],
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-11-30T04:37:44+00:00"
+  "last_checked_at_utc": "2026-11-30T09:59:32+00:00"
 }
