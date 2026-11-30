@@ -2123,11 +2123,48 @@ QSEC_PUBLISHERS = (
     (("bankofengland.co.uk",), ("bank of england","영란은행"), True),
     (("google.com","blog.google"), ("google","the keyword"), True),
     (("microsoft.com",), ("microsoft",), True),
-    (("cisco.com","digicert.com","paloaltonetworks.com","ibm.com","cloudflare.com","ionq.com","idquantique.com"), ("cisco","digicert","palo alto","ibm","cloudflare","ionq","id quantique"), True),
-    (("atoncorp.com","raon.com","ictk.com","dreamsecurity.com","ksign.com","axgate.com","skttelecom.com","sktelecom.com","kt.com","samsung.com"), ("아톤","aton","라온","raon","아이씨티케이","ictk","드림시큐리티","dreamsecurity","케이사인","ksign","엑스게이트","axgate","sk텔레콤","sk telecom","kt","삼성전자","samsung"), True),
+    (("cisco.com",), ("cisco",), True),
+    (("digicert.com",), ("digicert",), True),
+    (("paloaltonetworks.com",), ("palo alto","unit 42"), True),
+    (("ibm.com",), ("ibm",), True),
+    (("cloudflare.com",), ("cloudflare",), True),
+    (("ionq.com",), ("ionq",), True),
+    (("idquantique.com",), ("id quantique",), True),
+    (("atoncorp.com",), ("아톤","aton"), True),
+    (("raon.com",), ("라온","raon"), True),
+    (("ictk.com",), ("아이씨티케이","ictk"), True),
+    (("dreamsecurity.com",), ("드림시큐리티","dreamsecurity"), True),
+    (("ksign.com",), ("케이사인","ksign"), True),
+    (("axgate.com",), ("엑스게이트","axgate"), True),
+    (("sktelecom.com",), ("sk텔레콤","sk telecom"), True),
+    (("kt.com",), ("kt","케이티"), True),
+    (("samsung.com",), ("삼성전자","samsung"), True),
     (("dart.fss.or.kr","kind.krx.co.kr"), ("dart","kind","금융감독원","한국거래소"), True),
-    (("yna.co.kr","etnews.com","newsis.com","news1.kr","mt.co.kr","mk.co.kr","hankyung.com","sedaily.com","edaily.co.kr","chosunbiz.com","inews24.com","ddaily.co.kr","boannews.com","thelec.kr"), ("연합뉴스","yonhap","전자신문","etnews","뉴시스","newsis","뉴스1","머니투데이","매일경제","한국경제","서울경제","이데일리","조선비즈","아이뉴스24","디지털데일리","보안뉴스","디일렉"), False),
-    (("reuters.com","bloomberg.com","ft.com","wsj.com","apnews.com","theinformation.com","securityweek.com","theregister.com","techcrunch.com","wired.com","cnbc.com"), ("reuters","bloomberg","financial times","wall street journal","associated press","ap news","the information","securityweek","the register","techcrunch","wired","cnbc"), False),
+    (("yna.co.kr",), ("연합뉴스","yonhap"), False),
+    (("etnews.com",), ("전자신문","etnews"), False),
+    (("newsis.com",), ("뉴시스","newsis"), False),
+    (("news1.kr",), ("뉴스1","news1"), False),
+    (("mt.co.kr",), ("머니투데이","moneytoday"), False),
+    (("mk.co.kr",), ("매일경제",), False),
+    (("hankyung.com",), ("한국경제",), False),
+    (("sedaily.com",), ("서울경제",), False),
+    (("edaily.co.kr",), ("이데일리",), False),
+    (("chosunbiz.com",), ("조선비즈",), False),
+    (("inews24.com",), ("아이뉴스24","inews24"), False),
+    (("ddaily.co.kr",), ("디지털데일리",), False),
+    (("boannews.com",), ("보안뉴스",), False),
+    (("thelec.kr",), ("디일렉","thelec"), False),
+    (("reuters.com",), ("reuters",), False),
+    (("bloomberg.com",), ("bloomberg",), False),
+    (("ft.com",), ("financial times",), False),
+    (("wsj.com",), ("wall street journal","wsj"), False),
+    (("apnews.com",), ("associated press","ap news"), False),
+    (("theinformation.com",), ("the information",), False),
+    (("securityweek.com",), ("securityweek",), False),
+    (("theregister.com",), ("the register",), False),
+    (("techcrunch.com",), ("techcrunch",), False),
+    (("wired.com",), ("wired",), False),
+    (("cnbc.com",), ("cnbc",), False),
 )
 QSEC_COMPANIES = (
     ("아톤", ("아톤","aton")), ("라온시큐어", ("라온시큐어","raonsecure")),
@@ -2188,7 +2225,7 @@ def qsec_stage(item: dict) -> tuple[str,str] | None:
         return None
     # Named government milestones, distinct from private deployment.
     kr = any(t in both for t in ("국정원","국가정보원","국가사이버안보센터","과기정통부","과학기술정보통신부","한국인터넷진흥원","kisa","나라장터","조달청","양자기술산업법","양자보안체계"))
-    if "양자기술산업법" in title or ("제18조의2" in compact and "양자" in title):
+    if ("양자기술산업법" in title and any(x in both for x in ("양자보안체계","18조의2","양자보안"))) or ("제18조의2" in compact and "양자" in title):
         if any(t in title for t in ("공포","시행")):
             stage = "effective" if "시행" in title else "promulgated"
             return "qsec_kr", f"law_{year}_{stage}"
@@ -2200,21 +2237,24 @@ def qsec_stage(item: dict) -> tuple[str,str] | None:
         if "초안" in title or "제시" in title:
             return "qsec_kr","guidance_draft"
         if any(t in title for t in ("확정","최종","배포","발간")):
+            if "암호 안전성 기준" in title and any(t in title for t in ("전환 가이드북","전환 지침")):
+                return "qsec_kr","guidance_final"
             if "암호 안전성 기준" in title and not any(t in title for t in ("전환 가이드북","전환 지침")):
                 return "qsec_kr","safety_standard_final"
             if "가이드북" in title or "전환 지침" in title or "기술지침" in title:
                 return "qsec_kr","migration_guidance_final"
             return "qsec_kr","guidance_final"
     if any(t in title for t in ("시범전환","시범 전환","시범사업","시범 전환사업")):
-        matches = [k for k,(field,lead,target) in QSEC_PILOTS.items() if lead in title or field in title or target.split("(")[0] in title]
+        extra = {"telecom":("kreonet", "국가과학기술연구망"),"finance":("하나카드",),"traffic":("판교제로시티",),"defense":("스마트부대",),"space":("지상국","인공위성")}
+        matches = [k for k,(field,lead,target) in QSEC_PILOTS.items() if lead in title or field in title or target.split("(")[0] in title or any(a in title for a in extra[k])]
         scope = matches[0]+"_" if len(matches)==1 else ""
         if any(t in title for t in ("연장","지연","일정 변경","기간 변경","중단","취소")):
             return "qsec_kr",f"pilot_{year}_{scope}delay"
-        if any(t in title for t in ("검수 완료","검수완료","최종평가 통과","최종 검수")):
+        if any(t in title for t in ("검수 완료","검수완료","최종평가 통과","검수 통과")):
             return "qsec_kr",f"pilot_{year}_{scope}accepted"
-        if any(t in title for t in ("완료","성과 발표","최종 결과","결과 발표","사업 종료")) and not any(t in title for t in ("예정","목표","계획","검토","종료 예정","사업기간")):
+        if any(t in title for t in ("완료","성과 발표","최종 결과","결과 발표","종료했다","종료 완료")) and not any(t in title for t in ("예정","목표","계획","검토","사업기간","완료 여부")):
             return "qsec_kr",f"pilot_{year}_{scope}completed"
-        if any(t in title for t in ("최종 선정","선정","협약 체결","본격 착수","착수")):
+        if any(t in title for t in ("최종 선정","선정","협약 체결","본격 착수","착수")) and not any(t in title for t in ("선정 계획","선정 절차","선정 기준","선정 평가","선정 예정","협약 예정","착수 예정")):
             return "qsec_kr",f"pilot_{year}_{scope}selected"
         if any(t in title for t in ("모집 공고","모집","공모","사업 공고")):
             return "qsec_kr",f"pilot_{year}_call"
@@ -2252,6 +2292,10 @@ def qsec_stage(item: dict) -> tuple[str,str] | None:
     # per company: separate announcements have separate identities.
     names=[name for name, aliases in QSEC_COMPANIES if any((re.search(r"\b"+re.escape(a)+r"\b",title) if a.isascii() and len(a)<4 else a in title) for a in aliases)]
     if names:
+        if any(t in compact for t in ("계약협의","공급협의","계약추진","계약검토","수주기대","수주전망","계약협상","공급추진")):
+            return None
+        if re.search(r"\b(?:plans|expects|aims|negotiating|talks|may|could)\b.{0,50}\b(?:contract|deployment|certification|launch)\b",title):
+            return None
         actions=(
             ("contract",("공급계약","계약 체결","수주","signed contract","contract signed","awarded contract")),
             ("certification",("인증 획득","인증 취득","검증 통과","fips validation","certified","certification granted")),
@@ -2297,6 +2341,9 @@ def qsec_kisa_items(now: dt.datetime, errors: list[str]) -> tuple[list[dict],int
                 candidate={"kind":"official","query":"KISA direct RSS","source":"한국인터넷진흥원","publisher_url":feed,"url":urllib.parse.urljoin(feed,url),"title":title,"description":desc}
                 if not qsec_topic(candidate):
                     continue
+                if not url:
+                    errors.append("양자보안 KISA RSS: 관련 항목의 게시 링크 누락")
+                    continue
                 published=parse_pubdate(row.findtext("pubDate"))
                 if not published:
                     errors.append("양자보안 KISA RSS: 날짜 없는 관련 항목; 게시일 확인 필요")
@@ -2319,7 +2366,7 @@ def qsec_timeline(now: dt.datetime, tracked: dict, incomplete: bool) -> dict:
     def status(due, keys):
         hits=[tracked[k] for k in keys if k in tracked]
         if hits:
-            return "공식 발표 기록" if any(v.get("status")=="issuer_official" for v in hits) else "보도 확인·공식 결과 추가 검증"
+            return "공식 게시 기록·세부 결과 확인" if any(v.get("status")=="issuer_official" for v in hits) else "보도 확인·공식 결과 추가 검증"
         if incomplete:
             return "조회 제한·발표 여부 미확인"
         return "기한 경과·완료 여부 미확인" if today>dt.date.fromisoformat(due) else "예정·확인 전"
