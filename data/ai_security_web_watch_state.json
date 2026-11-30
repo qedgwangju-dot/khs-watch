@@ -63,16 +63,6 @@
     }
   },
   "seen": {
-    "03fe1ea64e182cc5986b4ae1": {
-      "category": "PHP 취약점 실전 악용 공식 확인",
-      "first_seen_at": "2026-10-26T23:19:11.448415+00:00",
-      "published_at": "2026-10-26T12:00:00+00:00",
-      "severity": 3,
-      "source": "CISA",
-      "title": "PHP Group PHP PHP Stale Internal Request-State Vulnerability",
-      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "vendor": "PHP 재단"
-    },
     "06b6601811533788edcc64c9": {
       "category": "PHP 취약점 실전 악용 보도·추가 검증",
       "first_seen_at": "2026-11-05T01:59:36.271436+00:00",
@@ -332,16 +322,6 @@
       "title": "How we detect frontier model misalignment - OpenAI",
       "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBIYy1GQVhzVjQ3LTAyVW42QnlOOVZISGJsS05mc0gtRG5WZ2lkVks0REVvcENkYXVPVW1sVUw3dThYY01Ib1FCTUNkanBCMXduYTdGUXFqREdFYUdtVVhsN0ZtT2VoSWJlandTbUxvSVh1OUgxMWc?oc=5",
       "vendor": "OpenAI"
-    },
-    "7803c7a7703c1ce13c74b4d6": {
-      "category": "PHP 취약점 실전 악용 공식 확인",
-      "first_seen_at": "2026-10-26T23:19:11.448415+00:00",
-      "published_at": "2026-10-26T12:00:00+00:00",
-      "severity": 3,
-      "source": "CISA",
-      "title": "PHP Group PHP PHP Memory Corruption Vulnerability",
-      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "vendor": "PHP 재단"
     },
     "7c249405717c230bf02af605": {
       "category": "가상환경·샌드박스",
@@ -652,5 +632,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-01T08:18:28+09:00"
+  "updated_at_kst": "2026-12-01T08:36:00+09:00"
 }
