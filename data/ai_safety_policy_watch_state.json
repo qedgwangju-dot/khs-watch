@@ -8,7 +8,7 @@
     "google_news_queries_requested": 139,
     "google_news_queries_succeeded": 139,
     "google_news_rate_limit_429": 0,
-    "material_items": 41,
+    "material_items": 42,
     "new_articles": 0,
     "new_events": 0,
     "nvd_closed_months_observed": [
@@ -26,7 +26,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 126,
+    "raw_items": 159,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": false,
@@ -142,11 +142,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-30T23:52:22.450809+00:00",
+    "updated_at": "2026-11-30T23:57:47.903390+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-01T08:52:22+09:00",
+    "as_of_kst": "2026-12-01T08:57:47+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1006,6 +1006,15 @@
       "title": "PHP 보안 우려에 정부, 사이버 위기 경보 ‘관심’→‘주의’ 상향 - 서울경제",
       "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1wMHg0aGtwSktCU0M0YWZRa1pKMjVuZy1rQU5DTkFJNVBKbXpsaWtjd0RXSnpwSjJBa1NjWFYtdFJhbmJJTno4d2pUSUt0NUMtRlHSAVNBVV95cUxOaU1iSWM3ZDhoUHZFU0c2WXhmMGhCcUcyVnYzYVB2VnJHY1NfMFJnMWZJVW82NXVERW5FWGJ5LWxFMGo3YTlEbjZuXzQxTW01dWZaRQ?oc=5"
     },
+    "ee50da98ef9e0fde64ebb85a": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "EU",
+      "first_seen_at": "2026-11-30T23:57:47.903390+00:00",
+      "published_at": "2026-11-25T12:23:29+00:00",
+      "source": "Reuters",
+      "title": "Europe plans €50 billion sovereign tech equity fund to boost quantum technology - Reuters",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNQXB4bkpfdVM2Rkh0NTZKZmIxOHJkOEZGMnNkdy1mVHl5T2NTSmxzQVUzUHd4eHBKeFFKQU5DUnFmTG9neTRHakJCSkF2aTk3eUlPdEVZMWI2YUVGZjBoTTVjQkJqc3hmUW9ua2JQR3BsTHVKSDdoWU5oOE1qUC1hdkhYZVZRdFNMbEc2WWtQaXJHYkNxMmxPU2ZLU0EyQ0hxb2JEZjZUWEtRYXFSUUVKSm56MlZRdkMzWmlvRnBNbkc?oc=5"
+    },
     "ef69717d7372f63293bcdad3": {
       "category": "법규·의무 보고·감사",
       "entity": "AI 안전·보안 생태계",
@@ -1435,11 +1444,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-01T08:52:22+09:00",
+  "updated_at_kst": "2026-12-01T08:57:47+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-30T23:53:35.053207+00:00",
+    "last_success_at": "2026-11-30T23:59:06.931773+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
