@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-01T06:35:33+09:00",
+  "updated_at_kst": "2026-12-01T07:36:54+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -114,6 +114,7 @@
     "67b01f36589620778069c1af",
     "68234874ed91bc985d7b434b",
     "69ac5974edd2c314b6dc839b",
+    "6a3c5947937a41de58a764de",
     "6b730c9e0bdaf6a309972a1f",
     "6ecda590901c97b179162fc9",
     "70fb37b4a8a57bbdfb87fed5",
@@ -258,7 +259,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 14,
+  "last_scan_items": 15,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
@@ -267,21 +268,12 @@
   "seen_fact_keys": [
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
-  "news_source_status": "partial",
-  "news_source_errors": [
-    "ko:HTTPError",
-    "ko:HTTPError"
-  ],
+  "news_source_status": "complete",
+  "news_source_errors": [],
   "news_queries_attempted": 10,
-  "news_queries_successful": 8,
+  "news_queries_successful": 10,
   "mlcc_report_health": {
-    "status": "named_media_report_verified",
-    "errors": [],
-    "anonymous_source": true,
-    "context_sources": {
-      "semco_q3": "verified",
-      "trendforce_nov30": "verified"
-    }
+    "status": "already_checkpointed"
   },
   "mlcc_20261129_negotiation": {
     "fact_key": "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported",
