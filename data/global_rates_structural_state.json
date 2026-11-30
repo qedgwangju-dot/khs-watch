@@ -17,20 +17,20 @@
       "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261105.htm"
     },
     "2-Year": {
-      "accepted_billion_yen": 2118.4,
-      "accepted_krw": 17945795491204.676,
-      "age_days": 7,
-      "auction_date": "10/29/2026",
-      "average_yield_pct": 1.905,
-      "bid_to_cover": 4.030966767371601,
-      "competitive_bids_billion_yen": 8539.2,
-      "coupon_pct": 1.9,
-      "grade": "수요 강함",
-      "lowest_accepted_yield_pct": 1.912,
-      "source_date": "2026-10-29",
-      "tail_bp": 0.6999999999999895,
+      "accepted_billion_yen": 2123.6,
+      "accepted_krw": null,
+      "age_days": 0,
+      "auction_date": "11/30/2026",
+      "average_yield_pct": 1.82,
+      "bid_to_cover": 3.477820681860991,
+      "competitive_bids_billion_yen": 7385.5,
+      "coupon_pct": 1.8,
+      "grade": "중립",
+      "lowest_accepted_yield_pct": 1.831,
+      "source_date": "2026-11-30",
+      "tail_bp": 1.0999999999999899,
       "tenor": "2-Year",
-      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261029.htm"
+      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261130.htm"
     },
     "20-Year": {
       "accepted_billion_yen": 525.8,
@@ -128,8 +128,8 @@
     "efficiency_rule": "월간 총액은 실시일별 금액을 알 수 없어 1조엔당 USD/JPY 효과를 계산하지 않음. 분기 일별자료 공개 후 계산.",
     "next_daily_detail_release": null,
     "overview_url": "https://www.mof.go.jp/policy/international_policy/reference/feio/index.html",
-    "period": "令和8年9月29日～令和8年10月28日",
-    "url": "https://www.mof.go.jp/policy/international_policy/reference/feio/data/monthly/20261030.html"
+    "period": "令和8年10月29日～令和8年11月26日",
+    "url": "https://www.mof.go.jp/policy/international_policy/reference/feio/data/monthly/20261130.html"
   },
-  "updated_at_kst": "2026-11-30T11:15:01+09:00"
+  "updated_at_kst": "2026-11-30T19:21:56+09:00"
 }
