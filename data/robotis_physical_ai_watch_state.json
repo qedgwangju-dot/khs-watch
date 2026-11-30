@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-11-30T08:04:54.864272+00:00",
+  "updated_at": "2026-11-30T10:34:00.879933+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1079,12 +1079,13 @@
     "15d216c398ccc7e06c793aa3261f2701df4ad256fc211a7546cadde49d57ad5e",
     "1bf9d6434d30a9098f8cb66960d56e26a4b2d28932742ed9783033162589cc81",
     "d0995c37e34fd963baf0aa95ef411b9b7780573dfafcceea3051c3530c22606a",
-    "495b0a105c2d17a63e715c9fdfd8d6c521e8a88b00155483d834bf61c83bb9a2"
+    "495b0a105c2d17a63e715c9fdfd8d6c521e8a88b00155483d834bf61c83bb9a2",
+    "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f",
+    "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c"
   ],
   "last_selected": [
-    "1bf9d6434d30a9098f8cb66960d56e26a4b2d28932742ed9783033162589cc81",
-    "d0995c37e34fd963baf0aa95ef411b9b7780573dfafcceea3051c3530c22606a",
-    "495b0a105c2d17a63e715c9fdfd8d6c521e8a88b00155483d834bf61c83bb9a2"
+    "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f",
+    "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c"
   ],
   "groups": [
     "ess_battery",
@@ -1094,25 +1095,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 45918714734,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "dfa387bf603f5482b05e8e7d1802dc881d826511a957ad5c9644a18457eda48a",
-        "f38388c6725ecaae15f234562738278ffdf46e45666c11593397e56fc38045ec"
-      ],
-      "message_ids": [
-        413
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-11-27T00:47:22.044280+00:00"
-    },
     {
       "run_id": 45964428340,
       "outcome": "sent",
@@ -1421,18 +1403,36 @@
         false
       ],
       "state_timestamp_utc": "2026-11-30T08:04:54.864272+00:00"
+    },
+    {
+      "run_id": 46401058092,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c",
+        "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f"
+      ],
+      "message_ids": [
+        427
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-11-30T10:34:00.879933+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 46378537310,
+    "run_id": 46401058092,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "1bf9d6434d30a9098f8cb66960d56e26a4b2d28932742ed9783033162589cc81",
-      "495b0a105c2d17a63e715c9fdfd8d6c521e8a88b00155483d834bf61c83bb9a2",
-      "d0995c37e34fd963baf0aa95ef411b9b7780573dfafcceea3051c3530c22606a"
+      "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c",
+      "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f"
     ],
     "message_ids": [
-      426
+      427
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1441,35 +1441,26 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-11-30T08:04:54.864272+00:00"
+    "state_timestamp_utc": "2026-11-30T10:34:00.879933+00:00"
   },
   "last_selected_events": [
     {
-      "key": "1bf9d6434d30a9098f8cb66960d56e26a4b2d28932742ed9783033162589cc81",
+      "key": "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f",
       "group": "ess_battery",
-      "title": "2조원대 ESS 수주전, 삼성SDI가 63% 확보⋯'3차 입찰' 4일 최종 결정 - 엠투데이",
-      "link": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5tVGh2Rk9aRGszNHhoU0NydDdqRDV4a0VUOFY2S2x1M3VVMXJLU25aVzYtb0hrZDg1eWozajh1TVEySXQ4QnZKOXM4ZXZ1TndHY0ZzMWNXbjhWU0NIU24wVzdrc0VrMlZRUDlnbEE0OA?oc=5",
-      "source": "엠투데이",
-      "source_url": "https://www.autodaily.co.kr",
-      "published": "2026-11-30T01:20:00+00:00"
+      "title": "[단독] LG엔솔, 배터리 제국 中에 첫 ESS 제조·공급 기지 구축 - 서울경제",
+      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBzcnhXMmQyc3ZlQm1fRFk1UkE1cjhaWmg2RHBhNEJ0eXJreXhvNmJJbkxQSWpVSGhRTWNlVFlNTDNFWXg4bG02R3BVMTNOaGx4aFHSAVNBVV95cUxQWG1KR2ZzMkNKY3dNWVNXcjBZYjNuNzBodENvYmNQRzdTaUhfLWR2R2dxdzNzSnRVT0VyMmFzT0tFa1FrR0F0bjcyWWJLV25PRUFuWQ?oc=5",
+      "source": "서울경제",
+      "source_url": "https://www.sedaily.com",
+      "published": "2026-11-30T07:55:21+00:00"
     },
     {
-      "key": "d0995c37e34fd963baf0aa95ef411b9b7780573dfafcceea3051c3530c22606a",
-      "group": "lg_factory_loop",
-      "title": "LG전자 가전사업 사령탑 백승태, 내년 B2B·로봇 액추에이터로 수익성 높이기 '방점' - 비즈니스포스트",
-      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5UN2tEejVHYS0xZGxHZ05KYTA3b2VwZ2lQX292QWxjRVZUYUNYU2tzc2VCUGJyMGZpS0lfN3JyVHpGTkRoVE9pa2lVcDdHRG1iaVM4TUt1bndxaVExYnFfc21lRF9lZEJ4OWIwYUlqVTNiRTQ?oc=5",
-      "source": "비즈니스포스트",
-      "source_url": "https://www.businesspost.co.kr",
-      "published": "2026-11-30T06:27:00+00:00"
-    },
-    {
-      "key": "495b0a105c2d17a63e715c9fdfd8d6c521e8a88b00155483d834bf61c83bb9a2",
+      "key": "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c",
       "group": "ess_battery",
-      "title": "'ESS 본격 생산' 삼성SDI·스텔란티스 북미 합작사, HR역량 강화…최고인사책임자 임명 - 더구루",
-      "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9IRE5GVkdjaHRrQUZTelBCNlpTaFVJaGp2NjBsaVNpTzRaRWpBQnFKV3FPZldXZnNVcGU5V2pTbUFLOGs3dnVncFlLTDYyUzFsZHUycnRPWTcxTDdfZEZLT2lyOA?oc=5",
-      "source": "더구루",
-      "source_url": "https://www.theguru.co.kr",
-      "published": "2026-11-30T00:58:14+00:00"
+      "title": "SK온 ESS 20년 보증…수주 증가만큼 미래 비용도 떠안아 - 스트레이트뉴스",
+      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTFA1Z0dsV2diRlM0RzFNMmxpREtla3J2Yld4bGNsZ1ZTR2l4eWlHcTdCbG5DaE5veldEREY5Vk5EZWZHUnFPQWdTYmh3ejRrUm5jbWdiNl9jUHRKWmVqMURFbklYVkIwZDFYaV9lOWRSdXhlWDA?oc=5",
+      "source": "스트레이트뉴스",
+      "source_url": "https://www.straightnews.co.kr",
+      "published": "2026-11-30T08:47:52+00:00"
     }
   ],
   "message_corrections": {
