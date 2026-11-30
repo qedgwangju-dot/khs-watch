@@ -3208,6 +3208,18 @@ def finalize() -> int:
         seen.setdefault(member_event_id(prior_member, prior_date, prior_kind),
                         {"signal_key": state["last_signal_key"], "confirmed_at_kst": state.get("last_alert_at_kst")})
     if (new_state.get("signature") or {}).get("speaker"):
+        # Preserve the positive receipt for the superseded report when a genuine
+        # missing-facts correction is sent for the same governor speech.
+        previous_receipt = state.get("last_delivery") or {}
+        if (prior_member == "우에다 가즈오 총재" and prior_date
+            and member_event_id(prior_member, prior_date, prior_kind) == event_id
+            and previous_receipt.get("status") == "confirmed"
+            and previous_receipt.get("signal_key") == state.get("last_signal_key")
+            and type(previous_receipt.get("message_id")) is int
+            and previous_receipt["message_id"] > 0):
+            corrected = dict(state.get("superseded_delivery_receipts") or {})
+            corrected[str(previous_receipt["message_id"])] = previous_receipt
+            state["superseded_delivery_receipts"] = corrected
         seen[event_id] = {"signal_key": attempt["signal_key"], "message_id": confirmation["message_id"],
                           "confirmed_at_kst": confirmation["confirmed_at_kst"]}
     state.update(new_state)
