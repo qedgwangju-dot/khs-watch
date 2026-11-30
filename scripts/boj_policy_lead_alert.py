@@ -2650,6 +2650,63 @@ def usable_event_market_move(item: dict | None, event_time: dt.datetime | None) 
     return True
 
 
+def speech_readable_evidence(facts: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """Display-only grouping: every extracted fact appears once, including new facts.
+    Do not change the underlying signal, its signature or the delivery decision.
+    """
+    remaining = list(facts)
+
+    def take(prefixes: tuple[str, ...]) -> list[str]:
+        selected = [fact for fact in remaining if fact.startswith(prefixes)]
+        for fact in selected:
+            remaining.remove(fact)
+        return selected
+
+    current = take(("현재 정책금리 ",))
+    sections = (
+        ("금리 경로·금융환경", (
+            ("경제·물가·금융 여건", "추가 금리 인상", "금리 인상 속도", "조건부로 금리 인상", "추가 긴축을"),
+            ("인상 시기·속도", "다음 회의를 포함"),
+            ("물가가 목표를 웃돌",),
+            ("정책금리를 경기 중립", "중립금리 약"),
+            ("인상 후 수개월",),
+            ("금융환경은", "금융여건은", "실질금리는"),
+        )),
+        ("물가·임금", (
+            ("기조물가 2%", "기존 하방 위험"),
+            ("생산자물가",),
+            ("신선식품 제외 소비자물가",),
+            ("이번 회계연도 신선식품 제외 CPI", "회계연도 말 단월 CPI"),
+            ("임금·물가",),
+            ("수십 년 만에 기대물가", "일본의 기조물가·기대물가"),
+            ("물가 상승 위험:",),
+        )),
+        ("경기·투자·외부 위험", (
+            ("경기 완만한 회복", "2026회계연도 완만한 성장"),
+            ("자재비 상승",),
+            ("연준 정책 전환",),
+            ("AI 투자 성장 효과", "미국 중간선거 이후"),
+        )),
+    )
+    lines = []
+    for heading, groups in sections:
+        bullets = []
+        for prefixes in groups:
+            selected = take(prefixes)
+            if not selected:
+                continue
+            # Pair closely related clauses when they fit a mobile-readable row.
+            # Retain each clause verbatim, including numbers and caveats.
+            combined = " / ".join(selected)
+            bullets.extend(["• " + combined] if len(combined) <= 104 else
+                           ["• " + fact for fact in selected])
+        if bullets:
+            lines.extend(["", f"【{heading}】", *bullets])
+    if remaining:
+        lines.extend(["", "【추가 확인 내용】", *["• " + fact for fact in remaining]])
+    return current, lines
+
+
 def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) -> tuple[str, str, dict]:
     emoji = LEVEL_EMOJI[signal.level]
     glance = first_glance_policy(signal)
@@ -3012,16 +3069,25 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
 
     if signal.speaker:
         # A speech has neither a policy vote nor a new executed adjustment.
+        current, evidence_lines = speech_readable_evidence(signal.speech_evidence)
+        governor = signal.speaker == "우에다 가즈오 총재"
+        attribution = "총재 공식 정책 설명" if governor else "위원 개인 의견"
         lines = [
-            "【핵심 내용】",
-            f"• 발언 | {signal.speaker} {signal.speech_event} (" + ("총재 공식 정책 설명" if signal.speaker == "우에다 가즈오 총재" else "위원 개인 의견") + ")",
-            f"• 방향 | {glance['future']}",
-            *[f"• 근거 | {fact}" for fact in signal.speech_evidence],
-            f"• 의미 | {glance['meaning']}",
-            f"• 시장 영향(가능성) | {glance['market']}",
-            f"• 다음 확인 | {next_official_check(now)}",
+            "【핵심 판단】",
+            f"• {signal.speaker} {signal.speech_event} ({attribution})",
+            *["• " + fact for fact in current],
+            f"• {glance['future']}",
+        ]
+        # The governor's rate fact already says this speech made no new decision.
+        # Other speeches retain their separate attribution and decision caveat.
+        if not (governor and any("새 금리 결정 없음" in fact for fact in current)):
+            lines.append(f"• {glance['meaning']}")
+        lines += [
+            *evidence_lines,
             "",
-            "【실제 시장 반응 | 자료 공개 시점 기준】",
+            "【시장 영향·실제 반응】",
+            f"• 가능성: {glance['market']}",
+            "• 실제 관측(자료 공개 시점 대비)",
             *reaction_lines,
         ]
         if not reaction_lines:
@@ -3032,7 +3098,10 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             else "- 고신뢰 보도 본문 확인 · BOJ 공식 연설 원문 별도 검증",
         ]
     if latest_parts:
-        lines += ["", "【시장 시세·마지막 확인 시각】", "- " + " | ".join(latest_parts)]
+        if signal.speaker:
+            lines += ["", "【최신 시장 시세·시각】", *["- " + part for part in latest_parts]]
+        else:
+            lines += ["", "【시장 시세·마지막 확인 시각】", "- " + " | ".join(latest_parts)]
     if signal.event_type == "parliament_testimony":
         lines += [
             "- 반응 해석: 발언의 정확한 시작 시각이 아닌 Reuters 기사 공개 시각을 기준으로 계산",
@@ -3055,6 +3124,9 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             "- JYVIX: 자동 수치 미사용 · Cboe 공식 대시보드 별도 확인",
         ]
 
+    if signal.speaker:
+        lines += ["", "【다음 확인 일정】",
+                  *["- " + part for part in next_official_check(now).split(" · ")]]
     lines += [
         "",
         "【검증 상태】",
@@ -3082,12 +3154,18 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
     ):
         source_link = REUTERS_BOJ_PARLIAMENT_20261019
 
-    lines += [
-        "",
-        "※ 확정된 정책 결정, 조건부 전망, 실제 시장 시세는 구분해 표시합니다.",
-        "※ 정책금리 표결과 경제·물가 진단 표결은 별개이며 숫자를 복사하지 않습니다.",
-        f"공개 {label_time(signal.published)} · 조회 {label_time(now)}",
-    ]
+    if signal.speaker:
+        lines += [
+            "※ 정책 결정·조건부 전망·실제 시세, 정책금리·경제물가 진단 표결은 각각 구분.",
+            f"공개 {label_time(signal.published)} · 조회 {label_time(now)}",
+        ]
+    else:
+        lines += [
+            "",
+            "※ 확정된 정책 결정, 조건부 전망, 실제 시장 시세는 구분해 표시합니다.",
+            "※ 정책금리 표결과 경제·물가 진단 표결은 별개이며 숫자를 복사하지 않습니다.",
+            f"공개 {label_time(signal.published)} · 조회 {label_time(now)}",
+        ]
     if source_link:
         if (urllib.parse.urlparse(source_link).hostname or "") == "news.google.com":
             lines.append("- 원문 직접 링크 확인 실패 · 아래는 기사 중계 링크")
