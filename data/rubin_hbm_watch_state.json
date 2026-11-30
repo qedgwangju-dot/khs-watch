@@ -1554,15 +1554,16 @@
   },
   "_delivery": {
     "id": "5c77ae8435076bdec6b7147bc4dd22f8a05c86790468869908d9916c8c1306d2",
-    "status": "in_flight",
+    "status": "partial",
     "created_at_kst": "2026-12-01T06:39:21+09:00",
     "chunks": [
       "<<<LEADTIME_PNG_0>>>",
       "<<<LEADTIME_PNG_1>>>"
     ],
-    "next_chunk": 1,
+    "next_chunk": 2,
     "message_ids": [
-      593
+      593,
+      594
     ],
     "candidate": {
       "updated_at_kst": "2026-12-01T06:37:48+09:00",
