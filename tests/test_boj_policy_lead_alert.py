@@ -1706,6 +1706,68 @@ class BojPolicyPathAlertTests(unittest.TestCase):
         self.assertNotIn("다음 금리 방향은 아직 명시적으로 확인되지 않음", body)
         self.assertLess(len(title + body), 3880)
 
+    def test_speech_readability_keeps_every_fact_and_unknown_future_fact(self):
+        from dataclasses import replace
+        from boj_policy_lead_alert import speech_readable_evidence
+        item = self.ueda_nov30_fixture()
+        signal = classify(item)
+        facts = signal.speech_evidence
+        self.assertEqual(len(facts), 20)
+        unknown = "새로운 정책 관련 확인 사실 3.75% — 조건부 전망"
+        current, rows = speech_readable_evidence(facts + (unknown,))
+        rendered = "\n".join(current + rows)
+        for fact in facts + (unknown,):
+            self.assertEqual(rendered.count(fact), 1, fact)
+        for section in ("금리 경로·금융환경", "물가·임금", "경기·투자·외부 위험", "추가 확인 내용"):
+            self.assertIn(f"【{section}】", rendered)
+        self.assertLess(sum(row.startswith("• ") for row in rows), len(facts))
+        _, body, payload = build(replace(signal, speech_evidence=facts + (unknown,)), "test", item.published, {})
+        for fact in facts + (unknown,):
+            self.assertIn(fact, body)
+        self.assertEqual(tuple(payload["signature"]["speech_evidence"]), facts + (unknown,))
+        self.assertNotIn("근거 |", body)
+        self.assertTrue(body.startswith("【핵심 판단】"))
+        self.assertIn("【다음 확인 일정】", body)
+        self.assertIn("【검증 상태】", body)
+        self.assertLess(body.index("현재 정책금리"), body.index("【금리 경로·금융환경】"))
+
+    def test_speech_readability_separates_event_from_latest_quotes(self):
+        item = self.ueda_nov30_fixture()
+        signal = classify(item)
+        qtime = item.published + dt.timedelta(hours=4, minutes=15)
+        now = qtime + dt.timedelta(minutes=5)
+        def move(before, after, pct):
+            return {"reference_price": before, "latest_price": after,
+                    "change_pct": pct, "reference_epoch": 10, "latest_epoch": 15,
+                    "latest_time": qtime}
+        market = {
+            "event_time": item.published,
+            "usd_jpy_event": move(159.414, 159.524, .07),
+            "nikkei_event": move(59796, 59880.84, .14),
+            "nasdaq_future_event": move(27072, 27110.75, .14),
+            "usd_jpy": {"price": 159.527, "m15": .01, "m30": .03, "time": qtime},
+            "nikkei": {"price": 59880.84, "change_pct": 1.99, "time": qtime},
+            "nasdaq_future": {"price": 27110, "change_pct": 1.29, "time": qtime},
+            "jgb2": {"value": 1.761, "date": "2026/11/27", "change_bp": 1.4,
+                     "note": "15시 종가 기준·다음 영업일 공개이므로 장중 반응 판정에 사용하지 않음"},
+            "fx_volatility_proxy": {"m15_abs": .01, "m30_abs": .03, "m60_abs": .05},
+        }
+        title, body, payload = build(signal, "test", now, market)
+        self.assertIn("【시장 영향·실제 반응】", body)
+        self.assertIn("159.414 → 159.524", body)
+        self.assertIn("【최신 시장 시세·시각】", body)
+        self.assertIn("\n- USD/JPY 159.527", body)
+        self.assertIn("\n- Nikkei 59880.84", body)
+        self.assertIn("\n- NQ선물 27110.00", body)
+        self.assertIn("JGB 2년물 1.761%", body)
+        self.assertIn("60분 0.05%", body)
+        self.assertIn("JYVIX: 자동 수치 미사용", body)
+        self.assertIn("각 시세 관측 시각이 다르며 발언 단독 효과로 단정하지 않음", body)
+        self.assertLess(len(title + "\n\n" + body), 3880)
+        self.assertEqual(payload["market"], market)
+        for fact in signal.speech_evidence:
+            self.assertIn(fact, body)
+
     def test_ueda_legacy_683_receipt_allows_one_material_correction_only(self):
         from dataclasses import replace
         item = self.ueda_nov30_fixture()
