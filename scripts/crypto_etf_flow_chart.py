@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from datetime import date, datetime
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import font_manager, patches
+
+
+def number(v):
+    return Decimal(str(v))
+
+
+def to_eok(usd_m, rate):
+    return (number(usd_m) * number(rate) / Decimal(100)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+
+
+def krw_text(usd_m, rate):
+    eok = int(to_eok(usd_m, rate))
+    sign = "-" if eok < 0 else "+" if eok > 0 else ""
+    jo, remain = divmod(abs(eok), 10000)
+    if jo:
+        return f"{sign}{jo:,}조 {remain:,}억원" if remain else f"{sign}{jo:,}조원"
+    return f"{sign}{remain:,}억원"
+
+
+def usd_text(value):
+    return f"{number(value):+,.1f}백만달러"
+
+
+def validate_fx(fx, etf_date):
+    rate = number(fx["rate_krw_per_usd"])
+    age = (date.fromisoformat(etf_date) - date.fromisoformat(fx["date"])).days
+    if not Decimal(800) <= rate <= Decimal(2500) or not 0 <= age <= 7:
+        raise ValueError("verified FX on or before ETF date within seven days is required")
+    if not fx["source"].startswith("한국은행 ECOS"):
+        raise ValueError("ECOS FX provenance is required")
+    return rate
+
+
+def sign_label(value):
+    v = number(value)
+    return "순유입" if v > 0 else "순유출" if v < 0 else "중립"
+
+
+def direction(current, previous):
+    current, previous = number(current), number(previous)
+    if current < 0 and previous < 0:
+        return "순유출 규모 " + ("확대" if current < previous else "축소" if current > previous else "동일")
+    if current > 0 and previous > 0:
+        return "순유입 규모 " + ("확대" if current > previous else "축소" if current < previous else "동일")
+    return f"{sign_label(previous)} → {sign_label(current)}"
+
+
+def panel(fig, x, y, w, h, color="white", radius=0.012):
+    fig.add_artist(patches.FancyBboxPatch(
+        (x, y), w, h, boxstyle=f"round,pad=0.003,rounding_size={radius}",
+        linewidth=0, facecolor=color, edgecolor="none", transform=fig.transFigure, zorder=-1))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--state", required=True, type=Path)
+    parser.add_argument("--series", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--font")
+    parser.add_argument("--fx-log", type=Path)
+    parser.add_argument("--run-id")
+    args = parser.parse_args()
+    state = json.loads(args.state.read_text(encoding="utf-8"))
+    evidence = json.loads(args.series.read_text(encoding="utf-8"))
+    etf, rows = state["btc_etf"], evidence["rows"]
+    if os.getenv("GITHUB_ACTIONS") and not args.run_id:
+        raise ValueError("current workflow run ID is required")
+    if args.run_id and (not evidence.get("run_id") or evidence["run_id"] != args.run_id):
+        raise ValueError("chart rows do not belong to the current workflow run")
+    if any(str(error).startswith("btc_etf:") for error in state.get("errors", [])):
+        raise ValueError("fresh BTC ETF source collection did not succeed")
+    if args.fx_log:
+        parsed = []
+        for line in args.fx_log.read_text(encoding="utf-8").splitlines():
+            try:
+                value = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(value, dict) and {"rate", "date", "source"} <= value.keys():
+                parsed.append(value)
+        if len(parsed) != 1:
+            raise ValueError("date-matched FX observation is unavailable or ambiguous")
+        raw_fx = parsed[0]
+        if raw_fx.get("requested_date") != etf["date"]:
+            raise ValueError("FX request date differs from ETF source date")
+        fx = {"rate_krw_per_usd": raw_fx["rate"], "date": raw_fx["date"], "source": raw_fx["source"]}
+    else:
+        fx = evidence["fx"]
+    rate = validate_fx(fx, etf["date"])
+    if len(rows) < 10 or len({x["date"] for x in rows}) != len(rows):
+        raise ValueError("missing or duplicate source dates")
+    rows = sorted(rows, key=lambda x: x["date"])
+    if rows[-1]["date"] != etf["date"]:
+        raise ValueError("latest source date differs from alert")
+    for item in rows:
+        cells = item.get("source_cells", [])
+        if len(cells) != 13 or any(str(x).strip() in ("", "-", "None") for x in cells):
+            raise ValueError(f"incomplete daily fund data: {item['date']}")
+        def source_number(value):
+            value = str(value).strip().replace(",", "")
+            return -Decimal(value[1:-1]) if value.startswith("(") and value.endswith(")") else Decimal(value)
+        source_total = source_number(cells[-1])
+        if source_total != number(item["total_usd_m"]) or abs(sum(map(source_number, cells[:-1])) - source_total) > Decimal(".6"):
+            raise ValueError(f"daily fund sum mismatch: {item['date']}")
+    for name in ("1m", "2m", "3m"):
+        w = etf["windows"][name]
+        selected = [x for x in rows if w["start"] <= x["date"] <= w["end"]]
+        if not w["valid"] or w["partial_days"] or len(selected) != w["trading_days"]:
+            raise ValueError(f"{name} interval is incomplete")
+        if sum(number(x["total_usd_m"]) for x in selected) != number(w["value_usd_m"]):
+            raise ValueError(f"{name} total does not match alert state")
+    for name, data in (("prev5", rows[-10:-5]), ("last5", rows[-5:])):
+        if [x["date"] for x in data] != etf[name + "_dates"]:
+            raise ValueError(f"{name} dates differ from alert state")
+        if [number(x["total_usd_m"]) for x in data] != [number(x) for x in etf[name + "_values_usd_m"]]:
+            raise ValueError(f"{name} values differ from alert state")
+    if sum(number(x["total_usd_m"]) for x in rows[-5:]) != number(etf["last5_usd_m"]):
+        raise ValueError("recent five-day total mismatch")
+    if sum(number(x["total_usd_m"]) for x in rows[-10:-5]) != number(etf["prev5_usd_m"]):
+        raise ValueError("previous five-day total mismatch")
+
+    candidates = [args.font, os.getenv("CRYPTO_CHART_FONT"),
+                  "/usr/share/fonts/truetype/nanum/NanumGothic.ttf", r"C:\Windows\Fonts\malgun.ttf"]
+    font_path = next((Path(x) for x in candidates if x and Path(x).is_file()), None)
+    if font_path is None:
+        raise ValueError("a Korean-capable font is unavailable")
+    font_manager.fontManager.addfont(str(font_path))
+    font_name = font_manager.FontProperties(fname=str(font_path)).get_name()
+    plt.rcParams.update({"font.family": font_name, "axes.unicode_minus": False, "font.size": 11})
+    navy, ink, muted = "#122542", "#182942", "#60738b"
+    red, red_light, green = "#b44e55", "#f8e6e7", "#21836e"
+    fig = plt.figure(figsize=(10, 13.4), dpi=160, facecolor="#f1f4f9")
+    fig.patches.append(patches.Rectangle((0, .895), 1, .105, transform=fig.transFigure,
+                                        facecolor=navy, edgecolor="none", zorder=-1))
+    fig.text(.045, .987, "미국 비트코인 현물 ETF · 자금흐름", fontsize=23, weight="bold", color="white", va="top")
+    fig.text(.046, .943, f"{rows[0]['date']} ~ {rows[-1]['date']}  ·  최근 {len(rows)}거래일  ·  Farside 집계",
+             fontsize=12.5, color="#c8d6e8")
+    window_directions = [sign_label(etf["windows"][k]["value_usd_m"]) for k in ("1m", "2m", "3m")]
+    period_text = ("1·2·3개월 모두 " + window_directions[0] if len(set(window_directions)) == 1
+                   else "1·2·3개월 방향 혼재")
+    five_direction = direction(etf["last5_usd_m"], etf["prev5_usd_m"])
+    banner_color = "#ffc4c4" if number(etf["last5_usd_m"]) < 0 else "#a9e6d4"
+    fig.text(.046, .906, f"최근 5거래일 {five_direction}  |  {period_text}", fontsize=14.5, weight="bold", color=banner_color)
+
+    names = [("1m", "최근 1개월"), ("2m", "최근 2개월"), ("3m", "최근 3개월")]
+    for idx, (key, label) in enumerate(names):
+        x = .04 + idx * .312
+        w = etf["windows"][key]
+        panel(fig, x, .792, .296, .090)
+        fig.text(x + .017, .862, label + " · " + sign_label(w["value_usd_m"]), fontsize=13, weight="bold", color=ink)
+        value_color = red if number(w["value_usd_m"]) < 0 else green if number(w["value_usd_m"]) > 0 else ink
+        fig.text(x + .017, .836, usd_text(w["value_usd_m"]), fontsize=15, weight="bold", color=value_color)
+        fig.text(x + .017, .812, f"(약 {krw_text(w['value_usd_m'], rate)})", fontsize=12.2, color=ink)
+        if w.get("prev_partial_days", 0):
+            fig.text(x + .017, .799, "직전 기간 비교 잠정", fontsize=9.3, color=muted)
+
+    panel(fig, .04, .480, .92, .294)
+    fig.text(.060, .751, "① 3개월 누적 자금흐름", fontsize=17, weight="bold", color=ink)
+    fig.text(.060, .729, "시작 직전 누적을 0으로 놓고 일별 순유입·순유출을 합산", fontsize=11, color=muted)
+    ax = fig.add_axes([.095, .526, .83, .177])
+    values = [number(x["total_usd_m"]) for x in rows]
+    cumulative = []
+    total = Decimal(0)
+    for v in values:
+        total += v
+        cumulative.append(float(total * rate / Decimal(1000000)))
+    xx = list(range(len(rows)))
+    plot_x, plot_y = [-1] + xx, [0.0] + cumulative
+    ax.fill_between(plot_x, plot_y, 0, where=[v >= 0 for v in plot_y], color="#dcefe8", alpha=.8)
+    ax.fill_between(plot_x, plot_y, 0, where=[v <= 0 for v in plot_y], color="#f6e4e4", alpha=.8)
+    ax.plot(plot_x, plot_y, color="#315e9d", linewidth=2.7)
+    ax.axhline(0, color="#9baabb", linewidth=1.1)
+    ax.scatter([xx[-1]], [cumulative[-1]], s=80, facecolor="white", edgecolor="#315e9d", linewidth=2.5, zorder=3)
+    ax.annotate(f"현재 {cumulative[-1]:+.2f}조원", (xx[-1], cumulative[-1]), xytext=(-8, 12),
+                textcoords="offset points", ha="right", fontsize=10, weight="bold", color="#315e9d",
+                bbox={"boxstyle": "round,pad=0.18", "fc": "white", "ec": "none", "alpha": .94})
+    boundaries = [etf["windows"][k]["start"] for k in ("2m", "1m")]
+    indices = [0] + [next(i for i, r in enumerate(rows) if r["date"] >= boundary) for boundary in boundaries] + [len(rows)-1]
+    indices = sorted(set(i for i in indices if 0 <= i < len(rows)))
+    ax.set_xticks(indices, [rows[i]["date"][5:].replace("-", "/") for i in indices])
+    ax.set_ylabel("원화 참고환산 · 조원", color=muted, fontsize=10)
+    ax.grid(axis="y", color="#dbe2eb", linewidth=.8)
+    ax.tick_params(colors=muted, labelsize=9, length=0, pad=6)
+    for sp in ax.spines.values(): sp.set_visible(False)
+    fig.text(.060, .495, "누적선의 0은 기간 시작점이며, ETF 자산 총잔액이 아닙니다.", fontsize=10, color=muted)
+
+    panel(fig, .04, .236, .92, .226)
+    fig.text(.060, .438, "② 최근 10거래일 · 일별 유입과 유출", fontsize=17, weight="bold", color=ink)
+    fig.text(.060, .417, "초록 = 순유입   빨강 = 순유출  |  막대 단위: 억원", fontsize=10.8, color=muted)
+    fig.text(.924, .417, f"최신 {usd_text(etf['total_usd_m'])} (약 {krw_text(etf['total_usd_m'], rate)})",
+             fontsize=10.2, color=red if number(etf['total_usd_m']) < 0 else green, ha="right")
+    ax2 = fig.add_axes([.097, .276, .827, .119])
+    recent = rows[-10:]
+    bar = [float(to_eok(x["total_usd_m"], rate)) for x in recent]
+    positions = list(range(len(recent)))
+    ax2.bar(positions, bar, color=[green if x > 0 else red for x in bar], width=.63)
+    ax2.axhline(0, color="#9baabb", linewidth=1)
+    ax2.axvline(4.5, color="#b7c1cd", linestyle=(0, (3, 3)), linewidth=1)
+    ax2.set_xticks(positions, [x["date"][5:].replace("-", "/") for x in recent], rotation=0)
+    ax2.grid(axis="y", color="#dbe2eb", linewidth=.8)
+    ax2.set_axisbelow(True)
+    ax2.tick_params(colors=muted, labelsize=8.5, length=0, pad=5)
+    ax2.yaxis.set_major_formatter(matplotlib.ticker.StrMethodFormatter("{x:,.0f}"))
+    for sp in ax2.spines.values(): sp.set_visible(False)
+    ymin = min(bar) * 1.29 if min(bar) < 0 else -1
+    ymax = max(max(bar), abs(ymin) * .10) * 1.8
+    ax2.set_ylim(ymin, ymax)
+    for i, value in enumerate(bar):
+        if i in (1, 5, 9):
+            ax2.annotate(f"{value:+,.0f}", (i, value), xytext=(0, 7 if value >= 0 else -12),
+                         textcoords="offset points", ha="center", fontsize=8.8,
+                         color=green if value > 0 else red, weight="bold")
+    fig.text(.060, .250, "왼쪽 5일: 직전 구간   ·   오른쪽 5일: 최근 구간", fontsize=10, color=muted)
+
+    panel(fig, .04, .112, .92, .106, "#e5ecf5")
+    fig.text(.060, .195, "최근 5일과 직전 5일 비교", fontsize=14, weight="bold", color=ink)
+    fig.text(.060, .171, f"직전  {usd_text(etf['prev5_usd_m'])} (약 {krw_text(etf['prev5_usd_m'], rate)})",
+             fontsize=11.5, color=ink)
+    five_color = red if number(etf["last5_usd_m"]) < 0 else green if number(etf["last5_usd_m"]) > 0 else ink
+    fig.text(.060, .148, f"최근  {usd_text(etf['last5_usd_m'])} (약 {krw_text(etf['last5_usd_m'], rate)})  →  {five_direction}",
+             fontsize=11.5, weight="bold", color=five_color)
+    daily_direction = direction(etf["total_usd_m"], etf["prev_total_usd_m"])
+    fig.text(.060, .125, f"당일: 직전 거래일보다 {daily_direction}  ·  5일 합계: 직전 5일보다 {five_direction}", fontsize=10.4, color=muted)
+
+    rates = state.get("rates", {})
+    if all(k in rates for k in ("date", "10y", "30y", "daily_10y_bp", "daily_30y_bp")):
+        fig.text(.045, .100, f"미 국채 {rates['date']} · 10년 {rates['10y']:.2f}% ({rates['daily_10y_bp']:+.1f}bp)  |  30년 {rates['30y']:.2f}% ({rates['daily_30y_bp']:+.1f}bp)", fontsize=10.2, color=ink)
+    fx_note = " · ETF 기준일 직전 공식값" if fx["date"] != etf["date"] else ""
+    fig.text(.045, .085, f"환율: 1달러 = {rate:,.2f}원 · 한국은행 ECOS · {fx['date']} 기준{fx_note}", fontsize=10.2, color=ink)
+    partial_labels = [label.removeprefix("최근 ") for key, label in names if etf["windows"][key].get("prev_partial_days", 0)]
+    partial_note = ("직전 " + "·".join(partial_labels) + " 비교에는 일부 종목 미보고일이 있어 잠정입니다."
+                    if partial_labels else "기간별 흐름은 서로 겹치는 기간으로 계산합니다.")
+    fig.text(.045, .071, f"동일 환율로 기간 전체를 참고 환산했습니다. {partial_note}", fontsize=9.2, color=muted)
+    fig.text(.045, .057, f"출처: Farside 미국 현물 BTC ETF {len(evidence['ticker_order'])}개 합계 · 알림 조회 {state['updated_at_kst'][:16].replace('T', ' ')} KST", fontsize=9.2, color=muted)
+    fig.text(.045, .043, "ETF 자금흐름은 비트코인 전체 시장의 자금 이동이나 향후 가격 방향을 확정하지 않습니다.", fontsize=9.2, color=muted)
+    fig.text(.045, .029, "1·2·3개월은 서로 겹치는 구간이며 합산하지 않습니다.", fontsize=9.2, color=muted)
+    if os.getenv("CRYPTO_CHART_CI_ARTIFACT") == "1":
+        fig.text(.5, .009, "테스트 · 가상 수치 · 실제 발송 금지", ha="center", fontsize=10, weight="bold", color=red)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(args.output, dpi=160, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    print(json.dumps({"output": str(args.output), "sha256": hashlib.sha256(args.output.read_bytes()).hexdigest(),
+                      "rows": len(rows), "periods": {k: str(etf['windows'][k]['value_usd_m']) for k, _ in names},
+                      "last5": str(etf['last5_usd_m']), "prev5": str(etf['prev5_usd_m'])}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

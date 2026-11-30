@@ -30,6 +30,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  chart-offline-regressions:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    env:
+      CRYPTO_CHART_CI_ARTIFACT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install chart test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          python -m pip install 'beautifulsoup4' 'matplotlib==3.11.2'
+      - name: Run chart regressions without sending
+        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart -v
+      - name: Upload synthetic chart for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crypto-chart-offline-${{ github.run_id }}
+          path: out/crypto_etf_flow_chart_ci.png
+          if-no-files-found: ignore
+          retention-days: 7
+
   monitor:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -341,7 +370,9 @@ jobs:
         if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
         env:
           BOK_ECOS_API_KEY: ${{ secrets.BOK_ECOS_API_KEY }}
-        run: python scripts/crypto_alert_krw.py
+        run: |
+          set -o pipefail
+          python scripts/crypto_alert_krw.py | tee out/crypto_etf_chart_fx_observation.log
 
       - name: Format Telegram alert for readability
         if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
@@ -750,6 +781,55 @@ jobs:
           done
           exit 1
 
+      - name: Prepare verified BTC ETF flow chart
+        id: prepare_crypto_chart
+        if: hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
+        continue-on-error: true
+        run: |
+          for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py tests/test_crypto_etf_flow_chart.py; do
+            expected="$(git rev-parse "${GITHUB_SHA}:$file")"
+            observed="$(git rev-parse "HEAD:$file")"
+            if [ "$expected" != "$observed" ]; then
+              echo "Chart implementation changed after checkout; image delivery held."
+              exit 1
+            fi
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          python -m pip install 'matplotlib==3.11.2'
+          python -m py_compile scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py
+          python -m unittest tests/test_crypto_etf_flow_chart.py -v
+          python scripts/crypto_etf_flow_chart.py \
+            --state out/crypto_liquidity_watch_pending_state.json \
+            --series out/crypto_etf_chart_history.json \
+            --fx-log out/crypto_etf_chart_fx_observation.log \
+            --run-id "$GITHUB_RUN_ID" \
+            --output out/crypto_etf_flow_chart.png
+
+      - name: Record BTC ETF chart preparation status
+        if: always() && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        env:
+          CHART_PREPARATION_OUTCOME: ${{ steps.prepare_crypto_chart.outcome }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, pathlib
+          photo = pathlib.Path('out/crypto_etf_flow_chart.png')
+          ok = os.environ.get('CHART_PREPARATION_OUTCOME') == 'success' and photo.is_file()
+          status = {'status': 'generated' if ok else 'not_generated',
+                    'photo_sha256': hashlib.sha256(photo.read_bytes()).hexdigest() if ok else None}
+          pathlib.Path('out/crypto_etf_chart_preparation_status.json').write_text(
+              json.dumps(status, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+
+      - name: Send verified BTC ETF chart after text confirmation
+        if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
+        run: python scripts/crypto_etf_chart_telegram.py
+
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -760,6 +840,10 @@ jobs:
             out/crypto_liquidity_watch_telegram.txt
             out/crypto_liquidity_watch_pending_state.json
             out/crypto_liquidity_watch_telegram_confirmed.json
+            out/crypto_etf_chart_history.json
+            out/crypto_etf_chart_preparation_status.json
+            out/crypto_etf_flow_chart.png
+            out/crypto_etf_flow_chart_receipt.json
             out/samsung_wallet_stablecoin_status.md
             out/samsung_wallet_stablecoin_telegram.txt
             out/samsung_wallet_stablecoin_watch_pending_state.json

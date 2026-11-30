@@ -5,6 +5,7 @@ import datetime as dt
 import calendar
 import hashlib
 import json
+import os
 import pathlib
 import re
 import urllib.request
@@ -19,6 +20,7 @@ OUT_DIR = ROOT / "out"
 PENDING_STATE = OUT_DIR / "crypto_liquidity_watch_pending_state.json"
 ALERT_PATH = OUT_DIR / "crypto_liquidity_watch_telegram.txt"
 STATUS_PATH = OUT_DIR / "crypto_liquidity_watch_status.md"
+CHART_HISTORY_PATH = OUT_DIR / "crypto_etf_chart_history.json"
 
 TREASURY_BUYBACK_XML = "https://home.treasury.gov/system/files/221/Tentative-Buyback-Schedule.xml"
 TREASURY_BUYBACK_PAGE = "https://www.treasurydirect.gov/auctions/announcements-data-results/buy-backs/"
@@ -49,6 +51,13 @@ def load_state() -> dict:
 def atomic_write(path: pathlib.Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
+
+
+def discard_chart_history() -> None:
+    try:
+        CHART_HISTORY_PATH.unlink(missing_ok=True)
+    except OSError as exc:
+        print(f"::warning::BTC ETF chart cleanup unavailable ({type(exc).__name__}); text alert continues")
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -254,7 +263,7 @@ def calendar_windows(rows: list[dict], latest: dt.date) -> dict:
     return result
 
 
-def btc_etf_flow() -> dict:
+def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
     # /btc/ carries the latest rolling rows; the all-data endpoint is required
     # for true 1/3-calendar-month and previous-period comparisons.
     html = fetch(FARSIDE_BTC_ETF_URL)
@@ -371,6 +380,7 @@ def btc_etf_flow() -> dict:
             "total_gap": total_gap,
             "total_validated": total_validated,
             "source": source,
+            "chart_source_cells": normalized + [cells[-1].strip()],
         })
 
     if not rows:
@@ -447,6 +457,25 @@ def btc_etf_flow() -> dict:
                 "avg_usd_m_per_session": None, "prev_avg_usd_m_per_session": None,
                 "error": history_error or "1·2·3개월 계산에 필요한 과거 원자료 미확보",
             })
+
+    # The chart uses the exact rows parsed in this collection, without a
+    # second network request or adding historical rows to the durable state.
+    # Missing/partial values stay explicit and are rejected by the renderer.
+    if chart_history_path is not None and windows["3m"].get("valid"):
+        start = windows["3m"]["start"]
+        chart_rows = [
+            {"date": row["date"].isoformat(), "total_usd_m": row["total"],
+             "source_cells": row["chart_source_cells"]}
+            for row in valid_rows if start <= row["date"].isoformat() <= latest_valid["date"].isoformat()
+        ]
+        try:
+            atomic_write(chart_history_path, json.dumps({
+                "source": "Farside Investors", "source_url": FARSIDE_BTC_HISTORY_URL,
+                "run_id": os.getenv("GITHUB_RUN_ID", ""),
+                "ticker_order": list(FUND_TICKERS), "rows": chart_rows,
+            }, ensure_ascii=False, indent=2) + "\n")
+        except Exception as exc:
+            print(f"::warning::BTC ETF chart history unavailable ({type(exc).__name__}); text alert continues")
 
     return {
         "date": latest_valid["date"].isoformat(),
@@ -656,6 +685,7 @@ def operational_triggers(old: dict, new: dict, now_kst: str) -> list[str]:
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     ALERT_PATH.unlink(missing_ok=True)
+    discard_chart_history()
 
     old = load_state()
     now_kst = dt.datetime.now(KST).isoformat(timespec="seconds")
@@ -674,12 +704,14 @@ def main() -> None:
         rates = old.get("rates") or {}
 
     try:
-        etf = btc_etf_flow()
+        etf = btc_etf_flow(chart_history_path=CHART_HISTORY_PATH)
         regression = reject_etf_source_regression(old.get("btc_etf") or {}, etf)
         if regression:
+            discard_chart_history()
             errors.append(f"btc_etf: {regression}; prior validated snapshot retained")
             etf = old.get("btc_etf") or {}
     except Exception as e:
+        discard_chart_history()
         errors.append(f"btc_etf: {e}")
         etf = old.get("btc_etf") or {}
 
