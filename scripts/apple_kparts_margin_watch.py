@@ -451,28 +451,81 @@ def _mlcc_report_alert(evidence: dict) -> str:
     nums = evidence.get("numbers") or {}
     ctx = evidence.get("context_sources") or {}
     lines = [
-        "<b>[Apple K부품 | 삼성전기 MLCC 가격 협상력 변화 — 선행경보]</b>",
-        "■ 11월 29일 취재 보도(11월 30일 중국 재보도): 삼성전기가 애플의 MLCC 가격 인하 요구를 거부하고 단가 인상 없이는 전용 생산능력 배정의 실익이 낮다고 판단한 것으로 전해졌습니다.",
-        "• 확인 단계: 언론 취재 보도. 삼성전기·애플의 공식 확인, 인상 합의·실제 공급계약·배정물량·매출은 미확인입니다. '처음'이라는 평가는 업계 보도이며 회사 공식 역사 확인이 아닙니다.",
+        "<b>[애플 부품 선행경보] 삼성전기 MLCC 가격 협상력 변화</b>",
+        "11월 29일 취재 보도 · 11월 30일 중국 재보도",
+        "확인 단계: 언론 보도 / 계약 미확정",
+        "",
+        "<b>■ 핵심 변화</b>",
+        "삼성전기가 애플의 MLCC(적층세라믹커패시터) 가격 인하 요구를 거부한 것으로 전해졌습니다.",
+        "단가 인상 없이는 애플 전용 생산능력을 배정할 실익이 낮다는 판단입니다.",
     ]
-    if evidence.get("source_kind") == "publisher_rss_exact_item":
-        lines.append("• 기사 원문 접근과 별개로 발행처 RSS의 해당 기사 식별자·본문 요약을 확인했습니다. 원문 전체 열람은 아닙니다.")
-    if evidence.get("anonymous_versions"):
-        lines.append("• 동일 머니투데이 기사 판본 중 고객을 글로벌 빅테크로 익명 처리한 자료도 확인됩니다. 애플 실명은 보도상 주장으로만 유지합니다.")
+    metrics = []
     if nums.get("leadtime_weeks") == [12, 40]:
-        lines.append("• 업계 납기: 정상 12주 → 40주(미래에셋증권 인용). 삼성전기 개별 고객의 확정 납기와 구분합니다.")
+        metrics.extend([
+            "• 업계 납기: <b>12주 → 40주</b> (미래에셋증권 인용)",
+            "  삼성전기 개별 고객의 확정 납기는 아닙니다.",
+        ])
     if nums.get("consumer_hike_pct") == [25, 30]:
-        lines.append("• 2026년 4분기 일부 소비자용 MLCC 가격 +25~30% 전망. 모든 MLCC 또는 애플 계약 단가의 확정 인상률이 아닙니다.")
+        metrics.extend([
+            "• 일부 소비자용 가격: <b>+25~30%</b> (2026년 4분기 전망)",
+            "  전체 MLCC·애플 계약 단가의 확정 인상률은 아닙니다.",
+        ])
     if nums.get("ai_hike_pct") == [10, 20]:
-        lines.append("• 일부 AI 서버용 MLCC 가격 +10~20% 전망. 소비자용과 별개입니다.")
+        metrics.append("• 일부 AI 서버용 가격: <b>+10~20%</b> (전망)")
+    if metrics:
+        lines.extend(["", "<b>■ MLCC 가격·납기 변화</b>", *metrics])
     if ctx.get("semco_q3") == "verified":
-        lines.append("• 삼성전기 10/28 공식 발표: 3분기 컴포넌트 매출 1조8,830억원, 전년 대비 +36%. AI 고부가 공급·장기공급계약 확대는 공식 확인, 애플 협상 자체는 미확인.")
+        lines.extend([
+            "",
+            "<b>■ 삼성전기 공식 실적</b>",
+            "• 3분기 컴포넌트 매출: <b>1조8,830억원</b>",
+            "• 전년 대비: <b>+36%</b> (10월 28일 공식 발표)",
+            "• AI 고부가 제품 공급·장기공급계약 확대: 공식 확인",
+        ])
     if ctx.get("trendforce_nov30") == "verified":
-        lines.append("• 11/30 트렌드포스: 4Q26 일본·한국 업체 소비자용 주문 전분기 대비 -20~25%, 1Q27 AI 완제품 주문 약 +5% 전망. AI용 공급 부족은 2027년 상반기까지 전망.")
+        lines.extend([
+            "",
+            "<b>■ 수요 변화 — 트렌드포스 11월 30일 전망</b>",
+            "• 2026년 4분기 일본·한국 업체 소비자용 주문: <b>-20~25%</b> (전분기 대비)",
+            "• 2027년 1분기 AI 완제품 주문: <b>약 +5%</b> (전분기 대비)",
+            "• AI용 공급 부족: <b>2027년 상반기까지</b> 지속 전망",
+        ])
     lines.extend([
-        "• 의미: AI용 고사양 생산의 기회비용이 높아지며 저수익 전용 물량 배정 유인이 감소. 소비자 수요 둔화·현물가 약세와 계약가 인상은 동시에 발생할 수 있습니다.",
-        "• 다음 확인: 애플의 실제 가격 수용·거부/재협상, 확정 물량 및 계약단가, 고사양/범용 제품별 재고·가동률·가격, 다른 공급사로의 이원화. 보고서·재인용은 같은 사건으로 처리합니다.",
-        f'<a href="{html.escape(evidence["source"], quote=True)}">직접 확인 보도</a> · <a href="{MLCC_SEMCO_Q3_URL}">삼성전기 3분기 공식 자료</a> · <a href="{MLCC_TREND_URL}">11/30 트렌드포스</a>',
+        "",
+        "<b>■ 쉽게 해석하면</b>",
+        "AI 서버용 고사양 제품 생산의 기회비용이 높아져 저수익 애플 전용 물량을 우선 배정할 유인이 줄어듭니다.",
+        "소비자 수요 둔화·현물가 약세와 일부 계약가격 인상은 동시에 나타날 수 있습니다.",
+        "",
+        "<b>■ 확인 수준 및 위험</b>",
+        "• 삼성전기·애플의 공식 확인, 애플 협상 자체는 미확인.",
+        "• 인상 합의·실제 공급계약·배정물량·매출은 미확인입니다.",
+        "• '최초 거부'는 업계 보도이며 회사의 공식 역사 확인은 아닙니다.",
+    ])
+    if evidence.get("source_kind") == "publisher_rss_exact_item":
+        lines.append("• 발행처 RSS에서 해당 기사 식별자·본문 요약을 확인했습니다. 원문 전체 열람은 아닙니다.")
+    if evidence.get("anonymous_versions"):
+        lines.append("• 동일 머니투데이 기사 중 글로벌 빅테크로 익명 처리한 판본도 존재합니다. 애플 실명은 보도상 주장입니다.")
+    lines.extend([
+        "",
+        "<b>■ 다음 확인</b>",
+        "① 애플의 가격 수용·거부·재협상",
+        "② 실제 계약단가·배정물량",
+        "③ 고사양·범용 제품별 재고·가동률·가격",
+        "④ 다른 공급사로의 이원화",
+        "보고서·재인용은 동일 사건으로 처리합니다.",
+        "",
+        "<b>■ 출처</b>",
+    ])
+    source_label = ("발행처 RSS 해당 기사" if evidence.get("source_kind") == "publisher_rss_exact_item"
+                    else "직접 확인 보도")
+    semco_label = ("삼성전기 3분기 공식 자료" if ctx.get("semco_q3") == "verified"
+                   else "삼성전기 공식 자료 (확인 미완료)")
+    trend_label = ("11/30 트렌드포스" if ctx.get("trendforce_nov30") == "verified"
+                   else "11/30 트렌드포스 (확인 미완료)")
+    lines.extend([
+        f'<a href="{html.escape(evidence["source"], quote=True)}">{source_label}</a>',
+        f'<a href="{MLCC_SEMCO_Q3_URL}">{semco_label}</a>',
+        f'<a href="{MLCC_TREND_URL}">{trend_label}</a>',
     ])
     return "\n".join(lines)
 
@@ -685,20 +738,23 @@ def _news_signal(item: dict) -> dict | None:
 
 def _news_alert(signal: dict) -> str:
     item = signal["item"]
-    lines = ["🧩 <b>[Apple K부품 마진 압박 | 신규 변화]</b>", "━━━━━━━━━━━━━━━━"]
+    lines = ["<b>[애플 부품 수익성 | 신규 변화]</b>", "", "<b>■ 핵심 변화</b>"]
     for r in signal["revisions"]:
         stage = _revision_stage(r["revision_pct"])
-        label = "🔴 급격한 이익 눈높이 하향" if stage >= 3 else ("🟠 이익 눈높이 하향" if r["revision_pct"] < 0 else "🟢 이익 눈높이 상향")
-        lines.append(f"• {label}: <b>{html.escape(r['company'])} {r['revision_pct']:+.1f}%</b>")
+        label = "급격한 이익 전망 하향" if stage >= 3 else ("이익 전망 하향" if r["revision_pct"] < 0 else "이익 전망 상향")
+        lines.append(f"• {html.escape(r['company'])}: <b>{r['revision_pct']:+.1f}%</b> ({label})")
     if signal["pricing"]:
         p = signal["pricing"]
-        lines.append(f"• 판가 압박: <b>{html.escape(', '.join(p['companies']))}</b> / 고객: {html.escape(p['customer'])}")
+        lines.append(f"• 단가 인하 압박: <b>{html.escape(', '.join(p['companies']))}</b>")
+        lines.append(f"  고객: {html.escape(p['customer'])}")
         if not p["named_customer"]:
-            lines.append("  └ 고객 실명이 Apple로 확인되지 않았으므로 Apple로 치환하지 않습니다.")
-    lines += [
-        f"• 출처: {html.escape(item['source'])} · {html.escape(item['published_at_kst'])}",
+            lines.extend(["", "<b>■ 확인 수준</b>", "고객 실명이 애플로 확인되지 않았으므로 애플로 치환하지 않습니다."])
+    lines.extend([
+        "",
+        "<b>■ 출처</b>",
+        f"{html.escape(item['source'])} · {html.escape(item['published_at_kst'])}",
         f'<a href="{html.escape(item["link"], quote=True)}">원문</a>',
-    ]
+    ])
     return "\n".join(lines)
 
 

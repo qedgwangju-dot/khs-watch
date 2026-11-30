@@ -151,6 +151,66 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                 self.assertNotIn(m.MLCC_REFUSAL_KEY, pending["seen_fact_keys"])
 
 
+    def test_mlcc_alert_readable_preserves_evidence_and_html(self):
+        import xml.etree.ElementTree as ET
+        evidence = {
+            "source": m.MLCC_CHINA_URL,
+            "source_kind": "direct_article",
+            "anonymous_versions": ["anonymous-version"],
+            "numbers": {"leadtime_weeks": [12, 40], "consumer_hike_pct": [25, 30],
+                        "ai_hike_pct": [10, 20]},
+            "context_sources": {"semco_q3": "verified", "trendforce_nov30": "verified"},
+        }
+        body = m._mlcc_report_alert(evidence)
+        headings = ["■ 핵심 변화", "■ MLCC 가격·납기 변화", "■ 삼성전기 공식 실적",
+                    "■ 수요 변화", "■ 쉽게 해석하면", "■ 확인 수준 및 위험", "■ 다음 확인", "■ 출처"]
+        positions = [body.index(heading) for heading in headings]
+        self.assertEqual(positions, sorted(positions))
+        self.assertGreaterEqual(body.count("\n\n<b>■"), len(headings))
+        for value in ("12주 → 40주", "+25~30%", "+10~20%", "1조8,830억원", "+36%",
+                      "-20~25%", "약 +5%", "2027년 상반기까지", "배정물량·매출은 미확인",
+                      "익명 처리", "미래에셋증권", "동일 사건"):
+            self.assertIn(value, body)
+        self.assertLess(len(body), 3900)
+        ET.fromstring("<root>" + body + "</root>")
+        for line in body.splitlines():
+            ET.fromstring("<root>" + line + "</root>")
+
+    def test_mlcc_alert_missing_evidence_does_not_display_unverified_metrics(self):
+        body = m._mlcc_report_alert({
+            "source": m.MLCC_CHINA_URL,
+            "source_kind": "publisher_rss_exact_item",
+            "numbers": {},
+            "context_sources": {},
+        })
+        for value in ("12주 → 40주", "+25~30%", "+10~20%", "1조8,830억원", "-20~25%", "약 +5%"):
+            self.assertNotIn(value, body)
+        self.assertIn("원문 전체 열람은 아닙니다", body)
+        self.assertIn("발행처 RSS 해당 기사", body)
+        self.assertNotIn("직접 확인 보도", body)
+        self.assertIn("확인 미완료", body)
+
+    def test_news_alert_readable_and_escaped(self):
+        import xml.etree.ElementTree as ET
+        body = m._news_alert({
+            "item": {"source": "A&B", "published_at_kst": "2026-12-01T07:00:00+09:00",
+                     "link": "https://example.com/?a=1&b=2"},
+            "revisions": [{"company": "LG디스플레이", "revision_pct": -30.0}],
+            "pricing": {"companies": ["LG디스플레이"], "customer": "북미 고객(실명 미확인)",
+                        "named_customer": False},
+        })
+        self.assertIn("<b>-30.0%</b>", body)
+        self.assertIn("■ 핵심 변화", body)
+        self.assertIn("■ 확인 수준", body)
+        self.assertIn("■ 출처", body)
+        self.assertIn("애플로 치환하지 않습니다", body)
+        self.assertIn("A&amp;B", body)
+        ET.fromstring("<root>" + body + "</root>")
+        for line in body.splitlines():
+            ET.fromstring("<root>" + line + "</root>")
+
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(
         unittest.defaultTestLoader.loadTestsFromTestCase(AppleKPartsMarginWatchTests)
