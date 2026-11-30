@@ -4,14 +4,14 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-11-30T08:26:49+09:00",
-  "evaluation_date_utc": "2026-11-29",
+  "as_of_kst": "2026-11-30T09:28:46+09:00",
+  "evaluation_date_utc": "2026-11-30",
   "source_hash": "b5ca09c84ee2899406f98c6dab1a7ade57f9b623e7feda28127e410a942792aa",
   "site_count": 79,
-  "current_it_mw": 12940.3,
+  "current_it_mw": 13145.3,
   "planned_it_mw_2030": 34218.3,
-  "remaining_it_mw": 21278.0,
-  "execution_ratio_pct": 37.82,
+  "remaining_it_mw": 21073.0,
+  "execution_ratio_pct": 38.42,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
@@ -317,7 +317,7 @@
     },
     "Meta Prometheus": {
       "planned": 1022.0,
-      "current": 471.0
+      "current": 676.0
     },
     "Meta Rosemount": {
       "planned": 178.0,
@@ -756,7 +756,7 @@
     }
   },
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_kst": "2026-11-30T08:26:49+09:00",
+  "last_checked_at_kst": "2026-11-30T09:28:46+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",

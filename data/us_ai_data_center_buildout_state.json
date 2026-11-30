@@ -3,7 +3,7 @@
   "version": 5,
   "dataset_updated": "Nov 27, 2026",
   "source_hash": "0bc28e1e5d4a2d1a076088582e56dae25c7f3bc71547c131724b0ec22e640146",
-  "snapshot_hash": "7bb702e811b163d1daf9096bec9b3cd1d7936e52bb0a990366be40140050987d",
+  "snapshot_hash": "ca6509b7ecee8ed177595d7396887d713b62b9a96719f478a505b5dea4e96e25",
   "projects": [
     {
       "name": "Microsoft Fairwater Wisconsin",
@@ -230,14 +230,14 @@
         },
         "investors": {}
       },
-      "current_mw": 471.0,
+      "current_mw": 676.0,
       "planned_mw": 1022.0,
-      "progress": 46.1,
+      "progress": 66.1,
       "completion_date": "2028-07-01",
       "completion": "2028.3Q",
-      "stage": "부분 가동·지붕·외피 공사",
+      "stage": "부분 가동·가동 확대",
       "risk": false,
-      "source_status": "Buildings 7-10 (tents) are operational, based on infrared drone video from RAAD (raad.com) captured on this date. The video suggests that 138.8 MW of nameplate turbine capacity is operating at the Socrates South power plant (about 69% of the 200 MW nameplate capacity), and Buildings 7-10 roof vents are bright on infrared while Buildings 11-12 vents are not. That's 4/6 buildings operating, implying about 67% of capacity, which is consistent with 69% of the power plant operating. In the north, Buildings 16-27 (tents) look to be in a completed state. Each northern set of 6 tents still awaits to be connected to one of the corresponding power plants to become operational. Drone video from August 19th shows no turbines operating at Socrates North, though there are 3 small diesel generators operating. Building 13 (Vantage) is still under construction, we estimate another 3 months before operability.",
+      "source_status": "Socrates South and Socrates North gas power plants are fully operational, enabling the operability of Buildings 11-12 and 16-21. This completes the 2 sets of 6 tents associated with Socrates South and Socrates North. This is based [on](https://dis.puc.state.oh.us/CaseRecord.aspx?CaseNo=25-0188-EL-BGN) [documents](https://dis.puc.state.oh.us/ViewImage.aspx?CMID=A1001001A25E29B42006E01696) [stating](https://www.williams.com/wp-content/uploads/sites/8/2025/03/Socrates-North-Fact-Sheet-Final-1.pdf) \"late Third or early Fourth Quarter of 2026\", \"late 2026\", \"November 2026\", \"third quarter of 2026\". The timeline also lines up with RAAD drone imagery from 09/08/26 seeing operating turbines at Socrates South and a full set of turbines installed but not yet operating at Socrates North.",
       "mw_quality": "현재 추정 IT전력·부분 가동/건설 병행",
       "energy_site": "AEP Ohio/PJM 계통전력 · Meta의 Vistra 원전 계약이 Prometheus를 포함한 지역 운영을 지원하나 전용 직결선은 아님",
       "energy_future": "Vistra 기존원전 2.1GW+·433MW 증출력 + Oklo 최대 1.2GW 등 Meta 차세대 원전",
@@ -455,9 +455,13 @@
       "company_issues": []
     }
   ],
-  "last_changes": [],
+  "last_changes": [
+    "Meta Prometheus (OH) 현재 추정 IT전력 ↑ 증가 +205MW (+43.5%) · 471→676MW (Epoch 추정·실제 공급 증가 아님)",
+    "Meta Prometheus (OH) Epoch 추정 IT전력 비율 ↑ 증가 +20.0%p · 46.1%→66.1%",
+    "Meta Prometheus (OH) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·가동 확대"
+  ],
   "source_errors": [],
-  "updated_at_utc": "2026-11-29T23:26:17+00:00",
+  "updated_at_utc": "2026-11-30T00:28:17+00:00",
   "dataset_dates": {
     "metadata": "Nov 27, 2026",
     "timeline": "Nov 27, 2026"
@@ -688,14 +692,14 @@
         },
         "investors": {}
       },
-      "current_mw": 471.0,
+      "current_mw": 676.0,
       "planned_mw": 1022.0,
-      "progress": 46.1,
+      "progress": 66.1,
       "completion_date": "2028-07-01",
       "completion": "2028.3Q",
-      "stage": "부분 가동·지붕·외피 공사",
+      "stage": "부분 가동·가동 확대",
       "risk": false,
-      "source_status": "Buildings 7-10 (tents) are operational, based on infrared drone video from RAAD (raad.com) captured on this date. The video suggests that 138.8 MW of nameplate turbine capacity is operating at the Socrates South power plant (about 69% of the 200 MW nameplate capacity), and Buildings 7-10 roof vents are bright on infrared while Buildings 11-12 vents are not. That's 4/6 buildings operating, implying about 67% of capacity, which is consistent with 69% of the power plant operating. In the north, Buildings 16-27 (tents) look to be in a completed state. Each northern set of 6 tents still awaits to be connected to one of the corresponding power plants to become operational. Drone video from August 19th shows no turbines operating at Socrates North, though there are 3 small diesel generators operating. Building 13 (Vantage) is still under construction, we estimate another 3 months before operability.",
+      "source_status": "Socrates South and Socrates North gas power plants are fully operational, enabling the operability of Buildings 11-12 and 16-21. This completes the 2 sets of 6 tents associated with Socrates South and Socrates North. This is based [on](https://dis.puc.state.oh.us/CaseRecord.aspx?CaseNo=25-0188-EL-BGN) [documents](https://dis.puc.state.oh.us/ViewImage.aspx?CMID=A1001001A25E29B42006E01696) [stating](https://www.williams.com/wp-content/uploads/sites/8/2025/03/Socrates-North-Fact-Sheet-Final-1.pdf) \"late Third or early Fourth Quarter of 2026\", \"late 2026\", \"November 2026\", \"third quarter of 2026\". The timeline also lines up with RAAD drone imagery from 09/08/26 seeing operating turbines at Socrates South and a full set of turbines installed but not yet operating at Socrates North.",
       "mw_quality": "현재 추정 IT전력·부분 가동/건설 병행",
       "energy_site": "AEP Ohio/PJM 계통전력 · Meta의 Vistra 원전 계약이 Prometheus를 포함한 지역 운영을 지원하나 전용 직결선은 아님",
       "energy_future": "Vistra 기존원전 2.1GW+·433MW 증출력 + Oklo 최대 1.2GW 등 Meta 차세대 원전",
@@ -914,9 +918,10 @@
     }
   ],
   "last_reported_changes": [
-    "Meta Hyperion (LA) 최종 계획 IT전력 ↑ 증가 +432MW (+26.5%) · 1,632→2,064MW (실제 증설 완료 아님)",
-    "Meta Hyperion (LA) 완료시점 2028.1Q→2029.4Q (지연)"
+    "Meta Prometheus (OH) 현재 추정 IT전력 ↑ 증가 +205MW (+43.5%) · 471→676MW (Epoch 추정·실제 공급 증가 아님)",
+    "Meta Prometheus (OH) Epoch 추정 IT전력 비율 ↑ 증가 +20.0%p · 46.1%→66.1%",
+    "Meta Prometheus (OH) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·가동 확대"
   ],
-  "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-11-29T23:26:17+00:00"
+  "last_check_status": "new_change",
+  "last_checked_at_utc": "2026-11-30T00:28:17+00:00"
 }
