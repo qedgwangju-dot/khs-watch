@@ -1689,7 +1689,7 @@ class BojPolicyPathAlertTests(unittest.TestCase):
         self.assertIsNone(signal.policy_rate)
         self.assertIsNone(signal.hike_bp)
         self.assertIsNone(signal.vote_for)
-        title, body, _ = build(signal, "기존 총재 연설 알림 핵심 내용 보완", item.published, {})
+        title, body, _ = build(signal, "기존 총재 연설 알림 핵심 내용 보완", item.published + dt.timedelta(minutes=5), {})
         self.assertIn("다음 회의 인상 가능성 강화", title)
         self.assertIn("기존 알림 정정·보완", title)
         self.assertIn("총재 공식 정책 설명", body)
