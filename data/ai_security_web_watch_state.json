@@ -7,15 +7,16 @@
     "deferred_material_items": 0,
     "direct_official_items": 57,
     "errors": [
-      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) \"Critical cyber… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) (\"affected part… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR \"AI lab\") (\"recording device\" O… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 1,
+    "google_news_queries_failed": 2,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 64,
-    "google_news_rate_limit_429": 1,
+    "google_news_queries_succeeded": 63,
+    "google_news_rate_limit_429": 2,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 75,
+    "raw_items": 69,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -605,16 +606,6 @@
       "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQNHplZ1hUdkl1Z3dGc1lvZWJRWmZGR2JVWUtncXhGdkVwMGtibzhGczVoblJTQUhyY25kXzZMVDdaeTZSWTBFVDVKZkE2YWh3dUtuRy01T0UyNlVtZWdYVDg5Y2k1cVdJZ2NDbUtlSTRQbGFBMGZDMG9wTkNkaHhJczFKX3dnc2wzUGxLbUZXNzBpLS05VUM1ZEZtQTFZUXpP0gGmAUFVX3lxTE1vTUV6US1MVUJ1U3FvcFFoMk51VWZBNm9VdTdqZlpGYldKRS1PdTdXN20wN3d3OGg0dkRYTDFscDZoM3dHbm8xbHlyUExUR2k5M1hJSXgtZUhGS01NaVFkYmpnbXJ4elUyZ2Y3YTU3WFBub29FRVV3VXNqNXRPVmI2Q182SnA5cGhTdzBtNld4a043TnUycERPcHZHbWlhZVFmcEJiWnc?oc=5",
       "vendor": "PHP 재단"
     },
-    "f035a835bc8b19826d2588c2": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-26T14:05:51.693743+00:00",
-      "published_at": "2026-10-26T13:30:10+00:00",
-      "severity": 2,
-      "source": "SecurityWeek",
-      "title": "PHP2Shell Exploitation Moves From Probes to Working Shells - SecurityWeek",
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQT0xvcDZrOXl1MlFybDBjbGIwTW5pUFNwQ0pRMkpubUp2ak13cDR5V1dPR2FEMXcxRm1pUUE1NXNEVjBoMmxpX2pBV0V0UTJlTHdYYzE5SDZ4V001bTVhb203TUgwRV90a293Ql9ZNTVGRnlKeDlWMWJLTndfMGVLem1yY2pNc3ltbzR2QWswUUR5QdIBlwFBVV95cUxOWjBYX2hQRGVrOXlQNDhZNzRXZWkwdzV4UEV6RWtLRnhJbElBNmt3bGlKYndtOGg2Sm5tUTVuaUdsY21tRkNmeXhGMlAxQTVQLW4zcVQwaEl2cW1lUmFKUDVvWS1jMkwtM2VPQlVQVnBqWDY5YmtFbVBBOV9kU05xQjRibHVwY0RXMlc5bnEzWmEtRXA2TmhZ?oc=5",
-      "vendor": "PHP 재단"
-    },
     "f11b3ade76aa4954c229bfca": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-10-30T05:26:55.861292+00:00",
@@ -684,5 +675,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-11-30T22:42:47+09:00"
+  "updated_at_kst": "2026-11-30T23:08:07+09:00"
 }
