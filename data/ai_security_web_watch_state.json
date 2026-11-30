@@ -7,7 +7,7 @@
     "deferred_material_items": 0,
     "direct_official_items": 57,
     "errors": [
-      "Google News RSS 실패: \"rogue agent\" AI OpenAI Anthropic Google Meta security… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (Anthropic OR \"AI model\") (\"self-replicating\" OR \"self … / HTTPError: HTTP Error 429: Too Many Requests"
     ],
     "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
@@ -704,5 +704,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-11-30T17:04:43+09:00"
+  "updated_at_kst": "2026-11-30T17:06:38+09:00"
 }
