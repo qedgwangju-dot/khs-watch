@@ -3,25 +3,20 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "deferred_material_items": 0,
     "direct_official_items": 57,
-    "errors": [
-      "Google News RSS 실패: \"php2shell\" (CISA OR CERT-EU OR exploit OR update OR at… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (OpenAI OR ChatGPT OR Codex) security vulnerability exp… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (Anthropic OR Claude) security vulnerability exploit \"p… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (\"Joint Commitment on Frontier Responsibilities\" OR \"Wh… / HTTPError: HTTP Error 429: Too Many Requests"
-    ],
-    "google_news_queries_failed": 4,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 61,
-    "google_news_rate_limit_429": 4,
+    "google_news_queries_succeeded": 65,
+    "google_news_rate_limit_429": 0,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 73,
+    "raw_items": 74,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": true
+    "source_access_limited": false
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -568,16 +563,6 @@
       "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5SRFR0ajk2VTVnVXZTVkRHVzZjYWplYmJHSmRRdk8tZjRGcVVFcWtBdG55bWFfdzQ3ZDhIME5IX2ZIZXVPN0w1a3ZubGpJM1BOZDU2SkpQQnZ1TTg5UHdZWU1Edw?oc=5",
       "vendor": "PHP 재단"
     },
-    "c69db8c6d73f7c1a0eddbd65": {
-      "category": "PHP 취약점 실전 악용 보도·추가 검증",
-      "first_seen_at": "2026-10-26T12:17:12.986969+00:00",
-      "published_at": "2026-10-26T09:19:57+00:00",
-      "severity": 3,
-      "source": "BleepingComputer",
-      "title": "PHP2Shell security flaws now sucessfully exploited in the wild - BleepingComputer",
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPM2ZSQjVSbHNOcHVZSk1Sel80SDZMbG5hbnVhLWgyZVp3Q3QtcVdicndvWERVOVJEa3I2aDVIMFpDUmNseElsLV91RS03VEt3S3IyVmFkd3ktZnhyQVNVcE5kZzVoSEkxMkdMd3ZQR0lINzVjVjdlUnNUVW9yWEJWQ21NZldmYjNNN2k3MnU2dEdYYWV4Q3ZzSEVxeXFxWXB0TVV6WjI3OVhCQ3lHNGUzWU5XdTDSAbQBQVVfeXFMTzNmUkI1UmxzTnB1WUpNUnpfNEg2TGxuYW51YS1oMmVad0N0LXFXYnJ3b1hEVTlSRGtyNmg1SDBaQ1JjbHhJbC1fdUUtN1RLd0tyMlZhZHd5LWZ4ckFTVXBOZGc1aEhJMTJHTHd2UEdJSDc1Y1Y3ZVJzVFVvclhCVkNtTWZXZmIzTTdpNzJ1NnRHWGFleEN2c0hFcXlxcVlwdE1VeloyNzlYQkN5RzRlM1lOV3Uw?oc=5",
-      "vendor": "PHP 재단"
-    },
     "c9c6c158d6c63c13c9196efe": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-11-23T14:45:21.972514+00:00",
@@ -707,5 +692,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-11-30T21:16:50+09:00"
+  "updated_at_kst": "2026-11-30T21:39:26+09:00"
 }
