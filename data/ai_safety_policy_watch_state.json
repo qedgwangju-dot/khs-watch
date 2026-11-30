@@ -8,9 +8,9 @@
     "google_news_queries_requested": 139,
     "google_news_queries_succeeded": 139,
     "google_news_rate_limit_429": 0,
-    "material_items": 40,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 41,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10"
@@ -20,13 +20,13 @@
     "quantum_kisa_feeds_requested": 3,
     "quantum_kisa_feeds_succeeded": 3,
     "quantum_kisa_items": 0,
-    "quantum_research_direct_items": 0,
+    "quantum_research_direct_items": 1,
     "quantum_research_direct_status": {
       "anthropic_news": "index_retrieved",
       "anthropic_research": "index_retrieved",
-      "cirg": "statement_pending_observed"
+      "cirg": "statement_published_observed"
     },
-    "raw_items": 146,
+    "raw_items": 154,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": false,
@@ -142,11 +142,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-30T22:32:54.586846+00:00",
+    "updated_at": "2026-11-30T22:51:14.263806+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-01T07:32:54+09:00",
+    "as_of_kst": "2026-12-01T07:51:14+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -158,7 +158,9 @@
       "plan_pilot_target": "2026-12-31"
     },
     "research_claim": {
-      "cirg_statement_records": [],
+      "cirg_statement_records": [
+        "qsec_crypto:cirg_statement_d5a77dcabdfb2596"
+      ],
       "date": "2026-11-30",
       "expected": "발언상 24시간 이내 또는 이번 주, 확정 일정 아님",
       "official_research_records": [],
@@ -167,7 +169,7 @@
     "source_status": {
       "anthropic_news": "index_retrieved",
       "anthropic_research": "index_retrieved",
-      "cirg": "statement_pending_observed"
+      "cirg": "statement_published_observed"
     }
   },
   "quantum_security_timeline": {
@@ -253,6 +255,15 @@
       "source": "The Information",
       "title": "OpenAI ChatGPT Codex teams merged and Dots integrated into superapp strategy",
       "url": "https://www.theinformation.com/articles/brockman-pushes-openai-toward-cybersecurity-and-showdown-ai-safety"
+    },
+    "0ca4099897cf0c0faceb1955": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "AI 암호분석·CIRG",
+      "first_seen_at": "2026-11-30T22:51:14.263806+00:00",
+      "published_at": "2026-11-30T00:00:00+00:00",
+      "source": "CIRG",
+      "title": "CIRG cryptography statement: Initial Assessment of Anthropic’s Findings on Lattice Cryptography",
+      "url": "https://cirg.org/statements/1/"
     },
     "10c8ad98a7128f46efe1ed41": {
       "category": "전자금융거래법 금융보안 과징금·입법 단계",
@@ -1307,6 +1318,12 @@
       "source_url": "https://www.coindesk.com/tech/2026/11/29/top-cryptographers-form-review-group-as-rumors-swirl-over-ai-breakthroughs-in-encryption",
       "status": "trusted_report_not_issuer_or_legislative_confirmation"
     },
+    "qsec_crypto:cirg_statement_d5a77dcabdfb2596": {
+      "first_seen_at": "2026-11-30T22:51:14.263806+00:00",
+      "source": "CIRG",
+      "source_url": "https://cirg.org/statements/1/",
+      "status": "issuer_official"
+    },
     "qsec_crypto:hawk_aes_20260728": {
       "source_url": "https://www.anthropic.com/research/discovering-cryptographic-weaknesses",
       "status": "historical_reference_not_delivery: Jul 28 HAWK and round-reduced AES research, no production impact"
@@ -1418,11 +1435,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-01T07:32:54+09:00",
+  "updated_at_kst": "2026-12-01T07:51:14+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-30T22:34:11.364751+00:00",
+    "last_success_at": "2026-11-30T22:52:29.443147+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
