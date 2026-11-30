@@ -938,6 +938,36 @@ def is_eu_sanctions_export_policy(text: str, item: dict) -> bool:
 
 
 def ensure_explained(item: dict) -> dict:
+    if item.get("mofcom_index_verified") and item.get("body_verified"):
+        # Unknown Chinese notices keep the verified original headline instead
+        # of inventing a Korean product or legal stage from broad keywords.
+        title = re.sub(r"\s+", " ", str(item.get("original_title") or item.get("title") or "")).strip()
+        subjects = (("聚苯硫醚", "폴리페닐렌설파이드(PPS)"), ("机器人", "로봇"),
+                    ("无人机", "드론"), ("半导体", "반도체"), ("稀土", "희토류"),
+                    ("石墨", "흑연"), ("镓", "갈륨"), ("锗", "게르마늄"),
+                    ("电池", "배터리"), ("光伏", "태양광"), ("盾构机", "터널굴착기"),
+                    ("挖泥船", "준설장비"))
+        subject = next((label for token, label in subjects if token in title), "해당 품목")
+        if "征求意见" in title:
+            action = "정책안 의견수렴"
+        elif "暂停实施" in title:
+            action = "기존 조치의 시행 중단"
+        elif "期终复审裁定" in title and "反倾销" in title:
+            action = "반덤핑 만료재심 판정"
+        elif "反倾销" in title:
+            action = "반덤핑 조치"
+        elif "反补贴" in title:
+            action = "상계관세 관련 조치"
+        elif "出口管制" in title:
+            action = "수출통제 관련 조치"
+        else:
+            action = "무역 관련 조치"
+        item["title_ko"] = f"중국 상무부, {subject} {action} 공식 공고"
+        item["policy_plain_summary"] = f"중국 상무부가 {subject} 관련 {action}을 공고했습니다. 상세 적용 범위와 법적 단계는 원문 확인이 필요합니다."
+        item["investment_view"] = "품목·대상국·허가 조건과 실제 한국 기업 노출은 원문과 후속 자료로 확인합니다."
+        item["korea_market_impact"] = "기업별 직접 수주·매출 영향은 확인되지 않았습니다."
+        item["status"] = "공식 원문 확인"
+        return item
     if (
         item.get("policy_event_key") == "us-fcc-upper-c-band-relocation-coordinator-rsm-2026-11-24"
         and item.get("body_verified")

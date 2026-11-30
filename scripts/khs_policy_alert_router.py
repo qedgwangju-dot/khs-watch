@@ -689,6 +689,10 @@ def compact_failure_fallback(alert: dict) -> str:
 
 
 def compact_explanation_lines(alert: dict) -> list[str]:
+    if alert.get("mofcom_index_verified") and alert.get("body_verified"):
+        ensure_explained(alert)
+        original = str(alert.get("original_title") or alert.get("title") or "").strip()
+        return [f"- 핵심: {alert['policy_plain_summary']}", f"- 공고 원제: {original}"]
     apply_router_overrides(alert)
     if fcc_upper_c_band_auction115_body_verified(alert):
         return [
@@ -808,6 +812,8 @@ def fcc_upper_c_band_auction115_detail_lines(alert: dict) -> list[str]:
 
 
 def apply_router_overrides(alert: dict) -> None:
+    if alert.get("mofcom_index_verified") and alert.get("body_verified"):
+        return  # Keep the verified original headline, without inferring its legal stage.
     if alert.get("policy_event_key") in {
         "us-section232-robotics-machinery-proclamation-2026-10-28",
         "us-doe-grid-scaled-funding-opportunity-2026-10-30",
