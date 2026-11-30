@@ -2081,6 +2081,15 @@ QSEC_QUERIES = [
     '("post-quantum cryptography" OR PQC OR "crypto agility") (Google OR Microsoft OR Cisco OR DigiCert OR "Palo Alto Networks" OR IBM OR Cloudflare) (deployment OR contract OR certification OR migration)',
     '("quantum key distribution" OR QKD OR "post-quantum cryptography") (government OR bank OR telecom OR "ID Quantique") ("contract awarded" OR procurement OR deployment OR certification)',
 ]
+# Additional same-watcher queries (English edition, existing Korean feed unchanged).
+QSEC_QUERIES.extend([
+    '("Anthropic" OR "Claude" OR "Cryptography Incident Review Group" OR CIRG) (cryptanalysis OR "cryptographic result" OR "RSA-2048")',
+    'site:anthropic.com (cryptanalysis OR cryptographic OR cryptography) (research OR paper OR results)',
+    '("RSA-2048" OR "암호분석" OR "암호해독") (CIRG OR 앤트로픽 OR "양자보안" OR "crypto agility") (검증 OR 발표 OR advisory)',
+    '("Quantum Act" OR "COM(2026) 965" OR "2026/0365") (STEF OR "Sovereign Tech Equity Fund" OR "implementing act" OR "delegated act" OR procurement)',
+    '("post-quantum cryptography" OR PQC) ("national transition plan" OR "national roadmap" OR "national migration plan") (published OR adopted OR pilot)',
+    '("Apple" OR "macOS" OR "iMessage" OR "corecrypto") (PQC OR "post-quantum" OR "quantum-secure") (TLS OR VPN OR SSH OR CryptoKit OR "ML-KEM" OR "ML-DSA" OR release OR verification)',
+])
 QSEC_KISA_FEEDS = (
     "https://www.kisa.or.kr/rss/401",
     "https://www.kisa.or.kr/rss/402",
@@ -2094,6 +2103,11 @@ QSEC_PILOTS = {
     "space": ("우주", "케이사인", "인공위성·지상국 통신"),
 }
 QSEC_REFERENCES = {
+    "qsec_crypto:hawk_aes_20260728": {"source_url":"https://www.anthropic.com/research/discovering-cryptographic-weaknesses","status":"historical_reference_not_delivery: Jul 28 HAWK and round-reduced AES research, no production impact"},
+    "qsec_crypto:rsa896_20260919": {"source_url":"https://postquantum.com/security-pqc/rsa-896-factored-claude-gpus/","status":"historical_reference_not_delivery: RSA-896 result; 2048 GPU count not RSA-2048 bit size"},
+    "qsec_apple:pq3_2024": {"source_url":"https://security.apple.com/blog/imessage-pq3/","status":"historical_reference_not_delivery: Feb 2024 PQ3 iMessage"},
+    "qsec_apple:macos26_network_2025": {"source_url":"https://support.apple.com/guide/security/quantum-secure-cryptography-apple-devices-secc7c82e533/1/web","status":"historical_reference_not_delivery: macOS 26 TLS VPN SSH CryptoKit; supporting server required; Nov 30 article is historical review"},
+    "qsec_apple:corecrypto_verification_202605": {"source_url":"https://security.apple.com/blog/formal-verification-corecrypto/","status":"historical_reference_not_delivery: May 2026 implementation correctness proof, not a proof of unbreakability"},
     "qsec_kr:pilot_2026_call": {"source_url":"https://www.kisa.or.kr/401/form?postSeq=3592","status":"historical_reference_not_delivery: Jan 30 2026; 45억원, 5개 분야 각 최대 9억원, 사업기간 12월 15일까지"},
     "qsec_kr:pilot_2026_selected": {"source_url":"https://eiec.kdi.re.kr/policy/materialView.do?num=280593","status":"historical_reference_not_delivery: May 6 five selected consortia; no acceptance or completion"},
     "qsec_kr:law_2026_promulgated": {"source_url":"https://www.law.go.kr/LSW/lsInfoP.do?efYd=20261120&lsiSeq=286075","status":"historical_reference_not_delivery: May 19 promulgation of Act 21649"},
@@ -2110,6 +2124,22 @@ for _sector in QSEC_PILOTS:
     QSEC_REFERENCES[f"qsec_kr:pilot_2026_{_sector}_selected"] = dict(QSEC_REFERENCES["qsec_kr:pilot_2026_selected"])
 
 QSEC_PUBLISHERS = (
+    (("anthropic.com",), ("anthropic",), True),
+    (("cirg.org",), ("cirg","cryptography incident review group"), True),
+    (("apple.com",), ("apple","애플"), True),
+    (("techmeme.com",), ("techmeme",), False),
+    (("coindesk.com",), ("coindesk",), False),
+    (("dailysecu.com",), ("데일리시큐","dailysecu"), False),
+    (("datanet.co.kr",), ("데이터넷","datanet"), False),
+    (("bloter.net",), ("블로터","bloter"), False),
+    (("postquantum.com",), ("postquantum",), False),
+    (("cyberscoop.com",), ("cyberscoop",), False),
+    (("eib.org",), ("eib","european investment bank"), True),
+    (("enisa.europa.eu",), ("enisa","european union agency for cybersecurity"), True),
+    (("bsi.bund.de",), ("bsi","bundesamt für sicherheit"), True),
+    (("cyber.gouv.fr","ssi.gouv.fr"), ("anssi","agence nationale de la sécurité"), True),
+    (("ncsc.nl",), ("ncsc","nationaal cyber security centrum"), True),
+    (("digst.dk",), ("danish agency for digital government","digitaliseringsstyrelsen"), True),
     (("nis.go.kr","ncsc.go.kr"), ("국정원","국가정보원","국가사이버안보센터","nis","ncsc"), True),
     (("kisa.or.kr","kisa.kr"), ("kisa","한국인터넷진흥원"), True),
     (("msit.go.kr",), ("과기정통부","과학기술정보통신부","msit"), True),
@@ -2182,9 +2212,246 @@ QSEC_COMPANIES = (
     ("Cloudflare", ("cloudflare","클라우드플레어")), ("IonQ", ("ionq","아이온큐")),
     ("ID Quantique", ("id quantique","id퀀티크","id quantique")),
 )
+# Additional cryptanalysis, EU and Apple stages. Nothing here changes the
+# existing incident watcher or turns a claimed research result into a breach.
+QSEC_CRYPTO_INDEXES = (
+    ("Anthropic","https://www.anthropic.com/research"),
+    ("Anthropic","https://www.anthropic.com/news"),
+    ("CIRG","https://cirg.org/"),
+)
+QSEC_EU_COUNTRIES = {
+    "austria":"austria|österreich|오스트리아","belgium":"belgium|belgian|벨기에",
+    "bulgaria":"bulgaria|bulgarian|불가리아","croatia":"croatia|croatian|크로아티아",
+    "cyprus":"cyprus|cypriot|키프로스","czechia":"czechia|czech republic|체코",
+    "denmark":"denmark|danish|덴마크","estonia":"estonia|estonian|에스토니아",
+    "finland":"finland|finnish|핀란드","france":"france|french|프랑스",
+    "germany":"germany|german|deutschland|독일","greece":"greece|greek|그리스",
+    "hungary":"hungary|hungarian|헝가리","ireland":"ireland|irish|아일랜드",
+    "italy":"italy|italian|이탈리아","latvia":"latvia|latvian|라트비아",
+    "lithuania":"lithuania|lithuanian|리투아니아","luxembourg":"luxembourg|룩셈부르크",
+    "malta":"malta|maltese|몰타","netherlands":"netherlands|dutch|네덜란드",
+    "poland":"poland|polish|폴란드","portugal":"portugal|portuguese|포르투갈",
+    "romania":"romania|romanian|루마니아","slovakia":"slovakia|slovak|슬로바키아",
+    "slovenia":"slovenia|slovenian|슬로베니아","spain":"spain|spanish|스페인",
+    "sweden":"sweden|swedish|스웨덴",
+}
+def qsec_ext_topic(item: dict) -> bool:
+    t=str(item.get("title") or "").lower()
+    u=str(item.get("url") or "").lower()
+    crypto=any(x in t for x in ("cryptanalysis","cryptanalytic","cryptographic result","cryptographic weaknesses","rsa-2048","rsa-896","rsa 2048","rsa 896","암호 해독","암호해독","암호분석","cryptography incident review group","cirg"))
+    apple=any(x in t for x in ("apple","macos","imessage","corecrypto","애플","아이메시지")) and any(x in t for x in ("pqc","양자","post-quantum","quantum-secure","ml-kem","ml-dsa","formal verification"))
+    eu=any(x in t for x in ("sovereign tech equity fund","stef","주권 기술","주권기술","소버린 테크","2026/0365","com(2026) 965"))
+    eu=eu or ("quantum act" in t and any(x in t for x in ("implementing act","delegated act","parliament","council","official journal","adopt","passed","enters into force","article 21","article 24")))
+    plan=any(x in t for x in ("post-quantum","pqc","양자내성암호")) and any(x in t for x in ("national transition plan","national migration plan","national roadmap","국가 전환계획","국가 전환 계획","national pilot"))
+    return bool(crypto or apple or eu or plan or item.get("qsec_direct_publication") or "idxno=680058" in u)
+
+def qsec_ext_stage(item: dict) -> tuple[str,str] | None:
+    t=str(item.get("title") or "").lower()
+    d=str(item.get("description") or "").lower()
+    both=t+" "+d
+    u=str(item.get("url") or "").lower()
+    path=urllib.parse.urlsplit(u).path.rstrip("/")
+    date=str(item.get("published_at") or "")[:10]
+    year=date[:4] if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) else ""
+    compact=re.sub(r"\s+","",t)
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",t).encode()).hexdigest()[:12]
+    # Dated old research cannot be replayed as new even if indexed again.
+    if "discovering-cryptographic-weaknesses" in path or ("hawk" in t and ("round-reduced aes" in both or "축소형 aes" in both)):
+        return "qsec_crypto","hawk_aes_20260728"
+    if ("rsa-896" in t or "rsa 896" in t) and any(x in both for x in ("claude","weis","클로드","앤트로픽","factored","소인수분해")):
+        return "qsec_crypto","rsa896_20260919"
+    if "formal-verification-corecrypto" in path or ("corecrypto" in t and "formal verification" in t and date and date<="2026-05-31"):
+        return "qsec_apple","corecrypto_verification_202605"
+    if "imessage-pq3" in path or ("imessage" in t and "pq3" in t and "2024" in both):
+        return "qsec_apple","pq3_2024"
+    if "quantum-secure-cryptography-apple-devices-secc7c82e533" in path or "idxno=680058" in u or ("맥 통신" in t and "아이메시지" in t):
+        return "qsec_apple","macos26_network_2025"
+    # Attributed lead only. No general rumor keyword becomes a new alert.
+    if "techmeme.com/261130/p15" in u or ("anthropic" in t and any(x in both for x in ("kobeissi","kaepora","코베이시")) and any(x in both for x in ("obtained a copy","입수","not concern rsa","not rsa")) and date.startswith("2026-11")):
+        return "qsec_crypto","anthropic_claim_20261130"
+    if "idxno=209856" in u or ("rsa-2048" in t and ("국내 전문가" in t or "국가 양자보안 전략" in t)):
+        return "qsec_crypto","kr_expert_recommendation_20261130"
+    if ("cryptography incident review group" in t or re.search(r"\bcirg\b",t)) and any(x in t for x in ("form","launch","establish","구성","출범","결성")) and "statement" not in t:
+        return "qsec_crypto","cirg_formed_20261129"
+    # A retrieved primary document is a publication stage, NOT a cipher break.
+    if item.get("qsec_direct_publication") and qsec_source(item)[1]:
+        if str(item.get("source") or "").lower()=="cirg":
+            return "qsec_crypto","cirg_statement_"+hashlib.sha256(path.encode()).hexdigest()[:16]
+        if str(item.get("source") or "").lower()=="anthropic":
+            return "qsec_crypto","anthropic_paper_"+hashlib.sha256(path.encode()).hexdigest()[:16]
+    if any(x in t for x in ("rumor","rumour","unconfirmed","speculat","hearsay","소문","해독설","미확인","카더라","not confirmed","no evidence","no practical","does not concern","반박","부인","without evidence")):
+        return None
+    if any(x in compact for x in ("공개예정","발표예정","공개할","발표할","도입예정","확정예정","설립예정","계획중","검토중","체결예정","집행예정","통과예정","시행예정","공포예정")):
+        return None
+    if re.search(r"\b(?:may|could|expected to|plans to|aims to|will)\s+(?:break|publish|adopt|enter|establish|invest|deploy|release|launch|close)\b",t):
+        return None
+    if year and any(x in t for x in ("cryptanalysis","cryptanalytic","rsa-2048","암호분석","암호해독")) and any(x in t for x in ("independent replication","independent verification","reproduces","독립 재현","독립 검증","confirmed practical attack","실제 해독 확인","보안 권고","security advisory")):
+        return "qsec_crypto",("verified_followup_" if qsec_source(item)[1] else "reported_followup_")+year+"_"+sig
+    if any(x in t for x in ("sovereign tech equity fund","stef","주권 기술","주권기술","소버린 테크")):
+        if any(x in t for x in ("first close","first closing","initial close","출자 약정 완료","1차 결성 완료")):
+            return "qsec_eu","stef_first_close"
+        if any(x in t for x in ("first investment","invests in","investment completed","첫 투자","지분투자 완료","집행 완료")):
+            return "qsec_eu","stef_investment_"+sig
+        if any(x in t for x in ("fund established","fund launched","formally establishes","기금 설립 완료","펀드 출범")) and not any(x in t for x in ("proposal","proposes","proposed","제안","초안")):
+            return "qsec_eu","stef_established"
+        if any(x in both for x in ("50 billion","€50","500억","proposal","proposes","제안","조성 목표","target","plans")):
+            return "qsec_eu","stef_proposal_20261125"
+        return None
+    if any(x in t for x in ("quantum act","2026/0365","com(2026) 965","유럽 양자법")):
+        if any(x in t for x in ("implementing act","delegated act","시행규칙","위임법령")):
+            if any(x in t for x in ("draft","consultation","초안","예고")):
+                return "qsec_eu","quantum_act_implementing_draft_"+sig
+            if any(x in t for x in ("adopted","adopts","published","final","확정","공포")) and not any(x in t for x in ("proposal","proposed")):
+                return "qsec_eu","quantum_act_implementing_"+sig
+        if any(x in t for x in ("proposal","proposes","proposed","제안","초안")) or ("commission" in t and "adopt" in t):
+            return "qsec_eu","quantum_act_proposal_20261125"
+        if any(x in t for x in ("enters into force","발효됐다","발효 개시")) and qsec_source(item)[1]:
+            return "qsec_eu","quantum_act_effective"
+        if "parliament" in t and "council" in t and any(x in t for x in ("adopt","passed")):
+            return "qsec_eu","quantum_act_adopted"
+        if "parliament" in t and any(x in t for x in ("adopts","approves","passes","approved")):
+            return "qsec_eu","quantum_act_parliament_reported"
+        if "council" in t and any(x in t for x in ("adopts","approves","agrees","approved")):
+            return "qsec_eu","quantum_act_council_reported"
+        if "official journal" in t and "published" in t and qsec_source(item)[1]:
+            return "qsec_eu","quantum_act_promulgated"
+        return None
+    if any(x in t for x in ("national transition plan","national migration plan","national roadmap","국가 전환계획","국가 전환 계획","national pilot")):
+        countries=[key for key,names in QSEC_EU_COUNTRIES.items() if any((re.search(r"\b"+re.escape(n)+r"\b",t) if n.isascii() else n in t) for n in names.split("|"))]
+        if len(countries)==1 and year:
+            if any(x in t for x in ("publishes","published","adopts","adopted","approved","발표","확정")) and not any(x in t for x in ("draft","proposal","consultation","초안","예고")):
+                return "qsec_eu_member_"+countries[0],"national_plan_published"
+            if any(x in t for x in ("pilot launched","launches national pilot","pilot deployment begins","실증 개시","시범사업 착수")):
+                return "qsec_eu_member_"+countries[0],"pilot_started"
+        return None
+    if any(x in t for x in ("apple","macos","imessage","corecrypto","애플","아이메시지")):
+        version=re.search(r"\b(?:macos|ios|ipados|watchos|tvos)\s*(\d+)(?:\.\d+)?\b",t)
+        if version and version.group(1)=="26" and not any(x in t for x in ("26.","security update","patch","추가 적용","새 기능","신규 기능")):
+            return "qsec_apple","macos26_network_2025"
+        if "pq3" in t and not any(x in t for x in ("new","update","updated","expands","patch","신규","추가","개선","보안 수정")):
+            return "qsec_apple","pq3_2024"
+        if year and (version or any(x in t for x in ("corecrypto","cryptokit","pq3","ml-kem","ml-dsa"))) and any(x in t for x in ("adds","introduces","released","expands","deployed","patch released","publishes verification","추가 지원","정식 출시","적용 확대","보안 패치","검증 결과 공개")):
+            return "qsec_apple","platform_update_"+year+"_"+sig
+    return None
+
+def qsec_ext_recent_references(now: dt.datetime) -> list[dict]:
+    # Dated sources obtained in the current investigation. Normal delivery gate.
+    rows=(
+        ("2026-11-29","CoinDesk","https://www.coindesk.com/tech/2026/11/29/top-cryptographers-form-review-group-as-rumors-swirl-over-ai-breakthroughs-in-encryption","Cryptography Incident Review Group formed: 21 researchers","Independent group; https://cirg.org/ lists a forthcoming statement, no cipher break demonstrated."),
+        ("2026-11-30","Techmeme","https://www.techmeme.com/261130/p15","Nadim Kobeissi says he obtained a copy of Anthropic's unpublished cryptanalytic result","Third-party claim, expects release within 24 hours or this week; says not RSA, appears prompting Claude only, believes no current BTC/ETH impact. Paper not reviewed."),
+        ("2026-11-30","데일리시큐","https://www.dailysecu.com/news/articleView.html?idxno=209856","RSA-2048 해독설에 국내 전문가들 국가 양자보안 전략 서둘러야","해독 증거 미확인; 이원태·김승주·곽진 전문가 의견, 암호자산 식별·예비 알고리즘·암호 민첩성·PQC/QKD·범정부 거버넌스 권고. 확정 정책 아님."),
+        ("2026-11-25","European Commission","https://digital-strategy.ec.europa.eu/en/news/commission-proposes-quantum-act-and-new-sovereign-tech-equity-fund-strengthen-europes-industrial","European Commission proposes Sovereign Tech Equity Fund (STEF) with Quantum Act","Article 23 legal basis proposed; Nov 25 briefing target EUR 50 billion, not committed capital; Reuters independent report."),
+    )
+    out=[]
+    for day,source,url,title,desc in rows:
+        published=dt.datetime.fromisoformat(day).replace(tzinfo=UTC)
+        if dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+            out.append({"kind":"official" if source=="European Commission" else "news","query":"dated quantum research and STEF reference","source":source,"url":url,"publisher_url":url,"title":title,"description":desc,"published_at":published.isoformat()})
+    return out
+
+def qsec_direct_links(raw: str, base: str) -> list[tuple[str,str]]:
+    out=[]
+    domain=(urllib.parse.urlsplit(base).hostname or "").lower().removeprefix("www.")
+    for m in re.finditer(r'<a\b[^>]*\bhref\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)</a\s*>',raw,re.I|re.S):
+        url=urllib.parse.urljoin(base,html.unescape(m.group(1)))
+        parts=urllib.parse.urlsplit(url)
+        host=(parts.hostname or "").lower()
+        if not (host==domain or host.endswith("."+domain)) or parts.scheme!="https":
+            continue
+        url=urllib.parse.urlunsplit(parts._replace(query="",fragment=""))
+        if url.rstrip("/")!=base.rstrip("/"):
+            out.append((url,strip_html(m.group(2))))
+    return list(dict.fromkeys(out))
+
+def qsec_direct_date(raw: str) -> dt.datetime | None:
+    for pattern in (r'"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})',r'(?:article:published_time|datePublished)["\'][^>]{0,120}content=["\'](\d{4}-\d{2}-\d{2})',r'<time\b[^>]*datetime=["\'](\d{4}-\d{2}-\d{2})'):
+        m=re.search(pattern,raw,re.I)
+        if m:
+            try: return dt.datetime.fromisoformat(m.group(1)).replace(tzinfo=UTC)
+            except ValueError: pass
+    clean=strip_html(raw)
+    m=re.search(r"\bPublished\s+(?:on\s+)?([A-Za-z]{3,9}\s+\d{1,2},?\s+20\d{2})\b",clean,re.I)
+    if m:
+        for fmt in ("%b %d, %Y","%B %d, %Y","%b %d %Y","%B %d %Y"):
+            try: return dt.datetime.strptime(m.group(1),fmt).replace(tzinfo=UTC)
+            except ValueError: pass
+    return None
+
+def qsec_ext_direct_items(now: dt.datetime, errors: list[str]) -> tuple[list[dict],dict]:
+    """Direct primary-source checks. Explicitly report access gaps."""
+    items=[]; health={}; articles={}
+    for source,index in QSEC_CRYPTO_INDEXES:
+        key="cirg" if source=="CIRG" else "anthropic_"+index.rsplit("/",1)[-1]
+        try:
+            raw=fetch_bytes(index,timeout=8).decode("utf-8","replace")
+            low=strip_html(raw).lower()
+            links=qsec_direct_links(raw,index)
+            if source=="CIRG":
+                if "cryptography incident review group" not in low or "statement" not in low:
+                    raise ValueError("expected official statement index not present")
+                chosen=[(u,t) for u,t in links if "statement" in u.lower() or "statement" in t.lower()]
+                if not chosen:
+                    if "forthcoming statement" in low or "not been published yet" in low:
+                        health[key]="statement_pending_observed"
+                        continue
+                    raise ValueError("statement link not resolved")
+            else:
+                index_links=[(u,t) for u,t in links if re.search(r"/(?:research|news)/",urllib.parse.urlsplit(u).path)]
+                if "anthropic" not in low or not index_links:
+                    raise ValueError("expected Anthropic publication index not present")
+                chosen=[(u,t) for u,t in index_links if re.search(r"cryptanalys|cryptanalytic|cryptograph|rsa-2048|lattice",u+" "+t,re.I) and "discovering-cryptographic-weaknesses" not in u]
+            if len(chosen)>3:
+                errors.append("양자 암호분석 "+key+" 관련 링크 일부 미조회(3개 한도)")
+            for u,t in chosen[:3]:
+                articles[u]=(source,t)
+            health[key]="index_retrieved"
+        except Exception as exc:
+            health[key]="source_access_limited"
+            errors.append(f"양자 암호분석 공식원천 {key} 조회 실패: {type(exc).__name__}: {exc}")
+    for url,(source,link_title) in list(articles.items())[:8]:
+        try:
+            raw=fetch_bytes(url,timeout=8).decode("utf-8","replace")
+            clean=strip_html(raw); low=clean.lower()
+            if source=="CIRG" and any(x in low for x in ("this statement has not been published yet","statement is not yet published","statement forthcoming","forthcoming statement")) and len(clean)<4000:
+                health["cirg"]="statement_pending_observed"
+                continue
+            h=re.search(r"<h1\b[^>]*>(.*?)</h1\s*>",raw,re.I|re.S) or re.search(r"<title\b[^>]*>(.*?)</title\s*>",raw,re.I|re.S)
+            headline=strip_html(h.group(1)) if h else link_title
+            if not headline or len(clean)<180:
+                raise ValueError("publication content not established")
+            pub=qsec_direct_date(raw)
+            if source=="Anthropic":
+                if not re.search(r"cryptanalys|cryptanalytic|cryptograph|lattice|rsa",headline+" "+url,re.I):
+                    raise ValueError("research topic not established")
+                if pub is None: raise ValueError("publication date not confirmed")
+                title="Anthropic cryptanalysis research publication: "+headline
+            else:
+                if "cryptography incident review group" not in low and "cirg" not in low:
+                    raise ValueError("CIRG statement source not established")
+                title="CIRG cryptography statement: "+headline
+                health["cirg"]="statement_published_observed"
+            if pub and not dt.timedelta(0)<=now-pub<=dt.timedelta(hours=MAX_AGE_HOURS):
+                continue
+            items.append({"kind":"official","query":"official cryptography publication","source":source,"publisher_url":url,"url":url,"title":title,"description":"Primary page retrieved; affected algorithms and deployed impact require separate verification.","published_at":pub.isoformat() if pub else None,"observed_at":now.isoformat(),"qsec_direct_publication":True})
+        except Exception as exc:
+            errors.append(f"양자 암호분석 논문·성명 원문 확인 실패: {source} / {type(exc).__name__}: {exc}")
+    if len(articles)>8: errors.append("양자 암호분석 원문 일부 미조회(8개 한도)")
+    return items,health
+
+def qsec_ext_checkpoint(now: dt.datetime, tracked: dict, health: dict, incomplete: bool) -> dict:
+    return {"as_of_kst":now.astimezone(KST).isoformat(timespec="seconds"),
+            "research_claim":{"date":"2026-11-30","status":"미공개 제3자 주장; 공식 논문 및 영향 범위 대조 필요","expected":"발언상 24시간 이내 또는 이번 주, 확정 일정 아님",
+                  "official_research_records":[k for k in tracked if k.startswith("qsec_crypto:anthropic_paper_")],
+                  "cirg_statement_records":[k for k in tracked if k.startswith("qsec_crypto:cirg_statement_")]},
+            "source_status":health,"coverage_limited":incomplete,
+            "eu":{"plan_pilot_target":"2026-12-31","high_risk_target":"2030-12-31","medium_risk_target":"2035-12-31",
+                  "member_plan_records":[k for k in tracked if k.startswith("qsec_eu_member_") and k.endswith(":national_plan_published")],
+                  "law_procedure":"COM(2026) 965 / 2026/0365(COD)","fund_target_eur":50000000000,"fund_target_not_committed":True}}
+
+
 def qsec_topic(item: dict) -> bool:
     title = str(item.get("title") or "").lower()
-    return (any(t in title for t in ("양자내성암호","양자보안","양자암호","양자키분배","암호 키 관리","암호키 관리","암호 안전성 기준","양자기술산업법","post-quantum cryptograph","post quantum cryptograph","quantum-safe","quantum resistant cryptograph","quantum-resistant cryptograph","quantum key distribution","crypto-agility","cryptographic inventory","quantum act"))
+    return (qsec_ext_topic(item) or any(t in title for t in ("양자내성암호","양자보안","양자암호","양자키분배","암호 키 관리","암호키 관리","암호 안전성 기준","양자기술산업법","post-quantum cryptograph","post quantum cryptograph","quantum-safe","quantum resistant cryptograph","quantum-resistant cryptograph","quantum key distribution","crypto-agility","cryptographic inventory","quantum act"))
             or bool(re.search(r"\b(?:pqc|qkd|nist ir 8547)\b",title)))
 
 def qsec_source(item: dict) -> tuple[bool,bool]:
@@ -2207,6 +2474,8 @@ def qsec_source(item: dict) -> tuple[bool,bool]:
 def qsec_stage(item: dict) -> tuple[str,str] | None:
     if not qsec_topic(item):
         return None
+    if qsec_ext_topic(item):
+        return qsec_ext_stage(item)
     title = str(item.get("title") or "").lower()
     detail = str(item.get("description") or "").lower()
     both = title+" "+detail
@@ -2386,6 +2655,16 @@ def qsec_timeline(now: dt.datetime, tracked: dict, incomplete: bool) -> dict:
 
 def qsec_label(stage: tuple[str,str]) -> str:
     k=stage[1]
+    if stage[0]=="qsec_crypto":
+        if k=="anthropic_claim_20261130": return "선행경보·미공개 연구 사본 입수 주장(실제 해독 미확인)"
+        if k=="cirg_formed_20261129": return "독립 암호학 사고 검토 그룹 구성 보도"
+        if k=="kr_expert_recommendation_20261130": return "국내 전문가 대응 권고(정부 확정 정책 아님)"
+        if k.startswith("anthropic_paper_"): return "공식 연구 원문 공개 확인(실제 영향 별도)"
+        if k.startswith("cirg_statement_"): return "CIRG 공식 성명 게시 확인"
+        return "암호분석 후속 검증·권고(실제 피해 별도)"
+    if stage[0]=="qsec_apple": return "애플 양자안전 암호 적용·검증 단계"
+    if k.startswith("stef_"): return "STEF 목표·설립·출자·실제 투자 단계"
+    if stage[0].startswith("qsec_eu_member_"): return "EU 회원국 전환계획·시범사업 발표"
     if k=="quantum_act_proposal_20261125":
         return "EU 양자법안 제안(법률·조달의무 시행 아님)"
     if k=="boe_fsr_quantum_20261126":
@@ -3033,7 +3312,7 @@ def normalize(item: dict) -> dict:
     if quantum_stage:
         out["category"] = QSEC_CATEGORY
         family = quantum_stage[0]
-        out["entity"] = {"qsec_kr":"한국 양자보안","qsec_eu":"EU","qsec_us":"미국 NIST","qsec_uk":"영란은행","qsec_google":"Google","qsec_microsoft":"Microsoft"}.get(family, family.removeprefix("qsec_company_"))
+        out["entity"] = {"qsec_kr":"한국 양자보안","qsec_eu":"EU","qsec_us":"미국 NIST","qsec_uk":"영란은행","qsec_google":"Google","qsec_microsoft":"Microsoft","qsec_crypto":"AI 암호분석·CIRG","qsec_apple":"Apple"}.get(family, "EU 회원국 "+family.removeprefix("qsec_eu_member_") if family.startswith("qsec_eu_member_") else family.removeprefix("qsec_company_"))
         out["official"] = qsec_source(item)[1]
         return out
     out["category"] = detect_category(combined)
@@ -3447,8 +3726,24 @@ def build_alert(events: list[list[dict]], now: dt.datetime, quantum_checkpoint: 
                             lines.append("  "+html.escape(detail))
                         lines.append("• <b>후속 확인</b>: 실제 검수·결과·일정 변경 → 본사업 예산·입찰·낙찰·납품·매출. 계획일 경과만으로 완료 판단 금지.")
                         quantum_timeline_added = True
-                elif stage[0] == "qsec_eu":
-                    lines.append("• <b>구분</b>: 11/25 양자법안 제안; 공공조달 규정은 향후 발효·세부 시행규칙 조건부. 확정 예산·수주 아님")
+                elif stage[0] == "qsec_crypto":
+                    if stage[1]=="anthropic_claim_20261130":
+                        lines.append("• <b>선행경보</b>: 나딤 코베이시 11/30 발언. 사본 입수·프롬프트만으로 발견·24시간/이번 주 공개 예상, RSA와 무관하다는 주장. 공식 논문·독립 검증 전이며 비트코인·이더리움 영향 확정 불가.")
+                    elif stage[1]=="cirg_formed_20261129":
+                        lines.append("• <b>구성</b>: 21명 독립 암호학자 개인 자격, 책임 있는 공개·영향 통지·대응 자문. Anthropic 산하 아님. 그룹 결성은 암호 해독이 아님. cirg.org 성명 추적.")
+                    elif stage[1]=="kr_expert_recommendation_20261130":
+                        lines.append("• <b>권고</b>: 이원태·김승주·곽진 전문가 의견. 암호자산 목록·예비 알고리즘·암호 민첩성·PQC/QKD·범정부 거버넌스 및 금융·통신·핵심 인프라 대응. 의무·예산 확정 아님.")
+                    else:
+                        lines.append("• <b>검증</b>: 논문/성명 공개·영향 알고리즘·현재 배포 시스템·독립 재현·권고·실제 침해를 별도 확인. 공개 자체로 실전 해독 확정 금지.")
+                    lines.append("• <b>과거 연구</b>: 7/28 HAWK·축소형 AES는 운영 시스템 영향 없음. 9/19 RSA-896 연구와 GPU 최대 2048개는 RSA-2048 해독 아님.")
+                elif stage[0] == "qsec_apple":
+                    lines.append("• <b>기준선</b>: 2024 PQ3, 2025 macOS 26 TLS·VPN·SSH·CryptoKit, 2026.5 corecrypto ML-KEM/ML-DSA 구현 검증. 11/30 기술 소개는 신규 배포 아님.")
+                    lines.append("• <b>다음 확인</b>: 새 OS 버전·지원 서버·혼합형 키 교환·기본 설정·전자서명·검증·패치. 모든 통신 안전 또는 외부기업 수주 확정 아님.")
+                elif stage[0] == "qsec_eu" or stage[0].startswith("qsec_eu_member_"):
+                    lines.append("• <b>입법</b>: COM(2026) 965 / 2026/0365(COD), 제21조 특정 NIS2 공공조달 PQC·암호 민첩성 요건은 발효 6개월 후 절차에 적용하는 제안. 예외·대체 전환계획·시행규칙 및 제24조 위임법령 별도.")
+                    lines.append("• <b>로드맵</b>: 2026.12.31 회원국 전환계획·시범 착수 목표, 2030년 말 고위험, 2035년 말 중위험. 기한 경과와 완료 구분.")
+                    if stage[1].startswith("stef_"):
+                        lines.append("• <b>자금</b>: 500억유로 조성 목표(약 73.345조원, 2026.11.30 참고환율 1466.90원/유로); 제23조 지분투자기금 근거 제안. 출자 약정·결성·집행·수혜기업 계약과 구분.")
                 elif stage[0] == "qsec_uk":
                     lines.append("• <b>UK 일정</b>: 2028 목록·계획, 2031 우선 시스템, 2035 기타 시스템 목표. 금융안정보고서 위험평가이지 신규 강제 법률 아님")
                 else:
@@ -3884,6 +4179,9 @@ def main() -> int:
     for row in kr_finance_security_recent_references(now):
         raw.append(row)
     raw.extend(qsec_recent_references(now))
+    raw.extend(qsec_ext_recent_references(now))
+    qsec_research_direct, qsec_research_health = qsec_ext_direct_items(now, errors)
+    raw.extend(qsec_research_direct)
     qsec_direct, qsec_feed_success = qsec_kisa_items(now, errors)
     raw.extend(qsec_direct)
 
@@ -4194,10 +4492,13 @@ def main() -> int:
         "official_snapshot_schema_version": OFFICIAL_SNAPSHOT_SCHEMA_VERSION,
         "openshell_telemetry": openshell_telemetry,
         "quantum_security_timeline": qsec_timeline(now, tracked_stages, qsec_feed_success != len(QSEC_KISA_FEEDS) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
+        "quantum_cryptanalysis_watch": qsec_ext_checkpoint(now, tracked_stages, qsec_research_health, any(v=="source_access_limited" for v in qsec_research_health.values()) or any("양자 암호분석" in e for e in errors) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
         "last_collection": {
             "quantum_kisa_feeds_requested":len(QSEC_KISA_FEEDS),
             "quantum_kisa_feeds_succeeded":qsec_feed_success,
             "quantum_kisa_items":len(qsec_direct),
+            "quantum_research_direct_status":qsec_research_health,
+            "quantum_research_direct_items":len(qsec_research_direct),
             "raw_items":len(raw),
             "material_items":len(current),
             "new_articles":len(new_items),
