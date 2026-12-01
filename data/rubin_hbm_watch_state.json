@@ -1,9 +1,10 @@
 {
-  "updated_at_kst": "2026-12-01T08:47:55+09:00",
+  "updated_at_kst": "2026-12-01T12:23:35+09:00",
   "seen_ids": [
     "00315ac822df3f19f0f17bfd",
     "00c1b5afae079534fa6aa588",
     "01899de42b17bb25951592cf",
+    "02e2c98376afc6af97a0a5b5",
     "0477059e619a2672dbae4b30",
     "0527753197df20c2d33ac829",
     "06a59b34b1c9e4bb0d3987bd",
@@ -99,6 +100,7 @@
     "4a94d2be7668e2271bd7f262",
     "4b73bb88fb40e3828bb21a66",
     "4b8c3d29872054d9955cd52b",
+    "4d2782305d25b8d0cb92de3e",
     "4d6b3e75273924248c11b1c1",
     "4fd59213aa7de1f7635a0801",
     "4fe97fd15d2908c836b720ee",
@@ -225,6 +227,7 @@
     "a82c6c85d1949030b70c1a3b",
     "aa0285bd4d722170d864937a",
     "abbb78fba9f03297b168dcac",
+    "ac679b7dd8832fede6a65cbb",
     "acabf9af20c5af46cb7cdbd1",
     "ad831c0a9b75057895ffb73a",
     "adca27d662f4cb51e531edfd",
@@ -372,13 +375,11 @@
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1330.89,
-    "date": "2026-11-30 일일 기준 · ECB/Frankfurter · 조회 2026-12-01 08:48 KST · 보조 API 2026-11-30 · 차이 0.25% · 일중 기준시각 차이 가능",
+    "date": "2026-11-30 일일 기준 · ECB/Frankfurter · 조회 2026-12-01 12:23 KST · 보조 API 2026-12-01 · 차이 0.25% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
-  "errors": [
-    "원문 URL 확인 실패: Chosunbiz | KB Securities sees memory shortage worsening in 2027 as HBM prices rise - Chosunbiz"
-  ],
+  "errors": [],
   "ai_component_leadtime": {
     "as_of": "2026-11-23",
     "source": "https://insights.trendforce.com/p/weekly-radar-011",
@@ -510,7 +511,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-01T08:48:16+09:00",
+    "last_checked_at_kst": "2026-12-01T12:23:52+09:00",
     "candidate_count": 7,
     "source_health": {
       "rss_success_count": 10,
@@ -520,8 +521,8 @@
       "weekly_011_publisher": {
         "status": "verified_public_summary",
         "url": "https://insights.trendforce.com/p/weekly-radar-011",
-        "checked_at_kst": "2026-12-01T08:48:16+09:00",
-        "last_verified_at_kst": "2026-12-01T08:48:16+09:00"
+        "checked_at_kst": "2026-12-01T12:23:52+09:00",
+        "last_verified_at_kst": "2026-12-01T12:23:52+09:00"
       }
     },
     "latest_weekly_issue": {
@@ -911,14 +912,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-01T08:48:16+09:00",
+        "last_checked_at_kst": "2026-12-01T12:23:52+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-01T08:49:06+09:00",
+    "checked_at_kst": "2026-12-01T12:24:41+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-01T06:39:34+09:00",
@@ -994,7 +995,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-01",
-    "last_checked_at_kst": "2026-12-01T08:48:52+09:00",
+    "last_checked_at_kst": "2026-12-01T12:24:28+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1053,7 +1054,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-01T08:48:52+09:00",
+        "checked_at_kst": "2026-12-01T12:24:28+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1131,7 +1132,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-01",
-    "last_checked_at_kst": "2026-12-01T08:48:57+09:00",
+    "last_checked_at_kst": "2026-12-01T12:24:33+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1175,7 +1176,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-01T08:48:59+09:00",
+    "last_checked_at_kst": "2026-12-01T12:24:35+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1299,7 +1300,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-01T08:48:59+09:00",
+      "checked_at_kst": "2026-12-01T12:24:35+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1739,7 +1740,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-01T08:48:50+09:00",
+    "checked_at_kst": "2026-12-01T12:24:27+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
