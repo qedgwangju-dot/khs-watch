@@ -65,10 +65,13 @@ for title_, body_, reason_ in (
     ("올해 수상한 이 펀드", "운용사의 상품은 베스트펀드로 선정됐다.", "fund_award_profile"),
     ("5900원 메뉴 판매량 경쟁", "이 회사는 신메뉴인 도시락의 판매량을 발표했다.", "retail_menu_sales_without_issuer_results"),
     ("[창업멘토링] 새 기업 이야기", "회사는 이번 프로그램 4기에 참여했다.", "startup_mentoring_profile"),
+    ("[경제논단] 수출 기록, 성장 도약대", "경제 성과를 투자와 연결할 때 다음 성장을 뒷받침할 것이다.", "opinion_recap_without_new_market_event"),
+    ("총리 실각 임박? 차기 연정 구상", "그가 총리에 오르면 정책에 변화가 생길 수 있다.", "conditional_political_profile"),
 ):
     assert market.assess(title_, body_)["reason"] == reason_
 assert not market.publicity_without_business_change("분기 실적 발표, 5900원 메뉴 판매량도 증가", "신메뉴 도시락의 판매가 증가했고 부문 매출도 늘었다.")
 assert not market.publicity_without_business_change("작년 수상한 펀드 환매 중단", "이 상품은 펀드대상을 받았다.")
+assert not market.publicity_without_business_change("총리 실각 임박? 별도로 원유 수출 동결", "차기 총리에 오르면 풀릴 수도 있다.")
 dc_title = "태안에 AI 데이터센터 추진"
 dc = "태안군은 1일 군청에서 가상클라우드, 미래전력 등 3개 기업과 180㎿ 규모 데이터센터 투자 업무협약을 체결했다. 건축비는 2조4천억원이다."
 dc_key = key(dc_title, dc)

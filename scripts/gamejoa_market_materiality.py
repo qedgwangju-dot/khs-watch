@@ -3987,6 +3987,14 @@ def publicity_without_business_change(title: str, body: str) -> str:
             and re.search(r"(?:클럽|프로그램).{0,16}(?:기|과정)에\s*참여|멘토링과\s*투자\s*검토", body)
             and not re.search(r"(?:투자\s*유치|공급\s*계약|조달)\s*(?:완료|성공|체결)|(?:억\s*원.{0,20}유치했)", body)):
         return "startup_mentoring_profile"
+    if (re.match(r"^\[[^\]]*(?:논단|사설|기고|칼럼)\]", title)
+            and re.search(r"도약대|발판으로\s*삼|새\s*도약의\s*기회", title)
+            and re.search(r"해야\s*(?:한다|할)|할\s*때|뒷받침할\s*것", body)):
+        return "opinion_recap_without_new_market_event"
+    if (re.search(r"실각\s*임박\?|총리\s*될까|연정\s*성사될까", title)
+            and re.search(r"총리에\s*오르면|집권할\s*경우|정권을\s*잡으면", body)
+            and not re.search(r"가결|타결|서명|동결|봉쇄|합의\s*(?:체결|발표)|연정\s*출범|총리\s*선출", title)):
+        return "conditional_political_profile"
     return ""
 
 
