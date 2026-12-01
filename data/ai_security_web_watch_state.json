@@ -13,7 +13,7 @@
     "google_news_rate_limit_429": 0,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 82,
+    "raw_items": 74,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": false
@@ -212,16 +212,6 @@
       "title": "Anthropic Research: alignment assessment cybersecurity incidents",
       "url": "https://www.anthropic.com/research/alignment-assessment-cybersecurity-incidents",
       "vendor": "Anthropic"
-    },
-    "5e2d0361473b181f4ff30100": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-27T10:26:53.288772+00:00",
-      "published_at": "2026-10-27T10:03:02+00:00",
-      "severity": 2,
-      "source": "Fortune India",
-      "title": "PHP2Shell shows how AI is shrinking the window for Indian enterprises to respond to cyber threats - Fortune India",
-      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxORTh5TEZWdll1RkVMSjJzenU0eFJOTmhLOXRpZi1yWWpHSEtfNDVaMXA1bkRkYVFJYXNUWXNISTRqdFZQZmZGSkJ2dFk5b1MzRG0tUy11dmNobUpNSFRkdFBTZmlBOGtWNmZkOU1UM0VnZnFmYWMxUkRkTFNmTUppQUYzbGUyZ0xqd3V5SWU0VXc4ai1CMXE0Z1BSUjh6dEI2Rzgwa2h6anJjd2lXcmlXaUY1QVRLdzhtZm9oSHVlNGlIRVVPZFZFY2VEMUtvSjVZemVMaUNsWE51dnZV0gHqAUFVX3lxTE80WHNpRThUYkNZYi1CbmdEaHA2cDhDdmVkM01kMTZVWG1fY2U0UG9qMXdoX1NjVEFVdnNGMnV4QWRjcVpFNVNadjRmMGVWcUpjX3g5ZkpLSE9DUDBpMWRiMUF6SVZoM3dvT2RqajhxQVBPNG5TWU1DX1RVaDltdUg2ZWc3akpZTkh4clpzcnpsTFRZTmtrR1hWNUtlM2RRT25PVHFnVWVPbVhQcWdSZnAtMGNzQlRnam5qajhpS1VUME5YRFVoQzBmcUpMWWY1Ylk0Vl9iZHpJZGNXbU9uRDVZZ1FXaGxMemM3UQ?oc=5",
-      "vendor": "PHP 재단"
     },
     "6544dfc8526a45d21833942f": {
       "category": "평가 인식·모니터 회피",
@@ -592,5 +582,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-01T19:23:29+09:00"
+  "updated_at_kst": "2026-12-01T19:53:00+09:00"
 }
