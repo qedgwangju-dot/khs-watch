@@ -95,6 +95,8 @@ jobs:
                   dates.append(dt.datetime.fromisoformat(entry["delivered_at_kst"]).astimezone(now.tzinfo).date().isoformat())
           if max(dates)>=now.date().isoformat():
               result(False,"none","KST date already delivered")
+          elif state.get("delivery_attempts",{}).get(now.date().isoformat(),{}).get("status") in ("unconfirmed","confirmed"):
+              result(False,"none","delivery attempt held; no automatic resend without verified rejection")
           else:
               result(True,"live","scheduled or heartbeat recovery; source and duplicate gates still required")
           PY
@@ -140,10 +142,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Refresh code and confirmed state after queue wait
         run: |
-          git fetch origin main
+          git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git reset --hard origin/main
           # 다른 워크플로의 상태파일 커밋은 허용하되, 샘플 트리거 이후
           # 이 경보의 코드·검증·일정 파일이 변경된 경우에만 송신 차단.
@@ -190,39 +192,63 @@ jobs:
           echo "차트 PNG와 한글 위험 판정 생성 성공 / Telegram 미전송" >> "$GITHUB_STEP_SUMMARY"
           cat out/korea_credit_spread_watch_alert.html >> "$GITHUB_STEP_SUMMARY"
           file out/korea_credit_spread_watch_chart.png >> "$GITHUB_STEP_SUMMARY"
+      - name: Reserve uncertain delivery before Telegram request
+        id: reserve_delivery
+        if: env.DRY_RUN != 'true' && hashFiles('out/korea_credit_spread_watch_pending.json') != '' && hashFiles('out/korea_credit_spread_watch_chart.png') != ''
+        run: |
+          set -euo pipefail
+          git config user.name "korea-credit-spread-watch[bot]"
+          git config user.email "korea-credit-spread-watch[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4; do
+            git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+            git reset --hard origin/main
+            python scripts/korea_credit_spread_watch.py --reserve
+            git add data/korea_credit_spread_watch_state.json
+            if git diff --cached --quiet; then
+              echo "credit_delivery_reservation_persisted=true existing=true"
+              exit 0
+            fi
+            git commit -m "Reserve unconfirmed Korea credit report delivery attempt"
+            if git push origin HEAD:main; then
+              echo "credit_delivery_reservation_persisted=true"
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "전송 예약의 원격 저장 미확인: Telegram 송신 금지" >&2
+          exit 1
       - name: Send one verified Korean risk-chart photo with caption to Telegram
-        if: env.DRY_RUN != 'true' && hashFiles('out/korea_credit_spread_watch_alert.html') != '' && hashFiles('out/korea_credit_spread_watch_chart.png') != ''
+        if: env.DRY_RUN != 'true' && steps.reserve_delivery.conclusion == 'success' && hashFiles('out/korea_credit_spread_watch_alert.html') != '' && hashFiles('out/korea_credit_spread_watch_chart.png') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
           FORMAT_SAMPLE_SEND: ${{ env.FORMAT_SAMPLE_SEND }}
         run: python scripts/korea_credit_spread_watch.py --send
-      - name: Persist daily report and alert state only after Telegram acknowledgement
-        if: success() && env.DRY_RUN != 'true' && env.FORMAT_SAMPLE_SEND != 'true' && hashFiles('out/korea_credit_spread_watch_confirmed.json') != ''
+      - name: Persist verified delivery resolution without resending
+        # 명시적 거절도 상태에 남겨 다음 회차가 안전하게 재시도하도록 한다.
+        if: ${{ !cancelled() && env.DRY_RUN != 'true' && hashFiles('out/korea_credit_spread_watch_delivery_resolution.json') != '' }}
         run: |
-          set -e
-          test -f out/korea_credit_spread_watch_pending.json
-          cp out/korea_credit_spread_watch_pending.json /tmp/korea_credit_spread_watch_pending.json
+          set -euo pipefail
+          cp out/korea_credit_spread_watch_delivery_resolution.json /tmp/korea_credit_spread_delivery_resolution.json
           git config user.name "korea-credit-spread-watch[bot]"
           git config user.email "korea-credit-spread-watch[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4; do
-            git fetch origin main
+            git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
             git reset --hard origin/main
-            mkdir -p data
-            cp /tmp/korea_credit_spread_watch_pending.json data/korea_credit_spread_watch_state.json
+            python scripts/korea_credit_spread_watch.py --apply-resolution /tmp/korea_credit_spread_delivery_resolution.json
             git add data/korea_credit_spread_watch_state.json
             if git diff --cached --quiet; then
-              echo "Korea credit spread alert state unchanged"
+              echo "credit_delivery_resolution_persisted=true existing=true"
               exit 0
             fi
-            git commit -m "Save confirmed Korea credit spread alert state"
+            git commit -m "Save verified Korea credit report delivery resolution"
             if git push origin HEAD:main; then
-              echo "credit_spread_state_persisted=true"
+              echo "credit_delivery_resolution_persisted=true"
               exit 0
             fi
             sleep $((attempt * 3))
           done
-          echo "텔레그램 전송은 확인됐으나 상태 저장이 실패했습니다. 다음 실행 전에 복구 필요." >&2
+          echo "전송 결과 상태 저장 실패: 미확인 예약 유지, 자동 중복 전송 금지" >&2
           exit 1
       - name: Save verified latest official rates even when no alert was triggered
         # 코드 수정 검증도 실제 ECOS 자료 검증 성공 시 비발송 현황 기록은 갱신한다.
@@ -234,7 +260,7 @@ jobs:
           git config user.name "korea-credit-spread-watch[bot]"
           git config user.email "korea-credit-spread-watch[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4; do
-            git fetch origin main
+            git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
             git reset --hard origin/main
             mkdir -p data
             cp /tmp/korea_credit_spread_health_verified.json data/korea_credit_spread_watch_health.json
@@ -269,5 +295,6 @@ jobs:
             out/korea_credit_spread_watch_chart.png
             out/korea_credit_spread_watch_pending.json
             out/korea_credit_spread_watch_confirmed.json
+            out/korea_credit_spread_watch_delivery_resolution.json
           if-no-files-found: ignore
           retention-days: 14

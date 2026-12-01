@@ -325,7 +325,7 @@ class CreditWatchTests(unittest.TestCase):
                         "TELEGRAM_CHAT_ID":"-1234567","FORMAT_SAMPLE_SEND":"false"}):
                 with patch.object(c,"ALERT",alert),patch.object(c,"CHART",chart),patch.object(c,"PENDING",statefile),patch.object(c,"ACK",ack):
                     with patch.object(c,"telegram",side_effect=fake):
-                        c.send(dt.datetime(2026,11,16,7,1,tzinfo=ZoneInfo("Asia/Seoul")))
+                        c.send(dt.datetime(2026,11,16,7,1,tzinfo=ZoneInfo("Asia/Seoul")),require_reservation=False)
             done=__import__("json").loads(statefile.read_text(encoding="utf-8"))
             self.assertNotIn("_pending_message_kind",done)
             self.assertNotIn("_pending_daily_due",done)
@@ -456,7 +456,7 @@ class CreditWatchTests(unittest.TestCase):
                 with patch.object(c,"ALERT",alert),patch.object(c,"CHART",chart),patch.object(c,"ACK",ack),patch.object(c,"PENDING",statefile):
                     with patch.object(c,"telegram",side_effect=bad):
                         with self.assertRaisesRegex(RuntimeError,"사진 실제 첨부 확인 실패"):
-                            c.send(now)
+                            c.send(now,require_reservation=False)
             self.assertFalse(ack.exists())
             self.assertNotIn("last_delivery_receipt",__import__("json").loads(statefile.read_text()))
 
@@ -664,6 +664,119 @@ class CreditWatchTests(unittest.TestCase):
         self.assertIn("needs: [admission, offline-tests]",workflow)
         self.assertIn("needs.admission.outputs.mode == 'live'",workflow)
         self.assertIn("dt.date(2026,12,1)",workflow)
+
+    def _guarded_delivery_case(self,outcome):
+        import json
+        from contextlib import ExitStack
+        z=ZoneInfo("Asia/Seoul")
+        now=dt.datetime(2026,11,30,7,10,tzinfo=z)
+        rows=year_sample(dt.date(2026,11,27))
+        state={"notified_rank":2,"last_daily_report_date":"20261126",
+               "last_sent_kst_date":"2026-11-27",
+               "last_delivery_receipt":{"status":"confirmed","message_id":509,
+                   "delivered_at_kst":"2026-11-27T07:03:00+09:00"}}
+        action=c.decide(rows,state)
+        kind,due=c.morning_delivery_plan(rows,state,action,now)
+        self.assertEqual((kind,due),("daily",True))
+        pending=c.pending_delivery_state(state,action,rows[-1],now,kind,due)
+        message="<b>국내 신용금리 일일 보고</b>"
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)
+            with ExitStack() as stack:
+                for name in ("STATE","ALERT","CHART","PENDING","ACK","RESOLUTION"):
+                    stack.enter_context(patch.object(c,name,root/(name.lower()+".dat")))
+                stack.enter_context(patch.dict(c.os.environ,{"TELEGRAM_BOT_TOKEN":"TESTONLY",
+                    "TELEGRAM_CHAT_ID":"-1234567","FORMAT_SAMPLE_SEND":"false",
+                    "GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1"}))
+                c.STATE.write_text(json.dumps(state),encoding="utf-8")
+                c.PENDING.write_text(json.dumps(pending),encoding="utf-8")
+                c.ALERT.write_text(message,encoding="utf-8")
+                c.CHART.write_bytes(b"\x89PNG\r\n\x1a\n"+b"img"*90)
+                with patch.object(c,"telegram",side_effect=AssertionError("premature Telegram call")):
+                    with self.assertRaisesRegex(RuntimeError,"전송 예약 없음"):
+                        c.send(now)
+                c.reserve_delivery(now)
+                reserved=json.loads(c.STATE.read_text())
+                entry=reserved["delivery_attempts"]["2026-11-30"]
+                self.assertEqual(entry["status"],"unconfirmed")
+                self.assertEqual(reserved["last_delivery_receipt"],state["last_delivery_receipt"])
+                c.reserve_delivery(now)
+                with patch.dict(c.os.environ,{"GITHUB_RUN_ATTEMPT":"2"}):
+                    with self.assertRaisesRegex(RuntimeError,"자동 재전송 금지"):
+                        c.reserve_delivery(now)
+                self.assertEqual(c.morning_delivery_plan(rows,reserved,action,now),(None,False))
+                photo_calls=[]
+                def fake(url,params=None,photo=None):
+                    if url.endswith("/getMe"): return {"ok":True,"result":{"username":c.BOT}}
+                    if url.endswith("/sendPhoto"):
+                        photo_calls.append(1)
+                        if outcome=="unknown": raise TimeoutError("unknown delivery")
+                        if outcome=="rejected": return {"ok":False,"error_code":429}
+                        return {"ok":True,"result":{"message_id":510,"caption":c.telegram_plaintext(message),
+                                   "chat":{"id":-1234567},"photo":[{"file_id":"photo"}]}}
+                    raise AssertionError("unexpected Telegram call")
+                with patch.object(c,"telegram",side_effect=fake):
+                    if outcome=="confirmed": c.send(now)
+                    elif outcome=="rejected":
+                        with self.assertRaises(c.TelegramRejected): c.send(now)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError,"결과 미확인"): c.send(now)
+                self.assertEqual(len(photo_calls),1)
+                if outcome=="unknown":
+                    self.assertFalse(c.ACK.exists())
+                    self.assertFalse(c.RESOLUTION.exists())
+                    current=json.loads(c.STATE.read_text())
+                    self.assertEqual(current["delivery_attempts"]["2026-11-30"]["status"],"unconfirmed")
+                    tomorrow=dt.datetime(2026,12,1,7,0,tzinfo=z)
+                    self.assertEqual(c.morning_delivery_plan(rows,current,action,tomorrow),(None,False))
+                    newer=year_sample(dt.date(2026,11,30))
+                    self.assertEqual(c.morning_delivery_plan(newer,current,c.decide(newer,current),tomorrow),("daily",True))
+                else:
+                    self.assertTrue(c.RESOLUTION.exists())
+                    with patch.object(c,"telegram",side_effect=AssertionError("state only")):
+                        c.apply_delivery_resolution(c.RESOLUTION)
+                        c.apply_delivery_resolution(c.RESOLUTION)
+                    current=json.loads(c.STATE.read_text())
+                    self.assertEqual(current["delivery_attempts"]["2026-11-30"]["status"],outcome)
+                    if outcome=="confirmed":
+                        self.assertTrue(c.ACK.exists())
+                        self.assertEqual(current["last_sent_kst_date"],"2026-11-30")
+                        self.assertEqual(current["last_delivery_receipt"]["message_id"],510)
+                        self.assertTrue(current["last_delivery_receipt"]["chat_match_verified"])
+                        self.assertEqual(c.morning_delivery_plan(rows,current,action,now),(None,False))
+                    else:
+                        self.assertFalse(c.ACK.exists())
+                        self.assertEqual(current["last_delivery_receipt"],state["last_delivery_receipt"])
+                        self.assertEqual(c.morning_delivery_plan(rows,current,action,now),("daily",True))
+
+    def test_reserved_delivery_confirmed_then_idempotent_state_save(self):
+        self._guarded_delivery_case("confirmed")
+
+    def test_ambiguous_delivery_is_durable_and_not_automatically_retried(self):
+        self._guarded_delivery_case("unknown")
+
+    def test_explicit_telegram_rejection_preserves_success_and_allows_retry(self):
+        self._guarded_delivery_case("rejected")
+
+    def test_recovery_uses_previous_official_day_even_when_current_day_has_new_quotes(self):
+        rows=year_sample(dt.date(2026,11,30))
+        values={k:{r["date"]:r["rates"][k] for r in rows} for k in c.KINDS}
+        del values["cd"]["20261130"]
+        now=dt.datetime(2026,11,30,16,23,tzinfo=ZoneInfo("Asia/Seoul"))
+        filtered=c.prior_report_rates(values,now)
+        aligned=c.aligned(filtered,now)
+        self.assertEqual(aligned[-1]["date"],"20261127")
+        self.assertTrue(all("20261130" not in x for x in filtered.values()))
+
+    def test_live_workflow_reserves_before_send_and_persists_result_after_failure(self):
+        path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"
+        workflow=path.read_text(encoding="utf-8")
+        self.assertLess(workflow.index("Reserve uncertain delivery before Telegram request"),
+                        workflow.index("Send one verified Korean risk-chart photo"))
+        self.assertIn("steps.reserve_delivery.conclusion == 'success'",workflow)
+        self.assertIn("--apply-resolution",workflow)
+        self.assertIn("korea_credit_spread_watch_delivery_resolution.json",workflow)
+        self.assertIn("!cancelled()",workflow)
 
     def test_utc_cron_mapping_and_health_persistence_declared(self):
         path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"

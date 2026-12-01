@@ -23,6 +23,7 @@ ALERT=pathlib.Path("out/korea_credit_spread_watch_alert.html")
 CHART=pathlib.Path("out/korea_credit_spread_watch_chart.png")
 PENDING=pathlib.Path("out/korea_credit_spread_watch_pending.json")
 ACK=pathlib.Path("out/korea_credit_spread_watch_confirmed.json")
+RESOLUTION=pathlib.Path("out/korea_credit_spread_watch_delivery_resolution.json")
 STATUS=pathlib.Path("out/korea_credit_spread_watch_status.md")
 HEALTH=pathlib.Path("data/korea_credit_spread_watch_health.json")
 HEALTH_PENDING=pathlib.Path("out/korea_credit_spread_watch_health_pending.json")
@@ -256,11 +257,144 @@ def report_delivery_window(now):
     kst=now.astimezone(ZoneInfo("Asia/Seoul"))
     return kst.weekday()<5 and 7<=kst.hour<18
 
+def state_digest(state):
+    return hashlib.sha256(json.dumps(state,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def load_delivery_state():
+    if not STATE.is_file():
+        raise RuntimeError("확정 발송 상태 파일 없음: 중복 방지 확인 불가")
+    state=json.loads(STATE.read_text(encoding="utf-8"))
+    if not isinstance(state,dict): raise ValueError("발송 상태 파일 형식 이상")
+    return state
+
+def delivery_attempts(state):
+    attempts=state.get("delivery_attempts",{})
+    if not isinstance(attempts,dict):
+        raise ValueError("전송 시도 기록 형식 이상")
+    for day,entry in attempts.items():
+        if not isinstance(day,str) or not isinstance(entry,dict) or entry.get("status") not in ("unconfirmed","confirmed","rejected"):
+            raise ValueError("전송 시도 기록 상태 이상")
+    return attempts
+
+def blocked_attempt(state,day,official_date):
+    # 미확인은 실제 전송됐을 가능성이 있으므로 같은 보고일 또는 같은 원자료를 재전송하지 않음.
+    return any(e["status"] in ("unconfirmed","confirmed") and
+               (d==day or e.get("official_date")==official_date)
+               for d,e in delivery_attempts(state).items())
+
+def prior_report_rates(values,now):
+    # 오후 복구 시 당일 일부/전체 금리가 먼저 공표되어도 전일 보고에 혼입 금지.
+    if not report_delivery_window(now): return values
+    cutoff=now.astimezone(ZoneInfo("Asia/Seoul")).date().strftime("%Y%m%d")
+    return {k:{d:v for d,v in series.items() if d<cutoff} for k,series in values.items()}
+
+def run_identity():
+    return {"run_id":os.environ.get("GITHUB_RUN_ID","local"),
+            "run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT","1")}
+
+def message_hashes():
+    message=ALERT.read_text(encoding="utf-8").strip()
+    photo=CHART.read_bytes()
+    if not message or len(telegram_plaintext(message))>1024:
+        raise ValueError("Telegram 사진 설명 형식 이상")
+    if not photo.startswith(b"\x89PNG\r\n\x1a\n") or not 100<len(photo)<=9_000_000:
+        raise ValueError("차트 PNG 포맷·크기 이상")
+    return message,photo,{"message_sha256":hashlib.sha256(message.encode()).hexdigest(),
+                          "chart_sha256":hashlib.sha256(photo).hexdigest()}
+
+def reserve_delivery(now):
+    """API 요청 전에 미확인 기록을 기존 상태에 원자적으로 저장할 준비.
+    워크플로는 이 변경을 원격 main에 성공적으로 저장한 뒤에만 --send를 실행."""
+    state=load_delivery_state()
+    pending=json.loads(PENDING.read_text(encoding="utf-8"))
+    day=delivery_kst_date(now)
+    source=pending.get("_pending_official_date")
+    if not report_delivery_window(now) or pending.get("last_sent_kst_date")!=day:
+        raise RuntimeError("전송 예약 시간 또는 날짜 불일치")
+    if not isinstance(source,str) or not re.fullmatch(r"\d{8}",source) or source>=day.replace("-",""):
+        raise RuntimeError("전송 예약 원자료 기준일 오류")
+    if last_delivery_kst_date(state)>=day:
+        raise RuntimeError("이미 성공한 보고일: 예약 차단")
+    if str(state.get("last_daily_report_date") or "")>=source:
+        raise RuntimeError("이미 보고한 공식 기준일: 예약 차단")
+    _,_,hashes=message_hashes()
+    identity=run_identity()
+    attempts=dict(delivery_attempts(state))
+    existing=attempts.get(day)
+    # 동일 실행의 git push 응답이 불명확한 경우에만 동일 예약의 저장을 재확인.
+    # 새로운 run_attempt는 미확인 전송을 승계하지 않는다.
+    if existing and existing.get("status")=="unconfirmed" and all(
+            existing.get(k)==v for k,v in dict(identity,official_date=source,**hashes).items()):
+        print("credit_delivery_reservation=already_reserved_for_this_run")
+        return
+    if blocked_attempt(state,day,source):
+        raise RuntimeError("미확인 또는 확인된 전송 시도가 있음: 자동 재전송 금지")
+    if pending.get("_pending_base_digest")!=state_digest(state):
+        raise RuntimeError("보고 생성 이후 발송 상태 변경: 최신 자료로 다시 판정 필요")
+    attempts[day]=dict(identity,official_date=source,status="unconfirmed",
+        reserved_at_kst=now.isoformat(timespec="seconds"),**hashes)
+    state["delivery_attempts"]=attempts
+    STATE.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print("credit_delivery_reservation=unconfirmed source="+source+" report_date="+day)
+
+def checked_reservation(now,pending,hashes):
+    state=load_delivery_state()
+    day=delivery_kst_date(now)
+    entry=delivery_attempts(state).get(day)
+    expect=dict(run_identity(),official_date=pending.get("_pending_official_date"),**hashes)
+    if not entry or entry.get("status")!="unconfirmed" or any(entry.get(k)!=v for k,v in expect.items()):
+        raise RuntimeError("원격 상태에 검증된 현재 실행의 전송 예약 없음")
+    if last_delivery_kst_date(state)>=day:
+        raise RuntimeError("이미 성공한 보고일: 전송 금지")
+    return state,entry
+
+def write_delivery_resolution(reserved,now,status,reason="",receipt=None,pending=None):
+    day=delivery_kst_date(now)
+    old=delivery_attempts(reserved).get(day)
+    if not old or old["status"]!="unconfirmed": raise RuntimeError("전송 예약 상태 불일치")
+    attempts=dict(delivery_attempts(reserved))
+    entry=dict(old,status=status,resolved_at_kst=now.isoformat(timespec="seconds"))
+    if status=="confirmed":
+        if not receipt or not receipt.get("photo_verified") or not receipt.get("chat_match_verified"):
+            raise RuntimeError("사진·수신처 확인 영수증 없음")
+        entry["message_id"]=receipt["message_id"]
+        target=dict(pending)
+    elif status=="rejected":
+        entry["reason"]=reason
+        target=dict(reserved) # 이전 발송 성공 기록을 그대로 보존
+    else: raise ValueError("확정 가능한 전송 결과 아님")
+    attempts[day]=entry
+    target["delivery_attempts"]=attempts
+    RESOLUTION.write_text(json.dumps({"expected":state_digest(reserved),"state":target},
+         ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    return target
+
+def apply_delivery_resolution(path):
+    """상태 저장만 재시도한다. Telegram API 호출 없음."""
+    current=load_delivery_state()
+    result=json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    target=result["state"]
+    if state_digest(current)==state_digest(target):
+        print("credit_delivery_resolution=already_persisted")
+        return
+    if state_digest(current)!=result["expected"]:
+        raise RuntimeError("전송 예약 이후 상태가 달라짐: 덮어쓰기 금지")
+    STATE.write_text(json.dumps(target,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print("credit_delivery_resolution=ready_to_persist")
+
+class TelegramRejected(RuntimeError):
+    """Telegram이 요청을 명시적으로 거절한 경우에만 사용."""
+    pass
+
 def morning_delivery_plan(rows,state,decision,now):
     """오전 보고 및 당일 미발송 복구. 항상 오늘 이전의 공식 기준일만 사용."""
     if not report_delivery_window(now):
         return None,False
     if rows[-1]["date"]>=now.astimezone(ZoneInfo("Asia/Seoul")).date().strftime("%Y%m%d"):
+        return None,False
+    if str(state.get("last_daily_report_date") or "")>=rows[-1]["date"]:
+        return None,False
+    if blocked_attempt(state,delivery_kst_date(now),rows[-1]["date"]):
         return None,False
     return delivery_plan(rows,state,decision,now)
 
@@ -279,6 +413,8 @@ def pending_delivery_state(state,decision,latest,now,kind,daily_due):
     new["last_sent_kst_date"]=delivery_kst_date(now)
     new["_pending_message_kind"]=kind
     new["_pending_daily_due"]=daily_due
+    new["_pending_official_date"]=latest["date"]
+    new["_pending_base_digest"]=state_digest(state)
     return new
 
 def signed(v):
@@ -657,9 +793,15 @@ def telegram(url,params=None,photo=None):
         with urllib.request.urlopen(req,timeout=35) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Telegram HTTP {exc.code} (인증정보 비공개)") from None
-    except urllib.error.URLError as exc:
-        raise RuntimeError("Telegram 연결 실패: "+type(exc).__name__) from None
+        # 명시적인 Bot API 거절만 안전한 재시도 대상으로 분류. 5xx/시간초과는 미확인.
+        if photo is not None and exc.code in (400,401,403,404,409,429):
+            try: body=json.loads(exc.read().decode("utf-8"))
+            except Exception: body={}
+            if isinstance(body,dict) and body.get("ok") is False and body.get("error_code")==exc.code:
+                raise TelegramRejected(f"Telegram 명시적 요청 거절 HTTP {exc.code}") from None
+        raise RuntimeError(f"Telegram HTTP {exc.code} (응답 미확인·인증정보 비공개)") from None
+    except (urllib.error.URLError,TimeoutError,ConnectionError,ValueError) as exc:
+        raise RuntimeError("Telegram 연결/응답 미확인: "+type(exc).__name__) from None
 
 def verify_telegram_route():
     """실제 메시지를 보내지 않고 현재 봇·수신대화방 권한을 재확인한다."""
@@ -678,10 +820,9 @@ def verify_telegram_route():
         raise RuntimeError("Telegram 수신 대화방 ID 불일치")
     print(f"telegram_route_verified=true bot=@{got} destination_accessible=true no_message_sent=true")
 
-def send(now):
+def send(now,require_reservation=True):
     token=os.environ.get("TELEGRAM_BOT_TOKEN","").strip()
     chat=os.environ.get("TELEGRAM_CHAT_ID","").strip()
-    if not token or not chat: raise RuntimeError("기존 GLOBAL_RATES 텔레그램 보안 설정 누락")
     sample=os.environ.get("FORMAT_SAMPLE_SEND","").strip().lower()=="true"
     if not ALERT.exists() or (not sample and not PENDING.exists()):
         raise RuntimeError("검증된 신규 경보 또는 정기 보고 없음")
@@ -696,21 +837,46 @@ def send(now):
             raise RuntimeError("자정 경과로 발송 예정일 변경: 재조회 후 재판정 필요")
         if not report_delivery_window(now):
             raise RuntimeError("한국시간 07:00~17:59 보고·당일 복구 시간대 아님: 전송 차단")
-    who=telegram(f"https://api.telegram.org/bot{token}/getMe")
-    got=str((who.get("result") or {}).get("username") or "")
-    if who.get("ok") is not True or got.lower()!=BOT.lower():
-        raise RuntimeError(f"잘못된 텔레그램 봇: expected @{BOT} got @{got or 'unknown'}")
-    message=ALERT.read_text(encoding="utf-8").strip()
-    if not message or len(telegram_plaintext(message))>1024:
-        raise ValueError("Telegram 사진 설명 1024자 초과 또는 내용 오류")
-    if not CHART.exists(): raise RuntimeError("한글 추세 차트 PNG가 없어 전송 중단")
-    photo=CHART.read_bytes()
-    if not photo.startswith(b"\x89PNG\r\n\x1a\n") or not 100<len(photo)<=9_000_000:
-        raise ValueError("차트 PNG 포맷·크기 이상")
-    expected_text=telegram_plaintext(message)
-    reply=telegram(f"https://api.telegram.org/bot{token}/sendPhoto",
-                   {"chat_id":chat,"caption":message,"parse_mode":"HTML",
-                    "show_caption_above_media":"true"},photo=photo)
+    message,photo,hashes=message_hashes()
+    reserved=None
+    if not sample and require_reservation:
+        reserved,_=checked_reservation(now,pending,hashes)
+    # 이 블록은 sendPhoto 요청 전임이 확실하므로 실패 시 재시도 가능.
+    try:
+        if not token or not chat: raise RuntimeError("기존 GLOBAL_RATES 텔레그램 보안 설정 누락")
+        who=telegram(f"https://api.telegram.org/bot{token}/getMe")
+        got=str((who.get("result") or {}).get("username") or "")
+        if who.get("ok") is not True or got.lower()!=BOT.lower():
+            raise RuntimeError("잘못된 텔레그램 봇")
+        if re.fullmatch(r"-?\d+",chat):
+            expected_chat_id=int(chat)
+        elif chat.startswith("@"):
+            response=telegram(f"https://api.telegram.org/bot{token}/getChat",{"chat_id":chat})
+            target=response.get("result") or {}
+            if response.get("ok") is not True or not isinstance(target.get("id"),int) or str(target.get("username","")).lower()!=chat[1:].lower():
+                raise RuntimeError("Telegram 사용자명 수신처 검증 실패")
+            expected_chat_id=target["id"]
+        else:
+            raise RuntimeError("Telegram 수신처 형식 미지원")
+        expected_text=telegram_plaintext(message)
+    except Exception as exc:
+        if reserved is not None:
+            write_delivery_resolution(reserved,now,"rejected","before_send_"+type(exc).__name__)
+        raise RuntimeError("Telegram 실제 송신 전 검증 실패: "+type(exc).__name__) from None
+    try:
+        reply=telegram(f"https://api.telegram.org/bot{token}/sendPhoto",
+                       {"chat_id":chat,"caption":message,"parse_mode":"HTML",
+                        "show_caption_above_media":"true"},photo=photo)
+        if isinstance(reply,dict) and reply.get("ok") is False and reply.get("error_code") in (400,401,403,404,409,429):
+            raise TelegramRejected("Telegram 명시적 요청 거절")
+    except TelegramRejected:
+        if reserved is not None:
+            write_delivery_resolution(reserved,now,"rejected","telegram_explicit_rejection")
+        raise
+    except Exception:
+        # 요청이 서버에 도달했는지 모른다. 성공 상태를 갱신하지 않고 예약을 보존.
+        raise RuntimeError("Telegram 전송 결과 미확인: 자동 재전송 차단") from None
+    if not isinstance(reply,dict): raise RuntimeError("Telegram 전송 결과 미확인: 응답 형식 오류")
     obj=reply.get("result") or {}
     mid=obj.get("message_id")
     if reply.get("ok") is not True or not isinstance(mid,int) or mid<1:
@@ -720,39 +886,49 @@ def send(now):
     if not isinstance(obj.get("photo"),list) or not any(
             isinstance(p,dict) and p.get("file_id") for p in obj["photo"]):
         raise RuntimeError("Telegram 사진 실제 첨부 확인 실패")
-    if re.fullmatch(r"-?\d+",chat) and str((obj.get("chat") or {}).get("id"))!=chat:
+    if (obj.get("chat") or {}).get("id")!=expected_chat_id:
         raise RuntimeError("Telegram 사진 수신 대화방 불일치")
     receipt={"status":"confirmed","bot_username":got,"message_id":mid,
              "delivered_at_kst":now.isoformat(timespec="seconds"),
-             "message_sha256":hashlib.sha256(message.encode()).hexdigest(),
-             "chart_sha256":hashlib.sha256(photo).hexdigest(),"photo_verified":True,
-             "run_id":os.environ.get("GITHUB_RUN_ID","local")}
-    ACK.write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+             **hashes,"photo_verified":True,"chat_match_verified":True,
+             **run_identity()}
+    # 서버 시각이 제공되면 별도로 기록한다. 식별값 원문은 보관하지 않음.
+    if isinstance(obj.get("date"),int):
+        receipt["telegram_server_date_kst"]=dt.datetime.fromtimestamp(obj["date"],ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds")
     if not sample:
         kind=pending.pop("_pending_message_kind")
         daily_due=pending.pop("_pending_daily_due")
+        pending.pop("_pending_official_date",None)
+        pending.pop("_pending_base_digest",None)
         pending["last_delivery_receipt"]=receipt
         if kind=="alert": pending["delivery_receipt"]=receipt
         if daily_due: pending["last_daily_report_receipt"]=receipt
+        if reserved is not None:
+            pending=write_delivery_resolution(reserved,now,"confirmed",receipt=receipt,pending=pending)
         PENDING.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(f"telegram_delivery_confirmed=true full_text_verified=true sample={sample} bot=@{got} message_id={mid}")
+    ACK.write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(f"telegram_delivery_confirmed=true full_text_verified=true chat_match_verified=true sample={sample} bot=@{got} message_id={mid}")
 
 def watch(now):
     ALERT.parent.mkdir(parents=True,exist_ok=True)
-    for p in (ALERT,CHART,PENDING,ACK,HEALTH_PENDING): p.unlink(missing_ok=True)
+    for p in (ALERT,CHART,PENDING,ACK,RESOLUTION,HEALTH_PENDING): p.unlink(missing_ok=True)
     key=os.environ.get("ECOS_API_KEY","").strip()
     if not key: raise RuntimeError("기존 ECOS_API_KEY 보안 설정 누락")
     values,codes=fetch_rates(key,now)
+    values=prior_report_rates(values,now)
     rows=aligned(values,now)
-    state=json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    state=load_delivery_state()
     action=decide(rows,state)
     kind,daily_due=morning_delivery_plan(rows,state,action,now)
     health=verified_health_snapshot(rows,codes,now,action)
     prior=json.loads(HEALTH.read_text(encoding="utf-8")) if HEALTH.exists() else {}
-    if prior.get("fingerprint")!=health["fingerprint"] or prior.get("alert_rank")!=health["alert_rank"]:
+    if str(prior.get("official_date") or "")<=health["official_date"] and (prior.get("fingerprint")!=health["fingerprint"] or prior.get("alert_rank")!=health["alert_rank"]):
         HEALTH_PENDING.write_text(json.dumps(health,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     latest=rows[-1]
     d=direction_overview(rows)
+    held=blocked_attempt(state,delivery_kst_date(now),latest["date"])
+    source_status="new_official_date" if latest["date"]>str(state.get("last_daily_report_date") or "") else "no_new_official_date"
+    print(f"credit_source_status={source_status} delivery_attempt_held={held}")
     # 실제 원천의 기간과 건수를 기록한다. 과거에 누락된 날짜의 숫자를 보간하지 않는다.
     ytd=ytd_history(rows)
     ytd_first=ytd[0]["date"]
@@ -764,6 +940,7 @@ def watch(now):
     STATUS.write_text("\n\n".join([
         "# 국내 CP·회사채 신용스프레드",
         f"공식 기준일: {latest['date']} / 실제 조회: {now.isoformat(timespec='seconds')}",
+        f"원천 상태: {source_status} / 전송 시도 보류: {held}",
         f"YTD 공통 공표일: {ytd_first}~{ytd_last} ({len(ytd)}개) / 원천별 건수: {coverage}",
         f"데이터 지문: {health['fingerprint'][:12]} / 상태 저장 필요: {HEALTH_PENDING.exists()}",
         f"실측 단계: {LEVELS[latest['rank']]} / 경보 단계: {LEVELS[action['rank']]}",
@@ -786,8 +963,12 @@ if __name__=="__main__":
         now=dt.datetime.now(ZoneInfo("Asia/Seoul"))
         if sys.argv[1:]==["--probe"]:
             verify_telegram_route()
+        elif sys.argv[1:]==["--reserve"]:
+            reserve_delivery(now)
         elif sys.argv[1:]==["--send"]:
             send(now)
+        elif len(sys.argv)==3 and sys.argv[1]=="--apply-resolution":
+            apply_delivery_resolution(sys.argv[2])
         elif not sys.argv[1:]:
             watch(now)
         else:
