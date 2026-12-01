@@ -12,6 +12,7 @@ import html
 import json
 import os
 import pathlib
+import subprocess
 import time
 import urllib.parse
 import urllib.request
@@ -225,20 +226,68 @@ def crossing_message(date, current_bp, previous_date, previous_bp, triggers, url
     return text
 
 
-def send_telegram(text):
+def persist_delivery_intent(state, event):
+    """Commit an unresolved intent BEFORE the external send. Never force-push."""
+    pending = json.loads(json.dumps(state))
+    pending["pending_delivery"] = event
+    save_state(pending)
+
+    def git(*args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=ROOT, check=check,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ).returncode
+
+    git("config", "user.name", "github-actions[bot]")
+    git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+    git("add", str(STATE.relative_to(ROOT)))
+    git("commit", "-m", "Record Treasury 30Y pending delivery intent")
+    for attempt in range(4):
+        if git("pull", "--rebase", "origin", "main", check=False) == 0:
+            if git("push", "origin", "HEAD:main", check=False) == 0:
+                print("treasury_30y_delivery_intent_persisted=true", flush=True)
+                return
+        git("rebase", "--abort", check=False)
+        time.sleep(attempt + 1)
+    raise RuntimeError("Pending delivery intent could not be persisted; Telegram not attempted")
+
+
+def telegram_json(request, timeout, failure):
+    """Do not leak bot credentials through URL-containing exception strings."""
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as f:
+            result = json.loads(f.read().decode("utf-8"))
+    except Exception:
+        raise RuntimeError(failure) from None
+    if not isinstance(result, dict):
+        raise RuntimeError(failure)
+    return result
+
+
+def send_telegram(text, before_send=None):
     token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
     chat = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
     if not token or not chat:
         raise RuntimeError("Telegram route secrets missing")
-    with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=25) as f:
-        account = json.loads(f.read().decode("utf-8"))
+    account = telegram_json(
+        f"https://api.telegram.org/bot{token}/getMe", 25,
+        "Telegram bot authentication unavailable; no send attempted",
+    )
     username = str((account.get("result") or {}).get("username") or "")
     if not account.get("ok") or username.lower() != ROUTE.lower():
         raise RuntimeError("Telegram bot identity mismatch; refusing wrong route")
     chat_query = urllib.parse.urlencode({"chat_id": chat})
-    with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getChat?{chat_query}", timeout=25) as f:
-        target = json.loads(f.read().decode("utf-8"))
-    if not target.get("ok") or str((target.get("result") or {}).get("id")) != chat:
+    target = telegram_json(
+        f"https://api.telegram.org/bot{token}/getChat?{chat_query}", 25,
+        "Telegram target lookup unavailable; no send attempted",
+    )
+    resolved = target.get("result") or {}
+    resolved_id = resolved.get("id")
+    identity_matches = (
+        str(resolved.get("username") or "").casefold() == chat[1:].casefold()
+        if chat.startswith("@") else str(resolved_id) == chat
+    )
+    if not target.get("ok") or type(resolved_id) is not int or not identity_matches:
         raise RuntimeError("Telegram target chat verification failed")
 
     output = []
@@ -248,7 +297,7 @@ def send_telegram(text):
             line = "<b>" + line + "</b>"
         output.append(line)
     payload = urllib.parse.urlencode({
-        "chat_id": chat,
+        "chat_id": str(resolved_id),
         "text": "\n".join(output),
         "parse_mode": "HTML",
         "disable_web_page_preview": "true",
@@ -256,12 +305,16 @@ def send_telegram(text):
     req = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage", data=payload, method="POST"
     )
-    with urllib.request.urlopen(req, timeout=30) as f:
-        response = json.loads(f.read().decode("utf-8"))
-    message_id = (response.get("result") or {}).get("message_id")
-    if not response.get("ok") or not message_id:
-        raise RuntimeError("Telegram send not confirmed; alert state left pending")
-    return int(message_id)
+    if before_send is not None:
+        before_send()
+    response = telegram_json(req, 30, "Telegram send outcome unknown; review pending intent before retry")
+    result = response.get("result") or {}
+    message_id = result.get("message_id")
+    if (response.get("ok") is not True or type(message_id) is not int or message_id <= 0
+            or (result.get("chat") or {}).get("id") != resolved_id):
+        raise RuntimeError("Telegram delivery or destination unconfirmed; review pending intent before retry")
+    print("treasury_30y_response_chat_verified=true", flush=True)
+    return message_id
 
 
 def main():
@@ -269,15 +322,20 @@ def main():
     latest_date, latest_bp = observations[-1]
     prior_date, prior_bp = observations[-2]
 
+    validate_only = os.getenv("TREASURY_30Y_VALIDATE_ONLY") == "1"
     state = load_state()
+    if state is not None and state.get("pending_delivery"):
+        raise RuntimeError("Unresolved Telegram delivery intent; reconcile prior send log before retry")
     if state is None:
         state = initial_state(latest_date, latest_bp)
-        save_state(state)
+        if not validate_only:
+            save_state(state)
         print(f"treasury_30y_bootstrap=true date={latest_date} yield={pct(latest_bp)} telegram_sent=false")
         return
 
     # Replay any missed official dates to repair state automatically after a
-    # GitHub scheduling outage. Only latest-day crossings may create alerts.
+    # GitHub scheduling outage. Older events are retained for delivery-log
+    # reconciliation; do not present an old crossing as a fresh market alert.
     history = dict(observations)
     saved_date = state["last_processed_date"]
     if saved_date not in history:
@@ -287,6 +345,7 @@ def main():
     updated = dict(state)
     events = []
     missed_events = 0
+    recovery_review = list(state.get("recovery_review", []))
     prev_date, prev_bp = saved_date, history[saved_date]
     for day, new_bp in observations:
         if day <= saved_date:
@@ -294,13 +353,19 @@ def main():
         updated, candidates = evaluate(updated, day, new_bp, prev_date, prev_bp)
         if day == latest_date:
             events = candidates
-        else:
+        elif candidates:
             missed_events += len(candidates)
+            recovery_review.append({
+                "date": day, "bp": new_bp, "previous_date": prev_date,
+                "previous_bp": prev_bp, "direction_and_levels": [list(c) for c in candidates],
+                "status": "delivery_history_review_required",
+            })
         prev_date, prev_bp = day, new_bp
     if missed_events:
-        print(f"treasury_30y_replayed_old_crossings_without_retro_alert={missed_events}")
+        updated["recovery_review"] = recovery_review
+        print(f"treasury_30y_recovery_review_required={missed_events}")
     if not events:
-        if updated != state:
+        if updated != state and not validate_only:
             save_state(updated)
         print(f"treasury_30y_no_new_crossing=true date={latest_date} yield={pct(latest_bp)}")
         return
@@ -309,16 +374,22 @@ def main():
     OUT.joinpath("treasury_30y_jpm_crossing_preview.txt").write_text(
         report + "\n", encoding="utf-8"
     )
-    if os.getenv("TREASURY_30Y_VALIDATE_ONLY") == "1":
+    if validate_only:
         print("treasury_30y_validation_only=true telegram_sent=false\n" + report)
         return
 
-    mid = send_telegram(report)
-    updated["last_sent_event"] = {
+    event = {
         "date": latest_date,
         "direction_and_levels": [[a, t] for a, t in events],
         "fingerprint": hashlib.sha256(report.encode("utf-8")).hexdigest(),
     }
+    if os.getenv("TREASURY_30Y_DURABLE_SEND") == "1":
+        # The old accepted baseline stays unchanged until delivery is confirmed.
+        mid = send_telegram(report, before_send=lambda: persist_delivery_intent(state, event))
+    else:
+        mid = send_telegram(report)
+    updated.pop("pending_delivery", None)
+    updated["last_sent_event"] = event
     updated["last_message_id"] = mid
     updated["last_send_confirmed_at_kst"] = dt.datetime.now(KST).isoformat()
     save_state(updated)

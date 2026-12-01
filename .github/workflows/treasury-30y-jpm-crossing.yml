@@ -13,10 +13,10 @@ on:
       - ".github/workflows/treasury-30y-jpm-crossing.yml"
   schedule:
     # Treasury official EOD yields, not intraday executable market prices.
-    - cron: "23 7-18 * * 1-6"
-      timezone: "Asia/Seoul"
-    - cron: "23 22 * * 1-6"
-      timezone: "Asia/Seoul"
+    # Same Mon-Sat 07:23-18:23 and 22:23 KST, expressed as UTC.
+    # Re-register this existing schedule after missed scheduler events.
+    - cron: "23 22,23 * * 0-5"
+    - cron: "23 0-9,13 * * 1-6"
   workflow_dispatch:
     inputs:
       validate_only:
@@ -64,17 +64,20 @@ jobs:
           PYTHONPATH=scripts pytest -q tests/test_treasury_daily_report_integrity.py
 
       - name: Dry-run on code changes or validation dispatch
-        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.validate_only) }}
+        if: ${{ (github.event_name == 'push' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Normalize Treasury 30Y schedule and delivery recovery 2026-12-01')) || (github.event_name == 'workflow_dispatch' && inputs.validate_only) }}
         env:
           TREASURY_30Y_VALIDATE_ONLY: "1"
         run: python scripts/treasury_30y_jpm_threshold_watch.py
 
       - name: Monitor actual new official 30-year crossing
-        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.validate_only) }}
+        # Only this explicitly approved recovery commit performs a live check on push.
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.validate_only) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Normalize Treasury 30Y schedule and delivery recovery 2026-12-01') }}
+        env:
+          TREASURY_30Y_DURABLE_SEND: "1"
         run: python scripts/treasury_30y_jpm_threshold_watch.py
 
       - name: Save confirmed delivery or official baseline only
-        if: ${{ success() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.validate_only)) }}
+        if: ${{ success() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.validate_only) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Normalize Treasury 30Y schedule and delivery recovery 2026-12-01')) }}
         run: |
           if [ ! -f data/treasury_30y_jpm_level_state.json ]; then exit 0; fi
           git config user.name "github-actions[bot]"

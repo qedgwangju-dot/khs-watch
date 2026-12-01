@@ -136,6 +136,11 @@ def test_missed_official_dates_replay_without_false_stale_alert(tmp_path):
     assert st["last_processed_date"] == "2026-10-08"
     assert st["armed_up"]["559"] is False
     assert st["last_message_id"] is None
+    assert st["recovery_review"] == [{
+        "date": "2026-10-07", "bp": 560, "previous_date": "2026-10-06",
+        "previous_bp": 553, "direction_and_levels": [["상향", 559]],
+        "status": "delivery_history_review_required",
+    }]
 
 
 def test_validation_never_sends_or_advances_delivery_state(tmp_path, monkeypatch):
@@ -240,3 +245,106 @@ def test_ctd_message_also_applies_on_5_78_risk_entry():
     assert "CTD(최저비용 인도채권)" in msg
     assert "확인 불가" in msg
     assert watch.ROUTE=="khs8879887988798879_bot"
+
+
+def test_validation_without_crossing_does_not_mutate_baseline(tmp_path, monkeypatch):
+    data = [("2026-10-07", 533), ("2026-10-08", 531)]
+    state_path = tmp_path / "state.json"
+    initial = watch.initial_state("2026-10-07", 533)
+    state_path.write_text(json.dumps(initial))
+    monkeypatch.setenv("TREASURY_30Y_VALIDATE_ONLY", "1")
+    with patch.object(watch, "STATE", state_path), \
+         patch.object(watch, "fetch_official_observations", return_value=(data, "https://home.treasury.gov/")), \
+         patch.object(watch, "send_telegram", side_effect=AssertionError("No send")):
+        watch.main()
+        assert json.loads(state_path.read_text()) == initial
+        state_path.unlink()
+        watch.main()
+        assert not state_path.exists()
+
+
+def test_unresolved_delivery_intent_blocks_retries(tmp_path):
+    data = [("2026-10-07", 553), ("2026-10-08", 560)]
+    state_path = tmp_path / "state.json"
+    initial = watch.initial_state("2026-10-07", 553)
+    initial["pending_delivery"] = {"date": "2026-10-08"}
+    state_path.write_text(json.dumps(initial))
+    with patch.object(watch, "STATE", state_path), \
+         patch.object(watch, "fetch_official_observations", return_value=(data, "https://home.treasury.gov/")), \
+         patch.object(watch, "send_telegram", side_effect=AssertionError("No duplicate send")):
+        with pytest.raises(RuntimeError, match="Unresolved Telegram delivery intent"):
+            watch.main()
+    assert json.loads(state_path.read_text()) == initial
+
+
+@pytest.mark.parametrize("configured_chat", ["1234", "@verified_test_chat"])
+def test_delivery_response_checks_verified_numeric_chat(monkeypatch, configured_chat):
+    import io
+    from unittest.mock import Mock
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", configured_chat)
+    def response(value):
+        return io.BytesIO(json.dumps(value).encode())
+    before = Mock()
+    replies = [
+        response({"ok": True, "result": {"username": watch.ROUTE}}),
+        response({"ok": True, "result": {"id": 1234, "username": "verified_test_chat"}}),
+        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 1234}}}),
+    ]
+    with patch.object(watch.urllib.request, "urlopen", side_effect=replies) as request:
+        assert watch.send_telegram("test", before_send=before) == 12
+        before.assert_called_once()
+        assert b"chat_id=1234" in request.call_args.args[0].data
+
+
+def test_delivery_response_mismatch_or_timeout_leaves_intent_unconfirmed(monkeypatch):
+    import io
+    from unittest.mock import Mock
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1234")
+    def response(value):
+        return io.BytesIO(json.dumps(value).encode())
+    for outcome in (
+        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 9999}}}),
+        TimeoutError("private URL must not be logged"),
+    ):
+        before = Mock()
+        with patch.object(watch.urllib.request, "urlopen", side_effect=[
+            response({"ok": True, "result": {"username": watch.ROUTE}}),
+            response({"ok": True, "result": {"id": 1234}}),
+            outcome,
+        ]):
+            with pytest.raises(RuntimeError, match="unconfirmed|unknown"):
+                watch.send_telegram("test", before_send=before)
+        before.assert_called_once()
+
+
+def test_durable_intent_is_recorded_before_send_and_success_clears_it(tmp_path, monkeypatch):
+    data = [("2026-10-07", 553), ("2026-10-08", 560)]
+    state_path = tmp_path / "state.json"
+    initial = watch.initial_state("2026-10-07", 553)
+    state_path.write_text(json.dumps(initial))
+    monkeypatch.setenv("TREASURY_30Y_DURABLE_SEND", "1")
+    monkeypatch.delenv("TREASURY_30Y_VALIDATE_ONLY", raising=False)
+
+    def record(state, event):
+        assert state["last_processed_date"] == "2026-10-07"
+        watch.save_state(dict(state, pending_delivery=event))
+
+    def deliver(report, before_send=None):
+        before_send()
+        assert json.loads(state_path.read_text())["pending_delivery"]["date"] == "2026-10-08"
+        return 12
+
+    with patch.object(watch, "STATE", state_path), \
+         patch.object(watch, "OUT", tmp_path), \
+         patch.object(watch, "fetch_official_observations", return_value=(data, "https://home.treasury.gov/")), \
+         patch.object(watch, "persist_delivery_intent", side_effect=record), \
+         patch.object(watch, "send_telegram", side_effect=deliver) as sender:
+        watch.main()
+        watch.main()
+        sender.assert_called_once()
+    saved = json.loads(state_path.read_text())
+    assert saved["last_processed_date"] == "2026-10-08"
+    assert saved["last_message_id"] == 12
+    assert "pending_delivery" not in saved
