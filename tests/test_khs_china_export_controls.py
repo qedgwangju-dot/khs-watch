@@ -17,16 +17,25 @@ from scripts import khs_telegram_delivery_guard as delivery_guard
 from scripts import khs_policy_seen_finalize as finalize
 from scripts import khs_policy_runtime_patch as runtime_patch
 from scripts import khs_policy_alert_router as router
-from scripts.khs_policy_telegram_formatter import format_policy_message, prepare_telegram_html, validate_final_policy_message
+from scripts.khs_policy_telegram_formatter import format_policy_message, prepare_telegram_html, prepare_telegram_messages, validate_final_policy_message
 
 
 NOW = dt.datetime(2026, 12, 1, 7, 0, tzinfo=ZoneInfo("Asia/Seoul"))
 ARTICLE = " ".join((
     "商务部 海关总署公告2026年第63号 腿式机器人 出口管制",
-    "2B905.a 2B905.b 2D905 2E905 2026年11月30日 2026年12月29日",
+    "2B905.a.1 具有以下任一特性的足式机器人 额定负载下设备总重（含电池）大于等于80 kg，"
+    "或设备总重（不含电池）大于等于65 kg 温度大于等于55℃或小于等于-30℃ 具备电台或卫星通讯能力 "
+    "最大运动速度大于等于20 km/h 最大续航距离大于等于15 km 最大跳跃长度大于等于60 cm 最大攀越高度大于等于30 cm",
+    "2B905.a.2 具有以下任一特性的轮足机器人 额定负载下设备总重（含电池）大于等于80 kg，"
+    "或设备总重（不含电池）大于等于65 kg 温度大于等于55℃或小于等于-30℃ 具备电台或卫星通讯能力 "
+    "最大运动速度大于等于25 km/h 最大续航距离大于等于25 km 最大跳跃长度大于等于100 cm 最大攀越高度大于等于80 cm",
+    "2B905.a 不能拼接成2B905.a项所管制物项的单足或双足机器人 2B905.b 专门设计用于2B905.a项所管制物项",
     "关节最大扭矩大于200 N·m 关节最大扭矩密度大于100 N·m/kg",
-    "专门设计用于所有类型的腿式机器人 不能拼接成2B905.a项所管制物项的单足或双足机器人",
-    "申请许可",
+    "2D905 专门设计用于所有类型的腿式机器人 机器人操作系统 虚拟仿真系统 云-边-端协同平台 数据采集与模型训练系统",
+    "2E905 专门设计用于所有类型的腿式机器人 机械臂设计技术 灵巧手技术 智能柔性关节技术 多模态传感器技术 多模态感知融合技术 "
+    "运动与作业控制技术 任务决策技术 人机交互技术 定位导航技术 多机协同集群作业技术 "
+    "2E905.f项不管制用于基础研究的运动与作业控制技术",
+    "出口经营者申请许可 2026年11月30日 2026年12月29日",
 ))
 BODY = f'<html><head><title>商务部 海关总署公告2026年第63号 腿式机器人</title></head><body><div ergodic="article">{ARTICLE}</div></body></html>'
 RULE = next(rule for rule in trusted.STORY_RULES if rule.key == china.RULE_KEY)
@@ -51,6 +60,7 @@ class ChinaRobotNoticeTests(unittest.TestCase):
 
     def test_source_identity_and_conditions(self):
         self.assertTrue(china.official_body_verified(BODY))
+        self.assertTrue(china.detailed_scope_verified(BODY))
         for changed in (
             BODY.replace("第63号", "第62号"),
             BODY.replace("2026年12月29日", "2026年12月30日"),
@@ -58,6 +68,19 @@ class ChinaRobotNoticeTests(unittest.TestCase):
             BODY.replace("不能拼接成", "能够拼接成"),
         ):
             self.assertFalse(china.official_body_verified(changed))
+
+    def test_detailed_scope_requires_each_official_section(self):
+        for original, wrong in (
+            ("最大跳跃长度大于等于60 cm", "最大跳跃长度大于等于70 cm"),
+            ("最大运动速度大于等于25 km/h", "最大运动速度大于等于30 km/h"),
+            ("人机交互技术", "其他技术"),
+            ("数据采集与模型训练系统", "其他系统"),
+            ("不管制用于基础研究的运动与作业控制技术", "其他条件"),
+        ):
+            altered = BODY.replace(original, wrong)
+            self.assertTrue(china.official_body_verified(altered))
+            self.assertFalse(china.detailed_scope_verified(altered))
+        self.assertFalse(china.detailed_scope_verified(BODY.replace('ergodic="article"', 'class="navigation"')))
 
     def test_direct_collection_and_failure_are_gated(self):
         with patch.object(trusted, "fetch_text", return_value=BODY):
@@ -91,6 +114,9 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(validate_final_policy_message(title, body), [])
         for text in ("2026년 11월 30일", "2026년 12월 29일", "200N·m", "100N·m/kg", "외다리·두다리", "일괄 수출금지가 아닙니다", china.OFFICIAL_URL):
             self.assertIn(text, body)
+        for text in ("80kg", "65kg", "60cm", "시속 20km", "55°C", "모델 훈련", "로봇 팔", "정교한 손", "인간-컴퓨터 상호작용"):
+            self.assertIn(text, body)
+        self.assertTrue(all(len(part) <= 4096 for part in prepare_telegram_messages(title, body)))
         self.assertIn('<a href="' + china.OFFICIAL_URL + '">', body)
         fp = trusted.story_event_fingerprint(RULE, items)
         self.assertEqual(trusted.unseen_items_for_rule(RULE, items, {fp: {"key": RULE.key}}), [])
@@ -240,6 +266,7 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["link"], china.CONTEXT_RECOVERY_URL)
         self.assertIn("2026-12-01", items[0]["published_kst"])
+        self.assertTrue(items[0]["china_robot_scope_verified"])
 
 
 class ChinaSupplyImpactTests(unittest.TestCase):
@@ -285,6 +312,8 @@ class ChinaSupplyImpactTests(unittest.TestCase):
         groups = trusted.alert_item_groups(SUPPLY_RULE, items)
         self.assertEqual(len(groups), 2)
         alerts = [{"rule": SUPPLY_RULE, "items": group, "fingerprint": trusted.story_event_fingerprint(SUPPLY_RULE, group)} for group in groups]
+        market = next(alert for alert in alerts if trusted.semantic_policy_event_key(alert["items"][0]) == supply.ROBOT_MARKET_EVENT)
+        self.assertTrue(market["items"][0]["china_robot_scope_verified"])
         for alert in alerts:
             self.assertEqual(trusted.unseen_items_for_rule(SUPPLY_RULE, alert["items"], {alert["fingerprint"]: {}}), [])
         seen = {alert["fingerprint"]: {} for alert in alerts}
@@ -296,6 +325,9 @@ class ChinaSupplyImpactTests(unittest.TestCase):
         self.assertEqual(validate_final_policy_message(title, body), [])
         for text in ("8.04%", "5.57%", "종가 수치가 아닙니다", "3~4년", "최대 40개월", "민간 수출 전체", "2026년 12월 29일"):
             self.assertIn(text, body)
+        for text in ("80kg", "65kg", "60cm", "시속 20km", "55°C", "모델 훈련", "로봇 팔", "정교한 손", "인간-컴퓨터 상호작용"):
+            self.assertIn(text, body)
+        self.assertTrue(all(len(part) <= 4096 for part in prepare_telegram_messages(title, body)))
         telegram_html = prepare_telegram_html(title, body)
         for case in supply.CASES.values():
             self.assertIn('<a href="' + case["official"] + '">', telegram_html)
@@ -333,12 +365,28 @@ class ChinaSupplyImpactTests(unittest.TestCase):
             self.assertEqual(trusted.collect_rule_items(SUPPLY_RULE, self.now), [])
             self.assertEqual(failures.call_count, 2)
 
+    def test_unverified_detail_is_explicit_not_fabricated(self):
+        def fetch_without_threshold(url, **kwargs):
+            raw = self._fetch(url, **kwargs)
+            return raw.replace("最大跳跃长度大于等于60 cm", "最大跳跃长度大于等于70 cm")
+        with patch.object(trusted, "fetch_text", side_effect=fetch_without_threshold), \
+             patch.object(trusted, "extract_article_detail", side_effect=self._detail):
+            items = trusted.collect_rule_items(SUPPLY_RULE, self.now)
+        market = next(item for item in items if trusted.semantic_policy_event_key(item) == supply.ROBOT_MARKET_EVENT)
+        self.assertFalse(market["china_robot_scope_verified"])
+        body = trusted.render_alert_bundle([{"rule": SUPPLY_RULE, "items": [market]}], self.now)
+        self.assertIn("공식 본문 재확인 필요", body)
+        self.assertNotIn("60cm 도약", body)
+        self.assertIn("8.04%", body)
+
     @unittest.skipUnless(os.environ.get("KHS_CHINA_SUPPLY_LIVE_PROBE") == "1", "explicit network probe only")
     def test_live_both_sources(self):
         items = trusted.collect_rule_items(SUPPLY_RULE, trusted.now_kst())
         self.assertEqual({trusted.semantic_policy_event_key(i) for i in items}, {supply.ROBOT_MARKET_EVENT, supply.MINERAL_EVENT})
         for item in items:
             self.assertEqual(item["link"], supply.CASES[item["china_supply_event"]]["url"])
+            if item["china_supply_event"] == supply.ROBOT_MARKET_EVENT:
+                self.assertTrue(item["china_robot_scope_verified"])
 
 
 class ChinaIndexTests(unittest.TestCase):

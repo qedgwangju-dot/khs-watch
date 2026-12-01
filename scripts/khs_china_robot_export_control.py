@@ -6,6 +6,7 @@ import datetime as dt
 import html
 from html.parser import HTMLParser
 import re
+import unicodedata
 
 
 RULE_KEY = "china_mofcom_2026_legged_robot_export_controls"
@@ -76,6 +77,49 @@ def official_body_verified(raw: str) -> bool:
         "申请许可",
     )
     return "2026年第63号" in title and "腿式机器人" in title and all(marker in text for marker in markers)
+
+
+def detailed_scope_verified(raw: str) -> bool:
+    """Verify each reported threshold and technology in its official section."""
+    if not official_body_verified(raw):
+        return False
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", extract_mofcom_article(raw))).lower()
+    try:
+        foot = text.split("2b905.a.1", 1)[1].split("2b905.a.2", 1)[0]
+        wheel = text.split("2b905.a.2", 1)[1].split("2b905.b", 1)[0]
+        joint = text.split("2b905.b", 1)[1].split("2d905", 1)[0]
+        software = text.split("2d905", 1)[1].split("2e905", 1)[0]
+        technology = text.split("2e905", 1)[1].split("出口经营者", 1)[0]
+    except IndexError:
+        return False
+    shared = (
+        "任一特性", "额定负载下设备总重(含电池)大于等于80kg",
+        "设备总重(不含电池)大于等于65kg", "温度大于等于55°c或小于等于-30°c",
+        "具备电台或卫星通讯能力",
+    )
+    checks = (
+        (foot, shared + ("最大运动速度大于等于20km/h", "最大续航距离大于等于15km",
+                         "最大跳跃长度大于等于60cm", "最大攀越高度大于等于30cm")),
+        (wheel, shared + ("最大运动速度大于等于25km/h", "最大续航距离大于等于25km",
+                          "最大跳跃长度大于等于100cm", "最大攀越高度大于等于80cm")),
+        (joint, ("专门设计用于2b905.a项所管制物项", "关节最大扭矩大于200n·m", "关节最大扭矩密度大于100n·m/kg")),
+        (software, ("专门设计用于所有类型的腿式机器人", "机器人操作系统", "虚拟仿真系统", "云-边-端协同平台", "数据采集与模型训练系统")),
+        (technology, ("专门设计用于所有类型的腿式机器人", "机械臂设计技术", "灵巧手技术", "智能柔性关节技术", "多模态传感器技术",
+                      "多模态感知融合技术", "运动与作业控制技术", "任务决策技术", "人机交互技术",
+                      "定位导航技术", "多机协同集群作业技术", "不管制用于基础研究的运动与作业控制技术")),
+    )
+    return all(all(marker in section for marker in markers) for section, markers in checks)
+
+
+def detailed_scope_bullets() -> list[str]:
+    return [
+        "족식 완제품: 정격하중에서 배터리 포함 80kg 이상 또는 제외 65kg 이상, 55°C 이상·-30°C 이하 안정 작동, 무선·위성통신, 시속 20km 이상, 주행 15km 이상, 도약 60cm 이상, 장애물 30cm 이상 중 하나라도 해당하면 성능 기준에 듭니다.",
+        "바퀴결합형: 무게·온도·통신은 같고 속도 시속 25km 이상, 주행 25km 이상, 도약 100cm 이상, 장애물 80cm 이상 중 하나라도 해당하면 성능 기준에 듭니다.",
+        "통제 완제품 전용 통합관절은 최대 토크 200N·m 초과와 토크 밀도 100N·m/kg 초과를 모두 충족해야 합니다.",
+        "별도 통제 소프트웨어는 보행 로봇 전용 운영체제·가상시뮬레이션·클라우드 협업·데이터 수집 및 모델 훈련 시스템입니다.",
+        "보행 로봇 전용으로 설계된 기술 중 로봇 팔·정교한 손·유연관절·센서·인지융합·동작 제어·의사결정·인간-컴퓨터 상호작용·항법·다중 로봇 협업도 별도로 통제됩니다.",
+        "통제품으로 결합할 수 없는 외다리·두다리 완제품은 완제품 항목에서 제외되지만, 그 예외를 소프트웨어·기술로 넓힐 수 없습니다. 동작·작업 제어의 기초연구에만 별도 예외가 있습니다.",
+    ]
 
 
 def is_baseline_reprint(item: dict) -> bool:

@@ -27,6 +27,7 @@ try:
         RULE_KEY as CHINA_ROBOT_RULE, EVENT_KEY as CHINA_ROBOT_EVENT,
         OFFICIAL_URL as CHINA_ROBOT_URL, ANNOUNCED as CHINA_ROBOT_ANNOUNCED,
         official_body_verified as china_robot_body_verified, is_baseline_reprint as china_robot_reprint,
+        detailed_scope_verified as china_robot_scope_verified, detailed_scope_bullets as china_robot_scope_bullets,
         CONTEXT_EVENT_KEY as CHINA_ROBOT_CONTEXT, CONTEXT_RECOVERY_URL, CONTEXT_RECOVERY_TITLE,
         CONTEXT_PRESS_HOSTS, tesla_context_evidence,
     )
@@ -35,6 +36,7 @@ except ImportError:
         RULE_KEY as CHINA_ROBOT_RULE, EVENT_KEY as CHINA_ROBOT_EVENT,
         OFFICIAL_URL as CHINA_ROBOT_URL, ANNOUNCED as CHINA_ROBOT_ANNOUNCED,
         official_body_verified as china_robot_body_verified, is_baseline_reprint as china_robot_reprint,
+        detailed_scope_verified as china_robot_scope_verified, detailed_scope_bullets as china_robot_scope_bullets,
         CONTEXT_EVENT_KEY as CHINA_ROBOT_CONTEXT, CONTEXT_RECOVERY_URL, CONTEXT_RECOVERY_TITLE,
         CONTEXT_PRESS_HOSTS, tesla_context_evidence,
     )
@@ -2446,7 +2448,8 @@ def collect_china_robot_tesla_context(rule: StoryRule, now: dt.datetime, officia
         if not tesla_context_evidence(title, body):
             continue
         print("trusted_policy_news=china_robot_context_body_verified topic=tesla_supply_chain")
-        return [{**marker, "title": title, "link": url, "source": "ZDNet Korea (Ars Technica 인용)",
+        return [{**marker, "china_robot_scope_verified": china_robot_scope_verified(raw),
+                 "title": title, "link": url, "source": "ZDNet Korea (Ars Technica 인용)",
                  "published_kst": published.isoformat(timespec="seconds"), "priority": 1}]
     print("trusted_policy_news=china_robot_context_not_verified")
     return []
@@ -2491,7 +2494,9 @@ def collect_china_supply_impacts(rule: StoryRule, now: dt.datetime) -> list[dict
             continue
         if not china_supply_report_verified(event, title, body):
             continue
-        results.append({**marker, "title": title, "link": url, "source": case["source"],
+        results.append({**marker, **({"china_robot_scope_verified": china_robot_scope_verified(official)}
+                                   if event == ROBOT_MARKET_EVENT else {}),
+                        "title": title, "link": url, "source": case["source"],
                         "published_kst": published.isoformat(timespec="seconds"), "priority": 1})
         print(f"trusted_policy_news=china_supply_body_verified event={event}")
     return results
@@ -2535,6 +2540,7 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
                 "published_kst": published.isoformat(timespec="seconds"),
                 "published_precision": "date", "priority": 0,
                 "official_direct_verified": True, "china_robot_event_key": CHINA_ROBOT_EVENT,
+                "china_robot_scope_verified": china_robot_scope_verified(raw),
             })
         if not context_delivered:
             items.extend(collect_china_robot_tesla_context(rule, now, raw))
@@ -4819,16 +4825,33 @@ def korean_trump_story_title(title: str) -> str:
     return str((profile or {}).get("title") or "트럼프 직접 발언: 세부 내용 확인 필요")
 
 
+def with_china_robot_scope(profile: dict[str, object], item: dict) -> dict[str, object]:
+    facts = list(profile.get("actual_bullets") or [])
+    if item.get("china_robot_scope_verified") is True:
+        key = semantic_policy_event_key(item)
+        if key == CHINA_ROBOT_EVENT:
+            facts = []
+        elif key == CHINA_ROBOT_CONTEXT:
+            facts = facts[:1]
+        profile["actual_bullets"] = china_robot_scope_bullets() + facts
+    else:
+        profile["actual_bullets"] = ["세부 성능·소프트웨어·기술 범위는 공식 본문 재확인 필요."] + facts
+    return profile
+
+
 def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] | None:
     if not items:
         return None
     supply_event = semantic_policy_event_key(items[0]) if rule.key == CHINA_SUPPLY_RULE else ""
     if supply_event in CHINA_SUPPLY_CASES:
-        return china_supply_story_profile(supply_event)
+        profile = china_supply_story_profile(supply_event)
+        if supply_event == ROBOT_MARKET_EVENT and profile:
+            return with_china_robot_scope(profile, items[0])
+        return profile
     if rule.key == CHINA_ROBOT_RULE and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
         published = parse_kst_iso(str(items[0].get("published_kst") or ""))
         report_date = f"{published.year}년 {published.month}월 {published.day}일" if published else "보도일 확인 불가"
-        return {
+        profile = {
             "title": "중국 로봇 수출허가제, 테슬라 공급망 영향 가능성 보도",
             "core": "중국 로봇 수출허가제가 테슬라 옵티머스 공급망에 영향을 줄 가능성이 보도됐습니다.",
             "stage": "기존 제63호 공고의 공급망 관련 후속 보도이며 새 규제 발표가 아닙니다.",
@@ -4847,8 +4870,9 @@ def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] 
             "counter": rule.counter, "failure": "기업별 실제 영향은 확인 전입니다.",
             "impacts": rule.impacts, "paths": rule.paths, "sectors": rule.sectors,
         }
+        return with_china_robot_scope(profile, items[0])
     if rule.key == CHINA_ROBOT_RULE and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
-        return {
+        profile = {
             "title": rule.title, "core": rule.core,
             "stage": "2026년 11월 30일 공식 공고, 12월 29일 시행 예정.",
             "event_date": "2026년 11월 30일", "event_date_label": "공고일 (중국 현지)",
@@ -4864,6 +4888,7 @@ def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] 
             "failure": "공식 정정·유예와 허가 적용 범위를 별도 확인합니다.",
             "impacts": rule.impacts, "paths": rule.paths, "sectors": rule.sectors,
         }
+        return with_china_robot_scope(profile, items[0])
     if rule.key == JETSON_EXPORT_RULE:
         item = items[0]
         stage = str(item.get("jetson_stage") or "reported-review")
