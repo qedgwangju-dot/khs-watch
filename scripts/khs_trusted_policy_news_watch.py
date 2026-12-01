@@ -27,12 +27,16 @@ try:
         RULE_KEY as CHINA_ROBOT_RULE, EVENT_KEY as CHINA_ROBOT_EVENT,
         OFFICIAL_URL as CHINA_ROBOT_URL, ANNOUNCED as CHINA_ROBOT_ANNOUNCED,
         official_body_verified as china_robot_body_verified, is_baseline_reprint as china_robot_reprint,
+        CONTEXT_EVENT_KEY as CHINA_ROBOT_CONTEXT, CONTEXT_RECOVERY_URL, CONTEXT_RECOVERY_TITLE,
+        CONTEXT_PRESS_HOSTS, tesla_context_evidence,
     )
 except ImportError:
     from scripts.khs_china_robot_export_control import (
         RULE_KEY as CHINA_ROBOT_RULE, EVENT_KEY as CHINA_ROBOT_EVENT,
         OFFICIAL_URL as CHINA_ROBOT_URL, ANNOUNCED as CHINA_ROBOT_ANNOUNCED,
         official_body_verified as china_robot_body_verified, is_baseline_reprint as china_robot_reprint,
+        CONTEXT_EVENT_KEY as CHINA_ROBOT_CONTEXT, CONTEXT_RECOVERY_URL, CONTEXT_RECOVERY_TITLE,
+        CONTEXT_PRESS_HOSTS, tesla_context_evidence,
     )
 
 try:
@@ -2358,6 +2362,69 @@ def collect_jetson_policy_items(rule: StoryRule, now: dt.datetime) -> list[dict]
     return items
 
 
+def china_robot_context_url(value: str) -> str:
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.hostname in {"www.bing.com", "bing.com"} and parsed.path.lower() == "/news/apiclick.aspx":
+        parsed = urllib.parse.urlsplit(urllib.parse.parse_qs(parsed.query).get("url", [""])[0])
+    if parsed.scheme != "https" or parsed.netloc.lower() not in CONTEXT_PRESS_HOSTS or not parsed.path.startswith("/view/"):
+        return ""
+    return urllib.parse.urlunsplit(parsed._replace(fragment=""))
+
+
+def collect_china_robot_tesla_context(rule: StoryRule, now: dt.datetime, official_raw: str | None = None) -> list[dict]:
+    marker = {"china_robot_context_key": CHINA_ROBOT_CONTEXT, "body_verified": True,
+              "official_direct_verified": True, "official_url": CHINA_ROBOT_URL}
+    if story_event_fingerprint(rule, [marker]) in (load_seen().get("seen") or {}):
+        return []
+    announced = dt.datetime.combine(CHINA_ROBOT_ANNOUNCED, dt.time.min, tzinfo=KST)
+    if not dt.timedelta() <= now - announced <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+        return []
+    try:
+        raw = official_raw if official_raw is not None else fetch_text(CHINA_ROBOT_URL, timeout=10)
+    except Exception as exc:
+        print(f"trusted_policy_news=china_robot_context_official_unavailable error={type(exc).__name__}")
+        return []
+    if not china_robot_body_verified(raw):
+        print("trusted_policy_news=china_robot_context_rejected reason=official_body_mismatch")
+        return []
+
+    candidates: dict[str, str] = {}
+    rss = "https://www.bing.com/news/search?" + urllib.parse.urlencode({
+        "q": "중국 로봇 수출 통제 테슬라 옵티머스", "format": "rss", "cc": "KR", "setlang": "ko",
+    })
+    try:
+        for entry in ET.fromstring(fetch_text(rss, timeout=8)).findall("./channel/item"):
+            url = china_robot_context_url(clean_text(entry.findtext("link")))
+            title = clean_text(entry.findtext("title"))
+            if url and title:
+                candidates.setdefault(url, title)
+    except Exception as exc:
+        print(f"trusted_policy_news=china_robot_context_search_unavailable error={type(exc).__name__}")
+    selected = list(candidates.items())[:5]
+    if CONTEXT_RECOVERY_URL not in dict(selected):
+        selected.append((CONTEXT_RECOVERY_URL, CONTEXT_RECOVERY_TITLE))
+    for url, headline in selected:
+        try:
+            detail = extract_article_detail(fetch_text(url, timeout=10), headline, source_url=url)
+        except Exception as exc:
+            print(f"trusted_policy_news=china_robot_context_press_unavailable error={type(exc).__name__}")
+            continue
+        title = clean_text(detail.get("title"))
+        body = clean_text(detail.get("body"))
+        published = parse_pub_date(detail.get("published_kst"))
+        if not (detail.get("body_verified") and detail.get("title_aligned") and published):
+            continue
+        if not dt.timedelta() <= now - published <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+            continue
+        if not tesla_context_evidence(title, body):
+            continue
+        print("trusted_policy_news=china_robot_context_body_verified topic=tesla_supply_chain")
+        return [{**marker, "title": title, "link": url, "source": "ZDNet Korea (Ars Technica 인용)",
+                 "published_kst": published.isoformat(timespec="seconds"), "priority": 1}]
+    print("trusted_policy_news=china_robot_context_not_verified")
+    return []
+
+
 def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
     items: list[dict] = []
     seen_links: set[str] = set()
@@ -2366,7 +2433,11 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
         if not 0 <= (now - published).total_seconds() / 3600 <= max_age_hours_for_rule(rule):
             return []
         delivered_item = {"china_robot_event_key": CHINA_ROBOT_EVENT, "official_direct_verified": True, "link": CHINA_ROBOT_URL}
-        if story_event_fingerprint(rule, [delivered_item]) in (load_seen().get("seen") or {}):
+        delivered = story_event_fingerprint(rule, [delivered_item]) in (load_seen().get("seen") or {})
+        context_marker = {"china_robot_context_key": CHINA_ROBOT_CONTEXT, "body_verified": True,
+                          "official_direct_verified": True, "official_url": CHINA_ROBOT_URL}
+        context_delivered = story_event_fingerprint(rule, [context_marker]) in (load_seen().get("seen") or {})
+        if delivered and context_delivered:
             return []
         try:
             raw = fetch_text(CHINA_ROBOT_URL, timeout=10)
@@ -2383,13 +2454,17 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
                 checked_at=now, failure_kind="source_content_mismatch",
             )
             return []
-        return [{
-            "title": rule.title, "description": clean_text(raw)[:45000],
-            "link": CHINA_ROBOT_URL, "source": "중국 상무부·해관총서",
-            "published_kst": published.isoformat(timespec="seconds"),
-            "published_precision": "date", "priority": 0,
-            "official_direct_verified": True, "china_robot_event_key": CHINA_ROBOT_EVENT,
-        }]
+        if not delivered:
+            items.append({
+                "title": rule.title, "description": clean_text(raw)[:45000],
+                "link": CHINA_ROBOT_URL, "source": "중국 상무부·해관총서",
+                "published_kst": published.isoformat(timespec="seconds"),
+                "published_precision": "date", "priority": 0,
+                "official_direct_verified": True, "china_robot_event_key": CHINA_ROBOT_EVENT,
+            })
+        if not context_delivered:
+            items.extend(collect_china_robot_tesla_context(rule, now, raw))
+        return items
     if rule.key == JETSON_EXPORT_RULE:
         items.extend(collect_jetson_policy_items(rule, now))
         seen_links.update(str(item["link"]) for item in items)
@@ -3371,6 +3446,11 @@ def is_polysilicon_11052_base_rehash_text(value: str) -> bool:
 
 
 def semantic_policy_event_key(item: dict) -> str:
+    if (item.get("china_robot_context_key") == CHINA_ROBOT_CONTEXT
+        and item.get("body_verified") is True
+        and item.get("official_direct_verified") is True
+        and item.get("official_url") == CHINA_ROBOT_URL):
+        return CHINA_ROBOT_CONTEXT
     if (item.get("china_robot_event_key") == CHINA_ROBOT_EVENT
         and item.get("official_direct_verified") is True
         and item.get("link") == CHINA_ROBOT_URL):
@@ -4101,6 +4181,7 @@ def alert_item_groups(rule: StoryRule, items: list[dict]) -> list[list[dict]]:
         "eu_china_hybrid_vehicle_safeguard",
         "eu_china_sector_import_safeguards",
         "china_mofcom_2026_technology_catalogue48",
+        CHINA_ROBOT_RULE,
     }:
         grouped: dict[str, list[dict]] = {}
         for item in items:
@@ -4661,6 +4742,28 @@ def korean_trump_story_title(title: str) -> str:
 def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] | None:
     if not items:
         return None
+    if rule.key == CHINA_ROBOT_RULE and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
+        published = parse_kst_iso(str(items[0].get("published_kst") or ""))
+        report_date = f"{published.year}년 {published.month}월 {published.day}일" if published else "보도일 확인 불가"
+        return {
+            "title": "중국 로봇 수출허가제, 테슬라 공급망 영향 가능성 보도",
+            "core": "중국 로봇 수출허가제가 테슬라 옵티머스 공급망에 영향을 줄 가능성이 보도됐습니다.",
+            "stage": "기존 제63호 공고의 공급망 관련 후속 보도이며 새 규제 발표가 아닙니다.",
+            "event_date": "2026년 11월 30일", "event_date_label": "공고일 (중국 현지)",
+            "show_publication_date": True,
+            "actual_bullets": [
+                "ZDNet Korea가 인용한 Ars Technica는 옵티머스가 중국산 부품에 의존해 조달 부담이 생길 가능성을 보도했습니다.",
+                "중국은 성능 기준에 해당하는 일부 보행 로봇·전용 관절과 별도 지정 소프트웨어·기술에 수출허가를 요구합니다.",
+                "공고는 일괄 수출금지가 아닙니다. 통제품으로 결합할 수 없는 외다리·두다리 완제품 예외를 소프트웨어·기술에 확대하면 안 됩니다.",
+            ],
+            "timeline": f"2026년 11월 30일 중국 제63호 공고 → {report_date} 공급망 영향 보도 → 2026년 12월 29일 시행 예정",
+            "scope_note": "테슬라의 실제 부품별 통제 대상 여부·허가 거부·생산 차질은 확인되지 않았습니다.",
+            "secondary_source": f"[중국 상무부 제63호 공고]({CHINA_ROBOT_URL})",
+            "next": "중국의 후속 정정·허가와 테슬라 및 부품업체의 실제 공급·납기 발표를 확인합니다.",
+            "investment": rule.point, "priced_in": "시장 반영 여부 확인 불가.",
+            "counter": rule.counter, "failure": "기업별 실제 영향은 확인 전입니다.",
+            "impacts": rule.impacts, "paths": rule.paths, "sectors": rule.sectors,
+        }
     if rule.key == CHINA_ROBOT_RULE and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
         return {
             "title": rule.title, "core": rule.core,
@@ -5927,6 +6030,8 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
+    if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
+        return "공식 확인 전", "공식 공고와 기사 본문 확인·테슬라 실제 영향 미확인"
     if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
         return "공식 확인", "중국 상무부·해관총서 제63호 원문·품목·시행일 확인"
     if rule.key == JETSON_EXPORT_RULE:

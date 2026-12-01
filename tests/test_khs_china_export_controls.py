@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import os
 from pathlib import Path
 import tempfile
 import sys
@@ -53,7 +54,10 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(trusted.semantic_policy_event_key(items[0]), china.EVENT_KEY)
         self.assertEqual(trusted.alert_confirmation_status(RULE, items)[0], "공식 확인")
         fp = trusted.story_event_fingerprint(RULE, items)
-        with patch.object(trusted, "load_seen", return_value={"seen": {fp: {}}}), \
+        context_marker = {"china_robot_context_key": china.CONTEXT_EVENT_KEY, "body_verified": True,
+                          "official_direct_verified": True, "official_url": china.OFFICIAL_URL}
+        context_fp = trusted.story_event_fingerprint(RULE, [context_marker])
+        with patch.object(trusted, "load_seen", return_value={"seen": {fp: {}, context_fp: {}}}), \
              patch.object(trusted, "fetch_text") as fetch:
             self.assertEqual(trusted.collect_rule_items(RULE, NOW), [])
             fetch.assert_not_called()
@@ -114,6 +118,7 @@ class ChinaRobotNoticeTests(unittest.TestCase):
     def test_duplicate_reprint_is_narrow(self):
         baseline = {"title": "China imposes export controls on legged robots", "published_kst": "2026-12-01T07:00:00+09:00"}
         self.assertTrue(china.is_baseline_reprint(baseline))
+        self.assertTrue(china.is_baseline_reprint({**baseline, "title": "China controls humanoid robot exports"}))
         self.assertFalse(china.is_baseline_reprint({**baseline, "title": "China suspends legged robot export controls"}))
         self.assertFalse(china.is_baseline_reprint({**baseline, "published_kst": "2026-12-15T07:00:00+09:00"}))
         general = next(rule for rule in trusted.STORY_RULES if rule.key == "china_mofcom_export_controls_tariffs")
@@ -123,6 +128,87 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(trusted.suppress_china_robot_reprints([candidate], False), [candidate])
         kept = trusted.suppress_china_robot_reprints([candidate], True)
         self.assertEqual(kept[0]["items"], [unrelated])
+
+    def test_tesla_context_discovery_body_and_one_time_dedupe(self):
+        now = dt.datetime(2026, 12, 1, 17, 0, tzinfo=ZoneInfo("Asia/Seoul"))
+        text = ("중국 상무부는 2026년 12월 29일부터 로봇 부품 수출 허가를 요구합니다. "
+                "아스테크니카는 중국산 부품에 의존하는 테슬라 옵티머스가 타격을 받을 수 있다고 보도했습니다. "
+                + "검증된 기사 본문입니다. " * 15)
+        detail = {"title": china.CONTEXT_RECOVERY_TITLE, "body": text, "body_verified": True,
+                  "title_aligned": True, "published_kst": "2026-12-01T15:12:56+09:00"}
+        rss = ('<rss><channel><item><title>' + china.CONTEXT_RECOVERY_TITLE + '</title>'
+               '<link>https://www.bing.com/news/apiclick.aspx?url='
+               'https%3A%2F%2Fzdnet.co.kr%2Fview%2F%3Fno%3D20261201140622</link></item></channel></rss>')
+
+        def get(url, **kwargs):
+            if url == china.OFFICIAL_URL:
+                return BODY
+            if "bing.com/news/search" in url:
+                return rss
+            if url == china.CONTEXT_RECOVERY_URL:
+                return "verified article html"
+            raise AssertionError(url)
+
+        with patch.object(trusted, "fetch_text", side_effect=get), \
+             patch.object(trusted, "extract_article_detail", return_value=detail):
+            items = trusted.collect_china_robot_tesla_context(RULE, now)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["link"], china.CONTEXT_RECOVERY_URL)
+        self.assertEqual(trusted.semantic_policy_event_key(items[0]), china.CONTEXT_EVENT_KEY)
+        fp = trusted.story_event_fingerprint(RULE, items)
+        original = {"china_robot_event_key": china.EVENT_KEY, "official_direct_verified": True, "link": china.OFFICIAL_URL}
+        original_fp = trusted.story_event_fingerprint(RULE, [original])
+        with patch.object(trusted, "load_seen", return_value={"seen": {original_fp: {}}}), \
+             patch.object(trusted, "fetch_text", side_effect=get), \
+             patch.object(trusted, "extract_article_detail", return_value=detail):
+            followup = trusted.collect_rule_items(RULE, now)
+        self.assertEqual([trusted.semantic_policy_event_key(i) for i in followup], [china.CONTEXT_EVENT_KEY])
+        with patch.object(trusted, "fetch_text", side_effect=get), \
+             patch.object(trusted, "extract_article_detail", return_value=detail):
+            both = trusted.collect_rule_items(RULE, now)
+        self.assertEqual(len(trusted.alert_item_groups(RULE, both)), 2)
+        self.assertEqual(trusted.unseen_items_for_rule(RULE, items, {fp: {}}), [])
+        republished = {**items[0], "link": "https://zdnet.co.kr/view/?no=other", "title": "다른 제목"}
+        self.assertEqual(trusted.story_event_fingerprint(RULE, [republished]), fp)
+        alert = {"rule": RULE, "items": items, "fingerprint": fp}
+        title, body = format_policy_message("정책 워치: 중국 로봇 공급망", trusted.render_alert_bundle([alert], now), now=now)
+        self.assertEqual(validate_final_policy_message(title, body), [])
+        for phrase in ("새 규제 발표가 아닙니다", "테슬라", "확인되지 않았습니다", "2026년 12월 29일", china.OFFICIAL_URL, china.CONTEXT_RECOVERY_URL):
+            self.assertIn(phrase, body)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lane = delivery_guard.Lane("trusted_policy_news", root / "title.txt", root / "body.md")
+            lane.title.write_text(title, encoding="utf-8")
+            lane.body.write_text(body, encoding="utf-8")
+            delivery_guard.guard_lane(lane)
+            self.assertTrue(lane.body.exists())
+        with patch.object(trusted, "load_seen", return_value={"seen": {fp: {}}}), \
+             patch.object(trusted, "fetch_text") as fetch:
+            self.assertEqual(trusted.collect_china_robot_tesla_context(RULE, now), [])
+            fetch.assert_not_called()
+
+    def test_tesla_context_never_trusts_snippets_or_wrong_notice(self):
+        now = dt.datetime(2026, 12, 1, 17, 0, tzinfo=ZoneInfo("Asia/Seoul"))
+        text = "중국 상무부 2026년 12월 29일 수출 허가. 아스테크니카 테슬라 옵티머스 중국산 부품 타격을 받을 수 있다."
+        self.assertTrue(china.tesla_context_evidence(china.CONTEXT_RECOVERY_TITLE, text))
+        self.assertFalse(china.tesla_context_evidence(china.CONTEXT_RECOVERY_TITLE, text.replace("12월 29일", "12월 30일")))
+        self.assertFalse(china.tesla_context_evidence(china.CONTEXT_RECOVERY_TITLE, text.replace("중국산 부품", "미국산 부품")))
+        self.assertEqual(trusted.china_robot_context_url("https://evil.example/view/?no=1"), "")
+        self.assertEqual(trusted.china_robot_context_url("https://zdnet.co.kr.evil.example/view/?no=1"), "")
+        with patch.object(trusted, "fetch_text", return_value=BODY.replace("第63号", "第62号")):
+            self.assertEqual(trusted.collect_china_robot_tesla_context(RULE, now), [])
+        detail = {"title": china.CONTEXT_RECOVERY_TITLE, "body": text, "body_verified": False,
+                  "title_aligned": True, "published_kst": "2026-12-01T15:12:56+09:00"}
+        with patch.object(trusted, "fetch_text", side_effect=lambda url, **kw: BODY if url == china.OFFICIAL_URL else "bad"), \
+             patch.object(trusted, "extract_article_detail", return_value=detail):
+            self.assertEqual(trusted.collect_china_robot_tesla_context(RULE, now), [])
+
+    @unittest.skipUnless(os.environ.get("KHS_CHINA_ROBOT_LIVE_PROBE") == "1", "explicit network probe only")
+    def test_live_china_robot_context_source(self):
+        items = trusted.collect_china_robot_tesla_context(RULE, trusted.now_kst())
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["link"], china.CONTEXT_RECOVERY_URL)
+        self.assertIn("2026-12-01", items[0]["published_kst"])
 
 
 class ChinaIndexTests(unittest.TestCase):
