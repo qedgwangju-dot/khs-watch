@@ -320,6 +320,105 @@ class TwoColorTests(unittest.TestCase):
         for query in ('direct-pravda-english-rss', 'direct-kyiv-independent-rss', 'direct-aljazeera-rss'):
             self.assertIn(query, priority)
 
+    def test_nov30_mediator_response_distinct_and_preserves_confirmed_delivery(self):
+        from email.utils import format_datetime
+        at = dt.datetime(2026, 11, 30, 8, 9, tzinfo=self.watch.KST)
+        published = format_datetime(at - dt.timedelta(minutes=40))
+        qa = ("Q: Zelensky says he's willing to accept a ceasefire on the current line of contact. "
+              "Do you regard that as progress? Trump: Yeah, I believe so.")
+        row = {'title': qa, 'title_original': qa, 'title_ko': '',
+               'source': 'Clash Report', 'source_url': stage._LEADER_FLASH_URL,
+               'link': 'https://t.me/ClashReport/123456', 'published': published,
+               'description': '', 'body_verified': False, 'body_checked': True,
+               'tags': [], 'signals_ko': [], 'forced_tags': []}
+        variants = [
+            (qa, 'Clash Report', row['link'], 'mediator_progress'),
+            ("Trump believes Zelenskyy's willingness to agree to ceasefire along current line of contact represents progress",
+             'Ukrainska Pravda', 'https://www.pravda.com.ua/eng/news/2026/11/30/8065265/', 'mediator_progress'),
+            ("Trump sees Zelensky's ceasefire stance as 'progress'", 'The Kyiv Independent',
+             'https://kyivindependent.com/trump-sees-zelenskys-ceasefire-stance-as-progress/', 'mediator_progress'),
+            ("美国总统特朗普：乌克兰总统泽连斯基已准备好沿当前接触线接受停火。",
+             'Sina', 'https://wap.cj.sina.cn/fixture', 'mediator_restatement'),
+        ]
+        for title, source, link, expected in variants:
+            with self.subTest(title=title):
+                candidate = dict(row, title_original=title, source=source, link=link, source_url=link)
+                self.assertEqual(stage._leader_diplomacy_stage(candidate), expected)
+                self.assertFalse(stage._frontline_ceasefire_offer(candidate))
+                self.assertEqual(presentation.direction(stage, candidate), 'green')
+                self.assertEqual(self.watch.item_id(candidate), '77f820925930a05d3cf4')
+        original = dict(row, title_original='Zelenskyy ready for ceasefire along current front line',
+                        source='Ukrainska Pravda', source_url='https://www.pravda.com.ua/',
+                        link='https://www.pravda.com.ua/eng/news/2026/11/29/8065182/',
+                        published='Sun, 29 Nov 2026 16:43:00 +0900')
+        self.assertTrue(stage._frontline_ceasefire_offer(original))
+        self.assertNotEqual(self.watch.item_id(original), self.watch.item_id(row))
+        score, tags = stage.score_item(row, at)
+        self.assertEqual(score, 100)
+        self.assertIn('러시아 수락 미확인', tags[0])
+        self.assertIn('공식 발언록 미확인', tags[0])
+        row.update(id=self.watch.item_id(row), score=score, tags=tags,
+                   age=self.watch.age_minutes(row, at), title_ko=stage._display_headline(row))
+        self.assertIn('공개 채널 보도', stage._publication_label(row, at))
+        with patch.object(self.watch, 'market_source_status', {}, create=True):
+            semantic = stage.build_alert([row], [], at)
+        receipt = evidence.alert_receipt([row], [], at, semantic, {})
+        self.assertTrue(receipt['articles'][0]['rendered'], semantic)
+        rendered, projected = presentation.project(stage, semantic, receipt, {}, {})
+        self.assertIn('🟢', rendered)
+        self.assertIn('러시아 수락 미확인', rendered)
+        self.assertIn('휴전 입장 평가', rendered)
+        self.assertEqual(projected['articles'][0]['classification_color'], 'green')
+        self.assertEqual(stage.score_item(dict(row), at + dt.timedelta(hours=13)), (0, []))
+        self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
+
+    def test_mediator_criticism_and_negative_controls(self):
+        base = {'source': 'Ukrainska Pravda', 'source_url': 'https://www.pravda.com.ua/',
+                'link': 'https://www.pravda.com.ua/eng/fixture', 'title_ko': '',
+                'published': 'Mon, 30 Nov 2026 07:29:00 +0900', 'tags': []}
+        for title in (
+            "Q: Zelensky says he's willing to accept a ceasefire on the current line of contact. Do you regard that as progress?",
+            "Trump says Zelenskyy's willingness to agree to a ceasefire along the current line of contact is not a progress",
+            "Trump believes Zelenskyy's willingness to agree to ceasefire along current line of contact may represent progress",
+            "Trump sees Zelenskyy's ceasefire stance as progress after Russia hits energy facilities",
+            "Russia Hits Ukrainian Energy Sites After Trump Calls Zelenskyy's Cease-Fire Proposal 'Progress'",
+            "Trump says Zelenskyy not ready for ceasefire along current front line",
+            "Trump says Zelenskyy and Putin agreed to ceasefire along the current line of contact",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(stage._leader_diplomacy_stage(dict(base, title_original=title)))
+        criticism = dict(base, title_original="ZELENSKY SAYS THE PROBLEM WITH PUTIN IS THAT HE DOES NOT KNOW HOW TO END THIS WAR")
+        self.assertEqual(stage._leader_diplomacy_stage(criticism), 'leader_end_war_criticism')
+        self.assertIn('방법을 모른다', stage._display_headline(criticism))
+        self.assertNotIn('의지가 없다', stage._display_headline(criticism))
+        self.assertIn('협상 결렬 미확인', stage._headline_event_label(criticism, 'diplomatic_position'))
+        invalid = dict(base, source='Clash Report', link='https://example.com/fixture',
+                       source_url='https://example.com', title_original="Trump sees Zelensky's ceasefire stance as progress")
+        self.assertIsNone(stage._leader_diplomacy_stage(invalid))
+
+    def test_leader_flash_priority_and_freshness_without_network(self):
+        from xml.sax.saxutils import escape
+        now = dt.datetime.now(self.watch.KST)
+        quote = ("Q: Zelensky says he's willing to accept a ceasefire on the current line of contact. "
+                 "Do you regard that as progress? Trump: Yeah, I think so.")
+        def fixture(stamp):
+            return ('<div class="tgme_widget_message_wrap"><div data-post="ClashReport/123456">'
+                    '<div class="tgme_widget_message_text js-message_text">' + escape(quote)
+                    + '</div><time datetime="' + stamp.isoformat() + '"></time></div></div>').encode()
+        for raw, expected in ((fixture(now - dt.timedelta(minutes=2)), True),
+                              (fixture(now - dt.timedelta(days=3)), False), (b'<html>unavailable</html>', False)):
+            with patch.object(self.watch, 'req', return_value=raw):
+                rows, error = self.watch.google_news(stage._LEADER_FLASH_QUERY)
+            self.assertEqual(error is None, expected)
+            self.assertEqual(len(rows), int(expected))
+            if expected:
+                self.assertFalse(rows[0]['body_verified'])
+                self.assertEqual(stage._leader_diplomacy_stage(rows[0]), 'mediator_progress')
+        order = runtime._initial_collection_order(self.watch, list(self.watch.QUERIES))
+        self.assertIn(stage._LEADER_FLASH_QUERY, [self.watch.QUERIES[i] for i in order[:8]])
+        self.assertEqual(sorted(order), list(range(len(self.watch.QUERIES))))
+        self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
+
     def test_record_crude_flow_observation_is_not_new_attack(self):
         # Real 02:03 KST alert message #485 showed this market flow as red.
         row = {
