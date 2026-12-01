@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-11-27",
-  "digest": "0a918fe6884249d24ef6e45b",
+  "last_date": "2026-11-30",
+  "digest": "9545412c009f3887e3ab0979",
   "format_version": 3,
   "sector_history": [
     {
@@ -617,22 +617,35 @@
         "업종 미확인": 3,
         "우주·방산": 1
       }
+    },
+    {
+      "date": "2026-11-30",
+      "digest": "9545412c009f3887e3ab0979",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "바이오·헬스케어": 1411718.701578,
+        "업종 미확인": 488598.414574
+      },
+      "sell_usd": {
+        "업종 미확인": 3920507.031113
+      },
+      "buy_rows": {
+        "바이오·헬스케어": 3,
+        "업종 미확인": 2
+      }
     }
   ],
-  "updated_at": "2026-11-28T08:14:35.949018+00:00",
+  "updated_at": "2026-12-01T07:09:50.149776+00:00",
   "last_delivery": {
-    "last_date": "2026-11-27",
-    "digest": "0a918fe6884249d24ef6e45b",
+    "last_date": "2026-11-30",
+    "digest": "9545412c009f3887e3ab0979",
     "message_ids": [
-      167
+      169
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-11-28T08:14:39.701333+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-11-30",
-    "digest": "9545412c009f3887e3ab0979",
-    "reserved_at": "2026-12-01T07:09:52.058843+00:00"
+    "confirmed_at": "2026-12-01T07:09:54.993730+00:00"
   }
 }
