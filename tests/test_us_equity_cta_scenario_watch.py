@@ -176,3 +176,23 @@ def test_news_same_week_conflict_withheld():
                               HEDGE_B.replace("0.7","0.9"))+"</article>"
     result,_=cta.collect_flow_news(today=DEC,discovery=lambda:urls,reader=read)
     assert result==[]
+
+
+def test_rss_search_budget_includes_hedge_headlines_and_distinct_queries():
+    from email.utils import format_datetime
+    from urllib.parse import unquote
+    now=dt.datetime.now(cta.NY)
+    when=format_datetime(now)
+    def feed(url,timeout=7):
+        query=unquote(url)
+        if "prime brokerage hedge funds" in query:
+            headlines=[("https://hedgeweek.com/new-hedge-flow","Hedge funds turn net buyers of US equities")]
+        else:
+            axis=sum(ord(c) for c in query)%100000
+            headlines=[(f"https://marketwatch.com/story/cta-{axis}-{i}",f"Goldman CTA scenario {i}") for i in range(12)]
+        xml="<rss><channel>"+"".join("<item><title>"+title+"</title><link>"+link+
+            "</link><pubDate>"+when+"</pubDate></item>" for link,title in headlines)+"</channel></rss>"
+        return url,xml
+    items=cta.rss_discovery(reader=feed)
+    assert len(items)<=30
+    assert any(url=="https://hedgeweek.com/new-hedge-flow" for url,_,_ in items)

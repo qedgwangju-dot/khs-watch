@@ -40,6 +40,7 @@ def publisher(url):
 def rss_discovery(reader=fetch):
     from email.utils import parsedate_to_datetime
     items={}
+    query_buckets=[]
     feed_ok=0
     feed_failed=0
     queries=('"Goldman" "CTA" "flat tape" "buy"','"Eq Positioning and Key Levels" CTA',
@@ -48,6 +49,8 @@ def rss_discovery(reader=fetch):
              'Goldman prime brokerage hedge funds net buyers sellers US equities',
              'Goldman CTA systematic global equity flows cumulative selloff')
     for q in queries:
+        bucket={}
+        query_buckets.append(bucket)
         for url in ("https://www.bing.com/news/search?q="+quote(q)+"&format=rss",
                     "https://news.google.com/rss/search?q="+quote(q)+"&hl=ko&gl=KR&ceid=KR:ko"):
             try:
@@ -57,11 +60,12 @@ def rss_discovery(reader=fetch):
                 for item in root.findall(".//item")[:12]:
                     link=(item.findtext("link") or "").strip()
                     title=(item.findtext("title") or "")
-                    if not link.startswith("https://") or not re.search("cta|골드만|Goldman",title,re.I):
+                    if not link.startswith("https://") or not re.search("cta|골드만|Goldman|hedge funds?|systematic|automated|trend.follow|헤지펀드|퀀트",title,re.I):
                         continue
                     try:date=parsedate_to_datetime(item.findtext("pubDate")).date()
                     except (TypeError,ValueError,OverflowError):continue
                     items[link]=(link,date,title)
+                    bucket[link]=items[link]
             except (OSError,ET.ParseError,ValueError,RuntimeError):
                 feed_failed+=1
                 continue
@@ -87,8 +91,20 @@ def rss_discovery(reader=fetch):
     fresh=[(url,dt.date.fromisoformat(day),"dated public report") for day,url in seeds
            if 0<=(now-dt.date.fromisoformat(day)).days<=7]
     merged={url:(url,day,title) for url,day,title in fresh}
+    # Fairly interleave each search axis so earlier full-scenario queries
+    # cannot use the entire article budget before weekly-flow queries.
+    # Within each axis prioritize newest publications and usable direct links.
+    ordered=[sorted(b.values(),key=lambda x:(bool(publisher(x[0])),x[1]),reverse=True)
+             for b in query_buckets]
+    for i in range(max((len(b) for b in ordered),default=0)):
+        for bucket in ordered:
+            if i<len(bucket):
+                item=bucket[i]
+                if 0<=(now-item[1]).days<=7:
+                    merged.setdefault(item[0],item)
     for url,item in items.items():
-        merged.setdefault(url,item)
+        if 0<=(now-item[1]).days<=7:
+            merged.setdefault(url,item)
     print(f"cta_public_feeds_ok={feed_ok} failed={feed_failed} candidates={len(merged)}")
     return list(merged.values())[:30]
 
@@ -436,7 +452,7 @@ def collect_flow_news(*,today,discovery,reader):
                 # are not independent datasets or separate new events.
                 origin=("bloomberg.com" if dom=="fa-mag.com" or
                         re.search(r"provided by Bloomberg News",body,re.I) else
-                        "marketwatch.com" if dom=="yahoo.com" and "MarketWatch" in body else dom)
+                        "marketwatch.com" if (dom=="yahoo.com" or dom=="qz.com") and "MarketWatch" in body else dom)
                 groups.setdefault(key,{})[origin]={"source":final,"pub":pub.isoformat(),
                                                    "core":event["core"],"metrics":event["metrics"]}
         except (OSError,ValueError,TypeError,RuntimeError,AttributeError):
