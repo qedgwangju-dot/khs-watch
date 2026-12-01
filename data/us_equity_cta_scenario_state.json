@@ -1,0 +1,71 @@
+{
+  "sent_keys": [
+    "flows:ec911e0c68f9ade28ff449132e0dc75ff86021b33c9cd89f381b65032b99a84c",
+    "flows:49d0a271fe30b895d72c1a156733d5331f197efea4032c4c4b6162c557f1af3b",
+    "flows:c84358c314228ae3624c96413e8836ec319dab7885e0156df2a65e3ac62cafac",
+    "flows:f2315f63d651b0305df543755d569f22babcaf9ac276a0d96e7c3367dc9a63c5",
+    "flows:3572645c273240262bb65fcf7f4478badfbf2044f94d4d3feceacbf42979db3e"
+  ],
+  "flow_latest": {
+    "systematic_cumulative": {
+      "key": "flows:49d0a271fe30b895d72c1a156733d5331f197efea4032c4c4b6162c557f1af3b",
+      "reference": "",
+      "publication": "2026-12-01",
+      "core": {
+        "kind": "systematic_cumulative",
+        "since": "2026-09",
+        "total_bn": 285.0,
+        "cta_bn": 210.0
+      }
+    },
+    "systematic_asymmetry": {
+      "key": "flows:c84358c314228ae3624c96413e8836ec319dab7885e0156df2a65e3ac62cafac",
+      "reference": "",
+      "publication": "2026-12-01",
+      "core": {
+        "kind": "systematic_asymmetry",
+        "up_bn": 190.0,
+        "down_bn": 30.0,
+        "shock_sd": 2
+      }
+    },
+    "systematic_forward": {
+      "key": "flows:f2315f63d651b0305df543755d569f22babcaf9ac276a0d96e7c3367dc9a63c5",
+      "reference": "",
+      "publication": "2026-11-27",
+      "core": {
+        "kind": "systematic_forward",
+        "last_week_sell_bn": 70.0,
+        "next_week_sell_bn": 100.0,
+        "baseline_buy_month": "2026-12"
+      }
+    },
+    "hedge_week": {
+      "key": "flows:3572645c273240262bb65fcf7f4478badfbf2044f94d4d3feceacbf42979db3e",
+      "reference": "2026-11-26",
+      "publication": "2026-11-30",
+      "core": {
+        "kind": "hedge_week",
+        "reference": "2026-11-26",
+        "direction": 1,
+        "z": 0.7
+      }
+    }
+  },
+  "last_alert": {
+    "bot_username": "khs887900887900008879_bot",
+    "chat_id_returned": true,
+    "chat_id_match": true,
+    "message_id": 4086,
+    "key": "flows:ec911e0c68f9ade28ff449132e0dc75ff86021b33c9cd89f381b65032b99a84c",
+    "keys": [
+      "flows:ec911e0c68f9ade28ff449132e0dc75ff86021b33c9cd89f381b65032b99a84c",
+      "flows:49d0a271fe30b895d72c1a156733d5331f197efea4032c4c4b6162c557f1af3b",
+      "flows:c84358c314228ae3624c96413e8836ec319dab7885e0156df2a65e3ac62cafac",
+      "flows:f2315f63d651b0305df543755d569f22babcaf9ac276a0d96e7c3367dc9a63c5",
+      "flows:3572645c273240262bb65fcf7f4478badfbf2044f94d4d3feceacbf42979db3e"
+    ],
+    "report": null,
+    "sent_at_kst": "2026-12-01T20:46:22+09:00"
+  }
+}
