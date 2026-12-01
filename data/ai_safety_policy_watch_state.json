@@ -8,14 +8,15 @@
     "google_news_queries_requested": 139,
     "google_news_queries_succeeded": 139,
     "google_news_rate_limit_429": 0,
-    "material_items": 42,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 43,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
-      "2026-10"
+      "2026-10",
+      "2026-11"
     ],
-    "nvd_monthly_status": "cached_closed_months",
+    "nvd_monthly_status": "closed_month_retrieved",
     "official_page_skips": [],
     "quantum_kisa_feeds_requested": 3,
     "quantum_kisa_feeds_succeeded": 3,
@@ -26,7 +27,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 159,
+    "raw_items": 165,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": false,
@@ -38,9 +39,10 @@
   "nvd_cve_monthly": {
     "attempts": {
       "2026-01": "2026-11-30T20:56:12.442641+00:00",
-      "2026-10": "2026-11-30T21:09:40.521404+00:00"
+      "2026-10": "2026-11-30T21:09:40.521404+00:00",
+      "2026-11": "2026-12-01T00:22:34.366059+00:00"
     },
-    "latest_closed_month_utc": "2026-10",
+    "latest_closed_month_utc": "2026-11",
     "missing_months": [],
     "months": {
       "2026-01": {
@@ -58,9 +60,17 @@
         "period": "2026-10",
         "period_basis": "NVD publication UTC; rejected excluded; overlapping CVSS v3 and v4 counts NOT additive",
         "total": 17050
+      },
+      "2026-11": {
+        "critical_v3": 64,
+        "critical_v4": 0,
+        "observed_at": "2026-12-01T00:22:34.366059+00:00",
+        "period": "2026-11",
+        "period_basis": "NVD publication UTC; rejected excluded; overlapping CVSS v3 and v4 counts NOT additive",
+        "total": 17227
       }
     },
-    "status": "cached_closed_months"
+    "status": "closed_month_retrieved"
   },
   "official_pages": {
     "Anthropic Cyber Mission 공식 출범": {
@@ -142,11 +152,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-11-30T23:57:47.903390+00:00",
+    "updated_at": "2026-12-01T00:22:34.366059+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-01T08:57:47+09:00",
+    "as_of_kst": "2026-12-01T09:22:34+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -291,6 +301,15 @@
       "source": "Reuters",
       "title": "OpenAI shelves GPT-6.1 Astra model release September 28 2026 on safety",
       "url": "https://www.reuters.com/business/openai-shelves-new-ai-model-after-internal-safety-tests-wsj-reports-2026-09-28/"
+    },
+    "1400b579c462391b19fedafd": {
+      "category": "AI 사이버방어 수요·취약점·공급망 운영 변화",
+      "entity": "NIST·NVD",
+      "first_seen_at": "2026-12-01T00:22:34.366059+00:00",
+      "published_at": "2026-12-01T00:22:34.366059+00:00",
+      "source": "NIST",
+      "title": "2026-11 NVD 월간 공개 취약점 집계",
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-01T00%3A00%3A00.000Z&pubEndDate=2026-11-30T23%3A59%3A59.999Z&resultsPerPage=1&noRejected"
     },
     "14f611faf558bb4ea6d86a7b": {
       "category": "양자보안 전환·정책·조달·상용화",
@@ -1123,6 +1142,12 @@
       "source_url": "https://www.notion.com/security/advisories/security-incident-involving-a-third-party-ai-vendor",
       "status": "historical_reference_not_delivery: Nov 12; under 1% workspaces; connection cut Nov 3"
     },
+    "cyber_market:nvd_month_2026-11": {
+      "first_seen_at": "2026-12-01T00:22:34.366059+00:00",
+      "source": "NIST",
+      "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-01T00%3A00%3A00.000Z&pubEndDate=2026-11-30T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+      "status": "issuer_official"
+    },
     "cyber_market:semianalysis_20261130": {
       "first_seen_at": "2026-11-30T20:56:12.442641+00:00",
       "source": "SemiAnalysis",
@@ -1444,11 +1469,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-01T08:57:47+09:00",
+  "updated_at_kst": "2026-12-01T09:22:34+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-11-30T23:59:06.931773+00:00",
+    "last_success_at": "2026-12-01T00:23:58.396997+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
