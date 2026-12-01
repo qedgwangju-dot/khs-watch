@@ -724,12 +724,9 @@ def compact_explanation_lines(alert: dict) -> list[str]:
         for value in sector_values[:3]
     ]
     korea_fallback = f"한국장에서는 {', '.join(short_sectors)}만 확인합니다."
-    core_fallback, prefer_core_fallback = compact_core_fallback(alert, title)
-    core = concise_text(
-        alert.get("policy_plain_summary") or line_value(rendered, "- 핵심 내용"),
-        fallback=core_fallback,
-        prefer_fallback_when_long=prefer_core_fallback,
-    )
+    core_fallback, _ = compact_core_fallback(alert, title)
+    raw_core = alert.get("policy_plain_summary") or line_value(rendered, "- 핵심 내용") or core_fallback
+    core = re.sub(r"\s+", " ", str(raw_core)).strip() or core_fallback
     investment = concise_text(
         alert.get("investment_view") or line_value(rendered, "- 투자 관점"),
         fallback=f"{first_impact} 변화 여부를 확인합니다.",
