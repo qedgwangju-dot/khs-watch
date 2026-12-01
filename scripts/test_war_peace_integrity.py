@@ -114,6 +114,35 @@ class UnconfirmedExplosionRegression(unittest.TestCase):
         self.assertFalse(integrity._title_only_unconfirmed_explosion(row))
 
 
+class TitleOnlyIranRegionRegression(unittest.TestCase):
+    """Run #990: a title-only Iranian threat named no strait."""
+
+    def test_iran_title_does_not_add_hormuz(self):
+        row = article('이란 안보 수장 “전쟁 재개하면 미국 데이터센터 공격할 것” - 한겨레',
+                      source='한겨레', link='https://news.google.com/fixture-run990')
+        row.update(id='fdac119c95027638e5ed', tags=[], score=7, body_verified=False,
+                   description='이란 안보 수장 “전쟁 재개하면 미국 데이터센터 공격할 것” 한겨레')
+        self.assertEqual(integrity.topic_label(row), '이란')
+        with patch.object(integrity.body_parallel, '_safe_enrich'), \
+             patch.object(watch, 'load_state', return_value={'seen': []}), \
+             patch('urllib.request.urlopen', side_effect=AssertionError('network forbidden')):
+            rendered = integrity.build_alert([copy.deepcopy(row)], [], NOW)
+        self.assertIn('<b>1. 이란</b>', rendered)
+        self.assertNotIn('이란·호르무즈', rendered)
+
+    def test_hormuz_in_title_is_preserved(self):
+        row = article('이란, 호르무즈 해협 통항 제한 가능성 경고')
+        row['body_verified'] = False
+        self.assertIn('호르무즈', integrity.topic_label(row))
+
+    def test_verified_body_context_is_not_discarded(self):
+        row = article('이란 안보 수장 “전쟁 재개하면 미국 데이터센터 공격할 것”')
+        row['body_verified'] = True
+        with patch.object(integrity, '_primary_topic', return_value=None), \
+             patch.object(integrity, '_topic', return_value='이란·호르무즈'):
+            self.assertIn('호르무즈', integrity.topic_label(row))
+
+
 class IntegrityTests(unittest.TestCase):
     def setUp(self):
         self.network = patch('urllib.request.urlopen', side_effect=AssertionError('network/send forbidden'))
