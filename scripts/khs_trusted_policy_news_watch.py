@@ -6031,7 +6031,7 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
     if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
-        return "공식 확인 전", "공식 공고와 기사 본문 확인·테슬라 실제 영향 미확인"
+        return "공고·보도 확인", "공식 공고와 기사 본문 확인·테슬라 실제 영향 미확인"
     if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
         return "공식 확인", "중국 상무부·해관총서 제63호 원문·품목·시행일 확인"
     if rule.key == JETSON_EXPORT_RULE:
@@ -6768,7 +6768,8 @@ def render_alert(rule: StoryRule, items: list[dict], now: dt.datetime) -> str:
     if rule.key == "us_fcc_upper_c_band_auction115":
         return render_auction115_compact_body(now)
     status_label, _ = alert_confirmation_status(rule, items)
-    header = ("공식 공개열람 정책 뉴스 1건 확인·효력 발생 별도 확인" if status_label == "공식 공개열람" else
+    header = ("공식 공고와 공급망 후속 보도 확인·실제 영향 미확인" if status_label == "공고·보도 확인" else
+              "공식 공개열람 정책 뉴스 1건 확인·효력 발생 별도 확인" if status_label == "공식 공개열람" else
               "공식 확인 정책 뉴스 1건 확인" if status_label == "공식 확인" else
               "공식 문서 확인 전 정책 뉴스 1건 확인")
     lines = [
@@ -6791,7 +6792,9 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
         return render_auction115_compact_body(now)
     statuses = [alert_confirmation_status(alert["rule"], alert["items"])[0] for alert in selected]
     official_statuses = {"공식 확인", "공식 공개열람"}
-    if selected and all(status in official_statuses for status in statuses):
+    if len(statuses) == 1 and statuses[0] == "공고·보도 확인":
+        header = "공식 공고와 공급망 후속 보도 확인·실제 영향 미확인"
+    elif selected and all(status in official_statuses for status in statuses):
         header = f"공식 확인 정책 뉴스 {len(selected)}건 확인"
     elif any(status in official_statuses for status in statuses):
         header = f"공식 확인·확인 전 혼합 정책 뉴스 {len(selected)}건 확인"

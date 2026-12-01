@@ -155,6 +155,7 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["link"], china.CONTEXT_RECOVERY_URL)
         self.assertEqual(trusted.semantic_policy_event_key(items[0]), china.CONTEXT_EVENT_KEY)
+        self.assertEqual(trusted.alert_confirmation_status(RULE, items)[0], "공고·보도 확인")
         fp = trusted.story_event_fingerprint(RULE, items)
         original = {"china_robot_event_key": china.EVENT_KEY, "official_direct_verified": True, "link": china.OFFICIAL_URL}
         original_fp = trusted.story_event_fingerprint(RULE, [original])
@@ -173,6 +174,8 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         alert = {"rule": RULE, "items": items, "fingerprint": fp}
         title, body = format_policy_message("정책 워치: 중국 로봇 공급망", trusted.render_alert_bundle([alert], now), now=now)
         self.assertEqual(validate_final_policy_message(title, body), [])
+        self.assertIn("공식 공고와 공급망 후속 보도 확인", body)
+        self.assertNotIn("공식 문서 확인 전 정책 뉴스", body)
         for phrase in ("새 규제 발표가 아닙니다", "테슬라", "확인되지 않았습니다", "2026년 12월 29일", china.OFFICIAL_URL, china.CONTEXT_RECOVERY_URL):
             self.assertIn(phrase, body)
         with tempfile.TemporaryDirectory() as temp:
