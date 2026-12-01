@@ -1489,10 +1489,40 @@
       "source": "Startup Fortune",
       "published_kst": "2026-12-01T02:20:38+09:00",
       "first_seen_kst": "2026-12-01T08:51:09+09:00"
+    },
+    "dc4ac7b3f5af186d9b5492d5": {
+      "title": "KB증권, 삼성전자 메모리 수요 견조…내년 공급 부족 더 커진다 - شبكة تواصل الإخبارية",
+      "source": "شبكة تواصل الإخبارية",
+      "published_kst": "2026-12-01T09:30:02+09:00",
+      "first_seen_kst": "2026-12-01T11:21:37+09:00"
+    },
+    "2290dc9c05511b83f6721927": {
+      "title": "삼성전자 메모리 수요 둔화 징후 없어...증권가 \"내년 공급 부족 심화\" - 파이낸셜포스트",
+      "source": "파이낸셜포스트",
+      "published_kst": "2026-12-01T09:08:38+09:00",
+      "first_seen_kst": "2026-12-01T11:21:37+09:00"
+    },
+    "02bc632cb1d40d4c4bdd4acc": {
+      "title": "KB증권 “삼성전자, 내년 메모리 공급 부족 심화···자사주 매입·소각 기대” - 스마트비즈",
+      "source": "스마트비즈",
+      "published_kst": "2026-12-01T09:07:11+09:00",
+      "first_seen_kst": "2026-12-01T11:21:37+09:00"
+    },
+    "b3f2964ee666be9a16c87887": {
+      "title": "삼성전자, 내년에도 메모리 공급 부족…\"수요조정 징후 없어\"-KB - 머니투데이",
+      "source": "머니투데이",
+      "published_kst": "2026-12-01T08:55:37+09:00",
+      "first_seen_kst": "2026-12-01T11:21:37+09:00"
+    },
+    "2a74009eeac0ecf3719b2f08": {
+      "title": "“삼성전자, 내년 메모리 공급 부족 심화…HBM 가격 150% 인상” - 매일경제",
+      "source": "매일경제",
+      "published_kst": "2026-12-01T08:37:47+09:00",
+      "first_seen_kst": "2026-12-01T11:21:37+09:00"
     }
   },
-  "updated_at_kst": "2026-12-01T08:51:09+09:00",
-  "last_scan_count": 34,
+  "updated_at_kst": "2026-12-01T11:21:37+09:00",
+  "last_scan_count": 32,
   "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -1553,21 +1583,21 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-01T08:51:23+09:00",
+  "last_successful_delivery_kst": "2026-12-01T11:21:50+09:00",
   "telegram_message_ids": [
-    596
+    597
   ],
-  "telegram_message_id": 596,
+  "telegram_message_id": 597,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      596
+      597
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-01T08:51:23+09:00",
-    "alert_signature": "5d9bec2f7598f6556df1f894674d7ea3664d9a60fe5a56883fc86a717eff93c3"
+    "confirmed_at_kst": "2026-12-01T11:21:50+09:00",
+    "alert_signature": "4f67d09bd362d035c7995f0dcf82828d35ead04ce185d27534b10efa5b588788"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
