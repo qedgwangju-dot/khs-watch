@@ -17,6 +17,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import khs_article_detail
+import khs_china_supply_impact
 import khs_policy_alert_explainer
 from khs_compact_text import compact_prose_lines, concise_text
 import khs_policy_alert_guardrails
@@ -1055,6 +1056,19 @@ def assert_foreign_first_policy_sources() -> None:
         for token in forbidden:
             if token in text:
                 raise AssertionError(f"foreign-first policy source contract violation: {path.name} contains {token}")
+    # Explicit user-supplied articles are tightly scoped exceptions, not a
+    # general allowlist for domestic publishers or an RSS discovery rule.
+    expected = {
+        khs_china_supply_impact.ROBOT_MARKET_EVENT: "https://www.yna.co.kr/view/AKR20261201041851009",
+        khs_china_supply_impact.MINERAL_EVENT: "https://www.etnews.com/20261201000361",
+    }
+    actual = {event: case["url"] for event, case in khs_china_supply_impact.CASES.items()}
+    if actual != expected:
+        raise AssertionError("user-requested domestic article exceptions must remain exact URLs")
+    rules = [rule for rule in khs_trusted_policy_news_watch.STORY_RULES
+             if rule.key == khs_china_supply_impact.RULE_KEY]
+    if len(rules) != 1 or rules[0].google_queries:
+        raise AssertionError("user-requested article exceptions must not enable broad domestic discovery")
 
 
 

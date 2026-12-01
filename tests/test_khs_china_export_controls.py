@@ -10,6 +10,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from scripts import khs_china_robot_export_control as china
+from scripts import khs_china_supply_impact as supply
 from scripts import khs_policy_watch as policy
 from scripts import khs_trusted_policy_news_watch as trusted
 from scripts import khs_telegram_delivery_guard as delivery_guard
@@ -29,6 +30,17 @@ ARTICLE = " ".join((
 ))
 BODY = f'<html><head><title>商务部 海关总署公告2026年第63号 腿式机器人</title></head><body><div ergodic="article">{ARTICLE}</div></body></html>'
 RULE = next(rule for rule in trusted.STORY_RULES if rule.key == china.RULE_KEY)
+SUPPLY_RULE = next(rule for rule in trusted.STORY_RULES if rule.key == supply.RULE_KEY)
+JAPAN_BODY = ('<title>商务部公告2026年第1号 关于加强两用物项对日本出口管制的公告</title>'
+              '<div ergodic="article">禁止所有两用物项对日本军事用户、军事用途，'
+              '以及一切有助于提升日本军事实力的其他最终用户用途出口。2026年1月6日</div>')
+MARKET_TEXT = ("중국 로봇 수출 허가. 유니트리의 주가는 전장 대비 8.04% 하락한 채 거래를 마감했다. "
+               "유비테크 주가는 장 중 한때 5.57%까지 떨어졌다. Reuters와 시티그룹에 따르면 "
+               "유니트리 매출의 40%가량이 해외 시장에서 나온다. " + "추가 기사 본문. " * 20)
+MINERAL_TEXT = ("중국 수출 통제 후 일본 광학계의 저마늄, 갈륨, 이트륨 확보 문제가 제기됐다. "
+                "저마늄 기반 광학계 부품 수급은 지금 3~4년까지 대기해야 한다. "
+                "셀렌화아연 기반 부품으로 만드는 국내 업체의 납품은 최대 40개월 걸린다. "
+                + "추가 기사 본문. " * 20)
 
 
 class ChinaRobotNoticeTests(unittest.TestCase):
@@ -216,6 +228,105 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["link"], china.CONTEXT_RECOVERY_URL)
         self.assertIn("2026-12-01", items[0]["published_kst"])
+
+
+class ChinaSupplyImpactTests(unittest.TestCase):
+    def setUp(self):
+        self.seen_patch = patch.object(trusted, "load_seen", return_value={"seen": {}})
+        self.seen_patch.start()
+        self.addCleanup(self.seen_patch.stop)
+        self.now = dt.datetime(2026, 12, 1, 21, 0, tzinfo=ZoneInfo("Asia/Seoul"))
+
+    def test_official_source_and_report_evidence_are_scoped(self):
+        self.assertTrue(supply.japan_notice_verified(JAPAN_BODY))
+        self.assertFalse(supply.japan_notice_verified(JAPAN_BODY.replace('ergodic="article"', 'class="navigation"')))
+        self.assertFalse(supply.japan_notice_verified(JAPAN_BODY.replace("日本军事用户", "日本所有用户")))
+        market_title = supply.CASES[supply.ROBOT_MARKET_EVENT]["headline"]
+        mineral_title = supply.CASES[supply.MINERAL_EVENT]["headline"]
+        self.assertTrue(supply.report_verified(supply.ROBOT_MARKET_EVENT, market_title, MARKET_TEXT))
+        self.assertTrue(supply.report_verified(supply.MINERAL_EVENT, mineral_title, MINERAL_TEXT))
+        self.assertFalse(supply.report_verified(supply.ROBOT_MARKET_EVENT, market_title, MARKET_TEXT.replace("8.04%", "7.04%")))
+        self.assertFalse(supply.report_verified(supply.MINERAL_EVENT, mineral_title, MINERAL_TEXT.replace("40개월", "30개월")))
+        self.assertFalse(supply.report_verified(supply.MINERAL_EVENT, market_title, MARKET_TEXT))
+        self.assertEqual({case["url"] for case in supply.CASES.values()}, {
+            "https://www.yna.co.kr/view/AKR20261201041851009", "https://www.etnews.com/20261201000361"})
+
+    def _fetch(self, url, **kwargs):
+        if url == china.OFFICIAL_URL:
+            return BODY
+        if url == supply.JAPAN_NOTICE_URL:
+            return JAPAN_BODY
+        if url in {case["url"] for case in supply.CASES.values()}:
+            return "article html"
+        raise AssertionError(url)
+
+    def _detail(self, raw, title, source_url=""):
+        event = next(e for e, case in supply.CASES.items() if case["url"] == source_url)
+        return {"title": title, "body": MARKET_TEXT if event == supply.ROBOT_MARKET_EVENT else MINERAL_TEXT,
+                "body_verified": True, "title_aligned": True, "published_kst": "2026-12-01T17:31:18+09:00"}
+
+    def test_reports_group_dedupe_and_telegram_guard(self):
+        with patch.object(trusted, "fetch_text", side_effect=self._fetch), \
+             patch.object(trusted, "extract_article_detail", side_effect=self._detail):
+            items = trusted.collect_rule_items(SUPPLY_RULE, self.now)
+        self.assertEqual({trusted.semantic_policy_event_key(i) for i in items}, {supply.ROBOT_MARKET_EVENT, supply.MINERAL_EVENT})
+        groups = trusted.alert_item_groups(SUPPLY_RULE, items)
+        self.assertEqual(len(groups), 2)
+        alerts = [{"rule": SUPPLY_RULE, "items": group, "fingerprint": trusted.story_event_fingerprint(SUPPLY_RULE, group)} for group in groups]
+        for alert in alerts:
+            self.assertEqual(trusted.unseen_items_for_rule(SUPPLY_RULE, alert["items"], {alert["fingerprint"]: {}}), [])
+        seen = {alert["fingerprint"]: {} for alert in alerts}
+        with patch.object(trusted, "load_seen", return_value={"seen": seen}), \
+             patch.object(trusted, "fetch_text") as fetch:
+            self.assertEqual(trusted.collect_rule_items(SUPPLY_RULE, self.now), [])
+            fetch.assert_not_called()
+        title, body = format_policy_message("정책 워치: 중국 공급망", trusted.render_alert_bundle(alerts, self.now), now=self.now)
+        self.assertEqual(validate_final_policy_message(title, body), [])
+        for text in ("8.04%", "5.57%", "종가 수치가 아닙니다", "3~4년", "최대 40개월", "민간 수출 전체", "2026년 12월 29일"):
+            self.assertIn(text, body)
+        telegram_html = prepare_telegram_html(title, body)
+        for case in supply.CASES.values():
+            self.assertIn('<a href="' + case["official"] + '">', telegram_html)
+            self.assertIn('<a href="' + case["url"] + '">원문</a>', telegram_html)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lane = delivery_guard.Lane("trusted_policy_news", root / "title.txt", root / "body.md")
+            lane.title.write_text(title, encoding="utf-8")
+            lane.body.write_text(body, encoding="utf-8")
+            delivery_guard.guard_lane(lane)
+            self.assertTrue(lane.body.exists())
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            title_path, alerts_path, state = root / "title.txt", root / "alerts.json", root / "seen.json"
+            title_path.write_text(title, encoding="utf-8")
+            alerts_path.write_text(json.dumps([{"key": SUPPLY_RULE.key, "title": SUPPLY_RULE.title,
+                                               "fingerprint": alert["fingerprint"]} for alert in alerts]), encoding="utf-8")
+            receipt = {"status": "confirmed", "confirmed_at_kst": self.now.isoformat(),
+                       "sent_titles": [{"route": "policy", "title": title}],
+                       "message_ids": [{"route": "policy", "message_id": 123}]}
+            with patch.object(finalize, "TRUSTED_TITLE_PATH", title_path), \
+                 patch.object(finalize, "TRUSTED_ALERTS_PATH", alerts_path), \
+                 patch.object(finalize, "TRUSTED_STATE_PATH", state):
+                finalize.finalize_confirmed_outbound_alert({**receipt, "status": "failed"})
+                self.assertFalse(state.exists())
+                finalize.finalize_confirmed_outbound_alert(receipt)
+                self.assertEqual(set(json.loads(state.read_text(encoding="utf-8"))["seen"]), set(seen))
+
+    def test_missing_body_or_official_does_not_consume_seen(self):
+        with patch.object(trusted, "fetch_text", side_effect=self._fetch), \
+             patch.object(trusted, "extract_article_detail", side_effect=lambda *a, **k: {**self._detail(*a, **k), "body_verified": False}):
+            self.assertEqual(trusted.collect_rule_items(SUPPLY_RULE, self.now), [])
+        with patch.object(trusted, "fetch_text", return_value="bad official page"), \
+             patch.object(trusted, "record_policy_source_failure") as failures:
+            self.assertEqual(trusted.collect_rule_items(SUPPLY_RULE, self.now), [])
+            self.assertEqual(failures.call_count, 2)
+
+    @unittest.skipUnless(os.environ.get("KHS_CHINA_SUPPLY_LIVE_PROBE") == "1", "explicit network probe only")
+    def test_live_both_sources(self):
+        items = trusted.collect_rule_items(SUPPLY_RULE, trusted.now_kst())
+        self.assertEqual({trusted.semantic_policy_event_key(i) for i in items}, {supply.ROBOT_MARKET_EVENT, supply.MINERAL_EVENT})
+        for item in items:
+            self.assertEqual(item["link"], supply.CASES[item["china_supply_event"]]["url"])
 
 
 class ChinaIndexTests(unittest.TestCase):
