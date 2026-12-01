@@ -72,8 +72,10 @@
         "stage": "손실보전 제도·심의 설명(확정 지급과 구별)",
         "prices": {}
       },
-      "status": "queued",
-      "discovered_at_kst": "2026-12-01T19:48:29+09:00"
+      "status": "sending",
+      "discovered_at_kst": "2026-12-01T19:48:29+09:00",
+      "attempt_run_id": "46630226826",
+      "last_attempt_kst": "2026-12-01T19:48:56+09:00"
     }
   },
   "delivery_receipts": {}
