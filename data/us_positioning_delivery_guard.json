@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "unconfirmed",
+  "status": "confirmed",
   "attempt_id": "1d212d34f71c3571b1f0b9b087a6654239e15bc2f38e47e6d68c006d65d95bb1",
   "attempt_count": 3,
   "attempted_at_utc": "2026-12-01T11:13:41.342650+00:00",
@@ -14,5 +14,8 @@
   "image_sha256": "8ee0d61dc712683bc30d168ffd1c6a81c8a48bf3d046beefc65d37e91c7a4cb2",
   "image_width": 1280,
   "image_height": 2977,
-  "image_bytes": 485238
+  "image_bytes": 485238,
+  "confirmed_at_utc": "2026-12-01T11:13:48.925480+00:00",
+  "telegram_message_id": 4085,
+  "photo_sizes_returned": 5
 }

@@ -1,124 +1,109 @@
 {
   "seen": {
-    "Nasdaq SOX|sox": "00a078b51590e2a418948361ada88f17b700bd7e2b10d37cd38584600912a7c4",
-    "Cboe|options": "149eb04bbad4d5f29c8deb77776a53af8556b5a543a98ed8d24761d14687431f",
-    "CFTC|cot": "3d173fc52715d9aa837ca85d48a5655f1df70ce8f6c4db6313305f6ea006c878",
-    "미국 주요지수·시장 확산·옵션 과거 비교|context": "22478c6715e7efe71b7722cb11c1366205e35bf87c9e4b7df36aaa7e660b451c"
+    "Nasdaq SOX|sox": "9ae2a8917d5a376253456a4b977c19cd7a5eba450d978873889e07d8a4253a78",
+    "Cboe|options": "f7d9b9bff4536454155cc96e57556f5f017f1e0407ff8cf146081817f1364a56",
+    "CFTC|cot": "4f8dc81fb3a7ab359d86a9bc2b8c50423e05b7fbcc2ff08fe42ade280b04edeb",
+    "미국 주요지수·시장 확산·옵션 과거 비교|context": "2e6cefe6f105fbedca6fa31712029e5100dd40f88dbe5671f844ba96bbf46b10"
   },
   "values": {
     "Nasdaq SOX|sox": {
       "source": "Nasdaq SOX",
       "kind": "sox",
-      "period": "11/25/2026",
+      "period": "11/30/2026",
       "metrics": {
-        "value": 8774.86,
-        "previous_close": 8832.5,
+        "value": 9438.71,
+        "previous_close": 9186.7099609375,
         "previous_close_source": "Yahoo daily close cross-check",
-        "net_change": -57.63999999999942,
+        "net_change": 252.00003906249913,
         "net_change_source": "Nasdaq official completed close minus Yahoo prior daily close",
-        "pct": -0.6525898669685781,
-        "d1_pct": -0.6525898669685781,
-        "official_overview_url": "https://api.nasdaq.com/api/quote/SOX/historical?assetclass=index&fromdate=2026-08-15&todate=2026-11-25&limit=200",
+        "pct": 2.743093448405576,
+        "d1_pct": 2.743093448405576,
+        "official_overview_url": "https://api.nasdaq.com/api/quote/SOX/historical?assetclass=index&fromdate=2026-08-20&todate=2026-11-30&limit=200",
         "crosscheck_url": "https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?range=6mo&interval=1d",
         "crosscheck_same_date": true,
-        "crosscheck_close_diff": -0.0003515624994179234,
+        "crosscheck_close_diff": 3.9062499126885086e-05,
         "final_close_confirmed": true,
-        "expected_completed_session": "2026-11-25",
-        "d3_pct": 4.35590883392587,
-        "d5_pct": -9.09517933541586,
+        "expected_completed_session": "2026-11-30",
+        "d3_pct": 6.863401765496735,
+        "d5_pct": 12.250807047666568,
         "month_windows": {
           "1m": {
             "calendar_months": 1,
-            "cutoff_date": "2026-10-25",
-            "end_date": "2026-11-25",
-            "end_close": 8774.86,
+            "cutoff_date": "2026-10-30",
+            "end_date": "2026-11-30",
+            "end_close": 9438.71,
             "basis": "calendar months; latest observed close on or before cutoff",
             "status": "verified",
-            "base_date": "2026-10-23",
-            "yahoo_base_close": 10779.4599609375,
-            "nasdaq_base_close": 10779.46,
-            "cutoff_gap_days": 2,
-            "base_close": 10779.46,
-            "base_crosscheck_diff": 3.9062499126885086e-05,
-            "return_pct": -18.59647885886676
+            "base_date": "2026-10-30",
+            "yahoo_base_close": 10688.7998046875,
+            "nasdaq_base_close": 10688.8,
+            "cutoff_gap_days": 0,
+            "base_close": 10688.8,
+            "base_crosscheck_diff": 0.00019531249927240424,
+            "return_pct": -11.695325948656542
           },
           "3m": {
             "calendar_months": 3,
-            "cutoff_date": "2026-08-25",
-            "end_date": "2026-11-25",
-            "end_close": 8774.86,
+            "cutoff_date": "2026-08-30",
+            "end_date": "2026-11-30",
+            "end_close": 9438.71,
             "basis": "calendar months; latest observed close on or before cutoff",
             "status": "verified",
-            "base_date": "2026-08-25",
-            "yahoo_base_close": 11588.0400390625,
-            "nasdaq_base_close": 11588.04,
-            "cutoff_gap_days": 0,
-            "base_close": 11588.04,
-            "base_crosscheck_diff": -3.9062499126885086e-05,
-            "return_pct": -24.27658171701168
+            "base_date": "2026-08-28",
+            "yahoo_base_close": 11469.66015625,
+            "nasdaq_base_close": 11469.66,
+            "cutoff_gap_days": 2,
+            "base_close": 11469.66,
+            "base_crosscheck_diff": -0.00015625000014551915,
+            "return_pct": -17.707150865849563
           }
         },
-        "month_window_history_url": "https://api.nasdaq.com/api/quote/SOX/historical?assetclass=index&fromdate=2026-08-15&todate=2026-11-25&limit=200",
+        "month_window_history_url": "https://api.nasdaq.com/api/quote/SOX/historical?assetclass=index&fromdate=2026-08-20&todate=2026-11-30&limit=200",
         "price_path": {
           "status": "verified",
-          "end_date": "2026-11-25",
+          "end_date": "2026-11-30",
           "symbol": "SOX",
           "tolerance_points": 0.1,
           "price_basis": "unadjusted completed-session close",
           "values": {
-            "d1_pct": -0.6525898669685781,
-            "d3_pct": 4.355902713772464,
-            "d5_pct": -9.095184816840696,
-            "ma20": 9849.259,
-            "ma20_prior5": 10386.1435,
-            "ma20_change5_pct": -5.169238225911288,
-            "price_vs_ma20_pct": -10.908424684537177,
-            "ma60": 11260.319166666666,
-            "ma60_prior5": 11473.036,
-            "ma60_change5_pct": -1.8540587978049916,
-            "price_vs_ma60_pct": -22.072723959941033,
-            "close": 8774.86,
+            "d1_pct": 2.743093011535147,
+            "d3_pct": 6.863402207755431,
+            "d5_pct": 12.25080542635566,
+            "ma20": 9670.18,
+            "ma20_prior5": 10201.987,
+            "ma20_change5_pct": -5.212778647924166,
+            "price_vs_ma20_pct": -2.39364727440442,
+            "ma60": 11192.553166666667,
+            "ma60_prior5": 11378.617666666665,
+            "ma60_change5_pct": -1.6352118108781233,
+            "price_vs_ma60_pct": -15.669732728095598,
+            "close": 9438.71,
             "peak63_close": 13217.82,
             "peak63_date": "2026-10-06",
-            "drawdown63_pct": -33.61340977559083,
+            "drawdown63_pct": -28.591023330624875,
             "trend": "하락"
           },
           "month_windows": {
             "1m": {
               "status": "verified",
-              "base_date": "2026-10-23",
-              "end_date": "2026-11-25",
-              "base_primary_close": 10779.46,
-              "base_secondary_close": 10779.4599609375,
-              "end_close": 8774.86,
-              "return_pct": -18.59647885886676
+              "base_date": "2026-10-30",
+              "end_date": "2026-11-30",
+              "base_primary_close": 10688.8,
+              "base_secondary_close": 10688.7998046875,
+              "end_close": 9438.71,
+              "return_pct": -11.695325948656542
             },
             "3m": {
               "status": "verified",
-              "base_date": "2026-08-25",
-              "end_date": "2026-11-25",
-              "base_primary_close": 11588.04,
-              "base_secondary_close": 11588.0400390625,
-              "end_close": 8774.86,
-              "return_pct": -24.27658171701168
+              "base_date": "2026-08-28",
+              "end_date": "2026-11-30",
+              "base_primary_close": 11469.66,
+              "base_secondary_close": 11469.66015625,
+              "end_close": 9438.71,
+              "return_pct": -17.707150865849563
             }
           },
           "operands": [
-            [
-              "2026-08-25",
-              11588.04,
-              11588.0400390625
-            ],
-            [
-              "2026-08-26",
-              11611.24,
-              11611.240234375
-            ],
-            [
-              "2026-08-27",
-              11882.17,
-              11882.169921875
-            ],
             [
               "2026-08-28",
               11469.66,
@@ -433,11 +418,19 @@
               "2026-11-25",
               8774.86,
               8774.8603515625
+            ],
+            [
+              "2026-11-27",
+              9186.71,
+              9186.7099609375
+            ],
+            [
+              "2026-11-30",
+              9438.71,
+              9438.7099609375
             ]
           ],
           "session_dates": [
-            "2026-08-26",
-            "2026-08-27",
             "2026-08-28",
             "2026-08-31",
             "2026-09-01",
@@ -500,42 +493,44 @@
             "2026-11-20",
             "2026-11-23",
             "2026-11-24",
-            "2026-11-25"
+            "2026-11-25",
+            "2026-11-27",
+            "2026-11-30"
           ]
         }
       },
-      "url": "https://api.nasdaq.com/api/quote/SOX/historical?assetclass=index&fromdate=2026-08-15&todate=2026-11-25&limit=200",
-      "fingerprint": "00a078b51590e2a418948361ada88f17b700bd7e2b10d37cd38584600912a7c4"
+      "url": "https://api.nasdaq.com/api/quote/SOX/historical?assetclass=index&fromdate=2026-08-20&todate=2026-11-30&limit=200",
+      "fingerprint": "9ae2a8917d5a376253456a4b977c19cd7a5eba450d978873889e07d8a4253a78"
     },
     "Cboe|options": {
       "source": "Cboe",
       "kind": "options",
-      "period": "Wednesday, November 25, 2026",
+      "period": "Monday, November 30, 2026",
       "metrics": {
-        "total_pc_ratio": 0.98,
-        "total_calls": 8707205,
-        "total_puts": 8519982,
+        "total_pc_ratio": 0.89,
+        "total_calls": 7674394,
+        "total_puts": 6834737,
         "total_time_ct": "일별 마감",
-        "equity_pc_ratio": 0.64,
-        "equity_calls": 2750427,
-        "equity_puts": 1769860,
+        "equity_pc_ratio": 0.57,
+        "equity_calls": 2499386,
+        "equity_puts": 1415087,
         "equity_time_ct": "일별 마감",
-        "index_pc_ratio": 1.04,
-        "index_calls": 3966065,
-        "index_puts": 4144118,
+        "index_pc_ratio": 1.06,
+        "index_calls": 3384796,
+        "index_puts": 3586658,
         "index_time_ct": "일별 마감",
         "snapshot_type": "cboe_daily_eod",
         "final_snapshot": true,
         "daily_ratio_crosscheck": {
-          "date": "2026-11-25",
-          "total": 0.98,
-          "index": 1.04,
-          "equity": 0.64,
-          "url": "https://www.cboe.com/markets/us/options/market-statistics/daily?dt=2026-11-25"
+          "date": "2026-11-30",
+          "total": 0.89,
+          "index": 1.06,
+          "equity": 0.57,
+          "url": "https://www.cboe.com/markets/us/options/market-statistics/daily?dt=2026-11-30"
         }
       },
-      "url": "https://www.cboe.com/markets/us/options/market-statistics/daily?dt=2026-11-25",
-      "fingerprint": "149eb04bbad4d5f29c8deb77776a53af8556b5a543a98ed8d24761d14687431f"
+      "url": "https://www.cboe.com/markets/us/options/market-statistics/daily?dt=2026-11-30",
+      "fingerprint": "f7d9b9bff4536454155cc96e57556f5f017f1e0407ff8cf146081817f1364a56"
     },
     "CFTC|cot": {
       "source": "CFTC",
@@ -748,91 +743,86 @@
     "미국 주요지수·시장 확산·옵션 과거 비교|context": {
       "source": "미국 주요지수·시장 확산·옵션 과거 비교",
       "kind": "context",
-      "period": "2026-11-25",
+      "period": "2026-11-30",
       "metrics": {
         "indices": {
           "NDX": {
             "status": "unavailable",
-            "end_date": "2026-11-25",
+            "end_date": "2026-11-30",
             "symbol": "NDX",
             "tolerance_points": 0.1,
             "price_basis": "unadjusted completed-session close",
             "reason": "제공처 종가 불일치: 2026-10-06",
-            "primary_url": "https://api.nasdaq.com/api/quote/NDX/historical?assetclass=index&fromdate=2026-05-19&todate=2026-11-25&limit=200",
+            "primary_url": "https://api.nasdaq.com/api/quote/NDX/historical?assetclass=index&fromdate=2026-05-24&todate=2026-11-30&limit=200",
             "secondary_url": "https://query1.finance.yahoo.com/v8/finance/chart/%5ENDX?range=6mo&interval=1d",
             "returns": {
               "status": "verified",
               "symbol": "NDX",
-              "end_date": "2026-11-25",
+              "end_date": "2026-11-30",
               "windows": {
                 "1d": {
                   "status": "verified",
-                  "base_date": "2026-11-24",
-                  "end_date": "2026-11-25",
-                  "base_primary": 26214.17,
-                  "base_secondary": 26214.169921875,
-                  "end_primary": 26046.9,
-                  "end_secondary": 26046.900390625,
-                  "return_pct": -0.6380900100975806
+                  "base_date": "2026-11-27",
+                  "end_date": "2026-11-30",
+                  "base_primary": 26726.39,
+                  "base_secondary": 26726.390625,
+                  "end_primary": 27065.43,
+                  "end_secondary": 27065.4296875,
+                  "return_pct": 1.2685589037651601
                 },
                 "3d": {
                   "status": "verified",
-                  "base_date": "2026-11-20",
-                  "end_date": "2026-11-25",
-                  "base_primary": 25028.98,
-                  "base_secondary": 25028.98046875,
-                  "end_primary": 26046.9,
-                  "end_secondary": 26046.900390625,
-                  "return_pct": 4.0669655735072086
+                  "base_date": "2026-11-24",
+                  "end_date": "2026-11-30",
+                  "base_primary": 26214.17,
+                  "base_secondary": 26214.169921875,
+                  "end_primary": 27065.43,
+                  "end_secondary": 27065.4296875,
+                  "return_pct": 3.247327685751644
                 },
                 "5d": {
                   "status": "verified",
-                  "base_date": "2026-11-18",
-                  "end_date": "2026-11-25",
-                  "base_primary": 27116.26,
-                  "base_secondary": 27116.259765625,
-                  "end_primary": 26046.9,
-                  "end_secondary": 26046.900390625,
-                  "return_pct": -3.9436116927629272
+                  "base_date": "2026-11-20",
+                  "end_date": "2026-11-30",
+                  "base_primary": 25028.98,
+                  "base_secondary": 25028.98046875,
+                  "end_primary": 27065.43,
+                  "end_secondary": 27065.4296875,
+                  "return_pct": 8.136368321841324
                 },
                 "1m": {
                   "status": "verified",
-                  "base_date": "2026-10-23",
-                  "end_date": "2026-11-25",
-                  "base_primary": 28957.53,
-                  "base_secondary": 28957.529296875,
-                  "end_primary": 26046.9,
-                  "end_secondary": 26046.900390625,
-                  "return_pct": -10.051375238150484
+                  "base_date": "2026-10-30",
+                  "end_date": "2026-11-30",
+                  "base_primary": 28384.85,
+                  "base_secondary": 28384.849609375,
+                  "end_primary": 27065.43,
+                  "end_secondary": 27065.4296875,
+                  "return_pct": -4.6483247225192255
                 },
                 "3m": {
                   "status": "verified",
-                  "base_date": "2026-08-25",
-                  "end_date": "2026-11-25",
-                  "base_primary": 29209.23,
-                  "base_secondary": 29209.23046875,
-                  "end_primary": 26046.9,
-                  "end_secondary": 26046.900390625,
-                  "return_pct": -10.826475056001128
+                  "base_date": "2026-08-28",
+                  "end_date": "2026-11-30",
+                  "base_primary": 29433.43,
+                  "base_secondary": 29433.4296875,
+                  "end_primary": 27065.43,
+                  "end_secondary": 27065.4296875,
+                  "return_pct": -8.045273690494103
                 }
               },
-              "close": 26046.9,
-              "peer_close": 26046.900390625,
+              "close": 27065.43,
+              "peer_close": 27065.4296875,
               "operands": [
                 [
-                  "2026-08-25",
-                  29209.23,
-                  29209.23046875
+                  "2026-08-28",
+                  29433.43,
+                  29433.4296875
                 ],
                 [
-                  "2026-10-23",
-                  28957.53,
-                  28957.529296875
-                ],
-                [
-                  "2026-11-18",
-                  27116.26,
-                  27116.259765625
+                  "2026-10-30",
+                  28384.85,
+                  28384.849609375
                 ],
                 [
                   "2026-11-20",
@@ -845,16 +835,21 @@
                   26214.169921875
                 ],
                 [
-                  "2026-11-25",
-                  26046.9,
-                  26046.900390625
+                  "2026-11-27",
+                  26726.39,
+                  26726.390625
+                ],
+                [
+                  "2026-11-30",
+                  27065.43,
+                  27065.4296875
                 ]
               ]
             }
           },
           "SPX": {
             "status": "unavailable",
-            "end_date": "2026-11-25",
+            "end_date": "2026-11-30",
             "symbol": "SPX",
             "reason": "403 Client Error: Forbidden for url: https://cdn-api.cboe.com/api/global/delayed_quotes/charts/historical/_SPX.json"
           }
@@ -863,64 +858,49 @@
           "series": {
             "RSP": {
               "status": "verified",
-              "end_date": "2026-11-25",
+              "end_date": "2026-11-30",
               "symbol": "RSP",
               "tolerance_points": 0.1,
               "price_basis": "unadjusted completed-session close",
               "values": {
-                "d1_pct": 0.8319312020938607,
-                "d3_pct": 4.0011569610489905,
-                "d5_pct": 0.14389825001159817,
-                "ma20": 217.5955,
-                "ma20_prior5": 218.86599999999999,
-                "ma20_change5_pct": -0.5804921732932455,
-                "price_vs_ma20_pct": -0.8527290316205915,
-                "ma60": 214.99166666666667,
-                "ma60_prior5": 215.65233333333333,
-                "ma60_change5_pct": -0.3063573004079001,
-                "price_vs_ma60_pct": 0.3480755068025809,
-                "close": 215.74,
+                "d1_pct": -0.3113838263577251,
+                "d3_pct": 1.7479902785567214,
+                "d5_pct": 4.946008484381026,
+                "ma20": 217.48200000000003,
+                "ma20_prior5": 218.0815,
+                "ma20_change5_pct": -0.2748972287883067,
+                "price_vs_ma20_pct": 0.1002381806310293,
+                "ma60": 214.94883333333334,
+                "ma60_prior5": 215.24416666666667,
+                "ma60_change5_pct": -0.1372085190074812,
+                "price_vs_ma60_pct": 1.2799170035039165,
+                "close": 217.7,
                 "peak63_close": 223.33,
                 "peak63_date": "2026-11-04",
-                "drawdown63_pct": -3.3985581874356297,
+                "drawdown63_pct": -2.520933148255955,
                 "trend": "혼재"
               },
               "month_windows": {
                 "1m": {
                   "status": "verified",
-                  "base_date": "2026-10-23",
-                  "end_date": "2026-11-25",
-                  "base_primary_close": 216.54,
-                  "base_secondary_close": 216.5399932861328,
-                  "end_close": 215.74,
-                  "return_pct": -0.36944675348664635
+                  "base_date": "2026-10-30",
+                  "end_date": "2026-11-30",
+                  "base_primary_close": 218.31,
+                  "base_secondary_close": 218.30999755859375,
+                  "end_close": 217.7,
+                  "return_pct": -0.279419174568285
                 },
                 "3m": {
                   "status": "verified",
-                  "base_date": "2026-08-25",
-                  "end_date": "2026-11-25",
-                  "base_primary_close": 221.77,
-                  "base_secondary_close": 221.77000427246094,
-                  "end_close": 215.74,
-                  "return_pct": -2.7190332326283984
+                  "base_date": "2026-08-28",
+                  "end_date": "2026-11-30",
+                  "base_primary_close": 220.69,
+                  "base_secondary_close": 220.69000244140625,
+                  "end_close": 217.7,
+                  "return_pct": -1.3548416330599555
                 }
               },
               "operands": [
-                [
-                  "2026-08-25",
-                  221.77,
-                  221.77000427246094
-                ],
-                [
-                  "2026-08-26",
-                  222.11,
-                  222.11000061035156
-                ],
-                [
-                  "2026-08-27",
-                  221.45,
-                  221.4499969482422
-                ],
                 [
                   "2026-08-28",
                   220.69,
@@ -1235,11 +1215,19 @@
                   "2026-11-25",
                   215.74,
                   215.74000549316406
+                ],
+                [
+                  "2026-11-27",
+                  218.38,
+                  218.3800048828125
+                ],
+                [
+                  "2026-11-30",
+                  217.7,
+                  217.6999969482422
                 ]
               ],
               "session_dates": [
-                "2026-08-26",
-                "2026-08-27",
                 "2026-08-28",
                 "2026-08-31",
                 "2026-09-01",
@@ -1302,83 +1290,80 @@
                 "2026-11-20",
                 "2026-11-23",
                 "2026-11-24",
-                "2026-11-25"
+                "2026-11-25",
+                "2026-11-27",
+                "2026-11-30"
               ],
-              "primary_url": "https://api.nasdaq.com/api/quote/RSP/historical?assetclass=etf&fromdate=2026-05-19&todate=2026-11-25&limit=200",
+              "primary_url": "https://api.nasdaq.com/api/quote/RSP/historical?assetclass=etf&fromdate=2026-05-24&todate=2026-11-30&limit=200",
               "secondary_url": "https://query1.finance.yahoo.com/v8/finance/chart/RSP?range=6mo&interval=1d",
               "returns": {
                 "status": "verified",
                 "symbol": "RSP",
-                "end_date": "2026-11-25",
+                "end_date": "2026-11-30",
                 "windows": {
                   "1d": {
                     "status": "verified",
-                    "base_date": "2026-11-24",
-                    "end_date": "2026-11-25",
-                    "base_primary": 213.96,
-                    "base_secondary": 213.9600067138672,
-                    "end_primary": 215.74,
-                    "end_secondary": 215.74000549316406,
-                    "return_pct": 0.8319312020938607
+                    "base_date": "2026-11-27",
+                    "end_date": "2026-11-30",
+                    "base_primary": 218.38,
+                    "base_secondary": 218.3800048828125,
+                    "end_primary": 217.7,
+                    "end_secondary": 217.6999969482422,
+                    "return_pct": -0.3113838263577251
                   },
                   "3d": {
                     "status": "verified",
-                    "base_date": "2026-11-20",
-                    "end_date": "2026-11-25",
-                    "base_primary": 207.44,
-                    "base_secondary": 207.44000244140625,
-                    "end_primary": 215.74,
-                    "end_secondary": 215.74000549316406,
-                    "return_pct": 4.0011569610489905
+                    "base_date": "2026-11-24",
+                    "end_date": "2026-11-30",
+                    "base_primary": 213.96,
+                    "base_secondary": 213.9600067138672,
+                    "end_primary": 217.7,
+                    "end_secondary": 217.6999969482422,
+                    "return_pct": 1.7479902785567214
                   },
                   "5d": {
                     "status": "verified",
-                    "base_date": "2026-11-18",
-                    "end_date": "2026-11-25",
-                    "base_primary": 215.43,
-                    "base_secondary": 215.42999267578125,
-                    "end_primary": 215.74,
-                    "end_secondary": 215.74000549316406,
-                    "return_pct": 0.14389825001159817
+                    "base_date": "2026-11-20",
+                    "end_date": "2026-11-30",
+                    "base_primary": 207.44,
+                    "base_secondary": 207.44000244140625,
+                    "end_primary": 217.7,
+                    "end_secondary": 217.6999969482422,
+                    "return_pct": 4.946008484381026
                   },
                   "1m": {
                     "status": "verified",
-                    "base_date": "2026-10-23",
-                    "end_date": "2026-11-25",
-                    "base_primary": 216.54,
-                    "base_secondary": 216.5399932861328,
-                    "end_primary": 215.74,
-                    "end_secondary": 215.74000549316406,
-                    "return_pct": -0.36944675348664635
+                    "base_date": "2026-10-30",
+                    "end_date": "2026-11-30",
+                    "base_primary": 218.31,
+                    "base_secondary": 218.30999755859375,
+                    "end_primary": 217.7,
+                    "end_secondary": 217.6999969482422,
+                    "return_pct": -0.279419174568285
                   },
                   "3m": {
                     "status": "verified",
-                    "base_date": "2026-08-25",
-                    "end_date": "2026-11-25",
-                    "base_primary": 221.77,
-                    "base_secondary": 221.77000427246094,
-                    "end_primary": 215.74,
-                    "end_secondary": 215.74000549316406,
-                    "return_pct": -2.7190332326283984
+                    "base_date": "2026-08-28",
+                    "end_date": "2026-11-30",
+                    "base_primary": 220.69,
+                    "base_secondary": 220.69000244140625,
+                    "end_primary": 217.7,
+                    "end_secondary": 217.6999969482422,
+                    "return_pct": -1.3548416330599555
                   }
                 },
-                "close": 215.74,
-                "peer_close": 215.74000549316406,
+                "close": 217.7,
+                "peer_close": 217.6999969482422,
                 "operands": [
                   [
-                    "2026-08-25",
-                    221.77,
-                    221.77000427246094
+                    "2026-08-28",
+                    220.69,
+                    220.69000244140625
                   ],
                   [
-                    "2026-10-23",
-                    216.54,
-                    216.5399932861328
-                  ],
-                  [
-                    "2026-11-18",
-                    215.43,
-                    215.42999267578125
+                    "2026-10-30",
+                    218.31,
+                    218.30999755859375
                   ],
                   [
                     "2026-11-20",
@@ -1391,29 +1376,18 @@
                     213.9600067138672
                   ],
                   [
-                    "2026-11-25",
-                    215.74,
-                    215.74000549316406
+                    "2026-11-27",
+                    218.38,
+                    218.3800048828125
+                  ],
+                  [
+                    "2026-11-30",
+                    217.7,
+                    217.6999969482422
                   ]
                 ]
               },
               "adjusted_operands": [
-                [
-                  "2026-05-26",
-                  206.06436157226562
-                ],
-                [
-                  "2026-05-27",
-                  205.91551208496094
-                ],
-                [
-                  "2026-05-28",
-                  206.66973876953125
-                ],
-                [
-                  "2026-05-29",
-                  207.24533081054688
-                ],
                 [
                   "2026-06-01",
                   207.62246704101562
@@ -1913,69 +1887,62 @@
                 [
                   "2026-11-25",
                   215.74000549316406
+                ],
+                [
+                  "2026-11-27",
+                  218.3800048828125
+                ],
+                [
+                  "2026-11-30",
+                  217.6999969482422
                 ]
               ]
             },
             "SPY": {
               "status": "verified",
-              "end_date": "2026-11-25",
+              "end_date": "2026-11-30",
               "symbol": "SPY",
               "tolerance_points": 0.1,
               "price_basis": "unadjusted completed-session close",
               "values": {
-                "d1_pct": -0.28937922591055765,
-                "d3_pct": 3.898174859743997,
-                "d5_pct": -1.8488085456039416,
-                "ma20": 740.329,
-                "ma20_prior5": 753.72,
-                "ma20_change5_pct": -1.7766544605423817,
-                "price_vs_ma20_pct": -3.191689100386441,
-                "ma60": 758.7626666666667,
-                "ma60_prior5": 763.2945,
-                "ma60_change5_pct": -0.5937201608728016,
-                "price_vs_ma60_pct": -5.543586751764284,
-                "close": 716.7,
+                "d1_pct": 0.6315905096660579,
+                "d3_pct": 1.9672222376805104,
+                "d5_pct": 6.249546976703724,
+                "ma20": 737.137,
+                "ma20_prior5": 747.8075,
+                "ma20_change5_pct": -1.4269046512638717,
+                "price_vs_ma20_pct": -0.5720781889933635,
+                "ma60": 757.4778333333333,
+                "ma60_prior5": 761.1028333333333,
+                "ma60_change5_pct": -0.47628255227009086,
+                "price_vs_ma60_pct": -3.242053067779538,
+                "close": 732.92,
                 "peak63_close": 779.09,
                 "peak63_date": "2026-10-06",
-                "drawdown63_pct": -8.008060686185159,
+                "drawdown63_pct": -5.926144604602812,
                 "trend": "하락"
               },
               "month_windows": {
                 "1m": {
                   "status": "verified",
-                  "base_date": "2026-10-23",
-                  "end_date": "2026-11-25",
-                  "base_primary_close": 759.97,
-                  "base_secondary_close": 759.969970703125,
-                  "end_close": 716.7,
-                  "return_pct": -5.693645801807968
+                  "base_date": "2026-10-30",
+                  "end_date": "2026-11-30",
+                  "base_primary_close": 755.72,
+                  "base_secondary_close": 755.719970703125,
+                  "end_close": 732.92,
+                  "return_pct": -3.0169904197321795
                 },
                 "3m": {
                   "status": "verified",
-                  "base_date": "2026-08-25",
-                  "end_date": "2026-11-25",
-                  "base_primary_close": 765.91,
-                  "base_secondary_close": 765.9099731445312,
-                  "end_close": 716.7,
-                  "return_pct": -6.425036884229208
+                  "base_date": "2026-08-28",
+                  "end_date": "2026-11-30",
+                  "base_primary_close": 769.35,
+                  "base_secondary_close": 769.3499755859375,
+                  "end_close": 732.92,
+                  "return_pct": -4.735166049262373
                 }
               },
               "operands": [
-                [
-                  "2026-08-25",
-                  765.91,
-                  765.9099731445312
-                ],
-                [
-                  "2026-08-26",
-                  766.08,
-                  766.0800170898438
-                ],
-                [
-                  "2026-08-27",
-                  771.1,
-                  771.0999755859375
-                ],
                 [
                   "2026-08-28",
                   769.35,
@@ -2290,11 +2257,19 @@
                   "2026-11-25",
                   716.7,
                   716.7000122070312
+                ],
+                [
+                  "2026-11-27",
+                  728.32,
+                  728.3200073242188
+                ],
+                [
+                  "2026-11-30",
+                  732.92,
+                  732.9199829101562
                 ]
               ],
               "session_dates": [
-                "2026-08-26",
-                "2026-08-27",
                 "2026-08-28",
                 "2026-08-31",
                 "2026-09-01",
@@ -2357,83 +2332,80 @@
                 "2026-11-20",
                 "2026-11-23",
                 "2026-11-24",
-                "2026-11-25"
+                "2026-11-25",
+                "2026-11-27",
+                "2026-11-30"
               ],
-              "primary_url": "https://api.nasdaq.com/api/quote/SPY/historical?assetclass=etf&fromdate=2026-05-19&todate=2026-11-25&limit=200",
+              "primary_url": "https://api.nasdaq.com/api/quote/SPY/historical?assetclass=etf&fromdate=2026-05-24&todate=2026-11-30&limit=200",
               "secondary_url": "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=6mo&interval=1d",
               "returns": {
                 "status": "verified",
                 "symbol": "SPY",
-                "end_date": "2026-11-25",
+                "end_date": "2026-11-30",
                 "windows": {
                   "1d": {
                     "status": "verified",
-                    "base_date": "2026-11-24",
-                    "end_date": "2026-11-25",
-                    "base_primary": 718.78,
-                    "base_secondary": 718.780029296875,
-                    "end_primary": 716.7,
-                    "end_secondary": 716.7000122070312,
-                    "return_pct": -0.28937922591055765
+                    "base_date": "2026-11-27",
+                    "end_date": "2026-11-30",
+                    "base_primary": 728.32,
+                    "base_secondary": 728.3200073242188,
+                    "end_primary": 732.92,
+                    "end_secondary": 732.9199829101562,
+                    "return_pct": 0.6315905096660579
                   },
                   "3d": {
                     "status": "verified",
-                    "base_date": "2026-11-20",
-                    "end_date": "2026-11-25",
-                    "base_primary": 689.81,
-                    "base_secondary": 689.8099975585938,
-                    "end_primary": 716.7,
-                    "end_secondary": 716.7000122070312,
-                    "return_pct": 3.898174859743997
+                    "base_date": "2026-11-24",
+                    "end_date": "2026-11-30",
+                    "base_primary": 718.78,
+                    "base_secondary": 718.780029296875,
+                    "end_primary": 732.92,
+                    "end_secondary": 732.9199829101562,
+                    "return_pct": 1.9672222376805104
                   },
                   "5d": {
                     "status": "verified",
-                    "base_date": "2026-11-18",
-                    "end_date": "2026-11-25",
-                    "base_primary": 730.2,
-                    "base_secondary": 730.2000122070312,
-                    "end_primary": 716.7,
-                    "end_secondary": 716.7000122070312,
-                    "return_pct": -1.8488085456039416
+                    "base_date": "2026-11-20",
+                    "end_date": "2026-11-30",
+                    "base_primary": 689.81,
+                    "base_secondary": 689.8099975585938,
+                    "end_primary": 732.92,
+                    "end_secondary": 732.9199829101562,
+                    "return_pct": 6.249546976703724
                   },
                   "1m": {
                     "status": "verified",
-                    "base_date": "2026-10-23",
-                    "end_date": "2026-11-25",
-                    "base_primary": 759.97,
-                    "base_secondary": 759.969970703125,
-                    "end_primary": 716.7,
-                    "end_secondary": 716.7000122070312,
-                    "return_pct": -5.693645801807968
+                    "base_date": "2026-10-30",
+                    "end_date": "2026-11-30",
+                    "base_primary": 755.72,
+                    "base_secondary": 755.719970703125,
+                    "end_primary": 732.92,
+                    "end_secondary": 732.9199829101562,
+                    "return_pct": -3.0169904197321795
                   },
                   "3m": {
                     "status": "verified",
-                    "base_date": "2026-08-25",
-                    "end_date": "2026-11-25",
-                    "base_primary": 765.91,
-                    "base_secondary": 765.9099731445312,
-                    "end_primary": 716.7,
-                    "end_secondary": 716.7000122070312,
-                    "return_pct": -6.425036884229208
+                    "base_date": "2026-08-28",
+                    "end_date": "2026-11-30",
+                    "base_primary": 769.35,
+                    "base_secondary": 769.3499755859375,
+                    "end_primary": 732.92,
+                    "end_secondary": 732.9199829101562,
+                    "return_pct": -4.735166049262373
                   }
                 },
-                "close": 716.7,
-                "peer_close": 716.7000122070312,
+                "close": 732.92,
+                "peer_close": 732.9199829101562,
                 "operands": [
                   [
-                    "2026-08-25",
-                    765.91,
-                    765.9099731445312
+                    "2026-08-28",
+                    769.35,
+                    769.3499755859375
                   ],
                   [
-                    "2026-10-23",
-                    759.97,
-                    759.969970703125
-                  ],
-                  [
-                    "2026-11-18",
-                    730.2,
-                    730.2000122070312
+                    "2026-10-30",
+                    755.72,
+                    755.719970703125
                   ],
                   [
                     "2026-11-20",
@@ -2446,32 +2418,21 @@
                     718.780029296875
                   ],
                   [
-                    "2026-11-25",
-                    716.7,
-                    716.7000122070312
+                    "2026-11-27",
+                    728.32,
+                    728.3200073242188
+                  ],
+                  [
+                    "2026-11-30",
+                    732.92,
+                    732.9199829101562
                   ]
                 ]
               },
               "adjusted_operands": [
                 [
-                  "2026-05-26",
-                  746.8068237304688
-                ],
-                [
-                  "2026-05-27",
-                  746.6774291992188
-                ],
-                [
-                  "2026-05-28",
-                  750.7965698242188
-                ],
-                [
-                  "2026-05-29",
-                  752.6671142578125
-                ],
-                [
                   "2026-06-01",
-                  754.7166748046875
+                  754.7167358398438
                 ],
                 [
                   "2026-06-02",
@@ -2495,7 +2456,7 @@
                 ],
                 [
                   "2026-06-09",
-                  733.3350830078125
+                  733.3350219726562
                 ],
                 [
                   "2026-06-10",
@@ -2968,48 +2929,56 @@
                 [
                   "2026-11-25",
                   716.7000122070312
+                ],
+                [
+                  "2026-11-27",
+                  728.3200073242188
+                ],
+                [
+                  "2026-11-30",
+                  732.9199829101562
                 ]
               ]
             }
           },
           "comparison": {
             "status": "verified",
-            "end_date": "2026-11-25",
+            "end_date": "2026-11-30",
             "basis": "RSP vs SPY; Yahoo dividend/split-adjusted closes; Nasdaq raw-close cross-check",
             "population": "ETF relative performance; not advancing-stock percentage",
             "windows": {
               "5d": {
-                "base_date": "2026-11-18",
-                "end_date": "2026-11-25",
-                "rsp_base": 215.42999267578125,
-                "rsp_end": 215.74000549316406,
-                "spy_base": 730.2000122070312,
-                "spy_end": 716.7000122070312,
-                "rsp_return_pct": 0.14390420457812692,
-                "spy_return_pct": -1.8488085146967093,
-                "difference_pp": 1.9927127192748362
+                "base_date": "2026-11-20",
+                "end_date": "2026-11-30",
+                "rsp_base": 207.44000244140625,
+                "rsp_end": 217.6999969482422,
+                "spy_base": 689.8099975585938,
+                "spy_end": 732.9199829101562,
+                "rsp_return_pct": 4.946005778096718,
+                "spy_return_pct": 6.249544875275692,
+                "difference_pp": -1.303539097178974
               },
               "1m": {
-                "base_date": "2026-10-23",
-                "end_date": "2026-11-25",
-                "rsp_base": 216.5399932861328,
-                "rsp_end": 215.74000549316406,
-                "spy_base": 759.969970703125,
-                "spy_end": 716.7000122070312,
-                "rsp_return_pct": -0.369441127631176,
-                "spy_return_pct": -5.693640560042179,
-                "difference_pp": 5.324199432411003
+                "base_date": "2026-10-30",
+                "end_date": "2026-11-30",
+                "rsp_base": 218.30999755859375,
+                "rsp_end": 217.6999969482422,
+                "spy_base": 755.719970703125,
+                "spy_end": 732.9199829101562,
+                "rsp_return_pct": -0.2794194572732889,
+                "spy_return_pct": -3.0169889214063716,
+                "difference_pp": 2.7375694641330828
               },
               "3m": {
-                "base_date": "2026-08-25",
-                "end_date": "2026-11-25",
-                "rsp_base": 220.9394989013672,
-                "rsp_end": 215.74000549316406,
-                "spy_base": 764.0127563476562,
-                "spy_end": 716.7000122070312,
-                "rsp_return_pct": -2.3533562056842983,
-                "spy_return_pct": -6.192664160059625,
-                "difference_pp": 3.8393079543753266
+                "base_date": "2026-08-28",
+                "end_date": "2026-11-30",
+                "rsp_base": 219.86354064941406,
+                "rsp_end": 217.6999969482422,
+                "spy_base": 767.4442749023438,
+                "spy_end": 732.9199829101562,
+                "rsp_return_pct": -0.9840393249291757,
+                "spy_return_pct": -4.498605712653292,
+                "difference_pp": 3.5145663877241167
               }
             }
           }
@@ -3017,43 +2986,19 @@
         "options": {
           "1m": {
             "status": "verified",
-            "start_date": "2026-10-25",
-            "end_exclusive": "2026-11-25",
-            "expected_sessions": 22,
+            "start_date": "2026-10-30",
+            "end_exclusive": "2026-11-30",
+            "expected_sessions": 20,
             "basis": "published daily P/C; current day excluded; <= tie convention",
             "values": {
               "equity": {
-                "current_pc": 0.64,
-                "sample_n": 22,
-                "median_pc": 0.61,
-                "current_le_percent": 59.09090909090909,
+                "current_pc": 0.57,
+                "sample_n": 20,
+                "median_pc": 0.635,
+                "current_le_percent": 20.0,
                 "min_pc": 0.44,
                 "max_pc": 0.89,
                 "operands": [
-                  {
-                    "date": "2026-10-26",
-                    "calls": 2117482,
-                    "puts": 1261189,
-                    "pc_ratio": 0.6
-                  },
-                  {
-                    "date": "2026-10-27",
-                    "calls": 1969246,
-                    "puts": 1162839,
-                    "pc_ratio": 0.59
-                  },
-                  {
-                    "date": "2026-10-28",
-                    "calls": 2119311,
-                    "puts": 1151683,
-                    "pc_ratio": 0.54
-                  },
-                  {
-                    "date": "2026-10-29",
-                    "calls": 2277666,
-                    "puts": 1324620,
-                    "pc_ratio": 0.58
-                  },
                   {
                     "date": "2026-10-30",
                     "calls": 2904468,
@@ -3161,41 +3106,29 @@
                     "calls": 2337993,
                     "puts": 1335780,
                     "pc_ratio": 0.57
+                  },
+                  {
+                    "date": "2026-11-25",
+                    "calls": 2750427,
+                    "puts": 1769860,
+                    "pc_ratio": 0.64
+                  },
+                  {
+                    "date": "2026-11-27",
+                    "calls": 1987376,
+                    "puts": 1161329,
+                    "pc_ratio": 0.58
                   }
                 ]
               },
               "index": {
-                "current_pc": 1.04,
-                "sample_n": 22,
-                "median_pc": 1.04,
-                "current_le_percent": 50.0,
-                "min_pc": 0.95,
+                "current_pc": 1.06,
+                "sample_n": 20,
+                "median_pc": 1.045,
+                "current_le_percent": 60.0,
+                "min_pc": 0.96,
                 "max_pc": 1.27,
                 "operands": [
-                  {
-                    "date": "2026-10-26",
-                    "calls": 3075251,
-                    "puts": 2948760,
-                    "pc_ratio": 0.96
-                  },
-                  {
-                    "date": "2026-10-27",
-                    "calls": 3235168,
-                    "puts": 3423619,
-                    "pc_ratio": 1.06
-                  },
-                  {
-                    "date": "2026-10-28",
-                    "calls": 2405043,
-                    "puts": 2542240,
-                    "pc_ratio": 1.06
-                  },
-                  {
-                    "date": "2026-10-29",
-                    "calls": 3366506,
-                    "puts": 3199516,
-                    "pc_ratio": 0.95
-                  },
                   {
                     "date": "2026-10-30",
                     "calls": 4991846,
@@ -3303,41 +3236,29 @@
                     "calls": 3292274,
                     "puts": 3679282,
                     "pc_ratio": 1.12
+                  },
+                  {
+                    "date": "2026-11-25",
+                    "calls": 3966065,
+                    "puts": 4144118,
+                    "pc_ratio": 1.04
+                  },
+                  {
+                    "date": "2026-11-27",
+                    "calls": 2206844,
+                    "puts": 2376254,
+                    "pc_ratio": 1.08
                   }
                 ]
               },
               "total": {
-                "current_pc": 0.98,
-                "sample_n": 22,
-                "median_pc": 0.925,
-                "current_le_percent": 81.81818181818183,
+                "current_pc": 0.89,
+                "sample_n": 20,
+                "median_pc": 0.945,
+                "current_le_percent": 35.0,
                 "min_pc": 0.8,
                 "max_pc": 1.13,
                 "operands": [
-                  {
-                    "date": "2026-10-26",
-                    "calls": 6425254,
-                    "puts": 5554901,
-                    "pc_ratio": 0.86
-                  },
-                  {
-                    "date": "2026-10-27",
-                    "calls": 6654616,
-                    "puts": 6161509,
-                    "pc_ratio": 0.93
-                  },
-                  {
-                    "date": "2026-10-28",
-                    "calls": 5582664,
-                    "puts": 5037851,
-                    "pc_ratio": 0.9
-                  },
-                  {
-                    "date": "2026-10-29",
-                    "calls": 6900576,
-                    "puts": 5851785,
-                    "pc_ratio": 0.85
-                  },
                   {
                     "date": "2026-10-30",
                     "calls": 10250848,
@@ -3445,6 +3366,18 @@
                     "calls": 7390726,
                     "puts": 7005134,
                     "pc_ratio": 0.95
+                  },
+                  {
+                    "date": "2026-11-25",
+                    "calls": 8707205,
+                    "puts": 8519982,
+                    "pc_ratio": 0.98
+                  },
+                  {
+                    "date": "2026-11-27",
+                    "calls": 5541673,
+                    "puts": 4625479,
+                    "pc_ratio": 0.83
                   }
                 ]
               }
@@ -3453,43 +3386,19 @@
           },
           "3m": {
             "status": "verified",
-            "start_date": "2026-08-25",
-            "end_exclusive": "2026-11-25",
-            "expected_sessions": 65,
+            "start_date": "2026-08-30",
+            "end_exclusive": "2026-11-30",
+            "expected_sessions": 63,
             "basis": "published daily P/C; current day excluded; <= tie convention",
             "values": {
               "equity": {
-                "current_pc": 0.64,
-                "sample_n": 65,
+                "current_pc": 0.57,
+                "sample_n": 63,
                 "median_pc": 0.59,
-                "current_le_percent": 73.84615384615385,
+                "current_le_percent": 38.095238095238095,
                 "min_pc": 0.38,
                 "max_pc": 0.89,
                 "operands": [
-                  {
-                    "date": "2026-08-25",
-                    "calls": 1755910,
-                    "puts": 1009521,
-                    "pc_ratio": 0.57
-                  },
-                  {
-                    "date": "2026-08-26",
-                    "calls": 1884970,
-                    "puts": 1200896,
-                    "pc_ratio": 0.64
-                  },
-                  {
-                    "date": "2026-08-27",
-                    "calls": 3100690,
-                    "puts": 1209707,
-                    "pc_ratio": 0.39
-                  },
-                  {
-                    "date": "2026-08-28",
-                    "calls": 3055639,
-                    "puts": 1880977,
-                    "pc_ratio": 0.62
-                  },
                   {
                     "date": "2026-08-31",
                     "calls": 2073559,
@@ -3855,41 +3764,29 @@
                     "calls": 2337993,
                     "puts": 1335780,
                     "pc_ratio": 0.57
+                  },
+                  {
+                    "date": "2026-11-25",
+                    "calls": 2750427,
+                    "puts": 1769860,
+                    "pc_ratio": 0.64
+                  },
+                  {
+                    "date": "2026-11-27",
+                    "calls": 1987376,
+                    "puts": 1161329,
+                    "pc_ratio": 0.58
                   }
                 ]
               },
               "index": {
-                "current_pc": 1.04,
-                "sample_n": 65,
+                "current_pc": 1.06,
+                "sample_n": 63,
                 "median_pc": 1.01,
-                "current_le_percent": 73.84615384615385,
+                "current_le_percent": 82.53968253968253,
                 "min_pc": 0.8,
                 "max_pc": 1.27,
                 "operands": [
-                  {
-                    "date": "2026-08-25",
-                    "calls": 2400814,
-                    "puts": 2326722,
-                    "pc_ratio": 0.97
-                  },
-                  {
-                    "date": "2026-08-26",
-                    "calls": 2466011,
-                    "puts": 2313689,
-                    "pc_ratio": 0.94
-                  },
-                  {
-                    "date": "2026-08-27",
-                    "calls": 3405007,
-                    "puts": 3119273,
-                    "pc_ratio": 0.92
-                  },
-                  {
-                    "date": "2026-08-28",
-                    "calls": 3423961,
-                    "puts": 3378433,
-                    "pc_ratio": 0.99
-                  },
                   {
                     "date": "2026-08-31",
                     "calls": 2770886,
@@ -4255,41 +4152,29 @@
                     "calls": 3292274,
                     "puts": 3679282,
                     "pc_ratio": 1.12
+                  },
+                  {
+                    "date": "2026-11-25",
+                    "calls": 3966065,
+                    "puts": 4144118,
+                    "pc_ratio": 1.04
+                  },
+                  {
+                    "date": "2026-11-27",
+                    "calls": 2206844,
+                    "puts": 2376254,
+                    "pc_ratio": 1.08
                   }
                 ]
               },
               "total": {
-                "current_pc": 0.98,
-                "sample_n": 65,
+                "current_pc": 0.89,
+                "sample_n": 63,
                 "median_pc": 0.87,
-                "current_le_percent": 93.84615384615384,
-                "min_pc": 0.73,
+                "current_le_percent": 63.49206349206349,
+                "min_pc": 0.74,
                 "max_pc": 1.13,
                 "operands": [
-                  {
-                    "date": "2026-08-25",
-                    "calls": 5417318,
-                    "puts": 4487360,
-                    "pc_ratio": 0.83
-                  },
-                  {
-                    "date": "2026-08-26",
-                    "calls": 5372475,
-                    "puts": 4671720,
-                    "pc_ratio": 0.87
-                  },
-                  {
-                    "date": "2026-08-27",
-                    "calls": 7805911,
-                    "puts": 5678797,
-                    "pc_ratio": 0.73
-                  },
-                  {
-                    "date": "2026-08-28",
-                    "calls": 8601823,
-                    "puts": 7185632,
-                    "pc_ratio": 0.84
-                  },
                   {
                     "date": "2026-08-31",
                     "calls": 6481420,
@@ -4655,6 +4540,18 @@
                     "calls": 7390726,
                     "puts": 7005134,
                     "pc_ratio": 0.95
+                  },
+                  {
+                    "date": "2026-11-25",
+                    "calls": 8707205,
+                    "puts": 8519982,
+                    "pc_ratio": 0.98
+                  },
+                  {
+                    "date": "2026-11-27",
+                    "calls": 5541673,
+                    "puts": 4625479,
+                    "pc_ratio": 0.83
                   }
                 ]
               }
@@ -4665,41 +4562,36 @@
         "amounts": {
           "turnover": {
             "status": "verified",
-            "end_date": "2026-11-25",
+            "end_date": "2026-11-30",
             "currency": "USD",
             "scope": "US consolidated equities; all exchanges and TRFs; Tapes A/B/C",
             "basis": "sum of each execution price times shares; Cboe published notional",
             "source_url": "https://www.cboe.com/markets/us/equities/market-statistics/historical-market-volume/",
-            "daily_usd": "1145982576075.426012",
-            "previous_date": "2026-11-24",
-            "previous_daily_usd": "1063421854181.586350",
-            "change_usd": "82560721893.839662",
-            "change_pct": "7.763684897878906104222348200",
+            "daily_usd": "1284317611169.916528",
+            "previous_date": "2026-11-27",
+            "previous_daily_usd": "584550545652.261553",
+            "change_usd": "699767065517.654975",
+            "change_pct": "119.7102749663557111907025954",
             "windows": {
               "5d": {
-                "start_date": "2026-11-19",
-                "end_date": "2026-11-25",
+                "start_date": "2026-11-23",
+                "end_date": "2026-11-30",
                 "sessions": 5,
                 "session_dates": [
-                  "2026-11-19",
-                  "2026-11-20",
                   "2026-11-23",
                   "2026-11-24",
-                  "2026-11-25"
+                  "2026-11-25",
+                  "2026-11-27",
+                  "2026-11-30"
                 ],
-                "total_usd": "6344902575202.771965",
-                "average_daily_usd": "1268980515040.554393"
+                "total_usd": "5421886906773.856472",
+                "average_daily_usd": "1084377381354.7712944"
               },
               "1m": {
-                "start_date": "2026-10-26",
-                "end_date": "2026-11-25",
-                "sessions": 23,
+                "start_date": "2026-11-02",
+                "end_date": "2026-11-30",
+                "sessions": 20,
                 "session_dates": [
-                  "2026-10-26",
-                  "2026-10-27",
-                  "2026-10-28",
-                  "2026-10-29",
-                  "2026-10-30",
                   "2026-11-02",
                   "2026-11-03",
                   "2026-11-04",
@@ -4717,19 +4609,18 @@
                   "2026-11-20",
                   "2026-11-23",
                   "2026-11-24",
-                  "2026-11-25"
+                  "2026-11-25",
+                  "2026-11-27",
+                  "2026-11-30"
                 ],
-                "total_usd": "25888305552250.139581",
-                "average_daily_usd": "1125578502271.745199173913043"
+                "total_usd": "22577843269391.407210",
+                "average_daily_usd": "1128892163469.5703605"
               },
               "3m": {
-                "start_date": "2026-08-26",
-                "end_date": "2026-11-25",
-                "sessions": 65,
+                "start_date": "2026-08-31",
+                "end_date": "2026-11-30",
+                "sessions": 64,
                 "session_dates": [
-                  "2026-08-26",
-                  "2026-08-27",
-                  "2026-08-28",
                   "2026-08-31",
                   "2026-09-01",
                   "2026-09-02",
@@ -4791,469 +4682,15 @@
                   "2026-11-20",
                   "2026-11-23",
                   "2026-11-24",
-                  "2026-11-25"
+                  "2026-11-25",
+                  "2026-11-27",
+                  "2026-11-30"
                 ],
-                "total_usd": "66198726207571.848023",
-                "average_daily_usd": "1018441941654.951508046153846"
+                "total_usd": "65504602469031.069294",
+                "average_daily_usd": "1023509413578.61045771875"
               }
             },
             "daily_operands": [
-              [
-                "2026-08-26",
-                [
-                  [
-                    "A",
-                    "318426018.546800",
-                    "306461223.991200",
-                    "387765752.499600",
-                    "1012652995.037600"
-                  ],
-                  [
-                    "B",
-                    "766775323.822200",
-                    "415077110.507800",
-                    "1040154946.703400",
-                    "2222007381.033400"
-                  ],
-                  [
-                    "C",
-                    "772810302.141800",
-                    "336711610.204500",
-                    "698387582.337900",
-                    "1807909494.684200"
-                  ],
-                  [
-                    "DB",
-                    "769323225.694088",
-                    "375026254.344675",
-                    "2394102256.542259",
-                    "3538451736.581022"
-                  ],
-                  [
-                    "DN",
-                    "5198594226.929375",
-                    "2556796980.000457",
-                    "9321150560.510068",
-                    "17076541767.439900"
-                  ],
-                  [
-                    "DQ",
-                    "114749039504.292640",
-                    "65500216422.475078",
-                    "179758836308.694315",
-                    "360008092235.462033"
-                  ],
-                  [
-                    "F",
-                    "104077104.492400",
-                    "38844525.005000",
-                    "140105992.117900",
-                    "283027621.615300"
-                  ],
-                  [
-                    "G",
-                    "50605778.041800",
-                    "55412958.769800",
-                    "150324981.076800",
-                    "256343717.888400"
-                  ],
-                  [
-                    "H",
-                    "636602565.121400",
-                    "891414132.677500",
-                    "1326056316.689400",
-                    "2854073014.488300"
-                  ],
-                  [
-                    "J",
-                    "1198414470.414300",
-                    "893821007.491800",
-                    "1614743832.337000",
-                    "3706979310.243100"
-                  ],
-                  [
-                    "K",
-                    "5786806944.506899",
-                    "5146254889.989499",
-                    "15567332616.628601",
-                    "26500394451.124999"
-                  ],
-                  [
-                    "L",
-                    "23894126.180000",
-                    "12439870.594300",
-                    "25252224.264100",
-                    "61586221.038400"
-                  ],
-                  [
-                    "M",
-                    "2363935748.478400",
-                    "1491424969.805600",
-                    "4177404897.255299",
-                    "8032765615.539299"
-                  ],
-                  [
-                    "N",
-                    "65562143604.527504",
-                    "2441187808.090500",
-                    "4464823362.523102",
-                    "72468154775.141106"
-                  ],
-                  [
-                    "P",
-                    "11764739414.449697",
-                    "23565679615.952887",
-                    "32198550609.855120",
-                    "67528969640.257704"
-                  ],
-                  [
-                    "Q",
-                    "21643103639.518297",
-                    "13164517971.241704",
-                    "101251352183.985044",
-                    "136058973794.745045"
-                  ],
-                  [
-                    "U",
-                    "2231737698.908301",
-                    "1999500463.372100",
-                    "5576560617.800102",
-                    "9807798780.080503"
-                  ],
-                  [
-                    "V",
-                    "12599653058.218102",
-                    "4679827353.580300",
-                    "13579651255.827499",
-                    "30859131667.625901"
-                  ],
-                  [
-                    "X",
-                    "287957534.251300",
-                    "245532109.409400",
-                    "464563992.280800",
-                    "998053635.941500"
-                  ],
-                  [
-                    "Y",
-                    "1572325415.597800",
-                    "954814250.347300",
-                    "2100152787.908400",
-                    "4627292453.853500"
-                  ],
-                  [
-                    "Z",
-                    "9628368696.347905",
-                    "6595446397.182500",
-                    "12954423798.080495",
-                    "29178238891.610900"
-                  ]
-                ]
-              ],
-              [
-                "2026-08-27",
-                [
-                  [
-                    "A",
-                    "330549485.329300",
-                    "336244248.415500",
-                    "490865929.153100",
-                    "1157659662.897900"
-                  ],
-                  [
-                    "B",
-                    "809960606.522600",
-                    "450706136.023100",
-                    "1262703777.372300",
-                    "2523370519.918000"
-                  ],
-                  [
-                    "C",
-                    "785040686.189900",
-                    "386640845.551700",
-                    "815156951.019400",
-                    "1986838482.761000"
-                  ],
-                  [
-                    "DB",
-                    "858572149.485097",
-                    "501118970.616367",
-                    "3296033689.564929",
-                    "4655724809.666393"
-                  ],
-                  [
-                    "DN",
-                    "5748218246.913883",
-                    "2681833834.644782",
-                    "11084910344.283088",
-                    "19514962425.841753"
-                  ],
-                  [
-                    "DQ",
-                    "125136292343.305237",
-                    "71654539524.696065",
-                    "220377104543.068301",
-                    "417167936411.069603"
-                  ],
-                  [
-                    "F",
-                    "83229434.475000",
-                    "69803206.083000",
-                    "212074494.952500",
-                    "365107135.510500"
-                  ],
-                  [
-                    "G",
-                    "58143815.230800",
-                    "87189399.022000",
-                    "184978629.736500",
-                    "330311843.989300"
-                  ],
-                  [
-                    "H",
-                    "677816867.144800",
-                    "1108480618.334300",
-                    "1631787038.212100",
-                    "3418084523.691200"
-                  ],
-                  [
-                    "J",
-                    "1201598670.574400",
-                    "1027057337.855300",
-                    "1896730737.595000",
-                    "4125386746.024700"
-                  ],
-                  [
-                    "K",
-                    "6583791819.439202",
-                    "5986240563.614402",
-                    "20225273340.591111",
-                    "32795305723.644715"
-                  ],
-                  [
-                    "L",
-                    "22312431.350000",
-                    "11939707.858300",
-                    "28870172.386500",
-                    "63122311.594800"
-                  ],
-                  [
-                    "M",
-                    "1260554175.948900",
-                    "1938434038.422400",
-                    "5268928753.778500",
-                    "8467916968.149800"
-                  ],
-                  [
-                    "N",
-                    "72167359443.264112",
-                    "2921267684.315801",
-                    "6060223478.385898",
-                    "81148850605.965811"
-                  ],
-                  [
-                    "P",
-                    "13293634100.999003",
-                    "25623355078.429605",
-                    "38297013011.099809",
-                    "77214002190.528417"
-                  ],
-                  [
-                    "Q",
-                    "23238592660.747912",
-                    "15253375167.670494",
-                    "131726921811.713526",
-                    "170218889640.131932"
-                  ],
-                  [
-                    "U",
-                    "2545083664.923800",
-                    "2517384165.854301",
-                    "7258053453.141597",
-                    "12320521283.919698"
-                  ],
-                  [
-                    "V",
-                    "13685068299.126703",
-                    "5675945216.873601",
-                    "16212958032.721000",
-                    "35573971548.721304"
-                  ],
-                  [
-                    "X",
-                    "288025018.382000",
-                    "276529158.999400",
-                    "573266772.728100",
-                    "1137820950.109500"
-                  ],
-                  [
-                    "Y",
-                    "1553621190.595500",
-                    "1105974286.629800",
-                    "2366530700.703999",
-                    "5026126177.929299"
-                  ],
-                  [
-                    "Z",
-                    "10837520455.632504",
-                    "7710620229.443997",
-                    "18606924665.863010",
-                    "37155065350.939511"
-                  ]
-                ]
-              ],
-              [
-                "2026-08-28",
-                [
-                  [
-                    "A",
-                    "424535607.998500",
-                    "403417541.129200",
-                    "505262677.651800",
-                    "1333215826.779500"
-                  ],
-                  [
-                    "B",
-                    "674385843.675800",
-                    "559614223.291200",
-                    "1089540937.756700",
-                    "2323541004.723700"
-                  ],
-                  [
-                    "C",
-                    "662254827.893300",
-                    "495067335.303200",
-                    "770818726.848400",
-                    "1928140890.044900"
-                  ],
-                  [
-                    "DB",
-                    "800642298.988022",
-                    "609616440.823514",
-                    "3240000875.569536",
-                    "4650259615.381072"
-                  ],
-                  [
-                    "DN",
-                    "5152296732.792711",
-                    "2946129939.966662",
-                    "10737134849.340190",
-                    "18835561522.099563"
-                  ],
-                  [
-                    "DQ",
-                    "108079545929.228917",
-                    "78396452644.488092",
-                    "198104988217.072790",
-                    "384580986790.789799"
-                  ],
-                  [
-                    "F",
-                    "93285239.763300",
-                    "85600711.143600",
-                    "203223742.753200",
-                    "382109693.660100"
-                  ],
-                  [
-                    "G",
-                    "53866590.636200",
-                    "90523348.649700",
-                    "160692151.994700",
-                    "305082091.280600"
-                  ],
-                  [
-                    "H",
-                    "622838774.292300",
-                    "1418993560.501500",
-                    "1639882095.626999",
-                    "3681714430.420799"
-                  ],
-                  [
-                    "J",
-                    "1126859460.953900",
-                    "1227019653.283100",
-                    "1791553482.472401",
-                    "4145432596.709401"
-                  ],
-                  [
-                    "K",
-                    "6062587096.387597",
-                    "7261702693.308797",
-                    "18124859103.207595",
-                    "31449148892.903989"
-                  ],
-                  [
-                    "L",
-                    "31332699.945000",
-                    "13605060.191000",
-                    "28913383.532700",
-                    "73851143.668700"
-                  ],
-                  [
-                    "M",
-                    "2202838675.779700",
-                    "1355187229.882600",
-                    "7103325792.538201",
-                    "10661351698.200501"
-                  ],
-                  [
-                    "N",
-                    "66023160574.118820",
-                    "3717614017.739000",
-                    "5480811317.539204",
-                    "75221585909.397024"
-                  ],
-                  [
-                    "P",
-                    "11627060812.226499",
-                    "30576441327.631907",
-                    "33477839760.522889",
-                    "75681341900.381295"
-                  ],
-                  [
-                    "Q",
-                    "21902598866.371597",
-                    "20320445949.971899",
-                    "119674085508.998135",
-                    "161897130325.341631"
-                  ],
-                  [
-                    "U",
-                    "2319291915.604800",
-                    "3042725523.310301",
-                    "6832588487.282399",
-                    "12194605926.197500"
-                  ],
-                  [
-                    "V",
-                    "12810638605.924699",
-                    "6424429363.746398",
-                    "15776255589.983599",
-                    "35011323559.654696"
-                  ],
-                  [
-                    "X",
-                    "357567266.216400",
-                    "424333714.877200",
-                    "630275746.345600",
-                    "1412176727.439200"
-                  ],
-                  [
-                    "Y",
-                    "1303190896.184800",
-                    "1460248406.582100",
-                    "2129533088.879100",
-                    "4892972391.646000"
-                  ],
-                  [
-                    "Z",
-                    "9854375870.290804",
-                    "9579799556.938595",
-                    "17641772484.570193",
-                    "37075947911.799592"
-                  ]
-                ]
-              ],
               [
                 "2026-08-31",
                 [
@@ -14677,6 +14114,310 @@
                     "50007029388.871201"
                   ]
                 ]
+              ],
+              [
+                "2026-11-27",
+                [
+                  [
+                    "A",
+                    "314063356.537900",
+                    "254741625.987300",
+                    "366198602.670200",
+                    "935003585.195400"
+                  ],
+                  [
+                    "B",
+                    "429448678.333400",
+                    "408747704.765700",
+                    "745049341.664200",
+                    "1583245724.763300"
+                  ],
+                  [
+                    "C",
+                    "437204969.440700",
+                    "350506680.367500",
+                    "508508971.120500",
+                    "1296220620.928700"
+                  ],
+                  [
+                    "DB",
+                    "457757942.825565",
+                    "423001137.257760",
+                    "2025095509.445132",
+                    "2905854589.528457"
+                  ],
+                  [
+                    "DN",
+                    "3796728781.342385",
+                    "3117282592.656968",
+                    "9395987342.531463",
+                    "16309998716.530816"
+                  ],
+                  [
+                    "DQ",
+                    "61780129446.953991",
+                    "54657384980.968430",
+                    "125710806492.573284",
+                    "242148320920.495705"
+                  ],
+                  [
+                    "F",
+                    "88797095.685100",
+                    "218159756.577000",
+                    "241387578.013600",
+                    "548344430.275700"
+                  ],
+                  [
+                    "G",
+                    "35825026.902300",
+                    "55720258.799400",
+                    "152726204.706400",
+                    "244271490.408100"
+                  ],
+                  [
+                    "H",
+                    "396859535.897900",
+                    "881787916.923800",
+                    "1131035138.090300",
+                    "2409682590.912000"
+                  ],
+                  [
+                    "J",
+                    "691473476.474900",
+                    "932207800.953300",
+                    "1514397401.437600",
+                    "3138078678.865800"
+                  ],
+                  [
+                    "K",
+                    "3634295431.812699",
+                    "6313220452.587306",
+                    "12920082301.530993",
+                    "22867598185.930998"
+                  ],
+                  [
+                    "L",
+                    "71460405.695000",
+                    "28929012.835000",
+                    "29706982.386500",
+                    "130096400.916500"
+                  ],
+                  [
+                    "M",
+                    "1066771568.789900",
+                    "2779397416.455500",
+                    "3110607701.560901",
+                    "6956776686.806301"
+                  ],
+                  [
+                    "N",
+                    "37224903417.182598",
+                    "2736885302.556300",
+                    "4307818745.828300",
+                    "44269607465.567198"
+                  ],
+                  [
+                    "P",
+                    "7427987386.592697",
+                    "27503756168.533879",
+                    "28514178539.202087",
+                    "63445922094.328663"
+                  ],
+                  [
+                    "Q",
+                    "13388036830.353898",
+                    "15441879700.838793",
+                    "84496603329.974441",
+                    "113326519861.167132"
+                  ],
+                  [
+                    "U",
+                    "1248787864.725000",
+                    "1929506691.618199",
+                    "3312309516.935201",
+                    "6490604073.278400"
+                  ],
+                  [
+                    "V",
+                    "8076329435.716798",
+                    "5399874473.426599",
+                    "11277069392.866293",
+                    "24753273302.009690"
+                  ],
+                  [
+                    "X",
+                    "185166181.541100",
+                    "441332613.951900",
+                    "355946021.767800",
+                    "982444817.260800"
+                  ],
+                  [
+                    "Y",
+                    "883765011.108200",
+                    "1088723646.688500",
+                    "1696784201.834800",
+                    "3669272859.631500"
+                  ],
+                  [
+                    "Z",
+                    "6084475278.678698",
+                    "7234959072.947694",
+                    "12819974205.834001",
+                    "26139408557.460393"
+                  ]
+                ]
+              ],
+              [
+                "2026-11-30",
+                [
+                  [
+                    "A",
+                    "589145850.440800",
+                    "401162002.529800",
+                    "705209440.469000",
+                    "1695517293.439600"
+                  ],
+                  [
+                    "B",
+                    "881379691.641600",
+                    "597874085.847300",
+                    "1349530142.204800",
+                    "2828783919.693700"
+                  ],
+                  [
+                    "C",
+                    "864614518.541300",
+                    "491142814.065200",
+                    "934767607.443700",
+                    "2290524940.050200"
+                  ],
+                  [
+                    "DB",
+                    "720394959.681984",
+                    "713213988.346641",
+                    "3200642695.064712",
+                    "4634251643.093337"
+                  ],
+                  [
+                    "DN",
+                    "6717938636.376512",
+                    "4053392969.591429",
+                    "13033325861.369320",
+                    "23804657467.337261"
+                  ],
+                  [
+                    "DQ",
+                    "169891020720.232124",
+                    "100700969019.002915",
+                    "280523807165.121219",
+                    "551115796904.356258"
+                  ],
+                  [
+                    "F",
+                    "192189954.744800",
+                    "442657433.018300",
+                    "506243606.376600",
+                    "1141090994.139700"
+                  ],
+                  [
+                    "G",
+                    "75986005.636900",
+                    "81370041.431900",
+                    "189080995.934500",
+                    "346437043.003300"
+                  ],
+                  [
+                    "H",
+                    "759083214.136900",
+                    "1224293671.199900",
+                    "1746412336.300899",
+                    "3729789221.637699"
+                  ],
+                  [
+                    "J",
+                    "1491867208.023800",
+                    "1371712435.550700",
+                    "2434973044.850601",
+                    "5298552688.425101"
+                  ],
+                  [
+                    "K",
+                    "6366035737.984298",
+                    "8666685605.017304",
+                    "20362229066.542013",
+                    "35394950409.543615"
+                  ],
+                  [
+                    "L",
+                    "32131938.380000",
+                    "48622551.606800",
+                    "41193713.490600",
+                    "121948203.477400"
+                  ],
+                  [
+                    "M",
+                    "1974681129.539800",
+                    "1591723936.405400",
+                    "4660772831.084899",
+                    "8227177897.030099"
+                  ],
+                  [
+                    "N",
+                    "155718884485.069179",
+                    "3837043542.613501",
+                    "6940871281.419903",
+                    "166496799309.102583"
+                  ],
+                  [
+                    "P",
+                    "13526339583.087297",
+                    "42915619538.256205",
+                    "43449564090.982596",
+                    "99891523212.326098"
+                  ],
+                  [
+                    "Q",
+                    "24272858145.332188",
+                    "21845286319.001899",
+                    "225285450699.979209",
+                    "271403595164.313296"
+                  ],
+                  [
+                    "U",
+                    "2243892940.130800",
+                    "2582667773.649900",
+                    "5166379002.918297",
+                    "9992939716.698997"
+                  ],
+                  [
+                    "V",
+                    "15931434598.125095",
+                    "8716016465.457699",
+                    "19853258055.651702",
+                    "44500709119.234496"
+                  ],
+                  [
+                    "X",
+                    "511878170.051600",
+                    "574881159.743500",
+                    "737965269.283800",
+                    "1824724599.078900"
+                  ],
+                  [
+                    "Y",
+                    "1802018651.801601",
+                    "1692854819.003400",
+                    "2695568158.779000",
+                    "6190441629.584001"
+                  ],
+                  [
+                    "Z",
+                    "11205169252.202696",
+                    "10836705233.399999",
+                    "21345525308.748192",
+                    "43387399794.350887"
+                  ]
+                ]
               ]
             ],
             "required_venue_codes": [
@@ -14705,7 +14446,7 @@
           },
           "turnover_comparisons": {
             "status": "verified",
-            "end_date": "2026-11-25",
+            "end_date": "2026-11-30",
             "currency": "USD",
             "scope": "US consolidated equities; all exchanges and TRFs; Tapes A/B/C",
             "basis": "adjacent nonoverlapping periods; comparison of average daily actual turnover",
@@ -14714,48 +14455,43 @@
               "5d": {
                 "status": "verified",
                 "current": {
-                  "start_date": "2026-11-19",
-                  "end_date": "2026-11-25",
+                  "start_date": "2026-11-23",
+                  "end_date": "2026-11-30",
                   "sessions": 5,
                   "session_dates": [
-                    "2026-11-19",
-                    "2026-11-20",
                     "2026-11-23",
                     "2026-11-24",
-                    "2026-11-25"
+                    "2026-11-25",
+                    "2026-11-27",
+                    "2026-11-30"
                   ],
-                  "total_usd": "6344902575202.771965",
-                  "average_daily_usd": "1268980515040.554393"
+                  "total_usd": "5421886906773.856472",
+                  "average_daily_usd": "1084377381354.7712944"
                 },
                 "previous": {
-                  "start_date": "2026-11-12",
-                  "end_date": "2026-11-18",
+                  "start_date": "2026-11-16",
+                  "end_date": "2026-11-20",
                   "sessions": 5,
                   "session_dates": [
-                    "2026-11-12",
-                    "2026-11-13",
                     "2026-11-16",
                     "2026-11-17",
-                    "2026-11-18"
+                    "2026-11-18",
+                    "2026-11-19",
+                    "2026-11-20"
                   ],
-                  "total_usd": "4857152150709.922131",
-                  "average_daily_usd": "971430430141.9844262"
+                  "total_usd": "5745668308802.849605",
+                  "average_daily_usd": "1149133661760.569921"
                 },
-                "average_change_usd": "297550084898.5699668",
-                "average_change_pct": "30.63009719132228532910985060"
+                "average_change_usd": "-64756280405.7986266",
+                "average_change_pct": "-5.635226132579436436443334250"
               },
               "1m": {
                 "status": "verified",
                 "current": {
-                  "start_date": "2026-10-26",
-                  "end_date": "2026-11-25",
-                  "sessions": 23,
+                  "start_date": "2026-11-02",
+                  "end_date": "2026-11-30",
+                  "sessions": 20,
                   "session_dates": [
-                    "2026-10-26",
-                    "2026-10-27",
-                    "2026-10-28",
-                    "2026-10-29",
-                    "2026-10-30",
                     "2026-11-02",
                     "2026-11-03",
                     "2026-11-04",
@@ -14773,19 +14509,18 @@
                     "2026-11-20",
                     "2026-11-23",
                     "2026-11-24",
-                    "2026-11-25"
+                    "2026-11-25",
+                    "2026-11-27",
+                    "2026-11-30"
                   ],
-                  "total_usd": "25888305552250.139581",
-                  "average_daily_usd": "1125578502271.745199173913043"
+                  "total_usd": "22577843269391.407210",
+                  "average_daily_usd": "1128892163469.5703605"
                 },
                 "previous": {
-                  "start_date": "2026-09-28",
-                  "end_date": "2026-10-23",
-                  "sessions": 20,
+                  "start_date": "2026-10-01",
+                  "end_date": "2026-10-30",
+                  "sessions": 22,
                   "session_dates": [
-                    "2026-09-28",
-                    "2026-09-29",
-                    "2026-09-30",
                     "2026-10-01",
                     "2026-10-02",
                     "2026-10-05",
@@ -14802,24 +14537,26 @@
                     "2026-10-20",
                     "2026-10-21",
                     "2026-10-22",
-                    "2026-10-23"
+                    "2026-10-23",
+                    "2026-10-26",
+                    "2026-10-27",
+                    "2026-10-28",
+                    "2026-10-29",
+                    "2026-10-30"
                   ],
-                  "total_usd": "19262799425607.011527",
-                  "average_daily_usd": "963139971280.35057635"
+                  "total_usd": "21525691312502.595641",
+                  "average_daily_usd": "978440514204.6634382272727273"
                 },
-                "average_change_usd": "162438530991.394622823913043",
-                "average_change_pct": "16.86551652253170272055824970"
+                "average_change_usd": "150451649264.9069222727272727",
+                "average_change_pct": "15.37667820176102029027996650"
               },
               "3m": {
                 "status": "verified",
                 "current": {
-                  "start_date": "2026-08-26",
-                  "end_date": "2026-11-25",
-                  "sessions": 65,
+                  "start_date": "2026-08-31",
+                  "end_date": "2026-11-30",
+                  "sessions": 64,
                   "session_dates": [
-                    "2026-08-26",
-                    "2026-08-27",
-                    "2026-08-28",
                     "2026-08-31",
                     "2026-09-01",
                     "2026-09-02",
@@ -14881,20 +14618,18 @@
                     "2026-11-20",
                     "2026-11-23",
                     "2026-11-24",
-                    "2026-11-25"
+                    "2026-11-25",
+                    "2026-11-27",
+                    "2026-11-30"
                   ],
-                  "total_usd": "66198726207571.848023",
-                  "average_daily_usd": "1018441941654.951508046153846"
+                  "total_usd": "65504602469031.069294",
+                  "average_daily_usd": "1023509413578.61045771875"
                 },
                 "previous": {
-                  "start_date": "2026-05-26",
-                  "end_date": "2026-08-25",
-                  "sessions": 64,
+                  "start_date": "2026-06-01",
+                  "end_date": "2026-08-28",
+                  "sessions": 63,
                   "session_dates": [
-                    "2026-05-26",
-                    "2026-05-27",
-                    "2026-05-28",
-                    "2026-05-29",
                     "2026-06-01",
                     "2026-06-02",
                     "2026-06-03",
@@ -14954,596 +14689,19 @@
                     "2026-08-20",
                     "2026-08-21",
                     "2026-08-24",
-                    "2026-08-25"
+                    "2026-08-25",
+                    "2026-08-26",
+                    "2026-08-27",
+                    "2026-08-28"
                   ],
-                  "total_usd": "70620245372300.614636",
-                  "average_daily_usd": "1103441333942.1971036875"
+                  "total_usd": "68357764767410.327035",
+                  "average_daily_usd": "1085043885196.989318015873016"
                 },
-                "average_change_usd": "-84999392287.245595641346154",
-                "average_change_pct": "-7.703118387234370284659679000"
+                "average_change_usd": "-61534471618.378860297123016",
+                "average_change_pct": "-5.671150490581982278262572970"
               }
             },
             "daily_operands": [
-              [
-                "2026-05-26",
-                [
-                  [
-                    "A",
-                    "394549961.370500",
-                    "450669788.509200",
-                    "672409525.867000",
-                    "1517629275.746700"
-                  ],
-                  [
-                    "B",
-                    "944136665.030700",
-                    "669507173.530200",
-                    "1767950023.156400",
-                    "3381593861.717300"
-                  ],
-                  [
-                    "C",
-                    "990327711.236900",
-                    "523075335.643900",
-                    "1406363694.917000",
-                    "2919766741.797800"
-                  ],
-                  [
-                    "DB",
-                    "935283687.428642",
-                    "789268698.015260",
-                    "4146287051.140936",
-                    "5870839436.584838"
-                  ],
-                  [
-                    "DN",
-                    "5985732621.517924",
-                    "2721009857.342992",
-                    "11967441166.813557",
-                    "20674183645.674473"
-                  ],
-                  [
-                    "DQ",
-                    "128322780276.657895",
-                    "81920281296.022812",
-                    "268622721503.114032",
-                    "478865783075.794739"
-                  ],
-                  [
-                    "G",
-                    "57453911.950000",
-                    "92646432.752800",
-                    "229249310.916800",
-                    "379349655.619600"
-                  ],
-                  [
-                    "H",
-                    "962985020.007100",
-                    "1377510119.977700",
-                    "2855129980.404500",
-                    "5195625120.389300"
-                  ],
-                  [
-                    "J",
-                    "1420244055.121100",
-                    "1010470701.711300",
-                    "2528221504.207100",
-                    "4958936261.039500"
-                  ],
-                  [
-                    "K",
-                    "8452988473.032999",
-                    "8367875548.277402",
-                    "28533422854.365608",
-                    "45354286875.676009"
-                  ],
-                  [
-                    "L",
-                    "24837540.025000",
-                    "12885221.619400",
-                    "38110532.998100",
-                    "75833294.642500"
-                  ],
-                  [
-                    "M",
-                    "2955319039.186800",
-                    "1440700512.505000",
-                    "5671447640.612395",
-                    "10067467192.304195"
-                  ],
-                  [
-                    "N",
-                    "80145382130.154098",
-                    "3629655695.831099",
-                    "7340461451.623800",
-                    "91115499277.608997"
-                  ],
-                  [
-                    "P",
-                    "14918841886.375296",
-                    "35836130079.540091",
-                    "44143960920.049006",
-                    "94898932885.964393"
-                  ],
-                  [
-                    "Q",
-                    "27773792356.263994",
-                    "19014709457.605306",
-                    "164780590531.800343",
-                    "211569092345.669643"
-                  ],
-                  [
-                    "U",
-                    "3270612364.719701",
-                    "2945352171.386099",
-                    "10339323831.505406",
-                    "16555288367.611206"
-                  ],
-                  [
-                    "V",
-                    "14915749455.825002",
-                    "6404182791.973701",
-                    "18614097563.634496",
-                    "39934029811.433199"
-                  ],
-                  [
-                    "X",
-                    "271521011.706100",
-                    "441360294.513000",
-                    "675469272.868800",
-                    "1388350579.087900"
-                  ],
-                  [
-                    "Y",
-                    "1710243096.878400",
-                    "1223734629.956900",
-                    "2831203757.937901",
-                    "5765181484.773201"
-                  ],
-                  [
-                    "Z",
-                    "11064730649.597804",
-                    "9006890554.727093",
-                    "22561079159.006691",
-                    "42632700363.331588"
-                  ]
-                ]
-              ],
-              [
-                "2026-05-27",
-                [
-                  [
-                    "A",
-                    "343835614.552600",
-                    "402547129.775300",
-                    "566714622.023900",
-                    "1313097366.351800"
-                  ],
-                  [
-                    "B",
-                    "971817172.847000",
-                    "850307286.522300",
-                    "1808446476.929099",
-                    "3630570936.298399"
-                  ],
-                  [
-                    "C",
-                    "818489023.854400",
-                    "569309537.523600",
-                    "959887368.594300",
-                    "2347685929.972300"
-                  ],
-                  [
-                    "DB",
-                    "886142991.030685",
-                    "609651328.533330",
-                    "3945426167.261998",
-                    "5441220486.826013"
-                  ],
-                  [
-                    "DN",
-                    "6905719282.537949",
-                    "3288926217.873839",
-                    "16529434300.644708",
-                    "26724079801.056496"
-                  ],
-                  [
-                    "DQ",
-                    "128029153185.970636",
-                    "81964201041.915543",
-                    "250962823671.706752",
-                    "460956177899.592931"
-                  ],
-                  [
-                    "G",
-                    "61028196.935000",
-                    "79312020.056800",
-                    "159912008.626800",
-                    "300252225.618600"
-                  ],
-                  [
-                    "H",
-                    "1047290361.530100",
-                    "1646301703.640400",
-                    "2814579062.548400",
-                    "5508171127.718900"
-                  ],
-                  [
-                    "J",
-                    "1401431682.914600",
-                    "1182471077.116500",
-                    "2293942070.526700",
-                    "4877844830.557800"
-                  ],
-                  [
-                    "K",
-                    "9389731920.718304",
-                    "9344559117.205796",
-                    "28044569181.615408",
-                    "46778860219.539508"
-                  ],
-                  [
-                    "L",
-                    "45232047.982300",
-                    "31769007.872700",
-                    "50039948.071000",
-                    "127041003.926000"
-                  ],
-                  [
-                    "M",
-                    "2286112410.317700",
-                    "2021546006.421600",
-                    "5500126903.508699",
-                    "9807785320.247999"
-                  ],
-                  [
-                    "N",
-                    "74348913200.377403",
-                    "3991721178.181401",
-                    "7092877460.834397",
-                    "85433511839.393201"
-                  ],
-                  [
-                    "P",
-                    "16096729382.396498",
-                    "36401742865.547599",
-                    "45980923210.806258",
-                    "98479395458.750355"
-                  ],
-                  [
-                    "Q",
-                    "31389027498.613208",
-                    "20033244936.762207",
-                    "157909201190.918088",
-                    "209331473626.293503"
-                  ],
-                  [
-                    "U",
-                    "3725834222.352400",
-                    "3080891904.524403",
-                    "10414221051.274404",
-                    "17220947178.151207"
-                  ],
-                  [
-                    "V",
-                    "16048762194.711700",
-                    "6433331019.740199",
-                    "18859280383.896899",
-                    "41341373598.348798"
-                  ],
-                  [
-                    "X",
-                    "312187371.869300",
-                    "430450638.876600",
-                    "685917915.685000",
-                    "1428555926.430900"
-                  ],
-                  [
-                    "Y",
-                    "1701074001.350100",
-                    "1360948410.492400",
-                    "2688420429.645900",
-                    "5750442841.488400"
-                  ],
-                  [
-                    "Z",
-                    "12301030257.915302",
-                    "9385397453.508397",
-                    "22812983504.490911",
-                    "44499411215.914610"
-                  ]
-                ]
-              ],
-              [
-                "2026-05-28",
-                [
-                  [
-                    "A",
-                    "378621183.264700",
-                    "556798638.327100",
-                    "488599883.477200",
-                    "1424019705.069000"
-                  ],
-                  [
-                    "B",
-                    "1088753521.068100",
-                    "818655756.077900",
-                    "1663398330.222300",
-                    "3570807607.368300"
-                  ],
-                  [
-                    "C",
-                    "882154164.101800",
-                    "635707709.020900",
-                    "997454906.338200",
-                    "2515316779.460900"
-                  ],
-                  [
-                    "DB",
-                    "1043637478.305295",
-                    "751904842.074773",
-                    "3734863737.791708",
-                    "5530406058.171776"
-                  ],
-                  [
-                    "DN",
-                    "7858424590.490848",
-                    "3934647783.234835",
-                    "13496475422.423983",
-                    "25289547796.149666"
-                  ],
-                  [
-                    "DQ",
-                    "145193881720.229008",
-                    "130075686904.550475",
-                    "268564676168.849724",
-                    "543834244793.629207"
-                  ],
-                  [
-                    "G",
-                    "79845636.414500",
-                    "113056960.780100",
-                    "211511577.242300",
-                    "404414174.436900"
-                  ],
-                  [
-                    "H",
-                    "1183907502.724000",
-                    "1896373062.766000",
-                    "2729155591.806502",
-                    "5809436157.296502"
-                  ],
-                  [
-                    "J",
-                    "1398902836.191900",
-                    "1401246323.778600",
-                    "2069819992.291900",
-                    "4869969152.262400"
-                  ],
-                  [
-                    "K",
-                    "10136864657.205597",
-                    "9254418783.547099",
-                    "25448303133.440006",
-                    "44839586574.192702"
-                  ],
-                  [
-                    "L",
-                    "32573408.055000",
-                    "21052420.534700",
-                    "41356522.759300",
-                    "94982351.349000"
-                  ],
-                  [
-                    "M",
-                    "2406367259.738500",
-                    "1899817425.683600",
-                    "6038619592.334699",
-                    "10344804277.756799"
-                  ],
-                  [
-                    "N",
-                    "77256008174.461703",
-                    "4189284603.654600",
-                    "6616124693.649498",
-                    "88061417471.765801"
-                  ],
-                  [
-                    "P",
-                    "18095234982.916503",
-                    "34818270092.812401",
-                    "41471965938.876396",
-                    "94385471014.605300"
-                  ],
-                  [
-                    "Q",
-                    "33280469805.700805",
-                    "21351365761.601106",
-                    "149718507414.376505",
-                    "204350342981.678416"
-                  ],
-                  [
-                    "U",
-                    "4269208116.711001",
-                    "3958702888.470799",
-                    "9886841294.722897",
-                    "18114752299.904697"
-                  ],
-                  [
-                    "V",
-                    "17113106051.143200",
-                    "8222774940.305101",
-                    "20109616412.561694",
-                    "45445497404.009995"
-                  ],
-                  [
-                    "X",
-                    "299285229.009500",
-                    "468703970.291900",
-                    "588977860.046100",
-                    "1356967059.347500"
-                  ],
-                  [
-                    "Y",
-                    "1748684452.754900",
-                    "1622716682.880900",
-                    "2742834085.404300",
-                    "6114235221.040100"
-                  ],
-                  [
-                    "Z",
-                    "12834019197.333499",
-                    "10506457231.313897",
-                    "20287137553.317195",
-                    "43627613981.964591"
-                  ]
-                ]
-              ],
-              [
-                "2026-05-29",
-                [
-                  [
-                    "A",
-                    "462923433.636400",
-                    "495067590.907800",
-                    "549705531.268800",
-                    "1507696555.813000"
-                  ],
-                  [
-                    "B",
-                    "1262754356.943600",
-                    "784301382.969200",
-                    "1897481666.067800",
-                    "3944537405.980600"
-                  ],
-                  [
-                    "C",
-                    "1170990409.046000",
-                    "689746956.644900",
-                    "1074971533.460600",
-                    "2935708899.151500"
-                  ],
-                  [
-                    "DB",
-                    "1328606104.981736",
-                    "766138988.299362",
-                    "4003745582.210774",
-                    "6098490675.491872"
-                  ],
-                  [
-                    "DN",
-                    "8267356115.966678",
-                    "5277683897.204350",
-                    "15936366035.281263",
-                    "29481406048.452291"
-                  ],
-                  [
-                    "DQ",
-                    "212884010254.555949",
-                    "96348605958.708626",
-                    "331488642051.070660",
-                    "640721258264.335235"
-                  ],
-                  [
-                    "G",
-                    "94910233.047200",
-                    "96454999.025300",
-                    "331905340.879700",
-                    "523270572.952200"
-                  ],
-                  [
-                    "H",
-                    "1423047806.285200",
-                    "1728247378.018700",
-                    "2918835784.799100",
-                    "6070130969.103000"
-                  ],
-                  [
-                    "J",
-                    "1633100904.201600",
-                    "1486619394.430200",
-                    "2382793054.856099",
-                    "5502513353.487899"
-                  ],
-                  [
-                    "K",
-                    "11279125737.332101",
-                    "8723536921.483390",
-                    "27542699790.939404",
-                    "47545362449.754895"
-                  ],
-                  [
-                    "L",
-                    "34142997.100000",
-                    "24741596.114300",
-                    "43497285.650300",
-                    "102381878.864600"
-                  ],
-                  [
-                    "M",
-                    "3222190390.650701",
-                    "1941909286.645700",
-                    "7475991833.016100",
-                    "12640091510.312501"
-                  ],
-                  [
-                    "N",
-                    "183717090136.232636",
-                    "4621162547.228300",
-                    "7423854594.228699",
-                    "195762107277.689635"
-                  ],
-                  [
-                    "P",
-                    "19329646492.628804",
-                    "39748053193.882873",
-                    "45937466209.204820",
-                    "105015165895.716497"
-                  ],
-                  [
-                    "Q",
-                    "37123172301.717602",
-                    "22144870497.429104",
-                    "278615627900.343147",
-                    "337883670699.489853"
-                  ],
-                  [
-                    "U",
-                    "4728653631.127200",
-                    "3779516988.883898",
-                    "10747494977.347197",
-                    "19255665597.358295"
-                  ],
-                  [
-                    "V",
-                    "18189289114.804599",
-                    "7676305934.509000",
-                    "20267302951.972597",
-                    "46132898001.286196"
-                  ],
-                  [
-                    "X",
-                    "542955907.847800",
-                    "489623314.075200",
-                    "1010821799.468000",
-                    "2043401021.391000"
-                  ],
-                  [
-                    "Y",
-                    "2273349576.475400",
-                    "1596461988.269699",
-                    "3175257895.985197",
-                    "7045069460.730296"
-                  ],
-                  [
-                    "Z",
-                    "14709162486.416099",
-                    "11505883143.374700",
-                    "24644526839.687894",
-                    "50859572469.478693"
-                  ]
-                ]
-              ],
               [
                 "2026-06-01",
                 [
@@ -34354,6 +33512,310 @@
                     "50007029388.871201"
                   ]
                 ]
+              ],
+              [
+                "2026-11-27",
+                [
+                  [
+                    "A",
+                    "314063356.537900",
+                    "254741625.987300",
+                    "366198602.670200",
+                    "935003585.195400"
+                  ],
+                  [
+                    "B",
+                    "429448678.333400",
+                    "408747704.765700",
+                    "745049341.664200",
+                    "1583245724.763300"
+                  ],
+                  [
+                    "C",
+                    "437204969.440700",
+                    "350506680.367500",
+                    "508508971.120500",
+                    "1296220620.928700"
+                  ],
+                  [
+                    "DB",
+                    "457757942.825565",
+                    "423001137.257760",
+                    "2025095509.445132",
+                    "2905854589.528457"
+                  ],
+                  [
+                    "DN",
+                    "3796728781.342385",
+                    "3117282592.656968",
+                    "9395987342.531463",
+                    "16309998716.530816"
+                  ],
+                  [
+                    "DQ",
+                    "61780129446.953991",
+                    "54657384980.968430",
+                    "125710806492.573284",
+                    "242148320920.495705"
+                  ],
+                  [
+                    "F",
+                    "88797095.685100",
+                    "218159756.577000",
+                    "241387578.013600",
+                    "548344430.275700"
+                  ],
+                  [
+                    "G",
+                    "35825026.902300",
+                    "55720258.799400",
+                    "152726204.706400",
+                    "244271490.408100"
+                  ],
+                  [
+                    "H",
+                    "396859535.897900",
+                    "881787916.923800",
+                    "1131035138.090300",
+                    "2409682590.912000"
+                  ],
+                  [
+                    "J",
+                    "691473476.474900",
+                    "932207800.953300",
+                    "1514397401.437600",
+                    "3138078678.865800"
+                  ],
+                  [
+                    "K",
+                    "3634295431.812699",
+                    "6313220452.587306",
+                    "12920082301.530993",
+                    "22867598185.930998"
+                  ],
+                  [
+                    "L",
+                    "71460405.695000",
+                    "28929012.835000",
+                    "29706982.386500",
+                    "130096400.916500"
+                  ],
+                  [
+                    "M",
+                    "1066771568.789900",
+                    "2779397416.455500",
+                    "3110607701.560901",
+                    "6956776686.806301"
+                  ],
+                  [
+                    "N",
+                    "37224903417.182598",
+                    "2736885302.556300",
+                    "4307818745.828300",
+                    "44269607465.567198"
+                  ],
+                  [
+                    "P",
+                    "7427987386.592697",
+                    "27503756168.533879",
+                    "28514178539.202087",
+                    "63445922094.328663"
+                  ],
+                  [
+                    "Q",
+                    "13388036830.353898",
+                    "15441879700.838793",
+                    "84496603329.974441",
+                    "113326519861.167132"
+                  ],
+                  [
+                    "U",
+                    "1248787864.725000",
+                    "1929506691.618199",
+                    "3312309516.935201",
+                    "6490604073.278400"
+                  ],
+                  [
+                    "V",
+                    "8076329435.716798",
+                    "5399874473.426599",
+                    "11277069392.866293",
+                    "24753273302.009690"
+                  ],
+                  [
+                    "X",
+                    "185166181.541100",
+                    "441332613.951900",
+                    "355946021.767800",
+                    "982444817.260800"
+                  ],
+                  [
+                    "Y",
+                    "883765011.108200",
+                    "1088723646.688500",
+                    "1696784201.834800",
+                    "3669272859.631500"
+                  ],
+                  [
+                    "Z",
+                    "6084475278.678698",
+                    "7234959072.947694",
+                    "12819974205.834001",
+                    "26139408557.460393"
+                  ]
+                ]
+              ],
+              [
+                "2026-11-30",
+                [
+                  [
+                    "A",
+                    "589145850.440800",
+                    "401162002.529800",
+                    "705209440.469000",
+                    "1695517293.439600"
+                  ],
+                  [
+                    "B",
+                    "881379691.641600",
+                    "597874085.847300",
+                    "1349530142.204800",
+                    "2828783919.693700"
+                  ],
+                  [
+                    "C",
+                    "864614518.541300",
+                    "491142814.065200",
+                    "934767607.443700",
+                    "2290524940.050200"
+                  ],
+                  [
+                    "DB",
+                    "720394959.681984",
+                    "713213988.346641",
+                    "3200642695.064712",
+                    "4634251643.093337"
+                  ],
+                  [
+                    "DN",
+                    "6717938636.376512",
+                    "4053392969.591429",
+                    "13033325861.369320",
+                    "23804657467.337261"
+                  ],
+                  [
+                    "DQ",
+                    "169891020720.232124",
+                    "100700969019.002915",
+                    "280523807165.121219",
+                    "551115796904.356258"
+                  ],
+                  [
+                    "F",
+                    "192189954.744800",
+                    "442657433.018300",
+                    "506243606.376600",
+                    "1141090994.139700"
+                  ],
+                  [
+                    "G",
+                    "75986005.636900",
+                    "81370041.431900",
+                    "189080995.934500",
+                    "346437043.003300"
+                  ],
+                  [
+                    "H",
+                    "759083214.136900",
+                    "1224293671.199900",
+                    "1746412336.300899",
+                    "3729789221.637699"
+                  ],
+                  [
+                    "J",
+                    "1491867208.023800",
+                    "1371712435.550700",
+                    "2434973044.850601",
+                    "5298552688.425101"
+                  ],
+                  [
+                    "K",
+                    "6366035737.984298",
+                    "8666685605.017304",
+                    "20362229066.542013",
+                    "35394950409.543615"
+                  ],
+                  [
+                    "L",
+                    "32131938.380000",
+                    "48622551.606800",
+                    "41193713.490600",
+                    "121948203.477400"
+                  ],
+                  [
+                    "M",
+                    "1974681129.539800",
+                    "1591723936.405400",
+                    "4660772831.084899",
+                    "8227177897.030099"
+                  ],
+                  [
+                    "N",
+                    "155718884485.069179",
+                    "3837043542.613501",
+                    "6940871281.419903",
+                    "166496799309.102583"
+                  ],
+                  [
+                    "P",
+                    "13526339583.087297",
+                    "42915619538.256205",
+                    "43449564090.982596",
+                    "99891523212.326098"
+                  ],
+                  [
+                    "Q",
+                    "24272858145.332188",
+                    "21845286319.001899",
+                    "225285450699.979209",
+                    "271403595164.313296"
+                  ],
+                  [
+                    "U",
+                    "2243892940.130800",
+                    "2582667773.649900",
+                    "5166379002.918297",
+                    "9992939716.698997"
+                  ],
+                  [
+                    "V",
+                    "15931434598.125095",
+                    "8716016465.457699",
+                    "19853258055.651702",
+                    "44500709119.234496"
+                  ],
+                  [
+                    "X",
+                    "511878170.051600",
+                    "574881159.743500",
+                    "737965269.283800",
+                    "1824724599.078900"
+                  ],
+                  [
+                    "Y",
+                    "1802018651.801601",
+                    "1692854819.003400",
+                    "2695568158.779000",
+                    "6190441629.584001"
+                  ],
+                  [
+                    "Z",
+                    "11205169252.202696",
+                    "10836705233.399999",
+                    "21345525308.748192",
+                    "43387399794.350887"
+                  ]
+                ]
               ]
             ],
             "venue_roster": {
@@ -34408,9 +33870,9 @@
           },
           "fx": {
             "status": "verified",
-            "requested_date": "2026-11-25",
-            "date": "2026-11-25",
-            "krw_per_usd": "1343.6",
+            "requested_date": "2026-11-30",
+            "date": "2026-11-30",
+            "krw_per_usd": "1341.1",
             "base_currency": "USD",
             "quote_currency": "KRW",
             "unit": "원/미국달러",
@@ -34426,8 +33888,8 @@
                     "ITEM_CODE1": "0000001",
                     "ITEM_NAME1": "원/미국달러(매매기준율)",
                     "UNIT_NAME": "원",
-                    "TIME": "20261125",
-                    "DATA_VALUE": "1343.6"
+                    "TIME": "20261130",
+                    "DATA_VALUE": "1341.1"
                   }
                 ]
               }
@@ -34435,19 +33897,19 @@
           },
           "nq_reference": {
             "status": "verified",
-            "date": "2026-11-17",
+            "date": "2026-11-24",
             "symbol": "NDX",
             "basis": "same-date cash NDX close reference; not expiry-specific futures settlement",
             "multiplier_usd_per_point": "20",
             "contract_source": "https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.contractSpecs.html",
-            "primary_close": 27001.78,
-            "secondary_close": 27001.779296875
+            "primary_close": 26214.17,
+            "secondary_close": 26214.169921875
           },
           "nq_fx": {
             "status": "verified",
-            "requested_date": "2026-11-17",
-            "date": "2026-11-17",
-            "krw_per_usd": "1335",
+            "requested_date": "2026-11-24",
+            "date": "2026-11-24",
+            "krw_per_usd": "1346.6",
             "base_currency": "USD",
             "quote_currency": "KRW",
             "unit": "원/미국달러",
@@ -34463,8 +33925,8 @@
                     "ITEM_CODE1": "0000001",
                     "ITEM_NAME1": "원/미국달러(매매기준율)",
                     "UNIT_NAME": "원",
-                    "TIME": "20261117",
-                    "DATA_VALUE": "1335"
+                    "TIME": "20261124",
+                    "DATA_VALUE": "1346.6"
                   }
                 ]
               }
@@ -34473,18 +33935,18 @@
         }
       },
       "url": "https://www.cboe.com/markets/us/options/market-statistics/daily",
-      "fingerprint": "22478c6715e7efe71b7722cb11c1366205e35bf87c9e4b7df36aaa7e660b451c"
+      "fingerprint": "2e6cefe6f105fbedca6fa31712029e5100dd40f88dbe5671f844ba96bbf46b10"
     }
   },
-  "updated_at_kst": "2026-12-01T09:29:00.494655+09:00",
+  "updated_at_kst": "2026-12-01T20:13:12.812545+09:00",
   "presentation_version": "us-positioning-telegram-image-20261127-v1",
-  "daily_digest_sent_date_kst": "2026-11-27",
+  "daily_digest_sent_date_kst": "2026-12-01",
   "last_verified_context_fx": {
     "fx": {
       "status": "verified",
-      "requested_date": "2026-11-25",
-      "date": "2026-11-25",
-      "krw_per_usd": "1343.6",
+      "requested_date": "2026-11-30",
+      "date": "2026-11-30",
+      "krw_per_usd": "1341.1",
       "base_currency": "USD",
       "quote_currency": "KRW",
       "unit": "원/미국달러",
@@ -34500,8 +33962,8 @@
               "ITEM_CODE1": "0000001",
               "ITEM_NAME1": "원/미국달러(매매기준율)",
               "UNIT_NAME": "원",
-              "TIME": "20261125",
-              "DATA_VALUE": "1343.6"
+              "TIME": "20261130",
+              "DATA_VALUE": "1341.1"
             }
           ]
         }
@@ -34509,9 +33971,9 @@
     },
     "nq_fx": {
       "status": "verified",
-      "requested_date": "2026-11-17",
-      "date": "2026-11-17",
-      "krw_per_usd": "1335",
+      "requested_date": "2026-11-24",
+      "date": "2026-11-24",
+      "krw_per_usd": "1346.6",
       "base_currency": "USD",
       "quote_currency": "KRW",
       "unit": "원/미국달러",
@@ -34527,8 +33989,8 @@
               "ITEM_CODE1": "0000001",
               "ITEM_NAME1": "원/미국달러(매매기준율)",
               "UNIT_NAME": "원",
-              "TIME": "20261117",
-              "DATA_VALUE": "1335"
+              "TIME": "20261124",
+              "DATA_VALUE": "1346.6"
             }
           ]
         }
