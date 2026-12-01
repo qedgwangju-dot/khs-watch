@@ -26,6 +26,7 @@ import requests
 
 from kospi_shock_enrichment import build_enrichment, build_kosdaq_enrichment
 from kosdaq_surge_industries import industry_buy_context, industry_context_lines
+from kospi_shock_sector_sells import shock_sector_context, shock_sector_lines
 from krx_session_calendar import session_state
 from market_flow_channels import (
     MARKET_SPECS, pace, block_scope_matches, futures_current,
@@ -33,7 +34,7 @@ from market_flow_channels import (
     program_current as market_program_current,
 )
 from market_program_close import collect as collect_program_close, render as render_program_close
-from market_alert_delivery import DeliveryUncertain, delivery_context, receipt_for, send_message
+from market_alert_delivery import DeliveryUncertain, delivery_context, receipt_for, rendered_text, send_message
 from market_investors import (DISPLAY_ACTORS, PRIMARY_ACTORS, LEADER_NOTE,
                               TRUST_NOTE, SUBGROUP_NOTE, FINANCIAL_NOTE, actor_label,
                               trust_direction_lines, trust_value, subgroup_value, subgroup_direction_lines)
@@ -685,6 +686,19 @@ def market_attribution_footer(market: str, final: bool = False) -> str:
     return (f"• 판정: 사건 시작 직전→{end} 수급 변화. 현물·프로그램은 KRX+NXT 통합, "
             f"{MARKET_SPECS[market]['futures_label']}은 해당 파생상품만 관측합니다. "
             "채널 간 금액을 합산하거나 프로그램 수급을 특정 투자자에게 귀속하지 않습니다.")
+
+
+def shock_message_with_budget(lines: list[str], sector_start: int, sector_end: int) -> str:
+    """Keep a long sector section from blocking the existing Telegram alert."""
+    text = "\n".join(lines)
+    if len(rendered_text(text)) <= 4096:
+        return text
+    shortened = lines[:sector_start] + ["", "• 업종 세부 확인 보류 — 알림 길이 제한"] + lines[sector_end:]
+    text = "\n".join(shortened)
+    if len(rendered_text(text)) <= 4096:
+        return text
+    print("shock_sector_detail_omitted=telegram_length_limit", flush=True)
+    return "\n".join(lines[:sector_start] + lines[sector_end:])
 
 
 def market_attribution_lines(att: dict[str, Any], market: str, final: bool = False) -> list[str]:
@@ -1441,7 +1455,8 @@ class Watch:
         lines += cash_lines(self._cash_supplement("KOSPI", time.time()), "KOSPI")
         return "\n".join(lines)
 
-    def build_alert(self, stage: str, ep: dict[str, Any], end_ts: float, end_price: float) -> str:
+    def build_alert(self, stage: str, ep: dict[str, Any], end_ts: float, end_price: float,
+                    industries: dict[str, Any] | None = None) -> str:
         att = self.attribution(float(ep["start_ts"]), end_ts)
         drop = pct(float(ep["start_price"]), end_price) or 0.0
         if ep.get("price_only"):
@@ -1472,6 +1487,9 @@ class Watch:
                 ]
         lines += ["<b>그 구간에서 누가 팔았나</b>"]
         lines += market_attribution_lines(att, "KOSPI")
+        sector_start = len(lines)
+        lines += shock_sector_lines(industries, "KOSPI", float(ep["start_ts"]), end_ts)
+        sector_end = len(lines)
         opt = self.option_move(float(ep["start_ts"]), end_ts)
         if opt:
             lines += ["", "<b>파생 증폭 확인</b>", f"• 근접 위클리 풋 <b>{html.escape(opt[0])}</b> · 사건 시작 대비 <b>{opt[1]:.1f}배</b>"]
@@ -1481,7 +1499,7 @@ class Watch:
             "• 검증: 수급 시차 30초·프로그램 합계 차이 1% 초과 시 확신도 보류. 프로그램 수급은 특정 투자자에게 귀속하지 않으며 LS 원값을 임의 환산하지 않습니다.",
             "• " + " · ".join([link(KOSPI_URL,"KOSPI"), link(NEWS_URL,"급락 뉴스"), link(LS_URL,"LS OpenAPI")]),
         ]
-        return "\n".join(lines)
+        return shock_message_with_budget(lines, sector_start, sector_end)
 
     async def _prepare_program_close(self, close_dt: dt.datetime | None,
                                      test_seconds: int | None, now: dt.datetime | None = None) -> None:
@@ -1535,7 +1553,7 @@ class Watch:
                 "independent_official_close_verified": False}
 
     def _build_daily_close_plan(self, market: str, close_dt: dt.datetime,
-                               now: dt.datetime) -> dict[str, Any]:
+                               now: dt.datetime, industries: dict[str, Any] | None = None) -> dict[str, Any]:
         state = self._daily_close_state(close_dt.date().isoformat())
         active = self.episode if market == "KOSPI" else self.kosdaq_episode
         completed = state["last_completed"].get(market)
@@ -1556,10 +1574,11 @@ class Watch:
             ep["market"] = market
             att = json.loads(json.dumps(candidate["attribution"]))
             if market == "KOSPI":
-                text = self.build_end(ep, observed_ts, price, session_close=True, attribution=att)
+                text = self.build_end(ep, observed_ts, price, session_close=True, attribution=att,
+                                      industries=industries)
             else:
                 text = self.build_kosdaq_drop_alert("close", ep, observed_ts, price,
-                                                   session_close=True, attribution=att)
+                                                   session_close=True, attribution=att, industries=industries)
             if candidate["origin"] == "completed_intraday":
                 text += f"\n• 대상: 장중 {fmt_clock(candidate['ended_ts'])}에 종료된 마지막 급락 사건."
         else:
@@ -1607,7 +1626,12 @@ class Watch:
                 return
         for market in ("KOSPI", "KOSDAQ"):
             if market not in state["plans"] and market not in state["message_ids"]:
-                state["plans"][market] = self._build_daily_close_plan(market, close_dt, now)
+                active = self.episode if market == "KOSPI" else self.kosdaq_episode
+                completed = state["last_completed"].get(market) or {}
+                incident = active or completed.get("episode")
+                industries = (await self._shock_industry_context(market, incident["start_ts"], incident["low_ts"])
+                              if incident else None)
+                state["plans"][market] = self._build_daily_close_plan(market, close_dt, now, industries)
         # Freeze both bodies and incident identities before either send. A restart
         # reuses the existing delivery journal's approval for the same plan.
         self._checkpoint_handoff(force=True)
@@ -1657,6 +1681,7 @@ class Watch:
         end_price: float | None,
         session_close: bool = False,
         attribution: dict[str, Any] | None = None,
+        industries: dict[str, Any] | None = None,
     ) -> str:
         att = attribution if attribution is not None else self.attribution(float(ep["start_ts"]), float(ep["low_ts"]))
         drop = pct(float(ep["start_price"]), float(ep["low_price"])) or 0.0
@@ -1685,13 +1710,16 @@ class Watch:
                  ), "",
                  "<b>저점까지 실제 매도주체</b>"]
         lines += market_attribution_lines(att, "KOSPI", final=True)
+        sector_start = len(lines)
+        lines += shock_sector_lines(industries, "KOSPI", float(ep["start_ts"]), float(ep["low_ts"]))
+        sector_end = len(lines)
         if session_close:
             lines += render_program_close((getattr(self, "raw", {}).get("program_close") or {}).get("KOSPI"), "KOSPI")
             lines += ["", "• <b>장 마감으로 사건 추적을 종료합니다. 복원 여부는 확정하지 않습니다.</b>"]
             lines += ["• 마감 조회 시세의 공식 종가 독립 대조는 미완료입니다."]
         lines += ["", market_attribution_footer("KOSPI", final=True),
                   "• " + " · ".join([link(KOSPI_URL,"KOSPI"), link(NEWS_URL,"관련 뉴스")])]
-        return "\n".join(lines)
+        return shock_message_with_budget(lines, sector_start, sector_end)
 
     async def _run_enrichment(self, ep: dict[str, Any], att: dict[str, Any]) -> None:
         async with self.enrichment_sem:
@@ -2098,7 +2126,8 @@ class Watch:
     def build_kosdaq_drop_alert(self, stage: str, ep: dict[str, Any],
                                 now_ts: float, price: float | None,
                                 session_close: bool=False,
-                                attribution: dict[str, Any] | None = None) -> str:
+                                attribution: dict[str, Any] | None = None,
+                                industries: dict[str, Any] | None = None) -> str:
         label={"start":"🚨 코스닥 급락 포착", "expand":"🔴 코스닥 급락 확대",
                "end":"🟢 코스닥 급락 종료·반등 확인",
                "close":"🟣 코스닥 급락 장마감 확정"}.get(stage,"코스닥 급락")
@@ -2124,6 +2153,9 @@ class Watch:
                 lines.append(f"• 저점 이후 현재 {price:,.2f} · 반등 {rebound:+.2f}%")
         lines += ["", "<b>그 구간에서 누가 팔았나</b>"]
         lines += market_attribution_lines(att, "KOSDAQ", final=is_final)
+        sector_start = len(lines)
+        lines += shock_sector_lines(industries, "KOSDAQ", start_ts, low_ts if is_final else now_ts)
+        sector_end = len(lines)
         if session_close or stage == "close":
             lines += render_program_close((getattr(self, "raw", {}).get("program_close") or {}).get("KOSDAQ"), "KOSDAQ")
             lines += ["• 마감 조회 시세의 공식 종가 독립 대조는 미완료입니다."]
@@ -2132,11 +2164,12 @@ class Watch:
             "• 코스피200 선물·코스피 프로그램 수급은 코스닥 매도주체로 사용하지 않습니다.",
             "• "+ " · ".join([link(KOSDAQ_URL,"KOSDAQ"),link(KOSDAQ_NEWS_URL,"관련 뉴스")]),
         ])
-        text = "\n".join(lines)
+        text = shock_message_with_budget(lines, sector_start, sector_end)
         self._kosdaq_render_evidence = json.loads(json.dumps({
             "stage": "kosdaq_shock_" + stage, "event_start_ts": start_ts,
             "event_low_ts": low_ts, "request_body_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             "market_attribution": att, "original_http_bytes_preserved": False,
+            "industry_context": industries,
         }))
         return text
 
@@ -2189,7 +2222,8 @@ class Watch:
                 "start_price":info["peak"],"low_ts":now_t,"low_price":price,
                 "sent_drop":abs(float(info["drop"])),"trigger":info,
             }
-            msg_id=await self._try_send_event("kosdaq_shock_start", ep, now_t, self.build_kosdaq_drop_alert("start",ep,now_t,price))
+            industries = await self._shock_industry_context("KOSDAQ", ep["start_ts"], now_t)
+            msg_id=await self._try_send_event("kosdaq_shock_start", ep, now_t, self.build_kosdaq_drop_alert("start",ep,now_t,price,industries=industries))
             self.kosdaq_episode=ep
             if msg_id is None:
                 ep["start_delivery_status"]="unconfirmed"
@@ -2205,7 +2239,8 @@ class Watch:
             ep["low_ts"]=now_t
         total_drop=abs(pct(float(ep["start_price"]),price) or 0.0)
         if total_drop>=float(ep.get("sent_drop",0.0))+0.50:
-            msg_id=await self._try_send_event("kosdaq_shock_expand", ep, now_t, self.build_kosdaq_drop_alert("expand",ep,now_t,price))
+            industries = await self._shock_industry_context("KOSDAQ", ep["start_ts"], now_t)
+            msg_id=await self._try_send_event("kosdaq_shock_expand", ep, now_t, self.build_kosdaq_drop_alert("expand",ep,now_t,price,industries=industries))
             if msg_id is not None:
                 ep["sent_drop"]=self._approved_drop(msg_id, total_drop)
                 self.msg_ids.append(msg_id)
@@ -2224,7 +2259,8 @@ class Watch:
                or (now_t-float(ep["start_ts"])>=MAX_EPISODE_SEC and low_age>=600))
         if ended:
             final_att=self._kosdaq_attribution(float(ep["start_ts"]),float(ep["low_ts"]))
-            msg_id=await self._try_send_event("kosdaq_shock_end", ep, now_t, self.build_kosdaq_drop_alert("end",ep,now_t,price))
+            industries = await self._shock_industry_context("KOSDAQ", ep["start_ts"], ep["low_ts"])
+            msg_id=await self._try_send_event("kosdaq_shock_end", ep, now_t, self.build_kosdaq_drop_alert("end",ep,now_t,price,industries=industries))
             if msg_id is None:
                 ep["end_delivery_status"]="unconfirmed"
             self._remember_completed_episode("KOSDAQ", ep, final_att, now_t)
@@ -2348,6 +2384,17 @@ class Watch:
         except Exception as exc:
             if isinstance(getattr(self, "raw", None), dict):
                 self.raw["last_flow_trace_error"] = type(exc).__name__
+
+    async def _shock_industry_context(self, market: str, start_ts: float,
+                                      end_ts: float) -> dict[str, Any]:
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(shock_sector_context, start_ts, end_ts, market=market,
+                                  session_open_ts=getattr(self, "session_open_ts", None)), timeout=5.0)
+        except Exception as exc:
+            # Industry details must never suppress an otherwise valid alert.
+            return {"market": market, "requested_window": [start_ts, end_ts],
+                    "reason": "업종 원자료 처리 실패", "error_type": type(exc).__name__}
 
     async def _surge_industry_context(self, market: str, actor: str,
                                       spot: float | None, spot_window: tuple | list | None,
@@ -2783,7 +2830,8 @@ class Watch:
                     "alerted": True, "trigger": info, "price_only": True,
                     "price_only_reason": "missing channel snapshot at/before event start",
                 }
-                msg_id = await self._try_send_event("price_only_start", ep, now_t, self.build_alert("start", ep, now_t, cur))
+                industries = await self._shock_industry_context("KOSPI", ep["start_ts"], now_t)
+                msg_id = await self._try_send_event("price_only_start", ep, now_t, self.build_alert("start", ep, now_t, cur, industries))
                 self.episode = ep
                 if msg_id is None:
                     ep.update(alerted=False, start_delivery_status="unconfirmed")
@@ -2808,7 +2856,8 @@ class Watch:
                     "alerted": True, "trigger": info, "price_only": True,
                     "price_only_reason": f"start channel alignment exceeds {MAX_FLOW_ALIGNMENT_SEC}s",
                 }
-                msg_id = await self._try_send_event("price_only_start", ep, now_t, self.build_alert("start", ep, now_t, cur))
+                industries = await self._shock_industry_context("KOSPI", ep["start_ts"], now_t)
+                msg_id = await self._try_send_event("price_only_start", ep, now_t, self.build_alert("start", ep, now_t, cur, industries))
                 self.episode = ep
                 if msg_id is None:
                     ep.update(alerted=False, start_delivery_status="unconfirmed")
@@ -2822,7 +2871,8 @@ class Watch:
             ep = {"start_ts": info["peak_ts"], "start_price": info["peak"],
                             "low_ts": now_t, "low_price": cur, "sent_drop": abs(float(info["drop"])),
                             "alerted": True, "trigger": info}
-            msg_id = await self._try_send_event("start", ep, now_t, self.build_alert("start", ep, now_t, cur))
+            industries = await self._shock_industry_context("KOSPI", ep["start_ts"], now_t)
+            msg_id = await self._try_send_event("start", ep, now_t, self.build_alert("start", ep, now_t, cur, industries))
             self.episode = ep
             if msg_id is None:
                 ep.update(alerted=False, start_delivery_status="unconfirmed")
@@ -2837,7 +2887,8 @@ class Watch:
             ep["low_price"] = cur; ep["low_ts"] = now_t
         total_drop = abs(pct(float(ep["start_price"]), cur) or 0.0)
         if total_drop >= float(ep.get("sent_drop", 0.0)) + 0.50:
-            msg_id = await self._try_send_event("expand", ep, now_t, self.build_alert("expand", ep, now_t, cur))
+            industries = await self._shock_industry_context("KOSPI", ep["start_ts"], now_t)
+            msg_id = await self._try_send_event("expand", ep, now_t, self.build_alert("expand", ep, now_t, cur, industries))
             if msg_id is not None:
                 ep["sent_drop"] = self._approved_drop(msg_id, total_drop)
                 self.msg_ids.append(msg_id)
@@ -2854,7 +2905,8 @@ class Watch:
                  (now_t - float(ep["start_ts"]) >= MAX_EPISODE_SEC and low_age >= 600))
         if ended:
             final_att = self.attribution(float(ep["start_ts"]), float(ep["low_ts"]))
-            msg_id = await self._try_send_event("end", ep, now_t, self.build_end(ep, now_t, cur))
+            industries = await self._shock_industry_context("KOSPI", ep["start_ts"], ep["low_ts"])
+            msg_id = await self._try_send_event("end", ep, now_t, self.build_end(ep, now_t, cur, industries=industries))
             if msg_id is None:
                 ep["end_delivery_status"] = "unconfirmed"
             self._remember_completed_episode("KOSPI", ep, final_att, now_t)
