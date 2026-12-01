@@ -1557,9 +1557,9 @@
       "first_seen_kst": "2026-12-01T15:53:39+09:00"
     }
   },
-  "updated_at_kst": "2026-12-01T15:53:44+09:00",
-  "last_scan_count": 40,
-  "last_new_count": 6,
+  "updated_at_kst": "2026-12-01T16:07:07+09:00",
+  "last_scan_count": 39,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1619,25 +1619,21 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-01T15:54:01+09:00",
+  "last_successful_delivery_kst": "2026-12-01T16:07:26+09:00",
   "telegram_message_ids": [
-    600,
-    601,
-    602
+    603
   ],
-  "telegram_message_id": 602,
+  "telegram_message_id": 603,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      600,
-      601,
-      602
+      603
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-01T15:54:01+09:00",
-    "alert_signature": "0893e16cfdc5016d8e701d43e5d3676465ee828577e901f8cd9cc55003f0956b"
+    "confirmed_at_kst": "2026-12-01T16:07:26+09:00",
+    "alert_signature": "c0b956c1afa7dac6bbb9ef2f1d9a9f7098709c71a89fd8f744101fa095075919"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2357,6 +2353,85 @@
       "source_grade": "publisher_executed_transaction_index",
       "unit": "USD_per_GPU_hour",
       "scope": "ornn_sample_not_all_gpu_contracts"
+    },
+    "supplement_events": {
+      "spacex_contract_flexibility": {
+        "customers": [
+          "Anthropic",
+          "Google"
+        ],
+        "notice_days": 90,
+        "stage": "reported_option_after_initial_commitment_not_exercised",
+        "source_url": "https://www.tradingview.com/news/binance_news%3A1f4a79a5a094b%3A0-nvidia-chip-demand-tested-as-server-inventories-build-and-rental-prices-fall/",
+        "source_grade": "attributed_press_not_independent_original"
+      },
+      "demand_counterevidence": {
+        "statement_date": "2026-11-18",
+        "scope": "executive_view_not_measured_shortage",
+        "source_url": "https://www.tradingview.com/news/binance_news%3A1f4a79a5a094b%3A0-nvidia-chip-demand-tested-as-server-inventories-build-and-rental-prices-fall/",
+        "source_grade": "attributed_press_not_independent_original"
+      },
+      "haight_participants": {
+        "seller_pct": 59,
+        "buyer_pct": 23,
+        "other_pct_calculated": 18,
+        "seller_to_buyer_ratio": 2.57,
+        "denominator": "event_attendees_not_trade_volume",
+        "source_url": "https://www.tradingview.com/news/binance_news%3A1f4a79a5a094b%3A0-nvidia-chip-demand-tested-as-server-inventories-build-and-rental-prices-fall/",
+        "source_grade": "attributed_press_not_independent_original"
+      },
+      "rubin_delivery_offer": {
+        "old_month": "2027-07",
+        "new_month": "2027-02",
+        "months_earlier": 5,
+        "stage": "seller_offer_not_confirmed_delivery",
+        "source_url": "https://www.bitget.com/news/detail/12560606220675",
+        "source_grade": "attributed_press_not_independent_original"
+      },
+      "sea_chip_revenue_exposure": {
+        "southeast_asia_chip_sales_pct": [
+          10,
+          15
+        ],
+        "china_end_customer_share_approx_pct": 50,
+        "implied_total_chip_sales_pct": [
+          5,
+          7.5
+        ],
+        "scope": "employee_estimate_not_company_disclosure_or_loss",
+        "source_url": "https://www.bitget.com/news/detail/12560606220675",
+        "source_grade": "attributed_press_not_independent_original"
+      },
+      "server_offer_frequency": {
+        "previous_per_month": [
+          1,
+          2
+        ],
+        "recent_per_week": [
+          8,
+          10
+        ],
+        "models": [
+          "B200",
+          "B300",
+          "Vera Rubin"
+        ],
+        "scope": "one_cloud_executive_not_marketwide",
+        "source_url": "https://www.bitget.com/news/detail/12560606220675",
+        "source_grade": "attributed_press_not_independent_original"
+      },
+      "compute_exchange_auction_plan": {
+        "auction_date": "2026-12-02",
+        "delivery_start": "2027-04-01",
+        "term_months": 12,
+        "models": [
+          "B200",
+          "B300"
+        ],
+        "stage": "official_plan_not_result",
+        "source_grade": "organizer_public_terms",
+        "source_url": "https://compute.exchange/blogs/how-the-gtc-dc-capacity-auction-works"
+      }
     }
   }
 }
