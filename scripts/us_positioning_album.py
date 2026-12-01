@@ -306,7 +306,7 @@ def main(argv=None):
     for name in ("alert", "image", "guard", "output"):
         attempt.add_argument("--" + name, type=Path, required=True)
     attempt.add_argument("--run-id", required=True); attempt.add_argument("--head-sha", required=True)
-    send = sub.add_parser("send")
+    send = sub.add_parser("send-photo-album")
     for name in ("alert", "image", "guard", "receipt", "rejection", "unconfirmed"):
         send.add_argument("--" + name, type=Path, required=True)
     confirm = sub.add_parser("confirm-guard")
@@ -319,7 +319,7 @@ def main(argv=None):
         result = prepare_attempt(args.alert, args.image, args.guard, args.output, args.run_id, args.head_sha,
                                  os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME", ""), os.environ.get("TELEGRAM_CHAT_ID", ""))
         print("telegram_album_attempt_prepared=" + result["attempt_id"])
-    elif args.command == "send":
+    elif args.command == "send-photo-album":
         result = send_album(args.alert, args.image, args.guard, args.receipt, args.rejection, args.unconfirmed,
                             os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", ""),
                             os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME", ""))

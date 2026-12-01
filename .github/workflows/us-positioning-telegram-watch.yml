@@ -304,7 +304,7 @@ jobs:
 
       - name: Send Telegram report image
         if: github.event_name != 'push' && steps.delivery_guard.outputs.blocked != 'true' && hashFiles('out/us_positioning_alert.html') != '' && hashFiles('out/us_positioning_alert.png') != ''
-        run: python scripts/us_positioning_album.py send --alert out/us_positioning_alert.html --image out/us_positioning_alert.png --guard data/us_positioning_delivery_guard.json --receipt out/us_positioning_telegram_confirmed.json --rejection out/us_positioning_telegram_rejected.json --unconfirmed out/us_positioning_telegram_unconfirmed.json
+        run: python scripts/us_positioning_album.py send-photo-album --alert out/us_positioning_alert.html --image out/us_positioning_alert.png --guard data/us_positioning_delivery_guard.json --receipt out/us_positioning_telegram_confirmed.json --rejection out/us_positioning_telegram_rejected.json --unconfirmed out/us_positioning_telegram_unconfirmed.json
 
       - name: Record Telegram photo rejection as safe to retry
         if: always() && github.event_name != 'push' && steps.delivery_guard.outputs.blocked != 'true' && hashFiles('out/us_positioning_telegram_rejected.json') != ''
