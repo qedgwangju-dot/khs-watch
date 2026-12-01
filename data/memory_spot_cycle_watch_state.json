@@ -1521,9 +1521,9 @@
       "first_seen_kst": "2026-12-01T11:21:37+09:00"
     }
   },
-  "updated_at_kst": "2026-12-01T11:21:37+09:00",
-  "last_scan_count": 32,
-  "last_new_count": 4,
+  "updated_at_kst": "2026-12-01T11:39:10+09:00",
+  "last_scan_count": 33,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1583,21 +1583,23 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-01T11:21:50+09:00",
+  "last_successful_delivery_kst": "2026-12-01T11:39:27+09:00",
   "telegram_message_ids": [
-    597
+    598,
+    599
   ],
-  "telegram_message_id": 597,
+  "telegram_message_id": 599,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      597
+      598,
+      599
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-01T11:21:50+09:00",
-    "alert_signature": "4f67d09bd362d035c7995f0dcf82828d35ead04ce185d27534b10efa5b588788"
+    "confirmed_at_kst": "2026-12-01T11:39:27+09:00",
+    "alert_signature": "ed6d93b1a1debde8fd0627a48731dab705ba95b0e8496dfa064d193fc06d09b2"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2174,5 +2176,84 @@
     "bottleneck_status": "analyst_reported_delays_not_confirmed_cancellation",
     "additional_metrics_grade": "additional_public_relays_or_user_chart_not_original_table",
     "scope": "analyst_forecasts_not_orders_or_actual_memory_demand"
+  },
+  "kr_memory_export_price_volume": {
+    "month": "2026-10",
+    "event_id": "kr-semiconductor-price-volume:2026-10",
+    "official_release_url": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?nttId=11066540&menuNo=201264",
+    "core": {
+      "value_level": 685.8,
+      "value_yoy": 264.3,
+      "value_mom": -6.4,
+      "quantity_level": 256.9,
+      "quantity_yoy": 40.2,
+      "quantity_mom": -12.2,
+      "price_level": 267.0,
+      "price_yoy": 159.8,
+      "price_mom": 6.6,
+      "previous_quantity_yoy": 30.5,
+      "previous_price_yoy": 182.0
+    },
+    "source_url": "https://macrodashboard.net/semi-export?m=2026-10",
+    "source_grade": "official_release_page_secondary_reproduced_indices",
+    "source_scope": "Korea_all_semiconductors_not_global_memory_bit_shipments"
+  },
+  "server_cpu_memory_demand": {
+    "events": {
+      "digitimes_20261019": {
+        "source_url": "https://www.digitimes.com.tw/research/report/?v=20261019-336",
+        "report_date": "2026-10-19",
+        "source_grade": "publisher_public_excerpt_not_paid_report",
+        "forecast_year": 2027,
+        "global_server_cpu_units": 52600000,
+        "yoy_pct": 45.7,
+        "prior_report_date": "2026-07-23",
+        "prior_reported_units": 48574000,
+        "prior_verified_units": 48574000,
+        "amd_intel_revenue_crossover": "publisher_forecast_not_actual",
+        "arm_shipment_growth_pct_rounded": 79,
+        "prior_source_url": "https://www.digitimes.com.tw/research/report/?v=20260723-223",
+        "revision_pct": 8.29
+      },
+      "trendforce_20261022": {
+        "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html",
+        "report_date": "2026-10-22",
+        "source_grade": "publisher_release",
+        "cpu_units_growth_2026_yoy_pct": 31,
+        "cpu_units_growth_2027_yoy_lower_bound_pct": 40,
+        "2027_growth_strictly_above_bound": true,
+        "cpu_to_accelerator_ratio_old": "1:8",
+        "cpu_to_accelerator_ratio_scenarios": [
+          "1:2",
+          "1:1"
+        ]
+      },
+      "amd_memory_20260406": {
+        "source_url": "https://www.amd.com/en/blogs/2026/a-look-ahead--extending-server-energy-efficiency-with-lpddr5x-me.html",
+        "report_date": "2026-04-06",
+        "source_grade": "amd_official_product_roadmap",
+        "verano_lpddr5x_socamm2_target_year": 2027,
+        "epyc_6th_gen_memory_options": [
+          "DDR5 RDIMM",
+          "MRDIMM",
+          "LPDDR5X SOCAMM2"
+        ],
+        "product_stage": "planned_support_not_confirmed_module_shipments"
+      },
+      "amd_call_20261103": {
+        "source_url": "https://www.fool.com/earnings/call-transcripts/2026/11/04/amd-amd-q3-2026-earnings-call-transcript/",
+        "report_date": "2026-11-03",
+        "source_grade": "public_earnings_call_transcript_relay",
+        "server_revenue_growth_2027_previous_over_pct": 70,
+        "server_revenue_growth_2027_new_approx_pct": 100,
+        "turin_cloud_instance_types_over": 540,
+        "venice_platform_commitments_over": 240,
+        "scope": "company_server_revenue_guidance_not_units_or_contracts"
+      }
+    },
+    "scope": "server_cpu_units_and_memory_attachment_not_memory_bit_forecast",
+    "provided_abf_area_multiple_max": 4,
+    "confirmed_abf_area_multiple": null,
+    "abf_area_evidence": "user_memo_product_and_comparison_unverified"
   }
 }
