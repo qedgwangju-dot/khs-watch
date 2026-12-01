@@ -135,7 +135,7 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
                         head, received = key
                         if (head.get("record_type") == "industry_history_snapshot"
                                 and head.get("source_tr") == "t1621" and head.get("market") == market
-                                and received <= time.time()
+                                and received <= end
                                 and dt.datetime.fromtimestamp(received, KST).date() == day):
                             remember(str(head.get("upcode") or ""), received, raw)
                         continue
@@ -151,7 +151,7 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
                         continue
                     code = str(row.get("upcode") or "")
                     received = _number(row.get("received_ts"))
-                    if (received is None or received > time.time()
+                    if (received is None or received > end
                             or dt.datetime.fromtimestamp(received, KST).date() != day
                             or not _industry(code, _display_name(row.get("industry")), market)):
                         continue
@@ -160,7 +160,7 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
                     if row.get("market") != market:
                         continue
                     stamp, items = _number(row.get("ts")), row.get("expected")
-                    if (stamp is not None and opening - 3600 <= stamp <= time.time()
+                    if (stamp is not None and opening - 3600 <= stamp <= end
                             and stamp >= expected_ts and isinstance(items, list)
                             and dt.datetime.fromtimestamp(stamp, KST).date() == day):
                         expected = {str(x.get("code")) for x in items if isinstance(x, dict)
@@ -213,6 +213,14 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
     for investor in ACTORS:
         data = _native_history_context({"market": market, "investor": investor}, latest,
                                        expected, start, end, opening)
+        # A dated bar cannot have been observed before its own source clock.
+        # Use the incident-time snapshot so later rolling histories cannot
+        # erase the beginning of a long-completed event.
+        data["rows"] = [row for row in data["rows"]
+                        if row["start"]["source_ts"] <= (_number(row["start"]["received_ts"]) or 0)
+                        and row["end"]["source_ts"] <= (_number(row["end"]["received_ts"]) or 0)]
+        data["covered_industries"] = len(data["rows"])
+        data["coverage_complete"] = bool(expected and {r["code"] for r in data["rows"]} == expected)
         ubm = _ubm_context(investor, market, grouped, tainted, expected_ubm, start, end)
         if ubm["covered_industries"] > data["covered_industries"]:
             data = ubm

@@ -27,7 +27,7 @@ def history(market, code, name, changes, start=START - 20, end=END - 25):
         stamp = dt.datetime.fromtimestamp(ts, KST).strftime("%Y%m%d%H%M%S")
         rows.append({"datetime": stamp, "date": stamp[:8], "time": stamp[8:], **dict(zip(FIELDS, values))})
     return {"record_type": "industry_history_snapshot", "source_tr": "t1621", "market": market,
-            "upcode": code, "industry": name, "received_ts": END + 30, "status": "success",
+            "upcode": code, "industry": name, "received_ts": END - 1, "status": "success",
             "source_unit": "UNVERIFIED",
             "request": {"t1621InBlock": {"upcode": code, "bgubun": "0", "exchgubun": "U"}},
             "response": {"t1621OutBlock": {**CODES, "ex_upcode": "U" + code}, "t1621OutBlock1": rows}}
@@ -113,6 +113,19 @@ class ShockSectorTests(unittest.TestCase):
     def test_ambiguous_nested_receipt_never_creates_sector_evidence(self):
         row = history("KOSDAQ", "319", "화학", [0, -5, 0, 0, 0])
         row["response"]["received_ts"] = END + 99
+        result = self.load([row])
+        self.assertEqual(result["actors"]["외국인"]["covered_industries"], 0)
+
+    def test_later_rolling_history_cannot_erase_event_time_snapshot(self):
+        at_event = history("KOSDAQ", "319", "화학", [0, -5, 0, 0, 0])
+        later = history("KOSDAQ", "319", "화학", [0, -500, 0, 0, 0])
+        later["received_ts"] = END + 3600
+        result = self.load([at_event, later])
+        self.assertEqual(result["actors"]["외국인"]["top"][0]["delta_raw"], -5)
+
+    def test_history_source_point_cannot_postdate_its_receipt(self):
+        row = history("KOSDAQ", "319", "화학", [0, -5, 0, 0, 0], end=END - 2)
+        row["received_ts"] = END - 3
         result = self.load([row])
         self.assertEqual(result["actors"]["외국인"]["covered_industries"], 0)
 
