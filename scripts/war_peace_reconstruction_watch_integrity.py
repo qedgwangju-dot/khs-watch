@@ -104,8 +104,56 @@ for _query in _DIRECT_PUBLISHER_FEEDS:
         watch.QUERIES.append(_query)
 _previous_publisher_news = watch.google_news
 
+# A public press-footage relay, not an official government statement.
+_LEADER_FLASH_QUERY = 'direct-clash-report-diplomacy'
+_LEADER_FLASH_URL = 'https://t.me/s/ClashReport'
+if _LEADER_FLASH_QUERY not in watch.QUERIES:
+    watch.QUERIES.append(_LEADER_FLASH_QUERY)
+
+
+def _leader_flash_rows():
+    try:
+        page = watch.req(_LEADER_FLASH_URL, 15).decode('utf-8', errors='replace')
+        chunks = re.split(
+            r'<div\b[^>]*class=["\'][^"\']*\btgme_widget_message_wrap\b[^"\']*["\'][^>]*>',
+            page, flags=re.I)[1:]
+        rows, dated_posts = [], 0
+        newest = None
+        now = dt.datetime.now(watch.KST)
+        for chunk in chunks:
+            post = re.search(r'data-post=["\']ClashReport/(\d+)["\']', chunk, re.I)
+            stamp = re.search(r'<time\b[^>]*\bdatetime=["\']([^"\']+)["\']', chunk, re.I)
+            body = re.search(r'<div\b[^>]*class=["\']tgme_widget_message_text[^"\']*["\'][^>]*>(.*?)</div>',
+                             chunk, re.I | re.S)
+            published = watch.parse_pub(stamp.group(1)) if stamp else None
+            if not post or published is None or published > now + dt.timedelta(minutes=5):
+                continue
+            dated_posts += 1
+            newest = published if newest is None else max(newest, published)
+            if not body:
+                continue
+            title = watch.clean(body.group(1))
+            if not title or len(title) > 1000:
+                continue
+            row = {'title': title, 'title_original': title, 'title_ko': '',
+                   'description': '', 'source': 'Clash Report',
+                   'source_url': _LEADER_FLASH_URL,
+                   'link': 'https://t.me/ClashReport/' + post.group(1),
+                   'published': stamp.group(1), 'body_verified': False}
+            if _leader_diplomacy_stage(row):
+                rows.append(row)
+        if not dated_posts:
+            raise ValueError('public channel has no dated posts; coverage unverified')
+        if newest is None or now - newest > dt.timedelta(hours=48):
+            raise ValueError('public channel latest dated post is stale; coverage unverified')
+        return rows, None
+    except Exception as exc:
+        return [], f'{_LEADER_FLASH_QUERY}: {type(exc).__name__}: {exc}'
+
 
 def _publisher_feed_news(query):
+    if query == _LEADER_FLASH_QUERY:
+        return _leader_flash_rows()
     if query not in _DIRECT_PUBLISHER_FEEDS:
         return _previous_publisher_news(query)
     url, source, relevant = _DIRECT_PUBLISHER_FEEDS[query]
@@ -224,8 +272,89 @@ _FRONTLINE_REPORT_NAMES = frozenset((
 ))
 
 
+def _leader_diplomacy_stage(row):
+    """Attribute distinct diplomatic statements; never imply an implemented deal."""
+    title = ' '.join(_headline(row).split())
+    source = str(row.get('source') or '').strip().casefold()
+    links = [str(row.get(key) or '') for key in ('source_url', 'link', 'resolved_url')]
+    hosts = {(urllib.parse.urlparse(link).hostname or '').lower().removeprefix('www.') for link in links}
+    publisher = bool(hosts & (_FRONTLINE_REPORT_HOSTS | {
+        'unn.ua', 'english.nv.ua', 'wap.cj.sina.cn', 'foxnews.com',
+        'whitehouse.gov', 'rollcall.com', 'thehill.com', 'rferl.org',
+    }) or source in _FRONTLINE_REPORT_NAMES)
+    if source in ('clash report', 'walter bloomberg', 'walterbloomberg'):
+        channel = 'ClashReport' if source == 'clash report' else 'WalterBloomberg'
+        publisher = any(re.match(r'^https://t\.me/(?:s/)?' + channel + r'/\d+(?:[?#].*)?$', link, re.I)
+                        for link in links)
+    if not publisher:
+        return None
+    # Leave actual strikes, refusals, and implemented agreements to existing rules.
+    if re.search(r'\b(?:agreed|signed|implemented|rejected|rejects?|not\s+(?:yet\s+)?ready|unwilling|'
+                 r'not\s+willing|not\s+prepared|not\s+(?:a\s+)?progress|no\s+progress|'
+                 r'attacks?|attacked|airstrikes?|strikes?|struck|hits?|bomb\w*|missiles?|drones?)\b|'
+                 r'합의\s*(?:체결|완료|발효)|휴전\s*발효|협상\s*결렬|'
+                 r'거부|공습|피격|공격|진전\s*(?:없|아니)|거절|未准备|拒绝|没有进展|并非进展', title):
+        return None
+    zelensky = re.search(r'\bzelensk\w*\b|젤렌스키|泽连斯基', title)
+    frontline = re.search(r'\b(?:front[- ]?lines?|contact\s+line|line\s+of\s+contact)\b|'
+                          r'현재(?:의)?\s*전선|접촉선|接触线|当前战线', title)
+    ceasefire = re.search(r'\b(?:cease[- ]?fires?|truce|freeze\s+fighting|halt\s+(?:fighting|hostilities))\b|휴전|停火', title)
+    readiness = re.search(r'\b(?:ready|willing|willingness|prepared|readiness|offers?|proposal)\b|'
+                          r'용의|의향|준비|제안|准备好', title)
+    progress = re.search(r'\bprogress\b|진전|进展', title)
+    stance = re.search(r"\bzelensk\w*['’]s\s+cease[- ]?fire\s+(?:stance|position)\b", title)
+    if zelensky and ceasefire and ((frontline and readiness) or (stance and progress)):
+        if re.search(r'\b(?:if|unless|may|might|could|hypothetical)\b|조건부|가능성|전제|如果', title):
+            return None
+        qa = re.search(r'^(?:q|question|reporter)\s*:.*\bprogress\b.{0,30}'
+                       r'\btrump\s*:\s*(?:yeah|yes)[, ]+(?:i\s+)?(?:believe|think)\s+so[.!]?\s*$', title)
+        attributed = re.search(
+            r'^(?:u\.s\.\s+president\s+|us\s+president\s+|president\s+|donald\s+)?trump'
+            r'\s*(?::|says\b|said\b|believes?\b|thinks?\b|calls?\b|called\b|welcomes?\b|'
+            r'welcomed\b|views?\b|sees?\b|regards?\b|describes?\b)|'
+            r'^(?:미국\s*대통령\s*)?트럼프\s*(?::|,|는|대통령)|'
+            r'^(?:美国总统)?特朗普\s*[:：]', title)
+        if qa:
+            return 'mediator_progress'
+        if attributed and not re.search(r'\?|^\s*(?:trump|트럼프).{0,80}(?:asks?|questions?|질문)', title):
+            return 'mediator_progress' if progress else 'mediator_restatement'
+    if (zelensky and re.search(r'\bputin\b|푸틴', title)
+            and re.search(r"(?:does not|doesn['’]t|do not) know how to end (?:this |the |a )?war|"
+                          r"(?:does not|doesn['’]t|do not) want to end (?:this |the |a )?war|"
+                          r'전쟁.{0,18}(?:끝내는\s*법을\s*모르|끝낼\s*의지가\s*없)', title)
+            and re.search(r'^\s*(?:zelensk\w*\s+(?:says|said)|zelensk\w*\s*:|'
+                          r'putin.{0,180}[-–—]\s*zelensk\w*|젤렌스키\s*[:：,])', title)):
+        return 'leader_end_war_criticism'
+    return None
+
+
+def _leader_diplomacy_recovery(row, now):
+    stamp = watch.parse_pub(row.get('published'))
+    return bool(_leader_diplomacy_stage(row) and stamp is not None
+                and dt.timedelta() <= now - stamp <= dt.timedelta(hours=12))
+
+
+def _leader_diplomacy_id(row):
+    kind = _leader_diplomacy_stage(row)
+    stamp = watch.parse_pub(row.get('published'))
+    if not kind or stamp is None:
+        return None
+    # The 19:43 KST delivery #524 already recorded the November 29 response.
+    # Keep its actual confirmed ID for the same reporting day, rather than
+    # creating a new unseen event merely because the classifier changed.
+    if kind != 'leader_end_war_criticism':
+        if stamp.astimezone(watch.KST).date().isoformat() == '2026-11-30':
+            return '77f820925930a05d3cf4'
+        kind = 'mediator_response'
+    zone = 'Europe/Kyiv' if kind == 'leader_end_war_criticism' else 'America/New_York'
+    day = stamp.astimezone(ZoneInfo(zone)).date().isoformat()
+    return hashlib.sha256(('event|ukraine-diplomacy|' + kind + '|' + day).encode()).hexdigest()[:20]
+
+
 def _frontline_ceasefire_offer(row):
     """A newly reported willingness to stop at the front line, not a truce agreement."""
+    if _leader_diplomacy_stage(row):
+        return False
     title = _headline(row)
     source = str(row.get('source') or '').strip().casefold()
     hosts = {(urllib.parse.urlparse(str(row.get(key) or '')).hostname or '').lower().removeprefix('www.')
@@ -266,7 +395,7 @@ def _frontline_ceasefire_recovery(row, now):
 def _diplomatic_recovery_window(row, now):
     if _january_peace_target_in_recovery_window(row, now):
         return dt.timedelta(hours=24)
-    if _frontline_ceasefire_recovery(row, now):
+    if _frontline_ceasefire_recovery(row, now) or _leader_diplomacy_recovery(row, now):
         return dt.timedelta(hours=12)
     return dt.timedelta(hours=3)
 
@@ -445,6 +574,19 @@ def _display_headline(row):
                     ' '.join(original.split()), re.I):
         # This exact saved English headline has a verified, complete translation.
         return '사우디 주도 연합군, 후티 측에 협상 복귀 촉구'
+    leader_stage = _leader_diplomacy_stage(row)
+    if leader_stage and not re.search(r'[가-힣]', original):
+        if leader_stage == 'mediator_progress':
+            if re.search(r'\b(?:front[- ]?lines?|contact\s+line|line\s+of\s+contact)\b|接触线|当前战线', original, re.I):
+                return '트럼프, 젤렌스키의 현재 접촉선 휴전 의향을 진전으로 평가했다는 보도'
+            return '트럼프, 젤렌스키의 휴전 입장을 진전으로 평가했다는 보도'
+        if leader_stage == 'mediator_restatement':
+            return '트럼프, 젤렌스키의 현재 접촉선 휴전 수용 의향 언급 보도'
+        if re.search(r'know how to end', original, re.I):
+            return ('젤렌스키, 푸틴이 전쟁을 끝내는 방법을 모른다며 종전 의지를 의심했다는 보도'
+                    if re.search(r'want to end', original, re.I)
+                    else '젤렌스키, 푸틴이 전쟁을 끝내는 방법을 모른다고 비판했다는 보도')
+        return '젤렌스키, 푸틴이 전쟁을 끝낼 의지가 없다고 비판했다는 보도'
     if _frontline_ceasefire_offer(row) and not re.search(r'[가-힣]', original):
         # The original headline is retained in evidence. Translate only the
         # explicit offer, not a hypothetical bilateral agreement.
@@ -693,6 +835,11 @@ def _statement_with_actual_action(title):
 
 
 def _primary_topic(row):
+    leader_stage = _leader_diplomacy_stage(row)
+    if leader_stage:
+        return ('우크라이나·러시아 · 종전 의지 비판 발언'
+                if leader_stage == 'leader_end_war_criticism'
+                else '미국·우크라이나 · 휴전 입장 평가')
     if _frontline_ceasefire_offer(row):
         return '우크라이나·러시아 · 현재 전선 휴전 의향'
     if _ukraine_january_peace_target_report(row):
@@ -1744,6 +1891,9 @@ def _title_only_unconfirmed_explosion(row):
 
 
 def non_military_kind(row):
+    leader_stage = _leader_diplomacy_stage(row)
+    if leader_stage:
+        return 'diplomatic_position' if leader_stage == 'leader_end_war_criticism' else 'diplomatic_statement'
     if _frontline_ceasefire_offer(row):
         return 'diplomatic_plan'
     if _ukraine_january_peace_target_report(row):
@@ -1889,6 +2039,14 @@ def _clear_market_event_cache(row):
 
 
 def _headline_event_label(row, kind):
+    leader_stage = _leader_diplomacy_stage(row)
+    if leader_stage:
+        label = {'mediator_progress': '미국 측 진전 평가·러시아 수락 미확인',
+                 'mediator_restatement': '미국 측 휴전 의향 언급·평가 및 합의 미확인',
+                 'leader_end_war_criticism': '종전 의지 비판 발언·협상 결렬 미확인'}[leader_stage]
+        if str(row.get('source') or '').strip().casefold() in ('clash report', 'walter bloomberg', 'walterbloomberg'):
+            label += '·공개 중계 보도·공식 발언록 미확인'
+        return label
     if _frontline_ceasefire_offer(row):
         return '현재 전선 휴전 의향 표명·러시아 수락 미확인'
     if _ukraine_january_peace_target_report(row):
@@ -2098,9 +2256,13 @@ def score_item(row, now):
     age = watch.age_minutes(row, now)
     delayed_target = _january_peace_target_in_recovery_window(row, now)
     frontline = _frontline_ceasefire_recovery(row, now)
+    leader = _leader_diplomacy_recovery(row, now)
     if (stamp is None or stamp > now + dt.timedelta(minutes=5)
-            or (age > 3 * 60 and not (delayed_target or frontline))):
+            or (age > 3 * 60 and not (delayed_target or frontline or leader))):
         return 0, []
+    if leader:
+        _clear_headline_event_cache(row, non_military_kind(row))
+        return (100 if _leader_diplomacy_stage(row) == 'mediator_progress' else 98), list(row['tags'])
     if frontline:
         _clear_headline_event_cache(row, 'diplomatic_plan')
         return 100, list(row['tags'])
@@ -2423,8 +2585,13 @@ def _publication_label(row, now):
     if stamp is None:
         return '보도시각 확인 불가'
     prefix = '보도' if metadata.get('publication_status') == 'verified' else 'RSS 보도'
+    if str(row.get('source') or '').strip().casefold() == 'clash report':
+        prefix = '공개 채널 보도'
     age = watch.age_minutes(row, now)
-    delay = ' · 지연 확인(기존 발언의 후속 보도)' if age is not None and age > 180 and _frontline_ceasefire_recovery(row, now) else ''
+    delay = (' · 지연 확인(발언의 후속 보도)' if age is not None and age > 180
+             and _leader_diplomacy_recovery(row, now) else
+             ' · 지연 확인(기존 발언의 후속 보도)' if age is not None and age > 180
+             and _frontline_ceasefire_recovery(row, now) else '')
     return f'{prefix} {stamp:%m-%d %H:%M} KST · <b>{age}분 경과</b>{delay}'
 
 
@@ -2851,6 +3018,9 @@ _previous_item_id = watch.item_id
 
 
 def _january_peace_item_id(row):
+    leader_id = _leader_diplomacy_id(row)
+    if leader_id:
+        return leader_id
     frontline_id = _frontline_statement_id(row)
     if frontline_id:
         return frontline_id
