@@ -10,6 +10,10 @@ import re
 
 RULE_KEY = "china_mofcom_2026_legged_robot_export_controls"
 EVENT_KEY = "china-mofcom-gacc-2026-63-legged-robot-export-control-announced"
+CONTEXT_EVENT_KEY = "china-mofcom-2026-63-tesla-supply-chain-reported-context"
+CONTEXT_RECOVERY_URL = "https://zdnet.co.kr/view/?no=20261201140622"
+CONTEXT_RECOVERY_TITLE = "테슬라 옵티머스 어쩌나…중국, 휴머노이드 로봇·관절·AI 수출 통제"
+CONTEXT_PRESS_HOSTS = {"zdnet.co.kr", "www.zdnet.co.kr"}
 OFFICIAL_URL = (
     "https://www.mofcom.gov.cn/zcfb/dwmygl/art/2026/"
     "art_4eb550b2111c437ba73954be696bd8f9.html"
@@ -80,11 +84,29 @@ def is_baseline_reprint(item: dict) -> bool:
     day = str(item.get("published_kst") or "")[:10]
     if not "2026-11-30" <= day <= "2026-12-02":
         return False
-    if any(term in title for term in ("amend", "amendment", "lift", "waiver", "suspend", "撤销", "暂停", "연기", "철회", "유예", "변경")):
+    if any(term in title for term in ("amend", "amendment", "lift", "waiver", "suspend", "denies license", "license denied", "撤销", "暂停", "연기", "철회", "유예", "변경", "허가 거부", "허가 발급", "추가 제재")):
         return False
     return (
         any(term in title for term in ("china", "chinese", "중국", "中,", "中，", "中 ", "中国"))
         and any(term in title for term in ("robot", "로봇", "机器人"))
         and any(term in title for term in ("export", "수출", "出口"))
-        and any(term in title for term in ("legged", "leg", "wheel", "walking", "보행", "29", "腿式", "足式"))
+        and any(term in title for term in ("legged", "leg", "wheel", "walking", "humanoid", "보행", "휴머노이드", "29", "腿式", "足式", "人形"))
     )
+
+
+def tesla_context_evidence(title: str, body: str) -> bool:
+    """Accept only body-supported reporting about this notice and Tesla exposure."""
+    title = re.sub(r"\s+", " ", html.unescape(title or "")).lower()
+    body = re.sub(r"\s+", " ", html.unescape(body or "")).lower()
+    return all((
+        any(term in title for term in ("중국", "中", "china")),
+        "로봇" in title,
+        "수출" in title,
+        "2026년 12월 29일" in body,
+        "상무부" in body,
+        "아스테크니카" in body,
+        "테슬라" in body and "옵티머스" in body,
+        "중국산 부품" in body,
+        "수출" in body and ("허가" in body or "통제" in body),
+        bool(re.search(r"(?:영향|타격|부담).{0,35}(?:수 있|가능성|우려)", body)),
+    ))
