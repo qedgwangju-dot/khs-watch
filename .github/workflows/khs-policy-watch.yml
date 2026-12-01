@@ -504,6 +504,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # A queued runtime must read the previous runtime's confirmed seen
+          # state, not the older commit captured when its event was created.
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
