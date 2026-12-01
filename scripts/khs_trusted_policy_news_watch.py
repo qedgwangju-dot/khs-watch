@@ -4758,7 +4758,7 @@ def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] 
             ],
             "timeline": f"2026년 11월 30일 중국 제63호 공고 → {report_date} 공급망 영향 보도 → 2026년 12월 29일 시행 예정",
             "scope_note": "테슬라의 실제 부품별 통제 대상 여부·허가 거부·생산 차질은 확인되지 않았습니다.",
-            "secondary_source": f"[중국 상무부 제63호 공고]({CHINA_ROBOT_URL})",
+            "secondary_source": f'<a href="{CHINA_ROBOT_URL}">중국 상무부 제63호 공고</a>',
             "next": "중국의 후속 정정·허가와 테슬라 및 부품업체의 실제 공급·납기 발표를 확인합니다.",
             "investment": rule.point, "priced_in": "시장 반영 여부 확인 불가.",
             "counter": rule.counter, "failure": "기업별 실제 영향은 확인 전입니다.",
