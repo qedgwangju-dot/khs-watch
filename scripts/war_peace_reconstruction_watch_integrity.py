@@ -568,8 +568,32 @@ def _riyadh_missile_headline(row):
                 and re.search(r'후티|\bhouthi', title))
 
 
+def _headline_translation_correction(row):
+    """Repair a verified daytime ambiguity and an exact purpose mistranslation."""
+    original = ' '.join(str(row.get('title_original') or row.get('title') or '').split())
+    exact = {
+        'Israeli settlers target churches in attacks on Palestinian villages':
+            '이스라엘 정착민, 팔레스타인 마을 공격 과정에서 교회를 표적으로 삼아',
+    }
+    if original in exact:
+        return exact[original]
+    translated = str(row.get('title_ko') or '')
+    if (re.search(r'\bdaytime\b', original, re.I)
+            and not re.search(r'\b(?:weekly|week|weeks)\b', original, re.I)
+            and re.search(r'주간\s*(?:공격|공습|폭격|포격|작전|습격)', translated)):
+        return re.sub(r'주간\s*(?=공격|공습|폭격|포격|작전|습격)', '낮 시간대 ', translated)
+    if (re.search(r'\btarget\w*\s+church(?:es)?\s+in\s+attacks?\s+on\b', original, re.I)
+            and not re.search(r'\b(?:to|in\s+order\s+to)\s+attack\b', original, re.I)
+            and re.search(r'공격(?:을|를)?\s*위해\s*(?=교회)', translated)):
+        return re.sub(r'공격(?:을|를)?\s*위해\s*(?=교회)', '공격 과정에서 ', translated)
+    return None
+
+
 def _display_headline(row):
     original = str(row.get('title_original') or row.get('title') or '')
+    corrected = _headline_translation_correction(row)
+    if corrected:
+        return corrected
     if re.fullmatch(r'Saudi-led coalition urges Houthis to return to negotiations',
                     ' '.join(original.split()), re.I):
         # This exact saved English headline has a verified, complete translation.
@@ -2813,7 +2837,7 @@ def build_alert(items, markets, now):
                                   lines[start], count=1)
         elif _title_only_iran_without_hormuz(row):
             lines[start] = lines[start].replace('이란·호르무즈', '이란')
-        if kind in ('attack_pause', 'mixed_restraint') or primary:
+        if kind in ('attack_pause', 'mixed_restraint') or primary or _headline_translation_correction(row):
             # Preserve the original speaker and both clauses instead of the
             # older template's invented promise to increase Ukrainian strikes.
             lines[start + 1] = html.escape(_display_headline(row))
@@ -2963,7 +2987,7 @@ def verify_alert(test_mode=False):
                 row.get('non_military_kind') != 'mixed_restraint'
                 or row.get('classification_color') != 'yellow' or not lines[start].startswith('🟡')):
             raise RuntimeError('WAR_INTEGRITY_GATE: unilateral restraint shown as bilateral peace')
-        if primary and (start + 1 >= end or lines[start + 1] != html.escape(_display_headline(row))):
+        if (primary or _headline_translation_correction(row)) and (start + 1 >= end or lines[start + 1] != html.escape(_display_headline(row))):
             raise RuntimeError('WAR_INTEGRITY_GATE: rendered headline differs from source headline')
         stamp = watch.parse_pub(row.get('published'))
         if stamp is None or stamp > queried + dt.timedelta(minutes=5):
