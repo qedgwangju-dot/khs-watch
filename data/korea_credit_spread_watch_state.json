@@ -18,37 +18,45 @@
     "photo_verified": true,
     "run_id": "45267746489"
   },
-  "last_daily_report_date": "20261130",
-  "last_sent_kst_date": "2026-12-01",
+  "last_daily_report_date": "20261201",
+  "last_sent_kst_date": "2026-12-02",
   "last_delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs8879887988798879_bot",
-    "message_id": 685,
-    "delivered_at_kst": "2026-12-01T12:38:25+09:00",
-    "message_sha256": "da1fe711ae1db6808972510e6cc99533e8e9d614ee1057065214394efd323694",
-    "chart_sha256": "34f9eb981876b3a179122dd8c23829dcb7b0ae29ce190091fe3575d09c9918f9",
+    "message_id": 690,
+    "delivered_at_kst": "2026-12-02T08:42:05+09:00",
+    "message_sha256": "dcf7ffa9f23ee3f45609bd2ffb29b40220c2dabbf8219cd62395703785b0f4ae",
+    "chart_sha256": "0dfb4bce8aa0ca15b10acc017fd8ad2a081c9044ca485f5f4af118cce9880391",
     "photo_verified": true,
-    "run_id": "46569380286"
+    "chat_match_verified": true,
+    "run_id": "46772074587",
+    "run_attempt": "1",
+    "telegram_server_date_kst": "2026-12-02T08:42:07+09:00"
   },
   "last_daily_report_receipt": {
     "status": "confirmed",
     "bot_username": "khs8879887988798879_bot",
-    "message_id": 685,
-    "delivered_at_kst": "2026-12-01T12:38:25+09:00",
-    "message_sha256": "da1fe711ae1db6808972510e6cc99533e8e9d614ee1057065214394efd323694",
-    "chart_sha256": "34f9eb981876b3a179122dd8c23829dcb7b0ae29ce190091fe3575d09c9918f9",
+    "message_id": 690,
+    "delivered_at_kst": "2026-12-02T08:42:05+09:00",
+    "message_sha256": "dcf7ffa9f23ee3f45609bd2ffb29b40220c2dabbf8219cd62395703785b0f4ae",
+    "chart_sha256": "0dfb4bce8aa0ca15b10acc017fd8ad2a081c9044ca485f5f4af118cce9880391",
     "photo_verified": true,
-    "run_id": "46569380286"
+    "chat_match_verified": true,
+    "run_id": "46772074587",
+    "run_attempt": "1",
+    "telegram_server_date_kst": "2026-12-02T08:42:07+09:00"
   },
   "delivery_attempts": {
     "2026-12-02": {
       "run_id": "46772074587",
       "run_attempt": "1",
       "official_date": "20261201",
-      "status": "unconfirmed",
+      "status": "confirmed",
       "reserved_at_kst": "2026-12-02T08:42:04+09:00",
       "message_sha256": "dcf7ffa9f23ee3f45609bd2ffb29b40220c2dabbf8219cd62395703785b0f4ae",
-      "chart_sha256": "0dfb4bce8aa0ca15b10acc017fd8ad2a081c9044ca485f5f4af118cce9880391"
+      "chart_sha256": "0dfb4bce8aa0ca15b10acc017fd8ad2a081c9044ca485f5f4af118cce9880391",
+      "resolved_at_kst": "2026-12-02T08:42:05+09:00",
+      "message_id": 690
     }
   }
 }
