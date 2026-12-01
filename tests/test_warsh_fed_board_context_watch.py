@@ -551,7 +551,10 @@ class BankCapitalWatchTests(unittest.TestCase):
             "issues final rules on Basel III and G-SIB surcharge", "finalizes changes to annual stress testing").replace(
             "issued final rules implementing Basel III and revising the G-SIB capital surcharge",
             "issued final rules revising annual stress tests. We expect to finalize Basel III shortly")
-        self.assertIsNone(context.capital_event(self.final_url, unrelated))
+        stress = context.capital_event(self.final_url, unrelated)
+        self.assertEqual(stress["stage"], "final")
+        self.assertEqual(stress["topics"], {"stress"})
+        self.assertTrue(stress["supplement"])
 
     def test_catalog_seed_and_host_validation(self):
         xml = ('<rss><channel><item><title>Bowman on supervision and regulation</title><link>'
@@ -561,7 +564,8 @@ class BankCapitalWatchTests(unittest.TestCase):
         self.assertEqual(context.capital_links(xml, True), {context.CAPITAL_SEED})
         with self.assertRaises(RuntimeError):
             context.capital_links("<rss><channel/></rss>", True)
-        with patch.object(context, "fetch", side_effect=TimeoutError):
+        with (patch.object(context, "fetch", side_effect=TimeoutError),
+              patch.object(context, "capital_safe_fetch", side_effect=TimeoutError)):
             urls, groups, problems = context.capital_catalog(context.CAPITAL_START)
         self.assertEqual(urls, [context.CAPITAL_SEED])
         self.assertEqual(groups, set())
@@ -634,6 +638,87 @@ class BankCapitalWatchTests(unittest.TestCase):
                 self.assertEqual(git(work, "diff", "--cached", "--name-only"), "")
             finally:
                 os.chdir(current)
+
+
+    def test_real_zero_padded_testimony_date_and_context(self):
+        # Actual official heading is December 01, not December 1.
+        body=self.near_body.replace("December 1, 2026","December 01, 2026").replace("</html>",
+            "<p>In September the agencies expanded 18-month exam cycle eligibility from $3 billion to $6 billion.</p>"
+            "<p>On September 30, the Board finalized reforms, averaging the two most recent annual tests for stress capital buffer requirements.</p>"
+            "<p>We are developing a proposal to update fixed-dollar asset thresholds every five years.</p>"
+            "<p>CAMELS management no longer singularly drives a bank's composite rating.</p>"
+            "<p>In July the Board requested comment on Regulation O.</p>"
+            "<p>Starling's second report identified fragmented responsibility. We have begun to reorganize supervision.</p>"
+            "<p>The Board recently published two GENIUS Act proposals for stablecoin issuers.</p>"
+            "<p>Supervision of cybersecurity, frontier models and agentic tools continues.</p></html>")
+        event=context.capital_event(context.CAPITAL_SEED,body)
+        self.assertEqual(event["stage"],"near_final")
+        self.assertEqual(set(event["context_topics"]),set(context.CAPITAL_EXTRA_NAMES))
+        docs={
+            context.CAPITAL_PROPOSAL: "March 19, 2026. Basel III. In aggregate the proposals would modestly reduce capital requirements for large banks.",
+            context.CAPITAL_SUPP_SOURCES["stress"]:"September 30, 2026. Averaging begins in 2028. Approximately 50 percent. Not expected to materially affect aggregate capital requirements.",
+            context.CAPITAL_SUPP_SOURCES["exam_cycle"]:"September 14, 2026. $3 billion to $6 billion. Well capitalized."
+        }
+        with patch.object(context,"fetch",side_effect=docs.__getitem__):
+            msg=context.capital_message(event,event["topics"])
+        self.assertIn("2028년부터",msg)
+        self.assertIn("50%",msg)
+        self.assertIn("3조9,783억원",msg)
+        self.assertIn("7조9,566억원",msg)
+        self.assertIn("5년마다",msg)
+        self.assertIn("GENIUS Act",msg)
+        self.assertIn("2차 독립검토",msg)
+        self.assertLess(len(msg),3900)
+        self.assertFalse(context.capital_date_matches("December 10, 2026",context.CAPITAL_START))
+
+    def test_supplement_stages_do_not_misclassify_prior_proposal(self):
+        head="Federal Reserve Board requests comment on a proposal to update fixed-dollar asset thresholds"
+        raw=("<html><title>"+head+"</title><h1>"+head+"</h1><p>December 02, 2026</p>"
+             "<p>The Federal Reserve Board today requested comment on a proposal to update fixed-dollar asset thresholds in its regulations. The proposed rule would index such thresholds to inflation.</p></html>")
+        e=context.capital_event(self.final_url,raw)
+        self.assertEqual(e["stage"],"proposal")
+        self.assertEqual(e["topics"],{"asset_threshold"})
+        self.assertTrue(e["supplement"])
+        self.assertIn("규제안·의견수렴",context.capital_message(e,e["topics"]))
+        raw2=raw.replace("requests comment on a proposal to update","finalizes changes to").replace("requested comment on a proposal to update","finalized changes to")
+        self.assertEqual(context.capital_event(self.final_url,raw2)["stage"],"final")
+
+    def test_ffiec_camels_final_and_no_generic_crypto_or_ai_alert(self):
+        url=context.FFIEC_ROOT+"/news/press-releases/2026/pr-12-02"
+        title="Agencies finalize revisions to the Financial Institutions Rating System"
+        raw=("<html><title>"+title+"</title><p>December 2, 2026</p>"
+             "<p>The Federal Financial Institutions Examination Council finalized revisions to the uniform financial institutions rating system, commonly known as CAMELS. The changes address material financial risks.</p></html>")
+        e=context.capital_event(url,raw)
+        self.assertEqual(e["topics"],{"camels"})
+        self.assertEqual(e["stage"],"final")
+        self.assertIn(url,context.capital_message(e,e["topics"]))
+        self.assertFalse(context.capital_extra_topics("AI developments at a university"))
+        self.assertFalse(context.capital_extra_topics("stablecoin issuers and digital assets"))
+        self.assertIsNone(context.capital_event(self.final_url,self.final_body.replace(
+            "issues final rules on Basel III and G-SIB surcharge","announces an appointment").replace(
+            "issued final rules implementing Basel III and revising the G-SIB capital surcharge","announced a staff appointment")))
+
+    def test_supplement_same_document_is_idempotent_but_new_annual_cycle_allowed(self):
+        import copy, hashlib
+        journal={"version":1,"sent":{},"pending":{}}
+        verified={"message_id":91,"recipient_verified":True,"recipient_id_hash":hashlib.sha256(b"-100").hexdigest()}
+        def tx(change):
+            return change(journal)[1]
+        e={"stage":"annual_update","topics":{"stress"},"date":"2027-01-10","source":context.ROOT+"/newsevents/pressreleases/bcreg20270110a.htm",
+           "supplement":True,"headline":"Stress test scenarios"}
+        e2={**e,"date":"2028-01-10","source":context.ROOT+"/newsevents/pressreleases/bcreg20280110a.htm"}
+        with (patch.object(context,"capital_remote",side_effect=lambda:("test",copy.deepcopy(journal))),
+              patch.object(context,"capital_tx",side_effect=tx),
+              patch.object(context,"capital_message",return_value="verified"),
+              patch.object(context,"capital_recipient",return_value=-100),
+              patch.object(context,"capital_send",return_value=verified) as send):
+            self.assertTrue(context.capital_deliver(e))
+            self.assertIsNone(context.capital_deliver(e))
+            self.assertTrue(context.capital_deliver(e2))
+            self.assertEqual(send.call_count,2)
+            self.assertFalse(context.capital_covered(journal,"final"))
+            self.assertFalse(journal["pending"])
+
 
 
 if __name__ == "__main__":

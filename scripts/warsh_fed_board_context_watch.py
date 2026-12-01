@@ -678,11 +678,195 @@ CAPITAL_NEAR = re.compile(
     r"\b(?:we|i|the board|the agencies)\s+(?:also\s+)?(?:expect|expects|plan|plans|intend|intends)"
     r"\s+to\s+finaliz[ez]\b[^.!?]{0,230}\b(?:shortly|soon|in the (?:coming|near) (?:weeks|days|future))\b", re.I)
 CAPITAL_MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+# Additional subjects in Bowman's December testimony. Require a new official
+# regulatory action in the title AND the lead, not a routine speech or recap.
+CAPITAL_EXTRA_TERMS = {
+    "stress": r"\bstress (?:test(?:s|ing)?|capital buffer)\b",
+    "exam_cycle": r"\b18[- ]month (?:on[- ]site )?(?:exam|examination) cycle\b|expanded examination cycle",
+    "asset_threshold": r"\b(?:fixed[- ]dollar|asset[- ]based|asset(?: size)?) thresholds?\b|community bank (?:definition|asset size)",
+    "camels": r"\bCAMELS\b|(?:uniform )?financial institutions rating system",
+    "reg_o": r"\bRegulation O\b|(?:extension of credit|lending) to bank [\"'‘’“”]*insiders",
+    "supervision": r"\bsupervisory (?:operating principles|function|structure|organization|modernization|framework)\b|(?:reorganiz|restructur)\w+ (?:the )?(?:bank )?supervis",
+    "stablecoin_bank": r"\bGENIUS Act\b|\b(?:payment )?stablecoin issuers?\b",
+    "tech_risk": r"\b(?:artificial intelligence|super intelligence|AI|cybersecurity|cyber risk)\b",
+}
+CAPITAL_EXTRA_NAMES = {
+    "stress":"스트레스 테스트·자본 완충", "exam_cycle":"지방은행 검사 주기",
+    "asset_threshold":"자산 기준·5년 자동 조정", "camels":"CAMELS 은행 건전성 평가",
+    "reg_o":"은행 내부자 대출규제", "supervision":"은행 감독체계 개편",
+    "stablecoin_bank":"연준 소관 은행·스테이블코인 발행 감독",
+    "tech_risk":"은행 AI·사이버 위험 감독",
+}
+CAPITAL_PROPOSE = re.compile(r"\b(?:requests?|requested|invites?|invited|seeks?|sought)\s+(?:public\s+)?(?:comment|input|feedback)|\bpropos(?:es|ed)\b", re.I)
+CAPITAL_INTERIM = re.compile(r"\binterim final rule\b", re.I)
+CAPITAL_GUIDANCE = re.compile(r"\b(?:issues?|issued|publishes?|published|adopts?|adopted|updates?|updated|releases?|released)\b[^.!?]{0,100}\b(?:guidance|principles|supervisory framework|supervisory structure|supervisory function)\b", re.I)
+CAPITAL_SUPP_SOURCES = {
+    "stress": ROOT + "/newsevents/pressreleases/bcreg20260930a.htm",
+    "exam_cycle": ROOT + "/supervisionreg/srletters/SR2608.htm",
+}
+FFIEC_ROOT = "https://www.ffiec.gov"
+FFIEC_LIST = FFIEC_ROOT + "/news/press-releases-announcements"
+FFIEC_RE = re.compile(r"^https://www\.ffiec\.gov/news/press-releases/(20\d{2})/pr-(\d{2})-(\d{2})/?$",re.I)
+
+def capital_extra_topics(s):
+    topics = {key for key, pattern in CAPITAL_EXTRA_TERMS.items() if re.search(pattern,s,re.I)}
+    # Do not treat generic AI, cybersecurity or a crypto release as bank-supervisory action.
+    if "tech_risk" in topics and not re.search(r"\bbank(?:s|ing)?\b|supervis(?:ion|ory|ed)|financial institutions",s,re.I):
+        topics.remove("tech_risk")
+    if "stablecoin_bank" in topics and not re.search(r"\bbank(?:s|ing)?\b|Board-supervised|Federal Reserve|GENIUS Act",s,re.I):
+        topics.remove("stablecoin_bank")
+    return topics
+
+def capital_date_matches(text, day):
+    # Fed testimony dates are often zero padded, unlike the speech fixtures.
+    return bool(re.search(r"\b"+calendar.month_name[day.month]+r"\s+0?"+str(day.day)+r",\s+"+str(day.year)+r"\b",text,re.I))
+
+def capital_safe_fetch(url):
+    if url == FFIEC_LIST or FFIEC_RE.fullmatch(url):
+        req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; KHS-Warsh-watch/2.1)"})
+        with urllib.request.urlopen(req,timeout=12) as response:
+            parsed=urllib.parse.urlparse(response.geturl())
+            if parsed.scheme!="https" or parsed.hostname!="www.ffiec.gov":
+                raise RuntimeError("FFIEC official source redirect invalid")
+            return response.read().decode("utf-8",errors="replace")
+    return fetch(url)
+
+def capital_link(label,url):
+    if FFIEC_RE.fullmatch(url):
+        return f'<a href="{html.escape(url,quote=True)}">{html.escape(label)}</a>'
+    return shortlink(label,url)
+
+def capital_supplement_event(url,raw,kind,day,title,paras):
+    lead=" ".join(paras[:12])
+    if not lead:
+        return None
+    titles=capital_extra_topics(title)
+    if kind=="ffiec":
+        titles &= {"camels"}
+    if not titles:
+        return None
+    # Both headline and action-bearing lead paragraph must support the topic.
+    stage=None
+    if CAPITAL_INTERIM.search(title) and CAPITAL_INTERIM.search(lead):
+        stage="interim"
+    elif CAPITAL_FINAL.search(title) and CAPITAL_FINAL.search(lead) and not re.search(
+            r"requests? comment|proposes? to|will finalize|plans? to finalize",title,re.I):
+        stage="final"
+    elif CAPITAL_PROPOSE.search(title) and CAPITAL_PROPOSE.search(lead):
+        stage="proposal"
+    elif CAPITAL_GUIDANCE.search(title) and CAPITAL_GUIDANCE.search(lead):
+        stage="guidance"
+    elif re.search(r"\b(?:releases?|released|announces?|announced|publishes?|published)\b",title,re.I) and "stress" in titles and re.search(
+            r"\b(?:stress test (?:results|scenarios|models)|stress capital buffer requirements)\b",lead,re.I):
+        stage="annual_update"
+    if stage is None:
+        return None
+    marker={"interim":CAPITAL_INTERIM,"final":CAPITAL_FINAL,"proposal":CAPITAL_PROPOSE,"guidance":CAPITAL_GUIDANCE,
+            "annual_update":re.compile(r"\b(?:releases?|released|announces?|announced|publishes?|published)\b",re.I)}[stage]
+    supported=set()
+    for p in paras[:12]:
+        if marker.search(p):
+            supported |= capital_extra_topics(p)
+    topics=titles & supported
+    if not topics:
+        return None
+    effective=sorted(set(re.findall(r"\beffective(?:\s+on)?\s+("+CAPITAL_MONTHS+r"\s+\d{1,2},\s+20\d{2})",lead,re.I)))
+    # Official URL and stage are retained for new documents; multiple articles
+    # repeating a testimony cannot create a new regulatory event.
+    return {"stage":stage,"topics":topics,"date":day.isoformat(),"source":url,
+            "effective":effective,"supplement":True,"headline":title[:240]}
+
+def capital_seed_context(text):
+    """Only facts present in the date-qualified Dec 1 testimony are included."""
+    low=text.lower()
+    result=[]
+    if all(x in low for x in ("18-month exam cycle","$3 billion","$6 billion")):
+        result.append("exam_cycle")
+    if all(x in low for x in ("stress capital buffer","two most recent annual tests","september 30")):
+        result.append("stress")
+    if "fixed-dollar asset thresholds" in low and "every five years" in low:
+        result.append("asset_threshold")
+    if "camels" in low and "no longer singularly drives" in low:
+        result.append("camels")
+    if "regulation o" in low and "requested comment" in low:
+        result.append("reg_o")
+    if all(x in low for x in ("starling","second report","fragmented responsibility","reorganize")):
+        result.append("supervision")
+    if "two genius act proposals" in low and "stablecoin issuers" in low:
+        result.append("stablecoin_bank")
+    if "cybersecurity" in low and "agentic tools" in low:
+        result.append("tech_risk")
+    return result
+
+def capital_context_lines(event):
+    topics=set(event.get("context_topics") or ())
+    rows=[]; links=[]
+    if "stress" in topics:
+        try:
+            s=" ".join(clean_text(fetch(CAPITAL_SUPP_SOURCES["stress"])).lower().split())
+            if not all(x in s for x in ("september 30, 2026","in 2028","approximately 50 percent","not expected to materially affect aggregate capital requirements")):
+                raise ValueError("stress-test details unverified")
+            rows.append("■ 스트레스 테스트(9/30 확정): 2개 연도 시험 결과 평균은 2028년부터 적용. 자본요건 연간 변동성 약 50% 감소 예상, 전체 자본요건의 큰 감소는 예상하지 않음.")
+            links.append(shortlink("스트레스 테스트 최종안",CAPITAL_SUPP_SOURCES["stress"]))
+        except Exception:
+            rows.append("■ 스트레스 테스트: 9/30 확정, 최근 2년 시험 평균·연례 모델 공개. 시행 세부사항은 공식 후속 원문 조회 미확인.")
+    if "exam_cycle" in topics:
+        try:
+            s=" ".join(clean_text(fetch(CAPITAL_SUPP_SOURCES["exam_cycle"])).lower().split())
+            if not all(x in s for x in ("september 14, 2026","$3 billion","$6 billion","well capitalized")):
+                raise ValueError("examination thresholds unverified")
+            rows.append("■ 지방은행 검사(9/14 시행): 일정 건전성 조건을 충족한 은행의 18개월 검사 적용 자산 기준이 30억달러 미만(약 3조9,783억원) → 60억달러 미만(약 7조9,566억원)으로 확대. 2026.12.1 서울 종가 1달러=1,326.1원 기준 환산.")
+            links.append(shortlink("지방은행 검사 지침",CAPITAL_SUPP_SOURCES["exam_cycle"]))
+            links.append(shortlink("2026.12.1 환율 참고",OFFICIAL_FX))
+        except Exception:
+            rows.append("■ 지방은행: 18개월 검사 대상 확대는 기존 조치. 시행 세부 조건은 후속 공식 원문 조회 미확인.")
+    descriptions={
+        "asset_threshold":"■ 고정 자산 기준: 5년마다 자동 조정하는 방안은 제안 준비 단계.",
+        "camels":"■ CAMELS 건전성 평가: 경영관리 단일 항목이 종합등급을 좌우하지 않도록 개정 추진 중.",
+        "reg_o":"■ 내부자 대출 규정(Regulation O): 7월 개정안 의견수렴 발표, 최종안 미확정.",
+        "supervision":"■ SVB 파산 2차 독립검토(11/30): 감독 권한·책임 분산이 위험 해소를 저해했다는 지적; 감독 조직·개인 책임체계 개편 진행 중.",
+        "stablecoin_bank":"■ GENIUS Act: 연준 소관 발행사 규정·신청 절차 2건은 제안 단계. 실제 허가·최종 시행과 구분.",
+        "tech_risk":"■ AI·사이버: 금융기관·서비스 제공자의 AI 도입 및 정보보호 위험을 감독 중; 신규 의무 확정은 아님.",
+    }
+    rows.extend(descriptions[t] for t in descriptions if t in topics)
+    return rows,links
+
+def capital_supplement_message(event,topics):
+    stage_label={"proposal":"규제안·의견수렴", "interim":"잠정 최종규정", "final":"최종 규정", "guidance":"감독 지침·조직 개편", "annual_update":"연례 시험·자본요건 자료"}
+    subject=" · ".join(CAPITAL_EXTRA_NAMES[t] for t in sorted(topics))
+    rows=["<b>[Warsh·연준 은행 감독규제] "+html.escape(stage_label[event["stage"]])+"</b>",
+          f"공식 발표일 {event['date']}",
+          "■ 확인된 규제 주제: "+html.escape(subject),
+          "■ 공식 제목: "+html.escape(event.get("headline","")),
+          "■ 단계: "+stage_label[event["stage"]]]
+    if event.get("effective"):
+        rows.append("■ 공식 발표문에 표기된 시행일: "+html.escape(", ".join(event["effective"])))
+    implications={
+        "stress":"시험 산식·완충 자본 변화를 확인해야 자사주 매입·대출 여력 및 연도별 자본 변동성을 판단할 수 있습니다.",
+        "exam_cycle":"검사 간격·적용 요건이 완화되면 지방은행의 관리 비용이 줄 수 있으나 감독 면제는 아닙니다.",
+        "asset_threshold":"자산 규모별 규제 적용 범위가 달라질 수 있습니다. 실제 적용 기준·조정 주기를 확인합니다.",
+        "camels":"은행 등급 산정과 감독 부담이 달라질 수 있습니다. 경영 위험 평가가 없어지는 것은 아닙니다.",
+        "reg_o":"은행 내부자 거래·대출 요건 변화가 규정 준수 비용과 신용 위험에 미치는 영향을 확인합니다.",
+        "supervision":"감독 책임·의사결정 구조 개선이 금융위험 조기 대응에 미치는 영향을 확인합니다.",
+        "stablecoin_bank":"은행의 발행·수탁·결제 사업에 적용되는 허가·준비자산 요건을 확인합니다. 발행·매출 확정은 아닙니다.",
+        "tech_risk":"금융기관의 AI 도입·사이버 보안 감독 요건 및 규정 준수 비용을 확인합니다.",
+    }
+    rows+=["","<b>쉽게 보면</b>"]+[implications[t] for t in sorted(topics)]
+    rows+=["<b>다음 방향 확인</b>: 기존→신규 요건, 확정·시행 날짜, 은행별 자본·대출·주주환원 및 실제 위험 변화. 규제 변경을 금리 인하와 동일하게 판단하지 않습니다.",
+           "원문 "+capital_link("공식 규제 문서",event["source"])]
+    return "\n".join(rows)
+
 
 
 def capital_info(url):
     m = CAPITAL_RE.fullmatch(url)
     if not m:
+        f = FFIEC_RE.fullmatch(url)
+        if f:
+            try:
+                return "ffiec", dt.date(*(int(x) for x in f.groups()))
+            except ValueError:
+                return None
         return None
     kind, stamp, press, ps = m.groups()
     try:
@@ -717,7 +901,7 @@ def capital_links(raw, xml=False):
     for link, title in links:
         url = urllib.parse.urljoin(ROOT, link.strip().split("?")[0].split("#")[0])
         info = capital_info(url)
-        if info and (info[0] != "pressreleases" or CAPITAL_TERMS.search(title)):
+        if info and (info[0] != "pressreleases" or CAPITAL_TERMS.search(title) or capital_extra_topics(title)):
             out.add(url)
     return out
 
@@ -751,6 +935,17 @@ def capital_catalog(today):
         else:
             groups.update(("remarks", "rules") if group == "both" else (group,))
             found.update(urls)
+    # Separate FFIEC listing for CAMELS; never confuse missing source with no update.
+    try:
+        raw=capital_safe_fetch(FFIEC_LIST)
+        if "/news/press-releases/" not in raw:
+            raise RuntimeError("FFIEC listing missing release links")
+        for m in re.finditer(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""",raw,re.I|re.S):
+            u=urllib.parse.urljoin(FFIEC_ROOT,m.group(1))
+            if FFIEC_RE.fullmatch(u) and "camels" in capital_extra_topics(clean_text(m.group(2))):
+                found.add(u)
+    except Exception as exc:
+        issues.append("ffiec:"+type(exc).__name__)
     found = {url for url in found if start <= capital_info(url)[1] <= today}
     # This specific missed official prepared statement must remain recoverable
     # even if the testimony list or RSS has not yet caught up.
@@ -766,10 +961,11 @@ def capital_event(url, raw):
     kind, day = info
     text = re.sub(r"\s+", " ", clean_text(raw)).strip()
     low = text.lower()
-    if (f"{calendar.month_name[day.month]} {day.day}, {day.year}" not in text or
-            len(text) < 180 or not re.search(r"federal reserve|michelle w\. bowman", low)):
-        raise RuntimeError("Capital official document date/identity/body unverified")
-    if kind != "pressreleases":
+    if not capital_date_matches(text,day):
+        raise RuntimeError("Capital official document date unverified")
+    if len(text) < 180 or not re.search(r"federal reserve|michelle w\. bowman|federal financial institutions examination council",low):
+        raise RuntimeError("Capital official document identity/body unverified")
+    if kind not in ("pressreleases","ffiec"):
         if "michelle w. bowman" not in low:
             raise RuntimeError("Capital remarks speaker mismatch")
         # A prior stress-test final rule, general support for Basel, or a
@@ -781,7 +977,10 @@ def capital_event(url, raw):
                 topics.update(capital_topics(sentence))
         if not topics:
             return None
-        return {"stage": "near_final", "topics": topics, "date": day.isoformat(), "source": url}
+        event={"stage":"near_final","topics":topics,"date":day.isoformat(),"source":url}
+        if url==CAPITAL_SEED:
+            event["context_topics"]=capital_seed_context(text)
+        return event
     # A final rule requires a present adoption action in the official release
     # headline AND a corroborating current action in the opening body.
     title_m = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
@@ -789,16 +988,19 @@ def capital_event(url, raw):
     heading = " ".join(clean_text(m.group(1)) for m in
                        re.finditer(r"<h[123][^>]*>(.*?)</h[123]>", raw, re.I | re.S))
     title = title + " " + heading
-    if not CAPITAL_FINAL.search(title) or not CAPITAL_TERMS.search(title):
-        return None
+    paras = [re.sub(r"\s+", " ", clean_text(m.group(1))).strip() for m in
+             re.finditer(r"<p\b[^>]*>(.*?)</p>", raw, re.I | re.S)]
+    supplement=capital_supplement_event(url,raw,kind,day,title,paras)
+    if kind=="ffiec" or not CAPITAL_FINAL.search(title) or not CAPITAL_TERMS.search(title):
+        return supplement
     if re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|seek(?:s)? comment|comment period|plans? to finaliz|will finaliz", title, re.I):
-        return None
+        return supplement
     # Prefer paragraph-level evidence, excluding generic navigation and footer.
     paras = [re.sub(r"\s+", " ", clean_text(m.group(1))).strip() for m in
              re.finditer(r"<p\b[^>]*>(.*?)</p>", raw, re.I | re.S)]
     lead = " ".join(paras[:12])
     if not lead or not CAPITAL_FINAL.search(lead):
-        return None
+        return supplement
     explicit = capital_topics(title)
     if explicit:
         topics = explicit & capital_topics(lead)
@@ -809,7 +1011,7 @@ def capital_event(url, raw):
             if CAPITAL_FINAL.search(p) and not re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|will finaliz|expect(?:s)? to finaliz", p, re.I):
                 topics.update(capital_topics(p))
     if not topics:
-        return None
+        return supplement
     effective = sorted(set(re.findall(
         r"\beffective(?:\s+on)?\s+(" + CAPITAL_MONTHS + r"\s+\d{1,2},\s+20\d{2})", lead, re.I)))
     return {"stage": "final", "topics": topics, "date": day.isoformat(), "source": url,
@@ -817,6 +1019,8 @@ def capital_event(url, raw):
 
 
 def capital_message(event, topics):
+    if event.get("supplement"):
+        return capital_supplement_message(event,topics)
     names = {"basel": "바젤 III", "gsib": "글로벌 시스템적 중요 은행(G-SIB) 추가 자본규제"}
     target = " · ".join(names[t] for t in sorted(topics))
     if event["stage"] == "near_final":
@@ -843,6 +1047,11 @@ def capital_message(event, topics):
             lines.append("■ 발표문에서 확인된 시행일 표기: " + html.escape(", ".join(event["effective"])))
         else:
             lines.append("■ 시행일·은행별 자본요건 변화폭은 추가 원문 확인이 필요합니다.")
+    context_rows,context_links=capital_context_lines(event)
+    if context_rows:
+        lines+=["","<b>함께 확인된 감독·규제 현황(과거 조치는 신규 확정 아님)</b>"]+context_rows
+        if context_links:
+            lines.append("추가 원문 "+" · ".join(context_links))
     lines += [
         "", "<b>쉽게 보면</b>",
         "자본규제가 완화되면 은행이 같은 자기자본으로 대출·자산을 더 보유하거나 자사주 매입·배당에 여력을 쓸 수 있습니다. 기준금리 인하나 연준의 양적완화와는 별개입니다.",
@@ -913,7 +1122,7 @@ def capital_covered(state, stage):
     topics = set()
     for section in ("sent", "pending"):
         for key, rec in state.get(section, {}).items():
-            if not key.startswith(CAPITAL_PREFIX) or not isinstance(rec, dict):
+            if not key.startswith(CAPITAL_PREFIX) or key.startswith(CAPITAL_PREFIX+"supplement:") or not isinstance(rec, dict):
                 continue
             if rec.get("stage") == stage or (stage == "near_final" and rec.get("stage") == "final"):
                 topics.update(rec.get("topics") or ())
@@ -979,17 +1188,27 @@ def capital_send(message, recipient):
 def capital_deliver(event):
     import uuid
     _, existing = capital_remote()
-    topics = event["topics"] - capital_covered(existing, event["stage"])
+    if event.get("supplement"):
+        # Source-specific event identity; annual test updates must not be
+        # suppressed by the previous year's final rule. Preserve original keys.
+        supp_key=CAPITAL_PREFIX+"supplement:"+event["stage"]+":"+hashlib.sha256(event["source"].encode()).hexdigest()[:24]
+        if any(supp_key in existing.get(k,{}) for k in ("sent","pending")):
+            return None
+        topics=set(event["topics"])
+    else:
+        supp_key=None
+        topics = event["topics"] - capital_covered(existing, event["stage"])
     if not topics:
         return None
     message = capital_message(event, topics)
     recipient = capital_recipient()
-    key = CAPITAL_PREFIX + event["stage"] + ":" + "+".join(sorted(topics))
+    key = supp_key or (CAPITAL_PREFIX + event["stage"] + ":" + "+".join(sorted(topics)))
     lock_id = uuid.uuid4().hex
     record = {**event, "topics": sorted(topics), "lock_id": lock_id,
               "status": "inflight", "started_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
     def lock(state):
-        if topics & capital_covered(state, event["stage"]):
+        if (any(key in state.get(k,{}) for k in ("sent","pending")) if supp_key else
+                bool(topics & capital_covered(state, event["stage"]))):
             return False, False
         state["pending"][key] = record
         return True, True
@@ -1035,15 +1254,18 @@ def check_bank_capital(today=None):
     if {"basel", "gsib"} <= capital_covered(state, "near_final"):
         urls = [u for u in urls if u != CAPITAL_SEED]
     errors = []
+    if any(x.startswith("ffiec:") for x in diagnostics):
+        errors.append("bank_capital CAMELS FFIEC listing unavailable")
     if groups != {"remarks", "rules"}:
         errors.append("bank_capital official list unavailable: " + ",".join(sorted({"remarks", "rules"} - groups)))
     events = []
     from concurrent.futures import ThreadPoolExecutor
     def get(url):
         try:
-            return url, capital_event(url, fetch(url)), None
+            return url, capital_event(url, capital_safe_fetch(url)), None
         except Exception as exc:
-            return url, None, type(exc).__name__
+            reason=str(exc) if type(exc) is RuntimeError and str(exc).startswith("Capital official document") else type(exc).__name__
+            return url, None, reason
     with ThreadPoolExecutor(max_workers=5) as pool:
         for url, event, err in pool.map(get, urls):
             if err:
