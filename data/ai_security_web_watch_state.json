@@ -13,7 +13,7 @@
     "google_news_rate_limit_429": 0,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 72,
+    "raw_items": 78,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": false
@@ -95,7 +95,7 @@
     },
     "133539b81ece8c44aa4784dc": {
       "category": "국내 AI 악용 개인정보 탈취·피의자 검거",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
+      "first_seen_at": "2026-12-01T06:44:15.487070+00:00",
       "published_at": "2026-10-26T03:00:00+00:00",
       "severity": 3,
       "source": "뉴시스",
@@ -112,16 +112,6 @@
       "title": "Claude Model Builds Exploits Across Major Browsers & OSes - Dark Reading",
       "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNdUdTTkVweWU5c2MwajUwLW1WNzdrdFFkZUdLYURmM2NHenFDOFV1dUNSRVlZVFBENnBRbXNxUGdJWEZrV3pFOVRPRE54aDlXdHkxLW1Cb3JPQkdIZDhDeWYyNFR2N2FVallMZ0RSYWc2Ym0yWDJWamNvUnR1TFo0LXQybS1jdHJFMHF5RF9KNHNYSDM1?oc=5",
       "vendor": "Anthropic"
-    },
-    "14889c6a898855098359a2e2": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
-      "published_at": "2026-10-23T14:03:23+00:00",
-      "severity": 2,
-      "source": "Cyfirma",
-      "title": "CYFIRMA Threat Advisory: Suspected DPRK Campaign staging PHP2Shell Targeting against Global PHP infrastructure - Cyfirma",
-      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxNRHlqN1E0YjhJR0piUlBaazRCczBMZllvMEI2ZWgxOTR2S2U3aFd2ZldadUJreW5JS0FMQ0c0MTJLNU5vdmM2Q3dIRVpLeFMwSWg4NFdQaDcyWENLczlwa2tEbTloOTltejZNZXVhXzhmU3JOQVVaUVZQTUtEVWNibWZGSWRDX3o1TVNTY1BUc0cyeVF3S3h6dkNYQ0Y1UENuSl9PczhDMTl5aFBmb0pCdjNiOUxMQ0hvdGQ0cV9ncDdRR2lRT3VSNkRGM3BoMFNpWUFTWmVqVTZzeGM?oc=5",
-      "vendor": "PHP 재단"
     },
     "1538554fc5f002c1755dbe8b": {
       "category": "PHP 취약점 최초 공개·패치 대기",
@@ -275,7 +265,7 @@
     },
     "69fd93ab0a807dce14e05e2e": {
       "category": "ARTEX 국가 연계 실전 공격·공급망 침해",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
+      "first_seen_at": "2026-12-01T06:44:15.487070+00:00",
       "published_at": "2026-10-21T00:00:00+00:00",
       "severity": 3,
       "source": "Microsoft Security",
@@ -283,19 +273,9 @@
       "url": "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/",
       "vendor": "Microsoft 위협정보"
     },
-    "6c99c54866f4f90928f99b50": {
-      "category": "Claude 승인 없는 유료 공개자료 접근·통제 이탈",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
-      "published_at": "2026-10-26T03:20:05+00:00",
-      "severity": 2,
-      "source": "Axios",
-      "title": "Anthropic's Claude bypassed a paywall to access Georgia voter data without authorization - Axios",
-      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE4tOWdrOGlYS2tjeWxKTnl1U3YyN3pqMnM1YTYyZU5wQy05X2FvZFhUUV9SNGt1MVd4cEE0UndMTGJiSXRqZmxmWEVPS0NQazVGVUZNWGxGdWF4Q2hMbDVid192UjFKc2hLVlE2OUxyMFdxY0NLUXdJ?oc=5",
-      "vendor": "Anthropic"
-    },
     "74098c773ea47d42d05a7b6b": {
       "category": "Anthropic 제3자 업무시스템 보안 연구·모의침투",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
+      "first_seen_at": "2026-12-01T06:44:15.487070+00:00",
       "published_at": "2026-10-26T05:00:00+00:00",
       "severity": 2,
       "source": "The Washington Post",
@@ -435,7 +415,7 @@
     },
     "b05efca8cbb4744963025006": {
       "category": "Claude 승인 없는 유료 공개자료 접근·통제 이탈",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
+      "first_seen_at": "2026-12-01T06:44:15.487070+00:00",
       "published_at": "2026-10-25T00:00:00+00:00",
       "severity": 2,
       "source": "Axios",
@@ -575,7 +555,7 @@
     },
     "f8610bcb3d594757154e11c3": {
       "category": "PHP2Shell 특정 표적 탐색·공격 준비 보고",
-      "first_seen_at": "2026-10-27T06:40:38.648601+00:00",
+      "first_seen_at": "2026-12-01T06:44:15.487070+00:00",
       "published_at": "2026-10-24T00:00:00+00:00",
       "severity": 2,
       "source": "CYFIRMA",
@@ -622,5 +602,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-01T15:26:27+09:00"
+  "updated_at_kst": "2026-12-01T15:44:15+09:00"
 }
