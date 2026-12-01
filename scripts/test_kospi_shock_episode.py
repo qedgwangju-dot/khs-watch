@@ -1340,3 +1340,10 @@ _kqd_gap.session_open_ts=_kqd_base
 _kqd_gap.kosdaq_last_price_snapshot={"price":960.0,"prev_close":1000.0,"open":960.0}
 assert abs(ks.pct(1000.0,960.0)-(-4.0))<1e-9
 print("kosdaq_opening_gap_independent_gate_valid=true")
+
+# Keep incident-window sector source, actor and alignment checks in this
+# alert's existing offline CI job; no live source or Telegram calls are made.
+import unittest as _sector_unittest
+_sector_suite = _sector_unittest.defaultTestLoader.loadTestsFromName("test_kospi_shock_sector_sells")
+if not _sector_unittest.TextTestRunner(verbosity=1).run(_sector_suite).wasSuccessful():
+    raise SystemExit("shock sector regression failed")
