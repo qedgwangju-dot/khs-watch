@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-01T11:12:12+09:00",
+  "updated_at_kst": "2026-12-01T11:36:40+09:00",
   "circle": {
     "date": "2026-11-23",
     "circulation_usd_b": 67.8,
@@ -10,12 +10,12 @@
     }
   },
   "usdxx": {
-    "date": "2026-11-27",
-    "sec_yield_7d": 3.96,
-    "yield_7d": 3.96,
-    "yield_1d": 3.97,
+    "date": "2026-11-30",
+    "sec_yield_7d": 3.97,
+    "yield_7d": 3.97,
+    "yield_1d": 4.0,
     "yield_crosscheck_gap_bp": 0.0,
-    "visible_nav_date": "2026-11-27",
+    "visible_nav_date": "2026-11-30",
     "fund_size_usd_m": 55968.0,
     "fund_size_date": "2026-11-27",
     "source_url": "https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund",
@@ -23,10 +23,10 @@
     "ticker": "USDXX",
     "cusip": "09261A870",
     "_previous_distinct": {
-      "date": "2026-11-25",
-      "sec_yield_7d": 3.93,
+      "date": "2026-11-27",
+      "sec_yield_7d": 3.96,
       "fund_size_usd_m": 55968.0,
-      "fund_size_date": "2026-11-25"
+      "fund_size_date": "2026-11-27"
     }
   },
   "sofr": {
@@ -83,6 +83,6 @@
   "crcl_last_alerted_close_date": "2026-11-30",
   "correction_pending": false,
   "errors": [
-    "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-11-30 Yahoo=2026-11-27"
+    "crcl: CRCL cross-source close discrepancy: ChartExchange=48.25 Yahoo=48.35"
   ]
 }
