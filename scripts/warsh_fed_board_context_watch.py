@@ -657,6 +657,421 @@ def check_rba_minutes(state, now):
     return deliver(state, RBA_KEY, rba_minutes_message(fetch_rba_minutes), RBA_MINUTES_URL)
 
 
+
+# Bank-capital reform is a narrow additional topic of this existing watcher.
+# Keep the old speech/AI/FOMC/RBA paths, route and state unchanged.
+CAPITAL_START = dt.date(2026, 12, 1)
+CAPITAL_SEED = ROOT + "/newsevents/testimony/bowman20261201a.htm"
+CAPITAL_PROPOSAL = ROOT + "/newsevents/pressreleases/bcreg20260319a.htm"
+CAPITAL_STATE = "data/warsh_bank_capital_delivery_state.json"
+CAPITAL_RE = re.compile(
+    r"^https://www\.federalreserve\.gov/newsevents/(?:(speech|testimony)/bowman(20\d{6}[a-z])|"
+    r"(pressreleases)/bcreg(20\d{6}[a-z]))\.htm$", re.I)
+CAPITAL_PREFIX = "bank_capital:20260319:"
+CAPITAL_TERMS = re.compile(
+    r"basel\s+iii|g[\s-]?sibs?\b|global(?:ly)?\s+systemic(?:ally)?\s+important"
+    r"|regulatory capital|capital framework|risk-based capital|capital (?:rule|requirements?)", re.I)
+CAPITAL_FINAL = re.compile(
+    r"\b(?:finaliz(?:es?|ed|ing)|adopt(?:s|ed)|approv(?:es?|ed)|(?:issue|issues|issued|publish|publishes|published|announce|announces|announced|release|releases|released)"
+    r"\s+(?:(?:the|a|two|three)\s+)?final\s+(?:rule|rules|changes))\b", re.I)
+CAPITAL_NEAR = re.compile(
+    r"\b(?:we|i|the board|the agencies)\s+(?:also\s+)?(?:expect|expects|plan|plans|intend|intends)"
+    r"\s+to\s+finaliz[ez]\b[^.!?]{0,230}\b(?:shortly|soon|in the (?:coming|near) (?:weeks|days|future))\b", re.I)
+CAPITAL_MONTHS = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+
+
+def capital_info(url):
+    m = CAPITAL_RE.fullmatch(url)
+    if not m:
+        return None
+    kind, stamp, press, ps = m.groups()
+    try:
+        return (kind or press).lower(), dt.datetime.strptime((stamp or ps)[:8], "%Y%m%d").date()
+    except ValueError:
+        return None
+
+
+def capital_topics(s):
+    topics = set()
+    if re.search(r"\bbasel\s+iii\b", s, re.I):
+        topics.add("basel")
+    if re.search(r"\bg[\s-]?sibs?\b|global(?:ly)?\s+systemic(?:ally)?\s+important\s+bank", s, re.I):
+        topics.add("gsib")
+    return topics
+
+
+def capital_links(raw, xml=False):
+    if xml:
+        root = ET.fromstring(raw)
+        items = root.findall(".//item")
+        if root.tag.split("}")[-1].lower() != "rss" or not items:
+            raise RuntimeError("Capital RSS is not a verified nonempty feed")
+        links = [(x.findtext("link") or "", x.findtext("title") or "") for x in items]
+    else:
+        # The official recent-postings/annual lists contain links with descriptive anchor text.
+        if not re.search(r"/newsevents/(?:speech|testimony|pressreleases)/[a-z]+20\d{6}[a-z]\.htm", raw, re.I):
+            raise RuntimeError("Capital source listing missing official dated links")
+        links = [(m.group(1), clean_text(m.group(2))) for m in
+                 re.finditer(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", raw, re.I | re.S)]
+    out = set()
+    for link, title in links:
+        url = urllib.parse.urljoin(ROOT, link.strip().split("?")[0].split("#")[0])
+        info = capital_info(url)
+        if info and (info[0] != "pressreleases" or CAPITAL_TERMS.search(title)):
+            out.add(url)
+    return out
+
+
+def capital_catalog(today):
+    from concurrent.futures import ThreadPoolExecutor
+    start = max(CAPITAL_START, today - dt.timedelta(days=45))
+    paths = [
+        ("remarks", ROOT + "/feeds/m_w_Bowman.xml", True),
+        ("remarks", ROOT + "/feeds/testimony.xml", True),
+        ("rules", ROOT + "/feeds/press_bcreg.xml", True),
+        ("both", ROOT + "/recentpostings.htm", False),
+    ]
+    # Dated official archives provide catch-up coverage independently of rotating RSS.
+    for yr in sorted({today.year, start.year}):
+        paths += [("remarks", ROOT + f"/newsevents/testimony/{yr}-testimony.htm", False),
+                  ("remarks", ROOT + f"/newsevents/speech/{yr}-speeches.htm", False),
+                  ("rules", ROOT + f"/newsevents/pressreleases/{yr}-press.htm", False)]
+    def get(item):
+        group, url, xml = item
+        try:
+            return group, capital_links(fetch(url), xml), None
+        except Exception as exc:
+            return group, set(), type(exc).__name__
+    groups, found, issues = set(), set(), []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(get, paths))
+    for group, urls, err in results:
+        if err:
+            issues.append(group + ":" + err)
+        else:
+            groups.update(("remarks", "rules") if group == "both" else (group,))
+            found.update(urls)
+    found = {url for url in found if start <= capital_info(url)[1] <= today}
+    # This specific missed official prepared statement must remain recoverable
+    # even if the testimony list or RSS has not yet caught up.
+    if today >= CAPITAL_START:
+        found.add(CAPITAL_SEED)
+    return sorted(found, key=lambda u: (capital_info(u)[1], u)), groups, issues
+
+
+def capital_event(url, raw):
+    info = capital_info(url)
+    if not info:
+        raise ValueError("Unapproved capital policy document")
+    kind, day = info
+    text = re.sub(r"\s+", " ", clean_text(raw)).strip()
+    low = text.lower()
+    if (f"{calendar.month_name[day.month]} {day.day}, {day.year}" not in text or
+            len(text) < 180 or not re.search(r"federal reserve|michelle w\. bowman", low)):
+        raise RuntimeError("Capital official document date/identity/body unverified")
+    if kind != "pressreleases":
+        if "michelle w. bowman" not in low:
+            raise RuntimeError("Capital remarks speaker mismatch")
+        # A prior stress-test final rule, general support for Basel, or a
+        # proposal discussion must not be mislabeled as an adopted rule.
+        topics = set()
+        for m in CAPITAL_NEAR.finditer(text):
+            sentence = m.group(0)
+            if not re.search(r"\b(?:not|no longer|if|unless)\b", sentence, re.I):
+                topics.update(capital_topics(sentence))
+        if not topics:
+            return None
+        return {"stage": "near_final", "topics": topics, "date": day.isoformat(), "source": url}
+    # A final rule requires a present adoption action in the official release
+    # headline AND a corroborating current action in the opening body.
+    title_m = re.search(r"<title[^>]*>(.*?)</title>", raw, re.I | re.S)
+    title = clean_text(title_m.group(1)) if title_m else ""
+    heading = " ".join(clean_text(m.group(1)) for m in
+                       re.finditer(r"<h[123][^>]*>(.*?)</h[123]>", raw, re.I | re.S))
+    title = title + " " + heading
+    if not CAPITAL_FINAL.search(title) or not CAPITAL_TERMS.search(title):
+        return None
+    if re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|seek(?:s)? comment|comment period|plans? to finaliz|will finaliz", title, re.I):
+        return None
+    # Prefer paragraph-level evidence, excluding generic navigation and footer.
+    paras = [re.sub(r"\s+", " ", clean_text(m.group(1))).strip() for m in
+             re.finditer(r"<p\b[^>]*>(.*?)</p>", raw, re.I | re.S)]
+    lead = " ".join(paras[:12])
+    if not lead or not CAPITAL_FINAL.search(lead):
+        return None
+    explicit = capital_topics(title)
+    if explicit:
+        topics = explicit & capital_topics(lead)
+    else:
+        # Broad framework titles require topic-specific adoption evidence.
+        topics = set()
+        for p in paras[:12]:
+            if CAPITAL_FINAL.search(p) and not re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|will finaliz|expect(?:s)? to finaliz", p, re.I):
+                topics.update(capital_topics(p))
+    if not topics:
+        return None
+    effective = sorted(set(re.findall(
+        r"\beffective(?:\s+on)?\s+(" + CAPITAL_MONTHS + r"\s+\d{1,2},\s+20\d{2})", lead, re.I)))
+    return {"stage": "final", "topics": topics, "date": day.isoformat(), "source": url,
+            "effective": effective}
+
+
+def capital_message(event, topics):
+    names = {"basel": "바젤 III", "gsib": "글로벌 시스템적 중요 은행(G-SIB) 추가 자본규제"}
+    target = " · ".join(names[t] for t in sorted(topics))
+    if event["stage"] == "near_final":
+        # Verify the original proposal, not just the repeated speech headline.
+        proposal = " ".join(clean_text(fetch(CAPITAL_PROPOSAL)).lower().split())
+        if not all(x in proposal for x in ("march 19, 2026", "basel iii",
+                   "modestly reduce capital requirements for large banks")):
+            raise RuntimeError("Original March capital proposal not verified")
+        lines = [
+            "<b>[Warsh·연준 은행 자본규제] 최종 확정 예고</b>",
+            f"공식 문서 날짜 {event['date']} · 단계: 최종 규정 확정 전",
+            f"■ 보우먼 금융감독 담당 부의장: {target}을 조만간 확정할 예정이라고 밝혔습니다.",
+            "■ 2026년 3월 19일 규제안은 전체적으로 대형 은행의 자본요건을 소폭 낮추는 방향이었습니다.",
+            "■ 실제 자본요건 감소폭·적용 대상·시행일은 아직 확정 전입니다.",
+        ]
+    else:
+        lines = [
+            "<b>[Warsh·연준 은행 자본규제] 최종 규정 발표</b>",
+            f"공식 발표일 {event['date']} · 단계: 해당 규정 최종 발표",
+            f"■ 미 연준 공식 발표문에서 {target}의 최종 규정 채택을 확인했습니다.",
+            "■ 확정 발표와 실제 시행은 별개입니다. 3월 제안과 최종 자본요건·전환기간을 비교해야 합니다.",
+        ]
+        if event.get("effective"):
+            lines.append("■ 발표문에서 확인된 시행일 표기: " + html.escape(", ".join(event["effective"])))
+        else:
+            lines.append("■ 시행일·은행별 자본요건 변화폭은 추가 원문 확인이 필요합니다.")
+    lines += [
+        "", "<b>쉽게 보면</b>",
+        "자본규제가 완화되면 은행이 같은 자기자본으로 대출·자산을 더 보유하거나 자사주 매입·배당에 여력을 쓸 수 있습니다. 기준금리 인하나 연준의 양적완화와는 별개입니다.",
+        "<b>시장 방향</b>: 실제 자본 부담이 줄면 금융주·신용공급에 긍정적일 수 있으나, 은행의 대출수요·위험관리와 최종 조건에 달려 있습니다. 국채금리 하락이나 증시 상승을 확정하지 않습니다.",
+        "<b>다음 확인</b>: 최종 규정, 시행·전환기간, 은행별 자본요건, 대출·자사주 매입·배당 계획, 은행 신용스프레드와 국채 중개 여력.",
+        "", "원문 " + shortlink("연준 공식 문서", event["source"]) +
+        " · " + shortlink("3월 자본규제안", CAPITAL_PROPOSAL),
+    ]
+    return "\n".join(lines)
+
+
+def capital_git(*args, input_text=None, env=None, timeout=15):
+    result = subprocess.run(["git", *args], input=input_text, text=True,
+                            capture_output=True, env=env, timeout=timeout)
+    if result.returncode:
+        raise RuntimeError("Bank capital journal git operation failed: " + args[0])
+    return result.stdout
+
+
+def capital_remote():
+    capital_git("fetch", "--quiet", "origin", "main")
+    head = capital_git("rev-parse", "origin/main").strip()
+    if not capital_git("ls-tree", head, "--", CAPITAL_STATE).strip():
+        return head, {"version": 1, "sent": {}, "pending": {}}
+    state = json.loads(capital_git("show", head + ":" + CAPITAL_STATE))
+    if (not isinstance(state, dict) or state.get("version") != 1 or
+            not all(isinstance(state.get(k), dict) for k in ("sent", "pending"))):
+        raise RuntimeError("Bank capital delivery journal invalid")
+    return head, state
+
+
+def capital_tx(change):
+    """Persist only the new topic's journal; leave shared index/worktree untouched.
+    A fast-forward push is a compare-and-set. Never force push or clear history.
+    """
+    import tempfile
+    for _ in range(3):
+        head, state = capital_remote()
+        changed, result = change(state)
+        if not changed:
+            return result
+        raw = json.dumps(state, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+            capital_git("read-tree", head, env=env)
+            blob = capital_git("hash-object", "-w", "--stdin", input_text=raw, env=env).strip()
+            capital_git("update-index", "--add", "--cacheinfo",
+                        "100644," + blob + "," + CAPITAL_STATE, env=env)
+            tree = capital_git("write-tree", env=env).strip()
+            commit = capital_git("-c", "user.name=github-actions[bot]",
+                                 "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                                 "commit-tree", tree, "-p", head,
+                                 "-m", "Update isolated Warsh bank capital delivery journal", env=env).strip()
+            try:
+                capital_git("push", "--quiet", "origin", commit + ":refs/heads/main", timeout=20)
+            except (RuntimeError, subprocess.TimeoutExpired):
+                # Re-read the remote journal before retrying a rejected/ambiguous push.
+                continue
+        _, verified = capital_remote()
+        if verified == state:
+            return result
+        # Another writer may have advanced the journal; fail closed.
+        raise RuntimeError("Bank capital journal readback mismatch")
+    raise RuntimeError("Bank capital journal push not confirmed")
+
+
+def capital_covered(state, stage):
+    topics = set()
+    for section in ("sent", "pending"):
+        for key, rec in state.get(section, {}).items():
+            if not key.startswith(CAPITAL_PREFIX) or not isinstance(rec, dict):
+                continue
+            if rec.get("stage") == stage or (stage == "near_final" and rec.get("stage") == "final"):
+                topics.update(rec.get("topics") or ())
+    return topics
+
+
+def capital_recipient():
+    if not BOT_TOKEN or not CHAT_ID or not EXPECTED_BOT:
+        raise TelegramNotSent("Existing bank capital Telegram settings missing")
+    root = f"https://api.telegram.org/bot{BOT_TOKEN}/"
+    try:
+        with urllib.request.urlopen(root + "getMe", timeout=12) as r:
+            me = json.loads(r.read())
+        if me.get("ok") is not True or str(me.get("result", {}).get("username", "")).lower() != EXPECTED_BOT.lower():
+            raise ValueError("bot identity mismatch")
+        req = urllib.request.Request(root + "getChat",
+                    data=urllib.parse.urlencode({"chat_id": CHAT_ID}).encode(), method="POST")
+        with urllib.request.urlopen(req, timeout=12) as r:
+            response = json.loads(r.read())
+        chat = response.get("result") or {}
+        cid = chat.get("id")
+        if response.get("ok") is not True or type(cid) is not int:
+            raise ValueError("recipient id unverified")
+        if re.fullmatch(r"-?\d+", CHAT_ID):
+            matches = cid == int(CHAT_ID)
+        else:
+            matches = CHAT_ID.startswith("@") and str(chat.get("username", "")).lower() == CHAT_ID[1:].lower()
+        if not matches:
+            raise ValueError("recipient mismatch")
+        return cid
+    except Exception:
+        raise TelegramNotSent("Bank capital Telegram recipient preflight failed") from None
+
+
+def capital_send(message, recipient):
+    if len(message) > 3900:
+        raise TelegramNotSent("Bank capital message too long")
+    req = urllib.request.Request(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        data=urllib.parse.urlencode({"chat_id": recipient, "text": message, "parse_mode": "HTML",
+                                     "disable_web_page_preview": "true"}).encode(), method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=18) as r:
+            response = json.loads(r.read())
+    except urllib.error.HTTPError as exc:
+        try:
+            error = json.loads(exc.read())
+        except Exception:
+            error = {}
+        if 400 <= exc.code < 500 and error.get("ok") is False:
+            raise TelegramNotSent("Bank capital Telegram explicitly rejected request") from None
+        raise RuntimeError("Bank capital Telegram response unverified") from None
+    except Exception:
+        raise RuntimeError("Bank capital Telegram delivery uncertain") from None
+    result = response.get("result") or {}
+    mid = result.get("message_id")
+    if (response.get("ok") is not True or type(mid) is not int or mid <= 0 or
+            result.get("chat", {}).get("id") != recipient):
+        raise RuntimeError("Bank capital Telegram receipt unverified")
+    return {"message_id": mid, "recipient_verified": True,
+            "recipient_id_hash": hashlib.sha256(str(recipient).encode()).hexdigest()}
+
+
+def capital_deliver(event):
+    import uuid
+    _, existing = capital_remote()
+    topics = event["topics"] - capital_covered(existing, event["stage"])
+    if not topics:
+        return None
+    message = capital_message(event, topics)
+    recipient = capital_recipient()
+    key = CAPITAL_PREFIX + event["stage"] + ":" + "+".join(sorted(topics))
+    lock_id = uuid.uuid4().hex
+    record = {**event, "topics": sorted(topics), "lock_id": lock_id,
+              "status": "inflight", "started_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
+    def lock(state):
+        if topics & capital_covered(state, event["stage"]):
+            return False, False
+        state["pending"][key] = record
+        return True, True
+    if not capital_tx(lock):
+        return None
+    def finish(state, status, receipt=None):
+        pending = state["pending"].get(key)
+        if not pending or pending.get("lock_id") != lock_id:
+            raise RuntimeError("Bank capital delivery lock changed")
+        if status == "confirmed":
+            state["sent"][key] = {**pending, **receipt, "status": status,
+                                  "confirmed_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
+            state["pending"].pop(key)
+        elif status == "not_sent":
+            state["pending"].pop(key)
+        else:
+            pending["status"] = "delivery_uncertain"
+        return True, None
+    try:
+        receipt = capital_send(message, recipient)
+        if (receipt.get("recipient_verified") is not True or
+                type(receipt.get("message_id")) is not int or receipt["message_id"] <= 0 or
+                receipt.get("recipient_id_hash") != hashlib.sha256(str(recipient).encode()).hexdigest()):
+            raise RuntimeError("Bank capital receipt not confirmed")
+    except TelegramNotSent:
+        capital_tx(lambda s: finish(s, "not_sent"))
+        raise
+    except Exception:
+        capital_tx(lambda s: finish(s, "delivery_uncertain"))
+        raise
+    capital_tx(lambda s: finish(s, "confirmed", receipt))
+    return {"key": key, "message_id": receipt["message_id"], "recipient_verified": True,
+            "state_saved": True}
+
+
+def check_bank_capital(today=None):
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    if today < CAPITAL_START:
+        return {"status": "not_due", "new_sent": [], "errors": [], "pending": []}
+    _, state = capital_remote()
+    urls, groups, diagnostics = capital_catalog(today)
+    # The original missed statement can be skipped after its stage is covered.
+    if {"basel", "gsib"} <= capital_covered(state, "near_final"):
+        urls = [u for u in urls if u != CAPITAL_SEED]
+    errors = []
+    if groups != {"remarks", "rules"}:
+        errors.append("bank_capital official list unavailable: " + ",".join(sorted({"remarks", "rules"} - groups)))
+    events = []
+    from concurrent.futures import ThreadPoolExecutor
+    def get(url):
+        try:
+            return url, capital_event(url, fetch(url)), None
+        except Exception as exc:
+            return url, None, type(exc).__name__
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        for url, event, err in pool.map(get, urls):
+            if err:
+                errors.append("bank_capital source " + url.rsplit("/", 1)[-1] + ": " + err)
+            elif event:
+                events.append(event)
+    # A final publication supersedes a prior forecast for the same topic.
+    final_topics = set().union(*(e["topics"] for e in events if e["stage"] == "final"))
+    sent = []
+    for event in sorted(events, key=lambda e: (e["date"], e["stage"] != "final")):
+        if event["stage"] == "near_final":
+            event["topics"] -= final_topics
+        if not event["topics"]:
+            continue
+        try:
+            result = capital_deliver(event)
+            if result:
+                sent.append(result)
+        except Exception as exc:
+            errors.append("bank_capital delivery: " + type(exc).__name__)
+    _, current = capital_remote()
+    pending = sorted(current["pending"])
+    status = ("delivery_unresolved" if pending else "source_or_delivery_failed" if errors
+              else "new_confirmed" if sent else "no_new_verified_stage")
+    return {"status": status, "new_sent": sent, "errors": errors, "pending": pending,
+            "catalog_fallback_errors": diagnostics, "sources_checked": len(urls)}
+
+
 def main():
     state = load_state()
     state.setdefault("sent", {})
@@ -719,6 +1134,16 @@ def main():
         edited = upgrade_delivered_messages(state)
     except Exception as exc:
         errors.append("기존 메시지 서식 수정 실패: " + type(exc).__name__)
+
+    # Only this newly approved bank-capital topic uses the isolated journal.
+    try:
+        capital_result = check_bank_capital()
+        print(json.dumps({"bank_capital_watch": capital_result}, ensure_ascii=False), flush=True)
+        errors.extend(capital_result.get("errors", []))
+        if capital_result.get("pending"):
+            errors.append("bank_capital unconfirmed delivery — automatic resend blocked")
+    except Exception as exc:
+        errors.append("bank_capital lookup/delivery unavailable: " + type(exc).__name__)
 
     previous = state.get("source_errors") or []
     if errors != previous:

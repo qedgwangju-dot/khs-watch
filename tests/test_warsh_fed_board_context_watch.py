@@ -496,5 +496,145 @@ class WarshRegionalFedDalyTests(unittest.TestCase):
 
 
 
+
+class BankCapitalWatchTests(unittest.TestCase):
+    near_body = ("<html><title>Federal Reserve Board - Supervision and Regulation</title>"
+                 "<h1>Testimony</h1><p>December 1, 2026</p>"
+                 "<p>Vice Chair for Supervision Michelle W. Bowman</p>"
+                 "<p>Before the Committee on Financial Services, U.S. House of Representatives.</p>"
+                 "<p>Finally, we expect to finalize the Basel III proposal and the GSIB surcharge framework shortly.</p>"
+                 "<p>Finalizing these proposals would provide regulatory certainty for long-term capital planning.</p></html>")
+    final_url = context.ROOT + "/newsevents/pressreleases/bcreg20261202a.htm"
+    final_body = ("<html><title>Federal Reserve Board issues final rules on Basel III and G-SIB surcharge</title>"
+                  "<h1>Joint Press Release</h1><p>December 2, 2026</p>"
+                  "<p>The federal bank regulatory agencies today issued final rules implementing Basel III "
+                  "and revising the G-SIB capital surcharge. The rules are effective on July 1, 2027.</p>"
+                  "<p>The rules align capital requirements with risk and provide transition arrangements.</p></html>")
+
+    def test_near_final_is_not_final(self):
+        e = context.capital_event(context.CAPITAL_SEED, self.near_body)
+        self.assertEqual(e["stage"], "near_final")
+        self.assertEqual(e["topics"], {"basel", "gsib"})
+        with patch.object(context, "fetch", return_value="<p>March 19, 2026. Basel III. In aggregate, the proposals would modestly reduce capital requirements for large banks.</p>"):
+            msg = context.capital_message(e, e["topics"])
+        self.assertIn("최종 규정 확정 전", msg)
+        self.assertIn("기준금리 인하", msg)
+        self.assertIn(context.CAPITAL_SEED, msg)
+        with patch.object(context, "fetch", return_value="proposal unavailable"):
+            with self.assertRaises(RuntimeError):
+                context.capital_message(e, e["topics"])
+
+    def test_date_speaker_and_source_guards(self):
+        for url, raw in (
+            (context.CAPITAL_SEED, self.near_body.replace("December 1", "November 30")),
+            (context.CAPITAL_SEED, self.near_body.replace("Michelle W. Bowman", "Michael S. Barr")),
+            (context.CAPITAL_SEED.replace("www.federalreserve.gov", "example.org"), self.near_body),
+        ):
+            with self.assertRaises((ValueError, RuntimeError)):
+                context.capital_event(url, raw)
+        for old in (
+            "We expect to finalize the stress testing framework shortly. Basel III implementation remains important.",
+            "We do not expect to finalize the Basel III proposal shortly.",
+            "Finalizing Basel III is important to provide certainty.",
+        ):
+            self.assertIsNone(context.capital_event(context.CAPITAL_SEED,
+                self.near_body.replace("Finally, we expect to finalize the Basel III proposal and the GSIB surcharge framework shortly.", old)))
+
+    def test_actual_final_release_and_false_positives(self):
+        e = context.capital_event(self.final_url, self.final_body)
+        self.assertEqual(e["stage"], "final")
+        self.assertEqual(e["topics"], {"basel", "gsib"})
+        self.assertEqual(e["effective"], ["July 1, 2027"])
+        self.assertIsNone(context.capital_event(self.final_url, self.final_body.replace(
+            "issues final rules on Basel III and G-SIB surcharge", "requests comment on proposed Basel III and G-SIB surcharge changes")))
+        unrelated = self.final_body.replace(
+            "issues final rules on Basel III and G-SIB surcharge", "finalizes changes to annual stress testing").replace(
+            "issued final rules implementing Basel III and revising the G-SIB capital surcharge",
+            "issued final rules revising annual stress tests. We expect to finalize Basel III shortly")
+        self.assertIsNone(context.capital_event(self.final_url, unrelated))
+
+    def test_catalog_seed_and_host_validation(self):
+        xml = ('<rss><channel><item><title>Bowman on supervision and regulation</title><link>'
+               +context.CAPITAL_SEED+'</link></item><item><title>fake</title><link>'
+               +context.CAPITAL_SEED.replace("www.federalreserve.gov","example.org")+
+               '</link></item></channel></rss>')
+        self.assertEqual(context.capital_links(xml, True), {context.CAPITAL_SEED})
+        with self.assertRaises(RuntimeError):
+            context.capital_links("<rss><channel/></rss>", True)
+        with patch.object(context, "fetch", side_effect=TimeoutError):
+            urls, groups, problems = context.capital_catalog(context.CAPITAL_START)
+        self.assertEqual(urls, [context.CAPITAL_SEED])
+        self.assertEqual(groups, set())
+        self.assertTrue(problems)
+
+    def test_delivery_stage_dedup_and_uncertainty(self):
+        import copy, hashlib
+        state = {"version":1, "sent":{}, "pending":{}}
+        e = context.capital_event(context.CAPITAL_SEED, self.near_body)
+        verified = {"message_id": 71, "recipient_verified": True,
+                    "recipient_id_hash": hashlib.sha256(b"-100").hexdigest()}
+        def tx(change):
+            return change(state)[1]
+        def reader():
+            return "test", copy.deepcopy(state)
+        def accepted(message, recipient):
+            self.assertEqual(recipient, -100)
+            self.assertEqual(len(state["pending"]), 1)
+            self.assertFalse(state["sent"])
+            return verified
+        with (patch.object(context, "capital_remote", side_effect=reader),
+              patch.object(context, "capital_tx", side_effect=tx),
+              patch.object(context, "capital_message", return_value="verified"),
+              patch.object(context, "capital_recipient", return_value=-100),
+              patch.object(context, "capital_send", side_effect=accepted) as send):
+            first = context.capital_deliver(e)
+            self.assertEqual(first["message_id"], 71)
+            self.assertIsNone(context.capital_deliver(e))
+            self.assertEqual(send.call_count, 1)
+            self.assertFalse(state["pending"])
+            self.assertEqual(context.capital_covered(state, "near_final"), {"basel","gsib"})
+            self.assertFalse(context.capital_covered(state, "final"))
+            final = context.capital_event(self.final_url, self.final_body)
+            send.side_effect = TimeoutError("ambiguous")
+            with self.assertRaises(TimeoutError):
+                context.capital_deliver(final)
+            self.assertIsNone(context.capital_deliver(final))
+            self.assertEqual(send.call_count, 2)
+            self.assertEqual(next(iter(state["pending"].values()))["status"], "delivery_uncertain")
+            self.assertEqual(len(state["sent"]), 1)
+
+    def test_durable_git_journal_preserves_other_paths(self):
+        import os, subprocess
+        def git(cwd, *args):
+            return subprocess.check_output(["git", *args], cwd=cwd,
+                stderr=subprocess.DEVNULL, text=True).strip()
+        with tempfile.TemporaryDirectory() as p:
+            root = Path(p); origin = root/"origin.git"; work = root/"work"
+            git(root, "init", "--bare", str(origin))
+            git(root, "init", "-b", "main", str(work))
+            git(work, "config", "user.name", "Regression")
+            git(work, "config", "user.email", "regression@example.invalid")
+            (work/"keep.txt").write_text("preserved")
+            git(work, "add", "keep.txt")
+            git(work, "commit", "-m", "initial")
+            git(work, "remote", "add", "origin", str(origin))
+            git(work, "push", "-u", "origin", "main")
+            current = Path.cwd()
+            try:
+                os.chdir(work)
+                (work/"keep.txt").write_text("local dirty, do not overwrite")
+                def set_lock(s):
+                    s["pending"]["test"] = {"status":"inflight"}
+                    return True, True
+                self.assertTrue(context.capital_tx(set_lock))
+                _, state = context.capital_remote()
+                self.assertEqual(state["pending"]["test"]["status"], "inflight")
+                self.assertEqual(git(work, "show", "origin/main:keep.txt"), "preserved")
+                self.assertEqual((work/"keep.txt").read_text(), "local dirty, do not overwrite")
+                self.assertEqual(git(work, "diff", "--cached", "--name-only"), "")
+            finally:
+                os.chdir(current)
+
+
 if __name__ == "__main__":
     unittest.main()
