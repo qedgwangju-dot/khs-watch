@@ -1,8 +1,8 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Nov 30, 2026",
-  "source_hash": "821856b86060deff7a72dd74ab81767756fbb54a3f018d0b61a1340af3ce8d49",
+  "dataset_updated": "Dec 01, 2026",
+  "source_hash": "9330fbe954828dc6bc8b6f69c7ecc0b33ee05cef3a2b2281695d5f2524e6e981",
   "snapshot_hash": "457f5f6bcf6bf478542fe69c09e5b5b1f617fc22a7d311a53cdb6de494f9974b",
   "projects": [
     {
@@ -457,10 +457,10 @@
   ],
   "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-01T03:15:50+00:00",
+  "updated_at_utc": "2026-12-01T07:25:49+00:00",
   "dataset_dates": {
-    "metadata": "Nov 30, 2026",
-    "timeline": "Nov 30, 2026"
+    "metadata": "Dec 01, 2026",
+    "timeline": "Dec 01, 2026"
   },
   "alert_reference_projects": [
     {
@@ -920,5 +920,5 @@
     "Google Fort Wayne (IN) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
   ],
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-12-01T03:15:50+00:00"
+  "last_checked_at_utc": "2026-12-01T07:25:49+00:00"
 }
