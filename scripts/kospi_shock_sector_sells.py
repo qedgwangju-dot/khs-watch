@@ -12,6 +12,7 @@ import html
 import json
 import math
 import os
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -24,6 +25,28 @@ from kospi_shock_enrichment import _display_name
 from market_investors import actor_label
 
 ACTORS = ("외국인", "기관", "개인", "투신", "금융투자")
+_NUMBER_AFTER_COLON = re.compile(rb'\s*:\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*[,}]')
+
+
+def _history_key(raw: bytes) -> tuple[dict[str, Any], float] | None:
+    """Read the small collector header; fully validate selected JSON later.
+
+    The collector emits the request after market/code and appends received_ts
+    after the response. Nonstandard or malformed records use the full parser.
+    """
+    marker = raw.find(b'"request"')
+    last_time = raw.rfind(b'"received_ts"')
+    if marker < 0 or last_time < 0:
+        return None
+    try:
+        header = json.loads(raw[:marker].rstrip().removesuffix(b',') + b'}')
+        match = _NUMBER_AFTER_COLON.match(raw, last_time + len(b'"received_ts"'))
+        received = _number(match.group(1).decode('ascii')) if match else None
+        if not isinstance(header, dict) or received is None:
+            return None
+        return header, received
+    except (UnicodeError, ValueError):
+        return None
 
 
 def _ubm_context(actor: str, market: str, grouped: dict, tainted: dict,
@@ -83,7 +106,16 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
         return hold("사건 시각 확인 불가")
 
     journal = path or Path(os.getenv("KOSPI_INDUSTRY_FLOW_PATH", "out/kospi_industry_flow.jsonl"))
-    latest: dict[str, dict[str, Any]] = {}
+    # Keep only raw latest snapshots per sector. Parsing every historical
+    # t1621 response would repeatedly decode megabytes of superseded rows.
+    latest_raw: dict[str, dict[str, Any]] = {}
+
+    def remember(code: str, received: float, raw: bytes) -> None:
+        old = latest_raw.get(code)
+        if old is None or received > old["received"]:
+            latest_raw[code] = {"received": received, "raw": raw, "conflict": False}
+        elif received == old["received"] and raw != old["raw"]:
+            old["conflict"] = True
     expected: set[str] | None = None
     expected_ts = -1.0
     expected_ubm: set[str] | None = None
@@ -97,6 +129,16 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
                 if not raw.endswith(b"\n"):  # The writer can still be appending.
                     invalid += 1
                     continue
+                if b'"industry_history_snapshot"' in raw:
+                    key = _history_key(raw)
+                    if key is not None:
+                        head, received = key
+                        if (head.get("record_type") == "industry_history_snapshot"
+                                and head.get("source_tr") == "t1621" and head.get("market") == market
+                                and received <= end
+                                and dt.datetime.fromtimestamp(received, KST).date() == day):
+                            remember(str(head.get("upcode") or ""), received, raw)
+                        continue
                 try:
                     row = json.loads(raw)
                 except (ValueError, UnicodeError):
@@ -109,21 +151,16 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
                         continue
                     code = str(row.get("upcode") or "")
                     received = _number(row.get("received_ts"))
-                    if (received is None or received > time.time()
+                    if (received is None or received > end
                             or dt.datetime.fromtimestamp(received, KST).date() != day
                             or not _industry(code, _display_name(row.get("industry")), market)):
                         continue
-                    if code not in latest or received > float(latest[code]["received_ts"]):
-                        latest[code] = row
-                    elif received == float(latest[code]["received_ts"]) and row != latest[code]:
-                        # Do not choose an arbitrary response when equal receipt
-                        # timestamps contain different source payloads.
-                        latest[code] = {**row, "status": "conflicting_same_receipt"}
+                    remember(code, received, raw)
                 elif row.get("record_type") == "subscription_coverage" and row.get("source_tr") == "UBM":
                     if row.get("market") != market:
                         continue
                     stamp, items = _number(row.get("ts")), row.get("expected")
-                    if (stamp is not None and opening - 3600 <= stamp <= time.time()
+                    if (stamp is not None and opening - 3600 <= stamp <= end
                             and stamp >= expected_ts and isinstance(items, list)
                             and dt.datetime.fromtimestamp(stamp, KST).date() == day):
                         expected = {str(x.get("code")) for x in items if isinstance(x, dict)
@@ -157,10 +194,33 @@ def shock_sector_context(start_ts: float, end_ts: float, *, market: str,
     except (OSError, ValueError, OverflowError):
         return hold("업종 원자료 파일 없음 또는 읽기 실패")
 
+    latest: list[dict[str, Any]] = []
+    for code, item in latest_raw.items():
+        try:
+            row = json.loads(item["raw"])
+        except (ValueError, UnicodeError):
+            invalid += 1
+            continue
+        if (not isinstance(row, dict) or row.get("record_type") != "industry_history_snapshot"
+                or row.get("source_tr") != "t1621" or row.get("market") != market
+                or str(row.get("upcode") or "") != code or _number(row.get("received_ts")) != item["received"]
+                or not _industry(code, _display_name(row.get("industry")), market)):
+            continue
+        if item["conflict"]:
+            row = {**row, "status": "conflicting_same_receipt"}
+        latest.append(row)
     block["invalid_journal_lines"] = invalid
     for investor in ACTORS:
-        data = _native_history_context({"market": market, "investor": investor}, list(latest.values()),
+        data = _native_history_context({"market": market, "investor": investor}, latest,
                                        expected, start, end, opening)
+        # A dated bar cannot have been observed before its own source clock.
+        # Use the incident-time snapshot so later rolling histories cannot
+        # erase the beginning of a long-completed event.
+        data["rows"] = [row for row in data["rows"]
+                        if row["start"]["source_ts"] <= (_number(row["start"]["received_ts"]) or 0)
+                        and row["end"]["source_ts"] <= (_number(row["end"]["received_ts"]) or 0)]
+        data["covered_industries"] = len(data["rows"])
+        data["coverage_complete"] = bool(expected and {r["code"] for r in data["rows"]} == expected)
         ubm = _ubm_context(investor, market, grouped, tainted, expected_ubm, start, end)
         if ubm["covered_industries"] > data["covered_industries"]:
             data = ubm

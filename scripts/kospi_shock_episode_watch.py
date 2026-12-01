@@ -26,6 +26,7 @@ import requests
 
 from kospi_shock_enrichment import build_enrichment, build_kosdaq_enrichment
 from kosdaq_surge_industries import industry_buy_context, industry_context_lines
+# Shock-sector history is selected as of the incident boundary, even at close.
 from kospi_shock_sector_sells import shock_sector_context, shock_sector_lines
 from krx_session_calendar import session_state
 from market_flow_channels import (
