@@ -173,6 +173,6 @@ def test_news_same_week_conflict_withheld():
     urls=[("https://hedgeweek.com/a",DEC,""),("https://en.infomaxai.com/b",DEC,"")]
     def read(url,timeout=9):
         return url,"<article>"+(HEDGE_A if "hedgeweek" in url else
-                              HEDGE_B.replace("0.7 standard deviations","0.9 standard deviations"))+"</article>"
+                              HEDGE_B.replace("0.7","0.9"))+"</article>"
     result,_=cta.collect_flow_news(today=DEC,discovery=lambda:urls,reader=read)
     assert result==[]
