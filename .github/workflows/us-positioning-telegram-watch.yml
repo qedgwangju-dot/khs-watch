@@ -138,9 +138,9 @@ jobs:
         if: steps.delivery_guard.outputs.blocked != 'true'
         run: python -m pip install --disable-pip-version-check --quiet requests beautifulsoup4 pandas lxml playwright pytest "exchange_calendars>=4.5,<5"
 
-      - name: Validate US market session calendar
+      - name: Validate US positioning calendar and image delivery safeguards
         if: steps.delivery_guard.outputs.blocked != 'true'
-        run: python -m pytest -q tests/test_us_positioning_calendar.py
+        run: python -m pytest -q tests/test_us_positioning_calendar.py tests/test_us_positioning_album.py tests/test_us_positioning_telegram.py
 
       - name: Verify exact Telegram route
         if: steps.delivery_guard.outputs.blocked != 'true'
@@ -162,9 +162,9 @@ jobs:
       - name: Query positioning sources
         if: steps.delivery_guard.outputs.blocked != 'true'
         run: |
-          python -m py_compile scripts/us_positioning_watch.py scripts/us_positioning_calendar.py scripts/us_positioning_presentation.py scripts/us_positioning_delivery.py scripts/us_positioning_horizons.py scripts/us_positioning_context.py scripts/us_positioning_amounts.py scripts/us_positioning_fx.py scripts/us_positioning_telegram.py
+          python -m py_compile scripts/us_positioning_watch.py scripts/us_positioning_calendar.py scripts/us_positioning_presentation.py scripts/us_positioning_delivery.py scripts/us_positioning_horizons.py scripts/us_positioning_context.py scripts/us_positioning_amounts.py scripts/us_positioning_fx.py scripts/us_positioning_telegram.py scripts/us_positioning_album.py
           for attempt in 1 2 3; do
-            rm -f out/us_positioning_alert.html out/us_positioning_alert.png out/us_positioning_status.md out/us_positioning_pending_state.json out/us_positioning_telegram_confirmed.json out/us_positioning_telegram_attempt.json out/us_positioning_telegram_rejected.json out/us_positioning_telegram_unconfirmed.json
+            rm -f out/us_positioning_alert.html out/us_positioning_alert.png out/us_positioning_alert-page-*.png out/us_positioning_status.md out/us_positioning_pending_state.json out/us_positioning_telegram_confirmed.json out/us_positioning_telegram_attempt.json out/us_positioning_telegram_rejected.json out/us_positioning_telegram_unconfirmed.json
             if python scripts/us_positioning_watch.py; then
               cat out/us_positioning_status.md >> "$GITHUB_STEP_SUMMARY"
               exit 0
@@ -256,12 +256,12 @@ jobs:
 
       - name: Render Telegram report image
         if: github.event_name != 'push' && steps.delivery_guard.outputs.blocked != 'true' && hashFiles('out/us_positioning_alert.html') != ''
-        run: python scripts/us_positioning_telegram.py render --alert out/us_positioning_alert.html --image out/us_positioning_alert.png | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python scripts/us_positioning_album.py render --alert out/us_positioning_alert.html --image out/us_positioning_alert.png | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Persist Telegram photo attempt guard before sending
         if: github.event_name != 'push' && steps.delivery_guard.outputs.blocked != 'true' && hashFiles('out/us_positioning_alert.html') != '' && hashFiles('out/us_positioning_alert.png') != ''
         run: |
-          python scripts/us_positioning_telegram.py prepare-attempt \
+          python scripts/us_positioning_album.py prepare-attempt \
             --alert out/us_positioning_alert.html \
             --image out/us_positioning_alert.png \
             --guard data/us_positioning_delivery_guard.json \
@@ -304,7 +304,7 @@ jobs:
 
       - name: Send Telegram report image
         if: github.event_name != 'push' && steps.delivery_guard.outputs.blocked != 'true' && hashFiles('out/us_positioning_alert.html') != '' && hashFiles('out/us_positioning_alert.png') != ''
-        run: python scripts/us_positioning_telegram.py send-photo --alert out/us_positioning_alert.html --image out/us_positioning_alert.png --guard data/us_positioning_delivery_guard.json --receipt out/us_positioning_telegram_confirmed.json --rejection out/us_positioning_telegram_rejected.json --unconfirmed out/us_positioning_telegram_unconfirmed.json
+        run: python scripts/us_positioning_album.py send --alert out/us_positioning_alert.html --image out/us_positioning_alert.png --guard data/us_positioning_delivery_guard.json --receipt out/us_positioning_telegram_confirmed.json --rejection out/us_positioning_telegram_rejected.json --unconfirmed out/us_positioning_telegram_unconfirmed.json
 
       - name: Record Telegram photo rejection as safe to retry
         if: always() && github.event_name != 'push' && steps.delivery_guard.outputs.blocked != 'true' && hashFiles('out/us_positioning_telegram_rejected.json') != ''
@@ -353,10 +353,10 @@ jobs:
                   raise RuntimeError("US positioning image or Telegram photo receipt is missing; state will not advance")
               import json, subprocess
               receipt_data=json.loads(receipt.read_text(encoding="utf-8"))
-              if receipt_data.get("delivery_method")!="sendPhoto":
-                  raise RuntimeError("Telegram receipt is not for sendPhoto; state will not advance")
+              if receipt_data.get("delivery_method")!="sendMediaGroup":
+                  raise RuntimeError("Telegram receipt is not for the complete photo album; state will not advance")
               subprocess.run([
-                  "python","scripts/us_positioning_telegram.py","confirm-guard",
+                  "python","scripts/us_positioning_album.py","confirm-guard",
                   "--guard",str(guard),"--receipt",str(receipt),
               ],check=True)
               confirmed.write_text(json.dumps(receipt_data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
@@ -409,6 +409,7 @@ jobs:
             out/us_positioning_status.md
             out/us_positioning_alert.html
             out/us_positioning_alert.png
+            out/us_positioning_alert-page-*.png
             out/us_positioning_detail.html
             out/us_positioning_pending_state.json
             out/us_positioning_telegram_confirmed.json

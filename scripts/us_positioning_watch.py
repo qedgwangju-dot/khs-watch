@@ -608,6 +608,26 @@ def _parse_cftc_live():
     # Slice only enough of the report to cover NASDAQ-100 positions and changes.
     block = plain[start : start + 7000]
 
+    # The official consolidated table states its own normalized contract unit.
+    # Keep this evidence outside the fingerprinted metrics: recognizing the
+    # unit must not itself manufacture a new positioning event.
+    spec_header = re.search(
+        r"NASDAQ-100 Consolidated[^\n]*\(\s*NASDAQ\s+100\s+INDEX\s+X\s+\$20\s*\)",
+        block, re.I,
+    )
+    spec_code = re.search(r"CFTC\s+Code\s*#\s*20974\+", block, re.I)
+    consolidated_spec = (
+        {
+            "status": "verified",
+            "period": period,
+            "cftc_code": "20974+",
+            "multiplier_usd_per_point": "20",
+            "source_url": CFTC,
+            "source_header": spec_header.group(0),
+        }
+        if spec_header and spec_code else {}
+    )
+
     oi_m = re.search(r"Open Interest is\s+([\d,]+)", block, re.I)
     if not oi_m:
         raise RuntimeError("NASDAQ-100 CFTC open interest not found")
@@ -672,6 +692,7 @@ def _parse_cftc_live():
         **core,
         "url": CFTC,
         "fingerprint": fp(core),
+        "consolidated_spec": consolidated_spec,
         "nq_mini": nq_mini,
         "history_3y": history_3y,
     }

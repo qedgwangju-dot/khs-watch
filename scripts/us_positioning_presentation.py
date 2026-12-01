@@ -7,6 +7,7 @@ are separate observations. This module performs no collection, sending or I/O.
 from datetime import datetime
 from html import escape
 from math import isfinite
+import re
 
 from us_positioning_horizons import verified_price_return, verified_position_change
 from us_positioning_context import checked_path, checked_composition, checked_options, breadth_comparison, checked_returns
@@ -14,7 +15,7 @@ from us_positioning_amounts import checked_turnover, checked_turnover_comparison
 from us_positioning_fx import checked_fx
 
 PRESENTATION_VERSION = "us-positioning-telegram-image-20261127-v1"
-BRIEF_MAX_CHARS = 3600
+BRIEF_MAX_CHARS = 5200
 
 
 def number(value):
@@ -54,6 +55,27 @@ def percent(value, digits=1, signed=False):
 def percentile(value):
     value = number(value)
     return f"{value:.0f}" if value is not None else "미확인"
+
+
+def turnover_session_note(previous_date, current_date):
+    """Flag shortened regular sessions without treating turnover as a flow."""
+    try:
+        import exchange_calendars as xcals
+        import pandas as pd
+        from us_positioning_calendar import NEW_YORK
+        calendar = xcals.get_calendar("XNYS")
+        shortened = []
+        for label, day in (("직전", previous_date), ("당일", current_date)):
+            day = date_value(day)
+            if day is None or not calendar.is_session(pd.Timestamp(day)):
+                raise ValueError("unverified session")
+            close = calendar.session_close(pd.Timestamp(day)).to_pydatetime().astimezone(NEW_YORK)
+            if (close.hour, close.minute) < (16, 0):
+                shortened.append(f"{label} {day.isoformat()} {close:%H:%M} ET")
+        return ("※ XNYS 정규장 조기 종료: " + " / ".join(shortened)
+                + " · 거래시간 차이에 유의. 거래대금에는 장외·TRF가 포함됩니다.") if shortened else None
+    except Exception:
+        return "※ XNYS 정규장 시간 확인 불가 · 거래시간 차이 비교 보류."
 
 
 def price_direction(sox):
@@ -277,6 +299,9 @@ def turnover_lines(amounts, end, detail=False):
     money = lambda amount,signed=False: money_pair(amount,fx,end,signed)
     lines.append(f"• {value['end_date']} 당일 <b>{money(value['daily_usd'])}</b>")
     lines.append(f"• 전일 대비 {money(value['change_usd'],True)} ({float(value['change_pct']):+.2f}%)")
+    session_note = turnover_session_note(value['previous_date'], end.isoformat())
+    if session_note:
+        lines.append(session_note)
     comparison = checked_turnover_comparisons(amounts.get('turnover_comparisons'), end, value)
     lines.append('<b>기간 방향 · 일평균, 직전 같은 기간 → 최근 기간</b>')
     for key,label in (("5d","5거래일"),("1m","1개월"),("3m","3개월")):
@@ -314,6 +339,62 @@ def reference_amount_line(contracts, amounts, report):
         return None
     value=notional(abs(contracts),amounts.get("nq_reference"),report) if report else None
     return money_pair(value,amounts.get("nq_fx"),report) if value is not None else None
+
+
+def consolidated_spec_verified(cftc, report):
+    """Use the report's own normalized unit; never infer it from a ticker."""
+    spec = (cftc or {}).get("consolidated_spec") or {}
+    return (
+        report is not None
+        and spec.get("status") == "verified"
+        and date_value(spec.get("period")) == report
+        and spec.get("cftc_code") == "20974+"
+        and str(spec.get("multiplier_usd_per_point")) == "20"
+        and spec.get("source_url") == "https://www.cftc.gov/dea/futures/financial_lf.htm"
+        and bool(re.fullmatch(
+            r"NASDAQ-100 Consolidated[^\n]*\(\s*NASDAQ\s+100\s+INDEX\s+X\s+\$20\s*\)",
+            str(spec.get("source_header") or ""), re.I,
+        ))
+    )
+
+
+def notional_suffix(contracts, amounts, report, *, contract_verified):
+    """A same-date index-close estimate, explicitly separate from cash flow."""
+    if number(contracts) is None or not contract_verified:
+        return " (참고 명목액 확인 불가)"
+    value = reference_amount_line(contracts, amounts, report)
+    if not value:
+        return " (참고 명목액 확인 불가)"
+    value = value.replace("원화 환산 보류: 해당일 ECOS 미확인", "원화 환산 확인 불가")
+    return f" (참고 명목 {value})"
+
+
+def position_with_notional(contracts, amounts, report, *, contract_verified):
+    return position_level(contracts) + notional_suffix(
+        contracts, amounts, report, contract_verified=contract_verified
+    )
+
+
+def movement_with_notional(net, change, amounts, report, *, contract_verified):
+    movement = position_movement(net, change)
+    return re.sub(
+        r"([\d,]+)계약",
+        lambda match: match.group(0) + notional_suffix(
+            int(match.group(1).replace(",", "")), amounts, report,
+            contract_verified=contract_verified,
+        ),
+        movement,
+    )
+
+
+def holding_with_notional(label, change, amounts, report):
+    value = number(change)
+    if value is None or int(value) != value:
+        return f"{label} 보유 변화 미확인"
+    if value == 0:
+        return f"{label} 보유 변화 없음"
+    suffix = notional_suffix(abs(value), amounts, report, contract_verified=True)
+    return f"{label} {integer(abs(value))}계약{suffix} {'증가' if value > 0 else '감소'}"
 
 
 def reference_amount_detail(cftc, amounts, report):
@@ -614,15 +695,21 @@ def _at_a_glance(cftc, cboe, sox, context):
     lines = [f"• 반도체(SOX): {price} | "+' | '.join(f"{d}D {percent(sm.get(f'd{d}_pct'),2,True) if confirmed else '확인 대기'}" for d in (1,3,5))]
     report = date_value((cftc or {}).get("period"))
     cm = (cftc or {}).get("metrics", {})
+    amounts = context.get("amounts", {})
+    consolidated_verified = consolidated_spec_verified(cftc, report)
     for prefix,label in (('asset','기관'),('lev','헤지펀드성')):
         net,change=cm.get(prefix+'_net'),cm.get(prefix+'_net_wow')
-        lines.append(f"• 통합 {label}: {position_level(net)} | 주간 순포지션 변화 {integer(change,True)}계약 · {position_change(net,change)}")
+        level = position_with_notional(net, amounts, report, contract_verified=consolidated_verified)
+        delta = notional_suffix(change, amounts, report, contract_verified=consolidated_verified)
+        lines.append(f"• 통합 {label}: {level} | 주간 순포지션 변화 {integer(change,True)}계약{delta} · {position_change(net,change)}")
     window = (cftc or {}).get("history_3y", {}).get("week_window")
     parts = checked_composition(window, "leveraged_funds", report) if report else None
     if parts:
         base = date_value(window.get("base_date"))
         comparison = "1주 전 대비" if base and (report - base).days == 7 else f"직전 관측({window['base_date']}) 대비"
-        lines.append(f"• NQ E-mini: {position_level(parts['end_net'])} · {comparison} {position_movement(parts['end_net'], parts['net_change'])}")
+        level = position_with_notional(parts['end_net'], amounts, report, contract_verified=True)
+        movement = movement_with_notional(parts['end_net'], parts['net_change'], amounts, report, contract_verified=True)
+        lines.append(f"• NQ E-mini: {level} · {comparison} {movement}")
     else:
         lines.append("• NQ E-mini: 현재·주간 변화 확인 대기")
     hist=(cftc or {}).get('history_3y',{})
@@ -706,8 +793,11 @@ def render_alert(cftc, cboe, sox, updates, results, errors=(), event_label="신�
     history = (cftc or {}).get("history_3y", {})
     amounts=context.get("amounts",{})
     reference=checked_reference(amounts.get("nq_reference"),report) if report else None
+    consolidated_verified = consolidated_spec_verified(cftc, report)
+    asset_level = position_with_notional(cm.get('asset_net'), amounts, report, contract_verified=consolidated_verified)
+    lev_level = position_with_notional(cm.get('lev_net'), amounts, report, contract_verified=consolidated_verified)
     body += ["", f"<b>③ 선물 | {date_label(cftc)} 주간 · 계약</b>",
-             f"• 나스닥100 통합: 기관 {position_level(cm.get('asset_net'))} / 헤지펀드성 {position_level(cm.get('lev_net'))}",
+             f"• 나스닥100 통합: 기관 {asset_level} / 헤지펀드성 {lev_level}",
              "<b>NQ E-mini 헤지펀드성 · 통합과 별도 집계</b>"]
     for label, window in (("1주", history.get("week_window")), ("1개월", history.get("month_windows", {}).get("1m")), ("3개월", history.get("month_windows", {}).get("3m"))):
         parts = checked_composition(window, "leveraged_funds", report) if report else None
@@ -715,23 +805,24 @@ def render_alert(cftc, cboe, sox, updates, results, errors=(), event_label="신�
             body.append(f"• {label} 롱·숏 변화: 확인 대기")
             continue
         if label == "1주":
-            estimated=reference_amount_line(parts['end_net'],amounts,report)
-            body.append(f"• 현재 <b>{position_level(parts['end_net'])}</b>" + (f" · 참고 {estimated}" if estimated else ""))
+            body.append(f"• 현재 <b>{position_with_notional(parts['end_net'], amounts, report, contract_verified=True)}</b>")
             base = date_value(window.get("base_date"))
             comparison = "1주 전 대비" if base and (report - base).days == 7 else f"직전 관측 대비({window['base_date']})"
         else:
             comparison = f"{label} 비교"
-        body.append(f"• {comparison}: <b>{position_movement(parts['end_net'],parts['net_change'])}</b> · " + holding_change("롱",parts["long_change"]) + " / " + holding_change("숏",parts["short_change"]))
-        estimated=reference_amount_line(parts['net_change'],amounts,report)
-        if estimated:
-            body.append("  계약 수 변화의 동일가격 환산: " + estimated)
+        movement = movement_with_notional(parts['end_net'], parts['net_change'], amounts, report, contract_verified=True)
+        body.append(f"• {comparison}: <b>{movement}</b> · " + holding_with_notional("롱",parts["long_change"],amounts,report) + " / " + holding_with_notional("숏",parts["short_change"],amounts,report))
     if reference is None:
         label=report.isoformat() if report else "주간 기준일"
         body.append(f"• 참고 명목금액: 환산 보류 · {label} NDX 종가 누락·불일치")
     else:
         rate=checked_fx(amounts.get("nq_fx"),report)
         multiplier=money_pair(20,amounts.get("nq_fx"),report)
-        body.append(f"※ 참고금액: {reference['date']} NDX 종가×{multiplier}/pt, ECOS {rate['date'] if rate else '환율 미확인'}. 거래대금·증거금 아님.")
+        fx_note=(f"ECOS {rate['date']} 1달러={float(rate['krw_per_usd']):,.2f}원"
+                 if rate else "원화 환산 확인 불가")
+        consolidated_note=("통합: CFTC 20974+ 지수×20달러 기준"
+                           if consolidated_verified else "통합 상품 단위 확인 보류")
+        body.append(f"※ 참고 명목액: {reference['date']} 현물 NDX 종가 {reference['primary_close']:,.2f}pt × {multiplier}/pt × 계약 수; {fx_note}. {consolidated_note}. 실제 현금흐름·손익·증거금 아님.")
     if report and end:
         lag = (end - report).days
         body.append(f"※ 가격보다 {lag}일 이전 자료. 보유량 변화이며 주문·청산 목적 미확인." if lag > 0 else "※ 주간 보유량 변화이며 현재 매매·주문·청산 목적 미확인.")
