@@ -1,6 +1,8 @@
 {
-  "pending": {
+  "pending": {},
+  "sent": {
     "bank_capital:20260319:near_final:basel+gsib": {
+      "confirmed_at_utc": "2026-12-01T15:18:35.871511+00:00",
       "context_topics": [
         "exam_cycle",
         "stress",
@@ -13,16 +15,18 @@
       ],
       "date": "2026-12-01",
       "lock_id": "550e360cbf6e442a9f743b42bbf38799",
+      "message_id": 163,
+      "recipient_id_hash": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
+      "recipient_verified": true,
       "source": "https://www.federalreserve.gov/newsevents/testimony/bowman20261201a.htm",
       "stage": "near_final",
       "started_at_utc": "2026-12-01T15:18:32.635104+00:00",
-      "status": "inflight",
+      "status": "confirmed",
       "topics": [
         "basel",
         "gsib"
       ]
     }
   },
-  "sent": {},
   "version": 1
 }
