@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 142
+VERSION = 143
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3958,6 +3958,15 @@ def headline_publicity_only(title: str) -> bool:
     ))
 
 
+def conflict_personal_account(title: str) -> bool:
+    """Distinguish personal war coverage from a new economic or policy decision."""
+    participant = r"병사|군인|참전용사|드론병|조종사|피란민|피난민|생존자|전선|러군|우크라|soldiers?|veterans?|refugees?|survivors?|frontline"
+    recollection = r"못\s*잊|잊지\s*못|회고|회상|그날의\s*기억|트라우마|심리.{0,5}상처|recalls?|memoir|haunt(?:s|ed)?|cannot forget|can't forget"
+    economic_topic = r"유가|원유|가스\s*공급|수출\s*(?:규제|금지)|제재|국방\s*예산|조달\s*계약|항만\s*폐쇄|정유\s*시설|휴전\s*(?:합의|협상)|sanctions?|oil price|gas suppl|port closure|budget|procurement|ceasefire"
+    return bool(re.search(participant, title, re.I) and re.search(recollection, title, re.I)
+                and not re.search(economic_topic, title, re.I))
+
+
 def verified_packet_event_key(title: str, body: str, published: str) -> str:
     day = published[:10]
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
@@ -6441,6 +6450,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
         return result
+    if conflict_personal_account(title):
+        result.update(disposition="exclude", priority=0, reason="personal_conflict_recollection_without_market_change")
+        return result
     if headline_publicity_only(title):
         result.update(disposition="exclude", priority=0, reason="headline_publicity_without_market_action")
         return result
@@ -7561,6 +7573,13 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
                 continue
             if kind == "energy_geopolitics_or_supply_risk" and not ECONOMIC_GEOPOLITICS.search(sentence) and not re.search(r"브렌트|\bbrent\b|\bwti\b", sentence, re.I):
                 continue
+            if (kind == "energy_geopolitics_or_supply_risk" and re.match(r"20\d{2}", published or "")
+                    and re.search(r"병사|전선|군인|참전|soldier|frontline|veteran", sentence, re.I)):
+                # Publication today does not make a past conflict incident a new supply shock.
+                years = re.findall(r"(?<!\d)(20\d{2})(?:년|\b)", sentence)
+                if (years and all(int(y) < int(published[:4]) for y in years)
+                        and not re.search(r"이후\s*처음|이래|대비|만에|올해|오늘|현재|재개|처음으로|first since|today|this year|resum", sentence, re.I)):
+                    continue
             if kind == "economic_restriction_response" and not re.search(r"환율|필수\s*물자|수출|수입|결제|외환", body):
                 continue
             if kind == "climate_operational_damage" and not re.search(

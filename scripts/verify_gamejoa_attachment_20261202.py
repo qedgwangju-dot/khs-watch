@@ -60,6 +60,14 @@ assert not market.headline_publicity_only("CEO의 투자 후회 이후 자사주
 assert market.headline_publicity_only("제조사 대표, 산업인의 날 동탑산업훈장")
 assert market.headline_publicity_only("방송 신기술 시상식에 3억원 후원")
 assert not market.headline_publicity_only("방송 신기술 공급계약 체결, 시상식에 3억원 후원")
+war_title = "우크라 전선의 병사, 그 장면을 지금도 못 잊는다"
+war_history = "2023년 우크라이나 전선에 있던 병사는 당시 추가 공격 명령이 내려졌다고 전했다."
+assert market.assess(war_title, war_history, published="2026-12-01")["disposition"] == "exclude"
+assert market.conflict_personal_account("A frontline veteran recalls the war")
+assert not market.conflict_personal_account("우크라 병사의 회고와 별개로 정유 시설 가동 중단, 원유 공급 차질")
+assert not market.conflict_personal_account("미 정부, 원유 수출 제재 발표")
+old = market.assess("우크라이나 전선 추가 공격 보도", war_history, published="2026-12-01")
+assert all(e["kind"] != "energy_geopolitics_or_supply_risk" for e in old["evidence"])
 now = dt.datetime.fromisoformat("2026-11-28T17:00:00+09:00")
 def article(title, body, slug):
     return dict(news=title, source_title=title, source_body=body, body_verified=True,
