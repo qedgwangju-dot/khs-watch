@@ -15,7 +15,6 @@ from bs4 import BeautifulSoup
 from global_rates_watch import fetch_ust_curve_with_history
 from market_time_windows import format_monthly_rate_line, select_monthly_anchors
 from us_positioning_fx import collect_fx
-from treasury_positioning_image import render_image
 
 KST = ZoneInfo("Asia/Seoul")
 NY = ZoneInfo("America/New_York")
@@ -640,12 +639,15 @@ def send_telegram_photo(path, caption):
         raise RuntimeError("Telegram secrets missing")
     if len(caption)>1024:
         raise RuntimeError("Telegram image caption exceeds safe size")
-    with pathlib.Path(path).open("rb") as handle:
-        response=requests.post(
-            f"https://api.telegram.org/bot{token}/sendPhoto",
-            data={"chat_id":chat,"caption":caption,"parse_mode":"HTML"},
-            files={"photo":("treasury_positioning.png",handle,"image/png")},
-            timeout=(8,40))
+    try:
+        with pathlib.Path(path).open("rb") as handle:
+            response=requests.post(
+                f"https://api.telegram.org/bot{token}/sendPhoto",
+                data={"chat_id":chat,"caption":caption,"parse_mode":"HTML"},
+                files={"photo":("treasury_positioning.png",handle,"image/png")},
+                timeout=(8,40))
+    except requests.RequestException:
+        raise RuntimeError("Telegram photo response unavailable; do not retry blindly") from None
     # Avoid exposing the token-containing request URL in an exception.
     if response.status_code!=200:
         raise RuntimeError(f"Telegram sendPhoto HTTP {response.status_code}")
@@ -788,6 +790,8 @@ def main():
         },
     }
     OUT.joinpath("treasury_positioning_watch.txt").write_text(text + "\n", encoding="utf-8")
+    # Import the renderer only for this report, not for the separate JPM crossing watcher.
+    from treasury_positioning_image import render_image
     image_path=OUT/"treasury_positioning_watch.png"
     image_path.unlink(missing_ok=True)
     verification["image_report"]=render_image(verification,text,image_path)

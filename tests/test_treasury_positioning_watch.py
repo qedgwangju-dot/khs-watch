@@ -284,8 +284,13 @@ def test_photo_receipt_and_no_duplicate_request(monkeypatch,tmp_path):
 
 def test_photo_render_exact_rows_and_anchor_dates(tmp_path):
     import hashlib
+    # This shared suite also runs under the separate JPM threshold workflow.
+    # The dedicated photo-report workflow installs Pillow and Noto CJK.
+    pytest.importorskip("PIL")
     from PIL import Image
     import treasury_positioning_image as report
+    if not report.REGULAR.is_file() or not report.BOLD.is_file():
+        pytest.skip("Dedicated photo-report Korean font dependency not installed")
     from market_time_windows import select_monthly_anchors
     rows={}
     for i,label in enumerate(watch.CONTRACTS):
