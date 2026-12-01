@@ -249,7 +249,12 @@ class ProgramClose(unittest.TestCase):
                 self.assertNotIn("당일 누적 프로그램", ordinary)
                 self.assertIn("기존 사건 구간 수급", close)
                 self.assertIn("당일 누적 프로그램", close)
-                self.assertNotIn("확인 보류", close)
+                # An unrelated incident-sector section may correctly be held;
+                # this test verifies the program-close section itself.
+                program_lines = program.render(w.raw["program_close"][market], market, NOW)
+                self.assertNotIn("확인 보류", "\n".join(program_lines))
+                for program_line in program_lines:
+                    self.assertIn(program_line, close)
                 visible = re.sub("<[^>]+>", "", close)
                 self.assertLess(len(visible), 4096)
 

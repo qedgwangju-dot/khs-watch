@@ -311,7 +311,7 @@ class EventStateTests(unittest.TestCase):
         w.kosdaq_idx = deque([(now, 99.2)])
         w._kosdaq_trigger = lambda: (True, {"peak_ts": now-300, "peak": 100.0,
                                            "cur_ts": now, "cur": 99.2, "drop": -.8})
-        w.build_kosdaq_drop_alert = lambda *_a: "offline fixture"
+        w.build_kosdaq_drop_alert = lambda *_a, **_k: "offline fixture"
         w._record_delivery = lambda *_a, **_k: None
         with patch.object(watch, "telegram_send", return_value=123), \
              patch.object(watch, "receipt_for", return_value={"context": {"observed_drop": .5}}):
