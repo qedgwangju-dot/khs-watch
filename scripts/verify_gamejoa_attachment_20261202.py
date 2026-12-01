@@ -1,9 +1,14 @@
 """Offline tests: editorial coverage, source evidence, and event (not issuer) identity."""
 import json
+import datetime as dt
+import os
+import tempfile
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 
 import gamejoa_market_materiality as market
+import gamejoa_preopen_news_radar_telegram_runner as telegram
 from khs_article_detail import extract_article_detail
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +55,18 @@ assert market.assess(title, flow.replace("유입됐다고", "유입된다고 가
 assert market.assess(title, "")["disposition"] != "keep"
 assert market.assess("회장이 밝힌 투자 후회", flow)["disposition"] == "exclude"
 assert not market.headline_publicity_only("CEO의 투자 후회 이후 자사주 매입 결정")
+assert market.headline_publicity_only("제조사 대표, 산업인의 날 동탑산업훈장")
+assert market.headline_publicity_only("방송 신기술 시상식에 3억원 후원")
+assert not market.headline_publicity_only("방송 신기술 공급계약 체결, 시상식에 3억원 후원")
+now = dt.datetime.fromisoformat("2026-11-28T17:00:00+09:00")
+def article(title, body, slug):
+    return dict(news=title, source_title=title, source_body=body, body_verified=True,
+                published=now.isoformat(), telegram_core_fact=body, link="https://example.org/" + slug)
+with tempfile.TemporaryDirectory() as folder, patch.object(telegram, "SEEN_PATH", Path(folder) / "seen.json"), patch.dict(os.environ, {"RADAR_RUN_MODE": "live"}):
+    telegram.record_seen_alerts([article("SM, 하이업엔터 인수 발표", stake, "first")], now)
+    repeat = article("SM엔터, 하이업엔터 지분 인수", "SM엔터는 신주 인수 방식으로 100억원 규모의 하이업엔터 지분 74.6%를 취득한다고 1일 공시했다.", "second")
+    fresh, skipped = telegram.filter_previously_seen_alerts([repeat], now + dt.timedelta(hours=1), "live")
+    assert not fresh and len(skipped) == 1
 headline = "기관 자금 흐름 확인"
 panel = "기사 읽어주기 다시듣기<br>글자크기 설정 닫기. 다른 기사의 본문에도 동일하게 적용 됩니다.<br>프린트<br>URL 복사<br>"
 meta = f'<meta property="og:title" content="{headline}">'

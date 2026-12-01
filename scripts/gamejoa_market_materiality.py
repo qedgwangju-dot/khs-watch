@@ -3946,11 +3946,12 @@ def kiet_industry_outlook_identity(title: str, body: str, published: str) -> str
 
 def headline_publicity_only(title: str) -> bool:
     # Market numbers in a sidebar cannot turn the main story into an issuer action.
-    if re.search(r"공시|신규\s*수주|계약\s*체결|인수\s*결정|장내\s*매수|매입\s*결정|거래\s*정지|리콜", title):
+    if re.search(r"공시|신규\s*수주|계약\s*체결|인수\s*결정|장내\s*매수|매입\s*결정|거래\s*정지|리콜|유상증자|채권\s*발행|자금\s*조달|공급\s*계약", title):
         return False
     return bool(re.search(
         r"투자\s*(?:후회|무용담)|주가.{0,24}(?:책임감|심경|미안)|"
         r"회원사\s*[\d,]+(?:개|곳).{0,8}(?:돌파|넘)|(?:산업훈장|우수기업)\s*(?:수상|선정)|"
+        r"(?:금탑|은탑|동탑|철탑|석탑)산업훈장\s*$|(?:방송\s*신기술|결과보고회|시상식).{0,24}(?<![\d.,])[1-9]억\s*원\s*후원\s*$|"
         r"고배당주랩\s*눈길|(?:신차|신형.{0,12}|위장막).{0,12}포착|"
         r"증안펀드.{0,16}과거|증안펀드.{0,12}\d번\s*중\s*\d번",
         title,

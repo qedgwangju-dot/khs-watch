@@ -1027,8 +1027,8 @@
       "url": "https://www.etnews.com/20261130000137",
       "reason": "소규모 방송 후원",
       "source": "parser_matched",
-      "materiality": "keep",
-      "equity_gate": true
+      "materiality": "exclude",
+      "equity_gate": false
     },
     {
       "id": 91,
@@ -1193,8 +1193,8 @@
       "url": "https://www.newsis.com/view/NISX20261201_0003889873",
       "reason": "산업훈장 수상",
       "source": "parser_matched",
-      "materiality": "keep",
-      "equity_gate": true
+      "materiality": "exclude",
+      "equity_gate": false
     },
     {
       "id": 106,
