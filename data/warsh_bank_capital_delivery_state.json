@@ -1,0 +1,28 @@
+{
+  "pending": {
+    "bank_capital:20260319:near_final:basel+gsib": {
+      "context_topics": [
+        "exam_cycle",
+        "stress",
+        "asset_threshold",
+        "camels",
+        "reg_o",
+        "supervision",
+        "stablecoin_bank",
+        "tech_risk"
+      ],
+      "date": "2026-12-01",
+      "lock_id": "550e360cbf6e442a9f743b42bbf38799",
+      "source": "https://www.federalreserve.gov/newsevents/testimony/bowman20261201a.htm",
+      "stage": "near_final",
+      "started_at_utc": "2026-12-01T15:18:32.635104+00:00",
+      "status": "inflight",
+      "topics": [
+        "basel",
+        "gsib"
+      ]
+    }
+  },
+  "sent": {},
+  "version": 1
+}
