@@ -2303,6 +2303,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
             root=pathlib.Path(td)
             with patch.object(w,"load_state",return_value=old), \
                  patch.object(w,"_gpu_rental_report_probe",return_value=(report,"verified")) as probe, \
+                 patch.object(w,"_gpu_rental_supplement",return_value=({},"")), \
                  patch.object(w,"_export_pv_read",return_value=self._gpu_rental_index_fixture()), \
                  patch.object(w,"PENDING_PATH",root/"pending.json"), \
                  patch.object(w,"ALERT_PATH",root/"alert.txt"):
@@ -2330,6 +2331,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
             root=pathlib.Path(td)
             with patch.object(w,"load_state",return_value={}), \
                  patch.object(w,"_gpu_rental_report_probe",return_value=(None,"access_error:TimeoutError")), \
+                 patch.object(w,"_gpu_rental_supplement",return_value=({},"")), \
                  patch.object(w,"_export_pv_read",side_effect=TimeoutError), \
                  patch.object(w,"PENDING_PATH",root/"pending.json"), \
                  patch.object(w,"ALERT_PATH",root/"alert.txt"):
@@ -2343,6 +2345,56 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         self.assertIn("9.49달러(",converted)
         guard.validate_text(converted)
         self.assertLessEqual(len(converted.encode("utf-16-le"))//2,3900)
+
+
+    def test_gpu_rental_extra_facts_distinguish_participants_quotes_and_exposure(self):
+        body=("Haight Street Compute event: sellers accounted for 59% of participants and buyers 23%. "
+              "A provider got 8 to 10 offers for B200 B300 and Rubin, previously one or two offers per month. "
+              "Delivery for Rubin previously no earlier than July, now February. "
+              "Southeast Asian data centers accounted for 10% to 15% of Nvidia chip sales revenue, nearly half for Chinese end users. "
+              "SpaceX Anthropic Google contracts cancelable on 90 days notice after an initial commitment. "
+              "Greg Brockman November 18 said compute was severely underbuilt.")
+        f=w._gpu_rental_extra_facts(body)
+        self.assertEqual(f["haight_participants"]["other_pct_calculated"],18)
+        self.assertEqual(f["server_offer_frequency"]["recent_per_week"],[8,10])
+        self.assertEqual(f["rubin_delivery_offer"]["months_earlier"],5)
+        self.assertEqual(f["sea_chip_revenue_exposure"]["implied_total_chip_sales_pct"],[5,7.5])
+        self.assertEqual(f["spacex_contract_flexibility"]["notice_days"],90)
+        self.assertIn("demand_counterevidence",f)
+        self.assertNotIn("haight_participants",w._gpu_rental_extra_facts(body.replace("59%","159%")))
+        self.assertNotIn("haight_participants",w._gpu_rental_extra_facts("59% sellers 23% buyers"))
+
+    def test_gpu_rental_supplement_verifies_independent_contract_and_plan(self):
+        oracle=("Nov 4 Reuters: Oracle canceled a five-year deal with Tencent worth $7 billion, "
+                "access to 100,000 chips across Southeast Asia, Financial Times reported.")
+        auction=("Compute Exchange December 2, 2026 auction B200 B300, 12 months starting April 1, 2027, matched at a clearing price.")
+        self.assertTrue(w._gpu_rental_oracle_verified(oracle))
+        self.assertFalse(w._gpu_rental_oracle_verified(oracle.replace("Nov 4","Nov 24")))
+        self.assertTrue(w._gpu_rental_auction_verified(auction))
+        self.assertFalse(w._gpu_rental_auction_verified(auction.replace("April 1, 2027","April 1, 2028")))
+
+    def test_gpu_rental_supplement_only_new_facts_and_no_state_change_on_failure(self):
+        import datetime as dt
+        now=dt.datetime(2026,12,1,17,tzinfo=w.KST)
+        old={"report_event_id":w.GPU_RENTAL_REPORT_ID,
+             "index":{"settlement_date":"2026-11-30"},
+             "report":{"featherless_new_lease_discount_max_pct_reported":20}}
+        def read(url):
+            if url in w.GPU_RENTAL_SUPPLEMENT_URLS:
+                return "Haight Street Compute: sellers 59%, buyers 23%."
+            raise TimeoutError()
+        with patch.object(w,"_export_pv_read",side_effect=read):
+            events,body=w._gpu_rental_supplement(old,old,now)
+            self.assertEqual(set(events),{"haight_participants"})
+            self.assertIn(w.GPU_RENTAL_SUPPLEMENT_HEADER,body)
+            self.assertIn("참가자 비중",body)
+            self.assertNotIn("supplement_events",old)
+            saved={**old,"supplement_events":events}
+            again,body=w._gpu_rental_supplement(saved,saved,now)
+            self.assertEqual(again,events)
+            self.assertEqual(body,"")
+        with patch.object(w,"_export_pv_read",side_effect=TimeoutError()):
+            self.assertEqual(w._gpu_rental_supplement({}, {}, now),({},""))
 
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \

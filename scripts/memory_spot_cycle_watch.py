@@ -505,6 +505,7 @@ QUERIES = [
     ("en", '("server CPU" OR "server processor" OR EPYC) (memory OR DDR5 OR LPDDR OR SOCAMM OR ABF OR "agentic AI") (shipments OR forecast OR production OR shortage OR allocation)'),
     ("ko", '(GPU OR 엔비디아 OR AI 서버) (임대료 OR 임대가격 OR 납기 OR 유휴 용량 OR 주문 취소) (블랙웰 OR B200 OR B300 OR H200 OR 네오클라우드 OR 데이터센터)'),
     ("en", '(Nvidia OR Blackwell OR B200 OR B300 OR H200 OR "GPU servers") ("rental rates" OR "compute capacity" OR "server lead times" OR "order cancellations") (discount OR oversupply OR resale OR "remote access" OR utilization OR shortage)'),
+    ("en", '("Compute Exchange" OR "Haight Street Compute" OR "GPU auction" OR neocloud) (GPU OR B200 OR B300 OR "compute capacity") ("clearing price" OR "matched volume" OR "contract cancellation" OR "capacity resale" OR "contract renewal" OR buyers OR sellers)'),
 ]
 
 MEMORY_MARKERS = {
@@ -6907,6 +6908,15 @@ GPU_RENTAL_STATE_KEY = "gpu_rental_memory_watch"
 GPU_RENTAL_REPORT_ID = "gpu-rental-server-supply-20261130-information-v1"
 GPU_RENTAL_REPORT_HEADER = "<b>[GPU 임대료·서버 공급 — 메모리 수요 선행경보]</b>"
 GPU_RENTAL_INDEX_HEADER = "<b>[GPU 실제 임대 거래지수 — 모델별 수급 변화]</b>"
+GPU_RENTAL_SUPPLEMENT_HEADER = "<b>[GPU 수급 추가 경보 — 판매 제안·계약 취소·경매]</b>"
+GPU_RENTAL_SUPPLEMENT_URLS = (
+    "https://www.tradingview.com/news/binance_news%3A1f4a79a5a094b%3A0-nvidia-chip-demand-tested-as-server-inventories-build-and-rental-prices-fall/",
+    "https://www.bitget.com/news/detail/12560606220675",
+    "https://ec.ltn.com.tw/amp/article/breakingnews/5659014",
+)
+GPU_RENTAL_ORACLE_URL = "https://www.investing.com/news/stock-market-news/oracle-abandons-7-billion-tencent-ai-deal-under-trump-pressure-4997414"
+GPU_RENTAL_AUCTION_URL = "https://compute.exchange/blogs/how-the-gtc-dc-capacity-auction-works"
+GPU_RENTAL_FEATHERLESS_URL = "https://finance.yahoo.com/technology/ai/articles/cracks-reportedly-appear-nvidia-chip-222715186.html"
 GPU_RENTAL_ARTICLE_URL = "https://www.aitimes.com/news/articleView.html?idxno=217980"
 GPU_RENTAL_REPORT_URLS = (
     GPU_RENTAL_ARTICLE_URL,
@@ -6932,12 +6942,14 @@ def _gpu_rental_candidate(item: dict) -> bool:
                   "공급과잉", "공급 부족", "납기 단축", "가동률", "원격 접근"))
     infrastructure = any(x in low for x in ("server", "cloud", "data center", "compute", "blackwell",
                            "b200", "b300", "h200", "서버", "데이터센터", "클라우드", "컴퓨팅", "블랙웰"))
-    return bool(accelerator and rental_or_delivery and change and infrastructure)
+    auction_result = (accelerator and ("compute exchange" in low or "haight street compute" in low)
+                      and any(x in low for x in ("auction results", "auction closed", "cleared at", "matched volume", "matched nodes")))
+    return bool((accelerator and rental_or_delivery and change and infrastructure) or auction_result)
 
 
 def _gpu_rental_story(item: dict) -> bool:
     u = urllib.parse.urlparse(str(item.get("link") or ""))
-    for known in GPU_RENTAL_REPORT_URLS:
+    for known in GPU_RENTAL_REPORT_URLS + GPU_RENTAL_SUPPLEMENT_URLS + (GPU_RENTAL_FEATHERLESS_URL,):
         k = urllib.parse.urlparse(known)
         if (u.hostname == k.hostname and u.path.rstrip("/") == k.path.rstrip("/")
                 and (not k.query or urllib.parse.parse_qs(u.query).get("idxno") == ["217980"])):
@@ -7120,6 +7132,126 @@ def _gpu_rental_index_alert(old: dict,new: dict,reasons: list[str]) -> str:
     return "\n".join(lines)
 
 
+
+def _gpu_rental_extra_facts(raw: str) -> dict:
+    """Match source-specific claims; participant ratios are not capacity or fills."""
+    low = _cpu_text(raw).replace("–","-").replace("—","-").replace("~","-")
+    facts={}
+    if "haight street compute" in low and (
+        re.search(r"(?:sellers.{0,50}?(?<![\d.])59\s*%|(?<![\d.])59\s*%.{0,35}?sellers)",low)
+        and re.search(r"(?:buyers.{0,50}?(?<![\d.])23\s*%|(?<![\d.])23\s*%.{0,35}?buyers)",low)
+        or (re.search(r"(?<![\d.])59\s*%.{0,12}?賣方",low) and re.search(r"買方.{0,12}?(?<![\d.])23\s*%",low))
+    ):
+        facts["haight_participants"]={"seller_pct":59,"buyer_pct":23,"other_pct_calculated":18,
+                                    "seller_to_buyer_ratio":round(59/23,2),"denominator":"event_attendees_not_trade_volume"}
+    if all(x in low for x in ("b200","b300","rubin")) and (
+        re.search(r"8\s*(?:to|-)\s*10\s*(?:proactive\s+)?(?:offers|quotes)",low)
+        and re.search(r"(?:one|1)\s*(?:or|to|-)\s*(?:two|2)\s*(?:offers|quotes).{0,30}?(?:month|monthly)",low)
+        or (re.search(r"8\s*至\s*10份報價",low) and re.search(r"每個月.{0,25}?一、兩份",low))
+    ):
+        facts["server_offer_frequency"]={"previous_per_month":[1,2],"recent_per_week":[8,10],
+                                       "models":["B200","B300","Vera Rubin"],"scope":"one_cloud_executive_not_marketwide"}
+    if "rubin" in low and (re.search(r"(?:no earlier than|until|earliest).{0,45}?july.{0,180}?february",low)
+                           or re.search(r"隔年7月.{0,100}?隔年2月",low)):
+        facts["rubin_delivery_offer"]={"old_month":"2027-07","new_month":"2027-02","months_earlier":5,
+                                      "stage":"seller_offer_not_confirmed_delivery"}
+    if ("southeast asian data centers" in low or "東南亞資料中心" in low) and (
+        re.search(r"10\s*%?\s*(?:to|-|至)\s*15\s*%.{0,160}?(?:half|近半)",low)
+    ) and any(x in low for x in ("chip sales revenue","chip sales","晶片銷售收入")):
+        facts["sea_chip_revenue_exposure"]={"southeast_asia_chip_sales_pct":[10,15],
+                                          "china_end_customer_share_approx_pct":50,"implied_total_chip_sales_pct":[5,7.5],
+                                          "scope":"employee_estimate_not_company_disclosure_or_loss"}
+    if all(x in low for x in ("spacex","anthropic","google")) and re.search(
+            r"90\s*days.{0,35}?(?:notice|advance notice)|90[- ]day.{0,25}?notice",low) and any(
+            x in low for x in ("initial commitment","initial period","initial term")):
+        facts["spacex_contract_flexibility"]={"customers":["Anthropic","Google"],"notice_days":90,
+                                             "stage":"reported_option_after_initial_commitment_not_exercised"}
+    if "featherless ai" in low and all(x in low for x in ("b200","b300")) and re.search(
+            r"three[- ]to[- ]five[- ]year|three to five years|3\s*-\s*5년",low) and re.search(
+            r"(?:up to|as much as|최대)\s*20\s*%",low) and ("october" in low or "10월" in low) and "october 2024" not in low:
+        facts["featherless_lease"]={"models":["B200","B300"],"term_years":[3,5],"discount_max_pct":20,
+                                  "comparison":"October_average_reported","stage":"executive_reported_secured_lease"}
+    if "greg brockman" in low and ("november 18" in low or "nov. 18" in low) and (
+            "severely underbuilt" in low or "far from enough" in low):
+        facts["demand_counterevidence"]={"statement_date":"2026-11-18","scope":"executive_view_not_measured_shortage"}
+    return facts
+
+
+def _gpu_rental_oracle_verified(raw: str) -> bool:
+    low=_cpu_text(raw)
+    return bool(all(x in low for x in ("oracle","tencent","100000","southeast asia","financial times","reuters"))
+                and re.search(r"7\s*billion",low) and re.search(r"five[- ]year|5[- ]year",low)
+                and re.search(r"cancel(?:ed|led)|abandon(?:ed|s)|scrapp(?:ed|ing)",low)
+                and re.search(r"nov(?:ember)?\.?\s*0?4\b",low))
+
+
+def _gpu_rental_auction_verified(raw: str) -> bool:
+    low=_cpu_text(raw).replace(",","")
+    return bool(all(x in low for x in ("compute exchange","b200","b300","december 2 2026",
+                                       "april 1 2027","clearing price","matched"))
+                and re.search(r"12\s*months|12[- ]month",low))
+
+
+def _gpu_rental_supplement(old: dict, record: dict, now: dt.datetime) -> tuple[dict,str]:
+    """ACK-gated independent additions. No repeat of the base report or index."""
+    events=dict(old.get("supplement_events") or {})
+    additions={}
+    labels={
+        "haight_participants":"• Haight Street Compute 행사 참가자: 판매자 59%, 구매자 23%, 나머지 18%(계산). 판매자/구매자 약 2.57배. 참가자 비중이지 GPU 수량·체결률 아님.",
+        "server_offer_frequency":"• 한 클라우드 업체의 서버 판매 제안: 기존 월 1~2건 → 최근 1주 8~10건(B200·B300·Vera Rubin). 전체 시장 통계 아님.",
+        "rubin_delivery_offer":"• 일부 Rubin 납품 제안: 2027년 7월 → 2월(5개월 단축). 확정 인도·생산 증가 아님.",
+        "sea_chip_revenue_exposure":"• 엔비디아 칩 매출 중 동남아 데이터센터 10~15%, 그중 약 절반이 중국 최종 고객용이라는 관계자 추정. 단순 환산 5~7.5%, 실제 손실률·공식 공시 아님.",
+        "spacex_contract_flexibility":"• SpaceX의 Anthropic·Google 계약: 초기 약정기간 이후 90일 전 통지 해지 가능하다는 보도. 실제 해지·미갱신과 구분.",
+        "featherless_lease":"• Featherless AI B200·B300 신규 3~5년 임대계약: 10월 평균 대비 최대 20% 할인 확보라는 경영진 인용.",
+        "demand_counterevidence":"• 반대 근거: 11월 18일 OpenAI Greg Brockman은 컴퓨팅 인프라가 부족하다고 평가. 경영진 견해이지 실측 공급부족량은 아님.",
+        "oracle_tencent_cancellation":"• 오라클-텐센트: 5년 약 10만개 AI 칩 접근 계약, 추정 70억달러. 11월 4일 FT 인용 Reuters 철회 보도. 11월 19일 규제 발효 전 사건이며 양사 확인·실제 손실액 미확인.",
+        "compute_exchange_auction_plan":"• 12월 2일 Compute Exchange B200·B300 12개월 임대계약 경매 예정(2027년 4월 1일 공급 시작). 체결가격·수량·체결률 공개 여부 추적; 발표 일정과 결과 구분.",
+    }
+    have_featherless="featherless_new_lease_discount_max_pct_reported" in (record.get("report") or {})
+    wanted={k for k in list(labels)[:7] if k not in events and not(k=="featherless_lease" and have_featherless)}
+    for url in (GPU_RENTAL_SUPPLEMENT_URLS+(GPU_RENTAL_FEATHERLESS_URL,)) if wanted else ():
+        try:
+            found=_gpu_rental_extra_facts(_export_pv_read(url))
+            for key in list(wanted):
+                if key in found:
+                    additions[key]={**found[key],"source_url":url,"source_grade":"attributed_press_not_independent_original"}
+                    wanted.remove(key)
+            if not wanted:
+                break
+        except Exception as exc:
+            print("gpu_rental_supplement_access_error:"+type(exc).__name__)
+    if wanted:
+        print("gpu_rental_supplement_unverified:"+",".join(sorted(wanted)))
+    independent=(
+        ("oracle_tencent_cancellation",GPU_RENTAL_ORACLE_URL,_gpu_rental_oracle_verified,
+         {"reported_date":"2026-11-04","term_years":5,"chips_approx":100000,"usd_bn_estimate":7,
+          "stage":"FT_report_relayed_by_Reuters_parties_unconfirmed_pre_rule","source_grade":"press_relay_not_company_confirmation"}),
+        ("compute_exchange_auction_plan",GPU_RENTAL_AUCTION_URL,_gpu_rental_auction_verified,
+         {"auction_date":"2026-12-02","delivery_start":"2027-04-01","term_months":12,
+          "models":["B200","B300"],"stage":"official_plan_not_result","source_grade":"organizer_public_terms"}),
+    )
+    for key,url,verify,payload in independent:
+        if key in events:
+            continue
+        try:
+            if verify(_export_pv_read(url)):
+                additions[key]={**payload,"source_url":url}
+            else:
+                print("gpu_rental_supplement_content_held:"+key)
+        except Exception as exc:
+            print("gpu_rental_supplement_access_held:"+key+":"+type(exc).__name__)
+    if not additions:
+        return events,""
+    events.update(additions)
+    lines=[GPU_RENTAL_SUPPLEMENT_HEADER,"11/30~12/1 보도 추가 확인 · 기존 가격 경보와 중복 제외",""]
+    lines.extend(labels[k] for k in labels if k in additions)
+    lines+=["","■ 감시: 판매 제안→입찰→실제 체결, 예약 용량 취소→재판매→대체 고객 확보·가동률→신규 서버 주문·HBM/DRAM/SSD 수요. 가격·수량·계약 단계 분리.",
+            "• 같은 보도 재전재는 독립 원문 아님. 경매 조건은 주최사 자료."]
+    for url in dict.fromkeys(x["source_url"] for x in additions.values()):
+        lines.append(f'• <a href="{html.escape(url,quote=True)}">근거 자료</a>')
+    return events,"\n".join(lines)
+
+
 def _stage_gpu_rental(source_errors: list[str], now: dt.datetime | None=None) -> bool:
     now=now or dt.datetime.now(KST)
     previous=load_state()
@@ -7149,6 +7281,11 @@ def _stage_gpu_rental(source_errors: list[str], now: dt.datetime | None=None) ->
         # A failed read cannot become a quiet market result, nor invalidate
         # the independent verified report or earlier successful observations.
         print("gpu_rental_index_held:"+type(exc).__name__+":"+str(exc)[:100])
+    if dt.date(2026,12,1)<=now.date()<=dt.date(2026,12,30):
+        supplement_events,supplement_body=_gpu_rental_supplement(old,record,now)
+        if supplement_body:
+            record["supplement_events"]=supplement_events
+            parts.append(supplement_body)
     if not parts:
         return False
     pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
@@ -7304,6 +7441,8 @@ def main() -> int:
             required.append(GPU_RENTAL_REPORT_HEADER)
         if old_gpu_rental.get("index_event_id") != new_gpu_rental.get("index_event_id"):
             required.append(GPU_RENTAL_INDEX_HEADER)
+        if old_gpu_rental.get("supplement_events") != new_gpu_rental.get("supplement_events"):
+            required.append(GPU_RENTAL_SUPPLEMENT_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
