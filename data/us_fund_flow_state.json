@@ -241,14 +241,14 @@
     "hartnett_election_stage": "past",
     "retail_survey": {
       "aaii": {
-        "period": "2026-10",
-        "stocks_pct": 70.1,
-        "stock_funds_pct": 38.2,
-        "direct_stock_pct": 31.9,
-        "bonds_pct": 16.6,
-        "cash_pct": 13.3,
+        "period": "2026-11",
+        "stocks_pct": 68.3,
+        "stock_funds_pct": 36.2,
+        "direct_stock_pct": 32.1,
+        "bonds_pct": 15.9,
+        "cash_pct": 15.8,
         "source_precision": "AAII 공식 해설 기사 소수 첫째 자리",
-        "source_url": "https://www.aaii.com/latest/article/561341-october-aaii-asset-allocation-survey-bond-allocations-rise"
+        "source_url": "https://www.aaii.com/latest/article/576440-november-aaii-asset-allocation-survey-cash-allocations-jump"
       },
       "conference": {
         "period": "2026-11",
@@ -258,18 +258,17 @@
         "expectations_index": 83.6,
         "stock_up_vs_down_majority": true
       },
-      "pair": "2026-10|2026-11",
-      "regime": "동반 높은 주식노출·상승기대"
+      "pair": "2026-11|2026-11",
+      "regime": "주식비중 경계 완화"
     },
     "fund_horizon_summary_version": "2026-11-03-front-v1"
   },
   "factual_delivery_receipt": {
-    "timestamp_utc": "2026-11-25T21:49:01.149209+00:00",
-    "date_kst": "2026-11-26",
+    "timestamp_utc": "2026-12-01T22:25:39.341062+00:00",
+    "date_kst": "2026-12-02",
     "bot_username": "khs887900887900008879_bot",
     "message_ids": [
-      3772,
-      3773
+      4093
     ]
   }
 }
