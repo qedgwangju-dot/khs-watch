@@ -501,6 +501,8 @@ QUERIES = [
     ("en", '(Nomura OR Goldman Sachs OR Rubin) (HBM4 OR memory) ("AI server shipments" OR "rack shipments" OR "server ASP" OR "heat spreader" OR "air pocket")'),
     ("ko", '(메모리 OR DRAM OR HBM OR 반도체) (수출물량지수 OR 수출물가지수 OR 수출중량 OR 비트출하량)'),
     ("en", '(Korea OR Taiwan) (memory OR DRAM OR HBM OR semiconductors) ("export volume" OR "export price" OR "bit shipments" OR "unit value")'),
+    ("ko", '(서버 CPU OR 서버용 CPU OR EPYC) (메모리 OR DDR5 OR LPDDR OR SOCAMM OR ABF OR 에이전트 AI) (출하 OR 전망 OR 양산 OR 공급부족)'),
+    ("en", '("server CPU" OR "server processor" OR EPYC) (memory OR DDR5 OR LPDDR OR SOCAMM OR ABF OR "agentic AI") (shipments OR forecast OR production OR shortage OR allocation)'),
 ]
 
 MEMORY_MARKERS = {
@@ -776,6 +778,10 @@ def _score(item: dict) -> int:
     # Salvaged-chip shortage headlines often lack the literal "price" token.
     # Substantive notifications are still controlled by typed-state deltas.
     if _is_reclaimed_memory_item(item):
+        return 10
+    # Server CPU reports are relevant only when the memory/packaging link
+    # and a material demand or supply change are both present.
+    if _cpu_memory_candidate(item):
         return 10
     score = 0
     mem_hits = sum(1 for x in MEMORY_MARKERS if x in blob)
@@ -4401,6 +4407,8 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[NOMURA_NOV27_STATE_KEY] = state[NOMURA_NOV27_STATE_KEY]
     if EXPORT_PV_STATE_KEY in state:
         pending[EXPORT_PV_STATE_KEY] = state[EXPORT_PV_STATE_KEY]
+    if CPU_MEMORY_STATE_KEY in state:
+        pending[CPU_MEMORY_STATE_KEY] = state[CPU_MEMORY_STATE_KEY]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -6336,7 +6344,7 @@ EXPORT_PV_HEADER = "<b>[반도체 수출 가격·물량 괴리]</b>"
 EXPORT_PV_PRODUCT_HEADER = "<b>[메모리 품목별 수출 중량·단가]</b>"
 EXPORT_PV_BOK_RSS = "https://www.bok.or.kr/portal/bbs/B0000501/news.rss?menuNo=201264"
 EXPORT_PV_BOK_KNOWN = {
-    "2026-10": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?menuNo=201264&nttId=11066540",
+    "2026-10": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?depth=201264&menuNo=201264&nttId=11066540&oldMenuNo=201150&programType=newsData&relate=Y",
 }
 EXPORT_PV_TABLE_URLS = (
     "https://macrodashboard.net/semi-export",
@@ -6489,7 +6497,12 @@ def _export_pv_bok_release(month: str) -> tuple[str, str]:
     for url in dict.fromkeys(options):
         try:
             body = _clean(_export_pv_read(url))
-            if wanted.search(body) and "첨부파일" in body and "수출물량지수" in body:
+            # The release landing page uses the combined label
+            # 수출입물량지수, while the attachment uses 수출물량지수.
+            # The page verifies release identity, not the attachment numbers.
+            if (wanted.search(body) and "첨부파일" in body
+                    and ("수출물량지수" in body or "수출입물량지수" in body
+                         or (".xlsx" in body.lower() and ".pdf" in body.lower()))):
                 return url, "official_release_page_verified_not_attachment"
             failure = "official_release_body_mismatch"
         except Exception as exc:
@@ -6587,7 +6600,26 @@ def _stage_export_pv(source_errors: list[str], now: dt.datetime | None = None) -
         official, status = _export_pv_bok_release(month)
         if not official:
             _export_pv_note(status + " (공식 미발표 확정 아님)")
-            return False
+            # A calendar rollover must not abandon a still-unacknowledged
+            # prior release before the new month's official publication.
+            fallback = _export_pv_prior(month)
+            fallback_core = "kr-semiconductor-price-volume:" + fallback
+            fallback_product = "kr-memory-customs-weight-value:" + fallback
+            if (old.get("month", "") > fallback
+                    or (old.get("event_id") == fallback_core
+                        and old.get("product_event_id") == fallback_product)):
+                return False
+            earlier_url = old.get("official_release_url", "") if old.get("event_id") == fallback_core else ""
+            if not earlier_url:
+                earlier_url, earlier_status = _export_pv_bok_release(fallback)
+                if not earlier_url:
+                    _export_pv_note("prior_period_recovery_held:" + earlier_status)
+                    return False
+            month, official = fallback, earlier_url
+            core_id, product_id = fallback_core, fallback_product
+            core_due = old.get("event_id") != core_id
+            product_due = old.get("product_event_id") != product_id
+            _export_pv_note("recover_prior_unacknowledged_month:" + month)
     source, core, products = "", {}, {}
     problems = []
     for base in EXPORT_PV_TABLE_URLS:
@@ -6634,6 +6666,229 @@ def _stage_export_pv(source_errors: list[str], now: dt.datetime | None = None) -
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     ALERT_PATH.write_text("\n".join(x.strip() for x in parts)+"\n", encoding="utf-8")
     _export_pv_note(f"pending_delivery:{month}:core={core_due}:products={product_ready}")
+    return True
+
+
+
+# CPU demand is a separate memory axis; CPU units are not servers or memory bits.
+# Initial recovery uses dated public issuer material. New RSS searches continue
+# after the historical baseline is acknowledged.
+CPU_MEMORY_STATE_KEY = "server_cpu_memory_demand"
+CPU_MEMORY_HEADER = "<b>[서버 CPU 수요 변화 — DDR5·LPDDR·기판 공급망]</b>"
+CPU_DIGITIMES_URLS = (
+    "https://search.digitimes.com.tw/research/report/?cat=ICD&cnlid=3&n=1&v=20261019-336",
+    "https://www.digitimes.com.tw/research/report/?v=20261019-336",
+    "https://www.digitimes.com.tw/research/search/?mode=2&query=CSP",
+)
+CPU_DIGITIMES_PRIOR_URLS = (
+    "https://www.digitimes.com.tw/research/report/?v=20260723-223",
+    "https://www.digitimes.com.tw/about_us/article.asp?news_key=1150023",
+)
+CPU_TREND_URL = "https://www.trendforce.com/presscenter/news/20261022-13279.html"
+CPU_AMD_MEMORY_URL = "https://www.amd.com/en/blogs/2026/a-look-ahead--extending-server-energy-efficiency-with-lpddr5x-me.html"
+CPU_AMD_CALL_URL = "https://www.fool.com/earnings/call-transcripts/2026/11/04/amd-amd-q3-2026-earnings-call-transcript/"
+
+
+def _cpu_memory_candidate(item: dict) -> bool:
+    """Narrowly include server-CPU supply/demand with a memory connection."""
+    low = _clean(" ".join(str(item.get(k) or "") for k in ("title", "description"))).lower()
+    server = any(x in low for x in ("server cpu", "server processor", "서버 cpu",
+                 "서버용 cpu", "서버 프로세서", "伺服器cpu", "服务器cpu", "epyc"))
+    scope = any(x in low for x in ("ddr5", "lpddr", "rdimm", "socamm", "abf",
+                 "agentic ai", "head node", "host cpu", "에이전트", "메모리",
+                 "기판", "memory", "載板", "载板", "記憶體", "存储"))
+    material = any(x in low for x in ("shipment", "forecast", "production", "shortage",
+                 "allocation", "capacity", "guidance", "demand", "delay", "출하", "전망",
+                 "양산", "공급 부족", "공급부족", "수요", "증설", "出貨", "出货", "供不應求", "产能"))
+    return bool(server and scope and material)
+
+
+def _cpu_text(raw: str) -> str:
+    import unicodedata
+    return re.sub(r"(?<=\d),(?=\d)", "", unicodedata.normalize("NFKC", _clean(raw)).lower())
+
+
+def _cpu_digitimes_verified(raw: str) -> bool:
+    body = _cpu_text(raw)
+    for match in re.finditer(r"2027年\s*伺服器\s*cpu\s*出貨(?:量)?\s*突破\s*5000\s*萬顆", body):
+        section = body[max(0, match.start()-250):match.end()+1450]
+        if (re.search(r"5260\s*萬顆", section) and re.search(r"年增\s*45\.7\s*%", section)
+                and re.search(r"2026[-/.]10[-/.]19", section)
+                and re.search(r"超微伺服器\s*cpu營收將超越英特爾", section)):
+            return True
+    return False
+
+
+def _cpu_digitimes_prior_verified(raw: str) -> bool:
+    body = _cpu_text(raw)
+    return bool(re.search(r"2027年.{0,450}?4857\.4\s*萬顆", body)
+                and re.search(r"2026(?:[-/.]0?7[-/.](?:23|29)|年7月(?:23|29)日)", body))
+
+
+def _cpu_trend_verified(raw: str) -> bool:
+    body = _cpu_text(raw)
+    return bool(
+        re.search(r"server cpu shipments.{0,160}?31\s*%.{0,100}?2026", body)
+        and re.search(r"2027.{0,450}?server cpu shipments.{0,170}?more than 40\s*%", body)
+        and re.search(r"1\s*:\s*8.{0,180}?1\s*:\s*2.{0,100}?1\s*:\s*1", body))
+
+
+def _cpu_amd_memory_verified(raw: str) -> bool:
+    body = _cpu_text(raw)
+    return bool("ddr5 rdimm" in body and "mrdimm" in body
+                and re.search(r"lpddr5x\s+socamm2.{0,420}?verano.{0,160}?2027", body))
+
+
+def _cpu_amd_call_verified(raw: str) -> bool:
+    body = _cpu_text(raw).replace("–", "-")
+    return bool(re.search(r"server revenue to grow more than 70\s*%", body)
+                and re.search(r"server revenue to double year(?:-|\s)over(?:-|\s)year in 2027", body)
+                and re.search(r"more than 540 instance types", body)
+                and re.search(r"more than 240.{0,45}?venice.{0,35}?platforms", body))
+
+
+def _cpu_probe(urls: tuple[str, ...], verifier) -> tuple[str, str]:
+    outcomes = []
+    for url in urls:
+        try:
+            if verifier(_export_pv_read(url)):
+                return url, "verified"
+            outcomes.append("content_mismatch")
+        except Exception as exc:
+            outcomes.append("access_error:" + type(exc).__name__)
+    return "", ";".join(outcomes)
+
+
+def _cpu_baseline_story(item: dict) -> bool:
+    """Do not mark exact known report reprints as generic news before typed ACK.
+    A different release/report or a later revision remains eligible.
+    """
+    url = urllib.parse.urlparse(str(item.get("link") or ""))
+    if url.hostname in ("www.digitimes.com.tw", "search.digitimes.com.tw"):
+        if urllib.parse.parse_qs(url.query).get("v") in (["20261019-336"], ["20260723-223"]):
+            return True
+    if url.hostname == "www.trendforce.com" and url.path.rstrip("/") == urllib.parse.urlparse(CPU_TREND_URL).path.rstrip("/"):
+        return True
+    # Only exact source-dated reports; never suppress all CPU headlines.
+    day = str(item.get("published_kst") or "")[:10]
+    title = _cpu_text(str(item.get("title") or ""))
+    return bool(
+        (day == "2026-10-19" and re.search(r"2027年\s*伺服器\s*cpu\s*出貨(?:量)?\s*突破\s*5000\s*萬顆", title))
+        or (day == "2026-10-22" and "server cpu shipments projected to grow over 40%" in title
+            and "arm-based" in title))
+
+
+def _stage_cpu_memory(source_errors: list[str], now: dt.datetime | None = None) -> bool:
+    """Recover a dated CPU baseline independently; only ACK commits event keys.
+
+    Partial source failure is logged, not treated as a release absence and not
+    allowed to advance the affected report. Future discovery remains in RSS.
+    """
+    now = now or dt.datetime.now(KST)
+    if not dt.date(2026, 12, 1) <= now.date() <= dt.date(2027, 1, 31):
+        return False
+    previous = load_state()
+    old = dict(previous.get(CPU_MEMORY_STATE_KEY) or {})
+    events = dict(old.get("events") or {})
+    additions = []
+    sections = []
+    specs = (
+        ("digitimes_20261019", CPU_DIGITIMES_URLS, _cpu_digitimes_verified),
+        ("trendforce_20261022", (CPU_TREND_URL,), _cpu_trend_verified),
+        ("amd_memory_20260406", (CPU_AMD_MEMORY_URL,), _cpu_amd_memory_verified),
+        ("amd_call_20261103", (CPU_AMD_CALL_URL,), _cpu_amd_call_verified),
+    )
+    for key, urls, verifier in specs:
+        if key in events:
+            continue
+        url, status = _cpu_probe(urls, verifier)
+        if not url:
+            note = f"cpu_memory_source_held:{key}:{status}"
+            print(note)
+            if STATUS_PATH.exists():
+                with STATUS_PATH.open("a", encoding="utf-8") as f:
+                    f.write("- CPU 감시 원천 검증 보류(미발표 확정 아님): " + note + "\n")
+            continue
+        entry = {"source_url": url}
+        if key == "digitimes_20261019":
+            prior_url, prior_status = _cpu_probe(CPU_DIGITIMES_PRIOR_URLS, _cpu_digitimes_prior_verified)
+            entry.update({"report_date": "2026-10-19", "source_grade": "publisher_public_excerpt_not_paid_report",
+                          "forecast_year": 2027, "global_server_cpu_units": 52600000, "yoy_pct": 45.7,
+                          "prior_report_date": "2026-07-23", "prior_reported_units": 48574000,
+                          "prior_verified_units": 48574000 if prior_url else None,
+                          "amd_intel_revenue_crossover": "publisher_forecast_not_actual",
+                          "arm_shipment_growth_pct_rounded": 79})
+            if prior_url:
+                entry["prior_source_url"] = prior_url
+                entry["revision_pct"] = round((52600000/48574000-1)*100, 2)
+                compare = ("• 7월 23일 기존 전망 4,857.4만개 → 10월 19일 5,260만개(+402.6만개, +8.3%). "
+                           f'<a href="{html.escape(prior_url, quote=True)}">이전 공개 전망</a>')
+            else:
+                entry["prior_source_status"] = prior_status
+                compare = "• 7월 기존 공개 전망 4,857.4만개는 이번 운영 조회에서 독립 재확인하지 못함."
+            sections += ["", "<b>① 디지타임즈 — 2027년 서버 CPU 출하 전망(10/19)</b>",
+                         "• 5,260만개, 전년 대비 +45.7%. CPU 칩 개수이며 서버 대수·메모리 비트 출하량이 아님.",
+                         compare, "• AMD 서버 CPU 매출의 인텔 추월 및 Arm CPU 출하 +79%는 연구 전망, 확정 실적 아님.",
+                         "• 수요원: 에이전트형 AI, AI 서버 증설, 클라우드 자체 CPU, 범용 서버 교체.",
+                         f'• <a href="{html.escape(url, quote=True)}">디지타임즈 공개 요약</a> (유료 원표 미열람)']
+        elif key == "trendforce_20261022":
+            entry.update({"report_date": "2026-10-22", "source_grade": "publisher_release",
+                          "cpu_units_growth_2026_yoy_pct": 31, "cpu_units_growth_2027_yoy_lower_bound_pct": 40,
+                          "2027_growth_strictly_above_bound": True, "cpu_to_accelerator_ratio_old": "1:8",
+                          "cpu_to_accelerator_ratio_scenarios": ["1:2","1:1"]})
+            sections += ["", "<b>② 트렌드포스 — CPU 수요 증가(10/22)</b>",
+                         "• 서버 CPU 출하: 2026년 +31% → 2027년 +40% 초과(전년 대비 전망).",
+                         "• CPU:GPU/ASIC 구성비 기존 1:8 → 1:2 또는 1:1 가능. 구성 전망이지 모든 서버의 확정 사양 아님.",
+                         f'• <a href="{html.escape(url, quote=True)}">트렌드포스 공식 발표</a>']
+        elif key == "amd_memory_20260406":
+            entry.update({"report_date": "2026-04-06", "source_grade": "amd_official_product_roadmap",
+                          "verano_lpddr5x_socamm2_target_year": 2027,
+                          "epyc_6th_gen_memory_options": ["DDR5 RDIMM","MRDIMM","LPDDR5X SOCAMM2"],
+                          "product_stage": "planned_support_not_confirmed_module_shipments"})
+            sections += ["", "<b>③ AMD — CPU용 메모리 규격(4/6 공식 계획)</b>",
+                         "• 6세대 EPYC는 DDR5 RDIMM·MRDIMM 지원, Verano는 2027년 LPDDR5X SOCAMM2 지원 계획.",
+                         "• 기존 서버용 DDR5와 저전력 모듈 수요를 구분. 실제 채택량·공급사·용량은 미확인.",
+                         f'• <a href="{html.escape(url, quote=True)}">AMD 공식 메모리 기술 자료</a>']
+        else:
+            entry.update({"report_date": "2026-11-03", "source_grade": "public_earnings_call_transcript_relay",
+                          "server_revenue_growth_2027_previous_over_pct": 70,
+                          "server_revenue_growth_2027_new_approx_pct": 100,
+                          "turin_cloud_instance_types_over": 540, "venice_platform_commitments_over": 240,
+                          "scope": "company_server_revenue_guidance_not_units_or_contracts"})
+            sections += ["", "<b>④ AMD — 3분기 실적 설명회(11/3)</b>",
+                         "• 2027년 서버 매출 성장률 기존 +70% 초과 → 약 +100% 회사 전망.",
+                         "• Turin 클라우드 인스턴스 유형 540개 초과, Venice 파트너 플랫폼 약정 240개 초과. 고객·판매 대수와 구분.",
+                         f'• <a href="{html.escape(url, quote=True)}">실적 설명회 공개 인용</a>']
+        events[key] = entry
+        additions.append(key)
+    if not additions:
+        return False
+    record = dict(old)
+    record.update({"events": events, "scope": "server_cpu_units_and_memory_attachment_not_memory_bit_forecast"})
+    if "provided_abf_area_multiple_max" not in old:
+        record.update({"provided_abf_area_multiple_max": 4, "confirmed_abf_area_multiple": None,
+                       "abf_area_evidence": "user_memo_product_and_comparison_unverified"})
+        sections += ["", "<b>기판 병목 — 검증 보류</b>",
+                     "• AMD 차세대 고다층 ABF 기판 소요 면적 최대 4배(제공 메모)는 모델·비교 기준·단위 독립 확인 전. 면적×층수·수율·총 수요 증가와 혼용 금지.",
+                     "• 2027년 기판 부족 가능성은 공급·납기·양산 실적으로 추적하며, 4배를 확정 기준선으로 사용하지 않음."]
+    sections += ["", "<b>메모리 연결·조기경보</b>",
+                 "• CPU 칩 출하 → 서버 종류·소켓 수 → DDR5/LPDDR 모듈 수·용량 → 실제 비트 출하 및 주문. CPU당 HBM 탑재를 가정하지 않음.",
+                 "• CPU·기판 공급, 실제 서버 양산, DDR5/LPDDR 가격·재고·납기, 고객의 모듈 채택과 용량 변경을 추적.",
+                 "• 과거 전망의 기준선 보강이며 오늘 새로 발표된 수치가 아님. 기존 GPU·HBM·수출 가격/물량 감시 유지."]
+    pending = dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior_alert = ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[CPU_MEMORY_STATE_KEY] = record
+    pending["updated_at_kst"] = now.isoformat(timespec="seconds")
+    if source_errors:
+        pending["rss_outage_note"] = "CPU source-verified baseline only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    body = CPU_MEMORY_HEADER + "\n기존 자료 재확인·누락 기준선 보강\n" + "\n".join(sections) + "\n"
+    ALERT_PATH.write_text((prior_alert+"\n<<<TELEGRAM_MESSAGE_BREAK>>>\n" if prior_alert else "")+body, encoding="utf-8")
+    print("cpu_memory_pending_delivery:" + ",".join(additions))
+    if STATUS_PATH.exists():
+        with STATUS_PATH.open("a", encoding="utf-8") as f:
+            f.write("- CPU 기준선 전송 대기: "+",".join(additions)+"\n")
     return True
 
 
@@ -6695,7 +6950,8 @@ def main() -> int:
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
     generic_items = [item for item in items
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
-                     and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)]
+                     and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
+                     and not _cpu_baseline_story(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -6713,6 +6969,10 @@ def main() -> int:
                                                 or verified_dram_nov27 or cycle_followups
                                                 or bofa_followup or nomura_followup)
                           else _stage_export_pv(errors))
+    cpu_followup = (False if errors and (verified_nand_alert or verified_nand_nov19
+                                         or verified_dram_nov27 or cycle_followups or bofa_followup
+                                         or nomura_followup or export_pv_followup)
+                    else _stage_cpu_memory(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -6757,6 +7017,10 @@ def main() -> int:
             required.append(EXPORT_PV_HEADER)
         if old_export_pv.get("product_event_id") != new_export_pv.get("product_event_id"):
             required.append(EXPORT_PV_PRODUCT_HEADER)
+        old_cpu = dict(load_state().get(CPU_MEMORY_STATE_KEY) or {})
+        new_cpu = dict(staged_doc.get(CPU_MEMORY_STATE_KEY) or {})
+        if old_cpu.get("events") != new_cpu.get("events"):
+            required.append(CPU_MEMORY_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -6764,6 +7028,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if cpu_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"cpu_memory_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if export_pv_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"export_pv_only_alert=true incomplete_rss_sources={len(errors)}")

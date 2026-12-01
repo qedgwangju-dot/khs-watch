@@ -1685,6 +1685,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         prior[w.BOFA_NOV27_STATE_KEY] = {"event_id": w.BOFA_NOV27_EVENT_ID, "confirmed_dram_revenue_usd_bn": None}
         prior[w.NOMURA_NOV27_STATE_KEY] = {"event_id": w.NOMURA_NOV27_EVENT_ID}
         prior[w.EXPORT_PV_STATE_KEY] = {"event_id": "kr-semiconductor-price-volume:2026-10", "month": "2026-10"}
+        prior[w.CPU_MEMORY_STATE_KEY] = {"events":{"digitimes_20261019":{"global_server_cpu_units":52600000}}}
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             with patch.object(w, "load_state", return_value=prior), \
@@ -1701,6 +1702,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertEqual(staged[w.BOFA_NOV27_STATE_KEY], prior[w.BOFA_NOV27_STATE_KEY])
                 self.assertEqual(staged[w.NOMURA_NOV27_STATE_KEY], prior[w.NOMURA_NOV27_STATE_KEY])
                 self.assertEqual(staged[w.EXPORT_PV_STATE_KEY], prior[w.EXPORT_PV_STATE_KEY])
+                self.assertEqual(staged[w.CPU_MEMORY_STATE_KEY], prior[w.CPU_MEMORY_STATE_KEY])
                 self.assertEqual(staged.get("delivery_receipt"), prior.get("delivery_receipt"))
 
 
@@ -2104,6 +2106,119 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertFalse(w.PENDING_PATH.exists())
                 self.assertFalse(w.ALERT_PATH.exists())
 
+
+    def test_cpu_memory_source_verifiers_preserve_year_scope_and_quantities(self):
+        new = ("2027年伺服器CPU出貨突破5,000萬顆 超微伺服器CPU營收將超越英特爾 "
+               "Arm架構CPU出貨量年增79% DIGITIMES觀察，2027年全球伺服器CPU出貨量至5,260萬顆、年增45.7% 翁書婷 2026-10-19")
+        prior = "2026/07/23-IC設計 預估2027年全球出貨量將達4,857.4萬顆"
+        trend = ("Server CPU shipments are projected to increase 31% YoY in 2026. "
+                 "In 2027, continued growth will drive server CPU shipments up by more than 40% YoY. "
+                 "CPU-to-GPU/ASIC ratio shifts from 1:8 toward 1:2 or even 1:1.")
+        amd = ("The 6th generation AMD EPYC Server CPU family will support DDR5 RDIMM and MRDIMMs. "
+               "AMD plans to first support LPDDR5X SOCAMM2 with EPYC Server CPU code-named Verano available in 2027.")
+        call = ("server revenue to grow more than 70% and Data Center segment revenue to more than double. "
+                "We now expect server revenue to double year-over-year in 2027. "
+                "More than 540 instance types; committed more than 240 Venice platforms.")
+        for parser, body in ((w._cpu_digitimes_verified,new),(w._cpu_digitimes_prior_verified,prior),
+                             (w._cpu_trend_verified,trend),(w._cpu_amd_memory_verified,amd),
+                             (w._cpu_amd_call_verified,call)):
+            self.assertTrue(parser(body), parser.__name__)
+        self.assertFalse(w._cpu_digitimes_verified(new.replace("5,260","5,620")))
+        self.assertFalse(w._cpu_digitimes_verified(new.replace("2026-10-19","2026-12-01")))
+        self.assertFalse(w._cpu_trend_verified(trend.replace("1:8","1:4")))
+        self.assertFalse(w._cpu_amd_memory_verified(amd.replace("2027","2028")))
+
+    def test_cpu_memory_future_discovery_and_known_report_routing(self):
+        self.assertTrue(w._cpu_memory_candidate({"title":"Server CPU shipment forecast as agentic AI raises DDR5 demand"}))
+        self.assertFalse(w._cpu_memory_candidate({"title":"Desktop CPU gaming performance benchmark"}))
+        self.assertFalse(w._cpu_memory_candidate({"title":"Server CPU benchmark comparison"}))
+        self.assertTrue(w._cpu_baseline_story({"link":w.CPU_DIGITIMES_URLS[0]}))
+        self.assertFalse(w._cpu_baseline_story({"link":"https://www.digitimes.com.tw/research/report/?v=20261201-123"}))
+        self.assertFalse(w._cpu_baseline_story({"link":"https://example.com/20261019-336"}))
+
+    def test_cpu_memory_partial_verification_ack_only_and_old_states_preserved(self):
+        import datetime as dt
+        import json
+        old={"seen":{"old":{}}, "delivery_receipt":{"status":"confirmed","message_ids":[1]},
+             w.NOMURA_NOV27_STATE_KEY:{"event_id":w.NOMURA_NOV27_EVENT_ID}}
+        now=dt.datetime(2026,12,1,11,tzinfo=w.KST)
+        def probe(urls, verifier):
+            if verifier is w._cpu_digitimes_verified:
+                return w.CPU_DIGITIMES_URLS[0],"verified"
+            if verifier is w._cpu_digitimes_prior_verified:
+                return w.CPU_DIGITIMES_PRIOR_URLS[0],"verified"
+            return "","access_error:TimeoutError"
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=old), \
+                 patch.object(w,"_cpu_probe",side_effect=probe), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertTrue(w._stage_cpu_memory(["RSS failed"],now))
+                saved=json.loads(w.PENDING_PATH.read_text())
+                for k,v in old.items():
+                    self.assertEqual(saved[k],v)
+                record=saved[w.CPU_MEMORY_STATE_KEY]
+                self.assertEqual(set(record["events"]),{"digitimes_20261019"})
+                self.assertEqual(record["events"]["digitimes_20261019"]["global_server_cpu_units"],52600000)
+                self.assertIsNone(record["confirmed_abf_area_multiple"])
+                self.assertIn("4,857.4만개 → 10월 19일 5,260만개",w.ALERT_PATH.read_text())
+                self.assertNotIn("2027년 서버 매출 성장률 기존",w.ALERT_PATH.read_text())
+                with patch.object(w,"load_state",return_value=saved):
+                    self.assertFalse(w._stage_cpu_memory([],now))
+
+    def test_cpu_memory_all_source_failures_do_not_stage(self):
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value={}), \
+                 patch.object(w,"_cpu_probe",return_value=("","access_error:TimeoutError")), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertFalse(w._stage_cpu_memory([],dt.datetime(2026,12,1,tzinfo=w.KST)))
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertFalse(w.ALERT_PATH.exists())
+
+    def test_export_pv_bok_combined_keyword_landing_page_matches_month(self):
+        body = ("2026년 10월 수출입물가지수 및 무역지수(잠정) "
+                "등록일 2026.11.13 수출입물량지수 첨부파일 자료.xlsx 자료.pdf")
+        def read(url,*args):
+            return "<rss><channel></channel></rss>" if url == w.EXPORT_PV_BOK_RSS else body
+        with patch.object(w,"_export_pv_read",side_effect=read):
+            url,status=w._export_pv_bok_release("2026-10")
+            self.assertEqual(url,w.EXPORT_PV_BOK_KNOWN["2026-10"])
+            self.assertIn("not_attachment",status)
+            self.assertEqual(w._export_pv_bok_release("2026-11")[0],"")
+
+    def test_export_pv_rollover_recovers_unacknowledged_previous_month(self):
+        import datetime as dt
+        import json
+        now=dt.datetime(2026,12,1,11,tzinfo=w.KST)
+        core={"value_yoy":264.3,"value_mom":-6.4,"quantity_level":256.9,
+              "quantity_yoy":40.2,"quantity_mom":-12.2,"price_level":267,
+              "price_yoy":159.8,"price_mom":6.6}
+        def release(month):
+            return (w.EXPORT_PV_BOK_KNOWN["2026-10"],"verified") if month=="2026-10" else ("","target_release_not_found_in_current_feed")
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value={}), \
+                 patch.object(w,"_export_pv_bok_release",side_effect=release), \
+                 patch.object(w,"_export_pv_read",return_value="data"), \
+                 patch.object(w,"_export_pv_parse",return_value=(core,{})) as parse, \
+                 patch.object(w,"_export_pv_crosscheck",return_value={}), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertTrue(w._stage_export_pv([],now))
+                parse.assert_called_once_with("data","2026-10")
+                saved=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(saved[w.EXPORT_PV_STATE_KEY]["month"],"2026-10")
+                self.assertIn("기준월: 2026년 10월",w.ALERT_PATH.read_text())
+                with patch.object(w,"load_state",return_value=saved):
+                    self.assertFalse(w._stage_export_pv([],now))
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2114,6 +2229,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_bofa_nov27", return_value=False), \
              patch.object(w, "_stage_nomura_nov27", return_value=False), \
              patch.object(w, "_stage_export_pv", return_value=False), \
+             patch.object(w, "_stage_cpu_memory", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
