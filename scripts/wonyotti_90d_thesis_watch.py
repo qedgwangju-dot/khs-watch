@@ -55,6 +55,8 @@ TREASURY_REAL = (
 )
 NVIDIA_HOME = "https://investor.nvidia.com/home/default.aspx"
 NVIDIA_EARNINGS_RSS = "https://nvidianews.nvidia.com/rss.xml"
+NVIDIA_EARNINGS_ARCHIVE = "https://nvidianews.nvidia.com/news?q=financial+results"
+NVIDIA_FINANCIAL_REPORTS = "https://investor.nvidia.com/financial-info/financial-reports/"
 NVIDIA_CURRENT_10Q_FALLBACK = "https://investor.nvidia.com/files/doc_financials/2027/NVDA-2027-Q2-10Q-Final-including-exhibits.pdf"
 
 NEWS_QUERIES = {
@@ -586,46 +588,124 @@ def nvidia_ir_snapshot(old_nv: dict | None = None) -> tuple[dict, list[str]]:
     return out, errors
 
 
-def nvidia_earnings_snapshot(old_release: dict | None = None) -> tuple[dict, list[str]]:
-    """Check official NVIDIA quarterly-release RSS separately from Form 10-Q."""
-    try:
-        root = ET.fromstring(fetch(NVIDIA_EARNINGS_RSS, timeout=25, accept="application/rss+xml"))
-        entries = []
+def _earnings_period(title: str | None) -> tuple[int, int] | None:
+    match = re.search(r"NVIDIA Announces Financial Results for (First|Second|Third|Fourth) Quarter(?: and)? Fiscal (\d{4})", clean(title), re.I)
+    if not match:
+        return None
+    return int(match.group(2)), ("first", "second", "third", "fourth").index(match.group(1).lower()) + 1
+
+
+def _earnings_url(url: str) -> bool:
+    parsed = urllib.parse.urlparse(url)
+    return parsed.scheme == "https" and (
+        (parsed.hostname == "nvidianews.nvidia.com" and parsed.path.startswith("/news/"))
+        or (parsed.hostname == "investor.nvidia.com" and "/press-release-details/" in parsed.path)
+    )
+
+
+def _earnings_canonical_key(title: str | None) -> str | None:
+    period = _earnings_period(title)
+    if period is None:
+        return None
+    year, quarter = period
+    name = ("first", "second", "third", "fourth")[quarter - 1]
+    suffix = "-and" if quarter == 4 else ""
+    url = f"https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-{name}-quarter{suffix}-fiscal-{year}"
+    return "source|" + hashlib.sha256(url.encode("utf-8")).hexdigest()[:32]
+
+
+def _earnings_candidates(source: str) -> list[dict]:
+    if source == NVIDIA_EARNINGS_RSS:
+        root = ET.fromstring(fetch(source, timeout=20, accept="application/rss+xml, text/xml, application/xml"))
+        if root.tag.lower() != "rss" or root.find("channel") is None:
+            raise ValueError("Invalid official RSS response")
+        results = []
         for item in root.findall(".//item"):
-            title = clean(item.findtext("title"))
-            if not re.search(r"NVIDIA Announces Financial Results for .*Quarter Fiscal \d{4}", title, re.I):
-                continue
-            url = clean(item.findtext("link"))
-            if not url.startswith(("https://nvidianews.nvidia.com/", "https://investor.nvidia.com/")):
+            title, url = clean(item.findtext("title")), clean(item.findtext("link"))
+            period = _earnings_period(title)
+            if not period or not _earnings_url(url):
                 continue
             try:
-                published = parsedate_to_datetime(item.findtext("pubDate") or "")
-                if published.tzinfo is None:
-                    published = published.replace(tzinfo=dt.timezone.utc)
+                stamp = parsedate_to_datetime(item.findtext("pubDate") or "")
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=dt.timezone.utc)
             except Exception:
                 continue
-            entries.append((published, title, url))
-        if not entries:
-            raise RuntimeError("No dated official quarterly result in RSS")
-        published, title, url = max(entries)
-        published_day = published.astimezone(KST).date().isoformat()
-        if url == (old_release or {}).get("url") and (old_release or {}).get("verified"):
-            data = dict(old_release)
-            data["rss_checked_at_kst"] = dt.datetime.now(KST).isoformat(timespec="seconds")
-            return data, []
-        body = BeautifulSoup(fetch(url, timeout=30, accept="text/html").decode("utf-8", errors="replace"), "html.parser")
-        text = body.get_text(" ", strip=True)
-        match = re.search(r"revenue(?: for the .*?)?\s+of\s+\$([\d,.]+)\s+billion", text, re.I)
-        if not match:
-            raise RuntimeError("Cannot verify revenue in official earnings release")
-        return {
-            "url": url, "title": title, "date": published_day,
-            "revenue_b": float(match.group(1).replace(",", "")),
-            "verified": True,
-            "rss_checked_at_kst": dt.datetime.now(KST).isoformat(timespec="seconds"),
-        }, []
-    except Exception as exc:
-        return {}, [f"NVIDIA official earnings RSS: {exc}"]
+            results.append({"title": title, "url": url, "period": period,
+                            "date": stamp.astimezone(KST).date().isoformat(), "date_basis": "한국시간"})
+        return results
+    soup = BeautifulSoup(fetch(source, timeout=20, accept="text/html").decode("utf-8", errors="replace"), "html.parser")
+    results = []
+    for anchor in soup.find_all("a", href=True):
+        url = urljoin(source, anchor.get("href") or "")
+        if not _earnings_url(url):
+            continue
+        title = clean(anchor.get_text(" ", strip=True))
+        period = _earnings_period(title) or _earnings_period(urllib.parse.urlparse(url).path.replace("-", " "))
+        if not period:
+            continue
+        year, quarter = period
+        ordinal = ("First", "Second", "Third", "Fourth")[quarter - 1]
+        title = f"NVIDIA Announces Financial Results for {ordinal} Quarter" + (" and" if quarter == 4 else "") + f" Fiscal {year}"
+        results.append({"title": title, "url": url, "period": period, "date": None, "date_basis": None})
+    return results
+
+
+def nvidia_earnings_snapshot(old_release: dict | None = None) -> tuple[dict, list[str]]:
+    """Check the official archive/IR if RSS omits its quarterly entry; keep failed observations stale."""
+    old = old_release or {}
+    known = _earnings_period(old.get("title"))
+    diagnostics = []
+    for label, source in (("RSS", NVIDIA_EARNINGS_RSS),
+                          ("공식 뉴스 보관함", NVIDIA_EARNINGS_ARCHIVE),
+                          ("공식 재무보고서", NVIDIA_FINANCIAL_REPORTS)):
+        try:
+            entries = _earnings_candidates(source)
+            if not entries:
+                raise RuntimeError("No dated official quarterly result in RSS" if label == "RSS" else "No official quarterly result link")
+            candidate = max(entries, key=lambda entry: (entry["period"], entry.get("date") or ""))
+            period = candidate["period"]
+            if known and period < known:
+                raise RuntimeError("Official listing older than last verified fiscal period")
+            url = candidate["url"]
+            date, basis = candidate.get("date"), candidate.get("date_basis")
+            if label == "RSS" and period == known and old.get("verified") and old.get("url") == url:
+                result = dict(old)
+            else:
+                body = BeautifulSoup(fetch(url, timeout=25, accept="text/html").decode("utf-8", errors="replace"), "html.parser")
+                article = body.get_text(" ", strip=True)
+                if label != "RSS" and _earnings_period(article) != period:
+                    raise RuntimeError("Official article fiscal-period mismatch")
+                revenue = re.search(r"revenue(?: for the .*?)?\s+of\s+\$([\d,.]+)\s+billion", article, re.I)
+                if not revenue:
+                    raise RuntimeError("Cannot verify revenue in official release")
+                if not date and period == known and old.get("date"):
+                    date, basis = old["date"], old.get("date_basis") or "한국시간"
+                if not date:
+                    match = re.search(r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\b", article)
+                    if not match:
+                        raise RuntimeError("Official publication date missing")
+                    date = dt.datetime.strptime(match.group(0), "%B %d, %Y").date().isoformat()
+                    basis = "회사 현지시간"
+                if dt.date.fromisoformat(date) > dt.datetime.now(KST).date():
+                    raise RuntimeError("Future-dated official result")
+                result = {"title": candidate["title"], "url": url, "date": date, "date_basis": basis,
+                          "revenue_b": float(revenue.group(1).replace(",", ""))}
+            result.pop("stale_due_to_error", None)
+            result.update({"verified": True, "fiscal_year": period[0], "fiscal_quarter": period[1],
+                           "source": label, "checked_at_kst": dt.datetime.now(KST).isoformat(timespec="seconds"),
+                           "rss_status": "정상" if label == "RSS" else "RSS 누락·오류, 공식 대체 원천 검증",
+                           "source_diagnostics": diagnostics})
+            if label == "RSS":
+                result["rss_checked_at_kst"] = result["checked_at_kst"]
+            return result, []
+        except Exception as exc:
+            diagnostics.append(f"{label}: {type(exc).__name__}: {exc}")
+    retained = dict(old)
+    retained.update({"verified": False, "stale_due_to_error": True, "rss_status": "전체 공식 원천 확인 실패",
+                     "source_diagnostics": diagnostics,
+                     "attempted_at_kst": dt.datetime.now(KST).isoformat(timespec="seconds")})
+    return retained, ["NVIDIA 공식 실적발표 전체 원천 확인 실패: " + " | ".join(diagnostics)]
 
 
 def google_news(query: str) -> list[dict]:
@@ -943,6 +1023,10 @@ def _signal_delivery_key(signal: tuple, snapshot: dict, now: dt.datetime) -> str
         return f"btc85|{now.date().isoformat()}|{side}"
     if axis in {"감시원천 이상", "감시원천 복구"}:
         return f"source|{now.date().isoformat()}|{headline}"
+    if axis == "NVIDIA 수요의 질" and "신규 분기 공식 실적발표" in headline:
+        canonical = _earnings_canonical_key((snapshot.get("nvidia_earnings") or {}).get("title"))
+        if canonical:
+            return canonical
     if url:
         return "source|" + hashlib.sha256(url.encode("utf-8")).hexdigest()[:32]
     payload = json.dumps([axis, headline, details], ensure_ascii=False)
@@ -1040,7 +1124,9 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
 
     previous_release = old.get("nvidia_earnings") or {}
     latest_release = new.get("nvidia_earnings") or {}
-    if latest_release.get("verified") and latest_release.get("url") != previous_release.get("url"):
+    old_period = _earnings_period(previous_release.get("title"))
+    new_period = _earnings_period(latest_release.get("title"))
+    if latest_release.get("verified") and new_period and (old_period is None or new_period > old_period):
         try:
             age_days = (dt.datetime.now(KST).date() - dt.date.fromisoformat(latest_release["date"])).days
         except Exception:
@@ -1051,7 +1137,7 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
                 label += " · 기존 감시 누락 공식 발표 보완"
             signals.append((
                 "NVIDIA 수요의 질", label,
-                f"한국시간 발표일 {latest_release['date']} · {latest_release['title']} · 매출 {latest_release['revenue_b']:.1f}십억달러 (회사 발표, 10-Q 아님)",
+                f"{latest_release.get('date_basis') or '한국시간'} 발표일 {latest_release['date']} · {latest_release['title']} · 매출 {latest_release['revenue_b']:.1f}십억달러 (회사 발표, 10-Q 아님)",
                 "기존 10-Q와 새로운 실적발표를 구별하고 고객금융·현금회수 변화를 후속 공시에서 검증",
                 "NVIDIA 신규 10-Q 공시 및 매출채권·영업현금흐름 확인",
                 latest_release["url"],
@@ -1487,7 +1573,7 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
         nv = snapshot.get("nvidia_sec") or {}
         release = snapshot.get("nvidia_earnings") or {}
         if release.get("verified"):
-            lines.append(f"• NVIDIA 최신 실적발표(한국시간): {release.get('date')} · 매출 {float(release['revenue_b']):.1f}십억달러 (10-Q와 구별)")
+            lines.append(f"• NVIDIA 최신 실적발표({release.get('date_basis') or '한국시간'}): {release.get('date')} · 매출 {float(release['revenue_b']):.1f}십억달러 (10-Q와 구별)")
         if nv.get("parsed_ok"):
             lines.extend([
                 "",
@@ -1659,7 +1745,7 @@ def main() -> None:
             "eth_etf": "ETH 현물 ETF 자금흐름",
             "rates": "미국 10년 명목·실질금리",
             "nvidia_10q": "NVIDIA 공식 10-Q",
-            "nvidia_earnings": "NVIDIA 공식 실적발표 RSS",
+            "nvidia_earnings": "NVIDIA 공식 실적발표(전체 원천)",
             "news_search": "빅테크·메모리·주주환원 뉴스 교차검색",
             "fx_conversion": "공식 원/달러 환율",
         }
@@ -1676,6 +1762,8 @@ def main() -> None:
                 ))
             elif streak == 0 and old_streak >= 2:
                 recovery_detail = "복수 원천 교차검증 정상" if key == "crypto_prices" else "원천 조회 정상"
+                if key == "nvidia_earnings":
+                    recovery_detail = f"실적발표 확인 경로: {nvidia_earnings.get('source')} · {nvidia_earnings.get('rss_status')} · 같은 분기 재확인은 신규 실적발표 아님"
                 signals.append((
                     "감시원천 복구",
                     f"{labels.get(key, key)} 원천이 복구됨",
@@ -1709,7 +1797,9 @@ def main() -> None:
         f"- 부분 조회 오류: {len(errors)}건",
         f"- 원/달러 환율: {fx_today['rate']:,.2f}원 ({fx_today['date']}, {fx_today['source']})" if fx_today else "- 원/달러 환율: 확인 실패·통화 포함 시장알림 보류",
         "- ETF 자료단계: " + ", ".join(f"{key}={(crypto.get(key) or {}).get('status', '조회실패')}" for key in ("btc_etf", "eth_etf")),
-        f"- NVIDIA 최근 실적발표: {(nvidia_earnings or {}).get('date') or '조회실패'}",
+        f"- NVIDIA 최근 실적발표: {nvidia_earnings.get('date') or '미확인'} ({nvidia_earnings.get('source') if nvidia_earnings.get('verified') else '조회실패·마지막 확인값'})",
+        f"- NVIDIA RSS 상태: {nvidia_earnings.get('rss_status') or '미확인'}",
+        "- NVIDIA 대체 원천 진단: " + " | ".join(nvidia_earnings.get("source_diagnostics") or []),
         (
             "- BTC 85,000달러 확인상태: "
             f"확정={btc_threshold_state.get('confirmed_side') or '미정'}, "

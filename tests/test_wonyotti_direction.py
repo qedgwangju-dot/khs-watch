@@ -357,5 +357,75 @@ class WonyottiRegressionTest(unittest.TestCase):
         self.assertIn("직전 회계연도말 대비", hits[0][2])
 
 
+    def test_nvidia_empty_rss_official_archive_is_healthy_not_new_release(self):
+        title = "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027"
+        url = "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027"
+        old = {"title": title, "url": url, "date": "2026-11-18", "revenue_b": 115.8, "verified": False}
+        listing = f'<html><a href="{url}">{title}</a></html>'.encode()
+        article = f"<h1>{title}</h1><p>November 17, 2026</p><p>Revenue of $115.8 billion</p>".encode()
+        def source(address, *args, **kwargs):
+            if address == w.NVIDIA_EARNINGS_RSS:
+                return b"<rss><channel><title>News</title></channel></rss>"
+            if address == w.NVIDIA_EARNINGS_ARCHIVE:
+                return listing
+            if address == url:
+                return article
+            raise AssertionError(address)
+        with patch.object(w, "fetch", side_effect=source):
+            result, errors = w.nvidia_earnings_snapshot(old)
+        self.assertFalse(errors, errors)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["source"], "공식 뉴스 보관함")
+        self.assertEqual(result["date"], old["date"])
+        self.assertEqual(w.build_signals({"nvidia_earnings": old}, {"nvidia_earnings": result}, []), [])
+        self.assertEqual(w._earnings_canonical_key(title), "source|166d6124867c787b073a2d783f59c567")
+
+    def test_nvidia_rss_and_archive_failure_uses_ir(self):
+        title = "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027"
+        url = "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx"
+        old = {"title": title, "date": "2026-11-18", "revenue_b": 115.8}
+        def source(address, *args, **kwargs):
+            if address in (w.NVIDIA_EARNINGS_RSS, w.NVIDIA_EARNINGS_ARCHIVE):
+                raise TimeoutError("unavailable")
+            if address == w.NVIDIA_FINANCIAL_REPORTS:
+                return f'<a href="{url}">Read More</a>'.encode()
+            if address == url:
+                return f"<h1>{title}</h1><p>November 17, 2026</p><p>Revenue of $115.8 billion</p>".encode()
+            raise AssertionError(address)
+        with patch.object(w, "fetch", side_effect=source):
+            result, errors = w.nvidia_earnings_snapshot(old)
+        self.assertFalse(errors, errors)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["source"], "공식 재무보고서")
+        self.assertEqual(w.build_signals({"nvidia_earnings": old}, {"nvidia_earnings": result}, []), [])
+
+    def test_nvidia_all_sources_fail_preserves_last_result_stale(self):
+        old = {"title": "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027",
+               "date": "2026-11-18", "revenue_b": 115.8, "verified": True}
+        with patch.object(w, "fetch", side_effect=TimeoutError("offline")):
+            result, errors = w.nvidia_earnings_snapshot(old)
+        self.assertTrue(errors)
+        self.assertFalse(result["verified"])
+        self.assertTrue(result["stale_due_to_error"])
+        self.assertEqual(result["revenue_b"], 115.8)
+        self.assertEqual(result["date"], old["date"])
+
+    def test_nvidia_older_listing_does_not_mark_recovery(self):
+        old = {"title": "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027",
+               "date": "2026-11-18", "revenue_b": 115.8, "verified": False}
+        def source(address, *args, **kwargs):
+            if address == w.NVIDIA_EARNINGS_RSS:
+                return b"<rss><channel/></rss>"
+            return b'<a href="https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-second-quarter-fiscal-2027">NVIDIA Announces Financial Results for Second Quarter Fiscal 2027</a>'
+        with patch.object(w, "fetch", side_effect=source):
+            result, errors = w.nvidia_earnings_snapshot(old)
+        self.assertTrue(errors)
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["title"], old["title"])
+
+    def test_nvidia_fourth_quarter_title_has_stable_period_identity(self):
+        self.assertEqual(w._earnings_period("NVIDIA Announces Financial Results for Fourth Quarter and Fiscal 2027"), (2027, 4))
+
+
 if __name__ == "__main__":
     unittest.main()
