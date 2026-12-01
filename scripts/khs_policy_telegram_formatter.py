@@ -849,8 +849,14 @@ def policy_document_source_timeline_lines(alert: dict) -> list[str]:
             continue
         day = _timeline_parse_day(event.get("date"))
         stage = _clean(event.get("stage"))
-        if day and stage:
-            event_lines.append(f"  • {_timeline_ko_date(day)}: {stage}")
+        detail = _clean(event.get("detail"))
+        parts = [stage] if stage else []
+        if detail and detail != stage:
+            parts.append(detail)
+        if day and parts:
+            event_lines.append(f"  • {_timeline_ko_date(day)}: {' · '.join(parts)}")
+        elif parts:
+            event_lines.append(f"  • 날짜 확인 필요: {' · '.join(parts)}")
     if event_lines:
         lines = ["- 타임라인:", *event_lines]
         note = _clean(alert.get("policy_timeline_note"))
@@ -936,11 +942,16 @@ def presidential_action_timeline_lines(alert: dict) -> list[str]:
         return []
 
     events: list[tuple[dt.date, str]] = []
+    undated_events: list[str] = []
 
     def add(day_value: object, detail: str) -> None:
         day = _timeline_parse_day(day_value)
         detail = _clean(detail)
-        if not day or not detail:
+        if not detail:
+            return
+        if not day:
+            if detail not in undated_events:
+                undated_events.append(detail)
             return
         key = (day, detail)
         if key not in events:
@@ -949,12 +960,9 @@ def presidential_action_timeline_lines(alert: dict) -> list[str]:
     existing = alert.get("policy_timeline") or []
     for row in existing:
         if isinstance(row, dict):
-            detail = " · ".join(
-                part for part in (
-                    _clean(row.get("stage")),
-                    _clean(row.get("detail")),
-                ) if part
-            )
+            stage = _clean(row.get("stage"))
+            extra = _clean(row.get("detail"))
+            detail = " · ".join(part for part in (stage, extra if extra != stage else "") if part)
             add(row.get("date"), detail)
         elif isinstance(row, str):
             m = re.match(
@@ -1074,19 +1082,24 @@ def presidential_action_timeline_lines(alert: dict) -> list[str]:
             )
 
     # For non-official coverage, do not promote the article date to a signing date.
-    if not events and published_day:
+    if not events and not undated_events and published_day:
         add(
             published_day.isoformat(),
             "보도 기준 현재 사건 · 행정명령 서명일·연방관보 일자는 공식 원문 확인 필요",
         )
 
-    if not events:
+    if not events and not undated_events:
         return []
 
     events.sort(key=lambda item: item[0])
     lines = ["- 타임라인:"]
-    for day, detail in events[:8]:
+    for day, detail in events:
         lines.append(f"  • {_timeline_ko_date(day)}: {detail}")
+    for detail in undated_events:
+        lines.append(f"  • 날짜 확인 필요: {detail}")
+    note = _clean(alert.get("policy_timeline_note"))
+    if note:
+        lines.append(f"  • 후속 일정: {note}")
     return lines
 
 

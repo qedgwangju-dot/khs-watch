@@ -65,6 +65,16 @@ def has_any(text: str, terms: list[str]) -> bool:
     return False
 
 
+def is_fda_clinical_policy(text: str) -> bool:
+    return has_any(text, [
+        "fda", "food and drug administration", "clinical", "drug",
+        "complete response letter", "임상", "의약품", "치료제", "신약",
+    ]) or (
+        has_any(text, ["crl", "approval", "허가"])
+        and has_any(text, ["biotech", "pharma", "바이오", "제약"])
+    )
+
+
 def is_china_mofcom_trade_control(text: str, item: dict) -> bool:
     source = str(item.get("source") or "").lower()
     has_authority = (
@@ -347,7 +357,7 @@ def infer_korean_title(item: dict, text: str = "") -> str:
         korean = "미국, 원전·핵연료·전력 정책 변화 공표"
     elif has_any(low, ["power grid", "transmission", "ferc", "interconnection"]):
         korean = "미국, 전력망·송전·계통연계 정책 변화 공표"
-    elif has_any(low, ["fda", "clinical", "drug", "approval", "crl"]):
+    elif is_fda_clinical_policy(low):
         korean = "FDA, 의약품 허가·임상 정책 이벤트 공표"
     elif has_any(low, ["robot", "robotics"]):
         korean = "미국, 로봇·자동화 수입규제 정책 신호"
@@ -1486,7 +1496,7 @@ def ensure_explained(item: dict) -> dict:
             counter="규칙 제안이나 의견수렴 단계는 실제 발주와 거리가 있을 수 있습니다.",
             failure_signal="FERC/DOE 후속 일정, 유틸리티 CAPEX, 장비 발주가 없으면 테마성 반응에 그칩니다.",
         )
-    elif has_any(text, ["fda", "clinical", "drug", "complete response letter", "approval", "crl", "임상", "허가"]):
+    elif is_fda_clinical_policy(text):
         put(
             item,
             impacts=["돈 버는 능력", "시간표", "수급"],

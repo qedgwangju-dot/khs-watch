@@ -19,6 +19,7 @@ on:
       - "scripts/khs_trusted_policy_news_watch.py"
       - "scripts/khs_china_robot_export_control.py"
       - "tests/test_khs_china_export_controls.py"
+      - "tests/test_khs_policy_fact_coverage.py"
       - "scripts/khs_bis_remote_rule.py"
       - "scripts/khs_ndaa_ai_policy.py"
       - "tests/test_khs_bis_remote_rule.py"
@@ -151,6 +152,8 @@ jobs:
           PY
       - name: Verify China export-control discovery and robot notice
         run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_china_export_controls -v
+      - name: Verify policy fact and timeline preservation
+        run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage -v
       - name: Verify DOE Grid SCALED USD/KRW parentheses and rate provenance
         run: |
           PYTHONPATH=scripts:. python - <<'PY'
@@ -558,6 +561,7 @@ jobs:
 
       - name: Verify policy Telegram delivery contract
         run: |
+          PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage -v
           python scripts/verify_khs_policy_delivery_contract.py
           python scripts/verify_khs_policy_readability.py --write-previews
           python scripts/verify_khs_source_fetch_contract.py
