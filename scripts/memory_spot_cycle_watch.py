@@ -503,6 +503,8 @@ QUERIES = [
     ("en", '(Korea OR Taiwan) (memory OR DRAM OR HBM OR semiconductors) ("export volume" OR "export price" OR "bit shipments" OR "unit value")'),
     ("ko", '(서버 CPU OR 서버용 CPU OR EPYC) (메모리 OR DDR5 OR LPDDR OR SOCAMM OR ABF OR 에이전트 AI) (출하 OR 전망 OR 양산 OR 공급부족)'),
     ("en", '("server CPU" OR "server processor" OR EPYC) (memory OR DDR5 OR LPDDR OR SOCAMM OR ABF OR "agentic AI") (shipments OR forecast OR production OR shortage OR allocation)'),
+    ("ko", '(GPU OR 엔비디아 OR AI 서버) (임대료 OR 임대가격 OR 납기 OR 유휴 용량 OR 주문 취소) (블랙웰 OR B200 OR B300 OR H200 OR 네오클라우드 OR 데이터센터)'),
+    ("en", '(Nvidia OR Blackwell OR B200 OR B300 OR H200 OR "GPU servers") ("rental rates" OR "compute capacity" OR "server lead times" OR "order cancellations") (discount OR oversupply OR resale OR "remote access" OR utilization OR shortage)'),
 ]
 
 MEMORY_MARKERS = {
@@ -782,6 +784,8 @@ def _score(item: dict) -> int:
     # Server CPU reports are relevant only when the memory/packaging link
     # and a material demand or supply change are both present.
     if _cpu_memory_candidate(item):
+        return 10
+    if _gpu_rental_candidate(item):
         return 10
     score = 0
     mem_hits = sum(1 for x in MEMORY_MARKERS if x in blob)
@@ -1413,6 +1417,8 @@ def _meaning_line(raw_title: str, detail_blob: str) -> str:
         return "의미: 확정 실적이 아니라 시장 컨센서스 변화이며, 범용 DRAM과 HBM의 이익 기여 전환을 분리해서 봐야 함"
     if "goldman sachs" in low or "골드만삭스" in low:
         return "의미: 4Q 가격 리비전과 eSSD 채택이 같이 강해지면 NAND 제품혼합·평균판매단가가 삼성전자·SK하이닉스/Solidigm 실적의 핵심 레버리지"
+    if _gpu_rental_candidate({"title":raw_title,"description":detail_blob}):
+        return "의미: GPU 임대 견적·실제 거래가격·서버 납기는 서로 다름. 유휴 용량·가동률→신규 서버 발주→HBM·서버 DRAM·기업용 SSD 수요의 실제 변화 확인"
     if "enterprise ssd" in low or "qlc" in low or "nand" in low:
         return "의미: 삼성전자·SK하이닉스/Solidigm·Micron 등 NAND 업체는 기업용 SSD 제품혼합·평균판매단가가 핵심 확인 지표"
     if "hbm" in low:
@@ -4409,6 +4415,8 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[EXPORT_PV_STATE_KEY] = state[EXPORT_PV_STATE_KEY]
     if CPU_MEMORY_STATE_KEY in state:
         pending[CPU_MEMORY_STATE_KEY] = state[CPU_MEMORY_STATE_KEY]
+    if GPU_RENTAL_STATE_KEY in state:
+        pending[GPU_RENTAL_STATE_KEY] = state[GPU_RENTAL_STATE_KEY]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -6892,6 +6900,271 @@ def _stage_cpu_memory(source_errors: list[str], now: dt.datetime | None = None) 
     return True
 
 
+
+# GPU rental pressure is a leading memory-demand risk, not a DRAM price quote.
+# Separate attributed market reports from settled transaction benchmarks.
+GPU_RENTAL_STATE_KEY = "gpu_rental_memory_watch"
+GPU_RENTAL_REPORT_ID = "gpu-rental-server-supply-20261130-information-v1"
+GPU_RENTAL_REPORT_HEADER = "<b>[GPU 임대료·서버 공급 — 메모리 수요 선행경보]</b>"
+GPU_RENTAL_INDEX_HEADER = "<b>[GPU 실제 임대 거래지수 — 모델별 수급 변화]</b>"
+GPU_RENTAL_ARTICLE_URL = "https://www.aitimes.com/news/articleView.html?idxno=217980"
+GPU_RENTAL_REPORT_URLS = (
+    GPU_RENTAL_ARTICLE_URL,
+    "https://www.theinformation.com/articles/nvidias-next-test-servers-pile-up-rental-rates-slide",
+    "https://www.yna.co.kr/view/AKR20261201061500009",
+    "https://www.tradingview.com/news/binance_news%3A1f4a79a5a094b%3A0-nvidia-chip-demand-tested-as-server-inventories-build-and-rental-prices-fall/",
+)
+GPU_RENTAL_RULE_URL = "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
+GPU_RENTAL_INDEX_URL = "https://data.ornn.com/gpu-cloud-price-comparison"
+GPU_RENTAL_MODELS = {"NVIDIA H100 SXM":"H100 SXM", "NVIDIA H200":"H200",
+                     "NVIDIA B200":"B200", "NVIDIA B300":"B300"}
+
+
+def _gpu_rental_candidate(item: dict) -> bool:
+    low = _clean(" ".join(str(item.get(k) or "") for k in ("title","description"))).lower()
+    accelerator = any(x in low for x in ("gpu", "blackwell", "b200", "b300", "h200", "블랙웰", "ai 서버"))
+    rental_or_delivery = any(x in low for x in ("rental rate", "rental price", "gpu rental", "compute capacity",
+                           "server lead time", "gpu server", "임대료", "임대 가격", "임대가",
+                           "서버 납기", "유휴 용량", "컴퓨팅 용량", "서버 주문"))
+    change = any(x in low for x in ("discount", "fall", "declin", "drop", "cut", "rise", "surge",
+                  "cancel", "resale", "resell", "oversupply", "shortage", "utilization",
+                  "faster delivery", "remote access", "하락", "할인", "상승", "급등", "취소", "재판매",
+                  "공급과잉", "공급 부족", "납기 단축", "가동률", "원격 접근"))
+    infrastructure = any(x in low for x in ("server", "cloud", "data center", "compute", "blackwell",
+                           "b200", "b300", "h200", "서버", "데이터센터", "클라우드", "컴퓨팅", "블랙웰"))
+    return bool(accelerator and rental_or_delivery and change and infrastructure)
+
+
+def _gpu_rental_story(item: dict) -> bool:
+    u = urllib.parse.urlparse(str(item.get("link") or ""))
+    for known in GPU_RENTAL_REPORT_URLS:
+        k = urllib.parse.urlparse(known)
+        if (u.hostname == k.hostname and u.path.rstrip("/") == k.path.rstrip("/")
+                and (not k.query or urllib.parse.parse_qs(u.query).get("idxno") == ["217980"])):
+            return True
+    day = str(item.get("published_kst") or "")[:10]
+    title = _clean(str(item.get("title") or "")).lower()
+    if not "2026-11-30" <= day <= "2026-12-02":
+        return False
+    return bool(("nvidia" in title or "엔비디아" in title)
+                and any(x in title for x in ("unsold servers","servers pile up","servers are piling up",
+                       "server inventories build","미판매 서버","서버 재고"))
+                and any(x in title for x in ("rental rate","rental price","임대료","임대가")))
+
+
+def _gpu_rental_report_verified(raw: str) -> bool:
+    low = _cpu_text(raw).replace("–","-").replace("—","-").replace("∼","~")
+    # Require the same episode's distinct multi-year, dated spot and cluster
+    # figures. A headline alone or the earlier Nov25 report cannot satisfy it.
+    long_term = bool(re.search(r"30\s*%?\s*(?:to|[-~])\s*40\s*%",low))
+    term = any(x in low for x in ("multiyear","multi-year","다년 계약","장기 계약","장기 임대"))
+    decline = re.search(r"(?<![\d.])8\.8\s*%",low) is not None and bool(re.search(r"(?:nov(?:ember)?\.?\s*8\b.{0,100}?(?:nov(?:ember)?\.?\s*)?24\b|11월\s*8일.{0,60}?24일)",low))
+    small_cluster = bool(re.search(r"(?:spacex|스페이스x).{0,1000}",low)) and bool(
+        re.search(r"30\s*%.{0,230}?(?:smaller clusters|small clusters|소규모 클러스터)|(?:smaller clusters|small clusters|소규모 클러스터).{0,230}?30\s*%",low))
+    sales = any(x in low for x in ("faster delivery","delivery timelines","납기 단축","납품 기간")) and any(x in low for x in ("discount","lower prices","할인"))
+    return bool(long_term and term and decline and small_cluster and sales
+                and any(x in low for x in ("nvidia","엔비디아")))
+
+
+def _gpu_rental_rule_verified(raw: str) -> bool:
+    low = _cpu_text(raw)
+    return bool("addressing remote access to advanced semiconductors" in low
+                and re.search(r"(?:rule is effective|effective date:).{0,70}november 19, 2026",_clean(raw).lower())
+                and re.search(r"prior to the publication date.{0,350}obtain a license.{0,55}90 days",low)
+                and "macau" in low and "country group d:5" in low)
+
+
+def _gpu_rental_report_probe() -> tuple[dict | None,str]:
+    problems=[]
+    for url in GPU_RENTAL_REPORT_URLS:
+        try:
+            raw=_export_pv_read(url)
+            if not _gpu_rental_report_verified(raw):
+                problems.append("body_mismatch")
+                continue
+            low=_cpu_text(raw).replace("–","-").replace("—","-")
+            record={"event_id":GPU_RENTAL_REPORT_ID,"report_date":"2026-11-30",
+                    "source_url":url,"source_grade":"attributed_market_report_not_company_order_data",
+                    "new_multiyear_rental_decline_pct":[30,40],
+                    "b200_reported_change_pct":-8.8,"b200_reported_interval":["2026-11-08","2026-11-24"],
+                    "spacex_small_cluster_quote_change_pct_approx":-30,
+                    "server_discount_shorter_lead_time":"reported_not_industrywide",
+                    "drivers_reported":["china_capacity_resale","financing_cost","power","data_center_delay"],
+                    "production_cut_confirmed":False,"official_regulation_verified":False}
+            if re.search(r"three to five years|three-to-five-year|3\s*[-~]\s*5년",low) and re.search(r"(?:up to|최대)\s*20\s*%",low):
+                record["featherless_new_lease_discount_max_pct_reported"]=20
+            try:
+                if _gpu_rental_rule_verified(_export_pv_read(GPU_RENTAL_RULE_URL)):
+                    record.update({"official_regulation_verified":True,"rule_effective":"2026-11-19",
+                                   "existing_covered_service_license_days":90,"rule_source_url":GPU_RENTAL_RULE_URL})
+                else:
+                    record["rule_status"]="official_body_mismatch"
+            except Exception as exc:
+                record["rule_status"]="official_access_error:"+type(exc).__name__
+            return record,"verified"
+        except Exception as exc:
+            problems.append("access_error:"+type(exc).__name__)
+    return None,";".join(problems) or "no_verified_body"
+
+
+def _gpu_rental_parse_index(raw: str, now: dt.datetime) -> dict:
+    """Parse only the official executed-price table, with same dated rows.
+
+    Do not substitute advertised rates, month-end changes, or stale data.
+    """
+    plain=_clean(raw).lower()
+    if "ornn compute price index" not in plain or "executed" not in plain or "not provider quotes" not in plain:
+        raise ValueError("wrong_index_definition")
+    rows=_export_pv_rows(raw)
+    if not any(len(row)>=8 and "settled usd/gpu-hour" in row[2].lower()
+               and row[6].lower()=="7-day" and row[7].lower()=="30-day" for row in rows):
+        raise ValueError("missing_exact_index_table")
+    models={}
+    dates=set()
+    for source_name,name in GPU_RENTAL_MODELS.items():
+        found=[row for row in rows if len(row)>=8 and row[0].strip()==source_name]
+        if len(found)!=1:
+            raise ValueError("missing_or_duplicate_model:"+name)
+        row=found[0]
+        m=re.fullmatch(r"\$\s*([\d,]+(?:\.\d+)?)\s+([A-Za-z]+ \d{1,2}, \d{4})",row[2].strip())
+        if not m:
+            raise ValueError("missing_settle_date:"+name)
+        day=dt.datetime.strptime(m.group(2),"%B %d, %Y").date()
+        price=float(m.group(1).replace(",",""))
+        daily=_export_pv_num(row[3].strip().lstrip("$"))
+        monthly=_export_pv_num(row[4].strip().lstrip("$"))
+        if not 0<price<1000 or abs(daily-price*24)>max(0.12,daily*.001) or abs(monthly-price*720)>max(1,monthly*.001):
+            raise ValueError("unit_or_cost_identity:"+name)
+        changes=[]
+        for cell in row[5:8]:
+            if not cell.strip().endswith("%"):
+                raise ValueError("invalid_percent_unit:"+name)
+            value=_export_pv_num(cell)
+            if not -100<value<=1000:
+                raise ValueError("invalid_percent_range:"+name)
+            changes.append(value)
+        dates.add(day)
+        models[name]={"usd_per_gpu_hour":price,"one_day_pct":changes[0],
+                      "seven_day_pct":changes[1],"thirty_day_pct":changes[2]}
+    if len(dates)!=1:
+        raise ValueError("mixed_settlement_dates")
+    day=next(iter(dates))
+    age=(now.astimezone(ZoneInfo("America/New_York")).date()-day).days
+    if not 0<=age<=3:
+        raise ValueError("stale_or_future_settlement")
+    return {"settlement_date":day.isoformat(),"models":models,"source_url":GPU_RENTAL_INDEX_URL,
+            "source_grade":"publisher_executed_transaction_index","unit":"USD_per_GPU_hour",
+            "scope":"ornn_sample_not_all_gpu_contracts"}
+
+
+def _gpu_rental_index_changes(old: dict,new: dict) -> list[str]:
+    if not old:
+        return ["최초 거래지수 기준선"]
+    if new["settlement_date"]<str(old.get("settlement_date","")):
+        raise ValueError("older_settlement")
+    reasons=[]
+    for name,row in new["models"].items():
+        before=old.get("models",{}).get(name)
+        if not before:
+            reasons.append(name+" 신규 지수")
+            continue
+        for field,label in (("seven_day_pct","7일"),("thirty_day_pct","30일")):
+            a,b=float(before[field]),float(row[field])
+            # New material axis only: enter ±10%, exit to ±5% or less,
+            # or a further 10 percentage point move. No daily noise alerts.
+            entry=(abs(a)<10 and abs(b)>=10)
+            recovery=(a<=-10 and b>=-5) or (a>=10 and b<=5)
+            extension=(abs(b-a)>=10 and max(abs(a),abs(b))>=10)
+            if entry or recovery or extension:
+                reasons.append(f"{name} {label} {a:+.1f}% → {b:+.1f}%")
+    if reasons and new["settlement_date"]==old.get("settlement_date"):
+        reasons.insert(0,"동일 관측일 중요 정정")
+    return reasons
+
+
+def _gpu_rental_report_alert(record: dict) -> str:
+    lines=[GPU_RENTAL_REPORT_HEADER,"보도 기준: 2026년 11월 30일 미국시간(12월 1일 한국 보도)",
+           "", "<b>① 임대가격·실제 주문의 변화</b>",
+           "• 일부 신규 다년 GPU 임대계약: 최근 약 2주 30~40% 하락(시장 참여자 인용, 기존 계약 전체 아님).",
+           "• B200 임대 지수: 11월 8일→24일 -8.8%(당시 보도 수치, 현재값 아님).",
+           "• 스페이스X 소규모 Blackwell 클러스터 시간당 임대 견적: 기존 대비 약 -30%(대형 계약·실제 체결가와 구분).",
+           "• 서버 할인·납기 단축 및 일부 중국향 예약 용량 취소·재판매 보도. 신규 주문·인도·매출·생산 감축은 별개이며 전체 공급과잉 확정 아님.",
+           "", "<b>② 원인과 메모리 연결</b>",
+           "• 중국 원격 이용 규제, 유휴 GPU 재판매, 금융비용 상승, 전력·데이터센터 건설 지연.",
+           "• 임대료 하락→가동률/현금흐름 악화→신규 GPU 서버 발주 감소→HBM·서버 DRAM·기업용 SSD 수요 둔화 가능성.",
+           "• 반대 경로: 가격 인하로 신규 수요가 늘거나 기존 예약 용량을 다른 고객이 흡수할 수 있음. 실제 생산·구매 감소 확인 전 단정 금지."]
+    if "featherless_new_lease_discount_max_pct_reported" in record:
+        lines.append("• Featherless AI: B200·B300 신규 3~5년 임대 협상에서 10월 평균 대비 최대 20% 할인 보도.")
+    if record.get("official_regulation_verified"):
+        lines+=["", "<b>③ 규제 적용 범위 — 공식 문서 확인</b>",
+                "• 11월 19일 발효. 중국 등 규제 대상 기업에 일정 규모 이상 컴퓨팅을 제공하던 기존 서비스는 90일 내 허가 취득 절차 적용. 모든 기존 계약 즉시 취소 아님.",
+                f'• <a href="{GPU_RENTAL_RULE_URL}">미국 연방관보 2026-23529</a>']
+    else:
+        lines.append("• 11월 19일 규제 발효 보도. 기존 서비스의 구체적 허가 적용 범위는 운영 조회에서 공식 본문 검증 보류.")
+    lines+=["", "<b>확인 수준</b>",
+            "• 시장 참여자·언론 보도 기준. 임대 제안과 실제 거래, 가동률, 확정 장기약정, GPU 생산 감축 구분.",
+            f'• <a href="{html.escape(record["source_url"],quote=True)}">검증한 보도 본문</a> · <a href="{GPU_RENTAL_ARTICLE_URL}">사용자 제공 기사</a>']
+    return "\n".join(lines)
+
+
+def _gpu_rental_index_alert(old: dict,new: dict,reasons: list[str]) -> str:
+    lines=[GPU_RENTAL_INDEX_HEADER,"관측일: "+new["settlement_date"]+" (미 동부시간 일일 정산)",
+           "■ 모델별 실제 임대 거래가격 · GPU 1개·1시간당 / 최근 7일 / 최근 30일"]
+    for name,row in new["models"].items():
+        lines.append(f"• {name}: {row['usd_per_gpu_hour']:.2f}달러 / {row['seven_day_pct']:+.1f}% / {row['thirty_day_pct']:+.1f}%")
+    lines+=["","■ 새 변화: "+"; ".join(reasons),
+            "• 신규 감시 기준: 7일·30일 변동률 ±10% 진입, 기존 ±10% 구간의 ±5% 이내 회복/반전, 또는 10%p 이상 유의미한 변화.",
+            "• 거래가중 표본 지수이며 업체별 호가·신규 장기계약·기존 계약·전체 시장 가동률과 다름.",
+            "• GPU 모델별 수급 차이, 반등 여부, 신규 발주·재고·납기·고객 확보·전원 인가를 함께 추적.",
+            f'• <a href="{GPU_RENTAL_INDEX_URL}">Ornn 공식 거래지수(출처·관측일)</a>']
+    return "\n".join(lines)
+
+
+def _stage_gpu_rental(source_errors: list[str], now: dt.datetime | None=None) -> bool:
+    now=now or dt.datetime.now(KST)
+    previous=load_state()
+    old=dict(previous.get(GPU_RENTAL_STATE_KEY) or {})
+    record=dict(old)
+    parts=[]
+    if old.get("report_event_id")!=GPU_RENTAL_REPORT_ID and dt.date(2026,11,30)<=now.date()<=dt.date(2026,12,30):
+        report,status=_gpu_rental_report_probe()
+        if report:
+            record.update({"report_event_id":GPU_RENTAL_REPORT_ID,"report":report})
+            parts.append(_gpu_rental_report_alert(report))
+        else:
+            print("gpu_rental_report_held:"+status+" (새 사건 없음으로 처리하지 않음)")
+    try:
+        observation=_gpu_rental_parse_index(_export_pv_read(GPU_RENTAL_INDEX_URL),now)
+        old_index=dict(old.get("index") or {})
+        reasons=_gpu_rental_index_changes(old_index,observation)
+        if reasons:
+            signature=hashlib.sha256(json.dumps(observation,sort_keys=True).encode("utf-8")).hexdigest()[:16]
+            key="ornn-ocpi:"+observation["settlement_date"]+":"+signature
+            if key!=old.get("index_event_id"):
+                record.update({"index_event_id":key,"index":observation})
+                parts.append(_gpu_rental_index_alert(old_index,observation,reasons))
+        else:
+            print("gpu_rental_index_verified_no_material_change:"+observation["settlement_date"])
+    except Exception as exc:
+        # A failed read cannot become a quiet market result, nor invalidate
+        # the independent verified report or earlier successful observations.
+        print("gpu_rental_index_held:"+type(exc).__name__+":"+str(exc)[:100])
+    if not parts:
+        return False
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior_alert=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[GPU_RENTAL_STATE_KEY]=record
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:
+        pending["rss_outage_note"]="GPU rental independent evidence only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(([prior_alert] if prior_alert else [])+parts)+"\n",encoding="utf-8")
+    print("gpu_rental_pending_delivery:report="+str(record.get("report_event_id")!=old.get("report_event_id"))+
+          ":index="+str(record.get("index_event_id")!=old.get("index_event_id")))
+    return True
+
+
 def _semia_independent_chart_fallback(errors: list[str],
                                       now: dt.datetime | None = None) -> bool:
     """Send only the already-user-supplied scenario when unrelated RSS is 429.
@@ -6951,7 +7224,7 @@ def main() -> int:
     generic_items = [item for item in items
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
-                     and not _cpu_baseline_story(item)]
+                     and not _cpu_baseline_story(item) and not _gpu_rental_story(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -6973,6 +7246,10 @@ def main() -> int:
                                          or verified_dram_nov27 or cycle_followups or bofa_followup
                                          or nomura_followup or export_pv_followup)
                     else _stage_cpu_memory(errors))
+    gpu_rental_followup = (False if errors and (verified_nand_alert or verified_nand_nov19
+                                                or verified_dram_nov27 or cycle_followups or bofa_followup
+                                                or nomura_followup or export_pv_followup or cpu_followup)
+                          else _stage_gpu_rental(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -7021,6 +7298,12 @@ def main() -> int:
         new_cpu = dict(staged_doc.get(CPU_MEMORY_STATE_KEY) or {})
         if old_cpu.get("events") != new_cpu.get("events"):
             required.append(CPU_MEMORY_HEADER)
+        old_gpu_rental = dict(load_state().get(GPU_RENTAL_STATE_KEY) or {})
+        new_gpu_rental = dict(staged_doc.get(GPU_RENTAL_STATE_KEY) or {})
+        if old_gpu_rental.get("report_event_id") != new_gpu_rental.get("report_event_id"):
+            required.append(GPU_RENTAL_REPORT_HEADER)
+        if old_gpu_rental.get("index_event_id") != new_gpu_rental.get("index_event_id"):
+            required.append(GPU_RENTAL_INDEX_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -7028,6 +7311,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if gpu_rental_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"gpu_rental_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if cpu_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"cpu_memory_only_alert=true incomplete_rss_sources={len(errors)}")

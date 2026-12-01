@@ -1686,6 +1686,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         prior[w.NOMURA_NOV27_STATE_KEY] = {"event_id": w.NOMURA_NOV27_EVENT_ID}
         prior[w.EXPORT_PV_STATE_KEY] = {"event_id": "kr-semiconductor-price-volume:2026-10", "month": "2026-10"}
         prior[w.CPU_MEMORY_STATE_KEY] = {"events":{"digitimes_20261019":{"global_server_cpu_units":52600000}}}
+        prior[w.GPU_RENTAL_STATE_KEY] = {"report_event_id":w.GPU_RENTAL_REPORT_ID}
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             with patch.object(w, "load_state", return_value=prior), \
@@ -1703,6 +1704,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertEqual(staged[w.NOMURA_NOV27_STATE_KEY], prior[w.NOMURA_NOV27_STATE_KEY])
                 self.assertEqual(staged[w.EXPORT_PV_STATE_KEY], prior[w.EXPORT_PV_STATE_KEY])
                 self.assertEqual(staged[w.CPU_MEMORY_STATE_KEY], prior[w.CPU_MEMORY_STATE_KEY])
+                self.assertEqual(staged[w.GPU_RENTAL_STATE_KEY], prior[w.GPU_RENTAL_STATE_KEY])
                 self.assertEqual(staged.get("delivery_receipt"), prior.get("delivery_receipt"))
 
 
@@ -2219,6 +2221,129 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 with patch.object(w,"load_state",return_value=saved):
                     self.assertFalse(w._stage_export_pv([],now))
 
+
+    def test_gpu_rental_report_keeps_distinct_terms_and_source_scope(self):
+        en=("Nvidia server sellers are offering discounts and faster delivery. "
+            "Multiyear GPU rental prices dropped by 30% to 40%. "
+            "B200 declined 8.8% between Nov. 8 and Nov. 24. "
+            "SpaceX quoted prices fell about 30% for smaller clusters.")
+        ko=("엔비디아 서버 판매업체는 할인과 납기 단축을 제안했다. "
+            "일부 다년 계약 GPU 임대료가 30~40% 하락. "
+            "B200 임대료는 11월 8일부터 24일 사이 8.8% 하락. "
+            "스페이스X의 소규모 클러스터 임대 가격 약 30% 하락.")
+        self.assertTrue(w._gpu_rental_report_verified(en))
+        self.assertTrue(w._gpu_rental_report_verified(ko))
+        self.assertFalse(w._gpu_rental_report_verified(en.replace("8.8%","18.8%")))
+        self.assertFalse(w._gpu_rental_report_verified("GPU rental rates drop 40%"))
+        self.assertTrue(w._gpu_rental_story({"link":w.GPU_RENTAL_ARTICLE_URL}))
+        self.assertFalse(w._gpu_rental_story({"link":"https://www.aitimes.com/news/articleView.html?idxno=217981"}))
+        self.assertFalse(w._gpu_rental_story({"title":"Nvidia unsold servers rental rates fall","published_kst":"2027-01-01"}))
+        self.assertTrue(w._gpu_rental_candidate({"title":"Blackwell GPU rental prices fall amid data center oversupply"}))
+        self.assertFalse(w._gpu_rental_candidate({"title":"GPU gaming benchmark and stock price fall"}))
+
+    def test_gpu_rental_rule_is_existing_service_not_immediate_cancel(self):
+        body=("Addressing Remote Access to Advanced Semiconductors. This rule is effective November 19, 2026. "
+              "Any data center providing compute to Macau or Country Group D:5 prior to the publication date of this rule "
+              "that wishes to continue must obtain a license within 90 days.")
+        self.assertTrue(w._gpu_rental_rule_verified(body))
+        self.assertFalse(w._gpu_rental_rule_verified(body.replace("90 days","60 days")))
+
+    def _gpu_rental_index_fixture(self):
+        def row(*cells):
+            return "<tr>"+"".join("<td>"+str(c)+"</td>" for c in cells)+"</tr>"
+        return ("Ornn Compute Price Index settlements. Executed-market benchmarks, not provider quotes.<table>"
+                +row("GPU","Architecture and memory","Settled USD/GPU-hour","USD/GPU-day","USD/30-day month","1-day","7-day","30-day","Per-GPU market page")
+                +row("NVIDIA H100 SXM","Hopper","$3.20 November 29, 2026","$76.80","$2,304.00","+2.2%","+10.0%","+5.6%","H100 SXM")
+                +row("NVIDIA H200","Hopper","$7.15 November 29, 2026","$171.60","$5,148.00","+0.3%","+23.5%","+30.2%","H200")
+                +row("NVIDIA B200","Blackwell","$9.49 November 29, 2026","$227.76","$6,832.80","-0.4%","+4.5%","-2.9%","B200")
+                +row("NVIDIA B300","Blackwell Ultra","$10.72 November 29, 2026","$257.28","$7,718.40","-0.6%","-6.5%","-16.5%","B300")+"</table>")
+
+    def test_gpu_rental_index_exact_period_model_unit_and_freshness(self):
+        import datetime as dt
+        now=dt.datetime(2026,12,1,15,tzinfo=w.KST)
+        raw=self._gpu_rental_index_fixture()
+        observation=w._gpu_rental_parse_index(raw,now)
+        self.assertEqual(observation["settlement_date"],"2026-11-29")
+        self.assertEqual(observation["models"]["B300"]["thirty_day_pct"],-16.5)
+        self.assertEqual(observation["models"]["H200"]["thirty_day_pct"],30.2)
+        for bad in (raw.replace("not provider quotes","provider quotes"),
+                    raw.replace("NVIDIA B300","NVIDIA B200"),
+                    raw.replace("$257.28","$25.728"),
+                    raw.replace("$10.72 November 29","$10.72 November 28"),
+                    raw.replace("November 29, 2026","November 10, 2026")):
+            with self.assertRaises(ValueError):
+                w._gpu_rental_parse_index(bad,now)
+
+    def test_gpu_rental_index_material_change_hysteresis(self):
+        import copy
+        import datetime as dt
+        old=w._gpu_rental_parse_index(self._gpu_rental_index_fixture(),dt.datetime(2026,12,1,15,tzinfo=w.KST))
+        self.assertTrue(w._gpu_rental_index_changes({},old))
+        self.assertFalse(w._gpu_rental_index_changes(old,old))
+        new=copy.deepcopy(old)
+        new["settlement_date"]="2026-11-30"
+        new["models"]["B300"]["thirty_day_pct"]=-15.9
+        self.assertFalse(w._gpu_rental_index_changes(old,new))
+        new["models"]["B300"]["thirty_day_pct"]=-4.0
+        self.assertTrue(any("B300" in x for x in w._gpu_rental_index_changes(old,new)))
+        new["settlement_date"]=old["settlement_date"]
+        self.assertIn("동일 관측일 중요 정정",w._gpu_rental_index_changes(old,new))
+        new["settlement_date"]="2026-11-28"
+        with self.assertRaises(ValueError):
+            w._gpu_rental_index_changes(old,new)
+
+    def test_gpu_rental_ack_gated_preserves_old_tracks_and_separates_report(self):
+        import datetime as dt
+        import json
+        old={"seen":{"old":{}}, "delivery_receipt":{"status":"confirmed","message_ids":[1]},
+             w.CPU_MEMORY_STATE_KEY:{"events":{"x":{}}}}
+        now=dt.datetime(2026,12,1,15,tzinfo=w.KST)
+        report={"source_url":w.GPU_RENTAL_REPORT_URLS[1],"official_regulation_verified":False}
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=old), \
+                 patch.object(w,"_gpu_rental_report_probe",return_value=(report,"verified")) as probe, \
+                 patch.object(w,"_export_pv_read",return_value=self._gpu_rental_index_fixture()), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"):
+                self.assertTrue(w._stage_gpu_rental(["RSS failed"],now))
+                saved=json.loads(w.PENDING_PATH.read_text())
+                for k,v in old.items():
+                    self.assertEqual(saved[k],v)
+                self.assertNotIn(w.GPU_RENTAL_STATE_KEY,old)
+                record=saved[w.GPU_RENTAL_STATE_KEY]
+                self.assertEqual(record["report_event_id"],w.GPU_RENTAL_REPORT_ID)
+                self.assertEqual(record["index"]["settlement_date"],"2026-11-29")
+                body=w.ALERT_PATH.read_text()
+                self.assertIn(w.GPU_RENTAL_REPORT_HEADER,body)
+                self.assertIn(w.GPU_RENTAL_INDEX_HEADER,body)
+                self.assertIn("공식 본문 검증 보류",body)
+                with patch.object(w,"load_state",return_value=saved):
+                    self.assertFalse(w._stage_gpu_rental([],now))
+                probe.assert_called_once()
+
+    def test_gpu_rental_failed_reads_no_ack_and_currency_safe(self):
+        import datetime as dt
+        import currency_krw_guard as guard
+        now=dt.datetime(2026,12,1,15,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value={}), \
+                 patch.object(w,"_gpu_rental_report_probe",return_value=(None,"access_error:TimeoutError")), \
+                 patch.object(w,"_export_pv_read",side_effect=TimeoutError), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"):
+                self.assertFalse(w._stage_gpu_rental([],now))
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertFalse(w.ALERT_PATH.exists())
+        new=w._gpu_rental_parse_index(self._gpu_rental_index_fixture(),now)
+        body=w._gpu_rental_index_alert({},new,["최초 거래지수 기준선"])
+        with patch.object(guard,"_rate",return_value=(1334.9,"test rate")):
+            converted=guard.enforce_text(body)
+        self.assertIn("9.49달러(",converted)
+        guard.validate_text(converted)
+        self.assertLessEqual(len(converted.encode("utf-16-le"))//2,3900)
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2230,6 +2355,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_nomura_nov27", return_value=False), \
              patch.object(w, "_stage_export_pv", return_value=False), \
              patch.object(w, "_stage_cpu_memory", return_value=False), \
+             patch.object(w, "_stage_gpu_rental", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
