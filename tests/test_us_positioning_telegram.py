@@ -90,7 +90,7 @@ class AlertImageContractTests(unittest.TestCase):
         self.assertIn("+4.36%", document)
         self.assertIn("-9.10%", document)
         self.assertIn("10년 순숏 31 / 총숏 28백분위", document)
-        self.assertIn("KRW 액면 환산은 확인 불가", document)
+        self.assertIn("통합 단위와 기준일 가격·환율이 검증된 경우에만 참고 명목액을 표시합니다", document)
         self.assertIn("17.95조원", document)
         self.assertIn("확인 대기", document)
         self.assertEqual(document.count('class="asset-card"'), 3)

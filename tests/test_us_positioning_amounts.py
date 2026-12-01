@@ -277,9 +277,9 @@ class AmountRenderingTests(unittest.TestCase):
         self.assertEqual(out.count("<b>한눈에 보기</b>"),1)
         for phrase in ("반도체(SOX): 11,684.38pt | 1D -4.30% | 3D -7.06% | 5D -10.58%",
                        "당일 증가 +20.06% / 5일 감소 -5.37% / 1개월 증가 +9.49% / 3개월 감소 -13.45%",
-                       "통합 기관: 순롱 74,856계약 | 주간 순포지션 변화 +4,055계약 · 순롱 확대",
-                       "통합 헤지펀드성: 순숏 26,738계약 | 주간 순포지션 변화 +7,044계약 · 순숏 축소",
-                       "NQ E-mini: 순숏 19,212계약 · 1주 전 대비 순숏 5,511계약 축소",
+                       "통합 기관: 순롱 74,856계약 (참고 명목액 확인 불가) | 주간 순포지션 변화 +4,055계약 (참고 명목액 확인 불가) · 순롱 확대",
+                       "통합 헤지펀드성: 순숏 26,738계약 (참고 명목액 확인 불가) | 주간 순포지션 변화 +7,044계약 (참고 명목액 확인 불가) · 순숏 축소",
+                       "NQ E-mini: 순숏 19,212계약 (참고 명목액 확인 불가) · 1주 전 대비 순숏 5,511계약 (참고 명목액 확인 불가) 축소",
                        "3년 순숏 27 / 총숏 20백분위 · 10년 순숏 45 / 총숏 38백분위",
                        "Cboe 옵션: 주식 P/C 0.61(콜이 풋의 1.63배) / 지수 1.01(거의 1:1) / 전체 0.88",
                        "가격보다 8일 이전 · 가격 전환 확인 아님"):
@@ -353,8 +353,8 @@ class AmountRenderingTests(unittest.TestCase):
         out=self.render(values,context)
         self.assertIn("순숏 19,212계약",out)
         self.assertIn("115.27억달러",out)
-        self.assertIn("계약 수 변화의 동일가격 환산",out)
-        self.assertIn("거래대금·증거금 아님",out)
+        self.assertIn("순숏 5,511계약 (참고 명목 33.07억달러 (4.49조원)) 축소",out)
+        self.assertIn("실제 현금흐름·손익·증거금 아님",out)
         self.assertLessEqual(len(out.strip()),view.BRIEF_MAX_CHARS)
         sources=list(values.values())
         with_link=view.render_alert(values["CFTC|cot"],values["Cboe|options"],values["Nasdaq SOX|sox"],sources,sources,

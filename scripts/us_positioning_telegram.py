@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 
-MAX_REPORT_CHARS = 3600
+MAX_REPORT_CHARS = 5200
 MAX_CAPTION_CHARS = 1024
 MAX_PHOTO_BYTES = 9_500_000
 MAX_DIMENSION_SUM = 10_000
@@ -206,6 +206,11 @@ def render_alert_document(fragment: str) -> str:
     report = _split_visual_report(parsed["visible_text"])
     header_date = _report_date(report)
     summary_cards = _render_summary_cards(report["summary"])
+    futures = next((s for s in report["sections"] if s["marker"] == "③"), {})
+    reference = next((line for line in futures.get("lines", [])
+                      if line.startswith("※ 참고 명목액:")), "")
+    summary_reference = (f'<div class="summary-reference">{html.escape(reference)}</div>'
+                         if reference else '<div class="summary-reference"></div>')
     sections = _render_report_sections(report["sections"])
     return f"""<!doctype html>
 <html lang="ko">
@@ -241,6 +246,8 @@ h1 {{ margin: 7px 0 4px; font-size: 38px; line-height: 1.2; font-weight: 800; }}
 .summary-label {{ margin-bottom: 6px; color: #59708c; font-size: 17px; font-weight: 700; }}
 .summary-value {{ color: #182a43; font-size: 21px; line-height: 1.35; font-weight: 750; overflow-wrap: anywhere; }}
 .summary-extra {{ margin-top: 7px; color: #60758c; font-size: 13px; line-height: 1.4; }}
+.summary-reference {{ margin: 0 0 18px; padding: 12px 15px; border-radius: 10px; background: #e8eef6; color: #435a74; font-size: 18px; line-height: 1.5; }}
+.summary-reference:empty {{ display: none; }}
 .section-card {{ margin-top: 15px; padding: 19px 20px 16px; border: 1px solid #e3eaf2; border-radius: 17px; background: #fff; box-shadow: 0 3px 10px rgba(25, 45, 70, .045); }}
 .section-head {{ display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }}
 .section-head h2 {{ margin: 0; color: #142844; font-size: 25px; line-height: 1.28; }}
@@ -308,6 +315,7 @@ h1 {{ margin: 7px 0 4px; font-size: 38px; line-height: 1.2; font-weight: 800; }}
   <div class="content">
     <div class="block-title">한눈에 보기</div>
     {summary_cards}
+    {summary_reference}
     {sections}
     <div class="footer-note">수치의 단위·기준일·환산 가정은 각 카드의 주석을 따릅니다. 선물 계약·거래활동·옵션 비율은 실제 현금 유입·유출이나 가격 방향을 단독으로 확정하지 않습니다.</div>
     <div class="source-link">상세 수치 · 계산 · 원문은 Telegram 캡션 링크에서 확인</div>
@@ -477,7 +485,8 @@ def _render_price_assets(section: dict) -> str:
         chart = _render_return_chart(lines)
         details = [
             line for line in lines[1:]
-            if any(key in _plain_line(line) for key in ("현재 추세", "20일 평균", "60일 평균", "종가고점", "제공처 종가 불일치", "이력·제공처 검산 미완료"))
+            if not _plain_line(line).startswith("※")
+            and any(key in _plain_line(line) for key in ("현재 추세", "20일 평균", "60일 평균", "종가고점", "제공처 종가 불일치", "이력·제공처 검산 미완료"))
         ]
         cards.append(
             '<div class="asset-card">'
@@ -556,7 +565,7 @@ def _render_futures(section: dict) -> str:
         cards.append(_futures_card(
             "통합 포지션 · 계약",
             integrated.split(":", 1)[1].strip(),
-            "이 요약에 상품별 구성·승수 근거가 없어 KRW 액면 환산은 확인 불가",
+            "통합 단위와 기준일 가격·환율이 검증된 경우에만 참고 명목액을 표시합니다.",
         ))
     current = next((line for line in lines if line.startswith("현재 ") and "계약" in line), "")
     if current:
