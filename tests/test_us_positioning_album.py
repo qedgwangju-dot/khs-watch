@@ -1,12 +1,15 @@
 """Offline checks for CFTC amounts and Telegram album delivery guards."""
 import copy
+import io
 import json
+import os
 import struct
 import sys
 import tempfile
 import unittest
 import zlib
 from datetime import date
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -116,6 +119,17 @@ class AlbumDeliveryTests(unittest.TestCase):
         confirmed = album.confirm_guard(self.guard, self.receipt)
         self.assertEqual(confirmed["status"], "confirmed")
         self.assertFalse(telegram.guard_blocks_send(confirmed))
+
+    def test_workflow_album_command_dispatches_to_guarded_album_sender(self):
+        paths = ["--alert", str(self.alert), "--image", str(self.image),
+                 "--guard", str(self.guard), "--receipt", str(self.receipt),
+                 "--rejection", str(self.rejection), "--unconfirmed", str(self.unknown)]
+        env = {"TELEGRAM_BOT_TOKEN": "test-token", "TELEGRAM_CHAT_ID": "-100123",
+               "EXPECTED_TELEGRAM_BOT_USERNAME": "watch_bot"}
+        with patch.dict(os.environ, env), patch.object(album, "send_album", return_value={"message_count": 4}) as send, redirect_stdout(io.StringIO()):
+            album.main(["send-photo-album", *paths])
+        send.assert_called_once_with(self.alert, self.image, self.guard, self.receipt,
+                                     self.rejection, self.unknown, "test-token", "-100123", "watch_bot")
 
     def test_ambiguous_partial_result_blocks_automatic_resend(self):
         partial = messages()
