@@ -25,28 +25,28 @@
   },
   "sources": {
     "motir_press": {
-      "last_ok_kst": "2026-12-01T06:20:05+09:00",
-      "matched": 0
+      "last_ok_kst": "2026-12-01T19:48:29+09:00",
+      "matched": 1
     },
     "motir_clarification": {
-      "last_ok_kst": "2026-12-01T06:20:05+09:00",
+      "last_ok_kst": "2026-12-01T19:48:29+09:00",
       "matched": 9
     },
     "kepco_notice": {
-      "last_ok_kst": "2026-12-01T06:20:05+09:00",
+      "last_ok_kst": "2026-12-01T19:48:29+09:00",
       "matched": 0
     },
     "kogas_press": {
-      "last_ok_kst": "2026-12-01T06:20:05+09:00",
+      "last_ok_kst": "2026-12-01T19:48:29+09:00",
       "matched": 0
     },
     "kepco_press": {
-      "last_ok_kst": "2026-12-01T06:20:05+09:00",
+      "last_ok_kst": "2026-12-01T19:48:29+09:00",
       "matched": 0
     }
   },
   "seeded_date": "2026-11-16",
-  "updated_at_kst": "2026-12-01T06:20:05+09:00",
+  "updated_at_kst": "2026-12-01T19:48:29+09:00",
   "source_health": {
     "ok": [
       "kepco_notice",
@@ -59,6 +59,22 @@
     "failed": {},
     "complete": true
   },
-  "pending_delivery": {},
+  "pending_delivery": {
+    "motir:ATCL3f49a5a8c:172481": {
+      "document": {
+        "id": "motir:ATCL3f49a5a8c:172481",
+        "title": "(참고자료)최고가격제 시행에 따른 2026년 2분기 정유사 손실보전금액 확정",
+        "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172481/view?mno=&pageIndex=1",
+        "source": "motir_press",
+        "category": "oil_compensation",
+        "list_date": null,
+        "published": "2026-12-01",
+        "stage": "손실보전 제도·심의 설명(확정 지급과 구별)",
+        "prices": {}
+      },
+      "status": "queued",
+      "discovered_at_kst": "2026-12-01T19:48:29+09:00"
+    }
+  },
   "delivery_receipts": {}
 }
