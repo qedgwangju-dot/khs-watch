@@ -1367,7 +1367,7 @@
     "235c2a935090a1aae203a0fc": {
       "title": "중국 생산 증가에 2028년 범용 D램값 19% 하락 전망, 삼성전자·SK하이닉스 수익성 HBM이 가른다 - 비즈니스포스트",
       "source": "비즈니스포스트",
-      "published_kst": "2026-11-23T15:24:10+09:00",
+      "published_kst": "2026-11-23T17:00:00+09:00",
       "first_seen_kst": "2026-11-28T20:06:02+09:00"
     },
     "a817d82e570d83912dd7d0fe": {
@@ -1481,7 +1481,7 @@
     "ab28279948e7227d41331ca2": {
       "title": "KB證 “삼성전자, 2027년 메모리 공급 부족은 심화될 것…HBM 가격 150% 인상” - Chosunbiz",
       "source": "Chosunbiz",
-      "published_kst": "2026-12-01T08:08:57+09:00",
+      "published_kst": "2026-12-01T08:42:00+09:00",
       "first_seen_kst": "2026-12-01T08:51:09+09:00"
     },
     "eb72c7441a75aa02a427d65f": {
@@ -1555,11 +1555,17 @@
       "source": "BigGo Finance",
       "published_kst": "2026-11-25T18:55:00+09:00",
       "first_seen_kst": "2026-12-01T15:53:39+09:00"
+    },
+    "03e11bc18f6914beada2f521": {
+      "title": "삼성전자, 내년 메모리 공급난 지속…HBM 가격 150% 인상 전망 - 엠에스투데이",
+      "source": "엠에스투데이",
+      "published_kst": "2026-12-01T14:12:25+09:00",
+      "first_seen_kst": "2026-12-01T21:24:18+09:00"
     }
   },
-  "updated_at_kst": "2026-12-01T16:07:07+09:00",
-  "last_scan_count": 39,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-01T21:24:18+09:00",
+  "last_scan_count": 41,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1619,21 +1625,21 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-01T16:07:26+09:00",
+  "last_successful_delivery_kst": "2026-12-01T21:24:36+09:00",
   "telegram_message_ids": [
-    603
+    604
   ],
-  "telegram_message_id": 603,
+  "telegram_message_id": 604,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      603
+      604
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-01T16:07:26+09:00",
-    "alert_signature": "c0b956c1afa7dac6bbb9ef2f1d9a9f7098709c71a89fd8f744101fa095075919"
+    "confirmed_at_kst": "2026-12-01T21:24:36+09:00",
+    "alert_signature": "0886349e4d8fb1d1835bdce77752426c3ef2c370314281c84e06c2d3a746706d"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
