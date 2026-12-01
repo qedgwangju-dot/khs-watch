@@ -20,6 +20,14 @@ on:
     - cron: "17,37 22 * * 0-4"
     - cron: "17 23 * * 0-4"
     - cron: "17 1-2 * * 1-5"
+    # 오전 예약 전체 누락 시 당일 오후 복구. 기존 기준일·하루 1건 조건은 유지.
+    - cron: "23 3,5,7 * * 1-5"
+  # 이미 운영 중인 별도 정기 실행 완료를 신호로만 사용한다.
+  # 다른 워크플로의 코드·수신처·발송 상태는 변경하지 않는다.
+  workflow_run:
+    workflows: ["BOK MPC Telegram Watch", "Korea Market Stress and Global Wave Telegram Watch"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -32,12 +40,67 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: korea-credit-spread-telegram-watch
-  cancel-in-progress: false
-
 jobs:
+  admission:
+    # 보조 경로는 동일 저장소 main의 정상 schedule 완료만 신뢰.
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      proceed: ${{ steps.gate.outputs.proceed }}
+      mode: ${{ steps.gate.outputs.mode }}
+    steps:
+      - name: Admit only eligible daily reports or read-only verification
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REQUEST_DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          # 12/1 오전 전체 누락의 실제 복구에만 허용. 다른 코드 push는 미전송.
+          RECOVER_20261201: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[credit-recover-2026-12-01]') && 'true' || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os, urllib.request
+          from zoneinfo import ZoneInfo
+          now=dt.datetime.now(ZoneInfo("Asia/Seoul"))
+          event=os.environ["EVENT_NAME"]
+          recovery=event=="push" and os.environ.get("RECOVER_20261201")=="true"
+          def result(proceed,mode,reason):
+              with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+                  out.write(f"proceed={'true' if proceed else 'false'}\nmode={mode}\n")
+              print(f"credit_admission={mode} proceed={proceed} reason={reason} kst={now.isoformat(timespec='seconds')}")
+          if event=="pull_request" or (event=="push" and not recovery) or (event=="workflow_dispatch" and os.environ.get("REQUEST_DRY_RUN")=="true"):
+              result(True,"preview","read-only verification")
+              raise SystemExit(0)
+          if recovery and now.date()!=dt.date(2026,12,1):
+              result(True,"preview","expired one-time recovery request")
+              raise SystemExit(0)
+          if now.weekday()>=5 or not 7<=now.hour<18:
+              result(False,"none","outside report and recovery window")
+              raise SystemExit(0)
+          endpoint=f"https://api.github.com/repos/{os.environ['REPOSITORY']}/contents/data/korea_credit_spread_watch_state.json?ref=main"
+          request=urllib.request.Request(endpoint,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github.raw+json","User-Agent":"credit-watch-admission"})
+          try:
+              with urllib.request.urlopen(request,timeout=20) as response:
+                  state=json.loads(response.read().decode("utf-8"))
+          except Exception:
+              raise RuntimeError("confirmed delivery state unavailable; no Telegram send") from None
+          dates=[str(state.get("last_sent_kst_date") or "")]
+          for key in ("last_delivery_receipt","last_daily_report_receipt","delivery_receipt"):
+              entry=state.get(key)
+              if isinstance(entry,dict) and entry.get("delivered_at_kst"):
+                  dates.append(dt.datetime.fromisoformat(entry["delivered_at_kst"]).astimezone(now.tzinfo).date().isoformat())
+          if max(dates)>=now.date().isoformat():
+              result(False,"none","KST date already delivered")
+          else:
+              result(True,"live","scheduled or heartbeat recovery; source and duplicate gates still required")
+          PY
   offline-tests:
+    needs: [admission]
+    if: needs.admission.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,15 +121,19 @@ jobs:
           python -m unittest discover -s tests -p test_korea_credit_spread_watch.py -v
 
   monitor:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [offline-tests]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.admission.outputs.proceed == 'true'
+    needs: [admission, offline-tests]
+    # 발송 단계만 동일 감시의 기존 그룹에서 직렬화하여 보조 실행이 다른 작업을 취소하지 않도록 함.
+    concurrency:
+      group: korea-credit-spread-telegram-watch
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
       EXPECTED_TELEGRAM_BOT_USERNAME: "khs8879887988798879_bot"
-      # 모든 코드 push는 미전송 검증만 수행. 양식 시험 추가 발송 금지(하루 1건).
-      # 오전 07:00 주 실행 및 오전 보완 조회만 송출 가능. 사진 1장+설명 1건, 성공 응답 후 상태 저장.
-      DRY_RUN: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true')) && 'true' || 'false' }}
+      # 일반 코드 push는 미전송 검증. 명시된 날짜의 미발송 복구 1회만 예외.
+      # 오전 07:00 주 실행, 오전/오후 미발송 보완, 기존 날짜 중복 방지 유지.
+      DRY_RUN: ${{ needs.admission.outputs.mode == 'live' && 'false' || 'true' }}
       FORMAT_SAMPLE_SEND: "false"
     steps:
       - name: Checkout latest production main

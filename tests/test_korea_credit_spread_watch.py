@@ -632,6 +632,39 @@ class CreditWatchTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"원천 통계표 코드 불일치"):
                     c.fetch_rates("test-key",now)
 
+    def test_late_recovery_only_for_unsent_prior_official_report(self):
+        rows=year_sample(dt.date(2026,11,27))
+        zone=ZoneInfo("Asia/Seoul")
+        state={"notified_rank":2,"last_daily_report_date":"20261126",
+               "last_sent_kst_date":"2026-11-27"}
+        action=c.decide(rows,state)
+        now=dt.datetime(2026,11,30,12,28,tzinfo=zone)
+        self.assertFalse(c.morning_delivery_window(now))
+        self.assertTrue(c.report_delivery_window(now))
+        self.assertEqual(c.morning_delivery_plan(rows,state,action,now),("daily",True))
+        self.assertIn("오전 미발송 복구 보고",c.photo_caption(rows,action,now,daily=True))
+        pending=c.pending_delivery_state(state,action,rows[-1],now,"daily",True)
+        self.assertEqual(c.morning_delivery_plan(rows,pending,action,
+                         dt.datetime(2026,11,30,16,23,tzinfo=zone)),(None,False))
+        self.assertEqual(c.morning_delivery_plan(rows,state,action,
+                         dt.datetime(2026,11,30,18,0,tzinfo=zone)),(None,False))
+        self.assertEqual(c.morning_delivery_plan(rows+[dict(rows[-1],date="20261130")],
+                         state,action,now),(None,False))
+        self.assertFalse(c.report_delivery_window(dt.datetime(2026,11,28,13,0,tzinfo=zone)))
+
+    def test_fallback_is_trusted_schedule_and_read_only_gate_before_monitor(self):
+        path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"
+        workflow=path.read_text(encoding="utf-8")
+        self.assertIn('workflows: ["BOK MPC Telegram Watch", "Korea Market Stress and Global Wave Telegram Watch"]',workflow)
+        self.assertIn("github.event.workflow_run.event == 'schedule'",workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'",workflow)
+        self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository",workflow)
+        self.assertIn('cron: "23 3,5,7 * * 1-5"',workflow)
+        self.assertIn("last_sent_kst_date",workflow)
+        self.assertIn("needs: [admission, offline-tests]",workflow)
+        self.assertIn("needs.admission.outputs.mode == 'live'",workflow)
+        self.assertIn("dt.date(2026,12,1)",workflow)
+
     def test_utc_cron_mapping_and_health_persistence_declared(self):
         path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"
         workflow=path.read_text(encoding="utf-8")
