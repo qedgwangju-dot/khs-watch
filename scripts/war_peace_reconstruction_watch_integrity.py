@@ -2218,6 +2218,13 @@ def final_color(row):
     return 'red' if maritime_attack_tally(row) else _color(row)
 
 
+def _title_only_iran_without_hormuz(row):
+    title = _headline(row)
+    return bool(not row.get('body_verified')
+                and re.search(r'이란|\biran(?:ian)?\b', title, re.IGNORECASE)
+                and not re.search(r'호르무즈|\bhormuz\b', title, re.IGNORECASE))
+
+
 def topic_label(row):
     if _title_only_unconfirmed_explosion(row):
         return '이란·호르무즈 · 폭발음 원인 미확인' if re.search(r'호르무즈|hormuz', _headline(row)) else '폭발음 원인 미확인'
@@ -2225,6 +2232,10 @@ def topic_label(row):
     if primary:
         return primary
     topic = _topic(row)
+    if _title_only_iran_without_hormuz(row):
+        # The inherited category groups Iran with the strait. A title-only
+        # item naming Iran does not itself establish a Hormuz connection.
+        topic = topic.replace('이란·호르무즈', '이란')
     if topic == '이란·중국 · 중동 외교':
         # A legacy mark can come from a verified body about Iran/US talks.
         # Never infer China from the presence of an unrelated mark.
@@ -2633,6 +2644,8 @@ def build_alert(items, markets, now):
             lines[start] = re.sub(r'(<b>\d+\.\s*).*?(</b>)',
                                   lambda match: match.group(1) + html.escape(primary) + match.group(2),
                                   lines[start], count=1)
+        elif _title_only_iran_without_hormuz(row):
+            lines[start] = lines[start].replace('이란·호르무즈', '이란')
         if kind in ('attack_pause', 'mixed_restraint') or primary:
             # Preserve the original speaker and both clauses instead of the
             # older template's invented promise to increase Ukrainian strikes.
