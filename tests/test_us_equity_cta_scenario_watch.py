@@ -99,3 +99,80 @@ def test_validate_only_preserves_delivery_and_duplicate_keys():
         c=cta.run(validate_only=False,today=PUB,discovery=n,reader=r,
                   state_path=state,sender=sender,fx_reader=fx)
         assert c["status"]=="duplicate_suppressed" and sender.call_count==1
+
+
+# Sanitized paraphrased fixtures: same structures as independently published
+# 2026-11-30 / 12-01 reports, never injected into live collection.
+HEDGE_A="""Goldman Sachs prime brokerage data showed hedge funds were net buyers of U.S. equities
+in the week through Nov. 26, with buying 0.7 standard deviations above the one-year average.
+Index and ETF products were net bought for a fifth straight week.
+Individual stocks also saw modest net buying.
+Globally, hedge funds were net sellers for a fourth consecutive week, and single stocks
+have now been net sold for 11 consecutive weeks. Continued ETF shorting indicates caution.
+First time in a month."""
+HEDGE_B="""According to a report from Goldman Sachs prime brokerage desk, hedge fund managers
+were net buyers of US equities during the week ending on the 26th. Buying activity was 0.7
+standard deviations above the one-year average. Index and ETF products recorded net
+purchases for five consecutive weeks. On a global scale, hedge funds remained net sellers for a fourth
+consecutive week. Global individual stocks were net sold for 11 consecutive weeks."""
+SYSTEM="""Goldman Sachs: systematic strategies have unloaded an estimated $285 billion in global
+equities ($210 billion from CTAs) since September. A rise of 2 standard deviations corresponds
+to about $190 billion in potential buying, while a decline of the same magnitude leaves
+about $30 billion available for sale."""
+FORWARD="""Goldman Sachs estimates systematic macro strategies including CTAs: around $70 billion
+of global equity sales in the last one week and $100 billion upcoming for the next one week
+after which it turns into small repurchases in early December in the baseline scenario."""
+DEC=dt.date(2026,12,1)
+
+def test_weekly_hedge_us_direction_reference_rollover_and_scope():
+    a=cta.parse_hedge_week(HEDGE_A,dt.date(2026,11,30))
+    b=cta.parse_hedge_week(HEDGE_B,DEC)
+    assert a["core"]==b["core"]=={"kind":"hedge_week","reference":"2026-11-26","direction":1,"z":0.7}
+    assert a["metrics"]["index_etf_buy_weeks"]==5
+    assert b["metrics"]["global_sell_weeks"]==4
+    assert b["metrics"]["global_single_sell_weeks"]==11
+    assert cta.parse_hedge_week(HEDGE_A.replace("U.S. equities","global equities"),DEC) is None
+    assert cta.parse_hedge_week(HEDGE_A,dt.date(2026,12,12)) is None
+
+def test_systematic_total_subset_and_conditional_estimates_are_distinct():
+    values={x["core"]["kind"]:x["core"] for x in cta.parse_systematic(SYSTEM,DEC)}
+    assert values["systematic_cumulative"]=={"kind":"systematic_cumulative","since":"2026-09","total_bn":285,"cta_bn":210}
+    assert values["systematic_asymmetry"]=={"kind":"systematic_asymmetry","up_bn":190,"down_bn":30,"shock_sd":2}
+    assert not any(x["core"]["kind"]=="systematic_cumulative" for x in
+                   cta.parse_systematic(SYSTEM.replace("$210 billion","$310 billion"),DEC))
+    assert cta.parse_systematic(FORWARD,dt.date(2026,11,27))[0]["core"]=={
+        "kind":"systematic_forward","last_week_sell_bn":70,"next_week_sell_bn":100,
+        "baseline_buy_month":"2026-12"}
+
+def test_news_fingerprints_and_production_receipt():
+    articles=[("https://hedgeweek.com/a",dt.date(2026,11,30),""),
+              ("https://en.infomaxai.com/b",DEC,""),
+              ("https://tickmill.com/c",DEC,"")]
+    bodies={articles[0][0]:HEDGE_A,articles[1][0]:HEDGE_B,articles[2][0]:SYSTEM}
+    def read(url,timeout=9):return url,"<article>"+bodies[url]+"</article>"
+    events,counts=cta.collect_flow_news(today=DEC,discovery=lambda:articles,reader=read)
+    kinds={e["core"]["kind"]:e for e in events}
+    assert kinds["hedge_week"]["stage"]=="multiple_reports"
+    assert kinds["systematic_cumulative"]["stage"]=="single_report"
+    assert len(kinds)==3
+    with TemporaryDirectory() as tmp:
+        state=Path(tmp)/"state.json"
+        sender=Mock(return_value={"message_id":995,"chat_id_match":True,"chat_id_returned":True})
+        args=dict(today=DEC,discovery=lambda:articles,reader=read,state_path=state,
+                  sender=sender,fx_reader=lambda day:("1326.10","2026-12-01"))
+        result=cta.run(validate_only=True,**args)
+        assert result["status"]=="alert_due" and not state.exists() and sender.call_count==0
+        result=cta.run(validate_only=False,**args)
+        assert result["telegram_sent"] and sender.call_count==1
+        state.write_text(cta.PENDING.read_text())
+        result=cta.run(validate_only=False,**args)
+        assert result["status"]=="duplicate_suppressed" and sender.call_count==1
+        assert len(json.loads(state.read_text())["sent_keys"])==3
+
+def test_news_same_week_conflict_withheld():
+    urls=[("https://hedgeweek.com/a",DEC,""),("https://en.infomaxai.com/b",DEC,"")]
+    def read(url,timeout=9):
+        return url,"<article>"+(HEDGE_A if "hedgeweek" in url else
+                              HEDGE_B.replace("0.7 standard deviations","0.9 standard deviations"))+"</article>"
+    result,_=cta.collect_flow_news(today=DEC,discovery=lambda:urls,reader=read)
+    assert result==[]
