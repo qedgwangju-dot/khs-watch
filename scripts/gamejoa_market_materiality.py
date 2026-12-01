@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 141
+VERSION = 142
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3944,6 +3944,97 @@ def kiet_industry_outlook_identity(title: str, body: str, published: str) -> str
     return f"source_event:v2:kiet_industry_outlook:{published[:4]}-{int(month.group(1)):02d}:{stage}"
 
 
+def headline_publicity_only(title: str) -> bool:
+    # Market numbers in a sidebar cannot turn the main story into an issuer action.
+    if re.search(r"공시|신규\s*수주|계약\s*체결|인수\s*결정|장내\s*매수|매입\s*결정|거래\s*정지|리콜", title):
+        return False
+    return bool(re.search(
+        r"투자\s*(?:후회|무용담)|주가.{0,24}(?:책임감|심경|미안)|"
+        r"회원사\s*[\d,]+(?:개|곳).{0,8}(?:돌파|넘)|(?:산업훈장|우수기업)\s*(?:수상|선정)|"
+        r"고배당주랩\s*눈길|(?:신차|신형.{0,12}|위장막).{0,12}포착|"
+        r"증안펀드.{0,16}과거|증안펀드.{0,12}\d번\s*중\s*\d번",
+        title,
+    ))
+
+
+def verified_packet_event_key(title: str, body: str, published: str) -> str:
+    day = published[:10]
+    if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
+        return ""
+    lead = source_reported_body(body)[:2400]
+    if re.search(r"철회|취소|완료|변경|추가\s*(?:투자|취득)|계약\s*해지|정정|특징주", title):
+        return ""
+    if re.search(r"증안펀드|증권시장안정펀드", title) and "납입" in title:
+        if not re.search(r"매수|매입|집행|투입|증액\s*(?:확정|의결)|분할|추가\s*납입", title):
+            for row in source_sentences(lead):
+                if (re.search(r"증안펀드|증권시장안정펀드", row)
+                        and re.search(r"납입을?\s*(?:즉각\s*|\d+일부터\s*)?(?:개시|시작)", row)
+                        and not re.search(r"전망|검토|가능성|여부|하지\s*않", row)):
+                    amount = re.search(r"(\d+조\s*[\d천,]+억)\s*원", row)
+                    if amount and (value := korean_amount_value(amount[1])):
+                        return f"source_event:v2:kr_stability_fund:capital_call:{day}:{value}krw"
+    # A completed groundbreaking is not commissioning, a new phase, or a supply award.
+    if (re.search(r"동해", title) and re.search(r"착공|첫\s*삽", title)
+            and "GS" in lead and "동해" in lead and re.search(r"착공식.{0,12}(?:열|개최)|착공한\s*1단계", lead)
+            and not re.search(r"준공|낙찰|수주|계약|2단계|연기|재개", title)):
+        total = re.search(r"(?:총\s*|GS.{0,45}?발표한\s*(?:동해\s*)?)(\d+(?:\.\d+)?)\s*(?:기가와트|GW)", lead, re.I)
+        if total and "1단계" in lead and re.search(r"북평\s*제?2|동해\s*GS\s*AI", lead):
+            ceremony = re.search(r"(?<!\d)(\d{1,2})일\s+(?:오전\s*)?(?:강원|동해).{0,120}착공식", lead)
+            event_day = day
+            if re.search(rf"(?<!\d){int(day[-2:])}일.{{0,45}}전날\s+(?:강원|동해).{{0,100}}착공식", lead):
+                event_day = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
+            elif ceremony and 1 <= int(ceremony[1]) <= int(day[-2:]):
+                event_day = f"{day[:8]}{int(ceremony[1]):02d}"
+            return f"source_event:v2:dc_groundbreaking:donghae:gs:phase1:project{total[1]}gw:{event_day}"
+    if "환율" in title and "평균" in title:
+        rows = source_sentences(lead)
+        fixing = next((row for row in rows if re.search(r"\d+월\s*원.?달러\s*평균\s*환율", row)
+                       and re.search(r"종가\s*기준\s*[\d,.]+원", row)), "")
+        outlook = next((row for row in rows if re.search(r"20\d\d년\s*\d분기\s*평균\s*환율", row)
+                        and "전망" in row and row.endswith("다.")), "")
+        if fixing and outlook:
+            # Different titles on one agency's photos often carry the same two observations.
+            facts = re.sub(r"\s+", "", fixing + outlook)
+            return "source_event:v2:fx_report:" + hashlib.sha256(facts.encode()).hexdigest()
+    # Bind both parties, disclosed stake and exact consideration, not an industry keyword.
+    buyer = re.match(r"^\s*([A-Za-z가-힣0-9]{2,25})\s*[,，]", title)
+    if buyer and "인수" in title and not re.search(r"검토|협상|인수설|추진|가능성|반대|부결", title):
+        for row in source_sentences(lead):
+            target = re.search(r"([가-힣A-Za-z0-9]{3,30}?)(?:의|에\s*대한)?\s+지분\s*([\d.]+)\s*%", row)
+            price = re.search(r"(?:취득\s*금액은\s*|지분\s*[\d.]+\s*%를\s*|신주\s*인수\s*방식으로\s*)([\d,.]+)\s*억\s*원", row)
+            if not (target and target[1][:3] in title and price and buyer[1] in lead
+                    and re.search(r"취득.{0,18}공시|취득하기로.{0,10}결정", row)):
+                continue
+            aliases = {"SM엔터": "SM", "SM엔터테인먼트": "SM", "하이업엔터테인먼트": "하이업엔터"}
+            return (f"source_event:v2:stake_acquisition:{aliases.get(buyer[1], buyer[1])}:"
+                    f"{aliases.get(target[1], target[1])}:{target[2]}pct:{price[1].replace(',', '')}eok:{day}")
+    return ""
+
+
+def packet_market_evidence(title: str, body: str) -> tuple:
+    # Each rule requires subject and measured action in the report, not just its headline.
+    rules = (
+        (r"스타트업\s*투자액", r"스타트업", r"\d[\d,.]*\s*억\s*원", r"투자\s*건수.{0,24}\d+\s*건", "monthly_funding_total", "financing_infrastructure"),
+        (r"AI\s*투자", r"AI\s*인프라", r"\d[\d조,.]*\s*억\s*달러", r"(?:주식|채권)\s*발행\s*규모", "reported_capital_issuance", "financing_infrastructure"),
+        (r"우선주.{0,20}관리종목", r"한국거래소", r"\(\d{6}\)", r"거래량.{0,25}관리종목.{0,24}우려", "exchange_warning", "policy_scope_or_stage"),
+        (r"반도체\s*법.{0,22}시행", r"반도체.{0,45}법률", r"\d{1,2}일", r"시행령.{0,30}국무회의.{0,5}통과", "approved_decree", "policy_scope_or_stage"),
+        (r"국민성장펀드", r"국민성장펀드", r"\d[\d,.]*\s*조\s*원", r"(?:지원|공급)\s*규모.{0,40}(?:확대|늘)", "funding_plan", "policy_scope_or_stage"),
+        (r"주식.{0,20}(?:유입|사자|비중)|개미들.{0,10}사자", r"미국\s*주식형|美\s*주식형", r"\d[\d,.]*\s*억\s*달러", r"(?:순유입|신규\s*자금.{0,5}유입)", "measured_fund_flow", "market_price_or_flow"),
+        (r"(?:채권|조달|증권).{0,35}주선", r"증권", r"\d[\d,.]*\s*(?:억|조)\s*(?:원|달러)", r"채권.{0,30}(?:주선|셀다운)", "reported_bond_placement", "financing_infrastructure"),
+        (r"자금\s*조달.{0,18}(?:난항|지연)", r"조달|유치", r"\d[\d,.]*\s*억\s*달러", r"시한.{0,8}연장|목표.{0,9}낮췄", "reported_funding_delay", "financing_infrastructure"),
+    )
+    for headline, subject, quantity, action, stage, kind in rules:
+        if re.search(headline, title):
+            for row in source_sentences(body[:3500]):
+                if (len(row) >= 30 and row != title and re.search(subject, row)
+                        and re.search(quantity, row) and re.search(action, row)
+                        and not re.search(r"과거|지난해에는|하지\s*않|사실이\s*아니|가정하면|가정할\s*경우|될\s*것으로\s*예상", row)):
+                    return ({"source_excerpt": row, "stage": stage}, kind,
+                            ["supply", "timeline"] if stage == "funding_plan" else ["price", "timeline"],
+                            stage, 4, 2)
+    return ()
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -3954,6 +4045,9 @@ def source_event_identity(alert: dict) -> str:
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
     trade_policy_title = f" {title} "
+    packet_key = verified_packet_event_key(title, body, published)
+    if packet_key:
+        return packet_key
     trade_policy_text = f"{title}\n{body}"
     trade_policy_month = (
         "2025-05" if re.search(r"(?:2025\s*년\s*5\s*월|May\s+2025|지난해\s*5\s*월)", trade_policy_text, re.I)
@@ -6342,6 +6436,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
         return result
+    if headline_publicity_only(title):
+        result.update(disposition="exclude", priority=0, reason="headline_publicity_without_market_action")
+        return result
     event_overrides = (
         (
             hormuz_carrier_share_observation(title, body),
@@ -6384,6 +6481,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             3,
         ),
     )
+    packet = packet_market_evidence(title, body)
+    if packet:
+        event_overrides += (packet,)
     for observation, kind, axes, reason, rank, scope in event_overrides:
         if not observation:
             continue
