@@ -16,7 +16,7 @@ from scripts import khs_telegram_delivery_guard as delivery_guard
 from scripts import khs_policy_seen_finalize as finalize
 from scripts import khs_policy_runtime_patch as runtime_patch
 from scripts import khs_policy_alert_router as router
-from scripts.khs_policy_telegram_formatter import format_policy_message, validate_final_policy_message
+from scripts.khs_policy_telegram_formatter import format_policy_message, prepare_telegram_html, validate_final_policy_message
 
 
 NOW = dt.datetime(2026, 12, 1, 7, 0, tzinfo=ZoneInfo("Asia/Seoul"))
@@ -176,6 +176,10 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         self.assertEqual(validate_final_policy_message(title, body), [])
         self.assertIn("공식 공고와 공급망 후속 보도 확인", body)
         self.assertNotIn("공식 문서 확인 전 정책 뉴스", body)
+        telegram_html = prepare_telegram_html(title, body)
+        self.assertIn('<a href="' + china.OFFICIAL_URL + '">중국 상무부 제63호 공고</a>', telegram_html)
+        self.assertIn('<a href="' + china.CONTEXT_RECOVERY_URL + '">원문</a>', telegram_html)
+        self.assertNotIn("[중국 상무부 제63호 공고](", telegram_html)
         for phrase in ("새 규제 발표가 아닙니다", "테슬라", "확인되지 않았습니다", "2026년 12월 29일", china.OFFICIAL_URL, china.CONTEXT_RECOVERY_URL):
             self.assertIn(phrase, body)
         with tempfile.TemporaryDirectory() as temp:
