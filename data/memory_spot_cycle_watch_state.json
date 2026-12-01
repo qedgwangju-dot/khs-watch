@@ -1481,7 +1481,7 @@
     "ab28279948e7227d41331ca2": {
       "title": "KB證 “삼성전자, 2027년 메모리 공급 부족은 심화될 것…HBM 가격 150% 인상” - Chosunbiz",
       "source": "Chosunbiz",
-      "published_kst": "2026-12-01T08:04:00+09:00",
+      "published_kst": "2026-12-01T08:08:57+09:00",
       "first_seen_kst": "2026-12-01T08:51:09+09:00"
     },
     "eb72c7441a75aa02a427d65f": {
@@ -1519,11 +1519,47 @@
       "source": "매일경제",
       "published_kst": "2026-12-01T08:37:47+09:00",
       "first_seen_kst": "2026-12-01T11:21:37+09:00"
+    },
+    "2435ad55adcb303fef3dc3d3": {
+      "title": "KB증권 \"삼성전자, 내년 HBM4 가격 150% 인상…메모리 공급난 더 심화\" - 중앙이코노미뉴스",
+      "source": "중앙이코노미뉴스",
+      "published_kst": "2026-12-01T14:58:24+09:00",
+      "first_seen_kst": "2026-12-01T15:53:39+09:00"
+    },
+    "35b52b9379814f13d565dbfc": {
+      "title": "삼성전자 주가 재평가 기대…HBM 150% 인상 - شبكة تواصل الإخبارية",
+      "source": "شبكة تواصل الإخبارية",
+      "published_kst": "2026-12-01T14:02:00+09:00",
+      "first_seen_kst": "2026-12-01T15:53:39+09:00"
+    },
+    "12b0db5e1bf1af8537e4a790": {
+      "title": "엔비디아 GPU 서버 임대료 대폭 하락 - 머니터링",
+      "source": "머니터링",
+      "published_kst": "2026-12-01T12:36:36+09:00",
+      "first_seen_kst": "2026-12-01T15:53:39+09:00"
+    },
+    "cb3036cdf6c7df50dd7e4df6": {
+      "title": "Southeast Asian Data Centers Cut Off From China's Workaround Route: Nvidia B300 Rental Rates Plunge 7% - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-11-25T21:35:00+09:00",
+      "first_seen_kst": "2026-12-01T15:53:39+09:00"
+    },
+    "3588e0b922185425a6d06ae0": {
+      "title": "Nvidia Blackwell rental rates fall: A sign of cooling in the AI chip market? : Business/Industry : JKN - 재경일보",
+      "source": "재경일보",
+      "published_kst": "2026-11-25T19:40:04+09:00",
+      "first_seen_kst": "2026-12-01T15:53:39+09:00"
+    },
+    "cd30fbea7af3edf591e8d897": {
+      "title": "Nvidia GPU Rental Prices Lose Upward Momentum; Neocloud Stocks Plunge on Oversupply Fears - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-11-25T18:55:00+09:00",
+      "first_seen_kst": "2026-12-01T15:53:39+09:00"
     }
   },
-  "updated_at_kst": "2026-12-01T11:39:10+09:00",
-  "last_scan_count": 33,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-01T15:53:44+09:00",
+  "last_scan_count": 40,
+  "last_new_count": 6,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1583,23 +1619,25 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-01T11:39:27+09:00",
+  "last_successful_delivery_kst": "2026-12-01T15:54:01+09:00",
   "telegram_message_ids": [
-    598,
-    599
+    600,
+    601,
+    602
   ],
-  "telegram_message_id": 599,
+  "telegram_message_id": 602,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      598,
-      599
+      600,
+      601,
+      602
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-01T11:39:27+09:00",
-    "alert_signature": "ed6d93b1a1debde8fd0627a48731dab705ba95b0e8496dfa064d193fc06d09b2"
+    "confirmed_at_kst": "2026-12-01T15:54:01+09:00",
+    "alert_signature": "0893e16cfdc5016d8e701d43e5d3676465ee828577e901f8cd9cc55003f0956b"
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2255,5 +2293,70 @@
     "provided_abf_area_multiple_max": 4,
     "confirmed_abf_area_multiple": null,
     "abf_area_evidence": "user_memo_product_and_comparison_unverified"
+  },
+  "gpu_rental_memory_watch": {
+    "report_event_id": "gpu-rental-server-supply-20261130-information-v1",
+    "report": {
+      "event_id": "gpu-rental-server-supply-20261130-information-v1",
+      "report_date": "2026-11-30",
+      "source_url": "https://www.yna.co.kr/view/AKR20261201061500009",
+      "source_grade": "attributed_market_report_not_company_order_data",
+      "new_multiyear_rental_decline_pct": [
+        30,
+        40
+      ],
+      "b200_reported_change_pct": -8.8,
+      "b200_reported_interval": [
+        "2026-11-08",
+        "2026-11-24"
+      ],
+      "spacex_small_cluster_quote_change_pct_approx": -30,
+      "server_discount_shorter_lead_time": "reported_not_industrywide",
+      "drivers_reported": [
+        "china_capacity_resale",
+        "financing_cost",
+        "power",
+        "data_center_delay"
+      ],
+      "production_cut_confirmed": false,
+      "official_regulation_verified": true,
+      "rule_effective": "2026-11-19",
+      "existing_covered_service_license_days": 90,
+      "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
+    },
+    "index_event_id": "ornn-ocpi:2026-11-30:132fba3fe58f6743",
+    "index": {
+      "settlement_date": "2026-11-30",
+      "models": {
+        "H100 SXM": {
+          "usd_per_gpu_hour": 3.13,
+          "one_day_pct": -2.2,
+          "seven_day_pct": 3.3,
+          "thirty_day_pct": 4.3
+        },
+        "H200": {
+          "usd_per_gpu_hour": 6.7,
+          "one_day_pct": -6.3,
+          "seven_day_pct": 9.5,
+          "thirty_day_pct": 18.8
+        },
+        "B200": {
+          "usd_per_gpu_hour": 9.25,
+          "one_day_pct": -2.5,
+          "seven_day_pct": 2.1,
+          "thirty_day_pct": -3.0
+        },
+        "B300": {
+          "usd_per_gpu_hour": 10.81,
+          "one_day_pct": 0.8,
+          "seven_day_pct": -3.4,
+          "thirty_day_pct": -12.2
+        }
+      },
+      "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
+      "source_grade": "publisher_executed_transaction_index",
+      "unit": "USD_per_GPU_hour",
+      "scope": "ornn_sample_not_all_gpu_contracts"
+    }
   }
 }
