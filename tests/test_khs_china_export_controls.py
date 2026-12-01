@@ -219,6 +219,15 @@ class ChinaRobotNoticeTests(unittest.TestCase):
 
 
 class ChinaIndexTests(unittest.TestCase):
+    def test_queued_policy_runtime_checks_out_current_main(self):
+        workflow = (Path(policy.__file__).resolve().parents[1] / ".github/workflows/khs-policy-watch.yml").read_text(encoding="utf-8")
+        watch = workflow.split("\n  watch:\n", 1)[1]
+        checkout = watch.split("      - name: Set up Python", 1)[0]
+        self.assertIn("uses: actions/checkout@v4", checkout)
+        self.assertIn("          ref: main", checkout)
+        self.assertIn("khs-policy-watch-${{ github.event_name == 'push' && 'validation' || 'runtime' }}", workflow)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'push' }}", workflow)
+
     def test_current_index_and_dedupe_owner(self):
         source = policy.Source("China MOFCOM announcements", "https://www.mofcom.gov.cn/zcjd/index.html", "mofcom_html")
         index = f'''<li><a href="{china.OFFICIAL_URL}">商务部 海关总署公告2026年第63号 公布对部分腿式机器人相关物项实施出口管制的决定</a><span>[2026-11-30]</span></li>
