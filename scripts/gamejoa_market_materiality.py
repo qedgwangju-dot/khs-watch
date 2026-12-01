@@ -4015,6 +4015,10 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
 def packet_market_evidence(title: str, body: str) -> tuple:
     # Each rule requires subject and measured action in the report, not just its headline.
     rules = (
+        (r"전기차.{0,15}점유율", r"전기차\s*시장", r"20\d\d년.{0,15}\d+(?:\.\d+)?%에서.{0,20}\d+(?:\.\d+)?%", r"조사.{0,100}점유율.{0,80}(?:상승|하락)", "measured_market_share", "market_price_or_flow"),
+        (r"인수\s*결정", r"발행\s*주식", r"[\d,.]+\s*(?:만|억)?\s*주", r"전량\s*취득하기로.{0,12}공시", "disclosed_full_acquisition", "financing_infrastructure"),
+        (r"(?:유증|보호예수|의무보유|신주).{0,22}(?:풀|해제)", r"예탁결제원", r"발행주식\s*총수의\s*\d+(?:\.\d+)?%", r"보호예수에서\s*풀렸|의무보유.{0,12}해제됐다", "confirmed_share_unlock", "market_price_or_flow"),
+        (r"(?:AI|연구개발).{0,30}(?:투자|매출)", r"연구개발", r"\d[\d,]*\s*억\s*원", r"향후\s*\d+년간.{0,55}투자액.{0,45}투입한다", "quantified_rd_plan", "financing_infrastructure"),
         (r"스타트업\s*투자액", r"스타트업", r"\d[\d,.]*\s*억\s*원", r"투자\s*건수.{0,24}\d+\s*건", "monthly_funding_total", "financing_infrastructure"),
         (r"AI\s*투자", r"AI\s*인프라", r"\d[\d조,.]*\s*억\s*달러", r"(?:주식|채권)\s*발행\s*규모", "reported_capital_issuance", "financing_infrastructure"),
         (r"우선주.{0,20}관리종목", r"한국거래소", r"\(\d{6}\)", r"거래량.{0,25}관리종목.{0,24}우려", "exchange_warning", "policy_scope_or_stage"),

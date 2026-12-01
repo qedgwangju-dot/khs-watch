@@ -53,6 +53,8 @@ flow = "이번 주 미국 주식형 펀드에 125억 달러의 신규 자금이 
 assert market.assess(title, flow).get("transmission_scope_reason") == "measured_fund_flow"
 assert market.assess(title, flow.replace("유입됐다고", "유입된다고 가정하면")).get("transmission_scope_reason") != "measured_fund_flow"
 assert market.assess(title, "")["disposition"] != "keep"
+assert market.assess("전문기업 인수 결정", "제조사는 부품업체의 발행주식 5만 주를 전량 취득하기로 결정했다고 공시했다.").get("transmission_scope_reason") == "disclosed_full_acquisition"
+assert market.assess("신주 12% 풀린다", "한국예탁결제원에 따르면 해당 기업 주식 40만주(발행주식 총수의 12%)가 전날 보호예수에서 풀렸다.").get("transmission_scope_reason") == "confirmed_share_unlock"
 assert market.assess("회장이 밝힌 투자 후회", flow)["disposition"] == "exclude"
 assert not market.headline_publicity_only("CEO의 투자 후회 이후 자사주 매입 결정")
 assert market.headline_publicity_only("제조사 대표, 산업인의 날 동탑산업훈장")

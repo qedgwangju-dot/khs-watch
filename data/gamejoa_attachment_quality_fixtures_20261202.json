@@ -17,7 +17,7 @@
       "reason": "전기차 점유율 변화·자동차 무역수지",
       "source": "parser_matched",
       "materiality": "keep",
-      "equity_gate": false
+      "equity_gate": true
     },
     {
       "id": 2,
@@ -194,7 +194,7 @@
       "reason": "피인수사 전량 취득 결정",
       "source": "parser_matched",
       "materiality": "keep",
-      "equity_gate": false
+      "equity_gate": true
     },
     {
       "id": 18,
@@ -1094,8 +1094,8 @@
       "url": "http://www.inews24.com/view/2031794",
       "reason": "의무보유 해제·신주 물량과 시점",
       "source": "parser_matched",
-      "materiality": "review",
-      "equity_gate": false
+      "materiality": "keep",
+      "equity_gate": true
     },
     {
       "id": 97,
@@ -1552,7 +1552,7 @@
       "reason": "매출 포부보다 수치가 있는 투자계획",
       "source": "parser_matched",
       "materiality": "keep",
-      "equity_gate": false
+      "equity_gate": true
     },
     {
       "id": 138,
