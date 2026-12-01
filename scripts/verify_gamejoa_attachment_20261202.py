@@ -60,6 +60,24 @@ assert not market.headline_publicity_only("CEO의 투자 후회 이후 자사주
 assert market.headline_publicity_only("제조사 대표, 산업인의 날 동탑산업훈장")
 assert market.headline_publicity_only("방송 신기술 시상식에 3억원 후원")
 assert not market.headline_publicity_only("방송 신기술 공급계약 체결, 시상식에 3억원 후원")
+for title_, body_, reason_ in (
+    ("배우의 빌딩 재테크, 시세차익은", "배우가 개인 명의로 건물을 매입했다.", "personal_property_investment"),
+    ("올해 수상한 이 펀드", "운용사의 상품은 베스트펀드로 선정됐다.", "fund_award_profile"),
+    ("5900원 메뉴 판매량 경쟁", "이 회사는 신메뉴인 도시락의 판매량을 발표했다.", "retail_menu_sales_without_issuer_results"),
+    ("[창업멘토링] 새 기업 이야기", "회사는 이번 프로그램 4기에 참여했다.", "startup_mentoring_profile"),
+):
+    assert market.assess(title_, body_)["reason"] == reason_
+assert not market.publicity_without_business_change("분기 실적 발표, 5900원 메뉴 판매량도 증가", "신메뉴 도시락의 판매가 증가했고 부문 매출도 늘었다.")
+assert not market.publicity_without_business_change("작년 수상한 펀드 환매 중단", "이 상품은 펀드대상을 받았다.")
+dc_title = "태안에 AI 데이터센터 추진"
+dc = "태안군은 1일 군청에서 가상클라우드, 미래전력 등 3개 기업과 180㎿ 규모 데이터센터 투자 업무협약을 체결했다. 건축비는 2조4천억원이다."
+dc_key = key(dc_title, dc)
+assert dc_key.startswith("source_event:v2:datacenter_investment_mou:")
+assert dc_key == key(dc_title, dc.replace("180㎿", "180MW").replace("2조4천억", "2조 4000억").replace("업무협약을", "업무협약(MOU)을"))
+for other in (dc.replace("180㎿", "220MW"), dc.replace("2조4천억", "2조8천억"), dc.replace("가상클라우드", "다른법인"), dc + " 이후 시공계약을 체결했다."):
+    assert key(dc_title, other) != dc_key
+assert key("태안 AI 데이터센터 착공식", dc) != dc_key
+assert key(dc_title, dc, verified=False) != dc_key
 war_title = "우크라 전선의 병사, 그 장면을 지금도 못 잊는다"
 war_history = "2023년 우크라이나 전선에 있던 병사는 당시 추가 공격 명령이 내려졌다고 전했다."
 assert market.assess(war_title, war_history, published="2026-12-01")["disposition"] == "exclude"
