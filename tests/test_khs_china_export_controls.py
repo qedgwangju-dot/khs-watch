@@ -131,9 +131,15 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         baseline = {"title": "China imposes export controls on legged robots", "published_kst": "2026-12-01T07:00:00+09:00"}
         self.assertTrue(china.is_baseline_reprint(baseline))
         self.assertTrue(china.is_baseline_reprint({**baseline, "title": "China controls humanoid robot exports"}))
+        actual_reprint = {**baseline, "title": "China imposes export controls on certain robots, Unitree shares plunge - Reuters"}
+        self.assertTrue(china.is_baseline_reprint(actual_reprint))
+        self.assertFalse(china.is_baseline_reprint({**actual_reprint, "title": "China suspends robot export controls; Unitree shares rise"}))
+        self.assertFalse(china.is_baseline_reprint({**baseline, "title": "China imposes export controls on robot components for aerospace"}))
         self.assertFalse(china.is_baseline_reprint({**baseline, "title": "China suspends legged robot export controls"}))
         self.assertFalse(china.is_baseline_reprint({**baseline, "published_kst": "2026-12-15T07:00:00+09:00"}))
         general = next(rule for rule in trusted.STORY_RULES if rule.key == "china_mofcom_export_controls_tariffs")
+        actual_reprint.update({"source": "Reuters", "link": "https://example.com/actual-reprint"})
+        self.assertEqual(trusted.suppress_china_robot_reprints([{"rule": general, "items": [actual_reprint]}], True), [])
         baseline.update({"source": "Reuters", "link": "https://example.com/robot"})
         unrelated = {**baseline, "title": "China announces rare earth export controls", "link": "https://example.com/rare-earth"}
         candidate = {"rule": general, "items": [baseline, unrelated], "fingerprint": "original"}
@@ -186,6 +192,12 @@ class ChinaRobotNoticeTests(unittest.TestCase):
         alert = {"rule": RULE, "items": items, "fingerprint": fp}
         title, body = format_policy_message("정책 워치: 중국 로봇 공급망", trusted.render_alert_bundle([alert], now), now=now)
         self.assertEqual(validate_final_policy_message(title, body), [])
+        generic_rule = next(rule for rule in trusted.STORY_RULES if rule.key == "china_mofcom_export_controls_tariffs")
+        generic_item = {"title": "China export control", "source": "Reuters", "link": "https://example.com/reuters",
+                        "published_kst": "2026-12-01T18:00:00+09:00"}
+        mixed = trusted.render_alert_bundle([alert, {"rule": generic_rule, "items": [generic_item]}], now)
+        self.assertIn("확인 상태가 다른 정책 뉴스 2건", mixed)
+        self.assertNotIn("공식 문서 확인 전 정책 뉴스 2건", mixed)
         self.assertIn("공식 공고와 공급망 후속 보도 확인", body)
         self.assertNotIn("공식 문서 확인 전 정책 뉴스", body)
         telegram_html = prepare_telegram_html(title, body)

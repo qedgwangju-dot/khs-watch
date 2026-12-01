@@ -6879,6 +6879,8 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
     official_statuses = {"공식 확인", "공식 공개열람"}
     if statuses and all(status == "공고·보도 확인" for status in statuses):
         header = f"공식 공고와 공급망 후속 보도 확인 · {len(statuses)}건"
+    elif "공고·보도 확인" in statuses:
+        header = f"확인 상태가 다른 정책 뉴스 {len(statuses)}건"
     elif selected and all(status in official_statuses for status in statuses):
         header = f"공식 확인 정책 뉴스 {len(selected)}건 확인"
     elif any(status in official_statuses for status in statuses):
