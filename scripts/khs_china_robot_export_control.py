@@ -86,11 +86,16 @@ def is_baseline_reprint(item: dict) -> bool:
         return False
     if any(term in title for term in ("amend", "amendment", "lift", "waiver", "suspend", "denies license", "license denied", "撤销", "暂停", "연기", "철회", "유예", "변경", "허가 거부", "허가 발급", "추가 제재")):
         return False
+    robot_context = any(term in title for term in ("legged", "leg", "wheel", "walking", "humanoid", "보행", "휴머노이드", "29", "腿式", "足式", "人形"))
+    market_reprint = (
+        any(term in title for term in ("unitree", "ubtech", "유니트리", "유비테크"))
+        and any(term in title for term in ("shares", "share", "stock", "주가", "주식"))
+    )
     return (
         any(term in title for term in ("china", "chinese", "중국", "中,", "中，", "中 ", "中国"))
         and any(term in title for term in ("robot", "로봇", "机器人"))
         and any(term in title for term in ("export", "수출", "出口"))
-        and any(term in title for term in ("legged", "leg", "wheel", "walking", "humanoid", "보행", "휴머노이드", "29", "腿式", "足式", "人形"))
+        and (robot_context or market_reprint)
     )
 
 
