@@ -40,6 +40,19 @@ except ImportError:
     )
 
 try:
+    from khs_china_supply_impact import (
+        RULE_KEY as CHINA_SUPPLY_RULE, ROBOT_MARKET_EVENT, MINERAL_EVENT,
+        CASES as CHINA_SUPPLY_CASES, japan_notice_verified, report_verified as china_supply_report_verified,
+        story_profile as china_supply_story_profile,
+    )
+except ImportError:
+    from scripts.khs_china_supply_impact import (
+        RULE_KEY as CHINA_SUPPLY_RULE, ROBOT_MARKET_EVENT, MINERAL_EVENT,
+        CASES as CHINA_SUPPLY_CASES, japan_notice_verified, report_verified as china_supply_report_verified,
+        story_profile as china_supply_story_profile,
+    )
+
+try:
     from khs_ndaa_ai_policy import NDAA_KEY, collect_ndaa_items, get_source_failures as ndaa_source_failures
 except ImportError:
     from scripts.khs_ndaa_ai_policy import NDAA_KEY, collect_ndaa_items, get_source_failures as ndaa_source_failures
@@ -490,6 +503,7 @@ RULE_MAX_AGE_HOURS = {
     "china_mofcom_2026_tunnel_machine_controls": 24 * 40,
     "china_mofcom_2026_dredging_controls": 24 * 40,
     CHINA_ROBOT_RULE: 24 * 7,
+    CHINA_SUPPLY_RULE: 24 * 3,
     # Backfill only the verified launch/current execution stages once; after
     # that semantic event keys prevent republications from becoming new alerts.
     "us_dow_project_meridian_future_warfare": 24 * 7,
@@ -689,6 +703,19 @@ STORY_RULES = (
         paths=("제48호 공고", "수출 전 등록", "수출금지·제한 목록 의견수렴", "최종 개정·허가 예외", "기술도입 계약"),
         follow_up="2026년 11월 15일 중국 의견수렴 마감, 최종 목록의 14개·26개 범위와 시행일, 임시 등록 종료·기술이전 허가·바이오 사용권 예외 변경 및 실제 계약 영향을 확인합니다.",
         trusted_sources=("Reuters", "Associated Press", "South China Morning Post", "Xinhua"),
+    ),
+    StoryRule(
+        key=CHINA_SUPPLY_RULE,
+        title="중국 수출통제: 기업·반도체 공급망 후속 영향",
+        google_queries=(),
+        required_groups=(("중국",), ("수출",)),
+        core="중국 수출통제에 따른 기업과 공급망 영향에 관한 후속 보도를 확인합니다.",
+        impact="로봇 기업·반도체 소재부품 장비 공급망",
+        point="원문에 확인된 개별 기업과 장비 사례를 시장 전체의 확정 영향과 구분합니다.",
+        counter="기존 규제의 후속 보도이며 새 법령이나 모든 기업의 실적 확정이 아닙니다.",
+        sectors="로봇, 반도체 소재·부품·장비, 핵심광물",
+        impacts=("수급", "시간표"), paths=("기존 공고", "보도", "실제 조달"),
+        follow_up="허가·통관, 기업별 납기와 후속 공식 공고를 확인합니다.",
     ),
     StoryRule(
         key=CHINA_ROBOT_RULE,
@@ -2425,9 +2452,56 @@ def collect_china_robot_tesla_context(rule: StoryRule, now: dt.datetime, officia
     return []
 
 
+def collect_china_supply_impacts(rule: StoryRule, now: dt.datetime) -> list[dict]:
+    results = []
+    seen = load_seen().get("seen") or {}
+    for event, case in CHINA_SUPPLY_CASES.items():
+        marker = {"china_supply_event": event, "body_verified": True,
+                  "official_direct_verified": True, "official_url": case["official"]}
+        if story_event_fingerprint(rule, [marker]) in seen:
+            continue
+        age = now - dt.datetime(2026, 12, 1, tzinfo=KST)
+        if not dt.timedelta() <= age <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+            continue
+        try:
+            official = fetch_text(case["official"], timeout=10)
+        except Exception as exc:
+            print(f"trusted_policy_news=china_supply_official_unavailable event={event} error={type(exc).__name__}")
+            record_policy_source_failure(lane="trusted_policy", source_name=f"China export-control official {event}",
+                                         source_url=case["official"], error=type(exc).__name__, checked_at=now)
+            continue
+        if not (china_robot_body_verified(official) if event == ROBOT_MARKET_EVENT else japan_notice_verified(official)):
+            print(f"trusted_policy_news=china_supply_official_mismatch event={event}")
+            record_policy_source_failure(lane="trusted_policy", source_name=f"China export-control official {event}",
+                                         source_url=case["official"], error="문서번호·본문·대상 조건 확인 불가",
+                                         checked_at=now, failure_kind="source_content_mismatch")
+            continue
+        url = case["url"]
+        try:
+            detail = extract_article_detail(fetch_text(url, timeout=10), case["headline"], source_url=url)
+        except Exception as exc:
+            print(f"trusted_policy_news=china_supply_press_unavailable event={event} error={type(exc).__name__}")
+            continue
+        title = clean_text(detail.get("title"))
+        body = clean_text(detail.get("body"))
+        published = parse_pub_date(detail.get("published_kst"))
+        if not (detail.get("body_verified") and detail.get("title_aligned") and published):
+            continue
+        if published.date() != dt.date(2026, 12, 1) or not dt.timedelta() <= now - published <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+            continue
+        if not china_supply_report_verified(event, title, body):
+            continue
+        results.append({**marker, "title": title, "link": url, "source": case["source"],
+                        "published_kst": published.isoformat(timespec="seconds"), "priority": 1})
+        print(f"trusted_policy_news=china_supply_body_verified event={event}")
+    return results
+
+
 def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
     items: list[dict] = []
     seen_links: set[str] = set()
+    if rule.key == CHINA_SUPPLY_RULE:
+        return collect_china_supply_impacts(rule, now)
     if rule.key == CHINA_ROBOT_RULE:
         published = dt.datetime.combine(CHINA_ROBOT_ANNOUNCED, dt.time.min, tzinfo=KST)
         if not 0 <= (now - published).total_seconds() / 3600 <= max_age_hours_for_rule(rule):
@@ -3446,6 +3520,11 @@ def is_polysilicon_11052_base_rehash_text(value: str) -> bool:
 
 
 def semantic_policy_event_key(item: dict) -> str:
+    supply_event = str(item.get("china_supply_event") or "")
+    if (supply_event in CHINA_SUPPLY_CASES and item.get("body_verified") is True
+        and item.get("official_direct_verified") is True
+        and item.get("official_url") == CHINA_SUPPLY_CASES[supply_event]["official"]):
+        return supply_event
     if (item.get("china_robot_context_key") == CHINA_ROBOT_CONTEXT
         and item.get("body_verified") is True
         and item.get("official_direct_verified") is True
@@ -4182,6 +4261,7 @@ def alert_item_groups(rule: StoryRule, items: list[dict]) -> list[list[dict]]:
         "eu_china_sector_import_safeguards",
         "china_mofcom_2026_technology_catalogue48",
         CHINA_ROBOT_RULE,
+        CHINA_SUPPLY_RULE,
     }:
         grouped: dict[str, list[dict]] = {}
         for item in items:
@@ -4742,6 +4822,9 @@ def korean_trump_story_title(title: str) -> str:
 def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] | None:
     if not items:
         return None
+    supply_event = semantic_policy_event_key(items[0]) if rule.key == CHINA_SUPPLY_RULE else ""
+    if supply_event in CHINA_SUPPLY_CASES:
+        return china_supply_story_profile(supply_event)
     if rule.key == CHINA_ROBOT_RULE and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
         published = parse_kst_iso(str(items[0].get("published_kst") or ""))
         report_date = f"{published.year}년 {published.month}월 {published.day}일" if published else "보도일 확인 불가"
@@ -6030,6 +6113,8 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
+    if rule.key == CHINA_SUPPLY_RULE and items and semantic_policy_event_key(items[0]) in CHINA_SUPPLY_CASES:
+        return "공고·보도 확인", "공식 공고와 기사 본문 확인·기업별 영향은 각 보도에 귀속"
     if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
         return "공고·보도 확인", "공식 공고와 기사 본문 확인·테슬라 실제 영향 미확인"
     if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_EVENT:
@@ -6792,8 +6877,8 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
         return render_auction115_compact_body(now)
     statuses = [alert_confirmation_status(alert["rule"], alert["items"])[0] for alert in selected]
     official_statuses = {"공식 확인", "공식 공개열람"}
-    if len(statuses) == 1 and statuses[0] == "공고·보도 확인":
-        header = "공식 공고와 공급망 후속 보도 확인·실제 영향 미확인"
+    if statuses and all(status == "공고·보도 확인" for status in statuses):
+        header = f"공식 공고와 공급망 후속 보도 확인 · {len(statuses)}건"
     elif selected and all(status in official_statuses for status in statuses):
         header = f"공식 확인 정책 뉴스 {len(selected)}건 확인"
     elif any(status in official_statuses for status in statuses):
@@ -6933,6 +7018,7 @@ def main() -> int:
         "china_mofcom_2026_tunnel_machine_controls": 8,
         "china_mofcom_2026_dredging_controls": 8,
         CHINA_ROBOT_RULE: 20,
+        CHINA_SUPPLY_RULE: 19,
     }
     alerts.sort(
         key=lambda alert: (
