@@ -4,14 +4,14 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-12-01T01:21:04+09:00",
-  "evaluation_date_utc": "2026-11-30",
-  "source_hash": "e6a050f4834cfb1a3fc13da417fae4a4618272547c472a44ea97a7b1f5f5445d",
+  "as_of_kst": "2026-12-01T11:00:43+09:00",
+  "evaluation_date_utc": "2026-12-01",
+  "source_hash": "0a57ac64024ddcc601ae6291ad006b5c4197e804ddc9ad44109860f090b97720",
   "site_count": 79,
-  "current_it_mw": 13145.3,
+  "current_it_mw": 13395.3,
   "planned_it_mw_2030": 34218.3,
-  "remaining_it_mw": 21073.0,
-  "execution_ratio_pct": 38.42,
+  "remaining_it_mw": 20823.0,
+  "execution_ratio_pct": 39.15,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
@@ -86,20 +86,20 @@
       "planned_date": "2028-03-17"
     },
     {
-      "name": "Google Fort Wayne",
-      "owner": "Google #confident",
-      "current_mw": 0.0,
-      "planned_mw": 863.0,
-      "gap_mw": 863.0,
-      "planned_date": "2028-06-23"
-    },
-    {
       "name": "OpenAI Stargate Milam",
       "owner": "Softbank #confident",
       "current_mw": 0.0,
       "planned_mw": 857.0,
       "gap_mw": 857.0,
       "planned_date": "2028-12-31"
+    },
+    {
+      "name": "Google Fort Wayne",
+      "owner": "Google #confident",
+      "current_mw": 173.0,
+      "planned_mw": 863.0,
+      "gap_mw": 690.0,
+      "planned_date": "2028-06-23"
     },
     {
       "name": "Crusoe Abilene Expansion",
@@ -221,7 +221,7 @@
     },
     "Google Fort Wayne": {
       "planned": 863.0,
-      "current": 0.0
+      "current": 173.0
     },
     "Google Kansas City East": {
       "planned": 105.0,
@@ -261,7 +261,7 @@
     },
     "Google Red Oak": {
       "planned": 154.0,
-      "current": 77.0
+      "current": 154.0
     },
     "Google Storey County": {
       "planned": 300.0,
@@ -756,7 +756,7 @@
     }
   },
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_kst": "2026-12-01T01:21:04+09:00",
+  "last_checked_at_kst": "2026-12-01T11:00:43+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
