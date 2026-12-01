@@ -3,20 +3,27 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_material_items": 0,
     "direct_official_items": 57,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News RSS 실패: (Gemini OR \"Google AI\") security vulnerability exploit … / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (Copilot OR \"Microsoft AI\") security vulnerability expl… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) agent misalignm… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: \"rogue agents\" ChatGPT user images third party… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (NVIDIA OpenShell OR OpenShell) data exfiltration netwo… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) \"eval awareness… / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 6,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 65,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 59,
+    "google_news_rate_limit_429": 6,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 79,
+    "raw_items": 84,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": false
+    "source_access_limited": true
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -453,16 +460,6 @@
       "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBQcFMyanRMT3R6UjNGczdtUkJMWEotb0xlU3ZDWHN2clZWeFFEY0RzcExBNzVSQjhVXzVRTHk3Q2gwS0pGQWJOc1FfX2JQUmpFbkhoMFV3VzUtRGN4c1RSRHRIVUJRNkZKd3NwR2VFSURFcGZCWWFOOUJmWEk?oc=5",
       "vendor": "PHP 재단"
     },
-    "befc12601d11e65c1cafd379": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-27T16:06:31.379845+00:00",
-      "published_at": "2026-10-27T13:21:45+00:00",
-      "severity": 2,
-      "source": "wiz.io",
-      "title": "PHP2Shell: Exploitation Attempts and Remediation Trends - wiz.io",
-      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5SRFR0ajk2VTVnVXZTVkRHVzZjYWplYmJHSmRRdk8tZjRGcVVFcWtBdG55bWFfdzQ3ZDhIME5IX2ZIZXVPN0w1a3ZubGpJM1BOZDU2SkpQQnZ1TTg5UHdZWU1Edw?oc=5",
-      "vendor": "PHP 재단"
-    },
     "c9c6c158d6c63c13c9196efe": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-11-23T14:45:21.972514+00:00",
@@ -582,5 +579,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-02T01:04:36+09:00"
+  "updated_at_kst": "2026-12-02T01:17:02+09:00"
 }
