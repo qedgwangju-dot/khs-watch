@@ -101,6 +101,21 @@ class ShockSectorTests(unittest.TestCase):
         result = self.load([first, conflict])
         self.assertEqual(result["actors"]["외국인"]["covered_industries"], 0)
 
+    def test_collector_key_order_and_nonstandard_numeric_time_are_validated(self):
+        canonical = history("KOSDAQ", "319", "화학", [0, -5, 0, 0, 0])
+        received = canonical.pop("received_ts")
+        canonical["received_ts"] = received  # Production appends this after response.
+        alternate = history("KOSDAQ", "320", "제약", [0, -10, 0, 0, 0])
+        alternate["received_ts"] = str(received)  # Full-parser fallback.
+        result = self.load([canonical, alternate])
+        self.assertEqual([r["name"] for r in result["actors"]["외국인"]["top"]], ["제약", "화학"])
+
+    def test_ambiguous_nested_receipt_never_creates_sector_evidence(self):
+        row = history("KOSDAQ", "319", "화학", [0, -5, 0, 0, 0])
+        row["response"]["received_ts"] = END + 99
+        result = self.load([row])
+        self.assertEqual(result["actors"]["외국인"]["covered_industries"], 0)
+
     def test_no_selling_is_distinct_from_no_data(self):
         result = self.load([history("KOSDAQ", "319", "화학", [1, 5, 0, 0, 0])])
         text = "\n".join(shock_sector_lines(result, "KOSDAQ", START, END))
