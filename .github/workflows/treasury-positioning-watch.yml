@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "scripts/treasury_positioning_watch.py"
+      - "scripts/treasury_positioning_image.py"
+      - "scripts/us_positioning_fx.py"
       - "scripts/global_rates_watch.py"
       - "scripts/market_time_windows.py"
       - "tests/test_treasury_positioning_watch.py"
@@ -44,11 +46,13 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
       EXPECTED_TELEGRAM_BOT_USERNAME: "khs8879887988798879_bot"
       FORCE_SEND: ${{ github.event_name == 'workflow_dispatch' }}
+      ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python
@@ -57,12 +61,19 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: python -m pip install --disable-pip-version-check requests beautifulsoup4 pytest
+        run: |
+          python -m pip install --disable-pip-version-check requests beautifulsoup4 pytest pillow
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
 
       - name: Validate watcher
         run: |
           python -m py_compile scripts/global_rates_watch.py
           python -m py_compile scripts/treasury_positioning_watch.py
+          python -m py_compile scripts/treasury_positioning_image.py
+          python -m py_compile scripts/us_positioning_fx.py
           python -m py_compile scripts/market_time_windows.py
           pytest -q tests/test_treasury_positioning_watch.py
 
@@ -121,6 +132,7 @@ jobs:
           name: treasury-positioning-${{ github.run_id }}
           path: |
             out/treasury_positioning_watch.txt
+            out/treasury_positioning_watch.png
             out/treasury_positioning_verification.json
             out/treasury_positioning_delivery.json
             data/treasury_positioning_state.json

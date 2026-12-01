@@ -248,3 +248,94 @@ def test_contracts_and_observation_scope_stay_separate():
     row={"net":-100000,"long_change":0,"short_change":-200,"net_change":200}
     assert watch.position_note(row)=="숏 축소 우세(신규 롱 증가 아님)"
 
+
+
+def test_photo_receipt_and_no_duplicate_request(monkeypatch,tmp_path):
+    image=tmp_path/"test.png"
+    image.write_bytes(b"test-fixture")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN","fixture-only")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID","-10012345")
+    calls=[]
+    class Response:
+        status_code=200
+        def __init__(self,payload):self.payload=payload
+        def json(self):return self.payload
+    correct={"ok":True,"result":{"message_id":55,"chat":{"id":-10012345},"photo":[{"file_id":"fixture"}]}}
+    def post(url,**kwargs):
+        assert url.endswith("/sendPhoto")
+        assert kwargs["data"]["chat_id"]=="-10012345"
+        assert kwargs["files"]["photo"][1].read()==b"test-fixture"
+        calls.append(url)
+        return Response(correct)
+    monkeypatch.setattr(watch.requests,"post",post)
+    receipt=watch.send_telegram_photo(image,"image caption")
+    assert receipt=={"message_id":55,"chat_id_returned":True,"chat_id_match":True,
+                     "delivery_type":"photo","photo_returned":True}
+    assert len(calls)==1
+    for bad in (
+        {"ok":True,"result":{"message_id":55,"chat":{"id":-10098765},"photo":[{"file_id":"x"}]}},
+        {"ok":True,"result":{"message_id":True,"chat":{"id":-10012345},"photo":[{"file_id":"x"}]}},
+        {"ok":True,"result":{"message_id":55,"chat":{"id":-10012345}}},
+    ):
+        monkeypatch.setattr(watch.requests,"post",lambda *a,_bad=bad,**kw:Response(_bad))
+        with pytest.raises(RuntimeError):
+            watch.send_telegram_photo(image,"image caption")
+
+
+def test_photo_render_exact_rows_and_anchor_dates(tmp_path):
+    import hashlib
+    from PIL import Image
+    import treasury_positioning_image as report
+    from market_time_windows import select_monthly_anchors
+    rows={}
+    for i,label in enumerate(watch.CONTRACTS):
+        rows[label]={"long":1000+i,"short":2000+i,"net":-1000,"oi":10000,
+                     "net_oi_pct":-10.0,"previous_net":-1100,
+                     "net_change":100,"long_change":20,"short_change":-80}
+    history=[
+        {"date":"2026-08-28","10Y":4.73,"30Y":5.22,"SOFR":3.64,"TGCR":3.62},
+        {"date":"2026-09-30","10Y":5.29,"30Y":5.64,"SOFR":3.9,"TGCR":3.89},
+        {"date":"2026-10-30","10Y":4.94,"30Y":5.31,"SOFR":3.95,"TGCR":3.94},
+    ]
+    anchors=select_monthly_anchors(history,"2026-11-30")
+    assert report.rate_cells(anchors,"10Y",4.93,3)[2]==[
+        "4.730%","+20.0bp","목표 2026-08-30","관측 2026-08-28"]
+    v={"checked_at_kst":"2026-12-01T18:00:00+09:00",
+       "cftc":{"latest":"2026-11-24","previous":"2026-11-17","rows":rows},
+       "repo":{"date":"2026-11-27","state":"안정","sofr":3.98,"tgcr":3.95,
+               "spread_bp":3,"move_bp":3,"dvp_date":"2026-11-27","dvp_value":3.12e12,
+               "dvp_old_date":"2026-11-20","dvp_week_pct":2.4,
+               "monthly_comparisons":{"sofr":anchors,"tgcr":anchors}},
+       "treasury_10y":{"date":"2026-11-30","yield":4.93},
+       "treasury_30y":{"date":"2026-11-30","yield":5.31},
+       "treasury_curve_monthly_comparisons":{"10Y":anchors,"30Y":anchors},
+       "position_drivers":{k:watch.position_note(x) for k,x in rows.items()},
+       "jpm_30y_signal":"5.59% 아래·5.25% 위 → 반전 미확인",
+       "classification":{"overall":"질서 있는 숏·베이시스 축소 가능성","reason":"핵심 만기 축소 + 레포 안정",
+                         "technical":"기술·포지셔닝 혼조","technical_reason":"30년물 5.31%"},
+       "dvp_fx":None}
+    image=tmp_path/"report.png"
+    meta=report.render_image(v,"베이시스 해석: 직접 확인 전\nCTD·금리 민감도 확인:\n다음 확인: CFTC",image)
+    with Image.open(image) as photo:
+        assert photo.format=="PNG" and photo.width==1440 and photo.height>1000
+        assert photo.width+photo.height<=10000
+    assert meta["sha256"]==hashlib.sha256(image.read_bytes()).hexdigest()
+    assert "CTD·DV01" in watch.image_caption(v)
+    assert len(watch.image_caption(v))<=1024
+    assert report.repo_krw(v["repo"],None) is None
+    rows["2년"]["net_change"]+=1
+    with pytest.raises(ValueError,match="arithmetic mismatch"):
+        report.render_image(v,"베이시스 해석: 직접 확인 전",image)
+
+
+def test_state_corruption_refuses_duplicate_reset(monkeypatch,tmp_path):
+    state=tmp_path/"broken.json"
+    state.write_text("{broken")
+    monkeypatch.setattr(watch,"STATE",state)
+    with pytest.raises(RuntimeError,match="do not reset or resend"):
+        watch.load_state()
+
+
+def test_gross_short_increase_does_not_claim_long_increase():
+    assert watch.gross_position_driver({"long_change":-10,"short_change":20,"net_change":-30})=="숏 증가·롱 축소 동반"
+    assert watch.gross_position_driver({"long_change":0,"short_change":20,"net_change":-20})=="숏 증가(롱 변화 없음)"

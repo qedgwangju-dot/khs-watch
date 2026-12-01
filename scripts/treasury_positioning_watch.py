@@ -14,6 +14,8 @@ from bs4 import BeautifulSoup
 
 from global_rates_watch import fetch_ust_curve_with_history
 from market_time_windows import format_monthly_rate_line, select_monthly_anchors
+from us_positioning_fx import collect_fx
+from treasury_positioning_image import render_image
 
 KST = ZoneInfo("Asia/Seoul")
 NY = ZoneInfo("America/New_York")
@@ -53,9 +55,12 @@ def load_state():
     if not STATE.exists():
         return {}
     try:
-        return json.loads(STATE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+        state=json.loads(STATE.read_text(encoding="utf-8"))
+        if not isinstance(state,dict):
+            raise ValueError("state is not an object")
+        return state
+    except Exception as exc:
+        raise RuntimeError("Treasury positioning state unreadable; do not reset or resend") from exc
 
 
 def save_state(state):
@@ -487,6 +492,10 @@ def gross_position_driver(row):
     if short_delta > 0:
         if long_delta > short_delta:
             return "롱 증가 중심(숏 축소 아님)"
+        if long_delta < 0:
+            return "숏 증가·롱 축소 동반"
+        if long_delta == 0:
+            return "숏 증가(롱 변화 없음)"
         return "숏 증가가 롱 증가 앞섬"
     if long_delta > 0:
         return "롱 증가 중심(숏 축소 아님)"
@@ -605,6 +614,69 @@ def send_telegram(text):
     return message_id
 
 
+
+def image_caption(verification):
+    c=verification["cftc"];repo=verification["repo"]
+    head=verification["classification"]["overall"]
+    return (f"<b>미 국채 포지셔닝 Watch</b>\n"
+            f"CFTC {c['latest']} · 레포 {repo['date']}\n"
+            f"{html.escape(head)}\n"
+            "수치·비교·판정은 이미지에 수록. "
+            "베이시스·CTA·CTD 실제 거래 여부는 별도 확인.\n"
+            f'<a href="{CFTC_HTML_URL}">CFTC</a> · '
+            '<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates">미 재무부</a> · '
+            '<a href="https://www.newyorkfed.org/markets/reference-rates">뉴욕 연은</a> · '
+            '<a href="https://www.financialresearch.gov/short-term-funding-monitor/">OFR</a> · '
+            '<a href="https://ecos.bok.or.kr/">한국은행 ECOS</a> · '
+            f'<a href="{CME_CTD_EDUCATION_URL}">CME 방법론</a> · '
+            f'<a href="{CME_CTD_ANALYTICS_URL}">CTD·DV01</a>')
+
+
+def send_telegram_photo(path, caption):
+    """Single image delivery; never retry ambiguous Telegram acceptance."""
+    token=(os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+    chat=(os.getenv("TELEGRAM_CHAT_ID") or "").strip()
+    if not token or not chat:
+        raise RuntimeError("Telegram secrets missing")
+    if len(caption)>1024:
+        raise RuntimeError("Telegram image caption exceeds safe size")
+    with pathlib.Path(path).open("rb") as handle:
+        response=requests.post(
+            f"https://api.telegram.org/bot{token}/sendPhoto",
+            data={"chat_id":chat,"caption":caption,"parse_mode":"HTML"},
+            files={"photo":("treasury_positioning.png",handle,"image/png")},
+            timeout=(8,40))
+    # Avoid exposing the token-containing request URL in an exception.
+    if response.status_code!=200:
+        raise RuntimeError(f"Telegram sendPhoto HTTP {response.status_code}")
+    result=response.json()
+    obj=result.get("result") or {}
+    target=obj.get("chat") or {}
+    mid=obj.get("message_id");rid=target.get("id")
+    if not result.get("ok") or type(mid) is not int or mid<=0 or type(rid) is not int:
+        raise RuntimeError("Telegram photo delivery response unconfirmed")
+    matched=(str(rid)==chat if chat.lstrip("-").isdigit() else
+             str(target.get("username") or "").lower()==chat[1:].lower() if chat.startswith("@") else False)
+    if not matched:
+        raise RuntimeError("Telegram photo recipient mismatch")
+    photos=obj.get("photo")
+    if not isinstance(photos,list) or not photos or not any(
+        isinstance(p,dict) and isinstance(p.get("file_id"),str) and p["file_id"] for p in photos):
+        raise RuntimeError("Telegram photo attachment not confirmed")
+    return {"message_id":mid,"chat_id_returned":True,"chat_id_match":True,
+            "delivery_type":"photo","photo_returned":True}
+
+
+def get_dvp_fx(repo):
+    # Only same-day official KRW reference rate, with optional conversion.
+    # This reader does not persist the private API key or upstream URL errors.
+    class Reader:
+        def get(self,url,*,evidence_url=None):
+            response=requests.get(url,headers=HEADERS,timeout=(5,10))
+            response.raise_for_status()
+            return response.text
+    return collect_fx(Reader(),repo["dvp_date"])
+
 def main():
     latest, prev, rows = get_cftc_positions()
     repo = repo_snapshot()
@@ -672,7 +744,7 @@ def main():
                 f"{year}년 {reason}" for year, reason in sorted(curve_history_errors.items())
             )
         )
-    text = "\n".join(lines)
+    text = "\n".join(lines).replace("/공표 ", "/관측 ")
 
     verification = {
         "checked_at_kst": dt.datetime.now(KST).isoformat(),
@@ -683,6 +755,10 @@ def main():
             "rows": rows,
         },
         "repo": repo,
+        "treasury_10y": {"date": y10_date, "yield": y10, "source": curve["ust10"].source},
+        "jpm_30y_signal": jpm_signal,
+        "position_drivers": {name:position_note(row) for name,row in rows.items()},
+        "dvp_fx": get_dvp_fx(repo),
         "treasury_30y": {
             "date": y30_date,
             "yield": y30,
@@ -712,6 +788,10 @@ def main():
         },
     }
     OUT.joinpath("treasury_positioning_watch.txt").write_text(text + "\n", encoding="utf-8")
+    image_path=OUT/"treasury_positioning_watch.png"
+    image_path.unlink(missing_ok=True)
+    verification["image_report"]=render_image(verification,text,image_path)
+    print("treasury_positioning_image="+json.dumps(verification["image_report"],ensure_ascii=False))
     OUT.joinpath("treasury_positioning_verification.json").write_text(
         json.dumps(verification, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -731,9 +811,11 @@ def main():
         print(f"no_new_cftc_data=true date={latest}")
         return
 
-    mid = send_telegram(text)
+    photo_receipt=send_telegram_photo(image_path,image_caption(verification))
+    mid=photo_receipt["message_id"]
     delivery = {
-        "message_id": mid,
+        **photo_receipt,
+        "image_sha256": verification["image_report"]["sha256"],
         "cftc_date": latest,
         "confirmed_at_kst": dt.datetime.now(KST).isoformat(),
     }
@@ -747,7 +829,7 @@ def main():
         "updated_at_kst": delivery["confirmed_at_kst"],
     })
     save_state(state)
-    print(f"telegram_delivery_confirmed=true message_id={mid} cftc_date={latest} classification={head}")
+    print(f"telegram_delivery_confirmed=true delivery=photo chat_id_match=true photo_returned=true message_id={mid} cftc_date={latest} classification={head}")
 
 
 if __name__ == "__main__":
