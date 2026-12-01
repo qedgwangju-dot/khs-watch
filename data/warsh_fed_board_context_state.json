@@ -63,6 +63,8 @@
       "reason": "no_direct_policy_or_ai_financing_signal"
     }
   },
-  "source_errors": [],
-  "updated_at_utc": "2026-11-25T12:29:08.600941+00:00"
+  "source_errors": [
+    "bank_capital source bowman20261201a.htm: RuntimeError"
+  ],
+  "updated_at_utc": "2026-12-01T11:10:46.874927+00:00"
 }
