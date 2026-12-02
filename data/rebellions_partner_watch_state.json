@@ -1,13 +1,13 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-03T04:50:02+09:00",
+  "last_checked_kst": "2026-12-03T05:38:00+09:00",
   "deferred": {},
   "delivery_batches": {},
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-03T04:50:02+09:00",
-  "last_complete_check_kst": "2026-12-03T04:50:02+09:00",
-  "last_scan_transaction": "912bc6299b061c1e238c0c44662304a8969503a469fc0b5f0f920edf20474a75",
+  "last_google_complete_kst": "2026-12-03T05:38:00+09:00",
+  "last_complete_check_kst": "2026-12-03T05:38:00+09:00",
+  "last_scan_transaction": "7c6070b718135b2b11a525ad0404bdf90773d30e9ba7bd8932c7ff4a8d4949d0",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4348,6 +4348,12 @@
       "material_stage": 1,
       "first_seen_kst": "2026-12-02T16:18:27+09:00",
       "suppressed_duplicate": "same_url"
+    },
+    "c562917f1b32e197f6f204ce": {
+      "title": "엔비디아·SK텔레콤·리벨리온 NV링크 퓨전 업무협약 - 연합뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5fZWRvczZibDQzc1diWjBXR3NVWi1Za2t3d0hXRnU3Tmx3NENXYlFUTlQ2dU9QMEpBZzhxdGlKazZ5Rm9ybU5qV2p0YTdldGJFVDJnYVRxUkpMWXdlRThWSNIBYEFVX3lxTE5fZWRvczZibDQzc1diWjBXR3NVWi1Za2t3d0hXRnU3Tmx3NENXYlFUTlQ2dU9QMEpBZzhxdGlKazZ5Rm9ybU5qV2p0YTdldGJFVDJnYVRxUkpMWXdlRThWSA?oc=5",
+      "first_seen_kst": "2026-12-03T05:38:00+09:00",
+      "suppressed_stale": true
     }
   }
 }
