@@ -707,12 +707,16 @@ def format_alert(text: str) -> str:
             out.extend(calendar_window_reading(etf, window, fx_rate))
         out.append(horizon_reading(etf))
 
-    if rates:
+    rates_failed = any(str(error).strip().lower().startswith("rates:") for error in state.get("errors", []))
+    rate_fields = ("date", "10y", "30y", "daily_10y_bp", "daily_30y_bp")
+    if rates_failed or not all(rates.get(field) is not None for field in rate_fields):
+        out.append("• 금리 · 이번 조회 확인 불가")
+    else:
         out.append(
-            f"• 금리 · 10Y <b>{float(rates.get('10y', 0.0)):.2f}%</b>"
-            f" ({float(rates.get('daily_10y_bp', 0.0)):+.1f}bp)"
-            f" | 30Y <b>{float(rates.get('30y', 0.0)):.2f}%</b>"
-            f" ({float(rates.get('daily_30y_bp', 0.0)):+.1f}bp)"
+            f"• 금리 · {rates['date']} · 10Y <b>{float(rates['10y']):.2f}%</b>"
+            f" ({float(rates['daily_10y_bp']):+.1f}bp)"
+            f" | 30Y <b>{float(rates['30y']):.2f}%</b>"
+            f" ({float(rates['daily_30y_bp']):+.1f}bp)"
         )
 
     overall, reason = compact_judgement(state)

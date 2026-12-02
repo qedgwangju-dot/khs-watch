@@ -52,6 +52,13 @@ class CryptoFlowChartTest(unittest.TestCase):
         self.assertEqual(chart.direction(-389, -453), "순유출 규모 축소")
         self.assertEqual(chart.direction(-1, 1), "순유입 → 순유출")
 
+    def test_retained_rates_are_hidden_after_source_failure(self):
+        rates = {"date": "2026-11-30", "10y": 4.93, "30y": 5.31, "daily_10y_bp": -1.0, "daily_30y_bp": -2.0}
+        note = chart.treasury_rate_note({"rates": rates, "errors": ["rates: Treasury 10Y/30Y rows could not be parsed"]})
+        self.assertEqual(note, "미 국채 금리 · 이번 조회 확인 불가")
+        self.assertNotIn("4.93%", note)
+        self.assertIn("2026-11-30", chart.treasury_rate_note({"rates": rates, "errors": []}))
+
     def test_rate_conversion_uses_decimal_rounding(self):
         self.assertEqual(chart.krw_text(-389, "1342.70"), "-5,223억원")
         self.assertEqual(chart.krw_text(-6268.8, "1342.70"), "-8조 4,171억원")
