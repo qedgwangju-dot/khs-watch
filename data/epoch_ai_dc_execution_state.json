@@ -4,9 +4,9 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-12-02T06:04:41+09:00",
-  "evaluation_date_utc": "2026-12-01",
-  "source_hash": "6610e980986794d7768e404c3a9365e3420fa33329d9d62a87f56758e479a7e1",
+  "as_of_kst": "2026-12-02T14:06:56+09:00",
+  "evaluation_date_utc": "2026-12-02",
+  "source_hash": "1502a9b3d1f9e6ac8567acb7eaedd1ecc4ed8dc56a0ba050ce0808b642e881da",
   "site_count": 79,
   "current_it_mw": 13395.3,
   "planned_it_mw_2030": 34218.3,
@@ -756,7 +756,7 @@
     }
   },
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_kst": "2026-12-02T06:04:41+09:00",
+  "last_checked_at_kst": "2026-12-02T14:06:56+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
