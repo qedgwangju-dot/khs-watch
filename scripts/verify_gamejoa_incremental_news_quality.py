@@ -8898,6 +8898,19 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertIn("transaction_core_only_reports_an_opinion",radar.source_core_fact_errors(row))
         self.assertNotIn("transaction_core_only_reports_an_opinion",radar.source_core_fact_errors({**row,"telegram_core_fact":notice}))
 
+    def test_truncated_headline_and_historical_stories_cannot_borrow_market_facts(self):
+        reason = "local_party_request_without_merger_decision"
+        t = "민주 경남도당"
+        b = "경남도당은 성명을 내고 두 은행 합병 논의를 중단할 것을 금융그룹에 촉구했다."
+        fn = materiality.publicity_without_business_change
+        self.assertEqual(fn(t,b+" 당시 이사회가 합병을 승인했다."),reason)
+        self.assertNotEqual(fn(t,b+" 두 은행의 이사회가 이날 합병을 철회했다."),reason)
+        self.assertTrue(fn("은행 주식 샀다 판 투자자, 얼마나 벌었을까","별세한 투자자가 생전 투자한 금액이 다시 주목받는다."))
+        game = "지난 11월 19일 발매 직후 하루 만에 5조원의 매출을 올렸다."
+        self.assertTrue(fn("매출 신기록·평점 99점",game,"2026-12-02"))
+        self.assertFalse(fn("매출 신기록·평점 99점",game,"2026-11-20"))
+        self.assertFalse(fn("평점 99점, 새 누적 매출 발표",game,"2026-12-02"))
+
     def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
         title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
         text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "
