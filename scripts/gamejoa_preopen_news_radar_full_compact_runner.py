@@ -5756,6 +5756,32 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    if re.search(r"자사주|자기주식", title) and "소각" in title and not re.search(r"전망|검토|촉구|철회|취소", title):
+        def won_amounts(s):
+            return {market_materiality.korean_amount_value(m[1]) for m in re.finditer(market_materiality.SOURCE_MONEY, s) if m[2] == "원"} - {""}
+        amounts = won_amounts(title)
+        if not amounts and not re.search(r"달러|유로|위안|엔화|[$€¥]", title):
+            shorthand = re.search(r"(?<![\d.,])(\d[\d,.]*\s*(?:조|억))\s*(?:규모\s*)?(?:자사주|자기주식)", title)
+            if shorthand:
+                amounts = {market_materiality.korean_amount_value(shorthand[1])} - {""}
+        for i, row in enumerate(rows):
+            subject = re.search(r"([가-힣A-Za-z0-9&]{2,26})(?:은|는|가|이)\s", row)
+            if (not subject or subject[1] not in title or not amounts.intersection(won_amounts(row))
+                    or not re.search(r"이사회|공시", row) or not re.search(r"(?:자기\s*주식|자사주).{0,14}(?:취득|매입)", row)
+                    or not re.search(r"의결|결의|결정", row) or re.search(r"작년|지난해|당시|철회|취소|검토", row)):
+                continue
+            following = rows[i+1] if i+1 < len(rows) else ""
+            if re.match(r"(?:이렇게\s*)?(?:취득|매입)한\s*(?:자기)?주식", following) and "소각" in following:
+                return complete(row + " " + following) or complete(row)
+            if "소각" in row:
+                return complete(row)
+    if ("물가" in title or "CPI" in title.upper()) and (release := market_materiality.korea_cpi_release(title, body)):
+        year, month = map(int, release["period"].split("-"))
+        value = float(release["yoy"])
+        fact = f"{year}년 {month}월 국내 소비자물가는 전년 동월 대비 {abs(value):g}% {'하락' if value < 0 else '상승'}했다." if value else f"{year}년 {month}월 국내 소비자물가는 전년 동월과 같았다."
+        if release["core_yoy"]:
+            fact += f" 식료품·에너지 제외 근원물가 상승률은 {release['core_yoy']}%였다."
+        return complete(fact)
     if re.search(r"원화\s*강세", title) and re.search(r"코스피", title):
         row = next((value for value in rows if re.search(r"종가\s*기준", value)
                     and '코스피' in value and re.search(r"\d+(?:\.\d+)?%", value)), '')
