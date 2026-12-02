@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 145
+VERSION = 146
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3971,6 +3971,13 @@ def publicity_without_business_change(title: str, body: str) -> str:
     if re.search(r"공시|수주|본계약|실적\s*(?:발표|상향)|가이던스|지분\s*취득|리콜|경영권", title):
         return ""
     lead = body[:2400]
+    if (re.search(r"교육|워크숍", title)
+            and re.search(r"경자청|경제자유구역청|지자체|지방자치단체|[가-힣]{2,6}(?:시청|군청|구청|도청)|공무원", title + " " + lead[:220])
+            and re.search(r"(?:직원|공무원|공직자|실무자)[^.!?\n]{0,30}대상", lead)
+            and re.search(r"행정\s*(?:문서|업무)|보고서\s*작성|조직\s*내\s*소통", lead)
+            and not re.search(r"의무화|입찰|낙찰|예산.{0,18}(?:배정|확정|증액|집행)|"
+                              r"(?:구매|도입|공급|위탁)\s*계약.{0,12}(?:체결|공시)", title + " " + lead)):
+        return "internal_public_staff_training_without_market_action"
     # Figures describing a TV guest, award recipient or eligibility threshold
     # are not a new financial action by the entity in the headline.
     if (not ENTERTAINMENT_MARKET_EVENT.search(title)
@@ -4047,11 +4054,46 @@ def datacenter_investment_mou_key(title: str, body: str, day: str) -> str:
     return ""
 
 
+def market_stability_renewal_key(title: str, lead: str, day: str) -> str:
+    """Bind renewal to the FSC decision, not every story about its bond purchases."""
+    program = r"시장\s*안정\s*프로그램"
+    changed = r"증액|축소|삭감|철회|정정|추가\s*(?:매입|집행|편입)|편입\s*대상\s*확대|만기\s*변경"
+    if (not re.search(program, title) or not re.search(r"연장|(?:내년|다음\s*해)에도?\s*(?:가동|운영)", title)
+            or re.search(changed + r"|검토|요구|촉구|전망|관측|가능성|\?", title)):
+        return ""
+    amount = r"(?<![\d.,])(\d[\d,]*(?:\.\d+)?)\s*조\s*원\s*(\+|플러스)?"
+    head_amount = re.search(amount, title)
+    meeting = re.search(r"(?:(?<!\d)(\d{1,2})일\s*금융위원회|금융위원회[는가]\s*(\d{1,2})일)"
+                        r"[^\n.]{0,125}회의[^\n.]{0,30}(?:열|개최)", lead)
+    if not (head_amount and meeting):
+        return ""
+    meeting_day = int(meeting[1] or meeting[2])
+    if not 1 <= meeting_day <= int(day[-2:]):
+        return ""
+    # A report may also mention past purchases or possible future changes.
+    # An actual new disbursement or revised limit is a different event.
+    if re.search(r"(?:한도|대상)[을를]\s*[^.!?\n]{0,20}(?:확대|축소|증액|변경)(?:했다|하기로\s*결정)|"
+                 r"추가(?:로)?\s*(?:매입|집행)(?:했다|하기로\s*결정)", lead):
+        return ""
+    for row in source_sentences(lead):
+        terms = re.search(amount + r"\s*(?:α|알파)?(?:\(알파\))?\s*(?:규모의?\s*)?" + program, row, re.I)
+        if not (terms and terms[1].replace(",", "") == head_amount[1].replace(",", "")
+                and bool(terms[2]) == bool(head_amount[2]) and re.search(r"내년에도", row)
+                and re.search(r"연장(?:해|하여|하기로|\s*운영)|(?:운영|가동)한다", row)
+                and not re.search(r"아니|않|검토|요청|촉구|가능성|미정", row)):
+            continue
+        values = (f"{day[:8]}{meeting_day:02}", str(int(day[:4]) + 1), terms[1].replace(",", ""), str(bool(terms[2])))
+        return "source_event:v2:fsc_market_stability_renewal:" + hashlib.sha256("|".join(values).encode()).hexdigest()
+    return ""
+
+
 def verified_packet_event_key(title: str, body: str, published: str) -> str:
     day = published[:10]
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
         return ""
     lead = source_reported_body(body)[:2400]
+    if "프로그램" in title and (renewal := market_stability_renewal_key(title, lead, day)):
+        return renewal
     if "센터" in title and (project := datacenter_investment_mou_key(title, lead, day)):
         return project
     if re.search(r"철회|취소|완료|변경|추가\s*(?:투자|취득)|계약\s*해지|정정|특징주", title):
