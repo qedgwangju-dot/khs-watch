@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 143
+VERSION = 144
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3967,11 +3967,74 @@ def conflict_personal_account(title: str) -> bool:
                 and not re.search(economic_topic, title, re.I))
 
 
+def publicity_without_business_change(title: str, body: str) -> str:
+    if re.search(r"공시|수주|본계약|실적\s*(?:발표|상향)|가이던스|지분\s*취득|리콜|경영권", title):
+        return ""
+    lead = body[:2400]
+    if (re.search(r"빌딩|건물", title) and re.search(r"재테크|시세차익", title)
+            and re.search(r"아이돌|걸그룹|소녀시대|가수|배우|연예인|보이그룹", lead)
+            and re.search(r"매입|매수|매각", lead) and not re.search(r"법인\s*공시|리츠|회사가\s*취득", title)):
+        return "personal_property_investment"
+    if ("펀드" in title and re.search(r"수상|펀드대상", title)
+            and re.search(r"펀드대상|베스트\s*펀드", lead)
+            and not re.search(r"순유입|순유출|환매\s*중단|청산|거래\s*정지", title)):
+        return "fund_award_profile"
+    if (re.search(r"(?:[\d,]+원|신제품).{0,45}판매(?:량|\s*첫\s*달)", title)
+            and re.search(r"신제품|신메뉴", lead) and re.search(r"치킨|닭강정|간편식|디저트|도시락|메뉴", lead)
+            and not re.search(r"(?:연결|전사|부문|사업부)\s*(?:매출|손익|이익)|영업이익", lead)):
+        return "retail_menu_sales_without_issuer_results"
+    if (re.match(r"^\[.{0,20}(?:유니콘클럽|창업멘토링)", title)
+            and re.search(r"(?:클럽|프로그램).{0,16}(?:기|과정)에\s*참여|멘토링과\s*투자\s*검토", body)
+            and not re.search(r"(?:투자\s*유치|공급\s*계약|조달)\s*(?:완료|성공|체결)|(?:억\s*원.{0,20}유치했)", body)):
+        return "startup_mentoring_profile"
+    if (re.match(r"^\[[^\]]*(?:논단|사설|기고|칼럼)\]", title)
+            and re.search(r"도약대|발판으로\s*삼|새\s*도약의\s*기회", title)
+            and re.search(r"해야\s*(?:한다|할)|할\s*때|뒷받침할\s*것", body)):
+        return "opinion_recap_without_new_market_event"
+    if (re.search(r"실각\s*임박\?|총리\s*될까|연정\s*성사될까", title)
+            and re.search(r"총리에\s*오르면|집권할\s*경우|정권을\s*잡으면", body)
+            and not re.search(r"가결|타결|서명|동결|봉쇄|합의\s*(?:체결|발표)|연정\s*출범|총리\s*선출", title)):
+        return "conditional_political_profile"
+    return ""
+
+
+def datacenter_investment_mou_key(title: str, body: str, day: str) -> str:
+    if (not re.search(r"데이터\s*센터", title) or not re.search(r"추진|협약|MOU", title, re.I)
+            or re.search(r"철회|정정|변경|확정|해지|착공|준공|발주|수주|조달|승인|인허가", title)
+            or additional_committed_execution(body)):
+        return ""
+    text = body.replace("㎿", "MW")
+    if re.search(r"착공식을\s*(?:열었|개최했)|(?:본계약|공급계약|시공계약)을\s*(?:체결했|맺었)|준공식을\s*열었", text):
+        return ""
+    cost = re.search(r"건축비(?:만|는|로|가)?\s*" + SOURCE_MONEY, text)
+    if not (cost and cost[2] == "원" and (amount := korean_amount_value(cost[1]))):
+        return ""
+    for row in source_sentences(text):
+        if not re.search(r"(?:투자\s*)?업무협약(?:\(MOU\))?[을를]\s*(?:체결했|맺었)", row, re.I):
+            continue
+        city = re.search(r"([가-힣]{2,6})(?:시|군)[는은]\s*(\d{1,2})일", row)
+        sponsor = re.search(r"(?:시청|군청|대회의실|회의실)에서\s*(?:㈜|주식회사\s*)?([가-힣A-Za-z0-9&]+)(?:,|\s+등)", row)
+        capacity = re.search(r"(\d+(?:\.\d+)?)\s*(?:MW|메가와트)", row, re.I)
+        if not (city and city[1] in title and sponsor and capacity and "데이터센터" in row.replace(" ", "")):
+            continue
+        if not 1 <= int(city[2]) <= int(day[-2:]):
+            continue
+        phase = re.search(r"\d+\s*단계", title)
+        dates = re.search(r"(20\d\d년\s*\d{1,2}월)\s*착공.{0,40}(20\d\d년\s*\d{1,2}월)\s*준공", text)
+        details = (day[:8] + city[2].zfill(2), city[1], sponsor[1], capacity[1], amount,
+                   phase[0] if phase else "", *(dates.groups() if dates else ()))
+        digest = hashlib.sha256("|".join(re.sub(r"\s+", "", s) for s in details).encode()).hexdigest()
+        return f"source_event:v2:datacenter_investment_mou:{digest}"
+    return ""
+
+
 def verified_packet_event_key(title: str, body: str, published: str) -> str:
     day = published[:10]
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
         return ""
     lead = source_reported_body(body)[:2400]
+    if "센터" in title and (project := datacenter_investment_mou_key(title, lead, day)):
+        return project
     if re.search(r"철회|취소|완료|변경|추가\s*(?:투자|취득)|계약\s*해지|정정|특징주", title):
         return ""
     if re.search(r"증안펀드|증권시장안정펀드", title) and "납입" in title:
@@ -6455,6 +6518,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if headline_publicity_only(title):
         result.update(disposition="exclude", priority=0, reason="headline_publicity_without_market_action")
+        return result
+    if publicity := publicity_without_business_change(title, body):
+        result.update(disposition="exclude", priority=0, reason=publicity)
         return result
     event_overrides = (
         (
