@@ -5,12 +5,15 @@
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "8e54d4afdb3686b982f3c51b"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-03 06:30 KST\n신규 핵심 변화: 1건\n\n1. [인수·합병] [SKT 아픈손가락 ‘리벨리온’] ①사피온과 합병 승부수에도 장부가 절반 ‘증발’ - 대한경제\n- 출처: 대한경제\n- 공개시각: 2026-12-03T05:00+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMidEFVX3lxTE5jLTBFWWlyVnZfbXJaY2hBMWZxTzhURjhSZnotc2RsUTM2MWhLVDVaNmh5VUdwTWdTT1lNdFZ6c2FoN093S3RaTjRRSzZHQ201TXhGc0RmRy1MdUdmR2tYd2hCV2ctaXRHQTQ0azZoZ1RjZkZw?oc=5\">기사 보기(구글뉴스 경유)</a>\n- 감지 시차: 공개 후 약 1시간 30분 (예약 실행 또는 검색 색인 지연 점검)",
-      "created_at_kst": "2026-12-03T06:30:31+09:00"
+      "created_at_kst": "2026-12-03T06:30:31+09:00",
+      "attempt_owner": "46974998095:1",
+      "attempted_at_kst": "2026-12-03T06:30:47+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4375,7 +4378,7 @@
       "material_stage": 5,
       "first_seen_kst": "2026-12-03T06:30:31+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
