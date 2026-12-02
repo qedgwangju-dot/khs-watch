@@ -2,6 +2,136 @@
   "version": 1,
   "entries": [
     {
+      "source_title": "LH, 내년 투자 64.8조 역대 최대...서울시 예산 1.3배",
+      "link": "https://www.mt.co.kr/estate/2026/12/02/2026120209113464376",
+      "source_published_kst": "2026-12-02T09:15+09:00",
+      "source_body_sha256": "6e27c9d0b1b7b39fb806239ea15de109ad85a1688c9479eaab8d68b5fd4fed47",
+      "source_body_digest": "97dc5875f0c43307375038240812ad2e3977452bffeb7ecd909a22780c3ac617",
+      "source_event_identity": "source_event:v2:lh_provisional_capex:375d6944b9002a9ecafb85650b22d07933525698341e4e03ebd48798b5d03521",
+      "run_id": 46903862588,
+      "message_id": 5026
+    },
+    {
+      "source_title": "LH, 내년 64.8조 투자 … 택지 확보에 29.8조",
+      "link": "https://www.mk.co.kr/news/realestate/12224237",
+      "source_published_kst": "2026-12-02T17:36+09:00",
+      "source_body_sha256": "43b321b93f6464dc8da1f327666e8e5d4e546e0ca42bf57007350bc05bba0c7f",
+      "source_body_digest": "28bb56327fbd03b30ab22bc29de9239f8e54f89f09afc09f085414ef5d82885a",
+      "source_event_identity": "source_event:v2:lh_provisional_capex:375d6944b9002a9ecafb85650b22d07933525698341e4e03ebd48798b5d03521",
+      "run_id": 46913411012,
+      "message_id": 5027
+    },
+    {
+      "source_title": "11월 소비자물가 2.7%↑…석달 연속 상승폭 둔화",
+      "link": "https://stock.mk.co.kr/news/view/1210095",
+      "source_published_kst": "2026-12-02T17:36+09:00",
+      "source_body_sha256": "4e7c9935e76090d85322ba9cce7bd657768b14eb18934a48d82623987a5a6b9a",
+      "source_body_digest": "81a284f5f3f3729913202cae327df89f8cc3a5be4aaf402b1997d926cd9646e4",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:d0d7a1cece05b0ab8a986e31d2abd75c7f6b3aca5c6b05472d829453fd2fe5ff",
+      "run_id": 46927791984,
+      "message_id": 5031
+    },
+    {
+      "source_title": "'사상 최대' 825조원 내년 예산 국회 본회의 통과…정부안 대비 4.1조 순증(종합)",
+      "link": "https://www.newsis.com/view/NISX20261203_0003893354",
+      "source_published_kst": "2026-12-03T00:35+09:00",
+      "source_body_sha256": "974a3bb0b932a599b1459553272591d2055181e963f579e799da4b51ad45cc67",
+      "source_body_digest": "3c5a21a8617b9032e72ab5002199a510f848d560bea41c27447786350daaaceb",
+      "source_event_identity": "source_event:v2:kr_budget_passage:07a825957c1d6f9aef5000977fd4f44642d963b10c15c00d6d94a9ff4cf39b87",
+      "run_id": 46934186361,
+      "message_id": 5034
+    },
+    {
+      "source_title": "‘825조’ 역대 최대 예산안 국회 통과... 미래기금 자체 변경 20%로 축소",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=04811766645674584",
+      "source_published_kst": "2026-12-02T23:44+09:00",
+      "source_body_sha256": "95362607520d8f746db0e3ef4c14da368df457275ba46d25fd018b261e159245",
+      "source_body_digest": "a8b95cceda12dde3f07ebb2aea26a3dbb7fdac582e630e0d8379ee0d8e4ad595",
+      "source_event_identity": "source_event:v2:kr_budget_passage:07a825957c1d6f9aef5000977fd4f44642d963b10c15c00d6d94a9ff4cf39b87",
+      "run_id": 46935332456,
+      "message_id": 5035
+    },
+    {
+      "source_title": "선불 결제수수료 낮아졌지만⋯배민·11번가 영세 가맹점 우대 없어",
+      "link": "https://www.etoday.co.kr/news/view/2656001",
+      "source_published_kst": "2026-12-03T06:00+09:00",
+      "source_body_sha256": "7f4dec50f4754e19febdc9c8e9c4e3366148dfa71f1e57bab3d9c4c7254db234",
+      "source_body_digest": "edba9fca215b23e0e7878a779b6f6ec29b932fd109d3091a5d16189c5f149b2b",
+      "source_event_identity": "source_event:v2:fss_payment_fee_release:5ed73f5168ebc0b4506eef4b91f747677b432e32681a559455ddead1a3c4ca58",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "전자금융업자 카드 수수료 2.00% 유지…선불은 1.68%로 소폭 하락",
+      "link": "https://www.etnews.com/20261202000378",
+      "source_published_kst": "2026-12-03T06:00+09:00",
+      "source_body_sha256": "d6f90f8845514d03bd6528fbf6c08056bb7486f7e046f766bdaae7b71f8633fe",
+      "source_body_digest": "f0b44d494c0538bf218607cc8e3452673e142724f711babb2d437a2a41790362",
+      "source_event_identity": "source_event:v2:fss_payment_fee_release:5ed73f5168ebc0b4506eef4b91f747677b432e32681a559455ddead1a3c4ca58",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "국제유가, 호르무즈 유조선 추가피격에 이틀째 상승…WTI 0.7%↑ | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203009500072",
+      "source_published_kst": "2026-12-03T06:04+09:00",
+      "source_body_sha256": "59d46155388e28a5fe514b978a194e1b2ecafd972e1330a69fcc5c336d5d666c",
+      "source_body_digest": "74fa9093fd11aec3b1bd306a3996ab398ec4f3da276ef4c4a15d6b6b42c800b6",
+      "source_event_identity": "source_event:v2:wti_settlement:9e025c609414484cda9e4accd6be35580befa7437cfc12b81645f0ab112a2c73",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "근원물가 3% 근접…민생 부담 커졌지만 정책 수단 제약",
+      "link": "https://www.newsis.com/view/NISX20261202_0003892690",
+      "source_published_kst": "2026-12-03T06:14+09:00",
+      "source_body_sha256": "72e636bc45696c9b0e2987e409984506a5248248a3dde29d3253172d3bf2366f",
+      "source_body_digest": "3fdc48638f100b51e3fa57eea8db29f1153be6e046b51bc1c0799cf9cba99540",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "[속보] 국제유가, 상승⋯WTI 0.67% ↑",
+      "link": "https://www.etoday.co.kr/news/view/2656088",
+      "source_published_kst": "2026-12-03T06:04+09:00",
+      "source_body_sha256": "97f1204d88159aee83873ddb9e94ed3b780bcd57f0b95727fb0aafa5ff81c993",
+      "source_body_digest": "fa8da99ceb0c13c692c976f5d75e0153dbea688f081082171485ad3864df828e",
+      "source_event_identity": "source_event:v2:wti_settlement:9e025c609414484cda9e4accd6be35580befa7437cfc12b81645f0ab112a2c73",
+      "run_id": 46974958997,
+      "message_id": 5040
+    },
+    {
+      "source_title": "美, 대이란 경제압박 강화 방침…\"현시점서 군사행동 필요없어\" | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203012300071",
+      "source_published_kst": "2026-12-03T06:43+09:00",
+      "source_body_sha256": "60d05b9fc4c6b63ee182c73fdeb3b88d80812b4e2e3e5a8013188db8ed47a276",
+      "source_body_digest": "fdb6034ba8c789da3fc201619a642da56e96c5dd9647efebd3d4b78ad7a47fa3",
+      "source_event_identity": "source_event:v2:iran_economic_pressure_statement:70f393adb8f4e132d9c3966bf4fde5b05b077d797ccc908e4ff6a26a97488e0f",
+      "run_id": 46980464427,
+      "message_id": 5042
+    },
+    {
+      "source_title": "미국 “현시점에 대이란 군사행동 필요 없어”...경제압박 강화하기로",
+      "link": "https://www.etoday.co.kr/news/view/2656102",
+      "source_published_kst": "2026-12-03T07:15+09:00",
+      "source_body_sha256": "8adc9f3e9a48620c5b83812d8e09c6f659242c799fb3dd2ca621009fcf39a9bc",
+      "source_body_digest": "f09ab68339232f31ec08a3179ed237fda86cccf6a5d3d2ce6ec9fc6fa6d8fe08",
+      "source_event_identity": "source_event:v2:iran_economic_pressure_statement:70f393adb8f4e132d9c3966bf4fde5b05b077d797ccc908e4ff6a26a97488e0f",
+      "run_id": 46984844479,
+      "message_id": 5043
+    },
+    {
+      "source_title": "다시 확인된 끈적한 근원물가…한은, 추가 인상 저울질",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=04267286645674584",
+      "source_published_kst": "2026-12-02T17:57+09:00",
+      "source_body_sha256": "f3e8f0f22765e43e86ffb3c27b458fbdb24a0eeb67a20be57fd3d01f1dfaccc1",
+      "source_body_digest": "5dc2857d61052f0e62d9a2d75603970df8ceb238d8d47e27c4e722b7843fab93",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46895344168,
+      "message_id": 5024
+    },
+    {
       "source_title": "우리카드, 6천억원 규모 해외 ABS 발행…\"업계 최초 장기 구조\" | 연합뉴스",
       "link": "https://www.yna.co.kr/view/AKR20261202125300002",
       "source_published_kst": "2026-12-02T14:52+09:00",

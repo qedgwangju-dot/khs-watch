@@ -8911,6 +8911,39 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertFalse(fn("매출 신기록·평점 99점",game,"2026-11-20"))
         self.assertFalse(fn("평점 99점, 새 누적 매출 발표",game,"2026-12-02"))
 
+    def test_market_release_keys_require_same_terms_and_stage(self):
+        fn=materiality.market_release_fingerprint
+        day="2026-12-03T06:00+09:00"
+        cases=[
+            ("국제유가 마감, WTI 0.7% 상승","2일(현지시간) 내년 1월물 서부텍사스산원유(WTI)는 배럴당 86.99달러에 거래를 마쳤다.","86.99","86.98"),
+            ("LH, 내년 주택 투자 확대","LH가 내년 64조8000억원을 투자한다. LH가 잠정 투자계획을 수립했다. 용지비는 29조8000억원으로 잡았다. 건물공사비는 13조1000억원이다.","29조8000억","29조9000억"),
+            ("825조 예산 국회 본회의 통과","2027년도 예산안을 국회 본회의에서 최종 의결했다. 재석 의원 251명 중 찬성 181명 반대 34명으로 가결했다.","181명","183명"),
+            ("선불 결제수수료 하락","금감원이 올해 3~8월 전자금융업자 17개사의 평균 수수료를 공개했다. 카드 결제 2.00%, 선불 결제 1.68%로 집계됐다.","1.68","1.55"),
+            ("미국, 대이란 경제압박 강화…군사행동 불필요","2일(현지시간) 브뤼셀에서 루비오는 군사행동이 필요하지 않다고 말했다. 베선트는 재무부의 경제압박 작전 100일 성명을 발표했다.","100일","120일"),
+            ("11월 소비자물가 상승률","국가데이터처가 발표한 11월 소비자물가동향에 따르면 전년 동월 대비 2.7% 상승했다.","2.7%","2.8%")]
+        for t,b,x,y in cases:
+            with self.subTest(title=t):
+                k=fn(t,b,day)
+                self.assertTrue(k)
+                self.assertNotEqual(k,fn(t,b.replace(x,y),day))
+                self.assertFalse(fn(t+" [정정]",b,day))
+                self.assertFalse(fn(t,"",day))
+        title,body,*_=cases[0]
+        self.assertEqual(fn(title,body,day),fn("국제유가, WTI 0.67%↑",body,day))
+        self.assertNotEqual(fn(title,body,day),fn(title,body.replace("1월물","2월물"),day))
+        self.assertFalse(fn(title,body.replace("거래를 마쳤다","장중 거래됐다"),day))
+        self.assertFalse(fn("LH, 내년 확정 투자계획",cases[1][1],day))
+
+    def test_overnight_low_value_and_new_contract_controls(self):
+        fn=materiality.publicity_without_business_change
+        for t,b in [
+            ("올해의 VC, 세 투자사 선정","벤처캐피탈 시상식에서 선정됐다."),
+            ("출입 금지 마트 사장 해명","주변 상인 문제라고 주장했다."),
+            ("전통주 출시…지역마트 공급 추진","지역 마트 진출을 위한 출시 기념행사를 열었다."),
+            ("타임스스퀘어 광고 진행…브랜드 입지 확대","광고를 게재했다.")]:
+            self.assertTrue(fn(t,b))
+            self.assertFalse(fn(t+"…신규 공급계약 체결",b))
+
     def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
         title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
         text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "
