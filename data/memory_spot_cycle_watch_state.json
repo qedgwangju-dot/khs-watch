@@ -1593,7 +1593,7 @@
       "first_seen_kst": "2026-12-02T14:23:38+09:00"
     }
   },
-  "updated_at_kst": "2026-12-02T14:23:38+09:00",
+  "updated_at_kst": "2026-12-03T00:02:27+09:00",
   "last_scan_count": 36,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
@@ -1655,28 +1655,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-02T14:24:00+09:00",
+  "last_successful_delivery_kst": "2026-12-03T00:02:48+09:00",
   "telegram_message_ids": [
-    610
+    612,
+    613,
+    614
   ],
-  "telegram_message_id": 610,
+  "telegram_message_id": 614,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      610
+      612,
+      613,
+      614
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-02T14:24:00+09:00",
-    "alert_signature": "97737c868ceb8a617a5d5a1f80c3fd26afec59fda0911586e052ecaf5b14e476",
+    "confirmed_at_kst": "2026-12-03T00:02:48+09:00",
+    "alert_signature": "fd45828715313820fd61fe39847d649304f23d923c5df152e81746f909ad41bc",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      610
+      612,
+      613,
+      614
     ],
-    "photo_count": 1
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2506,5 +2512,48 @@
     "lta_capacity_share_target_pct": 70,
     "lta_capacity_share_signed_pct": null,
     "scope": "dated_analyst_report_detail_supplement_not_new_price_hike_or_confirmed_contract"
-  }
+  },
+  "goldman_investor_feedback_20261130": {
+    "event_id": "gs-hk-investor-feedback-20261130-price-elasticity-v1",
+    "report_date_memo": "2026-11-30",
+    "press_date": "2026-12-01",
+    "source_url": "https://www.fxbus.com/en/news/20261201134556554527.html",
+    "source_grade": "attributed_press_body_not_original_research",
+    "numeric_relay_url": null,
+    "numeric_evidence": "user_memo_independent_confirmation_pending",
+    "investor_ordinary_decline_pct": [
+      20,
+      30
+    ],
+    "investor_extreme_decline_pct": [
+      70,
+      80
+    ],
+    "investor_scenario_not_bank_base_case": true,
+    "actual_price_decline_confirmed": false,
+    "bank_price_elasticity_view_reported": true,
+    "actual_server_content_increase_confirmed": false,
+    "publisher_context_url": "https://www.trendforce.com/research/download/RP261130EV",
+    "prior_base_case_source_url": "https://www.newsquawk.com/headlines/market-analysis-recent-tech-rout-and-outlook-for-memory--semiconductors",
+    "prior_2028_dram_nand_declines_pct": [
+      19,
+      21
+    ],
+    "revenue_neutral_volume_multiple_calculated": [
+      1.25,
+      1.4285714286,
+      3.3333333333,
+      5.0
+    ],
+    "tracking_axes": [
+      "product_specific_spot_contract_price",
+      "server_content_gb",
+      "server_units",
+      "bit_shipments",
+      "inventory",
+      "capex",
+      "contract_purchase_commitment"
+    ]
+  },
+  "rss_outage_note": "GS independently attributed feedback only; unrelated RSS not acknowledged"
 }
