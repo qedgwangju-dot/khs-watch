@@ -1,13 +1,22 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-03T05:38:00+09:00",
+  "last_checked_kst": "2026-12-03T06:30:31+09:00",
   "deferred": {},
-  "delivery_batches": {},
+  "delivery_batches": {
+    "04bd3a320201e6d3c7f7392c056de502": {
+      "status": "queued",
+      "keys": [
+        "8e54d4afdb3686b982f3c51b"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-03 06:30 KST\n신규 핵심 변화: 1건\n\n1. [인수·합병] [SKT 아픈손가락 ‘리벨리온’] ①사피온과 합병 승부수에도 장부가 절반 ‘증발’ - 대한경제\n- 출처: 대한경제\n- 공개시각: 2026-12-03T05:00+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMidEFVX3lxTE5jLTBFWWlyVnZfbXJaY2hBMWZxTzhURjhSZnotc2RsUTM2MWhLVDVaNmh5VUdwTWdTT1lNdFZ6c2FoN093S3RaTjRRSzZHQ201TXhGc0RmRy1MdUdmR2tYd2hCV2ctaXRHQTQ0azZoZ1RjZkZw?oc=5\">기사 보기(구글뉴스 경유)</a>\n- 감지 시차: 공개 후 약 1시간 30분 (예약 실행 또는 검색 색인 지연 점검)",
+      "created_at_kst": "2026-12-03T06:30:31+09:00"
+    }
+  },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-03T05:38:00+09:00",
-  "last_complete_check_kst": "2026-12-03T05:38:00+09:00",
-  "last_scan_transaction": "7c6070b718135b2b11a525ad0404bdf90773d30e9ba7bd8932c7ff4a8d4949d0",
+  "last_google_complete_kst": "2026-12-03T06:30:31+09:00",
+  "last_complete_check_kst": "2026-12-03T06:30:31+09:00",
+  "last_scan_transaction": "4f7b70cb64c83041e63e9e7bbfac1955a80d83dbfd5b3b998ad3d00fe0248c5d",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4354,6 +4363,19 @@
       "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5fZWRvczZibDQzc1diWjBXR3NVWi1Za2t3d0hXRnU3Tmx3NENXYlFUTlQ2dU9QMEpBZzhxdGlKazZ5Rm9ybU5qV2p0YTdldGJFVDJnYVRxUkpMWXdlRThWSNIBYEFVX3lxTE5fZWRvczZibDQzc1diWjBXR3NVWi1Za2t3d0hXRnU3Tmx3NENXYlFUTlQ2dU9QMEpBZzhxdGlKazZ5Rm9ybU5qV2p0YTdldGJFVDJnYVRxUkpMWXdlRThWSA?oc=5",
       "first_seen_kst": "2026-12-03T05:38:00+09:00",
       "suppressed_stale": true
+    },
+    "8e54d4afdb3686b982f3c51b": {
+      "title": "[SKT 아픈손가락 ‘리벨리온’] ①사피온과 합병 승부수에도 장부가 절반 ‘증발’ - 대한경제",
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE5jLTBFWWlyVnZfbXJaY2hBMWZxTzhURjhSZnotc2RsUTM2MWhLVDVaNmh5VUdwTWdTT1lNdFZ6c2FoN093S3RaTjRRSzZHQ201TXhGc0RmRy1MdUdmR2tYd2hCV2ctaXRHQTQ0azZoZ1RjZkZw?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE5jLTBFWWlyVnZfbXJaY2hBMWZxTzhURjhSZnotc2RsUTM2MWhLVDVaNmh5VUdwTWdTT1lNdFZ6c2FoN093S3RaTjRRSzZHQ201TXhGc0RmRy1MdUdmR2tYd2hCV2ctaXRHQTQ0azZoZ1RjZkZw?oc=5",
+      "summary": "[SKT 아픈손가락 ‘리벨리온’] ①사피온과 합병 승부수에도 장부가 절반 ‘증발’ 대한경제",
+      "source": "대한경제",
+      "published_kst": "2026-12-03T05:00+09:00",
+      "event_signature": "skt|capital|acquisition",
+      "material_stage": 5,
+      "first_seen_kst": "2026-12-03T06:30:31+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
