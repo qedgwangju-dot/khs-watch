@@ -475,6 +475,8 @@ QUERIES = [
     ("en", 'Bernstein memory 2028 normalization 2027 shortage long-term agreements cap price increases'),
     ("en", 'Goldman Sachs memory Q4 ASP forecast eSSD adoption Samsung SK hynix DRAM NAND'),
     ("en", 'Goldman Sachs storage price eSSD enterprise SSD Q4 ASP Samsung SK hynix'),
+    ("ko", '(골드만삭스 OR 메모리 OR DRAM) (가격 탄력성 OR 서버당 메모리 OR 탑재량) (가격 OR 하락 OR 구매량 OR 출하)'),
+    ("en", '(Goldman Sachs OR DRAM OR NAND OR HBM) ("price elasticity" OR "memory content per server" OR "memory capacity per server") (price OR demand OR shipments OR procurement)'),
     ("en", 'Goldman Sachs DRAM NAND undersupply 2026 2027 2028 5.0 5.9 3.9 4.4 4.6 3.0'),
     ("en", 'Goldman Sachs DRAM NAND undersupply 2029 2030 token consumption 24x'),
     ("en", 'YMTC memory shortage 2029 raises prices higher-margin products capacity The Wire China'),
@@ -1346,6 +1348,9 @@ def _market_signal_details(raw_title: str, detail_blob: str) -> list[str]:
             out.append("원인 구분: 올해는 범용 DRAM, 내년은 HBM 가격·제품혼합 확대 기대")
         return list(dict.fromkeys(out))[:5]
 
+    if _gs_elasticity_topic(combined):
+        return ["수요 탄력성: 가격 변화에 따른 서버당 메모리 용량·실제 구매량의 변화 추적; 투자자 의견·전망과 확정 가격·출하를 구분"]
+
     if ("goldman sachs" in combined or "골드만삭스" in combined) and any(
         k in combined for k in ("essd", "enterprise ssd", "storage", "nand", "dram", "memory", "메모리")
     ):
@@ -1416,6 +1421,8 @@ def _meaning_line(raw_title: str, detail_blob: str) -> str:
     low = f"{raw_title} {detail_blob}".lower()
     if _earnings_forecast_details(raw_title, detail_blob):
         return "의미: 확정 실적이 아니라 시장 컨센서스 변화이며, 범용 DRAM과 HBM의 이익 기여 전환을 분리해서 봐야 함"
+    if _gs_elasticity_topic(low):
+        return "의미: 가격 하락으로 메모리 탑재량이 늘어날 수 있으나 실제 서버 출하·비트 구매량·계약가격을 확인해야 함"
     if "goldman sachs" in low or "골드만삭스" in low:
         return "의미: 4Q 가격 리비전과 eSSD 채택이 같이 강해지면 NAND 제품혼합·평균판매단가가 삼성전자·SK하이닉스/Solidigm 실적의 핵심 레버리지"
     if _gpu_rental_candidate({"title":raw_title,"description":detail_blob}):
@@ -4420,6 +4427,8 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[GPU_RENTAL_STATE_KEY] = state[GPU_RENTAL_STATE_KEY]
     if KB_DEC1_STATE_KEY in state:
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
+    if GS_FEEDBACK_STATE_KEY in state:
+        pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -7552,6 +7561,188 @@ def _stage_kb_dec1(source_errors: list[str], now: dt.datetime | None = None) -> 
     return True
 
 
+
+# 11/30 GS investor feedback: one attributed report family, not a bank
+# forecast or observed price. Never overwrite the existing structural model.
+GS_FEEDBACK_STATE_KEY = "goldman_investor_feedback_20261130"
+GS_FEEDBACK_EVENT_ID = "gs-hk-investor-feedback-20261130-price-elasticity-v1"
+GS_FEEDBACK_HEADER = "<b>[메모리 가격 급락 위험·수요 탄력성 — GS 투자자 미팅]</b>"
+GS_FEEDBACK_PRESS = (
+    "https://www.fxbus.com/en/news/20261201134556554527.html",
+    "https://www.aastocks.com/en/%28Z%28%27ontesting%3D%27zzzzz%605861479991%60%27%29%29/mobile/News.aspx?NewsID=NOW.1557404&NewsSource=HK6&NewsType=",
+)
+GS_FEEDBACK_RELAYS = (
+    "https://theddari.com/trends/telegram/2559933064/4285",
+    "https://theddari.com/en/trends/telegram/1192351807/55344",
+)
+GS_FEEDBACK_CONTEXT = "https://www.trendforce.com/research/download/RP261130EV"
+GS_FEEDBACK_PRIOR = "https://www.newsquawk.com/headlines/market-analysis-recent-tech-rout-and-outlook-for-memory--semiconductors"
+
+
+def _gs_elasticity_topic(blob: str) -> bool:
+    low = _clean(blob).casefold()
+    return (bool(re.search(r"goldman|g\s+sachs|골드만|고盛|高盛", low))
+            and bool(re.search(r"memory|dram|nand|메모리|d램|낸드|記憶體|存储", low))
+            and bool(re.search(r"price elasticity|elasticity of demand|memory content per|memory capacity per|가격\s*탄력|서버당.{0,24}(?:탑재|용량)|70\s*[%]?\s*[~∼～–—-]\s*80\s*%|需求弹性|需求彈性", low)))
+
+
+def _is_gs_feedback_story(item: dict) -> bool:
+    for link in (item.get("link"),item.get("direct_link")):
+        u = urllib.parse.urlparse(str(link or ""))
+        if (u.hostname or "").lower() == "www.aastocks.com" and urllib.parse.parse_qs(u.query).get("NewsID") == ["NOW.1557404"]:
+            return True
+        if any(u.hostname == urllib.parse.urlparse(v).hostname
+               and u.path.rstrip("/") == urllib.parse.urlparse(v).path.rstrip("/")
+               for v in (GS_FEEDBACK_PRESS[0],)+GS_FEEDBACK_RELAYS):
+            return True
+    day = str(item.get("published_kst") or item.get("published_at_kst") or "")[:10]
+    if not "2026-11-30" <= day <= "2026-12-07":
+        return False
+    title = _clean(str(item.get("title") or "")).casefold()
+    blob = title + " " + str(item.get("description") or "")
+    if re.search(r"정정|철회|공식\s*발표|신규\s*계약|상향|하향|correction|revis(?:ed|ion)|actual contract|撤回|下修|上修", title):
+        return False
+    if not re.search(r"goldman|g\s+sachs|골드만|高盛|\bgs\b", blob, re.I):
+        return False
+    if not re.search(r"memory|dram|nand|메모리|記憶體|存储", blob, re.I):
+        return False
+    return bool(re.search(r"hong\s+kong|홍콩|香港|11/30", blob, re.I)
+                and (re.search(r"investors?|투자자|미팅|feedback|cautious|投資者|投资者", blob, re.I)
+                     or _gs_elasticity_topic(blob)))
+
+
+def _gs_feedback_press_verified(body: str) -> bool:
+    low = _clean(body).casefold()
+    return (bool(re.search(r"2026[./-]12[./-]0?1|12/1/2026",low))
+            and "goldman sachs" in low and "hong kong investors" in low
+            and "memory" in low
+            and ("price elasticity of demand" in low or "price elasticity" in low)
+            and bool(re.search(r"underestimat",low))
+            and bool(re.search(r"positive offset|offsetting effect|positive effect",low)))
+
+
+def _gs_feedback_relay_verified(body: str) -> bool:
+    low = _clean(body).casefold().replace("％","%")
+    return (bool(re.search(r"2026[./-]\s*12[./-]\s*0?2|2026년\s*12월\s*2일",low))
+            and bool(re.search(r"골드만|goldman",low))
+            and bool(re.search(r"홍콩|hong kong",low))
+            and bool(re.search(r"투자자|investors",low))
+            and bool(re.search(r"20\s*%?\s*[~∼～–—-]\s*30\s*%",low))
+            and bool(re.search(r"70\s*%?\s*[~∼～–—-]\s*80\s*%",low))
+            and bool(re.search(r"탄력성|elasticity",low))
+            and bool(re.search(r"서버당.{0,40}(?:용량|탑재)|탑재량|memory content per server|memory capacity per server",low)))
+
+
+def _gs_feedback_probe(read=None):
+    # All retries are bounded and confined to the existing memory watcher.
+    # Search index or headline alone never authorizes a report.
+    read = read or _kb_dec1_read
+    notes = []
+    def first_verified(urls, check, role):
+        for url in urls:
+            try:
+                if check(read(url)):
+                    return url
+                notes.append((role,url,"body_unverified"))
+            except Exception as exc:
+                notes.append((role,url,"access_error:"+type(exc).__name__))
+        return ""
+    press = first_verified(GS_FEEDBACK_PRESS,_gs_feedback_press_verified,"attributed_press")
+    if not press:
+        return "", "", "", "", notes
+    relay = first_verified(GS_FEEDBACK_RELAYS,_gs_feedback_relay_verified,"numeric_relay")
+    context = first_verified((GS_FEEDBACK_CONTEXT,),
+        lambda b: all(s in _clean(b).casefold() for s in
+                      ("dram contract price nov. 2026","spot prices turned lower","contract prices kept rising")),
+        "publisher_context")
+    prior = first_verified((GS_FEEDBACK_PRIOR,),
+        lambda b: all(s in _clean(b).casefold() for s in ("goldman","2028","dram prices to fall 19%","nand prices to fall 21%"))
+                  or ("goldman" in _clean(b).casefold() and "2028" in _clean(b)
+                      and bool(re.search(r"dram prices to fall 19%.*nand prices to fall 21%|dram prices to fall 19%.*nand prices to fall 21%",_clean(b).casefold()))),
+        "prior_forecast")
+    return press,relay,context,prior,notes
+
+
+def _gs_feedback_alert(press: str,relay: str,context: str,prior: str) -> str:
+    lines=[GS_FEEDBACK_HEADER,
+           "리서치 날짜: 제공 메모 11/30 · 인용 보도 12/1 · 국내 메모 재전달 12/2",
+           "",
+           "<b>① 하락 위험 — 투자자 시나리오</b>",
+           "• 일반 하락 논의 20~30% vs 극단적 다운사이클 70~80% 하락.",
+           "• 홍콩 투자자 의견이지 골드만삭스 기본 전망이나 현재 실제 가격 하락률이 아님; 제품·기준가격·기간 미공개.",
+           ("• 숫자 확인: 국내 재전달 본문과 제공 메모 일치; 원 리서치 미열람, 동일 원문 인용은 독립 수치 확인 아님." if relay else
+            "• 숫자 확인: 20~30%·70~80%는 제공 메모 기준·직접 독립 확인 전; 해당 숫자 포함 원문 접근/검증 보류."),
+           "<b>② 완충 경로 — 골드만삭스 판단</b>",
+           "• 가격 하락 → 같은 예산에서 서버당 메모리 탑재량 확대 가능; 시장이 수요의 가격 탄력성을 과소평가한다는 분석.",
+           "• 실제 서버 사양 상향·구매량 증가·장기계약 변경은 미확인.",
+           "<b>③ 동일 매출 유지 조건 — 자체 계산</b>",
+           "• 가격 20% 하락 → 동일 제품 판매량 1.25배; 30% 하락 → 1.43배.",
+           "• 가격 70% 하락 → 3.33배; 80% 하락 → 5배 필요.",
+           "• 판매량=서버 대수×서버당 탑재 용량(동일 제품·시장점유율·가격 단위 가정); 실제 수요 전망이나 이익 유지 조건 아님.",
+           "<b>④ 실제 조기경보</b>",
+           "• DRAM·NAND·HBM 제품별 현물/계약가격, 서버 DDR5·SOCAMM·HBM 실제 GB/대, 서버 출하, 비트 출하, 고객·공급사 재고, 설비투자 조정, 장기계약 가격·물량/취소 조건을 분리.",
+           "• 가격 하락과 서버 대수 감소가 함께 나타나거나 사양 축소가 지속되면 탑재량 증가만으로 상쇄하기 어려움."]
+    if prior:
+        lines.append("• 비교: 앞선 11월 GS 2028년 기본 전망은 DRAM -19%·NAND -21%(인용 보도 기준); 투자자 극단 시나리오와 구별.")
+    if context:
+        lines.append("• TrendForce 11/30 공식 공개 요약: DDR4·DDR5 현물 약화에도 칩 계약가 상승; PC·서버 수요 및 계약가 전망 악화 가능성을 별도로 점검.")
+    lines += ["<b>확인 수준</b>",
+              "• GS 원 리서치 미열람. 확인된 인용 보도는 투자자 의견 및 수요 탄력성의 성격을 뒷받침하며 실제 시세·출하·계약을 증명하지 않음.",
+              f'• <a href="{html.escape(press,quote=True)}">GS 인용 보도 본문</a>']
+    if relay:
+        lines.append(f'• <a href="{html.escape(relay,quote=True)}">20~30%·70~80% 재전달 출처</a>')
+    if context:
+        lines.append(f'• <a href="{html.escape(context,quote=True)}">TrendForce 11/30 공개 요약</a>')
+    if prior:
+        lines.append(f'• <a href="{html.escape(prior,quote=True)}">앞선 GS 기본 전망 인용</a>')
+    return "\n".join(lines)+"\n"
+
+
+def _stage_gs_feedback(source_errors: list[str], now: dt.datetime | None=None) -> bool:
+    now=now or dt.datetime.now(KST)
+    if not dt.date(2026,11,30)<=now.date()<=dt.date(2026,12,30):
+        return False
+    previous=load_state()
+    old=dict(previous.get(GS_FEEDBACK_STATE_KEY) or {})
+    if old.get("event_id")==GS_FEEDBACK_EVENT_ID:
+        return False
+    press,relay,context,prior,notes=_gs_feedback_probe()
+    if not press:
+        message="GS 홍콩 미팅 인용 보도 접근/본문 검증 보류(새 발표 없음 아님): "+repr(notes)[:1200]
+        print("gs_feedback_source_held="+message)
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as fh:
+                fh.write("- "+message+"\n")
+        return False
+    pending=(dict(previous) if source_errors or not PENDING_PATH.exists()
+             else json.loads(PENDING_PATH.read_text(encoding="utf-8")))
+    prior_body=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[GS_FEEDBACK_STATE_KEY]={
+        **old,"event_id":GS_FEEDBACK_EVENT_ID,"report_date_memo":"2026-11-30","press_date":"2026-12-01",
+        "source_url":press,"source_grade":"attributed_press_body_not_original_research",
+        "numeric_relay_url":relay or None,"numeric_evidence":"relay_body_not_independent_original" if relay else "user_memo_independent_confirmation_pending",
+        "investor_ordinary_decline_pct":[20,30],"investor_extreme_decline_pct":[70,80],
+        "investor_scenario_not_bank_base_case":True,"actual_price_decline_confirmed":False,
+        "bank_price_elasticity_view_reported":True,"actual_server_content_increase_confirmed":False,
+        "publisher_context_url":context or None,"prior_base_case_source_url":prior or None,
+        "prior_2028_dram_nand_declines_pct":[19,21] if prior else None,
+        "revenue_neutral_volume_multiple_calculated":[1.25,1.4285714286,3.3333333333,5.0],
+        "tracking_axes":["product_specific_spot_contract_price","server_content_gb","server_units","bit_shipments","inventory","capex","contract_purchase_commitment"],
+    }
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:
+        pending["rss_outage_note"]="GS independently attributed feedback only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text((prior_body+"\n<<<TELEGRAM_MESSAGE_BREAK>>>\n" if prior_body else "")+
+                          _gs_feedback_alert(press,relay,context,prior),encoding="utf-8")
+    if STATUS_PATH.exists():
+        with STATUS_PATH.open("a",encoding="utf-8") as fh:
+            fh.write("- GS 투자자 미팅: 발송 확인 전 대기; 부가 원천 보류 "+repr(notes)[:1200]+"\n")
+    print("gs_feedback_pending_delivery=true")
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
@@ -7559,7 +7750,7 @@ def main() -> int:
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
-                     and not _is_kb_dec1_story(item)]
+                     and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -7589,6 +7780,10 @@ def main() -> int:
                                        or cycle_followups or bofa_followup or nomura_followup
                                        or export_pv_followup or cpu_followup or gpu_rental_followup)
                    else _stage_kb_dec1(errors))
+    gs_followup = (False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                                       or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                                       or cpu_followup or gpu_rental_followup or kb_followup)
+                   else _stage_gs_feedback(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -7649,6 +7844,10 @@ def main() -> int:
         new_kb = dict(staged_doc.get(KB_DEC1_STATE_KEY) or {})
         if old_kb.get("event_id") != new_kb.get("event_id"):
             required.append(KB_DEC1_HEADER)
+        old_gs = dict(load_state().get(GS_FEEDBACK_STATE_KEY) or {})
+        new_gs = dict(staged_doc.get(GS_FEEDBACK_STATE_KEY) or {})
+        if old_gs.get("event_id") != new_gs.get("event_id"):
+            required.append(GS_FEEDBACK_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -7656,6 +7855,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if gs_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"gs_feedback_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if kb_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"kb_dec1_detail_only_alert=true incomplete_rss_sources={len(errors)}")

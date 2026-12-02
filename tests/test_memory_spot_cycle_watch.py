@@ -2488,6 +2488,73 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 with patch.object(w,"load_state",return_value=staged), patch.object(w,"_kb_dec1_probe",side_effect=AssertionError("already ACKed")):
                     self.assertFalse(w._stage_kb_dec1([],now))
 
+
+    def test_gs_feedback_source_gate_and_evidence_scope(self):
+        press=("2026-12-01 Goldman Sachs met with Hong Kong investors about memory. "
+               "The market is underestimating the price elasticity of demand and potential positive offsetting effects.")
+        relay=("2026.12.02 골드만삭스 홍콩 투자자들이 메모리 가격 20~30% 또는 70~80% 하락 주장. "
+               "서버당 메모리 탑재 용량 증가 가능성. 가격 탄력성.")
+        self.assertTrue(w._gs_feedback_press_verified(press))
+        self.assertTrue(w._gs_feedback_relay_verified(relay))
+        self.assertFalse(w._gs_feedback_press_verified("Goldman memory price elasticity"))
+        self.assertFalse(w._gs_feedback_relay_verified(relay.replace("70~80%","50~60%")))
+        self.assertFalse(w._gs_feedback_relay_verified(relay.replace("2026.12.02","2025.12.02")))
+        def read(url):
+            if url==w.GS_FEEDBACK_PRESS[0]:
+                return press
+            if url==w.GS_FEEDBACK_RELAYS[0]:
+                return relay
+            raise TimeoutError()
+        p,n,context,prior,notes=w._gs_feedback_probe(read)
+        self.assertEqual((p,n),(w.GS_FEEDBACK_PRESS[0],w.GS_FEEDBACK_RELAYS[0]))
+        self.assertEqual((context,prior),("",""))
+        self.assertTrue(any("access_error" in x[2] for x in notes))
+        report=w._gs_feedback_alert(p,"","","")
+        for token in ("70~80%","20~30%","3.33배","5배","독립 확인 전","골드만삭스 기본 전망이나 현재 실제 가격 하락률이 아님"):
+            self.assertIn(token,report)
+        self.assertNotIn("기본 전망은 DRAM -19%",report)
+        self.assertNotIn("독립 확인 전",w._gs_feedback_alert(p,n,"",""))
+        self.assertTrue(w._is_gs_feedback_story({"title":"골드만삭스 홍콩 투자자 미팅 메모리 가격 탄력성","published_kst":"2026-12-02"}))
+        self.assertFalse(w._is_gs_feedback_story({"title":"골드만삭스 홍콩 투자자 미팅 메모리 가격 전망 하향 정정","published_kst":"2026-12-02"}))
+        self.assertFalse(w._is_gs_feedback_story({"title":"Goldman Sachs memory price elasticity Hong Kong investors","published_kst":"2026-12-20"}))
+        self.assertNotIn("4Q",w._meaning_line("Goldman Sachs memory price elasticity",""))
+        self.assertNotIn("강하게 제시"," ".join(w._market_signal_details("Goldman Sachs memory price elasticity", "2028 price forecast")))
+
+    def test_gs_feedback_pending_only_and_no_duplicate(self):
+        import datetime as dt
+        import json
+        now=dt.datetime(2026,12,2,23,tzinfo=w.KST)
+        previous={"seen":{"keep":{"title":"old"}},"delivery_receipt":{"status":"confirmed","recipient_verified":True,"message_ids":[3]},
+                  "goldman_structural_memory":{"dram_undersupply_2028_pct":3.9}}
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=previous), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"), \
+                 patch.object(w,"_gs_feedback_probe",return_value=("","","","",[("press","source","access_error:TimeoutError")])):
+                self.assertFalse(w._stage_gs_feedback(["RSS failed"],now))
+                self.assertFalse(w.PENDING_PATH.exists())
+            with patch.object(w,"load_state",return_value=previous), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"), \
+                 patch.object(w,"_gs_feedback_probe",return_value=(w.GS_FEEDBACK_PRESS[0],"","","",[])):
+                self.assertTrue(w._stage_gs_feedback(["RSS failed"],now))
+                staged=json.loads(w.PENDING_PATH.read_text())
+                for key in previous:
+                    self.assertEqual(staged[key],previous[key])
+                self.assertNotIn(w.GS_FEEDBACK_STATE_KEY,previous)
+                data=staged[w.GS_FEEDBACK_STATE_KEY]
+                self.assertEqual(data["investor_extreme_decline_pct"],[70,80])
+                self.assertFalse(data["actual_price_decline_confirmed"])
+                self.assertFalse(data["actual_server_content_increase_confirmed"])
+                self.assertEqual(data["numeric_evidence"],"user_memo_independent_confirmation_pending")
+                self.assertIn(w.GS_FEEDBACK_HEADER,w.ALERT_PATH.read_text())
+                with patch.object(w,"load_state",return_value=staged),patch.object(w,"_gs_feedback_probe",side_effect=AssertionError("already confirmed")):
+                    self.assertFalse(w._stage_gs_feedback([],now))
+
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2501,6 +2568,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_cpu_memory", return_value=False), \
              patch.object(w, "_stage_gpu_rental", return_value=False), \
              patch.object(w, "_stage_kb_dec1", return_value=False), \
+             patch.object(w, "_stage_gs_feedback", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
