@@ -5767,7 +5767,7 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         for i, row in enumerate(rows):
             subject = re.search(r"([가-힣A-Za-z0-9&]{2,26})(?:은|는|가|이)\s", row)
             if (not subject or subject[1] not in title or not amounts.intersection(won_amounts(row))
-                    or not re.search(r"이사회|공시", row) or not re.search(r"자기\s*주식|자사주", row)
+                    or not re.search(r"이사회|공시", row) or not re.search(r"(?:자기\s*주식|자사주).{0,14}(?:취득|매입)", row)
                     or not re.search(r"의결|결의|결정", row) or re.search(r"작년|지난해|당시|철회|취소|검토", row)):
                 continue
             following = rows[i+1] if i+1 < len(rows) else ""
