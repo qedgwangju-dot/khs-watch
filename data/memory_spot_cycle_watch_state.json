@@ -110,15 +110,15 @@
       "first_seen_kst": "2026-09-27T00:10:35+09:00"
     },
     "151d45f322185e990de7ee8b": {
-      "title": "NAND Flash Market Bulletin - Nov. 25, 2026",
+      "title": "NAND Flash Market Bulletin - Dec. 2, 2026",
       "source": "TrendForce Research",
-      "published_kst": "2026-11-25T09:00:00+09:00",
+      "published_kst": "2026-12-02T09:00:00+09:00",
       "first_seen_kst": "2026-09-27T00:10:35+09:00"
     },
     "4634b7d554050c4406f1a803": {
-      "title": "DRAM Market Bulletin - Nov. 25, 2026",
+      "title": "DRAM Market Bulletin - Dec. 2, 2026",
       "source": "TrendForce Research",
-      "published_kst": "2026-11-25T09:00:00+09:00",
+      "published_kst": "2026-12-02T09:00:00+09:00",
       "first_seen_kst": "2026-09-27T00:10:35+09:00"
     },
     "7f775cdafa333a3587426d98": {
@@ -1561,11 +1561,29 @@
       "source": "엠에스투데이",
       "published_kst": "2026-12-01T14:12:25+09:00",
       "first_seen_kst": "2026-12-01T21:24:18+09:00"
+    },
+    "e9098aa72719f041d7b140b2": {
+      "title": "4Q26 HBM Market Dynamics and Forecast Dec 02, 2026 | PDF AI chip demand sustains HBM growth; HBM4 goes mainstream in 2027 as tight supply lifts prices and revenue.",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-02T09:00:00+09:00",
+      "first_seen_kst": "2026-12-02T12:25:42+09:00"
+    },
+    "04f8c45904290a7bf1f160f4": {
+      "title": "Micron sees memory shortages deepening through 2028 as AI demand reshapes industry - Investing.com Nigeria",
+      "source": "Investing.com Nigeria",
+      "published_kst": "2026-12-02T01:47:26+09:00",
+      "first_seen_kst": "2026-12-02T12:25:42+09:00"
+    },
+    "7ee4112c48838652a4536d1a": {
+      "title": "HBM Takes 23% of DRAM Wafers, Nears 30% by 2027 - shattered.io",
+      "source": "shattered.io",
+      "published_kst": "2026-11-24T17:00:00+09:00",
+      "first_seen_kst": "2026-12-02T12:25:42+09:00"
     }
   },
-  "updated_at_kst": "2026-12-01T21:24:18+09:00",
-  "last_scan_count": 41,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-02T12:25:42+09:00",
+  "last_scan_count": 42,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1625,21 +1643,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-01T21:24:36+09:00",
+  "last_successful_delivery_kst": "2026-12-02T12:26:12+09:00",
   "telegram_message_ids": [
-    604
+    605
   ],
-  "telegram_message_id": 604,
+  "telegram_message_id": 605,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      604
+      605
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-01T21:24:36+09:00",
-    "alert_signature": "0886349e4d8fb1d1835bdce77752426c3ef2c370314281c84e06c2d3a746706d"
+    "confirmed_at_kst": "2026-12-02T12:26:12+09:00",
+    "alert_signature": "4d781a8753243b38fc87614f3fe45cdc4d4f40c100ab5ac1f91f71a81e8e4efc",
+    "delivery_formats": [
+      "photo"
+    ],
+    "photo_message_ids": [
+      605
+    ],
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -1951,7 +1976,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-01",
+      "checked_date": "2026-12-02",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
