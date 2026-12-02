@@ -1,7 +1,13 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-02T16:15:34+09:00",
+  "last_checked_kst": "2026-12-02T16:18:27+09:00",
+  "deferred": {},
+  "delivery_batches": {},
+  "last_collection_outcome": "passed",
+  "last_google_complete_kst": "2026-12-02T16:18:27+09:00",
+  "last_complete_check_kst": "2026-12-02T16:18:27+09:00",
+  "last_scan_transaction": "f312d3504b037f164ba4163395b81bdc700182ca4d5b3ac763dfc2166e08857b",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4333,12 +4339,15 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-02T16:15:34+09:00",
       "suppressed_duplicate": "same_event:forum|korea_taiwan|ai_supplychain"
+    },
+    "dd82b15db22bc382abc86bdb": {
+      "title": "리벨리온-스탠다드에너지 \"AI 인프라 에너지 문제 해결 협력\" - 연합뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE56WEtObmxJQ3lNNlhWVU1MYmpfWDg4V3VWaUtlLV9PVXZxemJiVG12U2dmZTZ3dEhXYl9SVWhCRExiMURCeTZ0NzhsV0Npdm5xMVZ0b2VsMTg4RjjSAWBBVV95cUxNSkxYbG1fTnNXNzZWdlA1RzZCM3JDMzZ6N2lUX0szbGw5bFkwclNENWdxY1RJalNlTWNrVUY5VUczWnRWbUhIRFVKbzVTdHdtMUhad283d2pjWWpyOVpHQ3A?oc=5",
+      "summary": "리벨리온-스탠다드에너지 \"AI 인프라 에너지 문제 해결 협력\" 연합뉴스",
+      "event_signature": "standardenergy|general|general",
+      "material_stage": 1,
+      "first_seen_kst": "2026-12-02T16:18:27+09:00",
+      "suppressed_duplicate": "same_url"
     }
-  },
-  "deferred": {},
-  "delivery_batches": {},
-  "last_collection_outcome": "partial",
-  "last_google_complete_kst": "2026-12-02T16:15:34+09:00",
-  "last_complete_check_kst": "2026-12-02T15:55:39+09:00",
-  "last_scan_transaction": "9e9147ad7b5eaa3f2c60d413db46fc260994760da7fbafe3988a91b3fb7882dd"
+  }
 }
