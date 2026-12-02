@@ -128,5 +128,48 @@ class MemoryImageRenderingTests(unittest.TestCase):
             self.assertTrue(all(draw.textlength(x,font=fonts["body"])<=m.WIDTH-2*m.PAD-20 for x in wrapped))
 
 
+
+class DashboardChartTests(unittest.TestCase):
+    def test_qualitative_alert_only_dated_reference_no_fabricated_trend(self):
+        source="<b>[메모리 수급 변화 감지]</b>\n조회 2026-12-02 12:57 KST · 핵심 변화 1건\n한눈에: NAND/eSSD 공급 변화\n• NAND·기업용 SSD 가격·수급 변화\n검증: 보도"
+        state={"trendforce_3q4q_pace":{"source":"TrendForce","as_of":"2026-09",
+            "source_url":"https://www.trendforce.com/presscenter/news/20260930-13258.html",
+            "q3_total_nand_min_pct":18,"q3_total_nand_max_pct":23,
+            "q4_total_nand_min_pct":15,"q4_total_nand_max_pct":20,
+            "q4_enterprise_ssd_min_pct":23,"q4_enterprise_ssd_max_pct":28}}
+        self.assertEqual(m.dashboard_charts(source,{}),[])
+        charts=m.dashboard_charts(source,state)
+        self.assertEqual(len(charts),1)
+        self.assertEqual(charts[0]["kind"],"range")
+        self.assertIn("신규 실측 아님",charts[0]["basis"])
+        self.assertEqual(charts[0]["rows"],[("전체 NAND · 3Q",18,23),("전체 NAND · 4Q",15,20),("기업용 SSD · 4Q",23,28)])
+        self.assertEqual(m.dashboard_charts("일반 뉴스",state),[])
+        with tempfile.TemporaryDirectory() as td:
+            try:
+                from PIL import Image
+                m._fonts()
+            except (ImportError,FileNotFoundError):
+                self.skipTest("optional renderer dependency unavailable")
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            self.assertTrue(any("trendforce.com" in p["caption"] for p in pages))
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+
+    def test_gpu_exact_same_basis_rows_only(self):
+        source=("<b>[GPU 실제 임대 거래지수 — 모델별 수급 변화]</b>\n"
+                "관측일: 2026-11-30\n"
+                "• H200: 6.70달러(약 9,000원) / +9.5% / +18.8%\n"
+                "• B300: 10.81달러(약 14,000원) / -3.4% / -12.2%")
+        charts=m.dashboard_charts(source,{})
+        self.assertEqual(len(charts),1)
+        self.assertEqual(charts[0]["kind"],"gpu")
+        self.assertEqual(charts[0]["rows"][0],("H200","6.70달러(약 9,000원)",9.5,18.8))
+        self.assertEqual(charts[0]["rows"][1][2:],(-3.4,-12.2))
+        self.assertEqual(m.dashboard_charts("B300: -12.2%",{}),[])
+
+
 if __name__=="__main__":
     unittest.main()

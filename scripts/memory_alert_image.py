@@ -227,108 +227,246 @@ def _caption(links, page, count):
     return "\n".join(result)
 
 
-def render_pages(value, out=OUT):
-    from PIL import Image, ImageDraw
-    fonts = _fonts()
-    measure = ImageDraw.Draw(Image.new("RGB",(WIDTH,10)))
-    pages, blocks, links, height = [], [], [], TOP
-    gpu_index = False
+def _number(value):
+    import math
+    return type(value) in (int,float) and math.isfinite(value)
 
-    def finish():
-        nonlocal blocks,links,height
-        if blocks:
-            pages.append((blocks,links,height))
-        blocks,links,height=[],[],TOP
 
-    def add(block, newlinks, cost):
-        nonlocal height
-        prospective = {u for _,u in links+newlinks}
-        if blocks and (height+cost+FOOT>MAX_HEIGHT or len(prospective)>10):
-            finish()
-        if height+cost+FOOT>MAX_HEIGHT or len({u for _,u in newlinks})>10:
-            raise ValueError("oversized_page_block")
-        blocks.append(block)
-        links.extend(newlinks)
-        height+=cost
-
-    for plain, source_links, kind in parsed_lines(value):
+def dashboard_charts(value, state=None):
+    """Only explicitly comparable series. Reference values are dated forecasts,
+    never promoted to new observations or used for detection/deduplication."""
+    rows=list(parsed_lines(value))
+    charts=[]
+    # The producer declares the observation date and 7d/30d columns.
+    gpu=False
+    observation=""
+    models=[]
+    for plain, _, kind in rows:
         if plain is None:
-            finish()
-            gpu_index=False
+            gpu=False
             continue
         if kind=="title":
-            gpu_index = "GPU 실제 임대 거래지수" in plain
-        if not plain.strip():
-            if blocks:
-                add(("blank","",0),[],16)
+            gpu="GPU 실제 임대 거래지수" in plain
+        if not gpu:
             continue
-        font=fonts[kind]
-        step={"title":67,"section":58,"body":49}[kind]
-        # Every input line is retained (only Telegram formatting is removed).
-        wrapped=_wrap(measure,plain,font,WIDTH-2*PAD-20)
-        for n,line in enumerate(wrapped):
-            add((kind,line,step),source_links if n==len(wrapped)-1 else [],step)
-        # Small chart ONLY for an explicitly labelled 30-day GPU index row.
-        # Keep the full original row (including FX) above the chart.
-        if gpu_index:
-            m=re.fullmatch(r"\s*•\s*(H100 SXM|H200|B200|B300):.+?/\s*([+\-−]?\d+(?:\.\d+)?)%\s*/\s*([+\-−]?\d+(?:\.\d+)?)%\s*",plain)
-            if m:
-                v=float(m.group(3).replace("−","-"))
-                add(("bar",v,54),[],54)
-    finish()
+        if plain.startswith("관측일:"):
+            observation=plain
+        match=re.fullmatch(r"\s*•\s*(H100 SXM|H200|B200|B300):\s*(.+?)\s*/\s*([+\-−]?\d+(?:\.\d+)?)%\s*/\s*([+\-−]?\d+(?:\.\d+)?)%\s*",plain)
+        if match:
+            name,price,week,month=match.groups()
+            models.append((name,price,float(week.replace("−","-")),float(month.replace("−","-"))))
+    if observation and models:
+        charts.append({"kind":"gpu","title":"모델별 실제 GPU 임대 거래지수",
+                       "basis":observation+" · 변화율은 동일 지수 기준",
+                       "rows":models,"links":[]})
+    # A qualitative NAND/DRAM alert may have no price measurement at all.
+    # Use the persisted, previously validated TrendForce table ONLY as context.
+    # Do not connect forecasts into a time series, or mix different sources.
+    if state is None:
+        try:
+            state=json.loads(pathlib.Path("data/memory_spot_cycle_watch_state.json").read_text(encoding="utf-8"))
+        except (OSError,ValueError):
+            state={}
+    ref=state.get("trendforce_3q4q_pace") if isinstance(state,dict) else None
+    plain="\n".join(x[0] or "" for x in rows)
+    if isinstance(ref,dict) and ref.get("source")=="TrendForce" and re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?",str(ref.get("as_of",""))) and str(ref.get("source_url","")).startswith("https://www.trendforce.com/"):
+        specs=[]
+        if re.search(r"NAND|eSSD|기업용 SSD|Enterprise SSD|낸드",plain,re.I):
+            specs.extend([("전체 NAND · 3Q","q3_total_nand"),("전체 NAND · 4Q","q4_total_nand"),("기업용 SSD · 4Q","q4_enterprise_ssd")])
+        if re.search(r"DRAM|디램|DDR",plain,re.I):
+            specs.extend([("범용 DRAM · 3Q","q3_conventional_dram"),("범용 DRAM · 4Q","q4_conventional_dram")])
+        if re.search(r"\bHBM\b|고대역폭",plain,re.I):
+            specs.extend([("HBM 혼합 · 3Q","q3_hbm_blended"),("HBM 혼합 · 4Q","q4_hbm_blended")])
+        ranges=[]
+        for label,key in specs:
+            lo,hi=ref.get(key+"_min_pct"),ref.get(key+"_max_pct")
+            if _number(lo) and _number(hi) and 0<=lo<=hi<=500:
+                ranges.append((label,lo,hi))
+        if ranges:
+            charts.append({"kind":"range","title":"참고 · 기존 메모리 계약가격 전망",
+                           "basis":str(ref["as_of"])+" TrendForce 전망 · 2026년 분기 전분기비 · 신규 실측 아님",
+                           "rows":ranges,"links":[("기존 TrendForce 전망 근거",ref["source_url"])]})
+    return charts
+
+
+def render_pages(value, out=OUT):
+    from PIL import Image, ImageDraw, ImageFont
+    fonts=_fonts()
+    fonts["metric"]=ImageFont.truetype(FONT_BOLD,52,index=1)
+    fonts["label"]=ImageFont.truetype(FONT_BOLD,28,index=1)
+    fonts["chart"]=ImageFont.truetype(FONT_REGULAR,27,index=1)
+    probe=ImageDraw.Draw(Image.new("RGB",(WIDTH,10)))
+    navy="#14253E"; ink="#182D43"; muted="#53677D"; blue="#286BA2"; amber="#A76A24"
+    bg="#F0F4FA"; white="#FFFFFF"; grid="#DFE6EE"
+    left=PAD-8; right=WIDTH-PAD+8; inner=right-left-48
+    pages=[]; blocks=[]; links=[]; used=TOP
+    rows=list(parsed_lines(value))
+    source_count=len({u for _,ls,_ in rows for _,u in ls})
+    body="\n".join(p or "" for p,_,_ in rows)
+    count=re.search(r"핵심 변화\s*(\d+)건",body)
+    observed=next((p.strip() for p,_,_ in rows if p and p.strip().startswith(("조회 ","관측일:","보도 기준:","기준일:"))),"기준일은 본문 참조")
+    headline=next((p.split("한눈에:",1)[1].strip() for p,_,_ in rows if p and p.startswith("한눈에:")),None)
+    title=next((p.strip("[] ") for p,_,k in rows if p and k=="title"),"메모리·GPU 수급 변화")
+    charts=dashboard_charts(value)
+    def finish():
+        nonlocal blocks,links,used
+        if blocks:
+            pages.append((blocks,links,used))
+        blocks=[]; links=[]; used=TOP
+    def add(block, newlinks, cost):
+        nonlocal used
+        if blocks and (used+cost+FOOT>MAX_HEIGHT or len({u for _,u in links+newlinks})>10):
+            finish()
+        if used+cost+FOOT>MAX_HEIGHT or len({u for _,u in newlinks})>10:
+            raise ValueError("oversized_dashboard_block")
+        blocks.append((block,cost));links.extend(newlinks);used+=cost
+
+    add(("overview",count.group(1)+"건" if count else "본문 참조",str(source_count)+"개",observed),[],158)
+    summary=headline or title
+    summary_lines=_wrap(probe,summary,fonts["section"],inner)
+    for i in range(0,len(summary_lines),12):
+        chunk=summary_lines[i:i+12]
+        add(("card","이번 핵심 변화" if i==0 else "핵심 변화 · 계속",chunk,"summary"),[],82+len(chunk)*52)
+
+    # Put compact comparable charts before detailed evidence. Split reference
+    # charts into at most 4 rows, preserving a common scale per chart.
+    for chart in charts:
+        if chart["kind"]=="gpu":
+            for start in range(0,len(chart["rows"]),4):
+                part={**chart,"rows":chart["rows"][start:start+4]}
+                add(("gpu",part),chart["links"],122+len(part["rows"])*133)
+        else:
+            maximum=max(10,max(hi for _,_,hi in chart["rows"]))
+            for start in range(0,len(chart["rows"]),4):
+                part={**chart,"rows":chart["rows"][start:start+4],"max":maximum}
+                add(("range",part),chart["links"],158+len(part["rows"])*78)
+    if not re.search(r"\d(?:\.\d+)?\s*(?:%|달러|억원|조원|GB|TB|대|개|주|개월)",body):
+        add(("card","신규 정량지표",["이번 원문 요약에 비교 가능한 신규 수치 없음","과거 전망은 참고값이며 신규 가격·주문 변화로 판정하지 않음"],"note"),[],178)
+
+    # Keep the entire guarded source report, with headings and interpretation
+    # grouped into white cards. Links remain in the captions of their pages.
+    group=[]; group_links=[]; group_title="근거 및 상세"; style="detail"
+    def flush():
+        nonlocal group,group_links
+        if group:
+            start=0
+            while start<len(group):
+                chunk=group[start:start+19]
+                end=start+len(chunk)
+                ls=[link for _,line_links in chunk for link in line_links]
+                lines=[line for line,_ in chunk]
+                add(("card",group_title if start==0 else group_title+" · 계속",lines,style),ls,76+len(lines)*46)
+                start=end
+        group=[];group_links=[]
+    for plain,ls,kind in rows:
+        if plain is None:
+            flush();group_title="근거 및 상세";style="detail"
+            continue
+        if not plain.strip():
+            continue
+        stripped=plain.strip()
+        # The overview already preserves the title, query and headline.
+        if stripped==title or stripped.strip("[] ")==title or stripped==observed or (headline is not None and stripped=="한눈에: "+headline):
+            if not ls: continue
+        if kind in ("title","section") and not stripped.startswith("※"):
+            flush()
+            group_title="상세 변화" if kind=="title" else "변화 근거"
+            style="detail"
+        elif re.match(r"^(의미|해석|실적 의미|원인|공급|역풍|위험|다음 확인|검증|확인 수준|기준 구분|성격|환율 기준)\s*:",stripped):
+            flush()
+            group_title=stripped.split(":",1)[0]
+            style="note" if group_title in ("역풍","위험","검증","확인 수준","기준 구분") else "detail"
+        for n,line in enumerate(_wrap(probe,plain,fonts["body"],inner)):
+            # Attach sources to the final wrapped line only.
+            group.append((line,[]))
+        if ls and group:
+            line,_=group[-1];group[-1]=(line,ls)
+        if len(group)>=19 or len({u for _,ll in group for _,u in ll})>=8:
+            flush()
+    flush();finish()
     if not pages:
         raise ValueError("empty_image_report")
-    out.mkdir(parents=True,exist_ok=True)
+    out=pathlib.Path(out);out.mkdir(parents=True,exist_ok=True)
     result=[]
-    for i,(blocks,links,height) in enumerate(pages,1):
-        canvas=Image.new("RGB",(WIDTH,max(410,height+FOOT)),"#F3F6FA")
-        d=ImageDraw.Draw(canvas)
-        d.rectangle((0,0,WIDTH,132),fill="#142C49")
-        d.text((PAD,22),"메모리·GPU 수급 변화",font=fonts["header"],fill="#FFFFFF")
-        d.text((PAD,83),"수치·출처·확인 수준 구분",font=fonts["small"],fill="#D5E2EF")
+    for index,(page,ls,height) in enumerate(pages,1):
+        im=Image.new("RGB",(WIDTH,max(410,height+FOOT)),bg)
+        d=ImageDraw.Draw(im)
+        d.rectangle((0,0,WIDTH,134),fill=navy)
+        d.text((PAD,20),"메모리·GPU 수급 대시보드",font=fonts["header"],fill=white)
+        d.text((PAD,84),"신규 사건 · 정량 비교 · 확인 수준",font=fonts["small"],fill="#C9DAEC")
         y=TOP
-        for kind,value,step in blocks:
-            if kind=="blank":
-                y+=16
-                continue
-            if kind=="bar":
-                center=WIDTH//2
-                length=min(abs(value),50)/50*340
-                d.line((center-340,y+22,center+340,y+22),fill="#C8D2DE",width=2)
-                d.line((center,y+7,center,y+38),fill="#8798AB",width=2)
-                color="#15803D" if value>=0 else "#C52E3C"
-                if length>0:
-                    d.rectangle((min(center,center+(-length if value<0 else length)),y+12,
-                                 max(center,center+(-length if value<0 else length)),y+32),fill=color)
-                d.text((PAD,y+2),f"30일 {value:+.1f}%",font=fonts["small"],fill=color)
-                if abs(value)>50:
-                    d.text((WIDTH-PAD-110,y+4),"50%+ 축",font=fonts["small"],fill="#475569")
-                y+=step
-                continue
-            if kind in ("title","section"):
-                d.rounded_rectangle((PAD-15,y+2,WIDTH-PAD+15,y+step-5),radius=9,
-                                    fill="#DDE8F4" if kind=="title" else "#E7EEF6")
-            font=fonts[kind]
-            x=PAD
-            # Sign colors describe the reported number, not a recommendation.
-            for part in re.split(r"([+\-−]\d+(?:\.\d+)?(?:~[+\-−]?\d+(?:\.\d+)?)?%)",value):
-                if not part:
-                    continue
-                color="#142C49" if kind!="body" else "#26374A"
-                if re.fullmatch(r"[+\-−]\d+(?:\.\d+)?(?:~[+\-−]?\d+(?:\.\d+)?)?%",part):
-                    color="#15803D" if part.startswith("+") else "#C52E3C"
-                d.text((x,y+4),part,font=font,fill=color)
-                x+=d.textlength(part,font=font)
-            y+=step
-        footer=canvas.height-FOOT+10
-        d.line((PAD,footer,WIDTH-PAD,footer),fill="#CBD5E1",width=2)
-        d.text((PAD,footer+10),"원문 링크는 사진 설명란 · 수치/검증 구분은 원문 유지",font=fonts["small"],fill="#475569")
-        d.text((WIDTH-PAD-90,footer+10),f"{i}/{len(pages)}",font=fonts["small"],fill="#475569")
-        path=out/f"memory_alert_image_page_{i:03d}.png"
-        canvas.save(path,format="PNG",optimize=True)
-        if path.stat().st_size>=9_500_000 or canvas.width+canvas.height>10000 or canvas.height/canvas.width>20:
+        def card(h,fill=white):
+            d.rounded_rectangle((left,y,right,y+h-12),radius=20,fill=fill)
+        for block,h in page:
+            kind=block[0]
+            if kind=="overview":
+                _,n,s,when=block
+                mid=WIDTH//2
+                for x0,x1,label,val in ((left,mid-8,"이번 감지 건수",n),(mid+8,right,"원문 링크 수",s)):
+                    d.rounded_rectangle((x0,y,x1,y+106),radius=16,fill=white)
+                    d.text((x0+22,y+10),label,font=fonts["label"],fill=muted)
+                    d.text((x0+22,y+43),val,font=fonts["metric"],fill=navy)
+                for k,line in enumerate(_wrap(d,when,fonts["small"],right-left-24)[:1]):
+                    d.text((left+8,y+115),line,font=fonts["small"],fill=muted)
+            elif kind=="card":
+                _,label,lines,mode=block
+                card(h,"#E6EEF7" if mode=="summary" else "#FFF8EC" if mode=="note" else white)
+                d.text((left+24,y+12),label,font=fonts["label"],fill=amber if mode=="note" else blue)
+                f=fonts["section"] if mode=="summary" else fonts["body"]
+                step=52 if mode=="summary" else 46
+                for j,line in enumerate(lines):
+                    d.text((left+24,y+51+j*step),line,font=f,fill=ink)
+            elif kind=="range":
+                chart=block[1];card(h)
+                d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)
+                for j,line in enumerate(_wrap(d,chart["basis"],fonts["small"],inner)[:2]):
+                    d.text((left+24,y+63+j*30),line,font=fonts["small"],fill=muted)
+                x0=left+345;x1=right-185;maximum=chart["max"]
+                top=y+126
+                for n,(label,lo,hi) in enumerate(chart["rows"]):
+                    yy=top+n*78
+                    d.text((left+24,yy+1),label,font=fonts["chart"],fill=ink)
+                    d.rounded_rectangle((x0,yy+5,x1,yy+29),radius=6,fill=grid)
+                    a=x0+(x1-x0)*lo/maximum;b=x0+(x1-x0)*hi/maximum
+                    d.line((x0,yy+17,a,yy+17),fill="#C3D8EB",width=8)
+                    d.rounded_rectangle((a,yy+5,max(a+4,b),yy+29),radius=5,fill=blue)
+                    d.text((x1+12,yy-1),f"+{lo:g}~{hi:g}%",font=fonts["label"],fill=blue)
+                    d.line((x0,yy+44,x1,yy+44),fill=grid,width=1)
+                d.text((x0,top+len(chart["rows"])*78-31),"0%",font=fonts["small"],fill=muted)
+                d.text((x1,top+len(chart["rows"])*78-31),f"{maximum:g}%",font=fonts["small"],fill=muted,anchor="ra")
+            elif kind=="gpu":
+                chart=block[1];card(h)
+                d.text((left+24,y+10),chart["title"],font=fonts["section"],fill=navy)
+                for j,line in enumerate(_wrap(d,chart["basis"],fonts["small"],inner)[:2]):
+                    d.text((left+24,y+58+j*30),line,font=fonts["small"],fill=muted)
+                extent=max(10,max(abs(v) for _,_,a,b in chart["rows"] for v in (a,b)))
+                cx=left+686;span=240
+                for n,(name,price,week,month) in enumerate(chart["rows"]):
+                    yy=y+118+n*133
+                    d.text((left+24,yy),name,font=fonts["label"],fill=navy)
+                    # Keep the full amount including existing KRW conversion in detail.
+                    for j,line in enumerate(_wrap(d,price,fonts["chart"],350)[:2]):
+                        d.text((left+24,yy+36+j*30),line,font=fonts["chart"],fill=ink)
+                    for j,(period,v) in enumerate((("7일",week),("30일",month))):
+                        z=yy+j*46+8
+                        d.text((cx-span-62,z-7),period,font=fonts["small"],fill=muted)
+                        d.line((cx-span,z+10,cx+span,z+10),fill=grid,width=2)
+                        d.line((cx,z-2,cx,z+22),fill="#8398AD",width=2)
+                        end=cx+span*v/extent;color=blue if v>=0 else amber
+                        if v:
+                            d.rectangle((min(cx,end),z+2,max(cx,end),z+18),fill=color)
+                        d.text((right-22,z-8),f"{v:+.1f}%",font=fonts["chart"],fill=color,anchor="ra")
+                    d.line((left+24,yy+113,right-24,yy+113),fill=grid,width=1)
+            y+=h
+        footer=im.height-FOOT+10
+        d.line((PAD,footer,WIDTH-PAD,footer),fill="#C8D2DE",width=2)
+        d.text((PAD,footer+10),"원문 링크: 사진 설명란 · 전망과 실제 거래를 구분",font=fonts["small"],fill=muted)
+        d.text((WIDTH-PAD,footer+10),f"{index}/{len(pages)}",font=fonts["small"],fill=muted,anchor="ra")
+        path=out/f"memory_alert_image_page_{index:03d}.png"
+        im.save(path,format="PNG",optimize=True)
+        if path.stat().st_size>=9_500_000 or im.width+im.height>10000 or im.height/im.width>20:
             raise ValueError("telegram_photo_limits")
-        result.append({"path":str(path),"caption":_caption(links,i,len(pages))})
+        result.append({"path":str(path),"caption":_caption(ls,index,len(pages))})
     return result
 
 
