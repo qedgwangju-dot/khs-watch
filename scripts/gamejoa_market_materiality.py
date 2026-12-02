@@ -3969,6 +3969,16 @@ def conflict_personal_account(title: str) -> bool:
 
 def publicity_without_business_change(title: str, body: str) -> str:
     lead = body[:2400]
+    if (re.search(r"선정|인증\s*획득|재인증", title)
+            and re.search(r"(?:신뢰|우수|모범|유망)[가-힣]{0,6}(?:기업|업체)|우수\s*협력사", title)
+            and re.search(r"인증서|인증제|인증\s*자격", lead)
+            and re.search(r"수주\s*(?:연계|기회|경쟁력)|협력사\s*등록|하도급\s*참여\s*기회", lead)):
+        binding = any(re.search(r"(?:공급|납품|도급|시공|구매)\s*(?:계약|본계약)[을를]?\s*(?:체결했|맺었|공시했)|"
+                                r"공사[를을]\s*(?:수주했|따냈)|낙찰자로\s*(?:선정됐|확정됐)", row)
+                      and not re.search(r"지난해|과거|기존에|체결했을\s*경우|체결했을\s*때", row)
+                      for row in source_sentences(lead))
+        if not binding:
+            return "supplier_certification_without_an_awarded_order"
     if (re.search(r"인연|되돌아본|돌아본|회고|생전", title)
             and re.search(r"별세|타계|세상을\s*떠", lead[:400])
             and re.search(r"(?:\d{1,2}여?\s*년\s*전|생전|당시|과거)", lead[:500])

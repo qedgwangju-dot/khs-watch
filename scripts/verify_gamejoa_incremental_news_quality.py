@@ -8784,6 +8784,14 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertEqual(materiality.assess(title, text)["reason"], excluded)
         self.assertNotEqual(materiality.assess(title, text + " 이날 회사 주가는 9% 하락했다.")["reason"], excluded)
 
+    def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
+        title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
+        text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "
+                "수주 연계 효과가 기대된다. 협력사 등록과 하도급 참여 기회를 지원한다.")
+        reason = "supplier_certification_without_an_awarded_order"
+        self.assertEqual(materiality.assess(title, text)["reason"], reason)
+        self.assertNotEqual(materiality.assess(title, text+" 회사는 이날 500억원 규모의 도급계약을 체결했다.")["reason"], reason)
+
     def test_showcase_and_retrospective_cannot_borrow_unrelated_numbers(self):
         title = "광주 국가AI데이터센터, 기업 기술개발·상용화 성과 견인"
         body = "사업단은 사업 성과보고회를 개최했다. GPU를 이용한 우수사례 5건을 소개했다. 정확도는 98.2%였다."
