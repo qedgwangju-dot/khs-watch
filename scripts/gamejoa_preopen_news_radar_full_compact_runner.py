@@ -5786,6 +5786,28 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
                         and core_sentence_is_complete(row)):
                     return row
 
+    if "근원물가" in title and not re.search(r"미국|중국|일본|유로존|[美中日]|전망치|예측치", title):
+        for i, row in enumerate(rows[:16]):
+            if not (re.search(r"국가데이터처|통계청", row) and re.search(r"\d+월\s*소비자물가", row)
+                    and re.search(r"(?:전년|1년\s*전).{0,18}\d+(?:\.\d+)?%\s*(?:올라|하락|상승|내려)", row)
+                    and not re.search(r"전망|예측|예상",row) and complete(row)):
+                continue
+            for detail in rows[i+1:i+3]:
+                if ("근원물가" in detail and re.search(r"식료?품.{0,12}에너지.{0,8}(?:제외|뺀)",detail)
+                        and re.search(r"근원물가는?\s*\d+(?:\.\d+)?%\s*(?:올라|상승|내려|하락)",detail)
+                        and not re.search(r"예상|전망|예측",detail) and complete(detail)):
+                    pair = complete(row) + " " + complete(detail)
+                    return pair if len(pair) <= GAMEJOA_CORE_MAX_CHARS else complete(detail)
+    if re.search(r"낸드|NAND",title,re.I) and re.search(r"투톱|양사|삼성.{0,16}하이닉스",title):
+        for i, row in enumerate(rows[:12]):
+            if not ("삼성전자" in row and "SK하이닉스" in row and re.search(r"차세대\s*낸드|AI\s*낸드",row)
+                    and re.search(r"개발|공개|선점에\s*나섰|양산",row) and complete(row)):
+                continue
+            for detail in rows[i+1:i+4]:
+                if (re.search(r"삼성전자는.{0,100}SK하이닉스는",detail) and re.search(r"개발|양산|초점|출시",detail)
+                        and complete(detail) and len(row)+len(detail)+1 <= GAMEJOA_CORE_MAX_CHARS):
+                    return complete(row) + " " + complete(detail)
+
     financing = re.search(r"(?<![\d.,])(\d[\d,. 조억만천백십]*?(?:조|억))\s*원?\s*(?:규모(?:의)?\s*)?(?:후속\s*)?(대출|조달|투자\s*유치)", title)
     if financing and not re.search(r"철회|무산|부결|조달설|검토설", title):
         amount = market_materiality.korean_amount_value(financing[1])
