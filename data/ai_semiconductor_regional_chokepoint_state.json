@@ -69,7 +69,7 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-02T06:02:09+09:00",
+  "updated_at_kst": "2026-12-03T01:49:27+09:00",
   "last_scan_count": 7,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 2,
+  "last_held_count": 0,
   "seen_fingerprints": [
     "092be2866c450395e97131af",
     "0ca01a219f648e5263ef4714",
@@ -243,20 +243,7 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [
-    {
-      "event_key": "taiwan|diversification|ASE,TSMC|arizona",
-      "source": "Construction Review",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-01T19:42:27+09:00"
-    },
-    {
-      "event_key": "taiwan|diversification|TSMC|arizona",
-      "source": "Congressman Abe Hamadeh (.gov)",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-01T10:51:06+09:00"
-    }
-  ],
+  "last_held": [],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
