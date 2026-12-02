@@ -8871,6 +8871,19 @@ class LiveQualityRegressionTests(unittest.TestCase):
         a="메타바이오메드의 올해 3분기 매출은 247억원이고 영업이익은 20억원으로 60.9% 줄었다."
         self.assertEqual(radar.primary_headline_measure_core(t,"지난해 처음 연매출 1000억원을 돌파했다. "+a),a)
 
+    def test_core_prices_and_memory_competition_do_not_lead_with_background(self):
+        c="국가데이터처에 따르면 11월 소비자물가는 1년 전보다 2.7% 올라 석 달 연속 둔화했다."
+        d="반면 식료품과 에너지를 뺀 근원물가는 2.9% 올라 전월보다 상승폭이 커졌다."
+        quote="이 증권사는 금리를 동결할 것으로 예상했다."
+        title="근원물가 반등…한은 추가 인상 저울질"
+        self.assertEqual(radar.primary_headline_measure_core(title,quote+" "+c+" "+d),c+" "+d)
+        self.assertFalse(radar.primary_headline_measure_core(title,quote))
+        a="삼성전자와 SK하이닉스가 인공지능에 특화된 차세대 낸드 시장 선점에 나섰다."
+        b="삼성전자는 온디바이스 AI, SK하이닉스는 서버 시장에 초점을 맞췄다."
+        rival="중국 경쟁사의 점유율은 16%로 상승했다."
+        self.assertEqual(radar.primary_headline_measure_core("AI 낸드, 반도체 투톱의 전략",rival+" "+a+" "+b),a+" "+b)
+        self.assertFalse(radar.primary_headline_measure_core("AI 낸드, 반도체 투톱의 전략",rival))
+
     def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
         title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
         text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "
