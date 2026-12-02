@@ -3,20 +3,26 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_material_items": 0,
     "direct_official_items": 57,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News RSS 실패: \"php2shell\" (CISA OR CERT-EU OR exploit OR update OR at… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (Grok OR xAI OR Bedrock) AI security vulnerability expl… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (\"AI agent\" OR agentic OR LLM) misalignment \"third part… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic) model behavior guardrail sandbox … / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: \"Abdulrahman Alfozan\" (detention OR court OR hearing OR… / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 5,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 65,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 60,
+    "google_news_rate_limit_429": 5,
     "material_items": 9,
     "new_material_items": 0,
     "raw_items": 80,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": false
+    "source_access_limited": true
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -303,16 +309,6 @@
       "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9ObGtCeVJWdHM1T1Z0WlNuNHc4T1p2Nlhka0c1R0hhRm9NbUN0d3lwNFEtREUtalEyWFdrTmpTMDY0ZjZ5M2k3T1hKSzhNUHFfQnhQOXpwMFR3ZXB4UGFCLW1JcHoxNC02LWp5QzNzRDRBVTg?oc=5",
       "vendor": "PHP 재단"
     },
-    "8be5131a3a38fe9b291b985c": {
-      "category": "PHP 취약점 실전 악용 공식 확인",
-      "first_seen_at": "2026-10-28T19:53:19.464622+00:00",
-      "published_at": "2026-10-28T12:00:00+00:00",
-      "severity": 3,
-      "source": "CISA",
-      "title": "Linux Kernel Linux Kernel Missing Initialization of a Variable Vulnerability",
-      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "vendor": "PHP 재단"
-    },
     "8f575c8e7f69e76f2891c9ff": {
       "category": "AI 연구기관 내부자 도청·접근통제 사건",
       "first_seen_at": "2026-11-06T22:49:11.398174+00:00",
@@ -522,5 +518,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-03T04:49:04+09:00"
+  "updated_at_kst": "2026-12-03T05:10:59+09:00"
 }
