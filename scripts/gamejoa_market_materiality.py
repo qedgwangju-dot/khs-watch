@@ -3969,6 +3969,12 @@ def conflict_personal_account(title: str) -> bool:
 
 def publicity_without_business_change(title: str, body: str) -> str:
     lead = body[:2400]
+    if (re.search(r"케이크|디저트|시즌\s*메뉴|홀리데이\s*메뉴", title)
+            and re.search(r"시장\s*공략|선보|라인업|미식|보는\s*재미|프로모션", title)
+            and re.search(r"사전\s*예약|할인|연말|크리스마스|시즌\s*메뉴", lead[:1000])
+            and not re.search(r"공시|이익\s*전망|리콜|영업정지|공급\s*계약|분기\s*실적|가이던스", title)
+            and not re.search(r"(?:올해|이번)\s*(?:[1-4]분기|분기).{0,32}(?:영업이익|연결\s*매출).{0,30}억\s*원", lead[:800])):
+        return "seasonal_menu_promotion_without_current_issuer_change"
     if re.search(r"별세|부고|추모|obituary|dies at|passes away", title, re.I):
         retired = re.search(r"명예회장|전직|은퇴한|물러난|former (?:chief|CEO|chair)|chairman emeritus", lead[:600], re.I)
         change = re.search(r"(?:신임|후임|임시|대행).{0,28}(?:선임|임명|취임)|경영권.{0,20}(?:승계|이전|분쟁).{0,12}(?:공시|확정|개시)|"

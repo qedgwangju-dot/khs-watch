@@ -8686,6 +8686,21 @@ class ConcreteLiveSelectionRegressions(unittest.TestCase):
 
 
 class LiveQualityRegressionTests(unittest.TestCase):
+    def test_seasonal_promotion_does_not_reuse_last_year_sales(self):
+        title = "연말 케이크 시장 공략"
+        body = "업체가 크리스마스 케이크 사전예약 할인에 나섰다. 지난해에는 이틀간 역대 최대 판매량을 기록했다."
+        self.assertEqual(materiality.assess(title, body)["reason"], "seasonal_menu_promotion_without_current_issuer_change")
+        self.assertNotEqual(materiality.assess(title + " 중 리콜 공시", body)["reason"], "seasonal_menu_promotion_without_current_issuer_change")
+
+    def test_tender_is_not_spliced_into_an_insider_market_purchase(self):
+        title = "김동선, 한화M&S 2차 공개매수 205만주 매수…지분율 35%로 상승"
+        current = "김동선 사장이 2차 공개매수를 통해 보통주 약 205만주를 추가 확보했다."
+        stake = "이번 공개매수로 김 사장의 개인 보통주 지분율은 33.01%에서 35.43%로 높아졌다."
+        body = current + " " + stake + " 앞서 1차 공개매수를 통해 2297만주를 취득했다."
+        row = alert(title, body, "https://www.yna.co.kr/view/test")
+        self.assertEqual(radar.verified_alert_core(row, title), current + " " + stake)
+        self.assertFalse(radar.insider_purchase_fact(title, [current, stake]))
+
     def test_cross_publisher_stages_from_december_receipts(self):
         cases = (
             (4990, 4991, "온코닉테라퓨틱스는 국산 신약 ‘자큐보’의 품목허가로 추가 마일스톤을 청구했다. "
