@@ -8847,6 +8847,20 @@ class LiveQualityRegressionTests(unittest.TestCase):
             self.assertTrue(fn(title,body),title)
             self.assertFalse(fn(title,body+" "+change),title)
 
+    def test_post_cutoff_receipts_background_is_not_the_event(self):
+        fn = materiality.publicity_without_business_change
+        for title,body in [
+            ("게임사 AI 펠로우십 5기 모집…학부생에 장학금", "이 회사는 GPU에 2770억원을 썼다."),
+            ("[영상] AI 기술 한자리에…전시회 개막", "300개 기업이 부스에서 상담회를 연다."),
+            ("충북 일자리 늘었는데 고용률 하락", "충북지역 고용 상황을 평가했다.")]:
+            self.assertTrue(fn(title,body))
+            self.assertFalse(fn(title+"…산업용 장비 공급계약 체결",body))
+        for title, foreign, relevant in [
+            ("[채권마감] 초장기금리 급등", "미국채 10년물 금리는 5.078%를 기록했다.", "국고30년물은 12.0bp 오른 4.015%를, 국고50년물은 11.1bp 올라 3.994%를 나타냈다."),
+            ("금감원, PRS 양도자 대출채권 인식", "최근 PRS 거래가 늘면서 우려가 나오고 있다.", "금감원은 위험과 보상을 양도자가 보유하는 경우 양수자는 대출채권으로 회계처리해야 한다고 밝혔다."),
+            ("창신메모리, 고용량 DDR5 양산", "서버 메모리 수요가 급증하고 있다.", "외신에 따르면 CXMT는 32기가비트 용량의 DDR5 D램 양산에 돌입한 것으로 알려졌다.")]:
+            self.assertEqual(radar.primary_headline_measure_core(title,foreign+" "+relevant),relevant)
+
     def test_korea_bond_close_and_issuer_profit_select_reported_period(self):
         t="국고채 금리 일제히 상승…3년물 연 3.739%"
         a="서울 채권시장에서 3년 만기 국고채 금리는 전 거래일보다 4.6bp 오른 연 3.739%에 장을 마쳤다."

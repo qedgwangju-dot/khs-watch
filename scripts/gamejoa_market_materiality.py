@@ -3969,6 +3969,14 @@ def conflict_personal_account(title: str) -> bool:
 
 def publicity_without_business_change(title: str, body: str) -> str:
     lead = body[:2400]
+    # Recruitment and trade-show coverage often quote unrelated capital spending.
+    if not re.search(r"공급\s*계약|수주|투자\s*확정|양산\s*개시|조업\s*중단|공장\s*폐쇄", title):
+        if re.search(r"펠로우십|장학생|장학\s*프로그램", title) and re.search(r"모집|선발", title):
+            return "student_recruitment_without_issuer_event"
+        if re.search(r"개막|막\s*올려", title) and re.search(r"박람회|전시회|기술\s*한자리|엑스포", title) and re.search(r"부스|전시장", lead):
+            return "exhibition_opening_without_commercial_event"
+        if re.search(r"충[북남]|경[북남]|전[북남]|강원|제주", title) and "고용률" in title and re.search(r"지역\s*고용|도내.{0,12}고용", lead) and not re.search(r"전국|수출|산업단지|구조조정|대량\s*해고", title):
+            return "regional_employment_review_without_market_event"
     if re.search(r"벤처\s*플랫폼|벤처\s*네트워킹", title) and re.search(r"지역|남부권|권역", title) and re.search(r"운영.{0,12}확대|권역.{0,20}확대", title):
         if not re.search(r"(?:신규|이번에|새로).{0,45}(?:출자|투자|대출|예산).{0,28}(?:집행했다|확정했다|결정했다|약정했다)", lead):
             return "regional_venture_network_expansion_without_new_funding"

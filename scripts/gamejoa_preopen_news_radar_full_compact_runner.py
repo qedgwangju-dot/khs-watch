@@ -5756,6 +5756,18 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    if re.search(r"채권\s*마감|국고채", title) and "초장기" in title:
+        for row in rows:
+            if re.search(r"국고\s*(?:30|50)년물", row) and re.search(r"\d+(?:\.\d+)?bp", row, re.I) and re.search(r"\d+\.\d+%", row) and complete(row):
+                return complete(row)
+    if "PRS" in title and "대출채권" in title:
+        for row in rows[:16]:
+            if "양도자" in row and "대출채권" in row and "회계처리" in row and re.search(r"해야\s*한다|해야\s*한",row) and not re.search(r"질의|질문",row) and complete(row):
+                return complete(row)
+    if "DDR5" in title and "양산" in title:
+        for row in rows[:16]:
+            if "DDR5" in row and re.search(r"\d+\s*(?:Gb\b|기가비트)", row,re.I) and re.search(r"양산에\s*(?:돌입|착수)",row) and complete(row):
+                return complete(row)
     if re.search(r"국고채|국채\s*금리", title) and re.search(r"3년물|국고채\s*금리", title) and not re.search(r"전망|예상|장중|개장", title):
         close = next((r for r in rows[:15] if re.search(r"3년\s*(?:만기|물)", r)
                       and "금리" in r and re.search(r"\d+(?:\.\d+)?bp", r, re.I)
