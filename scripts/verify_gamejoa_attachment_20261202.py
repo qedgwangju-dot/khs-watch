@@ -86,6 +86,10 @@ assert not market.publicity_without_business_change("방송사 분기 매출과 
 assert not market.publicity_without_business_change("대표 리더십상 수상, 시설 투자 확정", ceremony)
 assert not market.publicity_without_business_change("시의회 인사청문 조례와 별도로 항만 예산 증액", hearing)
 assert not market.publicity_without_business_change("신제품 완판으로 이익 개선", retail + " 이 제품은 부문 매출의 30%를 차지했다.")
+training = "도청은 공무원 70명을 대상으로 행정문서 작성 워크숍을 열었다. 향후 투자 유치 성과를 높이겠다고 말했다."
+assert market.assess("도청, AI 행정 실무 교육 개최", training)["reason"] == "internal_public_staff_training_without_market_action"
+assert not market.publicity_without_business_change("도청, AI 행정 실무 교육 개최", training + " 교육 업체와 12억원 위탁계약을 체결했다.")
+assert not market.publicity_without_business_change("산업부, 반도체 인력 교육 지원 예산 확정", "내년부터 지원금을 지급한다.")
 assert not market.publicity_without_business_change("총리 실각 임박? 별도로 원유 수출 동결", "차기 총리에 오르면 풀릴 수도 있다.")
 dc_title = "태안에 AI 데이터센터 추진"
 dc = "태안군은 1일 군청에서 가상클라우드, 미래전력 등 3개 기업과 180㎿ 규모 데이터센터 투자 업무협약을 체결했다. 건축비는 2조4천억원이다."
@@ -108,6 +112,38 @@ now = dt.datetime.fromisoformat("2026-11-28T17:00:00+09:00")
 def article(title, body, slug):
     return dict(news=title, source_title=title, source_body=body, body_verified=True,
                 published=now.isoformat(), telegram_core_fact=body, link="https://example.org/" + slug)
+renew = "금융위원회는 26일 관계기관 회의를 개최했다. 유관기관은 현행 50조원+ 시장안정프로그램을 내년에도 연장해 운영하기로 결정했다."
+renewal_a = article("50조원+α 시장안정프로그램 내년에도 가동", renew, "policy-a")
+renewal_b = article("50조원+ 시장안정프로그램 연장", renew.replace("50조원+", "50조원+α"), "policy-b")
+renew_key = market.source_event_identity(renewal_a)
+assert renew_key.startswith("source_event:v2:fsc_market_stability_renewal:") and renew_key == market.source_event_identity(renewal_b)
+for t, b in (
+    ("50조원+ 시장안정프로그램 연장 검토", renew),
+    ("50조원+ 시장안정프로그램 연장, 한도 증액도 확정", renew),
+    ("50조원+ 시장안정프로그램 연장", renew + " 별도로 신규 채권을 추가 매입했다."),
+    ("50조원+ 시장안정프로그램 연장", renew.replace("26일", "27일")),
+    ("50조원+ 시장안정프로그램 연장", renew.replace("금융위원회", "다른 기관")),
+    ("60조원+ 시장안정프로그램 연장", renew.replace("50조원", "60조원")),
+    ("50조원+ 시장안정프로그램 연장", renew.replace("내년에도", "이번 분기까지")),
+):
+    assert key(t, b) != renew_key
+assert key(renewal_a["source_title"], renew, verified=False) != renew_key
+with tempfile.TemporaryDirectory() as folder, patch.object(telegram, "SEEN_PATH", Path(folder) / "seen.json"), patch.dict(os.environ, {"RADAR_RUN_MODE": "live"}):
+    telegram.record_seen_alerts([renewal_a], now)
+    fresh, skipped = telegram.filter_previously_seen_alerts([renewal_b], now + dt.timedelta(minutes=30), "live")
+    assert not fresh and len(skipped) == 1
+proofs = json.loads(telegram.VERIFIED_EVENT_ALIAS_PATH.read_text("utf-8"))["entries"]
+proofs = [p for p in proofs if p["source_event_identity"].startswith("source_event:v2:fsc_market_stability_renewal:")]
+assert {p["message_id"] for p in proofs} >= {4999, 5002}
+for proof in proofs:
+    old_receipt = dict(title=proof["source_title"], link=proof["link"], source_body_digest=proof["source_body_digest"],
+                       first_seen_kst=proof["source_published_kst"])
+    state = {"seen": {"old": dict(old_receipt)}}
+    telegram.migrate_seen_verified_event_aliases(state)
+    assert state["seen"]["old"].get("source_event_identity") == proof["source_event_identity"]
+    state = {"seen": {"old": dict(old_receipt, source_body_digest="0"*64)}}
+    telegram.migrate_seen_verified_event_aliases(state)
+    assert "source_event_identity" not in state["seen"]["old"]
 with tempfile.TemporaryDirectory() as folder, patch.object(telegram, "SEEN_PATH", Path(folder) / "seen.json"), patch.dict(os.environ, {"RADAR_RUN_MODE": "live"}):
     telegram.record_seen_alerts([article("SM, 하이업엔터 인수 발표", stake, "first")], now)
     repeat = article("SM엔터, 하이업엔터 지분 인수", "SM엔터는 신주 인수 방식으로 100억원 규모의 하이업엔터 지분 74.6%를 취득한다고 1일 공시했다.", "second")
