@@ -71,6 +71,21 @@ for title_, body_, reason_ in (
     assert market.assess(title_, body_)["reason"] == reason_
 assert not market.publicity_without_business_change("분기 실적 발표, 5900원 메뉴 판매량도 증가", "신메뉴 도시락의 판매가 증가했고 부문 매출도 늘었다.")
 assert not market.publicity_without_business_change("작년 수상한 펀드 환매 중단", "이 상품은 펀드대상을 받았다.")
+show = "오후 8시 30분 방송되는 프로그램에서 연 매출 60억원을 올린 출연자를 만난다."
+ceremony = "대표가 해외 시장 교류에 기여한 공로를 인정받아 시상식에 참석했다."
+hearing = "현행 조례는 예산 200억원 이상인 산하기관의 후보자를 인사청문 대상으로 정한다."
+retail = "신제품 출시 한 달 만에 초도 물량 7만 봉지가 완판돼 2억원의 매출을 기록했다."
+for title_, body_, expected in (
+    ("방송인이 밝힌 간식 취향", show, "broadcast_preview_not_issuer_results"),
+    ("대표, 해외 리더십상 수상", ceremony, "ceremonial_recognition_not_new_investment"),
+    ("시의회, 산하 기관장 인사청문 조례 개정", hearing, "appointment_eligibility_not_budget_change"),
+    ("지난달 나온 과자 한 달 만에 완판", retail, "initial_retail_sellout_without_issuer_impact"),
+):
+    assert market.assess(title_, body_)["reason"] == expected
+assert not market.publicity_without_business_change("방송사 분기 매출과 가이던스 발표", show)
+assert not market.publicity_without_business_change("대표 리더십상 수상, 시설 투자 확정", ceremony)
+assert not market.publicity_without_business_change("시의회 인사청문 조례와 별도로 항만 예산 증액", hearing)
+assert not market.publicity_without_business_change("신제품 완판으로 이익 개선", retail + " 이 제품은 부문 매출의 30%를 차지했다.")
 assert not market.publicity_without_business_change("총리 실각 임박? 별도로 원유 수출 동결", "차기 총리에 오르면 풀릴 수도 있다.")
 dc_title = "태안에 AI 데이터센터 추진"
 dc = "태안군은 1일 군청에서 가상클라우드, 미래전력 등 3개 기업과 180㎿ 규모 데이터센터 투자 업무협약을 체결했다. 건축비는 2조4천억원이다."
