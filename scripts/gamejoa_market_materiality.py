@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 146
+VERSION = 147
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3971,6 +3971,12 @@ def publicity_without_business_change(title: str, body: str) -> str:
     if re.search(r"공시|수주|본계약|실적\s*(?:발표|상향)|가이던스|지분\s*취득|리콜|경영권", title):
         return ""
     lead = body[:2400]
+    if (re.search(r"횡령|배임", title) and re.search(r"재판|공판|혐의\s*인정|선고", title)
+            and re.search(r"구단|학교|사회복지법인|복지재단", lead)
+            and re.search(r"본인\s*명의\s*계좌|개인\s*계좌|개인적으로\s*사용", lead)
+            and not re.search(r"상장사|코스피|코스닥|거래정지|상장폐지|감사의견|공시|"
+                              r"연결\s*(?:손실|손익)|충당금.{0,12}(?:인식|반영)", title + " " + lead)):
+        return "personal_embezzlement_not_securities_flow"
     if (re.search(r"교육|워크숍", title)
             and re.search(r"경자청|경제자유구역청|지자체|지방자치단체|[가-힣]{2,6}(?:시청|군청|구청|도청)|공무원", title + " " + lead[:220])
             and re.search(r"(?:직원|공무원|공직자|실무자)[^.!?\n]{0,30}대상", lead)
@@ -4087,11 +4093,52 @@ def market_stability_renewal_key(title: str, lead: str, day: str) -> str:
     return ""
 
 
+def korea_cpi_release(title: str, body: str) -> dict:
+    if (not re.search(r"물가|CPI", title, re.I)
+            or re.search(r"전망|예상|예측|선행|설문|목표|기준금리|금리\s*(?:동결|인상|인하)|미국|중국|일본|유럽|유로존|영국|독일|미\s*CPI|[美中日]|"
+                         r"전월\s*(?:대비|보다)|식품만|서비스업만|서울|부산|대구|인천|광주|대전|울산|세종|경기\s*지역|강원|충[북남]|전[북남]|경[북남]|제주", title)):
+        return {}
+    release = r"(?:국가데이터처|통계청)[가은는이]?[^.\n]{0,45}발표한\s*['‘“「]?\s*(20\d{2})년\s*(1[0-2]|[1-9])월\s*소비자물가\s*동향"
+    if not re.search(release, body[:3500]):
+        return {}
+    for row in source_sentences(body[:3500]):
+        period = re.search(release, row)
+        amount = re.search(r"전년\s*(?:동월|같은\s*달)\s*(?:대비|보다)\s*([+-]?\d+(?:\.\d+)?)\s*%\s*(상승|하락|올랐|내렸)", row)
+        if not (period and amount) or re.search(r"전망|예상|근원물가만", row):
+            continue
+        value = float(amount[1])
+        if amount[2] in ("하락", "내렸"):
+            value = -abs(value)
+        core = ""
+        if "근원" in title:
+            for detail in source_sentences(body[:6500]):
+                if not re.search(r"식료품.{0,8}에너지.{0,5}(?:제외|뺀)", detail):
+                    continue
+                if re.search(r"전망|예상|안팎|작년|지난해", detail):
+                    continue
+                m = re.search(rf"(?<!\d){int(period[2])}월\s+([+-]?\d+(?:\.\d+)?)\s*%", detail)
+                if not m:
+                    m = re.search(r"제외지수[는가]\s*([+-]?\d+(?:\.\d+)?)\s*%\s*(?:상승|올랐)", detail)
+                if m:
+                    core = format(float(m[1]), ".12g")
+                    break
+            if not core:
+                return {}
+        rev = bool(re.search(r"정정|수정치|재개정|통계\s*수정", title))
+        period_key = f"{period[1]}-{int(period[2]):02d}"
+        terms = "|".join((period_key, "headline_yoy", format(value, ".12g"), core, str(rev)))
+        return {"key": "source_event:v2:korea_monthly_cpi:" + hashlib.sha256(terms.encode()).hexdigest(),
+                "period": period_key, "yoy": format(value, ".12g"), "core_yoy": core}
+    return {}
+
+
 def verified_packet_event_key(title: str, body: str, published: str) -> str:
     day = published[:10]
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
         return ""
     lead = source_reported_body(body)[:2400]
+    if ("물가" in title or "CPI" in title.upper()) and (release := korea_cpi_release(title, body)):
+        return release["key"]
     if "프로그램" in title and (renewal := market_stability_renewal_key(title, lead, day)):
         return renewal
     if "센터" in title and (project := datacenter_investment_mou_key(title, lead, day)):

@@ -796,6 +796,26 @@
       "source_event_identity": "source_event:v2:fsc_market_stability_renewal:90a00f04e00c81904a06b717eb066f8f7f771ba772586fd7535dbeb25026d4e3",
       "run_id": 46817357410,
       "message_id": 5002
+    },
+    {
+      "source_title": "소비자물가 석 달째 2%대 후반…근원물가는 전체 상승률 웃돌아(종합)",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=02824086645674584",
+      "source_published_kst": "2026-12-02T11:42+09:00",
+      "source_body_sha256": "6d7e3e515f09031c5737e082ce651eb253fdfdd9698920fd53c062f7e7d1b988",
+      "source_body_digest": "b8163d4cd18fb09598c43fa80e3216cb8e9a78428ba59aec7a14f0c7ce4eaf0d",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46817357410,
+      "message_id": 5002
+    },
+    {
+      "source_title": "석달 연속 2%대 기록한 물가 상승률…근원물가는 더 올랐다",
+      "link": "https://www.mt.co.kr/economy/2026/12/02/2026120209394279710",
+      "source_published_kst": "2026-12-02T10:45+09:00",
+      "source_body_sha256": "665e39425d9082417a729eb8bfb1a1017020c2f480da2997183ae6d06f340a47",
+      "source_body_digest": "07423f21fc36d2a08f34adee0534aaccdedcd2753a5c06b72d874619da78e384",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46822886837,
+      "message_id": 5004
     }
   ]
 }

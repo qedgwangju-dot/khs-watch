@@ -153,4 +153,42 @@ headline = "기관 자금 흐름 확인"
 panel = "기사 읽어주기 다시듣기<br>글자크기 설정 닫기. 다른 기사의 본문에도 동일하게 적용 됩니다.<br>프린트<br>URL 복사<br>"
 meta = f'<meta property="og:title" content="{headline}">'
 assert not extract_article_detail(meta + "<div>" + panel * 6 + "</div>", headline)["body_verified"]
+
+import gamejoa_preopen_news_radar_full_compact_runner as render
+
+headline = "소비자물가 상승세 둔화, 근원물가는 더 올랐다"
+survey = ("통계청이 3일 발표한 ‘2026년 9월 소비자물가 동향’에 따르면 지난달 소비자물가는 전년 동월 대비 2.1% 상승했다. "
+          "식료품 및 에너지 제외지수는 2.4% 상승했다. 은행은 10월에 3%를 예상했다.")
+report_a = article(headline, survey, "cpi-a")
+report_b = article("석 달째 둔화한 물가…근원 상승", survey.replace("통계청이 3일", "국가데이터처가 이날"), "cpi-b")
+report_a["telegram_core_fact"] = "은행은 10월에 금리가 3%에 이를 것으로 예상했다."
+report_b["telegram_core_fact"] = "석 달째 소비자물가가 2%대에 머물렀다."
+cpi_key = market.source_event_identity(report_a)
+assert cpi_key.startswith("source_event:v2:korea_monthly_cpi:") and cpi_key == market.source_event_identity(report_b)
+assert telegram.macro_release_theme(report_a) == telegram.macro_release_theme(report_b) == cpi_key
+for t, b in ((headline, survey.replace("2.1%", "2.2%")), (headline, survey.replace("2.4%", "2.5%")),
+             (headline, survey.replace("9월", "8월")), ("수정치: " + headline, survey),
+             ("내달 " + headline + " 전망", survey), ("부산 " + headline, survey),
+             ("미국 " + headline, survey), (headline, survey.replace("전년 동월 대비", "전월 대비"))):
+    assert key(t, b) != cpi_key
+assert not market.korea_cpi_release(headline, survey.replace("식료품 및 에너지", "농산물 및 석유류"))
+release_core = render.verified_alert_core(dict(report_a, korean_business_news=True), headline)
+assert all(x in release_core for x in ("9월", "2.1%", "2.4%")) and "10월" not in release_core
+charge = "구단 직원이 자금을 본인 명의 계좌로 송금해 개인적으로 사용한 혐의로 기소됐다."
+assert market.assess("지역 구단 직원 횡령 첫 재판", charge)["reason"] == "personal_embezzlement_not_securities_flow"
+assert not market.publicity_without_business_change("상장사 횡령 첫 재판, 거래정지 공시", charge)
+buy_title = "한빛산업, 1,200억 자사주 소각"
+board = "한빛산업은 1일 이사회를 열고 1200억원 규모의 자기주식 취득을 의결했다고 밝혔다. 취득한 주식은 3개월 이내에 전량 매입한 뒤 소각할 예정이다."
+old_policy = "한빛산업은 작년에 주주환원율을 30%로 하는 정책을 발표했다."
+bb = article(buy_title, old_policy + " " + board, "buyback")
+bb.update(korean_business_news=True, telegram_core_fact=old_policy)
+fact = render.verified_alert_core(bb, buy_title)
+assert all(t in fact for t in ("1200억원", "의결", "3개월", "예정")) and "30%" not in fact
+assert not render.primary_headline_measure_core(buy_title, board.replace("한빛산업", "다른회사"))
+assert not render.primary_headline_measure_core(buy_title, board.replace("1200억원", "800억원"))
+assert not render.primary_headline_measure_core(buy_title + " 검토", board)
+with tempfile.TemporaryDirectory() as folder, patch.object(telegram, "SEEN_PATH", Path(folder) / "seen.json"), patch.dict(os.environ, {"RADAR_RUN_MODE": "live"}):
+    telegram.record_seen_alerts([report_a], now)
+    fresh, skipped = telegram.filter_previously_seen_alerts([report_b], now + dt.timedelta(minutes=20), "live")
+    assert not fresh and len(skipped) == 1
 print("Attachment: 150 distinct URLs; source, financing, negative controls, duplicate and material-update regressions passed.")
