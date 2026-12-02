@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 150
+VERSION = 151
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3967,8 +3967,23 @@ def conflict_personal_account(title: str) -> bool:
                 and not re.search(economic_topic, title, re.I))
 
 
-def publicity_without_business_change(title: str, body: str) -> str:
+def publicity_without_business_change(title: str, body: str, published: str = "") -> str:
     lead = body[:2400]
+    if re.search(r"얼마나\s*벌었|샀다\s*판|[가-힣]의\s*투자\s*추억",title) and re.search(r"별세|타계",lead[:650]) and "생전" in lead[:650]:
+        if not re.search(r"신임|선임|경영권\s*승계|이사회\s*결의|상속\s*공시",title):
+            return "past_trade_retrospective_without_current_issuer_event"
+    if re.search(r"평점|게임\s*리뷰",title) and not re.search(r"누적\s*(?:판매|매출)|분기\s*매출|실적\s*(?:상향|발표)|판매\s*금지",title):
+        release = re.search(r"지난\s*(\d{1,2})월\s*(\d{1,2})일\s*발매\s*(?:직후|첫날|하루)", lead)
+        if release and re.search(r"하루\s*만에.{0,56}매출",lead):
+            try:
+                publication = dt.date.fromisoformat(published[:10])
+                first_day = dt.date(publication.year, int(release[1]), int(release[2]))
+                if first_day > publication:
+                    first_day = first_day.replace(year=publication.year-1)
+                if (publication-first_day).days >= 7:
+                    return "game_review_repeats_old_first_day_revenue"
+            except ValueError:
+                pass
     # Recruitment and trade-show coverage often quote unrelated capital spending.
     if not re.search(r"공급\s*계약|수주|투자\s*확정|양산\s*개시|조업\s*중단|공장\s*폐쇄", title):
         if re.search(r"펠로우십|장학생|장학\s*프로그램", title) and re.search(r"모집|선발", title):
@@ -3980,8 +3995,12 @@ def publicity_without_business_change(title: str, body: str) -> str:
     if re.search(r"벤처\s*플랫폼|벤처\s*네트워킹", title) and re.search(r"지역|남부권|권역", title) and re.search(r"운영.{0,12}확대|권역.{0,20}확대", title):
         if not re.search(r"(?:신규|이번에|새로).{0,45}(?:출자|투자|대출|예산).{0,28}(?:집행했다|확정했다|결정했다|약정했다)", lead):
             return "regional_venture_network_expansion_without_new_funding"
-    if re.search(r"도당|시당|지역위원회", title) and re.search(r"합병|기업결합", title) and re.search(r"중단해야|중단\s*촉구|반대\s*성명", title):
-        if not re.search(r"이사회.{0,45}(?:의결했다|승인했다|철회했다)|(?:금융위|공정위).{0,50}(?:승인했다|불허했다)|(?:합병|협상)\s*중단을\s*(?:공시했다|결정했다)", lead):
+    if re.search(r"도당|시당|지역위원회",title) and (
+            (re.search(r"합병|기업결합",title) and re.search(r"중단해야|중단\s*촉구|반대\s*성명",title))
+            or any(re.search(r"(?:도당|시당|지역위원회).{0,85}(?:합병|기업결합).{0,65}(?:중단|반대).{0,35}(?:촉구|요구)",s)
+                   for s in source_sentences(lead)[:6])):
+        if not any(re.search(r"이사회.{0,45}(?:의결했다|승인했다|철회했다)|(?:금융위|공정위).{0,50}(?:승인했다|불허했다)|(?:합병|협상)\s*중단을\s*(?:공시했다|결정했다)",s)
+                   and not re.search(r"당시|과거|지난해|[12]\d{3}년.{0,14}(?:당시|에는)",s) for s in source_sentences(lead)):
             return "local_party_request_without_merger_decision"
     if re.search(r"원스토어|앱스토어|구글\s*플레이", title) and re.search(r"매출\s*(?:순위\s*)?1위", title) and re.search(r"캐릭터|업데이트|게임", title):
         if not re.search(r"(?:연결|분기|누적|일평균)\s*(?:순)?매출.{0,32}\d[\d,.]*\s*억\s*원", lead):
@@ -6829,7 +6848,7 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if headline_publicity_only(title):
         result.update(disposition="exclude", priority=0, reason="headline_publicity_without_market_action")
         return result
-    if publicity := publicity_without_business_change(title, body):
+    if publicity := publicity_without_business_change(title, body, published):
         result.update(disposition="exclude", priority=0, reason=publicity)
         return result
     event_overrides = (
