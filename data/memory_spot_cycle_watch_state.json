@@ -1585,10 +1585,16 @@
       "source": "매일경제",
       "published_kst": "2026-11-25T17:38:38+09:00",
       "first_seen_kst": "2026-12-02T12:57:25+09:00"
+    },
+    "6d3b70fe6fe54688151aef9e": {
+      "title": "Micron Faces AI Memory Risks Despite Strong FY2027 Outlook - Demokratis.co.id",
+      "source": "Demokratis.co.id",
+      "published_kst": "2026-11-29T19:36:45+09:00",
+      "first_seen_kst": "2026-12-02T14:23:38+09:00"
     }
   },
-  "updated_at_kst": "2026-12-02T12:57:25+09:00",
-  "last_scan_count": 32,
+  "updated_at_kst": "2026-12-02T14:23:38+09:00",
+  "last_scan_count": 36,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -1649,26 +1655,26 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-02T12:57:59+09:00",
+  "last_successful_delivery_kst": "2026-12-02T14:24:00+09:00",
   "telegram_message_ids": [
-    609
+    610
   ],
-  "telegram_message_id": 609,
+  "telegram_message_id": 610,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      609
+      610
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-02T12:57:59+09:00",
-    "alert_signature": "89cbdf496b9dfdc46c117eedba82731c45ce11449e7ebf4f196b1261db70557b",
+    "confirmed_at_kst": "2026-12-02T14:24:00+09:00",
+    "alert_signature": "97737c868ceb8a617a5d5a1f80c3fd26afec59fda0911586e052ecaf5b14e476",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      609
+      610
     ],
     "photo_count": 1
   },
