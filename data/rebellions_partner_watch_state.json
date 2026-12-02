@@ -5,7 +5,7 @@
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
-      "status": "attempting",
+      "status": "confirmed",
       "keys": [
         "8e54d4afdb3686b982f3c51b"
       ],
@@ -13,7 +13,12 @@
       "created_at_kst": "2026-12-03T06:30:31+09:00",
       "attempt_owner": "46974998095:1",
       "attempted_at_kst": "2026-12-03T06:30:47+09:00",
-      "retry_not_before_kst": null
+      "retry_not_before_kst": null,
+      "receipt": {
+        "message_id": 615,
+        "run_id": "46974998095",
+        "confirmed_at_kst": "2026-12-03T06:30:51+09:00"
+      }
     }
   },
   "last_collection_outcome": "passed",
@@ -4377,8 +4382,13 @@
       "event_signature": "skt|capital|acquisition",
       "material_stage": 5,
       "first_seen_kst": "2026-12-03T06:30:31+09:00",
-      "pending_alert": true,
-      "delivery_status": "attempting"
+      "delivery_status": "confirmed",
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 615,
+        "run_id": "46974998095",
+        "confirmed_at_kst": "2026-12-03T06:30:51+09:00"
+      }
     }
   }
 }
