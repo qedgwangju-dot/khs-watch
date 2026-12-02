@@ -1,0 +1,132 @@
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
+import memory_alert_image as m
+
+
+class MemoryImageRouteTests(unittest.TestCase):
+    def test_only_primary_is_image_even_with_apple_and_buds_without_markers(self):
+        primary="<b>[메모리 수급]</b>\n• 가격 +10%"
+        other="<b>[Apple 메모리 조달]</b>\n• 기존 텍스트\n"+m.BREAK+"\n<b>[Buds On]</b>"
+        raw=primary+"\n\n"+other+"\n"
+        canonical,image,tail,mode=m.split_guarded(raw,primary,lambda x:x)
+        self.assertEqual(canonical,raw)
+        self.assertEqual(image,primary)
+        self.assertEqual(tail,other)
+        self.assertEqual(mode,"mixed")
+        self.assertNotIn("Apple",image)
+        self.assertNotIn("Buds",image)
+
+    def test_currency_canonical_unchanged_and_shared_basis_preserved(self):
+        def enforce(x):
+            return x.replace("10달러","10달러(약 13,000원)")+"\n환율 기준: USD/KRW 1300원\n"
+        primary="■ 10달러"
+        raw=primary+"\n\nApple 10달러\n"
+        combined,image,other,mode=m.split_guarded(raw,primary,enforce)
+        self.assertEqual(combined,enforce(raw))
+        self.assertIn("10달러(약 13,000원)",image)
+        self.assertIn("환율 기준:",image)
+        self.assertIn("환율 기준:",other)
+        self.assertNotIn(m.BOUNDARY,combined+image+other)
+
+    def test_no_main_or_bad_boundary_never_converts_auxiliary(self):
+        for primary in ("","different body"):
+            combined,image,other,mode=m.split_guarded("Apple only\n",primary,lambda x:x)
+            self.assertEqual(image,"")
+            self.assertEqual(other,"Apple only")
+            self.assertEqual(combined,"Apple only\n")
+
+    def test_image_only(self):
+        _,image,other,mode=m.split_guarded("■ GPU\n","■ GPU\n",lambda x:x)
+        self.assertEqual((image,other,mode),("■ GPU","","image_only"))
+
+    def test_plan_mixed_and_fallback_before_send(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            text="main\n\nApple"
+            (root/m.ROUTE.name).write_text(json.dumps({"digest":m.digest(text),"image_html":"main",
+                "other_html":"Apple","route":"mixed"}),encoding="utf-8")
+            def render(body,out):
+                self.assertEqual(body,"main")
+                return [{"path":"example.png","caption":"원문"}]
+            result=m.build_plan(text,root,render)
+            self.assertEqual([p["kind"] for p in result],["photo","text"])
+            self.assertEqual(result[-1]["text"],"Apple")
+            def fail(*args): raise OSError("no font")
+            self.assertEqual(m.build_plan(text,root,fail),[{"kind":"text","text":text}])
+            self.assertEqual(m.build_plan("changed",root,render),[{"kind":"text","text":"changed"}])
+
+    def test_legacy_text_split_unchanged(self):
+        self.assertEqual(m.split_message("a\n"+m.BREAK+"\nb\nc"),["a","b\nc"])
+
+    def test_photo_and_album_requests_and_receipts(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=pathlib.Path(td)/"report.png"
+            p.write_bytes(b"fake-image-test")
+            one={"kind":"photo","pages":[{"path":str(p),"caption":"원문"}]}
+            album={"kind":"photo","pages":one["pages"]*2}
+            q=m.make_request("test-token","-123",one)
+            self.assertTrue(q.full_url.endswith("/sendPhoto"))
+            self.assertIn(b'name="photo"',q.data)
+            q=m.make_request("test-token","-123",album)
+            self.assertTrue(q.full_url.endswith("/sendMediaGroup"))
+            self.assertIn(b"attach://p0",q.data)
+            good={"chat":{"id":-123},"message_id":1,"photo":[{"file_id":"test"}]}
+            self.assertEqual(m.validate_response({"ok":True,"result":good},one,"-123"),[1])
+            self.assertEqual(m.validate_response({"ok":True,"result":[good,{**good,"message_id":2}]},album,"-123"),[1,2])
+            for result in ({"ok":False},{"ok":True,"result":{**good,"chat":{"id":-456}}},
+                           {"ok":True,"result":{**good,"photo":[]}},{"ok":True,"result":{**good,"message_id":0}}):
+                with self.assertRaises(RuntimeError):
+                    m.validate_response(result,one,"-123")
+            with self.assertRaises(RuntimeError):
+                m.validate_response({"ok":True,"result":[good]},album,"-123")
+            self.assertEqual(m.validate_response({"ok":True,"result":good},one,"@name",-123),[1])
+            self.assertEqual(m.validate_response({"ok":True,"result":{"chat":{"id":-123},"message_id":3}},
+                             {"kind":"text","text":"Apple"},"-123"),[3])
+
+    def test_html_source_labels_and_numeric_text_not_dropped(self):
+        source='<b>[GPU]</b>\n• +19% → -8% 70억달러(약 9조원)\n• <a href="https://example.org/a?x=1&amp;y=2">원문 자료</a>'
+        parsed=list(m.parsed_lines(source))
+        self.assertEqual(parsed[1][0],"• +19% → -8% 70억달러(약 9조원)")
+        self.assertEqual(parsed[2][1],[("원문 자료","https://example.org/a?x=1&y=2")])
+        self.assertIn("https://example.org/a?x=1&amp;y=2",m._caption(parsed[2][1],1,1))
+
+
+class MemoryImageRenderingTests(unittest.TestCase):
+    def test_real_png_long_korean_report_and_sources(self):
+        try:
+            from PIL import Image
+            fonts=m._fonts()
+        except (ImportError,FileNotFoundError):
+            self.skipTest("optional renderer dependency unavailable; production will use text fallback")
+        with tempfile.TemporaryDirectory() as td:
+            primary=("<b>[GPU 실제 임대 거래지수 — 모델별 수급 변화]</b>\n"
+                     "관측일: 2026-11-30\n"
+                     "• B300: 10.81달러(약 14,000원) / -3.4% / -12.2%\n"
+                     +"• 가격과 실제 주문을 구분합니다. 신규 계약은 추정이며 기존 수치는 유지합니다.\n"*45
+                     +'• <a href="https://example.org/original">원문 자료</a>')
+            pages=m.render_pages(primary,pathlib.Path(td))
+            self.assertGreater(len(pages),1)
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertEqual(im.width,m.WIDTH)
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+                    self.assertLess(im.width+im.height,10000)
+                self.assertLess(pathlib.Path(p["path"]).stat().st_size,9500000)
+            self.assertEqual(sum("https://example.org/original" in p["caption"] for p in pages),1)
+            from PIL import ImageDraw
+            draw=ImageDraw.Draw(Image.new("RGB",(m.WIDTH,10)))
+            original="한글 숫자 1,580억달러(약 210조원) "+"x"*500
+            wrapped=m._wrap(draw,original,fonts["body"],m.WIDTH-2*m.PAD-20)
+            self.assertEqual("".join(wrapped),original)
+            self.assertTrue(all(draw.textlength(x,font=fonts["body"])<=m.WIDTH-2*m.PAD-20 for x in wrapped))
+
+
+if __name__=="__main__":
+    unittest.main()
