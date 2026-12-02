@@ -1579,11 +1579,17 @@
       "source": "shattered.io",
       "published_kst": "2026-11-24T17:00:00+09:00",
       "first_seen_kst": "2026-12-02T12:25:42+09:00"
+    },
+    "686660c184c1ad8d8775222e": {
+      "title": "NAND and Now DRAM ... Memory Price Peak Concerns Gain Ground - 매일경제",
+      "source": "매일경제",
+      "published_kst": "2026-11-25T17:38:38+09:00",
+      "first_seen_kst": "2026-12-02T12:57:25+09:00"
     }
   },
-  "updated_at_kst": "2026-12-02T12:35:06+09:00",
-  "last_scan_count": 29,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-02T12:57:25+09:00",
+  "last_scan_count": 32,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1643,31 +1649,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-02T12:35:23+09:00",
+  "last_successful_delivery_kst": "2026-12-02T12:57:59+09:00",
   "telegram_message_ids": [
-    606,
-    607
+    609
   ],
-  "telegram_message_id": 607,
+  "telegram_message_id": 609,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      606,
-      607
+      609
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-02T12:35:23+09:00",
-    "alert_signature": "9c6295eb849c57ae89679ce7785f7c96a4384faf7d6fcd1dadeecb442d40a08e",
+    "confirmed_at_kst": "2026-12-02T12:57:59+09:00",
+    "alert_signature": "89cbdf496b9dfdc46c117eedba82731c45ce11449e7ebf4f196b1261db70557b",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      606,
-      607
+      609
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
