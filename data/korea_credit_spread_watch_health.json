@@ -1,18 +1,18 @@
 {
-  "official_date": "20261201",
+  "official_date": "20261202",
   "rate_values": {
-    "date": "20261201",
-    "cp": 3.93,
-    "cd": 3.4,
-    "corp": 4.354,
-    "gov": 3.693,
-    "cp_cd_bp": 53.0,
-    "aa_spread_bp": 66.1,
+    "date": "20261202",
+    "cp": 3.94,
+    "cd": 3.42,
+    "corp": 4.403,
+    "gov": 3.739,
+    "cp_cd_bp": 52.0,
+    "aa_spread_bp": 66.4,
     "observed_rank": 2
   },
-  "fingerprint": "89f6883a0608605004e646a553942c1c6aa1ca0111426a407707f32d340626eb",
+  "fingerprint": "9de5902896a8b5b614e57bebde9dfaa5675104965aa09785d59080c3656cd746",
   "alert_rank": 2,
-  "verified_at_kst": "2026-12-02T08:41:55+09:00",
+  "verified_at_kst": "2026-12-03T07:51:31+09:00",
   "source": "https://ecos.bok.or.kr/#/SearchStat",
   "stat_code": "817Y002",
   "codes": {
