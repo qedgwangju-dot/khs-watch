@@ -317,6 +317,75 @@ class RebellionsSourceHealthTests(unittest.TestCase):
         self.assertIn("github.event_name != 'push' || github.ref == 'refs/heads/main'", monitor_guard)
 
 
+class RebellionsDeliveryAndForumTests(unittest.TestCase):
+    def test_taiwan_forum_is_not_navercloud_contract(self):
+        a = "퓨리오사AI·리벨리온·네이버클라우드…대만과 AI 협력판 키운다 - 중소기업투데이"
+        b = "한·대만 제50차 경제협력위원회, 리벨리온 AI 반도체 공급망 협력 논의"
+        self.assertEqual(watcher.event_signature(a), watcher.event_signature(b))
+        self.assertEqual(watcher.material_stage(a), 0)
+        self.assertIn("계약 미확정", watcher.classify(a))
+        self.assertTrue(watcher.domestic_candidate(b))
+        c = "리벨리온, 네이버클라우드와 대만 AI 서버 공급계약 체결"
+        self.assertNotEqual(watcher.event_signature(a), watcher.event_signature(c))
+
+    def test_all_matching_stages_checked_and_new_quantity_distinct(self):
+        now = dt.datetime(2026, 12, 2, 16, tzinfo=ZoneInfo("Asia/Seoul"))
+        def p(title):
+            return {"title": title, "url": "https://example.com/" + str(len(title)),
+                    "alerted": True, "first_seen_kst": now.isoformat()}
+        old = p("리벨리온 SKT 리벨100 협력")
+        high = p("리벨리온 SKT 리벨100 서버 40대 공급")
+        item = {"title": "SKT에 '리벨' 칩 서버 40대 공급 리벨리온", "url": "https://example.com/new", "summary": ""}
+        self.assertEqual(watcher.material_stage(item["title"]), 5)
+        self.assertEqual(watcher.event_signature(item["title"]), watcher.event_signature(high["title"]))
+        self.assertTrue(watcher.find_duplicate_event(item, {"old": old, "high": high}, now))
+        item["title"] = "리벨리온 SKT 리벨100 서버 80대 공급"
+        self.assertIsNone(watcher.find_duplicate_event(item, {"old": old, "high": high}, now))
+
+    def test_unrelated_defense_company_excluded(self):
+        self.assertFalse(watcher.relevant("한화시스템, 리벨리온 인더스트리즈에 레이다 공급"))
+
+    def test_delivery_state_and_interrupted_attempt(self):
+        from scripts import rebellions_partner_delivery as d
+        state = {"seen": {"k": {"pending_alert": True}},
+                 "delivery_batches": {"b": {"keys": ["k"], "body": "a", "status": "queued"}}}
+        state = d.claim(state, "b", "1:1")
+        self.assertEqual(state["delivery_batches"]["b"]["status"], "attempting")
+        self.assertFalse(state["seen"]["k"].get("alerted", False))
+        d.recover_interrupted(state, "2:1")
+        self.assertEqual(state["delivery_batches"]["b"]["status"], "uncertain")
+        self.assertFalse(d.due(state["delivery_batches"]["b"], d.now()))
+        self.assertFalse(state["seen"]["k"].get("alerted", False))
+        d.batch_status(state, "b", "confirmed", receipt={"message_id": 611})
+        self.assertTrue(state["seen"]["k"]["alerted"])
+        self.assertEqual(state["seen"]["k"]["delivery_receipt"]["message_id"], 611)
+
+    def test_telegram_ack_requires_message_and_expected_chat(self):
+        from scripts import rebellions_partner_delivery as d
+        valid = {"ok": True, "result": {"message_id": 42, "chat": {"id": 10}}}
+        self.assertEqual(d.outcome(valid, 10), ("confirmed", {"message_id": 42}))
+        self.assertEqual(d.outcome(valid, 99)[0], "uncertain")
+        self.assertEqual(d.outcome({"ok": True, "result": {}}, 10)[0], "uncertain")
+        self.assertEqual(d.outcome({"ok": False, "error_code": 429, "parameters": {"retry_after": 60}}, 10),
+                         ("queued", {"error_code": 429, "retry_after": 60}))
+        self.assertEqual(d.outcome({"ok": False, "error_code": 400}, 10)[0], "rejected")
+        self.assertEqual(d.outcome({"ok": False, "error_code": 502}, 10)[0], "uncertain")
+        request = mock.Mock(side_effect=TimeoutError())
+        self.assertEqual(d.send_once({"body": "a"}, "unused", "10", 10, request)[0], "uncertain")
+        request.assert_called_once()
+
+    def test_prepare_refuses_stale_state_and_is_idempotent(self):
+        from scripts import rebellions_partner_delivery as d
+        remote = {"seen": {"old": {"alerted": True}}, "initialized": True}
+        pending = {**remote, "_scan_base_hash": d.state_digest(remote),
+                   "last_scan_transaction": "scan1", "delivery_batches": {}}
+        result = d.prepare_state(remote, pending)
+        self.assertNotIn("_scan_base_hash", result)
+        self.assertEqual(d.prepare_state(result, pending), result)
+        with self.assertRaises(RuntimeError):
+            d.prepare_state({**remote, "last_checked_kst": "newer"}, pending)
+
+
 if __name__ == "__main__":
     unittest.main()
 

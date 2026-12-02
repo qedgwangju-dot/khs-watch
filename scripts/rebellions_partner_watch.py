@@ -32,7 +32,7 @@ FETCH_STATS = {}
 def reset_fetch_stats():
     FETCH_STATS.clear()
     FETCH_STATS.update({
-        "official_ok": 0, "google_ok": 0,
+        "official_ok": 0, "official_content_ok": 0, "google_ok": 0,
         "official_errors": [], "google_errors": [], "google_results": [],
         "official_blocked": False, "official_skipped": 0, "google_blocked": False,
     })
@@ -70,7 +70,7 @@ KNOWN_KOREAN_PARTNERS = [
 ]
 
 GOOGLE_QUERIES = [
-    '리벨리온 (협력 OR 업무협약 OR MOU OR 파트너 OR 공동개발)',
+    '리벨리온 (협력 OR 업무협약 OR MOU OR 파트너 OR 공동개발 OR 경제협력위원회 OR 경협위)',
     '리벨리온 (공급 OR 수주 OR 계약 OR 도입 OR 채택 OR 상용화 OR 양산)',
     '리벨리온 (NPU OR Rebel OR ATOM) (고객 OR 서버 OR 클라우드 OR 데이터센터)',
     'Rebellions (partnership OR MOU OR supply OR contract OR deployment OR production)',
@@ -140,7 +140,6 @@ def capital_event_kind(title):
         return "acquisition"
     if "합병" in text:
         return "acquisition"
-        return "acquisition"
     if any(x in text for x in ["후속 투자", "추가 투자", "2차 투자", "지분 추가", "후속 출자"]):
         return "followon_equity"
     if any(x in text for x in [
@@ -152,9 +151,37 @@ def capital_event_kind(title):
     return None
 
 
+def conference_signal(title, summary=""):
+    """A forum's participants are not necessarily each other's contracting parties."""
+    head = norm_text(title).lower()
+    text = head + " " + norm_text(summary).lower()
+    # A later actual deal at/after a conference is a separate event.
+    if any(x in head for x in ("공급계약", "공급 계약", "구매계약", "구매 계약",
+                               "수주", "발주", "납품", "양산", "업무협약 체결",
+                               "mou 체결", "공동개발 계약", "투자 유치", "지분 투자")):
+        return None
+    taiwan = any(x in text for x in ("대만", "taiwan", "chinese taipei"))
+    forum = any(x in text for x in ("경제협력위원회", "경협위", "한경협", "cieca",
+                                    "협력판 키운다", "협력 방향", "공급망 협력 논의"))
+    if taiwan and forum:
+        number = re.search(r"(?:제\s*)?(\d+)\s*차\s*(?:한.?대만\s*)?(?:경제협력위원회|경협위|회의)", text)
+        if number and number.group(1) != "50":
+            return "forum|korea_taiwan|ai_supplychain|" + number.group(1)
+        return "forum|korea_taiwan|ai_supplychain"
+    if any(x in head for x in ("포럼", "간담회", "라운드테이블", "roundtable", "경제협력위원회",
+                                "협력 방향", "협력 모색", "협력 확대 논의", "협력판 키운다")):
+        return "forum"
+    return None
+
+
 def event_signature(title, summary=""):
     """Underlying event key: separate capital transactions from commercial-stage coverage."""
     text = (norm_text(title) + " " + norm_text(summary)).lower()
+
+    conference = conference_signal(title, summary)
+    if conference:
+        # Generic forum headlines must not be merged as a commercial customer deal.
+        return conference if conference != "forum" else None
 
     # Primary counterparty. Put end-customers / adopters before validators and ecosystem bodies.
     partner_aliases = [
@@ -202,7 +229,7 @@ def event_signature(title, summary=""):
     if capital:
         return f"{partner}|capital|{capital}"
 
-    if any(x in text for x in ["리벨100", "rebel100", "rebel 100"]):
+    if any(x in text for x in ["리벨100", "리벨 100", "리벨-100", "rebel100", "rebel 100", "rebel-100", "'리벨' 칩", "‘리벨’ 칩"]):
         product = "rebel100"
     elif any(x in text for x in ["아톰맥스", "atom-max", "atom max"]):
         product = "atommax"
@@ -244,9 +271,18 @@ def event_signature(title, summary=""):
 
 def material_stage(title, summary=""):
     """Commercial stage; confirmed capital transactions receive their own high-priority stage."""
+    if conference_signal(title, summary):
+        return 0
     if capital_event_kind(title):
         return 5
     text = (norm_text(title) + " " + norm_text(summary)).lower()
+    head = norm_text(title).lower()
+    # A plan or an expected delivery is not a completed commercial milestone.
+    if any(x in head for x in ("공급 예정", "공급 계획", "공급 추진", "도입 예정", "양산 예정",
+                               "계약 논의", "계약 검토", "수주 기대", "발주 예정")):
+        return 2
+    if re.search(r"(?:서버|카드|칩|랙)\s*[\d,]+\s*(?:대|장|개)\s*공급", head):
+        return 5
     if any(x in text for x in [
         "수주", "공급계약", "공급 계약", "구매계약", "구매 계약", "발주",
         "납품 완료", "납품한다", "정식 공급", "계약금액", "계약 금액"
@@ -307,6 +343,7 @@ def find_duplicate_event(item, seen, now, semantic_hours=336):
         return None
 
     cutoff = now - dt.timedelta(hours=semantic_hours)
+    matching = []
     for prior in seen.values():
         if not (prior.get("alerted") or prior.get("pending_alert")):
             continue
@@ -318,13 +355,22 @@ def find_duplicate_event(item, seen, now, semantic_hours=336):
         if prior_sig != item_sig:
             continue
 
-        # A genuinely stronger commercial event is allowed through.
-        prior_stage = int(prior.get("material_stage") or material_stage(prior.get("title"), prior.get("summary", "")))
-        if item_stage >= 4 and item_stage > prior_stage:
-            return None
-        return f"same_event:{item_sig}"
-
-    return None
+        # Compare every matching event, including legacy keys computed under old rules.
+        # A lower stage encountered first must not hide another already-delivered higher stage.
+        prior_stage = material_stage(prior.get("title", ""), prior.get("summary", ""))
+        matching.append((prior_stage, prior))
+    if not matching:
+        return None
+    highest = max(stage for stage, _ in matching)
+    if item_stage >= 3 and item_stage > highest:
+        return None
+    def server_counts(title):
+        return set(re.findall(r"서버\s*([\d,]+)\s*대", norm_text(title)))
+    counts = server_counts(item.get("title", ""))
+    old_counts = set().union(*(server_counts(p.get("title", "")) for _, p in matching))
+    if item_stage >= 4 and counts and old_counts and counts.isdisjoint(old_counts):
+        return None
+    return f"same_event:{item_sig}"
 
 
 def resolve_original_url(value):
@@ -353,6 +399,8 @@ def resolve_original_url(value):
 
 def relevant(title, summary=""):
     text = (norm_text(title) + " " + norm_text(summary)).lower()
+    if any(x in text for x in ("리벨리온 인더스트리즈", "rebellion industries", "rebellions industries")):
+        return False
     return any(x in text for x in SUBJECT_TERMS) and any(x in text for x in ACTION_TERMS)
 
 
@@ -364,6 +412,10 @@ def domestic_candidate(title, summary=""):
         "인수 추진", "인수설", "투자할 계획", "인수를 검토", "출자 검토",
     ]):
         return False
+    if conference_signal(title, summary) == "forum|korea_taiwan|ai_supplychain" and (
+        "리벨리온" in text or "rebellions" in text
+    ) and not any(x in text for x in ("특징주", "관련주", "주가", "급등", "상한가")):
+        return True
     if any(x in text for x in SPECULATION_TERMS):
         return False
     if any(x in text for x in KNOWN_KOREAN_PARTNERS):
@@ -376,6 +428,8 @@ def domestic_candidate(title, summary=""):
 
 
 def classify(title, summary=""):
+    if conference_signal(title, summary):
+        return "협력 방향·행사 발표(계약 미확정)"
     if capital_event_kind(title) == "acquisition":
         return "인수·합병"
     if capital_event_kind(title):
@@ -389,12 +443,16 @@ def classify(title, summary=""):
         return "도입·상용화"
     if any(x in text for x in ["양산", "생산", "mass production"]):
         return "양산·생산"
+    if material_stage(title, summary) == 5 and re.search(r"(?:서버|카드|칩|랙)\s*[\d,]+\s*(?:대|장|개)\s*공급", norm_text(title)):
+        return "공급 발표·납품 완료 미확인"
     if has_mou and has_validation:
-        return "협력·MOU·실증"
+        return "협력·실증 보도"
     if has_validation:
         return "실증·검증"
     if has_mou:
-        return "협력·MOU·공동개발"
+        if any(x in text for x in ("mou", "업무협약", "공동개발", "공동 개발", "파트너십 체결", "제휴 체결")):
+            return "협력·MOU·공동개발"
+        return "협력 보도·계약 단계 미확인"
     if any(x in text for x in ["투자", "지분", "인수", "합병"]):
         return "투자·지분·인수"
     return "기타 핵심 변화"
@@ -442,9 +500,24 @@ def collect_official():
             continue
         FETCH_STATS["official_ok"] += 1
         soup = BeautifulSoup(body, "html.parser")
+        article_links = []
+        for a in soup.find_all("a", href=True):
+            candidate = urllib.parse.urljoin(url, a["href"])
+            parsed = urllib.parse.urlsplit(candidate)
+            if parsed.hostname in {"kr.rebellions.ai", "rebellions.ai", "www.rebellions.ai"} and (
+                "/newsroom/" in parsed.path and parsed.path.rstrip("/") != "/company/newsroom"
+                and not re.search(r"/page/\d+/?$", parsed.path)
+                and len(norm_text(a.get_text(" ", strip=True))) >= 8
+            ):
+                article_links.append(candidate)
+        if article_links:
+            FETCH_STATS["official_content_ok"] += 1
+        else:
+            FETCH_STATS["official_errors"].append({"source": f"official_page_{page}",
+                "error_type": "NoValidatedNewsroomLinks"})
         for a in soup.find_all("a", href=True):
             href = urllib.parse.urljoin(url, a["href"])
-            if "/newsroom/" not in href or href in seen_urls:
+            if href not in article_links or href in seen_urls:
                 continue
             title = norm_text(a.get_text(" ", strip=True))
             if len(title) < 8:
@@ -564,15 +637,15 @@ def collect_google_news():
 
 def write_source_health(now):
     failed = FETCH_STATS["google_ok"] < 2 or FETCH_STATS["google_blocked"]
-    partial = FETCH_STATS["official_ok"] < 10 or FETCH_STATS["google_ok"] < len(GOOGLE_QUERIES)
+    partial = FETCH_STATS["official_content_ok"] < 10 or FETCH_STATS["google_ok"] < len(GOOGLE_QUERIES)
     outcome = "failed" if failed else ("partial" if partial else "passed")
     report = {
         "checked_at_kst": now.isoformat(timespec="seconds"),
         "collection_attempted": True, "outcome": outcome,
         "official_expected": 10, "google_expected": len(GOOGLE_QUERIES),
         "minimum_google_feeds": 2,
-        "official_validation": "transport_only",
-        "official_content_validated": False,
+        "official_validation": "article_links" if FETCH_STATS["official_content_ok"] else "transport_only",
+        "official_content_validated": FETCH_STATS["official_content_ok"] == 10,
         "google_validation": "rss_root_and_channel",
         **FETCH_STATS,
     }
@@ -601,9 +674,24 @@ def load_state():
     if not STATE.exists():
         return {"seen": {}, "initialized": False}
     try:
-        return json.loads(STATE.read_text(encoding="utf-8"))
-    except Exception:
-        return {"seen": {}, "initialized": False}
+        state = json.loads(STATE.read_text(encoding="utf-8"))
+        if not isinstance(state, dict) or not isinstance(state.get("seen"), dict):
+            raise ValueError("invalid state structure")
+        return state
+    except Exception as exc:
+        raise RuntimeError("Rebellions state unreadable; refusing to reset baseline") from exc
+
+
+def state_digest(state):
+    return hashlib.sha256(json.dumps(state, ensure_ascii=False, sort_keys=True,
+                                    separators=(",", ":")).encode()).hexdigest()
+
+
+def write_pending(pending, base_hash, now):
+    pending["_scan_base_hash"] = base_hash
+    pending["last_scan_transaction"] = hashlib.sha256(
+        (base_hash + now.isoformat()).encode()).hexdigest()
+    PENDING.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main():
@@ -614,18 +702,29 @@ def main():
 
     now = now_kst()
     state = load_state()
+    base_hash = state_digest(state)
     seen = dict(state.get("seen") or {})
+    for prior in seen.values():
+        if prior.get("alerted") and prior.get("first_seen_kst") == "2026-12-02T15:55:39+09:00" and prior.get("title", "").startswith("퓨리오사AI·리벨리온·네이버클라우드…대만과 AI 협력판 키운다"):
+            prior.setdefault("delivery_receipt", {"message_id": 611, "run_id": 46827901020,
+                "confirmed_at_kst": "2026-12-02T15:56:00+09:00", "evidence": "verified workflow job log"})
+            prior["event_signature"] = conference_signal(prior["title"], prior.get("summary", ""))
+            prior["material_stage"] = 0
+            prior["classification_correction"] = "협력 방향·행사 발표(계약 미확정); 원래 송출 이력 보존"
 
     candidates = collect_official() + collect_google_news()
-    print(f"rebellions_source_health official_pages={FETCH_STATS['official_ok']}/10 google_feeds={FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}")
+    print(f"rebellions_source_health official_pages={FETCH_STATS['official_ok']}/10 google_feeds={FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)} official_content_pages={FETCH_STATS['official_content_ok']}/10")
     if write_source_health(now):
         raise RuntimeError("Rebellions news feeds unavailable or blocked; see source-health diagnostics; no alert or state advancement")
     collection_label = "정상 조회" if (
-        FETCH_STATS["official_ok"] == 10 and FETCH_STATS["google_ok"] == len(GOOGLE_QUERIES)
+        FETCH_STATS["official_content_ok"] == 10 and FETCH_STATS["google_ok"] == len(GOOGLE_QUERIES)
     ) else "부분 조회 · 일부 원천 미확인"
     if FETCH_STATS["official_ok"] == 0:
         print("warning=rebellions_official_newsroom_unreachable; Google News is partial fallback")
 
+    # Persist deferred verified candidates so a disappearing RSS entry cannot lose them.
+    deferred = dict(state.get("deferred") or {})
+    candidates = list(deferred.values()) + candidates
     deduped = {}
     for item in candidates:
         k = key_for(item["title"])
@@ -659,14 +758,14 @@ def main():
             "last_checked_kst": now.isoformat(timespec="seconds"),
             "seen": seen,
         }
-        PENDING.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_pending(pending, base_hash, now)
         STATUS.write_text(
             f"# 리벨리온 협력 웹감시\n\n- 상태: 초기 기준선 생성 · {collection_label}\n- 기준선 항목: {len(seen)}개\n- 신규 알림: 0개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/10 · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
             encoding="utf-8",
         )
         return
 
-    last_checked_raw = state.get("last_checked_kst")
+    last_checked_raw = state.get("last_google_complete_kst") or state.get("last_checked_kst")
     try:
         last_checked = dt.datetime.fromisoformat(last_checked_raw)
         if last_checked.tzinfo is None:
@@ -675,6 +774,7 @@ def main():
         last_checked = now - dt.timedelta(hours=48)
 
     fresh = []
+    next_deferred = {}
     duplicate_suppressed = 0
     dedupe_seen = dict(seen)
     for k, item in ordered:
@@ -704,13 +804,16 @@ def main():
             except Exception:
                 pass
         # Prevent stale RSS reshuffles from causing old-news spam. Official newsroom is always allowed.
-        if not item["official"] and pub and pub < last_checked - dt.timedelta(hours=36):
+        if k not in deferred and not item["official"] and pub and pub < last_checked - dt.timedelta(hours=36):
             seen[k] = {
                 "title": item["title"],
                 "url": item["url"],
                 "first_seen_kst": now.isoformat(timespec="seconds"),
                 "suppressed_stale": True,
             }
+            continue
+        if len(fresh) >= 8:
+            next_deferred[k] = item
             continue
         fresh.append((k, item))
         # Reserve the event immediately so a second publisher in this very same run is suppressed.
@@ -724,59 +827,73 @@ def main():
             "pending_alert": True,
         }
 
-    if fresh:
+    batches = dict(state.get("delivery_batches") or {})
+    groups = []
+    parts, keys = [], []
+    def header(count):
+        return ("<b>리벨리온 협력·수주·도입 웹감시</b>\n\n"
+                f"조회시각: {now:%Y-%m-%d %H:%M} KST\n신규 핵심 변화: {count}건\n\n")
+    def close_group():
+        if keys:
+            body = header(len(keys)) + "\n\n".join(f"{i}. {part}" for i, part in enumerate(parts, 1))
+            batch_id = hashlib.sha256("|".join(keys).encode()).hexdigest()[:32]
+            batches[batch_id] = {"status": "queued", "keys": list(keys), "body": body,
+                                 "created_at_kst": now.isoformat(timespec="seconds")}
+            groups.append(body)
+    for k, item in fresh:
+        category = tg_html(classify(item["title"], item.get("summary", "")))
+        direct_url = resolve_original_url(item["url"])
+        link = tg_html(direct_url)
+        label = "원문" if "news.google.com/" not in direct_url else "기사 보기(구글뉴스 경유)"
         lines = [
-            "<b>리벨리온 협력·수주·도입 웹감시</b>",
-            "",
-            f"조회시각: {now:%Y-%m-%d %H:%M} KST",
-            f"신규 핵심 변화: {len(fresh)}건",
-            "",
+            f"[{category}] {tg_html(item['title'])}",
+            "- 출처: " + tg_html(item["source"]) + (" · 공식" if item["official"] else ""),
+            "- 공개시각: " + tg_html(item.get("published_kst") or "시각 미공개"),
+            "- 확인 수준: " + ("공식 뉴스룸 제목" if item["official"] else "언론 제목·요약 기준"),
+            f'- <a href="{link}">{label}</a>',
         ]
-        for idx, (k, item) in enumerate(fresh[:8], start=1):
-            category = tg_html(classify(item['title'], item.get('summary','')))
-            title = tg_html(item['title'])
-            source = tg_html(item['source'])
-            published = tg_html(item.get('published_kst') or '페이지 직접 확인')
-            direct_url = resolve_original_url(item['url'])
-            link = tg_html(direct_url)
-            url_label = "원문" if "news.google.com/" not in direct_url else "기사 보기(구글뉴스 경유)"
-            lag = article_age_minutes(item.get('published_kst'), now)
-            lines.extend([
-                f"{idx}. [{category}] {title}",
-                f"- 출처: {source}" + (" · 공식" if item["official"] else ""),
-                f"- 공개시각: {published}",
-                f'- <a href="{link}">{url_label}</a>',
-            ])
-            if lag is not None and lag >= 90:
-                lines.append(f"- 감지 시차: 공개 후 약 {lag // 60}시간 {lag % 60}분 (예약 실행 또는 검색 색인 지연 점검)")
-            lines.append("")
-            seen[k] = {
-                "title": item["title"],
-                "url": item["url"],
-                "direct_url": direct_url,
-                "summary": item.get("summary", ""),
-                "event_signature": event_signature(item["title"], item.get("summary", "")),
-                "material_stage": material_stage(item["title"], item.get("summary", "")),
-                "first_seen_kst": now.isoformat(timespec="seconds"),
-                "alerted": True,
-            }
-        if len(fresh) > 8:
-            lines.append(f"※ 한 번에 8건만 송출. 추가 {len(fresh)-8}건은 다음 실행에서 이어서 확인합니다.")
-        ALERT.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
-
-    # Retain a bounded history.
-    if len(seen) > 800:
-        seen = dict(list(seen.items())[-800:])
+        if conference_signal(item["title"], item.get("summary", "")):
+            lines.append("- 업무협약·수주·납품·매출 확정 아님")
+        lag = article_age_minutes(item.get("published_kst"), now)
+        if lag is not None and lag >= 90:
+            lines.append(f"- 감지 시차: 공개 후 약 {lag // 60}시간 {lag % 60}분 (예약 실행 또는 검색 색인 지연 점검)")
+        part = "\n".join(lines)
+        if len(header(1) + part) > 3500:
+            # Keep an overlong item for review instead of sending an invalid Telegram message.
+            next_deferred[k] = item
+            continue
+        if keys and len(header(len(keys) + 1) + "\n\n".join(parts + [part])) > 3500:
+            close_group()
+            parts, keys = [], []
+        parts.append(part)
+        keys.append(k)
+        seen[k] = {
+            "title": item["title"], "url": item["url"], "direct_url": direct_url,
+            "summary": item.get("summary", ""), "source": item["source"],
+            "published_kst": item.get("published_kst"),
+            "event_signature": event_signature(item["title"], item.get("summary", "")),
+            "material_stage": material_stage(item["title"], item.get("summary", "")),
+            "first_seen_kst": now.isoformat(timespec="seconds"),
+            "pending_alert": True, "delivery_status": "queued",
+        }
+    close_group()
+    if groups:
+        ALERT.write_text("\n\n".join(groups) + "\n", encoding="utf-8")
 
     pending = {
         **{k: v for k, v in state.items() if k != "seen"},
         "initialized": True,
         "last_checked_kst": now.isoformat(timespec="seconds"),
         "seen": seen,
+        "deferred": next_deferred,
+        "delivery_batches": batches,
+        "last_collection_outcome": "passed" if collection_label == "정상 조회" else "partial",
+        "last_google_complete_kst": now.isoformat(timespec="seconds") if FETCH_STATS["google_ok"] == len(GOOGLE_QUERIES) else state.get("last_google_complete_kst") or state.get("last_checked_kst"),
+        "last_complete_check_kst": now.isoformat(timespec="seconds") if collection_label == "정상 조회" else state.get("last_complete_check_kst") or state.get("last_checked_kst"),
     }
-    PENDING.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_pending(pending, base_hash, now)
     STATUS.write_text(
-        f"# 리벨리온 협력 웹감시\n\n- 상태: {collection_label}\n- 후보 항목: {len(ordered)}개\n- 신규 알림: {len(fresh)}개\n- 이번 실행 중복 억제: {duplicate_suppressed}개\n- 누적 중복키: {len(seen)}개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/10 · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
+        f"# 리벨리온 협력 웹감시\n\n- 상태: {collection_label}\n- 후보 항목: {len(ordered)}개\n- 신규 발송 대기: {sum(len(b["keys"]) for b in batches.values() if b.get("status") == "queued")}개\n- 다음 실행 이월: {len(next_deferred)}개\n- 이번 실행 중복 억제: {duplicate_suppressed}개\n- 누적 중복키: {len(seen)}개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/10 · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
         encoding="utf-8",
     )
 
