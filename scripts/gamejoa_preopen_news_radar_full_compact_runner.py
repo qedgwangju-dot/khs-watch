@@ -5756,6 +5756,16 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    if re.search(r"투자금\s*회수|지분\s*(?:처분|매각)|풋옵션\s*행사", title):
+        heading = re.sub(r"^\s*(?:\[[^\]]{1,18}\]\s*)+", "", title)
+        entity = re.match(r"([가-힣A-Za-z0-9&]{2,24})(?:[,，\s]|$)", heading)
+        if entity:
+            relevant = [row for row in rows[:22] if entity[1] in row and complete(row)]
+            for pattern in (r"(?:지분\s*(?:양도|매각)|대금\s*(?:회수|수령))(?:를|을)?\s*완료했다",
+                            r"풋옵션\s*행사\s*(?:의사|계획)?[를을]?\s*(?:통지했다|통보했다)"):
+                for row in relevant:
+                    if re.search(pattern,row) and not re.search(r"지난해|당시에는|의혹|사실무근|정정|철회했다",row):
+                        return complete(row)
     if re.search(r"채권\s*마감|국고채", title) and "초장기" in title:
         for row in rows:
             if re.search(r"국고\s*(?:30|50)년물", row) and re.search(r"\d+(?:\.\d+)?bp", row, re.I) and re.search(r"\d+\.\d+%", row) and complete(row):
@@ -14074,6 +14084,10 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             break
     expected_primary = primary_headline_measure_core(title, source, str(alert.get('published') or ''))
     primary_alignment = primary_headline_core_matches(alert, core)
+    if (re.search(r"투자금\s*회수|지분\s*(?:처분|매각)|풋옵션\s*행사",title)
+            and core_sentences and all(re.search(r"전망이다|평가다|관측이다|분석이다|가능성이\s*(?:크다|낮다)",s) for s in core_sentences)
+            and not re.search(r"계약을\s*체결했|의사를\s*통지했|의결했|공시했|대금을\s*수령했",core)):
+        errors.append("transaction_core_only_reports_an_opinion")
     if expected_primary and not primary_alignment:
         errors.append('headline_primary_amount_period_or_population_mismatch')
     # Only bind the named company when it leads the headline; later names may

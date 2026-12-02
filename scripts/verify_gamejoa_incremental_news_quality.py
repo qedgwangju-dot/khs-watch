@@ -8884,6 +8884,20 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertEqual(radar.primary_headline_measure_core("AI 낸드, 반도체 투톱의 전략",rival+" "+a+" "+b),a+" "+b)
         self.assertFalse(radar.primary_headline_measure_core("AI 낸드, 반도체 투톱의 전략",rival))
 
+    def test_issuer_exit_reports_notice_not_supply_speculation_or_settlement(self):
+        title = "[단독]알파산업, 해외 법인 투자금 회수…공급 관계는 유지"
+        opinion = "공급선 교체로 이어질 가능성은 낮다는 평가다."
+        notice = "알파산업은 지난 7월 현지 법인 지분에 대한 풋옵션 행사 의사를 통지했다."
+        forecast = "실제 지분 양도와 대금 회수는 4분기 중 이뤄질 것으로 관측된다."
+        peer = "다른기업은 지분 매각을 완료했다."
+        source = " ".join([opinion,peer,notice,forecast])
+        self.assertEqual(radar.primary_headline_measure_core(title,source),notice)
+        done = "알파산업은 이날 지분 양도를 완료했다."
+        self.assertEqual(radar.primary_headline_measure_core(title,source+" "+done),done)
+        row = {"source_title":title,"source_body":source,"telegram_core_fact":opinion}
+        self.assertIn("transaction_core_only_reports_an_opinion",radar.source_core_fact_errors(row))
+        self.assertNotIn("transaction_core_only_reports_an_opinion",radar.source_core_fact_errors({**row,"telegram_core_fact":notice}))
+
     def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
         title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
         text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "
