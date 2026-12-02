@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 149
+VERSION = 150
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3969,6 +3969,25 @@ def conflict_personal_account(title: str) -> bool:
 
 def publicity_without_business_change(title: str, body: str) -> str:
     lead = body[:2400]
+    if re.search(r"벤처\s*플랫폼|벤처\s*네트워킹", title) and re.search(r"지역|남부권|권역", title) and re.search(r"운영.{0,12}확대|권역.{0,20}확대", title):
+        if not re.search(r"(?:신규|이번에|새로).{0,45}(?:출자|투자|대출|예산).{0,28}(?:집행했다|확정했다|결정했다|약정했다)", lead):
+            return "regional_venture_network_expansion_without_new_funding"
+    if re.search(r"도당|시당|지역위원회", title) and re.search(r"합병|기업결합", title) and re.search(r"중단해야|중단\s*촉구|반대\s*성명", title):
+        if not re.search(r"이사회.{0,45}(?:의결했다|승인했다|철회했다)|(?:금융위|공정위).{0,50}(?:승인했다|불허했다)|(?:합병|협상)\s*중단을\s*(?:공시했다|결정했다)", lead):
+            return "local_party_request_without_merger_decision"
+    if re.search(r"원스토어|앱스토어|구글\s*플레이", title) and re.search(r"매출\s*(?:순위\s*)?1위", title) and re.search(r"캐릭터|업데이트|게임", title):
+        if not re.search(r"(?:연결|분기|누적|일평균)\s*(?:순)?매출.{0,32}\d[\d,.]*\s*억\s*원", lead):
+            return "single_store_game_rank_without_revenue_change"
+    if "핀플루언서" in title and "시세조종" in title and "가상자산" in lead and "수사기관" in lead and not re.search(r"상장사|상장폐지|거래소\s*제재|영업정지|규정\s*개정", title):
+        return "individual_crypto_enforcement_without_equity_change"
+    if re.search(r"강제매각|지분제한.{0,12}빅딜", title) and re.search(r"논란|자가당착|우회\s*설계", title) and re.search(r"거래소.{0,35}지분.{0,40}제한|거래소.{0,20}대주주", lead) and re.search(r"발의안|발의한|대표\s*발의", lead):
+        if not re.search(r"본회의.{0,24}(?:통과했다|가결됐다)|계약을\s*(?:해지했다|변경했다)|합병을\s*철회했다", lead):
+            return "existing_exchange_ownership_bill_commentary"
+    if "국제금융협의체" in title and re.search(r"우려\s*과도|가능성\s*낮", title) and re.search(r"예상|전망", lead):
+        if not re.search(r"투자의견\s*(?:상향|하향)|금리\s*전망치.{0,25}(?:상향|하향)|비중.{0,20}(?:상향|하향)", title):
+            return "conference_view_without_new_market_decision"
+    if re.search(r"에르고|Ergo", title, re.I) and re.search(r"조달|전환사채", title) and "아마존" in title and re.search(r"전환사채\s*발행도?\s*추진", lead+body[2400:4500]) and not re.search(r"발행\s*조건.{0,15}확정|발행\s*금리.{0,16}\d|조건을\s*발표", body):
+        return "mixed_launch_and_unverified_latest_financing_stage"
     if (re.search(r"선정|인증\s*획득|재인증", title)
             and re.search(r"(?:신뢰|우수|모범|유망)[가-힣]{0,6}(?:기업|업체)|우수\s*협력사", title)
             and re.search(r"인증서|인증제|인증\s*자격", lead)
@@ -4180,12 +4199,12 @@ def recent_source_dateline(published: str, reported_day: str) -> dt.date | None:
 
 
 def announced_funding_round_key(title: str, body: str, published: str) -> str:
-    name = re.match(r"^\s*([가-힣a-zA-Z0-9&.-]{2,25})\s*[,，]", title)
+    name = re.search(r"(?:^\s*|…\s*|\.\.\.\s*)([가-힣a-zA-Z0-9&.-]{2,25})\s*[,，]", title)
     if not name or not re.search(r"투자\s*유치", title) or re.search(r"공급\s*계약|수주|계약\s*체결|추가\s*납입|철회|정정", title):
         return ""
     lead = body[:1500]
     amount = re.search(re.escape(name[1]) + r"(?:은|는|이|가)\s*(\d[\d,. 조억만천백십]*?)\s*(달러|유로|위안)"
-                       r"(?:\s*\([^)]{1,40}\))?\s*규모(?:의)?\s*투자를\s*유치했", lead)
+                       r"(?:\s*\([^)]{1,40}\))?\s*규모(?:의)?\s*(?:신규\s*)?투자를\s*유치했", lead)
     date = re.search(r"(?<!\d)([12]?\d|3[01])일\s*(?:회사에\s*따르면|밝혔다|발표했다)", lead)
     if not amount or not date or not (amount_value := korean_amount_value(amount[1])):
         return ""
@@ -4200,6 +4219,25 @@ def announced_funding_round_key(title: str, body: str, published: str) -> str:
         if len(names) >= 2:
             terms = (name[1].lower(), str(event_date), amount_value, amount[2], *sorted(names))
             return "source_event:v2:funding_round:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
+    return ""
+
+
+def overseas_abs_issue_key(title: str, lead: str, published: str) -> str:
+    if not re.search(r"해외\s*(?:ABS|자산유동화증권)", title, re.I) or re.search(r"추가\s*발행|차환|상환|정정|철회|연기|금리\s*변경", title):
+        return ""
+    for row in source_sentences(lead)[:12]:
+        issuer = re.search(r"([가-힣A-Z]{2,18}(?:카드|캐피탈|은행))(?:은|는|이|가)\s", row)
+        amount = re.search(SOURCE_MONEY, row)
+        date = re.search(r"(?<!\d)([12]?\d|3[01])일", row)
+        if not (issuer and issuer[1] in title and amount and amount[2] in {"달러","유로","위안"} and date
+                and re.search(r"(?:ABS|자산유동화증권).{0,14}발행(?:을\s*완료)?했다", row, re.I)):
+            continue
+        event_date = recent_source_dateline(published, date[1])
+        value = korean_amount_value(amount[1])
+        dealer = re.search(r"([가-힣A-Z]{3,25})(?:\([^)]{1,50}\))?[이가]\s*단독\s*(?:투자자|역외\s*주관사)", lead)
+        if event_date and value and dealer:
+            terms = (issuer[1], str(event_date), value, amount[2], dealer[1])
+            return "source_event:v2:overseas_abs_issue:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
     return ""
 
 
@@ -4285,6 +4323,8 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     if key := bok_core_inflation_outlook_key(title, lead, published):
         return key
     if key := announced_funding_round_key(title, lead, published):
+        return key
+    if key := overseas_abs_issue_key(title, lead, published):
         return key
     if key := licensing_milestone_key(title, lead):
         return key
