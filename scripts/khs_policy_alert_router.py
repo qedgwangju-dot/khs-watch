@@ -1214,6 +1214,7 @@ def render_policy_report(alerts: list[dict], now: dt.datetime) -> str:
         lines.extend([
             f"## {idx}. [{alert.get('importance', '중')}·{alert.get('status', '확정')}] {title}",
             *compact_explanation_lines(alert),
+            *(f"  • {topic}" for topic in alert.get("state_business_details", []) if alert.get("body_verified")),
             *robotics_232_detail_lines(alert),
             *doe_grid_scaled_detail_lines(alert),
             *fcc_upper_c_band_auction115_detail_lines(alert),

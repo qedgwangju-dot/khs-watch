@@ -2205,8 +2205,19 @@ def _self_test_grid_scaled_official_candidate() -> None:
 
 
 def collect_candidates(now: dt.datetime) -> tuple[list[dict], list[str]]:
+    if __package__:
+        from . import khs_state_business_advisory as advisories
+    else:
+        import khs_state_business_advisory as advisories
     candidates: list[dict] = []
     source_notes: list[str] = []
+    feed, error = advisories.read_feed(fetch_text)
+    try:
+        business_items = advisories.parse_feed(feed, now) if feed and not error else []
+        candidates.extend(business_items)
+        source_notes.append(f"- 미 국무부 사업주의보: {error or str(len(business_items)) + '건 원문 확인'}")
+    except ET.ParseError:
+        source_notes.append("- 미 국무부 사업주의보: 공식 RSS 형식 확인 불가")
     whitehouse_detail_budget = {"total": 0, "by_source": {}}
     whitehouse_totals = {"listed": 0, "attempted": 0, "verified": 0, "failed": 0, "deferred": 0, "classified": 0}
     for source in SOURCES:

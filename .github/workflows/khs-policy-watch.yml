@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/khs-policy-watch.yml"
       - "scripts/khs_policy_watch.py"
+      - "scripts/khs_state_business_advisory.py"
+      - "tests/test_state_business_advisory.py"
       - "scripts/khs_cms_ma_star_watch.py"
       - "scripts/khs_medicare_biosimilar_bill_watch.py"
       - "scripts/khs_domestic_stablecoin_policy_watch.py"
@@ -153,7 +155,7 @@ jobs:
       - name: Verify China export-control discovery and robot notice
         run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_china_export_controls -v
       - name: Verify policy fact and timeline preservation
-        run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage -v
+        run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage tests.test_state_business_advisory -v
       - name: Verify DOE Grid SCALED USD/KRW parentheses and rate provenance
         run: |
           PYTHONPATH=scripts:. python - <<'PY'

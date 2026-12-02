@@ -948,6 +948,10 @@ def is_eu_sanctions_export_policy(text: str, item: dict) -> bool:
 
 
 def ensure_explained(item: dict) -> dict:
+    if (str(item.get("policy_event_key", "")).startswith("state-business-advisory:")
+            and item.get("body_verified") and item.get("document_type") == "Business Advisory"
+            and item.get("policy_plain_summary") and item.get("policy_timeline")):
+        return item
     if item.get("mofcom_index_verified") and item.get("body_verified"):
         # Unknown Chinese notices keep the verified original headline instead
         # of inventing a Korean product or legal stage from broad keywords.
