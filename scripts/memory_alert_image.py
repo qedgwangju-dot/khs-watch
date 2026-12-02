@@ -285,7 +285,7 @@ def render_pages(value, out=OUT):
         d=ImageDraw.Draw(canvas)
         d.rectangle((0,0,WIDTH,132),fill="#142C49")
         d.text((PAD,22),"메모리·GPU 수급 변화",font=fonts["header"],fill="#FFFFFF")
-        d.text((PAD,83),"검증된 원문 기반 · 이미지 보고서",font=fonts["small"],fill="#D5E2EF")
+        d.text((PAD,83),"수치·출처·확인 수준 구분",font=fonts["small"],fill="#D5E2EF")
         y=TOP
         for kind,value,step in blocks:
             if kind=="blank":

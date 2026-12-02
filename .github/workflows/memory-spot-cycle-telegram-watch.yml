@@ -261,7 +261,8 @@ jobs:
 
           for item in plan:
               kind = item["kind"]
-              req = make_request(token, chat_id, item)
+              send_chat_id = str(resolved_chat_id) if kind == "photo" and resolved_chat_id is not None else chat_id
+              req = make_request(token, send_chat_id, item)
               attempt = {"format": kind, "status": "requested_unconfirmed",
                          "expected_count": len(item["pages"]) if kind == "photo" else 1}
               attempts.append(attempt)

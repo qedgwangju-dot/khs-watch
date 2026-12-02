@@ -260,11 +260,34 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                 self.assertFalse(w.ALERT_PATH.exists())
 
     def test_memory_workflow_requires_matching_telegram_ack_recipient(self):
+        import memory_alert_image as delivery
         workflow = (pathlib.Path(__file__).resolve().parents[1] /
                     ".github/workflows/memory-spot-cycle-telegram-watch.yml").read_text(encoding="utf-8")
-        self.assertIn('recipient = sent.get("chat") or {}', workflow)
-        self.assertIn('if not recipient_matches or', workflow)
-        self.assertIn('"recipient_verified": True', workflow)
+        # Follow the actual shared sender into its new, testable ACK verifier.
+        call = "confirmed_ids = validate_response(result, item, chat_id, resolved_chat_id)"
+        self.assertIn(call, workflow)
+        self.assertLess(workflow.index(call), workflow.index('"recipient_verified": True'))
+        self.assertIn('raise RuntimeError("Telegram delivery unconfirmed;', workflow)
+        self.assertIn('if: success() && hashFiles(', workflow)
+        text_item = {"kind": "text", "text": "기존 보조 감시"}
+        photo_item = {"kind": "photo", "pages": [{"path": "test.png"}]}
+        msg = {"chat": {"id": -100123, "username": "example"}, "message_id": 5,
+               "photo": [{"file_id": "fixture"}]}
+        for item in (text_item, photo_item):
+            self.assertEqual(delivery.validate_response({"ok": True, "result": msg}, item,
+                                                        "-100123"), [5])
+            with self.assertRaises(RuntimeError):
+                delivery.validate_response({"ok": True, "result": msg}, item, "-100999")
+            with self.assertRaises(RuntimeError):
+                delivery.validate_response({"ok": True, "result": msg}, item, "@example", -100999)
+            with self.assertRaises(RuntimeError):
+                delivery.validate_response({"ok": True, "result": {**msg, "message_id": 0}},
+                                           item, "-100123")
+        with self.assertRaises(RuntimeError):
+            delivery.validate_response({"ok": True, "result": {**msg, "photo": []}},
+                                       photo_item, "-100123")
+        with self.assertRaises(RuntimeError):
+            delivery.validate_response({"ok": False}, photo_item, "-100123")
 
     def test_china_essd_exact_issuer_summary_preserves_monetization_risk(self):
         item = {
