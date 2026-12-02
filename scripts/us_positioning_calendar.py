@@ -11,6 +11,19 @@ NEW_YORK = ZoneInfo("America/New_York")
 POST_CLOSE_DELAY = timedelta(minutes=30)
 
 
+def scheduled_recovery_due(state: dict, now: datetime, deadline: datetime) -> bool:
+    """Recheck eligibility with the watch job's checkout and clock after the queue."""
+    if deadline.tzinfo is None or now.tzinfo is None:
+        raise ValueError("Recovery timestamps must be timezone-aware")
+    today = now.astimezone(ZoneInfo("Asia/Seoul")).date()
+    if today != deadline.astimezone(ZoneInfo("Asia/Seoul")).date() or now > deadline:
+        return False
+    if not isinstance(state, dict) or not isinstance(state.get("seen"), dict):
+        raise ValueError("Missing saved positioning state for scheduled recovery")
+    last = state.get("daily_digest_sent_date_kst")
+    return last in (None, "") or date.fromisoformat(last) < today
+
+
 def latest_completed_us_session(now: datetime | None = None) -> date:
     """Return the latest XNYS session with at least 30 minutes of post-close time.
 
