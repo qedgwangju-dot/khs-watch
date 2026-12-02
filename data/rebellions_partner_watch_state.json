@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-02T15:55:39+09:00",
+  "last_checked_kst": "2026-12-02T16:15:34+09:00",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4313,10 +4313,32 @@
       "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9halVENDJMTkdYZ3RGZ0F3QWpSYmxfSm1mVFhuT2RncmNyQnZKQ1JZMldreUJYQ0JDRFlBd3FpRjVTM09WbEZYU1NnZ0xjZzdFWmF0LUNObFdUbnVOSlpWNGlXeXdYTXR3WjVobtIBbEFVX3lxTE9halVENDJMTkdYZ3RGZ0F3QWpSYmxfSm1mVFhuT2RncmNyQnZKQ1JZMldreUJYQ0JDRFlBd3FpRjVTM09WbEZYU1NnZ0xjZzdFWmF0LUNObFdUbnVOSlpWNGlXeXdYTXR3WjVobg?oc=5",
       "direct_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9halVENDJMTkdYZ3RGZ0F3QWpSYmxfSm1mVFhuT2RncmNyQnZKQ1JZMldreUJYQ0JDRFlBd3FpRjVTM09WbEZYU1NnZ0xjZzdFWmF0LUNObFdUbnVOSlpWNGlXeXdYTXR3WjVobtIBbEFVX3lxTE9halVENDJMTkdYZ3RGZ0F3QWpSYmxfSm1mVFhuT2RncmNyQnZKQ1JZMldreUJYQ0JDRFlBd3FpRjVTM09WbEZYU1NnZ0xjZzdFWmF0LUNObFdUbnVOSlpWNGlXeXdYTXR3WjVobg?oc=5",
       "summary": "퓨리오사AI·리벨리온·네이버클라우드…대만과 AI 협력판 키운다 중소기업투데이",
-      "event_signature": "navercloud|general|cloud",
-      "material_stage": 1,
+      "event_signature": "forum|korea_taiwan|ai_supplychain",
+      "material_stage": 0,
       "first_seen_kst": "2026-12-02T15:55:39+09:00",
-      "alerted": true
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 611,
+        "run_id": 46827901020,
+        "confirmed_at_kst": "2026-12-02T15:56:00+09:00",
+        "evidence": "verified workflow job log"
+      },
+      "classification_correction": "협력 방향·행사 발표(계약 미확정); 원래 송출 이력 보존"
+    },
+    "e647e1bb0d24846596549f22": {
+      "title": "한·대만 경제계, AI 반도체 공급망 협력 논의…퓨리오사AI·리벨리온 참여 - 컨슈머타임스",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE84clhtZV9zVjcycXBvdlVHMld2RkRCbWxzWU1oRDNTajNnR3VkS0xrbFdSV0k5SUhiNG1ydEo5NkZOZmNNWl8ybll0YWRQNENrMnJNUUM5MklFMHFDQmNxZ2V1S21rUkxrUEE?oc=5",
+      "summary": "한·대만 경제계, AI 반도체 공급망 협력 논의…퓨리오사AI·리벨리온 참여 컨슈머타임스",
+      "event_signature": "forum|korea_taiwan|ai_supplychain",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-02T16:15:34+09:00",
+      "suppressed_duplicate": "same_event:forum|korea_taiwan|ai_supplychain"
     }
-  }
+  },
+  "deferred": {},
+  "delivery_batches": {},
+  "last_collection_outcome": "partial",
+  "last_google_complete_kst": "2026-12-02T16:15:34+09:00",
+  "last_complete_check_kst": "2026-12-02T15:55:39+09:00",
+  "last_scan_transaction": "9e9147ad7b5eaa3f2c60d413db46fc260994760da7fbafe3988a91b3fb7882dd"
 }
