@@ -32,7 +32,7 @@ FETCH_STATS = {}
 def reset_fetch_stats():
     FETCH_STATS.clear()
     FETCH_STATS.update({
-        "official_ok": 0, "official_content_ok": 0, "google_ok": 0,
+        "official_ok": 0, "official_content_ok": 0, "official_expected": 10, "official_total_pages": None, "google_ok": 0,
         "official_errors": [], "google_errors": [], "google_results": [],
         "official_blocked": False, "official_skipped": 0, "google_blocked": False,
     })
@@ -483,10 +483,37 @@ def parse_pubdate(value):
         return None
 
 
+def official_page_count(soup, article_links, url):
+    """Reduce the scan limit only with matching article-count and navigation evidence."""
+    total = re.search(r"\b([\d,]+)\s+Articles\b", soup.get_text(" ", strip=True), re.I)
+    first_page = {urllib.parse.urlsplit(h).path.rstrip("/") for h in article_links}
+    if not total or not first_page:
+        return None
+    count = int(total.group(1).replace(",", ""))
+    if count < len(first_page):
+        return None
+    pages = (count + len(first_page) - 1) // len(first_page)
+    links = set()
+    for a in soup.find_all("a", href=True):
+        href = urllib.parse.urlsplit(urllib.parse.urljoin(url, a["href"]))
+        m = re.fullmatch(r"/company/newsroom/page/(\d+)/?", href.path)
+        if m and href.hostname == "kr.rebellions.ai":
+            number = int(m.group(1))
+            if norm_text(a.get_text(" ", strip=True)) == str(number):
+                links.add(number)
+    if pages == 1 and not links and count == len(first_page):
+        return 1
+    if pages in links and max(links) == pages:
+        return pages
+    return None
+
+
 def collect_official():
     items = []
     seen_urls = set()
     for page in range(1, 11):
+        if page > FETCH_STATS["official_expected"]:
+            break
         if FETCH_STATS["official_blocked"]:
             FETCH_STATS["official_skipped"] += 1
             continue
@@ -510,6 +537,11 @@ def collect_official():
                 and len(norm_text(a.get_text(" ", strip=True))) >= 8
             ):
                 article_links.append(candidate)
+        if page == 1 and article_links:
+            total_pages = official_page_count(soup, article_links, url)
+            if total_pages is not None:
+                FETCH_STATS["official_total_pages"] = total_pages
+                FETCH_STATS["official_expected"] = min(10, total_pages)
         if article_links:
             FETCH_STATS["official_content_ok"] += 1
         else:
@@ -637,15 +669,15 @@ def collect_google_news():
 
 def write_source_health(now):
     failed = FETCH_STATS["google_ok"] < 2 or FETCH_STATS["google_blocked"]
-    partial = FETCH_STATS["official_content_ok"] < 10 or FETCH_STATS["google_ok"] < len(GOOGLE_QUERIES)
+    partial = FETCH_STATS["official_content_ok"] < FETCH_STATS["official_expected"] or FETCH_STATS["google_ok"] < len(GOOGLE_QUERIES)
     outcome = "failed" if failed else ("partial" if partial else "passed")
     report = {
         "checked_at_kst": now.isoformat(timespec="seconds"),
         "collection_attempted": True, "outcome": outcome,
-        "official_expected": 10, "google_expected": len(GOOGLE_QUERIES),
+        "official_expected": FETCH_STATS["official_expected"], "google_expected": len(GOOGLE_QUERIES),
         "minimum_google_feeds": 2,
         "official_validation": "article_links" if FETCH_STATS["official_content_ok"] else "transport_only",
-        "official_content_validated": FETCH_STATS["official_content_ok"] == 10,
+        "official_content_validated": FETCH_STATS["official_content_ok"] == FETCH_STATS["official_expected"],
         "google_validation": "rss_root_and_channel",
         **FETCH_STATS,
     }
@@ -655,12 +687,12 @@ def write_source_health(now):
             print("rebellions_source_error=" + json.dumps(error, ensure_ascii=False, sort_keys=True))
     if outcome == "partial":
         print("warning=rebellions_source_coverage_partial "
-              f"official_pages={FETCH_STATS['official_ok']}/10 "
+              f"official_pages={FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} "
               f"google_feeds={FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}")
     if failed:
         STATUS.write_text(
             "# 리벨리온 협력 웹감시\n\n- 상태: 원천 조회 실패 · 신규 변화 여부 확인 불가\n"
-            f"- 원천 조회: 공식 {FETCH_STATS['official_ok']}/10 · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n"
+            f"- 원천 조회: 공식 {FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n"
             f"- 제공자 접근 제한: {FETCH_STATS['google_blocked']}\n"
             "- 알림 및 상태 갱신: 중단 (이전 정상 조회 시각 유지)\n"
             "- 진단: rebellions_partner_watch_source_health.json\n"
@@ -713,11 +745,11 @@ def main():
             prior["classification_correction"] = "협력 방향·행사 발표(계약 미확정); 원래 송출 이력 보존"
 
     candidates = collect_official() + collect_google_news()
-    print(f"rebellions_source_health official_pages={FETCH_STATS['official_ok']}/10 google_feeds={FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)} official_content_pages={FETCH_STATS['official_content_ok']}/10")
+    print(f"rebellions_source_health official_pages={FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} google_feeds={FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)} official_content_pages={FETCH_STATS['official_content_ok']}/{FETCH_STATS['official_expected']}")
     if write_source_health(now):
         raise RuntimeError("Rebellions news feeds unavailable or blocked; see source-health diagnostics; no alert or state advancement")
     collection_label = "정상 조회" if (
-        FETCH_STATS["official_content_ok"] == 10 and FETCH_STATS["google_ok"] == len(GOOGLE_QUERIES)
+        FETCH_STATS["official_content_ok"] == FETCH_STATS["official_expected"] and FETCH_STATS["google_ok"] == len(GOOGLE_QUERIES)
     ) else "부분 조회 · 일부 원천 미확인"
     if FETCH_STATS["official_ok"] == 0:
         print("warning=rebellions_official_newsroom_unreachable; Google News is partial fallback")
@@ -760,7 +792,7 @@ def main():
         }
         write_pending(pending, base_hash, now)
         STATUS.write_text(
-            f"# 리벨리온 협력 웹감시\n\n- 상태: 초기 기준선 생성 · {collection_label}\n- 기준선 항목: {len(seen)}개\n- 신규 알림: 0개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/10 · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
+            f"# 리벨리온 협력 웹감시\n\n- 상태: 초기 기준선 생성 · {collection_label}\n- 기준선 항목: {len(seen)}개\n- 신규 알림: 0개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
             encoding="utf-8",
         )
         return
@@ -893,7 +925,7 @@ def main():
     }
     write_pending(pending, base_hash, now)
     STATUS.write_text(
-        f"# 리벨리온 협력 웹감시\n\n- 상태: {collection_label}\n- 후보 항목: {len(ordered)}개\n- 신규 발송 대기: {sum(len(b["keys"]) for b in batches.values() if b.get("status") == "queued")}개\n- 다음 실행 이월: {len(next_deferred)}개\n- 이번 실행 중복 억제: {duplicate_suppressed}개\n- 누적 중복키: {len(seen)}개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/10 · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
+        f"# 리벨리온 협력 웹감시\n\n- 상태: {collection_label}\n- 후보 항목: {len(ordered)}개\n- 신규 발송 대기: {sum(len(b["keys"]) for b in batches.values() if b.get("status") == "queued")}개\n- 다음 실행 이월: {len(next_deferred)}개\n- 이번 실행 중복 억제: {duplicate_suppressed}개\n- 누적 중복키: {len(seen)}개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
         encoding="utf-8",
     )
 

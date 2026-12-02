@@ -386,6 +386,19 @@ class RebellionsDeliveryAndForumTests(unittest.TestCase):
             d.prepare_state({**remote, "last_checked_kst": "newer"}, pending)
 
 
+    def test_official_pagination_ends_only_with_matching_count_and_links(self):
+        import scripts.rebellions_partner_watch as m
+        url = "https://kr.rebellions.ai/company/newsroom/"
+        articles = [url + "article-" + str(i) for i in range(12)]
+        body = '<div>82 Articles</div><a href="/company/newsroom/page/2/">2</a><a href="/company/newsroom/page/7/">7</a>'
+        soup = m.BeautifulSoup(body, "html.parser")
+        self.assertEqual(m.official_page_count(soup, articles, url), 7)
+        bad = m.BeautifulSoup('<div>82 Articles</div><a href="/company/newsroom/page/3/">3</a>', "html.parser")
+        self.assertIsNone(m.official_page_count(bad, articles, url))
+        no_count = m.BeautifulSoup('<a href="/company/newsroom/page/7/">7</a>', "html.parser")
+        self.assertIsNone(m.official_page_count(no_count, articles, url))
+
+
 if __name__ == "__main__":
     unittest.main()
 
