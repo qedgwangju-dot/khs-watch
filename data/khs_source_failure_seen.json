@@ -20,7 +20,7 @@
     },
     "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json": {
       "lane": "trusted_policy",
-      "last_seen_kst": "2026-12-01T23:20:56+09:00",
+      "last_seen_kst": "2026-12-02T12:58:43+09:00",
       "source": "BIS remote rule official publication",
       "streak": 1
     }
@@ -345,6 +345,17 @@
       "sources": [
         "Korea Policy Briefing telecom search",
         "Financial Services Commission stablecoin explanations"
+      ]
+    },
+    "7a43eb1eac603284": {
+      "failure_count": 1,
+      "first_seen_kst": "2026-12-02T12:58:43+09:00",
+      "logical_failure_count": 1,
+      "logical_keys": [
+        "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json"
+      ],
+      "sources": [
+        "BIS remote rule official publication"
       ]
     },
     "7b6147ee358a392c": {
