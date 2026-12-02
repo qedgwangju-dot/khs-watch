@@ -8784,6 +8784,24 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertEqual(materiality.assess(title, text)["reason"], excluded)
         self.assertNotEqual(materiality.assess(title, text + " 이날 회사 주가는 9% 하락했다.")["reason"], excluded)
 
+    def test_financing_core_matches_beneficiaries_total_instrument_and_stage(self):
+        head = "소상공인·中企 5만2천개사에 6조4천억 후속 대출"
+        main = "정부가 발굴한 소상공인·중소기업 5만2천개사에 내년까지 6조4천억원 규모의 민간금융이 연계 지원된다."
+        facility = "은행은 보증기관에 1천380억원을 특별출연하고 총 6조4천억원의 후속 대출을 지원한다."
+        side = "협회장은 은행권에 대출 만기 연장을 검토해 달라고 요청했다."
+        a = alert(head, main + " " + facility + " " + side, "https://www.yna.co.kr/view/test")
+        self.assertEqual(radar.primary_headline_measure_core(head, a["source_body"]), main+" "+facility)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", radar.source_core_fact_errors({**a, "telegram_core_fact": side}))
+        self.assertFalse(radar.primary_headline_measure_core(head, a["source_body"].replace("5만2천개사", "3만개사")))
+        head = "노타, 상장 후 334억원 조달…사업 확대"
+        a1 = "노타가 기존 주주로부터 334억원 규모의 전략적 투자를 유치했다."
+        repeat = "노타는 총 334억원 규모의 투자를 유치했다고 밝혔다."
+        method = "이번 투자는 사모 전환사채(CB) 발행 방식으로 진행된다."
+        due = "투자금은 오는 14일 납입될 예정이다."
+        a = alert(head, " ".join((a1, repeat, method, due)), "https://www.mk.co.kr/news/example")
+        self.assertEqual(radar.primary_headline_measure_core(head, a["source_body"]), " ".join((a1, method, due)))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", radar.source_core_fact_errors({**a, "telegram_core_fact": a1+" "+repeat}))
+
     def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
         title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
         text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "

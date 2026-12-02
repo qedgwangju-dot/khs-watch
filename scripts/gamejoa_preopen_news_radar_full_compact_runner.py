@@ -5756,6 +5756,40 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    financing = re.search(r"(?<![\d.,])(\d[\d,. 조억만천백십]*?(?:조|억))\s*원?\s*(?:규모(?:의)?\s*)?(?:후속\s*)?(대출|조달|투자\s*유치)", title)
+    if financing and not re.search(r"철회|무산|부결|조달설|검토설", title):
+        amount = market_materiality.korean_amount_value(financing[1])
+        def amount_in(row):
+            return bool(amount and any(unit == "원" and market_materiality.korean_amount_value(v) == amount
+                                       for v, unit in re.findall(market_materiality.SOURCE_MONEY, row)))
+        def source_fact(row):
+            return row.strip() if core_sentence_is_complete(row) else ""
+
+        if financing[2] == "대출" and re.search(r"소상공인|중소기업|中企", title):
+            population = r"(\d[\d,. 만천백십]*?)\s*개\s*사"
+            head_count = re.search(population, title)
+            for row in rows[:12]:
+                count = re.search(population, row)
+                if (head_count and count and market_materiality.korean_amount_value(head_count[1]) == market_materiality.korean_amount_value(count[1])
+                        and amount_in(row) and re.search(r"소상공인|중소기업", row)
+                        and re.search(r"연계\s*지원된다|대출을\s*지원한다|지원할\s*(?:계획|예정)", row)
+                        and (first := source_fact(row))):
+                    mechanism = next((s for s in rows[:13] if amount_in(s) and "특별출연" in s and "대출" in s and source_fact(s)), "")
+                    return f"{first} {mechanism}" if mechanism and mechanism != first and len(first)+len(mechanism)+1 <= GAMEJOA_CORE_MAX_CHARS else first
+        elif name := re.match(r"^([가-힣A-Za-z0-9&.-]{2,25})\s*[,，]", title):
+            for i, row in enumerate(rows[:10]):
+                if not (name[1] in row and amount_in(row) and re.search(r"투자를\s*유치했", row) and (first := source_fact(row))):
+                    continue
+                instrument = next((s for s in rows[i:i+10] if re.search(r"(?:이번|이날).{0,20}(?:전환사채|교환사채|신주인수권부사채).{0,20}발행\s*방식", s)
+                                   and source_fact(s)), "")
+                if instrument:
+                    timing = next((s for s in rows[i:i+20] if re.search(r"(?:투자금|대금)은.{0,22}\d+일\s*납입될\s*예정", s) and source_fact(s)), "")
+                    result = first
+                    for detail in (instrument, timing):
+                        if detail and len(result)+len(detail)+1 <= GAMEJOA_CORE_MAX_CHARS:
+                            result += " " + detail
+                    return result
+
     tender = re.search(r"(?:(\d+)\s*차\s*)?공개\s*매수", title)
     if tender:
         stage = re.compile(rf"{tender[1]}\s*차\s*공개\s*매수" if tender[1] else r"공개\s*매수")
