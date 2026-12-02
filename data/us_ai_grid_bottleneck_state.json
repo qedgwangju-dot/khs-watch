@@ -78,10 +78,12 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-02T13:30:02+09:00",
-  "metric_observation_count": 0,
+  "last_checked_at_kst": "2026-12-03T07:03:06+09:00",
+  "metric_observation_count": 1,
   "event_count": 0,
-  "latest_evidence_urls": [],
+  "latest_evidence_urls": [
+    "https://finance.yahoo.com/technology/ai/articles/data-center-transformer-market-research-141800508.html"
+  ],
   "transformer_imports": {
     "version": 1,
     "source": {
@@ -820,12 +822,12 @@
         }
       }
     },
-    "last_checked_at_kst": "2026-12-02T13:30:02+09:00",
+    "last_checked_at_kst": "2026-12-03T07:03:06+09:00",
     "last_error": "",
     "pending_month": "2026-10"
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-02T13:32:03+09:00",
+    "checked_at_kst": "2026-12-03T07:04:46+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-11-14T01:46:15+09:00",
@@ -1036,27 +1038,27 @@
       }
     },
     "latest_official_us_month": "2026-10",
-    "last_attempt_day": "2026-12-02",
-    "last_checked_at_kst": "2026-12-02T13:30:02+09:00",
+    "last_attempt_day": "2026-12-03",
+    "last_checked_at_kst": "2026-12-03T07:03:06+09:00",
     "last_status": "month_unpublished",
     "last_error_kind": "kcs_no_official_rows",
-    "last_attempt_at_kst": "2026-12-02T13:30:02+09:00",
+    "last_attempt_at_kst": "2026-12-03T07:03:06+09:00",
     "fetch_revision": 3,
     "source_blocker_notified": false,
     "connection_restored_notified": true,
     "alert_layout_version": 2
   },
   "discovery_health": {
-    "rss_ok": 39,
-    "rss_failed": 1,
-    "urls_resolved": 1,
-    "pages_opened": 1,
-    "bing_ok": 1,
-    "bing_failed": 1,
-    "google_ok": 38,
+    "rss_ok": 62,
+    "rss_failed": 0,
+    "urls_resolved": 110,
+    "pages_opened": 17,
+    "bing_ok": 40,
+    "bing_failed": 0,
+    "google_ok": 22,
     "gdelt_ok": 0,
     "gdelt_failed": 0,
-    "news_candidates": 1
+    "news_candidates": 45
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1082,7 +1084,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-02T13:30:02+09:00",
+    "last_success_at_kst": "2026-12-03T07:03:06+09:00",
     "last_failure_at_kst": "2026-12-01T14:51:04+09:00"
   }
 }
