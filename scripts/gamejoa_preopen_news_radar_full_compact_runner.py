@@ -5756,6 +5756,17 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    flow = re.search(r"순매수|순매도|순유입|순유출", title)
+    if flow and re.search(r"ETF|상장지수펀드", title, re.I):
+        target = re.search(r"(?<![\d.,])(\d[\d,.]*(?:조(?:\s*\d[\d,]*억)?|억))\s*원?", title)
+        if target:
+            expected = market_materiality.korean_amount_value(target[1])
+            for row in rows[:5]:
+                if (flow[0] in row and re.search(r"ETF|상장지수펀드", row, re.I)
+                        and expected and any(currency == "원" and market_materiality.korean_amount_value(amount) == expected
+                                             for amount, currency in re.findall(market_materiality.SOURCE_MONEY, row))):
+                    if fact := complete(row):
+                        return fact
     if re.search(r"자사주|자기주식", title) and "소각" in title and not re.search(r"전망|검토|촉구|철회|취소", title):
         def won_amounts(s):
             return {market_materiality.korean_amount_value(m[1]) for m in re.finditer(market_materiality.SOURCE_MONEY, s) if m[2] == "원"} - {""}
