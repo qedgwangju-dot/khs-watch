@@ -1581,9 +1581,9 @@
       "first_seen_kst": "2026-12-02T12:25:42+09:00"
     }
   },
-  "updated_at_kst": "2026-12-02T12:25:42+09:00",
-  "last_scan_count": 42,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-02T12:35:06+09:00",
+  "last_scan_count": 29,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1643,28 +1643,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-02T12:26:12+09:00",
+  "last_successful_delivery_kst": "2026-12-02T12:35:23+09:00",
   "telegram_message_ids": [
-    605
+    606,
+    607
   ],
-  "telegram_message_id": 605,
+  "telegram_message_id": 607,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      605
+      606,
+      607
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-02T12:26:12+09:00",
-    "alert_signature": "4d781a8753243b38fc87614f3fe45cdc4d4f40c100ab5ac1f91f71a81e8e4efc",
+    "confirmed_at_kst": "2026-12-02T12:35:23+09:00",
+    "alert_signature": "9c6295eb849c57ae89679ce7785f7c96a4384faf7d6fcd1dadeecb442d40a08e",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      605
+      606,
+      607
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2464,5 +2467,35 @@
         "source_url": "https://compute.exchange/blogs/how-the-gtc-dc-capacity-auction-works"
       }
     }
+  },
+  "kb_samsung_memory_20261201": {
+    "event_id": "kb-20261201-samsung-memory-supply-contract-detail-v1",
+    "report_date": "2026-12-01",
+    "source_url": "https://www.hankyung.com/article/2026120106136",
+    "official_context_url": "https://news.samsung.com/global/samsung-electronics-announces-third-quarter-2026-results",
+    "source_grade": "attributed_press_body_verified_not_bank_original_or_issuer_numeric_confirmation",
+    "inventory_days_upper_bound_exclusive": 10,
+    "inventory_population": "undisclosed",
+    "dram_demand_fulfillment_pct": [
+      50,
+      60
+    ],
+    "nand_demand_fulfillment_pct": [
+      60,
+      70
+    ],
+    "2027_dram_bit_supply_growth_max_pct": 20,
+    "2027_dram_bit_demand_growth_pct": 26,
+    "hbm_dram_capacity_share_pct_reported": 32,
+    "fab_build_years_old": 1.5,
+    "fab_build_years_new_min": 3,
+    "samsung_hbm_blended_asp_2027_yoy_forecast_pct": 150,
+    "same_spec_hbm4_signed_unit_price_yoy_pct": null,
+    "hbm4_price_stage": "analyst_reported_negotiation_completed",
+    "hbm4e_shipments_expected": "2027H2",
+    "lta_customers_reported": 10,
+    "lta_capacity_share_target_pct": 70,
+    "lta_capacity_share_signed_pct": null,
+    "scope": "dated_analyst_report_detail_supplement_not_new_price_hike_or_confirmed_contract"
   }
 }
