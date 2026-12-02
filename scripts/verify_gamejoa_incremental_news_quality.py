@@ -8710,7 +8710,8 @@ class LiveQualityRegressionTests(unittest.TestCase):
              "2028년 6월", "2029년 1월"),
         )
         proofs = {r["message_id"]: r for r in materiality.verified_event_aliases()
-                  if r.get("message_id") in {4968, 4990, 4991, 4994} and "receipt_source" not in r}
+                  if r["source_event_identity"].split(":")[2] in {"assembly_winddown", "license_claim"}
+                  and r.get("message_id") in {4968, 4990, 4991, 4994} and "receipt_source" not in r}
         for sent_id, repeated_id, body, old, new in cases:
             old_proof, new_proof = proofs[sent_id], proofs[repeated_id]
             def wrap(proof, text):
@@ -8735,6 +8736,53 @@ class LiveQualityRegressionTests(unittest.TestCase):
                 fresh, skipped = telegram.filter_previously_seen_alerts([right, changed], now, "live")
             self.assertEqual([v["source_body"] for v in fresh], [changed["source_body"]])
             self.assertEqual(len(skipped), 1)
+
+    def test_meeting_forecast_and_round_variants_across_sent_receipts(self):
+        cases = [
+            ("bok_core_outlook", "한은은 2일 물가상황 점검회의를 열었다. 12월 근원물가는 3% 안팎을 이어갈 것으로 전망했다.",
+             "3% 안팎", "3.5% 안팎"),
+            ("funding_round", "콴델라는 1억3000만유로(약 1915억원) 규모의 투자를 유치했다고 2일 밝혔다. "
+             "ALC캐피털, 피어군벤처스가 신규 투자자로 참여했다.", "1억3000만", "2억3000만"),
+        ]
+        for kind, body, token, replacement in cases:
+            left, right = sorted((p for p in materiality.verified_event_aliases()
+                                  if p["source_event_identity"].startswith(f"source_event:v2:{kind}:")),
+                                 key=lambda p: p["message_id"])
+            row = {**alert(right["source_title"], body, right["link"]), "published": right["source_published_kst"], "body_verified": True}
+            key = materiality.source_event_identity(row)
+            self.assertEqual(key, left["source_event_identity"])
+            self.assertEqual(key, right["source_event_identity"])
+            self.assertNotEqual(key, materiality.source_event_identity({**row, "body_verified": False}))
+            different = {**row, "source_body": body.replace(token, replacement)}
+            self.assertNotEqual(key, materiality.source_event_identity(different))
+            if kind == "bok_core_outlook":
+                self.assertEqual(key, telegram.macro_release_theme(row))
+                for title, text in (("11월 소비자물가 2.7% 상승", body), ("한은 근원물가 전망 상향", body),
+                                    (right["source_title"], body.replace("12월", "1월")),
+                                    (right["source_title"], body.replace("2일", "1일"))):
+                    self.assertNotEqual(key, materiality.bok_core_inflation_outlook_key(title, text, row["published"]))
+            else:
+                for title, text in ((right["source_title"]+"·별도 공급계약", body),
+                                    (right["source_title"], body.replace("ALC", "ABC")),
+                                    (right["source_title"], body.replace("2일", "1일"))):
+                    self.assertNotEqual(key, materiality.announced_funding_round_key(title, text, row["published"]))
+            history = {**left, "title": left["source_title"], "first_seen_kst": left["source_published_kst"],
+                       "last_seen_kst": left["source_published_kst"]}
+            history.pop("source_event_identity")
+            state = {"seen": {"previously_acknowledged": history}}
+            telegram.migrate_seen_verified_event_aliases(state)
+            now = dt.datetime.fromisoformat("2026-12-02T19:00:00+09:00")
+            with patch.object(telegram, "load_seen_state", return_value=state):
+                fresh, skipped = telegram.filter_previously_seen_alerts([row, different], now, "live")
+            self.assertEqual([r["source_body"] for r in fresh], [different["source_body"]])
+            self.assertEqual(len(skipped), 1)
+
+    def test_historical_investment_in_a_tribute_is_not_a_current_price_move(self):
+        title = "한국 증시 호평했던 투자자, 국내 기업과의 인연"
+        text = "어제 별세한 인물은 20여 년 전 국내 주식을 샀다. 2007년 당시 주가는 3% 뛰었다."
+        excluded = "historical_obituary_investments_without_current_market_change"
+        self.assertEqual(materiality.assess(title, text)["reason"], excluded)
+        self.assertNotEqual(materiality.assess(title, text + " 이날 회사 주가는 9% 하락했다.")["reason"], excluded)
 
     def test_showcase_and_retrospective_cannot_borrow_unrelated_numbers(self):
         title = "광주 국가AI데이터센터, 기업 기술개발·상용화 성과 견인"

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 148
+VERSION = 149
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3969,6 +3969,16 @@ def conflict_personal_account(title: str) -> bool:
 
 def publicity_without_business_change(title: str, body: str) -> str:
     lead = body[:2400]
+    if (re.search(r"인연|되돌아본|돌아본|회고|생전", title)
+            and re.search(r"별세|타계|세상을\s*떠", lead[:400])
+            and re.search(r"(?:\d{1,2}여?\s*년\s*전|생전|당시|과거)", lead[:500])
+            and not re.search(r"후임|선임|경영권|공시|거래\s*중단|투자의견\s*(?:상향|하향)", title)):
+        current = any(re.search(r"이날|당일|금일|오늘|장중|공시했", row)
+                      and re.search(r"(?:주가|주식|지분).{0,24}(?:%|취득|처분)|임명|선임|경영권\s*(?:이전|승계)", row)
+                      and not re.search(r"당시|\d{1,2}여?\s*년\s*전|과거|그해", row)
+                      for row in source_sentences(lead))
+        if not current:
+            return "historical_obituary_investments_without_current_market_change"
     if (re.search(r"케이크|디저트|시즌\s*메뉴|홀리데이\s*메뉴", title)
             and re.search(r"시장\s*공략|선보|라인업|미식|보는\s*재미|프로모션", title)
             and re.search(r"사전\s*예약|할인|연말|크리스마스|시즌\s*메뉴", lead[:1000])
@@ -4151,6 +4161,67 @@ def korea_cpi_release(title: str, body: str) -> dict:
     return {}
 
 
+def recent_source_dateline(published: str, reported_day: str) -> dt.date | None:
+    try:
+        day = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return None
+    return next((d for lag in range(3) if (d := day - dt.timedelta(days=lag)).day == int(reported_day)), None)
+
+
+def announced_funding_round_key(title: str, body: str, published: str) -> str:
+    name = re.match(r"^\s*([가-힣a-zA-Z0-9&.-]{2,25})\s*[,，]", title)
+    if not name or not re.search(r"투자\s*유치", title) or re.search(r"공급\s*계약|수주|계약\s*체결|추가\s*납입|철회|정정", title):
+        return ""
+    lead = body[:1500]
+    amount = re.search(re.escape(name[1]) + r"(?:은|는|이|가)\s*(\d[\d,. 조억만천백십]*?)\s*(달러|유로|위안)"
+                       r"(?:\s*\([^)]{1,40}\))?\s*규모(?:의)?\s*투자를\s*유치했", lead)
+    date = re.search(r"(?<!\d)([12]?\d|3[01])일\s*(?:회사에\s*따르면|밝혔다|발표했다)", lead)
+    if not amount or not date or not (amount_value := korean_amount_value(amount[1])):
+        return ""
+    event_date = recent_source_dateline(published, date[1])
+    if not event_date:
+        return ""
+    for row in source_sentences(lead):
+        if not re.search(r"신규\s*투자자로", row):
+            continue
+        names = {n.lower() + s.replace("캐피탈", "캐피털") for n, s in re.findall(
+            r"([가-힣a-zA-Z0-9&.-]{2,22}?)\s*(캐피털|캐피탈|벤처스|파트너스)", row.split("신규")[0])}
+        if len(names) >= 2:
+            terms = (name[1].lower(), str(event_date), amount_value, amount[2], *sorted(names))
+            return "source_event:v2:funding_round:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
+    return ""
+
+
+def bok_core_inflation_outlook_key(title: str, body: str, published: str) -> str:
+    if (not re.search(r"한은|한국은행", title) or "근원물가" not in title
+            or not re.search(r"전망|오름세|내다|이어갈|예상", title)
+            or re.search(r"수정|정정|상향|하향|기준금리|금리\s*(?:동결|인하|인상)", title)):
+        return ""
+    lead = body[:4400]
+    meeting = re.search(r"(?<!\d)([12]?\d|3[01])일[^.!?\n]{0,65}물가\s*상황\s*점검\s*회의", lead)
+    index = r"근원물가(?:\s*상승률)?[이가은는]?\s*"
+    rates = {format(Decimal(v).normalize(), "f") for v in re.findall(
+        index + r"(\d+(?:\.\d+)?)\s*%\s*(?:내외|안팎)", lead)}
+    # The reference month must occur with forward-looking language, not with a prior CPI print.
+    months = set()
+    for row in source_sentences(lead):
+        if re.search(r"이어갈|지속하겠|유지할|예상|내다봤|전망", row):
+            months.update(int(v) for v in re.findall(
+                r"(?<!\d)(1[0-2]|0?[1-9])월\s*(?:근원물가|소비자물가|상승률)", row))
+    if not meeting or len(rates) != 1 or len(months) != 1:
+        return ""
+    meeting_date = recent_source_dateline(published, meeting[1])
+    if not meeting_date:
+        return ""
+    month = months.pop()
+    if month not in (meeting_date.month, meeting_date.month % 12 + 1):
+        return ""
+    year = meeting_date.year + (month < meeting_date.month)
+    facts = f"BOK|{meeting_date}|{year}-{month:02d}|core_cpi_outlook|about|{rates.pop()}"
+    return "source_event:v2:bok_core_outlook:" + hashlib.sha256(facts.encode()).hexdigest()
+
+
 def assembly_winddown_key(title: str, body: str) -> str:
     if not re.search(r"생산\s*(?:중단|종료)|공장\s*폐쇄|end production|plant closure", title, re.I):
         return ""
@@ -4201,6 +4272,10 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
         return ""
     lead = source_reported_body(body)[:2400]
+    if key := bok_core_inflation_outlook_key(title, lead, published):
+        return key
+    if key := announced_funding_round_key(title, lead, published):
+        return key
     if key := licensing_milestone_key(title, lead):
         return key
     if key := assembly_winddown_key(title, lead):
