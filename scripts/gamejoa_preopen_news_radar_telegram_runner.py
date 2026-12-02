@@ -547,7 +547,7 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
         published = parse_seen_time(proof.get("source_published_kst"))
         if not (
             (identity.startswith("source_event:v1:us:equity_close:")
-             or re.fullmatch(r"source_event:v2:(?:fsc_market_stability_renewal|korea_monthly_cpi):[0-9a-f]{64}", identity)
+             or re.fullmatch(r"source_event:v2:(?:fsc_market_stability_renewal|korea_monthly_cpi|license_claim|assembly_winddown):[0-9a-f]{64}", identity)
              or re.fullmatch(r"source_event:v2:(?:license|odd_lot_rule|merger_agreement|broker_earnings|commercial_order|commercial_delivery|named_supply_order|dated_public_supply_package|scoped_anonymous_order|construction_order|regulatory_package|industrial_product_milestone|legislative_action|industrial_development_mou|capacity_supply_contract|industrial_adoption|site_development_mou|project_safety_assessment|conditional_remittance|listing_suspension_ruling|capital_participation|research_award|analyst_target|industrial_route_study|conditional_index_outlook|intraday_equity|cumulative_foreign_sales|macro_model_report|issuer_quarterly_earnings):[0-9a-f]{64}", identity)) and published
             and re.fullmatch(r"[0-9a-f]{64}", str(proof.get("source_body_sha256") or ""))
             and (not proof.get('source_body_digest') or re.fullmatch(r'[0-9a-f]{64}', str(proof['source_body_digest'])))

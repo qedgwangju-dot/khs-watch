@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 147
+VERSION = 148
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3968,6 +3968,25 @@ def conflict_personal_account(title: str) -> bool:
 
 
 def publicity_without_business_change(title: str, body: str) -> str:
+    lead = body[:2400]
+    if (re.search(r"케이크|디저트|시즌\s*메뉴|홀리데이\s*메뉴", title)
+            and re.search(r"시장\s*공략|선보|라인업|미식|보는\s*재미|프로모션", title)
+            and re.search(r"사전\s*예약|할인|연말|크리스마스|시즌\s*메뉴", lead[:1000])
+            and not re.search(r"공시|이익\s*전망|리콜|영업정지|공급\s*계약|분기\s*실적|가이던스", title)
+            and not re.search(r"(?:올해|이번)\s*(?:[1-4]분기|분기).{0,32}(?:영업이익|연결\s*매출).{0,30}억\s*원", lead[:800])):
+        return "seasonal_menu_promotion_without_current_issuer_change"
+    if re.search(r"별세|부고|추모|obituary|dies at|passes away", title, re.I):
+        retired = re.search(r"명예회장|전직|은퇴한|물러난|former (?:chief|CEO|chair)|chairman emeritus", lead[:600], re.I)
+        change = re.search(r"(?:신임|후임|임시|대행).{0,28}(?:선임|임명|취임)|경영권.{0,20}(?:승계|이전|분쟁).{0,12}(?:공시|확정|개시)|"
+                           r"(?:주가|주식).{0,28}\d+(?:\.\d+)?\s*%.{0,12}(?:급락|하락|급등|상승)|appointed (?:an? )?(?:interim |new )?(?:CEO|chief executive)", lead[:800], re.I)
+        if retired and not change:
+            return "retired_leader_obituary_without_current_market_change"
+    if (re.search(r"성과|우수사례|성과보고회|사례발표회|showcase", title, re.I)
+            and re.search(r"성과\s*(?:보고회|공유회|발표회)|우수\s*사례.{0,24}(?:소개|공유)|showcase of", lead[:900], re.I)
+            and not re.search(r"(?:공급|납품|구매|수주|투자)\s*계약.{0,18}(?:체결했|체결했다|서명했|공시했)|"
+                              r"(?:예산|투자금).{0,16}(?:배정했|집행했|확정했)|"
+                              r"(?:영업이익|분기\s*매출).{0,22}(?:증가했|감소했|기록했)", lead[:1100])):
+        return "project_showcase_without_new_market_commitment"
     if re.search(r"공시|수주|본계약|실적\s*(?:발표|상향)|가이던스|지분\s*취득|리콜|경영권", title):
         return ""
     lead = body[:2400]
@@ -4132,11 +4151,60 @@ def korea_cpi_release(title: str, body: str) -> dict:
     return {}
 
 
+def assembly_winddown_key(title: str, body: str) -> str:
+    if not re.search(r"생산\s*(?:중단|종료)|공장\s*폐쇄|end production|plant closure", title, re.I):
+        return ""
+    if re.search(r"실제|완료|재개|철회|연기|앞당|반발|보상|감원|주가|손상차손|규모\s*확정|expects?|delay|resum|charge|layoff", title, re.I):
+        return ""
+    brands = (("ford", r"포드|\bFord\b"), ("volkswagen", r"폭스바겐|Volkswagen"),
+              ("gm", r"제너럴모터스|\bGM\b|General Motors"), ("hyundai", r"현대차|현대자동차|Hyundai"))
+    sites = (("cologne", r"쾰른|Cologne|Köln"), ("saarlouis", r"자를루이|Saarlouis"),
+             ("wolfsburg", r"볼프스부르크|Wolfsburg"), ("ulsan", r"울산|Ulsan"))
+    for sentence in source_sentences(body)[:8]:
+        if (not re.search(r"자동차|완성차|vehicle assembly|vehicle production", sentence, re.I)
+                or not re.search(r"생산.{0,25}중단|공장.{0,15}폐쇄|end production|cease production", sentence, re.I)
+                or not re.search(r"계획.{0,12}밝|결정했|발표했|announc|confirmed", sentence, re.I)):
+            continue
+        date = re.search(r"(20\d{2})년\s*(1[0-2]|0?[1-9])월", sentence)
+        issuer = next((key for key, rx in brands if re.search(rx, title, re.I) and re.search(rx, sentence, re.I)), "")
+        site = next((key for key, rx in sites if re.search(rx, sentence, re.I)), "")
+        if date and issuer and site:
+            terms = (issuer, site, "vehicle_assembly", f"{date[1]}-{int(date[2]):02d}", "announced_plan")
+            return "source_event:v2:assembly_winddown:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
+    return ""
+
+
+def licensing_milestone_key(title: str, body: str) -> str:
+    """Identify a cumulative license claim in contract currency, not at a changing FX rate."""
+    if not re.search(r"누적\s*(?:기술료|마일스톤|로열티)", title) or re.search(
+            r"입금|수령|수취|정산|환수|해지|변경|정정|별도\s*계약", title):
+        return ""
+    lead = body[:2200]
+    issuer = re.search(r"([가-힣A-Za-z]{2,15}?)(테라퓨틱스|바이오사이언스|바이오텍|제약)(?:는|은|이|가)\s", lead)
+    partner = re.search(r"([가-힣A-Za-z]{2,18}(?:제약|파마|바이오텍))(?:과|와)\s*체결한", lead)
+    product = re.search(r"(?:국내\s*제품명\s*['‘]?|신약\s*['‘])([가-힣A-Za-z0-9-]{2,24})", lead)
+    territory = re.search(r"(중화권|북미|유럽|일본|동남아)\s*기술\s*(?:수출|이전)\s*계약", lead)
+    balance = re.search(r"누적\s*(?:기술료|마일스톤|로열티)(?:가|는|를)?\s*(?:총\s*)?(?:약\s*)?(\d[\d,.\s조억만천백십]*?)\s*(달러|유로|위안)", lead)
+    if not all((issuer, partner, product, territory, balance)) or issuer[1] not in title:
+        return ""
+    if not re.search(r"추가\s*마일스톤.{0,8}청구|추가\s*청구", lead):
+        return ""
+    amount = korean_amount_value(balance[1])
+    if not amount:
+        return ""
+    terms = (issuer[1]+issuer[2], partner[1], product[1], territory[1], amount, balance[2], "claimed")
+    return "source_event:v2:license_claim:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
+
+
 def verified_packet_event_key(title: str, body: str, published: str) -> str:
     day = published[:10]
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
         return ""
     lead = source_reported_body(body)[:2400]
+    if key := licensing_milestone_key(title, lead):
+        return key
+    if key := assembly_winddown_key(title, lead):
+        return key
     if ("물가" in title or "CPI" in title.upper()) and (release := korea_cpi_release(title, body)):
         return release["key"]
     if "프로그램" in title and (renewal := market_stability_renewal_key(title, lead, day)):

@@ -5756,6 +5756,29 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    tender = re.search(r"(?:(\d+)\s*차\s*)?공개\s*매수", title)
+    if tender:
+        stage = re.compile(rf"{tender[1]}\s*차\s*공개\s*매수" if tender[1] else r"공개\s*매수")
+        transaction = next((complete(row) for row in rows[:9] if stage.search(row)
+                            and re.search(r"\d[\d.,억만천\s]{0,15}주", row)
+                            and re.search(r"확보했다|매수했다|취득했다", row) and complete(row)), "")
+        stake = next((complete(row) for row in rows[:12] if re.search(r"이번\s*공개\s*매수", row)
+                      and re.search(r"지분율.{0,20}\d+(?:\.\d+)?%에서\s*\d+(?:\.\d+)?%", row)
+                      and complete(row)), "")
+        if transaction:
+            return complete(f"{transaction} {stake}".strip()) or transaction
+
+    flow = re.search(r"순매수|순매도|순유입|순유출", title)
+    if flow and re.search(r"ETF|상장지수펀드", title, re.I):
+        target = re.search(r"(?<![\d.,])(\d[\d,.]*(?:조(?:\s*\d[\d,]*억)?|억))\s*원?", title)
+        if target:
+            expected = market_materiality.korean_amount_value(target[1])
+            for row in rows[:5]:
+                if (flow[0] in row and re.search(r"ETF|상장지수펀드", row, re.I)
+                        and expected and any(currency == "원" and market_materiality.korean_amount_value(amount) == expected
+                                             for amount, currency in re.findall(market_materiality.SOURCE_MONEY, row))):
+                    if fact := complete(row):
+                        return fact
     if re.search(r"자사주|자기주식", title) and "소각" in title and not re.search(r"전망|검토|촉구|철회|취소", title):
         def won_amounts(s):
             return {market_materiality.korean_amount_value(m[1]) for m in re.finditer(market_materiality.SOURCE_MONEY, s) if m[2] == "원"} - {""}
@@ -6039,6 +6062,10 @@ def insider_purchase_signal(text: str) -> bool:
 
 
 def insider_purchase_fact(title: str, sentences: list[str]) -> str:
+    if re.search(r"공개\s*매수", title):
+        # Tender disclosures have separate offer, acceptance and ownership figures.
+        # Never splice their attribution into an on-market insider purchase.
+        return ""
     title_text = clean_article_summary_text(title)
     if not re.search(r"(?:매수|매입|취득)", title_text):
         return ""

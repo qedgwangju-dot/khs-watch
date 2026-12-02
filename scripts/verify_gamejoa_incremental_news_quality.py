@@ -8686,6 +8686,76 @@ class ConcreteLiveSelectionRegressions(unittest.TestCase):
 
 
 class LiveQualityRegressionTests(unittest.TestCase):
+    def test_seasonal_promotion_does_not_reuse_last_year_sales(self):
+        title = "연말 케이크 시장 공략"
+        body = "업체가 크리스마스 케이크 사전예약 할인에 나섰다. 지난해에는 이틀간 역대 최대 판매량을 기록했다."
+        self.assertEqual(materiality.assess(title, body)["reason"], "seasonal_menu_promotion_without_current_issuer_change")
+        self.assertNotEqual(materiality.assess(title + " 중 리콜 공시", body)["reason"], "seasonal_menu_promotion_without_current_issuer_change")
+
+    def test_tender_is_not_spliced_into_an_insider_market_purchase(self):
+        title = "김동선, 한화M&S 2차 공개매수 205만주 매수…지분율 35%로 상승"
+        current = "김동선 사장이 2차 공개매수를 통해 보통주 약 205만주를 추가 확보했다."
+        stake = "이번 공개매수로 김 사장의 개인 보통주 지분율은 33.01%에서 35.43%로 높아졌다."
+        body = current + " " + stake + " 앞서 1차 공개매수를 통해 2297만주를 취득했다."
+        row = alert(title, body, "https://www.yna.co.kr/view/test")
+        self.assertEqual(radar.verified_alert_core(row, title), current + " " + stake)
+        self.assertFalse(radar.insider_purchase_fact(title, [current, stake]))
+
+    def test_cross_publisher_stages_from_december_receipts(self):
+        cases = (
+            (4990, 4991, "온코닉테라퓨틱스는 국산 신약 ‘자큐보’의 품목허가로 추가 마일스톤을 청구했다. "
+             "리브존제약과 체결한 중화권 기술수출 계약의 누적 기술료가 3450만달러로 늘었다.",
+             "3450만달러", "3950만달러"),
+            (4968, 4994, "포드는 독일 쾰른 공장의 자동차 생산을 2028년 6월까지 중단할 계획이라고 밝혔다.",
+             "2028년 6월", "2029년 1월"),
+        )
+        proofs = {r["message_id"]: r for r in materiality.verified_event_aliases()
+                  if r.get("message_id") in {4968, 4990, 4991, 4994} and "receipt_source" not in r}
+        for sent_id, repeated_id, body, old, new in cases:
+            old_proof, new_proof = proofs[sent_id], proofs[repeated_id]
+            def wrap(proof, text):
+                row = alert(proof["source_title"], text, proof["link"])
+                row.update(published=proof["source_published_kst"], body_verified=True)
+                return row
+            left, right = wrap(old_proof, body), wrap(new_proof, body)
+            identity = materiality.source_event_identity(right)
+            self.assertTrue(identity)
+            self.assertEqual(materiality.source_event_identity(left), identity)
+            self.assertEqual(identity, old_proof["source_event_identity"])
+            changed = wrap(new_proof, body.replace(old, new))
+            self.assertNotEqual(materiality.source_event_identity(changed), identity)
+            self.assertNotEqual(materiality.source_event_identity({**right, "body_verified": False}), identity)
+            first = {**old_proof, "title": old_proof["source_title"], "telegram_core_fact": body,
+                     "first_seen_kst": "2026-12-02T12:00:00+09:00", "last_seen_kst": "2026-12-02T12:00:00+09:00"}
+            first.pop("source_event_identity")
+            state = {"seen": {"old_sent_record": first}}
+            telegram.migrate_seen_verified_event_aliases(state)
+            now = dt.datetime.fromisoformat("2026-12-02T13:00:00+09:00")
+            with patch.object(telegram, "load_seen_state", return_value=state):
+                fresh, skipped = telegram.filter_previously_seen_alerts([right, changed], now, "live")
+            self.assertEqual([v["source_body"] for v in fresh], [changed["source_body"]])
+            self.assertEqual(len(skipped), 1)
+
+    def test_showcase_and_retrospective_cannot_borrow_unrelated_numbers(self):
+        title = "광주 국가AI데이터센터, 기업 기술개발·상용화 성과 견인"
+        body = "사업단은 사업 성과보고회를 개최했다. GPU를 이용한 우수사례 5건을 소개했다. 정확도는 98.2%였다."
+        self.assertEqual(materiality.assess(title, body)["reason"], "project_showcase_without_new_market_commitment")
+        self.assertNotEqual(materiality.assess(title+"·신규 계약", body+" 센터는 800억원 규모 공급계약을 체결했다.")["reason"],
+                            "project_showcase_without_new_market_commitment")
+        bio = "명예회장이 별세했다. 생전에 보험사를 인수했다. 1965년 이후 누적 수익률은 600만%였다."
+        self.assertEqual(materiality.assess("버크셔 명예회장 별세", bio)["reason"], "retired_leader_obituary_without_current_market_change")
+        self.assertNotEqual(materiality.assess("버크셔 명예회장 별세", bio+" 이사회는 신임 CEO를 선임했다.")["reason"],
+                            "retired_leader_obituary_without_current_market_change")
+
+    def test_etf_core_must_use_headline_flow_not_previous_month_comparison(self):
+        title = "한 달 새 49% 급락했지만…서학개미, 美 반도체 3배 ETF 4.2조 순매수"
+        current = "국내 투자자들이 11월 미국 반도체 ETF를 약 4조2000억원 순매수했다."
+        prior = "해당 ETF가 떨어진 7월에도 국내 투자자는 35억7569만달러를 순매수했다."
+        row = alert(title, current + " " + prior, "https://www.etnews.com/20261202000292")
+        self.assertEqual(radar.verified_alert_core(row, title), current)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      radar.source_core_fact_errors({**row, "telegram_core_fact": prior}))
+
     def test_legacy_korean_delivery_timestamp_parses_in_kst(self):
         parsed = telegram.parse_seen_time("2026년 10월 31일 토요일 오후 7:08:56")
         self.assertEqual(parsed, dt.datetime(2026, 10, 31, 19, 8, 56, tzinfo=dt.timezone(dt.timedelta(hours=9))))
