@@ -1914,6 +1914,15 @@ def collect_sec_filings(now: dt.datetime) -> tuple[list[dict], list[str]]:
 
 
 def classify_item(item: dict) -> dict | None:
+    release_title = str(item.get("original_title") or item.get("title") or "")
+    if (item.get("source") == "Federal Register presidential documents"
+            and re.search(r"determination on eligibility of .+ to receive defense (?:articles|services)", release_title, re.I)
+            and re.search(r"Arms Export Control Act", release_title, re.I)
+            and not (item.get("body_verified") and item.get("source_body") and item.get("policy_event_key")
+                     and item.get("policy_plain_summary") and item.get("policy_timeline"))):
+        # A statute in the citation does not establish a change to semiconductor export rules.
+        print("policy_eligibility_notice_held reason=no_source_verified_subject_and_timeline")
+        return None
     fcc_upper_c_band_auction115_profile = {}
     if is_fcc_upper_c_band_auction115_procedures_notice(item):
         fcc_upper_c_band_auction115_profile = enrich_fcc_upper_c_band_auction115_procedures_notice(item)

@@ -23,6 +23,16 @@ def record(title=TITLE, url=URL, content=None):
 
 
 class TestAdvisory(unittest.TestCase):
+    def test_mixed_live_bundle_does_not_turn_a_statute_name_into_a_chip_restriction(self):
+        from scripts import khs_policy_watch as watch
+        self.assertIsNone(watch.classify_item({
+            "source": "Federal Register presidential documents",
+            "title": "Presidential Determination on Eligibility of the Syrian Arab Republic To Receive Defense Articles and Defense Services Under the Foreign Assistance Act of 1961 and the Arms Export Control Act",
+            "summary": "Presidential Document; 2026-24499.",
+            "document_type": "Presidential Document",
+            "link": "https://www.federalregister.gov/d/2026-24499",
+        }))
+
     def test_scoped_release(self):
         row, = a.parse_feed(record(), NOW)
         self.assertEqual(len(row["state_business_details"]), 6)
