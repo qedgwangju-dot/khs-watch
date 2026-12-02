@@ -4530,12 +4530,12 @@
     "daily_delivery_date_kst": "2026-11-30"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-01",
-    "at_kst": "2026-12-01T20:10:07+09:00",
+    "date_kst": "2026-12-03",
+    "at_kst": "2026-12-03T02:48:41+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      688
+      693
     ],
-    "reason": "official_source_date_or_field_validation_withheld"
+    "reason": "workflow_step_failed"
   }
 }
