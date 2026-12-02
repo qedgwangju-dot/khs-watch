@@ -13,7 +13,7 @@
     "google_news_rate_limit_429": 0,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 88,
+    "raw_items": 80,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": false
@@ -283,16 +283,6 @@
       "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOclR2UjhDeEFNbmxxSTRfNjZOMjVNS2dBWmVIYlNqYlZtZ0owVWFZOE15MHJJaVdnRTk4NmYyMk1USGRKalRjNWdHX1Jmam9MMDVvdXowbFVnRnpoMWg2ck1OZkR4RERXM2taN2hLZ2l2cDlGVWMyeHRpUVZMMTBQQXhiYWZPM1NGZ3NvV0lHbndMX3ZXeVMyNUI4ZEZEX2FzdTA1M1NGVW1lNVlrVnhsanAweFhEU1lJakhZYWZrc1dsYzNIdnVVblQ2dDhaSURqckE?oc=5",
       "vendor": "OpenAI"
     },
-    "8a5622a3ce6323a967c86961": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T22:20:41.912482+00:00",
-      "published_at": "2026-10-28T21:38:37+00:00",
-      "severity": 2,
-      "source": "Snyk",
-      "title": "PHP2Shell: Prepare for the Next Vulnerability - Snyk",
-      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9ObGtCeVJWdHM1T1Z0WlNuNHc4T1p2Nlhka0c1R0hhRm9NbUN0d3lwNFEtREUtalEyWFdrTmpTMDY0ZjZ5M2k3T1hKSzhNUHFfQnhQOXpwMFR3ZXB4UGFCLW1JcHoxNC02LWp5QzNzRDRBVTg?oc=5",
-      "vendor": "PHP 재단"
-    },
     "8f575c8e7f69e76f2891c9ff": {
       "category": "AI 연구기관 내부자 도청·접근통제 사건",
       "first_seen_at": "2026-11-06T22:49:11.398174+00:00",
@@ -502,5 +492,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-03T07:18:04+09:00"
+  "updated_at_kst": "2026-12-03T07:43:33+09:00"
 }
