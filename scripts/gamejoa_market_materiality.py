@@ -4199,14 +4199,15 @@ def recent_source_dateline(published: str, reported_day: str) -> dt.date | None:
 
 
 def announced_funding_round_key(title: str, body: str, published: str) -> str:
-    name = re.search(r"(?:^\s*|…\s*|\.\.\.\s*)([가-힣a-zA-Z0-9&.-]{2,25})\s*[,，]", title)
-    if not name or not re.search(r"투자\s*유치", title) or re.search(r"공급\s*계약|수주|계약\s*체결|추가\s*납입|철회|정정", title):
+    if not re.search(r"투자\s*유치|자금\s*조달", title) or re.search(r"공급\s*계약|수주|계약\s*체결|추가\s*납입|철회|정정", title):
         return ""
     lead = body[:1500]
-    amount = re.search(re.escape(name[1]) + r"(?:은|는|이|가)\s*(\d[\d,. 조억만천백십]*?)\s*(달러|유로|위안)"
-                       r"(?:\s*\([^)]{1,40}\))?\s*규모(?:의)?\s*(?:신규\s*)?투자를\s*유치했", lead)
+    amount = next((m for m in re.finditer(r"(?<![가-힣a-zA-Z0-9&.-])(?P<issuer>[가-힣a-zA-Z0-9&.-]{2,25}?)(?:은|는|이|가)\s*(?:미화\s*)?"
+                       r"(?P<amount>\d[\d,. 조억만천백십]*?)\s*(?P<currency>달러|유로|위안)(?:\s*\([^)]{1,40}\))?\s*규모(?:의)?\s*"
+                       r"(?:신규\s*)?투자를\s*유치했", lead)
+                   if re.search(r"(?<![가-힣a-zA-Z0-9])" + re.escape(m["issuer"]) + r"(?=$|[^가-힣a-zA-Z0-9]|[은는이가의](?:\s|$))", title)), None)
     date = re.search(r"(?<!\d)([12]?\d|3[01])일\s*(?:회사에\s*따르면|밝혔다|발표했다)", lead)
-    if not amount or not date or not (amount_value := korean_amount_value(amount[1])):
+    if not amount or not date or not (amount_value := korean_amount_value(amount["amount"])):
         return ""
     event_date = recent_source_dateline(published, date[1])
     if not event_date:
@@ -4217,7 +4218,7 @@ def announced_funding_round_key(title: str, body: str, published: str) -> str:
         names = {n.lower() + s.replace("캐피탈", "캐피털") for n, s in re.findall(
             r"([가-힣a-zA-Z0-9&.-]{2,22}?)\s*(캐피털|캐피탈|벤처스|파트너스)", row.split("신규")[0])}
         if len(names) >= 2:
-            terms = (name[1].lower(), str(event_date), amount_value, amount[2], *sorted(names))
+            terms = (amount["issuer"].lower(), str(event_date), amount_value, amount["currency"], *sorted(names))
             return "source_event:v2:funding_round:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
     return ""
 

@@ -8811,6 +8811,9 @@ class LiveQualityRegressionTests(unittest.TestCase):
         key = materiality.announced_funding_round_key(rival["source_title"], body, rival["source_published_kst"])
         self.assertEqual(key, rounds[4994]["source_event_identity"])
         self.assertEqual(key, rival["source_event_identity"])
+        for title in ("양산 경쟁 격화 속 콴델라 신규 투자 유치", "콴델라의 자금 조달"):
+            self.assertEqual(key, materiality.announced_funding_round_key(title,body,rival["source_published_kst"]))
+        self.assertFalse(materiality.announced_funding_round_key("다른회사 투자 유치",body,rival["source_published_kst"]))
         proofs = {p["message_id"]: p for p in materiality.verified_event_aliases() if ":overseas_abs_issue:" in p["source_event_identity"]}
         left, right = proofs[5012], proofs[5017]
         body = ("우리카드는 2일 미화 4억5000만 달러 규모의 해외 ABS 발행을 완료했다고 밝혔다. "
