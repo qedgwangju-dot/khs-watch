@@ -216,20 +216,6 @@
     }
   },
   "history_cache": {
-    "45608444619:1": {
-      "checked_at_kst": "2026-11-25T21:27:02+09:00",
-      "completed": "2026-11-25T11:54:30+00:00",
-      "fingerprint": "37bc8ff3d16196eaba0e60d9f2ccca8402c3fc2de39f7b34232e7e2db2eabd79",
-      "outcome": "attempted",
-      "saved": true,
-      "sent_success": true,
-      "started": "2026-11-25T11:54:30+00:00"
-    },
-    "45609980320:1": {
-      "checked_at_kst": "2026-11-25T21:27:02+09:00",
-      "fingerprint": "eb5452bf6a8d4257e8b5c7624fc390a9a5d0e65c674c251297c48c217a096a1b",
-      "outcome": "no_send"
-    },
     "45613538160:1": {
       "checked_at_kst": "2026-11-25T22:09:13+09:00",
       "completed": "2026-11-25T12:27:03+00:00",
@@ -3266,6 +3252,16 @@
     "46897844045:1": {
       "checked_at_kst": "2026-12-02T23:33:42+09:00",
       "fingerprint": "4c167f9fd7c3c7cb961a6bdf2d032c9cdaf4dc6a321975676830f6164800f232",
+      "outcome": "no_send"
+    },
+    "46903537708:1": {
+      "checked_at_kst": "2026-12-03T00:19:05+09:00",
+      "fingerprint": "27d64da8f95ace01706f620028be7d82a9688a7a906f149394252d8e16597de3",
+      "outcome": "no_send"
+    },
+    "46908856227:1": {
+      "checked_at_kst": "2026-12-03T00:19:04+09:00",
+      "fingerprint": "a69497e1a36fb39fd7971ebb27d123cf1b39b6cb1d2259c2f07f0d7d047ff1bb",
       "outcome": "no_send"
     }
   },
