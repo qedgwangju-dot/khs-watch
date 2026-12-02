@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-01T21:26:29+09:00",
+  "updated_at_kst": "2026-12-02T20:19:58+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -255,8 +255,8 @@
   ],
   "last_fx_bucket": "unknown",
   "last_fx": {
-    "latest_rate": 1330.89,
-    "latest_date": "2026-11-30",
+    "latest_rate": 1327.45,
+    "latest_date": "2026-12-01",
     "latest_source": "ECB/Frankfurter",
     "q2_avg": null,
     "q3_avg": null,
@@ -265,7 +265,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 15,
+  "last_scan_items": 13,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
@@ -274,10 +274,13 @@
   "seen_fact_keys": [
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
-  "news_source_status": "complete",
-  "news_source_errors": [],
+  "news_source_status": "partial",
+  "news_source_errors": [
+    "ko:HTTPError",
+    "ko:HTTPError"
+  ],
   "news_queries_attempted": 10,
-  "news_queries_successful": 10,
+  "news_queries_successful": 8,
   "mlcc_report_health": {
     "status": "already_checkpointed"
   },
