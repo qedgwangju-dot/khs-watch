@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 144
+VERSION = 145
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3971,6 +3971,25 @@ def publicity_without_business_change(title: str, body: str) -> str:
     if re.search(r"공시|수주|본계약|실적\s*(?:발표|상향)|가이던스|지분\s*취득|리콜|경영권", title):
         return ""
     lead = body[:2400]
+    # Figures describing a TV guest, award recipient or eligibility threshold
+    # are not a new financial action by the entity in the headline.
+    if (not ENTERTAINMENT_MARKET_EVENT.search(title)
+            and re.search(r"\d{1,2}시(?:\s*\d{1,2}분)?\s*(?:방송|방영)(?:하는|되는|될|한다)", lead)
+            and re.search(r"만난다|찾아간다|출연한다|이야기를\s*(?:듣|나눈)|일상을\s*공개", lead)):
+        return "broadcast_preview_not_issuer_results"
+    if (re.search(r"(?:리더십|공로|경영인|기업인|브랜드)\s*(?:상|대상|어워드)?\s*수상", title)
+            and re.search(r"공로를\s*인정|기여한\s*공로|수상\s*(?:소감|영예)", lead)
+            and not re.search(r"(?:지원금|보조금|투자|예산|시설).{0,24}(?:확정|배정|집행|착공)|공급\s*계약", title)):
+        return "ceremonial_recognition_not_new_investment"
+    if ("인사청문" in title and "조례" in title and re.search(r"도의회|시의회|군의회|산하.{0,10}기관장", title)
+            and re.search(r"(?:예산|정원)\s*[\d,.]+\s*(?:억\s*원|명)\s*(?:이상|미만|이하).{0,80}인사청문\s*대상", lead)
+            and not re.search(r"(?:예산|보조금|사업비|출자금).{0,25}(?:증액|삭감|편성|집행|확정)", title)):
+        return "appointment_eligibility_not_budget_change"
+    if ("완판" in title and re.search(r"초도\s*물량|출시.{0,12}한\s*달", lead)
+            and re.search(r"\d[\d,.]*\s*[천만]?\s*(?:봉지|봉|팩|병|캔)(?:\s|이|가|을|를|씩|의|$)", lead)
+            and not re.search(r"(?:연결|전사|분기|부문|사업부|전체|연간).{0,16}매출|영업이익|가이던스|"
+                              r"매출.{0,12}(?:차지|기여도)|설비투자|증설|공급\s*계약|수출\s*계약", lead)):
+        return "initial_retail_sellout_without_issuer_impact"
     if (re.search(r"빌딩|건물", title) and re.search(r"재테크|시세차익", title)
             and re.search(r"아이돌|걸그룹|소녀시대|가수|배우|연예인|보이그룹", lead)
             and re.search(r"매입|매수|매각", lead) and not re.search(r"법인\s*공시|리츠|회사가\s*취득", title)):
