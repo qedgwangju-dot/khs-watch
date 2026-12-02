@@ -2419,6 +2419,75 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
         with patch.object(w,"_export_pv_read",side_effect=TimeoutError()):
             self.assertEqual(w._gpu_rental_supplement({}, {}, now),({},""))
 
+    def test_kb_dec1_report_family_is_one_event_not_future_revision(self):
+        for title in (
+            "“삼성전자, 내년 메모리 공급 부족 심화…HBM 가격 150% 인상” - 매일경제",
+            '"HBM 가격 150% 올린다"…삼성전자, 실적·주주환원 쌍끌이 기대 - 한국경제',
+            "KB證 “삼성전자, 2027년 메모리 공급 부족은 심화될 것…HBM 가격 150% 인상” - Chosunbiz",
+            "記憶體庫存跌破10天　2027供應短缺加劇、三星HBM傳漲150%",
+        ):
+            row = {"title":title,"published_kst":"2026-12-02T11:00:00+09:00"}
+            self.assertTrue(w._is_kb_dec1_story(row),title)
+            self.assertFalse(w._is_kb_dec1_story(dict(row,published_kst="2026-12-20")))
+        self.assertTrue(w._is_kb_dec1_story({"link":w.KB_DEC1_ORIGINAL}))
+        self.assertFalse(w._is_kb_dec1_story({"title":"KB증권 삼성전자 HBM 가격 150% 전망 하향 정정","published_kst":"2026-12-02"}))
+        self.assertFalse(w._is_kb_dec1_story({"link":"https://www.digitimes.com.tw/tech/dt/n/shwnws.asp?id=776692"}))
+
+    def test_kb_dec1_body_gate_and_preserved_ack_state(self):
+        import datetime as dt
+        import json
+        body = ("2026.12.01 KB증권 김동원 삼성전자 메모리 재고 10일 미만. D램 50~60%, 낸드 60~70%. "
+                "전체 D램 생산능력의 32%. 신규 팹 건설 1.5년에서 3년 이상. "
+                "2027년 비트 공급 최대 20%, 수요 26%. HBM4 가격 협상을 이미 완료했다. "
+                "HBM 가격 150% 인상 전망. 내년 하반기 HBM4E 출하. 주요 고객 10개사 LTA 체결, 생산능력 70% 목표. "
+                "2028~2029년 HBM 탑재량 증가 예상. " + "세부 수급 분석 설명. "*20)
+        self.assertTrue(w._kb_dec1_body_verified(body))
+        self.assertFalse(w._kb_dec1_body_verified(body.replace("50~60%","30~40%")))
+        self.assertFalse(w._kb_dec1_body_verified("HBM 가격 150% 인상"))
+        official = "Samsung HBM4 2027 demand exceeds supply, multi-year contracts"
+        self.assertTrue(w._kb_dec1_official_verified(official))
+        def reader(url):
+            if url == w.KB_DEC1_ORIGINAL: raise TimeoutError()
+            if url == w.KB_DEC1_SOURCES[0]: return body
+            if url == w.KB_DEC1_OFFICIAL_URLS[0]: return official
+            return ""
+        source, org, outcomes = w._kb_dec1_probe(reader)
+        self.assertEqual(source,w.KB_DEC1_SOURCES[0])
+        self.assertEqual(org,w.KB_DEC1_OFFICIAL_URLS[0])
+        self.assertIn("access_error:TimeoutError",outcomes[0][2])
+        previous={"seen":{"old":{"title":"keep"}},"delivery_receipt":{"status":"confirmed","recipient_verified":True,"message_ids":[596]},
+                  "hbm_market_pricing":{"blended_asp_yoy_pct":121}}
+        now=dt.datetime(2026,12,2,12,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=previous), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"), \
+                 patch.object(w,"_kb_dec1_probe",return_value=("","",outcomes)):
+                self.assertFalse(w._stage_kb_dec1(["RSS failed"],now))
+                self.assertFalse(w.PENDING_PATH.exists())
+            with patch.object(w,"load_state",return_value=previous), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"), \
+                 patch.object(w,"_kb_dec1_probe",return_value=(source,org,outcomes)):
+                self.assertTrue(w._stage_kb_dec1(["RSS failed"],now))
+                staged=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(staged["seen"],previous["seen"])
+                self.assertEqual(staged["delivery_receipt"],previous["delivery_receipt"])
+                self.assertEqual(staged["hbm_market_pricing"],previous["hbm_market_pricing"])
+                report=staged[w.KB_DEC1_STATE_KEY]
+                self.assertEqual(report["samsung_hbm_blended_asp_2027_yoy_forecast_pct"],150)
+                self.assertIsNone(report["same_spec_hbm4_signed_unit_price_yoy_pct"])
+                self.assertIsNone(report["lta_capacity_share_signed_pct"])
+                notice=w.ALERT_PATH.read_text()
+                for token in ("10일 미만","50~60%","60~70%","20%","26%","32%","+100~150%","2027년 하반기","10개사","70%","원 리서치 미열람",w.KB_DEC1_ORIGINAL):
+                    self.assertIn(token,notice)
+                self.assertLessEqual(len(notice.encode("utf-16-le"))//2,3900)
+                with patch.object(w,"load_state",return_value=staged), patch.object(w,"_kb_dec1_probe",side_effect=AssertionError("already ACKed")):
+                    self.assertFalse(w._stage_kb_dec1([],now))
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2431,6 +2500,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_export_pv", return_value=False), \
              patch.object(w, "_stage_cpu_memory", return_value=False), \
              patch.object(w, "_stage_gpu_rental", return_value=False), \
+             patch.object(w, "_stage_kb_dec1", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)

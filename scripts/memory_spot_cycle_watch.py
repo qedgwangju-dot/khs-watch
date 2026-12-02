@@ -4418,6 +4418,8 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[CPU_MEMORY_STATE_KEY] = state[CPU_MEMORY_STATE_KEY]
     if GPU_RENTAL_STATE_KEY in state:
         pending[GPU_RENTAL_STATE_KEY] = state[GPU_RENTAL_STATE_KEY]
+    if KB_DEC1_STATE_KEY in state:
+        pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -7355,13 +7357,209 @@ def _semia_independent_chart_fallback(errors: list[str],
     return True
 
 
+
+# Same 12/1 KB report was delivered as several generic headlines. Keep
+# historical acknowledgements; only recover the omitted verified details.
+KB_DEC1_STATE_KEY = "kb_samsung_memory_20261201"
+KB_DEC1_EVENT_ID = "kb-20261201-samsung-memory-supply-contract-detail-v1"
+KB_DEC1_HEADER = "<b>[KB증권 메모리 수급·삼성 HBM — 12/1 세부 보강]</b>"
+KB_DEC1_ORIGINAL = "https://www.digitimes.com.tw/tech/dt/n/shwnws.asp?id=776691"
+KB_DEC1_SOURCES = (
+    "https://www.hankyung.com/article/2026120106136",
+    "https://www.etoday.co.kr/news/view/2654973",
+    "https://biz.chosun.com/stock/stock_general/2026/12/01/5RQCJB7L4NDYLEX7WQFI5TXKHE/",
+    "https://www.joongangenews.com/news/articleView.html?idxno=567888",
+)
+KB_DEC1_OFFICIAL_URLS = (
+    "https://news.samsung.com/global/samsung-electronics-announces-third-quarter-2026-results",
+    "https://news.samsung.com/kr/%EC%82%BC%EC%84%B1%EC%A0%84%EC%9E%90-2026%EB%85%84-3%EB%B6%84%EA%B8%B0-%EC%8B%A4%EC%A0%81-%EB%B0%9C%ED%91%9C",
+)
+KB_DEC1_PRIOR_OCT = "https://rdata.kbsec.com/pdf_data/20261019160450923K.pdf"
+KB_DEC1_PRIOR_NOV = "https://rdata.kbsec.com/pdf_data/20261105145821057K.pdf"
+
+
+def _is_kb_dec1_story(item: dict) -> bool:
+    """Route the dated report family once; never suppress a changed forecast."""
+    for link in (item.get("link"), item.get("direct_link")):
+        u = urllib.parse.urlparse(str(link or ""))
+        if ((u.hostname or "").lower().removeprefix("www.") == "digitimes.com.tw"
+                and u.path.lower() == "/tech/dt/n/shwnws.asp"
+                and urllib.parse.parse_qs(u.query).get("id") == ["776691"]):
+            return True
+        if any(u.hostname == urllib.parse.urlparse(s).hostname
+               and u.path.rstrip("/") == urllib.parse.urlparse(s).path.rstrip("/")
+               and urllib.parse.parse_qs(u.query).get("idxno") == urllib.parse.parse_qs(urllib.parse.urlparse(s).query).get("idxno")
+               for s in KB_DEC1_SOURCES):
+            return True
+    day = str(item.get("published_kst") or item.get("published_at_kst") or "")[:10]
+    if not "2026-12-01" <= day <= "2026-12-07":
+        return False
+    title = _clean(str(item.get("title") or "")).casefold().replace("％", "%")
+    if re.search(r"정정|철회|하향|상향|변경|취소|공식\s*발표|correction|revis(?:ed|ion)|cancelled|撤回|下修|上修", title):
+        return False
+    if not re.search(r"(?<!\d)150\s*%", title) or "hbm" not in title:
+        return False
+    if "三星" in title and re.search(r"庫存|库存|供應短缺|供应短缺|漲價|涨价|漲150|涨150", title):
+        return True
+    if "삼성전자" not in title:
+        return False
+    return bool(("메모리" in title and re.search(r"공급\s*(?:부족|난)|수요\s*둔화", title))
+                or (re.search(r"kb\s*(?:증권|證)", title, re.I) and "가격" in title)
+                or ("주주환원" in title and ("쌍끌이" in title or "재평가" in title)))
+
+
+def _kb_dec1_read(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0",
+                                    "Accept":"text/html,application/xhtml+xml"})
+    with urllib.request.urlopen(req, timeout=8) as response:
+        final, expected = urllib.parse.urlparse(response.geturl()), urllib.parse.urlparse(url)
+        if (final.scheme != "https" or (final.hostname or "").removeprefix("www.") != (expected.hostname or "").removeprefix("www.")
+                or urllib.parse.unquote(final.path).rstrip("/") != urllib.parse.unquote(expected.path).rstrip("/")):
+            raise ValueError("redirect_mismatch")
+        raw = response.read(2_500_001)
+        if len(raw) > 2_500_000:
+            raise ValueError("oversize_body")
+        charset = response.headers.get_content_charset() or "utf-8"
+    body = raw.decode(charset, errors="replace")
+    body = re.sub(r"<(?:script|style|noscript)\b[^>]*>.*?</(?:script|style|noscript)>", " ", body, flags=re.I|re.S)
+    return _clean(body)
+
+
+def _kb_dec1_body_verified(body: str) -> bool:
+    low = _clean(body).casefold().replace("％", "%")
+    if len(low) < 400 or not re.search(r"kb\s*증권|kb\s*證", low) or "김동원" not in low:
+        return False
+    if not re.search(r"2026[./-]\s*12[./-]\s*0?1|2026년\s*12월\s*1일|12월\s*1일", low):
+        return False
+    patterns = (
+        r"재고.{0,35}?10\s*일\s*미만",
+        r"(?:d램|dram|디램).{0,50}?50\s*%?\s*[~∼～–—-]\s*60\s*%",
+        r"(?:낸드|nand).{0,50}?60\s*%?\s*[~∼～–—-]\s*70\s*%",
+        r"32\s*%", r"(?:1[.]5\s*년|1\s*년\s*6\s*개월)", r"3\s*년\s*이상",
+        r"최대\s*20\s*%", r"26\s*%",
+        r"hbm4.{0,110}?(?:가격.{0,20}?협상|가격협상).{0,35}?(?:완료|마쳤)",
+        r"150\s*%", r"(?:하반기.{0,45}?hbm4e|hbm4e.{0,45}?하반기)",
+        r"10\s*(?:개사|개\s*고객|곳)", r"70\s*%",
+        r"2028\s*[~∼～–—-]\s*2029\s*년|2028\s*년.{0,12}?2029\s*년",
+    )
+    return all(re.search(p, low, re.S) for p in patterns)
+
+
+def _kb_dec1_official_verified(body: str) -> bool:
+    low = _clean(body).casefold()
+    return ("hbm4" in low and "2027" in low and
+            (("demand" in low and "supply" in low and ("multi-year" in low or "long-term" in low))
+             or ("수요" in low and "공급" in low and ("상회" in low or "공급제약" in low))))
+
+
+def _kb_dec1_probe(read=None):
+    read = read or _kb_dec1_read
+    outcomes = []
+    source = ""
+    # Later Digitimes teaser is not enough to verify the complete report.
+    for url in (KB_DEC1_ORIGINAL,) + KB_DEC1_SOURCES:
+        try:
+            if _kb_dec1_body_verified(read(url)):
+                source = url
+                break
+            outcomes.append(("report", url, "body_unverified"))
+        except Exception as exc:
+            outcomes.append(("report", url, "access_error:"+type(exc).__name__))
+    official = ""
+    if source:
+        for url in KB_DEC1_OFFICIAL_URLS:
+            try:
+                if _kb_dec1_official_verified(read(url)):
+                    official = url
+                    break
+                outcomes.append(("official_context", url, "body_unverified"))
+            except Exception as exc:
+                outcomes.append(("official_context", url, "access_error:"+type(exc).__name__))
+    return source, official, outcomes
+
+
+def _kb_dec1_alert(source: str, official: str) -> str:
+    return "\n".join((
+        KB_DEC1_HEADER,
+        "12/1 기존 헤드라인 발송에서 누락된 수급·계약 세부 보강(12/2 디지타임스는 동일 보고서 재인용)",
+        "",
+        "<b>① 메모리 공급 부족 — KB증권 분석</b>",
+        "• 재고 10일 미만(사상 최저 수준이라는 추정; 대상·분모 미공개).",
+        "• 고객 수요 충족률: D램 50~60% / 낸드 60~70%.",
+        "• 2027년 D램 비트 공급 증가율 최대 +20% vs 수요 +26% → 성장률 격차 최소 6%p.",
+        "• HBM 우선 배정: 전체 D램 생산능력의 32% 추정. 신규 팹 건설 1.5년 → 3년 이상.",
+        "",
+        "<b>② 삼성전자 가격·출하·계약</b>",
+        "• 2027년 HBM4 가격 협상 완료로 파악. HBM 평균판매단가(ASP) 전년 대비 +150% 전망(2.5배).",
+        "• 10/20 KB 전망 +100~150%, 11월 자료 +150% → 12/1 +150% 유지로 해석. 신규 +150% 상향이 아님(기존 공개자료 검색 문구 기준, 원표 미열람).",
+        "• HBM4 동일 규격 확정 단가 인상률과 HBM 전체 혼합 ASP 전망은 분리; 단가·비교 제품·고객별 계약 조건 미공개.",
+        "• 2027년 하반기 HBM4E 출하 확대 전망. 주요 고객 10개사 장기공급계약 체결로 파악; 기존·신규 생산능력의 70%까지 확대 계획(이미 체결된 70% 아님).",
+        "",
+        "<b>③ 수요·역풍</b>",
+        "• 엔비디아 적층수 축소는 공급 제약 속 GPU 생산 확대 목적이라는 KB 해석; 2028~2029년 HBM 탑재량 증가 전망.",
+        "• 재고·수요 충족률·실제 비트 공급·평균판매단가·최소구매 약정·고객 승인·HBM4E 수율/출하 추적. 납기 단축 원인과 주문 감소 구분.",
+        "",
+        "<b>확인 수준</b>",
+        "• 12/1 KB증권 분석 인용 보도 본문 기준; 원 리서치 미열람, 동일 보고서 전재는 독립 근거 아님.",
+        "• 삼성 10/29 공식 3분기 발표는 수요·공급 및 고부가 제품 확대 방향만 뒷받침; 개별 숫자 공식 확정 아님.",
+        f'• <a href="{html.escape(source,quote=True)}">12/1 확인된 인용 보도</a> · <a href="{html.escape(KB_DEC1_ORIGINAL,quote=True)}">12/2 디지타임스</a>',
+        f'• <a href="{html.escape(official,quote=True)}">삼성 공식 실적 발표</a> · <a href="{KB_DEC1_PRIOR_OCT}">10/20 KB 자료</a> · <a href="{KB_DEC1_PRIOR_NOV}">11월 KB 자료</a>',
+    )) + "\n"
+
+
+def _stage_kb_dec1(source_errors: list[str], now: dt.datetime | None = None) -> bool:
+    now = now or dt.datetime.now(KST)
+    if not dt.date(2026,12,1) <= now.date() <= dt.date(2026,12,30):
+        return False
+    previous = load_state()
+    old = dict(previous.get(KB_DEC1_STATE_KEY) or {})
+    if old.get("event_id") == KB_DEC1_EVENT_ID:
+        return False
+    source, official, outcomes = _kb_dec1_probe()
+    if not source or not official:
+        note = "kb_dec1_source_held:" + repr(outcomes)[:1600]
+        print(note)
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a", encoding="utf-8") as f:
+                f.write("- KB 12/1 원천 검증 보류(미발표·변화 없음 아님): " + note + "\n")
+        return False
+    pending = (dict(previous) if source_errors or not PENDING_PATH.exists()
+               else json.loads(PENDING_PATH.read_text(encoding="utf-8")))
+    prior = ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[KB_DEC1_STATE_KEY] = {
+        **old, "event_id": KB_DEC1_EVENT_ID, "report_date":"2026-12-01",
+        "source_url":source, "official_context_url":official,
+        "source_grade":"attributed_press_body_verified_not_bank_original_or_issuer_numeric_confirmation",
+        "inventory_days_upper_bound_exclusive":10, "inventory_population":"undisclosed",
+        "dram_demand_fulfillment_pct":[50,60], "nand_demand_fulfillment_pct":[60,70],
+        "2027_dram_bit_supply_growth_max_pct":20, "2027_dram_bit_demand_growth_pct":26,
+        "hbm_dram_capacity_share_pct_reported":32,
+        "fab_build_years_old":1.5, "fab_build_years_new_min":3,
+        "samsung_hbm_blended_asp_2027_yoy_forecast_pct":150,
+        "same_spec_hbm4_signed_unit_price_yoy_pct":None,
+        "hbm4_price_stage":"analyst_reported_negotiation_completed",
+        "hbm4e_shipments_expected":"2027H2", "lta_customers_reported":10,
+        "lta_capacity_share_target_pct":70, "lta_capacity_share_signed_pct":None,
+        "scope":"dated_analyst_report_detail_supplement_not_new_price_hike_or_confirmed_contract",
+    }
+    pending["updated_at_kst"] = now.isoformat(timespec="seconds")
+    if source_errors:
+        pending["rss_outage_note"] = "KB independently attributed detail only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(([prior] if prior else [])+[_kb_dec1_alert(source,official).strip()])+"\n",encoding="utf-8")
+    print("kb_dec1_pending_delivery=true")
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
     generic_items = [item for item in items
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
-                     and not _cpu_baseline_story(item) and not _gpu_rental_story(item)]
+                     and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
+                     and not _is_kb_dec1_story(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -7387,6 +7585,10 @@ def main() -> int:
                                                 or verified_dram_nov27 or cycle_followups or bofa_followup
                                                 or nomura_followup or export_pv_followup or cpu_followup)
                           else _stage_gpu_rental(errors))
+    kb_followup = (False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                                       or cycle_followups or bofa_followup or nomura_followup
+                                       or export_pv_followup or cpu_followup or gpu_rental_followup)
+                   else _stage_kb_dec1(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -7443,6 +7645,10 @@ def main() -> int:
             required.append(GPU_RENTAL_INDEX_HEADER)
         if old_gpu_rental.get("supplement_events") != new_gpu_rental.get("supplement_events"):
             required.append(GPU_RENTAL_SUPPLEMENT_HEADER)
+        old_kb = dict(load_state().get(KB_DEC1_STATE_KEY) or {})
+        new_kb = dict(staged_doc.get(KB_DEC1_STATE_KEY) or {})
+        if old_kb.get("event_id") != new_kb.get("event_id"):
+            required.append(KB_DEC1_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -7450,6 +7656,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if kb_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"kb_dec1_detail_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if gpu_rental_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"gpu_rental_only_alert=true incomplete_rss_sources={len(errors)}")
