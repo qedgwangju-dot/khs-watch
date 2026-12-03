@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-02T20:19:58+09:00",
+  "updated_at_kst": "2026-12-03T22:39:41+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -25,6 +25,7 @@
     "0df2abbc6a6421820cc3a5b9",
     "0e31b7f0f845b623421d2253",
     "0e6a17ed6942156da4db589e",
+    "10cea2322f41a89645afaadf",
     "11a55aa84463b0aa132d8b1c",
     "12a2a01613ba298d910406bc",
     "131acff8776c8728aac09bc4",
@@ -58,6 +59,7 @@
     "381d4fdd01614df2e6a99b9c",
     "38cbe56574581afd44ae433c",
     "38f601d172f37c6bc19d85c7",
+    "39c9963633047492cbc18065",
     "3a35d6bd48bd0c8d14a16d08",
     "3ae88f81bf03cb1b42edec58",
     "3b25b918d7752ff75744fcc8",
@@ -255,8 +257,8 @@
   ],
   "last_fx_bucket": "unknown",
   "last_fx": {
-    "latest_rate": 1327.45,
-    "latest_date": "2026-12-01",
+    "latest_rate": 1327.39,
+    "latest_date": "2026-12-02",
     "latest_source": "ECB/Frankfurter",
     "q2_avg": null,
     "q3_avg": null,
@@ -265,7 +267,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 13,
+  "last_scan_items": 14,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
@@ -274,13 +276,10 @@
   "seen_fact_keys": [
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
-  "news_source_status": "partial",
-  "news_source_errors": [
-    "ko:HTTPError",
-    "ko:HTTPError"
-  ],
+  "news_source_status": "complete",
+  "news_source_errors": [],
   "news_queries_attempted": 10,
-  "news_queries_successful": 8,
+  "news_queries_successful": 10,
   "mlcc_report_health": {
     "status": "already_checkpointed"
   },
