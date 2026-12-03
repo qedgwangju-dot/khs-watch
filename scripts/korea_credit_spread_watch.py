@@ -3,6 +3,8 @@
 import datetime as dt
 import hashlib
 import html
+from html.parser import HTMLParser
+from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import os
@@ -331,8 +333,15 @@ def reserve_delivery(now):
         raise RuntimeError("미확인 또는 확인된 전송 시도가 있음: 자동 재전송 금지")
     if pending.get("_pending_base_digest")!=state_digest(state):
         raise RuntimeError("보고 생성 이후 발송 상태 변경: 최신 자료로 다시 판정 필요")
+    policy_ids=pending.get("_pending_policy_ids",[])
+    if not isinstance(policy_ids,list) or any(not isinstance(x,str) for x in policy_ids):
+        raise ValueError("정책 중복키 형식 오류")
+    if any(x in state.get("policy_reported",{}) for x in policy_ids) or any(
+            set(policy_ids).intersection(e.get("policy_ids",[])) for e in attempts.values()
+            if e["status"]=="unconfirmed"):
+        raise RuntimeError("이미 발송되었거나 미확인인 정책: 다시 생성 필요")
     attempts[day]=dict(identity,official_date=source,status="unconfirmed",
-        reserved_at_kst=now.isoformat(timespec="seconds"),**hashes)
+        reserved_at_kst=now.isoformat(timespec="seconds"),policy_ids=policy_ids,**hashes)
     state["delivery_attempts"]=attempts
     STATE.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("credit_delivery_reservation=unconfirmed source="+source+" report_date="+day)
@@ -900,6 +909,7 @@ def send(now,require_reservation=True):
         daily_due=pending.pop("_pending_daily_due")
         pending.pop("_pending_official_date",None)
         pending.pop("_pending_base_digest",None)
+        pending.pop("_pending_policy_ids",None)
         pending["last_delivery_receipt"]=receipt
         if kind=="alert": pending["delivery_receipt"]=receipt
         if daily_due: pending["last_daily_report_receipt"]=receipt
@@ -908,6 +918,361 @@ def send(now,require_reservation=True):
         PENDING.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     ACK.write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(f"telegram_delivery_confirmed=true full_text_verified=true chat_match_verified=true sample={sample} bot=@{got} message_id={mid}")
+
+# 금융위 공식 정책 감시: 기존 금리 보고에 합치되 발송 성공 기록과 별도 식별.
+# 정책브리핑 RSS는 2026-07-01 중단되어 공개 HTML 목록과 원문을 사용.
+POLICY_PORTAL="https://www.korea.kr/briefing/pressReleaseList.do?pWiseMinistry=ministryNews&repCode=C00003&repCodeType=%EC%A0%95%EB%B6%80%EB%B6%80%EC%B2%98"
+POLICY_FSC="https://www.fsc.go.kr/no010101"
+POLICY_START=dt.date(2026,12,2)
+POLICY_LOOKBACK=14
+POLICY_MAX_REPORT=4
+POLICY_HOSTS={"www.fsc.go.kr","fsc.go.kr","www.korea.kr","m.korea.kr","korea.kr"}
+POLICY_CREDIT=re.compile(r"채권\s*[·ㆍ⋅∙/·]?\s*자금시장|채권시장|단기자금시장|단기금융시장|시장\s*안정\s*(?:프로그램|조치|펀드)|채안펀드|회사채|기업어음|전자단기사채|CP\s*(?:매입|시장|차환)|부동산\s*(?:프로젝트\s*금융|PF)|PF\s*(?:ABCP|대출|지원|부실)|신용\s*스프레드|신용경색|차환\s*(?:부담|위험)|유동성\s*(?:공급|지원|위험|경색)|금융시장\s*(?:상황\s*)?(?:안정|점검)|금융안정회의|거시경제\s*금융회의|P[- ]?CBO|ABCP|유동화증권|증권사\s*유동성")
+POLICY_ACTION=re.compile(r"안정|지원|점검|매입|연장|확대|축소|종료|만기|차환|부실|연체|경색|유동성|대응|보증|공급|한도|집행|발행|조성|개선|위험|인상|인하|운영")
+POLICY_AMOUNT=re.compile(r"\d[\d,.]*\s*(?:조\s*(?:원|\d[\d,.]*\s*억\s*원)|억\s*원|bp|%포인트|%|배)")
+POLICY_DATE=re.compile(r"(?<!\d)(20\d{2})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})(?!\d)")
+# 2026-12-02 누락분은 공식 보도자료 검색 본문과 별도 보도로 확인한
+# 복구 스냅샷. 새로 수집한 자료와 혼동하지 않으며 원문을 다시 조회한다.
+POLICY_BACKFILL={
+ "date":"2026-12-02",
+ "title":"채권·자금시장 안정프로그램 관련 관계기관 회의 개최",
+ "url":"https://www.korea.kr/briefing/pressReleaseView.do?newsId=156791893",
+ "facts":[
+    "2027년 연장 결정: 기존 채권·자금시장 안정프로그램 37.6조원, 부동산 PF 관련 지원 67.1조원(합계 104.7조원; 신규 전액 투입 아님).",
+    "실제 회사채·CP·전자단기사채 매입: 2023년 10.7조원, 2024년 9.1조원, 2025년 12.5조원, 2026년 1~11월 약 20.0조원.",
+    "3월 이후 실제 매입 17.9조원(올해 1~11월 매입액의 89.5%); 금융위 발표 월평균 약 1.7조원, 2023~2025년 약 0.9조원.",
+    "2025년 말→2026년 11월 말: 국고채 3년 2.953%→3.674%, AA- 회사채 3년 3.476%→4.334%, 신용스프레드 52.3→66.0bp.",
+    "필요시 지원 규모·매입 대상 확대 준비 요청; 추가 확대액 미확정. 연말 유동성 축소·차환 부담을 경계."
+ ],
+ "verification":"공식 금융위 자료 검색 본문·연합인포맥스 대조(12/3 확인); 자동 원문 재조회 실패 시에만 복구 스냅샷 사용",
+ "context":"정책 매입은 신용경색 완충 요인이나 시장금리 상승과 차환 위험은 남아 있음."
+}
+
+def policy_key(date,title):
+    # 동일 정부 발표의 원본과 정책브리핑 전재본을 날짜+제목으로 통합.
+    normalized=re.sub(r"[\W_]+","",title,flags=re.UNICODE)
+    return hashlib.sha256((date+"|"+normalized).encode()).hexdigest()[:24]
+
+def policy_date(text):
+    found=[]
+    for m in POLICY_DATE.finditer(text or ""):
+        try: found.append(dt.date(*map(int,m.groups())))
+        except ValueError: continue
+    return found
+
+def policy_link(base,href):
+    url=urllib.parse.urljoin(base,href or "")
+    p=urllib.parse.urlsplit(url)
+    if p.scheme!="https" or p.hostname not in POLICY_HOSTS: return None
+    if p.hostname in ("fsc.go.kr","www.fsc.go.kr"):
+        m=re.fullmatch(r"/no01010[12]/(\d+)",p.path.rstrip("/"))
+        if m: return "https://www.fsc.go.kr"+p.path.rstrip("/")
+    else:
+        ident=urllib.parse.parse_qs(p.query).get("newsId",[""])[0]
+        if p.path.endswith("/pressReleaseView.do") and re.fullmatch(r"\d+",ident):
+            return "https://www.korea.kr/briefing/pressReleaseView.do?newsId="+ident
+    return None
+
+class CreditPolicyHTML(HTMLParser):
+    """공개 HTML 링크/문단을 읽으며 스크립트와 외부 지시문을 실행하지 않는다."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts=[]; self.links=[]; self.anchor=None; self.skip=0
+        self.headings=[]; self.heading=None; self.meta={}
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag in ("script","style","noscript"): self.skip+=1
+        if self.skip: return
+        if tag in ("p","div","li","tr","br","h1","h2","h3","h4","article","section"):
+            self.parts.append("\n")
+        if tag=="meta":
+            k=a.get("property") or a.get("name")
+            if k and a.get("content"): self.meta[k]=a["content"]
+        if tag=="a":
+            self.anchor={"href":a.get("href",""),"onclick":a.get("onclick",""),"parts":[],"start":len(self.parts)}
+        if tag in ("h1","h2","h3","h4"):
+            self.heading=[]
+    def handle_endtag(self,tag):
+        if tag in ("script","style","noscript"):
+            self.skip=max(0,self.skip-1); return
+        if self.skip: return
+        if tag in ("h1","h2","h3","h4") and self.heading is not None:
+            v=" ".join(" ".join(self.heading).split())
+            if v: self.headings.append(v)
+            self.heading=None
+        if tag=="a" and self.anchor is not None:
+            self.anchor["end"]=len(self.parts)
+            self.anchor["text"]=" ".join(" ".join(self.anchor.pop("parts")).split())
+            self.links.append(self.anchor);self.anchor=None
+        if tag in ("p","div","li","tr","h1","h2","h3","h4","article","section"):
+            self.parts.append("\n")
+    def handle_data(self,data):
+        if self.skip: return
+        if data.strip():
+            self.parts.append(data+" ")
+            if self.anchor is not None:self.anchor["parts"].append(data)
+            if self.heading is not None:self.heading.append(data)
+    def body(self):
+        return "\n".join(" ".join(x.split()) for x in "".join(self.parts).splitlines() if x.strip())
+
+def policy_fetch(url):
+    if urllib.parse.urlsplit(url).hostname not in POLICY_HOSTS: raise ValueError("허용되지 않은 정책 원천")
+    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; KoreaCreditWatch/1.0)","Accept":"text/html,application/xhtml+xml","Cache-Control":"no-cache"})
+    with urllib.request.urlopen(req,timeout=12) as response:
+        if urllib.parse.urlsplit(response.geturl()).hostname not in POLICY_HOSTS:
+            raise ValueError("공식 원천 외 이동 차단")
+        raw=response.read(3_000_001)
+        if len(raw)>3_000_000: raise ValueError("정책 페이지 크기 제한 초과")
+        charset=response.headers.get_content_charset() or "utf-8"
+    result=CreditPolicyHTML();result.feed(raw.decode(charset,errors="replace"));return result
+
+def policy_index(parser,base):
+    result={}
+    for i,a in enumerate(parser.links):
+        url=policy_link(base,a["href"])
+        if not url:
+            # 포털 목록의 onclick에 실제 보도자료 newsId가 명시된 경우만 허용.
+            m=re.search(r"newsId\s*[=:]\s*['\"]?(\d+)",a.get("onclick","")+" "+a["href"])
+            if m and "pressRelease" in a.get("onclick","")+a["href"]:
+                url=policy_link(base,"/briefing/pressReleaseView.do?newsId="+m.group(1))
+        if not url or not a["text"]:continue
+        end=next((x["start"] for x in parser.links[i+1:] if policy_link(base,x["href"])),min(len(parser.parts),a["end"]+80))
+        own=policy_date(a["text"])
+        near=policy_date("".join(parser.parts[a["end"]:end]))
+        day=(own[-1] if own else (near[-1] if near else None))
+        title=a["text"]
+        # 정책브리핑은 앵커에 제목+요약+일자가 함께 들어갈 수 있음.
+        title=re.split(r"\s+(?:금융위원회\s*[\(（]|금융위원회는|금융위원회\s+는|금융위원회\s+와|20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2})",title,maxsplit=1)[0]
+        title=re.sub(r"^\s*[\d]+\s+","",title).strip()
+        if len(title)>180:title=title[:180].strip()
+        item={"url":url,"title":title,"hint":day.isoformat() if day else None,
+              "candidate":bool(POLICY_CREDIT.search(a["text"]) and POLICY_ACTION.search(a["text"]))}
+        prior=result.get(url)
+        if not prior or (item["candidate"] and not prior["candidate"]) or (item["hint"] and not prior["hint"]):
+            result[url]=item
+    if not result: raise ValueError("공식 정책 목록 링크 없음/HTML 구조 변경")
+    return list(result.values())
+
+def policy_facts(text):
+    # 독립 문장/표 항목을 우선 추출하고 숫자의 앞뒤 문맥을 보존.
+    # 확정, 검토, 요청의 차이는 원문 술어 그대로 유지한다.
+    chunks=[]
+    for line in text.splitlines():
+        for part in re.split(r"(?<=[다함됨임음])\.\s+|(?=\s*[\u25a0\u25c6\u25b8]\s)",line):
+            part=" ".join(part.split()).strip(" \t")
+            if 14<=len(part)<=600 and (POLICY_CREDIT.search(part) or POLICY_AMOUNT.search(part)):
+                if POLICY_ACTION.search(part) or POLICY_AMOUNT.search(part):
+                    chunks.append(part)
+    scores=[]
+    for i,t in enumerate(chunks):
+        score=(4 if POLICY_AMOUNT.search(t) else 0)+(3 if POLICY_ACTION.search(t) else 0)+(3 if POLICY_CREDIT.search(t) else 0)
+        if re.search(r"결정|실적|실제|매입|연장|확대|축소|종료|차환|부실|연체|한도",t):score+=2
+        scores.append((score,i,t))
+    chosen=[]
+    for _,i,t in sorted(scores,key=lambda v:(-v[0],v[1])):
+        key=re.sub(r"\s+","",t)
+        if any(key in re.sub(r"\s+","",old) or re.sub(r"\s+","",old) in key for _,old in chosen):continue
+        chosen.append((i,t))
+        if len(chosen)>=7:break
+    return [t for _,t in sorted(chosen)]
+
+def policy_detail(entry,now,parser=None):
+    parser=parser or policy_fetch(entry["url"])
+    body=parser.body()
+    if len(body)<350:raise ValueError("공식 원문 본문 부족")
+    title=entry["title"]
+    for candidate in parser.headings+[parser.meta.get("og:title","")]:
+        if candidate and POLICY_CREDIT.search(candidate) and POLICY_ACTION.search(candidate) and 8<len(candidate)<190:
+            title=re.split(r"\s+[-|]\s+(?:보도자료|브리핑룸|금융위원회|대한민국 정책브리핑)",candidate)[0].strip();break
+    # 원문 제목 인근의 실제 공표일을 우선. 기사 내 과거/미래 날짜를 공표일로 오인하지 않는다.
+    idx=body.find(title)
+    if idx<0:
+        idx=body.find(entry["title"])
+    if idx<0:
+        m=POLICY_CREDIT.search(body);idx=m.start() if m else -1
+    if idx<0:raise ValueError("원문에서 신용시장 주제 확인 실패")
+    content=body[idx:]
+    content=re.split(r"이 자료는 금융위원회의 보도자료|콘텐츠 내용에 만족|정책 NOW|공공누리 제1유형",content,maxsplit=1)[0]
+    meta_date=policy_date(parser.meta.get("article:published_time",""))
+    prefix_date=policy_date(content[:350])
+    hint=entry.get("hint")
+    day=meta_date[0] if meta_date else (prefix_date[0] if prefix_date else (dt.date.fromisoformat(hint) if hint else None))
+    if hint and day and day.isoformat()!=hint:
+        raise ValueError("공식 목록과 원문 공표일 불일치")
+    if day is None:raise ValueError("공식 자료 공표일 미확인")
+    current=now.astimezone(ZoneInfo("Asia/Seoul")).date()
+    if not max(POLICY_START,current-dt.timedelta(days=POLICY_LOOKBACK))<=day<=current:return None
+    if not POLICY_CREDIT.search(content) or not POLICY_ACTION.search(content):return None
+    # 포털의 경우 금융위 전재 자료인지 확인. 공식 FSC 호스트는 기관 자체.
+    if "korea.kr" in urllib.parse.urlsplit(entry["url"]).hostname and "금융위원회" not in content[:1200]:
+        raise ValueError("금융위 공식 전재 여부 미확인")
+    facts=policy_facts(content)
+    if not facts:raise ValueError("정책 핵심 문장 추출 실패")
+    out={"date":day.isoformat(),"title":title,"url":entry["url"],"facts":facts,
+         "verification":"공식 보도자료 본문 직접 조회",
+         "context":"신용시장 정책 변화는 금리차·조달비용·차환 위험과 별도로 판단."}
+    out["id"]=policy_key(out["date"],out["title"])
+    return out
+
+def policy_scan_index(kind,now):
+    current=now.astimezone(ZoneInfo("Asia/Seoul")).date()
+    lower=max(POLICY_START,current-dt.timedelta(days=POLICY_LOOKBACK))
+    found={}; observed=[]; failures=[]; reached_boundary=False
+    # 날짜 필터가 있는 FSC 목록과 독립적으로 유지되는 정부 포털 목록을 병행.
+    # 동일 페이지 반복·오래된 캐시·부분 수집을 신규 발표 없음으로 처리하지 않음.
+    for page in range(1,5):
+        if kind=="fsc":
+            query=urllib.parse.urlencode({"curPage":page,"srchBeginDt":lower.isoformat(),"srchEndDt":current.isoformat(),"srchKey":"all","srchText":""})
+            url=POLICY_FSC+"?"+query
+        else:
+            url=POLICY_PORTAL+"&pageIndex="+str(page)
+        try: entries=policy_index(policy_fetch(url),url)
+        except Exception as exc:
+            failures.append(type(exc).__name__);break
+        new=[e for e in entries if e["url"] not in found]
+        if not new:failures.append("repeated_page");break
+        for e in new:
+            found[e["url"]]=e
+            if e["hint"]:
+                observed.append(dt.date.fromisoformat(e["hint"]))
+        page_days=[dt.date.fromisoformat(e["hint"]) for e in entries if e["hint"]]
+        if page_days and min(page_days)<lower:
+            reached_boundary=True;break
+        if len(entries)<8:
+            reached_boundary=True;break
+    if not reached_boundary:failures.append("listing_coverage_partial")
+    if not observed or max(observed)<current-dt.timedelta(days=5):
+        failures.append("listing_freshness_unverified")
+    return list(found.values()),failures
+
+def policy_events(now,state):
+    current=now.astimezone(ZoneInfo("Asia/Seoul")).date()
+    lower=max(POLICY_START,current-dt.timedelta(days=POLICY_LOOKBACK))
+    reported=state.get("policy_reported",{})
+    if not isinstance(reported,dict):raise ValueError("정책 발송 기록 형식 이상")
+    held=set()
+    for entry in delivery_attempts(state).values():
+        if entry["status"]=="unconfirmed":held.update(entry.get("policy_ids",[]))
+    errors=[]; candidates={}; scanned={}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures={k:pool.submit(policy_scan_index,k,now) for k in ("fsc","portal")}
+        for k,future in futures.items():
+            try: entries,issues=future.result()
+            except Exception as exc: entries,issues=[],[type(exc).__name__]
+            scanned[k]=len(entries)
+            errors.extend(k+":"+issue for issue in issues)
+            for e in entries:
+                if e["candidate"] and (not e["hint"] or lower.isoformat()<=e["hint"]<=current.isoformat()):
+                    known=policy_key(e["hint"],e["title"]) if e["hint"] else ""
+                    if known not in reported and known not in held:
+                        candidates[e["url"]]=e
+    back=dict(POLICY_BACKFILL)
+    back["id"]=policy_key(back["date"],back["title"])
+    # 12/2 누락분은 실제 원문을 우선 재조회하며, 실패 시 확인된 기존 복구 스냅샷 사용.
+    if lower.isoformat()<=back["date"]<=current.isoformat() and back["id"] not in reported and back["id"] not in held:
+        candidates[back["url"]]={"url":back["url"],"title":back["title"],"hint":back["date"],"candidate":True}
+    output={}
+    # 1회 보고에는 최대 4개 새 정책. 오래된 미발송분을 먼저 처리하고 나머지는 후속 보고.
+    order=sorted(candidates.values(),key=lambda e:(e.get("hint") or lower.isoformat(),e["url"]))
+    # 목록이 많으면 명시적인 부분조회 상태를 남긴다.
+    if len(order)>16:errors.append("candidate_limit")
+    order=order[:16]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures=[(e,pool.submit(policy_detail,e,now)) for e in order]
+        for e,future in futures:
+            try: event=future.result()
+            except Exception as exc:
+                errors.append("detail:"+type(exc).__name__)
+                continue
+            if event is None:continue
+            ident=event["id"]
+            if event["date"]==back["date"] and "채권자금시장안정프로그램" in re.sub(r"\W","",event["title"]):
+                ident=back["id"];event["id"]=ident
+                # 검증된 누락 사건의 중요한 실제 금액은 원문 자동 추출이 짧아도 보존.
+                live_text=" ".join(event["facts"])
+                if not all(n in live_text for n in ("37.6","67.1","20.0","17.9")):
+                    event["facts"]=back["facts"]
+                    event["verification"]="공식 원문 재조회 + 12/3 교차확인 복구 수치"
+                event["context"]=back["context"]
+            if ident not in reported and ident not in held:
+                output.setdefault(ident,event)
+    if back["id"] not in reported and back["id"] not in held and lower.isoformat()<=back["date"]<=current.isoformat():
+        output.setdefault(back["id"],back)
+    all_events=sorted(output.values(),key=lambda x:(x["date"],x["id"]))
+    status="partial_or_failed" if errors else ("new_policy" if all_events else "no_new_matching_policy")
+    print("credit_policy_scan="+json.dumps({"status":status,"index_counts":scanned,"errors":errors,
+          "candidates":len(candidates),"new":len(all_events),"selected":[{"date":e["date"],"title":e["title"],"url":e["url"],"verification":e["verification"]} for e in all_events[:POLICY_MAX_REPORT]]},ensure_ascii=False))
+    return all_events[:POLICY_MAX_REPORT],status,len(all_events)
+
+def add_policy_caption(caption,events,status,total):
+    if events:
+        line=f"신규 신용시장 정책 {len(events)}건 · 이미지 하단 핵심 수치·원문"
+        if total>len(events):line+=f" (나머지 {total-len(events)}건 후속 보고)"
+    else:line="신용시장 정책: 신규 해당 발표 없음" if status!="partial_or_failed" else "신용시장 정책: 수집 일부 실패·미확인"
+    if status=="partial_or_failed" and events:line+=" · 일부 원천 미확인"
+    # 원래 캡션을 잘라내거나 정상 금리 보고를 실패시키지 않는다.
+    extra="\n"+html.escape(line)
+    if len(telegram_plaintext(caption+extra))<=1024 and len(caption+extra)<=1150:
+        caption+=extra
+    if events:
+        first=events[0]
+        for value in (first["date"]+" "+first["title"],first["facts"][0],first["url"]):
+            extra="\n"+html.escape(value)
+            if len(telegram_plaintext(caption+extra))<=1024 and len(caption+extra)<=1150:
+                caption+=extra
+    return caption
+
+def append_policy_chart(target,events,status,total):
+    """기존 YTD 차트 위/아래 수치를 보존하고 정책 요약을 같은 PNG 아래에 추가."""
+    from PIL import Image,ImageDraw
+    with Image.open(target) as original: base=original.copy().convert("RGB")
+    width,height=base.size
+    normalfont=_kr_font(27); titlefont=_kr_font(31,True); small=_kr_font(24)
+    measure=ImageDraw.Draw(base)
+    def wrap(s,font,max_width=width-160):
+        out=[];line=""
+        for ch in s:
+            if line and measure.textlength(line+ch,font=font)>max_width:
+                out.append(line);line=ch
+            else:line+=ch
+        if line:out.append(line)
+        return out
+    lines=[("신용시장 주요 정책 · 공식 발표",titlefont,"#13253E")]
+    if not events:
+        lines.append(("신규 해당 정책 없음" if status!="partial_or_failed" else "정책 원천 일부 실패 · 신규 발표 여부 미확인",normalfont,"#50647B"))
+    for event in events:
+        lines += [(x,titlefont,"#13253E") for x in wrap(event["date"]+" | "+event["title"],titlefont)]
+        for fact in event["facts"]:
+            lines += [(x,normalfont,"#22384F") for x in wrap("• "+fact,normalfont)]
+        lines += [(x,small,"#50647B") for x in wrap("해석: "+event["context"],small)]
+        lines += [(x,small,"#50647B") for x in wrap("확인: "+event["verification"],small)]
+        lines += [(x,small,"#254D7C") for x in wrap("원문: "+event["url"],small)]
+        lines.append(("",small,"#50647B"))
+    if status=="partial_or_failed":lines.append(("일부 정책 원천 조회 실패: 신규 없음으로 단정하지 않으며 다음 회차 재조회.",small,"#A45D08"))
+    if total>len(events):lines.append((f"미포함 신규 정책 {total-len(events)}건은 다음 정기 보고에서 재검토.",small,"#50647B"))
+    line_h=39
+    extra=100+line_h*len(lines)
+    if width+height+extra>9700:raise ValueError("정책 이미지 길이 초과: 메시지 분할 금지")
+    image=Image.new("RGB",(width,height+extra),"#F4F7FB")
+    image.paste(base,(0,0))
+    draw=ImageDraw.Draw(image)
+    draw.rounded_rectangle((60,height+18,width-60,height+extra-18),radius=20,fill="#FFFFFF")
+    y=height+45
+    for line,font,color in lines:
+        draw.text((82,y),line,font=font,fill=color)
+        y+=line_h
+    image.save(target,format="PNG",optimize=True)
+    if pathlib.Path(target).stat().st_size>9_000_000:raise ValueError("정책 포함 PNG 크기 이상")
+
+def attach_policy_pending(pending,events,now):
+    # 확정 발송 전에는 잠정 상태에만 기록. 같은 ID의 미확인 시도는 다시 싣지 않음.
+    if not events:return pending
+    records=dict(pending.get("policy_reported",{}))
+    for e in events:records[e["id"]]={"date":e["date"],"title":e["title"],"url":e["url"],
+        "report_date":delivery_kst_date(now),"verification":e["verification"]}
+    pending["policy_reported"]=records
+    pending["_pending_policy_ids"]=[e["id"] for e in events]
+    return pending
 
 def watch(now):
     ALERT.parent.mkdir(parents=True,exist_ok=True)
@@ -951,11 +1316,37 @@ def watch(now):
         "알림 상태: "+("형식 시험(실제 새 경보 아님)" if sample else ("신규 경보" if kind=="alert" else ("공식 기준일 신규 오전 일일 보고" if kind=="daily" else ("보고·복구 시간대 아님" if not report_delivery_window(now) else "중복 기준일·신규 경보 없음")))),
         "원천: "+SOURCE])+"\n",encoding="utf-8")
     print(f"credit_source_valid=true day={latest['date']} cp_cd={latest['cp_cd']} credit={latest['credit']} alert={action['send']} daily_due={daily_due} message_kind={kind} morning_window={morning_delivery_window(now)} report_window={report_delivery_window(now)}")
+    policies=[]; policy_status="not_scanned"; policy_total=0
     if kind or sample or preview:
-        ALERT.write_text(photo_caption(rows,action,now,sample=sample,daily=(kind=="daily"))+"\n",encoding="utf-8")
+        try:
+            policies,policy_status,policy_total=policy_events(now,state)
+        except Exception as exc:
+            print("credit_policy_scan=failed "+type(exc).__name__)
+            policy_status="partial_or_failed"
+        caption=photo_caption(rows,action,now,sample=sample,daily=(kind=="daily"))
         render_chart(rows,action,now,CHART)
+        while True:
+            try:
+                append_policy_chart(CHART,policies,policy_status,policy_total)
+                break
+            except Exception as exc:
+                # 길이/이미지 실패가 기존 금리 보고를 차단하지 않게 줄여 재생성.
+                # 실제로 포함된 정책만 확정 발송 기록에 남긴다.
+                print("credit_policy_render_failed="+type(exc).__name__)
+                render_chart(rows,action,now,CHART)
+                if len(policies)>1:
+                    policies=policies[:-1]
+                    continue
+                policies=[];policy_status="partial_or_failed"
+                break
+        ALERT.write_text(add_policy_caption(caption,policies,policy_status,policy_total)+"\n",encoding="utf-8")
+        with STATUS.open("a",encoding="utf-8") as status:
+            status.write("\n정책 수집 상태: "+policy_status+" / 포함 "+str(len(policies))+"건\n")
+            for e in policies:
+                status.write(e["date"]+" "+e["title"]+" "+e["url"]+"\n")
     if kind and not sample and not preview:
         new=pending_delivery_state(state,action,latest,now,kind,daily_due)
+        new=attach_policy_pending(new,policies,now)
         PENDING.write_text(json.dumps(new,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 if __name__=="__main__":
