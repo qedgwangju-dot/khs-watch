@@ -3140,12 +3140,46 @@ def korean_data_center_grid_rule_core(title: str, body: str, published: str = ""
     return fact if core_sentence_is_complete(fact) else ""
 
 
+def wti_settlement_summary_core(title: str, body: str) -> str:
+    """Use the sourced settlement, not a background or intraday oil quote."""
+    if (not re.search(r'(?<![A-Za-z])WTI(?![A-Za-z])', title, re.I)
+            or not re.search(r'상승|하락|급등|급락|마감|종가|↓|↑', title)
+            or re.search(r'장중|실시간|오전\s*거래|거래\s*중|전망|예상', title)):
+        return ""
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for index, row in enumerate(rows):
+        if (not re.search(r'(?<![A-Za-z])WTI(?![A-Za-z])', row, re.I)
+                or not re.search(r'배럴당\s*\d[\d,.]*\s*달러', row)
+                or not re.search(r'\d+(?:\.\d+)?\s*%', row)
+                or not re.search(r'^이날\s', row)
+                or not re.search(r'거래를\s*마쳤|마감했|종가로\s*마감', row)
+                or re.search(r'전날|지난주|지난해|전주', row)):
+            continue
+        down_title = bool(re.search(r'하락|급락|↓', title))
+        up_title = bool(re.search(r'상승|급등|↑', title))
+        if ((down_title and not up_title and not re.search(r'내린|하락|떨어진', row))
+                or (up_title and not down_title and not re.search(r'오른|상승|올라', row))):
+            continue
+        lead = next((normalized_article_sentence(other) for other in rows[max(0, index - 2):index]
+                     if re.search(r'국제유가', other)
+                     and re.search(r'\d{1,2}\s*일\s*\(\s*현지시간\s*\)', other)), '')
+        if not lead:
+            continue
+        settlement = normalized_article_sentence(row)
+        fact = f'{lead} {settlement}'
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    wti_core = wti_settlement_summary_core(title, source)
+    if wti_core:
+        return wti_core
     coupang_core = coupang_quarterly_earnings_core(title, source, published)
     if coupang_core:
         return coupang_core
@@ -13912,6 +13946,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            wti_core = wti_settlement_summary_core(source_title or title, body)
+            if wti_core and valid_source_fact(wti_core):
+                return wti_core
             for event_core in (
                 coupang_quarterly_earnings_core(source_title or title, body, str(alert.get("published") or "")),
                 us_ppi_release_core(source_title or title, body),
