@@ -4561,6 +4561,22 @@ def source_event_identity(alert: dict) -> str:
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
     dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
+    if (body and dated_report and re.search(r'증권사', title) and re.search(r'순이익|순익', title)
+            and not re.search(r'최종|정정|수정|확정|재조정|전망', title)):
+        source = source_reported_body(body)
+        for row in source_sentences(source):
+            period = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
+            firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)', row)
+            net = re.search(r'(?:당기)?순이익(?:은|이|은\s*)?\s*(\d[\d,.\s조억만천백십]*?)\s*원', row)
+            if (period and firms and net and re.search(r'금융감독원|금감원', row)
+                    and re.search(r'잠정', row)):
+                value = korean_amount_value(net.group(1))
+                if value:
+                    terms = {'agency': 'korean_fss', 'sector': 'securities_brokers',
+                             'year': period.group(1), 'quarter': period.group(2),
+                             'firms': firms.group(1), 'net_income_won': value, 'stage': 'preliminary'}
+                    digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+                    return f'source_event:v2:sector_preliminary_earnings:{digest}'
     if (body and dated_report and re.search(r'주식|보통주', title)
             and re.search(r'매입|매수', title)
             and not re.search(r'계획|추진|예정|검토|매도|변경|정정|추가\s*매입\s*계획', title)):
@@ -7122,6 +7138,13 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and not re.search(r'분기\s*(?:매출|실적)|영업이익|수출\s*(?:액|량)|'
                               r'공급\s*계약|수주|인수|합병|주가|주식', title)):
         result.update(disposition="exclude", priority=0, reason="consumer_product_popularity_not_company_results")
+        return result
+    if (re.search(r'모바일|스마트폰|갤럭시|아이폰|가전|백화점|마트', title)
+            and re.search(r'특가|0\s*원|할인|행사|대전|프로모션', title)
+            and re.search(r'행사|프로모션|쿠폰', body[:1800])
+            and re.search(r'한정|기간|이틀|\d+\s*일(?:간|까지)', body[:1800])
+            and not re.search(r'분기\s*(?:매출|실적)|영업이익|공급\s*계약|수주|인수|합병|주주환원', title)):
+        result.update(disposition="exclude", priority=0, reason="short_retail_promotion_without_company_results")
         return result
     if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
             and re.search(r'개최|개막|참석|진행', title)

@@ -4694,6 +4694,9 @@ class DeliveredContextRegressions(unittest.TestCase):
             ("보은군, 기본소득 시범사업 이후 지역 내 소비 증가",
              "충북 보은군은 지역 기본소득 시범사업 시행 후 지역 내 소비가 늘었다고 밝혔다.",
              "local_welfare_pilot_effect_without_market_scope"),
+            ("롯데하이마트 갤럭시 0원, 모바일 할인 행사",
+             "롯데하이마트는 10일간 모바일 프로모션 행사를 진행한다고 밝혔다.",
+             "short_retail_promotion_without_company_results"),
         )
         for title, body, reason in cases:
             with self.subTest(title=title):
@@ -4723,6 +4726,8 @@ class DeliveredContextRegressions(unittest.TestCase):
              "국회는 전국 기본소득 법안과 정부 예산을 의결했다."),
             ("보은군 기본소득 이후 지역 소비 증가…상장사 분기 실적 개선",
              "보은군 소비 증가에 상장기업의 분기 영업이익이 증가했다."),
+            ("롯데하이마트 분기 영업이익 증가…모바일 할인 행사",
+             "롯데하이마트는 분기 영업이익이 20% 증가했다고 공시했다."),
         ):
             with self.subTest(title=title):
                 result = materiality.assess(title, body)
@@ -4735,6 +4740,7 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'global_climate_statistic_without_headline_market_event',
                     'consumer_product_popularity_not_company_results',
                     'local_welfare_pilot_effect_without_market_scope',
+                    'short_retail_promotion_without_company_results',
                 })
 
     def test_routine_etf_listing_does_not_hide_first_regulatory_approval(self):
@@ -4848,6 +4854,23 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('25조1986억원', '26조1986억원')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('2027년도', '2028년도')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '기후부 추경 예산 신설'}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_sector_preliminary_earnings_preserve_period_count_and_revision(self):
+        first_body = ("금융감독원이 발표한 2026년 3분기 영업실적(잠정)에 따르면 "
+                      "증권사(61개사) 3분기 순이익은 2조619억원이다.")
+        second_body = ("금감원이 발표한 2026년 3분기 영업실적(잠정)에 따르면 "
+                       "국내 증권사 61곳의 당기순이익은 2조619억원이다.")
+        first = {**alert('증권사 3분기 순익 급감', first_body), 'published': '2026-12-04T06:00+09:00'}
+        second = {**alert('증권사 순이익 급감', second_body), 'published': '2026-12-04T06:00+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:sector_preliminary_earnings:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertEqual(radar.alert_dedup_key(first), radar.alert_dedup_key(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('61곳', '62곳')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('2조619억원', '3조619억원')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('3분기', '4분기')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순이익 정정 발표'}))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
 
