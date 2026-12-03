@@ -4561,6 +4561,46 @@ def source_event_identity(alert: dict) -> str:
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
     dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
+    if (body and dated_report and re.search(r'주식|보통주', title)
+            and re.search(r'매입|매수', title)
+            and not re.search(r'계획|추진|예정|검토|매도|변경|정정|추가\s*매입\s*계획', title)):
+        source = source_reported_body(body)
+        person_pattern = r'(?=(?<![가-힣])([가-힣]{2,4})\s+([가-힣A-Za-z0-9]{2,20})(?:\[\d{6}\])?[^.!?\n]{0,25}?(?:사장|회장|대표이사|대표|부회장|임원)(?!의))'
+        actors = [match for match in re.finditer(person_pattern, source)
+                  if match.group(1) in title and match.group(2) in title]
+        if actors:
+            person, issuer = actors[0].group(1), actors[0].group(2)
+            rows = source_sentences(source)
+            for index, row in enumerate(rows):
+                if (not re.search(re.escape(issuer) + r'\s*(?:보통주|주식)', row)
+                        or not re.search(re.escape(person) + r'|' + re.escape(person[0]) + r'\s*(?:사장|회장|대표|임원)', row)):
+                    continue
+                shares = re.search(r'(?:주식|보통주)[^.!?\n]{0,30}?(\d[\d,만천백십]*)\s*주(?:를|을)?\s*(?:장내\s*)?(?:매수|매입)', row)
+                paid = re.search(r'(?:총\s*)?(?:매수|취득|매입)\s*(?:금액|규모)(?:은|는|이)?\s*(?:약\s*)?(\d[\d,.\s조억만천백십]*?)\s*원', ' '.join(rows[index:index + 3]))
+                if shares and paid:
+                    count, won = korean_amount_value(shares.group(1)), korean_amount_value(paid.group(1))
+                    if count and won:
+                        terms = {'person': person, 'issuer': issuer, 'shares': count, 'paid_won': won,
+                                 'stage': 'purchase_reported', 'day': published[:10]}
+                        digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
+                        return f'source_event:v2:executive_share_purchase:{digest}'
+    agency_aliases = {'기후부': '기후에너지환경부', '기후에너지환경부': '기후에너지환경부',
+                      '산업부': '산업통상부', '산업통상부': '산업통상부'}
+    agency = next((full for alias, full in agency_aliases.items() if alias in title), '')
+    if (body and dated_report and agency and re.search(r'예산|\d[\d.]*\s*조', title)
+            and not re.search(r'추경|증액|감액|삭감|재조정|정정|변경|집행|신설', title)):
+        source = source_reported_body(body)
+        fiscal = re.search(r'(20\d{2})\s*년도?\s*(?:부처\s*소관\s*)?예산', source)
+        budget = next((re.search(r'(\d[\d,.]*\s*조(?:\s*\d[\d,.]*\s*억)?)\s*원', row)
+                       for row in source_sentences(source)
+                       if agency in row and re.search(r'예산', row) and re.search(r'확정|의결|통과', row)), None)
+        if fiscal and budget and re.search(r'국회\s*본회의', source):
+            value = korean_amount_value(budget.group(1))
+            if value:
+                terms = {'agency': agency, 'fiscal_year': fiscal.group(1), 'total_won': value,
+                         'stage': 'budget_approved'}
+                digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
+                return f'source_event:v2:agency_approved_budget:{digest}'
     if (body and dated_report and re.search(r'인수|피인수|합병|매각', title)
             and not re.search(r'종결|완료|철회|해지|승인|협상|논의|검토|가능성|추진|조건\s*(?:변경|수정)|인수가\s*(?:변경|상향|하향)', title)):
         for row in source_sentences(source_reported_body(body)):
@@ -7076,6 +7116,12 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and re.search(r'판매|출시', title)
             and not re.search(r'연결\s*매출|분기\s*(?:매출|실적)|영업이익|공급\s*계약|수주|인수|합병', title)):
         result.update(disposition="exclude", priority=0, reason="single_consumer_product_sales_not_company_results")
+        return result
+    if (re.search(r'라면|라테|라떼|에너지바|버거|요거트|디저트|과자|음료', title)
+            and re.search(r'입맛|인기\s*순위|판매\s*순위|제쳤|베스트셀러', title)
+            and not re.search(r'분기\s*(?:매출|실적)|영업이익|수출\s*(?:액|량)|'
+                              r'공급\s*계약|수주|인수|합병|주가|주식', title)):
+        result.update(disposition="exclude", priority=0, reason="consumer_product_popularity_not_company_results")
         return result
     if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
             and re.search(r'개최|개막|참석|진행', title)

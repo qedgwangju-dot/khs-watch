@@ -4688,6 +4688,9 @@ class DeliveredContextRegressions(unittest.TestCase):
             ("지구 월평균 기온 상승폭 2도 돌파…기후모델 예측보다 빨라",
              "연구진은 지구 월평균 기온이 과거 예측보다 빠르게 상승했다고 밝혔다.",
              "global_climate_statistic_without_headline_market_event"),
+            ("인기 라면 제쳤다…소비자 입맛 사로잡은 신제품",
+             "편의점 신제품은 출시 2주 만에 매출 순위 1위를 차지했다.",
+             "consumer_product_popularity_not_company_results"),
         )
         for title, body, reason in cases:
             with self.subTest(title=title):
@@ -4711,6 +4714,8 @@ class DeliveredContextRegressions(unittest.TestCase):
              "은행은 스타트업 해외 진출을 위해 500억원의 대출을 지원하기로 했다."),
             ("지구 평균 기온 상승에 농작물 피해…식품 가격 급등",
              "가뭄으로 농작물 생산이 줄어 식품 가격이 상승했다."),
+            ("식품기업, 라면 수출액 급증에 주가 강세",
+             "식품기업의 라면 수출액은 전년보다 40% 늘었다."),
         ):
             with self.subTest(title=title):
                 result = materiality.assess(title, body)
@@ -4721,6 +4726,7 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'business_event_without_contract_shipment_result_or_market_data',
                     'generic_startup_network_without_financial_commitment',
                     'global_climate_statistic_without_headline_market_event',
+                    'consumer_product_popularity_not_company_results',
                 })
 
     def test_routine_etf_listing_does_not_hide_first_regulatory_approval(self):
@@ -4803,6 +4809,37 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertEqual(key, materiality.source_event_identity(second))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('수피아 1호', '다른 선박')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': 'EU, 그림자 선단 선박 나포'}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_executive_purchase_reprints_preserve_person_amount_and_transaction(self):
+        first_body = ("박준호 대한기업 사장이 자사 주식을 매입했다. "
+                      "박 사장은 대한기업 보통주 2만1000주를 장내 매수했다. "
+                      "총 매수 금액은 5억2500만원이다.")
+        second_body = ("박준호 대한기업 사장이 주식을 매입했다. "
+                       "대한기업은 박 사장이 대한기업 주식 2만1천주를 매수했다고 공시했다. "
+                       "총 취득금액은 5억2500만원이다.")
+        first = {**alert('박준호, 대한기업 주식 매입', first_body), 'published': '2026-12-03T18:18+09:00'}
+        second = {**alert('대한기업 주식 매수한 박준호', second_body), 'published': '2026-12-03T16:39+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:executive_share_purchase:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('2만1천주', '2만2천주')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('5억2500만원', '5억5000만원')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '대한기업 주식 매입한 박준호 추가 매입 계획'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('대한기업 주식 2만1천주', '다른기업 주식 2만1천주')}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_approved_agency_budget_keeps_changed_amount_year_and_supplement(self):
+        body = ("기후에너지환경부의 내년도 예산이 25조1986억원으로 확정됐다. "
+                "2027년도 부처 소관 예산은 국회 본회의에서 의결됐다.")
+        first = {**alert('기후부 내년 예산 25.2조 확정', body), 'published': '2026-12-03T08:10+09:00'}
+        second = {**alert('기후부 내년 25.2조 투입', body), 'published': '2026-12-03T08:51+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:agency_approved_budget:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('25조1986억원', '26조1986억원')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('2027년도', '2028년도')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '기후부 추경 예산 신설'}))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
 
