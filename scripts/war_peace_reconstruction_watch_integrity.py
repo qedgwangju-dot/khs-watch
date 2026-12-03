@@ -568,9 +568,25 @@ def _riyadh_missile_headline(row):
                 and re.search(r'후티|\bhouthi', title))
 
 
+def _unrwa_staff_dismissal_attack_risk(row):
+    """A staffing decision citing risk is not a newly reported attack."""
+    original = ' '.join(str(row.get('title_original') or row.get('title') or '').split())
+    return bool(re.fullmatch(
+        r'UNRWA chief says agency fired \d{1,4} Gaza workers over risk of Israeli attacks[.!]?',
+        original, re.I))
+
+
 def _headline_translation_correction(row):
     """Repair a verified daytime ambiguity and an exact purpose mistranslation."""
     original = ' '.join(str(row.get('title_original') or row.get('title') or '').split())
+    # Keep the specific appeal's actor, count, target and requested action.
+    # An unrelated or longer headline must not inherit this translation.
+    removal = re.fullmatch(
+        r'(?:over|more than)\s+(\d{1,4})\s+(?:us|u\.s\.)\s+'
+        r'(?:congressmen|lawmakers)\s+call\s+for\s+witkoff\s+to\s+be\s+removed\s+'
+        r'from\s+(?:the\s+)?ukraine\s+peace\s+talks[.!]?', original, re.I)
+    if removal:
+        return f'미국 의원 {int(removal.group(1))}명 넘게, 위트코프를 우크라이나 평화협상에서 배제할 것 촉구'
     exact = {
         'Israeli settlers target churches in attacks on Palestinian villages':
             '이스라엘 정착민, 팔레스타인 마을 공격 과정에서 교회를 표적으로 삼아',
@@ -2799,6 +2815,11 @@ def build_alert(items, markets, now):
         return ''
     for row in items:
         kind = non_military_kind(row)
+        if _unrwa_staff_dismissal_attack_risk(row):
+            # Preserve the report's risk/layoff stage instead of asserting a
+            # newly expanded attack solely from the word "attacks".
+            row['tags'] = ['공격 위험 우려·직원 해고']
+            row['signals_ko'] = []
         if kind == 'market_effect':
             _clear_market_event_cache(row)
         if _headline_event_cache_required(row, kind):
@@ -3022,6 +3043,8 @@ def verify_alert(test_mode=False):
             raise RuntimeError('WAR_INTEGRITY_GATE: separate actual action hidden by energy facility plan')
         if not row.get('body_verified') and '본문 미확인' not in block:
             raise RuntimeError('WAR_INTEGRITY_GATE: unverified source body lacks visible limitation')
+        if _unrwa_staff_dismissal_attack_risk(row) and '공격 위험 우려·직원 해고' not in block:
+            raise RuntimeError('WAR_INTEGRITY_GATE: staff dismissal risk rendered as attack escalation')
     if set(matched) != set(ids):
         raise RuntimeError('WAR_INTEGRITY_GATE: duplicated or omitted rendered source')
     if rows and all(non_military_kind(row) for row in rows) and '<b>투자 판정</b>' in text:
