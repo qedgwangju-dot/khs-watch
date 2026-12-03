@@ -113,6 +113,19 @@ def _fonts():
     raise RuntimeError("Korean font not installed; image withheld")
 
 
+def _source_notice(status_bytes):
+    errors = []
+    for line in status_bytes.decode("utf-8").splitlines():
+        if line.startswith("- error:"):
+            label = line[len("- error:"):].split(":", 1)[0].strip()
+            if label and label not in errors:
+                errors.append(label[:35])
+    if not errors:
+        return "기타 원천의 세부 내용은 함께 보낸 본문에서 확인"
+    suffix = f" 외 {len(errors) - 2}건" if len(errors) > 2 else ""
+    return "원천 확인 대기: " + " · ".join(errors[:2]) + suffix
+
+
 def render(data, status_bytes, state, expected_run, output_dir):
     rate, fx_date, checked, values = validate(data, status_bytes, state, expected_run)
     regular, bold = _fonts()
@@ -187,9 +200,10 @@ def render(data, status_bytes, state, expected_run, output_dir):
     card("combined", 210)
     card("mmf", 590)
     card("margin", 970)
-    d.text((46, 1350), "ICI 주간 순유입 / MMF·마진부채는 잔액 · 모집단과 주기가 다릅니다.", fill=ink, font=font(23, True))
-    d.text((46, 1390), "원화는 같은 환율의 참고 환산액입니다. 잔액 변화로 직접적인 자금 이동을 확정하지 않습니다.", fill=muted, font=font(21))
-    d.text((46, 1425), "출처: ICI · FINRA · 한국은행 ECOS / 확인 불가 항목은 과거 수치로 채우지 않음", fill=muted, font=font(20))
+    d.text((46, 1339), _source_notice(status_bytes), fill="#a06118", font=font(21, True))
+    d.text((46, 1370), "ICI 주간 순유입 / MMF·마진부채는 잔액 · 모집단과 주기가 다릅니다.", fill=ink, font=font(21, True))
+    d.text((46, 1401), "원화는 같은 환율의 참고 환산액입니다. 잔액 변화로 직접적인 자금 이동을 확정하지 않습니다.", fill=muted, font=font(20))
+    d.text((46, 1431), "출처: ICI · FINRA · 한국은행 ECOS / 확인 불가 항목은 과거 수치로 채우지 않음", fill=muted, font=font(19))
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "us_fund_flow_chart.png"
     canvas.save(path, format="PNG", optimize=True)
