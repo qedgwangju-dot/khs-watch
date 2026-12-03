@@ -174,7 +174,7 @@ def photo_receipt(result, expected_bot, expected_chat, expected_caption):
             'telegram_chat_id_sha256': hashlib.sha256(str(chat['id']).encode()).hexdigest()}
 
 
-def send_photo(path, data, receipt_path):
+def send_photo(path, data, receipt_path, *, caption_override=None, parent_message_id=None):
     token = os.environ['TELEGRAM_BOT_TOKEN'].strip()
     chat = os.environ['TELEGRAM_CHAT_ID'].strip()
     expected = os.environ['EXPECTED_TELEGRAM_BOT_USERNAME'].strip().lstrip('@')
@@ -182,11 +182,14 @@ def send_photo(path, data, receipt_path):
     receipt = {'status': 'attempted_unconfirmed', 'snapshot_date': data['snapshot_date'],
                'fingerprint': data['fingerprint'], 'image_sha256': hashlib.sha256(image_bytes).hexdigest(),
                'run_id': os.environ.get('GITHUB_RUN_ID'), 'code_sha': os.environ.get('KOFIA_CODE_SHA')}
+    if parent_message_id is not None:
+        receipt['parent_message_id'] = parent_message_id
     def save():
         receipt_path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     save()  # If the request is interrupted, never claim confirmed delivery.
     boundary = 'kofia' + uuid.uuid4().hex
-    caption = f"KOFIA 대기자금 · 공식 기준 {data['snapshot_date']} | 최근 5개 공표구간"
+    caption = (caption_override if caption_override is not None else
+               f"KOFIA 대기자금 · 공식 기준 {data['snapshot_date']} | 최근 5개 공표구간")
     def field(name, value):
         return f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode('utf-8')
     payload = (field('chat_id', chat) + field('caption', caption) +
