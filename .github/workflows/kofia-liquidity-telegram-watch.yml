@@ -21,6 +21,10 @@ on:
       - "scripts/test_kofia_liquidity_delivery.py"
       - "scripts/kofia_liquidity_chart.py"
       - "scripts/test_kofia_liquidity_chart.py"
+      - "scripts/kofia_liquidity_status_chart.py"
+      - "scripts/test_kofia_liquidity_status_chart.py"
+      - "scripts/kofia_preopen_window.py"
+      - "scripts/test_kofia_preopen_window.py"
       - "scripts/kofia_liquidity_source_bridge.py"
       - "scripts/test_kofia_liquidity_source_bridge.py"
       - "tests/fixtures/kofia_source_20261012.json"
@@ -28,6 +32,8 @@ on:
     paths:
       - ".github/workflows/kofia-liquidity-telegram-watch.yml"
       - "scripts/*kofia_liquidity*"
+      - "scripts/kofia_preopen_window.py"
+      - "scripts/test_kofia_preopen_window.py"
       - "scripts/preopen_daily_status.py"
       - "tests/test_preopen_daily_status.py"
       - "tests/fixtures/kofia_source_20261012.json"
@@ -86,6 +92,8 @@ jobs:
           python scripts/test_kofia_liquidity_delivery.py
           python scripts/test_kofia_liquidity_interpretation.py
           python scripts/test_kofia_liquidity_chart.py
+          python scripts/test_kofia_liquidity_status_chart.py
+          python scripts/test_kofia_preopen_window.py
           python scripts/test_kofia_liquidity_source_bridge.py
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_preopen_daily_status.py' -v
   collect-source:
@@ -173,7 +181,7 @@ jobs:
           source_sha=$(python scripts/kofia_liquidity_source_bridge.py read-sha)
           git diff --exit-code "$source_sha" origin/main -- \
             .github/workflows/kofia-liquidity-telegram-watch.yml \
-            'scripts/kofia_liquidity_*' scripts/preopen_daily_status.py \
+            'scripts/kofia_liquidity_*' scripts/preopen_daily_status.py scripts/kofia_preopen_window.py \
             scripts/market_time_windows.py data/kofia_liquidity_state.json \
             data/kofia_liquidity_daily_status_state.json
           git reset --hard "$source_sha"
@@ -293,9 +301,10 @@ jobs:
         if: always() && env.DRY_RUN != 'true' && ((github.event_name == 'schedule' && (github.event.schedule == '5,20,40 7 * * 1-5' || github.event.schedule == '45 7 * * 1-5')) || (github.event_name == 'workflow_run' && (contains(github.event.workflow_run.created_at, 'T22:') || contains(github.event.workflow_run.updated_at, 'T22:'))))
         env:
           PREOPEN_STATUS_REASON: ${{ steps.test_interpretation.outcome == 'failure' && 'report_validation_failed' || steps.query_kofia.outcome != 'success' && 'source_collection_failed' || steps.source_guard.outcome == 'failure' && 'source_validation_failed' || (steps.build_interpretation.outcome == 'failure' || steps.semantic_guard.outcome == 'failure') && 'report_validation_failed' || steps.send_kofia_update.outcome == 'failure' && 'telegram_delivery_unconfirmed' || 'scheduled_check' }}
-        run: python scripts/preopen_daily_status.py --family kofia
+        run: python scripts/kofia_preopen_window.py
 
       - name: Commit pre-open daily status receipt
+        id: commit_preopen_status
         if: always() && env.DRY_RUN != 'true' && hashFiles('out/kofia_liquidity_daily_status_pending.json') != ''
         run: |
           mkdir -p /tmp/kofia-preopen-status
@@ -362,6 +371,21 @@ jobs:
           test -s /usr/share/fonts/truetype/nanum/NanumGothic.ttf
           python scripts/kofia_liquidity_chart.py --send
 
+      - name: Render and deliver KOFIA morning status image once
+        if: always() && steps.commit_preopen_status.outcome == 'success' && env.DRY_RUN != 'true' && hashFiles('out/kofia_liquidity_daily_status_receipt.json') != ''
+        continue-on-error: true
+        run: |
+          # Only a confirmed, persisted status gets a photo. An unclear response
+          # stays unconfirmed and the already-sent daily status prevents replay.
+          if [ -n "${KOFIA_CODE_SHA:-}" ]; then
+            git diff --exit-code "$KOFIA_CODE_SHA" HEAD -- scripts/kofia_liquidity_status_chart.py scripts/kofia_liquidity_chart.py scripts/kofia_liquidity_source_guard.py scripts/market_time_windows.py
+          fi
+          python -m pip install --disable-pip-version-check --no-cache-dir Pillow==12.2.0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          test -s /usr/share/fonts/truetype/nanum/NanumGothic.ttf
+          python scripts/kofia_liquidity_status_chart.py
+
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v6
@@ -377,6 +401,8 @@ jobs:
             out/kofia_liquidity_image_receipt.json
             out/kofia_liquidity_daily_status_pending.json
             out/kofia_liquidity_daily_status_receipt.json
+            out/kofia_liquidity_status_chart.png
+            out/kofia_liquidity_status_image_receipt.json
             data/kofia_liquidity_state.json
             data/kofia_liquidity_daily_status_state.json
           if-no-files-found: ignore
