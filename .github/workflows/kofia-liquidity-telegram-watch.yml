@@ -21,6 +21,8 @@ on:
       - "scripts/test_kofia_liquidity_delivery.py"
       - "scripts/kofia_liquidity_chart.py"
       - "scripts/test_kofia_liquidity_chart.py"
+      - "scripts/kofia_liquidity_source_bridge.py"
+      - "scripts/test_kofia_liquidity_source_bridge.py"
       - "tests/fixtures/kofia_source_20261012.json"
   pull_request:
     paths:
@@ -84,9 +86,62 @@ jobs:
           python scripts/test_kofia_liquidity_delivery.py
           python scripts/test_kofia_liquidity_interpretation.py
           python scripts/test_kofia_liquidity_chart.py
+          python scripts/test_kofia_liquidity_source_bridge.py
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_preopen_daily_status.py' -v
-  watch:
+  collect-source:
+    # The dedicated local runner handles public official source requests only.
+    # It has read-only repository permissions and receives no Telegram secret.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, kofia-source-only]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record source checkout
+        run: |
+          $sourceSha = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "KOFIA_CODE_SHA=$sourceSha" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "24"
+      - name: Query official KOFIA source
+        id: source_query
+        continue-on-error: true
+        run: |
+          node --check scripts/kofia_liquidity_watch.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/kofia_liquidity_watch.js
+          exit $LASTEXITCODE
+      - name: Seal source-only handoff
+        env:
+          KOFIA_QUERY_OUTCOME: ${{ steps.source_query.outcome }}
+        run: python scripts/kofia_liquidity_source_bridge.py create
+      - name: Upload source-only handoff
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kofia-source-only-${{ github.run_id }}
+          path: |
+            out/kofia_liquidity_source_bridge.json
+            out/kofia_liquidity_source_evidence.json
+            out/kofia_liquidity_status.md
+            out/kofia_liquidity_alert.html
+            out/kofia_liquidity_pending_state.json
+          if-no-files-found: error
+          retention-days: 14
+  watch:
+    needs: collect-source
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -103,11 +158,23 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Refresh current code and confirmed state after queue wait
+      - name: Restore source-only handoff from this run
+        uses: actions/download-artifact@v5
+        with:
+          name: kofia-source-only-${{ github.run_id }}
+          path: out
+
+      - name: Pin source checkout and verify current code and state
         run: |
           git fetch origin main
-          git reset --hard origin/main
-          echo "KOFIA_CODE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          source_sha=$(python scripts/kofia_liquidity_source_bridge.py read-sha)
+          git diff --exit-code "$source_sha" origin/main -- \
+            .github/workflows/kofia-liquidity-telegram-watch.yml \
+            'scripts/kofia_liquidity_*' scripts/preopen_daily_status.py \
+            scripts/market_time_windows.py data/kofia_liquidity_state.json \
+            data/kofia_liquidity_daily_status_state.json
+          git reset --hard "$source_sha"
+          echo "KOFIA_CODE_SHA=$source_sha" >> "$GITHUB_ENV"
 
       - name: Set up Node
         uses: actions/setup-node@v5
@@ -143,9 +210,7 @@ jobs:
       - name: Query KOFIA official liquidity data
         id: query_kofia
         run: |
-          rm -f out/kofia_liquidity_alert.html out/kofia_liquidity_status.md out/kofia_liquidity_pending_state.json
-          node --check scripts/kofia_liquidity_watch.js
-          node scripts/kofia_liquidity_watch.js
+          python scripts/kofia_liquidity_source_bridge.py verify
           cat out/kofia_liquidity_status.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Independently recalculate preserved official source responses
