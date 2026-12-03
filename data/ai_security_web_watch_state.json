@@ -3,20 +3,22 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_material_items": 0,
     "direct_official_items": 58,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News RSS 실패: (OpenAI OR Anthropic) unauthorized access incidents tra… / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 65,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 64,
+    "google_news_rate_limit_429": 1,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 92,
+    "raw_items": 89,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": false
+    "source_access_limited": true
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -151,16 +153,6 @@
       "source": "Amazon Web Services (AWS)",
       "title": "PHP2Shell: Using AWS Transform to move legacy PHP onto a patched runtime - Amazon Web Services (AWS)",
       "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQVThUZnphSHczT3otMEhhZ1FtTEt4V1E5SDA5ZUxSako5WGkyS3pQZ0I0NWV5QWdFUVdNN3llNHlLMnVKdFhJSnpiZ3JhclB4dndOSkNYMjRlWURLeEQ0aVU4azlhOWFhbmUzck44VWplU2tmaGVZTC03YmhOREpqbEhwM0psMVRXYU8yTG4xdXZFQ0JaN21ZWUM2bGx4b0sxRU0zSGFpZ3N3V3Y5?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "43e402f47997e6778a7eca14": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-29T16:05:17.390947+00:00",
-      "published_at": "2026-10-29T13:59:48+00:00",
-      "severity": 2,
-      "source": "BleepingComputer",
-      "title": "CISA warns of Fragnesia Linux flaw chained in PHP2Shell attacks - BleepingComputer",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOWTBMOUN2emhCRUtzMFBjaUlsVDVhN3lTc2l1NTBDa1NUZGg1SlpiVUtEc01odWFfZFdMUGU0N0VuYkd2cEo5SDBjVlNHN3Z5aEdJTTU0U1FtV0FQcDhaajZNMDZtRENSMHVsRGxnU2ItZ1RJUktYMEUyWVNMOXFxcHBubTVDVG02QlVRVDZ6WlYtXzZzcTNrRDlLdnJWekJYUzZNY2RvdmNFdml2ekl4Sw?oc=5",
       "vendor": "PHP 재단"
     },
     "592133392c0a5eb7c8faacd8": {
@@ -462,5 +454,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-04T00:47:46+09:00"
+  "updated_at_kst": "2026-12-04T01:12:41+09:00"
 }
