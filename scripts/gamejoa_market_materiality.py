@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 152
+VERSION = 153
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4361,10 +4361,12 @@ def market_release_fingerprint(title: str, body: str, published: str) -> str:
         digest = hashlib.sha256("|".join(str(x) for x in facts).encode()).hexdigest()
         return "source_event:v2:" + family + ":" + digest
 
+    local_day_pattern = r"(?<!\d)(\d{1,2})일\s*\(\s*현지\s*(?:시간|시각)\s*\)"
+
     if ("이란" in title and re.search(r"경제\s*압박",title) and re.search(r"군사\s*행동",title)
             and not re.search(r"신규|추가\s*제재|행정명령|제재\s*대상|합의|철회",title)):
         milestone = re.search(r"(?:작전.{0,16}?(?<!\d)(\d+)일|(\d+)일.{0,9}작전)",body)
-        dated = re.search(r"(?<!\d)(\d{1,2})일\s*\(현지시간\)",body)
+        dated = re.search(local_day_pattern,body)
         if (milestone and dated and (day := recent_source_dateline(published,dated[1]))
                 and all(s in body for s in ("루비오","베선트","브뤼셀","재무부"))
                 and re.search(r"군사\s*행동.{0,25}필요.{0,12}(?:없|않)",body)):
@@ -4385,7 +4387,7 @@ def market_release_fingerprint(title: str, body: str, published: str) -> str:
                 return key("korea_monthly_cpi",last_month.strftime("%Y-%m"),"headline_yoy",signed(release[2],release[3]),
                            signed(core[1],core[2]) if "근원" in title and core else "",False)
     if "WTI" in title.upper() and not re.search(r"장중|개장|시간외|전망|재고\s*발표|감산\s*합의|금수\s*결정|수출\s*중단\s*발표|휴전\s*체결", title):
-        local_day = re.search(r"(?<!\d)([1-3]?\d)일\s*\(현지시간\)", body[:1400])
+        local_day = re.search(local_day_pattern,body[:1400])
         if local_day and (day := recent_source_dateline(published, local_day[1])):
             for row in source_sentences(body[:2000]):
                 contract = re.search(r"(?:(내년|올해)\s*)?(1[0-2]|[1-9])월\s*(?:인도분|물)", row)
