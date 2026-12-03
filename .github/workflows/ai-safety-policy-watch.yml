@@ -1745,6 +1745,7 @@ jobs:
               UTC,QSEC_DEC_DOCS,QSEC_PAPER_API,QSEC_PAPER_URL,QSEC_PAPER_FILES,QSEC_PAPER_KEY,
               QSEC_JOINT_URL,QSEC_JOINT_KEY,QSEC_OLD_WRONG_KEY,
               qsec_dec_items,qsec_dec_reconcile,qsec_ext_checkpoint,qsec_stage,
+              qsec_whitehouse_joint_metadata,QSEC_WHITEHOUSE_JOINT_INDEX,
               qsec_kisa_items,QSEC_KISA_FEEDS,normalize,material,tracked_policy_event_key,
               cluster_events,build_alert,
           )
@@ -1765,6 +1766,12 @@ jobs:
           assert keys=={x[0] for x in QSEC_DEC_DOCS}|{QSEC_PAPER_KEY}
           assert all(material(x) and x["official"] for x in rows)
           assert len(cluster_events(rows))==6
+          uk=next(x for x in rows if tracked_policy_event_key(x)=="qsec_uk:ncsc_assessment_20261201")
+          assert uk["entity"]=="영국 NCSC"
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b'<html><h1>Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities</h1><a href="/wp-content/uploads/2026/12/Encryption-Statement.pdf">Encryption Statement</a></html>'):
+              assert qsec_whitehouse_joint_metadata()
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b'<html>Access restricted</html>'):
+              assert not qsec_whitehouse_joint_metadata()
           joint=next(x for x in rows if tracked_policy_event_key(x)==QSEC_JOINT_KEY)
           old=dict(joint,title="Anthropic cryptanalysis research publication: Joint statement on transition to post-quantum cryptography",qsec_direct_publication=True)
           assert tracked_policy_event_key(old)==QSEC_JOINT_KEY
@@ -1783,7 +1790,7 @@ jobs:
           assert ck["pqc_response"]["far_proposal_nist_pilot_target"]=="2026-12-19"
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=TimeoutError("synthetic source outage")):
               e=[];out,h=qsec_dec_items(now,{},e)
-          assert not out and len(e)==6 and all(v=="source_access_limited" for v in h.values())
+          assert not out and len(e)==7 and all(v=="source_access_limited" for v in h.values())
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=AssertionError("already acknowledged must not refetch")) as get:
               out,h=qsec_dec_items(now,{k:{"status":"issuer_official"} for k in keys},[])
           assert not out and not get.called

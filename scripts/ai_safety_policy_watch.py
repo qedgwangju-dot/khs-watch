@@ -2344,6 +2344,15 @@ def qsec_dec_stage(item: dict) -> tuple[str,str] | None:
         return "qsec_us","pqc_procurement_"+sig
     return None
 
+QSEC_WHITEHOUSE_JOINT_INDEX = "https://www.whitehouse.gov/briefings-statements/2026/12/joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities/"
+def qsec_whitehouse_joint_metadata() -> bool:
+    # The public White House publication page links to a PDF. Confirm the
+    # document's existence only; this does not establish its body text.
+    raw=fetch_bytes(QSEC_WHITEHOUSE_JOINT_INDEX,timeout=8).decode("utf-8","replace")
+    clean=strip_html(raw).lower()
+    return ("joint statement on recent advances in cryptographic and cybersecurity capabilities" in clean
+            and "encryption-statement.pdf" in raw.lower())
+
 def qsec_dec_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[list[dict],dict]:
     """Only inspect public document text and the four-paper file listing.
     Never download, execute or reproduce cryptanalysis code or proofs.
@@ -2374,6 +2383,12 @@ def qsec_dec_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[
         except Exception as exc:
             health[key]="source_access_limited"
             errors.append(f"양자 암호분석 12월 공식문서 {key} 조회 실패: {type(exc).__name__}: {exc}")
+            if key=="qsec_us:government_joint_20261202":
+                try:
+                    if qsec_whitehouse_joint_metadata():
+                        health[key]="official_alternate_index_retrieved_full_text_unconfirmed"
+                except Exception as alternate_exc:
+                    errors.append(f"양자 암호분석 백악관 대체 게시목록 조회 실패: {type(alternate_exc).__name__}: {alternate_exc}")
     if tracked.get(QSEC_PAPER_KEY,{}).get("status")=="issuer_official":
         health[QSEC_PAPER_KEY]="previous_official_delivery_record"
     else:
@@ -2418,7 +2433,8 @@ def qsec_dec_details(stage: tuple[str,str]) -> list[str]:
                 "• <b>다음 확인</b>: 8사별 실제 전환 일정·제품/클라우드 적용·인증·고객 계약·유료매출. 공동성명만으로 도입 완료·수주·신규 예산을 확정하지 않음."]
     if key=="qsec_us:government_joint_20261202":
         return ["• <b>정부 공동성명</b>: ONCD·NSA·CISA. 복수 AI기업이 암호 관련 발견을 책임 있게 공유. 즉각적·광범위한 위험은 아니라는 평가. 해당 발견 전부가 앤트로픽 논문인지는 미확인.",
-                "• <b>대응</b>: AI 개발사·클라우드·반도체·통신·금융·에너지·의료·핵심 기반시설 보안 현대화 가속. 신규 보편적 의무법·확정 예산 아님."]
+                "• <b>대응</b>: AI 개발사·클라우드·반도체·통신·금융·에너지·의료·핵심 기반시설 보안 현대화 가속. 신규 보편적 의무법·확정 예산 아님.",
+                f'• <a href="{QSEC_WHITEHOUSE_JOINT_INDEX}">백악관 공식 공동성명 게시 페이지</a>']
     if key=="qsec_us:nsa_nss_advisory_20261202":
         return ["• <b>대상</b>: 국가안보시스템(NSS) 소유·운영·공급업체, CNSA 2.0 우선. 암호자산 목록 → 위험 평가 → 우선순위 및 전환.",
                 "• <b>구매·운영</b>: 펌웨어 서명·하드웨어 신뢰기점, 검증 제품 조달, 교체 어려운 장비, 처리능력·메모리·암호 민첩성, 공급사 준비도·보고 의무 확인.",
@@ -3731,6 +3747,7 @@ def normalize(item: dict) -> dict:
         if family=="qsec_us" and quantum_stage[1]!="nist_8547_final": out["entity"]="미국 정부·NSA·CISA"
         if family=="qsec_industry": out["entity"]="글로벌 기술기업 8사"
         if family=="qsec_au": out["entity"]="호주 ASD"
+        if family=="qsec_uk" and quantum_stage[1]=="ncsc_assessment_20261201": out["entity"]="영국 NCSC"
         out["official"] = qsec_source(item)[1]
         return out
     out["category"] = detect_category(combined)
