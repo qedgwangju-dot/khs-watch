@@ -4640,6 +4640,112 @@ class PostMergeLiveArtifactQualityChecks(unittest.TestCase):
         self.assertNotEqual(export_audit["reason"], audit["reason"], export_audit)
 
 
+class DeliveredContextRegressions(unittest.TestCase):
+    def test_indexed_alias_migration_still_requires_matching_sent_receipt(self):
+        telegram = radar.telegram
+        proofs = json.loads(telegram.VERIFIED_EVENT_ALIAS_PATH.read_text(encoding='utf-8'))
+        proof = next(p for p in proofs['entries'] if p.get('message_id') == 5075)
+        entry = {'title': proof['source_title'], 'link': proof['link'],
+                 'source_body_digest': proof['source_body_digest'],
+                 'first_seen_kst': '2026-12-03T19:00:00+09:00'}
+        state = {'seen': {'matching': dict(entry),
+                          'old': {**entry, 'first_seen_kst': '2026-12-03T14:00:00+09:00'},
+                          'wrong_digest': {**entry, 'source_body_digest': '0' * 64},
+                          'other_link': {**entry, 'link': 'https://example.org/other'}}}
+
+        class OneProof:
+            def exists(self):
+                return True
+
+            def read_text(self, **kwargs):
+                return json.dumps({'entries': [proof]}, ensure_ascii=False)
+
+        with patch.object(telegram, 'VERIFIED_EVENT_ALIAS_PATH', OneProof()):
+            telegram.migrate_seen_verified_event_aliases(state)
+        key = 'event:' + telegram.digest_seen(proof['source_event_identity'])
+        self.assertEqual(state['seen'][key]['event_alias_evidence_message_id'], 5075)
+        self.assertEqual(state['seen']['matching']['source_event_identity'], proof['source_event_identity'])
+        for name in ('old', 'wrong_digest', 'other_link'):
+            self.assertNotIn('source_event_identity', state['seen'][name])
+
+    def test_command_handover_and_investment_tips_are_not_market_actions(self):
+        cases = (
+            ("박성순 해병대사령관 취임…해병대 전통 이어나갈 것",
+             "신임 사령관은 지휘권을 상징하는 해병대기를 인수했다.",
+             "military_command_handover_not_corporate_acquisition"),
+            ("버핏이 평생 지킨 투자 원칙 4가지",
+             "투자자는 장기 가치투자 원칙을 지켰고 과거에 회사를 인수했다.",
+             "timeless_investing_advice_without_current_market_event"),
+            ("롯데리아 신제품 버거 2주 만에 50만개 판매",
+             "회사는 신제품 버거를 출시해 2주간 50만개 판매했다고 밝혔다.",
+             "single_consumer_product_sales_not_company_results"),
+        )
+        for title, body, reason in cases:
+            with self.subTest(title=title):
+                result = materiality.assess(title, body)
+                self.assertEqual((result['disposition'], result['reason']), ('exclude', reason))
+
+        for title, body in (
+            ("방산기업, 군함 3척 2조원 공급계약 수주",
+             "방산기업은 해군 군함 3척의 공급계약을 2조원에 체결했다고 공시했다."),
+            ("버핏 회사, 보유 지분 매도 공시",
+             "버핏 회사는 보유 지분 100만주를 매도했다고 공시했다."),
+            ("버핏 투자 원칙 공개…삼성전자 주식 매수",
+             "버핏 회사는 삼성전자 주식 100만주를 매수했다고 공시했다."),
+            ("삼성전자 반도체 사령관 취임",
+             "삼성전자는 반도체 부문 신임 대표가 취임했다고 밝혔다."),
+            ("식품기업, 분기 매출 20% 증가…버거 판매 호조",
+             "식품기업은 분기 매출이 20% 증가했다고 발표했다."),
+        ):
+            with self.subTest(title=title):
+                result = materiality.assess(title, body)
+                self.assertNotIn(result['reason'], {
+                    'military_command_handover_not_corporate_acquisition',
+                    'timeless_investing_advice_without_current_market_event',
+                    'single_consumer_product_sales_not_company_results',
+                })
+
+    def test_tour_same_observation_deduplicates_but_new_period_or_amount_does_not(self):
+        body = ("빌보드는 BTS 월드투어 아리랑의 10월까지 티켓 매출이 아닌 "
+                "누적 매출은 7억5580만달러라고 발표했다.")
+        first = {**alert("방탄소년단 월드투어 매출 1조원 눈앞", body), "published": "2026-12-03T15:23+09:00"}
+        second = {**first, "source_title": "BTS, 투어 매출 톱10", "news": "BTS, 투어 매출 톱10"}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:reported_tour_gross:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('7억5580만', '8억5580만')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('10월까지', '11월까지')}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_named_cargo_diversion_deduplicates_without_losing_reversal(self):
+        body = ("러시아산 경유 4만t을 실은 아기오이 파넨데스호가 미국행을 포기했다. "
+                "선주는 미국에 하역하지 않을 것이라고 밝혔다.")
+        first = {**alert("러 유조선 경유딜 무산, 미국행 포기", body), "published": "2026-12-03T11:16+09:00"}
+        second = {**first, 'source_title': '러시아 경유 미국 수입 무산', 'news': '러시아 경유 미국 수입 무산'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:diesel_cargo_diversion:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        changed = {**second, 'source_title': '경유 수입 재개 합의', 'source_body': body + ' 미국은 수입 재개에 합의했다.'}
+        self.assertNotEqual(key, materiality.source_event_identity(changed))
+        price = {**second, 'source_title': '러시아 경유 수입 무산에 국제유가 상승'}
+        self.assertNotEqual(key, materiality.source_event_identity(price))
+
+    def test_named_customs_plan_deduplicates_only_with_same_target_and_stage(self):
+        body = "관세청은 '모두의 수출' 종합대책을 추진하고 유망기업 3천곳을 지원한다."
+        first = {**alert('관세청 유망기업 수출 지원 대책 추진', body), 'published': '2026-12-03T14:34+09:00'}
+        second = {**first, 'source_title': '관세청 수출 유망기업 3000곳 지원',
+                  'source_body': body.replace('3천곳', '3000곳')}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:customs_export_support_plan:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        changed = {**second, 'source_title': '관세청 수출지원 대상 확대',
+                   'source_body': body.replace('3천곳', '4천곳')}
+        self.assertNotEqual(key, materiality.source_event_identity(changed))
+        budget = {**second, 'source_title': '관세청 수출지원 예산 1조 확정'}
+        self.assertNotEqual(key, materiality.source_event_identity(budget))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+
 def audit_saved_runs(paths):
     results = []
     selections = []
