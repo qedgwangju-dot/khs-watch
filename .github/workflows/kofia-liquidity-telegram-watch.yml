@@ -101,11 +101,14 @@ jobs:
         shell: powershell
     steps:
       - name: Checkout trusted main
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: false
+        # This public repository can be cloned without storing a token. The
+        # checkout action invokes Git Bash even with submodules disabled, but
+        # the source-only container blocks its global named-object access.
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (@(Get-ChildItem -Force).Count -ne 0) { throw 'Source workspace is not empty' }
+          git clone --depth=1 --single-branch --branch main --no-tags https://github.com/qedgwangju-dot/khs-watch.git .
+          exit $LASTEXITCODE
       - name: Record source checkout
         run: |
           $sourceSha = git rev-parse HEAD
