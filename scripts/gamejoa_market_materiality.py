@@ -4567,17 +4567,35 @@ def source_event_identity(alert: dict) -> str:
         source = source_reported_body(body)
         for row in source_sentences(source):
             period = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
+            this_year = re.search(r'올해\s*([1-4])\s*분기', row)
             firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)', row)
             net = re.search(r'(?:당기)?순이익(?:은|이|은\s*)?\s*(\d[\d,.\s조억만천백십]*?)\s*원', row)
-            if (period and firms and net and re.search(r'금융감독원|금감원', row)
-                    and re.search(r'잠정', row)):
+            if ((period or this_year) and firms and net and re.search(r'금융감독원|금감원', row)
+                    and not re.search(r'최종|확정|정정|수정|재조정', row)):
                 value = korean_amount_value(net.group(1))
                 if value:
                     terms = {'agency': 'korean_fss', 'sector': 'securities_brokers',
-                             'year': period.group(1), 'quarter': period.group(2),
+                             'year': period.group(1) if period else dated_report.group(1),
+                             'quarter': period.group(2) if period else this_year.group(1),
                              'firms': firms.group(1), 'net_income_won': value, 'stage': 'preliminary'}
                     digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
-                    return f'source_event:v2:sector_preliminary_earnings:{digest}'
+                    identity = f'source_event:v2:sector_preliminary_earnings:{digest}'
+                    if re.search(r'잠정', row):
+                        return identity
+                    # A source that omits the stage may match only a previously
+                    # audited, already-sent announcement with identical terms.
+                    try:
+                        candidate_time = dt.datetime.fromisoformat(published)
+                        prior = [p for p in verified_event_aliases()
+                                 if p.get('source_event_identity') == identity and p.get('run_id')
+                                 and p.get('message_id') and re.fullmatch(r'[0-9a-f]{64}', str(p.get('source_body_sha256') or ''))]
+                        if candidate_time.tzinfo and any(
+                            (stamp := dt.datetime.fromisoformat(str(p.get('source_published_kst') or ''))).tzinfo
+                            and stamp <= candidate_time for p in prior
+                        ):
+                            return identity
+                    except (ValueError, TypeError):
+                        pass
     if (body and dated_report and re.search(r'주식|보통주', title)
             and re.search(r'매입|매수', title)
             and not re.search(r'계획|추진|예정|검토|매도|변경|정정|추가\s*매입\s*계획', title)):

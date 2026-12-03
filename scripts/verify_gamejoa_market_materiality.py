@@ -4875,6 +4875,18 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순익 감소…삼성증권 실적 발표'}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순익 감소…유동성 규제 시행'}))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+        unstated_body = ("금융감독원에 따르면 올해 3분기 증권사 61곳의 당기순이익은 2조619억원이다.")
+        unstated = {**second, 'source_body': unstated_body, 'published': '2026-12-04T06:26+09:00'}
+        proof = {'source_event_identity': key, 'run_id': 1, 'message_id': 1,
+                 'source_body_sha256': 'a' * 64, 'source_published_kst': '2026-12-04T06:00+09:00'}
+        with patch.object(materiality, 'verified_event_aliases', return_value=()):
+            self.assertNotEqual(key, materiality.source_event_identity(unstated))
+        with patch.object(materiality, 'verified_event_aliases', return_value=(proof,)):
+            self.assertEqual(key, materiality.source_event_identity(unstated))
+            self.assertNotEqual(key, materiality.source_event_identity({**unstated, 'source_title': '증권사 순이익 최종 확정'}))
+        later = {**proof, 'source_published_kst': '2026-12-04T07:00+09:00'}
+        with patch.object(materiality, 'verified_event_aliases', return_value=(later,)):
+            self.assertNotEqual(key, materiality.source_event_identity(unstated))
 
 
 def audit_saved_runs(paths):
