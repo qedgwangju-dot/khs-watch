@@ -1591,11 +1591,59 @@
       "source": "Demokratis.co.id",
       "published_kst": "2026-11-29T19:36:45+09:00",
       "first_seen_kst": "2026-12-02T14:23:38+09:00"
+    },
+    "15e12f49c490ed1fe86b377b": {
+      "title": "Micron Technology stock sees tighter memory supply through 2028 - ad-hoc-news.de",
+      "source": "ad-hoc-news.de",
+      "published_kst": "2026-12-02T21:38:21+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "491ad1a708347ee45549c98b": {
+      "title": "Micron Says China Still 2-3 DRAM Nodes Behind as AI Demand Tightens Supply Through 2028 - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-02T16:55:00+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "823afbcebef632118964b7ff": {
+      "title": "엔비디아 “베라 루빈 랙 월 1000대 이상 출하”…삼성·SK HBM4 공급망 주목 - 이투데이",
+      "source": "이투데이",
+      "published_kst": "2026-12-02T15:55:00+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "5b7a30336dc55f74e92e15ad": {
+      "title": "3Q26 Revenue Ranking among Server DRAM Suppliers",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-02T09:00:00+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "be80962950772a60b210ef12": {
+      "title": "Micron sees memory shortages deepening through 2028 as AI demand reshapes industry - Investing.com",
+      "source": "Investing.com",
+      "published_kst": "2026-12-02T03:33:55+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "ccb00598f90be2ce384aaffd": {
+      "title": "Micron Technology Sees Tighter Memory Supply Through 2028, Plans Buyback Restart - NewsBreak: Local News & Alerts",
+      "source": "NewsBreak: Local News & Alerts",
+      "published_kst": "2026-12-02T02:31:34+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "cfd508c09b5c4087dd56f977": {
+      "title": "Micron Stock Forecast: Could Rising Memory Prices Drive Record Profits in 2027? - Coinpaper",
+      "source": "Coinpaper",
+      "published_kst": "2026-12-02T02:23:14+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
+    },
+    "abf42ad4cccc77dbd649a9fa": {
+      "title": "Cuts to Chinese CSP Demand Weigh on Price Outlook, Slowing Memory Industry Revenue Growth in 2027, Says TrendForce - TrendForce",
+      "source": "TrendForce",
+      "published_kst": "2026-11-25T16:03:40+09:00",
+      "first_seen_kst": "2026-12-03T13:05:00+09:00"
     }
   },
-  "updated_at_kst": "2026-12-03T00:02:27+09:00",
+  "updated_at_kst": "2026-12-03T13:05:00+09:00",
   "last_scan_count": 36,
-  "last_new_count": 1,
+  "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1655,32 +1703,32 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-03T00:02:48+09:00",
+  "last_successful_delivery_kst": "2026-12-03T13:05:22+09:00",
   "telegram_message_ids": [
-    612,
-    613,
-    614
+    616,
+    617,
+    618
   ],
-  "telegram_message_id": 614,
+  "telegram_message_id": 618,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      612,
-      613,
-      614
+      616,
+      617,
+      618
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-03T00:02:48+09:00",
-    "alert_signature": "fd45828715313820fd61fe39847d649304f23d923c5df152e81746f909ad41bc",
+    "confirmed_at_kst": "2026-12-03T13:05:22+09:00",
+    "alert_signature": "e15f696a5f2d6894ca8ab4c711775552d13ce1cf3174dadb1722d0ef8a53de62",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      612,
-      613,
-      614
+      616,
+      617,
+      618
     ],
     "photo_count": 3
   },
@@ -1994,7 +2042,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-02",
+      "checked_date": "2026-12-03",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
