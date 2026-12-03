@@ -2,8 +2,8 @@
   "initialized": true,
   "source_version": 2,
   "bill": "H.R. 3633 — Digital Asset Market Clarity Act",
-  "last_checked_kst": "2026-12-03T01:15:51+09:00",
-  "last_checked_et": "2026-12-02T11:15:51-05:00",
+  "last_checked_kst": "2026-12-04T03:18:17+09:00",
+  "last_checked_et": "2026-12-03T13:18:17-05:00",
   "seen_event_keys": [
     "006e6ab03073f08fff5abe82f359652dbfac71815d0055090bc72a0df7182a50",
     "014ece5622c668588a744a4fffa905e803f51a087ad35edaafd5a1ef049e8081",
@@ -75,6 +75,7 @@
     "aa7fe35aaf265b5497141e84cea89d34be68473bf62013b17d5a1ab15389e875",
     "aa9a2ceb058d1ab057212c67a42d85e512e7944fc8fafb3fefd797762d0bded0",
     "ab89d09c671a5e347356370e3b7574498ef473b6516da594841cd11880348469",
+    "b101f44f1f38d57241fda3233d03b2fa0b1efd51749fcb4011d0a493cd7d75f8",
     "b692946e7c7a5c5614cd0169cbc0356da333936b8a988128ec16a15d5d30e3ba",
     "b7147ad581aed74559e66ce7d19615586c1bd0a64be39424ffcdbb9f9df99ab8",
     "bf9b44a873c8795a1f97b064109b668b06aac2b0aff9892a938232e0d201c707",
@@ -83,6 +84,7 @@
     "caf5db402a1c1fe94de3cfdc3bbd42f43a4f54b09b6d5fcc4ff097b0de3029bd",
     "cc5a9decad9e47de5626696fb8964bedb9d9c957d7720bf45703fdcd6318744d",
     "d0fadf00b1204c805e11fd323da1768148ecd0ea34bd0f8aad5226a7810c93b2",
+    "d28c97022e42665fe8b492aa24473e1953dec9891e3f000bed6313dde0075334",
     "d32ae82f169b2ea182c9da55cb4308148aa572fb5a51338714e6db65dc80ebb9",
     "d5a8ee2df2fd0a352999fc209cdf57d034e99d3f01036eaf5c31159c237f1f09",
     "d7096a998b47ecb8b16dcd6a4c4c0aeddac96b444b90c5728e0dc8fbb0738b7f",
@@ -102,9 +104,9 @@
     "fae400f86e5c7c7497de7708637dc5b3f87d05441c853b65e3742939ae233f84",
     "fe2906beaa0c20857bcf830328fd25f77105af8385b0204d7b2829adad3b2827"
   ],
-  "event_count": 55,
+  "event_count": 56,
   "source_errors": [
-    "상원 의사기록: fetch failed: https://www.senate.gov/legislative/LIS/floor_activity/all-floor-activity-files.htm: HTTPError status=403 attempts=1",
+    "RegInfo CFTC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3038: no recognizable EO review rows or explicit empty result",
     "SEC SRO crypto orders https://www.sec.gov/taxonomy/term/193081: fetch failed: https://www.sec.gov/taxonomy/term/193081: HTTPError status=403 attempts=1",
     "SEC SRO crypto orders https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking/national-securities-exchanges: fetch failed: https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking/national-securities-exchanges: HTTPError status=403 attempts=1",
     "SEC direct order https://www.sec.gov/files/rules/sro/cboebzx/2026/34-106577.pdf: fetch failed: https://www.sec.gov/files/rules/sro/cboebzx/2026/34-106577.pdf: HTTPError status=403 attempts=1",
@@ -113,10 +115,10 @@
   ],
   "collection_complete": false,
   "last_complete_check_kst": null,
-  "last_successful_delivery_kst": "2026-11-26T18:37:44+09:00",
+  "last_successful_delivery_kst": "2026-12-04T03:18:34+09:00",
   "telegram_message_ids": [
-    418,
-    419
+    456,
+    457
   ],
   "bot_username": "khs88790088790000_bot",
   "telegram_format": "korean_html_v7_negotiation_gate"
