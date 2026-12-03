@@ -4,14 +4,14 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-12-03T02:05:50+09:00",
-  "evaluation_date_utc": "2026-12-02",
-  "source_hash": "1502a9b3d1f9e6ac8567acb7eaedd1ecc4ed8dc56a0ba050ce0808b642e881da",
+  "as_of_kst": "2026-12-03T14:46:49+09:00",
+  "evaluation_date_utc": "2026-12-03",
+  "source_hash": "536e4f489b668767fdae446e257b692f46f56835915c9d7a262ac69f7356b542",
   "site_count": 79,
   "current_it_mw": 13395.3,
-  "planned_it_mw_2030": 34218.3,
-  "remaining_it_mw": 20823.0,
-  "execution_ratio_pct": 39.15,
+  "planned_it_mw_2030": 34539.3,
+  "remaining_it_mw": 21144.0,
+  "execution_ratio_pct": 38.78,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
@@ -208,7 +208,7 @@
       "current": 238.0
     },
     "Google Cedar Rapids": {
-      "planned": 261.0,
+      "planned": 582.0,
       "current": 0.0
     },
     "Google Columbus": {
@@ -756,7 +756,7 @@
     }
   },
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_kst": "2026-12-03T02:05:50+09:00",
+  "last_checked_at_kst": "2026-12-03T14:46:49+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
