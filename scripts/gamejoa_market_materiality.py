@@ -7034,7 +7034,7 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
             and re.search(r'개최|개막|참석|진행', title)
             and not re.search(r'수주|계약|실적|예산|금리|관세|제재|규제|승인|정책\s*(?:발표|변경)', title)):
-        result.update(disposition="exclude", priority=0, reason="event_held_without_headline_market_decision")
+        result.update(disposition="exclude", priority=0, reason="business_event_without_contract_shipment_result_or_market_data")
         return result
     if (re.search(r'스타트업|창업기업', title)
             and re.search(r'해외\s*(?:진출|시장)|해외진출', title)

@@ -4681,7 +4681,7 @@ class DeliveredContextRegressions(unittest.TestCase):
              "single_consumer_product_sales_not_company_results"),
             ("[게시판] 한국성장금융, 모험투자포럼 개최",
              "기관 관계자들이 참석해 모험투자포럼을 개최했다.",
-             "event_held_without_headline_market_decision"),
+             "business_event_without_contract_shipment_result_or_market_data"),
             ("경남은행, 스타트업 해외 진출 지원 위해 기관과 맞손",
              "기관들은 스타트업을 발굴하고 해외 금융서비스 상담을 지원한다.",
              "generic_startup_network_without_financial_commitment"),
@@ -4713,7 +4713,7 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'military_command_handover_not_corporate_acquisition',
                     'timeless_investing_advice_without_current_market_event',
                     'single_consumer_product_sales_not_company_results',
-                    'event_held_without_headline_market_decision',
+                    'business_event_without_contract_shipment_result_or_market_data',
                     'generic_startup_network_without_financial_commitment',
                 })
 
@@ -4721,10 +4721,10 @@ class DeliveredContextRegressions(unittest.TestCase):
         with patch.dict('os.environ', {'RADAR_RUN_MODE': 'live'}):
             ordinary = alert('자산운용사, 마이크론 커버드콜 ETF 출시', '자산운용사가 관련 ETF를 상장한다.')
             self.assertEqual(radar.low_impact_live_publication_reason(ordinary, NOW),
-                             'routine_single_fund_launch_without_market_scale_or_regulatory_change')
+                             'routine_etf_product_listing_without_market_flow')
             first_approval = alert('국내 첫 현물 비트코인 ETF 승인 후 출시', '금융당국이 첫 현물 ETF를 승인했다.')
             self.assertNotEqual(radar.low_impact_live_publication_reason(first_approval, NOW),
-                                'routine_single_fund_launch_without_market_scale_or_regulatory_change')
+                                'routine_etf_product_listing_without_market_flow')
 
     def test_tour_same_observation_deduplicates_but_new_period_or_amount_does_not(self):
         body = ("빌보드는 BTS 월드투어 아리랑의 10월까지 티켓 매출이 아닌 "
