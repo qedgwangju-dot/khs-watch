@@ -799,6 +799,15 @@ def fcc_upper_c_band_coordinator_detail_lines(alert: dict) -> list[str]:
     ]
 
 
+def fcc_acam_extension_detail_lines(alert: dict) -> list[str]:
+    if alert.get("policy_event_key") != "us-fcc-acam-i-support-extension-2026-11-16" or not alert.get("body_verified"):
+        return []
+    return [
+        "- 실제 내용: 연장 2년의 기존 지원액은 환수 전 합계 약 1,600만달러입니다. 기존 음성·인터넷 서비스, 분기 성능시험, 연간 보고·인증 및 환수 의무가 유지됩니다.",
+        "- 범위 주의: 신규 지원사업이나 신규 구축 의무가 아닙니다. 이 결정만으로 통신장비 발주나 한국 기업 수주가 확인된 것은 아닙니다.",
+    ]
+
+
 def fcc_upper_c_band_auction115_detail_lines(alert: dict) -> list[str]:
     if not fcc_upper_c_band_auction115_body_verified(alert):
         return []
@@ -814,6 +823,7 @@ def apply_router_overrides(alert: dict) -> None:
     if alert.get("policy_event_key") in {
         "us-section232-robotics-machinery-proclamation-2026-10-28",
         "us-doe-grid-scaled-funding-opportunity-2026-10-30",
+        "us-fcc-acam-i-support-extension-2026-11-16",
     }:
         return  # Preserve source-verified event-specific policy facts.
     text = alert_text(alert)
@@ -1219,6 +1229,7 @@ def render_policy_report(alerts: list[dict], now: dt.datetime) -> str:
             *doe_grid_scaled_detail_lines(alert),
             *fcc_upper_c_band_auction115_detail_lines(alert),
             *fcc_upper_c_band_coordinator_detail_lines(alert),
+            *fcc_acam_extension_detail_lines(alert),
             *policy_timeline_lines(alert),
             f"- 출처: [원문 보기]({alert.get('link', '')}) · {display_source(alert.get('source'))} · 조회 {now:%H:%M KST}",
             "",
@@ -1239,6 +1250,7 @@ POLICY_UNVERIFIED_GENERIC_TITLES = {
     "미 상무부, 한국산 제품 반덤핑·상계관세 최종결정 공표",
     "미국, 대통령 정책 문서 공표",
     "FCC, 통신 규제 문서 공표",
+    "FCC, 통신·주파수·위성 규제 문서 공표",
 }
 
 
@@ -1261,9 +1273,11 @@ def select_sendable_policy_alerts(alerts: list[dict], now: dt.datetime) -> list[
 
     sendable: list[dict] = []
     headings: set[str] = set()
-    for alert in alerts:
-        title = safe_title(alert)
+    for raw_alert in alerts:
+        alert = enrich_missing_context(raw_alert)
+        apply_router_overrides(alert)
         block = render_policy_report([alert], now)
+        title = safe_title(alert)
         reason = ""
         original_title = str(alert.get("title") or "").lower()
         source = str(alert.get("source") or "").lower()
@@ -1273,6 +1287,9 @@ def select_sendable_policy_alerts(alerts: list[dict], now: dt.datetime) -> list[
             reason = "fcc_upper_c_band_coordinator_body_unverified"
         elif title in POLICY_UNVERIFIED_GENERIC_TITLES:
             reason = "unverified_generic_title"
+        elif ("fcc" in source and
+              "FCC 통신·주파수·위성 규제 문서는 통신 인프라 정책 시간표" in block):
+            reason = "fcc_generic_summary_without_document_facts"
         elif has_raw_ascii_heading(block):
             reason = "raw_ascii_heading"
         elif has_source_body_mismatch(title, block):
