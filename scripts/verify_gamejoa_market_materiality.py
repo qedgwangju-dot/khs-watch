@@ -5001,6 +5001,29 @@ class DeliveredContextRegressions(unittest.TestCase):
         with patch.object(materiality, 'verified_event_aliases', return_value=(proof,)):
             self.assertEqual(key, materiality.source_event_identity(unstated))
             self.assertNotEqual(key, materiality.source_event_identity({**unstated, 'source_title': '증권사 순이익 최종 확정'}))
+            inverted_body = ("금융감독원이 발표한 '2026년 3분기 증권·선물회사 영업실적'에 따르면 "
+                             "61개 증권사 순이익은 2조619억원으로 전 분기 대비 감소했다.")
+            inverted = {**unstated, 'source_title': '3Q 증권사 순이익 2조619억원 급감',
+                        'source_body': inverted_body, 'link': 'https://example.test/different-publisher'}
+            self.assertEqual(key, materiality.source_event_identity(inverted))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body.replace('61개 증권사', '62개 증권사')}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body.replace('2조619억원', '3조619억원')}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body.replace('3분기', '4분기')}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_title': '증권사 순이익 정정 발표'}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'published': '2026-12-04T05:59+09:00'}))
+            state = {'seen': {}}
+            when = dt.datetime.fromisoformat('2026-12-04T08:40:00+09:00')
+            with patch.object(radar.telegram, 'load_seen_state', return_value=state), \
+                    patch.object(radar.telegram, 'save_seen_state', side_effect=lambda *_args: None):
+                radar.telegram.record_seen_alerts([first], when)
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([inverted], when, 'live')
+            self.assertEqual(fresh, [])
+            self.assertEqual(len(skipped), 1)
         later = {**proof, 'source_published_kst': '2026-12-04T07:00+09:00'}
         with patch.object(materiality, 'verified_event_aliases', return_value=(later,)):
             self.assertNotEqual(key, materiality.source_event_identity(unstated))

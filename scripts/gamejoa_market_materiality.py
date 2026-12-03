@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 157
+VERSION = 158
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4568,7 +4568,7 @@ def source_event_identity(alert: dict) -> str:
         for row in source_sentences(source):
             period = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
             this_year = re.search(r'올해\s*([1-4])\s*분기', row)
-            firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)', row)
+            firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)|(?<!\d)(\d+)\s*개\s*증권사', row)
             net = re.search(r'(?:당기)?순이익(?:은|이|은\s*)?\s*(\d[\d,.\s조억만천백십]*?)\s*원', row)
             if ((period or this_year) and firms and net and re.search(r'금융감독원|금감원', row)
                     and not re.search(r'최종|확정|정정|수정|재조정', row)):
@@ -4577,7 +4577,7 @@ def source_event_identity(alert: dict) -> str:
                     terms = {'agency': 'korean_fss', 'sector': 'securities_brokers',
                              'year': period.group(1) if period else dated_report.group(1),
                              'quarter': period.group(2) if period else this_year.group(1),
-                             'firms': firms.group(1), 'net_income_won': value, 'stage': 'preliminary'}
+                             'firms': firms.group(1) or firms.group(2), 'net_income_won': value, 'stage': 'preliminary'}
                     digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
                     identity = f'source_event:v2:sector_preliminary_earnings:{digest}'
                     if re.search(r'잠정', row):
