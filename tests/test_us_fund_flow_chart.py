@@ -34,6 +34,11 @@ def sample():
 
 
 class ChartTests(unittest.TestCase):
+    def test_source_notice_does_not_hide_unavailable_bofa(self):
+        status = b'- error: BofA/EPFR Reuters: missing\n- error: ICI MMF: timeout\n- error: LSEG: missing\n'
+        self.assertEqual(chart._source_notice(status), '원천 확인 대기: BofA/EPFR Reuters · ICI MMF 외 1건')
+        self.assertIn('본문', chart._source_notice(b'- parsed sources: 3\n'))
+
     def test_current_source_parity_and_missing_is_not_zero(self):
         data, status, state = sample()
         rate, _, _, verified = chart.validate(data, status, state, "123")
