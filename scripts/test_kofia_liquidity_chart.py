@@ -5,8 +5,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from PIL import Image
+from PIL import Image, ImageDraw
 
+import kofia_liquidity_chart as chart
 from kofia_liquidity_chart import chart_data, delta, photo_receipt, render, send_photo, verify_send_eligibility, won
 
 FIXTURE = json.loads(Path('tests/fixtures/kofia_source_20261012.json').read_text(encoding='utf-8'))
@@ -42,9 +43,16 @@ class ChartTests(unittest.TestCase):
     def test_actual_png_is_created(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'chart.png'
-            render(chart_data(self.evidence, self.pending), path)
+            with patch.object(chart, 'draw_metric_explanation', wraps=chart.draw_metric_explanation) as drawn:
+                render(chart_data(self.evidence, self.pending), path)
+            self.assertEqual([call.args[1] for call in drawn.call_args_list], ['mmf', 'cma'])
+            draw = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+            for lines in chart.METRIC_EXPLANATIONS.values():
+                self.assertTrue(lines[0].startswith('(') and lines[-1].endswith(')'))
+                self.assertIn('미확인', lines[-1])
+                self.assertTrue(all(draw.textlength(line, font=chart.font(23)) <= 580 for line in lines))
             with Image.open(path) as img:
-                self.assertEqual(img.size, (1400, 1590))
+                self.assertEqual(img.size, (1400, 1770))
                 self.assertEqual(img.format, 'PNG')
                 img.verify()
 

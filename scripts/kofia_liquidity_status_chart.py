@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 
-from kofia_liquidity_chart import chart_data, font, render, send_photo
+from kofia_liquidity_chart import chart_data, draw_metric_explanation, font, render, send_photo
 from kofia_liquidity_source_guard import validate
 
 OUT = Path('out')
@@ -92,9 +92,12 @@ def render_no_data(path, kind, sent):
     d.text((82, 320), '이번 조회에서 잔액과 방향을 확인하지 못했습니다.', font=font(29), fill='#263c58')
     d.text((82, 375), '검증되지 않은 수치나 이전 값을 오늘 값으로 표시하지 않습니다.', font=font(27), fill='#263c58')
     d.text((82, 440), '조회 실패·검증 보류는 공식 발표가 없다는 뜻이 아닙니다.', font=font(26, True), fill='#263c58')
+    for key, x in (('mmf', 70), ('cma', 710)):
+        d.rounded_rectangle((x, 490, x+620, 584), radius=12, fill='#eaf1f8')
+        draw_metric_explanation(d, key, x+15, 505)
     d.rounded_rectangle((45, 650, 1355, 790), radius=18, fill='#dfe9f3')
     d.text((70, 685), '원천: KOFIA FreeSIS · 세부 사유는 함께 보낸 상태 본문 확인', font=font(25), fill='#253c58')
-    d.text((70, 735), '잔액과 증감 방향은 확인될 때만 보고합니다.', font=font(25), fill='#253c58')
+    d.text((70, 735), '잔액·방향은 확인될 때만 보고 · MMF형 CMA 등은 중복될 수 있어 합산하지 않음', font=font(23), fill='#253c58')
     image.save(path, format='PNG', optimize=True)
 
 
