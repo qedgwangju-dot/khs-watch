@@ -14,7 +14,7 @@
     "google_news_queries_requested": 144,
     "google_news_queries_succeeded": 144,
     "google_news_rate_limit_429": 0,
-    "material_items": 43,
+    "material_items": 44,
     "new_articles": 0,
     "new_events": 0,
     "nvd_closed_months_observed": [
@@ -42,7 +42,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 348,
+    "raw_items": 345,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -167,11 +167,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-03T21:42:38.742533+00:00",
+    "updated_at": "2026-12-03T22:01:50.089461+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-04T06:42:38+09:00",
+    "as_of_kst": "2026-12-04T07:01:50+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -866,6 +866,15 @@
       "source": "The Information",
       "title": "To Strengthen OpenAI, Brockman Goes ‘Full Management Mode’ - The Information",
       "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNdW1HeHlNRWRETDJkY2RPT0k2bkxHQWdJVWtrSFVaRmpJSHRsUHc1ZklxVmgxemdCcHNpWGdRalVrZE40UE0yOGxxQWlUbFY5ODFvUmhibVl2Vkw5b3dYYnhqZ3Ffa24wdU1keG5paktpOGZaYlNzTGNIRVVlbGNMVnNCamNzQkF0Q3NZODNrT21NektEZGFTNWk5TVRTZHN2b2NrQnVWZXUwQQ?oc=5"
+    },
+    "950556643003f4bdcb55537a": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "글로벌 기술기업 8사",
+      "first_seen_at": "2026-12-03T22:01:50.089461+00:00",
+      "published_at": "2026-12-03T03:50:07+00:00",
+      "source": "OpenAI",
+      "title": "Joint statement on transition to post-quantum cryptography - OpenAI",
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBqNE5ZUG5yeDdjallabDRLcXN2WkFFSGJnNWVuRlE0UXp5amNsLUUwVlBDaTJuVE5TY1FBNXZWOERmelR6LXk1YU1Kc3hwMklIQzVlUWFvRUhnSk9FekEwMkktcEtGXzZJVVV4SnFLSS0yUEJZNWc?oc=5"
     },
     "98b418ba4c6ce8f7ffab4e0f": {
       "category": "연준 은행 사이버보안 감독·금융사기 대응 단계",
@@ -1699,11 +1708,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-04T06:42:38+09:00",
+  "updated_at_kst": "2026-12-04T07:01:50+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-03T21:44:08.227129+00:00",
+    "last_success_at": "2026-12-03T22:03:49.917964+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
