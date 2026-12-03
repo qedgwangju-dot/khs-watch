@@ -4641,6 +4641,67 @@ class PostMergeLiveArtifactQualityChecks(unittest.TestCase):
 
 
 class DeliveredContextRegressions(unittest.TestCase):
+    def test_submitted_resignation_keeps_actor_and_pending_stage(self):
+        title = '두나무 김형년 부회장 사의…네이버 합병 완주 못한다'
+        body = ('두나무 공동 창업자인 김형년 부회장이 3일 사직서를 제출했다. '
+                '사직서는 아직 처리되지 않은 것으로 파악됐다. '
+                '그는 네이버파이낸셜과의 결합을 추진했으나, 공정거래위원회의 기업결합 심사 지연과 '
+                '거래소 대주주 지분 제한 논의가 이어지면서 더는 이 딜을 완주할 수 없다고 말했다. '
+                '주식교환이 완료되면 네이버파이낸셜은 두나무 지분 100%를 보유한다.')
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        self.assertIn('김형년 부회장', core)
+        self.assertIn('사직서', core)
+        self.assertIn('처리되지 않은', core)
+        self.assertIn('심사 지연', core)
+        self.assertNotIn('퇴임했다', core)
+        self.assertEqual(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}), [])
+        block = radar.compact_alert({**item, 'telegram_core_fact': core}, 1, NOW, {}, {})
+        self.assertEqual(radar.compact_alert_block_errors(block), [])
+        old = '주식교환이 완료되면 네이버파이낸셜은 두나무 지분 100%를 보유한다.'
+        self.assertTrue(radar.source_core_fact_errors({**item, 'telegram_core_fact': old}))
+        self.assertEqual(radar.submitted_executive_resignation_core(
+            title, body.replace('김형년 부회장이', '다른 부회장이')), '')
+        self.assertEqual(radar.submitted_executive_resignation_core(title + ' 사의 철회', body), '')
+
+    def test_acquisition_agreement_keeps_price_stake_and_closing_condition(self):
+        title = '가드포스 AI, AI 여행업체 레요 60% 인수…56만달러 투입'
+        body = ('가드포스 AI는 여행업체 더 요 트래블(영업명 레요·Leyo)의 '
+                '신주 79만5000주를 80만 캐나다달러(약 56만달러)에 인수해 '
+                '지분 60%를 확보하는 신주인수 계약을 체결했다고 발표했다. '
+                '신주인수 계약상 종결 조건을 충족해야 거래가 최종 완료된다. '
+                '가드포스 AI는 보안 물류 사업을 운영한다.')
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        for term in ('레요', '79만5000주', '80만 캐나다달러', '60%', '계약', '종결', '조건'):
+            self.assertIn(term, core)
+        self.assertNotIn('인수를 완료했다', core)
+        self.assertEqual(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}), [])
+        self.assertTrue(radar.source_core_fact_errors(
+            {**item, 'telegram_core_fact': '가드포스 AI는 보안 물류 사업을 운영한다.'}))
+        self.assertEqual(radar.signed_stake_acquisition_core(title, body.replace('영업명 레요', '영업명 다른회사')), '')
+        self.assertEqual(radar.signed_stake_acquisition_core(title + ' 계약 철회', body), '')
+        self.assertEqual(radar.signed_stake_acquisition_core(title + ' 인수 완료', body), '')
+
+    def test_routine_foreign_listing_notices_need_independent_market_change(self):
+        bid_title = '갤럭시 페이롤 그룹, 나스닥 1달러 호가 미달 통보…5월까지 유예'
+        bid_body = ('회사는 나스닥 최저 호가 미달 통보와 180일 유예를 받았다. '
+                    '이번 통보가 상장 지위에 미치는 즉각적인 영향은 없다.')
+        self.assertEqual(materiality.assess(bid_title, bid_body)['reason'],
+                         'issuer_minimum_bid_notice_without_immediate_market_event')
+        self.assertNotEqual(materiality.assess(bid_title.replace('미달 통보', '미달 및 거래 정지'), bid_body)['reason'],
+                            'issuer_minimum_bid_notice_without_immediate_market_event')
+
+        spac_title = 'COPLEY ACQUISITION CORP, 합병시한 한 달 연장…신탁 20만달러 예치'
+        spac_body = ('이 회사는 특수목적인수회사(SPAC)다. 합병 시한을 한 달 연장했다. '
+                     '합병 대상 기업이나 거래 조건 등 구체적인 기업결합 진전 상황은 담기지 않았다.')
+        self.assertEqual(materiality.assess(spac_title, spac_body)['reason'],
+                         'spac_deadline_extension_without_disclosed_transaction')
+        self.assertNotEqual(materiality.assess(spac_title, spac_body.replace(
+            '합병 대상 기업이나 거래 조건 등 구체적인 기업결합 진전 상황은 담기지 않았다.',
+            '회사는 대상 기업과 합병 계약을 체결했다.'))['reason'],
+                            'spac_deadline_extension_without_disclosed_transaction')
+
     def test_wti_close_core_keeps_source_settlement_and_change(self):
         title = '국제유가, 공급 과잉 우려에 사흘 만에 하락…WTI 3%↓'
         lead = ('임수정 특파원 = 국제유가가 3일(현지시간) 미국의 원유 재고 증가와 '

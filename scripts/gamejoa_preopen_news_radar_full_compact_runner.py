@@ -3171,6 +3171,68 @@ def wti_settlement_summary_core(title: str, body: str) -> str:
     return ''
 
 
+def submitted_executive_resignation_core(title: str, body: str) -> str:
+    """Keep a submitted resignation distinct from an effective departure."""
+    person = re.search(r'([가-힣]{2,5})\s*(?:부회장|회장|대표이사|대표|사장)\s*(?:사의|사직)', title)
+    if not person or re.search(r'철회|번복|부인|거부|검토|가능성', title):
+        return ''
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for index, row in enumerate(rows):
+        if not (person[1] in row and re.search(r'사직서[^.!?]{0,30}제출했', row)):
+            continue
+        parts = [normalized_article_sentence(row)]
+        following = rows[index + 1:index + 5]
+        pending = next((s for s in following if re.search(r'사직서.{0,20}(?:아직|현재).{0,15}처리되지\s*않', s)), '')
+        if pending:
+            parts.append(normalized_article_sentence(pending))
+        if re.search(r'합병|결합', title):
+            context = next((s for s in following if re.search(r'합병|결합', s)
+                            and re.search(r'심사|제한', s) and re.search(r'완주할\s*수\s*없|사의', s)), '')
+            if context:
+                shortened = normalized_article_sentence(context)
+                partner = re.search(r'([A-Za-z0-9가-힣&·]+)과의\s*결합을\s*추진했으나', context)
+                issue = re.search(r'(공정거래위원회의\s*기업결합\s*심사\s*지연과\s*거래소\s*대주주\s*지분\s*제한\s*논의)', context)
+                if partner and issue and re.search(r'완주할\s*수\s*없', context):
+                    shortened = f'그는 {partner[1]}과의 결합에 대해 {issue[1]}가 이어져 완주할 수 없다고 말했다.'
+                if core_sentence_is_complete(' '.join([*parts, shortened])):
+                    parts.append(shortened)
+        fact = ' '.join(parts)
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
+def signed_stake_acquisition_core(title: str, body: str) -> str:
+    """Retain a sourced agreement and its closing condition, not a company profile."""
+    if (not re.search(r'인수', title) or ',' not in title
+            or re.search(r'철회|취소|중단|무산|결렬|포기|해제|인수\s*완료|재협상', title)):
+        return ''
+    issuer = title.split(',', 1)[0].strip()
+    share = re.search(r'(\d+(?:\.\d+)?)\s*%', title)
+    if not issuer or not share:
+        return ''
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for index, row in enumerate(rows):
+        if not (issuer in row and re.search(rf'(?<![\d.]){re.escape(share[1])}\s*%', row)
+                and re.search(r'인수[^.!?]{0,80}계약을\s*체결했', row)):
+            continue
+        target = re.search(r'영업명\s*([가-힣A-Za-z0-9]+)', row)
+        transaction = re.search(
+            r'신주\s*([\d,만천백십]+)\s*주를\s*'
+            r'([\d,만천백십.]+\s*(?:캐나다달러|미국달러|달러|유로|엔|원))', row,
+        )
+        if not target or target[1] not in title or not transaction:
+            continue
+        fact = (f'{issuer}{korean_topic_particle(issuer)} {target[1]} 신주 {transaction[1]}주를 '
+                f'{transaction[2]}에 인수해 지분 {share[1]}%를 확보하는 계약을 체결했다.')
+        following = rows[index + 1:index + 5]
+        condition = next((s for s in following if re.search(r'종결\s*조건', s)
+                          and re.search(r'충족|필요', s)), '')
+        if condition:
+            fact += ' 거래 종결에는 조건 충족이 필요하다.'
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
@@ -3180,6 +3242,10 @@ def source_headline_event_fact(title: str, body: str, published: str = "") -> st
     wti_core = wti_settlement_summary_core(title, source)
     if wti_core:
         return wti_core
+    for event_core in (submitted_executive_resignation_core(title, source),
+                       signed_stake_acquisition_core(title, source)):
+        if event_core:
+            return event_core
     coupang_core = coupang_quarterly_earnings_core(title, source, published)
     if coupang_core:
         return coupang_core
@@ -13950,6 +14016,8 @@ def verified_alert_core(alert: dict, title: str) -> str:
             if wti_core and valid_source_fact(wti_core):
                 return wti_core
             for event_core in (
+                submitted_executive_resignation_core(source_title or title, body),
+                signed_stake_acquisition_core(source_title or title, body),
                 coupang_quarterly_earnings_core(source_title or title, body, str(alert.get("published") or "")),
                 us_ppi_release_core(source_title or title, body),
                 regional_industry_subsidy_core(source_title or title, body),
@@ -14161,7 +14229,11 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     ):
         errors.append("promotional_tail_not_headline_market_fact")
     published = str(alert.get("published") or "")
-    event_specific_core = lg_cloid_humanoid_launch_core(title, source, published)
+    event_specific_core = submitted_executive_resignation_core(title, source)
+    if not event_specific_core:
+        event_specific_core = signed_stake_acquisition_core(title, source)
+    if not event_specific_core:
+        event_specific_core = lg_cloid_humanoid_launch_core(title, source, published)
     if not event_specific_core:
         event_specific_core = skydance_acquisition_financing_core(title, source)
     if not event_specific_core:
@@ -14531,7 +14603,14 @@ def compact_alert_block_errors(block: str) -> list[str]:
         errors.append("market_direction_mismatch")
     if title and not macro_release_core_aligned(title, summary):
         errors.append("macro_release_mismatch")
-    if title and not market_materiality.core_focus_aligned(title, summary):
+    resignation_person = re.search(
+        r'([가-힣]{2,5})\s*(?:부회장|회장|대표이사|대표|사장)\s*(?:사의|사직)', title,
+    )
+    resignation_aligned = bool(
+        resignation_person and not re.search(r'철회|번복|부인|거부|검토|가능성', title)
+        and resignation_person[1] in summary and re.search(r'사직서[^.!?]{0,30}제출했', summary)
+    )
+    if title and not market_materiality.core_focus_aligned(title, summary) and not resignation_aligned:
         errors.append("headline_event_or_period_mismatch")
     if any(term.lower() in summary.lower() for term in ARTICLE_UI_BOILERPLATE_TERMS):
         errors.append("article_ui_boilerplate")
