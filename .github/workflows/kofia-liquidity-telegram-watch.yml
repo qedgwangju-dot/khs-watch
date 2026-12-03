@@ -76,6 +76,49 @@ jobs:
           python -m pip install --disable-pip-version-check --no-cache-dir Pillow==12.2.0
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-nanum
+      - name: Diagnose official KOFIA connection on the PR runner
+        run: |
+          python - <<'PY'
+          import socket, time
+          for host in ('freesis.kofia.or.kr', 'github.com'):
+              try:
+                  infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+              except Exception as exc:
+                  print(host, 'DNS_ERROR', type(exc).__name__, flush=True)
+                  continue
+              seen = set()
+              for family, socktype, protocol, _, addr in infos:
+                  key = (family, addr[0])
+                  if key in seen or len(seen) >= 4:
+                      continue
+                  seen.add(key)
+                  started = time.monotonic()
+                  try:
+                      with socket.socket(family, socktype, protocol) as sock:
+                          sock.settimeout(6)
+                          sock.connect(addr)
+                      result = 'TCP_CONNECTED'
+                  except Exception as exc:
+                      result = 'TCP_' + type(exc).__name__
+                  print(host, 'family', family, 'address', addr[0], result,
+                        'seconds', round(time.monotonic()-started, 2), flush=True)
+          PY
+          node - <<'JS'
+          (async () => {
+            try {
+              const r = await fetch('https://freesis.kofia.or.kr/meta/getSrvData.do', {
+                method:'POST', redirect:'error',
+                headers:{'Content-Type':'application/json; charset=UTF-8','User-Agent':'khs-watch/3.0'},
+                body:JSON.stringify({dmSearchData:{strSvrId:'STATSCU0100000060'}}),
+                signal:AbortSignal.timeout(15000)
+              });
+              const text = await r.text();
+              console.log('SOURCE_NODE_HTTP', r.status, 'bytes', Buffer.byteLength(text));
+            } catch(e) {
+              console.log('SOURCE_NODE_ERROR', e.name, e.cause?.code || '', e.cause?.message || '');
+            }
+          })();
+          JS
       - name: Validate KOFIA state, source and message without sending
         run: |
           node scripts/test_kofia_liquidity_state_integrity.js
