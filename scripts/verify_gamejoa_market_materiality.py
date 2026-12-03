@@ -3270,6 +3270,8 @@ class ForegroundAndEventIdentityTests(unittest.TestCase):
         self.assertNotIn("소각", core)
         self.assertTrue(radar.canonical_title_fact("삼성전자, 자사주 취득·소각 발표"))
         self.assertEqual(radar.canonical_title_fact("삼성전자 임원, 자사주 100주 취득"), "")
+        self.assertNotIn("조기 시행", radar.canonical_title_fact("삼성전자, 자사주 취득·소각과 주주환원 확대"))
+        self.assertIn("조기 시행", radar.canonical_title_fact("삼성전자, 자사주 취득·소각과 주주환원 조기 시행"))
 
     def test_same_local_award_and_subsidy_terms_share_event_identity(self):
         body = (

@@ -13839,7 +13839,7 @@ def canonical_title_fact(title: object) -> str:
         and not re.search(r"스톡\s*옵션|주식매수선택권", headline)
     ):
         action = "자사주 취득·소각"
-        if "주주환원" in headline:
+        if "주주환원" in headline and re.search(r"조기\s*(?:시행|집행)", headline):
             return f"{subject}가 {action}과 주주환원 조기 시행을 발표했습니다."
         return f"{subject}가 {action}을 발표했습니다."
 
