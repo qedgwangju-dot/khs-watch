@@ -26,6 +26,11 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 
+try:
+    from .ai_safety_policy_delivery import blocked_records, event_record, is_blocked, write_manifest
+except ImportError:
+    from ai_safety_policy_delivery import blocked_records, event_record, is_blocked, write_manifest
+
 KST = ZoneInfo("Asia/Seoul")
 UTC = dt.timezone.utc
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -2145,6 +2150,7 @@ QSEC_PUBLISHERS = (
     (("newspim.com",), ("뉴스핌","newspim"), False),
     (("therecord.media",), ("the record",), False),
     (("anthropic.com",), ("anthropic",), True),
+    (("cloudflare.com",), ("cloudflare","클라우드플레어"), True),
     (("cirg.org",), ("cirg","cryptography incident review group"), True),
     (("apple.com",), ("apple","애플"), True),
     (("techmeme.com",), ("techmeme",), False),
@@ -2265,6 +2271,9 @@ QSEC_PAPER_FILES = frozenset(("01-quasi-polynomial-quantum-algorithms.pdf",
     "02-search-svp-to-sis-and-lwe.pdf","03-converse-of-the-dual-attack.pdf","04-pke-from-gapsvp-classical.pdf"))
 QSEC_JOINT_URL = "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
 QSEC_JOINT_KEY = "qsec_industry:joint_pqc_statement_20261202"
+QSEC_CLOUDFLARE_KEY = "qsec_company_Cloudflare:traffic_pqc_20261201"
+QSEC_CLOUDFLARE_URL = "https://blog.cloudflare.com/pq-is-still-safe/"
+QSEC_WHITEHOUSE_JOINT_PDF = "https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf"
 QSEC_OLD_WRONG_KEY = "qsec_crypto:anthropic_paper_392a6ee1f1e031aa"
 QSEC_SIGNATORIES = ("amazon","anthropic","apple","cloudflare","google","microsoft","openai","oracle")
 QSEC_DEC_DOCS = (
@@ -2292,6 +2301,10 @@ QSEC_DEC_DOCS = (
      "ASD AI and the future of cryptography",
      ("anthropic","post-quantum cryptography","cryptographic agility"),
      "Australia: continue and where possible accelerate migration; crypto agility; theoretical results not practical."),
+    (QSEC_CLOUDFLARE_KEY,"2026-12-01","Cloudflare",QSEC_CLOUDFLARE_URL,
+     "Cloudflare reports 73% of human traffic post-quantum encrypted",
+     ("73% of human traffic to cloudflare","post-quantum encrypted","december 1, 2026"),
+     "12/1 Cloudflare: 73% of human traffic to Cloudflare is PQ encrypted; migration began in 2019 and encryption enabled for websites/APIs in 2022. No new contract, revenue or practical break."),
 )
 def qsec_dec_stage(item: dict) -> tuple[str,str] | None:
     title=str(item.get("title") or "").lower()
@@ -2311,7 +2324,9 @@ def qsec_dec_stage(item: dict) -> tuple[str,str] | None:
         and ("anthropic" in title or str(item.get("source") or "").lower() in QSEC_SIGNATORIES
              or "eight technology companies" in title)):
         return tuple(QSEC_JOINT_KEY.split(":",1))
-    if "/article/4662453/" in path or "joint statement from oncd, nsa, and cisa on recent advances in cryptographic" in title or (
+    if path=="/pq-is-still-safe" and host=="blog.cloudflare.com":
+        return tuple(QSEC_CLOUDFLARE_KEY.split(":",1))
+    if u==QSEC_WHITEHOUSE_JOINT_PDF or "/article/4662453/" in path or "joint statement from oncd, nsa, and cisa on recent advances in cryptographic" in title or (
         "joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities" in path
         and host.endswith("whitehouse.gov")):
         return "qsec_us","government_joint_20261202"
@@ -2353,12 +2368,39 @@ def qsec_whitehouse_joint_metadata() -> bool:
     return ("joint statement on recent advances in cryptographic and cybersecurity capabilities" in clean
             and "encryption-statement.pdf" in raw.lower())
 
+def qsec_whitehouse_joint_document() -> str:
+    """Bounded text extraction from the exact official PDF, not index-only proof."""
+    import subprocess
+    raw=fetch_bytes(QSEC_WHITEHOUSE_JOINT_PDF,timeout=8)
+    if not raw.startswith(b"%PDF-") or len(raw)>2_000_000:
+        raise ValueError("White House PDF unavailable or invalid")
+    result=subprocess.run(["pdftotext","-","-"],input=raw,capture_output=True,timeout=6,check=True)
+    clean=" ".join(result.stdout.decode("utf-8","replace").lower().split())
+    markers=("december 2, 2026","joint statement on recent advances in cryptographic and cybersecurity capabilities","office of the national cyber director","national security agency","cybersecurity and infrastructure security agency","immediate and widespread threat","expeditiously")
+    if not all(marker in clean for marker in markers):
+        raise ValueError("White House joint statement identity/body not established")
+    return clean
+
+
+def qsec_dec_fetch(url: str, key: str) -> bytes:
+    try:
+        return fetch_bytes(url,timeout=8)
+    except (TimeoutError, urllib.error.URLError):
+        # Bounded second attempt only for the known transient Australian source.
+        if key!="qsec_au:asd_assessment_20261202":
+            raise
+        return fetch_bytes(url,timeout=12)
+
+
 def qsec_dec_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[list[dict],dict]:
     """Only inspect public document text and the four-paper file listing.
     Never download, execute or reproduce cryptanalysis code or proofs.
     """
     out=[]; health={}
     for key,day,source,url,title,markers,desc in QSEC_DEC_DOCS:
+        if tracked.get(key,{}).get("document_verified_at"):
+            health[key]="previous_verified_document_body"
+            continue
         if tracked.get(key,{}).get("status")=="issuer_official":
             health[key]="previous_official_delivery_record"
             continue
@@ -2367,7 +2409,7 @@ def qsec_dec_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[
             health[key]="outside_recovery_window"
             continue
         try:
-            raw=fetch_bytes(url,timeout=8).decode("utf-8","replace")
+            raw=qsec_dec_fetch(url,key).decode("utf-8","replace")
             clean=strip_html(raw).lower()
             if not all(marker in clean for marker in markers):
                 raise ValueError("expected document text not established")
@@ -2387,6 +2429,13 @@ def qsec_dec_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[
                 try:
                     if qsec_whitehouse_joint_metadata():
                         health[key]="official_alternate_index_retrieved_full_text_unconfirmed"
+                        qsec_whitehouse_joint_document()
+                        row={"kind":"official","query":"verified White House alternate PDF body","source":"White House","url":QSEC_WHITEHOUSE_JOINT_PDF,"publisher_url":QSEC_WHITEHOUSE_JOINT_INDEX,"title":title,"description":desc,"published_at":published.isoformat(),"qsec_dec_verified":True}
+                        if qsec_dec_stage(row)!=tuple(key.split(":",1)) or qsec_source(row)!=(True,True):
+                            raise ValueError("Alternate document identity not established")
+                        out.append(row)
+                        health[key]="official_alternate_document_retrieved_primary_failed"
+                        errors.pop()
                 except Exception as alternate_exc:
                     errors.append(f"양자 암호분석 백악관 대체 게시목록 조회 실패: {type(alternate_exc).__name__}: {alternate_exc}")
     if tracked.get(QSEC_PAPER_KEY,{}).get("status")=="issuer_official":
@@ -2442,7 +2491,9 @@ def qsec_dec_details(stage: tuple[str,str]) -> list[str]:
     if key=="qsec_uk:ncsc_assessment_20261201":
         return ["• <b>영국 12/1 평가</b>: 현행 표준 실질 위협 없음. 기존 고위험 전환 목표 2031년 유지, 암호자산·공급업체 파악·암호 민첩성."]
     if key=="qsec_au:asd_assessment_20261202":
-        return ["• <b>호주 12/2 평가</b>: PQC 전환 지속·가능한 가속, 암호 민첩성 권고. 현행 표준 폐기·신규 강제법 아님."]
+        return ["• <b>호주 12/2 평가</b>: PQC 전환 지속·고위험 분야 가능한 가속, 암호 민첩성 권고. 현행 표준 폐기·신규 강제법 아님."]
+    if key==QSEC_CLOUDFLARE_KEY:
+        return ["• <b>실제 적용률</b>: 12/1 공식 기술자료 기준 클라우드플레어로 유입되는 사람 트래픽의 73%가 양자내성암호로 암호화됨. 2019년 전환 시작, 2022년 웹사이트·API 지원. 전체 인터넷 트래픽·고객 수·계약·매출 비중 아님.", "• <b>다음 확인</b>: 실제 적용 비중 변화, 인증·조달·유료 계약·제품 확대. 현행 표준 실전 무력화 미확인."]
     if stage[0]=="qsec_us" and stage[1].startswith("pqc_"):
         return ["• <b>후속 이행</b>: EO 14412 관련 제안규칙·최종규칙·지침·실증·조달 중 해당 발표 단계. 적용 대상, 시행일, 예산·발주·검수·인증을 별도 확인."]
     return []
@@ -2883,6 +2934,7 @@ def qsec_timeline(now: dt.datetime, tracked: dict, incomplete: bool) -> dict:
 def qsec_label(stage: tuple[str,str]) -> str:
     k=stage[1]
     labels={QSEC_PAPER_KEY:"11월 30일 이론 논문 4편 공개 확인",QSEC_JOINT_KEY:"8개 기업 공동성명·전환 지원(연구 논문 분류 정정)","qsec_us:government_joint_20261202":"미국 3개 정부기관 공동성명","qsec_us:nsa_nss_advisory_20261202":"NSA 국가안보시스템 전환 가속 권고","qsec_uk:ncsc_assessment_20261201":"영국 NCSC 공식 평가·기존 목표 유지","qsec_au:asd_assessment_20261202":"호주 ASD 공식 평가·전환 가속 권고"}
+    if ":".join(stage)==QSEC_CLOUDFLARE_KEY: return "기업 공식 적용률 공개·실제 전환 지표"
     if ":".join(stage) in labels: return labels[":".join(stage)]
     if stage[0]=="qsec_crypto":
         if k=="anthropic_claim_20261130": return "선행경보·미공개 연구 사본 입수 주장(실제 해독 미확인)"
@@ -3638,7 +3690,10 @@ def material(item: dict) -> bool:
     if cyber_market_stage(item):
         return cyber_market_source(item)[0]
     if qsec_topic(item):
-        return bool(qsec_stage(item) and qsec_source(item)[0])
+        stage=qsec_stage(item)
+        if stage and ":".join(stage)==QSEC_CLOUDFLARE_KEY:
+            return bool(item.get("qsec_dec_verified") and item.get("url")==QSEC_CLOUDFLARE_URL and qsec_source(item)==(True,True))
+        return bool(stage and qsec_source(item)[0])
     milestone = tracked_policy_event_stage(item)
     if milestone:
         if (milestone[0] in ("bank_agents", "bank_agent_supervision")
@@ -4586,6 +4641,9 @@ def main() -> int:
 
     now = dt.datetime.now(UTC)
     state = load_state()
+    held_delivery = blocked_records()
+    write_manifest([])
+    held_count = 0
     raw: list[dict] = []
     errors: list[str] = []
     google_news_failed_queries: list[str] = []
@@ -4778,6 +4836,14 @@ def main() -> int:
     for baseline_key, baseline_info in QSEC_REFERENCES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
     qsec_dec_reconcile(tracked_stages)
+    # These two immutable advisories were already delivered from official RSS metadata.
+    # Recover primary evidence without replaying the same facts or rewriting delivery history.
+    for row in qsec_dec_raw:
+        key=tracked_policy_event_key(row)
+        prior=tracked_stages.get(key)
+        if key in {"qsec_us:government_joint_20261202","qsec_us:nsa_nss_advisory_20261202"} and prior and row.get("qsec_dec_verified"):
+            prior.setdefault("document_verified_at",now.isoformat())
+            prior.setdefault("document_verified_url",row.get("url"))
     for baseline_key, baseline_info in CYBER_MARKET_REFERENCES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
     # Correct the issuer-verification status of the previously sent official
@@ -4802,6 +4868,8 @@ def main() -> int:
         if tracked_key:
             if tracked_key in tracked_stages:
                 previous = tracked_stages[tracked_key]
+                if tracked_key in {"qsec_us:government_joint_20261202","qsec_us:nsa_nss_advisory_20261202"} and previous.get("document_verified_at"):
+                    continue
                 if (tracked_key.startswith("qsec_") and item.get("official")
                     and previous.get("status") == "trusted_report_not_issuer_or_legislative_confirmation"):
                     item["qsec_official_upgrade"] = True
@@ -4858,6 +4926,11 @@ def main() -> int:
                 })
                 item["category"] = forced_official_page_category(name)
                 item["entity"] = forced_official_page_entity(name)
+                item["delivery_key"]="page:"+name+":"+str(snap.get("digest") or "")
+                if is_blocked(event_record(item),held_delivery):
+                    held_count+=1
+                    official_pages[name]=previous
+                    continue
                 new_items.append(item)
                 print(f"ai_policy_official_change_confirmed={name}")
             elif (
@@ -4883,7 +4956,7 @@ def main() -> int:
             previous_telemetry.get("name") != telemetry.get("name")
             or previous_telemetry.get("digest") != telemetry.get("digest")
         ):
-            new_items.append(normalize({
+            telemetry_item=normalize({
                 "kind":"official",
                 "query":"OpenShell official telemetry",
                 "title":f"NVIDIA OpenShell 실사용 텔레메트리 {telemetry['name']}: {telemetry['title']}",
@@ -4891,7 +4964,13 @@ def main() -> int:
                 "source":"NVIDIA",
                 "url":telemetry["url"],
                 "published_at":now.isoformat(),
-            }))
+            })
+            telemetry_item["delivery_key"]="telemetry:"+str(telemetry.get("name"))+":"+str(telemetry.get("digest"))
+            if is_blocked(event_record(telemetry_item),held_delivery):
+                held_count+=1
+                telemetry=previous_telemetry
+            else:
+                new_items.append(telemetry_item)
         openshell_telemetry = {
             "name": telemetry.get("name"),
             "digest": telemetry.get("digest"),
@@ -4907,7 +4986,20 @@ def main() -> int:
     if baseline:
         new_items = []
 
+    held_fps=set()
+    allowed=[]
+    for item in new_items:
+        if is_blocked(event_record(item,tracked_policy_event_key(item)),held_delivery):
+            held_count+=1
+            held_fps.add(item["fingerprint"])
+            stage=trail_of_bits_mna_stage(item)
+            if stage and stage not in (state.get("trail_of_bits_mna_seen") or {}):
+                trail_mna_seen.pop(stage,None)
+        else:
+            allowed.append(item)
+    new_items=allowed
     events, deferred_fingerprints, deferred_event_count = select_policy_alert_events(new_items)
+    write_manifest([event_record(item,tracked_policy_event_key(item)) for cluster in events for item in cluster])
     # Only a selected event becomes an acknowledged milestone. Deferred
     # milestones are retried on the next run, without losing state.
     for cluster in events:
@@ -4924,7 +5016,7 @@ def main() -> int:
                 })
     first_seen = now.isoformat()
     for item in current:
-        if item["fingerprint"] in deferred_fingerprints:
+        if item["fingerprint"] in deferred_fingerprints or item["fingerprint"] in held_fps:
             continue
         seen.setdefault(item["fingerprint"], {
             "title":item["title"], "source":item["source"], "url":item["url"],
@@ -4958,6 +5050,7 @@ def main() -> int:
             "new_articles":len(new_items),
             "new_events":len(events),
             "deferred_events":deferred_event_count,
+            "delivery_held_events":held_count,
             "google_news_queries_requested":len(NEWS_QUERIES),
             "google_news_queries_succeeded":google_news_success_count,
             "google_news_queries_failed":len(google_news_failed_queries),
@@ -4987,6 +5080,7 @@ def main() -> int:
         f"- 자료 조회: Google News {google_news_success_count}/{len(NEWS_QUERIES)}개 검색어 성공",
         f"- 원천자료 완전성: {'조회 누락 있음 — 신규 0건이어도 사건 부재를 확정할 수 없음' if (errors or official_page_skips) else '조회 오류 감지 없음'}",
         f"- 한도 초과 다음 회차 이월 사건: {deferred_event_count}건",
+        f"- 전송 기록 대조로 보류된 항목: {held_count}건 (성공·미확인 기록 분리)",
         f"- 공식문서 접근 누락: {len(official_page_skips)}건",
         f"- 오류: {len(errors)}건",
     ]

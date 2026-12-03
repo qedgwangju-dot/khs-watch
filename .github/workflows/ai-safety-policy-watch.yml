@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/ai-safety-policy-watch.yml"
       - "scripts/ai_safety_policy_watch.py"
+      - "scripts/ai_safety_policy_delivery.py"
       - "scripts/ai_sif_regulatory_validation.py"
       - "scripts/ai_si_portal_semantic.py"
       - "scripts/ai_si_portal_policy_enrich.py"
@@ -137,7 +138,11 @@ jobs:
           PY
 
       - name: Validate watcher
-        run: python -m py_compile scripts/ai_safety_policy_watch.py
+        run: python -m py_compile scripts/ai_safety_policy_watch.py scripts/ai_safety_policy_delivery.py
+
+      - name: Verify durable delivery journal without Telegram requests
+        if: github.event_name == 'push'
+        run: python scripts/ai_safety_policy_delivery.py
 
       - name: Verify Korean alert translation on push
         if: github.event_name == 'push'
@@ -1760,12 +1765,12 @@ jobs:
           errs=[]
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=fetch):
               rows,health=qsec_dec_items(now,{},errs)
-          assert not errs and len(rows)==6,(errs,health)
+          assert not errs and len(rows)==len(QSEC_DEC_DOCS)+1,(errs,health)
           rows=[normalize(x) for x in rows]
           keys={tracked_policy_event_key(x) for x in rows}
           assert keys=={x[0] for x in QSEC_DEC_DOCS}|{QSEC_PAPER_KEY}
           assert all(material(x) and x["official"] for x in rows)
-          assert len(cluster_events(rows))==6
+          assert len(cluster_events(rows))==len(QSEC_DEC_DOCS)+1
           uk=next(x for x in rows if tracked_policy_event_key(x)=="qsec_uk:ncsc_assessment_20261201")
           assert uk["entity"]=="영국 NCSC"
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b'<html><h1>Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities</h1><a href="/wp-content/uploads/2026/12/Encryption-Statement.pdf">Encryption Statement</a></html>'):
@@ -1790,7 +1795,7 @@ jobs:
           assert ck["pqc_response"]["far_proposal_nist_pilot_target"]=="2026-12-19"
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=TimeoutError("synthetic source outage")):
               e=[];out,h=qsec_dec_items(now,{},e)
-          assert not out and len(e)==7 and all(v=="source_access_limited" for v in h.values())
+          assert not out and len(e)==len(QSEC_DEC_DOCS)+2 and all(v=="source_access_limited" for v in h.values())
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=AssertionError("already acknowledged must not refetch")) as get:
               out,h=qsec_dec_items(now,{k:{"status":"issuer_official"} for k in keys},[])
           assert not out and not get.called
@@ -1801,6 +1806,23 @@ jobs:
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=feed):
               e=[];items,n=qsec_kisa_items(now,e)
           assert n==len(QSEC_KISA_FEEDS) and not e and len(items)==n
+          from scripts.ai_safety_policy_watch import QSEC_CLOUDFLARE_KEY,QSEC_CLOUDFLARE_URL,QSEC_WHITEHOUSE_JOINT_PDF,qsec_whitehouse_joint_document
+          cf=next(x for x in rows if tracked_policy_event_key(x)==QSEC_CLOUDFLARE_KEY)
+          assert cf["official"] and material(cf) and not material(dict(cf,qsec_dec_verified=False))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="클라우드플레어 적용률"):
+              _,body=build_alert([[cf]],now)
+          assert "73%" in body and "매출 비중 아님" in body
+          pdf_text=b"December 2, 2026 Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities Office of the National Cyber Director National Security Agency Cybersecurity and Infrastructure Security Agency immediate and widespread threat expeditiously"
+          from types import SimpleNamespace
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b"%PDF-1.7 synthetic"),patch("subprocess.run",return_value=SimpleNamespace(stdout=pdf_text)):
+              assert "december 2, 2026" in qsec_whitehouse_joint_document()
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b"%PDF-1.7 synthetic"),patch("subprocess.run",return_value=SimpleNamespace(stdout=b"wrong date or document")):
+              try:
+                  qsec_whitehouse_joint_document()
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError("Invalid PDF text cannot become official evidence")
           print("ai_policy_dec_pqc_distinct_stage_regression=PASS")
           PY
 
@@ -1830,6 +1852,8 @@ jobs:
           import xml.etree.ElementTree as ET
           from zoneinfo import ZoneInfo
           from scripts.ai_sif_regulatory_validation import verify_formal_instrument
+          from scripts.ai_safety_policy_delivery import blocked_records, is_blocked, append_manifest
+          delivery_held=blocked_records()
 
           KST=ZoneInfo("Asia/Seoul")
           pending=pathlib.Path("out/ai_safety_policy_watch_pending_state.json")
@@ -2232,6 +2256,9 @@ jobs:
               digest=hashlib.sha256(("sif-semantic-v1:"+key).encode()).hexdigest()[:24]
               if digest in seen:
                   continue
+              if is_blocked({"key":"sif:"+key},delivery_held):
+                  state.setdefault("last_collection",{})["delivery_held_events"]=int(state.get("last_collection",{}).get("delivery_held_events") or 0)+1
+                  continue
               candidates.append((st,key,digest,row))
 
           if candidates:
@@ -2362,6 +2389,7 @@ jobs:
                   "first_seen_at":now.isoformat(),
                   "semantic_key":key,
               }
+              append_manifest({"key":"sif:"+key,"title":heading,"url":row["link"]})
               stage_count=1
               print(f"ai_policy_sif_new_stage={st} semantic_key={key} source={row['source']}")
           else:
@@ -2463,45 +2491,15 @@ jobs:
               if text: out.append(text)
               return out
 
+          from scripts.ai_safety_policy_delivery import read_manifest, deliver_batch, telegram_post
           ids=[]
           for kind,text in files:
-              for chunk in chunks(text):
-                  payload=urllib.parse.urlencode({
-                      "chat_id":chat_id,
-                      "text":chunk,
-                      "parse_mode":"HTML",
-                      "disable_web_page_preview":"true",
-                  }).encode("utf-8")
-                  req=urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",data=payload,method="POST")
-                  # Timeout can occur after Telegram accepts a message. Reposting
-                  # after ambiguous errors risks duplicate alerts. Fail closed.
-                  import urllib.error
-                  result=None
-                  for attempt in range(1,4):
-                      try:
-                          with urllib.request.urlopen(req,timeout=30) as r:
-                              result=json.loads(r.read().decode("utf-8"))
-                          break
-                      except urllib.error.HTTPError as exc:
-                          if exc.code == 429 and attempt < 3:
-                              time.sleep(attempt*3)
-                              continue
-                          raise RuntimeError(f"Telegram HTTP {exc.code}, no automatic replay") from exc
-                      except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-                          raise RuntimeError(
-                              "Telegram delivery outcome uncertain; verify history before any resend"
-                          ) from exc
-                  if not result or not result.get("ok"):
-                      raise RuntimeError("Telegram sendMessage returned non-success")
-                  response=result.get("result") or {}
-                  mid=response.get("message_id")
-                  response_chat_id=(response.get("chat") or {}).get("id")
-                  if mid is None or response_chat_id is None:
-                      raise RuntimeError("Telegram success without message_id or chat.id")
-                  if str(response_chat_id)!=str(chat_id):
-                      raise RuntimeError("Telegram chat.id mismatch, no state checkpoint")
-                  # Do not expose private numeric chat ID in public artifacts.
-                  ids.append({"kind":kind,"message_id":mid,"chat_id_verified":True})
+              pieces=chunks(text)
+              if kind=="alert":
+                  receipts=deliver_batch(pieces,read_manifest(),lambda chunk:telegram_post(token,chat_id,chunk))
+              else:
+                  receipts=[telegram_post(token,chat_id,chunk) for chunk in pieces]
+              ids.extend({"kind":kind,**receipt} for receipt in receipts)
 
           if alert.exists():
               alert_ids=[x for x in ids if x["kind"]=="alert"]
@@ -2568,6 +2566,7 @@ jobs:
             out/ai_safety_policy_watch_alert.html
             out/ai_safety_policy_watch_pending_state.json
             out/ai_safety_policy_watch_telegram_confirmed.json
+            out/ai_safety_policy_watch_delivery_manifest.json
             out/ai_safety_policy_watch_connection_test.html
           if-no-files-found: ignore
           retention-days: 14
