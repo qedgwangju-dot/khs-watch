@@ -10,7 +10,8 @@ on:
       - "scripts/starlink_mobile_d2d_readability.py"
       - "scripts/space_launch_telegram_send.py"
   schedule:
-    - cron: "18,48 * * * *"
+    # Refresh the existing scheduler registration; same minute set: 18 and 48.
+    - cron: "18-48/30 * * * *"
   workflow_dispatch:
     inputs:
       force_notify:
@@ -91,7 +92,9 @@ jobs:
         if: always()
         run: |
           if [ -f out/starlink_mobile_d2d_watch_status.md ]; then
-            cat out/starlink_mobile_d2d_watch_status.md >> "$GITHUB_STEP_SUMMARY"
+            tee -a "$GITHUB_STEP_SUMMARY" < out/starlink_mobile_d2d_watch_status.md
+          else
+            echo "::warning::Starlink D2D scan status unavailable; do not interpret as no qualifying events."
           fi
 
       - name: Send alerts ONLY to existing dedicated Starlink Telegram bot
