@@ -11,6 +11,7 @@ import tempfile
 from scripts import crypto_liquidity_watch as watch
 from scripts import crypto_alert_format as fmt
 from scripts import crypto_alert_krw as krw
+from tests.test_crypto_treasury_feed import TreasuryFeedMixin
 
 
 DAYS = [
@@ -41,7 +42,7 @@ def build_html(columns=12, latest_missing=1):
     return "<html><table>" + "".join(rows) + "</table></html>"
 
 
-class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
+class CryptoLiquidityDataIntegrityTest(TreasuryFeedMixin, unittest.TestCase):
     def fetch_btc(self, html):
         with patch.object(watch, "fetch", return_value=html.encode("utf-8")):
             return watch.btc_etf_flow()

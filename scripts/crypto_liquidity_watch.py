@@ -3,13 +3,16 @@ from __future__ import annotations
 
 import datetime as dt
 import calendar
+import csv
 import hashlib
+import io
 import json
 import os
 import pathlib
 import re
 import urllib.request
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
@@ -24,7 +27,9 @@ CHART_HISTORY_PATH = OUT_DIR / "crypto_etf_chart_history.json"
 
 TREASURY_BUYBACK_XML = "https://home.treasury.gov/system/files/221/Tentative-Buyback-Schedule.xml"
 TREASURY_BUYBACK_PAGE = "https://www.treasurydirect.gov/auctions/announcements-data-results/buy-backs/"
-TREASURY_RATES_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+TREASURY_RATES_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
+TREASURY_CURRENT_RATES_URL = "https://home.treasury.gov/api/rates/daily_treasury_yield_curve/current.json"
+TREASURY_ANNUAL_RATES_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-{year}.csv"
 FARSIDE_BTC_ETF_URL = "https://farside.co.uk/btc/"
 FARSIDE_BTC_HISTORY_URL = "https://farside.co.uk/bitcoin-etf-flow-all-data/"
 FUND_TICKERS = ("IBIT", "FBTC", "BITB", "ARKB", "BTCO", "EZBC", "BRRR", "HODL", "BTCW", "MSBT", "GBTC", "BTC")
@@ -90,41 +95,73 @@ def parse_date(text: str) -> dt.date | None:
 
 
 def treasury_rates() -> dict:
-    html = fetch(TREASURY_RATES_URL).decode("utf-8", errors="replace")
-    soup = BeautifulSoup(html, "html.parser")
-    rows: list[tuple[dt.date, float, float]] = []
-    for tr in soup.find_all("tr"):
-        cells = [" ".join(td.get_text(" ", strip=True).split()) for td in tr.find_all(["td", "th"])]
-        if len(cells) < 4:
-            continue
-        d = parse_date(cells[0])
-        if not d:
-            continue
-        y10 = parse_number(cells[-3])
-        y30 = parse_number(cells[-1])
-        if y10 is None or y30 is None:
-            continue
-        rows.append((d, y10, y30))
-    if not rows:
-        raise RuntimeError("Treasury 10Y/30Y rows could not be parsed")
-    rows.sort(key=lambda x: x[0])
+    # Treasury's TextView is a JavaScript-rendered shell; its official current
+    # artifact and annual CSV are the data used by that same page.
+    current = json.loads(fetch(TREASURY_CURRENT_RATES_URL).decode("utf-8-sig"))
+    if not isinstance(current, dict) or current.get("complete") is not True or current.get("legacy_type") != "daily_treasury_yield_curve" or current.get("rate_type") != "par_yield_curve":
+        raise RuntimeError("Treasury current rate metadata is incomplete or unexpected")
+    effective = parse_date(str(current.get("effective_date") or ""))
+    snapshot = current.get("current")
+    if not effective or not isinstance(snapshot, dict) or parse_date(str(snapshot.get("Date") or "")) != effective:
+        raise RuntimeError("Treasury current rate date is invalid or mismatched")
+    if effective > dt.datetime.now(KST).date():
+        raise RuntimeError("Treasury current rate date is in the future")
+
+    def rate(value):
+        try:
+            result = Decimal(str(value).strip())
+        except (InvalidOperation, ValueError):
+            return None
+        return result if result.is_finite() else None
+
+    current_10, current_30 = rate(snapshot.get("10 Yr")), rate(snapshot.get("30 Yr"))
+    if current_10 is None or current_30 is None:
+        raise RuntimeError("Treasury current 10Y/30Y values are unavailable")
+
+    by_date: dict[dt.date, tuple[Decimal | None, Decimal | None]] = {}
+
+    def read_year(year: int) -> None:
+        raw = fetch(TREASURY_ANNUAL_RATES_URL.format(year=year)).decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(raw))
+        fields = reader.fieldnames or []
+        if any(fields.count(name) != 1 for name in ("Date", "10 Yr", "30 Yr")):
+            raise RuntimeError("Treasury annual CSV has unexpected columns")
+        for row in reader:
+            day = parse_date(str(row.get("Date") or ""))
+            if not day or day.year != year or day > effective:
+                raise RuntimeError("Treasury annual CSV contains an invalid or future date")
+            if day in by_date:
+                raise RuntimeError("Treasury annual CSV contains duplicate dates")
+            y10, y30 = rate(row.get("10 Yr")), rate(row.get("30 Yr"))
+            by_date[day] = (y10, y30)
+
+    read_year(effective.year)
+    if len(by_date) < 6:
+        read_year(effective.year - 1)
+    rows = [(day, *values) for day, values in sorted(by_date.items())]
+    if len(rows) < 6:
+        raise RuntimeError("Treasury 10Y/30Y history has fewer than six observations")
+    if rows[-1] != (effective, current_10, current_30):
+        raise RuntimeError("Treasury current artifact and annual CSV mismatch")
+    if any(y10 is None or y30 is None for _, y10, y30 in rows[-6:]):
+        raise RuntimeError("Treasury 10Y/30Y values are missing in the latest six observations")
     latest = rows[-1]
-    prev = rows[-2] if len(rows) >= 2 else latest
-    prev5 = rows[-6] if len(rows) >= 6 else rows[0]
+    prev = rows[-2]
+    prev5 = rows[-6]
     return {
         "date": latest[0].isoformat(),
-        "10y": latest[1],
-        "30y": latest[2],
+        "10y": float(latest[1]),
+        "30y": float(latest[2]),
         "prev_date": prev[0].isoformat(),
-        "prev_10y": prev[1],
-        "prev_30y": prev[2],
-        "daily_10y_bp": round((latest[1] - prev[1]) * 100, 1),
-        "daily_30y_bp": round((latest[2] - prev[2]) * 100, 1),
+        "prev_10y": float(prev[1]),
+        "prev_30y": float(prev[2]),
+        "daily_10y_bp": float((latest[1] - prev[1]) * 100),
+        "daily_30y_bp": float((latest[2] - prev[2]) * 100),
         "prev5_date": prev5[0].isoformat(),
-        "prev5_10y": prev5[1],
-        "prev5_30y": prev5[2],
-        "five_day_10y_bp": round((latest[1] - prev5[1]) * 100, 1),
-        "five_day_30y_bp": round((latest[2] - prev5[2]) * 100, 1),
+        "prev5_10y": float(prev5[1]),
+        "prev5_30y": float(prev5[2]),
+        "five_day_10y_bp": float((latest[1] - prev5[1]) * 100),
+        "five_day_30y_bp": float((latest[2] - prev5[2]) * 100),
     }
 
 

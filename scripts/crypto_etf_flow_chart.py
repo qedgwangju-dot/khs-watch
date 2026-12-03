@@ -59,6 +59,16 @@ def direction(current, previous):
     return f"{sign_label(previous)} → {sign_label(current)}"
 
 
+def treasury_rate_note(state):
+    rates = state.get("rates") or {}
+    fields = ("date", "10y", "30y", "daily_10y_bp", "daily_30y_bp")
+    failed = any(str(error).strip().lower().startswith("rates:") for error in state.get("errors", []))
+    if failed or not all(rates.get(field) is not None for field in fields):
+        return "미 국채 금리 · 이번 조회 확인 불가"
+    return (f"미 국채 {rates['date']} · 10년 {rates['10y']:.2f}% ({rates['daily_10y_bp']:+.1f}bp)"
+            f"  |  30년 {rates['30y']:.2f}% ({rates['daily_30y_bp']:+.1f}bp)")
+
+
 def panel(fig, x, y, w, h, color="white", radius=0.012):
     fig.add_artist(patches.FancyBboxPatch(
         (x, y), w, h, boxstyle=f"round,pad=0.003,rounding_size={radius}",
@@ -236,9 +246,7 @@ def main():
     daily_direction = direction(etf["total_usd_m"], etf["prev_total_usd_m"])
     fig.text(.060, .125, f"당일: 직전 거래일보다 {daily_direction}  ·  5일 합계: 직전 5일보다 {five_direction}", fontsize=10.4, color=muted)
 
-    rates = state.get("rates", {})
-    if all(k in rates for k in ("date", "10y", "30y", "daily_10y_bp", "daily_30y_bp")):
-        fig.text(.045, .100, f"미 국채 {rates['date']} · 10년 {rates['10y']:.2f}% ({rates['daily_10y_bp']:+.1f}bp)  |  30년 {rates['30y']:.2f}% ({rates['daily_30y_bp']:+.1f}bp)", fontsize=10.2, color=ink)
+    fig.text(.045, .100, treasury_rate_note(state), fontsize=10.2, color=ink)
     fx_note = " · ETF 기준일 직전 공식값" if fx["date"] != etf["date"] else ""
     fig.text(.045, .085, f"환율: 1달러 = {rate:,.2f}원 · 한국은행 ECOS · {fx['date']} 기준{fx_note}", fontsize=10.2, color=ink)
     partial_labels = [label.removeprefix("최근 ") for key, label in names if etf["windows"][key].get("prev_partial_days", 0)]
