@@ -339,6 +339,25 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_retail_category_sales_are_not_company_earnings(self):
+        copies = (
+            ("편의점도 '웰니스'…CU, 그릭요거트 브랜드 내놨다",
+             "CU는 그릭요거트 전용 브랜드를 론칭했다. 그릭요거트 전년 대비 매출은 106% 증가했다."),
+            ("CU, 자체 그릭요거트 브랜드 '그릭타임' 선보여 | 연합뉴스",
+             "편의점 CU는 그릭요거트 자체 브랜드를 선보였다. 그릭요거트 매출은 75.8% 증가했다."),
+        )
+        for title, body in copies:
+            with self.subTest(title=title):
+                result = materiality.assess(title, body)
+                self.assertEqual(result["disposition"], "exclude")
+                self.assertEqual(result["reason"], "retail_product_category_not_company_earnings")
+
+    def test_retail_company_results_are_not_blocked_as_product_publicity(self):
+        title = "CU 운영사, 신제품 출시와 분기 영업이익 증가 발표"
+        body = "CU 운영사는 분기 영업이익이 전년 대비 20% 증가했다고 발표했다. 신제품도 출시했다."
+        result = materiality.assess(title, body)
+        self.assertNotEqual(result.get("reason"), "retail_product_category_not_company_earnings")
+
     def test_combined_vehicle_sales_mix_does_not_become_one_issuer_decline(self):
         title = "'내연기관 시대 저문다'…현대차·기아, 국내 판매 2대 중 1대 '친환경'"
         body = ("올해 현대자동차와 기아가 국내에서 판매한 차량 2대 중 1대는 친환경차인 것으로 나타났다.\n"
@@ -3222,6 +3241,66 @@ class MaterialityChecks(unittest.TestCase):
 
 
 class ForegroundAndEventIdentityTests(unittest.TestCase):
+    def test_book_sales_trend_is_not_company_earnings(self):
+        title = '"판매량 44배 늘었다"…워런 버핏 관련 도서 수요 급증'
+        body = "서점가에서 관련 도서 판매량이 전일 대비 44배 증가했다. 일주일 수요도 늘었다."
+        result = materiality.assess(title, body)
+        self.assertEqual(result["disposition"], "exclude")
+        self.assertEqual(result["reason"], "short_term_book_sales_not_company_earnings")
+        self.assertNotEqual(
+            materiality.assess("출판사 분기 영업이익 30% 증가", "출판사는 분기 영업이익이 30% 증가했다고 발표했다.").get("reason"),
+            "short_term_book_sales_not_company_earnings",
+        )
+
+    def test_executive_stock_option_is_not_company_cancellation(self):
+        title = "SK하이닉스 김주선 사장, 스톡옵션 행사…자사주 459주 취득 | 연합뉴스"
+        body = (
+            "SK하이닉스 김주선 AI인프라 총괄 사장이 주식매수선택권(스톡옵션)을 행사해 자사주를 취득했다. "
+            "김 사장은 지난달 27일 스톡옵션 행사에 따라 SK하이닉스 주식 459주를 취득했다."
+        )
+        wrong = "SK하이닉스가 자사주 취득·소각을 발표했습니다."
+        alert = {"source_title": title, "news": title, "source_body": body, "body_verified": True,
+                 "korean_business_news": True, "published": "2026-12-03T16:55+09:00",
+                 "telegram_core_fact": wrong}
+        self.assertEqual(radar.canonical_title_fact(title), "")
+        self.assertIn("executive_option_exercise_misreported_as_company_buyback_and_cancellation",
+                      radar.source_core_fact_errors(alert))
+        core = radar.verified_alert_core(alert, title)
+        self.assertIn("스톡옵션", core)
+        self.assertNotIn("소각", core)
+        self.assertTrue(radar.canonical_title_fact("삼성전자, 자사주 취득·소각 발표"))
+        self.assertEqual(radar.canonical_title_fact("삼성전자 임원, 자사주 100주 취득"), "")
+        self.assertNotIn("조기 시행", radar.canonical_title_fact("삼성전자, 자사주 취득·소각과 주주환원 확대"))
+        self.assertIn("조기 시행", radar.canonical_title_fact("삼성전자, 자사주 취득·소각과 주주환원 조기 시행"))
+
+    def test_same_local_award_and_subsidy_terms_share_event_identity(self):
+        body = (
+            "대구시는 산업통상부 주관 2026년 지방투자촉진보조사업 평가에서 우수 지자체로 선정됐다. "
+            "2027년 지방투자촉진보조금의 국비 보조 비율을 5%P(군위군은 10%P) 상향한다."
+        )
+        first = {"source_title": "대구시 지방투자촉진보조사업 '우수' 평가…국비 보조 인센티브",
+                 "source_body": body, "body_verified": True}
+        second = {**first, "source_title": "대구시, 산업통상부 ‘투자유치’ 우수"}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith("source_event:v2:local_investment_award:"))
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, "source_body": body.replace("5%P", "7%P")}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, "source_title": "부산시, 산업통상부 투자유치 우수"}))
+        self.assertFalse(materiality.source_event_identity({**second, "body_verified": False}))
+
+    def test_local_award_alias_requires_matching_prior_receipt(self):
+        proof = next(row for row in materiality.verified_event_aliases() if row.get("message_id") == 5073)
+        empty = {"seen": {}}
+        radar.telegram.migrate_seen_verified_event_aliases(empty)
+        key = "event:" + radar.telegram.digest_seen(proof["source_event_identity"])
+        self.assertNotIn(key, empty["seen"])
+        prior = {"link": proof["link"], "title": proof["source_title"],
+                 "source_body_digest": proof["source_body_digest"],
+                 "first_seen_kst": "2026-12-03T18:12:59+09:00"}
+        state = {"seen": {"verified_previous_delivery": prior}}
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        self.assertIn(key, state["seen"])
+
     def test_october_fourteenth_attachment_is_exhaustive_and_market_materiality_bounded(self):
         fixture = ATTACHMENT_FIXTURE_20261014
         stories = fixture["stories"]

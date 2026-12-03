@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 153
+VERSION = 154
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4528,6 +4528,29 @@ def packet_market_evidence(title: str, body: str) -> tuple:
     return ()
 
 
+def local_investment_subsidy_award_identity(title: str, body: str) -> str:
+    """Key a specific government evaluation and its disclosed subsidy terms."""
+    city = re.match(r"^\s*([가-힣]{2,8}(?:시|군|도))", title)
+    award_year = re.search(r"(20\d{2})년\s*지방\s*투자\s*촉진\s*보조\s*사업", body)
+    if not (city and award_year and re.search(r"투자|지방투자", title)
+            and re.search(r"우수", title) and re.search(r"산업통상부", body)
+            and re.search(r"우수.{0,30}(?:선정|평가)|(?:선정|평가).{0,30}우수", body)):
+        return ""
+    clause = next((row for row in source_sentences(body)
+                   if re.search(r"20\d{2}년", row) and re.search(r"국비\s*보조\s*비율", row)
+                   and re.search(r"(?:상향|인센티브)", row)
+                   and re.search(r"군위군.{0,20}?\d+(?:\.\d+)?\s*%\s*[pP]", row)), "")
+    year = re.search(r"(20\d{2})년", clause)
+    regular = re.search(r"(\d+(?:\.\d+)?)\s*%\s*[pP]", clause)
+    special = re.search(r"군위군.{0,20}?(\d+(?:\.\d+)?)\s*%\s*[pP]", clause)
+    if not (year and regular and special):
+        return ""
+    terms = {"city": city[1], "award_year": award_year[1], "support_year": year[1],
+             "regular_bonus_pp": regular[1], "gunwi_bonus_pp": special[1], "stage": "selected"}
+    digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    return f"source_event:v2:local_investment_award:{digest}"
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -4537,6 +4560,9 @@ def source_event_identity(alert: dict) -> str:
     title = str(alert.get('source_title') or alert.get('original_news') or alert.get('news') or '')
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
+    local_award = local_investment_subsidy_award_identity(title, body)
+    if local_award:
+        return local_award
     trade_policy_title = f" {title} "
     packet_key = verified_packet_event_key(title, body, published)
     if packet_key:
@@ -6922,6 +6948,27 @@ def lg_cloid_humanoid_launch_observation(title: str, body: str, published: str =
     }
 
 
+def routine_retail_product_launch(title: str, body: str) -> bool:
+    """Do not mistake one retail product category's sales for company earnings."""
+    if not (
+        re.search(r"편의점|\bCU\b|\bGS25\b|세븐일레븐|이마트24", title, re.I)
+        and re.search(r"브랜드|신제품|신메뉴|상품|메뉴|간식|음료|디저트|식품", title)
+        and re.search(r"출시|론칭|런칭|선보|내놨|내놓|공개", title)
+    ):
+        return False
+    lead = " ".join(source_sentences(body)[:5])
+    company_results = re.search(
+        r"(?:연결|전사|회사\s*전체|\d\s*분기|분기|반기|연간).{0,30}"
+        r"(?:매출|영업이익|순이익|실적|가이던스)|"
+        r"(?:영업이익|순이익|전사\s*매출).{0,30}(?:증가|감소|전망|발표|기록)",
+        f"{title} {lead}", re.I,
+    )
+    material_action = re.search(
+        r"(?:인수|합병|공급\s*계약|대규모\s*투자|규제|파산|상장|주주환원|자사주)", title,
+    )
+    return not (company_results or material_action)
+
+
 def assess(title: str, body: str, *, source_url: str = "", published: str = "") -> dict:
     title = re.sub(r"\s+", " ", str(title or "")).strip()
     body = source_article_body(source_reported_body(str(body or ""))).strip()
@@ -6937,6 +6984,15 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if publicity := publicity_without_business_change(title, body, published):
         result.update(disposition="exclude", priority=0, reason=publicity)
+        return result
+    if routine_retail_product_launch(title, body):
+        result.update(disposition="exclude", priority=0, reason="retail_product_category_not_company_earnings")
+        return result
+    if (re.search(r"도서|서적|책", title) and re.search(r"판매량|판매|수요", title)
+            and re.search(r"서점|출판계|도서", body[:1500])
+            and re.search(r"전일\s*대비|일주일|지난주|전주\s*대비", body[:1500])
+            and not re.search(r"분기\s*(?:매출|영업이익|실적)|연결\s*매출|가이던스|인수|합병", title)):
+        result.update(disposition="exclude", priority=0, reason="short_term_book_sales_not_company_earnings")
         return result
     event_overrides = (
         (

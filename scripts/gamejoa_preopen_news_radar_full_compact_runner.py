@@ -13834,9 +13834,12 @@ def canonical_title_fact(title: object) -> str:
     if not subject:
         return ""
 
-    if "자사주" in headline and ("취득" in headline or "소각" in headline):
+    if (
+        "자사주" in headline and "취득" in headline and "소각" in headline
+        and not re.search(r"스톡\s*옵션|주식매수선택권", headline)
+    ):
         action = "자사주 취득·소각"
-        if "주주환원" in headline:
+        if "주주환원" in headline and re.search(r"조기\s*(?:시행|집행)", headline):
             return f"{subject}가 {action}과 주주환원 조기 시행을 발표했습니다."
         return f"{subject}가 {action}을 발표했습니다."
 
@@ -14064,6 +14067,12 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not source or not core:
         return []
     errors = []
+    if (re.search(r"스톡\s*옵션|주식매수선택권", title)
+            and "소각" not in title and re.search(r"자사주.{0,20}소각|소각.{0,20}자사주", core)):
+        errors.append("executive_option_exercise_misreported_as_company_buyback_and_cancellation")
+    elif (re.search(r"자사주.{0,20}소각|소각.{0,20}자사주", core)
+          and "소각" not in f"{title} {source}"):
+        errors.append("share_cancellation_not_in_source")
     core_sentences = market_materiality.source_sentences(core)
     normalized_core_sentences = [
         re.sub(r"[^a-z0-9가-힣]", "", sentence.casefold())
