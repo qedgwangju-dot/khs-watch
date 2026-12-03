@@ -4679,6 +4679,12 @@ class DeliveredContextRegressions(unittest.TestCase):
             ("롯데리아 신제품 버거 2주 만에 50만개 판매",
              "회사는 신제품 버거를 출시해 2주간 50만개 판매했다고 밝혔다.",
              "single_consumer_product_sales_not_company_results"),
+            ("[게시판] 한국성장금융, 모험투자포럼 개최",
+             "기관 관계자들이 참석해 모험투자포럼을 개최했다.",
+             "event_held_without_headline_market_decision"),
+            ("경남은행, 스타트업 해외 진출 지원 위해 기관과 맞손",
+             "기관들은 스타트업을 발굴하고 해외 금융서비스 상담을 지원한다.",
+             "generic_startup_network_without_financial_commitment"),
         )
         for title, body, reason in cases:
             with self.subTest(title=title):
@@ -4696,6 +4702,10 @@ class DeliveredContextRegressions(unittest.TestCase):
              "삼성전자는 반도체 부문 신임 대표가 취임했다고 밝혔다."),
             ("식품기업, 분기 매출 20% 증가…버거 판매 호조",
              "식품기업은 분기 매출이 20% 증가했다고 발표했다."),
+            ("반도체기업, 포럼서 1조원 공급계약 수주",
+             "반도체기업은 포럼에서 1조원 공급계약을 체결했다고 발표했다."),
+            ("은행, 스타트업 해외 진출 위해 기관과 맞손",
+             "은행은 스타트업 해외 진출을 위해 500억원의 대출을 지원하기로 했다."),
         ):
             with self.subTest(title=title):
                 result = materiality.assess(title, body)
@@ -4703,7 +4713,18 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'military_command_handover_not_corporate_acquisition',
                     'timeless_investing_advice_without_current_market_event',
                     'single_consumer_product_sales_not_company_results',
+                    'event_held_without_headline_market_decision',
+                    'generic_startup_network_without_financial_commitment',
                 })
+
+    def test_routine_etf_listing_does_not_hide_first_regulatory_approval(self):
+        with patch.dict('os.environ', {'RADAR_RUN_MODE': 'live'}):
+            ordinary = alert('자산운용사, 마이크론 커버드콜 ETF 출시', '자산운용사가 관련 ETF를 상장한다.')
+            self.assertEqual(radar.low_impact_live_publication_reason(ordinary, NOW),
+                             'routine_single_fund_launch_without_market_scale_or_regulatory_change')
+            first_approval = alert('국내 첫 현물 비트코인 ETF 승인 후 출시', '금융당국이 첫 현물 ETF를 승인했다.')
+            self.assertNotEqual(radar.low_impact_live_publication_reason(first_approval, NOW),
+                                'routine_single_fund_launch_without_market_scale_or_regulatory_change')
 
     def test_tour_same_observation_deduplicates_but_new_period_or_amount_does_not(self):
         body = ("빌보드는 BTS 월드투어 아리랑의 10월까지 티켓 매출이 아닌 "

@@ -7031,6 +7031,18 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and not re.search(r'연결\s*매출|분기\s*(?:매출|실적)|영업이익|공급\s*계약|수주|인수|합병', title)):
         result.update(disposition="exclude", priority=0, reason="single_consumer_product_sales_not_company_results")
         return result
+    if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
+            and re.search(r'개최|개막|참석|진행', title)
+            and not re.search(r'수주|계약|실적|예산|금리|관세|제재|규제|승인|정책\s*(?:발표|변경)', title)):
+        result.update(disposition="exclude", priority=0, reason="event_held_without_headline_market_decision")
+        return result
+    if (re.search(r'스타트업|창업기업', title)
+            and re.search(r'해외\s*(?:진출|시장)|해외진출', title)
+            and re.search(r'협약|맞손|지원|교두보', title)
+            and not re.search(r'\d[\d,.]*\s*(?:조|억)\s*원.{0,35}(?:투자|출자|대출|보증|계약)|'
+                              r'(?:투자|출자|대출|보증|지원금|계약).{0,35}\d[\d,.]*\s*(?:조|억)\s*원', body[:1800])):
+        result.update(disposition="exclude", priority=0, reason="generic_startup_network_without_financial_commitment")
+        return result
     if conflict_personal_account(title):
         result.update(disposition="exclude", priority=0, reason="personal_conflict_recollection_without_market_change")
         return result
