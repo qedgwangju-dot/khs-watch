@@ -8933,6 +8933,12 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertNotEqual(fn(title,body,day),fn(title,body.replace("1월물","2월물"),day))
         self.assertFalse(fn(title,body.replace("거래를 마쳤다","장중 거래됐다"),day))
         self.assertFalse(fn("LH, 내년 확정 투자계획",cases[1][1],day))
+        for title,body,*_ in (cases[0],cases[4]):
+            expected=fn(title,body,day)
+            for label in ("현지 시간","현지 시각"," 현지시간 "):
+                self.assertEqual(expected,fn(title,body.replace("현지시간",label),day))
+            self.assertNotEqual(expected,fn(title,body.replace("2일(현지시간)","1일(현지 시간)"),day))
+        self.assertFalse(fn(cases[4][0]+"·신규 제재 대상 발표",cases[4][1],day))
 
     def test_overnight_low_value_and_new_contract_controls(self):
         fn=materiality.publicity_without_business_change
