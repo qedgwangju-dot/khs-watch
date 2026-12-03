@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 156
+VERSION = 157
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -7135,6 +7135,27 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     result = {"version": VERSION, "disposition": "review", "priority": 1, "axes": [], "evidence": []}
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
+        return result
+    if (re.search(r'직원|임직원', title) and re.search(r'감사|격려', title)
+            and re.search(r'선물', title) and re.search(r'스마트워치|청소기|가전|선물.{0,15}선택', body[:1800])
+            and not re.search(r'분기\s*(?:매출|실적)|영업이익|성과급|상여금|임금\s*협상|주식\s*보상|'
+                              r'총\s*(?:비용|규모)|자사주|배당|주주환원', title)):
+        result.update(disposition="exclude", priority=0, reason="employee_appreciation_gift_not_company_results")
+        return result
+    if (re.search(r'나스닥|NASDAQ', title, re.I)
+            and re.search(r'(?:1\s*달러|최소\s*(?:매수)?호가)', title)
+            and re.search(r'미달|충족하지\s*못', title)
+            and re.search(r'통보|유예', title)
+            and re.search(r'상장\s*지위.{0,20}즉각적인\s*영향은\s*없', body)
+            and not re.search(r'상장폐지\s*확정|거래\s*정지|파산|회생|지수|시장\s*전체|규정\s*변경', title)):
+        result.update(disposition="exclude", priority=0, reason="issuer_minimum_bid_notice_without_immediate_market_event")
+        return result
+    if (re.search(r'(?:합병|기업결합)\s*(?:시한|기한)', title)
+            and re.search(r'연장|유예', title)
+            and re.search(r'특수목적인수회사|\bSPAC\b', body, re.I)
+            and re.search(r'합병\s*대상.{0,90}(?:진전.{0,15}담기지\s*않|공개되지\s*않)', body)
+            and not re.search(r'합병\s*(?:계약|승인|완료)|(?:계약|합의)\s*체결|거래\s*확정', title)):
+        result.update(disposition="exclude", priority=0, reason="spac_deadline_extension_without_disclosed_transaction")
         return result
     if (re.search(r'해병대|육군|해군|공군|군사령관|합참|미군', title)
             and re.search(r'사령관|참모총장|지휘관', title)
