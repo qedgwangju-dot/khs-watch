@@ -98,18 +98,21 @@ jobs:
       contents: read
     defaults:
       run:
-        shell: bash
+        shell: powershell
     steps:
       - name: Checkout trusted main
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
       - name: Record source checkout
-        run: echo "KOFIA_CODE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+        run: |
+          $sourceSha = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "KOFIA_CODE_SHA=$sourceSha" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Set up Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"
       - name: Query official KOFIA source
@@ -117,13 +120,15 @@ jobs:
         continue-on-error: true
         run: |
           node --check scripts/kofia_liquidity_watch.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/kofia_liquidity_watch.js
+          exit $LASTEXITCODE
       - name: Seal source-only handoff
         env:
           KOFIA_QUERY_OUTCOME: ${{ steps.source_query.outcome }}
         run: python scripts/kofia_liquidity_source_bridge.py create
       - name: Upload source-only handoff
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: kofia-source-only-${{ github.run_id }}
           path: |
