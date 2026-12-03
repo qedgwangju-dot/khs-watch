@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 154
+VERSION = 155
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4560,6 +4560,45 @@ def source_event_identity(alert: dict) -> str:
     title = str(alert.get('source_title') or alert.get('original_news') or alert.get('news') or '')
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
+    dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
+    if body and dated_report and re.search(r'방탄소년단|\bBTS\b|경유|관세청', title, re.I):
+        source = source_reported_body(body)
+        # Bind these observations to a named event and its reported terms, not
+        # merely to an issuer or topic. A revised amount or period stays new.
+        if (re.search(r'방탄소년단|\bBTS\b', title, re.I)
+                and re.search(r'투어', title)
+                and re.search(r'매출|흥행', title)
+                and not re.search(r'계약|분기\s*실적|영업이익|손익|마진|정산|배당|취소|분쟁|손해|주식\s*(?:매수|매도)|인수|합병', title)
+                and re.search(r'빌보드|Billboard', source, re.I)
+                and re.search(r'아리랑|ARIRANG', source, re.I)):
+            period = re.search(r'(\d{1,2})\s*월까지', source)
+            gross = re.search(r'(?:누적\s*)?(?:티켓\s*)?매출(?:은|이)?\s*(\d[\d,.\s조억만천백십]*?)\s*달러', source)
+            if (period and gross and 1 <= int(period.group(1)) <= int(dated_report.group(2))
+                    and (amount := korean_amount_value(gross.group(1)))):
+                terms = {'artist': 'bts', 'tour': 'arirang', 'year': dated_report.group(1),
+                         'through_month': int(period.group(1)), 'ticket_gross_usd': amount}
+                digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+                return f'source_event:v2:reported_tour_gross:{digest}'
+        if (re.search(r'경유', title) and re.search(r'무산|포기|물거품', title)
+                and not re.search(r'재개|도착|허용|제재\s*해제|새\s*합의|유가|WTI|브렌트', title, re.I)
+                and re.search(r'러시아', source) and re.search(r'미국', source)
+                and re.search(r'아기오이\s*파넨데스', source)
+                and re.search(r'4\s*만\s*(?:톤|t(?![a-z]))', source, re.I)
+                and re.search(r'미국.{0,40}(?:하역하지\s*않|입항하지\s*못|포기|거부)', source)):
+            terms = {'vessel': 'agioi_panendes', 'cargo_tonnes': 40000,
+                     'stage': 'us_delivery_abandoned', 'day': published[:10]}
+            digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+            return f'source_event:v2:diesel_cargo_diversion:{digest}'
+        if (re.search(r'관세청', title) and re.search(r'수출', title)
+                and re.search(r'관세청', source)
+                and re.search(r'모두의\s*수출', source)
+                and re.search(r'(?:3\s*천|3[,，]?000)\s*(?:개|곳)', source)
+                and re.search(r'추진|발표|수립', title + ' ' + source[:1200])
+                and not re.search(r'시행|공고|의결|확정|추가|변경|확대|폐지|중단|시작|명단|선정\s*결과|예산|집행|법안', title)):
+            terms = {'agency': 'korea_customs', 'program': 'exports_for_all',
+                     'firms': 3000, 'stage': 'plan_announced', 'day': published[:10]}
+            digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+            return f'source_event:v2:customs_export_support_plan:{digest}'
     local_award = local_investment_subsidy_award_identity(title, body)
     if local_award:
         return local_award
@@ -6975,6 +7014,34 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     result = {"version": VERSION, "disposition": "review", "priority": 1, "axes": [], "evidence": []}
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
+        return result
+    if (re.search(r'해병대|육군|해군|공군|군사령관|합참|미군', title)
+            and re.search(r'사령관|참모총장|지휘관', title)
+            and re.search(r'취임|이임|취임식|이임식|전역', title)
+            and not re.search(r'예산|조달|수주|계약|수출|규제|제재|전쟁|공격|실적', title)):
+        result.update(disposition="exclude", priority=0, reason="military_command_handover_not_corporate_acquisition")
+        return result
+    if (re.search(r'투자\s*(?:원칙|철학|비법|습관|격언)', title)
+            and re.search(r'평생|수십\s*년|비결|가르침|\d+\s*가지', title)
+            and not re.search(r'실적|포트폴리오|보유\s*지분|매수|매도|배당|자사주|13F', title, re.I)):
+        result.update(disposition="exclude", priority=0, reason="timeless_investing_advice_without_current_market_event")
+        return result
+    if (re.search(r'라테|라떼|에너지바|버거|요거트|디저트|과자|음료', title)
+            and re.search(r'판매|출시', title)
+            and not re.search(r'연결\s*매출|분기\s*(?:매출|실적)|영업이익|공급\s*계약|수주|인수|합병', title)):
+        result.update(disposition="exclude", priority=0, reason="single_consumer_product_sales_not_company_results")
+        return result
+    if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
+            and re.search(r'개최|개막|참석|진행', title)
+            and not re.search(r'수주|계약|실적|예산|금리|관세|제재|규제|승인|정책\s*(?:발표|변경)', title)):
+        result.update(disposition="exclude", priority=0, reason="event_held_without_headline_market_decision")
+        return result
+    if (re.search(r'스타트업|창업기업', title)
+            and re.search(r'해외\s*(?:진출|시장)|해외진출', title)
+            and re.search(r'협약|맞손|지원|교두보', title)
+            and not re.search(r'\d[\d,.]*\s*(?:조|억)\s*원.{0,35}(?:투자|출자|대출|보증|계약)|'
+                              r'(?:투자|출자|대출|보증|지원금|계약).{0,35}\d[\d,.]*\s*(?:조|억)\s*원', body[:1800])):
+        result.update(disposition="exclude", priority=0, reason="generic_startup_network_without_financial_commitment")
         return result
     if conflict_personal_account(title):
         result.update(disposition="exclude", priority=0, reason="personal_conflict_recollection_without_market_change")

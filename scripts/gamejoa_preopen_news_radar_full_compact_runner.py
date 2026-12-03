@@ -12440,6 +12440,10 @@ def low_impact_live_publication_reason(alert: dict, now) -> str:
     body = market_materiality.source_reported_body(
         str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     )
+    if (re.search(r'ETF|상장지수펀드', title, re.I)
+            and re.search(r'출시|신규\s*상장|상장한다|상장\s*예정', title)
+            and not re.search(r'최초|첫\s*(?:현물|승인)|승인|허가|규제|제도|거래대금|설정액|순자산', title)):
+        return 'routine_single_fund_launch_without_market_scale_or_regulatory_change'
     ytd_market_cap_recap = bool(
         re.search(r'(?:올해|연초).{0,24}\d+(?:\.\d+)?\s*%', title)
         and re.search(r'(?:시총|시가총액).{0,24}(?:돌파|넘어|10조)|(?:돌파|넘어).{0,24}(?:시총|시가총액)', title)
