@@ -4685,6 +4685,9 @@ class DeliveredContextRegressions(unittest.TestCase):
             ("경남은행, 스타트업 해외 진출 지원 위해 기관과 맞손",
              "기관들은 스타트업을 발굴하고 해외 금융서비스 상담을 지원한다.",
              "generic_startup_network_without_financial_commitment"),
+            ("지구 월평균 기온 상승폭 2도 돌파…기후모델 예측보다 빨라",
+             "연구진은 지구 월평균 기온이 과거 예측보다 빠르게 상승했다고 밝혔다.",
+             "global_climate_statistic_without_headline_market_event"),
         )
         for title, body, reason in cases:
             with self.subTest(title=title):
@@ -4706,6 +4709,8 @@ class DeliveredContextRegressions(unittest.TestCase):
              "반도체기업은 포럼에서 1조원 공급계약을 체결했다고 발표했다."),
             ("은행, 스타트업 해외 진출 위해 기관과 맞손",
              "은행은 스타트업 해외 진출을 위해 500억원의 대출을 지원하기로 했다."),
+            ("지구 평균 기온 상승에 농작물 피해…식품 가격 급등",
+             "가뭄으로 농작물 생산이 줄어 식품 가격이 상승했다."),
         ):
             with self.subTest(title=title):
                 result = materiality.assess(title, body)
@@ -4715,6 +4720,7 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'single_consumer_product_sales_not_company_results',
                     'business_event_without_contract_shipment_result_or_market_data',
                     'generic_startup_network_without_financial_commitment',
+                    'global_climate_statistic_without_headline_market_event',
                 })
 
     def test_routine_etf_listing_does_not_hide_first_regulatory_approval(self):
@@ -4768,6 +4774,35 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertNotEqual(key, materiality.source_event_identity(budget))
         implementation = {**second, 'source_title': '관세청 수출지원 대책 시행'}
         self.assertNotEqual(key, materiality.source_event_identity(implementation))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_ticker_merger_reprints_preserve_price_parties_and_stage(self):
+        first_body = ("매수사(SWAG)가 피인수사(HHS)를 주당 4.60달러, 지분가치 약 3530만달러에 "
+                      "인수하는 합병계약을 체결했다고 12월 2일 발표했다.")
+        second_body = ("피인수사(HHS)가 매수사(SWAG)에 보통주를 주당 4.6달러, 지분가치 약 3530만 달러에 "
+                       "매각하는 합병계약을 체결했다고 12월 2일 발표했다.")
+        first = {**alert('매수사, 피인수사 인수 합의', first_body), 'published': '2026-12-02T23:22+09:00'}
+        second = {**alert('피인수사, 매수사에 피인수', second_body), 'published': '2026-12-04T04:57+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:ticker_merger_agreement:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('4.6달러', '5.6달러')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '피인수사 인수 완료'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '피인수사 인수 협상 검토'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('(SWAG)', '(ABCD)')}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_named_vessel_boarding_preserves_new_seizure_or_vessel(self):
+        body = ("EU 아탈란타 소속 군함이 수피아 1호에 승선해 검색했다. "
+                "수피아 1호는 검색 후 항해를 이어갔다.")
+        first = {**alert('EU, 그림자 함대 의심 선박 승선검색', body), 'published': '2026-12-03T11:14+09:00'}
+        second = {**alert('EU, 그림자 선단 승선 검문', body.replace('수피아 1호', '수피아 1')),
+                  'published': '2026-12-03T17:42+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:named_vessel_boarding:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('수피아 1호', '다른 선박')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': 'EU, 그림자 선단 선박 나포'}))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
 
