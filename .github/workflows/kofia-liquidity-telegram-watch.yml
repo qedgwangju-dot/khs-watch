@@ -19,6 +19,8 @@ on:
       - "scripts/test_kofia_liquidity_commit_state.py"
       - "scripts/kofia_liquidity_delivery_guard.py"
       - "scripts/test_kofia_liquidity_delivery.py"
+      - "scripts/kofia_liquidity_chart.py"
+      - "scripts/test_kofia_liquidity_chart.py"
       - "tests/fixtures/kofia_source_20261012.json"
   pull_request:
     paths:
@@ -69,6 +71,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
+      - name: Install chart verification dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir Pillow==12.2.0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
       - name: Validate KOFIA state, source and message without sending
         run: |
           node scripts/test_kofia_liquidity_state_integrity.js
@@ -76,6 +83,7 @@ jobs:
           python scripts/test_kofia_liquidity_commit_state.py
           python scripts/test_kofia_liquidity_delivery.py
           python scripts/test_kofia_liquidity_interpretation.py
+          python scripts/test_kofia_liquidity_chart.py
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_preopen_daily_status.py' -v
   watch:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -250,6 +258,7 @@ jobs:
           test -f out/kofia_liquidity_delivery.json
 
       - name: Commit watcher state
+        id: commit_kofia_state
         if: success() && env.DRY_RUN != 'true' && hashFiles('out/kofia_liquidity_delivery.json') != ''
         run: |
           git config user.name "kofia-liquidity-watch[bot]"
@@ -273,6 +282,18 @@ jobs:
           done
           exit 1
 
+      - name: Render and deliver verified KOFIA trend image once
+        if: success() && steps.commit_kofia_state.outcome == 'success' && env.DRY_RUN != 'true' && hashFiles('out/kofia_liquidity_delivery.json') != ''
+        run: |
+          # The factual receipt and fingerprint are already committed. If the
+          # photo response is unclear, unchanged runs will not resend it.
+          git diff --exit-code "$KOFIA_CODE_SHA" HEAD -- scripts/kofia_liquidity_chart.py scripts/kofia_liquidity_source_guard.py scripts/market_time_windows.py
+          python -m pip install --disable-pip-version-check --no-cache-dir Pillow==12.2.0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          test -s /usr/share/fonts/truetype/nanum/NanumGothic.ttf
+          python scripts/kofia_liquidity_chart.py --send
+
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v6
@@ -284,6 +305,8 @@ jobs:
             out/kofia_liquidity_pending_state.json
             out/kofia_liquidity_source_evidence.json
             out/kofia_liquidity_delivery.json
+            out/kofia_liquidity_chart.png
+            out/kofia_liquidity_image_receipt.json
             out/kofia_liquidity_daily_status_pending.json
             out/kofia_liquidity_daily_status_receipt.json
             data/kofia_liquidity_state.json
