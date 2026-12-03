@@ -1800,7 +1800,7 @@
   },
   "_delivery": {
     "id": "0f352e9b850cbcc6023740b4085c653806ee0cbbd0a1a05f408f0ea1da7690c6",
-    "status": "queued",
+    "status": "in_flight",
     "created_at_kst": "2026-12-03T21:49:54+09:00",
     "chunks": [
       "<b>[HBM 기존 감시 | 중요 신규 변화]</b>\n<b>스타마인드 우주 데이터센터·HBM/LPDDR5X 수요</b>\n확인 2026-12-03 21:49 KST · 전망/실적 단계 구분\n\n<b>■ 12/1 Kyber Galaxy 공식 공개 — 72 GPU·36 CPU</b>\n• 엔비디아와 스페이스X가 12월 1일 우주용 베라 루빈 NVL72 기반 Kyber Galaxy를 공동 설계·공개. 8월의 우주용 공동 설계 계획이 제품 구조 공개 단계로 진전.\n• 공식 시스템당 루빈 GPU 72개·베라 CPU 36개. 지상용 대비 질량·부피 3분의 1 목표; 방사선 내성·단일사건 오류 복구·저가스 방출 소재·액체 냉각·복사 방열.\n• 스타마인드 AI 위성 적용 계획; 공식 플랫폼의 칩 수와 실제 위성별 탑재 사양·HBM 용량·구매 물량은 별개.\n• 최초 위성 배치·우주 신뢰성 검증·실제 발주와 공급사 선정·출하를 별도 확인. 한국 메모리 공급계약·매출 확정 아님.\n• 주의: 공식 플랫폼 설계 공개이며 확정 위성 발주·양산·궤도 운용·상용 HBM 공급 실적이 아님.\n• 엔비디아 공식 플랫폼 자료·별도 취재: <a href=\"https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex\">엔비디아 뉴스룸</a> · <a href=\"https://www.mt.co.kr/tech/2026/12/02/2026120207141642325\">머니투데이 12/2</a>\n• 비교 근거: <a href=\"https://nvidianews.nvidia.com/news/spacexai-adopts-nvidia-vera-cpu-to-accelerate-agentic-ai-at-massive-scale\">8/24 엔비디아 공동 설계 계획</a>"
@@ -3630,6 +3630,7 @@
         ],
         "evidence_rule": "verified_publisher_body_reported_only_not_contract_or_company_yield"
       }
-    }
+    },
+    "attempt_at_kst": "2026-12-03T21:49:56+09:00"
   }
 }
