@@ -4854,6 +4854,7 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('25조1986억원', '26조1986억원')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('2027년도', '2028년도')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '기후부 추경 예산 신설'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '기후부 예산 25.2조…전력설비 공급계약 체결'}))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
     def test_sector_preliminary_earnings_preserve_period_count_and_revision(self):
@@ -4871,6 +4872,8 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('2조619억원', '3조619억원')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('3분기', '4분기')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순이익 정정 발표'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순익 감소…삼성증권 실적 발표'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순익 감소…유동성 규제 시행'}))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
 

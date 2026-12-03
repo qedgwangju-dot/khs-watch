@@ -4562,7 +4562,8 @@ def source_event_identity(alert: dict) -> str:
     published = str(alert.get('published') or '')
     dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
     if (body and dated_report and re.search(r'증권사', title) and re.search(r'순이익|순익', title)
-            and not re.search(r'최종|정정|수정|확정|재조정|전망', title)):
+            and not re.search(r'최종|정정|수정|확정|재조정|전망|[가-힣A-Za-z]{2,}증권(?!사)|'
+                              r'배당|수수료|유동성|자본규제|거래\s*중단', title)):
         source = source_reported_body(body)
         for row in source_sentences(source):
             period = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
@@ -4604,7 +4605,7 @@ def source_event_identity(alert: dict) -> str:
                       '산업부': '산업통상부', '산업통상부': '산업통상부'}
     agency = next((full for alias, full in agency_aliases.items() if alias in title), '')
     if (body and dated_report and agency and re.search(r'예산|\d[\d.]*\s*조', title)
-            and not re.search(r'추경|증액|감액|삭감|재조정|정정|변경|집행|신설', title)):
+            and not re.search(r'추경|증액|감액|삭감|재조정|정정|변경|집행|신설|계약|수주|발주|착공|중단', title)):
         source = source_reported_body(body)
         fiscal = re.search(r'(20\d{2})\s*년도?\s*(?:부처\s*소관\s*)?예산', source)
         budget = next((re.search(r'(\d[\d,.]*\s*조(?:\s*\d[\d,.]*\s*억)?)\s*원', row)
