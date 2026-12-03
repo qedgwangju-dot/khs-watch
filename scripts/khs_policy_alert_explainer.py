@@ -948,6 +948,12 @@ def is_eu_sanctions_export_policy(text: str, item: dict) -> bool:
 
 
 def ensure_explained(item: dict) -> dict:
+    if (
+        item.get("policy_event_key") == "us-fcc-acam-i-support-extension-2026-11-16"
+        and item.get("body_verified") and item.get("title_ko")
+        and item.get("policy_plain_summary") and item.get("policy_timeline")
+    ):
+        return item
     if (str(item.get("policy_event_key", "")).startswith("state-business-advisory:")
             and item.get("body_verified") and item.get("document_type") == "Business Advisory"
             and item.get("policy_plain_summary") and item.get("policy_timeline")):
