@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-01",
-  "digest": "dc7d7b1db022d9af65c605b1",
+  "last_date": "2026-12-02",
+  "digest": "faf288c7478e276ec45e2329",
   "format_version": 3,
   "sector_history": [
     {
@@ -663,22 +663,37 @@
         "바이오·헬스케어": 4,
         "우주·방산": 1
       }
+    },
+    {
+      "date": "2026-12-02",
+      "digest": "faf288c7478e276ec45e2329",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "업종 미확인": 28023.17918
+      },
+      "sell_usd": {
+        "사이버보안": 1779302.25,
+        "반도체·자동화 장비": 1608990.612946,
+        "AI·클라우드·기업용 소프트웨어": 2842350.18338,
+        "업종 미확인": 1307212.341919,
+        "자동차·자율주행": 705.999994
+      },
+      "buy_rows": {
+        "업종 미확인": 1
+      }
     }
   ],
-  "updated_at": "2026-12-02T04:49:21.044466+00:00",
+  "updated_at": "2026-12-03T05:23:30.640104+00:00",
   "last_delivery": {
-    "last_date": "2026-12-01",
-    "digest": "dc7d7b1db022d9af65c605b1",
+    "last_date": "2026-12-02",
+    "digest": "faf288c7478e276ec45e2329",
     "message_ids": [
-      170
+      171
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-02T04:49:24.282758+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-02",
-    "digest": "faf288c7478e276ec45e2329",
-    "reserved_at": "2026-12-03T05:23:31.130889+00:00"
+    "confirmed_at": "2026-12-03T05:23:33.758415+00:00"
   }
 }
