@@ -10,9 +10,9 @@
     "google_news_queries_requested": 139,
     "google_news_queries_succeeded": 139,
     "google_news_rate_limit_429": 0,
-    "material_items": 40,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 41,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -23,13 +23,13 @@
     "quantum_kisa_feeds_requested": 3,
     "quantum_kisa_feeds_succeeded": 3,
     "quantum_kisa_items": 0,
-    "quantum_research_direct_items": 1,
+    "quantum_research_direct_items": 2,
     "quantum_research_direct_status": {
       "anthropic_news": "index_retrieved",
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 173,
+    "raw_items": 171,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -154,11 +154,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-03T03:08:31.909083+00:00",
+    "updated_at": "2026-12-03T03:36:39.353661+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-03T12:08:31+09:00",
+    "as_of_kst": "2026-12-03T12:36:39+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -175,7 +175,9 @@
       ],
       "date": "2026-11-30",
       "expected": "발언상 24시간 이내 또는 이번 주, 확정 일정 아님",
-      "official_research_records": [],
+      "official_research_records": [
+        "qsec_crypto:anthropic_paper_392a6ee1f1e031aa"
+      ],
       "status": "미공개 제3자 주장; 공식 논문 및 영향 범위 대조 필요"
     },
     "source_status": {
@@ -547,6 +549,15 @@
       "source": "The Information",
       "title": "OpenAI product work 25% paused for weeks to strengthen security under Brockman",
       "url": "https://www.theinformation.com/articles/brockman-pushes-openai-toward-cybersecurity-and-showdown-ai-safety"
+    },
+    "55745745678a0ed8f44ef6ee": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "AI 암호분석·CIRG",
+      "first_seen_at": "2026-12-03T03:36:39.353661+00:00",
+      "published_at": "2026-12-02T00:00:00+00:00",
+      "source": "Anthropic",
+      "title": "Anthropic cryptanalysis research publication: Joint statement on transition to post-quantum cryptography",
+      "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
     },
     "55d4697fe3fe3cd3400398c4": {
       "category": "금융위 금융권 580개사 점검·사고집계·보안규제 단계",
@@ -1375,6 +1386,12 @@
       "source_url": "https://www.techmeme.com/261130/p15",
       "status": "trusted_report_not_issuer_or_legislative_confirmation"
     },
+    "qsec_crypto:anthropic_paper_392a6ee1f1e031aa": {
+      "first_seen_at": "2026-12-03T03:36:39.353661+00:00",
+      "source": "Anthropic",
+      "source_url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography",
+      "status": "issuer_official"
+    },
     "qsec_crypto:cirg_formed_20261129": {
       "first_seen_at": "2026-11-30T13:49:32.900749+00:00",
       "source": "CoinDesk",
@@ -1498,11 +1515,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-03T12:08:31+09:00",
+  "updated_at_kst": "2026-12-03T12:36:39+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-03T03:09:48.968753+00:00",
+    "last_success_at": "2026-12-03T03:37:55.276517+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
