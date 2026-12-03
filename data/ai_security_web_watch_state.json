@@ -5,10 +5,10 @@
   "last_collection": {
     "all_sources_verified": false,
     "deferred_material_items": 0,
-    "direct_official_items": 57,
+    "direct_official_items": 58,
     "errors": [
-      "Google News RSS 실패: (Anthropic OR Claude) (Mythos OR \"Cyber Verification Pr… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: \"Abdulrahman Alfozan\" (detention OR court OR hearing OR… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (\"AI agent\" OR agentic OR LLM) misalignment \"third part… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (NVIDIA OpenShell OR OpenShell) \"security release\" OR \"… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
     "google_news_queries_failed": 2,
     "google_news_queries_requested": 65,
@@ -16,7 +16,7 @@
     "google_news_rate_limit_429": 2,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 86,
+    "raw_items": 82,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -495,5 +495,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-03T12:07:48+09:00"
+  "updated_at_kst": "2026-12-03T12:35:52+09:00"
 }
