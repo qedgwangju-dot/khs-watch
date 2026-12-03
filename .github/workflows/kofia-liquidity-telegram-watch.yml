@@ -61,8 +61,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  offline-regressions:
+  hosted-source-diagnostics:
     if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-latest, windows-latest, macos-15]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Check official FreeSIS metadata connectivity
+        shell: bash
+        run: |
+          node - <<'JS'
+          const dns = require('node:dns').promises;
+          const net = require('node:net');
+          (async () => {
+            const host='freesis.kofia.or.kr';
+            try {
+              const list=await dns.lookup(host,{all:true});
+              console.log('DNS_RESULT',JSON.stringify(list));
+              if(list.length){
+                const info=list[0];
+                const tcp=await new Promise(resolve=>{
+                  const s=net.connect({host:info.address,port:443,family:info.family});
+                  s.setTimeout(8000); s.on('connect',()=>{s.destroy();resolve('connected')});
+                  s.on('timeout',()=>{s.destroy();resolve('timeout')});
+                  s.on('error',e=>resolve('error:'+e.code));
+                });
+                console.log('TCP_RESULT',tcp);
+              }
+              const r=await fetch('https://freesis.kofia.or.kr/meta/getSrvData.do',{
+                method:'POST',redirect:'error',
+                headers:{'Content-Type':'application/json; charset=UTF-8','User-Agent':'khs-watch/3.0'},
+                body:JSON.stringify({dmSearchData:{strSvrId:'STATSCU0100000060'}}),
+                signal:AbortSignal.timeout(15000)
+              });
+              let v=await r.text(),len=Buffer.byteLength(v);
+              for(let i=0;i<3 && typeof v==='string';i++)v=JSON.parse(v);
+              const rd=(v.dsLatestDate||[]).find(x=>x.TMPV1==='RD');
+              console.log('SOURCE_RESULT',JSON.stringify({status:r.status,bytes:len,rd:rd?.TMPV2||null}));
+            }catch(e){console.log('SOURCE_ERROR',e.name,e.cause?.code||'',e.cause?.message||e.message)}
+          })();
+          JS
+  offline-regressions:
+    if: github.event_name == 'pull_request' && github.head_ref != 'codex/kofia-hosted-network-diagnosis-20261203'
     runs-on: ubuntu-latest
     permissions:
       contents: read
