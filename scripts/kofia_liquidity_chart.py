@@ -27,6 +27,15 @@ METRICS = (
     ('credit', '신용융자', '#a14d74'),
 )
 
+# Fixed explanations appear on both the trend chart and no-data status card.
+# These are balance indicators, not evidence of direct stock flows.
+METRIC_EXPLANATIONS = {
+    'mmf': ('(MMF: 단기금융상품 펀드의 투자원금 기준 규모.',
+            '증감은 단기 운용 규모 변화 · 주식자금 이동은 미확인)'),
+    'cma': ('(CMA: 증권사 현금관리계좌의 단기자금 잔고.',
+            '증감은 대기자금 규모 참고 · 실제 주식매수 미확인)'),
+}
+
 
 def chart_data(evidence, pending):
     checked = validate(evidence, pending)
@@ -77,6 +86,12 @@ def font(size, bold=False):
     raise RuntimeError('한글 글꼴을 찾을 수 없어 이미지 생성 보류')
 
 
+def draw_metric_explanation(draw, key, x, y):
+    explanation_font = font(23)
+    for index, line in enumerate(METRIC_EXPLANATIONS[key]):
+        draw.text((x, y + index * 29), line, font=explanation_font, fill='#253c58')
+
+
 def rounded_trillion(value):
     # Match the collector's JavaScript Number(...).toFixed(2), including exact
     # halfway cases, rather than Python's banker rounding.
@@ -99,7 +114,7 @@ def short_day(value):
 
 
 def render(data, path):
-    image = Image.new('RGB', (1400, 1590), '#edf2f8')
+    image = Image.new('RGB', (1400, 1770), '#edf2f8')
     d = ImageDraw.Draw(image)
     f_title, f_sub, f_head, f_big = font(49, True), font(23), font(30, True), font(43, True)
     f_mid, f_small, f_sm_b = font(24), font(19), font(20, True)
@@ -108,8 +123,8 @@ def render(data, path):
     d.text((58, 96), f"KOFIA 공식 기준 {data['snapshot_date'][:4]}-{short_day(data['snapshot_date']).replace('/', '-')}  |  조회 {data['queried_at_kst'][:19].replace('T', ' ')} KST", font=f_sub, fill='#cfddf0')
     for index, (key, label, colour) in enumerate(METRICS):
         x = 45 + (index % 2) * 665
-        y = 190 + (index // 2) * 605
-        w, h = 645, 580
+        y = 190 + (index // 2) * 675
+        w, h = 645, 650
         d.rounded_rectangle((x, y, x+w, y+h), 21, fill='white')
         m = data['metrics'][key]
         d.text((x+26, y+20), label, font=f_head, fill='#182c48')
@@ -137,15 +152,19 @@ def render(data, path):
         d.rounded_rectangle((x+24, y+458, x+w-24, y+553), 12, fill='#f0f5fa')
         d.text((x+38, y+470), f"1개월 {delta(m['m1'])}    3개월 {delta(m['m3'])}", font=f_sm_b, fill='#233b59')
         d.text((x+38, y+504), '달력월 목표일 직전 공표 잔액과 비교', font=f_small, fill='#586f88')
-    d.rounded_rectangle((45, 1415, 1355, 1570), 15, fill='#dfe9f3')
-    d.text((65, 1431), '선은 공표순 관측치이며 각 지표의 세로축 범위는 서로 다릅니다.', font=f_small, fill='#253c58')
+        if key in METRIC_EXPLANATIONS:
+            d.rounded_rectangle((x+24, y+562, x+w-24, y+633), 12, fill='#eaf1f8')
+            draw_metric_explanation(d, key, x+38, y+567)
+    d.rounded_rectangle((45, 1555, 1355, 1750), 15, fill='#dfe9f3')
+    d.text((65, 1571), '선은 공표순 관측치이며 각 지표의 세로축 범위는 서로 다릅니다.', font=f_small, fill='#253c58')
     def window_label(key):
         window = data['windows'][key]
         target, anchor = window.get('target_date'), window.get('anchor_date')
         return f"목표 {short_day(target) if target else '미확인'} / 기준 {short_day(anchor) if anchor else '미확인'}"
-    d.text((65, 1463), f"1개월 {window_label('m1')}    |    3개월 {window_label('m3')}", font=f_small, fill='#253c58')
-    d.text((65, 1495), 'MMF·CMA 과거 관측 날짜는 공식 조회 요청일 기준입니다.', font=f_small, fill='#253c58')
-    d.text((65, 1527), '잔액 차이는 실제 순매수·신규 유입·상품 간 이동을 뜻하지 않습니다.', font=f_small, fill='#253c58')
+    d.text((65, 1603), f"1개월 {window_label('m1')}    |    3개월 {window_label('m3')}", font=f_small, fill='#253c58')
+    d.text((65, 1635), 'MMF·CMA 과거 관측 날짜는 공식 조회 요청일 기준입니다.', font=f_small, fill='#253c58')
+    d.text((65, 1667), '잔액 차이는 실제 순매수·신규 유입·상품 간 이동을 뜻하지 않습니다.', font=f_small, fill='#253c58')
+    d.text((65, 1699), 'MMF형 CMA 등 포함 관계가 있어 MMF와 CMA를 합산하지 않습니다.', font=f_small, fill='#253c58')
     image.save(path, format='PNG', optimize=True)
 
 

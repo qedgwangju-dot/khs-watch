@@ -67,11 +67,16 @@ class StatusChartTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'no-data.png'
             _, sent = status.verify_parent(parent_receipt(), parent_receipt(), '123', 'fixture_bot')
-            status.render_no_data(path, 'source_unavailable', sent)
-            with Image.open(path) as image:
-                self.assertEqual(image.size, (1400, 850))
-                self.assertEqual(image.format, 'PNG')
-                image.verify()
+            for kind in ('source_unavailable', 'validation_held'):
+                with self.subTest(kind=kind), patch.object(
+                    status, 'draw_metric_explanation', wraps=status.draw_metric_explanation
+                ) as drawn:
+                    status.render_no_data(path, kind, sent)
+                self.assertEqual([call.args[1] for call in drawn.call_args_list], ['mmf', 'cma'])
+                with Image.open(path) as image:
+                    self.assertEqual(image.size, (1400, 850))
+                    self.assertEqual(image.format, 'PNG')
+                    image.verify()
 
     def test_unconfirmed_image_attempt_is_recorded_once(self):
         with tempfile.TemporaryDirectory() as tmp:
