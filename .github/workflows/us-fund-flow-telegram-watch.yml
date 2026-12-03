@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/us-fund-flow-telegram-watch.yml"
       - "scripts/us_fund_flow_watch.py"
+      - "scripts/us_fund_flow_chart.py"
+      - "scripts/us_fund_flow_chart_delivery.py"
+      - "tests/test_us_fund_flow_holiday_dates.py"
+      - "tests/test_us_fund_flow_chart.py"
       - "scripts/preopen_daily_status.py"
       - "tests/test_preopen_daily_status.py"
       - "scripts/market_time_windows.py"
@@ -39,6 +43,10 @@ on:
   pull_request:
     paths:
       - "scripts/us_fund_flow_watch.py"
+      - "scripts/us_fund_flow_chart.py"
+      - "scripts/us_fund_flow_chart_delivery.py"
+      - "tests/test_us_fund_flow_holiday_dates.py"
+      - "tests/test_us_fund_flow_chart.py"
       - "scripts/preopen_daily_status.py"
       - "tests/test_preopen_daily_status.py"
       - "scripts/market_time_windows.py"
@@ -97,6 +105,9 @@ jobs:
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_us_positioning_delivery.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_preopen_daily_status.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_fund_horizon_math.py' -v
+          python -m pip install --disable-pip-version-check --quiet pillow requests
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_us_fund_flow_holiday_dates.py' -v
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_us_fund_flow_chart.py' -v
       - name: Compile and test proprietary-report gate offline without secrets or Telegram
         run: |
           python -m py_compile scripts/us_fund_flow_watch.py
@@ -498,6 +509,7 @@ jobs:
         run: python scripts/preopen_daily_status.py --family us
 
       - name: Commit pre-open daily status receipt
+        id: commit_preopen_status
         if: always() && hashFiles('out/us_fund_flow_daily_status_pending.json') != ''
         run: |
           mkdir -p /tmp/us-preopen-status
@@ -533,6 +545,7 @@ jobs:
           fi
 
       - name: Commit watcher states
+        id: commit_watcher_states
         if: success() && (hashFiles('out/us_fund_flow_pending_state.json') != '' || hashFiles('out/us_positioning_options_sox_pending_state.json') != '')
         run: |
           git config user.name "us-market-watch[bot]"
@@ -578,6 +591,29 @@ jobs:
           done
           exit 1
 
+      # Only the already-acknowledged, committed US fund-flow message can
+      # acquire a chart. No chart is sent for positioning or ETF deliveries.
+      - name: Prepare US fund-flow image renderer
+        id: prepare_fund_flow_chart
+        continue-on-error: true
+        if: >-
+          success() && steps.query_fund_flow.outcome == 'success' &&
+          ((steps.send_updates.outcome == 'success' && steps.commit_watcher_states.outcome == 'success' && hashFiles('out/us_fund_flow_alert.html') != '') ||
+           (steps.commit_preopen_status.outcome == 'success' && hashFiles('out/us_fund_flow_daily_status_receipt.json') != ''))
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          python -m pip install --disable-pip-version-check --quiet pillow
+
+      - name: Attach US fund-flow chart to acknowledged report
+        if: success() && steps.prepare_fund_flow_chart.outcome == 'success'
+        continue-on-error: true
+        env:
+          FUND_FLOW_SEND_OUTCOME: ${{ steps.send_updates.outcome }}
+          PREOPEN_COMMIT_OUTCOME: ${{ steps.commit_preopen_status.outcome }}
+          FUND_FLOW_COMMIT_OUTCOME: ${{ steps.commit_watcher_states.outcome }}
+        run: python scripts/us_fund_flow_chart_delivery.py
+
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -589,6 +625,10 @@ jobs:
             out/us_fund_flow_pending_state.json
             out/us_fund_flow_daily_status_pending.json
             out/us_fund_flow_daily_status_receipt.json
+            out/us_fund_flow_chart_data.json
+            out/us_fund_flow_chart.png
+            out/us_fund_flow_chart_attempt.json
+            out/us_fund_flow_chart_receipt.json
             out/us_positioning_options_sox_status.md
             out/us_positioning_options_sox_alert.html
             out/us_positioning_options_sox_pending_state.json
