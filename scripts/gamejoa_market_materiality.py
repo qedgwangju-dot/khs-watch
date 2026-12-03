@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 153
+VERSION = 154
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -6922,6 +6922,27 @@ def lg_cloid_humanoid_launch_observation(title: str, body: str, published: str =
     }
 
 
+def routine_retail_product_launch(title: str, body: str) -> bool:
+    """Do not mistake one retail product category's sales for company earnings."""
+    if not (
+        re.search(r"편의점|\bCU\b|\bGS25\b|세븐일레븐|이마트24", title, re.I)
+        and re.search(r"브랜드|신제품|신메뉴|상품|메뉴|간식|음료|디저트|식품", title)
+        and re.search(r"출시|론칭|런칭|선보|내놨|내놓|공개", title)
+    ):
+        return False
+    lead = " ".join(source_sentences(body)[:5])
+    company_results = re.search(
+        r"(?:연결|전사|회사\s*전체|\d\s*분기|분기|반기|연간).{0,30}"
+        r"(?:매출|영업이익|순이익|실적|가이던스)|"
+        r"(?:영업이익|순이익|전사\s*매출).{0,30}(?:증가|감소|전망|발표|기록)",
+        f"{title} {lead}", re.I,
+    )
+    material_action = re.search(
+        r"(?:인수|합병|공급\s*계약|대규모\s*투자|규제|파산|상장|주주환원|자사주)", title,
+    )
+    return not (company_results or material_action)
+
+
 def assess(title: str, body: str, *, source_url: str = "", published: str = "") -> dict:
     title = re.sub(r"\s+", " ", str(title or "")).strip()
     body = source_article_body(source_reported_body(str(body or ""))).strip()
@@ -6937,6 +6958,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if publicity := publicity_without_business_change(title, body, published):
         result.update(disposition="exclude", priority=0, reason=publicity)
+        return result
+    if routine_retail_product_launch(title, body):
+        result.update(disposition="exclude", priority=0, reason="retail_product_category_not_company_earnings")
         return result
     event_overrides = (
         (

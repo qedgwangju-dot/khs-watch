@@ -339,6 +339,25 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_retail_category_sales_are_not_company_earnings(self):
+        copies = (
+            ("편의점도 '웰니스'…CU, 그릭요거트 브랜드 내놨다",
+             "CU는 그릭요거트 전용 브랜드를 론칭했다. 그릭요거트 전년 대비 매출은 106% 증가했다."),
+            ("CU, 자체 그릭요거트 브랜드 '그릭타임' 선보여 | 연합뉴스",
+             "편의점 CU는 그릭요거트 자체 브랜드를 선보였다. 그릭요거트 매출은 75.8% 증가했다."),
+        )
+        for title, body in copies:
+            with self.subTest(title=title):
+                result = materiality.assess(title, body)
+                self.assertEqual(result["disposition"], "exclude")
+                self.assertEqual(result["reason"], "retail_product_category_not_company_earnings")
+
+    def test_retail_company_results_are_not_blocked_as_product_publicity(self):
+        title = "CU 운영사, 신제품 출시와 분기 영업이익 증가 발표"
+        body = "CU 운영사는 분기 영업이익이 전년 대비 20% 증가했다고 발표했다. 신제품도 출시했다."
+        result = materiality.assess(title, body)
+        self.assertNotEqual(result.get("reason"), "retail_product_category_not_company_earnings")
+
     def test_combined_vehicle_sales_mix_does_not_become_one_issuer_decline(self):
         title = "'내연기관 시대 저문다'…현대차·기아, 국내 판매 2대 중 1대 '친환경'"
         body = ("올해 현대자동차와 기아가 국내에서 판매한 차량 2대 중 1대는 친환경차인 것으로 나타났다.\n"
