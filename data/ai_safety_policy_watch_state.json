@@ -5,15 +5,16 @@
     "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
+      "Google News 실패: (Palo Alto Networks OR CrowdStrike OR IBM OR Microsoft  / HTTPError: HTTP Error 429: Too Many Requests",
       "양자 암호분석 12월 공식문서 qsec_us:government_joint_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
       "양자 암호분석 백악관 대체 게시목록 조회 실패: FileNotFoundError: [Errno 2] No such file or directory: 'pdftotext'",
       "양자 암호분석 12월 공식문서 qsec_us:nsa_nss_advisory_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
       "양자 암호분석 12월 공식문서 qsec_au:asd_assessment_20261202 조회 실패: TimeoutError: The read operation timed out"
     ],
-    "google_news_queries_failed": 0,
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 144,
-    "google_news_queries_succeeded": 144,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 143,
+    "google_news_rate_limit_429": 1,
     "material_items": 43,
     "new_articles": 0,
     "new_events": 0,
@@ -42,7 +43,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 319,
+    "raw_items": 304,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -167,11 +168,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-03T14:57:27.174379+00:00",
+    "updated_at": "2026-12-03T15:26:52.220801+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-03T23:57:27+09:00",
+    "as_of_kst": "2026-12-04T00:26:52+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -234,7 +235,7 @@
     }
   },
   "quantum_security_timeline": {
-    "as_of_kst": "2026-12-03",
+    "as_of_kst": "2026-12-04",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
       "status": "예정·확인 전",
@@ -1699,11 +1700,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-03T23:57:27+09:00",
+  "updated_at_kst": "2026-12-04T00:26:52+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-03T14:58:52.121573+00:00",
+    "last_success_at": "2026-12-03T15:28:34.732419+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
