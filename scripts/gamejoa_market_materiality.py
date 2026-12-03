@@ -7142,6 +7142,12 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
                               r'농작물\s*피해|물가|가격|보험\s*손실|정책|규제', title)):
         result.update(disposition="exclude", priority=0, reason="global_climate_statistic_without_headline_market_event")
         return result
+    if (LOCAL_AUTHORITY.search(title + ' ' + ' '.join(source_sentences(body)[:2]))
+            and re.search(r'기본소득|생활지원금|지역\s*소비쿠폰', title)
+            and re.search(r'지역\s*(?:내)?\s*소비|소비\s*(?:증가|회복)|주민\s*(?:만족|소비)', title)
+            and not re.search(r'전국|정부\s*예산|국가\s*예산|법안|상장사|상장기업|영업이익|분기\s*실적|세율', title)):
+        result.update(disposition="exclude", priority=0, reason="local_welfare_pilot_effect_without_market_scope")
+        return result
     if conflict_personal_account(title):
         result.update(disposition="exclude", priority=0, reason="personal_conflict_recollection_without_market_change")
         return result

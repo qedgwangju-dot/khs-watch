@@ -4691,6 +4691,9 @@ class DeliveredContextRegressions(unittest.TestCase):
             ("인기 라면 제쳤다…소비자 입맛 사로잡은 신제품",
              "편의점 신제품은 출시 2주 만에 매출 순위 1위를 차지했다.",
              "consumer_product_popularity_not_company_results"),
+            ("보은군, 기본소득 시범사업 이후 지역 내 소비 증가",
+             "충북 보은군은 지역 기본소득 시범사업 시행 후 지역 내 소비가 늘었다고 밝혔다.",
+             "local_welfare_pilot_effect_without_market_scope"),
         )
         for title, body, reason in cases:
             with self.subTest(title=title):
@@ -4716,6 +4719,10 @@ class DeliveredContextRegressions(unittest.TestCase):
              "가뭄으로 농작물 생산이 줄어 식품 가격이 상승했다."),
             ("식품기업, 라면 수출액 급증에 주가 강세",
              "식품기업의 라면 수출액은 전년보다 40% 늘었다."),
+            ("전국 기본소득 법안 통과…정부 예산 확정",
+             "국회는 전국 기본소득 법안과 정부 예산을 의결했다."),
+            ("보은군 기본소득 이후 지역 소비 증가…상장사 분기 실적 개선",
+             "보은군 소비 증가에 상장기업의 분기 영업이익이 증가했다."),
         ):
             with self.subTest(title=title):
                 result = materiality.assess(title, body)
@@ -4727,6 +4734,7 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'generic_startup_network_without_financial_commitment',
                     'global_climate_statistic_without_headline_market_event',
                     'consumer_product_popularity_not_company_results',
+                    'local_welfare_pilot_effect_without_market_scope',
                 })
 
     def test_routine_etf_listing_does_not_hide_first_regulatory_approval(self):
