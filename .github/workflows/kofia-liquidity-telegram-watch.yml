@@ -313,4 +313,3 @@ jobs:
             data/kofia_liquidity_daily_status_state.json
           if-no-files-found: ignore
           retention-days: 14
-
