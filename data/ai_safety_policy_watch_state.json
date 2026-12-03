@@ -39,7 +39,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 257,
+    "raw_items": 255,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -164,11 +164,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-03T09:12:51.328778+00:00",
+    "updated_at": "2026-12-03T09:29:00.897163+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-03T18:12:51+09:00",
+    "as_of_kst": "2026-12-03T18:29:00+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -861,6 +861,15 @@
       "source": "ABA Banking Journal",
       "title": "Fed Michelle Bowman says cybersecurity is top concern for bankers and fraud roundtables",
       "url": "https://bankingjournal.aba.com/2026/11/owen-bowman-discuss-bank-technology-adoption-fighting-fraud/"
+    },
+    "9b23ae753ffbba4f01e09538": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "미국 정부·NSA·CISA",
+      "first_seen_at": "2026-12-03T09:29:00.897163+00:00",
+      "published_at": "2026-12-02T14:34:14+00:00",
+      "source": "National Security Agency (NSA) (.gov)",
+      "title": "Joint Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and Cybersecurity Capabilities - National Security Agency (NSA) (.gov)",
+      "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxQUlNqWS13bW9GYTQ3WGViMzBmSlRiMVlONThZR1FONG1LQlFXT1JqVVVFLVdlQjl4UklmMVY5cm1yc3owN2U2T1JQT2NDTi1fLW41al93UDhrd1ZyajJGVlg5MFVKekhtMC1UYmIzTHBmc2tkM0xZWlFjcEVmYzhFVzZ3T1gyVGlYRjRjbm14V3c5Q0Y2aXh2MzhqMkRyYm1PRENlNnBiUi0zeGxsbU5MNVR6VlllaUQ0cmExRTllVUc2cWdvaEJXVXhvVE1CdUZMZFBSSVQwSTNFaG1mX0NaY29KRTVkbi1EYkZyOW5KeEtaRGx1dXdmdmZXMmo4aW1M?oc=5"
     },
     "9e752b8da35a573229ddf0d4": {
       "category": "아마존 AI 보안 토큰 수요 전망·실측 구분",
@@ -1661,11 +1670,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-03T18:12:51+09:00",
+  "updated_at_kst": "2026-12-03T18:29:00+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-03T09:14:12.806577+00:00",
+    "last_success_at": "2026-12-03T09:30:23.408962+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
