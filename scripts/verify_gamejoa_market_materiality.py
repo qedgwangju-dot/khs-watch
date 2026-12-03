@@ -4641,6 +4641,17 @@ class PostMergeLiveArtifactQualityChecks(unittest.TestCase):
 
 
 class DeliveredContextRegressions(unittest.TestCase):
+    def test_employee_gift_cannot_borrow_background_sales(self):
+        title = '송호성 기아 사장, 전 임직원에 감사 선물'
+        body = ('사장은 감사 메시지를 전하고 스마트워치와 청소기 중 선물을 고르도록 했다. '
+                '올해 글로벌 판매량은 전년보다 5.2% 증가했다.')
+        self.assertEqual(materiality.assess(title, body)['reason'],
+                         'employee_appreciation_gift_not_company_results')
+        for real_event in ('기아, 임직원 성과급 지급…분기 영업이익 증가',
+                           '기아, 임직원 주식 보상·자사주 지급 결정'):
+            self.assertNotEqual(materiality.assess(real_event, body)['reason'],
+                                'employee_appreciation_gift_not_company_results')
+
     def test_submitted_resignation_keeps_actor_and_pending_stage(self):
         title = '두나무 김형년 부회장 사의…네이버 합병 완주 못한다'
         body = ('두나무 공동 창업자인 김형년 부회장이 3일 사직서를 제출했다. '

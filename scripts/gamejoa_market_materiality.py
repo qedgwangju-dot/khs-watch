@@ -7136,6 +7136,12 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
         return result
+    if (re.search(r'직원|임직원', title) and re.search(r'감사|격려', title)
+            and re.search(r'선물', title) and re.search(r'스마트워치|청소기|가전|선물.{0,15}선택', body[:1800])
+            and not re.search(r'분기\s*(?:매출|실적)|영업이익|성과급|상여금|임금\s*협상|주식\s*보상|'
+                              r'총\s*(?:비용|규모)|자사주|배당|주주환원', title)):
+        result.update(disposition="exclude", priority=0, reason="employee_appreciation_gift_not_company_results")
+        return result
     if (re.search(r'나스닥|NASDAQ', title, re.I)
             and re.search(r'(?:1\s*달러|최소\s*(?:매수)?호가)', title)
             and re.search(r'미달|충족하지\s*못', title)
