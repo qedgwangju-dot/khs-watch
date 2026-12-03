@@ -26,6 +26,23 @@ BREAK = "<<<TELEGRAM_MESSAGE_BREAK>>>"
 VERSION = 1
 MAX_AGE_DAYS = 14
 
+STARMIND_PLATFORM_KEY = "20261201_nvidia_spacex_kyber_galaxy_72gpu_36cpu"
+STARMIND_DEMAND_KEY = "20261203_starmind_memory_demand_conditional_scenario"
+STARMIND_FCC_URL = "https://docs.fcc.gov/public/attachments/DA-26-1273A1.pdf"
+STARMIND_NVIDIA_URL = "https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex"
+STARMIND_NVIDIA_IR_URL = "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Launches-Vera-Rubin-NVL72-Space-Computing-Platform-in-Partnership-With-SpaceX/default.aspx"
+STARMIND_NVIDIA_BLOG_URL = "https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents"
+STARMIND_CHOSUN_URL = "https://www.chosun.com/economy/tech_it/2026/12/03/3LOYNJR3WVHOLEXH2IUABK3FLA/"
+STARMIND_CHOSUN_EN_URL = "https://www.chosun.com/english/industry-en/2026/12/03/OK3PSXPDX5AFRMA7AWVN4WE45A/"
+STARMIND_IM_URL = "https://www.openreport.kr/openReportDisk/issue/2026/11/05/d44a50ea74744258ea9a671e1cf315734ceb7574.pdf#page=46"
+STARMIND_GROUND_URL = "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware"
+STARMIND_PLATFORM_TERMS = (
+    ("kyber galaxy",), ("spacex",), ("starmind",), ("vera rubin nvl72",),
+    ("72 nvidia rubin gpus", "72 rubin gpus"),
+    ("36 nvidia vera cpus", "36 vera cpus"),
+    ("radiation",), ("radiative", "radiator"), ("space-qualified", "space qualified"),
+)
+
 HUAWEI_PROGRAM_URL = "https://submissions.mirasmart.com/ISSCC2027/PDF/ISSCC2027AdvanceProgram.pdf"
 HUAWEI_CHBM_KEY = "20261126_isscc2027_huawei_custom_hbm_4096dq"
 HUAWEI_PROGRAM_TERMS = (
@@ -860,6 +877,107 @@ REPORTS = (
             ("HBM4 기준 32채널·2048비트", "https://www.synopsys.com/content/dam/synopsys/resources/dw/hbm4-phy-datasheet.pdf"),
         ),
     },
+    {
+        "key": STARMIND_PLATFORM_KEY,
+        "date": "2026-12-01",
+        "max_age_days": 30,
+        "group": "starmind_memory",
+        "label": "엔비디아·스페이스X 우주용 연산 플랫폼 공식 발표",
+        "short_title": "12/1 Kyber Galaxy 공식 공개 — 72 GPU·36 CPU",
+        "brief_facts": (
+            "엔비디아와 스페이스X가 12월 1일 우주용 베라 루빈 NVL72 기반 Kyber Galaxy를 공동 설계·공개. 8월의 우주용 공동 설계 계획이 제품 구조 공개 단계로 진전.",
+            "공식 시스템당 루빈 GPU 72개·베라 CPU 36개. 지상용 대비 질량·부피 3분의 1 목표; 방사선 내성·단일사건 오류 복구·저가스 방출 소재·액체 냉각·복사 방열.",
+            "스타마인드 AI 위성 적용 계획; 공식 플랫폼의 칩 수와 실제 위성별 탑재 사양·HBM 용량·구매 물량은 별개.",
+            "최초 위성 배치·우주 신뢰성 검증·실제 발주와 공급사 선정·출하를 별도 확인. 한국 메모리 공급계약·매출 확정 아님.",
+        ),
+        "brief_caution": "공식 플랫폼 설계 공개이며 확정 위성 발주·양산·궤도 운용·상용 HBM 공급 실적이 아님.",
+        "sources": (("엔비디아 공식 발표", STARMIND_NVIDIA_URL, "발행사 발표"),),
+        "facts": ("엔비디아·스페이스X Kyber Galaxy 플랫폼 발표; 72 GPU·36 CPU.",),
+        "caution": "공동 설계 및 공개 단계.",
+        "verified_kind": "issuer_platform_announcement_corroborated_not_delivery",
+        "verified_source_caption": "엔비디아 공식 플랫폼 자료·별도 취재",
+        "evidence_groups": (
+            ("엔비디아 12/1 공식 플랫폼 공개", (
+                ("엔비디아 뉴스룸", STARMIND_NVIDIA_URL, STARMIND_PLATFORM_TERMS, "회사 공식 발표"),
+                ("엔비디아 투자자관계 동일 발표", STARMIND_NVIDIA_IR_URL, STARMIND_PLATFORM_TERMS, "동일 공식 발표"),
+                ("엔비디아 기술 블로그", STARMIND_NVIDIA_BLOG_URL,
+                 (("kyber galaxy",), ("vera rubin nvl72",), ("72 nvidia rubin gpus", "72 rubin gpus"), ("36 vera cpus", "36 nvidia vera cpus"), ("radiation",), ("radiator", "radiative"), ("space-qualified",)),
+                 "회사 기술 자료"),
+            )),
+            ("별도 플랫폼 취재", (
+                ("머니투데이 12/2", "https://www.mt.co.kr/tech/2026/12/02/2026120207141642325",
+                 (("엔비디아",), ("스페이스x",), ("카이버 갤럭시",), ("루빈",), ("72개",), ("36개",), ("방사선",), ("방열판",), ("스타마인드",)),
+                 "별도 취재; 공급량 미확정"),
+                ("조선일보 12/2", "https://www.chosun.com/economy/tech_it/2026/12/02/EN7ZHWF36ZBNHJ4A3FNPFYBC7I/",
+                 (("엔비디아",), ("스페이스x",), ("카이버 갤럭시",), ("72개",), ("36개",), ("방사선",), ("방열판",), ("스타마인드",)),
+                 "별도 취재; 공급량 미확정"),
+                ("조선비즈 12/2", "https://biz.chosun.com/it-science/ict/2026/12/02/QKBOK2BHQFEJXKTF3LXS7N2Q2A/",
+                 (("엔비디아",), ("스페이스x",), ("카이버 갤럭시",), ("72개",), ("36개",), ("방사선",), ("방열판",), ("스타마인드",)),
+                 "별도 취재"),
+            )),
+        ),
+        "context_links": (("8/24 엔비디아 공동 설계 계획",
+                           "https://nvidianews.nvidia.com/news/spacexai-adopts-nvidia-vera-cpu-to-accelerate-agentic-ai-at-massive-scale"),),
+    },
+    {
+        "key": STARMIND_DEMAND_KEY,
+        "date": "2026-12-03",
+        "max_age_days": 30,
+        "group": "starmind_memory",
+        "label": "스타마인드 위성 100만 기와 HBM 4.8억 스택 수요 가정",
+        "short_title": "12/3 스타마인드 메모리 수요 시나리오 — 허가·가정·실주문 분리",
+        "brief_facts": (
+            "FCC 11/25 최대 100만 기 조건부 허가(DA 26-1273). 허가 유지 기한: 2033년 11/25 첫 1기 가동 → 2035년 10만 기 → 2038년 50만 기 → 2040년 100만 기. 배치 기한은 구매확약이 아님.",
+            "iM증권 11/5 AI1 추정: 위성당 루빈 GPU 55~65개·베라 CPU 25~30개; 12/3 기사 가정 GPU 60개·CPU 28개, 지상용 루빈 288GB HBM4 및 36GB 스택 적용.",
+            "100만 기 가정: GPU 6,000만개·CPU 2,800만개; HBM 60×8×100만=4억8,000만 스택(36GB 기준)·총 172.8억GB. LPDDR5X 최대 420억GB(24Gb=3GB 칩 140억개), 낸드 수천억GB는 기사 추산.",
+            "동일 기사 가정 누적 배치 10만/50만/100만 기별 HBM 4,800만/2억4,000만/4억8,000만 스택; 실제 연간 수요·교체 물량·판매단가는 미공개.",
+            "12/1 공개 Kyber Galaxy는 시스템당 72 GPU·36 CPU. 위성당 1시스템 및 동일 288GB·36GB 스택을 가정하면 100만 기에서 5억7,600만 스택(기사 가정 대비 +20%); 우주용 HBM 사양·위성당 시스템 수 미확정, 자체 비교 계산.",
+            "실패 경로: 방사선 신뢰성·진공 복사 방열·발사비·발사빈도·광통신·자금조달·지상 AI 수요 대체·규제 및 공급사 경쟁. 100만 기를 단기 HBM 매출로 합산하지 않음.",
+        ),
+        "brief_caution": "허가는 실제 발사·가동·반도체 발주가 아니며 4.8억/5.76억은 가정별 스택 수. 삼성전자·SK하이닉스·마이크론 개별 공급량과 공급계약은 확인 전.",
+        "sources": (("조선일보 12/3", STARMIND_CHOSUN_URL, "기사의 추정 계산"),),
+        "facts": ("위성 최대 100만 기 조건부 허가; 60 GPU·28 CPU 가정의 HBM 및 LPDDR5X 수요 추정.",),
+        "caution": "기사상 가정; 확정 물량 아님.",
+        "verified_kind": "reported_demand_scenario_with_issuer_reference_not_purchase",
+        "verified_source_caption": "기사 계산·규제 취재·엔비디아 지상용 사양",
+        "evidence_groups": (
+            ("12/3 기사 전체 수요 추정", (
+                ("조선일보 한국어", STARMIND_CHOSUN_URL,
+                 (("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",),
+                  ("55~65", "55∼65", "55~ 65"), ("25~30", "25∼30"), ("60개",), ("28개",),
+                  ("288gb",), ("36gb",), ("4억8000만", "4억 8000만", "4억8,000만"),
+                  ("420억gb", "420억 gb"), ("24gb",), ("140억",), ("낸드",)),
+                 "12/3 기사 가정"),
+                ("조선일보 동일 영어판", STARMIND_CHOSUN_EN_URL,
+                 (("starmind",), ("1 million",), ("2033",), ("2035",), ("2038",), ("2040",),
+                  ("55 to 65",), ("25 to 30",), ("60 gpus",), ("28 cpus",),
+                  ("288gb", "288 gb"), ("36gb", "36 gb"), ("480 million",),
+                  ("42 billion gb",), ("24gb", "24 gb"), ("14 billion",), ("nand",)),
+                 "동일 기사 번역; 독립 추정 아님"),
+            )),
+            ("FCC 허가 기한 별도 취재", (
+                ("연합뉴스 11/26 FCC 인용", "https://www.yna.co.kr/view/AKR20261126004600091",
+                 (("fcc",), ("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",), ("10만",), ("50만",)),
+                 "FCC 공식 발표에 대한 별도 취재; 실제 조달 아님"),
+                ("한국경제 11/27 NH증권 인용", "https://www.hankyung.com/article/2026112738096",
+                 (("fcc",), ("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",), ("10만",), ("50만",)),
+                 "FCC 일정에 대한 별도 보도"),
+            )),
+            ("공식 플랫폼·지상용 메모리 비교 기준", (
+                ("엔비디아 NVL72 시스템 공식 사양", STARMIND_GROUND_URL,
+                 (("vera rubin",), ("288 gb", "288gb"), ("hbm4",), ("54 tb", "54tb"), ("lpddr5x",)),
+                 "지상용 공식 사양; 우주용 실제 탑재 사양 아님"),
+                ("엔비디아 루빈 구조 공식 설명", "https://developer.nvidia.com/blog/inside-nvidia-rubin-gpu-architecture-powering-the-era-of-agentic-ai/",
+                 (("rubin",), ("288 gb", "288gb"), ("hbm4",)),
+                 "지상용 GPU 사양; LPDDR5X 숫자는 기사 추정"),
+            )),
+        ),
+        "context_links": (
+            ("FCC 결정 원문 DA 26-1273", STARMIND_FCC_URL),
+            ("iM증권 11/5 연구자료 그림51", STARMIND_IM_URL),
+            ("12/1 공식 Kyber Galaxy 플랫폼", STARMIND_NVIDIA_IR_URL),
+        ),
+    },
 )
 
 GROUPS = {
@@ -877,6 +995,7 @@ GROUPS = {
     "supplier_ownership": "삼성·SK 핵심 소부장 직접 인수 가능성·공식 계약 구분",
     "xian_nand_v9": "삼성 시안 X2 V9 낸드 생산능력·미국 장비 허가",
     "huawei_custom_hbm": "화웨이 맞춤형 HBM·중국 독자 메모리 기술 선행신호",
+    "starmind_memory": "스타마인드 우주 데이터센터·HBM/LPDDR5X 수요",
 }
 
 def text_matches(body: str, required: tuple) -> bool:
@@ -1221,7 +1340,7 @@ def apply(previous: dict, checked_at: str, fetcher=fetch_article) -> tuple[dict,
         "evidence_rule": "verified_publisher_body_reported_only_not_contract_or_company_yield",
     }
     rendered = [render(group, [x for x in new if x["group"] == group], checked_at)
-                for group in ("glass", "hbm", "intel", "allocation", "financial", "cycle", "roadshow", "hybrid_equipment", "nvidia_commitments", "samsung_memory_lta", "citi_price_revision", "supplier_ownership", "xian_nand_v9", "huawei_custom_hbm")
+                for group in ("glass", "hbm", "intel", "allocation", "financial", "cycle", "roadshow", "hybrid_equipment", "nvidia_commitments", "samsung_memory_lta", "citi_price_revision", "supplier_ownership", "xian_nand_v9", "huawei_custom_hbm", "starmind_memory")
                 if any(x["group"] == group for x in new)]
     audit = {"checked_at_kst": checked_at, "verified_events": len(new),
              "verified_keys": [x["key"] for x in new], "gaps": gaps[-20:],
@@ -1398,6 +1517,144 @@ def huawei_followup_scan(state: dict, checked_at: str, read_feed, enrich_event) 
     state["hbm_material_event_watch"] = sub
     return ([render("huawei_custom_hbm", observations, checked_at)] if observations else []), audit
 
+# Follow-up lane: only memory changes tied to Starmind/Kyber Galaxy.
+# Keep the separate space-launch and optics watchers untouched.
+STARMIND_FOLLOWUP_QUERIES = (
+    ("en", '("Starmind" OR "Kyber Galaxy") (HBM OR HBM4 OR LPDDR5X OR NAND OR memory) (capacity OR stack OR supplier OR qualification OR contract OR shipment OR production OR delay) when:14d'),
+    ("ko", '(스타마인드 OR 카이버 갤럭시) (HBM OR 고대역폭메모리 OR LPDDR5X OR 낸드 OR 메모리) (탑재 OR 용량 OR 공급계약 OR 검증 OR 양산 OR 출하 OR 지연) when:14d'),
+)
+STARMIND_PRIMARY_HOSTS = ("nvidia.com","spacex.com","samsung.com","skhynix.com","skhynix.co.kr","micron.com")
+STARMIND_NEWS_HOSTS = ("chosun.com","mt.co.kr","yna.co.kr","reuters.com","thelec.kr","thelec.net","trendforce.com","etnews.com","hankyung.com","digitimes.com","digitimes.com.tw","zdnet.co.kr")
+STARMIND_SCOPE = r"\bstarmind\b|\bkyber\s+galaxy\b|스타마인드|카이버\s*갤럭시"
+STARMIND_MEMORY = r"\bhbm(?:[3456]e?)?\b|고대역폭\s*메모리|\blpddr5x\b|\bnand\b|낸드"
+STARMIND_UNCERTAIN = r"\b(?:not|no|may|might|could|would|expected|forecast|planned|plans?|target|theoretical|hypothetical|assuming|estimate[ds]?|up to|rumou?r|unconfirmed|undisclosed|if|previously|terrestrial|ground-based|ground-use)\b|미확정|미공개|않았|아니다|예정|목표|전망|추정|가정|이론|가능성|검토|지상용"
+STARMIND_SUPPLIERS = (
+    ("Samsung",r"\bsamsung(?: electronics)?\b|삼성전자"),
+    ("SK hynix",r"\bsk[\s-]*hynix\b|sk하이닉스|SK하이닉스"),
+    ("Micron",r"\bmicron\b|마이크론"),
+)
+STARMIND_MILESTONES = (
+    ("signed_supply", "메모리 공급계약 체결", r"\b(?:signed|concluded|entered into)\s+(?:a\s+)?(?:binding\s+)?(?:hbm4?\s+|memory\s+)?supply\s+(?:agreement|contract)\b|공급\s*계약(?:을)?\s*체결했다"),
+    ("qualification", "메모리 고객 검증 완료", r"\b(?:completed|passed)\s+(?:customer\s+|space\s+|radiation\s+)?qualification\b|(?:고객\s*검증|신뢰성\s*검증|인증)(?:을|이)?\s*(?:완료했다|완료됐다|통과했다)"),
+    ("shipment", "메모리 실제 출하 개시", r"\b(?:began shipments|started shipping|shipments (?:have )?(?:begun|started))\b|출하(?:를|가)?\s*(?:시작했다|개시했다|시작됐다)"),
+    ("delay", "메모리 검증·출하 지연", r"\b(?:qualification|shipments|mass production)\s+(?:was|has been|have been)\s+delayed\b|(?:검증|출하|양산)(?:이|가)?\s*(?:지연됐다|연기됐다)"),
+)
+def _starmind_source_kind(url: str) -> str:
+    host = (urlparse(url).hostname or "").casefold().removeprefix("www.")
+    if urlparse(url).scheme != "https":
+        return ""
+    for roots, kind in ((STARMIND_PRIMARY_HOSTS,"official"),(STARMIND_NEWS_HOSTS,"news")):
+        if any(host == root or host.endswith("."+root) for root in roots):
+            return kind
+    return ""
+
+def starmind_memory_facts(event: dict) -> list[tuple[str,str,str]]:
+    """Extract exact, same-clause memory-specific changes, not scenario arithmetic."""
+    url = str(event.get("direct_link") or "")
+    if event.get("article_fetch_succeeded") is not True or not _starmind_source_kind(url):
+        return []
+    body = str(event.get("official_article_text") or "")
+    if len(body.strip()) < 80:
+        return []
+    result = set()
+    for clause in re.split(r"(?<!\d)\.(?!\d)|[。；;\n!?]+", html.unescape(body)):
+        c = re.sub(r"\s+"," ",clause).strip().casefold()
+        if not re.search(STARMIND_SCOPE,c,re.I) or not re.search(STARMIND_MEMORY,c,re.I):
+            continue
+        if re.search(STARMIND_UNCERTAIN,c,re.I):
+            continue
+        # Numbers must be explicitly per GPU, not a satellite fleet or stack count.
+        for match in re.finditer(r"\b(\d{2,4})\s*gb\s+(?:of\s+)?hbm(?:[3456]e?)?\s+(?:memory\s+)?per\s+gpu\b|gpu\s*(?:당|한\s*개당)\s*hbm(?:[3456]e?)?\s*(\d{2,4})\s*gb",c,re.I):
+            value = int(match.group(1) or match.group(2))
+            if 16 <= value <= 4096:
+                result.add(("hbm_capacity","우주 플랫폼 GPU당 HBM 명시 용량",f"{value}GB"))
+        suppliers = [name for name,pattern in STARMIND_SUPPLIERS if re.search(pattern,c,re.I)]
+        # A comparison or several suppliers in one clause cannot prove allocation.
+        if len(suppliers) != 1:
+            continue
+        for axis,label,pattern in STARMIND_MILESTONES:
+            if re.search(pattern,c,re.I):
+                result.add((axis,label,suppliers[0]))
+    return sorted(fact for fact in result
+                  if fact[0] != "hbm_capacity" or sum(other[0] == fact[0] for other in result)==1)
+
+def starmind_memory_followup(state: dict, checked_at: str, read_feed, enrich_event) -> tuple[list[str],dict]:
+    sub = state.get("hbm_material_event_watch") or {}
+    seen = set(sub.get("seen_keys") or [])
+    audit = {"checked_at_kst":checked_at,"feed_ok":0,"feed_errors":0,"body_errors":0,
+             "held_candidates":0,"verified_keys":[]}
+    if not {STARMIND_PLATFORM_KEY,STARMIND_DEMAND_KEY} & seen:
+        return [],audit
+    now = datetime.fromisoformat(checked_at)
+    rows = {}
+    for lang,query in STARMIND_FOLLOWUP_QUERIES:
+        try:
+            candidates,errors = read_feed("starmind_memory_followup",query,lang)
+            audit["feed_errors" if errors else "feed_ok"] += 1
+        except Exception:
+            audit["feed_errors"] += 1
+            continue
+        for raw in candidates:
+            try:
+                published = datetime.fromisoformat(raw["published_at_kst"])
+                if not now-timedelta(days=14) <= published <= now or published.date() < date(2026,12,3):
+                    continue
+            except (KeyError,ValueError,TypeError):
+                continue
+            rows.setdefault(raw.get("link") or raw.get("id"),raw)
+    proofs = {}
+    # Bounded network work preserves the existing collector's runtime budget.
+    for raw in sorted(rows.values(),key=lambda x:x.get("published_at_kst",""),reverse=True)[:4]:
+        try:
+            e = enrich_event(raw)
+            if e.get("article_fetch_succeeded") is not True:
+                audit["body_errors"] += 1
+                continue
+            url = e.get("direct_link") or ""
+            kind = _starmind_source_kind(url)
+            if not kind:
+                continue
+            host = (urlparse(url).hostname or "").casefold().removeprefix("www.")
+            origin = host
+            attribution = (str(e.get("origin_source") or "")+" "+str(e.get("source") or "")).casefold()
+            if kind == "news":
+                if "reuters" in attribution:
+                    origin = "reuters"
+                elif "chosun" in host or "조선" in attribution:
+                    origin = "chosun"
+            else:
+                origin = next((root for root in STARMIND_PRIMARY_HOSTS if host==root or host.endswith("."+root)),host)
+            for fact in starmind_memory_facts(e):
+                proofs.setdefault(fact,{})[origin]=(url,kind,host)
+        except Exception:
+            audit["body_errors"] += 1
+    observations=[]
+    for (axis,label,value),origins in sorted(proofs.items()):
+        values=list(origins.values())
+        # A secondary report or a duplicate press release cannot become a contract.
+        if not any(v[1]=="official" for v in values) or not any(v[1]=="news" for v in values) or len(origins)<2:
+            audit["held_candidates"] += 1
+            continue
+        key="starmind_memory_followup|"+axis+"|"+value
+        if key in seen:
+            continue
+        observations.append({"key":key,"group":"starmind_memory","label":label+" "+value,
+                             "date":checked_at[:10],"brief_facts":("스타마인드/Kyber Galaxy 후속: "+label+" "+value+".",
+                                 "공식 원문과 별도 취재에서 같은 범위 확인. 제품 사양·검증·계약·출하를 별개로 관리."),
+                             "facts":(),"caution":"위성 전체 배치 규모와 실제 메모리 공급 물량·단가·매출은 별도.",
+                             "verified_source_caption":"공식 원문·별도 보도",
+                             "verified_source_links":tuple(("공식 원문" if kind=="official" else host,url) for url,kind,host in values)})
+        seen.add(key)
+        audit["verified_keys"].append(key)
+    sub["seen_keys"]=sorted(seen)
+    sub["last_new_fact_keys"]=list(sub.get("last_new_fact_keys") or [])+audit["verified_keys"]
+    audit["status"]=("lookup_failed" if not audit["feed_ok"] else
+                     "partial" if audit["feed_errors"] or audit["body_errors"] or audit["held_candidates"] or len(rows)>4
+                     else "checked")
+    sub["starmind_memory_followup"]=audit
+    state["hbm_material_event_watch"]=sub
+    return ([render("starmind_memory",observations,checked_at)] if observations else []),audit
+
 def require_durable_seen_keys(durable: dict, candidate: dict) -> None:
     """Fail closed when a collector drops previously acknowledged event keys.
 
@@ -1434,6 +1691,13 @@ def main() -> None:
         followup, followup_audit = huawei_followup_scan(result, checked_at, read_feed, enrich_event)
         rendered.extend(followup)
         audit["huawei_followup"] = followup_audit
+        audit["verified_keys"].extend(followup_audit["verified_keys"])
+        audit["verified_events"] += len(followup_audit["verified_keys"])
+    if {STARMIND_PLATFORM_KEY, STARMIND_DEMAND_KEY} & set((prior.get("hbm_material_event_watch") or {}).get("seen_keys", [])):
+        from rubin_hbm_watch import read_feed, enrich_event
+        followup, followup_audit = starmind_memory_followup(result, checked_at, read_feed, enrich_event)
+        rendered.extend(followup)
+        audit["starmind_memory_followup"] = followup_audit
         audit["verified_keys"].extend(followup_audit["verified_keys"])
         audit["verified_events"] += len(followup_audit["verified_keys"])
     # Do not consume these keys outside the existing acknowledged delivery.

@@ -1240,5 +1240,77 @@ class MaterialEventTests(unittest.TestCase):
         self.assertFalse(r.relevant("huawei_custom_hbm_followup","Samsung custom HBM 4096"))
 
 
+    def test_starmind_two_events_independent_and_ack_gated(self):
+        platform=next(x for x in m.REPORTS if x["key"]==m.STARMIND_PLATFORM_KEY)
+        demand=next(x for x in m.REPORTS if x["key"]==m.STARMIND_DEMAND_KEY)
+        base={"delivery_receipt":{"status":"confirmed","message_ids":[593]},
+              "hbm_material_event_watch":{"seen_keys":[x["key"] for x in m.REPORTS if x not in (platform,demand)]}}
+        bodies={}
+        for report in (platform,demand):
+            for _,choices in report["evidence_groups"]:
+                _,url,terms,_=choices[0]
+                bodies[url]=" ".join(term[0] for term in terms)
+        now="2026-12-03T21:34:00+09:00"
+        previous, msgs, audit=m.apply(base,"2026-11-30T23:00:00+09:00",lambda u:self.fail("early fetch"))
+        self.assertEqual(msgs,[])
+        self.assertEqual(audit["verified_events"],0)
+        early, msgs, audit=m.apply(base,"2026-12-02T12:00:00+09:00",lambda u:bodies.get(u,""))
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_PLATFORM_KEY])
+        self.assertIn("72개",msgs[0])
+        self.assertNotIn(m.STARMIND_DEMAND_KEY,early["hbm_material_event_watch"]["seen_keys"])
+        next_state,msgs,audit=m.apply(early,now,lambda u:bodies.get(u,""))
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_DEMAND_KEY])
+        body="\n".join(msgs)
+        for token in ("4억8,000만","5억7,600만","172.8억GB","420억GB","140억개","2033","2035","2038","2040","미확정","36GB"):
+            self.assertIn(token,body)
+        for segment in msgs:
+            for chunk in d.chunks(segment):
+                self.assertLessEqual(len(chunk.encode("utf-16-le"))//2,4096)
+        self.assertEqual(next_state["delivery_receipt"],base["delivery_receipt"])
+        m.require_durable_seen_keys(base,next_state)
+        _,repeat,_=m.apply(next_state,now,lambda u:self.fail("ACKed event re-read"))
+        self.assertEqual(repeat,[])
+        # One unavailable origin cannot manufacture a confirmed scenario.
+        _,msgs,audit=m.apply(base,now,lambda u:bodies.get(u,"") if u!=demand["evidence_groups"][0][1][0][1] else "")
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_PLATFORM_KEY])
+        self.assertTrue(audit["gaps"])
+
+    def test_starmind_followup_rejects_scenarios_and_requires_independent_confirmation(self):
+        body=("Starmind orbital data center memory specification is documented in this article. "
+              "Starmind has 288 GB of HBM4 memory per GPU. "
+              "Starmind HBM4 may use 384 GB of HBM4 memory per GPU. "
+              "Starmind terrestrial reference uses 512 GB of HBM4 memory per GPU. "
+              "Samsung signed a HBM supply agreement for Starmind. "
+              "Micron plans a HBM supply agreement for Starmind.")
+        official="https://www.nvidia.com/starmind/test"
+        press="https://www.mt.co.kr/test"
+        def article(url):
+            return {"direct_link":url,"article_fetch_succeeded":True,
+                    "official_article_text":body,"source":url}
+        self.assertEqual(m.starmind_memory_facts(article(official)),[
+            ("hbm_capacity","우주 플랫폼 GPU당 HBM 명시 용량","288GB"),
+            ("signed_supply","메모리 공급계약 체결","Samsung")])
+        self.assertEqual(m.starmind_memory_facts(article("https://nvidia.com.example.org/test")),[])
+        self.assertTrue(r.relevant("starmind_memory_followup","스타마인드 HBM 공급계약"))
+        self.assertFalse(r.relevant("starmind_memory_followup","스타마인드 발사"))
+        stamp="2026-12-04T12:00:00+09:00"
+        base={"hbm_material_event_watch":{"seen_keys":[m.STARMIND_PLATFORM_KEY],"last_new_fact_keys":[]}}
+        def feed(category,query,lang):
+            return ([{"id":"a","link":official,"published_at_kst":stamp},
+                     {"id":"b","link":press,"published_at_kst":stamp}],[])
+        state=copy.deepcopy(base)
+        output,audit=m.starmind_memory_followup(state,stamp,feed,lambda x:article(x["link"]))
+        self.assertEqual(len(audit["verified_keys"]),2)
+        self.assertEqual(len(output),1)
+        m.require_durable_seen_keys(base,state)
+        output,_=m.starmind_memory_followup(state,stamp,feed,lambda x:article(x["link"]))
+        self.assertEqual(output,[])
+        held=copy.deepcopy(base)
+        output,audit=m.starmind_memory_followup(held,stamp,feed,lambda x:article(press))
+        self.assertEqual(output,[])
+        self.assertEqual(held["hbm_material_event_watch"]["seen_keys"],[m.STARMIND_PLATFORM_KEY])
+        self.assertEqual(audit["status"],"partial")
+
+
 if __name__ == "__main__":
     unittest.main()
