@@ -105,6 +105,8 @@ jobs:
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_us_positioning_delivery.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_preopen_daily_status.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_fund_horizon_math.py' -v
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
           python -m pip install --disable-pip-version-check --quiet pillow requests
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_us_fund_flow_holiday_dates.py' -v
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_us_fund_flow_chart.py' -v

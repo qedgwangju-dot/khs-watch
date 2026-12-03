@@ -58,10 +58,6 @@ class ChartTests(unittest.TestCase):
 
     def test_image_is_rendered_at_readable_dimensions(self):
         data, status, state = sample()
-        try:
-            chart._fonts()
-        except RuntimeError:
-            self.skipTest("Korean system font not installed in this offline environment")
         with TemporaryDirectory() as tmp:
             result = chart.render(data, status, state, "123", Path(tmp))
             with Image.open(result) as image:
