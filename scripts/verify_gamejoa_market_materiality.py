@@ -4641,6 +4641,47 @@ class PostMergeLiveArtifactQualityChecks(unittest.TestCase):
 
 
 class DeliveredContextRegressions(unittest.TestCase):
+    def test_wti_close_core_keeps_source_settlement_and_change(self):
+        title = '국제유가, 공급 과잉 우려에 사흘 만에 하락…WTI 3%↓'
+        lead = ('임수정 특파원 = 국제유가가 3일(현지시간) 미국의 원유 재고 증가와 '
+                '공급 과잉 우려에 사흘 만에 하락했다.')
+        closing = ('이날 뉴욕상업거래소에서 내년 1월 인도분 서부텍사스산원유(WTI)는 '
+                   '전장보다 2.63달러(3.02%) 내린 배럴당 84.36달러에 거래를 마쳤다.')
+        body = lead + '\n' + closing
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        self.assertIn('84.36달러', core)
+        self.assertIn('3.02%', core)
+        self.assertIn('3일(현지시간)', core)
+        self.assertNotIn('특파원', core)
+        self.assertEqual(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}), [])
+        self.assertIn('headline_actor_population_period_or_standard_mismatch',
+                      radar.source_core_fact_errors({**item, 'telegram_core_fact': lead}))
+
+        changed = body.replace('84.36', '91.52').replace('3.02%', '1.44%')
+        changed_core = radar.verified_alert_core(alert(title, changed), title)
+        self.assertIn('91.52달러', changed_core)
+        self.assertIn('1.44%', changed_core)
+        self.assertNotIn('84.36달러', changed_core)
+
+    def test_wti_close_core_does_not_use_incomplete_or_historical_quotes(self):
+        title = '국제유가 하락…WTI 3%↓'
+        body = ('국제유가는 3일(현지시간) 공급 과잉 우려로 하락했다.\n'
+                '이날 WTI는 전장보다 2.63달러(3.02%) 내린 배럴당 84.36달러에 거래를 마쳤다.')
+        self.assertTrue(radar.wti_settlement_summary_core(title, body))
+        cases = (
+            ('장중 WTI 3% 하락', body),
+            ('WTI 3% 상승', body),
+            (title, body.replace('이날 WTI', '전날 WTI')),
+            (title, body.replace('3.02%', '')),
+            (title, body.replace('배럴당 84.36달러', '달러')),
+            (title, body.replace('거래를 마쳤다', '장중 거래됐다')),
+            (title, body.replace('3일(현지시간)', '최근')),
+        )
+        for case_title, case_body in cases:
+            with self.subTest(title=case_title, body=case_body):
+                self.assertEqual(radar.wti_settlement_summary_core(case_title, case_body), '')
+
     def test_indexed_alias_migration_still_requires_matching_sent_receipt(self):
         telegram = radar.telegram
         proofs = json.loads(telegram.VERIFIED_EVENT_ALIAS_PATH.read_text(encoding='utf-8'))
