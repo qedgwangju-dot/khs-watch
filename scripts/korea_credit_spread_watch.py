@@ -1031,10 +1031,14 @@ def policy_index(parser,base):
     for i,a in enumerate(parser.links):
         url=policy_link(base,a["href"])
         if not url:
-            # 포털 목록의 onclick에 실제 보도자료 newsId가 명시된 경우만 허용.
-            m=re.search(r"newsId\s*[=:]\s*['\"]?(\d+)",a.get("onclick","")+" "+a["href"])
-            if m and "pressRelease" in a.get("onclick","")+a["href"]:
-                url=policy_link(base,"/briefing/pressReleaseView.do?newsId="+m.group(1))
+            # 외부 링크를 공식 링크로 바꾸지 않는다. 포털 자체의 JS/onclick만 복원.
+            href=a["href"].strip()
+            basehost=urllib.parse.urlsplit(base).hostname
+            if basehost in ("www.korea.kr","m.korea.kr","korea.kr") and (not href or href.startswith("#") or href.lower().startswith("javascript:")):
+                script=a.get("onclick","")+" "+href
+                m=re.search(r"newsId\s*[=:]\s*['\"]?(\d+)",script)
+                if m and "pressRelease" in script and not re.search(r"https?://",script,re.I):
+                    url=policy_link(base,"/briefing/pressReleaseView.do?newsId="+m.group(1))
         if not url or not a["text"]:continue
         end=next((x["start"] for x in parser.links[i+1:] if policy_link(base,x["href"])),min(len(parser.parts),a["end"]+80))
         own=policy_date(a["text"])
