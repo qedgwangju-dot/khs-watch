@@ -4,15 +4,17 @@
     "all_sources_verified": false,
     "deferred_events": 0,
     "errors": [
-      "양자보안 KISA RSS: 날짜 없는 관련 항목; 게시일 확인 필요"
+      "양자 암호분석 12월 공식문서 qsec_us:government_joint_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
+      "양자 암호분석 12월 공식문서 qsec_us:nsa_nss_advisory_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
+      "양자 암호분석 12월 공식문서 qsec_au:asd_assessment_20261202 조회 실패: TimeoutError: The read operation timed out"
     ],
     "google_news_queries_failed": 0,
-    "google_news_queries_requested": 139,
-    "google_news_queries_succeeded": 139,
+    "google_news_queries_requested": 144,
+    "google_news_queries_succeeded": 144,
     "google_news_rate_limit_429": 0,
-    "material_items": 41,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 46,
+    "new_articles": 6,
+    "new_events": 5,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -20,16 +22,24 @@
     ],
     "nvd_monthly_status": "cached_closed_months",
     "official_page_skips": [],
+    "quantum_dec_response_sources": {
+      "qsec_au:asd_assessment_20261202": "source_access_limited",
+      "qsec_crypto:anthropic_papers_bundle_20261130": "four_paper_files_verified",
+      "qsec_industry:joint_pqc_statement_20261202": "document_retrieved",
+      "qsec_uk:ncsc_assessment_20261201": "document_retrieved",
+      "qsec_us:government_joint_20261202": "source_access_limited",
+      "qsec_us:nsa_nss_advisory_20261202": "source_access_limited"
+    },
     "quantum_kisa_feeds_requested": 3,
     "quantum_kisa_feeds_succeeded": 3,
-    "quantum_kisa_items": 0,
-    "quantum_research_direct_items": 2,
+    "quantum_kisa_items": 1,
+    "quantum_research_direct_items": 1,
     "quantum_research_direct_status": {
       "anthropic_news": "index_retrieved",
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 184,
+    "raw_items": 237,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -154,12 +164,12 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-03T03:58:04.778784+00:00",
+    "updated_at": "2026-12-03T04:08:59.967599+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-03T12:58:04+09:00",
-    "coverage_limited": false,
+    "as_of_kst": "2026-12-03T13:08:59+09:00",
+    "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -169,16 +179,48 @@
       "member_plan_records": [],
       "plan_pilot_target": "2026-12-31"
     },
+    "pqc_response": {
+      "cbom_vdp_proposal_target": "2027-03-19",
+      "eo_14412_date": "2026-06-22",
+      "far_proposal_nist_pilot_target": "2026-12-19",
+      "high_value_key_establishment_target": "2030-12-31",
+      "high_value_signature_target": "2031-12-31",
+      "nist_pilot_completion_target": "2027-12-31",
+      "records": [
+        "qsec_us:government_joint_20261202",
+        "qsec_us:nsa_nss_advisory_20261202",
+        "qsec_industry:joint_pqc_statement_20261202",
+        "qsec_uk:ncsc_assessment_20261201"
+      ],
+      "signatories": [
+        "amazon",
+        "anthropic",
+        "apple",
+        "cloudflare",
+        "google",
+        "microsoft",
+        "openai",
+        "oracle"
+      ],
+      "source_status": {
+        "qsec_au:asd_assessment_20261202": "source_access_limited",
+        "qsec_crypto:anthropic_papers_bundle_20261130": "four_paper_files_verified",
+        "qsec_industry:joint_pqc_statement_20261202": "document_retrieved",
+        "qsec_uk:ncsc_assessment_20261201": "document_retrieved",
+        "qsec_us:government_joint_20261202": "source_access_limited",
+        "qsec_us:nsa_nss_advisory_20261202": "source_access_limited"
+      }
+    },
     "research_claim": {
       "cirg_statement_records": [
         "qsec_crypto:cirg_statement_d5a77dcabdfb2596"
       ],
       "date": "2026-11-30",
-      "expected": "발언상 24시간 이내 또는 이번 주, 확정 일정 아님",
+      "expected": "11/30 발언상 예상 일정; 실제 공개 기록과 구분",
       "official_research_records": [
-        "qsec_crypto:anthropic_paper_392a6ee1f1e031aa"
+        "qsec_crypto:anthropic_papers_bundle_20261130"
       ],
-      "status": "미공개 제3자 주장; 공식 논문 및 영향 범위 대조 필요"
+      "status": "공식 논문 공개 확인; 현행 표준 실전 무력화 미확인"
     },
     "source_status": {
       "anthropic_news": "index_retrieved",
@@ -396,6 +438,15 @@
       "title": "금융권 IT자산 관리 의무화…대형 금융사 보안점검 연 2회로 확대 - 파이낸셜포스트",
       "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1tOEJueEVZdmJpamFzdngyN1gxU0tPVlVzM3N5c0J2Um9KZ2J5ZnMxSG9Nakt5bkxnU2NuMy1yaFRfM3VPR1Mtd3RjczRzOUMyalQ0UXNnN2h3NmE5NWlHZ1YyYWdaa3l2eVE4TzdLb1pHTDly?oc=5"
     },
+    "273726f1a799959b481835e6": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "미국 정부·NSA·CISA",
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "published_at": "2026-12-02T14:34:14+00:00",
+      "source": "National Security Agency (.gov)",
+      "title": "NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems - National Security Agency (.gov)",
+      "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxPVVF2QTd2UUprbzhmOW0tbzY2aWl0cUJIbkM0MVVUUGl3YjBWb1JQOF9xcmJQSXJOVG11bkhvM3dDa3RqR2R3VFVVS3Q3dXdYTkdHTkV2dXdhSUNTRHpuek5vV3cwQ1ZqakREN0IwaHZ6aTlleDNKWFkzb0ItM1dySE5qX1BINzlSVXQtNmpBblM5MzZxSHdYZjZXYWdBTTBLWjRKMXo2VnZ3Q1UtSkJKaWtVUklGSjdZTnh5MHVfbk1IcmlBLW1Dbi05Z1pGTHRPNng0cFlCbGoybEdRVVAzZTVOeXExU25aT3p4Mm5hQlhPdV9ZcGhvTG5BUHBPWi1jdUE?oc=5"
+    },
     "2921c7a911bd62cd842bda12": {
       "category": "양자보안 전환·정책·조달·상용화",
       "entity": "AI 암호분석·CIRG",
@@ -468,6 +519,15 @@
       "title": "\"위협 경보 받아도 대응 막막\"…파이오링크, 관리형 탐지·대응 사업 확대 - 뉴시스",
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTFB3c3ZXVGVrUGRXVXp0aHZvVExjZWtOYWRUbTZOMEVZcXQ3NjRtSEJfVzJPbG5CMUVzdTZQbktJQlNhWHIwUml3eTgzOGhIN0htZUJhNlVncFFqdnJ6akY0X2tTVWhoU1JvMWFFQWZ2ZDB5SWc3SGV3dtIBeEFVX3lxTFB3c3ZXVGVrUGRXVXp0aHZvVExjZWtOYWRUbTZOMEVZcXQ3NjRtSEJfVzJPbG5CMUVzdTZQbktJQlNhWHIwUml3eTgzOGhIN0htZUJhNlVncFFqdnJ6akY0X2tTVWhoU1JvMWFFQWZ2ZDB5SWc3SGV3dg?oc=5"
     },
+    "3416bd7ed484310647027a55": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "글로벌 기술기업 8사",
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "published_at": "2026-12-03T03:24:45+00:00",
+      "source": "Anthropic",
+      "title": "Joint statement on transition to post-quantum cryptography - Anthropic",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBpVDM3YUpPdzNMNnQxZEFFZUh6TDN4X254UGZuQUYwLWFiZk9SRUgwTHkxczJKeTh6ZnpKRkhNNmNvWk9xTWdsb0UxTjFNNTVjVVNMcVZnempLR1JiN1JLRzY1M3JtR3VIOUVMZE1ScngwLUpJWEpFOHZuNEY?oc=5"
+    },
     "347d390386a1441ddb5f839c": {
       "category": "이스트시큐리티 PHP 점검 도구·유료 전환 단계",
       "entity": "이스트시큐리티",
@@ -513,6 +573,15 @@
       "source": "zdnet.co.kr",
       "title": "오픈AI \"AI 국제표준, 미국이 주도해야\" - zdnet.co.kr",
       "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE85czZ3RWsxcEw3U05aZ0FWVGh4b3ZTcU0yRmF5YWg5bDEwX21zQjVib1dxeDdrTlI2NHkyRDkzN2Zsc05lTXFpa29oWlI0X1VYYnFaNzB3?oc=5"
+    },
+    "46e0a0ef68334fd9c2314639": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "영란은행",
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "published_at": "2026-12-01T00:00:00+00:00",
+      "source": "NCSC",
+      "title": "NCSC statement on recent post-quantum cryptography research",
+      "url": "https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research"
     },
     "46fbaccbac9e993597c14807": {
       "category": "AWS Continuum AI 보안 취약점 수정 서비스 상용화",
@@ -603,6 +672,15 @@
       "source": "OpenAI",
       "title": "OpenAI and AWS expand partnership at re:Invent - OpenAI",
       "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFA5MUltdVJJUXpTVGRNalBnY0x4MDcyRlRONVgxY1Y0clZMb0FyZExoOHhlc0pneURkalFuNEZpOGczTkt4c1o4ci11ZVljZ2F0SFlsbEJVOTFDSkJqWkhr?oc=5"
+    },
+    "60996abde6855dc23b8f4794": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "미국 정부·NSA·CISA",
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "published_at": "2026-12-02T14:34:14+00:00",
+      "source": "National Security Agency (.gov)",
+      "title": "Joint Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and Cybersec - National Security Agency (.gov)",
+      "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxQUlNqWS13bW9GYTQ3WGViMzBmSlRiMVlONThZR1FONG1LQlFXT1JqVVVFLVdlQjl4UklmMVY5cm1yc3owN2U2T1JQT2NDTi1fLW41al93UDhrd1ZyajJGVlg5MFVKekhtMC1UYmIzTHBmc2tkM0xZWlFjcEVmYzhFVzZ3T1gyVGlYRjRjbm14V3c5Q0Y2aXh2MzhqMkRyYm1PRENlNnBiUi0zeGxsbU5MNVR6VlllaUQ0cmExRTllVUc2cWdvaEJXVXhvVE1CdUZMZFBSSVQwSTNFaG1mX0NaY29KRTVkbi1EYkZyOW5KeEtaRGx1dXdmdmZXMmo4aW1M?oc=5"
     },
     "61c75ee6c94824aabdb5e8e7": {
       "category": "파이오링크 관리형 탐지·대응 상용화 단계",
@@ -867,6 +945,15 @@
       "title": "Cybersecurity Monday: The COVID Moment Is Here - SemiAnalysis",
       "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOcnFDZ2Q1QkpXcVQ5NHZDYTlGQi0xOHRSQXpraW5sU29uRFpSZGZ1bkR4R3d0SzQ0enVGR2VmekFuSFVCN3gxRFI2YlFSdk1TbkVzUFJmeThobVMyelBzaFhJOWxiT3lUdGlWb2pLemVDWEJ1UGdzMDZ5TE4tQTBOWg?oc=5"
     },
+    "c4da018ee45414c9822c9032": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "AI 암호분석·CIRG",
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "published_at": "2026-11-30T23:01:00+00:00",
+      "source": "Anthropic",
+      "title": "Anthropic releases four lattice cryptography research papers (November 30)",
+      "url": "https://github.com/anthropics/formal-math/tree/main/lattices/papers"
+    },
     "c738942e850ddc928734cbbc": {
       "category": "과기정통부 금융권 해킹 24시간 비상대응·위협공유",
       "entity": "과학기술정보통신부·한국인터넷진흥원",
@@ -875,6 +962,15 @@
       "source": "대한민국 정책브리핑",
       "title": "과학기술정보통신부 금융권 해킹 24시간 비상대응체계 가동",
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973069"
+    },
+    "c84ba4427bde5654c20ed74b": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "글로벌 기술기업 8사",
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "published_at": "2026-12-02T00:00:00+00:00",
+      "source": "Anthropic",
+      "title": "Eight technology companies joint statement on transition to post-quantum cryptography",
+      "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
     },
     "cba3d526d701b9af5caca15f": {
       "category": "SGA솔루션즈 PHP 가상패치 사업화 단계",
@@ -1387,9 +1483,17 @@
       "status": "trusted_report_not_issuer_or_legislative_confirmation"
     },
     "qsec_crypto:anthropic_paper_392a6ee1f1e031aa": {
+      "classification_correction": "2026-12-03: industry joint statement, not a research paper",
+      "corrected_semantic_key": "qsec_industry:joint_pqc_statement_20261202",
       "first_seen_at": "2026-12-03T03:36:39.353661+00:00",
       "source": "Anthropic",
       "source_url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography",
+      "status": "issuer_official"
+    },
+    "qsec_crypto:anthropic_papers_bundle_20261130": {
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "source": "Anthropic",
+      "source_url": "https://github.com/anthropics/formal-math/tree/main/lattices/papers",
       "status": "issuer_official"
     },
     "qsec_crypto:cirg_formed_20261129": {
@@ -1437,6 +1541,12 @@
     "qsec_google:target_2029": {
       "source_url": "https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/",
       "status": "historical_reference_not_delivery: 2029 target, not completion"
+    },
+    "qsec_industry:joint_pqc_statement_20261202": {
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "source": "Anthropic",
+      "source_url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography",
+      "status": "issuer_official"
     },
     "qsec_kr:guidance_draft": {
       "source_url": "https://nis.go.kr/CM/1_4/view.do?seq=433",
@@ -1492,9 +1602,27 @@
       "source_url": "https://www.bankofengland.co.uk/financial-stability-report/2026/november-2026",
       "status": "issuer_official"
     },
+    "qsec_uk:ncsc_assessment_20261201": {
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "source": "NCSC",
+      "source_url": "https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research",
+      "status": "issuer_official"
+    },
+    "qsec_us:government_joint_20261202": {
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "source": "National Security Agency (.gov)",
+      "source_url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxQUlNqWS13bW9GYTQ3WGViMzBmSlRiMVlONThZR1FONG1LQlFXT1JqVVVFLVdlQjl4UklmMVY5cm1yc3owN2U2T1JQT2NDTi1fLW41al93UDhrd1ZyajJGVlg5MFVKekhtMC1UYmIzTHBmc2tkM0xZWlFjcEVmYzhFVzZ3T1gyVGlYRjRjbm14V3c5Q0Y2aXh2MzhqMkRyYm1PRENlNnBiUi0zeGxsbU5MNVR6VlllaUQ0cmExRTllVUc2cWdvaEJXVXhvVE1CdUZMZFBSSVQwSTNFaG1mX0NaY29KRTVkbi1EYkZyOW5KeEtaRGx1dXdmdmZXMmo4aW1M?oc=5",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
+    },
     "qsec_us:nist_8547_final": {
       "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
       "status": "historical_reference_not_delivery: Oct 27 final NIST IR 8547"
+    },
+    "qsec_us:nsa_nss_advisory_20261202": {
+      "first_seen_at": "2026-12-03T04:08:59.967599+00:00",
+      "source": "National Security Agency (.gov)",
+      "source_url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxPVVF2QTd2UUprbzhmOW0tbzY2aWl0cUJIbkM0MVVUUGl3YjBWb1JQOF9xcmJQSXJOVG11bkhvM3dDa3RqR2R3VFVVS3Q3dXdYTkdHTkV2dXdhSUNTRHpuek5vV3cwQ1ZqakREN0IwaHZ6aTlleDNKWFkzb0ItM1dySE5qX1BINzlSVXQtNmpBblM5MzZxSHdYZjZXYWdBTTBLWjRKMXo2VnZ3Q1UtSkJKaWtVUklGSjdZTnh5MHVfbk1IcmlBLW1Dbi05Z1pGTHRPNng0cFlCbGoybEdRVVAzZTVOeXExU25aT3p4Mm5hQlhPdV9ZcGhvTG5BUHBPWi1jdUE?oc=5",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
     },
     "sga_php:virtual_patch_free_20261028": {
       "source_url": "https://www.etnews.com/20261028000059",
@@ -1515,11 +1643,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-03T12:58:04+09:00",
+  "updated_at_kst": "2026-12-03T13:08:59+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-03T03:59:04.890666+00:00",
+    "last_success_at": "2026-12-03T04:10:20.253053+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
