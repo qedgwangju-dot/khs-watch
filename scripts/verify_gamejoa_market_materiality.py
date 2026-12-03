@@ -4681,10 +4681,22 @@ class DeliveredContextRegressions(unittest.TestCase):
              "single_consumer_product_sales_not_company_results"),
             ("[게시판] 한국성장금융, 모험투자포럼 개최",
              "기관 관계자들이 참석해 모험투자포럼을 개최했다.",
-             "event_held_without_headline_market_decision"),
+             "business_event_without_contract_shipment_result_or_market_data"),
             ("경남은행, 스타트업 해외 진출 지원 위해 기관과 맞손",
              "기관들은 스타트업을 발굴하고 해외 금융서비스 상담을 지원한다.",
              "generic_startup_network_without_financial_commitment"),
+            ("지구 월평균 기온 상승폭 2도 돌파…기후모델 예측보다 빨라",
+             "연구진은 지구 월평균 기온이 과거 예측보다 빠르게 상승했다고 밝혔다.",
+             "global_climate_statistic_without_headline_market_event"),
+            ("인기 라면 제쳤다…소비자 입맛 사로잡은 신제품",
+             "편의점 신제품은 출시 2주 만에 매출 순위 1위를 차지했다.",
+             "consumer_product_popularity_not_company_results"),
+            ("보은군, 기본소득 시범사업 이후 지역 내 소비 증가",
+             "충북 보은군은 지역 기본소득 시범사업 시행 후 지역 내 소비가 늘었다고 밝혔다.",
+             "local_welfare_pilot_effect_without_market_scope"),
+            ("롯데하이마트 갤럭시 0원, 모바일 할인 행사",
+             "롯데하이마트는 10일간 모바일 프로모션 행사를 진행한다고 밝혔다.",
+             "short_retail_promotion_without_company_results"),
         )
         for title, body, reason in cases:
             with self.subTest(title=title):
@@ -4706,6 +4718,16 @@ class DeliveredContextRegressions(unittest.TestCase):
              "반도체기업은 포럼에서 1조원 공급계약을 체결했다고 발표했다."),
             ("은행, 스타트업 해외 진출 위해 기관과 맞손",
              "은행은 스타트업 해외 진출을 위해 500억원의 대출을 지원하기로 했다."),
+            ("지구 평균 기온 상승에 농작물 피해…식품 가격 급등",
+             "가뭄으로 농작물 생산이 줄어 식품 가격이 상승했다."),
+            ("식품기업, 라면 수출액 급증에 주가 강세",
+             "식품기업의 라면 수출액은 전년보다 40% 늘었다."),
+            ("전국 기본소득 법안 통과…정부 예산 확정",
+             "국회는 전국 기본소득 법안과 정부 예산을 의결했다."),
+            ("보은군 기본소득 이후 지역 소비 증가…상장사 분기 실적 개선",
+             "보은군 소비 증가에 상장기업의 분기 영업이익이 증가했다."),
+            ("롯데하이마트 분기 영업이익 증가…모바일 할인 행사",
+             "롯데하이마트는 분기 영업이익이 20% 증가했다고 공시했다."),
         ):
             with self.subTest(title=title):
                 result = materiality.assess(title, body)
@@ -4713,18 +4735,22 @@ class DeliveredContextRegressions(unittest.TestCase):
                     'military_command_handover_not_corporate_acquisition',
                     'timeless_investing_advice_without_current_market_event',
                     'single_consumer_product_sales_not_company_results',
-                    'event_held_without_headline_market_decision',
+                    'business_event_without_contract_shipment_result_or_market_data',
                     'generic_startup_network_without_financial_commitment',
+                    'global_climate_statistic_without_headline_market_event',
+                    'consumer_product_popularity_not_company_results',
+                    'local_welfare_pilot_effect_without_market_scope',
+                    'short_retail_promotion_without_company_results',
                 })
 
     def test_routine_etf_listing_does_not_hide_first_regulatory_approval(self):
         with patch.dict('os.environ', {'RADAR_RUN_MODE': 'live'}):
             ordinary = alert('자산운용사, 마이크론 커버드콜 ETF 출시', '자산운용사가 관련 ETF를 상장한다.')
             self.assertEqual(radar.low_impact_live_publication_reason(ordinary, NOW),
-                             'routine_single_fund_launch_without_market_scale_or_regulatory_change')
+                             'routine_etf_product_listing_without_market_flow')
             first_approval = alert('국내 첫 현물 비트코인 ETF 승인 후 출시', '금융당국이 첫 현물 ETF를 승인했다.')
             self.assertNotEqual(radar.low_impact_live_publication_reason(first_approval, NOW),
-                                'routine_single_fund_launch_without_market_scale_or_regulatory_change')
+                                'routine_etf_product_listing_without_market_flow')
 
     def test_tour_same_observation_deduplicates_but_new_period_or_amount_does_not(self):
         body = ("빌보드는 BTS 월드투어 아리랑의 10월까지 티켓 매출이 아닌 "
@@ -4769,6 +4795,98 @@ class DeliveredContextRegressions(unittest.TestCase):
         implementation = {**second, 'source_title': '관세청 수출지원 대책 시행'}
         self.assertNotEqual(key, materiality.source_event_identity(implementation))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_ticker_merger_reprints_preserve_price_parties_and_stage(self):
+        first_body = ("매수사(SWAG)가 피인수사(HHS)를 주당 4.60달러, 지분가치 약 3530만달러에 "
+                      "인수하는 합병계약을 체결했다고 12월 2일 발표했다.")
+        second_body = ("피인수사(HHS)가 매수사(SWAG)에 보통주를 주당 4.6달러, 지분가치 약 3530만 달러에 "
+                       "매각하는 합병계약을 체결했다고 12월 2일 발표했다.")
+        first = {**alert('매수사, 피인수사 인수 합의', first_body), 'published': '2026-12-02T23:22+09:00'}
+        second = {**alert('피인수사, 매수사에 피인수', second_body), 'published': '2026-12-04T04:57+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:ticker_merger_agreement:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('4.6달러', '5.6달러')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '피인수사 인수 완료'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '피인수사 인수 협상 검토'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('(SWAG)', '(ABCD)')}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_named_vessel_boarding_preserves_new_seizure_or_vessel(self):
+        body = ("EU 아탈란타 소속 군함이 수피아 1호에 승선해 검색했다. "
+                "수피아 1호는 검색 후 항해를 이어갔다.")
+        first = {**alert('EU, 그림자 함대 의심 선박 승선검색', body), 'published': '2026-12-03T11:14+09:00'}
+        second = {**alert('EU, 그림자 선단 승선 검문', body.replace('수피아 1호', '수피아 1')),
+                  'published': '2026-12-03T17:42+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:named_vessel_boarding:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('수피아 1호', '다른 선박')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': 'EU, 그림자 선단 선박 나포'}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_executive_purchase_reprints_preserve_person_amount_and_transaction(self):
+        first_body = ("박준호 대한기업 사장이 자사 주식을 매입했다. "
+                      "박 사장은 대한기업 보통주 2만1000주를 장내 매수했다. "
+                      "총 매수 금액은 5억2500만원이다.")
+        second_body = ("박준호 대한기업 사장이 주식을 매입했다. "
+                       "대한기업은 박 사장이 대한기업 주식 2만1천주를 매수했다고 공시했다. "
+                       "총 취득금액은 5억2500만원이다.")
+        first = {**alert('박준호, 대한기업 주식 매입', first_body), 'published': '2026-12-03T18:18+09:00'}
+        second = {**alert('대한기업 주식 매수한 박준호', second_body), 'published': '2026-12-03T16:39+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:executive_share_purchase:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('2만1천주', '2만2천주')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('5억2500만원', '5억5000만원')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '대한기업 주식 매입한 박준호 추가 매입 계획'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('대한기업 주식 2만1천주', '다른기업 주식 2만1천주')}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_approved_agency_budget_keeps_changed_amount_year_and_supplement(self):
+        body = ("기후에너지환경부의 내년도 예산이 25조1986억원으로 확정됐다. "
+                "2027년도 부처 소관 예산은 국회 본회의에서 의결됐다.")
+        first = {**alert('기후부 내년 예산 25.2조 확정', body), 'published': '2026-12-03T08:10+09:00'}
+        second = {**alert('기후부 내년 25.2조 투입', body), 'published': '2026-12-03T08:51+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:agency_approved_budget:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('25조1986억원', '26조1986억원')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('2027년도', '2028년도')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '기후부 추경 예산 신설'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '기후부 예산 25.2조…전력설비 공급계약 체결'}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_sector_preliminary_earnings_preserve_period_count_and_revision(self):
+        first_body = ("금융감독원이 발표한 2026년 3분기 영업실적(잠정)에 따르면 "
+                      "증권사(61개사) 3분기 순이익은 2조619억원이다.")
+        second_body = ("금감원이 발표한 2026년 3분기 영업실적(잠정)에 따르면 "
+                       "국내 증권사 61곳의 당기순이익은 2조619억원이다.")
+        first = {**alert('증권사 3분기 순익 급감', first_body), 'published': '2026-12-04T06:00+09:00'}
+        second = {**alert('증권사 순이익 급감', second_body), 'published': '2026-12-04T06:00+09:00'}
+        key = materiality.source_event_identity(first)
+        self.assertTrue(key.startswith('source_event:v2:sector_preliminary_earnings:'), key)
+        self.assertEqual(key, materiality.source_event_identity(second))
+        self.assertEqual(radar.alert_dedup_key(first), radar.alert_dedup_key(second))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('61곳', '62곳')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('2조619억원', '3조619억원')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': second_body.replace('3분기', '4분기')}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순이익 정정 발표'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순익 감소…삼성증권 실적 발표'}))
+        self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_title': '증권사 순익 감소…유동성 규제 시행'}))
+        self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
+        unstated_body = ("금융감독원에 따르면 올해 3분기 증권사 61곳의 당기순이익은 2조619억원이다.")
+        unstated = {**second, 'source_body': unstated_body, 'published': '2026-12-04T06:26+09:00'}
+        proof = {'source_event_identity': key, 'run_id': 1, 'message_id': 1,
+                 'source_body_sha256': 'a' * 64, 'source_published_kst': '2026-12-04T06:00+09:00'}
+        with patch.object(materiality, 'verified_event_aliases', return_value=()):
+            self.assertNotEqual(key, materiality.source_event_identity(unstated))
+        with patch.object(materiality, 'verified_event_aliases', return_value=(proof,)):
+            self.assertEqual(key, materiality.source_event_identity(unstated))
+            self.assertNotEqual(key, materiality.source_event_identity({**unstated, 'source_title': '증권사 순이익 최종 확정'}))
+        later = {**proof, 'source_published_kst': '2026-12-04T07:00+09:00'}
+        with patch.object(materiality, 'verified_event_aliases', return_value=(later,)):
+            self.assertNotEqual(key, materiality.source_event_identity(unstated))
 
 
 def audit_saved_runs(paths):
