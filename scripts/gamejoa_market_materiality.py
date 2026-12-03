@@ -4568,7 +4568,7 @@ def source_event_identity(alert: dict) -> str:
         if (re.search(r'방탄소년단|\bBTS\b', title, re.I)
                 and re.search(r'투어', title)
                 and re.search(r'매출|흥행', title)
-                and not re.search(r'계약|분기\s*실적|영업이익|주식\s*(?:매수|매도)|인수|합병', title)
+                and not re.search(r'계약|분기\s*실적|영업이익|손익|마진|정산|배당|취소|분쟁|손해|주식\s*(?:매수|매도)|인수|합병', title)
                 and re.search(r'빌보드|Billboard', source, re.I)
                 and re.search(r'아리랑|ARIRANG', source, re.I)):
             period = re.search(r'(\d{1,2})\s*월까지', source)
@@ -4594,7 +4594,7 @@ def source_event_identity(alert: dict) -> str:
                 and re.search(r'모두의\s*수출', source)
                 and re.search(r'(?:3\s*천|3[,，]?000)\s*(?:개|곳)', source)
                 and re.search(r'추진|발표|수립', title + ' ' + source[:1200])
-                and not re.search(r'대상\s*확대|추가\s*선정|시행\s*완료|사업\s*종료|예산|집행|법안', title)):
+                and not re.search(r'시행|공고|의결|확정|추가|변경|확대|폐지|중단|시작|명단|선정\s*결과|예산|집행|법안', title)):
             terms = {'agency': 'korea_customs', 'program': 'exports_for_all',
                      'firms': 3000, 'stage': 'plan_announced', 'day': published[:10]}
             digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()

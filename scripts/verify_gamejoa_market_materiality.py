@@ -4715,6 +4715,8 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertEqual(key, materiality.source_event_identity(second))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('7억5580만', '8억5580만')}))
         self.assertNotEqual(key, materiality.source_event_identity({**second, 'source_body': body.replace('10월까지', '11월까지')}))
+        changed_terms = {**second, 'source_title': 'BTS 투어 매출 톱10…소속사 정산 조건 변경'}
+        self.assertNotEqual(key, materiality.source_event_identity(changed_terms))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
     def test_named_cargo_diversion_deduplicates_without_losing_reversal(self):
@@ -4743,6 +4745,8 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertNotEqual(key, materiality.source_event_identity(changed))
         budget = {**second, 'source_title': '관세청 수출지원 예산 1조 확정'}
         self.assertNotEqual(key, materiality.source_event_identity(budget))
+        implementation = {**second, 'source_title': '관세청 수출지원 대책 시행'}
+        self.assertNotEqual(key, materiality.source_event_identity(implementation))
         self.assertEqual('', materiality.source_event_identity({**second, 'body_verified': False}))
 
 
