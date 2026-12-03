@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-03T23:33:22+09:00",
+  "updated_at_kst": "2026-12-03T23:57:22+09:00",
   "circle": {
     "date": "2026-11-23",
     "circulation_usd_b": 67.8,
@@ -65,11 +65,11 @@
     "crosscheck_status": "rounding_difference"
   },
   "tbx": {
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "close": 29.479999542236328,
-    "prev_date": "2026-12-01",
-    "prev_close": 29.459999084472656,
-    "daily_pct": 0.07
+    "prev_date": "2026-12-02",
+    "prev_close": 29.479999542236328,
+    "daily_pct": 0.0
   },
   "fx": {
     "rate": 1324.7,
@@ -83,6 +83,7 @@
   "crcl_last_alerted_close_date": "2026-12-02",
   "correction_pending": false,
   "errors": [
-    "treasury: Treasury curve table could not be parsed"
+    "treasury: Treasury curve table could not be parsed",
+    "crcl: CRCL cross-source close discrepancy: ChartExchange=46.12 Yahoo=46.04"
   ]
 }
