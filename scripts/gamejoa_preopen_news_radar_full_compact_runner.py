@@ -3178,7 +3178,11 @@ def submitted_executive_resignation_core(title: str, body: str) -> str:
         return ''
     rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
     for index, row in enumerate(rows):
-        if not (person[1] in row and re.search(r'사직서[^.!?]{0,30}제출했', row)):
+        action = re.search(
+            rf'{re.escape(person[1])}\s*(?:부회장|회장|대표이사|대표|사장)(?:이|가|은|는)'
+            r'[^.!?]{0,25}사직서[^.!?]{0,15}제출했', row,
+        )
+        if not action or re.search(r'다른\s*(?:임원|이사)|타인의', action[0]):
             continue
         parts = [normalized_article_sentence(row)]
         following = rows[index + 1:index + 5]
@@ -3212,7 +3216,9 @@ def signed_stake_acquisition_core(title: str, body: str) -> str:
         return ''
     rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
     for index, row in enumerate(rows):
-        if not (issuer in row and re.search(rf'(?<![\d.]){re.escape(share[1])}\s*%', row)
+        actor = re.match(rf'{re.escape(issuer)}\s*(?:\([^)]*\))?(?:은|는|이|가)\s',
+                         normalized_article_sentence(row))
+        if not (actor and re.search(rf'(?<![\d.]){re.escape(share[1])}\s*%', row)
                 and re.search(r'인수[^.!?]{0,80}계약을\s*체결했', row)):
             continue
         target = re.search(r'영업명\s*([가-힣A-Za-z0-9]+)', row)

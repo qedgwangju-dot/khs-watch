@@ -4673,6 +4673,8 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertTrue(radar.source_core_fact_errors({**item, 'telegram_core_fact': old}))
         self.assertEqual(radar.submitted_executive_resignation_core(
             title, body.replace('김형년 부회장이', '다른 부회장이')), '')
+        self.assertEqual(radar.submitted_executive_resignation_core(
+            title, body.replace('김형년 부회장이 3일 사직서를', '김형년 부회장은 다른 이사의 사직서를')), '')
         self.assertEqual(radar.submitted_executive_resignation_core(title + ' 사의 철회', body), '')
 
     def test_acquisition_agreement_keeps_price_stake_and_closing_condition(self):
@@ -4691,6 +4693,8 @@ class DeliveredContextRegressions(unittest.TestCase):
         self.assertTrue(radar.source_core_fact_errors(
             {**item, 'telegram_core_fact': '가드포스 AI는 보안 물류 사업을 운영한다.'}))
         self.assertEqual(radar.signed_stake_acquisition_core(title, body.replace('영업명 레요', '영업명 다른회사')), '')
+        self.assertEqual(radar.signed_stake_acquisition_core(
+            title, body.replace('가드포스 AI는', '경쟁사는 가드포스 AI와 함께')), '')
         self.assertEqual(radar.signed_stake_acquisition_core(title + ' 계약 철회', body), '')
         self.assertEqual(radar.signed_stake_acquisition_core(title + ' 인수 완료', body), '')
 
