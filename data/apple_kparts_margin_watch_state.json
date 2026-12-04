@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-03T22:39:41+09:00",
+  "updated_at_kst": "2026-12-04T17:27:17+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -44,6 +44,7 @@
     "26ab74f4134a2b4075420447",
     "26b54d226f0a256541696df8",
     "285c8bd25248a4ae15efa22b",
+    "29cea1b7eed2e780864f9a32",
     "2a295d7e706e65d3113f35c8",
     "2c81a33614b4902dd4613f1f",
     "2e246c681cf88b90efed3497",
@@ -80,6 +81,7 @@
     "43fd919f8e5d907bb74bcf21",
     "4417cefdcf107930b6ef7f40",
     "445c089ffb0a6fabe3e52090",
+    "448c24ba3e008d31c33e9a81",
     "44bace3ac8a0ef5b4159c3ae",
     "459eebfb2cebc33afea11e23",
     "465140c34ce33152ffaa005b",
@@ -150,6 +152,7 @@
     "8b732cf92dd7930186c8a6b8",
     "8c2aae3359854a20516a8bf3",
     "8d868211d2cabb3731d98b75",
+    "8dd6a35558fad76882874362",
     "8f090d13772d3ef79235c5a4",
     "91742fe47d849989b01283ab",
     "938e4f65218cb6e37e811fe4",
@@ -257,8 +260,8 @@
   ],
   "last_fx_bucket": "unknown",
   "last_fx": {
-    "latest_rate": 1327.39,
-    "latest_date": "2026-12-02",
+    "latest_rate": 1321.5,
+    "latest_date": "2026-12-03",
     "latest_source": "ECB/Frankfurter",
     "q2_avg": null,
     "q3_avg": null,
@@ -267,7 +270,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 14,
+  "last_scan_items": 12,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",

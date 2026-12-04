@@ -190,6 +190,7 @@
     "8abad48a20e927bdcd94873c",
     "8c7cf2bb292ba85e185cf372",
     "8cdcf2b7f16b5986a007798a",
+    "8d37017eb74ef802461b8f8b",
     "8ef485cadc57c323f3647603",
     "8f5f8fa6faa9e084c27e9006",
     "8fb41848c2e0a16b3da3c3e0",
@@ -204,6 +205,7 @@
     "95c54a09b756b3137db6de02",
     "98219a0e9999ec2c406d5cbb",
     "9954f89bf34b5c1b9394cdb9",
+    "998501f192bcdc02ab0a8c52",
     "99952918d9e68acb7ada3238",
     "9a2672245e2cc6d49f3512d0",
     "9a48ba685a63e204c22c0890",
@@ -240,6 +242,7 @@
     "aaa9c5b9183d4addee992f54",
     "abc0deae902f7e11861ea167",
     "ad0fa1d0b3cd2e2c1c58a414",
+    "ae4845625728363b6f1a34b5",
     "af6dcd72b31a2abc35b8f39d",
     "af7428a257e4ff184825fbd6",
     "afdd976943b6abb822ba7c85",
@@ -395,8 +398,11 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-12-03T22:39:30+09:00",
-  "errors": [],
+  "last_scan_kst": "2026-12-04T17:27:03+09:00",
+  "errors": [
+    "ko:\"아이폰 듀오\" 삼성디스플레이 패널 주문 발주 출하… -> HTTPError: HTTP Error 429: Too Many Requests",
+    "ko:\"애플 폴더블\" 생산 목표 증산 출하량 힌지 수율… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
