@@ -1247,7 +1247,7 @@
     "f42dcac3eb79322c06914597": {
       "title": "Next Year: DRAM Shortage, NAND Glut — Cracks Appear in Memory Chip Boom - BigGo Finance",
       "source": "BigGo Finance",
-      "published_kst": "2026-11-25T18:55:00+09:00",
+      "published_kst": "2026-11-25T17:00:00+09:00",
       "first_seen_kst": "2026-11-26T05:19:41+09:00"
     },
     "6e056cdba188e557776dfd5b": {
@@ -1783,11 +1783,23 @@
       "source": "TrendForce Research",
       "published_kst": "2026-11-25T09:00:00+09:00",
       "first_seen_kst": "2026-12-04T14:26:23+09:00"
+    },
+    "cdc75f929310095df384d2a6": {
+      "title": "Why Micron stock is falling even as memory shortage threatens to get worse - Invezz",
+      "source": "Invezz",
+      "published_kst": "2026-12-04T21:59:37+09:00",
+      "first_seen_kst": "2026-12-04T23:11:41+09:00"
+    },
+    "386b697e06c0903311639e0c": {
+      "title": "Nvidia B200 Rental Prices Rise as AI Compute Demand Holds Steady - TOKENPOST",
+      "source": "TOKENPOST",
+      "published_kst": "2026-12-04T05:05:30+09:00",
+      "first_seen_kst": "2026-12-04T23:11:41+09:00"
     }
   },
-  "updated_at_kst": "2026-12-04T19:54:07+09:00",
+  "updated_at_kst": "2026-12-04T23:11:41+09:00",
   "last_scan_count": 43,
-  "last_new_count": 0,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1847,40 +1859,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-04T19:54:26+09:00",
+  "last_successful_delivery_kst": "2026-12-04T23:12:09+09:00",
   "telegram_message_ids": [
-    627,
-    628,
-    629,
-    630,
-    631
+    632
   ],
-  "telegram_message_id": 631,
+  "telegram_message_id": 632,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      627,
-      628,
-      629,
-      630,
-      631
+      632
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-04T19:54:26+09:00",
-    "alert_signature": "5967fccbb9ec73b8576e4b413e5ffec43dab2f97857fa1621f9664f03d596269",
+    "confirmed_at_kst": "2026-12-04T23:12:09+09:00",
+    "alert_signature": "b19bc6d11af21cfe8ebcb4fec652c3df75ddc58dbcc4e5ef430f95a3f6184ad0",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      627,
-      628,
-      629,
-      630,
-      631
+      632
     ],
-    "photo_count": 5
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
