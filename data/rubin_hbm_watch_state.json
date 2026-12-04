@@ -1828,7 +1828,7 @@
   },
   "_delivery": {
     "id": "2040343ed1157eb56837ed246bf4e69b5ebf944f4a333fff8e90e3ac0a0a1440",
-    "status": "queued",
+    "status": "in_flight",
     "created_at_kst": "2026-12-04T10:53:00+09:00",
     "chunks": [
       "<b>[HBM 기존 감시 | 중요 신규 변화]</b>\n<b>스타마인드 우주 데이터센터·HBM/LPDDR5X 수요</b>\n확인 2026-12-04 10:52 KST · 전망/실적 단계 구분\n\n<b>■ 카이버 갤럭시: SOCAMM 16개·SSD 4개/연산 보드</b>\n• 핵심 변화: 이미 발송된 12/1 공동설계 발표와 별개로 연산 보드의 메모리·저장장치 수량 보도를 추가 확인.\n• 공식 구조: 시스템당 루빈 GPU 72개·베라 CPU 36개, 연산 블레이드 18개·NVLink 스위치 블레이드 9개.\n• 공급망 보도(공식 확정 전): 연산 보드당 GPU 4개·CPU 2개·SOCAMM 16개·SSD 4개.\n• 자체 계산: 연산 보드 18개 기준 SOCAMM 18×16=288개, SSD 18×4=72개/시스템. GPU 18×4=72개·CPU 18×2=36개로 공식 시스템 칩 수와 일치.\n• 투자 영향: 저전력 작업 메모리·모듈 및 저장장치 신규 응용처. 실제 고객 승인·발주·출하가 있어야 매출에 연결.\n• 일정·위험: 2027년 첫 발사 추진은 별도 보도된 계획; 방사선·복사 방열·발사 진동·신뢰성 검증과 발사 일정이 관건.\n• 미확정: SOCAMM 세대·용량·SSD 종류/용량·우주용 GPU당 HBM 용량·위성당 시스템 수·공급사 선정·계약·단가·매출.\n• 주의: 공식 자료는 시스템 구조를 확인하며 SOCAMM·SSD 수량은 공급망 보도 단계; 100만 기 허가를 실제 구매량으로 환산하지 않음.\n• 엔비디아 공식 구조·별도 공급망 보도(부품 수량 공식 확인 아님): <a href=\"https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents\">엔비디아 기술 블로그</a> · <a href=\"https://udn.com/news/story/7251/9916409\">대만 경제일보 12/2 모건스탠리 인용</a>\n• 비교 근거: <a href=\"https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex\">12/1 엔비디아 공동설계 공식 발표</a> · <a href=\"https://www.reuters.com/business/media-telecom/nvidia-debuts-supercomputer-space-data-centers-amid-lawmakers-scrutiny-ceo-2026-12-01/\">12/1 로이터 첫 발사 계획 보도</a>"
@@ -3673,6 +3673,7 @@
           "status": "partial"
         }
       }
-    }
+    },
+    "attempt_at_kst": "2026-12-04T10:53:04+09:00"
   }
 }
