@@ -393,6 +393,11 @@ class MaterialityChecks(unittest.TestCase):
             "GS25는 이달 케이크 매출이 전년 대비 40% 증가했다고 밝혔다. 지난해에도 할인 행사를 열었다.",
         )
         self.assertEqual(current_season["disposition"], "keep", current_season)
+        recall = materiality.assess(
+            "GS25, 크리스마스 케이크 리콜 공시",
+            "GS리테일은 케이크 10만개에 대한 리콜을 공시했다. 지난해에도 할인 행사를 열었다.",
+        )
+        self.assertNotEqual(recall["reason"], "seasonal_product_promotion_with_prior_year_sales", recall)
 
     def test_award_for_prior_policy_is_not_new_policy_change(self):
         title = "[게시판] 관세청, 환적 석유 블렌딩 수출특례로 업계 감사패"
