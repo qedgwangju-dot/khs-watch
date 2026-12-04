@@ -1783,7 +1783,7 @@ PV_ACTORS = (
 PV_OFFICIAL = ("samsung.com","skhynix.com","skhynix.co.kr","micron.com","micron.gcs-web.com","nvidia.com","amd.com","google.com","aboutamazon.com","amazon.com","broadcom.com","microsoft.com","meta.com")
 PV_RESEARCH = ("trendforce.com",)
 PV_PRESS = ("reuters.com","yna.co.kr","chosun.com","hankyung.com","mk.co.kr","mt.co.kr","thelec.net","thelec.kr","digitimes.com","digitimes.com.tw","etnews.com","newspim.com","edaily.co.kr","zdnet.co.kr","businesskorea.co.kr")
-PV_FORECAST = r"\b(?:expected|expects?|forecast(?:s|ed)?|project(?:s|ed)?|estimat(?:e|es|ed)|plans?|planning|targets?|considering|could|may|might|would)\b|전망|예상|추정|계획|목표|검토|가능성"
+PV_FORECAST = r"\b(?:expected|expects?|forecast(?:s|ed)?|project(?:s|ed)?|estimat(?:e|es|ed)|plans?|planned|planning|targets?|considering|could|may|might|would)\b|전망|예상|추정|계획|목표|검토|가능성"
 PV_NEGATIVE = r"\b(?:not|no|unconfirmed|rumou?r|hypothetical|assuming|theoretical|denied)\b|미확인|미공개|아니다|않았|부인|가정|이론"
 PV_UP = r"\b(?:increased|raised|expanded|grew|rise|rising|increase|up|higher|boosted|more)\b|증가|확대|상향|인상"
 PV_DOWN = r"\b(?:reduced|cut|declined|decreased|fell|fall|down|lower|reduction|decrease)\b|감소|축소|하향|인하"
@@ -1824,7 +1824,7 @@ def _pv_scope(clause):
     years=set(re.findall(r"(?<!\d)(20(?:2[6-9]|3[0-5]))(?:년|\b)",clause))
     if len(years)!=1:
         return None
-    products=set(re.findall(r"\bhbm(?:[3456]e?)?\b",clause,re.I))
+    products=set(re.findall(r"(?<![a-z0-9])hbm(?:[3456]e?)?(?![a-z0-9])",clause,re.I))
     specific=products-{"hbm"}
     if len(specific)>1 or not products:
         return None
@@ -1880,7 +1880,7 @@ def price_volume_facts(event):
         def add(axis,value,kind=stage):
             facts.add((*scope,axis,kind,value))
         # Price: an explicitly defined YOY basis; no price/volume percent mixing.
-        is_price=bool(re.search(r"\b(?:asp|average selling price|unit price|contract price)\b|평균\s*판매\s*단가|동일\s*규격\s*단가|계약\s*단가",c,re.I))
+        is_price=bool(re.search(r"\b(?:asp|average selling price|unit price|contract price|prices?|pricing)\b|가격|단가",c,re.I))
         is_order=bool(re.search(PV_ORDER,c,re.I))
         if is_price and not is_order and pct and re.search(r"\byoy\b|year.over.year|전년\s*대비",c,re.I) and (forecast or actual):
             if re.search(r"\b(?:blended asp|blended average selling price)\b|혼합\s*평균\s*판매\s*단가|제품\s*구성.*평균\s*판매\s*단가",c,re.I):
@@ -1909,7 +1909,7 @@ def price_volume_facts(event):
                 add("accelerators",pct)
         # Explicit old→new per-chip capacity only. No inference from stacking.
         if re.search(r"\bper\s+(?:gpu|accelerator|asic|chip)\b|(?:gpu|가속기|칩|asic)\s*당",c,re.I) and (forecast or actual or "→" in c):
-            q=re.search(r"(?:from\s+|기존\s*)?(\d{2,4})\s*gb\s*(?:to|→|에서)\s*(\d{2,4})\s*gb\b",c,re.I)
+            q=re.search(r"(?:from\s+|기존\s*)?(\d{2,4})\s*gb\s*(?:to|→|에서)\s*(\d{2,4})\s*gb(?![a-z0-9])",c,re.I)
             if q and 16<=int(q[1])<=4096 and 16<=int(q[2])<=4096 and q[1]!=q[2]:
                 add("capacity",f"{int(q[1])}GB→{int(q[2])}GB", "forecast" if forecast else "actual" if actual else "forecast")
         if (forecast or actual) and not is_price:
