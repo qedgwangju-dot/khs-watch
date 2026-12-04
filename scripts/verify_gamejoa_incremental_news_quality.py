@@ -9280,6 +9280,51 @@ class LiveQualityRegressionTests(unittest.TestCase):
             self.assertEqual(production.runner.low_impact_live_publication_reason(restaurant, LIVE_NOW),
                              "brand_experience_store_launch_without_material_rollout_or_financial_scale")
 
+    def test_bok_service_lending_core_matches_headline_and_source_totals(self):
+        title = "3분기 서비스업 대출 21.4조원↑…3년9개월 만에 최대폭 증가"
+        body = (
+            "4일 한국은행이 발표한 '2026년 3분기 예금취급기관 산업별 대출금'에 따르면 서비스업 대출이 늘었다. "
+            "서비스업은 금융 및 보험업과 부동산업 등을 중심으로 19조9000억원에서 21조4000억원으로 증가폭이 커졌다. "
+            "3분기 연속 증가폭이 확대되며 지난 2022년 4분기 26조1000억원 이후 최대 증가폭을 보였다. "
+            "회사채 상환 목적 등으로 제조업(+6조9000억원→+7조9000억원) 증가폭이 커졌지만, "
+            "서비스업(+13조7000억원→+12조7000억원)은 둔화됐다. "
+            "시설자금은 7조3000억원에서 11조7000억원으로 증가폭이 확대됐다. "
+            "서비스업(+6조2000억원→+8조8000억원)은 금융 및 보험업을 중심으로 증가폭이 커졌다."
+        )
+        core = radar.bok_service_lending_core(title, body)
+        self.assertIn("19조9000억원에서 21조4000억원", core)
+        self.assertIn("금융·보험업과 부동산업", core)
+        self.assertIn("6조2000억원에서 8조8000억원", core)
+        self.assertNotIn("12조7000억원", core)
+        self.assertFalse(radar.bok_service_lending_core(title.replace("21.4조", "22.4조"), body))
+        bad_alert = {
+            "source_title": title, "source_body": body, "body_verified": True,
+            "korean_business_news": True,
+            "telegram_core_fact": "운전자금은 22조3000억원에서 23조3000억원으로 줄었다.",
+            "published": "2026-12-04T13:52+09:00",
+        }
+        self.assertIn("bok_service_lending_headline_or_body_core_mismatch",
+                      radar.source_core_fact_errors(bad_alert))
+        self.assertEqual(radar.verified_alert_core(bad_alert, title), core)
+
+    def test_aggregate_heritage_budget_needs_direct_market_execution(self):
+        title = "국가유산청, 2027년 예산 1조 7131억 확정"
+        body = (
+            "국가유산청은 2027년 예산 및 기금운용계획 총지출 규모가 1조 7131억원으로 확정됐다고 밝혔다. "
+            "이는 올해 1조 4971억원보다 2160억원 늘어난 규모다. "
+            "주요 증액 사업은 국가유산 보수정비, 보존기반 구축, 궁궐·조선왕릉 관리 등이다."
+        )
+        evidence = [{"kind": "policy_scope_or_stage", "source_excerpt": body}]
+        assessment = materiality.equity_publication_assessment(title, evidence, body=body, published="2026-12-04")
+        self.assertFalse(assessment["eligible"])
+        self.assertEqual(assessment["reason"],
+                         "national_heritage_aggregate_budget_without_direct_market_execution")
+        executed_body = body + " 문화유산 보수공사는 공개입찰 후 시공사에 발주됐다."
+        executed = materiality.equity_publication_assessment(
+            title, evidence, body=executed_body, published="2026-12-04")
+        self.assertNotEqual(executed.get("reason"),
+                            "national_heritage_aggregate_budget_without_direct_market_execution")
+
 
 if __name__ == "__main__":
     test_cases = [

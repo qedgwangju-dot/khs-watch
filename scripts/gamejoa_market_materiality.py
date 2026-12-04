@@ -6031,6 +6031,20 @@ def nonmaterial_publicity_reason(title: str, body: str, firm_event: bool, publis
     if local_public_agriculture_capacity:
         return 'regional_public_agriculture_capacity_without_listed_or_national_market_channel'
 
+    national_heritage_aggregate_budget = bool(
+        re.search(r"국가유산청|문화재청", foreground)
+        and re.search(r"20\d{2}년.{0,12}예산|예산.{0,12}20\d{2}년", title)
+        and re.search(r"예산|총지출|기금", title)
+        and not firm_event
+        and not re.search(
+            r"(?:계약|수주|발주|입찰|낙찰|사업자\s*선정|시공사).{0,45}(?:체결|확정|공고|선정|낙찰|수주|발주|착공)|"
+            r"(?:체결|확정|공고|선정|낙찰|수주|발주|착공).{0,45}(?:계약|수주|발주|입찰|사업자|시공사)",
+            all_article_text,
+        )
+    )
+    if national_heritage_aggregate_budget:
+        return 'national_heritage_aggregate_budget_without_direct_market_execution'
+
     expo_or_showcase = bool(
         re.search(r"스마트\s*비즈\s*엑스포|산업전|전시회|박람회|쇼케이스|컨벤션", foreground, re.I)
         or re.search(r"엑스포(?!\s*센터)", foreground, re.I)
