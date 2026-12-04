@@ -373,6 +373,139 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
                          "entertainment_without_headline_market_event")
 
 
+class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
+    def test_audited_receipts_seed_only_existing_history(self):
+        proofs = materiality.verified_event_aliases()
+        urls = ('https://www.edaily.co.kr/News/Read?newsId=02299286645675240',
+                'https://www.newsis.com/view/NISX20261204_0003895484')
+        selected = [next(p for p in proofs if p.get('link') == url) for url in urls]
+        state = {'seen': {}}
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        self.assertEqual(state['seen'], {})
+        same_core = '해당 사업은 인공지능 기반 시설 수요 확대에 대응하기 위한 계획으로 주요 생산 거점과 공급 능력에 영향을 줄 것으로 알려졌다.'
+        for index, proof in enumerate(selected):
+            entry = {
+                'title': proof['source_title'], 'link': proof['link'],
+                'source_body_digest': proof['source_body_digest'],
+                'telegram_core_fact': same_core,
+                'first_seen_kst': '2026-12-04T11:00:52+09:00',
+                'lanes': {'live': '2026-12-04T11:00:52+09:00'},
+            }
+            state['seen'][str(index)] = entry
+            for key in radar.telegram.alert_seen_keys({'source_title': proof['source_title'], 'link': proof['link']}):
+                state['seen'][key] = entry
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        candidates = [
+            alert('日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환',
+                  '르네사스는 샤프 가메야마 제2공장을 인수한다는 방침이다. '
+                  '니혼게이자이신문에 따르면 인수액은 700억엔 안팎이다.'),
+            alert('재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어',
+                  '내년 재정경제부 소관 예산과 기금운용계획이 39조원으로 확정됐다. '
+                  '2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다. '
+                  '5000억원은 전략형 국부펀드에 출자한다. 공급망안정화 프로그램에 2000억원을 출자한다. '
+                  '한국수출입은행에 1500억원을 출자한다.'),
+        ]
+        for index, item in enumerate(candidates):
+            item['published'] = '2026-12-04T10:00+09:00'
+            item['link'] = 'https://example.com/other-publisher-' + str(index)
+        now = dt.datetime.fromisoformat('2026-12-04T11:35:00+09:00')
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts(candidates, now, 'live')
+        self.assertEqual(len(fresh), 0)
+        self.assertEqual(len(skipped), 2)
+        changed = {**candidates[0], 'source_title': '르네사스, 샤프 공장 인수액 800억엔',
+                   'source_body': candidates[0]['source_body'].replace('700억엔', '800억엔')}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([changed], now, 'live')
+        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(skipped), 0)
+        for index, item in enumerate(candidates):
+            old = selected[index]
+            unchanged = {**item, 'source_title': old['source_title'], 'link': old['link'],
+                         'telegram_core_fact': same_core}
+            with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([unchanged], now, 'live')
+            self.assertEqual(len(fresh), 0)
+            self.assertEqual(len(skipped), 1)
+            body = (item['source_body'].replace('700억엔', '800억엔') if index == 0 else
+                    item['source_body'].replace('5000억원', '6000억원'))
+            same_url_revision = {**item, 'source_title': old['source_title'], 'link': old['link'],
+                                 'source_body': body,
+                                 'telegram_core_fact': same_core}
+            with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_revision], now, 'live')
+            self.assertEqual(len(fresh), 1, same_url_revision['source_title'])
+            self.assertEqual(len(skipped), 0)
+        same_url_contract = {**candidates[0], 'link': selected[0]['link'],
+                             'source_title': '르네사스, 샤프 가메야마 공장 인수 계약 체결',
+                             'source_body': '르네사스와 샤프는 가메야마 제2공장 인수 계약을 체결했다. 인수액은 700억엔이라고 닛케이가 전했다.',
+                             'telegram_core_fact': same_core}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_contract], now, 'live')
+        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(skipped), 0)
+        same_url_withdrawal = {**same_url_contract, 'source_title': '르네사스, 샤프 공장 인수 철회',
+                               'source_body': '르네사스와 샤프는 가메야마 제2공장 인수를 철회했다.'}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_withdrawal], now, 'live')
+        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(skipped), 0)
+
+    def test_reported_factory_plan_is_one_event_but_terms_and_stage_are_distinct(self):
+        first = alert("日 샤프 TV 공장, AI 반도체 생산기지 된다",
+                      "르네사스가 샤프의 가메야마 제2공장을 인수해 반도체 생산기지로 전환한다. "
+                      "4일 닛케이신문에 따르면 인수액은 700억 엔이다.")
+        second = alert("日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환",
+                       "르네사스는 샤프 가메야마 제2공장을 인수한다는 방침이다. "
+                       "니혼게이자이신문에 따르면 인수액은 700억엔 안팎이다.")
+        for item in (first, second):
+            item['published'] = '2026-12-04T10:00+09:00'
+        event = materiality.source_event_identity(first)
+        self.assertTrue(event.startswith('source_event:v2:factory_acquisition_plan:'), event)
+        self.assertEqual(event, materiality.source_event_identity(second))
+        changed = {**second, 'source_body': second['source_body'].replace('700억엔', '800억엔')}
+        self.assertNotEqual(event, materiality.source_event_identity(changed))
+        unrelated_old_price = {**second, 'source_body':
+            '지난해 르네사스는 샤프 가메야마 제2공장 관련 700억엔을 투자했다. '
+            '니혼게이자이신문에 따르면 르네사스는 샤프 가메야마 제2공장을 800억엔에 인수한다는 방침이다.'}
+        self.assertEqual(materiality.source_event_identity(unrelated_old_price), materiality.source_event_identity(changed))
+        for stage in ('인수 계약 체결', '인수 완료', '인수 철회', '인수 공식 확정'):
+            changed = {**second, 'source_title': '르네사스, 샤프 가메야마 공장 ' + stage}
+            self.assertNotEqual(event, materiality.source_event_identity(changed), stage)
+        denied = {**second, 'source_title': '르네사스, 샤프 공장 인수 계약 체결',
+                  'source_body': '르네사스와 샤프는 가메야마 제2공장 인수 계약을 체결하지 않았다고 밝혔다.'}
+        self.assertFalse(materiality.source_event_identity(denied))
+        self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_approved_finance_budget_binds_agency_year_total_and_stage(self):
+        first = alert("재경부 내년 예산 39조…미래기금서 한국형 국부펀드에 5000억 출자",
+                      "재정경제부의 내년도 예산은 39조원으로 확정됐다. "
+                      "2027년도 재정경제부 소관 예산은 국회 본회의에서 의결됐다. "
+                      "5000억원을 한국형 국부펀드에 출자한다. 공급망안정화 프로그램에 2000억원을 출자한다. "
+                      "한국수출입은행에 1500억원을 출자한다.")
+        second = alert("재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어",
+                       "내년 재정경제부 소관 예산과 기금운용계획이 39조원으로 확정됐다. "
+                       "2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다. "
+                       "5000억원은 전략형 국부펀드에 출자한다. 공급망안정화 프로그램에 2000억원을 출자한다. "
+                       "한국수출입은행에 1500억원을 출자한다.")
+        for item in (first, second):
+            item['published'] = '2026-12-04T10:00+09:00'
+        event = materiality.source_event_identity(first)
+        self.assertTrue(event.startswith('source_event:v2:agency_approved_budget:'), event)
+        self.assertEqual(event, materiality.source_event_identity(second))
+        for old, new in (('39조원', '40조원'), ('2027년도', '2028년도'),
+                         ('5000억원', '6000억원'), ('2000억원', '3000억원'), ('1500억원', '2500억원')):
+            changed = {**second, 'source_body': second['source_body'].replace(old, new)}
+            self.assertNotEqual(event, materiality.source_event_identity(changed), old)
+        current = {**second, 'source_body': second['source_body'].replace('39조원', '40조원')}
+        old_first = {**current, 'source_body': '2026년도 재정경제부 예산은 39조원으로 확정됐다. ' + current['source_body']}
+        self.assertEqual(materiality.source_event_identity(current), materiality.source_event_identity(old_first))
+        self.assertNotEqual(event, materiality.source_event_identity(old_first))
+        changed = {**second, 'source_title': '재경부 2027년도 예산 변경 의결'}
+        self.assertNotEqual(event, materiality.source_event_identity(changed))
+        self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
+
+
 class MaterialityChecks(unittest.TestCase):
     def test_seasonal_product_ad_with_old_sales_is_not_current_results(self):
         title = "크리스마스 한 달 전부터 불티…GS25, 케이크·와인 연말 특수"

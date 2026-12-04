@@ -1156,6 +1156,46 @@
       "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
       "run_id": 46822886837,
       "message_id": 5004
+    },
+    {
+      "source_title": "日 샤프 TV 공장, AI 반도체 생산기지 된다",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=02299286645675240",
+      "source_published_kst": "2026-12-04T10:07+09:00",
+      "source_body_sha256": "8d96818b6b82af6c656c9bcd65f7d980702c431ad584a8bcde66e1b9319322a5",
+      "source_body_digest": "641e2f02db71028c9698d988dcc5db0c510efb2341b6ed2a8ffdee14c2ca332d",
+      "source_event_identity": "source_event:v2:factory_acquisition_plan:ee8678d89bbf383524804d974b96f65576b9f8b1da2e970441ffd6b44458828b",
+      "run_id": 47248232968,
+      "message_id": 5114
+    },
+    {
+      "source_title": "재경부 내년 예산 39조…미래기금서 한국형 국부펀드에 5000억 출자",
+      "link": "https://www.newsis.com/view/NISX20261204_0003895484",
+      "source_published_kst": "2026-12-04T10:00+09:00",
+      "source_body_sha256": "a5f6d69553c1f39ac827043e9aeb4497616d0cb0e5a29ca308bf760f16aeb3e5",
+      "source_body_digest": "dae3d12b895e94b78b923ae8cd1d8d0783d8434a09dd40fc0775de2ab7e779ef",
+      "source_event_identity": "source_event:v2:agency_approved_budget:d42d6244e1176af99f8327d43a453e89136e67bf1552ffb9f65d1592dccbb805",
+      "run_id": 47248232968,
+      "message_id": 5114
+    },
+    {
+      "source_title": "日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환",
+      "link": "https://www.news1.kr/world/northeast-asia/6375993",
+      "source_published_kst": "2026-12-04T09:56+09:00",
+      "source_body_sha256": "d69a7cb5badd52c69268118d40835294a829945137aff80154fb6d699c5ec823",
+      "source_body_digest": "1e00110d9fab460d75b4e08e346748ed1e1b8095e7cd9d757ebf293822ef5fc1",
+      "source_event_identity": "source_event:v2:factory_acquisition_plan:ee8678d89bbf383524804d974b96f65576b9f8b1da2e970441ffd6b44458828b",
+      "run_id": 47251940069,
+      "message_id": 5116
+    },
+    {
+      "source_title": "재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=02266486645675240",
+      "source_published_kst": "2026-12-04T10:00+09:00",
+      "source_body_sha256": "99e6b5d65bdc74984e8accf7f8af490854c228410d2ce1d72b0aaa17c994ca51",
+      "source_body_digest": "59225d068be6b4d0c106dc8b43604c71d8bfd538608405ae103edf3b54d0f149",
+      "source_event_identity": "source_event:v2:agency_approved_budget:d42d6244e1176af99f8327d43a453e89136e67bf1552ffb9f65d1592dccbb805",
+      "run_id": 47251940069,
+      "message_id": 5116
     }
   ]
 }
