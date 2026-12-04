@@ -507,6 +507,126 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_bok_nps_swap_core_preserves_limit_and_proposal_stage(self):
+        title = "한은·국민연금, 650억 달러 외환스와프 연장 추진…'환율 안전판' 유지"
+        body = ("외환당국이 올해 말 만료되는 국민연금과의 650억 달러 한도 외환스와프 계약 연장을 추진한다.\n"
+                "4일 관계부처에 따르면 한은과 국민연금은 외환스와프 연장 방향으로 관계기관 협의를 진행하고 있다.\n"
+                "국민연금은 달러·원 환율이 지난해 말보다 5.33% 하락했다고 밝혔다.")
+        item = {**alert(title, body), "telegram_core_fact": "국민연금은 달러·원 환율이 지난해 말보다 5.33% 하락했다고 밝혔다."}
+        core = radar.verified_alert_core(item, title)
+        for term in ("650억 달러", "한도", "연장", "추진"):
+            self.assertIn(term, core)
+        self.assertNotIn("합의했다", core)
+        self.assertEqual(radar.source_core_fact_errors({**item, "telegram_core_fact": core}), [])
+        self.assertIn("event_specific_market_fact_missing_or_mismatched",
+                      radar.source_core_fact_errors({**item, "telegram_core_fact": core.replace("650억", "700억")}))
+        conversion = radar.build_alert_fx_conversion({**item, "telegram_core_fact": core}, {}, NOW)
+        converted = radar.apply_krw_conversions(core, conversion)
+        self.assertIn("원화 환산 확인 불가", converted)
+        self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {converted}\n- 출처: 원문 뉴스보기"), [])
+        self.assertFalse(radar.bok_nps_fx_swap_extension_core(title.replace("추진", "확정"), body))
+        self.assertFalse(radar.bok_nps_fx_swap_extension_core(title.replace("650억", "700억"), body))
+        self.assertFalse(radar.bok_nps_fx_swap_extension_core(title, body.replace("650억", "1650억")))
+
+    def test_local_investment_appeal_does_not_become_new_project(self):
+        title = '민형배 시장 "기업에 특혜 주저말라"…투자 유치 연일 강조'
+        body = ("민형배 전남광주통합특별시장이 기업투자 유치 적극행정을 연일 강조하고 있다.\n"
+                "4일 시에 따르면 민 시장은 지난 2일 회의에서 기업 투자 지원을 공직사회에 주문했다.\n"
+                "앞서 삼성전자와 SK하이닉스의 800조원대 호남 반도체 클러스터 협약이 체결됐다.")
+        item = {**alert(title, body), "link": "https://www.newsis.com/view/NISX20261204_0003895839"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "local_official_investment_appeal_without_new_commitment")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        actual_title = "광주시, 반도체 공장 3조원 투자 협약 체결"
+        actual_body = "광주시는 반도체 업체와 3조원 규모 공장 투자 협약을 체결했다."
+        self.assertEqual(materiality.assess(actual_title, actual_body)["disposition"], "keep")
+
+    def test_ess_expansion_core_prefers_current_shipment_over_old_contract(self):
+        title = '삼성SDI, 韓美 ESS 배터리 확장 시동…"중장기 성장 기반 강화 지속"'
+        body = ("4일 업계에 따르면 삼성SDI는 미국에서 ESS 솔루션인 삼성 배터리 박스(SBB) 2.0을 출하하고 "
+                "ESS 배터리 공급을 본격화하고 있다.\n"
+                "삼성SDI는 미국 인디애나주에 있는 합작 공장 스타플러스에너지에서 LFP 배터리를 장착한 SBB 2.0을 생산하고 있다.\n"
+                "아울러 삼성SDI는 미국 현지에서 최초로 단독 운영하는 배터리 공장 구축에도 나선 상태다.\n"
+                "삼성SDI는 지난해 말 미국에서 2조원을 상회하는 ESS 배터리 공급 계약을 따냈다.\n"
+                "삼성SDI는 지난달 2조원 안팎으로 추산되는 국내 ESS 중앙계약시장에서 전체 물량의 63%를 수주했다.")
+        item = {**alert(title, body), "telegram_core_fact": "삼성SDI는 지난해 말 미국에서 2조원을 상회하는 ESS 배터리 공급 계약을 따냈다."}
+        core = radar.verified_alert_core(item, title)
+        for term in ("SBB", "출하", "인디애나", "생산하고 있다"):
+            self.assertIn(term, core)
+        self.assertNotIn("지난해", core)
+        self.assertEqual(radar.source_core_fact_errors({**item, "telegram_core_fact": core}), [])
+        self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {core}\n- 출처: 원문 뉴스보기"), [])
+        self.assertFalse(radar.ess_operational_expansion_core(title, body.replace("하고 있다", "검토 중이다")))
+        self.assertFalse(radar.ess_operational_expansion_core(title.replace("확장 시동", "확장 검토"), body))
+
+    def test_association_event_does_not_count_as_new_funding(self):
+        title = "여벤협, 여성벤처 글로벌 스케일업 이끈다…'WVIS' 첫선"
+        body = ("한국여성벤처협회가 새로운 비즈니스 플랫폼을 선보였다. 기존 행사를 투자유치와 해외 판로 개척 중심으로 확대한다.\n"
+                "한국여성벤처협회는 3일 '여성벤처기업인의 날'을 개최했다. 국내외 투자자 400여명이 참석했다.\n"
+                "행사는 투자유치 데모데이, 글로벌 콘퍼런스와 수출상담회로 구성했다.")
+        item = {**alert(title, body), "link": "https://www.etnews.com/20261204000139"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "association_event_without_new_market_commitment")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        funded_title = "여벤협, 스타트업에 1000억원 신규 투자 유치 확정"
+        funded_body = body + " 이번 행사에서 스타트업은 1000억원 투자 유치를 확정했다."
+        self.assertEqual(materiality.assess(funded_title, funded_body)["disposition"], "keep")
+        announced = body + " 이번 행사에서 벤처기업은 1000억원 투자 계약을 체결했다."
+        self.assertNotEqual(materiality.assess(title, announced)["reason"],
+                            "association_event_without_new_market_commitment")
+
+    def test_nand_contract_core_preserves_company_year_and_committed_share(self):
+        title = "AI 수요에 낸드 시장 재편…27·28년 생산 물량 절반 이상 장기계약"
+        body = ("주요 낸드플래시 공급업체 상당수가 2027년과 2028년 생산 물량의 절반 이상을 장기계약으로 확보했다.\n"
+                "시장조사업체 카운터포인트리서치가 장기 공급 계약 공시 현황을 분석한 결과 "
+                "SK하이닉스(000660)는 14개 주요 고객사와 맺은 장기계약이 2027년과 2028년 생산 물량의 "
+                "최소 50%를 차지한다고 4일 밝혔다.\n"
+                "글로벌 낸드 비트 출하량은 전 분기 대비 6% 증가했다.")
+        item = {**alert(title, body), "telegram_core_fact": "글로벌 낸드 비트 출하량은 전 분기 대비 6% 증가했다."}
+        core = radar.verified_alert_core(item, title)
+        for term in ("카운터포인트리서치", "SK하이닉스", "14개", "2027년", "2028년", "50%"):
+            self.assertIn(term, core)
+        self.assertEqual(radar.source_core_fact_errors({**item, "telegram_core_fact": core}), [])
+        self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {core}\n- 출처: 원문 뉴스보기"), [])
+        altered = core.replace("50%", "60%")
+        self.assertIn("event_specific_market_fact_missing_or_mismatched",
+                      radar.source_core_fact_errors({**item, "telegram_core_fact": altered}))
+        no_verified_body = {**item, "body_verified": False}
+        self.assertNotIn("14개", radar.verified_alert_core(no_verified_body, title))
+        unrelated = "삼성전자, 반도체 가격 전망 발표"
+        self.assertFalse(radar.nand_supply_contract_core(unrelated, body))
+        wrong_years = body.replace("2027년과 2028년", "2025년과 2026년")
+        self.assertFalse(radar.nand_supply_contract_core(title, wrong_years))
+        self.assertFalse(radar.nand_supply_contract_core("낸드 2029년 생산 물량 장기계약", body))
+        self.assertFalse(radar.nand_supply_contract_core("낸드 2027·2029년 생산 물량 장기계약", body))
+
+    def test_temporary_popup_with_old_store_sales_is_not_issuer_results(self):
+        title = "시몬스, 신세계百 강남점에 팝업…최상위 매트리스 선보인다"
+        body = ("시몬스는 신세계백화점 강남점에 '뷰티레스트 팝업스토어'를 열었다고 4일 밝혔다. "
+                "팝업스토어는 오는 17일까지 운영한다.\n"
+                "신세계백화점 강남점은 지난해까지 3년 연속 매출 3조원을 달성한 점포다.\n"
+                "팝업스토어에서 제품 할인과 사은품을 제공한다.")
+        item = {**alert(title, body), "link": "https://www.etnews.com/20261204000116"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "temporary_popup_promotion_without_company_results")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+
+        significant = (
+            ("삼성전자, 3분기 영업이익 발표하고 팝업스토어 연다",
+             "삼성전자는 3분기 영업이익 3조원을 발표했다. 팝업스토어에서 제품을 선보인다."),
+            ("브랜드, 팝업스토어 열어…전사 분기 매출 증가",
+             "브랜드가 팝업스토어를 열어 제품을 선보인다. 전사 분기 매출이 20% 증가했다."),
+            ("기업, 5000억원 투자 유치…팝업스토어 연다",
+             "기업이 5000억원을 투자 유치했다. 팝업스토어에서 제품 할인 행사를 연다."),
+        )
+        for headline, source in significant:
+            with self.subTest(headline=headline):
+                audit = materiality.assess(headline, source)
+                self.assertEqual(audit["disposition"], "keep", audit)
+
     def test_seasonal_product_ad_with_old_sales_is_not_current_results(self):
         title = "크리스마스 한 달 전부터 불티…GS25, 케이크·와인 연말 특수"
         body = ("GS25가 지난해 상품별 연간 매출을 분석한 결과 12월 케이크 매출은 월평균 대비 177.5% 높았다.\n"

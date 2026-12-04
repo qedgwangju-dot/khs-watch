@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 160
+VERSION = 161
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -7329,10 +7329,54 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and not re.search(r'분기\s*(?:매출|실적)|영업이익|공급\s*계약|수주|인수|합병|주주환원', title)):
         result.update(disposition="exclude", priority=0, reason="short_retail_promotion_without_company_results")
         return result
+    if (re.search(r'팝업(?:\s*스토어)?', title)
+            and re.search(r'열었|열어|선보|오픈|개설|운영|팝업', title)
+            and re.search(r'팝업(?:\s*스토어)?', body[:600])
+            and re.search(r'할인|사은품|프로모션|방문\s*고객|전시|선보|판매', body[:3500])
+            and not re.search(r'분기\s*(?:매출|실적)|영업이익|순이익|연결\s*매출|가이던스|공급\s*계약|'
+                              r'수주|인수|합병|주주환원|자사주|배당|리콜|규제|주가|투자\s*유치', title)
+            and not any(
+                re.search(r'(?:올해|금년|이번|이달|분기|반기|연결|전사)', row)
+                and re.search(r'(?:전사|연결|분기|반기|영업이익|순이익)', row)
+                and re.search(r'매출|실적|영업이익|순이익', row)
+                and re.search(r'\d', row)
+                for row in source_sentences(body[:1800])
+            )):
+        result.update(disposition="exclude", priority=0, reason="temporary_popup_promotion_without_company_results")
+        return result
     if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
             and re.search(r'개최|개막|참석|진행', title)
             and not re.search(r'수주|계약|실적|예산|금리|관세|제재|규제|승인|정책\s*(?:발표|변경)', title)):
         result.update(disposition="exclude", priority=0, reason="business_event_without_contract_shipment_result_or_market_data")
+        return result
+    if (re.search(r'협회|여벤협|벤처협', title)
+            and re.search(r'스케일업|지원|첫선|행사|플랫폼', title)
+            and re.search(r'행사|데모데이|콘퍼런스|컨퍼런스|상담회|시상식', body[:1800])
+            and re.search(r'개최|참석|론칭|브랜드|프로그램', body[:1800])
+            and not re.search(r'수주|계약|예산|금리|관세|제재|규제|법안|의결|실적|'
+                              r'투자\s*(?:유치|확정|결정)|출자\s*(?:확정|결정)', title)
+            and not any(
+                re.search(r'이번|올해|이날|신규|추가', row)
+                and re.search(r'투자|출자|예산|계약|수주', row)
+                and re.search(r'\d[\d,.]*\s*(?:조|억)\s*원', row)
+                and re.search(r'체결|확정|결정|배정|유치', row)
+                for row in source_sentences(body[:2200])
+            )):
+        result.update(disposition="exclude", priority=0, reason="association_event_without_new_market_commitment")
+        return result
+    if (re.search(r'[가-힣]{2,6}\s*(?:시장|군수|구청장|도지사)', title)
+            and re.search(r'투자\s*유치', title)
+            and re.search(r'강조|주문|촉구|당부', title)
+            and not re.search(r'\d[\d,.]*\s*(?:조|억)\s*원|수주|계약\s*체결|협약\s*체결|'
+                              r'예산\s*확정|조례\s*(?:제정|의결)|투자\s*확정', title)
+            and not any(
+                re.search(r'투자|수주|계약|협약|예산', row)
+                and re.search(r'\d[\d,.]*\s*(?:조|억)\s*원', row)
+                and re.search(r'확정|체결|의결|수주', row)
+                and not re.search(r'앞서|지난해|지난달|과거|이전', row)
+                for row in source_sentences(body)[:3]
+            )):
+        result.update(disposition="exclude", priority=0, reason="local_official_investment_appeal_without_new_commitment")
         return result
     if (re.search(r'스타트업|창업기업', title)
             and re.search(r'해외\s*(?:진출|시장)|해외진출', title)
