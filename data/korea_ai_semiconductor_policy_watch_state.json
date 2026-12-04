@@ -1,9 +1,15 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-03T22:44:55+09:00",
+  "last_checked_kst": "2026-12-04T17:30:17+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-03T22:44:55+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-04T17:30:17+09:00",
+  "last_successful_delivery_kst": "2026-12-04T17:30:24+09:00",
+  "telegram_message_ids": [
+    626
+  ],
+  "telegram_bot_username": "khs88798879887988798879_bot",
+  "telegram_chat_identity_verified": true,
   "seen": {
     "2b31306619b190498e7f41c7": {
       "title": "[입찰공고] 2026년 AI반도체 지원사업 성과조사분석 및 우수사례 발굴 용역 - 정보통신산업진흥원(NIPA)",
@@ -704,12 +710,34 @@
       "category": "해외진출 지원",
       "first_seen_kst": "2026-12-03T22:44:55+09:00",
       "alerted": true
+    },
+    "147e3fa9386faf0227ffbaf5": {
+      "title": "온팜, AI 반도체 기반 스마트 양봉 해외 실증…뉴질랜드 세미나 참여 - 세계일보",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1vdTZ2Smd5VGg5U2NUVTBMS1FXZmdMd1JYM1VIMmpyV1llVV9sdHM5NHlPUUNVQXk1bU1zNGl0UDM0SEhUMEdoWU1VNy1JM3hud1lFNTd30gFUQVVfeXFMUEtSQlRuOFhlSkVhejVyc1RhclB2ZS1IVzNtcURVX3YzZHFFTndIZDhJa2luUDJwSGF0WjhBRWV2Qy1tOFNEeG1UdE5VelpDckQ1VnRB?oc=5",
+      "event_signature": "국산AI반도체산업|해외 실증|해외실증",
+      "stage": 4,
+      "category": "해외 실증",
+      "first_seen_kst": "2026-12-04T17:30:17+09:00",
+      "suppressed_duplicate": "same_title"
+    },
+    "b1299587f9f792b5c3bbc1ab": {
+      "title": "전남광주 AI반도체 검증센터 개소…국산 반도체 해외 진출 지원 - 연합뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5Ub21vMnVJTWtFTWF1RDdNZ2ZrYzNzTURCR2g3MEZVSGVYT0oyV2ZtLUx0eE9ITHFiOG5tYUExNTVXNjd6R3hsalBSSXNXV1FmTk5taTFrSUtUcEXSAWBBVV95cUxPY1lLcEJhRHFhNjZjLXhuRUpCRTlSb0UxUE1MX241THUyVDdrand6aVRRSHM3dU9MZ0V3aXVUQzh1QXFoSHMydWtMOW9zeDhFMXFvRThUTXlTSlREUVFucG8?oc=5",
+      "event_signature": "국산AI반도체산업|해외진출 지원|일반",
+      "stage": 3,
+      "category": "해외진출 지원",
+      "first_seen_kst": "2026-12-04T17:30:17+09:00",
+      "suppressed_duplicate": "same_title"
+    },
+    "64833dcf04adae7d12caf221": {
+      "title": "’23년 고성능 컴퓨팅 지원 국산 AI 반도체 활용 사업 (AI 반도체 트랙) 선정자 명단 - 정보통신산업진흥원",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNSGtZNkNvdUlyU1kwVmNyem9vbU9URS1kU2dabjJDbXh6NW0wQXM4S1hkRU1EMDFyWGlPQTUxaGJqVXFBSVlUUlhMTXJ2WWl3MVE1N3RZWVVPQlBQekVqQ016VEpuM1BSOHM2T2VwTWVhMW1UWE1ycGJqdUhVRFJIekVPekFZYzdPcEFOUXo3VjN4TVpSOU03bm5aTi1GTWEzOHJoWUJNREhYblhoa09XMXN0Q3NVNXBzTGhZSkVXczdKbTQ?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNSGtZNkNvdUlyU1kwVmNyem9vbU9URS1kU2dabjJDbXh6NW0wQXM4S1hkRU1EMDFyWGlPQTUxaGJqVXFBSVlUUlhMTXJ2WWl3MVE1N3RZWVVPQlBQekVqQ016VEpuM1BSOHM2T2VwTWVhMW1UWE1ycGJqdUhVRFJIekVPekFZYzdPcEFOUXo3VjN4TVpSOU03bm5aTi1GTWEzOHJoWUJNREhYblhoa09XMXN0Q3NVNXBzTGhZSkVXczdKbTQ?oc=5",
+      "event_signature": "국산AI반도체산업|조달·선정·협약|지원사업",
+      "stage": 4,
+      "category": "조달·선정·협약",
+      "first_seen_kst": "2026-12-04T17:30:17+09:00",
+      "alerted": true
     }
-  },
-  "last_successful_delivery_kst": "2026-12-03T22:45:03+09:00",
-  "telegram_message_ids": [
-    620
-  ],
-  "telegram_bot_username": "khs88798879887988798879_bot",
-  "telegram_chat_identity_verified": true
+  }
 }
