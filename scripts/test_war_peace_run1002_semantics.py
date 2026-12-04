@@ -62,9 +62,13 @@ class Run1002Semantics(unittest.TestCase):
         self.assertNotIn(' · 확전 · ', block)
 
     def test_named_peace_proposal_and_selected_ids_preserved(self):
-        _, evidence = self.project()
+        text, evidence = self.project()
         row = next(r for r in evidence['articles'] if r['id'] == '8689c81e653f4373945f')
         self.assertEqual(row['classification_color'], 'green')
+        block = next(b for b in text.split('\n\n') if '이슬라마바드 회담' in b)
+        self.assertIn('미국·이란·파키스탄 · 회담 제안', block)
+        self.assertNotIn(' · 외교 접촉 보도 · ', block)
+        self.assertEqual(stage.non_military_kind(row), 'diplomatic_plan')
         self.assertEqual([r['id'] for r in evidence['articles'] if r.get('rendered')],
                          [r['id'] for r in self.saved['articles'] if r.get('rendered')])
 
@@ -78,6 +82,12 @@ class Run1002Semantics(unittest.TestCase):
             title + '; ceasefire deal signed'))
         self.assertFalse(stage._negotiation_stalling_allegation(
             title + '; Russia launched a missile strike'))
+        proposal = next(r for r in self.saved['articles'] if r['id'] == '8689c81e653f4373945f')
+        self.assertTrue(stage._pakistan_islamabad_talks_proposal(stage._headline(proposal)))
+        self.assertFalse(stage._pakistan_islamabad_talks_proposal(
+            stage._headline(proposal).replace('제안', '제안 부인')))
+        self.assertFalse(stage._pakistan_islamabad_talks_proposal(
+            stage._headline(proposal) + ' · 미사일 공격 감행'))
         estonia = next(r for r in self.saved['articles'] if r['id'] == '6e85e67addfda830d9f2')
         self.assertTrue(presentation._conditional_estonian_blockade_reference(stage, estonia))
         self.assertFalse(presentation._conditional_estonian_blockade_reference(
@@ -118,6 +128,7 @@ class Run1002Semantics(unittest.TestCase):
         self.assertIn('프랑스·영국·러시아 · 협상 지연 주장·비판', result)
         self.assertIn('에스토니아·러시아 · 조건부 봉쇄 발언', result)
         self.assertIn('ECO 정상회의·육로 대안', result)
+        self.assertIn('미국·이란·파키스탄 · 회담 제안', result)
         self.assertEqual([r['id'] for r in projected['articles'] if r.get('rendered')],
                          [r['id'] for r in self.saved['articles'] if r.get('rendered')])
 

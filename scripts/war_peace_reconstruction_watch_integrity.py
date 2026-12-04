@@ -754,6 +754,18 @@ def _summit_proposal_headline(title):
                              r'\bsummit\b.{0,25}\b(?:proposal|under discussion|planned)\b', title))
 
 
+def _pakistan_islamabad_talks_proposal(title):
+    """A mediator's offer is a proposal, not evidence that talks occurred."""
+    title = title.lower()
+    return bool(re.search(r'파키스탄\s*총리', title)
+                and re.search(r'(?:미국|美).{0,5}이란', title)
+                and re.search(r'이슬라마바드\s*회담', title)
+                and re.search(r'회담.{0,12}제안', title)
+                and not re.search(r'제안.{0,8}(?:부인|거부|철회|취소|하지\s*않)', title)
+                and not _military_actions(title)
+                and not _report_with_completed_action(title))
+
+
 def _summit_possibility_reaction(title):
     return bool(re.search(r'(?:\d+\s*자\s*)?(?:정상\s*)?회담.{0,35}가능성.{0,20}반응', title))
 
@@ -888,6 +900,8 @@ def _primary_topic(row):
     kind = non_military_kind(row)
     if _negotiation_stalling_allegation(title):
         return '프랑스·영국·러시아 · 협상 지연 주장·비판'
+    if _pakistan_islamabad_talks_proposal(title):
+        return '미국·이란·파키스탄 · 회담 제안'
     if (not row.get('body_verified')
             and re.search(r'사우디(?:아라비아)?\s*(?:국영\s*)?정유(?:시설|소)|\bsaudi\s+refiner\w*\b', title)
             and re.search(r'피격|공격|\b(?:attacked|struck|hit)\b', title)
@@ -1973,6 +1987,8 @@ def non_military_kind(row):
     title = html.unescape(str(row.get('title_original') or row.get('title') or row.get('title_ko') or '')).lower()
     if _negotiation_stalling_allegation(title):
         return 'diplomatic_position'
+    if _pakistan_islamabad_talks_proposal(title):
+        return 'diplomatic_plan'
     if _oil_price_reaction_only_headline(title):
         return 'oil_market'
     if not row.get('body_verified') and _pending_iran_war_decision_outlook(title):
@@ -2122,6 +2138,8 @@ def _headline_event_label(row, kind):
     title = _headline(row)
     if _negotiation_stalling_allegation(title):
         return '협상 지연 주장·비판'
+    if _pakistan_islamabad_talks_proposal(title):
+        return '회담 제안'
     if kind == 'military_position' and _low_reattack_statement(title):
         return '공격 재개 가능성 낮다는 발언'
     if _no_war_no_peace_stalemate_statement(title):

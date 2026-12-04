@@ -677,6 +677,12 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
                 block = [line.replace(' · 외교 접촉 보도 · ', ' · 협상 지연 주장·비판 · ')
                          for line in block]
+            elif stage._pakistan_islamabad_talks_proposal(title):
+                label = '미국·이란·파키스탄 · 회담 제안'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 회담 제안 · ')
+                         for line in block]
             elif estonian_blockade:
                 label = '에스토니아·러시아 · 조건부 봉쇄 발언'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
