@@ -369,6 +369,22 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_venture_anniversary_cumulative_totals_are_not_new_investment(self):
+        title = "산업은행, 넥스트라운드 10주년…1106개 기업에 12조5000억원 투자 유치"
+        body = ("한국산업은행은 벤처투자 플랫폼 출범 10주년을 맞아 그간의 성과를 공유했다.\n"
+                "올해 11월 말 기준 총 935회 라운드를 개최해 3581개 기업에 설명회 기회를 제공했다.\n"
+                "이 가운데 1106개사가 약 12조5000억원 규모의 투자를 유치했다.\n"
+                "출범 이후 다양한 행사를 개최해 벤처투자를 뒷받침했다.")
+        item = {**alert(title, body), "link": "https://www.etnews.com/20261204000019"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "anniversary_cumulative_venture_totals_without_new_commitment")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        announced_title = "산업은행 10주년 행사서 1조원 신규 펀드 출자 확정"
+        announced_body = body + "\n산업은행은 이번 신규 펀드에 1조원 출자를 확정했다고 발표했다."
+        actual = materiality.assess(announced_title, announced_body)
+        self.assertEqual(actual["disposition"], "keep", actual)
+
     def test_retail_category_sales_are_not_company_earnings(self):
         copies = (
             ("편의점도 '웰니스'…CU, 그릭요거트 브랜드 내놨다",
