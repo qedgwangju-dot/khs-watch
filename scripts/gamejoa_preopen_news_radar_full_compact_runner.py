@@ -3277,8 +3277,11 @@ def fss_sector_revision_core(title: str, body: str, published: str) -> str:
     release = next((row for row in rows if re.search(r'금융감독원|금감원', row)
                     and re.search(r'증권사\s*\(?\s*\d+\s*(?:개사|곳)|(?<!\d)\d+\s*개\s*증권사', row)
                     and re.search(r'(?:당기)?순이익', row)), '')
-    revision = next((row for row in rows if market_materiality.SECTOR_RESULTS_REVISION.search(row)
-                     and not re.search(r'아니|않|없|예정|전망|가능성|계획|검토|추진', row)), '')
+    revision = market_materiality.sector_results_revision_row(
+        market_materiality.source_reported_body(body), release,
+    )
+    if revision and re.search(r'아니|않|없|예정|전망|가능성|계획|검토|추진', revision):
+        revision = ''
     if not release or not revision:
         return ''
     fact = normalized_article_sentence(release)

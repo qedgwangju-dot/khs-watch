@@ -5055,6 +5055,14 @@ class DeliveredContextRegressions(unittest.TestCase):
             unrelated = {**inverted, 'source_body': inverted_body +
                          ' 이번 실적 발표 이후 자본 규정이 최종 확정됐다.'}
             self.assertEqual(key, materiality.source_event_identity(unrelated))
+            historical = {**inverted, 'source_body': inverted_body +
+                          ' 지난해 통계는 최종 확정된 수치다.'}
+            self.assertEqual(key, materiality.source_event_identity(historical))
+            unbound = {**inverted, 'source_body': inverted_body + ' 통계는 최종 확정된 수치다.'}
+            self.assertEqual('', materiality.source_event_identity(unbound))
+            inline_final = {**inverted, 'source_body': inverted_body.replace('영업실적', '영업실적(확정)')}
+            self.assertTrue(materiality.source_event_identity(inline_final).startswith(
+                'source_event:v2:sector_final_earnings:'))
             pending = {**inverted, 'source_body': inverted_body + ' 이번 통계는 아직 최종 확정되지 않았다.'}
             self.assertFalse(materiality.source_event_identity(pending).startswith(
                 'source_event:v2:sector_final_earnings:'))
