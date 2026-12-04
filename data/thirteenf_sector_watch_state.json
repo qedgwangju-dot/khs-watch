@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-04T05:57:11.310271+00:00",
+  "updated_at": "2026-12-04T05:57:14.118553+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -622,13 +622,36 @@
         "status": "legacy_no_replay"
       }
     },
-    "receipts": {},
+    "receipts": {
+      "Duquesne Family Office|0001536411|2026-09-30|51f277d064e75948e13a1e2d|1": {
+        "message_id": 173,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:57:14.118381+00:00",
+        "pages": 2,
+        "audit": {
+          "rows": 102,
+          "classified": 92,
+          "unclassified": 10,
+          "changes": 87,
+          "ambiguities": 3,
+          "groups": 30,
+          "up": 32,
+          "down": 55,
+          "options": [
+            9,
+            5
+          ],
+          "other": [
+            1,
+            1
+          ],
+          "sic_matches": 10,
+          "sic_errors": 0
+        }
+      }
+    },
     "attempts": {
       "Duquesne Family Office": "2026-12-04T05:57:05.653055+00:00"
     }
-  },
-  "pending_13f_industry_overview": {
-    "key": "Duquesne Family Office|0001536411|2026-09-30|51f277d064e75948e13a1e2d|1",
-    "reserved_at": "2026-12-04T05:57:11.310193+00:00"
   }
 }
