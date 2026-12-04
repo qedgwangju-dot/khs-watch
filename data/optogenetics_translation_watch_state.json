@@ -15,7 +15,7 @@
     "maplight|nobel-optogenetics-bridge",
     "maplight|portfolio|discovery-paused"
   ],
-  "last_checked_kst": "2026-12-04T16:31:35+09:00",
+  "last_checked_kst": "2026-12-05T01:11:29+09:00",
   "nobel_2026_verified": true,
   "seen_event_keys": [
     "df1f5afb17ff2ad207978729",
@@ -26,15 +26,15 @@
     "89edfd25162fb70a90bc15ef",
     "3b9006d3c6cdc45c8b4799ae",
     "a168e38fecc4618002c9078e",
-    "3de48d588d966736624346ad",
     "00ed4a9deda349c6d10d12e3",
-    "c5b07942c2f87f613c2d6534",
-    "c86d41ca8fb34c35eec7ea49",
+    "7068d58d13d508a32621ac78",
+    "3de48d588d966736624346ad",
     "8866680814947b6d915472c7",
-    "f9150ec8a2689f8d887bf8b4",
-    "518319b133f8374c9c1ae187",
+    "c5b07942c2f87f613c2d6534",
     "c5a24b19156b204bb494d543",
-    "7068d58d13d508a32621ac78"
+    "518319b133f8374c9c1ae187",
+    "f9150ec8a2689f8d887bf8b4",
+    "c86d41ca8fb34c35eec7ea49"
   ],
   "trial_snapshots": {
     "NCT06460844": {
@@ -197,14 +197,7 @@
       "locations": 0
     }
   },
-  "rv001_registry_snapshot": {
-    "trial_id": "jRCT2033240611",
-    "company": "Restore Vision",
-    "program": "RV-001",
-    "status": "Recruiting",
-    "target_sample_size": 45,
-    "last_modified": "June. 05, 2026"
-  },
+  "rv001_registry_snapshot": {},
   "maplight_trial_snapshots": {
     "NCT07038876": {
       "brief_title": "A Study to Assess the Efficacy and Safety of ML-007C-MA for the Treatment of Inpatient Adults With Schizophrenia",
@@ -306,7 +299,8 @@
   "cns_trial_ids": [],
   "relevant_press_events": 8,
   "source_errors": [
-    "GenSight Biologics: HTTPError"
+    "GenSight Biologics: HTTPError",
+    "jRCT RV-001: HTTPError"
   ],
   "maplight_source_errors": [
     "MapLight 공식 RSS: MapLight RSS HTTP 403; official newsroom fallback: HTTPError status=403 retryable=false"
