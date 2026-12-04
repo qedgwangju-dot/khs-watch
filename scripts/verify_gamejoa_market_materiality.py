@@ -526,6 +526,7 @@ class MaterialityChecks(unittest.TestCase):
         self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {converted}\n- 출처: 원문 뉴스보기"), [])
         self.assertFalse(radar.bok_nps_fx_swap_extension_core(title.replace("추진", "확정"), body))
         self.assertFalse(radar.bok_nps_fx_swap_extension_core(title.replace("650억", "700억"), body))
+        self.assertFalse(radar.bok_nps_fx_swap_extension_core(title, body.replace("650억", "1650억")))
 
     def test_local_investment_appeal_does_not_become_new_project(self):
         title = '민형배 시장 "기업에 특혜 주저말라"…투자 유치 연일 강조'

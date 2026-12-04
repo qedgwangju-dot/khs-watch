@@ -14071,7 +14071,7 @@ def bok_nps_fx_swap_extension_core(title: str, body: str) -> str:
     for index, row in enumerate(rows):
         if (not re.search(r'국민연금', row) or not re.search(r'외환\s*스와프', row)
                 or not re.search(r'연장', row) or not re.search(r'올해|이달|만료', row)
-                or not re.search(rf'{re.escape(amount.group(1))}\s*억\s*달러', row)
+                or not re.search(rf'(?<![\d,.]){re.escape(amount.group(1))}(?![\d,.])\s*억\s*달러', row)
                 or re.search(r'지난해|작년|과거', row)):
             continue
         if pending and (not re.search(r'추진|검토|협의|논의', row) or re.search(r'확정|합의|체결', row)):
