@@ -8712,6 +8712,8 @@ class LiveQualityRegressionTests(unittest.TestCase):
         self.assertFalse(radar.source_bound_mou_or_bond_core(title, body.replace('2000억원', '1000억원')))
         self.assertFalse(radar.source_bound_mou_or_bond_core(title.replace('다우기술', '다른회사'), body))
         self.assertFalse(radar.source_bound_mou_or_bond_core(title, '다우기술은 회사채 2000억원 발행을 검토 중이다.'))
+        convertible = '다우기술, 2000억원 전환사채 발행 추진'
+        self.assertFalse(radar.source_bound_mou_or_bond_core(convertible, body))
 
     def test_seasonal_promotion_does_not_reuse_last_year_sales(self):
         title = "연말 케이크 시장 공략"

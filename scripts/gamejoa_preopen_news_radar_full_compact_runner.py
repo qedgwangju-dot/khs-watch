@@ -14078,6 +14078,8 @@ def source_bound_mou_or_bond_core(title: str, body: str) -> str:
                            and not re.search(r'지난해|과거|이전에는', item)), '')
             return ' '.join([row] + ([follow] if follow else []))
     if re.search(r'회사채|사채|조달|발행', title):
+        if re.search(r'전환\s*(?:사채|선순위\s*채권)|교환사채|신주인수권|convertible|warrant', title, re.I):
+            return ''
         amount = re.search(r'(\d[\d,.]*\s*(?:조\s*\d[\d,.]*\s*억|조|억))\s*원?', title)
         target = market_materiality.korean_amount_value(amount.group(1)) if amount else ''
         def same_amount(row: str) -> bool:
@@ -14116,9 +14118,6 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
-            source_bound_core = source_bound_mou_or_bond_core(source_title or title, body)
-            if source_bound_core and valid_source_fact(source_bound_core):
-                return source_bound_core
             review_core = strategic_alternatives_review_core(source_title or title, body, str(alert.get('published') or ''))
             if review_core and valid_source_fact(review_core):
                 return review_core
@@ -14159,6 +14158,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
                 event_core = fomc_minutes_guidance_core(source_title or title, body)
             if event_core and valid_source_fact(event_core):
                 return event_core
+            source_bound_core = source_bound_mou_or_bond_core(source_title or title, body)
+            if source_bound_core and valid_source_fact(source_bound_core):
+                return source_bound_core
             observed_fact = source_headline_event_fact(
                 source_title or title, article_summary_body(body), str(alert.get("published") or ""),
             )
