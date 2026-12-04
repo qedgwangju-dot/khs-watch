@@ -2,9 +2,9 @@
   "version": 2,
   "sources": {
     "employment": {
-      "fingerprint": "ad0e7820b442be513cbfad9778b3b7c02472ea7187f7e41e5ea0950ec2142263",
+      "fingerprint": "bb0d34d713131dc71cca4795e4615ae38258a3dbf98a490f77e883a493dc27e5",
       "url": "https://www.bls.gov/news.release/empsit.htm",
-      "key": "2026-10"
+      "key": "2026-11"
     },
     "cpi": {
       "fingerprint": "b2a48986ec231878a554ad3bd176f39449836cc9f1b94503de9cea5888995282",
@@ -22,10 +22,8 @@
       "key": "October 28, 2026"
     }
   },
-  "last_errors": [
-    "BLS: BLS employment series have no common month"
-  ],
-  "updated_at_utc": "2026-12-04T13:28:56.520977+00:00",
+  "last_errors": [],
+  "updated_at_utc": "2026-12-04T13:50:19.627302+00:00",
   "fomc_korean_translation_v1": {
     "sent": true,
     "key": "September 16, 2026",

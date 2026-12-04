@@ -20,9 +20,9 @@
     "core_3m_ann": 3.6257459295793826,
     "core_6m_ann": 2.9849689313400374,
     "core_yoy": 3.26111744583808,
-    "employment_soft": false,
-    "payroll_change_k": 165.0,
-    "unemployment_rate": 4.1,
+    "employment_soft": true,
+    "payroll_change_k": -6.0,
+    "unemployment_rate": 4.0,
     "h8": "중립",
     "sloos": "혼합/중립",
     "real_pce_3m_ann": 2.858929814962252,
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-04T13:30:00.542527+00:00",
+    "date": "2026-12-04T13:50:39.377158+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
-  "updated_at_utc": "2026-12-04T13:30:01.523273+00:00"
+  "updated_at_utc": "2026-12-04T13:50:39.917905+00:00"
 }
