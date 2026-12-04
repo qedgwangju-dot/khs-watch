@@ -69,7 +69,7 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-04T03:51:54+09:00",
+  "updated_at_kst": "2026-12-04T18:59:21+09:00",
   "last_scan_count": 10,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
@@ -132,9 +132,10 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 1,
+  "last_held_count": 2,
   "seen_fingerprints": [
     "092be2866c450395e97131af",
+    "09ae15a4141564d7e77fe561",
     "0ca01a219f648e5263ef4714",
     "0d663df29e83195c102df2a8",
     "0dc994cc42aaf27654d7dabc",
@@ -142,6 +143,7 @@
     "1a3e5915b65cf2f57776be9e",
     "1b35cc1527b35d85bfb16c74",
     "1cddcc712dc043d0fc9895cd",
+    "1fde2126384cdbfef209e26c",
     "29a0ad5be1d0bdb75add8470",
     "2ae1e9765b7f711072162d1c",
     "2b04eb17a0ebb0a08a2d3235",
@@ -182,6 +184,7 @@
     "6c59517c78954937ad7fb5b1",
     "6cb3f9fee458cbd5414c2744",
     "6d319ecb56e1812ffb012ec4",
+    "6ee757a9e60748c00ab3069f",
     "6f7d4edee62f9cb2d4432ccf",
     "72e51f5d7b884367520ec10d",
     "744b1db44fda2b073d1c2eed",
@@ -202,6 +205,7 @@
     "9d615c5dd067e826d3a2f841",
     "9dd6dbc9983414c2eb4cbf84",
     "a31b261f810d6bd94f329713",
+    "a3f13c66e20ec4df9974a78c",
     "a5c6512b8705aa4e7464c59a",
     "a927f029dff3f48035b9afd5",
     "ab4bbf5bf49f2f1ddd6aba5b",
@@ -249,10 +253,16 @@
   ],
   "last_held": [
     {
-      "event_key": "taiwan|diversification|TSMC|arizona",
-      "source": "Broadband Breakfast",
+      "event_key": "japan|capacity|Tokyo Electron|core",
+      "source": "BigGo Finance",
       "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-04T03:04:04+09:00"
+      "published_kst": "2026-12-04T17:26:00+09:00"
+    },
+    {
+      "event_key": "taiwan|diversification|TSMC|arizona",
+      "source": "ABC15 Arizona",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-04T17:14:19+09:00"
     }
   ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
