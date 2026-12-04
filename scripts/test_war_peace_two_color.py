@@ -59,6 +59,34 @@ class TwoColorTests(unittest.TestCase):
         self.presenter.verify_alert()
         return original, self.watch.ALERT.read_text(encoding='utf-8'), json.loads(self.watch.AUDIT.read_text(encoding='utf-8'))
 
+    def test_actual_999_civilian_livelihood_is_not_diplomatic_progress(self):
+        fixture = json.loads((Path(__file__).parent / 'test_fixtures/war_civilian_livelihood_run999.json').read_text(encoding='utf-8'))
+        proof, snapshot = fixture['semantic_proof'], fixture['semantic_snapshot']
+        semantic_bytes = base64.b64decode(snapshot['alert_utf8_base64'])
+        evidence_bytes = base64.b64decode(snapshot['evidence_utf8_base64'])
+        self.assertEqual(hashlib.sha256(semantic_bytes).hexdigest(), proof['alert_sha256'])
+        self.assertEqual(hashlib.sha256(evidence_bytes).hexdigest(), proof['evidence_sha256'])
+        semantic_evidence = json.loads(evidence_bytes)
+        shown, projected = presentation.project(stage, semantic_bytes.decode('utf-8'), semantic_evidence, proof, snapshot)
+        articles = {row['id']: row for row in projected['articles']}
+        livelihood = articles['7d8da1dbc7030d1a5751']
+        self.assertIsNone(livelihood['classification_color'])
+        self.assertEqual(livelihood['display_section'], 'context_reference')
+        self.assertIn('가자지구의 가족들에게 생명줄이 되어가는 메추라기 사육', shown)
+        self.assertIn('민간 생계', shown)
+        self.assertNotIn('🟢 <b>대화·협상·완화 관련:</b> 1건', shown)
+        self.assertEqual(articles['3f4c4df42f051a5e5d28']['classification_color'], 'red')
+        self.assertIn('🔴 <b>공격·타격·확전·압박 관련:</b> 1건', shown)
+        # The livelihood exception must not suppress a separate reported attack
+        # or a headline that explicitly reports resumption of peace talks.
+        for title, expected in (
+                ('Airstrike hits quail farming and the family lifeline in Gaza', 'red'),
+                ('Ukraine peace talks resume as quail farming lifeline returns', 'green')):
+            with self.subTest(title=title):
+                row = {'title_original': title, 'tags': ['재건'], 'body_verified': True}
+                self.assertEqual(presentation.direction(stage, row), expected)
+        self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
+
     def test_actual_977_capture_claim_translation_preserves_claimed_action(self):
         # Actual selected headline and incorrect Korean output from run #977.
         title = 'Russian strikes on Ukraine kill three as Moscow claims to capture village'
