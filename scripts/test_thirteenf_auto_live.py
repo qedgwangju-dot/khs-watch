@@ -81,6 +81,23 @@ def main():
     if len(pltr)!=1 or pltr[0]["shares"]!=80100 or pltr[0]["old_shares"]!=41710 or pltr[0]["old_period"]!="2024-12-31" or pltr[0]["absent_since"]!="2025-03-31" or pltr[0]["gap"]!=6:
         raise AssertionError(f"PLTR historical reentry not recovered from SEC: {pltr}")
     print(f"13F_HISTORY_LIVE_PASS coverage={sum(x is not None for x in series)}/{len(series)} all_facts={len(facts)} PLTR={pltr[0]['old_period']}:{pltr[0]['old_shares']} -> {pltr[0]['absent_since']}:absent -> {pltr[0]['shares']} telegram_sent=false")
+    # Actual source-based full sector arithmetic; no send in regression.
+    import thirteenf_industry_overview as industry
+    report=industry.collect("Duquesne Family Office",docs,q3,resolve=True)
+    groups=report["groups"]
+    for sector in ("메모리·저장장치","반도체·장비","금·귀금속","기업용 소프트웨어·AI","바이오·제약"):
+        if sector not in groups:
+            raise AssertionError("Missing industry "+sector)
+    mem=groups["메모리·저장장치"]
+    if not mem["up"] or not mem["down"] or not any("SEAGATE" in x["issuer"].upper() for x in mem["up"]) or not any("SANDISK" in x["issuer"].upper() for x in mem["down"]):
+        raise AssertionError("Storage mixed direction lost")
+    if sum(len(g["up"])+len(g["down"]) for g in groups.values())!=report["count"]:
+        raise AssertionError("Industry coverage accounting mismatch")
+    pages=industry.pages("Duquesne Family Office",q3,report,1334.87,"테스트 환율",entry.PORTFOLIO_OWNER_KR["Duquesne Family Office"],"검증")
+    for page in pages:
+        entry.format_13f_telegram_html(page)
+    print("13F_INDUSTRY_LIVE_PASS "+industry.audit(report))
+    print("13F_INDUSTRY_PREVIEW_BEGIN\\n"+"\\n---\\n".join(pages)+"\\n13F_INDUSTRY_PREVIEW_END")
     # Real Blackstone Q3 source and Q2 supplemental filings: no Telegram send.
     bx=w.recent_13f("0001393818")
     bx_q3=next((r for r in bx if r["accession"]=="0001193125-26-463513"),None)

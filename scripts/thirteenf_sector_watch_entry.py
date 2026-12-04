@@ -238,7 +238,7 @@ def format_13f_telegram_html(message):
             rendered.append(f'<a href="{escape(url,quote=True)}">{escape(label)}</a>')
             continue
         escaped=escape(line,quote=False)
-        if line.startswith(("[13F 핵심 변화 자동 추출]","[13F 정정공시]","[13D/G 지분신고]","[13F 보유이력 변화]")):
+        if line.startswith(("[13F 핵심 변화 자동 추출]","[13F 정정공시]","[13D/G 지분신고]","[13F 보유이력 변화]","[13F 전체 업종 방향]")):
             rendered.append("<b>"+escaped+"</b>")
         elif line.startswith(("■","▶")):
             if rendered and rendered[-1]!="":
@@ -271,7 +271,7 @@ _original_send_message = watch.send_message
 
 def send_13f_message(token,chat_id,message):
     # Keep unrelated context notices and established test routes unchanged.
-    if not message.startswith(("[13F 핵심 변화 자동 추출]","[13F 정정공시]","[13D/G 지분신고]","[13F 보유이력 변화]")):
+    if not message.startswith(("[13F 핵심 변화 자동 추출]","[13F 정정공시]","[13D/G 지분신고]","[13F 보유이력 변화]","[13F 전체 업종 방향]")):
         return _original_send_message(token,chat_id,message)
     html=format_13f_telegram_html(message)
     configured=str(chat_id).strip()
@@ -395,6 +395,9 @@ if __name__ == "__main__":
         # Historical positions, independently deduplicated from the quarterly digest.
         import thirteenf_history_watch
         thirteenf_history_watch.main(grouped, ensure_fx, PORTFOLIO_OWNER_KR)
+        # Full sector coverage, independently checkpointed; never replay the main digest.
+        import thirteenf_industry_overview
+        thirteenf_industry_overview.main(grouped, ensure_fx, PORTFOLIO_OWNER_KR)
         # Same workflow, distinct official beneficial-ownership lane.
         import thirteenf_ownership_watch
         thirteenf_ownership_watch.main()

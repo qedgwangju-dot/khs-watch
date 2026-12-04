@@ -339,6 +339,8 @@ def main():
     thirteenf_ownership_watch.self_test()
     import thirteenf_history_watch
     thirteenf_history_watch.self_test()
+    import thirteenf_industry_overview
+    thirteenf_industry_overview.self_test()
     print("13F sector position-ranking regression checks passed.")
 
 if __name__=="__main__":

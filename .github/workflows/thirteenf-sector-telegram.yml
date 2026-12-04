@@ -17,6 +17,7 @@ on:
       - "scripts/thirteenf_sector_watch.py"
       - "scripts/thirteenf_ownership_watch.py"
       - "scripts/thirteenf_history_watch.py"
+      - "scripts/thirteenf_industry_overview.py"
       - "scripts/thirteenf_sector_rank.py"
       - "scripts/test_thirteenf_sector_rank.py"
       - "scripts/test_thirteenf_auto_live.py"
