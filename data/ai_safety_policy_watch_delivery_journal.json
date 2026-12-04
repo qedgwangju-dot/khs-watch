@@ -15,6 +15,43 @@
       "expected_chunks": 1,
       "id": "47094990351:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-04T07:32:18.859155+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Cloudflare",
+          "key": "stage:qsec_company_Cloudflare:target_2027_20261203",
+          "title": "Cloudflare advances full post-quantum migration target from 2029 to 2027",
+          "url": "https://blog.cloudflare.com/project-quantum-leap/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "스위스 FINMA",
+          "key": "stage:qsec_finance_ch:finma_supervision_20261202",
+          "title": "FINMA Risk Monitor 2026 intensifies quantum-safe encryption supervision",
+          "url": "https://report.finma.ch/en/risk-monitor/2026/principal-risks/cyber-risk"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "영국 NCSC",
+          "key": "stage:qsec_uk:ncsc_urgent_advice_20261202",
+          "title": "NCSC advises urgent action on migration to post-quantum cryptography",
+          "url": "https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "글로벌 은행권·BCG",
+          "key": "stage:qsec_finance_cost:bcg_acceleration_20261203",
+          "title": "BCG estimates global bank post-quantum overhaul cost 12bn orderly vs 25bn accelerated",
+          "url": "https://wallstreetcn.com/articles/3787330"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47289640416:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
