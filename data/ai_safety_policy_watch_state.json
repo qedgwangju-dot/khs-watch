@@ -24,7 +24,9 @@
       "2026-11"
     ],
     "nvd_monthly_status": "cached_closed_months",
-    "official_page_skips": [],
+    "official_page_skips": [
+      "미 하원의장실 White House Accord 공식 발표: TimeoutError: The read operation timed out"
+    ],
     "quantum_dec_response_sources": {
       "qsec_au:asd_assessment_20261202": "source_access_limited",
       "qsec_company_Cloudflare:traffic_pqc_20261201": "previous_official_delivery_record",
@@ -51,7 +53,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 389,
+    "raw_items": 386,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -176,11 +178,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-04T07:38:10.667055+00:00",
+    "updated_at": "2026-12-04T08:02:41.067550+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-04T16:38:10+09:00",
+    "as_of_kst": "2026-12-04T17:02:41+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1788,11 +1790,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-04T16:38:10+09:00",
+  "updated_at_kst": "2026-12-04T17:02:41+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-04T07:39:36.810032+00:00",
+    "last_success_at": "2026-12-04T08:04:38.698920+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
