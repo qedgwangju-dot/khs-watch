@@ -382,14 +382,18 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
         state = {'seen': {}}
         radar.telegram.migrate_seen_verified_event_aliases(state)
         self.assertEqual(state['seen'], {})
+        same_core = '해당 사업은 인공지능 기반 시설 수요 확대에 대응하기 위한 계획으로 주요 생산 거점과 공급 능력에 영향을 줄 것으로 알려졌다.'
         for index, proof in enumerate(selected):
-            state['seen'][str(index)] = {
+            entry = {
                 'title': proof['source_title'], 'link': proof['link'],
                 'source_body_digest': proof['source_body_digest'],
-                'telegram_core_fact': '기업의 사업 계획이 관련 산업 수요 변화에 대응하기 위한 것으로 알려졌다.',
+                'telegram_core_fact': same_core,
                 'first_seen_kst': '2026-12-04T11:00:52+09:00',
                 'lanes': {'live': '2026-12-04T11:00:52+09:00'},
             }
+            state['seen'][str(index)] = entry
+            for key in radar.telegram.alert_seen_keys({'source_title': proof['source_title'], 'link': proof['link']}):
+                state['seen'][key] = entry
         radar.telegram.migrate_seen_verified_event_aliases(state)
         candidates = [
             alert('日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환',
@@ -418,7 +422,7 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
         for index, item in enumerate(candidates):
             old = selected[index]
             unchanged = {**item, 'source_title': old['source_title'], 'link': old['link'],
-                         'telegram_core_fact': '기업의 사업 계획이 관련 산업 수요 변화에 대응하기 위한 것으로 알려졌다.'}
+                         'telegram_core_fact': same_core}
             with patch.object(radar.telegram, 'load_seen_state', return_value=state):
                 fresh, skipped = radar.telegram.filter_previously_seen_alerts([unchanged], now, 'live')
             self.assertEqual(len(fresh), 0)
@@ -427,11 +431,25 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
                     item['source_body'].replace('5000억원', '6000억원'))
             same_url_revision = {**item, 'source_title': old['source_title'], 'link': old['link'],
                                  'source_body': body,
-                                 'telegram_core_fact': '기업의 사업 계획이 관련 산업 수요 변화에 대응하기 위한 것으로 알려졌다.'}
+                                 'telegram_core_fact': same_core}
             with patch.object(radar.telegram, 'load_seen_state', return_value=state):
                 fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_revision], now, 'live')
             self.assertEqual(len(fresh), 1, same_url_revision['source_title'])
             self.assertEqual(len(skipped), 0)
+        same_url_contract = {**candidates[0], 'link': selected[0]['link'],
+                             'source_title': '르네사스, 샤프 가메야마 공장 인수 계약 체결',
+                             'source_body': '르네사스와 샤프는 가메야마 제2공장 인수 계약을 체결했다. 인수액은 700억엔이라고 닛케이가 전했다.',
+                             'telegram_core_fact': same_core}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_contract], now, 'live')
+        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(skipped), 0)
+        same_url_withdrawal = {**same_url_contract, 'source_title': '르네사스, 샤프 공장 인수 철회',
+                               'source_body': '르네사스와 샤프는 가메야마 제2공장 인수를 철회했다.'}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_withdrawal], now, 'live')
+        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(skipped), 0)
 
     def test_reported_factory_plan_is_one_event_but_terms_and_stage_are_distinct(self):
         first = alert("日 샤프 TV 공장, AI 반도체 생산기지 된다",
@@ -454,6 +472,9 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
         for stage in ('인수 계약 체결', '인수 완료', '인수 철회', '인수 공식 확정'):
             changed = {**second, 'source_title': '르네사스, 샤프 가메야마 공장 ' + stage}
             self.assertNotEqual(event, materiality.source_event_identity(changed), stage)
+        denied = {**second, 'source_title': '르네사스, 샤프 공장 인수 계약 체결',
+                  'source_body': '르네사스와 샤프는 가메야마 제2공장 인수 계약을 체결하지 않았다고 밝혔다.'}
+        self.assertFalse(materiality.source_event_identity(denied))
         self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
 
     def test_approved_finance_budget_binds_agency_year_total_and_stage(self):

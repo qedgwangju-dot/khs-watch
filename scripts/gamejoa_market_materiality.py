@@ -4657,7 +4657,7 @@ def source_event_identity(alert: dict) -> str:
                         return f'source_event:v2:executive_share_purchase:{digest}'
     if (body and dated_report and re.search(r'샤프|sharp', title, re.I)
             and re.search(r'공장|인수|생산기지', title)
-            and not re.search(r'완료|종결|계약|서명|승인|철회|취소|변경|정정|재협상|검토|확정|공식\s*(?:발표|확인)', title)):
+            and not re.search(r'변경|정정|재협상|검토', title)):
         source = source_reported_body(body)[:1400]
         rows = source_sentences(source)
         price = None
@@ -4672,17 +4672,33 @@ def source_event_identity(alert: dict) -> str:
                     and not re.search(r'지난해|작년|과거|이전\s*거래', row)):
                 price = candidate
                 break
-        if (price and re.search(r'르네사스|renesas', source, re.I)
-                and re.search(r'샤프|sharp', source, re.I)
-                and re.search(r'가메야마\s*(?:제\s*)?2\s*공장', source)
-                and re.search(r'인수', source)
-                and re.search(r'닛케이|니혼게이자이', source)
-                and not re.search(r'인수\s*(?:계약|완료|종결|승인|철회|취소|재협상|확정)|'
-                                  r'(?:르네사스|샤프).{0,35}(?:공식\s*(?:발표|확인)|인수\s*확정)', source)):
-            value = korean_amount_value(price.group(1) + '억')
-            if value:
+        if (re.search(r'르네사스|renesas', source, re.I) and re.search(r'샤프|sharp', source, re.I)
+                and re.search(r'가메야마\s*(?:제\s*)?2\s*공장', source) and re.search(r'인수', source)):
+            stage = ''
+            if re.search(r'계약|서명|체결', title):
+                stage = next(('contract_signed' for row in rows
+                              if re.search(r'인수\s*계약(?:을|이)?\s*(?:체결|서명)', row)
+                              and not re.search(r'계획|예정|검토|추진|논의|않|아니|부인', row)), '')
+            elif re.search(r'완료|종결', title):
+                stage = next(('acquisition_completed' for row in rows
+                              if re.search(r'인수.{0,20}(?:완료|종결)', row)
+                              and not re.search(r'계획|예정|검토|추진|않|아니|부인', row)), '')
+            elif re.search(r'철회|취소|무산', title):
+                stage = next(('acquisition_withdrawn' for row in rows
+                              if re.search(r'인수.{0,20}(?:철회|취소|무산)', row)
+                              and not re.search(r'계획|예정|검토|추진|않|아니|부인', row)), '')
+            elif re.search(r'확정|공식\s*(?:발표|확인)', title):
+                stage = next(('official_confirmation' for row in rows
+                              if re.search(r'인수.{0,30}(?:확정|공식\s*(?:발표|확인))', row)
+                              and not re.search(r'계획|예정|검토|추진|않|아니|부인', row)), '')
+            elif (price and re.search(r'닛케이|니혼게이자이', source)
+                  and not re.search(r'인수\s*(?:계약|완료|종결|승인|철회|취소|재협상|확정)|'
+                                    r'(?:르네사스|샤프).{0,35}(?:공식\s*(?:발표|확인)|인수\s*확정)', source)):
+                stage = 'reported_acquisition_plan'
+            if stage:
+                value = korean_amount_value(price.group(1) + '억') if price else ''
                 terms = {'buyer': 'renesas', 'seller': 'sharp', 'asset': 'kameyama_2',
-                         'price_yen': value, 'stage': 'reported_acquisition_plan'}
+                         'price_yen': value, 'stage': stage}
                 digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
                 return f'source_event:v2:factory_acquisition_plan:{digest}'
     agency_aliases = {'기후부': '기후에너지환경부', '기후에너지환경부': '기후에너지환경부',
