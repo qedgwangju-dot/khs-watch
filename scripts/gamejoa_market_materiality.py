@@ -7178,7 +7178,7 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and re.search(r"할인\s*(?:행사|혜택)|사전\s*예약|프로모션", body[:3500])
             and not re.search(r"영업이익|순이익|가이던스|전사\s*매출|분기\s*실적", title)
             and not any(
-                re.search(r"올해|이번|금년", row)
+                re.search(r"올해|이번|금년|최근|이달|금월", row)
                 and re.search(r"(?:매출|영업이익|순이익).{0,35}(?:전년|증가|감소|상승|하락)", row)
                 and re.search(r"\d", row)
                 for row in source_sentences(body[:2500])
@@ -8364,7 +8364,10 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
                     and re.search(r"음반|앨범|신보|\balbum\b", sentence, re.I)
                     and re.search(r"출하|판매|shipments|sales", sentence, re.I)
                     and not re.search(r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|가이던스|주가|주식|revenue|profit|guidance|stock price", sentence, re.I)
-                    and not any(re.search(issuer, title, re.I) and re.search(issuer, sentence, re.I) for issuer in (
+                    and not any(re.search(issuer, title, re.I)
+                                and re.search(issuer + r"(?:엔터테인먼트|테인먼트)?\s*(?:은|는|이|가|의|소속)", sentence, re.I)
+                                and not re.search(r"(?:사진|이미지|영상).{0,18}(?:제공|자료)|(?:제공|자료).{0,18}(?:사진|이미지|영상)", sentence)
+                                for issuer in (
                         r"(?<![A-Za-z0-9])JYP(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])HYBE(?![A-Za-z0-9])|하이브", r"YG엔터|와이지엔터", r"SM엔터|에스엠",
                         r"큐브엔터", r"FNC엔터",
                     ))):

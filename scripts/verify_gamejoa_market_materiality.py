@@ -270,6 +270,11 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
         self.assertEqual(directly_linked["disposition"], "keep", directly_linked)
         title_only = materiality.assess("JYP, 스트레이 키즈 음반 호조", body)
         self.assertNotEqual(title_only["disposition"], "keep", title_only)
+        photo_only = materiality.assess(
+            "JYP, 음반 100만장 돌파",
+            "JYP가 제공한 사진 속 그룹은 음반 출하량 100만장을 돌파했다.",
+        )
+        self.assertNotEqual(photo_only["disposition"], "keep", photo_only)
         shipments = materiality.assess(
             "삼성전자, 메모리 출하량 30% 증가",
             "삼성전자는 메모리 반도체 출하량이 전년보다 30% 증가했다고 밝혔다.",
@@ -383,6 +388,11 @@ class MaterialityChecks(unittest.TestCase):
             "GS리테일은 올해 4분기 전사 매출이 전년 대비 20% 증가했다고 공시했다.",
         )
         self.assertEqual(current["disposition"], "keep", current)
+        current_season = materiality.assess(
+            "GS25, 연말 케이크 매출 40% 증가",
+            "GS25는 이달 케이크 매출이 전년 대비 40% 증가했다고 밝혔다. 지난해에도 할인 행사를 열었다.",
+        )
+        self.assertEqual(current_season["disposition"], "keep", current_season)
 
     def test_award_for_prior_policy_is_not_new_policy_change(self):
         title = "[게시판] 관세청, 환적 석유 블렌딩 수출특례로 업계 감사패"
@@ -394,8 +404,8 @@ class MaterialityChecks(unittest.TestCase):
         with patch.object(radar.base, "kst_now", return_value=NOW):
             self.assertEqual(radar.quality_display_alerts([item], 7), [])
         actual_policy = materiality.assess(
-            "관세청, 석유 수출특례 오늘부터 시행",
-            "관세청은 오늘부터 환적 석유제품의 수출 특례를 신설해 시행한다고 발표했다.",
+            "관세청, 석유 수출특례로 감사패",
+            "관세청은 이날 환적 석유제품의 수출 특례를 신설해 시행한다고 발표했다. 업계가 감사패를 수여했다.",
         )
         self.assertEqual(actual_policy["disposition"], "keep", actual_policy)
 
