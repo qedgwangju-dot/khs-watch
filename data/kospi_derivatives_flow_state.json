@@ -1,6 +1,12 @@
 {
-  "date": "2026-12-03",
-  "samples": [],
+  "date": "2026-12-04",
+  "samples": [
+    {
+      "time": "2026-12-04T14:02:51+09:00",
+      "kospi": 5330.72,
+      "kpi200": 827.5
+    }
+  ],
   "episode": null,
   "last_alert_keys": []
 }
