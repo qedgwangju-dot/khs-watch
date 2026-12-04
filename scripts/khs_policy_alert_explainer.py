@@ -153,6 +153,11 @@ DECISION_DISPLAY_LABELS = {
     LIMITED_IMPACT: LIMITED_IMPACT,
 }
 
+BAAJA_WHITEHOUSE_FACTSHEET = (
+    "https://www.whitehouse.gov/fact-sheets/2026/12/"
+    "fact-sheet-president-trump-signs-bipartisan-american-affordability-and-jobs-act-into-law/"
+)
+
 
 def normalize_decision_impacts(item: dict, text: str = "") -> list[str]:
     raw_impacts = unique(as_list(item.get("impacts")))
@@ -958,6 +963,51 @@ def ensure_explained(item: dict) -> dict:
             and item.get("body_verified") and item.get("document_type") == "Business Advisory"
             and item.get("policy_plain_summary") and item.get("policy_timeline")):
         return item
+    item_url = str(item.get("link") or "").lower().rstrip("/")
+    if (
+        item.get("body_verified")
+        and item_url == BAAJA_WHITEHOUSE_FACTSHEET.lower().rstrip("/")
+        and "bipartisan american affordability and jobs act" in text_for(item)
+        and re.search(r"\bh\s*\.?\s*r\s*\.?\s*2347\b", text_for(item))
+    ):
+        put(
+            item,
+            importance="상",
+            title_ko="미국, BAAJA 인허가 개혁법 서명: 송전·데이터센터 비용 규정",
+            impacts=["매출·마진·현금흐름", "시간표", "수급"],
+            paths=["연방 인허가", "FERC 송전요금 규칙", "발전·송전 계통계획", "데이터센터 전력비용"],
+            sectors=["전력망·송전·전력기기", "AI 데이터센터", "발전·저장·전력요금", "에너지 인프라 인허가"],
+            policy_plain_summary=(
+                "백악관은 2026년 12월 3일 H.R.2347, BAAJA 제정을 발표했습니다. 법은 연방 에너지사업 인허가 절차를 손보고, "
+                "FERC 관할 computational load(데이터센터 등)의 송전요금을 내장비용과 합리적으로 산정한 증분비용을 반영하도록 "
+                "정책·규칙 개정을 요구합니다. 별도로 송전·발전 통합계획과 계통연계 절차를 정비합니다."
+            ),
+            investment_view=(
+                "데이터센터 개발자의 전력·송전 증분비용 부담과 FERC 요금 규칙은 미국 AI 인프라 프로젝트의 전력 조달비·입지경제성을 "
+                "바꿀 수 있습니다. 인허가·계통계획 정비는 발전·송전 설비 일정에 영향을 줄 수 있지만, 특정 장비 발주나 한국 기업 수주는 확정되지 않았습니다."
+            ),
+            korea_market_impact=(
+                "국내 종목은 미국 프로젝트와 연결된 전력기기·전선·변압기 업체의 실제 수주·수출 공시가 확인될 때만 연결합니다. "
+                "법 제정만으로 한국 업체의 직접 매출이나 원전 발주가 확정된 것은 아닙니다."
+            ),
+            priced_in="정책 제정은 확정됐으나 FERC 규칙과 프로젝트별 비용·발주 반영은 후속 단계입니다.",
+            counter="FERC가 eligible computational load 범위와 증분비용 산정·요금 규칙을 구체화해야 하며, 개별 프로젝트 인허가·계약은 별도입니다.",
+            failure_signal="후속 FERC 규칙 지연, 사업별 적용 제외·비용 조정, 발전·송전 투자 및 실제 장비 발주 부재 시 기업 실적 연결은 제한됩니다.",
+            policy_timeline=[
+                {"date": "2026-12-03", "stage": "법률 제정·대통령 서명", "detail": "H.R.2347 BAAJA; 미국 현지 기준"},
+                {"date": "2027-03-03", "stage": "FERC 90일 기한", "detail": "1994년 송전요금 정책 개정 및 제안규칙(NPRM) 발행 기한; 최종규칙 아님"},
+                {"date": "2027-06-01", "stage": "DOE 180일 기한", "detail": "데이터센터 지역사회 지원 프로그램·툴킷 수립 기한"},
+                {"date": "2027-12-03", "stage": "FERC 1년 기한", "detail": "발전기 계통연계 대기열 관리에 AI·자동화 활용 규칙제정 착수 기한"},
+                {"date": "2028-06-03", "stage": "FERC 18개월 기한", "detail": "통합 발전·송전 계획 규칙 발행 기한"},
+                {"date": "2028-12-03", "stage": "2년 기한", "detail": "송전기관의 통합 계통연계·지역 송전계획 제출 기한"},
+            ],
+            policy_timeline_note=(
+                "FERC 데이터센터 송전요금 최종규칙은 2027년 3월 NPRM 발행일로부터 1년 이내이며, 실제 NPRM 날짜가 정해져야 달력상 기한을 확정할 수 있습니다."
+            ),
+            status="백악관 법률 제정 발표 및 H.R.2347 본문 확인",
+            source_event_key="us-baaja-hr2347-enacted-2026-12-03",
+        )
+        return item
     if item.get("mofcom_index_verified") and item.get("body_verified"):
         # Unknown Chinese notices keep the verified original headline instead
         # of inventing a Korean product or legal stage from broad keywords.
@@ -1480,7 +1530,7 @@ def ensure_explained(item: dict) -> dict:
             counter="품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
             failure_signal="공식 세율·품목·시행일이 나오지 않거나 기업 가격전가/수주 변화가 확인되지 않으면 실패입니다.",
         )
-    elif has_any(text, ["nuclear", "reactor", "uranium", "ap1000", "westinghouse", "data center", "nrc", "원전"]):
+    elif has_any(text, ["nuclear", "reactor", "uranium", "ap1000", "westinghouse", "nrc", "원전", "핵연료"]):
         put(
             item,
             impacts=["시간표", "돈 버는 능력", "수급"],

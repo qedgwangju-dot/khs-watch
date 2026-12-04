@@ -43,13 +43,13 @@ except ImportError:
 
 try:
     from khs_china_supply_impact import (
-        RULE_KEY as CHINA_SUPPLY_RULE, ROBOT_MARKET_EVENT, MINERAL_EVENT,
+        RULE_KEY as CHINA_SUPPLY_RULE, ROBOT_MARKET_EVENT, MINERAL_EVENT, ROBOT_COST_EVENT,
         CASES as CHINA_SUPPLY_CASES, japan_notice_verified, report_verified as china_supply_report_verified,
         story_profile as china_supply_story_profile,
     )
 except ImportError:
     from scripts.khs_china_supply_impact import (
-        RULE_KEY as CHINA_SUPPLY_RULE, ROBOT_MARKET_EVENT, MINERAL_EVENT,
+        RULE_KEY as CHINA_SUPPLY_RULE, ROBOT_MARKET_EVENT, MINERAL_EVENT, ROBOT_COST_EVENT,
         CASES as CHINA_SUPPLY_CASES, japan_notice_verified, report_verified as china_supply_report_verified,
         story_profile as china_supply_story_profile,
     )
@@ -709,7 +709,9 @@ STORY_RULES = (
     StoryRule(
         key=CHINA_SUPPLY_RULE,
         title="중국 수출통제: 기업·반도체 공급망 후속 영향",
-        google_queries=(),
+        google_queries=(
+            '중국 로봇 수출통제 휴머노이드 액추에이터 로봇손 부품비',
+        ),
         required_groups=(("중국",), ("수출",)),
         core="중국 수출통제에 따른 기업과 공급망 영향에 관한 후속 보도를 확인합니다.",
         impact="로봇 기업·반도체 소재부품 장비 공급망",
@@ -718,6 +720,7 @@ STORY_RULES = (
         sectors="로봇, 반도체 소재·부품·장비, 핵심광물",
         impacts=("수급", "시간표"), paths=("기존 공고", "보도", "실제 조달"),
         follow_up="허가·통관, 기업별 납기와 후속 공식 공고를 확인합니다.",
+        trusted_sources=("마켓타임스", "Market Times", "연합뉴스", "전자신문", "한국경제", "매일경제", "뉴시스", "Reuters", "Bloomberg", "Associated Press"),
     ),
     StoryRule(
         key=CHINA_ROBOT_RULE,
@@ -2458,13 +2461,15 @@ def collect_china_robot_tesla_context(rule: StoryRule, now: dt.datetime, officia
 def collect_china_supply_impacts(rule: StoryRule, now: dt.datetime) -> list[dict]:
     results = []
     seen = load_seen().get("seen") or {}
+    emitted_events: set[str] = set()
     for event, case in CHINA_SUPPLY_CASES.items():
         marker = {"china_supply_event": event, "body_verified": True,
                   "official_direct_verified": True, "official_url": case["official"]}
         if story_event_fingerprint(rule, [marker]) in seen:
             continue
-        age = now - dt.datetime(2026, 12, 1, tzinfo=KST)
-        if not dt.timedelta() <= age <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+        published_day = dt.date.fromisoformat(case.get("published_date", "2026-12-01"))
+        age = now - dt.datetime.combine(published_day, dt.time.min, tzinfo=KST)
+        if not dt.timedelta() <= age <= dt.timedelta(hours=max_age_hours_for_rule(rule) + 24):
             continue
         try:
             official = fetch_text(case["official"], timeout=10)
@@ -2473,7 +2478,7 @@ def collect_china_supply_impacts(rule: StoryRule, now: dt.datetime) -> list[dict
             record_policy_source_failure(lane="trusted_policy", source_name=f"China export-control official {event}",
                                          source_url=case["official"], error=type(exc).__name__, checked_at=now)
             continue
-        if not (china_robot_body_verified(official) if event == ROBOT_MARKET_EVENT else japan_notice_verified(official)):
+        if not (china_robot_body_verified(official) if event in {ROBOT_MARKET_EVENT, ROBOT_COST_EVENT} else japan_notice_verified(official)):
             print(f"trusted_policy_news=china_supply_official_mismatch event={event}")
             record_policy_source_failure(lane="trusted_policy", source_name=f"China export-control official {event}",
                                          source_url=case["official"], error="문서번호·본문·대상 조건 확인 불가",
@@ -2490,15 +2495,85 @@ def collect_china_supply_impacts(rule: StoryRule, now: dt.datetime) -> list[dict
         published = parse_pub_date(detail.get("published_kst"))
         if not (detail.get("body_verified") and detail.get("title_aligned") and published):
             continue
-        if published.date() != dt.date(2026, 12, 1) or not dt.timedelta() <= now - published <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+        if published.date() != published_day or not dt.timedelta() <= now - published <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
             continue
         if not china_supply_report_verified(event, title, body):
             continue
         results.append({**marker, **({"china_robot_scope_verified": china_robot_scope_verified(official)}
-                                   if event == ROBOT_MARKET_EVENT else {}),
+                                   if event in {ROBOT_MARKET_EVENT, ROBOT_COST_EVENT} else {}),
                         "title": title, "link": url, "source": case["source"],
                         "published_kst": published.isoformat(timespec="seconds"), "priority": 1})
+        emitted_events.add(event)
         print(f"trusted_policy_news=china_supply_body_verified event={event}")
+
+    # Fallback discovery is deliberately narrow: a current body must reproduce
+    # every material BOM figure and the official control date before it can send.
+    cost_day = dt.date.fromisoformat(CHINA_SUPPLY_CASES[ROBOT_COST_EVENT].get("published_date", "2026-12-04"))
+    cost_window_start = dt.datetime.combine(cost_day, dt.time.min, tzinfo=KST)
+    cost_window_open = dt.timedelta() <= now - cost_window_start <= dt.timedelta(hours=max_age_hours_for_rule(rule) + 24)
+    if ROBOT_COST_EVENT not in emitted_events and cost_window_open:
+        marker = {"china_supply_event": ROBOT_COST_EVENT, "body_verified": True,
+                  "official_direct_verified": True,
+                  "official_url": CHINA_SUPPLY_CASES[ROBOT_COST_EVENT]["official"]}
+        if story_event_fingerprint(rule, [marker]) not in seen:
+            query = '중국 로봇 수출통제 휴머노이드 액추에이터 로봇손 부품비'
+            rss = "https://www.bing.com/news/search?" + urllib.parse.urlencode({
+                "q": query, "format": "rss", "cc": "KR", "setlang": "ko",
+            })
+            try:
+                root = ET.fromstring(fetch_text(rss, timeout=8))
+            except Exception as exc:
+                print(f"trusted_policy_news=china_robot_cost_search_unavailable error={type(exc).__name__}")
+                root = None
+            if root is not None:
+                candidates = []
+                for entry in root.findall("./channel/item"):
+                    publisher = source_name(entry)
+                    if not is_rule_trusted_source(publisher, rule):
+                        continue
+                    title = clean_text(entry.findtext("title"))
+                    link = clean_text(entry.findtext("link"))
+                    if not title or not link:
+                        continue
+                    parsed = urllib.parse.urlparse(link)
+                    if parsed.netloc.lower().endswith("bing.com") and parsed.path.lower().endswith("/news/apiclick.aspx"):
+                        direct = urllib.parse.parse_qs(parsed.query).get("url", [""])[0]
+                        if direct.startswith(("http://", "https://")):
+                            link = direct
+                    published = parse_pub_date(entry.findtext("pubDate"))
+                    if not published or not dt.timedelta() <= now - published <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+                        continue
+                    candidates.append((published, publisher, title, link))
+                for published, publisher, headline, url in sorted(candidates, reverse=True):
+                    if not any(term in headline.lower() for term in ("로봇", "humanoid", "robot")):
+                        continue
+                    try:
+                        detail = extract_article_detail(fetch_text(url, timeout=10), headline, source_url=url)
+                    except Exception as exc:
+                        print(f"trusted_policy_news=china_robot_cost_article_unavailable error={type(exc).__name__}")
+                        continue
+                    title = clean_text(detail.get("title"))
+                    body = clean_text(detail.get("body"))
+                    article_published = parse_pub_date(detail.get("published_kst"))
+                    if not (detail.get("body_verified") and detail.get("title_aligned") and article_published):
+                        continue
+                    if not dt.timedelta() <= now - article_published <= dt.timedelta(hours=max_age_hours_for_rule(rule)):
+                        continue
+                    if not china_supply_report_verified(ROBOT_COST_EVENT, title, body):
+                        continue
+                    try:
+                        official = fetch_text(marker["official_url"], timeout=10)
+                    except Exception as exc:
+                        print(f"trusted_policy_news=china_robot_cost_official_unavailable error={type(exc).__name__}")
+                        continue
+                    if not china_robot_body_verified(official):
+                        continue
+                    results.append({**marker, "china_robot_scope_verified": china_robot_scope_verified(official),
+                                    "title": title, "link": url, "source": publisher,
+                                    "published_kst": article_published.isoformat(timespec="seconds"), "priority": 1})
+                    emitted_events.add(ROBOT_COST_EVENT)
+                    print("trusted_policy_news=china_robot_cost_body_verified")
+                    break
     return results
 
 

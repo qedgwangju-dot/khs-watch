@@ -22,6 +22,7 @@ on:
       - "scripts/khs_telegram_delivery_guard.py"
       - "scripts/khs_trusted_policy_news_watch.py"
       - "scripts/khs_china_robot_export_control.py"
+      - "scripts/khs_china_supply_impact.py"
       - "tests/test_khs_china_export_controls.py"
       - "tests/test_khs_policy_fact_coverage.py"
       - "scripts/khs_bis_remote_rule.py"
