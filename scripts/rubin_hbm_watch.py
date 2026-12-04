@@ -597,6 +597,8 @@ def parse_pubdate(value: str) -> datetime | None:
 
 def relevant(category: str, text: str) -> bool:
     low = text.lower()
+    if category == "hbm_price_volume_followup":
+        return ("hbm" in low and any(k in low for k in ("order","purchase","contract","ship","capacity","price","asp","8-hi","12-hi","kv cache","주문","구매","계약","출하","탑재","용량","단가","8단","오프로드")))
     if category == "starmind_memory_followup":
         return (any(k in low for k in ("starmind","kyber galaxy","스타마인드","카이버 갤럭시"))
                 and any(k in low for k in ("hbm","lpddr5x","nand","memory","메모리","낸드","socamm","소캠","ssd","솔리드스테이트")))

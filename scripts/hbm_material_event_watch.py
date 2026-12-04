@@ -1403,6 +1403,8 @@ def apply(previous: dict, checked_at: str, fetcher=fetch_article) -> tuple[dict,
         "unconfirmed_sources": gaps[-20:],
         "evidence_rule": "verified_publisher_body_reported_only_not_contract_or_company_yield",
     }
+    if "hbm_price_volume" in sub:
+        result["hbm_material_event_watch"]["hbm_price_volume"] = copy.deepcopy(sub["hbm_price_volume"])
     rendered = [render(group, [x for x in new if x["group"] == group], checked_at)
                 for group in ("glass", "hbm", "intel", "allocation", "financial", "cycle", "roadshow", "hybrid_equipment", "nvidia_commitments", "samsung_memory_lta", "citi_price_revision", "supplier_ownership", "xian_nand_v9", "huawei_custom_hbm", "starmind_memory")
                 if any(x["group"] == group for x in new)]
@@ -1754,6 +1756,363 @@ def starmind_memory_followup(state: dict, checked_at: str, read_feed, enrich_eve
     state["hbm_material_event_watch"]=sub
     return ([render("starmind_memory",observations,checked_at)] if observations else []),audit
 
+
+# HBM price versus actual purchasing and capacity-saving decisions.
+# This is a narrow, evidence-graded lane of the existing Rubin transaction.
+# No new schedule, bot, direct send, or change to the common delivery journal.
+PV_STATE = "hbm_price_volume"
+PV_START = date(2026, 12, 4)
+PV_HEADER = "HBM 가격·실제 구매량"
+PV_QUERIES = (
+    ("en", 'HBM (orders OR "purchase volume" OR "contracted volume" OR "bit shipments" OR "capacity per GPU" OR "KV cache" OR "8-Hi") (Samsung OR "SK hynix" OR Micron OR NVIDIA OR AMD OR Google OR AWS OR Broadcom OR TrendForce) when:14d'),
+    ("ko", 'HBM (주문 OR 구매물량 OR 공급계약 OR 비트출하 OR 탑재용량 OR 8단 OR 오프로드 OR 단가) (삼성전자 OR SK하이닉스 OR 마이크론 OR 엔비디아 OR AMD OR 구글 OR 아마존 OR 브로드컴 OR 트렌드포스) when:14d'),
+)
+PV_ACTORS = (
+    ("삼성전자",r"\bsamsung(?: electronics)?\b|삼성전자","supplier"),
+    ("SK하이닉스",r"\bsk[\s-]*hynix\b|sk하이닉스","supplier"),
+    ("마이크론",r"\bmicron\b|마이크론","supplier"),
+    ("엔비디아",r"\bnvidia\b|엔비디아","buyer"),
+    ("AMD",r"\bamd\b","buyer"),
+    ("구글",r"\bgoogle\b|구글","buyer"),
+    ("아마존",r"\b(?:aws|amazon)\b|아마존","buyer"),
+    ("브로드컴",r"\bbroadcom\b|브로드컴","buyer"),
+    ("마이크로소프트",r"\bmicrosoft\b|마이크로소프트","buyer"),
+    ("메타",r"\bmeta\b|메타","buyer"),
+    ("트렌드포스 산업 전망",r"\btrendforce\b|트렌드포스","research"),
+)
+PV_OFFICIAL = ("samsung.com","skhynix.com","skhynix.co.kr","micron.com","micron.gcs-web.com","nvidia.com","amd.com","google.com","aboutamazon.com","amazon.com","broadcom.com","microsoft.com","meta.com")
+PV_RESEARCH = ("trendforce.com",)
+PV_PRESS = ("reuters.com","yna.co.kr","chosun.com","hankyung.com","mk.co.kr","mt.co.kr","thelec.net","thelec.kr","digitimes.com","digitimes.com.tw","etnews.com","newspim.com","edaily.co.kr","zdnet.co.kr","businesskorea.co.kr")
+PV_FORECAST = r"\b(?:expected|expects?|forecast(?:s|ed)?|project(?:s|ed)?|estimat(?:e|es|ed)|plans?|planning|targets?|considering|could|may|might|would)\b|전망|예상|추정|계획|목표|검토|가능성"
+PV_NEGATIVE = r"\b(?:not|no|unconfirmed|rumou?r|hypothetical|assuming|theoretical|denied)\b|미확인|미공개|아니다|않았|부인|가정|이론"
+PV_UP = r"\b(?:increased|raised|expanded|grew|rise|rising|increase|up|higher|boosted|more)\b|증가|확대|상향|인상"
+PV_DOWN = r"\b(?:reduced|cut|declined|decreased|fell|fall|down|lower|reduction|decrease)\b|감소|축소|하향|인하"
+PV_FLAT = r"\b(?:maintained|unchanged|kept|retained)\b|유지|동결"
+PV_ORDER = r"\b(?:orders?|order volume|purchase volume|purchase commitments?|contracted volumes?|committed volumes?|minimum purchase)\b|주문|구매\s*물량|발주|계약\s*물량|최소\s*구매"
+PV_ACTUAL = r"\b(?:increased|raised|expanded|grew|reduced|cut|declined|decreased|fell|maintained|kept|retained|unchanged|signed|contracted|committed|cancelled|canceled|began|shipped|completed|requested|adopted|deployed|implemented|enabled)\b|늘렸|증가했다|확대했다|줄였|감소했다|축소했다|유지했다|유지됐|체결했|확정했|취소했|출하했|요청했|도입했|적용했|완료했"
+PV_PRICE_LABELS = {"asp_yoy":"혼합 평균판매단가 전년비", "unit_price_yoy":"동일 규격 단가 전년비"}
+PV_AXIS_LABELS = {
+    **PV_PRICE_LABELS, "orders":"구매·주문 물량", "minimum_volume":"최소 구매약정",
+    "request":"추가 공급 요청", "bit_shipments":"HBM 비트 출하", "accelerators":"가속기 출하",
+    "capacity":"가속기당 HBM 용량", "stack":"HBM 적층", "offload":"메모리 절약 기술 적용",
+}
+PV_STAGE_LABELS = {"forecast":"전망·검토/계획", "actual":"실제 발생에 관한 회사 발표",
+                   "contract":"확정 구매약정에 관한 회사 발표", "request":"추가 요청(계약 아님)"}
+
+
+def _pv_source(url):
+    parsed=urlparse(url)
+    host=(parsed.hostname or "").lower().removeprefix("www.")
+    if parsed.scheme!="https":
+        return "", ""
+    for roots,kind in ((PV_OFFICIAL,"official"),(PV_RESEARCH,"research"),(PV_PRESS,"news")):
+        for root in roots:
+            if host==root or host.endswith("."+root):
+                return ("chosun" if root=="chosun.com" else root),kind
+    return "", ""
+
+
+def _pv_scope(clause):
+    actors=[(label,role) for label,pattern,role in PV_ACTORS if re.search(pattern,clause,re.I)]
+    if not actors:
+        return None
+    named=[(n,k) for n,k in actors if k!="research"]
+    if named:
+        actors=named
+    if len(actors)>2 or (len(actors)==2 and {k for _,k in actors}!={"supplier","buyer"}):
+        return None
+    years=set(re.findall(r"(?<!\d)(20(?:2[6-9]|3[0-5]))(?:년|\b)",clause))
+    if len(years)!=1:
+        return None
+    products=set(re.findall(r"\bhbm(?:[3456]e?)?\b",clause,re.I))
+    specific=products-{"hbm"}
+    if len(specific)>1 or not products:
+        return None
+    product=next(iter(specific or products)).upper()
+    models=[]
+    for name,pat in (("Rubin Ultra",r"\brubin\s+ultra\b|루빈\s*울트라"),
+                     ("Rubin",r"\brubin\b|루빈"),("MI450",r"\bmi450\b"),
+                     ("TPU",r"\btpu\b"),("Trainium",r"\btrainium\b")):
+        if re.search(pat,clause,re.I) and not (name=="Rubin" and "Rubin Ultra" in models):
+            models.append(name)
+    if len(models)>1:
+        return None
+    owner=" / ".join(n for n,k in sorted(actors,key=lambda x:x[1]!="supplier"))
+    return owner,product,next(iter(years)),models[0] if models else ""
+
+
+def _pv_direction(text):
+    up=bool(re.search(PV_UP,text,re.I))
+    down=bool(re.search(PV_DOWN,text,re.I))
+    flat=bool(re.search(PV_FLAT,text,re.I))
+    if sum((up,down,flat))!=1:
+        return ""
+    return "up" if up else "down" if down else "flat"
+
+
+def price_volume_facts(event):
+    """Return only same-clause named actor/product/year facts from a fetched body.
+
+    Deliberately leave unclear units, mixed populations and unresolved stages
+    unclassified. A forecast is never an actual contract, order or shipment.
+    """
+    if event.get("article_fetch_succeeded") is not True or not _pv_source(event.get("direct_link") or "")[0]:
+        return []
+    body=str(event.get("official_article_text") or "")
+    if len(body.strip())<80:
+        return []
+    facts=set()
+    for raw in re.split(r"(?<!\d)\.(?!\d)|[。；;\n!?]+",html.unescape(body)):
+        c=re.sub(r"\s+"," ",raw).strip().casefold()
+        scope=_pv_scope(c)
+        if not scope or re.search(PV_NEGATIVE,c,re.I):
+            continue
+        forecast=bool(re.search(PV_FORECAST,c,re.I))
+        stage="forecast" if forecast else "actual"
+        actual=bool(re.search(PV_ACTUAL,c,re.I))
+        direction=_pv_direction(c)
+        pcts=re.findall(r"(?<![\d.])([+-]?\d+(?:\.\d+)?)\s*%",c)
+        pct=""
+        if len(pcts)==1 and direction in ("up","down"):
+            v=abs(float(pcts[0]))
+            if 0<v<=1000 and (direction!="down" or v<=100):
+                pct=("+" if direction=="up" else "-")+f"{v:g}%"
+        def add(axis,value,kind=stage):
+            facts.add((*scope,axis,kind,value))
+        # Price: an explicitly defined YOY basis; no price/volume percent mixing.
+        is_price=bool(re.search(r"\b(?:asp|average selling price|unit price|contract price)\b|평균\s*판매\s*단가|동일\s*규격\s*단가|계약\s*단가",c,re.I))
+        is_order=bool(re.search(PV_ORDER,c,re.I))
+        if is_price and not is_order and pct and re.search(r"\byoy\b|year.over.year|전년\s*대비",c,re.I) and (forecast or actual):
+            if re.search(r"\b(?:blended asp|blended average selling price)\b|혼합\s*평균\s*판매\s*단가|제품\s*구성.*평균\s*판매\s*단가",c,re.I):
+                add("asp_yoy",pct)
+            elif re.search(r"\b(?:same.spec|like.for.like|same specification)\b|동일\s*(?:규격|제품)",c,re.I):
+                add("unit_price_yoy",pct)
+        # Only a named purchaser/supplier statement; capacity speculation is separate.
+        if is_order and not is_price and (actual or forecast):
+            if re.search(r"\b(?:cancelled|canceled)\b|취소했|취소됐다",c,re.I):
+                add("orders","취소"+(" "+pct if pct else ""))
+            elif direction:
+                add("orders",pct or {"up":"증가(증감률 미공개)","down":"감소(증감률 미공개)","flat":"유지(수치 미공개)"}[direction])
+        if not forecast and re.search(r"\b(?:signed|contracted|committed)\b|체결했|확정했",c,re.I):
+            if re.search(r"\bminimum purchase\b|최소\s*구매",c,re.I):
+                q=re.search(r"(?<![\d.])(\d[\d,]*(?:\.\d+)?)\s*(million|billion|만|억)?\s*(?:hbm(?:[3456]e?)?\s*)?(stacks?|gb|tb|기가바이트|스택|개)\b",c,re.I)
+                if q:
+                    unit={"gb":"GB","tb":"TB","stack":"스택","stacks":"스택","기가바이트":"GB"}.get(q[3],q[3])
+                    mag={"million":"백만","billion":"십억"}.get(q[2],q[2] or "")
+                    add("minimum_volume",q[1]+mag+unit,"contract")
+        if not forecast and re.search(r"\brequested additional (?:hbm(?:[3456]e?)?\s+)?(?:supply|volume|orders?)\b|추가\s*(?:공급|물량).{0,12}?요청했",c,re.I):
+            add("request","추가 공급 요청","request")
+        if not is_price and not is_order and pct and (forecast or actual):
+            if re.search(r"\b(?:hbm(?:[3456]e?)?\s+)?bit shipments\b|비트\s*출하",c,re.I):
+                add("bit_shipments",pct)
+            elif re.search(r"\b(?:gpu|accelerator|asic)\s+shipments\b|(?:가속기|gpu|asic)\s*출하",c,re.I):
+                add("accelerators",pct)
+        # Explicit old→new per-chip capacity only. No inference from stacking.
+        if re.search(r"\bper\s+(?:gpu|accelerator|asic|chip)\b|(?:gpu|가속기|칩|asic)\s*당",c,re.I) and (forecast or actual or "→" in c):
+            q=re.search(r"(?:from\s+|기존\s*)?(\d{2,4})\s*gb\s*(?:to|→|에서)\s*(\d{2,4})\s*gb\b",c,re.I)
+            if q and 16<=int(q[1])<=4096 and 16<=int(q[2])<=4096 and q[1]!=q[2]:
+                add("capacity",f"{int(q[1])}GB→{int(q[2])}GB", "forecast" if forecast else "actual" if actual else "forecast")
+        if (forecast or actual) and not is_price:
+            q=re.search(r"(?<!\d)(8|12|16|20)\s*(?:-\s*hi|hi|단)\s*(?:to|→|에서)\s*(8|12|16|20)\s*(?:-\s*hi|hi|단)",c,re.I)
+            if q and q[1]!=q[2]:
+                add("stack",f"{q[1]}단→{q[2]}단")
+        if re.search(r"kv\s*cache|kv\s*캐시",c,re.I) and re.search(r"offload|오프로드|압축",c,re.I) and re.search(r"\b(?:adopted|deployed|implemented|enabled)\b|도입했|적용했",c,re.I) and not forecast:
+            tiers=[]
+            if re.search(r"\b(?:ssd|nand)\b|낸드",c,re.I): tiers.append("SSD/낸드")
+            if re.search(r"\b(?:dram|ddr5|lpddr5x)\b|d램|디램",c,re.I): tiers.append("D램")
+            if len(tiers)==1:
+                add("offload","KV 캐시 "+tiers[0]+" 이동·적용(절감량 미공개)")
+    return sorted(f for f in facts if sum(x[:-1]==f[:-1] for x in facts)==1)
+
+
+def _pv_report(scope, changed, observations, checked_at):
+    who,product,year,model=scope
+    keyprefix="|".join(scope)+"|"
+    related=[v for k,v in observations.items() if k.startswith(keyprefix)]
+    prices=[x for x in related if x["axis"] in PV_PRICE_LABELS]
+    # A prior dated price context may be shown only for the identical scope.
+    price=max(prices,key=lambda x:x["published_at_kst"],default=None)
+    lines=[f"<b>[{PV_HEADER}] {html.escape(who)} · {product} · {year}년"+(" · "+html.escape(model) if model else "")+"</b>",
+           "조회 "+html.escape(checked_at[:16].replace("T"," "))+" KST"]
+    if price:
+        lines.append("• 가격: "+html.escape(price["value"])+" | "+PV_AXIS_LABELS[price["axis"]]+" · "+PV_STAGE_LABELS[price["stage"]]+" · "+price["published_at_kst"][:10])
+    else:
+        lines.append("• 가격: 동일 고객·제품·기간 수치 미공개 | 업계 전망을 개별 계약가로 대입하지 않음")
+    for old,new in changed:
+        axis=new["axis"]
+        label=PV_AXIS_LABELS[axis]
+        card_label="주문·물량" if axis in ("orders","minimum_volume","request","bit_shipments","accelerators") else "메모리 절약"
+        value=(old["value"]+" → " if old else "")+new["value"]
+        lines.append("• "+card_label+": "+html.escape(value)+" | "+label+" · "+PV_STAGE_LABELS[new["stage"]]+" · "+new["published_at_kst"][:10])
+        if axis=="capacity":
+            a,b=(int(x) for x in re.findall(r"(\d+)GB",new["value"]))
+            lines.append(f"• 보조 계산: 칩당 용량 {(b/a-1)*100:+.1f}% · 동일 HBM 총용량을 유지하려면 가속기 수 {(a/b-1)*100:+.1f}%. 실제 출하 전망 아님.")
+    # Never infer demand from a lower capacity or a higher price alone.
+    lines.extend(("• 해석: 가격 인상 수용 여부는 구매량·최소 구매약정·취소와 실제 출하를 함께 확인. 가속기당 용량 감소와 전체 비트 수요 감소는 다름.",
+                  "• 손익: 같은 단위 기준 매출=실제 인식 물량×평균판매단가. 이익·수율·원가·제품 구성·현금 회수는 별도.",
+                  "• 위험: 고객의 주문 축소·연기, 저용량 설계, 대체 저장 계층, 가격 재협상. 미공개 구매량은 0으로 기록하지 않음."))
+    sources=[]
+    for x in ([price] if price else [])+[n for _,n in changed]:
+        for src in x["sources"]:
+            if src not in sources:
+                sources.append(src)
+    for label,url in sources:
+        lines.append(f'• <a href="{html.escape(url,quote=True)}">{html.escape(label)}</a>')
+    return "\n".join(lines)
+
+
+def price_volume_scan(state, checked_at, read_feed, enrich_event):
+    """New meaningful volume/specification changes only; prices alone are context."""
+    import hashlib
+    import time
+    sub=state.get("hbm_material_event_watch") or {}
+    track=copy.deepcopy(sub.get(PV_STATE) or {})
+    obs=track.get("observations") or {}
+    seen=set(sub.get("seen_keys") or [])
+    now=datetime.fromisoformat(checked_at)
+    audit={"checked_at_kst":checked_at,"feed_ok":0,"feed_errors":0,"body_errors":0,"held_candidates":0,"verified_keys":[]}
+    started=time.monotonic()
+    rows={}
+    for lang,query in PV_QUERIES:
+        try:
+            candidates,errors=read_feed("hbm_price_volume_followup",query,lang)
+            audit["feed_errors" if errors else "feed_ok"]+=1
+        except Exception:
+            audit["feed_errors"]+=1
+            continue
+        for raw in candidates:
+            try:
+                published=datetime.fromisoformat(raw["published_at_kst"])
+                if not now-timedelta(days=14)<=published<=now:
+                    continue
+            except (KeyError,TypeError,ValueError):
+                continue
+            rows.setdefault(raw.get("link") or raw.get("id"),raw)
+    def rank(raw):
+        s=str(raw.get("source") or "").casefold()
+        direct=any(x in s for x in ("nvidia","samsung","sk hynix","micron","amd","google","amazon","trendforce","삼성전자","하이닉스","엔비디아"))
+        return direct,raw.get("published_at_kst","")
+    # Check both likely first-party and other publishers; bounded network budget.
+    ordered=sorted(rows.values(),key=rank,reverse=True)
+    first=ordered[:4]
+    second=sorted((x for x in ordered if x not in first),key=lambda x:x.get("published_at_kst",""),reverse=True)[:4]
+    proofs={}
+    count=0
+    for raw in first+second:
+        if time.monotonic()-started>85:
+            break
+        count+=1
+        try:
+            event=enrich_event(raw)
+            if event.get("article_fetch_succeeded") is not True:
+                audit["body_errors"]+=1
+                continue
+            url=event.get("direct_link") or ""
+            origin,kind=_pv_source(url)
+            if not origin:
+                continue
+            attribution=(str(event.get("origin_source") or "")+" "+str(event.get("source") or "")).casefold()
+            if kind=="news" and "reuters" in attribution:
+                origin="reuters.com"
+            for fact in price_volume_facts(event):
+                proofs.setdefault(fact,{})[origin]=(url,kind,raw["published_at_kst"])
+        except Exception:
+            audit["body_errors"]+=1
+    verified=[]
+    for fact,origins in proofs.items():
+        kind=fact[-2]
+        values=list(origins.values())
+        prim=[x for x in values if x[1]=="official" or (kind=="forecast" and x[1]=="research")]
+        press=[x for x in values if x[1]=="news"]
+        if not prim or not press or len(origins)<2:
+            audit["held_candidates"]+=1
+            continue
+        source=max(prim,key=lambda x:x[2])
+        # Require a reasonably contemporaneous corroboration, not an old relay.
+        if not any(abs((datetime.fromisoformat(x[2])-datetime.fromisoformat(source[2])).total_seconds())<=7*86400 for x in press):
+            audit["held_candidates"]+=1
+            continue
+        verified.append((fact,source[2],[["공식/발행사 원문",source[0]],["별도 보도",max(press,key=lambda x:x[2])[0]]]))
+    latest={}
+    for fact,published,links in verified:
+        scope=fact[:4]
+        axis,stage,value=fact[4:]
+        k="|".join((*scope,axis,stage))
+        old=latest.get(k)
+        row={"scope":list(scope),"axis":axis,"stage":stage,"value":value,"published_at_kst":published,"sources":links}
+        if not old or published>old["published_at_kst"]:
+            latest[k]=row
+        elif published==old["published_at_kst"] and value!=old["value"]:
+            old["conflict"]=True
+    changes={}
+    for k,new in sorted(latest.items()):
+        if new.get("conflict"):
+            audit["held_candidates"]+=1
+            continue
+        old=obs.get(k)
+        if old and new["published_at_kst"]<=old["published_at_kst"]:
+            continue
+        if old and new["value"]==old["value"]:
+            # Reprints of the same value never create another event.
+            continue
+        if new["axis"] in PV_PRICE_LABELS or date.fromisoformat(new["published_at_kst"][:10])<PV_START:
+            obs[k]=new
+            continue
+        # Pure order forecasts are context, not evidence of customer purchase.
+        if new["stage"]=="forecast" and new["axis"] not in ("capacity","stack"):
+            obs[k]=new
+            continue
+        token=json.dumps([k,old.get("value") if old else None,new["value"],old.get("published_at_kst") if old else ""],ensure_ascii=False)
+        key="hbm_price_volume|"+hashlib.sha256(token.encode()).hexdigest()[:24]
+        if key in seen:
+            continue
+        obs[k]=new
+        seen.add(key)
+        audit["verified_keys"].append(key)
+        changes.setdefault(tuple(new["scope"]),[]).append((old,new))
+    notices=[_pv_report(scope,items,obs,checked_at) for scope,items in changes.items()]
+    audit["candidates"]=len(rows)
+    audit["bodies_checked"]=count
+    audit["status"]=("lookup_failed" if not audit["feed_ok"] else
+                     "partial" if audit["feed_errors"] or audit["body_errors"] or audit["held_candidates"] or count<len(rows)
+                     else "new_verified_change" if notices else "no_new_verified_change")
+    sub["seen_keys"]=sorted(seen)
+    sub["last_new_fact_keys"]=list(sub.get("last_new_fact_keys") or [])+audit["verified_keys"]
+    sub[PV_STATE]={"observations":obs,"last_audit":audit}
+    state["hbm_material_event_watch"]=sub
+    return notices,audit
+
+
+def stage_price_volume_image(prior,durable,result,notices):
+    """Append only the new price-volume pages to the existing Rubin image spec."""
+    from leadtime_photo import REPORT_FILE, make_spec, valid_spec, prepare_pages, render as render_png, caption
+    after=result.get("ai_component_leadtime")
+    if not isinstance(after,dict):
+        raise RuntimeError("Rubin image snapshot unavailable")
+    sidecar=PENDING.parent/REPORT_FILE
+    new_notice=("\n\n"+BREAK+"\n\n").join(notices)
+    if sidecar.exists():
+        spec=json.loads(sidecar.read_text(encoding="utf-8"))
+        if not valid_spec(spec,after):
+            raise RuntimeError("existing image spec mismatch")
+        spec["notice"]=spec["notice"].rstrip()+"\n\n"+BREAK+"\n\n"+new_notice
+    else:
+        spec=make_spec(durable.get("ai_component_leadtime") or after,after,new_notice)
+        spec["include_leadtime_overview"]=False
+    if not valid_spec(spec,after):
+        raise RuntimeError("new HBM image spec mismatch")
+    # Validate the actual new pages before adding their event keys to pending.
+    pages=prepare_pages(spec,spec["notice"])
+    own=[page for page in pages if PV_HEADER in page.get("title","")]
+    if not own:
+        raise RuntimeError("HBM price-volume image missing")
+    for page in own:
+        render_png(page)
+        caption(page)
+    temporary=sidecar.with_suffix(".tmp")
+    temporary.write_text(json.dumps(spec,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    temporary.replace(sidecar)
+
 def require_durable_seen_keys(durable: dict, candidate: dict) -> None:
     """Fail closed when a collector drops previously acknowledged event keys.
 
@@ -1799,6 +2158,23 @@ def main() -> None:
         audit["starmind_memory_followup"] = followup_audit
         audit["verified_keys"].extend(followup_audit["verified_keys"])
         audit["verified_events"] += len(followup_audit["verified_keys"])
+    # Separate image-only lane; preserve all other pending messages.
+    # A rendering failure must leave these new facts retryable without breaking
+    # an unrelated lead-time or material-event alert.
+    if isinstance(result.get("ai_component_leadtime"), dict):
+        from rubin_hbm_watch import read_feed, enrich_event
+        candidate = copy.deepcopy(result)
+        try:
+            image_notices, pv_audit = price_volume_scan(candidate, checked_at, read_feed, enrich_event)
+            if image_notices:
+                stage_price_volume_image(prior,durable,candidate,image_notices)
+            result=candidate
+            audit["hbm_price_volume"]=pv_audit
+            audit["verified_keys"].extend(pv_audit["verified_keys"])
+            audit["verified_events"]+=len(pv_audit["verified_keys"])
+        except Exception as exc:
+            audit["hbm_price_volume"]={"status":"image_or_collection_held","error_type":type(exc).__name__}
+            print("hbm_price_volume_held="+type(exc).__name__)
     # Do not consume these keys outside the existing acknowledged delivery.
     if rendered:
         existing = ALERT.read_text(encoding="utf-8").strip() if ALERT.exists() else ""

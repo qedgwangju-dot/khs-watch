@@ -212,7 +212,8 @@ def prepare_legacy_pages(spec, notice):
 
 
 def caption(page):
-    title=f"<b>리드타임 이미지 보고 {page['page']}/{page['total']}</b>"
+    label="HBM 가격·구매량 이미지 보고" if page.get("title","").startswith("[HBM 가격·실제 구매량]") else "리드타임 이미지 보고"
+    title=f"<b>{label} {page['page']}/{page['total']}</b>"
     lines=[title]
     for i,u in enumerate(page["links"],1):
         if not safe_url(u): raise ValueError("invalid image source URL")
@@ -377,6 +378,14 @@ def section_charts(section,data):
     body=" ".join(f["text"] for f in section["facts"])
     topic=topic_for(title)
     cards=[]
+    if title.startswith("[HBM 가격·실제 구매량]"):
+        for fact in section["facts"]:
+            match=re.match(r"• (가격|주문·물량|메모리 절약): (.+?) \| (.+)",fact["text"])
+            if match:
+                cards.append({"kind":"tag","title":match[1],"date":"","value":match[2],"note":match[3]})
+            if len(cards)>=4:
+                break
+        return cards
     if topic=="장비·부품 조달 병목":
         obs=(data.get("fcbga_equipment_watch") or {}).get("observations") or {}
         if ("생산장비" in title or "가공장비" in body or "제조장비" in body) and ("equipment" in obs):
@@ -443,8 +452,11 @@ def prepare_pages(spec, notice):
     f=fonts()
     snap=spec["after"]
     links=[snap["source"]] if safe_url(snap.get("source","")) else []
+    overview=spec.get("include_leadtime_overview",True)
+    if type(overview) is not bool:
+        raise ValueError("invalid Rubin image overview flag")
     pages=[{"type":"overview","layout_version":2,"before":spec["before"],"after":snap,
-            "history":spec["history"],"links":links}]
+            "history":spec["history"],"links":links}] if overview else []
     groups=[]
     for section in notice_sections(notice):
         topic=topic_for(section["title"])
@@ -493,7 +505,9 @@ def prepare_pages(spec, notice):
                 page["links"].extend(u for u in part_links if u not in page["links"])
                 row_count+=section_rows+3
         flush()
-    if len(pages)==1: raise ValueError("empty lead-time notice")
+    if len(pages)==(1 if overview else 0): raise ValueError("empty image notice")
+    if not overview and any(not page.get("title","").startswith("[HBM 가격·실제 구매량]") for page in pages):
+        raise ValueError("HBM-only image spec contains unrelated content")
     for i,page in enumerate(pages,1):
         page["page"],page["total"]=i,len(pages)
         page["as_of"]=snap["as_of"]
@@ -585,10 +599,11 @@ def render(page):
         y=lines(MARGIN,y,"자료 조회 "+b["last_checked_at_kst"]+" · "+health)
         y=lines(MARGIN,y,"수치 확인 근거: "+(b["source_kind"] or "미확인"))
     else:
-        txt(MARGIN,28,"공급망 신규 변화","title")
+        price_volume=page.get("title","").startswith("[HBM 가격·실제 구매량]")
+        txt(MARGIN,28,"HBM 가격·구매량" if price_volume else "공급망 신규 변화","title")
         txt(1040,39,f"{page['page']}/{page['total']}","small",MUTED)
         y=lines(MARGIN,90,page["title"],style="head",color=INK,step=46)
-        y=lines(MARGIN,y+10,"사건일·단위는 카드별 표기 · 산업 평균 납기와 별도")
+        y=lines(MARGIN,y+10,"동일 대상·제품·기간만 비교 · 전망/계약/출하 구분" if price_volume else "사건일·단위는 카드별 표기 · 산업 평균 납기와 별도")
         y+=20
         cards=page.get("cards") or []
         if cards:

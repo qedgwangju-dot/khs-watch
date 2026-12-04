@@ -1351,5 +1351,67 @@ class MaterialEventTests(unittest.TestCase):
         self.assertFalse(m.starmind_memory_facts(article("Samsung signed a memory supply agreement for Starmind HBM and SOCAMM2.")))
 
 
+    def test_price_volume_extract_scope_and_price_only_silence(self):
+        stamp="2026-12-04T12:00:00+09:00"
+        primary="https://news.samsung.com/global/hbm-test"
+        news="https://www.yna.co.kr/view/test"
+        price=("Samsung 2027 HBM4 blended ASP is forecast to increase 121% YoY. "
+               "This is a report on the pricing outlook, not a purchase statement.")
+        order=("Samsung 2027 HBM4 orders increased 20% in the confirmed purchasing period. "
+               "Samsung 2027 HBM4 orders may decrease 30% in a separate forecast. "
+               "Samsung 2027 HBM4 orders did not increase 90%. "
+               "Samsung 2027 HBM4 capacity per GPU is planned to decrease from 288 GB to 192 GB.")
+        def article(url,body):
+            return {"direct_link":url,"article_fetch_succeeded":True,"official_article_text":body,"source":url}
+        facts=m.price_volume_facts(article(primary,order))
+        self.assertIn(("삼성전자","HBM4","2027","","orders","actual","+20%"),facts)
+        self.assertIn(("삼성전자","HBM4","2027","","capacity","forecast","288GB→192GB"),facts)
+        self.assertFalse(any(x[-1]=="+90%" for x in facts))
+        self.assertEqual(m.price_volume_facts(article("https://samsung.com.example.org/test",order)),[])
+        base={"hbm_material_event_watch":{"seen_keys":["existing"],"last_new_fact_keys":[]}}
+        def feed(category,query,lang):
+            return ([{"id":"a","link":primary,"source":"Samsung","published_at_kst":stamp},
+                     {"id":"b","link":news,"source":"연합뉴스","published_at_kst":stamp}],[])
+        state=copy.deepcopy(base)
+        notices,audit=m.price_volume_scan(state,stamp,feed,lambda raw:article(raw["link"],price))
+        self.assertEqual(notices,[])
+        self.assertEqual(audit["verified_keys"],[])
+        self.assertEqual(state["hbm_material_event_watch"]["seen_keys"],["existing"])
+        notices,audit=m.price_volume_scan(state,stamp,feed,lambda raw:article(raw["link"],order))
+        self.assertEqual(len(notices),1)
+        self.assertEqual(len(audit["verified_keys"]),2)
+        self.assertIn("+121%",notices[0])
+        self.assertIn("+20%",notices[0])
+        self.assertIn("288GB→192GB",notices[0])
+        self.assertIn("+50.0%",notices[0])
+        self.assertIn("전망·검토/계획",notices[0])
+        m.require_durable_seen_keys(base,state)
+        next_time="2026-12-04T12:47:00+09:00"
+        again,audit=m.price_volume_scan(state,next_time,feed,lambda raw:article(raw["link"],order))
+        self.assertEqual(again,[])
+        held=copy.deepcopy(base)
+        notices,audit=m.price_volume_scan(held,stamp,feed,lambda raw:article(news,order))
+        self.assertEqual(notices,[])
+        self.assertEqual(audit["status"],"partial")
+        self.assertEqual(held["hbm_material_event_watch"]["seen_keys"],["existing"])
+
+    def test_price_volume_mixed_product_and_year_not_promoted(self):
+        body=("Samsung 2027 HBM4 and HBM3E orders increased 99%. "
+              "Samsung 2027 and 2028 HBM4 orders increased 99%. "
+              "Samsung 2027 HBM4 price and orders increased 99%. "
+              "Samsung 2027 HBM4 orders are expected to increase 99%.")
+        f=m.price_volume_facts({"direct_link":"https://news.samsung.com/global/test","article_fetch_succeeded":True,"official_article_text":body})
+        self.assertEqual(f,[("삼성전자","HBM4","2027","","orders","forecast","+99%")])
+        self.assertTrue(r.relevant("hbm_price_volume_followup","HBM4 실제 주문 물량"))
+        self.assertFalse(r.relevant("hbm_price_volume_followup","DRAM 실제 주문"))
+
+    def test_price_volume_state_survives_ordinary_material_scan(self):
+        old={"hbm_material_event_watch":{"seen_keys":[x["key"] for x in m.REPORTS],
+             m.PV_STATE:{"observations":{"scope":{"value":"+20%"}}}}}
+        result,msgs,audit=m.apply(old,"2026-12-04T12:00:00+09:00",lambda _:self.fail("old article"))
+        self.assertEqual(result["hbm_material_event_watch"][m.PV_STATE],old["hbm_material_event_watch"][m.PV_STATE])
+        self.assertEqual(msgs,[])
+
+
 if __name__ == "__main__":
     unittest.main()
