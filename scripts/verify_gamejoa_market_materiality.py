@@ -507,6 +507,41 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_ess_expansion_core_prefers_current_shipment_over_old_contract(self):
+        title = '삼성SDI, 韓美 ESS 배터리 확장 시동…"중장기 성장 기반 강화 지속"'
+        body = ("4일 업계에 따르면 삼성SDI는 미국에서 ESS 솔루션인 삼성 배터리 박스(SBB) 2.0을 출하하고 "
+                "ESS 배터리 공급을 본격화하고 있다.\n"
+                "삼성SDI는 미국 인디애나주에 있는 합작 공장 스타플러스에너지에서 LFP 배터리를 장착한 SBB 2.0을 생산하고 있다.\n"
+                "아울러 삼성SDI는 미국 현지에서 최초로 단독 운영하는 배터리 공장 구축에도 나선 상태다.\n"
+                "삼성SDI는 지난해 말 미국에서 2조원을 상회하는 ESS 배터리 공급 계약을 따냈다.\n"
+                "삼성SDI는 지난달 2조원 안팎으로 추산되는 국내 ESS 중앙계약시장에서 전체 물량의 63%를 수주했다.")
+        item = {**alert(title, body), "telegram_core_fact": "삼성SDI는 지난해 말 미국에서 2조원을 상회하는 ESS 배터리 공급 계약을 따냈다."}
+        core = radar.verified_alert_core(item, title)
+        for term in ("SBB", "출하", "인디애나", "생산하고 있다"):
+            self.assertIn(term, core)
+        self.assertNotIn("지난해", core)
+        self.assertEqual(radar.source_core_fact_errors({**item, "telegram_core_fact": core}), [])
+        self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {core}\n- 출처: 원문 뉴스보기"), [])
+        self.assertFalse(radar.ess_operational_expansion_core(title, body.replace("하고 있다", "검토 중이다")))
+        self.assertFalse(radar.ess_operational_expansion_core(title.replace("확장 시동", "확장 검토"), body))
+
+    def test_association_event_does_not_count_as_new_funding(self):
+        title = "여벤협, 여성벤처 글로벌 스케일업 이끈다…'WVIS' 첫선"
+        body = ("한국여성벤처협회가 새로운 비즈니스 플랫폼을 선보였다. 기존 행사를 투자유치와 해외 판로 개척 중심으로 확대한다.\n"
+                "한국여성벤처협회는 3일 '여성벤처기업인의 날'을 개최했다. 국내외 투자자 400여명이 참석했다.\n"
+                "행사는 투자유치 데모데이, 글로벌 콘퍼런스와 수출상담회로 구성했다.")
+        item = {**alert(title, body), "link": "https://www.etnews.com/20261204000139"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "association_event_without_new_market_commitment")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        funded_title = "여벤협, 스타트업에 1000억원 신규 투자 유치 확정"
+        funded_body = body + " 이번 행사에서 스타트업은 1000억원 투자 유치를 확정했다."
+        self.assertEqual(materiality.assess(funded_title, funded_body)["disposition"], "keep")
+        announced = body + " 이번 행사에서 벤처기업은 1000억원 투자 계약을 체결했다."
+        self.assertNotEqual(materiality.assess(title, announced)["reason"],
+                            "association_event_without_new_market_commitment")
+
     def test_nand_contract_core_preserves_company_year_and_committed_share(self):
         title = "AI 수요에 낸드 시장 재편…27·28년 생산 물량 절반 이상 장기계약"
         body = ("주요 낸드플래시 공급업체 상당수가 2027년과 2028년 생산 물량의 절반 이상을 장기계약으로 확보했다.\n"

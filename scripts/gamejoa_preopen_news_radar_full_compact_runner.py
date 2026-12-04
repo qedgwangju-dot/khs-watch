@@ -14058,6 +14058,30 @@ def single_stock_leverage_core(alert: dict, title: str) -> str:
     )
 
 
+def ess_operational_expansion_core(title: str, body: str) -> str:
+    actor = re.match(r'^\s*([가-힣A-Za-z0-9·&]{2,30})\s*[,，]', title)
+    if not (actor and re.search(r'\bESS\b', title, re.I)
+            and re.search(r'확장|증설|양산|공급|출하', title)
+            and not re.search(r'철회|중단|취소|검토|계획|추진', title)):
+        return ''
+    rows = market_materiality.source_sentences(article_summary_body(body))
+    for index, row in enumerate(rows):
+        if (actor.group(1) not in row or not re.search(r'\bESS\b', row, re.I)
+                or not re.search(r'출하|양산|생산', row)
+                or not re.search(r'하고\s*있|본격화|시작했', row)
+                or re.search(r'지난해|작년|과거|전년|계획|예정|검토|부인|중단', row)):
+            continue
+        follow = next((item for item in rows[index + 1:index + 4]
+                       if actor.group(1) in item and re.search(r'공장|생산라인|생산시설', item)
+                       and re.search(r'생산하고\s*있|양산하고\s*있', item)
+                       and not re.search(r'지난해|작년|과거|계획|예정|검토', item)), '')
+        core = ' '.join([row] + ([follow] if follow else []))
+        if len(core) <= GAMEJOA_CORE_MAX_CHARS:
+            return core
+        return row if len(row) <= GAMEJOA_CORE_MAX_CHARS else ''
+    return ''
+
+
 def nand_supply_contract_core(title: str, body: str) -> str:
     if not (re.search(r'낸드|\bNAND\b', title, re.I)
             and re.search(r'장기|다년', title)
@@ -14175,6 +14199,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
             smartphone_mix = smartphone_memory_mix_core(source_title or title, body)
             if smartphone_mix and valid_source_fact(smartphone_mix):
                 return smartphone_mix
+            ess_core = ess_operational_expansion_core(source_title or title, body)
+            if ess_core and valid_source_fact(ess_core):
+                return ess_core
             nand_contract = nand_supply_contract_core(source_title or title, body)
             if nand_contract and valid_source_fact(nand_contract):
                 return nand_contract
@@ -14399,6 +14426,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not event_specific_core:
         event_specific_core = smartphone_memory_mix_core(title, source)
     if not event_specific_core:
+        event_specific_core = ess_operational_expansion_core(title, source)
+    if not event_specific_core:
         event_specific_core = nand_supply_contract_core(title, source)
     if not event_specific_core:
         event_specific_core = iea_existing_stock_release_core(title, source)
@@ -14441,6 +14470,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     )
     nand_core = nand_supply_contract_core(title, source)
     nand_contract_alignment = bool(nand_core and re.sub(r"\s+", "", nand_core) == re.sub(r"\s+", "", core))
+    ess_core = ess_operational_expansion_core(title, source)
+    ess_operational_alignment = bool(ess_core and re.sub(r"\s+", "", ess_core) == re.sub(r"\s+", "", core))
     expected_fx = won_dollar_fx_article_core(title, source)
     if expected_fx and re.sub(r"\s+", "", expected_fx) != re.sub(r"\s+", "", core):
         errors.append("fx_headline_pair_or_driver_mismatch")
@@ -14616,7 +14647,7 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             and expected_observation
             and market_materiality.canonical_source_fact(expected_observation) == market_materiality.canonical_source_fact(observation_core)
         )
-        if (core_audit["disposition"] != "keep" or not core_audit["evidence"]) and not source_bound_deployment and not analyst_forecast_alignment and not primary_alignment and not investigation_core_alignment and not nand_contract_alignment:
+        if (core_audit["disposition"] != "keep" or not core_audit["evidence"]) and not source_bound_deployment and not analyst_forecast_alignment and not primary_alignment and not investigation_core_alignment and not nand_contract_alignment and not ess_operational_alignment:
             errors.append("core_without_market_change_evidence")
     if core.count("“") != core.count("”"):
         errors.append("orphaned_source_quote")

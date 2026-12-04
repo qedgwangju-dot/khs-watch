@@ -7349,6 +7349,21 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and not re.search(r'수주|계약|실적|예산|금리|관세|제재|규제|승인|정책\s*(?:발표|변경)', title)):
         result.update(disposition="exclude", priority=0, reason="business_event_without_contract_shipment_result_or_market_data")
         return result
+    if (re.search(r'협회|여벤협|벤처협', title)
+            and re.search(r'스케일업|지원|첫선|행사|플랫폼', title)
+            and re.search(r'행사|데모데이|콘퍼런스|컨퍼런스|상담회|시상식', body[:1800])
+            and re.search(r'개최|참석|론칭|브랜드|프로그램', body[:1800])
+            and not re.search(r'수주|계약|예산|금리|관세|제재|규제|법안|의결|실적|'
+                              r'투자\s*(?:유치|확정|결정)|출자\s*(?:확정|결정)', title)
+            and not any(
+                re.search(r'이번|올해|이날|신규|추가', row)
+                and re.search(r'투자|출자|예산|계약|수주', row)
+                and re.search(r'\d[\d,.]*\s*(?:조|억)\s*원', row)
+                and re.search(r'체결|확정|결정|배정|유치', row)
+                for row in source_sentences(body[:2200])
+            )):
+        result.update(disposition="exclude", priority=0, reason="association_event_without_new_market_commitment")
+        return result
     if (re.search(r'스타트업|창업기업', title)
             and re.search(r'해외\s*(?:진출|시장)|해외진출', title)
             and re.search(r'협약|맞손|지원|교두보', title)
