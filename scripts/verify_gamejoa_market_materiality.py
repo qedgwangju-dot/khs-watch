@@ -270,6 +270,11 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
         self.assertEqual(directly_linked["disposition"], "keep", directly_linked)
         title_only = materiality.assess("JYP, 스트레이 키즈 음반 호조", body)
         self.assertNotEqual(title_only["disposition"], "keep", title_only)
+        photo_only = materiality.assess(
+            "JYP, 음반 100만장 돌파",
+            "JYP가 제공한 사진 속 그룹은 음반 출하량 100만장을 돌파했다.",
+        )
+        self.assertNotEqual(photo_only["disposition"], "keep", photo_only)
         shipments = materiality.assess(
             "삼성전자, 메모리 출하량 30% 증가",
             "삼성전자는 메모리 반도체 출하량이 전년보다 30% 증가했다고 밝혔다.",
@@ -369,6 +374,46 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_seasonal_product_ad_with_old_sales_is_not_current_results(self):
+        title = "크리스마스 한 달 전부터 불티…GS25, 케이크·와인 연말 특수"
+        body = ("GS25가 지난해 상품별 연간 매출을 분석한 결과 12월 케이크 매출은 월평균 대비 177.5% 높았다.\n"
+                "GS25는 올해 와인 할인 행사를 열고 케이크 사전 예약을 받는다.")
+        item = {**alert(title, body), "link": "https://www.newsis.com/view/NISX20261204_0003895303"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "seasonal_product_promotion_with_prior_year_sales")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        current = materiality.assess(
+            "GS리테일, 올해 4분기 전사 매출 20% 증가",
+            "GS리테일은 올해 4분기 전사 매출이 전년 대비 20% 증가했다고 공시했다.",
+        )
+        self.assertEqual(current["disposition"], "keep", current)
+        current_season = materiality.assess(
+            "GS25, 연말 케이크 매출 40% 증가",
+            "GS25는 이달 케이크 매출이 전년 대비 40% 증가했다고 밝혔다. 지난해에도 할인 행사를 열었다.",
+        )
+        self.assertEqual(current_season["disposition"], "keep", current_season)
+        recall = materiality.assess(
+            "GS25, 크리스마스 케이크 리콜 공시",
+            "GS리테일은 케이크 10만개에 대한 리콜을 공시했다. 지난해에도 할인 행사를 열었다.",
+        )
+        self.assertNotEqual(recall["reason"], "seasonal_product_promotion_with_prior_year_sales", recall)
+
+    def test_award_for_prior_policy_is_not_new_policy_change(self):
+        title = "[게시판] 관세청, 환적 석유 블렌딩 수출특례로 업계 감사패"
+        body = ("관세청은 특례 절차를 신설한 것과 관련해 업계로부터 감사패를 받았다고 밝혔다.\n"
+                "관세청장은 앞으로도 수출 지원을 추진하겠다고 말했다.")
+        item = {**alert(title, body), "link": "https://www.yna.co.kr/view/AKR20261204046400002"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "award_for_existing_policy_not_new_policy_action")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        actual_policy = materiality.assess(
+            "관세청, 석유 수출특례로 감사패",
+            "관세청은 이날 환적 석유제품의 수출 특례를 신설해 시행한다고 발표했다. 업계가 감사패를 수여했다.",
+        )
+        self.assertEqual(actual_policy["disposition"], "keep", actual_policy)
+
     def test_venture_anniversary_cumulative_totals_are_not_new_investment(self):
         title = "산업은행, 넥스트라운드 10주년…1106개 기업에 12조5000억원 투자 유치"
         body = ("한국산업은행은 벤처투자 플랫폼 출범 10주년을 맞아 그간의 성과를 공유했다.\n"

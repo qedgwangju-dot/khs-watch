@@ -7172,6 +7172,18 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
         return result
+    if (re.search(r"감사패|감사장|공로상|표창", title)
+            and re.search(r"감사패|감사장|공로상|표창", body[:1200])
+            and not re.search(r"(?:오늘|이날|신규|새로|부터).{0,30}(?:시행|신설|개정|발표|의결)|"
+                              r"(?:법안|고시|규정|정책|특례).{0,30}(?:오늘|이날|부터).{0,15}(?:시행|신설|개정)", title)
+            and not any(
+                re.search(r"(?:오늘|이날|새로|신규).{0,60}(?:법안|고시|규정|정책|특례)", row)
+                and re.search(r"(?:시행|신설|개정|의결|발표)", row)
+                and not re.search(r"신설한\s*것과\s*관련|종전|기존|과거", row)
+                for row in source_sentences(body[:1600])
+            )):
+        result.update(disposition="review", priority=1, reason="award_for_existing_policy_not_new_policy_action")
+        return result
     if (re.search(r"\d+\s*주년", title)
             and re.search(r"투자\s*유치|투자유치|누적|성과", title)
             and re.search(r"(?:벤처|창업|투자\s*유치|투자유치|플랫폼)", title + " " + body[:900])
@@ -7269,6 +7281,19 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if publicity := publicity_without_business_change(title, body, published):
         result.update(disposition="exclude", priority=0, reason=publicity)
+        return result
+    if (re.search(r"연말|크리스마스|시즌", title)
+            and re.search(r"케이크|와인|디저트|과자|음료", title)
+            and re.search(r"지난해|작년|전년도", body[:1800])
+            and re.search(r"할인\s*(?:행사|혜택)|사전\s*예약|프로모션", body[:3500])
+            and not re.search(r"영업이익|순이익|가이던스|전사\s*매출|분기\s*실적|리콜|공시|규제|정책|수주|계약|배당|자사주", title)
+            and not any(
+                re.search(r"올해|이번|금년|최근|이달|금월", row)
+                and re.search(r"(?:매출|영업이익|순이익).{0,35}(?:전년|증가|감소|상승|하락)", row)
+                and re.search(r"\d", row)
+                for row in source_sentences(body[:2500])
+            )):
+        result.update(disposition="review", priority=1, reason="seasonal_product_promotion_with_prior_year_sales")
         return result
     if routine_retail_product_launch(title, body):
         result.update(disposition="exclude", priority=0, reason="retail_product_category_not_company_earnings")
@@ -8339,7 +8364,10 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
                     and re.search(r"음반|앨범|신보|\balbum\b", sentence, re.I)
                     and re.search(r"출하|판매|shipments|sales", sentence, re.I)
                     and not re.search(r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|가이던스|주가|주식|revenue|profit|guidance|stock price", sentence, re.I)
-                    and not any(re.search(issuer, title, re.I) and re.search(issuer, sentence, re.I) for issuer in (
+                    and not any(re.search(issuer, title, re.I)
+                                and re.search(issuer + r"(?:엔터테인먼트|테인먼트)?\s*(?:은|는|이|가|의|소속)", sentence, re.I)
+                                and not re.search(r"(?:사진|이미지|영상).{0,18}(?:제공|자료)|(?:제공|자료).{0,18}(?:사진|이미지|영상)", sentence)
+                                for issuer in (
                         r"(?<![A-Za-z0-9])JYP(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])HYBE(?![A-Za-z0-9])|하이브", r"YG엔터|와이지엔터", r"SM엔터|에스엠",
                         r"큐브엔터", r"FNC엔터",
                     ))):
