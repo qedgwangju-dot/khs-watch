@@ -542,7 +542,7 @@ class MaterialityChecks(unittest.TestCase):
 
         significant = (
             ("삼성전자, 3분기 영업이익 발표하고 팝업스토어 연다",
-             "삼성전자는 3분기 영업이익을 발표했다. 팝업스토어에서 제품을 선보인다."),
+             "삼성전자는 3분기 영업이익 3조원을 발표했다. 팝업스토어에서 제품을 선보인다."),
             ("브랜드, 팝업스토어 열어…전사 분기 매출 증가",
              "브랜드가 팝업스토어를 열어 제품을 선보인다. 전사 분기 매출이 20% 증가했다."),
             ("기업, 5000억원 투자 유치…팝업스토어 연다",
@@ -550,8 +550,8 @@ class MaterialityChecks(unittest.TestCase):
         )
         for headline, source in significant:
             with self.subTest(headline=headline):
-                self.assertNotEqual(materiality.assess(headline, source)["reason"],
-                                    "temporary_popup_promotion_without_company_results")
+                audit = materiality.assess(headline, source)
+                self.assertEqual(audit["disposition"], "keep", audit)
 
     def test_seasonal_product_ad_with_old_sales_is_not_current_results(self):
         title = "크리스마스 한 달 전부터 불티…GS25, 케이크·와인 연말 특수"
