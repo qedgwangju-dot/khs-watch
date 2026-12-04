@@ -4708,10 +4708,29 @@ def source_event_identity(alert: dict) -> str:
     if (body and dated_report and agency and re.search(r'예산|\d[\d.]*\s*조', title)
             and not re.search(r'추경|증액|감액|삭감|재조정|정정|변경|집행|신설|계약|수주|발주|착공|중단', title)):
         source = source_reported_body(body)
-        fiscal = re.search(r'(20\d{2})\s*년도?\s*(?:(?:재정경제부|부처)\s*)?(?:소관\s*)?예산', source)
-        budget = next((re.search(r'(\d[\d,.]*\s*조(?:\s*\d[\d,.]*\s*억)?)\s*원', row)
-                       for row in source_sentences(source)
-                       if agency in row and re.search(r'예산', row) and re.search(r'확정|의결|통과', row)), None)
+        fiscal_pattern = r'(20\d{2})\s*년도?\s*(?:(?:재정경제부|부처)\s*)?(?:소관\s*)?예산'
+        fiscal = re.search(fiscal_pattern, source)
+        if agency == '재정경제부':
+            title_year = re.search(r'(20\d{2})\s*년도?', title)
+            expected_year = (title_year.group(1) if title_year else
+                             str(int(dated_report.group(1)) + 1) if re.search(r'내년|내년도', title) else '')
+            years = list(re.finditer(fiscal_pattern, source))
+            fiscal = next((match for match in years if match.group(1) == expected_year), None) if expected_year else (
+                years[0] if len({match.group(1) for match in years}) == 1 else None)
+            budget = None
+            if fiscal:
+                for row in source_sentences(source):
+                    period = re.search(r'내년(?:도)?', row) if int(fiscal.group(1)) == int(dated_report.group(1)) + 1 else None
+                    period = period or re.search(r'(?<!\d)' + re.escape(fiscal.group(1)) + r'\s*년도?', row)
+                    if not period or agency not in row or not re.search(r'예산', row) or not re.search(r'확정|의결|통과', row):
+                        continue
+                    budget = re.search(r'(\d[\d,.]*\s*조(?:\s*\d[\d,.]*\s*억)?)\s*원', row[period.start():])
+                    if budget:
+                        break
+        else:
+            budget = next((re.search(r'(\d[\d,.]*\s*조(?:\s*\d[\d,.]*\s*억)?)\s*원', row)
+                           for row in source_sentences(source)
+                           if agency in row and re.search(r'예산', row) and re.search(r'확정|의결|통과', row)), None)
         if fiscal and budget and re.search(r'국회\s*본회의', source):
             value = korean_amount_value(budget.group(1))
             if value:

@@ -497,6 +497,10 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
                          ('5000억원', '6000억원'), ('2000억원', '3000억원'), ('1500억원', '2500억원')):
             changed = {**second, 'source_body': second['source_body'].replace(old, new)}
             self.assertNotEqual(event, materiality.source_event_identity(changed), old)
+        current = {**second, 'source_body': second['source_body'].replace('39조원', '40조원')}
+        old_first = {**current, 'source_body': '2026년도 재정경제부 예산은 39조원으로 확정됐다. ' + current['source_body']}
+        self.assertEqual(materiality.source_event_identity(current), materiality.source_event_identity(old_first))
+        self.assertNotEqual(event, materiality.source_event_identity(old_first))
         changed = {**second, 'source_title': '재경부 2027년도 예산 변경 의결'}
         self.assertNotEqual(event, materiality.source_event_identity(changed))
         self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
