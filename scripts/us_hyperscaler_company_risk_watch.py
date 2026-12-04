@@ -90,7 +90,7 @@ SEARCHES = {
 RISK_TERMS = (
     "fine", "fined", "penalty", "violation", "violating", "unpermitted", "without permit",
     "permit violation", "air pollution", "emission", "environmental", "stop work", "stop-work",
-    "shutdown", "cease operations", "lawsuit", "investigation", "regulator", "enforcement",
+    "shutdown", "cease operations", "lawsuit", "sue", "sued", "court ruling", "investigation", "regulator", "enforcement",
     "generator", "gas turbine", "fire", "explosion", "safety", "water", "moratorium",
     "zoning", "community opposition", "local opposition", "ratepayer", "curtailment", "noise",
     "delay", "delayed", "denied", "rejected", "force majeure", "injunction", "appeal",
@@ -99,7 +99,7 @@ RISK_TERMS = (
 
 REPUTABLE = (
     "reuters", "associated press", "ap news", "bloomberg", "financial times", "wall street journal",
-    "the guardian", "ars technica", "whyy", "new jersey monitor", "utility dive",
+    "the guardian", "ars technica", "whyy", "new jersey monitor", "inquirer", "utility dive",
     "data center dynamics", "datacenterdynamics", "the register", "s&p global", "cnbc",
 )
 OFFICIAL_HINTS = (
@@ -133,8 +133,10 @@ def parse_date(v: str) -> dt.datetime | None:
 def load_state() -> dict:
     try:
         return json.loads(STATE.read_text(encoding="utf-8"))
-    except Exception:
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as exc:
+        raise RuntimeError("Existing hyperscaler risk state unreadable; refusing baseline reset") from exc
 
 def fetch_json(url: str, timeout=20):
     r = requests.get(url, headers=HEADERS, timeout=timeout)
@@ -278,12 +280,226 @@ def event_fingerprint(company: str, titles: list[str]) -> str:
     common = sorted(k for k, v in counts.items() if v >= max(1, min(2, len(titles))))[:18]
     return sha(company + "|" + "|".join(common))
 
+
+# Incident identity is independent of the company used to search for coverage.
+# Case 1:26-cv-15404 is verified from the filed complaint (2026-12-02),
+# WHYY, the Philadelphia Inquirer and New Jersey Monitor. The seven legacy
+# hashes below were reconciled against successful production receipts in runs
+# 1219, 1220, 1221 and 1225. Never mark a new event sent merely by seeing it.
+VINELAND_CASE = "us-njd-1-26-cv-15404-filed-20261202"
+VINELAND_LEGACY = frozenset({
+    "3508a62f60d8c277236703b9a1240ec0aa3c7fa8690b84db3d3e5725734ee509",
+    "096c17ff6b33874d13849faca931fddd192df2a88ef854b66f451b905f5fb435",
+    "708d64c1a916fee7175edd446ce8ae09af4db56425e84cf5f6065ca6748f2e83",
+    "cbee4be0fd71efac564e02120b0f438a36bdb62d5c4f604341e6e5175563c73f",
+    "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
+    "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
+    "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
+})
+VINELAND_HEADLINES = (
+    "Vineland residents sue Microsoft over data center noise, reduced property values",
+    "Noise from Vineland data center is ‘pervasive and inescapable,’ new lawsuit says",
+    "Vineland residents sue the companies behind a massive data center over ‘inescapable’ noise",
+    "Cumberland County residents sue the companies behind a massive data center over ‘inescapable’ noise",
+    "Microsoft sued by families sick of data center’s 24/7 noise, high-pitched squealing",
+    "Vineland NJ residents sue over Microsoft data center",
+    "Vineland neighbors sue Microsoft, Nebius and DataOne over AI data center noise",
+    "Lieff Cabraser and Co-Counsel Announce Federal Class Action Lawsuit for Data Center Harms Against Microsoft, Nebius, and DataOne",
+)
+ENFORCEMENT_KEY = "dataone-vineland-generator-enforcement-20260922"
+FIXED_INCIDENTS = frozenset({VINELAND_CASE, ENFORCEMENT_KEY})
+# These redistributors appeared in the actual false-positive reports.
+# They may be discovery leads, but cannot establish independent corroboration.
+REDISTRIBUTORS = (
+    "newsbreak", "tradersunion", "tokenpost", "wisevoter",
+    "google news", "bing news", "msn", "yahoo", "businesswire",
+    "prnewswire", "globenewswire",
+)
+
+def headline_id(title):
+    return " ".join(re.findall(r"[a-z0-9]+", html.unescape(title or "").lower()))
+
+def publisher_id(source):
+    key = re.sub(r"[^a-z0-9]", "", (source or "").lower())
+    if "inquirer" in key:
+        return "philadelphiainquirer"
+    if key in {"ap", "apnews", "associatedpress"}:
+        return "associatedpress"
+    return key
+
+def filing_headline(title):
+    # Exact, verified filing aliases only. A future ruling, injunction,
+    # appeal, settlement or different suit remains independently discoverable.
+    return headline_id(title) in {headline_id(t) for t in VINELAND_HEADLINES}
+
+def stage_signature(title):
+    t = headline_id(title)
+    for stage, pattern in (
+        ("settlement", r"\b(settles?|settled|settlement)\b"),
+        ("appeal", r"\b(appeals?|appealed)\b"),
+        ("court_order", r"\b(judge|court)\b.*\b(orders?|ordered|rules?|ruled|denies|denied|dismisses|dismissed|grants?|granted)\b"),
+        ("court_order", r"\b(injunction granted|injunction denied|court ruling)\b"),
+        ("filing", r"\b(sues?|sued|lawsuits?|complaints?|class action)\b"),
+        ("enforcement", r"\b(fine[ds]?|penalt(y|ies)|unpermitted|without permit)\b"),
+        ("incident", r"\b(fire|explosion)\b"),
+        ("permit", r"\b(permit denied|permit denial|stop work|moratorium)\b"),
+    ):
+        if re.search(pattern, t):
+            return stage
+    return ""
+
+def compatible_stage(a, b):
+    sa, sb = stage_signature(a), stage_signature(b)
+    return not (sa and sb and sa != sb)
+
+def credible_rows(cluster):
+    # Count distinct publisher origins AND distinct headline text. Identical
+    # syndicated copies do not satisfy the two-source gate by themselves.
+    selected = []
+    publishers, headlines = set(), set()
+    for row in sorted(cluster, key=lambda x: (
+        0 if source_class(x["source"]) == "공식" else 1 if source_class(x["source"]) == "신뢰보도" else 2,
+        x["published"], x["source"],
+    )):
+        pub = publisher_id(row["source"])
+        title = headline_id(clean_title(row["title"], row["source"]))
+        if not pub or not title or pub in publishers or title in headlines:
+            continue
+        if any(re.sub(r"[^a-z0-9]", "", name) in pub for name in REDISTRIBUTORS):
+            continue
+        selected.append(row)
+        publishers.add(pub)
+        headlines.add(title)
+    return selected
+
+def direct_title_companies(titles):
+    # Search query membership alone is not evidence of company involvement.
+    blob = " " + " ".join(headline_id(t) for t in titles) + " "
+    out = []
+    for company, aliases in TRACKED.items():
+        if company == "Microsoft":
+            aliases = ("microsoft", "azure")
+        elif company == "Nebius":
+            aliases = ("nebius",)
+        for alias in aliases:
+            if " " + headline_id(alias) + " " in blob:
+                out.append(company)
+                break
+    return out
+
+def event_titles(event):
+    return {headline_id(t) for t in event.get("titles", []) + [event.get("title", "")] if headline_id(t)}
+
+def same_incident(a, b):
+    ka, kb = a.get("event_key"), b.get("event_key")
+    if ka in FIXED_INCIDENTS or kb in FIXED_INCIDENTS:
+        return ka == kb
+    if ka and kb and ka == kb:
+        return True
+    return bool(event_titles(a) & event_titles(b))
+
+def vineland_filing():
+    return {
+        "event_key": VINELAND_CASE,
+        "companies": ["Microsoft", "Nebius"],
+        "confirmed_companies": ["Microsoft", "Nebius"],
+        "company": "Microsoft·Nebius",
+        "title": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
+        "published": "2026-12-02T00:00:00+00:00",
+        "date_basis": "소장 접수일(미국 현지 날짜)",
+        "sources": ["뉴저지 연방법원 소장", "WHYY", "The Philadelphia Inquirer", "New Jersey Monitor"],
+        "titles": list(VINELAND_HEADLINES),
+        "legacy_keys": sorted(VINELAND_LEGACY),
+        "driver": "환경",
+    }
+
+def combine_history(previous, incoming):
+    # Preserve the first established identity and date. Do not refresh the
+    # 30-day window when an old story is syndicated or re-indexed.
+    if incoming.get("event_key") in FIXED_INCIDENTS:
+        return dict(incoming)
+    merged = dict(previous)
+    for name in ("companies", "confirmed_companies", "sources", "titles", "legacy_keys"):
+        merged[name] = list(dict.fromkeys(previous.get(name, []) + incoming.get(name, [])))
+    merged["company"] = "·".join(sorted(merged["companies"]))
+    dates = [v for v in (previous.get("published"), incoming.get("published")) if v]
+    merged["published"] = min(dates) if dates else ""
+    return merged
+
+def restore_history(old, current):
+    # Legacy state remains intact; only derived incident identities migrate.
+    saved = old.get("event_registry")
+    previous = list(saved.values()) if isinstance(saved, dict) else []
+    if not previous:
+        for company, rows in old.get("active_issues_by_company", {}).items():
+            for row in rows:
+                key = row.get("fingerprint")
+                if not key or key in VINELAND_LEGACY or filing_headline(row.get("summary", "")):
+                    continue
+                title = row.get("summary", "")
+                previous.append({
+                    "event_key": key, "companies": [company],
+                    "confirmed_companies": direct_title_companies([title]), "company": company,
+                    "title": title, "titles": [title], "url": row.get("url", ""),
+                    "published": row.get("published", ""), "sources": row.get("sources", []),
+                    "date_basis": "기존 기사 게시일(사건일 미확인)", "legacy_keys": [key],
+                })
+    history = {}
+    seen = set(old.get("seen_events", []))
+    if seen & VINELAND_LEGACY:
+        seen.add(VINELAND_CASE)
+    for event in previous + current:
+        key = event.get("event_key")
+        if not key:
+            continue
+        if key in VINELAND_LEGACY or filing_headline(event.get("title", "")):
+            event = vineland_filing()
+            key = VINELAND_CASE
+        match = next((k for k, v in history.items() if same_incident(v, event)), key)
+        entry = dict(event)
+        entry["legacy_keys"] = list(dict.fromkeys(entry.get("legacy_keys", []) + [key]))
+        if match in history:
+            entry = combine_history(history[match], entry)
+        entry["event_key"] = match
+        history[match] = entry
+        if match in seen or key in seen or seen.intersection(entry.get("legacy_keys", [])):
+            seen.add(match)
+    return history, seen
+
+def select_new(history, seen, now, baseline=False):
+    cutoff = now - dt.timedelta(days=MAX_ALERT_AGE_DAYS)
+    selected = []
+    for event in history.values():
+        if event["event_key"] in seen:
+            continue
+        try:
+            published = dt.datetime.fromisoformat(event["published"])
+            if published.tzinfo is None:
+                published = published.replace(tzinfo=dt.timezone.utc)
+        except (TypeError, ValueError, KeyError):
+            continue
+        if published > now + dt.timedelta(days=1):
+            continue
+        if published >= cutoff or event.get("queued_at_utc") or (
+            baseline and event["event_key"] == ENFORCEMENT_KEY
+        ):
+            event.setdefault("queued_at_utc", now.isoformat(timespec="seconds"))
+            selected.append(event)
+    return sorted(selected, key=lambda e: (e["published"], e["event_key"]))[:8]
+
+
 def cluster_company(company: str, rows: list[dict]) -> list[dict]:
     clusters: list[list[dict]] = []
     for row in sorted(rows, key=lambda x: x["published"], reverse=True):
+        if filing_headline(clean_title(row["title"], row["source"])):
+            continue  # separately verified canonical filing below
         placed = False
         for cluster in clusters:
-            if any(similarity(row["title"], x["title"]) >= 0.23 for x in cluster):
+            if all(compatible_stage(row["title"], x["title"]) for x in cluster) and any(
+                similarity(clean_title(row["title"], row["source"]), clean_title(x["title"], x["source"])) >= 0.23
+                for x in cluster
+            ):
                 cluster.append(row)
                 placed = True
                 break
@@ -292,9 +508,8 @@ def cluster_company(company: str, rows: list[dict]) -> list[dict]:
 
     out = []
     for cluster in clusters:
-        independent = {}
-        for x in cluster:
-            independent[re.sub(r"\W+", "", x["source"].lower())] = x["source"]
+        cluster = credible_rows(cluster)
+        independent = {publisher_id(x["source"]): x["source"] for x in cluster}
         classes = {source_class(s) for s in independent.values()}
         if len(independent) < 2 or not classes.intersection({"공식", "신뢰보도"}):
             continue
@@ -313,7 +528,8 @@ def cluster_company(company: str, rows: list[dict]) -> list[dict]:
             "title": clean_title(best["title"], best["source"]),
             "source": best["source"],
             "url": resolve(best["link"]),
-            "published": max(x["published"] for x in cluster),
+            "published": min(x["published"] for x in cluster),
+            "confirmed_companies": direct_title_companies(titles),
             "sources": list(independent.values())[:5],
             "titles": titles[:8],
         })
@@ -331,19 +547,34 @@ def canonical_event_key(event: dict) -> str:
         ("generator" in blob)
         and any(k in blob for k in ("fine", "fined", "penalty", "unpermitted", "without permit"))
     )
-    if dataone_signal and generator_enforcement:
-        return "dataone-vineland-generator-enforcement-20260922"
-    return event.get("fp") or sha(blob)
+    if any(filing_headline(t) for t in event.get("titles", []) + [event.get("title", "")]):
+        return VINELAND_CASE
+    # Do not absorb a new lawsuit or a later enforcement action into September.
+    historical_amount = bool(re.search(r"\$\s*1\.(?:07|1)\s*(?:million|m)\b|\$\s*1\s*million\b", blob))
+    if dataone_signal and generator_enforcement and historical_amount and not any(
+        stage_signature(t) in {"filing", "court_order", "appeal", "settlement"}
+        or re.search(r"\b(new fine|second fine|another fine|again fined|additional fine)\b", headline_id(t))
+        for t in event.get("titles", []) + [event.get("title", "")]
+    ):
+        return ENFORCEMENT_KEY
+    return "event-" + sha(headline_id(event.get("title", "")) or blob)
 
 
 def merge_cross_company(events: list[dict]) -> list[dict]:
     grouped: dict[str, list[dict]] = defaultdict(list)
     for event in events:
-        grouped[canonical_event_key(event)].append(event)
+        key = canonical_event_key(event)
+        event = {**event, "event_key": key}
+        for prior_key, group in grouped.items():
+            if any(same_incident(event, prior) for prior in group):
+                key = prior_key
+                break
+        grouped[key].append(event)
 
     merged = []
     for key, group in grouped.items():
         companies = sorted({x["company"] for x in group})
+        confirmed = sorted({c for x in group for c in x.get("confirmed_companies", [])})
         sources, titles = [], []
         for x in group:
             sources.extend(x.get("sources", []))
@@ -353,6 +584,7 @@ def merge_cross_company(events: list[dict]) -> list[dict]:
 
         if key == "dataone-vineland-generator-enforcement-20260922":
             companies = ["Microsoft", "Nebius"]
+            confirmed = companies[:]
             sources = list(dict.fromkeys(["New Jersey Department of Environmental Protection"] + sources))
             titles = list(dict.fromkeys([
                 "NJDEP fined DataOne Vineland $1.07 million for installing and operating 62 1,982-kW natural-gas generators without required permits"
@@ -369,12 +601,15 @@ def merge_cross_company(events: list[dict]) -> list[dict]:
                 ),
             )[0]
             title, url = best["title"], best["url"]
-            published = max(x.get("published", "") for x in group)
+            published = min(x.get("published", "") for x in group)
 
         merged.append({
             "event_key": key,
             "companies": companies,
+            "confirmed_companies": confirmed,
             "company": "·".join(companies),
+            "legacy_keys": list(dict.fromkeys(x.get("fp") for x in group if x.get("fp"))),
+            "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
             "title": title,
             "url": url,
             "published": published,
@@ -425,8 +660,11 @@ def active_issue_payload(event: dict, company: str) -> dict:
         else:
             relationship = "기업 연관"
             summary = event["title"]
+    elif event.get("event_key") == VINELAND_CASE:
+        relationship = "민사소송 피고(위법·배상책임 미확정)"
+        summary = event["title"]
     else:
-        relationship = "직접 여부 원문 확인"
+        relationship = "기사 제목에 명시 · 책임 미확인" if company in event.get("confirmed_companies", []) else "검색 연관 후보 · 원문 확인 필요"
         summary = event["title"]
 
     return {
@@ -442,6 +680,8 @@ def active_issue_payload(event: dict, company: str) -> dict:
 
 
 def classify_event(event: dict) -> tuple[str, str]:
+    if event.get("event_key") == VINELAND_CASE:
+        return "환경·지역사회", "민사소송 피고: DataOne·Nebius·Microsoft / 소장상 주장, 위법·배상책임 미확정"
     blob = " ".join(event["titles"]).lower()
     if any(k in blob for k in ("fine", "fined", "penalty", "violation", "unpermitted", "without permit", "enforcement")):
         cat = "규제·환경 위반"
@@ -457,10 +697,16 @@ def classify_event(event: dict) -> tuple[str, str]:
     if event.get("event_key") == "dataone-vineland-generator-enforcement-20260922":
         relation = "직접 위반: DataOne / 연결: Nebius 인프라 → Microsoft GPU 용량 고객"
     else:
-        relation = "해당 기업 직접 언급 · 직접 책임 여부는 원문 기준"
+        mentioned = event.get("confirmed_companies", [])
+        relation = ("기사 제목에 명시: " + "·".join(mentioned) + " / 책임 여부 원문 확인") if mentioned else "검색 연관 후보 · 당사자 여부 원문 확인 필요"
+        uncertain = sorted(set(event.get("companies", [])) - set(mentioned))
+        if mentioned and uncertain:
+            relation += " / 검색 연관 후보: " + "·".join(uncertain)
     return cat, relation
 
 def risk_driver(event: dict) -> str:
+    if event.get("driver"):
+        return event["driver"]
     blob = " ".join(event.get("titles", []) + [event.get("title", "")]).lower()
     if any(k in blob for k in (
         "interconnection", "grid connection", "power shortage", "generator", "gas turbine",
@@ -490,7 +736,7 @@ def signal_assessment(events: list[dict]) -> dict:
                 published = published.replace(tzinfo=dt.timezone.utc)
         except Exception:
             continue
-        if published >= cutoff:
+        if cutoff <= published <= dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1):
             active.append(event)
 
     by_driver: dict[str, dict[str, set[str]]] = defaultdict(
@@ -499,7 +745,7 @@ def signal_assessment(events: list[dict]) -> dict:
     for event in active:
         driver = risk_driver(event)
         by_driver[driver]["events"].add(event.get("event_key", ""))
-        by_driver[driver]["companies"].update(event.get("companies", []))
+        by_driver[driver]["companies"].update(event.get("confirmed_companies", event.get("companies", [])))
 
     if not by_driver:
         return {
@@ -565,7 +811,7 @@ def render(events: list[dict], fx: float | None, fx_source: str, signal: dict) -
         f"<b>📡 산업 확산 판정: {html.escape(signal_label)}</b>",
         f"• 최근 {SIGNAL_WINDOW_DAYS}일 핵심 원인축: {html.escape(driver)} · 독립 사건 {driver_events}건 · 연관 기업 {driver_companies}개",
         "• 동일 사건이 파트너·고객 여러 기업에 연결돼도 독립 사건 1건으로만 계산",
-        "• 2개 이상 독립 사건·2개 이상 기업이면 확산 주의, 3개 이상이면 산업 위험 신호",
+        "• 독립 사건·확인 연관 기업 각각 2개 이상이면 확산 주의, 각각 3개 이상이면 산업 위험 신호",
         "• 이 판정은 규제·전력·허가 위험의 확산 폭이며 AI 데이터센터 수요 사이클 전체 판정은 아님",
         "",
     ]
@@ -577,7 +823,12 @@ def render(events: list[dict], fx: float | None, fx_source: str, signal: dict) -
         lines.append(f"• {html.escape(event['title'])}")
         if facts:
             lines.append("• " + " · ".join(html.escape(x) for x in facts))
-        lines.append(f"• 교차검증: {len(event['sources'])}개 출처 · " + ", ".join(html.escape(x) for x in event["sources"][:3]))
+        source_label = "교차검증" if event.get("event_key") in FIXED_INCIDENTS else "서로 다른 RSS 출처 후보(원문 독립성 별도 확인)"
+        lines.append(f"• {source_label}: {len(event['sources'])}개 · " + ", ".join(html.escape(x) for x in event["sources"][:4]))
+        if event.get("date_basis"):
+            lines.append(f"• 기준일: {html.escape(event['published'][:10])} · {html.escape(event['date_basis'])}")
+        if event.get("event_key") == VINELAND_CASE:
+            lines.append("• 같은 12월 2일 소송의 후속 기사이며, 9월 DataOne 행정처분과 별개 사건입니다.")
         lines.append(f'• <a href="{html.escape(event["url"], quote=True)}">원문</a>')
         if event.get("event_key") == "dataone-vineland-generator-enforcement-20260922":
             ms_usd = 17.4e9
@@ -597,16 +848,61 @@ def render(events: list[dict], fx: float | None, fx_source: str, signal: dict) -
         lines += ["", f"💱 1달러 = {fx:,.2f}원 · {html.escape(fx_source)}"]
     return "\n".join(lines).strip() + "\n"
 
+
+def _risk_regression():
+    # Pure, offline regression: no requests, state writes or Telegram.
+    case = vineland_filing()
+    now = dt.datetime(2026, 12, 5, tzinfo=dt.timezone.utc)
+    previous = {"initialized": True, "seen_events": sorted(VINELAND_LEGACY | {ENFORCEMENT_KEY})}
+    history, seen = restore_history(previous, [case])
+    assert VINELAND_CASE in seen and len(history) == 1
+    assert not select_new(history, seen, now)
+    assert case["published"] == "2026-12-02T00:00:00+00:00"
+    assert case["confirmed_companies"] == ["Microsoft", "Nebius"]
+    assert canonical_event_key({"title": VINELAND_HEADLINES[1], "titles": [VINELAND_HEADLINES[1]]}) == VINELAND_CASE
+    ruling = "Judge grants injunction in Vineland data center noise lawsuit"
+    assert not filing_headline(ruling)
+    assert not compatible_stage(VINELAND_HEADLINES[1], ruling)
+    assert canonical_event_key({"title": ruling, "titles": [ruling]}) != VINELAND_CASE
+    assert risk_driver(case) == "환경"
+    assert "미확정" in classify_event(case)[1]
+    def row(title, source):
+        return {"title": title, "source": source, "link": "https://example.invalid/", "published": "2026-12-03T00:00:00+00:00"}
+    assert len(credible_rows([row("A fine", "WHYY"), row("A fine", "NewsBreak: Local News & Alerts")])) == 1
+    assert len(credible_rows([row("A fine", "WHYY"), row("A fine", "Other paper")])) == 1
+    assert len(credible_rows([row("A fine", "WHYY"), row("B penalty", "New Jersey Monitor")])) == 2
+    a = {**case, "event_key": "a", "title": "Example distinct facility fine", "titles": ["Example distinct facility fine"], "legacy_keys": [], "published": "2026-12-01T00:00:00+00:00"}
+    b = {**a, "event_key": "b", "published": "2026-12-04T00:00:00+00:00"}
+    h, _ = restore_history({"event_registry": {"a": a}}, [b])
+    assert len(h) == 1 and h["a"]["published"] == a["published"]
+    h, _ = restore_history({"event_registry": h}, [])
+    assert "a" in h  # feed disappearance or failure cannot erase 30-day history
+    many = {str(i): {**a, "event_key": str(i), "title": str(i), "titles": [str(i)]} for i in range(10)}
+    first = select_new(many, set(), now)
+    assert len(first) == 8
+    assert len(select_new(many, {x["event_key"] for x in first}, now)) == 2
+    print("hyperscaler_company_risk_regression=passed")
+
+
 def main() -> int:
+    _risk_regression()
     OUT.mkdir(exist_ok=True)
     for p in (PENDING, ALERT, STATUS):
         if p.exists():
             p.unlink()
 
-    old = load_state()
+    try:
+        old = load_state()
+    except RuntimeError:
+        # Keep unreadable existing state byte-for-byte; do not issue a fresh baseline.
+        PENDING.write_bytes(STATE.read_bytes())
+        STATUS.write_text("기존 상태파일 해석 실패 · 기준선 유지 · 신규 발송 보류\n", encoding="utf-8")
+        print("hyperscaler_company_risk state_error=True alert=False baseline_held=True")
+        return 0
     fx, fx_source = fx_rate(old.get("last_fx_krw_per_usd"))
     raw: dict[str, list[dict]] = defaultdict(list)
     errors = []
+    successful_queries = 0
     for company, queries in SEARCHES.items():
         primary = TRACKED[company][0]
         dynamic_queries = list(queries) + [
@@ -615,8 +911,9 @@ def main() -> int:
         for q in dynamic_queries:
             try:
                 raw[company].extend(google_news(q))
+                successful_queries += 1
             except Exception as exc:
-                errors.append(f"{company}: {type(exc).__name__}")
+                errors.append(f"{company}: {q}: {type(exc).__name__}")
 
     events = []
     for company, rows in raw.items():
@@ -625,20 +922,17 @@ def main() -> int:
 
     events = merge_cross_company(events)
     by_key = {x["event_key"]: x for x in events}
-    for seed in authoritative_seed_events():
+    for seed in authoritative_seed_events() + [vineland_filing()]:
         by_key[seed["event_key"]] = seed
-    events = sorted(by_key.values(), key=lambda x: x["published"], reverse=True)
+    history, seen = restore_history(old, list(by_key.values()))
+    now = dt.datetime.now(dt.timezone.utc)
+    events = sorted(history.values(), key=lambda x: x["published"], reverse=True)
     signal = signal_assessment(events)
-
-    seen = set(old.get("seen_events", []))
     baseline = not old.get("initialized")
-    format_upgrade = int(old.get("format_version", 0) or 0) < FORMAT_VERSION
-    new_events = [x for x in events if x["event_key"] not in seen]
-    if baseline or format_upgrade:
-        # Send current verified incidents once so the upgraded company layer is visible.
-        new_events = events[:8]
-
-    all_seen = list(dict.fromkeys(old.get("seen_events", []) + [x["event_key"] for x in events]))[-3000:]
+    new_events = select_new(history, seen, now, baseline)
+    # This is pending only. Shared workflow saves it after successful delivery.
+    # Unrendered events remain queued in history; no format-only replay.
+    all_seen = list(dict.fromkeys(old.get("seen_events", []) + sorted(seen) + [x["event_key"] for x in new_events]))
     active_cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
     active_issues_by_company = defaultdict(list)
     for event in events:
@@ -651,10 +945,16 @@ def main() -> int:
         for company in event.get("companies", []):
             active_issues_by_company[company].append(active_issue_payload(event, company))
 
+    scan_status = ("source_error" if not successful_queries else "partial_source_error") if errors else ("new_change" if new_events else "no_meaningful_change")
     pending = {
+        **old,
         "initialized": True,
         "format_version": FORMAT_VERSION,
         "seen_events": all_seen,
+        "event_registry": history,
+        "last_check_status": scan_status,
+        "successful_queries": successful_queries,
+        "failed_queries": len(errors),
         "active_issues_by_company": dict(active_issues_by_company),
         "signal_assessment": signal,
         "last_fx_krw_per_usd": fx,
@@ -674,11 +974,16 @@ def main() -> int:
         f"- 신규 사건: **{len(new_events)}건**\n"
         f"- 알림: **{'예' if new_events else '아니오'}**\n"
         f"- 산업 확산 판정: **{signal.get('label','개별 노이즈')}** · {signal.get('driver','기타')} · 독립 사건 {signal.get('driver_event_count',0)}건\n"
-        f"- 검색 오류: **{len(errors)}건**\n",
+        f"- 조회 상태: **{scan_status}**\n"
+        f"- 검색 성공: **{successful_queries}건** / 오류: **{len(errors)}건**\n",
         encoding="utf-8",
     )
-    print(f"hyperscaler_company_risk events={len(events)} new={len(new_events)} baseline={baseline} errors={len(errors)}")
+    print(f"hyperscaler_company_risk events={len(events)} new={len(new_events)} baseline={baseline} errors={len(errors)} scan={scan_status} successful_queries={successful_queries}")
     return 0
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import sys
+    if sys.argv[1:] == ["--self-test"]:
+        _risk_regression()
+    else:
+        raise SystemExit(main())
