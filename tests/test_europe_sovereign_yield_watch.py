@@ -215,5 +215,16 @@ class EuropeSovereignYieldWatchTests(unittest.TestCase):
         self.assertEqual(result[-1]["value"], 4.6)
 
 
+
+    def test_france_tec10_exact_daily_table_not_weekly(self):
+        doc = ("<p>Indices Quotidiens TEC-n</p><p>27/11/2026 30/11/2026 01/12/2026 02/12/2026 03/12/2026</p>"
+               "<p>TEC10 4,7410 4,6510 4,6690 4,6860 4,5730</p>"
+               "<p>Indices Hebdomadaires 03/12/2026 TME 4,8600</p>")
+        rows = watch.parse_france_tec10(doc, "https://www.banque-france.fr",dt.date(2026,12,3))
+        self.assertEqual(rows[-1].date,"2026-12-03")
+        self.assertAlmostEqual(rows[-1].value,4.573)
+        self.assertEqual(len(rows),5)
+
+
 if __name__ == "__main__":
     unittest.main()

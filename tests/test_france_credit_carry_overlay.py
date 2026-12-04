@@ -403,5 +403,33 @@ class FranceCreditCarryOverlayTests(unittest.TestCase):
         self.assertIn("프랑스 재무부 S&amp;P 공식 입장", "\n".join(render_chunks(body)))
 
 
+
+    def test_actual_nov27_ministry_wording_and_canonical_url(self):
+        doc = ("<h1>Notation Standard &amp; Poor's</h1><p>Paris, le 27 novembre 2026</p>"
+               "<p>Le ministre prend acte de la décision de Standard and Poor's de maintenir "
+               "la notation française à A+ en faisant évoluer la perspective de la France de stable à négative.</p>")
+        now = dt.datetime(2026,12,4,10,tzinfo=watch.KST)
+        def fetch(url):
+            if url == watch.SP_MINISTRY_REVIEW_NOTICE:
+                return doc
+            raise AssertionError("canonical source must be checked first")
+        result, errors = watch.discover_sp_ministry_notice(fetch, now)
+        self.assertFalse(errors)
+        self.assertEqual(result["reported_rating_by_government"], "A+")
+        self.assertEqual(result["previous_outlook"], "Stable")
+        self.assertEqual(result["reported_outlook_by_government"], "Negative")
+        line, url = watch.sp_context({"france_credit":{"sp_last_government_notice":result}},now.date())
+        self.assertIn("안정적 → 부정적",line)
+        self.assertEqual(url,watch.SP_MINISTRY_REVIEW_NOTICE)
+
+    def test_past_review_is_never_reported_as_upcoming(self):
+        line,_ = watch.sp_context({},dt.date(2026,12,3))
+        self.assertIn("평가일 경과",line)
+        line,_ = watch.sp_context({},dt.date(2026,12,4))
+        self.assertIn("A+",line)
+        self.assertIn("부정적",line)
+        self.assertNotIn("다음 예정",line)
+
+
 if __name__ == "__main__":
     unittest.main()

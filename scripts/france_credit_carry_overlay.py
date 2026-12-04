@@ -35,8 +35,10 @@ ORIGINAL_STORY = "https://www.briefs.co/news/hedge-funds-scramble-as-french-bond
 REVIEW_DATE = dt.date(2026, 10, 23)
 SP_REVIEW_DATE = dt.date(2026, 11, 27)
 SP_MINISTRY_HOST = "presse.economie.gouv.fr"
+SP_MINISTRY_REVIEW_NOTICE = "https://presse.economie.gouv.fr/notation-standard-amp-poors-reaction-de-roland-lescure/"
 SP_MINISTRY_BASELINE = "https://presse.economie.gouv.fr/notation-agence-sampp-reaction-de-roland-lescure-ministre-de-leconomie-des-finances-et-de-la-souverainete-industrielle-energetique-et-numerique/"
 SP_MINISTRY_INDEXES = (
+    "https://presse.economie.gouv.fr/?s=Standard+Poor",
     "https://presse.economie.gouv.fr/?s=S%26P",
     "https://presse.economie.gouv.fr/?s=notation",
     "https://presse.economie.gouv.fr/",
@@ -62,6 +64,16 @@ VERIFIED_SP_SNAPSHOT = {
     "decision_date": "2026-05-29", "next_review": "2026-11-27",
     "url": AFT_EN, "source_kind": "historical_official_snapshot",
     "verified_on": "2026-10-22",
+}
+# Official government release indexed 2026-12-04 and independently checked
+# against Reuters dated 2026-11-27. Context only until live source validation;
+# not a new issuer result, and never pre-marked as delivered.
+VERIFIED_SP_GOVERNMENT_SNAPSHOT = {
+    "date": "2026-11-27", "url": SP_MINISTRY_REVIEW_NOTICE,
+    "source_kind": "government_press_index_crosschecked",
+    "reported_rating_by_government": "A+",
+    "reported_outlook_by_government": "Negative",
+    "previous_outlook": "Stable", "verified_on": "2026-12-04",
 }
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STATUS = ROOT / "out" / "france_credit_overlay_status.md"
@@ -312,7 +324,7 @@ def validate_sp_ministry_notice(document: str, url: str, now: dt.datetime,
         return None
     # Match actual government attribution to an already announced decision.
     m = re.search(r"(?i)(?:prend acte|a pris acte|salue)\s+de\s+la\s+décision.{0,180}?"
-                  + agency + r".{0,180}?(?:note\s+(?:souveraine\s+)?de\s+la\s+France|notation\s+de\s+la\s+France).{0,160}",
+                  + agency + r".{0,180}?(?:note\s+(?:souveraine\s+)?de\s+la\s+France|notation\s+(?:de\s+la\s+France|française)).{0,220}",
                   body)
     if not m:
         return None
@@ -320,17 +332,29 @@ def validate_sp_ministry_notice(document: str, url: str, now: dt.datetime,
               "source_kind": "official_government_press"}
     # Report only explicitly present grade/outlook; no guessed outcome.
     excerpt = m.group(0)
-    grade = re.search(r"(?i)\b(?:note\s+(?:souveraine\s+)?de\s+la\s+France|notation\s+de\s+la\s+France)\s+(?:de\s+[A-Z+-]+\s+)?(?:à|au niveau)\s+(AAA|AA[+-]?|A[+-]?|BBB[+-]?|BB[+-]?|B[+-]?|CCC[+-]?|CC|C|D)(?![A-Za-z+-])", excerpt)
+    grade = re.search(r"(?i)\b(?:note\s+(?:souveraine\s+)?de\s+la\s+France|notation\s+(?:de\s+la\s+France|française))\s+(?:de\s+[A-Z+-]+\s+)?(?:à|au niveau)\s+(AAA|AA[+-]?|A[+-]?|BBB[+-]?|BB[+-]?|B[+-]?|CCC[+-]?|CC|C|D)(?![A-Za-z+-])", excerpt)
+    transition = re.search(r"(?i)perspective(?:\s+de\s+la\s+France)?\s+de\s+(stable|négative|negative|positive)\s+à\s+(stable|négative|negative|positive)\b", excerpt)
     outlook = re.search(r"(?i)perspective\s+(stable|négative|negative|positive)\b", excerpt)
+    if transition:
+        notice["previous_outlook"] = normalized_outlook(transition.group(1)).title()
+        notice["reported_outlook_by_government"] = normalized_outlook(transition.group(2)).title()
     if grade:
         notice["reported_rating_by_government"] = grade.group(1).upper()
-    if outlook:
+    if outlook and not transition:
         notice["reported_outlook_by_government"] = normalized_outlook(outlook.group(1)).title()
     return notice
 
 
 def discover_sp_ministry_notice(fetch, now: dt.datetime) -> tuple[dict | None, list[str]]:
-    errors, candidates, seen = [], [], set()
+    errors, candidates, seen = [], [SP_MINISTRY_REVIEW_NOTICE], {SP_MINISTRY_REVIEW_NOTICE}
+    # Known canonical official release is checked even when search indexes omit it.
+    try:
+        direct = validate_sp_ministry_notice(fetch(SP_MINISTRY_REVIEW_NOTICE), SP_MINISTRY_REVIEW_NOTICE, now)
+        if direct and direct.get("reported_rating_by_government") and direct.get("reported_outlook_by_government"):
+            return direct, errors
+    except Exception as exc:
+        errors.append("S&P canonical release: " + type(exc).__name__)
+    candidates = []
     for index in SP_MINISTRY_INDEXES:
         try:
             document = fetch(index)
@@ -484,7 +508,7 @@ def format_event(rating: dict, events: list[dict], pending: dict,
         name = "프랑스 S&P 평가 관련 재무부 공식 입장"
         status = (f"{notice['date']} 프랑스 재무부가 S&P의 프랑스 신용등급 결정에 대한 공식 입장을 발표했습니다. "
                   f"정부 발표 내 등급: {notice.get('reported_rating_by_government', '미확인')} / "
-                  f"전망: {notice.get('reported_outlook_by_government', '미확인')}.")
+                  f"전망: {outlook_ko(notice.get('previous_outlook')) + ' → ' if notice.get('previous_outlook') else ''}{outlook_ko(notice.get('reported_outlook_by_government'))}.")
         caveat = "정부 발표로 확인된 내용이며 S&P 결정문·AFT 최신 등급표 직접 확인과 구분합니다."
     elif any(x["kind"] == "government_rating_notice" for x in events):
         notice = next(x for x in events if x["kind"] == "government_rating_notice")
@@ -555,7 +579,9 @@ def format_event(rating: dict, events: list[dict], pending: dict,
         float(spread.replace("bp", "")) if re.fullmatch(r"\d+(?:\.\d+)?bp", spread) else None
     )
     rating_checkpoint = (
-        "• S&P 2026년 11월 27일 평가 일정과 2027년 예산 논의(현재 확정 등급 변동 아님)"
+        ("• S&P 2026년 11월 27일 평가 일정과 2027년 예산 논의(현재 확정 등급 변동 아님)"
+         if now_kst.astimezone(PARIS).date() < SP_REVIEW_DATE else
+         "• " + sp_context(pending, now_kst.astimezone(PARIS).date())[0] + " 2027년 예산 논의 후속 확인.")
         if sp_only else
         "• Moody's 2026년 10월 23일 평가 결과 검증과 2027년 예산 논의"
     )
@@ -616,6 +642,29 @@ def format_event(rating: dict, events: list[dict], pending: dict,
     return name, msg
 
 
+def sp_context(pending: dict, local_day: dt.date) -> tuple[str, str | None]:
+    if local_day < SP_REVIEW_DATE:
+        return "S&P 2026년 11월 27일 평가 예정(일정 변경 가능).", None
+    credit = pending.get("france_credit") or {}
+    direct = credit.get("sp_last_official") or {}
+    gov = credit.get("sp_last_government_notice") or {}
+    if not gov and local_day >= dt.date(2026, 12, 4):
+        gov = VERIFIED_SP_GOVERNMENT_SNAPSHOT
+    if direct.get("decision_date", "") >= SP_REVIEW_DATE.isoformat() and direct.get("decision_date", "") >= gov.get("date", ""):
+        return f"S&P {direct['decision_date']} 평가: {direct['rating']}·전망 {outlook_ko(direct['outlook'])} (저장된 공식 등급표 결과).", None
+    if gov.get("date", "") >= SP_REVIEW_DATE.isoformat() and gov.get("reported_rating_by_government") and gov.get("reported_outlook_by_government"):
+        source = ("재무부 공식 발표 확인" if gov.get("source_kind") == "official_government_press"
+                  else "재무부 공개 색인·Reuters 교차확인; 운영 직접조회 제한")
+        before = gov.get("previous_outlook")
+        change = (outlook_ko(before) + " → " if before and normalized_outlook(before) != normalized_outlook(gov["reported_outlook_by_government"]) else "")
+        return f"S&P {gov['date']} 평가: {gov['reported_rating_by_government']}·전망 {change}{outlook_ko(gov['reported_outlook_by_government'])} ({source}).", gov["url"]
+    return "S&P 11월 27일 평가일 경과, 최신 결정문 미확인(예정일 아님).", None
+
+
+def outlook_ko(value):
+    return {"negative":"부정적", "stable":"안정적", "positive":"긍정적"}.get(normalized_outlook(value), str(value or "미확인"))
+
+
 def add_market_carry_context(existing: str, pending: dict, local_day: dt.date) -> str:
     """Add context to a genuine bond-spread alert; never emit a separate alert."""
     gap_text, asof = money_spread(pending)
@@ -632,8 +681,8 @@ def add_market_carry_context(existing: str, pending: dict, local_day: dt.date) -
         if local_day < REVIEW_DATE else
         "• Moody’s는 2026년 10월 23일 프랑스 Aa3·부정적 전망을 유지했습니다"
         " (11월 19일 AFT 등급표·독립 보도 교차확인; 실시간 공식 페이지 직접 열람과 구분)."
-        " 다음 예정 심사: S&P 11월 27일."
     )
+    sp_line, sp_url = sp_context(pending, local_day)
     section = "\n".join([
         "■ 캐리·레버리지 전염 확인",
         f"• 동일 기준일 프랑스-독일 시장금리차: {gap:.1f}bp ({asof}). 다음 감시 {base.next_spread_marker(gap)}.",
@@ -641,6 +690,8 @@ def add_market_carry_context(existing: str, pending: dict, local_day: dt.date) -
         "• 메모리주에 직접 영향을 줬는지는 미확인입니다."
         " 국채 유동성 악화·달러 및 엔화 변화·기술주 동반 매도가 확인돼야 전염 가설을 강화할 수 있습니다.",
         review,
+        "• " + sp_line,
+        *([f"• France government S&P press: {sp_url}"] if sp_url else []),
         *(
             [
                 "• ECB 11월 18일 금융안정보고서: 국채 레포시장의 헤지펀드 레버리지와"
@@ -703,6 +754,7 @@ def main() -> int:
     # Independent S&P government lane. Keep the existing rating-source failure
     # counter and the agency verification requirement intact.
     sp_notice, sp_errors, sp_probe = None, [], "not_due"
+    sp_saved_government = existing_credit.get("sp_last_government_notice") or {}
     def sp_fetch(url):
         data, err = fetch_text(url, "Mozilla/5.0 (khs-france-rating-press/1.0)",
                                timeout=13, attempts=1, accept="text/html")
@@ -721,6 +773,8 @@ def main() -> int:
         sp_notice, sp_errors = discover_sp_ministry_notice(sp_fetch, now)
         sp_probe = "government_statement_verified" if sp_notice else ("search_incomplete" if sp_errors else "no_matching_statement")
         if sp_notice:
+            if sp_notice.get("reported_rating_by_government") and sp_notice.get("reported_outlook_by_government") and sp_notice.get("date", "") >= sp_saved_government.get("date", ""):
+                sp_saved_government = sp_notice
             # Suppress only the misleading generic overdue reminder when an
             # independent government statement has been found.
             events = [e for e in events if e["kind"] != "sp_review_overdue"]
@@ -728,6 +782,12 @@ def main() -> int:
             if key not in delivered:
                 events.append({**sp_notice, "kind": "sp_government_notice", "key": key})
 
+
+    # A past successful government result is preserved during access outages.
+    if sp_saved_government and sp_saved_government.get("date", "") >= SP_REVIEW_DATE.isoformat():
+        events = [e for e in events if e["kind"] != "sp_review_overdue"]
+        if f"sp_government_notice:{sp_saved_government['date']}" in delivered:
+            events = [e for e in events if not (e["kind"] == "sp_decision" and e.get("decision_date") == sp_saved_government["date"] and e.get("rating") == sp_saved_government.get("reported_rating_by_government") and normalized_outlook(e.get("outlook")) == normalized_outlook(sp_saved_government.get("reported_outlook_by_government")))]
 
     # First-party French Finance Ministry is a backup for the AFT's HTTP 403
     # problem. A ministry response can confirm publication of an official
@@ -779,6 +839,7 @@ def main() -> int:
     next_credit = {
         "last_official": rating,
         "sp_last_official": (sp_live if sp_live is not None else sp_previous),
+        "sp_last_government_notice": sp_saved_government,
         "sent_keys": list(existing_credit.get("sent_keys") or [])[-30:],
         "checked_at_kst": now.isoformat(timespec="seconds"),
         "source_fail_streak": fail_streak,
@@ -822,6 +883,7 @@ def main() -> int:
             f"- 최근 확인된 평가: Moody's {rating['rating']}, {rating['outlook']}, {rating['decision_date']}; 출처 단계 {rating.get('source_kind')}",
             f"- S&P 관측: {sp_live['rating'] + '/' + sp_live['outlook'] + '/' + sp_live['decision_date'] if sp_live else '실시간 공식 등급표 확인 불가 (과거 스냅샷만 보유)'}",
             f"- S&P 재무부 독립 확인: {sp_probe}",
+            f"- S&P 결과 문맥: {sp_context(pending, local_day)[0]}",
             *([f"- S&P 재무부: {sp_notice['url']}"] if sp_notice else []),
             *([f"- S&P 재무부 보조원천: {x}" for x in sp_errors[:3]] if sp_errors else []),
             f"- 다음 심사: {rating['next_review'] or '미게시'}",

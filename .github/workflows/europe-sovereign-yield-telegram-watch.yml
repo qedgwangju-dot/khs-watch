@@ -11,6 +11,7 @@ on:
       - "scripts/europe_sovereign_yield_watch.py"
       - "scripts/europe_sovereign_yield_telegram_html.py"
       - "scripts/europe_sovereign_yield_chart.py"
+      - "data/europe_sovereign_yield_monthly_seed.json"
       - "tests/test_europe_sovereign_yield_chart.py"
       - "tests/test_europe_sovereign_yield_watch.py"
       - "tests/test_europe_sovereign_yield_telegram_html.py"
