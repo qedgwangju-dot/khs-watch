@@ -748,7 +748,10 @@ def filter_previously_seen_alerts(
                 prior_fact = str(entry.get("source_fact_identity") or "")
                 prior_link = canonical_article_url(str(entry.get("link") or ""))
                 prior_core = base.norm(str(entry.get("telegram_core_fact") or ""))
-                same_verified_fact = bool(fact_identity and prior_fact == fact_identity)
+                same_verified_fact = bool(
+                    fact_identity and prior_fact == fact_identity
+                    and not identity.startswith('source_event:v2:sector_final_earnings:')
+                )
                 same_verified_body = prior_digest == body_digest
                 same_link_and_core = bool(
                     candidate_link and candidate_link == prior_link

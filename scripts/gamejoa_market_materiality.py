@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 157
+VERSION = 158
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4551,6 +4551,26 @@ def local_investment_subsidy_award_identity(title: str, body: str) -> str:
     return f"source_event:v2:local_investment_award:{digest}"
 
 
+SECTOR_RESULTS_REVISION = re.compile(
+    r'(?:(?:최종|확정|정정|수정|재조정)(?:된|한)?\s*){1,2}(?:\)\s*)?(?:영업)?(?:실적|집계|통계|수치|순이익)|'
+    r'(?:영업)?(?:실적|집계|통계|수치|순이익)(?:은|는|이|가|을|를|의)?\s*'
+    r'(?:아직\s*)?(?:최종\s*)?(?:확정|정정|수정|재조정)|'
+    r'(?:영업)?(?:실적|집계|통계|수치|순이익)\s*\(\s*(?:최종|확정|정정|수정|재조정)\s*\)'
+)
+
+
+def sector_results_revision_row(source: str, release: str) -> str:
+    """Bind a results-stage statement to this release, not a past period."""
+    for row in source_sentences(source[:2200]):
+        marker = SECTOR_RESULTS_REVISION.search(row)
+        if not marker or re.search(r'지난해|작년|전년|전분기|이전|과거', row[max(0, marker.start() - 16):marker.start()]):
+            continue
+        if row == release or (not re.search(r'지난해|작년|전년|전분기|이전|과거', row)
+                              and re.search(r'이번|해당|당기|올해', row)):
+            return row
+    return ''
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -4562,23 +4582,39 @@ def source_event_identity(alert: dict) -> str:
     published = str(alert.get('published') or '')
     dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
     if (body and dated_report and re.search(r'증권사', title) and re.search(r'순이익|순익', title)
-            and not re.search(r'최종|정정|수정|확정|재조정|전망|[가-힣A-Za-z]{2,}증권(?!사)|'
+            and not re.search(r'전망|[가-힣A-Za-z]{2,}증권(?!사)|'
                               r'배당|수수료|유동성|자본규제|거래\s*중단', title)):
         source = source_reported_body(body)
         for row in source_sentences(source):
             period = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
             this_year = re.search(r'올해\s*([1-4])\s*분기', row)
-            firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)', row)
+            firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)|(?<!\d)(\d+)\s*개\s*증권사', row)
             net = re.search(r'(?:당기)?순이익(?:은|이|은\s*)?\s*(\d[\d,.\s조억만천백십]*?)\s*원', row)
-            if ((period or this_year) and firms and net and re.search(r'금융감독원|금감원', row)
-                    and not re.search(r'최종|확정|정정|수정|재조정', row)):
+            if ((period or this_year) and firms and net and re.search(r'금융감독원|금감원', row)):
                 value = korean_amount_value(net.group(1))
                 if value:
+                    revision_row = sector_results_revision_row(source, row)
+                    explicit_revision = bool(revision_row and not re.search(
+                        r'아니|않|없|예정|전망|가능성|계획|검토|추진', revision_row,
+                    ))
+                    unbound_revision = any(SECTOR_RESULTS_REVISION.search(other)
+                                           and not re.search(r'지난해|작년|전년|전분기|이전|과거', other)
+                                           for other in source_sentences(source[:2200]))
+                    if unbound_revision and not revision_row:
+                        return ''
+                    if re.search(r'최종|정정|수정|확정|재조정', title) and not explicit_revision:
+                        return ''
+                    stage = ('corrected' if re.search(r'정정|수정|재조정', revision_row)
+                             else 'final') if explicit_revision else 'preliminary'
                     terms = {'agency': 'korean_fss', 'sector': 'securities_brokers',
                              'year': period.group(1) if period else dated_report.group(1),
                              'quarter': period.group(2) if period else this_year.group(1),
-                             'firms': firms.group(1), 'net_income_won': value, 'stage': 'preliminary'}
+                             'firms': firms.group(1) or firms.group(2), 'net_income_won': value, 'stage': stage}
                     digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+                    if explicit_revision:
+                        return f'source_event:v2:sector_final_earnings:{digest}'
+                    if revision_row:
+                        return ''
                     identity = f'source_event:v2:sector_preliminary_earnings:{digest}'
                     if re.search(r'잠정', row):
                         return identity

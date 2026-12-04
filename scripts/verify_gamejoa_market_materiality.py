@@ -4641,6 +4641,29 @@ class PostMergeLiveArtifactQualityChecks(unittest.TestCase):
 
 
 class DeliveredContextRegressions(unittest.TestCase):
+    def test_strategic_review_core_keeps_review_and_uncertainty(self):
+        title = '팜랜드 파트너스, 전략적 대안 검토 착수…회사·자산 매각 가능성'
+        body = ('팜랜드 파트너스(FPI)가 기업가치 제고를 위해 회사 또는 일부 자산 매각을 포함한 '
+                '전략적 대안 검토에 착수한다고 12월 3일 발표했다. '
+                '다만 검토 결과 거래가 성사될지는 보장할 수 없다고 밝혔다. '
+                '경영진은 "주요 자산 매각에서 차익을 내 특별배당 형태로 주주에게 돌려준 사례가 있었는데도 '
+                '내재가치를 인정받지 못해 실망스럽다"며 "주주 가치를 극대화할 모든 방안을 살펴보기로 했다"고 설명했다.')
+        item = {**alert(title, body), 'published': '2026-12-04T09:00+09:00'}
+        core = radar.verified_alert_core(item, title)
+        for term in ('팜랜드 파트너스', '매각', '검토', '착수', '보장할 수 없'):
+            self.assertIn(term, core)
+        self.assertNotIn('매각을 완료했다', core)
+        self.assertEqual(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}), [])
+        old = '경영진은 과거 특별배당 사례를 언급했다.'
+        self.assertTrue(radar.source_core_fact_errors({**item, 'telegram_core_fact': old}))
+        self.assertEqual(radar.strategic_alternatives_review_core(title + ' 매각 무산', body, item['published']), '')
+        self.assertEqual(radar.strategic_alternatives_review_core(
+            title, body.replace('팜랜드 파트너스(FPI)가', '다른 회사가'), item['published']), '')
+        self.assertEqual(radar.strategic_alternatives_review_core(
+            title, body.replace('12월 3일', '11월 3일'), item['published']), '')
+        block = radar.compact_alert({**item, 'telegram_core_fact': core}, 1, NOW, {}, {})
+        self.assertEqual(radar.compact_alert_block_errors(block), [])
+
     def test_employee_gift_cannot_borrow_background_sales(self):
         title = '송호성 기아 사장, 전 임직원에 감사 선물'
         body = ('사장은 감사 메시지를 전하고 스마트워치와 청소기 중 선물을 고르도록 했다. '
@@ -5001,6 +5024,67 @@ class DeliveredContextRegressions(unittest.TestCase):
         with patch.object(materiality, 'verified_event_aliases', return_value=(proof,)):
             self.assertEqual(key, materiality.source_event_identity(unstated))
             self.assertNotEqual(key, materiality.source_event_identity({**unstated, 'source_title': '증권사 순이익 최종 확정'}))
+            inverted_body = ("금융감독원이 발표한 '2026년 3분기 증권·선물회사 영업실적'에 따르면 "
+                             "61개 증권사 순이익은 2조619억원으로 전 분기 대비 감소했다.")
+            inverted = {**unstated, 'source_title': '3Q 증권사 순이익 2조619억원 급감',
+                        'source_body': inverted_body, 'link': 'https://example.test/different-publisher'}
+            self.assertEqual(key, materiality.source_event_identity(inverted))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body.replace('61개 증권사', '62개 증권사')}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body.replace('2조619억원', '3조619억원')}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body.replace('3분기', '4분기')}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_title': '증권사 순이익 정정 발표'}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body + ' 이번 통계는 최종 확정된 수치다.'}))
+            self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'published': '2026-12-04T05:59+09:00'}))
+            state = {'seen': {}}
+            when = dt.datetime.fromisoformat('2026-12-04T08:40:00+09:00')
+            with patch.object(radar.telegram, 'load_seen_state', return_value=state), \
+                    patch.object(radar.telegram, 'save_seen_state', side_effect=lambda *_args: None):
+                radar.telegram.record_seen_alerts([first], when)
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([inverted], when, 'live')
+            self.assertEqual(fresh, [])
+            self.assertEqual(len(skipped), 1)
+            final_body = inverted_body + ' 이번 통계는 최종 확정된 수치다.'
+            final = {**inverted, 'source_body': final_body,
+                     'published': '2026-12-04T08:41+09:00'}
+            unrelated = {**inverted, 'source_body': inverted_body +
+                         ' 이번 실적 발표 이후 자본 규정이 최종 확정됐다.'}
+            self.assertEqual(key, materiality.source_event_identity(unrelated))
+            historical = {**inverted, 'source_body': inverted_body +
+                          ' 지난해 통계는 최종 확정된 수치다.'}
+            self.assertEqual(key, materiality.source_event_identity(historical))
+            unbound = {**inverted, 'source_body': inverted_body + ' 통계는 최종 확정된 수치다.'}
+            self.assertEqual('', materiality.source_event_identity(unbound))
+            inline_final = {**inverted, 'source_body': inverted_body.replace('영업실적', '영업실적(확정)')}
+            self.assertTrue(materiality.source_event_identity(inline_final).startswith(
+                'source_event:v2:sector_final_earnings:'))
+            pending = {**inverted, 'source_body': inverted_body + ' 이번 통계는 아직 최종 확정되지 않았다.'}
+            self.assertFalse(materiality.source_event_identity(pending).startswith(
+                'source_event:v2:sector_final_earnings:'))
+            self.assertEqual(radar.fss_sector_revision_core(
+                pending['source_title'], pending['source_body'], pending['published']), '')
+            final['telegram_core_fact'] = radar.verified_alert_core(final, final['source_title'])
+            self.assertIn('최종 확정', final['telegram_core_fact'])
+            self.assertTrue(materiality.source_event_identity(final).startswith(
+                'source_event:v2:sector_final_earnings:'))
+            self.assertEqual(radar.source_core_fact_errors(final), [])
+            same_url_state = {'seen': {}}
+            with patch.object(radar.telegram, 'load_seen_state', return_value=same_url_state), \
+                    patch.object(radar.telegram, 'save_seen_state', side_effect=lambda *_args: None):
+                radar.telegram.record_seen_alerts([inverted], when)
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([final], when, 'live')
+                self.assertEqual(len(fresh), 1)
+                self.assertEqual(fresh[0]['telegram_core_fact'], final['telegram_core_fact'])
+                self.assertEqual(skipped, [])
+                radar.telegram.record_seen_alerts([final], when)
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([final], when, 'live')
+            self.assertEqual(fresh, [])
+            self.assertEqual(len(skipped), 1)
         later = {**proof, 'source_published_kst': '2026-12-04T07:00+09:00'}
         with patch.object(materiality, 'verified_event_aliases', return_value=(later,)):
             self.assertNotEqual(key, materiality.source_event_identity(unstated))
