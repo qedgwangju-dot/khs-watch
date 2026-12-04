@@ -4572,7 +4572,7 @@ def sector_results_revision_row(source: str, release: str) -> str:
 
 
 def bok_industry_loans_identity(title: str, body: str, published: str) -> str:
-    if not (re.search(r'산업\s*(?:별\s*)?대출', title)
+    if not (re.search(r'(?:산업|서비스업|제조업|건설업)\s*(?:별\s*)?대출', title)
             and re.search(r'한국은행|한은', body)
             and re.search(r'산업별\s*대출금', body)):
         return ''
@@ -4581,6 +4581,18 @@ def bok_industry_loans_identity(title: str, body: str, published: str) -> str:
         return ''
     source = source_reported_body(body)
     amount = r'(\d[\d,.\s조억만천백십]*?)\s*원'
+    sector = re.search(r'서비스업|제조업|건설업', title)
+    if sector:
+        headline_amount = re.search(amount, title)
+        if not headline_amount:
+            return ''
+        value = korean_amount_value(headline_amount.group(1))
+        if not value or not any(
+            sector.group(0) in row
+            and any(korean_amount_value(m.group(1)) == value for m in re.finditer(amount, row))
+            for row in source_sentences(source[:3500])
+        ):
+            return ''
     for row in source_sentences(source[:3500]):
         if not (re.search(r'한국은행|한은', row) and re.search(r'발표', row)
                 and re.search(r'산업별\s*대출금', row)):
@@ -4597,13 +4609,16 @@ def bok_industry_loans_identity(title: str, body: str, published: str) -> str:
         title_period = re.search(r'([1-4])\s*분기', title)
         if title_period and title_period.group(1) != period:
             return ''
-        terms = re.search(r'(?:모든|전)\s*산업\s*대출금(?:\s*잔액)?(?:은|이|는)?\s*'
-                          + amount + r'.{0,25}?전\s*분기\s*말보다\s*' + amount
-                          + r'\s*(?:늘|증가|줄|감소)', row)
-        if not terms:
+        total_then_delta = re.search(r'(?:모든|전)\s*산업\s*대출금(?:\s*잔액)?(?:은|이|는)?\s*'
+                                     + amount + r'.{0,25}?전\s*분기\s*말보다\s*' + amount
+                                     + r'\s*(?:늘|증가|줄|감소)', row)
+        delta_then_total = re.search(r'산업별\s*대출금(?:은|이|는)?\s*전\s*분기(?:\s*말)?보다\s*'
+                                     + amount + r'\s*(?:늘어난|증가한|줄어든|감소한)\s*' + amount, row)
+        if not total_then_delta and not delta_then_total:
             continue
-        total = korean_amount_value(terms.group(1))
-        delta = korean_amount_value(terms.group(2))
+        terms = total_then_delta or delta_then_total
+        total = korean_amount_value(terms.group(1) if total_then_delta else terms.group(2))
+        delta = korean_amount_value(terms.group(2) if total_then_delta else terms.group(1))
         if not total or not delta:
             continue
         revision = sector_results_revision_row(source, row)
@@ -4615,7 +4630,7 @@ def bok_industry_loans_identity(title: str, body: str, published: str) -> str:
             return ''
         stage = ('corrected' if re.search(r'정정|수정|재조정', revision)
                  else 'final' if revision else 'preliminary' if re.search(r'잠정', row) else 'reported')
-        direction = 'decrease' if re.search(r'(?:줄|감소)', terms.group(0)[-8:]) else 'increase'
+        direction = 'decrease' if re.search(r'(?:줄|감소)', terms.group(0)) else 'increase'
         facts = {'agency': 'bok', 'series': 'industry_deposit_lending', 'year': year,
                  'quarter': period, 'total_won': total, 'delta_won': delta,
                  'direction': direction, 'stage': stage}

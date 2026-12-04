@@ -390,9 +390,17 @@ class DeliveredBokIndustryLoanDeduplication(unittest.TestCase):
 
     def test_period_amount_and_revision_are_source_bound(self):
         first, second = self.samples()
+        sector = alert(
+            '3분기 서비스업 대출 21.4조원↑…3년9개월 만에 최대폭 증가',
+            "올해 3분기 서비스업 대출이 증가했다. 4일 한국은행이 발표한 '올해 3분기 예금취급기관 산업별 대출금'에 따르면 "
+            '산업별 대출금은 전분기보다 34조1000억원 늘어난 2098조9000억원이다. '
+            '서비스업은 19조9000억원에서 21조4000억원으로 증가폭이 커졌다.')
+        sector['published'] = '2026-12-04T13:52+09:00'
         event = materiality.source_event_identity(first)
         self.assertTrue(event.startswith('source_event:v2:bok_industry_loans:'), event)
         self.assertEqual(event, materiality.source_event_identity(second))
+        self.assertEqual(event, materiality.source_event_identity(sector))
+        self.assertFalse(materiality.source_event_identity({**sector, 'source_title': sector['source_title'].replace('21.4조', '22.4조')}))
         self.assertNotEqual(event, materiality.source_event_identity(
             {**second, 'source_body': second['source_body'].replace('34조 1000억', '34조 2000억')}))
         self.assertFalse(materiality.source_event_identity(
