@@ -8686,6 +8686,35 @@ class ConcreteLiveSelectionRegressions(unittest.TestCase):
 
 
 class LiveQualityRegressionTests(unittest.TestCase):
+    def test_source_bound_plant_mou_keeps_parties_and_move_stage(self):
+        title = '머큐리, 문경에 차세대 광케이블 생산기지 구축 추진'
+        mou = '머큐리는 자회사 머큐리광통신이 문경시와 광케이블 생산거점 구축을 위한 투자양해각서(MOU)를 체결했다고 밝혔다.'
+        move = '협약에 따라 머큐리광통신은 인천에 있는 광케이블 공장을 문경으로 옮기고 신규 생산라인을 조성할 예정이다.'
+        body = '광케이블 수요에 대응하기 위한 계획이다. ' + mou + ' 협약식에는 관계자들이 참석했다. ' + move
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        self.assertEqual(core, mou + ' ' + move)
+        self.assertFalse(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title, body.replace('체결했다고', '체결을 검토한다고')))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title.replace('머큐리', '다른회사'), body))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title + ' 협약 철회', body))
+
+    def test_source_bound_bond_keeps_issue_date_and_operating_use(self):
+        title = '다우기술, 중앙일보 인수 앞두고 2000억 조달'
+        lead = '중앙일보 인수를 추진하는 다우기술이 회사채로 2000억원을 조달한다.'
+        issue = '다우기술은 이달 9일 2000억원 규모의 무보증사채를 발행한다.'
+        proceeds = '다우기술은 이번 회사채 발행으로 확보한 자금 전액을 운영자금으로 활용할 계획이다.'
+        body = lead + ' 배경 설명이다. ' + issue + ' ' + proceeds
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        self.assertEqual(core, lead + ' ' + issue + ' ' + proceeds)
+        self.assertFalse(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title, body.replace('2000억원', '1000억원')))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title.replace('다우기술', '다른회사'), body))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title, '다우기술은 회사채 2000억원 발행을 검토 중이다.'))
+        convertible = '다우기술, 2000억원 전환사채 발행 추진'
+        self.assertFalse(radar.source_bound_mou_or_bond_core(convertible, body))
+
     def test_seasonal_promotion_does_not_reuse_last_year_sales(self):
         title = "연말 케이크 시장 공략"
         body = "업체가 크리스마스 케이크 사전예약 할인에 나섰다. 지난해에는 이틀간 역대 최대 판매량을 기록했다."
