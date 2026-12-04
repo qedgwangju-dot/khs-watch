@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-04T16:49:43+09:00",
+  "updated_at_kst": "2026-12-05T01:30:17+09:00",
   "correction_pending": false,
   "buyback": {
     "sha256": "fb510b050dab3504e1291e77b8763449675924b6d6eed10cb18bbd3203ec5941",
@@ -32,9 +32,9 @@
     "prev_total_usd_m": 190.2,
     "day_change_usd_m": -905.8,
     "day_change_pct": -476.2,
-    "source_latest_date": "2026-12-03",
-    "source_latest_status": "complete",
-    "pending_date": null,
+    "source_latest_date": "2026-12-04",
+    "source_latest_status": "pending",
+    "pending_date": "2026-12-04",
     "latest_recomputed_total_usd_m": -715.6,
     "latest_total_gap_usd_m": 0.0,
     "latest_total_validated": true,
@@ -158,7 +158,7 @@
       }
     },
     "history_source": "https://farside.co.uk/bitcoin-etf-flow-all-data/",
-    "history_row_count": 1486,
+    "history_row_count": 1488,
     "history_error": "",
     "provisional_history": []
   },
