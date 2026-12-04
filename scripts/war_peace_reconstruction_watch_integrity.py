@@ -886,6 +886,8 @@ def _primary_topic(row):
         return '미국·우크라이나·러시아 · 2027년 1월 초 종전 목표 보도'
     title = _headline(row)
     kind = non_military_kind(row)
+    if _negotiation_stalling_allegation(title):
+        return '프랑스·영국·러시아 · 협상 지연 주장·비판'
     if (not row.get('body_verified')
             and re.search(r'사우디(?:아라비아)?\s*(?:국영\s*)?정유(?:시설|소)|\bsaudi\s+refiner\w*\b', title)
             and re.search(r'피격|공격|\b(?:attacked|struck|hit)\b', title)
@@ -1518,6 +1520,24 @@ def _negotiation_stalemate_headline(title):
                 or _negotiation_obstruction_headline(title))
 
 
+def _negotiation_stalling_allegation(title):
+    """A joint accusation is not itself a diplomatic meeting or a proven fact."""
+    title = title.lower()
+    if not (re.search(r'\b(?:franco|french)[- ]british\b', title)
+            and re.search(r'\bjoint\s+statement\b', title)
+            and re.search(r'\brussia\b', title)
+            and re.search(r'\b(?:lambast\w*|criticiz\w*|criticis\w*|condemn\w*|accus\w*)\b', title)
+            and re.search(r'\bstall(?:ing)?\s+tactics?\b', title)
+            and re.search(r'\bpeace\s+(?:talks?|negotiations?)\b', title)):
+        return False
+    return not bool(re.search(
+        r'\b(?:does\s+not|did\s+not|never)\s+(?:\w+\s+){0,2}'
+        r'(?:lambast|criticiz\w*|criticis\w*|condemn|accus\w*)\b|'
+        r'\b(?:ceasefire|peace)\s+(?:deal|agreement)\s+(?:was\s+)?(?:signed|agreed)\b|'
+        r'\b(?:launched|conducted|struck|attacked|bombed)\b|'
+        r'\b(?:missile|drone|military|air)\s+(?:attack|strike)\b', title))
+
+
 def _negotiation_standoff_headline(title):
     """A reported negotiating standoff is not a new diplomatic contact."""
     standoff = re.search(r'(?:종전|휴전|평화|핵)\s*협상.{0,20}신경전', title)
@@ -1951,6 +1971,8 @@ def non_military_kind(row):
     if _title_only_unconfirmed_explosion(row):
         return 'unconfirmed_explosion'
     title = html.unescape(str(row.get('title_original') or row.get('title') or row.get('title_ko') or '')).lower()
+    if _negotiation_stalling_allegation(title):
+        return 'diplomatic_position'
     if _oil_price_reaction_only_headline(title):
         return 'oil_market'
     if not row.get('body_verified') and _pending_iran_war_decision_outlook(title):
@@ -2098,6 +2120,8 @@ def _headline_event_label(row, kind):
     if _summit_venue_description_only(row):
         return '정상회담 장소 보도'
     title = _headline(row)
+    if _negotiation_stalling_allegation(title):
+        return '협상 지연 주장·비판'
     if kind == 'military_position' and _low_reattack_statement(title):
         return '공격 재개 가능성 낮다는 발언'
     if _no_war_no_peace_stalemate_statement(title):
