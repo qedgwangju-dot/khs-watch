@@ -52,11 +52,12 @@ MINERAL_TEXT = ("중국 수출 통제 후 일본 광학계의 저마늄, 갈륨,
                 + "추가 기사 본문. " * 20)
 ROBOT_COST_TEXT = (
     "중국 로봇 수출허가제가 시행되면 휴머노이드 로봇 공급망 재편 비용이 커질 수 있다. "
-    "마켓타임스가 인용한 모건스탠리의 테슬라 옵티머스 2세대 추산에서 중국 공급망 부품비는 4만6000달러, "
+    "마켓타임스가 인용한 모건스탠리의 테슬라 옵티머스 2세대 추산에서 휴머노이드 한 대의 중국 공급망 부품비는 4만6000달러, "
     "비중국 공급망은 13만1000달러로 약 2.8배다. 전체 격차 8만5000달러 중 80%인 6만8000달러는 "
     "액추에이터(중국 2만2000달러, 비중국 5만8000달러)와 정밀 로봇손(중국 1만5000달러, 비중국 4만7000달러)에서 발생한다. "
-    "중국 상무부·해관총서 제63호 공고는 일부 로봇의 수출허가를 요구하며 2026년 12월 29일 시행된다. "
-    "이는 일괄 수출금지가 아니며, 추산 비용은 실제 조달가격이나 테슬라 공시 수치가 아니다."
+    "맥킨지는 현재 휴머노이드 한 대의 부품비를 3만~15만달러로 추산하고 본격 상용화를 위해 장기적으로 2만달러 미만이 필요하다고 분석했다. "
+    "중국 상무부·해관총서 제63호 공고는 일부 로봇의 수출허가를 요구하며 오는 29일부터 시행된다. "
+    "이는 일괄 수출금지가 아니며, 추산 비용은 특정 기업의 공시 수치나 실제 조달가격이 아니다."
 )
 
 
@@ -297,6 +298,7 @@ class ChinaSupplyImpactTests(unittest.TestCase):
         self.assertFalse(supply.report_verified(supply.ROBOT_MARKET_EVENT, market_title, MARKET_TEXT.replace("8.04%", "7.04%")))
         self.assertFalse(supply.report_verified(supply.MINERAL_EVENT, mineral_title, MINERAL_TEXT.replace("40개월", "30개월")))
         self.assertFalse(supply.report_verified(supply.ROBOT_COST_EVENT, cost_title, ROBOT_COST_TEXT.replace("13만1000달러", "12만1000달러")))
+        self.assertFalse(supply.report_verified(supply.ROBOT_COST_EVENT, cost_title, ROBOT_COST_TEXT.replace("오는 29일부터", "오는 25일부터")))
         self.assertFalse(supply.report_verified(supply.MINERAL_EVENT, market_title, MARKET_TEXT))
         self.assertEqual({case["url"] for case in supply.CASES.values()}, {
             "https://www.yna.co.kr/view/AKR20261201041851009", "https://www.etnews.com/20261201000361",
@@ -396,9 +398,9 @@ class ChinaSupplyImpactTests(unittest.TestCase):
             now=self.now,
         )
         self.assertEqual(validate_final_policy_message(title, rendered), [])
-        for original in ("46,000달러", "131,000달러", "22,000달러", "58,000달러", "15,000달러", "47,000달러", "68,000달러"):
+        for original in ("46,000달러", "131,000달러", "22,000달러", "58,000달러", "15,000달러", "47,000달러", "68,000달러", "30,000달러", "150,000달러", "20,000달러"):
             self.assertIn(original + "(약", rendered)
-        for detail in ("액추에이터", "정밀 로봇손", "2.8배", "12월 29일", "포괄적 수출금지는 아닙니다", "모건스탠리"):
+        for detail in ("액추에이터", "정밀 로봇손", "2.8배", "12월 29일", "포괄적 수출금지는 아닙니다", "모건스탠리", "맥킨지"):
             self.assertIn(detail, rendered)
         self.assertIn("USD/KRW 1,318.80원", rendered)
         self.assertIn('<a href="' + supply.CASES[supply.ROBOT_COST_EVENT]["url"] + '">원문</a>',
@@ -431,7 +433,9 @@ class ChinaSupplyImpactTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("KHS_CHINA_SUPPLY_LIVE_PROBE") == "1", "explicit network probe only")
     def test_live_both_sources(self):
         items = trusted.collect_rule_items(SUPPLY_RULE, trusted.now_kst())
-        self.assertEqual({trusted.semantic_policy_event_key(i) for i in items}, {supply.ROBOT_MARKET_EVENT, supply.MINERAL_EVENT})
+        self.assertTrue({supply.ROBOT_MARKET_EVENT, supply.MINERAL_EVENT}.issubset(
+            {trusted.semantic_policy_event_key(i) for i in items}
+        ))
         for item in items:
             self.assertEqual(item["link"], supply.CASES[item["china_supply_event"]]["url"])
             if item["china_supply_event"] == supply.ROBOT_MARKET_EVENT:

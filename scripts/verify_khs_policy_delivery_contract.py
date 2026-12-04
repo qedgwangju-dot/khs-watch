@@ -1061,6 +1061,11 @@ def assert_foreign_first_policy_sources() -> None:
     expected = {
         khs_china_supply_impact.ROBOT_MARKET_EVENT: "https://www.yna.co.kr/view/AKR20261201041851009",
         khs_china_supply_impact.MINERAL_EVENT: "https://www.etnews.com/20261201000361",
+        khs_china_supply_impact.ROBOT_COST_EVENT: (
+            "https://markettimes.co.kr/2026/12/04/"
+            "%ED%9D%AC%ED%86%A0%EB%A5%98-%EC%9D%B4%EC%96%B4-%EB%A1%9C%EB%B4%87%EA%B9%8C%EC%A7%80-%EB%B9%97%EC%9E%A5-%EA%B1%B4-"
+            "%EB%B6%80%ED%92%88%EB%B9%84-28%EB%B0%B0-%ED%83%88%EC%A4%91%EA%B5%AD-%EB%94%9C%EB%A0%88/"
+        ),
     }
     actual = {event: case["url"] for event, case in khs_china_supply_impact.CASES.items()}
     if actual != expected:
