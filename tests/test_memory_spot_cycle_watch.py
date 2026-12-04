@@ -2555,6 +2555,57 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                     self.assertFalse(w._stage_gs_feedback([],now))
 
 
+
+    def test_dec4_two_source_families_independent_and_ack_gated(self):
+        import datetime as dt
+        import json
+        tf=("TrendForce 4 December 2026 2027 AI server shipments lowered from 36% to nearly 30%. "
+            "In 2028 AI server shipment growth is projected to narrow to around 10%. 2029 recovery. "
+            "Incoming orders remain largely unchanged; GPUs CPUs substrates kitting issues NVIDIA AMD ASIC. "
+            "Export controls state-level restrictions. China 66% North America 85%. "
+            "Capex 1.46 trillion 1.67 trillion 55% Oracle Microsoft.")
+        sd=("SanDisk UBS Goeckeler data center is now half the market. A year or two into the future, data center probably 60%. "
+            "Enterprise SSDs don't go to the spot market. Consumer markets adjust. "
+            "Three U.S. hyperscalers. 50% this fiscal year, two-thirds next fiscal year. "
+            "Floors on pricing give us about 80% gross margin. Third-party financial institution.")
+        self.assertTrue(w._tf_server_dec4_verified(tf))
+        self.assertFalse(w._tf_server_dec4_verified(tf.replace("66%","44%")))
+        self.assertTrue(w._sndk_dec2_verified(sd))
+        self.assertTrue(w._sndk_dec2_contracts_verified(sd))
+        self.assertFalse(w._sndk_dec2_verified(sd.replace("60%","70%")))
+        self.assertEqual(w.TF_SERVER_CHART[-1],(2028,4020,10.3,"전망"))
+        self.assertTrue(w._dec4_family({"link":w.TF_SERVER_DEC4_URL}))
+        self.assertFalse(w._dec4_family({"title":"TrendForce AI server further revision","published_kst":"2026-12-09"}))
+        self.assertTrue(w._server_mix_candidate({"title":"TrendForce AI server shipment outlook"}))
+        now=dt.datetime(2026,12,4,19,tzinfo=w.KST)
+        prior={"seen":{"keep":{"title":"old"}},"delivery_receipt":{"status":"confirmed","message_ids":[3],"recipient_verified":True},"goldman_structural_memory":{"keep":1}}
+        def read(url):
+            if url==w.TF_SERVER_DEC4_URL:return tf
+            if url==w.SNDK_DEC2_TRANSCRIPTS[0]:return sd
+            if url==w.SNDK_DEC2_IR:return "UBS December 2, 2026"
+            raise TimeoutError()
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=prior), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertFalse(w._stage_dec4_memory_demand(["RSS failed"],now,lambda url:"Access denied"))
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertTrue(w._stage_dec4_memory_demand(["RSS failed"],now,read))
+                staged=json.loads(w.PENDING_PATH.read_text())
+                for key in prior:self.assertEqual(staged[key],prior[key])
+                self.assertEqual(staged[w.TF_SERVER_DEC4_KEY]["chart_rows"][-1],[2028,4020,10.3,"전망"])
+                self.assertFalse(staged[w.TF_SERVER_DEC4_KEY]["actual_order_cancellation_confirmed"])
+                self.assertTrue(staged[w.SNDK_DEC2_KEY]["contracts_verified"])
+                self.assertNotIn(w.TF_SERVER_DEC4_KEY,prior)
+                report=w.ALERT_PATH.read_text()
+                for token in ("1,180천 대","1,723천 대","2,138천 대","2,816천 대","3,645천 대","4,020천 대","50%","60%","80%","14,600억달러","16,700억달러"):
+                    self.assertIn(token,report)
+                with patch.object(w,"load_state",return_value=staged):
+                    self.assertFalse(w._stage_dec4_memory_demand([],now,lambda u: self.fail("duplicate source fetch")))
+
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2569,6 +2620,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_gpu_rental", return_value=False), \
              patch.object(w, "_stage_kb_dec1", return_value=False), \
              patch.object(w, "_stage_gs_feedback", return_value=False), \
+             patch.object(w, "_stage_dec4_memory_demand", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)

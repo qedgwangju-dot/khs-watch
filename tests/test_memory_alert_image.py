@@ -171,5 +171,32 @@ class DashboardChartTests(unittest.TestCase):
         self.assertEqual(m.dashboard_charts("B300: -12.2%",{}),[])
 
 
+
+    def test_dec4_chart_all_six_rows_and_market_share(self):
+        rows=[(2023,1180,34.6,"과거값"),(2024,1723,46.0,"과거값"),(2025,2138,24.1,"과거값"),
+              (2026,2816,31.7,"추정"),(2027,3645,29.5,"전망"),(2028,4020,10.3,"전망")]
+        source="<b>[TrendForce AI 서버 출하·설비투자 전망 하향 — 12/4]</b>\n"+"\n".join(
+            f"• {year}: {units:,}천 대 / +{growth:.1f}% / {phase}" for year,units,growth,phase in rows)
+        source+="\n"+m.BREAK+"\n<b>[샌디스크 NAND 수요·기업용 SSD 계약 — 12/2 UBS]</b>\n한눈에: <b>데이터센터 NAND 시장 비중 약 50% → 1~2년 내 약 60% 전망</b>"
+        charts=m.dashboard_charts(source,{})
+        self.assertEqual(charts[0]["kind"],"shipments")
+        self.assertEqual(charts[0]["rows"],rows)
+        self.assertEqual(charts[1]["kind"],"nand_share")
+        self.assertEqual(charts[1]["rows"],[("현재 추정",50),("1~2년 전망",60)])
+        self.assertNotIn("shipments",[x["kind"] for x in m.dashboard_charts(source.replace("4,020천 대","9,020천 대"),{})])
+        try:
+            from PIL import Image
+            m._fonts()
+        except (ImportError,FileNotFoundError):
+            self.skipTest("optional renderer dependency unavailable")
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+
+
 if __name__=="__main__":
     unittest.main()

@@ -259,6 +259,32 @@ def dashboard_charts(value, state=None):
         charts.append({"kind":"gpu","title":"모델별 실제 GPU 임대 거래지수",
                        "basis":observation+" · 변화율은 동일 지수 기준",
                        "rows":models,"links":[]})
+    # Only render a dated, explicitly labelled, complete series emitted by
+    # the verified producer. Do not synthesize missing observations.
+    shipment=[]; server_section=False; share_section=False
+    for plain,_,kind in rows:
+        if plain is None:
+            server_section=False;share_section=False;continue
+        if kind=="title":
+            server_section="TrendForce AI 서버 출하·설비투자 전망 하향 — 12/4" in plain
+            share_section="샌디스크 NAND 수요·기업용 SSD 계약 — 12/2 UBS" in plain
+        if server_section:
+            m=re.fullmatch(r"\s*•\s*(20\d{2}):\s*([\d,]+)천 대\s*/\s*\+(\d+(?:\.\d+)?)%\s*/\s*(과거값|추정|전망)\s*",plain)
+            if m:
+                shipment.append((int(m[1]),int(m[2].replace(",","")),float(m[3]),m[4]))
+        if share_section:
+            m=re.fullmatch(r"한눈에:\s*데이터센터 NAND 시장 비중 약 (\d+)% → 1~2년 내 약 (\d+)% 전망",plain.strip())
+            if m and 0<=int(m[1])<=100 and 0<=int(m[2])<=100:
+                charts.append({"kind":"nand_share","title":"데이터센터 NAND 시장 비중",
+                               "basis":"샌디스크 12/2 경영진 추정·전망 · 시장 전체 · 정확한 분모 미공개",
+                               "rows":[("현재 추정",int(m[1])),("1~2년 전망",int(m[2]))],"links":[]})
+    if ([x[0] for x in shipment]==list(range(2023,2029))
+            and [x[3] for x in shipment]==["과거값"]*3+["추정"]+["전망"]*2
+            and all(x[1]>0 and 0<=x[2]<=100 for x in shipment)
+            and all(abs((b[1]/a[1]-1)*100-b[2])<0.15 for a,b in zip(shipment,shipment[1:]))):
+        charts.insert(0,{"kind":"shipments","title":"글로벌 AI 서버 출하량·성장률",
+                         "basis":"첨부 TrendForce 2026.12 차트 · 과거값 / 추정 / 전망 · 천 대",
+                         "rows":shipment,"links":[]})
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -331,7 +357,11 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="gpu":
+        if chart["kind"]=="shipments":
+            add(("shipments",chart),chart["links"],610)
+        elif chart["kind"]=="nand_share":
+            add(("nand_share",chart),chart["links"],306)
+        elif chart["kind"]=="gpu":
             for start in range(0,len(chart["rows"]),4):
                 part={**chart,"rows":chart["rows"][start:start+4]}
                 add(("gpu",part),chart["links"],122+len(part["rows"])*133)
@@ -416,6 +446,48 @@ def render_pages(value, out=OUT):
                 step=52 if mode=="summary" else 46
                 for j,line in enumerate(lines):
                     d.text((left+24,y+51+j*step),line,font=f,fill=ink)
+            elif kind=="shipments":
+                chart=block[1];card(h)
+                d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)
+                d.text((left+24,y+63),chart["basis"],font=fonts["small"],fill=muted)
+                d.text((left+24,y+109),"출하량(천 대)",font=fonts["label"],fill=blue)
+                x0=left+80;x1=right-60;stepx=(x1-x0)/6
+                maximum=max(v for _,v,_,_ in chart["rows"])*1.12
+                bottom=y+330;top=y+145
+                for j in range(3):
+                    gy=bottom-(bottom-top)*j/2
+                    d.line((x0,gy,x1,gy),fill=grid,width=2)
+                centers=[]
+                for n,(year,units,growth,phase) in enumerate(chart["rows"]):
+                    cx=x0+stepx*(n+0.5);centers.append(cx)
+                    py=bottom-(bottom-top)*units/maximum
+                    color=blue if phase=="과거값" else "#7298B8" if phase=="추정" else "#92AEC8"
+                    d.rounded_rectangle((cx-41,py,cx+41,bottom),radius=6,fill=color)
+                    d.text((cx,py-30),f"{units:,}",font=fonts["chart"],fill=ink,anchor="ma")
+                    d.text((cx,bottom+12),str(year),font=fonts["chart"],fill=ink,anchor="ma")
+                    d.text((cx,bottom+43),phase,font=fonts["small"],fill=muted,anchor="ma")
+                d.text((left+24,y+408),"전년 대비 성장률(%)",font=fonts["label"],fill=amber)
+                gy0=y+551;gy1=y+448
+                maxg=max(v for _,_,v,_ in chart["rows"])*1.15
+                pts=[(cx,gy0-(gy0-gy1)*v/maxg) for cx,(_,_,v,_) in zip(centers,chart["rows"])]
+                d.line((x0,gy0,x1,gy0),fill=grid,width=2)
+                d.line(pts,fill=amber,width=4)
+                for (cx,yy),(_,_,v,_) in zip(pts,chart["rows"]):
+                    d.ellipse((cx-5,yy-5,cx+5,yy+5),fill=amber)
+                    d.text((cx,yy-8),f"{v:.1f}%",font=fonts["small"],fill=amber,anchor="mb")
+            elif kind=="nand_share":
+                chart=block[1];card(h)
+                d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)
+                d.text((left+24,y+63),chart["basis"],font=fonts["small"],fill=muted)
+                x0=left+270;x1=right-135
+                for n,(label,v) in enumerate(chart["rows"]):
+                    yy=y+116+73*n
+                    d.text((left+24,yy),label,font=fonts["chart"],fill=ink)
+                    d.rounded_rectangle((x0,yy+5,x1,yy+33),radius=7,fill=grid)
+                    d.rounded_rectangle((x0,yy+5,x0+(x1-x0)*v/100,yy+33),radius=7,fill=blue if n==0 else "#92AEC8")
+                    d.text((right-22,yy-2),f"{v}%",font=fonts["label"],fill=navy,anchor="ra")
+                d.text((x0,y+266),"0%",font=fonts["small"],fill=muted)
+                d.text((x1,y+266),"100%",font=fonts["small"],fill=muted,anchor="ra")
             elif kind=="range":
                 chart=block[1];card(h)
                 d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)

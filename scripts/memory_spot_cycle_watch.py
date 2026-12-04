@@ -501,6 +501,8 @@ QUERIES = [
     ("en", '(BofA OR "Bank of America") (DRAM OR memory) ("bit growth" OR "operating margin" OR "supply fulfillment" OR "downturn scenario")'),
     ("ko", '(노무라 OR 골드만삭스 OR Rubin OR 루빈) (HBM4 OR 메모리) (출하 OR 랙 OR 양산 OR 서버 단가 OR 2028)'),
     ("en", '(Nomura OR Goldman Sachs OR Rubin) (HBM4 OR memory) ("AI server shipments" OR "rack shipments" OR "server ASP" OR "heat spreader" OR "air pocket")'),
+    ("en", '(TrendForce "AI server" (shipments OR capex OR kitting) OR Sandisk NAND ("spot market" OR "data center" OR NBM))'),
+    ("ko", '(트렌드포스 AI 서버 (출하량 OR 설비투자 OR 부품 부족) OR 샌디스크 NAND (현물 OR 데이터센터 OR 장기계약))'),
     ("ko", '(메모리 OR DRAM OR HBM OR 반도체) (수출물량지수 OR 수출물가지수 OR 수출중량 OR 비트출하량)'),
     ("en", '(Korea OR Taiwan) (memory OR DRAM OR HBM OR semiconductors) ("export volume" OR "export price" OR "bit shipments" OR "unit value")'),
     ("ko", '(서버 CPU OR 서버용 CPU OR EPYC) (메모리 OR DDR5 OR LPDDR OR SOCAMM OR ABF OR 에이전트 AI) (출하 OR 전망 OR 양산 OR 공급부족)'),
@@ -789,6 +791,8 @@ def _score(item: dict) -> int:
     if _cpu_memory_candidate(item):
         return 10
     if _gpu_rental_candidate(item):
+        return 10
+    if _server_mix_candidate(item):
         return 10
     score = 0
     mem_hits = sum(1 for x in MEMORY_MARKERS if x in blob)
@@ -1348,6 +1352,11 @@ def _market_signal_details(raw_title: str, detail_blob: str) -> list[str]:
             out.append("원인 구분: 올해는 범용 DRAM, 내년은 HBM 가격·제품혼합 확대 기대")
         return list(dict.fromkeys(out))[:5]
 
+    if _server_mix_candidate({"title":raw_title,"description":detail_blob}):
+        if re.search(r"ai\s*server|ai\s*서버|ai\s*伺服器",combined,re.I) and re.search(r"trendforce|트렌드포스|集邦",combined,re.I):
+            return ["서버 수요: 출하 전망·실제 주문·부품 부족·GPU/ASIC 구성·설비투자를 구분; 원문 수치와 기간 확인"]
+        return ["NAND 수요: 기업용 SSD 계약·대형 고객 구매와 소비자 현물 가격을 구분; 경영진 전망과 실제 물량은 별도"]
+
     if _gs_elasticity_topic(combined):
         return ["수요 탄력성: 가격 변화에 따른 서버당 메모리 용량·실제 구매량의 변화 추적; 투자자 의견·전망과 확정 가격·출하를 구분"]
 
@@ -1421,6 +1430,8 @@ def _meaning_line(raw_title: str, detail_blob: str) -> str:
     low = f"{raw_title} {detail_blob}".lower()
     if _earnings_forecast_details(raw_title, detail_blob):
         return "의미: 확정 실적이 아니라 시장 컨센서스 변화이며, 범용 DRAM과 HBM의 이익 기여 전환을 분리해서 봐야 함"
+    if _server_mix_candidate({"title":raw_title,"description":detail_blob}):
+        return "의미: 서버 출하·탑재량·계약가·실제 주문과 재고를 함께 확인; 기관 전망이나 경영진 의견을 확정 수급으로 단정하지 않음"
     if _gs_elasticity_topic(low):
         return "의미: 가격 하락으로 메모리 탑재량이 늘어날 수 있으나 실제 서버 출하·비트 구매량·계약가격을 확인해야 함"
     if "goldman sachs" in low or "골드만삭스" in low:
@@ -4429,6 +4440,9 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY):
+        if key in state:
+            pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     status_lines = [
@@ -7743,6 +7757,252 @@ def _stage_gs_feedback(source_errors: list[str], now: dt.datetime | None=None) -
     return True
 
 
+
+# Distinct dated source families: a forecast is not an actual shipment or order,
+# and a management estimate of market mix is not a reported market statistic.
+TF_SERVER_DEC4_KEY = "trendforce_ai_server_20261204"
+TF_SERVER_DEC4_ID = "trendforce-20261204-ai-server-shipment-capex-v1"
+TF_SERVER_DEC4_HEADER = "<b>[TrendForce AI 서버 출하·설비투자 전망 하향 — 12/4]</b>"
+TF_SERVER_DEC4_URL = "https://www.trendforce.com/presscenter/news/20261204-13338.html"
+TF_SERVER_DEC4_TW = "https://www.trendforce.com.tw/presscenter/news/20261204-13337.html"
+TF_SERVER_DEC4_RELAY = "https://money.udn.com/money/story/5612/9920545"
+TF_SERVER_DEC4_REPORT = "https://www.trendforce.com/research/download/RP261201PF3"
+TF_SERVER_DEC4_EARLIER = "https://www.trendforce.com/research/download/RP261116CK3"
+TF_SERVER_DEC4_OCT = "https://www.trendforce.com/presscenter/news/20261014-13269.html"
+TF_SERVER_CHART = (
+    (2023,1180,34.6,"과거값"),(2024,1723,46.0,"과거값"),(2025,2138,24.1,"과거값"),
+    (2026,2816,31.7,"추정"),(2027,3645,29.5,"전망"),(2028,4020,10.3,"전망"),
+)
+SNDK_DEC2_KEY = "sandisk_nand_mix_20261202"
+SNDK_DEC2_ID = "sandisk-ubs-20261202-nand-mix-contracts-v1"
+SNDK_DEC2_HEADER = "<b>[샌디스크 NAND 수요·기업용 SSD 계약 — 12/2 UBS]</b>"
+SNDK_DEC2_IR = "https://www.sandisk.com/company/newsroom/press-releases/2026/2026-11-16-sandisk-announces-participation-in-investor-conferences"
+SNDK_DEC2_TRANSCRIPTS = (
+    "https://www.semiboard.com/ticker/SNDK/conference_2026-12-02.html",
+    "https://www.investing.com/news/transcripts/sandisk-at-ubs-tech-conference-ai-demand-reshapes-nand-market-93CH-5062239",
+    "https://kr.investing.com/news/transcripts/article-93CH-2196953",
+)
+SNDK_DEC2_SECONDARY = "https://quartr.com/events/sandisk-corporation-sndk-30th-annual-ubs-global-technology-and-ai-conference_F6lVAQlJ"
+
+
+def _server_mix_candidate(item: dict) -> bool:
+    # Search scoring only, never upgrades a headline to a verified forecast.
+    blob=_clean(" ".join(str(item.get(k) or "") for k in ("title","description","source"))).casefold()
+    return bool(
+        (re.search(r"trendforce|트렌드포스|集邦",blob)
+         and re.search(r"ai\s*server|ai\s*서버|ai\s*伺服器",blob)
+         and re.search(r"shipments?|shipment growth|capex|outlook|forecast|kitting|출하|전망|설비투자|出貨|資本支出",blob))
+        or (re.search(r"sandisk|샌디스크|闪迪|閃迪",blob)
+            and re.search(r"nand|낸드",blob)
+            and re.search(r"spot pric|data center|enterprise ssd|hyperscaler|nbm|현물|데이터센터|장기\s*계약|資料中心",blob)))
+
+
+def _dec4_family(item: dict) -> bool:
+    """Suppress only the known release/meeting, not later revisions."""
+    urls=(TF_SERVER_DEC4_URL,TF_SERVER_DEC4_TW,TF_SERVER_DEC4_RELAY,TF_SERVER_DEC4_REPORT)+SNDK_DEC2_TRANSCRIPTS+(SNDK_DEC2_SECONDARY,)
+    for link in (item.get("link"),item.get("direct_link")):
+        u=urllib.parse.urlparse(str(link or ""))
+        if any((u.hostname or "").lower()==(urllib.parse.urlparse(v).hostname or "").lower()
+               and u.path.rstrip("/")==urllib.parse.urlparse(v).path.rstrip("/") for v in urls):
+            return True
+    day=str(item.get("published_kst") or item.get("published_at_kst") or "")[:10]
+    title=_clean(str(item.get("title") or "")).casefold()
+    if re.search(r"정정|철회|추가\s*하향|재하향|correction|further\s+revis|subsequent|撤回|再下修",title):
+        return False
+    if not "2026-12-02"<=day<="2026-12-07":
+        return False
+    # Prefer exact release identifiers; title-only matching is limited to
+    # recognizable coverage of the dated release, not all same-week news.
+    if "2026-12-04"<=day and re.search(r"trendforce|트렌드포스|集邦",title):
+        if re.search(r"tighter us chip export controls and midterm election outcomes|美國強化晶片管制.*期中選舉|ai\s*server.*36\s*%.*30\s*%|ai\s*서버.*36\s*%.*30\s*%",title):
+            return True
+    return bool(re.search(r"sandisk|샌디스크",title) and re.search(r"ubs",title)
+                and re.search(r"nand|낸드",title) and re.search(r"conference|콘퍼런스|컨퍼런스",title))
+
+
+def _tf_server_dec4_verified(body: str) -> bool:
+    s=_clean(body).casefold().replace("％","%")
+    en=("ai server" in s and "2027" in s and "2028" in s and "2029" in s
+        and bool(re.search(r"36\s*%[^%]{0,100}(?:nearly|around|approximately|about)?\s*30\s*%",s))
+        and bool(re.search(r"2028[^.]{0,230}?(?:around|approximately|to)\s+10\s*%|10\s*%[^.]{0,75}2028",s))
+        and all(v in s for v in ("kitting","substrates","nvidia","amd","asic","66%","85%","1.46 trillion","1.67 trillion","55%","oracle","microsoft"))
+        and bool(re.search(r"orders.{0,110}unchanged",s))
+        and "export control" in s and "state-level" in s)
+    zh=("ai server" in s and all(v in s for v in ("2027","2028","2029","36%","30%","10%","66%","85%","55%","1.46兆","1.67兆","gpu","cpu","載板","長短料","nvidia","amd","asic","oracle","microsoft"))
+        and "訂單暫無明顯變化" in s and "第三國轉運" in s and "各州" in s)
+    return en or zh
+
+
+def _sndk_dec2_verified(body: str) -> bool:
+    s=_clean(body).casefold().replace("％","%")
+    en=(("ubs" in s and ("goeckeler" in s or "sandisk" in s))
+        and bool(re.search(r"data centers?.{0,140}(?:half|50\s*%)|data center is now half the market",s))
+        and bool(re.search(r"(?:year or two|one to two years|one or two years|year to two|1.?2 years).{0,110}60\s*%|60\s*%.{0,110}(?:one to two years|one or two years|year or two)",s))
+        and "enterprise ssd" in s and "spot market" in s
+        and bool(re.search(r"consumer.{0,300}(?:turmoil|adjust|weaker)",s)))
+    ko=("ubs" in s and "nand" in s and "데이터센터" in s and ("절반" in s or "50%" in s)
+        and "60%" in s and bool(re.search(r"1\s*[~∼～–—-]\s*2년",s))
+        and "현물" in s and "기업용 ssd" in s and "소비자" in s)
+    return en or ko
+
+
+def _sndk_dec2_contracts_verified(body: str) -> bool:
+    s=_clean(body).casefold()
+    return (bool(re.search(r"three.{0,35}hyperscalers",s))
+            and bool(re.search(r"50\s*%.{0,110}(?:two-thirds|two thirds)",s))
+            and bool(re.search(r"(?:floor|floors).{0,180}80\s*%.{0,60}gross margin",s))
+            and bool(re.search(r"third.party.{0,35}financial|third.party financial institution",s))) or (
+                "3곳" in s and "50%" in s and "3분의 2" in s and "80%" in s and "최저 가격" in s and "보증" in s)
+
+
+def _dec4_read_first(urls, check, read):
+    notes=[]
+    for url in urls:
+        try:
+            body=read(url)
+            if check(body):
+                return url,body,notes
+            notes.append((url,"body_unverified"))
+        except Exception as exc:
+            notes.append((url,"access_error:"+type(exc).__name__))
+    return "","",notes
+
+
+def _tf_server_dec4_alert(url: str) -> str:
+    lines=[TF_SERVER_DEC4_HEADER,
+           "기준일: 2026-12-04 · 12/1 리서치 공개 요약 / 11/16 이미 30% 방향 공개",
+           "한눈에: <b>2027 AI 서버 +36% → 약 +30%; 2028 +10% 수준, 2029 안정 성장 전망</b>",
+           "<b>① 글로벌 AI 서버 출하량·성장률</b>",
+           "첨부 차트(TrendForce, 2026.12) 기준 · 천 대 / 전년비 / 구분; 공식 보도자료는 반올림 성장률, 차트 세부값 별도 검증.",
+    ]
+    for year,units,growth,kind in TF_SERVER_CHART:
+        lines.append(f"• {year}: {units:,}천 대 / +{growth:.1f}% / {kind}")
+    lines += [
+        "• 2026년 10/14 전망 +32.2% 대비 첨부 추정 +31.7%; 2027년 +36% 대비 +29.5%(-6.5%p, 공식 약 -6%p).",
+        "• 신규 증가 대수 2024 54.3만→2025 41.5만→2026 67.8만→2027 82.9만→2028 37.5만 대; 2028년 증가분 -54.8%(자체 계산).",
+        "<b>② 출하 하향의 원인·반대 근거</b>",
+        "• 미국 수출통제: 제3국 우회·연산능력 임대 제한, 동아시아·동남아 신흥 클라우드 부담. 엔비디아 일부 지역 출하 보류는 보도 단계, 전면 취소 확정 아님.",
+        "• 대부분 OEM/ODM 신규 주문은 현재 큰 변화 없음. GPU·CPU·기판 부족으로 부품 세트 구성 차질; NVIDIA·AMD 차세대 플랫폼 및 일부 미국·중국 자체 ASIC 양산 지연 위험.",
+        "• 2027년 데이터센터 건설 대부분 계약 상태라는 조사기관 판단. 2027년 하반기 지연 선행 가능; 2028년 미국 주 규제 강화·전력/건설 일정·높은 기저와 투자 증가율 둔화 위험.",
+        "<b>③ 가속기 및 설비투자 전망</b>",
+        "• 2027년 GPU 가속기 출하 +약 30%; 중국 4대 CSP(바이트댄스·바이두·알리바바·텐센트) 자체 ASIC +66% 초과, 북미 4대(구글·아마존·메타·마이크로소프트) +85%. 구글 1위·AWS 2위 전망.",
+        "• 2027년 세계 9대 CSP 설비투자 성장률 +60% → 약 +55%; 2027년 15,000억달러 초과 전망 → 약 14,600억달러, 2028년 약 16,700억달러(동일 9대 기준, 전망).",
+        "• 오라클 자금조달 부담·수요 위험으로 하향 압력, 마이크로소프트는 임대로 비용 분류 이동; 네비우스·코어위브는 선수금·기존 주문으로 2027년 투자 전년 수준 전망, 소형 업체 조달 위험.",
+        "<b>④ 메모리 연결과 다음 확인</b>",
+        "• AI 서버 대수×서버당 동일 메모리 용량×동일 용량 가격; GPU·ASIC 구성 및 HBM/서버 DRAM/기업용 SSD를 분리. 서버 출하 전망 하향은 메모리 비트 수요 하향과 동일하지 않음.",
+        "• 주문 취소·재고 누적 vs 부품 불균형·납기 지연을 분리. 고객별 주문·전원 인가, ASIC/HBM4 승인, DDR5·SOCAMM 용량, eSSD 계약가·비트 출하, 수율·설비투자 확인.",
+        "• 확인 수준: "+("발행사 공개 보도자료 본문 일치." if url in (TF_SERVER_DEC4_URL,TF_SERVER_DEC4_TW) else "동일 발표 인용 보도 본문 확인; 발행사 직접 열람 보류.")+" 2023~2028 세부 차트 값은 사용자 제공 자료이며 실적·전망 구분. 12/4가 최초 30% 하향인 것은 아님.",
+        f'• <a href="{html.escape(url,quote=True)}">확인한 발표 본문</a> · <a href="{TF_SERVER_DEC4_REPORT}">12/1 공식 리서치 공개 요약</a>',
+        f'• <a href="{TF_SERVER_DEC4_EARLIER}">11/16 선행 전망</a> · <a href="{TF_SERVER_DEC4_OCT}">10/14 비교 기준</a>',
+    ]
+    return "\n".join(lines)+"\n"
+
+
+def _sndk_dec2_alert(url: str, contracts: bool, official: str) -> str:
+    lines=[SNDK_DEC2_HEADER,
+           "기준일: 2026-12-02 미국 UBS 컨퍼런스",
+           "한눈에: <b>데이터센터 NAND 시장 비중 약 50% → 1~2년 내 약 60% 전망</b>",
+           "• 대규모 기업용 SSD(수 엑사바이트) 구매는 현물시장이 아닌 대형 계약 중심. 현물가 하락을 기업용 SSD 수요 급락으로 해석하면 안 됨.",
+           "• 데이터센터 수요 매우 견조하다는 경영진 평가; 소비자 시장은 높은 NAND 비용·새 가격 구조에 적응 중.",
+           "• PC·스마트폰 판매 대수 둔화와 기기당 NAND 탑재량 증가 구분; 경영진은 2027년 각 시장 성장 복귀 기대.",
+           "• 약 50% → 60%는 시장 전체에 대한 CEO 추정·전망(정확한 비트/매출 분모 미공개), 샌디스크 개별 매출 비중 아님.",
+    ]
+    if contracts:
+        lines += ["<b>계약 구조 — 경영진 설명</b>",
+                  "• 미국 대형 클라우드 고객 3곳 NBM(신규 사업 모델 장기계약); 회사 생산량 이번 회계연도 약 50%, 다음 회계연도 약 3분의 2 전망.",
+                  "• 단기 고정가격, 이후 가격 상·하한; 합산 NBM 최저 가격에서 연도별 약 80% 매출총이익률을 뒷받침한다는 CFO 설명. 회사 전체 이익률·보장 실적 아님.",
+                  "• 제3자 금융기관 예치 등 금융보증, 불이행 시 공급사 수취 구조; 고객별 물량·계약 원문·보증액 미공개."]
+    else:
+        lines.append("• 장기계약 세부 숫자 본문 검증 보류; 개별 확정 계약 수치로 승격하지 않음.")
+    lines += ["<b>실적 의미·후속 감시</b>",
+              "• 기업용 SSD 계약가·주문·고객 추가 구매·금융보증과 소비자 현물가·재고를 각각 추적. AI 추론 탑재량·출하 변화를 비교; 데이터센터 비중 상승만으로 총시장 비트 수요 증가 확정 금지.",
+              "• 확인 수준: 공개 컨퍼런스 전사/인용 본문(원음 미청취); 전망·발언과 실측·확정 계약 구분.",
+              f'• <a href="{html.escape(url,quote=True)}">확인한 발언 본문</a>']
+    if official:
+        lines.append(f'• <a href="{official}">회사 공식 행사 공지</a> (행사 확인, 수치 직접 공시 아님)')
+    return "\n".join(lines)+"\n"
+
+
+def _stage_dec4_memory_demand(source_errors: list[str], now: dt.datetime|None=None, read=None) -> bool:
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,4):
+        return False
+    previous=load_state()
+    tf_old=dict(previous.get(TF_SERVER_DEC4_KEY) or {})
+    sd_old=dict(previous.get(SNDK_DEC2_KEY) or {})
+    if tf_old.get("event_id")==TF_SERVER_DEC4_ID and sd_old.get("event_id")==SNDK_DEC2_ID and sd_old.get("contracts_verified"):
+        return False
+    read=read or _kb_dec1_read
+    staged={}; messages=[]; held=[]
+    if tf_old.get("event_id")!=TF_SERVER_DEC4_ID:
+        url,body,notes=_dec4_read_first((TF_SERVER_DEC4_URL,TF_SERVER_DEC4_TW,TF_SERVER_DEC4_RELAY),_tf_server_dec4_verified,read)
+        held.extend(notes)
+        if url:
+            staged[TF_SERVER_DEC4_KEY]={"event_id":TF_SERVER_DEC4_ID,"release_date":"2026-12-04",
+                "source_url":url,"source_grade":"publisher_body" if url in (TF_SERVER_DEC4_URL,TF_SERVER_DEC4_TW) else "attributed_release_body",
+                "chart_source_grade":"user_supplied_trendforce_chart_not_independently_verified",
+                "chart_rows":[list(x) for x in TF_SERVER_CHART],"shipment_growth_2027_prior_approx_pct":36,
+                "shipment_growth_2027_new_approx_pct":30,"shipment_growth_2028_approx_pct":10,
+                "gpu_2027_growth_approx_pct":30,"china_four_asic_growth_lower_exclusive_pct":66,
+                "north_america_four_asic_growth_pct":85,"csp_nine_2027_capex_usd_bn":1460,
+                "csp_nine_2028_capex_usd_bn":1670,"csp_nine_2027_growth_approx_pct":55,
+                "existing_orders_mostly_unchanged_reported":True,"actual_order_cancellation_confirmed":False,
+                "scope":"dated_forecast_not_actual_orders_or_shipments"}
+            messages.append(_tf_server_dec4_alert(url).strip())
+    # Complete the original event if a first source confirms only the core.
+    # Source evidence upgrades have a separate monotonic key, not a repeated headline.
+    if sd_old.get("event_id")!=SNDK_DEC2_ID or not sd_old.get("contracts_verified"):
+        best=None
+        for url in SNDK_DEC2_TRANSCRIPTS:
+            try:
+                body=read(url)
+                if not _sndk_dec2_verified(body):
+                    held.append((url,"body_unverified"));continue
+                contracts=_sndk_dec2_contracts_verified(body)
+                if best is None or contracts:
+                    best=(url,contracts)
+                if contracts:break
+            except Exception as exc:
+                held.append((url,"access_error:"+type(exc).__name__))
+        if best and (sd_old.get("event_id")!=SNDK_DEC2_ID or best[1]):
+            url,contracts=best
+            official,_,notes=_dec4_read_first((SNDK_DEC2_IR,),
+                 lambda b: "ubs" in _clean(b).casefold() and "december 2, 2026" in _clean(b).casefold(),read)
+            held.extend(notes)
+            staged[SNDK_DEC2_KEY]={**sd_old,"event_id":SNDK_DEC2_ID,"meeting_date":"2026-12-02",
+                "source_url":url,"source_grade":"public_transcript_or_attributed_body_not_audio",
+                "official_event_url":official or None,"market_share_now_approx_pct":50,
+                "market_share_future_approx_pct":60,"forecast_horizon_years":[1,2],
+                "market_share_denominator":"management_market_estimate_metric_not_specified",
+                "spot_market_not_proxy_for_bulk_essd":True,"consumer_market_weaker":True,
+                "all_markets_growth_expected_2027":True,
+                "contracts_verified":contracts,"contract_evidence_id":SNDK_DEC2_ID+"-contracts" if contracts else None,
+                "us_hyperscaler_customers_reported":3 if contracts else None,
+                "production_share_current_fy_approx_pct":50 if contracts else None,
+                "production_share_next_fy_approx_pct":66.6666666667 if contracts else None,
+                "aggregate_nbm_floor_gross_margin_approx_pct":80 if contracts else None,
+                "third_party_guarantee_reported":True if contracts else None,
+                "scope":"management_statement_not_actual_market_measurement_or_companywide_margin"}
+            messages.append(_sndk_dec2_alert(url,contracts,official).strip())
+    if held:
+        note="12/4 서버·NAND 원천 일부 검증 보류(미발표/변화 없음 아님): "+repr(held)[:1600]
+        print("dec4_demand_source_held="+note)
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- "+note+"\n")
+    if not messages:
+        return False
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending.update(staged)
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="12/4 independent source reports only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(([prior] if prior else [])+messages)+"\n",encoding="utf-8")
+    print("dec4_memory_demand_pending_delivery="+str(len(messages)))
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
@@ -7750,7 +8010,8 @@ def main() -> int:
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
-                     and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)]
+                     and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
+                     and not _dec4_family(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -7784,6 +8045,10 @@ def main() -> int:
                                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
                                        or cpu_followup or gpu_rental_followup or kb_followup)
                    else _stage_gs_feedback(errors))
+    dec4_followup=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                                         or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup)
+                   else _stage_dec4_memory_demand(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -7848,6 +8113,11 @@ def main() -> int:
         new_gs = dict(staged_doc.get(GS_FEEDBACK_STATE_KEY) or {})
         if old_gs.get("event_id") != new_gs.get("event_id"):
             required.append(GS_FEEDBACK_HEADER)
+        for key,header in ((TF_SERVER_DEC4_KEY,TF_SERVER_DEC4_HEADER),(SNDK_DEC2_KEY,SNDK_DEC2_HEADER)):
+            old_event=dict(load_state().get(key) or {})
+            new_event=dict(staged_doc.get(key) or {})
+            if (old_event.get("event_id"),old_event.get("contract_evidence_id")) != (new_event.get("event_id"),new_event.get("contract_evidence_id")):
+                required.append(header)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -7855,6 +8125,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if dec4_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"dec4_memory_demand_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if gs_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"gs_feedback_only_alert=true incomplete_rss_sources={len(errors)}")
