@@ -14058,6 +14058,47 @@ def single_stock_leverage_core(alert: dict, title: str) -> str:
     )
 
 
+def source_bound_mou_or_bond_core(title: str, body: str) -> str:
+    actor_match = re.match(r'^\s*(?:\[[^\]]+\]\s*)?([가-힣A-Za-z0-9·&]{2,30})\s*[,，]', title)
+    if not actor_match:
+        return ''
+    actor = actor_match.group(1)
+    rows = market_materiality.source_sentences(article_summary_body(body))
+    if (re.search(r'공장|생산기지|생산거점|생산시설', title)
+            and re.search(r'이전|신설|구축|투자|확장', title)
+            and not re.search(r'철회|해지|무산|취소|중단', title)):
+        for index, row in enumerate(rows):
+            if (actor not in row or not re.search(r'양해각서|\bMOU\b', row, re.I)
+                    or not re.search(r'체결|서명|맺었', row)
+                    or re.search(r'미체결|체결하지|예정|검토|과거|지난해', row)):
+                continue
+            follow = next((item for item in rows[index + 1:index + 5]
+                           if actor in item and re.search(r'공장|생산시설|생산라인', item)
+                           and re.search(r'이전|옮기|조성|구축|신설', item)
+                           and not re.search(r'지난해|과거|이전에는', item)), '')
+            return ' '.join([row] + ([follow] if follow else []))
+    if re.search(r'회사채|사채|조달|발행', title):
+        amount = re.search(r'(\d[\d,.]*\s*(?:조\s*\d[\d,.]*\s*억|조|억))\s*원?', title)
+        target = market_materiality.korean_amount_value(amount.group(1)) if amount else ''
+        def same_amount(row: str) -> bool:
+            return any(market_materiality.korean_amount_value(match.group(1)) == target
+                       for match in re.finditer(r'(\d[\d,.]*\s*(?:조\s*\d[\d,.]*\s*억|조|억))\s*원?', row))
+        if target:
+            lead = next((row for row in rows if actor in row and same_amount(row)
+                         and re.search(r'회사채|사채', row) and re.search(r'조달|발행', row)
+                         and not re.search(r'지난해|작년|과거|전년', row)
+                         and not re.search(r'(?:회사채|사채).{0,40}(?:검토|논의|가능성|불확실)', row)), '')
+            if lead:
+                scheduled = next((row for row in rows if row != lead and actor in row and same_amount(row)
+                                  and re.search(r'회사채|사채', row) and re.search(r'발행', row)
+                                  and re.search(r'이달|이번|올해|\d+\s*월|\d+\s*일', row)
+                                  and not re.search(r'지난해|작년|과거|전년', row)), '')
+                proceeds = next((row for row in rows if actor in row and re.search(r'이번|해당', row)
+                                 and re.search(r'회사채|사채', row) and re.search(r'운영자금', row)), '')
+                return ' '.join([lead] + ([scheduled] if scheduled else []) + ([proceeds] if proceeds else []))
+    return ''
+
+
 def verified_alert_core(alert: dict, title: str) -> str:
     """Recover a complete headline fact; publication still applies source guards."""
     is_business = bool(alert.get("korean_business_news"))
@@ -14075,6 +14116,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            source_bound_core = source_bound_mou_or_bond_core(source_title or title, body)
+            if source_bound_core and valid_source_fact(source_bound_core):
+                return source_bound_core
             review_core = strategic_alternatives_review_core(source_title or title, body, str(alert.get('published') or ''))
             if review_core and valid_source_fact(review_core):
                 return review_core
