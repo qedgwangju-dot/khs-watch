@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-04T10:56:18+09:00",
+  "updated_at_kst": "2026-12-04T11:13:51+09:00",
   "circle": {
     "date": "2026-11-23",
     "circulation_usd_b": 67.8,
@@ -10,12 +10,12 @@
     }
   },
   "usdxx": {
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "sec_yield_7d": 3.97,
     "yield_7d": 3.97,
-    "yield_1d": 3.97,
+    "yield_1d": null,
     "yield_crosscheck_gap_bp": 0.0,
-    "visible_nav_date": "2026-12-02",
+    "visible_nav_date": "2026-12-03",
     "fund_size_usd_m": 56467.8,
     "fund_size_date": "2026-12-02",
     "source_url": "https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund",
@@ -23,10 +23,10 @@
     "ticker": "USDXX",
     "cusip": "09261A870",
     "_previous_distinct": {
-      "date": "2026-12-01",
+      "date": "2026-12-02",
       "sec_yield_7d": 3.97,
-      "fund_size_usd_m": 56468.0,
-      "fund_size_date": "2026-12-01"
+      "fund_size_usd_m": 56467.8,
+      "fund_size_date": "2026-12-02"
     }
   },
   "sofr": {
@@ -72,18 +72,17 @@
     "daily_pct": 0.14
   },
   "fx": {
-    "rate": 1324.7,
-    "date": "2026-12-02",
-    "requested_date": "2026-12-02",
+    "rate": 1326.1,
+    "date": "2026-12-03",
+    "requested_date": "2026-12-03",
     "source": "한국은행 ECOS 원/미국달러(매매기준율)",
     "source_url": "https://ecos.bok.or.kr/",
     "official": true,
-    "crosscheck": "Yahoo Finance 1,327.48원, 차이 0.21%"
+    "crosscheck": "Yahoo Finance 1,325.58원, 차이 0.04%"
   },
   "crcl_last_alerted_close_date": "2026-12-03",
   "correction_pending": false,
   "errors": [
-    "usdxx: BlackRock USDXX fetch failed on all official URLs: https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-03 sec=[(datetime.date(2026, 12, 2), 3.97), (datetime.date(2026, 12, 2), 3.97)] seven=[(datetime.date(2026, 12, 2), 3.97)] | https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund-institutional-shares: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-03 sec=[(datetime.date(2026, 12, 2), 3.97), (datetime.date(2026, 12, 2), 3.97)] seven=[(datetime.date(2026, 12, 2), 3.97)]",
     "treasury: Treasury curve table could not be parsed",
     "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-03 Yahoo=2026-12-02",
     "tbx: source date regressed 2026-12-02 < 2026-12-03; previous snapshot kept"
