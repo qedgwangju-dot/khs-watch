@@ -527,6 +527,10 @@ class MaterialityChecks(unittest.TestCase):
         self.assertNotIn("14개", radar.verified_alert_core(no_verified_body, title))
         unrelated = "삼성전자, 반도체 가격 전망 발표"
         self.assertFalse(radar.nand_supply_contract_core(unrelated, body))
+        wrong_years = body.replace("2027년과 2028년", "2025년과 2026년")
+        self.assertFalse(radar.nand_supply_contract_core(title, wrong_years))
+        self.assertFalse(radar.nand_supply_contract_core("낸드 2029년 생산 물량 장기계약", body))
+        self.assertFalse(radar.nand_supply_contract_core("낸드 2027·2029년 생산 물량 장기계약", body))
 
     def test_temporary_popup_with_old_store_sales_is_not_issuer_results(self):
         title = "시몬스, 신세계百 강남점에 팝업…최상위 매트리스 선보인다"

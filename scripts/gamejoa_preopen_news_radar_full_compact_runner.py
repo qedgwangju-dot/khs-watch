@@ -14064,12 +14064,22 @@ def nand_supply_contract_core(title: str, body: str) -> str:
             and re.search(r'계약|공급', title)
             and re.search(r'생산|물량|출하', title)):
         return ''
+    title_years = set(re.findall(r'(?<!\d)(20\d{2})(?=\s*년)', title))
+    full_pair = re.search(r'(?<!\d)(20\d{2})\s*[·ㆍ/~∼-]\s*(20\d{2}|\d{2})\s*년', title)
+    short_pair = re.search(r'(?<!\d)(\d{2})\s*[·ㆍ/~∼-]\s*(\d{2})\s*년', title)
+    if full_pair:
+        title_years.update(year if len(year) == 4 else '20' + year for year in full_pair.groups())
+    elif short_pair:
+        title_years.update('20' + year for year in short_pair.groups())
+    else:
+        title_years.update('20' + year for year in re.findall(r'(?<!\d)(\d{2})(?=\s*년)', title))
     for row in market_materiality.source_sentences(article_summary_body(body)):
         if (re.search(r'SK\s*하이닉스|삼성전자|샌디스크|키옥시아|마이크론', row, re.I)
                 and re.search(r'장기\s*(?:공급\s*)?계약|다년(?:간)?\s*(?:공급\s*)?계약', row)
                 and re.search(r'생산|물량|출하|공급량', row)
                 and re.search(r'\d+(?:\.\d+)?\s*%|절반|3분의\s*2', row)
                 and re.search(r'20\d{2}\s*년', row)
+                and title_years.issubset(set(re.findall(r'(20\d{2})\s*년', row)))
                 and len(row) + len('낸드 장기 공급계약: ') <= GAMEJOA_CORE_MAX_CHARS
                 and not re.search(r'지난해|작년|과거', row)):
             return '낸드 장기 공급계약: ' + row
