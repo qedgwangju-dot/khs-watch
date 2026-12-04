@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-04T05:33:34.637359+00:00",
+  "updated_at": "2026-12-04T05:33:38.892318+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -373,21 +373,178 @@
         "status": "legacy_no_replay"
       }
     },
-    "receipts": {},
+    "receipts": {
+      "Duquesne Family Office|0001536411|2026-09-30|651639106|reentry": {
+        "signature": "c9a419d19f3de58f7663d7e8",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892210+00:00",
+        "facts": {
+          "cusip": "651639106",
+          "issuer": "Newmont Corp",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 380400,
+          "raw_value": "43875",
+          "kind": "reentry",
+          "gap": 10,
+          "old_shares": 474250,
+          "old_period": "2023-12-31",
+          "absent_since": "2024-03-31",
+          "evidence": [
+            "2023-12-31",
+            "2024-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|958102105|reentry": {
+        "signature": "5e74775f288d70d5432fb74d",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892233+00:00",
+        "facts": {
+          "cusip": "958102105",
+          "issuer": "Western Digital Corp",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 80960,
+          "raw_value": "36793",
+          "kind": "reentry",
+          "gap": 6,
+          "old_shares": 417160,
+          "old_period": "2024-12-31",
+          "absent_since": "2025-03-31",
+          "evidence": [
+            "2024-12-31",
+            "2025-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|03831W108|reentry": {
+        "signature": "8605bf09bae7936610abbf79",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892239+00:00",
+        "facts": {
+          "cusip": "03831W108",
+          "issuer": "Applovin Corp",
+          "title": "COM CL A",
+          "period": "2026-09-30",
+          "shares": 109460,
+          "raw_value": "31790",
+          "kind": "reentry",
+          "gap": 4,
+          "old_shares": 89458,
+          "old_period": "2025-06-30",
+          "absent_since": "2025-09-30",
+          "evidence": [
+            "2025-06-30",
+            "2025-09-30",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|444859102|reentry": {
+        "signature": "ca34c0c8b0ed5fdcfe0bd0a7",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892243+00:00",
+        "facts": {
+          "cusip": "444859102",
+          "issuer": "Humana Inc",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 65220,
+          "raw_value": "24886",
+          "kind": "reentry",
+          "gap": 1,
+          "old_shares": 137505,
+          "old_period": "2026-03-31",
+          "absent_since": "2026-06-30",
+          "evidence": [
+            "2026-03-31",
+            "2026-06-30",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|69608A108|reentry": {
+        "signature": "579a38892073d71712e98e31",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892247+00:00",
+        "facts": {
+          "cusip": "69608A108",
+          "issuer": "Palantir Technologies Inc",
+          "title": "CL A",
+          "period": "2026-09-30",
+          "shares": 80100,
+          "raw_value": "14983",
+          "kind": "reentry",
+          "gap": 6,
+          "old_shares": 41710,
+          "old_period": "2024-12-31",
+          "absent_since": "2025-03-31",
+          "evidence": [
+            "2024-12-31",
+            "2025-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|19240Q201|reentry": {
+        "signature": "3a5a5a3a4587a05f346dd23e",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892251+00:00",
+        "facts": {
+          "cusip": "19240Q201",
+          "issuer": "Cogent Biosciences Inc",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 221112,
+          "raw_value": "7080",
+          "kind": "reentry",
+          "gap": 2,
+          "old_shares": 2214470,
+          "old_period": "2025-12-31",
+          "absent_since": "2026-03-31",
+          "evidence": [
+            "2025-12-31",
+            "2026-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|61559X104|reentry": {
+        "signature": "56caa3383aabd31028ec9bde",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892255+00:00",
+        "facts": {
+          "cusip": "61559X104",
+          "issuer": "Moonlake Immunotherapeutics",
+          "title": "CLASS A ORD",
+          "period": "2026-09-30",
+          "shares": 494000,
+          "raw_value": "5780",
+          "kind": "reentry",
+          "gap": 9,
+          "old_shares": 87500,
+          "old_period": "2024-03-31",
+          "absent_since": "2024-06-30",
+          "evidence": [
+            "2024-03-31",
+            "2024-06-30",
+            "2026-06-30"
+          ]
+        }
+      }
+    },
     "attempts": {
       "Duquesne Family Office": "2026-12-04T05:33:25.783464+00:00"
     }
-  },
-  "pending_13f_history": {
-    "keys": [
-      "Duquesne Family Office|0001536411|2026-09-30|651639106|reentry",
-      "Duquesne Family Office|0001536411|2026-09-30|958102105|reentry",
-      "Duquesne Family Office|0001536411|2026-09-30|03831W108|reentry",
-      "Duquesne Family Office|0001536411|2026-09-30|444859102|reentry",
-      "Duquesne Family Office|0001536411|2026-09-30|69608A108|reentry",
-      "Duquesne Family Office|0001536411|2026-09-30|19240Q201|reentry",
-      "Duquesne Family Office|0001536411|2026-09-30|61559X104|reentry"
-    ],
-    "reserved_at": "2026-12-04T05:33:34.637276+00:00"
   }
 }
