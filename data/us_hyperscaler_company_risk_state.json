@@ -9,51 +9,41 @@
     "cbee4be0fd71efac564e02120b0f438a36bdb62d5c4f604341e6e5175563c73f",
     "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
     "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
-    "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b"
+    "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
+    "us-njd-1-26-cv-15404-filed-20261202"
   ],
   "active_issues_by_company": {
     "Microsoft": [
       {
-        "fingerprint": "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
+        "fingerprint": "us-njd-1-26-cv-15404-filed-20261202",
         "company": "Microsoft",
         "label": "환경·지역사회",
-        "relationship": "직접 여부 원문 확인",
-        "summary": "Vineland residents sue Microsoft over data center noise, reduced property values",
-        "published": "2026-12-04T15:25:37+00:00",
-        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBGNklzZmdMRU1KM1hxb2o3TWt1d1lqSjh6LVlSaUR1SGpzdlJUSnZ2dnUwZDZfSWM2RHl0TVlva2MweG1FOFgyd3BnTUhwZ1ZlSlpaMW95M0RxLVRwOGkwZHVmdGlxTUxrTkdSMGwxN3lpRWZR?oc=5",
+        "relationship": "민사소송 피고(위법·배상책임 미확정)",
+        "summary": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
+        "published": "2026-12-02T00:00:00+00:00",
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
         "sources": [
-          "Breitbart",
-          "TOKENPOST",
+          "뉴저지 연방법원 소장",
           "WHYY",
-          "Inquirer.com"
-        ]
-      },
-      {
-        "fingerprint": "cbee4be0fd71efac564e02120b0f438a36bdb62d5c4f604341e6e5175563c73f",
-        "company": "Microsoft",
-        "label": "환경·지역사회",
-        "relationship": "직접 여부 원문 확인",
-        "summary": "Noise from Vineland data center is ‘pervasive and inescapable,’ new lawsuit says",
-        "published": "2026-12-04T00:52:03+00:00",
-        "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE04V3hyVW50UFFEZ1hkQjdaS3JkclNGbDlIVkc2dDZwRkJGd0psY1gzMC10SFRCVU5NNi1mNHBNM2RxUDg4b1ZEN2s2eEN5VFBtaGFfbGU1NU5wcGY3MVZ1elViYWlBdlRmX3hySFVqMHZkV1N5MkRfMA?oc=5",
-        "sources": [
-          "NewsBreak: Local News & Alerts",
+          "The Philadelphia Inquirer",
           "New Jersey Monitor"
         ]
       }
     ],
     "Nebius": [
       {
-        "fingerprint": "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
+        "fingerprint": "us-njd-1-26-cv-15404-filed-20261202",
         "company": "Nebius",
         "label": "환경·지역사회",
-        "relationship": "직접 여부 원문 확인",
-        "summary": "Vineland residents sue Microsoft over data center noise, reduced property values",
-        "published": "2026-12-04T00:44:56+00:00",
-        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBGNklzZmdMRU1KM1hxb2o3TWt1d1lqSjh6LVlSaUR1SGpzdlJUSnZ2dnUwZDZfSWM2RHl0TVlva2MweG1FOFgyd3BnTUhwZ1ZlSlpaMW95M0RxLVRwOGkwZHVmdGlxTUxrTkdSMGwxN3lpRWZR?oc=5",
+        "relationship": "민사소송 피고(위법·배상책임 미확정)",
+        "summary": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
+        "published": "2026-12-02T00:00:00+00:00",
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
         "sources": [
-          "Wisevoter",
-          "WHYY"
+          "뉴저지 연방법원 소장",
+          "WHYY",
+          "The Philadelphia Inquirer",
+          "New Jersey Monitor"
         ]
       }
     ]
@@ -61,14 +51,84 @@
   "signal_assessment": {
     "label": "개별 노이즈",
     "driver": "환경",
-    "driver_event_count": 2,
-    "driver_company_count": 1,
-    "active_event_count": 3,
+    "driver_event_count": 1,
+    "driver_company_count": 2,
+    "active_event_count": 1,
     "window_days": 30
   },
   "last_fx_krw_per_usd": 1319.701788,
   "fx_source": "ER-API",
-  "last_event_count": 4,
+  "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-04T15:31:33+00:00"
+  "updated_at_utc": "2026-12-04T18:10:31+00:00",
+  "event_registry": {
+    "dataone-vineland-generator-enforcement-20260922": {
+      "event_key": "dataone-vineland-generator-enforcement-20260922",
+      "companies": [
+        "Microsoft",
+        "Nebius"
+      ],
+      "company": "Microsoft·Nebius",
+      "title": "NJDEP, DataOne Vineland에 무허가 천연가스 발전기 62기 운영으로 107만달러 벌금",
+      "url": "https://dep.nj.gov/newsrel/26_0044/",
+      "published": "2026-09-22T00:00:00+00:00",
+      "sources": [
+        "New Jersey Department of Environmental Protection",
+        "Nebius"
+      ],
+      "titles": [
+        "NJDEP fined DataOne Vineland $1.07 million for installing and operating 62 1,982-kW natural-gas generators without required permits",
+        "Nebius provides dedicated AI infrastructure capacity to Microsoft from its Vineland New Jersey data center under a five-year agreement"
+      ],
+      "legacy_keys": [
+        "dataone-vineland-generator-enforcement-20260922"
+      ]
+    },
+    "us-njd-1-26-cv-15404-filed-20261202": {
+      "event_key": "us-njd-1-26-cv-15404-filed-20261202",
+      "companies": [
+        "Microsoft",
+        "Nebius"
+      ],
+      "confirmed_companies": [
+        "Microsoft",
+        "Nebius"
+      ],
+      "company": "Microsoft·Nebius",
+      "title": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
+      "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
+      "published": "2026-12-02T00:00:00+00:00",
+      "date_basis": "소장 접수일(미국 현지 날짜)",
+      "sources": [
+        "뉴저지 연방법원 소장",
+        "WHYY",
+        "The Philadelphia Inquirer",
+        "New Jersey Monitor"
+      ],
+      "titles": [
+        "Vineland residents sue Microsoft over data center noise, reduced property values",
+        "Noise from Vineland data center is ‘pervasive and inescapable,’ new lawsuit says",
+        "Vineland residents sue the companies behind a massive data center over ‘inescapable’ noise",
+        "Cumberland County residents sue the companies behind a massive data center over ‘inescapable’ noise",
+        "Microsoft sued by families sick of data center’s 24/7 noise, high-pitched squealing",
+        "Vineland NJ residents sue over Microsoft data center",
+        "Vineland neighbors sue Microsoft, Nebius and DataOne over AI data center noise",
+        "Lieff Cabraser and Co-Counsel Announce Federal Class Action Lawsuit for Data Center Harms Against Microsoft, Nebius, and DataOne"
+      ],
+      "legacy_keys": [
+        "096c17ff6b33874d13849faca931fddd192df2a88ef854b66f451b905f5fb435",
+        "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
+        "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
+        "3508a62f60d8c277236703b9a1240ec0aa3c7fa8690b84db3d3e5725734ee509",
+        "708d64c1a916fee7175edd446ce8ae09af4db56425e84cf5f6065ca6748f2e83",
+        "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
+        "cbee4be0fd71efac564e02120b0f438a36bdb62d5c4f604341e6e5175563c73f",
+        "us-njd-1-26-cv-15404-filed-20261202"
+      ],
+      "driver": "환경"
+    }
+  },
+  "last_check_status": "no_meaningful_change",
+  "successful_queries": 30,
+  "failed_queries": 0
 }
