@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 160
+VERSION = 161
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -7328,6 +7328,21 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             and re.search(r'한정|기간|이틀|\d+\s*일(?:간|까지)', body[:1800])
             and not re.search(r'분기\s*(?:매출|실적)|영업이익|공급\s*계약|수주|인수|합병|주주환원', title)):
         result.update(disposition="exclude", priority=0, reason="short_retail_promotion_without_company_results")
+        return result
+    if (re.search(r'팝업(?:\s*스토어)?', title)
+            and re.search(r'열었|열어|선보|오픈|개설|운영|팝업', title)
+            and re.search(r'팝업(?:\s*스토어)?', body[:600])
+            and re.search(r'할인|사은품|프로모션|방문\s*고객|전시|선보|판매', body[:3500])
+            and not re.search(r'분기\s*(?:매출|실적)|영업이익|순이익|연결\s*매출|가이던스|공급\s*계약|'
+                              r'수주|인수|합병|주주환원|자사주|배당|리콜|규제|주가|투자\s*유치', title)
+            and not any(
+                re.search(r'(?:올해|금년|이번|이달|분기|반기|연결|전사)', row)
+                and re.search(r'(?:전사|연결|분기|반기|영업이익|순이익)', row)
+                and re.search(r'매출|실적|영업이익|순이익', row)
+                and re.search(r'\d', row)
+                for row in source_sentences(body[:1800])
+            )):
+        result.update(disposition="exclude", priority=0, reason="temporary_popup_promotion_without_company_results")
         return result
     if (re.search(r'포럼|세미나|컨퍼런스|박람회|토론회', title)
             and re.search(r'개최|개막|참석|진행', title)

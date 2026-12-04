@@ -507,6 +507,52 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_nand_contract_core_preserves_company_year_and_committed_share(self):
+        title = "AI 수요에 낸드 시장 재편…27·28년 생산 물량 절반 이상 장기계약"
+        body = ("주요 낸드플래시 공급업체 상당수가 2027년과 2028년 생산 물량의 절반 이상을 장기계약으로 확보했다.\n"
+                "시장조사업체 카운터포인트리서치가 장기 공급 계약 공시 현황을 분석한 결과 "
+                "SK하이닉스(000660)는 14개 주요 고객사와 맺은 장기계약이 2027년과 2028년 생산 물량의 "
+                "최소 50%를 차지한다고 4일 밝혔다.\n"
+                "글로벌 낸드 비트 출하량은 전 분기 대비 6% 증가했다.")
+        item = {**alert(title, body), "telegram_core_fact": "글로벌 낸드 비트 출하량은 전 분기 대비 6% 증가했다."}
+        core = radar.verified_alert_core(item, title)
+        for term in ("카운터포인트리서치", "SK하이닉스", "14개", "2027년", "2028년", "50%"):
+            self.assertIn(term, core)
+        self.assertEqual(radar.source_core_fact_errors({**item, "telegram_core_fact": core}), [])
+        self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {core}\n- 출처: 원문 뉴스보기"), [])
+        altered = core.replace("50%", "60%")
+        self.assertIn("event_specific_market_fact_missing_or_mismatched",
+                      radar.source_core_fact_errors({**item, "telegram_core_fact": altered}))
+        no_verified_body = {**item, "body_verified": False}
+        self.assertNotIn("14개", radar.verified_alert_core(no_verified_body, title))
+        unrelated = "삼성전자, 반도체 가격 전망 발표"
+        self.assertFalse(radar.nand_supply_contract_core(unrelated, body))
+
+    def test_temporary_popup_with_old_store_sales_is_not_issuer_results(self):
+        title = "시몬스, 신세계百 강남점에 팝업…최상위 매트리스 선보인다"
+        body = ("시몬스는 신세계백화점 강남점에 '뷰티레스트 팝업스토어'를 열었다고 4일 밝혔다. "
+                "팝업스토어는 오는 17일까지 운영한다.\n"
+                "신세계백화점 강남점은 지난해까지 3년 연속 매출 3조원을 달성한 점포다.\n"
+                "팝업스토어에서 제품 할인과 사은품을 제공한다.")
+        item = {**alert(title, body), "link": "https://www.etnews.com/20261204000116"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "temporary_popup_promotion_without_company_results")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+
+        significant = (
+            ("삼성전자, 3분기 영업이익 발표하고 팝업스토어 연다",
+             "삼성전자는 3분기 영업이익을 발표했다. 팝업스토어에서 제품을 선보인다."),
+            ("브랜드, 팝업스토어 열어…전사 분기 매출 증가",
+             "브랜드가 팝업스토어를 열어 제품을 선보인다. 전사 분기 매출이 20% 증가했다."),
+            ("기업, 5000억원 투자 유치…팝업스토어 연다",
+             "기업이 5000억원을 투자 유치했다. 팝업스토어에서 제품 할인 행사를 연다."),
+        )
+        for headline, source in significant:
+            with self.subTest(headline=headline):
+                self.assertNotEqual(materiality.assess(headline, source)["reason"],
+                                    "temporary_popup_promotion_without_company_results")
+
     def test_seasonal_product_ad_with_old_sales_is_not_current_results(self):
         title = "크리스마스 한 달 전부터 불티…GS25, 케이크·와인 연말 특수"
         body = ("GS25가 지난해 상품별 연간 매출을 분석한 결과 12월 케이크 매출은 월평균 대비 177.5% 높았다.\n"
