@@ -1187,7 +1187,7 @@
     "1c5e58897717e3ed4308934b": {
       "title": "DRAM price growth to slow as NAND prices fall in 2027, TrendForce says - Chosunbiz",
       "source": "Chosunbiz",
-      "published_kst": "2026-11-25T18:23:00+09:00",
+      "published_kst": "2026-11-25T17:00:00+09:00",
       "first_seen_kst": "2026-11-25T19:37:51+09:00"
     },
     "9e248249230c89a0984c097d": {
@@ -1787,7 +1787,7 @@
     "cdc75f929310095df384d2a6": {
       "title": "Why Micron stock is falling even as memory shortage threatens to get worse - Invezz",
       "source": "Invezz",
-      "published_kst": "2026-12-04T21:59:37+09:00",
+      "published_kst": "2026-12-04T21:57:49+09:00",
       "first_seen_kst": "2026-12-04T23:11:41+09:00"
     },
     "386b697e06c0903311639e0c": {
@@ -1795,10 +1795,16 @@
       "source": "TOKENPOST",
       "published_kst": "2026-12-04T05:05:30+09:00",
       "first_seen_kst": "2026-12-04T23:11:41+09:00"
+    },
+    "50568c4340ee02c04eb8c648": {
+      "title": "Micron Stock: Is the 2028 Memory Outlook Too Bearish? - I/O Fund",
+      "source": "I/O Fund",
+      "published_kst": "2026-12-05T01:59:42+09:00",
+      "first_seen_kst": "2026-12-05T07:09:45+09:00"
     }
   },
-  "updated_at_kst": "2026-12-04T23:11:41+09:00",
-  "last_scan_count": 43,
+  "updated_at_kst": "2026-12-05T07:09:45+09:00",
+  "last_scan_count": 50,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -1859,26 +1865,26 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-04T23:12:09+09:00",
+  "last_successful_delivery_kst": "2026-12-05T07:10:06+09:00",
   "telegram_message_ids": [
-    632
+    633
   ],
-  "telegram_message_id": 632,
+  "telegram_message_id": 633,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      632
+      633
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-04T23:12:09+09:00",
-    "alert_signature": "b19bc6d11af21cfe8ebcb4fec652c3df75ddc58dbcc4e5ef430f95a3f6184ad0",
+    "confirmed_at_kst": "2026-12-05T07:10:06+09:00",
+    "alert_signature": "b8097f59759d09e25bfc86f28aa31e2b4fb9ee914e9c70de9a05bb4afeb187e2",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      632
+      633
     ],
     "photo_count": 1
   },
@@ -2192,7 +2198,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-04",
+      "checked_date": "2026-12-05",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
