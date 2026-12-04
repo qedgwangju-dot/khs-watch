@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-11-28T11:52:51.068937+00:00",
+  "updated_at": "2026-12-04T05:33:34.637359+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -304,5 +304,90 @@
     },
     "observed": {},
     "source_validated": true
+  },
+  "13f_history_v1": {
+    "marks": {
+      "Situational Awareness": {
+        "signature": "f466b69fc66c398ca32b7676",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Pershing Square": {
+        "signature": "d17363b5a50e65bb64474201",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Third Point": {
+        "signature": "e87490d1a4e0956a994c99da",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "NVIDIA": {
+        "signature": "74314ec6f2f1701431250f66",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Appaloosa": {
+        "signature": "050e4cb7a8016843c408ad6a",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Berkshire Hathaway": {
+        "signature": "066957797a3fb9b6b840bd6c",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Tudor Investment": {
+        "signature": "7e466ede17bb8834c7b941d1",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Morgan Stanley": {
+        "signature": "67ae3bd8c328d30668242bbe",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "JPMorgan Chase": {
+        "signature": "1aa424786d62b5c4d8956973",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "UBS Group": {
+        "signature": "3a207b23d43bec1be2cb16b3",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "BlackRock": {
+        "signature": "8978cfe163d1255052139f5e",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Blackstone": {
+        "signature": "47f0e3f509e7920e43bdc286",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Brevan Howard": {
+        "signature": "96c10a217037bbcb61c85f36",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      }
+    },
+    "receipts": {},
+    "attempts": {
+      "Duquesne Family Office": "2026-12-04T05:33:25.783464+00:00"
+    }
+  },
+  "pending_13f_history": {
+    "keys": [
+      "Duquesne Family Office|0001536411|2026-09-30|651639106|reentry",
+      "Duquesne Family Office|0001536411|2026-09-30|958102105|reentry",
+      "Duquesne Family Office|0001536411|2026-09-30|03831W108|reentry",
+      "Duquesne Family Office|0001536411|2026-09-30|444859102|reentry",
+      "Duquesne Family Office|0001536411|2026-09-30|69608A108|reentry",
+      "Duquesne Family Office|0001536411|2026-09-30|19240Q201|reentry",
+      "Duquesne Family Office|0001536411|2026-09-30|61559X104|reentry"
+    ],
+    "reserved_at": "2026-12-04T05:33:34.637276+00:00"
   }
 }
