@@ -5052,6 +5052,9 @@ class DeliveredContextRegressions(unittest.TestCase):
             final_body = inverted_body + ' 이번 통계는 최종 확정된 수치다.'
             final = {**inverted, 'source_body': final_body,
                      'published': '2026-12-04T08:41+09:00'}
+            unrelated = {**inverted, 'source_body': inverted_body +
+                         ' 이번 실적 발표 이후 자본 규정이 최종 확정됐다.'}
+            self.assertEqual(key, materiality.source_event_identity(unrelated))
             pending = {**inverted, 'source_body': inverted_body + ' 이번 통계는 아직 최종 확정되지 않았다.'}
             self.assertFalse(materiality.source_event_identity(pending).startswith(
                 'source_event:v2:sector_final_earnings:'))
