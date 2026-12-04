@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-04T05:33:38.892318+00:00",
+  "updated_at": "2026-12-04T05:33:43.076183+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -371,6 +371,13 @@
         "signature": "96c10a217037bbcb61c85f36",
         "period": "2026-09-30",
         "status": "legacy_no_replay"
+      },
+      "Duquesne Family Office": {
+        "signature": "0e882e6f061a861c884bc97c",
+        "period": "2026-09-30",
+        "status": "scanned",
+        "coverage": 13,
+        "facts": 7
       }
     },
     "receipts": {
