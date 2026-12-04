@@ -677,5 +677,38 @@ class CryptoRun690RoundingTest(unittest.TestCase):
         self.assertIn("-2,270.0백만달러 (약 -3조305억원)", output)
 
 
+class CryptoFiveDayJudgementDirectionTest(unittest.TestCase):
+    def test_five_day_reason_names_the_actual_flow_direction(self):
+        # The first case reproduces the saved inputs from natural run #730.
+        cases = [
+            (-1306.2, -2312.3, "5거래일 순유출 확대"),
+            (-100, -50, "5거래일 순유출 축소"),
+            (100, 50, "5거래일 순유입 축소"),
+            (50, 100, "5거래일 순유입 확대"),
+            (100, -50, "순유입에서 순유출로 전환"),
+            (-100, 50, "순유출에서 순유입으로 전환"),
+            (0, -50, "중립에서 순유출로 전환"),
+            (0, 50, "중립에서 순유입으로 전환"),
+            (-50, 0, "순유출에서 중립으로 전환"),
+            (50, 0, "순유입에서 중립으로 전환"),
+            (-50, -50, "5거래일 순유출 유지"),
+            (50, 50, "5거래일 순유입 유지"),
+            (0, 0, "5거래일 수급은 중립 유지"),
+            (None, 50, "5거래일 비교는 확인 불가"),
+        ]
+        for previous, recent, expected in cases:
+            with self.subTest(previous=previous, recent=recent):
+                state = {
+                    "rates": {"date": "2026-11-27", "daily_10y_bp": 9, "daily_30y_bp": 9},
+                    "btc_etf": {
+                        "date": "2026-11-27", "status": "complete", "total_usd_m": -389,
+                        "prev5_usd_m": previous, "last5_usd_m": recent,
+                    },
+                }
+                _, reason = fmt.compact_judgement(state)
+                self.assertIn(expected, reason)
+                self.assertNotIn("또는 순유출 확대", reason)
+
+
 if __name__ == "__main__":
     unittest.main()
