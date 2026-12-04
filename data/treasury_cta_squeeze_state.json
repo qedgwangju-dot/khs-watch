@@ -1,79 +1,79 @@
 {
-  "last_checked_kst": "2026-12-05T05:11:44+09:00",
+  "last_checked_kst": "2026-12-05T05:42:55+09:00",
   "media_id": null,
-  "cftc_date": "November 24, 2026",
+  "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-05T05:11:44+09:00",
+    "checked_kst": "2026-12-05T05:42:55+09:00",
     "cta_media": null,
     "cftc": {
-      "report_date": "November 24, 2026",
+      "report_date": "December 1, 2026",
       "markets": {
         "2Y": {
-          "open_interest": 4184219,
-          "leveraged_long": 577902,
-          "leveraged_short": 1722798,
-          "leveraged_spreading": 211562,
-          "leveraged_net": -1144896,
-          "short_share_oi_pct": 41.173705296018206,
-          "leveraged_net_wow": 143999,
-          "leveraged_short_wow": -195239,
-          "previous_period": "November 17, 2026"
+          "open_interest": 4014936,
+          "leveraged_long": 633569,
+          "leveraged_short": 1807988,
+          "leveraged_spreading": 91647,
+          "leveraged_net": -1174419,
+          "short_share_oi_pct": 45.0315521841444,
+          "leveraged_net_wow": -29523,
+          "leveraged_short_wow": 85190,
+          "previous_period": "November 24, 2026"
         },
         "5Y": {
-          "open_interest": 6673523,
-          "leveraged_long": 502375,
-          "leveraged_short": 2621581,
-          "leveraged_spreading": 235777,
-          "leveraged_net": -2119206,
-          "short_share_oi_pct": 39.283314075638906,
-          "leveraged_net_wow": 105492,
-          "leveraged_short_wow": -30843,
-          "previous_period": "November 17, 2026"
+          "open_interest": 6543687,
+          "leveraged_long": 480637,
+          "leveraged_short": 2689175,
+          "leveraged_spreading": 247038,
+          "leveraged_net": -2208538,
+          "short_share_oi_pct": 41.09571561109203,
+          "leveraged_net_wow": -89332,
+          "leveraged_short_wow": 67594,
+          "previous_period": "November 24, 2026"
         },
         "10Y": {
-          "open_interest": 6595402,
-          "leveraged_long": 543465,
-          "leveraged_short": 3110381,
-          "leveraged_spreading": 267961,
-          "leveraged_net": -2566916,
-          "short_share_oi_pct": 47.159839536695415,
-          "leveraged_net_wow": -84473,
-          "leveraged_short_wow": 88213,
-          "previous_period": "November 17, 2026"
+          "open_interest": 6256437,
+          "leveraged_long": 600018,
+          "leveraged_short": 3068482,
+          "leveraged_spreading": 153253,
+          "leveraged_net": -2468464,
+          "short_share_oi_pct": 49.04519936826664,
+          "leveraged_net_wow": 98452,
+          "leveraged_short_wow": -41899,
+          "previous_period": "November 24, 2026"
         },
         "ULTRA10Y": {
-          "open_interest": 2698944,
-          "leveraged_long": 152398,
-          "leveraged_short": 497424,
-          "leveraged_spreading": 149267,
-          "leveraged_net": -345026,
-          "short_share_oi_pct": 18.43031941381518,
-          "leveraged_net_wow": -1156,
-          "leveraged_short_wow": 21094,
-          "previous_period": "November 17, 2026"
+          "open_interest": 2533342,
+          "leveraged_long": 130698,
+          "leveraged_short": 482637,
+          "leveraged_spreading": 29530,
+          "leveraged_net": -351939,
+          "short_share_oi_pct": 19.051395350489592,
+          "leveraged_net_wow": -6913,
+          "leveraged_short_wow": -14787,
+          "previous_period": "November 24, 2026"
         },
         "BOND": {
-          "open_interest": 1990845,
-          "leveraged_long": 263639,
-          "leveraged_short": 354094,
-          "leveraged_spreading": 92414,
-          "leveraged_net": -90455,
-          "short_share_oi_pct": 17.78611594574163,
-          "leveraged_net_wow": 54774,
-          "leveraged_short_wow": -37809,
-          "previous_period": "November 17, 2026"
+          "open_interest": 1888190,
+          "leveraged_long": 258632,
+          "leveraged_short": 361193,
+          "leveraged_spreading": 24305,
+          "leveraged_net": -102561,
+          "short_share_oi_pct": 19.12906010518009,
+          "leveraged_net_wow": -12106,
+          "leveraged_short_wow": 7099,
+          "previous_period": "November 24, 2026"
         },
         "ULTRABOND": {
-          "open_interest": 2649441,
-          "leveraged_long": 93045,
-          "leveraged_short": 974244,
-          "leveraged_spreading": 165565,
-          "leveraged_net": -881199,
-          "short_share_oi_pct": 36.77168127163428,
-          "leveraged_net_wow": -12595,
-          "leveraged_short_wow": 21272,
-          "previous_period": "November 17, 2026"
+          "open_interest": 2481921,
+          "leveraged_long": 89490,
+          "leveraged_short": 971287,
+          "leveraged_spreading": 26641,
+          "leveraged_net": -881797,
+          "short_share_oi_pct": 39.134484941301515,
+          "leveraged_net_wow": -598,
+          "leveraged_short_wow": -2957,
+          "previous_period": "November 24, 2026"
         }
       },
       "source_mode": "CFTC TFF live HTML",
@@ -203,22 +203,22 @@
     "format_revision": 14,
     "nasdaq_cross_asset": {
       "nq_cftc": {
-        "report_date": "November 24, 2026",
-        "previous_period": "November 17, 2026",
-        "open_interest": 316859,
-        "open_interest_wow": 20436,
-        "leveraged_long": 58036,
-        "leveraged_short": 66973,
-        "leveraged_net": -8937,
-        "leveraged_net_wow": 1991,
-        "leveraged_short_wow": 2651,
-        "short_share_oi_pct": 21.13653075973856,
+        "report_date": "December 1, 2026",
+        "previous_period": "November 24, 2026",
+        "open_interest": 311327,
+        "open_interest_wow": -5532,
+        "leveraged_long": 52709,
+        "leveraged_short": 70770,
+        "leveraged_net": -18061,
+        "leveraged_net_wow": -9124,
+        "leveraged_short_wow": 3797,
+        "short_share_oi_pct": 22.73172580598535,
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26941.75,
+        "price": 26885.0,
         "previous_close": 27100.5,
-        "pct_change": -0.5857825501374481,
+        "pct_change": -0.7951882806590316,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
@@ -228,173 +228,73 @@
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
+        "history_source": "CFTC Public Reporting gpe5-46if verified against live report",
+        "history_url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalCompressed/index.htm",
+        "verified_current": true,
         "sample_n": 157,
-        "start_date": "2023-11-28",
-        "end_date": "2026-11-24",
-        "net_short_percentile_3y": 14.64968152866242,
-        "gross_short_percentile_3y": 14.64968152866242,
-        "short_extreme_percentile_3y": 14.64968152866242,
-        "short_share_oi_percentile_3y": 7.643312101910828,
+        "start_date": "2023-12-05",
+        "end_date": "2026-12-01",
+        "net_short_percentile_3y": 24.203821656050955,
+        "gross_short_percentile_3y": 19.745222929936304,
+        "short_extreme_percentile_3y": 24.203821656050955,
+        "short_share_oi_percentile_3y": 10.828025477707007,
         "peak_net_short_contracts_3y": 89125,
         "peak_net_short_date_3y": "2026-08-11",
         "peak_gross_short_contracts_3y": 135430,
         "peak_gross_short_date_3y": "2026-08-04",
-        "net_short_unwind_from_peak_pct": 89.97251051893407,
-        "gross_short_unwind_from_peak_pct": 50.54788451598612,
-        "unwind_from_peak_pct": 89.97251051893407,
-        "leveraged_short_1w_change": 2651,
-        "leveraged_short_4w_change": 18103,
-        "leveraged_net_1w_change": 1991,
-        "leveraged_net_4w_change": -11238,
-        "history_url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalCompressed/index.htm",
-        "history_source": "CFTC annual compressed TFF",
-        "download_errors": [],
-        "loaded_years": [
-          2016,
-          2017,
-          2018,
-          2019,
-          2020,
-          2021,
-          2022,
-          2023,
-          2024,
-          2025,
-          2026
-        ],
-        "ten_year_complete": true,
-        "month_windows": {
-          "1m": {
-            "calendar_months": 1,
-            "cutoff_date": "2026-10-24",
-            "end_date": "2026-11-24",
-            "market": "NASDAQ MINI",
-            "cftc_code": "209742",
-            "basis": "CFTC TFF futures-only; latest weekly observation on or before calendar cutoff",
-            "status": "verified",
-            "actors": {
-              "asset_manager": {
-                "status": "verified",
-                "base_long": 109985.0,
-                "base_short": 32195.0,
-                "end_long": 119351.0,
-                "end_short": 32881.0,
-                "base_net": 77790.0,
-                "end_net": 86470.0,
-                "net_change": 8680.0,
-                "long_change": 9366.0,
-                "short_change": 686.0
-              },
-              "leveraged_funds": {
-                "status": "verified",
-                "base_long": 51749.0,
-                "base_short": 50799.0,
-                "end_long": 58036.0,
-                "end_short": 66973.0,
-                "base_net": 950.0,
-                "end_net": -8937.0,
-                "net_change": -9887.0,
-                "long_change": 6287.0,
-                "short_change": 16174.0
-              }
-            },
-            "base_date": "2026-10-20",
-            "cutoff_gap_days": 4
+        "net_short_unwind_from_peak_pct": 79.73520336605891,
+        "gross_short_unwind_from_peak_pct": 47.744222107361736,
+        "unwind_from_peak_pct": 79.73520336605891,
+        "leveraged_short_1w_change": 3797,
+        "leveraged_net_1w_change": -9124,
+        "monthly_net": {
+          "1": {
+            "date": "2026-10-27",
+            "value": 2301.0,
+            "change": -20362.0
           },
-          "3m": {
-            "calendar_months": 3,
-            "cutoff_date": "2026-08-24",
-            "end_date": "2026-11-24",
-            "market": "NASDAQ MINI",
-            "cftc_code": "209742",
-            "basis": "CFTC TFF futures-only; latest weekly observation on or before calendar cutoff",
-            "status": "verified",
-            "actors": {
-              "asset_manager": {
-                "status": "verified",
-                "base_long": 105786.0,
-                "base_short": 37454.0,
-                "end_long": 119351.0,
-                "end_short": 32881.0,
-                "base_net": 68332.0,
-                "end_net": 86470.0,
-                "net_change": 18138.0,
-                "long_change": 13565.0,
-                "short_change": -4573.0
-              },
-              "leveraged_funds": {
-                "status": "verified",
-                "base_long": 45490.0,
-                "base_short": 107261.0,
-                "end_long": 58036.0,
-                "end_short": 66973.0,
-                "base_net": -61771.0,
-                "end_net": -8937.0,
-                "net_change": 52834.0,
-                "long_change": 12546.0,
-                "short_change": -40288.0
-              }
-            },
-            "base_date": "2026-08-18",
-            "cutoff_gap_days": 6
+          "2": {
+            "date": "2026-09-29",
+            "value": -24723.0,
+            "change": 6662.0
+          },
+          "3": {
+            "date": "2026-09-01",
+            "value": -14092.0,
+            "change": -3969.0
           }
         },
-        "week_window": {
-          "status": "verified",
-          "end_date": "2026-11-24",
-          "cftc_code": "209742",
-          "market": "NASDAQ MINI",
-          "actors": {
-            "leveraged_funds": {
-              "status": "verified",
-              "base_long": 53394.0,
-              "base_short": 64322.0,
-              "end_long": 58036.0,
-              "end_short": 66973.0,
-              "base_net": -10928.0,
-              "end_net": -8937.0,
-              "long_change": 4642.0,
-              "short_change": 2651.0,
-              "net_change": 1991.0
-            },
-            "asset_manager": {
-              "status": "verified",
-              "base_long": 112461.0,
-              "base_short": 29561.0,
-              "end_long": 119351.0,
-              "end_short": 32881.0,
-              "base_net": 82900.0,
-              "end_net": 86470.0,
-              "long_change": 6890.0,
-              "short_change": 3320.0,
-              "net_change": 3570.0
-            }
+        "monthly_gross_short": {
+          "1": {
+            "date": "2026-10-27",
+            "value": 48870.0,
+            "change": 21900.0
           },
-          "base_date": "2026-11-17"
+          "2": {
+            "date": "2026-09-29",
+            "value": 72873.0,
+            "change": -2103.0
+          },
+          "3": {
+            "date": "2026-09-01",
+            "value": 69453.0,
+            "change": 1317.0
+          }
         },
+        "ten_year_complete": true,
         "sample_n_10y": 522,
-        "start_date_10y": "2016-11-29",
-        "end_date_10y": "2026-11-24",
-        "net_short_percentile_10y": 28.9272030651341,
-        "gross_short_percentile_10y": 33.33333333333333,
-        "short_share_oi_percentile_10y": 8.045977011494253,
-        "peak_net_short_contracts_10y": 89125,
-        "peak_net_short_date_10y": "2026-08-11",
-        "peak_gross_short_contracts_10y": 135430,
-        "peak_gross_short_date_10y": "2026-08-04",
-        "net_short_unwind_from_peak_pct_10y": 89.97251051893407,
-        "gross_short_unwind_from_peak_pct_10y": 50.54788451598612,
-        "gross_short_weekly_change_10y": 2651,
-        "net_short_weekly_build_10y": -1991,
-        "gross_short_weekly_build_percentile_10y": 61.80422264875239,
-        "net_short_weekly_build_percentile_10y": 40.88291746641075,
+        "start_date_10y": "2016-12-06",
+        "end_date_10y": "2026-12-01",
+        "net_short_percentile_10y": 43.29501915708812,
+        "gross_short_percentile_10y": 38.50574712643678,
+        "gross_short_weekly_change_10y": 3797,
+        "net_short_weekly_build_10y": 9124,
+        "gross_short_weekly_build_percentile_10y": 68.90595009596929,
+        "net_short_weekly_build_percentile_10y": 81.38195777351248,
         "max_gross_short_weekly_build_10y": 25649,
-        "max_gross_short_weekly_build_date_10y": "2026-09-22",
         "max_net_short_weekly_build_10y": 42352,
-        "max_net_short_weekly_build_date_10y": "2022-03-22",
         "gross_short_weekly_record_10y": false,
-        "net_short_weekly_record_10y": false,
-        "verified_current": true
+        "net_short_weekly_record_10y": false
       },
       "stored_nq_cftc": {
         "contract": "NASDAQ MINI",
@@ -412,7 +312,7 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "stored_cftc_period": "November 24, 2026",
-      "history_status": "최신 저장 공식 원천 비교 일치",
+      "history_status": "CFTC 최신 주간 보고서와 10년 공식자료 교차검증",
       "errors": [],
       "stage": 0,
       "label": "⚪ 채권→Nasdaq 이중 숏 스퀴즈 미확인",
@@ -424,9 +324,9 @@
       "nq_net_extreme": false,
       "nq_gross_extreme": false,
       "nq_build_shock": false,
-      "nq_build_pctile_10y": 61.80422264875239,
+      "nq_build_pctile_10y": 68.90595009596929,
       "nq_build_record_10y": false,
-      "nq_build_change_10y": 2651,
+      "nq_build_change_10y": 3797,
       "nq_fuel": false,
       "nq_history_ready": true,
       "nq_history_fresh": true,
@@ -436,29 +336,34 @@
       "nq_price_official": false,
       "nq_price_fresh": false,
       "nq_price_expected_session": "2026-12-03",
-      "nq_weekly_oi_down": false,
+      "nq_weekly_oi_down": true,
       "nq_daily_oi_change": null,
       "nq_daily_oi_down": false,
       "nq_oi_down": false,
-      "nq_short_cover": true,
+      "nq_short_cover": false,
       "nq_confirmed": false,
       "repo_ok": true,
       "repo_worse": [],
-      "data_fresh": false,
-      "stale_reasons": [
-        "CFTC November 24, 2026 · 11일 경과"
-      ]
+      "data_fresh": true,
+      "stale_reasons": []
     },
     "cta_short_breadth": {
-      "status": "확인되지 않음",
+      "status": "조건 미충족",
       "due": false,
       "trigger": null,
-      "report_date": "November 24, 2026",
-      "short_count": 0,
+      "report_date": "December 1, 2026",
+      "short_count": 6,
       "total_tenors": 6,
       "model_confirmation": "기관 CTA 모델 원문 독립 확인 전",
       "source": "https://www.cftc.gov/dea/futures/financial_lf.htm",
-      "reason": "CFTC 자료 유효기간 경과 또는 미래 날짜 (11일)"
+      "previous_short_count": 6,
+      "ten_year_net": -2468464,
+      "ten_year_net_wow": 98452,
+      "ten_year_gross_short_wow": -41899,
+      "ten_year_short_oi_share": 49.04519936826664,
+      "event_key": null,
+      "source_mode": "CFTC TFF live HTML",
+      "report_age_days": 4
     }
   },
   "format_revision": 14,
@@ -469,16 +374,14 @@
     "futures_price_same_scope_oi": false,
     "cftc_short_bias": true,
     "cftc_short_bias_markets": [
-      "BOND"
+      "10Y"
     ],
     "evidence_markets": [],
     "matched_short_bias": false,
     "z_below_minus_1": false,
     "repo_not_worse": true,
-    "data_fresh": false,
-    "stale_reasons": [
-      "CFTC November 24, 2026 · 11일 경과"
-    ],
+    "data_fresh": true,
+    "stale_reasons": [],
     "composite_confirmed": false,
     "stage": 0,
     "oi_scope_fixes": []
@@ -487,7 +390,7 @@
   "last_weekly_report_key": "2026-W49",
   "nasdaq_cross_asset_stage": 0,
   "short_bias_markets": [
-    "BOND"
+    "10Y"
   ],
   "nasdaq_cross_asset_alerted_stage": 0,
   "nasdaq_cross_asset_format_revision": 3,
