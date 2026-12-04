@@ -7,10 +7,27 @@
     "096c17ff6b33874d13849faca931fddd192df2a88ef854b66f451b905f5fb435",
     "708d64c1a916fee7175edd446ce8ae09af4db56425e84cf5f6065ca6748f2e83",
     "cbee4be0fd71efac564e02120b0f438a36bdb62d5c4f604341e6e5175563c73f",
-    "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b"
+    "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
+    "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
+    "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b"
   ],
   "active_issues_by_company": {
     "Microsoft": [
+      {
+        "fingerprint": "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
+        "company": "Microsoft",
+        "label": "환경·지역사회",
+        "relationship": "직접 여부 원문 확인",
+        "summary": "Vineland residents sue Microsoft over data center noise, reduced property values",
+        "published": "2026-12-04T15:25:37+00:00",
+        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBGNklzZmdMRU1KM1hxb2o3TWt1d1lqSjh6LVlSaUR1SGpzdlJUSnZ2dnUwZDZfSWM2RHl0TVlva2MweG1FOFgyd3BnTUhwZ1ZlSlpaMW95M0RxLVRwOGkwZHVmdGlxTUxrTkdSMGwxN3lpRWZR?oc=5",
+        "sources": [
+          "Breitbart",
+          "TOKENPOST",
+          "WHYY",
+          "Inquirer.com"
+        ]
+      },
       {
         "fingerprint": "cbee4be0fd71efac564e02120b0f438a36bdb62d5c4f604341e6e5175563c73f",
         "company": "Microsoft",
@@ -23,38 +40,11 @@
           "NewsBreak: Local News & Alerts",
           "New Jersey Monitor"
         ]
-      },
-      {
-        "fingerprint": "3508a62f60d8c277236703b9a1240ec0aa3c7fa8690b84db3d3e5725734ee509",
-        "company": "Microsoft",
-        "label": "환경·지역사회",
-        "relationship": "직접 여부 원문 확인",
-        "summary": "Vineland residents sue Microsoft over data center noise, reduced property values",
-        "published": "2026-12-04T00:44:56+00:00",
-        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBGNklzZmdMRU1KM1hxb2o3TWt1d1lqSjh6LVlSaUR1SGpzdlJUSnZ2dnUwZDZfSWM2RHl0TVlva2MweG1FOFgyd3BnTUhwZ1ZlSlpaMW95M0RxLVRwOGkwZHVmdGlxTUxrTkdSMGwxN3lpRWZR?oc=5",
-        "sources": [
-          "Wisevoter",
-          "WHYY",
-          "Inquirer.com"
-        ]
       }
     ],
     "Nebius": [
       {
-        "fingerprint": "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
-        "company": "Nebius",
-        "label": "환경·지역사회",
-        "relationship": "직접 여부 원문 확인",
-        "summary": "Noise from Vineland data center is ‘pervasive and inescapable,’ new lawsuit says",
-        "published": "2026-12-04T00:52:03+00:00",
-        "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE04V3hyVW50UFFEZ1hkQjdaS3JkclNGbDlIVkc2dDZwRkJGd0psY1gzMC10SFRCVU5NNi1mNHBNM2RxUDg4b1ZEN2s2eEN5VFBtaGFfbGU1NU5wcGY3MVZ1elViYWlBdlRmX3hySFVqMHZkV1N5MkRfMA?oc=5",
-        "sources": [
-          "NewsBreak: Local News & Alerts",
-          "New Jersey Monitor"
-        ]
-      },
-      {
-        "fingerprint": "096c17ff6b33874d13849faca931fddd192df2a88ef854b66f451b905f5fb435",
+        "fingerprint": "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
         "company": "Nebius",
         "label": "환경·지역사회",
         "relationship": "직접 여부 원문 확인",
@@ -63,23 +53,22 @@
         "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBGNklzZmdMRU1KM1hxb2o3TWt1d1lqSjh6LVlSaUR1SGpzdlJUSnZ2dnUwZDZfSWM2RHl0TVlva2MweG1FOFgyd3BnTUhwZ1ZlSlpaMW95M0RxLVRwOGkwZHVmdGlxTUxrTkdSMGwxN3lpRWZR?oc=5",
         "sources": [
           "Wisevoter",
-          "WHYY",
-          "Inquirer.com"
+          "WHYY"
         ]
       }
     ]
   },
   "signal_assessment": {
-    "label": "확산 주의",
+    "label": "개별 노이즈",
     "driver": "환경",
     "driver_event_count": 2,
-    "driver_company_count": 2,
-    "active_event_count": 4,
+    "driver_company_count": 1,
+    "active_event_count": 3,
     "window_days": 30
   },
   "last_fx_krw_per_usd": 1319.701788,
   "fx_source": "ER-API",
-  "last_event_count": 5,
+  "last_event_count": 4,
   "last_errors": [],
-  "updated_at_utc": "2026-12-04T10:04:16+00:00"
+  "updated_at_utc": "2026-12-04T15:31:33+00:00"
 }
