@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 158
+VERSION = 159
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -8320,6 +8320,15 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             if kind == "market_price_or_flow" and re.search(r"ETF.{0,80}(?:상장|출시)", sentence, re.I) and not re.search(
                 r"순매수|순매도|유입|유출|거래대금|주가|수익률|올랐|내렸|상승|하락", sentence,
             ):
+                continue
+            if (kind == "earnings_or_guidance"
+                    and re.search(r"음반|앨범|신보|\balbum\b", sentence, re.I)
+                    and re.search(r"출하|판매|shipments|sales", sentence, re.I)
+                    and not re.search(r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|가이던스|주가|주식|revenue|profit|guidance|stock price", sentence, re.I)
+                    and not any(re.search(issuer, title, re.I) and re.search(issuer, sentence, re.I) for issuer in (
+                        r"(?<![A-Za-z0-9])JYP(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])HYBE(?![A-Za-z0-9])|하이브", r"YG엔터|와이지엔터", r"SM엔터|에스엠",
+                        r"큐브엔터", r"FNC엔터",
+                    ))):
                 continue
             if kind == "earnings_or_guidance" and not re.search(
                 r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|마진|가이던스|주당\s*(?:NAV|순자산가치)|(?<![제연])출하|인도량|판매(?:량|실적|는|가)|시장점유율|주당순이익|"
