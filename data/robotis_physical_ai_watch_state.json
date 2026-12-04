@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-04T08:41:44.592802+00:00",
+  "updated_at": "2026-12-04T16:56:40.427105+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1131,45 +1131,34 @@
     "4895a3d5604202c4dc9cd5e25296ba21bf6379627b6e3a006b25793cfce59e11",
     "5edadbba3e2c4d79ccff15564130f1ced1a5dddd819ee0994e0d71ad6febf263",
     "d121981383c3c1baa666476f0b4d7dff0db72aaf92cc0a1469a1f34d7f0632c2",
-    "35df4420ed9583adb2ea0e34f53126d885cfeaab2e74875aaf0a2289fe4035d3"
+    "35df4420ed9583adb2ea0e34f53126d885cfeaab2e74875aaf0a2289fe4035d3",
+    "b29a06a35961bd62505682d3583cc65d35004146f828d2707e55561bba395566",
+    "611bedbfa1501cb8b33dab8a7b26b761f01b043e8a3c56ef4ac4a1f24128d488",
+    "e3e05b89f45ca576d9239522d5a0263884924fa8e012054d9044c4a3233d6934",
+    "565ded9fba154acb9f535dd2b1d8b77739b8e9ad36f39f44891ef8f0cc3a15e9",
+    "bf018c201c764573a3456e85a251fe8e000c367be2f5fdecdd91c08012a42e04",
+    "147e0700f032aad5fc68eb355b912a7f476d0626528c5b99177bfe9bc2c6f04b",
+    "30c02a9d9a7c12bcb5c5ec3496ef22c261314db5b8eda262df2f8a5e749087eb",
+    "5c9c77d8a739e9d23dcff92d8e1f346f44b0e6b8ce771febe862536a9ae9a3fc"
   ],
   "last_selected": [
-    "4d4889849e21fa08d79e60ba60ca8f9a9e591893c054cfb6fc97436c4d619d7e",
-    "c6ada4246827a36cd48cd35be36fab799a0c081084458a35e98aae0c6ea90f26",
-    "bb923cfe901e772fee2c2705afd45c3e56872eeac246413d2e5ffccfa80463c7",
-    "2dd6aee1437c652275dcda0f1bb2bed34fce42422268b1f80070683b3bcc3167",
-    "4895a3d5604202c4dc9cd5e25296ba21bf6379627b6e3a006b25793cfce59e11",
-    "5edadbba3e2c4d79ccff15564130f1ced1a5dddd819ee0994e0d71ad6febf263",
-    "d121981383c3c1baa666476f0b4d7dff0db72aaf92cc0a1469a1f34d7f0632c2",
-    "35df4420ed9583adb2ea0e34f53126d885cfeaab2e74875aaf0a2289fe4035d3"
+    "b29a06a35961bd62505682d3583cc65d35004146f828d2707e55561bba395566",
+    "611bedbfa1501cb8b33dab8a7b26b761f01b043e8a3c56ef4ac4a1f24128d488",
+    "e3e05b89f45ca576d9239522d5a0263884924fa8e012054d9044c4a3233d6934",
+    "565ded9fba154acb9f535dd2b1d8b77739b8e9ad36f39f44891ef8f0cc3a15e9",
+    "bf018c201c764573a3456e85a251fe8e000c367be2f5fdecdd91c08012a42e04",
+    "147e0700f032aad5fc68eb355b912a7f476d0626528c5b99177bfe9bc2c6f04b",
+    "30c02a9d9a7c12bcb5c5ec3496ef22c261314db5b8eda262df2f8a5e749087eb",
+    "5c9c77d8a739e9d23dcff92d8e1f346f44b0e6b8ce771febe862536a9ae9a3fc"
   ],
   "groups": [
     "airan",
     "ess_battery",
-    "hyundai_atlas_rollout",
     "lg_factory_loop",
     "robotis",
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 46178227510,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "c130f5b4dba8fe68ce8510cedd6280a1ab879f41ca58287d2d799d91df4a51d7"
-      ],
-      "message_ids": [
-        421
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-11-28T18:53:45.278281+00:00"
-    },
     {
       "run_id": 46179413595,
       "outcome": "normal_silence",
@@ -1530,24 +1519,52 @@
         false
       ],
       "state_timestamp_utc": "2026-12-04T08:41:44.592802+00:00"
+    },
+    {
+      "run_id": 47381406996,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "147e0700f032aad5fc68eb355b912a7f476d0626528c5b99177bfe9bc2c6f04b",
+        "30c02a9d9a7c12bcb5c5ec3496ef22c261314db5b8eda262df2f8a5e749087eb",
+        "565ded9fba154acb9f535dd2b1d8b77739b8e9ad36f39f44891ef8f0cc3a15e9",
+        "5c9c77d8a739e9d23dcff92d8e1f346f44b0e6b8ce771febe862536a9ae9a3fc",
+        "611bedbfa1501cb8b33dab8a7b26b761f01b043e8a3c56ef4ac4a1f24128d488",
+        "b29a06a35961bd62505682d3583cc65d35004146f828d2707e55561bba395566",
+        "bf018c201c764573a3456e85a251fe8e000c367be2f5fdecdd91c08012a42e04",
+        "e3e05b89f45ca576d9239522d5a0263884924fa8e012054d9044c4a3233d6934"
+      ],
+      "message_ids": [
+        442,
+        443
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal",
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false,
+        false
+      ],
+      "state_timestamp_utc": "2026-12-04T16:56:40.427105+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47299657309,
+    "run_id": 47381406996,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "2dd6aee1437c652275dcda0f1bb2bed34fce42422268b1f80070683b3bcc3167",
-      "35df4420ed9583adb2ea0e34f53126d885cfeaab2e74875aaf0a2289fe4035d3",
-      "4895a3d5604202c4dc9cd5e25296ba21bf6379627b6e3a006b25793cfce59e11",
-      "4d4889849e21fa08d79e60ba60ca8f9a9e591893c054cfb6fc97436c4d619d7e",
-      "5edadbba3e2c4d79ccff15564130f1ced1a5dddd819ee0994e0d71ad6febf263",
-      "bb923cfe901e772fee2c2705afd45c3e56872eeac246413d2e5ffccfa80463c7",
-      "c6ada4246827a36cd48cd35be36fab799a0c081084458a35e98aae0c6ea90f26",
-      "d121981383c3c1baa666476f0b4d7dff0db72aaf92cc0a1469a1f34d7f0632c2"
+      "147e0700f032aad5fc68eb355b912a7f476d0626528c5b99177bfe9bc2c6f04b",
+      "30c02a9d9a7c12bcb5c5ec3496ef22c261314db5b8eda262df2f8a5e749087eb",
+      "565ded9fba154acb9f535dd2b1d8b77739b8e9ad36f39f44891ef8f0cc3a15e9",
+      "5c9c77d8a739e9d23dcff92d8e1f346f44b0e6b8ce771febe862536a9ae9a3fc",
+      "611bedbfa1501cb8b33dab8a7b26b761f01b043e8a3c56ef4ac4a1f24128d488",
+      "b29a06a35961bd62505682d3583cc65d35004146f828d2707e55561bba395566",
+      "bf018c201c764573a3456e85a251fe8e000c367be2f5fdecdd91c08012a42e04",
+      "e3e05b89f45ca576d9239522d5a0263884924fa8e012054d9044c4a3233d6934"
     ],
     "message_ids": [
-      440,
-      441
+      442,
+      443
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1558,80 +1575,80 @@
       false,
       false
     ],
-    "state_timestamp_utc": "2026-12-04T08:41:44.592802+00:00"
+    "state_timestamp_utc": "2026-12-04T16:56:40.427105+00:00"
   },
   "last_selected_events": [
     {
-      "key": "4d4889849e21fa08d79e60ba60ca8f9a9e591893c054cfb6fc97436c4d619d7e",
-      "group": "robotis",
-      "title": "무빈·로보티즈, 휴머노이드 학습 데이터 공동 구축 - 이데일리",
-      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNcnF6RUpZRjhKMS1HclhsNFR6OUtodmc5Zmw3am81TmNIWlpQeVFQUWw2QUNCdzNqNG9PMzB6VzdJVVNPcGpidFQ5LXBZc2pTY252SEZoMTVqWjRDWkxqaWxrVEZsQjgzVzJlSE9yU3FNRGEtZ3ZxdWtMaE9QWFdnSw?oc=5",
-      "source": "이데일리",
-      "source_url": "https://www.edaily.co.kr",
-      "published": "2026-12-04T01:09:18+00:00"
-    },
-    {
-      "key": "c6ada4246827a36cd48cd35be36fab799a0c081084458a35e98aae0c6ea90f26",
+      "key": "b29a06a35961bd62505682d3583cc65d35004146f828d2707e55561bba395566",
       "group": "ess_battery",
-      "title": "배터리 3사, 전기차 라인 전환해 올해 美 ESS 수조원 계약…전력망 환경심사 완화로 추가 수주 기대 - 필드뉴스",
-      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9IQ0lDdDJFb1FCdE1rMXB6VldJZndiZ0dvaXFlalNaekFORHBwbHhPWlM3akE4UUp4WFFPZmVRbXVsUW9wS3dRRUVKY2JjaEp6VjFWRm5PMzZ5ZHoxYXRUX25ubG5HTjVP0gFsQVVfeXFMUE5reGZnQVFVckVoU3djNFJvdkpqUkg3YXB2OHBZS1ZjOXJBVFFBZG1ManRmN2RPbktIajlLcjByQjFpQmtybG1reUVkZms4Y05zNFRuV3hUQ01SZmx1STlzbktJQ0FQWFhlOWpT?oc=5",
-      "source": "필드뉴스",
-      "source_url": "http://www.fieldnews.kr",
-      "published": "2026-12-04T07:31:04+00:00"
+      "title": "삼성SDI, 미국 합작공장서 LFP ESS 솔루션 첫 출하...북미 공급 본격화 - 데일리팝",
+      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFB6d3JDTmsyZWlLY1lBcTFLSmhJdVY4NDhhOEo1MU9YNXZTMVFseUZ5bm5ENFNyLUwxc0x0QlZYcUFqUG5MQ3ZTMzh5bUVaVVUzS0trVklObE1vTS1BeWpKd1FtZ1dEbXN5?oc=5",
+      "source": "데일리팝",
+      "source_url": "http://www.dailypop.kr",
+      "published": "2026-12-04T05:35:00+00:00"
     },
     {
-      "key": "bb923cfe901e772fee2c2705afd45c3e56872eeac246413d2e5ffccfa80463c7",
-      "group": "lg_factory_loop",
-      "title": "CES 앞두고 두 다리로 선 '클로이드' 첫 등장… LG전자, 피지컬 AI 비전 공개 예고 - 에이빙",
-      "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9RWGRsSV95QXJJYU1HSW5Nb0Y4M21nRnB6b0lQc0xiS1dsbTl2YVB3OFRBb0JtSVZicDVrSjRZb0l0M0RSdkNMdF9sZTJ5UElVdHpseHN2SFYxWXc1ZWVVLU5NZnJkcTDSAWtBVV95cUxONzhpX1dxSmZtOVJsMTFZa0N4MG0zMXVEWEhrNTk4RWlKc0p0Q1lwbnNfR3NRbmxQRWQ5VnRPYVk1T3Q2QWQ0eUJ1OWxoejFoQlYya01ESTQ4YUFtWFBVaXVnNmpuV1p0YklKQQ?oc=5",
-      "source": "에이빙",
-      "source_url": "https://kr.aving.net",
-      "published": "2026-12-04T01:45:22+00:00"
+      "key": "611bedbfa1501cb8b33dab8a7b26b761f01b043e8a3c56ef4ac4a1f24128d488",
+      "group": "ess_battery",
+      "title": "삼성SDI, 韓美 ESS 배터리 확장 시동…\"중장기 성장 기반 강화 지속\" - 뉴시스",
+      "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTE95cXpnLWk0QTVGMlRlMzhlbzlQUXNmWUQ4ZnBXN2NRRWxNcm13TWNMTW9WVnBrdjE2THNPUzVSVUY0Rjlfa3RKU2huSE53NkhRRGJ1ck1CVGVSTmNYeVAzUkQtR3pHdWFpWjI2aWRGWmE2UEZHRGtTWNIBeEFVX3lxTE95cXpnLWk0QTVGMlRlMzhlbzlQUXNmWUQ4ZnBXN2NRRWxNcm13TWNMTW9WVnBrdjE2THNPUzVSVUY0Rjlfa3RKU2huSE53NkhRRGJ1ck1CVGVSTmNYeVAzUkQtR3pHdWFpWjI2aWRGWmE2UEZHRGtTWA?oc=5",
+      "source": "뉴시스",
+      "source_url": "https://mobile.newsis.com",
+      "published": "2026-12-04T02:32:55+00:00"
     },
     {
-      "key": "2dd6aee1437c652275dcda0f1bb2bed34fce42422268b1f80070683b3bcc3167",
+      "key": "e3e05b89f45ca576d9239522d5a0263884924fa8e012054d9044c4a3233d6934",
       "group": "lg_factory_loop",
-      "title": "두 다리로 돌아온 LG전자 휴머노이드 ‘클로이드’ - 주간동아",
-      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9HZmNLc3A1Mzc2a0lOSG40bkZXWm9lVksydzJRNHhzWlVTTFJWWGo2OEJGdE4xUDR1aTVXSUZjQk5XZDFIWkFrMzBjTzVUeHJmYzMtdmdRSVhaSTVzbExqQ3NDX1cwVDRKRlVnaThB?oc=5",
-      "source": "주간동아",
-      "source_url": "https://weekly.donga.com",
-      "published": "2026-12-02T22:00:01+00:00"
+      "title": "한성대, LG전자와 피지컬 AI 핵심기술 개발…로봇 데이터팩토리 연구 참여 - 교수신문",
+      "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE52Y3pfbVdvNnpXMFdLcTViQ21vWlhSZmdMU1ItSk1ycG14NFQ1SW1DYXBndnFMLWZucFFTTExoV2JrOUFEUmpHTkZ3SFJzQ1M4VXVHYzJQM2JoNmJ1TU1lYVhkbXBqOXM?oc=5",
+      "source": "교수신문",
+      "source_url": "https://www.kyosu.net",
+      "published": "2026-12-04T08:42:36+00:00"
     },
     {
-      "key": "4895a3d5604202c4dc9cd5e25296ba21bf6379627b6e3a006b25793cfce59e11",
+      "key": "565ded9fba154acb9f535dd2b1d8b77739b8e9ad36f39f44891ef8f0cc3a15e9",
       "group": "lg_factory_loop",
-      "title": "LG전자, CES서 ‘피지컬 AI’ 전면에…휴머노이드 ‘클로이드’ 이족보행 첫선 - 아이티데일리",
-      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9HSnpBWjdmSDNkXzM0ZXNEOTVMTWl6MW1DTkNtWDJVbTFzLTZxRDhuSExQOFhZLW9nUkphRXNGZnFyeUxWVk5zX0RuY3Rja3BoM216SW5fNFBTbGdxZ1I1b0toMGFfczFI?oc=5",
-      "source": "아이티데일리",
-      "source_url": "https://www.itdaily.kr",
-      "published": "2026-12-02T08:00:00+00:00"
+      "title": "LG전자, CES 2027서 이족 보행 휴머노이드 '클로이드' 첫 공개 - 뉴데일리 경제",
+      "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBZdWVtUE5aZEFqek1TbWpQel9kWmVqS1k0OGdjd3RDSXVzSTcyZUtWQ1pXTFFUcEhLNzBmektwSmRGZDlzZHU5YmdGOUtOSExPMGFSWEd6dE5XTkdUb0pFWWQ3dzRFNnhKMzNwOEp3cEZsQWNMa2t5QWF2Z9IBgAFBVV95cUxNTGswakkxd0xfQTNCRXRlcTBJQ2FHSHJibVVuWk10eTFzSEdfWHNmdmxJQ1BJR0RZMDVOWnhmMTE1a2V1a1pic0JFeV85ZzZwMm0ydG1mdXFyaDJ0X3NJT0k3eG8zQUNXcTJGT3JrM29xZ21oTEppMWV6OC14S0lPZw?oc=5",
+      "source": "뉴데일리 경제",
+      "source_url": "https://biz.newdaily.co.kr",
+      "published": "2026-12-01T01:48:00+00:00"
     },
     {
-      "key": "5edadbba3e2c4d79ccff15564130f1ced1a5dddd819ee0994e0d71ad6febf263",
+      "key": "bf018c201c764573a3456e85a251fe8e000c367be2f5fdecdd91c08012a42e04",
       "group": "lg_factory_loop",
-      "title": "LG전자, CES 2027 'LG 월드 프리미어' 초청장 공개… 이족보행 휴머노이드 '클로이드' 첫선 - 매일산업뉴스",
-      "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9nZ2QzNE5kTEZ5YXdMUWppQUJpUWJzLUZZTng2VURfU014d1FUbk9XMlpXQlR4ZDdUR2o3b0hJcEt2WjQyN012VEU5d184OG1iSkJsV2NjZ0ZxczZyM0ZiYlc1OA?oc=5",
-      "source": "매일산업뉴스",
-      "source_url": "https://www.imsn.kr",
-      "published": "2026-12-01T04:11:05+00:00"
+      "title": "LG전자, 이족보행 ‘클로이드’ 첫 공개…내년 CES서 선보인다 - KBS 뉴스",
+      "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1UVC1WaWNqVG1DWnlXazdwYnhxVTVwbWNiT1YzbnZCZkprdkt0X1BFcE9JRS1OYTBPUjU0RDNDRFkyQ2RUWnpDbXRSWFRKRzNlNUdYRjNjNWVQeDg?oc=5",
+      "source": "KBS 뉴스",
+      "source_url": "https://news.kbs.co.kr",
+      "published": "2026-12-01T01:46:00+00:00"
     },
     {
-      "key": "d121981383c3c1baa666476f0b4d7dff0db72aaf92cc0a1469a1f34d7f0632c2",
+      "key": "147e0700f032aad5fc68eb355b912a7f476d0626528c5b99177bfe9bc2c6f04b",
       "group": "lg_factory_loop",
-      "title": "LG전자, CES 2027서 이족보행 클로이드 첫 공개…피지컬 AI 비전 제시 - 센머니",
-      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9iWWpIc0ZUNk95bzVObTd3T1IyU3I3OGd2a1RXa0xjRy05R1ZiWU9NaWIxTDdMMlg5VmFGQTBIb2lXRk5rcmhZLWZydFQ0X1lOVEdkUm9TSkVNMGVsNWJHLU55dU8wakhhWmliOA?oc=5",
-      "source": "센머니",
-      "source_url": "https://www.senmoney.co.kr",
-      "published": "2026-12-01T03:02:00+00:00"
+      "title": "휴머노이드 시험대 된 CES 2027…LG전자, ‘이족보행 클로이드’ 첫 공개 - 동아일보",
+      "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1nOXlycE1qcWVEcHBZX3dmMElBV2Y2dmNEXzhjZmVsSjBOdjhMY0E1bU5SSXJ0Z3dBV0x2eGZxemxxU1VGTVdKUFpvTXlRVnFEMDFfeGM1V0JDX1l1Y0ZDa2lGTXJZRzlTT2lxSU4tUDJHdXJ3clHSAWZBVV95cUxOZXQtOHgzUmFrRmI0ZTdrUmJVSHB6Zm1YMGNVd1ZhWkRjQlllcEFMNWlZdmViRkZuWUx2TndTYmxSaUl5TXhid2RKaC10SVFEV2VVd2xpU25fS01GaGRSNFFnS1RST1E?oc=5",
+      "source": "동아일보",
+      "source_url": "https://www.donga.com",
+      "published": "2026-12-01T01:35:34+00:00"
     },
     {
-      "key": "35df4420ed9583adb2ea0e34f53126d885cfeaab2e74875aaf0a2289fe4035d3",
+      "key": "30c02a9d9a7c12bcb5c5ec3496ef22c261314db5b8eda262df2f8a5e749087eb",
       "group": "lg_factory_loop",
-      "title": "LG전자, 걷는 휴머노이드 '클로이드' 첫 공개…CES 2027서 피지컬 AI 비전 제시 - 아시아타임즈",
-      "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9wN2RrQ3hTZWhCZzRXNDhCUnRvS2loUm1JWjB3QUlKMGcwSDJPLWFzTTQ1cC1zSGJ6REo2YnR0aXNyVHd1dHpoZmc2bElnTWVtRHQ5Zjk3RnVPTGxSeEE?oc=5",
-      "source": "아시아타임즈",
-      "source_url": "https://www.asiatime.co.kr",
-      "published": "2026-12-01T01:55:00+00:00"
+      "title": "LG전자, CES서 ‘두 다리로 선’ 로봇 클로이드 첫 공개 - 경향신문",
+      "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE40NGpRcXNqWlp5alBoLUQ3NE01RXBYazlMMWFtaGZqekhYLUhtMGk1emxxb0lqYzQ2VGhmOExYUm5zLWV2NkZNVUY3RUtBRjNocFB2VVdOTDRZd9IBX0FVX3lxTE1RYWYzYmtHU1FCNi1MYXlPU09uOTBmdGxoS0dDZXdBTF9TTTNnS0JoOUoyYndFdWhmU1g1aFYxSGpnd2hBN0JQb2JtcTAzanVSdi1mRlhjWWtrZkV3U0RZ?oc=5",
+      "source": "경향신문",
+      "source_url": "https://www.khan.co.kr",
+      "published": "2026-12-01T01:16:00+00:00"
+    },
+    {
+      "key": "5c9c77d8a739e9d23dcff92d8e1f346f44b0e6b8ce771febe862536a9ae9a3fc",
+      "group": "lg_factory_loop",
+      "title": "LG전자, 이족보행 휴머노이드 ‘클로이드’ 첫 공개…CES 2027서 ‘피지컬 AI’ 청사진 제시 - 인더스트리뉴스",
+      "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE40eDJURi0yaTNwaWZZb3hHaHNpSEpuUWdDLWtSd2d1Z2tfNU83MFoycDJWQlFSc2V6blZMTkV4R1dGX2JXQnNLcU5lZWhnWkh2UF9QT3lESFVab2tteFRQNnZuSzBhdlYtd2JFYlJLcm9QUQ?oc=5",
+      "source": "인더스트리뉴스",
+      "source_url": "https://www.industrynews.co.kr",
+      "published": "2026-12-01T01:08:58+00:00"
     }
   ],
   "message_corrections": {
