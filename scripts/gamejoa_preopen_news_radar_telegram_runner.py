@@ -740,14 +740,29 @@ def filter_previously_seen_alerts(
         coarse_entries = [seen[key] for key in keys if key in seen
                           and key.startswith(("link:", "title:", "original:"))
                           and isinstance(seen[key], dict)]
+        revision_families = ('source_event:v2:factory_acquisition_plan:', 'source_event:v2:agency_approved_budget:')
+        candidate_link = canonical_article_url(str(canonical.get("link") or ""))
+        structured_source_revision = any(
+            identity and prior_identity and identity != prior_identity
+            and any(identity.startswith(family) and prior_identity.startswith(family) for family in revision_families)
+            and candidate_link and candidate_link == canonical_article_url(str(entry.get('link') or ''))
+            and body_digest and prior_digest and body_digest != prior_digest
+            for entry in coarse_entries
+            for prior_identity in [str(entry.get('source_event_identity') or '')]
+            for prior_digest in [str(entry.get('source_body_digest') or '')]
+        )
         if not matching_entries and body_digest and alert.get("body_verified"):
-            candidate_link = canonical_article_url(str(canonical.get("link") or ""))
             candidate_core = normalized_telegram_core(canonical)
             for entry in recent_seen_event_entries(seen, now, "all"):
                 prior_digest = str(entry.get("source_body_digest") or "")
                 prior_fact = str(entry.get("source_fact_identity") or "")
                 prior_link = canonical_article_url(str(entry.get("link") or ""))
                 prior_core = base.norm(str(entry.get("telegram_core_fact") or ""))
+                prior_identity = str(entry.get('source_event_identity') or '')
+                if (structured_source_revision and identity != prior_identity and prior_digest != body_digest
+                        and any(identity.startswith(family) and prior_identity.startswith(family)
+                                for family in revision_families)):
+                    continue
                 same_verified_fact = bool(
                     fact_identity and prior_fact == fact_identity
                     and not identity.startswith('source_event:v2:sector_final_earnings:')
@@ -783,7 +798,7 @@ def filter_previously_seen_alerts(
                                      == canonical_article_url(str(canonical.get("link") or "")))
                                 and not (entry.get("source_event_identity")
                                          or market_materiality.source_event_identity({"source_title": entry.get("title", "")}))]
-        structured_revision = False
+        structured_revision = structured_source_revision
         if not matching_entries and coarse_entries:
             candidate_fact_keys = set(verified_fact_keys)
             for entry in coarse_entries:

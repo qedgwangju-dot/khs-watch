@@ -386,6 +386,7 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
             state['seen'][str(index)] = {
                 'title': proof['source_title'], 'link': proof['link'],
                 'source_body_digest': proof['source_body_digest'],
+                'telegram_core_fact': '기업의 사업 계획이 관련 산업 수요 변화에 대응하기 위한 것으로 알려졌다.',
                 'first_seen_kst': '2026-12-04T11:00:52+09:00',
                 'lanes': {'live': '2026-12-04T11:00:52+09:00'},
             }
@@ -414,6 +415,23 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
             fresh, skipped = radar.telegram.filter_previously_seen_alerts([changed], now, 'live')
         self.assertEqual(len(fresh), 1)
         self.assertEqual(len(skipped), 0)
+        for index, item in enumerate(candidates):
+            old = selected[index]
+            unchanged = {**item, 'source_title': old['source_title'], 'link': old['link'],
+                         'telegram_core_fact': '기업의 사업 계획이 관련 산업 수요 변화에 대응하기 위한 것으로 알려졌다.'}
+            with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([unchanged], now, 'live')
+            self.assertEqual(len(fresh), 0)
+            self.assertEqual(len(skipped), 1)
+            body = (item['source_body'].replace('700억엔', '800억엔') if index == 0 else
+                    item['source_body'].replace('5000억원', '6000억원'))
+            same_url_revision = {**item, 'source_title': old['source_title'], 'link': old['link'],
+                                 'source_body': body,
+                                 'telegram_core_fact': '기업의 사업 계획이 관련 산업 수요 변화에 대응하기 위한 것으로 알려졌다.'}
+            with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+                fresh, skipped = radar.telegram.filter_previously_seen_alerts([same_url_revision], now, 'live')
+            self.assertEqual(len(fresh), 1, same_url_revision['source_title'])
+            self.assertEqual(len(skipped), 0)
 
     def test_reported_factory_plan_is_one_event_but_terms_and_stage_are_distinct(self):
         first = alert("日 샤프 TV 공장, AI 반도체 생산기지 된다",
