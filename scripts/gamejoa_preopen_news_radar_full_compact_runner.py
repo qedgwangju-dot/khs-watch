@@ -3239,12 +3239,34 @@ def signed_stake_acquisition_core(title: str, body: str) -> str:
     return ''
 
 
+def fss_sector_revision_core(title: str, body: str, published: str) -> str:
+    """Show a verified final or corrected release as such, including its figures."""
+    item = {'source_title': title, 'source_body': body, 'body_verified': True, 'published': published}
+    if not market_materiality.source_event_identity(item).startswith('source_event:v2:sector_final_earnings:'):
+        return ''
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    release = next((row for row in rows if re.search(r'금융감독원|금감원', row)
+                    and re.search(r'증권사\s*\(?\s*\d+\s*(?:개사|곳)|(?<!\d)\d+\s*개\s*증권사', row)
+                    and re.search(r'(?:당기)?순이익', row)), '')
+    revision = next((row for row in rows if market_materiality.SECTOR_RESULTS_REVISION.search(row)
+                     and not re.search(r'아니|않|없|예정|전망|가능성|계획|검토|추진', row)), '')
+    if not release or not revision:
+        return ''
+    fact = normalized_article_sentence(release)
+    if revision != release:
+        fact += ' ' + normalized_article_sentence(revision)
+    return fact if core_sentence_is_complete(fact) else ''
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    revision_core = fss_sector_revision_core(title, source, published)
+    if revision_core:
+        return revision_core
     wti_core = wti_settlement_summary_core(title, source)
     if wti_core:
         return wti_core
@@ -14018,6 +14040,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            revision_core = fss_sector_revision_core(source_title or title, body, str(alert.get('published') or ''))
+            if revision_core and valid_source_fact(revision_core):
+                return revision_core
             wti_core = wti_settlement_summary_core(source_title or title, body)
             if wti_core and valid_source_fact(wti_core):
                 return wti_core
@@ -14235,7 +14260,9 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     ):
         errors.append("promotional_tail_not_headline_market_fact")
     published = str(alert.get("published") or "")
-    event_specific_core = submitted_executive_resignation_core(title, source)
+    event_specific_core = fss_sector_revision_core(title, source, published)
+    if not event_specific_core:
+        event_specific_core = submitted_executive_resignation_core(title, source)
     if not event_specific_core:
         event_specific_core = signed_stake_acquisition_core(title, source)
     if not event_specific_core:
