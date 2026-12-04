@@ -4659,7 +4659,19 @@ def source_event_identity(alert: dict) -> str:
             and re.search(r'공장|인수|생산기지', title)
             and not re.search(r'완료|종결|계약|서명|승인|철회|취소|변경|정정|재협상|검토|확정|공식\s*(?:발표|확인)', title)):
         source = source_reported_body(body)[:1400]
-        price = re.search(r'(\d[\d,.]*)\s*억\s*엔', source)
+        rows = source_sentences(source)
+        price = None
+        for index, row in enumerate(rows):
+            candidate = re.search(r'(\d[\d,.]*)\s*억\s*엔', row)
+            context = row
+            if re.search(r'인수액|인수가|매입액', row) and index:
+                context = rows[index - 1] + ' ' + row
+            if (candidate and re.search(r'르네사스|renesas', context, re.I)
+                    and re.search(r'샤프|sharp', context, re.I)
+                    and re.search(r'가메야마\s*(?:제\s*)?2\s*공장', context)
+                    and not re.search(r'지난해|작년|과거|이전\s*거래', row)):
+                price = candidate
+                break
         if (price and re.search(r'르네사스|renesas', source, re.I)
                 and re.search(r'샤프|sharp', source, re.I)
                 and re.search(r'가메야마\s*(?:제\s*)?2\s*공장', source)
@@ -4689,6 +4701,21 @@ def source_event_identity(alert: dict) -> str:
             if value:
                 terms = {'agency': agency, 'fiscal_year': fiscal.group(1), 'total_won': value,
                          'stage': 'budget_approved'}
+                if agency == '재정경제부':
+                    rows = source_sentences(source)
+                    fund = next((match for row in rows if (match := re.search(
+                        r'(\d[\d,.\s조억만천백십]*?)\s*원[^.!?]{0,60}국부펀드', row))), None)
+                    supply = next((match for row in rows if (match := re.search(
+                        r'공급망\s*안정화\s*(?:프로그램|기금|사업)[^.!?]{0,60}?(\d[\d,.\s조억만천백십]*?)\s*원', row))), None)
+                    exim = next((match for row in rows if (match := re.search(
+                        r'수출입은행[^.!?]{0,60}?(\d[\d,.\s조억만천백십]*?)\s*원', row))), None)
+                    if not all((fund, supply, exim)):
+                        return ''
+                    terms.update(strategic_fund_won=korean_amount_value(fund.group(1)),
+                                 supply_chain_won=korean_amount_value(supply.group(1)),
+                                 export_bank_won=korean_amount_value(exim.group(1)))
+                    if not all((terms['strategic_fund_won'], terms['supply_chain_won'], terms['export_bank_won'])):
+                        return ''
                 digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
                 return f'source_event:v2:agency_approved_budget:{digest}'
     if (body and dated_report and re.search(r'인수|피인수|합병|매각', title)

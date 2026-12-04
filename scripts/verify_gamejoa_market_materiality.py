@@ -396,7 +396,9 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
                   '니혼게이자이신문에 따르면 인수액은 700억엔 안팎이다.'),
             alert('재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어',
                   '내년 재정경제부 소관 예산과 기금운용계획이 39조원으로 확정됐다. '
-                  '2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다.'),
+                  '2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다. '
+                  '5000억원은 전략형 국부펀드에 출자한다. 공급망안정화 프로그램에 2000억원을 출자한다. '
+                  '한국수출입은행에 1500억원을 출자한다.'),
         ]
         for index, item in enumerate(candidates):
             item['published'] = '2026-12-04T10:00+09:00'
@@ -427,6 +429,10 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
         self.assertEqual(event, materiality.source_event_identity(second))
         changed = {**second, 'source_body': second['source_body'].replace('700억엔', '800억엔')}
         self.assertNotEqual(event, materiality.source_event_identity(changed))
+        unrelated_old_price = {**second, 'source_body':
+            '지난해 르네사스는 샤프 가메야마 제2공장 관련 700억엔을 투자했다. '
+            '니혼게이자이신문에 따르면 르네사스는 샤프 가메야마 제2공장을 800억엔에 인수한다는 방침이다.'}
+        self.assertEqual(materiality.source_event_identity(unrelated_old_price), materiality.source_event_identity(changed))
         for stage in ('인수 계약 체결', '인수 완료', '인수 철회', '인수 공식 확정'):
             changed = {**second, 'source_title': '르네사스, 샤프 가메야마 공장 ' + stage}
             self.assertNotEqual(event, materiality.source_event_identity(changed), stage)
@@ -435,16 +441,21 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
     def test_approved_finance_budget_binds_agency_year_total_and_stage(self):
         first = alert("재경부 내년 예산 39조…미래기금서 한국형 국부펀드에 5000억 출자",
                       "재정경제부의 내년도 예산은 39조원으로 확정됐다. "
-                      "2027년도 재정경제부 소관 예산은 국회 본회의에서 의결됐다.")
+                      "2027년도 재정경제부 소관 예산은 국회 본회의에서 의결됐다. "
+                      "5000억원을 한국형 국부펀드에 출자한다. 공급망안정화 프로그램에 2000억원을 출자한다. "
+                      "한국수출입은행에 1500억원을 출자한다.")
         second = alert("재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어",
                        "내년 재정경제부 소관 예산과 기금운용계획이 39조원으로 확정됐다. "
-                       "2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다.")
+                       "2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다. "
+                       "5000억원은 전략형 국부펀드에 출자한다. 공급망안정화 프로그램에 2000억원을 출자한다. "
+                       "한국수출입은행에 1500억원을 출자한다.")
         for item in (first, second):
             item['published'] = '2026-12-04T10:00+09:00'
         event = materiality.source_event_identity(first)
         self.assertTrue(event.startswith('source_event:v2:agency_approved_budget:'), event)
         self.assertEqual(event, materiality.source_event_identity(second))
-        for old, new in (('39조원', '40조원'), ('2027년도', '2028년도')):
+        for old, new in (('39조원', '40조원'), ('2027년도', '2028년도'),
+                         ('5000억원', '6000억원'), ('2000억원', '3000억원'), ('1500억원', '2500억원')):
             changed = {**second, 'source_body': second['source_body'].replace(old, new)}
             self.assertNotEqual(event, materiality.source_event_identity(changed), old)
         changed = {**second, 'source_title': '재경부 2027년도 예산 변경 의결'}
