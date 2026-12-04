@@ -373,6 +373,71 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
                          "entertainment_without_headline_market_event")
 
 
+class DeliveredBokIndustryLoanDeduplication(unittest.TestCase):
+    def samples(self):
+        first = alert(
+            '3분기 산업대출 34조1천억원 증가…3년 만에 최대폭 | 연합뉴스',
+            '올해 3분기 국내 산업대출이 34조원 넘게 늘었다. '
+            "한국은행이 4일 발표한 '3분기 예금취급기관 산업별대출금' 통계에 따르면 "
+            '9월 말 기준 모든 산업 대출금은 2천98조9천억원으로 전 분기 말보다 34조1천억원 늘었다.')
+        second = alert(
+            "3분기 산업대출 34조 늘어 2100조 육박…대기업·자영업자 '대출 양극화'",
+            "한국은행이 4일 발표한 '2026년 3분기 예금취급기관 산업별대출금'에 따르면 "
+            '지난 9월 말 기준 전 산업 대출금 잔액은 2098조 9000억 원으로 전 분기 말보다 34조 1000억 원 증가했다.')
+        first.update(published='2026-12-04T12:00+09:00', link='https://www.yna.co.kr/view/AKR20261204068500002')
+        second.update(published='2026-12-04T12:01+09:00', link='https://www.fnnews.com/news/202612041201206379')
+        return first, second
+
+    def test_period_amount_and_revision_are_source_bound(self):
+        first, second = self.samples()
+        sector = alert(
+            '3분기 서비스업 대출 21.4조원↑…3년9개월 만에 최대폭 증가',
+            "올해 3분기 서비스업 대출이 증가했다. 4일 한국은행이 발표한 '올해 3분기 예금취급기관 산업별 대출금'에 따르면 "
+            '산업별 대출금은 전분기보다 34조1000억원 늘어난 2098조9000억원이다. '
+            '서비스업은 19조9000억원에서 21조4000억원으로 증가폭이 커졌다.')
+        sector['published'] = '2026-12-04T13:52+09:00'
+        event = materiality.source_event_identity(first)
+        self.assertTrue(event.startswith('source_event:v2:bok_industry_loans:'), event)
+        self.assertEqual(event, materiality.source_event_identity(second))
+        self.assertEqual(event, materiality.source_event_identity(sector))
+        self.assertFalse(materiality.source_event_identity({**sector, 'source_title': sector['source_title'].replace('21.4조', '22.4조')}))
+        self.assertNotEqual(event, materiality.source_event_identity(
+            {**second, 'source_body': second['source_body'].replace('34조 1000억', '34조 2000억')}))
+        self.assertFalse(materiality.source_event_identity(
+            {**second, 'source_body': second['source_body'].replace('2026년 3분기', '2026년 2분기')}))
+        revised = {**second, 'source_title': '3분기 산업대출 통계 정정',
+                   'source_body': second['source_body'] + ' 한국은행은 이번 산업별대출금 통계를 정정했다.'}
+        self.assertNotEqual(event, materiality.source_event_identity(revised))
+        unconfirmed = {**revised, 'source_body': second['source_body'] + ' 한국은행은 이번 산업별대출금 통계를 정정하지 않았다.'}
+        self.assertFalse(materiality.source_event_identity(unconfirmed))
+        self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_existing_receipt_blocks_repeat_but_not_changed_terms(self):
+        first, second = self.samples()
+        proof = next(p for p in materiality.verified_event_aliases() if p.get('run_id') == 47268573765
+                     and p.get('message_id') == 5123 and p.get('link') == first['link'])
+        state = {'seen': {}}
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        self.assertEqual(state['seen'], {})
+        core = '기타 기계·장비와 자동차·트레일러를 중심으로 대출이 늘었다.'
+        entry = {'title': proof['source_title'], 'link': proof['link'], 'source_body_digest': proof['source_body_digest'],
+                 'telegram_core_fact': core, 'first_seen_kst': '2026-12-04T13:42:59+09:00',
+                 'last_seen_kst': '2026-12-04T13:42:59+09:00', 'lanes': {'live': '2026-12-04T13:42:59+09:00'}}
+        for key in radar.telegram.alert_seen_keys({'source_title': proof['source_title'], 'link': proof['link']}):
+            state['seen'][key] = entry
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        now = dt.datetime.fromisoformat('2026-12-04T14:05:50+09:00')
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([second], now, 'live')
+        self.assertEqual((len(fresh), len(skipped)), (0, 1))
+        changed = {**second, 'link': first['link'], 'source_title': first['source_title'],
+                   'telegram_core_fact': core,
+                   'source_body': second['source_body'].replace('34조 1000억', '34조 2000억')}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([changed], now, 'live')
+        self.assertEqual((len(fresh), len(skipped)), (1, 0))
+
+
 class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
     def test_audited_receipts_seed_only_existing_history(self):
         proofs = materiality.verified_event_aliases()

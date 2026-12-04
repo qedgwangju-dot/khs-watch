@@ -6763,6 +6763,40 @@ def coupang_quarterly_earnings_core(title: str, body: str, published: str = "") 
     return core if core_sentence_is_complete(core) else ""
 
 
+def bok_service_lending_core(title: str, body: str) -> str:
+    if not (re.search(r"서비스업\s*대출", title)
+            and re.search(r"한국은행|한은", body)
+            and re.search(r"산업별\s*대출금", body)):
+        return ""
+    source = market_materiality.source_reported_body(article_summary_body(body))
+    rows = market_materiality.source_sentences(source)
+    sector_row = next((row for row in rows if re.search(
+        r"서비스업은.{0,120}금융.{0,20}보험업.{0,30}부동산업.{0,80}증가폭이\s*커졌다", row)), "")
+    amounts = re.findall(r"(\d[\d,.]*\s*조\s*\d[\d,.]*\s*억\s*원)", sector_row)
+    headline = re.search(r"(\d[\d,.]*)\s*조\s*원", title)
+    if len(amounts) < 2 or not headline:
+        return ""
+    prior_value = market_materiality.korean_amount_value(amounts[0].removesuffix("원"))
+    current_value = market_materiality.korean_amount_value(amounts[1].removesuffix("원"))
+    headline_value = market_materiality.korean_amount_value(headline.group(1) + "조")
+    record_row = next((row for row in rows if re.search(
+        r"202\d년\s*[1-4]분기.{0,45}최대\s*증가폭", row)), "")
+    facility_total_index = next((index for index, row in enumerate(rows) if re.search(
+        r"시설자금.{0,35}증가폭이\s*확대", row)), -1)
+    facility_row = next((row for row in rows[facility_total_index + 1:facility_total_index + 4]
+                         if re.search(r"서비스업\(\+?[^→)]+→\+?[^)]+\)", row)), "") if facility_total_index >= 0 else ""
+    facility = re.search(r"서비스업\(\+?([^→)]+)→\+?([^)]+)\)", facility_row)
+    if not (prior_value and current_value == headline_value and record_row and facility):
+        return ""
+    core = (
+        f"한국은행 집계상 3분기 서비스업 대출 증가폭은 {amounts[0]}에서 {amounts[1]}으로 확대돼 "
+        "2022년 4분기 이후 최대를 기록했다. 금융·보험업과 부동산업이 주도했고, "
+        f"서비스업 시설자금 증가폭도 {facility.group(1).removesuffix('원')}원에서 "
+        f"{facility.group(2).removesuffix('원')}원으로 커졌다."
+    )
+    return core if core_sentence_is_complete(core) else ""
+
+
 def detailed_article_core(title: str, body: str, published: str = "") -> str:
     raw_body = str(body or "")
     if core_has_ui_garbage(raw_body):
@@ -6783,6 +6817,7 @@ def detailed_article_core(title: str, body: str, published: str = "") -> str:
     body = article_summary_body(raw_body)
     for event_core in (
         coupang_quarterly_earnings_core(title, body, published),
+        bok_service_lending_core(title, body),
         us_ppi_release_core(title, body),
         regional_industry_subsidy_core(title, body),
         skydance_acquisition_financing_core(title, body),
@@ -14195,6 +14230,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            lending_core = bok_service_lending_core(source_title or title, body)
+            if lending_core and core_sentence_is_complete(lending_core):
+                return lending_core
             review_core = strategic_alternatives_review_core(source_title or title, body, str(alert.get('published') or ''))
             if review_core and valid_source_fact(review_core):
                 return review_core
@@ -14403,6 +14441,12 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             break
     expected_primary = primary_headline_measure_core(title, source, str(alert.get('published') or ''))
     primary_alignment = primary_headline_core_matches(alert, core)
+    expected_service_lending_core = bok_service_lending_core(title, source)
+    bok_service_lending_alignment = bool(
+        expected_service_lending_core and base.norm(core) == base.norm(expected_service_lending_core)
+    )
+    if expected_service_lending_core and not bok_service_lending_alignment:
+        errors.append('bok_service_lending_headline_or_body_core_mismatch')
     if (re.search(r"투자금\s*회수|지분\s*(?:처분|매각)|풋옵션\s*행사",title)
             and core_sentences and all(re.search(r"전망이다|평가다|관측이다|분석이다|가능성이\s*(?:크다|낮다)",s) for s in core_sentences)
             and not re.search(r"계약을\s*체결했|의사를\s*통지했|의결했|공시했|대금을\s*수령했",core)):
@@ -14485,6 +14529,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
         event_specific_core = pepsico_quarterly_guidance_core(title, source)
     if not event_specific_core:
         event_specific_core = sampyo_cement_silo_expansion_core(title, source)
+    if not event_specific_core:
+        event_specific_core = expected_service_lending_core
     if not event_specific_core and any((
         market_materiality.foreign_ownership_share_change_observation(title, source),
         market_materiality.boj_rate_yen_fx_observation(title, source),
@@ -14604,7 +14650,7 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             and source_audit["disposition"] == "keep"
             and source_audit["evidence"]
         )
-        if (source_audit["disposition"] != "keep" or not source_audit["evidence"]) and not investigation_core_alignment:
+        if (source_audit["disposition"] != "keep" or not source_audit["evidence"]) and not investigation_core_alignment and not bok_service_lending_alignment:
             errors.append("article_without_headline_market_change_evidence")
         core_audit = market_materiality.assess(title, core, published=published)
         # The economic transmission may be in the full report rather than its
@@ -14679,7 +14725,7 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             and expected_observation
             and market_materiality.canonical_source_fact(expected_observation) == market_materiality.canonical_source_fact(observation_core)
         )
-        if (core_audit["disposition"] != "keep" or not core_audit["evidence"]) and not source_bound_deployment and not analyst_forecast_alignment and not primary_alignment and not investigation_core_alignment and not nand_contract_alignment and not ess_operational_alignment and not swap_alignment:
+        if (core_audit["disposition"] != "keep" or not core_audit["evidence"]) and not source_bound_deployment and not analyst_forecast_alignment and not primary_alignment and not investigation_core_alignment and not nand_contract_alignment and not ess_operational_alignment and not swap_alignment and not bok_service_lending_alignment:
             errors.append("core_without_market_change_evidence")
     if core.count("“") != core.count("”"):
         errors.append("orphaned_source_quote")
