@@ -12,7 +12,8 @@ SCRIPTS = ('test_war_peace_runtime.py', 'test_war_peace_regression.py',
            'test_war_peace_run897_semantics.py', 'test_war_peace_run898_semantics.py',
            'test_war_peace_run899_semantics.py', 'test_war_peace_run981_semantics.py',
            'test_war_peace_run984_semantics.py', 'test_war_peace_run987_semantics.py',
-           'test_war_peace_run995_headlines.py', 'test_war_peace_run997_headlines.py')
+           'test_war_peace_run995_headlines.py', 'test_war_peace_run997_headlines.py',
+           'test_war_peace_run1002_semantics.py')
 BOOTSTRAP = '''
 import runpy, socket, sys, urllib.request
 from pathlib import Path

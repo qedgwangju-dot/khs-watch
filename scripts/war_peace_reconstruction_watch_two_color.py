@@ -386,12 +386,45 @@ def _civilian_farming_livelihood(title):
     return bool(farming and livelihood and not war_action)
 
 
+def _conditional_estonian_blockade_reference(stage, row):
+    """Do not turn a title-only Hormuz analogy into an Iran/Ukraine event."""
+    if row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    return bool(re.search(r'에스토니아', title)
+                and re.search(r'러시아', title)
+                and re.search(r'전쟁.{0,8}(?:나면|일어나면)', title)
+                and re.search(r'제\s*2\s*호르무즈\s*봉쇄', title)
+                and not re.search(r'이란|우크라이나|\b(?:iran|ukraine)\b', title)
+                and not stage._military_actions(title)
+                and not stage._report_with_completed_action(title))
+
+
+def _economic_route_reference(stage, row):
+    """A title-only summit about routing around a blockade is not a new one."""
+    if row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    return bool(re.search(r'이란|테헤란', title)
+                and re.search(r'\beco\b\s*정상회의', title)
+                and re.search(r'해상\s*봉쇄', title)
+                and re.search(r'육로.{0,15}(?:맞선|대안|우회)', title)
+                and not stage._military_actions(title)
+                and not stage._report_with_completed_action(title)
+                and not re.search(r'(?:새|신규|추가).{0,8}봉쇄.{0,8}(?:개시|실시|선언)|'
+                                  r'(?:미사일|드론|공습|공격).{0,8}(?:감행|실시|재개|발생)', title))
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _economic_route_reference(stage, row):
+        return None
+    if stage._negotiation_stalling_allegation(title):
+        return 'red'
     if _civilian_farming_livelihood(title):
         return None
     leader_stage = stage._leader_diplomacy_stage(row)
@@ -590,6 +623,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     summit_venue_reference = False
     media_debate_reference = False
     civilian_livelihood_reference = False
+    economic_route_reference = False
     for n, start in enumerate(starts):
         end = starts[n + 1] if n + 1 < len(starts) else tail_at
         block = lines[start:end]
@@ -615,6 +649,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         summit_venue = stage._summit_venue_description_only(row)
         media_debate = _is_israel_terrorism_media_debate(stage, row)
         civilian_livelihood = _civilian_farming_livelihood(title)
+        estonian_blockade = _conditional_estonian_blockade_reference(stage, row)
+        economic_route = _economic_route_reference(stage, row)
         meeting_observation = stage._north_korea_meeting_possibility_observation(row)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
@@ -625,7 +661,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood
+        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         row['semantic_classification_color'] = row.get('classification_color')
@@ -635,7 +671,19 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if color:
             first = re.sub(r'^[🔴🟢🟡]?\s*', MARKERS[color] + ' ', block[0])
             first = re.sub(r'(<b>)\d+\.', lambda m: m[1] + str(len(core) + 1) + '.', first, count=1)
-            if color == 'green' and _ceasefire_stance_assessed_as_progress(title):
+            if stage._negotiation_stalling_allegation(title):
+                label = '프랑스·영국·러시아 · 협상 지연 주장·비판'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 협상 지연 주장·비판 · ')
+                         for line in block]
+            elif estonian_blockade:
+                label = '에스토니아·러시아 · 조건부 봉쇄 발언'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+                block = [line.replace(' · 확전 · ', ' · 조건부 봉쇄 발언 · ')
+                         for line in block]
+            elif color == 'green' and _ceasefire_stance_assessed_as_progress(title):
                 # The inherited semantic card can carry an unrelated energy
                 # event label; bind this heading to the matched source title.
                 label = '미국·우크라이나 · 휴전 입장 평가'
@@ -675,7 +723,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             summit_venue_reference |= summit_venue
             media_debate_reference |= media_debate
             civilian_livelihood_reference |= civilian_livelihood
-            if civilian_livelihood:
+            economic_route_reference |= economic_route
+            if economic_route:
+                label = '이란 · ECO 정상회의·육로 대안'
+                block = [line.replace(' · 확전 · ', ' · 물류 대안 보도 · ') for line in block]
+            elif civilian_livelihood:
                 label = '민간 생계·식량 확보'
                 block = [line.replace(' · 재건 · ', ' · 민간 생계 · ') for line in block]
             elif media_debate:
@@ -752,6 +804,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                          if summit_venue_reference else
                          '언론 논쟁은 현재 공격·완화 행동을 입증하지 않음'
                          if media_debate_reference else
+                          '물류 대안 보도는 새로운 봉쇄나 확전 발생을 뜻하지 않음'
+                          if economic_route_reference else
                          '민간 생계 회복은 협상 진전이나 휴전 합의를 뜻하지 않음'
                          if civilian_livelihood_reference else
                          '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
