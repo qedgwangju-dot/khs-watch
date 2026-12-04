@@ -137,6 +137,17 @@ jobs:
           print(f"ai_policy_chat_resolved=true route={route}")
           PY
 
+      - name: Ensure optional official PDF text parser
+        continue-on-error: true
+        shell: bash
+        run: |
+          if command -v pdftotext >/dev/null; then
+            echo "ai_policy_pdf_parser=pdftotext"
+          else
+            python -m pip install --disable-pip-version-check --retries 1 --timeout 10 pypdf==7.2.0
+            python -c 'import pypdf; print("ai_policy_pdf_parser=pypdf-"+pypdf.__version__)'
+          fi
+
       - name: Validate watcher
         run: python -m py_compile scripts/ai_safety_policy_watch.py scripts/ai_safety_policy_delivery.py
 
@@ -1795,7 +1806,7 @@ jobs:
           assert ck["pqc_response"]["far_proposal_nist_pilot_target"]=="2026-12-19"
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=TimeoutError("synthetic source outage")):
               e=[];out,h=qsec_dec_items(now,{},e)
-          assert not out and len(e)==len(QSEC_DEC_DOCS)+2 and all(v=="source_access_limited" for v in h.values())
+          assert not out and len(e)==len(QSEC_DEC_DOCS)+3 and all(v=="source_access_limited" for v in h.values())
           with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=AssertionError("already acknowledged must not refetch")) as get:
               out,h=qsec_dec_items(now,{k:{"status":"issuer_official"} for k in keys},[])
           assert not out and not get.called
@@ -1824,6 +1835,61 @@ jobs:
               else:
                   raise AssertionError("Invalid PDF text cannot become official evidence")
           print("ai_policy_dec_pqc_distinct_stage_regression=PASS")
+          PY
+
+      - name: Verify financial PQC milestones, cost estimate and PDF fallback
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt, json
+          from unittest.mock import patch
+          from types import SimpleNamespace
+          from scripts.ai_safety_policy_watch import (
+              UTC,QSEC_FINANCE_DOCS,QSEC_FINANCE_KEYS,QSEC_BANK_COST_KEY,QSEC_BANK_COST_FT,QSEC_BANK_COST_CN,QSEC_BANK_COST_RSS,
+              QSEC_NSA_ADVISORY_PDF,qsec_finance_items,qsec_bank_cost_item,qsec_finance_stage,qsec_pdf_text,
+              qsec_source,normalize,material,tracked_policy_event_key,build_alert,cluster_events,
+          )
+          now=dt.datetime(2026,12,4,6,tzinfo=UTC)
+          def fetch(url,timeout=10):
+              for key,day,source,u,title,markers,desc in QSEC_FINANCE_DOCS:
+                  if u==url:
+                      if u.lower().endswith(".pdf"): return b"%PDF-1.7 synthetic"
+                      return ("<html><h1>"+title+"</h1><p>"+" ".join(markers)+"</p></html>").encode()
+              if url==QSEC_BANK_COST_FT:
+                  raise TimeoutError("synthetic FT inaccessible")
+              if url==QSEC_BANK_COST_RSS:
+                  return ('<rss><channel><item><link>'+QSEC_BANK_COST_CN+'</link><description>金融时报 BCG 250亿美元 120亿美元</description></item></channel></rss>').encode()
+              raise AssertionError(url)
+          pdf_markers=next(row[5] for row in QSEC_FINANCE_DOCS if row[3].lower().endswith(".pdf"))
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=fetch),patch("scripts.ai_safety_policy_watch.qsec_pdf_text",return_value=" ".join(pdf_markers)):
+              errors=[]; rows,health=qsec_finance_items(now,{},errors)
+          assert not errors and len(rows)==len(QSEC_FINANCE_DOCS)+1,(errors,health)
+          rows=[normalize(x) for x in rows]
+          keys={tracked_policy_event_key(x) for x in rows}
+          assert keys==QSEC_FINANCE_KEYS|{QSEC_BANK_COST_KEY} and len(cluster_events(rows))==len(keys)
+          assert all(material(x) for x in rows)
+          cost=next(x for x in rows if tracked_policy_event_key(x)==QSEC_BANK_COST_KEY)
+          assert not cost["official"] and not material(dict(cost,qsec_finance_verified=False))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="은행권 전환 비용 추정"):
+              _,body=build_alert([[cost]],now)
+          assert "120억달러" in body and "250억달러" in body and "확정 지출" in body
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=AssertionError("already delivered must not refetch")) as get:
+              assert qsec_finance_items(now,{k:{} for k in keys},[])[0]==[] and not get.called
+          for row in rows:
+              if row["official"]:
+                  assert not material(dict(row,url="https://fake.example"+"/"+row["url"],publisher_url="https://fake.example/"))
+          with patch("subprocess.run",side_effect=[FileNotFoundError("pdftotext"),SimpleNamespace(stdout=b"official test text")]) as run:
+              assert qsec_pdf_text(b"%PDF-1.7 synthetic")=="official test text" and run.call_count==2
+          future={"title":"ECB publishes guidance on post-quantum cryptography migration","source":"ECB","url":"https://news.google.com/rss/articles/example","publisher_url":"https://www.bankingsupervision.europa.eu/","published_at":"2026-12-04T04:00:00+00:00"}
+          assert qsec_finance_stage(future)[0]=="qsec_finance_ecb" and material(normalize(future)) and not normalize(future)["official"]
+          assert qsec_finance_stage(dict(future,title="ECB may issue post-quantum cryptography guidance")) is None
+          assert qsec_finance_stage(dict(future,publisher_url="https://ecb.europa.eu.fake.example")) is None
+          gates={"title":"Bill Gates warns of years of weekly cyberattacks","description":"Forecast, not a confirmed incident, procurement or rule","source":"Axios","publisher_url":"https://www.axios.com/","url":"https://www.axios.com/2026/12/04/ai-risks-bill-gates-microsoft-cyberattacks","published_at":"2026-12-04T01:50:00+00:00"}
+          assert not material(normalize(gates))
+          draft={"title":"Bitcoin BIP 361 draft post-quantum cryptography legacy signature sunset","source":"GitHub","publisher_url":"https://github.com/","url":"https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki","published_at":"2026-12-04T01:50:00+00:00"}
+          assert not material(normalize(draft))
+          print("ai_policy_finance_pqc_regression=PASS")
           PY
 
       - name: Run live policy watch
