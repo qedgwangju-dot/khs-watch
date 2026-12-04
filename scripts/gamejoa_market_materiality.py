@@ -7172,6 +7172,31 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
         return result
+    if (re.search(r"연말|크리스마스|시즌", title)
+            and re.search(r"케이크|와인|디저트|과자|음료", title)
+            and re.search(r"지난해|작년|전년도", body[:1800])
+            and re.search(r"할인\s*(?:행사|혜택)|사전\s*예약|프로모션", body[:3500])
+            and not re.search(r"영업이익|순이익|가이던스|전사\s*매출|분기\s*실적", title)
+            and not any(
+                re.search(r"올해|이번|금년", row)
+                and re.search(r"(?:매출|영업이익|순이익).{0,35}(?:전년|증가|감소|상승|하락)", row)
+                and re.search(r"\d", row)
+                for row in source_sentences(body[:2500])
+            )):
+        result.update(disposition="review", priority=1, reason="seasonal_product_promotion_with_prior_year_sales")
+        return result
+    if (re.search(r"감사패|감사장|공로상|표창", title)
+            and re.search(r"감사패|감사장|공로상|표창", body[:1200])
+            and not re.search(r"(?:오늘|이날|신규|새로|부터).{0,30}(?:시행|신설|개정|발표|의결)|"
+                              r"(?:법안|고시|규정|정책|특례).{0,30}(?:오늘|이날|부터).{0,15}(?:시행|신설|개정)", title)
+            and not any(
+                re.search(r"(?:오늘|이날|새로|신규).{0,60}(?:법안|고시|규정|정책|특례)", row)
+                and re.search(r"(?:시행|신설|개정|의결|발표)", row)
+                and not re.search(r"신설한\s*것과\s*관련|종전|기존|과거", row)
+                for row in source_sentences(body[:1600])
+            )):
+        result.update(disposition="review", priority=1, reason="award_for_existing_policy_not_new_policy_action")
+        return result
     if (re.search(r"\d+\s*주년", title)
             and re.search(r"투자\s*유치|투자유치|누적|성과", title)
             and re.search(r"(?:벤처|창업|투자\s*유치|투자유치|플랫폼)", title + " " + body[:900])
