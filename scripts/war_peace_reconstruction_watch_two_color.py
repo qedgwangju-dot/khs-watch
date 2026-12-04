@@ -375,12 +375,25 @@ def _is_israel_terrorism_media_debate(stage, row):
         'war of words: israel’s ‘jewish terrorism’ debate')
 
 
+def _civilian_farming_livelihood(title):
+    """A household food/livelihood story alone is not a war-direction signal."""
+    farming = re.search(r'\b(?:quail|poultry|chicken)\s+(?:farm(?:ing|s?)|breed(?:ing|ers?))\b|'
+                        r'(?:메추라기|가금류|닭)\s*(?:사육|양계)', title)
+    livelihood = re.search(r'\b(?:lifeline|livelihood|living|income)\b|생계|생명줄', title)
+    war_action = re.search(r'\b(?:ceasefire|peace\s+talks?|negotiat\w*|attacks?|'
+                           r'strik(?:e|es|ing)|airstrikes?|bomb(?:ing|ed|s)?)\b|'
+                           r'휴전|종전|협상|공격|공습|피격|폭격', title)
+    return bool(farming and livelihood and not war_action)
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _civilian_farming_livelihood(title):
+        return None
     leader_stage = stage._leader_diplomacy_stage(row)
     if leader_stage:
         return 'red' if leader_stage == 'leader_end_war_criticism' else 'green'
@@ -576,6 +589,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     satellite_reference = False
     summit_venue_reference = False
     media_debate_reference = False
+    civilian_livelihood_reference = False
     for n, start in enumerate(starts):
         end = starts[n + 1] if n + 1 < len(starts) else tail_at
         block = lines[start:end]
@@ -600,6 +614,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         title_only_pledge = _title_only_war_end_pledge(stage, row)
         summit_venue = stage._summit_venue_description_only(row)
         media_debate = _is_israel_terrorism_media_debate(stage, row)
+        civilian_livelihood = _civilian_farming_livelihood(title)
         meeting_observation = stage._north_korea_meeting_possibility_observation(row)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
@@ -610,7 +625,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition
+        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         row['semantic_classification_color'] = row.get('classification_color')
@@ -659,7 +674,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             satellite_reference |= satellite_disruption
             summit_venue_reference |= summit_venue
             media_debate_reference |= media_debate
-            if media_debate:
+            civilian_livelihood_reference |= civilian_livelihood
+            if civilian_livelihood:
+                label = '민간 생계·식량 확보'
+                block = [line.replace(' · 재건 · ', ' · 민간 생계 · ') for line in block]
+            elif media_debate:
                 label = '이스라엘 · 테러리즘 관련 언론 논쟁'
                 block = [line.replace(' · 전쟁 · ', ' · 언론 논쟁 · ') for line in block]
             elif commentary:
@@ -733,6 +752,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                          if summit_venue_reference else
                          '언론 논쟁은 현재 공격·완화 행동을 입증하지 않음'
                          if media_debate_reference else
+                         '민간 생계 회복은 협상 진전이나 휴전 합의를 뜻하지 않음'
+                         if civilian_livelihood_reference else
                          '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
         else:
             output += ['<b>시장 참고</b>', '시장 기사는 전쟁·완화 방향 표시에서 제외', '']
