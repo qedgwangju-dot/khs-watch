@@ -5015,6 +5015,8 @@ class DeliveredContextRegressions(unittest.TestCase):
             self.assertNotEqual(key, materiality.source_event_identity(
                 {**inverted, 'source_title': '증권사 순이익 정정 발표'}))
             self.assertNotEqual(key, materiality.source_event_identity(
+                {**inverted, 'source_body': inverted_body + ' 이번 통계는 최종 확정된 수치다.'}))
+            self.assertNotEqual(key, materiality.source_event_identity(
                 {**inverted, 'published': '2026-12-04T05:59+09:00'}))
             state = {'seen': {}}
             when = dt.datetime.fromisoformat('2026-12-04T08:40:00+09:00')

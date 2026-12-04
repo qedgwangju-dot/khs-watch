@@ -4565,12 +4565,16 @@ def source_event_identity(alert: dict) -> str:
             and not re.search(r'최종|정정|수정|확정|재조정|전망|[가-힣A-Za-z]{2,}증권(?!사)|'
                               r'배당|수수료|유동성|자본규제|거래\s*중단', title)):
         source = source_reported_body(body)
+        explicit_revision = re.search(
+            r'(?:최종|확정|정정|수정|재조정)[^.!?\n]{0,25}(?:실적|집계|통계|수치|순이익)|'
+            r'(?:실적|집계|통계|수치|순이익)[^.!?\n]{0,25}(?:최종|확정|정정|수정|재조정)', source[:2200],
+        )
         for row in source_sentences(source):
             period = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
             this_year = re.search(r'올해\s*([1-4])\s*분기', row)
             firms = re.search(r'증권사\s*\(?\s*(\d+)\s*(?:개사|곳)|(?<!\d)(\d+)\s*개\s*증권사', row)
             net = re.search(r'(?:당기)?순이익(?:은|이|은\s*)?\s*(\d[\d,.\s조억만천백십]*?)\s*원', row)
-            if ((period or this_year) and firms and net and re.search(r'금융감독원|금감원', row)
+            if ((period or this_year) and firms and net and not explicit_revision and re.search(r'금융감독원|금감원', row)
                     and not re.search(r'최종|확정|정정|수정|재조정', row)):
                 value = korean_amount_value(net.group(1))
                 if value:
