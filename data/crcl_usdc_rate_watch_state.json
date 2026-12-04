@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-04T09:51:36+09:00",
+  "updated_at_kst": "2026-12-04T10:28:19+09:00",
   "circle": {
     "date": "2026-11-23",
     "circulation_usd_b": 67.8,
@@ -84,6 +84,8 @@
   "correction_pending": false,
   "errors": [
     "usdxx: BlackRock USDXX fetch failed on all official URLs: https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-03 sec=[(datetime.date(2026, 12, 2), 3.97), (datetime.date(2026, 12, 2), 3.97)] seven=[(datetime.date(2026, 12, 2), 3.97)] | https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund-institutional-shares: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-03 sec=[(datetime.date(2026, 12, 2), 3.97), (datetime.date(2026, 12, 2), 3.97)] seven=[(datetime.date(2026, 12, 2), 3.97)]",
-    "treasury: Treasury curve table could not be parsed"
+    "treasury: Treasury curve table could not be parsed",
+    "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-03 Yahoo=2026-12-02",
+    "tbx: source date regressed 2026-12-02 < 2026-12-03; previous snapshot kept"
   ]
 }
