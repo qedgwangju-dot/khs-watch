@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-01T23:54:04+09:00",
+  "last_checked_kst": "2026-12-04T17:39:42+09:00",
   "media_id": null,
   "cftc_date": "November 24, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-01T23:54:04+09:00",
+    "checked_kst": "2026-12-04T17:39:42+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "November 24, 2026",
@@ -84,17 +84,17 @@
         "symbol": "ZN",
         "display_symbol": "TY/ZN",
         "month": "MAR27",
-        "trade_date": "Mon, Nov 30, 2026",
-        "last": 106.5,
-        "settlement": 106.5,
-        "change": -0.03125,
-        "pct_change": -0.02933411557641537,
-        "open_interest": 6239051,
-        "oi_change": -31195,
-        "volume": 2776125,
+        "trade_date": "Thu, Dec 03, 2026",
+        "last": 105.5,
+        "settlement": 105.5,
+        "change": -0.015625,
+        "pct_change": -0.014808233377758034,
+        "open_interest": 6193602,
+        "oi_change": 34590,
+        "volume": 2153400,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-11-30",
-        "expected_session": "2026-11-30",
+        "trade_date_iso": "2026-12-03",
+        "expected_session": "2026-12-03",
         "fresh_for_confirmation": true,
         "source_type": "CME official Daily Bulletin",
         "oi_source": "CME official Daily Bulletin daily OI",
@@ -105,17 +105,17 @@
         "symbol": "ZB",
         "display_symbol": "US/ZB",
         "month": "MAR27",
-        "trade_date": "Mon, Nov 30, 2026",
-        "last": 107.25,
-        "settlement": 107.25,
-        "change": 0.3125,
-        "pct_change": 0.29222676797194624,
-        "open_interest": 1828006,
-        "oi_change": 30991,
-        "volume": 666294,
+        "trade_date": "Thu, Dec 03, 2026",
+        "last": 105.53125,
+        "settlement": 105.53125,
+        "change": 0.03125,
+        "pct_change": 0.02962085308056872,
+        "open_interest": 1847282,
+        "oi_change": -2708,
+        "volume": 481988,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-11-30",
-        "expected_session": "2026-11-30",
+        "trade_date_iso": "2026-12-03",
+        "expected_session": "2026-12-03",
         "fresh_for_confirmation": true,
         "source_type": "CME official Daily Bulletin",
         "oi_source": "CME official Daily Bulletin daily OI",
@@ -126,17 +126,17 @@
         "symbol": "UB",
         "display_symbol": "WN/UB",
         "month": "MAR27",
-        "trade_date": "Mon, Nov 30, 2026",
-        "last": 109.03125,
-        "settlement": 109.03125,
-        "change": 0.34375,
-        "pct_change": 0.3162737205290397,
-        "open_interest": 2486058,
-        "oi_change": 6065,
-        "volume": 645419,
+        "trade_date": "Thu, Dec 03, 2026",
+        "last": 107.125,
+        "settlement": 107.125,
+        "change": 0.125,
+        "pct_change": 0.11682242990654204,
+        "open_interest": 2463204,
+        "oi_change": 3404,
+        "volume": 371989,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-11-30",
-        "expected_session": "2026-11-30",
+        "trade_date_iso": "2026-12-03",
+        "expected_session": "2026-12-03",
         "fresh_for_confirmation": true,
         "source_type": "CME official Daily Bulletin",
         "oi_source": "CME official Daily Bulletin daily OI",
@@ -145,28 +145,28 @@
       }
     },
     "yield10": {
-      "date": "2026-11-30",
-      "yield": 4.93,
-      "mean20": 4.9655000000000005,
-      "sd20": 0.0937269971779743,
-      "z20": -0.37875960042325135,
-      "distance_to_4_3_bp": 62.999999999999986,
+      "date": "2026-12-03",
+      "yield": 5.08,
+      "mean20": 4.986,
+      "sd20": 0.09906563480844405,
+      "z20": 0.9488658724265101,
+      "distance_to_4_3_bp": 78.00000000000003,
       "window_n": 20,
       "monthly_comparisons": {
         "1": {
-          "date": "2026-10-30",
-          "value": 4.94,
-          "change": -0.010000000000000675
+          "date": "2026-11-03",
+          "value": 4.95,
+          "change": 0.1299999999999999
         },
         "2": {
-          "date": "2026-09-30",
-          "value": 5.29,
-          "change": -0.3600000000000003
+          "date": "2026-10-02",
+          "value": 5.28,
+          "change": -0.20000000000000018
         },
         "3": {
-          "date": "2026-08-28",
-          "value": 4.73,
-          "change": 0.1999999999999993
+          "date": "2026-09-03",
+          "value": 4.77,
+          "change": 0.3100000000000005
         }
       },
       "source_years": [
@@ -176,28 +176,28 @@
     },
     "repo": {
       "SOFR": {
-        "date": "2026-11-30",
-        "rate": 4.03,
-        "volume_bn": 3445,
-        "previous_date": "2026-11-27",
-        "previous_rate": 3.98,
-        "change_bp": 5.0
+        "date": "2026-12-02",
+        "rate": 3.99,
+        "volume_bn": 3310,
+        "previous_date": "2026-12-01",
+        "previous_rate": 4.02,
+        "change_bp": -3.0
       },
       "BGCR": {
-        "date": "2026-11-30",
-        "rate": 3.99,
-        "volume_bn": 1314,
-        "previous_date": "2026-11-27",
-        "previous_rate": 3.95,
-        "change_bp": 4.0
+        "date": "2026-12-02",
+        "rate": 3.97,
+        "volume_bn": 1311,
+        "previous_date": "2026-12-01",
+        "previous_rate": 4.0,
+        "change_bp": -3.0
       },
       "TGCR": {
-        "date": "2026-11-30",
-        "rate": 3.99,
-        "volume_bn": 1269,
-        "previous_date": "2026-11-27",
-        "previous_rate": 3.95,
-        "change_bp": 4.0
+        "date": "2026-12-02",
+        "rate": 3.97,
+        "volume_bn": 1281,
+        "previous_date": "2026-12-01",
+        "previous_rate": 4.0,
+        "change_bp": -3.0
       }
     },
     "format_revision": 14,
@@ -216,13 +216,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 27231.0,
-        "previous_close": 26100.25,
-        "pct_change": 4.332333981475278,
+        "price": 27041.25,
+        "previous_close": 27100.5,
+        "pct_change": -0.21863065257098357,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120109: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120109: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120403: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120403: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
@@ -432,10 +432,10 @@
       "nq_history_fresh": true,
       "nq_crosscheck_match": true,
       "nq_crosscheck_reason": null,
-      "nq_price_up": true,
+      "nq_price_up": false,
       "nq_price_official": false,
       "nq_price_fresh": false,
-      "nq_price_expected_session": "2026-11-30",
+      "nq_price_expected_session": "2026-12-03",
       "nq_weekly_oi_down": false,
       "nq_daily_oi_change": null,
       "nq_daily_oi_down": false,
@@ -463,7 +463,7 @@
       "ten_year_short_oi_share": 47.159839536695415,
       "event_key": null,
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 7
+      "report_age_days": 10
     }
   },
   "format_revision": 14,
@@ -471,13 +471,15 @@
   "episode_active": false,
   "episode_stage": 0,
   "last_gate": {
-    "futures_price_same_scope_oi": false,
+    "futures_price_same_scope_oi": true,
     "cftc_short_bias": true,
     "cftc_short_bias_markets": [
       "BOND"
     ],
-    "evidence_markets": [],
-    "matched_short_bias": false,
+    "evidence_markets": [
+      "BOND"
+    ],
+    "matched_short_bias": true,
     "z_below_minus_1": false,
     "repo_not_worse": true,
     "data_fresh": true,
