@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-04T22:04:03+09:00",
+  "updated_at_kst": "2026-12-04T22:24:57+09:00",
   "circle": {
     "date": "2026-11-23",
     "circulation_usd_b": 67.8,
@@ -30,11 +30,11 @@
     }
   },
   "sofr": {
-    "date": "2026-12-02",
-    "rate": 3.99,
-    "prev_date": "2026-12-01",
-    "prev_rate": 4.02,
-    "daily_bp": -3.0,
+    "date": "2026-12-03",
+    "rate": 3.93,
+    "prev_date": "2026-12-02",
+    "prev_rate": 3.99,
+    "daily_bp": -6.0,
     "source": "FRED 재게시·원출처 Federal Reserve Bank of New York",
     "source_url": "https://fred.stlouisfed.org/series/SOFR"
   },
@@ -83,6 +83,7 @@
   "crcl_last_alerted_close_date": "2026-12-03",
   "correction_pending": false,
   "errors": [
-    "treasury: Treasury curve table could not be parsed"
+    "treasury: Treasury curve table could not be parsed",
+    "fx: 2026-12-03 한국은행 ECOS 원/미국달러 매매기준율 조회 실패"
   ]
 }
