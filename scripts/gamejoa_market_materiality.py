@@ -7364,6 +7364,20 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             )):
         result.update(disposition="exclude", priority=0, reason="association_event_without_new_market_commitment")
         return result
+    if (re.search(r'[가-힣]{2,6}\s*(?:시장|군수|구청장|도지사)', title)
+            and re.search(r'투자\s*유치', title)
+            and re.search(r'강조|주문|촉구|당부', title)
+            and not re.search(r'\d[\d,.]*\s*(?:조|억)\s*원|수주|계약\s*체결|협약\s*체결|'
+                              r'예산\s*확정|조례\s*(?:제정|의결)|투자\s*확정', title)
+            and not any(
+                re.search(r'투자|수주|계약|협약|예산', row)
+                and re.search(r'\d[\d,.]*\s*(?:조|억)\s*원', row)
+                and re.search(r'확정|체결|의결|수주', row)
+                and not re.search(r'앞서|지난해|지난달|과거|이전', row)
+                for row in source_sentences(body)[:3]
+            )):
+        result.update(disposition="exclude", priority=0, reason="local_official_investment_appeal_without_new_commitment")
+        return result
     if (re.search(r'스타트업|창업기업', title)
             and re.search(r'해외\s*(?:진출|시장)|해외진출', title)
             and re.search(r'협약|맞손|지원|교두보', title)

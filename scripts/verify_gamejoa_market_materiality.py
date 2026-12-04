@@ -507,6 +507,40 @@ class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_bok_nps_swap_core_preserves_limit_and_proposal_stage(self):
+        title = "한은·국민연금, 650억 달러 외환스와프 연장 추진…'환율 안전판' 유지"
+        body = ("외환당국이 올해 말 만료되는 국민연금과의 650억 달러 한도 외환스와프 계약 연장을 추진한다.\n"
+                "4일 관계부처에 따르면 한은과 국민연금은 외환스와프 연장 방향으로 관계기관 협의를 진행하고 있다.\n"
+                "국민연금은 달러·원 환율이 지난해 말보다 5.33% 하락했다고 밝혔다.")
+        item = {**alert(title, body), "telegram_core_fact": "국민연금은 달러·원 환율이 지난해 말보다 5.33% 하락했다고 밝혔다."}
+        core = radar.verified_alert_core(item, title)
+        for term in ("650억 달러", "한도", "연장", "추진"):
+            self.assertIn(term, core)
+        self.assertNotIn("합의했다", core)
+        self.assertEqual(radar.source_core_fact_errors({**item, "telegram_core_fact": core}), [])
+        self.assertIn("event_specific_market_fact_missing_or_mismatched",
+                      radar.source_core_fact_errors({**item, "telegram_core_fact": core.replace("650억", "700억")}))
+        conversion = radar.build_alert_fx_conversion({**item, "telegram_core_fact": core}, {}, NOW)
+        converted = radar.apply_krw_conversions(core, conversion)
+        self.assertIn("원화 환산 확인 불가", converted)
+        self.assertEqual(radar.compact_alert_block_errors(f"1) {title}\n- 핵심: {converted}\n- 출처: 원문 뉴스보기"), [])
+        self.assertFalse(radar.bok_nps_fx_swap_extension_core(title.replace("추진", "확정"), body))
+        self.assertFalse(radar.bok_nps_fx_swap_extension_core(title.replace("650억", "700억"), body))
+
+    def test_local_investment_appeal_does_not_become_new_project(self):
+        title = '민형배 시장 "기업에 특혜 주저말라"…투자 유치 연일 강조'
+        body = ("민형배 전남광주통합특별시장이 기업투자 유치 적극행정을 연일 강조하고 있다.\n"
+                "4일 시에 따르면 민 시장은 지난 2일 회의에서 기업 투자 지원을 공직사회에 주문했다.\n"
+                "앞서 삼성전자와 SK하이닉스의 800조원대 호남 반도체 클러스터 협약이 체결됐다.")
+        item = {**alert(title, body), "link": "https://www.newsis.com/view/NISX20261204_0003895839"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "local_official_investment_appeal_without_new_commitment")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        actual_title = "광주시, 반도체 공장 3조원 투자 협약 체결"
+        actual_body = "광주시는 반도체 업체와 3조원 규모 공장 투자 협약을 체결했다."
+        self.assertEqual(materiality.assess(actual_title, actual_body)["disposition"], "keep")
+
     def test_ess_expansion_core_prefers_current_shipment_over_old_contract(self):
         title = '삼성SDI, 韓美 ESS 배터리 확장 시동…"중장기 성장 기반 강화 지속"'
         body = ("4일 업계에 따르면 삼성SDI는 미국에서 ESS 솔루션인 삼성 배터리 박스(SBB) 2.0을 출하하고 "
