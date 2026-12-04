@@ -1785,9 +1785,9 @@
       "first_seen_kst": "2026-12-04T14:26:23+09:00"
     }
   },
-  "updated_at_kst": "2026-12-04T14:26:48+09:00",
-  "last_scan_count": 47,
-  "last_new_count": 18,
+  "updated_at_kst": "2026-12-04T19:54:07+09:00",
+  "last_scan_count": 43,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1847,34 +1847,40 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-04T14:27:06+09:00",
+  "last_successful_delivery_kst": "2026-12-04T19:54:26+09:00",
   "telegram_message_ids": [
-    623,
-    624,
-    625
+    627,
+    628,
+    629,
+    630,
+    631
   ],
-  "telegram_message_id": 625,
+  "telegram_message_id": 631,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      623,
-      624,
-      625
+      627,
+      628,
+      629,
+      630,
+      631
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-04T14:27:06+09:00",
-    "alert_signature": "9a014bea5351fd28ae790b89a6ec6fb6d936582247c039d390c23ba8d3a8f559",
+    "confirmed_at_kst": "2026-12-04T19:54:26+09:00",
+    "alert_signature": "5967fccbb9ec73b8576e4b413e5ffec43dab2f97857fa1621f9664f03d596269",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      623,
-      624,
-      625
+      627,
+      628,
+      629,
+      630,
+      631
     ],
-    "photo_count": 3
+    "photo_count": 5
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2747,5 +2753,87 @@
       "contract_purchase_commitment"
     ]
   },
-  "rss_outage_note": "GS independently attributed feedback only; unrelated RSS not acknowledged"
+  "rss_outage_note": "GS independently attributed feedback only; unrelated RSS not acknowledged",
+  "trendforce_ai_server_20261204": {
+    "event_id": "trendforce-20261204-ai-server-shipment-capex-v1",
+    "release_date": "2026-12-04",
+    "source_url": "https://www.trendforce.com/presscenter/news/20261204-13338.html",
+    "source_grade": "publisher_body",
+    "chart_source_grade": "user_supplied_trendforce_chart_not_independently_verified",
+    "chart_rows": [
+      [
+        2023,
+        1180,
+        34.6,
+        "과거값"
+      ],
+      [
+        2024,
+        1723,
+        46.0,
+        "과거값"
+      ],
+      [
+        2025,
+        2138,
+        24.1,
+        "과거값"
+      ],
+      [
+        2026,
+        2816,
+        31.7,
+        "추정"
+      ],
+      [
+        2027,
+        3645,
+        29.5,
+        "전망"
+      ],
+      [
+        2028,
+        4020,
+        10.3,
+        "전망"
+      ]
+    ],
+    "shipment_growth_2027_prior_approx_pct": 36,
+    "shipment_growth_2027_new_approx_pct": 30,
+    "shipment_growth_2028_approx_pct": 10,
+    "gpu_2027_growth_approx_pct": 30,
+    "china_four_asic_growth_lower_exclusive_pct": 66,
+    "north_america_four_asic_growth_pct": 85,
+    "csp_nine_2027_capex_usd_bn": 1460,
+    "csp_nine_2028_capex_usd_bn": 1670,
+    "csp_nine_2027_growth_approx_pct": 55,
+    "existing_orders_mostly_unchanged_reported": true,
+    "actual_order_cancellation_confirmed": false,
+    "scope": "dated_forecast_not_actual_orders_or_shipments"
+  },
+  "sandisk_nand_mix_20261202": {
+    "event_id": "sandisk-ubs-20261202-nand-mix-contracts-v1",
+    "meeting_date": "2026-12-02",
+    "source_url": "https://www.semiboard.com/ticker/SNDK/conference_2026-12-02.html",
+    "source_grade": "public_transcript_or_attributed_body_not_audio",
+    "official_event_url": null,
+    "market_share_now_approx_pct": 50,
+    "market_share_future_approx_pct": 60,
+    "forecast_horizon_years": [
+      1,
+      2
+    ],
+    "market_share_denominator": "management_market_estimate_metric_not_specified",
+    "spot_market_not_proxy_for_bulk_essd": true,
+    "consumer_market_weaker": true,
+    "all_markets_growth_expected_2027": true,
+    "contracts_verified": true,
+    "contract_evidence_id": "sandisk-ubs-20261202-nand-mix-contracts-v1-contracts",
+    "us_hyperscaler_customers_reported": 3,
+    "production_share_current_fy_approx_pct": 50,
+    "production_share_next_fy_approx_pct": 66.6666666667,
+    "aggregate_nbm_floor_gross_margin_approx_pct": 80,
+    "third_party_guarantee_reported": true,
+    "scope": "management_statement_not_actual_market_measurement_or_companywide_margin"
+  }
 }
