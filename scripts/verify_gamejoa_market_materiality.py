@@ -4641,6 +4641,27 @@ class PostMergeLiveArtifactQualityChecks(unittest.TestCase):
 
 
 class DeliveredContextRegressions(unittest.TestCase):
+    def test_strategic_review_core_keeps_review_and_uncertainty(self):
+        title = '팜랜드 파트너스, 전략적 대안 검토 착수…회사·자산 매각 가능성'
+        body = ('팜랜드 파트너스(FPI)가 기업가치 제고를 위해 회사 또는 일부 자산 매각을 포함한 '
+                '전략적 대안 검토에 착수한다고 발표했다. '
+                '다만 검토 결과 거래가 성사될지는 보장할 수 없다고 밝혔다. '
+                '경영진은 "주요 자산 매각에서 차익을 내 특별배당 형태로 주주에게 돌려준 사례가 있었는데도 '
+                '내재가치를 인정받지 못해 실망스럽다"며 "주주 가치를 극대화할 모든 방안을 살펴보기로 했다"고 설명했다.')
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        for term in ('팜랜드 파트너스', '매각', '검토', '착수', '보장할 수 없'):
+            self.assertIn(term, core)
+        self.assertNotIn('매각을 완료했다', core)
+        self.assertEqual(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}), [])
+        old = '경영진은 과거 특별배당 사례를 언급했다.'
+        self.assertTrue(radar.source_core_fact_errors({**item, 'telegram_core_fact': old}))
+        self.assertEqual(radar.strategic_alternatives_review_core(title + ' 매각 무산', body), '')
+        self.assertEqual(radar.strategic_alternatives_review_core(
+            title, body.replace('팜랜드 파트너스(FPI)가', '다른 회사가')), '')
+        block = radar.compact_alert({**item, 'telegram_core_fact': core}, 1, NOW, {}, {})
+        self.assertEqual(radar.compact_alert_block_errors(block), [])
+
     def test_employee_gift_cannot_borrow_background_sales(self):
         title = '송호성 기아 사장, 전 임직원에 감사 선물'
         body = ('사장은 감사 메시지를 전하고 스마트워치와 청소기 중 선물을 고르도록 했다. '

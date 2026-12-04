@@ -3239,6 +3239,29 @@ def signed_stake_acquisition_core(title: str, body: str) -> str:
     return ''
 
 
+def strategic_alternatives_review_core(title: str, body: str) -> str:
+    """Keep a company's announced review distinct from a completed sale."""
+    if (',' not in title or not re.search(r'전략적\s*대안', title)
+            or not re.search(r'검토', title)
+            or re.search(r'철회|취소|중단|무산|불발|결렬|포기|완료|계약\s*체결|확정', title)):
+        return ''
+    issuer = title.split(',', 1)[0].strip()
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for row in rows:
+        actor = re.search(rf'{re.escape(issuer)}\s*(?:\([^)]*\))?(?:은|는|이|가)', row)
+        if not (issuer and actor and re.search(r'매각', row)
+                and re.search(r'전략적\s*대안\s*검토.{0,15}착수', row)
+                and re.search(r'발표했|밝혔', row)):
+            continue
+        fact = normalized_article_sentence(row)
+        uncertainty = next((other for other in rows if re.search(r'거래.{0,40}성사', other)
+                            and re.search(r'보장할\s*수\s*없', other)), '')
+        if uncertainty and core_sentence_is_complete(f'{fact} {normalized_article_sentence(uncertainty)}'):
+            fact += ' ' + normalized_article_sentence(uncertainty)
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
 def fss_sector_revision_core(title: str, body: str, published: str) -> str:
     """Show a verified final or corrected release as such, including its figures."""
     item = {'source_title': title, 'source_body': body, 'body_verified': True, 'published': published}
@@ -3264,6 +3287,9 @@ def source_headline_event_fact(title: str, body: str, published: str = "") -> st
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    review_core = strategic_alternatives_review_core(title, source)
+    if review_core:
+        return review_core
     revision_core = fss_sector_revision_core(title, source, published)
     if revision_core:
         return revision_core
@@ -14040,6 +14066,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            review_core = strategic_alternatives_review_core(source_title or title, body)
+            if review_core and valid_source_fact(review_core):
+                return review_core
             revision_core = fss_sector_revision_core(source_title or title, body, str(alert.get('published') or ''))
             if revision_core and valid_source_fact(revision_core):
                 return revision_core
@@ -14260,7 +14289,9 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     ):
         errors.append("promotional_tail_not_headline_market_fact")
     published = str(alert.get("published") or "")
-    event_specific_core = fss_sector_revision_core(title, source, published)
+    event_specific_core = strategic_alternatives_review_core(title, source)
+    if not event_specific_core:
+        event_specific_core = fss_sector_revision_core(title, source, published)
     if not event_specific_core:
         event_specific_core = submitted_executive_resignation_core(title, source)
     if not event_specific_core:
