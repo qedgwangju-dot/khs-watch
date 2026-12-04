@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-05T05:50:29+09:00",
+  "updated_at_kst": "2026-12-05T06:15:18+09:00",
   "circle": {
     "date": "2026-11-23",
     "circulation_usd_b": 67.8,
@@ -51,22 +51,22 @@
   },
   "crcl": {
     "date": "2026-12-04",
-    "close": 44.6349983215332,
+    "close": 44.70000076293945,
     "prev_date": "2026-12-03",
     "prev_close": 45.61000061035156,
-    "daily_pct": -2.14,
+    "daily_pct": -2.0,
     "source": "Yahoo Finance daily chart",
     "source_url": "https://finance.yahoo.com/quote/CRCL/history/",
     "crosscheck_source": "ChartExchange historical",
     "crosscheck_date": "2026-12-04",
-    "crosscheck_close": 44.64,
-    "crosscheck_daily_pct": -2.13,
-    "crosscheck_gap_pct": 0.0112,
+    "crosscheck_close": 44.67,
+    "crosscheck_daily_pct": -2.06,
+    "crosscheck_gap_pct": 0.0671,
     "crosscheck_status": "rounding_difference"
   },
   "tbx": {
     "date": "2026-12-04",
-    "close": 29.375,
+    "close": 29.374799728393555,
     "prev_date": "2026-12-03",
     "prev_close": 29.520000457763672,
     "daily_pct": -0.49
@@ -80,7 +80,7 @@
     "official": true,
     "crosscheck": "Yahoo Finance 1,325.58원, 차이 0.04%"
   },
-  "crcl_last_alerted_close_date": "2026-12-03",
+  "crcl_last_alerted_close_date": "2026-12-04",
   "correction_pending": false,
   "errors": [
     "treasury: Treasury curve table could not be parsed"
