@@ -1,20 +1,20 @@
 {
   "auctions": {
     "10-Year": {
-      "accepted_billion_yen": 1971.9,
-      "accepted_krw": 16972198009227.076,
-      "age_days": 5,
-      "auction_date": "11/5/2026",
-      "average_yield_pct": 2.768,
-      "bid_to_cover": 3.212891120239363,
-      "competitive_bids_billion_yen": 6335.5,
-      "coupon_pct": 3.1,
-      "grade": "수요 약함",
-      "lowest_accepted_yield_pct": 2.8,
-      "source_date": "2026-11-05",
-      "tail_bp": 3.200000000000003,
+      "accepted_billion_yen": 1999.8,
+      "accepted_krw": null,
+      "age_days": 1,
+      "auction_date": "12/3/2026",
+      "average_yield_pct": 2.779,
+      "bid_to_cover": 3.3033303330333035,
+      "competitive_bids_billion_yen": 6606.0,
+      "coupon_pct": 2.8,
+      "grade": "중립",
+      "lowest_accepted_yield_pct": 2.797,
+      "source_date": "2026-12-03",
+      "tail_bp": 1.8000000000000238,
       "tenor": "10-Year",
-      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261105.htm"
+      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261203.htm"
     },
     "2-Year": {
       "accepted_billion_yen": 2123.6,
@@ -131,5 +131,5 @@
     "period": "令和8年10月29日～令和8年11月26日",
     "url": "https://www.mof.go.jp/policy/international_policy/reference/feio/data/monthly/20261130.html"
   },
-  "updated_at_kst": "2026-12-01T23:52:08+09:00"
+  "updated_at_kst": "2026-12-04T17:54:21+09:00"
 }
