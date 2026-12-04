@@ -72,6 +72,15 @@ def main():
           f" filings_prior={len(previous)} changes={len(changes)}"
           f" report_chars={len(summary)} article_input=false telegram_sent=false")
     print("13F_AUTO_PREVIEW_BEGIN\n"+summary+"\n13F_AUTO_PREVIEW_END")
+    # General history algorithm must recover the PLTR re-entry from real tables,
+    # without using articles or a ticker allowlist.
+    import thirteenf_history_watch as history
+    series=history.collect_history(docs,q3)
+    facts=history.detect(series)
+    pltr=[x for x in facts if x["cusip"]=="69608A108" and x["kind"]=="reentry"]
+    if len(pltr)!=1 or pltr[0]["shares"]!=80100 or pltr[0]["old_shares"]!=41710 or pltr[0]["old_period"]!="2024-12-31" or pltr[0]["absent_since"]!="2025-03-31" or pltr[0]["gap"]!=6:
+        raise AssertionError(f"PLTR historical reentry not recovered from SEC: {pltr}")
+    print(f"13F_HISTORY_LIVE_PASS coverage={sum(x is not None for x in series)}/{len(series)} all_facts={len(facts)} PLTR={pltr[0]['old_period']}:{pltr[0]['old_shares']} -> {pltr[0]['absent_since']}:absent -> {pltr[0]['shares']} telegram_sent=false")
     # Real Blackstone Q3 source and Q2 supplemental filings: no Telegram send.
     bx=w.recent_13f("0001393818")
     bx_q3=next((r for r in bx if r["accession"]=="0001193125-26-463513"),None)
