@@ -38,7 +38,7 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-04T01:53:05+09:00",
+    "updated_at_kst": "2026-12-04T18:19:38+09:00",
     "risk_score": 4,
     "grade_emoji": "🟡",
     "grade_label": "추가인상 가능성 유지",
@@ -69,9 +69,9 @@
       },
       "housing": null,
       "oil": {
-        "date": "2026-12-02",
-        "brent_usd": 95.33,
-        "change_5d_pct": 4.3,
+        "date": "2026-12-03",
+        "brent_usd": 92.94,
+        "change_5d_pct": -1.77,
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F",
         "source_tier": "시장자료",
