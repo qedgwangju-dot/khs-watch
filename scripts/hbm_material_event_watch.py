@@ -28,6 +28,11 @@ MAX_AGE_DAYS = 14
 
 STARMIND_PLATFORM_KEY = "20261201_nvidia_spacex_kyber_galaxy_72gpu_36cpu"
 STARMIND_DEMAND_KEY = "20261203_starmind_memory_demand_conditional_scenario"
+STARMIND_BOARD_KEY = "20261202_kyber_galaxy_reported_socamm16_ssd4_per_board"
+STARMIND_CHOSUN_PRINT_URL = "https://www.chosun.com/economy/tech_it/2026/12/04/HFNNB4GU4NEJLGZPNOYMCLITQ4/"
+STARMIND_BOARD_UDN_URL = "https://udn.com/news/story/7251/9916409"
+STARMIND_BOARD_IEK_URL = "https://ieknet.iek.org.tw/ieknews/news_open.aspx?nsl_id=575cec42edd54e0eaac14d81b7310571"
+STARMIND_BOARD_KR_URL = "https://www.economytribune.co.kr/news/articleView.html?idxno=3904583"
 STARMIND_FCC_URL = "https://docs.fcc.gov/public/attachments/DA-26-1273A1.pdf"
 STARMIND_NVIDIA_URL = "https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex"
 STARMIND_NVIDIA_IR_URL = "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Launches-Vera-Rubin-NVL72-Space-Computing-Platform-in-Partnership-With-SpaceX/default.aspx"
@@ -955,6 +960,12 @@ REPORTS = (
                   ("288gb", "288 gb"), ("36gb", "36 gb"), ("480 million",),
                   ("42 billion gb",), ("24gb", "24 gb"), ("14 billion",), ("nand",)),
                  "동일 기사 번역; 독립 추정 아님"),
+                ("조선일보 12/4 후속 지면 기사", STARMIND_CHOSUN_PRINT_URL,
+                 (("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",),
+                  ("55~65", "55∼65", "55~ 65"), ("25~30", "25∼30"), ("60개", "60 개"), ("28개", "28 개"),
+                  ("288gb",), ("36gb",), ("4억8000만", "4억 8000만", "4억8,000만"),
+                  ("420억gb", "420억 gb"), ("24gb",), ("140억",), ("낸드",)),
+                 "동일 발행사 후속 지면 기사; 독립 추정으로 중복 계산하지 않음"),
             )),
             ("FCC 허가 기한 별도 취재", (
                 ("연합뉴스 11/26 FCC 인용", "https://www.yna.co.kr/view/AKR20261126004600091",
@@ -977,6 +988,58 @@ REPORTS = (
             ("FCC 결정 원문 DA 26-1273", STARMIND_FCC_URL),
             ("iM증권 11/5 연구자료 그림51", STARMIND_IM_URL),
             ("12/1 공식 Kyber Galaxy 플랫폼", STARMIND_NVIDIA_IR_URL),
+        ),
+    },
+    {
+        "key": STARMIND_BOARD_KEY,
+        "date": "2026-12-02",
+        "max_age_days": 30,
+        "requires_prior_keys": (STARMIND_PLATFORM_KEY,),
+        "group": "starmind_memory",
+        "label": "Kyber Galaxy 보드당 SOCAMM·SSD 세부 사양 보도",
+        "short_title": "카이버 갤럭시: SOCAMM 16개·SSD 4개/연산 보드",
+        "brief_facts": (
+            "핵심 변화: 이미 발송된 12/1 공동설계 발표와 별개로 연산 보드의 메모리·저장장치 수량 보도를 추가 확인.",
+            "공식 구조: 시스템당 루빈 GPU 72개·베라 CPU 36개, 연산 블레이드 18개·NVLink 스위치 블레이드 9개.",
+            "공급망 보도(공식 확정 전): 연산 보드당 GPU 4개·CPU 2개·SOCAMM 16개·SSD 4개.",
+            "자체 계산: 연산 보드 18개 기준 SOCAMM 18×16=288개, SSD 18×4=72개/시스템. GPU 18×4=72개·CPU 18×2=36개로 공식 시스템 칩 수와 일치.",
+            "투자 영향: 저전력 작업 메모리·모듈 및 저장장치 신규 응용처. 실제 고객 승인·발주·출하가 있어야 매출에 연결.",
+            "일정·위험: 2027년 첫 발사 추진은 별도 보도된 계획; 방사선·복사 방열·발사 진동·신뢰성 검증과 발사 일정이 관건.",
+            "미확정: SOCAMM 세대·용량·SSD 종류/용량·우주용 GPU당 HBM 용량·위성당 시스템 수·공급사 선정·계약·단가·매출.",
+        ),
+        "brief_caution": "공식 자료는 시스템 구조를 확인하며 SOCAMM·SSD 수량은 공급망 보도 단계; 100만 기 허가를 실제 구매량으로 환산하지 않음.",
+        "sources": (("대만 경제일보 공급망 보도", STARMIND_BOARD_UDN_URL, "증권사 조사 인용 보도"),),
+        "facts": ("보드당 SOCAMM 16개·SSD 4개 보도; 18개 보드 기준 288개·72개 자체 산술.",),
+        "caution": "설계 보도·계산과 실제 구매·납품을 구분.",
+        "verified_kind": "reported_board_memory_configuration_with_official_system_reference_not_contract",
+        "verified_source_caption": "엔비디아 공식 구조·별도 공급망 보도(부품 수량 공식 확인 아님)",
+        "evidence_groups": (
+            ("공식 연산 블레이드 구조", (
+                ("엔비디아 기술 블로그", STARMIND_NVIDIA_BLOG_URL,
+                 (("kyber galaxy",), ("72 rubin gpus", "72 nvidia rubin gpus"), ("36 vera cpus", "36 nvidia vera cpus"),
+                  ("18 compute blades",), ("nine nvlink switch blades", "9 nvlink switch blades")),
+                 "공식 시스템 구조"),
+            )),
+            ("보드당 메모리·SSD 수량 보도", (
+                ("대만 경제일보 12/2 모건스탠리 인용", STARMIND_BOARD_UDN_URL,
+                 (("kyber galaxy",), ("四顆繪圖處理器", "4顆gpu", "四顆gpu"), ("兩顆cpu", "2顆cpu"),
+                  ("16組socamm", "16組 socamm", "16個socamm"), ("四顆固態硬碟", "四個固態硬碟", "4顆ssd"),
+                  ("18個運算托盤",), ("大摩", "摩根士丹利")),
+                 "모건스탠리 공급망 조사 인용; 공식 부품 사양 아님"),
+                ("경제일보 동일 기사 산업기술정보망 재게시", STARMIND_BOARD_IEK_URL,
+                 (("kyber galaxy",), ("四顆繪圖處理器", "4顆gpu", "四顆gpu"), ("兩顆cpu", "2顆cpu"),
+                  ("16組socamm", "16組 socamm", "16個socamm"), ("四顆固態硬碟", "四個固態硬碟", "4顆ssd"),
+                  ("18個運算托盤",), ("大摩", "摩根士丹利")),
+                 "동일 보도 대체 원문; 독립 조사 아님"),
+                ("이코노미트리뷴 12/2", STARMIND_BOARD_KR_URL,
+                 (("카이버 갤럭시",), ("컴퓨팅 보드",), ("gpu 4개",), ("cpu 2개",),
+                  ("socamm 16개", "socamm) 16개"), ("ssd 4개", "ssd) 4개"), ("18개",), ("socamm 288개",), ("ssd 72개",)),
+                 "업계 공급망 보도; 독립 계약 증거 아님"),
+            )),
+        ),
+        "context_links": (
+            ("12/1 엔비디아 공동설계 공식 발표", STARMIND_NVIDIA_URL),
+            ("12/1 로이터 첫 발사 계획 보도", "https://www.reuters.com/business/media-telecom/nvidia-debuts-supercomputer-space-data-centers-amid-lawmakers-scrutiny-ceo-2026-12-01/"),
         ),
     },
 )
@@ -1521,13 +1584,15 @@ def huawei_followup_scan(state: dict, checked_at: str, read_feed, enrich_event) 
 # Follow-up lane: only memory changes tied to Starmind/Kyber Galaxy.
 # Keep the separate space-launch and optics watchers untouched.
 STARMIND_FOLLOWUP_QUERIES = (
-    ("en", '("Starmind" OR "Kyber Galaxy") (HBM OR HBM4 OR LPDDR5X OR NAND OR memory) (capacity OR stack OR supplier OR qualification OR contract OR shipment OR production OR delay) when:14d'),
-    ("ko", '(스타마인드 OR 카이버 갤럭시) (HBM OR 고대역폭메모리 OR LPDDR5X OR 낸드 OR 메모리) (탑재 OR 용량 OR 공급계약 OR 검증 OR 양산 OR 출하 OR 지연) when:14d'),
+    ("en", '("Starmind" OR "Kyber Galaxy") (HBM OR HBM4 OR LPDDR5X OR NAND OR memory OR SOCAMM OR SOCAMM2 OR SSD) (capacity OR stack OR supplier OR qualification OR contract OR shipment OR production OR delay) when:14d'),
+    ("ko", '(스타마인드 OR "카이버 갤럭시") (HBM OR 고대역폭메모리 OR LPDDR5X OR 낸드 OR 메모리 OR SOCAMM OR SOCAMM2 OR 소캠 OR SSD) (탑재 OR 용량 OR 공급계약 OR 검증 OR 양산 OR 출하 OR 지연) when:14d'),
+    ("en", '("Kyber Galaxy" OR "Starmind") (SOCAMM OR SOCAMM2 OR SSD OR "compute board" OR "compute blade") (modules OR specification OR capacity OR supplier OR qualification OR delivery OR contract) when:14d'),
+    ("ko", '(스타마인드 OR "카이버 갤럭시") (SOCAMM OR SOCAMM2 OR 소캠 OR SSD OR 솔리드스테이트드라이브) (연산보드 OR 컴퓨팅보드 OR 모듈 OR 사양 OR 공급 OR 납품 OR 승인) when:14d'),
 )
 STARMIND_PRIMARY_HOSTS = ("nvidia.com","spacex.com","samsung.com","skhynix.com","skhynix.co.kr","micron.com")
 STARMIND_NEWS_HOSTS = ("chosun.com","mt.co.kr","yna.co.kr","reuters.com","thelec.kr","thelec.net","trendforce.com","etnews.com","hankyung.com","digitimes.com","digitimes.com.tw","zdnet.co.kr")
 STARMIND_SCOPE = r"\bstarmind\b|\bkyber\s+galaxy\b|스타마인드|카이버\s*갤럭시"
-STARMIND_MEMORY = r"\bhbm(?:[3456]e?)?\b|고대역폭\s*메모리|\blpddr5x\b|\bnand\b|낸드"
+STARMIND_MEMORY = r"\bhbm(?:[3456]e?)?\b|고대역폭\s*메모리|\blpddr5x\b|\bnand\b|낸드|\bsocamm2?\b|소캠|\b(?:e?ssd)s?\b|solid[- ]state\s+drive|솔리드\s*스테이트\s*드라이브"
 STARMIND_UNCERTAIN = r"\b(?:not|no|may|might|could|would|expected|forecast|planned|plans?|target|theoretical|hypothetical|assuming|estimate[ds]?|up to|rumou?r|unconfirmed|undisclosed|if|previously|terrestrial|ground-based|ground-use)\b|미확정|미공개|않았|아니다|예정|목표|전망|추정|가정|이론|가능성|검토|지상용"
 STARMIND_SUPPLIERS = (
     ("Samsung",r"\bsamsung(?: electronics)?\b|삼성전자"),
@@ -1569,15 +1634,38 @@ def starmind_memory_facts(event: dict) -> list[tuple[str,str,str]]:
             value = int(match.group(1) or match.group(2))
             if 16 <= value <= 4096:
                 result.add(("hbm_capacity","우주 플랫폼 GPU당 HBM 명시 용량",f"{value}GB"))
+        # Require explicit per-board quantity, not a fleet or system total.
+        board = r"(?:compute|computing)\s+(?:board|blade)|(?:연산|컴퓨팅)\s*(?:보드|블레이드)"
+        for axis,label,component in (
+            ("socamm_per_board","연산 보드당 SOCAMM 명시 수량",r"socamm2?|소캠"),
+            ("ssd_per_board","연산 보드당 SSD 명시 수량",r"e?ssds?|솔리드\s*스테이트\s*드라이브"),
+        ):
+            pattern=(
+                rf"\b(\d{{1,3}})\s*(?:개의?\s*)?(?:{component})\s*(?:modules?|drives?|개|모듈)?\s+(?:per|on each)\s+(?:{board})"
+                rf"|(?:{board})\s*(?:당|마다|each)?\s*(?:has|contains|integrates|includes|탑재|구성)?\s*(?:{component})\s*(\d{{1,3}})\s*(?:개|modules?|drives?)"
+            )
+            for match in re.finditer(pattern,c,re.I):
+                value=int(match.group(1) or match.group(2))
+                if 1<=value<=256:
+                    result.add((axis,label,f"{value}개"))
         suppliers = [name for name,pattern in STARMIND_SUPPLIERS if re.search(pattern,c,re.I)]
         # A comparison or several suppliers in one clause cannot prove allocation.
         if len(suppliers) != 1:
             continue
+        families=[]
+        if re.search(r"\bhbm(?:[3456]e?)?\b|고대역폭\s*메모리",c,re.I):families.append(("",""))
+        if re.search(r"\bsocamm2?\b|소캠",c,re.I):families.append(("socamm_","SOCAMM "))
+        elif re.search(r"\blpddr5x\b",c,re.I):families.append(("lpddr5x_","LPDDR5X "))
+        if re.search(r"\b(?:e?ssd)s?\b|solid[- ]state\s+drive|솔리드\s*스테이트\s*드라이브",c,re.I):families.append(("ssd_","SSD "))
+        elif re.search(r"\bnand\b|낸드",c,re.I):families.append(("nand_","낸드 "))
+        if len(families)!=1:
+            continue
+        prefix,product=families[0]
         for axis,label,pattern in STARMIND_MILESTONES:
             if re.search(pattern,c,re.I):
-                result.add((axis,label,suppliers[0]))
+                result.add((prefix+axis,product+label,suppliers[0]))
     return sorted(fact for fact in result
-                  if fact[0] != "hbm_capacity" or sum(other[0] == fact[0] for other in result)==1)
+                  if fact[0] not in {"hbm_capacity","socamm_per_board","ssd_per_board"} or sum(other[0] == fact[0] for other in result)==1)
 
 def starmind_memory_followup(state: dict, checked_at: str, read_feed, enrich_event) -> tuple[list[str],dict]:
     sub = state.get("hbm_material_event_watch") or {}
@@ -1598,14 +1686,24 @@ def starmind_memory_followup(state: dict, checked_at: str, read_feed, enrich_eve
         for raw in candidates:
             try:
                 published = datetime.fromisoformat(raw["published_at_kst"])
-                if not now-timedelta(days=14) <= published <= now or published.date() < date(2026,12,3):
+                if not now-timedelta(days=14) <= published <= now or published.date() < date(2026,12,1):
                     continue
             except (KeyError,ValueError,TypeError):
                 continue
             rows.setdefault(raw.get("link") or raw.get("id"),raw)
     proofs = {}
-    # Bounded network work preserves the existing collector's runtime budget.
-    for raw in sorted(rows.values(),key=lambda x:x.get("published_at_kst",""),reverse=True)[:4]:
+    # Bounded network work; publisher diversity prevents reprints crowding out evidence.
+    ranked=sorted(rows.values(),key=lambda x:x.get("published_at_kst",""),reverse=True)
+    first,rest=[],[]
+    publishers=set()
+    for raw in ranked:
+        origin=str(raw.get("source") or urlparse(raw.get("link") or "").hostname or raw.get("id") or "").casefold()
+        if origin in publishers:rest.append(raw)
+        else:first.append(raw);publishers.add(origin)
+    audit["unique_candidates"]=len(ranked)
+    chosen=(first+rest)[:6]
+    audit["attempted_bodies"]=len(chosen)
+    for raw in chosen:
         try:
             e = enrich_event(raw)
             if e.get("article_fetch_succeeded") is not True:
@@ -1650,7 +1748,7 @@ def starmind_memory_followup(state: dict, checked_at: str, read_feed, enrich_eve
     sub["seen_keys"]=sorted(seen)
     sub["last_new_fact_keys"]=list(sub.get("last_new_fact_keys") or [])+audit["verified_keys"]
     audit["status"]=("lookup_failed" if not audit["feed_ok"] else
-                     "partial" if audit["feed_errors"] or audit["body_errors"] or audit["held_candidates"] or len(rows)>4
+                     "partial" if audit["feed_errors"] or audit["body_errors"] or audit["held_candidates"] or len(rows)>6
                      else "checked")
     sub["starmind_memory_followup"]=audit
     state["hbm_material_event_watch"]=sub

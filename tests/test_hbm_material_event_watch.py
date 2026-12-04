@@ -1314,5 +1314,42 @@ class MaterialEventTests(unittest.TestCase):
         self.assertEqual(audit["status"],"partial")
 
 
+    def test_starmind_board_memory_report_is_attributed_and_never_replays_platform(self):
+        report=next(row for row in m.REPORTS if row["key"]==m.STARMIND_BOARD_KEY)
+        prior={"hbm_material_event_watch":{"seen_keys":[row["key"] for row in m.REPORTS if row is not report]},
+               "delivery_receipt":{"status":"confirmed"}}
+        bodies={choices[0][1]:" ".join(group[0] for group in choices[0][2])
+                for _,choices in report["evidence_groups"]}
+        stamp="2026-12-04T10:18:00+09:00"
+        result,msgs,audit=m.apply(prior,stamp,lambda u:bodies.get(u,""))
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_BOARD_KEY])
+        for value in ("16개","4개","288개","72개","18개","공급망 보도","미확정"):
+            self.assertIn(value,"\n".join(msgs))
+        self.assertNotIn(m.STARMIND_BOARD_KEY,prior["hbm_material_event_watch"]["seen_keys"])
+        self.assertEqual(result["delivery_receipt"],prior["delivery_receipt"])
+        m.require_durable_seen_keys(prior,result)
+        _,repeat,_=m.apply(result,stamp,lambda u:self.fail("already acknowledged"))
+        self.assertFalse(repeat)
+        _,held,audit=m.apply(prior,stamp,lambda u:bodies.get(u,"") if u==m.STARMIND_NVIDIA_BLOG_URL else "")
+        self.assertFalse(held)
+        self.assertTrue(audit["gaps"])
+
+    def test_starmind_socamm_ssd_scope_counts_and_supplier_stage(self):
+        self.assertTrue(r.relevant("starmind_memory_followup","Kyber Galaxy SOCAMM2 qualification"))
+        self.assertTrue(r.relevant("starmind_memory_followup","카이버 갤럭시 SSD 공급"))
+        self.assertFalse(r.relevant("starmind_memory_followup","일반 지상용 SOCAMM2 공급"))
+        self.assertTrue(any("SOCAMM" in query and "SSD" in query for _,query in m.STARMIND_FOLLOWUP_QUERIES))
+        def article(body):
+            return {"direct_link":"https://www.nvidia.com/starmind/test","article_fetch_succeeded":True,
+                    "official_article_text":body+" Further details on the spacecraft system are documented."}
+        facts=m.starmind_memory_facts(article("Kyber Galaxy has 16 SOCAMM modules per compute board. Kyber Galaxy has 4 SSDs per compute board."))
+        self.assertIn(("socamm_per_board","연산 보드당 SOCAMM 명시 수량","16개"),facts)
+        self.assertIn(("ssd_per_board","연산 보드당 SSD 명시 수량","4개"),facts)
+        self.assertFalse(m.starmind_memory_facts(article("Kyber Galaxy may have 16 SOCAMM modules per compute board. Kyber Galaxy total is 288 SOCAMM modules.")))
+        facts=m.starmind_memory_facts(article("Samsung signed a memory supply agreement for Starmind SOCAMM2."))
+        self.assertEqual(facts,[("socamm_signed_supply","SOCAMM 메모리 공급계약 체결","Samsung")])
+        self.assertFalse(m.starmind_memory_facts(article("Samsung signed a memory supply agreement for Starmind HBM and SOCAMM2.")))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -599,7 +599,7 @@ def relevant(category: str, text: str) -> bool:
     low = text.lower()
     if category == "starmind_memory_followup":
         return (any(k in low for k in ("starmind","kyber galaxy","스타마인드","카이버 갤럭시"))
-                and any(k in low for k in ("hbm","lpddr5x","nand","memory","메모리","낸드")))
+                and any(k in low for k in ("hbm","lpddr5x","nand","memory","메모리","낸드","socamm","소캠","ssd","솔리드스테이트")))
     if category == "huawei_custom_hbm_followup":
         return ("hbm" in low and any(k in low for k in ("huawei", "화웨이", "华为", "華為"))
                 and any(k in low for k in ("custom", "chbm", "맞춤형", "커스텀", "4096", "4,096", "isscc")))
