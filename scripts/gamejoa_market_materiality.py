@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 161
+VERSION = 162
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4571,6 +4571,59 @@ def sector_results_revision_row(source: str, release: str) -> str:
     return ''
 
 
+def bok_industry_loans_identity(title: str, body: str, published: str) -> str:
+    if not (re.search(r'산업\s*(?:별\s*)?대출', title)
+            and re.search(r'한국은행|한은', body)
+            and re.search(r'산업별\s*대출금', body)):
+        return ''
+    published_year = re.match(r'(20\d{2})-', published)
+    if not published_year:
+        return ''
+    source = source_reported_body(body)
+    amount = r'(\d[\d,.\s조억만천백십]*?)\s*원'
+    for row in source_sentences(source[:3500]):
+        if not (re.search(r'한국은행|한은', row) and re.search(r'발표', row)
+                and re.search(r'산업별\s*대출금', row)):
+            continue
+        explicit = re.search(r'(20\d{2})\s*년\s*([1-4])\s*분기', row)
+        current = re.search(r'올해\s*([1-4])\s*분기', source[:1000])
+        quarter = re.search(r'([1-4])\s*분기', row)
+        if explicit:
+            year, period = explicit.groups()
+        elif current and quarter and current.group(1) == quarter.group(1):
+            year, period = published_year.group(1), current.group(1)
+        else:
+            continue
+        title_period = re.search(r'([1-4])\s*분기', title)
+        if title_period and title_period.group(1) != period:
+            return ''
+        terms = re.search(r'(?:모든|전)\s*산업\s*대출금(?:\s*잔액)?(?:은|이|는)?\s*'
+                          + amount + r'.{0,25}?전\s*분기\s*말보다\s*' + amount
+                          + r'\s*(?:늘|증가|줄|감소)', row)
+        if not terms:
+            continue
+        total = korean_amount_value(terms.group(1))
+        delta = korean_amount_value(terms.group(2))
+        if not total or not delta:
+            continue
+        revision = sector_results_revision_row(source, row)
+        if revision and re.search(r'아니|않|없|예정|전망|가능성|계획|검토|추진', revision):
+            return ''
+        if re.search(r'정정|수정|최종|확정', title) and not revision:
+            return ''
+        if '잠정' in title and '잠정' not in row:
+            return ''
+        stage = ('corrected' if re.search(r'정정|수정|재조정', revision)
+                 else 'final' if revision else 'preliminary' if re.search(r'잠정', row) else 'reported')
+        direction = 'decrease' if re.search(r'(?:줄|감소)', terms.group(0)[-8:]) else 'increase'
+        facts = {'agency': 'bok', 'series': 'industry_deposit_lending', 'year': year,
+                 'quarter': period, 'total_won': total, 'delta_won': delta,
+                 'direction': direction, 'stage': stage}
+        digest = hashlib.sha256(json.dumps(facts, sort_keys=True).encode()).hexdigest()
+        return 'source_event:v2:bok_industry_loans:' + digest
+    return ''
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -4580,6 +4633,8 @@ def source_event_identity(alert: dict) -> str:
     title = str(alert.get('source_title') or alert.get('original_news') or alert.get('news') or '')
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
+    if body and (loan_identity := bok_industry_loans_identity(title, body, published)):
+        return loan_identity
     dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
     if (body and dated_report and re.search(r'증권사', title) and re.search(r'순이익|순익', title)
             and not re.search(r'전망|[가-힣A-Za-z]{2,}증권(?!사)|'
