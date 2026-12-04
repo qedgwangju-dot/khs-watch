@@ -316,6 +316,7 @@
     "d78a2d96783a9757e8837818",
     "d7aa2ba55193a4cb7a5ca6f2",
     "db3f4b8d5fd1ac16659bf041",
+    "db83465591d8d93af88afd5c",
     "dc1040f66015d42e98228869",
     "dc474bcc6bc7d33eead99025",
     "dca0dd0297898883f4d4eac7",
@@ -360,6 +361,7 @@
     "f98987b2c020cbb093ed34e6",
     "f9cd455ae5e222d8e50352d9",
     "fb4fb1af0d5f78e9960c0012",
+    "fcf6397aafad8670517e1145",
     "fd5551e976a5aa312996f9aa",
     "fd61a619ef27fe3ffb152dd2",
     "fd811125657f40b63e742311",
@@ -398,11 +400,8 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-12-04T17:27:03+09:00",
-  "errors": [
-    "ko:\"아이폰 듀오\" 삼성디스플레이 패널 주문 발주 출하… -> HTTPError: HTTP Error 429: Too Many Requests",
-    "ko:\"애플 폴더블\" 생산 목표 증산 출하량 힌지 수율… -> HTTPError: HTTP Error 429: Too Many Requests"
-  ],
+  "last_scan_kst": "2026-12-05T02:27:02+09:00",
+  "errors": [],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
