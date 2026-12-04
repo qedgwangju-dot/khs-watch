@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 159
+VERSION = 160
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4655,13 +4655,32 @@ def source_event_identity(alert: dict) -> str:
                                  'stage': 'purchase_reported', 'day': published[:10]}
                         digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
                         return f'source_event:v2:executive_share_purchase:{digest}'
+    if (body and dated_report and re.search(r'샤프|sharp', title, re.I)
+            and re.search(r'공장|인수|생산기지', title)
+            and not re.search(r'완료|종결|계약|서명|승인|철회|취소|변경|정정|재협상|검토|확정|공식\s*(?:발표|확인)', title)):
+        source = source_reported_body(body)[:1400]
+        price = re.search(r'(\d[\d,.]*)\s*억\s*엔', source)
+        if (price and re.search(r'르네사스|renesas', source, re.I)
+                and re.search(r'샤프|sharp', source, re.I)
+                and re.search(r'가메야마\s*(?:제\s*)?2\s*공장', source)
+                and re.search(r'인수', source)
+                and re.search(r'닛케이|니혼게이자이', source)
+                and not re.search(r'인수\s*(?:계약|완료|종결|승인|철회|취소|재협상|확정)|'
+                                  r'(?:르네사스|샤프).{0,35}(?:공식\s*(?:발표|확인)|인수\s*확정)', source)):
+            value = korean_amount_value(price.group(1) + '억')
+            if value:
+                terms = {'buyer': 'renesas', 'seller': 'sharp', 'asset': 'kameyama_2',
+                         'price_yen': value, 'stage': 'reported_acquisition_plan'}
+                digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+                return f'source_event:v2:factory_acquisition_plan:{digest}'
     agency_aliases = {'기후부': '기후에너지환경부', '기후에너지환경부': '기후에너지환경부',
-                      '산업부': '산업통상부', '산업통상부': '산업통상부'}
+                      '산업부': '산업통상부', '산업통상부': '산업통상부',
+                      '재경부': '재정경제부', '재정경제부': '재정경제부'}
     agency = next((full for alias, full in agency_aliases.items() if alias in title), '')
     if (body and dated_report and agency and re.search(r'예산|\d[\d.]*\s*조', title)
             and not re.search(r'추경|증액|감액|삭감|재조정|정정|변경|집행|신설|계약|수주|발주|착공|중단', title)):
         source = source_reported_body(body)
-        fiscal = re.search(r'(20\d{2})\s*년도?\s*(?:부처\s*소관\s*)?예산', source)
+        fiscal = re.search(r'(20\d{2})\s*년도?\s*(?:(?:재정경제부|부처)\s*)?(?:소관\s*)?예산', source)
         budget = next((re.search(r'(\d[\d,.]*\s*조(?:\s*\d[\d,.]*\s*억)?)\s*원', row)
                        for row in source_sentences(source)
                        if agency in row and re.search(r'예산', row) and re.search(r'확정|의결|통과', row)), None)

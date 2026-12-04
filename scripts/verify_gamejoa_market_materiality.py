@@ -373,6 +373,85 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
                          "entertainment_without_headline_market_event")
 
 
+class DeliveredBudgetAndFactoryDeduplication(unittest.TestCase):
+    def test_audited_receipts_seed_only_existing_history(self):
+        proofs = materiality.verified_event_aliases()
+        urls = ('https://www.edaily.co.kr/News/Read?newsId=02299286645675240',
+                'https://www.newsis.com/view/NISX20261204_0003895484')
+        selected = [next(p for p in proofs if p.get('link') == url) for url in urls]
+        state = {'seen': {}}
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        self.assertEqual(state['seen'], {})
+        for index, proof in enumerate(selected):
+            state['seen'][str(index)] = {
+                'title': proof['source_title'], 'link': proof['link'],
+                'source_body_digest': proof['source_body_digest'],
+                'first_seen_kst': '2026-12-04T11:00:52+09:00',
+                'lanes': {'live': '2026-12-04T11:00:52+09:00'},
+            }
+        radar.telegram.migrate_seen_verified_event_aliases(state)
+        candidates = [
+            alert('日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환',
+                  '르네사스는 샤프 가메야마 제2공장을 인수한다는 방침이다. '
+                  '니혼게이자이신문에 따르면 인수액은 700억엔 안팎이다.'),
+            alert('재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어',
+                  '내년 재정경제부 소관 예산과 기금운용계획이 39조원으로 확정됐다. '
+                  '2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다.'),
+        ]
+        for index, item in enumerate(candidates):
+            item['published'] = '2026-12-04T10:00+09:00'
+            item['link'] = 'https://example.com/other-publisher-' + str(index)
+        now = dt.datetime.fromisoformat('2026-12-04T11:35:00+09:00')
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts(candidates, now, 'live')
+        self.assertEqual(len(fresh), 0)
+        self.assertEqual(len(skipped), 2)
+        changed = {**candidates[0], 'source_title': '르네사스, 샤프 공장 인수액 800억엔',
+                   'source_body': candidates[0]['source_body'].replace('700억엔', '800억엔')}
+        with patch.object(radar.telegram, 'load_seen_state', return_value=state):
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([changed], now, 'live')
+        self.assertEqual(len(fresh), 1)
+        self.assertEqual(len(skipped), 0)
+
+    def test_reported_factory_plan_is_one_event_but_terms_and_stage_are_distinct(self):
+        first = alert("日 샤프 TV 공장, AI 반도체 생산기지 된다",
+                      "르네사스가 샤프의 가메야마 제2공장을 인수해 반도체 생산기지로 전환한다. "
+                      "4일 닛케이신문에 따르면 인수액은 700억 엔이다.")
+        second = alert("日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환",
+                       "르네사스는 샤프 가메야마 제2공장을 인수한다는 방침이다. "
+                       "니혼게이자이신문에 따르면 인수액은 700억엔 안팎이다.")
+        for item in (first, second):
+            item['published'] = '2026-12-04T10:00+09:00'
+        event = materiality.source_event_identity(first)
+        self.assertTrue(event.startswith('source_event:v2:factory_acquisition_plan:'), event)
+        self.assertEqual(event, materiality.source_event_identity(second))
+        changed = {**second, 'source_body': second['source_body'].replace('700억엔', '800억엔')}
+        self.assertNotEqual(event, materiality.source_event_identity(changed))
+        for stage in ('인수 계약 체결', '인수 완료', '인수 철회', '인수 공식 확정'):
+            changed = {**second, 'source_title': '르네사스, 샤프 가메야마 공장 ' + stage}
+            self.assertNotEqual(event, materiality.source_event_identity(changed), stage)
+        self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
+
+    def test_approved_finance_budget_binds_agency_year_total_and_stage(self):
+        first = alert("재경부 내년 예산 39조…미래기금서 한국형 국부펀드에 5000억 출자",
+                      "재정경제부의 내년도 예산은 39조원으로 확정됐다. "
+                      "2027년도 재정경제부 소관 예산은 국회 본회의에서 의결됐다.")
+        second = alert("재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어",
+                       "내년 재정경제부 소관 예산과 기금운용계획이 39조원으로 확정됐다. "
+                       "2027년도 소관 예산 및 기금운용계획은 국회 본회의를 통과했다.")
+        for item in (first, second):
+            item['published'] = '2026-12-04T10:00+09:00'
+        event = materiality.source_event_identity(first)
+        self.assertTrue(event.startswith('source_event:v2:agency_approved_budget:'), event)
+        self.assertEqual(event, materiality.source_event_identity(second))
+        for old, new in (('39조원', '40조원'), ('2027년도', '2028년도')):
+            changed = {**second, 'source_body': second['source_body'].replace(old, new)}
+            self.assertNotEqual(event, materiality.source_event_identity(changed), old)
+        changed = {**second, 'source_title': '재경부 2027년도 예산 변경 의결'}
+        self.assertNotEqual(event, materiality.source_event_identity(changed))
+        self.assertFalse(materiality.source_event_identity({**second, 'body_verified': False}))
+
+
 class MaterialityChecks(unittest.TestCase):
     def test_seasonal_product_ad_with_old_sales_is_not_current_results(self):
         title = "크리스마스 한 달 전부터 불티…GS25, 케이크·와인 연말 특수"
