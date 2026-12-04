@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 158
+VERSION = 159
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -7172,6 +7172,20 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
         return result
+    if (re.search(r"\d+\s*주년", title)
+            and re.search(r"투자\s*유치|투자유치|누적|성과", title)
+            and re.search(r"(?:벤처|창업|투자\s*유치|투자유치|플랫폼)", title + " " + body[:900])
+            and re.search(r"그간의\s*성과|주년.{0,45}성과.{0,20}(?:공유|발표|보고)", body[:500])
+            and re.search(r"출범\s*이후|누적|기준\s*총|그간의", body[:1500])
+            and not re.search(r"신규|추가|공급\s*계약|주가|금리|규제|분기\s*실적|가이던스", title)
+            and not any(
+                re.search(r"(?:신규|추가|이번|이날|내년).{0,70}(?:투자|출자|기금|예산|계약)", row)
+                and re.search(r"(?:체결|확정|편성|배정|집행|공시)", row)
+                and not re.search(r"출범\s*이후|누적|그간|지난", row)
+                for row in source_sentences(body[:1800])
+            )):
+        result.update(disposition="review", priority=1, reason="anniversary_cumulative_venture_totals_without_new_commitment")
+        return result
     if (re.search(r'직원|임직원', title) and re.search(r'감사|격려', title)
             and re.search(r'선물', title) and re.search(r'스마트워치|청소기|가전|선물.{0,15}선택', body[:1800])
             and not re.search(r'분기\s*(?:매출|실적)|영업이익|성과급|상여금|임금\s*협상|주식\s*보상|'
@@ -8320,6 +8334,15 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
             if kind == "market_price_or_flow" and re.search(r"ETF.{0,80}(?:상장|출시)", sentence, re.I) and not re.search(
                 r"순매수|순매도|유입|유출|거래대금|주가|수익률|올랐|내렸|상승|하락", sentence,
             ):
+                continue
+            if (kind == "earnings_or_guidance"
+                    and re.search(r"음반|앨범|신보|\balbum\b", sentence, re.I)
+                    and re.search(r"출하|판매|shipments|sales", sentence, re.I)
+                    and not re.search(r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|가이던스|주가|주식|revenue|profit|guidance|stock price", sentence, re.I)
+                    and not any(re.search(issuer, title, re.I) and re.search(issuer, sentence, re.I) for issuer in (
+                        r"(?<![A-Za-z0-9])JYP(?![A-Za-z0-9])", r"(?<![A-Za-z0-9])HYBE(?![A-Za-z0-9])|하이브", r"YG엔터|와이지엔터", r"SM엔터|에스엠",
+                        r"큐브엔터", r"FNC엔터",
+                    ))):
                 continue
             if kind == "earnings_or_guidance" and not re.search(
                 r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|마진|가이던스|주당\s*(?:NAV|순자산가치)|(?<![제연])출하|인도량|판매(?:량|실적|는|가)|시장점유율|주당순이익|"

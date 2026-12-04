@@ -246,6 +246,36 @@ DELIVERED_LOCAL_ADMINISTRATION = (
 class EntertainmentBoundaryChecks(unittest.TestCase):
     SOURCE_URL = "https://biz.chosun.com/entertainment/enter_general/2026/10/03/ME4GKNBTG44DGZTDMU4TAMJTMI/"
 
+    def test_artist_album_shipping_is_not_itself_company_earnings(self):
+        title = "스트레이 키즈, 日 장악⋯발매 하루 만에 100만 장 돌파"
+        body = ("스트레이 키즈가 지난달 네 번째 일본 미니 앨범을 발매했다.\n"
+                "소니 뮤직 레이블스에 따르면 신보는 발매 당일 음반 출하량 100만 장을 돌파했다.\n"
+                "사진 제공은 JYP엔터테인먼트다.")
+        item = {**alert(title, body), "link": "https://www.etoday.co.kr/news/view/2656832"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertNotEqual(audit["disposition"], "keep", audit)
+        self.assertNotIn("earnings_or_guidance", [row["kind"] for row in audit["evidence"]])
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+
+        actual_results = materiality.assess(
+            "스트레이 키즈 음반 판매 호조에 소속사 실적 개선",
+            "JYP엔터테인먼트는 음반 매출 증가로 분기 영업이익이 20% 증가했다고 공시했다.",
+        )
+        self.assertEqual(actual_results["disposition"], "keep", actual_results)
+        directly_linked = materiality.assess(
+            "JYP, 스트레이 키즈 앨범 첫 주 출하량 100만 장",
+            "JYP엔터테인먼트는 스트레이 키즈 새 음반의 첫 주 출하량이 100만 장을 기록했다고 발표했다.",
+        )
+        self.assertEqual(directly_linked["disposition"], "keep", directly_linked)
+        title_only = materiality.assess("JYP, 스트레이 키즈 음반 호조", body)
+        self.assertNotEqual(title_only["disposition"], "keep", title_only)
+        shipments = materiality.assess(
+            "삼성전자, 메모리 출하량 30% 증가",
+            "삼성전자는 메모리 반도체 출하량이 전년보다 30% 증가했다고 밝혔다.",
+        )
+        self.assertEqual(shipments["disposition"], "keep", shipments)
+
     def test_actual_social_reunion_is_rejected_even_with_forged_ai_metadata(self):
         title = '공효진, 케빈오 두고 전남편 만났다.."우리 한잔했어"'
         body = ("배우 공효진이 전남편과 음주 회동을 인증했다.\n"
@@ -339,6 +369,22 @@ class EntertainmentBoundaryChecks(unittest.TestCase):
 
 
 class MaterialityChecks(unittest.TestCase):
+    def test_venture_anniversary_cumulative_totals_are_not_new_investment(self):
+        title = "산업은행, 넥스트라운드 10주년…1106개 기업에 12조5000억원 투자 유치"
+        body = ("한국산업은행은 벤처투자 플랫폼 출범 10주년을 맞아 그간의 성과를 공유했다.\n"
+                "올해 11월 말 기준 총 935회 라운드를 개최해 3581개 기업에 설명회 기회를 제공했다.\n"
+                "이 가운데 1106개사가 약 12조5000억원 규모의 투자를 유치했다.\n"
+                "출범 이후 다양한 행사를 개최해 벤처투자를 뒷받침했다.")
+        item = {**alert(title, body), "link": "https://www.etnews.com/20261204000019"}
+        audit = materiality.assess(title, body, source_url=item["link"])
+        self.assertEqual(audit["reason"], "anniversary_cumulative_venture_totals_without_new_commitment")
+        with patch.object(radar.base, "kst_now", return_value=NOW):
+            self.assertEqual(radar.quality_display_alerts([item], 7), [])
+        announced_title = "산업은행 10주년 행사서 1조원 신규 펀드 출자 확정"
+        announced_body = body + "\n산업은행은 이번 신규 펀드에 1조원 출자를 확정했다고 발표했다."
+        actual = materiality.assess(announced_title, announced_body)
+        self.assertEqual(actual["disposition"], "keep", actual)
+
     def test_retail_category_sales_are_not_company_earnings(self):
         copies = (
             ("편의점도 '웰니스'…CU, 그릭요거트 브랜드 내놨다",
