@@ -1801,11 +1801,23 @@
       "source": "I/O Fund",
       "published_kst": "2026-12-05T01:59:42+09:00",
       "first_seen_kst": "2026-12-05T07:09:45+09:00"
+    },
+    "6b46d32206daf4011be0b4f1": {
+      "title": "Nvidia Bets approximately $390 Billion on Memory Supply Security; Substrates Locked in 5-Year Contracts - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-02T17:56:00+09:00",
+      "first_seen_kst": "2026-12-05T12:48:24+09:00"
+    },
+    "63b8c56d4d47ed79e2d839c0": {
+      "title": "Is the projected memory chip oversupply in 2028–29 a false premise? KB Securities warns: AI could consume 30% of DRAM wafer capacity next year, with customers already securing orders through 2029 - 富途牛牛",
+      "source": "富途牛牛",
+      "published_kst": "2026-11-30T23:01:28+09:00",
+      "first_seen_kst": "2026-12-05T12:48:24+09:00"
     }
   },
-  "updated_at_kst": "2026-12-05T07:09:45+09:00",
+  "updated_at_kst": "2026-12-05T12:48:24+09:00",
   "last_scan_count": 50,
-  "last_new_count": 1,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1865,28 +1877,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-05T07:10:06+09:00",
+  "last_successful_delivery_kst": "2026-12-05T12:48:50+09:00",
   "telegram_message_ids": [
-    633
+    634,
+    635
   ],
-  "telegram_message_id": 633,
+  "telegram_message_id": 635,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      633
+      634,
+      635
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-05T07:10:06+09:00",
-    "alert_signature": "b8097f59759d09e25bfc86f28aa31e2b4fb9ee914e9c70de9a05bb4afeb187e2",
+    "confirmed_at_kst": "2026-12-05T12:48:50+09:00",
+    "alert_signature": "dd4cb968d73d416796b0285dd56559b09c17d87b02d816797fb10c248843e5cb",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      633
+      634,
+      635
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
