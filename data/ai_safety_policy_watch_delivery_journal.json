@@ -96,6 +96,50 @@
       "expected_chunks": 1,
       "id": "47506528016:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-05T10:11:12.144246+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "미국 NIST",
+          "key": "stage:qsec_migration_nist:deprecation_announced_20261203",
+          "title": "NIST Statement on Implications of Recent Research on Cryptographic Security",
+          "url": "https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Let's Encrypt",
+          "key": "stage:qsec_migration_letsencrypt:mtc_target_20261203",
+          "title": "Cryptographic Algorithm Plans and Recommendations",
+          "url": "https://letsencrypt.org/2026/12/03/crypto-algorithms"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Mozilla Firefox",
+          "key": "stage:qsec_migration_mozilla:tls_52pct_20261203",
+          "title": "Accelerating our post-quantum transition",
+          "url": "https://blog.mozilla.org/en/mozilla/post-quantum-transition/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "BNB Chain",
+          "key": "stage:qsec_migration_bnb:bep713_roadmap_20261203",
+          "title": "BNB Chain Next Steps in Post-Quantum Security",
+          "url": "https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Polygon",
+          "key": "stage:qsec_migration_polygon:devnet_live_20261203",
+          "title": "How Polygon is preparing for post-quantum cryptography",
+          "url": "https://www.polygon.technology/blog/polygon-post-quantum-readiness"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47507883631:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
