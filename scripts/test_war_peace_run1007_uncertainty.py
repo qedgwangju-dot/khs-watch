@@ -40,6 +40,19 @@ class Run1007Uncertainty(unittest.TestCase):
         self.assertNotIn(' · 확전 · ', block)
         self.assertNotIn('🔴', block)
 
+    def test_pre_talk_coordination_names_actual_participants(self):
+        text, evidence = self.project()
+        row = next(r for r in evidence['articles'] if r['id'] == '95cb3bfec2c4e4696221')
+        self.assertEqual(row['classification_color'], 'green')
+        block = next(b for b in text.split('\n\n') if '입장을 조율했습니다' in b)
+        self.assertIn('유럽·우크라이나·미국 · 대러 평화회담 사전 조율', block)
+        self.assertNotIn('우크라이나·러시아 · 외교 접촉 보도', block)
+        self.assertIn('대러 회담 사전 조율', block)
+        altered = dict(row, title_original=row['title_original'] + ' · missile attack')
+        self.assertFalse(presentation._europe_ukraine_us_coordination_before_russia_talks(stage, altered))
+        self.assertFalse(presentation._europe_ukraine_us_coordination_before_russia_talks(
+            stage, dict(row, body_verified=False)))
+
     def test_possible_summit_absence_is_not_reported_as_confirmed(self):
         text, evidence = self.project()
         row = next(r for r in evidence['articles'] if r['id'] == '949f4b27090871bf2a9d')

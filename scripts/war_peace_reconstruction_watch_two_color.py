@@ -461,6 +461,19 @@ def _g20_bilateral_meeting_outlook(stage, row):
     return bool(outlook and not actual)
 
 
+def _europe_ukraine_us_coordination_before_russia_talks(stage, row):
+    """Name the actual participants, keeping future Russia talks separate."""
+    if not row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    return bool(re.search(r'europe.{0,25}ukraine.{0,25}\bus\b.{0,15}\bmeet\b', title)
+                and re.search(r'\bahead of peace talks with russia\b', title)
+                and not re.search(r'\brussia\b.{0,20}\b(?:meets?|participat\w*)\b', title)
+                and not re.search(r'\b(?:attack\w*|airstrike\w*|missiles?|bomb\w*)\b', title)
+                and not _separate_attack_headline(title)
+                and not _completed_attack_headline(title))
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -703,6 +716,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         unexplained_crash = _unattributed_aircraft_crash(stage, row)
         conditional_g20 = _conditional_g20_summit_outlook(stage, row)
         g20_meeting_outlook = _g20_bilateral_meeting_outlook(stage, row)
+        advance_coordination = _europe_ukraine_us_coordination_before_russia_talks(stage, row)
         meeting_observation = stage._north_korea_meeting_possibility_observation(row)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
@@ -723,7 +737,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if color:
             first = re.sub(r'^[🔴🟢🟡]?\s*', MARKERS[color] + ' ', block[0])
             first = re.sub(r'(<b>)\d+\.', lambda m: m[1] + str(len(core) + 1) + '.', first, count=1)
-            if stage._negotiation_stalling_allegation(title):
+            if color == 'green' and advance_coordination:
+                label = '유럽·우크라이나·미국 · 대러 평화회담 사전 조율'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 대러 회담 사전 조율 · ')
+                         for line in block]
+            elif stage._negotiation_stalling_allegation(title):
                 label = '프랑스·영국·러시아 · 협상 지연 주장·비판'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
