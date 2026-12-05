@@ -2,22 +2,24 @@
   "initialized": true,
   "last_collection": {
     "all_sources_verified": false,
-    "deferred_events": 0,
+    "deferred_events": 6,
     "delivery_held_events": 0,
     "errors": [
       "양자 암호분석 12월 공식문서 qsec_us:nsa_nss_advisory_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
       "양자 암호분석 NSA 공식 기술권고 PDF 조회 실패: HTTPError: HTTP Error 403: Forbidden",
       "양자 암호분석 12월 공식문서 qsec_au:asd_assessment_20261202 조회 실패: TimeoutError: The read operation timed out",
       "양자 암호분석 금융권/기업 후속 자료 qsec_finance_uk:pra_contingency_20261201 조회 실패: HTTPError: HTTP Error 403: Forbidden",
-      "양자 암호분석 금융권/기업 후속 자료 qsec_finance_iberia:joint_initiative_20261203 조회 실패: HTTPError: HTTP Error 404: Not Found"
+      "양자 암호분석 금융권/기업 후속 자료 qsec_finance_iberia:joint_initiative_20261203 조회 실패: HTTPError: HTTP Error 404: Not Found",
+      "양자 암호분석 후속 전환 qsec_migration_okta:taskforce_accelerated_20261203 조회 제한: ValueError: document identity/content missing",
+      "양자 암호분석 후속 전환 qsec_migration_solana:asset_consensus_targets_20261203 조회 제한: HTTPError: HTTP Error 429: Too Many Requests"
     ],
     "google_news_queries_failed": 0,
-    "google_news_queries_requested": 148,
-    "google_news_queries_succeeded": 148,
-    "google_news_rate_limit_429": 0,
-    "material_items": 43,
-    "new_articles": 0,
-    "new_events": 0,
+    "google_news_queries_requested": 155,
+    "google_news_queries_succeeded": 155,
+    "google_news_rate_limit_429": 1,
+    "material_items": 54,
+    "new_articles": 11,
+    "new_events": 5,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -45,13 +47,28 @@
     "quantum_kisa_feeds_requested": 3,
     "quantum_kisa_feeds_succeeded": 3,
     "quantum_kisa_items": 1,
+    "quantum_pqc_migration_sources": {
+      "qsec_migration_alliance:joint_action_20261204": "document_retrieved",
+      "qsec_migration_bnb:bep713_roadmap_20261203": "document_retrieved",
+      "qsec_migration_chrome:mtc_policy_1_0_0_20261204": "document_retrieved",
+      "qsec_migration_chrome:p256_ca_cutoff_20261203": "document_retrieved",
+      "qsec_migration_hyperliquid:roadmap_20261204": "document_retrieved",
+      "qsec_migration_letsencrypt:mtc_target_20261203": "document_retrieved",
+      "qsec_migration_mozilla:tls_52pct_20261203": "document_retrieved",
+      "qsec_migration_nist:deprecation_announced_20261203": "document_retrieved",
+      "qsec_migration_okta:taskforce_accelerated_20261203": "source_access_limited",
+      "qsec_migration_paloalto:cryptoanalyze_plan_20261201": "document_retrieved",
+      "qsec_migration_polygon:devnet_live_20261203": "document_retrieved",
+      "qsec_migration_singapore:ad_2026_020_20261204": "document_retrieved",
+      "qsec_migration_solana:asset_consensus_targets_20261203": "source_access_limited"
+    },
     "quantum_research_direct_items": 1,
     "quantum_research_direct_status": {
       "anthropic_news": "index_retrieved",
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 462,
+    "raw_items": 711,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -176,11 +193,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-05T09:47:38.161774+00:00",
+    "updated_at": "2026-12-05T09:53:37.718328+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-05T18:47:38+09:00",
+    "as_of_kst": "2026-12-05T18:53:37+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -308,6 +325,15 @@
     }
   },
   "seen": {
+    "0026423f6c9bb5d83d05bfb5": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "Google Chrome",
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "published_at": "2026-12-03T00:00:00+00:00",
+      "source": "Google",
+      "title": "Keeping HTTPS Connections Safe in Chrome",
+      "url": "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+    },
     "04d1d38b0dcfe1072060353e": {
       "category": "국제 안전표준·평가",
       "entity": "AI 안전·보안 생태계",
@@ -343,6 +369,15 @@
       "source": "CIRG",
       "title": "CIRG cryptography statement: Initial Assessment of Anthropic’s Findings on Lattice Cryptography",
       "url": "https://cirg.org/statements/1/"
+    },
+    "1094a993ede169019d5829ce": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "클라우드보안연합(CSA)",
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "published_at": "2026-12-04T00:00:00+00:00",
+      "source": "Cloud Security Alliance",
+      "title": "Cybersecurity Community Calls for Faster Transition to Post-Quantum Cryptography",
+      "url": "https://cloudsecurityalliance.org/accelerating-pqc"
     },
     "10c8ad98a7128f46efe1ed41": {
       "category": "전자금융거래법 금융보안 과징금·입법 단계",
@@ -424,6 +459,15 @@
       "source": "OpenAI",
       "title": "OpenAI appoints Dali Rajic as chief revenue officer from Wiz August 13 2026",
       "url": "https://openai.com/index/dali-rajic-chief-revenue-officer/"
+    },
+    "23b804e0200e910a604909c0": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "Google Chrome",
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "published_at": "2026-12-04T00:00:00+00:00",
+      "source": "Google Chrome",
+      "title": "Chrome Quantum-resistant Root Program Policy Version 1.0.0",
+      "url": "https://googlechrome.github.io/chromerootprogram/cqrp/policy/"
     },
     "23f552d9a83af2591c8357ed": {
       "category": "오픈AI Daybreak 보안 서비스 고객·반복매출 단계",
@@ -596,6 +640,15 @@
       "source": "National Security Agency (NSA) (.gov)",
       "title": "NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems - National Security Agency (NSA) (.gov)",
       "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxPVVF2QTd2UUprbzhmOW0tbzY2aWl0cUJIbkM0MVVUUGl3YjBWb1JQOF9xcmJQSXJOVG11bkhvM3dDa3RqR2R3VFVVS3Q3dXdYTkdHTkV2dXdhSUNTRHpuek5vV3cwQ1ZqakREN0IwaHZ6aTlleDNKWFkzb0ItM1dySE5qX1BINzlSVXQtNmpBblM5MzZxSHdYZjZXYWdBTTBLWjRKMXo2VnZ3Q1UtSkJKaWtVUklGSjdZTnh5MHVfbk1IcmlBLW1Dbi05Z1pGTHRPNng0cFlCbGoybEdRVVAzZTVOeXExU25aT3p4Mm5hQlhPdV9ZcGhvTG5BUHBPWi1jdUE?oc=5"
+    },
+    "45659ca5b04c442aa74e6740": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "Hyperliquid",
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "published_at": "2026-12-04T00:00:00+00:00",
+      "source": "Hyperliquid",
+      "title": "Hyperliquid post-quantum signature migration roadmap Q1 2027 proposal",
+      "url": "https://t.me/hyperliquid_announcements/606?embed=1"
     },
     "45864b5c8a5bafcdc4ad1762": {
       "category": "국제 안전표준·평가",
@@ -830,6 +883,15 @@
       "source": "Techmeme",
       "title": "Nadim Kobeissi says he obtained a copy of Anthropic's unpublished cryptanalytic result",
       "url": "https://www.techmeme.com/261130/p15"
+    },
+    "776406e8d6d4dfc2e96920b4": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "싱가포르 사이버보안청",
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "published_at": "2026-12-04T00:00:00+00:00",
+      "source": "Cyber Security Agency of Singapore",
+      "title": "Recent Post-Quantum Cryptography Research Findings Emphasise Need to Accelerate Quantum-Safe Migration",
+      "url": "https://www.csa.gov.sg/alerts-and-advisories/advisories/ad-2026-020/"
     },
     "7851838e985dae845adfb73c": {
       "category": "파이오링크 PHP 보안 점검 사업화 단계",
@@ -1733,6 +1795,36 @@
       "source_url": "https://www.microsoft.com/en-us/security/blog/2026/07/10/securing-our-future-july-2026-progress-report-on-microsofts-secure-future-initiative/",
       "status": "historical_reference_not_delivery: 2029 target, not completion"
     },
+    "qsec_migration_alliance:joint_action_20261204": {
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "source": "Cloud Security Alliance",
+      "source_url": "https://cloudsecurityalliance.org/accelerating-pqc",
+      "status": "issuer_official"
+    },
+    "qsec_migration_chrome:mtc_policy_1_0_0_20261204": {
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "source": "Google Chrome",
+      "source_url": "https://googlechrome.github.io/chromerootprogram/cqrp/policy/",
+      "status": "issuer_official"
+    },
+    "qsec_migration_chrome:p256_ca_cutoff_20261203": {
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "source": "Google",
+      "source_url": "https://blog.google/security/keeping-https-connections-safe-in-chrome/",
+      "status": "issuer_official"
+    },
+    "qsec_migration_hyperliquid:roadmap_20261204": {
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "source": "Hyperliquid",
+      "source_url": "https://t.me/hyperliquid_announcements/606?embed=1",
+      "status": "issuer_official"
+    },
+    "qsec_migration_singapore:ad_2026_020_20261204": {
+      "first_seen_at": "2026-12-05T09:53:37.718328+00:00",
+      "source": "Cyber Security Agency of Singapore",
+      "source_url": "https://www.csa.gov.sg/alerts-and-advisories/advisories/ad-2026-020/",
+      "status": "issuer_official"
+    },
     "qsec_uk:boe_fsr_quantum_20261126": {
       "first_seen_at": "2026-11-30T09:53:44.701177+00:00",
       "source": "Bank of England",
@@ -1788,11 +1880,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-05T18:47:38+09:00",
+  "updated_at_kst": "2026-12-05T18:53:37+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-05T09:49:14.828074+00:00",
+    "last_success_at": "2026-12-05T09:55:21.788463+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
