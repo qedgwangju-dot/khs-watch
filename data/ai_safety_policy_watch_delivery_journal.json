@@ -172,6 +172,22 @@
       "expected_chunks": 1,
       "id": "47526197889:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-05T14:31:08.705513+00:00",
+      "events": [
+        {
+          "category": "정책·사업화 변화",
+          "entity": "OpenAI",
+          "key": "fp:2317b7cd76ab03a5298778fa",
+          "title": "Anthropic, OpenAI, Google and other AI companies endorse US post-quantum encryption guidance - CNBC TV18",
+          "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPSTdhaW5XNC0zRkZ5bFYyTnZCVGZSZjRBTTkwOUdDNzVQTng3SFR0Wk1vRV9QUUNTMnZPeHB3VXFDaUFZVllGRXpyYUlhdXR5SERoOXZUM25uZmpCbC1DODNmZlQ5V1UzdDE4OW5uT0R5cnV2ZG9IYmVjcWpXc2JsNlJWaDRoMEs3Mmx3bFZkaG9BQm9rYTZTZ3VDWjh4NTNIelRDb2k2dWktZlpURGRXUTlXRkp0dGRvcmx0T1FHX3ZHeUNNMEhlczlUV1JqQ0nSAdQBQVVfeXFMTVZvb2lxUkRZaHdZS3pxdDVtRjB3MWhhTlI0MGk2TWhieDRJQ0FkNGg0VEg4LTU5WXVtVVlKbE9zN1ROMkE5RWlmN3VLblRhNG9EMWdOaGJ2dHpoSDItSjNFTEo4cUxpcHl6RmItbXRRY1dvMlRwb21JNDF1YnNRcFgxVUEwVTVlV2pPbmtsNW1peElwVmhWV1lmXzdfZnF6OEMtXzBtejI4MDZnRExiOERnU3h3VXpWTWk2WV9rSm9UMFRjMnNLTmRFeF81cm5HOWdnNDU?oc=5"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47530782153:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
