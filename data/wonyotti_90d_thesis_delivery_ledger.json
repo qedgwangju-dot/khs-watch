@@ -1,11 +1,5 @@
 {
-  "pending": {
-    "BTC|2026-12-04|large_daily|out": {
-      "run_id": "47483290219",
-      "attempted_utc": "2026-12-05T05:20:38+00:00",
-      "status": "unconfirmed"
-    }
-  },
+  "pending": {},
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
@@ -166,6 +160,13 @@
       "confirmed_utc": "2026-12-05T02:54:54+00:00",
       "message_ids": [
         4389
+      ]
+    },
+    "BTC|2026-12-04|large_daily|out": {
+      "run_id": "47483290219",
+      "confirmed_utc": "2026-12-05T05:20:42+00:00",
+      "message_ids": [
+        4391
       ]
     }
   }
