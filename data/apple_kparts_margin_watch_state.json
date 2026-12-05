@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-05T09:13:38+09:00",
+  "updated_at_kst": "2026-12-05T17:08:59+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -271,7 +271,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 12,
+  "last_scan_items": 11,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
