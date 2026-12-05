@@ -1,13 +1,25 @@
 {
   "correction_pending": false,
-  "evidence": [],
+  "evidence": [
+    {
+      "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQRVRfa1YyNW1uQXFOY0UwX2FKSnpnR09nZk5nVXFmOXJKOEJiTEVjeHBLemN3VlRpZG9jaV9nUXJSQUpNRWZPbFBuQkZFYmhmTXplU3U1S3ZqR05oUVZPZkVOM3dzRHo5M0l6VURuUkQ0RktnSHpWd0h1TUppbHZYRmlMX0d2dEdiREE?oc=5",
+      "published_utc": "2026-12-05T06:02:36+00:00",
+      "source": "Google News RSS",
+      "title": "Samsung To Add Stablecoin Support to Galaxy Wallet Across 61 Countries - CoinMarketCap"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE4wVHBjRkFmWC1mQWtJb25PVkFXZnJvdlNsUnhlOU1CUHl4M3YwTFFnQ3BjcTdCbWlrV01qMnBwSUpteEpWQXZ3dWlnQTZxSVJVZm5oOFJqMWdTdmk2dTJUclRvVjk4UW5W?oc=5",
+      "published_utc": "2026-12-05T14:35:36+00:00",
+      "source": "Google News RSS",
+      "title": "삼성월렛 스테이블코인 결제 도입 임 - 이투데이"
+    }
+  ],
   "official": {
     "article_confirmed": true,
     "bastion_partner_primary": false,
     "errors": [
       "workday: HTTP Error 429: Too Many Requests",
       "wallet_patent_us: HTTP Error 403: Forbidden",
-      "solana_partner_primary: HTTP Error 403: Forbidden",
       "bastion_partner_primary: HTTP Error 403: Forbidden"
     ],
     "explicit_reversal_confirmed": false,
@@ -17,7 +29,7 @@
     "kbw_executive_primary_confirmed": true,
     "pilot_live_confirmed": false,
     "samsung_support_confirmed": true,
-    "solana_partner_primary": false,
+    "solana_partner_primary": true,
     "sui_partner_primary": true,
     "wallet_patent_family_confirmed": true,
     "wallet_patent_news_confirmed": true,
@@ -32,6 +44,7 @@
     "official_job_scope_now": false,
     "partner_primary_confirmed": true,
     "partner_primary_sources": [
+      "Solana",
       "Sui"
     ],
     "pilot_or_launch": false,
@@ -50,5 +63,5 @@
     "wallet_patent_publication": "US20260212355A1",
     "wallet_patent_publication_date": "2026-07-23"
   },
-  "updated_at_kst": "2026-12-05T22:54:34+09:00"
+  "updated_at_kst": "2026-12-06T06:39:55+09:00"
 }
