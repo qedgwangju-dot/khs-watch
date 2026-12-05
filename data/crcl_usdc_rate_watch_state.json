@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-05T10:24:22+09:00",
+  "updated_at_kst": "2026-12-05T10:49:20+09:00",
   "circle": {
     "date": "2026-12-03",
     "circulation_usd_b": 67.2,
@@ -10,12 +10,12 @@
     }
   },
   "usdxx": {
-    "date": "2026-12-03",
-    "sec_yield_7d": 3.97,
-    "yield_7d": 3.97,
-    "yield_1d": 3.93,
+    "date": "2026-12-04",
+    "sec_yield_7d": 3.94,
+    "yield_7d": 3.94,
+    "yield_1d": null,
     "yield_crosscheck_gap_bp": 0.0,
-    "visible_nav_date": "2026-12-03",
+    "visible_nav_date": "2026-12-04",
     "fund_size_usd_m": 55467.8,
     "fund_size_date": "2026-12-03",
     "source_url": "https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund",
@@ -23,10 +23,10 @@
     "ticker": "USDXX",
     "cusip": "09261A870",
     "_previous_distinct": {
-      "date": "2026-12-02",
+      "date": "2026-12-03",
       "sec_yield_7d": 3.97,
-      "fund_size_usd_m": 56467.8,
-      "fund_size_date": "2026-12-02"
+      "fund_size_usd_m": 55467.8,
+      "fund_size_date": "2026-12-03"
     }
   },
   "sofr": {
@@ -72,13 +72,13 @@
     "daily_pct": -0.49
   },
   "fx": {
-    "rate": 1326.1,
-    "date": "2026-12-03",
-    "requested_date": "2026-12-03",
+    "rate": 1321.0,
+    "date": "2026-12-04",
+    "requested_date": "2026-12-04",
     "source": "한국은행 ECOS 원/미국달러(매매기준율)",
     "source_url": "https://ecos.bok.or.kr/",
     "official": true,
-    "crosscheck": "Yahoo Finance 1,325.58원, 차이 0.04%"
+    "crosscheck": "Yahoo Finance 1,316.39원, 차이 0.35%"
   },
   "crcl_last_alerted_close_date": "2026-12-04",
   "correction_pending": false,
