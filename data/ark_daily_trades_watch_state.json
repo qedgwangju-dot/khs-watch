@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-03",
-  "digest": "1198b26575fdb6ec97a2e393",
+  "last_date": "2026-12-04",
+  "digest": "3820cffd0137b88d655f8738",
   "format_version": 3,
   "sector_history": [
     {
@@ -705,22 +705,34 @@
         "금융기술·디지털자산": 4,
         "바이오·헬스케어": 1
       }
+    },
+    {
+      "date": "2026-12-04",
+      "digest": "3820cffd0137b88d655f8738",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "바이오·헬스케어": 174201.212872
+      },
+      "sell_usd": {
+        "AI·클라우드·기업용 소프트웨어": 8872824.564301,
+        "전자상거래": 3916042.089386
+      },
+      "buy_rows": {
+        "바이오·헬스케어": 1
+      }
     }
   ],
-  "updated_at": "2026-12-04T06:16:47.934827+00:00",
+  "updated_at": "2026-12-05T04:35:49.026377+00:00",
   "last_delivery": {
-    "last_date": "2026-12-03",
-    "digest": "1198b26575fdb6ec97a2e393",
+    "last_date": "2026-12-04",
+    "digest": "3820cffd0137b88d655f8738",
     "message_ids": [
-      175
+      176
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-04T06:16:50.761940+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-04",
-    "digest": "3820cffd0137b88d655f8738",
-    "reserved_at": "2026-12-05T04:35:49.867258+00:00"
+    "confirmed_at": "2026-12-05T04:35:52.359872+00:00"
   }
 }
