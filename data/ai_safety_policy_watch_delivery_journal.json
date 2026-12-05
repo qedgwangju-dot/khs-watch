@@ -52,6 +52,50 @@
       "expected_chunks": 1,
       "id": "47289640416:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-05T09:55:21.973682+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "클라우드보안연합(CSA)",
+          "key": "stage:qsec_migration_alliance:joint_action_20261204",
+          "title": "Cybersecurity Community Calls for Faster Transition to Post-Quantum Cryptography",
+          "url": "https://cloudsecurityalliance.org/accelerating-pqc"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Google Chrome",
+          "key": "stage:qsec_migration_chrome:mtc_policy_1_0_0_20261204",
+          "title": "Chrome Quantum-resistant Root Program Policy Version 1.0.0",
+          "url": "https://googlechrome.github.io/chromerootprogram/cqrp/policy/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Hyperliquid",
+          "key": "stage:qsec_migration_hyperliquid:roadmap_20261204",
+          "title": "Hyperliquid post-quantum signature migration roadmap Q1 2027 proposal",
+          "url": "https://t.me/hyperliquid_announcements/606?embed=1"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "싱가포르 사이버보안청",
+          "key": "stage:qsec_migration_singapore:ad_2026_020_20261204",
+          "title": "Recent Post-Quantum Cryptography Research Findings Emphasise Need to Accelerate Quantum-Safe Migration",
+          "url": "https://www.csa.gov.sg/alerts-and-advisories/advisories/ad-2026-020/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Google Chrome",
+          "key": "stage:qsec_migration_chrome:p256_ca_cutoff_20261203",
+          "title": "Keeping HTTPS Connections Safe in Chrome",
+          "url": "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47506528016:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
