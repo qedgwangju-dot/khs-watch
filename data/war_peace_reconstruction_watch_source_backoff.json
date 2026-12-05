@@ -32,9 +32,9 @@
     "api.gdeltproject.org": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1796428568.8863027,
-      "retry_at_epoch": 1796435773.1064787,
-      "denials": 4
+      "observed_epoch": 1796446181.188888,
+      "retry_at_epoch": 1796453381.188888,
+      "denials": 5
     }
   }
 }
