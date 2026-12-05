@@ -8,6 +8,7 @@ on:
       - ".github/workflows/deep-fission-telegram-watch.yml"
       - "scripts/deep_fission_watch.py"
       - "scripts/deep_fission_watch_v3.py"
+      - "scripts/deep_fission_delivery.py"
   schedule:
     - cron: "12,42 * * * *"
   workflow_dispatch:
@@ -26,7 +27,7 @@ permissions:
 
 concurrency:
   group: deep-fission-telegram-watch
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   watch:
@@ -97,7 +98,9 @@ jobs:
       - name: Validate existing watcher
         if: steps.telegram.outputs.configured == 'true'
         run: |
-          python -m py_compile scripts/deep_fission_watch.py scripts/deep_fission_watch_v3.py
+          python -m py_compile scripts/deep_fission_watch.py scripts/deep_fission_watch_v3.py scripts/deep_fission_delivery.py
+          python scripts/deep_fission_watch.py --mode self-test
+          python scripts/deep_fission_delivery.py --self-test
 
       - name: Check Deep Fission official sources
         if: steps.telegram.outputs.configured == 'true'
@@ -128,121 +131,11 @@ jobs:
           - 동일 사건은 한 번만 알림
           EOF
 
-      - name: Send Telegram messages
+      - name: Send Telegram messages and persist verified Deep Fission state
         if: steps.telegram.outputs.configured == 'true'
         env:
           DEEP_FISSION_TELEGRAM_CHAT_ID: ${{ steps.telegram.outputs.chat_id }}
-        shell: bash
-        run: |
-          python - <<'PY'
-          import datetime as dt
-          import html as html_lib
-          import json, os, pathlib, re, urllib.parse, urllib.request
-          from zoneinfo import ZoneInfo
-
-          token = os.environ['DEEP_FISSION_TELEGRAM_BOT_TOKEN'].strip()
-          chat_id = os.environ['DEEP_FISSION_TELEGRAM_CHAT_ID'].strip()
-          expected = os.environ['EXPECTED_TELEGRAM_BOT_USERNAME'].strip().lstrip('@')
-
-          with urllib.request.urlopen(f'https://api.telegram.org/bot{token}/getMe', timeout=25) as r:
-              identity = json.loads(r.read().decode('utf-8'))
-          actual = str((identity.get('result') or {}).get('username') or '')
-          if not identity.get('ok') or actual.lower() != expected.lower():
-              raise RuntimeError(f'Wrong Telegram bot immediately before send: expected @{expected}, got @{actual or "unknown"}')
-
-          query = urllib.parse.urlencode({'chat_id': chat_id})
-          with urllib.request.urlopen(f'https://api.telegram.org/bot{token}/getChat?{query}', timeout=25) as r:
-              chat = json.loads(r.read().decode('utf-8'))
-          if not chat.get('ok') or str((chat.get('result') or {}).get('id') or '') != chat_id:
-              raise RuntimeError('Telegram chat verification failed immediately before send')
-
-          files = [
-              pathlib.Path('out/deep_fission_connection_test.md'),
-              pathlib.Path('out/deep_fission_alert.md'),
-          ]
-
-          def render_html(text: str) -> str:
-              rendered = []
-              for line in text.splitlines():
-                  m = re.fullmatch(r'\s*(?:-\s*)?(?:링크|원문):\s*(https?://\S+)\s*', line)
-                  if m:
-                      url = html_lib.escape(m.group(1), quote=True)
-                      rendered.append(f'원문: <a href="{url}">[원문 뉴스보기]</a>')
-                  else:
-                      rendered.append(html_lib.escape(line))
-              return '\n'.join(rendered)
-
-          sent = 0
-          message_ids = []
-          for path in files:
-              if not path.exists():
-                  continue
-              text = path.read_text(encoding='utf-8').strip()
-              if not text:
-                  continue
-              chunks = []
-              while len(text) > 3600:
-                  cut = text.rfind('\n\n', 0, 3600)
-                  if cut < 1000:
-                      cut = 3600
-                  chunks.append(text[:cut].strip())
-                  text = text[cut:].strip()
-              if text:
-                  chunks.append(text)
-              for chunk in chunks:
-                  payload = urllib.parse.urlencode({
-                      'chat_id': chat_id,
-                      'text': render_html(chunk),
-                      'parse_mode': 'HTML',
-                      'disable_web_page_preview': 'true',
-                  }).encode('utf-8')
-                  req = urllib.request.Request(
-                      f'https://api.telegram.org/bot{token}/sendMessage',
-                      data=payload,
-                      method='POST',
-                  )
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      result = json.loads(r.read().decode('utf-8'))
-                  if not result.get('ok'):
-                      raise RuntimeError(result)
-                  sent += 1
-                  message_ids.append((result.get('result') or {}).get('message_id'))
-
-          if sent:
-              pathlib.Path('out/deep_fission_telegram_confirmed.json').write_text(
-                  json.dumps({
-                      'status': 'confirmed',
-                      'bot_username': actual,
-                      'message_ids': message_ids,
-                      'confirmed_at_kst': dt.datetime.now(ZoneInfo('Asia/Seoul')).isoformat(timespec='seconds'),
-                  }, ensure_ascii=False, indent=2) + '\n',
-                  encoding='utf-8',
-              )
-          print(f'deep_fission_telegram_messages_sent={sent} bot=@{actual}')
-          PY
-
-      - name: Persist state only after confirmed Telegram delivery
-        if: steps.telegram.outputs.configured == 'true' && success() && hashFiles('out/deep_fission_watch_state_pending.json') != '' && hashFiles('out/deep_fission_telegram_confirmed.json') != ''
-        run: cp out/deep_fission_watch_state_pending.json data/deep_fission_watch_state.json
-
-      - name: Commit watch state
-        if: steps.telegram.outputs.configured == 'true' && success() && hashFiles('out/deep_fission_telegram_confirmed.json') != '' && hashFiles('data/deep_fission_watch_state.json') != ''
-        run: |
-          git config user.name "deep-fission-watch[bot]"
-          git config user.email "deep-fission-watch[bot]@users.noreply.github.com"
-          git add data/deep_fission_watch_state.json
-          git restore --worktree data/deep_fission_watch_v3_state.json || true
-          if git diff --cached --quiet; then
-            echo "Deep Fission watch state unchanged"
-          else
-            git commit -m "Update Deep Fission watch state"
-            for attempt in 1 2 3; do
-              if git pull --rebase origin main && git push; then exit 0; fi
-              git rebase --abort 2>/dev/null || true
-              sleep $((attempt * 3))
-            done
-            exit 1
-          fi
+        run: python scripts/deep_fission_delivery.py
 
       - name: Upload verification artifacts
         if: always()

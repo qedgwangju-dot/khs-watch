@@ -31,14 +31,16 @@ def load_old_state() -> dict:
         return {}
     try:
         return json.loads(OLD_STATE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    except Exception as exc:
+        raise RuntimeError("기존 Deep Fission 상태파일 손상: 초기화하지 않고 실행 보류") from exc
 
 
 def prepare_state() -> None:
     """Carry the semantic v3 state through filenames used by the existing workflow."""
-    v3.STATE.unlink(missing_ok=True)
     state = load_old_state()
+    if OLD_STATE.exists() and state.get("version") != 3:
+        raise RuntimeError("운영 상태 버전 불일치: 초기화 금지")
+    v3.STATE.unlink(missing_ok=True)
     if state.get("version") == 3:
         sent = state.get("sent_event_ids") or []
         state["sent_event_ids"] = [eid for eid in sent if eid not in FALSE_EVENT_IDS]
@@ -113,7 +115,7 @@ REPLACEMENTS = [
     ("borehole integrity", "시추공 건전성"),
     ("borehole", "시추공"),
     ("Parsons PoC", "파슨스 개념검증(PoC)"),
-    ("PoC", "개념검증(PoC)"),
+
     ("Combined License", "통합허가"),
     ("combined license", "통합허가"),
     ("pre-application", "사전 신청 단계"),
@@ -140,6 +142,7 @@ def koreanize(value: str) -> str:
     text = value
     for src, dst in REPLACEMENTS:
         text = text.replace(src, dst)
+    text = re.sub(r"(?<!개념검증\()\bPoC\b", "개념검증(PoC)", text)
     text = re.sub(r"(?<!의향서\()\bLOI\b", "의향서(LOI)", text)
     text = re.sub(r"(?<!전력구매계약\()\bPPA\b", "전력구매계약(PPA)", text)
     text = re.sub(r"\bofftake\b", "오프테이크 계약", text, flags=re.I)
@@ -200,6 +203,11 @@ def format_one_alert(block: str) -> str:
     official_date = fields.get("공식일", "")
     verdict = koreanize(fields.get("판정", "신규 공식 변화 확인"))
     url = fields.get("링크", fields.get("원문", ""))
+    details = koreanize(fields.get("세부 내용", ""))
+    explanation = koreanize(fields.get("쉬운 해석", ""))
+    direction = koreanize(fields.get("방향", ""))
+    market = koreanize(fields.get("시장 영향", ""))
+    second_url = fields.get("보조 링크", "")
 
     parts = [header or f"[Deep Fission 중요 변화 | {v3.kst_now()}]", ""]
     parts += [
@@ -207,11 +215,15 @@ def format_one_alert(block: str) -> str:
         f"• {fact}" if fact else "• 신규 공식 변화 확인",
         f"• 이전 → 현재: {transition}" if transition else "",
         f"• 공식일: {official_date}" if official_date else "",
+        f"• 세부 사실: {details}" if details else "",
+        f"• 쉽게: {explanation}" if explanation else "",
         "",
         "■ 투자 영향",
         f"• 판정: {verdict}",
         f"• 단계: {stage}" if stage else "",
         f"• 바뀐 축: {axes}" if axes else "",
+        f"• 방향: {direction}" if direction else "",
+        f"• 시장·실적 영향: {market}" if market else "",
         "",
         "■ 한국 기업 연결",
         f"• {korea}" if korea else "• 신규 직접계약 확인 필요",
@@ -224,6 +236,7 @@ def format_one_alert(block: str) -> str:
         "",
         f"출처: {source}" if source else "",
         f"원문: {url}" if url else "",
+        f"공시 원문: {second_url}" if second_url else "",
     ]
     return "\n".join(x for x in parts if x != "")
 

@@ -38,6 +38,11 @@ PARSONS_URL = "https://www.deepfission.com/sites/parsons"
 NRC_URL = "https://www.nrc.gov/reactors/new-reactors/advanced/who-were-working-with/pre-application-activities/deep-fission"
 DOE_URL = "https://www.energy.gov/ne/us-department-energy-reactor-pilot-program"
 SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK0001918102.json"
+NRC_SETTLEMENT_RELEASE = "https://www.deepfission.com/newsroom/press-releases/detail/126/deep-fission-settles-nrc-lawsuit-agency-commits-to-60-day-docketing-decision-and-use-of-doe-pilot-results"
+NRC_SETTLEMENT_ACCESSION = "0001104659-26-134628"
+NRC_SETTLEMENT_SEC = "https://www.sec.gov/Archives/edgar/data/1918102/000110465926134628/tm2631267d1_8k.htm"
+NRC_SETTLEMENT_KEY = "nrc-settlement:2026-12-01"
+NSDA_KEY = "nsda-approved:gravity"
 
 UA = os.environ.get(
     "DEEP_FISSION_WATCH_USER_AGENT",
@@ -133,14 +138,97 @@ def load_state() -> dict:
 
 
 def release_date(text: str) -> str:
-    m = re.search(
-        r"Released\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(20\d{2})",
-        text,
-        re.I,
+    # Publication header only; never infer a new event date from old dates in body.
+    month = r"(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+    date = month + r"\.?\s+(\d{1,2}),?\s+(20\d{2})"
+    for pattern in (
+        r"(?:Released|View All Releases|Published)\s*" + date,
+        date + r"\s+\d{1,2}:\d{2}\s*(?:am|pm)\s*(?:EST|EDT|ET|PST|PDT)",
+    ):
+        m = re.search(pattern, text[:5000], re.I)
+        if m:
+            n = next((v for k,v in MONTHS.items() if k[:3] == m.group(1).lower()[:3]), "")
+            if n:
+                try:
+                    return dt.date(int(m.group(3)), int(n), int(m.group(2))).isoformat()
+                except ValueError:
+                    return ""
+    return ""
+
+
+def press_identity(url: str) -> str:
+    m = re.search(r"/press-releases/detail/(\d+)(?:/|$)", url)
+    return "release:" + m.group(1) if m else url.split("?", 1)[0].rstrip("/")
+
+
+def semantic_key(eid: str) -> str:
+    if eid.startswith("nsda-approved:"):
+        return NSDA_KEY
+    if eid.startswith("press:") and not eid.startswith("press:release:"):
+        return "press:" + press_identity(eid[6:])
+    return eid
+
+
+def settlement_press_ok(text: str) -> bool:
+    low = norm(text)
+    return all(x in low for x in (
+        "deep fission", "settlement agreement", "nuclear regulatory commission",
+        "within 60 days", "complete license application", "at least quarterly",
+        "reactor pilot program", "duplicative testing",
+    ))
+
+
+def settlement_sec_ok(text: str) -> bool:
+    low = norm(text)
+    return bool(re.search(r"\bitem\s+8\.01\b", low)) and all(x in low for x in (
+        "deep fission", "december 1, 2026", "last energy", "valar atomics",
+        "settlement agreement", "december 2, 2026", "commitment letter",
+        "not judicially enforceable", "does not assure", "nuclear regulatory commission",
+    ))
+
+
+def sec_original(accession: str, meta: dict) -> tuple[str, str]:
+    url = str(meta.get("url") or "")
+    doc = url.rsplit("/", 1)[-1]
+    if not re.fullmatch(r"\d{10}-\d{2}-\d{6}", accession) or not re.fullmatch(r"[A-Za-z0-9_.-]+\.html?", doc):
+        raise ValueError("SEC 공시 식별번호 또는 문서 확인 실패")
+    if url != f"https://www.sec.gov/Archives/edgar/data/1918102/{accession.replace('-', '')}/{doc}":
+        raise ValueError("SEC 문서 URL과 발행인·공시 식별번호 불일치")
+    mirror = f"https://www.deepfission.com/investors/sec-filings/all-sec-filings/content/{accession}/{doc}"
+    for candidate in (url, mirror):
+        try:
+            body, _ = parse_page(fetch(candidate, timeout=10))
+            low = norm(body)
+            if len(body) < 350 or "deep fission" not in low:
+                continue
+            if meta.get("form") == "8-K" and not re.search(r"\bitem\s+\d\.\d\d\b", low):
+                continue
+            if accession == NRC_SETTLEMENT_ACCESSION and not settlement_sec_ok(body):
+                continue
+            return body, candidate
+        except Exception:
+            continue
+    raise RuntimeError("SEC 원문 및 동일 회사 공시 사본의 조회·내용 검증 실패")
+
+
+def settlement_message(press: str, sec: str, sec_url: str, correction: bool) -> tuple[str, str]:
+    if not settlement_press_ok(press) or not settlement_sec_ok(sec):
+        raise ValueError("NRC 소송 합의 실제 본문 검증 불충분")
+    return NRC_SETTLEMENT_KEY, message(
+        "Deep Fission·Last Energy·Valar Atomics가 12월 1일 NRC와 소송 합의, 12월 2일 Deep Fission에 상업용 인허가 심사 지원 약정서 발급",
+        "NRC 사전협의·소송 불확실성", "소송 합의 및 인허가 심사 지원 약정",
+        "사건 2026-12-01~02 / 회사 발표 12-03(미 동부) / SEC 8-K 12-04",
+        "인허가·소송 합의",
+        "완전한 신청서 실제 제출 → 60일 내 정식 심사 접수 여부 결정 → DOE 예비 안전성 분석서(PDSA) 승인·실증 및 NRC 상업용 인허가",
+        "Deep Fission 공식 발표 및 SEC Item 8.01(기타 중요 사건)", NRC_SETTLEMENT_RELEASE,
+        risk="NRC 약정은 법원 강제집행이 불가능하며 최종 허가·허가 시점을 보장하지 않음. 기술 자료 보완·실증·연료·추가 자금조달 위험 유지",
+        verdict="정정·누락 복구: 기존 두 알림은 동일 사건" if correction else "신규 공식 사실 확인",
+        details="완전한 신청서 접수 후 60일 내 정식 심사 접수 여부 결정, 조건 충족 시 전담 기술심사 인력 및 최소 분기별 회의, DOE 자료가 NRC 기준에 충분하면 중복 시험·모델링·실증 축소. NSDA는 2026년 7월 14일 승인·8월 6일 발표·9월 15일 공개된 과거 사건.",
+        explanation="60일은 최종 건설·운전 허가 기한이 아니라 신청서를 정식 심사할지 결정하는 기한. DOE 실증 승인과 NRC 상업운전 허가는 별개.",
+        direction="조건부 긍정적(규제 위험·시간표), 최종 허가 확보 아님",
+        market="FISN의 인허가 불확실성과 중복 시험 비용이 줄어들 가능성이 있어 상업화 기대에 긍정적. 이번 사건의 확정 신규 매출·이익·수주 없음; 원전주 기대감과 실제 실적을 구분.",
+        second_url=sec_url,
     )
-    if not m:
-        return ""
-    return f"{m.group(3)}-{MONTHS[m.group(1).lower()]}-{int(m.group(2)):02d}"
 
 
 def kst_now() -> str:
@@ -352,20 +440,43 @@ def message(
     url: str,
     korea: str = "두산에너빌리티·수산이앤에스 신규 직접계약은 이번 변화만으로 확인되지 않음",
     risk: str = "기술·규제 진전이 상업계약·매출로 연결되기 전에 일정 지연 또는 추가 자금조달이 발생할 수 있음",
+    *, verdict: str = "신규 공식 변화 확인", details: str = "",
+    direction: str = "", market: str = "", explanation: str = "", second_url: str = "",
 ) -> str:
+    if not direction:
+        if any(x in fact for x in ("취소", "결렬", "지연", "해지", "철회", "감소")):
+            direction = "부정적 가능성; 변경 범위 확인"
+        elif any(x in stage for x in ("인허가", "실증", "공정")) and any(x in fact for x in ("실제", "완료", "도달", "승인")):
+            direction = "조건부 긍정적(검증 단계 진전)"
+        else:
+            direction = "조건·실제 내용 확인 전 방향 판단 보류"
+    if not market:
+        if "인허가" in stage or "실증" in stage or "공정" in stage:
+            market = "규제·기술 위험이 달라질 수 있으나 상업운전 허가·실제 발전·매출 확보와는 별개"
+        elif "자금" in stage:
+            market = "현금 확보와 주식 희석·이자 비용을 구분; 본업 매출 증가로 단정 금지"
+        elif "계약" in stage:
+            market = "구속력·구매 의무·단가·인도 조건이 확인돼야 실제 매출·이익으로 연결"
+        else:
+            market = "실제 변경 범위 확인 전 주가·실적 방향 단정 금지"
     return (
         f"[Deep Fission 중요 변화 | {kst_now()}]\n"
-        f"- 판정: 신규 공식 변화 확인\n"
+        f"- 판정: {verdict}\n"
         f"- 새 사실: {fact}\n"
         f"- 이전 → 현재: {previous} → {current}\n"
         f"- 공식일: {official_date or '공식 원문 날짜 미표시'}\n"
         f"- 단계: {stage}\n"
         f"- 바뀐 축: {axes_for(stage)}\n"
+        f"- 세부 내용: {details}\n"
+        f"- 쉬운 해석: {explanation}\n"
+        f"- 방향: {direction}\n"
+        f"- 시장 영향: {market}\n"
         f"- 한국 기업 연결: {korea}\n"
         f"- 실패 경로: {risk}\n"
         f"- 다음 확인: {next_check}\n"
         f"- 출처: {source}\n"
-        f"- 링크: {url}"
+        f"- 링크: {url}\n"
+        f"- 보조 링크: {second_url}"
     )
 
 
@@ -374,11 +485,18 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
     d = release_date(text)
     out: list[tuple[str, str]] = []
 
+    title_low = norm(title)
+    # Known NRC settlement uses the joint press/SEC gate, not a stale body mention.
+    if press_identity(url) == "release:126":
+        return out
     if (
-        "nuclear safety design agreement" in low
-        and ("approves" in norm(title) or re.search(r"doe.{0,100}has approved.{0,180}(?:nuclear safety design agreement|nsda)", low))
+        "nuclear safety design agreement" in title_low
+        and re.search(r"(?:department of energy|doe)\s+(?:has\s+)?approv(?:es|ed)\s+", title_low)
+        and not any(x in title_low for x in ("publishes", "settles", "previously", "already"))
+        and "nuclear safety design agreement" in low
+        and re.search(r"(?:department of energy|doe).{0,100}(?:has approved|approved).{0,150}(?:nuclear safety design agreement|nsda)", low)
     ):
-        eid = f"nsda-approved:{d or url}"
+        eid = NSDA_KEY
         out.append((eid, message(
             "DOE가 Gravity Reactor의 Nuclear Safety Design Agreement(NSDA)를 승인",
             "NSDA 검토/조건부 단계", "NSDA 승인·후속 DOE authorization 단계",
@@ -388,7 +506,7 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
         )))
         return out
 
-    if re.search(r"prototype reactor canister.{0,80}(?:arrives|arrived|delivered)", low):
+    if re.search(r"prototype reactor canister.{0,80}(?:arrives|arrived|delivered)", title_low) and re.search(r"prototype reactor canister.{0,80}(?:arrives|arrived|delivered)", low):
         eid = f"prototype-canister-on-site:{d or url}"
         out.append((eid, message(
             "prototype reactor canister의 제작·시험·Parsons 현장 도착이 공식 확인",
@@ -399,7 +517,7 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
         )))
         return out
 
-    if "customer pipeline" in low and ("18.5" in low or "gigawatt" in low):
+    if "customer pipeline" in title_low and ("18.5" in low or "gigawatt" in low):
         eid = f"customer-pipeline:{d or url}"
         binding = "non-binding" not in low
         out.append((eid, message(
@@ -412,7 +530,7 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
         )))
         return out
 
-    if "urenco" in low and re.search(r"(?:signs|signed|agreement|fuel deal)", low):
+    if "urenco" in title_low and re.search(r"(?:signs|signed|agreement|fuel deal)", title_low) and "urenco" in low:
         eid = f"urenco-fuel:{d or url}"
         out.append((eid, message(
             "Urenco USA와 핵연료 공급 관련 공식 계약/합의가 발표됨",
@@ -423,7 +541,7 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
         )))
         return out
 
-    if re.search(r"(?:began|started|commenced|spudded).{0,160}(?:2,500|2500|proof of concept|commercial-scale borehole)", low):
+    if any(x in title_low for x in ("drilling", "borehole")) and re.search(r"(?:began|started|commenced|spudded).{0,160}(?:2,500|2500|proof of concept|commercial-scale borehole)", low):
         eid = f"poc-drilling-started:{d or url}"
         out.append((eid, message(
             "약 2,500ft PoC borehole 시추가 실제 착수",
@@ -434,7 +552,7 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
         )))
         return out
 
-    if _explicit_deep_fission_line(text, r"(?:reached|achieved|successfully achieved)\s+(?:first\s+)?criticality"):
+    if "criticality" in title_low and _explicit_deep_fission_line(text, r"(?:reached|achieved|successfully achieved)\s+(?:first\s+)?criticality"):
         eid = f"deep-fission-criticality:{d or url}"
         out.append((eid, message(
             "Deep Fission 원자로의 실제 임계 도달이 공식 발표됨",
@@ -486,25 +604,106 @@ def sec_recent() -> dict[str, dict[str, str]]:
     return out
 
 
+SEC_ITEM_RULES = {
+    "1.01": ("중요 계약 체결", "고객·계약", r"\b(?:entered into|executed|signed)\b", "조건부 긍정 또는 비용 부담: 계약 구속력·대가·구매 의무 확인"),
+    "1.02": ("중요 계약 종료", "고객·계약", r"\b(?:terminated|termination|expired)\b", "부정적 가능성: 계약 상실·대체 계약·위약금 확인"),
+    "2.01": ("자산 인수·매각 완료", "계약·자금조달", r"\b(?:completed|closed|consummated)\b", "양방향: 거래 대가·현금·사업 영향 확인"),
+    "2.02": ("실적·재무상태 발표", "재무", r"\b(?:results|financial condition|earnings)\b", "실제 재무 수치 비교 전 방향 미확정"),
+    "2.03": ("금융채무 발생", "자금조달", r"\b(?:borrowed|entered into|incurred|issued)\b", "양방향: 자금 확보와 이자·부채 부담"),
+    "2.04": ("채무 조기상환 등 사유 발생", "자금조달", r"\b(?:default|accelerat|trigger)\w*", "부정적 가능성: 유동성·상환 조건 확인"),
+    "2.06": ("손상차손", "재무", r"\bimpairment\b", "부정적: 자산가치 감소; 현금유출 여부 별도 확인"),
+    "3.01": ("상장 유지 요건 관련 통지", "공시", r"\b(?:notice|notified|noncompliance)\b", "부정적 가능성: 상장 요건 및 해소 여부 확인"),
+    "3.02": ("미등록 주식 발행·매각", "자금조달", r"\b(?:issued|sold|issuance|sale)\b", "양방향: 현금 유입과 주식 희석"),
+    "4.01": ("외부 감사인 변경", "공시", r"\b(?:dismissed|resigned|engaged|appointed)\b", "주의: 변경 사유 및 회계 위험 확인"),
+    "4.02": ("재무제표 신뢰 불가 판단", "재무", r"\b(?:no longer be relied upon|should not be relied upon)\b", "부정적: 재무 정정·신뢰성 위험"),
+    "5.01": ("지배권 변경", "공시", r"\b(?:change in control|change of control)\b", "변경 조건별 영향 확인"),
+    "5.02": ("이사·경영진 변경 또는 보상계약", "공시", r"\b(?:appointed|resigned|elected|entered into|retired)\b", "역할·보상·퇴임 사유별 영향 확인"),
+    "5.03": ("정관 변경", "공시", r"\b(?:amended|adopted|amendment)\b", "주주 권리·자본 구조별 영향 확인"),
+    "5.07": ("주주총회 의결 결과", "공시", r"\b(?:approved|votes|voted|elected)\b", "실제 의결 안건·승인 여부별 방향 판단"),
+}
+
+
+def sec_item_sections(text: str) -> dict[str,str]:
+    text = re.split(r"\bCautionary Note Regarding Forward Looking Statements\b|\bForward-Looking Statements\b|\bSIGNATURES?\b", text, 1, flags=re.I)[0]
+    matches = list(re.finditer(r"\bItem\s+([1-9]\.\d{2})\s*[\.:]?", text, re.I))
+    out = {}
+    for i,m in enumerate(matches):
+        body = re.sub(r"\s+", " ", text[m.end():matches[i+1].start() if i+1<len(matches) else len(text)]).strip()
+        if len(body) >= 65 and m.group(1) != "9.01":
+            out[m.group(1)] = body
+    return out
+
+
 def sec_message(accession: str, meta: dict) -> tuple[str, str]:
-    form = meta.get("form", "")
-    date = meta.get("date", "")
-    url = meta.get("url", "")
-    if form in {"10-Q", "10-K"}:
-        stage = "재무·자금조달"
-        next_check = "매출, 현금잔고, 영업현금유출, R&D, going concern, pilot CAPEX"
-    elif form in {"S-1", "S-1/A", "424B4"}:
-        stage = "자금조달"
-        next_check = "발행 주식수·가격·순유입 현금·희석률·자금 사용처"
-    else:
-        stage = "공시"
-        next_check = "8-K Item과 계약·인허가·경영진·자금조달의 실제 변경 내용"
+    form, date = meta.get("form", ""), meta.get("date", "")
+    text, verified_url = sec_original(accession, meta)
+    if accession == NRC_SETTLEMENT_ACCESSION:
+        raise RuntimeError("동일 NRC 합의 사건의 보도자료·공시 통합 판정 필요")
     eid = f"sec:{accession}"
+    if form == "8-K":
+        facts, directions, extra, stages = [], [], [], []
+        for item, section in sec_item_sections(text).items():
+            low = norm(section)
+            rule = SEC_ITEM_RULES.get(item)
+            if item == "8.01":
+                if "settlement agreement" in low and "nuclear regulatory commission" in low and "commitment letter" in low:
+                    rule = ("NRC 소송 합의·인허가 약정", "인허가", r"\b(?:entered into|issued)\b", "조건부 긍정: 규제 불확실성 완화 가능; 최종 허가 미보장")
+                elif "nuclear safety design agreement" in low and "department of energy" in low and re.search(r"\b(?:has approved|approved)\b", low):
+                    # The 2026 approved NSDA is a permanent semantic event.
+                    # A later unrelated filing must not resurrect it.
+                    continue
+            if not rule or not re.search(rule[2], low):
+                continue
+            label, stage, _, direction = rule
+            facts.append(f"Item {item} {label}")
+            stages.append(stage)
+            directions.append(direction)
+            for needle, detail in (
+                ("no minimum purchase obligation", "최소 구매 의무 없음"),
+                ("not judicially enforceable", "약정은 법원 강제집행 불가"),
+                ("non-binding", "비구속 조건 명시"),
+                ("power purchase agreement", "전력구매계약(PPA) 관련"),
+                ("securities purchase agreement", "증권 매매계약 관련"),
+                ("credit agreement", "신용·대출 계약 관련"),
+                ("subject to", "조건부 조항 존재"),
+            ):
+                if needle in low:
+                    extra.append(detail)
+            if item == "5.02":
+                if re.search(r"\b(?:resigned|resignation)\b", low):
+                    extra.append("사임 관련 내용 포함")
+                if re.search(r"\b(?:appointed|appointment)\b", low):
+                    extra.append("선임 관련 내용 포함")
+            if "does not assure" in low and "license" in low:
+                extra.append("최종 허가·시점 보장 없음")
+            for m in re.finditer(r"\b(\d[\d,]*(?:\.\d+)?)\s*(megawatts|gigawatts|MW|GW|shares|days|years)\b", section, re.I):
+                units = {"megawatts":"MW","gigawatts":"GW","mw":"MW","gw":"GW","shares":"주","days":"일","years":"년"}
+                extra.append(f"해당 항목 원문 수치 {m.group(1)}{units[m.group(2).lower()]}")
+        if not facts:
+            raise RuntimeError("8-K 본문 확보; 실제 중요 사건 자동 분류 불충분 — 발송·seen 확정 보류")
+        return eid, message(
+            " / ".join(facts), "직전 공개 내용과 비교 필요", "실제 공시 항목 본문 확인",
+            date, "·".join(dict.fromkeys(stages)), "해당 Item의 당사자·금액·구속력·기존 상태 및 실제 이행 확인",
+            "SEC 원문 또는 동일 회사 공시 사본", verified_url,
+            details="; ".join(dict.fromkeys(extra)) if extra else "공시 항목 본문 확인; 계약금액·세부 수치 자동 검증 전",
+            direction=" / ".join(dict.fromkeys(directions)),
+            market="공시의 실제 사업·재무 조건과 인허가 진전을 구분; 명시되지 않은 매출·수주·주가 효과 추정 금지",
+            explanation="공시 제출 자체가 아니라 본문에서 식별된 사건 유형; 세부 조건 미확인은 그대로 표시",
+        )
+    if form in {"10-Q", "10-K"}:
+        return eid, message(
+            f"{form} 재무제표 및 사업보고서 원문 확인", "직전 보고기간", "새 보고기간 재무·사업 공시",
+            date, "재무·자금조달", "현금·영업현금유출·순손실·연구개발비·추가 자금 필요액 비교",
+            "SEC 재무보고서 원문 또는 동일 회사 공시 사본", verified_url,
+            details="재무·사업 설명 원문 확인; 재무 수치 자동 비교 미확인",
+            direction="실제 재무 수치 비교 전 방향 판단 보류",
+            market="현금 소진·추가 자금조달 및 희석 위험이 핵심; 수치 비교 전 호재·악재 단정 금지",
+        )
     return eid, message(
-        f"SEC Form {form} 신규 제출",
-        "해당 accession 미제출", f"{form} 제출",
-        date, stage, next_check, "U.S. SEC", url,
-        risk="신규 공시의 회계·자금조달 항목은 본업 실증 진전과 분리해 해석해야 함",
+        f"{form} 증권 등록·공모 관련 원문 확인", "직전 등록·공모 조건", "신규 또는 변경 문서 공개",
+        date, "자금조달", "발행 주식수·가격·순유입 현금·희석률·자금 사용처",
+        "SEC 원문 또는 동일 회사 공시 사본", verified_url,
+        direction="양방향·조건 미확정", market="자금 확보 가능성과 기존주주 희석을 분리; 납입·발행 완료 확인 전 확정 자금조달 아님",
     )
 
 
@@ -540,6 +739,25 @@ def self_test() -> None:
         criticality_negation,
         r"(?:reached|achieved|successfully achieved)\s+(?:first\s+)?criticality",
     )
+    press = ("Deep Fission settlement agreement with Nuclear Regulatory Commission "
+             "docketing determination within 60 days of receiving a complete license application "
+             "progress meetings at least quarterly Reactor Pilot Program avoid duplicative testing "
+             "DOE has approved the Company's Nuclear Safety Design Agreement.")
+    sec = ("Item 8.01 Other Events. Deep Fission on December 1, 2026 Last Energy and Valar Atomics "
+           "entered into a Settlement Agreement with Nuclear Regulatory Commission. On December 2, 2026 "
+           "commitment letter. Commitments are not judicially enforceable and does not assure any license.")
+    assert release_date("View All Releases Dec 3, 2026 4:15 pm EST") == "2026-12-03"
+    assert release_date("company signed agreement December 1, 2026") == ""
+    assert settlement_press_ok(press) and settlement_sec_ok(sec)
+    assert classify_press("Deep Fission Settles NRC Lawsuit", press, NRC_SETTLEMENT_RELEASE) == []
+    assert not classify_press("Deep Fission publishes DOE-approved Nuclear Safety Design Agreement", press, "https://www.deepfission.com/newsroom/press-releases/detail/119/x")
+    eid, msg = settlement_message(press, sec, NRC_SETTLEMENT_SEC, True)
+    assert eid == NRC_SETTLEMENT_KEY and "60일" in msg and "강제집행" in msg and "정정" in msg and "시장 영향" in msg
+    assert semantic_key("nsda-approved:https://example.invalid/old") == NSDA_KEY
+    assert press_identity("https://www.deepfission.com/pr-media-kit/press-releases/detail/126/a") == press_identity(NRC_SETTLEMENT_RELEASE)
+    assert not settlement_sec_ok("Item 8.01 old unrelated report")
+    assert sec_item_sections("Item 1.01 Entry into a Material Definitive Agreement. " + "Company entered into a material agreement. " * 3 + "Item 9.01 exhibits").get("1.01")
+    print("deep_fission_event_content_and_dedupe_regression=passed")
     print("deep_fission_v3_self_test=success")
 
 
@@ -569,34 +787,54 @@ def main() -> int:
         "parsons": dict(old.get("parsons") or {}),
         "sent_event_ids": list(old.get("sent_event_ids") or []),
     }
-    sent_ids = set(state["sent_event_ids"])
+    sent_ids = {semantic_key(eid) for eid in state["sent_event_ids"]}
     in_run_ids: set[str] = set()
     events: list[str] = []
     errors: list[str] = []
     fetched = 0
 
     def add_event(eid: str, msg: str):
+        eid = semantic_key(eid)
         if eid in sent_ids or eid in in_run_ids:
             return
         in_run_ids.add(eid)
         events.append(msg)
 
+    settlement_signal = (
+        any(press_identity(url) == "release:126" for url in state["press_urls"])
+        or NRC_SETTLEMENT_ACCESSION in state["sec_filings"]
+        or any("/detail/126/" in eid for eid in state["sent_event_ids"])
+    )
     try:
         raw = fetch(PRESS_URL)
         fetched += 1
         items = press_items(raw)
+        if not items:
+            raise RuntimeError("보도자료 목록에 유효한 발표 링크 없음")
+        known_press = {press_identity(url) for url in state["press_urls"]}
         for url, title in items.items():
-            if url in state["press_urls"]:
+            identity = press_identity(url)
+            if identity == "release:126":
+                settlement_signal = True
+                if NRC_SETTLEMENT_KEY in sent_ids or first_run:
+                    state["press_urls"][url] = title
                 continue
-            state["press_urls"][url] = title
+            if identity in known_press:
+                continue
             if first_run:
+                state["press_urls"][url] = title
+                known_press.add(identity)
                 continue
             try:
                 detail = fetch(url)
                 fetched += 1
                 text, _ = parse_page(detail)
+                if len(text) < 350 or "deep fission" not in norm(text):
+                    raise RuntimeError("보도자료 본문·회사 식별 검증 실패")
                 for eid, msg in classify_press(title, text, url):
                     add_event(eid, msg)
+                state["press_urls"][url] = title
+                known_press.add(identity)
             except Exception as exc:
                 errors.append(f"보도자료 상세 조회 실패 {url}: {exc}")
     except Exception as exc:
@@ -605,16 +843,45 @@ def main() -> int:
     try:
         filings = sec_recent()
         fetched += 1
+        if not filings:
+            raise RuntimeError("SEC 중요 공시 목록 비정상 비어 있음")
         for accession, meta in filings.items():
+            if accession == NRC_SETTLEMENT_ACCESSION:
+                settlement_signal = True
+                if NRC_SETTLEMENT_KEY in sent_ids or first_run:
+                    state["sec_filings"][accession] = meta
+                continue
             if accession in state["sec_filings"]:
                 continue
-            state["sec_filings"][accession] = meta
             if first_run:
+                state["sec_filings"][accession] = meta
                 continue
-            eid, msg = sec_message(accession, meta)
-            add_event(eid, msg)
+            try:
+                eid, msg = sec_message(accession, meta)
+                add_event(eid, msg)
+                state["sec_filings"][accession] = meta
+            except Exception as exc:
+                errors.append(f"SEC 상세 판정 보류 {accession}: {exc}")
     except Exception as exc:
         errors.append(f"SEC 조회 실패: {exc}")
+
+    if settlement_signal and not first_run and NRC_SETTLEMENT_KEY not in sent_ids:
+        try:
+            body, _ = parse_page(fetch(NRC_SETTLEMENT_RELEASE, timeout=10))
+            fetched += 1
+            meta = {"form": "8-K", "date": "2026-12-04", "description": "FORM 8-K", "url": NRC_SETTLEMENT_SEC}
+            sec_body, sec_url = sec_original(NRC_SETTLEMENT_ACCESSION, meta)
+            fetched += 1
+            correction = (any("/detail/126/" in eid for eid in state["sent_event_ids"])
+                          or f"sec:{NRC_SETTLEMENT_ACCESSION}" in state["sent_event_ids"])
+            eid, msg = settlement_message(body, sec_body, sec_url, correction)
+            add_event(eid, msg)
+            state["press_urls"][NRC_SETTLEMENT_RELEASE] = "Deep Fission Settles NRC Lawsuit"
+            state["sec_filings"][NRC_SETTLEMENT_ACCESSION] = meta
+            print("deep_fission_nrc_settlement_verified=true correction=" + str(correction).lower())
+        except Exception as exc:
+            errors.append(f"NRC 소송 합의 원문 대조 보류: {exc}")
+            print("deep_fission_nrc_settlement_held=true")
 
     try:
         raw = fetch(NRC_URL)
@@ -622,6 +889,11 @@ def main() -> int:
         text, _ = parse_page(raw)
         current = extract_nrc_state(text)
         previous = state["nrc"]
+        if "deep fission" not in norm(text) or (current.get("phase") == "unknown" and not current.get("statuses")):
+            raise RuntimeError("NRC 대상 문서·상태 파싱 불가")
+        current["statuses"] = {**(previous.get("statuses") or {}), **current.get("statuses", {})}
+        if current.get("phase") == "unknown" and previous:
+            current["phase"] = previous.get("phase", "unknown")
         if not first_run and previous:
             prev_phase = previous.get("phase")
             cur_phase = current.get("phase")
@@ -654,6 +926,9 @@ def main() -> int:
         text, _ = parse_page(raw)
         current = extract_doe_state(text)
         previous = state["doe"]
+        if not current.get("selected"):
+            raise RuntimeError("DOE 원천에서 Deep Fission 식별 불가")
+        current = {k: bool(v or previous.get(k)) for k, v in current.items()}
         if not first_run and previous:
             for key in ["criticality", "fuel_loading", "full_power"]:
                 if current.get(key) and not previous.get(key):
@@ -679,6 +954,9 @@ def main() -> int:
         text, _ = parse_page(raw)
         current = extract_parsons_state(text)
         previous = state["parsons"]
+        if "parsons" not in norm(text) or "deep fission" not in norm(text):
+            raise RuntimeError("Parsons 프로젝트 원천 식별 실패")
+        current = {k: bool(v or previous.get(k)) for k, v in current.items()}
         if not first_run and previous:
             for key, meta in MILESTONE_META.items():
                 if key not in current:
@@ -696,11 +974,11 @@ def main() -> int:
         events = []
         in_run_ids.clear()
 
-    state["sent_event_ids"] = (state["sent_event_ids"] + sorted(in_run_ids))[-500:]
+    state["sent_event_ids"] = list(dict.fromkeys(state["sent_event_ids"] + sorted(in_run_ids)))
     PENDING.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
 
     if events:
-        ALERT.write_text("\n\n---\n\n".join(events[:8]) + "\n", encoding="utf-8")
+        ALERT.write_text("\n\n---\n\n".join(events) + "\n", encoding="utf-8")
 
     if errors:
         ERRORS.write_text("\n".join(errors) + "\n", encoding="utf-8")
@@ -712,6 +990,7 @@ def main() -> int:
         f"- 신규 알림 수: {len(events)}\n"
         f"- 최초 기준선: {'예' if first_run else '아니오'}\n"
         f"- 오류 수: {len(errors)}\n"
+        f"- 조회 판정: {'부분/전체 조회 실패·미확인' if errors else '정상 조회'}\n"
         "- 판정 방식: raw HTML hash 미사용, 공식 신규 문서/semantic milestone transition만 사용\n",
         encoding="utf-8",
     )
