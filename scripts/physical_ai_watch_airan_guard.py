@@ -8877,6 +8877,10 @@ _nov23_verified.install(base)
 import robot_watch_eugene_lifecycle_20261123 as _eugene_lifecycle
 _eugene_lifecycle.install(base)
 
+# Dec-05 verified delivery aliases, source-specific details and bounded retry.
+import robot_watch_dec05_integrity as _dec05_integrity
+_dec05_integrity.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8887,5 +8891,6 @@ if __name__ == '__main__':
     qty.enrich_quantity_values()
     _finalize_airan_criteria()
     # Only articles still present after all final filters can become delivered.
+    _dec05_integrity.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
 
