@@ -1813,11 +1813,23 @@
       "source": "富途牛牛",
       "published_kst": "2026-11-30T23:01:28+09:00",
       "first_seen_kst": "2026-12-05T12:48:24+09:00"
+    },
+    "01125ef7b3b029bee2b09e0e": {
+      "title": "Sandisk’s CEO Calls Entering NAND “Relatively Impossible.” That’s His Answer to Cracking Spot Prices - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-04T22:13:32+09:00",
+      "first_seen_kst": "2026-12-06T06:06:38+09:00"
+    },
+    "6f26197768a010c73a235f0a": {
+      "title": "Global Top Five NAND Flash Suppliers’ Combined Revenue Rose by 25.2% QoQ in 3Q26; Broad Price Hikes Helped Kioxia Reclaim Third Place, Says TrendForce - TrendForce",
+      "source": "TrendForce",
+      "published_kst": "2026-12-02T16:37:59+09:00",
+      "first_seen_kst": "2026-12-06T06:06:38+09:00"
     }
   },
-  "updated_at_kst": "2026-12-05T21:49:51+09:00",
+  "updated_at_kst": "2026-12-06T06:06:38+09:00",
   "last_scan_count": 42,
-  "last_new_count": 0,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1877,29 +1889,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-05T21:50:09+09:00",
+  "last_successful_delivery_kst": "2026-12-06T06:07:00+09:00",
   "telegram_message_ids": [
-    636,
-    637
+    638,
+    639
   ],
-  "telegram_message_id": 637,
+  "telegram_message_id": 639,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      636,
-      637
+      638,
+      639
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-05T21:50:09+09:00",
-    "alert_signature": "04f295782db0b15a904077661099583dec5f7d6dce41af643061c0056767ede2",
+    "confirmed_at_kst": "2026-12-06T06:07:00+09:00",
+    "alert_signature": "6fa903ff4c7bd16227ecbbf6ee540a42b0b6a4d6acdcc401167138004b760417",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      636,
-      637
+      638,
+      639
     ],
     "photo_count": 2
   },
@@ -2213,7 +2225,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-05",
+      "checked_date": "2026-12-06",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
