@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/ai-safety-policy-watch.yml"
       - "scripts/ai_safety_policy_watch.py"
+      - "scripts/ai_safety_policy_pqc_migration.py"
       - "scripts/ai_safety_policy_delivery.py"
       - "scripts/ai_sif_regulatory_validation.py"
       - "scripts/ai_si_portal_semantic.py"
@@ -149,7 +150,7 @@ jobs:
           fi
 
       - name: Validate watcher
-        run: python -m py_compile scripts/ai_safety_policy_watch.py scripts/ai_safety_policy_delivery.py
+        run: python -m py_compile scripts/ai_safety_policy_watch.py scripts/ai_safety_policy_delivery.py scripts/ai_safety_policy_pqc_migration.py
 
       - name: Verify durable delivery journal without Telegram requests
         if: github.event_name == 'push'
@@ -1890,6 +1891,70 @@ jobs:
           draft={"title":"Bitcoin BIP 361 draft post-quantum cryptography legacy signature sunset","source":"GitHub","publisher_url":"https://github.com/","url":"https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki","published_at":"2026-12-04T01:50:00+00:00"}
           assert not material(normalize(draft))
           print("ai_policy_finance_pqc_regression=PASS")
+          PY
+
+      - name: Verify PQC alliance browser and blockchain milestone recovery
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from unittest.mock import patch
+          from scripts import ai_safety_policy_pqc_migration as m
+          from scripts.ai_safety_policy_watch import (
+              normalize,material,tracked_policy_event_key,cluster_events,
+              select_policy_alert_events,build_alert,MAX_ALERT_EVENTS,
+          )
+          now=dt.datetime(2026,12,5,9,tzinfo=dt.timezone.utc)
+          def fake_fetch(url,timeout=8):
+              doc,src=m.BY_URL[m.loc(url)]
+              return (" ".join(src[3])+" "+" ".join(m.SIGNERS)).encode()
+          errors=[]
+          rows,health=m.collect(now,{},fake_fetch,errors)
+          assert not errors and len(rows)==len(m.DOCS),(errors,health)
+          rows=[normalize(x) for x in rows]
+          assert all(material(x) and x["official"] for x in rows)
+          keys={tracked_policy_event_key(x) for x in rows}
+          assert keys==set(m.BY_KEY)
+          assert len(cluster_events(rows))==len(keys)
+          chosen,deferred,n=select_policy_alert_events(rows)
+          assert len(chosen)==MAX_ALERT_EVENTS and len(deferred)==len(rows)-MAX_ALERT_EVENTS and n==len(rows)-MAX_ALERT_EVENTS
+          for row in rows:
+              assert not material(normalize(dict(row,url="https://fake.example/"+row["url"],publisher_url="https://fake.example/")))
+              assert not material(normalize(dict(row,pqc_migration_body_verified=False)))
+          assert m.collect(now,{k:{} for k in keys},lambda *a,**kw: (_ for _ in ()).throw(AssertionError("replayed acknowledged event")),[])[0]==[]
+          cf=next(x for x in rows if tracked_policy_event_key(x)==m.CHROME_KEY)
+          csa=next(x for x in rows if tracked_policy_event_key(x)==m.CSA_KEY)
+          hyper=next(x for x in rows if tracked_policy_event_key(x)==m.HYPER_KEY)
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="검증된 전환 단계"):
+              _,body=build_alert([[cf],[csa],[hyper]],now)
+          assert "2027/3/15" in body and "secp256r1" in body and "secp256k1" in body
+          assert "46개" in body and "30일" in body and "1분기" in body
+          def fallback(url,timeout=8):
+              if "t.me/" in url:
+                  raise TimeoutError("synthetic blocked channel")
+              return fake_fetch(url,timeout)
+          errors=[]
+          recovered,h=m.collect(now,{k:{} for k in keys if k!=m.HYPER_KEY},fallback,errors)
+          assert len(recovered)==1 and errors and h[m.HYPER_KEY]=="independent_body_retrieved_issuer_unconfirmed"
+          x=normalize(recovered[0])
+          assert material(x) and not x["official"] and tracked_policy_event_key(x)==m.HYPER_KEY
+          csa_doc=m.BY_KEY[m.CSA_KEY]; src=csa_doc[6][0]
+          try:
+              m.verify_body(csa_doc,src," ".join(src[3]).encode())
+          except ValueError:
+              pass
+          else:
+              raise AssertionError("46-signature assertion without proof")
+          future={"title":"Solana post-quantum testnet launched","source":"Solana","url":"https://news.google.com/rss/articles/example","publisher_url":"https://solana.com/","published_at":"2027-01-04T04:00:00+00:00"}
+          mainnet=dict(future,title="Solana post-quantum mainnet activated")
+          assert material(normalize(future)) and not normalize(future)["official"]
+          assert tracked_policy_event_key(future)!=tracked_policy_event_key(mainnet)
+          assert m.stage(dict(future,title="Solana could launch post-quantum mainnet")) is None
+          assert m.stage(dict(future,publisher_url="https://solana.com.fake.example/")) is None
+          assert m.stage(dict(future,title="Solana post-quantum mainnet planned")) is None
+          assert m.stage(dict(future,published_at="2026-02-11T00:00:00+00:00")) is None
+          print("ai_policy_pqc_migration_regression=PASS")
           PY
 
       - name: Run live policy watch

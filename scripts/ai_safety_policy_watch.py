@@ -28,8 +28,10 @@ from zoneinfo import ZoneInfo
 
 try:
     from .ai_safety_policy_delivery import blocked_records, event_record, is_blocked, write_manifest
+    from . import ai_safety_policy_pqc_migration as pqc_migration
 except ImportError:
     from ai_safety_policy_delivery import blocked_records, event_record, is_blocked, write_manifest
+    import ai_safety_policy_pqc_migration as pqc_migration
 
 KST = ZoneInfo("Asia/Seoul")
 UTC = dt.timezone.utc
@@ -2109,6 +2111,7 @@ QSEC_QUERIES.extend([
     '("银行" OR 银行业 OR 은행 OR 금융권) (后量子 OR 抗量子 OR 양자내성암호 OR PQC) (监管 OR 成本 OR 预算 OR 合同 OR 감독 OR 예산 OR 계약 OR 도입)',
     'site:blog.cloudflare.com ("post-quantum" OR PQC) (2027 OR "critical vendors" OR certificates OR deployment)',
 ])
+QSEC_QUERIES.extend(pqc_migration.QUERIES)
 QSEC_KISA_FEEDS = (
     "https://www.kisa.or.kr/rss/401",
     "https://www.kisa.or.kr/rss/402",
@@ -2499,6 +2502,9 @@ def qsec_dec_stage(item: dict) -> tuple[str,str] | None:
         return None
     # Known source path and canonical title retain the same key across
     # republication. Authentication is a separate gate in material().
+    migration_stage=pqc_migration.stage(item)
+    if migration_stage:
+        return migration_stage
     finance_stage=qsec_finance_stage(item)
     if finance_stage:
         return finance_stage
@@ -2680,6 +2686,8 @@ def qsec_dec_reconcile(tracked: dict) -> None:
 
 def qsec_dec_details(stage: tuple[str,str]) -> list[str]:
     key=":".join(stage)
+    if stage[0].startswith(pqc_migration.PREFIX):
+        return pqc_migration.details(key)
     if key==QSEC_BANK_COST_KEY:
         return ["• <b>비용 추정(BCG·FT 12/3 보도)</b>: 정상 전환 120억달러(15조8,040억원) → 가속 전환 250억달러(32조9,250억원), 추가 130억달러(17조1,210억원), 약 108% 증가. 12/4 KB 매매기준율 1,317원/달러로 이 사건 당시 환산. 글로벌 은행 전체 시나리오이며 연간 확정 지출·계약·수주 아님.", "• <b>준비도·감독</b>: EBA 2026년 가을 조사에서 로드맵 운영 8%, 승인 9%, 초안 33%, 구상 45%. ECB의 대형은행 진행상황 요청 서한은 FT 보도상 준비 단계; 실제 발송·신규 법적 시한·예산은 확인 필요. AI 비용절감 상쇄 가능성은 투자자 우려.", "• <b>매출 경로</b>: 암호자산 조사→인증서·키관리·하드웨어·소프트웨어 교체→실증·입찰·검수. 공급사별 계약·실제 집행과 은행 운영비·설비투자를 구분.", f'• <a href="{QSEC_BANK_COST_FT}">FT 원출처</a> · <a href="https://www.eba.europa.eu/publications-and-media/publications/risk-assessment-report-autumn-2026">EBA 공식 조사</a>']
     for doc_key,_,_,_,_,_,detail in QSEC_FINANCE_DOCS:
@@ -2936,6 +2944,9 @@ def qsec_topic(item: dict) -> bool:
 
 def qsec_source(item: dict) -> tuple[bool,bool]:
     """Return authenticated publisher; official direct URL only, not opaque RSS proxy."""
+    migration_stage=pqc_migration.stage(item)
+    if migration_stage:
+        return pqc_migration.source(item,":".join(migration_stage))
     label = str(item.get("source") or "").strip().lower()
     if (label=="anthropic" and item.get("qsec_paper_bundle_verified") and item.get("url")==QSEC_PAPER_URL and item.get("publisher_url")==QSEC_PAPER_URL):
         return True,True
@@ -3146,6 +3157,8 @@ def qsec_timeline(now: dt.datetime, tracked: dict, incomplete: bool) -> dict:
     }
 
 def qsec_label(stage: tuple[str,str]) -> str:
+    if stage[0].startswith(pqc_migration.PREFIX):
+        return pqc_migration.label(":".join(stage))
     k=stage[1]
     labels={QSEC_PAPER_KEY:"11월 30일 이론 논문 4편 공개 확인",QSEC_JOINT_KEY:"8개 기업 공동성명·전환 지원(연구 논문 분류 정정)","qsec_us:government_joint_20261202":"미국 3개 정부기관 공동성명","qsec_us:nsa_nss_advisory_20261202":"NSA 국가안보시스템 전환 가속 권고","qsec_uk:ncsc_assessment_20261201":"영국 NCSC 공식 평가·기존 목표 유지","qsec_au:asd_assessment_20261202":"호주 ASD 공식 평가·전환 가속 권고"}
     if ":".join(stage)==QSEC_BANK_COST_KEY: return "민간 비용 시나리오 추정·확정 지출 아님"
@@ -4023,6 +4036,8 @@ def normalize(item: dict) -> dict:
         if family=="qsec_industry": out["entity"]="글로벌 기술기업 8사"
         if family=="qsec_au": out["entity"]="호주 ASD"
         if family=="qsec_uk" and quantum_stage[1] in {"ncsc_assessment_20261201","ncsc_urgent_advice_20261202"}: out["entity"]="영국 NCSC"
+        if family.startswith(pqc_migration.PREFIX):
+            out["entity"]=pqc_migration.entity(":".join(quantum_stage),item)
         if family.startswith("qsec_finance_"):
             out["entity"]={"qsec_finance_cost":"글로벌 은행권·BCG","qsec_finance_uk":"영국 금융감독기관","qsec_finance_ch":"스위스 FINMA","qsec_finance_iberia":"스페인·포르투갈 중앙은행"}.get(family,item.get("source") or family)
         out["official"] = qsec_source(item)[1]
@@ -4908,6 +4923,8 @@ def main() -> int:
     raw.extend(qsec_dec_raw)
     finance_raw,finance_health=qsec_finance_items(now,state.get("tracked_policy_event_stages") or {},errors)
     raw.extend(finance_raw)
+    migration_raw,migration_health=pqc_migration.collect(now,state.get("tracked_policy_event_stages") or {},fetch_bytes,errors,MAX_AGE_HOURS)
+    raw.extend(migration_raw)
     raw.extend(cyber_market_reference(now))
     nvd_monthly, nvd_rows = nvd_monthly_collect(now, state.get("nvd_cve_monthly") or {}, errors)
     raw.extend(nvd_rows)
@@ -5276,6 +5293,7 @@ def main() -> int:
             "quantum_research_direct_items":len(qsec_research_direct),
             "quantum_dec_response_sources":qsec_dec_health,
             "quantum_financial_implementation_sources":finance_health,
+            "quantum_pqc_migration_sources":migration_health,
             "raw_items":len(raw),
             "material_items":len(current),
             "new_articles":len(new_items),
