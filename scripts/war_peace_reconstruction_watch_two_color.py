@@ -415,12 +415,61 @@ def _economic_route_reference(stage, row):
                                   r'(?:미사일|드론|공습|공격).{0,8}(?:감행|실시|재개|발생)', title))
 
 
+def _unattributed_aircraft_crash(stage, row):
+    """A verified crash under investigation does not establish an attack."""
+    if not row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    body = html.unescape(str(row.get('description') or '')).lower()
+    aircraft = re.search(r'전투기|군용기|항공기|헬기|\bf\s*[-‐–]?\s*16\b', title)
+    crash = re.search(r'추락|불시착|\bcrash(?:ed|es)?\b', title)
+    unresolved = re.search(
+        r'(?:추락|사고).{0,20}(?:원인|경위).{0,20}(?:조사|미확인|알려지지|밝혀지지)',
+        body[:600])
+    attributed_title = re.search(r'격추|피격|공격|공습|미사일|타격|\b(?:shot down|struck|attacked)\b', title)
+    attributed_body = re.search(
+        r'(?:추락|사고).{0,35}(?:원인|경위).{0,25}(?:격추|피격|공격으로\s*확인)',
+        body[:600])
+    location = re.search(r'이란|\biran\b', title) and re.search(r'호르무즈|\bhormuz\b', body[:600])
+    return bool(location and aircraft and crash and unresolved and not attributed_title and not attributed_body)
+
+
+def _conditional_g20_summit_outlook(stage, row):
+    """Preserve a publisher's uncertain attendance and summit outlook."""
+    if not row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    body = html.unescape(str(row.get('description') or '')).lower()
+    potential_absence = (re.search(r'푸틴', title) and re.search(r'\bg20\b', title)
+                         and re.search(r'안\s*올\s*듯|불참\s*가능성', title))
+    summit = re.search(r'(?:미|美)\s*[·ㆍ/]?\s*(?:중|中)\s*[·ㆍ/]?\s*(?:러|露).{0,20}정상회담\s*불발', title)
+    source_outlook = (re.search(r'불참\s*가능성', body[:600])
+                      and re.search(r'(?:정상회담|3자\s*회담).{0,30}(?:어려울|불투명|전망)', body[:600]))
+    confirmed = re.search(r'(?:불참|취소|불발)(?:이|을|를)?\s*(?:공식\s*)?(?:확정|발표)', title + ' ' + body[:600])
+    return bool(potential_absence and summit and source_outlook and not confirmed)
+
+
+def _g20_bilateral_meeting_outlook(stage, row):
+    """A reported meeting outlook does not establish an actual contact."""
+    if not row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    outlook = (re.search(r'\bg20\b', title) and re.search(r'시진핑', title)
+               and re.search(r'트럼프', title) and re.search(r'회담\s*전망', title))
+    actual = re.search(r'(?:회담|회동).{0,15}(?:열렸|가졌|진행했|개최했|취소|불발)|'
+                       r'(?:공격|공습|미사일|피격|격추)', title)
+    return bool(outlook and not actual)
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if (_unattributed_aircraft_crash(stage, row) or _conditional_g20_summit_outlook(stage, row)
+            or _g20_bilateral_meeting_outlook(stage, row)):
+        return None
     if _economic_route_reference(stage, row):
         return None
     if stage._negotiation_stalling_allegation(title):
@@ -651,6 +700,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         civilian_livelihood = _civilian_farming_livelihood(title)
         estonian_blockade = _conditional_estonian_blockade_reference(stage, row)
         economic_route = _economic_route_reference(stage, row)
+        unexplained_crash = _unattributed_aircraft_crash(stage, row)
+        conditional_g20 = _conditional_g20_summit_outlook(stage, row)
+        g20_meeting_outlook = _g20_bilateral_meeting_outlook(stage, row)
         meeting_observation = stage._north_korea_meeting_possibility_observation(row)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
@@ -661,7 +713,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route
+        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         row['semantic_classification_color'] = row.get('classification_color')
@@ -730,7 +782,17 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             media_debate_reference |= media_debate
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
-            if economic_route:
+            if unexplained_crash:
+                label = '이란·호르무즈 · 항공기 추락·원인 조사 중'
+                block = [line.replace(' · 확전 · ', ' · 추락 원인 조사 중 · ') for line in block]
+            elif conditional_g20:
+                label = '미국·중국·러시아 · 정상회담 전망'
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 불참 가능성·성사 여부 미확인 · ') for line in block]
+                block.insert(2, '원문 본문은 푸틴의 불참 가능성과 3자 회담 성사 여부를 전망으로 설명합니다.')
+            elif g20_meeting_outlook:
+                label = 'G20 대표단·미중 정상회담 전망'
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 회담 전망·성사 미확인 · ') for line in block]
+            elif economic_route:
                 label = '이란 · ECO 정상회의·육로 대안'
                 block = [line.replace(' · 확전 · ', ' · 물류 대안 보도 · ') for line in block]
             elif civilian_livelihood:
