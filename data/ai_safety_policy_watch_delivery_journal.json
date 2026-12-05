@@ -156,6 +156,22 @@
       "expected_chunks": 1,
       "id": "47509690817:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-05T13:41:29.366816+00:00",
+      "events": [
+        {
+          "category": "정책·사업화 변화",
+          "entity": "Google",
+          "key": "fp:ac504488962eec6a3ee32b87",
+          "title": "Google and Mozilla Drop P-256 Encryption After NSA AI Warning - OECD AI Policy Observatory",
+          "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE1fTW1IcTZlbVBWdmJNa255MUt1c0FpQ1h1bUxMN0lJNUNwVE5Bc3JjcEZYQ2VjQ0FLMXVRTkJhWjF0MGh1WmFHejg2Q1pObkxITGs0NGhXYw?oc=5"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47526197889:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
