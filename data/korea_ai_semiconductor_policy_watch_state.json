@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-05T02:33:00+09:00",
+  "last_checked_kst": "2026-12-05T09:19:01+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-05T02:33:00+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-05T09:19:01+09:00",
   "last_successful_delivery_kst": "2026-12-04T17:30:24+09:00",
   "telegram_message_ids": [
     626
@@ -738,6 +738,24 @@
       "category": "조달·선정·협약",
       "first_seen_kst": "2026-12-04T17:30:17+09:00",
       "alerted": true
+    },
+    "9af45965e1fae5ae5e3e16c4": {
+      "title": "온팜, AI 반도체 기반 스마트 양봉 해외 실증…뉴질랜드 세미나 참여 - 세계일보",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9BV2ZLYXk0cE1kQ3k1RFgtU2Izc29QcWtVamFhUUt1MkhUOWloajRMNTVTOVhZMHh5WnlXdXMtOGpHOHBRQU51MXNIOEZ5dVRrbWlDRElFY2s?oc=5",
+      "event_signature": "국산AI반도체산업|해외 실증|해외실증",
+      "stage": 4,
+      "category": "해외 실증",
+      "first_seen_kst": "2026-12-05T09:19:01+09:00",
+      "suppressed_duplicate": "same_title"
+    },
+    "dc71d3689f8d6530ac79f7b8": {
+      "title": "국산 AI반도체 검증·해외진출 지원…전남광주 검증센터 문 열어 - 아시아경제",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1lUmtOUVpReEdJQmw0YmJJNGZTUjktbmZKVmE5d0JHZ2FybTJ0RHlnOFF3YjRpd2hWVHJSb1hMNUZmdVFoMWVRU01oUDZpajF2WVROc3Y4bDNzQW54V1VOaA?oc=5",
+      "event_signature": "국산AI반도체산업|해외진출 지원|일반",
+      "stage": 3,
+      "category": "해외진출 지원",
+      "first_seen_kst": "2026-12-05T09:19:01+09:00",
+      "suppressed_duplicate": "same_event:국산AI반도체산업|해외진출 지원|일반"
     }
   }
 }
