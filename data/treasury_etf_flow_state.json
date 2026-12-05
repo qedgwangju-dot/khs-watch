@@ -894,6 +894,21 @@
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
         "fetched_at_kst": "2026-12-04T13:03:33+09:00",
         "flow_usd": -16220000.0
+      },
+      {
+        "ticker": "SHY",
+        "label": "미 국채 1~3년",
+        "date": "2026-12-04",
+        "nav_date": "2026-12-04",
+        "shares_date": "2026-12-04",
+        "nav": 81.21,
+        "shares": 331700000.0,
+        "sec_yield": 4.62,
+        "nav_change_pct": 0.14,
+        "net_assets": 26938679121.0,
+        "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
+        "fetched_at_kst": "2026-12-05T12:47:23+09:00",
+        "flow_usd": -8121000.0
       }
     ],
     "IEF": [
@@ -1804,6 +1819,21 @@
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
         "fetched_at_kst": "2026-12-04T13:03:33+09:00",
         "flow_usd": 478908000.0
+      },
+      {
+        "ticker": "IEF",
+        "label": "미 국채 7~10년",
+        "date": "2026-12-04",
+        "nav_date": "2026-12-04",
+        "shares_date": "2026-12-04",
+        "nav": 90.83,
+        "shares": 499500000.0,
+        "sec_yield": 4.87,
+        "nav_change_pct": 0.52,
+        "net_assets": 45367806965.0,
+        "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
+        "fetched_at_kst": "2026-12-05T12:47:24+09:00",
+        "flow_usd": -245241000.0
       }
     ],
     "TLT": [
@@ -2714,6 +2744,21 @@
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
         "fetched_at_kst": "2026-12-04T13:03:34+09:00",
         "flow_usd": 1165810000.0
+      },
+      {
+        "ticker": "TLT",
+        "label": "미 국채 20년 이상",
+        "date": "2026-12-04",
+        "nav_date": "2026-12-04",
+        "shares_date": "2026-12-04",
+        "nav": 80.46,
+        "shares": 617900000.0,
+        "sec_yield": 5.39,
+        "nav_change_pct": 0.77,
+        "net_assets": 49718780782.0,
+        "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
+        "fetched_at_kst": "2026-12-05T12:47:24+09:00",
+        "flow_usd": -24138000.0
       }
     ],
     "LQD": [
@@ -3651,6 +3696,23 @@
         "oas_bps": 96.08,
         "oas_date": "2026-12-02",
         "flow_usd": 843862000.0
+      },
+      {
+        "ticker": "LQD",
+        "label": "미 투자등급 회사채",
+        "date": "2026-12-04",
+        "nav_date": "2026-12-04",
+        "shares_date": "2026-12-04",
+        "nav": 103.24,
+        "shares": 330200000.0,
+        "sec_yield": 6.02,
+        "nav_change_pct": 0.32,
+        "net_assets": 34089210236.0,
+        "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
+        "fetched_at_kst": "2026-12-05T12:47:25+09:00",
+        "oas_bps": 94.84,
+        "oas_date": "2026-12-03",
+        "flow_usd": -113564000.0
       }
     ],
     "HYG": [
@@ -4588,6 +4650,23 @@
         "oas_bps": 306.44,
         "oas_date": "2026-12-02",
         "flow_usd": -251460000.0
+      },
+      {
+        "ticker": "HYG",
+        "label": "미 고수익 회사채",
+        "date": "2026-12-04",
+        "nav_date": "2026-12-04",
+        "shares_date": "2026-12-04",
+        "nav": 76.22,
+        "shares": 224700000.0,
+        "sec_yield": 7.54,
+        "nav_change_pct": 0.02,
+        "net_assets": 17125828180.0,
+        "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
+        "fetched_at_kst": "2026-12-05T12:47:26+09:00",
+        "oas_bps": 311.63,
+        "oas_date": "2026-12-03",
+        "flow_usd": 251526000.0
       }
     ]
   },
@@ -4609,12 +4688,12 @@
     "daily_delivery_date_kst": "2026-12-04"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-04",
-    "at_kst": "2026-12-04T06:47:38+09:00",
+    "date_kst": "2026-12-05",
+    "at_kst": "2026-12-05T12:47:27+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      696
+      708
     ],
-    "reason": "workflow_step_failed"
+    "reason": "official_source_date_or_field_validation_withheld"
   }
 }
