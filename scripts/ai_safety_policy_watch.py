@@ -3910,6 +3910,14 @@ def is_patch_the_planet_original(item: dict) -> bool:
 
 
 def material(item: dict) -> bool:
+    # A known migration article must not fall back to generic trusted-source
+    # labels when its URL or verified body is missing. Genuine future phases
+    # are still independently classified by the new publisher/stage gate.
+    migration_stage=pqc_migration.stage(item)
+    migration_title=pqc_migration.clean(item.get("title"))
+    known_migration_title=any(pqc_migration.clean(d[2]) in migration_title for d in pqc_migration.DOCS) or any(phrase in migration_title for _,phrase,_ in pqc_migration.ALIASES)
+    if migration_stage or "pqc_migration_body_verified" in item or known_migration_title:
+        return bool(migration_stage and pqc_migration.source(item,":".join(migration_stage))[0])
     if is_patch_the_planet_original(item):
         return False
     if is_anthropic_mission_launch_baseline(item) or is_reported_si_original(item):
