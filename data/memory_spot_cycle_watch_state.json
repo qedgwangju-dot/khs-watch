@@ -1815,9 +1815,9 @@
       "first_seen_kst": "2026-12-05T12:48:24+09:00"
     }
   },
-  "updated_at_kst": "2026-12-05T12:48:24+09:00",
-  "last_scan_count": 50,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-05T21:49:51+09:00",
+  "last_scan_count": 42,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1877,29 +1877,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-05T12:48:50+09:00",
+  "last_successful_delivery_kst": "2026-12-05T21:50:09+09:00",
   "telegram_message_ids": [
-    634,
-    635
+    636,
+    637
   ],
-  "telegram_message_id": 635,
+  "telegram_message_id": 637,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      634,
-      635
+      636,
+      637
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-05T12:48:50+09:00",
-    "alert_signature": "dd4cb968d73d416796b0285dd56559b09c17d87b02d816797fb10c248843e5cb",
+    "confirmed_at_kst": "2026-12-05T21:50:09+09:00",
+    "alert_signature": "04f295782db0b15a904077661099583dec5f7d6dce41af643061c0056767ede2",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      634,
-      635
+      636,
+      637
     ],
     "photo_count": 2
   },
@@ -2588,33 +2588,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-03:31c1358764038567",
+    "index_event_id": "ornn-ocpi:2026-12-04:ee268012fab9f4ac",
     "index": {
-      "settlement_date": "2026-12-03",
+      "settlement_date": "2026-12-04",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.92,
-          "one_day_pct": -2.0,
-          "seven_day_pct": -8.5,
-          "thirty_day_pct": -17.3
+          "usd_per_gpu_hour": 3.03,
+          "one_day_pct": 3.8,
+          "seven_day_pct": -1.3,
+          "thirty_day_pct": -13.9
         },
         "H200": {
-          "usd_per_gpu_hour": 6.44,
-          "one_day_pct": -3.7,
-          "seven_day_pct": -5.2,
-          "thirty_day_pct": -11.9
+          "usd_per_gpu_hour": 6.07,
+          "one_day_pct": -5.7,
+          "seven_day_pct": -10.5,
+          "thirty_day_pct": -5.0
         },
         "B200": {
-          "usd_per_gpu_hour": 8.77,
-          "one_day_pct": -1.7,
-          "seven_day_pct": -10.3,
-          "thirty_day_pct": -6.8
+          "usd_per_gpu_hour": 8.71,
+          "one_day_pct": -0.7,
+          "seven_day_pct": -9.6,
+          "thirty_day_pct": -7.8
         },
         "B300": {
-          "usd_per_gpu_hour": 10.73,
-          "one_day_pct": -0.3,
-          "seven_day_pct": -1.5,
-          "thirty_day_pct": -13.7
+          "usd_per_gpu_hour": 10.74,
+          "one_day_pct": 0.1,
+          "seven_day_pct": -1.2,
+          "thirty_day_pct": -14.1
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
