@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-05T17:29:07.488917+00:00",
+  "updated_at": "2026-12-05T23:14:52.056920+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1164,9 +1164,12 @@
     "b2ff15d005a60cabe99bc9ce1c6761c00dda3ca396a83d4e7e7c4c6020955cd7",
     "b742424aa34f1649ee525aaf6daa1afc83127aff99b67a689cc86d71bf1f673f",
     "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27",
-    "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8"
+    "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8",
+    "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f"
+  ],
   "groups": [
     "airan",
     "ess_battery",
@@ -1174,16 +1177,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 46330660811,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-11-30T00:44:51.059832+00:00"
-    },
     {
       "run_id": 46378537310,
       "outcome": "sent",
@@ -1589,19 +1582,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-05T17:29:07.488917+00:00"
+    },
+    {
+      "run_id": 47581290555,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f"
+      ],
+      "message_ids": [
+        451
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-05T23:14:52.056920+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47548040608,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-05T17:29:07.488917+00:00"
+    "run_id": 47581290555,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f"
+    ],
+    "message_ids": [
+      451
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-05T23:14:52.056920+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f",
+      "group": "ess_battery",
+      "title": "LG에너지솔루션 폴란드 공장, 에너지저장장치 전환…2029년까지 원통형 생산 계획 - 글로벌이코노믹",
+      "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNSjM2NEJsNDh1NEJMWUVoamY5WmhydWxxcjhyS2lRZTJ4TndsMmZoRDRfbEtHWTB0TjZsckVfcGdORzExYWw5dlNyNzk3am9VX3U5a3B0WnBjWktKOHo0RElfd2lTM1dhNVZfdmc4c2ZhdWhieDV4ckZaT21MWGt3cndxQQ?oc=5",
+      "source": "글로벌이코노믹",
+      "source_url": "https://www.g-enews.com",
+      "published": "2026-12-05T22:11:20+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
