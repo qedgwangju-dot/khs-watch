@@ -140,6 +140,22 @@
       "expected_chunks": 1,
       "id": "47507883631:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-05T10:32:35.855825+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "팔로알토네트웍스",
+          "key": "stage:qsec_migration_paloalto:cryptoanalyze_plan_20261201",
+          "title": "Palo Alto Networks planned CryptoAnalyze service",
+          "url": "https://www.paloaltonetworks.com/blog/2026/12/mythos-moment-coming-for-cryptography/"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47509690817:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
