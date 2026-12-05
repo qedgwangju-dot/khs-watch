@@ -3,12 +3,14 @@
     "chunks": [
       "[Deep Fission 중요 변화 | 2026-12-05 14:51 KST]\n■ 핵심 변화\n• Deep Fission·Last Energy·Valar Atomics가 12월 1일 NRC와 소송 합의, 12월 2일 Deep Fission에 상업용 인허가 심사 지원 약정서 발급\n• 이전 → 현재: NRC 사전협의·소송 불확실성 → 소송 합의 및 인허가 심사 지원 약정\n• 공식일: 사건 2026-12-01~02 / 회사 발표 12-03(미 동부) / SEC 8-K 12-04\n• 세부 사실: 완전한 신청서 접수 후 60일 내 정식 심사 접수 여부 결정, 조건 충족 시 전담 기술심사 인력 및 최소 분기별 회의, DOE 자료가 NRC 기준에 충분하면 중복 시험·모델링·실증 축소. NSDA는 2026년 7월 14일 승인·8월 6일 발표·9월 15일 공개된 과거 사건.\n• 쉽게: 60일은 최종 건설·운전 허가 기한이 아니라 신청서를 정식 심사할지 결정하는 기한. DOE 실증 승인과 NRC 상업운전 허가는 별개.\n■ 투자 영향\n• 판정: 정정·누락 복구: 기존 두 알림은 동일 사건\n• 단계: 인허가·소송 합의\n• 바뀐 축: 할인율, 시간표\n• 방향: 조건부 긍정적(규제 위험·시간표), 최종 허가 확보 아님\n• 시장·실적 영향: FISN의 인허가 불확실성과 중복 시험 비용이 줄어들 가능성이 있어 상업화 기대에 긍정적. 이번 사건의 확정 신규 매출·이익·수주 없음; 원전주 기대감과 실제 실적을 구분.\n■ 한국 기업 연결\n• 두산에너빌리티·수산이앤에스 신규 직접계약은 이번 변화만으로 확인되지 않음\n■ 실패 경로\n• NRC 약정은 법원 강제집행이 불가능하며 최종 허가·허가 시점을 보장하지 않음. 기술 자료 보완·실증·연료·추가 자금조달 위험 유지\n■ 다음 확인\n• 완전한 신청서 실제 제출 → 60일 내 정식 심사 접수 여부 결정 → DOE 예비 안전성 분석서(PDSA) 승인·실증 및 NRC 상업용 인허가\n출처: Deep Fission 공식 발표 및 SEC Item 8.01(기타 중요 사건)\n원문: <a href=\"https://www.deepfission.com/newsroom/press-releases/detail/126/deep-fission-settles-nrc-lawsuit-agency-commits-to-60-day-docketing-decision-and-use-of-doe-pilot-results\">원문 보기</a>\n공시 원문: <a href=\"https://www.sec.gov/Archives/edgar/data/1918102/000110465926134628/tm2631267d1_8k.htm\">원문 보기</a>"
     ],
-    "confirmed": [],
+    "confirmed": [
+      390
+    ],
     "created_at": "2026-12-05T05:51:49.113466+00:00",
     "event_ids": [
       "nrc-settlement:2026-12-01"
     ],
-    "inflight": 0,
+    "inflight": null,
     "key": "97d4d2246bba9a6bbf80901be1a317a1372a7453ee4a443ddf290c3ecffa8d05",
     "pending_state": {
       "doe": {
