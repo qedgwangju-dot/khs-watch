@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-05T17:00:37+09:00",
+  "updated_at_kst": "2026-12-05T17:15:39+09:00",
   "circle": {
     "date": "2026-12-03",
     "circulation_usd_b": 67.2,
@@ -83,7 +83,6 @@
   "crcl_last_alerted_close_date": "2026-12-04",
   "correction_pending": false,
   "errors": [
-    "treasury: Treasury curve table could not be parsed",
-    "crcl: HTTP Error 500: Internal Server Error"
+    "treasury: Treasury curve table could not be parsed"
   ]
 }
