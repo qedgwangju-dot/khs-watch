@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-05T04:05:14+09:00",
-  "last_scan_count": 21,
+  "updated_at_kst": "2026-12-05T10:49:26+09:00",
+  "last_scan_count": 24,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,21 +132,27 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 3,
+  "last_held_count": 0,
   "seen_fingerprints": [
     "092be2866c450395e97131af",
     "09ae15a4141564d7e77fe561",
+    "0bb19ba7a5a384ed9636fd40",
     "0ca01a219f648e5263ef4714",
     "0d663df29e83195c102df2a8",
     "0dc994cc42aaf27654d7dabc",
     "0e41d9efb2a1144a4c83a859",
     "0ed7831cd277a62c817ea6a9",
     "15f2cedda6d3dafd6ffe0b65",
+    "16c368278ecdd7da83d01e8c",
+    "18d81c40a98cecfc75a58ec6",
     "1a3e5915b65cf2f57776be9e",
     "1b35cc1527b35d85bfb16c74",
     "1cddcc712dc043d0fc9895cd",
+    "1da0b5268ae123a7f7e162fe",
     "1e2695207405e814a7255b60",
     "1fde2126384cdbfef209e26c",
+    "23a8fa0d901655f184733b80",
+    "251c1accc253a9f376cb0dc9",
     "29a0ad5be1d0bdb75add8470",
     "2ae1e9765b7f711072162d1c",
     "2b04eb17a0ebb0a08a2d3235",
@@ -165,14 +171,19 @@
     "37606eb63e0f12b1e4d22eca",
     "3898ddc3349f7aa8502740b4",
     "38f540c814822258159b1b90",
+    "3a4ceb019cb645588007241f",
     "3c256fe8dff8e167b043d264",
     "3e48f7c818db5e2997c216e9",
     "3feaf19f4178230271f0cbc0",
     "411f18a3ea390194f1527e53",
+    "47bb53f293a89014900d323c",
     "47dbd1ba8dd5c3df6d41d0b9",
     "49585eaa466a7d653417eba2",
     "4bf5ca84266869ee8042b455",
     "4e45cbd21e7fd6755e4b41a7",
+    "4e655efd455f4d820ec782a2",
+    "4f7a6f955c64b32203f030a6",
+    "50043d97b283702ffdb107af",
     "51e0a57c2a721f4c77c22710",
     "54b6b1272069c443515550b7",
     "54bea3d4ab4510e9d52b3b53",
@@ -186,6 +197,7 @@
     "6505e916cff2e242565142bc",
     "6628e8d2a08bb676c2a08314",
     "6892323c270b7217b0521dc1",
+    "6be513b0266b35ee6d01cf2f",
     "6c59517c78954937ad7fb5b1",
     "6cb3f9fee458cbd5414c2744",
     "6d319ecb56e1812ffb012ec4",
@@ -197,6 +209,7 @@
     "744b1db44fda2b073d1c2eed",
     "76bed2e41196356720195d24",
     "781240f795d70b6a2663b3fd",
+    "7bf255c452626dcc2ffa0b94",
     "7d3d5dcee9333472f39dd382",
     "7d9cdf4127223d8746cd60f7",
     "7e449929c571318bb53c56ec",
@@ -206,6 +219,7 @@
     "8d939bc47244d5b36157bde5",
     "8e83ced6f5ddad839f021a48",
     "9089852f34b6c1eee192c70a",
+    "91ec8af9802f35b79122dabd",
     "928e5521196664bfaa5b475c",
     "968cc76839be034f49acadc9",
     "976b7c6ed8c26f2a561765ac",
@@ -219,6 +233,7 @@
     "a5c6512b8705aa4e7464c59a",
     "a927f029dff3f48035b9afd5",
     "ab4bbf5bf49f2f1ddd6aba5b",
+    "aec800c98bf6a9ccc3aeb87c",
     "b143449cefc5c9d01e8e5870",
     "b2a5bae5717ea206d0c54277",
     "b348ad50bec5d2084e520a59",
@@ -242,6 +257,7 @@
     "d60dfe850a361eaa2e1fd5cf",
     "daf484a459ed0ed0982126b2",
     "dbeb382b608f0a9a895dd383",
+    "dd838e6a09a9705cd344907a",
     "dee9e8ad81b8e6a00ff5c084",
     "e1d440cfbe88d3ed7f2505b8",
     "e20d1983148d65cf2c85ade6",
@@ -252,10 +268,12 @@
     "eda93a175f1da1886b2c5ae8",
     "ede3b0fedd83163d4bff4e78",
     "ef0347fedd892f8507e3e383",
+    "ef6b265b2a415223d28451ae",
     "f0a97311dc41ab73008f930b",
     "f2fefec91a3da1f1885a7a2a",
     "f3274f98949ddbb5ad284b00",
     "f483bf922111c79dea9f55b1",
+    "f49e6bd9e8d9c6f15618f85f",
     "f792e4136dd91501d4c9c536",
     "f80d4c35e2ea42bd7edb429d",
     "f85f3c97ab7f757538e1c965",
@@ -269,26 +287,7 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [
-    {
-      "event_key": "taiwan|diversification|TSMC|2nm,3nm,arizona",
-      "source": "Crypto Briefing",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-05T03:54:05+09:00"
-    },
-    {
-      "event_key": "taiwan|diversification|ASE,TSMC|arizona",
-      "source": "Crypto Briefing",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-05T03:52:55+09:00"
-    },
-    {
-      "event_key": "korea|capacity|SK hynix|core",
-      "source": "Kotak Neo",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-04T19:59:08+09:00"
-    }
-  ],
+  "last_held": [],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
