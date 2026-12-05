@@ -2,7 +2,7 @@
   "initialized": true,
   "last_collection": {
     "all_sources_verified": false,
-    "deferred_events": 1,
+    "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
       "양자 암호분석 12월 공식문서 qsec_us:nsa_nss_advisory_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
@@ -17,9 +17,9 @@
     "google_news_queries_requested": 155,
     "google_news_queries_succeeded": 155,
     "google_news_rate_limit_429": 1,
-    "material_items": 49,
-    "new_articles": 6,
-    "new_events": 5,
+    "material_items": 44,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -49,16 +49,16 @@
     "quantum_kisa_items": 1,
     "quantum_pqc_migration_sources": {
       "qsec_migration_alliance:joint_action_20261204": "previous_delivery_record",
-      "qsec_migration_bnb:bep713_roadmap_20261203": "document_retrieved",
+      "qsec_migration_bnb:bep713_roadmap_20261203": "previous_delivery_record",
       "qsec_migration_chrome:mtc_policy_1_0_0_20261204": "previous_delivery_record",
       "qsec_migration_chrome:p256_ca_cutoff_20261203": "previous_delivery_record",
       "qsec_migration_hyperliquid:roadmap_20261204": "previous_delivery_record",
-      "qsec_migration_letsencrypt:mtc_target_20261203": "document_retrieved",
-      "qsec_migration_mozilla:tls_52pct_20261203": "document_retrieved",
-      "qsec_migration_nist:deprecation_announced_20261203": "document_retrieved",
+      "qsec_migration_letsencrypt:mtc_target_20261203": "previous_delivery_record",
+      "qsec_migration_mozilla:tls_52pct_20261203": "previous_delivery_record",
+      "qsec_migration_nist:deprecation_announced_20261203": "previous_delivery_record",
       "qsec_migration_okta:taskforce_accelerated_20261203": "source_access_limited",
       "qsec_migration_paloalto:cryptoanalyze_plan_20261201": "document_retrieved",
-      "qsec_migration_polygon:devnet_live_20261203": "document_retrieved",
+      "qsec_migration_polygon:devnet_live_20261203": "previous_delivery_record",
       "qsec_migration_singapore:ad_2026_020_20261204": "previous_delivery_record",
       "qsec_migration_solana:asset_consensus_targets_20261203": "source_access_limited"
     },
@@ -68,7 +68,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 704,
+    "raw_items": 703,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -193,11 +193,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-05T10:09:29.165602+00:00",
+    "updated_at": "2026-12-05T10:30:27.857843+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-05T19:09:29+09:00",
+    "as_of_kst": "2026-12-05T19:30:27+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1183,6 +1183,15 @@
       "title": "Eight technology companies joint statement on transition to post-quantum cryptography",
       "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
     },
+    "c8d60d0bc97611b2a64ba18e": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "팔로알토네트웍스",
+      "first_seen_at": "2026-12-05T10:30:27.857843+00:00",
+      "published_at": "2026-12-01T00:00:00+00:00",
+      "source": "Palo Alto Networks",
+      "title": "Palo Alto Networks planned CryptoAnalyze service",
+      "url": "https://www.paloaltonetworks.com/blog/2026/12/mythos-moment-coming-for-cryptography/"
+    },
     "cba3d526d701b9af5caca15f": {
       "category": "SGA솔루션즈 PHP 가상패치 사업화 단계",
       "entity": "SGA솔루션즈",
@@ -1888,6 +1897,12 @@
       "source_url": "https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security",
       "status": "issuer_official"
     },
+    "qsec_migration_paloalto:cryptoanalyze_plan_20261201": {
+      "first_seen_at": "2026-12-05T10:30:27.857843+00:00",
+      "source": "Palo Alto Networks",
+      "source_url": "https://www.paloaltonetworks.com/blog/2026/12/mythos-moment-coming-for-cryptography/",
+      "status": "issuer_official"
+    },
     "qsec_migration_polygon:devnet_live_20261203": {
       "first_seen_at": "2026-12-05T10:09:29.165602+00:00",
       "source": "Polygon",
@@ -1955,11 +1970,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-05T19:09:29+09:00",
+  "updated_at_kst": "2026-12-05T19:30:27+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-05T10:11:11.945877+00:00",
+    "last_success_at": "2026-12-05T10:32:35.676273+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
