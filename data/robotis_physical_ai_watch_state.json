@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-05T07:36:08.046019+00:00",
+  "updated_at": "2026-12-05T08:19:19.427062+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1166,10 +1166,7 @@
     "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27",
     "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8"
   ],
-  "last_selected": [
-    "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27",
-    "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8"
-  ],
+  "last_selected": [],
   "groups": [
     "airan",
     "ess_battery",
@@ -1177,16 +1174,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 46247135064,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-11-29T09:23:50.045425+00:00"
-    },
     {
       "run_id": 46291255633,
       "outcome": "sent",
@@ -1610,47 +1597,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-05T07:36:08.046019+00:00"
+    },
+    {
+      "run_id": 47498426136,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-05T08:19:19.427062+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47494797241,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8",
-      "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27"
-    ],
-    "message_ids": [
-      450
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-05T07:36:08.046019+00:00"
+    "run_id": 47498426136,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-05T08:19:19.427062+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27",
-      "group": "ess_battery",
-      "title": "삼성SDI 한·미 ESS 수주 확대…국내 입찰 63% 확보 - 자본시장뉴스",
-      "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5mbXlrUnVoSFc1dGpVeEtBTlpHRzFpb0VTQjlOUE1GNUQzQWg1NElwZVp1YkhmUG8wTUZDbWZLb0ZnbGxnUUU1QW9zQlpfVXBwS1F2enE0NU5BbkdSMUVRT0JhWDBzRVU?oc=5",
-      "source": "자본시장뉴스",
-      "source_url": "https://www.jabon.co.kr",
-      "published": "2026-12-05T00:30:00+00:00"
-    },
-    {
-      "key": "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8",
-      "group": "ess_battery",
-      "title": "삼성SDI, 美서 LFP ESS 설루션 'SBB 2.0' 첫 출하…LFP로 소재 다변화 - 뉴스1",
-      "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBlS2M4am95VnpkMG1jck1wTEN3RTNfNDBfQ3Nsb2YyNU1rTWdBcmRzOUFlRkQ5dTRIWmMxZWptQ0RLdXJvRjRNdjdpckVwNVRYRXhIcG03clUyTTIzU2p2bXVLeGw?oc=5",
-      "source": "뉴스1",
-      "source_url": "https://www.news1.kr",
-      "published": "2026-12-03T00:24:24+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
