@@ -43,6 +43,11 @@ NRC_SETTLEMENT_ACCESSION = "0001104659-26-134628"
 NRC_SETTLEMENT_SEC = "https://www.sec.gov/Archives/edgar/data/1918102/000110465926134628/tm2631267d1_8k.htm"
 NRC_SETTLEMENT_KEY = "nrc-settlement:2026-12-01"
 NSDA_KEY = "nsda-approved:gravity"
+GPDA_RELEASE = "https://www.deepfission.com/newsroom/press-releases/detail/125/deep-fission-signs-binding-25-year-master-energy-purchase-agreement-for-planned-commercial-project"
+REGULATORY_CONTEXT = "https://www.deepfission.com/regulatory"
+Q3_2026_REPORT = "https://www.sec.gov/Archives/edgar/data/1918102/000110465926122741/tmb-20260930x10q.htm"
+NSDA_FAQ = "https://www.deepfission.com/faq"
+
 
 UA = os.environ.get(
     "DEEP_FISSION_WATCH_USER_AGENT",
@@ -214,20 +219,73 @@ def sec_original(accession: str, meta: dict) -> tuple[str, str]:
 def settlement_message(press: str, sec: str, sec_url: str, correction: bool) -> tuple[str, str]:
     if not settlement_press_ok(press) or not settlement_sec_ok(sec):
         raise ValueError("NRC 소송 합의 실제 본문 검증 불충분")
+    p, f = norm(press), norm(sec)
+    facts = [
+        "12월 1일 Deep Fission·Last Energy·Valar Atomics가 미국 원자력규제위원회(NRC)와 소송 합의계약 체결.",
+        "12월 2일 NRC가 Deep Fission에 상업용 원자로 인허가 심사 지원 약정서 발급.",
+        "완전한 인허가 신청서를 받은 후 60일 이내 정식 심사 접수 여부 결정.",
+        "적격 신청서 제출 시 전담 기술심사 인력 배정 및 최소 분기 1회 진행회의.",
+        "미국 에너지부(DOE) 실증 결과가 NRC 기준에 충분하면 중복 시험·모델링·실증을 줄일 수 있음.",
+    ]
+    if "early technical feedback" in p and "written application review schedules" in p:
+        facts.append("사전 기술 검토 의견과 서면 신청서 심사 일정을 제공.")
+    if "appropriate exemptions" in p and "risk-informed" in p and "performance-based" in p:
+        facts.append("법률상 허용되고 상호 합의할 때 규제상 예외 및 위험·성능 기반 심사 적용 가능.")
+    if "providing the necessary technical information on time" in p:
+        facts.append("회사 측이 필요한 기술자료를 제때 제출해야 심사 지원 약정이 적용됨.")
+    if "dismiss" in f and "with prejudice" in f:
+        facts.append("해당 소송은 같은 청구를 다시 제기할 수 없는 방식으로 종결하기로 합의.")
+    if "does not extend to other challenges" in f:
+        facts.append("다른 원자로 규칙 제정 및 향후 규제조치에 대한 이의제기까지 포기한 것은 아님.")
+    if "does not constitute an admission" in f:
+        facts.append("NRC가 원고의 주장이나 허가받을 권리를 인정한 합의는 아님.")
+    stage = []
+    if "pre-application audit" in p:
+        stage.append("NRC 상업용 허가: 신청 전 설계자료 감사·검토 진행 중. 이번 약정은 정식 접수·허가 완료가 아님.")
+    if "preliminary documented safety analysis" in p and "august 2026" in p:
+        stage.append("DOE 실증: 2026년 8월 예비 안전성 분석서(PDSA) 제출. 승인 완료로 해석 금지.")
+    stage.append("기존 이력: 안전설계협약(NSDA) 2026년 7월 14일 승인, 8월 6일 발표, 9월 15일 공개. 이번 신규 승인 아님.")
     return NRC_SETTLEMENT_KEY, message(
-        "Deep Fission·Last Energy·Valar Atomics가 12월 1일 NRC와 소송 합의, 12월 2일 Deep Fission에 상업용 인허가 심사 지원 약정서 발급",
-        "NRC 사전협의·소송 불확실성", "소송 합의 및 인허가 심사 지원 약정",
+        "NRC 소송 합의 및 60일 정식 심사 접수 결정 약정",
+        "신청 전 규제협의·소송 불확실성", "소송 합의·심사 지원 절차 구체화",
         "사건 2026-12-01~02 / 회사 발표 12-03(미 동부) / SEC 8-K 12-04",
         "인허가·소송 합의",
-        "완전한 신청서 실제 제출 → 60일 내 정식 심사 접수 여부 결정 → DOE 예비 안전성 분석서(PDSA) 승인·실증 및 NRC 상업용 인허가",
-        "Deep Fission 공식 발표 및 SEC Item 8.01(기타 중요 사건)", NRC_SETTLEMENT_RELEASE,
-        risk="NRC 약정은 법원 강제집행이 불가능하며 최종 허가·허가 시점을 보장하지 않음. 기술 자료 보완·실증·연료·추가 자금조달 위험 유지",
+        "NRC 실제 허가 신청서 제출 여부와 정식 접수 결정, DOE 예비 안전성 분석서 승인 및 실증 진전",
+        "회사 공식 발표 및 SEC Item 8.01(기타 중요 사건)", NRC_SETTLEMENT_RELEASE,
+        risk="약정은 법원 강제집행 불가. 최종 허가·허가일 보장 없음. 안전자료 보완·연료·시추·실증·자금조달 지연 위험 유지.",
         verdict="정정·누락 복구: 기존 두 알림은 동일 사건" if correction else "신규 공식 사실 확인",
-        details="완전한 신청서 접수 후 60일 내 정식 심사 접수 여부 결정, 조건 충족 시 전담 기술심사 인력 및 최소 분기별 회의, DOE 자료가 NRC 기준에 충분하면 중복 시험·모델링·실증 축소. NSDA는 2026년 7월 14일 승인·8월 6일 발표·9월 15일 공개된 과거 사건.",
-        explanation="60일은 최종 건설·운전 허가 기한이 아니라 신청서를 정식 심사할지 결정하는 기한. DOE 실증 승인과 NRC 상업운전 허가는 별개.",
-        direction="조건부 긍정적(규제 위험·시간표), 최종 허가 확보 아님",
-        market="FISN의 인허가 불확실성과 중복 시험 비용이 줄어들 가능성이 있어 상업화 기대에 긍정적. 이번 사건의 확정 신규 매출·이익·수주 없음; 원전주 기대감과 실제 실적을 구분.",
+        direction="조건부 긍정 — 상업화 경로의 규제 위험 완화",
+        explanation="원전 허가가 나온 것이 아니라 심사받는 절차가 구체화됨. 60일은 신청서를 정식 심사할지 결정하는 기간이지 건설·운전 허가 기간이 아님.",
+        market="상업화 확률과 예상 일정의 불확실성 감소 요인. 실제 주가 상승·수주·이익 개선은 보장하지 않음.",
         second_url=sec_url,
+        headline="NRC 소송 합의·60일 접수 결정 약정",
+        facts=facts,
+        stage_points=stage,
+        impact_points=[
+            "기업가치·할인율: 규제 절차가 예측 가능해지면 사업 실패 위험에 붙는 할인 부담이 낮아질 가능성.",
+            "비용·현금: NRC가 DOE 자료를 인정할 때만 중복 시험과 개발비를 절감할 수 있음. 절감액·단축 기간 미공개.",
+            "매출·이익: 이번 합의 자체로 확정되는 신규 매출·수주 없음. 실제 전력 판매는 별도 인허가·실증·건설·전력 공급 후 가능.",
+        ],
+        commercial_points=[
+            "기존 2026년 10월 20일 회사 발표: Great Plains Development Authority(GPDA)와 25년 전력구매 기본계약. 초기 최대 150MW, 2028년 9월 30일 상업운전 목표; 수요가 늘면 2031년 최대 2GW 확대 계획.",
+            "기존 계약은 구속력이 있지만 최소 구매 의무가 없고 규제 승인·운전·입주기업 수요가 조건. 이번 합의는 신규 수주가 아니라 기존 계획의 실행 가능성을 개선하는 요인.",
+            "2026년 11월 4일 공개된 3분기 보고서: 9개월간 매출 없음 및 추가 자본 조달 필요·계속기업 불확실성 공시. 과거 보고 기준이며 신규 실적이 아님.",
+        ],
+        korea_points=[
+            "두산에너빌리티(원전 주요 기자재), 수산이앤에스(계측제어·정비): 이번 합의에서 신규 직접 계약·발주·매출 확인 없음.",
+            "잠재 경로: 원자로 설계 확정·조달 사양 공개 → 공급사 검증·선정 → 개별 발주·납품·검수 → 매출. 기술 적합성이나 독점 공급은 별도 확인 필요.",
+        ],
+        risk_points=[
+            "규제: 약정은 법원 강제집행 불가이며 최종 허가 또는 시점을 보장하지 않음.",
+            "실증: 시추공·설치 회수·안전성·연료 및 실제 운전 검증 지연 가능.",
+            "자금: 추가 자본 조달 실패·주식 희석 시 개발·상업화 일정 지연 가능.",
+        ],
+        next_points=[
+            "NRC 경로: 사전신청 감사 → 완전한 신청서 제출 → 60일 내 정식 접수 여부 결정 → 본심사·최종 상업용 허가. 신청서 제출일·최종 허가일 미확정.",
+            "DOE 경로(병행): PDSA 승인 → 최종 안전성 자료·건설/운전 승인 → 파슨스 실증·연료 장전·임계 및 출력시험.",
+            "매출 경로: 상업 인허가·실증 및 자금조달 → 실제 설비 발주·설치 → 전력 공급·매출. 2028년 9월 목표는 회사 전망.",
+        ],
+        extra_sources=[("기존 전력구매 계약", GPDA_RELEASE), ("3분기 공시", Q3_2026_REPORT), ("규제 단계", REGULATORY_CONTEXT), ("안전설계협약 승인일", NSDA_FAQ)],
     )
 
 
@@ -442,6 +500,11 @@ def message(
     risk: str = "기술·규제 진전이 상업계약·매출로 연결되기 전에 일정 지연 또는 추가 자금조달이 발생할 수 있음",
     *, verdict: str = "신규 공식 변화 확인", details: str = "",
     direction: str = "", market: str = "", explanation: str = "", second_url: str = "",
+    headline: str = "", facts: list[str] | None = None,
+    stage_points: list[str] | None = None, impact_points: list[str] | None = None,
+    commercial_points: list[str] | None = None, korea_points: list[str] | None = None,
+    risk_points: list[str] | None = None, next_points: list[str] | None = None,
+    extra_sources: list[tuple[str, str]] | None = None, source_title: str = "",
 ) -> str:
     if not direction:
         if any(x in fact for x in ("취소", "결렬", "지연", "해지", "철회", "감소")):
@@ -459,6 +522,14 @@ def message(
             market = "구속력·구매 의무·단가·인도 조건이 확인돼야 실제 매출·이익으로 연결"
         else:
             market = "실제 변경 범위 확인 전 주가·실적 방향 단정 금지"
+    structured = {
+        "제목": headline or fact, "확인 사실 목록": facts or [],
+        "현재 단계 목록": stage_points or [], "영향 목록": impact_points or [],
+        "사업 연결 목록": commercial_points or [], "한국 기업 목록": korea_points or [],
+        "위험 목록": risk_points or [], "후속 확인 목록": next_points or [],
+        "추가 근거": extra_sources or [], "원문 제목": source_title,
+    }
+    fields = "".join(f"\n- {key}: {json.dumps(value, ensure_ascii=False)}" for key,value in structured.items() if value)
     return (
         f"[Deep Fission 중요 변화 | {kst_now()}]\n"
         f"- 판정: {verdict}\n"
@@ -477,6 +548,7 @@ def message(
         f"- 출처: {source}\n"
         f"- 링크: {url}\n"
         f"- 보조 링크: {second_url}"
+        + fields
     )
 
 
@@ -489,6 +561,37 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
     # Known NRC settlement uses the joint press/SEC gate, not a stale body mention.
     if press_identity(url) == "release:126":
         return out
+    # Energy-purchase master agreement is a different event from the historic
+    # nonbinding customer pipeline. Do not silently discard "energy purchase".
+    if press_identity(url) == "release:125":
+        if not all(x in low for x in (
+            "great plains development authority", "master energy purchase agreement",
+            "25-year", "150 mw", "2,000 mw", "no minimum purchase obligation",
+            "september 30, 2028",
+        )):
+            raise ValueError("GPDA 전력구매계약 본문 조건 검증 부족")
+        return [(f"press:{url}", message(
+            "GPDA 25년 전력구매 기본계약 체결",
+            "2025년 12월 의향서", "조건부 구속력 있는 기본계약",
+            d, "고객·계약", "실제 입주 고객 수요·허가·발전용량·전력 공급·매출",
+            "Deep Fission 공식 보도자료", url,
+            direction="조건부 긍정 — 고객 사업화 경로 구체화",
+            explanation="발전소를 허가받아 운영할 경우 공급할 기본계약이지 전력 150MW의 의무구매 보장은 아님.",
+            market="향후 판매 경로 확보에 긍정적. 구매 의무·단가·실제 공급량이 없으면 확정 매출을 계산할 수 없음.",
+            facts=[
+                "Great Plains Development Authority(GPDA)와 25년 전력구매 기본계약.",
+                "초기 최대 150MW·2028년 9월 30일 상업운전 목표, 수요 확대 시 2031년 최대 2GW 계획.",
+                "최소 구매 의무 없음. GPDA가 적격 입주기업에 구매 의무를 이전할 수 있음.",
+                "규제 승인·운전·실제 공급·입주기업 수요가 조건이며 전력 단가·확정 구매액은 미공개.",
+            ],
+            impact_points=["판매 통로·장기 사업 기회 확보. 초기 150MW와 최대 2GW는 계획·상한이지 가동량이나 확정 주문량이 아님.",
+                           "확정 매출은 실제 발전량×계약 단가·인도 조건으로 판단; 현재 신규 매출액 산출 불가."],
+            risk_points=["최소 구매 의무 없음: 입주기업 수요 부족 시 발전설비 이용률·현금회수 악화 가능.",
+                         "NRC 허가·실증·추가 금융조달과 공급 인프라 확보가 선행 조건."],
+            next_points=["실제 허가 신청·실증 완료 및 개별 고객 수요·계약 용량 확인.",
+                         "2028년 9월 30일 초기 상업운전 목표·2031년 확대 목표 실제 이행 확인."],
+        ))]
+
     if (
         "nuclear safety design agreement" in title_low
         and re.search(r"(?:department of energy|doe)\s+(?:has\s+)?approv(?:es|ed)\s+", title_low)
@@ -564,7 +667,7 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
         return out
 
     if any(x in norm(title) for x in [
-        "public offering", "financing", "power purchase", "ppa", "contract",
+        "public offering", "financing", "power purchase", "energy purchase", "ppa", "contract",
         "order", "final investment decision", "combined license",
     ]):
         eid = f"press:{url}"
@@ -574,6 +677,9 @@ def classify_press(title: str, text: str, url: str) -> list[tuple[str, str]]:
             d, "자금조달·고객·계약" if "offering" in norm(title) else "고객·계약",
             "금액·구속력·counterparty·실제 매출/현금흐름 연결 여부",
             "Deep Fission 공식 보도자료", url,
+            source_title=title,
+            details="원문 제목과 문서 확인. 금액·상대방·조건·기존 대비 변화의 자동 추출이 충분하지 않아 확인 전 상태로 표시.",
+            verdict="공식 문서 확인·세부 사건 검증 필요",
         )))
     return out
 
@@ -685,8 +791,12 @@ def sec_message(accession: str, meta: dict) -> tuple[str, str]:
             " / ".join(facts), "직전 공개 내용과 비교 필요", "실제 공시 항목 본문 확인",
             date, "·".join(dict.fromkeys(stages)), "해당 Item의 당사자·금액·구속력·기존 상태 및 실제 이행 확인",
             "SEC 원문 또는 동일 회사 공시 사본", verified_url,
-            details="; ".join(dict.fromkeys(extra)) if extra else "공시 항목 본문 확인; 계약금액·세부 수치 자동 검증 전",
+            facts=[*facts, *dict.fromkeys(extra)],
+            details="공시 항목 본문 확인. 미추출된 계약금액·실명·기존 대비 수치는 미확인.",
+            verdict="공시 본문 확인·추출된 사실 기준",
+
             direction=" / ".join(dict.fromkeys(directions)),
+            impact_points=list(dict.fromkeys(directions)),
             market="공시의 실제 사업·재무 조건과 인허가 진전을 구분; 명시되지 않은 매출·수주·주가 효과 추정 금지",
             explanation="공시 제출 자체가 아니라 본문에서 식별된 사건 유형; 세부 조건 미확인은 그대로 표시",
         )
@@ -695,7 +805,8 @@ def sec_message(accession: str, meta: dict) -> tuple[str, str]:
             f"{form} 재무제표 및 사업보고서 원문 확인", "직전 보고기간", "새 보고기간 재무·사업 공시",
             date, "재무·자금조달", "현금·영업현금유출·순손실·연구개발비·추가 자금 필요액 비교",
             "SEC 재무보고서 원문 또는 동일 회사 공시 사본", verified_url,
-            details="재무·사업 설명 원문 확인; 재무 수치 자동 비교 미확인",
+            details="재무·사업 설명 원문 확인; 비교 가능한 수치 자동 검증 전",
+            verdict="공식 재무보고서 확인·수치 분석 미완료",
             direction="실제 재무 수치 비교 전 방향 판단 보류",
             market="현금 소진·추가 자금조달 및 희석 위험이 핵심; 수치 비교 전 호재·악재 단정 금지",
         )
@@ -703,6 +814,7 @@ def sec_message(accession: str, meta: dict) -> tuple[str, str]:
         f"{form} 증권 등록·공모 관련 원문 확인", "직전 등록·공모 조건", "신규 또는 변경 문서 공개",
         date, "자금조달", "발행 주식수·가격·순유입 현금·희석률·자금 사용처",
         "SEC 원문 또는 동일 회사 공시 사본", verified_url,
+        verdict="공식 등록·공모 문서 확인·실제 조건 검증 필요",
         direction="양방향·조건 미확정", market="자금 확보 가능성과 기존주주 희석을 분리; 납입·발행 완료 확인 전 확정 자금조달 아님",
     )
 
@@ -757,6 +869,20 @@ def self_test() -> None:
     assert press_identity("https://www.deepfission.com/pr-media-kit/press-releases/detail/126/a") == press_identity(NRC_SETTLEMENT_RELEASE)
     assert not settlement_sec_ok("Item 8.01 old unrelated report")
     assert sec_item_sections("Item 1.01 Entry into a Material Definitive Agreement. " + "Company entered into a material agreement. " * 3 + "Item 9.01 exhibits").get("1.01")
+    full_press = press + (" The letter provides early technical feedback and written application review schedules, "
+                         "appropriate exemptions and risk-informed, performance-based reviews. "
+                         "Deep Fission providing the necessary technical information on time. "
+                         "Pre-application audit. Preliminary Documented Safety Analysis submitted in August 2026.")
+    full_sec = sec + " The parties agreed to dismiss with prejudice. The release does not extend to other challenges."
+    _, enriched = settlement_message(full_press, full_sec, NRC_SETTLEMENT_SEC, True)
+    for expected in ("서면 신청서", "예비 안전성 분석서(PDSA) 제출", "150MW", "최소 구매 의무", "추가 근거"):
+        assert expected in enriched, expected
+    gpda = ("Deep Fission Signs Binding 25-Year Master Energy Purchase Agreement. Great Plains Development Authority. "
+            "150 MW, 2,000 MW. no minimum purchase obligation. September 30, 2028. "
+            "View All Releases Oct 20, 2026 7:30 am EDT.")
+    gpda_events = classify_press("Deep Fission Signs Binding 25-Year Master Energy Purchase Agreement", gpda, GPDA_RELEASE)
+    assert len(gpda_events) == 1 and "25년" in gpda_events[0][1] and "최소 구매 의무 없음" in gpda_events[0][1]
+    print("deep_fission_structured_event_regression=passed")
     print("deep_fission_event_content_and_dedupe_regression=passed")
     print("deep_fission_v3_self_test=success")
 

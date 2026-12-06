@@ -64,9 +64,14 @@ def persist(paths, message):
 def render_chunks(text):
     chunks, lines, size = [], [], 0
     for line in text.splitlines():
-        m = re.fullmatch(r"\s*(원문|공시 원문|링크):\s*(https?://\S+)", line)
-        rendered = (html.escape(m.group(1))+': <a href="'+html.escape(m.group(2), quote=True)+'">원문 보기</a>'
-                    if m else html.escape(line))
+        m = re.fullmatch(r"\s*(원문|공시 원문|링크|근거\([^()\n]+\)):\s*(https?://\S+)", line)
+        if m:
+            label = html.escape(m.group(1))
+            rendered = label+': <a href="'+html.escape(m.group(2), quote=True)+'">'+label+' 보기</a>'
+        elif line.startswith(("■ ", "[Deep Fission", "판정:")):
+            rendered = "<b>"+html.escape(line)+"</b>"
+        else:
+            rendered = html.escape(line)
         if len(rendered) > 3500:
             raise RuntimeError("Telegram 보고서 단일 행이 길이 한도 초과; 내용 절단 금지")
         if lines and size+len(rendered)+1 > 3500:
@@ -133,6 +138,8 @@ def self_test():
             raise AssertionError("unverified Telegram receipt accepted")
     chunks=render_chunks("■ 핵심 변화\n원문: https://example.org/?a=1&b=2\n공시 원문: https://example.org/sec")
     assert "href=" in chunks[0] and "&amp;" in chunks[0] and "공시 원문" in chunks[0]
+    extra=render_chunks("[Deep Fission(FISN) | 사건]\n판정: 조건부 긍정\n\n■ 핵심\n근거(회사 발표): https://example.org/reference")
+    assert "<b>■ 핵심</b>" in extra[0] and "근거(회사 발표) 보기</a>" in extra[0]
     print("deep_fission_delivery_receipt_regression=passed")
 
 

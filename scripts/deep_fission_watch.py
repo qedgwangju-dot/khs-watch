@@ -182,8 +182,6 @@ def format_one_alert(block: str) -> str:
     header = ""
     for raw in block.splitlines():
         line = raw.strip()
-        if not line:
-            continue
         if line.startswith("[Deep Fission 중요 변화"):
             header = line
             continue
@@ -191,54 +189,120 @@ def format_one_alert(block: str) -> str:
         if m:
             fields[m.group(1).strip()] = m.group(2).strip()
 
-    fact = translate_generic_release_fact(fields.get("새 사실", ""))
-    fact = koreanize(fact)
-    transition = koreanize(fields.get("이전 → 현재", ""))
-    stage = koreanize(fields.get("단계", ""))
-    axes = koreanize(fields.get("바뀐 축", ""))
-    korea = koreanize(fields.get("한국 기업 연결", ""))
-    risk = koreanize(fields.get("실패 경로", ""))
-    next_check = koreanize(fields.get("다음 확인", ""))
-    source = koreanize(fields.get("출처", ""))
-    official_date = fields.get("공식일", "")
-    verdict = koreanize(fields.get("판정", "신규 공식 변화 확인"))
-    url = fields.get("링크", fields.get("원문", ""))
-    details = koreanize(fields.get("세부 내용", ""))
-    explanation = koreanize(fields.get("쉬운 해석", ""))
-    direction = koreanize(fields.get("방향", ""))
-    market = koreanize(fields.get("시장 영향", ""))
-    second_url = fields.get("보조 링크", "")
+    def scalar(key, fallback=""):
+        raw = fields.get(key, "")
+        if not raw:
+            return fallback
+        try:
+            val = json.loads(raw)
+            return koreanize(val) if isinstance(val, str) else fallback
+        except (ValueError, TypeError):
+            return koreanize(raw)
 
-    parts = [header or f"[Deep Fission 중요 변화 | {v3.kst_now()}]", ""]
-    parts += [
-        "■ 핵심 변화",
-        f"• {fact}" if fact else "• 신규 공식 변화 확인",
-        f"• 이전 → 현재: {transition}" if transition else "",
-        f"• 공식일: {official_date}" if official_date else "",
-        f"• 세부 사실: {details}" if details else "",
-        f"• 쉽게: {explanation}" if explanation else "",
-        "",
-        "■ 투자 영향",
-        f"• 판정: {verdict}",
-        f"• 단계: {stage}" if stage else "",
-        f"• 바뀐 축: {axes}" if axes else "",
-        f"• 방향: {direction}" if direction else "",
-        f"• 시장·실적 영향: {market}" if market else "",
-        "",
-        "■ 한국 기업 연결",
-        f"• {korea}" if korea else "• 신규 직접계약 확인 필요",
-        "",
-        "■ 실패 경로",
-        f"• {risk}" if risk else "• 실제 상업계약·매출 연결 지연 가능성 확인 필요",
-        "",
-        "■ 다음 확인",
-        f"• {next_check}" if next_check else "• 후속 공식 자료 확인",
-        "",
-        f"출처: {source}" if source else "",
-        f"원문: {url}" if url else "",
-        f"공시 원문: {second_url}" if second_url else "",
+    def points(key):
+        try:
+            val = json.loads(fields.get(key, "[]"))
+            return [koreanize(x.strip()) for x in val if isinstance(x, str) and x.strip()] if isinstance(val, list) else []
+        except (ValueError, TypeError):
+            return []
+
+    def plain(key):
+        return koreanize(fields.get(key, "").strip())
+
+    fact = koreanize(translate_generic_release_fact(fields.get("새 사실", "")))
+    title = scalar("제목", fact or "중요 변화")
+    # Generic headline must retain identifiable title rather than erase the event.
+    if title.startswith("신규 공식 보도자료 발표:"):
+        title = fact
+    direction = plain("방향") or "세부 조건 확인 전 판단 보류"
+    verdict = plain("판정") or "확인 상태 미표시"
+    stage = plain("단계") or "단계 미확인"
+    transition = plain("이전 → 현재")
+    explanation = plain("쉬운 해석")
+    market = plain("시장 영향")
+    details = plain("세부 내용")
+    facts = points("확인 사실 목록") or ([fact] if fact else [])
+    # Avoid reprinting the same summary as a separate fact.
+    facts = list(dict.fromkeys(facts))
+    stage_items = points("현재 단계 목록")
+    impact_items = points("영향 목록")
+    commercial = points("사업 연결 목록")
+    korea = points("한국 기업 목록") or ([plain("한국 기업 연결")] if plain("한국 기업 연결") else [])
+    risks = points("위험 목록") or ([plain("실패 경로")] if plain("실패 경로") else [])
+    follow = points("후속 확인 목록") or ([plain("다음 확인")] if plain("다음 확인") else [])
+    original_title = scalar("원문 제목")
+
+    def section(label, lines, bullet=True):
+        rows = [x for x in lines if x]
+        if rows:
+            return [label, *[("• " + x) if bullet else x for x in rows]]
+        return []
+
+    blocks = [
+        [
+            f"[Deep Fission(FISN) | {title}]",
+            f"판정: {direction}",
+            f"확인: {verdict} · {stage}",
+            f"조회: {header.removeprefix('[Deep Fission 중요 변화 | ').removesuffix(']') if header else v3.kst_now()}",
+        ],
+        section("■ 한눈에 보기", [
+            ("핵심: " + explanation) if explanation else ("핵심: " + fact if fact else ""),
+            ("기존 → 신규: " + transition) if transition else "",
+        ]),
+        section("■ 새로 확인된 사실", [
+            *facts,
+            details if details and details not in facts else "",
+            ("원문 제목(식별용): " + original_title) if original_title else "",
+        ]),
+        section("■ 현재 사업·인허가 단계", stage_items or [stage]),
+        section("■ 시장·실적 영향", [
+            *impact_items,
+            market,
+            ("바뀐 축: " + plain("바뀐 축")) if plain("바뀐 축") else "",
+        ]),
+        section("■ 실제 매출 연결·기존 사업", commercial),
+        section("■ 한국 기업 연결", korea),
+        section("■ 위험·아직 확정되지 않은 것", risks),
+        section("■ 다음 확인·시간표", follow),
     ]
-    return "\n".join(x for x in parts if x != "")
+    sources = [
+        ("발표·공시일: " + fields["공식일"]) if fields.get("공식일") else "",
+        ("출처: " + plain("출처")) if plain("출처") else "",
+        ("원문: " + fields["링크"]) if fields.get("링크") else "",
+        ("공시 원문: " + fields["보조 링크"]) if fields.get("보조 링크") else "",
+    ]
+    try:
+        refs = json.loads(fields.get("추가 근거", "[]"))
+        if isinstance(refs, list):
+            for pair in refs:
+                if isinstance(pair, list) and len(pair) == 2 and all(isinstance(x,str) for x in pair):
+                    if re.fullmatch(r"https?://\S+", pair[1]):
+                        sources.append(f"근거({pair[0]}): {pair[1]}")
+    except (ValueError, TypeError):
+        pass
+    blocks.append(section("■ 날짜·원문 근거",sources,bullet=False))
+    return "\n\n".join("\n".join(x for x in group if x) for group in blocks if group)
+
+
+def self_test_readability():
+    sample = v3.message(
+        "규제 심사 지원 약정", "사전 협의", "심사 지원", "2026-12-04", "인허가",
+        "실제 신청", "공식 발표", "https://example.org/release",
+        direction="조건부 긍정", explanation="정식 접수 결정과 최종 허가는 다름.",
+        headline="심사 지원 약정", facts=["첫 번째 핵심", "두 번째 핵심"],
+        stage_points=["현재 사전신청", "최종 허가 미확정"],
+        impact_points=["실제 수주 없음"], commercial_points=["기존 사업은 조건부"],
+        next_points=["NRC 신청", "DOE 실증 병행"], extra_sources=[("공식 근거","https://example.org/source")],
+    )
+    formatted = format_alert_korean(sample)
+    assert formatted.startswith("[Deep Fission(FISN) | 심사 지원 약정]\n판정: 조건부 긍정")
+    assert "\n\n■ 새로 확인된 사실\n• 첫 번째 핵심\n• 두 번째 핵심" in formatted
+    assert "■ 현재 사업·인허가 단계" in formatted and "■ 실제 매출 연결·기존 사업" in formatted
+    assert "근거(공식 근거): https://example.org/source" in formatted
+    assert "개념검증(개념검증(PoC))" not in koreanize("개념검증(PoC)")
+    legacy = format_alert_korean(v3.message("실제 임계 도달", "전", "후", "", "실증", "출력시험", "공식", "https://example.org"))
+    assert "실제 임계 도달" in legacy and "출력시험" in legacy and "■ 시장·실적 영향" in legacy
+    print("deep_fission_readable_alert_regression=passed")
 
 
 def format_alert_korean(text: str) -> str:
@@ -270,6 +334,9 @@ def main() -> int:
     install_parsons_guard()
     install_press_guard()
     rc = v3.main()
+    if "--mode" in __import__("sys").argv and "self-test" in __import__("sys").argv:
+        self_test_readability()
+        return rc
     publish_compat_artifacts()
     return rc
 
