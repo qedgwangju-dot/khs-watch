@@ -474,13 +474,34 @@ def _europe_ukraine_us_coordination_before_russia_talks(stage, row):
                 and not _completed_attack_headline(title))
 
 
+def _negated_russian_talks_sign(stage, row):
+    """An attributed absence of signs does not establish diplomatic contact."""
+    title = stage._headline(row)
+    return bool(re.fullmatch(
+        r'uk\s+["“]?does not yet see any serious sign["”]?\s+'
+        r'russia wants peace talks\s*[–—-]\s*uk ambassador to ukraine[.!]?', title))
+
+
+def _iran_identity_interview(stage, row):
+    """A specific interview about national identity is background, not an attack."""
+    return bool(re.fullmatch(
+        r'iran[’\']s national identity in the face of the us[- ]israeli war[.!]?',
+        stage._headline(row)))
+
+
+def _frontline_energy_workers_attack(stage, row):
+    """Keep this reported attack without adding an unproved escalation."""
+    return stage._headline(row) == 'russians attack energy workers in frontline region'
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
-    if (_unattributed_aircraft_crash(stage, row) or _conditional_g20_summit_outlook(stage, row)
+    if (_negated_russian_talks_sign(stage, row) or _iran_identity_interview(stage, row)
+            or _unattributed_aircraft_crash(stage, row) or _conditional_g20_summit_outlook(stage, row)
             or _g20_bilateral_meeting_outlook(stage, row)):
         return None
     if _economic_route_reference(stage, row):
@@ -686,6 +707,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     media_debate_reference = False
     civilian_livelihood_reference = False
     economic_route_reference = False
+    statement_or_interview_reference = False
     for n, start in enumerate(starts):
         end = starts[n + 1] if n + 1 < len(starts) else tail_at
         block = lines[start:end]
@@ -717,6 +739,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         conditional_g20 = _conditional_g20_summit_outlook(stage, row)
         g20_meeting_outlook = _g20_bilateral_meeting_outlook(stage, row)
         advance_coordination = _europe_ukraine_us_coordination_before_russia_talks(stage, row)
+        negated_talks_sign = _negated_russian_talks_sign(stage, row)
+        identity_interview = _iran_identity_interview(stage, row)
+        energy_workers_attack = _frontline_energy_workers_attack(stage, row)
         meeting_observation = stage._north_korea_meeting_possibility_observation(row)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
@@ -727,9 +752,22 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
+        context = (negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
                    or satellite_disruption
                    or uncertain or stalemate_statement)
+        if negated_talks_sign:
+            block[1] = '영국 대사, 러시아가 평화협상을 원한다는 뚜렷한 징후를 아직 보지 못했다고 밝혀'
+            block = [line.replace(' · 외교 접촉 보도 · ', ' · 협상 의지 평가 · ') for line in block]
+            row['title_ko'] = block[1]
+            row['tags'] = ['협상 의지 평가' if tag == '외교 접촉 보도' else tag
+                           for tag in row.get('tags', [])]
+            row['non_military_kind'] = 'diplomatic_analysis'
+        elif energy_workers_attack:
+            block[1] = '러시아, 최전선 지역 에너지 노동자 공격'
+            block = [line.replace(' · 확전 · ', ' · 공격 보도 · ') for line in block]
+            row['title_ko'] = block[1]
+            row['tags'] = ['공격 보도' if tag == '확전' else tag
+                           for tag in row.get('tags', [])]
         row['semantic_classification_color'] = row.get('classification_color')
         row['classification_color'] = color
         row['display_section'] = 'core' if color else ('context_reference' if context
@@ -802,7 +840,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             media_debate_reference |= media_debate
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
-            if unexplained_crash:
+            statement_or_interview_reference |= negated_talks_sign or identity_interview
+            if negated_talks_sign:
+                label = '영국 대사 · 러시아 협상 의지 평가'
+            elif identity_interview:
+                label = '이란 · 국가 정체성 관련 인터뷰'
+                block = [line.replace(' · 전쟁 · ', ' · 인터뷰 · ') for line in block]
+            elif unexplained_crash:
                 label = '이란·호르무즈 · 항공기 추락·원인 조사 중'
                 block = [line.replace(' · 확전 · ', ' · 추락 원인 조사 중 · ') for line in block]
             elif conditional_g20:
@@ -896,7 +940,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                           if economic_route_reference else
                          '민간 생계 회복은 협상 진전이나 휴전 합의를 뜻하지 않음'
                          if civilian_livelihood_reference else
-                         '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
+                          '협상 의지 평가·배경 인터뷰는 실제 접촉이나 공격 변화를 입증하지 않음'
+                          if statement_or_interview_reference else
+                          '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
         else:
             output += ['<b>시장 참고</b>', '시장 기사는 전쟁·완화 방향 표시에서 제외', '']
         for block in references:
