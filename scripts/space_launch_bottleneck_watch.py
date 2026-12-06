@@ -14,6 +14,7 @@ import datetime as dt
 import email.utils
 import hashlib
 import html
+from html.parser import HTMLParser
 import json
 import os
 import pathlib
@@ -370,10 +371,10 @@ def parse_date(value: str | None) -> dt.datetime | None:
         return None
 
 
-def google_news(query: str, hl: str = "en-US", gl: str = "US", ceid: str = "US:en") -> list[dict]:
+def google_news(query: str, hl: str = "en-US", gl: str = "US", ceid: str = "US:en", request_fn=request_bytes) -> list[dict]:
     params = urllib.parse.urlencode({"q": query, "hl": hl, "gl": gl, "ceid": ceid})
     url = "https://news.google.com/rss/search?" + params
-    root = ET.fromstring(request_bytes(url))
+    root = ET.fromstring(request_fn(url))
     rows: list[dict] = []
     for item in root.findall(".//item"):
         title = strip_html(item.findtext("title") or "")
@@ -1176,6 +1177,290 @@ def previously_corrected_neutron_delay(category_key: str, item: dict, seen: dict
     )
 
 
+# This lane is deliberately separate from the actual launch/AI1/SST gates.
+# The December 4 Nomura forecast is a dated, attributed scenario, not an order.
+NOMURA_ORBITAL_KEY="analyst:nomura:20261204:orbital_hardware_2027_28"
+NOMURA_EXCERPTS=(
+    "https://kcdesk.com/ja/blog/20261206-5b4e06dc3fd5fc79.html",
+    "https://theddari.com/trends/telegram/1513828114/21452",
+    "https://qihan.ai/docs/daily-digests/2026-12-05-b9ce0a1a3a.html",
+)
+NOMURA_CATALOG="https://www.yanxiangreport.com/report/UR50FRYGN3JU45G3"
+ORBITAL_NVIDIA=(
+    "https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex",
+    "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Launches-Vera-Rubin-NVL72-Space-Computing-Platform-in-Partnership-With-SpaceX/default.aspx",
+    "https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents",
+)
+ORBITAL_SCOPE=re.compile(r"\bstarmind\b|\bkyber\s+galaxy\b|스타마인드|카이버\s*갤럭시|(?:spacex|스페이스\s*x).{0,45}(?:orbital\s+(?:ai\s+)?(?:compute|data cent)|우주\s*(?:ai\s*)?데이터센터)|(?:orbital\s+(?:ai\s+)?(?:compute|data cent)|우주\s*(?:ai\s*)?데이터센터).{0,45}(?:spacex|스페이스\s*x)",re.I)
+ORBITAL_TENTATIVE=re.compile(r"\b(?:may|might|could|would|expects?|forecast|estimated?|projected?|plans?|targets?|proposed|potential|rumou?r|not|no|unconfirmed|if|seeks?|in talks|non.binding|previously)\b|예상|전망|추정|목표|계획|예정|가능성|협상|미체결|미확정|미공개|않았|아니다|기대|후보|종전",re.I)
+ORBITAL_STAGE=(
+    ("contract","공급계약 체결",r"\b(?:signed|signs|entered into|executed|awarded)\b.{0,45}\b(?:binding\s+)?(?:supply|purchase|procurement)\s+(?:agreement|contract)\b|공급\s*계약(?:을)?\s*(?:체결했다|체결|수주했다)"),
+    ("purchase_order","실제 구매주문 확보",r"\b(?:received|receives|secured|issued|placed)\b.{0,40}\b(?:firm\s+)?purchase\s+orders?\b|구매\s*주문(?:을)?\s*(?:확보|접수)|발주(?:를)?\s*(?:받았다|확정했다)"),
+    ("qualification","고객·우주 신뢰성 검증 완료",r"\b(?:passed|completed)\b.{0,30}\b(?:customer|space|radiation|reliability)\s+(?:qualification|validation|test(?:ing)?)\b|(?:고객\s*검증|신뢰성\s*검증|방사선\s*시험)(?:을|이)?\s*(?:완료|통과)"),
+    ("shipment","실제 제품 출하·납품",r"\b(?:began shipping|started shipping|began shipments|shipped|delivered)\b|(?:출하|납품)(?:를|이)?\s*(?:개시|시작|완료)|납품했다"),
+    ("production","양산 개시",r"\b(?:began|started|commenced)\s+(?:volume|mass|commercial)\s+production\b|양산(?:을|이)?\s*(?:개시|시작)"),
+    ("delay","검증·계약·출하 지연",r"\b(?:qualification|shipments|production|delivery)\s+(?:has been|was|were|have been)\s+delayed\b|(?:검증|납품|양산|출하)(?:이|가)?\s*(?:지연됐다|연기됐다)"),
+    ("cancel","계약 해지·취소",r"\b(?:terminated|cancelled|canceled)\b.{0,30}\b(?:supply|purchase)\s+(?:contract|agreement|order)\b|(?:공급\s*계약|구매\s*주문)(?:이|가|을)?\s*(?:해지|취소)"),
+)
+# Discovery aliases only: inclusion does not imply a supplier relationship.
+# Memory-specific contracts remain in the separate pre-existing HBM watcher;
+# SeAH milestones remain in starmind_execution.
+ORBITAL_VENDORS=(
+    ("foxconn","폭스콘",r"\bfoxconn\b|hon hai|폭스콘|홍하이",("foxconn.com","honhai.com")),
+    ("quanta","콴타",r"\bquanta\b|콴타|광다",("quantatw.com","quanta.com.tw","quantacn.com")),
+    ("wistron","위스트론",r"\bwistron\b|위스트론",("wistron.com",)),
+    ("wiwynn","위윈",r"\bwiwynn\b|위윈",("wiwynn.com",)),
+    ("delta","델타전자",r"\bdelta electronics\b|델타전자",("deltaww.com",)),
+    ("coherent","코히런트",r"\bcoherent\b|코히런트",("coherent.com",)),
+    ("lumentum","루멘텀",r"\blumentum\b|루멘텀",("lumentum.com",)),
+    ("mynaric","마이나릭",r"\bmynaric\b|마이나릭",("mynaric.com",)),
+    ("tesat","테사트",r"\btesat\b|테사트",("tesat.de",)),
+    ("redwire","레드와이어",r"\bredwire\b|레드와이어",("redwirespace.com",)),
+    ("rocketlab","로켓랩",r"\brocket lab\b|로켓랩",("rocketlabcorp.com","rocketlabusa.com")),
+    ("hanwha","한화시스템",r"hanwha systems|한화시스템",("hanwhasystems.com",)),
+    ("satrec","쎄트렉아이",r"\bsatrec\b|쎄트렉아이",("satreci.com",)),
+    ("intellian","인텔리안테크",r"\bintellian\b|인텔리안테크",("intelliantech.com",)),
+    ("rfhic","RFHIC",r"\brfhic\b|알에프에이치아이씨",("rfhic.com","rfhic.co.kr")),
+    ("oe_solutions","오이솔루션",r"\boe\s+solutions\b|오이솔루션",("oesolutions.com",)),
+)
+ORBITAL_PRODUCTS=(
+    ("satellite","위성 본체·플랫폼",r"\bsatellite\s+bus\b|\bspacecraft\s+bus\b|위성\s*(?:본체|플랫폼)"),
+    ("solar","우주용 태양전지·태양광 패널",r"\bsolar\s+(?:cells?|arrays?|panels?)\b|태양전지|태양광\s*패널"),
+    ("power","전력변환·전원장치",r"\b(?:power\s+convert(?:er|ors|ersion)|dc[- ]dc\s+convert(?:er|ors)|power\s+suppl(?:y|ies)|inverters?)\b|전력변환|직류\s*변환|전원공급장치"),
+    ("optical","위성 간 레이저 광통신 단말",r"\b(?:laser\s+(?:communication\s+)?terminals?|optical\s+communication\s+terminals?|inter[- ]satellite\s+(?:laser|optical)\s+links?)\b|레이저\s*(?:통신\s*)?단말|위성\s*간\s*(?:레이저|광통신)"),
+    ("thermal","복사 방열·냉각장치",r"\b(?:radiators?|heat\s+pipes?|liquid[- ]cooling\s+(?:loops?|systems?)|thermal\s+control\s+systems?)\b|복사\s*방열|방열판|열제어\s*장치|액체\s*냉각장치"),
+    ("server","우주용 연산 보드·서버",r"\b(?:compute\s+(?:blades?|boards?)|server\s+racks?|space[- ]qualified\s+servers?)\b|연산\s*(?:보드|블레이드)|우주용\s*서버|서버\s*랙"),
+)
+ORBITAL_SUPPLY_QUERIES=(
+    '("Starmind" OR "Kyber Galaxy" OR "SpaceX orbital data center") ("solar cells" OR "power converter" OR "laser terminal" OR radiator OR "satellite bus" OR "compute board") (contract OR order OR qualification OR shipment OR delay) when:14d',
+    '(스타마인드 OR "카이버 갤럭시" OR "스페이스X 우주 데이터센터") (태양전지 OR 전력변환 OR 레이저통신 OR 방열판 OR 위성본체 OR 연산보드 OR 서버) (수주 OR 계약 OR 발주 OR 검증 OR 출하 OR 양산 OR 지연) when:14d',
+)
+ORBITAL_CORE_GROUPS=(
+    ("nomura","노무라","野村","nom原文"),
+    ("6000","6천"),("10000","1만","一万"),
+    ("8000090000","8만9만","8만~9만"),
+    ("1.05gw",),("1.5gw",),("3.54.0gw","3.5~4.0gw"),
+    ("5gw",),("2027",),("2028",),
+)
+ORBITAL_RISK_GROUPS=(
+    ("50%",),("3.55","3.5~5"),("2030",),("2040",),
+    ("6년","六年","6年","six years"),("4년","四年","4年","four years"),("30%",),
+)
+
+class OrbitalPublicText(HTMLParser):
+    def __init__(self):
+        super().__init__();self.parts=[];self.hidden=0
+    def handle_starttag(self,tag,attrs):
+        if tag in ("script","style","noscript","svg","nav","footer"):self.hidden+=1
+        elif not self.hidden and tag in ("p","li","article","br","h1","h2","h3","tr"):
+            self.parts.append("\n")
+    def handle_endtag(self,tag):
+        if tag in ("script","style","noscript","svg","nav","footer"):
+            self.hidden=max(0,self.hidden-1)
+        elif not self.hidden and tag in ("p","li","article","h1","h2","h3","tr"):
+            self.parts.append("\n")
+    def handle_data(self,data):
+        if not self.hidden and data.strip():self.parts.append(data.strip()+" ")
+
+def orbital_host(url):
+    return hostname(url).casefold().removeprefix("www.")
+
+def orbital_host_matches(host,roots):
+    return any(host==root or host.endswith("."+root) for root in roots)
+
+def read_orbital_public(url,expected=None):
+    """Normal public publisher redirects only; no invented article URLs."""
+    p=urllib.parse.urlsplit(url)
+    if p.scheme!="https" or p.username or p.password:raise ValueError("unsafe source URL")
+    expected=(expected or orbital_host(url)).casefold().removeprefix("www.")
+    if not expected:raise ValueError("publisher missing")
+    req=urllib.request.Request(url,headers={"User-Agent":USER_AGENT,"Accept":"text/html"})
+    with urllib.request.urlopen(req,timeout=8) as response:
+        final=response.geturl();fp=urllib.parse.urlsplit(final)
+        if fp.scheme!="https" or fp.username or fp.password or not orbital_host_matches(orbital_host(final),(expected,)):
+            raise ValueError("publisher mismatch")
+        if not fp.path.strip("/") or orbital_host(final) in {"news.google.com","bing.com"}:
+            raise ValueError("not an article")
+        raw=response.read(1800001)
+        if len(raw)>1800000:raise ValueError("oversize source")
+        encoding=response.headers.get_content_charset() or "utf-8"
+    parser=OrbitalPublicText();parser.feed(raw.decode(encoding,errors="replace"))
+    body="".join(parser.parts)
+    if len(body.strip())<100:raise ValueError("incomplete public body")
+    return final,body
+
+def orbital_compact(text):
+    return re.sub(r"[\s,，~～∼–—-]+","",html.unescape(text).casefold())
+
+def orbital_has(body,groups):
+    value=orbital_compact(body)
+    return all(any(orbital_compact(term) in value for term in group) for group in groups)
+
+def nomura_forecast_title(title):
+    return bool(re.search(r"nomura|노무라|野村",title,re.I) and
+                re.search(r"orbital|space.{0,12}data cent|starmind|우주.{0,12}데이터센터|스타마인드|太空",title,re.I) and
+                re.search(r"outlook|forecast|estimat|2027|2028|전망|추정|展望",title,re.I))
+
+def nomura_orbital_notice(seen,bootstrap,read=read_orbital_public,today=None):
+    today=today or NOW.astimezone(KST).date()
+    if bootstrap or NOMURA_ORBITAL_KEY in seen:return "", "already_or_initial"
+    if not dt.date(2026,12,4)<=today<=dt.date(2026,12,20):return "", "outside_review_window"
+    full=None;core=[]
+    for url in NOMURA_EXCERPTS:
+        try:
+            final,body=read(url)
+            if not orbital_has(body,ORBITAL_CORE_GROUPS):continue
+            core.append(final)
+            if orbital_has(body,ORBITAL_RISK_GROUPS):full=final
+            if full and len({orbital_host(x) for x in core})>=2:break
+        except Exception:continue
+    # The two excerpts reproduce the SAME report. They are not two
+    # independent demand estimates, and they cannot establish orders.
+    if not full or len({orbital_host(x) for x in core})<2:return "", "held_excerpt_evidence_missing"
+    primary=None
+    for url in ORBITAL_NVIDIA:
+        try:
+            final,body=read(url)
+            if orbital_has(body,(("kyber galaxy",),("spacex",),("72 nvidia rubin gpus","72 rubin gpus"),("36 nvidia vera cpus","36 vera cpus"))):
+                primary=final;break
+        except Exception:continue
+    if not primary:return "", "held_issuer_context_missing"
+    links=list(dict.fromkeys([full]+core+[primary]))
+    lines=[
+        "[증권사 전망·기준선] 노무라 우주 AI 데이터센터 2027~2028",
+        "보고서 발간일: 2026년 12월 4일(공개 발췌본 기준)",
+        "[핵심 변화]",
+        "■ 실현 가능성 논의에서 초기 부품 발주 추적으로 이동했다는 증권사 판단. 6,000개를 확정 주문으로 재분류하지 않음.",
+        "■ 2027년 NVL72 6,000개 확보 전망: 글로벌 루빈 랙 8만~9만 개의 6.7~7.5%; 평균 1.05GW·최대 1.5GW.",
+        "■ 2028년 신규 랙 10,000개, 해당 연도 3.5~4.0GW·누적 최대 약 5GW 전망.",
+        "[수치 검산]",
+        "■ 2027년 랙당 평균 175kW·최대 250kW, 2028년 해당 연도 전력/신규 랙 단순 환산 350~400kW. 동일 전력 범위·사양인지 미확인.",
+        "[투자 영향]",
+        "■ 2027~2028년 위성 본체·태양전지·전력변환·레이저 단말·서버·복사 방열 부품 매출 선행 전망; W·포트·랙 단위 매출에 주목.",
+        "■ 대량생산 뒤 레이저 단말 평균판매단가 약 50% 하락 예상; 자체 생산 대체 위험과 가격 하락으로 업체별 이익 차별화.",
+        "[위험·일정]",
+        "■ 위성 수명 3.5~5년 추정. 지상 GPU 감가상각 6년→4년 시 이익 30% 이상 감소 추정; 우주/지상 비용 동등 시점 2030년대~2040년.",
+        "■ 12/1 엔비디아 공식 공동설계 발표는 개발 진전; 실제 대량 구매·출하·궤도 가동·완전 재사용 입증과 별개.",
+        "[아직 미확정]",
+        "■ 공급사·최소 구매약정·단가·위성당 랙 수·발사 및 가동일·계약이익률. 실제 발주 또는 매출로 계산하지 않음.",
+        "[다음 확인 지표]",
+        "■ 공급업체 공식 수주/고객검증·양산/출하, 태양전지 W·통신 포트·방열 면적·서버 물량과 단가, 1·2단 회수 및 재비행.",
+        "[출처]",
+        "■ 동일 노무라 보고서 공개 발췌본 2곳 이상 대조 및 엔비디아 공식 기술 맥락 확인. 보고서 전체 PDF 미확보·독립 주문 검증 아님.",
+    ]+["• 원문: "+url for url in links]
+    return "\n".join(lines),"verified_secondary_scenario"
+
+def orbital_source_kind(url):
+    host=orbital_host(url)
+    if orbital_host_matches(host,("spacex.com","nvidia.com")) or any(
+        orbital_host_matches(host,entry[3]) for entry in ORBITAL_VENDORS):
+        return "issuer"
+    if orbital_host_matches(host,("reuters.com","apnews.com","spacenews.com","theverge.com",
+       "bloomberg.com","ft.com","digitimes.com","digitimes.com.tw","yna.co.kr","hankyung.com",
+       "mk.co.kr","sedaily.com","etnews.com","thelec.kr","thelec.net","zdnet.co.kr")):
+        return "press"
+    return ""
+
+def orbital_supplier_facts(body):
+    """Require a named vendor, exact project, component and actual stage in
+    the same clause. Do not infer a signed order from a product or forecast."""
+    facts={}
+    for sentence in re.split(r"(?<!\d)\.(?!\d)|[。!?；;\n]+",html.unescape(body)):
+        clause=re.sub(r"\s+"," ",sentence).strip()
+        if not ORBITAL_SCOPE.search(clause) or ORBITAL_TENTATIVE.search(clause):continue
+        vendors=[x for x in ORBITAL_VENDORS if re.search(x[2],clause,re.I)]
+        products=[x for x in ORBITAL_PRODUCTS if re.search(x[2],clause,re.I)]
+        stages=[x for x in ORBITAL_STAGE if re.search(x[2],clause,re.I)]
+        if len(vendors)!=1 or len(products)!=1 or len(stages)!=1:continue
+        key=(vendors[0][0],products[0][0],stages[0][0])
+        facts[key]=clause
+    return facts
+
+def orbital_identity(fact,issuer_url):
+    p=urllib.parse.urlsplit(issuer_url)
+    # Tracking parameters do not make a new order. An issuer article ID does.
+    params=urllib.parse.parse_qsl(p.query,keep_blank_values=True)
+    stable=urllib.parse.urlencode(sorted((k,v) for k,v in params if not k.lower().startswith("utm_") and k.lower() not in {"ref","source","fbclid","gclid"}))
+    path=orbital_host(issuer_url)+p.path.rstrip("/")+"?"+stable
+    return "starmind:supplier:" + ":".join(fact) + ":" + hashlib.sha256(path.encode()).hexdigest()[:20]
+
+def orbital_supply_scan(seen,bootstrap,rate=None,feed=None,read=read_orbital_public,now=None):
+    now=now or NOW
+    if feed is None:
+        def feed(query,*locale):
+            return google_news(query,*locale,request_fn=lambda url:request_bytes(url,timeout=12,attempts=1))
+    rows={};audit={"feed_ok":0,"feed_failed":0,"body_failed":0,"held":0,"verified":0}
+    for query in ORBITAL_SUPPLY_QUERIES:
+        locale=("ko","KR","KR:ko") if re.search(r"[가-힣]",query) else ("en-US","US","US:en")
+        try:
+            fetched=feed(query,*locale);audit["feed_ok"]+=1
+        except Exception:
+            audit["feed_failed"]+=1;continue
+        for item in fetched:
+            try:
+                pub=dt.datetime.fromisoformat(item["published"])
+                if not -dt.timedelta(minutes=20)<=now-pub<=dt.timedelta(days=7):continue
+                if not ORBITAL_SCOPE.search(item_text(item)):continue
+                host=orbital_host(item.get("source_url") or item.get("link") or "")
+                kind=orbital_source_kind(item.get("source_url") or item.get("link") or "")
+                if not host or not kind:continue
+                rows.setdefault(item["link"],(kind,pub,item,host))
+            except (ValueError,TypeError,KeyError):continue
+    # Prioritize both issuer and independently owned media; one source per
+    # host first. Bounded work avoids starving the unchanged launch scan.
+    chosen=[]
+    for kind in ("issuer","press"):
+        ordered=sorted((x for x in rows.values() if x[0]==kind),key=lambda x:x[1],reverse=True)
+        first=[];rest=[];hosts=set()
+        for row in ordered:
+            if row[3] in hosts:rest.append(row)
+            else:first.append(row);hosts.add(row[3])
+        chosen.extend((first+rest)[:3])
+    audit["candidates"]=len(rows);audit["body_attempts"]=len(chosen)
+    proofs={}
+    for kind,pub,item,host in chosen:
+        try:
+            final,body=read(item["link"],host)
+            if orbital_source_kind(final)!=kind:raise ValueError("source classification changed")
+            # A vendor's own original or a named customer's original only.
+            for fact,clause in orbital_supplier_facts(body).items():
+                if kind=="issuer":
+                    vendor=next(x for x in ORBITAL_VENDORS if x[0]==fact[0])
+                    if not orbital_host_matches(orbital_host(final),vendor[3]+("spacex.com","nvidia.com")):continue
+                proofs.setdefault(fact,{}).setdefault(kind,[]).append((final,pub,clause))
+        except Exception:audit["body_failed"]+=1
+    notices=[]
+    for fact,origins in sorted(proofs.items()):
+        if not origins.get("issuer") or not origins.get("press"):
+            audit["held"]+=1;continue
+        issuer=origins["issuer"][0]
+        peer=next((p for p in origins["press"] if orbital_host(p[0])!=orbital_host(issuer[0]) and abs((p[1]-issuer[1]).total_seconds())<=7*86400),None)
+        if not peer:audit["held"]+=1;continue
+        eid=orbital_identity(fact,issuer[0])
+        if eid in seen or bootstrap:continue
+        vendor=next(x[1] for x in ORBITAL_VENDORS if x[0]==fact[0])
+        product=next(x[1] for x in ORBITAL_PRODUCTS if x[0]==fact[1])
+        stage=next(x[1] for x in ORBITAL_STAGE if x[0]==fact[2])
+        numbers=extract_numbers(issuer[2])
+        krw=usd_to_krw_note(issuer[2],rate)
+        lines=["[우주 데이터센터·공급망] "+vendor+" / "+stage,
+               "[핵심 변화]","■ 스타마인드·카이버 갤럭시 관련 "+product+"의 "+stage+"가 회사 원문과 별도 매체 본문에서 확인됨.",
+               "■ 확인 자료 게시일: "+issuer[1].astimezone(KST).strftime("%Y년 %m월 %d일")+". 실제 계약일과 구분.",
+               "[수치·조건]","■ 확인 문장 내 수치: "+numbers if not numbers.startswith("제목·공개요약") else "■ 확정 금액·물량·일정은 해당 확인 문장에서 미확인."]
+        if krw:lines.append("■ 원화 환산(조회 환율 "+str(rate)+"): "+krw)
+        lines+=["[투자 영향]","■ 해당 부품의 실제 단계만 확인; 다른 부품의 주문 및 전체 위성망 규모로 확대하지 않음.",
+                "[위험·미확정]","■ 계약 범위·단가·최소 구매약정·검수 및 이익률 별도 확인; 기존 설계 목표와 구분.",
+                "[다음 확인 지표]","■ 구매 발주·고객 승인·양산·납품·매출·차기 계약.",
+                "[출처]","■ 당사자 공개 본문 및 별도 언론 본문; 동일 최초 발표 재인용 가능.",
+                "• 원문: "+issuer[0],"• 원문: "+peer[0]]
+        notices.append((eid,"\n".join(lines)))
+    # Limit this supplemental lane without consuming excess events.
+    notices=notices[:2]
+    audit["verified"]=len(notices)
+    audit["status"]=("lookup_failed" if not audit["feed_ok"] else
+        "partial_or_held" if audit["feed_failed"] or audit["body_failed"] or audit["held"] or len(rows)>len(chosen) else "checked")
+    return notices,audit
+
 def main() -> int:
     force_notify = str(os.getenv("FORCE_NOTIFY", "")).lower() in {"1", "true", "yes", "on"}
     bootstrap = not STATE_PATH.exists()
@@ -1242,10 +1527,16 @@ def main() -> int:
         else:
             official_alerts.append(report)
             seen[key] = NOW.isoformat()
+    nomura_report,nomura_status=nomura_orbital_notice(seen,bootstrap)
+    if nomura_report:
+        official_alerts.append(nomura_report)
+        seen[NOMURA_ORBITAL_KEY]=NOW.isoformat()
     for category in CATEGORIES:
         peers = all_by_category[category.key]
         candidates: list[dict] = []
         for item in peers:
+            if nomura_forecast_title(item.get("title") or ""):
+                continue # dated scenario, never a new actual launch or order
             if category.key == "starmind_execution" and not starmind_execution_stage(item.get("title") or ""):
                 continue
             if previously_reported_flight15_summary(item, seen):
@@ -1318,6 +1609,11 @@ def main() -> int:
         initialized.extend(newly_initialized)
 
     rate = fetch_usdkrw()
+    supply_notices,supply_audit=orbital_supply_scan(seen,bootstrap,rate)
+    for eid,notice in supply_notices:
+        official_alerts.append(notice)
+        seen[eid]=NOW.isoformat()
+    print("space_launch_orbital_supply="+json.dumps(supply_audit,ensure_ascii=False)+" nomura="+nomura_status)
     ALERT_PATH.parent.mkdir(parents=True, exist_ok=True)
     if selected or official_alerts or bootstrap or force_notify:
         header = [
@@ -1349,6 +1645,9 @@ def main() -> int:
         f"- 신규 감시 시작: {bootstrap}",
         f"- 강제 알림: {force_notify}",
         f"- Telegram 알림 항목: {len(selected) + len(official_alerts)}",
+        f"- 노무라 12/4 전망 기준선: {nomura_status}",
+        f"- 우주 데이터센터 부품 후속 감시: {json.dumps(supply_audit,ensure_ascii=False)}",
+        "- 공식 신규 발표 부재와 원문 미확보·검증 보류를 구분; 보류 사건의 중복키 미등록.",
         f"- USD/KRW: {rate:,.2f}" if rate else "- USD/KRW: 조회 실패",
         "",
         "## 카테고리별 검색 결과",
@@ -1370,6 +1669,48 @@ def main() -> int:
 
 
 def self_test() -> int:
+    # New forecast and actual hardware milestone paths are isolated.
+    assert nomura_forecast_title("Nomura orbital data center 2027 outlook")
+    assert not nomura_forecast_title("SpaceX launches first Starmind AI1 satellite")
+    assert starmind_execution_stage("Nomura forecasts Starmind 6000 racks in 2027") is None
+    core=" ".join(g[0] for g in ORBITAL_CORE_GROUPS)
+    risks=" ".join(g[0] for g in ORBITAL_RISK_GROUPS)
+    fixtures={NOMURA_EXCERPTS[0]:core+" "+risks,NOMURA_EXCERPTS[1]:core,
+              ORBITAL_NVIDIA[0]:"Kyber Galaxy SpaceX 72 NVIDIA Rubin GPUs 36 Vera CPUs"}
+    def read_fixture(url,*args):return url,fixtures[url]
+    date=dt.date(2026,12,7)
+    scenario,status=nomura_orbital_notice({},False,read_fixture,date)
+    assert status=="verified_secondary_scenario"
+    assert "350~400kW" in scenario and "보고서 전체 PDF 미확보" in scenario and "6.7~7.5%" in scenario
+    assert "확정 주문으로 재분류하지 않음" in scenario
+    assert not nomura_orbital_notice({NOMURA_ORBITAL_KEY:"sent"},False,lambda _: "",date)[0]
+    assert not nomura_orbital_notice({},False,lambda u:(u,core),date)[0]
+    assert not nomura_orbital_notice({},True,read_fixture,date)[0]
+    claim="Redwire signed a binding supply agreement for Starmind solar cells."
+    fact=("redwire","solar","contract")
+    assert fact in orbital_supplier_facts(claim)
+    assert not orbital_supplier_facts("Redwire may sign a supply agreement for Starmind solar cells.")
+    assert not orbital_supplier_facts("Redwire signed a supply agreement for unrelated solar cells. Starmind is a different project.")
+    assert not orbital_supplier_facts("Redwire signed a supply agreement for Starmind solar cells and Foxconn server racks.")
+    issuer="https://redwirespace.com/news/starmind-solar-test"
+    press="https://spacenews.com/starmind-solar-test"
+    assert orbital_identity(fact,issuer)==orbital_identity(fact,issuer+"?utm_source=rss")
+    stamp=dt.datetime(2026,12,7,tzinfo=dt.timezone.utc)
+    def supply_feed(*args):
+        return [{"title":claim,"description":"","source_url":"https://redwirespace.com","link":issuer,"published":stamp.isoformat()},
+                {"title":claim,"description":"","source_url":"https://spacenews.com","link":press,"published":stamp.isoformat()}]
+    def supply_read(url,*args):return url,claim
+    notes,audit=orbital_supply_scan({},False,feed=supply_feed,read=supply_read,now=stamp)
+    assert len(notes)==1 and audit["verified"]==1
+    assert not orbital_supply_scan({notes[0][0]:"sent"},False,feed=supply_feed,read=supply_read,now=stamp)[0]
+    def missing_press(url,*args):
+        if url==press:raise RuntimeError("source unavailable")
+        return url,claim
+    held,audit=orbital_supply_scan({},False,feed=supply_feed,read=missing_press,now=stamp)
+    assert not held and audit["status"]=="partial_or_held"
+    from space_launch_alert_filter import clean_blocks
+    test_doc="🚀 우주 발사 병목 웹감시\n기준: 2026-12-07 07:19 KST\n\n"+scenario+"\n\n"+notes[0][1]
+    assert scenario in clean_blocks(test_doc,stamp) and notes[0][1] in clean_blocks(test_doc,stamp)
     category = next((x for x in CATEGORIES if x.key == "falcon_transition"), None)
     assert category is not None
     assert "2030년 계약" in category.indicator
