@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-06T17:53:28+09:00",
-  "last_scan_count": 23,
+  "updated_at_kst": "2026-12-07T02:54:40+09:00",
+  "last_scan_count": 22,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "092be2866c450395e97131af",
     "09ae15a4141564d7e77fe561",
@@ -217,6 +217,7 @@
     "7d9cdf4127223d8746cd60f7",
     "7e449929c571318bb53c56ec",
     "81e2f7afb22de4cd80f7df67",
+    "82b9b5242dc33c12f0d9a188",
     "846034484cc2e5ff3727fde9",
     "89e73411422b9d710eee6410",
     "8a4a6ce19f6855ac50fd3c6e",
@@ -239,6 +240,7 @@
     "a5c6512b8705aa4e7464c59a",
     "a927f029dff3f48035b9afd5",
     "ab4bbf5bf49f2f1ddd6aba5b",
+    "ad398e343993c7021030552a",
     "aec800c98bf6a9ccc3aeb87c",
     "b143449cefc5c9d01e8e5870",
     "b2a5bae5717ea206d0c54277",
@@ -251,12 +253,14 @@
     "bd35fb2fb660d0f1c9ef811b",
     "bdfc94f0712c90e13b721c26",
     "bf4827f4410f83a265ca3e62",
+    "bf4bbf4f198c924df7f753f4",
     "c182d99ccc02222a244eb96e",
     "c21f43569955742f3d6b1742",
     "c4e7a43a7cd819f07bf3e3a1",
     "c579cb29ce77119cfbcdf008",
     "cc7325ca7e0e3bba11ab1334",
     "cd07e4c8f885b1ddc3b5ff1e",
+    "cd127d4b76f8d7f6949d0777",
     "ceec8a523e6bb74f090c27bd",
     "d0a8df88e03220a685299b68",
     "d40b2844e29cf4f3e355e905",
@@ -298,7 +302,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|diversification|TSMC|arizona,malaysia",
+      "source": "BusinessToday Malaysia",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-06T22:26:57+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
