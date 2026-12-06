@@ -3522,7 +3522,10 @@ def finalize() -> int:
         # A push may have succeeded even if its local acknowledgment was lost.
         if CONFIRMED.exists():
             receipt = json.loads(CONFIRMED.read_text(encoding="utf-8"))
-            if valid_delivery_confirmation(receipt, attempt) and state.get("last_delivery") == receipt:
+            notice_receipt = ((state.get("government_notice_deliveries") or {}).get(event_id) or {}).get("receipt")
+            if valid_delivery_confirmation(receipt, attempt) and (
+                state.get("last_delivery") == receipt or (event_id.startswith("government_notice|") and notice_receipt == receipt)
+            ):
                 print("BOJ receipt already finalized; no state change.")
                 return 0
         if REJECTED.exists():
