@@ -12,7 +12,8 @@ from pathlib import Path
 from kofia_liquidity_semantic_guard import validate
 
 WORKFLOW = Path(".github/workflows/kofia-liquidity-telegram-watch.yml")
-MMF_GROWTH_NOTE = "기업과 기관이 당장 주식에 투자하지 않고 단기 금융상품에 맡겨둔 자금이 크게 늘었다는 뜻입니다."
+MMF_GROWTH_NOTE = "설정원본이 크게 늘었지만 자금의 출처와 투자 목적은 확인되지 않았습니다."
+UNSUPPORTED_MMF_NOTE = "기업과 기관이 당장 주식에 투자하지 않고 단기 금융상품에 맡겨둔 자금이 크게 늘었다는 뜻입니다."
 START = "      - name: Build detailed current interpretation"
 HEREDOC = "          python - <<'PY'\n"
 END = "\n          PY"
@@ -182,6 +183,8 @@ def run_all():
                                             '각 항목별로 일치합니다. 당일과 5개 공표구간의 방향이 아직 완전히 일치하지 않습니다.', 1))
     trial("large positive MMF note appears in parentheses",
           expected=f"MMF 설정원본(단기금융상품에 투자하는 펀드의 투자원금 기준 규모; {MMF_GROWTH_NOTE})")
+    trial("unsupported investor intent rejected",
+          corrupt=lambda text: text.replace(MMF_GROWTH_NOTE, UNSUPPORTED_MMF_NOTE, 1))
     trial("exact large-increase threshold", overrides={"mmf": {"d1": 3_000_000}},
           expected=MMF_GROWTH_NOTE)
     trial("below large-increase threshold is not called large", overrides={"mmf": {"d1": 2_999_999}},
