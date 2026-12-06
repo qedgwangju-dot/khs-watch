@@ -59,7 +59,20 @@
     "speech_verified": true,
     "speech_conditional": true
   },
-  "unconfirmed_deliveries": {},
+  "unconfirmed_deliveries": {
+    "government_notice|2026-12-18|1.5": {
+      "status": "unconfirmed",
+      "attempt_id": "47622819118:1:b638994dae8ee88160b9f05b",
+      "event_id": "government_notice|2026-12-18|1.5",
+      "signal_key": "b638994dae8ee88160b9f05b",
+      "run_id": "47622819118",
+      "baseline_signal_key": "dc4d14e66df2627024888af0",
+      "title": "日銀、今月利上げ方針を政府に伝達",
+      "source": "Kyodo",
+      "published_at_kst": "2026-12-06T15:11:00+09:00",
+      "prepared_at_kst": "2026-12-06T16:26:08+09:00"
+    }
+  },
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
