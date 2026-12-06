@@ -1792,7 +1792,7 @@ class BojPolicyPathAlertTests(unittest.TestCase):
         self.assertTrue(should_alert(signal, {"signature": {"level": 1, "event_type": "official_speech"}}, item.published)[0])
         title, body, payload = build(signal, "test", item.published, {})
         self.assertIn("정부에 금리 인상 방침 전달 보도", title)
-        self.assertIn("1.25% → 보도상 목표 1.50%", body)
+        self.assertIn("12월 17~18일 회의에서 1.25% → 1.50% (+25bp)", body)
         self.assertIn("공식 결정·정부 승인 아님", body)
         self.assertIn("인상폭·표결 미확정", body)
         self.assertNotIn("오늘(확정)", body)
@@ -1884,6 +1884,72 @@ class BojPolicyPathAlertTests(unittest.TestCase):
         self.assertIn("인상 확률 93.6%", body)
         self.assertIn("발표 후 갱신된 유효 시세 확인 전", body)
         self.assertNotIn("USD/JPY: +0.00%", body)
+
+    def test_government_notice_readability_retains_all_facts_and_weekend_quote_times(self):
+        from dataclasses import replace
+        item = self.government_notice_fixture()
+        signal = classify(item)
+        signal = replace(signal, notice_evidence=signal.notice_evidence + (
+            "실현 시 37년 만에 연 3회 인상", "새 보도 확인 사실 — 조건부 전망 유지",
+        ))
+        fx_time = dt.datetime(2026, 12, 5, 6, 55, tzinfo=KST)
+        nikkei_time = dt.datetime(2026, 12, 4, 15, 45, tzinfo=KST)
+        nq_time = dt.datetime(2026, 12, 5, 6, 59, tzinfo=KST)
+        now = dt.datetime(2026, 12, 6, 16, 25, tzinfo=KST)
+        market = {
+            "event_time": item.published,
+            "usd_jpy_event_error": "event reference too old",
+            "nikkei_event_error": "event reference too old",
+            "nasdaq_future_event_error": "event reference too old",
+            "usd_jpy": {"price": 160.706, "m15": -.02, "m30": .01, "time": fx_time},
+            "nikkei": {"price": 59944.73, "change_pct": -2.70, "time": nikkei_time},
+            "nasdaq_future": {"price": 26937.75, "change_pct": -2.60, "time": nq_time},
+            "jgb2": {"value": 1.862, "date": "2026/12/3", "change_bp": 1.1,
+                     "note": "15시 종가 기준·다음 영업일 09:30 공개이므로 BOJ 직후 반응 판정에는 사용하지 않음"},
+            "fx_volatility_proxy": {"m15_abs": .02, "m30_abs": .01, "m60_abs": .02},
+            "government_notice_pricing": {"probability": 93.6, "observed": "2026-12-04 17:59 KST",
+                                          "source": "MogWatch 시장금리 25bp 시나리오 추정",
+                                          "url": "https://mogwatch.jp/v2/policy/jpy?tab=history"},
+        }
+        title, body, payload = build(signal, "test", now, market)
+        for fact in signal.notice_evidence:
+            self.assertEqual(body.count(fact), 1)
+        self.assertEqual(body.count("1.25% → 1.50%"), 1)
+        self.assertLess(body.index("93.6%"), body.index("【추가 보도 내용】"))
+        self.assertEqual(body.count("기준시점 시세가 너무 오래돼 직접 비교 생략"), 1)
+        self.assertIn("USD/JPY · Nikkei 225 · Nasdaq 100 선물", body)
+        self.assertIn("160.706 | 12-05 06:55 · 보도 전", body)
+        self.assertIn("59,944.73 (-2.70%) | 12-04 15:45 · 보도 전", body)
+        self.assertIn("26,937.75 (-2.60%) | 12-05 06:59 · 보도 전", body)
+        self.assertIn("15분 -0.02% / 30분 +0.01%", body)
+        self.assertIn("15분 0.02% / 30분 0.01% / 60분 0.02%", body)
+        self.assertIn("1.862% (직전 대비 +1.1bp) | 2026/12/3", body)
+        self.assertIn(market["jgb2"]["note"], body)
+        self.assertIn("JYVIX(엔화 변동성지수) 자동 수치 미사용", body)
+        self.assertIn("원문:", body)
+        self.assertIn(market["government_notice_pricing"]["url"], body)
+        self.assertNotRegex(body, r"\d{4,}분 지연")
+        self.assertNotIn("오늘(확정)", body)
+        self.assertEqual(payload["market"], market)
+        self.assertEqual(payload["signature"], signal_signature(signal))
+        self.assertLess(len(title + body), 3880)
+
+    def test_government_notice_readability_groups_only_identical_missing_reactions(self):
+        from boj_policy_lead_alert import compact_notice_reactions, notice_quote_stamp
+        item = self.government_notice_fixture()
+        before = item.published - dt.timedelta(minutes=1)
+        after = item.published + dt.timedelta(minutes=1)
+        now = after + dt.timedelta(minutes=1)
+        rows = [
+            "- USD/JPY: +0.15% (159.000 → 159.239) · 엔화 약세",
+            "- Nikkei 225: 이벤트 시점 대비 확인 불가 — 복수 시세원 값 불일치",
+            "- Nasdaq 100 선물: 이벤트 시점 대비 확인 불가 — 시세원 응답 지연",
+        ]
+        self.assertEqual(compact_notice_reactions(rows), rows)
+        self.assertIn("보도 전", notice_quote_stamp({"time": before}, item.published, now))
+        self.assertIn("보도 후", notice_quote_stamp({"time": after}, item.published, now))
+        self.assertIn("시각 불일치", notice_quote_stamp({"time": now+dt.timedelta(minutes=1)}, item.published, now))
+        self.assertEqual(notice_quote_stamp({}, item.published, now), "시세 시각 미확인")
 
     def test_government_notice_confirmation_preserves_policy_baseline_and_receipt(self):
         import tempfile
