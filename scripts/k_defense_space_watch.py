@@ -15,6 +15,8 @@ import datetime as dt
 import email.utils
 import hashlib
 import html
+from html.parser import HTMLParser
+from decimal import Decimal
 import json
 import os
 import pathlib
@@ -82,7 +84,42 @@ FORMAL=re.compile(
   re.I
 )
 KOREAN=re.compile(r"[가-힣]")
-MONEY=re.compile(r"(?:\d[\d,]*(?:\.\d+)?\s?(?:조\s?\d*[\d,]*\s?억|조|억|만)?원|\d[\d,]*\s?기|\d[\d,]*\s?회)")
+# A Korean mixed-unit amount must be consumed as a whole: 3천350억원,
+# 3350억, 3,349억7272만원, 3조6641억5056만원.
+NUM=r"\d[\d,]*(?:\.\d+)?(?:\s*[천백십]\s*(?:\d[\d,]*(?:\.\d+)?)?)*"
+MONEY=re.compile(rf"(?<![\d,.])(?:{NUM}\s*(?:조(?:\s*{NUM}\s*억)?(?:\s*{NUM}\s*만)?|억(?:\s*{NUM}\s*만)?|만)(?:\s*원)?|\d[\d,]*(?:\.\d+)?\s*(?:원|기|회|%))")
+
+def title_numbers(text):
+  return list(dict.fromkeys(m.group().strip() for m in MONEY.finditer(text)))
+
+def won_value(value):
+  # Return a won amount only for unambiguous KRW units, never a satellite count.
+  t=re.sub(r"[\s,]","",value)
+  if not re.search(r"[조억만원]$",t):return None
+  t=t.removesuffix("원")
+  def small(x):
+    if not x:return None
+    pos=0;total=Decimal(0)
+    for m in re.finditer(r"(\d+(?:\.\d+)?)([천백십]?)",x):
+      if m.start()!=pos:return None
+      total+=Decimal(m[1])*{"천":1000,"백":100,"십":10,"":1}[m[2]]
+      pos=m.end()
+    return total if pos==len(x) else None
+  total=Decimal(0);pos=0
+  for m in re.finditer(r"([^조억만]+)([조억만])",t):
+    if m.start()!=pos:return None
+    n=small(m[1])
+    if n is None:return None
+    total+=n*{"조":10**12,"억":10**8,"만":10**4}[m[2]]
+    pos=m.end()
+  if pos<len(t):
+    n=small(t[pos:])
+    if n is None:return None
+    total+=n
+  return total
+
+def reported_amounts(title):
+  return {v for x in title_numbers(title) if (v:=won_value(x)) is not None and v>0}
 WORDFILTER={"국방","우주","우주전략","사령부","우주사령부","2026","추진","계획","사업","정부","올해","위한","관련","강화","사업자","확대","한국","국내","국가","산업","체계","본격","발표","기업","방위","군사","개발"}
 
 
@@ -110,6 +147,7 @@ TOPICS=(
       '"425사업" (위성 OR 지상체 OR 전력화 OR 계약) when:14d',
       '"초소형위성체계" (방위사업청 OR SAR OR 지상체 OR 발사) when:14d',
       'site:dapa.go.kr 초소형위성체계 군 정찰위성 when:30d',
+      '(초소형위성 OR 군집위성 OR 정찰위성) (공급계약 OR 단일판매 OR 공시 OR 본계약 OR 우선협상) when:14d',
     ),re.compile(r"425\s*사업|정찰위성|초소형\s*위성|군집\s*위성|영상레이더|위성\s*지상체",re.I),
     "위성 제작 수주와 지상 수신·영상처리·연동·운영유지 계약을 나눠 매출 인식을 확인합니다.",
     "발사·인수시험 또는 해상도·영상전송 검증 지연 시 납기와 검수 매출이 밀립니다.",
@@ -226,13 +264,40 @@ def fingerprints(title:str)->set[str]:
   words=[w for w in s.split() if len(w)>=2 and w not in WORDFILTER]
   return set(words)
 
+def event_stage(title):
+  t=normalize(title)
+  # A correction or later milestone is not the original contract.
+  for stage,pattern in (
+      ("cancel",r"계약.{0,10}(?:해지|취소)|사업.{0,10}취소"),
+      ("amend",r"정정공시|계약.{0,12}(?:변경|증액|감액|연장)|계약금액.{0,6}변경"),
+      ("preferred",r"우선\s*협상\s*대상|우선협상대상"),
+      ("tender",r"입찰\s*공고|제안요청서|입찰\s*예정"),
+      ("signed",r"본\s*계약|(?:개발|공급|판매)\s*계약|계약\s*체결|수주"),
+      ("delivery",r"납품|인수시험|검수"),
+      ("test",r"시험|검증|실증"),
+      ("launch",r"발사|전력화"),
+      ("budget",r"예산|증액|배정"),
+      ("policy",r"창설|직제|신설|법령|대통령령"),
+  ):
+    if re.search(pattern,t):
+      if stage=="signed" and re.search(r"계약\s*(?:예정|추진|검토|협상)|수주\s*(?:기대|가능성|전망)|미체결",t):return "planned"
+      return stage
+  return ""
+
 def event_match(a:dict,b:dict)->bool:
   if a["publisher"].lower()==b["publisher"].lower():return False
-  x=fingerprints(a["title"])
-  y=fingerprints(b["title"])
-  common=x&y
-  if len(common)<2:return False
-  return len(common)/max(1,len(x|y))>=0.28
+  sa,sb=event_stage(a["title"]),event_stage(b["title"])
+  if sa and sb and sa!=sb:return False
+  # Rounded and exact amounts may represent one contract. A materially
+  # different amount should never be collapsed by shared words alone.
+  aa,bb=reported_amounts(a["title"]),reported_amounts(b["title"])
+  if aa and bb and not any(abs(x-y)<=max(x,y)*Decimal("0.002") for x in aa for y in bb):
+    return False
+  try:
+    if abs((dt.datetime.fromisoformat(a["time"])-dt.datetime.fromisoformat(b["time"])).total_seconds())>96*3600:return False
+  except (KeyError,ValueError,TypeError):return False
+  x=fingerprints(a["title"]);y=fingerprints(b["title"]);common=x&y
+  return len(common)>=2 and len(common)/max(1,len(x|y))>=0.28
 
 def key(topic:Topic,item:dict)->str:
   raw=f'{topic.code}|{normalize(item["title"])}'
@@ -296,21 +361,218 @@ def bootstrap_report()->str:
     "해당 기사 본문은 직접 열람에 제한이 있어 공식 출처로 확인된 부분과 구분했습니다.\n"+
     "• 원문: https://m.asiatoday.co.kr/kn/view.php?key=20261008010002539")
 
+# Direct public-source reading is bounded and does not equate a feed label
+# or a Google News index with the actual issuer document.
+class PublicText(HTMLParser):
+  def __init__(self):
+    super().__init__();self.parts=[];self.paragraphs=[];self.titles=[];self.hrefs=[]
+    self.hidden=0;self.in_p=False;self.in_title=False;self.paragraph=[]
+  def handle_starttag(self,tag,attrs):
+    d=dict(attrs)
+    if tag in ("script","style","noscript","svg","nav","footer"):self.hidden+=1
+    if self.hidden:return
+    if tag in ("title","h1"):self.in_title=True
+    if tag=="meta" and d.get("property")=="og:title":self.titles.append(d.get("content",""))
+    if tag=="p":self.in_p=True;self.paragraph=[]
+    if tag=="a" and d.get("href"):self.hrefs.append(d["href"])
+  def handle_endtag(self,tag):
+    if tag in ("script","style","noscript","svg","nav","footer"):
+      self.hidden=max(0,self.hidden-1)
+    if self.hidden:return
+    if tag in ("title","h1"):self.in_title=False
+    if tag=="p" and self.in_p:self.paragraphs.append(" ".join(self.paragraph));self.in_p=False
+  def handle_data(self,data):
+    if self.hidden or not data.strip():return
+    self.parts.append(data.strip())
+    if self.in_title:self.titles.append(data.strip())
+    if self.in_p:self.paragraph.append(data.strip())
+
+def read_public(url,expected=None):
+  if urllib.parse.urlsplit(url).scheme!="https":raise ValueError("HTTPS only")
+  expected=(expected or hostname(url)).removeprefix("www.")
+  req=urllib.request.Request(url,headers={"User-Agent":AGENT,"Accept":"text/html,*/*"})
+  with urllib.request.urlopen(req,timeout=9) as res:
+    final=res.geturl();p=urllib.parse.urlsplit(final)
+    actual=hostname(final).removeprefix("www.")
+    if p.scheme!="https" or not matching(actual,(expected,)):raise ValueError("publisher redirect mismatch")
+    raw=res.read(2500001)
+    if len(raw)>2500000:raise ValueError("oversize source")
+    encoding=res.headers.get_content_charset() or "utf-8"
+  parser=PublicText();parser.feed(raw.decode(encoding,errors="replace"))
+  return {"url":final,"body":" ".join(parser.parts),"titles":parser.titles,
+          "paragraphs":parser.paragraphs,"hrefs":parser.hrefs}
+
+def compact(value):
+  return re.sub(r"[^0-9a-z가-힣]","",html.unescape(value).casefold())
+
+def has_groups(body,groups):
+  v=compact(body)
+  return all(any(compact(word) in v for word in alternatives) for alternatives in groups)
+
+def headline_matches(expected,actual):
+  a,b=fingerprints(expected),fingerprints(actual)
+  return bool(compact(expected)==compact(actual) or (len(a&b)>=2 and len(a&b)/max(1,len(a))>=0.65))
+
+def recover_article(item,read=read_public):
+  result=dict(item);result["access"]="검색 색인·본문 직접 확인 전"
+  expected=hostname(item.get("publisher_url",""))
+  url=item["url"]
+  # Do not guess a publisher destination from a feed redirect.
+  if not expected:
+    host=hostname(url)
+    if host in ("news.google.com","bing.com","www.bing.com"):return result
+    expected=host
+  try:
+    data=read(url,expected)
+    if len(data["body"])<100 or not any(headline_matches(item["title"],x) for x in data["titles"]):return result
+    result["url"]=data["url"];result["access"]="발행처 기사 본문 일부 확인"
+    terms=fingerprints(item["title"])
+    excerpts=[]
+    for paragraph in data.get("paragraphs",[]):
+      for sentence in re.split(r"(?<=[.!?。])\s+|[\n]+",paragraph):
+        sentence=re.sub(r"\s+"," ",sentence).strip()
+        if not 25<=len(sentence)<=180 or len(sentence.split())>22:continue
+        if len(terms&fingerprints(sentence))<2:continue
+        if not (MONEY.search(sentence) or re.search(r"계약|발주|선정|시험|가동|승인|20\d{2}",sentence)):continue
+        excerpts.append(sentence)
+    if excerpts:
+      result["excerpt"]=max(excerpts,key=lambda x:(bool(MONEY.search(x)),len(terms&fingerprints(x))))
+    # Find an explicitly linked disclosure, rather than treating a corporate
+    # news feed label or the headline as a verified signed contract.
+    for href in data.get("hrefs",[]):
+      full=urllib.parse.urljoin(data["url"],href)
+      if hostname(full)=="dart.fss.or.kr" and re.search(r"[?&]rcpNo=\d{14}(?:&|$)",full):
+        result["disclosure_link"]=full;break
+  except Exception:pass
+  return result
+
+def sections(title,dated,groups,links):
+  lines=[title,dated]
+  for heading,entries in groups:
+    entries=[x for x in entries if x]
+    if entries:lines.extend(["["+heading+"]",*entries])
+  lines.extend("• 원문: "+url for url in dict.fromkeys(links) if url)
+  return "\n".join(lines)
+
 def render(topic:Topic,item:dict,grade:str,related:list[dict])->str:
   title=re.sub(r"\s+[-|]\s+[^-|]{1,55}$","",item["title"])
   published=dt.datetime.fromisoformat(item["time"]).astimezone(KST).strftime("%Y-%m-%d %H:%M KST")
-  numbers=list(dict.fromkeys(MONEY.findall(title)))
-  if len(numbers)>5:numbers=numbers[:5]
-  parts=[f'{topic.tag} {topic.title}',f'• 제목: {title}',
-        f'• 확인 수준: {grade} | 출처: {item["publisher"]} | {published}']
-  if numbers:parts.append("• 기사 제목에 있는 숫자: "+", ".join(numbers)+" (계약대금으로 단정 금지)")
-  parts += [f'• 매출 연결: {topic.meaning}',f'• 실패 경로: {topic.danger}',
-            f'• 먼저 볼 지표: {topic.next_check}',
-            "• 기업 구분: 기계약·기납품 업체와 이번 신규 수주 확정 업체를 구분해야 합니다.",
-            "• 원문: "+item["url"]]
-  for p in related:
-    parts.append("• 원문: "+p["url"])
-  return "\n".join(parts)
+  numbers=title_numbers(title)
+  evidence=[]
+  sources=[]
+  for p in [item]+related:
+    sources.append("■ "+p["publisher"]+": "+p.get("access","검색 색인·본문 직접 확인 전"))
+    if p.get("excerpt"):evidence.append("■ "+p["publisher"]+" 본문 근거(짧은 인용): "+p["excerpt"])
+  figures=(["■ 제목에 명시된 원문 수치: "+", ".join(numbers)+" — 대상·단위 확인 전 확정 계약액 아님."] if numbers else [])
+  figures+=evidence
+  if not figures:figures=["■ 공개 본문에서 확인된 세부 수치·계약 일정 없음 또는 원문 미확인."]
+  return sections(f'{topic.tag} {topic.title}',"보도: "+published,[
+    ("핵심 변화",["■ "+grade,"• 제목: "+title]),
+    ("수치·계약 조건·일정",figures),
+    ("투자 영향",["■ "+topic.meaning]),
+    ("위험 요인",["■ "+topic.danger]),
+    ("아직 미확정",["■ 이번 계약 상대·금액·물량·납기 중 근거로 확인되지 않은 조건은 미확인. 기존 공급 이력과 신규 수주를 구분."]),
+    ("다음 확인 지표",["■ "+topic.next_check]),
+    ("출처",sources+["■ 같은 최초 발표의 재인용은 별도 계약이 아닙니다."])
+  ],[p.get("disclosure_link") for p in [item]+related if p.get("disclosure_link")]+[p["url"] for p in [item]+related])
+
+# Known disclosure and its already-delivered title hashes. Keep history,
+# correct the false amount/status exactly once, and do not mark it sent
+# until the existing Telegram success path saves pending state.
+SAR_EVENT_KEY="contract:272210:add:sarcluster:20261203:signed"
+SAR_CORRECTION_KEY="correction:20261204800096:amount_status_duplicate"
+SAR_LEGACY_KEYS={
+  "82355dce81661fcf1d673963","db3d41c031386b76d4ad2044",
+  "5d461cea85da91d18685e59a","b647df6a913e59936ba04c76",
+  "c248ab873849289e6f2281e9",
+}
+SAR_DART="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261204800096"
+SAR_KIND="https://kind.krx.co.kr/common/disclsviewer.do?method=search&acptno=20261204800096"
+SAR_PRIOR_DART="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030801362"
+SAR_DISCLOSURES=(
+  (SAR_DART,"DART 공식 원문"),
+  (SAR_KIND,"KIND 공식 원문"),
+  ("https://samara.kr/disclosure/20261204800096","DART 공시 재게시"),
+  ("https://www.bosoop.com/disclosures/20261204800096/","DART 공시 재게시"),
+  ("https://www.digitaltoday.co.kr/disclosure/articleView.html?idxno=720574","공시 표 재게시"),
+)
+SAR_PRESS=(
+  ("https://www.hankyung.com/article/2026120494576","한국경제"),
+  ("https://www.yna.co.kr/view/AKR20261204061900003","연합뉴스"),
+  ("https://nwww.newsis.com/view/NISX20261204_0003895914","뉴시스"),
+)
+SAR_PRIOR=(
+  (SAR_PRIOR_DART,"DART 우선협상 공시"),
+  ("https://samara.kr/disclosure/20261030801362","우선협상 공시 재게시"),
+  ("https://www.awakeplus.co.kr/data/view/20261030801362","우선협상 공시 재게시"),
+)
+SAR_TABLE_GROUPS=(
+  ("단일판매 공급계약 체결",),("초소형위성체계 SAR 군집위성 개발",),
+  ("계약금액(원)",),("334972727272",),("3664150568020",),("9.14",),
+  ("국방과학연구소",),("2026-12-03",),("2031-11-30",),
+  ("계약금 선급금 유무 유",),("연차별 지급계획",),("VAT 미포함","부가가치세 제외"),
+)
+SAR_MEDIA_GROUPS=(("한화시스템",),("국방과학연구소",),("SAR",),("군집위성",),
+  ("본계약","개발 계약","계약을 맺"),("3349억","3천350억","3350억","3,350억"),
+  ("9.14",),("2031년 11월","2031-11-30"))
+SAR_PRIOR_GROUPS=(("한화시스템",),("우선협상대상자",),("국방과학연구소",),("SAR",),("군집위성",),
+  ("3349.7억",),("2026-10-30","2026.10.30","2026년 10월 30일"))
+
+def known_sar_contract(item):
+  t=compact(item["title"])
+  if not all(x in t for x in ("한화시스템","sar","군집위성")):return False
+  if event_stage(item["title"])!="signed":return False
+  if re.search(r"추가계약|별도계약|후속계약|신규사업",t):return False
+  try:day=dt.datetime.fromisoformat(item["time"]).astimezone(KST).date()
+  except (KeyError,ValueError,TypeError):return False
+  if not dt.date(2026,12,3)<=day<=dt.date(2026,12,17):return False
+  amounts=reported_amounts(item["title"])
+  if amounts and not any(3348*10**8<=v<=3351*10**8 for v in amounts):return False
+  return True
+
+def find_verified(choices,groups,read):
+  for url,label in choices:
+    try:
+      result=read(url)
+      if has_groups(result["body"],groups):return (result["url"],label,result["body"])
+    except Exception:continue
+  return None
+
+def sar_verified_notice(seen,initial,read=read_public,today=None):
+  if initial or SAR_CORRECTION_KEY in seen or SAR_EVENT_KEY in seen:return "",(),"already_or_initial"
+  today=today or NOW.astimezone(KST).date()
+  if not dt.date(2026,12,4)<=today<=dt.date(2026,12,31):return "",(),"outside_recovery_window"
+  # The user received the five article-level records; do not manufacture
+  # a correction without their durable history.
+  if not SAR_LEGACY_KEYS.intersection(seen):return "",(),"no_prior_delivery"
+  doc=find_verified(SAR_DISCLOSURES,SAR_TABLE_GROUPS,read)
+  press=find_verified(SAR_PRESS,SAR_MEDIA_GROUPS,read)
+  if not doc or not press:return "",(),"held_source_missing"
+  prior=find_verified(SAR_PRIOR,SAR_PRIOR_GROUPS,read)
+  background=[]
+  press_bodies=[press]
+  if not has_groups(press[2],(("4기",),("100기",),("제주",))):
+    extra=find_verified(tuple(x for x in SAR_PRESS if x[0]!=press[0]),SAR_MEDIA_GROUPS+(("4기",),("100기",),("제주",)),read)
+    if extra:press_bodies.append(extra)
+  if any(has_groups(x[2],(("425사업",),("4기",),("100기",),("제주",))) for x in press_bodies):
+    background=["■ 425사업 SAR 탑재체 4기 공급 이력.","■ 제주우주센터 연간 최대 100기 위성 생산 인프라(이번 계약 위성 대수 아님)."]
+  changes=["■ 10/30 우선협상대상자 선정 → 12/3 국방과학연구소와 초소형 SAR(합성개구레이더) 군집위성 개발 본계약 체결; 12/4 공시."]
+  if prior:changes.append("■ 예정 3,349.7억원 → 본계약 3,349.72727272억원(사실상 동일).")
+  else:changes.append("■ 우선협상 예정금액 원문 재조회 미충족; 정확한 비교는 미확인.")
+  changes.append("■ 정정: 앞선 350억원 표시는 잘못된 금액이며 계약 미확정 보도도 아님. 5개 기사는 동일 계약입니다.")
+  source_line="■ "+doc[1]+"의 공시 수치·독립 언론 본문 대조. "
+  source_line+=("공식 원문 직접 확인." if doc[1].endswith("공식 원문") else "공식 웹뷰어 직접 확인이 아닌 공시 표 재게시 확인.")
+  report=sections("[정찰위성·중요 정정] 한화시스템(272210) 본계약 확정","계약일: 2026.12.03 / 공시일: 2026.12.04",[
+    ("핵심 변화",changes),
+    ("계약금액·조건",["■ 3,349.72727272억원(334,972,727,272원, 부가세 제외).","■ 2025년 연결매출 3조6,641.5056802억원 대비 9.14%.","■ 상대: 국방과학연구소 / 국내 공급.","■ 2026.12.03~2031.11.30; 계약금·선급금 있음, 연차별 지급계획."]),
+    ("기존 사업·생산능력",background),
+    ("투자 영향",["■ 개발 수주 확정. 약 5년 단순 연평균 670억원(자체 계산); 실제 연간 매출·현금 회수와 별개."]),
+    ("위험·미확정",["■ 위성 대수·부품사·이익률·선급금 수령액·연차별 매출/검수 미공개.","■ 계약액·기간 변경, 개발·발사·인수시험 지연 위험."]),
+    ("다음 확인 지표",["■ 선급금·실제 발주·개발/제작·검수·매출 공시."]),
+    ("출처",[source_line])
+  ],[SAR_DART,doc[0]]+([prior[0]] if prior else [])+[x[0] for x in press_bodies])
+  return report,(SAR_EVENT_KEY,SAR_CORRECTION_KEY),"verified_correction"
+
 
 def self_test()->None:
   p=TOPICS[0]
@@ -342,7 +604,47 @@ def self_test()->None:
     raise AssertionError("both sources failed but scanner pretended success")
   except RuntimeError as exc:
     assert "두 곳 모두 실패" in str(exc)
-  print("k_defense_space_watch_self_test=ok fallback=1 fail_closed=1")
+  # Real previously misrendered headline forms, not invented equivalent amounts.
+  assert title_numbers("한화시스템, 3천350억원 규모 초소형 SAR 군집위성 개발 계약")==["3천350억원"]
+  assert title_numbers("한화시스템, 3350억 규모 SAR 군집위성 개발 본계약")==["3350억"]
+  assert won_value("3천350억원")==won_value("3,350억")==3350*10**8
+  assert won_value("3,349억7272만원")==334972720000
+  assert won_value("3조6641억5056만원")==3664150560000
+  assert won_value("100기") is None
+  stamp="2026-12-04T10:34:00+09:00"
+  headlines=[
+    "한화시스템, '3350억원 규모' 초소형 SAR 군집위성 개발 본계약 체결",
+    "한화시스템, 3350억 규모 SAR 군집위성 개발 본계약",
+    "한화시스템, '하늘의 눈' SAR 군집위성 개발 본계약 체결",
+    "한화시스템, 초소형 SAR 군집위성 개발 계약…3350억원 규모",
+    "한화시스템, 3천350억원 규모 초소형 SAR 군집위성 개발 계약",
+  ]
+  assert all(known_sar_contract({"title":x,"time":stamp}) for x in headlines)
+  assert not known_sar_contract({"title":"한화시스템 SAR 군집위성 계약금액 변경 정정공시","time":stamp})
+  assert not known_sar_contract({"title":"한화시스템 SAR 군집위성 4000억원 개발 계약","time":stamp})
+  assert not known_sar_contract({"title":"한화시스템 SAR 군집위성 우선협상대상자 선정","time":stamp})
+  sample={SAR_DART:" ".join(group[0] for group in SAR_TABLE_GROUPS),
+          SAR_PRESS[0][0]:" ".join(group[0] for group in SAR_MEDIA_GROUPS),
+          SAR_PRIOR_DART:" ".join(group[0] for group in SAR_PRIOR_GROUPS)}
+  def fake_read(url):
+    return {"url":url,"body":sample[url]}
+  before={k:"old" for k in SAR_LEGACY_KEYS}
+  report,keys,status=sar_verified_notice(before,False,fake_read,dt.date(2026,12,6))
+  assert status=="verified_correction" and set(keys)=={SAR_EVENT_KEY,SAR_CORRECTION_KEY}
+  assert "334,972,727,272원" in report and "9.14%" in report and "2031.11.30" in report
+  assert "3,349.7억원 →" in report and "아래 링크 버튼" not in report
+  assert set(before)==SAR_LEGACY_KEYS
+  assert not sar_verified_notice(dict(before,**{k:"sent" for k in keys}),False,lambda _: {},dt.date(2026,12,6))[0]
+  assert sar_verified_notice(before,False,lambda _: {"url":SAR_DART,"body":"공급계약 제목만"},dt.date(2026,12,6))[2]=="held_source_missing"
+  assert not sar_verified_notice({},False,fake_read,dt.date(2026,12,6))[0]
+  from space_launch_telegram_send import readable_messages,utf16_units
+  parts=readable_messages(report_header()+"\n\n"+report+"\n")
+  joined="\n".join(x[0] for x in parts)
+  assert "334,972,727,272원" in joined and "9.14%" in joined
+  assert "아래 링크 버튼" not in joined
+  assert all(utf16_units(x[0])<=1000 for x in parts)
+  assert any(e.get("url")==SAR_DART for _,ents in parts for e in ents if e.get("type")=="text_link")
+  print("k_defense_space_watch_self_test=ok fallback=1 fail_closed=1 mixed_units=1 contract_dedup=1 readable=1")
 
 def main()->int:
   if os.environ.get("K_DEFENSE_WATCH_SELF_TEST")=="1":
@@ -367,7 +669,7 @@ def main()->int:
           if not classify(item,topic):continue
           date=dt.datetime.fromisoformat(item["time"])
           if NOW-date>MAX_AGE or date>NOW+dt.timedelta(minutes=20):continue
-          k=key(topic,item)
+          k=key(topic,item)+"|"+item["publisher"].casefold()
           prev=candidates.get(k)
           if prev is None or official_class(item) and not official_class(prev):
             candidates[k]=item
@@ -379,26 +681,57 @@ def main()->int:
 
   if not successes:
     raise RuntimeError("모든 뉴스 조회 실패: 중복 상태와 알림은 보존")
+  sar_report,sar_keys,sar_status=sar_verified_notice(seen,initial)
+  if sar_report:
+    selections.append(sar_report)
+    for eid in sar_keys:seen[eid]=NOW.isoformat()
+  held=0;duplicates=0;body_attempts=0
   for topic in TOPICS:
     peers=across[topic.code]
     chosen=[]
     for item in peers:
+      # A known contract is handled exclusively by its verified disclosure
+      # route, including when source validation is temporarily unavailable.
+      if known_sar_contract(item) and (SAR_LEGACY_KEYS.intersection(seen) or SAR_EVENT_KEY in seen):
+        duplicates+=1;continue
       confirmed,grade,related=judge(topic,item,peers)
       if not confirmed:continue
       eid=key(topic,item)
-      # Register already-published items on bootstrap, without describing them
-      # as brand-new events. After bootstrap, only 96h fresh coverage counts.
       if initial:
         seen[eid]=NOW.isoformat()
         continue
       pub=dt.datetime.fromisoformat(item["time"])
       if pub<NOW-RECENT:continue
-      if eid in seen and not force:continue
-      chosen.append((item,grade,related))
+      # An already-delivered matching article represents the same event;
+      # aliases are not saved on mere discovery or a failed delivery.
+      matching_peers=[p for p in peers if event_match(item,p)]
+      aliases={eid}|{key(topic,p) for p in matching_peers}
+      if aliases.intersection(seen) and not force:
+        duplicates+=1;continue
+      chosen.append((item,grade,related,aliases))
     chosen.sort(key=lambda t:t[0]["time"],reverse=True)
-    for item,grade,related in chosen[:2]:
-      selections.append(render(topic,item,grade,related))
-      seen[key(topic,item)]=NOW.isoformat()
+    emitted=0
+    for item,grade,related,aliases in chosen:
+      if emitted>=2:break
+      if aliases.intersection(seen) and not force:
+        duplicates+=1;continue
+      # Read only selected sources, bound network load and preserve the
+      # original feed discovery gate. Government claims need actual body.
+      if body_attempts<10:
+        item=recover_article(item);body_attempts+=1
+      restored=[]
+      for p in related:
+        if body_attempts<10:p=recover_article(p);body_attempts+=1
+        restored.append(p)
+      if official_class(item) and item.get("access")!="발행처 기사 본문 일부 확인":
+        held+=1;continue
+      if any(official_class(p) and p.get("access")!="발행처 기사 본문 일부 확인" for p in restored):
+        held+=1;continue
+      if grade=="독립된 복수 보도(공식 계약 미확정)":
+        grade="복수 매체 동일 사건 보도·공식 계약 원문 확인 전"
+      selections.append(render(topic,item,grade,restored))
+      for eid in aliases:seen[eid]=NOW.isoformat()
+      emitted+=1
 
   # A baseline is one-time only. Never send historic news as new on startup.
   if initial:
@@ -424,12 +757,14 @@ def main()->int:
     f"- 점검: {NOW.astimezone(KST).isoformat()}",
     f"- 조회 성공: {successes}, 실패: {failures}",
     f"- 알림: {('최초 기준선' if initial else str(len(selections))+'건')}",
-    "- 정부 창설/계약 확정 주장: 정부 공식 출처만 인정",
-    "- 언론 보도: 복수 보도와 정부 공식 발표 구분",
+    "- 정부 조직 결정은 정부 원문으로 확인; 기업 본계약은 공시 표·독립 보도로 별도 검증",
+    "- 조회 판정: "+("일부 조회·검증 실패; 전체 신규 사건 부재로 단정하지 않음" if failures or held or sar_status=="held_source_missing" else "확인된 범위의 신규 사건 판정 완료"),
+    f"- SAR 계약 정정: {sar_status}; 보류 {held}건; 중복 후보 제외 {duplicates}건; 본문 조회 {body_attempts}건",
+    "- 기존 발송 기록 보존; 확인된 정정만 별도 사건 키로 관리",
     *("- "+x for x in statuses),
     ""
   ]),encoding="utf-8")
-  print(f"k_defense_space_scan=ok news_queries_success={successes} alert={bool(text)} verified_events={len(selections)}")
+  print(f"k_defense_space_scan=ok news_queries_success={successes} alert={bool(text)} verified_events={len(selections)} sar_correction={sar_status} held={held} duplicates={duplicates}")
   return 0
 
 if __name__=="__main__":

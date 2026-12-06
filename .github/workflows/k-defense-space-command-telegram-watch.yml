@@ -38,6 +38,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Refresh latest main and acknowledged state
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
@@ -53,6 +58,7 @@ jobs:
           K_DEFENSE_WATCH_SELF_TEST=1 python scripts/k_defense_space_watch.py
           python scripts/k_defense_space_korean_guard.py --self-test
           python scripts/space_launch_telegram_send.py --self-test
+          python scripts/space_launch_telegram_send.py --readable-self-test
           python scripts/merge_space_launch_state.py --self-test
 
       - name: Scan official defense space and procurement updates
@@ -73,7 +79,9 @@ jobs:
         if: always()
         run: |
           if [ -f out/k_defense_space_watch_status.md ]; then
-            cat out/k_defense_space_watch_status.md >> "$GITHUB_STEP_SUMMARY"
+            tee -a "$GITHUB_STEP_SUMMARY" < out/k_defense_space_watch_status.md
+          else
+            echo "::warning::Defense-space source status missing; no-event conclusion unavailable."
           fi
 
       - name: Telegram delivery through exact dedicated bot only
@@ -82,7 +90,7 @@ jobs:
           SPACE_LAUNCH_TELEGRAM_BOT_TOKEN: ${{ secrets.SPACE_LAUNCH_TELEGRAM_BOT_TOKEN }}
           SPACE_LAUNCH_TELEGRAM_CHAT_ID: ${{ secrets.SPACE_LAUNCH_TELEGRAM_CHAT_ID }}
         run: |
-          python scripts/space_launch_telegram_send.py out/k_defense_space_watch_telegram.txt
+          SPACE_LAUNCH_VERIFY_RECEIPT=1 python scripts/space_launch_telegram_send.py --readable out/k_defense_space_watch_telegram.txt
 
       - name: Save deduplication state only after successful delivery
         if: success() && hashFiles('out/k_defense_space_watch_pending_state.json') != ''
