@@ -19,6 +19,7 @@ import json
 import os
 import pathlib
 import re
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -134,6 +135,7 @@ EVENT_LABEL = {
     "summary_of_opinions": "금융정책결정회의 주요 의견",
     "official_speech": "BOJ 핵심 인사 발언",
     "market_path": "고신뢰 정책경로 보도",
+    "government_notice": "정부 통보 보도(공식 결정 전)",
 }
 
 ACCELERATION = (
@@ -367,6 +369,10 @@ class Signal:
     speech_verified: bool = False
     speech_conditional: bool = False
     body_substantive: bool = False
+    notice_meeting: str = ""
+    notice_current: float | None = None
+    notice_target: float | None = None
+    notice_evidence: tuple[str, ...] = ()
 
 
 def clean(value: str) -> str:
@@ -505,6 +511,8 @@ def member_event_id(speaker: str, published: dt.datetime, kind: str) -> str:
 
 
 def delivery_event_id(signal: Signal) -> str:
+    if signal.event_type == "government_notice":
+        return f"government_notice|{signal.notice_meeting}|{signal.notice_target:g}" if signal.notice_target is not None else "government_notice|invalid"
     if signal.speaker:
         return member_event_id(signal.speaker, signal.published, signal.speech_event)
     if signal.event_type == "decision":
@@ -1376,7 +1384,224 @@ def event_type(item: Item) -> str | None:
     return None
 
 
+# Narrow, BOJ-only Japanese reporting lane. Do not expand TRUSTED for actual
+# rate decisions, and do not convert a reported government briefing into a vote.
+NOTICE_QUERIES = (
+    "日銀 利上げ 政府 伝達 when:2d",
+    "日銀 政府 利上げ 方針 伝えた 共同通信 when:2d",
+)
+NOTICE_HOSTS = {"news.livedoor.com", "kumanichi.com", "www.kumanichi.com",
+                "www.kobe-np.co.jp", "kobe-np.co.jp", "www.47news.jp", "47news.jp",
+                "news.yahoo.co.jp", "www.kyodonews.jp", "kyodonews.jp"}
+NOTICE_ANCHORS = (
+    ("日銀、今月利上げ方針を政府に伝達", "https://kumanichi.com/articles/2065678",
+     dt.datetime(2026, 12, 6, 15, 11, tzinfo=KST)),
+    ("日銀、今月利上げ方針を政府に伝達", "https://news.livedoor.com/article/detail/32992497/",
+     dt.datetime(2026, 12, 6, 15, 11, tzinfo=KST)),
+    ("日銀、1.5％に今月利上げへ", "https://news.livedoor.com/article/detail/32992578/",
+     dt.datetime(2026, 12, 6, 15, 37, tzinfo=KST)),
+)
+NOTICE_PRICING_URL = "https://mogwatch.jp/v2/policy/jpy?tab=history"
+
+
+def notice_normalize(text: str) -> str:
+    return unicodedata.normalize("NFKC", clean(text)).replace("・", ".")
+
+
+def government_notice_signal(item: Item) -> Signal | None:
+    if item.source != "Kyodo" or not item.body_verified:
+        return None
+    parsed = urllib.parse.urlparse(item.link)
+    if parsed.scheme != "https" or parsed.hostname not in NOTICE_HOSTS:
+        return None
+    body = notice_normalize(item.description)
+    if any(x in body for x in ("報道を否定", "報道は事実ではない", "政府への伝達を否定")):
+        return None
+    # Require the actor, explicit meeting dates, both rates and a completed
+    # communication in the SAME sentence. Mere forecasts/denials are not enough.
+    for sentence in body.split("。"):
+        if any(x in sentence for x in ("否定", "誤報", "事実ではない", "伝えていない", "伝達していない", "伝える予定", "伝えたとの報道", "伝えたという報道")):
+            continue
+        match = re.search(
+            r"(?:日銀|日本銀行)が.{0,80}?(?:(\d{1,2})月)?(\d{1,2})[、,・.～〜\-](\d{1,2})日.{0,55}?(?:金融政策決定会合|政策決定会合)で"
+            r".{0,35}?政策金利を(?:現在の|現行の)(\d+(?:\.\d+)?)%(?:程度)?から"
+            r"(\d+(?:\.\d+)?)%(?:程度)?に(?:引き上げる|利上げする)方針を政府に(?:伝えた|伝達した)",
+            sentence,
+        )
+        if not match:
+            continue
+        month_text, first, last, before, after = match.groups()
+        current, target = float(before), float(after)
+        if not 0 <= current < target <= 10:
+            continue
+        pub = item.published.astimezone(KST)
+        month = int(month_text) if month_text else pub.month
+        year = pub.year + int(month < pub.month and bool(month_text))
+        try:
+            start = dt.date(year, month, int(first))
+            end = dt.date(year, month, int(last))
+        except ValueError:
+            continue
+        if not (pub.date() <= start <= end and (end - pub.date()).days <= 45 and (end - start).days <= 2):
+            continue
+        facts = [f"{start.month}월 {start.day}~{end.day}일 회의에서 {current:.2f}% → {target:.2f}% (+{(target-current)*100:g}bp) 인상 방침을 정부에 전달했다고 보도"]
+        if "金融環境はまだ緩和的" in body:
+            facts.append("완화적인 금융환경이 지속된다는 판단")
+        if "原油高や円安" in body:
+            facts.append("유가 상승·엔화 약세에 따른 물가 상방 위험 억제")
+        if "日米の金利差" in body and "円安" in body:
+            facts.append("미국 인상에 따른 미·일 금리차 확대와 추가 엔화 약세 우려")
+        if "市場の状況を見極めた上で最終判断" in body:
+            facts.append("주가 등 시장 상황을 점검한 뒤 최종 판단")
+        if "人工知能" in body and "物価上昇" in body:
+            facts.append("AI 수요도 물가 상승 요인으로 지목")
+        if "約31年ぶり" in body:
+            facts.append("1.50%가 실현되면 약 31년 만의 금리 수준" if target == 1.5 else "보도는 약 31년 만의 금리 수준으로 설명")
+        if "37年ぶり" in body and "年3回" in body:
+            facts.append("실현 시 37년 만에 연 3회 인상")
+        meeting = end.isoformat()
+        key = hashlib.sha256(f"government_notice|{meeting}|{target:g}".encode()).hexdigest()[:24]
+        return Signal(
+            key=key, level=1, event_type="government_notice", source="Kyodo",
+            title=item.title, link=item.link, published=item.published,
+            policy_rate=None, hike_bp=None, vote_for=None, vote_against=None,
+            dissent_direction=None, dissenters=(), assessment_vote_for=None,
+            assessment_vote_against=None, assessment_view=None, expected_move=False,
+            hawkish_tail_50bp=False, inflation_spillover=False, cpi_h2_clearly_above_2=False,
+            stabilize_underlying_around_2=False, outlook_dissenters=(), outlook_dissent_view=None,
+            official_statement_detail_verified=False, further_hikes=False, conditional_pace=False,
+            accommodative=False, neutral_rate=False, inflation_upside=False, risk_channels=False,
+            note="교도통신 정부 통보 보도 — 공식 금리 결정·정부 승인 아님",
+            body_substantive=True, notice_meeting=meeting, notice_current=current,
+            notice_target=target, notice_evidence=tuple(facts),
+        )
+    return None
+
+
+def verified_notice_document(document: str) -> str:
+    # Remove scripts/navigation and prefer actual article paragraphs. A title
+    # or a search-engine snippet cannot pass the complete sentence gate.
+    doc = re.sub(r"<(script|style|nav|footer|header|aside)\b[^>]*>.*?</\1\s*>", " ", document, flags=re.I | re.S)
+    if "共同通信" not in clean(doc):
+        return ""
+    article = re.findall(r"<article\b[^>]*>(.*?)</article\s*>", doc, flags=re.I | re.S)
+    region = " ".join(article) if article else doc
+    paras = re.findall(r"<p\b[^>]*>(.*?)</p\s*>", region, flags=re.I | re.S)
+    if paras:
+        return "。".join(clean(p) for p in paras)
+    # The existing source service can return extracted plain article text.
+    if not re.search(r"<[a-zA-Z][^>]*>", region):
+        return clean(region)
+    return ""
+
+
+def notice_article_time(document: str) -> dt.datetime | None:
+    for match in re.finditer(r'"datePublished"\s*:\s*"([^"]+)"', document):
+        try:
+            value = dt.datetime.fromisoformat(match.group(1).replace("Z", "+00:00"))
+            if value.tzinfo:
+                return value.astimezone(KST)
+        except ValueError:
+            continue
+    text = notice_normalize(document[:25000])
+    match = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2})(?:時|:)(\d{1,2})(?:分)?", text)
+    if not match:
+        return None
+    try:
+        return dt.datetime(*map(int, match.groups()), tzinfo=KST)
+    except ValueError:
+        return None
+
+
+def fetch_government_notices(now: dt.datetime) -> list[Signal]:
+    SOURCE_HEALTH.update(notice_rss_attempted=0, notice_rss_ok=0, notice_body_ok=0, notice_body_pending=0)
+    candidates = []
+    for query in NOTICE_QUERIES:
+        SOURCE_HEALTH["notice_rss_attempted"] += 1
+        before = SOURCE_HEALTH["rss_ok"]
+        url = GOOGLE + "?" + urllib.parse.urlencode({"q": query, "hl": "ja", "gl": "JP", "ceid": "JP:ja"})
+        rows = fetch_rss(url, "BOJ government notice Japanese RSS", now)
+        SOURCE_HEALTH["notice_rss_ok"] += SOURCE_HEALTH["rss_ok"] - before
+        SOURCE_HEALTH["rss_ok"] = before
+        candidates.extend(rows)
+    cutoff = now - dt.timedelta(hours=MEDIA_POLICY_EVENT_MAX_AGE_HOURS)
+    # Direct, time-limited recovery for the verified report in this incident.
+    # Always fetch its live article body; never inject the saved headline as news.
+    anchors = [Item(t, "Kyodo", u, p, "") for t, u, p in NOTICE_ANCHORS if cutoff <= p <= now]
+    candidates = anchors + [x for x in candidates if cutoff <= x.published <= now and
+                            re.search(r"(日銀|日本銀行).*(利上げ|引き上げ)", notice_normalize(x.title))]
+    seen = set()
+    found = {}
+    unresolved = False
+    # Limit serial fetches to protect the existing ten-minute workflow budget.
+    # Repeated syndications are not independent confirmations.
+    for item in candidates[:15]:
+        if len(seen) >= 6:
+            break
+        link = decode_google_link(item.link)
+        loc = urllib.parse.urlparse(link)
+        explicit = bool(re.search(r"政府.*(伝達|伝え)| (伝達|伝え).*政府|政府に伝", notice_normalize(item.title)))
+        if loc.scheme != "https" or loc.hostname not in NOTICE_HOSTS:
+            unresolved |= explicit
+            continue
+        if link in seen:
+            continue
+        seen.add(link)
+        doc, err = fetch_text(link, UA, timeout=12, attempts=1, accept="text/html,*/*")
+        if doc and not err:
+            body = verified_notice_document(doc)
+            actual = notice_article_time(doc)
+            # Use the verified original publication time, never refresh an old
+            # article's age merely because RSS re-indexed it.
+            if actual is None and item in anchors:
+                actual = item.published
+            if actual is None or not cutoff <= actual <= now:
+                body = ""
+            verified = government_notice_signal(replace(item, source="Kyodo", link=link, published=actual or item.published, description=body, body_verified=bool(body)))
+            if verified:
+                previous = found.get(verified.key)
+                if previous is None or len(verified.notice_evidence) > len(previous.notice_evidence):
+                    found[verified.key] = verified
+                continue
+        if explicit or item.source == "Kyodo":
+            unresolved = True
+            record_source_failure(lane="boj_policy_path", source_name="BOJ government notice full text",
+                                  source_url=link, error=err or "article/byline/meeting/rates not verified", checked_at=now)
+    SOURCE_HEALTH["notice_body_ok"] = len(found)
+    SOURCE_HEALTH["notice_body_pending"] = int(unresolved and not found)
+    return list(found.values())
+
+
+def government_notice_source_pending() -> bool:
+    return bool(SOURCE_HEALTH.get("notice_rss_attempted") and
+                (not SOURCE_HEALTH.get("notice_rss_ok") or SOURCE_HEALTH.get("notice_body_pending")))
+
+
+def government_notice_pricing(document: str, signal: Signal, now: dt.datetime) -> dict | None:
+    text = notice_normalize(document)
+    m = re.search(r"次回会合\s*\((\d{1,2})月(\d{1,2})日\).*?利上げ\s*\((\d+(?:\.\d+)?)%\)", text)
+    stamp = re.search(r"最終取引\s*[:：]\s*(\d{4}/\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2})\s*JST", text)
+    rate = re.search(r"現在の政策金利は\s*(\d+(?:\.\d+)?)%", text)
+    if not m or not stamp or not rate or "25bp刻み" not in text:
+        return None
+    try:
+        observed = dt.datetime.strptime(stamp.group(1), "%Y/%m/%d %H:%M").replace(tzinfo=KST)
+        meeting = dt.date.fromisoformat(signal.notice_meeting)
+    except ValueError:
+        return None
+    probability = float(m.group(3))
+    if (int(m.group(1)), int(m.group(2))) != (meeting.month, meeting.day) or float(rate.group(1)) != signal.notice_current:
+        return None
+    if not 0 <= probability <= 100 or not dt.timedelta(0) <= now-observed <= dt.timedelta(days=4):
+        return None
+    if signal.notice_target is None or abs(signal.notice_target-float(rate.group(1))-.25) > 1e-6:
+        return None
+    return {"probability": probability, "observed": label_time(observed), "source": "MogWatch 시장금리 25bp 시나리오 추정", "url": NOTICE_PRICING_URL}
+
+
 def classify(item: Item) -> Signal | None:
+    if item.source == "Kyodo":
+        return government_notice_signal(item)
     source = source_name(item)
     kind = event_type(item)
     if kind is None:
@@ -1702,6 +1927,7 @@ def collect(now: dt.datetime) -> list[Signal]:
 
     signals = [classify(item) for item in dedup.values()]
     signals = [signal for signal in signals if signal is not None]
+    signals.extend(fetch_government_notices(now))
     signals.extend(verified_event_signals(now))
     signals.extend(verified_press_conference_signals(now))
     signals = list({signal.key: signal for signal in signals}.values())
@@ -1712,6 +1938,7 @@ def collect(now: dt.datetime) -> list[Signal]:
         "parliament_testimony": 4,
         "summary_of_opinions": 3,
         "official_speech": 2,
+        "government_notice": 3,
         "market_path": 1,
     }
     source_priority = {"Bank of Japan": 3, "Reuters": 2, "Bloomberg": 1, "Nikkei Asia": 1, "Financial Times": 1}
@@ -1936,6 +2163,9 @@ def signal_signature(signal: Signal) -> dict:
             "speech_evidence": list(signal.speech_evidence),
             "speech_verified": signal.speech_verified,
             "speech_conditional": signal.speech_conditional} if signal.speaker else {}),
+        **({"notice_meeting": signal.notice_meeting, "notice_current": signal.notice_current,
+            "notice_target": signal.notice_target, "notice_evidence": list(signal.notice_evidence)}
+           if signal.event_type == "government_notice" else {}),
     }
 
 
@@ -2007,6 +2237,24 @@ def should_alert(signal: Signal, state: dict, now: dt.datetime) -> tuple[bool, s
     retry_at = parse_state_time(rejection.get("retry_not_before_kst"))
     if rejection.get("event_id") == delivery_event_id(signal) and retry_at and now < retry_at:
         return False, "Telegram 명시적 전송 거절 — 안전 재시도 대기"
+    if signal.event_type == "government_notice":
+        if not signal.body_substantive or signal.notice_target is None or signal.notice_current is None or not signal.notice_evidence:
+            return False, "정부 통보 보도 본문·금리·회의 확인 전"
+        if not dt.timedelta(0) <= now - signal.published <= dt.timedelta(hours=MEDIA_POLICY_EVENT_MAX_AGE_HOURS):
+            return False, "정부 통보 보도 신선도 초과"
+        try:
+            meeting = dt.date.fromisoformat(signal.notice_meeting)
+        except ValueError:
+            return False, "회의 날짜 확인 전"
+        previous_date = parse_state_time(state.get("last_published_at_kst"))
+        if now.date() > meeting or (previous_date and previous_date.date() >= meeting and
+                (state.get("signature") or {}).get("event_type") in {"decision", "press_conference"}):
+            return False, "회의 종료·공식 결정 이후 사전 보도 제외"
+        if any(k.startswith(f"government_notice|{signal.notice_meeting}|") for k in (state.get("unconfirmed_deliveries") or {})):
+            return False, "동일 회의 정부 통보 전송 미확인 — 안전 확인 전 재발송 보류"
+        if delivery_event_id(signal) in (state.get("government_notice_deliveries") or {}):
+            return False, "이미 발송한 동일 회의·인상 방침 정부 통보 보도"
+        return True, "새 정부 통보 보도 — 공식 결정 전 선행 정보"
     if signal.speaker:
         if same_member_event(signal, state):
             # Correct a previously delivered but empty governor-speech report ONCE.
@@ -2895,7 +3143,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             ("nasdaq_future_event", "Nasdaq 100 선물"),
         ):
             item = market.get(key)
-            if usable_event_market_move(item, event_time):
+            if usable_event_market_move(item, event_time) and (signal.event_type != "government_notice" or isinstance(item.get("latest_time"), dt.datetime)):
                 suffix = ""
                 pct = item["change_pct"]
                 yen_label = "보합(미세 변동)" if abs(pct) < 0.005 else ("엔화 약세" if pct > 0 else "엔화 강세")
@@ -3067,6 +3315,34 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
         *reaction_lines,
     ]
 
+    if signal.event_type == "government_notice":
+        title = "🏦 BOJ | 정부에 금리 인상 방침 전달 보도"
+        lines = [
+            "【핵심 판단】",
+            "• 교도통신 취재 보도 — BOJ 공식 결정·정부 승인 아님",
+            f"• 현재 금리 {signal.notice_current:.2f}% → 보도상 목표 {signal.notice_target:.2f}% (+{(signal.notice_target-signal.notice_current)*100:g}bp)",
+            f"• 최종 결정 예정: {signal.notice_meeting} · 인상폭·표결 미확정",
+            "",
+            "【보도 내용】",
+            *["• " + fact for fact in signal.notice_evidence],
+        ]
+        pricing = market.get("government_notice_pricing")
+        lines += ["", "【시장 선반영】"]
+        if pricing:
+            lines.append(f"• 인상 확률 {pricing['probability']:.1f}% — {pricing['source']} · {pricing['observed']}")
+            lines.append(f"• 확률 근거: {pricing['url']}")
+        else:
+            lines.append("• 시장 인상 확률: 해당 회의 최신 원자료 미확인 — 추정값 미사용")
+        lines += [
+            "• 이미 반영된 인상 자체보다 최종 결정·이후 인상 속도와 실제 엔화 반응이 중요",
+            "",
+            "【실제 시장 반응 | 보도 공개 이후】",
+            *reaction_lines,
+        ]
+        if not reaction_lines:
+            lines.append("- 공개 후 비교 가능한 유효 시세 확인 전")
+        lines.append("- 시세 관측 시각이 다르며 보도 단독 효과로 단정하지 않음")
+        source_validation = ["- 교도통신 기사 본문 확인 · 정부 통보 및 실제 금리 결정 공식 확인 전"]
     if signal.speaker:
         # A speech has neither a policy vote nor a new executed adjustment.
         current, evidence_lines = speech_readable_evidence(signal.speech_evidence)
@@ -3098,7 +3374,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             else "- 고신뢰 보도 본문 확인 · BOJ 공식 연설 원문 별도 검증",
         ]
     if latest_parts:
-        if signal.speaker:
+        if signal.speaker or signal.event_type == "government_notice":
             lines += ["", "【최신 시장 시세·시각】", *["- " + part for part in latest_parts]]
         else:
             lines += ["", "【시장 시세·마지막 확인 시각】", "- " + " | ".join(latest_parts)]
@@ -3124,7 +3400,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             "- JYVIX: 자동 수치 미사용 · Cboe 공식 대시보드 별도 확인",
         ]
 
-    if signal.speaker:
+    if signal.speaker or signal.event_type == "government_notice":
         lines += ["", "【다음 확인 일정】",
                   *["- " + part for part in next_official_check(now).split(" · ")]]
     lines += [
@@ -3134,7 +3410,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
     ]
     if signal.outlook_dissenters:
         lines.append(f"- 물가전망 문구 이견: {', '.join(signal.outlook_dissenters)} · {signal.outlook_dissent_view or '방향 확인'}")
-    if signal.assessment_vote_for is None and not signal.speaker:
+    if signal.assessment_vote_for is None and not signal.speaker and signal.event_type != "government_notice":
         policy_vote_label = (
             f"정책금리 표결({signal.vote_for}대{signal.vote_against})"
             if signal.vote_for is not None and signal.vote_against is not None
@@ -3154,7 +3430,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
     ):
         source_link = REUTERS_BOJ_PARLIAMENT_20261019
 
-    if signal.speaker:
+    if signal.speaker or signal.event_type == "government_notice":
         lines += [
             "※ 정책 결정·조건부 전망·실제 시세, 정책금리·경제물가 진단 표결은 각각 구분.",
             f"공개 {label_time(signal.published)} · 조회 {label_time(now)}",
@@ -3192,6 +3468,7 @@ def signal_from_payload(payload: dict) -> Signal:
     raw["dissenters"] = tuple(raw.get("dissenters") or ())
     raw["outlook_dissenters"] = tuple(raw.get("outlook_dissenters") or ())
     raw["speech_evidence"] = tuple(raw.get("speech_evidence") or ())
+    raw["notice_evidence"] = tuple(raw.get("notice_evidence") or ())
     return Signal(**raw)
 
 
@@ -3245,7 +3522,10 @@ def finalize() -> int:
         # A push may have succeeded even if its local acknowledgment was lost.
         if CONFIRMED.exists():
             receipt = json.loads(CONFIRMED.read_text(encoding="utf-8"))
-            if valid_delivery_confirmation(receipt, attempt) and state.get("last_delivery") == receipt:
+            notice_receipt = ((state.get("government_notice_deliveries") or {}).get(event_id) or {}).get("receipt")
+            if valid_delivery_confirmation(receipt, attempt) and (
+                state.get("last_delivery") == receipt or (event_id.startswith("government_notice|") and notice_receipt == receipt)
+            ):
                 print("BOJ receipt already finalized; no state change.")
                 return 0
         if REJECTED.exists():
@@ -3276,6 +3556,18 @@ def finalize() -> int:
     if state.get("last_signal_key") != attempt.get("baseline_signal_key"):
         raise RuntimeError("BOJ successful baseline changed; receipt retained for reconciliation")
     pending.pop(event_id)
+    if (new_state.get("signature") or {}).get("event_type") == "government_notice":
+        # Confirmed pre-decision reporting is independent of the last policy
+        # event. Preserve the policy baseline and its positive receipt.
+        notices = dict(state.get("government_notice_deliveries") or {})
+        notices[event_id] = {"receipt": confirmation, "signature": new_state["signature"],
+                             "published_at_kst": new_state.get("last_published_at_kst"),
+                             "title": new_state.get("last_title")}
+        state["government_notice_deliveries"] = notices
+        state["unconfirmed_deliveries"] = pending
+        write_json_atomic(STATE, state)
+        print(f"Finalized BOJ government notice: {STATE} message_id={confirmation['message_id']}")
+        return 0
     # Keep older metadata and unresolved deliveries; update the successful
     # baseline only after a positive, matching Telegram message_id.
     prior_member = (state.get("signature") or {}).get("speaker") or member_from_title(str(state.get("last_title") or ""))
@@ -3339,6 +3631,9 @@ def main() -> int:
         if state.get("unconfirmed_deliveries"):
             WATCH.write_text("Telegram 전송 결과 미확인 — 원천자료 유효기간 경과 여부와 별개로 확인 필요\n", encoding="utf-8")
             raise RuntimeError("BOJ delivery unconfirmed; reconcile receipt before retry")
+        if government_notice_source_pending():
+            WATCH.write_text("BOJ 정부 통보 보도 원천 조회·본문 확인 미완료 — 새 보도 없음 판정 보류\n", encoding="utf-8")
+            raise RuntimeError("BOJ government notice source verification pending")
         if not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
             WATCH.write_text(f"BOJ 공식 원천 조회 부분 장애 — 새 발표 없음 판정 보류 · {label_time(now)}\n", encoding="utf-8")
             raise RuntimeError("BOJ official source verification pending")
@@ -3367,6 +3662,14 @@ def main() -> int:
         elif market_event.event_type == "press_conference":
             event_time = dt.datetime(2026, 9, 18, 15, 30, tzinfo=KST)
     market = market_context(event_time)
+    if selected and selected.event_type == "government_notice":
+        doc, error = fetch_text(NOTICE_PRICING_URL, UA, timeout=10, attempts=1, accept="text/html,*/*")
+        pricing = government_notice_pricing(doc or "", selected, now) if not error else None
+        if pricing:
+            market["government_notice_pricing"] = pricing
+        else:
+            record_source_failure(lane="boj_policy_path", source_name="BOJ notice market pricing",
+                                  source_url=NOTICE_PRICING_URL, error=error or "meeting/rate/time not verified", checked_at=now)
     MARKET.write_text(
         json.dumps(market, ensure_ascii=False, indent=2, default=str) + "\n",
         encoding="utf-8",
@@ -3452,7 +3755,7 @@ def main() -> int:
                                       and y.published.date() == x.published.date()
                                       and (y.speech_event == "기자회견") == (x.speech_event == "기자회견")
                                       for y in signals)]
-        if pending_speech or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
+        if pending_speech or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
             with WATCH.open("a", encoding="utf-8") as handle:
                 handle.write("\n원천자료 부분 장애·본문 확인 대기 — 새 정책 없음으로 판정하지 않음\n")
             print(json.dumps({"alerted": False, "reason": "source_verification_pending",
