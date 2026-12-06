@@ -1768,6 +1768,159 @@ class BojPolicyPathAlertTests(unittest.TestCase):
         for fact in signal.speech_evidence:
             self.assertIn(fact, body)
 
+    def government_notice_fixture(self):
+        return Item(
+            title="日銀、今月利上げ方針を政府に伝達", source="Kyodo",
+            link="https://kumanichi.com/articles/2065678",
+            published=dt.datetime(2026, 12, 6, 15, 11, tzinfo=KST),
+            description="日銀が１７、１８日に開く次回の金融政策決定会合で、政策金利を現在の１・２５％程度から１・５％程度に引き上げる方針を政府に伝えたことが６日、分かった。市場の状況を見極めた上で最終判断する。",
+            body_verified=True,
+        )
+
+    def test_government_notice_verified_not_actual_decision(self):
+        item = self.government_notice_fixture()
+        signal = classify(item)
+        self.assertIsNotNone(signal)
+        self.assertEqual(signal.event_type, "government_notice")
+        self.assertEqual(signal.notice_meeting, "2026-12-18")
+        self.assertEqual(signal.notice_current, 1.25)
+        self.assertEqual(signal.notice_target, 1.5)
+        self.assertIsNone(signal.policy_rate)
+        self.assertIsNone(signal.hike_bp)
+        self.assertIsNone(signal.vote_for)
+        self.assertFalse(signal.official_statement_detail_verified)
+        self.assertTrue(should_alert(signal, {"signature": {"level": 1, "event_type": "official_speech"}}, item.published)[0])
+        title, body, payload = build(signal, "test", item.published, {})
+        self.assertIn("정부에 금리 인상 방침 전달 보도", title)
+        self.assertIn("1.25% → 보도상 목표 1.50%", body)
+        self.assertIn("공식 결정·정부 승인 아님", body)
+        self.assertIn("인상폭·표결 미확정", body)
+        self.assertNotIn("오늘(확정)", body)
+        self.assertIn("추정값 미사용", body)
+        self.assertEqual(payload["signature"]["notice_target"], 1.5)
+        self.assertLess(len(title + body), 3880)
+
+    def test_government_notice_rejects_headline_future_denial_untrusted_and_expired(self):
+        from dataclasses import replace
+        item = self.government_notice_fixture()
+        for bad in (
+            replace(item, description="", body_verified=False),
+            replace(item, body_verified=False),
+            replace(item, source="Unknown"),
+            replace(item, link="https://example.com/story"),
+            replace(item, description=item.description.replace("伝えたことが", "伝える予定であることが")),
+            replace(item, description=item.description + "日銀は報道を否定した。"),
+            replace(item, description=item.description.replace("１・５％程度", "高い水準")),
+            replace(item, published=dt.datetime(2026, 12, 19, 15, 11, tzinfo=KST)),
+        ):
+            self.assertIsNone(classify(bad), bad.description)
+        signal = classify(item)
+        self.assertFalse(should_alert(signal, {}, item.published + dt.timedelta(hours=13))[0])
+        self.assertFalse(should_alert(signal, {}, item.published - dt.timedelta(minutes=1))[0])
+
+    def test_government_notice_dedup_across_syndication_and_later_policy_event(self):
+        from dataclasses import replace
+        from boj_policy_lead_alert import delivery_event_id
+        item = self.government_notice_fixture()
+        signal = classify(item)
+        other = classify(replace(item, link="https://news.livedoor.com/article/detail/32992497/",
+                                 title="日銀、1.5％に今月利上げへ", published=item.published+dt.timedelta(minutes=26)))
+        self.assertEqual(signal.key, other.key)
+        self.assertEqual(delivery_event_id(signal), delivery_event_id(other))
+        state = {"signature": {"event_type": "official_speech", "level": 1},
+                 "government_notice_deliveries": {delivery_event_id(signal): {"receipt": {"status": "confirmed"}}}}
+        self.assertFalse(should_alert(other, state, other.published)[0])
+        pending = {"unconfirmed_deliveries": {delivery_event_id(signal): {"status": "unconfirmed"}}}
+        self.assertFalse(should_alert(other, pending, other.published)[0])
+        later = dt.datetime(2026, 12, 18, 12, 0, tzinfo=KST)
+        decision = classify(Item("BOJ raises interest rates to 1.50% - Reuters", "Reuters",
+                                  "https://www.reuters.com/", later,
+                                  "The Bank of Japan raised rates by 25 basis points to 1.50%."))
+        self.assertTrue(should_alert(decision, state, later)[0])
+
+    def test_government_notice_source_recovery_requires_article_and_distinguishes_failure(self):
+        import boj_policy_lead_alert as mod
+        from unittest.mock import patch
+        item = self.government_notice_fixture()
+        now = item.published + dt.timedelta(hours=1)
+        doc = '<article>共同通信 2026年12月6日 15時11分<p>' + item.description + '</p></article>'
+        self.assertEqual(mod.notice_article_time(doc), item.published)
+        self.assertEqual(mod.notice_article_time('<script>{"datePublished":"2026-12-06T15:11:00+09:00"}</script>'), item.published)
+        self.assertEqual(mod.verified_notice_document("<h1>共同通信 日銀、政府に伝達</h1>"), "")
+        def rss(*args):
+            mod.SOURCE_HEALTH["rss_ok"] += 1
+            return []
+        with patch.dict(mod.SOURCE_HEALTH, {"rss_ok": 0}, clear=True), \
+             patch.object(mod, "fetch_rss", side_effect=rss), \
+             patch.object(mod, "fetch_text", return_value=(doc, None)):
+            signals = mod.fetch_government_notices(now)
+            self.assertEqual(len(signals), 1)
+            self.assertEqual(signals[0].notice_target, 1.5)
+            self.assertEqual(mod.SOURCE_HEALTH["notice_rss_ok"], 2)
+            self.assertFalse(mod.government_notice_source_pending())
+        with patch.dict(mod.SOURCE_HEALTH, {"rss_ok": 0}, clear=True), \
+             patch.object(mod, "fetch_rss", return_value=[]), \
+             patch.object(mod, "fetch_text", return_value=(None, "403")), \
+             patch.object(mod, "record_source_failure"):
+            self.assertEqual(mod.fetch_government_notices(now), [])
+            self.assertTrue(mod.government_notice_source_pending())
+
+    def test_government_notice_market_pricing_is_timestamped_not_trigger(self):
+        from boj_policy_lead_alert import government_notice_pricing
+        item = self.government_notice_fixture()
+        signal = classify(item)
+        doc = "次回会合（12月18日）で市場が見込む確率がいちばん高いのは利上げ（93.6%）です。現在の政策金利は1.25%です。最終取引：2026/12/04 17:59 JST 確率は市場金利を25bp刻みのシナリオに換算した推計です。"
+        value = government_notice_pricing(doc, signal, item.published)
+        self.assertEqual(value["probability"], 93.6)
+        self.assertIn("2026-12-04 17:59", value["observed"])
+        for bad in (doc.replace("12月18日", "1月18日"), doc.replace("12/04", "12/07"),
+                    doc.replace("93.6%", "193.6%"), doc.replace("1.25%", "1.00%"),
+                    doc.replace("12/04", "11/20"), doc.replace("25bp刻み", "")):
+            self.assertIsNone(government_notice_pricing(bad, signal, item.published))
+        stale_quote = {"change_pct": 0, "reference_price": 159, "latest_price": 159,
+                       "reference_epoch": 1, "latest_epoch": 2, "latest_time": item.published-dt.timedelta(days=2)}
+        _, body, _ = build(signal, "test", item.published, {"government_notice_pricing": value,
+                                                           "event_time": item.published, "usd_jpy_event": stale_quote})
+        self.assertIn("인상 확률 93.6%", body)
+        self.assertIn("발표 후 갱신된 유효 시세 확인 전", body)
+        self.assertNotIn("USD/JPY: +0.00%", body)
+
+    def test_government_notice_confirmation_preserves_policy_baseline_and_receipt(self):
+        import tempfile
+        from dataclasses import asdict
+        from unittest.mock import patch
+        import boj_policy_lead_alert as mod
+        item = self.government_notice_fixture()
+        signal = classify(item)
+        now = item.published
+        with tempfile.TemporaryDirectory() as d:
+            paths = {name: Path(d) / (name + ".json") for name in
+                     ("STATE", "DATA", "PENDING", "ATTEMPT", "CONFIRMED", "REJECTED")}
+            with patch.multiple(mod, **paths):
+                old = {"last_signal_key": "old", "signature": {"level": 1, "event_type": "official_speech"},
+                       "last_title": "old policy event", "last_delivery": {"status": "confirmed", "message_id": 684},
+                       "superseded_delivery_receipts": {"683": {"status": "confirmed"}}}
+                mod.write_json_atomic(mod.STATE, old)
+                mod.write_json_atomic(mod.DATA, {"signal": dict(asdict(signal), published=now.isoformat())})
+                mod.write_json_atomic(mod.PENDING, {"last_signal_key": signal.key, "last_title": signal.title,
+                                      "last_published_at_kst": now.isoformat(), "signature": signal_signature(signal)})
+                attempt = mod.prepare_delivery_attempt("test", "1", now)
+                mod.finalize()
+                self.assertFalse(mod.load_state().get("government_notice_deliveries"))
+                self.assertFalse(should_alert(signal, mod.load_state(), now)[0])
+                receipt = {"status": "confirmed", "lane": "boj_policy", "bot_username": "khs8879887988798879_bot",
+                           "attempt_id": attempt["attempt_id"], "signal_key": signal.key,
+                           "confirmed_at_kst": now.isoformat(), "message_id": 999}
+                mod.write_json_atomic(mod.CONFIRMED, receipt)
+                mod.finalize()
+                state = mod.load_state()
+                for key in old:
+                    self.assertEqual(state[key], old[key])
+                self.assertEqual(state["government_notice_deliveries"][mod.delivery_event_id(signal)]["receipt"], receipt)
+                self.assertFalse(state["unconfirmed_deliveries"])
+                self.assertFalse(should_alert(signal, state, now)[0])
+                mod.finalize()
+
     def test_ueda_legacy_683_receipt_allows_one_material_correction_only(self):
         from dataclasses import replace
         item = self.ueda_nov30_fixture()
