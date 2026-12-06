@@ -123,16 +123,6 @@
       "url": "https://www.anthropic.com/research/coordinated-vulnerability-disclosure-timelines",
       "vendor": "Anthropic"
     },
-    "2e21cc4a69a61a07827dd976": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-11-01T20:36:19.815824+00:00",
-      "published_at": "2026-10-30T15:00:06+00:00",
-      "severity": 2,
-      "source": "Palo Alto Networks",
-      "title": "PHP2Shell is Being Exploited: How Prisma Browser Protects Users from Compromised Websites - Palo Alto Networks",
-      "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOUm9jSFd5TGdBdWwwZTdoa0lndGViUllqM19HVXBITWotR3E0WVM0aHRxM3hDaE45Zk5TblVKZGFxMERlUEt0SThZRzRHcHctanBvSFMwY2lTU1lsZnRLaEFMZ3ItODJER0xlR1Y1OWxwcENsdmRvYTZSenZReEJoVV9JUXBIZk5IU3JadkZCRFU1aGhzbmRBaVNHU0tvek9uWG1vVjk1UzJrbFV0QmlxWEdlOUl5U19UUEdZTzZ5bW1IWWtVOTZlVTdhUnY?oc=5",
-      "vendor": "PHP 재단"
-    },
     "43ae66f0510a5aaf389d096a": {
       "category": "PHP 코어 취약점·공식 보안패치",
       "first_seen_at": "2026-11-16T21:34:37.896519+00:00",
@@ -402,5 +392,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-07T05:21:56+09:00"
+  "updated_at_kst": "2026-12-07T05:44:12+09:00"
 }
