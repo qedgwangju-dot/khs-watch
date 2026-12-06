@@ -1490,7 +1490,7 @@ def verified_notice_document(document: str) -> str:
     if paras:
         return "。".join(clean(p) for p in paras)
     # The existing source service can return extracted plain article text.
-    if not re.search(r"<(?:html|body|div|a)\b", region, flags=re.I):
+    if not re.search(r"<[a-zA-Z][^>]*>", region):
         return clean(region)
     return ""
 
