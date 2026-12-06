@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-06T08:23:01+09:00",
+  "updated_at_kst": "2026-12-06T13:10:47+09:00",
   "baseline_at_kst": "2026-09-17T09:45:00+09:00",
   "baseline_source": "https://www.fnnews.com/news/202609170939497768",
   "preorder_at_kst": "2026-10-16T21:00:00+09:00",
@@ -11,6 +11,7 @@
     "011cb4ce7b55e3edeae64832",
     "023f269feb0d35ae04e4052a",
     "02fbbcc641e033c63a4d93f8",
+    "0407cc640e75551ba59f94b0",
     "057eda1c965a33daf1678351",
     "06c83ceade954d7c8e197fa1",
     "085b2c72b3b98ffe2e2e494b",
@@ -481,7 +482,7 @@
     "fold8_256_price_krw": 2278100,
     "price_gap_krw": 1011900
   },
-  "last_scan_items": 11,
+  "last_scan_items": 12,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-10-16T23:04:23+09:00",
