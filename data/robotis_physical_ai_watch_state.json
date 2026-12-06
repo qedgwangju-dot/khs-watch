@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-06T13:55:30.733919+00:00",
+  "updated_at": "2026-12-06T17:03:35.282667+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1166,9 +1166,12 @@
     "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27",
     "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8",
     "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f",
-    "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493"
+    "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493",
+    "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea"
+  ],
   "groups": [
     "airan",
     "ess_battery",
@@ -1177,34 +1180,6 @@
     "tesla"
   ],
   "delivery_history": [
-    {
-      "run_id": 46630257100,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "1eb50ba31d86919f63a2e6e175abcca79fc38f92ff21ea990641081a6934101e",
-        "6fe4dbb8149d5a351ecb144f7e3a8323b22cb9bf7e60db54c566b46607072737",
-        "955f3c34bac0b66160aa74f0aef9348c042598c830b0a9391c029e461fe94d44",
-        "aabf4011bafd8b1e76aa936dc9130a8bc99a2b29cef95dbdeabfd9c1773c33cf",
-        "bd3f167467c96e70bed3f5c03fa486a294e518e8e1d4e46cac0f2e1a4729f143",
-        "c2fad624fd9338ee3adb25cfa52d616764854c3de39c7f121cdfce45f6a1358f",
-        "d69aaa5c3483ebe99c10d8421402a0ea60d27a2e6359f606fd7472ef6cf561e4",
-        "d6de758ef3a59196f2df4c33772b83da71d4727b6b235f0891a08a19fe62ed48"
-      ],
-      "message_ids": [
-        430,
-        431
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-01T10:49:27.253627+00:00"
-    },
     {
       "run_id": 46643787798,
       "outcome": "sent",
@@ -1580,19 +1555,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-06T13:55:30.733919+00:00"
+    },
+    {
+      "run_id": 47676689481,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea"
+      ],
+      "message_ids": [
+        453
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-06T17:03:35.282667+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47657702300,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-06T13:55:30.733919+00:00"
+    "run_id": 47676689481,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea"
+    ],
+    "message_ids": [
+      453
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-06T17:03:35.282667+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea",
+      "group": "lg_factory_loop",
+      "title": "LG전자, 로봇 데이터팩토리 개소… ‘피지컬 AI’ 혈맥 뚫는다 - 매일경제",
+      "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5USkYydGRaa2pQRkVzTVZaMEZjcFNfVVdWeHlTUWZBV0pGamN2b3FtcjE0WmJTZTFHQzg0RUdvQmN4dDZNOXJIaFRrMTFvb1Mtc1FPaw?oc=5",
+      "source": "매일경제",
+      "source_url": "https://www.mk.co.kr",
+      "published": "2026-12-03T05:26:42+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
