@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-06T10:02:12+09:00",
-  "last_scan_count": 22,
+  "updated_at_kst": "2026-12-06T17:53:28+09:00",
+  "last_scan_count": 23,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 1,
+  "last_held_count": 0,
   "seen_fingerprints": [
     "092be2866c450395e97131af",
     "09ae15a4141564d7e77fe561",
@@ -162,6 +162,7 @@
     "2e4ce20f85e2413b949cc500",
     "2ff967f0a83d4f9d09737f69",
     "305d1d885ff5dbd87c0680db",
+    "328c1378d2648df54285b3c5",
     "34b45e5b83e67c41a7de453c",
     "3547810262aea5ccef036765",
     "3672a9e74fdec3c28313e367",
@@ -171,6 +172,7 @@
     "37606eb63e0f12b1e4d22eca",
     "3898ddc3349f7aa8502740b4",
     "38f540c814822258159b1b90",
+    "39ec21f6d404c1d4a2efd198",
     "3a4ceb019cb645588007241f",
     "3c256fe8dff8e167b043d264",
     "3e48f7c818db5e2997c216e9",
@@ -214,6 +216,7 @@
     "7d3d5dcee9333472f39dd382",
     "7d9cdf4127223d8746cd60f7",
     "7e449929c571318bb53c56ec",
+    "81e2f7afb22de4cd80f7df67",
     "846034484cc2e5ff3727fde9",
     "89e73411422b9d710eee6410",
     "8a4a6ce19f6855ac50fd3c6e",
@@ -295,14 +298,7 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [
-    {
-      "event_key": "taiwan|capacity|TSMC|core",
-      "source": "36Kr",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-11-30T13:22:04+09:00"
-    }
-  ],
+  "last_held": [],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
