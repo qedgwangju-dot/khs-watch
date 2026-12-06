@@ -2955,6 +2955,66 @@ def speech_readable_evidence(facts: tuple[str, ...]) -> tuple[list[str], list[st
     return current, lines
 
 
+def notice_quote_stamp(quote: dict, published: dt.datetime, now: dt.datetime) -> str:
+    """Display source time, not an alarming minute count across market closures."""
+    observed = quote.get("time")
+    if not isinstance(observed, dt.datetime) or observed.tzinfo is None:
+        return "시세 시각 미확인"
+    observed = observed.astimezone(KST)
+    label = ("보도 전" if observed <= published else "보도 후") if observed <= now else "시각 불일치"
+    return f"{observed.strftime('%m-%d %H:%M')} · {label}"
+
+
+def compact_notice_reactions(reaction_lines: list[str]) -> list[str]:
+    """Keep each valid move and group ONLY identical missing-data reasons."""
+    groups = {}
+    order = []
+    for line in reaction_lines:
+        asset, sep, detail = line.partition(": ")
+        if sep and detail.startswith(("이벤트 시점 대비 확인 불가", "발표 후 갱신된 유효 시세 확인 전")):
+            if detail not in groups:
+                groups[detail] = []
+                order.append(("group", detail))
+            groups[detail].append(asset.removeprefix("- "))
+        else:
+            order.append(("line", line))
+    return [("- " + " · ".join(groups[value]) + ": " + value) if kind == "group" else value
+            for kind, value in order]
+
+
+def notice_readable_market_lines(market: dict, signal: Signal, now: dt.datetime) -> list[str]:
+    lines = ["", "【마지막 시세 | 한국시간】"]
+    usd = market.get("usd_jpy")
+    if usd:
+        lines.extend([
+            f"• 달러/엔(USD/JPY) {usd['price']:.3f} | {notice_quote_stamp(usd, signal.published, now)}",
+            f"  15분 {usd['m15']:+.2f}% / 30분 {usd['m30']:+.2f}% (해당 시세 기준)",
+        ])
+    for key, label in (("nikkei", "닛케이 225"), ("nasdaq_future", "나스닥 100 선물")):
+        quote = market.get(key)
+        if quote:
+            lines.append(f"• {label} {quote['price']:,.2f} ({quote['change_pct']:+.2f}%) | {notice_quote_stamp(quote, signal.published, now)}")
+    missing = [label for key, label in (("usd_jpy", "USD/JPY"), ("nikkei", "닛케이 225"),
+               ("nasdaq_future", "나스닥 100 선물")) if not market.get(key)]
+    if missing:
+        lines.append("• 시세 미확인: " + " · ".join(missing))
+    jgb = market.get("jgb2")
+    if jgb:
+        lines.extend([
+            f"• 일본 국채 2년물(JGB) {jgb['value']:.3f}% (직전 대비 {jgb['change_bp']:+.1f}bp) | {jgb['date']}",
+            "  " + jgb["note"],
+        ])
+    else:
+        lines.append("• 일본 국채 2년물: 확인 불가 — " + friendly_market_error(market.get("jgb2_error")))
+    vol = market.get("fx_volatility_proxy")
+    if vol:
+        lines.extend([
+            f"• 환율 단기 절대변동률: 15분 {vol['m15_abs']:.2f}% / 30분 {vol['m30_abs']:.2f}% / 60분 {vol['m60_abs']:.2f}%",
+            "  해당 환율 시세 기준 · JYVIX(엔화 변동성지수) 자동 수치 미사용, Cboe 공식 대시보드 별도 확인",
+        ])
+    return lines
+
+
 def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) -> tuple[str, str, dict]:
     emoji = LEVEL_EMOJI[signal.level]
     glance = first_glance_policy(signal)
@@ -3317,31 +3377,37 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
 
     if signal.event_type == "government_notice":
         title = "🏦 BOJ | 정부에 금리 인상 방침 전달 보도"
+        # The first extracted fact already contains the meeting, current rate,
+        # proposed rate and hike size. Show it once, rather than repeating it.
+        evidence = list(signal.notice_evidence)
+        main_fact = evidence.pop(0) if evidence else (
+            f"현재 금리 {signal.notice_current:.2f}% → 보도상 목표 {signal.notice_target:.2f}% "
+            f"(+{(signal.notice_target-signal.notice_current)*100:g}bp)"
+        )
         lines = [
             "【핵심 판단】",
-            "• 교도통신 취재 보도 — BOJ 공식 결정·정부 승인 아님",
-            f"• 현재 금리 {signal.notice_current:.2f}% → 보도상 목표 {signal.notice_target:.2f}% (+{(signal.notice_target-signal.notice_current)*100:g}bp)",
-            f"• 최종 결정 예정: {signal.notice_meeting} · 인상폭·표결 미확정",
-            "",
-            "【보도 내용】",
-            *["• " + fact for fact in signal.notice_evidence],
+            "• " + main_fact,
+            f"• 교도통신 취재 — 공식 결정·정부 승인 아님 (최종 결정 예정 {signal.notice_meeting}, 인상폭·표결 미확정)",
         ]
         pricing = market.get("government_notice_pricing")
-        lines += ["", "【시장 선반영】"]
         if pricing:
-            lines.append(f"• 인상 확률 {pricing['probability']:.1f}% — {pricing['source']} · {pricing['observed']}")
-            lines.append(f"• 확률 근거: {pricing['url']}")
+            lines.append(f"• 시장 인상 확률 {pricing['probability']:.1f}% (시장금리 기반 추정)")
+            lines.append(f"  {pricing['source']} · {pricing['observed']}")
+            lines.append(f"  확률 근거: {pricing['url']}")
         else:
             lines.append("• 시장 인상 확률: 해당 회의 최신 원자료 미확인 — 추정값 미사용")
+        if evidence:
+            lines += ["", "【추가 보도 내용】", *["• " + fact for fact in evidence]]
         lines += [
-            "• 이미 반영된 인상 자체보다 최종 결정·이후 인상 속도와 실제 엔화 반응이 중요",
             "",
-            "【실제 시장 반응 | 보도 공개 이후】",
-            *reaction_lines,
+            "【시장 해석·실제 반응】",
+            "• 인상이 선반영됐다면 인상 자체보다 이후 인상 속도와 실제 엔화 반응이 중요",
+            "• 보도 후 실제 관측:",
+            *compact_notice_reactions(reaction_lines),
         ]
         if not reaction_lines:
             lines.append("- 공개 후 비교 가능한 유효 시세 확인 전")
-        lines.append("- 시세 관측 시각이 다르며 보도 단독 효과로 단정하지 않음")
+        lines.append("※ 관측 시각이 다르며 보도 단독 효과로 단정하지 않음")
         source_validation = ["- 교도통신 기사 본문 확인 · 정부 통보 및 실제 금리 결정 공식 확인 전"]
     if signal.speaker:
         # A speech has neither a policy vote nor a new executed adjustment.
@@ -3373,8 +3439,10 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             "- 공식 연설 본문·핵심 정책 문구 확인" if signal.source == "Bank of Japan" and signal.speech_verified
             else "- 고신뢰 보도 본문 확인 · BOJ 공식 연설 원문 별도 검증",
         ]
-    if latest_parts:
-        if signal.speaker or signal.event_type == "government_notice":
+    if signal.event_type == "government_notice":
+        lines += notice_readable_market_lines(market, signal, now)
+    elif latest_parts:
+        if signal.speaker:
             lines += ["", "【최신 시장 시세·시각】", *["- " + part for part in latest_parts]]
         else:
             lines += ["", "【시장 시세·마지막 확인 시각】", "- " + " | ".join(latest_parts)]
@@ -3384,21 +3452,22 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             "- 각 자산의 마지막 시세 시각이 다를 수 있으므로 BOJ 발언 단독 효과로 단정하지 않음",
         ]
 
-    jgb2 = market.get("jgb2")
-    if jgb2:
-        lines += [
-            f"- JGB 2년물 {jgb2['value']:.3f}% ({jgb2['date']}) / 직전 대비 {jgb2['change_bp']:+.1f}bp",
-            f"  · {jgb2['note']}",
-        ]
-    else:
-        lines.append(f"- JGB 2년물: 확인 불가 — {market.get('jgb2_error', '공식 데이터 없음')}")
+    if signal.event_type != "government_notice":
+        jgb2 = market.get("jgb2")
+        if jgb2:
+            lines += [
+                f"- JGB 2년물 {jgb2['value']:.3f}% ({jgb2['date']}) / 직전 대비 {jgb2['change_bp']:+.1f}bp",
+                f"  · {jgb2['note']}",
+            ]
+        else:
+            lines.append(f"- JGB 2년물: 확인 불가 — {market.get('jgb2_error', '공식 데이터 없음')}")
 
-    vol = market.get("fx_volatility_proxy")
-    if vol:
-        lines += [
-            f"- FX 단기 변동 프록시: 15분 {vol['m15_abs']:.2f}% / 30분 {vol['m30_abs']:.2f}% / 60분 {vol['m60_abs']:.2f}%",
-            "- JYVIX: 자동 수치 미사용 · Cboe 공식 대시보드 별도 확인",
-        ]
+        vol = market.get("fx_volatility_proxy")
+        if vol:
+            lines += [
+                f"- FX 단기 변동 프록시: 15분 {vol['m15_abs']:.2f}% / 30분 {vol['m30_abs']:.2f}% / 60분 {vol['m60_abs']:.2f}%",
+                "- JYVIX: 자동 수치 미사용 · Cboe 공식 대시보드 별도 확인",
+            ]
 
     if signal.speaker or signal.event_type == "government_notice":
         lines += ["", "【다음 확인 일정】",
@@ -3430,7 +3499,9 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
     ):
         source_link = REUTERS_BOJ_PARLIAMENT_20261019
 
-    if signal.speaker or signal.event_type == "government_notice":
+    if signal.event_type == "government_notice":
+        lines += [f"공개 {label_time(signal.published)} · 조회 {label_time(now)}"]
+    elif signal.speaker:
         lines += [
             "※ 정책 결정·조건부 전망·실제 시세, 정책금리·경제물가 진단 표결은 각각 구분.",
             f"공개 {label_time(signal.published)} · 조회 {label_time(now)}",
