@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-05T23:27:42.990923+00:00",
+  "updated_at": "2026-12-06T04:17:15.039697+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1165,9 +1165,12 @@
     "b742424aa34f1649ee525aaf6daa1afc83127aff99b67a689cc86d71bf1f673f",
     "bd03032369ddb5e710ad6030cb4ae805443efb8804d5e35a7465f1078c49bf27",
     "6421456df576d0f5608507161eccb024bdca53fdcfff585e7e5a9bfd0b25fcd8",
-    "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f"
+    "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f",
+    "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493"
+  ],
   "groups": [
     "airan",
     "ess_battery",
@@ -1175,25 +1178,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 46401058092,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "c7785b55fd43266974637de386514b99adb61f1331cee9d7e89c5f60b7feb85c",
-        "d6f138ad4d15957b70aac12b0b97f27fd31cb8013f81ce73fe5d61fa2a697b2f"
-      ],
-      "message_ids": [
-        427
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-11-30T10:34:00.879933+00:00"
-    },
     {
       "run_id": 46515549426,
       "outcome": "normal_silence",
@@ -1588,19 +1572,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-05T23:27:42.990923+00:00"
+    },
+    {
+      "run_id": 47607377757,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493"
+      ],
+      "message_ids": [
+        452
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-06T04:17:15.039697+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47582475715,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-05T23:27:42.990923+00:00"
+    "run_id": 47607377757,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493"
+    ],
+    "message_ids": [
+      452
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-06T04:17:15.039697+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493",
+      "group": "ess_battery",
+      "title": "배터리株 부진 속 ESS 수주株 ‘들썩’…커지는 전력저장 시장 - 이데일리",
+      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOYVlxckdVMncyYlJ5SXFXZWpBcVVKZ2w1NFE2aHpxQjlVejM0bEx0MXlHUVh2Vnc3eEdxakxGSi1ZQXk2MmNNZHRUOVlxSHRrVHlib29PNzhrVy1aOW8wOVl3SXd1MTk2NlY5bjJiTDNxT1I4WlNrLWIwajlBdU85YQ?oc=5",
+      "source": "이데일리",
+      "source_url": "https://www.edaily.co.kr",
+      "published": "2026-12-06T02:08:13+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
