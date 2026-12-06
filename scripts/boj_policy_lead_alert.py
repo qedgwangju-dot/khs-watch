@@ -1415,6 +1415,8 @@ def government_notice_signal(item: Item) -> Signal | None:
     if parsed.scheme != "https" or parsed.hostname not in NOTICE_HOSTS:
         return None
     body = notice_normalize(item.description)
+    if any(x in body for x in ("報道を否定", "報道は事実ではない", "政府への伝達を否定")):
+        return None
     # Require the actor, explicit meeting dates, both rates and a completed
     # communication in the SAME sentence. Mere forecasts/denials are not enough.
     for sentence in body.split("。"):
@@ -1422,18 +1424,10 @@ def government_notice_signal(item: Item) -> Signal | None:
             continue
         match = re.search(
             r"(?:日銀|日本銀行)が.{0,80}?(?:(\d{1,2})月)?(\d{1,2})[、,・.～〜\-](\d{1,2})日.{0,55}?(?:金融政策決定会合|政策決定会合)で"
-            r".{0,35}?政策金利を(?:現在の|現行の)(\d+(?:\.\d+)?)%程度?から"
-            r"(\d+(?:\.\d+)?)%程度?に(?:引き上げる|利上げする)方針を政府に(?:伝えた|伝達した)",
+            r".{0,35}?政策金利を(?:現在の|現行の)(\d+(?:\.\d+)?)%(?:程度)?から"
+            r"(\d+(?:\.\d+)?)%(?:程度)?に(?:引き上げる|利上げする)方針を政府に(?:伝えた|伝達した)",
             sentence,
         )
-        # Percent qualifiers are optional; never infer a missing number.
-        if not match:
-            match = re.search(
-                r"(?:日銀|日本銀行)が.{0,80}?(?:(\d{1,2})月)?(\d{1,2})[、,・.～〜\-](\d{1,2})日.{0,55}?(?:金融政策決定会合|政策決定会合)で"
-                r".{0,35}?政策金利を(?:現在の|現行の)(\d+(?:\.\d+)?)%(?:程度)?から"
-                r"(\d+(?:\.\d+)?)%(?:程度)?に(?:引き上げる|利上げする)方針を政府に(?:伝えた|伝達した)",
-                sentence,
-            )
         if not match:
             continue
         month_text, first, last, before, after = match.groups()
@@ -1501,6 +1495,24 @@ def verified_notice_document(document: str) -> str:
     return ""
 
 
+def notice_article_time(document: str) -> dt.datetime | None:
+    for match in re.finditer(r'"datePublished"\s*:\s*"([^"]+)"', document):
+        try:
+            value = dt.datetime.fromisoformat(match.group(1).replace("Z", "+00:00"))
+            if value.tzinfo:
+                return value.astimezone(KST)
+        except ValueError:
+            continue
+    text = notice_normalize(document[:25000])
+    match = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2})(?:時|:)(\d{1,2})(?:分)?", text)
+    if not match:
+        return None
+    try:
+        return dt.datetime(*map(int, match.groups()), tzinfo=KST)
+    except ValueError:
+        return None
+
+
 def fetch_government_notices(now: dt.datetime) -> list[Signal]:
     SOURCE_HEALTH.update(notice_rss_attempted=0, notice_rss_ok=0, notice_body_ok=0, notice_body_pending=0)
     candidates = []
@@ -1523,7 +1535,7 @@ def fetch_government_notices(now: dt.datetime) -> list[Signal]:
     unresolved = False
     # Limit serial fetches to protect the existing ten-minute workflow budget.
     # Repeated syndications are not independent confirmations.
-    for item in candidates:
+    for item in candidates[:15]:
         if len(seen) >= 6:
             break
         link = decode_google_link(item.link)
@@ -1538,7 +1550,14 @@ def fetch_government_notices(now: dt.datetime) -> list[Signal]:
         doc, err = fetch_text(link, UA, timeout=12, attempts=1, accept="text/html,*/*")
         if doc and not err:
             body = verified_notice_document(doc)
-            verified = government_notice_signal(replace(item, source="Kyodo", link=link, description=body, body_verified=bool(body)))
+            actual = notice_article_time(doc)
+            # Use the verified original publication time, never refresh an old
+            # article's age merely because RSS re-indexed it.
+            if actual is None and item in anchors:
+                actual = item.published
+            if actual is None or not cutoff <= actual <= now:
+                body = ""
+            verified = government_notice_signal(replace(item, source="Kyodo", link=link, published=actual or item.published, description=body, body_verified=bool(body)))
             if verified:
                 previous = found.get(verified.key)
                 if previous is None or len(verified.notice_evidence) > len(previous.notice_evidence):
@@ -2231,6 +2250,8 @@ def should_alert(signal: Signal, state: dict, now: dt.datetime) -> tuple[bool, s
         if now.date() > meeting or (previous_date and previous_date.date() >= meeting and
                 (state.get("signature") or {}).get("event_type") in {"decision", "press_conference"}):
             return False, "회의 종료·공식 결정 이후 사전 보도 제외"
+        if any(k.startswith(f"government_notice|{signal.notice_meeting}|") for k in (state.get("unconfirmed_deliveries") or {})):
+            return False, "동일 회의 정부 통보 전송 미확인 — 안전 확인 전 재발송 보류"
         if delivery_event_id(signal) in (state.get("government_notice_deliveries") or {}):
             return False, "이미 발송한 동일 회의·인상 방침 정부 통보 보도"
         return True, "새 정부 통보 보도 — 공식 결정 전 선행 정보"
@@ -3122,7 +3143,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             ("nasdaq_future_event", "Nasdaq 100 선물"),
         ):
             item = market.get(key)
-            if usable_event_market_move(item, event_time):
+            if usable_event_market_move(item, event_time) and (signal.event_type != "government_notice" or isinstance(item.get("latest_time"), dt.datetime)):
                 suffix = ""
                 pct = item["change_pct"]
                 yen_label = "보합(미세 변동)" if abs(pct) < 0.005 else ("엔화 약세" if pct > 0 else "엔화 강세")
