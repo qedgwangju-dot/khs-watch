@@ -1825,11 +1825,17 @@
       "source": "TrendForce",
       "published_kst": "2026-12-02T16:37:59+09:00",
       "first_seen_kst": "2026-12-06T06:06:38+09:00"
+    },
+    "acd59d3a296edee7b2bae28d": {
+      "title": "DRAM Prices Rise 10-15% in Q4 as DDR5 Hits $450 [2026] - shattered.io",
+      "source": "shattered.io",
+      "published_kst": "2026-12-04T17:00:00+09:00",
+      "first_seen_kst": "2026-12-06T20:05:23+09:00"
     }
   },
-  "updated_at_kst": "2026-12-06T11:32:22+09:00",
-  "last_scan_count": 42,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-06T20:05:23+09:00",
+  "last_scan_count": 43,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1889,31 +1895,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-06T06:07:00+09:00",
+  "last_successful_delivery_kst": "2026-12-06T20:05:45+09:00",
   "telegram_message_ids": [
-    638,
-    639
+    640
   ],
-  "telegram_message_id": 639,
+  "telegram_message_id": 640,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      638,
-      639
+      640
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-06T06:07:00+09:00",
-    "alert_signature": "6fa903ff4c7bd16227ecbbf6ee540a42b0b6a4d6acdcc401167138004b760417",
+    "confirmed_at_kst": "2026-12-06T20:05:45+09:00",
+    "alert_signature": "10d6cc697dbeacdfc9a9af507675b9f7fc5884e3a6984228f2e06ff50ad04076",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      638,
-      639
+      640
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
