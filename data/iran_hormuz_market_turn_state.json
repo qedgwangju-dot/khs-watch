@@ -1,7 +1,7 @@
 {
-  "last_alert_at_kst": "2026-11-24T08:28:49+09:00",
-  "last_event_kind": "libya_oil_supply",
-  "last_event_id": "libya_oil_supply:sharara:restart:2026-11-23",
+  "last_alert_at_kst": "2026-12-08T08:18:16+09:00",
+  "last_event_kind": "crude_product_divergence",
+  "last_event_id": "crude_product_divergence:93059563945b7b4a",
   "alerted_events": {
     "regional_export_recovery:66183575fab99015": "2026-10-13T21:23:53+09:00",
     "sts_reroute_expansion:a5a5b34c0694d3fd": "2026-10-13T21:11:24+09:00",
@@ -12,27 +12,17 @@
     "ex_iran_crude_prewar_recovery:5c8b49622ecd4994": "2026-10-18T02:32:39+09:00",
     "saudi_asia_osp_change:90442802d70f95fb": "2026-10-05T20:23:46+09:00",
     "eia_refining_crack_watch:652084024b8926e6": "2026-10-08T16:03:46+09:00",
-    "hormuz_7day_diplomacy:1a8f0b5fbdd4bd31": "2026-10-09T22:40:20+09:00",
-    "china_fuel_export_policy:a3f2375406b73670": "2026-10-09T22:43:09+09:00",
-    "us_gulf_isaias_shutin:8bcde941e49e00a9": "2026-10-09T22:47:29+09:00",
-    "us_gulf_isaias_shutin:f61d09cab4e5b7f4": "2026-10-10T07:01:57+09:00",
     "russia_diesel_supply_transition:b31ba68440a4dac7": "2026-10-10T09:12:47+09:00",
     "russia_diesel_supply_transition:70a442ea2ab48e1a": "2026-10-10T09:15:29+09:00",
-    "us_gulf_isaias_shutin:f0902480ce443cdd": "2026-10-11T04:31:35+09:00",
-    "us_gulf_isaias_shutin:e15adea29d3ffd97": "2026-10-12T05:34:54+09:00",
     "saudi_bypass_investment:16cbf971c8ea915e": "2026-10-12T18:24:37+09:00",
-    "us_gulf_isaias_shutin:6664a5b2f150d51b": "2026-10-13T08:13:43+09:00",
-    "us_gulf_isaias_shutin:6594a4d0cfb93144": "2026-10-14T11:01:30+09:00",
     "tankertrackers_7country_crude_mtd:5e4bd4351c97d270": "2026-10-14T11:06:39+09:00",
     "saudi_bypass_investment:3ba5edb3ff00bf86": "2026-10-14T11:09:53+09:00",
     "eu_diesel_reserve_policy:54f8a60d9eb812bf": "2026-10-14T23:03:10+09:00",
-    "us_gulf_isaias_shutin:59e04145a9693f41": "2026-10-15T03:54:32+09:00",
     "eia_refining_crack_watch:8930fae216868471": "2026-10-16T05:32:44+09:00",
     "eia_weekly_stock_balance:2026-10-09": "2026-10-17T20:39:37+09:00",
     "delek_tyler_dpa:2026-10-13-announcement": "2026-10-17T23:25:43+09:00",
     "iea_oct15_reserve_execution:2026-10-15-330-100-20plus": "2026-10-18T03:53:56+09:00",
     "venezuela_oil_investment:2026-10-17-plan-76b-250rig-17fields": "2026-10-18T14:48:45+09:00",
-    "venezuela_nabep_equipment:2026-10-13-two-arrived-eleven-deploying-sixty-purchased": "2026-10-18T19:06:09+09:00",
     "eia_refining_crack_watch:f98097630624922d": "2026-10-22T04:38:57+09:00",
     "us_dpa_refinery_funding_oct22:2026-10-22-program": "2026-10-25T01:21:02+09:00",
     "eia_weekly_stock_balance:2026-10-30": "2026-11-05T07:13:02+09:00",
@@ -41,7 +31,31 @@
     "trilateral_refined_supply_plan:2026-11-19": "2026-11-19T21:50:37+09:00",
     "iran_oil_loading_preparation:2026-11": "2026-11-19T21:50:37+09:00",
     "bernstein_oil_balance:2026-11-23:2027_gt2500kbpd": "2026-11-23T13:01:09+09:00",
-    "libya_oil_supply:sharara:restart:2026-11-23": "2026-11-24T08:28:49+09:00"
+    "libya_oil_supply:sharara:restart:2026-11-23": "2026-11-24T08:28:49+09:00",
+    "crude_product_divergence:93059563945b7b4a": "2026-12-08T08:18:16+09:00"
   },
-  "last_market": {}
+  "last_market": {
+    "oil": {
+      "symbol": "BZ=F",
+      "label": "Brent",
+      "unit": "달러/배럴",
+      "price": 89.49,
+      "previous_close": 89.89,
+      "change": -0.4000000000000057,
+      "change_pct": -0.4449883190566311,
+      "timestamp_utc": "2026-12-07T23:07:01Z",
+      "timestamp_epoch": 1796684821.0
+    },
+    "usdkrw": {
+      "symbol": "KRW=X",
+      "label": "원·달러",
+      "unit": "원/달러",
+      "price": 1312.59,
+      "previous_close": 1318.08,
+      "change": -5.490000000000009,
+      "change_pct": -0.41651493080844937,
+      "timestamp_utc": "2026-12-07T23:19:02Z",
+      "timestamp_epoch": 1796685542.0
+    }
+  }
 }
