@@ -188,6 +188,50 @@
       "expected_chunks": 1,
       "id": "47530782153:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-07T06:18:12.001163+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Snyk",
+          "key": "stage:qsec_migration_snyk:crypto_discovery_21_languages_20261204",
+          "title": "Snyk Code now reports cryptography that needs a post-quantum migration plan",
+          "url": "https://updates.snyk.io/snyk-code-now-reports-cryptography-that-needs-a-post-quantum-migration-plan/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Okta",
+          "key": "stage:qsec_migration_okta:taskforce_accelerated_20261203",
+          "title": "Okta Response to the 2 December Joint Statement on Post-Quantum Cryptography",
+          "url": "https://sec.okta.com/articles/2026/12/Oktas-response-to-the-2-December-joint-statement-on-post-quantum-cryptography/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Cisco",
+          "key": "stage:qsec_migration_cisco:core_portfolio_target_reaffirmed_20261203",
+          "title": "AI Just Stress-Tested Post-Quantum Cryptography. Don't Pause. Accelerate.",
+          "url": "https://blogs.cisco.com/security/ai-just-stress-tested-post-quantum-cryptography-dont-pause-accelerate"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "Colt",
+          "key": "stage:qsec_migration_colt:optical_service_orderable_20261201",
+          "title": "Colt turns innovation into new solutions to help businesses protect their data from quantum threats",
+          "url": "https://www.colt.net/resources/insights/colt-turns-innovation-into-new-solutions-to-help-businesses-protect-their-data-from-quantum-threats"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "한국인터넷진흥원(KISA)",
+          "key": "stage:qsec_migration_kisa:results_event_notice_20261201",
+          "title": "2026년 양자내성암호 전환 성과공유회 개최 공지",
+          "url": "https://www.kisa.or.kr/401/form?postSeq=3813"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47762355589:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
