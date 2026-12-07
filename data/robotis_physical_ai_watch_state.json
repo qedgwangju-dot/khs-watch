@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-06T23:18:10.713110+00:00",
+  "updated_at": "2026-12-07T03:47:10.966750+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1168,44 +1168,18 @@
     "38f1fcfd212ee7d6be4530e438e926e63f4fd46bd538df7042a2adaddbb0d74f",
     "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493",
     "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea",
-    "107dd6989fcb4da2be915260a3f66525690944020a1bd113a60c8ca5b11d6f78"
+    "107dd6989fcb4da2be915260a3f66525690944020a1bd113a60c8ca5b11d6f78",
+    "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
+  ],
   "groups": [
-    "airan",
     "ess_battery",
     "lg_factory_loop",
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 47095824967,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "150f115b54ca3d54d7d05b50151e54e7a78576457d42961a13b967b654f8855f",
-        "3dd244445dad1c643bd3e37b8af9d756871c9fb9ff8891d161c206166b49aac1",
-        "3fd74162cb9dcedcc7fab6677bf0f42420d34e76f6335d01484a5e90a434e2da",
-        "4eb0e31f447df72736a3d339b642b066090f94cd154071aa80efcbedfc038e15",
-        "d3ec7cfcf1cd86d45a3af1c61ab284ee18ff9c55adeb8d6b0b09cabe05abd16e",
-        "eeba154d65cf38aaf3da9fe28511f2f4e942dbbf3ca2aabc9769539c0510525f",
-        "f63caeca414f1c5292c586b0af23bd18fb975ca09c6c0f0929b640e7a3ba10e7",
-        "fa9b3946deaa848d03686e915491c1693bb157008454ae60969a0586d529cf13"
-      ],
-      "message_ids": [
-        436,
-        437
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-03T11:26:33.751999+00:00"
-    },
     {
       "run_id": 47119661176,
       "outcome": "sent",
@@ -1543,19 +1517,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-06T23:18:10.713110+00:00"
+    },
+    {
+      "run_id": 47744668279,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
+      ],
+      "message_ids": [
+        455
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-07T03:47:10.966750+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47715308695,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-06T23:18:10.713110+00:00"
+    "run_id": 47744668279,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
+    ],
+    "message_ids": [
+      455
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-07T03:47:10.966750+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e",
+      "group": "ess_battery",
+      "title": "CATL, 유럽에서 10GWh 규모 에너지 저장 계약 체결 - IDNFinancials",
+      "link": "https://news.google.com/rss/articles/CBMioAJBVV95cUxPSkVNVFF6TmxPRXc4TTRjcGlhUVdtUUxzRkJaRGlRS09sSERERDhxWGF0Y3FKdjJTdUdDei1IckgtWTNlNmpYQk1GS3NkMHpoMFJJUFoycWNoWnRBbFU0RzFuVDhsUU5WNVRaTm1tcm1LS1JKNWRMaUEtUk8wUTR3UGVwOVFydXNrWTdSSlJwYVlkQTJGRGpHdTJSYkpWVTgtdTVYend5bVczaXg2eHNsYzNNWldhbFk4QmZoa1JRSTJ5Zzg1VXY3ZGxhQjBRSW1SMUdydWdZOTBnaGdaY3ExdnJMbktkcFgtRGl2eWp0QlgzRlk0b05sMHF6aTRDNEp4N3Q2Z0V3M245akdUYjAwUFBOczJlbS1yMm9taGFvUl8?oc=5",
+      "source": "IDNFinancials",
+      "source_url": "https://www.idnfinancials.com",
+      "published": "2026-12-07T00:00:00+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
