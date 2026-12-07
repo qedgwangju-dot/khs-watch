@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/ai-safety-policy-watch.yml"
       - "scripts/ai_safety_policy_watch.py"
+      - "scripts/ai_safety_policy_japan_statistics.py"
       - "scripts/ai_safety_policy_pqc_migration.py"
       - "scripts/ai_safety_policy_delivery.py"
       - "scripts/ai_sif_regulatory_validation.py"
@@ -2797,6 +2798,20 @@ jobs:
           done
           exit 1
 
+      # Independent quantitative image stage; existing normal alert/state finishes first.
+      - name: Japan cyber statistics image report
+        continue-on-error: true
+        env:
+          RESOLVED_CHAT_ID: ${{ steps.telegram.outputs.chat_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/ai_safety_policy_japan_statistics.py
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            python scripts/ai_safety_policy_japan_statistics.py --selftest
+          fi
+          python scripts/ai_safety_policy_japan_statistics.py
+
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -2809,6 +2824,9 @@ jobs:
             out/ai_safety_policy_watch_pending_state.json
             out/ai_safety_policy_watch_telegram_confirmed.json
             out/ai_safety_policy_watch_delivery_manifest.json
+            out/ai_safety_policy_japan_statistics.png
+            out/ai_safety_policy_japan_statistics_status.json
+            out/ai_safety_policy_japan_statistics_telegram_confirmed.json
             out/ai_safety_policy_watch_connection_test.html
           if-no-files-found: ignore
           retention-days: 14
