@@ -1,9 +1,9 @@
 {
-  "updated_at_kst": "2026-12-07T08:33:47+09:00",
-  "fx_observed_at_kst": "2026-12-05T06:55:00+09:00",
+  "updated_at_kst": "2026-12-07T09:12:34+09:00",
+  "fx_observed_at_kst": null,
   "fx_signal_eligible": false,
-  "fx_age_seconds": 178727.498706,
+  "fx_age_seconds": null,
   "source": "yen-carry-recent-shock",
-  "issue_kind": null,
-  "source_error": null
+  "issue_kind": "market_data_unavailable",
+  "source_error": "RuntimeError: 30-minute reference unavailable; alternate actual five-minute observations unavailable: one-day five-minute fallback incomplete: RuntimeError: USD/JPY five-minute observations insufficient | RuntimeError: USD/JPY five-minute observations insufficient"
 }
