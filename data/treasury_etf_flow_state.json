@@ -907,7 +907,7 @@
         "nav_change_pct": 0.14,
         "net_assets": 26938679121.0,
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-07T21:58:43+09:00",
+        "fetched_at_kst": "2026-12-08T07:16:40+09:00",
         "flow_usd": -8121000.0
       }
     ],
@@ -1828,11 +1828,11 @@
         "shares_date": "2026-12-04",
         "nav": 90.83,
         "shares": 499500000.0,
-        "sec_yield": 4.87,
+        "sec_yield": 4.85,
         "nav_change_pct": 0.52,
         "net_assets": 45367806965.0,
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-07T21:58:44+09:00",
+        "fetched_at_kst": "2026-12-08T07:16:41+09:00",
         "flow_usd": -245241000.0
       }
     ],
@@ -2753,11 +2753,11 @@
         "shares_date": "2026-12-04",
         "nav": 80.46,
         "shares": 617900000.0,
-        "sec_yield": 5.39,
+        "sec_yield": 5.35,
         "nav_change_pct": 0.77,
         "net_assets": 49718780782.0,
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-07T21:58:44+09:00",
+        "fetched_at_kst": "2026-12-08T07:16:41+09:00",
         "flow_usd": -24138000.0
       }
     ],
@@ -3709,9 +3709,9 @@
         "nav_change_pct": 0.32,
         "net_assets": 34089210236.0,
         "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-07T21:58:45+09:00",
-        "oas_bps": 94.84,
-        "oas_date": "2026-12-03",
+        "fetched_at_kst": "2026-12-08T07:16:42+09:00",
+        "oas_bps": 98.06,
+        "oas_date": "2026-12-04",
         "flow_usd": -113564000.0
       }
     ],
@@ -4663,7 +4663,7 @@
         "nav_change_pct": 0.02,
         "net_assets": 17125828180.0,
         "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-07T21:58:47+09:00",
+        "fetched_at_kst": "2026-12-08T07:16:42+09:00",
         "oas_bps": 312.18,
         "oas_date": "2026-12-04",
         "flow_usd": 251526000.0
@@ -4688,11 +4688,11 @@
     "daily_delivery_date_kst": "2026-12-04"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-07",
-    "at_kst": "2026-12-07T07:50:21+09:00",
+    "date_kst": "2026-12-08",
+    "at_kst": "2026-12-08T07:16:43+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      714
+      717
     ],
     "reason": "official_source_date_or_field_validation_withheld"
   }
