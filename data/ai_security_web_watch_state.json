@@ -7,16 +7,17 @@
     "deferred_material_items": 0,
     "direct_official_items": 59,
     "errors": [
-      "Google News RSS 실패: (Copilot OR \"Microsoft AI\") security vulnerability expl… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (Grok OR xAI OR Bedrock) AI security vulnerability expl… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) model release c… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) limited release… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) (\"affected part… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 2,
+    "google_news_queries_failed": 3,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 63,
-    "google_news_rate_limit_429": 2,
+    "google_news_queries_succeeded": 62,
+    "google_news_rate_limit_429": 3,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 88,
+    "raw_items": 89,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -135,16 +136,6 @@
       "title": "PHP2Shell: Using AWS Transform to move legacy PHP onto a patched runtime - Amazon Web Services (AWS)",
       "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQVThUZnphSHczT3otMEhhZ1FtTEt4V1E5SDA5ZUxSako5WGkyS3pQZ0I0NWV5QWdFUVdNN3llNHlLMnVKdFhJSnpiZ3JhclB4dndOSkNYMjRlWURLeEQ0aVU4azlhOWFhbmUzck44VWplU2tmaGVZTC03YmhOREpqbEhwM0psMVRXYU8yTG4xdXZFQ0JaN21ZWUM2bGx4b0sxRU0zSGFpZ3N3V3Y5?oc=5",
       "vendor": "PHP 재단"
-    },
-    "592133392c0a5eb7c8faacd8": {
-      "category": "미분류 AI 보안 변화",
-      "first_seen_at": "2026-11-02T03:57:35.023747+00:00",
-      "published_at": null,
-      "severity": 1,
-      "source": "Anthropic Research",
-      "title": "Anthropic Research: alignment assessment cybersecurity incidents",
-      "url": "https://www.anthropic.com/research/alignment-assessment-cybersecurity-incidents",
-      "vendor": "Anthropic"
     },
     "6544dfc8526a45d21833942f": {
       "category": "평가 인식·모니터 회피",
@@ -395,5 +386,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-07T12:57:06+09:00"
+  "updated_at_kst": "2026-12-07T13:08:52+09:00"
 }
