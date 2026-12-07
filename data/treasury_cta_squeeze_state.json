@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-07T17:36:48+09:00",
+  "last_checked_kst": "2026-12-08T00:48:51+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-07T17:36:48+09:00",
+    "checked_kst": "2026-12-08T00:48:51+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -176,28 +176,28 @@
     },
     "repo": {
       "SOFR": {
-        "date": "2026-12-03",
-        "rate": 3.93,
-        "volume_bn": 3298,
-        "previous_date": "2026-12-02",
-        "previous_rate": 3.99,
-        "change_bp": -6.0
+        "date": "2026-12-04",
+        "rate": 3.91,
+        "volume_bn": 3243,
+        "previous_date": "2026-12-03",
+        "previous_rate": 3.93,
+        "change_bp": -2.0
       },
       "BGCR": {
-        "date": "2026-12-03",
-        "rate": 3.91,
-        "volume_bn": 1306,
-        "previous_date": "2026-12-02",
-        "previous_rate": 3.97,
-        "change_bp": -6.0
+        "date": "2026-12-04",
+        "rate": 3.88,
+        "volume_bn": 1321,
+        "previous_date": "2026-12-03",
+        "previous_rate": 3.91,
+        "change_bp": -3.0
       },
       "TGCR": {
-        "date": "2026-12-03",
-        "rate": 3.91,
-        "volume_bn": 1280,
-        "previous_date": "2026-12-02",
-        "previous_rate": 3.97,
-        "change_bp": -6.0
+        "date": "2026-12-04",
+        "rate": 3.88,
+        "volume_bn": 1297,
+        "previous_date": "2026-12-03",
+        "previous_rate": 3.91,
+        "change_bp": -3.0
       }
     },
     "format_revision": 14,
@@ -216,13 +216,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26825.0,
+        "price": 26608.75,
         "previous_close": 27415.0,
-        "pct_change": -2.152106511034102,
+        "pct_change": -2.940908261900421,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120703: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120703: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120710: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120710: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
@@ -344,8 +344,10 @@
       "nq_confirmed": false,
       "repo_ok": true,
       "repo_worse": [],
-      "data_fresh": true,
-      "stale_reasons": []
+      "data_fresh": false,
+      "stale_reasons": [
+        "미 재무부 10년물 2026-12-03 · 5일 경과"
+      ]
     },
     "cta_short_breadth": {
       "status": "조건 미충족",
@@ -363,7 +365,7 @@
       "ten_year_short_oi_share": 49.04519936826664,
       "event_key": null,
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 6
+      "report_age_days": 7
     }
   },
   "format_revision": 14,
@@ -380,8 +382,10 @@
     "matched_short_bias": false,
     "z_below_minus_1": false,
     "repo_not_worse": true,
-    "data_fresh": true,
-    "stale_reasons": [],
+    "data_fresh": false,
+    "stale_reasons": [
+      "미 재무부 10년물 2026-12-03 · 5일 경과"
+    ],
     "composite_confirmed": false,
     "stage": 0,
     "oi_scope_fixes": []
