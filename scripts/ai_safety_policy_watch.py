@@ -4529,7 +4529,13 @@ def concise_fact(item: dict) -> str:
         title = translate_alert_text(title)
     except Exception as exc:
         print(f"ai_policy_translation_fallback={type(exc).__name__}: {exc}")
-        title = f"{item.get('entity') or 'AI 안전·보안 생태계'} 관련 {item.get('category') or '정책·사업화 변화'} 공식 업데이트"
+        # A failed translator must not erase the original fact or convert a
+        # secondary report into an official announcement.
+        stage=qsec_stage(item)
+        if stage and ":".join(stage) in pqc_migration.BY_KEY:
+            title=pqc_migration.label(":".join(stage))
+        else:
+            title="번역 제한·원문 제목: "+title
     if len(title) > 105:
         title = title[:104].rstrip() + "…"
     return title
