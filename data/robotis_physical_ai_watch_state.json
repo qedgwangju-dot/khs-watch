@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-07T16:12:40.791305+00:00",
+  "updated_at": "2026-12-07T21:48:56.532410+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1173,9 +1173,7 @@
     "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab",
     "314496795a2478a24ea75951181f1148384cad4d5eaed77b2be1f07e241bacee"
   ],
-  "last_selected": [
-    "314496795a2478a24ea75951181f1148384cad4d5eaed77b2be1f07e241bacee"
-  ],
+  "last_selected": [],
   "groups": [
     "ess_battery",
     "lg_factory_loop",
@@ -1183,34 +1181,6 @@
     "tesla"
   ],
   "delivery_history": [
-    {
-      "run_id": 47381406996,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "147e0700f032aad5fc68eb355b912a7f476d0626528c5b99177bfe9bc2c6f04b",
-        "30c02a9d9a7c12bcb5c5ec3496ef22c261314db5b8eda262df2f8a5e749087eb",
-        "565ded9fba154acb9f535dd2b1d8b77739b8e9ad36f39f44891ef8f0cc3a15e9",
-        "5c9c77d8a739e9d23dcff92d8e1f346f44b0e6b8ce771febe862536a9ae9a3fc",
-        "611bedbfa1501cb8b33dab8a7b26b761f01b043e8a3c56ef4ac4a1f24128d488",
-        "b29a06a35961bd62505682d3583cc65d35004146f828d2707e55561bba395566",
-        "bf018c201c764573a3456e85a251fe8e000c367be2f5fdecdd91c08012a42e04",
-        "e3e05b89f45ca576d9239522d5a0263884924fa8e012054d9044c4a3233d6934"
-      ],
-      "message_ids": [
-        442,
-        443
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-04T16:56:40.427105+00:00"
-    },
     {
       "run_id": 47386883161,
       "outcome": "sent",
@@ -1518,37 +1488,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-07T16:12:40.791305+00:00"
+    },
+    {
+      "run_id": 47926931854,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-07T21:48:56.532410+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47863340374,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "314496795a2478a24ea75951181f1148384cad4d5eaed77b2be1f07e241bacee"
-    ],
-    "message_ids": [
-      457
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-07T16:12:40.791305+00:00"
+    "run_id": 47926931854,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-07T21:48:56.532410+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "314496795a2478a24ea75951181f1148384cad4d5eaed77b2be1f07e241bacee",
-      "group": "ess_battery",
-      "title": "고졸신화 서진시스템,SK온과 1303억 ESS 공급 계약 체결 - www.thecommoditiesnews.com",
-      "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5pU3RlOUdPcHBHTURuMGdLalcxcU5NZGJWWlU5ajRVRTBqZ3BzaDBXZ3RaRGRCeHJ4Z2YxazNmOV9uaDhrMzZMZnNKWkNuc180Z1k1aFY5clZLTVpNY0tFcmxVRUxHa1hOYlAyU3pGbi0xQ2czeG1z?oc=5",
-      "source": "www.thecommoditiesnews.com",
-      "source_url": "https://www.thecommoditiesnews.com",
-      "published": "2026-12-07T03:00:00+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
