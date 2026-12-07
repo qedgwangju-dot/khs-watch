@@ -30,8 +30,13 @@
     "aidc|decree-preannouncement": "official-document-decree-preannouncement",
     "aidc|power-special": "proposal|nonmetro=50mw|zone=technical-only|priority=mega-and-one-stop"
   },
-  "updated_at": "2026-12-07T21:55:51.654105+00:00",
-  "source_errors": [],
+  "updated_at": "2026-12-07T23:02:01.107141+00:00",
+  "source_errors": [
+    "대한민국 정책브리핑: HTTPError",
+    "AIDC 생태계 지원 언론: HTTPError",
+    "AIDC 생태계 공식자료: HTTPError",
+    "AIDC 전력수요 전망 언론: HTTPError"
+  ],
   "dedupe_version": 4,
   "held_for_verification_count": 2,
   "held_examples": [
