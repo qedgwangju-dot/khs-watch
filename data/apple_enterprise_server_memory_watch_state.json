@@ -339,6 +339,7 @@
     "3ca7f613eff3dd48ccb46848",
     "3caa158500dca723ee8d",
     "3cbe4fe46df34061f665",
+    "3cd7b93e4c2d4d907673",
     "3d17c893184bdde88e486d74",
     "3d3f6094c19f32d60d59",
     "3d4062b5a2e065af65d6",
@@ -1042,6 +1043,7 @@
     "b38444c6aac82c1840e6",
     "b38e795a4e3a05aace28",
     "b3bb24e1377327efac8ef67c",
+    "b44ff51a251531821aa9",
     "b461fdd915cc6b7caf3b",
     "b4c3465443466100414f",
     "b4f0fff986fb35857b29",
@@ -1499,7 +1501,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-07T11:49:17+09:00",
+  "last_scan_kst": "2026-12-07T21:36:52+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1507,6 +1509,8 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 11,
+  "fetch_errors": [
+    "bing_news \"Apple\" HBM server supplier contrac: ParseError not well-formed (invalid token): line 1, column 41"
+  ]
 }
