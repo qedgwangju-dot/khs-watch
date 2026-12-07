@@ -34,6 +34,7 @@ class HolidayReleaseRegression(unittest.TestCase):
         scope = load_functions("_ici_period_from_prose", "_ici_published_date")
         parse = scope["_ici_period_from_prose"]
         self.assertEqual(parse("November 25, 2026 | Print six-day period ended Tuesday, November 24"), date(2026, 11, 24))
+        self.assertEqual(parse("December 3, 2026 | Print eight-day period ended Wednesday, December 2"), date(2026, 12, 2))
         self.assertEqual(parse("December 2, 2026 | Print six-day period ended November 24, 2026"), date(2026, 11, 24))
         self.assertEqual(parse("October 29, 2026 | Print week ended Wednesday, October 28"), date(2026, 10, 28))
         self.assertEqual(parse("January 2, 2027 | Print week ended Thursday, December 31"), date(2026, 12, 31))
@@ -82,6 +83,34 @@ class HolidayReleaseRegression(unittest.TestCase):
         scope["browser_html"] = lambda url: combined.replace("11/24/2026", "11/23/2026")
         with self.assertRaisesRegex(RuntimeError, "header/prose date mismatch"):
             scope["parse_ici_combined"]()
+
+    def test_ici_december_eight_day_mmf_release_and_fail_closed(self):
+        names = ("_ici_period_from_prose", "_ici_published_date", "_ici_table_rows",
+                 "_ici_weekly_history", "_ici_balance_change_horizon", "parse_ici_mmf")
+        scope = load_functions(*names)
+        # Values and wording from ICI's December 3 release. Its November 24
+        # comparison was revised to 7,978.88; the table's 0.01 rounding is real.
+        mmf = """December 3, 2026 | Print
+        Total money market fund assets increased by $96.74 billion to $8.08 trillion
+        for the eight-day period ended Wednesday, December 2.
+        <table><tr><th></th><th>12/2/2026</th><th>11/24/2026</th><th>$ Change*</th><th>11/18/2026</th></tr>
+        <tr><td>Total</td><td>8,075.61</td><td>7,978.88</td><td>96.74</td><td>7,976.44</td></tr></table>"""
+        scope.update({"ICI_MMF": "official-mmf", "browser_html": lambda url: mmf,
+                      "browser_ici_mmf_workbook": lambda year: (_ for _ in ()).throw(RuntimeError("test unavailable"))})
+        result = scope["parse_ici_mmf"]()
+        self.assertEqual(result["period"], "December 02, 2026")
+        self.assertEqual(result["metrics"]["assets_bn"], 8075.61)
+        self.assertEqual(result["metrics"]["weekly_change_bn"], 96.74)
+        self.assertEqual(scope["CHART_OBSERVATIONS"]["mmf"][-1]["value_bn"], 8075.61)
+        scope["browser_html"] = lambda url: mmf.replace("12/2/2026", "12/1/2026")
+        with self.assertRaisesRegex(RuntimeError, "header/prose date mismatch"):
+            scope["parse_ici_mmf"]()
+        scope["browser_html"] = lambda url: mmf.replace("96.74</td>", "86.74</td>")
+        with self.assertRaisesRegex(RuntimeError, "reported change differs"):
+            scope["parse_ici_mmf"]()
+        scope["browser_html"] = lambda url: mmf.replace("Wednesday, December 2", "Tuesday, December 2")
+        with self.assertRaisesRegex(RuntimeError, "conflicts with the stated weekday"):
+            scope["parse_ici_mmf"]()
 
 
 if __name__ == "__main__":
