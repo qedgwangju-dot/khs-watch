@@ -8,9 +8,12 @@ on:
       - "scripts/treasury_cta_squeeze_market_watch.py"
       - "scripts/treasury_cta_squeeze_audited_watch.py"
       - "scripts/treasury_cta_squeeze_equity_watch.py"
+      - "scripts/treasury_cta_chart.py"
+      - "scripts/treasury_cta_chart_delivery.py"
       - ".github/workflows/treasury-cta-squeeze-telegram-alert.yml"
       - "tests/test_treasury_alert_root_guards.py"
       - "tests/test_treasury_cta_nasdaq_squeeze.py"
+      - "tests/test_treasury_cta_chart.py"
   schedule:
     # Regular market-hours monitoring: 21:00~08:45 KST, every 15 minutes.
     - cron: "*/15 12-23 * * 1-5"
@@ -133,6 +136,14 @@ jobs:
             tests/test_treasury_alert_root_guards.py::test_cta_headline_does_not_present_4_3_as_live_policy_target \
             tests/test_treasury_alert_root_guards.py::test_cta_scheduled_thresholds_adapt_to_live_yield_regime
 
+      - name: Validate CTA images without sending
+        if: github.event_name == 'push'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          python -m pip install --disable-pip-version-check -q pillow
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_treasury_cta_chart.py' -v
+
       - name: Check CTA squeeze chain
         run: |
           rm -f out/treasury_cta_squeeze_alert.html out/treasury_cta_squeeze_title.txt out/treasury_cta_squeeze_detail.json out/treasury_cta_squeeze_telegram_confirmed.json
@@ -197,6 +208,18 @@ jobs:
           )
           PY
 
+      - name: Prepare CTA chart from the acknowledged report
+        id: prepare_cta_chart
+        if: github.event_name != 'push' && hashFiles('out/treasury_cta_squeeze_telegram_confirmed.json') != ''
+        continue-on-error: true
+        run: |
+          rm -f out/treasury_cta_chart_1.png out/treasury_cta_chart_2.png out/treasury_cta_chart_receipt.json
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          python -m pip install --disable-pip-version-check -q pillow
+          python scripts/treasury_cta_chart.py --state data/treasury_cta_squeeze_state_next.json --alert out/treasury_cta_squeeze_alert.html --output-dir out
+          cp scripts/treasury_cta_chart_delivery.py "$RUNNER_TEMP/treasury_cta_chart_delivery.py"
+
       - name: Record Telegram delivery truth
         if: always()
         run: |
@@ -232,6 +255,7 @@ jobs:
           PY
 
       - name: Commit CTA state
+        id: commit_cta_state
         if: github.event_name != 'push' && success() && hashFiles('data/treasury_cta_squeeze_state.json') != ''
         run: |
           git config user.name "github-actions[bot]"
@@ -256,6 +280,27 @@ jobs:
           echo "CTA 상태 저장을 4회 재시도했지만 실패했습니다." >&2
           exit 1
 
+      - name: Send CTA chart to the same Telegram recipient
+        if: github.event_name != 'push' && success() && steps.commit_cta_state.outcome == 'success' && steps.prepare_cta_chart.outcome == 'success'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TREASURY_FOREIGN_DEMAND_TELEGRAM_BOT_TOKEN }}
+          PRIMARY_CHAT_ID: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
+          FALLBACK_CHAT_ID: ${{ secrets.KHS_POLICY_TELEGRAM_CHAT_ID }}
+        run: python "$RUNNER_TEMP/treasury_cta_chart_delivery.py"
+
+      - name: Record CTA chart delivery truth
+        if: always() && github.event_name != 'push' && hashFiles('out/treasury_cta_squeeze_telegram_confirmed.json') != ''
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          receipt = pathlib.Path('out/treasury_cta_chart_receipt.json')
+          status = pathlib.Path('out/treasury_cta_squeeze_status.md')
+          result = json.loads(receipt.read_text(encoding='utf-8')) if receipt.exists() else {}
+          with status.open('a', encoding='utf-8') as f:
+              f.write('- CTA 이미지 전송: ' + str(result.get('status') or '미시도 또는 미확인') + '\n')
+          PY
+
       - name: Upload CTA verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -266,6 +311,9 @@ jobs:
             out/treasury_cta_squeeze_alert.html
             out/treasury_cta_squeeze_detail.json
             out/treasury_cta_squeeze_telegram_confirmed.json
+            out/treasury_cta_chart_1.png
+            out/treasury_cta_chart_2.png
+            out/treasury_cta_chart_receipt.json
             data/treasury_cta_squeeze_state_next.json
           if-no-files-found: ignore
           retention-days: 14
