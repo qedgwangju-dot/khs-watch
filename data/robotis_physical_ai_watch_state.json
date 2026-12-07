@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-07T03:47:10.966750+00:00",
+  "updated_at": "2026-12-07T07:58:23.171775+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1169,45 +1169,19 @@
     "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493",
     "512f1379cb8b6c90f0916918f5e22485e18bf68a16b7d607d07fbbe5dc0dbeea",
     "107dd6989fcb4da2be915260a3f66525690944020a1bd113a60c8ca5b11d6f78",
-    "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
+    "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e",
+    "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab"
   ],
   "last_selected": [
-    "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
+    "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab"
   ],
   "groups": [
     "ess_battery",
     "lg_factory_loop",
-    "robotis"
+    "robotis",
+    "tesla"
   ],
   "delivery_history": [
-    {
-      "run_id": 47119661176,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "1f58fb5bb6aa03e449f7bbae53796175734cecfa3380cdfc32f0c681a1ce3aeb",
-        "711f184aa6f0290cacf6e89a937a55e2f8820323b18898f47688de5186a134a2",
-        "7cb5f089f10357e937c9769501c52a45b5dec00045436d7a35333e3d99a0da74",
-        "9c373702e038ba5e61736f0f5338caf09759c6b0789edd4f340316288ece924e",
-        "c43e5afe038770cd07e4864c87028fd2f41503171703e752f87445c8496effe9",
-        "e59a12918de8233da88b8db26796b018e3eeadd3bdeba1d4ce68367d4fc779be",
-        "efc119e207dab7aac9f5cc2bcb0eb82c9446ac82c6af5c95dde9a20c5e0201b8",
-        "f594db6f23602c5b616b3a6a17dcf3fa08c5975d04a5220bb8fbddbb7ed2b88d"
-      ],
-      "message_ids": [
-        438,
-        439
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-03T13:49:42.028077+00:00"
-    },
     {
       "run_id": 47299657309,
       "outcome": "sent",
@@ -1535,16 +1509,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-07T03:47:10.966750+00:00"
+    },
+    {
+      "run_id": 47776056628,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab"
+      ],
+      "message_ids": [
+        456
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-07T07:58:23.171775+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47744668279,
+    "run_id": 47776056628,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e"
+      "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab"
     ],
     "message_ids": [
-      455
+      456
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1553,17 +1545,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-07T03:47:10.966750+00:00"
+    "state_timestamp_utc": "2026-12-07T07:58:23.171775+00:00"
   },
   "last_selected_events": [
     {
-      "key": "ef5f0a98e68912242ac467ac945b99f7cb3ed818fe10d4e711811b4f5147a19e",
+      "key": "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab",
       "group": "ess_battery",
-      "title": "CATL, 유럽에서 10GWh 규모 에너지 저장 계약 체결 - IDNFinancials",
-      "link": "https://news.google.com/rss/articles/CBMioAJBVV95cUxPSkVNVFF6TmxPRXc4TTRjcGlhUVdtUUxzRkJaRGlRS09sSERERDhxWGF0Y3FKdjJTdUdDei1IckgtWTNlNmpYQk1GS3NkMHpoMFJJUFoycWNoWnRBbFU0RzFuVDhsUU5WNVRaTm1tcm1LS1JKNWRMaUEtUk8wUTR3UGVwOVFydXNrWTdSSlJwYVlkQTJGRGpHdTJSYkpWVTgtdTVYend5bVczaXg2eHNsYzNNWldhbFk4QmZoa1JRSTJ5Zzg1VXY3ZGxhQjBRSW1SMUdydWdZOTBnaGdaY3ExdnJMbktkcFgtRGl2eWp0QlgzRlk0b05sMHF6aTRDNEp4N3Q2Z0V3M245akdUYjAwUFBOczJlbS1yMm9taGFvUl8?oc=5",
-      "source": "IDNFinancials",
-      "source_url": "https://www.idnfinancials.com",
-      "published": "2026-12-07T00:00:00+00:00"
+      "title": "데스틴파워, SK온과 ESS 화재 줄일 액침냉각 PCS 개발 - 디일렉",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9WVVh3dExIN3p2SWVmdktfY2JFLTZ6NnBzQ3dNSl9yWXRkLUZ2UFNPUmo3QUgteXh5RUpjNG1DcDd4bU8yd1FYQXVnNU8tRWNHSzVTUHFzZHNROVMtcDdfSXNLUWZNdw?oc=5",
+      "source": "디일렉",
+      "source_url": "https://www.thelec.kr",
+      "published": "2026-12-07T07:34:48+00:00"
     }
   ],
   "message_corrections": {
