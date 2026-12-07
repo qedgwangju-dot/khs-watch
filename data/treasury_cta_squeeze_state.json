@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-08T01:05:39+09:00",
+  "last_checked_kst": "2026-12-08T07:12:57+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-08T01:05:39+09:00",
+    "checked_kst": "2026-12-08T07:12:57+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -83,90 +83,81 @@
       "ZN": {
         "symbol": "ZN",
         "display_symbol": "TY/ZN",
-        "month": "MAR27",
-        "trade_date": "Fri, Dec 04, 2026",
-        "last": 105.875,
-        "settlement": 105.875,
-        "change": 0.375,
-        "pct_change": 0.35545023696682465,
-        "open_interest": 6249714,
-        "oi_change": 95331,
-        "volume": 2625790,
-        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-12-04",
-        "expected_session": "2026-12-04",
-        "fresh_for_confirmation": true,
-        "source_type": "CME official Daily Bulletin",
-        "oi_source": "CME official Daily Bulletin daily OI",
+        "ticker": "ZN=F",
+        "month": "",
+        "last": 106.078125,
+        "settlement": 106.078125,
+        "change": 0.0625,
+        "pct_change": 0.05895357406042745,
+        "open_interest": 6256437,
+        "oi_source": "CFTC TFF 주간 전체 시장 OI (December 1, 2026)",
         "oi_comparable": true,
-        "oi_scope": "CME_DAILY_CONTRACT_OI"
+        "oi_scope": "CFTC_TFF_WHOLE_MARKET_WEEKLY",
+        "volume": 0,
+        "market_time": 1796619600,
+        "source": "https://finance.yahoo.com/quote/ZN%3DF/",
+        "source_type": "Yahoo Finance 지연 가격 (CBOT/CME 파생상품 2차 배포)"
       },
       "ZB": {
         "symbol": "ZB",
         "display_symbol": "US/ZB",
-        "month": "MAR27",
-        "trade_date": "Fri, Dec 04, 2026",
-        "last": 106.125,
-        "settlement": 106.125,
-        "change": 0.59375,
-        "pct_change": 0.5626295528575659,
-        "open_interest": 1848481,
-        "oi_change": 4,
-        "volume": 470647,
-        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-12-04",
-        "expected_session": "2026-12-04",
-        "fresh_for_confirmation": true,
-        "source_type": "CME official Daily Bulletin",
-        "oi_source": "CME official Daily Bulletin daily OI",
+        "ticker": "ZB=F",
+        "month": "",
+        "last": 106.46875,
+        "settlement": 106.46875,
+        "change": -0.25,
+        "pct_change": -0.234260614934112,
+        "open_interest": 1888190,
+        "oi_source": "CFTC TFF 주간 전체 시장 OI (December 1, 2026)",
         "oi_comparable": true,
-        "oi_scope": "CME_DAILY_CONTRACT_OI"
+        "oi_scope": "CFTC_TFF_WHOLE_MARKET_WEEKLY",
+        "volume": 0,
+        "market_time": 1796619600,
+        "source": "https://finance.yahoo.com/quote/ZB%3DF/",
+        "source_type": "Yahoo Finance 지연 가격 (CBOT/CME 파생상품 2차 배포)"
       },
       "UB": {
         "symbol": "UB",
         "display_symbol": "WN/UB",
-        "month": "MAR27",
-        "trade_date": "Fri, Dec 04, 2026",
-        "last": 107.75,
-        "settlement": 107.75,
-        "change": 0.625,
-        "pct_change": 0.5834305717619603,
-        "open_interest": 2456783,
-        "oi_change": -6871,
-        "volume": 424109,
-        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-12-04",
-        "expected_session": "2026-12-04",
-        "fresh_for_confirmation": true,
-        "source_type": "CME official Daily Bulletin",
-        "oi_source": "CME official Daily Bulletin daily OI",
+        "ticker": "UB=F",
+        "month": "",
+        "last": 108.09375,
+        "settlement": 108.09375,
+        "change": 0.0,
+        "pct_change": 0.0,
+        "open_interest": 2481921,
+        "oi_source": "CFTC TFF 주간 전체 시장 OI (December 1, 2026)",
         "oi_comparable": true,
-        "oi_scope": "CME_DAILY_CONTRACT_OI"
+        "oi_scope": "CFTC_TFF_WHOLE_MARKET_WEEKLY",
+        "volume": 0,
+        "market_time": 1796619600,
+        "source": "https://finance.yahoo.com/quote/UB%3DF/",
+        "source_type": "Yahoo Finance 지연 가격 (CBOT/CME 파생상품 2차 배포)"
       }
     },
     "yield10": {
-      "date": "2026-12-03",
-      "yield": 5.08,
-      "mean20": 4.986,
-      "sd20": 0.09906563480844405,
-      "z20": 0.9488658724265101,
-      "distance_to_4_3_bp": 78.00000000000003,
+      "date": "2026-12-07",
+      "yield": 5.01,
+      "mean20": 5.0,
+      "sd20": 0.09077444574328175,
+      "z20": 0.11016316230980557,
+      "distance_to_4_3_bp": 71.0,
       "window_n": 20,
       "monthly_comparisons": {
         "1": {
-          "date": "2026-11-03",
-          "value": 4.95,
-          "change": 0.1299999999999999
+          "date": "2026-11-06",
+          "value": 4.86,
+          "change": 0.14999999999999947
         },
         "2": {
-          "date": "2026-10-02",
+          "date": "2026-10-07",
           "value": 5.28,
-          "change": -0.20000000000000018
+          "change": -0.27000000000000046
         },
         "3": {
-          "date": "2026-09-03",
-          "value": 4.77,
-          "change": 0.3100000000000005
+          "date": "2026-09-04",
+          "value": 4.78,
+          "change": 0.22999999999999954
         }
       },
       "source_years": [
@@ -216,13 +207,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26550.0,
+        "price": 26503.5,
         "previous_close": 27415.0,
-        "pct_change": -3.1552070034652546,
+        "pct_change": -3.3248221776399745,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120711: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120711: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120717: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120717: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
@@ -335,7 +326,7 @@
       "nq_price_up": false,
       "nq_price_official": false,
       "nq_price_fresh": false,
-      "nq_price_expected_session": "2026-12-04",
+      "nq_price_expected_session": "2026-12-07",
       "nq_weekly_oi_down": true,
       "nq_daily_oi_change": null,
       "nq_daily_oi_down": false,
@@ -344,10 +335,8 @@
       "nq_confirmed": false,
       "repo_ok": true,
       "repo_worse": [],
-      "data_fresh": false,
-      "stale_reasons": [
-        "미 재무부 10년물 2026-12-03 · 5일 경과"
-      ]
+      "data_fresh": true,
+      "stale_reasons": []
     },
     "cta_short_breadth": {
       "status": "조건 미충족",
@@ -382,10 +371,8 @@
     "matched_short_bias": false,
     "z_below_minus_1": false,
     "repo_not_worse": true,
-    "data_fresh": false,
-    "stale_reasons": [
-      "미 재무부 10년물 2026-12-03 · 5일 경과"
-    ],
+    "data_fresh": true,
+    "stale_reasons": [],
     "composite_confirmed": false,
     "stage": 0,
     "oi_scope_fixes": []
