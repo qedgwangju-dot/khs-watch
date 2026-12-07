@@ -1,8 +1,6 @@
 {
   "last_source_errors": [
-    "https://www.mcee.go.kr/home/web/board/list.do?boardCategoryId=39&boardMasterId=1&menuId=10525&maxPageItems=50: 404 Client Error: Not Found for url: https://www.mcee.go.kr/404.jsp;jsessionid=yDLBhURNIlZK3Ly-WXR_M62fCQhwJ1HD2x0--wAr.mehome1",
-    "https://news.google.com/rss/search?q=site%3Alaw.go.kr+%28%22%EC%86%A1%C2%B7%EB%B3%80%EC%A0%84%EC%84%A4%EB%B9%84%22+OR+%22%EC%9E%85%EC%A7%80%EC%84%A0%EC%A0%95%EC%9C%84%EC%9B%90%ED%9A%8C%22+OR+%22%EA%B3%84%ED%86%B5%EC%86%8C%EB%93%9D%22%29+%28%22%EA%B0%9C%EC%A0%95%22+OR+%22%EA%B3%A0%EC%8B%9C%22+OR+%22%EC%8B%9C%ED%96%89%EB%A0%B9%22%29+when%3A180d&hl=ko&gl=KR&ceid=KR%3Ako: 429 Client Error: Too Many Requests for url: https://news.google.com/rss/search?q=site%3Alaw.go.kr+%28%22%EC%86%A1%C2%B7%EB%B3%80%EC%A0%84%EC%84%A4%EB%B9%84%22+OR+%22%EC%9E%85%EC%A7%80%EC%84%A0%EC%A0%95%EC%9C%84%EC%9B%90%ED%9A%8C%22+OR+%22%EA%B3%84%ED%86%B5%EC%86%8C%EB%93%9D%22%29+%28%22%EA%B0%9C%EC%A0%95%22+OR+%22%EA%B3%A0%EC%8B%9C%22+OR+%22%EC%8B%9C%ED%96%89%EB%A0%B9%22%29+when%3A180d&hl=ko&gl=KR&ceid=KR%3Ako",
-    "https://www.law.go.kr/LSW/lsInfoP.do?ancYnChk=0&chrClsCd=010202&efYd=20260603&lsiSeq=286475&urlMode=lsInfoP: HTTPSConnectionPool(host='www.law.go.kr', port=443): Max retries exceeded with url: /LSW/lsInfoP.do?ancYnChk=0&chrClsCd=010202&efYd=20260603&lsiSeq=286475&urlMode=lsInfoP (Caused by NameResolutionError(\"HTTPSConnection(host='www.law.go.kr', port=443): Failed to resolve 'www.law.go.kr' ([Errno -5] No address associated with hostname)\"))"
+    "https://www.mcee.go.kr/home/web/board/list.do?boardCategoryId=39&boardMasterId=1&menuId=10525&maxPageItems=50: 404 Client Error: Not Found for url: https://www.mcee.go.kr/404.jsp;jsessionid=kGcYeENsWkQIjgH_o1qQkyq8vSWnBAolQ2B8VcIi.mehome2"
   ],
   "page_versions": {
     "송·변전설비 주변지역 보상·지원 기준 고시": "[시행 2025. 11. 30.] | [기후에너지환경부고시 제2025-61호, 2025. 11. 24., 일부개정] | 기후에너지환경부고시 제2025-61호",
@@ -26,6 +24,6 @@
     "ced55bb20a43ecc63cd29095f85b5a29458af742526fcdcebac0d0dc0cc708ea",
     "d86dc5b86c5cebb63ee7c3e788f2fed013b7b8867055ef865783747ff7ccbe20"
   ],
-  "updated_at": "2026-12-06T18:16:01.849887+00:00",
+  "updated_at": "2026-12-07T00:39:48.762191+00:00",
   "version": 1
 }
