@@ -1787,7 +1787,7 @@
     "cdc75f929310095df384d2a6": {
       "title": "Why Micron stock is falling even as memory shortage threatens to get worse - Invezz",
       "source": "Invezz",
-      "published_kst": "2026-12-04T21:57:49+09:00",
+      "published_kst": "2026-12-04T22:13:39+09:00",
       "first_seen_kst": "2026-12-04T23:11:41+09:00"
     },
     "386b697e06c0903311639e0c": {
@@ -1849,11 +1849,17 @@
       "source": "TechSpot",
       "published_kst": "2026-12-05T20:29:00+09:00",
       "first_seen_kst": "2026-12-07T19:43:12+09:00"
+    },
+    "ac6df28e63bd30e11c22a497": {
+      "title": "TrendForce supply radar shows shorter lead times, but DRAM and CPUs stay tight - Crypto Briefing",
+      "source": "Crypto Briefing",
+      "published_kst": "2026-12-07T21:08:50+09:00",
+      "first_seen_kst": "2026-12-08T00:17:43+09:00"
     }
   },
-  "updated_at_kst": "2026-12-07T19:43:17+09:00",
-  "last_scan_count": 36,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-08T00:17:43+09:00",
+  "last_scan_count": 38,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1913,34 +1919,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-07T19:43:36+09:00",
+  "last_successful_delivery_kst": "2026-12-08T00:18:23+09:00",
   "telegram_message_ids": [
-    643,
-    644,
-    645
+    646
   ],
-  "telegram_message_id": 645,
+  "telegram_message_id": 646,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      643,
-      644,
-      645
+      646
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-07T19:43:36+09:00",
-    "alert_signature": "093d0cda3611fb5ebb8fbda8da4177a5a9edadd671d62c71a9e517a3a91ff4dc",
+    "confirmed_at_kst": "2026-12-08T00:18:23+09:00",
+    "alert_signature": "165ee59dfa72f1b36afd359872bb07013915f9208a09d7daf38c7a3429a8c3ce",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      643,
-      644,
-      645
+      646
     ],
-    "photo_count": 3
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2252,7 +2252,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-07",
+      "checked_date": "2026-12-08",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
