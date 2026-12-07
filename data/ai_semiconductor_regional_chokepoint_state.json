@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-07T17:06:27+09:00",
-  "last_scan_count": 18,
+  "updated_at_kst": "2026-12-08T06:52:34+09:00",
+  "last_scan_count": 15,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 1,
+  "last_held_count": 0,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "092be2866c450395e97131af",
@@ -146,6 +146,7 @@
     "14ae5dee25727865de2dbbb7",
     "15f2cedda6d3dafd6ffe0b65",
     "16c368278ecdd7da83d01e8c",
+    "1774a15efaeaec7f916d5881",
     "18d81c40a98cecfc75a58ec6",
     "1a3e5915b65cf2f57776be9e",
     "1b35cc1527b35d85bfb16c74",
@@ -153,6 +154,7 @@
     "1da0b5268ae123a7f7e162fe",
     "1e2695207405e814a7255b60",
     "1fde2126384cdbfef209e26c",
+    "2188482c79810c5bcb434ca1",
     "23a8fa0d901655f184733b80",
     "251c1accc253a9f376cb0dc9",
     "29a0ad5be1d0bdb75add8470",
@@ -180,6 +182,7 @@
     "3e48f7c818db5e2997c216e9",
     "3feaf19f4178230271f0cbc0",
     "411f18a3ea390194f1527e53",
+    "4663eef8e9486caec386cc38",
     "47bb53f293a89014900d323c",
     "47dbd1ba8dd5c3df6d41d0b9",
     "49585eaa466a7d653417eba2",
@@ -196,6 +199,7 @@
     "573204ba2715a50ae9faaa5b",
     "591d05e5e3f4eaa51513ff0b",
     "5c8c94bb2c49ccbd62063c3e",
+    "60ff764d29944988371379e2",
     "641128e7ebe844c6223dc45b",
     "64af899b665a191e2b03d200",
     "6505e916cff2e242565142bc",
@@ -245,6 +249,7 @@
     "ab4bbf5bf49f2f1ddd6aba5b",
     "ad398e343993c7021030552a",
     "aec800c98bf6a9ccc3aeb87c",
+    "b11574c1c290e1eb51afbe41",
     "b143449cefc5c9d01e8e5870",
     "b2a5bae5717ea206d0c54277",
     "b348ad50bec5d2084e520a59",
@@ -306,14 +311,7 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [
-    {
-      "event_key": "taiwan|capacity|TSMC|cowos",
-      "source": "digitimes",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-07T10:50:55+09:00"
-    }
-  ],
+  "last_held": [],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
