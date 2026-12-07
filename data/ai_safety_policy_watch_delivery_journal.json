@@ -232,6 +232,36 @@
       "expected_chunks": 1,
       "id": "47762355589:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-07T09:01:16.232798+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "OpenAI·Anthropic",
+          "key": "stage:qsec_migration_ai_labs:joint_own_migration_20261205",
+          "title": "Joint statement from OpenAI and Anthropic on recent advances in cryptography",
+          "url": "https://openai.com/index/joint-statement-recent-advances-cryptography/"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "한국인터넷진흥원(KISA)",
+          "key": "stage:qsec_migration_kisa:private_guide_and_pilot_briefing_20261207",
+          "title": "KISA 민간 PQC 가이드 및 2027년 시범전환 계획 브리핑 보도",
+          "url": "https://www.boannews.com/news/articleView.html?idxno=147802"
+        },
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "한국정보인증",
+          "key": "stage:qsec_migration_kica:pqc_cert_6_launch_20261204",
+          "title": "한국정보인증 공동인증서용 양자내성암호 인증서 6종 상용화",
+          "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=305287"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47785413871:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
