@@ -2779,7 +2779,7 @@ def _plain_market_explanation_v34(quotes, new_signals, cleared_signals):
         us = next((r for r in rate_changes if r[0] == "us10"), None)
         de = next((r for r in rate_changes if r[0] == "bund10"), None)
         if us and us[2] > 0:
-            line += " — 미국 장기금리 상승은 성장주 가치와 자금조달에 부담이므로 유가 하락만으로 증시 호재를 단정하지 않습니다."
+            line += " — 미국 장기금리 상승은 성장주 가치와 자금조달에 부담이므로 에너지 가격 움직임만으로 증시 호재를 단정하지 않습니다."
         elif us and us[2] < 0:
             line += " — 미국 장기금리 하락은 성장주 가치 부담을 덜 수 있으나 주가 상승을 보장하지 않습니다."
         elif de and de[2] > 0:
@@ -2945,6 +2945,287 @@ def _self_validate_plain_explanation_v34():
 
 _self_validate_plain_explanation_v34()
 core.build_regular_alert = _build_plain_regular_v34
+
+
+# Compact mobile view for market-only alerts. The existing collectors, events,
+# thresholds, pending state and Telegram sender are deliberately unchanged.
+_MOBILE_PREV_BUILD_V34 = core.build_regular_alert
+_MOBILE_PRICE_NAMES_V34 = {
+    "ttf": "유럽 가스(TTF 추종)",
+    "jkm": "아시아 LNG(JKM 추종)",
+    "brent": "브렌트유",
+}
+
+
+def _mobile_signal_v34(signal, cleared=False):
+    m = re.fullmatch(r"(ttf|jkm|brent)_above_(\d+)", signal)
+    if m:
+        key, level = m.groups()
+        unit = {"ttf": "유로/MWh", "jkm": "달러/MMBtu", "brent": "달러/배럴"}[key]
+        return f"{_MOBILE_PRICE_NAMES_V34[key]} {level}{unit} 이상 경보 " + ("해제" if cleared else "진입")
+    m = re.fullmatch(r"(ttf|jkm|brent)_(up|down)_(\d+)", signal)
+    if m:
+        key, direction, level = m.groups()
+        word = "상승" if direction == "up" else "하락"
+        return f"{_MOBILE_PRICE_NAMES_V34[key]} {level}% {word} 경보 " + ("해제" if cleared else "진입")
+    return core.signal_label(signal, cleared=cleared)
+
+
+def _mobile_note_field_v34(quote, key):
+    match = re.search(re.escape(key) + r"=(\d{4}-\d{2}-\d{2})", str(quote.source_note))
+    return match.group(1) if match else ""
+
+
+def _mobile_link_v34(url, label):
+    return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
+
+
+def _mobile_quote_v34(key, q):
+    date = _mobile_note_field_v34(q, "기준일")
+    if not date:
+        return None
+    seen = dt.datetime.fromtimestamp(q.timestamp_epoch, core.UTC).astimezone(core.KST)
+    unit = {"ttf": "유로/MWh", "jkm": "달러/MMBtu", "brent": "달러/배럴"}[key]
+    line = (f"• <b>{_MOBILE_PRICE_NAMES_V34[key]}</b>  {q.previous_close:,.2f} → "
+            f"<b>{q.price:,.2f}{unit} ({q.change_pct:+.2f}%)</b>")
+    if key == "brent":
+        prior = _mobile_note_field_v34(q, "직전거래일")
+        if not prior:
+            return None
+        # Both Yahoo endpoints can agree on an unfinished daily candle.
+        # The collector is preserved; do not promise final settlement.
+        detail = f"  {prior} 종가 → {date} 일봉 조회값 · 확정 종가 여부 미확인"
+        url = "https://finance.yahoo.com/quote/BZ%3DF/history/"
+        source = "야후 파이낸스"
+    else:
+        detail = f"  기준 {date} · 이전 공개값 대비"
+        url = TE_TTF_KO_DETAIL_V34 if key == "ttf" else TE_JKM_KO_DETAIL_V34
+        source = "Trading Economics"
+        detail += " · ICE 공식 결제값 아님" if key == "ttf" else " · Platts 공식 평가값 아님"
+    detail += f"\n  조회 {seen:%Y-%m-%d %H:%M} KST · " + _mobile_link_v34(url, source)
+    return [line, detail]
+
+
+def _mobile_bond_v34(key, q):
+    basis = _mobile_note_field_v34(q, "basis_date")
+    previous = _mobile_note_field_v34(q, "previous_date")
+    aug = re.search(r"(?<![a-z_])aug4=([0-9.]+)", str(q.source_note))
+    if not basis or not previous or not aug:
+        return None
+    name = "독일 10년" if key == "bund10" else "미국 10년"
+    source = "분데스방크" if key == "bund10" else "미 재무부"
+    url = _bonds_v20.BUNDESBANK_10Y_CSV if key == "bund10" else _bonds_v20.UST_XML_2026
+    bp = q.price - q.previous_close
+    baseline = float(aug.group(1))
+    since = (q.price / 100 - baseline) * 100
+    return [
+        f"• <b>{name}</b>  {q.previous_close/100:.3f}% → <b>{q.price/100:.3f}% ({bp:+.1f}bp)</b>",
+        f"  {previous} → {basis} · 8/4 {baseline:.3f}% 대비 {since:+.1f}bp",
+        "  " + _mobile_link_v34(url, source),
+    ]
+
+
+def _mobile_market_body_v34(quotes, new_signals, cleared_signals, storage_special=False):
+    signals = set(new_signals) | set(cleared_signals)
+    keys = {k for k in _MOBILE_PRICE_NAMES_V34 if any(s.startswith(k + "_") for s in signals)}
+    storage_signal = any("storage_" in s for s in signals)
+    bond_signal = any(s.startswith(("bund10_", "us10_")) for s in signals)
+
+    if keys == {"ttf"} and not storage_signal and not bond_signal:
+        if any(s.startswith("ttf_above_") for s in cleared_signals) and not new_signals:
+            verdict = "유럽 가스 가격 부담 완화"
+        elif any(s.startswith(("ttf_above_", "ttf_up_")) for s in new_signals):
+            verdict = "유럽 가스 가격 부담 확대"
+        elif any(s.startswith("ttf_down_") for s in new_signals):
+            verdict = "유럽 가스 가격 하락"
+        else:
+            verdict = "유럽 가스 가격 경보 변화"
+    elif keys == {"jkm"} and not storage_signal and not bond_signal:
+        verdict = "아시아 LNG 구매가격 경보 변화"
+    elif keys == {"brent"} and not storage_signal and not bond_signal:
+        verdict = "국제유가 경보 변화"
+    elif storage_signal and not keys and not bond_signal:
+        verdict = "유럽 가스 재고 경보 변화"
+    elif bond_signal and not keys and not storage_signal:
+        verdict = "독일·미국 장기금리 경보 변화"
+    else:
+        verdict = "가격·금리·재고 감시 조건 변화"
+
+    rows = ["<b>■ 핵심 판단</b>", f"<b>{verdict}</b>"]
+    for signal in sorted(new_signals):
+        rows.append("• " + html.escape(_mobile_signal_v34(signal)))
+    for signal in sorted(cleared_signals):
+        rows.append("• " + html.escape(_mobile_signal_v34(signal, True)))
+    # Show the triggering commodity first; the other prices are context.
+    ordered = [k for k in _MOBILE_PRICE_NAMES_V34 if k in keys]
+    ordered += [k for k in _MOBILE_PRICE_NAMES_V34 if k not in keys]
+    for key in ordered:
+        q = quotes.get(key)
+        if q is not None:
+            name = {"ttf": "유럽 가스", "jkm": "아시아 LNG", "brent": "브렌트유"}[key]
+            unit = {"ttf": "유로/MWh", "jkm": "달러/MMBtu", "brent": "달러/배럴"}[key]
+            rows.append(f"• {name}: {q.previous_close:,.2f} → <b>{q.price:,.2f}{unit} ({q.change_pct:+.2f}%)</b>")
+
+    rows += ["", "<b>■ 그래서 무엇이 달라지나</b>"]
+    ttf, jkm, brent = (quotes.get(k) for k in ("ttf", "jkm", "brent"))
+    if ttf is not None and ttf.change_pct != 0:
+        rows.append("• 유럽 가스: " + ("하락이 이어지면 아시아와 LNG 구매 경쟁이 줄 수 있습니다."
+                   if ttf.change_pct < 0 else "상승이 이어지면 아시아와 LNG 구매 경쟁이 커질 수 있습니다."))
+    if jkm is not None and jkm.change_pct != 0:
+        rows.append("• 한국 LNG: " + ("새 현물 구매비 부담 완화 가능." if jkm.change_pct < 0 else "새 현물 구매비 부담 확대 가능.")
+                    + " 실제 도입비·전기·가스 요금은 별도입니다.")
+    if brent is not None and brent.change_pct != 0:
+        rows.append("• 원유: " + ("수입 원가에 완화 요인." if brent.change_pct < 0 else "수입 원가에 상승 요인.")
+                    + " 유가 연동 LNG 장기계약은 수개월 뒤 반영될 수 있습니다.")
+    rows.append("• 신규 확정 공급·운송 사건은 없습니다. 이번 가격 변화의 직접 원인은 확인 전입니다.")
+
+    rows += ["", "<b>■ 국내 경제·증시</b>"]
+    if jkm is not None and jkm.change_pct != 0:
+        rows.append("• 가스발전·수입업체: " + ("실제 도입비 하락 시 비용 부담 완화." if jkm.change_pct < 0 else "실제 도입비 상승 시 비용 부담 확대.")
+                    + " 판매요금·정산에 따라 이익 효과가 달라집니다.")
+    if brent is not None and brent.change_pct != 0:
+        rows.append("• 항공·운송: " + ("연료비 절감 가능." if brent.change_pct < 0 else "이번 원유값은 연료비 절감 신호가 아닙니다.")
+                    + " 원유 생산자는 반대 영향, 정유사는 정제마진·재고손익 확인.")
+    us = quotes.get("us10")
+    if us is not None:
+        move = us.price - us.previous_close
+        rows.append(f"• 성장주: 미국 10년 금리 {us.price/100:.3f}% ({move:+.1f}bp). "
+                    + ("금리 상승은 주가 가치·조달비 부담." if move > 0 else
+                       "금리 하락은 주가 가치·조달비 부담 완화 가능." if move < 0 else
+                       "금리 비교값 보합."))
+    rows.append("• 물가: 에너지값이 지속 하락하면 부담이 줄 수 있으나 금리 인하·주가 상승을 보장하지 않습니다.")
+
+    rows += ["", "<b>■ 남은 위험·다음 확인</b>"]
+    storage = quotes.get("eu_storage")
+    storage_lines = []
+    if storage is not None:
+        data = json.loads(storage.source_note)
+        eu = float(data["eu_pct"])
+        storage_lines = [
+            f"• EU {eu:.2f}% ({float(data['eu_twh']):,.2f}TWh)",
+            f"  독일 {float(data['de_pct']):.2f}% · 네덜란드 {float(data['nl_pct']):.2f}%",
+            f"  공식 게시 {html.escape(str(data['date']))} · " + _mobile_link_v34(GIE_STORAGE_HOME_V34, "GIE 저장률"),
+        ]
+        if eu < 70:
+            rows.append(f"• 유럽 가스 저장률 {eu:.2f}% — 감시선 70%보다 {70-eu:.2f}%p 낮습니다.")
+            rows.append("• 한파나 선적 차질이 겹치면 가격 재상승 위험. 공급 정상화는 아직 확인되지 않았습니다.")
+        else:
+            rows.append(f"• 유럽 저장률 {eu:.2f}% — 감시 기준 70% 이상. 실제 수급 정상화와는 별개입니다.")
+    else:
+        rows.append("• GIE 공식 저장률 조회 실패. 과거 수치로 대체하지 않습니다.")
+    rows.append("• 카타르 LNG 선적·호르무즈 통항 → 유럽 재고·가스값 → 한국 실제 도입비·원화 환율 확인.")
+
+    if storage_special:
+        # Retain the specialized winter stress scenario, with its conditions.
+        rows += ["", "<b>■ 유럽 겨울 위험 시나리오</b>",
+                 "• 골드만삭스 150유로/MWh: 페르시아만 LNG 수출 평시의 25% 이하와 평균보다 표준편차 1만큼 추운 겨울이 겹칠 때의 조건부 전망.",
+                 "  " + _mobile_link_v34("https://za.investing.com/news/stock-market-news/goldman-sees-upside-risks-to-european-gas-on-supply-weather-93CH-4489452", "전망 보도")]
+
+    rows += ["", "<b>■ 수치 기준·출처</b>"]
+    for key in ordered:
+        q = quotes.get(key)
+        if q is None:
+            continue
+        details = _mobile_quote_v34(key, q)
+        if details is None:
+            # Unexpected valid source schema: keep the original line rather
+            # than silently omitting a number.
+            rows.append("• " + html.escape(core.format_quote(q)))
+        else:
+            # Values already appear at the top. Repeat only the label/dates.
+            rows += [f"• {_MOBILE_PRICE_NAMES_V34[key]}", details[1].lstrip()]
+    fx = quotes.get("eurkrw")
+    if fx is not None:
+        rows.append(f"• ECB 유로·원화 {fx.price:,.2f}원/유로 · {html.escape(str(fx.source_note))} · "
+                    + _mobile_link_v34(ECB_EURKRW_DAILY_V34, "ECB 환율"))
+        if ttf is not None:
+            rows.append(f"  유럽 가스 현재값 약 {ttf.price*fx.price:,.0f}원/MWh(위 기준환율 적용)")
+    else:
+        rows.append("• ECB 유로·원화 기준환율 검증값 없음.")
+    rows.extend(storage_lines)
+    for key in ("bund10", "us10"):
+        q = quotes.get(key)
+        if q is not None:
+            details = _mobile_bond_v34(key, q)
+            rows.extend(details if details is not None else ["• " + html.escape(core.format_quote(q))])
+    if "bund10" in quotes and "us10" in quotes:
+        de, us = quotes["bund10"], quotes["us10"]
+        if any(_mobile_note_field_v34(de,k) != _mobile_note_field_v34(us,k)
+               for k in ("basis_date","previous_date")):
+            rows.append("• 양국 금리의 기준기간이 달라 상승폭을 직접 비교하지 않습니다.")
+    for key, q in quotes.items():
+        if key not in {*_MOBILE_PRICE_NAMES_V34, "eurkrw", "eu_storage", "bund10", "us10"}:
+            rows.append("• " + html.escape(core.format_quote(q)))
+    rows.append("• 기존 검증값만 사용. 가격 추종값은 실제 LNG 계약가격과 다릅니다.")
+    return "\n".join(rows)
+
+
+def _build_mobile_regular_v34(groups, quotes, new_signals, cleared_signals):
+    title, body, metadata = _MOBILE_PREV_BUILD_V34(groups, quotes, new_signals, cleared_signals)
+    if groups or not (new_signals or cleared_signals):
+        # Do not delete the specialized news bodies or their verified evidence.
+        return title, body, metadata
+    generic = "<b>한눈에</b>" in body and "<b>가격 신호</b>" in body
+    special = bool(metadata.get("europe_gas_storage_v34")) and "<b>[핵심 의미]</b>" in body
+    if not generic and not special:
+        return title, body, metadata
+    # Keep any independent material appended to the generic v11 report,
+    # e.g. official relative-rate notes from v19/v20, without changing them.
+    suffix = ""
+    if generic:
+        match = re.search(r"(?m)^<b>핵심 한 줄</b>[^\n]*", body)
+        if not match:
+            return title, body, metadata
+        suffix = body[match.end():].strip()
+    compact = _mobile_market_body_v34(quotes, new_signals, cleared_signals, special)
+    if suffix:
+        compact += "\n\n" + suffix
+    metadata["mobile_readability_v34"] = {
+        "market_only": True, "trigger_first": True,
+        "raw_verified_values_preserved": True, "provenance_links": True,
+        "brent_candle_not_guaranteed_settlement": True,
+        "unchanged_delivery_gate": True,
+    }
+    print("lng_mobile_readability=true trigger_first=true live_render=true", flush=True)
+    return title, compact, metadata
+
+
+def _self_validate_mobile_v34():
+    # Regression case is supplied alert from 2026-12-07; never used as live data.
+    def q(key, val, prev, note):
+        stamp = dt.datetime(2026,12,7,12,47,tzinfo=core.UTC).timestamp()
+        return core.Quote(key=key, symbol=key, label=key, unit="", price=val,
+            previous_close=prev, change_pct=(val/prev-1)*100,
+            timestamp_epoch=stamp, timestamp_utc="", age_minutes=0, source_note=note)
+    quotes = {
+        "brent": q("brent",92.11,91.63,"기준일=2026-12-07; 직전거래일=2026-12-04"),
+        "jkm": q("jkm",26.81,26.98,"기준일=2026-12-07"),
+        "ttf": q("ttf",76.40,80.21,"기준일=2026-12-07"),
+        "bund10": q("bund10",322,324,"basis_date=2026-12-07; previous_date=2026-12-04; aug4=3.1600"),
+        "us10": q("us10",508,507,"basis_date=2026-12-03; previous_date=2026-12-02; aug4=4.6300"),
+        "eurkrw": q("eurkrw",1425.57,1425.57,"2026-12-04"),
+        "eu_storage": q("eu_storage",61.33,61.33,json.dumps({"eu_pct":61.33,
+            "eu_twh":694.50,"de_pct":47.95,"nl_pct":52.22,"date":"2026-12-06"})),
+    }
+    body = _mobile_market_body_v34(quotes,set(),{"ttf_above_80"})
+    assert body.startswith("<b>■ 핵심 판단</b>\n<b>유럽 가스 가격 부담 완화</b>")
+    assert body.index("80유로/MWh 이상 경보 해제") < body.index("브렌트유:")
+    for part in ("80.21", "76.40", "26.98", "26.81", "91.63", "92.11",
+                 "61.33", "694.50", "47.95", "52.22", "8.67%p", "3.220%", "5.080%",
+                 "-2.0bp", "+1.0bp", "+45.0bp", "1,425.57", "2026-12-03",
+                 "Platts 공식 평가값 아님", "ICE 공식 결제값 아님", "확정 종가 여부 미확인",
+                 "연료비 절감 신호가 아닙니다", "신규 확정 공급·운송 사건은 없습니다"):
+        assert part in body, part
+    assert "유가 하락만으로" not in body
+    assert body.count("<a href=") == 7
+    assert len(body) < 3500
+    assert "유럽 가스 가격 부담 확대" in _mobile_market_body_v34(quotes,{"ttf_above_80"},set())
+    assert "150유로/MWh" in _mobile_market_body_v34(quotes,{"eu_storage_below_70"},set(),True)
+    print("lng_mobile_readability_validation=true priority/values/dates/links/mixed_direction",flush=True)
+
+
+_self_validate_mobile_v34()
+core.build_regular_alert = _build_mobile_regular_v34
 
 if __name__ == "__main__":
     raise SystemExit(core.main())
