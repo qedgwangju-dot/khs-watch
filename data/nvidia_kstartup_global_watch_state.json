@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-11-09T14:45:03+09:00",
-  "last_checked_kst": "2026-12-07T23:17:12+09:00",
+  "last_checked_kst": "2026-12-08T00:03:53+09:00",
   "seen": {
     "126be798477cbd897413b8c2": {
       "title": "국산 AI 반도체, 엔비디아 GPU와 연결…SKT·리벨리온 3자 협력 - MTN 머니투데이방송",
@@ -361,6 +361,18 @@
       "stage": 1,
       "tier": "신뢰보도",
       "first_seen_kst": "2026-12-07T22:35:39+09:00",
+      "suppressed_stale": true
+    },
+    "77586ccfd46bbff9715792bd": {
+      "title": "엔비디아, 업스테이지 등 국내 AI 스타트업 4사 투자한다 - 한국경제TV",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNbGVneVRUVXFXYXVUUjFqTkpRYnhOcjZGVzVpY0hjNWVqdzJzVG5KLXBWOW5sTUwtUGphOG10R3BGRDN0N0gxRWg3NHJHSkNvMEpwQ1Q2SEQ3eXBTZVFmYUcwaks3VnRwRDk1bk5HM3RIOHAwcERPSkZsMF9WZklIUQ?oc=5",
+      "source": "한국경제TV",
+      "published_kst": "2026-11-09T17:00+09:00",
+      "event_id": "upstage|ecosystem_news|2026-11",
+      "kind": "ecosystem_news",
+      "stage": 1,
+      "tier": "신뢰보도",
+      "first_seen_kst": "2026-12-08T00:03:53+09:00",
       "suppressed_stale": true
     }
   },
