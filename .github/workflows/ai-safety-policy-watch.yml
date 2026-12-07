@@ -1905,12 +1905,12 @@ jobs:
               normalize,material,tracked_policy_event_key,cluster_events,
               select_policy_alert_events,build_alert,MAX_ALERT_EVENTS,
           )
-          now=dt.datetime(2026,12,5,9,tzinfo=dt.timezone.utc)
+          now=dt.datetime(2026,12,7,9,tzinfo=dt.timezone.utc)
           def fake_fetch(url,timeout=8):
               doc,src=m.BY_URL[m.loc(url)]
               return (" ".join(src[3])+" "+" ".join(m.SIGNERS)).encode()
           errors=[]
-          rows,health=m.collect(now,{},fake_fetch,errors)
+          rows,health=m.collect(now,{},fake_fetch,errors,probe_report=False)
           assert not errors and len(rows)==len(m.DOCS),(errors,health)
           rows=[normalize(x) for x in rows]
           assert all(material(x) and x["official"]==m.BY_KEY[tracked_policy_event_key(x)][6][0][2] for x in rows)
@@ -1922,7 +1922,7 @@ jobs:
           for row in rows:
               assert not material(normalize(dict(row,url="https://fake.example/"+row["url"],publisher_url="https://fake.example/")))
               assert not material(normalize(dict(row,pqc_migration_body_verified=False)))
-          assert m.collect(now,{k:{} for k in keys},lambda *a,**kw: (_ for _ in ()).throw(AssertionError("replayed acknowledged event")),[])[0]==[]
+          assert m.collect(now,{k:{} for k in keys},lambda *a,**kw: (_ for _ in ()).throw(AssertionError("replayed acknowledged event")),[],probe_report=False)[0]==[]
           cf=next(x for x in rows if tracked_policy_event_key(x)==m.CHROME_KEY)
           csa=next(x for x in rows if tracked_policy_event_key(x)==m.CSA_KEY)
           hyper=next(x for x in rows if tracked_policy_event_key(x)==m.HYPER_KEY)
@@ -1935,7 +1935,7 @@ jobs:
                   raise TimeoutError("synthetic blocked channel")
               return fake_fetch(url,timeout)
           errors=[]
-          recovered,h=m.collect(now,{k:{} for k in keys if k!=m.HYPER_KEY},fallback,errors)
+          recovered,h=m.collect(now,{k:{} for k in keys if k!=m.HYPER_KEY},fallback,errors,probe_report=False)
           assert len(recovered)==1 and errors and h[m.HYPER_KEY]=="independent_body_retrieved_issuer_unconfirmed"
           x=normalize(recovered[0])
           assert material(x) and not x["official"] and tracked_policy_event_key(x)==m.HYPER_KEY
@@ -2012,6 +2012,50 @@ jobs:
           s4=cyber_rolling_collect(now+dt.timedelta(minutes=30),s,[],nvd=fail,kev=fail)
           assert s4["nvd"]["status"]=="cached_current_window"
           print("ai_policy_network_cve_aggregate_regression=PASS")
+          PY
+
+      - name: Verify Korean certificate PKI phase separation and joint AI lab statement
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from unittest.mock import patch
+          from scripts import ai_safety_policy_pqc_migration as m
+          from scripts.ai_safety_policy_watch import normalize, material, tracked_policy_event_key, build_alert
+          now=dt.datetime(2026,12,7,9,tzinfo=dt.timezone.utc)
+          keys={m.PREFIX+"kica:pqc_cert_6_launch_20261204",m.PREFIX+"kisa:private_guide_and_pilot_briefing_20261207",m.PREFIX+"ai_labs:joint_own_migration_20261205"}
+          def fake_fetch(url,timeout=8):
+              d,s=m.BY_URL[m.loc(url)]
+              return " ".join(s[3]).encode()
+          errors=[]
+          rows,health=m.collect(now,{k:{} for k in m.BY_KEY if k not in keys},fake_fetch,errors,probe_report=False)
+          assert len(rows)==3 and not errors,(health,errors)
+          rows=[normalize(x) for x in rows]
+          assert {tracked_policy_event_key(x) for x in rows}==keys and all(material(x) for x in rows)
+          kica=next(x for x in rows if "한국정보인증" in x["title"])
+          joint=next(x for x in rows if "OpenAI and Anthropic" in x["title"])
+          assert not kica["official"] and joint["official"]
+          assert not material(normalize(dict(kica,pqc_migration_body_verified=False)))
+          alias=dict(joint,url="https://news.google.com/rss/articles/example",publisher_url="https://anthropic.com/",title="Joint statement from Anthropic and OpenAI on recent advances in cryptography",pqc_migration_body_verified=False)
+          assert tracked_policy_event_key(alias)==tracked_policy_event_key(joint) and not material(normalize(alias))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="검증된 신규 단계"):
+              _,body=build_alert([[kica],[joint]],now)
+          assert "총 6종" in body and "2027년 상반기" in body
+          baseline={"url":"https://rootca.kisa.or.kr/support/notice/689","publisher_url":"https://rootca.kisa.or.kr","title":"공동인증서 보안강도 상향 인증서 배포","source":"KISA","published_at":now.isoformat()}
+          assert not material(normalize(baseline))
+          old={"url":"https://www.kisa.or.kr/403/form?postSeq=10673","publisher_url":"https://www.kisa.or.kr","title":"양자내성암호 전환을 위한 공동인증서 PKI 인프라 구축 재공고","source":"KISA","published_at":now.isoformat()}
+          assert not material(normalize(old))
+          rsa=dict(baseline,url="https://news.google.com/rss/articles/rsa",title="금융결제원 공동인증서 RSA 3072 발급 개시",publisher_url="https://www.kftc.or.kr/")
+          pqc=dict(rsa,title="금융결제원 공동인증서 PQC 발급 개시")
+          assert material(normalize(rsa)) and material(normalize(pqc))
+          assert "rsa_strength_issuance" in tracked_policy_event_key(rsa)
+          assert tracked_policy_event_key(rsa)!=tracked_policy_event_key(pqc)
+          assert not m.stage(dict(rsa,title="금융결제원 공동인증서 RSA 3072 발급 개시 예정"))
+          assert not m.stage(dict(rsa,publisher_url="https://kftc.or.kr.fake.example"))
+          unconfirmed=dict(baseline,url="https://sedaily.com/article/20123769",publisher_url="https://sedaily.com",title="공동인증서 PQC 전환 시동 내년 2월 암호체계 고도화")
+          assert not material(normalize(unconfirmed))
+          print("ai_policy_kr_pki_joint_lab_regression=PASS")
           PY
 
       - name: Run live policy watch

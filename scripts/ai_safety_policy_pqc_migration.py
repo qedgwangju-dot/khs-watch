@@ -26,6 +26,11 @@ QUERIES=(
 '(KISA OR 한국인터넷진흥원 OR 과기정통부) (양자내성암호 OR PQC) (성과공유회 OR 전환가이드 OR "전환 가이드" OR 시범전환 OR 검수 OR 암호자산)',
 '(Snyk OR DigiCert OR "post-quantum") ("cryptographic inventory" OR "crypto-agility" OR "cryptography migration") (available OR launched OR "contract awarded" OR "21 languages")',
 '("ATIS" OR "ETSI" OR "IETF" OR "GSMA") ("post-quantum" OR "quantum-safe") (telecom OR network OR optical OR migration) (standard OR specification OR publishes OR final)',
+'("공동인증서" OR "공동전자서명인증체계" OR "전자서명인증체계" OR "금융인증서") ("RSA 3072" OR "3,072bit" OR "보안강도 상향" OR "암호체계 고도화" OR 양자내성암호 OR PQC) (금융결제원 OR KISA OR 인증기관 OR 발급 OR 갱신 OR 적용 OR 공지)',
+'(한국정보인증 OR 한국전자인증 OR 금융결제원 OR 코스콤 OR 한국무역정보통신 OR 이니텍 OR 크립토랩 OR ETRI) (PQC OR 양자내성암호 OR "RSA 3072" OR "암호키 고도화") (상용화 OR 공급 OR 계약 OR 검증 OR 인증서 OR 전자서명)',
+'(site:rootca.kisa.or.kr OR site:kisa.or.kr OR site:kisa.kr OR site:g2b.go.kr) (공동인증서 OR PKI OR 인증체계 OR 암호모듈) (PQC OR 양자내성암호 OR 암호체계 OR RSA) (공고 OR 낙찰 OR 고도화 OR 규격 OR 검증 OR 발급)',
+'("양자내성암호" OR PQC) (민간기업 OR 시범전환 OR 전자서명 OR 암호모듈 OR KCMVP) (가이드 OR 개정본 OR 실증 OR 검수 OR 예산 OR 계약 OR 선정)',
+'(site:openai.com OR site:anthropic.com) (cryptography OR cryptographic OR "post-quantum") ("joint statement" OR "first half of 2027" OR migration OR completed)',
 )
 SIGNERS="AIBound|Airbus Helicopters|Airia|Artificial Intelligence Underwriting Company|A-LIGN|ANKATech|Anjuna|Advanced Technology Academic Research Center|BDO USA|Check Point Software Technologies|CodeWall|Commvault|Cyera|Cyversity|Daylight Security|Enterprise Management Associates|F5|HighLevel LLC|JFrog|Knostic|Magnite|MongoDB|NCU-ISAO|Numberline Security|Okta|Orca Security|Palo Alto Networks|praedictio.ai|Qryptonite|Qualys|Reco|Rubrik|SANS Institute|Schellman|SOCRadar|SQ1 Security|Straiker|Sweet Security|Sysdig|Tenet Security|Terra Security|Thales|TIAA|Token Security|Zendesk|Zscaler".split("|")
 
@@ -77,6 +82,15 @@ src("https://updates.snyk.io/snyk-code-now-reports-cryptography-that-needs-a-pos
 doc("kisa:results_event_notice_20261201","2026-12-01","2026년 양자내성암호 전환 성과공유회 개최 공지","한국인터넷진흥원(KISA)","공식 성과공유 일정 공지·실제 결과 전","12/1 공식 공지: 12/9 10:00~17:00 산업별 PQC 시범전환 성과·적용사례·암호자산·정책 공유 예정. 기존 5개 과제 45억원(각 최대 9억원), 사업기간 12/15까지. 12/7 보도는 민간기업 전환 가이드 초안 공개 예정이라고 설명. 실제 가이드 게시·검수·본사업 예산·발주·계약은 별도 확인.",
 src("https://www.kisa.or.kr/401/form?postSeq=3813","한국인터넷진흥원","2026-12-01|양자내성암호 전환 성과공유회 개최|12. 9.|10:00~17:00|산업별 pqc 시범전환 성과")),
 
+doc("kica:pqc_cert_6_launch_20261204","2026-12-04","한국정보인증 공동인증서용 양자내성암호 인증서 6종 상용화","한국정보인증","회사 발표 인용 보도·솔루션 상용화","12/4 회사 발표 보도: 순수 PQC 인증서 3종, 기존 암호 결합 하이브리드 3종 총 6종 상용화. NIST 표준 기반, 금융·공공 공동인증서 우선 지원 후 FIDO 생체인증·SSL/TLS 확대 계획. 제품 출시와 실제 고객 계약·인증기관 전면 전환·KCMVP 검증·매출은 별개. 공식 SecuKit PQC 기술문서(https://developers.kica.co.kr/pqc/secukit-for-pqc)는 기술 지원 확인 근거, 6종 출시일 직접 공지와는 구분.",
+src("https://www.financialpost.co.kr/news/articleView.html?idxno=305287","파이낸셜포스트","지난 4일 공동인증서|순수 양자내성암호 인증서 3종|하이브리드 인증서 3종|총 6종|상용화",False),
+src("https://www.market-ink.co.kr/news/articleView.html?idxno=16419","마켓잉크","한국정보인증|순수 양자내성암호 인증서가 3종|하이브리드 인증서가 3종|공동인증서|상용화",False)),
+doc("kisa:private_guide_and_pilot_briefing_20261207","2026-12-07","KISA 민간 PQC 가이드 및 2027년 시범전환 계획 브리핑 보도","한국인터넷진흥원(KISA)","간담회 발언 보도·가이드 공개 예정","12/7 보도: 12/9 민간 PQC 전환 가이드 초안과 암호 알고리즘 및 키 길이 이용 안내서 개정본 공개 예정. 2027년 시범전환 약 5개 분야 검토, 구체 예산·대상·일정 미공개. 12/1 성과공유회 공지와 달리 구체 공개자료·내년도 사업 계획 발언. 실제 12/9 게시·2027년 공고·예산·계약 별도 추적.",
+src("https://www.boannews.com/news/articleView.html?idxno=147802","보안뉴스","민간 양자내성암호 전환 가이드|암호 알고리즘 및 키 길이 이용 안내서|내년에도 5개 분야 안팎",False)),
+doc("ai_labs:joint_own_migration_20261205","2026-12-05","Joint statement from OpenAI and Anthropic on recent advances in cryptography","OpenAI·Anthropic","양사 공식 신규 공동성명·전환 목표 단축","12/5 양사: 미공개 모델 시험 중 각각 기존 인터넷 암호의 수학적 약점을 발견, 미국 정부에 보고. 12/2 정부 공동성명의 발견과 연결되지만 11/30 앤트로픽 격자암호 논문과 별개. 현행 NIST PQC 표준 영향·즉각적 대중 위협 없음. 자체 시스템 전환 목표 수년 뒤→2027년 상반기, 핵심 시스템은 더 일찍 완료 목표. 실제 완료·기존 알고리즘 전면 무력화·신규 계약 아님.",
+src("https://openai.com/index/joint-statement-recent-advances-cryptography/","OpenAI","december 5, 2026|separately found weaknesses|unrelated to anthropic's recent papers on lattice cryptography|first half of 2027|critical systems finishing migration earlier|not affect nist"),
+src("https://www.anthropic.com/news/joint-statement-cryptography","Anthropic","dec 5, 2026|separately found weaknesses|unrelated to anthropic's recent papers on lattice cryptography|first half of 2027|critical systems finishing migration earlier|not affect nist")),
+
 )
 BY_KEY={d[0]:d for d in DOCS}
 def clean(s):
@@ -104,6 +118,7 @@ ACTORS=(
 ("cardano","Cardano",("cardano.org","iohk.io")),("near","NEAR",("near.org",)),("sui","Sui",("sui.io",)),("xrp","XRPL",("xrpl.org","ripple.com")),
 ("zscaler","Zscaler",("zscaler.com",)),("thales","Thales",("thalesgroup.com",)),("digicert","DigiCert",("digicert.com",)),("keyfactor","Keyfactor",("keyfactor.com",)),("entrust","Entrust",("entrust.com",)),("f5","F5",("f5.com",)),("checkpoint","Check Point",("checkpoint.com",)),("commvault","Commvault",("commvault.com",)),("rubrik","Rubrik",("rubrik.com",)),("sysdig","Sysdig",("sysdig.com",)),
 ("colt","Colt",("colt.net",)),("cisco","Cisco",("cisco.com",)),("ciena","Ciena",("ciena.com",)),("nokia","Nokia",("nokia.com",)),("adtran","Adtran",("adtran.com",)),("lumen","Lumen",("lumen.com",)),("mettel","MetTel",("mettel.net",)),("hpe","HPE",("hpe.com","juniper.net",)),("nec","NEC",("nec.com",)),("fujitsu","Fujitsu",("fujitsu.com",)),("snyk","Snyk",("snyk.io",)),("atis","ATIS",("atis.org",)),("etsi","ETSI",("etsi.org",)),("ietf","IETF",("ietf.org",)),("gsma","GSMA",("gsma.com",)),("skb","SK브로드밴드",("skbroadband.com",)),("lgu","LG유플러스",("lg.co.kr","lguplus.com","uplus.co.kr",)),("kt","KT",("kt.com",)),("kisa","KISA",("kisa.or.kr",)),
+("kica","한국정보인증",("kica.co.kr","signgate.com")),("kftc","금융결제원",("kftc.or.kr","yeskey.or.kr","yessign.or.kr")),("koscom","코스콤",("koscom.co.kr","signkorea.com")),("ktnet","한국무역정보통신",("ktnet.com","tradesign.net")),("crosscert","한국전자인증",("crosscert.com",)),("initech","이니텍",("initech.com",)),("etri","ETRI",("etri.re.kr",)),("cryptolab","크립토랩",("cryptolab.co.kr",)),("dreamsecurity","드림시큐리티",("dreamsecurity.com",)),("raonsecure","라온시큐어",("raonsecure.com","raoncorp.com")),("g2b","나라장터",("g2b.go.kr",)),("ai_openai","OpenAI",("openai.com",)),("ai_anthropic","Anthropic",("anthropic.com",)),
 ("coinbase","Coinbase",("coinbase.com",)),("bitgo","BitGo",("bitgo.com",)),("fireblocks","Fireblocks",("fireblocks.com",)),("ledger","Ledger",("ledger.com",)),("trezor","Trezor",("trezor.io",)))
 def actor_for(item):
     d=loc(item.get("url"));p=loc(item.get("publisher_url") or item.get("url"))
@@ -132,18 +147,72 @@ ALIASES=(
 ("cisco","ai just stress-tested post-quantum cryptography",PREFIX+"cisco:core_portfolio_target_reaffirmed_20261203"),
 ("snyk","snyk code now reports cryptography",PREFIX+"snyk:crypto_discovery_21_languages_20261204"),
 ("kisa","2026년 양자내성암호 전환 성과공유회 개최",PREFIX+"kisa:results_event_notice_20261201"))
+PKI_ACTORS={"kica","kftc","koscom","ktnet","crosscert","initech","etri","cryptolab","dreamsecurity","raonsecure","g2b","kisa"}
+PKI_BASELINE_URLS={
+("rootca.kisa.or.kr","/support/notice/689"),
+("kisa.or.kr","/403/form?postseq=10615"),
+("kisa.or.kr","/403/form?postseq=10630"),
+("kisa.or.kr","/403/form?postseq=10673"),
+("kisa.kr","/403/form?postseq=10630"),
+("etri.re.kr","/preview/1782091053685/index.html"),
+}
+def pki_topic(title):
+    return (any(t in title for t in ("공동인증서","공동 인증서","공동전자서명인증체계","전자서명인증","금융인증서","pki","인증서","암호모듈","kcmvp","certificate","signature"))
+            and any(t in title for t in ("pqc","양자내성","post-quantum","quantum-safe","rsa 3072","rsa-3072","rsa 3,072","3,072bit","3072bit","보안강도 상향","암호체계 고도화","암호키 고도화")))
+def pki_stage(item,actor,title,date):
+    if actor[0] not in PKI_ACTORS or not pki_topic(title):return None
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-07":return None
+    if any(t in title for t in ("특징주","상한가","급등","전망","수혜","가능성","could","may ","rumor","forecast","not confirmed","미완료","미체결","미선정","완료 여부","검토","협의","협상")):return None
+    # Proposals/tenders can be genuine published milestones, but future
+    # completion must not masquerade as execution.
+    phases=(
+      ("draft",("초안 공개","초안 발표","제안요청서","사전규격공개","consultation published")),
+      ("final_rule",("최종 확정","최종본 공개","개정본 공개","규격 개정","최종 지침")),
+      ("tender",("재공고","입찰공고","입찰 공고","발주 공고","사업 공고","tender published")),
+      ("contract",("계약 체결","공급계약","낙찰","수주 확정","contract awarded")),
+      ("module_validation",("검증필","검증 통과","인증 획득","인증 취득","검증 완료","validation granted")),
+      ("customer_deployment",("실제 적용","도입 완료","운영 개시","전환 완료","검수 완료","납품 완료","production deployment")),
+      ("issuance",("발급 개시","발급 시작","발급 완료","갱신 완료","issuance started")),
+      ("launch",("상용화","상용 출시","정식 출시","신규 배포","generally available")),
+      ("deadline",("일정 변경","일정 확정","기한 변경","일정 공개","시행일 발표")),
+    )
+    phase=next((k for k,terms in phases if any(t in title for t in terms)),None)
+    planned=any(t in title for t in ("예정","목표","계획","추진","will ","planned","plans to"))
+    if planned and phase not in {"draft","tender","deadline"}:
+        # Actual published plan is not a completion; no headline-only alert
+        # for an unspecified plan.
+        return None
+    if not phase:return None
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:16]
+    scheme="rsa_strength" if any(t in title for t in ("rsa","3,072","3072","보안강도 상향")) and not any(t in title for t in ("pqc","양자내성","post-quantum")) else "pqc_or_mixed"
+    return PREFIX+actor[0],"pki_"+scheme+"_"+phase+"_"+sig
 NETWORK_ACTORS={"colt","cisco","ciena","nokia","adtran","lumen","mettel","hpe","nec","fujitsu","atis","etsi","ietf","gsma","skb","lgu","kt"}
 def stage(item):
     match=BY_URL.get(loc(item.get("url")))
     if match:return tuple(match[0][0].split(":",1))
+    if loc(item.get("url")) in PKI_BASELINE_URLS:
+        return PREFIX+"pki","historical_reference"
+    title=clean(item.get("title"));name=clean(item.get("source"))
+    # Stable keys for syndicated reports of the same dated announcement;
+    # the exact known body or authenticated source is still required.
+    if ("joint statement from openai and anthropic on recent advances in cryptography" in title or "joint statement from anthropic and openai on recent advances in cryptography" in title):
+        return PREFIX+"ai_labs","joint_own_migration_20261205"
+    if "한국정보인증" in title and any(t in title for t in ("양자내성암호","pqc")) and "상용화" in title and ("6종" in title or ("공동인증서" in title and "솔루션" in title)) and not any(t in title for t in ("계약 체결","납품","검수","도입 완료","새로운","추가 출시")):
+        return PREFIX+"kica","pqc_cert_6_launch_20261204"
+    if ("민간 pqc 전환 가이드 공개한다" in title or ("kisa" in title and "내년" in title and "시범전환 5개 분야" in title and "9일" in title)):
+        return PREFIX+"kisa","private_guide_and_pilot_briefing_20261207"
+    # Exact user link is an unresolved evidence probe, not an automatic event.
+    if loc(item.get("url"))==("sedaily.com","/article/20123769") or ("공동인증서 pqc 전환 시동" in title and "2월" in title):
+        return PREFIX+"pki","february_report_unverified"
     actor=actor_for(item)
     if not actor:return None
-    title=clean(item.get("title"));name=clean(item.get("source"))
     if name and title.endswith(" - "+name):title=title[:-len(name)-3]
     date=str(item.get("published_at") or "")[:10]
     for a,phrase,key in ALIASES:
         if actor[0]==a and phrase in title and (date<=BY_KEY[key][1] or not any(t in title for t in ("revised","version 1.1","version 2.","updated deadline","activation","now live","generally available","completed"))):return tuple(key.split(":",1))
-    if actor[0]=="kisa":return None
+    pki=pki_stage(item,actor,title,date)
+    if pki:return pki
+    if actor[0] in {"kisa","g2b","ai_openai","ai_anthropic"}:return None
     if actor[0] in NETWORK_ACTORS and not any(t in title for t in ("optical","network","telecom","router","routing","switch","line card","firmware","hardware","root of trust","광전송","통신장비","전용회선","전송카드","백본","암호모듈")):return None
     if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-05":return None
     if not any(t in title for t in ("post-quantum","quantum-safe","quantum-resistant","cryptographic agility","pqc","merkle tree certificate","p-256 ca","crypto agility","cryptoanalyze","양자내성암호","양자내성 암호")):return None
@@ -174,6 +243,7 @@ def stage(item):
     return PREFIX+actor[0],phase+"_"+sig
 def source(item,key=None):
     key=key or ":".join(stage(item) or ())
+    if key in {PREFIX+"pki:historical_reference",PREFIX+"pki:february_report_unverified"}:return False,False
     if key in BY_KEY:
         match=BY_URL.get(loc(item.get("url")))
         if not match or match[0][0]!=key or not item.get("pqc_migration_body_verified"):return False,False
@@ -183,7 +253,11 @@ def source(item,key=None):
     return bool(key.startswith(PREFIX) and actor_for(item)),False
 def label(key):return BY_KEY[key][4] if key in BY_KEY else "공식 발행처 신규 단계 후보·본문 확인 필요"
 def entity(key,item):return BY_KEY[key][3] if key in BY_KEY else (actor_for(item) or ("",item.get("source","양자내성암호")))[1]
-def details(key):return ["• <b>내용·단계</b>: "+BY_KEY[key][5]] if key in BY_KEY else ["• <b>근거</b>: 공식 발행처 제목·게시정보. 원문·시행·실제 배포·계약·매출 별도 확인."]
+def details(key):
+    if key in BY_KEY:return ["• <b>내용·단계</b>: "+BY_KEY[key][5]]
+    if ":pki_" in key:
+        return ["• <b>근거</b>: 발행처 게시정보 기준. RSA 2048→3072는 기존 암호 강도 상향, PQC 전환과 별개. 발급기관/이용기관, 고객 도입·검증·입찰·계약·매출 단계는 원문 확인."]
+    return ["• <b>근거</b>: 공식 발행처 제목·게시정보. 원문·시행·실제 배포·계약·매출 별도 확인."]
 def verify_body(d,s,raw):
     if not isinstance(raw,bytes) or len(raw)>3_000_000:raise ValueError("invalid document size/type")
     body=clean(raw.decode("utf-8","replace"))
@@ -194,7 +268,7 @@ def verify_body(d,s,raw):
         if not (("december32026" in flat or "20261203" in flat) and all(compact(t) in flat for t in s[3][1:])):raise ValueError("Okta document identity/content missing")
     elif not all(clean(t) in body for t in s[3]):raise ValueError("document identity/content missing")
     if d[0]==CSA_KEY and not (all(clean(t) in body for t in SIGNERS) or re.search(r"\b46\s+(?:organizations|companies|signatories|organisations|members)\b",body)):raise ValueError("46 signatories not established")
-def collect(now,tracked,fetch,errors,max_age_hours=168):
+def collect(now,tracked,fetch,errors,max_age_hours=168,*,probe_report=True):
     health={};eligible=[]
     for d in DOCS:
         age=now-dt.datetime.fromisoformat(d[1]).replace(tzinfo=dt.timezone.utc)
@@ -218,4 +292,18 @@ def collect(now,tracked,fetch,errors,max_age_hours=168):
             health[k]=status
             if row:out.append(row)
             if fails:errors.append("양자 암호분석 후속 전환 "+k+" 조회 제한: "+"; ".join(fails))
+    # The user-supplied Seoul Economic Daily article remains an unresolved
+    # evidence probe. Never infer a new legal deadline from a headline alone.
+    # One bounded read within the existing recovery window, without a new alert.
+    report_key=PREFIX+"pki:february_report_unverified"
+    age=now-dt.datetime(2026,12,7,tzinfo=dt.timezone.utc)
+    if probe_report and dt.timedelta(0)<=age<=dt.timedelta(hours=max_age_hours):
+        try:
+            page=clean(fetch("https://sedaily.com/article/20123769",timeout=6).decode("utf-8","replace"))
+            if not all(t in page for t in ("공동인증서","암호체계","2월")) or len(page)<300:
+                raise ValueError("서울경제 기사 본문 미확인")
+            health[report_key]="article_retrieved_deadline_scope_requires_official_confirmation"
+        except Exception as exc:
+            health[report_key]="source_access_limited"
+            errors.append("양자 암호분석 공동인증서 2월 보도 원문 조회 제한: "+type(exc).__name__+": "+str(exc)[:120])
     return out,health
