@@ -2939,6 +2939,11 @@ def qsec_ext_checkpoint(now: dt.datetime, tracked: dict, health: dict, incomplet
 
 def qsec_topic(item: dict) -> bool:
     title = str(item.get("title") or "").lower()
+    # Paraphrases of known PQC warnings must use the semantic policy gate.
+    if any(t in title for t in ("post-quantum encryption","post quantum encryption","quantum-resistant encryption","quantum-safe encryption","양자내성 암호","양자내성암호","양자내성 암호화")):
+        return True
+    if ("p-256" in title or "secp256r1" in title) and any(t in title for t in ("encryption","certificate","trust","암호","인증서")):
+        return True
     return (qsec_dec_stage(item) is not None or qsec_ext_topic(item) or any(t in title for t in ("양자내성암호","양자보안","양자암호","양자키분배","암호 키 관리","암호키 관리","암호 안전성 기준","양자기술산업법","post-quantum cryptograph","post quantum cryptograph","quantum-safe","quantum resistant cryptograph","quantum-resistant cryptograph","quantum key distribution","crypto-agility","cryptographic inventory","quantum act"))
             or bool(re.search(r"\b(?:pqc|qkd|nist ir 8547)\b",title)))
 
@@ -3200,6 +3205,7 @@ CYBER_MARKET_QUERIES = (
 )
 NEWS_QUERIES.extend(CYBER_MARKET_QUERIES)
 CYBER_MARKET_REFERENCES = {
+    "cyber_market:bridgewater_20261113": {"source_url":"https://www.bridgewater.com/research-and-insights/current-efforts-arent-enough-to-slow-the-ai-cyber-virus","status":"historical_reference_not_delivery: Nov 13 research; estimated cyber vulnerabilities chart is 60-day annualized, not annual confirmed attacks; separate time-to-exploitation estimate about one month to 11 days; no proof GLM release alone caused growth"},
     "cyber_market:fireworks_october_disclosure": {"source_url":"https://fireworks.ai/security-bulletins","status":"historical_reference_not_delivery: Nov 17 bulletin confirms two earlier incidents and revised data impact; contained/remediated per vendor"},
     "cyber_market:cursor_nov13_migration": {"source_url":"https://prod.cursor.com/blog/security-incident-update","status":"historical_reference_not_delivery: Nov 13; inference moved off Fireworks; up to 5000 potential recipients"},
     "cyber_market:notion_nov12_disconnection": {"source_url":"https://www.notion.com/security/advisories/security-incident-involving-a-third-party-ai-vendor","status":"historical_reference_not_delivery: Nov 12; under 1% workspaces; connection cut Nov 3"},
@@ -3208,6 +3214,7 @@ CYBER_MARKET_REFERENCES = {
 }
 CYBER_MARKET_SOURCES = (
     (("semianalysis.com",),("semianalysis","semianalysis newsletter"),False),
+    (("bridgewater.com",),("bridgewater","bridgewater associates"),False),
     (("anthropic.com",),("anthropic",),True),
     (("openai.com",),("openai",),True),
     (("google.com","blog.google"),("google","the keyword"),True),
@@ -3243,6 +3250,8 @@ def cyber_market_stage(item: dict) -> tuple[str,str] | None:
     t=str(item.get("title") or "").lower()
     u=str(item.get("url") or "").lower()
     date=str(item.get("published_at") or "")[:10]
+    if "current-efforts-arent-enough-to-slow-the-ai-cyber-virus" in u or ("current efforts aren" in t and "slow the ai cyber virus" in t):
+        return "cyber_market","bridgewater_20261113"
     if "cybersecurity-monday-the-covid-moment" in u or "cybersecurity monday: the covid moment is here" in t:
         return "cyber_market","semianalysis_20261130"
     period=str(item.get("nvd_month") or "")
@@ -3352,6 +3361,110 @@ def nvd_monthly_collect(now: dt.datetime, prior: dict, errors: list[str]) -> tup
             rows.append({"kind":"nvd_monthly","nvd_month":last,"source":"NIST","publisher_url":"https://nvd.nist.gov/","url":nvd_month_url(last),"title":f"{last} NVD 월간 공개 취약점 집계","description":"Closed UTC month; noRejected; separate overlapping CVSS v3/v4 critical counts; not attacks or patches.","published_at":observed.isoformat()})
     return state,rows
 
+# Aggregate evidence only; preserve the existing monthly alert schedule/gate.
+CISA_KEV_URLS=(
+    "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+)
+def rolling_window(now):
+    end=now.astimezone(UTC).date()-dt.timedelta(days=1)
+    return end-dt.timedelta(days=59),end
+
+def nvd_rolling60_count(now,getter=None):
+    getter=getter or fetch_bytes
+    start,end=rolling_window(now)
+    url=NVD_CVE_API+"?"+urllib.parse.urlencode({"pubStartDate":start.isoformat()+"T00:00:00.000Z","pubEndDate":end.isoformat()+"T23:59:59.999Z","resultsPerPage":1})+"&noRejected"
+    data=json.loads(getter(url,timeout=12))
+    count=data.get("totalResults")
+    rows=data.get("vulnerabilities")
+    if type(count) is not int or count<0 or not isinstance(rows,list) or (count and not rows) or (count==0 and rows):
+        raise ValueError("invalid rolling NVD count response")
+    return {"window_start":start.isoformat(),"window_end":end.isoformat(),"days":60,"count":count,
+            "annualized_rate":round(count*365/60),"basis":"NVD CVE publication UTC, rejected excluded; not incident or patch count","source_url":url}
+
+def kev_rolling60_count(now,getter=None):
+    getter=getter or fetch_bytes
+    start,end=rolling_window(now)
+    failures=[]
+    for url in CISA_KEV_URLS:
+        try:
+            data=json.loads(getter(url,timeout=12))
+            rows=data.get("vulnerabilities")
+            if not isinstance(rows,list) or not rows or type(data.get("count")) is not int or data["count"]!=len(rows):
+                raise ValueError("invalid KEV catalog count")
+            if not data.get("catalogVersion") or not data.get("dateReleased"):
+                raise ValueError("KEV release identity missing")
+            dates={}
+            for row in rows:
+                ident=str(row["cveID"])
+                if not re.fullmatch(r"CVE-\d{4}-\d{4,}",ident) or ident in dates:
+                    raise ValueError("invalid or duplicate KEV ID")
+                dates[ident]=dt.date.fromisoformat(row["dateAdded"])
+            if max(dates.values())>now.astimezone(UTC).date():
+                raise ValueError("future KEV catalog date")
+            released=dt.datetime.fromisoformat(str(data["dateReleased"]).replace("Z","+00:00"))
+            if released.tzinfo is None:raise ValueError("KEV release timezone missing")
+            if released>now+dt.timedelta(hours=1) or now-released>dt.timedelta(days=7):
+                raise ValueError("KEV release date stale or invalid")
+            return {"window_start":start.isoformat(),"window_end":end.isoformat(),"days":60,
+                    "count":sum(start<=d<=end for d in dates.values()),"catalog_total":len(dates),
+                    "catalog_version":str(data["catalogVersion"]),"catalog_released_at":released.isoformat(),
+                    "basis":"CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count","source_url":url}
+        except Exception as exc:
+            failures.append(type(exc).__name__+": "+str(exc)[:160])
+    raise ValueError("KEV primary and official mirror unavailable: "+"; ".join(failures))
+
+def cyber_rolling_collect(now,prior,errors,*,nvd=None,kev=None):
+    state=dict(prior or {})
+    end=rolling_window(now)[1].isoformat()
+    for name,collector in (("nvd",nvd or nvd_rolling60_count),("kev",kev or kev_rolling60_count)):
+        old=dict(state.get(name) or {})
+        latest=dict(old.get("latest") or {})
+        if latest.get("window_end")==end:
+            old["status"]="cached_current_window"
+            state[name]=old
+            continue
+        try:
+            cooling=dt.timedelta(0)<=now-dt.datetime.fromisoformat(old["attempted_at"])<dt.timedelta(hours=6)
+        except (KeyError,ValueError,TypeError):
+            cooling=False
+        if cooling and old.get("status") not in {"retrieved","cached_current_window"}:
+            old["status"]="retry_deferred_source_access_unconfirmed"
+            errors.append("사이버 60일 "+name+" 조회 제한 재시도 대기; 최신값 미확인")
+            state[name]=old
+            continue
+        old["attempted_at"]=now.isoformat()
+        try:
+            row=collector(now)
+            if row.get("window_end")!=end or type(row.get("count")) is not int or row["count"]<0:
+                raise ValueError("rolling window/count mismatch")
+            row["observed_at"]=now.isoformat()
+            history=dict(old.get("history") or {})
+            history[end]=row
+            old.update({"latest":row,"history":dict(sorted(history.items())[-90:]),"status":"retrieved"})
+        except Exception as exc:
+            old["status"]="source_access_limited"
+            errors.append(f"사이버 60일 {name} 조회 실패: {type(exc).__name__}: {exc}")
+        state[name]=old
+    return state
+
+def rolling_report_lines(rolling):
+    lines=[]
+    for name,label in (("nvd","NVD 공개 CVE"),("kev","CISA KEV 신규 등재")):
+        entry=(rolling or {}).get(name) or {}
+        row=entry.get("latest") or {}
+        if row:
+            stale=entry.get("status") not in {"retrieved","cached_current_window"}
+            s=f"• <b>{label}</b>: {row['window_start']}~{row['window_end']} 60일 {row['count']:,}건"
+            if name=="nvd":s+=f", 연환산 {row['annualized_rate']:,}건(365/60 적용)"
+            s+=" · 최신 창 조회 제한, 이전값" if stale else ""
+            s+=". 실제 공격·패치 완료 건수 아님."
+            lines.append(s)
+        elif entry:
+            lines.append(f"• <b>{label}</b>: 최신 60일 집계 미확인.")
+    return lines
+
+
 def cyber_market_details(stage: tuple[str,str], monthly: dict | None) -> list[str]:
     k=stage[1]
     months=(monthly or {}).get("months",{})
@@ -3375,7 +3488,7 @@ def cyber_market_details(stage: tuple[str,str], monthly: dict | None) -> list[st
             old=months.get(prev)
             if old and old.get("total",0)>0:
                 lines.append(f"• <b>전월 비교</b>: {prev} {old['total']:,}건 → {m['total']:,}건 ({(m['total']/old['total']-1)*100:+.1f}%).")
-            return lines
+            return lines+rolling_report_lines((monthly or {}).get("rolling60"))
     return ["• <b>현재 단계</b>: 개별 계약·유료고객·실적 또는 공급망 운영 변화. 발행사 자료·계약 금액·적용 범위·매출 인식·감사 결과 및 장애 원인 확인; 과거 침해 재보도와 구분."]
 
 
@@ -4936,6 +5049,8 @@ def main() -> int:
     raw.extend(cyber_market_reference(now))
     nvd_monthly, nvd_rows = nvd_monthly_collect(now, state.get("nvd_cve_monthly") or {}, errors)
     raw.extend(nvd_rows)
+    # Refresh aggregate evidence at most once per successful closed UTC day.
+    nvd_monthly["rolling60"]=cyber_rolling_collect(now,(state.get("nvd_cve_monthly") or {}).get("rolling60") or {},errors)
     qsec_research_direct, qsec_research_health = qsec_ext_direct_items(now, errors)
     raw.extend(qsec_research_direct)
     qsec_direct, qsec_feed_success = qsec_kisa_items(now, errors)
@@ -5311,7 +5426,9 @@ def main() -> int:
             "google_news_queries_requested":len(NEWS_QUERIES),
             "google_news_queries_succeeded":google_news_success_count,
             "google_news_queries_failed":len(google_news_failed_queries),
-            "google_news_rate_limit_429":sum("HTTP Error 429" in e for e in errors),
+            "google_news_rate_limit_429":sum(e.startswith("Google News 실패:") and "HTTP Error 429" in e for e in errors),
+            "other_source_rate_limit_429":sum(not e.startswith("Google News 실패:") and "HTTP Error 429" in e for e in errors),
+            "cyber_rolling60_sources":{k:v.get("status") for k,v in nvd_monthly["rolling60"].items()},
             "source_access_limited":bool(errors or official_page_skips),
             "all_sources_verified":not (errors or official_page_skips),
             "official_page_skips":official_page_skips,
@@ -5341,6 +5458,7 @@ def main() -> int:
         f"- 공식문서 접근 누락: {len(official_page_skips)}건",
         f"- 오류: {len(errors)}건",
     ]
+    status += rolling_report_lines(nvd_monthly.get("rolling60"))
     if official_page_skips:
         status += ["", "## 원천 접근 제한"] + [f"- {x}" for x in official_page_skips[:10]]
     if errors:

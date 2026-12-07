@@ -1913,7 +1913,7 @@ jobs:
           rows,health=m.collect(now,{},fake_fetch,errors)
           assert not errors and len(rows)==len(m.DOCS),(errors,health)
           rows=[normalize(x) for x in rows]
-          assert all(material(x) and x["official"] for x in rows)
+          assert all(material(x) and x["official"]==m.BY_KEY[tracked_policy_event_key(x)][6][0][2] for x in rows)
           keys={tracked_policy_event_key(x) for x in rows}
           assert keys==set(m.BY_KEY)
           assert len(cluster_events(rows))==len(keys)
@@ -1955,6 +1955,63 @@ jobs:
           assert m.stage(dict(future,title="Solana post-quantum mainnet planned")) is None
           assert m.stage(dict(future,published_at="2026-02-11T00:00:00+00:00")) is None
           print("ai_policy_pqc_migration_regression=PASS")
+          PY
+
+      - name: Verify network replacement, historical estimates and aggregate CVE evidence
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt, json
+          from scripts import ai_safety_policy_pqc_migration as m
+          from scripts.ai_safety_policy_watch import (
+              UTC, normalize, material, tracked_policy_event_key,
+              nvd_rolling60_count, kev_rolling60_count, cyber_rolling_collect,
+              rolling_report_lines, rolling_window, CYBER_MARKET_REFERENCES,
+          )
+          now=dt.datetime(2026,12,7,6,tzinfo=UTC)
+          for title,source,url in (
+              ("Google and Mozilla Drop P-256 Encryption After NSA AI Warning - OECD AI Policy Observatory","OECD AI Policy Observatory","https://oecd.ai/example"),
+              ("Anthropic, OpenAI, Google and other AI companies endorse US post-quantum encryption guidance - CNBC TV18","CNBC TV18","https://www.cnbctv18.com/example"),
+          ):
+              row={"title":title,"source":source,"url":url,"publisher_url":url,"published_at":now.isoformat()}
+              assert not material(normalize(row)), title
+          assert m.loc("https://www.kisa.or.kr/401/form?postSeq=3813")!=m.loc("https://www.kisa.or.kr/401/form?postSeq=3592")
+          k=m.PREFIX+"kisa:results_event_notice_20261201"
+          assert ":".join(m.stage({"url":m.BY_KEY[k][6][0][0]}))==k
+          assert not m.stage({"url":"https://www.kisa.or.kr/401/form?postSeq=3592"})
+          old={"title":"LG U+ post-quantum optical network commercial launch","source":"LG","url":"https://www.lg.co.kr/media/release/25429","publisher_url":"https://www.lg.co.kr/","published_at":"2022-10-11T00:00:00Z"}
+          assert m.stage(old) is None
+          candidate={"title":"Ciena post-quantum optical network hardware replacement completed","source":"Ciena","url":"https://news.google.com/rss/articles/test","publisher_url":"https://www.ciena.com/","published_at":now.isoformat()}
+          assert material(normalize(candidate)) and not normalize(candidate)["official"]
+          assert "network_hardware_deployment" in tracked_policy_event_key(candidate)
+          assert not m.stage(dict(candidate,title="Ciena post-quantum optical hardware replacement planned"))
+          assert not m.stage(dict(candidate,publisher_url="https://ciena.com.fake.example"))
+          assert "historical_reference_not_delivery" in CYBER_MARKET_REFERENCES["cyber_market:bridgewater_20261113"]["status"]
+          start,end=rolling_window(now)
+          assert (end-start).days==59
+          def nvd_fetch(url,timeout=12):
+              assert start.isoformat() in url and end.isoformat() in url and "noRejected" in url
+              return json.dumps({"totalResults":30000,"vulnerabilities":[{}]}).encode()
+          n=nvd_rolling60_count(now,nvd_fetch)
+          assert n["count"]==30000 and n["annualized_rate"]==182500
+          def kev_fetch(url,timeout=12):
+              if "www.cisa.gov" in url:raise TimeoutError("synthetic primary outage")
+              return json.dumps({"catalogVersion":"test","dateReleased":now.isoformat(),"count":2,"vulnerabilities":[{"cveID":"CVE-2026-1111","dateAdded":end.isoformat()},{"cveID":"CVE-2025-2222","dateAdded":"2025-01-01"}]}).encode()
+          v=kev_rolling60_count(now,kev_fetch)
+          assert v["count"]==1 and "raw.githubusercontent.com/cisagov/kev-data" in v["source_url"]
+          s=cyber_rolling_collect(now,{},[],nvd=lambda _:n,kev=lambda _:v)
+          assert s["nvd"]["status"]=="retrieved" and s["kev"]["status"]=="retrieved"
+          def fail(_):raise TimeoutError("synthetic source outage")
+          e=[]
+          s2=cyber_rolling_collect(now+dt.timedelta(days=1),s,e,nvd=fail,kev=fail)
+          assert len(e)==2 and s2["nvd"]["latest"]["count"]==30000
+          assert s2["nvd"]["status"]=="source_access_limited" and "이전값" in " ".join(rolling_report_lines(s2))
+          s3=cyber_rolling_collect(now+dt.timedelta(days=1,minutes=30),s2,[],nvd=fail,kev=fail)
+          assert s3["nvd"]["status"]=="retry_deferred_source_access_unconfirmed"
+          s4=cyber_rolling_collect(now+dt.timedelta(minutes=30),s,[],nvd=fail,kev=fail)
+          assert s4["nvd"]["status"]=="cached_current_window"
+          print("ai_policy_network_cve_aggregate_regression=PASS")
           PY
 
       - name: Run live policy watch
