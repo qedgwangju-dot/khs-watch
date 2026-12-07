@@ -21,12 +21,15 @@
       }
     },
     "0aca18f88939efc009cc2e33d360054d": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "11568c45cabfb8a898cbda68"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-07 16:38 KST\n신규 핵심 변화: 1건\n\n1. [기타 핵심 변화] &#x27;국산 NPU&#x27; 리벨리온·딥엑스, 대형 계약 잇따라 따냈다 - 한국경제\n- 출처: 한국경제\n- 공개시각: 2026-12-07T16:04+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiWkFVX3lxTE52aGladlZVTzlUTTE1SF9qY0Nsb2RkZGdsV292dmlzM3A5UFEycy1Jck4wbEFLVnBXcUlubHBLTWlTamN5SVJoRzNBallUY2JHMzZjaVpnbGhnQQ?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-07T16:38:47+09:00"
+      "created_at_kst": "2026-12-07T16:38:47+09:00",
+      "attempt_owner": "47773472624:1",
+      "attempted_at_kst": "2026-12-07T16:39:05+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4418,7 +4421,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-07T16:38:47+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
