@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-07T15:56:28+09:00",
+  "last_checked_kst": "2026-12-07T16:38:47+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -19,12 +19,20 @@
         "run_id": "46974998095",
         "confirmed_at_kst": "2026-12-03T06:30:51+09:00"
       }
+    },
+    "0aca18f88939efc009cc2e33d360054d": {
+      "status": "queued",
+      "keys": [
+        "11568c45cabfb8a898cbda68"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-07 16:38 KST\n신규 핵심 변화: 1건\n\n1. [기타 핵심 변화] &#x27;국산 NPU&#x27; 리벨리온·딥엑스, 대형 계약 잇따라 따냈다 - 한국경제\n- 출처: 한국경제\n- 공개시각: 2026-12-07T16:04+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiWkFVX3lxTE52aGladlZVTzlUTTE1SF9qY0Nsb2RkZGdsV292dmlzM3A5UFEycy1Jck4wbEFLVnBXcUlubHBLTWlTamN5SVJoRzNBallUY2JHMzZjaVpnbGhnQQ?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-07T16:38:47+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-07T15:56:28+09:00",
-  "last_complete_check_kst": "2026-12-07T15:56:28+09:00",
-  "last_scan_transaction": "7844494d83aeb48a8429413e12592ffce1cc80d675ed36458aa2fcb22bf15886",
+  "last_google_complete_kst": "2026-12-07T16:38:47+09:00",
+  "last_complete_check_kst": "2026-12-07T16:38:47+09:00",
+  "last_scan_transaction": "aab453ac0cf333861869600821c3334fc190f9ea12371644c30fb6795fe47f7a",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4398,6 +4406,19 @@
       "material_stage": 1,
       "first_seen_kst": "2026-12-06T19:00:25+09:00",
       "suppressed_duplicate": "same_url"
+    },
+    "11568c45cabfb8a898cbda68": {
+      "title": "'국산 NPU' 리벨리온·딥엑스, 대형 계약 잇따라 따냈다 - 한국경제",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE52aGladlZVTzlUTTE1SF9qY0Nsb2RkZGdsV292dmlzM3A5UFEycy1Jck4wbEFLVnBXcUlubHBLTWlTamN5SVJoRzNBallUY2JHMzZjaVpnbGhnQQ?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE52aGladlZVTzlUTTE1SF9qY0Nsb2RkZGdsV292dmlzM3A5UFEycy1Jck4wbEFLVnBXcUlubHBLTWlTamN5SVJoRzNBallUY2JHMzZjaVpnbGhnQQ?oc=5",
+      "summary": "'국산 NPU' 리벨리온·딥엑스, 대형 계약 잇따라 따냈다 한국경제",
+      "source": "한국경제",
+      "published_kst": "2026-12-07T16:04+09:00",
+      "event_signature": null,
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-07T16:38:47+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
