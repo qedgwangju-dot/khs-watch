@@ -2665,6 +2665,287 @@ def _russia_gas_run_v34(setup_test: bool) -> int:
 
 core.run = _russia_gas_run_v34
 
+
+# Display-only interpretation: preserve the verified input values, signal gates,
+# state, sources, collection budget and the dedicated Telegram route.
+_PLAIN_PREV_BUILD_V34 = core.build_regular_alert
+
+
+def _plain_market_explanation_v34(quotes, new_signals, cleared_signals):
+    """Explain actual directions, not a guessed cause or a fixed old snapshot."""
+    signals = set(new_signals) | set(cleared_signals)
+    prices = {}
+    for key, name in (("brent", "브렌트유"), ("jkm", "아시아 LNG"), ("ttf", "유럽 가스")):
+        quote = quotes.get(key)
+        if quote is None:
+            continue
+        pct = float(quote.change_pct)
+        if not (-100 < pct < 10000):
+            continue
+        date = re.search(r"기준일=(\d{4}-\d{2}-\d{2})", str(quote.source_note))
+        if not date:
+            continue
+        prices[key] = (name, pct, date.group(1))
+
+    def direction(key):
+        return ("상승" if prices[key][1] > 0 else "하락" if prices[key][1] < 0 else "보합")
+
+    active_price = {key for key in ("brent", "jkm", "ttf")
+                    if any(s.startswith(key + "_") for s in signals)}
+    active_rates = any(s.startswith(("bund10_", "us10_")) for s in signals)
+    active_storage = any("storage_" in s for s in signals)
+    different = (any(pct > 0 for _, pct, _ in prices.values())
+                 and any(pct < 0 for _, pct, _ in prices.values()))
+    if active_price and different:
+        verdict = "가격 방향 엇갈림 · 공급 정상화 확인 전"
+    elif active_price and prices:
+        relevant = [prices[k][1] for k in active_price if k in prices]
+        if relevant and all(p < 0 for p in relevant):
+            verdict = "에너지 가격 하락 신호 · 공급 회복 확인 전"
+        elif relevant and all(p > 0 for p in relevant):
+            verdict = "에너지 가격 상승 신호 · 추가 공급 차질 확인 전"
+        else:
+            verdict = "가격 임계조건 변화 · 실물 공급은 별도 확인"
+    elif active_storage:
+        verdict = "유럽 가스 저장률 감시 기준 변화"
+    elif active_rates:
+        verdict = "장기금리 감시 기준 변화 · 원인 분리 필요"
+    else:
+        verdict = "시장 감시 조건 변화 · 공급·정책 확정 사건과 구분"
+
+    changes = []
+    for key, (name, pct, date) in prices.items():
+        changes.append(f"{name} {direction(key)}({pct:+.2f}%, {date})")
+    evidence_line = " · ".join(changes)
+    if len({value[2] for value in prices.values()}) > 1:
+        evidence_line += " · 서로 다른 기준일의 개별 변화"
+
+    korea = []
+    investment = []
+    if "brent" in prices:
+        d = prices["brent"][1]
+        if d < 0:
+            korea.append("원유가 싸지면 원유 수입비·휘발유·경유 원가 부담이 줄 수 있습니다. 환율·정제마진·재고 시차에 따라 실제 효과는 달라집니다.")
+            investment.append("항공·운송은 연료비 절감 가능, 원유 생산자는 판매가격 하락 부담. 정유사는 제품가격과 정제마진·재고손익을 따로 봅니다.")
+        elif d > 0:
+            korea.append("원유가 비싸지면 수입비·휘발유·경유 원가 부담이 커질 수 있습니다. 환율·정제마진·재고 시차도 확인해야 합니다.")
+            investment.append("항공·운송은 연료비 상승 부담, 원유 생산자는 판매가격 상승 기회. 정유사는 정제마진·재고손익을 따로 봅니다.")
+    if "jkm" in prices and prices["jkm"][1] != 0:
+        if prices["jkm"][1] < 0:
+            korea.append("아시아 LNG 추종가격 하락은 새 현물 구매비에 완화 신호입니다. 실제 계약·도입비 및 전기·가스 요금 하락은 아직 확인되지 않았습니다.")
+            investment.append("가스발전·가스 수입업체는 실제 도입 원가 하락 시 비용 부담이 줄 수 있으나 판매요금·연료비 정산에 따라 이익 효과가 달라집니다.")
+        else:
+            korea.append("아시아 LNG 추종가격 상승은 새 현물 구매비 부담 신호입니다. 실제 계약·도입비 및 전기·가스 요금 상승은 별도 확인입니다.")
+            investment.append("가스발전·가스 수입업체는 실제 도입 원가 상승 시 비용 부담이 커질 수 있으나 판매요금·연료비 정산에 따라 이익 효과가 달라집니다.")
+    if "ttf" in prices and prices["ttf"][1] != 0:
+        if prices["ttf"][1] > 0:
+            korea.append("유럽 가스값 상승은 유럽이 더 비싸게 LNG 화물을 확보할 유인을 높일 수 있어 한국·일본과의 조달 경쟁 부담이 남습니다.")
+        else:
+            korea.append("유럽 가스값 하락이 지속되면 유럽의 비싼 LNG 화물 확보 경쟁이 완화될 수 있습니다. 실제 수입·재고를 함께 확인해야 합니다.")
+    if "brent" in prices and prices["brent"][1] != 0:
+        korea.append("유가 연동 LNG 장기계약은 유가 변화가 수개월 뒤 반영될 수 있으며 현물·가스 연동 계약과 구분합니다.")
+
+    storage = quotes.get("eu_storage")
+    if storage is not None:
+        try:
+            data = json.loads(storage.source_note)
+            level = float(data["eu_pct"])
+            date = dt.date.fromisoformat(str(data["date"]))
+            if 0 <= level <= 100 and level < 70:
+                korea.append(f"유럽 저장률 {level:.2f}%(공식 게시 {date})로 감시선 70% 미만입니다. 겨울 한파나 선적 차질 시 가격이 다시 오를 위험이 있습니다.")
+        except (ValueError, TypeError, KeyError):
+            pass
+    else:
+        korea.append("유럽 가스 저장률 최신 검증값이 없어 재고 회복 여부는 판단하지 않습니다.")
+
+    rate_changes = []
+    for key, name in (("bund10", "독일 10년"), ("us10", "미국 10년")):
+        quote = quotes.get(key)
+        if quote is None:
+            continue
+        # The existing official-bond Quote stores hundredths of a percentage
+        # point, so a difference of one quote unit equals one basis point.
+        basis = re.search(r"basis_date=(\d{4}-\d{2}-\d{2})", str(quote.source_note))
+        prev = re.search(r"previous_date=(\d{4}-\d{2}-\d{2})", str(quote.source_note))
+        if not basis or not prev:
+            continue
+        bp = float(quote.price) - float(quote.previous_close)
+        if not (-1000 < bp < 1000):
+            continue
+        rate_changes.append((key, name, bp, basis.group(1), prev.group(1)))
+    if rate_changes:
+        line = " · ".join(f"{name} {bp:+.1f}bp({prior}→{date})"
+                          for _, name, bp, date, prior in rate_changes)
+        us = next((r for r in rate_changes if r[0] == "us10"), None)
+        de = next((r for r in rate_changes if r[0] == "bund10"), None)
+        if us and us[2] > 0:
+            line += " — 미국 장기금리 상승은 성장주 가치와 자금조달에 부담이므로 유가 하락만으로 증시 호재를 단정하지 않습니다."
+        elif us and us[2] < 0:
+            line += " — 미국 장기금리 하락은 성장주 가치 부담을 덜 수 있으나 주가 상승을 보장하지 않습니다."
+        elif de and de[2] > 0:
+            line += " — 유럽 장기금리 상승은 자금조달과 성장주 가치에 부담 요인입니다."
+        else:
+            line += " — 금리 방향만으로 에너지 영향이나 주가 방향을 확정하지 않습니다."
+        if de and us and (de[3], de[4]) != (us[3], us[4]):
+            line += " 양국 기준기간이 달라 상대 상승폭으로 직접 비교하지 않습니다."
+        investment.append(line)
+    else:
+        investment.append("검증된 금리 비교값이 없어 주식 가치에 미치는 금리 효과는 판단 보류합니다.")
+    investment.append("에너지 가격이 지속 하락하면 물가 압력이 줄 수 있지만 당일 움직임만으로 금리 인하나 주가 상승을 확정할 수 없습니다.")
+    if active_storage:
+        investment.append("저장률 경보는 남은 재고의 수준을 뜻하며 실제 선적 증가·공급 정상화나 법적 의무 위반을 확정하는 신호가 아닙니다.")
+    if not korea:
+        korea.append("이번 신호는 시장 감시 조건 변화입니다. 실물 수입량·계약가격·실제 도입비 확인 전 원가 개선이나 악화를 확정하지 않습니다.")
+    return verdict, evidence_line, korea, investment
+
+
+def _plain_news_effect_v34(groups):
+    """Add specific, conditional business pathways only for relevant categories."""
+    categories = {str(g.get("category") or "") for g in groups}
+    effects = []
+    if categories & {"qatar_supply", "hormuz_shipping", "korea_supply", "asia_procurement"}:
+        effects.append("선적·통항 변화가 실제 한국 도착량과 현물 구매비를 바꾸는지 봅니다. 운송 사건·계약 발표 자체가 실제 물량 증감은 아닙니다.")
+    if "europe_storage" in categories:
+        effects.append("유럽이 겨울용 재고를 보충해야 하면 아시아와 LNG 구매 경쟁이 심해질 수 있습니다. 실제 저장률·수입량이 판단 기준입니다.")
+    if categories & {"alaska_lng", ALASKA_CATEGORY}:
+        effects.append("알래스카 사업은 장기 대체공급과 건설 발주 시기를 바꿀 수 있습니다. 자금조달·장기 구매계약·최종 투자결정·실제 발주 전에는 공급 증가나 조선·강관 수주를 확정하지 않습니다.")
+    if ASIA_DEMAND_CATEGORY in categories:
+        effects.append("가스가 너무 비싸면 발전소 가동이나 LNG 구매를 줄이고 다른 연료를 택할 수 있습니다. 실제 수요 감소는 소비·수입량으로 확인합니다.")
+    if "refined_fuel_supply" in categories:
+        effects.append("원유가격과 경유·항공유 가격은 다릅니다. 정제품 재고·정유 가동·정제마진이 실제 운송비와 정유사 이익을 결정합니다.")
+    if "power_equipment_supply" in categories:
+        effects.append("가스터빈·변압기 납기가 길면 발전·데이터센터 준공이 늦어질 수 있습니다. 대체 공급업체의 이익은 실제 발주·납품으로 확인합니다.")
+    if "marine_lng_fuel_demand" in categories:
+        effects.append("LNG 연료추진선 발주는 운반선 발주와 다릅니다. 실제 조선소·엔진·연료공급장치 수주와 인도가 이익으로 연결되는 조건입니다.")
+    if "europe_rates" in categories:
+        effects.append("가스값뿐 아니라 물가·재정 위험이 유럽 금리를 움직입니다. 금리 상승은 기업 조달비와 성장주 가치에 부담이 될 수 있습니다.")
+    return effects
+
+
+def _plain_bullets_v34(lines):
+    return "\n".join("• " + html.escape(line) for line in lines)
+
+
+def _plain_render_v34(title, body, metadata, groups, quotes, new_signals, cleared_signals):
+    # The legacy v11 renderer HTML-escapes already formatted bond values.
+    # Repair only its trusted numeric bold tags; do not unescape arbitrary
+    # source/article HTML, URLs or other user-visible strings.
+    body = re.sub(r"&lt;b&gt;(\d+(?:\.\d+)?%)&lt;/b&gt;", r"<b>\1</b>", body)
+    signals = set(new_signals) | set(cleared_signals)
+    if not signals and not groups:
+        return title, body, metadata
+    verdict, evidence, korea, investment = _plain_market_explanation_v34(
+        quotes, new_signals, cleared_signals)
+    no_news = not groups
+    generic = "<b>한눈에</b>" in body and "<b>무엇이 바뀌었나</b>" in body
+    if generic and no_news and signals:
+        body = re.sub(r"(?m)^• <b>판정</b>  [^\n]*$",
+                      lambda _: "• <b>판정</b>  " + html.escape(verdict), body, count=1)
+        body = body.replace("• 공급·운송 관련 새 확정 뉴스 없음",
+                            "• 이번 발송은 가격·금리·저장률 등 시장 신호입니다. 수집·검증된 신규 공급·운송 사건은 없습니다.", 1)
+        replacements = {
+            "한국 영향": korea,
+            "투자 포인트": investment,
+            "다음 확인": ["카타르 실제 LNG 선적·호르무즈 통항량·유럽 저장률 → 아시아 LNG와 유럽 가스 가격 → 한국 실제 도입비·원화 환율 → 물가·국채금리 순으로 확인합니다."],
+        }
+        for heading, values in replacements.items():
+            # The base sections are a single paragraph separated by blank lines.
+            pattern = r"(<b>" + re.escape(heading) + r"</b>\n).*?(?=\n\n|\Z)"
+            body = re.sub(pattern, lambda m: m.group(1) + _plain_bullets_v34(values),
+                          body, count=1, flags=re.S)
+        body = re.sub(r"(?m)^<b>핵심 한 줄</b>  [^\n]*$",
+                      lambda _: "<b>핵심 한 줄</b>  " + html.escape(
+                          verdict + " — 가격·금리 변화와 실제 공급·기업 이익은 별개입니다."), body, count=1)
+        if evidence:
+            body = body.replace("<b>한눈에</b>\n", "<b>한눈에</b>\n"
+                + "• " + html.escape(evidence) + "\n", 1)
+    elif no_news and signals:
+        # Specialized EU storage/rate templates keep their verified facts and
+        # conditions. Add only a concise plain-language lead.
+        lead = ["<b>쉽게 보면</b>", "• " + html.escape(verdict)]
+        if evidence:
+            lead.append("• " + html.escape(evidence))
+        lead.extend("• " + html.escape(line) for line in korea[:2])
+        if investment:
+            lead.append("• " + html.escape(investment[-2] if len(investment) > 1 else investment[0]))
+        body = "\n".join(lead) + "\n\n" + body
+    elif groups:
+        # Existing event-specific evidence, actual stages and numerical
+        # details are kept. Add pathways only where the category supports them.
+        effects = _plain_news_effect_v34(groups)
+        if effects:
+            lead = "<b>그래서 무엇이 달라지나</b>\n" + _plain_bullets_v34(effects)
+            if evidence:
+                lead += "\n• " + html.escape(evidence)
+            body = lead + "\n\n" + body
+
+    metadata["plain_explanation_v34"] = {
+        "display_only": True,
+        "quote_direction": "individual verified quotes with own observation dates",
+        "no_supply_claim_from_price": True,
+        "conditional_cost_and_profit": True,
+        "bond_comparison": "official individual basis/previous dates; no mixed-period spread",
+    }
+    return title, body, metadata
+
+
+def _build_plain_regular_v34(groups, quotes, new_signals, cleared_signals):
+    title, body, metadata = _PLAIN_PREV_BUILD_V34(groups, quotes, new_signals, cleared_signals)
+    return _plain_render_v34(title, body, metadata, groups, quotes, new_signals, cleared_signals)
+
+
+def _self_validate_plain_explanation_v34():
+    # Offline fixture reproduces the user's November 30 message only. The
+    # sample values never enter the collector, live signals or state file.
+    def q(key, price, previous, note):
+        return core.Quote(key=key, symbol=key, label=key, unit="",
+            price=price, previous_close=previous,
+            change_pct=(price / previous - 1) * 100, timestamp_epoch=0,
+            timestamp_utc="", age_minutes=0, source_note=note)
+    quotes = {
+        "brent": q("brent", 89.34, 95.44, "기준일=2026-11-30"),
+        "jkm": q("jkm", 27.17, 28.07, "기준일=2026-11-30"),
+        "ttf": q("ttf", 84.48, 83.01, "기준일=2026-11-30"),
+        "bund10": q("bund10", 326, 329, "basis_date=2026-11-30; previous_date=2026-11-27"),
+        "us10": q("us10", 494, 485, "basis_date=2026-11-27; previous_date=2026-11-25"),
+    }
+    body = (
+        "<b>한눈에</b>\n• <b>판정</b>  새로운 LNG 수급·정책 변화 확인\n\n"
+        "<b>무엇이 바뀌었나</b>\n• 공급·운송 관련 새 확정 뉴스 없음\n\n"
+        "<b>가격 신호</b>\n• 브렌트 89.34 · JKM 27.17 · TTF 84.48\n"
+        "• 독일 10년 &lt;b&gt;3.260%&lt;/b&gt;\n• 미국 10년 &lt;b&gt;4.940%&lt;/b&gt;\n"
+        '<a href="https://example.com/?a=1&amp;b=2">원문</a>\n\n'
+        "<b>한국 영향</b>\n• 이전 설명\n\n<b>투자 포인트</b>\n• 이전 설명\n\n"
+        "<b>다음 확인</b>\n• 이전 설명\n\n<b>핵심 한 줄</b>  이전 설명"
+    )
+    _, rendered, meta = _plain_render_v34("fixture", body, {}, [], quotes, {"brent_down_5"}, set())
+    for expected in ("가격 방향 엇갈림", "브렌트유 하락", "아시아 LNG 하락", "유럽 가스 상승",
+                     "실제 계약·도입비", "수개월 뒤", "미국 10년 +9.0bp",
+                     "양국 기준기간이 달라", "<b>3.260%</b>", "<b>4.940%</b>",
+                     "89.34 · JKM 27.17 · TTF 84.48", 'href="https://example.com/?a=1&amp;b=2"'):
+        assert expected in rendered, expected
+    assert "새로운 LNG 수급·정책 변화 확인" not in rendered
+    assert "이전 설명" not in rendered
+    assert "&lt;b&gt;" not in rendered
+    assert meta["plain_explanation_v34"]["display_only"]
+
+    up = {"brent": q("brent", 106, 100, "기준일=2026-12-01")}
+    verdict, _, korea, investment = _plain_market_explanation_v34(up, {"brent_up_5"}, set())
+    assert "가격 상승" in verdict and any("부담이 커질" in line for line in korea)
+    assert not any("미국 장기금리 상승" in line for line in investment)
+    down = {"jkm": q("jkm", 25, 28, "기준일=2026-12-01")}
+    verdict, _, _, _ = _plain_market_explanation_v34(down, {"jkm_down_5"}, set())
+    assert "가격 하락" in verdict
+    assert "장기금리" in _plain_market_explanation_v34({}, {"us10_above_500"}, set())[0]
+    assert "저장률" in _plain_market_explanation_v34({}, {"eu_storage_below_70"}, set())[0]
+    assert "실제 발주" in " ".join(_plain_news_effect_v34([{"category": ALASKA_CATEGORY}]))
+    assert _plain_render_v34("fixture", "body", {}, [], {}, set(), set())[1] == "body"
+    print("lng_plain_explanation_validation=true mixed/up/down/rates/storage/news/no-event", flush=True)
+
+
+_self_validate_plain_explanation_v34()
+core.build_regular_alert = _build_plain_regular_v34
+
 if __name__ == "__main__":
     raise SystemExit(core.main())
 
