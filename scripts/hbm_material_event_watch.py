@@ -62,6 +62,47 @@ HUAWEI_PROGRAM_TERMS = (
 # be independent corroboration.
 REPORTS = (
     {
+        "key": "20261206_skhynix_24gb_lpddr5x_2027_production_plan",
+        "date": "2026-12-06",
+        "group": "cycle",
+        "label": "SK하이닉스 24GB 모바일 D램 2027년 생산계획 제외 — 가격 상승에 따른 수요 훼손",
+        "short_title": "SK하이닉스 24GB 모바일 D램 생산계획 제외",
+        "evidence_groups": (
+            ("최초 보도", (
+                ("전자신문 12/6 최초 보도", "https://www.etnews.com/20261206000097",
+                 (("24GB",), ("LPDDR5X",), ("내년",), ("생산",), ("12~16GB", "12∼16GB", "12-16GB")), "업계 취재"),
+                ("매일경제 12/6 영문 보도", "https://www.mk.co.kr/en/business/12227327",
+                 (("24GB",), ("LPDDR5X",), ("next year",), ("12GB to 16GB", "12GB–16GB")), "업계 취재"),
+            )),
+            ("별도 보도", (
+                ("연합인포맥스 12/7", "https://news.einfomax.co.kr/news/articleView.html?idxno=4448303",
+                 (("24",), ("LPDDR5X",), ("내년",), ("생산",), ("12~16GB", "12∼16GB", "12-16GB")), "별도 업계 보도"),
+            )),
+            ("모바일 수급", (
+                ("TrendForce 12/3", "https://www.trendforce.com/research/download/RP261203JA",
+                 (("LPDDR4X",), ("CXMT",), ("SK hynix",), ("inventory",), ("2027",)), "시장조사업체 전망"),
+            )),
+            ("서버 제품 공식 양산", (
+                ("SK하이닉스 공식 4/20", "https://news.skhynix.co.kr/mass-production-socamm2-192gb/",
+                 (("192GB",), ("SOCAMM2",), ("LPDDR5X",), ("양산",)), "회사 공식 제품 발표"),
+            )),
+        ),
+        "verified_kind": "reported_production_plan_and_independent_market_research_with_official_server_product_baseline",
+        "verified_source_caption": "생산계획 보도·모바일 수급·공식 서버 양산 근거",
+        "facts": (
+            "12/6 최초 보도·12/7 후속: SK하이닉스가 2027년 24GB LPDDR5X 모바일 패키지를 생산계획에서 제외; 고객 요청 시 대응 가능, 영구 단종 아님.",
+            "고객사가 12~16GB를 선호: 24GB→16GB는 대당 용량 -33.3%, 24GB→12GB는 -50.0%(동일 기기 대수의 산술 비교, 시장 전체 평균 아님).",
+            "TrendForce 12/3: SK하이닉스·CXMT의 구형 LPDDR4X 재고 증가, 2027년 LPDDR4X·NAND 가격 하락 조기화 가능성; 재고 실제 금액 미공개.",
+            "반대 근거: TrendForce 12/4는 북미 CSP의 서버용 DDR5 추가 주문과 낮은 전반적 공급사 재고를 확인. SK하이닉스는 4/20 192GB SOCAMM2 양산 공식 발표; 모바일 생산능력의 실제 전환량은 미공개.",
+            "투자 영향: 가격 급등→고객 탑재량·생산량 조절→수요 감소라는 부정적 피드백의 신규 경고. 단기 전사 이익 급감이나 HBM 수요 붕괴로 단정 금지.",
+        ),
+        "caution": "24GB 생산계획은 복수 업계 보도 단계(회사 공식 중단 공시 미확인). Rubin Ultra HBM4E 적층·SOCAMM 사양 하향 및 SRAM 추론 구조는 기존 검토·발표의 재인용으로 별도 신규 알림하지 않음. 최종 사양·계약가격·서버 주문·LTA 재협상·실제 출하 및 재고 변화 확인 시 후속 판단.",
+        "context_links": (
+            ("TrendForce 12/4 서버 D램 수급", "https://www.trendforce.com/research/download/RP261204YG"),
+            ("SK하이닉스 2023년 24GB 양산 공식 발표", "https://news.skhynix.com/en/sk-hynix-starts-mass-production-of-24gb-lpddr5x-dram/"),
+        ),
+    },
+    {
         "key": "20261112_samsungsem_glass_onepass_loi",
         "date": "2026-11-12",
         "group": "glass",
