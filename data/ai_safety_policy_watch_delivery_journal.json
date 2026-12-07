@@ -262,6 +262,137 @@
       "expected_chunks": 1,
       "id": "47785413871:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-07T13:12:00.385400+00:00",
+      "events": [
+        {
+          "category": "일본 사이버 통계 이미지",
+          "key": "japan_stats:jiji:2026-11:e4c57967abd49fbdfc722298",
+          "snapshot": {
+            "basis": "media-cited survey; issuer November report not confirmed",
+            "confidence": "reported",
+            "data": {
+              "count": 237,
+              "external": 52,
+              "month": 11,
+              "share": 21.9,
+              "year": 2026
+            },
+            "order": 24323,
+            "period": "2026-11",
+            "published": "2026-12-05",
+            "publisher": "시사통신(MM종합연구소 인용)",
+            "series": "jiji",
+            "url": "https://www.jiji.com/jc/article?k=2026120500348&g=eco"
+          },
+          "title": "Japan jiji 2026-11",
+          "url": "https://www.jiji.com/jc/article?k=2026120500348&g=eco"
+        },
+        {
+          "category": "일본 사이버 통계 이미지",
+          "key": "japan_stats:mm:2026-10:aef1a99a1f3e19d6d3330176",
+          "snapshot": {
+            "basis": "deduplicated first disclosures; includes suspected leaks; not persons or attacks",
+            "confidence": "issuer",
+            "data": {
+              "cumulative": {
+                "asof": "2026-10-31",
+                "count": 661
+              },
+              "exposed_approx": {
+                "asof": "2026-10-31",
+                "records": 376000000
+              },
+              "months": [
+                [
+                  8,
+                  72
+                ],
+                [
+                  9,
+                  81
+                ],
+                [
+                  10,
+                  193
+                ]
+              ],
+              "year": 2026,
+              "yoy": 54.5,
+              "ytd": [
+                [
+                  2022,
+                  237
+                ],
+                [
+                  2023,
+                  207
+                ],
+                [
+                  2024,
+                  271
+                ],
+                [
+                  2025,
+                  303
+                ],
+                [
+                  2026,
+                  468
+                ]
+              ],
+              "ytd_month": 9
+            },
+            "order": 24322,
+            "period": "2026-10",
+            "previous_ytd": {
+              "count": 454,
+              "published": "2026-10-14",
+              "url": "https://www.m2ri.jp/release/detail.html?id=741"
+            },
+            "published": "2026-11-04",
+            "publisher": "MM종합연구소",
+            "series": "mm",
+            "url": "https://www.m2ri.jp/release/detail.html?id=746"
+          },
+          "title": "Japan mm 2026-10",
+          "url": "https://www.m2ri.jp/release/detail.html?id=746"
+        },
+        {
+          "category": "일본 사이버 통계 이미지",
+          "key": "japan_stats:rf:2026-Q3:8b087d3fcb673415f783ce00",
+          "snapshot": {
+            "basis": "Japan-targeted cyberattack reports; not all attacks or unique data breaches",
+            "confidence": "issuer",
+            "data": {
+              "qoq": 47.8,
+              "quarters": [
+                [
+                  "2026 Q2",
+                  621
+                ],
+                [
+                  "2026 Q3",
+                  918
+                ]
+              ]
+            },
+            "order": 24321,
+            "period": "2026-Q3",
+            "published": "2026-10-22",
+            "publisher": "Recorded Future",
+            "series": "rf",
+            "url": "https://www.recordedfuture.com/blog/japan-cyber-crisis-warnings"
+          },
+          "title": "Japan rf 2026-Q3",
+          "url": "https://www.recordedfuture.com/blog/japan-cyber-crisis-warnings"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47827443527:1:japan_stats",
+      "status": "in_flight"
     }
   ],
   "version": 1
