@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-07T13:09:32+09:00",
+  "last_checked_kst": "2026-12-07T13:21:37+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-07T13:09:32+09:00",
+    "checked_kst": "2026-12-07T13:21:37+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -216,9 +216,9 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26816.0,
+        "price": 26783.0,
         "previous_close": 27563.25,
-        "pct_change": -2.7110373413875344,
+        "pct_change": -2.8307619747308443,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
