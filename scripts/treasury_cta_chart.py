@@ -201,7 +201,7 @@ def draw_yield_plot(page, yld):
     p.text(63, 1045, '표시된 네 관측점만 연결하며, 구간 내 변동은 생략합니다.', 20, MUTED)
 
 
-def series_rows(page, top, label, current_date, current, comparisons, fx, multiplier, amount_label):
+def series_rows(page, top, label, current_date, current, comparisons, fx, multiplier, amount_label, weekly_delta):
     p = page
     p.card((34, top, 1166, top + 502))
     p.text(62, top+19, label, 30, INK, True)
@@ -230,6 +230,9 @@ def series_rows(page, top, label, current_date, current, comparisons, fx, multip
             if delta is not None:
                 converted = notional(delta, fx, multiplier, amount_label) if multiplier is not None else '원화 환산 보류'
                 p.text(338, y+41, f'현재와 비교: {delta_text(delta, "contracts")} ({converted}) · {short_direction(current, delta)}', 20, MUTED)
+        elif number(weekly_delta) is not None:
+            converted = notional(weekly_delta, fx, multiplier, amount_label) if multiplier is not None else '원화 환산 보류'
+            p.text(338, y+41, f'전주 대비: {delta_text(weekly_delta, "contracts")} ({converted}) · {short_direction(current, weekly_delta)}', 20, MUTED)
     p.text(64, top+456, '순포지션은 롱 - 숏 · 실제 CTA 매매나 현금흐름은 아닙니다.', 19, MUTED)
 
 
@@ -292,11 +295,12 @@ def render(snapshot, body, output_dir):
     one.wrapped(62, 1465, '자료: 미 재무부 · CFTC TFF · NY Fed. 각 지표의 기준일은 서로 다릅니다.', 1070, 21, MUTED, max_lines=2)
 
     two = Page('2 / 2 · 포지션 변화', checked)
-    series_rows(two, 200, '① 미 국채 10년물', ten_date, ten.get('leveraged_net'), ((monthly.get('cftc') or {}).get('10Y') or {}), fx, 100_000, '액면')
+    series_rows(two, 200, '① 미 국채 10년물', ten_date, ten.get('leveraged_net'), ((monthly.get('cftc') or {}).get('10Y') or {}), fx, 100_000, '액면', ten.get('leveraged_net_wow'))
     nq_date = cftc_day(nq.get('report_date'))
     series_rows(two, 727, '② 나스닥100 선물 · NASDAQ MINI', nq_date.isoformat() if nq_date else None,
                 nq.get('leveraged_net') if nq_verified else None,
-                nq_history.get('monthly_net') if nq_verified else {}, fx, nq_multiplier, '명목')
+                nq_history.get('monthly_net') if nq_verified else {}, fx, nq_multiplier, '명목',
+                nq.get('leveraged_net_wow') if nq_verified else None)
     two.card((34, 1250, 1166, 1548), '#e3ebf4')
     two.text(62, 1273, '확인할 점', 29, INK, True)
     two.wrapped(62, 1322, '10년물과 NQ 각각 공식 같은 거래일의 가격 상승과 OI 감소, 다음 CFTC의 순숏 변화를 함께 확인합니다.', 1060, 23, INK, max_lines=2)
