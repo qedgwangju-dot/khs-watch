@@ -285,6 +285,19 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"shipments","title":"글로벌 AI 서버 출하량·성장률",
                          "basis":"첨부 TrendForce 2026.12 차트 · 과거값 / 추정 / 전망 · 천 대",
                          "rows":shipment,"links":[]})
+    nomura=[]; nomura_section=False
+    for plain,_,kind in rows:
+        if plain is None:
+            nomura_section=False;continue
+        if kind=="title":
+            nomura_section="노무라 범용 D램 평균판매단가·장기계약 상하한 — 12/3" in plain
+        if nomura_section:
+            m=re.fullmatch(r"\s*•\s*범용 D램 ASP (20\d{2})F:\s*([+\-−]\d+)%\s*",plain)
+            if m:nomura.append((m[1]+"F",int(m[2].replace("−","-"))))
+    if [y for y,_ in nomura]==["2026F","2027F","2028F"] and all(-100<=v<=1000 for _,v in nomura):
+        charts.insert(0,{"kind":"nomura_asp","title":"범용 D램 평균판매단가 전망",
+                         "basis":"노무라 12/3 제공 메모 · 전년비(%) · 원본 리서치 미확인",
+                         "rows":nomura,"links":[]})
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -357,7 +370,9 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="shipments":
+        if chart["kind"]=="nomura_asp":
+            add(("nomura_asp",chart),chart["links"],360)
+        elif chart["kind"]=="shipments":
             add(("shipments",chart),chart["links"],610)
         elif chart["kind"]=="nand_share":
             add(("nand_share",chart),chart["links"],306)
@@ -446,6 +461,23 @@ def render_pages(value, out=OUT):
                 step=52 if mode=="summary" else 46
                 for j,line in enumerate(lines):
                     d.text((left+24,y+51+j*step),line,font=f,fill=ink)
+            elif kind=="nomura_asp":
+                chart=block[1];card(h)
+                d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)
+                d.text((left+24,y+63),chart["basis"],font=fonts["small"],fill=muted)
+                lo=min(-30,min(v for _,v in chart["rows"]));hi=max(30,max(v for _,v in chart["rows"]))*1.1
+                x0=left+240;x1=right-150
+                px=lambda v:x0+(x1-x0)*(v-lo)/(hi-lo)
+                for n,(label,v) in enumerate(chart["rows"]):
+                    yy=y+120+n*68
+                    d.text((left+24,yy),label,font=fonts["label"],fill=ink)
+                    d.rounded_rectangle((x0,yy+6,x1,yy+32),radius=6,fill=grid)
+                    zero=px(0);end=px(v);color=blue if v>=0 else amber
+                    d.line((zero,yy,zero,yy+39),fill="#8398AD",width=2)
+                    if v:d.rectangle((min(zero,end),yy+6,max(zero,end),yy+32),fill=color)
+                    d.text((right-22,yy),f"{v:+d}%",font=fonts["label"],fill=color,anchor="ra")
+                d.text((px(0),y+321),"0%",font=fonts["small"],fill=muted,anchor="ma")
+                d.text((x1,y+321),f"{hi:.0f}%",font=fonts["small"],fill=muted,anchor="ra")
             elif kind=="shipments":
                 chart=block[1];card(h)
                 d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)

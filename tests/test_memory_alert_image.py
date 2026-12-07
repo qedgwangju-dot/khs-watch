@@ -198,5 +198,28 @@ class DashboardChartTests(unittest.TestCase):
                     self.assertLessEqual(im.height,m.MAX_HEIGHT)
 
 
+
+    def test_nomura_signed_annual_forecast_chart(self):
+        source=("<b>[노무라 범용 D램 평균판매단가·장기계약 상하한 — 12/3]</b>\n"
+                "• 범용 D램 ASP 2026F: +317%\n• 범용 D램 ASP 2027F: +35%\n• 범용 D램 ASP 2028F: -4%")
+        charts=m.dashboard_charts(source,{})
+        self.assertEqual(charts[0]["kind"],"nomura_asp")
+        self.assertEqual(charts[0]["rows"],[("2026F",317),("2027F",35),("2028F",-4)])
+        self.assertIn("원본 리서치 미확인",charts[0]["basis"])
+        self.assertEqual(m.dashboard_charts(source.replace("• 범용 D램 ASP 2027F: +35%",""),{}),[])
+        try:
+            from PIL import Image
+            m._fonts()
+        except (ImportError,FileNotFoundError):
+            self.skipTest("optional renderer dependency unavailable")
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+
+
 if __name__=="__main__":
     unittest.main()

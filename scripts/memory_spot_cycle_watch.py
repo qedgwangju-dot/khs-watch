@@ -442,6 +442,8 @@ QUERIES = [
     ("ko", 'HBM 2027 Blended ASP 121 8단 Gb당 10 20 트렌드포스'),
     ("ko", 'Bernstein DRAM NAND 3분기 20% 4분기 한 자릿수 공급부족 2027 2028 정상화 LTA'),
     ("ko", 'Bernstein 메모리 2028 정상화 2027 공급부족 장기계약 LTA 가격 상한'),
+    ("ko", '(노무라 OR D램 OR 메모리) (장기공급계약 OR LTA) (가격 상한 OR 가격 하한 OR 최소 구매 OR 평균판매단가)'),
+    ("en", '(Nomura OR DRAM OR memory) ("price ceiling" OR "price floor" OR "price cap") (LTA OR "long-term agreement" OR ASP OR shipments)'),
     ("ko", 'Goldman Sachs 메모리 4분기 ASP 전망 상향 eSSD 채택 삼성전자 SK하이닉스'),
     ("ko", '골드만삭스 메모리 DRAM NAND 기업용 SSD 4분기 평균판매단가 전망 삼성전자 SK하이닉스'),
     ("ko", 'Goldman Sachs DRAM NAND 공급부족 2026 2027 2028 5.0 5.9 3.9 4.4 4.6 3.0'),
@@ -4440,7 +4442,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -8003,6 +8005,144 @@ def _stage_dec4_memory_demand(source_errors: list[str], now: dt.datetime|None=No
     return True
 
 
+
+# Dated Dec 3 Nomura price-cycle note; not the Nov 27 AI-server note.
+NOMURA_DEC3_KEY = "nomura_dram_lta_20261203"
+NOMURA_DEC3_ID = "nomura-20261203-conventional-dram-asp-lta-v1"
+NOMURA_DEC3_HEADER = "<b>[노무라 범용 D램 평균판매단가·장기계약 상하한 — 12/3]</b>"
+NOMURA_DEC3_CORE_URLS = (
+    "https://coinness.com/en/stock-news/186814",
+    "https://api.unhidea.com/en/articles/research-8e143eb9df8849d680899ed16a9c8a68-en",
+    "https://www.yeouidonews.com/go/956175",
+)
+NOMURA_DEC3_NUMERIC_URLS = (
+    "https://theddari.com/trends/telegram/2559933064/4328",
+    "https://theddari.com/ja/trends/telegram/2559933064/4328",
+    "https://dhsignals.com/briefing?bd=2026-12-06",
+)
+NOMURA_DEC3_TF = "https://www.trendforce.com/presscenter/news/20261201-13333.html"
+NOMURA_DEC3_SERVER = "https://www.trendforce.com/research/download/RP261202YC"
+NOMURA_DEC3_FORECAST = ((2026,317),(2027,35),(2028,-4))
+
+
+def _nomura_dec3_family(item: dict) -> bool:
+    title=_clean(str(item.get("title") or "")).casefold()
+    if re.search(r"정정|철회|재하향|추가\s*(?:상향|하향)|correction|further\s+revis|newly\s+signed|撤回|再下修",title):
+        return False
+    for link in (item.get("link"),item.get("direct_link")):
+        u=urllib.parse.urlparse(str(link or ""))
+        if any(u.hostname==v.hostname and u.path.rstrip("/")==v.path.rstrip("/")
+               for v in map(urllib.parse.urlparse,NOMURA_DEC3_CORE_URLS+NOMURA_DEC3_NUMERIC_URLS[:2])):
+            return True
+    day=str(item.get("published_kst") or item.get("published_at_kst") or "")[:10]
+    if not "2026-12-03"<=day<="2026-12-10":
+        return False
+    s=_clean(title+" "+str(item.get("description") or "")).casefold()
+    return bool(re.search(r"nomura|노무라|野村",s)
+        and re.search(r"(?:범용|conventional|standard|traditional).{0,18}(?:d램|dram|디램)",s)
+        and re.search(r"lta|long.term (?:contract|agreement)|장기\s*(?:공급\s*)?계약",s)
+        and re.search(r"상한|ceiling|price cap",s)
+        and re.search(r"317\s*%|2027.{0,30}(?:상반기|first half)|안정|stabili",s))
+
+
+def _nomura_dec3_core_verified(body: str) -> bool:
+    s=_clean(body).casefold().replace("％","%")
+    dated=bool(re.search(r"2026[./-]\s*12[./-]\s*0?[3-7]|december\s+0?[3-7],?\s+2026|12월\s*0?[3-7]일|12/3",s))
+    en=(bool(re.search(r"(?:conventional|standard|traditional)\s+dram",s))
+        and bool(re.search(r"first half of 2027|2027.{0,30}first half",s))
+        and bool(re.search(r"stabili[sz]|level off|flatten",s))
+        and bool(re.search(r"ceiling|price cap",s))
+        and bool(re.search(r"long.term (?:contract|agreement)|\blta\b",s)))
+    ko=(bool(re.search(r"범용\s*(?:d램|dram|디램)",s)) and "2027" in s and "상반기" in s
+        and "안정" in s and "상한" in s and bool(re.search(r"장기\s*(?:공급\s*)?계약|\blta\b",s)))
+    return bool(re.search(r"nomura|노무라",s)) and dated and (en or ko)
+
+
+def _nomura_dec3_numeric_verified(body: str) -> bool:
+    s=_clean(body).casefold().replace("％","%").replace("−","-")
+    return bool(re.search(r"노무라|nomura",s)
+        and re.search(r"범용\s*(?:d램|dram|디램)|(?:conventional|standard)\s+dram",s)
+        and re.search(r"12/3|2026[./-]\s*12[./-]\s*0?3|12월\s*3일",s)
+        and re.search(r"(?:asp|평균판매단가).{0,100}(?:26f|2026f?|2026년)\s*[:=]?\s*\+?317\s*%[^%]{0,35}(?:27f|2027f?|2027년)\s*[:=]?\s*\+?35\s*%[^%]{0,35}(?:28f|2028f?|2028년)\s*[:=]?\s*-\s*4\s*%",s))
+
+
+def _nomura_dec3_tf_verified(body: str) -> bool:
+    s=_clean(body).casefold().replace("％","%")
+    return all(k in s for k in ("trendforce","procurement volumes","price ceilings","nearly half","conventional dram")) and bool(re.search(r"10\s*[~–—-]\s*15\s*%",s))
+
+
+def _nomura_dec3_alert(core,numeric,tf,server):
+    lines=[NOMURA_DEC3_HEADER,
+           "기준일: 2026-12-03 노무라 모델 · 공개 재전달 12/5~12/7",
+           "한눈에: <b>범용 D램 가격 2027년 상반기 완만한 상승 → 장기계약 상한 근접 → 하반기 안정 전망</b>",
+           "<b>① 연간 평균판매단가 전망(전년 대비)</b>"]
+    lines.extend(f"• 범용 D램 ASP {y}F: {v:+d}%" for y,v in NOMURA_DEC3_FORECAST)
+    lines += [
+        "• 수치 근거: "+("동일 리서치 재전달 본문 확인; 원본 표·독립 수치 검증 전." if numeric else "제공 메모 기준·원본 및 수치 재전달 본문 검증 보류."),
+        "• 2027년 상승률 -282%p, 2028년 -39%p. 가격 수준 2025년=100 가정 시 417 → 562.95 → 540.43(자체 복리 계산, 실제 시세 아님).",
+        "<b>② 계약 상한·하한 및 적용 물량</b>",
+        "• 상한은 계약 적용 물량의 추가 인상폭을 제한. 비계약 추가 주문과 제품 구성 변화는 별도.",
+        "• 하한은 하락기 보호 단가·적용 출하량·최소구매 의무·위약금·재협상·보증 조건을 확인해야 함. 계약 체결만으로 가격·마진 보장 확정 금지.",
+        "• 실제 상한 도달, 하한 단가, 보호 물량 및 회사 전체 이익률 미확인."]
+    if tf:
+        lines.append("• 12/1 TrendForce 공식 공개자료: 구매량 약 절반에 LTA 가격 상한 적용, 4Q26 범용 D램 계약가 +10~15% 전분기비 전망. 노무라 전년비 수치와 직접 비교하지 않음.")
+    if server:
+        lines.append("• 12/2 TrendForce 서버 D램 공개 요약: 다년 장기계약 2030년까지, 상·하한 및 고객 재고 증가, 2027년 상반기 인상폭 축소·하반기 안정 전망.")
+    lines += ["<b>③ 실제 조기경보</b>",
+              "• 범용 D램·HBM 평균판매단가, 제품별 현물/계약가, 계약/비계약 출하 비중, 가격 상한 변경·하한·최소구매·취소조건, 고객/공급사 재고·비트 출하를 분리.",
+              "• 상승률 둔화≠가격 하락. 계약가격 하락·출하 감소·재고 증가 동반 여부를 확인.",
+              "• 노무라 원본 리서치 미열람. 인용 본문·제공 메모·실제 시세를 구분.",
+              f'• <a href="{html.escape(core,quote=True)}">노무라 전망 인용 본문</a>']
+    for u,label in ((numeric,"연간 수치 재전달"),(tf,"TrendForce 12/1 공식 발표"),(server,"TrendForce 12/2 서버 D램 요약")):
+        if u:lines.append(f'• <a href="{html.escape(u,quote=True)}">{label}</a>')
+    return "\n".join(lines)+"\n"
+
+
+def _stage_nomura_dec3(source_errors: list[str],now: dt.datetime|None=None,read=None) -> bool:
+    now=now or dt.datetime.now(KST)
+    if not dt.date(2026,12,3)<=now.date()<=dt.date(2027,1,3):
+        return False
+    previous=load_state()
+    old=dict(previous.get(NOMURA_DEC3_KEY) or {})
+    if old.get("event_id")==NOMURA_DEC3_ID:return False
+    read=read or _kb_dec1_read
+    core,_,notes=_dec4_read_first(NOMURA_DEC3_CORE_URLS,_nomura_dec3_core_verified,read)
+    if not core:
+        msg="노무라 12/3 원천 검증 보류(새 발표 없음 아님): "+repr(notes)[:1200]
+        print("nomura_dec3_source_held="+msg)
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- "+msg+"\n")
+        return False
+    numeric,_,n=_dec4_read_first(NOMURA_DEC3_NUMERIC_URLS,_nomura_dec3_numeric_verified,read);notes+=n
+    tf,_,n=_dec4_read_first((NOMURA_DEC3_TF,),_nomura_dec3_tf_verified,read);notes+=n
+    server,_,n=_dec4_read_first((NOMURA_DEC3_SERVER,),lambda b:all(k in _clean(b).casefold() for k in ("2030","price ceilings and floors","2h27","inventories","flatten")),read);notes+=n
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[NOMURA_DEC3_KEY]={**old,"event_id":NOMURA_DEC3_ID,"report_date":"2026-12-03",
+        "core_source_url":core,"source_grade":"attributed_body_not_original_nomura",
+        "annual_asp_yoy_forecast_pct":{str(y):v for y,v in NOMURA_DEC3_FORECAST},
+        "annual_numeric_source_url":numeric or None,
+        "annual_numeric_grade":"same_report_relay_not_independent_original" if numeric else "user_memo_independent_verification_pending",
+        "price_stabilization_forecast":"2027H2","price_ceiling_reached_confirmed":False,
+        "actual_price_ceiling":None,"actual_price_floor":None,"protected_shipment_share_pct":None,
+        "trendforce_context_url":tf or None,"trendforce_server_context_url":server or None,
+        "trendforce_4q26_conventional_contract_qoq_pct":[10,15] if tf else None,
+        "trendforce_procurement_ceiling_share_approx_pct":50 if tf else None,
+        "tracking_axes":["conventional_dram_asp","lta_ceiling","lta_floor","covered_shipment_share","minimum_purchase","cancellation_and_repricing","spot_contract_spread","inventory","bit_shipments"],
+        "scope":"analyst_forecast_not_observed_prices_or_disclosed_contract_terms"}
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Nomura attributed forecast only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text((prior+"\n<<<TELEGRAM_MESSAGE_BREAK>>>\n" if prior else "")+_nomura_dec3_alert(core,numeric,tf,server),encoding="utf-8")
+    if notes:
+        print("nomura_dec3_supplement_held="+repr(notes)[:1200])
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- 노무라 부가 원천 검증 보류: "+repr(notes)[:1200]+"\n")
+    print("nomura_dec3_pending_delivery=true")
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
@@ -8011,7 +8151,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item)]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -8049,6 +8189,10 @@ def main() -> int:
                                          or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
                                          or cpu_followup or gpu_rental_followup or kb_followup or gs_followup)
                    else _stage_dec4_memory_demand(errors))
+    nomura_dec3_followup=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                        or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup)
+                        else _stage_nomura_dec3(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -8113,7 +8257,7 @@ def main() -> int:
         new_gs = dict(staged_doc.get(GS_FEEDBACK_STATE_KEY) or {})
         if old_gs.get("event_id") != new_gs.get("event_id"):
             required.append(GS_FEEDBACK_HEADER)
-        for key,header in ((TF_SERVER_DEC4_KEY,TF_SERVER_DEC4_HEADER),(SNDK_DEC2_KEY,SNDK_DEC2_HEADER)):
+        for key,header in ((TF_SERVER_DEC4_KEY,TF_SERVER_DEC4_HEADER),(SNDK_DEC2_KEY,SNDK_DEC2_HEADER),(NOMURA_DEC3_KEY,NOMURA_DEC3_HEADER)):
             old_event=dict(load_state().get(key) or {})
             new_event=dict(staged_doc.get(key) or {})
             if (old_event.get("event_id"),old_event.get("contract_evidence_id")) != (new_event.get("event_id"),new_event.get("contract_evidence_id")):
@@ -8125,6 +8269,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if nomura_dec3_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"nomura_dec3_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if dec4_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"dec4_memory_demand_only_alert=true incomplete_rss_sources={len(errors)}")

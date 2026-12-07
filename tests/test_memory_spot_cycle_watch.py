@@ -2606,6 +2606,55 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                     self.assertFalse(w._stage_dec4_memory_demand([],now,lambda u: self.fail("duplicate source fetch")))
 
 
+
+    def test_nomura_dec3_scope_and_exact_annual_numbers(self):
+        core="December 06, 2026 Nomura expects standard DRAM prices to rise moderately in the first half of 2027 before stabilizing near the ceiling for long-term contract prices."
+        numeric="2026.12.05 범용 D램 LTA 가격 상한 노무라(12/3) 범용 D램 ASP(YoY) 전망: 26F 317% → 27F 35% → 28F -4%"
+        self.assertTrue(w._nomura_dec3_core_verified(core))
+        self.assertFalse(w._nomura_dec3_core_verified(core.replace("2026","2025")))
+        self.assertFalse(w._nomura_dec3_core_verified("Nomura DRAM price ceiling"))
+        self.assertTrue(w._nomura_dec3_numeric_verified(numeric))
+        self.assertFalse(w._nomura_dec3_numeric_verified(numeric.replace("28F -4%","28F +4%")))
+        self.assertFalse(w._nomura_dec3_numeric_verified(numeric.replace("317%","31.7%")))
+        row={"title":"노무라 범용 D램 LTA 상한 2027 상반기 이후 안정","published_kst":"2026-12-07"}
+        self.assertTrue(w._nomura_dec3_family(row))
+        self.assertFalse(w._nomura_dec3_family(dict(row,title=row["title"]+" 정정")))
+        self.assertFalse(w._nomura_dec3_family(dict(row,published_kst="2026-12-20")))
+        report=w._nomura_dec3_alert(w.NOMURA_DEC3_CORE_URLS[0],"","","")
+        for v in ("2026F: +317%","2027F: +35%","2028F: -4%","-282%p","-39%p","제공 메모 기준","실제 시세 아님"):
+            self.assertIn(v,report)
+
+    def test_nomura_dec3_ack_and_source_hold(self):
+        import datetime as dt
+        import json
+        now=dt.datetime(2026,12,7,23,tzinfo=w.KST)
+        previous={"seen":{"old":{"title":"keep"}},"delivery_receipt":{"status":"confirmed","recipient_verified":True,"message_ids":[123]},w.NOMURA_NOV27_STATE_KEY:{"event_id":"old"}}
+        def read(url):
+            if url==w.NOMURA_DEC3_CORE_URLS[0]:
+                return "December 06, 2026 Nomura expects standard DRAM prices to rise moderately in the first half of 2027 before stabilizing near the ceiling for long-term contract prices."
+            raise TimeoutError()
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=previous), \
+                 patch.object(w,"PENDING_PATH",root/"pending.json"), \
+                 patch.object(w,"ALERT_PATH",root/"alert.txt"), \
+                 patch.object(w,"STATUS_PATH",root/"status.md"):
+                self.assertFalse(w._stage_nomura_dec3(["rss"],now,lambda u:"Access denied"))
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertTrue(w._stage_nomura_dec3(["rss"],now,read))
+                staged=json.loads(w.PENDING_PATH.read_text())
+                for k,v in previous.items():self.assertEqual(staged[k],v)
+                self.assertNotIn(w.NOMURA_DEC3_KEY,previous)
+                entry=staged[w.NOMURA_DEC3_KEY]
+                self.assertEqual(entry["annual_asp_yoy_forecast_pct"],{"2026":317,"2027":35,"2028":-4})
+                self.assertEqual(entry["annual_numeric_grade"],"user_memo_independent_verification_pending")
+                self.assertIsNone(entry["actual_price_floor"])
+                self.assertFalse(entry["price_ceiling_reached_confirmed"])
+                self.assertIn(w.NOMURA_DEC3_HEADER,w.ALERT_PATH.read_text())
+                with patch.object(w,"load_state",return_value=staged):
+                    self.assertFalse(w._stage_nomura_dec3([],now,lambda u:self.fail("duplicate fetch")))
+
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2621,6 +2670,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_kb_dec1", return_value=False), \
              patch.object(w, "_stage_gs_feedback", return_value=False), \
              patch.object(w, "_stage_dec4_memory_demand", return_value=False), \
+             patch.object(w, "_stage_nomura_dec3", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
