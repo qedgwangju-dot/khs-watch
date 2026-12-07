@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-07T13:21:37+09:00",
+  "last_checked_kst": "2026-12-07T17:36:48+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-07T13:21:37+09:00",
+    "checked_kst": "2026-12-07T17:36:48+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -216,13 +216,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26783.0,
-        "previous_close": 27563.25,
-        "pct_change": -2.8307619747308443,
+        "price": 26825.0,
+        "previous_close": 27415.0,
+        "pct_change": -2.152106511034102,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120623: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120623: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120703: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120703: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
