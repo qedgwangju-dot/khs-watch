@@ -298,6 +298,20 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"nomura_asp","title":"범용 D램 평균판매단가 전망",
                          "basis":"노무라 12/3 제공 메모 · 전년비(%) · 원본 리서치 미확인",
                          "rows":nomura,"links":[]})
+    radar=[]; radar_section=False
+    for plain,_,kind in rows:
+        if plain is None:
+            radar_section=False;continue
+        if kind=="title":
+            radar_section="TrendForce 주간 AI 부품 수급·납기 변화" in plain
+        if radar_section:
+            m=re.fullmatch(r"\s*•\s*(GPU|CPU|DRAM|eSSD|HDD|ABF|MLCC):\s*(\d+)(?:~(\d+))?주\s*→\s*(\d+)(?:~(\d+))?주\s*/\s*(균형|부족|완화|심각한 부족)\s*",plain)
+            if m:
+                radar.append((m[1],int(m[2]),int(m[3] or m[2]),int(m[4]),int(m[5] or m[4]),m[6]))
+    if [x[0] for x in radar]==["GPU","CPU","DRAM","eSSD","HDD","ABF","MLCC"] and all(0<a<=b<=150 and 0<c<=d<=150 for _,a,b,c,d,_ in radar):
+        charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
+                         "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
+                         "rows":radar,"links":[]})
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -370,7 +384,9 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="nomura_asp":
+        if chart["kind"]=="radar_weeks":
+            add(("radar_weeks",chart),chart["links"],795)
+        elif chart["kind"]=="nomura_asp":
             add(("nomura_asp",chart),chart["links"],360)
         elif chart["kind"]=="shipments":
             add(("shipments",chart),chart["links"],610)
@@ -461,6 +477,22 @@ def render_pages(value, out=OUT):
                 step=52 if mode=="summary" else 46
                 for j,line in enumerate(lines):
                     d.text((left+24,y+51+j*step),line,font=f,fill=ink)
+            elif kind=="radar_weeks":
+                chart=block[1];card(h)
+                d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)
+                d.text((left+24,y+63),chart["basis"],font=fonts["small"],fill=muted)
+                x0=left+245;x1=right-190;mx=max(60,max(max(b,e) for _,a,b,c,e,s in chart["rows"]))
+                for n,(label,a,b,c,e,status) in enumerate(chart["rows"]):
+                    yy=y+117+n*89
+                    d.text((left+24,yy),label,font=fonts["label"],fill=navy)
+                    d.text((left+24,yy+35),status,font=fonts["small"],fill=amber if status=="심각한 부족" else muted)
+                    for j,(lo,hi,color) in enumerate(((a,b,"#9CA9B8"),(c,e,amber if status=="심각한 부족" else blue))):
+                        z=yy+j*32
+                        d.rounded_rectangle((x0,z+4,x1,z+21),radius=5,fill=grid)
+                        d.rounded_rectangle((x0,z+4,x0+(x1-x0)*hi/mx,z+21),radius=5,fill=color)
+                        val=str(lo) if lo==hi else f"{lo}~{hi}"
+                        d.text((right-24,z),val+"주",font=fonts["chart"],fill=color,anchor="ra")
+                d.text((x0,y+749),"전주: 회색 · 금주: 파랑/갈색",font=fonts["small"],fill=muted)
             elif kind=="nomura_asp":
                 chart=block[1];card(h)
                 d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)

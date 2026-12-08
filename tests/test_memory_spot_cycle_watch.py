@@ -2655,6 +2655,61 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
                     self.assertFalse(w._stage_nomura_dec3([],now,lambda u:self.fail("duplicate fetch")))
 
 
+
+    def test_weekly_radar_013_evidence_and_pending(self):
+        import datetime as dt
+        import json
+        core=("Weekly Radar 013 Dec 07, 2026 lead times shortening across four of the seven components. "
+              "GPU returns to Balanced, tightness eases for DRAM and eSSD, and CPU supply remains tight despite shorter lead times. "
+              "Severe shortages persist in HDD, ABF, and MLCC. Export controls and supply allocation. Trainium3SR SRAM MediaTek Broadcom TPU.")
+        numeric=("메리츠증권 전기전자/IT부품 양승수 GPU의 리드타임은 기존 30~45주에서 30~40주로 단축, Tightening에서 Balanced. "
+                 "CPU 역시 기존 25~30주에서 25주. DRAM과 eSSD의 리드타임은 각각 18주에서 16주, 16주에서 12주로 단축. "
+                 "Very Tight에서 Tight, Tight에서 Easing. ABF 기판(48~56주), HDD(50주), MLCC(40주).")
+        self.assertTrue(w._radar_013_verified(core))
+        self.assertFalse(w._radar_013_verified(core.replace("four of the seven","three of the seven")))
+        self.assertTrue(w._radar_numeric_verified(numeric))
+        self.assertFalse(w._radar_numeric_verified(numeric.replace("18주에서 16주","18주에서 19주")))
+        self.assertFalse(w._radar_numeric_verified("GPU 30~40주 DRAM 16주"))
+        self.assertTrue(w._radar_family({"link":w.RADAR_CONFLICT}))
+        self.assertFalse(w._radar_family({"title":"TrendForce Weekly Radar 014 new lead time revision","published_kst":"2026-12-14"}))
+        prev={"seen":{"old":{"title":"keep"}},"delivery_receipt":{"status":"confirmed","message_ids":[4]}}
+        now=dt.datetime(2026,12,8,11,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as td:
+            p=pathlib.Path(td)
+            with patch.object(w,"load_state",return_value=prev),patch.object(w,"PENDING_PATH",p/"pending"),patch.object(w,"ALERT_PATH",p/"alert"),patch.object(w,"STATUS_PATH",p/"status"):
+                self.assertFalse(w._stage_weekly_radar(["RSS"],now,lambda u:"Access denied"))
+                self.assertFalse(w.PENDING_PATH.exists())
+                def read(u):
+                    if u==w.RADAR_013:return core
+                    if u==w.RADAR_ARCHIVE:return "Weekly Radar 013"
+                    if u==w.RADAR_NUMERIC[0]:return numeric
+                    if u==w.RADAR_CONFLICT:return "TrendForce DRAM lead times improved to 19 weeks. eSSD lead times are at 16 weeks. CPUs holding at 25 to 30 weeks."
+                    raise TimeoutError()
+                self.assertTrue(w._stage_weekly_radar(["RSS"],now,read))
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(pending["seen"],prev["seen"])
+                self.assertEqual(pending["delivery_receipt"],prev["delivery_receipt"])
+                self.assertNotIn(w.RADAR_KEY,prev)
+                record=pending[w.RADAR_KEY]["events"]["013"]
+                self.assertEqual(len(record["rows"]),7)
+                self.assertTrue(record["numeric_conflict_verified"])
+                report=w.ALERT_PATH.read_text()
+                for token in ("DRAM: 18주 → 16주","eSSD: 16주 → 12주","19주","25~30주","유료 원표","SRAM","MediaTek"):
+                    self.assertIn(token,report)
+                with patch.object(w,"load_state",return_value=pending):
+                    self.assertFalse(w._stage_weekly_radar([],now,read))
+
+    def test_weekly_radar_future_issue_has_date_and_explicit_change(self):
+        body=("Weekly Radar 014 Dec 14, 2026 This Week in 30 Seconds "
+              "GPU returns to Balanced, while DRAM lead times shorten further. "
+              "Paid subscribers get the table.")
+        got=w._radar_public_issue(body,14)
+        self.assertEqual(got["date"],"2026-12-14")
+        self.assertFalse(got["unchanged"])
+        self.assertIsNone(w._radar_public_issue(body,15))
+        self.assertIsNone(w._radar_public_issue("Weekly Radar 014 Access denied",14))
+
+
     def test_main_runs_currency_guard_after_output_generation(self):
         with patch.object(w, "collect", return_value=([], [])), \
              patch.object(w, "write_outputs"), \
@@ -2671,6 +2726,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_gs_feedback", return_value=False), \
              patch.object(w, "_stage_dec4_memory_demand", return_value=False), \
              patch.object(w, "_stage_nomura_dec3", return_value=False), \
+             patch.object(w, "_stage_weekly_radar", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)

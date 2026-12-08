@@ -221,5 +221,30 @@ class DashboardChartTests(unittest.TestCase):
                     self.assertLessEqual(im.height,m.MAX_HEIGHT)
 
 
+
+    def test_weekly_radar_all_seven_comparison(self):
+        source=("<b>[TrendForce 주간 AI 부품 수급·납기 변화]</b>\n"
+                "• GPU: 30~45주 → 30~40주 / 균형\n• CPU: 25~30주 → 25주 / 부족\n"
+                "• DRAM: 18주 → 16주 / 부족\n• eSSD: 16주 → 12주 / 완화\n"
+                "• HDD: 50주 → 50주 / 심각한 부족\n• ABF: 48~56주 → 48~56주 / 심각한 부족\n"
+                "• MLCC: 40주 → 40주 / 심각한 부족")
+        charts=m.dashboard_charts(source,{})
+        self.assertEqual(charts[0]["kind"],"radar_weeks")
+        self.assertEqual(len(charts[0]["rows"]),7)
+        self.assertEqual(charts[0]["rows"][2],("DRAM",18,18,16,16,"부족"))
+        self.assertIn("유료 원표 미확인",charts[0]["basis"])
+        self.assertNotIn("radar_weeks",[x["kind"] for x in m.dashboard_charts(source.replace("• MLCC: 40주 → 40주 / 심각한 부족",""),{})])
+        try:
+            from PIL import Image
+            m._fonts()
+        except (ImportError,FileNotFoundError):
+            self.skipTest("optional renderer dependency unavailable")
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            for p in pages:
+                with Image.open(p["path"]) as im:self.assertLessEqual(im.height,m.MAX_HEIGHT)
+
+
 if __name__=="__main__":
     unittest.main()

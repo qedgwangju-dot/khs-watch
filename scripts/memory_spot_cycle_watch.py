@@ -506,6 +506,7 @@ QUERIES = [
     ("en", '(TrendForce "AI server" (shipments OR capex OR kitting) OR Sandisk NAND ("spot market" OR "data center" OR NBM))'),
     ("ko", '(트렌드포스 AI 서버 (출하량 OR 설비투자 OR 부품 부족) OR 샌디스크 NAND (현물 OR 데이터센터 OR 장기계약))'),
     ("ko", '(메모리 OR DRAM OR HBM OR 반도체) (수출물량지수 OR 수출물가지수 OR 수출중량 OR 비트출하량)'),
+    ("en", '(TrendForce OR "Weekly Radar") ("lead times" OR "supply allocation" OR SRAM OR Trainium3SR) (GPU OR DRAM OR eSSD OR CPU OR ABF OR MLCC)'),
     ("en", '(Korea OR Taiwan) (memory OR DRAM OR HBM OR semiconductors) ("export volume" OR "export price" OR "bit shipments" OR "unit value")'),
     ("ko", '(서버 CPU OR 서버용 CPU OR EPYC) (메모리 OR DDR5 OR LPDDR OR SOCAMM OR ABF OR 에이전트 AI) (출하 OR 전망 OR 양산 OR 공급부족)'),
     ("en", '("server CPU" OR "server processor" OR EPYC) (memory OR DDR5 OR LPDDR OR SOCAMM OR ABF OR "agentic AI") (shipments OR forecast OR production OR shortage OR allocation)'),
@@ -4442,7 +4443,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -8143,6 +8144,237 @@ def _stage_nomura_dec3(source_errors: list[str],now: dt.datetime|None=None,read=
     return True
 
 
+
+# Weekly Radar: source-specific lead-time evidence, NOT shipment or price data.
+# Public summary and paid/reproduced week counts must never be conflated.
+RADAR_KEY = "trendforce_weekly_supply_radar"
+RADAR_HEADER = "<b>[TrendForce 주간 AI 부품 수급·납기 변화]</b>"
+RADAR_ARCHIVE = "https://insights.trendforce.com/archive"
+RADAR_013 = "https://insights.trendforce.com/p/weekly-radar-013"
+RADAR_RELAY = "https://thelens.co.kr/article/20261208-4358/"
+RADAR_NUMERIC = ("https://wepoll.kr/g2/bbs/board.php?bo_table=stock&wr_id=2148533",
+                 "https://telemetr.io/ch/channels/1104504651-meritz_tech/posts")
+RADAR_CONFLICT = "https://cryptobriefing.com/trendforce-supply-radar-gpu-dram-cpu/"
+RADAR_AWS = "https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip"
+RADAR_SRAM = "https://www.trendforce.com/news/2026/12/08/insights-aws-nvidia-bet-on-sram-based-decoding-could-2028-ease-its-cost-and-capacity-bottlenecks/"
+RADAR_AVGO = "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026"
+# Data from the attributed Meritz reproduction ONLY, not the publisher's paid table.
+RADAR_013_ROWS = (
+    ("GPU",(30,45),(30,40),(30,40),"균형"),
+    ("CPU",(25,30),(25,25),(16,20),"부족"),
+    ("DRAM",(18,18),(16,16),(8,8),"부족"),
+    ("eSSD",(16,16),(12,12),(8,8),"완화"),
+    ("HDD",(50,50),(50,50),(16,16),"심각한 부족"),
+    ("ABF",(48,56),(48,56),(12,12),"심각한 부족"),
+    ("MLCC",(40,40),(40,40),(12,12),"심각한 부족"),
+)
+
+
+def _radar_family(item: dict) -> bool:
+    title=_clean(str(item.get("title") or "")).casefold()
+    if re.search(r"정정|철회|correction|retract",title):
+        return False
+    for link in (item.get("link"),item.get("direct_link")):
+        u=urllib.parse.urlparse(str(link or ""))
+        if u.hostname=="insights.trendforce.com" and u.path.rstrip("/")=="/p/weekly-radar-013":
+            return True
+        if any(u.hostname==v.hostname and u.path.rstrip("/")==v.path.rstrip("/") and u.query==v.query
+               for v in map(urllib.parse.urlparse,(RADAR_RELAY,RADAR_CONFLICT)+RADAR_NUMERIC[:1])):
+            return True
+    day=str(item.get("published_kst") or item.get("published_at_kst") or "")[:10]
+    if not "2026-12-07"<=day<="2026-12-13":
+        return False
+    return bool(re.search(r"trendforce|트렌드포스",title) and
+                (re.search(r"(?:weekly|supply)\s+radar.*(?:shorten|shorter|ease)|weekly radar 013",title)
+                 or re.search(r"gpu.{0,35}수급.{0,20}균형.{0,30}(?:d램|dram|ssd)",title)))
+
+
+def _radar_013_verified(body: str) -> bool:
+    s=_clean(body).casefold().replace("’","'")
+    en=(bool(re.search(r"dec(?:ember)?\s+0?7,?\s+2026|2026-12-07",s))
+        and bool(re.search(r"four of the seven|four of seven|four of the 7|4 of 7",s))
+        and "gpu" in s and "balanced" in s and "dram" in s and "essd" in s
+        and "cpu" in s and bool(re.search(r"cpu.{0,60}tight|cpu supply remains tight",s))
+        and all(x in s for x in ("hdd","abf","mlcc","severe","export control","allocation","trainium3sr","sram","mediatek","broadcom","tpu")))
+    ko=(bool(re.search(r"2026[./-]12[./-]0?8|12월\s*7일|7일\s*\(현지시간\)",s))
+        and "트렌드포스" in s and bool(re.search(r"7개.{0,120}4개|7종.{0,120}4종",s))
+        and all(x in s for x in ("gpu","균형","d램","essd","cpu","hdd","abf","mlcc","수출통제"))
+        and bool(re.search(r"재배분|재배치|배분",s)))
+    return en or ko
+
+
+def _radar_numeric_verified(body: str) -> bool:
+    # Require the full attributed weekly comparison in one source body,
+    # not independent scattered numbers or the old weekly table.
+    s=_clean(body).casefold().replace("∼","~").replace("～","~").replace("–","~").replace("—","~")
+    return (bool(re.search(r"메리츠증권.{0,45}양승수",s))
+        and bool(re.search(r"gpu.{0,55}30\s*~\s*45주.{0,25}30\s*~\s*40주",s))
+        and bool(re.search(r"cpu.{0,55}25\s*~\s*30주.{0,20}25주",s))
+        and bool(re.search(r"dram.{0,35}essd.{0,65}18주에서\s*16주.{0,25}16주에서\s*12주",s))
+        and bool(re.search(r"abf.{0,30}48\s*~\s*56주.{0,25}hdd.{0,20}50주.{0,25}mlcc.{0,20}40주",s))
+        and all(x in s for x in ("tightening","balanced","very tight","easing")))
+
+
+def _radar_013_conflict(body: str) -> bool:
+    s=_clean(body).casefold()
+    return ("trendforce" in s and bool(re.search(r"dram lead times.{0,65}19 weeks",s))
+            and bool(re.search(r"essd lead times.{0,30}16 weeks",s))
+            and bool(re.search(r"cpus.{0,50}25 to 30 weeks",s)))
+
+
+def _radar_weekstr(pair):
+    return str(pair[0]) if pair[0]==pair[1] else f"{pair[0]}~{pair[1]}"
+
+
+def _radar_013_alert(core,numeric,conflict,aws,sram,avgo,detail_only=False):
+    lines=[RADAR_HEADER,"기준일: 2026-12-07 · Weekly Radar 013",
+           "한눈에: <b>7개 중 4개 납기 단축 · GPU 균형 · DRAM/eSSD 완화 · CPU 부족 지속</b>",
+           "• 11/30 012호 전체 납기·상태 유지 → 12/7 013호 4개 단축. 013호 일반 기사 처리 이력이 있어 이번에는 누락 세부 및 출처 비교 보강.",
+           "<b>① 7개 부품 납기·수급</b>"]
+    if numeric:
+        lines.append("• 주 단위: 전주 → 금주 / 금주 수급. 메리츠증권 코멘트 재전달 본문 기준, 트렌드포스 유료 원표 미열람.")
+        for name,old,new,normal,status in RADAR_013_ROWS:
+            lines.append(f"• {name}: {_radar_weekstr(old)}주 → {_radar_weekstr(new)}주 / {status}")
+        lines.append("• DRAM -2주(-11.1%), eSSD -4주(-25%); GPU·CPU는 범위 상한 -5주. 정상 수준과 비교해 DRAM 2배, eSSD 1.5배, HDD 약 3.13배, ABF 4~4.67배, MLCC 약 3.33배(이전 공개 기준 활용한 참고 계산).")
+    else:
+        lines.extend(["• GPU 균형, DRAM·eSSD 공급난 완화, CPU 공급 부족 지속; 네 품목 납기 단축.",
+                      "• HDD·ABF·MLCC 심각한 부족 지속. 주 단위 전주/금주 원표 및 정량 재전달 검증 보류; 임의 수치나 그래프 금지."])
+    if conflict:
+        lines.append("• 수치 불일치: Crypto Briefing 12/7은 DRAM 19주·eSSD 16주·CPU 25~30주를 인용. 메리츠의 16주·12주·25주와 충돌. 서로 다른 출처를 같은 실측으로 합치지 않으며 공식 유료 원표 확인 전 확정 금지.")
+    lines += ["<b>② 원인과 수요 판단</b>",
+              "• 미국 수출 통제 강화에 따른 지역별 수요 및 공급 배분 이동이 일부 완화에 기여. 전체 수요 급감·증산·계약 취소·가격 하락 확정 아님.",
+              "• 북미와 중국/동남아 구매·재배정, 실제 주문·계약가격·비트 출하·재고·GPU 임대 거래를 별도로 추적.",
+              "<b>③ SRAM 기반 추론과 맞춤형 AI 칩</b>",
+              "• AWS Trainium3SR: 입력 처리(프리필)는 기존 가속기, 출력 토큰 생성(디코드)은 SRAM(정적 임의접근 메모리) 전용 칩으로 분리. 비용·메모리 용량 제약과 네트워크 전송 부담을 확인. HBM 전체 대체·출하 감소 확정 아님."]
+    if aws:
+        lines.append("• AWS 공식 발표: Ergo 모델 출력 400토큰/초 초과 → 최대 2,200토큰/초(약 5배), 제한적 미리보기 단계; 향후 수개월 용량 추가 계획, 요금 미공개.")
+    if sram:
+        lines.append("• TrendForce 12/8 기술 해설: 공정 미세화·3D 적층 DRAM으로 2028년경 비용/용량 제약 완화 가능성. 실제 상용 용량·HBM 탑재량·가속기 조합·비용은 검증 필요.")
+    lines += ["• MediaTek의 Google TPU 공급망 내 입지 확대는 TrendForce 평가; Broadcom 수주·점유율·매출 손실 확정 아님. AI 매출 전망, 기존 고객 방어, 신규 고객 확대를 추적."]
+    if avgo:
+        lines.append("• Broadcom 공식 일정: 2026-12-09 미국 장 마감 후 FY26 4분기 실적, 컨퍼런스콜 17:00 ET(한국시간 12/10 07:00). 예정이며 실제 결과 아님.")
+    lines += ["<b>④ 확인 수준</b>",
+              "• 공개 요약/보도, 정량 재전달, 기업 공식 기술 발표 및 예정 실적을 구분. 출처 접근 실패는 변화 없음이 아님.",
+              f'• <a href="{html.escape(core,quote=True)}">013호 공개 요약 또는 확인한 보도</a>']
+    for u,label in ((numeric,"메리츠 정량 코멘트 재전달"),(conflict,"수치 불일치 보도"),(aws,"AWS 공식 기술 발표"),(sram,"TrendForce SRAM 기술 해설"),(avgo,"Broadcom 공식 실적 일정")):
+        if u:lines.append(f'• <a href="{html.escape(u,quote=True)}">{label}</a>')
+    return "\n".join(lines)+"\n"
+
+
+def _radar_public_issue(body, issue):
+    # Future releases: only a dated publisher summary with a clear component
+    # change. Unparsed or paywalled observations never become numeric values.
+    s=_clean(body)
+    if not re.search(rf"weekly radar\s+0*{issue}\b",s,re.I):
+        return None
+    date=re.search(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},\s+20\d{2}\b",s)
+    if not date:return None
+    try:
+        d=dt.datetime.strptime(date.group(),"%b %d, %Y").date()
+    except ValueError:
+        try:d=dt.datetime.strptime(date.group(),"%B %d, %Y").date()
+        except ValueError:return None
+    m=re.search(r"This Week in 30 Seconds\s*(.{40,2500}?)(?:Paid subscribers|Subscribe to|Share this post)",s,re.I)
+    if not m:return None
+    summary=m[1].strip()
+    # The first public paragraph concerns the component tracker. Require a
+    # sentence with a named component and an explicit directional change.
+    parts=re.split(r"(?<=[.!?])\s+",summary)
+    signals=[]
+    for sentence in parts[:6]:
+        low=sentence.casefold()
+        if not re.search(r"\b(?:gpu|cpu|dram|essd|hdd|abf|mlcc)s?\b",low):continue
+        if re.search(r"\b(?:returns? to balanced|moves? from|shifts? from|tightness eases|shorten\w*|lengthen\w*|(?:lead times?|shortages?|supply tightness).{0,40}(?:increase[sd]?|decrease[sd]?|eas(?:e[sd]?|ing)|worsen\w*|extend\w*))\b",low) and not re.search(r"\b(?:may|might|could|expected to|forecast to)\b",low):
+            signals.append(sentence)
+    if signals:return {"date":d.isoformat(),"signals":signals,"unchanged":False}
+    if re.search(r"all statuses and lead times (?:hold steady|remain unchanged)|(?:all|no changes in).{0,50}lead times.{0,50}(?:unchanged|steady)",summary,re.I):
+        return {"date":d.isoformat(),"signals":[],"unchanged":True}
+    return None
+
+
+def _stage_weekly_radar(source_errors: list[str],now: dt.datetime|None=None,read=None,translate=None) -> bool:
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,7):return False
+    read=read or _kb_dec1_read
+    translate=translate or _translate_to_ko
+    previous=load_state()
+    old=dict(previous.get(RADAR_KEY) or {})
+    events=dict(old.get("events") or {})
+    notes=[];messages=[];changed=False
+    def first(urls,check):
+        url,body,errors=_dec4_read_first(urls,check,read);notes.extend(errors)
+        return url,body
+    rec=dict(events.get("013") or {})
+    # Retry a missing numeric appendix without sending the same qualitative
+    # alert again. The numeric upgrade has its own delivery evidence ID.
+    if not rec.get("core_id") or not rec.get("numeric_id"):
+        core,_=first((RADAR_013,RADAR_RELAY),_radar_013_verified) if not rec.get("core_id") else (rec["core_source_url"],"")
+        if core:
+            num,_=first(RADAR_NUMERIC,_radar_numeric_verified)
+            if not rec.get("core_id") or num:
+                conflict,_=first((RADAR_CONFLICT,),_radar_013_conflict)
+                aws,_=first((RADAR_AWS,),lambda b:all(x in _clean(b).casefold() for x in ("trainium3sr","sram","2,200","400","limited preview")))
+                sram,_=first((RADAR_SRAM,),lambda b:all(x in _clean(b).casefold() for x in ("trainium3sr","sram","2028","3d-stacked dram","cost","capacity")))
+                avgo,_=first((RADAR_AVGO,),lambda b:all(x in _clean(b).casefold() for x in ("december 9, 2026","financial results","5:00 pm")))
+                rec.update({"core_id":"radar-013-core-v1","date":"2026-12-07","core_source_url":core,
+                    "source_grade":"publisher_public_summary" if core==RADAR_013 else "attributed_press_body",
+                    "numeric_id":"radar-013-meritz-detail-v1" if num else None,"numeric_source_url":num or None,
+                    "numeric_grade":"attributed_meritz_relay_paid_table_unverified" if num else "withheld",
+                    "rows":[[k,list(a),list(b),list(n),s] for k,a,b,n,s in RADAR_013_ROWS] if num else None,
+                    "conflicting_source_url":conflict or None,"numeric_conflict_verified":bool(conflict),
+                    "shorter_components":["GPU","CPU","DRAM","eSSD"],"gpu_status":"balanced",
+                    "severe_components":["HDD","ABF","MLCC"],"actual_cancellation_confirmed":False,
+                    "aws_source_url":aws or None,"sram_source_url":sram or None,"avgo_schedule_url":avgo or None})
+                events["013"]=rec;changed=True
+                messages.append(_radar_013_alert(core,num,conflict,aws,sram,avgo).strip())
+    # Discover next releases in the same existing workflow, not another job.
+    # The archive may be unavailable; no-new-publication is not inferred then.
+    try:
+        archive=read(RADAR_ARCHIVE)
+        issues=sorted({int(x) for x in re.findall(r"weekly radar\s+(\d{3})\b",archive,re.I)},reverse=True)
+        if not issues:raise ValueError("archive_unverified")
+        for issue in [x for x in issues if x>13][:2]:
+            key=f"{issue:03d}"
+            if key in events:continue
+            url="https://insights.trendforce.com/p/weekly-radar-"+key
+            try:
+                info=_radar_public_issue(read(url),issue)
+                if not info or not dt.date(2026,12,7)<=dt.date.fromisoformat(info["date"])<=now.date():
+                    notes.append((url,"public_summary_unparsed"));continue
+                if info["unchanged"]:continue
+                translated=[translate(x) for x in info["signals"]]
+                if any(not re.search(r"[가-힣]{2,}",x) or x=="메모리 관련 신규 변화"
+                       or set(re.findall(r"\d+(?:\.\d+)?",src))-set(re.findall(r"\d+(?:\.\d+)?",x))
+                       for src,x in zip(info["signals"],translated)):
+                    notes.append((url,"translation_unverified"));continue
+                content=[RADAR_HEADER,f"기준일: {info['date']} · Weekly Radar {key}",
+                         "• 공식 공개 요약에서 명시적으로 확인한 부품 변화(정량표 전체 미열람)."]
+                content+=["• "+html.escape(x) for x in translated]
+                content+=["• 다른 품목은 미확인. 납기 변화≠가격/계약/전체 수요 변화. 미공개 주수는 추정하지 않음.",
+                          f'• <a href="{url}">TrendForce 공개 요약</a>']
+                events[key]={"core_id":"radar-"+key+"-public-v1","date":info["date"],"core_source_url":url,
+                             "signals":info["signals"],"numeric_grade":"no_paid_table","source_grade":"publisher_public_summary"}
+                messages.append("\n".join(content));changed=True
+            except Exception as exc:notes.append((url,"access_error:"+type(exc).__name__))
+    except Exception as exc:
+        notes.append((RADAR_ARCHIVE,"access_error:"+type(exc).__name__))
+    if notes:
+        print("weekly_radar_source_held="+repr(notes)[:1800])
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- Weekly Radar 원천 일부 검증 보류(미발표 아님): "+repr(notes)[:1800]+"\n")
+    if not changed:return False
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[RADAR_KEY]={**old,"events":events}
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Weekly Radar verified independent event only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(([prior] if prior else [])+messages)+"\n",encoding="utf-8")
+    print("weekly_radar_pending_delivery="+str(len(messages)))
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
@@ -8151,7 +8383,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item)]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -8193,6 +8425,10 @@ def main() -> int:
                         or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup)
                         else _stage_nomura_dec3(errors))
+    radar_followup=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                        or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup)
+                        else _stage_weekly_radar(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -8262,6 +8498,10 @@ def main() -> int:
             new_event=dict(staged_doc.get(key) or {})
             if (old_event.get("event_id"),old_event.get("contract_evidence_id")) != (new_event.get("event_id"),new_event.get("contract_evidence_id")):
                 required.append(header)
+        old_radar=dict(load_state().get(RADAR_KEY) or {})
+        new_radar=dict(staged_doc.get(RADAR_KEY) or {})
+        if old_radar.get("events") != new_radar.get("events"):
+            required.append(RADAR_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -8269,6 +8509,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if radar_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"weekly_radar_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if nomura_dec3_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"nomura_dec3_only_alert=true incomplete_rss_sources={len(errors)}")
