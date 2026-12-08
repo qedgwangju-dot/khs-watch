@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T12:34:08+09:00",
+  "last_checked_kst": "2026-12-08T13:17:53+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -88,9 +88,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T12:34:08+09:00",
-  "last_complete_check_kst": "2026-12-08T12:34:08+09:00",
-  "last_scan_transaction": "8adc8ed905c6308232eddf5df1f698aa77d3a932510de1c54f2662dee7594cb1",
+  "last_google_complete_kst": "2026-12-08T13:17:53+09:00",
+  "last_complete_check_kst": "2026-12-08T13:17:53+09:00",
+  "last_scan_transaction": "f3d84d19c82585eed2b80bb3ebe5743cf7d8b321b942cc03908417247def7c4e",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4688,6 +4688,24 @@
       "event_signature": "skt|npu|general",
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T12:34:08+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "6ec94ed4ee2c3408da9c2d9a": {
+      "title": "SKT, '모두의 AI'에 국산 NPU 쓴다⋯리벨리온 서버 40대 도입 - 아이뉴스24",
+      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE10ZHRxOVhGZG90SGtsU2tpYU1FUEc3WE1IVXlwdGtYLUdhUTFudW9lLUFkMjBhVmJISWpQaXY3M3VoS09mbXc3UURlbw?oc=5",
+      "summary": "SKT, '모두의 AI'에 국산 NPU 쓴다⋯리벨리온 서버 40대 도입 아이뉴스24",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T13:17:53+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "5bcf340157d8b7c0b332d74f": {
+      "title": "SKT, 리벨리온 2세대 NPU 서버 40대 도입 “AI 추론에 활용” - www.dt.co.kr",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE9vNVBpLWt3QWZBeTFaRmFLUmszU3U1ZURHM1BpcjRJWHZTdlVTVWhEd2E1b0loYUZ0bklJMHJfWk9JZlQ0ZzNWdlB0MWNpdw?oc=5",
+      "summary": "SKT, 리벨리온 2세대 NPU 서버 40대 도입 “AI 추론에 활용” www.dt.co.kr",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T13:17:53+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
     }
   }
