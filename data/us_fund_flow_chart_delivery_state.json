@@ -1,0 +1,181 @@
+{
+  "schema": "us-fund-flow-chart-delivery-v1",
+  "parent": {
+    "type": "daily_status",
+    "message_ids": [
+      4597
+    ]
+  },
+  "reason": "acknowledged_report",
+  "run_id": "48173204442",
+  "signature_sha256": "7465f4df0cdd98879b8aa39930a874d5b472d71b4df54724d7ef642267733189",
+  "sources": {
+    "combined": {
+      "source": "ICI",
+      "period": "November 24, 2026",
+      "fingerprint": "228c29c606bf0af26dc8b4fad2080e3cad231e90da920901f86e728c39c33aef",
+      "observations": [
+        {
+          "date": "2026-10-28",
+          "value_bn": 7.097
+        },
+        {
+          "date": "2026-11-04",
+          "value_bn": 11.914
+        },
+        {
+          "date": "2026-11-11",
+          "value_bn": 31.506
+        },
+        {
+          "date": "2026-11-18",
+          "value_bn": 38.241
+        },
+        {
+          "date": "2026-11-24",
+          "value_bn": -0.775
+        }
+      ],
+      "horizons": {
+        "m1": {
+          "months_back": 1,
+          "target_date": "2026-10-24",
+          "start_week_ended": "2026-10-28",
+          "end_week_ended": "2026-11-24",
+          "observation_count": 5,
+          "value_bn": 87.983,
+          "reason": null
+        },
+        "m3": {
+          "months_back": 3,
+          "target_date": "2026-08-24",
+          "start_week_ended": "2026-10-28",
+          "end_week_ended": "2026-11-24",
+          "observation_count": 5,
+          "value_bn": null,
+          "reason": "weekly_history_does_not_cover_target_window"
+        }
+      }
+    },
+    "mmf": {
+      "source": "ICI",
+      "period": "December 02, 2026",
+      "fingerprint": "b59e2bea5f36e56c670255a8c5c92427a0e0b108e617137c7fae4b9ec3ac4999",
+      "observations": [
+        {
+          "date": "2026-10-14",
+          "value_bn": 7923.084
+        },
+        {
+          "date": "2026-10-21",
+          "value_bn": 7944.573
+        },
+        {
+          "date": "2026-10-28",
+          "value_bn": 7901.281
+        },
+        {
+          "date": "2026-11-04",
+          "value_bn": 8015.743
+        },
+        {
+          "date": "2026-11-11",
+          "value_bn": 7980.018
+        },
+        {
+          "date": "2026-11-18",
+          "value_bn": 7976.441
+        },
+        {
+          "date": "2026-11-24",
+          "value_bn": 7978.875
+        },
+        {
+          "date": "2026-12-02",
+          "value_bn": 8075.614
+        }
+      ],
+      "horizons": {
+        "m1": {
+          "months_back": 1,
+          "target_date": "2026-11-02",
+          "anchor_date": "2026-10-28",
+          "end_date": "2026-12-02",
+          "change_bn": 174.333,
+          "reason": null
+        },
+        "m3": {
+          "months_back": 3,
+          "target_date": "2026-09-02",
+          "anchor_date": "2026-09-02",
+          "end_date": "2026-12-02",
+          "change_bn": 96.266,
+          "reason": null
+        }
+      }
+    },
+    "margin": {
+      "source": "FINRA",
+      "period": "Oct-26",
+      "fingerprint": "023172414c834c3d51f292db8acbb3313778143e8763992adc96ff53351e53a6",
+      "observations": [
+        {
+          "date": "2026-03-01",
+          "value_bn": 1220.922
+        },
+        {
+          "date": "2026-04-01",
+          "value_bn": 1304.281
+        },
+        {
+          "date": "2026-05-01",
+          "value_bn": 1415.557
+        },
+        {
+          "date": "2026-06-01",
+          "value_bn": 1502.072
+        },
+        {
+          "date": "2026-07-01",
+          "value_bn": 1417.225
+        },
+        {
+          "date": "2026-08-01",
+          "value_bn": 1453.832
+        },
+        {
+          "date": "2026-09-01",
+          "value_bn": 1480.054
+        },
+        {
+          "date": "2026-10-01",
+          "value_bn": 1448.36
+        }
+      ],
+      "horizons": {
+        "m1": {
+          "months_back": 1,
+          "target_month": "2026-09",
+          "anchor_period": "Sep-26",
+          "end_period": "Oct-26",
+          "change_bn": -31.694,
+          "reason": null
+        },
+        "m3": {
+          "months_back": 3,
+          "target_month": "2026-07",
+          "anchor_period": "Jul-26",
+          "end_period": "Oct-26",
+          "change_bn": 31.135,
+          "reason": null
+        }
+      }
+    }
+  },
+  "sha256": "f8e400a37558ee368ba664cc836e8cae07e64c11ee7cf36c626a4e2cb1d22525",
+  "status": "acknowledged",
+  "message_id": 4598,
+  "telegram_date": 1796768196,
+  "bot_username": "khs887900887900008879_bot",
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
+}
