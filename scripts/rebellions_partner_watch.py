@@ -325,6 +325,37 @@ def seen_time(entry):
         return None
 
 
+# Anchor this confirmed release to its publication cohort, not to the headline's
+# bare nouns ("server", "NPU", "AIDC"). Keep later orders and rollouts separate.
+def skt_rebelserver_launch_key(item):
+    url = canonical_url(item.get("direct_url") or item.get("url"))
+    if urllib.parse.urlsplit(url).netloc == "news.sktelecom.com" and urllib.parse.urlsplit(url).path.rstrip("/") == "/233655":
+        return "skt_rebelserver:2026-12-08"
+    pub = str(item.get("published_kst") or item.get("first_seen_kst") or "")
+    try:
+        timestamp = dt.datetime.fromisoformat(pub)
+        kst = ZoneInfo("Asia/Seoul")
+        day = timestamp.astimezone(kst).date() if timestamp.tzinfo else timestamp.date()
+    except ValueError:
+        return None
+    if day != dt.date(2026, 12, 8):
+        return None
+    head = norm_text(item.get("title")).lower()
+    if not re.search(r"(?<![a-z])skt(?![a-z])|sk\s*텔레콤", head) or "리벨리온" not in head:
+        return None
+    if "도입" not in head:
+        return None
+    if re.search(r"추가|신규\s*발주|수주|계약|증설|가동\s*(?:개시|완료)|납품|출하|설치\s*완료|대금|공급가|단가|별도|의료센터|금융센터|r200|nvlink", head):
+        return None
+    quantities = {int(x.replace(",", "")) for x in re.findall(r"(?<![\d,])([\d,]+)\s*대(?![가-힣])", head)}
+    if quantities and quantities != {40}:
+        return None
+    marker = re.search(r"리벨서버|rebelserver|추론\s*서버|모두의\s*ai|인프라\s*[·ㆍ]\s*서비스", head)
+    if marker:
+        return "skt_rebelserver:2026-12-08"
+    return None
+
+
 def find_duplicate_event(item, seen, now, semantic_hours=336):
     """Return duplicate reason when this is another article about the same already-seen event."""
     item_url = canonical_url(item.get("url"))
@@ -339,10 +370,17 @@ def find_duplicate_event(item, seen, now, semantic_hours=336):
         if item_title and item_title == norm_title(prior.get("title")):
             return "same_title"
 
+    cutoff = now - dt.timedelta(hours=semantic_hours)
+    launch_key = skt_rebelserver_launch_key(item)
+    if launch_key:
+        for prior in seen.values():
+            when = seen_time(prior)
+            if ((prior.get("alerted") or prior.get("pending_alert")) and when and when >= cutoff
+                    and skt_rebelserver_launch_key(prior) == launch_key):
+                return f"same_event:{launch_key}"
     if not item_sig:
         return None
 
-    cutoff = now - dt.timedelta(hours=semantic_hours)
     matching = []
     for prior in seen.values():
         if not (prior.get("alerted") or prior.get("pending_alert")):
@@ -852,6 +890,8 @@ def main():
         dedupe_seen[k] = {
             "title": item["title"],
             "url": item["url"],
+            "direct_url": item.get("direct_url"),
+            "published_kst": item.get("published_kst"),
             "summary": item.get("summary", ""),
             "event_signature": event_signature(item["title"], item.get("summary", "")),
             "material_stage": material_stage(item["title"], item.get("summary", "")),
