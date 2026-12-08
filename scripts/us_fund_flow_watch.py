@@ -992,10 +992,11 @@ def _ici_balance_change_horizon(observations, end_date, current_bn, months_back,
 
 
 def _ici_period_from_prose(text):
-    # ICI can use six-day and eight-day periods around holidays. Accept the
-    # explicit release wording, then retain the header, weekday and amount checks.
+    # ICI can use holiday-adjusted periods. Accept the explicit wording with or
+    # without "for the", then retain the header, weekday and amount checks.
     m = re.search(
-        r"(?:week|(?:six|eight)-day\s+period)\s+ended\s+"
+        r"(?:week|(?:for\s+the\s+)?(?:\d{1,2}|one|two|three|four|five|six|"
+        r"seven|eight|nine|ten)-day\s+period)\s+ended\s+"
         r"(?:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?"
         r"(January|February|March|April|May|June|July|August|September|October|November|December)"
         r"\s+(\d{1,2})(?:,\s*(20\d{2}))?",

@@ -157,6 +157,44 @@ class FundHorizonMath(unittest.TestCase):
         self.assertIsNone(parsed["metrics"]["asset_balance_horizons"]["m3"]["change_bn"])
         self.assertIn("official XLS temporarily unavailable", parsed["horizon_error"])
 
+    def test_ici_mmf_extracts_holiday_extended_period_from_official_release(self):
+        scope = us_functions(
+            "_ici_table_rows", "_ici_weekly_history", "_ici_balance_change_horizon",
+            "_ici_period_from_prose", "_ici_published_date", "parse_ici_mmf",
+        )
+        page = """<p>December 3, 2026 | Print</p>
+          <p>Total money market fund assets increased by $96.74 billion to $8.08 trillion
+          for the eight-day period ended Wednesday, December 2, the Investment Company
+          Institute reported today.</p>
+          <table><tr><th></th><th>12/2/2026</th><th>11/24/2026</th>
+          <th>$ Change*</th><th>11/18/2026</th></tr>
+          <tr><td>Total</td><td>8,075.61</td><td>7,978.88</td>
+          <td>96.74</td><td>7,976.44</td></tr></table>"""
+        scope.update({
+            "browser_html": lambda url: page,
+            "browser_ici_mmf_workbook": lambda year: (_ for _ in ()).throw(
+                RuntimeError("official XLS unavailable in offline regression")
+            ),
+            "ICI_MMF": "https://www.ici.org/research/stats/mmf",
+            "CHART_OBSERVATIONS": {},
+            "semantic_fingerprint": lambda value: "offline",
+        })
+
+        parsed = scope["parse_ici_mmf"]()
+
+        self.assertEqual(parsed["period"], "December 02, 2026")
+        self.assertEqual(parsed["published"], "December 3, 2026")
+        self.assertEqual(parsed["metrics"]["assets_bn"], 8075.61)
+        self.assertEqual(parsed["metrics"]["assets_trillion"], 8.07561)
+        self.assertEqual(parsed["metrics"]["weekly_change_bn"], 96.74)
+        self.assertEqual(parsed["horizon_error"], "RuntimeError: official XLS unavailable in offline regression")
+        self.assertEqual(scope["CHART_OBSERVATIONS"]["mmf"][-1], {
+            "date": "2026-12-02", "value_bn": 8075.61,
+        })
+
+        numeric_wording = "December 3, 2026 | Print; for the 8-day period ended Wednesday, December 2"
+        self.assertEqual(scope["_ici_period_from_prose"](numeric_wording), date(2026, 12, 2))
+
     def test_horizon_directions_are_visible_before_weekly_context(self):
         scope = us_functions("_horizon_change", "_brief_horizon", "_horizon_headlines")
         scope.update({"html": html, "fmt_usd_bn_kr": lambda value, fx: f"{value:+.3f}bn"})
