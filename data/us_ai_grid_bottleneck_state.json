@@ -82,13 +82,10 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-08T20:57:17+09:00",
-  "metric_observation_count": 2,
+  "last_checked_at_kst": "2026-12-09T04:05:14+09:00",
+  "metric_observation_count": 1,
   "event_count": 0,
-  "latest_evidence_urls": [
-    "https://finance.yahoo.com/energy/articles/power-transformer-market-hit-usd-153000209.html",
-    "https://finance.yahoo.com/technology/ai/articles/data-center-transformer-market-research-141800508.html"
-  ],
+  "latest_evidence_urls": [],
   "transformer_imports": {
     "version": 1,
     "source": {
@@ -124,7 +121,7 @@
         }
       }
     },
-    "latest_month": "2026-09",
+    "latest_month": "2026-10",
     "history": {
       "2025-08": {
         "month": "2025-08",
@@ -825,28 +822,168 @@
             }
           ]
         }
+      },
+      "2026-10": {
+        "month": "2026-10",
+        "source_url": "https://www.census.gov/trade/downloads/2026/Port/im_hs6_m/PORTHS6MM2610.ZIP",
+        "source_kind": "U.S. Census Bureau Port HS6 monthly general imports",
+        "primary_850423": {
+          "world_usd": 484362878,
+          "china_usd": 26180231,
+          "korea_usd": 85188199,
+          "china_share_pct": 5.405086184164593,
+          "korea_share_pct": 17.58768123431623,
+          "top_origins": [
+            {
+              "cty_code": "5800",
+              "name": "한국",
+              "usd": 85188199,
+              "share_pct": 17.58768123431623
+            },
+            {
+              "cty_code": "2010",
+              "name": "멕시코",
+              "usd": 82176551,
+              "share_pct": 16.96590608663449
+            },
+            {
+              "cty_code": "3510",
+              "name": "브라질",
+              "usd": 68153679,
+              "share_pct": 14.070789091314301
+            },
+            {
+              "cty_code": "5830",
+              "name": "대만",
+              "usd": 57043356,
+              "share_pct": 11.776987583263967
+            },
+            {
+              "cty_code": "5700",
+              "name": "중국",
+              "usd": 26180231,
+              "share_pct": 5.405086184164593
+            },
+            {
+              "cty_code": "4010",
+              "name": "국가코드 4010",
+              "usd": 24420506,
+              "share_pct": 5.041779027500121
+            }
+          ]
+        },
+        "liquid_850421_23": {
+          "world_usd": 817137356,
+          "china_usd": 66835212,
+          "korea_usd": 166226824,
+          "china_share_pct": 8.179189399340103,
+          "korea_share_pct": 20.3425804461692,
+          "top_origins": [
+            {
+              "cty_code": "2010",
+              "name": "멕시코",
+              "usd": 191753406,
+              "share_pct": 23.466483889398884
+            },
+            {
+              "cty_code": "5800",
+              "name": "한국",
+              "usd": 166226824,
+              "share_pct": 20.3425804461692
+            },
+            {
+              "cty_code": "3510",
+              "name": "브라질",
+              "usd": 84087571,
+              "share_pct": 10.290506287904918
+            },
+            {
+              "cty_code": "5700",
+              "name": "중국",
+              "usd": 66835212,
+              "share_pct": 8.179189399340103
+            },
+            {
+              "cty_code": "5830",
+              "name": "대만",
+              "usd": 57449332,
+              "share_pct": 7.0305599882524525
+            },
+            {
+              "cty_code": "1220",
+              "name": "캐나다",
+              "usd": 42764466,
+              "share_pct": 5.233448903785033
+            }
+          ]
+        },
+        "other_large_850434": {
+          "world_usd": 135419834,
+          "china_usd": 8518003,
+          "korea_usd": 8348820,
+          "china_share_pct": 6.290070478154626,
+          "korea_share_pct": 6.165138261799966,
+          "top_origins": [
+            {
+              "cty_code": "2010",
+              "name": "멕시코",
+              "usd": 53204082,
+              "share_pct": 39.28824931213548
+            },
+            {
+              "cty_code": "4280",
+              "name": "독일",
+              "usd": 16016373,
+              "share_pct": 11.827198813432307
+            },
+            {
+              "cty_code": "1220",
+              "name": "캐나다",
+              "usd": 13487335,
+              "share_pct": 9.95964520234163
+            },
+            {
+              "cty_code": "5330",
+              "name": "인도",
+              "usd": 8900506,
+              "share_pct": 6.572527625458468
+            },
+            {
+              "cty_code": "5700",
+              "name": "중국",
+              "usd": 8518003,
+              "share_pct": 6.290070478154626
+            },
+            {
+              "cty_code": "5800",
+              "name": "한국",
+              "usd": 8348820,
+              "share_pct": 6.165138261799966
+            }
+          ]
+        }
       }
     },
-    "last_checked_at_kst": "2026-12-08T20:57:17+09:00",
+    "last_checked_at_kst": "2026-12-09T04:05:14+09:00",
     "last_error": "",
-    "pending_month": "2026-10"
+    "pending_month": ""
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-08T20:59:08+09:00",
-    "status": "no_message_due"
+    "checked_at_kst": "2026-12-09T04:07:11+09:00",
+    "status": "confirmed"
   },
-  "last_successful_delivery_kst": "2026-11-14T01:46:15+09:00",
+  "last_successful_delivery_kst": "2026-12-09T04:07:11+09:00",
   "telegram_message_ids": [
-    261
+    333
   ],
-  "telegram_message_id": 261,
+  "telegram_message_id": 333,
   "delivery_receipt": {
     "status": "confirmed",
     "message_ids": [
-      261
+      333
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-11-14T01:46:15+09:00"
+    "confirmed_at_kst": "2026-12-09T04:07:11+09:00"
   },
   "korea_transformer_exports": {
     "version": 1,
@@ -1043,27 +1180,27 @@
       }
     },
     "latest_official_us_month": "2026-10",
-    "last_attempt_day": "2026-12-08",
-    "last_checked_at_kst": "2026-12-08T20:57:17+09:00",
+    "last_attempt_day": "2026-12-09",
+    "last_checked_at_kst": "2026-12-09T04:05:14+09:00",
     "last_status": "month_unpublished",
     "last_error_kind": "kcs_no_official_rows",
-    "last_attempt_at_kst": "2026-12-08T20:57:17+09:00",
+    "last_attempt_at_kst": "2026-12-09T04:05:14+09:00",
     "fetch_revision": 3,
     "source_blocker_notified": false,
     "connection_restored_notified": true,
     "alert_layout_version": 2
   },
   "discovery_health": {
-    "rss_ok": 60,
+    "rss_ok": 61,
     "rss_failed": 0,
-    "urls_resolved": 109,
-    "pages_opened": 16,
+    "urls_resolved": 111,
+    "pages_opened": 17,
     "bing_ok": 40,
     "bing_failed": 0,
-    "google_ok": 20,
+    "google_ok": 21,
     "gdelt_ok": 0,
     "gdelt_failed": 0,
-    "news_candidates": 41
+    "news_candidates": 39
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1089,7 +1226,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-08T20:57:17+09:00",
+    "last_success_at_kst": "2026-12-09T04:05:14+09:00",
     "last_failure_at_kst": "2026-12-05T12:52:04+09:00"
   }
 }
