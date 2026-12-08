@@ -2,7 +2,7 @@
   "version": 1,
   "batches": {
     "97fc0c4b7f69012fcb48b4df6cc29c88069cb38e281e7ffff211329d6737d030": {
-      "status": "in_flight",
+      "status": "confirmed",
       "events": [
         {
           "key": "stateevt_588bdd0bb8cb8e498479",
@@ -67,7 +67,8 @@
         311
       ],
       "run_id": "48013602058",
-      "started_at": "2026-12-08T07:50:12.658606+00:00"
+      "started_at": "2026-12-08T07:50:12.658606+00:00",
+      "confirmed_at": "2026-12-08T07:50:17.996695+00:00"
     }
   }
 }
