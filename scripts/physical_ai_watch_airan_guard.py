@@ -8881,6 +8881,10 @@ _eugene_lifecycle.install(base)
 import robot_watch_dec05_integrity as _dec05_integrity
 _dec05_integrity.install(base)
 
+# Counterpoint global humanoid shipment release lane, existing route only.
+import robot_watch_counterpoint_shipments as _counterpoint_shipments
+_counterpoint_shipments.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8892,5 +8896,6 @@ if __name__ == '__main__':
     _finalize_airan_criteria()
     # Only articles still present after all final filters can become delivered.
     _dec05_integrity.enrich_rendered(base)
+    _counterpoint_shipments.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
 
