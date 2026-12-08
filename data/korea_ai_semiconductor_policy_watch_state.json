@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-08T12:23:22+09:00",
+  "last_checked_kst": "2026-12-08T23:44:54+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-08T12:23:22+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-08T23:44:54+09:00",
   "last_successful_delivery_kst": "2026-12-04T17:30:24+09:00",
   "telegram_message_ids": [
     626
@@ -765,6 +765,15 @@
       "category": "AIDC 네트워크 국산화·기술개발",
       "first_seen_kst": "2026-12-05T17:10:07+09:00",
       "baseline": true
+    },
+    "7589e2ce56cb7be7ca0e8e54": {
+      "title": "2023년 AI바우처 지원사업 신규분과[AI반도체/소상공인/글로벌] 최종선정 과제 - 정보통신산업진흥원(NIPA)",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQN2kxekxWdFRIX3R6czJDb0lQUXNwRjRKOWpkVkQ3RnliRWd3ZDIxSUNWaDRVanV6bV9mNDRxbjMtV0R5VUdqblFEeVdCcVNJMTY3OTktRndoNTNFbWwtbUp3N1VHb1BQRHVaTGtyNGlubHo0WjgxeVpRSlRVcmVPUU9fYnhKR1R0ZXVRZHRVMnk4ckp4NXdJRVh1NHRIUTFKV1lKNlUyd0NYbU9PWDNGV2JRejgxM0M5cWc1SnUwOXFYOFU?oc=5",
+      "event_signature": "국산AI반도체산업|조달·선정·협약|지원사업",
+      "stage": 4,
+      "category": "조달·선정·협약",
+      "first_seen_kst": "2026-12-08T23:44:54+09:00",
+      "suppressed_duplicate": "same_event:국산AI반도체산업|조달·선정·협약|지원사업"
     }
   }
 }
