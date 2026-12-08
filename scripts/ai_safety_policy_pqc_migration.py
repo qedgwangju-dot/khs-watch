@@ -35,6 +35,9 @@ QUERIES=(
 '(site:samsungsds.com OR site:lgcns.com OR site:secui.com OR site:navercorp.com OR site:ncloud.com) (양자내성암호 OR PQC OR "crypto agility" OR "S-CAPE" OR "cryptographic inventory") (공급 OR 선정 OR 구축 OR 서비스 OR 실증 OR 검증 OR 상용화 OR 계약 OR 적용)',
 '( "Samsung SDS" OR "LG CNS" OR SECUi OR "NAVER Cloud" ) ("post-quantum" OR "crypto agility" OR "cryptographic inventory" OR "S-CAPE") (contract OR procurement OR deployment OR pilot OR launch OR validation OR migration)',
 '("양자내성암호" OR PQC OR 암호자산) (시스템통합 OR IT서비스 OR 클라우드 OR 방화벽 OR 컨설팅) (사업자선정 OR "사업자 선정" OR 입찰 OR 낙찰 OR 수주 OR 검수 OR "고객 도입")',
+'("Verizon" OR "AT&T" OR "T-Mobile" OR Vodafone OR "BT Group" OR "Deutsche Telekom" OR Orange OR NTT OR KDDI) ("quantum readiness" OR "quantum-ready" OR "quantum computing" OR "post-quantum" OR PQC) (readiness OR target OR migration OR procurement OR deployment OR trial)',
+'("Verizon" OR "AT&T" OR "T-Mobile" OR Vodafone OR "Deutsche Telekom") (conference OR transcript OR earnings OR "investor day") (quantum OR PQC OR "crypto agility")',
+'("버라이즌" OR "AT&T" OR "T모바일" OR 보다폰 OR "도이치텔레콤" OR NTT OR KDDI) (양자컴퓨팅 OR 양자내성암호 OR PQC OR 양자보안) (전환 OR 준비 OR 실증 OR 계약 OR 발주 OR 구축)',
 )
 SIGNERS="AIBound|Airbus Helicopters|Airia|Artificial Intelligence Underwriting Company|A-LIGN|ANKATech|Anjuna|Advanced Technology Academic Research Center|BDO USA|Check Point Software Technologies|CodeWall|Commvault|Cyera|Cyversity|Daylight Security|Enterprise Management Associates|F5|HighLevel LLC|JFrog|Knostic|Magnite|MongoDB|NCU-ISAO|Numberline Security|Okta|Orca Security|Palo Alto Networks|praedictio.ai|Qryptonite|Qualys|Reco|Rubrik|SANS Institute|Schellman|SOCRadar|SQ1 Security|Straiker|Sweet Security|Sysdig|Tenet Security|Terra Security|Thales|TIAA|Token Security|Zendesk|Zscaler".split("|")
 
@@ -99,6 +102,11 @@ doc("lgcns:pqc_solution_preparation_20261203","2026-12-04","LG CNS 양자내성�
 src("https://www.newspub.kr/content?aid=6863d4e8ce080a6be2a8b0e9&category=9&dark=0&mid=6863d50be0fc5b5c40aaee65&nid=6b1212e8d2d4c30221aa591c","이데일리(뉴스펍 재게시)","이데일리|윤정훈|김태훈|양자내성암호 관련 사업 계획|현재 준비하고 있다|3일(현지시간)|리인벤트 2026|december 04",False),
 src("https://newspub.kr/content?aid=&category=9&dark=0&mid=&nid=6b1212e8d2d4c30221aa591c","이데일리(뉴스펍 재게시)","이데일리|윤정훈|김태훈|양자내성암호 관련 사업 계획|현재 준비하고 있다|3일(현지시간)|리인벤트 2026|december 04",False)),
 
+doc("verizon:quantum_readiness_20261207","2026-12-07","Verizon UBS December 7 conference quantum readiness target end of 2028","버라이즌(VZ)","경영진 목표·추가 단축 가능성(콘퍼런스 전사)","12/7 UBS 글로벌 미디어·통신 콘퍼런스에서 CEO 댄 슐먼은 양자컴퓨팅 등장 시점을 일반적 2030년 말 전망보다 이른 2028년 말~2029년 초로 보고, 회사 준비 완료 목표는 2028년 말이라고 설명. 추가 단축 가능성을 언급했으나 새 확정일은 미공개. AI 기반 네트워크 자율운영·미 정부 협력·핵심 인프라 보안을 강조. 양자컴퓨팅 도래 전망과 준비 목표, 실제 PQC 장비 교체 완료는 별개. 2021년 양자안전 VPN 실증은 과거 이력. 신규 설비투자 금액·교체량·공급사·계약은 미공개. 후속 암호자산 목록, 광전송/코어망/라우터·펌웨어·키관리·인증서 전환, 실증·발주·검수 확인.",
+src("https://stockanalysis.com/stocks/vz/transcripts/804636-ubs-global-media-and-communications-conference/","Stock Analysis","ubs global media and communications conference|dec 7, 2026|dan schulman|end of 2028, beginning of 2029|all-out push to be done by the end of 2028|move that up faster|network is running quite a bit autonomously now with ai",False),
+src("https://www.investing.com/news/transcripts/verizon-at-ubs-global-media-and-communications-conference-growth-deals-93ch-5071290","Investing.com","07 december 2026|ubs global media and communications conference|dan schulman|all-out push to be done by the end of 2028|move that up faster|network is running quite a bit autonomously now with ai",False),
+src("https://equibles.com/stocks/vz/documents/294cf111-1ef9-49bb-b8f8-6cc016c0ed13","Equibles","dec 7, 2026|daniel h. schulman|end of 28, beginning of 29|be done by the end of 28|move that up faster|network is running quite a bit autonomously now with ai",False)),
+
 )
 BY_KEY={d[0]:d for d in DOCS}
 def clean(s):
@@ -135,6 +143,7 @@ ACTORS=(
 ("colt","Colt",("colt.net",)),("cisco","Cisco",("cisco.com",)),("ciena","Ciena",("ciena.com",)),("nokia","Nokia",("nokia.com",)),("adtran","Adtran",("adtran.com",)),("lumen","Lumen",("lumen.com",)),("mettel","MetTel",("mettel.net",)),("hpe","HPE",("hpe.com","juniper.net",)),("nec","NEC",("nec.com",)),("fujitsu","Fujitsu",("fujitsu.com",)),("snyk","Snyk",("snyk.io",)),("atis","ATIS",("atis.org",)),("etsi","ETSI",("etsi.org",)),("ietf","IETF",("ietf.org",)),("gsma","GSMA",("gsma.com",)),("skb","SK브로드밴드",("skbroadband.com",)),("lgu","LG유플러스",("lg.co.kr","lguplus.com","uplus.co.kr",)),("kt","KT",("kt.com",)),("kisa","KISA",("kisa.or.kr",)),
 ("kica","한국정보인증",("kica.co.kr","signgate.com")),("kftc","금융결제원",("kftc.or.kr","yeskey.or.kr","yessign.or.kr")),("koscom","코스콤",("koscom.co.kr","signkorea.com")),("ktnet","한국무역정보통신",("ktnet.com","tradesign.net")),("crosscert","한국전자인증",("crosscert.com",)),("initech","이니텍",("initech.com",)),("etri","ETRI",("etri.re.kr",)),("cryptolab","크립토랩",("cryptolab.co.kr",)),("dreamsecurity","드림시큐리티",("dreamsecurity.com",)),("raonsecure","라온시큐어",("raonsecure.com","raoncorp.com")),("g2b","나라장터",("g2b.go.kr",)),("ai_openai","OpenAI",("openai.com",)),("ai_anthropic","Anthropic",("anthropic.com",)),
 ("samsungsds","삼성SDS",("samsungsds.com",)),("lgcns","LG CNS",("lgcns.com",)),("secui","시큐아이",("secui.com",)),("navercloud","네이버클라우드",("navercorp.com","ncloud.com")),
+("verizon","버라이즌",("verizon.com",)),("att","AT&T",("att.com",)),("tmobile","T-Mobile",("t-mobile.com",)),("vodafone","Vodafone",("vodafone.com",)),("bt","BT Group",("bt.com",)),("dt","Deutsche Telekom",("telekom.com",)),("orange","Orange",("orange.com",)),("ntt","NTT",("ntt.com","ntt.co.jp")),("kddi","KDDI",("kddi.com",)),
 ("coinbase","Coinbase",("coinbase.com",)),("bitgo","BitGo",("bitgo.com",)),("fireblocks","Fireblocks",("fireblocks.com",)),("ledger","Ledger",("ledger.com",)),("trezor","Trezor",("trezor.io",)))
 def actor_for(item):
     d=loc(item.get("url"));p=loc(item.get("publisher_url") or item.get("url"))
@@ -272,7 +281,34 @@ def si_stage(item,actor,title,date):
     sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:16]
     return PREFIX+candidate[0],"si_"+phase+"_"+sig
 
-NETWORK_ACTORS={"colt","cisco","ciena","nokia","adtran","lumen","mettel","hpe","nec","fujitsu","atis","etsi","ietf","gsma","skb","lgu","kt"}
+
+CARRIER_ACTORS={"verizon","att","tmobile","vodafone","bt","dt","orange","ntt","kddi"}
+VERIZON_READY_KEY=PREFIX+"verizon:quantum_readiness_20261207"
+CARRIER_BLOCK_KEY=PREFIX+"carrier:readiness_forecast_or_unverified"
+def carrier_stage(item,actor,title,date):
+    # Readiness targets can be genuine leading indicators even when the
+    # conference headline says "quantum" rather than "PQC". They are not orders.
+    if not any(t in title for t in ("quantum","pqc","양자")):return None
+    ready=any(t in title for t in ("readiness","quantum-ready","quantum ready","preparation","prepared","prepare","be ready","준비","대비"))
+    concrete=any(t in title for t in ("contract awarded","signed contract","contract signed","계약 체결","낙찰","deployment completed","migration completed","test completed","trial completed","pilot launched","실증 완료","실증 착수","구축 완료","전환 완료","납품 완료","발급 개시","commercial launch"))
+    if not ready or concrete:return None
+    named=any(t in title for t in ("verizon","버라이즌","at&t","t-mobile","t모바일","vodafone","보다폰","bt group","deutsche telekom","도이치텔레콤","ntt","kddi"))
+    carrier=actor if actor and actor[0] in CARRIER_ACTORS else None
+    if not (carrier or named):return None
+    if actor and not carrier:return None
+    years=set(re.findall(r"\b20\d{2}\b",title))
+    if ("verizon" in title or "버라이즌" in title or (carrier and carrier[0]=="verizon")) and "2028" in years and years<={"2028","2029","2030"}:
+        # Same previously reported corporate target, including syndicated titles.
+        return tuple(VERIZON_READY_KEY.split(":",1))
+    if not carrier:return tuple(CARRIER_BLOCK_KEY.split(":",1))
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-07":return tuple(CARRIER_BLOCK_KEY.split(":",1))
+    if any(t in title for t in ("could","may ","might","expected","forecast","rumor","stock","price rally","전망","가능성","예상","급등","수혜")):return tuple(CARRIER_BLOCK_KEY.split(":",1))
+    goal=any(t in title for t in ("sets target","sets a target","sets quantum","announces","readiness target","commits to","aims to","plans to complete","moves up","revises","목표","일정 확정","일정 공개","계획 발표","앞당"))
+    if not years or not goal:return tuple(CARRIER_BLOCK_KEY.split(":",1))
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:16]
+    return PREFIX+carrier[0],"carrier_readiness_target_"+sig
+
+NETWORK_ACTORS={"colt","cisco","ciena","nokia","adtran","lumen","mettel","hpe","nec","fujitsu","atis","etsi","ietf","gsma","skb","lgu","kt"}|CARRIER_ACTORS
 def stage(item):
     match=BY_URL.get(loc(item.get("url")))
     if match:return tuple(match[0][0].split(":",1))
@@ -298,13 +334,15 @@ def stage(item):
     date=str(item.get("published_at") or "")[:10]
     si=si_stage(item,actor,title,date)
     if si:return si
+    carrier=carrier_stage(item,actor,title,date)
+    if carrier:return carrier
     if not actor:return None
     for a,phrase,key in ALIASES:
         if actor[0]==a and phrase in title and (date<=BY_KEY[key][1] or not any(t in title for t in ("revised","version 1.1","version 2.","updated deadline","activation","now live","generally available","completed"))):return tuple(key.split(":",1))
     pki=pki_stage(item,actor,title,date)
     if pki:return pki
     if actor[0] in {"kisa","g2b","ai_openai","ai_anthropic"}:return None
-    if actor[0] in NETWORK_ACTORS and not any(t in title for t in ("optical","network","telecom","router","routing","switch","line card","firmware","hardware","root of trust","광전송","통신장비","전용회선","전송카드","백본","암호모듈")):return None
+    if actor[0] in NETWORK_ACTORS and not any(t in title for t in ("optical","network","telecom","router","routing","switch","line card","firmware","hardware","root of trust","광전송","통신장비","전용회선","전송카드","백본","암호모듈","vpn","5g","roaming","signing","가상사설망","로밍","전자서명")):return None
     if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-05":return None
     if not any(t in title for t in ("post-quantum","quantum-safe","quantum-resistant","cryptographic agility","pqc","merkle tree certificate","p-256 ca","crypto agility","cryptoanalyze","양자내성암호","양자내성 암호")):return None
     if any(t in title for t in ("could","may ","might","expected","rumor","forecast","warns","risk of","stock","price rally","speculation","전망","가능성","예상","급등")):return None
@@ -334,7 +372,7 @@ def stage(item):
     return PREFIX+actor[0],phase+"_"+sig
 def source(item,key=None):
     key=key or ":".join(stage(item) or ())
-    if key in {PREFIX+"pki:historical_reference",PREFIX+"pki:february_report_unverified",SI_BLOCK_KEY}:return False,False
+    if key in {PREFIX+"pki:historical_reference",PREFIX+"pki:february_report_unverified",SI_BLOCK_KEY,CARRIER_BLOCK_KEY}:return False,False
     if key in BY_KEY:
         match=BY_URL.get(loc(item.get("url")))
         if not match or match[0][0]!=key or not item.get("pqc_migration_body_verified"):return False,False
@@ -348,7 +386,10 @@ def source(item,key=None):
         candidate=actor if actor and actor[0] in SI_ACTORS else si_media_actor(item,clean(item.get("title")))
         return bool(candidate and stage(item) and ":".join(stage(item))==key),False
     return bool(key.startswith(PREFIX) and actor_for(item)),False
-def label(key):return BY_KEY[key][4] if key in BY_KEY else "공식 발행처 신규 단계 후보·본문 확인 필요"
+def label(key):
+    if key in BY_KEY:return BY_KEY[key][4]
+    if ":carrier_readiness_target_" in key:return "통신사업자 준비 목표·계획 후보(본문 확인 필요)"
+    return "공식 발행처 신규 단계 후보·본문 확인 필요"
 def entity(key,item):
     if key in BY_KEY:return BY_KEY[key][3]
     if ":si_" in key:
@@ -357,6 +398,8 @@ def entity(key,item):
     return (actor_for(item) or ("",item.get("source","양자내성암호")))[1]
 def details(key):
     if key in BY_KEY:return ["• <b>내용·단계</b>: "+BY_KEY[key][5]]
+    if ":carrier_readiness_target_" in key:
+        return ["• <b>근거</b>: 통신사업자 게시정보 기준 목표·계획. 양자컴퓨팅 등장 전망, 회사 준비 목표, 실제 PQC 전환·발주·설비투자·검수는 서로 다른 단계. 원문에서 대상망·금액·시한·공급업체 확인 필요."]
     if ":si_" in key:
         return ["• <b>근거 수준</b>: 기업 공식 게시정보 또는 확인된 언론 제목 기준(원문 계약·공시 미검증). 고객·사업명·계약금액·기간·실제 검수·매출을 별도 확인. 연구·특허·실증·출시·유료계약을 구분."]
     if ":pki_" in key:

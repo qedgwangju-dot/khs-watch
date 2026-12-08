@@ -2116,6 +2116,47 @@ jobs:
           print("ai_policy_korean_si_pqc_regression=PASS")
           PY
 
+      - name: Verify telecom quantum readiness transcript and procurement separation
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from unittest.mock import patch
+          from scripts import ai_safety_policy_pqc_migration as m
+          from scripts.ai_safety_policy_watch import normalize, material, tracked_policy_event_key, build_alert
+          now=dt.datetime(2026,12,8,5,tzinfo=dt.timezone.utc)
+          d=m.BY_KEY[m.VERIZON_READY_KEY]
+          known={k:{} for k in m.BY_KEY if k!=m.VERIZON_READY_KEY}
+          def fake_fetch(url,timeout=8):
+              if url==d[6][0][0]:
+                  raise TimeoutError("synthetic transcript outage")
+              s=next(x for x in d[6] if x[0]==url)
+              return " ".join(s[3]).encode()
+          errors=[]
+          rows,health=m.collect(now,known,fake_fetch,errors,probe_report=False)
+          assert len(rows)==1 and errors and health[m.VERIZON_READY_KEY]=="independent_body_retrieved_issuer_unconfirmed",(health,errors)
+          row=normalize(rows[0])
+          assert material(row) and not row["official"] and tracked_policy_event_key(row)==m.VERIZON_READY_KEY
+          assert not material(normalize(dict(row,pqc_migration_body_verified=False)))
+          forged=dict(row,url="https://fake.example/"+row["url"],publisher_url="https://fake.example/")
+          assert not material(normalize(forged))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="버라이즌 준비 목표"):
+              _,body=build_alert([[row]],now)
+          assert "2028년 말" in body and "2029년 초" in body and "2030년 말" in body and "공급사·계약은 미공개" in body
+          alias={"title":"Verizon CEO sets 2028 quantum readiness target","url":"https://news.google.com/rss/articles/test","publisher_url":"https://www.verizon.com/","source":"Verizon","published_at":now.isoformat()}
+          assert tracked_policy_event_key(alias)==m.VERIZON_READY_KEY and not material(normalize(alias))
+          future=dict(alias,title="Verizon sets quantum readiness target for 2027")
+          assert material(normalize(future)) and not normalize(future)["official"] and ":carrier_readiness_target_" in tracked_policy_event_key(future)
+          assert not material(normalize(dict(future,publisher_url="https://verizon.com.fake.example/")))
+          assert not material(normalize(dict(future,title="Verizon may be quantum ready in 2027")))
+          contract=dict(alias,title="Verizon post-quantum network contract awarded")
+          assert material(normalize(contract)) and ":contract_" in tracked_policy_event_key(contract)
+          assert not material(normalize(dict(contract,title=contract["title"]+" planned")))
+          assert m.stage(dict(alias,title="Verizon quantum computing improves logistics")) is None
+          print("ai_policy_carrier_readiness_regression=PASS")
+          PY
+
       - name: Run live policy watch
         run: |
           rm -f out/ai_safety_policy_watch_alert_title.txt out/ai_safety_policy_watch_alert.html out/ai_safety_policy_watch_telegram_confirmed.json
