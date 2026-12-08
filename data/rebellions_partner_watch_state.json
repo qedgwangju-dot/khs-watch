@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T21:49:50+09:00",
+  "last_checked_kst": "2026-12-08T22:36:27+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T21:49:50+09:00",
-  "last_complete_check_kst": "2026-12-08T21:49:50+09:00",
-  "last_scan_transaction": "1ce4d5e2bbd851844dab937c01feb70f415efe22f974e7f6ace6128e7fb6634f",
+  "last_google_complete_kst": "2026-12-08T22:36:27+09:00",
+  "last_complete_check_kst": "2026-12-08T22:36:27+09:00",
+  "last_scan_transaction": "de11b7dbf7f723671ee899083dec50074025beb028edf9c61547f71b84caf725",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4794,6 +4794,24 @@
       "event_signature": "skt|npu|general",
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T17:56:20+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "5a700e939c16de396dfec036": {
+      "title": "SK텔레콤, 리벨리온 2세대 NPU 기반 AI 추론 서버 40대 도입…풀스택 소버린 AI 경쟁력 강화 - 소셜밸류",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE10THhzdGtDV1lvTVZ2UThvR2tjX3NHby1FLXlwaVVDYzlHd3ZtX3RETjR0aXRtQ3VGZkVId2ZZWFBBenA4R0xpSHBNeEw2TWwweXNweENCMllDREFKTzFqVHUyWm5IbTdtWU1OLdIBbEFVX3lxTE10THhzdGtDV1lvTVZ2UThvR2tjX3NHby1FLXlwaVVDYzlHd3ZtX3RETjR0aXRtQ3VGZkVId2ZZWFBBenA4R0xpSHBNeEw2TWwweXNweENCMllDREFKTzFqVHUyWm5IbTdtWU1OLQ?oc=5",
+      "summary": "SK텔레콤, 리벨리온 2세대 NPU 기반 AI 추론 서버 40대 도입…풀스택 소버린 AI 경쟁력 강화 소셜밸류",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T22:36:27+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "43d38c2d748de160d96a771d": {
+      "title": "SKT, 리벨리온 NPU 서버 40대 도입…'모두의 AI' 적용 확대 - SR타임스",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIRHpRbmZBNkpRdkVrRy0xeEJac2sxMzJaQm9xMjJKZzlWVk1pRkxhTEg5UUl1Q01FV01jRDR6a3k4X1gwV1pUT1FudDVFdDRnTUlBZE1aWWZ2QmUtMnF1UEoxck4zM2Zn0gFrQVVfeXFMT1IzUXFUWUcycXBhNExZSWZtX0pjVG42b0dRTkN5bE1JY3hPWVE0NXJvVjNRdk5MQXRScG1MOUtoSFVOLUM5OGVXWmpsNzdpdXBhZVZJMmlWanBDS2wtNnJoVE52ZDBjQjlVRHc?oc=5",
+      "summary": "SKT, 리벨리온 NPU 서버 40대 도입…'모두의 AI' 적용 확대 SR타임스",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T22:36:27+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
     }
   }
