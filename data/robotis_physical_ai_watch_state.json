@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-08T10:21:10.300264+00:00",
+  "updated_at": "2026-12-08T10:29:17.740496+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1179,25 +1179,13 @@
     "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf",
     "2a14ce1a46904db58584e1e54c737a658e65a2248abdd583887752740855ad25"
   ],
-  "last_selected": [
-    "2a14ce1a46904db58584e1e54c737a658e65a2248abdd583887752740855ad25"
-  ],
+  "last_selected": [],
   "groups": [
     "counterpoint_global_humanoid_shipments",
     "ess_battery",
     "korea_airan_physical_ai_projects"
   ],
   "delivery_history": [
-    {
-      "run_id": 47498426136,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-05T08:19:19.427062+00:00"
-    },
     {
       "run_id": 47498856426,
       "outcome": "normal_silence",
@@ -1477,37 +1465,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-08T10:21:10.300264+00:00"
+    },
+    {
+      "run_id": 48040073717,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-08T10:29:17.740496+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48038641376,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "2a14ce1a46904db58584e1e54c737a658e65a2248abdd583887752740855ad25"
-    ],
-    "message_ids": [
-      461
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-08T10:21:10.300264+00:00"
+    "run_id": 48040073717,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-08T10:29:17.740496+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "2a14ce1a46904db58584e1e54c737a658e65a2248abdd583887752740855ad25",
-      "group": "korea_airan_physical_ai_projects",
-      "title": "국내 AI-RAN 프로젝트 — KT·엔비디아 3개 분야 연구개발 협력, 2027년 국사 GPU 실증 추진",
-      "link": "https://www.yna.co.kr/amp/view/AKR20261208098200017",
-      "source": "연합뉴스·뉴시스·전자신문(KT 발표 인용)",
-      "source_url": "https://www.yna.co.kr/amp/view/AKR20261208098200017",
-      "published": "2026-12-08T13:33:00+09:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
