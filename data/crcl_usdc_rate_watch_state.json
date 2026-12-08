@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-09T01:45:04+09:00",
+  "updated_at_kst": "2026-12-09T01:57:37+09:00",
   "circle": {
     "date": "2026-12-03",
     "circulation_usd_b": 67.2,
@@ -51,17 +51,17 @@
   },
   "crcl": {
     "date": "2026-12-08",
-    "close": 45.609901428222656,
+    "close": 45.5099983215332,
     "prev_date": "2026-12-07",
     "prev_close": 45.56999969482422,
-    "daily_pct": 0.09,
+    "daily_pct": -0.13,
     "source": "Yahoo Finance daily chart",
     "source_url": "https://finance.yahoo.com/quote/CRCL/history/",
     "crosscheck_source": "ChartExchange historical",
     "crosscheck_date": "2026-12-08",
-    "crosscheck_close": 45.58,
-    "crosscheck_daily_pct": 0.02,
-    "crosscheck_gap_pct": 0.0656,
+    "crosscheck_close": 45.47,
+    "crosscheck_daily_pct": -0.22,
+    "crosscheck_gap_pct": 0.0879,
     "crosscheck_status": "rounding_difference"
   },
   "tbx": {
@@ -83,7 +83,6 @@
   "crcl_last_alerted_close_date": "2026-12-07",
   "correction_pending": false,
   "errors": [
-    "treasury: Treasury curve table could not be parsed",
-    "fx: 2026-12-07 한국은행 ECOS 원/미국달러 매매기준율 조회 실패"
+    "treasury: Treasury curve table could not be parsed"
   ]
 }
