@@ -602,7 +602,14 @@ jobs:
         continue-on-error: true
         if: >-
           success() && steps.query_fund_flow.outcome == 'success' &&
-          steps.commit_watcher_states.outcome == 'success'
+          (
+            steps.commit_watcher_states.outcome == 'success' ||
+            (
+              steps.commit_watcher_states.outcome == 'skipped' &&
+              hashFiles('out/us_fund_flow_pending_state.json') == '' &&
+              hashFiles('out/us_positioning_options_sox_pending_state.json') == ''
+            )
+          )
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-nanum
