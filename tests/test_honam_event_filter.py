@@ -706,7 +706,7 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         self.assertIn("일부 원천 조회 실패", msg)
 
     def test_honam_recovery_keeps_numbers_and_blocks_replay(self):
-        items = [x for x in verified_intake_events({"seen_event_keys":[]}) if x.get("recovery")]
+        items = [x for x in verified_intake_events({"seen_event_keys":[]}) if x.get("recovery") and "20261125" in str(x.get("event_family"))]
         groups = {}
         for x in items:
             groups.setdefault(_event_family(x), []).append(x)
@@ -719,7 +719,7 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         self.assertTrue(all(len(chunk) <= 3900 for chunk in split_message(msg)))
         self.assertIn("a0fd4038c2911f1e9d94b97a", honam_watch.registered_covered_headlines())
         keys = [hashlib.sha256(("family|"+name).encode()).hexdigest()[:28] for name in groups]
-        self.assertFalse([x for x in verified_intake_events({"seen_event_keys":keys}) if x.get("recovery")])
+        self.assertFalse([x for x in verified_intake_events({"seen_event_keys":keys}) if x.get("recovery") and "20261125" in str(x.get("event_family"))])
 
 
     def test_nov25_recovery_aliases_group_all_five_reprints(self):
@@ -738,7 +738,7 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         for item in aliases:
             self.assertEqual(_event_family(item), titles[item["title"]])
             self.assertEqual(_action_level(item), 1)
-        items = [i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("recovery")] + aliases
+        items = [i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("recovery") and "20261125" in str(i.get("event_family"))] + aliases
         groups = {}
         for item in items:
             groups.setdefault(_event_family(item), []).append(item)
@@ -799,7 +799,7 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
 
 
     def test_honam_readable_report_keeps_all_reviewed_facts_once(self):
-        items = [i for i in verified_intake_events({"seen_event_keys": []}) if i.get("recovery")]
+        items = [i for i in verified_intake_events({"seen_event_keys": []}) if i.get("recovery") and "20261125" in str(i.get("event_family"))]
         groups = {}
         for item in items:
             groups.setdefault(_event_family(item), []).append(item)

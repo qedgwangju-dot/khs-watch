@@ -568,24 +568,39 @@ def _entry_agreement_milestone(item):
     ):
         return "honam_entry_agreement_signed", 3
     pub = _local_publication_day(item)
-    # Read the month from the event heading/lead, not a background
-    # paragraph about 2030 production. Relative dates need a source date.
+    # Prefer dates attached to the agreement itself. A 2030 production
+    # date, construction date, or another milestone cannot become its date.
     target = None
-    date_match = re.search(r"(20\d{2})\s*년\s*(\d{1,2})\s*월(?:\s*(\d{1,2})\s*일)?", lead)
-    if date_match:
-        year, month, day = date_match.groups()
-        target = (int(year), int(month), int(day or 0))
-    elif pub:
-        if any(x in flat for x in ("내년1월", "다음해1월")):
+    sentences = [title]
+    sentences += [part for part in re.split(r"(?<=[.!?。])\s+|[;\n]", desc[:400])
+                  if any(x in re.sub(r"\s+", "", part) for x in ("입주협약", "입주협약식"))]
+    for sentence in sentences:
+        clean = re.sub(r"\s+", "", sentence)
+        if pub and any(x in clean for x in ("내년1월", "다음해1월")):
             target = (pub.year+1, 1, 0)
-        elif any(x in heading for x in ("내달", "다음달")) or any(x in flat for x in ("내달입주협약", "다음달입주협약")):
+            break
+        if pub and any(x in clean for x in ("내달", "다음달")):
             target = (pub.year+(pub.month==12), pub.month%12+1, 0)
-        elif pub.year == 2026 and pub.month == 12 and "1월" in flat:
+            break
+        for match in re.finditer(r"(20\d{2})\s*년\s*(\d{1,2})\s*월(?:\s*(\d{1,2})\s*일)?", sentence):
+            year, month, day = (int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
+            if pub and (year < pub.year or year > pub.year+1):
+                continue
+            vicinity = sentence[max(0,match.start()-32):match.end()+32]
+            if any(word in vicinity for word in ("양산", "팹 착공", "팹 준공", "전원 인가")) and not re.search(r"입주\s*협약(?:식)?\s*(?:은|이|일정)?\s*20\d{2}", vicinity):
+                continue
+            if any(x in re.sub(r"\s+", "", vicinity) for x in ("입주협약", "입주협약식")) or (sentence == title and joint):
+                target = (year, month, day)
+                break
+        if target:
+            break
+        if pub and pub.year == 2026 and pub.month == 12 and "1월" in clean and ("입주협약" in clean or (sentence == title and joint)):
             target = (2027, 1, 0)
-        elif "입주협약" in heading and any(x in flat for x in ("순연", "연기", "늦어", "미뤄", "지연")) and dt.date(2026,12,6) <= pub <= dt.date(2026,12,8):
-            # The Dec 7 mayor's explanation confirms the earlier schedule slipped.
-            # It does not establish an exact January date.
-            target = (2027, 1, 0)
+            break
+    if not target and pub and "입주협약" in heading and any(x in flat for x in ("순연", "연기", "늦어", "미뤄", "지연")) and dt.date(2026,12,6) <= pub <= dt.date(2026,12,8):
+        # The Dec 7 mayor confirmed the earlier date slipped; the January
+        # outlook comes from other reviewed reports, not this statement.
+        target = (2027, 1, 0)
     if target:
         year, month, day = target
         if not 1 <= month <= 12 or not 0 <= day <= 31:
