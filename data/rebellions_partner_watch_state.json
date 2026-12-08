@@ -87,7 +87,7 @@
       }
     },
     "675ca8864c9ba0f01bcb06c79fc672eb": {
-      "status": "attempting",
+      "status": "confirmed",
       "keys": [
         "563151093ef0dce179134750"
       ],
@@ -95,7 +95,12 @@
       "created_at_kst": "2026-12-08T16:24:53+09:00",
       "attempt_owner": "48010384641:1",
       "attempted_at_kst": "2026-12-08T16:25:13+09:00",
-      "retry_not_before_kst": null
+      "retry_not_before_kst": null,
+      "receipt": {
+        "message_id": 656,
+        "run_id": "48010384641",
+        "confirmed_at_kst": "2026-12-08T16:25:15+09:00"
+      }
     }
   },
   "last_collection_outcome": "passed",
@@ -4765,8 +4770,13 @@
       "event_signature": "skt|server|datacenter",
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T16:24:53+09:00",
-      "pending_alert": true,
-      "delivery_status": "attempting"
+      "delivery_status": "confirmed",
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 656,
+        "run_id": "48010384641",
+        "confirmed_at_kst": "2026-12-08T16:25:15+09:00"
+      }
     }
   }
 }
