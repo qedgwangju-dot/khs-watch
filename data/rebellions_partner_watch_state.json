@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T15:15:56+09:00",
+  "last_checked_kst": "2026-12-08T16:24:53+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -85,12 +85,20 @@
         "run_id": "47973579259",
         "confirmed_at_kst": "2026-12-08T11:47:23+09:00"
       }
+    },
+    "675ca8864c9ba0f01bcb06c79fc672eb": {
+      "status": "queued",
+      "keys": [
+        "563151093ef0dce179134750"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 16:24 KST\n신규 핵심 변화: 1건\n\n1. [도입·상용화] SKT, AI 데이터센터에 리벨리온 2세대 NPU 서버 ‘리벨서버’ 40대 도입 - 직썰\n- 출처: 직썰\n- 공개시각: 2026-12-08T13:55+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIYVNidllqOXRPeV9OZnhDQzhlNUxFTWhIak42NjBGdHk5Z3AyZG1ZZTB2Y1d5TlJtT1Blblh0X1hIR2tuajR5MWFWOVE4QXJITC1LWnZYZHl6b0NzV0hkVzVyaVdlcmFN0gFsQVVfeXFMTnA1RWxXOEcwYWRHdDJ6azNrMVhXSXNsbXBSZlJWeS1mWTVNakNoN2ZmVjh2aXdEMUw2SWE5djI0RHFoWUlXS0QzdUZSV0g0Vk9zdnNnbUN5UzJkQWJ1MWhjaDJEWVcyaFBBZjNw?oc=5\">기사 보기(구글뉴스 경유)</a>\n- 감지 시차: 공개 후 약 2시간 29분 (예약 실행 또는 검색 색인 지연 점검)",
+      "created_at_kst": "2026-12-08T16:24:53+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T15:15:56+09:00",
-  "last_complete_check_kst": "2026-12-08T15:15:56+09:00",
-  "last_scan_transaction": "94494be02a76b0cc63f679e438ab1d71a19aad1e81918bbd93a1528e9f5c6de9",
+  "last_google_complete_kst": "2026-12-08T16:24:53+09:00",
+  "last_complete_check_kst": "2026-12-08T16:24:53+09:00",
+  "last_scan_transaction": "d923030310bda3636ac674606276625ab4d34ef33273ff1065d37831de8a3e86",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4707,6 +4715,55 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T13:17:53+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "40c6557a464b31047b5a4428": {
+      "title": "SKT, 리벨리온 AI 추론 서버 40대 도입…국산 NPU 활용 확대 - 매일일보",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5mUGpNTkhMWHgzUUlmOTZQVWZBSXFOYkRkczBZTWN1ZXBMRjh5a2dIQTlwdXV4bVgta0lIb2NPS0xjUEhaNUEtYXo4b2tpSC1IbDlqOFZTT0JVT3NQMmhqRmpwRzY?oc=5",
+      "summary": "SKT, 리벨리온 AI 추론 서버 40대 도입…국산 NPU 활용 확대 매일일보",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T16:24:53+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "624d3f79d3eaa422fb5fdbe9": {
+      "title": "SKT, 리벨리온 2세대 NPU 기반 ‘리벨서버’ 도입…‘모두의 AI’에 국산 AI 반도체 사용 - 인더뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1mRkExWm8yZHhPdVR0TngzRW9qNFAwMHBkbHpTZ3ZteGdjdkZnSE9iQ0lYb21Dcmg4LVlDQTlOUkNVTWtKZXk1TkFNeHNIZmZEb292U25LemhSMVNZbFlEVGdCSmY?oc=5",
+      "summary": "SKT, 리벨리온 2세대 NPU 기반 ‘리벨서버’ 도입…‘모두의 AI’에 국산 AI 반도체 사용 인더뉴스",
+      "event_signature": "skt|server|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T16:24:53+09:00",
+      "suppressed_duplicate": "same_event:skt|server|general"
+    },
+    "8da67d0d66448b30fc9f1934": {
+      "title": "SKT, 리벨리온 AI 서버 40대 도입…전력 효율 4.5배 높여 - SBS Biz",
+      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1tZUVmUjVUNnY2MFYtVUx3QllRemFEOUZBc3BIYjNaellPNENkWXVhcFVNRW1kMlFoVTNGck1IcnFnay1zenRMaEJNZUJWeXQxTWt3?oc=5",
+      "summary": "SKT, 리벨리온 AI 서버 40대 도입…전력 효율 4.5배 높여 SBS Biz",
+      "event_signature": "skt|server|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T16:24:53+09:00",
+      "suppressed_duplicate": "same_event:skt|server|general"
+    },
+    "938b5b2fe710d82982087cff": {
+      "title": "SKT, 리벨리온 AI 서버 40대 도입…소버린 AI 경쟁력 강화 - 한스경제",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE8wakdkLU1ra1FUc29MNzZ3VGd1eThEOGN6bTI2WUNaalVfTXhkY09kOHNXdDdMRXNUVDM3SFNSb0dKZUtZRHhTQlhWb09ZT3lKSm1tTmR4QXBBWklrTEZTSFZzM2Q2V2hPOU5j?oc=5",
+      "summary": "SKT, 리벨리온 AI 서버 40대 도입…소버린 AI 경쟁력 강화 한스경제",
+      "event_signature": "skt|server|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T16:24:53+09:00",
+      "suppressed_duplicate": "same_event:skt|server|general"
+    },
+    "563151093ef0dce179134750": {
+      "title": "SKT, AI 데이터센터에 리벨리온 2세대 NPU 서버 ‘리벨서버’ 40대 도입 - 직썰",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIYVNidllqOXRPeV9OZnhDQzhlNUxFTWhIak42NjBGdHk5Z3AyZG1ZZTB2Y1d5TlJtT1Blblh0X1hIR2tuajR5MWFWOVE4QXJITC1LWnZYZHl6b0NzV0hkVzVyaVdlcmFN0gFsQVVfeXFMTnA1RWxXOEcwYWRHdDJ6azNrMVhXSXNsbXBSZlJWeS1mWTVNakNoN2ZmVjh2aXdEMUw2SWE5djI0RHFoWUlXS0QzdUZSV0g0Vk9zdnNnbUN5UzJkQWJ1MWhjaDJEWVcyaFBBZjNw?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIYVNidllqOXRPeV9OZnhDQzhlNUxFTWhIak42NjBGdHk5Z3AyZG1ZZTB2Y1d5TlJtT1Blblh0X1hIR2tuajR5MWFWOVE4QXJITC1LWnZYZHl6b0NzV0hkVzVyaVdlcmFN0gFsQVVfeXFMTnA1RWxXOEcwYWRHdDJ6azNrMVhXSXNsbXBSZlJWeS1mWTVNakNoN2ZmVjh2aXdEMUw2SWE5djI0RHFoWUlXS0QzdUZSV0g0Vk9zdnNnbUN5UzJkQWJ1MWhjaDJEWVcyaFBBZjNw?oc=5",
+      "summary": "SKT, AI 데이터센터에 리벨리온 2세대 NPU 서버 ‘리벨서버’ 40대 도입 직썰",
+      "source": "직썰",
+      "published_kst": "2026-12-08T13:55+09:00",
+      "event_signature": "skt|server|datacenter",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T16:24:53+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
