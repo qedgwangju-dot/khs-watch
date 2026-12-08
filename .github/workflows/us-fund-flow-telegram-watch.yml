@@ -601,7 +601,8 @@ jobs:
         id: prepare_fund_flow_chart
         continue-on-error: true
         if: >-
-          success() && steps.query_fund_flow.outcome == 'success' &&
+          !cancelled() && !failure() &&
+          steps.query_fund_flow.outcome == 'success' &&
           (
             steps.commit_watcher_states.outcome == 'success' ||
             (
@@ -617,7 +618,9 @@ jobs:
 
       - name: Attach US fund-flow chart or verified source update
         id: attach_fund_flow_chart
-        if: success() && steps.prepare_fund_flow_chart.outcome == 'success'
+        if: >-
+          !cancelled() && !failure() &&
+          steps.prepare_fund_flow_chart.outcome == 'success'
         continue-on-error: true
         env:
           FUND_FLOW_SEND_OUTCOME: ${{ steps.send_updates.outcome }}
