@@ -4972,51 +4972,52 @@ def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] 
         and isinstance(octg_facts, dict)
     ):
         margins = octg_facts["margins"]
-        rescinded = "· ".join(str(name) for name in octg_facts["rescinded_companies"])
+        rescinded = [str(name) for name in octg_facts["rescinded_companies"]]
+        rescinded_groups = [
+            " · ".join(rescinded[start:start + 3])
+            for start in range(0, len(rescinded), 3)
+        ]
         return {
             "title": "미 상무부, 한국산 유정용 강관(OCTG) 반덤핑 행정재심 예비결과",
             "core": (
-                "미 상무부가 한국산 특정 유정용 강관의 2024~2025년 반덤핑 행정재심에서 "
-                "예비 덤핑마진을 산정했습니다. 신규 반덤핑 조사나 상계관세(CVD) 결정이 아닙니다."
+                "미 상무부가 특정 한국산 OCTG의 반덤핑 행정재심 예비결과를 발표했습니다. "
+                "마진은 최종 확정 전이며, 신규 조사나 상계관세(CVD) 결정은 아닙니다."
             ),
             "stage": "연방관보 원문 확인 · 행정재심 예비결과 · 최종결과 전",
             "event_date": "2026년 12월 8일",
             "event_date_label": "연방관보 게재일 (미국 현지)",
             "actual_bullets": [
                 (
-                    f"검토기간은 {octg_facts['review_period']}입니다. 예비 가중평균 덤핑마진은 "
+                    f"검토기간은 {octg_facts['review_period']}이며, 예비 가중평균 덤핑마진은 "
                     f"ILJIN Steel {margins['ILJIN']}%, SeAH Steel {margins['SeAH']}%, "
                     f"개별심사 미선정 업체 {margins['non_examined']}%입니다."
                 ),
-                (
-                    f"9개사({rescinded})는 검토기간에 재심 가능한 미청산 보류 수입건이 없어 "
-                    "행정재심이 일부 철회됐습니다. 이들 업체의 해당 기간 관세는 수입 당시 현금예치율 기준으로 정산하도록 했습니다."
-                ),
-                (
-                    "ILJIN 자료 검증 후 최종결과가 나옵니다. 이 문서의 예비마진은 곧바로 새 현금예치율이 되는 것이 아니며, "
-                    "재심 대상 회사의 새 예치율은 최종결과 게재일부터 적용됩니다."
-                ),
-                (
-                    "예치율 변경은 최종결과 게재일 이후 출하분부터 적용됩니다. 재심 대상 회사는 최종결과율을 적용하고 "
-                    "그 결과가 0.50% 미만이면 예치율은 0%입니다. 이번 재심 밖이라도 과거 조사·재심에 참여한 업체는 "
-                    "가장 최근 참여 구간의 회사별 예치율을 유지합니다. 수출업체가 대상이 아니어도 제조업체가 대상이면 "
-                    f"제조업체의 최근 구간 요율을 적용하며, 이 경우들이 아닌 업체에만 {octg_facts['all_other_rate']}% 기타율이 적용됩니다."
-                ),
-                "상무부는 ILJIN 제출자료를 최종결과 전에 검증할 계획입니다.",
             ],
-            "timeline": (
-                "2025년 12월 8일 행정재심 개시 → 2026년 12월 8일 예비결과 게재 → "
-                "공청회 신청: 게재 후 30일 이내 → ILJIN 자료 검증 → 검증보고서 발행 후 7일 이내 본안 의견서·"
-                "그 뒤 5일 이내 반박서면 → 최종결과(날짜 미공표) → 9개사 철회 지시는 12월 8일 게재 후 35일 이전 불가 → "
-                "그 밖의 정산 지시는 최종결과 게재 후 35일 이전 불가"
-            ),
+            "rescission_bullets": [
+                *rescinded_groups,
+                "재심 가능한 미청산 보류 수입건이 없어 절차가 철회됐으며, 검토기간 수입건은 수입 당시 현금예치율로 정산합니다.",
+            ],
+            "deposit_bullets": [
+                (
+                    "이번 재심 대상 회사의 새 현금예치율은 최종결과 게재일(당일 포함)부터 미국에 수입 통관되는 대상 선적분에 적용됩니다. "
+                    "최종 덤핑마진이 0.50% 미만이면 예치율은 0%입니다."
+                ),
+                "이번 재심 대상이 아니더라도 과거 조사·재심에 참여한 회사는 가장 최근 참여 구간의 회사별 예치율을 유지합니다.",
+                "수출업체는 이번 재심·원조사 대상이 아니지만 제조업체가 대상이면 해당 제조업체의 최근 구간 요율을 적용합니다.",
+                f"위 기준으로 별도 요율이 정해지지 않은 그 밖의 제조·수출업체에는 {octg_facts['all_other_rate']}% 기타율을 적용합니다.",
+            ],
+            "timeline_items": [
+                "2025년 12월 8일 행정재심 개시 · 2026년 12월 8일 예비결과 게재",
+                "공청회 신청 기한: 게재 후 30일 이내",
+                "ILJIN 제출자료 검증 후 마지막 검증보고서 발행일부터 7일 이내 본안 의견서, 그 제출기한부터 5일 이내 반박서면 제출",
+                "최종결과 발표일: 미공표",
+                "9개사 재심 철회 정산지시는 공고 게재 후 35일이 지나기 전에는 불가 · 나머지 정산지시는 최종결과 게재 후 35일이 지나기 전에는 불가",
+            ],
             "scope_note": (
-                "대상은 한국산 특정 유정용 강관과 해당 재심 업체입니다. 한국산 전체 철강·전체 수출에 대한 관세가 아닙니다. "
-                "상계관세 결정도 아니며, 예비 마진은 확정 세율이 아닙니다."
+                "대상은 한국산 특정 유정용 강관(OCTG)과 해당 재심 업체에 한정됩니다. 한국산 전체 철강·전체 수출이나 다른 강관 품목으로 확대 적용할 수 없습니다."
             ),
             "next": (
-                "ILJIN 검증 결과, 의견서 제출·공청회 일정, 최종 덤핑마진, 최종 게재일, "
-                "업체별 현금예치율과 CBP 정산 지시를 확인합니다."
+                "최종 덤핑마진·게재일, 업체별 현금예치율과 CBP 정산 지시를 확인합니다."
             ),
             "investment": (
                 "미국향 유정용 강관 수출의 업체별 가격경쟁력·관세 정산에 관련되지만, "
@@ -6293,6 +6294,25 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
     title = story_display_title(rule, items)
     core = compact_policy_core(compact_core(rule, items), fallback=title)
     profile = item_story_profile(rule, items)
+    if (
+        profile
+        and rule.key == "global_korea_policy_shock_broad"
+        and semantic_policy_event_key(items[0]) == KOREA_OCTG_AD_REVIEW_EVENT
+    ):
+        return [
+            f"- 핵심: {core}",
+            "- 예비 덤핑마진:",
+            *(f"  • {fact}" for fact in profile["actual_bullets"]),
+            "- 재심 철회 9개사:",
+            *(f"  • {fact}" for fact in profile["rescission_bullets"]),
+            "- 현금예치율:",
+            *(f"  • {fact}" for fact in profile["deposit_bullets"]),
+            "- 절차 일정:",
+            *(f"  • {step}" for step in profile["timeline_items"]),
+            f"- 적용 범위: {profile['scope_note']}",
+            f"- 다음 확인: {profile['next']}",
+            f"- 문서 식별: {profile['secondary_source']}",
+        ]
     if profile and rule.key == FCC_OPTICS_RULE and semantic_policy_event_key(items[0]) == FCC_OPTICS_FOLLOWUP:
         return [
             f"- 핵심: {core}",
