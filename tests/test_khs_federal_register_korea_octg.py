@@ -100,11 +100,26 @@ class KoreaOctgFederalRegisterTests(unittest.TestCase):
         for expected in (
             "ILJIN Steel 1.22%", "SeAH Steel 0.00%", "개별심사 미선정 업체 1.22%",
             "2024년 9월 1일~2025년 8월 31일", "9개사", "POSCO International Corporation",
-            "게재일 이후 출하분부터 적용", "회사별 예치율을 유지합니다",
-            "이 경우들이 아닌 업체에만 5.24% 기타율", "최종결과(날짜 미공표)",
-            "공청회 신청: 게재 후 30일 이내", "상계관세(CVD) 결정이 아닙니다",
+            "최종결과 게재일(당일 포함)부터 미국에 수입 통관되는 대상 선적분에 적용",
+            "가장 최근 참여 구간의 회사별 예치율을 유지합니다",
+            "5.24% 기타율을 적용", "최종결과 발표일: 미공표",
+            "공청회 신청 기한: 게재 후 30일 이내", "상계관세(CVD) 결정은 아닙니다",
+            "마지막 검증보고서 발행일부터 7일 이내 본안 의견서",
+            "그 제출기한부터 5일 이내 반박서면", "91 FR 80159–80162",
         ):
             self.assertIn(expected, rendered)
+        for company in host.KOREA_OCTG_RESCINDED_COMPANIES:
+            self.assertEqual(rendered.count(company), 1)
+        for heading in (
+            "- 핵심:", "- 예비 덤핑마진:", "- 재심 철회 9개사:",
+            "- 현금예치율:", "- 절차 일정:", "- 적용 범위:", "- 다음 확인:",
+        ):
+            self.assertEqual(rendered.count(heading), 1)
+        self.assertEqual(rendered.count("ILJIN 제출자료 검증"), 1)
+        self.assertEqual(rendered.count("최종결과 게재일(당일 포함)부터 미국에 수입 통관되는 대상 선적분"), 1)
+        self.assertNotIn("- 실제 내용:", rendered)
+        self.assertNotIn("- 현재 단계:", rendered)
+        self.assertNotIn("- 타임라인:", rendered)
         self.assertNotIn("[상·", rendered)
         self.assertNotIn("투자 조언이 아닌 참고용 정책·규제 알림입니다", rendered)
         self.assertLess(len(rendered), 4096)
