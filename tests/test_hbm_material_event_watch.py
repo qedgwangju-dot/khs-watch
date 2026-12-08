@@ -20,12 +20,25 @@ class MaterialEventTests(unittest.TestCase):
                 " ".join(group[0] for group in report["need"]) +
                 " 세부사항 검증 완료" * 12)
 
+    @staticmethod
+    def report(key):
+        return next(report for report in m.REPORTS if report["key"] == key)
+
+    def evidence_for_url(self, url):
+        for report in m.REPORTS:
+            for _, choices in report.get("evidence_groups", ()):
+                for _, source_url, terms, _ in choices:
+                    if url == source_url:
+                        return ("source facts " + " ".join(group[0] for group in terms) +
+                                " verified context" * 12)
+            if any(url == source_url for _, source_url, _ in report.get("sources", ())):
+                return self.fixture(report)
+        self.fail(f"No test fixture for {url}")
+
     def test_all_eight_reports_detected_only_with_original_evidence(self):
         current = {"seen_ids": ["existing-event"], "delivery_receipt": {"message_ids": [387]}}
         expected = {x["key"] for x in m.REPORTS if x["date"] <= "2026-11-14"}
-        result, rendered, audit = m.apply(current, "2026-11-14T20:00:00+09:00", lambda url: self.fixture(next(
-            r for r in m.REPORTS if url in [x[1] for x in r["sources"]]
-        )))
+        result, rendered, audit = m.apply(current, "2026-11-14T20:00:00+09:00", self.evidence_for_url)
         self.assertEqual(audit["verified_events"], 8)
         self.assertEqual(set(result["hbm_material_event_watch"]["seen_keys"]), expected)
         self.assertEqual(len(rendered), 4)
@@ -49,14 +62,14 @@ class MaterialEventTests(unittest.TestCase):
         self.assertEqual(len(result["hbm_material_event_watch"]["seen_keys"]), len(m.REPORTS))
 
     def test_missing_loi_or_supplier_does_not_trigger_false_contract(self):
-        r = m.REPORTS[0]
+        r = self.report("20261112_samsungsem_glass_onepass_loi")
         body = self.fixture(r).replace("LOI", "선정").replace("싸이맥스", "장비사")
         found, gaps = m.probe(r, lambda url: body)
         self.assertIsNone(found)
         self.assertTrue(all(x["status"] == "required_article_facts_not_verified" for x in gaps))
 
     def test_failed_source_tries_second_but_does_not_count_as_two_origins(self):
-        r = m.REPORTS[1]
+        r = self.report("20261112_skhynix_hbm4_reported_yield_over70")
         def fetch(url):
             if "chosun.com" in url:
                 raise TimeoutError("unavailable")
@@ -66,6 +79,32 @@ class MaterialEventTests(unittest.TestCase):
         self.assertEqual(found["lineage"], "재인용")
         self.assertIn("DIGITIMES", found["source_label"])
         self.assertEqual(len(gaps), 1)
+
+    def test_24gb_mobile_plan_requires_all_evidence_lanes_and_never_replays(self):
+        report = self.report("20261206_skhynix_24gb_lpddr5x_2027_production_plan")
+        seen = [row["key"] for row in m.REPORTS if row is not report]
+        previous = {"hbm_material_event_watch": {"seen_keys": seen}}
+        checked = "2026-12-08T09:00:00+09:00"
+        for lane, choices in report["evidence_groups"]:
+            omitted = {url for _, url, _, _ in choices}
+            with self.subTest(lane=lane):
+                held, messages, audit = m.apply(previous, checked, lambda url:
+                    "" if url in omitted else self.evidence_for_url(url))
+                self.assertEqual(messages, [])
+                self.assertNotIn(report["key"], held["hbm_material_event_watch"]["seen_keys"])
+                self.assertTrue(any(g.get("lane") == lane and
+                                    g["status"] == "required_independent_evidence_missing"
+                                    for g in audit["gaps"]))
+        updated, messages, audit = m.apply(previous, checked, self.evidence_for_url)
+        self.assertEqual(audit["verified_events"], 1)
+        self.assertEqual(len(messages), 1)
+        self.assertIn("24GB", messages[0])
+        self.assertIn("회사 공식 중단 공시 미확인", messages[0])
+        self.assertIn(report["key"], updated["hbm_material_event_watch"]["seen_keys"])
+        replayed, repeated, _ = m.apply(updated, checked, lambda url:
+            self.fail("Acknowledged evidence must not be queried again"))
+        self.assertEqual(repeated, [])
+        self.assertIn(report["key"], replayed["hbm_material_event_watch"]["seen_keys"])
 
     def test_total_source_failure_keeps_key_retryable(self):
         def unavailable(url): raise TimeoutError("source inaccessible")
@@ -147,10 +186,7 @@ class MaterialEventTests(unittest.TestCase):
 
     def test_replay_across_four_rubins_is_silent_after_acknowledgement(self):
         prior = {"hbm_material_event_watch": {"seen_keys": []}}
-        def evidence(url):
-            report = next(r for r in m.REPORTS if url in [s[1] for s in r["sources"]])
-            return self.fixture(report)
-        prior, first, first_audit = m.apply(prior, "2026-11-14T19:29:30+09:00", evidence)
+        prior, first, first_audit = m.apply(prior, "2026-11-14T19:29:30+09:00", self.evidence_for_url)
         self.assertEqual(first_audit["verified_events"], 8)
         self.assertEqual(len(first), 4)
         for t in ("2026-11-15T06:02:09+09:00","2026-11-15T08:20:32+09:00","2026-11-15T10:24:06+09:00","2026-11-15T11:58:29+09:00"):
@@ -231,10 +267,7 @@ class MaterialEventTests(unittest.TestCase):
     def test_two_2026q3_filing_events_recover_once_with_exact_period_and_anonymity(self):
         earlier = [row["key"] for row in m.REPORTS if row["date"] < "2026-11-16"]
         state = {"hbm_material_event_watch": {"seen_keys": earlier}}
-        def fact_fixture(url):
-            row = next(r for r in m.REPORTS if url in [v[1] for v in r["sources"]])
-            return self.fixture(row)
-        out, alerts, audit = m.apply(state, "2026-11-17T15:20:00+09:00", fact_fixture)
+        out, alerts, audit = m.apply(state, "2026-11-17T15:20:00+09:00", self.evidence_for_url)
         self.assertEqual(audit["verified_events"], 3)
         self.assertEqual(len(alerts), 2)
         self.assertIn("70.2%", alerts[0])
