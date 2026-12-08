@@ -61,6 +61,12 @@ def _parse_published(value: str) -> str:
 
 
 def _source_time(core, title: str, source: str, link: str, lookup_time: str) -> str:
+    for bucket in (_load_state().get("event_states") or {}).values():
+        for row in bucket.get("evidence") or []:
+            if row.get("link") == html.unescape(link):
+                stamp = _parse_published(row.get("published"))
+                if stamp:
+                    return stamp
     if core is not None:
         try:
             query_title = _clean(title).replace('"', " ")
@@ -101,6 +107,14 @@ def _funding_state_values() -> tuple[set[str], str, str]:
 
 def _short_judgment(title: str, tags: str) -> str:
     blob = f"{title} {tags}".lower()
+    if "대미투자 후속 자금" in title:
+        if "실제 추가 집행 공식 확인" in title:
+            return "이번 추가 납입의 실제 집행 공식 확인. 첫 송금과 합산하되 실제 지급액·수취 주체·사용처를 별도 확인."
+        if "의결 공식 확인" in title:
+            return "이번 추가 납입의 운영위원회 의결 확인. 실제 송금 완료와 별개."
+        return "기존 첫 송금과 별개인 후속 자금요청·검토 단계. 한국 정부 의결과 실제 송금은 아직 별도 확인."
+    if "대미 원전 투자 일정 변경" in title:
+        return "원전의 기존 조건부 선지급 일정과 변경된 일정만 비교. 개별 원전 사업의 확정·실제 집행으로 간주하지 않음."
     # A new official denial must not inherit a completed first transfer
     # from the historical funding baseline.
     if any(x in title.lower() for x in (
@@ -494,7 +508,7 @@ def _compact_generic(text: str, core, lookup_time: str) -> str | None:
         return None
 
     records: list[dict] = []
-    for m in matches[:3]:
+    for m in matches[:5]:
         records.append({
             "title": _clean(m.group("title")),
             "tags": _clean(m.group("tags")),
@@ -503,7 +517,11 @@ def _compact_generic(text: str, core, lookup_time: str) -> str | None:
         })
 
     flags = _aggregate_flags(records, text)
-    if flags["pyro"]:
+    is_followup = any("대미투자 후속 자금" in r["title"] for r in records)
+    is_nuclear_timing = any("대미 원전 투자 일정 변경" in r["title"] for r in records)
+    if is_followup or is_nuclear_timing:
+        title = "🇺🇸 대미투자 | 추가 송금·원전 일정 변화" if is_followup and is_nuclear_timing else ("🇺🇸 대미투자 | 추가 송금" if is_followup else "🇺🇸 대미투자 | 원전 투자 일정")
+    elif flags["pyro"]:
         title = "🇺🇸 대미투자 | 사용후핵연료·파이로 신규 제안"
     elif flags["supply"] and flags["funding"]:
         title = "🇺🇸 대미투자 | 공급망·송금 변화"
@@ -519,7 +537,10 @@ def _compact_generic(text: str, core, lookup_time: str) -> str | None:
         first = text.splitlines()[0] if text.splitlines() else "🇺🇸 대미투자 | 중요 변화"
         title = _clean(first).replace(" | 중요 업데이트", "").replace(" | 최상위 중요 업데이트", "")
 
-    parts = [f"<b>{title}</b>", "", _official_line(flags), "", "<b>🟧 이번 신규 변화</b>"]
+    official_line = _official_line(flags)
+    if is_followup or is_nuclear_timing:
+        official_line = "🏛 <b>요청·검토 보도와 정부 의결·실제 송금을 별도 관리</b>"
+    parts = [f"<b>{title}</b>", "", official_line, "", "<b>🟧 이번 신규 변화</b>"]
     for idx, r in enumerate(records, 1):
         timestamp = _source_time(core, r["title"], r["source"], r["link"], lookup_time)
         title_text = re.sub(r"^\d+\.\s*", "", r["title"])
@@ -531,6 +552,16 @@ def _compact_generic(text: str, core, lookup_time: str) -> str | None:
         ]
 
     context = _context_numbers(flags, records)
+    if is_followup:
+        state = _load_state()
+        bucket = ((state.get("event_states") or {}).get("funding_followup") or {})
+        facts = set(bucket.get("facts") or [])
+        if "followup_funding:2026:star:2:76:request_reported" in facts:
+            context.insert(0, "• 정정: 앞선 76억달러 관련 '송금집행' 표기는 요청·검토 보도를 잘못 분류한 것. 기존 실제 24억달러는 유지하며 추가 76억달러를 전액 집행할 때만 누적 100억달러.")
+        if "followup_request_date_reported:2026-10-15" in facts and "followup_due_date_et_reported:2026-12-22" in facts:
+            context.insert(1, '• 12월 8일 정부 브리핑 보도: 미국의 요청일 10월 15일, 납입 기한 12월 22일(미 동부시간) · <a href="https://www.khan.co.kr/article/202612081600001/amp">경향신문</a>')
+        if "followup_funding:2026:star:2:76:request_reported" in facts:
+            context.insert(2, '• 교차 출처: <a href="https://www.hankyung.com/article/2026120752321">한국경제</a> · <a href="https://biz.heraldcorp.com/article/10962462?sec=002">헤럴드경제</a> · 정부 의결·실제 2차 송금은 별도 확인')
     if context:
         parts += ["<b>📌 이번 변화 핵심</b>"] + context + [""]
 
@@ -550,6 +581,13 @@ def _compact_generic(text: str, core, lookup_time: str) -> str | None:
         parts += baseline + [""]
 
     checks = _next_checks(flags)
+    if is_followup or is_nuclear_timing:
+        new_checks = []
+        if is_followup:
+            new_checks += ["미국 후속 자금요청 금액·기한 변경, 한국 운영위원회 실제 의결", "추가 송금 실제 완료일·수취 SPV·사용처 및 가스터빈·증기터빈·EPC 실제 발주"]
+        if is_nuclear_timing:
+            new_checks += ["원전 선지급 일정의 정부 공식 정정·국내법 절차·자금요청·실제 지급"]
+        checks = list(dict.fromkeys(new_checks + checks))[:4]
     if cost_alert:
         checks = [
             "Glenfarne·정밀설계(FEED) 완성 뒤 세부 공사비 공식 재산정과 기존 445억~545억달러 대비 증감",
@@ -634,7 +672,8 @@ def main() -> int:
         lines = [line for line in text.splitlines() if line.strip()]
         compact = "\n".join(lines[:18]) + "\n"
 
-    if _visible_len(compact) > 3900:
+    # The sender already splits safely by lines; do not silently drop events 4–5.
+    if _visible_len(compact) > 8000:
         raise RuntimeError(f"compact alert still too long: {_visible_len(compact)}")
 
     ALERT.write_text(compact, encoding="utf-8")

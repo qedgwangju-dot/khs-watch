@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import html
 import importlib.util
+import json
 import re
 import sys
 import time
@@ -36,6 +37,7 @@ _RSS_BUFFER: list[dict] = []
 _RSS_BATCH_DONE = False
 _RSS_FATAL = ""
 _RSS_INCOMPLETE = ""
+_DELIVERY_HOLDS: set[str] = set()
 
 
 def _norm(value: str) -> str:
@@ -154,6 +156,12 @@ def urllib_parse_host(value: str) -> str:
 
 def _family(row: dict) -> str:
     low = _norm(f"{row.get('title', '')} {row.get('source', '')}")
+
+    # A later capital call is not another first transfer or a generic package event.
+    if _followup_facts(row):
+        return "funding_followup"
+    if _nuclear_funding_timing(row):
+        return "nuclear_funding_timing"
 
     # 무역흑자 실제 누적치와 '연말 돌파 확실시'라는 전망은 별도 사건축.
     if any(x in low for x in ("대미", "對美", "한국 미국", "korea us", "korean us")) and any(
@@ -387,7 +395,7 @@ def _material_facts(row: dict) -> set[str]:
         ("전력구매계약", ["ppa", "전력구매계약", "전력판매계약"]),
         ("장기구매계약", [" spa", "장기구매계약"]),
         ("기본합의", [" hoa", "heads of agreement"]),
-        ("송금집행", ["송금", "첫 집행", "첫 납입", "자금 납입"]),
+        ("송금집행", ["송금 완료", "송금했다", "송금됐다", "납입 완료", "납입했다", "집행 완료", "집행했다"]),
         ("의결", ["의결"]),
         ("선정", ["선정"]),
         (
@@ -405,6 +413,12 @@ def _material_facts(row: dict) -> set[str]:
     for tag, terms in milestones:
         if any(term in low for term in terms):
             facts.add(f"stage:{tag}")
+
+    if any(x in low for x in (
+        "검토", "추진", "예정", "요구", "요청", "협의", "계획", "절차 완료 후",
+        "송금할", "납입할", "집행할", "확정된 바", "미확정", "하지 않", "완료 전",
+    )):
+        facts.discard("stage:송금집행")
 
     # 한국어 기사 제목은 실제 발표 후에도 단순히 '발표'라고 쓰는 경우가 많다.
     # 다만 예정/예고/전망 기사와 혼동하지 않도록 트럼프 직접 발표 문맥 + 미래표현 부재일 때만 실행 단계로 본다.
@@ -650,10 +664,123 @@ def _known_archived_funding_notice(row: dict) -> bool:
     )
 
 
+def _funding_context(row: dict) -> str:
+    return _norm(f"{row.get('title', '')} {row.get('summary', '')}").replace("弗", "달러")
+
+
+def _publication_year(row: dict) -> int | None:
+    try:
+        stamp = dt.datetime.fromisoformat(str(row.get("published") or "").replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=dt.timezone.utc)
+        return stamp.astimezone(dt.timezone(dt.timedelta(hours=9))).year
+    except (ValueError, TypeError):
+        return None
+
+
+def _direct_korean_government(row: dict) -> bool:
+    return urllib_parse_host(str(row.get("link") or "")) in {
+        "korea.kr", "www.korea.kr", "m.korea.kr", "motir.go.kr", "www.motir.go.kr",
+        "moef.go.kr", "www.moef.go.kr", "mofe.go.kr", "www.mofe.go.kr",
+    } and _is_korean_government(row)
+
+
+def _followup_facts(row: dict) -> set[str]:
+    title = _norm(str(row.get("title") or "")).replace("弗", "달러")
+    blob = _funding_context(row)
+    year = _publication_year(row)
+    if year is None or not any(x in blob for x in (
+        "대미투자", "대미 투자", "한미전략투자", "한미 전략투자", "텍사스",
+        "엔시날", "encinal", "project star",
+    )):
+        return set()
+    anchor = re.compile(r"(?:추가|후속|[2-9]\s*차|두\s*번째|second|additional|follow-up)\s*(?:투자금\s*|자금\s*)?(?:송금|납입|집행|지급|capital call)")
+    # Limit each amount/stage to the clause concerning the additional transfer.
+    # Do not borrow an adjacent nuclear delay, cumulative amount, or first-transfer amount.
+    facts: set[str] = set()
+    scope = "star" if any(x in blob for x in ("1호", "텍사스", "엔시날", "encinal", "project star")) else "investment"
+    for clause in re.split(r"…|[;\n]|(?<=[다요])\.\s+|[.!?]\s+", blob):
+        anchors = list(anchor.finditer(clause))
+        if not anchors:
+            continue
+        if any(x in clause for x in ("원전 투자", "원전 선지급", "project power")) and not any(x in clause for x in ("텍사스", "엔시날", "1호", "project star")):
+            continue
+        amounts = []
+        for value, start, end in _usd_billion_mentions(clause):
+            distance = min(max(a.start() - end, start - a.end(), 0) for a in anchors)
+            before = clause[max(0, start - 14):start]
+            if distance <= 42 and not any(x in before for x in ("누적", "총사업비", "총 투자", "연간 한도", "첫 송금", "1차 송금")):
+                amounts.append((distance, value))
+        if not amounts:
+            continue
+        best = min(d for d, _ in amounts)
+        values = {v for d, v in amounts if d == best}
+        if len(values) != 1:
+            continue
+        amount = f"{float(next(iter(values))) * 10:.3f}".rstrip("0").rstrip(".")
+        pending = any(x in clause for x in (
+            "예정", "검토", "추진", "요구", "요청", "송금하라", "협의", "계획",
+            "여부", "조건부", "확정된 바", "미확정", "하지 않", "완료 전",
+        ))
+        direct = _direct_korean_government(row)
+        if any(x in clause for x in _NEGATION_TERMS) or any(x in clause for x in ("미송금", "송금하지 않", "납입하지 않")):
+            stage = "unconfirmed_official" if direct else "unconfirmed_reported"
+        elif any(x in clause for x in ("송금 완료", "송금했다", "송금됐다", "납입 완료", "납입했다", "집행 완료", "집행했다")) and not pending:
+            stage = "executed_official" if direct else "execution_reported"
+        elif any(x in clause for x in ("의결 완료", "의결했다", "승인 완료", "승인했다", "송금 확정", "납입 확정")) and not pending:
+            stage = "approved_official" if direct else "approval_reported"
+        elif any(x in clause for x in ("요청", "요구", "송금하라", "capital call")):
+            stage = "requested_official" if direct else "request_reported"
+        else:
+            stage = "review_reported"
+        # Include an explicit tranche when present. "추가" alone denotes the
+        # same second capital call as "2차"; 3+ retain their own separate scope.
+        ordinal = re.search(r"([3-9])\s*차", clause)
+        tranche = ordinal.group(1) if ordinal else "2"
+        facts.add(f"followup_funding:{year}:{scope}:{tranche}:{amount}:{stage}")
+    # The public December 8 briefing was reported directly by Kyunghyang.
+    # These two dates are explicitly attributed to that report, not a primary
+    # government document and not a completed transfer.
+    if facts and row.get("link") == "https://www.khan.co.kr/article/202612081600001/amp":
+        if row.get("briefing_request_date") == "2026-10-15":
+            facts.add("followup_request_date_reported:2026-10-15")
+        if row.get("briefing_due_date") == "2026-12-22":
+            facts.add("followup_due_date_et_reported:2026-12-22")
+    return facts
+
+
+def _nuclear_funding_timing(row: dict) -> set[str]:
+    blob = _funding_context(row)
+    if not any(x in blob for x in ("대미투자", "대미 투자", "미국 원전", "한미 원전", "project power", "웨스팅하우스", "텍사스", "엔시날")):
+        return set()
+    year = _publication_year(row)
+    if year is None:
+        return set()
+    for clause in re.split(r"…|[;\n]|[.!?]\s+", blob):
+        if not any(x in clause for x in ("원전", "project power")):
+            continue
+        if not any(x in clause for x in ("투자", "송금", "선지급", "납입", "집행")):
+            continue
+        if any(x in clause for x in ("내년 이후", "내년으로 연기", "내년으로 미뤄", "내년으로 넘")):
+            target = year + 1
+        else:
+            match = re.search(r"(20\d{2})\s*년\s*(?:이후|으로 연기|으로 미뤄)", clause)
+            if not match:
+                continue
+            target = int(match.group(1))
+        stage = "official" if _direct_korean_government(row) else "reported"
+        return {f"nuclear_funding_not_before:{target}:{stage}"}
+    return set()
+
+
 def _candidate_facts(row: dict, family: str) -> set[str]:
     low = _norm(str(row.get("title") or ""))
     if _known_archived_funding_notice(row):
         return set()
+    if family == "funding_followup":
+        return _followup_facts(row)
+    if family == "nuclear_funding_timing":
+        return _nuclear_funding_timing(row)
     raw = _RAW_MATERIAL_FACTS(row)
     facts: set[str] = set()
     official_status = _official_status_fact(row)
@@ -913,11 +1040,11 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
             future_terms = [
                 "예정", "가능성", "가능", "검토", "협의", "요구", "임박", "계획",
                 "이달 말", "월말", "곧 송금", "송금할", "납입할", "집행할",
+                "요청", "추진", "절차 완료 후", "확정된 바", "하지 않",
             ]
             executed_terms = [
                 "송금 완료", "납입 완료", "집행 완료", "송금했다", "납입했다", "집행했다",
-                "송금됐다", "송금돼", "송금해", "첫 송금", "첫 투자금", "첫 자금 집행",
-                "투자금 송금", "자금 송금",
+                "송금됐다", "납입됐다", "집행됐다",
             ]
             future = any(term in low for term in future_terms)
             executed = any(term in low for term in executed_terms) and not future
@@ -1302,7 +1429,16 @@ def _accepted_facts_for_group(family: str, rows: list[dict]) -> tuple[set[str], 
             }
             and any(_is_alaska_tax_original_report(r) for r in evidence)
         )
-        if official or len(sources) >= 2 or firsthand_report or firsthand_tax_report:
+        if family in {"funding_followup", "nuclear_funding_timing"}:
+            # A government statement seen only via a news aggregator remains
+            # a report until the direct government source supports the stage.
+            official = any(_direct_korean_government(r) for r in evidence)
+        firsthand_briefing_date = (
+            family == "funding_followup"
+            and fact.startswith(("followup_request_date_reported:", "followup_due_date_et_reported:"))
+            and any(r.get("link") == "https://www.khan.co.kr/article/202612081600001/amp" for r in evidence)
+        )
+        if official or len(sources) >= 2 or firsthand_report or firsthand_tax_report or firsthand_briefing_date:
             eligible[fact] = evidence
 
     # 한 슬롯에 상충하는 값이 여럿이면 공식성→독립 출처 수→최신성 순으로 하나만 채택한다.
@@ -1380,6 +1516,8 @@ _FAMILY_LABELS = {
     "westinghouse_stake": "웨스팅하우스 지분·거버넌스",
     "nuclear_fuel_cycle_pyro": "사용후핵연료·파이로 투자",
     "funding_execution": "대미투자 자금 집행·45영업일",
+    "funding_followup": "대미투자 후속 자금·추가 송금",
+    "nuclear_funding_timing": "대미 원전 투자 일정 변경",
     "legacy_funding_official": "대미투자 자금 조건·정부 입장",
     "legacy_funding_media": "대미투자 자금 조건·보도",
     "return_safeguard": "대미투자 수익배분·원금회수",
@@ -1396,6 +1534,24 @@ _FAMILY_LABELS = {
 
 
 def _human_fact(value: str) -> str:
+    if value.startswith("followup_funding:"):
+        _, year, scope, tranche, amount, stage = value.split(":", 5)
+        labels = {
+            "request_reported": "미국 추가 납입 요청 보도", "requested_official": "추가 납입 요청 공식 확인",
+            "review_reported": "추가 납입 검토·계획 보도", "approval_reported": "의결 보도·공식 원문 확인 전",
+            "approved_official": "의결 공식 확인", "execution_reported": "실제 집행 보도·공식 원문 확인 전",
+            "executed_official": "실제 추가 집행 공식 확인", "unconfirmed_reported": "미확정 보도",
+            "unconfirmed_official": "정부 미확정 설명",
+        }
+        project = "텍사스 엔시날 " if scope == "star" else ""
+        return f"{year}년 {project}{tranche}차 {amount}억달러 {labels[stage]}"
+    if value.startswith("followup_request_date_reported:"):
+        return f"미국 요청일 {value.split(':', 1)[1]}(정부 브리핑 보도)"
+    if value.startswith("followup_due_date_et_reported:"):
+        return f"미국 제시 납입 기한 {value.split(':', 1)[1]}(미 동부시간·정부 브리핑 보도)"
+    if value.startswith("nuclear_funding_not_before:"):
+        _, year, stage = value.split(":")
+        return f"원전 투자 집행 {year}년 이후로 변경" + (" 공식 확인" if stage == "official" else " 보도·공식 원문 확인 전")
     match = re.fullmatch(r"us_trade_surplus_2026_month(9|10|11|12)_100m_usd:(\d+)", value)
     if match:
         return f"2026년 1~{match.group(1)}월 대미 무역흑자 누적 {match.group(2)}억달러(연간 전망과 구분)"
@@ -1833,9 +1989,73 @@ def _migrate_archived_funding_notice(state: dict) -> None:
     state["archived_funding_notice_guard_version"] = 1
 
 
+def _migrate_followup_funding_false_stage(state: dict) -> None:
+    if int(state.get("followup_funding_guard_version") or 0) >= 1:
+        return
+    buckets = state.get("event_states") or {}
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    for family, exact_title in (
+        ("legacy_energy_package_media", "정부, 대미투자 1호에 76억달러 추가 송금 검토"),
+        ("nuclear_build", "원전 100억 달러 송금, 국내 절차 완료 후"),
+    ):
+        bucket = buckets.get(family) or {}
+        if exact_title not in str(bucket.get("last_title") or ""):
+            continue
+        if "stage:송금집행" not in (bucket.get("facts") or []):
+            continue
+        evidence = bucket.get("evidence") or []
+        if not evidence or any(any(x in str(r.get("title") or "") for x in ("송금 완료", "송금했다", "납입 완료", "집행했다")) for r in evidence):
+            continue
+        if family == "nuclear_build" and "nuclear_upfront_payment_status:conditional" not in bucket.get("facts", []):
+            continue
+        bucket["facts"] = sorted(set(bucket.get("facts") or []) - {"stage:송금집행"})
+        bucket["slots"] = {k: v for k, v in (bucket.get("slots") or {}).items() if v != "stage:송금집행"}
+        bucket["updated_at"] = now
+        bucket["funding_stage_correction"] = "송금 검토/조건부 보도; 실제 집행 아님. 기존 발송 키 보존."
+        print(f"false_funding_stage_corrected={family}")
+    state["followup_funding_guard_version"] = 1
+
+
+def _reconcile_delivery_journal(state: dict) -> None:
+    # Receipts are persisted before/after the Telegram POST. A confirmed
+    # receipt may repair a missed state commit; an uncertain receipt never
+    # becomes a success key or gets automatically retried.
+    path = core.DATA / "khs_us_investment_delivery_journal.json"
+    if not path.exists():
+        return
+    journal = json.loads(path.read_text(encoding="utf-8"))
+    if journal.get("version") != 1 or not isinstance(journal.get("batches"), dict):
+        raise RuntimeError("invalid investment delivery journal; refuse to reset")
+    for batch in journal["batches"].values():
+        events = batch.get("events") or []
+        status = batch.get("status")
+        if status in {"in_flight", "uncertain", "partial"}:
+            _DELIVERY_HOLDS.update(str(e["family"]) for e in events if e.get("family"))
+            continue
+        if status != "confirmed":
+            continue
+        ids = batch.get("message_ids") or []
+        if len(ids) != batch.get("chunks") or not ids or any(not isinstance(x, int) or x <= 0 for x in ids):
+            raise RuntimeError("invalid confirmed investment delivery receipt")
+        for e in events:
+            key = str(e.get("key") or "")
+            if not key or key in state.setdefault("seen", {}):
+                continue
+            state["seen"][key] = e["seen_at"]
+            if e.get("semantic_key"):
+                state.setdefault("semantic_seen", {})[e["semantic_key"]] = e["seen_at"]
+            family, snapshot = e.get("family"), e.get("bucket")
+            if family and snapshot:
+                current = state.setdefault("event_states", {}).get(family) or {}
+                if str(snapshot.get("updated_at") or "") >= str(current.get("updated_at") or ""):
+                    state["event_states"][family] = snapshot
+            print("confirmed_delivery_state_recovered=true")
+
+
 def _load() -> dict:
     global _SHARED_STATE, _BOOTSTRAP_GUARD
     state = _ORIG_LOAD()
+    _reconcile_delivery_journal(state)
     old_version = int(state.get("event_state_guard_version") or 0)
     _BOOTSTRAP_GUARD = old_version < GUARD_VERSION
     state.setdefault("event_states", {})
@@ -1849,6 +2069,7 @@ def _load() -> dict:
     _migrate_alaska_stale_stages(state)
     _migrate_alaska_claim_scope(state)
     _migrate_archived_funding_notice(state)
+    _migrate_followup_funding_false_stage(state)
     if _BOOTSTRAP_GUARD:
         state["event_state_guard_version"] = GUARD_VERSION
         state["event_state_guard_started_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -1994,6 +2215,10 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
             suppressed_unclassified += 1
             continue
         groups.setdefault(family, []).append(row)
+        if family != "nuclear_funding_timing" and _nuclear_funding_timing(row):
+            groups.setdefault("nuclear_funding_timing", []).append(row)
+        if family != "funding_followup" and _followup_facts(row):
+            groups.setdefault("funding_followup", []).append(row)
         # 복수 프로젝트를 한 제목에 넣은 백악관 브리핑도 Project North 사건축에 반영.
         title = _norm(str(row.get("title") or ""))
         if family != "alaska_lng" and ("알래스카" in title or "alaska lng" in title):
@@ -2012,7 +2237,10 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
         return []
 
     out: list[dict] = []
-    for family, family_rows in sorted(groups.items()):
+    for family, family_rows in sorted(groups.items(), key=lambda item: (item[0] not in {"funding_followup", "nuclear_funding_timing"}, item[0])):
+        if family in _DELIVERY_HOLDS:
+            print(f"delivery_reconciliation_required={family}")
+            continue
         accepted, evidence_map = _accepted_facts_for_group(family, family_rows)
         if not accepted:
             continue
@@ -2707,11 +2935,68 @@ def _self_test() -> int:
         raise RuntimeError("partial no-alert run incorrectly marked successful")
     _validate_collection_result("", "partial coverage", True)
     _validate_collection_result("", "", False)
+    # Later capital-call evidence must not overwrite the first transfer,
+    # become an execution, borrow a cumulative number, or lose a second topic.
+    followup = _verified_followup_report_rows()
+    accepted, _ = _accepted_facts_for_group("funding_followup", followup)
+    request = "followup_funding:2026:star:2:76:request_reported"
+    if request not in accepted or any("executed_official" in x or ":100:" in x for x in accepted):
+        raise RuntimeError(f"additional transfer scope/amount regression: {accepted}")
+    if _accepted_facts_for_group("funding_followup", followup[:1])[0]:
+        raise RuntimeError("single unconfirmed capital-call source promoted")
+    mixed = {"title": "정부, 텍사스 가스발전에 76억달러 연내 추가 송금…원전 투자는 내년 이후", "source": "한겨레", "link": "https://example.com/mixed", "published": "2026-12-08"}
+    if _family(mixed) != "funding_followup" or "followup_funding:2026:star:2:76:review_reported" not in _followup_facts(mixed):
+        raise RuntimeError(f"mixed project capital-call parsing failed: {_followup_facts(mixed)}")
+    if _nuclear_funding_timing(mixed) != {"nuclear_funding_not_before:2027:reported"}:
+        raise RuntimeError("mixed headline lost nuclear funding timeline")
+    approved = {"title": "대미투자 1호 76억달러 2차 송금 의결 완료", "source": "재정경제부", "link": "https://www.korea.kr/test-approval", "published": "2026-12-20"}
+    completed = {**approved, "title": "대미투자 1호 76억달러 2차 송금 완료", "link": "https://www.korea.kr/test-payment"}
+    if "followup_funding:2026:star:2:76:approved_official" not in _followup_facts(approved):
+        raise RuntimeError("approval was not separated from execution")
+    if "followup_funding:2026:star:2:76:executed_official" not in _followup_facts(completed):
+        raise RuntimeError("official additional transfer completion missed")
+    conditional = {**completed, "title": "대미투자 1호 76억달러 추가 송금 완료 예정"}
+    if any("executed_official" in x for x in _followup_facts(conditional)):
+        raise RuntimeError("future transfer promoted to execution")
+    if "stage:송금집행" in _RAW_MATERIAL_FACTS({"title": "원전 100억달러 송금, 국내 절차 완료 후", "source": "뉴스1"}):
+        raise RuntimeError("conditional nuclear transfer promoted")
+    print("followup_funding_and_nuclear_timing_self_test=passed")
     print("archived_funding_negation_and_migration_self_test=passed")
     print("source_retry_and_incomplete_no_alert_self_test=passed")
     print("us_trade_and_alaska_cost_regression=passed")
     print("state_event_guard_self_test=passed")
     return 0
+
+
+def _verified_followup_report_rows() -> list[dict]:
+    # Verified original articles, retained only for this missed-event recovery.
+    # Exact headlines are retained; the summary fields identify the amounts
+    # and project as reported in the articles, not invented official findings.
+    return [
+        {
+            "title": '美 "韓, 대미투자금 76억달러 연내 추가 송금하라"',
+            "summary": "대미투자 1호 텍사스 엔시날 사업에 사용 가능성이 보도됨. 76억달러 2차 송금 요구.",
+            "source": "한국경제",
+            "link": "https://www.hankyung.com/article/2026120752321",
+            "published": "2026-12-07T15:08:00+00:00",
+        },
+        {
+            "title": '내년 한미투자공사 출자액 9001억원…美 “76억弗 추가 송금하라”',
+            "summary": "대미투자 1호 텍사스 발전소 관련 2차 송금 추진. 76억달러 추가 송금 요구.",
+            "source": "헤럴드경제",
+            "link": "https://biz.heraldcorp.com/article/10962462?sec=002",
+            "published": "2026-12-08T02:35:54+00:00",
+        },
+        {
+            "title": "[속보]정부, ‘대미투자 1호’ 발전소에 미국 10조원 추가 송금 요청받아···이달 중 결정",
+            "summary": "정부 브리핑 보도: 텍사스 엔시날 76억달러 2차 납입 요청. 12월 22일 미 동부시간이 미국 제시 납입 기한. 이달 중 송금 여부 결정.",
+            "source": "경향신문",
+            "link": "https://www.khan.co.kr/article/202612081600001/amp",
+            "published": "2026-12-08T07:00:00+00:00",
+            "briefing_request_date": "2026-10-15",
+            "briefing_due_date": "2026-12-22",
+        },
+    ]
 
 
 def _verified_funding_baseline_rows() -> list[dict]:
@@ -2946,7 +3231,7 @@ def _rss(query: str) -> list[dict]:
             print(f"source_coverage_incomplete=true {_RSS_INCOMPLETE}")
         # Hard-fail without committing a new 'no alerts' state when source coverage collapses.
         if (
-            not fresh_rows
+            not successes
             or (alaska_queries and not alaska_successes)
             or len(failures) > max(5, len(queries) // 4)
         ):
@@ -2961,6 +3246,8 @@ def _rss(query: str) -> list[dict]:
 
     _RSS_BUFFER.extend(_official_project_baseline_rows())
     _RSS_BUFFER.extend(_verified_funding_baseline_rows())
+    if dt.datetime.now(dt.timezone.utc).date() <= dt.date(2027, 1, 7):
+        _RSS_BUFFER.extend(_verified_followup_report_rows())
     _RSS_BUFFER.extend(_verified_alaska_fid_report_rows())
     _RSS_BUFFER.extend(_verified_alaska_tax_report_rows())
     _RSS_BUFFER.extend(_verified_alaska_cost_warning_rows())
@@ -3057,6 +3344,27 @@ for _term in ["GaffneyCline", "개프니클라인", "5등급", "Class 5", "Class
     if _term not in core.MATERIAL:
         core.MATERIAL.append(_term)
 
+# Widen the existing source set; no new schedule or receiver.
+for _query in [
+    '"대미투자" 추가 송금 OR 2차 납입 OR 후속 자금요청 when:14d',
+    '"한미전략투자" 운영위원회 의결 송금 when:14d',
+    '"대미투자" 엔시날 2차 납입 요청 기한 when:14d',
+    '"대미투자" 원전 투자 내년 이후 연기 송금 when:14d',
+    '"Project Power" Korea nuclear investment payment delayed when:30d',
+    '"Project Star" Korea capital call second payment Encinal when:30d',
+    'site:korea.kr 대미투자 2차 납입 운영위원회 when:14d',
+    'site:motir.go.kr 대미투자 원전 송금 집행 일정 when:14d',
+    'site:moef.go.kr 대미투자 추가 송금 의결 when:14d',
+]:
+    if _query not in core.QUERIES:
+        core.QUERIES.append(_query)
+for _source in ["경향신문", "한겨레", "헤럴드경제", "재정경제부"]:
+    if _source not in core.TRUSTED:
+        core.TRUSTED.append(_source)
+for _term in ["추가 송금", "추가송금", "2차 납입", "후속 자금요청", "투자 일정", "capital call", "납입 기한"]:
+    if _term not in core.MATERIAL:
+        core.MATERIAL.append(_term)
+
 core._load = _load
 core._rss = _rss
 core._key = _key
@@ -3073,7 +3381,8 @@ def _validate_collection_result(fatal: str, incomplete: str, has_alert: bool) ->
 
 def main() -> int:
     result = watch.main()
-    _validate_collection_result(_RSS_FATAL, _RSS_INCOMPLETE, core.ALERT.exists())
+    incomplete = _RSS_INCOMPLETE or ("unresolved Telegram delivery for " + ", ".join(sorted(_DELIVERY_HOLDS)) if _DELIVERY_HOLDS else "")
+    _validate_collection_result(_RSS_FATAL, incomplete, core.ALERT.exists())
     return result
 
 

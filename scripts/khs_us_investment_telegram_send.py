@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
@@ -17,6 +20,8 @@ ALERT = ROOT / "out" / "khs_us_investment_alert.html"
 DELIVERY = ROOT / "out" / "khs_us_investment_delivery.json"
 STATE = ROOT / "data" / "khs_us_investment_seen.json"
 PENDING = ROOT / "out" / "khs_us_investment_pending_seen.json"
+MANIFEST = ROOT / "out" / "khs_us_investment_delivery_manifest.json"
+JOURNAL_PATH = "data/khs_us_investment_delivery_journal.json"
 
 
 def _api_json(url: str, *, data: bytes | None = None, timeout: int = 25) -> dict:
@@ -363,8 +368,163 @@ def self_test_mode() -> int:
         good + "\n다음 확인\n2025 타협협정 일회성 예외계약 체결\n"
         "2025 타협협정 예외 적용은 아직 미체결"
     )
+    if _confirmed_message_id({"ok": True, "result": {"message_id": 7, "chat": {"id": 42}}}, 42) != 7:
+        raise RuntimeError("Telegram positive response lost")
+    for bad in (
+        {"ok": True, "result": {"message_id": 0, "chat": {"id": 42}}},
+        {"ok": True, "result": {"message_id": 7, "chat": {"id": 43}}},
+        {"ok": False},
+    ):
+        try:
+            _confirmed_message_id(bad, 42)
+        except RuntimeError:
+            pass
+        else:
+            raise RuntimeError("invalid Telegram response accepted")
+    events = [{"key": "event-a"}]
+    journal = {"version": 1, "batches": {"a": {"status": "in_flight", "events": events, "chunks": 1, "message_ids": []}}}
+    try:
+        _journal_gate(journal, {"event-a"})
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("ambiguous delivery allowed duplicate send")
+    journal["batches"]["a"].update(status="confirmed", message_ids=[7])
+    if _journal_gate(journal, {"event-a"}) != [7] or _journal_gate(journal, {"event-b"}) is not None:
+        raise RuntimeError("confirmed delivery recovery or independent event guard failed")
+    journal["batches"]["a"].update(status="rejected", message_ids=[])
+    if _journal_gate(journal, {"event-a"}) is not None:
+        raise RuntimeError("explicit rejection should permit safe retry")
+    print("telegram_response_and_durable_dedupe_self_test=passed")
     print("telegram_alert_contract_self_test=passed project_power_fail_closed=true")
     return 0
+
+class TelegramRejected(RuntimeError):
+    pass
+
+
+def _confirmed_message_id(reply: dict, expected_chat_id) -> int:
+    if reply.get("ok") is False:
+        raise TelegramRejected("Telegram explicitly rejected sendMessage")
+    result = reply.get("result") or {}
+    msg_id = result.get("message_id")
+    if reply.get("ok") is not True or type(msg_id) is not int or msg_id <= 0 or str((result.get("chat") or {}).get("id")) != str(expected_chat_id):
+        raise RuntimeError("Telegram response unconfirmed or chat mismatch")
+    return msg_id
+
+
+def _send_message(token: str, payload: bytes) -> dict:
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=payload, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            body = json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            raise RuntimeError("Telegram HTTP response not confirmed") from None
+        if body.get("ok") is False:
+            raise TelegramRejected(f"Telegram explicit rejection HTTP {exc.code}") from None
+        raise RuntimeError("Telegram HTTP response not confirmed") from None
+
+
+def _journal_api(method: str, payload: dict | None = None) -> dict | None:
+    token = (os.getenv("GH_TOKEN") or "").strip()
+    repo = (os.getenv("GITHUB_REPOSITORY") or "").strip()
+    if not token or not repo:
+        raise RuntimeError("investment journal GitHub route not configured")
+    url = f"https://api.github.com/repos/{repo}/contents/{JOURNAL_PATH}"
+    if method == "GET":
+        url += "?ref=main"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8") if payload is not None else None,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if method == "GET" and exc.code == 404:
+            return None
+        raise RuntimeError(f"investment journal GitHub HTTP {exc.code}") from None
+
+
+def _journal_read() -> tuple[dict, str | None]:
+    result = _journal_api("GET")
+    if result is None:
+        return {"version": 1, "batches": {}}, None
+    journal = json.loads(base64.b64decode(result["content"]).decode("utf-8"))
+    if journal.get("version") != 1 or not isinstance(journal.get("batches"), dict):
+        raise RuntimeError("invalid investment journal; refuse to reset")
+    return journal, result["sha"]
+
+
+def _journal_write(journal: dict, sha: str | None) -> str:
+    payload = {
+        "message": "Record US investment Telegram delivery receipt [skip ci]",
+        "branch": "main",
+        "content": base64.b64encode((json.dumps(journal, ensure_ascii=False, indent=2) + "\n").encode("utf-8")).decode("ascii"),
+    }
+    if sha:
+        payload["sha"] = sha
+    result = _journal_api("PUT", payload)
+    new_sha = ((result or {}).get("content") or {}).get("sha")
+    if not new_sha:
+        raise RuntimeError("investment journal write not confirmed")
+    return new_sha
+
+
+def _journal_gate(journal: dict, keys: set[str]) -> list[int] | None:
+    confirmed = set()
+    ids = []
+    for batch in journal["batches"].values():
+        overlap = keys.intersection(str(e.get("key")) for e in batch.get("events", []))
+        if not overlap:
+            continue
+        status = batch.get("status")
+        if status in {"in_flight", "uncertain", "partial"}:
+            raise RuntimeError("previous Telegram delivery unconfirmed; hold without automatic resend")
+        if status == "confirmed":
+            batch_ids = batch.get("message_ids") or []
+            if not batch_ids or len(batch_ids) != batch.get("chunks") or any(type(x) is not int or x <= 0 for x in batch_ids):
+                raise RuntimeError("invalid confirmed Telegram journal entry")
+            confirmed.update(overlap)
+            ids.extend(batch_ids)
+    if confirmed == keys:
+        return list(dict.fromkeys(ids))
+    if confirmed:
+        raise RuntimeError("mixed confirmed/unconfirmed event set; recover confirmed state before sending")
+    return None
+
+
+def _delivery_events() -> list[dict]:
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    state = json.loads(PENDING.read_text(encoding="utf-8"))
+    events = manifest.get("events") or []
+    if not events or len({e.get("key") for e in events}) != len(events):
+        raise RuntimeError("investment delivery manifest missing or invalid")
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    for e in events:
+        if not e.get("key"):
+            raise RuntimeError("investment delivery event key missing")
+        e["seen_at"] = (state.get("seen") or {}).get(e["key"]) or now
+        e["bucket"] = (state.get("event_states") or {}).get(e.get("family")) or {}
+    return events
+
+
+def _write_delivery(username: str, chat: dict, message_ids: list[int], chunks: int, recovered: bool = False) -> None:
+    DELIVERY.parent.mkdir(parents=True, exist_ok=True)
+    DELIVERY.write_text(json.dumps({
+        "bot": username, "message_ids": message_ids, "chat_type": chat.get("type"),
+        "chunks": chunks, "chat_match": True, "recovered_receipt": recovered,
+    }, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"telegram_delivery_confirmed=true bot=@{username} chat_match=true chunks={chunks} message_ids={message_ids} recovered_receipt={recovered}")
+
 
 def send_mode() -> int:
     if not ALERT.exists() or not ALERT.read_text(encoding="utf-8").strip():
@@ -377,31 +537,49 @@ def send_mode() -> int:
     _validate_alert_contract(text)
     print("telegram_alert_semantic_contract=passed")
     chunks = _split_html(text)
-    message_ids: list[int] = []
-
-    for chunk in chunks:
+    events = _delivery_events()
+    keys = {str(e["key"]) for e in events}
+    journal, sha = _journal_read()
+    already = _journal_gate(journal, keys)
+    if already is not None:
+        _write_delivery(username, chat, already, len(already), recovered=True)
+        return 0
+    batch_key = hashlib.sha256("|".join(sorted(keys)).encode("utf-8")).hexdigest()
+    batch = {
+        "status": "in_flight", "events": events, "chunks": len(chunks), "message_ids": [],
+        "run_id": os.getenv("GITHUB_RUN_ID", ""),
+        "started_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+    }
+    journal["batches"][batch_key] = batch
+    # Persist a durable pre-send marker before the first network side effect.
+    # If this write is uncertain, do not send.
+    sha = _journal_write(journal, sha)
+    print("telegram_delivery_preflight_persisted=true")
+    for index, chunk in enumerate(chunks, 1):
         payload = urllib.parse.urlencode({
             "chat_id": str(chat["id"]),
             "text": chunk,
             "parse_mode": "HTML",
             "disable_web_page_preview": "true",
         }).encode("utf-8")
-        result = _api_json(f"https://api.telegram.org/bot{token}/sendMessage", data=payload, timeout=30)
-        if not result.get("ok"):
-            raise RuntimeError(f"Telegram rejected message: {result}")
-        message_ids.append(int((result.get("result") or {}).get("message_id") or 0))
-
-    DELIVERY.parent.mkdir(parents=True, exist_ok=True)
-    DELIVERY.write_text(
-        json.dumps({
-            "bot": username,
-            "message_ids": message_ids,
-            "chat_type": chat.get("type"),
-            "chunks": len(chunks),
-        }, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    print(f"telegram_delivery_confirmed=true bot=@{username} chunks={len(chunks)} message_ids={message_ids}")
+        try:
+            result = _send_message(token, payload)
+            msg_id = _confirmed_message_id(result, chat["id"])
+        except TelegramRejected:
+            batch["status"] = "partial" if batch["message_ids"] else "rejected"
+            _journal_write(journal, sha)
+            raise
+        except Exception:
+            batch["status"] = "uncertain"
+            _journal_write(journal, sha)
+            raise RuntimeError("Telegram delivery unconfirmed; no automatic resend") from None
+        batch["message_ids"].append(msg_id)
+        print(f"telegram_chunk_confirmed={index}/{len(chunks)} chat_match=true message_id={msg_id}")
+        sha = _journal_write(journal, sha)
+    batch["status"] = "confirmed"
+    batch["confirmed_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    _journal_write(journal, sha)
+    _write_delivery(username, chat, batch["message_ids"], len(chunks))
     return 0
 
 

@@ -31,7 +31,8 @@ concurrency:
   # 코드검증(push)이 스스로 만든 live workflow_dispatch를 취소하거나 그 반대가 되지 않게 분리한다.
   # schedule과 manual dispatch는 같은 runtime 그룹으로 묶어 중복 실시간 실행은 계속 차단한다.
   group: khs-us-investment-telegram-watch-${{ github.event_name == 'push' && 'validation' || 'runtime' }}
-  cancel-in-progress: true
+  # Never interrupt an active send/state commit. Keep validation and runtime groups separate.
+  cancel-in-progress: false
 
 jobs:
   watch:
@@ -306,6 +307,7 @@ jobs:
       - name: Send Telegram alert
         if: github.event_name != 'push' && hashFiles('out/khs_us_investment_alert.html') != '' && steps.telegram_route.outputs.ready == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.KHS887900_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_DIRECT: ${{ secrets.KHS887900_CHAT_ID }}
         run: python scripts/khs_us_investment_telegram_send.py send

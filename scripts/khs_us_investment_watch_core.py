@@ -19,6 +19,7 @@ DATA = ROOT / "data"
 STATE = DATA / "khs_us_investment_seen.json"
 PENDING = OUT / "khs_us_investment_pending_seen.json"
 ALERT = OUT / "khs_us_investment_alert.html"
+DELIVERY_MANIFEST = OUT / "khs_us_investment_delivery_manifest.json"
 KST = ZoneInfo("Asia/Seoul")
 
 QUERIES = [
@@ -144,8 +145,8 @@ def _load() -> dict:
         state.setdefault("seen", {})
         state.setdefault("semantic_seen", {})
         return state
-    except Exception:
-        return {"bootstrap": False, "seen": {}, "semantic_seen": {}}
+    except Exception as exc:
+        raise RuntimeError("investment state invalid; refusing to reset existing delivery history") from exc
 
 
 def _fetch(url: str) -> bytes:
@@ -507,6 +508,8 @@ def main() -> int:
     DATA.mkdir(exist_ok=True)
     if ALERT.exists():
         ALERT.unlink()
+    if DELIVERY_MANIFEST.exists():
+        DELIVERY_MANIFEST.unlink()
     state = _load()
     now = dt.datetime.now(dt.timezone.utc)
 
@@ -514,6 +517,7 @@ def main() -> int:
         ALERT.write_text(_bootstrap(now) + "\n", encoding="utf-8")
         state["bootstrap"] = True
         PENDING.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        DELIVERY_MANIFEST.write_text(json.dumps({"events": [{"key": "bootstrap_investment", "semantic_key": "", "family": ""}]}), encoding="utf-8")
         print("bootstrap_alert=true")
         return 0
 
@@ -622,6 +626,12 @@ def main() -> int:
     parts += _fixed_project_cost_block()
     parts += ["", f"조회 {now.astimezone(KST).strftime('%Y-%m-%d %H:%M KST')} · 공식자료 우선 · 신청≠승인≠전원 인가≠실제 가동 · 단순 주가 반응·사설·동일 사건 중복 제외"]
     ALERT.write_text("\n".join(parts) + "\n", encoding="utf-8")
+    DELIVERY_MANIFEST.write_text(json.dumps({
+        "events": [
+            {"key": _key(row), "semantic_key": _semantic_key(row), "family": str(row.get("_state_guard_family") or "")}
+            for row in fresh
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
     print(f"new_alerts={len(fresh)}")
     return 0
 
