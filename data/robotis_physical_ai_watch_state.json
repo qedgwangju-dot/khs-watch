@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-08T05:25:09.261696+00:00",
+  "updated_at": "2026-12-08T07:39:59.252163+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1173,11 +1173,13 @@
     "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab",
     "314496795a2478a24ea75951181f1148384cad4d5eaed77b2be1f07e241bacee",
     "5ac5a56c88d12b8aee360da4397951d3b3275db25d05abbbc9020fa5b85d3d07",
-    "578d5a6bb69dc5fff87e2504050d219a0f0963cdea7e728197a5beb93ce0a155"
+    "578d5a6bb69dc5fff87e2504050d219a0f0963cdea7e728197a5beb93ce0a155",
+    "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
+    "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
   ],
   "last_selected": [
-    "5ac5a56c88d12b8aee360da4397951d3b3275db25d05abbbc9020fa5b85d3d07",
-    "578d5a6bb69dc5fff87e2504050d219a0f0963cdea7e728197a5beb93ce0a155"
+    "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
+    "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
   ],
   "groups": [
     "airan",
@@ -1185,33 +1187,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 47450090180,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "2c9bb3e69ddab07ce52a0be617b15d41ec055d169ca42b83e2471dddb5911d55",
-        "4be4870279657af5f3500abf562d669fafbc8eb88d1e84487b1eab4f6f218d9d",
-        "8bb3c55da336461e16543ca6e0f6fce7fb61da35c7cfc5b973591648a22a1018",
-        "c9f07e8e9cb4219f0424908321ab8be2e86be911df9ea67e14db1025314004bf",
-        "cc2e90998c0f4477194d2db8f9a467e4537859d1a502aadef9ca1237b27ca59f",
-        "cd5a5fb2f52b5368aa900fa5225e47d5a581c220e3ea7b6eceefe5514c1bac8d",
-        "eacbadce3d376b6a45e7b84fe76943f24077267953382df2aad88801fc731895"
-      ],
-      "message_ids": [
-        446,
-        447
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-04T23:52:56.742925+00:00"
-    },
     {
       "run_id": 47452250398,
       "outcome": "sent",
@@ -1493,17 +1468,36 @@
         false
       ],
       "state_timestamp_utc": "2026-12-08T05:25:09.261696+00:00"
+    },
+    {
+      "run_id": 48012467514,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
+        "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
+      ],
+      "message_ids": [
+        459
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-08T07:39:59.252163+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 47993988095,
+    "run_id": 48012467514,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "578d5a6bb69dc5fff87e2504050d219a0f0963cdea7e728197a5beb93ce0a155",
-      "5ac5a56c88d12b8aee360da4397951d3b3275db25d05abbbc9020fa5b85d3d07"
+      "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
+      "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
     ],
     "message_ids": [
-      458
+      459
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1512,26 +1506,26 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-08T05:25:09.261696+00:00"
+    "state_timestamp_utc": "2026-12-08T07:39:59.252163+00:00"
   },
   "last_selected_events": [
     {
-      "key": "5ac5a56c88d12b8aee360da4397951d3b3275db25d05abbbc9020fa5b85d3d07",
-      "group": "ess_battery",
-      "title": "LG엔솔, 북미 총괄에 '1000만 셀' 이훈성 발탁…ESS 정조준 - 한국신용신문",
-      "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9wcUtOVkVHTnB0T0ZtSzN2U21pOUp2dFVSZmFFbUpvbE45cXRSUmZXc2tmcThmanVCd2lFNEk1NzJrdFVuOGZoMVBtTGs1M0N2VTI5Y3lJTUhsTVhzenZfeGlNSHY0TXBYNFhv?oc=5",
-      "source": "한국신용신문",
-      "source_url": "https://www.creditnews.kr",
-      "published": "2026-12-08T00:03:00+00:00"
+      "key": "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
+      "group": "airan",
+      "title": "과기정통부·엔비디아, 연세대에 'AI-RAN 실증 거점' 구축 - 뉴시스",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1YdGFURDFEalRwM2kxeWttWXJUb2JuUkFOTzZpa01BS2U5Qjh0Z0lNT3U1NDR4WTFfUjlVR3Q2dkRBZEMzS3Y4a252SEFOZ3lLRS0tN0RGMUt5YlQ2eDMxSdIBeEFVX3lxTFBWc0pLZEJBdHI3QnRSbENHNlZ5ME1JN1lheWZsTGpoOG1jQmV5ZmVHUVEydVNCX3FlNEg3aXhBVDZubnlxZU42ZVdzWFl2ZEh1V21oT3pRVzF6SzI5dENKQUN4aFB2dDhLZzlzdDBNUWEyVmtWNkwwWA?oc=5",
+      "source": "뉴시스",
+      "source_url": "https://www.newsis.com",
+      "published": "2026-12-08T07:00:00+00:00"
     },
     {
-      "key": "578d5a6bb69dc5fff87e2504050d219a0f0963cdea7e728197a5beb93ce0a155",
+      "key": "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5",
       "group": "airan",
-      "title": "SKT '소버린AI'·KT 'AI-RAN'·LG유플 'AI서비스'...통신사, AI 경쟁 '가속' - 테크M",
-      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBZWUZCMVBabk1nbmF0RXN0aUlPYnU2NHVjUlY5MVJLS1pXZUlXSkF5cGRZVjdWbHhhMkRiV2daNXJCNGtYN2h4d09SSnlvMkhxSjFaUmdPcTVrYTdBYml1aW9KQl8td9IBakFVX3lxTE5tY0loV2h3bzlGbjZndlN3YUprZ2NYQ1lEdGNCTTZxRVFqTEx6N05RbExvYmI0bEJWc1VfZUNFbDNrNHV2a2doUC1HVUdkUEFnTnJxbVZyeVpacDBlLWJJMmV2Rk51cmRsQkE?oc=5",
-      "source": "테크M",
-      "source_url": "https://www.techm.kr",
-      "published": "2026-12-08T04:37:55+00:00"
+      "title": "과기정통부, 엔비디아와 AI-RAN 협력 본격화…피지컬 AI 시대 대비 - 디지털투데이",
+      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTFA1cEdyamZrcHZjdUJSd2pSX2VXeDJNX294V1Q2XzhqNG9VRVdUVVZYdmlQekFsMGNuVmRCM3QwbUtJdVllaV9WRTFZeExBc1BfRTBnR3diSDFtVS1Md1FsVXdGLVY3SFJibjRxa1hGRWdEOGM?oc=5",
+      "source": "디지털투데이",
+      "source_url": "https://www.digitaltoday.co.kr",
+      "published": "2026-12-08T07:00:00+00:00"
     }
   ],
   "message_corrections": {
