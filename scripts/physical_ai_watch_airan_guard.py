@@ -8889,6 +8889,9 @@ _counterpoint_shipments.install(base)
 import robot_watch_korea_airan_dec08 as _korea_airan_dec08
 _korea_airan_dec08.install(base)
 
+# Final ROBOTIS-only presentation pass; retain full facts and delivery identity.
+import robot_watch_readability as _robot_readability
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8903,4 +8906,5 @@ if __name__ == '__main__':
     _counterpoint_shipments.enrich_rendered(base)
     _korea_airan_dec08.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
+    _robot_readability.apply(base)
 
