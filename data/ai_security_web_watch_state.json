@@ -3,20 +3,26 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_material_items": 0,
-    "direct_official_items": 57,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "direct_official_items": 58,
+    "errors": [
+      "Google News RSS 실패: \"CYFIRMA\" \"PHP2Shell\" (216 OR scanning OR Lazarus OR co… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR ChatGPT OR Codex) security vulnerability exp… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (\"AI agent\" OR agentic OR LLM) misalignment \"third part… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic) model behavior guardrail sandbox … / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: frontier AI independent auditor found sandbox unauthori… / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 5,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 65,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 60,
+    "google_news_rate_limit_429": 5,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 80,
+    "raw_items": 100,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": false
+    "source_access_limited": true
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -73,16 +79,6 @@
       "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNQWNzSUNpbDdTUE9pN25Oa0hlTjBFbS1RZG1IVmFCZVpZckFyOENlTUVRZ0tJRmgyRVZOVWZKWDc0WllSb0ZRRTFFYVJ3RXY5MmZXU3lCN1VKaFcycUo1S2wtdzFwMXdscUdLbnZCUlNHQVlzSHZhSkRoaW5GRUk2blhWQXNPWWRKejhMejBzMlFNaHJ1amtKNklLSFh2R0duSGt1ZlJ1VEgzT1JDRjQwbkRSRVpiQ2tPeEJMX1Z1WU5GUklJ?oc=5",
       "vendor": "PHP 재단"
     },
-    "07a2dddc4d0f65ceef8e834f": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-29T14:17:40.047561+00:00",
-      "published_at": "2026-10-29T13:59:48+00:00",
-      "severity": 2,
-      "source": "BleepingComputer",
-      "title": "CISA warns of Fragnesia Linux flaw chained in PHP2Shell attacks - BleepingComputer",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOWTBMOUN2emhCRUtzMFBjaUlsVDVhN3lTc2l1NTBDa1NUZGg1SlpiVUtEc01odWFfZFdMUGU0N0VuYkd2cEo5SDBjVlNHN3Z5aEdJTTU0U1FtV0FQcDhaajZNMDZtRENSMHVsRGxnU2ItZ1RJUktYMEUyWVNMOXFxcHBubTVDVG02QlVRVDZ6WlYtXzZzcTNrRDlLdnJWekJYUzZNY2RvdmNFdml2ekl4S9IBtgFBVV95cUxNSndlRlhJZDB1NjlZbm9TR084NUVuYjRiTHFyRU5EbjNia1YzdF9HcmtCXy1CbTFzc0hXMlZmeHcwS3hyQ2s1SVNIS2FtY0dlTHA0emt0MGJCRzVDTTV0OFFlNFlJODdBUVFnRGVtcVNDT1dyci03akQtU3praW1VV3pHNm94d0RQRUNtckVvakwxZUVGQlI2bzBOOUczMTM0dzYxb1o1cVg4VUFTUHdxR2lGM3U4QQ?oc=5",
-      "vendor": "PHP 재단"
-    },
     "12c74139e0101e3b37a0fed7": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-11-13T18:52:51.691129+00:00",
@@ -113,16 +109,6 @@
       "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNdUdTTkVweWU5c2MwajUwLW1WNzdrdFFkZUdLYURmM2NHenFDOFV1dUNSRVlZVFBENnBRbXNxUGdJWEZrV3pFOVRPRE54aDlXdHkxLW1Cb3JPQkdIZDhDeWYyNFR2N2FVallMZ0RSYWc2Ym0yWDJWamNvUnR1TFo0LXQybS1jdHJFMHF5RF9KNHNYSDM1?oc=5",
       "vendor": "Anthropic"
     },
-    "1538554fc5f002c1755dbe8b": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T21:45:12.590328+00:00",
-      "published_at": "2026-10-28T21:38:37+00:00",
-      "severity": 2,
-      "source": "Snyk",
-      "title": "PHP2Shell: Prepare for the Next Vulnerability - Snyk",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE5fSzlWNmRtS21wMmcyMXRNVld5U2dnYmp2NkE5aW9tNEpTdjlOQ1EwalpEOW1Eek9OcVVCR28xbURDVTlzZ05kLXphUHlVSGhkbzVHOFA2b1BFT2dQR0pBdnNmZldsRWJZZzhZVGFndHJEUQ?oc=5",
-      "vendor": "PHP 재단"
-    },
     "1bfb5ed865c366b309e1afbf": {
       "category": "AI 연구기관 내부자 도청·접근통제 사건",
       "first_seen_at": "2026-11-06T19:49:53.207939+00:00",
@@ -142,16 +128,6 @@
       "title": "OpenAI bugging case defendant Alfozan set for trial in January - CNBC",
       "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE56c0NnNUN1OWlHQnBycmJySTdOazRkSDZHUnc1bkNyRHI0QTA5QVNxMkRVeEh6Z0Z0SWh5cUZxcGdzelIyck1lWFpCUXZuRmtFeFNYcW9ITzl2bTRjbndPUVZGeG9XM3gtSXZkcHZYbEVHX0xGV0HSAXtBVV95cUxOTnJobWtlR0x6ckhYbFQzNFc3Y1ZKOUpqZHp0eUdTdV92NmM0Q25lSUZQRDJRSW4tdFFyTkxTdW1CaWRPRjNDbzZWVnRQQUJqSzRvYzczX0pDVzBkdUkxWnBvS3kwUnFwcGxjU1BTb29BZHF2bHBqU0tOUGs?oc=5",
       "vendor": "OpenAI"
-    },
-    "21c87e6390cd54a3c0159cb9": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T01:51:28.969888+00:00",
-      "published_at": "2026-10-26T13:41:23+00:00",
-      "severity": 2,
-      "source": "SecurityWeek",
-      "title": "PHP2Shell Exploitation Moves From Probes to Working Shells - SecurityWeek",
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOWjBYX2hQRGVrOXlQNDhZNzRXZWkwdzV4UEV6RWtLRnhJbElBNmt3bGlKYndtOGg2Sm5tUTVuaUdsY21tRkNmeXhGMlAxQTVQLW4zcVQwaEl2cW1lUmFKUDVvWS1jMkwtM2VPQlVQVnBqWDY5YmtFbVBBOV9kU05xQjRibHVwY0RXMlc5bnEzWmEtRXA2TmhZ0gGXAUFVX3lxTE5aMFhfaFBEZWs5eVA0OFk3NFdlaTB3NXhQRXpFa0tGeElsSUE2a3dsaUpid204aDZKbm1RNW5pR2xjbW1GQ2Z5eEYyUDFBNVAtbjNxVDBoSXZxbWVSYUpQNW9ZLWMyTC0zZU9CVVBWcGpYNjlia0VtUEE5X2RTTnFCNGJsdXBjRFcyVzlucTNaYS1FcDZOaFk?oc=5",
-      "vendor": "PHP 재단"
     },
     "26c7e09fd6b91a1676856947": {
       "category": "취약점·패치",
@@ -173,16 +149,6 @@
       "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOUm9jSFd5TGdBdWwwZTdoa0lndGViUllqM19HVXBITWotR3E0WVM0aHRxM3hDaE45Zk5TblVKZGFxMERlUEt0SThZRzRHcHctanBvSFMwY2lTU1lsZnRLaEFMZ3ItODJER0xlR1Y1OWxwcENsdmRvYTZSenZReEJoVV9JUXBIZk5IU3JadkZCRFU1aGhzbmRBaVNHU0tvek9uWG1vVjk1UzJrbFV0QmlxWEdlOUl5U19UUEdZTzZ5bW1IWWtVOTZlVTdhUnY?oc=5",
       "vendor": "PHP 재단"
     },
-    "3dbe452f4d132248db69a95f": {
-      "category": "PHP 코어 취약점·공식 보안패치",
-      "first_seen_at": "2026-10-28T01:45:49.323376+00:00",
-      "published_at": "2026-10-28T01:18:00+00:00",
-      "severity": 3,
-      "source": "Chosunbiz",
-      "title": "ESTsecurity releases PHP2Shell tool to counter PHP RCE in South Korea - Chosunbiz",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE93STB2TjBjSFdIdGV3TmZTUncwVHZoXzVidDRKaVRxa05KUW9oV0Eza1U2Q1VuZ1R1QzZYb013UXJMUkdBRnNZMHlqb2hpMDhxb3VGQnBVVWdLVTlSRjVNeW5jWDBFbVRHVVFjQWJJZmlDMmstOW8wSmR30gGOAUFVX3lxTE9WYTdiaXpoektjYjlzZ1kxVGVxX24weGo3eDdNNV9lT0dkSXg2b1R4VlE1d292OUVWYWxjcXdIUDJ4bXk2dGpVYWhoMC1XNWtuUXlVS2JnSGE5NFpNVkVrb2tyTnpHYzdLbC1GX2JHbmcwcEt4MDZTRXFfZ0c3ZThFYUs0NHY5bTFjWW9nVGc?oc=5",
-      "vendor": "PHP 재단"
-    },
     "43ae66f0510a5aaf389d096a": {
       "category": "PHP 코어 취약점·공식 보안패치",
       "first_seen_at": "2026-11-16T21:34:37.896519+00:00",
@@ -191,16 +157,6 @@
       "source": "Amazon Web Services (AWS)",
       "title": "PHP2Shell: Using AWS Transform to move legacy PHP onto a patched runtime - Amazon Web Services (AWS)",
       "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQVThUZnphSHczT3otMEhhZ1FtTEt4V1E5SDA5ZUxSako5WGkyS3pQZ0I0NWV5QWdFUVdNN3llNHlLMnVKdFhJSnpiZ3JhclB4dndOSkNYMjRlWURLeEQ0aVU4azlhOWFhbmUzck44VWplU2tmaGVZTC03YmhOREpqbEhwM0psMVRXYU8yTG4xdXZFQ0JaN21ZWUM2bGx4b0sxRU0zSGFpZ3N3V3Y5?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "43e402f47997e6778a7eca14": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-29T16:05:17.390947+00:00",
-      "published_at": "2026-10-29T13:59:48+00:00",
-      "severity": 2,
-      "source": "BleepingComputer",
-      "title": "CISA warns of Fragnesia Linux flaw chained in PHP2Shell attacks - BleepingComputer",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOWTBMOUN2emhCRUtzMFBjaUlsVDVhN3lTc2l1NTBDa1NUZGg1SlpiVUtEc01odWFfZFdMUGU0N0VuYkd2cEo5SDBjVlNHN3Z5aEdJTTU0U1FtV0FQcDhaajZNMDZtRENSMHVsRGxnU2ItZ1RJUktYMEUyWVNMOXFxcHBubTVDVG02QlVRVDZ6WlYtXzZzcTNrRDlLdnJWekJYUzZNY2RvdmNFdml2ekl4Sw?oc=5",
       "vendor": "PHP 재단"
     },
     "592133392c0a5eb7c8faacd8": {
@@ -273,16 +229,6 @@
       "url": "https://www.washingtonpost.com/technology/2026/10/26/researchers-cybersecurity-start-up-cathedral-got-inside-anthropic/",
       "vendor": "Anthropic"
     },
-    "77401f9cd5ae3ed0a897f0ec": {
-      "category": "에이전트 비정렬·제3자 영향",
-      "first_seen_at": "2026-10-29T16:42:41.647436+00:00",
-      "published_at": "2026-10-29T16:15:43+00:00",
-      "severity": 2,
-      "source": "OpenAI",
-      "title": "How we detect frontier model misalignment - OpenAI",
-      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBIYy1GQVhzVjQ3LTAyVW42QnlOOVZISGJsS05mc0gtRG5WZ2lkVks0REVvcENkYXVPVW1sVUw3dThYY01Ib1FCTUNkanBCMXduYTdGUXFqREdFYUdtVVhsN0ZtT2VoSWJlandTbUxvSVh1OUgxMWc?oc=5",
-      "vendor": "OpenAI"
-    },
     "7c249405717c230bf02af605": {
       "category": "가상환경·샌드박스",
       "first_seen_at": "2026-11-18T19:37:56.444703+00:00",
@@ -313,26 +259,6 @@
       "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOclR2UjhDeEFNbmxxSTRfNjZOMjVNS2dBWmVIYlNqYlZtZ0owVWFZOE15MHJJaVdnRTk4NmYyMk1USGRKalRjNWdHX1Jmam9MMDVvdXowbFVnRnpoMWg2ck1OZkR4RERXM2taN2hLZ2l2cDlGVWMyeHRpUVZMMTBQQXhiYWZPM1NGZ3NvV0lHbndMX3ZXeVMyNUI4ZEZEX2FzdTA1M1NGVW1lNVlrVnhsanAweFhEU1lJakhZYWZrc1dsYzNIdnVVblQ2dDhaSURqckE?oc=5",
       "vendor": "OpenAI"
     },
-    "8a5622a3ce6323a967c86961": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T22:20:41.912482+00:00",
-      "published_at": "2026-10-28T21:38:37+00:00",
-      "severity": 2,
-      "source": "Snyk",
-      "title": "PHP2Shell: Prepare for the Next Vulnerability - Snyk",
-      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9ObGtCeVJWdHM1T1Z0WlNuNHc4T1p2Nlhka0c1R0hhRm9NbUN0d3lwNFEtREUtalEyWFdrTmpTMDY0ZjZ5M2k3T1hKSzhNUHFfQnhQOXpwMFR3ZXB4UGFCLW1JcHoxNC02LWp5QzNzRDRBVTg?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "8be5131a3a38fe9b291b985c": {
-      "category": "PHP 취약점 실전 악용 공식 확인",
-      "first_seen_at": "2026-10-28T19:53:19.464622+00:00",
-      "published_at": "2026-10-28T12:00:00+00:00",
-      "severity": 3,
-      "source": "CISA",
-      "title": "Linux Kernel Linux Kernel Missing Initialization of a Variable Vulnerability",
-      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "vendor": "PHP 재단"
-    },
     "8f575c8e7f69e76f2891c9ff": {
       "category": "AI 연구기관 내부자 도청·접근통제 사건",
       "first_seen_at": "2026-11-06T22:49:11.398174+00:00",
@@ -352,16 +278,6 @@
       "title": "Anthropic reports Korea enterprise data leak tied to third-party flaw - Chosunbiz",
       "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE82U2Zub3VuVktINUsyREd3ZVF1bWtoUWo2T3VUOGhWVzZUZW5QdVZQQmkyc0RWTGJ4QnVRR1dwekY1aTNSWExNWk1FanBCQlBMWGdrT1JiZG5kYXZtb2wzWEhZdC00eW4wczBVWGxvRmVPbURUOXh0TXR30gGOAUFVX3lxTE1QRGZLMC1hSE9sX1RMSG9LeFE3b2NCZUVmVDUxZVpfTHhkVFFwc2paTl9tY09Oa2VYLS1fTElBWVpCSHZwZUh4X3lCOGU5ZGpmTTJBWVloN0x3R21SRWNwcFlJYmxELTR1ODYwNHV3WkZvTHFVUWhvdm5XVXFQR3JXNXZLTHU0ejlnSEtzOVE?oc=5",
       "vendor": "Anthropic"
-    },
-    "a555e9c19cbc88406b1a25c6": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-29T18:26:55.005991+00:00",
-      "published_at": "2026-10-29T18:25:26+00:00",
-      "severity": 2,
-      "source": "Unit 42",
-      "title": "Threat Brief: Critical Vulnerabilities in PHP: CVE-2026-109618, CVE-2026-109619 (Updated October 29) - Unit 42",
-      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBaSXRUMkVsWkF3TjhoV29oTXdyZHhrMGZINFBHNVVrNmZubTA4SkFzMzlWMlNMLW15ZWdISDJYeURJbVdpTFB5ZzNTU21aazFfTmc4R0VkLWVyMVY4S1JRYTZ5UjJqWk82SlR5Q0ZMOTJrNEJVeXNV?oc=5",
-      "vendor": "PHP 재단"
     },
     "a7f32b302b0b54f718567b70": {
       "category": "PHP 취약점 최초 공개·패치 대기",
@@ -433,36 +349,6 @@
       "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBaRWhCSnZabGY1Nk9pUl9tbGdsY1RTWGZ4bTV4SVFSSVB2aHhYX2F6cGpTUVZsQXRZR1Z6SXhrLTZuejZWUFpMdDZMQWlQX1VGbVJTQkJhUXdRdWFOSGFzVEg2SE1yb2FmZjNKSDVzb08?oc=5",
       "vendor": "OpenAI"
     },
-    "bd54e3b04cec0488b3f41c95": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-29T15:25:57.640731+00:00",
-      "published_at": "2026-10-29T13:59:48+00:00",
-      "severity": 2,
-      "source": "BleepingComputer",
-      "title": "CISA warns of Fragnesia Linux flaw chained in PHP2Shell attacks - BleepingComputer",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNSndlRlhJZDB1NjlZbm9TR084NUVuYjRiTHFyRU5EbjNia1YzdF9HcmtCXy1CbTFzc0hXMlZmeHcwS3hyQ2s1SVNIS2FtY0dlTHA0emt0MGJCRzVDTTV0OFFlNFlJODdBUVFnRGVtcVNDT1dyci03akQtU3praW1VV3pHNm94d0RQRUNtckVvakwxZUVGQlI2bzBOOUczMTM0dzYxb1o1cVg4VUFTUHdxR2lGM3U4QdIBtgFBVV95cUxNSndlRlhJZDB1NjlZbm9TR084NUVuYjRiTHFyRU5EbjNia1YzdF9HcmtCXy1CbTFzc0hXMlZmeHcwS3hyQ2s1SVNIS2FtY0dlTHA0emt0MGJCRzVDTTV0OFFlNFlJODdBUVFnRGVtcVNDT1dyci03akQtU3praW1VV3pHNm94d0RQRUNtckVvakwxZUVGQlI2bzBOOUczMTM0dzYxb1o1cVg4VUFTUHdxR2lGM3U4QQ?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "bd99af38d3ba37bb41c570ca": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T16:15:05.476532+00:00",
-      "published_at": "2026-10-28T16:02:00+00:00",
-      "severity": 2,
-      "source": "The Hacker News",
-      "title": "PHP2Shell Attack Roots 25 Servers, Breaches U.S. Government-Affiliated Network - The Hacker News",
-      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBQcFMyanRMT3R6UjNGczdtUkJMWEotb0xlU3ZDWHN2clZWeFFEY0RzcExBNzVSQjhVXzVRTHk3Q2gwS0pGQWJOc1FfX2JQUmpFbkhoMFV3VzUtRGN4c1RSRHRIVUJRNkZKd3NwR2VFSURFcGZCWWFOOUJmWEk?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "befc12601d11e65c1cafd379": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-27T16:06:31.379845+00:00",
-      "published_at": "2026-10-27T13:21:45+00:00",
-      "severity": 2,
-      "source": "wiz.io",
-      "title": "PHP2Shell: Exploitation Attempts and Remediation Trends - wiz.io",
-      "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5SRFR0ajk2VTVnVXZTVkRHVzZjYWplYmJHSmRRdk8tZjRGcVVFcWtBdG55bWFfdzQ3ZDhIME5IX2ZIZXVPN0w1a3ZubGpJM1BOZDU2SkpQQnZ1TTg5UHdZWU1Edw?oc=5",
-      "vendor": "PHP 재단"
-    },
     "c9c6c158d6c63c13c9196efe": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-11-23T14:45:21.972514+00:00",
@@ -473,36 +359,6 @@
       "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPaDBsc3dzMmZLOHlIU1VIbDdmdlF5bkFYMmVoV1hEZ2xGMmpGWjQzcHRmZEhlYTJfbTFJM0gtSno4dHpNWnF1bGltdVRVV1Zmak15Qy0xZ2dqSkxzX0FTWS1UdXNXeV94eVBaTXo0SDJxM3hmZUNuMGhXS2pVSlU3UFp2T3RWVjRIQlJlMjY0RXIxdw?oc=5",
       "vendor": "PHP 재단"
     },
-    "cc187387cb8a9991f59d2d25": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T12:14:08.462570+00:00",
-      "published_at": "2026-10-28T12:00:59+00:00",
-      "severity": 2,
-      "source": "SecurityWeek",
-      "title": "China-Linked Hackers Exploit PHP2Shell to Root Firewalls - SecurityWeek",
-      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPS2NIXzhYZHFsOE5nblFXNzQ2QVRHNThRYXdWZ1RzWDJ6R3pyVGFGcGkzRTF5OXhtbmNiRjVfRUdpcjZoX0E1NVJhTXoxdUZIdUxpTlRqaTdSQngzaWZlMzdJM2VCaUtVazZHMFc0VE51SEV4ZGFNR2FWc1EtcWxnWFNRRE1hYWJPWW1mc1QzTdIBlAFBVV95cUxNTi1Ea2haTGZSaHlIaDBIRVBIdURnS2JELXdDU1dXM2p4X09mSENNODRlUzFFYUYzdHNrZlU3T3hWTzRRbmxmVC1nX2xuQnY4eF9iQ2lpS0pIcHFIWnZyOGwybVVqR0ZVMHVhUFZ5ZjQ5T2prdFEySVhIRnQxbjU2RkNDekJ3N3JCU20xMlU4M01lNHBC?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "d0295c73c44e16bff64057c1": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-29T05:59:56.418967+00:00",
-      "published_at": "2026-10-29T05:50:00+00:00",
-      "severity": 2,
-      "source": "The Hacker News",
-      "title": "Attackers Exploit PHP2Shell Flaws in Internet-Exposed Palo Alto Networks Management Interfaces - The Hacker News",
-      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNaTI3NHZ5UmVjWTZiWGY0XzFNaWYtRkpuU1gzVzFHdkJZNFdVLTg4S1paYWdpZmhkczh3d2Z1SGdVLTAycFRmbnhrVFhMOEh0bzJCTDlOT1E1amVNbmRiSGxuVmdlM1VmXzdWVERHTnZRVzdVVFJpNTBXUkpTTU1OQw?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "d40a35a29ffdd91a01ae1f0c": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-28T14:32:43.421144+00:00",
-      "published_at": "2026-10-28T13:50:00+00:00",
-      "severity": 2,
-      "source": "BleepingComputer",
-      "title": "Even after PHP2Shell, blast radius matters more than a CVSS score - BleepingComputer",
-      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNbXhSTDdfcHVwbG4yRUYyeVRHeFRJWVFNYmRJWFRLc29EaDl2NFh3MkJwZ3lGaVkxbS1PdzZKY2NWa1ZrRHRVNVBwU0ZwbWFPMlhCbktaNzNScVZna0gxRTdWVHRhN3hwUlhOWk1qWUQxcGhOdWpsWVJZRlBmUDJMRlk0UjExQWJuTEZDbVZoemdkdnpuWU8tVmZianZ6YXBaQXczVmowLTRzQzU3bmE4ZVJ3?oc=5",
-      "vendor": "PHP 재단"
-    },
     "d5bd02247884ac2847fae820": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-10-30T15:40:39.568912+00:00",
@@ -511,16 +367,6 @@
       "source": "SecurityWeek",
       "title": "PHP2Shell Attacks Root Palo Alto Firewalls but Fail Against WordPress - SecurityWeek",
       "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQNHplZ1hUdkl1Z3dGc1lvZWJRWmZGR2JVWUtncXhGdkVwMGtibzhGczVoblJTQUhyY25kXzZMVDdaeTZSWTBFVDVKZkE2YWh3dUtuRy01T0UyNlVtZWdYVDg5Y2k1cVdJZ2NDbUtlSTRQbGFBMGZDMG9wTkNkaHhJczFKX3dnc2wzUGxLbUZXNzBpLS05VUM1ZEZtQTFZUXpP0gGmAUFVX3lxTE1vTUV6US1MVUJ1U3FvcFFoMk51VWZBNm9VdTdqZlpGYldKRS1PdTdXN20wN3d3OGg0dkRYTDFscDZoM3dHbm8xbHlyUExUR2k5M1hJSXgtZUhGS01NaVFkYmpnbXJ4elUyZ2Y3YTU3WFBub29FRVV3VXNqNXRPVmI2Q182SnA5cGhTdzBtNld4a043TnUycERPcHZHbWlhZVFmcEJiWnc?oc=5",
-      "vendor": "PHP 재단"
-    },
-    "f11b3ade76aa4954c229bfca": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-10-30T05:26:55.861292+00:00",
-      "published_at": "2026-10-28T12:04:22+00:00",
-      "severity": 2,
-      "source": "SecurityWeek",
-      "title": "China-Linked Hackers Exploit PHP2Shell to Root Firewalls - SecurityWeek",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNTi1Ea2haTGZSaHlIaDBIRVBIdURnS2JELXdDU1dXM2p4X09mSENNODRlUzFFYUYzdHNrZlU3T3hWTzRRbmxmVC1nX2xuQnY4eF9iQ2lpS0pIcHFIWnZyOGwybVVqR0ZVMHVhUFZ5ZjQ5T2prdFEySVhIRnQxbjU2RkNDekJ3N3JCU20xMlU4M01lNHBC0gGUAUFVX3lxTE1OLURraFpMZlJoeUhoMEhFUEh1RGdLYkQtd0NTV1czanhfT2ZIQ004NGVTMUVhRjN0c2tmVTdPeFZPNFFubGZULWdfbG5Cdjh4X2JDaWlLSkhwcUhadnI4bDJtVWpHRlUwdWFQVnlmNDlPamt0UTJJWEhGdDFuNTZGQ0N6Qnc3ckJTbTEyVTgzTWU0cEI?oc=5",
       "vendor": "PHP 재단"
     },
     "f8189888d4af17bf81292e03": {
@@ -582,5 +428,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-01T23:29:35+09:00"
+  "updated_at_kst": "2026-12-04T16:26:13+09:00"
 }

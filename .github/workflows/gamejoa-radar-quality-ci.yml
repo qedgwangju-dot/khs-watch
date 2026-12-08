@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'scripts/gamejoa_news_coverage_extension.py'
+      - 'scripts/khs_article_detail.py'
       - 'scripts/gamejoa_market_materiality.py'
       - 'scripts/gamejoa_preopen_news_radar*.py'
       - 'scripts/verify_gamejoa*.py'
@@ -15,6 +17,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'scripts/gamejoa_news_coverage_extension.py'
+      - 'scripts/khs_article_detail.py'
       - 'scripts/gamejoa_market_materiality.py'
       - 'scripts/gamejoa_preopen_news_radar*.py'
       - 'scripts/verify_gamejoa*.py'
@@ -59,6 +63,7 @@ jobs:
           python scripts/verify_gamejoa_market_materiality.py
           python scripts/verify_gamejoa_incremental_news_quality.py
           python scripts/verify_gamejoa_stock_market_scope.py
+          python scripts/verify_gamejoa_attachment_20261202.py
       - name: Verify production delivery contract in live mode
         env:
           RADAR_RUN_MODE: 'live'

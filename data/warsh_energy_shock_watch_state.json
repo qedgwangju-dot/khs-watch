@@ -1,13 +1,13 @@
 {
   "schema_version": 6,
   "brent": {
-    "date": "2026-11-30",
-    "value": 95.66000366210938,
-    "d20_pct": -18.68411751239193,
+    "date": "2026-12-03",
+    "value": 92.94000244140625,
+    "d20_pct": -1.7755234162011968,
     "last3": [
-      94.61000061035156,
-      95.44000244140625,
-      95.66000366210938
+      94.79000091552734,
+      95.33000183105469,
+      92.94000244140625
     ],
     "active": false,
     "source": "Yahoo Finance 브렌트 선물 완료 일봉",
@@ -27,22 +27,22 @@
     "sloos": "혼합/중립",
     "real_pce_3m_ann": 2.858929814962252,
     "real_pce_date": "2026-10-01",
-    "bei5y": 2.17,
-    "bei5y_10d_bp": -12.99999999999999,
-    "bei_date": "2026-11-30"
+    "bei5y": 2.15,
+    "bei5y_10d_bp": -8.000000000000007,
+    "bei_date": "2026-12-03"
   },
   "verdict": "에너지 충격 경보 기준 미충족",
   "oil_rates": {
-    "date": "2026-11-27",
+    "date": "2026-12-02",
     "observations": 63,
-    "corr_3m": 0.11518732657942828,
+    "corr_3m": 0.0007084828664234483,
     "corr_band": "일반",
-    "beta_bp_per_1pct": 0.1696679713724035,
+    "beta_bp_per_1pct": 0.25164027303595793,
     "beta_hot": false,
-    "wti": 83.08000183105469,
-    "wti_move_pct": -0.1562279231441921,
-    "dgs10": 4.94,
-    "dgs10_move_bp": -9.999999999999964,
+    "wti": 86.98999786376953,
+    "wti_move_pct": 6.020712526842353,
+    "dgs10": 5.07,
+    "dgs10_move_bp": 16.000000000000014,
     "move_days": 5,
     "measurement_basis": "WTI 선물 완료 일봉·FRED DGS10 공통 거래일 자체 계산",
     "wti_url": "https://finance.yahoo.com/quote/CL=F/",
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-01T14:21:12.803489+00:00",
+    "date": "2026-12-04T07:01:37.417956+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
-  "updated_at_utc": "2026-12-01T14:21:13.708931+00:00"
+  "updated_at_utc": "2026-12-04T07:01:37.833170+00:00"
 }

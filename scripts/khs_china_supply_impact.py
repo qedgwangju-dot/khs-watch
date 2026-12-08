@@ -1,4 +1,4 @@
-"""Narrow exceptions for two user-supplied, body-verified policy impact reports.
+"""Narrow exceptions for body-verified China supply-chain impact reports.
 
 The trusted watch otherwise remains foreign/official-source first. This module
 does not allowlist either domestic publisher for unrelated article discovery.
@@ -17,6 +17,7 @@ except ImportError:
 RULE_KEY = "china_policy_supply_chain_impacts"
 ROBOT_MARKET_EVENT = "china-robot-notice63-unitree-market-reaction-2026-12-01"
 MINERAL_EVENT = "china-japan-mineral-semiconductor-supply-impact-2026-12-01"
+ROBOT_COST_EVENT = "china-robot-notice63-supply-cost-gap-2026-12-04"
 JAPAN_NOTICE_URL = "https://www.mofcom.gov.cn/zcfb/blgg/art/2026/art_2fd7cc23d7e1472194bb09d180e193db.html"
 CASES = {
     ROBOT_MARKET_EVENT: {
@@ -28,6 +29,12 @@ CASES = {
         "url": "https://www.etnews.com/20261201000361",
         "headline": "中 광물 수출 통제, 반도체 소부장 공급망 위기 현실",
         "source": "전자신문", "official": JAPAN_NOTICE_URL,
+    },
+    ROBOT_COST_EVENT: {
+        "url": "https://markettimes.co.kr/2026/12/04/%ED%9D%AC%ED%86%A0%EB%A5%98-%EC%9D%B4%EC%96%B4-%EB%A1%9C%EB%B4%87%EA%B9%8C%EC%A7%80-%EB%B9%97%EC%9E%A5-%EA%B1%B4-%EB%B6%80%ED%92%88%EB%B9%84-28%EB%B0%B0-%ED%83%88%EC%A4%91%EA%B5%AD-%EB%94%9C%EB%A0%88/",
+        "headline": "희토류 이어 로봇까지 빗장 건 中…부품비 2.8배 ‘탈중국 딜레마’",
+        "source": "마켓타임스", "official": ROBOT_NOTICE_URL,
+        "published_date": "2026-12-04",
     },
 }
 
@@ -65,6 +72,17 @@ def report_verified(event: str, title: str, body: str) -> bool:
             bool(re.search(r"최대\s*40개월", body)),
             "셀렌화아연" in body,
         ))
+    if event == ROBOT_COST_EVENT:
+        return all((
+            "로봇" in title and "부품비" in title and "2.8배" in title,
+            "모건스탠리" in body and "옵티머스" in body,
+            "4만6000달러" in body and "13만1000달러" in body,
+            "2만2000달러" in body and "5만8000달러" in body,
+            "1만5000달러" in body and "4만7000달러" in body,
+            "6만8000달러" in body and "80%" in body,
+            "12월 29일" in body and "수출허가" in body,
+            "액추에이터" in body and "정밀 로봇손" in body,
+        ))
     return False
 
 
@@ -100,5 +118,24 @@ def story_profile(event: str) -> dict[str, object] | None:
             "scope_note": "1월 공고의 금지는 일본 군사 사용자·군사용 및 군사력 증강 관련 최종용도에 관한 것입니다. 일본행 민간 수출 전체의 일괄 금지로 단정할 수 없습니다.",
             "secondary_source": f'<a href="{JAPAN_NOTICE_URL}">중국 상무부 제1호 공고</a>',
             "next": "일본 부품사와 국내 고객사의 실제 허가·납기, 소재 대체 및 후속 공식 조치를 확인합니다.",
+        }
+    if event == ROBOT_COST_EVENT:
+        return {
+            "title": "중국 로봇 수출허가제, 비중국 조달 BOM 2.8배 추산",
+            "core": "마켓타임스가 인용한 모건스탠리 추산에서 옵티머스 2세대 1대의 BOM은 중국 조달 46,000달러, 비중국 조달 131,000달러로 약 2.8배 차이입니다.",
+            "stage": "중국 제63호 수출허가제 관련 비용 분석 보도이며, 신규 규제 발표나 확정 구매가격은 아닙니다.",
+            "event_date": "2026년 11월 30일", "event_date_label": "중국 공고일",
+            "show_publication_date": True,
+            "actual_bullets": [
+                "모건스탠리가 테슬라 옵티머스 2세대 기준으로 추산한 지난해 1대 부품비입니다. 격차는 85,000달러이며 실제 조달가격이나 테슬라 공시 수치가 아닙니다.",
+                "기사에 따르면 전체 비용 격차의 약 80%인 68,000달러는 액추에이터(중국 22,000달러·비중국 58,000달러)와 정밀 로봇손(중국 15,000달러·비중국 47,000달러)에서 발생합니다.",
+                "마켓타임스가 인용한 SAG 집계는 2026년 3분기 세계 휴머노이드 출하 16,500대, 전년 대비 347% 증가, 중국 기업 비중 약 97%로 제시합니다. 외부 통계는 기사 인용 수치입니다.",
+                "중국 상무부·해관총서 공고는 11월 30일 발표됐고, 요건에 해당하는 일부 보행 로봇·관절·소프트웨어·기술은 12월 29일부터 수출허가 대상입니다. 포괄적 수출금지는 아닙니다.",
+                "한국 부품사의 대체 공급 기회는 애널리스트 전망입니다. 실제 수주·매출·중국산 부품 의존 기업의 차질 규모는 확인되지 않았습니다.",
+            ],
+            "timeline": "2026년 11월 30일 중국 제63호 공고 → 2026년 12월 4일 비용 격차 분석 보도 → 2026년 12월 29일 허가제 시행 예정",
+            "scope_note": "비용은 모건스탠리 추산을 마켓타임스가 인용한 값입니다. 실제 제품별 통제 여부·허가 거부·생산 차질·한국 업체 수혜는 확인되지 않았으며, 허가제는 일괄 금지가 아닙니다.",
+            "secondary_source": f'<a href="{ROBOT_NOTICE_URL}">중국 상무부 제63호 공고</a>',
+            "next": "12월 29일 시행 후 허가 발급·지연, 중국산 핵심부품 의존도, 한국 업체의 인증·수주·매출 공시를 확인합니다.",
         }
     return None

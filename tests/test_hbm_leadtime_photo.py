@@ -81,6 +81,40 @@ class LeadtimePhotoTests(unittest.TestCase):
             im=Image.open(io.BytesIO(blob)); im.verify()
             self.assertLess(len(blob),9_500_000)
 
+    def test_price_volume_only_png_keeps_original_links_no_unrelated_overview(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            if os.environ.get("GITHUB_WORKFLOW")=="Rubin HBM Telegram Watch": raise
+            self.skipTest("Pillow not installed")
+        if not Path(photo.FONT_PATH).is_file():
+            if os.environ.get("GITHUB_WORKFLOW")=="Rubin HBM Telegram Watch":
+                self.fail("required Korean font unavailable")
+            self.skipTest("Korean font not installed")
+        a,b,_=sample()
+        notice=('<b>[HBM 가격·실제 구매량] 삼성전자 · HBM4 · 2027년</b>\n'
+                '• 가격: +121% | 혼합 평균판매단가 전망\n'
+                '• 주문·물량: +20% | 구매물량 회사 발표\n'
+                '• 메모리 절약: 288GB→192GB | 설계 검토\n'
+                '• 보조 계산: 동일 총용량 유지에 필요한 가속기 출하 +50%.\n'
+                '<a href="https://example.com/original">원문</a>')
+        spec=photo.make_spec(a,b,notice)
+        spec["include_leadtime_overview"]=False
+        self.assertTrue(photo.valid_spec(spec,b))
+        pages=photo.prepare_pages(spec,notice)
+        self.assertTrue(pages)
+        self.assertTrue(all(x["type"]=="details" for x in pages))
+        self.assertIn("HBM 가격·구매량 이미지 보고",photo.caption(pages[0]))
+        self.assertTrue(any("https://example.com/original" in photo.caption(x) for x in pages))
+        self.assertIn("288GB→192GB"," ".join(" ".join(x["lines"]) for x in pages))
+        for page in pages:
+            blob=photo.render(page)
+            Image.open(io.BytesIO(blob)).verify()
+            self.assertLess(len(blob),9_500_000)
+        # A normal lead-time report still starts with its existing overview.
+        normal=photo.make_spec(a,b,sample()[2])
+        self.assertEqual(photo.prepare_pages(normal,normal["notice"])[0]["type"],"overview")
+
     def test_mixed_route_photo_ack_only_after_photo_and_text(self):
         path=delivery.ROUTES["rubin"][0]; before={"value":1}; repo=MemoryRepo(before)
         pages=[{"type":"details","lines":["actual"],"page":1,"total":1,"links":[],"as_of":"2026-11-30"}]

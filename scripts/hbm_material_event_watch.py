@@ -26,6 +26,28 @@ BREAK = "<<<TELEGRAM_MESSAGE_BREAK>>>"
 VERSION = 1
 MAX_AGE_DAYS = 14
 
+STARMIND_PLATFORM_KEY = "20261201_nvidia_spacex_kyber_galaxy_72gpu_36cpu"
+STARMIND_DEMAND_KEY = "20261203_starmind_memory_demand_conditional_scenario"
+STARMIND_BOARD_KEY = "20261202_kyber_galaxy_reported_socamm16_ssd4_per_board"
+STARMIND_CHOSUN_PRINT_URL = "https://www.chosun.com/economy/tech_it/2026/12/04/HFNNB4GU4NEJLGZPNOYMCLITQ4/"
+STARMIND_BOARD_UDN_URL = "https://udn.com/news/story/7251/9916409"
+STARMIND_BOARD_IEK_URL = "https://ieknet.iek.org.tw/ieknews/news_open.aspx?nsl_id=575cec42edd54e0eaac14d81b7310571"
+STARMIND_BOARD_KR_URL = "https://www.economytribune.co.kr/news/articleView.html?idxno=3904583"
+STARMIND_FCC_URL = "https://docs.fcc.gov/public/attachments/DA-26-1273A1.pdf"
+STARMIND_NVIDIA_URL = "https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex"
+STARMIND_NVIDIA_IR_URL = "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Launches-Vera-Rubin-NVL72-Space-Computing-Platform-in-Partnership-With-SpaceX/default.aspx"
+STARMIND_NVIDIA_BLOG_URL = "https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents"
+STARMIND_CHOSUN_URL = "https://www.chosun.com/economy/tech_it/2026/12/03/3LOYNJR3WVHOLEXH2IUABK3FLA/"
+STARMIND_CHOSUN_EN_URL = "https://www.chosun.com/english/industry-en/2026/12/03/OK3PSXPDX5AFRMA7AWVN4WE45A/"
+STARMIND_IM_URL = "https://www.openreport.kr/openReportDisk/issue/2026/11/05/d44a50ea74744258ea9a671e1cf315734ceb7574.pdf#page=46"
+STARMIND_GROUND_URL = "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware"
+STARMIND_PLATFORM_TERMS = (
+    ("kyber galaxy",), ("spacex",), ("starmind",), ("vera rubin nvl72",),
+    ("72 nvidia rubin gpus", "72 rubin gpus"),
+    ("36 nvidia vera cpus", "36 vera cpus"),
+    ("radiation",), ("radiative", "radiator"), ("space-qualified", "space qualified"),
+)
+
 HUAWEI_PROGRAM_URL = "https://submissions.mirasmart.com/ISSCC2027/PDF/ISSCC2027AdvanceProgram.pdf"
 HUAWEI_CHBM_KEY = "20261126_isscc2027_huawei_custom_hbm_4096dq"
 HUAWEI_PROGRAM_TERMS = (
@@ -860,6 +882,166 @@ REPORTS = (
             ("HBM4 기준 32채널·2048비트", "https://www.synopsys.com/content/dam/synopsys/resources/dw/hbm4-phy-datasheet.pdf"),
         ),
     },
+    {
+        "key": STARMIND_PLATFORM_KEY,
+        "date": "2026-12-01",
+        "max_age_days": 30,
+        "group": "starmind_memory",
+        "label": "엔비디아·스페이스X 우주용 연산 플랫폼 공식 발표",
+        "short_title": "12/1 Kyber Galaxy 공식 공개 — 72 GPU·36 CPU",
+        "brief_facts": (
+            "엔비디아와 스페이스X가 12월 1일 우주용 베라 루빈 NVL72 기반 Kyber Galaxy를 공동 설계·공개. 8월의 우주용 공동 설계 계획이 제품 구조 공개 단계로 진전.",
+            "공식 시스템당 루빈 GPU 72개·베라 CPU 36개. 지상용 대비 질량·부피 3분의 1 설계 목표; 방사선 내성·단일사건 오류 복구·저가스 방출 소재·액체 냉각·복사 방열.",
+            "스타마인드 AI 위성 적용 계획; 공식 플랫폼의 칩 수와 실제 위성별 탑재 사양·HBM 용량·구매 물량은 별개.",
+            "최초 위성 배치·우주 신뢰성 검증·실제 발주와 공급사 선정·출하를 별도 확인. 한국 메모리 공급계약·매출 확정 아님.",
+        ),
+        "brief_caution": "공식 플랫폼 설계 공개이며 확정 위성 발주·양산·궤도 운용·상용 HBM 공급 실적이 아님.",
+        "sources": (("엔비디아 공식 발표", STARMIND_NVIDIA_URL, "발행사 발표"),),
+        "facts": ("엔비디아·스페이스X Kyber Galaxy 플랫폼 발표; 72 GPU·36 CPU.",),
+        "caution": "공동 설계 및 공개 단계.",
+        "verified_kind": "issuer_platform_announcement_corroborated_not_delivery",
+        "verified_source_caption": "엔비디아 공식 플랫폼 자료·별도 취재",
+        "evidence_groups": (
+            ("엔비디아 12/1 공식 플랫폼 공개", (
+                ("엔비디아 뉴스룸", STARMIND_NVIDIA_URL, STARMIND_PLATFORM_TERMS, "회사 공식 발표"),
+                ("엔비디아 투자자관계 동일 발표", STARMIND_NVIDIA_IR_URL, STARMIND_PLATFORM_TERMS, "동일 공식 발표"),
+                ("엔비디아 기술 블로그", STARMIND_NVIDIA_BLOG_URL,
+                 (("kyber galaxy",), ("vera rubin nvl72",), ("72 nvidia rubin gpus", "72 rubin gpus"), ("36 vera cpus", "36 nvidia vera cpus"), ("radiation",), ("radiator", "radiative"), ("space-qualified",)),
+                 "회사 기술 자료"),
+            )),
+            ("별도 플랫폼 취재", (
+                ("머니투데이 12/2", "https://www.mt.co.kr/tech/2026/12/02/2026120207141642325",
+                 (("엔비디아",), ("스페이스x",), ("카이버 갤럭시",), ("루빈",), ("72개",), ("36개",), ("방사선",), ("방열판",), ("스타마인드",)),
+                 "별도 취재; 공급량 미확정"),
+                ("조선일보 12/2", "https://www.chosun.com/economy/tech_it/2026/12/02/EN7ZHWF36ZBNHJ4A3FNPFYBC7I/",
+                 (("엔비디아",), ("스페이스x",), ("카이버 갤럭시",), ("72개",), ("36개",), ("방사선",), ("방열판",), ("스타마인드",)),
+                 "별도 취재; 공급량 미확정"),
+                ("조선비즈 12/2", "https://biz.chosun.com/it-science/ict/2026/12/02/QKBOK2BHQFEJXKTF3LXS7N2Q2A/",
+                 (("엔비디아",), ("스페이스x",), ("카이버 갤럭시",), ("72개",), ("36개",), ("방사선",), ("방열판",), ("스타마인드",)),
+                 "별도 취재"),
+            )),
+        ),
+        "context_links": (("질량·부피 설계 목표(엔비디아 기술 자료)", STARMIND_NVIDIA_BLOG_URL),
+                          ("8/24 엔비디아 공동 설계 계획",
+                           "https://nvidianews.nvidia.com/news/spacexai-adopts-nvidia-vera-cpu-to-accelerate-agentic-ai-at-massive-scale"),),
+    },
+    {
+        "key": STARMIND_DEMAND_KEY,
+        "date": "2026-12-03",
+        "max_age_days": 30,
+        "group": "starmind_memory",
+        "label": "스타마인드 위성 100만 기와 HBM 4.8억 스택 수요 가정",
+        "short_title": "12/3 스타마인드 메모리 수요 시나리오 — 허가·가정·실주문 분리",
+        "brief_facts": (
+            "FCC 11/25 최대 100만 기 조건부 허가(DA 26-1273). 허가 유지 기한: 2033년 11/25 첫 1기 가동 → 2035년 10만 기 → 2038년 50만 기 → 2040년 100만 기. 배치 기한은 구매확약이 아님.",
+            "iM증권 11/5 AI1 추정: 위성당 루빈 GPU 55~65개·베라 CPU 25~30개; 12/3 기사 가정 GPU 60개·CPU 28개, 지상용 루빈 288GB HBM4 및 36GB 스택 적용.",
+            "100만 기 가정: GPU 6,000만개·CPU 2,800만개; HBM 60×8×100만=4억8,000만 스택(36GB 기준)·총 172.8억GB. LPDDR5X 최대 420억GB(24Gb=3GB 칩 140억개), 낸드 수천억GB는 기사 추산.",
+            "동일 기사 가정 누적 배치 10만/50만/100만 기별 HBM 4,800만/2억4,000만/4억8,000만 스택; 실제 연간 수요·교체 물량·판매단가는 미공개.",
+            "12/1 공개 Kyber Galaxy는 시스템당 72 GPU·36 CPU. 위성당 1시스템 및 동일 288GB·36GB 스택을 가정하면 100만 기에서 5억7,600만 스택(기사 가정 대비 +20%); 우주용 HBM 사양·위성당 시스템 수 미확정, 자체 비교 계산.",
+            "실패 경로: 방사선 신뢰성·진공 복사 방열·발사비·발사빈도·광통신·자금조달·지상 AI 수요 대체·규제 및 공급사 경쟁. 100만 기를 단기 HBM 매출로 합산하지 않음.",
+        ),
+        "brief_caution": "허가는 실제 발사·가동·반도체 발주가 아니며 4.8억/5.76억은 가정별 스택 수. 삼성전자·SK하이닉스·마이크론 개별 공급량과 공급계약은 확인 전.",
+        "sources": (("조선일보 12/3", STARMIND_CHOSUN_URL, "기사의 추정 계산"),),
+        "facts": ("위성 최대 100만 기 조건부 허가; 60 GPU·28 CPU 가정의 HBM 및 LPDDR5X 수요 추정.",),
+        "caution": "기사상 가정; 확정 물량 아님.",
+        "verified_kind": "reported_demand_scenario_with_issuer_reference_not_purchase",
+        "verified_source_caption": "기사 계산·규제 취재·엔비디아 지상용 사양",
+        "evidence_groups": (
+            ("12/3 기사 전체 수요 추정", (
+                ("조선일보 한국어", STARMIND_CHOSUN_URL,
+                 (("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",),
+                  ("55~65", "55∼65", "55~ 65"), ("25~30", "25∼30"), ("60개",), ("28개",),
+                  ("288gb",), ("36gb",), ("4억8000만", "4억 8000만", "4억8,000만"),
+                  ("420억gb", "420억 gb"), ("24gb",), ("140억",), ("낸드",)),
+                 "12/3 기사 가정"),
+                ("조선일보 동일 영어판", STARMIND_CHOSUN_EN_URL,
+                 (("starmind",), ("1 million",), ("2033",), ("2035",), ("2038",), ("2040",),
+                  ("55 to 65",), ("25 to 30",), ("60 gpus",), ("28 cpus",),
+                  ("288gb", "288 gb"), ("36gb", "36 gb"), ("480 million",),
+                  ("42 billion gb",), ("24gb", "24 gb"), ("14 billion",), ("nand",)),
+                 "동일 기사 번역; 독립 추정 아님"),
+                ("조선일보 12/4 후속 지면 기사", STARMIND_CHOSUN_PRINT_URL,
+                 (("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",),
+                  ("55~65", "55∼65", "55~ 65"), ("25~30", "25∼30"), ("60개", "60 개"), ("28개", "28 개"),
+                  ("288gb",), ("36gb",), ("4억8000만", "4억 8000만", "4억8,000만"),
+                  ("420억gb", "420억 gb"), ("24gb",), ("140억",), ("낸드",)),
+                 "동일 발행사 후속 지면 기사; 독립 추정으로 중복 계산하지 않음"),
+            )),
+            ("FCC 허가 기한 별도 취재", (
+                ("연합뉴스 11/26 FCC 인용", "https://www.yna.co.kr/view/AKR20261126004600091",
+                 (("fcc",), ("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",), ("10만",), ("50만",)),
+                 "FCC 공식 발표에 대한 별도 취재; 실제 조달 아님"),
+                ("한국경제 11/27 NH증권 인용", "https://www.hankyung.com/article/2026112738096",
+                 (("fcc",), ("스타마인드",), ("100만",), ("2033",), ("2035",), ("2038",), ("2040",), ("10만",), ("50만",)),
+                 "FCC 일정에 대한 별도 보도"),
+            )),
+            ("공식 플랫폼·지상용 메모리 비교 기준", (
+                ("엔비디아 NVL72 시스템 공식 사양", STARMIND_GROUND_URL,
+                 (("vera rubin",), ("288 gb", "288gb"), ("hbm4",), ("54 tb", "54tb"), ("lpddr5x",)),
+                 "지상용 공식 사양; 우주용 실제 탑재 사양 아님"),
+                ("엔비디아 루빈 구조 공식 설명", "https://developer.nvidia.com/blog/inside-nvidia-rubin-gpu-architecture-powering-the-era-of-agentic-ai/",
+                 (("rubin",), ("288 gb", "288gb"), ("hbm4",)),
+                 "지상용 GPU 사양; LPDDR5X 숫자는 기사 추정"),
+            )),
+        ),
+        "context_links": (
+            ("FCC 결정 원문 DA 26-1273", STARMIND_FCC_URL),
+            ("iM증권 11/5 연구자료 그림51", STARMIND_IM_URL),
+            ("12/1 공식 Kyber Galaxy 플랫폼", STARMIND_NVIDIA_IR_URL),
+        ),
+    },
+    {
+        "key": STARMIND_BOARD_KEY,
+        "date": "2026-12-02",
+        "max_age_days": 30,
+        "requires_prior_keys": (STARMIND_PLATFORM_KEY,),
+        "group": "starmind_memory",
+        "label": "Kyber Galaxy 보드당 SOCAMM·SSD 세부 사양 보도",
+        "short_title": "카이버 갤럭시: SOCAMM 16개·SSD 4개/연산 보드",
+        "brief_facts": (
+            "핵심 변화: 이미 발송된 12/1 공동설계 발표와 별개로 연산 보드의 메모리·저장장치 수량 보도를 추가 확인.",
+            "공식 구조: 시스템당 루빈 GPU 72개·베라 CPU 36개, 연산 블레이드 18개·NVLink 스위치 블레이드 9개.",
+            "공급망 보도(공식 확정 전): 연산 보드당 GPU 4개·CPU 2개·SOCAMM 16개·SSD 4개.",
+            "자체 계산: 연산 보드 18개 기준 SOCAMM 18×16=288개, SSD 18×4=72개/시스템. GPU 18×4=72개·CPU 18×2=36개로 공식 시스템 칩 수와 일치.",
+            "투자 영향: 저전력 작업 메모리·모듈 및 저장장치 신규 응용처. 실제 고객 승인·발주·출하가 있어야 매출에 연결.",
+            "일정·위험: 2027년 첫 발사 추진은 별도 보도된 계획; 방사선·복사 방열·발사 진동·신뢰성 검증과 발사 일정이 관건.",
+            "미확정: SOCAMM 세대·용량·SSD 종류/용량·우주용 GPU당 HBM 용량·위성당 시스템 수·공급사 선정·계약·단가·매출.",
+        ),
+        "brief_caution": "공식 자료는 시스템 구조를 확인하며 SOCAMM·SSD 수량은 공급망 보도 단계; 100만 기 허가를 실제 구매량으로 환산하지 않음.",
+        "sources": (("대만 경제일보 공급망 보도", STARMIND_BOARD_UDN_URL, "증권사 조사 인용 보도"),),
+        "facts": ("보드당 SOCAMM 16개·SSD 4개 보도; 18개 보드 기준 288개·72개 자체 산술.",),
+        "caution": "설계 보도·계산과 실제 구매·납품을 구분.",
+        "verified_kind": "reported_board_memory_configuration_with_official_system_reference_not_contract",
+        "verified_source_caption": "엔비디아 공식 구조·별도 공급망 보도(부품 수량 공식 확인 아님)",
+        "evidence_groups": (
+            ("공식 연산 블레이드 구조", (
+                ("엔비디아 기술 블로그", STARMIND_NVIDIA_BLOG_URL,
+                 (("kyber galaxy",), ("72 rubin gpus", "72 nvidia rubin gpus"), ("36 vera cpus", "36 nvidia vera cpus"),
+                  ("18 compute blades",), ("nine nvlink switch blades", "9 nvlink switch blades")),
+                 "공식 시스템 구조"),
+            )),
+            ("보드당 메모리·SSD 수량 보도", (
+                ("대만 경제일보 12/2 모건스탠리 인용", STARMIND_BOARD_UDN_URL,
+                 (("kyber galaxy",), ("四顆繪圖處理器", "4顆gpu", "四顆gpu"), ("兩顆cpu", "2顆cpu"),
+                  ("16組socamm", "16組 socamm", "16個socamm"), ("四顆固態硬碟", "四個固態硬碟", "4顆ssd"),
+                  ("18個運算托盤",), ("大摩", "摩根士丹利")),
+                 "모건스탠리 공급망 조사 인용; 공식 부품 사양 아님"),
+                ("경제일보 동일 기사 산업기술정보망 재게시", STARMIND_BOARD_IEK_URL,
+                 (("kyber galaxy",), ("四顆繪圖處理器", "4顆gpu", "四顆gpu"), ("兩顆cpu", "2顆cpu"),
+                  ("16組socamm", "16組 socamm", "16個socamm"), ("四顆固態硬碟", "四個固態硬碟", "4顆ssd"),
+                  ("18個運算托盤",), ("大摩", "摩根士丹利")),
+                 "동일 보도 대체 원문; 독립 조사 아님"),
+                ("이코노미트리뷴 12/2", STARMIND_BOARD_KR_URL,
+                 (("카이버 갤럭시",), ("컴퓨팅 보드",), ("gpu 4개",), ("cpu 2개",),
+                  ("socamm 16개", "socamm) 16개"), ("ssd 4개", "ssd) 4개"), ("18개",), ("socamm 288개",), ("ssd 72개",)),
+                 "업계 공급망 보도; 독립 계약 증거 아님"),
+            )),
+        ),
+        "context_links": (
+            ("12/1 엔비디아 공동설계 공식 발표", STARMIND_NVIDIA_URL),
+            ("12/1 로이터 첫 발사 계획 보도", "https://www.reuters.com/business/media-telecom/nvidia-debuts-supercomputer-space-data-centers-amid-lawmakers-scrutiny-ceo-2026-12-01/"),
+        ),
+    },
 )
 
 GROUPS = {
@@ -877,6 +1059,7 @@ GROUPS = {
     "supplier_ownership": "삼성·SK 핵심 소부장 직접 인수 가능성·공식 계약 구분",
     "xian_nand_v9": "삼성 시안 X2 V9 낸드 생산능력·미국 장비 허가",
     "huawei_custom_hbm": "화웨이 맞춤형 HBM·중국 독자 메모리 기술 선행신호",
+    "starmind_memory": "스타마인드 우주 데이터센터·HBM/LPDDR5X 수요",
 }
 
 def text_matches(body: str, required: tuple) -> bool:
@@ -1220,8 +1403,10 @@ def apply(previous: dict, checked_at: str, fetcher=fetch_article) -> tuple[dict,
         "unconfirmed_sources": gaps[-20:],
         "evidence_rule": "verified_publisher_body_reported_only_not_contract_or_company_yield",
     }
+    if "hbm_price_volume" in sub:
+        result["hbm_material_event_watch"]["hbm_price_volume"] = copy.deepcopy(sub["hbm_price_volume"])
     rendered = [render(group, [x for x in new if x["group"] == group], checked_at)
-                for group in ("glass", "hbm", "intel", "allocation", "financial", "cycle", "roadshow", "hybrid_equipment", "nvidia_commitments", "samsung_memory_lta", "citi_price_revision", "supplier_ownership", "xian_nand_v9", "huawei_custom_hbm")
+                for group in ("glass", "hbm", "intel", "allocation", "financial", "cycle", "roadshow", "hybrid_equipment", "nvidia_commitments", "samsung_memory_lta", "citi_price_revision", "supplier_ownership", "xian_nand_v9", "huawei_custom_hbm", "starmind_memory")
                 if any(x["group"] == group for x in new)]
     audit = {"checked_at_kst": checked_at, "verified_events": len(new),
              "verified_keys": [x["key"] for x in new], "gaps": gaps[-20:],
@@ -1398,6 +1583,536 @@ def huawei_followup_scan(state: dict, checked_at: str, read_feed, enrich_event) 
     state["hbm_material_event_watch"] = sub
     return ([render("huawei_custom_hbm", observations, checked_at)] if observations else []), audit
 
+# Follow-up lane: only memory changes tied to Starmind/Kyber Galaxy.
+# Keep the separate space-launch and optics watchers untouched.
+STARMIND_FOLLOWUP_QUERIES = (
+    ("en", '("Starmind" OR "Kyber Galaxy") (HBM OR HBM4 OR LPDDR5X OR NAND OR memory OR SOCAMM OR SOCAMM2 OR SSD) (capacity OR stack OR supplier OR qualification OR contract OR shipment OR production OR delay) when:14d'),
+    ("ko", '(스타마인드 OR "카이버 갤럭시") (HBM OR 고대역폭메모리 OR LPDDR5X OR 낸드 OR 메모리 OR SOCAMM OR SOCAMM2 OR 소캠 OR SSD) (탑재 OR 용량 OR 공급계약 OR 검증 OR 양산 OR 출하 OR 지연) when:14d'),
+    ("en", '("Kyber Galaxy" OR "Starmind") (SOCAMM OR SOCAMM2 OR SSD OR "compute board" OR "compute blade") (modules OR specification OR capacity OR supplier OR qualification OR delivery OR contract) when:14d'),
+    ("ko", '(스타마인드 OR "카이버 갤럭시") (SOCAMM OR SOCAMM2 OR 소캠 OR SSD OR 솔리드스테이트드라이브) (연산보드 OR 컴퓨팅보드 OR 모듈 OR 사양 OR 공급 OR 납품 OR 승인) when:14d'),
+)
+STARMIND_PRIMARY_HOSTS = ("nvidia.com","spacex.com","samsung.com","skhynix.com","skhynix.co.kr","micron.com")
+STARMIND_NEWS_HOSTS = ("chosun.com","mt.co.kr","yna.co.kr","reuters.com","thelec.kr","thelec.net","trendforce.com","etnews.com","hankyung.com","digitimes.com","digitimes.com.tw","zdnet.co.kr")
+STARMIND_SCOPE = r"\bstarmind\b|\bkyber\s+galaxy\b|스타마인드|카이버\s*갤럭시"
+STARMIND_MEMORY = r"\bhbm(?:[3456]e?)?\b|고대역폭\s*메모리|\blpddr5x\b|\bnand\b|낸드|\bsocamm2?\b|소캠|\b(?:e?ssd)s?\b|solid[- ]state\s+drive|솔리드\s*스테이트\s*드라이브"
+STARMIND_UNCERTAIN = r"\b(?:not|no|may|might|could|would|expected|forecast|planned|plans?|target|theoretical|hypothetical|assuming|estimate[ds]?|up to|rumou?r|unconfirmed|undisclosed|if|previously|terrestrial|ground-based|ground-use)\b|미확정|미공개|않았|아니다|예정|목표|전망|추정|가정|이론|가능성|검토|지상용"
+STARMIND_SUPPLIERS = (
+    ("Samsung",r"\bsamsung(?: electronics)?\b|삼성전자"),
+    ("SK hynix",r"\bsk[\s-]*hynix\b|sk하이닉스|SK하이닉스"),
+    ("Micron",r"\bmicron\b|마이크론"),
+)
+STARMIND_MILESTONES = (
+    ("signed_supply", "메모리 공급계약 체결", r"\b(?:signed|concluded|entered into)\s+(?:a\s+)?(?:binding\s+)?(?:hbm4?\s+|memory\s+)?supply\s+(?:agreement|contract)\b|공급\s*계약(?:을)?\s*체결했다"),
+    ("qualification", "메모리 고객 검증 완료", r"\b(?:completed|passed)\s+(?:customer\s+|space\s+|radiation\s+)?qualification\b|(?:고객\s*검증|신뢰성\s*검증|인증)(?:을|이)?\s*(?:완료했다|완료됐다|통과했다)"),
+    ("shipment", "메모리 실제 출하 개시", r"\b(?:began shipments|started shipping|shipments (?:have )?(?:begun|started))\b|출하(?:를|가)?\s*(?:시작했다|개시했다|시작됐다)"),
+    ("delay", "메모리 검증·출하 지연", r"\b(?:qualification|shipments|mass production)\s+(?:was|has been|have been)\s+delayed\b|(?:검증|출하|양산)(?:이|가)?\s*(?:지연됐다|연기됐다)"),
+)
+def _starmind_source_kind(url: str) -> str:
+    host = (urlparse(url).hostname or "").casefold().removeprefix("www.")
+    if urlparse(url).scheme != "https":
+        return ""
+    for roots, kind in ((STARMIND_PRIMARY_HOSTS,"official"),(STARMIND_NEWS_HOSTS,"news")):
+        if any(host == root or host.endswith("."+root) for root in roots):
+            return kind
+    return ""
+
+def starmind_memory_facts(event: dict) -> list[tuple[str,str,str]]:
+    """Extract exact, same-clause memory-specific changes, not scenario arithmetic."""
+    url = str(event.get("direct_link") or "")
+    if event.get("article_fetch_succeeded") is not True or not _starmind_source_kind(url):
+        return []
+    body = str(event.get("official_article_text") or "")
+    if len(body.strip()) < 80:
+        return []
+    result = set()
+    for clause in re.split(r"(?<!\d)\.(?!\d)|[。；;\n!?]+", html.unescape(body)):
+        c = re.sub(r"\s+"," ",clause).strip().casefold()
+        if not re.search(STARMIND_SCOPE,c,re.I) or not re.search(STARMIND_MEMORY,c,re.I):
+            continue
+        if re.search(STARMIND_UNCERTAIN,c,re.I):
+            continue
+        # Numbers must be explicitly per GPU, not a satellite fleet or stack count.
+        for match in re.finditer(r"\b(\d{2,4})\s*gb\s+(?:of\s+)?hbm(?:[3456]e?)?\s+(?:memory\s+)?per\s+gpu\b|gpu\s*(?:당|한\s*개당)\s*hbm(?:[3456]e?)?\s*(\d{2,4})\s*gb",c,re.I):
+            value = int(match.group(1) or match.group(2))
+            if 16 <= value <= 4096:
+                result.add(("hbm_capacity","우주 플랫폼 GPU당 HBM 명시 용량",f"{value}GB"))
+        # Require explicit per-board quantity, not a fleet or system total.
+        board = r"(?:compute|computing)\s+(?:board|blade)|(?:연산|컴퓨팅)\s*(?:보드|블레이드)"
+        for axis,label,component in (
+            ("socamm_per_board","연산 보드당 SOCAMM 명시 수량",r"socamm2?|소캠"),
+            ("ssd_per_board","연산 보드당 SSD 명시 수량",r"e?ssds?|솔리드\s*스테이트\s*드라이브"),
+        ):
+            pattern=(
+                rf"\b(\d{{1,3}})\s*(?:개의?\s*)?(?:{component})\s*(?:modules?|drives?|개|모듈)?\s+(?:per|on each)\s+(?:{board})"
+                rf"|(?:{board})\s*(?:당|마다|each)?\s*(?:has|contains|integrates|includes|탑재|구성)?\s*(?:{component})\s*(\d{{1,3}})\s*(?:개|modules?|drives?)"
+            )
+            for match in re.finditer(pattern,c,re.I):
+                value=int(match.group(1) or match.group(2))
+                if 1<=value<=256:
+                    result.add((axis,label,f"{value}개"))
+        suppliers = [name for name,pattern in STARMIND_SUPPLIERS if re.search(pattern,c,re.I)]
+        # A comparison or several suppliers in one clause cannot prove allocation.
+        if len(suppliers) != 1:
+            continue
+        families=[]
+        if re.search(r"\bhbm(?:[3456]e?)?\b|고대역폭\s*메모리",c,re.I):families.append(("",""))
+        if re.search(r"\bsocamm2?\b|소캠",c,re.I):families.append(("socamm_","SOCAMM "))
+        elif re.search(r"\blpddr5x\b",c,re.I):families.append(("lpddr5x_","LPDDR5X "))
+        if re.search(r"\b(?:e?ssd)s?\b|solid[- ]state\s+drive|솔리드\s*스테이트\s*드라이브",c,re.I):families.append(("ssd_","SSD "))
+        elif re.search(r"\bnand\b|낸드",c,re.I):families.append(("nand_","낸드 "))
+        if len(families)!=1:
+            continue
+        prefix,product=families[0]
+        for axis,label,pattern in STARMIND_MILESTONES:
+            if re.search(pattern,c,re.I):
+                result.add((prefix+axis,product+label,suppliers[0]))
+    return sorted(fact for fact in result
+                  if fact[0] not in {"hbm_capacity","socamm_per_board","ssd_per_board"} or sum(other[0] == fact[0] for other in result)==1)
+
+def starmind_memory_followup(state: dict, checked_at: str, read_feed, enrich_event) -> tuple[list[str],dict]:
+    sub = state.get("hbm_material_event_watch") or {}
+    seen = set(sub.get("seen_keys") or [])
+    audit = {"checked_at_kst":checked_at,"feed_ok":0,"feed_errors":0,"body_errors":0,
+             "held_candidates":0,"verified_keys":[]}
+    if not {STARMIND_PLATFORM_KEY,STARMIND_DEMAND_KEY} & seen:
+        return [],audit
+    now = datetime.fromisoformat(checked_at)
+    rows = {}
+    for lang,query in STARMIND_FOLLOWUP_QUERIES:
+        try:
+            candidates,errors = read_feed("starmind_memory_followup",query,lang)
+            audit["feed_errors" if errors else "feed_ok"] += 1
+        except Exception:
+            audit["feed_errors"] += 1
+            continue
+        for raw in candidates:
+            try:
+                published = datetime.fromisoformat(raw["published_at_kst"])
+                if not now-timedelta(days=14) <= published <= now or published.date() < date(2026,12,1):
+                    continue
+            except (KeyError,ValueError,TypeError):
+                continue
+            rows.setdefault(raw.get("link") or raw.get("id"),raw)
+    proofs = {}
+    # Bounded network work; publisher diversity prevents reprints crowding out evidence.
+    ranked=sorted(rows.values(),key=lambda x:x.get("published_at_kst",""),reverse=True)
+    first,rest=[],[]
+    publishers=set()
+    for raw in ranked:
+        origin=str(raw.get("source") or urlparse(raw.get("link") or "").hostname or raw.get("id") or "").casefold()
+        if origin in publishers:rest.append(raw)
+        else:first.append(raw);publishers.add(origin)
+    audit["unique_candidates"]=len(ranked)
+    chosen=(first+rest)[:6]
+    audit["attempted_bodies"]=len(chosen)
+    for raw in chosen:
+        try:
+            e = enrich_event(raw)
+            if e.get("article_fetch_succeeded") is not True:
+                audit["body_errors"] += 1
+                continue
+            url = e.get("direct_link") or ""
+            kind = _starmind_source_kind(url)
+            if not kind:
+                continue
+            host = (urlparse(url).hostname or "").casefold().removeprefix("www.")
+            origin = host
+            attribution = (str(e.get("origin_source") or "")+" "+str(e.get("source") or "")).casefold()
+            if kind == "news":
+                if "reuters" in attribution:
+                    origin = "reuters"
+                elif "chosun" in host or "조선" in attribution:
+                    origin = "chosun"
+            else:
+                origin = next((root for root in STARMIND_PRIMARY_HOSTS if host==root or host.endswith("."+root)),host)
+            for fact in starmind_memory_facts(e):
+                proofs.setdefault(fact,{})[origin]=(url,kind,host)
+        except Exception:
+            audit["body_errors"] += 1
+    observations=[]
+    for (axis,label,value),origins in sorted(proofs.items()):
+        values=list(origins.values())
+        # A secondary report or a duplicate press release cannot become a contract.
+        if not any(v[1]=="official" for v in values) or not any(v[1]=="news" for v in values) or len(origins)<2:
+            audit["held_candidates"] += 1
+            continue
+        key="starmind_memory_followup|"+axis+"|"+value
+        if key in seen:
+            continue
+        observations.append({"key":key,"group":"starmind_memory","label":label+" "+value,
+                             "date":checked_at[:10],"brief_facts":("스타마인드/Kyber Galaxy 후속: "+label+" "+value+".",
+                                 "공식 원문과 별도 취재에서 같은 범위 확인. 제품 사양·검증·계약·출하를 별개로 관리."),
+                             "facts":(),"caution":"위성 전체 배치 규모와 실제 메모리 공급 물량·단가·매출은 별도.",
+                             "verified_source_caption":"공식 원문·별도 보도",
+                             "verified_source_links":tuple(("공식 원문" if kind=="official" else host,url) for url,kind,host in values)})
+        seen.add(key)
+        audit["verified_keys"].append(key)
+    sub["seen_keys"]=sorted(seen)
+    sub["last_new_fact_keys"]=list(sub.get("last_new_fact_keys") or [])+audit["verified_keys"]
+    audit["status"]=("lookup_failed" if not audit["feed_ok"] else
+                     "partial" if audit["feed_errors"] or audit["body_errors"] or audit["held_candidates"] or len(rows)>6
+                     else "checked")
+    sub["starmind_memory_followup"]=audit
+    state["hbm_material_event_watch"]=sub
+    return ([render("starmind_memory",observations,checked_at)] if observations else []),audit
+
+
+# HBM price versus actual purchasing and capacity-saving decisions.
+# This is a narrow, evidence-graded lane of the existing Rubin transaction.
+# No new schedule, bot, direct send, or change to the common delivery journal.
+PV_STATE = "hbm_price_volume"
+PV_START = date(2026, 12, 4)
+PV_HEADER = "HBM 가격·실제 구매량"
+PV_QUERIES = (
+    ("en", 'HBM (orders OR "purchase volume" OR "contracted volume" OR "bit shipments" OR "capacity per GPU" OR "KV cache" OR "8-Hi") (Samsung OR "SK hynix" OR Micron OR NVIDIA OR AMD OR Google OR AWS OR Broadcom OR TrendForce) when:14d'),
+    ("ko", 'HBM (주문 OR 구매물량 OR 공급계약 OR 비트출하 OR 탑재용량 OR 8단 OR 오프로드 OR 단가) (삼성전자 OR SK하이닉스 OR 마이크론 OR 엔비디아 OR AMD OR 구글 OR 아마존 OR 브로드컴 OR 트렌드포스) when:14d'),
+)
+PV_ACTORS = (
+    ("삼성전자",r"\bsamsung(?: electronics)?\b|삼성전자","supplier"),
+    ("SK하이닉스",r"\bsk[\s-]*hynix\b|sk하이닉스","supplier"),
+    ("마이크론",r"\bmicron\b|마이크론","supplier"),
+    ("엔비디아",r"\bnvidia\b|엔비디아","buyer"),
+    ("AMD",r"\bamd\b","buyer"),
+    ("구글",r"\bgoogle\b|구글","buyer"),
+    ("아마존",r"\b(?:aws|amazon)\b|아마존","buyer"),
+    ("브로드컴",r"\bbroadcom\b|브로드컴","buyer"),
+    ("마이크로소프트",r"\bmicrosoft\b|마이크로소프트","buyer"),
+    ("메타",r"\bmeta\b|메타","buyer"),
+    ("트렌드포스 산업 전망",r"\btrendforce\b|트렌드포스","research"),
+)
+PV_OFFICIAL = ("samsung.com","skhynix.com","skhynix.co.kr","micron.com","micron.gcs-web.com","nvidia.com","amd.com","google.com","aboutamazon.com","amazon.com","broadcom.com","microsoft.com","meta.com")
+PV_RESEARCH = ("trendforce.com",)
+PV_PRESS = ("reuters.com","yna.co.kr","chosun.com","hankyung.com","mk.co.kr","mt.co.kr","thelec.net","thelec.kr","digitimes.com","digitimes.com.tw","etnews.com","newspim.com","edaily.co.kr","zdnet.co.kr","businesskorea.co.kr")
+PV_FORECAST = r"\b(?:expected|expects?|forecast(?:s|ed)?|project(?:s|ed)?|estimat(?:e|es|ed)|plans?|planned|planning|targets?|considering|could|may|might|would)\b|전망|예상|추정|계획|목표|검토|가능성"
+PV_NEGATIVE = r"\b(?:not|no|unconfirmed|rumou?r|hypothetical|assuming|theoretical|denied)\b|미확인|미공개|아니다|않았|부인|가정|이론"
+PV_UP = r"\b(?:increased|raised|expanded|grew|rise|rising|increase|up|higher|boosted|more)\b|증가|확대|상향|인상"
+PV_DOWN = r"\b(?:reduced|cut|declined|decreased|fell|fall|down|lower|reduction|decrease)\b|감소|축소|하향|인하"
+PV_FLAT = r"\b(?:maintained|unchanged|kept|retained)\b|유지|동결"
+PV_ORDER = r"\b(?:orders?|order volume|purchase volume|purchase commitments?|contracted volumes?|committed volumes?|minimum purchase)\b|주문|구매\s*물량|발주|계약\s*물량|최소\s*구매"
+PV_ACTUAL = r"\b(?:increased|raised|expanded|grew|reduced|cut|declined|decreased|fell|maintained|kept|retained|unchanged|signed|contracted|committed|cancelled|canceled|began|shipped|completed|requested|adopted|deployed|implemented|enabled)\b|늘렸|증가했다|확대했다|줄였|감소했다|축소했다|유지했다|유지됐|체결했|확정했|취소했|출하했|요청했|도입했|적용했|완료했"
+PV_PRICE_LABELS = {"asp_yoy":"혼합 평균판매단가 전년비", "unit_price_yoy":"동일 규격 단가 전년비"}
+PV_AXIS_LABELS = {
+    **PV_PRICE_LABELS, "orders":"구매·주문 물량", "minimum_volume":"최소 구매약정",
+    "request":"추가 공급 요청", "bit_shipments":"HBM 비트 출하", "accelerators":"가속기 출하",
+    "capacity":"가속기당 HBM 용량", "stack":"HBM 적층", "offload":"메모리 절약 기술 적용",
+}
+PV_STAGE_LABELS = {"forecast":"전망·검토/계획", "actual":"실제 발생에 관한 회사 발표",
+                   "contract":"확정 구매약정에 관한 회사 발표", "request":"추가 요청(계약 아님)"}
+
+
+def _pv_source(url):
+    parsed=urlparse(url)
+    host=(parsed.hostname or "").lower().removeprefix("www.")
+    if parsed.scheme!="https":
+        return "", ""
+    for roots,kind in ((PV_OFFICIAL,"official"),(PV_RESEARCH,"research"),(PV_PRESS,"news")):
+        for root in roots:
+            if host==root or host.endswith("."+root):
+                return ("chosun" if root=="chosun.com" else root),kind
+    return "", ""
+
+
+def _pv_scope(clause):
+    actors=[(label,role) for label,pattern,role in PV_ACTORS if re.search(pattern,clause,re.I)]
+    if not actors:
+        return None
+    named=[(n,k) for n,k in actors if k!="research"]
+    if named:
+        actors=named
+    if len(actors)>2 or (len(actors)==2 and {k for _,k in actors}!={"supplier","buyer"}):
+        return None
+    years=set(re.findall(r"(?<!\d)(20(?:2[6-9]|3[0-5]))(?:년|\b)",clause))
+    if len(years)!=1:
+        return None
+    products=set(re.findall(r"(?<![a-z0-9])hbm(?:[3456]e?)?(?![a-z0-9])",clause,re.I))
+    specific=products-{"hbm"}
+    if len(specific)>1 or not products:
+        return None
+    product=next(iter(specific or products)).upper()
+    models=[]
+    for name,pat in (("Rubin Ultra",r"\brubin\s+ultra\b|루빈\s*울트라"),
+                     ("Rubin",r"\brubin\b|루빈"),("MI450",r"\bmi450\b"),
+                     ("TPU",r"\btpu\b"),("Trainium",r"\btrainium\b")):
+        if re.search(pat,clause,re.I) and not (name=="Rubin" and "Rubin Ultra" in models):
+            models.append(name)
+    if len(models)>1:
+        return None
+    owner=" / ".join(n for n,k in sorted(actors,key=lambda x:x[1]!="supplier"))
+    return owner,product,next(iter(years)),models[0] if models else ""
+
+
+def _pv_direction(text):
+    up=bool(re.search(PV_UP,text,re.I))
+    down=bool(re.search(PV_DOWN,text,re.I))
+    flat=bool(re.search(PV_FLAT,text,re.I))
+    if sum((up,down,flat))!=1:
+        return ""
+    return "up" if up else "down" if down else "flat"
+
+
+def price_volume_facts(event):
+    """Return only same-clause named actor/product/year facts from a fetched body.
+
+    Deliberately leave unclear units, mixed populations and unresolved stages
+    unclassified. A forecast is never an actual contract, order or shipment.
+    """
+    if event.get("article_fetch_succeeded") is not True or not _pv_source(event.get("direct_link") or "")[0]:
+        return []
+    body=str(event.get("official_article_text") or "")
+    if len(body.strip())<80:
+        return []
+    facts=set()
+    for raw in re.split(r"(?<!\d)\.(?!\d)|[。；;\n!?]+",html.unescape(body)):
+        c=re.sub(r"\s+"," ",raw).strip().casefold()
+        scope=_pv_scope(c)
+        if not scope or re.search(PV_NEGATIVE,c,re.I):
+            continue
+        forecast=bool(re.search(PV_FORECAST,c,re.I))
+        stage="forecast" if forecast else "actual"
+        actual=bool(re.search(PV_ACTUAL,c,re.I))
+        direction=_pv_direction(c)
+        pcts=re.findall(r"(?<![\d.])([+-]?\d+(?:\.\d+)?)\s*%",c)
+        pct=""
+        if len(pcts)==1 and direction in ("up","down"):
+            v=abs(float(pcts[0]))
+            if 0<v<=1000 and (direction!="down" or v<=100):
+                pct=("+" if direction=="up" else "-")+f"{v:g}%"
+        def add(axis,value,kind=stage):
+            facts.add((*scope,axis,kind,value))
+        # Price: an explicitly defined YOY basis; no price/volume percent mixing.
+        is_price=bool(re.search(r"\b(?:asp|average selling price|unit price|contract price|prices?|pricing)\b|가격|단가",c,re.I))
+        is_order=bool(re.search(PV_ORDER,c,re.I))
+        if is_price and not is_order and pct and re.search(r"\byoy\b|year.over.year|전년\s*대비",c,re.I) and (forecast or actual):
+            if re.search(r"\b(?:blended asp|blended average selling price)\b|혼합\s*평균\s*판매\s*단가|제품\s*구성.*평균\s*판매\s*단가",c,re.I):
+                add("asp_yoy",pct)
+            elif re.search(r"\b(?:same.spec|like.for.like|same specification)\b|동일\s*(?:규격|제품)",c,re.I):
+                add("unit_price_yoy",pct)
+        # Only a named purchaser/supplier statement; capacity speculation is separate.
+        if is_order and not is_price and (actual or forecast):
+            if re.search(r"\b(?:cancelled|canceled)\b|취소했|취소됐다",c,re.I):
+                add("orders","취소"+(" "+pct if pct else ""))
+            elif direction:
+                add("orders",pct or {"up":"증가(증감률 미공개)","down":"감소(증감률 미공개)","flat":"유지(수치 미공개)"}[direction])
+        if not forecast and re.search(r"\b(?:signed|contracted|committed)\b|체결했|확정했",c,re.I):
+            if re.search(r"\bminimum purchase\b|최소\s*구매",c,re.I):
+                q=re.search(r"(?<![\d.])(\d[\d,]*(?:\.\d+)?)\s*(million|billion|만|억)?\s*(?:hbm(?:[3456]e?)?\s*)?(stacks?|gb|tb|기가바이트|스택|개)\b",c,re.I)
+                if q:
+                    unit={"gb":"GB","tb":"TB","stack":"스택","stacks":"스택","기가바이트":"GB"}.get(q[3],q[3])
+                    mag={"million":"백만","billion":"십억"}.get(q[2],q[2] or "")
+                    add("minimum_volume",q[1]+mag+unit,"contract")
+        if not forecast and re.search(r"\brequested additional (?:hbm(?:[3456]e?)?\s+)?(?:supply|volume|orders?)\b|추가\s*(?:공급|물량).{0,12}?요청했",c,re.I):
+            add("request","추가 공급 요청","request")
+        if not is_price and not is_order and pct and (forecast or actual):
+            if re.search(r"\b(?:hbm(?:[3456]e?)?\s+)?bit shipments\b|비트\s*출하",c,re.I):
+                add("bit_shipments",pct)
+            elif re.search(r"\b(?:gpu|accelerator|asic)\s+shipments\b|(?:가속기|gpu|asic)\s*출하",c,re.I):
+                add("accelerators",pct)
+        # Explicit old→new per-chip capacity only. No inference from stacking.
+        if re.search(r"\bper\s+(?:gpu|accelerator|asic|chip)\b|(?:gpu|가속기|칩|asic)\s*당",c,re.I) and (forecast or actual or "→" in c):
+            q=re.search(r"(?:from\s+|기존\s*)?(\d{2,4})\s*gb\s*(?:to|→|에서)\s*(\d{2,4})\s*gb(?![a-z0-9])",c,re.I)
+            if q and 16<=int(q[1])<=4096 and 16<=int(q[2])<=4096 and q[1]!=q[2]:
+                add("capacity",f"{int(q[1])}GB→{int(q[2])}GB", "forecast" if forecast else "actual" if actual else "forecast")
+        if (forecast or actual) and not is_price:
+            q=re.search(r"(?<!\d)(8|12|16|20)\s*(?:-\s*hi|hi|단)\s*(?:to|→|에서)\s*(8|12|16|20)\s*(?:-\s*hi|hi|단)",c,re.I)
+            if q and q[1]!=q[2]:
+                add("stack",f"{q[1]}단→{q[2]}단")
+        if re.search(r"kv\s*cache|kv\s*캐시",c,re.I) and re.search(r"offload|오프로드|압축",c,re.I) and re.search(r"\b(?:adopted|deployed|implemented|enabled)\b|도입했|적용했",c,re.I) and not forecast:
+            tiers=[]
+            if re.search(r"\b(?:ssd|nand)\b|낸드",c,re.I): tiers.append("SSD/낸드")
+            if re.search(r"\b(?:dram|ddr5|lpddr5x)\b|d램|디램",c,re.I): tiers.append("D램")
+            if len(tiers)==1:
+                add("offload","KV 캐시 "+tiers[0]+" 이동·적용(절감량 미공개)")
+    return sorted(f for f in facts if sum(x[:-1]==f[:-1] for x in facts)==1)
+
+
+def _pv_report(scope, changed, observations, checked_at):
+    who,product,year,model=scope
+    keyprefix="|".join(scope)+"|"
+    related=[v for k,v in observations.items() if k.startswith(keyprefix)]
+    prices=[x for x in related if x["axis"] in PV_PRICE_LABELS]
+    # A prior dated price context may be shown only for the identical scope.
+    price=max(prices,key=lambda x:x["published_at_kst"],default=None)
+    lines=[f"<b>[{PV_HEADER}] {html.escape(who)} · {product} · {year}년"+(" · "+html.escape(model) if model else "")+"</b>",
+           "조회 "+html.escape(checked_at[:16].replace("T"," "))+" KST"]
+    if price:
+        lines.append("• 가격: "+html.escape(price["value"])+" | "+PV_AXIS_LABELS[price["axis"]]+" · "+PV_STAGE_LABELS[price["stage"]]+" · "+price["published_at_kst"][:10])
+    else:
+        lines.append("• 가격: 동일 고객·제품·기간 수치 미공개 | 업계 전망을 개별 계약가로 대입하지 않음")
+    for old,new in changed:
+        axis=new["axis"]
+        label=PV_AXIS_LABELS[axis]
+        card_label="주문·물량" if axis in ("orders","minimum_volume","request","bit_shipments","accelerators") else "메모리 절약"
+        value=(old["value"]+" → " if old else "")+new["value"]
+        lines.append("• "+card_label+": "+html.escape(value)+" | "+label+" · "+PV_STAGE_LABELS[new["stage"]]+" · "+new["published_at_kst"][:10])
+        if axis=="capacity":
+            a,b=(int(x) for x in re.findall(r"(\d+)GB",new["value"]))
+            lines.append(f"• 보조 계산: 칩당 용량 {(b/a-1)*100:+.1f}% · 동일 HBM 총용량을 유지하려면 가속기 수 {(a/b-1)*100:+.1f}%. 실제 출하 전망 아님.")
+    # Never infer demand from a lower capacity or a higher price alone.
+    lines.extend(("• 해석: 가격 인상 수용 여부는 구매량·최소 구매약정·취소와 실제 출하를 함께 확인. 가속기당 용량 감소와 전체 비트 수요 감소는 다름.",
+                  "• 손익: 같은 단위 기준 매출=실제 인식 물량×평균판매단가. 이익·수율·원가·제품 구성·현금 회수는 별도.",
+                  "• 위험: 고객의 주문 축소·연기, 저용량 설계, 대체 저장 계층, 가격 재협상. 미공개 구매량은 0으로 기록하지 않음."))
+    sources=[]
+    for x in ([price] if price else [])+[n for _,n in changed]:
+        for src in x["sources"]:
+            if src not in sources:
+                sources.append(src)
+    for label,url in sources:
+        lines.append(f'• <a href="{html.escape(url,quote=True)}">{html.escape(label)}</a>')
+    return "\n".join(lines)
+
+
+def price_volume_scan(state, checked_at, read_feed, enrich_event):
+    """New meaningful volume/specification changes only; prices alone are context."""
+    import hashlib
+    import time
+    sub=state.get("hbm_material_event_watch") or {}
+    track=copy.deepcopy(sub.get(PV_STATE) or {})
+    obs=track.get("observations") or {}
+    seen=set(sub.get("seen_keys") or [])
+    now=datetime.fromisoformat(checked_at)
+    audit={"checked_at_kst":checked_at,"feed_ok":0,"feed_errors":0,"body_errors":0,"held_candidates":0,"verified_keys":[]}
+    started=time.monotonic()
+    rows={}
+    for lang,query in PV_QUERIES:
+        try:
+            candidates,errors=read_feed("hbm_price_volume_followup",query,lang)
+            audit["feed_errors" if errors else "feed_ok"]+=1
+        except Exception:
+            audit["feed_errors"]+=1
+            continue
+        for raw in candidates:
+            try:
+                published=datetime.fromisoformat(raw["published_at_kst"])
+                if not now-timedelta(days=14)<=published<=now:
+                    continue
+            except (KeyError,TypeError,ValueError):
+                continue
+            rows.setdefault(raw.get("link") or raw.get("id"),raw)
+    def rank(raw):
+        s=str(raw.get("source") or "").casefold()
+        direct=any(x in s for x in ("nvidia","samsung","sk hynix","micron","amd","google","amazon","trendforce","삼성전자","하이닉스","엔비디아"))
+        return direct,raw.get("published_at_kst","")
+    # Check both likely first-party and other publishers; bounded network budget.
+    ordered=sorted(rows.values(),key=rank,reverse=True)
+    first=ordered[:4]
+    second=sorted((x for x in ordered if x not in first),key=lambda x:x.get("published_at_kst",""),reverse=True)[:4]
+    proofs={}
+    count=0
+    for raw in first+second:
+        if time.monotonic()-started>85:
+            break
+        count+=1
+        try:
+            event=enrich_event(raw)
+            if event.get("article_fetch_succeeded") is not True:
+                audit["body_errors"]+=1
+                continue
+            url=event.get("direct_link") or ""
+            origin,kind=_pv_source(url)
+            if not origin:
+                continue
+            attribution=(str(event.get("origin_source") or "")+" "+str(event.get("source") or "")).casefold()
+            if kind=="news" and "reuters" in attribution:
+                origin="reuters.com"
+            for fact in price_volume_facts(event):
+                proofs.setdefault(fact,{})[origin]=(url,kind,raw["published_at_kst"])
+        except Exception:
+            audit["body_errors"]+=1
+    verified=[]
+    for fact,origins in proofs.items():
+        kind=fact[-2]
+        values=list(origins.values())
+        prim=[x for x in values if x[1]=="official" or (kind=="forecast" and x[1]=="research")]
+        press=[x for x in values if x[1]=="news"]
+        if not prim or not press or len(origins)<2:
+            audit["held_candidates"]+=1
+            continue
+        source=max(prim,key=lambda x:x[2])
+        # Require a reasonably contemporaneous corroboration, not an old relay.
+        if not any(abs((datetime.fromisoformat(x[2])-datetime.fromisoformat(source[2])).total_seconds())<=7*86400 for x in press):
+            audit["held_candidates"]+=1
+            continue
+        verified.append((fact,source[2],[["공식/발행사 원문",source[0]],["별도 보도",max(press,key=lambda x:x[2])[0]]]))
+    latest={}
+    for fact,published,links in verified:
+        scope=fact[:4]
+        axis,stage,value=fact[4:]
+        k="|".join((*scope,axis,stage))
+        old=latest.get(k)
+        row={"scope":list(scope),"axis":axis,"stage":stage,"value":value,"published_at_kst":published,"sources":links}
+        if not old or published>old["published_at_kst"]:
+            latest[k]=row
+        elif published==old["published_at_kst"] and value!=old["value"]:
+            old["conflict"]=True
+    changes={}
+    for k,new in sorted(latest.items()):
+        if new.get("conflict"):
+            audit["held_candidates"]+=1
+            continue
+        old=obs.get(k)
+        if old and new["published_at_kst"]<=old["published_at_kst"]:
+            continue
+        if old and new["value"]==old["value"]:
+            # Reprints of the same value never create another event.
+            continue
+        if new["axis"] in PV_PRICE_LABELS or date.fromisoformat(new["published_at_kst"][:10])<PV_START:
+            obs[k]=new
+            continue
+        # Pure order forecasts are context, not evidence of customer purchase.
+        if new["stage"]=="forecast" and new["axis"] not in ("capacity","stack"):
+            obs[k]=new
+            continue
+        token=json.dumps([k,old.get("value") if old else None,new["value"],old.get("published_at_kst") if old else ""],ensure_ascii=False)
+        key="hbm_price_volume|"+hashlib.sha256(token.encode()).hexdigest()[:24]
+        if key in seen:
+            continue
+        obs[k]=new
+        seen.add(key)
+        audit["verified_keys"].append(key)
+        changes.setdefault(tuple(new["scope"]),[]).append((old,new))
+    notices=[_pv_report(scope,items,obs,checked_at) for scope,items in changes.items()]
+    audit["candidates"]=len(rows)
+    audit["bodies_checked"]=count
+    audit["status"]=("lookup_failed" if not audit["feed_ok"] else
+                     "partial" if audit["feed_errors"] or audit["body_errors"] or audit["held_candidates"] or count<len(rows)
+                     else "new_verified_change" if notices else "no_new_verified_change")
+    sub["seen_keys"]=sorted(seen)
+    sub["last_new_fact_keys"]=list(sub.get("last_new_fact_keys") or [])+audit["verified_keys"]
+    sub[PV_STATE]={"observations":obs,"last_audit":audit}
+    state["hbm_material_event_watch"]=sub
+    return notices,audit
+
+
+def stage_price_volume_image(prior,durable,result,notices):
+    """Append only the new price-volume pages to the existing Rubin image spec."""
+    from leadtime_photo import REPORT_FILE, make_spec, valid_spec, prepare_pages, render as render_png, caption
+    after=result.get("ai_component_leadtime")
+    if not isinstance(after,dict):
+        raise RuntimeError("Rubin image snapshot unavailable")
+    sidecar=PENDING.parent/REPORT_FILE
+    new_notice=("\n\n"+BREAK+"\n\n").join(notices)
+    if sidecar.exists():
+        spec=json.loads(sidecar.read_text(encoding="utf-8"))
+        if not valid_spec(spec,after):
+            raise RuntimeError("existing image spec mismatch")
+        spec["notice"]=spec["notice"].rstrip()+"\n\n"+BREAK+"\n\n"+new_notice
+    else:
+        spec=make_spec(durable.get("ai_component_leadtime") or after,after,new_notice)
+        spec["include_leadtime_overview"]=False
+    if not valid_spec(spec,after):
+        raise RuntimeError("new HBM image spec mismatch")
+    # Validate the actual new pages before adding their event keys to pending.
+    pages=prepare_pages(spec,spec["notice"])
+    own=[page for page in pages if PV_HEADER in page.get("title","")]
+    if not own:
+        raise RuntimeError("HBM price-volume image missing")
+    for page in own:
+        render_png(page)
+        caption(page)
+    temporary=sidecar.with_suffix(".tmp")
+    temporary.write_text(json.dumps(spec,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    temporary.replace(sidecar)
+
 def require_durable_seen_keys(durable: dict, candidate: dict) -> None:
     """Fail closed when a collector drops previously acknowledged event keys.
 
@@ -1436,6 +2151,30 @@ def main() -> None:
         audit["huawei_followup"] = followup_audit
         audit["verified_keys"].extend(followup_audit["verified_keys"])
         audit["verified_events"] += len(followup_audit["verified_keys"])
+    if {STARMIND_PLATFORM_KEY, STARMIND_DEMAND_KEY} & set((prior.get("hbm_material_event_watch") or {}).get("seen_keys", [])):
+        from rubin_hbm_watch import read_feed, enrich_event
+        followup, followup_audit = starmind_memory_followup(result, checked_at, read_feed, enrich_event)
+        rendered.extend(followup)
+        audit["starmind_memory_followup"] = followup_audit
+        audit["verified_keys"].extend(followup_audit["verified_keys"])
+        audit["verified_events"] += len(followup_audit["verified_keys"])
+    # Separate image-only lane; preserve all other pending messages.
+    # A rendering failure must leave these new facts retryable without breaking
+    # an unrelated lead-time or material-event alert.
+    if isinstance(result.get("ai_component_leadtime"), dict):
+        from rubin_hbm_watch import read_feed, enrich_event
+        candidate = copy.deepcopy(result)
+        try:
+            image_notices, pv_audit = price_volume_scan(candidate, checked_at, read_feed, enrich_event)
+            if image_notices:
+                stage_price_volume_image(prior,durable,candidate,image_notices)
+            result=candidate
+            audit["hbm_price_volume"]=pv_audit
+            audit["verified_keys"].extend(pv_audit["verified_keys"])
+            audit["verified_events"]+=len(pv_audit["verified_keys"])
+        except Exception as exc:
+            audit["hbm_price_volume"]={"status":"image_or_collection_held","error_type":type(exc).__name__}
+            print("hbm_price_volume_held="+type(exc).__name__)
     # Do not consume these keys outside the existing acknowledged delivery.
     if rendered:
         existing = ALERT.read_text(encoding="utf-8").strip() if ALERT.exists() else ""

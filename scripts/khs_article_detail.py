@@ -370,6 +370,20 @@ def news1_page_article(parts: list[str], title: str, source_url: str) -> dict:
     return {}
 
 
+def reader_controls_only(body: str, title: str) -> bool:
+    if not re.search(r"기사 읽어주기 다시듣기|본문 글자 크기 조정", body):
+        return False
+    for line in body.splitlines():
+        line = line.strip()
+        if line == title or len(line) < 22 or re.search(
+            r"글자크기 설정|글자 크기 조정|URL 복사|URL이 복사|무단 전재|아이콘을 클릭|폰트 .단계|크기 조절",
+            line,
+        ):
+            continue
+        return False
+    return True
+
+
 def extract_article_detail(html_text: str, listing_title: str = "", source_url: str = "") -> dict:
     parser = ArticleHTMLParser()
     try:
@@ -430,6 +444,8 @@ def extract_article_detail(html_text: str, listing_title: str = "", source_url: 
     elif len(structured_body) >= 180:
         body = structured_body
     body = trim_article_footer(body)
+    if reader_controls_only(body, title):
+        body = structured_body if len(structured_body) >= 180 and not reader_controls_only(structured_body, title) else ""
     visible_published = next((
         match.group(1)
         for value in parser.publication_region_values

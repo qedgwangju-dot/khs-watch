@@ -221,6 +221,12 @@ def macro_release_theme(alert: dict) -> str:
     title = str(alert.get("source_title") or alert.get("original_news") or alert.get("news") or "")
     lowered = title.lower()
     body_verified = bool(alert.get("body_verified"))
+    if body_verified and (outlook := market_materiality.bok_core_inflation_outlook_key(
+            title, market_materiality.source_reported_body(str(alert.get("source_body") or "")),
+            str(alert.get("published") or ""))):
+        return outlook
+    if body_verified and (official := market_materiality.korea_cpi_release(title, str(alert.get("source_body") or ""))):
+        return official["key"]
     core = str(alert.get("telegram_core_fact") or "") if body_verified else ""
     release_text = f"{title} {core}".lower()
     indicators = {
@@ -485,12 +491,24 @@ def apply_issuer_frequency_cap(alerts: list[dict], now) -> tuple[list[dict], lis
 def migrate_seen_title_aliases(state: dict) -> None:
     """Add canonical title aliases for state written before canonical keys existed."""
     seen = state.setdefault("seen", {})
+    processed = set()
     for entry in list(seen.values()):
         if not isinstance(entry, dict):
             continue
         title = str(entry.get("title") or "")
         if not base.norm(title):
             continue
+        # Sent history stores multiple alias keys for one receipt. Their key
+        # inputs are identical, and setdefault preserves the first receipt.
+        signature = (title, str(entry.get("link") or ""),
+                     str(entry.get("source_event_identity") or ""),
+                     str(entry.get("source_fact_identity") or ""),
+                     tuple(entry.get("source_fact_keys") or ()),
+                     str(entry.get("source_published_kst") or ""),
+                     str(entry.get("first_seen_kst") or ""))
+        if signature in processed:
+            continue
+        processed.add(signature)
         alias = f"title:{digest_seen(title)}"
         seen.setdefault(alias, dict(entry))
         seen.setdefault(f"title:{digest_seen(canonical_edition_title(title))}", dict(entry))
@@ -534,17 +552,33 @@ def migrate_seen_title_aliases(state: dict) -> None:
             seen.setdefault(f"event:{digest_seen(macro_theme)}", dict(entry))
 
 
+def seen_entries_by_proof_url(seen: dict, proofs: list[dict]) -> dict[str, list[dict]]:
+    urls = {canonical_article_url(str(proof.get("link") or "")) for proof in proofs}
+    urls.discard("")
+    result = {url: [] for url in urls}
+    for entry in seen.values():
+        if not isinstance(entry, dict) or not entry.get("link"):
+            continue
+        url = canonical_article_url(str(entry["link"]))
+        if url in result:
+            result[url].append(entry)
+    return result
+
+
 def migrate_seen_verified_event_aliases(state: dict) -> None:
     """Upgrade historical sent receipts only with audited source-event evidence."""
     if not VERIFIED_EVENT_ALIAS_PATH.exists():
         return
     proofs = json.loads(VERIFIED_EVENT_ALIAS_PATH.read_text(encoding="utf-8"))
     seen = state.setdefault("seen", {})
+    indexed = seen_entries_by_proof_url(seen, proofs.get("entries", []))
     for proof in proofs.get("entries", []):
         identity = str(proof.get("source_event_identity") or "")
         published = parse_seen_time(proof.get("source_published_kst"))
         if not (
             (identity.startswith("source_event:v1:us:equity_close:")
+             or re.fullmatch(r"source_event:v2:(?:wti_settlement|lh_provisional_capex|kr_budget_passage|fss_payment_fee_release|iran_economic_pressure_statement|local_investment_award|reported_tour_gross|diesel_cargo_diversion|customs_export_support_plan|ticker_merger_agreement|named_vessel_boarding|executive_share_purchase|agency_approved_budget|sector_preliminary_earnings|factory_acquisition_plan|bok_industry_loans):[0-9a-f]{64}", identity)
+             or re.fullmatch(r"source_event:v2:(?:fsc_market_stability_renewal|korea_monthly_cpi|bok_core_outlook|funding_round|overseas_abs_issue|license_claim|assembly_winddown):[0-9a-f]{64}", identity)
              or re.fullmatch(r"source_event:v2:(?:license|odd_lot_rule|merger_agreement|broker_earnings|commercial_order|commercial_delivery|named_supply_order|dated_public_supply_package|scoped_anonymous_order|construction_order|regulatory_package|industrial_product_milestone|legislative_action|industrial_development_mou|capacity_supply_contract|industrial_adoption|site_development_mou|project_safety_assessment|conditional_remittance|listing_suspension_ruling|capital_participation|research_award|analyst_target|industrial_route_study|conditional_index_outlook|intraday_equity|cumulative_foreign_sales|macro_model_report|issuer_quarterly_earnings):[0-9a-f]{64}", identity)) and published
             and re.fullmatch(r"[0-9a-f]{64}", str(proof.get("source_body_sha256") or ""))
             and (not proof.get('source_body_digest') or re.fullmatch(r'[0-9a-f]{64}', str(proof['source_body_digest'])))
@@ -559,11 +593,10 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
         # it cannot create sent history for the still-unsent source.
         if 'receipt_source' in proof:
             continue
-        for entry in list(seen.values()):
+        proof_url = canonical_article_url(proof["link"])
+        for entry in list(indexed.get(proof_url, [])):
             first_seen = parse_seen_time(entry.get("first_seen_kst")) if isinstance(entry, dict) else None
             if not first_seen or first_seen < published:
-                continue
-            if canonical_article_url(str(entry.get("link") or "")) != canonical_article_url(proof["link"]):
                 continue
             if base.norm(canonical_edition_title(str(entry.get("title") or ""))) != base.norm(canonical_edition_title(proof["source_title"])):
                 continue
@@ -576,12 +609,15 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             if proof.get('source_supply_terms'):
                 entry['source_supply_terms'] = proof['source_supply_terms']
             entry.setdefault("source_published_kst", proof["source_published_kst"])
-            seen.setdefault(f"event:{digest_seen(identity)}", {
-                **entry, "source_event_identity": identity,
-                "source_published_kst": proof["source_published_kst"],
-                "event_alias_evidence_run_id": proof["run_id"],
-                "event_alias_evidence_message_id": proof["message_id"],
-            })
+            key = f"event:{digest_seen(identity)}"
+            if key not in seen:
+                seen[key] = {
+                    **entry, "source_event_identity": identity,
+                    "source_published_kst": proof["source_published_kst"],
+                    "event_alias_evidence_run_id": proof["run_id"],
+                    "event_alias_evidence_message_id": proof["message_id"],
+                }
+                indexed[proof_url].append(seen[key])
 
 
 def migrate_seen_verified_core_receipts(state: dict) -> None:
@@ -590,6 +626,7 @@ def migrate_seen_verified_core_receipts(state: dict) -> None:
         return
     proofs = json.loads(VERIFIED_CORE_RECEIPTS_PATH.read_text(encoding="utf-8"))
     seen = state.setdefault("seen", {})
+    indexed = seen_entries_by_proof_url(seen, proofs.get("entries", []))
     for proof in proofs.get("entries", []):
         published = parse_seen_time(proof.get("source_published_kst"))
         core = base.norm(proof.get("telegram_core_fact"))
@@ -598,11 +635,10 @@ def migrate_seen_verified_core_receipts(state: dict) -> None:
                 and re.fullmatch(r"[0-9a-f]{64}", str(proof.get("source_body_sha256") or ""))
                 and re.fullmatch(r"[0-9a-f]{64}", str(proof.get("source_body_digest") or ""))):
             raise ValueError("Invalid verified core-receipt evidence")
-        for entry in list(seen.values()):
+        proof_url = canonical_article_url(proof["link"])
+        for entry in list(indexed.get(proof_url, [])):
             first_seen = parse_seen_time(entry.get("first_seen_kst")) if isinstance(entry, dict) else None
             if not first_seen or first_seen < published:
-                continue
-            if canonical_article_url(str(entry.get("link") or "")) != canonical_article_url(proof["link"]):
                 continue
             if base.norm(canonical_edition_title(str(entry.get("title") or ""))) != base.norm(
                 canonical_edition_title(proof["source_title"])
@@ -610,11 +646,14 @@ def migrate_seen_verified_core_receipts(state: dict) -> None:
                 continue
             if entry.get("source_body_digest") != proof["source_body_digest"]:
                 continue
-            seen.setdefault(f"core:{digest_seen(core)}", {
-                **entry,
-                "core_alias_evidence_run_id": proof["run_id"],
-                "core_alias_evidence_message_id": proof["message_id"],
-            })
+            key = f"core:{digest_seen(core)}"
+            if key not in seen:
+                seen[key] = {
+                    **entry,
+                    "core_alias_evidence_run_id": proof["run_id"],
+                    "core_alias_evidence_message_id": proof["message_id"],
+                }
+                indexed[proof_url].append(seen[key])
 
 
 def prune_seen_state(state: dict, now) -> None:
@@ -701,15 +740,34 @@ def filter_previously_seen_alerts(
         coarse_entries = [seen[key] for key in keys if key in seen
                           and key.startswith(("link:", "title:", "original:"))
                           and isinstance(seen[key], dict)]
+        revision_families = ('source_event:v2:factory_acquisition_plan:', 'source_event:v2:agency_approved_budget:',
+                             'source_event:v2:bok_industry_loans:')
+        candidate_link = canonical_article_url(str(canonical.get("link") or ""))
+        structured_source_revision = any(
+            identity and prior_identity and identity != prior_identity
+            and any(identity.startswith(family) and prior_identity.startswith(family) for family in revision_families)
+            and candidate_link and candidate_link == canonical_article_url(str(entry.get('link') or ''))
+            and body_digest and prior_digest and body_digest != prior_digest
+            for entry in coarse_entries
+            for prior_identity in [str(entry.get('source_event_identity') or '')]
+            for prior_digest in [str(entry.get('source_body_digest') or '')]
+        )
         if not matching_entries and body_digest and alert.get("body_verified"):
-            candidate_link = canonical_article_url(str(canonical.get("link") or ""))
             candidate_core = normalized_telegram_core(canonical)
             for entry in recent_seen_event_entries(seen, now, "all"):
                 prior_digest = str(entry.get("source_body_digest") or "")
                 prior_fact = str(entry.get("source_fact_identity") or "")
                 prior_link = canonical_article_url(str(entry.get("link") or ""))
                 prior_core = base.norm(str(entry.get("telegram_core_fact") or ""))
-                same_verified_fact = bool(fact_identity and prior_fact == fact_identity)
+                prior_identity = str(entry.get('source_event_identity') or '')
+                if (structured_source_revision and identity != prior_identity and prior_digest != body_digest
+                        and any(identity.startswith(family) and prior_identity.startswith(family)
+                                for family in revision_families)):
+                    continue
+                same_verified_fact = bool(
+                    fact_identity and prior_fact == fact_identity
+                    and not identity.startswith('source_event:v2:sector_final_earnings:')
+                )
                 same_verified_body = prior_digest == body_digest
                 same_link_and_core = bool(
                     candidate_link and candidate_link == prior_link
@@ -741,7 +799,7 @@ def filter_previously_seen_alerts(
                                      == canonical_article_url(str(canonical.get("link") or "")))
                                 and not (entry.get("source_event_identity")
                                          or market_materiality.source_event_identity({"source_title": entry.get("title", "")}))]
-        structured_revision = False
+        structured_revision = structured_source_revision
         if not matching_entries and coarse_entries:
             candidate_fact_keys = set(verified_fact_keys)
             for entry in coarse_entries:

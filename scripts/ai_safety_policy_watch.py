@@ -26,6 +26,11 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 
+try:
+    from .ai_safety_policy_delivery import blocked_records, event_record, is_blocked, write_manifest
+except ImportError:
+    from ai_safety_policy_delivery import blocked_records, event_record, is_blocked, write_manifest
+
 KST = ZoneInfo("Asia/Seoul")
 UTC = dt.timezone.utc
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -2091,6 +2096,19 @@ QSEC_QUERIES.extend([
     '("post-quantum cryptography" OR PQC) ("national transition plan" OR "national roadmap" OR "national migration plan") (published OR adopted OR pilot)',
     '("Apple" OR "macOS" OR "iMessage" OR "corecrypto") (PQC OR "post-quantum" OR "quantum-secure") (TLS OR VPN OR SSH OR CryptoKit OR "ML-KEM" OR "ML-DSA" OR release OR verification)',
 ])
+QSEC_QUERIES.extend([
+    '("NSA" OR "CISA" OR "ONCD" OR "National Cyber Director") ("post-quantum cryptography" OR "cryptographic capabilities" OR "CNSA 2.0") (statement OR advisory OR guidance OR procurement)',
+    '(site:nsa.gov OR site:cisa.gov OR site:whitehouse.gov) ("post-quantum" OR "advanced cryptographic attacks" OR "cryptographic bill of materials")',
+    '("FAR" OR "Federal Acquisition Regulation" OR NIST OR OMB) ("post-quantum cryptography" OR PQC) ("14412" OR "proposed rule" OR "final rule" OR validation OR pilot OR procurement)',
+    '("Amazon" OR "Anthropic" OR "Apple" OR "Cloudflare" OR "Google" OR "Microsoft" OR "OpenAI" OR "Oracle") ("post-quantum cryptography" OR PQC) ("joint statement" OR deployment OR migration OR certification OR procurement OR contract)',
+    '("NCSC" OR "Australian Signals Directorate" OR NIST OR CIRG) ("lattice cryptography" OR "post-quantum cryptography") (assessment OR statement OR guidance OR standards OR research)',
+])
+QSEC_QUERIES.extend([
+    '(ECB OR EBA OR FINMA OR PRA OR FCA OR "Bank of Spain" OR "Bank of Portugal" OR FSB OR HKMA OR "US Treasury") ("post-quantum" OR "quantum-safe" OR cryptography) (supervision OR "dear CEO" OR survey OR "stress test" OR procurement OR migration)',
+    '("bank" OR "financial sector" OR HSBC OR JPMorgan OR Citi) ("post-quantum cryptography" OR "quantum-safe" OR PQC) (budget OR "contract awarded" OR "pilot launched" OR "migration completed" OR certification)',
+    '("银行" OR 银行业 OR 은행 OR 금융권) (后量子 OR 抗量子 OR 양자내성암호 OR PQC) (监管 OR 成本 OR 预算 OR 合同 OR 감독 OR 예산 OR 계약 OR 도입)',
+    'site:blog.cloudflare.com ("post-quantum" OR PQC) (2027 OR "critical vendors" OR certificates OR deployment)',
+])
 QSEC_KISA_FEEDS = (
     "https://www.kisa.or.kr/rss/401",
     "https://www.kisa.or.kr/rss/402",
@@ -2125,7 +2143,43 @@ for _sector in QSEC_PILOTS:
     QSEC_REFERENCES[f"qsec_kr:pilot_2026_{_sector}_selected"] = dict(QSEC_REFERENCES["qsec_kr:pilot_2026_selected"])
 
 QSEC_PUBLISHERS = (
+    (("nsa.gov",), ("nsa","national security agency"), True),
+    (("media.defense.gov",), ("nsa","national security agency"), True),
+    (("bankingsupervision.europa.eu","ecb.europa.eu"), ("ecb","european central bank","유럽중앙은행"), True),
+    (("eba.europa.eu",), ("eba","european banking authority"), True),
+    (("parliament.uk",), ("parliament","uk parliament"), True),
+    (("fca.org.uk",), ("fca","financial conduct authority"), True),
+    (("finma.ch",), ("finma","swiss financial market supervisory authority"), True),
+    (("bde.es",), ("banco de españa","bank of spain"), True),
+    (("bportugal.pt",), ("banco de portugal","bank of portugal"), True),
+    (("home.treasury.gov",), ("treasury",), True),
+    (("fsb.org",), ("financial stability board","fsb"), True),
+    (("bis.org",), ("bank for international settlements","bis"), True),
+    (("hkma.gov.hk",), ("hong kong monetary authority","hkma"), True),
+    (("mas.gov.sg",), ("monetary authority of singapore","mas"), True),
+    (("hsbc.com",), ("hsbc",), True),
+    (("jpmorganchase.com",), ("jpmorgan","jp morgan"), True),
+    (("citi.com",), ("citi",), True),
+    (("bankofamerica.com",), ("bank of america",), True),
+    (("lloydsbankinggroup.com",), ("lloyds",), True),
+    (("barclays.com",), ("barclays",), True),
+    (("db.com",), ("deutsche bank",), True),
+    (("bnpparibas.com",), ("bnp paribas",), True),
+    (("ft.com",), ("financial times",), False),
+    (("wallstreetcn.com",), ("华尔街见闻","wallstreetcn","화얼제젠원"), False),
+    (("cisa.gov",), ("cisa","cybersecurity and infrastructure security agency"), True),
+    (("whitehouse.gov",), ("white house","office of the national cyber director","oncd"), True),
+    (("cyber.gov.au",), ("asd","australian signals directorate","australian cyber security centre"), True),
+    (("omb.gov",), ("omb","office of management and budget"), True),
+    (("federalregister.gov",), ("federal register",), True),
+    (("acquisition.gov",), ("far council","acquisition.gov"), True),
+    (("aboutamazon.com","amazon.com"), ("amazon","about amazon","amazon web services","aws"), True),
+    (("openai.com",), ("openai",), True),
+    (("oracle.com",), ("oracle",), True),
+    (("newspim.com",), ("뉴스핌","newspim"), False),
+    (("therecord.media",), ("the record",), False),
     (("anthropic.com",), ("anthropic",), True),
+    (("cloudflare.com",), ("cloudflare","클라우드플레어"), True),
     (("cirg.org",), ("cirg","cryptography incident review group"), True),
     (("apple.com",), ("apple","애플"), True),
     (("techmeme.com",), ("techmeme",), False),
@@ -2198,6 +2252,8 @@ QSEC_PUBLISHERS = (
     (("cnbc.com",), ("cnbc",), False),
 )
 QSEC_COMPANIES = (
+    ("Amazon", ("amazon","아마존","aws")), ("Anthropic", ("anthropic","앤트로픽","앤스로픽")),
+    ("OpenAI", ("openai","오픈ai","오픈에이아이")), ("Oracle", ("oracle","오라클")),
     ("아톤", ("아톤","aton")), ("라온시큐어", ("라온시큐어","raonsecure")),
     ("아이씨티케이", ("아이씨티케이","ictk")), ("드림시큐리티", ("드림시큐리티","dreamsecurity")),
     ("케이스마텍", ("케이스마텍","ksmartech")), ("모빌위더스", ("모빌위더스",)),
@@ -2236,6 +2292,427 @@ QSEC_EU_COUNTRIES = {
     "slovenia":"slovenia|slovenian|슬로베니아","spain":"spain|spanish|스페인",
     "sweden":"sweden|swedish|스웨덴",
 }
+# Keep research publication, government advisory and industry pledge separate.
+QSEC_PAPER_API = "https://api.github.com/repos/anthropics/formal-math/contents/lattices/papers"
+QSEC_PAPER_URL = "https://github.com/anthropics/formal-math/tree/main/lattices/papers"
+QSEC_PAPER_KEY = "qsec_crypto:anthropic_papers_bundle_20261130"
+QSEC_PAPER_FILES = frozenset(("01-quasi-polynomial-quantum-algorithms.pdf",
+    "02-search-svp-to-sis-and-lwe.pdf","03-converse-of-the-dual-attack.pdf","04-pke-from-gapsvp-classical.pdf"))
+QSEC_JOINT_URL = "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
+QSEC_JOINT_KEY = "qsec_industry:joint_pqc_statement_20261202"
+QSEC_CLOUDFLARE_KEY = "qsec_company_Cloudflare:traffic_pqc_20261201"
+QSEC_CLOUDFLARE_URL = "https://blog.cloudflare.com/pq-is-still-safe/"
+QSEC_WHITEHOUSE_JOINT_PDF = "https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf"
+QSEC_NSA_ADVISORY_PDF = "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF"
+QSEC_OLD_WRONG_KEY = "qsec_crypto:anthropic_paper_392a6ee1f1e031aa"
+QSEC_SIGNATORIES = ("amazon","anthropic","apple","cloudflare","google","microsoft","openai","oracle")
+
+# Finance-sector PQC: concrete supervision, funding/implementation and
+# independently reported cost estimates are distinct from the Dec 2 warning.
+QSEC_BANK_COST_KEY = "qsec_finance_cost:bcg_acceleration_20261203"
+QSEC_BANK_COST_FT = "https://www.ft.com/content/be0d5e23-34eb-475b-aa24-fe9092d4145b"
+QSEC_BANK_COST_CN = "https://wallstreetcn.com/articles/3787330"
+QSEC_BANK_COST_RSS = "https://dedicated.wallstreetcn.com/rss.xml"
+QSEC_FINANCE_DOCS = (
+    ("qsec_company_Cloudflare:target_2027_20261203","2026-12-03","Cloudflare",
+     "https://blog.cloudflare.com/project-quantum-leap/",
+     "Cloudflare advances full post-quantum migration target from 2029 to 2027",
+     ("2029","2027","critical vendors","post-quantum","q1 2027","q2 2027"),
+     "기업 목표: 2029→2027년 말, 2년 단축. 2026년 말 내부 인증기관 등 핵심 구성요소 지원, 2027년 1분기 MTC 인증서 발급 준비, 2분기 JWT·TLS·SSH 지원, 연말 전체 제품·인프라 전환 및 핵심 공급사 PQC 요구 목표. 기존 암호화 연결 73%와 인증 전환은 별개. 실제 완료·신규 수주 아님."),
+    ("qsec_finance_uk:pra_contingency_20261201","2026-12-01","UK Parliament",
+     "https://committees.parliament.uk/oralevidence/18424/html/",
+     "UK PRA requests bank cryptography contingency plans in Treasury Committee evidence",
+     ("1 december 2026","braddick","contingency plan","cryptography","systemic resilience council"),
+     "12/1 의회 증언: PRA는 이미 은행과 암호 해독 대응을 협의 중이며 비상계획을 촉구. 2027년 스트레스테스트까지 대기하지 않겠다고 밝힘. 시스템 복원력 위원회 첫 회의 예정과 암호 관련 작업반 언급; 회의 개최·법적 신규 의무·예산 확정은 별도 확인."),
+    ("qsec_finance_iberia:joint_initiative_20261203","2026-12-03","Banco de España",
+     "https://www.bde.es/f/webbe/Secciones/Publicaciones/InformesBoletinesRevistas/InformesEstabilidadFinanciera/26/IEF_2026_2_Rec2.pdf",
+     "Banco de España and Banco de Portugal launch joint financial-sector post-quantum migration initiative",
+     ("banco de portugal","iniciativa conjunta","migración poscuántica","sandbox","otoño 2026"),
+     "스페인·포르투갈 중앙은행 공동 대응 착수: 지식 공유, 공동 공급망·제3자 준비도 분석, 상호운용성·연속성 검증용 규제 실험환경 검토. 실험환경 운영 완료·계약·예산은 아직 미확인."),
+    ("qsec_finance_ch:finma_supervision_20261202","2026-12-02","FINMA",
+     "https://report.finma.ch/en/risk-monitor/2026/principal-risks/cyber-risk",
+     "FINMA Risk Monitor 2026 intensifies quantum-safe encryption supervision",
+     ("quantum-secure encryption","more intensively","ongoing supervision","july 2026"),
+     "12/2 위험 보고서: 7월 지침 이후 양자안전 암호 전환 준비를 지속 감독에 더 집중 반영. 60개 금융사 조사·2027년 중반 로드맵 권고는 7월 기존 자료, 이번에 새 법률이 제정된 것은 아님."),
+    ("qsec_uk:ncsc_urgent_advice_20261202","2026-12-02","NCSC",
+     "https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography",
+     "NCSC advises urgent action on migration to post-quantum cryptography",
+     ("richard horne","1st january 2031","tls","cloud provider","2 december 2026"),
+     "12/2 추가 권고: 고가치 데이터·핵심 시스템은 기존 2031년 우선 목표 준수, TLS 권고 프로파일·클라우드 공급사 전환 계획 확인. 12/1 논문 평가와 별도 후속 권고, 새 시한 확정 아님."),
+)
+QSEC_FINANCE_KEYS = frozenset(row[0] for row in QSEC_FINANCE_DOCS)
+QSEC_FINANCE_ACTORS = (
+    ("ecb",("bankingsupervision.europa.eu","ecb.europa.eu")),
+    ("eba",("eba.europa.eu",)),
+    ("uk",("bankofengland.co.uk","fca.org.uk","parliament.uk")),
+    ("ch",("finma.ch",)),
+    ("iberia",("bde.es","bportugal.pt")),
+    ("g7",("home.treasury.gov","fsb.org","bis.org")),
+    ("hk",("hkma.gov.hk",)),
+    ("sg",("mas.gov.sg",)),
+    ("bank",("hsbc.com","jpmorganchase.com","citi.com","bankofamerica.com","lloydsbankinggroup.com","barclays.com","db.com","bnpparibas.com")),
+)
+def qsec_finance_stage(item: dict) -> tuple[str,str] | None:
+    title=str(item.get("title") or "").lower()
+    def parsed(url):
+        try:
+            u=urllib.parse.urlsplit(str(url or ""))
+            return ((u.hostname or "").lower().removeprefix("www."),u.path.lower().rstrip("/"))
+        except ValueError:
+            return ("","")
+    host,path=parsed(item.get("url"))
+    publisher,_=parsed(item.get("publisher_url") or item.get("url"))
+    for key,_,_,url,canonical_title,_,_ in QSEC_FINANCE_DOCS:
+        if (host,path)==parsed(url) or (title==canonical_title.lower() and publisher==parsed(url)[0]):
+            return tuple(key.split(":",1))
+    # A republication of a specific program must not create a fresh stage.
+    if publisher=="blog.cloudflare.com" and ("project quantum leap" in title or ("cloudflare" in title and "2027" in title and "fully post-quantum" in title)):
+        return "qsec_company_Cloudflare","target_2027_20261203"
+    if publisher=="ncsc.gov.uk" and "ncsc advises urgent action on migration to post-quantum cryptography" in title:
+        return "qsec_uk","ncsc_urgent_advice_20261202"
+    if (host,path) in (parsed(QSEC_BANK_COST_FT),parsed(QSEC_BANK_COST_CN)):
+        return tuple(QSEC_BANK_COST_KEY.split(":",1))
+    # Future concrete regulatory or bank implementation announcements.
+    # Only authenticated institution domains; RSS stays a reported stage.
+    date=str(item.get("published_at") or "")[:10]
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-04":
+        return None
+    if not any(t in title for t in ("post-quantum","quantum-safe","quantum resistant","quantum-resistant","cryptographic agility","cryptography migration","pqc","양자내성암호")):
+        return None
+    if any(t in title for t in ("could","may ","expected","forecast","rumor","plans to","will ","considering","전망","예정","가능성","검토","warning","warns","urges")):
+        return None
+    actor=next((n for n,domains in QSEC_FINANCE_ACTORS if any(publisher==d or publisher.endswith("."+d) for d in domains)),None)
+    if not actor:
+        return None
+    stages=(
+        ("proposal",("proposed rule","consultation published","launches consultation")),
+        ("final_rule",("final rule","binding requirement","final supervisory statement")),
+        ("supervisory_action",("issues guidance","publishes guidance","issued supervisory","dear ceo letter","launches survey","survey results","stress test results")),
+        ("funding",("budget approved","allocates","funding approved","investment approved")),
+        ("procurement",("contract awarded","awards contract","signed contract","tender published","procurement award")),
+        ("implementation",("migration completed","completes migration","pilot launched","launches pilot","pilot completed","deployed in production","certification granted")),
+    )
+    phase=next((n for n,terms in stages if any(t in title for t in terms)),None)
+    if not phase:
+        return None
+    clean=re.sub(r"\s+-\s+[^-]{1,90}$","",title)
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",clean).encode()).hexdigest()[:12]
+    return "qsec_finance_"+actor,phase+"_"+sig
+
+def qsec_bank_cost_item(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[list[dict],str]:
+    if QSEC_BANK_COST_KEY in tracked:
+        return [],"previous_delivery_record"
+    day=dt.datetime(2026,12,3,18,8,tzinfo=UTC)
+    if not dt.timedelta(0)<=now-day<=dt.timedelta(hours=MAX_AGE_HOURS):
+        return [],"outside_recovery_window"
+    source="Financial Times"; url=QSEC_BANK_COST_FT
+    try:
+        body=strip_html(fetch_bytes(url,timeout=8).decode("utf-8","replace")).lower()
+        if not ("boston consulting group" in body and re.search(r"(?:\$|usd\s*)25\s*(?:bn|billion)",body) and re.search(r"(?:\$|usd\s*)12\s*(?:bn|billion)",body)):
+            raise ValueError("BCG cost estimates not established in FT body")
+        health="ft_body_retrieved"
+    except Exception:
+        try:
+            root=ET.fromstring(fetch_bytes(QSEC_BANK_COST_RSS,timeout=8))
+            item=next((x for x in root.findall(".//item") if (x.findtext("link") or "").split("#")[0].split("?")[0]==QSEC_BANK_COST_CN),None)
+            if item is None:
+                raise ValueError("exact WallstreetCN article absent in RSS")
+            body=strip_html(" ".join(item.itertext()))
+            if not all(x in body for x in ("250亿美元","120亿美元","BCG","金融时报")):
+                raise ValueError("exact BCG estimate missing in RSS article")
+            source="华尔街见闻"; url=QSEC_BANK_COST_CN; health="same_article_rss_body_ft_direct_unconfirmed"
+        except Exception as exc:
+            errors.append(f"양자 암호분석 금융권 비용 추정 원문 조회 실패: {type(exc).__name__}: {exc}")
+            return [],"source_access_limited"
+    row={"kind":"news","query":"verified FT/BCG report or exact syndicated article body","source":source,"url":url,"publisher_url":url,
+         "title":"BCG estimates global bank post-quantum overhaul cost 12bn orderly vs 25bn accelerated",
+         "description":"FT 12/3 reports BCG scenario estimate, not approved budgets, bank commitments, contracts or annual cost. ECB letter reportedly being prepared, not confirmed sent.",
+         "published_at":day.isoformat(),"qsec_finance_verified":True}
+    return [row],health
+
+def qsec_finance_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[list[dict],dict]:
+    out=[]; health={}
+    for key,day,source,url,title,markers,description in QSEC_FINANCE_DOCS:
+        if key in tracked:
+            health[key]="previous_delivery_record"
+            continue
+        published=dt.datetime.fromisoformat(day).replace(tzinfo=UTC)
+        if not dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+            health[key]="outside_recovery_window"
+            continue
+        try:
+            data=fetch_bytes(url,timeout=10)
+            clean=qsec_pdf_text(data) if url.lower().endswith(".pdf") else strip_html(data.decode("utf-8","replace")).lower()
+            if not all(marker in clean for marker in markers):
+                raise ValueError("expected document identity/body not established")
+            row={"kind":"official","query":"verified financial-sector PQC/implementation document","source":source,
+                 "url":url,"publisher_url":url,"title":title,"description":description,"published_at":published.isoformat(),"qsec_finance_verified":True}
+            if qsec_finance_stage(row)!=tuple(key.split(":",1)) or qsec_source(row)!=(True,True):
+                raise ValueError("official source identity not established")
+            out.append(row); health[key]="document_retrieved"
+        except Exception as exc:
+            errors.append(f"양자 암호분석 금융권/기업 후속 자료 {key} 조회 실패: {type(exc).__name__}: {exc}")
+            health[key]="source_access_limited"
+    rows,status=qsec_bank_cost_item(now,tracked,errors)
+    out.extend(rows); health[QSEC_BANK_COST_KEY]=status
+    return out,health
+
+
+QSEC_DEC_DOCS = (
+    ("qsec_us:government_joint_20261202","2026-12-02","NSA",
+     "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/",
+     "Joint Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and Cybersecurity Capabilities",
+     ("immediate and widespread threat","cryptographic","expeditiously"),
+     "12/2 three-agency statement: discoveries from multiple US SI firms; no immediate widespread threat; accelerate modernization. No identification of specific broken algorithms or new general legal mandate."),
+    ("qsec_us:nsa_nss_advisory_20261202","2026-12-02","NSA",
+     "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/",
+     "NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems",
+     ("national security systems","cnsa 2.0","firmware"),
+     "12/2 NSA advisory specifically for NSS owners/operators/vendors: inventory, risk, triage, CNSA 2.0 validated acquisitions, firmware signatures, hardware roots of trust, equipment replacement and crypto agility."),
+    (QSEC_JOINT_KEY,"2026-12-02","Anthropic",QSEC_JOINT_URL,
+     "Eight technology companies joint statement on transition to post-quantum cryptography",
+     QSEC_SIGNATORIES+("nist","accelerate","support"),
+     "Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle support US guidance and migration assistance; voluntary statement, not a research paper, completed migration, contract or revenue."),
+    ("qsec_uk:ncsc_assessment_20261201","2026-12-01","NCSC",
+     "https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research",
+     "NCSC statement on recent post-quantum cryptography research",
+     ("ml-kem","ml-dsa","2031"),
+     "UK assessment: no practical threat to deployed ML-KEM/ML-DSA; existing 2031 high-priority timetable retained."),
+    ("qsec_au:asd_assessment_20261202","2026-12-02","ASD",
+     "https://www.cyber.gov.au/blog/ai-and-the-future-of-cryptography",
+     "ASD AI and the future of cryptography",
+     ("anthropic","post-quantum cryptography","cryptographic agility"),
+     "Australia: continue and where possible accelerate migration; crypto agility; theoretical results not practical."),
+    (QSEC_CLOUDFLARE_KEY,"2026-12-01","Cloudflare",QSEC_CLOUDFLARE_URL,
+     "Cloudflare reports 73% of human traffic post-quantum encrypted",
+     ("73% of human traffic to cloudflare","post-quantum encrypted","december 1, 2026"),
+     "12/1 Cloudflare: 73% of human traffic to Cloudflare is PQ encrypted; migration began in 2019 and encryption enabled for websites/APIs in 2022. No new contract, revenue or practical break."),
+)
+def qsec_dec_stage(item: dict) -> tuple[str,str] | None:
+    title=str(item.get("title") or "").lower()
+    u=str(item.get("url") or "")
+    try:
+        parts=urllib.parse.urlsplit(u)
+        path=parts.path.lower().rstrip("/")
+        host=(parts.hostname or "").lower()
+    except ValueError:
+        return None
+    # Known source path and canonical title retain the same key across
+    # republication. Authentication is a separate gate in material().
+    finance_stage=qsec_finance_stage(item)
+    if finance_stage:
+        return finance_stage
+    if item.get("qsec_paper_bundle_verified") and u==QSEC_PAPER_URL:
+        return tuple(QSEC_PAPER_KEY.split(":",1))
+    if path.endswith("/joint-statement-post-quantum-cryptography") or (
+        "joint statement on transition to post-quantum cryptography" in title
+        and ("anthropic" in title or str(item.get("source") or "").lower() in QSEC_SIGNATORIES
+             or "eight technology companies" in title)):
+        return tuple(QSEC_JOINT_KEY.split(":",1))
+    if path=="/pq-is-still-safe" and host=="blog.cloudflare.com":
+        return tuple(QSEC_CLOUDFLARE_KEY.split(":",1))
+    if u==QSEC_WHITEHOUSE_JOINT_PDF or "/article/4662453/" in path or "joint statement from oncd, nsa, and cisa on recent advances in cryptographic" in title or (
+        "joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities" in path
+        and host.endswith("whitehouse.gov")):
+        return "qsec_us","government_joint_20261202"
+    if u==QSEC_NSA_ADVISORY_PDF or "/article/4662430/" in path or "nsa advises immediate transition to post-quantum cryptography to protect national security systems" in title:
+        return "qsec_us","nsa_nss_advisory_20261202"
+    if path.endswith("/ncsc-statement-on-recent-post-quantum-cryptography-research") or title=="ncsc statement on recent post-quantum cryptography research":
+        return "qsec_uk","ncsc_assessment_20261201"
+    if path.endswith("/ai-and-the-future-of-cryptography") and (host=="cyber.gov.au" or host.endswith(".cyber.gov.au")):
+        return "qsec_au","asd_assessment_20261202"
+    # Exact dated follow-up policy, not a prediction of implementation.
+    date=str(item.get("published_at") or "")[:10]
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-02":
+        return None
+    if not any(t in title for t in ("post-quantum","pqc","cnsa 2.0","cryptographic bill of materials","cbom","양자내성암호")):
+        return None
+    if any(t in title for t in ("expected","could","may ","plans to","will issue","will publish","forecast","rumor","예정","전망","검토","가능성")):
+        return None
+    if not any(t in title for t in ("nsa","cisa","oncd","nist","omb","far council","federal acquisition","federal register","white house","백악관")):
+        return None
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:12]
+    if "proposed rule" in title or "제안규칙" in title:
+        return "qsec_us","pqc_proposed_rule_"+sig
+    if "final rule" in title or "최종규칙" in title:
+        return "qsec_us","pqc_final_rule_"+sig
+    if any(t in title for t in ("publishes guidance","issues guidance","releases advisory","publishes advisory","final guidance","guidance issued","지침 발표","권고 발표")):
+        return "qsec_us","pqc_guidance_"+sig
+    if "pilot" in title and any(t in title for t in ("launches","initiates","completed","completes")):
+        return "qsec_us","pqc_pilot_"+("completed_" if "completed" in title or "completes" in title else "started_")+sig
+    if any(t in title for t in ("contract awarded","awards contract","procurement award","낙찰","계약 체결")):
+        return "qsec_us","pqc_procurement_"+sig
+    return None
+
+QSEC_WHITEHOUSE_JOINT_INDEX = "https://www.whitehouse.gov/briefings-statements/2026/12/joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities/"
+def qsec_whitehouse_joint_metadata() -> bool:
+    # The public White House publication page links to a PDF. Confirm the
+    # document's existence only; this does not establish its body text.
+    raw=fetch_bytes(QSEC_WHITEHOUSE_JOINT_INDEX,timeout=8).decode("utf-8","replace")
+    clean=strip_html(raw).lower()
+    return ("joint statement on recent advances in cryptographic and cybersecurity capabilities" in clean
+            and "encryption-statement.pdf" in raw.lower())
+
+def qsec_pdf_text(raw: bytes) -> str:
+    """Bounded official PDF extraction; missing parser remains an explicit source gap."""
+    import subprocess, sys
+    if not raw.startswith(b"%PDF-") or len(raw)>2_000_000:
+        raise ValueError("Official PDF unavailable or invalid")
+    try:
+        result=subprocess.run(["pdftotext","-","-"],input=raw,capture_output=True,timeout=8,check=True)
+    except FileNotFoundError:
+        code="import io,sys; from pypdf import PdfReader; r=PdfReader(io.BytesIO(sys.stdin.buffer.read())); assert len(r.pages)<=80; print(' '.join(p.extract_text() or '' for p in r.pages))"
+        result=subprocess.run([sys.executable,"-c",code],input=raw,capture_output=True,timeout=12,check=True)
+    return " ".join(result.stdout.decode("utf-8","replace").lower().split())
+
+def qsec_whitehouse_joint_document() -> str:
+    """Verify exact official PDF body, not index-only proof."""
+    clean=qsec_pdf_text(fetch_bytes(QSEC_WHITEHOUSE_JOINT_PDF,timeout=8))
+    markers=("december 2, 2026","joint statement on recent advances in cryptographic and cybersecurity capabilities","office of the national cyber director","national security agency","cybersecurity and infrastructure security agency","immediate and widespread threat","expeditiously")
+    if not all(marker in clean for marker in markers):
+        raise ValueError("White House joint statement identity/body not established")
+    return clean
+
+
+def qsec_dec_fetch(url: str, key: str) -> bytes:
+    try:
+        return fetch_bytes(url,timeout=8)
+    except (TimeoutError, urllib.error.URLError):
+        # Bounded second attempt only for the known transient Australian source.
+        if key!="qsec_au:asd_assessment_20261202":
+            raise
+        return fetch_bytes(url,timeout=12)
+
+
+def qsec_dec_items(now: dt.datetime, tracked: dict, errors: list[str]) -> tuple[list[dict],dict]:
+    """Only inspect public document text and the four-paper file listing.
+    Never download, execute or reproduce cryptanalysis code or proofs.
+    """
+    out=[]; health={}
+    for key,day,source,url,title,markers,desc in QSEC_DEC_DOCS:
+        if tracked.get(key,{}).get("document_verified_at"):
+            health[key]="previous_verified_document_body"
+            continue
+        if tracked.get(key,{}).get("status")=="issuer_official":
+            health[key]="previous_official_delivery_record"
+            continue
+        published=dt.datetime.fromisoformat(day).replace(tzinfo=UTC)
+        if not dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+            health[key]="outside_recovery_window"
+            continue
+        try:
+            raw=qsec_dec_fetch(url,key).decode("utf-8","replace")
+            clean=strip_html(raw).lower()
+            if not all(marker in clean for marker in markers):
+                raise ValueError("expected document text not established")
+            if key==QSEC_JOINT_KEY and "post-quantum cryptography" not in clean:
+                raise ValueError("joint statement text not established")
+            row={"kind":"official","query":"verified official December PQC document",
+                 "source":source,"url":url,"publisher_url":url,"title":title,
+                 "description":desc,"published_at":published.isoformat(),"qsec_dec_verified":True}
+            if qsec_dec_stage(row)!=tuple(key.split(":",1)) or qsec_source(row)!=(True,True):
+                raise ValueError("document identity not established")
+            out.append(row)
+            health[key]="document_retrieved"
+        except Exception as exc:
+            health[key]="source_access_limited"
+            errors.append(f"양자 암호분석 12월 공식문서 {key} 조회 실패: {type(exc).__name__}: {exc}")
+            if key=="qsec_us:government_joint_20261202":
+                try:
+                    if qsec_whitehouse_joint_metadata():
+                        health[key]="official_alternate_index_retrieved_full_text_unconfirmed"
+                        qsec_whitehouse_joint_document()
+                        row={"kind":"official","query":"verified White House alternate PDF body","source":"White House","url":QSEC_WHITEHOUSE_JOINT_PDF,"publisher_url":QSEC_WHITEHOUSE_JOINT_INDEX,"title":title,"description":desc,"published_at":published.isoformat(),"qsec_dec_verified":True}
+                        if qsec_dec_stage(row)!=tuple(key.split(":",1)) or qsec_source(row)!=(True,True):
+                            raise ValueError("Alternate document identity not established")
+                        out.append(row)
+                        health[key]="official_alternate_document_retrieved_primary_failed"
+                        errors.pop()
+                except Exception as alternate_exc:
+                    errors.append(f"양자 암호분석 백악관 대체 게시목록 조회 실패: {type(alternate_exc).__name__}: {alternate_exc}")
+            if key=="qsec_us:nsa_nss_advisory_20261202":
+                if tracked.get(key,{}).get("related_document_verified_at"):
+                    health[key]="official_related_advisory_previously_verified_press_release_unconfirmed"
+                else:
+                    try:
+                        clean=qsec_pdf_text(fetch_bytes(QSEC_NSA_ADVISORY_PDF,timeout=8))
+                        if not all(m in clean for m in ("immediate actions to push toward post-quantum","national security agency","cnsa 2.0","firmware","december 2026")):
+                            raise ValueError("NSA related advisory identity/body not established")
+                        row={"kind":"official","query":"NSA official related technical advisory PDF","source":"NSA","url":QSEC_NSA_ADVISORY_PDF,"publisher_url":QSEC_NSA_ADVISORY_PDF,"title":title,"description":desc,"published_at":published.isoformat(),"qsec_dec_verified":True,"qsec_related_document":True}
+                        if qsec_dec_stage(row)!=tuple(key.split(":",1)) or qsec_source(row)!=(True,True):
+                            raise ValueError("NSA related document identity not established")
+                        out.append(row)
+                        health[key]="official_related_advisory_retrieved_press_release_unconfirmed"
+                    except Exception as alternate_exc:
+                        errors.append(f"양자 암호분석 NSA 공식 기술권고 PDF 조회 실패: {type(alternate_exc).__name__}: {alternate_exc}")
+    if tracked.get(QSEC_PAPER_KEY,{}).get("status")=="issuer_official":
+        health[QSEC_PAPER_KEY]="previous_official_delivery_record"
+    else:
+        published=dt.datetime(2026,11,30,23,1,tzinfo=UTC)
+        if dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
+            try:
+                listing=json.loads(fetch_bytes(QSEC_PAPER_API,timeout=8))
+                if not isinstance(listing,list):
+                    raise ValueError("paper directory unavailable")
+                names={x.get("name") for x in listing if isinstance(x,dict) and x.get("type")=="file"}
+                if not QSEC_PAPER_FILES.issubset(names):
+                    raise ValueError("four original paper files not established")
+                out.append({"kind":"official","source":"Anthropic","query":"official repository publication metadata",
+                            "url":QSEC_PAPER_URL,"publisher_url":QSEC_PAPER_URL,
+                            "title":"Anthropic releases four lattice cryptography research papers (November 30)",
+                            "description":"Four published files verified from the official repository listing; CIRG and UK NCSC assess no practical break of deployed standards. Metadata only; proofs not reproduced.",
+                            "published_at":published.isoformat(),"qsec_paper_bundle_verified":True})
+                health[QSEC_PAPER_KEY]="four_paper_files_verified"
+            except Exception as exc:
+                health[QSEC_PAPER_KEY]="source_access_limited"
+                errors.append(f"양자 암호분석 논문 저장소 목록 조회 실패: {type(exc).__name__}: {exc}")
+        else:
+            health[QSEC_PAPER_KEY]="outside_recovery_window"
+    return out,health
+
+def qsec_dec_reconcile(tracked: dict) -> None:
+    # Preserve the actual sent record and its timestamp. Never make it a paper
+    # or a successful new corrected delivery before the normal send gate.
+    prior=tracked.get(QSEC_OLD_WRONG_KEY)
+    if isinstance(prior,dict) and str(prior.get("source_url","")).rstrip("/")==QSEC_JOINT_URL:
+        prior.setdefault("classification_correction","2026-12-03: industry joint statement, not a research paper")
+        prior.setdefault("corrected_semantic_key",QSEC_JOINT_KEY)
+
+def qsec_dec_details(stage: tuple[str,str]) -> list[str]:
+    key=":".join(stage)
+    if key==QSEC_BANK_COST_KEY:
+        return ["• <b>비용 추정(BCG·FT 12/3 보도)</b>: 정상 전환 120억달러(15조8,040억원) → 가속 전환 250억달러(32조9,250억원), 추가 130억달러(17조1,210억원), 약 108% 증가. 12/4 KB 매매기준율 1,317원/달러로 이 사건 당시 환산. 글로벌 은행 전체 시나리오이며 연간 확정 지출·계약·수주 아님.", "• <b>준비도·감독</b>: EBA 2026년 가을 조사에서 로드맵 운영 8%, 승인 9%, 초안 33%, 구상 45%. ECB의 대형은행 진행상황 요청 서한은 FT 보도상 준비 단계; 실제 발송·신규 법적 시한·예산은 확인 필요. AI 비용절감 상쇄 가능성은 투자자 우려.", "• <b>매출 경로</b>: 암호자산 조사→인증서·키관리·하드웨어·소프트웨어 교체→실증·입찰·검수. 공급사별 계약·실제 집행과 은행 운영비·설비투자를 구분.", f'• <a href="{QSEC_BANK_COST_FT}">FT 원출처</a> · <a href="https://www.eba.europa.eu/publications-and-media/publications/risk-assessment-report-autumn-2026">EBA 공식 조사</a>']
+    for doc_key,_,_,_,_,_,detail in QSEC_FINANCE_DOCS:
+        if key==doc_key:
+            return ["• <b>확인 내용</b>: "+detail, "• <b>다음 확인</b>: 실제 공문·예산 승인·발주·계약·인증·검수와 집행액. 일정·권고를 완료나 확정 수주로 취급하지 않음."]
+    if stage[0].startswith("qsec_finance_"):
+        return ["• <b>금융권 후속 단계</b>: 해당 기관의 신규 정책·실행 단계 확인; 원문·적용대상·법적 효력·실제 예산·계약을 별도 추적."]
+    if key==QSEC_PAPER_KEY:
+        return ["• <b>정정·연구 공개</b>: 11/16 외부 전문가에게 공유 → 미국 현지 11/30 이론 논문 4편 공개(한국 12/1). 공식 GitHub 파일 목록 확인. 12/2 기업 공동성명은 논문이 아님.",
+                "• <b>영향</b>: 구조화 격자 장기 신뢰도 저하 가능성, 비구조화 격자 연구 3편. CIRG 11/30 평가: 현행 ML-KEM·ML-DSA 실전 해독 불가. RSA-2048 해독·실제 침해 확인 아님. 독립 검증·표준 변경 별도."]
+    if key==QSEC_JOINT_KEY:
+        return ["• <b>분류 정정</b>: 12/2 공동성명은 연구 논문이 아닌 정부 전환 권고 지지·이행 지원 선언.",
+                "• <b>참여 8사</b>: 아마존·앤트로픽·애플·클라우드플레어·구글·마이크로소프트·오픈AI·오라클.",
+                "• <b>다음 확인</b>: 8사별 실제 전환 일정·제품/클라우드 적용·인증·고객 계약·유료매출. 공동성명만으로 도입 완료·수주·신규 예산을 확정하지 않음."]
+    if key=="qsec_us:government_joint_20261202":
+        return ["• <b>정부 공동성명</b>: ONCD·NSA·CISA. 복수 AI기업이 암호 관련 발견을 책임 있게 공유. 즉각적·광범위한 위험은 아니라는 평가. 해당 발견 전부가 앤트로픽 논문인지는 미확인.",
+                "• <b>대응</b>: AI 개발사·클라우드·반도체·통신·금융·에너지·의료·핵심 기반시설 보안 현대화 가속. 신규 보편적 의무법·확정 예산 아님.",
+                f'• <a href="{QSEC_WHITEHOUSE_JOINT_INDEX}">백악관 공식 공동성명 게시 페이지</a>']
+    if key=="qsec_us:nsa_nss_advisory_20261202":
+        return ["• <b>대상</b>: 국가안보시스템(NSS) 소유·운영·공급업체, CNSA 2.0 우선. 암호자산 목록 → 위험 평가 → 우선순위 및 전환.",
+                "• <b>구매·운영</b>: 펌웨어 서명·하드웨어 신뢰기점, 검증 제품 조달, 교체 어려운 장비, 처리능력·메모리·암호 민첩성, 공급사 준비도·보고 의무 확인.",
+                "• <b>일정</b>: 6/22 EO 14412 기존 기준, 연방 고가치·고영향 시스템 키 설정 2030년 말·전자서명 2031년 말. 180일(12/19) NIST 시범 개시·모듈검증 개선·FAR 제안규칙 관문; 270일(2027/3/19) CBOM 지침·취약점 공개 관련 제안규칙 관문. 예정일≠실행 완료."]
+    if key=="qsec_uk:ncsc_assessment_20261201":
+        return ["• <b>영국 12/1 평가</b>: 현행 표준 실질 위협 없음. 기존 고위험 전환 목표 2031년 유지, 암호자산·공급업체 파악·암호 민첩성."]
+    if key=="qsec_au:asd_assessment_20261202":
+        return ["• <b>호주 12/2 평가</b>: PQC 전환 지속·고위험 분야 가능한 가속, 암호 민첩성 권고. 현행 표준 폐기·신규 강제법 아님."]
+    if key==QSEC_CLOUDFLARE_KEY:
+        return ["• <b>실제 적용률</b>: 12/1 공식 기술자료 기준 클라우드플레어로 유입되는 사람 트래픽의 73%가 양자내성암호로 암호화됨. 2019년 전환 시작, 2022년 웹사이트·API 지원. 전체 인터넷 트래픽·고객 수·계약·매출 비중 아님.", "• <b>다음 확인</b>: 실제 적용 비중 변화, 인증·조달·유료 계약·제품 확대. 현행 표준 실전 무력화 미확인."]
+    if stage[0]=="qsec_us" and stage[1].startswith("pqc_"):
+        return ["• <b>후속 이행</b>: EO 14412 관련 제안규칙·최종규칙·지침·실증·조달 중 해당 발표 단계. 적용 대상, 시행일, 예산·발주·검수·인증을 별도 확인."]
+    return []
+
+
 def qsec_ext_topic(item: dict) -> bool:
     t=str(item.get("title") or "").lower()
     u=str(item.get("url") or "").lower()
@@ -2278,7 +2755,7 @@ def qsec_ext_stage(item: dict) -> tuple[str,str] | None:
     if item.get("qsec_direct_publication") and qsec_source(item)[1]:
         if str(item.get("source") or "").lower()=="cirg":
             return "qsec_crypto","cirg_statement_"+hashlib.sha256(path.encode()).hexdigest()[:16]
-        if str(item.get("source") or "").lower()=="anthropic":
+        if str(item.get("source") or "").lower()=="anthropic" and path.startswith("/research/"):
             return "qsec_crypto","anthropic_paper_"+hashlib.sha256(path.encode()).hexdigest()[:16]
     if any(x in t for x in ("rumor","rumour","unconfirmed","speculat","hearsay","소문","해독설","미확인","카더라","not confirmed","no evidence","no practical","does not concern","반박","부인","without evidence")):
         return None
@@ -2400,7 +2877,7 @@ def qsec_ext_direct_items(now: dt.datetime, errors: list[str]) -> tuple[list[dic
                 index_links=[(u,t) for u,t in links if re.search(r"/(?:research|news)/",urllib.parse.urlsplit(u).path)]
                 if "anthropic" not in low or not index_links:
                     raise ValueError("expected Anthropic publication index not present")
-                chosen=[(u,t) for u,t in index_links if re.search(r"cryptanalys|cryptanalytic|cryptograph|rsa-2048|lattice",u+" "+t,re.I) and "discovering-cryptographic-weaknesses" not in u]
+                chosen=[(u,t) for u,t in index_links if re.search(r"cryptanalys|cryptanalytic|cryptograph|rsa-2048|lattice",u+" "+t,re.I) and "discovering-cryptographic-weaknesses" not in u and "/joint-statement-post-quantum-cryptography" not in u]
             if len(chosen)>3:
                 errors.append("양자 암호분석 "+key+" 관련 링크 일부 미조회(3개 한도)")
             for u,t in chosen[:3]:
@@ -2439,12 +2916,14 @@ def qsec_ext_direct_items(now: dt.datetime, errors: list[str]) -> tuple[list[dic
     if len(articles)>8: errors.append("양자 암호분석 원문 일부 미조회(8개 한도)")
     return items,health
 
-def qsec_ext_checkpoint(now: dt.datetime, tracked: dict, health: dict, incomplete: bool) -> dict:
+def qsec_ext_checkpoint(now: dt.datetime, tracked: dict, health: dict, incomplete: bool, response_health: dict | None=None) -> dict:
+    papers=[k for k in tracked if (k.startswith("qsec_crypto:anthropic_paper_") and k!=QSEC_OLD_WRONG_KEY) or k==QSEC_PAPER_KEY]
     return {"as_of_kst":now.astimezone(KST).isoformat(timespec="seconds"),
-            "research_claim":{"date":"2026-11-30","status":"미공개 제3자 주장; 공식 논문 및 영향 범위 대조 필요","expected":"발언상 24시간 이내 또는 이번 주, 확정 일정 아님",
-                  "official_research_records":[k for k in tracked if k.startswith("qsec_crypto:anthropic_paper_")],
+            "research_claim":{"date":"2026-11-30","status":"공식 논문 공개 확인; 현행 표준 실전 무력화 미확인" if QSEC_PAPER_KEY in papers else "연구 공개 여부·영향 범위 추가 확인","expected":"11/30 발언상 예상 일정; 실제 공개 기록과 구분",
+                  "official_research_records":papers,
                   "cirg_statement_records":[k for k in tracked if k.startswith("qsec_crypto:cirg_statement_")]},
             "source_status":health,"coverage_limited":incomplete,
+            "pqc_response":{"source_status":response_health or {},"records":[k for k,_,_,_,_,_,_ in QSEC_DEC_DOCS if k in tracked],"signatories":list(QSEC_SIGNATORIES),"eo_14412_date":"2026-06-22","far_proposal_nist_pilot_target":"2026-12-19","cbom_vdp_proposal_target":"2027-03-19","nist_pilot_completion_target":"2027-12-31","high_value_key_establishment_target":"2030-12-31","high_value_signature_target":"2031-12-31"},
             "eu":{"plan_pilot_target":"2026-12-31","high_risk_target":"2030-12-31","medium_risk_target":"2035-12-31",
                   "member_plan_records":[k for k in tracked if k.startswith("qsec_eu_member_") and k.endswith(":national_plan_published")],
                   "law_procedure":"COM(2026) 965 / 2026/0365(COD)","fund_target_eur":50000000000,"fund_target_not_committed":True}}
@@ -2452,12 +2931,14 @@ def qsec_ext_checkpoint(now: dt.datetime, tracked: dict, health: dict, incomplet
 
 def qsec_topic(item: dict) -> bool:
     title = str(item.get("title") or "").lower()
-    return (qsec_ext_topic(item) or any(t in title for t in ("양자내성암호","양자보안","양자암호","양자키분배","암호 키 관리","암호키 관리","암호 안전성 기준","양자기술산업법","post-quantum cryptograph","post quantum cryptograph","quantum-safe","quantum resistant cryptograph","quantum-resistant cryptograph","quantum key distribution","crypto-agility","cryptographic inventory","quantum act"))
+    return (qsec_dec_stage(item) is not None or qsec_ext_topic(item) or any(t in title for t in ("양자내성암호","양자보안","양자암호","양자키분배","암호 키 관리","암호키 관리","암호 안전성 기준","양자기술산업법","post-quantum cryptograph","post quantum cryptograph","quantum-safe","quantum resistant cryptograph","quantum-resistant cryptograph","quantum key distribution","crypto-agility","cryptographic inventory","quantum act"))
             or bool(re.search(r"\b(?:pqc|qkd|nist ir 8547)\b",title)))
 
 def qsec_source(item: dict) -> tuple[bool,bool]:
     """Return authenticated publisher; official direct URL only, not opaque RSS proxy."""
     label = str(item.get("source") or "").strip().lower()
+    if (label=="anthropic" and item.get("qsec_paper_bundle_verified") and item.get("url")==QSEC_PAPER_URL and item.get("publisher_url")==QSEC_PAPER_URL):
+        return True,True
     def host(url):
         try:
             return (urllib.parse.urlsplit(str(url or "")).hostname or "").lower()
@@ -2475,6 +2956,9 @@ def qsec_source(item: dict) -> tuple[bool,bool]:
 def qsec_stage(item: dict) -> tuple[str,str] | None:
     if not qsec_topic(item):
         return None
+    dec_stage=qsec_dec_stage(item)
+    if dec_stage:
+        return dec_stage
     if qsec_ext_topic(item):
         return qsec_ext_stage(item)
     title = str(item.get("title") or "").lower()
@@ -2616,7 +3100,14 @@ def qsec_kisa_items(now: dt.datetime, errors: list[str]) -> tuple[list[dict],int
                     continue
                 published=parse_pubdate(row.findtext("pubDate"))
                 if not published:
-                    errors.append("양자보안 KISA RSS: 날짜 없는 관련 항목; 게시일 확인 필요")
+                    raw_date=next((child.text.strip() for child in row if child.tag.split("}")[-1] in ("pubDate","date","issued") and child.text and child.text.strip()),"")
+                    try:
+                        parsed=dt.datetime.fromisoformat(raw_date.replace("Z","+00:00"))
+                        published=(parsed if parsed.tzinfo else parsed.replace(tzinfo=KST)).astimezone(UTC)
+                    except ValueError:
+                        published=None
+                if not published:
+                    errors.append("양자보안 KISA RSS: 날짜 없는 관련 항목; 게시일 확인 필요: "+title[:100])
                     continue
                 if not dt.timedelta(0)<=now-published<=dt.timedelta(hours=MAX_AGE_HOURS):
                     continue
@@ -2656,6 +3147,11 @@ def qsec_timeline(now: dt.datetime, tracked: dict, incomplete: bool) -> dict:
 
 def qsec_label(stage: tuple[str,str]) -> str:
     k=stage[1]
+    labels={QSEC_PAPER_KEY:"11월 30일 이론 논문 4편 공개 확인",QSEC_JOINT_KEY:"8개 기업 공동성명·전환 지원(연구 논문 분류 정정)","qsec_us:government_joint_20261202":"미국 3개 정부기관 공동성명","qsec_us:nsa_nss_advisory_20261202":"NSA 국가안보시스템 전환 가속 권고","qsec_uk:ncsc_assessment_20261201":"영국 NCSC 공식 평가·기존 목표 유지","qsec_au:asd_assessment_20261202":"호주 ASD 공식 평가·전환 가속 권고"}
+    if ":".join(stage)==QSEC_BANK_COST_KEY: return "민간 비용 시나리오 추정·확정 지출 아님"
+    if ":".join(stage) in QSEC_FINANCE_KEYS: return "기업 전환 목표·금융 감독·공식 이행 단계(세부 참조)"
+    if ":".join(stage)==QSEC_CLOUDFLARE_KEY: return "기업 공식 적용률 공개·실제 전환 지표"
+    if ":".join(stage) in labels: return labels[":".join(stage)]
     if stage[0]=="qsec_crypto":
         if k=="anthropic_claim_20261130": return "선행경보·미공개 연구 사본 입수 주장(실제 해독 미확인)"
         if k=="cirg_formed_20261129": return "독립 암호학 사고 검토 그룹 구성 보도"
@@ -3410,7 +3906,14 @@ def material(item: dict) -> bool:
     if cyber_market_stage(item):
         return cyber_market_source(item)[0]
     if qsec_topic(item):
-        return bool(qsec_stage(item) and qsec_source(item)[0])
+        stage=qsec_stage(item)
+        if stage and ":".join(stage)==QSEC_CLOUDFLARE_KEY:
+            return bool(item.get("qsec_dec_verified") and item.get("url")==QSEC_CLOUDFLARE_URL and qsec_source(item)==(True,True))
+        if stage and ":".join(stage) in QSEC_FINANCE_KEYS:
+            return bool(item.get("qsec_finance_verified") and qsec_source(item)==(True,True))
+        if stage and ":".join(stage)==QSEC_BANK_COST_KEY:
+            return bool(item.get("qsec_finance_verified") and qsec_source(item)==(True,False))
+        return bool(stage and qsec_source(item)[0])
     milestone = tracked_policy_event_stage(item)
     if milestone:
         if (milestone[0] in ("bank_agents", "bank_agent_supervision")
@@ -3516,6 +4019,12 @@ def normalize(item: dict) -> dict:
         out["category"] = QSEC_CATEGORY
         family = quantum_stage[0]
         out["entity"] = {"qsec_kr":"한국 양자보안","qsec_eu":"EU","qsec_us":"미국 NIST","qsec_uk":"영란은행","qsec_google":"Google","qsec_microsoft":"Microsoft","qsec_crypto":"AI 암호분석·CIRG","qsec_apple":"Apple"}.get(family, "EU 회원국 "+family.removeprefix("qsec_eu_member_") if family.startswith("qsec_eu_member_") else family.removeprefix("qsec_company_"))
+        if family=="qsec_us" and quantum_stage[1]!="nist_8547_final": out["entity"]="미국 정부·NSA·CISA"
+        if family=="qsec_industry": out["entity"]="글로벌 기술기업 8사"
+        if family=="qsec_au": out["entity"]="호주 ASD"
+        if family=="qsec_uk" and quantum_stage[1] in {"ncsc_assessment_20261201","ncsc_urgent_advice_20261202"}: out["entity"]="영국 NCSC"
+        if family.startswith("qsec_finance_"):
+            out["entity"]={"qsec_finance_cost":"글로벌 은행권·BCG","qsec_finance_uk":"영국 금융감독기관","qsec_finance_ch":"스위스 FINMA","qsec_finance_iberia":"스페인·포르투갈 중앙은행"}.get(family,item.get("source") or family)
         out["official"] = qsec_source(item)[1]
         return out
     out["category"] = detect_category(combined)
@@ -3912,7 +4421,12 @@ def build_alert(events: list[list[dict]], now: dt.datetime, quantum_checkpoint: 
                 lines.append("• <b>근거 수준</b>: "+("공식 게시 원천(본문·첨부 세부 확인 필요)" if rep.get("official") else "언론 또는 공식 검색색인·원문 대조 필요"))
                 if rep.get("qsec_official_upgrade"):
                     lines.append("• 기존 언론 보도에 대한 공식 발표 추가 확인")
-                if stage[0] == "qsec_kr":
+                if ":".join(stage)==QSEC_BANK_COST_KEY:
+                    lines.append("• <b>출처</b>: FT의 BCG 시나리오 추정 보도. 원문 접근 제한 시 동일 기사 발행사 RSS 본문 대조; 확정 예산 아님.")
+                dec_details=qsec_dec_details(stage)
+                if dec_details:
+                    lines.extend(dec_details)
+                elif stage[0] == "qsec_kr":
                     if not quantum_timeline_added:
                         checkpoint = quantum_checkpoint
                         if checkpoint is None:
@@ -4351,6 +4865,9 @@ def main() -> int:
 
     now = dt.datetime.now(UTC)
     state = load_state()
+    held_delivery = blocked_records()
+    write_manifest([])
+    held_count = 0
     raw: list[dict] = []
     errors: list[str] = []
     google_news_failed_queries: list[str] = []
@@ -4387,6 +4904,10 @@ def main() -> int:
         raw.append(row)
     raw.extend(qsec_recent_references(now))
     raw.extend(qsec_ext_recent_references(now))
+    qsec_dec_raw, qsec_dec_health = qsec_dec_items(now,state.get("tracked_policy_event_stages") or {},errors)
+    raw.extend(qsec_dec_raw)
+    finance_raw,finance_health=qsec_finance_items(now,state.get("tracked_policy_event_stages") or {},errors)
+    raw.extend(finance_raw)
     raw.extend(cyber_market_reference(now))
     nvd_monthly, nvd_rows = nvd_monthly_collect(now, state.get("nvd_cve_monthly") or {}, errors)
     raw.extend(nvd_rows)
@@ -4540,6 +5061,19 @@ def main() -> int:
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
     for baseline_key, baseline_info in QSEC_REFERENCES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
+    qsec_dec_reconcile(tracked_stages)
+    # These two immutable advisories were already delivered from official RSS metadata.
+    # Recover primary evidence without replaying the same facts or rewriting delivery history.
+    for row in qsec_dec_raw:
+        key=tracked_policy_event_key(row)
+        prior=tracked_stages.get(key)
+        if key in {"qsec_us:government_joint_20261202","qsec_us:nsa_nss_advisory_20261202"} and prior and row.get("qsec_dec_verified"):
+            if row.get("qsec_related_document"):
+                prior.setdefault("related_document_verified_at",now.isoformat())
+                prior.setdefault("related_document_verified_url",row.get("url"))
+            else:
+                prior.setdefault("document_verified_at",now.isoformat())
+                prior.setdefault("document_verified_url",row.get("url"))
     for baseline_key, baseline_info in CYBER_MARKET_REFERENCES.items():
         tracked_stages.setdefault(baseline_key, dict(baseline_info))
     # Correct the issuer-verification status of the previously sent official
@@ -4564,6 +5098,8 @@ def main() -> int:
         if tracked_key:
             if tracked_key in tracked_stages:
                 previous = tracked_stages[tracked_key]
+                if tracked_key in {"qsec_us:government_joint_20261202","qsec_us:nsa_nss_advisory_20261202"} and (previous.get("document_verified_at") or (item.get("qsec_related_document") and previous.get("related_document_verified_at"))):
+                    continue
                 if (tracked_key.startswith("qsec_") and item.get("official")
                     and previous.get("status") == "trusted_report_not_issuer_or_legislative_confirmation"):
                     item["qsec_official_upgrade"] = True
@@ -4620,6 +5156,11 @@ def main() -> int:
                 })
                 item["category"] = forced_official_page_category(name)
                 item["entity"] = forced_official_page_entity(name)
+                item["delivery_key"]="page:"+name+":"+str(snap.get("digest") or "")
+                if is_blocked(event_record(item),held_delivery):
+                    held_count+=1
+                    official_pages[name]=previous
+                    continue
                 new_items.append(item)
                 print(f"ai_policy_official_change_confirmed={name}")
             elif (
@@ -4645,7 +5186,7 @@ def main() -> int:
             previous_telemetry.get("name") != telemetry.get("name")
             or previous_telemetry.get("digest") != telemetry.get("digest")
         ):
-            new_items.append(normalize({
+            telemetry_item=normalize({
                 "kind":"official",
                 "query":"OpenShell official telemetry",
                 "title":f"NVIDIA OpenShell 실사용 텔레메트리 {telemetry['name']}: {telemetry['title']}",
@@ -4653,7 +5194,13 @@ def main() -> int:
                 "source":"NVIDIA",
                 "url":telemetry["url"],
                 "published_at":now.isoformat(),
-            }))
+            })
+            telemetry_item["delivery_key"]="telemetry:"+str(telemetry.get("name"))+":"+str(telemetry.get("digest"))
+            if is_blocked(event_record(telemetry_item),held_delivery):
+                held_count+=1
+                telemetry=previous_telemetry
+            else:
+                new_items.append(telemetry_item)
         openshell_telemetry = {
             "name": telemetry.get("name"),
             "digest": telemetry.get("digest"),
@@ -4669,7 +5216,20 @@ def main() -> int:
     if baseline:
         new_items = []
 
+    held_fps=set()
+    allowed=[]
+    for item in new_items:
+        if is_blocked(event_record(item,tracked_policy_event_key(item)),held_delivery):
+            held_count+=1
+            held_fps.add(item["fingerprint"])
+            stage=trail_of_bits_mna_stage(item)
+            if stage and stage not in (state.get("trail_of_bits_mna_seen") or {}):
+                trail_mna_seen.pop(stage,None)
+        else:
+            allowed.append(item)
+    new_items=allowed
     events, deferred_fingerprints, deferred_event_count = select_policy_alert_events(new_items)
+    write_manifest([event_record(item,tracked_policy_event_key(item)) for cluster in events for item in cluster])
     # Only a selected event becomes an acknowledged milestone. Deferred
     # milestones are retried on the next run, without losing state.
     for cluster in events:
@@ -4686,7 +5246,7 @@ def main() -> int:
                 })
     first_seen = now.isoformat()
     for item in current:
-        if item["fingerprint"] in deferred_fingerprints:
+        if item["fingerprint"] in deferred_fingerprints or item["fingerprint"] in held_fps:
             continue
         seen.setdefault(item["fingerprint"], {
             "title":item["title"], "source":item["source"], "url":item["url"],
@@ -4704,8 +5264,8 @@ def main() -> int:
         "official_snapshot_schema_version": OFFICIAL_SNAPSHOT_SCHEMA_VERSION,
         "openshell_telemetry": openshell_telemetry,
         "nvd_cve_monthly": nvd_monthly,
-        "quantum_security_timeline": qsec_timeline(now, tracked_stages, qsec_feed_success != len(QSEC_KISA_FEEDS) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
-        "quantum_cryptanalysis_watch": qsec_ext_checkpoint(now, tracked_stages, qsec_research_health, any(v=="source_access_limited" for v in qsec_research_health.values()) or any("양자 암호분석" in e for e in errors) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
+        "quantum_security_timeline": qsec_timeline(now, tracked_stages, qsec_feed_success != len(QSEC_KISA_FEEDS) or any("양자보안 KISA RSS" in e for e in errors) or any(q in QSEC_QUERIES for q in google_news_failed_queries)),
+        "quantum_cryptanalysis_watch": qsec_ext_checkpoint(now, tracked_stages, qsec_research_health, any(v=="source_access_limited" for v in qsec_research_health.values()) or any("양자 암호분석" in e for e in errors) or any(q in QSEC_QUERIES for q in google_news_failed_queries),response_health=qsec_dec_health),
         "last_collection": {
             "nvd_monthly_status":nvd_monthly.get("status"),
             "nvd_closed_months_observed":sorted(nvd_monthly.get("months",{})),
@@ -4714,11 +5274,14 @@ def main() -> int:
             "quantum_kisa_items":len(qsec_direct),
             "quantum_research_direct_status":qsec_research_health,
             "quantum_research_direct_items":len(qsec_research_direct),
+            "quantum_dec_response_sources":qsec_dec_health,
+            "quantum_financial_implementation_sources":finance_health,
             "raw_items":len(raw),
             "material_items":len(current),
             "new_articles":len(new_items),
             "new_events":len(events),
             "deferred_events":deferred_event_count,
+            "delivery_held_events":held_count,
             "google_news_queries_requested":len(NEWS_QUERIES),
             "google_news_queries_succeeded":google_news_success_count,
             "google_news_queries_failed":len(google_news_failed_queries),
@@ -4748,6 +5311,7 @@ def main() -> int:
         f"- 자료 조회: Google News {google_news_success_count}/{len(NEWS_QUERIES)}개 검색어 성공",
         f"- 원천자료 완전성: {'조회 누락 있음 — 신규 0건이어도 사건 부재를 확정할 수 없음' if (errors or official_page_skips) else '조회 오류 감지 없음'}",
         f"- 한도 초과 다음 회차 이월 사건: {deferred_event_count}건",
+        f"- 전송 기록 대조로 보류된 항목: {held_count}건 (성공·미확인 기록 분리)",
         f"- 공식문서 접근 누락: {len(official_page_skips)}건",
         f"- 오류: {len(errors)}건",
     ]

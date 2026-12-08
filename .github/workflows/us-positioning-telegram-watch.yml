@@ -68,7 +68,7 @@ jobs:
     outputs:
       due: ${{ steps.check.outputs.due }}
       digest: ${{ steps.check.outputs.digest }}
-    steps:
+    steps: &morning_digest_check
       - name: Check current US positioning daily digest on main
         uses: actions/checkout@v4
         with:
@@ -90,9 +90,11 @@ jobs:
           except Exception as exc:
               raise RuntimeError("US positioning state unreadable, preserve prior sends") from exc
           last=str(state.get("daily_digest_sent_date_kst") or "")
-          due=(dt.time(7,45)<=now.time()<=dt.time(11,45)
+          deadline=now.replace(hour=11, minute=45, second=0, microsecond=0)
+          due=(dt.time(7,45)<=now.time() and now<=deadline
                and last!=now.date().isoformat())
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as handle:
+              handle.write("recover_until="+(deadline.isoformat() if due else "")+"\n")
               handle.write("due="+str(due).lower()+"\n")
               handle.write("digest="+str(due).lower()+"\n")
           print("us_positioning_missed_daily_digest="+str(due).lower()
@@ -100,9 +102,26 @@ jobs:
                 +" checked="+now.isoformat())
           PY
 
+  scheduled_digest_gate:
+    # A delayed existing cron can land inside the morning recovery window.
+    # Only positioning waits for this check. CTA and ETF keep their own gates.
+    if: ${{ github.event_name == 'schedule' && github.event.schedule != '30 7 * * *' && github.event.schedule != '45 7 * * *' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      recover_until: ${{ steps.check.outputs.recover_until }}
+    steps: *morning_digest_check
+
   watch:
-    needs: missed_digest_gate
-    if: ${{ always() && (github.event_name != 'workflow_run' || needs.missed_digest_gate.outputs.due == 'true') && !(github.event_name == 'schedule' && github.event.schedule == '17 5,11 * * 1-5') }}
+    needs: [missed_digest_gate, scheduled_digest_gate]
+    if: >-
+      ${{ !cancelled() && (
+        (needs.scheduled_digest_gate.result == 'success' && needs.scheduled_digest_gate.outputs.recover_until != '') ||
+        (github.event_name == 'workflow_run' && needs.missed_digest_gate.outputs.due == 'true') ||
+        (github.event_name != 'workflow_run' && !(github.event_name == 'schedule' && github.event.schedule == '17 5,11 * * 1-5'))
+        ) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -110,6 +129,8 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.KOSPI_DERIV_TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.KOSPI_DERIV_TELEGRAM_CHAT_ID }}
       ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+      US_POSITIONING_RECOVER_UNTIL: ${{ needs.scheduled_digest_gate.result == 'success' && needs.scheduled_digest_gate.outputs.recover_until || '' }}
+      US_POSITIONING_RECOVERY_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '17 5,11 * * 1-5' && 'true' || 'false' }}
       DAILY_DIGEST: ${{ ((github.event_name == 'schedule' && (github.event.schedule == '30 7 * * *' || github.event.schedule == '45 7 * * *')) || (github.event_name == 'workflow_run' && needs.missed_digest_gate.outputs.digest == 'true')) && 'true' || 'false' }}
       FORCE_SEND: ${{ ((github.event_name == 'workflow_dispatch' && github.event.inputs.force_send == 'true') || (github.event_name == 'schedule' && (github.event.schedule == '30 7 * * *' || github.event.schedule == '45 7 * * *')) || (github.event_name == 'workflow_run' && needs.missed_digest_gate.outputs.digest == 'true')) && 'true' || 'false' }}
 
@@ -175,7 +196,7 @@ jobs:
           exit 1
 
       - name: Watchdog existing Treasury CTA route
-        if: github.event_name == 'schedule' && github.event.schedule != '30 7 * * *' && github.event.schedule != '45 7 * * *'
+        if: github.event_name == 'schedule' && github.event.schedule != '30 7 * * *' && github.event.schedule != '45 7 * * *' && github.event.schedule != '17 5,11 * * 1-5'
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}

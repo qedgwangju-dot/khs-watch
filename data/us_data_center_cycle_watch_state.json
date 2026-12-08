@@ -1,23 +1,23 @@
 {
   "census": {
-    "calculated_mom_pct": 8.61,
-    "calculated_yoy_pct": 90.26,
-    "data_center_saar_musd": 96462,
-    "pdf_sha256": "99bca940783a2a923a4841bc85ae33268da0208ba0eab6bc916dfa94a8404253",
-    "period": "Sep 2026",
-    "period_key": "2026-09",
-    "previous_month_saar_musd": 88815,
-    "release_date": "November 2, 2026",
+    "calculated_mom_pct": 8.003,
+    "calculated_yoy_pct": 93.856,
+    "data_center_saar_musd": 105186,
+    "pdf_sha256": "605db91553e9e6862e36ebbf6937168dcca48bb96fbc35f4f06bfa8f24807ebd",
+    "period": "Oct 2026",
+    "period_key": "2026-10",
+    "previous_month_saar_musd": 97392,
+    "release_date": "December 1, 2026",
     "release_schedule_url": "https://www.census.gov/construction/c30/release.html",
-    "reported_mom_pct": 8.6,
-    "reported_yoy_pct": 90.3,
-    "retrieved_at_utc": "2026-11-20T00:58:13.622584+00:00",
+    "reported_mom_pct": 8.0,
+    "reported_yoy_pct": 93.9,
+    "retrieved_at_utc": "2026-12-01T20:57:54.911689+00:00",
     "source": "U.S. Census Bureau Construction Spending",
     "url": "https://www.census.gov/construction/c30/pdf/privsa.pdf",
-    "year_ago_saar_musd": 50700
+    "year_ago_saar_musd": 54260
   },
   "dodge": {
-    "article_sha256": "989f75da0593e9975524066ed680ca7a203ab41360a19d5ae0f7e6acbae2db18",
+    "article_sha256": "cb945b2d6edebaccccbdad2a7d6b0e9dbcedcedf00cd35b763ed2bd26e6d9f1d",
     "commercial_12m_change_pct": 47.8,
     "commercial_change_pct": null,
     "data_center_mention_count": 1,
@@ -31,7 +31,7 @@
     "nonresidential_change_pct": 47.7,
     "office_dc_change_pct": null,
     "published": "2026-11-19T19:13:31+00:00",
-    "retrieved_at_utc": "2026-11-20T00:58:14.028276+00:00",
+    "retrieved_at_utc": "2026-12-01T20:57:55.374835+00:00",
     "source": "Dodge Construction Network Total Construction Starts",
     "title": "Construction Starts Jump 22 8 In October",
     "total_change_pct": 22.8,
@@ -42,11 +42,11 @@
   },
   "format_version": 6,
   "fx": {
-    "basis_kst": "2026-11-19 일일 기준 · ECB/Frankfurter · 조회 2026-11-20 09:58 KST · 보조 API 2026-11-20 · 차이 0.19% · 일중 기준시각 차이 가능",
+    "basis_kst": "2026-12-01 일일 기준 · ECB/Frankfurter · 조회 2026-12-02 05:57 KST · 보조 API 2026-12-01 · 차이 0.01% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "source_type": "교차검증 일일 기준환율",
-    "usdkrw": 1328.45
+    "usdkrw": 1327.45
   },
-  "updated_at_utc": "2026-11-20T00:58:13.192176+00:00",
+  "updated_at_utc": "2026-12-01T20:57:53.928034+00:00",
   "watch": "US data center construction starts vs spending"
 }

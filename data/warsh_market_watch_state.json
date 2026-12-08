@@ -1,14 +1,14 @@
 {
-  "date": "2026-11-30",
-  "value": 4.74,
-  "prev_date": "2026-11-27",
-  "prev_value": 4.69,
-  "last_alert_date": "2026-11-20",
+  "date": "2026-12-03",
+  "value": 4.86,
+  "prev_date": "2026-12-02",
+  "prev_value": 4.86,
+  "last_alert_date": "2026-12-01",
   "pending_event": null,
   "last_followup_completed": true,
-  "updated_at_utc": "2026-11-30T21:12:20.315489+00:00",
-  "last_followup_event_date": "2026-11-20",
-  "last_followup_date": "2026-11-23",
+  "updated_at_utc": "2026-12-04T01:52:21.357236+00:00",
+  "last_followup_event_date": "2026-12-01",
+  "last_followup_date": "2026-12-02",
   "delivery_records": {
     "initial:2026-11-20": {
       "status": "legacy_sent_no_receipt",
@@ -19,6 +19,19 @@
       "source_run_id": 45264281352,
       "state_commit": "2710a2d25acb731364f9e486782289c7fa6ccf81",
       "note": "Prior run logged followup_done=true; old sender checked ok only, no message_id persisted."
+    },
+    "initial:2026-12-01": {
+      "status": "confirmed",
+      "message_id": 167,
+      "recipient_verified": true,
+      "recorded_at_utc": "2026-12-04T01:52:20.206448+00:00"
+    },
+    "followup:2026-12-01:2026-12-02": {
+      "status": "confirmed",
+      "message_id": 168,
+      "recipient_verified": true,
+      "recorded_at_utc": "2026-12-04T01:52:21.356086+00:00"
     }
-  }
+  },
+  "last_followup_message_id": 168
 }

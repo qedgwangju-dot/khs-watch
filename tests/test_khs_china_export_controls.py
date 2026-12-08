@@ -50,6 +50,14 @@ MINERAL_TEXT = ("중국 수출 통제 후 일본 광학계의 저마늄, 갈륨,
                 "저마늄 기반 광학계 부품 수급은 지금 3~4년까지 대기해야 한다. "
                 "셀렌화아연 기반 부품으로 만드는 국내 업체의 납품은 최대 40개월 걸린다. "
                 + "추가 기사 본문. " * 20)
+ROBOT_COST_TEXT = (
+    "중국 로봇 수출허가제가 시행되면 휴머노이드 로봇 공급망 재편 비용이 커질 수 있다. "
+    "마켓타임스가 인용한 모건스탠리의 테슬라 옵티머스 2세대 추산에서 중국 공급망 부품비는 4만6000달러, "
+    "비중국 공급망은 13만1000달러로 약 2.8배다. 전체 격차 8만5000달러 중 80%인 6만8000달러는 "
+    "액추에이터(중국 2만2000달러, 비중국 5만8000달러)와 정밀 로봇손(중국 1만5000달러, 비중국 4만7000달러)에서 발생한다. "
+    "중국 상무부·해관총서 제63호 공고는 일부 로봇의 수출허가를 요구하며 2026년 12월 29일 시행된다. "
+    "이는 일괄 수출금지가 아니며, 추산 비용은 실제 조달가격이나 테슬라 공시 수치가 아니다."
+)
 
 
 class ChinaRobotNoticeTests(unittest.TestCase):
@@ -282,13 +290,17 @@ class ChinaSupplyImpactTests(unittest.TestCase):
         self.assertFalse(supply.japan_notice_verified(JAPAN_BODY.replace("日本军事用户", "日本所有用户")))
         market_title = supply.CASES[supply.ROBOT_MARKET_EVENT]["headline"]
         mineral_title = supply.CASES[supply.MINERAL_EVENT]["headline"]
+        cost_title = supply.CASES[supply.ROBOT_COST_EVENT]["headline"]
         self.assertTrue(supply.report_verified(supply.ROBOT_MARKET_EVENT, market_title, MARKET_TEXT))
         self.assertTrue(supply.report_verified(supply.MINERAL_EVENT, mineral_title, MINERAL_TEXT))
+        self.assertTrue(supply.report_verified(supply.ROBOT_COST_EVENT, cost_title, ROBOT_COST_TEXT))
         self.assertFalse(supply.report_verified(supply.ROBOT_MARKET_EVENT, market_title, MARKET_TEXT.replace("8.04%", "7.04%")))
         self.assertFalse(supply.report_verified(supply.MINERAL_EVENT, mineral_title, MINERAL_TEXT.replace("40개월", "30개월")))
+        self.assertFalse(supply.report_verified(supply.ROBOT_COST_EVENT, cost_title, ROBOT_COST_TEXT.replace("13만1000달러", "12만1000달러")))
         self.assertFalse(supply.report_verified(supply.MINERAL_EVENT, market_title, MARKET_TEXT))
         self.assertEqual({case["url"] for case in supply.CASES.values()}, {
-            "https://www.yna.co.kr/view/AKR20261201041851009", "https://www.etnews.com/20261201000361"})
+            "https://www.yna.co.kr/view/AKR20261201041851009", "https://www.etnews.com/20261201000361",
+            supply.CASES[supply.ROBOT_COST_EVENT]["url"]})
 
     def _fetch(self, url, **kwargs):
         if url == china.OFFICIAL_URL:
@@ -301,8 +313,14 @@ class ChinaSupplyImpactTests(unittest.TestCase):
 
     def _detail(self, raw, title, source_url=""):
         event = next(e for e, case in supply.CASES.items() if case["url"] == source_url)
-        return {"title": title, "body": MARKET_TEXT if event == supply.ROBOT_MARKET_EVENT else MINERAL_TEXT,
-                "body_verified": True, "title_aligned": True, "published_kst": "2026-12-01T17:31:18+09:00"}
+        bodies = {
+            supply.ROBOT_MARKET_EVENT: MARKET_TEXT,
+            supply.MINERAL_EVENT: MINERAL_TEXT,
+            supply.ROBOT_COST_EVENT: ROBOT_COST_TEXT,
+        }
+        published = "2026-12-04T14:14:29+09:00" if event == supply.ROBOT_COST_EVENT else "2026-12-01T17:31:18+09:00"
+        return {"title": title, "body": bodies[event], "body_verified": True,
+                "title_aligned": True, "published_kst": published}
 
     def test_reports_group_dedupe_and_telegram_guard(self):
         with patch.object(trusted, "fetch_text", side_effect=self._fetch), \
@@ -329,7 +347,9 @@ class ChinaSupplyImpactTests(unittest.TestCase):
             self.assertIn(text, body)
         self.assertTrue(all(len(part) <= 4096 for part in prepare_telegram_messages(title, body)))
         telegram_html = prepare_telegram_html(title, body)
-        for case in supply.CASES.values():
+        included_events = {trusted.semantic_policy_event_key(item) for item in items}
+        for event in included_events:
+            case = supply.CASES[event]
             self.assertIn('<a href="' + case["official"] + '">', telegram_html)
             self.assertIn('<a href="' + case["url"] + '">원문</a>', telegram_html)
         with tempfile.TemporaryDirectory() as temp:
@@ -355,6 +375,35 @@ class ChinaSupplyImpactTests(unittest.TestCase):
                 self.assertFalse(state.exists())
                 finalize.finalize_confirmed_outbound_alert(receipt)
                 self.assertEqual(set(json.loads(state.read_text(encoding="utf-8"))["seen"]), set(seen))
+
+    def test_robot_bom_cost_article_is_collected_once_with_live_fx_format(self):
+        self.now = dt.datetime(2026, 12, 5, 20, 0, tzinfo=ZoneInfo("Asia/Seoul"))
+        with patch.object(trusted, "fetch_text", side_effect=self._fetch), \
+             patch.object(trusted, "extract_article_detail", side_effect=self._detail):
+            items = trusted.collect_rule_items(SUPPLY_RULE, self.now)
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(trusted.semantic_policy_event_key(item), supply.ROBOT_COST_EVENT)
+        self.assertEqual(item["link"], supply.CASES[supply.ROBOT_COST_EVENT]["url"])
+        self.assertEqual(item["published_kst"], "2026-12-04T14:14:29+09:00")
+        alert = {"rule": SUPPLY_RULE, "items": [item],
+                 "fingerprint": trusted.story_event_fingerprint(SUPPLY_RULE, [item])}
+        report = trusted.render_alert_bundle([alert], self.now)
+        title, rendered = format_policy_message(
+            "정책 워치: 중국 휴머노이드 로봇 조달비", report,
+            rates={"USD": {"value": 1318.8, "source": "fixture", "reference_time_kst": "2026-12-04T15:00:00+09:00",
+                            "query_time_kst": self.now.isoformat(timespec="minutes")}},
+            now=self.now,
+        )
+        self.assertEqual(validate_final_policy_message(title, rendered), [])
+        for original in ("46,000달러", "131,000달러", "22,000달러", "58,000달러", "15,000달러", "47,000달러", "68,000달러"):
+            self.assertIn(original + "(약", rendered)
+        for detail in ("액추에이터", "정밀 로봇손", "2.8배", "12월 29일", "포괄적 수출금지는 아닙니다", "모건스탠리"):
+            self.assertIn(detail, rendered)
+        self.assertIn("USD/KRW 1,318.80원", rendered)
+        self.assertIn('<a href="' + supply.CASES[supply.ROBOT_COST_EVENT]["url"] + '">원문</a>',
+                      prepare_telegram_html(title, rendered))
+        self.assertTrue(all(len(message) <= 4096 for message in prepare_telegram_messages(title, rendered)))
 
     def test_missing_body_or_official_does_not_consume_seen(self):
         with patch.object(trusted, "fetch_text", side_effect=self._fetch), \

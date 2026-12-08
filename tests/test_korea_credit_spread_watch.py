@@ -679,6 +679,10 @@ class CreditWatchTests(unittest.TestCase):
         kind,due=c.morning_delivery_plan(rows,state,action,now)
         self.assertEqual((kind,due),("daily",True))
         pending=c.pending_delivery_state(state,action,rows[-1],now,kind,due)
+        policy={"id":"synthetic-policy-id","date":"2026-11-27","title":"채권시장 안정조치",
+                "url":"https://www.fsc.go.kr/no010101/123","verification":"test fixture"}
+        pending=c.attach_policy_pending(pending,[policy],now)
+        self.assertNotIn("policy_reported",state)
         message="<b>국내 신용금리 일일 보고</b>"
         with tempfile.TemporaryDirectory() as directory:
             root=pathlib.Path(directory)
@@ -699,6 +703,8 @@ class CreditWatchTests(unittest.TestCase):
                 reserved=json.loads(c.STATE.read_text())
                 entry=reserved["delivery_attempts"]["2026-11-30"]
                 self.assertEqual(entry["status"],"unconfirmed")
+                self.assertEqual(entry["policy_ids"],["synthetic-policy-id"])
+                self.assertNotIn("policy_reported",reserved)
                 self.assertEqual(reserved["last_delivery_receipt"],state["last_delivery_receipt"])
                 c.reserve_delivery(now)
                 with patch.dict(c.os.environ,{"GITHUB_RUN_ATTEMPT":"2"}):
@@ -727,6 +733,7 @@ class CreditWatchTests(unittest.TestCase):
                     self.assertFalse(c.RESOLUTION.exists())
                     current=json.loads(c.STATE.read_text())
                     self.assertEqual(current["delivery_attempts"]["2026-11-30"]["status"],"unconfirmed")
+                    self.assertNotIn("policy_reported",current)
                     tomorrow=dt.datetime(2026,12,1,7,0,tzinfo=z)
                     self.assertEqual(c.morning_delivery_plan(rows,current,action,tomorrow),(None,False))
                     newer=year_sample(dt.date(2026,11,30))
@@ -743,9 +750,12 @@ class CreditWatchTests(unittest.TestCase):
                         self.assertEqual(current["last_sent_kst_date"],"2026-11-30")
                         self.assertEqual(current["last_delivery_receipt"]["message_id"],510)
                         self.assertTrue(current["last_delivery_receipt"]["chat_match_verified"])
+                        self.assertIn("synthetic-policy-id",current["policy_reported"])
+                        self.assertNotIn("_pending_policy_ids",current)
                         self.assertEqual(c.morning_delivery_plan(rows,current,action,now),(None,False))
                     else:
                         self.assertFalse(c.ACK.exists())
+                        self.assertNotIn("policy_reported",current)
                         self.assertEqual(current["last_delivery_receipt"],state["last_delivery_receipt"])
                         self.assertEqual(c.morning_delivery_plan(rows,current,action,now),("daily",True))
 
@@ -777,6 +787,97 @@ class CreditWatchTests(unittest.TestCase):
         self.assertIn("--apply-resolution",workflow)
         self.assertIn("korea_credit_spread_watch_delivery_resolution.json",workflow)
         self.assertIn("!cancelled()",workflow)
+
+    def test_policy_index_filters_relevant_official_links_and_dates(self):
+        p=c.CreditPolicyHTML()
+        p.feed('''<ul><li><a href="/briefing/pressReleaseView.do?newsId=156791893">｢채권·자금시장 안정프로그램｣ 관련 관계기관 회의 개최 금융위원회는 회의를 개최하였다. 2026-12-02 금융위원회</a></li>
+        <li><a href="/briefing/pressReleaseView.do?newsId=9876">청년미래적금 가입 안내 2026-12-03 금융위원회</a></li>
+        <li><a href="https://bad.example/briefing/pressReleaseView.do?newsId=555">회사채 매입 확대 2026-12-03</a></li></ul>''')
+        entries=c.policy_index(p,c.POLICY_PORTAL)
+        self.assertEqual(len(entries),2)
+        chosen=[e for e in entries if e["candidate"]]
+        self.assertEqual(len(chosen),1)
+        self.assertEqual(chosen[0]["hint"],"2026-12-02")
+        self.assertEqual(chosen[0]["url"],c.POLICY_BACKFILL["url"])
+        self.assertEqual(c.policy_key(chosen[0]["hint"],chosen[0]["title"]),
+                         c.policy_key(c.POLICY_BACKFILL["date"],c.POLICY_BACKFILL["title"]))
+
+    def test_policy_extracts_actual_amounts_and_preserves_decision_vs_preparation(self):
+        p=c.CreditPolicyHTML()
+        p.feed('''<h3>채권·자금시장 안정프로그램 관련 관계기관 회의 개최</h3>
+        <div>2026.12.02 금융위원회</div>
+        <p>금융위원회는 정책 유관기관과 함께 올해(1~11월) 약 20.0조원 규모의 회사채·CP·전자단기사채 등을 매입하였다.</p>
+        <p>특히 3월 이후 채권시장의 변동성이 확대됨에 따라 회사채 등을 총 17.9조원 매입하였다.</p>
+        <p>시장안정프로그램을 2027년에도 연장하여 운영하기로 결정하였다.</p>
+        <p>채권·자금시장 안정프로그램(총 37.6조원) + 부동산PF 관련 지원(67.1조원)</p>
+        <p>시장 상황에 따라 필요한 경우 시장안정프로그램의 규모와 매입 대상을 적기에 확대할 수 있도록 사전에 준비할 것을 당부하였다.</p>
+        <p>국고채와 회사채 시장의 변동성이 확대되면 차환 부담이 커질 수 있으므로 유동성 위험 점검에 유의할 필요가 있다.</p>''')
+        now=dt.datetime(2026,12,3,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        entry={"title":c.POLICY_BACKFILL["title"],"url":c.POLICY_BACKFILL["url"],"hint":"2026-12-02"}
+        event=c.policy_detail(entry,now,p)
+        facts=" ".join(event["facts"])
+        for amount in ("20.0조원","17.9조원","37.6조원","67.1조원"):
+            self.assertIn(amount,facts)
+        self.assertIn("결정하였다",facts)
+        self.assertIn("당부하였다",facts)
+        self.assertEqual(event["verification"],"공식 보도자료 본문 직접 조회")
+        with self.assertRaisesRegex(ValueError,"공표일 불일치"):
+            c.policy_detail(dict(entry,hint="2026-12-03"),now,p)
+
+    def test_policy_failure_does_not_claim_no_news_and_recovers_known_event(self):
+        now=dt.datetime(2026,12,3,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        ident=c.policy_key(c.POLICY_BACKFILL["date"],c.POLICY_BACKFILL["title"])
+        with patch.object(c,"policy_scan_index",return_value=([],["listing_failed"])),patch.object(c,"policy_detail",side_effect=TimeoutError):
+            events,status,count=c.policy_events(now,{})
+            self.assertEqual((status,count),("partial_or_failed",1))
+            self.assertEqual(events[0]["id"],ident)
+            self.assertIn("복구 스냅샷",events[0]["verification"])
+            events,status,count=c.policy_events(now,{"policy_reported":{ident:{"date":"2026-12-02"}}})
+            self.assertEqual((events,status,count),([],"partial_or_failed",0))
+            events,status,count=c.policy_events(now,{"delivery_attempts":{
+               "2026-12-03":{"status":"unconfirmed","policy_ids":[ident]}}})
+            self.assertEqual((events,count),([],0))
+
+    def test_policy_new_event_dedupes_official_mirror_and_preserves_separate_new_event(self):
+        now=dt.datetime(2026,12,4,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        title="부동산 PF 상황 점검회의 개최"
+        ident=c.policy_key("2026-12-03",title)
+        back_id=c.policy_key(c.POLICY_BACKFILL["date"],c.POLICY_BACKFILL["title"])
+        a={"url":"https://www.fsc.go.kr/no010101/100","title":title,"hint":"2026-12-03","candidate":True}
+        b=dict(a,url="https://www.korea.kr/briefing/pressReleaseView.do?newsId=100")
+        def scan(kind,now):return ([a] if kind=="fsc" else [b],[])
+        def detail(e,now):return {"id":ident,"date":"2026-12-03","title":title,"url":e["url"],
+                                  "facts":["부동산 PF 지원 한도를 확대하기로 결정하였다."],
+                                  "verification":"공식 보도자료 본문 직접 조회","context":"별도 판단"}
+        state={"policy_reported":{back_id:{}}}
+        with patch.object(c,"policy_scan_index",side_effect=scan),patch.object(c,"policy_detail",side_effect=detail):
+            events,status,count=c.policy_events(now,state)
+            self.assertEqual((status,count),("new_policy",1))
+            self.assertEqual(events[0]["id"],ident)
+            state["policy_reported"][ident]={}
+            self.assertEqual(c.policy_events(now,state),([],"no_new_matching_policy",0))
+
+    def test_policy_append_chart_keeps_original_and_caption_budget(self):
+        from PIL import Image
+        now=dt.datetime(2026,12,4,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        rows=year_sample(dt.date(2026,12,3))
+        act=c.decide(rows,{"notified_rank":2})
+        event=dict(c.POLICY_BACKFILL,id=c.policy_key(c.POLICY_BACKFILL["date"],c.POLICY_BACKFILL["title"]))
+        with tempfile.TemporaryDirectory() as directory:
+            path=pathlib.Path(directory)/"chart.png"
+            c.render_chart(rows,act,now,path)
+            with Image.open(path) as im:orig=im.copy()
+            c.append_policy_chart(path,[event],"new_policy",1)
+            with Image.open(path) as im:
+                self.assertEqual(im.width,orig.width)
+                self.assertGreater(im.height,orig.height)
+                self.assertEqual(im.crop((0,0,orig.width,orig.height)).tobytes(),orig.tobytes())
+                self.assertLess(im.width+im.height,10000)
+            cap=c.photo_caption(rows,act,now,daily=True)
+            amended=c.add_policy_caption(cap,[event],"new_policy",1)
+            self.assertTrue(amended.startswith(cap))
+            self.assertIn("신규 신용시장 정책",amended)
+            self.assertLessEqual(len(c.telegram_plaintext(amended)),1024)
 
     def test_utc_cron_mapping_and_health_persistence_declared(self):
         path=pathlib.Path(__file__).parents[1]/".github/workflows/korea-credit-spread-telegram-watch.yml"

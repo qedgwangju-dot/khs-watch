@@ -299,6 +299,8 @@ def is_fcc_resilient_networks_policy(item: dict) -> bool:
 
 
 def direct_sectors(item: dict) -> list[str]:
+    if item.get("document_type") == "Business Advisory" and item.get("body_verified"):
+        return item.get("sectors") or ["해외사업·공급망"]
     if item.get("policy_event_key") == "us-section232-robotics-machinery-proclamation-2026-10-28":
         return ["로봇/산업기계", "산업자동화/공작기계", "감속기/액추에이터"]
     if is_personnel(item):

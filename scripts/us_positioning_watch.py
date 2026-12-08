@@ -11,6 +11,7 @@ import pandas as pd
 from us_positioning_calendar import (
     completed_us_session_candidates,
     latest_completed_us_session,
+    scheduled_recovery_due,
 )
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -123,6 +124,21 @@ def load_state():
     except Exception:
         return {"seen": {}, "values": {}}
 
+
+recovery_deadline = os.getenv("US_POSITIONING_RECOVER_UNTIL")
+recovery_only = os.getenv("US_POSITIONING_RECOVERY_ONLY") == "true"
+if recovery_deadline or recovery_only:
+    recovery_now = datetime.now(ZoneInfo("Asia/Seoul"))
+    if recovery_deadline and scheduled_recovery_due(
+        json.loads(STATE.read_text(encoding="utf-8")),
+        recovery_now, datetime.fromisoformat(recovery_deadline),
+    ):
+        DAILY_DIGEST = True
+        DAILY_DIGEST_DATE_KST = recovery_now.date()
+    elif recovery_only:
+        STATUS.write_text("# US Positioning Watch\n\n- scheduled_recovery_due: false\n", encoding="utf-8")
+        print("us_positioning_alert_ready=false scheduled_recovery_due=false")
+        raise SystemExit(0)
 
 if DAILY_DIGEST and not daily_digest_due(load_state(), DAILY_DIGEST_DATE_KST):
     STATUS.write_text(

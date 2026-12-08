@@ -22,13 +22,18 @@ DATA.mkdir(exist_ok=True)
 ALERT = OUT / "us_fund_flow_alert.html"
 STATUS = OUT / "us_fund_flow_status.md"
 PENDING = OUT / "us_fund_flow_pending_state.json"
+CHART_DATA = OUT / "us_fund_flow_chart_data.json"
 STATE = DATA / "us_fund_flow_state.json"
 
-for p in (ALERT, STATUS, PENDING):
+for p in (ALERT, STATUS, PENDING, CHART_DATA):
     try:
         p.unlink()
     except FileNotFoundError:
         pass
+
+# Per-execution observations only.  Chart metadata must not affect semantic
+# fingerprints, delivery state, or another monitor's source data.
+CHART_OBSERVATIONS = {}
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/152 Safari/537.36"
 S = requests.Session()
@@ -987,19 +992,34 @@ def _ici_balance_change_horizon(observations, end_date, current_bn, months_back,
 
 
 def _ici_period_from_prose(text):
+    # ICI can shorten the reporting week around a market holiday.  The explicit
+    # six-day formulation remains an official period, not a missing release.
     m = re.search(
-        r"week ended(?: Wednesday,?)?\s+([A-Za-z]+\s+\d{1,2})(?:,\s+(20\d{2}))?",
+        r"(?:week|six-day\s+period)\s+ended\s+"
+        r"(?:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?"
+        r"(January|February|March|April|May|June|July|August|September|October|November|December)"
+        r"\s+(\d{1,2})(?:,\s*(20\d{2}))?",
         text, re.I
     )
     if not m:
         raise RuntimeError("ICI report reference-week prose date missing")
     pub = _ici_published_date(text)
-    year = int(m.group(2)) if m.group(2) else (
-        datetime.strptime(pub, "%B %d, %Y").year if pub else None
-    )
+    if not pub:
+        raise RuntimeError("ICI report publication date missing")
+    pub_date = datetime.strptime(pub, "%B %d, %Y").date() if pub else None
+    year = int(m.group(4)) if m.group(4) else (pub_date.year if pub_date else None)
     if year is None:
         raise RuntimeError("ICI cannot determine reference-week year")
-    return datetime.strptime(f"{m.group(1)}, {year}", "%B %d, %Y").date()
+    ref = datetime.strptime(f"{m.group(2)} {m.group(3)}, {year}", "%B %d, %Y").date()
+    # A yearless late-December reference in an early-January release belongs
+    # to the previous year.  A future explicit date is never accepted.
+    if pub_date and ref > pub_date and not m.group(4):
+        ref = ref.replace(year=year - 1)
+    if pub_date and ref > pub_date:
+        raise RuntimeError("ICI reference date is after the publication date")
+    if m.group(1) and ref.strftime("%A").lower() != m.group(1).lower():
+        raise RuntimeError("ICI reference date conflicts with the stated weekday")
+    return ref
 
 def _ici_published_date(text):
     m = re.search(
@@ -1049,6 +1069,10 @@ def parse_ici_combined():
         "quality_checks": ["date_header_matches_prose", "equity_identity", "categories_total", "prose_total"],
     }
     payload["fingerprint"] = semantic_fingerprint(payload)
+    globals().get("CHART_OBSERVATIONS", {})["combined"] = [
+        {"date": item["date"].isoformat(), "value_bn": item["value"]}
+        for item in sorted(weekly, key=lambda item: item["date"])[-8:]
+    ]
     return payload
 
 
@@ -1123,6 +1147,10 @@ def parse_ici_mmf():
         + (["history_xls_crosschecked"] if horizon_url and not horizon_error else []),
     }
     payload["fingerprint"] = semantic_fingerprint(payload)
+    globals().get("CHART_OBSERVATIONS", {})["mmf"] = [
+        {"date": item["date"].isoformat(), "value_bn": item["value"]}
+        for item in sorted(asset_observations, key=lambda item: item["date"])[-8:]
+    ]
     return payload
 
 def parse_finra():
@@ -1208,6 +1236,10 @@ def parse_finra():
         "metrics": metrics,
     }
     payload["fingerprint"] = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+    globals().get("CHART_OBSERVATIONS", {})["margin"] = [
+        {"date": month_key(row[0]).strftime("%Y-%m-%d"), "value_bn": row[1] / 1000.0}
+        for row in reversed(rows[:8]) if month_key(row[0]) != datetime.min
+    ]
     return payload
 
 
@@ -2792,6 +2824,35 @@ status_lines.append(
 if fx:
     status_lines.append(f"- USD/KRW: {fx['usdkrw']} ({fx['date']})")
 STATUS.write_text("\n".join(status_lines) + "\n", encoding="utf-8")
+
+# This is a fresh, bounded input to the image renderer, not a saved baseline.
+# Include only sources that survived this execution's parsing and staleness
+# gates.  A failed source is absent instead of silently reusing old numbers.
+try:
+    chart_sources = {}
+    for item in results:
+        if item.get("kind") not in ("combined", "mmf", "margin"):
+            continue
+        chart_sources[item["kind"]] = {
+            "source": item.get("source"), "period": item.get("period"),
+            "url": item.get("url"), "fingerprint": item.get("fingerprint"),
+            "quality_checks": item.get("quality_checks", []),
+            "observations": CHART_OBSERVATIONS.get(item["kind"], []),
+            "horizons": (item.get("metrics") or {}).get({
+                "combined": "domestic_flow_horizons", "mmf": "asset_balance_horizons",
+                "margin": "margin_debt_horizons",
+            }[item["kind"]], {}),
+        }
+    CHART_DATA.write_text(json.dumps({
+        "schema": "us-fund-flow-chart-v1",
+        "run_id": os.getenv("GITHUB_RUN_ID"),
+        "checked_at_kst": datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
+        "status_sha256": hashlib.sha256(STATUS.read_bytes()).hexdigest(),
+        "fx": fx, "sources": chart_sources,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+except Exception as exc:
+    CHART_DATA.unlink(missing_ok=True)
+    print(f"::warning::US fund-flow chart input unavailable: {type(exc).__name__}")
 
 force = (os.getenv("FORCE_SEND") or "").lower() in ("1", "true", "yes")
 should_alert = bool(updates or force or drawdown_transition or hartnett_init

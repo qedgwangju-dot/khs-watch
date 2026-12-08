@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-01T21:18:41+09:00",
+  "updated_at_kst": "2026-12-04T15:20:11+09:00",
   "seen_ids": [
     "00315ac822df3f19f0f17bfd",
     "00c1b5afae079534fa6aa588",
@@ -16,6 +16,7 @@
     "0c42e2f597e2ec5581cf3b0b",
     "0f01ab5d1bacfe98d7a71036",
     "0f4c93418ab0cb5f77ee5aff",
+    "10cfec3529a1675126e88552",
     "11a202510cd997dfa3504821",
     "11b0887a69d7d15b6128314d",
     "1202365a1778261a06c785b3",
@@ -49,6 +50,7 @@
     "24d5e9fe4897a82c667cba2f",
     "24d724784a608cfa35b56f7d",
     "2555418c309d3f4ceffeab31",
+    "25a97fc9d51585ad4a5f0ea8",
     "26c54e01df4302a688940e35",
     "27f85e070f62c260de7cb002",
     "2b939f56287ecd7e580d3744",
@@ -100,6 +102,7 @@
     "4a94d2be7668e2271bd7f262",
     "4b73bb88fb40e3828bb21a66",
     "4b8c3d29872054d9955cd52b",
+    "4bac553246b3df424fff8b4d",
     "4d2782305d25b8d0cb92de3e",
     "4d6b3e75273924248c11b1c1",
     "4fd59213aa7de1f7635a0801",
@@ -178,6 +181,7 @@
     "86e3b5a2a1b5f5a0a64b608e",
     "879690aaf1650f4535c5fa3b",
     "88c6957e8a6bcaab7114728d",
+    "8991692d3ee22783255d6644",
     "89dfc6e2a5f58fd54f926dca",
     "8b03bf0c1539a92a22ddaa78",
     "8c127791268ed6abbf85acc7",
@@ -200,6 +204,7 @@
     "9549013b15373f757186b208",
     "959562dc71d2a106144c7eab",
     "95f0f6854382c8b80c8250c6",
+    "96139856abd34686f1a3b3d0",
     "96aeca25517239df73a1fe98",
     "96f7aef53ccb6f80d4d2f688",
     "97bb178414b17c523cbc27a2",
@@ -237,6 +242,7 @@
     "affd84ba088b1e1688eb70e1",
     "b0fd27dec7fdc24d21e494cd",
     "b1d1a3c284edc55f3bcb3316",
+    "b289324817674608cb547fb1",
     "b2ce67f50c4396a824d19973",
     "b4862a8df904bf88d04f0bd6",
     "b49790d20c594fb986ea634b",
@@ -244,6 +250,7 @@
     "b7a9ea191f0d39046caeeb6d",
     "b7adf7dac16b7668f6d88af9",
     "b817f0d267c45c2bec3c78b1",
+    "b91a73cf6d20898da3ac69fe",
     "bacc72fbc89dc5689bb2103c",
     "bb3a941f15a9af91d4135098",
     "bc36972bfd79436e7ad41fd1",
@@ -255,6 +262,7 @@
     "c1b542c6c9cf3b1e5f5eec1a",
     "c1d173fd17a8a8cd17f5cd5b",
     "c1ede00bdbacc4e73f3e3732",
+    "c221367c823b224afbe2ba07",
     "c2eae768c40d3cea01998d98",
     "c3d140a064e98999aa4ea37b",
     "c3d7aa1acc283ee1f9372296",
@@ -304,6 +312,7 @@
     "e05c1927e16110a949b8b797",
     "e1cf986a1ad553979c710286",
     "e21989f35cb34017ddf8375a",
+    "e3083ef451204ccd0eaec9f0",
     "e30d4033d138dafdbc11c607",
     "e44aed066c594b811835e985",
     "e898e45f31649d9b7b036987",
@@ -318,9 +327,11 @@
     "ebbc47ae02d421138ae03282",
     "ec0854ae5cc1e577d7a21818",
     "ec226757a3cf27b4b4c9b9e5",
+    "ec6c1af3c2b7212a68ab3c10",
     "edc776bf990bf1994af4e79a",
     "ee416c90729cbdb83e8db5f8",
     "ee8f3f503800495cae563507",
+    "eea091d2fca85cea5ee01317",
     "eed867761a24cbad33b1c104",
     "efcad40ded64b5b77efa89d5",
     "f07ec9c4d4039ee24a7a82d9",
@@ -376,8 +387,8 @@
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
-    "rate": 1330.89,
-    "date": "2026-11-30 일일 기준 · ECB/Frankfurter · 조회 2026-12-01 21:18 KST · 보조 API 2026-12-01 · 차이 0.25% · 일중 기준시각 차이 가능",
+    "rate": 1321.5,
+    "date": "2026-12-03 일일 기준 · ECB/Frankfurter · 조회 2026-12-04 15:20 KST · 보조 API 2026-12-04 · 차이 0.14% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
@@ -513,8 +524,8 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-01T21:18:57+09:00",
-    "candidate_count": 7,
+    "last_checked_at_kst": "2026-12-04T15:20:28+09:00",
+    "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
       "rss_failure_count": 0,
@@ -523,8 +534,8 @@
       "weekly_011_publisher": {
         "status": "verified_public_summary",
         "url": "https://insights.trendforce.com/p/weekly-radar-011",
-        "checked_at_kst": "2026-12-01T21:18:57+09:00",
-        "last_verified_at_kst": "2026-12-01T21:18:57+09:00"
+        "checked_at_kst": "2026-12-04T15:20:28+09:00",
+        "last_verified_at_kst": "2026-12-04T15:20:28+09:00"
       }
     },
     "latest_weekly_issue": {
@@ -650,7 +661,7 @@
         }
       },
       "followup_health": {
-        "checked_date": "2026-12-01",
+        "checked_date": "2026-12-04",
         "feed_success": 2,
         "feed_failure": 0,
         "article_failure": 0,
@@ -711,7 +722,7 @@
         }
       },
       "followup_health": {
-        "checked_date": "2026-12-01",
+        "checked_date": "2026-12-04",
         "feed_success": 2,
         "feed_failure": 0,
         "article_failure": 0,
@@ -754,7 +765,7 @@
         "fcbga|2026-11-25|japanese-parts|immediate-to-6-months": "https://www.etnews.com/20261125000352"
       },
       "followup_health": {
-        "checked_date": "2026-12-01",
+        "checked_date": "2026-12-04",
         "feed_success": 2,
         "feed_failure": 0,
         "candidate_count": 0,
@@ -863,7 +874,7 @@
       },
       "source_health": {
         "status": "checked",
-        "checked_date": "2026-12-01",
+        "checked_date": "2026-12-04",
         "events_found": 4,
         "missing_baseline_events": [],
         "conflicts": 0,
@@ -914,38 +925,31 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-01T21:18:57+09:00",
+        "last_checked_at_kst": "2026-12-04T15:20:28+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-01T21:19:45+09:00",
+    "checked_at_kst": "2026-12-04T15:21:56+09:00",
     "status": "no_message_due"
   },
-  "last_successful_delivery_kst": "2026-12-01T06:39:34+09:00",
+  "last_successful_delivery_kst": "2026-12-04T10:53:09+09:00",
   "telegram_message_ids": [
-    593,
-    594
+    622
   ],
-  "telegram_message_id": 594,
+  "telegram_message_id": 622,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      593,
-      594
+      622
     ],
-    "confirmed_at_kst": "2026-12-01T06:39:34+09:00",
-    "payload_hash": "501711a3a09173b9275c426215e98c31984a1bd98c21f0535ae04cb8147c7531",
-    "all_message_chat_ids_verified": true,
-    "leadtime_photo_message_ids": [
-      593,
-      594
-    ],
-    "leadtime_photo_pages": 2
+    "confirmed_at_kst": "2026-12-04T10:53:09+09:00",
+    "payload_hash": "659d7463567ed7e1f99633492c94d51fb5854d3e3cffa7b017e07e998652c86d",
+    "all_message_chat_ids_verified": true
   },
   "agentic_cpu_demand": {
     "as_of": "2026-08-12",
@@ -996,8 +1000,8 @@
       "https://ir.amd.com/news-events/press-releases/detail/1294/aai-2026-amd-delivers-full-stack-compute-for-the-agentic-ai-era",
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
-    "last_validation_cutoff": "2026-12-01",
-    "last_checked_at_kst": "2026-12-01T21:19:32+09:00",
+    "last_validation_cutoff": "2026-12-04",
+    "last_checked_at_kst": "2026-12-04T15:21:24+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1056,7 +1060,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-01T21:19:32+09:00",
+        "checked_at_kst": "2026-12-04T15:21:24+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1065,7 +1069,7 @@
         "rss_coverage_unavailable": false
       },
       "primary_source_audit": {
-        "checked_at_kst": "2026-12-01T16:14:43+09:00",
+        "checked_at_kst": "2026-12-04T15:21:24+09:00",
         "sources": {
           "bnpp_public": {
             "status": "retrieval_unavailable",
@@ -1133,8 +1137,8 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10461",
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
-    "last_checked_cutoff": "2026-12-01",
-    "last_checked_at_kst": "2026-12-01T21:19:37+09:00",
+    "last_checked_cutoff": "2026-12-04",
+    "last_checked_at_kst": "2026-12-04T15:21:49+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1178,7 +1182,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-01T21:19:39+09:00",
+    "last_checked_at_kst": "2026-12-04T15:21:50+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1302,7 +1306,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-01T21:19:39+09:00",
+      "checked_at_kst": "2026-12-04T15:21:50+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1742,7 +1746,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-01T21:19:30+09:00",
+    "checked_at_kst": "2026-12-04T15:21:20+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -1765,10 +1769,12 @@
       "20261121_samsung_memory_2029_booking_2031_lta_report",
       "20261122_citi_dram_nand_2027_asp_revision_repost",
       "20261123_fnnews_samsung_skhynix_supplier_direct_ma_possible",
-      "20261123_sedaily_samsung_xian_x2_v9_10k_to_over50k"
+      "20261123_sedaily_samsung_xian_x2_v9_10k_to_over50k",
+      "20261201_nvidia_spacex_kyber_galaxy_72gpu_36cpu",
+      "20261202_kyber_galaxy_reported_socamm16_ssd4_per_board"
     ],
     "last_new_fact_keys": [],
-    "unconfirmed_source_count": 1,
+    "unconfirmed_source_count": 2,
     "unconfirmed_sources": [
       {
         "key": "20261126_isscc2027_huawei_custom_hbm_4096dq",
@@ -1787,8 +1793,56 @@
         "key": "20261126_isscc2027_huawei_custom_hbm_4096dq",
         "lane": "공식 발표 프로그램 및 접근 실패 시 프로그램 인용 보도",
         "status": "required_independent_evidence_missing"
+      },
+      {
+        "key": "20261203_starmind_memory_demand_conditional_scenario",
+        "lane": "12/3 기사 전체 수요 추정",
+        "origin": "조선일보 한국어",
+        "status": "required_article_facts_not_verified"
+      },
+      {
+        "key": "20261203_starmind_memory_demand_conditional_scenario",
+        "lane": "12/3 기사 전체 수요 추정",
+        "origin": "조선일보 동일 영어판",
+        "status": "required_article_facts_not_verified"
+      },
+      {
+        "key": "20261203_starmind_memory_demand_conditional_scenario",
+        "lane": "12/3 기사 전체 수요 추정",
+        "origin": "조선일보 12/4 후속 지면 기사",
+        "status": "required_article_facts_not_verified"
+      },
+      {
+        "key": "20261203_starmind_memory_demand_conditional_scenario",
+        "lane": "12/3 기사 전체 수요 추정",
+        "status": "required_independent_evidence_missing"
       }
     ],
-    "evidence_rule": "verified_publisher_body_reported_only_not_contract_or_company_yield"
+    "evidence_rule": "verified_publisher_body_reported_only_not_contract_or_company_yield",
+    "hbm_price_volume": {
+      "observations": {},
+      "last_audit": {
+        "checked_at_kst": "2026-12-04T15:21:20+09:00",
+        "feed_ok": 2,
+        "feed_errors": 0,
+        "body_errors": 8,
+        "held_candidates": 0,
+        "verified_keys": [],
+        "candidates": 12,
+        "bodies_checked": 8,
+        "status": "partial"
+      }
+    },
+    "starmind_memory_followup": {
+      "checked_at_kst": "2026-12-04T15:21:20+09:00",
+      "feed_ok": 4,
+      "feed_errors": 0,
+      "body_errors": 2,
+      "held_candidates": 0,
+      "verified_keys": [],
+      "unique_candidates": 2,
+      "attempted_bodies": 2,
+      "status": "partial"
+    }
   }
 }

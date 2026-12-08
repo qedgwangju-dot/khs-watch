@@ -139,35 +139,59 @@ def latest_two(rows: list[Obs]) -> tuple[Obs | None, Obs | None]:
     return rows[-1], rows[-2] if len(rows) >= 2 else None
 
 
+def parse_france_tec10(document: str, source: str, today: dt.date) -> list[Obs]:
+    plain = strip_html(document)
+    daily = re.split(r"Indices Hebdomadaires|Weekly", plain, maxsplit=1, flags=re.I)[0]
+    dates = []
+    for value in re.findall(r"\b(\d{2}/\d{2}/\d{4})\b", daily):
+        if value not in dates:
+            dates.append(value)
+    # Allow the final number immediately before the next HTML cell/end of row.
+    m = re.search(r"\bTEC10\b\s+((?:-?[0-9]+[,.][0-9]+(?:\s+|$)){1,10})", daily)
+    if not m:
+        return []
+    vals = [float(v.replace(",", ".")) for v in re.findall(r"-?[0-9]+[,.][0-9]+", m.group(1))]
+    if not vals or len(dates) < len(vals):
+        return []
+    rows = []
+    for ds, value in zip(dates[-len(vals):], vals):
+        day = dt.datetime.strptime(ds, "%d/%m/%Y").date()
+        if day <= today and -10 < value < 40:
+            rows.append(Obs("fr10", "프랑스 10년", day.isoformat(), value, source))
+    return sorted(rows, key=lambda x:x.date)
+
+
 def fetch_france(now: dt.datetime) -> list[Obs]:
-    errors = []
+    from scripts.khs_source_fetch import fetch_text
+    errors, best = [], []
+    today = now.astimezone(PARIS).date()
     for lag in range(0, 10):
-        day = (now.astimezone(PARIS).date() - dt.timedelta(days=lag)).isoformat()
-        for tmpl in (FR_BASE_EN, FR_BASE_FR):
+        day = (today - dt.timedelta(days=lag)).isoformat()
+        for tmpl in (FR_BASE_FR, FR_BASE_EN):
             url = tmpl.format(date=day)
             try:
-                plain = strip_html(fetch(url))
-                daily = re.split(r"Indices Hebdomadaires|Weekly", plain, maxsplit=1, flags=re.I)[0]
-                dates = []
-                for x in re.findall(r"\b(\d{2}/\d{2}/\d{4})\b", daily):
-                    if x not in dates:
-                        dates.append(x)
-                m = re.search(r"\bTEC10\b\s+((?:[0-9]+[,.][0-9]+\s+){1,10})", daily)
-                if not m:
-                    continue
-                vals = [float(x.replace(",", ".")) for x in re.findall(r"[0-9]+[,.][0-9]+", m.group(1))]
-                if not vals or not dates:
-                    continue
-                n = min(len(dates), len(vals))
-                rows = []
-                for ds, v in zip(dates[-n:], vals[-n:]):
-                    d = dt.datetime.strptime(ds, "%d/%m/%Y").date().isoformat()
-                    rows.append(Obs("fr10", "프랑스 10년", d, v, url))
-                if rows:
-                    return rows
+                # Direct first; use only the existing read-only public-source
+                # recovery path if direct retrieval or parsing fails.
+                try:
+                    rows = parse_france_tec10(fetch(url, tries=1, timeout=10), url, today)
+                except Exception:
+                    rows = []
+                if not rows and lag < 3:
+                    raw, error = fetch_text(url, UA, timeout=10, attempts=1, accept="text/html")
+                    if raw and error is None:
+                        rows = parse_france_tec10(raw, url, today)
+                    elif error:
+                        errors.append(f"{url}: public-source recovery failed")
+                if rows and (not best or rows[-1].date > best[-1].date):
+                    best = rows
+                if best and best[-1].date >= day:
+                    return best
             except Exception as exc:
                 errors.append(f"{url}: {type(exc).__name__}")
+        if best:
+            return best
     raise RuntimeError("Banque de France TEC10 parse failed; " + " | ".join(errors[-3:]))
+
 
 
 def uk_url(now: dt.datetime) -> str:
@@ -815,6 +839,8 @@ def main() -> int:
         "last_change_basis": change_basis,
         "stale": stale,
         "last_photo_delivery": state.get("last_photo_delivery"),
+        "monthly_chart_cache": state.get("monthly_chart_cache"),
+        "monthly_chart_status": state.get("monthly_chart_status"),
     }
     PENDING.write_text(json.dumps(next_state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

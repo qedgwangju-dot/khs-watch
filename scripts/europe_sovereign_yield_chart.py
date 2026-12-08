@@ -37,6 +37,10 @@ HANGUL_GLYPHS = frozenset(range(0xAC00, 0xD7A4))
 NANUM_DIR = pathlib.Path("/usr/share/fonts/truetype/nanum")
 DAILY_CHART_DAYS = 183
 MONTHLY_CHART_MONTHS = 24
+MONTHLY_CACHE_MONTHS = 36
+MONTHLY_SEED = base.DATA / "europe_sovereign_yield_monthly_seed.json"
+OECD_API = "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_FINMARK,4.0/FRA+DEU+ITA+GBR.M.IRLT.PA....."
+OECD_COUNTRY = {"FRA": "fr_mkt", "DEU": "de_mkt", "ITA": "it10", "GBR": "uk_mkt"}
 OECD_MONTHLY_SERIES = {"uk_mkt": "IRLTLT01GBM156N", "fr_mkt": "IRLTLT01FRM156N",
                        "it10": "IRLTLT01ITM156N", "de_mkt": "IRLTLT01DEM156N"}
 
@@ -82,7 +86,7 @@ def market_rows(state, key, *, days=DAILY_CHART_DAYS):
 
 
 def same_date_spread(left, right):
-    """Only shared dates, both from Trading Economics market series."""
+    """Only shared periods of comparable series; never mix daily and monthly data."""
     r = dict(right)
     return [(day, round((v-r[day])*100, 6)) for day, v in left if day in r]
 
@@ -124,14 +128,14 @@ def previous_month(day):
     return day.replace(day=1) - dt.timedelta(days=1)
 
 
-def monthly_bounds(day):
+def monthly_bounds(day, months=MONTHLY_CHART_MONTHS):
     end = previous_month(day).replace(day=1)
-    n = end.year * 12 + end.month - 1 - (MONTHLY_CHART_MONTHS - 1)
+    n = end.year * 12 + end.month - 1 - (months - 1)
     return dt.date(n // 12, n % 12 + 1, 1), end
 
 
-def clean_monthly_rows(pairs, day):
-    floor, ceiling = monthly_bounds(day)
+def clean_monthly_rows(pairs, day, months=MONTHLY_CHART_MONTHS):
+    floor, ceiling = monthly_bounds(day, months)
     by_date = {}
     for raw_date, raw_value in pairs:
         try:
@@ -144,7 +148,7 @@ def clean_monthly_rows(pairs, day):
     return sorted(by_date.items())
 
 
-def parse_monthly_csv(raw, day):
+def parse_monthly_csv(raw, day, months=MONTHLY_CHART_MONTHS):
     reader = csv.DictReader(io.StringIO(raw.lstrip("\ufeff")))
     date_col = next((name for name in (reader.fieldnames or [])
                      if name.strip().lower() in ("date", "observation_date")), None)
@@ -152,11 +156,11 @@ def parse_monthly_csv(raw, day):
         raise ValueError("Monthly CSV date column missing")
     rows = list(reader)
     return {key: clean_monthly_rows(
-        [(row.get(date_col), row.get(series)) for row in rows], day)
+        [(row.get(date_col), row.get(series)) for row in rows], day, months)
         for key, series in OECD_MONTHLY_SERIES.items()}
 
 
-def parse_monthly_table(raw, series, day):
+def parse_monthly_table(raw, series, day, months=MONTHLY_CHART_MONTHS):
     plain = base.strip_html(raw)
     if series not in plain or not re.search(r"Organization for Economic Co-operation and Development|OECD", plain, re.I):
         raise ValueError("FRED table source/series identity missing")
@@ -164,40 +168,195 @@ def parse_monthly_table(raw, series, day):
         raise ValueError("Not a monthly series")
     # Only dated numeric observations, not header date ranges or chart captions.
     pairs = re.findall(r"\b(\d{4}-\d{2}-01)\s+(-?\d+(?:\.\d+)?)(?=\s|$)", plain)
-    return clean_monthly_rows(pairs, day)
+    return clean_monthly_rows(pairs, day, months)
 
 
-def fetch_monthly_context(state, fetch=None):
-    """Independent public OECD/FRED monthly comparison; never feeds triggers."""
+def parse_oecd_monthly_csv(raw, day):
+    reader = csv.DictReader(io.StringIO(raw.lstrip("\ufeff")))
+    required = {"REF_AREA", "FREQ", "MEASURE", "UNIT_MEASURE", "ACTIVITY",
+                "ADJUSTMENT", "TRANSFORMATION", "TIME_PERIOD", "OBS_VALUE"}
+    if not required.issubset(reader.fieldnames or []):
+        raise ValueError("OECD CSV dimensions missing")
+    pairs = {key: [] for key in MARKETS}
+    for row in reader:
+        key = OECD_COUNTRY.get(row.get("REF_AREA"))
+        if not key or any(row.get(k) != v for k, v in
+                          {"FREQ":"M", "MEASURE":"IRLT", "UNIT_MEASURE":"PA",
+                           "ACTIVITY":"_Z", "ADJUSTMENT":"_Z", "TRANSFORMATION":"_Z"}.items()):
+            continue
+        stamp = row.get("TIME_PERIOD", "")
+        if re.fullmatch(r"\d{4}-\d{2}", stamp):
+            stamp += "-01"
+        pairs[key].append((stamp, row.get("OBS_VALUE")))
+    return {key: clean_monthly_rows(rows, day, MONTHLY_CACHE_MONTHS)
+            for key, rows in pairs.items()}
+
+
+def fetch_monthly_context(state, fetch=None, metadata=None):
+    """Read public OECD/FRED sources independently; never feeds market triggers."""
     day = checked_date(state)
-    floor, end = monthly_bounds(day)
+    floor, end = monthly_bounds(day, MONTHLY_CACHE_MONTHS)
     if fetch is None:
-        fetch = lambda url: base.fetch(url, tries=1, timeout=12)
+        def fetch(url):
+            try:
+                return base.fetch(url, tries=1, timeout=12)
+            except Exception:
+                from scripts.khs_source_fetch import fetch_text
+                body, err = fetch_text(url, base.UA, timeout=10, attempts=1,
+                                       accept="text/csv,text/html,*/*")
+                if err is not None or not body:
+                    raise RuntimeError("public source unavailable")
+                return body
+    source = {key: [] for key in MARKETS}
+    routes, failures = {}, []
+    def merge(key, rows, route):
+        if not rows:
+            return
+        old = source[key]
+        if not old or rows[-1][0] >= old[-1][0]:
+            mixed = dict(old)
+            mixed.update(rows)
+            routes[key] = route
+        else:
+            mixed = dict(rows)
+            mixed.update(old)
+        source[key] = sorted(mixed.items())
     params = urllib.parse.urlencode({"id": ",".join(OECD_MONTHLY_SERIES.values()),
                                     "cosd": floor.isoformat(), "coed": end.isoformat()})
-    source = {}
     try:
-        source = parse_monthly_csv(fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?" + params), day)
-    except Exception:
-        pass
+        for key, rows in parse_monthly_csv(
+                fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?" + params),
+                day, MONTHLY_CACHE_MONTHS).items():
+            merge(key, rows, "FRED combined CSV")
+    except Exception as exc:
+        failures.append("FRED combined: " + type(exc).__name__)
+    if any(len(source[k]) < MONTHLY_CHART_MONTHS or source[k][-1][0] < end for k in MARKETS):
+        try:
+            query = urllib.parse.urlencode({"startPeriod": floor.strftime("%Y-%m"),
+                                             "endPeriod": end.strftime("%Y-%m"),
+                                             "dimensionAtObservation": "AllDimensions",
+                                             "format": "csvfilewithlabels"})
+            for key, rows in parse_oecd_monthly_csv(fetch(OECD_API + "?" + query), day).items():
+                merge(key, rows, "OECD SDMX CSV")
+        except Exception as exc:
+            failures.append("OECD SDMX: " + type(exc).__name__)
     def recover(item):
         key, series = item
-        old = source.get(key, [])
-        # If current table is incomplete or behind the last completed month,
-        # check the public, separately published series table.
-        if len(old) >= MONTHLY_CHART_MONTHS and old[-1][0] == end:
-            return key, old
+        rows, route, errors = [], "", []
+        old = source[key]
+        if len(old) >= MONTHLY_CHART_MONTHS and old[-1][0] >= end:
+            return key, rows, route, errors
         try:
-            rows = parse_monthly_table(fetch("https://fred.stlouisfed.org/data/" + series), series, day)
-            if rows and (not old or rows[-1][0] >= old[-1][0]):
-                merged = dict(old)
-                merged.update(rows)
-                return key, sorted(merged.items())
-        except Exception:
-            pass
-        return key, old
+            query = urllib.parse.urlencode({"id": series, "cosd": floor.isoformat(),
+                                            "coed": end.isoformat()})
+            rows = parse_monthly_csv(fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?" + query),
+                                     day, MONTHLY_CACHE_MONTHS)[key]
+            if rows:
+                route = "FRED individual CSV"
+        except Exception as exc:
+            errors.append(key + " CSV: " + type(exc).__name__)
+        if len(rows) < MONTHLY_CHART_MONTHS or rows[-1][0] < end:
+            try:
+                table = parse_monthly_table(fetch("https://fred.stlouisfed.org/data/" + series),
+                                            series, day, MONTHLY_CACHE_MONTHS)
+                if table and (not rows or table[-1][0] >= rows[-1][0]):
+                    merged = dict(rows)
+                    merged.update(table)
+                    rows, route = sorted(merged.items()), "FRED series table"
+            except Exception as exc:
+                errors.append(key + " table: " + type(exc).__name__)
+        return key, rows, route, errors
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return dict(pool.map(recover, OECD_MONTHLY_SERIES.items()))
+        for key, rows, route, errors in pool.map(recover, OECD_MONTHLY_SERIES.items()):
+            merge(key, rows, route)
+            failures.extend(errors)
+    if metadata is not None:
+        metadata.update(routes=routes, errors=failures, fresh_counts={k:len(v) for k,v in source.items()})
+    return source
+
+
+def saved_monthly_rows(entry, key, day):
+    if not isinstance(entry, dict) or entry.get("series_id") != OECD_MONTHLY_SERIES[key]:
+        return []
+    return clean_monthly_rows(
+        [(row.get("date"), row.get("value")) for row in entry.get("observations", [])
+         if isinstance(row, dict)], day, MONTHLY_CACHE_MONTHS)
+
+
+def month_window(data):
+    common = set.intersection(*(set(d for d, _ in data.get(k, [])) for k in MARKETS))
+    if not common:
+        raise ValueError("No common month in four-country chart")
+    end = max(common)
+    n = end.year * 12 + end.month - 1 - (MONTHLY_CHART_MONTHS - 1)
+    floor = dt.date(n // 12, n % 12 + 1, 1)
+    return floor, end
+
+
+def require_monthly_chart(data):
+    if any(len(data.get(k, [])) < 2 for k in MARKETS):
+        raise ValueError("Four-country monthly series incomplete: no empty chart allowed")
+    if any(len(same_date_spread(data[k], data["de_mkt"])) < 2 for k in ("fr_mkt", "it10")):
+        raise ValueError("Monthly matched spreads incomplete: no empty chart allowed")
+
+
+def resolve_monthly_context(state, fetch=None, seed=None):
+    """Persist dated observations, fill only from verified same-series history."""
+    day = checked_date(state)
+    meta = {}
+    fresh = fetch_monthly_context(state, fetch=fetch, metadata=meta)
+    seed = base.load_json(MONTHLY_SEED, {}) if seed is None else seed
+    prior = state.get("monthly_chart_cache") or {}
+    entries, full, modes = {}, {}, {}
+    for key, series in OECD_MONTHLY_SERIES.items():
+        seed_entry = (seed.get("series") or {}).get(key, {})
+        old_entry = (prior.get("series") or {}).get(key, {})
+        old = dict(saved_monthly_rows(seed_entry, key, day))
+        old.update(saved_monthly_rows(old_entry, key, day))
+        old_latest = max(old, default=None)
+        new = fresh.get(key, [])
+        if new and (old_latest is None or new[-1][0] >= old_latest):
+            combined = dict(old)
+            combined.update(new)
+            mode = "fresh" if len(new) >= MONTHLY_CHART_MONTHS else "fresh_plus_saved"
+            verified = state["last_checked_kst"]
+            route = meta.get("routes", {}).get(key, "OECD/FRED")
+        else:
+            combined = dict(new)
+            combined.update(old)
+            mode = "saved" if old else "unavailable"
+            chosen = old_entry if saved_monthly_rows(old_entry, key, day) else seed_entry
+            verified = chosen.get("verified_on")
+            route = chosen.get("source", "OECD/FRED historical")
+        full[key] = sorted(combined.items())
+        modes[key] = mode
+        entries[key] = {"series_id": series, "source": route,
+                        "source_url": "https://fred.stlouisfed.org/data/" + series,
+                        "verified_on": verified,
+                        "observations": [{"date": d.isoformat(), "value": v}
+                                         for d,v in full[key]]}
+    state["monthly_chart_cache"] = {"schema": 1, "series": entries}
+    floor, end = month_window(full)
+    shown = {k: [(d,v) for d,v in rows if floor <= d <= end] for k,rows in full.items()}
+    require_monthly_chart(shown)
+    state["monthly_chart_status"] = {"checked_at_kst":state["last_checked_kst"],
+          "latest_common_month": end.isoformat(),
+          "last_completed_month": monthly_bounds(day)[1].isoformat(),
+          "modes":modes, "coverage":monthly_summary(shown), **meta,
+          "series_latest": {k:rows[-1][0].isoformat() if rows else None for k,rows in full.items()}}
+    return shown
+
+
+def plot_monthly_rows(rows):
+    """Break the line at missing months, rather than implying interpolated data."""
+    if not rows:
+        return [], []
+    vals = dict(rows)
+    start, end = rows[0][0], rows[-1][0]
+    n = start.year * 12 + start.month - 1
+    last = end.year * 12 + end.month - 1
+    days = [dt.date(i//12, i%12+1, 1) for i in range(n, last+1)]
+    return days, [vals.get(d, math.nan) for d in days]
 
 
 def monthly_summary(data):
@@ -208,13 +367,14 @@ def monthly_summary(data):
 
 def render_monthly_context(fig, mx, sx, monthly, state, colors):
     import matplotlib.dates as mdates
-    floor, end = monthly_bounds(checked_date(state))
+    floor, end = month_window(monthly)
     for key in MARKETS:
         rows = monthly.get(key, [])
         if not rows:
             continue
         xs, ys = zip(*rows)
-        mx.plot(xs, ys, marker="o", markersize=3, linewidth=1.8, color=colors[key])
+        px, py = plot_monthly_rows(rows)
+        mx.plot(px, py, marker="o", markersize=3, linewidth=1.8, color=colors[key])
         mx.annotate(f"{LABELS_KO[key]} {ys[-1]:.2f}%\n{xs[-1]:%y.%m}", (xs[-1], ys[-1]),
                     xytext=(7, 0), textcoords="offset points", va="center",
                     color=colors[key], fontsize=10, annotation_clip=False)
@@ -224,7 +384,8 @@ def render_monthly_context(fig, mx, sx, monthly, state, colors):
         if not rows:
             continue
         xs, ys = zip(*rows)
-        sx.plot(xs, ys, marker="o", markersize=3, linewidth=1.8, color=colors[key])
+        px, py = plot_monthly_rows(rows)
+        sx.plot(px, py, marker="o", markersize=3, linewidth=1.8, color=colors[key])
         sx.annotate(f"{LABELS_KO[key]}-독일 {ys[-1]:.1f}bp\n{xs[-1]:%y.%m}", (xs[-1], ys[-1]),
                     xytext=(7, 0), textcoords="offset points", va="center",
                     color=colors[key], fontsize=10, annotation_clip=False)
@@ -241,13 +402,16 @@ def render_monthly_context(fig, mx, sx, monthly, state, colors):
         panel.spines[["top", "right"]].set_visible(False)
         panel.tick_params(length=0, pad=7)
     missing = [LABELS_KO[k] for k in MARKETS if len(monthly.get(k, [])) < MONTHLY_CHART_MONTHS]
-    dates = [rows[-1][0] for rows in monthly.values() if rows]
-    last = min(dates).strftime("%Y.%m") if dates else "확인 불가"
-    status = f"월별 자료 최신 공통 확인 범위: {last} (국가별 끝 날짜 별도 표시)"
+    meta = state.get("monthly_chart_status") or {}
+    modes = meta.get("modes") or {}
+    saved = [LABELS_KO[k] for k in MARKETS if modes.get(k) in ("saved", "fresh_plus_saved")]
+    status = f"최신 공통 공개월: {end:%Y.%m} / 최근 완료월: {monthly_bounds(checked_date(state))[1]:%Y.%m}"
+    if saved:
+        status += "\n저장된 확인 자료 사용: " + ", ".join(saved) + " (신규 공개월 미확인)"
     if missing:
-        status += "\n24개월 자료 부족: " + ", ".join(missing)
-    fig.text(.065, .055, "장기 자료: OECD 장기 국채수익률(IRLT), 미국 세인트루이스 연은 FRED.\n"
-             "월평균과 일별 시장 관측값은 별도 자료이며, 서로 연결하지 않음.\n" + status,
+        status += "\n24개월 미충족: " + ", ".join(missing)
+    fig.text(.065, .079, "장기 자료: OECD 장기 국채수익률(IRLT), 미국 세인트루이스 연은 FRED.\n"
+             "최신 공통 공개월까지 24개월 비교; 월평균과 일별 시장값은 별도 자료.\n" + status,
              fontsize=10.5, va="top", linespacing=1.45)
 
 
@@ -331,16 +495,17 @@ def render(state, output, *, monthly=None):
     plt.rcParams.update({"font.family": font, "axes.unicode_minus": False, "font.size": 12})
     labels = LABELS_KO
     data = {k: market_rows(state, k) for k in MARKETS}
-    monthly = fetch_monthly_context(state) if monthly is None else monthly
+    monthly = resolve_monthly_context(state) if monthly is None else monthly
+    require_monthly_chart(monthly)
     if not any(data.values()):
         raise ValueError("No actual market observations for chart")
     end = checked_date(state)
     start = min(day for series in data.values() for day, _ in series)
     if start == end:
         start -= dt.timedelta(days=1)
-    fig = plt.figure(figsize=(10, 20), facecolor="white")
+    fig = plt.figure(figsize=(10, 22), facecolor="white")
     gs = fig.add_gridspec(4, 1, height_ratios=[1.2, 1, 1.05, 1], left=.10, right=.76,
-                          top=.83, bottom=.105, hspace=.56)
+                          top=.815, bottom=.16, hspace=.60)
     ax, bx, mx, sx = [fig.add_subplot(gs[i]) for i in range(4)]
     title = "유럽 국채금리 경보"
     fig.text(.065, .977, title, fontsize=25, weight="bold", va="top")
@@ -361,7 +526,8 @@ def render(state, output, *, monthly=None):
     fs = f"{fd:.1f}bp" if fd is not None else missing
     ins = f"{it:.1f}bp" if it is not None else missing
     fig.text(.065, .878, f"프랑스-독일 {fs}  |  이탈리아-독일 {ins}", fontsize=14, va="top")
-    fig.text(.065, .855, f"일별: 최대 6개월, 확보 관측 {start:%Y.%m.%d}~{end:%Y.%m.%d} (없는 과거값 미보간)", fontsize=11, va="top")
+    last_observed = max(d for rows in data.values() for d,_ in rows)
+    fig.text(.065, .852, f"일별: 최대 6개월, 실제 관측 {start:%Y.%m.%d}~{last_observed:%Y.%m.%d} (미보간)", fontsize=11, va="top")
     colors = dict(zip(MARKETS, plt.rcParams["axes.prop_cycle"].by_key()["color"]))
     for k, rows in data.items():
         if not rows:
@@ -413,8 +579,12 @@ def render(state, output, *, monthly=None):
     footer = ("자료: 기존 알림과 동일한 Trading Economics 시장 관측값.\n"
               "금리차는 동일 기준일 자료만 계산. 장중 제공값은 확정 종가 아님.\n"
               "공식 중앙은행 수익률과 시장수익률은 별도 지표. 감시선은 내부 기준.")
-    fig.text(.065, .095, footer, fontsize=10.5, va="top", linespacing=1.45)
+    fig.text(.065, .125, footer, fontsize=10.5, va="top", linespacing=1.45)
     render_monthly_context(fig, mx, sx, monthly, state, colors)
+    # Successful PNG encoding alone does not prove all four graphs contain data.
+    if len(ax.lines) < 2 or len(bx.lines) < 4 or len(mx.lines) < 4 or len(sx.lines) < 2:
+        plt.close(fig)
+        raise ValueError("Incomplete chart panels")
     try:
         # A partially broken Hangul image is not an acceptable fallback.
         with warnings.catch_warnings():
@@ -436,7 +606,8 @@ def render(state, output, *, monthly=None):
         raise ValueError("PNG dimensions outside Telegram limits")
     return {"width": width, "height": height, "font_language": "ko",
             "daily_window_days": DAILY_CHART_DAYS, "daily_start": start.isoformat(),
-            "monthly_source": "OECD/FRED", "monthly_coverage": monthly_summary(monthly)}
+            "monthly_source": "OECD/FRED", "monthly_coverage": monthly_summary(monthly),
+            "monthly_quality": state.get("monthly_chart_status", {})}
 
 
 def multipart(fields, png):
@@ -481,6 +652,8 @@ def main():
             subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
                             "matplotlib==3.10.8"], timeout=150, check=True)
         status.update(render(state, PNG))
+        # Preserve verified history even on a no-alert preview.
+        save(base.PENDING, state)
         if status.get("font_language") != "ko":
             raise KoreanFontUnavailable("Non-Korean chart blocked")
         print("europe_chart_font_language=ko daily_window_days=" + str(DAILY_CHART_DAYS))
@@ -493,7 +666,10 @@ def main():
         token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), os.environ.get("TELEGRAM_CHAT_ID", "").strip()
         if not token or not chat or not expected:
             raise ValueError("Missing existing Telegram configuration")
-        caption = "유럽 국채금리·금리차 추세 (" + state["last_checked_kst"][:16].replace("T", " ") + " 한국시간)\n일별 최대 6개월 · OECD 월평균 2년(별도 자료) · 시장 제공값은 확정 종가 아님"
+        quality = state.get("monthly_chart_status") or {}
+        common = quality.get("latest_common_month", "미확인")[:7]
+        saved = any(v in ("saved", "fresh_plus_saved") for v in (quality.get("modes") or {}).values())
+        caption = "유럽 국채금리·금리차 추세 (" + state["last_checked_kst"][:16].replace("T", " ") + " 한국시간)\n일별 최대 6개월 · OECD 월평균 2년(최신 공통월 " + common + ")" + (" · 저장된 검증자료 포함" if saved else "") + " · 시장 제공값은 확정 종가 아님"
         status["status"] = "send_unconfirmed"
         save(RECEIPT, status)
         photo_id = send_photo(token, chat, expected, mid, PNG.read_bytes(), caption)
@@ -503,6 +679,8 @@ def main():
         # Avoid logging the URL, token or any potentially private raw reply.
         status["status"] = "send_unconfirmed" if status["status"] == "send_unconfirmed" else "not_sent"
         status["error_type"] = type(exc).__name__
+        if state.get("monthly_chart_cache"):
+            save(base.PENDING, state)
         print("europe_photo_status=" + status["status"] + " error_type=" + status["error_type"])
     save(RECEIPT, status)
     if base.CONFIRMED.is_file():

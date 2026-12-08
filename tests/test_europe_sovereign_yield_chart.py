@@ -134,5 +134,47 @@ class EuropeYieldChartTests(unittest.TestCase):
 
 
 
+
+    def test_saved_24_months_survive_total_source_failure(self):
+        self.state["last_checked_kst"] = "2026-12-03T20:58:59+09:00"
+        def broken(url):
+            raise OSError("blocked")
+        data = c.resolve_monthly_context(self.state, fetch=broken)
+        self.assertTrue(all(len(rows) == 24 for rows in data.values()))
+        self.assertEqual(c.month_window(data), (dt.date(2024,11,1),dt.date(2026,10,1)))
+        self.assertEqual(self.state["monthly_chart_status"]["modes"]["fr_mkt"], "saved")
+        self.assertEqual(self.state["monthly_chart_status"]["last_completed_month"], "2026-11-01")
+        self.assertEqual(len(c.same_date_spread(data["fr_mkt"],data["de_mkt"])), 24)
+
+    def test_partial_or_old_refresh_cannot_erase_or_regress_saved_data(self):
+        self.state["last_checked_kst"] = "2026-12-03T20:58:59+09:00"
+        older = {k: [] for k in c.MARKETS}
+        older["fr_mkt"] = [(dt.date(2026,6,1), 9.99)]
+        with mock.patch.object(c, "fetch_monthly_context", return_value=older):
+            data = c.resolve_monthly_context(self.state)
+        self.assertEqual(dict(data["fr_mkt"])[dt.date(2026,6,1)], 3.68)
+        self.assertEqual(len(data["fr_mkt"]),24)
+
+    def test_empty_monthly_panels_are_never_acceptable(self):
+        with self.assertRaises(ValueError):
+            c.require_monthly_chart({k: [] for k in c.MARKETS})
+
+    def test_monthly_gaps_do_not_get_interpolated(self):
+        dates,values = c.plot_monthly_rows([(dt.date(2026,1,1),3.0),(dt.date(2026,3,1),3.3)])
+        self.assertEqual(dates[1],dt.date(2026,2,1))
+        self.assertTrue(c.math.isnan(values[1]))
+
+    def test_oecd_parser_rejects_other_dimensions(self):
+        raw = ("REF_AREA,FREQ,MEASURE,UNIT_MEASURE,ACTIVITY,ADJUSTMENT,TRANSFORMATION,TIME_PERIOD,OBS_VALUE\n"
+               "FRA,M,IRLT,PA,_Z,_Z,_Z,2026-10,4.89\n"
+               "DEU,M,IRLT,PA,_Z,_Z,_Z,2026-10,3.415909\n"
+               "GBR,D,IRLT,PA,_Z,_Z,_Z,2026-10,9.99\n"
+               "ITA,M,OTHER,PA,_Z,_Z,_Z,2026-10,9.99\n")
+        result = c.parse_oecd_monthly_csv(raw, dt.date(2026,12,3))
+        self.assertEqual(result["fr_mkt"],[(dt.date(2026,10,1),4.89)])
+        self.assertEqual(result["uk_mkt"],[])
+        self.assertEqual(result["it10"],[])
+
+
 if __name__ == "__main__":
     unittest.main()

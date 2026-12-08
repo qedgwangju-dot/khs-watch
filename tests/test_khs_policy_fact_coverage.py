@@ -16,6 +16,29 @@ SOURCE = "https://www.example.gov/policy/test"
 
 
 class PolicyFactCoverageTests(unittest.TestCase):
+    def test_baaja_fact_sheet_uses_statute_specific_dates_and_subject(self):
+        item = {
+            "link": explainer.BAAJA_WHITEHOUSE_FACTSHEET,
+            "body_verified": True,
+            "title": "Congressional Bill H.R. 2347 Signed into Law",
+            "source_body": (
+                "H.R. 2347, the Bipartisan American Affordability and Jobs Act of 2026, "
+                "expands federal authority over interstate electricity transmission and expedites energy projects. "
+                "The Act includes a FERC transmission pricing policy deadline, computational load cost allocation, "
+                "an integrated generation and transmission planning rule, and a DOE data center community assistance program."
+            ),
+        }
+        explained = explainer.ensure_explained(item)
+        self.assertEqual(explained["title_ko"], "미국, BAAJA 인허가 개혁법 서명: 송전·데이터센터 비용 규정")
+        self.assertIn("computational load", explained["policy_plain_summary"])
+        self.assertIn("송전요금", explained["policy_plain_summary"])
+        self.assertNotIn("원전 인허가", explained["policy_plain_summary"])
+        timeline = explained["policy_timeline"]
+        dates = {event["date"] for event in timeline}
+        self.assertEqual(dates, {"2026-12-03", "2027-03-03", "2027-06-01", "2027-12-03", "2028-06-03", "2028-12-03"})
+        self.assertIn("최종규칙 아님", timeline[1]["detail"])
+        self.assertIn("NPRM 발행일로부터 1년", explained["policy_timeline_note"])
+
     def test_generic_permits_do_not_become_fda_news(self):
         for text in ("장비 수출 허가", "export license approval", "wireless approval"):
             self.assertFalse(explainer.is_fda_clinical_policy(text))

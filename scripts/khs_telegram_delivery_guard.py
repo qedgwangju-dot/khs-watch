@@ -94,6 +94,12 @@ LANES = [
         None,
     ),
     Lane(
+        "policy",
+        OUT_DIR / "khs_fcc_acam_correction_title.txt",
+        OUT_DIR / "khs_fcc_acam_correction_alert.md",
+        None,
+    ),
+    Lane(
         "ai_force_policy_news",
         OUT_DIR / "khs_ai_force_policy_title.txt",
         OUT_DIR / "khs_ai_force_policy_alert.md",

@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-11-28T11:52:51.068937+00:00",
+  "updated_at": "2026-12-04T05:57:22.563246+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -304,5 +304,406 @@
     },
     "observed": {},
     "source_validated": true
+  },
+  "13f_history_v1": {
+    "marks": {
+      "Situational Awareness": {
+        "signature": "f466b69fc66c398ca32b7676",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Pershing Square": {
+        "signature": "d17363b5a50e65bb64474201",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Third Point": {
+        "signature": "e87490d1a4e0956a994c99da",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "NVIDIA": {
+        "signature": "74314ec6f2f1701431250f66",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Appaloosa": {
+        "signature": "050e4cb7a8016843c408ad6a",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Berkshire Hathaway": {
+        "signature": "066957797a3fb9b6b840bd6c",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Tudor Investment": {
+        "signature": "7e466ede17bb8834c7b941d1",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Morgan Stanley": {
+        "signature": "67ae3bd8c328d30668242bbe",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "JPMorgan Chase": {
+        "signature": "1aa424786d62b5c4d8956973",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "UBS Group": {
+        "signature": "3a207b23d43bec1be2cb16b3",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "BlackRock": {
+        "signature": "8978cfe163d1255052139f5e",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Blackstone": {
+        "signature": "47f0e3f509e7920e43bdc286",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Brevan Howard": {
+        "signature": "96c10a217037bbcb61c85f36",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Duquesne Family Office": {
+        "signature": "0e882e6f061a861c884bc97c",
+        "period": "2026-09-30",
+        "status": "scanned",
+        "coverage": 13,
+        "facts": 7
+      }
+    },
+    "receipts": {
+      "Duquesne Family Office|0001536411|2026-09-30|651639106|reentry": {
+        "signature": "c9a419d19f3de58f7663d7e8",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892210+00:00",
+        "facts": {
+          "cusip": "651639106",
+          "issuer": "Newmont Corp",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 380400,
+          "raw_value": "43875",
+          "kind": "reentry",
+          "gap": 10,
+          "old_shares": 474250,
+          "old_period": "2023-12-31",
+          "absent_since": "2024-03-31",
+          "evidence": [
+            "2023-12-31",
+            "2024-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|958102105|reentry": {
+        "signature": "5e74775f288d70d5432fb74d",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892233+00:00",
+        "facts": {
+          "cusip": "958102105",
+          "issuer": "Western Digital Corp",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 80960,
+          "raw_value": "36793",
+          "kind": "reentry",
+          "gap": 6,
+          "old_shares": 417160,
+          "old_period": "2024-12-31",
+          "absent_since": "2025-03-31",
+          "evidence": [
+            "2024-12-31",
+            "2025-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|03831W108|reentry": {
+        "signature": "8605bf09bae7936610abbf79",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892239+00:00",
+        "facts": {
+          "cusip": "03831W108",
+          "issuer": "Applovin Corp",
+          "title": "COM CL A",
+          "period": "2026-09-30",
+          "shares": 109460,
+          "raw_value": "31790",
+          "kind": "reentry",
+          "gap": 4,
+          "old_shares": 89458,
+          "old_period": "2025-06-30",
+          "absent_since": "2025-09-30",
+          "evidence": [
+            "2025-06-30",
+            "2025-09-30",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|444859102|reentry": {
+        "signature": "ca34c0c8b0ed5fdcfe0bd0a7",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892243+00:00",
+        "facts": {
+          "cusip": "444859102",
+          "issuer": "Humana Inc",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 65220,
+          "raw_value": "24886",
+          "kind": "reentry",
+          "gap": 1,
+          "old_shares": 137505,
+          "old_period": "2026-03-31",
+          "absent_since": "2026-06-30",
+          "evidence": [
+            "2026-03-31",
+            "2026-06-30",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|69608A108|reentry": {
+        "signature": "579a38892073d71712e98e31",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892247+00:00",
+        "facts": {
+          "cusip": "69608A108",
+          "issuer": "Palantir Technologies Inc",
+          "title": "CL A",
+          "period": "2026-09-30",
+          "shares": 80100,
+          "raw_value": "14983",
+          "kind": "reentry",
+          "gap": 6,
+          "old_shares": 41710,
+          "old_period": "2024-12-31",
+          "absent_since": "2025-03-31",
+          "evidence": [
+            "2024-12-31",
+            "2025-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|19240Q201|reentry": {
+        "signature": "3a5a5a3a4587a05f346dd23e",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892251+00:00",
+        "facts": {
+          "cusip": "19240Q201",
+          "issuer": "Cogent Biosciences Inc",
+          "title": "COM",
+          "period": "2026-09-30",
+          "shares": 221112,
+          "raw_value": "7080",
+          "kind": "reentry",
+          "gap": 2,
+          "old_shares": 2214470,
+          "old_period": "2025-12-31",
+          "absent_since": "2026-03-31",
+          "evidence": [
+            "2025-12-31",
+            "2026-03-31",
+            "2026-06-30"
+          ]
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|61559X104|reentry": {
+        "signature": "56caa3383aabd31028ec9bde",
+        "message_id": 172,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:33:38.892255+00:00",
+        "facts": {
+          "cusip": "61559X104",
+          "issuer": "Moonlake Immunotherapeutics",
+          "title": "CLASS A ORD",
+          "period": "2026-09-30",
+          "shares": 494000,
+          "raw_value": "5780",
+          "kind": "reentry",
+          "gap": 9,
+          "old_shares": 87500,
+          "old_period": "2024-03-31",
+          "absent_since": "2024-06-30",
+          "evidence": [
+            "2024-03-31",
+            "2024-06-30",
+            "2026-06-30"
+          ]
+        }
+      }
+    },
+    "attempts": {
+      "Duquesne Family Office": "2026-12-04T05:33:25.783464+00:00"
+    }
+  },
+  "13f_industry_overview_v1": {
+    "marks": {
+      "Situational Awareness": {
+        "signature": "495ce8ce70f47d2ec68db339",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Pershing Square": {
+        "signature": "cc29ccda8012d686fcdc98de",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Third Point": {
+        "signature": "8be15fa40c4d7820945a3004",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "NVIDIA": {
+        "signature": "3564732bd579228645fad0c8",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Appaloosa": {
+        "signature": "fcb3419f9e5e481428937773",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Berkshire Hathaway": {
+        "signature": "157adc20ffcfdbc99181c58a",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Tudor Investment": {
+        "signature": "2c22ed200e9e02eecfc365a5",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Morgan Stanley": {
+        "signature": "3dc307fcb2e12be575d1bbc3",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "JPMorgan Chase": {
+        "signature": "0eb11eeefb453aa36b95bc35",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "UBS Group": {
+        "signature": "ce81e77817080bf16ca4f3e4",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "BlackRock": {
+        "signature": "71932523c75a5523cd66c811",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Blackstone": {
+        "signature": "c13d3896aa0259d3247c0821",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Brevan Howard": {
+        "signature": "3e10b1ed2bc35430442c4a7b",
+        "period": "2026-09-30",
+        "status": "legacy_no_replay"
+      },
+      "Duquesne Family Office": {
+        "signature": "51f277d064e75948e13a1e2d",
+        "period": "2026-09-30",
+        "status": "delivered",
+        "pages": 2,
+        "audit": {
+          "rows": 102,
+          "classified": 92,
+          "unclassified": 10,
+          "changes": 87,
+          "ambiguities": 3,
+          "groups": 30,
+          "up": 32,
+          "down": 55,
+          "options": [
+            9,
+            5
+          ],
+          "other": [
+            1,
+            1
+          ],
+          "sic_matches": 10,
+          "sic_errors": 0
+        }
+      }
+    },
+    "receipts": {
+      "Duquesne Family Office|0001536411|2026-09-30|51f277d064e75948e13a1e2d|1": {
+        "message_id": 173,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:57:14.118381+00:00",
+        "pages": 2,
+        "audit": {
+          "rows": 102,
+          "classified": 92,
+          "unclassified": 10,
+          "changes": 87,
+          "ambiguities": 3,
+          "groups": 30,
+          "up": 32,
+          "down": 55,
+          "options": [
+            9,
+            5
+          ],
+          "other": [
+            1,
+            1
+          ],
+          "sic_matches": 10,
+          "sic_errors": 0
+        }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|51f277d064e75948e13a1e2d|2": {
+        "message_id": 174,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-04T05:57:18.287005+00:00",
+        "pages": 2,
+        "audit": {
+          "rows": 102,
+          "classified": 92,
+          "unclassified": 10,
+          "changes": 87,
+          "ambiguities": 3,
+          "groups": 30,
+          "up": 32,
+          "down": 55,
+          "options": [
+            9,
+            5
+          ],
+          "other": [
+            1,
+            1
+          ],
+          "sic_matches": 10,
+          "sic_errors": 0
+        }
+      }
+    },
+    "attempts": {
+      "Duquesne Family Office": "2026-12-04T05:57:05.653055+00:00"
+    }
   }
 }

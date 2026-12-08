@@ -8686,6 +8686,327 @@ class ConcreteLiveSelectionRegressions(unittest.TestCase):
 
 
 class LiveQualityRegressionTests(unittest.TestCase):
+    def test_source_bound_plant_mou_keeps_parties_and_move_stage(self):
+        title = '머큐리, 문경에 차세대 광케이블 생산기지 구축 추진'
+        mou = '머큐리는 자회사 머큐리광통신이 문경시와 광케이블 생산거점 구축을 위한 투자양해각서(MOU)를 체결했다고 밝혔다.'
+        move = '협약에 따라 머큐리광통신은 인천에 있는 광케이블 공장을 문경으로 옮기고 신규 생산라인을 조성할 예정이다.'
+        body = '광케이블 수요에 대응하기 위한 계획이다. ' + mou + ' 협약식에는 관계자들이 참석했다. ' + move
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        self.assertEqual(core, mou + ' ' + move)
+        self.assertFalse(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title, body.replace('체결했다고', '체결을 검토한다고')))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title.replace('머큐리', '다른회사'), body))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title + ' 협약 철회', body))
+
+    def test_source_bound_bond_keeps_issue_date_and_operating_use(self):
+        title = '다우기술, 중앙일보 인수 앞두고 2000억 조달'
+        lead = '중앙일보 인수를 추진하는 다우기술이 회사채로 2000억원을 조달한다.'
+        issue = '다우기술은 이달 9일 2000억원 규모의 무보증사채를 발행한다.'
+        proceeds = '다우기술은 이번 회사채 발행으로 확보한 자금 전액을 운영자금으로 활용할 계획이다.'
+        body = lead + ' 배경 설명이다. ' + issue + ' ' + proceeds
+        item = alert(title, body)
+        core = radar.verified_alert_core(item, title)
+        self.assertEqual(core, lead + ' ' + issue + ' ' + proceeds)
+        self.assertFalse(radar.source_core_fact_errors({**item, 'telegram_core_fact': core}))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title, body.replace('2000억원', '1000억원')))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title.replace('다우기술', '다른회사'), body))
+        self.assertFalse(radar.source_bound_mou_or_bond_core(title, '다우기술은 회사채 2000억원 발행을 검토 중이다.'))
+        convertible = '다우기술, 2000억원 전환사채 발행 추진'
+        self.assertFalse(radar.source_bound_mou_or_bond_core(convertible, body))
+
+    def test_seasonal_promotion_does_not_reuse_last_year_sales(self):
+        title = "연말 케이크 시장 공략"
+        body = "업체가 크리스마스 케이크 사전예약 할인에 나섰다. 지난해에는 이틀간 역대 최대 판매량을 기록했다."
+        self.assertEqual(materiality.assess(title, body)["reason"], "seasonal_menu_promotion_without_current_issuer_change")
+        self.assertNotEqual(materiality.assess(title + " 중 리콜 공시", body)["reason"], "seasonal_menu_promotion_without_current_issuer_change")
+
+    def test_tender_is_not_spliced_into_an_insider_market_purchase(self):
+        title = "김동선, 한화M&S 2차 공개매수 205만주 매수…지분율 35%로 상승"
+        current = "김동선 사장이 2차 공개매수를 통해 보통주 약 205만주를 추가 확보했다."
+        stake = "이번 공개매수로 김 사장의 개인 보통주 지분율은 33.01%에서 35.43%로 높아졌다."
+        body = current + " " + stake + " 앞서 1차 공개매수를 통해 2297만주를 취득했다."
+        row = alert(title, body, "https://www.yna.co.kr/view/test")
+        self.assertEqual(radar.verified_alert_core(row, title), current + " " + stake)
+        self.assertFalse(radar.insider_purchase_fact(title, [current, stake]))
+
+    def test_cross_publisher_stages_from_december_receipts(self):
+        cases = (
+            (4990, 4991, "온코닉테라퓨틱스는 국산 신약 ‘자큐보’의 품목허가로 추가 마일스톤을 청구했다. "
+             "리브존제약과 체결한 중화권 기술수출 계약의 누적 기술료가 3450만달러로 늘었다.",
+             "3450만달러", "3950만달러"),
+            (4968, 4994, "포드는 독일 쾰른 공장의 자동차 생산을 2028년 6월까지 중단할 계획이라고 밝혔다.",
+             "2028년 6월", "2029년 1월"),
+        )
+        proofs = {r["message_id"]: r for r in materiality.verified_event_aliases()
+                  if r["source_event_identity"].split(":")[2] in {"assembly_winddown", "license_claim"}
+                  and r.get("message_id") in {4968, 4990, 4991, 4994} and "receipt_source" not in r}
+        for sent_id, repeated_id, body, old, new in cases:
+            old_proof, new_proof = proofs[sent_id], proofs[repeated_id]
+            def wrap(proof, text):
+                row = alert(proof["source_title"], text, proof["link"])
+                row.update(published=proof["source_published_kst"], body_verified=True)
+                return row
+            left, right = wrap(old_proof, body), wrap(new_proof, body)
+            identity = materiality.source_event_identity(right)
+            self.assertTrue(identity)
+            self.assertEqual(materiality.source_event_identity(left), identity)
+            self.assertEqual(identity, old_proof["source_event_identity"])
+            changed = wrap(new_proof, body.replace(old, new))
+            self.assertNotEqual(materiality.source_event_identity(changed), identity)
+            self.assertNotEqual(materiality.source_event_identity({**right, "body_verified": False}), identity)
+            first = {**old_proof, "title": old_proof["source_title"], "telegram_core_fact": body,
+                     "first_seen_kst": "2026-12-02T12:00:00+09:00", "last_seen_kst": "2026-12-02T12:00:00+09:00"}
+            first.pop("source_event_identity")
+            state = {"seen": {"old_sent_record": first}}
+            telegram.migrate_seen_verified_event_aliases(state)
+            now = dt.datetime.fromisoformat("2026-12-02T13:00:00+09:00")
+            with patch.object(telegram, "load_seen_state", return_value=state):
+                fresh, skipped = telegram.filter_previously_seen_alerts([right, changed], now, "live")
+            self.assertEqual([v["source_body"] for v in fresh], [changed["source_body"]])
+            self.assertEqual(len(skipped), 1)
+
+    def test_meeting_forecast_and_round_variants_across_sent_receipts(self):
+        cases = [
+            ("bok_core_outlook", "한은은 2일 물가상황 점검회의를 열었다. 12월 근원물가는 3% 안팎을 이어갈 것으로 전망했다.",
+             "3% 안팎", "3.5% 안팎"),
+            ("funding_round", "콴델라는 1억3000만유로(약 1915억원) 규모의 투자를 유치했다고 2일 밝혔다. "
+             "ALC캐피털, 피어군벤처스가 신규 투자자로 참여했다.", "1억3000만", "2억3000만"),
+        ]
+        for kind, body, token, replacement in cases:
+            left, right = sorted((p for p in materiality.verified_event_aliases()
+                                  if p["source_event_identity"].startswith(f"source_event:v2:{kind}:")),
+                                 key=lambda p: p["message_id"])[:2]
+            row = {**alert(right["source_title"], body, right["link"]), "published": right["source_published_kst"], "body_verified": True}
+            key = materiality.source_event_identity(row)
+            self.assertEqual(key, left["source_event_identity"])
+            self.assertEqual(key, right["source_event_identity"])
+            self.assertNotEqual(key, materiality.source_event_identity({**row, "body_verified": False}))
+            different = {**row, "source_body": body.replace(token, replacement)}
+            self.assertNotEqual(key, materiality.source_event_identity(different))
+            if kind == "bok_core_outlook":
+                self.assertEqual(key, telegram.macro_release_theme(row))
+                for title, text in (("11월 소비자물가 2.7% 상승", body), ("한은 근원물가 전망 상향", body),
+                                    (right["source_title"], body.replace("12월", "1월")),
+                                    (right["source_title"], body.replace("2일", "1일"))):
+                    self.assertNotEqual(key, materiality.bok_core_inflation_outlook_key(title, text, row["published"]))
+            else:
+                for title, text in ((right["source_title"]+"·별도 공급계약", body),
+                                    (right["source_title"], body.replace("ALC", "ABC")),
+                                    (right["source_title"], body.replace("2일", "1일"))):
+                    self.assertNotEqual(key, materiality.announced_funding_round_key(title, text, row["published"]))
+            history = {**left, "title": left["source_title"], "first_seen_kst": left["source_published_kst"],
+                       "last_seen_kst": left["source_published_kst"]}
+            history.pop("source_event_identity")
+            state = {"seen": {"previously_acknowledged": history}}
+            telegram.migrate_seen_verified_event_aliases(state)
+            now = dt.datetime.fromisoformat("2026-12-02T19:00:00+09:00")
+            with patch.object(telegram, "load_seen_state", return_value=state):
+                fresh, skipped = telegram.filter_previously_seen_alerts([row, different], now, "live")
+            self.assertEqual([r["source_body"] for r in fresh], [different["source_body"]])
+            self.assertEqual(len(skipped), 1)
+
+    def test_historical_investment_in_a_tribute_is_not_a_current_price_move(self):
+        title = "한국 증시 호평했던 투자자, 국내 기업과의 인연"
+        text = "어제 별세한 인물은 20여 년 전 국내 주식을 샀다. 2007년 당시 주가는 3% 뛰었다."
+        excluded = "historical_obituary_investments_without_current_market_change"
+        self.assertEqual(materiality.assess(title, text)["reason"], excluded)
+        self.assertNotEqual(materiality.assess(title, text + " 이날 회사 주가는 9% 하락했다.")["reason"], excluded)
+
+    def test_financing_core_matches_beneficiaries_total_instrument_and_stage(self):
+        head = "소상공인·中企 5만2천개사에 6조4천억 후속 대출"
+        main = "정부가 발굴한 소상공인·중소기업 5만2천개사에 내년까지 6조4천억원 규모의 민간금융이 연계 지원된다."
+        facility = "은행은 보증기관에 1천380억원을 특별출연하고 총 6조4천억원의 후속 대출을 지원한다."
+        side = "협회장은 은행권에 대출 만기 연장을 검토해 달라고 요청했다."
+        a = alert(head, main + " " + facility + " " + side, "https://www.yna.co.kr/view/test")
+        self.assertEqual(radar.primary_headline_measure_core(head, a["source_body"]), main+" "+facility)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", radar.source_core_fact_errors({**a, "telegram_core_fact": side}))
+        self.assertFalse(radar.primary_headline_measure_core(head, a["source_body"].replace("5만2천개사", "3만개사")))
+        head = "노타, 상장 후 334억원 조달…사업 확대"
+        a1 = "노타가 기존 주주로부터 334억원 규모의 전략적 투자를 유치했다."
+        repeat = "노타는 총 334억원 규모의 투자를 유치했다고 밝혔다."
+        method = "이번 투자는 사모 전환사채(CB) 발행 방식으로 진행된다."
+        due = "투자금은 오는 14일 납입될 예정이다."
+        a = alert(head, " ".join((a1, repeat, method, due)), "https://www.mk.co.kr/news/example")
+        self.assertEqual(radar.primary_headline_measure_core(head, a["source_body"]), " ".join((a1, method, due)))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", radar.source_core_fact_errors({**a, "telegram_core_fact": a1+" "+repeat}))
+
+    def test_syndicated_round_and_overseas_abs_receipts(self):
+        rounds = {row["message_id"]: row for row in materiality.verified_event_aliases()
+                  if ":funding_round:" in row["source_event_identity"]}
+        rival = rounds[5018]
+        body = ("콴델라는 1억 3000만유로 규모의 신규 투자를 유치했다고 2일 밝혔다. "
+                "ALC 캐피털, 피어군 벤처스, 에콴스 등이 신규 투자자로 참여했다.")
+        key = materiality.announced_funding_round_key(rival["source_title"], body, rival["source_published_kst"])
+        self.assertEqual(key, rounds[4994]["source_event_identity"])
+        self.assertEqual(key, rival["source_event_identity"])
+        for title in ("양산 경쟁 격화 속 콴델라 신규 투자 유치", "콴델라의 자금 조달"):
+            self.assertEqual(key, materiality.announced_funding_round_key(title,body,rival["source_published_kst"]))
+        self.assertFalse(materiality.announced_funding_round_key("다른회사 투자 유치",body,rival["source_published_kst"]))
+        proofs = {p["message_id"]: p for p in materiality.verified_event_aliases() if ":overseas_abs_issue:" in p["source_event_identity"]}
+        left, right = proofs[5012], proofs[5017]
+        body = ("우리카드는 2일 미화 4억5000만 달러 규모의 해외 ABS 발행을 완료했다고 밝혔다. "
+                "이번 거래에는 소시에테제네랄이 단독 투자자로 참여했다.")
+        entry = {**alert(right["source_title"], body, right["link"]), "published": right["source_published_kst"], "body_verified": True}
+        key = materiality.source_event_identity(entry)
+        self.assertEqual(key, left["source_event_identity"])
+        self.assertEqual(key, right["source_event_identity"])
+        for altered in (body.replace("4억5000만","3억"), body.replace("2일","1일"),
+                        body.replace("소시에테제네랄","한국투자증권"), body.replace("완료했다고","검토했다고")):
+            self.assertNotEqual(materiality.source_event_identity({**entry,"source_body":altered}), key)
+        self.assertFalse(materiality.overseas_abs_issue_key(right["source_title"]+" 추가 발행", body, entry["published"]))
+        prior = {**left, "first_seen_kst":left["source_published_kst"], "last_seen_kst":left["source_published_kst"], "title":left["source_title"]}
+        prior.pop("source_event_identity")
+        state = {"seen":{"receipt":prior}}
+        telegram.migrate_seen_verified_event_aliases(state)
+        with patch.object(telegram,"load_seen_state",return_value=state):
+            fresh, skipped = telegram.filter_previously_seen_alerts([entry],dt.datetime.fromisoformat("2026-12-02T21:30:00+09:00"),"live")
+        self.assertFalse(fresh)
+        self.assertEqual(len(skipped),1)
+
+    def test_actual_market_evidence_not_advocacy_and_promotion(self):
+        fn = materiality.publicity_without_business_change
+        cases = [
+            ("산은 지역벤처플랫폼 내년부터 남부권 전역으로 운영 확대","지난 행사에서 누적 300억원을 유치했다.","이번에 신규 출자 예산 500억원을 확정했다."),
+            ("민주 경남도당, BNK 은행 합병 중단해야","도당이 합병 논의 중단을 촉구했다.","이사회가 합병을 승인했다."),
+            ("모바일 게임, 원스토어 매출 1위…신규 캐릭터 효과","캐릭터 업데이트 후 순위가 올랐다.","이 게임의 분기 매출은 230억원이었다."),
+            ("거래소 지분제한에 막힌 빅딜…규제 자가당착","거래소 대주주 지분을 제한하는 대표 발의 법안을 비판했다.","본회의를 통과했다."),
+        ]
+        for title,body,change in cases:
+            self.assertTrue(fn(title,body),title)
+            self.assertFalse(fn(title,body+" "+change),title)
+
+    def test_post_cutoff_receipts_background_is_not_the_event(self):
+        fn = materiality.publicity_without_business_change
+        for title,body in [
+            ("게임사 AI 펠로우십 5기 모집…학부생에 장학금", "이 회사는 GPU에 2770억원을 썼다."),
+            ("[영상] AI 기술 한자리에…전시회 개막", "300개 기업이 부스에서 상담회를 연다."),
+            ("충북 일자리 늘었는데 고용률 하락", "충북지역 고용 상황을 평가했다.")]:
+            self.assertTrue(fn(title,body))
+            self.assertFalse(fn(title+"…산업용 장비 공급계약 체결",body))
+        for title, foreign, relevant in [
+            ("[채권마감] 초장기금리 급등", "미국채 10년물 금리는 5.078%를 기록했다.", "국고30년물은 12.0bp 오른 4.015%를, 국고50년물은 11.1bp 올라 3.994%를 나타냈다."),
+            ("금감원, PRS 양도자 대출채권 인식", "최근 PRS 거래가 늘면서 우려가 나오고 있다.", "금감원은 위험과 보상을 양도자가 보유하는 경우 양수자는 대출채권으로 회계처리해야 한다고 밝혔다."),
+            ("창신메모리, 고용량 DDR5 양산", "서버 메모리 수요가 급증하고 있다.", "외신에 따르면 CXMT는 32기가비트 용량의 DDR5 D램 양산에 돌입한 것으로 알려졌다.")]:
+            self.assertEqual(radar.primary_headline_measure_core(title,foreign+" "+relevant),relevant)
+
+    def test_korea_bond_close_and_issuer_profit_select_reported_period(self):
+        t="국고채 금리 일제히 상승…3년물 연 3.739%"
+        a="서울 채권시장에서 3년 만기 국고채 금리는 전 거래일보다 4.6bp 오른 연 3.739%에 장을 마쳤다."
+        b="10년물 금리는 연 3.930%로 7.0bp 상승했다."
+        self.assertEqual(radar.primary_headline_measure_core(t,a+" "+b),a+" "+b)
+        self.assertFalse(radar.primary_headline_measure_core(t+" 전망",a+" "+b))
+        t="메타바이오메드, 수익성 악화"
+        a="메타바이오메드의 올해 3분기 매출은 247억원이고 영업이익은 20억원으로 60.9% 줄었다."
+        self.assertEqual(radar.primary_headline_measure_core(t,"지난해 처음 연매출 1000억원을 돌파했다. "+a),a)
+
+    def test_core_prices_and_memory_competition_do_not_lead_with_background(self):
+        c="국가데이터처에 따르면 11월 소비자물가는 1년 전보다 2.7% 올라 석 달 연속 둔화했다."
+        d="반면 식료품과 에너지를 뺀 근원물가는 2.9% 올라 전월보다 상승폭이 커졌다."
+        quote="이 증권사는 금리를 동결할 것으로 예상했다."
+        title="근원물가 반등…한은 추가 인상 저울질"
+        self.assertEqual(radar.primary_headline_measure_core(title,quote+" "+c+" "+d),c+" "+d)
+        self.assertFalse(radar.primary_headline_measure_core(title,quote))
+        a="삼성전자와 SK하이닉스가 인공지능에 특화된 차세대 낸드 시장 선점에 나섰다."
+        b="삼성전자는 온디바이스 AI, SK하이닉스는 서버 시장에 초점을 맞췄다."
+        rival="중국 경쟁사의 점유율은 16%로 상승했다."
+        self.assertEqual(radar.primary_headline_measure_core("AI 낸드, 반도체 투톱의 전략",rival+" "+a+" "+b),a+" "+b)
+        self.assertFalse(radar.primary_headline_measure_core("AI 낸드, 반도체 투톱의 전략",rival))
+
+    def test_issuer_exit_reports_notice_not_supply_speculation_or_settlement(self):
+        title = "[단독]알파산업, 해외 법인 투자금 회수…공급 관계는 유지"
+        opinion = "공급선 교체로 이어질 가능성은 낮다는 평가다."
+        notice = "알파산업은 지난 7월 현지 법인 지분에 대한 풋옵션 행사 의사를 통지했다."
+        forecast = "실제 지분 양도와 대금 회수는 4분기 중 이뤄질 것으로 관측된다."
+        peer = "다른기업은 지분 매각을 완료했다."
+        source = " ".join([opinion,peer,notice,forecast])
+        self.assertEqual(radar.primary_headline_measure_core(title,source),notice)
+        done = "알파산업은 이날 지분 양도를 완료했다."
+        self.assertEqual(radar.primary_headline_measure_core(title,source+" "+done),done)
+        row = {"source_title":title,"source_body":source,"telegram_core_fact":opinion}
+        self.assertIn("transaction_core_only_reports_an_opinion",radar.source_core_fact_errors(row))
+        self.assertNotIn("transaction_core_only_reports_an_opinion",radar.source_core_fact_errors({**row,"telegram_core_fact":notice}))
+
+    def test_truncated_headline_and_historical_stories_cannot_borrow_market_facts(self):
+        reason = "local_party_request_without_merger_decision"
+        t = "민주 경남도당"
+        b = "경남도당은 성명을 내고 두 은행 합병 논의를 중단할 것을 금융그룹에 촉구했다."
+        fn = materiality.publicity_without_business_change
+        self.assertEqual(fn(t,b+" 당시 이사회가 합병을 승인했다."),reason)
+        self.assertNotEqual(fn(t,b+" 두 은행의 이사회가 이날 합병을 철회했다."),reason)
+        self.assertTrue(fn("은행 주식 샀다 판 투자자, 얼마나 벌었을까","별세한 투자자가 생전 투자한 금액이 다시 주목받는다."))
+        game = "지난 11월 19일 발매 직후 하루 만에 5조원의 매출을 올렸다."
+        self.assertTrue(fn("매출 신기록·평점 99점",game,"2026-12-02"))
+        self.assertFalse(fn("매출 신기록·평점 99점",game,"2026-11-20"))
+        self.assertFalse(fn("평점 99점, 새 누적 매출 발표",game,"2026-12-02"))
+
+    def test_market_release_keys_require_same_terms_and_stage(self):
+        fn=materiality.market_release_fingerprint
+        day="2026-12-03T06:00+09:00"
+        cases=[
+            ("국제유가 마감, WTI 0.7% 상승","2일(현지시간) 내년 1월물 서부텍사스산원유(WTI)는 배럴당 86.99달러에 거래를 마쳤다.","86.99","86.98"),
+            ("LH, 내년 주택 투자 확대","LH가 내년 64조8000억원을 투자한다. LH가 잠정 투자계획을 수립했다. 용지비는 29조8000억원으로 잡았다. 건물공사비는 13조1000억원이다.","29조8000억","29조9000억"),
+            ("825조 예산 국회 본회의 통과","2027년도 예산안을 국회 본회의에서 최종 의결했다. 재석 의원 251명 중 찬성 181명 반대 34명으로 가결했다.","181명","183명"),
+            ("선불 결제수수료 하락","금감원이 올해 3~8월 전자금융업자 17개사의 평균 수수료를 공개했다. 카드 결제 2.00%, 선불 결제 1.68%로 집계됐다.","1.68","1.55"),
+            ("미국, 대이란 경제압박 강화…군사행동 불필요","2일(현지시간) 브뤼셀에서 루비오는 군사행동이 필요하지 않다고 말했다. 베선트는 재무부의 경제압박 작전 100일 성명을 발표했다.","100일","120일"),
+            ("11월 소비자물가 상승률","국가데이터처가 발표한 11월 소비자물가동향에 따르면 전년 동월 대비 2.7% 상승했다.","2.7%","2.8%")]
+        for t,b,x,y in cases:
+            with self.subTest(title=t):
+                k=fn(t,b,day)
+                self.assertTrue(k)
+                self.assertNotEqual(k,fn(t,b.replace(x,y),day))
+                self.assertFalse(fn(t+" [정정]",b,day))
+                self.assertFalse(fn(t,"",day))
+        title,body,*_=cases[0]
+        self.assertEqual(fn(title,body,day),fn("국제유가, WTI 0.67%↑",body,day))
+        self.assertNotEqual(fn(title,body,day),fn(title,body.replace("1월물","2월물"),day))
+        self.assertFalse(fn(title,body.replace("거래를 마쳤다","장중 거래됐다"),day))
+        self.assertFalse(fn("LH, 내년 확정 투자계획",cases[1][1],day))
+        for title,body,*_ in (cases[0],cases[4]):
+            expected=fn(title,body,day)
+            for label in ("현지 시간","현지 시각"," 현지시간 "):
+                self.assertEqual(expected,fn(title,body.replace("현지시간",label),day))
+            self.assertNotEqual(expected,fn(title,body.replace("2일(현지시간)","1일(현지 시간)"),day))
+        self.assertFalse(fn(cases[4][0]+"·신규 제재 대상 발표",cases[4][1],day))
+
+    def test_overnight_low_value_and_new_contract_controls(self):
+        fn=materiality.publicity_without_business_change
+        for t,b in [
+            ("올해의 VC, 세 투자사 선정","벤처캐피탈 시상식에서 선정됐다."),
+            ("출입 금지 마트 사장 해명","주변 상인 문제라고 주장했다."),
+            ("전통주 출시…지역마트 공급 추진","지역 마트 진출을 위한 출시 기념행사를 열었다."),
+            ("타임스스퀘어 광고 진행…브랜드 입지 확대","광고를 게재했다.")]:
+            self.assertTrue(fn(t,b))
+            self.assertFalse(fn(t+"…신규 공급계약 체결",b))
+
+    def test_supplier_registration_and_mou_are_not_an_awarded_order(self):
+        title = "자연과환경, 신뢰건설기업 2회 연속 선정…대형 건설사 수주 연계 확대"
+        text = ("도청에서 선정 기업에 인증서를 수여했다. 대형 건설사 26곳이 참여한 상생협력 업무협약이 체결돼 "
+                "수주 연계 효과가 기대된다. 협력사 등록과 하도급 참여 기회를 지원한다.")
+        reason = "supplier_certification_without_an_awarded_order"
+        self.assertEqual(materiality.assess(title, text)["reason"], reason)
+        self.assertNotEqual(materiality.assess(title, text+" 회사는 이날 500억원 규모의 도급계약을 체결했다.")["reason"], reason)
+
+    def test_showcase_and_retrospective_cannot_borrow_unrelated_numbers(self):
+        title = "광주 국가AI데이터센터, 기업 기술개발·상용화 성과 견인"
+        body = "사업단은 사업 성과보고회를 개최했다. GPU를 이용한 우수사례 5건을 소개했다. 정확도는 98.2%였다."
+        self.assertEqual(materiality.assess(title, body)["reason"], "project_showcase_without_new_market_commitment")
+        self.assertNotEqual(materiality.assess(title+"·신규 계약", body+" 센터는 800억원 규모 공급계약을 체결했다.")["reason"],
+                            "project_showcase_without_new_market_commitment")
+        bio = "명예회장이 별세했다. 생전에 보험사를 인수했다. 1965년 이후 누적 수익률은 600만%였다."
+        self.assertEqual(materiality.assess("버크셔 명예회장 별세", bio)["reason"], "retired_leader_obituary_without_current_market_change")
+        self.assertNotEqual(materiality.assess("버크셔 명예회장 별세", bio+" 이사회는 신임 CEO를 선임했다.")["reason"],
+                            "retired_leader_obituary_without_current_market_change")
+
+    def test_etf_core_must_use_headline_flow_not_previous_month_comparison(self):
+        title = "한 달 새 49% 급락했지만…서학개미, 美 반도체 3배 ETF 4.2조 순매수"
+        current = "국내 투자자들이 11월 미국 반도체 ETF를 약 4조2000억원 순매수했다."
+        prior = "해당 ETF가 떨어진 7월에도 국내 투자자는 35억7569만달러를 순매수했다."
+        row = alert(title, current + " " + prior, "https://www.etnews.com/20261202000292")
+        self.assertEqual(radar.verified_alert_core(row, title), current)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      radar.source_core_fact_errors({**row, "telegram_core_fact": prior}))
+
     def test_legacy_korean_delivery_timestamp_parses_in_kst(self):
         parsed = telegram.parse_seen_time("2026년 10월 31일 토요일 오후 7:08:56")
         self.assertEqual(parsed, dt.datetime(2026, 10, 31, 19, 8, 56, tzinfo=dt.timezone(dt.timedelta(hours=9))))
@@ -8958,6 +9279,51 @@ class LiveQualityRegressionTests(unittest.TestCase):
                              "routine_weekly_retail_fuel_price_move_below_market_threshold")
             self.assertEqual(production.runner.low_impact_live_publication_reason(restaurant, LIVE_NOW),
                              "brand_experience_store_launch_without_material_rollout_or_financial_scale")
+
+    def test_bok_service_lending_core_matches_headline_and_source_totals(self):
+        title = "3분기 서비스업 대출 21.4조원↑…3년9개월 만에 최대폭 증가"
+        body = (
+            "4일 한국은행이 발표한 '2026년 3분기 예금취급기관 산업별 대출금'에 따르면 서비스업 대출이 늘었다. "
+            "서비스업은 금융 및 보험업과 부동산업 등을 중심으로 19조9000억원에서 21조4000억원으로 증가폭이 커졌다. "
+            "3분기 연속 증가폭이 확대되며 지난 2022년 4분기 26조1000억원 이후 최대 증가폭을 보였다. "
+            "회사채 상환 목적 등으로 제조업(+6조9000억원→+7조9000억원) 증가폭이 커졌지만, "
+            "서비스업(+13조7000억원→+12조7000억원)은 둔화됐다. "
+            "시설자금은 7조3000억원에서 11조7000억원으로 증가폭이 확대됐다. "
+            "서비스업(+6조2000억원→+8조8000억원)은 금융 및 보험업을 중심으로 증가폭이 커졌다."
+        )
+        core = radar.bok_service_lending_core(title, body)
+        self.assertIn("19조9000억원에서 21조4000억원", core)
+        self.assertIn("금융·보험업과 부동산업", core)
+        self.assertIn("6조2000억원에서 8조8000억원", core)
+        self.assertNotIn("12조7000억원", core)
+        self.assertFalse(radar.bok_service_lending_core(title.replace("21.4조", "22.4조"), body))
+        bad_alert = {
+            "source_title": title, "source_body": body, "body_verified": True,
+            "korean_business_news": True,
+            "telegram_core_fact": "운전자금은 22조3000억원에서 23조3000억원으로 줄었다.",
+            "published": "2026-12-04T13:52+09:00",
+        }
+        self.assertIn("bok_service_lending_headline_or_body_core_mismatch",
+                      radar.source_core_fact_errors(bad_alert))
+        self.assertEqual(radar.verified_alert_core(bad_alert, title), core)
+
+    def test_aggregate_heritage_budget_needs_direct_market_execution(self):
+        title = "국가유산청, 2027년 예산 1조 7131억 확정"
+        body = (
+            "국가유산청은 2027년 예산 및 기금운용계획 총지출 규모가 1조 7131억원으로 확정됐다고 밝혔다. "
+            "이는 올해 1조 4971억원보다 2160억원 늘어난 규모다. "
+            "주요 증액 사업은 국가유산 보수정비, 보존기반 구축, 궁궐·조선왕릉 관리 등이다."
+        )
+        evidence = [{"kind": "policy_scope_or_stage", "source_excerpt": body}]
+        assessment = materiality.equity_publication_assessment(title, evidence, body=body, published="2026-12-04")
+        self.assertFalse(assessment["eligible"])
+        self.assertEqual(assessment["reason"],
+                         "national_heritage_aggregate_budget_without_direct_market_execution")
+        executed_body = body + " 문화유산 보수공사는 공개입찰 후 시공사에 발주됐다."
+        executed = materiality.equity_publication_assessment(
+            title, evidence, body=executed_body, published="2026-12-04")
+        self.assertNotEqual(executed.get("reason"),
+                            "national_heritage_aggregate_budget_without_direct_market_execution")
 
 
 if __name__ == "__main__":

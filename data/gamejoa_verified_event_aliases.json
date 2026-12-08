@@ -2,6 +2,376 @@
   "version": 1,
   "entries": [
     {
+      "source_title": "3분기 서비스업 대출 21.4조원↑…3년9개월 만에 최대폭 증가",
+      "link": "https://www.newsis.com/view/NISX20261204_0003895671",
+      "source_published_kst": "2026-12-04T13:52+09:00",
+      "source_body_sha256": "bbcde45609851dd2d162413b9dc02ba0a831759f1d4eae3e1f89f30a8020cc6b",
+      "source_body_digest": "99676e74a17e0e6f25628ffaf65c323164bce4cc950df228adc2b6aa8a935466",
+      "source_event_identity": "source_event:v2:bok_industry_loans:ee8d688bae44b3115dccc4ba7b30ecbc1dd34bd3e9b66247fd99923e04195cb2",
+      "run_id": 47272385037,
+      "message_id": 5125
+    },
+    {
+      "source_title": "3분기 산업대출 34조1천억원 증가…3년 만에 최대폭 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261204068500002",
+      "source_published_kst": "2026-12-04T12:00+09:00",
+      "source_body_sha256": "2a883489a498461954acea5a12043da5491320071aeeec0b98ec749f0cb79edc",
+      "source_body_digest": "cd130375322075e42d50d231ef7c477b463ee56673817d40258daac4c0b33f1a",
+      "source_event_identity": "source_event:v2:bok_industry_loans:ee8d688bae44b3115dccc4ba7b30ecbc1dd34bd3e9b66247fd99923e04195cb2",
+      "run_id": 47268573765,
+      "message_id": 5123
+    },
+    {
+      "source_title": "3분기 산업대출 34조 늘어 2100조 육박…대기업·자영업자 '대출 양극화'",
+      "link": "https://www.fnnews.com/news/202612041201206379",
+      "source_published_kst": "2026-12-04T12:01+09:00",
+      "source_body_sha256": "21a91486a42a09801d09e966afbdf57a448c1e87a6faf466f5cf9f2888064a1c",
+      "source_body_digest": "e2d785cc8b50d972206df54052c8276f5290183d406ca3e41bffea5482736863",
+      "source_event_identity": "source_event:v2:bok_industry_loans:ee8d688bae44b3115dccc4ba7b30ecbc1dd34bd3e9b66247fd99923e04195cb2",
+      "run_id": 47271292613,
+      "message_id": 5124
+    },
+    {
+      "source_title": "증시 급락에 증권사 3분기 순익 60% 급감…3.1조원 줄어 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203185300002",
+      "source_published_kst": "2026-12-04T06:00+09:00",
+      "source_body_sha256": "0847c73a403d12ffa678a3cc4eec75f85a3c417a205d7a94b5fa736dd7c92be4",
+      "source_body_digest": "c32bf10062c37d91b16874678103b1a6b40f4706b584796dd2d25f7805f3294a",
+      "source_event_identity": "source_event:v2:sector_preliminary_earnings:bbc85826b3075a8f99af70ae32fcb4caace42b5f9212b0b87349a129465891c7",
+      "run_id": 47203317168,
+      "message_id": 5100
+    },
+    {
+      "source_title": "기후부 내년 예산 25.2조…메가프로젝트 전력·용수 공급 뒷받침",
+      "link": "https://www.newsis.com/view/NISX20261203_0003893452",
+      "source_published_kst": "2026-12-03T08:10+09:00",
+      "source_body_sha256": "6cf997f38e51113f8e91078c62edf1296401350f7f780e8f57747725afc03b08",
+      "source_body_digest": "c45594301d52e29b69bcd6532bbfa89b7def6c7d3907039f06becd8c7789258b",
+      "source_event_identity": "source_event:v2:agency_approved_budget:6fdbac7f93ca1ea5b34bf0ad3eaead3883f142d3e4a2fc8f04503924008aa2e4",
+      "run_id": 46992479309,
+      "message_id": 5045
+    },
+    {
+      "source_title": "'롯데 3세' 신유열, 롯데지주 주식 7억원어치 매입…보유량 2배 육박",
+      "link": "https://www.newsis.com/view/NISX20261203_0003894877",
+      "source_published_kst": "2026-12-03T18:18+09:00",
+      "source_body_sha256": "5ade3acfc7d446627619de6714b910c7c099d2ca38d1e5b509a79d597d236272",
+      "source_body_digest": "629380d7eb747095f18ebd3633fc39ff0f3f428b526bf11b82f327cffa6feeff",
+      "source_event_identity": "source_event:v2:executive_share_purchase:887c9eb433cb055cc7572465ddb34af83c9e39e523117cc913a965e625ab47b1",
+      "run_id": 47101393865,
+      "message_id": 5081
+    },
+    {
+      "source_title": "스트란앤컴퍼니, 하트행크스 3500만 달러 인수 합의..전액 현금",
+      "link": "https://www.mk.co.kr/news/stock/12224510",
+      "source_published_kst": "2026-12-02T23:22+09:00",
+      "source_body_sha256": "f8c74a9c1cee98841a6dead6f681dcfd8caecafd1d54e8edcf91fcd7e786f93c",
+      "source_body_digest": "b13691bd62d73e44f322d63b824b90dd5ab341f4ef5644ddcce0d90d885e9f5a",
+      "source_event_identity": "source_event:v2:ticker_merger_agreement:dd16d6dd4d86cfe8311c64389156062d41740973543272f67f1025f0d4f0d725",
+      "run_id": 46930617515,
+      "message_id": 5032
+    },
+    {
+      "source_title": "EU, 중동해역서 러 '그림자 함대' 의심 선박 첫 승선검색 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203078300009",
+      "source_published_kst": "2026-12-03T11:14+09:00",
+      "source_body_sha256": "40dc60ff0df41b65246040743ea87870a394771b5af1f250d14f695122850171",
+      "source_body_digest": "3f453c02452746967cfc78ce7eb5fd3bbc696246d0acdc1ff46f21ff9f82f81a",
+      "source_event_identity": "source_event:v2:named_vessel_boarding:2f5d425e77a873e4b300dd4773eebc991560d6eee0266ebd1e9eae60b913be26",
+      "run_id": 47040038854,
+      "message_id": 5061
+    },
+    {
+      "source_title": "방탄소년단, 월드투어 티켓 매출 ‘1조원’ 눈앞⋯7개월 만에 ‘톱10’ 진입",
+      "link": "https://www.etoday.co.kr/news/view/2656546",
+      "source_published_kst": "2026-12-03T15:23+09:00",
+      "source_body_sha256": "7301223b1989fcc43f3db9c6f22a0edab05d938d6f85b0b8340d31b11a4eb1f5",
+      "source_body_digest": "040e71c5b820e16587bc59312d9c640041d9449706bf6b998496f3c9421f346a",
+      "source_event_identity": "source_event:v2:reported_tour_gross:9c7933357bef81db60c471b5b5f81d2cc80b8c991c55b9045c4d87691bda8315",
+      "run_id": 47080403111,
+      "message_id": 5075
+    },
+    {
+      "source_title": "물거품 된 트럼프-푸틴 경유딜…마지막 러 유조선도 미국행 포기 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203080500009",
+      "source_published_kst": "2026-12-03T11:16+09:00",
+      "source_body_sha256": "129396c9d238c8ccd27c4da5035600cc4a1ab3846a2832483f542b456ad90f67",
+      "source_body_digest": "ab3af2bad7c9307d339f1338b29fa1dda1aad9b78479bbfae176d6987e238c48",
+      "source_event_identity": "source_event:v2:diesel_cargo_diversion:6dc606f74dc99261ce97cf80658f3d21138912fd541a33921b866bfde2901764",
+      "run_id": 47040038854,
+      "message_id": 5061
+    },
+    {
+      "source_title": "관세청, 유망기업 3천곳 수출 지원…내수기업·소상공인 해외로 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203129500002",
+      "source_published_kst": "2026-12-03T14:34+09:00",
+      "source_body_sha256": "ce85b92b38d98b0af6a702669a517d255e3dfff3d9138b20b1f70ea2b7341ece",
+      "source_body_digest": "526e690d0fd321d8858564b1cdaaaa8dac38f2548636eaa5e9e4be772ef7d13f",
+      "source_event_identity": "source_event:v2:customs_export_support_plan:48ff91795318807aab4b40f8d9ae0ba81195642b9477f065cf829b180efe4123",
+      "run_id": 47066414943,
+      "message_id": 5070
+    },
+    {
+      "source_title": "대구시 지방투자촉진보조사업 '우수' 평가…국비 보조 인센티브 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203132200053",
+      "source_published_kst": "2026-12-03T14:52+09:00",
+      "source_body_sha256": "f0f05446fb452187f370adb9ce66644c696cfe95883ec137fcd061dd64d4ac3f",
+      "source_body_digest": "8cb42b95ee3f3dafdc3414ca5bf766bc82315e7a86e7c5ac7c06a8ff594a53f9",
+      "source_event_identity": "source_event:v2:local_investment_award:10da40e70e72fbd8906517f1c86025c01376c9d828d3d0073868444ebe992361",
+      "run_id": 47073758851,
+      "message_id": 5073
+    },
+    {
+      "source_title": "대구시, 산업통상부 ‘투자유치’ 우수",
+      "link": "https://www.etoday.co.kr/news/view/2656574",
+      "source_published_kst": "2026-12-03T15:50+09:00",
+      "source_body_sha256": "feaac3539bb4809cecc460678463d284e8ee35db82cba89ab06e0cb81efdc9c7",
+      "source_body_digest": "da4d66cd966f8622404d1c557748a30eee99a8d96d1067f19477995fe9c84afa",
+      "source_event_identity": "source_event:v2:local_investment_award:10da40e70e72fbd8906517f1c86025c01376c9d828d3d0073868444ebe992361",
+      "run_id": 47084257326,
+      "message_id": 5076
+    },
+    {
+      "source_title": "LH, 내년 투자 64.8조 역대 최대...서울시 예산 1.3배",
+      "link": "https://www.mt.co.kr/estate/2026/12/02/2026120209113464376",
+      "source_published_kst": "2026-12-02T09:15+09:00",
+      "source_body_sha256": "6e27c9d0b1b7b39fb806239ea15de109ad85a1688c9479eaab8d68b5fd4fed47",
+      "source_body_digest": "97dc5875f0c43307375038240812ad2e3977452bffeb7ecd909a22780c3ac617",
+      "source_event_identity": "source_event:v2:lh_provisional_capex:375d6944b9002a9ecafb85650b22d07933525698341e4e03ebd48798b5d03521",
+      "run_id": 46903862588,
+      "message_id": 5026
+    },
+    {
+      "source_title": "LH, 내년 64.8조 투자 … 택지 확보에 29.8조",
+      "link": "https://www.mk.co.kr/news/realestate/12224237",
+      "source_published_kst": "2026-12-02T17:36+09:00",
+      "source_body_sha256": "43b321b93f6464dc8da1f327666e8e5d4e546e0ca42bf57007350bc05bba0c7f",
+      "source_body_digest": "28bb56327fbd03b30ab22bc29de9239f8e54f89f09afc09f085414ef5d82885a",
+      "source_event_identity": "source_event:v2:lh_provisional_capex:375d6944b9002a9ecafb85650b22d07933525698341e4e03ebd48798b5d03521",
+      "run_id": 46913411012,
+      "message_id": 5027
+    },
+    {
+      "source_title": "11월 소비자물가 2.7%↑…석달 연속 상승폭 둔화",
+      "link": "https://stock.mk.co.kr/news/view/1210095",
+      "source_published_kst": "2026-12-02T17:36+09:00",
+      "source_body_sha256": "4e7c9935e76090d85322ba9cce7bd657768b14eb18934a48d82623987a5a6b9a",
+      "source_body_digest": "81a284f5f3f3729913202cae327df89f8cc3a5be4aaf402b1997d926cd9646e4",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:d0d7a1cece05b0ab8a986e31d2abd75c7f6b3aca5c6b05472d829453fd2fe5ff",
+      "run_id": 46927791984,
+      "message_id": 5031
+    },
+    {
+      "source_title": "'사상 최대' 825조원 내년 예산 국회 본회의 통과…정부안 대비 4.1조 순증(종합)",
+      "link": "https://www.newsis.com/view/NISX20261203_0003893354",
+      "source_published_kst": "2026-12-03T00:35+09:00",
+      "source_body_sha256": "974a3bb0b932a599b1459553272591d2055181e963f579e799da4b51ad45cc67",
+      "source_body_digest": "3c5a21a8617b9032e72ab5002199a510f848d560bea41c27447786350daaaceb",
+      "source_event_identity": "source_event:v2:kr_budget_passage:07a825957c1d6f9aef5000977fd4f44642d963b10c15c00d6d94a9ff4cf39b87",
+      "run_id": 46934186361,
+      "message_id": 5034
+    },
+    {
+      "source_title": "‘825조’ 역대 최대 예산안 국회 통과... 미래기금 자체 변경 20%로 축소",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=04811766645674584",
+      "source_published_kst": "2026-12-02T23:44+09:00",
+      "source_body_sha256": "95362607520d8f746db0e3ef4c14da368df457275ba46d25fd018b261e159245",
+      "source_body_digest": "a8b95cceda12dde3f07ebb2aea26a3dbb7fdac582e630e0d8379ee0d8e4ad595",
+      "source_event_identity": "source_event:v2:kr_budget_passage:07a825957c1d6f9aef5000977fd4f44642d963b10c15c00d6d94a9ff4cf39b87",
+      "run_id": 46935332456,
+      "message_id": 5035
+    },
+    {
+      "source_title": "선불 결제수수료 낮아졌지만⋯배민·11번가 영세 가맹점 우대 없어",
+      "link": "https://www.etoday.co.kr/news/view/2656001",
+      "source_published_kst": "2026-12-03T06:00+09:00",
+      "source_body_sha256": "7f4dec50f4754e19febdc9c8e9c4e3366148dfa71f1e57bab3d9c4c7254db234",
+      "source_body_digest": "edba9fca215b23e0e7878a779b6f6ec29b932fd109d3091a5d16189c5f149b2b",
+      "source_event_identity": "source_event:v2:fss_payment_fee_release:5ed73f5168ebc0b4506eef4b91f747677b432e32681a559455ddead1a3c4ca58",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "전자금융업자 카드 수수료 2.00% 유지…선불은 1.68%로 소폭 하락",
+      "link": "https://www.etnews.com/20261202000378",
+      "source_published_kst": "2026-12-03T06:00+09:00",
+      "source_body_sha256": "d6f90f8845514d03bd6528fbf6c08056bb7486f7e046f766bdaae7b71f8633fe",
+      "source_body_digest": "f0b44d494c0538bf218607cc8e3452673e142724f711babb2d437a2a41790362",
+      "source_event_identity": "source_event:v2:fss_payment_fee_release:5ed73f5168ebc0b4506eef4b91f747677b432e32681a559455ddead1a3c4ca58",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "국제유가, 호르무즈 유조선 추가피격에 이틀째 상승…WTI 0.7%↑ | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203009500072",
+      "source_published_kst": "2026-12-03T06:04+09:00",
+      "source_body_sha256": "59d46155388e28a5fe514b978a194e1b2ecafd972e1330a69fcc5c336d5d666c",
+      "source_body_digest": "74fa9093fd11aec3b1bd306a3996ab398ec4f3da276ef4c4a15d6b6b42c800b6",
+      "source_event_identity": "source_event:v2:wti_settlement:9e025c609414484cda9e4accd6be35580befa7437cfc12b81645f0ab112a2c73",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "근원물가 3% 근접…민생 부담 커졌지만 정책 수단 제약",
+      "link": "https://www.newsis.com/view/NISX20261202_0003892690",
+      "source_published_kst": "2026-12-03T06:14+09:00",
+      "source_body_sha256": "72e636bc45696c9b0e2987e409984506a5248248a3dde29d3253172d3bf2366f",
+      "source_body_digest": "3fdc48638f100b51e3fa57eea8db29f1153be6e046b51bc1c0799cf9cba99540",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46971465759,
+      "message_id": 5039
+    },
+    {
+      "source_title": "[속보] 국제유가, 상승⋯WTI 0.67% ↑",
+      "link": "https://www.etoday.co.kr/news/view/2656088",
+      "source_published_kst": "2026-12-03T06:04+09:00",
+      "source_body_sha256": "97f1204d88159aee83873ddb9e94ed3b780bcd57f0b95727fb0aafa5ff81c993",
+      "source_body_digest": "fa8da99ceb0c13c692c976f5d75e0153dbea688f081082171485ad3864df828e",
+      "source_event_identity": "source_event:v2:wti_settlement:9e025c609414484cda9e4accd6be35580befa7437cfc12b81645f0ab112a2c73",
+      "run_id": 46974958997,
+      "message_id": 5040
+    },
+    {
+      "source_title": "美, 대이란 경제압박 강화 방침…\"현시점서 군사행동 필요없어\" | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261203012300071",
+      "source_published_kst": "2026-12-03T06:43+09:00",
+      "source_body_sha256": "60d05b9fc4c6b63ee182c73fdeb3b88d80812b4e2e3e5a8013188db8ed47a276",
+      "source_body_digest": "fdb6034ba8c789da3fc201619a642da56e96c5dd9647efebd3d4b78ad7a47fa3",
+      "source_event_identity": "source_event:v2:iran_economic_pressure_statement:70f393adb8f4e132d9c3966bf4fde5b05b077d797ccc908e4ff6a26a97488e0f",
+      "run_id": 46980464427,
+      "message_id": 5042
+    },
+    {
+      "source_title": "미국 “현시점에 대이란 군사행동 필요 없어”...경제압박 강화하기로",
+      "link": "https://www.etoday.co.kr/news/view/2656102",
+      "source_published_kst": "2026-12-03T07:15+09:00",
+      "source_body_sha256": "8adc9f3e9a48620c5b83812d8e09c6f659242c799fb3dd2ca621009fcf39a9bc",
+      "source_body_digest": "f09ab68339232f31ec08a3179ed237fda86cccf6a5d3d2ce6ec9fc6fa6d8fe08",
+      "source_event_identity": "source_event:v2:iran_economic_pressure_statement:70f393adb8f4e132d9c3966bf4fde5b05b077d797ccc908e4ff6a26a97488e0f",
+      "run_id": 46984844479,
+      "message_id": 5043
+    },
+    {
+      "source_title": "다시 확인된 끈적한 근원물가…한은, 추가 인상 저울질",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=04267286645674584",
+      "source_published_kst": "2026-12-02T17:57+09:00",
+      "source_body_sha256": "f3e8f0f22765e43e86ffb3c27b458fbdb24a0eeb67a20be57fd3d01f1dfaccc1",
+      "source_body_digest": "5dc2857d61052f0e62d9a2d75603970df8ceb238d8d47e27c4e722b7843fab93",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46895344168,
+      "message_id": 5024
+    },
+    {
+      "source_title": "우리카드, 6천억원 규모 해외 ABS 발행…\"업계 최초 장기 구조\" | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261202125300002",
+      "source_published_kst": "2026-12-02T14:52+09:00",
+      "source_body_sha256": "2c027f64544c9d1daf3336623a5eda809d59080e0a83c608dd0ce740010a57d5",
+      "source_body_digest": "2c1e60750bbb803423d3d20282cdf370748e13622a422ec4faeeaa5d303363d9",
+      "source_event_identity": "source_event:v2:overseas_abs_issue:7ff3160cb357b675f879f78ace3813c4e73d9a703911640c9c18c46ec508a21d",
+      "run_id": 46847922761,
+      "message_id": 5012
+    },
+    {
+      "source_title": "우리카드, 4.5억 달러 해외 ABS 발행…국내 카드사 최대",
+      "link": "https://www.newsis.com/view/NISX20261202_0003892865",
+      "source_published_kst": "2026-12-02T15:55+09:00",
+      "source_body_sha256": "f844593025022daffabb5a91ec24ad22f485e3ffb0cf4534a42ce13136804b98",
+      "source_body_digest": "b523dacc874ef0c1d17396afbf48423287b7fc0c8891da7c11d753d1f489e883",
+      "source_event_identity": "source_event:v2:overseas_abs_issue:7ff3160cb357b675f879f78ace3813c4e73d9a703911640c9c18c46ec508a21d",
+      "run_id": 46864780689,
+      "message_id": 5017
+    },
+    {
+      "source_title": "양자컴도 ‘양산 경쟁’ 돌입…콴델라, 1.3억 유로 신규 투자 유치",
+      "link": "https://www.mk.co.kr/news/it/12224089",
+      "source_published_kst": "2026-12-02T16:20+09:00",
+      "source_body_sha256": "be3c26657648244f1f75cf7f09208d400e0c9412805c7e87b439e572213b26a0",
+      "source_body_digest": "eca606873d155afe29cd5bf6d608fcebd22979277cedaa65950faac4d7621864",
+      "source_event_identity": "source_event:v2:funding_round:da12d97a17356757ec2a6a6ed87d5b87491fc645cfec22ed0f6f25e8c85c3747",
+      "run_id": 46872259167,
+      "message_id": 5018
+    },
+    {
+      "source_title": "한은 \"12월 근원물가, 3% 내외 높은 오름세 이어갈 것\"",
+      "link": "https://www.newsis.com/view/NISX20261202_0003891833",
+      "source_published_kst": "2026-12-02T09:20+09:00",
+      "source_body_sha256": "580a286dff68af18674e6fe7459a82c2fd79b26cf32809b65576a306526854a0",
+      "source_body_digest": "10d4eca34ee4b52d90d4fac7ec1ebe1019da552f5789c6a636b76361a92df12a",
+      "source_event_identity": "source_event:v2:bok_core_outlook:5ea51bfe33f5c2678ec81bdd8d76b0ab01457ec57a0561c5c60d6ff3d899974c",
+      "run_id": 46783982703,
+      "message_id": 4990
+    },
+    {
+      "source_title": "3개월 연속 뛴 근원물가⋯한은 \"3% 안팎 오름세 지속\" 전망",
+      "link": "https://www.etoday.co.kr/news/view/2655655",
+      "source_published_kst": "2026-12-02T09:24+09:00",
+      "source_body_sha256": "3447d31dba197509d78d2819ab587c428c9095d1f82dab2cf991038f22923825",
+      "source_body_digest": "b5ecd7837941a15e06ed9ecc5434df6968897c74dffcecd87d25cf7af4377b31",
+      "source_event_identity": "source_event:v2:bok_core_outlook:5ea51bfe33f5c2678ec81bdd8d76b0ab01457ec57a0561c5c60d6ff3d899974c",
+      "run_id": 46844651172,
+      "message_id": 5011
+    },
+    {
+      "source_title": "콴델라, 1억 3000만 유로 규모 투자 유치",
+      "link": "https://zdnet.co.kr/view/?no=20261202094833",
+      "source_published_kst": "2026-12-02T09:48+09:00",
+      "source_body_sha256": "7dbb55c4e56a185667d7e9f0dde2cbf503c3f9843f9448bb29c731fd69197e70",
+      "source_body_digest": "3a63f2536806d80d519f248a8dd4ba315a645526ffd0f86e6f843ecc47ccd3ab",
+      "source_event_identity": "source_event:v2:funding_round:da12d97a17356757ec2a6a6ed87d5b87491fc645cfec22ed0f6f25e8c85c3747",
+      "run_id": 46795846888,
+      "message_id": 4994
+    },
+    {
+      "source_title": "콴델라, 1900억원 투자 유치…한국 등 양자컴퓨터 공급 확대",
+      "link": "https://www.etnews.com/20261202000284",
+      "source_published_kst": "2026-12-02T13:50+09:00",
+      "source_body_sha256": "0a08b8473ca1a65effefe9f791400adba69a367868677de6b5e427c776079546",
+      "source_body_digest": "82738ae9c968f5dba248425ff394c5068ebe7f12ef966163d8b6a4ecb209ba2a",
+      "source_event_identity": "source_event:v2:funding_round:da12d97a17356757ec2a6a6ed87d5b87491fc645cfec22ed0f6f25e8c85c3747",
+      "run_id": 46851716084,
+      "message_id": 5013
+    },
+    {
+      "source_title": "\"신약개발 선순환\"…온코닉, 中누적 기술료 467억",
+      "link": "https://www.newsis.com/view/NISX20261202_0003891830",
+      "source_published_kst": "2026-12-02T09:22+09:00",
+      "source_body_sha256": "d2309770b2f2df62a3936a550ae176ff8cf20b821d98216f442d1a4acc172565",
+      "source_body_digest": "0b471cb00c6ae984625f80c4a769c3dd9731c341a06c57bb2f0aeb3214b7f7c7",
+      "source_event_identity": "source_event:v2:license_claim:26ba0fdfb42be84d6cea0ea6d218496426dbebdcd6c111397df4ce6297bcc956",
+      "run_id": 46783982703,
+      "message_id": 4990
+    },
+    {
+      "source_title": "온코닉테라퓨틱스, ‘자큐보’ 중화권 누적 기술료 467억원 확보",
+      "link": "https://www.etoday.co.kr/news/view/2655624",
+      "source_published_kst": "2026-12-02T09:29+09:00",
+      "source_body_sha256": "2c5e59c790ff7450da9a30d8219ec2583cee00f2bfc01ce0448a542b69541bea",
+      "source_body_digest": "721787005dd12880a873e07ccfab3b5adb7ee6d001700ac21f8cf894921cfda3",
+      "source_event_identity": "source_event:v2:license_claim:26ba0fdfb42be84d6cea0ea6d218496426dbebdcd6c111397df4ce6297bcc956",
+      "run_id": 46787110950,
+      "message_id": 4991
+    },
+    {
+      "source_title": "100년 역사 포드 쾰른 공장, 내후년 완성차 생산 중단…\"손실만 지속\"",
+      "link": "https://www.news1.kr/world/europe/6372620",
+      "source_published_kst": "2026-12-01T22:59+09:00",
+      "source_body_sha256": "de73dac7862811cfb4dcee8f50c23e8c625fc82e031e669193392d0d94e1d9e2",
+      "source_body_digest": "979eff4b7ea7e136f77fb0d8a1b12c1122d38b14bddae8656e2e69cb493610b8",
+      "source_event_identity": "source_event:v2:assembly_winddown:514ae6dde5be2528e370a88c16d3ad193a50ea3f56959976e072dc7d8a0a4f5c",
+      "run_id": 46694076067,
+      "message_id": 4968
+    },
+    {
+      "source_title": "포드, 100년 만에 독일서 자동차 생산 중단",
+      "link": "https://www.etnews.com/20261202000082",
+      "source_published_kst": "2026-12-02T09:49+09:00",
+      "source_body_sha256": "333bcfe3d34a6ffde1f3c91cb34e3febff695fe659d4f5a38751b942404c827b",
+      "source_body_digest": "7ab0c247d17b44a498b41ef3ca612f0e948a531343f98cee81ea7be0eb82d6ea",
+      "source_event_identity": "source_event:v2:assembly_winddown:514ae6dde5be2528e370a88c16d3ad193a50ea3f56959976e072dc7d8a0a4f5c",
+      "run_id": 46795846888,
+      "message_id": 4994
+    },
+    {
       "source_title": "삼성전기, 글로벌 대형기업과 2900억원 규모 MLCC 공급계약",
       "link": "https://www.inews24.com/view/2012088",
       "source_published_kst": "2026-10-06T13:13+09:00",
@@ -776,6 +1146,86 @@
       "source_event_identity": "source_event:v2:dated_public_supply_package:724c77828def5c1c640116c56d1cf85184f5f930ed764f926a63e64f36e73a89",
       "run_id": 38342049527,
       "message_id": 2727
+    },
+    {
+      "source_title": "기업 자금조달 부담 커지자⋯'100조원+α 시장안정프로그램' 내년에도 가동",
+      "link": "https://www.etoday.co.kr/news/view/2655766",
+      "source_published_kst": "2026-12-02T11:09+09:00",
+      "source_body_sha256": "bc61aa53a1cbd1199cfa4b4feefe482d1e3a477350d113b18395f448b923c9d0",
+      "source_body_digest": "1e08bd7fbd5697488ccdcce9e3d872b8ab5c6c88eda3636507efcd24a9fb4fc7",
+      "source_event_identity": "source_event:v2:fsc_market_stability_renewal:90a00f04e00c81904a06b717eb066f8f7f771ba772586fd7535dbeb25026d4e3",
+      "run_id": 46809767665,
+      "message_id": 4999
+    },
+    {
+      "source_title": "100조원+ 시장안정프로그램 연장…시장 변동성 대비",
+      "link": "https://www.etnews.com/20261202000183",
+      "source_published_kst": "2026-12-02T11:08+09:00",
+      "source_body_sha256": "1d4b55ac55737c5d5ea67b52d8415735d90eac4f2e8ca8044de1986cbe1d0027",
+      "source_body_digest": "137847612c7e0224180c4edb9e46c584c40cc31408b3014dcffcb0ab0bf2d9a1",
+      "source_event_identity": "source_event:v2:fsc_market_stability_renewal:90a00f04e00c81904a06b717eb066f8f7f771ba772586fd7535dbeb25026d4e3",
+      "run_id": 46817357410,
+      "message_id": 5002
+    },
+    {
+      "source_title": "소비자물가 석 달째 2%대 후반…근원물가는 전체 상승률 웃돌아(종합)",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=02824086645674584",
+      "source_published_kst": "2026-12-02T11:42+09:00",
+      "source_body_sha256": "6d7e3e515f09031c5737e082ce651eb253fdfdd9698920fd53c062f7e7d1b988",
+      "source_body_digest": "b8163d4cd18fb09598c43fa80e3216cb8e9a78428ba59aec7a14f0c7ce4eaf0d",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46817357410,
+      "message_id": 5002
+    },
+    {
+      "source_title": "석달 연속 2%대 기록한 물가 상승률…근원물가는 더 올랐다",
+      "link": "https://www.mt.co.kr/economy/2026/12/02/2026120209394279710",
+      "source_published_kst": "2026-12-02T10:45+09:00",
+      "source_body_sha256": "665e39425d9082417a729eb8bfb1a1017020c2f480da2997183ae6d06f340a47",
+      "source_body_digest": "07423f21fc36d2a08f34adee0534aaccdedcd2753a5c06b72d874619da78e384",
+      "source_event_identity": "source_event:v2:korea_monthly_cpi:b4abc0b601ef2af5b39ada78d3faa278b46045dd9d500faee70b24018038bff7",
+      "run_id": 46822886837,
+      "message_id": 5004
+    },
+    {
+      "source_title": "日 샤프 TV 공장, AI 반도체 생산기지 된다",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=02299286645675240",
+      "source_published_kst": "2026-12-04T10:07+09:00",
+      "source_body_sha256": "8d96818b6b82af6c656c9bcd65f7d980702c431ad584a8bcde66e1b9319322a5",
+      "source_body_digest": "641e2f02db71028c9698d988dcc5db0c510efb2341b6ed2a8ffdee14c2ca332d",
+      "source_event_identity": "source_event:v2:factory_acquisition_plan:ee8678d89bbf383524804d974b96f65576b9f8b1da2e970441ffd6b44458828b",
+      "run_id": 47248232968,
+      "message_id": 5114
+    },
+    {
+      "source_title": "재경부 내년 예산 39조…미래기금서 한국형 국부펀드에 5000억 출자",
+      "link": "https://www.newsis.com/view/NISX20261204_0003895484",
+      "source_published_kst": "2026-12-04T10:00+09:00",
+      "source_body_sha256": "a5f6d69553c1f39ac827043e9aeb4497616d0cb0e5a29ca308bf760f16aeb3e5",
+      "source_body_digest": "dae3d12b895e94b78b923ae8cd1d8d0783d8434a09dd40fc0775de2ab7e779ef",
+      "source_event_identity": "source_event:v2:agency_approved_budget:d42d6244e1176af99f8327d43a453e89136e67bf1552ffb9f65d1592dccbb805",
+      "run_id": 47248232968,
+      "message_id": 5114
+    },
+    {
+      "source_title": "日르네사스, 샤프 가메야마 액정공장 인수…AI 반도체 거점 전환",
+      "link": "https://www.news1.kr/world/northeast-asia/6375993",
+      "source_published_kst": "2026-12-04T09:56+09:00",
+      "source_body_sha256": "d69a7cb5badd52c69268118d40835294a829945137aff80154fb6d699c5ec823",
+      "source_body_digest": "1e00110d9fab460d75b4e08e346748ed1e1b8095e7cd9d757ebf293822ef5fc1",
+      "source_event_identity": "source_event:v2:factory_acquisition_plan:ee8678d89bbf383524804d974b96f65576b9f8b1da2e970441ffd6b44458828b",
+      "run_id": 47251940069,
+      "message_id": 5116
+    },
+    {
+      "source_title": "재경부 내년 예산 39조원 확정…정부안보다 7767억원 줄어",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=02266486645675240",
+      "source_published_kst": "2026-12-04T10:00+09:00",
+      "source_body_sha256": "99e6b5d65bdc74984e8accf7f8af490854c228410d2ce1d72b0aaa17c994ca51",
+      "source_body_digest": "59225d068be6b4d0c106dc8b43604c71d8bfd538608405ae103edf3b54d0f149",
+      "source_event_identity": "source_event:v2:agency_approved_budget:d42d6244e1176af99f8327d43a453e89136e67bf1552ffb9f65d1592dccbb805",
+      "run_id": 47251940069,
+      "message_id": 5116
     }
   ]
 }

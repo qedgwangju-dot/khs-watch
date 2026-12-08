@@ -1240,5 +1240,178 @@ class MaterialEventTests(unittest.TestCase):
         self.assertFalse(r.relevant("huawei_custom_hbm_followup","Samsung custom HBM 4096"))
 
 
+    def test_starmind_two_events_independent_and_ack_gated(self):
+        platform=next(x for x in m.REPORTS if x["key"]==m.STARMIND_PLATFORM_KEY)
+        demand=next(x for x in m.REPORTS if x["key"]==m.STARMIND_DEMAND_KEY)
+        base={"delivery_receipt":{"status":"confirmed","message_ids":[593]},
+              "hbm_material_event_watch":{"seen_keys":[x["key"] for x in m.REPORTS if x not in (platform,demand)]}}
+        bodies={}
+        for report in (platform,demand):
+            for _,choices in report["evidence_groups"]:
+                _,url,terms,_=choices[0]
+                bodies[url]=" ".join(term[0] for term in terms)
+        now="2026-12-03T21:34:00+09:00"
+        previous, msgs, audit=m.apply(base,"2026-11-30T23:00:00+09:00",lambda u:self.fail("early fetch"))
+        self.assertEqual(msgs,[])
+        self.assertEqual(audit["verified_events"],0)
+        early, msgs, audit=m.apply(base,"2026-12-02T12:00:00+09:00",lambda u:bodies.get(u,""))
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_PLATFORM_KEY])
+        self.assertIn("72개",msgs[0])
+        self.assertIn("지상용 대비 질량·부피 3분의 1 설계 목표",msgs[0])
+        self.assertIn(m.STARMIND_NVIDIA_BLOG_URL,msgs[0])
+        self.assertNotIn(m.STARMIND_DEMAND_KEY,early["hbm_material_event_watch"]["seen_keys"])
+        next_state,msgs,audit=m.apply(early,now,lambda u:bodies.get(u,""))
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_DEMAND_KEY])
+        body="\n".join(msgs)
+        for token in ("4억8,000만","5억7,600만","172.8억GB","420억GB","140억개","2033","2035","2038","2040","미확정","36GB"):
+            self.assertIn(token,body)
+        for segment in msgs:
+            for chunk in d.chunks(segment):
+                self.assertLessEqual(len(chunk.encode("utf-16-le"))//2,4096)
+        self.assertEqual(next_state["delivery_receipt"],base["delivery_receipt"])
+        m.require_durable_seen_keys(base,next_state)
+        _,repeat,_=m.apply(next_state,now,lambda u:self.fail("ACKed event re-read"))
+        self.assertEqual(repeat,[])
+        # One unavailable origin cannot manufacture a confirmed scenario.
+        _,msgs,audit=m.apply(base,now,lambda u:bodies.get(u,"") if u!=demand["evidence_groups"][0][1][0][1] else "")
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_PLATFORM_KEY])
+        self.assertTrue(audit["gaps"])
+
+    def test_starmind_followup_rejects_scenarios_and_requires_independent_confirmation(self):
+        body=("Starmind orbital data center memory specification is documented in this article. "
+              "Starmind has 288 GB of HBM4 memory per GPU. "
+              "Starmind HBM4 may use 384 GB of HBM4 memory per GPU. "
+              "Starmind terrestrial reference uses 512 GB of HBM4 memory per GPU. "
+              "Samsung signed a HBM supply agreement for Starmind. "
+              "Micron plans a HBM supply agreement for Starmind.")
+        official="https://www.nvidia.com/starmind/test"
+        press="https://www.mt.co.kr/test"
+        def article(url):
+            return {"direct_link":url,"article_fetch_succeeded":True,
+                    "official_article_text":body,"source":url}
+        self.assertEqual(m.starmind_memory_facts(article(official)),[
+            ("hbm_capacity","우주 플랫폼 GPU당 HBM 명시 용량","288GB"),
+            ("signed_supply","메모리 공급계약 체결","Samsung")])
+        self.assertEqual(m.starmind_memory_facts(article("https://nvidia.com.example.org/test")),[])
+        self.assertTrue(r.relevant("starmind_memory_followup","스타마인드 HBM 공급계약"))
+        self.assertFalse(r.relevant("starmind_memory_followup","스타마인드 발사"))
+        stamp="2026-12-04T12:00:00+09:00"
+        base={"hbm_material_event_watch":{"seen_keys":[m.STARMIND_PLATFORM_KEY],"last_new_fact_keys":[]}}
+        def feed(category,query,lang):
+            return ([{"id":"a","link":official,"published_at_kst":stamp},
+                     {"id":"b","link":press,"published_at_kst":stamp}],[])
+        state=copy.deepcopy(base)
+        output,audit=m.starmind_memory_followup(state,stamp,feed,lambda x:article(x["link"]))
+        self.assertEqual(len(audit["verified_keys"]),2)
+        self.assertEqual(len(output),1)
+        m.require_durable_seen_keys(base,state)
+        output,_=m.starmind_memory_followup(state,stamp,feed,lambda x:article(x["link"]))
+        self.assertEqual(output,[])
+        held=copy.deepcopy(base)
+        output,audit=m.starmind_memory_followup(held,stamp,feed,lambda x:article(press))
+        self.assertEqual(output,[])
+        self.assertEqual(held["hbm_material_event_watch"]["seen_keys"],[m.STARMIND_PLATFORM_KEY])
+        self.assertEqual(audit["status"],"partial")
+
+
+    def test_starmind_board_memory_report_is_attributed_and_never_replays_platform(self):
+        report=next(row for row in m.REPORTS if row["key"]==m.STARMIND_BOARD_KEY)
+        prior={"hbm_material_event_watch":{"seen_keys":[row["key"] for row in m.REPORTS if row is not report]},
+               "delivery_receipt":{"status":"confirmed"}}
+        bodies={choices[0][1]:" ".join(group[0] for group in choices[0][2])
+                for _,choices in report["evidence_groups"]}
+        stamp="2026-12-04T10:18:00+09:00"
+        result,msgs,audit=m.apply(prior,stamp,lambda u:bodies.get(u,""))
+        self.assertEqual(audit["verified_keys"],[m.STARMIND_BOARD_KEY])
+        for value in ("16개","4개","288개","72개","18개","공급망 보도","미확정"):
+            self.assertIn(value,"\n".join(msgs))
+        self.assertNotIn(m.STARMIND_BOARD_KEY,prior["hbm_material_event_watch"]["seen_keys"])
+        self.assertEqual(result["delivery_receipt"],prior["delivery_receipt"])
+        m.require_durable_seen_keys(prior,result)
+        _,repeat,_=m.apply(result,stamp,lambda u:self.fail("already acknowledged"))
+        self.assertFalse(repeat)
+        _,held,audit=m.apply(prior,stamp,lambda u:bodies.get(u,"") if u==m.STARMIND_NVIDIA_BLOG_URL else "")
+        self.assertFalse(held)
+        self.assertTrue(audit["gaps"])
+
+    def test_starmind_socamm_ssd_scope_counts_and_supplier_stage(self):
+        self.assertTrue(r.relevant("starmind_memory_followup","Kyber Galaxy SOCAMM2 qualification"))
+        self.assertTrue(r.relevant("starmind_memory_followup","카이버 갤럭시 SSD 공급"))
+        self.assertFalse(r.relevant("starmind_memory_followup","일반 지상용 SOCAMM2 공급"))
+        self.assertTrue(any("SOCAMM" in query and "SSD" in query for _,query in m.STARMIND_FOLLOWUP_QUERIES))
+        def article(body):
+            return {"direct_link":"https://www.nvidia.com/starmind/test","article_fetch_succeeded":True,
+                    "official_article_text":body+" Further details on the spacecraft system are documented."}
+        facts=m.starmind_memory_facts(article("Kyber Galaxy has 16 SOCAMM modules per compute board. Kyber Galaxy has 4 SSDs per compute board."))
+        self.assertIn(("socamm_per_board","연산 보드당 SOCAMM 명시 수량","16개"),facts)
+        self.assertIn(("ssd_per_board","연산 보드당 SSD 명시 수량","4개"),facts)
+        self.assertFalse(m.starmind_memory_facts(article("Kyber Galaxy may have 16 SOCAMM modules per compute board. Kyber Galaxy total is 288 SOCAMM modules.")))
+        facts=m.starmind_memory_facts(article("Samsung signed a memory supply agreement for Starmind SOCAMM2."))
+        self.assertEqual(facts,[("socamm_signed_supply","SOCAMM 메모리 공급계약 체결","Samsung")])
+        self.assertFalse(m.starmind_memory_facts(article("Samsung signed a memory supply agreement for Starmind HBM and SOCAMM2.")))
+
+
+    def test_price_volume_extract_scope_and_price_only_silence(self):
+        stamp="2026-12-04T12:00:00+09:00"
+        primary="https://news.samsung.com/global/hbm-test"
+        news="https://www.yna.co.kr/view/test"
+        price=("Samsung 2027 HBM4 blended ASP is forecast to increase 121% YoY. "
+               "This is a report on the pricing outlook, not a purchase statement.")
+        order=("Samsung 2027 HBM4 orders increased 20% in the confirmed purchasing period. "
+               "Samsung 2027 HBM4 orders may decrease 30% in a separate forecast. "
+               "Samsung 2027 HBM4 orders did not increase 90%. "
+               "Samsung 2027 HBM4 capacity per GPU is planned to decrease from 288 GB to 192 GB.")
+        def article(url,body):
+            return {"direct_link":url,"article_fetch_succeeded":True,"official_article_text":body,"source":url}
+        facts=m.price_volume_facts(article(primary,order))
+        self.assertIn(("삼성전자","HBM4","2027","","orders","actual","+20%"),facts)
+        self.assertIn(("삼성전자","HBM4","2027","","capacity","forecast","288GB→192GB"),facts)
+        self.assertFalse(any(x[-1]=="+90%" for x in facts))
+        self.assertEqual(m.price_volume_facts(article("https://samsung.com.example.org/test",order)),[])
+        base={"hbm_material_event_watch":{"seen_keys":["existing"],"last_new_fact_keys":[]}}
+        def feed(category,query,lang):
+            return ([{"id":"a","link":primary,"source":"Samsung","published_at_kst":stamp},
+                     {"id":"b","link":news,"source":"연합뉴스","published_at_kst":stamp}],[])
+        state=copy.deepcopy(base)
+        notices,audit=m.price_volume_scan(state,stamp,feed,lambda raw:article(raw["link"],price))
+        self.assertEqual(notices,[])
+        self.assertEqual(audit["verified_keys"],[])
+        self.assertEqual(state["hbm_material_event_watch"]["seen_keys"],["existing"])
+        notices,audit=m.price_volume_scan(state,stamp,feed,lambda raw:article(raw["link"],order))
+        self.assertEqual(len(notices),1)
+        self.assertEqual(len(audit["verified_keys"]),2)
+        self.assertIn("+121%",notices[0])
+        self.assertIn("+20%",notices[0])
+        self.assertIn("288GB→192GB",notices[0])
+        self.assertIn("+50.0%",notices[0])
+        self.assertIn("전망·검토/계획",notices[0])
+        m.require_durable_seen_keys(base,state)
+        next_time="2026-12-04T12:47:00+09:00"
+        again,audit=m.price_volume_scan(state,next_time,feed,lambda raw:article(raw["link"],order))
+        self.assertEqual(again,[])
+        held=copy.deepcopy(base)
+        notices,audit=m.price_volume_scan(held,stamp,feed,lambda raw:article(news,order))
+        self.assertEqual(notices,[])
+        self.assertEqual(audit["status"],"partial")
+        self.assertEqual(held["hbm_material_event_watch"]["seen_keys"],["existing"])
+
+    def test_price_volume_mixed_product_and_year_not_promoted(self):
+        body=("Samsung 2027 HBM4 and HBM3E orders increased 99%. "
+              "Samsung 2027 and 2028 HBM4 orders increased 99%. "
+              "Samsung 2027 HBM4 price and orders increased 99%. "
+              "Samsung 2027 HBM4 orders are expected to increase 99%.")
+        f=m.price_volume_facts({"direct_link":"https://news.samsung.com/global/test","article_fetch_succeeded":True,"official_article_text":body})
+        self.assertEqual(f,[("삼성전자","HBM4","2027","","orders","forecast","+99%")])
+        self.assertTrue(r.relevant("hbm_price_volume_followup","HBM4 실제 주문 물량"))
+        self.assertFalse(r.relevant("hbm_price_volume_followup","DRAM 실제 주문"))
+
+    def test_price_volume_state_survives_ordinary_material_scan(self):
+        old={"hbm_material_event_watch":{"seen_keys":[x["key"] for x in m.REPORTS],
+             m.PV_STATE:{"observations":{"scope":{"value":"+20%"}}}}}
+        result,msgs,audit=m.apply(old,"2026-12-04T12:00:00+09:00",lambda _:self.fail("old article"))
+        self.assertEqual(result["hbm_material_event_watch"][m.PV_STATE],old["hbm_material_event_watch"][m.PV_STATE])
+        self.assertEqual(msgs,[])
+
+
 if __name__ == "__main__":
     unittest.main()

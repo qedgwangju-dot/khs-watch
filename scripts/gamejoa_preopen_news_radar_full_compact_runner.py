@@ -3140,12 +3140,175 @@ def korean_data_center_grid_rule_core(title: str, body: str, published: str = ""
     return fact if core_sentence_is_complete(fact) else ""
 
 
+def wti_settlement_summary_core(title: str, body: str) -> str:
+    """Use the sourced settlement, not a background or intraday oil quote."""
+    if (not re.search(r'(?<![A-Za-z])WTI(?![A-Za-z])', title, re.I)
+            or not re.search(r'상승|하락|급등|급락|마감|종가|↓|↑', title)
+            or re.search(r'장중|실시간|오전\s*거래|거래\s*중|전망|예상', title)):
+        return ""
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for index, row in enumerate(rows):
+        if (not re.search(r'(?<![A-Za-z])WTI(?![A-Za-z])', row, re.I)
+                or not re.search(r'배럴당\s*\d[\d,.]*\s*달러', row)
+                or not re.search(r'\d+(?:\.\d+)?\s*%', row)
+                or not re.search(r'^이날\s', row)
+                or not re.search(r'거래를\s*마쳤|마감했|종가로\s*마감', row)
+                or re.search(r'전날|지난주|지난해|전주', row)):
+            continue
+        down_title = bool(re.search(r'하락|급락|↓', title))
+        up_title = bool(re.search(r'상승|급등|↑', title))
+        if ((down_title and not up_title and not re.search(r'내린|하락|떨어진', row))
+                or (up_title and not down_title and not re.search(r'오른|상승|올라', row))):
+            continue
+        lead = next((normalized_article_sentence(other) for other in rows[max(0, index - 2):index]
+                     if re.search(r'국제유가', other)
+                     and re.search(r'\d{1,2}\s*일\s*\(\s*현지시간\s*\)', other)), '')
+        if not lead:
+            continue
+        settlement = normalized_article_sentence(row)
+        fact = f'{lead} {settlement}'
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
+def submitted_executive_resignation_core(title: str, body: str) -> str:
+    """Keep a submitted resignation distinct from an effective departure."""
+    person = re.search(r'([가-힣]{2,5})\s*(?:부회장|회장|대표이사|대표|사장)\s*(?:사의|사직)', title)
+    if not person or re.search(r'철회|번복|부인|거부|검토|가능성', title):
+        return ''
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for index, row in enumerate(rows):
+        action = re.search(
+            rf'{re.escape(person[1])}\s*(?:부회장|회장|대표이사|대표|사장)(?:이|가|은|는)'
+            r'[^.!?]{0,25}사직서[^.!?]{0,15}제출했', row,
+        )
+        if not action or re.search(r'다른\s*(?:임원|이사)|타인의', action[0]):
+            continue
+        parts = [normalized_article_sentence(row)]
+        following = rows[index + 1:index + 5]
+        pending = next((s for s in following if re.search(r'사직서.{0,20}(?:아직|현재).{0,15}처리되지\s*않', s)), '')
+        if pending:
+            parts.append(normalized_article_sentence(pending))
+        if re.search(r'합병|결합', title):
+            context = next((s for s in following if re.search(r'합병|결합', s)
+                            and re.search(r'심사|제한', s) and re.search(r'완주할\s*수\s*없|사의', s)), '')
+            if context:
+                shortened = normalized_article_sentence(context)
+                partner = re.search(r'([A-Za-z0-9가-힣&·]+)과의\s*결합을\s*추진했으나', context)
+                issue = re.search(r'(공정거래위원회의\s*기업결합\s*심사\s*지연과\s*거래소\s*대주주\s*지분\s*제한\s*논의)', context)
+                if partner and issue and re.search(r'완주할\s*수\s*없', context):
+                    shortened = f'그는 {partner[1]}과의 결합에 대해 {issue[1]}가 이어져 완주할 수 없다고 말했다.'
+                if core_sentence_is_complete(' '.join([*parts, shortened])):
+                    parts.append(shortened)
+        fact = ' '.join(parts)
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
+def signed_stake_acquisition_core(title: str, body: str) -> str:
+    """Retain a sourced agreement and its closing condition, not a company profile."""
+    if (not re.search(r'인수', title) or ',' not in title
+            or re.search(r'철회|취소|중단|무산|결렬|포기|해제|인수\s*완료|재협상', title)):
+        return ''
+    issuer = title.split(',', 1)[0].strip()
+    share = re.search(r'(\d+(?:\.\d+)?)\s*%', title)
+    if not issuer or not share:
+        return ''
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for index, row in enumerate(rows):
+        actor = re.match(rf'{re.escape(issuer)}\s*(?:\([^)]*\))?(?:은|는|이|가)\s',
+                         normalized_article_sentence(row))
+        if not (actor and re.search(rf'(?<![\d.]){re.escape(share[1])}\s*%', row)
+                and re.search(r'인수[^.!?]{0,80}계약을\s*체결했', row)):
+            continue
+        target = re.search(r'영업명\s*([가-힣A-Za-z0-9]+)', row)
+        transaction = re.search(
+            r'신주\s*([\d,만천백십]+)\s*주를\s*'
+            r'([\d,만천백십.]+\s*(?:캐나다달러|미국달러|달러|유로|엔|원))', row,
+        )
+        if not target or target[1] not in title or not transaction:
+            continue
+        fact = (f'{issuer}{korean_topic_particle(issuer)} {target[1]} 신주 {transaction[1]}주를 '
+                f'{transaction[2]}에 인수해 지분 {share[1]}%를 확보하는 계약을 체결했다.')
+        following = rows[index + 1:index + 5]
+        condition = next((s for s in following if re.search(r'종결\s*조건', s)
+                          and re.search(r'충족|필요', s)), '')
+        if condition:
+            fact += ' 거래 종결에는 조건 충족이 필요하다.'
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
+def strategic_alternatives_review_core(title: str, body: str, published: str = '') -> str:
+    """Keep a company's announced review distinct from a completed sale."""
+    if (',' not in title or not re.search(r'전략적\s*대안', title)
+            or not re.search(r'검토', title)
+            or re.search(r'철회|취소|중단|무산|불발|결렬|포기|완료|계약\s*체결|확정', title)):
+        return ''
+    issuer = title.split(',', 1)[0].strip()
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for row in rows:
+        actor = re.search(rf'{re.escape(issuer)}\s*(?:\([^)]*\))?(?:은|는|이|가)', row)
+        if not (issuer and actor and re.search(r'매각', row)
+                and re.search(r'전략적\s*대안\s*검토.{0,15}착수', row)
+                and re.search(r'발표했|밝혔', row)):
+            continue
+        date = re.search(r'(?:(20\d{2})년\s*)?(?:(\d{1,2})월\s*)?(\d{1,2})일\s*'
+                         r'(?:\(\s*현지시간\s*\)\s*)?(?:발표했|밝혔)', row)
+        event_date = market_materiality.recent_source_dateline(published, date[3]) if date else None
+        if (not event_date or (date[1] and int(date[1]) != event_date.year)
+                or (date[2] and int(date[2]) != event_date.month)):
+            continue
+        fact = normalized_article_sentence(row)
+        uncertainty = next((other for other in rows if re.search(r'거래.{0,40}성사', other)
+                            and re.search(r'보장할\s*수\s*없', other)), '')
+        if uncertainty and core_sentence_is_complete(f'{fact} {normalized_article_sentence(uncertainty)}'):
+            fact += ' ' + normalized_article_sentence(uncertainty)
+        return fact if core_sentence_is_complete(fact) else ''
+    return ''
+
+
+def fss_sector_revision_core(title: str, body: str, published: str) -> str:
+    """Show a verified final or corrected release as such, including its figures."""
+    item = {'source_title': title, 'source_body': body, 'body_verified': True, 'published': published}
+    if not market_materiality.source_event_identity(item).startswith('source_event:v2:sector_final_earnings:'):
+        return ''
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    release = next((row for row in rows if re.search(r'금융감독원|금감원', row)
+                    and re.search(r'증권사\s*\(?\s*\d+\s*(?:개사|곳)|(?<!\d)\d+\s*개\s*증권사', row)
+                    and re.search(r'(?:당기)?순이익', row)), '')
+    revision = market_materiality.sector_results_revision_row(
+        market_materiality.source_reported_body(body), release,
+    )
+    if revision and re.search(r'아니|않|없|예정|전망|가능성|계획|검토|추진', revision):
+        revision = ''
+    if not release or not revision:
+        return ''
+    fact = normalized_article_sentence(release)
+    if revision != release:
+        fact += ' ' + normalized_article_sentence(revision)
+    return fact if core_sentence_is_complete(fact) else ''
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    review_core = strategic_alternatives_review_core(title, source, published)
+    if review_core:
+        return review_core
+    revision_core = fss_sector_revision_core(title, source, published)
+    if revision_core:
+        return revision_core
+    wti_core = wti_settlement_summary_core(title, source)
+    if wti_core:
+        return wti_core
+    for event_core in (submitted_executive_resignation_core(title, source),
+                       signed_stake_acquisition_core(title, source)):
+        if event_core:
+            return event_core
     coupang_core = coupang_quarterly_earnings_core(title, source, published)
     if coupang_core:
         return coupang_core
@@ -5756,6 +5919,151 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    if re.search(r"투자금\s*회수|지분\s*(?:처분|매각)|풋옵션\s*행사", title):
+        heading = re.sub(r"^\s*(?:\[[^\]]{1,18}\]\s*)+", "", title)
+        entity = re.match(r"([가-힣A-Za-z0-9&]{2,24})(?:[,，\s]|$)", heading)
+        if entity:
+            relevant = [row for row in rows[:22] if entity[1] in row and complete(row)]
+            for pattern in (r"(?:지분\s*(?:양도|매각)|대금\s*(?:회수|수령))(?:를|을)?\s*완료했다",
+                            r"풋옵션\s*행사\s*(?:의사|계획)?[를을]?\s*(?:통지했다|통보했다)"):
+                for row in relevant:
+                    if re.search(pattern,row) and not re.search(r"지난해|당시에는|의혹|사실무근|정정|철회했다",row):
+                        return complete(row)
+    if re.search(r"채권\s*마감|국고채", title) and "초장기" in title:
+        for row in rows:
+            if re.search(r"국고\s*(?:30|50)년물", row) and re.search(r"\d+(?:\.\d+)?bp", row, re.I) and re.search(r"\d+\.\d+%", row) and complete(row):
+                return complete(row)
+    if "PRS" in title and "대출채권" in title:
+        for row in rows[:16]:
+            if "양도자" in row and "대출채권" in row and "회계처리" in row and re.search(r"해야\s*한다|해야\s*한",row) and not re.search(r"질의|질문",row) and complete(row):
+                return complete(row)
+    if "DDR5" in title and "양산" in title:
+        for row in rows[:16]:
+            if "DDR5" in row and re.search(r"\d+\s*(?:Gb\b|기가비트)", row,re.I) and re.search(r"양산에\s*(?:돌입|착수)",row) and complete(row):
+                return complete(row)
+    if re.search(r"국고채|국채\s*금리", title) and re.search(r"3년물|국고채\s*금리", title) and not re.search(r"전망|예상|장중|개장", title):
+        close = next((r for r in rows[:15] if re.search(r"3년\s*(?:만기|물)", r)
+                      and "금리" in r and re.search(r"\d+(?:\.\d+)?bp", r, re.I)
+                      and re.search(r"연\s*\d+\.\d+%", r) and re.search(r"마쳤다|마감했다", r)), "")
+        if close:
+            longer = next((r for r in rows[:16] if re.search(r"^10년물\s*금리", r)
+                           and re.search(r"연\s*\d+\.\d+%", r) and re.search(r"\d+(?:\.\d+)?bp", r, re.I)
+                           and core_sentence_is_complete(r)), "")
+            return " ".join(s for s in (close, longer) if s)
+    if re.search(r"수익성\s*악화|영업이익\s*급감", title):
+        issuer = re.match(r"^([가-힣A-Za-z0-9&]{2,24})\s*[,，]", title)
+        if issuer:
+            for row in rows[:16]:
+                if (issuer[1] in row and re.search(r"올해\s*[1-4]분기", row) and "매출" in row and "영업이익" in row
+                        and re.search(r"\d[\d,.]*\s*억\s*원", row) and re.search(r"\d+(?:\.\d+)?%\s*(?:줄었다|감소했다)", row)
+                        and core_sentence_is_complete(row)):
+                    return row
+
+    if "근원물가" in title and not re.search(r"미국|중국|일본|유로존|[美中日]|전망치|예측치", title):
+        for i, row in enumerate(rows[:16]):
+            if not (re.search(r"국가데이터처|통계청", row) and re.search(r"\d+월\s*소비자물가", row)
+                    and re.search(r"(?:전년|1년\s*전).{0,18}\d+(?:\.\d+)?%\s*(?:올라|하락|상승|내려)", row)
+                    and not re.search(r"전망|예측|예상",row) and complete(row)):
+                continue
+            for detail in rows[i+1:i+3]:
+                if ("근원물가" in detail and re.search(r"식료?품.{0,12}에너지.{0,8}(?:제외|뺀)",detail)
+                        and re.search(r"근원물가는?\s*\d+(?:\.\d+)?%\s*(?:올라|상승|내려|하락)",detail)
+                        and not re.search(r"예상|전망|예측",detail) and complete(detail)):
+                    pair = complete(row) + " " + complete(detail)
+                    return pair if len(pair) <= GAMEJOA_CORE_MAX_CHARS else complete(detail)
+    if re.search(r"낸드|NAND",title,re.I) and re.search(r"투톱|양사|삼성.{0,16}하이닉스",title):
+        for i, row in enumerate(rows[:12]):
+            if not ("삼성전자" in row and "SK하이닉스" in row and re.search(r"차세대\s*낸드|AI\s*낸드",row)
+                    and re.search(r"개발|공개|선점에\s*나섰|양산",row) and complete(row)):
+                continue
+            for detail in rows[i+1:i+4]:
+                if (re.search(r"삼성전자는.{0,100}SK하이닉스는",detail) and re.search(r"개발|양산|초점|출시",detail)
+                        and complete(detail) and len(row)+len(detail)+1 <= GAMEJOA_CORE_MAX_CHARS):
+                    return complete(row) + " " + complete(detail)
+
+    financing = re.search(r"(?<![\d.,])(\d[\d,. 조억만천백십]*?(?:조|억))\s*원?\s*(?:규모(?:의)?\s*)?(?:후속\s*)?(대출|조달|투자\s*유치)", title)
+    if financing and not re.search(r"철회|무산|부결|조달설|검토설", title):
+        amount = market_materiality.korean_amount_value(financing[1])
+        def amount_in(row):
+            return bool(amount and any(unit == "원" and market_materiality.korean_amount_value(v) == amount
+                                       for v, unit in re.findall(market_materiality.SOURCE_MONEY, row)))
+        def source_fact(row):
+            return row.strip() if core_sentence_is_complete(row) else ""
+
+        if financing[2] == "대출" and re.search(r"소상공인|중소기업|中企", title):
+            population = r"(\d[\d,. 만천백십]*?)\s*개\s*사"
+            head_count = re.search(population, title)
+            for row in rows[:12]:
+                count = re.search(population, row)
+                if (head_count and count and market_materiality.korean_amount_value(head_count[1]) == market_materiality.korean_amount_value(count[1])
+                        and amount_in(row) and re.search(r"소상공인|중소기업", row)
+                        and re.search(r"연계\s*지원된다|대출을\s*지원한다|지원할\s*(?:계획|예정)", row)
+                        and (first := source_fact(row))):
+                    mechanism = next((s for s in rows[:13] if amount_in(s) and "특별출연" in s and "대출" in s and source_fact(s)), "")
+                    return f"{first} {mechanism}" if mechanism and mechanism != first and len(first)+len(mechanism)+1 <= GAMEJOA_CORE_MAX_CHARS else first
+        elif name := re.match(r"^([가-힣A-Za-z0-9&.-]{2,25})\s*[,，]", title):
+            for i, row in enumerate(rows[:10]):
+                if not (name[1] in row and amount_in(row) and re.search(r"투자를\s*유치했", row) and (first := source_fact(row))):
+                    continue
+                instrument = next((s for s in rows[i:i+10] if re.search(r"(?:이번|이날).{0,20}(?:전환사채|교환사채|신주인수권부사채).{0,20}발행\s*방식", s)
+                                   and source_fact(s)), "")
+                if instrument:
+                    timing = next((s for s in rows[i:i+20] if re.search(r"(?:투자금|대금)은.{0,22}\d+일\s*납입될\s*예정", s) and source_fact(s)), "")
+                    result = first
+                    for detail in (instrument, timing):
+                        if detail and len(result)+len(detail)+1 <= GAMEJOA_CORE_MAX_CHARS:
+                            result += " " + detail
+                    return result
+
+    tender = re.search(r"(?:(\d+)\s*차\s*)?공개\s*매수", title)
+    if tender:
+        stage = re.compile(rf"{tender[1]}\s*차\s*공개\s*매수" if tender[1] else r"공개\s*매수")
+        transaction = next((complete(row) for row in rows[:9] if stage.search(row)
+                            and re.search(r"\d[\d.,억만천\s]{0,15}주", row)
+                            and re.search(r"확보했다|매수했다|취득했다", row) and complete(row)), "")
+        stake = next((complete(row) for row in rows[:12] if re.search(r"이번\s*공개\s*매수", row)
+                      and re.search(r"지분율.{0,20}\d+(?:\.\d+)?%에서\s*\d+(?:\.\d+)?%", row)
+                      and complete(row)), "")
+        if transaction:
+            return complete(f"{transaction} {stake}".strip()) or transaction
+
+    flow = re.search(r"순매수|순매도|순유입|순유출", title)
+    if flow and re.search(r"ETF|상장지수펀드", title, re.I):
+        target = re.search(r"(?<![\d.,])(\d[\d,.]*(?:조(?:\s*\d[\d,]*억)?|억))\s*원?", title)
+        if target:
+            expected = market_materiality.korean_amount_value(target[1])
+            for row in rows[:5]:
+                if (flow[0] in row and re.search(r"ETF|상장지수펀드", row, re.I)
+                        and expected and any(currency == "원" and market_materiality.korean_amount_value(amount) == expected
+                                             for amount, currency in re.findall(market_materiality.SOURCE_MONEY, row))):
+                    if fact := complete(row):
+                        return fact
+    if re.search(r"자사주|자기주식", title) and "소각" in title and not re.search(r"전망|검토|촉구|철회|취소", title):
+        def won_amounts(s):
+            return {market_materiality.korean_amount_value(m[1]) for m in re.finditer(market_materiality.SOURCE_MONEY, s) if m[2] == "원"} - {""}
+        amounts = won_amounts(title)
+        if not amounts and not re.search(r"달러|유로|위안|엔화|[$€¥]", title):
+            shorthand = re.search(r"(?<![\d.,])(\d[\d,.]*\s*(?:조|억))\s*(?:규모\s*)?(?:자사주|자기주식)", title)
+            if shorthand:
+                amounts = {market_materiality.korean_amount_value(shorthand[1])} - {""}
+        for i, row in enumerate(rows):
+            subject = re.search(r"([가-힣A-Za-z0-9&]{2,26})(?:은|는|가|이)\s", row)
+            if (not subject or subject[1] not in title or not amounts.intersection(won_amounts(row))
+                    or not re.search(r"이사회|공시", row) or not re.search(r"(?:자기\s*주식|자사주).{0,14}(?:취득|매입)", row)
+                    or not re.search(r"의결|결의|결정", row) or re.search(r"작년|지난해|당시|철회|취소|검토", row)):
+                continue
+            following = rows[i+1] if i+1 < len(rows) else ""
+            if re.match(r"(?:이렇게\s*)?(?:취득|매입)한\s*(?:자기)?주식", following) and "소각" in following:
+                return complete(row + " " + following) or complete(row)
+            if "소각" in row:
+                return complete(row)
+    if ("물가" in title or "CPI" in title.upper()) and (release := market_materiality.korea_cpi_release(title, body)):
+        year, month = map(int, release["period"].split("-"))
+        value = float(release["yoy"])
+        fact = f"{year}년 {month}월 국내 소비자물가는 전년 동월 대비 {abs(value):g}% {'하락' if value < 0 else '상승'}했다." if value else f"{year}년 {month}월 국내 소비자물가는 전년 동월과 같았다."
+        if release["core_yoy"]:
+            fact += f" 식료품·에너지 제외 근원물가 상승률은 {release['core_yoy']}%였다."
+        return complete(fact)
     if re.search(r"원화\s*강세", title) and re.search(r"코스피", title):
         row = next((value for value in rows if re.search(r"종가\s*기준", value)
                     and '코스피' in value and re.search(r"\d+(?:\.\d+)?%", value)), '')
@@ -6013,6 +6321,10 @@ def insider_purchase_signal(text: str) -> bool:
 
 
 def insider_purchase_fact(title: str, sentences: list[str]) -> str:
+    if re.search(r"공개\s*매수", title):
+        # Tender disclosures have separate offer, acceptance and ownership figures.
+        # Never splice their attribution into an on-market insider purchase.
+        return ""
     title_text = clean_article_summary_text(title)
     if not re.search(r"(?:매수|매입|취득)", title_text):
         return ""
@@ -6451,6 +6763,40 @@ def coupang_quarterly_earnings_core(title: str, body: str, published: str = "") 
     return core if core_sentence_is_complete(core) else ""
 
 
+def bok_service_lending_core(title: str, body: str) -> str:
+    if not (re.search(r"서비스업\s*대출", title)
+            and re.search(r"한국은행|한은", body)
+            and re.search(r"산업별\s*대출금", body)):
+        return ""
+    source = market_materiality.source_reported_body(article_summary_body(body))
+    rows = market_materiality.source_sentences(source)
+    sector_row = next((row for row in rows if re.search(
+        r"서비스업은.{0,120}금융.{0,20}보험업.{0,30}부동산업.{0,80}증가폭이\s*커졌다", row)), "")
+    amounts = re.findall(r"(\d[\d,.]*\s*조\s*\d[\d,.]*\s*억\s*원)", sector_row)
+    headline = re.search(r"(\d[\d,.]*)\s*조\s*원", title)
+    if len(amounts) < 2 or not headline:
+        return ""
+    prior_value = market_materiality.korean_amount_value(amounts[0].removesuffix("원"))
+    current_value = market_materiality.korean_amount_value(amounts[1].removesuffix("원"))
+    headline_value = market_materiality.korean_amount_value(headline.group(1) + "조")
+    record_row = next((row for row in rows if re.search(
+        r"202\d년\s*[1-4]분기.{0,45}최대\s*증가폭", row)), "")
+    facility_total_index = next((index for index, row in enumerate(rows) if re.search(
+        r"시설자금.{0,35}증가폭이\s*확대", row)), -1)
+    facility_row = next((row for row in rows[facility_total_index + 1:facility_total_index + 4]
+                         if re.search(r"서비스업\(\+?[^→)]+→\+?[^)]+\)", row)), "") if facility_total_index >= 0 else ""
+    facility = re.search(r"서비스업\(\+?([^→)]+)→\+?([^)]+)\)", facility_row)
+    if not (prior_value and current_value == headline_value and record_row and facility):
+        return ""
+    core = (
+        f"한국은행 집계상 3분기 서비스업 대출 증가폭은 {amounts[0]}에서 {amounts[1]}으로 확대돼 "
+        "2022년 4분기 이후 최대를 기록했다. 금융·보험업과 부동산업이 주도했고, "
+        f"서비스업 시설자금 증가폭도 {facility.group(1).removesuffix('원')}원에서 "
+        f"{facility.group(2).removesuffix('원')}원으로 커졌다."
+    )
+    return core if core_sentence_is_complete(core) else ""
+
+
 def detailed_article_core(title: str, body: str, published: str = "") -> str:
     raw_body = str(body or "")
     if core_has_ui_garbage(raw_body):
@@ -6471,6 +6817,7 @@ def detailed_article_core(title: str, body: str, published: str = "") -> str:
     body = article_summary_body(raw_body)
     for event_core in (
         coupang_quarterly_earnings_core(title, body, published),
+        bok_service_lending_core(title, body),
         us_ppi_release_core(title, body),
         regional_industry_subsidy_core(title, body),
         skydance_acquisition_financing_core(title, body),
@@ -12291,6 +12638,10 @@ def low_impact_live_publication_reason(alert: dict, now) -> str:
     body = market_materiality.source_reported_body(
         str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     )
+    if (re.search(r'ETF|상장지수펀드', title, re.I)
+            and re.search(r'출시|신규\s*상장|상장한다|상장\s*예정', title)
+            and not re.search(r'최초|첫\s*(?:현물|승인)|승인|허가|규제|제도|거래대금|설정액|순자산', title)):
+        return 'routine_etf_product_listing_without_market_flow'
     ytd_market_cap_recap = bool(
         re.search(r'(?:올해|연초).{0,24}\d+(?:\.\d+)?\s*%', title)
         and re.search(r'(?:시총|시가총액).{0,24}(?:돌파|넘어|10조)|(?:돌파|넘어).{0,24}(?:시총|시가총액)', title)
@@ -13685,9 +14036,12 @@ def canonical_title_fact(title: object) -> str:
     if not subject:
         return ""
 
-    if "자사주" in headline and ("취득" in headline or "소각" in headline):
+    if (
+        "자사주" in headline and "취득" in headline and "소각" in headline
+        and not re.search(r"스톡\s*옵션|주식매수선택권", headline)
+    ):
         action = "자사주 취득·소각"
-        if "주주환원" in headline:
+        if "주주환원" in headline and re.search(r"조기\s*(?:시행|집행)", headline):
             return f"{subject}가 {action}과 주주환원 조기 시행을 발표했습니다."
         return f"{subject}가 {action}을 발표했습니다."
 
@@ -13739,6 +14093,126 @@ def single_stock_leverage_core(alert: dict, title: str) -> str:
     )
 
 
+def bok_nps_fx_swap_extension_core(title: str, body: str) -> str:
+    if not (re.search(r'한국은행|한은', title) and '국민연금' in title
+            and re.search(r'외환\s*스와프', title) and re.search(r'연장', title)):
+        return ''
+    amount = re.search(r'(\d[\d,.]*)\s*억\s*달러', title)
+    pending = bool(re.search(r'추진|검토|협의|논의', title))
+    confirmed = bool(re.search(r'확정|합의|체결', title))
+    if not amount or pending == confirmed:
+        return ''
+    rows = market_materiality.source_sentences(article_summary_body(body))
+    for index, row in enumerate(rows):
+        if (not re.search(r'국민연금', row) or not re.search(r'외환\s*스와프', row)
+                or not re.search(r'연장', row) or not re.search(r'올해|이달|만료', row)
+                or not re.search(rf'(?<![\d,.]){re.escape(amount.group(1))}(?![\d,.])\s*억\s*달러', row)
+                or re.search(r'지난해|작년|과거', row)):
+            continue
+        if pending and (not re.search(r'추진|검토|협의|논의', row) or re.search(r'확정|합의|체결', row)):
+            continue
+        if confirmed and (not re.search(r'확정|합의|체결', row) or re.search(r'추진|검토|협의|논의', row)):
+            continue
+        core = '환율 관련: ' + row
+        return core if len(core) <= GAMEJOA_CORE_MAX_CHARS else ''
+    return ''
+
+
+def ess_operational_expansion_core(title: str, body: str) -> str:
+    actor = re.match(r'^\s*([가-힣A-Za-z0-9·&]{2,30})\s*[,，]', title)
+    if not (actor and re.search(r'\bESS\b', title, re.I)
+            and re.search(r'확장|증설|양산|공급|출하', title)
+            and not re.search(r'철회|중단|취소|검토|계획|추진', title)):
+        return ''
+    rows = market_materiality.source_sentences(article_summary_body(body))
+    for index, row in enumerate(rows):
+        if (actor.group(1) not in row or not re.search(r'\bESS\b', row, re.I)
+                or not re.search(r'출하|양산|생산', row)
+                or not re.search(r'하고\s*있|본격화|시작했', row)
+                or re.search(r'지난해|작년|과거|전년|계획|예정|검토|부인|중단', row)):
+            continue
+        follow = next((item for item in rows[index + 1:index + 4]
+                       if actor.group(1) in item and re.search(r'공장|생산라인|생산시설', item)
+                       and re.search(r'생산하고\s*있|양산하고\s*있', item)
+                       and not re.search(r'지난해|작년|과거|계획|예정|검토', item)), '')
+        core = ' '.join([row] + ([follow] if follow else []))
+        if len(core) <= GAMEJOA_CORE_MAX_CHARS:
+            return core
+        return row if len(row) <= GAMEJOA_CORE_MAX_CHARS else ''
+    return ''
+
+
+def nand_supply_contract_core(title: str, body: str) -> str:
+    if not (re.search(r'낸드|\bNAND\b', title, re.I)
+            and re.search(r'장기|다년', title)
+            and re.search(r'계약|공급', title)
+            and re.search(r'생산|물량|출하', title)):
+        return ''
+    title_years = set(re.findall(r'(?<!\d)(20\d{2})(?=\s*년)', title))
+    full_pair = re.search(r'(?<!\d)(20\d{2})\s*[·ㆍ/~∼-]\s*(20\d{2}|\d{2})\s*년', title)
+    short_pair = re.search(r'(?<!\d)(\d{2})\s*[·ㆍ/~∼-]\s*(\d{2})\s*년', title)
+    if full_pair:
+        title_years.update(year if len(year) == 4 else '20' + year for year in full_pair.groups())
+    elif short_pair:
+        title_years.update('20' + year for year in short_pair.groups())
+    else:
+        title_years.update('20' + year for year in re.findall(r'(?<!\d)(\d{2})(?=\s*년)', title))
+    for row in market_materiality.source_sentences(article_summary_body(body)):
+        if (re.search(r'SK\s*하이닉스|삼성전자|샌디스크|키옥시아|마이크론', row, re.I)
+                and re.search(r'장기\s*(?:공급\s*)?계약|다년(?:간)?\s*(?:공급\s*)?계약', row)
+                and re.search(r'생산|물량|출하|공급량', row)
+                and re.search(r'\d+(?:\.\d+)?\s*%|절반|3분의\s*2', row)
+                and re.search(r'20\d{2}\s*년', row)
+                and title_years.issubset(set(re.findall(r'(20\d{2})\s*년', row)))
+                and len(row) + len('낸드 장기 공급계약: ') <= GAMEJOA_CORE_MAX_CHARS
+                and not re.search(r'지난해|작년|과거', row)):
+            return '낸드 장기 공급계약: ' + row
+    return ''
+
+
+def source_bound_mou_or_bond_core(title: str, body: str) -> str:
+    actor_match = re.match(r'^\s*(?:\[[^\]]+\]\s*)?([가-힣A-Za-z0-9·&]{2,30})\s*[,，]', title)
+    if not actor_match:
+        return ''
+    actor = actor_match.group(1)
+    rows = market_materiality.source_sentences(article_summary_body(body))
+    if (re.search(r'공장|생산기지|생산거점|생산시설', title)
+            and re.search(r'이전|신설|구축|투자|확장', title)
+            and not re.search(r'철회|해지|무산|취소|중단', title)):
+        for index, row in enumerate(rows):
+            if (actor not in row or not re.search(r'양해각서|\bMOU\b', row, re.I)
+                    or not re.search(r'체결|서명|맺었', row)
+                    or re.search(r'미체결|체결하지|예정|검토|과거|지난해', row)):
+                continue
+            follow = next((item for item in rows[index + 1:index + 5]
+                           if actor in item and re.search(r'공장|생산시설|생산라인', item)
+                           and re.search(r'이전|옮기|조성|구축|신설', item)
+                           and not re.search(r'지난해|과거|이전에는', item)), '')
+            return ' '.join([row] + ([follow] if follow else []))
+    if re.search(r'회사채|사채|조달|발행', title):
+        if re.search(r'전환\s*(?:사채|선순위\s*채권)|교환사채|신주인수권|convertible|warrant', title, re.I):
+            return ''
+        amount = re.search(r'(\d[\d,.]*\s*(?:조\s*\d[\d,.]*\s*억|조|억))\s*원?', title)
+        target = market_materiality.korean_amount_value(amount.group(1)) if amount else ''
+        def same_amount(row: str) -> bool:
+            return any(market_materiality.korean_amount_value(match.group(1)) == target
+                       for match in re.finditer(r'(\d[\d,.]*\s*(?:조\s*\d[\d,.]*\s*억|조|억))\s*원?', row))
+        if target:
+            lead = next((row for row in rows if actor in row and same_amount(row)
+                         and re.search(r'회사채|사채', row) and re.search(r'조달|발행', row)
+                         and not re.search(r'지난해|작년|과거|전년', row)
+                         and not re.search(r'(?:회사채|사채).{0,40}(?:검토|논의|가능성|불확실)', row)), '')
+            if lead:
+                scheduled = next((row for row in rows if row != lead and actor in row and same_amount(row)
+                                  and re.search(r'회사채|사채', row) and re.search(r'발행', row)
+                                  and re.search(r'이달|이번|올해|\d+\s*월|\d+\s*일', row)
+                                  and not re.search(r'지난해|작년|과거|전년', row)), '')
+                proceeds = next((row for row in rows if actor in row and re.search(r'이번|해당', row)
+                                 and re.search(r'회사채|사채', row) and re.search(r'운영자금', row)), '')
+                return ' '.join([lead] + ([scheduled] if scheduled else []) + ([proceeds] if proceeds else []))
+    return ''
+
+
 def verified_alert_core(alert: dict, title: str) -> str:
     """Recover a complete headline fact; publication still applies source guards."""
     is_business = bool(alert.get("korean_business_news"))
@@ -13756,7 +14230,21 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            lending_core = bok_service_lending_core(source_title or title, body)
+            if lending_core and core_sentence_is_complete(lending_core):
+                return lending_core
+            review_core = strategic_alternatives_review_core(source_title or title, body, str(alert.get('published') or ''))
+            if review_core and valid_source_fact(review_core):
+                return review_core
+            revision_core = fss_sector_revision_core(source_title or title, body, str(alert.get('published') or ''))
+            if revision_core and valid_source_fact(revision_core):
+                return revision_core
+            wti_core = wti_settlement_summary_core(source_title or title, body)
+            if wti_core and valid_source_fact(wti_core):
+                return wti_core
             for event_core in (
+                submitted_executive_resignation_core(source_title or title, body),
+                signed_stake_acquisition_core(source_title or title, body),
                 coupang_quarterly_earnings_core(source_title or title, body, str(alert.get("published") or "")),
                 us_ppi_release_core(source_title or title, body),
                 regional_industry_subsidy_core(source_title or title, body),
@@ -13774,6 +14262,15 @@ def verified_alert_core(alert: dict, title: str) -> str:
             smartphone_mix = smartphone_memory_mix_core(source_title or title, body)
             if smartphone_mix and valid_source_fact(smartphone_mix):
                 return smartphone_mix
+            swap_core = bok_nps_fx_swap_extension_core(source_title or title, body)
+            if swap_core and valid_source_fact(swap_core):
+                return swap_core
+            ess_core = ess_operational_expansion_core(source_title or title, body)
+            if ess_core and valid_source_fact(ess_core):
+                return ess_core
+            nand_contract = nand_supply_contract_core(source_title or title, body)
+            if nand_contract and valid_source_fact(nand_contract):
+                return nand_contract
             primary_core = primary_headline_measure_core(source_title or title, body, str(alert.get('published') or ''))
             if primary_core and valid_source_fact(primary_core):
                 return primary_core
@@ -13785,6 +14282,9 @@ def verified_alert_core(alert: dict, title: str) -> str:
                 event_core = fomc_minutes_guidance_core(source_title or title, body)
             if event_core and valid_source_fact(event_core):
                 return event_core
+            source_bound_core = source_bound_mou_or_bond_core(source_title or title, body)
+            if source_bound_core and valid_source_fact(source_bound_core):
+                return source_bound_core
             observed_fact = source_headline_event_fact(
                 source_title or title, article_summary_body(body), str(alert.get("published") or ""),
             )
@@ -13915,6 +14415,12 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not source or not core:
         return []
     errors = []
+    if (re.search(r"스톡\s*옵션|주식매수선택권", title)
+            and "소각" not in title and re.search(r"자사주.{0,20}소각|소각.{0,20}자사주", core)):
+        errors.append("executive_option_exercise_misreported_as_company_buyback_and_cancellation")
+    elif (re.search(r"자사주.{0,20}소각|소각.{0,20}자사주", core)
+          and "소각" not in f"{title} {source}"):
+        errors.append("share_cancellation_not_in_source")
     core_sentences = market_materiality.source_sentences(core)
     normalized_core_sentences = [
         re.sub(r"[^a-z0-9가-힣]", "", sentence.casefold())
@@ -13935,6 +14441,16 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             break
     expected_primary = primary_headline_measure_core(title, source, str(alert.get('published') or ''))
     primary_alignment = primary_headline_core_matches(alert, core)
+    expected_service_lending_core = bok_service_lending_core(title, source)
+    bok_service_lending_alignment = bool(
+        expected_service_lending_core and base.norm(core) == base.norm(expected_service_lending_core)
+    )
+    if expected_service_lending_core and not bok_service_lending_alignment:
+        errors.append('bok_service_lending_headline_or_body_core_mismatch')
+    if (re.search(r"투자금\s*회수|지분\s*(?:처분|매각)|풋옵션\s*행사",title)
+            and core_sentences and all(re.search(r"전망이다|평가다|관측이다|분석이다|가능성이\s*(?:크다|낮다)",s) for s in core_sentences)
+            and not re.search(r"계약을\s*체결했|의사를\s*통지했|의결했|공시했|대금을\s*수령했",core)):
+        errors.append("transaction_core_only_reports_an_opinion")
     if expected_primary and not primary_alignment:
         errors.append('headline_primary_amount_period_or_population_mismatch')
     # Only bind the named company when it leads the headline; later names may
@@ -13958,7 +14474,15 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     ):
         errors.append("promotional_tail_not_headline_market_fact")
     published = str(alert.get("published") or "")
-    event_specific_core = lg_cloid_humanoid_launch_core(title, source, published)
+    event_specific_core = strategic_alternatives_review_core(title, source, published)
+    if not event_specific_core:
+        event_specific_core = fss_sector_revision_core(title, source, published)
+    if not event_specific_core:
+        event_specific_core = submitted_executive_resignation_core(title, source)
+    if not event_specific_core:
+        event_specific_core = signed_stake_acquisition_core(title, source)
+    if not event_specific_core:
+        event_specific_core = lg_cloid_humanoid_launch_core(title, source, published)
     if not event_specific_core:
         event_specific_core = skydance_acquisition_financing_core(title, source)
     if not event_specific_core:
@@ -13973,6 +14497,12 @@ def source_core_fact_errors(alert: dict) -> list[str]:
         event_specific_core = gm_vac_contract_termination_core(title, source)
     if not event_specific_core:
         event_specific_core = smartphone_memory_mix_core(title, source)
+    if not event_specific_core:
+        event_specific_core = bok_nps_fx_swap_extension_core(title, source)
+    if not event_specific_core:
+        event_specific_core = ess_operational_expansion_core(title, source)
+    if not event_specific_core:
+        event_specific_core = nand_supply_contract_core(title, source)
     if not event_specific_core:
         event_specific_core = iea_existing_stock_release_core(title, source)
     if not event_specific_core:
@@ -13999,6 +14529,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
         event_specific_core = pepsico_quarterly_guidance_core(title, source)
     if not event_specific_core:
         event_specific_core = sampyo_cement_silo_expansion_core(title, source)
+    if not event_specific_core:
+        event_specific_core = expected_service_lending_core
     if not event_specific_core and any((
         market_materiality.foreign_ownership_share_change_observation(title, source),
         market_materiality.boj_rate_yen_fx_observation(title, source),
@@ -14012,6 +14544,12 @@ def source_core_fact_errors(alert: dict) -> list[str]:
         event_specific_core
         and re.sub(r"\s+", "", event_specific_core) == re.sub(r"\s+", "", core)
     )
+    nand_core = nand_supply_contract_core(title, source)
+    nand_contract_alignment = bool(nand_core and re.sub(r"\s+", "", nand_core) == re.sub(r"\s+", "", core))
+    ess_core = ess_operational_expansion_core(title, source)
+    ess_operational_alignment = bool(ess_core and re.sub(r"\s+", "", ess_core) == re.sub(r"\s+", "", core))
+    swap_core = bok_nps_fx_swap_extension_core(title, source)
+    swap_alignment = bool(swap_core and re.sub(r"\s+", "", swap_core) == re.sub(r"\s+", "", core))
     expected_fx = won_dollar_fx_article_core(title, source)
     if expected_fx and re.sub(r"\s+", "", expected_fx) != re.sub(r"\s+", "", core):
         errors.append("fx_headline_pair_or_driver_mismatch")
@@ -14112,7 +14650,7 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             and source_audit["disposition"] == "keep"
             and source_audit["evidence"]
         )
-        if (source_audit["disposition"] != "keep" or not source_audit["evidence"]) and not investigation_core_alignment:
+        if (source_audit["disposition"] != "keep" or not source_audit["evidence"]) and not investigation_core_alignment and not bok_service_lending_alignment:
             errors.append("article_without_headline_market_change_evidence")
         core_audit = market_materiality.assess(title, core, published=published)
         # The economic transmission may be in the full report rather than its
@@ -14187,7 +14725,7 @@ def source_core_fact_errors(alert: dict) -> list[str]:
             and expected_observation
             and market_materiality.canonical_source_fact(expected_observation) == market_materiality.canonical_source_fact(observation_core)
         )
-        if (core_audit["disposition"] != "keep" or not core_audit["evidence"]) and not source_bound_deployment and not analyst_forecast_alignment and not primary_alignment and not investigation_core_alignment:
+        if (core_audit["disposition"] != "keep" or not core_audit["evidence"]) and not source_bound_deployment and not analyst_forecast_alignment and not primary_alignment and not investigation_core_alignment and not nand_contract_alignment and not ess_operational_alignment and not swap_alignment and not bok_service_lending_alignment:
             errors.append("core_without_market_change_evidence")
     if core.count("“") != core.count("”"):
         errors.append("orphaned_source_quote")
@@ -14328,7 +14866,14 @@ def compact_alert_block_errors(block: str) -> list[str]:
         errors.append("market_direction_mismatch")
     if title and not macro_release_core_aligned(title, summary):
         errors.append("macro_release_mismatch")
-    if title and not market_materiality.core_focus_aligned(title, summary):
+    resignation_person = re.search(
+        r'([가-힣]{2,5})\s*(?:부회장|회장|대표이사|대표|사장)\s*(?:사의|사직)', title,
+    )
+    resignation_aligned = bool(
+        resignation_person and not re.search(r'철회|번복|부인|거부|검토|가능성', title)
+        and resignation_person[1] in summary and re.search(r'사직서[^.!?]{0,30}제출했', summary)
+    )
+    if title and not market_materiality.core_focus_aligned(title, summary) and not resignation_aligned:
         errors.append("headline_event_or_period_mismatch")
     if any(term.lower() in summary.lower() for term in ARTICLE_UI_BOILERPLATE_TERMS):
         errors.append("article_ui_boilerplate")

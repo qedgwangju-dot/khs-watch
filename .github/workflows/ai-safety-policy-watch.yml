@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/ai-safety-policy-watch.yml"
       - "scripts/ai_safety_policy_watch.py"
+      - "scripts/ai_safety_policy_delivery.py"
       - "scripts/ai_sif_regulatory_validation.py"
       - "scripts/ai_si_portal_semantic.py"
       - "scripts/ai_si_portal_policy_enrich.py"
@@ -136,8 +137,23 @@ jobs:
           print(f"ai_policy_chat_resolved=true route={route}")
           PY
 
+      - name: Ensure optional official PDF text parser
+        continue-on-error: true
+        shell: bash
+        run: |
+          if command -v pdftotext >/dev/null; then
+            echo "ai_policy_pdf_parser=pdftotext"
+          else
+            python -m pip install --disable-pip-version-check --retries 1 --timeout 10 pypdf==7.2.0
+            python -c 'import pypdf; print("ai_policy_pdf_parser=pypdf-"+pypdf.__version__)'
+          fi
+
       - name: Validate watcher
-        run: python -m py_compile scripts/ai_safety_policy_watch.py
+        run: python -m py_compile scripts/ai_safety_policy_watch.py scripts/ai_safety_policy_delivery.py
+
+      - name: Verify durable delivery journal without Telegram requests
+        if: github.event_name == 'push'
+        run: python scripts/ai_safety_policy_delivery.py
 
       - name: Verify Korean alert translation on push
         if: github.event_name == 'push'
@@ -1734,6 +1750,148 @@ jobs:
           print("ai_policy_cyber_market_nvd_regression=PASS")
           PY
 
+      - name: Verify December PQC agency, industry and actual paper separation
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt, json
+          from unittest.mock import patch
+          from scripts.ai_safety_policy_watch import (
+              UTC,QSEC_DEC_DOCS,QSEC_PAPER_API,QSEC_PAPER_URL,QSEC_PAPER_FILES,QSEC_PAPER_KEY,
+              QSEC_JOINT_URL,QSEC_JOINT_KEY,QSEC_OLD_WRONG_KEY,
+              qsec_dec_items,qsec_dec_reconcile,qsec_ext_checkpoint,qsec_stage,
+              qsec_whitehouse_joint_metadata,QSEC_WHITEHOUSE_JOINT_INDEX,
+              qsec_kisa_items,QSEC_KISA_FEEDS,normalize,material,tracked_policy_event_key,
+              cluster_events,build_alert,
+          )
+          now=dt.datetime(2026,12,3,4,tzinfo=UTC)
+          def fetch(url,timeout=8):
+              if url==QSEC_PAPER_API:
+                  return json.dumps([{"name":n,"type":"file"} for n in QSEC_PAPER_FILES]).encode()
+              for key,day,source,u,title,markers,desc in QSEC_DEC_DOCS:
+                  if u==url:
+                      return ("<html><h1>"+title+"</h1><p>"+" ".join(markers)+" post-quantum cryptography</p></html>").encode()
+              raise AssertionError(url)
+          errs=[]
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=fetch):
+              rows,health=qsec_dec_items(now,{},errs)
+          assert not errs and len(rows)==len(QSEC_DEC_DOCS)+1,(errs,health)
+          rows=[normalize(x) for x in rows]
+          keys={tracked_policy_event_key(x) for x in rows}
+          assert keys=={x[0] for x in QSEC_DEC_DOCS}|{QSEC_PAPER_KEY}
+          assert all(material(x) and x["official"] for x in rows)
+          assert len(cluster_events(rows))==len(QSEC_DEC_DOCS)+1
+          uk=next(x for x in rows if tracked_policy_event_key(x)=="qsec_uk:ncsc_assessment_20261201")
+          assert uk["entity"]=="영국 NCSC"
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b'<html><h1>Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities</h1><a href="/wp-content/uploads/2026/12/Encryption-Statement.pdf">Encryption Statement</a></html>'):
+              assert qsec_whitehouse_joint_metadata()
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b'<html>Access restricted</html>'):
+              assert not qsec_whitehouse_joint_metadata()
+          joint=next(x for x in rows if tracked_policy_event_key(x)==QSEC_JOINT_KEY)
+          old=dict(joint,title="Anthropic cryptanalysis research publication: Joint statement on transition to post-quantum cryptography",qsec_direct_publication=True)
+          assert tracked_policy_event_key(old)==QSEC_JOINT_KEY
+          forged=normalize(dict(joint,url="https://anthropic.com.fake.example/joint-statement-post-quantum-cryptography",publisher_url="https://anthropic.com.fake.example/"))
+          assert not material(forged) and not forged["official"]
+          prior={QSEC_OLD_WRONG_KEY:{"source_url":QSEC_JOINT_URL,"first_seen_at":"2026-12-03T03:36:39Z","status":"issuer_official"}}
+          qsec_dec_reconcile(prior)
+          assert QSEC_JOINT_KEY not in prior and QSEC_PAPER_KEY not in prior
+          assert prior[QSEC_OLD_WRONG_KEY]["first_seen_at"]=="2026-12-03T03:36:39Z"
+          assert prior[QSEC_OLD_WRONG_KEY]["corrected_semantic_key"]==QSEC_JOINT_KEY
+          ck=qsec_ext_checkpoint(now,prior,{},False)
+          assert not ck["research_claim"]["official_research_records"]
+          prior[QSEC_PAPER_KEY]={"status":"issuer_official"}
+          ck=qsec_ext_checkpoint(now,prior,{},False)
+          assert ck["research_claim"]["official_research_records"]==[QSEC_PAPER_KEY]
+          assert ck["pqc_response"]["far_proposal_nist_pilot_target"]=="2026-12-19"
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=TimeoutError("synthetic source outage")):
+              e=[];out,h=qsec_dec_items(now,{},e)
+          assert not out and len(e)==len(QSEC_DEC_DOCS)+3 and all(v=="source_access_limited" for v in h.values())
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=AssertionError("already acknowledged must not refetch")) as get:
+              out,h=qsec_dec_items(now,{k:{"status":"issuer_official"} for k in keys},[])
+          assert not out and not get.called
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="8사 공동성명"):
+              _,body=build_alert([[joint]],now)
+          assert "분류 정정" in body and "오라클" in body and "유료매출" in body
+          feed=b'<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>'+ "국정원 양자보안 암호키 관리 가이드라인 공개".encode() +b'</title><link>https://www.kisa.or.kr/402/form?postSeq=123</link><dc:date>2026-12-02T10:00:00+09:00</dc:date></item></channel></rss>'
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=feed):
+              e=[];items,n=qsec_kisa_items(now,e)
+          assert n==len(QSEC_KISA_FEEDS) and not e and len(items)==n
+          from scripts.ai_safety_policy_watch import QSEC_CLOUDFLARE_KEY,QSEC_CLOUDFLARE_URL,QSEC_WHITEHOUSE_JOINT_PDF,qsec_whitehouse_joint_document
+          cf=next(x for x in rows if tracked_policy_event_key(x)==QSEC_CLOUDFLARE_KEY)
+          assert cf["official"] and material(cf) and not material(dict(cf,qsec_dec_verified=False))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="클라우드플레어 적용률"):
+              _,body=build_alert([[cf]],now)
+          assert "73%" in body and "매출 비중 아님" in body
+          pdf_text=b"December 2, 2026 Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities Office of the National Cyber Director National Security Agency Cybersecurity and Infrastructure Security Agency immediate and widespread threat expeditiously"
+          from types import SimpleNamespace
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b"%PDF-1.7 synthetic"),patch("subprocess.run",return_value=SimpleNamespace(stdout=pdf_text)):
+              assert "december 2, 2026" in qsec_whitehouse_joint_document()
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",return_value=b"%PDF-1.7 synthetic"),patch("subprocess.run",return_value=SimpleNamespace(stdout=b"wrong date or document")):
+              try:
+                  qsec_whitehouse_joint_document()
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError("Invalid PDF text cannot become official evidence")
+          print("ai_policy_dec_pqc_distinct_stage_regression=PASS")
+          PY
+
+      - name: Verify financial PQC milestones, cost estimate and PDF fallback
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt, json
+          from unittest.mock import patch
+          from types import SimpleNamespace
+          from scripts.ai_safety_policy_watch import (
+              UTC,QSEC_FINANCE_DOCS,QSEC_FINANCE_KEYS,QSEC_BANK_COST_KEY,QSEC_BANK_COST_FT,QSEC_BANK_COST_CN,QSEC_BANK_COST_RSS,
+              QSEC_NSA_ADVISORY_PDF,qsec_finance_items,qsec_bank_cost_item,qsec_finance_stage,qsec_pdf_text,
+              qsec_source,normalize,material,tracked_policy_event_key,build_alert,cluster_events,
+          )
+          now=dt.datetime(2026,12,4,6,tzinfo=UTC)
+          def fetch(url,timeout=10):
+              for key,day,source,u,title,markers,desc in QSEC_FINANCE_DOCS:
+                  if u==url:
+                      if u.lower().endswith(".pdf"): return b"%PDF-1.7 synthetic"
+                      return ("<html><h1>"+title+"</h1><p>"+" ".join(markers)+"</p></html>").encode()
+              if url==QSEC_BANK_COST_FT:
+                  raise TimeoutError("synthetic FT inaccessible")
+              if url==QSEC_BANK_COST_RSS:
+                  return ('<rss><channel><item><link>'+QSEC_BANK_COST_CN+'</link><description>金融时报 BCG 250亿美元 120亿美元</description></item></channel></rss>').encode()
+              raise AssertionError(url)
+          pdf_markers=next(row[5] for row in QSEC_FINANCE_DOCS if row[3].lower().endswith(".pdf"))
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=fetch),patch("scripts.ai_safety_policy_watch.qsec_pdf_text",return_value=" ".join(pdf_markers)):
+              errors=[]; rows,health=qsec_finance_items(now,{},errors)
+          assert not errors and len(rows)==len(QSEC_FINANCE_DOCS)+1,(errors,health)
+          rows=[normalize(x) for x in rows]
+          keys={tracked_policy_event_key(x) for x in rows}
+          assert keys==QSEC_FINANCE_KEYS|{QSEC_BANK_COST_KEY} and len(cluster_events(rows))==len(keys)
+          assert all(material(x) for x in rows)
+          cost=next(x for x in rows if tracked_policy_event_key(x)==QSEC_BANK_COST_KEY)
+          assert not cost["official"] and not material(dict(cost,qsec_finance_verified=False))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="은행권 전환 비용 추정"):
+              _,body=build_alert([[cost]],now)
+          assert "120억달러" in body and "250억달러" in body and "확정 지출" in body
+          with patch("scripts.ai_safety_policy_watch.fetch_bytes",side_effect=AssertionError("already delivered must not refetch")) as get:
+              assert qsec_finance_items(now,{k:{} for k in keys},[])[0]==[] and not get.called
+          for row in rows:
+              if row["official"]:
+                  assert not material(dict(row,url="https://fake.example"+"/"+row["url"],publisher_url="https://fake.example/"))
+          with patch("subprocess.run",side_effect=[FileNotFoundError("pdftotext"),SimpleNamespace(stdout=b"official test text")]) as run:
+              assert qsec_pdf_text(b"%PDF-1.7 synthetic")=="official test text" and run.call_count==2
+          future={"title":"ECB publishes guidance on post-quantum cryptography migration","source":"ECB","url":"https://news.google.com/rss/articles/example","publisher_url":"https://www.bankingsupervision.europa.eu/","published_at":"2026-12-04T04:00:00+00:00"}
+          assert qsec_finance_stage(future)[0]=="qsec_finance_ecb" and material(normalize(future)) and not normalize(future)["official"]
+          assert qsec_finance_stage(dict(future,title="ECB may issue post-quantum cryptography guidance")) is None
+          assert qsec_finance_stage(dict(future,publisher_url="https://ecb.europa.eu.fake.example")) is None
+          gates={"title":"Bill Gates warns of years of weekly cyberattacks","description":"Forecast, not a confirmed incident, procurement or rule","source":"Axios","publisher_url":"https://www.axios.com/","url":"https://www.axios.com/2026/12/04/ai-risks-bill-gates-microsoft-cyberattacks","published_at":"2026-12-04T01:50:00+00:00"}
+          assert not material(normalize(gates))
+          draft={"title":"Bitcoin BIP 361 draft post-quantum cryptography legacy signature sunset","source":"GitHub","publisher_url":"https://github.com/","url":"https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki","published_at":"2026-12-04T01:50:00+00:00"}
+          assert not material(normalize(draft))
+          print("ai_policy_finance_pqc_regression=PASS")
+          PY
+
       - name: Run live policy watch
         run: |
           rm -f out/ai_safety_policy_watch_alert_title.txt out/ai_safety_policy_watch_alert.html out/ai_safety_policy_watch_telegram_confirmed.json
@@ -1760,6 +1918,8 @@ jobs:
           import xml.etree.ElementTree as ET
           from zoneinfo import ZoneInfo
           from scripts.ai_sif_regulatory_validation import verify_formal_instrument
+          from scripts.ai_safety_policy_delivery import blocked_records, is_blocked, append_manifest
+          delivery_held=blocked_records()
 
           KST=ZoneInfo("Asia/Seoul")
           pending=pathlib.Path("out/ai_safety_policy_watch_pending_state.json")
@@ -2162,6 +2322,9 @@ jobs:
               digest=hashlib.sha256(("sif-semantic-v1:"+key).encode()).hexdigest()[:24]
               if digest in seen:
                   continue
+              if is_blocked({"key":"sif:"+key},delivery_held):
+                  state.setdefault("last_collection",{})["delivery_held_events"]=int(state.get("last_collection",{}).get("delivery_held_events") or 0)+1
+                  continue
               candidates.append((st,key,digest,row))
 
           if candidates:
@@ -2292,6 +2455,7 @@ jobs:
                   "first_seen_at":now.isoformat(),
                   "semantic_key":key,
               }
+              append_manifest({"key":"sif:"+key,"title":heading,"url":row["link"]})
               stage_count=1
               print(f"ai_policy_sif_new_stage={st} semantic_key={key} source={row['source']}")
           else:
@@ -2393,45 +2557,15 @@ jobs:
               if text: out.append(text)
               return out
 
+          from scripts.ai_safety_policy_delivery import read_manifest, deliver_batch, telegram_post
           ids=[]
           for kind,text in files:
-              for chunk in chunks(text):
-                  payload=urllib.parse.urlencode({
-                      "chat_id":chat_id,
-                      "text":chunk,
-                      "parse_mode":"HTML",
-                      "disable_web_page_preview":"true",
-                  }).encode("utf-8")
-                  req=urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",data=payload,method="POST")
-                  # Timeout can occur after Telegram accepts a message. Reposting
-                  # after ambiguous errors risks duplicate alerts. Fail closed.
-                  import urllib.error
-                  result=None
-                  for attempt in range(1,4):
-                      try:
-                          with urllib.request.urlopen(req,timeout=30) as r:
-                              result=json.loads(r.read().decode("utf-8"))
-                          break
-                      except urllib.error.HTTPError as exc:
-                          if exc.code == 429 and attempt < 3:
-                              time.sleep(attempt*3)
-                              continue
-                          raise RuntimeError(f"Telegram HTTP {exc.code}, no automatic replay") from exc
-                      except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-                          raise RuntimeError(
-                              "Telegram delivery outcome uncertain; verify history before any resend"
-                          ) from exc
-                  if not result or not result.get("ok"):
-                      raise RuntimeError("Telegram sendMessage returned non-success")
-                  response=result.get("result") or {}
-                  mid=response.get("message_id")
-                  response_chat_id=(response.get("chat") or {}).get("id")
-                  if mid is None or response_chat_id is None:
-                      raise RuntimeError("Telegram success without message_id or chat.id")
-                  if str(response_chat_id)!=str(chat_id):
-                      raise RuntimeError("Telegram chat.id mismatch, no state checkpoint")
-                  # Do not expose private numeric chat ID in public artifacts.
-                  ids.append({"kind":kind,"message_id":mid,"chat_id_verified":True})
+              pieces=chunks(text)
+              if kind=="alert":
+                  receipts=deliver_batch(pieces,read_manifest(),lambda chunk:telegram_post(token,chat_id,chunk))
+              else:
+                  receipts=[telegram_post(token,chat_id,chunk) for chunk in pieces]
+              ids.extend({"kind":kind,**receipt} for receipt in receipts)
 
           if alert.exists():
               alert_ids=[x for x in ids if x["kind"]=="alert"]
@@ -2498,6 +2632,7 @@ jobs:
             out/ai_safety_policy_watch_alert.html
             out/ai_safety_policy_watch_pending_state.json
             out/ai_safety_policy_watch_telegram_confirmed.json
+            out/ai_safety_policy_watch_delivery_manifest.json
             out/ai_safety_policy_watch_connection_test.html
           if-no-files-found: ignore
           retention-days: 14

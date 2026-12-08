@@ -39,6 +39,7 @@ SEEN_PATH = DATA_DIR / "khs_policy_watch_seen.json"
 PENDING_SEEN_PATH = OUT_DIR / "khs_policy_watch_pending_seen.json"
 GRID_SCALED_EVENT_KEY = "us-doe-grid-scaled-funding-opportunity-2026-10-30"
 FCC_UPPER_C_BAND_COORDINATOR_EVENT_KEY = "us-fcc-upper-c-band-relocation-coordinator-rsm-2026-11-24"
+FCC_ACAM_EXTENSION_EVENT_KEY = "us-fcc-acam-i-support-extension-2026-11-16"
 GRID_SCALED_NEWS_URL = (
     "https://www.energy.gov/articles/"
     "energy-department-announces-over-230-million-funding-opportunity-strengthen-americas-grid"
@@ -485,6 +486,97 @@ def parse_federal_register_json(text: str, source: Source) -> list[dict]:
             }
         )
     return items
+
+
+def is_fcc_acam_extension_notice(item: dict) -> bool:
+    if item.get("source") != "Federal Register FCC":
+        return False
+    number = str(item.get("document_number") or "")
+    parsed = urllib.parse.urlparse(str(item.get("link") or ""))
+    return bool(
+        (not number or number == "2026-24570")
+        and parsed.scheme == "https"
+        and parsed.hostname in {"federalregister.gov", "www.federalregister.gov"}
+        and parsed.path.startswith("/documents/2026/12/03/2026-24570/")
+    )
+
+
+def fcc_acam_extension_profile(item: dict, raw: str) -> dict | None:
+    """Bind the A-CAM I extension and each date to its official notice."""
+    if not is_fcc_acam_extension_notice(item) or item.get("publication_date") != "2026-12-03":
+        return None
+    body = clean_text(raw)
+    low = body.lower()
+    required = (
+        "[fr doc no: 2026-24570]",
+        "action: final rule.",
+        "fcc 26-79",
+        "adopted on november 16, 2026, and released on november 18, 2026",
+        "91 fr 34201, june 5, 2026",
+        "effective january 4, 2027",
+        "terminate at the end of 2026",
+        "through december 31, 2028",
+        "nine companies",
+        "$8 million in annual high-cost support",
+        "$16 million over the extension period before any recovery",
+        "does not impose new deployment obligations",
+        "quarterly network performance testing",
+        "annual reporting obligations",
+        "maintain voice service",
+        "support recovery",
+        "december 31, 2026",
+        "december 31, 2027, to cure such noncompliance",
+    )
+    if any(marker not in low for marker in required) or not re.search(r"holding-\s*company level", low):
+        return None
+    return {
+        "body_verified": True,
+        "source_body": body,
+        "policy_event_key": FCC_ACAM_EXTENSION_EVENT_KEY,
+        "title_ko": "FCC, 농촌 통신사 A-CAM I 지원 2028년 말까지 연장",
+        "status": "최종 규칙",
+        "importance": "중",
+        "policy_plain_summary": (
+            "FCC가 미국 농촌 음성·초고속 인터넷 지원인 A-CAM I의 종료를 "
+            "2026년 말에서 2028년 말로 2년 연장했습니다. 지주회사 기준 9개 회사의 "
+            "기존 연간 지원액 약 800만달러가 유지됩니다."
+        ),
+        "policy_timeline": [
+            {"date": "2026-06-05", "stage": "기존 제안규칙 연방관보 게재·의견수렴"},
+            {"date": "2026-11-16", "stage": "FCC 최종규칙 채택"},
+            {"date": "2026-11-18", "stage": "FCC 결정문 공개"},
+            {"date": "2026-12-03", "stage": "이번 최종규칙 연방관보 게재"},
+            {"date": "2027-01-04", "stage": "규칙 발효 예정"},
+            {"date": "2027-12-31", "stage": "기존 2026년 구축 의무 미이행에 대한 시정기한"},
+            {"date": "2028-12-31", "stage": "연장된 A-CAM I 지원 종료 예정"},
+        ],
+        "policy_timeline_note": "미국 현지 날짜 기준. 장기 후속 지원제도는 별도 검토 중입니다.",
+        "impacts": ["기존 지원 유지", "시간표"],
+        "paths": ["농촌 통신 서비스", "기존 보편서비스 지원", "정책 타임라인"],
+        "sectors": ["미국 농촌 통신사"],
+        "korea_value_chain": [],
+    }
+
+
+def enrich_fcc_acam_extension_notice(item: dict) -> dict | None:
+    if not is_fcc_acam_extension_notice(item):
+        return None
+    raw = str(item.get("source_body") or "")
+    if raw:
+        return fcc_acam_extension_profile(item, raw)
+    urls = (
+        "https://www.federalregister.gov/documents/full_text/text/2026/12/03/2026-24570.txt",
+        "https://www.govinfo.gov/content/pkg/FR-2026-12-03/html/2026-24570.htm",
+    )
+    for url in urls:
+        raw, error = fetch_text(url, timeout=12)
+        if error or not raw:
+            continue
+        profile = fcc_acam_extension_profile(item, raw)
+        if profile:
+            return {**profile, "verified_body_url": url}
+    print("policy_fcc_acam_extension_suppressed reason=official_notice_body_unverified")
+    return None
 
 
 def is_fcc_upper_c_band_auction115_procedures_notice(item: dict) -> bool:
@@ -1914,6 +2006,21 @@ def collect_sec_filings(now: dt.datetime) -> tuple[list[dict], list[str]]:
 
 
 def classify_item(item: dict) -> dict | None:
+    release_title = str(item.get("original_title") or item.get("title") or "")
+    if (item.get("source") == "Federal Register presidential documents"
+            and re.search(r"determination on eligibility of .+ to receive defense (?:articles|services)", release_title, re.I)
+            and re.search(r"Arms Export Control Act", release_title, re.I)
+            and not (item.get("body_verified") and item.get("source_body") and item.get("policy_event_key")
+                     and item.get("policy_plain_summary") and item.get("policy_timeline"))):
+        # A statute in the citation does not establish a change to semiconductor export rules.
+        print("policy_eligibility_notice_held reason=no_source_verified_subject_and_timeline")
+        return None
+    fcc_acam_profile = {}
+    if is_fcc_acam_extension_notice(item):
+        fcc_acam_profile = enrich_fcc_acam_extension_notice(item)
+        if fcc_acam_profile is None:
+            return None
+        item.update(fcc_acam_profile)
     fcc_upper_c_band_auction115_profile = {}
     if is_fcc_upper_c_band_auction115_procedures_notice(item):
         fcc_upper_c_band_auction115_profile = enrich_fcc_upper_c_band_auction115_procedures_notice(item)
@@ -2000,6 +2107,8 @@ def classify_item(item: dict) -> dict | None:
         matched.setdefault("fcc_decision_notice", []).append("Auction 115 final procedures")
     if fcc_upper_c_band_profile:
         matched.setdefault("fcc_decision_notice", []).append("upper c-band relocation coordinator comment")
+    if fcc_acam_profile:
+        matched.setdefault("fcc_decision_notice", []).append("A-CAM I support extension")
     if is_fcc_source and any(keyword_in_text(haystack, term) for term in FCC_STRONG_TERMS):
         matched.setdefault("fcc_decision_notice", ["fcc official decision/notice source"])
     if not matched:
@@ -2069,6 +2178,7 @@ def classify_item(item: dict) -> dict | None:
     result.update(fcc_sim_profile)
     result.update(fcc_upper_c_band_auction115_profile)
     result.update(fcc_upper_c_band_profile)
+    result.update(fcc_acam_profile)
     return result
 
 
@@ -2205,8 +2315,19 @@ def _self_test_grid_scaled_official_candidate() -> None:
 
 
 def collect_candidates(now: dt.datetime) -> tuple[list[dict], list[str]]:
+    if __package__:
+        from . import khs_state_business_advisory as advisories
+    else:
+        import khs_state_business_advisory as advisories
     candidates: list[dict] = []
     source_notes: list[str] = []
+    feed, error = advisories.read_feed(fetch_text)
+    try:
+        business_items = advisories.parse_feed(feed, now) if feed and not error else []
+        candidates.extend(business_items)
+        source_notes.append(f"- 미 국무부 사업주의보: {error or str(len(business_items)) + '건 원문 확인'}")
+    except ET.ParseError:
+        source_notes.append("- 미 국무부 사업주의보: 공식 RSS 형식 확인 불가")
     whitehouse_detail_budget = {"total": 0, "by_source": {}}
     whitehouse_totals = {"listed": 0, "attempted": 0, "verified": 0, "failed": 0, "deferred": 0, "classified": 0}
     for source in SOURCES:

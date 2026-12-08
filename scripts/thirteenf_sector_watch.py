@@ -821,6 +821,8 @@ def main():
     elif not confirmed and not force_test:
         print("새 13F 공시 없음: Telegram 메시지를 보내지 않습니다.")
     save_state(state)
+    # Share only successfully scanned managers with the historical follow-up.
+    return {label: rows for label, rows in grouped.items() if label not in incomplete}
 
 
 if __name__ == "__main__":
