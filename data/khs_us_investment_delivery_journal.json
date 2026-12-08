@@ -71,7 +71,7 @@
       "confirmed_at": "2026-12-08T07:50:17.996695+00:00"
     },
     "4463aea6e6baf56c871fb2e3cab5b76cc3eff3452708d729752d3e14095f7a9f": {
-      "status": "in_flight",
+      "status": "confirmed",
       "events": [
         {
           "key": "stateevt_5664621e7f5cdeb706ec",
@@ -120,7 +120,8 @@
         313
       ],
       "run_id": "48155734524",
-      "started_at": "2026-12-08T20:41:55.518759+00:00"
+      "started_at": "2026-12-08T20:41:55.518759+00:00",
+      "confirmed_at": "2026-12-08T20:42:01.104512+00:00"
     }
   }
 }
