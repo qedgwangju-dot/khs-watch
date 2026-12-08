@@ -2069,6 +2069,53 @@ jobs:
           print("ai_policy_kr_pki_joint_lab_regression=PASS")
           PY
 
+      - name: Verify Korean SI PQC commercialization and historical recap separation
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          from unittest.mock import patch
+          from scripts import ai_safety_policy_pqc_migration as m
+          from scripts.ai_safety_policy_watch import normalize, material, tracked_policy_event_key, build_alert
+          now=dt.datetime(2026,12,8,4,tzinfo=dt.timezone.utc)
+          d=m.BY_KEY[m.SI_PREP_KEY]; src=d[6][0]
+          def fake_fetch(url,timeout=8):
+              assert m.loc(url)==m.loc(src[0])
+              return " ".join(src[3]).encode()
+          errors=[]
+          rows,health=m.collect(now,{k:{} for k in m.BY_KEY if k!=m.SI_PREP_KEY},fake_fetch,errors,probe_report=False)
+          assert len(rows)==1 and not errors,(health,errors)
+          item=normalize(rows[0])
+          assert material(item) and not item["official"] and tracked_policy_event_key(item)==m.SI_PREP_KEY
+          assert not material(normalize(dict(item,pqc_migration_body_verified=False)))
+          assert not material(normalize(dict(item,url=src[0].replace("6b1212e8d2d4c30221aa591c","000000000000000000000001"))))
+          alias=dict(item,title="AWS 양자내성암호 전환 속도…LG CNS도 대응 준비",url="https://news.google.com/rss/articles/test",publisher_url="https://edaily.co.kr/",pqc_migration_body_verified=False)
+          assert tracked_policy_event_key(alias)==m.SI_PREP_KEY and not material(normalize(alias))
+          with patch("scripts.ai_safety_policy_watch.translate_alert_text",return_value="LG CNS 양자내성암호 사업 준비"):
+              _,body=build_alert([[item]],now)
+          assert "준비" in body and "미공개" in body and "새 수주가 아님" in body
+          old={"title":"삼성SDS, 양자내성암호 국내 기술 표준 이끈다","source":"삼성SDS","url":"https://www.samsungsds.com/kr/news/pqc-250311.html","publisher_url":"https://www.samsungsds.com/","published_at":now.isoformat()}
+          assert not material(normalize(old))
+          recap=dict(old,title="AI發 해킹 위협 급증에… 삼성SDS·LG CNS 양자 사업 주목",url="https://news.einfomax.co.kr/news/articleView.html?idxno=4448491",publisher_url="https://news.einfomax.co.kr/",source="연합인포맥스")
+          assert not material(normalize(recap))
+          assert m.loc(recap["url"])!=m.loc(recap["url"].replace("4448491","4448492"))
+          new=dict(old,title="삼성SDS 양자내성암호 고객 실증 착수",url="https://news.google.com/rss/articles/test")
+          assert material(normalize(new)) and not normalize(new)["official"] and ":si_pilot_" in tracked_policy_event_key(new)
+          contract=dict(new,title="삼성SDS 양자내성암호 전환 공급계약 체결")
+          assert material(normalize(contract)) and ":si_contract_" in tracked_policy_event_key(contract)
+          assert not material(normalize(dict(contract,title=contract["title"]+" 예정")))
+          assert not material(normalize(dict(contract,publisher_url="https://samsungsds.com.fake.example")))
+          press=dict(contract,url="https://news.google.com/rss/articles/press",publisher_url="https://www.edaily.co.kr/",source="이데일리")
+          assert material(normalize(press)) and not normalize(press)["official"]
+          assert not material(normalize(dict(press,title="삼성SDS 양자내성암호 수혜 기대")))
+          qopt=dict(new,title="LG CNS 양자 어닐링 최적화 연구 발표",publisher_url="https://www.lgcns.com/")
+          assert m.stage(qopt) is None
+          ai=dict(qopt,title="LG CNS 사이버보안 AI 모델 개발 계약")
+          assert m.stage(ai) is None
+          print("ai_policy_korean_si_pqc_regression=PASS")
+          PY
+
       - name: Run live policy watch
         run: |
           rm -f out/ai_safety_policy_watch_alert_title.txt out/ai_safety_policy_watch_alert.html out/ai_safety_policy_watch_telegram_confirmed.json

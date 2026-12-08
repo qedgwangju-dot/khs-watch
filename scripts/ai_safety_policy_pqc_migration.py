@@ -31,6 +31,10 @@ QUERIES=(
 '(site:rootca.kisa.or.kr OR site:kisa.or.kr OR site:kisa.kr OR site:g2b.go.kr) (공동인증서 OR PKI OR 인증체계 OR 암호모듈) (PQC OR 양자내성암호 OR 암호체계 OR RSA) (공고 OR 낙찰 OR 고도화 OR 규격 OR 검증 OR 발급)',
 '("양자내성암호" OR PQC) (민간기업 OR 시범전환 OR 전자서명 OR 암호모듈 OR KCMVP) (가이드 OR 개정본 OR 실증 OR 검수 OR 예산 OR 계약 OR 선정)',
 '(site:openai.com OR site:anthropic.com) (cryptography OR cryptographic OR "post-quantum") ("joint statement" OR "first half of 2027" OR migration OR completed)',
+'("삼성SDS" OR 삼성에스디에스 OR "LG CNS" OR LG씨엔에스 OR 시큐아이 OR 네이버클라우드) (PQC OR 양자내성암호 OR "암호 민첩성" OR 암호자산 OR "S-CAPE" OR AIMer) (수주 OR 계약 OR 납품 OR 검증 OR 실증 OR 출시 OR 전환 OR 준비 OR 도입)',
+'(site:samsungsds.com OR site:lgcns.com OR site:secui.com OR site:navercorp.com OR site:ncloud.com) (양자내성암호 OR PQC OR "crypto agility" OR "S-CAPE" OR "cryptographic inventory") (공급 OR 선정 OR 구축 OR 서비스 OR 실증 OR 검증 OR 상용화 OR 계약 OR 적용)',
+'( "Samsung SDS" OR "LG CNS" OR SECUi OR "NAVER Cloud" ) ("post-quantum" OR "crypto agility" OR "cryptographic inventory" OR "S-CAPE") (contract OR procurement OR deployment OR pilot OR launch OR validation OR migration)',
+'("양자내성암호" OR PQC OR 암호자산) (시스템통합 OR IT서비스 OR 클라우드 OR 방화벽 OR 컨설팅) (사업자선정 OR "사업자 선정" OR 입찰 OR 낙찰 OR 수주 OR 검수 OR "고객 도입")',
 )
 SIGNERS="AIBound|Airbus Helicopters|Airia|Artificial Intelligence Underwriting Company|A-LIGN|ANKATech|Anjuna|Advanced Technology Academic Research Center|BDO USA|Check Point Software Technologies|CodeWall|Commvault|Cyera|Cyversity|Daylight Security|Enterprise Management Associates|F5|HighLevel LLC|JFrog|Knostic|Magnite|MongoDB|NCU-ISAO|Numberline Security|Okta|Orca Security|Palo Alto Networks|praedictio.ai|Qryptonite|Qualys|Reco|Rubrik|SANS Institute|Schellman|SOCRadar|SQ1 Security|Straiker|Sweet Security|Sysdig|Tenet Security|Terra Security|Thales|TIAA|Token Security|Zendesk|Zscaler".split("|")
 
@@ -91,6 +95,10 @@ doc("ai_labs:joint_own_migration_20261205","2026-12-05","Joint statement from Op
 src("https://openai.com/index/joint-statement-recent-advances-cryptography/","OpenAI","december 5, 2026|separately found weaknesses|unrelated to anthropic's recent papers on lattice cryptography|first half of 2027|critical systems finishing migration earlier|not affect nist"),
 src("https://www.anthropic.com/news/joint-statement-cryptography","Anthropic","dec 5, 2026|separately found weaknesses|unrelated to anthropic's recent papers on lattice cryptography|first half of 2027|critical systems finishing migration earlier|not affect nist")),
 
+doc("lgcns:pqc_solution_preparation_20261203","2026-12-04","LG CNS 양자내성암호 솔루션 사업 준비 경영진 발언","LG CNS","경영진 발언 인용 보도·솔루션 준비 단계","12/3 미국 현지 AWS 리인벤트 2026 행사 후 LG CNS AI클라우드사업부장이 양자내성암호 관련 사업을 준비 중이라고 답변(12/4 이데일리 보도). 제품명·출시일·고객·계약·매출 미공개. 양자 어닐링 최적화 연구 및 LG 계열사 침해사고와 별개. 삼성SDS의 기존 AIMer 선정, S-CAPE 암호자산 식별 기술, 시큐아이 방화벽 적용은 과거 실적이며 새 수주가 아님. 실제 출시·고객 실증·입찰·계약·운영 개시를 후속 확인.",
+src("https://www.newspub.kr/content?aid=6863d4e8ce080a6be2a8b0e9&category=9&dark=0&mid=6863d50be0fc5b5c40aaee65&nid=6b1212e8d2d4c30221aa591c","이데일리(뉴스펍 재게시)","이데일리|윤정훈|김태훈|양자내성암호 관련 사업 계획|현재 준비하고 있다|3일(현지시간)|리인벤트 2026|december 04",False),
+src("https://newspub.kr/content?aid=&category=9&dark=0&mid=&nid=6b1212e8d2d4c30221aa591c","이데일리(뉴스펍 재게시)","이데일리|윤정훈|김태훈|양자내성암호 관련 사업 계획|현재 준비하고 있다|3일(현지시간)|리인벤트 2026|december 04",False)),
+
 )
 BY_KEY={d[0]:d for d in DOCS}
 def clean(s):
@@ -106,6 +114,13 @@ def loc(url):
         if host=="kisa.or.kr" and re.fullmatch(r"/(?:401|402|403)/form",path):
             ids=[v for k,vs in parse_qs(p.query).items() if k.lower()=="postseq" for v in vs]
             if len(ids)==1 and ids[0].isdigit():path+="?postseq="+ids[0]
+        # NewsPup and Infomax share paths across articles. Never use the
+        # generic path alone as a verified document identity.
+        if (host,path) in {("newspub.kr","/content"),("news.einfomax.co.kr","/news/articleview.html")}:
+            field="nid" if host=="newspub.kr" else "idxno"
+            ids=[v for k,vs in parse_qs(p.query).items() if k.lower()==field for v in vs]
+            if len(ids)!=1 or not re.fullmatch(r"[a-fA-F0-9]{24}" if field=="nid" else r"\d+",ids[0]):return ("","")
+            path+="?"+field+"="+ids[0].lower()
         return host,path
     except ValueError:return ("","")
 BY_URL={loc(s[0]):(d,s) for d in DOCS for s in d[6]}
@@ -119,6 +134,7 @@ ACTORS=(
 ("zscaler","Zscaler",("zscaler.com",)),("thales","Thales",("thalesgroup.com",)),("digicert","DigiCert",("digicert.com",)),("keyfactor","Keyfactor",("keyfactor.com",)),("entrust","Entrust",("entrust.com",)),("f5","F5",("f5.com",)),("checkpoint","Check Point",("checkpoint.com",)),("commvault","Commvault",("commvault.com",)),("rubrik","Rubrik",("rubrik.com",)),("sysdig","Sysdig",("sysdig.com",)),
 ("colt","Colt",("colt.net",)),("cisco","Cisco",("cisco.com",)),("ciena","Ciena",("ciena.com",)),("nokia","Nokia",("nokia.com",)),("adtran","Adtran",("adtran.com",)),("lumen","Lumen",("lumen.com",)),("mettel","MetTel",("mettel.net",)),("hpe","HPE",("hpe.com","juniper.net",)),("nec","NEC",("nec.com",)),("fujitsu","Fujitsu",("fujitsu.com",)),("snyk","Snyk",("snyk.io",)),("atis","ATIS",("atis.org",)),("etsi","ETSI",("etsi.org",)),("ietf","IETF",("ietf.org",)),("gsma","GSMA",("gsma.com",)),("skb","SK브로드밴드",("skbroadband.com",)),("lgu","LG유플러스",("lg.co.kr","lguplus.com","uplus.co.kr",)),("kt","KT",("kt.com",)),("kisa","KISA",("kisa.or.kr",)),
 ("kica","한국정보인증",("kica.co.kr","signgate.com")),("kftc","금융결제원",("kftc.or.kr","yeskey.or.kr","yessign.or.kr")),("koscom","코스콤",("koscom.co.kr","signkorea.com")),("ktnet","한국무역정보통신",("ktnet.com","tradesign.net")),("crosscert","한국전자인증",("crosscert.com",)),("initech","이니텍",("initech.com",)),("etri","ETRI",("etri.re.kr",)),("cryptolab","크립토랩",("cryptolab.co.kr",)),("dreamsecurity","드림시큐리티",("dreamsecurity.com",)),("raonsecure","라온시큐어",("raonsecure.com","raoncorp.com")),("g2b","나라장터",("g2b.go.kr",)),("ai_openai","OpenAI",("openai.com",)),("ai_anthropic","Anthropic",("anthropic.com",)),
+("samsungsds","삼성SDS",("samsungsds.com",)),("lgcns","LG CNS",("lgcns.com",)),("secui","시큐아이",("secui.com",)),("navercloud","네이버클라우드",("navercorp.com","ncloud.com")),
 ("coinbase","Coinbase",("coinbase.com",)),("bitgo","BitGo",("bitgo.com",)),("fireblocks","Fireblocks",("fireblocks.com",)),("ledger","Ledger",("ledger.com",)),("trezor","Trezor",("trezor.io",)))
 def actor_for(item):
     d=loc(item.get("url"));p=loc(item.get("publisher_url") or item.get("url"))
@@ -186,6 +202,76 @@ def pki_stage(item,actor,title,date):
     sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:16]
     scheme="rsa_strength" if any(t in title for t in ("rsa","3,072","3072","보안강도 상향")) and not any(t in title for t in ("pqc","양자내성","post-quantum")) else "pqc_or_mixed"
     return PREFIX+actor[0],"pki_"+scheme+"_"+phase+"_"+sig
+
+SI_ACTORS={"samsungsds","lgcns","secui","navercloud"}
+SI_NAMES={
+"samsungsds":("삼성SDS",("삼성sds","삼성 sds","삼성에스디에스","samsung sds")),
+"lgcns":("LG CNS",("lg cns","lgcns","lg씨엔에스","lg 씨엔에스")),
+"secui":("시큐아이",("시큐아이","secui")),
+"navercloud":("네이버클라우드",("네이버클라우드","네이버 클라우드","naver cloud")),
+}
+SI_MEDIA=("edaily.co.kr","yna.co.kr","einfomax.co.kr","etnews.com","ddaily.co.kr","datanet.co.kr","boannews.com","sedaily.com","biz.chosun.com","newsis.com","newspim.com","hankyung.com")
+SI_PREP_KEY=PREFIX+"lgcns:pqc_solution_preparation_20261203"
+SI_BLOCK_KEY=PREFIX+"si:historical_or_unconfirmed"
+SI_HISTORY_URLS={
+("samsungsds.com","/kr/news/220825-nist.html"),
+("samsungsds.com","/kr/news/pqc-250311.html"),
+("samsungsds.com","/kr/research-blog/pqc-migration-crypto-inventory.html"),
+("samsungsds.com","/kr/research-blog/pqc-migration-strategy-crypto-agility.html"),
+("samsungsds.com","/kr/research-blog/pqc-side-channel-attack-shuffling.html"),
+("samsungsds.com","/kr/insights/the-great-transition-to-pqc.html"),
+("lgcns.com","/kr/moa/insight/detail.103"),
+("connect.lgcns.com","/kr/moa/insight/detail.103"),
+("secui.com","/product/bluemax-ngf"),
+("news.einfomax.co.kr","/news/articleview.html?idxno=4448491"),
+}
+def si_named(title):
+    return [(k,entity) for k,(entity,aliases) in SI_NAMES.items() if any(a in title for a in aliases)]
+def si_media_actor(item,title):
+    d=loc(item.get("url"))[0];p=loc(item.get("publisher_url") or item.get("url"))[0]
+    for domain in SI_MEDIA:
+        ok=lambda h:h==domain or h.endswith("."+domain)
+        if ok(p) and (ok(d) or d=="news.google.com"):
+            matches=si_named(title)
+            if len(matches)==1:return matches[0]
+    return None
+def si_stage(item,actor,title,date):
+    # Historical product pages and the exact recap cannot become new awards.
+    if loc(item.get("url")) in SI_HISTORY_URLS:return tuple(SI_BLOCK_KEY.split(":",1))
+    named=si_named(title)
+    issuer=actor if actor and actor[0] in SI_ACTORS else None
+    topics=("pqc","양자내성암호","양자내성 암호","post-quantum","quantum-safe","crypto agility","암호 민첩성","암호민첩성","암호자산","암호 자산","cryptographic inventory","s-cape","aimer")
+    if not (named or issuer):return None
+    if not any(t in title for t in topics):
+        # Quantum optimization itself is not a PQC milestone. Only block
+        # market recaps explicitly coupling these companies to quantum business.
+        if named and ("양자 사업 주목" in title or "양자사업 주목" in title or "양자 관련주" in title):
+            return tuple(SI_BLOCK_KEY.split(":",1))
+        return None
+    # Do not interfere with other authenticated issuers (KISA procurement,
+    # for example). Their pre-existing specialized classification remains.
+    if actor and not issuer:return None
+    candidate=issuer or si_media_actor(item,title)
+    if not candidate:return tuple(SI_BLOCK_KEY.split(":",1))
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date) or date<"2026-12-08":
+        return tuple(SI_BLOCK_KEY.split(":",1))
+    reject=("특징주","상한가","급등","주가","관련주","수혜","주목","전망","가능성","목표주가","추정","기존 특허","보유 특허","특허 보유","expected","forecast","rumor","could","may ","plans to","not signed","not confirmed","미체결","미확정","미완료","협의","협상","검토","예정","목표","계획","준비 중","추진")
+    if any(t in title for t in reject):return tuple(SI_BLOCK_KEY.split(":",1))
+    phases=(
+      ("tender",("입찰 공고","입찰공고","사업 공고","tender published")),
+      ("contract",("계약 체결","공급계약 체결","수주 확정","수주했다","낙찰","contract awarded","signed contract","contract signed")),
+      ("validation",("고객 검증 완료","실증 완료","검증 통과","인증 획득","검증필","validation completed","certification granted")),
+      ("pilot",("공동 실증 착수","실증 착수","고객 검증 착수","pilot launched","starts pilot")),
+      ("deployment",("도입 완료","구축 완료","운영 개시","전환 완료","납품 완료","고객 적용 완료","production deployment","migration completed")),
+      ("launch",("상용 출시","정식 출시","상용화 완료","상용화","서비스 출시","출시했다","generally available","commercial launch","now available")),
+      ("new_patent",("특허 등록","특허 취득","patent granted")),
+      ("revenue",("매출 인식","유료 고객 공개","유료고객 공개","recognized revenue","paid customers disclosed")),
+    )
+    phase=next((k for k,terms in phases if any(t in title for t in terms)),None)
+    if not phase:return tuple(SI_BLOCK_KEY.split(":",1))
+    sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:16]
+    return PREFIX+candidate[0],"si_"+phase+"_"+sig
+
 NETWORK_ACTORS={"colt","cisco","ciena","nokia","adtran","lumen","mettel","hpe","nec","fujitsu","atis","etsi","ietf","gsma","skb","lgu","kt"}
 def stage(item):
     match=BY_URL.get(loc(item.get("url")))
@@ -204,10 +290,15 @@ def stage(item):
     # Exact user link is an unresolved evidence probe, not an automatic event.
     if loc(item.get("url"))==("sedaily.com","/article/20123769") or ("공동인증서 pqc 전환 시동" in title and "2월" in title):
         return PREFIX+"pki","february_report_unverified"
+    # Same management interview in reprints is not a second event.
+    if "lg cns" in title and "양자내성암호 전환 속도" in title and "대응 준비" in title and "aws" in title:
+        return tuple(SI_PREP_KEY.split(":",1))
     actor=actor_for(item)
-    if not actor:return None
     if name and title.endswith(" - "+name):title=title[:-len(name)-3]
     date=str(item.get("published_at") or "")[:10]
+    si=si_stage(item,actor,title,date)
+    if si:return si
+    if not actor:return None
     for a,phrase,key in ALIASES:
         if actor[0]==a and phrase in title and (date<=BY_KEY[key][1] or not any(t in title for t in ("revised","version 1.1","version 2.","updated deadline","activation","now live","generally available","completed"))):return tuple(key.split(":",1))
     pki=pki_stage(item,actor,title,date)
@@ -243,18 +334,31 @@ def stage(item):
     return PREFIX+actor[0],phase+"_"+sig
 def source(item,key=None):
     key=key or ":".join(stage(item) or ())
-    if key in {PREFIX+"pki:historical_reference",PREFIX+"pki:february_report_unverified"}:return False,False
+    if key in {PREFIX+"pki:historical_reference",PREFIX+"pki:february_report_unverified",SI_BLOCK_KEY}:return False,False
     if key in BY_KEY:
         match=BY_URL.get(loc(item.get("url")))
         if not match or match[0][0]!=key or not item.get("pqc_migration_body_verified"):return False,False
         s=match[1]
         if loc(item.get("publisher_url"))!=loc(s[0]) or clean(item.get("source"))!=clean(s[1]):return False,False
         return True,s[2]
+    if ":si_" in key:
+        # Headlines from issuer or authenticated reporting are candidates,
+        # not direct body-verified contract/production confirmations.
+        actor=actor_for(item)
+        candidate=actor if actor and actor[0] in SI_ACTORS else si_media_actor(item,clean(item.get("title")))
+        return bool(candidate and stage(item) and ":".join(stage(item))==key),False
     return bool(key.startswith(PREFIX) and actor_for(item)),False
 def label(key):return BY_KEY[key][4] if key in BY_KEY else "공식 발행처 신규 단계 후보·본문 확인 필요"
-def entity(key,item):return BY_KEY[key][3] if key in BY_KEY else (actor_for(item) or ("",item.get("source","양자내성암호")))[1]
+def entity(key,item):
+    if key in BY_KEY:return BY_KEY[key][3]
+    if ":si_" in key:
+        actor=actor_for(item) or si_media_actor(item,clean(item.get("title")))
+        if actor:return actor[1]
+    return (actor_for(item) or ("",item.get("source","양자내성암호")))[1]
 def details(key):
     if key in BY_KEY:return ["• <b>내용·단계</b>: "+BY_KEY[key][5]]
+    if ":si_" in key:
+        return ["• <b>근거 수준</b>: 기업 공식 게시정보 또는 확인된 언론 제목 기준(원문 계약·공시 미검증). 고객·사업명·계약금액·기간·실제 검수·매출을 별도 확인. 연구·특허·실증·출시·유료계약을 구분."]
     if ":pki_" in key:
         return ["• <b>근거</b>: 발행처 게시정보 기준. RSA 2048→3072는 기존 암호 강도 상향, PQC 전환과 별개. 발급기관/이용기관, 고객 도입·검증·입찰·계약·매출 단계는 원문 확인."]
     return ["• <b>근거</b>: 공식 발행처 제목·게시정보. 원문·시행·실제 배포·계약·매출 별도 확인."]
