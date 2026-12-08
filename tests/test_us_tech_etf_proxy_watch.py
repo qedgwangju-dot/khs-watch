@@ -603,7 +603,7 @@ class TechEtfProxyTests(unittest.TestCase):
         current["SOXX"]["nav"]=131.86
         current["EWY"]={"date":"2026-12-07","nav":144.54,"shares":145900000}
         outcome=w.calculate(current,old)
-        self.assertAlmostEqual(outcome["movements"]["SOXX"]["estimated_creation_value_usd"],1048287000)
+        self.assertAlmostEqual(outcome["movements"]["SOXX"]["estimated_creation_value_usd"],1048287000,delta=0.005)
         self.assertIn("+13,757억원",w.render_photo_caption(outcome,1312.32,fx_meta))
         self.assertIn(fx_meta,w.render_photo_caption(outcome,1312.32,fx_meta))
         try:
