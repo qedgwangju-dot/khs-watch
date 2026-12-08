@@ -653,6 +653,7 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.KOSPI_DERIV_TELEGRAM_CHAT_ID }}
       EXPECTED_TELEGRAM_BOT_USERNAME: "khs887900887900008879_bot"
       TECH_ETF_PROXY_VALIDATE_ONLY: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tech_proxy_validate_only)) && '1' || '0' }}
+      TECH_ETF_PROXY_REPAIR_DEC07: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[tech-etf-photo-repair-20261207]')) && '1' || '0' }}
 
     steps:
       - name: Checkout shared US fund-flow deployment and delivery state
@@ -708,7 +709,16 @@ jobs:
             echo "::warning::Official tech ETF data or currency verification unavailable. No Telegram sent."
             exit 1
           elif grep -q '"status": "sent"' out/us_tech_etf_proxy_run.log; then
-            echo "미 기술주 ETF 발행좌수 경보 전송 · Telegram message_id는 확인증 참조" >> "$GITHUB_STEP_SUMMARY"
+            if grep -q '"photo_verified": true' out/us_tech_etf_proxy_run.log; then
+              echo "미 기술주 ETF 이미지 경보 전송 · 사진·수신처 확인증 기록" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::ETF 이미지 미확인: 텍스트 대체 발송만 성공."
+              echo "ETF 이미지 미확인 · 텍스트 대체" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          elif grep -q '"status": "photo_repaired"' out/us_tech_etf_proxy_run.log; then
+            echo "12월 7일 기존 메시지 이미지 교체 · 동일 메시지·사진 응답 확인 · 신규 발송 없음" >> "$GITHUB_STEP_SUMMARY"
+          elif grep -q '"status": "photo_repair_already_complete"' out/us_tech_etf_proxy_run.log; then
+            echo "기존 이미지 교체 이미 확인 · 추가 발송·편집 없음" >> "$GITHUB_STEP_SUMMARY"
           elif grep -q '"status": "delivery_unconfirmed"' out/us_tech_etf_proxy_run.log; then
             echo "::warning::ETF send acknowledgement unverified; hold identical keys without automatic resend."
             grep 'us_tech_etf_proxy_status=' out/us_tech_etf_proxy_run.log >> "$GITHUB_STEP_SUMMARY"

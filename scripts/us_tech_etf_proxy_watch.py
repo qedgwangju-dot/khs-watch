@@ -646,8 +646,16 @@ def render_image(result, fx, fx_date):
     line(52,1558,"읽는 법: 빨강 = 설정(유입)  /  파랑 = 환매(유출)",29,navy,True)
     line(52,1599,"일별 좌수 증감 × 해당일 기준가격을 합산한 추정치입니다.",25,ink)
     line(52,1633,"개인·기관 순매수 또는 한국거래소 외국인 매매가 아닙니다.",25,ink)
-    line(52,1667,"SOXX 11/05 3:1 분할 전후 비교 보류 · 출처 iShares",24,muted)
-    line(52,1701,f"환율 {fx:,.2f}원/달러  |  {fx_date}",23,muted)
+    line(52,1667,"SOXX 11/05 3:1 분할을 가로지르는 비교 보류 · 출처 iShares",24,muted)
+    # The source quote includes dates, provider, timestamps and cross-check
+    # metadata. Keep the full provenance in the photo caption; a long
+    # operational quote must never overflow the fixed-width image footer.
+    try:
+        short_fx_date=dt.date.fromisoformat(str(fx_date)[:10]).isoformat()
+        fx_label=f"기준일 {short_fx_date}"
+    except (ValueError,TypeError):
+        fx_label="기준일·출처는 사진 설명 참조"
+    line(52,1701,f"환율 {fx:,.2f}원/달러  |  {fx_label}",23,muted)
     buffer = io.BytesIO()
     im.save(buffer,format="PNG",optimize=True)
     png = buffer.getvalue()
@@ -656,14 +664,24 @@ def render_image(result, fx, fx_date):
     return png
 
 
-def _photo_request(token, chat_id, photo, caption):
+def _photo_request(token, chat_id, photo, caption, edit_message_id=None):
     boundary = "tech_etf_" + uuid.uuid4().hex
     chunks = []
-    for name,value in (("chat_id",chat_id),("caption",caption),("parse_mode","HTML")):
+    if edit_message_id is None:
+        fields=(("chat_id",chat_id),("caption",caption),("parse_mode","HTML"))
+        method="sendPhoto"
+    else:
+        if type(edit_message_id) is not int or edit_message_id < 1:
+            raise ValueError("Invalid existing ETF message ID")
+        fields=(("chat_id",chat_id),("message_id",str(edit_message_id)),
+                ("media",json.dumps({"type":"photo","media":"attach://photo",
+                   "caption":caption,"parse_mode":"HTML"},ensure_ascii=False)))
+        method="editMessageMedia"
+    for name,value in fields:
         chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
     chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="etf-flow.png"\r\nContent-Type: image/png\r\n\r\n'.encode()+photo+b"\r\n")
     chunks.append(f"--{boundary}--\r\n".encode())
-    return urllib.request.Request(f"https://api.telegram.org/bot{token}/sendPhoto",
+    return urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}",
         data=b"".join(chunks),headers={"Content-Type":"multipart/form-data; boundary="+boundary},method="POST")
 
 
@@ -693,7 +711,7 @@ def _send_response(request):
     return returned
 
 
-def send_exact(text, photo=None, caption=None):
+def send_exact(text, photo=None, caption=None, *, delivery_info=None, edit_message_id=None):
     token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
     expected = (os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or EXPECTED_BOT).strip().lstrip("@")
@@ -712,14 +730,22 @@ def send_exact(text, photo=None, caption=None):
     request = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage",data=body,method="POST"
     )
-    if photo is not None:
+    if edit_message_id is not None and photo is None:
+        raise ValueError("Existing ETF message repair requires an image")
+    photo_expected=photo is not None
+    if photo_expected:
         try:
-            returned=_send_response(_photo_request(token,chat_id,photo,caption))
+            returned=_send_response(_photo_request(token,chat_id,photo,caption,edit_message_id))
         except DeliveryRejected as exc:
-            if str(exc)!="photo_format_rejected":
+            if edit_message_id is not None or str(exc)!="photo_format_rejected":
                 raise
             print("tech_etf_photo_rejected_safe_text_fallback=true")
-            returned=_send_response(request)
+            photo_expected=False
+            fallback=urllib.parse.urlencode({"chat_id":chat_id,
+                "text":"[이미지 전송 실패 · 텍스트 대체]\n"+text,
+                "parse_mode":"HTML","disable_web_page_preview":"true"}).encode()
+            returned=_send_response(urllib.request.Request(
+                f"https://api.telegram.org/bot{token}/sendMessage",data=fallback,method="POST"))
     else:
         returned=_send_response(request)
     result = returned.get("result") or {}
@@ -737,7 +763,15 @@ def send_exact(text, photo=None, caption=None):
         raise RuntimeError("Unrecognized Telegram chat destination")
     if not matching_chat:
         raise DeliveryUnconfirmed("Telegram acknowledged unexpected chat; do not advance state")
-    print("tech_etf_delivery_format="+("photo" if isinstance(result.get("photo"),list) and result["photo"] else "text"))
+    photo_verified=isinstance(result.get("photo"),list) and bool(result["photo"])
+    if photo_expected and not photo_verified:
+        raise DeliveryUnconfirmed("Telegram returned no photo acknowledgement")
+    if edit_message_id is not None and msg_id != edit_message_id:
+        raise DeliveryUnconfirmed("Edited ETF message ID differs from original")
+    delivery_format="photo" if photo_verified else "text_fallback"
+    if delivery_info is not None:
+        delivery_info.update({"delivery_format":delivery_format,"photo_verified":photo_verified})
+    print("tech_etf_delivery_format="+delivery_format)
     return msg_id
 
 
@@ -813,15 +847,20 @@ def run(validate_only=False, now=None, state_path=STATE, getter=collect):
             IMAGE_CANDIDATE.write_bytes(png)
             photo,caption=png,short
         except Exception as exc:
-            print(f"tech_etf_image_unavailable={type(exc).__name__}; safe_text_fallback=true")
+            print(f"tech_etf_image_unavailable={type(exc).__name__}; detail={str(exc)[:150]}; safe_text_fallback=true")
+            if validate_only:
+                return {"status":"image_validation_failed","date":outcome["date"],
+                        "reason":type(exc).__name__,"telegram_sent":False}
+            body="[이미지 생성 실패 · 텍스트 대체]\n"+body
     if validate_only:
         return {"status":"validated","date":outcome["date"],"signals":outcome["signals"],
                 "historical_rows_added":added,
                 "movements":outcome["movements"],"telegram_sent":False,
                 "image_preview":photo is not None}
     if fresh_signals:
+        delivery_info={}
         try:
-            message_id=send_exact(body,photo=photo,caption=caption)
+            message_id=send_exact(body,photo=photo,caption=caption,delivery_info=delivery_info)
         except DeliveryUnconfirmed as exc:
             keys=[outcome["date"]+"|"+name for name in fresh_signals]
             state["unconfirmed_deliveries"]=pending+[{
@@ -838,6 +877,8 @@ def run(validate_only=False, now=None, state_path=STATE, getter=collect):
             "alert_key":new_outcome["alert_key"],"date":outcome["date"],
             "message_id":message_id,"bot_username":EXPECTED_BOT,
             "chat_id_verified":True,
+            "delivery_format":delivery_info.get("delivery_format","unverified"),
+            "photo_verified":delivery_info.get("photo_verified",False),
             "sent_at_kst":dt.datetime.now(KST).isoformat(timespec="seconds"),
         }
         OUT.mkdir(parents=True,exist_ok=True)
@@ -849,14 +890,81 @@ def run(validate_only=False, now=None, state_path=STATE, getter=collect):
             "historical_rows_added":added,
             "date":outcome["date"],"signals":fresh_signals,
             "telegram_sent":bool(fresh_signals),
+            "delivery_format":(state.get("last_alert") or {}).get("delivery_format") if fresh_signals else None,
+            "photo_verified":(state.get("last_alert") or {}).get("photo_verified",False) if fresh_signals else False,
             "message_id":(state.get("last_alert") or {}).get("message_id") if fresh_signals else None}
+
+
+
+def repair_dec07_photo(state_path=STATE, getter=collect):
+    """One explicitly triggered format repair of the confirmed Dec 7 text.
+    Never send a second message or modify any date's success keys.
+    Use the original report's FX quote, not a later FX rate.
+    """
+    target="2026-12-07"
+    state=load_state(state_path)
+    last=state.get("last_alert") or {}
+    key=target+"|SOXX 발행좌수 당일 +1% 이상"
+    if (last.get("date")!=target or last.get("alert_key")!=key
+            or last.get("sent_at_kst")!="2026-12-08T11:08:06+09:00"
+            or last.get("bot_username")!=EXPECTED_BOT or last.get("chat_id_verified") is not True
+            or type(last.get("message_id")) is not int
+            or key not in previously_sent_signal_keys(state)
+            or state.get("last_update_date")!=target):
+        return {"status":"photo_repair_withheld","reason":"Exact original receipt not matched","telegram_sent":False}
+    if last.get("photo_verified") is True:
+        return {"status":"photo_repair_already_complete","date":target,"telegram_sent":False}
+    if last.get("photo_repair_unconfirmed"):
+        return {"status":"photo_repair_withheld","reason":"Previous edit acknowledgement requires reconciliation","telegram_sent":False}
+    current=getter(None)
+    expected={"IYW":(98000000,214.38),"SOXX":(270850000,131.86),"EWY":(145900000,144.54)}
+    for ticker,(shares,nav) in expected.items():
+        row=current.get(ticker,{})
+        saved=state["history"].get(ticker,[])
+        if (not saved or saved[-1]["date"]!=target or row.get("date")!=target
+                or row.get("shares")!=shares or abs(float(row.get("nav") or 0)-nav)>0.000001
+                or saved[-1]["shares"]!=shares or abs(saved[-1]["nav"]-nav)>0.000001):
+            return {"status":"photo_repair_withheld","reason":"Current official values differ from original receipt","telegram_sent":False}
+    outcome=calculate(current,state)
+    if key!=outcome["alert_key"]:
+        return {"status":"photo_repair_withheld","reason":"Original alert condition differs","telegram_sent":False}
+    fx=1312.32
+    fx_date="2026-12-07 일일 기준 · ECB/Frankfurter · 조회 2026-12-08 11:08 KST · 보조 API 2026-12-08 · 차이 0.04% · 일중 기준시각 차이 가능"
+    png=render_image(outcome,fx,fx_date)
+    caption=render_photo_caption(outcome,fx,fx_date)
+    OUT.mkdir(parents=True,exist_ok=True)
+    IMAGE_CANDIDATE.write_bytes(png)
+    CANDIDATE.write_text(render(outcome,fx,fx_date)+"\n",encoding="utf-8")
+    info={}
+    try:
+        msg=send_exact("",photo=png,caption=caption,delivery_info=info,
+                       edit_message_id=last["message_id"])
+    except DeliveryUnconfirmed as exc:
+        last["photo_repair_unconfirmed"]={"reason":str(exc)[:160],
+                                         "recorded_at_kst":dt.datetime.now(KST).isoformat(timespec="seconds")}
+        save_state(state,state_path)
+        return {"status":"delivery_unconfirmed","date":target,"telegram_sent":False,
+                "reason":"Existing message image edit receipt unverified; do not send a new message"}
+    except DeliveryRejected as exc:
+        return {"status":"photo_repair_withheld","reason":str(exc)[:100],"telegram_sent":False}
+    if msg!=last["message_id"] or info.get("photo_verified") is not True:
+        raise RuntimeError("Existing ETF message image edit receipt missing")
+    last.update(info)
+    last["photo_repaired_at_kst"]=dt.datetime.now(KST).isoformat(timespec="seconds")
+    RECEIPT.write_text(json.dumps(last,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    save_state(state,state_path)
+    return {"status":"photo_repaired","date":target,"telegram_sent":False,
+            "telegram_edit_verified":True,"photo_verified":True}
 
 
 def main():
     validate=os.getenv("TECH_ETF_PROXY_VALIDATE_ONLY","0").lower() in ("1","true","yes")
-    result=run(validate_only=validate)
+    repair=os.getenv("TECH_ETF_PROXY_REPAIR_DEC07","0")=="1"
+    if repair and not validate:
+        raise RuntimeError("ETF format repair must use dedicated validation path")
+    result=repair_dec07_photo() if repair else run(validate_only=validate)
     print("us_tech_etf_proxy_status="+json.dumps(result,ensure_ascii=False))
-    if result["status"] in ("source_withheld","fx_withheld"):
+    if result["status"] in ("source_withheld","fx_withheld","image_validation_failed","photo_repair_withheld"):
         raise SystemExit(2)
 
 

@@ -589,5 +589,86 @@ class TechEtfProxyTests(unittest.TestCase):
             self.assertIn("검산",send.call_args.args[0])
 
 
+
+    def test_full_operational_fx_provenance_cannot_overflow_image(self):
+        from PIL import Image
+        fx_meta=("2026-12-07 일일 기준 · ECB/Frankfurter · 조회 2026-12-08 11:08 KST · "
+                 "보조 API 2026-12-08 · 차이 0.04% · 일중 기준시각 차이 가능")
+        old=prior_state("2026-12-04")
+        old["history"]["IYW"][-1].update(nav=217.99,shares=98000000)
+        old["history"]["SOXX"][-1].update(nav=137.63,shares=262900000)
+        old["history"]["EWY"]=[{"date":"2026-12-04","nav":147.03,"shares":145900000}]
+        current=snap("2026-12-07",iyw_shares=98000000,soxx_shares=270850000)
+        current["IYW"]["nav"]=214.38
+        current["SOXX"]["nav"]=131.86
+        current["EWY"]={"date":"2026-12-07","nav":144.54,"shares":145900000}
+        outcome=w.calculate(current,old)
+        self.assertAlmostEqual(outcome["movements"]["SOXX"]["estimated_creation_value_usd"],1048287000)
+        self.assertIn("+13,757억원",w.render_photo_caption(outcome,1312.32,fx_meta))
+        self.assertIn(fx_meta,w.render_photo_caption(outcome,1312.32,fx_meta))
+        try:
+            png=w.render_image(outcome,1312.32,fx_meta)
+        except (ImportError,RuntimeError) as exc:
+            if os.getenv("TECH_ETF_PROXY_VALIDATE_ONLY")=="1":
+                raise
+            self.skipTest(str(exc))
+        im=Image.open(io.BytesIO(png))
+        self.assertEqual(im.size,(1200,1760))
+        im.verify()
+
+    def test_photo_acknowledgement_requires_media_and_records_format(self):
+        env={"TELEGRAM_BOT_TOKEN":"test","TELEGRAM_CHAT_ID":"-1001234",
+             "EXPECTED_TELEGRAM_BOT_USERNAME":w.EXPECTED_BOT}
+        identity={"ok":True,"result":{"username":w.EXPECTED_BOT}}
+        reply={"ok":True,"result":{"message_id":500,"chat":{"id":-1001234}}}
+        with patch.dict(os.environ,env),patch.object(w.urllib.request,"urlopen",
+                side_effect=[io.BytesIO(json.dumps(x).encode()) for x in (identity,reply)]):
+            with self.assertRaisesRegex(w.DeliveryUnconfirmed,"no photo"):
+                w.send_exact("fallback",photo=b"png",caption="caption")
+        reply["result"]["photo"]=[{"file_id":"mock"}]
+        info={}
+        with patch.dict(os.environ,env),patch.object(w.urllib.request,"urlopen",
+                side_effect=[io.BytesIO(json.dumps(x).encode()) for x in (identity,reply)]):
+            self.assertEqual(w.send_exact("fallback",photo=b"png",caption="caption",delivery_info=info),500)
+        self.assertEqual(info,{"delivery_format":"photo","photo_verified":True})
+
+    def test_existing_message_repair_is_edit_only(self):
+        env={"TELEGRAM_BOT_TOKEN":"test","TELEGRAM_CHAT_ID":"-1001234",
+             "EXPECTED_TELEGRAM_BOT_USERNAME":w.EXPECTED_BOT}
+        identity={"ok":True,"result":{"username":w.EXPECTED_BOT}}
+        reply={"ok":True,"result":{"message_id":500,"chat":{"id":-1001234},"photo":[{}]}}
+        info={}
+        with patch.dict(os.environ,env),patch.object(w.urllib.request,"urlopen",
+                side_effect=[io.BytesIO(json.dumps(x).encode()) for x in (identity,reply)]) as send:
+            self.assertEqual(w.send_exact("",photo=b"png",caption="caption",delivery_info=info,
+                                         edit_message_id=500),500)
+            self.assertEqual(send.call_count,2)
+            request=send.call_args.args[0]
+            self.assertTrue(request.full_url.endswith("/editMessageMedia"))
+            self.assertIn(b"attach://photo",request.data)
+            self.assertIn(b'name="message_id"',request.data)
+        self.assertTrue(info["photo_verified"])
+
+    def test_image_validation_failure_not_reported_as_validated(self):
+        w.save_state(prior_state(),self.state)
+        before=self.state.read_text()
+        with patch.object(w,"render_image",side_effect=ValueError("width")),patch.object(
+                w,"send_exact") as send,patch.object(w.ishares,"get_usdkrw",
+                return_value={"rate":1350,"date":"2026-10-21"}):
+            result=w.run(validate_only=True,state_path=self.state,getter=lambda now:snap())
+        self.assertEqual(result["status"],"image_validation_failed")
+        send.assert_not_called()
+        self.assertEqual(self.state.read_text(),before)
+
+    def test_repair_never_sends_without_exact_receipt(self):
+        w.save_state(prior_state(),self.state)
+        before=self.state.read_text()
+        with patch.object(w,"send_exact") as send:
+            result=w.repair_dec07_photo(state_path=self.state,getter=lambda now:snap())
+        self.assertEqual(result["status"],"photo_repair_withheld")
+        send.assert_not_called()
+        self.assertEqual(self.state.read_text(),before)
+
+
 if __name__=="__main__":
     unittest.main()
