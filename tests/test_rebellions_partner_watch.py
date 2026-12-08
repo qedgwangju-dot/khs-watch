@@ -399,6 +399,92 @@ class RebellionsDeliveryAndForumTests(unittest.TestCase):
         self.assertIsNone(m.official_page_count(no_count, articles, url))
 
 
+
+COHORT = json.loads(r'''[
+  {
+    "batch": 649,
+    "title": "SKT, 인프라·서비스에 리벨리온 최신 NPU 서버 도입…소버린 AI 강화 - 전자신문",
+    "summary": "SKT, 인프라·서비스에 리벨리온 최신 NPU 서버 도입…소버린 AI 강화 전자신문",
+    "published_kst": "2026-12-08T09:07+09:00",
+    "first_seen_kst": "2026-12-08T09:13:16+09:00"
+  },
+  {
+    "batch": 649,
+    "title": "SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 - 지디넷코리아",
+    "summary": "SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 지디넷코리아",
+    "published_kst": "2026-12-08T09:06+09:00",
+    "first_seen_kst": "2026-12-08T09:13:16+09:00"
+  },
+  {
+    "batch": 650,
+    "title": "SKT, 리벨리온 2세대 NPU 탑재 AI 추론용 '리벨서버' 40대 도입…'모두의 AI' 일부 적용 - 컨슈머타임스",
+    "summary": "SKT, 리벨리온 2세대 NPU 탑재 AI 추론용 '리벨서버' 40대 도입…'모두의 AI' 일부 적용 컨슈머타임스",
+    "published_kst": "2026-12-08T09:24+09:00",
+    "first_seen_kst": "2026-12-08T09:56:13+09:00"
+  },
+  {
+    "batch": 650,
+    "title": "SK텔레콤, 리벨리온 추론 서버 40대 도입…‘모두의 AI’ 등 AI 추론에 적용 - 라이센스뉴스",
+    "summary": "SK텔레콤, 리벨리온 추론 서버 40대 도입…‘모두의 AI’ 등 AI 추론에 적용 라이센스뉴스",
+    "published_kst": "2026-12-08T09:17+09:00",
+    "first_seen_kst": "2026-12-08T09:56:13+09:00"
+  },
+  {
+    "batch": 654,
+    "title": "SKT, AIDC에 리벨리온 국산 NPU 도입…'모두의 AI' 적용 - MTN 머니투데이방송",
+    "summary": "SKT, AIDC에 리벨리온 국산 NPU 도입…'모두의 AI' 적용 MTN 머니투데이방송",
+    "published_kst": "2026-12-08T11:15+09:00",
+    "first_seen_kst": "2026-12-08T11:47:04+09:00"
+  },
+  {
+    "batch": 656,
+    "title": "SKT, AI 데이터센터에 리벨리온 2세대 NPU 서버 ‘리벨서버’ 40대 도입 - 직썰",
+    "summary": "SKT, AI 데이터센터에 리벨리온 2세대 NPU 서버 ‘리벨서버’ 40대 도입 직썰",
+    "published_kst": "2026-12-08T13:55+09:00",
+    "first_seen_kst": "2026-12-08T16:24:53+09:00"
+  }
+]''')
+
+def item(i):
+    return dict(COHORT[i], url=f"https://publisher{i}.example/article",
+                official=False, alerted=False)
+
+class SKTDeploymentReplay(unittest.TestCase):
+    def test_same_run_pending_and_later_confirmed(self):
+        first=item(0)
+        now=dt.datetime.fromisoformat(first["first_seen_kst"])
+        prior={"first":dict(first,pending_alert=True)}
+        self.assertIsNotNone(watcher.find_duplicate_event(item(1),prior,now))
+        prior={"first":dict(first,alerted=True)}
+        for i in range(2,6):
+            with self.subTest(i=i):
+                self.assertIsNotNone(watcher.find_duplicate_event(item(i),prior,dt.datetime.fromisoformat(item(i)["first_seen_kst"])))
+
+    def test_publication_order_does_not_change_the_single_event(self):
+        for i in range(6):
+            now=dt.datetime.fromisoformat(item(5)["first_seen_kst"])
+            prior={"first":dict(item(i),pending_alert=True)}
+            for j in range(6):
+                if i != j:
+                    self.assertIsNotNone(watcher.find_duplicate_event(item(j),prior,now),(i,j))
+
+    def test_new_order_milestone_or_separate_project_is_not_suppressed(self):
+        prior={"first":dict(item(0),alerted=True)}
+        now=dt.datetime.fromisoformat(item(5)["first_seen_kst"])
+        for title in (
+            "SKT, 리벨리온 리벨서버 80대 추가 도입 계약 체결",
+            "SKT, 리벨리온 리벨서버 40대 추가 도입 계약 체결",
+            "SKT, 리벨리온 리벨서버 40대 도입 계약금액 처음 공개",
+            "SKT, 리벨리온 리벨서버 40대 도입 후 실제 가동 개시",
+            "SKT·엔비디아·리벨리온 차세대 R200 NVLink 공동개발",
+            "SKT, 리벨리온 별도 의료센터 추론 서버 70대 도입",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(watcher.find_duplicate_event(dict(item(2),url="https://new.example",title=title,summary=title),prior,now))
+        official=dict(item(0),title="SKT 보도자료",summary="",url="https://news.sktelecom.com/233655",official=True,pending_alert=True)
+        self.assertIsNotNone(watcher.find_duplicate_event(item(5),{"official":official},now))
+
+
 if __name__ == "__main__":
     unittest.main()
 
