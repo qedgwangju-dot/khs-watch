@@ -409,6 +409,22 @@
       "expected_chunks": 1,
       "id": "47970879270:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-08T04:06:26.440836+00:00",
+      "events": [
+        {
+          "category": "양자보안 전환·정책·조달·상용화",
+          "entity": "LG CNS",
+          "key": "stage:qsec_migration_lgcns:pqc_solution_preparation_20261203",
+          "title": "LG CNS 양자내성암호 솔루션 사업 준비 경영진 발언",
+          "url": "https://www.newspub.kr/content?aid=6863d4e8ce080a6be2a8b0e9&category=9&dark=0&mid=6863d50be0fc5b5c40aaee65&nid=6b1212e8d2d4c30221aa591c"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47983663662:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
