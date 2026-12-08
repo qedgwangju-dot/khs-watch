@@ -66,6 +66,7 @@ def chart_signature(data, status_bytes, saved, run_id):
             "source": source,
             "period": item.get("period"),
             "fingerprint": item.get("fingerprint"),
+            "observations": verified[kind]["observations"],
             "horizons": verified[kind]["horizons"],
         }
     identity = {"fx": {"usdkrw": rate, "date": fx_date}, "sources": sources}
@@ -73,14 +74,14 @@ def chart_signature(data, status_bytes, saved, run_id):
     return hashlib.sha256(encoded).hexdigest(), sources
 
 
-def delivery_decision(parent, event_name, signature, sources, previous):
+def delivery_decision(parent, natural_trigger, signature, sources, previous):
     # An ambiguous prior attempt for the same image is never retried.
     if (previous and previous.get("status") == "attempted_unconfirmed"
             and previous.get("signature_sha256") == signature):
         return None, "previous_photo_attempt_unconfirmed"
     if parent:
         return "acknowledged_report", None
-    if event_name not in {"schedule", "workflow_run"}:
+    if not natural_trigger:
         return None, "no_parent_outside_natural_schedule"
     if "mmf" not in sources:
         return None, "current_mmf_not_verified"
@@ -158,7 +159,8 @@ def main():
     status_bytes = status_path.read_bytes()
     signature, sources = chart_signature(data, status_bytes, saved, run_id)
     previous = read_json(CHART_STATE) or {}
-    reason, suppressed = delivery_decision(parent, os.getenv("GITHUB_EVENT_NAME", ""),
+    natural_trigger = os.getenv("NATURAL_IMAGE_TRIGGER", "").strip().lower() == "true"
+    reason, suppressed = delivery_decision(parent, natural_trigger,
                                            signature, sources, previous)
     if not reason:
         print(f"us_fund_flow_chart_suppressed=true reason={suppressed}")
