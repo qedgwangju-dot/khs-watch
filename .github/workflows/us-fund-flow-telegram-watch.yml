@@ -630,7 +630,7 @@ jobs:
           fi
           cp data/us_fund_flow_chart_delivery_state.json /tmp/us-fund-flow-chart-state.json
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             git fetch --quiet origin main
             git reset --hard origin/main
