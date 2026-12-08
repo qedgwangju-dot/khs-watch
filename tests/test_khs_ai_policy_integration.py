@@ -166,7 +166,7 @@ class AiPolicyIntegrationTests(unittest.TestCase):
         self.assertIn("Jetson은 데이터센터용", " ".join(profile["actual_bullets"]))
         alert = self.alert(self.jetson_rule, item)
         rendered = host.render_alert_bundle([alert], now)
-        self.assertIn("공식 확인 전", rendered)
+        self.assertIn("공식 문서 확인 전", rendered)
         self.assertIn(host.JETSON_BASELINE_URL, rendered)
         title, formatted = formatter.format_policy_message("신뢰외신 정책 워치", rendered, now=now)
         self.assertEqual(formatter.validate_final_policy_message(title, formatted), [])
@@ -242,7 +242,8 @@ class AiPolicyIntegrationTests(unittest.TestCase):
         body = host.render_alert_bundle(self.alerts, NOW)
         self.assertIn("공식 확인·확인 전 혼합 정책 뉴스 3건 확인", body)
         for index, (profile, status) in enumerate(zip(profiles, statuses), 1):
-            self.assertIn(f"{index}. [상·{status}] {profile['title']}", body)
+            self.assertIn(f"{index}. {profile['title']}", body)
+        self.assertNotIn("[상·", body)
         self.assertIn("RASA 제정", body)
         self.assertIn("12,000,000", body)
         self.assertIn("3분의 2", body)

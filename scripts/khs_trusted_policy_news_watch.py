@@ -260,7 +260,28 @@ OFFICIAL_API_STORIES = {
             "미 연방관보 FCC",
         ),
     ),
+    "global_korea_policy_shock_broad": (
+        (
+            "https://www.federalregister.gov/api/v1/documents/2026-24848.json",
+            "2026-24848",
+            "미 연방관보·미 상무부",
+        ),
+    ),
 }
+
+KOREA_OCTG_AD_REVIEW_DOC = "2026-24848"
+KOREA_OCTG_AD_REVIEW_EVENT = "us-korea-octg-ad-review-2024-2025-preliminary"
+KOREA_OCTG_AD_REVIEW_URL = (
+    "https://www.federalregister.gov/documents/2026/12/08/2026-24848/"
+    "certain-oil-country-tubular-goods-from-the-republic-of-korea-preliminary-results-and-rescission-in"
+)
+KOREA_OCTG_RESCINDED_COMPANIES = (
+    "Dong-A Steel Co., Ltd.", "HiSteel Co., Ltd.",
+    "K Steel Corporation on Behalf of MS", "Kukje Steel Co., Ltd.",
+    "MSTEEL Co., Ltd.", "Nissei Trading Co., Ltd.",
+    "POSCO International Corporation", "Sung Won Steel Co., Ltd.",
+    "TGS Pipe Co. Ltd.",
+)
 
 # FCC final Commission items are exposed as plain-text attachments even when
 # the public document landing page is not reliably indexed by Google News.
@@ -1871,6 +1892,67 @@ def clean_text(value: str | None) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def korea_octg_ad_review_facts(
+    title: str, body: str, document_number: str, link: str,
+) -> dict[str, object] | None:
+    """Validate and extract the scoped facts in Federal Register 2026-24848."""
+    if (
+        document_number != KOREA_OCTG_AD_REVIEW_DOC
+        or not link.startswith("https://www.federalregister.gov/documents/2026/12/08/2026-24848/")
+    ):
+        return None
+    title_low = clean_text(title).lower()
+    body_low = clean_text(body).lower()
+    required_title = (
+        "certain oil country tubular goods from the republic of korea",
+        "preliminary results and rescission, in part",
+        "antidumping duty administrative review; 2024-2025",
+    )
+    required_body = (
+        "a-580-870", "period of review (por)", "september 1, 2024",
+        "august 31, 2025", "no reviewable, suspended entries",
+        "commerce intends to verify the information submitted by iljin",
+        "publication date of the final results of this administrative review",
+        "no later than seven days after the date on which the last verification report",
+        "not later than five days after the date for filing case briefs",
+        "within 30 days after the date of publication of this notice",
+        "no earlier than 35 days after the date of publication of this notice",
+        "for previously investigated or reviewed companies not covered by this review",
+        "if the exporter is not a firm covered in this review, or the ltfv investigation, but the manufacturer is",
+        "the cash deposit rate for all other manufacturers or exporters will continue to be 5.24 percent",
+        "5.24 percent", "cash deposit requirements",
+    )
+    if (
+        any(term not in title_low for term in required_title)
+        or "countervailing duty administrative review" in title_low
+        or any(term not in body_low for term in required_body)
+    ):
+        return None
+
+    plain = clean_text(body)
+    margin_patterns = (
+        (r"ILJIN Steel Corporation[\s.*]+1\.22", "ILJIN", "1.22"),
+        (r"SeAH Steel Corporation[\s.*]+0\.00", "SeAH", "0.00"),
+        (r"Review-Specific Rate for Non-Examined Companies[\s.*]+1\.22", "non_examined", "1.22"),
+    )
+    for pattern, _, _ in margin_patterns:
+        if not re.search(pattern, plain, flags=re.IGNORECASE):
+            return None
+    if not all(name.lower() in body_low for name in KOREA_OCTG_RESCINDED_COMPANIES):
+        return None
+    return {
+        "event_key": KOREA_OCTG_AD_REVIEW_EVENT,
+        "document_number": KOREA_OCTG_AD_REVIEW_DOC,
+        "docket": "A-580-870",
+        "product": "특정 한국산 유정용 강관(OCTG)",
+        "review_period": "2024년 9월 1일~2025년 8월 31일",
+        "margins": {name: rate for _, name, rate in margin_patterns},
+        "rescinded_companies": list(KOREA_OCTG_RESCINDED_COMPANIES),
+        "rescinded_count": len(KOREA_OCTG_RESCINDED_COMPANIES),
+        "all_other_rate": "5.24",
+    }
+
+
 def fetch_text(url: str, timeout: int = 8) -> str:
     user_agent = "KHS-trusted-policy-news-watch contact=github-actions"
     accept = "application/rss+xml, text/xml, text/html;q=0.8, */*;q=0.5"
@@ -2988,9 +3070,12 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
         except Exception as exc:
             print(f"trusted_policy_news=official_api_failed key={rule.key} error={type(exc).__name__}: {exc}")
             continue
+        rows = payload.get("results") if isinstance(payload, dict) else None
+        if rows is None and isinstance(payload, dict):
+            rows = [payload]
         matched_row = next(
             (
-                row for row in (payload.get("results") or [])
+                row for row in (rows or [])
                 if str(row.get("document_number") or "") == document_number
             ),
             None,
@@ -3002,6 +3087,24 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
         description = clean_text(str(matched_row.get("abstract") or matched_row.get("excerpt") or ""))
         link = clean_text(str(matched_row.get("html_url") or matched_row.get("pdf_url") or fetch_url))
         published = parse_pub_date(str(matched_row.get("publication_date") or ""))
+        octg_facts = None
+        if document_number == KOREA_OCTG_AD_REVIEW_DOC:
+            full_text_url = str(matched_row.get("raw_text_url") or "")
+            if not full_text_url.startswith("https://www.federalregister.gov/documents/full_text/"):
+                print("trusted_policy_news=octg_fr_rejected reason=missing_official_full_text")
+                continue
+            try:
+                full_text = fetch_text(full_text_url, timeout=15)
+            except Exception as exc:
+                print(f"trusted_policy_news=octg_fr_full_text_failed error={type(exc).__name__}: {exc}")
+                continue
+            octg_facts = korea_octg_ad_review_facts(
+                title, full_text, document_number, link,
+            )
+            if not octg_facts:
+                print("trusted_policy_news=octg_fr_rejected reason=title_or_material_facts_mismatch")
+                continue
+            description = clean_text(full_text)[:50000]
         if (
             rule.key == "us_treasury_coins_biotechnology_outbound_nprm"
             and published is not None
@@ -3037,7 +3140,7 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
             )
             continue
         seen_links.add(link)
-        items.append({
+        item = {
             "title": title,
             "description": description,
             "link": link,
@@ -3045,7 +3148,14 @@ def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
             "published_kst": published.isoformat(timespec="seconds"),
             "priority": 0,
             "official_api_verified": True,
-        })
+        }
+        if octg_facts:
+            item.update({
+                "federal_register_document_number": document_number,
+                "official_full_text_verified": True,
+                "korea_octg_ad_review_facts": octg_facts,
+            })
+        items.append(item)
         print(f"trusted_policy_news=official_api_verified key={rule.key} document={document_number} title={title!r}")
 
     # Official first-party pages are fetched directly so a material policy step
@@ -3526,6 +3636,18 @@ def is_polysilicon_11052_base_rehash_text(value: str) -> bool:
 
 
 def semantic_policy_event_key(item: dict) -> str:
+    octg_facts = item.get("korea_octg_ad_review_facts")
+    if (
+        isinstance(octg_facts, dict)
+        and octg_facts.get("event_key") == KOREA_OCTG_AD_REVIEW_EVENT
+        and item.get("federal_register_document_number") == KOREA_OCTG_AD_REVIEW_DOC
+        and item.get("official_api_verified") is True
+        and item.get("official_full_text_verified") is True
+        and str(item.get("link") or "").startswith(
+            "https://www.federalregister.gov/documents/2026/12/08/2026-24848/"
+        )
+    ):
+        return KOREA_OCTG_AD_REVIEW_EVENT
     supply_event = str(item.get("china_supply_event") or "")
     if (supply_event in CHINA_SUPPLY_CASES and item.get("body_verified") is True
         and item.get("official_direct_verified") is True
@@ -4842,6 +4964,80 @@ def with_china_robot_scope(profile: dict[str, object], item: dict) -> dict[str, 
 def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] | None:
     if not items:
         return None
+    octg_facts = items[0].get("korea_octg_ad_review_facts")
+    if (
+        rule.key == "global_korea_policy_shock_broad"
+        and semantic_policy_event_key(items[0]) == KOREA_OCTG_AD_REVIEW_EVENT
+        and isinstance(octg_facts, dict)
+    ):
+        margins = octg_facts["margins"]
+        rescinded = "· ".join(str(name) for name in octg_facts["rescinded_companies"])
+        return {
+            "title": "미 상무부, 한국산 유정용 강관(OCTG) 반덤핑 행정재심 예비결과",
+            "core": (
+                "미 상무부가 한국산 특정 유정용 강관의 2024~2025년 반덤핑 행정재심에서 "
+                "예비 덤핑마진을 산정했습니다. 신규 반덤핑 조사나 상계관세(CVD) 결정이 아닙니다."
+            ),
+            "stage": "연방관보 원문 확인 · 행정재심 예비결과 · 최종결과 전",
+            "event_date": "2026년 12월 8일",
+            "event_date_label": "연방관보 게재일 (미국 현지)",
+            "actual_bullets": [
+                (
+                    f"검토기간은 {octg_facts['review_period']}입니다. 예비 가중평균 덤핑마진은 "
+                    f"ILJIN Steel {margins['ILJIN']}%, SeAH Steel {margins['SeAH']}%, "
+                    f"개별심사 미선정 업체 {margins['non_examined']}%입니다."
+                ),
+                (
+                    f"9개사({rescinded})는 검토기간에 재심 가능한 미청산 보류 수입건이 없어 "
+                    "행정재심이 일부 철회됐습니다. 이들 업체의 해당 기간 관세는 수입 당시 현금예치율 기준으로 정산하도록 했습니다."
+                ),
+                (
+                    "ILJIN 자료 검증 후 최종결과가 나옵니다. 이 문서의 예비마진은 곧바로 새 현금예치율이 되는 것이 아니며, "
+                    "재심 대상 회사의 새 예치율은 최종결과 게재일부터 적용됩니다."
+                ),
+                (
+                    "예치율 변경은 최종결과 게재일 이후 출하분부터 적용됩니다. 재심 대상 회사는 최종결과율을 적용하고 "
+                    "그 결과가 0.50% 미만이면 예치율은 0%입니다. 이번 재심 밖이라도 과거 조사·재심에 참여한 업체는 "
+                    "가장 최근 참여 구간의 회사별 예치율을 유지합니다. 수출업체가 대상이 아니어도 제조업체가 대상이면 "
+                    f"제조업체의 최근 구간 요율을 적용하며, 이 경우들이 아닌 업체에만 {octg_facts['all_other_rate']}% 기타율이 적용됩니다."
+                ),
+                "상무부는 ILJIN 제출자료를 최종결과 전에 검증할 계획입니다.",
+            ],
+            "timeline": (
+                "2025년 12월 8일 행정재심 개시 → 2026년 12월 8일 예비결과 게재 → "
+                "공청회 신청: 게재 후 30일 이내 → ILJIN 자료 검증 → 검증보고서 발행 후 7일 이내 본안 의견서·"
+                "그 뒤 5일 이내 반박서면 → 최종결과(날짜 미공표) → 9개사 철회 지시는 12월 8일 게재 후 35일 이전 불가 → "
+                "그 밖의 정산 지시는 최종결과 게재 후 35일 이전 불가"
+            ),
+            "scope_note": (
+                "대상은 한국산 특정 유정용 강관과 해당 재심 업체입니다. 한국산 전체 철강·전체 수출에 대한 관세가 아닙니다. "
+                "상계관세 결정도 아니며, 예비 마진은 확정 세율이 아닙니다."
+            ),
+            "next": (
+                "ILJIN 검증 결과, 의견서 제출·공청회 일정, 최종 덤핑마진, 최종 게재일, "
+                "업체별 현금예치율과 CBP 정산 지시를 확인합니다."
+            ),
+            "investment": (
+                "미국향 유정용 강관 수출의 업체별 가격경쟁력·관세 정산에 관련되지만, "
+                "예비결과 단계이므로 현금흐름 영향은 최종률과 수입자별 정산에서 확정됩니다."
+            ),
+            "korea": (
+                "직접 노출은 OCTG 생산·수출 및 해당 기간 수입자에 한정됩니다. "
+                "공고상 업체별 결과를 전체 철강업체나 다른 강관 품목에 확대 적용하지 않습니다."
+            ),
+            "impacts": "수출가격·덤핑마진·관세 정산·현금예치 시점",
+            "paths": "ILJIN 검증 → 의견서·공청회 → 최종결과 → CBP 정산·현금예치",
+            "sectors": "유정용 강관(OCTG)·미국향 철강 수출",
+            "priced_in": "시장 반영 여부 확인 불가. 예비결과 공개 후 업체별 주가·수출 영향도 별도 확인이 필요합니다.",
+            "counter": (
+                "예비마진은 바뀔 수 있습니다. SeAH의 예비 0%와 ILJIN·미개별심사 업체의 1.22%는 "
+                "최종률이나 현재 신규 현금예치율을 뜻하지 않습니다."
+            ),
+            "failure": "최종결과에서 마진이 달라지거나 미국향 대상 물량이 제한적이면 실적 영향은 줄어듭니다.",
+            "secondary_source": (
+                "문서번호 2026-24848 · docket A-580-870 · 91 FR 80159–80162"
+            ),
+        }
     supply_event = semantic_policy_event_key(items[0]) if rule.key == CHINA_SUPPLY_RULE else ""
     if supply_event in CHINA_SUPPLY_CASES:
         profile = china_supply_story_profile(supply_event)
@@ -6138,6 +6334,12 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
+    if (
+        rule.key == "global_korea_policy_shock_broad"
+        and items
+        and semantic_policy_event_key(items[0]) == KOREA_OCTG_AD_REVIEW_EVENT
+    ):
+        return "공식 확인", "Federal Register 2026-24848 원문·덤핑마진·예비절차 검증·상계관세 결정 아님"
     if rule.key == CHINA_SUPPLY_RULE and items and semantic_policy_event_key(items[0]) in CHINA_SUPPLY_CASES:
         return "공고·보도 확인", "공식 공고와 기사 본문 확인·기업별 영향은 각 보도에 귀속"
     if rule.key == CHINA_ROBOT_RULE and items and semantic_policy_event_key(items[0]) == CHINA_ROBOT_CONTEXT:
@@ -6324,7 +6526,7 @@ def render_alert_section(rule: StoryRule, items: list[dict], now: dt.datetime, i
     ensure_explained(explain_item)
 
     return [
-        f"{index}. [상·{status_label}] {display_title}",
+        f"{index}. {display_title}",
         f"- 확인 상태: {status_detail}. 확인 소스: {source_names or '확인 불가'}.",
         *compact_explanation_lines(rule, items, explain_item),
         f"- 출처: {sources} · 조회 {now:%H:%M KST}",
@@ -6887,7 +7089,6 @@ def render_alert(rule: StoryRule, items: list[dict], now: dt.datetime) -> str:
         header,
         "",
         *render_alert_section(rule, items, now, index=1, source_limit=3),
-        "투자 조언이 아닌 참고용 정책·규제 알림입니다.",
     ]
     return "\n".join(lines) + "\n"
 
@@ -6919,7 +7120,6 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
     ]
     for idx, alert in enumerate(selected, start=1):
         lines.extend(render_alert_section(alert["rule"], alert["items"], now, index=idx, source_limit=1))
-    lines.append("투자 조언이 아닌 참고용 정책·규제 알림입니다.")
     return "\n".join(lines) + "\n"
 
 
@@ -7078,11 +7278,10 @@ def main() -> int:
         title_suffix = f" 외 {extra_count}건" if extra_count else ""
         report = render_alert_bundle(selected_alerts, now)
         ALERT_PATH.write_text(report, encoding="utf-8")
-        top_status, _ = alert_confirmation_status(top["rule"], top["items"])
         if len(selected_alerts) == 1 and top["rule"].key == "us_fcc_upper_c_band_auction115":
             telegram_title = "FCC Auction 115 | 2027.04.27 경매 예정"
         else:
-            telegram_title = f"신뢰외신 정책 워치: [상·{top_status}] {story_display_title(top['rule'], top['items'])}{title_suffix}"
+            telegram_title = f"정책 워치: {story_display_title(top['rule'], top['items'])}{title_suffix}"
         TITLE_PATH.write_text(telegram_title + "\n", encoding="utf-8")
         ALERTS_JSON_PATH.write_text(
             json.dumps(
