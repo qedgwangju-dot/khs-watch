@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-08T08:47:11+09:00",
+  "updated_at_kst": "2026-12-08T17:41:55+09:00",
   "policy_rate": 1.25,
   "statement_url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
   "opinion_url": "https://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261030.pdf",
@@ -8,26 +8,26 @@
   "hawkish_hits": [
     "nimble"
   ],
-  "jgb_source_date": "2026/12/4",
+  "jgb_source_date": "2026/12/7",
   "jgb10_above3_active": false,
   "jgb10_above3_streak": 0,
   "yen_carry_combo_active": false,
   "critical_abnormal_active": false,
   "jgb": {
-    "date": "2026/12/4",
-    "jgb2": 1.852,
-    "jgb10": 2.783,
-    "jgb20": 3.717,
-    "jgb30": 4.043,
-    "jgb40": 4.116
+    "date": "2026/12/7",
+    "jgb2": 1.858,
+    "jgb10": 2.771,
+    "jgb20": 3.701,
+    "jgb30": 4.019,
+    "jgb40": 4.09
   },
   "usdjpy": {
-    "date": "2026-12-07T23:47:10Z",
-    "value": 160.32899475097656,
-    "change_pct": -0.28174978307411525,
+    "date": "2026-12-08T08:41:55Z",
+    "value": 160.54800415039062,
+    "change_pct": 0.06232929343649905,
     "source": "Yahoo query1/query2 5분 데이터 교차확인",
     "signal_eligible": true,
-    "age_seconds": 2.534336
+    "age_seconds": 1.707461
   },
   "auctions": {
     "20": {
@@ -40,13 +40,13 @@
       "prev_tail_bp": 0.6000000000000227
     },
     "30": {
-      "date": "11/10/2026",
-      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261110.htm",
-      "btc": 3.3561127135566893,
-      "tail_bp": 2.400000000000002,
-      "prev_date": "10/8/2026",
-      "prev_btc": 3.8766363434657203,
-      "prev_tail_bp": 1.2000000000000455
+      "date": "12/8/2026",
+      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261208.htm",
+      "btc": 4.432368193604149,
+      "tail_bp": 1.29999999999999,
+      "prev_date": "11/10/2026",
+      "prev_btc": 3.3561127135566893,
+      "prev_tail_bp": 2.400000000000002
     }
   },
   "news_seen": []
