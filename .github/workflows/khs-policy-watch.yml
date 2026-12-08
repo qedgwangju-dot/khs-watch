@@ -30,6 +30,7 @@ on:
       - "tests/test_khs_bis_remote_rule.py"
       - "tests/test_khs_ndaa_ai_policy.py"
       - "tests/test_khs_ai_policy_integration.py"
+      - "tests/test_khs_federal_register_korea_octg.py"
       - "scripts/khs_source_fetch.py"
       - "scripts/verify_khs_source_fetch_contract.py"
       - "scripts/khs_policy_source_status_alert.py"
