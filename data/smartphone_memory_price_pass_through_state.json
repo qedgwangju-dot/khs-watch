@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-08T20:08:51+09:00",
+  "updated_at_kst": "2026-12-09T07:37:06+09:00",
   "initial_alert_sent": true,
   "seen": [
     "0476c77ae806a2663597a257",
@@ -15,6 +15,7 @@
     "1cb0a3d33eeaa9a11b9ba6c7",
     "1cc906455661df7ef2b3f879",
     "1d87b059909f2845ebcaf31d",
+    "1f8338e1cdb849619056c9e6",
     "22a9623cd2e157544d1db4c5",
     "22cbb65ff99f611ae34a1b80",
     "2323e60889413be9264796c3",
@@ -132,5 +133,7 @@
     "at_kst": "2026-10-06T07:37:33+09:00",
     "kind": "change"
   },
-  "errors": []
+  "errors": [
+    "ko:\"갤럭시 S27\" 한국 10만원 13만원 가격 인상 -> HTTPError"
+  ]
 }

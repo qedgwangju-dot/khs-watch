@@ -1891,10 +1891,22 @@
       "source": "BigGo Finance",
       "published_kst": "2026-12-08T13:06:00+09:00",
       "first_seen_kst": "2026-12-08T20:08:35+09:00"
+    },
+    "d82c75f53eeea0d8a20ce165": {
+      "title": "A turning point is approaching for the memory chip industry, and Bernstein has cut Micron's price target by more than 40%. - 富途牛牛",
+      "source": "富途牛牛",
+      "published_kst": "2026-12-08T20:39:00+09:00",
+      "first_seen_kst": "2026-12-09T07:36:50+09:00"
+    },
+    "e63a494dbfa097a903ea66bb": {
+      "title": "Why Micron stock is falling even as memory shortage threatens to get worse - TradingView",
+      "source": "TradingView",
+      "published_kst": "2026-12-04T21:56:31+09:00",
+      "first_seen_kst": "2026-12-09T07:36:50+09:00"
     }
   },
-  "updated_at_kst": "2026-12-08T20:08:35+09:00",
-  "last_scan_count": 35,
+  "updated_at_kst": "2026-12-09T07:36:50+09:00",
+  "last_scan_count": 36,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -1955,26 +1967,26 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-08T20:09:03+09:00",
+  "last_successful_delivery_kst": "2026-12-09T07:37:18+09:00",
   "telegram_message_ids": [
-    663
+    665
   ],
-  "telegram_message_id": 663,
+  "telegram_message_id": 665,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      663
+      665
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-08T20:09:03+09:00",
-    "alert_signature": "4eb98964ff33dee2000d05939ce06152ffdfd2383751deb31ba13ba65028427c",
+    "confirmed_at_kst": "2026-12-09T07:37:18+09:00",
+    "alert_signature": "a730068853801486813254ffae260f1885eb49afc5418f48b9aa28bfd04edd68",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      663
+      665
     ],
     "photo_count": 1
   },
@@ -2288,7 +2300,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-08",
+      "checked_date": "2026-12-09",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
