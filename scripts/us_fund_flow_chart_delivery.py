@@ -55,6 +55,11 @@ def _write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def chart_state_path():
+    # Keep tests and alternate output directories isolated from the live ledger.
+    return CHART_STATE if OUT == Path("out") else OUT / CHART_STATE.name
+
+
 def chart_signature(data, status_bytes, saved, run_id):
     rate, fx_date, _, verified = validate(data, status_bytes, saved, run_id)
     sources = {}
@@ -127,7 +132,7 @@ def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_repo
         "status": "attempted_unconfirmed",
     }
     _write_json(OUT / "us_fund_flow_chart_attempt.json", attempt)
-    _write_json(CHART_STATE, attempt)
+    _write_json(chart_state_path(), attempt)
     with path.open("rb") as image:
         response = session.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={
             "chat_id": chat_id, "caption": caption,
@@ -145,7 +150,7 @@ def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_repo
         raise RuntimeError("Telegram image acknowledgement timestamp missing")
     receipt = dict(attempt, status="acknowledged", message_id=message_id,
                    telegram_date=item["date"], bot_username=actual, caption=caption)
-    _write_json(CHART_STATE, receipt)
+    _write_json(chart_state_path(), receipt)
     _write_json(OUT / "us_fund_flow_chart_receipt.json", receipt)
     return receipt
 
@@ -163,7 +168,7 @@ def main():
         return
     status_bytes = status_path.read_bytes()
     signature, sources = chart_signature(data, status_bytes, saved, run_id)
-    previous = read_json(CHART_STATE) or {}
+    previous = read_json(chart_state_path()) or {}
     natural_trigger = os.getenv("NATURAL_IMAGE_TRIGGER", "").strip().lower() == "true"
     reason, suppressed = delivery_decision(parent, natural_trigger,
                                            signature, sources, previous)
