@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T16:24:53+09:00",
+  "last_checked_kst": "2026-12-08T17:08:21+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T16:24:53+09:00",
-  "last_complete_check_kst": "2026-12-08T16:24:53+09:00",
-  "last_scan_transaction": "d923030310bda3636ac674606276625ab4d34ef33273ff1065d37831de8a3e86",
+  "last_google_complete_kst": "2026-12-08T17:08:21+09:00",
+  "last_complete_check_kst": "2026-12-08T17:08:21+09:00",
+  "last_scan_transaction": "afc5d9f66882ca086bd2cb05fbe68ea380b9b5846ced55529c2acc703a46b413",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4777,6 +4777,15 @@
         "run_id": "48010384641",
         "confirmed_at_kst": "2026-12-08T16:25:15+09:00"
       }
+    },
+    "b1a42f6d4c9c55895adbb871": {
+      "title": "SKT, 리벨리온 AI 추론서버 40대 도입…모두의 AI에 적용 - 전자신문",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTFBlOUNSa0pPNmxBMFpMZmFub182UUt1MXg2cmlOdzE1UGRubEhIUWJFM0RNTkQ0UWF5bFpVLV9WS0R1elZkbXcyZHh4SmpFUQ?oc=5",
+      "summary": "SKT, 리벨리온 AI 추론서버 40대 도입…모두의 AI에 적용 전자신문",
+      "event_signature": "skt|general|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T17:08:21+09:00",
+      "suppressed_duplicate": "same_url"
     }
   }
 }
