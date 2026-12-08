@@ -54,13 +54,16 @@
       }
     },
     "2a249267a14b54cf4be5820678041b4f": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "956d50b412e725f30b896993",
         "acdd96e686813a09895c80e5"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 09:56 KST\n신규 핵심 변화: 2건\n\n1. [도입·상용화] SKT, 리벨리온 2세대 NPU 탑재 AI 추론용 &#x27;리벨서버&#x27; 40대 도입…&#x27;모두의 AI&#x27; 일부 적용 - 컨슈머타임스\n- 출처: 컨슈머타임스\n- 공개시각: 2026-12-08T09:24+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiakFVX3lxTFAybll5SG9DeE5Xb1dUZTF6TnlpbHdDUVdkNlFFVWlQRVViV0V2ZGlKTTRPU2pVNm55TmlIa1Q4ZzR2U2Z6ZW1BWmRTYk01TWs2N1h0ejRHdTVyWEZTOVdYbklKSVZLUnhHR3c?oc=5\">기사 보기(구글뉴스 경유)</a>\n\n2. [도입·상용화] SK텔레콤, 리벨리온 추론 서버 40대 도입…‘모두의 AI’ 등 AI 추론에 적용 - 라이센스뉴스\n- 출처: 라이센스뉴스\n- 공개시각: 2026-12-08T09:17+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMia0FVX3lxTE13cXFwMzNvNWhSNDNyU1BJU3NhMVBCS1NGb29uOXlJcThTZEdyWkw1SER6V05vNHk2RW9VNzQwMzA4S0lhUHJXb1otdzk4S2JMUUVydDBDXzA3R0J4NXczOU5qb0xzcFVKSlRz?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-08T09:56:13+09:00"
+      "created_at_kst": "2026-12-08T09:56:13+09:00",
+      "attempt_owner": "47958181163:1",
+      "attempted_at_kst": "2026-12-08T09:56:33+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4533,7 +4536,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T09:56:13+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     },
     "acdd96e686813a09895c80e5": {
       "title": "SK텔레콤, 리벨리온 추론 서버 40대 도입…‘모두의 AI’ 등 AI 추론에 적용 - 라이센스뉴스",
@@ -4546,7 +4549,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T09:56:13+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
