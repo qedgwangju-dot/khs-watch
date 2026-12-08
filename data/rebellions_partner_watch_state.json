@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T17:08:21+09:00",
+  "last_checked_kst": "2026-12-08T17:56:20+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T17:08:21+09:00",
-  "last_complete_check_kst": "2026-12-08T17:08:21+09:00",
-  "last_scan_transaction": "afc5d9f66882ca086bd2cb05fbe68ea380b9b5846ced55529c2acc703a46b413",
+  "last_google_complete_kst": "2026-12-08T17:56:20+09:00",
+  "last_complete_check_kst": "2026-12-08T17:56:20+09:00",
+  "last_scan_transaction": "3e946902b557a5364b00799b1e68d7b678dd6f65bafb5ed50df571529fb5b658",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4786,6 +4786,15 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T17:08:21+09:00",
       "suppressed_duplicate": "same_url"
+    },
+    "acd7716050c129cff4e24d28": {
+      "title": "SKT, 리벨리온 NPU 서버 40대 도입 - 디일렉",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9ZaEZTXzdrRVBBV29RaUYwbjU3U3JVWjY3VW1OWFMwWURqc09tNUNnVUNhaTdOTXFyMW5jNmFxbGowSUZTYWh0SWxNWXMybTVNODdKcGpDekhSWl9DS05FTkM0a1FMUQ?oc=5",
+      "summary": "SKT, 리벨리온 NPU 서버 40대 도입 디일렉",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T17:56:20+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
     }
   }
 }
