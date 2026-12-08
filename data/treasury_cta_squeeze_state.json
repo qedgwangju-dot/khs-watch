@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-09T01:03:06+09:00",
+  "last_checked_kst": "2026-12-09T01:32:34+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-09T01:03:06+09:00",
+    "checked_kst": "2026-12-09T01:32:34+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -89,8 +89,8 @@
         "settlement": 106.015625,
         "change": 0.140625,
         "pct_change": 0.13282172373081463,
-        "open_interest": 6277315,
-        "oi_change": 57969,
+        "open_interest": 6227317,
+        "oi_change": 7971,
         "volume": 1673609,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-07",
@@ -110,8 +110,8 @@
         "settlement": 106.34375,
         "change": 0.21875,
         "pct_change": 0.2061248527679623,
-        "open_interest": 1842020,
-        "oi_change": -5949,
+        "open_interest": 1841405,
+        "oi_change": -6564,
         "volume": 350985,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-07",
@@ -131,8 +131,8 @@
         "settlement": 107.96875,
         "change": 0.21875,
         "pct_change": 0.20301624129930393,
-        "open_interest": 2460607,
-        "oi_change": 3441,
+        "open_interest": 2461181,
+        "oi_change": 4015,
         "volume": 249101,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-07",
@@ -216,9 +216,9 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26587.25,
+        "price": 26534.25,
         "previous_close": 27656.5,
-        "pct_change": -3.86617974074811,
+        "pct_change": -4.05781642651818,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
