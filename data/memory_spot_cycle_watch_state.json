@@ -1885,10 +1885,16 @@
       "source": "富途牛牛",
       "published_kst": "2026-12-07T22:28:19+09:00",
       "first_seen_kst": "2026-12-08T19:07:20+09:00"
+    },
+    "3156b4f876ad61b571227262": {
+      "title": "Taiwan's King Yuan Electronics November revenue jumps 35% to record high, but HBM shortage prompts cut to Q4 growth forecast - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-08T13:06:00+09:00",
+      "first_seen_kst": "2026-12-08T20:08:35+09:00"
     }
   },
-  "updated_at_kst": "2026-12-08T19:07:30+09:00",
-  "last_scan_count": 36,
+  "updated_at_kst": "2026-12-08T20:08:35+09:00",
+  "last_scan_count": 35,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -1949,31 +1955,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-08T19:07:50+09:00",
+  "last_successful_delivery_kst": "2026-12-08T20:09:03+09:00",
   "telegram_message_ids": [
-    661,
-    662
+    663
   ],
-  "telegram_message_id": 662,
+  "telegram_message_id": 663,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      661,
-      662
+      663
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-08T19:07:50+09:00",
-    "alert_signature": "e50e5b49e32ec27929ddf15899957d0b1aee5891176e08bdf41927cbe98cab24",
+    "confirmed_at_kst": "2026-12-08T20:09:03+09:00",
+    "alert_signature": "4eb98964ff33dee2000d05939ce06152ffdfd2383751deb31ba13ba65028427c",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      661,
-      662
+      663
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
