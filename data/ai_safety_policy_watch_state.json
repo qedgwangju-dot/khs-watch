@@ -20,9 +20,9 @@
     "google_news_queries_requested": 173,
     "google_news_queries_succeeded": 173,
     "google_news_rate_limit_429": 0,
-    "material_items": 37,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 38,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -83,7 +83,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 825,
+    "raw_items": 831,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -288,11 +288,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-08T07:45:26.010465+00:00",
+    "updated_at": "2026-12-08T08:08:32.543875+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-08T16:45:26+09:00",
+    "as_of_kst": "2026-12-08T17:08:32+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -527,6 +527,15 @@
       "source": "European Commission",
       "title": "EU proposal for a Quantum Act: post-quantum cryptography procurement",
       "url": "https://digital-strategy.ec.europa.eu/en/library/proposal-quantum-act"
+    },
+    "1a8b1701719ed1c4515f64ab": {
+      "category": "전자금융거래법 금융보안 과징금·입법 단계",
+      "entity": "국회·전자금융거래법",
+      "first_seen_at": "2026-12-08T08:08:32.543875+00:00",
+      "published_at": "2026-12-08T07:48:51+00:00",
+      "source": "머니투데이",
+      "title": "금융사 해킹 과징금 '50억→매출 3%' 전금법, 또 처리 불발 - 머니투데이",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1IWkZTM1JiOHhEVnVxZ3FGaXVKbG8yQXB0NHRzNWMzNTRVSVdYWUhlU2d3WWFrUVhhcFJlR1JYTlN0VkpaNWtPN2JadTJMWk1FVFRvOERMOW40Umw3dWtUQnNHLWdNUU03YTliNtIBckFVX3lxTE9YcXBqYXhNUXJTNEJqSWQtb0J1Z3RZVE1PUVl0RHA1QXdJcmRSWllMSUFYTnhORFBPX3lRZnpaVTlNM0p5bG05ZFZJQ085alF5bEpJSkJDSlVLVE1LUjNrQXN5V1AxQVZlQXNQdGRpSktBQQ?oc=5"
     },
     "1e18622e42701c749b3e3c6c": {
       "category": "금융위 금융권 580개사 점검·사고집계·보안규제 단계",
@@ -1802,6 +1811,12 @@
       "source_url": "https://www.yna.co.kr/view/AKR20261028025200017",
       "status": "111 institutions, 172 facilities, existing government inspection; incremental procurement unconfirmed"
     },
+    "kr_efinance_security_bill:decision_delayed_or_rejected_reported": {
+      "first_seen_at": "2026-12-08T08:08:32.543875+00:00",
+      "source": "머니투데이",
+      "source_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1IWkZTM1JiOHhEVnVxZ3FGaXVKbG8yQXB0NHRzNWMzNTRVSVdYWUhlU2d3WWFrUVhhcFJlR1JYTlN0VkpaNWtPN2JadTJMWk1FVFRvOERMOW40Umw3dWtUQnNHLWdNUU03YTliNtIBckFVX3lxTE9YcXBqYXhNUXJTNEJqSWQtb0J1Z3RZVE1PUVl0RHA1QXdJcmRSWllMSUFYTnhORFBPX3lRZnpaVTlNM0p5bG05ZFZJQ085alF5bEpJSkJDSlVLVE1LUjNrQXN5V1AxQVZlQXNQdGRpSktBQQ?oc=5",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
+    },
     "kr_efinance_security_bill:policy_subcommittee_passed_reported": {
       "first_seen_at": "2026-11-24T07:12:47.296377+00:00",
       "source": "머니투데이",
@@ -2237,11 +2252,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-08T16:45:26+09:00",
+  "updated_at_kst": "2026-12-08T17:08:32+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-08T07:47:32.067883+00:00",
+    "last_success_at": "2026-12-08T08:10:27.491045+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
