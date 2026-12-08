@@ -6,11 +6,12 @@ import os
 from pathlib import Path
 import requests
 
-from us_fund_flow_chart import render
+from us_fund_flow_chart import SPECS, render, validate
 
 OUT = Path("out")
 STATE = Path("data/us_fund_flow_state.json")
 DAILY_STATE = Path("data/us_fund_flow_daily_status_state.json")
+CHART_STATE = Path("data/us_fund_flow_chart_delivery_state.json")
 
 
 def read_json(path):
@@ -49,21 +50,78 @@ def verify_destination(chat_id, chat):
         raise RuntimeError("Unsupported Telegram destination")
 
 
-def send_photo(token, chat_id, expected, path, parent, *, session=requests):
+def _write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def chart_signature(data, status_bytes, saved, run_id):
+    rate, fx_date, _, verified = validate(data, status_bytes, saved, run_id)
+    sources = {}
+    for kind, (source, _, _, _) in SPECS.items():
+        item = (data.get("sources") or {}).get(kind) or {}
+        if kind not in verified:
+            continue
+        sources[kind] = {
+            "source": source,
+            "period": item.get("period"),
+            "fingerprint": item.get("fingerprint"),
+            "horizons": verified[kind]["horizons"],
+        }
+    identity = {"fx": {"usdkrw": rate, "date": fx_date}, "sources": sources}
+    encoded = json.dumps(identity, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest(), sources
+
+
+def delivery_decision(parent, event_name, signature, sources, previous):
+    # An ambiguous prior attempt for the same image is never retried.
+    if (previous and previous.get("status") == "attempted_unconfirmed"
+            and previous.get("signature_sha256") == signature):
+        return None, "previous_photo_attempt_unconfirmed"
+    if parent:
+        return "acknowledged_report", None
+    if event_name not in {"schedule", "workflow_run"}:
+        return None, "no_parent_outside_natural_schedule"
+    if "mmf" not in sources:
+        return None, "current_mmf_not_verified"
+    if not previous:
+        # One recovery image is sent after deployment because the user received
+        # a prior chart with MMF marked unavailable.
+        return "source_recovery", None
+    previous_sources = previous.get("sources") or {}
+    if not set(previous_sources).issubset(sources):
+        return None, "validated_source_set_shrank"
+    if previous.get("signature_sha256") != signature:
+        return "verified_source_update", None
+    return None, "chart_content_unchanged"
+
+
+def send_photo(token, chat_id, expected, path, parent, reason, signature, sources, *, session=requests):
     identity = session.get(f"https://api.telegram.org/bot{token}/getMe", timeout=25).json()
     actual = str((identity.get("result") or {}).get("username") or "")
     if identity.get("ok") is not True or actual.lower() != expected.lstrip("@").lower():
         raise RuntimeError("Telegram bot identity mismatch")
-    caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
-    # Persist attempt metadata before the request.  A timeout or ambiguous
-    # response remains unconfirmed; this program never retries a send.
+    if parent:
+        caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
+    elif reason == "source_recovery":
+        caption = "🇺🇸 미국 증시 자금흐름 | 원천 복구 후 이미지 갱신\n검증된 MMF 잔액과 최신 추세를 반영했습니다."
+    else:
+        caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다."
+    # Save the attempt locally before calling Telegram. The workflow persists
+    # this state afterward, including ambiguous responses, so the same image
+    # is never blindly retried on a later run.
     attempt = {
+        "schema": "us-fund-flow-chart-delivery-v1",
         "parent": parent,
+        "reason": reason,
         "run_id": os.environ.get("GITHUB_RUN_ID"),
+        "signature_sha256": signature,
+        "sources": sources,
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "status": "attempted_unconfirmed",
     }
-    (OUT / "us_fund_flow_chart_attempt.json").write_text(json.dumps(attempt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_json(OUT / "us_fund_flow_chart_attempt.json", attempt)
+    _write_json(CHART_STATE, attempt)
     with path.open("rb") as image:
         response = session.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={
             "chat_id": chat_id, "caption": caption,
@@ -80,8 +138,9 @@ def send_photo(token, chat_id, expected, path, parent, *, session=requests):
     if type(item.get("date")) is not int or item["date"] <= 0:
         raise RuntimeError("Telegram image acknowledgement timestamp missing")
     receipt = dict(attempt, status="acknowledged", message_id=message_id,
-                   telegram_date=item["date"], bot_username=actual)
-    (OUT / "us_fund_flow_chart_receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                   telegram_date=item["date"], bot_username=actual, caption=caption)
+    _write_json(CHART_STATE, receipt)
+    _write_json(OUT / "us_fund_flow_chart_receipt.json", receipt)
     return receipt
 
 
@@ -91,20 +150,27 @@ def main():
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     parent, saved = acknowledged_parent(run_id, os.getenv("FUND_FLOW_SEND_OUTCOME"),
                                          os.getenv("PREOPEN_COMMIT_OUTCOME"), os.getenv("FUND_FLOW_COMMIT_OUTCOME"))
-    if not parent:
-        print("us_fund_flow_chart_suppressed=true reason=no_acknowledged_parent_this_run")
+    data = read_json(OUT / "us_fund_flow_chart_data.json")
+    status_path = OUT / "us_fund_flow_status.md"
+    if not isinstance(data, dict) or not status_path.exists():
+        print("us_fund_flow_chart_suppressed=true reason=current_chart_inputs_missing")
+        return
+    status_bytes = status_path.read_bytes()
+    signature, sources = chart_signature(data, status_bytes, saved, run_id)
+    previous = read_json(CHART_STATE) or {}
+    reason, suppressed = delivery_decision(parent, os.getenv("GITHUB_EVENT_NAME", ""),
+                                           signature, sources, previous)
+    if not reason:
+        print(f"us_fund_flow_chart_suppressed=true reason={suppressed}")
         return
     token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
     chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
     expected = (os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip()
     if not token or not chat_id or not expected:
         raise RuntimeError("Telegram route unavailable")
-    data = read_json(OUT / "us_fund_flow_chart_data.json")
-    if not isinstance(data, dict):
-        raise RuntimeError("Current chart inputs missing")
-    path = render(data, (OUT / "us_fund_flow_status.md").read_bytes(), saved, run_id, OUT)
-    receipt = send_photo(token, chat_id, expected, path, parent)
-    print(f"us_fund_flow_chart_acknowledged=true message_id={receipt['message_id']}")
+    path = render(data, status_bytes, saved, run_id, OUT)
+    receipt = send_photo(token, chat_id, expected, path, parent, reason, signature, sources)
+    print(f"us_fund_flow_chart_acknowledged=true message_id={receipt['message_id']} reason={reason}")
 
 
 if __name__ == "__main__":
