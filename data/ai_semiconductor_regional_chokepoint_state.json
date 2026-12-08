@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-08T06:52:34+09:00",
-  "last_scan_count": 15,
+  "updated_at_kst": "2026-12-08T16:44:26+09:00",
+  "last_scan_count": 18,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "092be2866c450395e97131af",
@@ -160,6 +160,7 @@
     "29a0ad5be1d0bdb75add8470",
     "2ae1e9765b7f711072162d1c",
     "2b04eb17a0ebb0a08a2d3235",
+    "2b88b80a85fc80616a1c9604",
     "2c71a1d17ab42b2b9aa088d9",
     "2cd2b0f9d66a3572fe285d81",
     "2cf3dc0b5819f2d176a8656a",
@@ -225,6 +226,7 @@
     "81e2f7afb22de4cd80f7df67",
     "82b9b5242dc33c12f0d9a188",
     "846034484cc2e5ff3727fde9",
+    "846bbd882e0e9a816620df55",
     "89e73411422b9d710eee6410",
     "8a4a6ce19f6855ac50fd3c6e",
     "8d939bc47244d5b36157bde5",
@@ -266,6 +268,7 @@
     "c21f43569955742f3d6b1742",
     "c4e7a43a7cd819f07bf3e3a1",
     "c579cb29ce77119cfbcdf008",
+    "c7506192eb29571a57b8853f",
     "cc4a78dfd62ca6b75f7b1788",
     "cc7325ca7e0e3bba11ab1334",
     "cd07e4c8f885b1ddc3b5ff1e",
@@ -289,6 +292,7 @@
     "e6b2c5f161e68bfdc1237348",
     "e9dabe93fab6203df564dcdd",
     "ea793f15e7846434fdc6e433",
+    "ec56378d2e903998d53e279c",
     "eda93a175f1da1886b2c5ae8",
     "ede3b0fedd83163d4bff4e78",
     "ef0347fedd892f8507e3e383",
@@ -311,7 +315,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|diversification|TSMC|core",
+      "source": "BigGo Finance",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-08T12:55:00+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
