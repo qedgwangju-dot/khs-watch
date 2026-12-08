@@ -7084,7 +7084,7 @@ def render_alert(rule: StoryRule, items: list[dict], now: dt.datetime) -> str:
     header = ("공식 공고와 공급망 후속 보도 확인·실제 영향 미확인" if status_label == "공고·보도 확인" else
               "공식 공개열람 정책 뉴스 1건 확인·효력 발생 별도 확인" if status_label == "공식 공개열람" else
               "공식 확인 정책 뉴스 1건 확인" if status_label == "공식 확인" else
-              "공식 문서 확인 전 정책 뉴스 1건 확인")
+              "공식 확인 전 정책 뉴스 1건 확인")
     lines = [
         f"{now:%Y년 %m월 %d일 %H:%M KST}",
         header,
@@ -7113,7 +7113,7 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
     elif any(status in official_statuses for status in statuses):
         header = f"공식 확인·확인 전 혼합 정책 뉴스 {len(selected)}건 확인"
     else:
-        header = f"공식 문서 확인 전 정책 뉴스 {len(selected)}건 확인"
+        header = f"공식 확인 전 정책 뉴스 {len(selected)}건 확인"
     lines = [
         f"{now:%Y년 %m월 %d일 %H:%M KST}",
         header,
