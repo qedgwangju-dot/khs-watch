@@ -783,6 +783,31 @@ def original_url_allowed(url):
     except (ValueError, TypeError):
         return False
 
+def structured_article(soup, title):
+    # Read only NewsArticle/Article metadata that belongs to the actual headline.
+    def walk(value):
+        if isinstance(value, list):
+            for item in value:
+                yield from walk(item)
+        elif isinstance(value, dict):
+            kind = value.get("@type", [])
+            if isinstance(kind, str):
+                kind = [kind]
+            if any(str(x).lower().endswith("article") or str(x).lower() == "blogposting" for x in kind):
+                yield value
+            if "@graph" in value:
+                yield from walk(value["@graph"])
+    for tag in soup.find_all("script", type="application/ld+json"):
+        try:
+            obj = json.loads(tag.string or tag.get_text())
+            for article in walk(obj):
+                heading = norm(article.get("headline") or article.get("name"))
+                if heading and (headline_id(heading) == headline_id(title) or similarity(heading, title) >= 0.55):
+                    return article
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return {}
+
 def read_original(row):
     # Existing decoder is optional. An unresolved aggregator link is not proof.
     try:
@@ -805,16 +830,18 @@ def read_original(row):
         title = norm(node.get("content")) if node else norm(soup.h1.get_text(" ", strip=True)) if soup.h1 else ""
         if not title or (headline_id(title) != headline_id(row["title"]) and similarity(title, row["title"]) < 0.35):
             return None
+        metadata = structured_article(soup, title)
+        date_node = soup.select_one("meta[property='article:published_time'], meta[itemprop='datePublished'], meta[name='pubdate'], time[itemprop='datePublished'][datetime]")
+        published = article_date(date_node.get("content") or date_node.get("datetime")) if date_node else None
+        published = published or article_date(metadata.get("datePublished"))
         for tag in soup.select("script, style, nav, footer, aside"):
             tag.decompose()
         body_node = soup.find("article") or soup.find("main")
-        if not body_node:
-            return None
-        body = norm(" ".join(p.get_text(" ", strip=True) for p in body_node.find_all("p")))[:22000]
+        body = norm(" ".join(p.get_text(" ", strip=True) for p in body_node.find_all("p")))[:22000] if body_node else ""
+        if len(body_shingles(body)) < 25 and isinstance(metadata.get("articleBody"), str):
+            body = norm(metadata["articleBody"])[:22000]
         if len(body_shingles(body)) < 25:
             return None
-        date_node = soup.select_one("meta[property='article:published_time'], meta[itemprop='datePublished'], meta[name='pubdate'], time[itemprop='datePublished'][datetime]")
-        published = article_date(date_node.get("content") or date_node.get("datetime")) if date_node else None
         wire = re.search(r"\b(?:by|reporting by|source:|copyright)\s+(?:the\s+)?(reuters|associated press)\b", title + " " + body[:2000], re.I)
         return {"url": url, "title": title, "body": body, "source": row["source"],
                 "published": published.isoformat() if published else "", "origin": wire.group(1).lower() if wire else ""}
@@ -829,6 +856,7 @@ def merge_candidate_rows(previous, current):
     result["legacy_keys"] = [x for x in result["legacy_keys"] if x]
     result["first_observed_utc"] = previous.get("first_observed_utc") or current.get("first_observed_utc")
     result["last_verification_attempt"] = previous.get("last_verification_attempt", "")
+    result["verification_offset"] = previous.get("verification_offset", 0)
     return result
 
 def verify_candidates(old, incoming, history, seen, now, reader=None):
