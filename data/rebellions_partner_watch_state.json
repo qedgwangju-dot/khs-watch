@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T09:56:13+09:00",
+  "last_checked_kst": "2026-12-08T11:06:48+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -72,9 +72,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T09:56:13+09:00",
-  "last_complete_check_kst": "2026-12-08T09:56:13+09:00",
-  "last_scan_transaction": "7d46cc53a721da6f3fb45bc2012440e2c0f3acb90535fa6658f23518a989d2bb",
+  "last_google_complete_kst": "2026-12-08T11:06:48+09:00",
+  "last_complete_check_kst": "2026-12-08T11:06:48+09:00",
+  "last_scan_transaction": "177c8f356fa68c309e75ad70c2d769b79f728f7bb9a2570222d366c5f12ea348",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4565,6 +4565,51 @@
         "run_id": "47958181163",
         "confirmed_at_kst": "2026-12-08T09:56:35+09:00"
       }
+    },
+    "0c749c59bd14eef202c6579b": {
+      "title": "SKT, 리벨리온 2세대 NPU '리벨서버' 40대 도입 - 연합뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE94VFlKME1ZT3pla19QYzBpQlhiMnJ0cXg1eUNUcGdUNkQweW80emhZOEhsMDFWOU82X1VuV2dGOUJ3d1JwZ1QtaF9VV0dTY0JFbWxMMUJkS1FkaW_SAWBBVV95cUxPWWc4YzhFSFBpZFp5X3ZmeDRvTWNsRFZIUEVVczJPd2IwVTlCa3h4SHI4ZGt2TnhibWIzMS04RjlycDBndkZDMVA1ZUhPZmZqZ0NJamxrbHEwaHNYS0VMdEU?oc=5",
+      "summary": "SKT, 리벨리온 2세대 NPU '리벨서버' 40대 도입 연합뉴스",
+      "event_signature": "skt|server|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:06:48+09:00",
+      "suppressed_duplicate": "same_event:skt|server|general"
+    },
+    "e27a46ee96b320cec9316667": {
+      "title": "SKT, 리벨리온 NPU 서버 40대 도입…AI 추론 성능 8배 높인다 - 데일리안",
+      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQeXJHcW1KWEFNNnNXZkJaTVJGU3lRdXhkQnR3THJzU3c1ZWFGOVc1aS1aZGprQllwdGNTdjJxUlMydEJTbkh4YXhTeUp5MUpFTGF0VkFLNDB3UFdkeEw5QUJTTWpyakwtRTFUTEU2X1dzSVRaVWhpZWd3QmZGS3RJNWg2SDktdzg4c0h3Z0hXNDhubWF6YWFaRWhRQ0QwbzFZZTFFTTdGYko2TXhxdjZjWUJpR1FnTFJmNGpxb2dHM2xQQQ?oc=5",
+      "summary": "SKT, 리벨리온 NPU 서버 40대 도입…AI 추론 성능 8배 높인다 데일리안",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:06:48+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "717157015cb048ef0cbb532f": {
+      "title": "SKT, 리벨리온 NPU 서버 40대 도입…AI 인프라 국산화 확대 - 뉴스투데이",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5PM05kRHNNQXpQNzVkcWpZck9TSGluN3VST0E0dU96SXJCNVBPQkRoSXRULXZ5YXNVb01hYnhwZXN5T3Nvb1h3d3JOSzcwOGFjUzNXNjdEeXd0cjJDYWc?oc=5",
+      "summary": "SKT, 리벨리온 NPU 서버 40대 도입…AI 인프라 국산화 확대 뉴스투데이",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:06:48+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "1276eec4f543a28f8fad7d42": {
+      "title": "SK텔레콤, 리벨리온 국산 AI 칩 서버 40대 도입···'모두의 AI'에 적용 - 팍스경제TV",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBRM3BvQlZuVXhZRFo1Vm94dlpQcVpuY04yNVhBQmNnWHkyRWMzcEZkRzhWVG5UUlRCU1BIaXBCbndlaGVudWdnT003bEt6enliYUozOS1LUEhka1dsTGhZUm1LVktTX2s?oc=5",
+      "summary": "SK텔레콤, 리벨리온 국산 AI 칩 서버 40대 도입···'모두의 AI'에 적용 팍스경제TV",
+      "event_signature": "skt|general|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:06:48+09:00",
+      "suppressed_duplicate": "same_event:skt|general|general"
+    },
+    "3c87076034e12f73c64bc5e2": {
+      "title": "SK텔레콤, 리벨리온 2세대 NPU 서버 도입…'국산 AI 반도체' 실전 배치 본격화 - 미래경제",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5LdmZPMFVFRHV6N1d3YWx5bUVrclc1UTkyLTYwVXF0ZHZ2MVRkQmN4VXJGai13cmFLOUxxZEJwZVltNWxLS0lfWEhWOF9kemRNX1FqdXM5b05Zbm5ZMkJoOEE2LXhDanUxUFBNNA?oc=5",
+      "summary": "SK텔레콤, 리벨리온 2세대 NPU 서버 도입…'국산 AI 반도체' 실전 배치 본격화 미래경제",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:06:48+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
     }
   }
 }
