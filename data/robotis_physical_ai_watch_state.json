@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-08T07:39:59.252163+00:00",
+  "updated_at": "2026-12-08T08:39:08.055825+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1175,46 +1175,19 @@
     "5ac5a56c88d12b8aee360da4397951d3b3275db25d05abbbc9020fa5b85d3d07",
     "578d5a6bb69dc5fff87e2504050d219a0f0963cdea7e728197a5beb93ce0a155",
     "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
-    "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
+    "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5",
+    "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf"
   ],
   "last_selected": [
-    "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
-    "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
+    "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf"
   ],
   "groups": [
     "airan",
+    "counterpoint_global_humanoid_shipments",
     "ess_battery",
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 47452250398,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "0c0ed72b966b0a3a0bc1f2cc44e8f9b8bf504aef6d65c444deea53a10090b40e",
-        "1a95630e2ad8ced938d857b93d2961854880d6026546e38001988559908ac5f1",
-        "241d90994964dfd68cfb978cdf6aee48e001d1e1ac2b7acab2ee74738faef8a5",
-        "a48870e32a36f6d05c0d0459f7cda36a058e0217c6cdc346017020326aff3196",
-        "b2ff15d005a60cabe99bc9ce1c6761c00dda3ca396a83d4e7e7c4c6020955cd7",
-        "b536c8973d729baaa6c75ce8fc2a4805b135880e95a4be05b7490b58d485f5f4",
-        "b742424aa34f1649ee525aaf6daa1afc83127aff99b67a689cc86d71bf1f673f",
-        "cd54643d01d2493c9a96009e16dd7ba1c3864511add24844ed171e3fd57f6010"
-      ],
-      "message_ids": [
-        448,
-        449
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-05T00:09:49.574782+00:00"
-    },
     {
       "run_id": 47494797241,
       "outcome": "sent",
@@ -1487,17 +1460,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-08T07:39:59.252163+00:00"
+    },
+    {
+      "run_id": 48021495907,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf"
+      ],
+      "message_ids": [
+        460
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-08T08:39:08.055825+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48012467514,
+    "run_id": 48021495907,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
-      "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
+      "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf"
     ],
     "message_ids": [
-      459
+      460
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1506,26 +1496,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-08T07:39:59.252163+00:00"
+    "state_timestamp_utc": "2026-12-08T08:39:08.055825+00:00"
   },
   "last_selected_events": [
     {
-      "key": "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
-      "group": "airan",
-      "title": "과기정통부·엔비디아, 연세대에 'AI-RAN 실증 거점' 구축 - 뉴시스",
-      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1YdGFURDFEalRwM2kxeWttWXJUb2JuUkFOTzZpa01BS2U5Qjh0Z0lNT3U1NDR4WTFfUjlVR3Q2dkRBZEMzS3Y4a252SEFOZ3lLRS0tN0RGMUt5YlQ2eDMxSdIBeEFVX3lxTFBWc0pLZEJBdHI3QnRSbENHNlZ5ME1JN1lheWZsTGpoOG1jQmV5ZmVHUVEydVNCX3FlNEg3aXhBVDZubnlxZU42ZVdzWFl2ZEh1V21oT3pRVzF6SzI5dENKQUN4aFB2dDhLZzlzdDBNUWEyVmtWNkwwWA?oc=5",
-      "source": "뉴시스",
-      "source_url": "https://www.newsis.com",
-      "published": "2026-12-08T07:00:00+00:00"
-    },
-    {
-      "key": "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5",
-      "group": "airan",
-      "title": "과기정통부, 엔비디아와 AI-RAN 협력 본격화…피지컬 AI 시대 대비 - 디지털투데이",
-      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTFA1cEdyamZrcHZjdUJSd2pSX2VXeDJNX294V1Q2XzhqNG9VRVdUVVZYdmlQekFsMGNuVmRCM3QwbUtJdVllaV9WRTFZeExBc1BfRTBnR3diSDFtVS1Md1FsVXdGLVY3SFJibjRxa1hGRWdEOGM?oc=5",
-      "source": "디지털투데이",
-      "source_url": "https://www.digitaltoday.co.kr",
-      "published": "2026-12-08T07:00:00+00:00"
+      "key": "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf",
+      "group": "counterpoint_global_humanoid_shipments",
+      "title": "카운터포인트 글로벌 휴머노이드 출하 통계 — 2026년 3분기 1.6만대 초과·누적 3.8만대 초과",
+      "link": "https://www.agibot.com/news/newsroom/agibot-retains-global-lead-in-humanoid-robot-shi-8ud31f",
+      "source": "AGIBOT 공식 후속 발표·카운터포인트리서치 공개자료",
+      "source_url": "https://www.agibot.com/news/newsroom/agibot-retains-global-lead-in-humanoid-robot-shi-8ud31f",
+      "published": "2026-12-07T00:00:00+09:00"
     }
   ],
   "message_corrections": {
