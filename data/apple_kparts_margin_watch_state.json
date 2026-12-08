@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-07T21:34:15+09:00",
+  "updated_at_kst": "2026-12-08T11:36:37+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -262,8 +262,8 @@
   ],
   "last_fx_bucket": "unknown",
   "last_fx": {
-    "latest_rate": 1319.85,
-    "latest_date": "2026-12-04",
+    "latest_rate": 1312.32,
+    "latest_date": "2026-12-07",
     "latest_source": "ECB/Frankfurter",
     "q2_avg": null,
     "q3_avg": null,
@@ -272,7 +272,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 9,
+  "last_scan_items": 7,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
