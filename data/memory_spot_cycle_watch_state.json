@@ -1855,11 +1855,17 @@
       "source": "Crypto Briefing",
       "published_kst": "2026-12-07T21:08:50+09:00",
       "first_seen_kst": "2026-12-08T00:17:43+09:00"
+    },
+    "bc2c75405e76b03cc45d6979": {
+      "title": "Micron CEO Says Memory Supply Will Stay Tighter Through 2028 - PrimeXBT",
+      "source": "PrimeXBT",
+      "published_kst": "2026-12-07T00:02:25+09:00",
+      "first_seen_kst": "2026-12-08T09:13:04+09:00"
     }
   },
-  "updated_at_kst": "2026-12-08T00:17:43+09:00",
-  "last_scan_count": 38,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-08T09:13:09+09:00",
+  "last_scan_count": 37,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1919,28 +1925,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-08T00:18:23+09:00",
+  "last_successful_delivery_kst": "2026-12-08T09:13:31+09:00",
   "telegram_message_ids": [
-    646
+    647,
+    648
   ],
-  "telegram_message_id": 646,
+  "telegram_message_id": 648,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      646
+      647,
+      648
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-08T00:18:23+09:00",
-    "alert_signature": "165ee59dfa72f1b36afd359872bb07013915f9208a09d7daf38c7a3429a8c3ce",
+    "confirmed_at_kst": "2026-12-08T09:13:31+09:00",
+    "alert_signature": "54530d5215a714c8b9f35edd1005caa058ec0aced07109770db00b985901d987",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      646
+      647,
+      648
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2895,5 +2904,42 @@
     "aggregate_nbm_floor_gross_margin_approx_pct": 80,
     "third_party_guarantee_reported": true,
     "scope": "management_statement_not_actual_market_measurement_or_companywide_margin"
+  },
+  "nomura_dram_lta_20261203": {
+    "event_id": "nomura-20261203-conventional-dram-asp-lta-v1",
+    "report_date": "2026-12-03",
+    "core_source_url": "https://www.yeouidonews.com/go/956175",
+    "source_grade": "attributed_body_not_original_nomura",
+    "annual_asp_yoy_forecast_pct": {
+      "2026": 317,
+      "2027": 35,
+      "2028": -4
+    },
+    "annual_numeric_source_url": null,
+    "annual_numeric_grade": "user_memo_independent_verification_pending",
+    "price_stabilization_forecast": "2027H2",
+    "price_ceiling_reached_confirmed": false,
+    "actual_price_ceiling": null,
+    "actual_price_floor": null,
+    "protected_shipment_share_pct": null,
+    "trendforce_context_url": "https://www.trendforce.com/presscenter/news/20261201-13333.html",
+    "trendforce_server_context_url": "https://www.trendforce.com/research/download/RP261202YC",
+    "trendforce_4q26_conventional_contract_qoq_pct": [
+      10,
+      15
+    ],
+    "trendforce_procurement_ceiling_share_approx_pct": 50,
+    "tracking_axes": [
+      "conventional_dram_asp",
+      "lta_ceiling",
+      "lta_floor",
+      "covered_shipment_share",
+      "minimum_purchase",
+      "cancellation_and_repricing",
+      "spot_contract_spread",
+      "inventory",
+      "bit_shipments"
+    ],
+    "scope": "analyst_forecast_not_observed_prices_or_disclosed_contract_terms"
   }
 }
