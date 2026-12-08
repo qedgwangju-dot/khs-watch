@@ -1042,5 +1042,32 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         self.assertNotEqual(_event_family(actual), "honam_water_reuse_plan_20261207")
 
 
+    def test_dec8_original_and_syndicated_overview_are_one_incident(self):
+        family = "honam_fab_lead_entry_agreement_202701"
+        articles = [
+            {"title":"호남반도체 실행 국면…기업 입주협약 등 핵심 절차 속도",
+             "published":"Sat, 05 Dec 2026 15:42:00 GMT","source":"연합뉴스 on MSN",
+             "url":"https://www.msn.com/ko-kr/money/기술/article/ar-AA2iVRdW"},
+            {"title":"[단독] K메모리 주도권 승부수 … 삼전닉스, 호남에 '팹 4기 +α' 짓나",
+             "published":"Tue, 08 Dec 2026 09:38:00 GMT","source":"매일경제",
+             "url":"https://www.mk.co.kr/news/business/12229140"},
+        ]
+        for item in articles:
+            self.assertEqual(_event_family(item), family)
+            self.assertEqual(_action_level(item), 1)
+        key = hashlib.sha256(("family|"+family).encode()).hexdigest()[:28]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            alert,state,pending = (root / name for name in ("alert.json","state.json","pending.json"))
+            alert.write_text(json.dumps({"new_items":articles,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            state.write_text(json.dumps({"seen_event_keys":[key],"event_action_levels":{key:1},"event_status_levels":{key:2}}),encoding="utf-8")
+            pending.write_text("{}",encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+        future = dict(articles[0], title="호남 반도체 입주협약 2027년 2월로 연기",published="Mon, 25 Jan 2027 00:00:00 GMT")
+        self.assertNotEqual(_event_family(future),family)
+
+
 if __name__ == "__main__":
     unittest.main()

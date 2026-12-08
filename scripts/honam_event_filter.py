@@ -543,6 +543,40 @@ def _local_event_family(item):
     return _registered_local_recovery_family(item) or _local_plan_signature(item)
 
 
+def _registered_entry_agreement_alias(item):
+    """Match only a reviewed article/incident, never a whole topic."""
+    pub = _local_publication_day(item)
+    heading = _norm(item.get("title") or item.get("headline"))
+    title = _local_title_identity(heading).removeprefix("단독").removesuffix("종합")
+    # A genuinely new execution or revised date must remain eligible.
+    if any(word in heading for word in ("체결 완료", "체결했다", "서명했다", "개최일 확정", "일정 확정", "취소", "무산", "철회", "착공했다")):
+        return ""
+    try:
+        entries = json.loads((ROOT / "data/honam_verified_event_intake.json").read_text(encoding="utf-8")).get("events", [])
+    except (OSError, ValueError, TypeError):
+        return ""
+    for entry in entries:
+        family = str(entry.get("event_family") or "")
+        if not family.startswith("honam_fab_lead_entry_agreement_"):
+            continue
+        try:
+            day = dt.date.fromisoformat(entry["event_date_kst"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not pub or abs((pub-day).days) > 3:
+            continue
+        urls = {_local_url_identity(url) for url in entry.get("covered_article_urls", [])}
+        urls.discard("")
+        url = str(item.get("url") or "")
+        parsed = urlparse(url)
+        msn_id = re.search(r"/ar-([A-Za-z0-9]+)$", parsed.path)
+        syndicated = (parsed.hostname or "").lower().endswith(".msn.com") and msn_id and msn_id.group(1) in entry.get("covered_syndication_ids", [])
+        aliases = {_local_title_identity(x).removeprefix("단독").removesuffix("종합") for x in entry.get("covered_title_aliases", [])}
+        if _local_url_identity(url) in urls or syndicated or (title and title in aliases):
+            return family
+    return ""
+
+
 def _entry_agreement_milestone(item):
     """An entry agreement is not a site visit, old roadmap, or investment order."""
     if item.get("intake_verified"):
@@ -553,7 +587,8 @@ def _entry_agreement_milestone(item):
     lead = title + " " + desc[:400]
     flat = re.sub(r"\s+", "", lead).casefold()
     joint = "이재용" in heading and "최태원" in heading and any(x in heading for x in ("광주행", "광주방문", "입주협약"))
-    if not (("입주협약" in flat or "입주협약식" in flat) or joint):
+    reviewed_alias = _registered_entry_agreement_alias(item)
+    if not (("입주협약" in flat or "입주협약식" in flat) or joint or reviewed_alias):
         return None
     if not any(x in flat for x in ("호남", "광주", "전남광주")):
         return None
@@ -615,6 +650,8 @@ def _entry_agreement_milestone(item):
         # official scheduling announcement can raise the preliminary state.
         level = 2 if item.get("source_status") == "공식자료" and any(x in heading for x in ("일정확정", "개최일확정", "개최확정")) else 1
         return key, level
+    if reviewed_alias:
+        return reviewed_alias, 1
     return None
 
 
