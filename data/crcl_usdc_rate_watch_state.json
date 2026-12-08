@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-08T09:56:14+09:00",
+  "updated_at_kst": "2026-12-08T09:59:53+09:00",
   "circle": {
     "date": "2026-12-03",
     "circulation_usd_b": 67.2,
@@ -83,6 +83,7 @@
   "crcl_last_alerted_close_date": "2026-12-07",
   "correction_pending": false,
   "errors": [
+    "usdxx: BlackRock USDXX fetch failed on all official URLs: https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-07 sec=[(datetime.date(2026, 12, 4), 3.94), (datetime.date(2026, 12, 4), 3.94)] seven=[(datetime.date(2026, 12, 4), 3.94)] | https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund-institutional-shares: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-07 sec=[(datetime.date(2026, 12, 4), 3.94), (datetime.date(2026, 12, 4), 3.94)] seven=[(datetime.date(2026, 12, 4), 3.94)]",
     "treasury: Treasury curve table could not be parsed"
   ]
 }
