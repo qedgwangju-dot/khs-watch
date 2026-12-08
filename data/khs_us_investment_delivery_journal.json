@@ -69,6 +69,55 @@
       "run_id": "48013602058",
       "started_at": "2026-12-08T07:50:12.658606+00:00",
       "confirmed_at": "2026-12-08T07:50:17.996695+00:00"
+    },
+    "4463aea6e6baf56c871fb2e3cab5b76cc3eff3452708d729752d3e14095f7a9f": {
+      "status": "in_flight",
+      "events": [
+        {
+          "key": "stateevt_5664621e7f5cdeb706ec",
+          "semantic_key": "eventstate_funding_followup_5664621e7f5cdeb706ec",
+          "family": "funding_followup",
+          "seen_at": "2026-12-08T20:41:50.031464+00:00",
+          "bucket": {
+            "facts": [
+              "followup_due_date_et_reported:2026-12-22",
+              "followup_funding:2026:investment:2:76:request_reported",
+              "followup_funding:2026:star:2:76:request_reported",
+              "followup_funding:2026:star:2:76:review_reported",
+              "followup_request_date_reported:2026-10-15"
+            ],
+            "slots": {
+              "funding_followup|followup_due_date_et_reported:2026-12-22": "followup_due_date_et_reported:2026-12-22",
+              "funding_followup|followup_funding:2026:investment:2:76:request_reported": "followup_funding:2026:investment:2:76:request_reported",
+              "funding_followup|followup_funding:2026:star:2:76:request_reported": "followup_funding:2026:star:2:76:request_reported",
+              "funding_followup|followup_funding:2026:star:2:76:review_reported": "followup_funding:2026:star:2:76:review_reported",
+              "funding_followup|followup_request_date_reported:2026-10-15": "followup_request_date_reported:2026-10-15"
+            },
+            "initialized_at": "2026-12-08T07:50:10.574554+00:00",
+            "updated_at": "2026-12-08T20:41:53.201521+00:00",
+            "last_title": "美 \"76억달러 추가 송금하라\"… G20 앞두고 대미투자 압박 - 매일경제",
+            "last_source": "매일경제",
+            "evidence": [
+              {
+                "source": "뉴스핌",
+                "title": "김성원 \"美, 대미투자 76억달러 추가 송금 요구…관련 자료 국회 검증받아야\" - 뉴스핌",
+                "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5xZ25RUDJZMFBIX28taGFMN0FaMnJVYWFGc0NRX2c4VElVQ3VZcGhBTkV0V3ZhUjBOd1VsTFZmOHZtWG1GM19mOUtvbTZzRGJac1BsT1ZKdG5ucDNK?oc=5",
+                "published": "2026-12-08T08:12:00+00:00"
+              },
+              {
+                "source": "매일경제",
+                "title": "美 \"76억달러 추가 송금하라\"… G20 앞두고 대미투자 압박 - 매일경제",
+                "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE9vR3NmVDB6aFZUbmFVX0FxcEU4ZUJvNXZuOVQxSW9QRGMtZDgtZDJOaDZwX3VfdHYwcHAyRlkzb05yOGxxY1ZpNEVONWVsUjd6UVpDdA?oc=5",
+                "published": "2026-12-08T08:41:50+00:00"
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": 2,
+      "message_ids": [],
+      "run_id": "48155734524",
+      "started_at": "2026-12-08T20:41:55.518759+00:00"
     }
   }
 }
