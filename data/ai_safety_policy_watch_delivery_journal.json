@@ -393,6 +393,22 @@
       "expected_chunks": 1,
       "id": "47827443527:1:japan_stats",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-08T02:29:07.261671+00:00",
+      "events": [
+        {
+          "category": "OpenShell 기본내장·지원 확대",
+          "entity": "NVIDIA OpenShell",
+          "key": "page:NVIDIA OpenShell 개요·지원:af77463033982188f72dd9dfe37bedc568c33dac5e6b64e72ac60eac0e01e347",
+          "title": "NVIDIA OpenShell 개요·지원 공식 페이지 변경 감지",
+          "url": "https://raw.githubusercontent.com/NVIDIA/OpenShell/main/README.md"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "47970879270:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
