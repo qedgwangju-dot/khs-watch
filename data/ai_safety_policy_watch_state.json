@@ -9,10 +9,6 @@
     "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
-      "Google News 실패: \"OCC\" \"Cybersecurity Supervision Work Program\" (updated / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: (\"bank\" OR \"financial institution\") (\"AI agents\" OR \"ag / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>",
-      "Google News 실패: \"Aidan Gomez\" \"AISLE\" (CNBC OR \"rogue agents\" OR cybers / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>",
-      "Google News 실패: (site:openai.com OR site:anthropic.com) (cryptography O / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>",
       "양자 암호분석 12월 공식문서 qsec_us:nsa_nss_advisory_20261202 조회 실패: HTTPError: HTTP Error 403: Forbidden",
       "양자 암호분석 NSA 공식 기술권고 PDF 조회 실패: HTTPError: HTTP Error 403: Forbidden",
       "양자 암호분석 12월 공식문서 qsec_au:asd_assessment_20261202 조회 실패: TimeoutError: The read operation timed out",
@@ -20,13 +16,13 @@
       "양자 암호분석 후속 전환 qsec_migration_solana:asset_consensus_targets_20261203 조회 제한: HTTPError: HTTP Error 429: Too Many Requests; HTTPError: HTTP Error 429: Too Many Requests",
       "양자 암호분석 후속 전환 qsec_migration_carrier:hardware_replacement_interview_20261204 조회 제한: ValueError: document identity/content missing"
     ],
-    "google_news_queries_failed": 4,
-    "google_news_queries_requested": 166,
-    "google_news_queries_succeeded": 162,
-    "google_news_rate_limit_429": 1,
-    "material_items": 37,
-    "new_articles": 0,
-    "new_events": 0,
+    "google_news_queries_failed": 0,
+    "google_news_queries_requested": 170,
+    "google_news_queries_succeeded": 170,
+    "google_news_rate_limit_429": 0,
+    "material_items": 38,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -69,6 +65,7 @@
       "qsec_migration_kisa:private_guide_and_pilot_briefing_20261207": "previous_delivery_record",
       "qsec_migration_kisa:results_event_notice_20261201": "previous_delivery_record",
       "qsec_migration_letsencrypt:mtc_target_20261203": "previous_delivery_record",
+      "qsec_migration_lgcns:pqc_solution_preparation_20261203": "independent_body_retrieved_issuer_unconfirmed",
       "qsec_migration_mozilla:tls_52pct_20261203": "previous_delivery_record",
       "qsec_migration_nist:deprecation_announced_20261203": "previous_delivery_record",
       "qsec_migration_okta:taskforce_accelerated_20261203": "previous_delivery_record",
@@ -85,7 +82,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 822,
+    "raw_items": 829,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -290,11 +287,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-08T03:54:59.489374+00:00",
+    "updated_at": "2026-12-08T04:04:39.245608+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-08T12:54:59+09:00",
+    "as_of_kst": "2026-12-08T13:04:39+09:00",
     "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -360,11 +357,11 @@
     "as_of_kst": "2026-12-08",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -373,14 +370,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "조회 제한·발표 여부 미확인",
+    "pilot_program_result": "예정·확인 전",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -388,7 +385,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -396,7 +393,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -404,7 +401,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -412,12 +409,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     }
   },
@@ -1325,6 +1322,15 @@
       "title": "Anthropic releases four lattice cryptography research papers (November 30)",
       "url": "https://github.com/anthropics/formal-math/tree/main/lattices/papers"
     },
+    "c51a639978feed3c3832b58b": {
+      "category": "양자보안 전환·정책·조달·상용화",
+      "entity": "LG CNS",
+      "first_seen_at": "2026-12-08T04:04:39.245608+00:00",
+      "published_at": "2026-12-04T00:00:00+00:00",
+      "source": "이데일리(뉴스펍 재게시)",
+      "title": "LG CNS 양자내성암호 솔루션 사업 준비 경영진 발언",
+      "url": "https://www.newspub.kr/content?aid=6863d4e8ce080a6be2a8b0e9&category=9&dark=0&mid=6863d50be0fc5b5c40aaee65&nid=6b1212e8d2d4c30221aa591c"
+    },
     "c738942e850ddc928734cbbc": {
       "category": "과기정통부 금융권 해킹 24시간 비상대응·위협공유",
       "entity": "과학기술정보통신부·한국인터넷진흥원",
@@ -2112,6 +2118,12 @@
       "source_url": "https://letsencrypt.org/2026/12/03/crypto-algorithms",
       "status": "issuer_official"
     },
+    "qsec_migration_lgcns:pqc_solution_preparation_20261203": {
+      "first_seen_at": "2026-12-08T04:04:39.245608+00:00",
+      "source": "이데일리(뉴스펍 재게시)",
+      "source_url": "https://www.newspub.kr/content?aid=6863d4e8ce080a6be2a8b0e9&category=9&dark=0&mid=6863d50be0fc5b5c40aaee65&nid=6b1212e8d2d4c30221aa591c",
+      "status": "trusted_report_not_issuer_or_legislative_confirmation"
+    },
     "qsec_migration_mozilla:tls_52pct_20261203": {
       "first_seen_at": "2026-12-05T10:09:29.165602+00:00",
       "source": "Mozilla",
@@ -2209,11 +2221,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-08T12:54:59+09:00",
+  "updated_at_kst": "2026-12-08T13:04:39+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-08T03:57:47.799698+00:00",
+    "last_success_at": "2026-12-08T04:06:26.246116+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
