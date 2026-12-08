@@ -99,7 +99,7 @@ RISK_TERMS = (
 
 REPUTABLE = (
     "reuters", "associated press", "ap news", "bloomberg", "financial times", "wall street journal",
-    "the guardian", "ars technica", "whyy", "new jersey monitor", "inquirer", "utility dive",
+    "the guardian", "ars technica", "whyy", "new jersey monitor", "inquirer", "6abc", "utility dive",
     "data center dynamics", "datacenterdynamics", "the register", "s&p global", "cnbc",
 )
 OFFICIAL_HINTS = (
@@ -236,7 +236,8 @@ def similarity(a: str, b: str) -> float:
 
 def source_class(source: str) -> str:
     low = source.lower()
-    if any(x in low for x in OFFICIAL_HINTS):
+    # Short substrings such as dep must never classify Claim Depot as a regulator.
+    if low.strip() in {"dep", "epa", "ferc", "tceq"} or re.match(r"^(?:city|county|state) of ", low) or any(x in low for x in ("department of environmental protection", "public utility commission", "public service commission", "planning board", "office of the governor")):
         return "공식"
     if any(x in low for x in REPUTABLE):
         return "신뢰보도"
@@ -295,6 +296,9 @@ VINELAND_LEGACY = frozenset({
     "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
     "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
     "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
+    # Reconciled with actual delivery #1269, 2026-12-08 11:28:31 UTC.
+    "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103",
+    "dbdf27c1302abdb736c6fb8e18af428a60ffd9209a459bd19695440420f3df9e",
 })
 VINELAND_HEADLINES = (
     "Vineland residents sue Microsoft over data center noise, reduced property values",
@@ -327,10 +331,130 @@ def publisher_id(source):
         return "associatedpress"
     return key
 
+# A court filing is identified by docket and procedural stage, not by headlines.
+VERIFIED_CASE_TITLES = (
+    "AI data center class action alleges noise, pollution affect New Jersey residents",
+    "Vineland, New Jersey residents sue DataOne, Nebius and Microsoft over data center noise",
+    "Vineland residents sue DataOne, Nebius and Microsoft over data center noise",
+    "Vineland Residents Sue Microsoft, Nebius and DataOne Over Data Center Noise and Pollution",
+    "Data Center Lawsuit Alleges New Jersey DataOne Facility Harms Nearby Residents with Constant Industrial Noise",
+    "Weitz & Luxenberg Sues Microsoft and Others Over Data Center Noise in Vineland, NJ",
+)
+VERIFIED_CASE_URLS = {
+    "claimdepot.com/cases/vineland-class-action-alleges-ai-data-center-with-62-unpermitted-generators-creates-inescapable-noise",
+    "6abc.com/post/vineland-new-jersey-residents-sue-dataone-nebius-microsoft-data-center-noise/20118849",
+    "news.ssbcrack.com/vineland-residents-sue-microsoft-nebius-and-dataone-over-data-center-noise-and-pollution",
+    "classaction.org/news/data-center-lawsuit-alleges-new-jersey-dataone-facility-harms-nearby-residents-with-constant-industrial-noise",
+    "weitzlux.com/firm-news/vineland-nj-data-center-noise-lawsuit",
+}
+CASE_RE = re.compile(r"\b(\d{1,2})\s*:\s*(20\d{2}|\d{2})\s*-?\s*cv\s*-?\s*(\d{3,7})\b", re.I)
+KNOWN_DOCKET = "1:26-cv-15404"
+
+def docket_ids(text):
+    return {f"{int(d)}:{y[-2:]}-cv-{int(n)}" for d, y, n in CASE_RE.findall(text or "")}
+
+def material_legal_update(title):
+    t = headline_id(title)
+    return bool(re.search(
+        r"\b(?:judge|court)\b.{0,90}\b(?:orders?|ordered|rules?|ruled|grants?|granted|denies|denied|dismisses|dismissed|certifies|certified)\b"
+        r"|\b(?:settles?|settled|settlement reached|settlement approved|appeal filed|appeals ruling|files appeal|filed an appeal|class certified|motion filed|files motion|amended complaint filed|files amended complaint|moves to dismiss|motion to dismiss filed|sets hearing|hearing scheduled|files response|filed a response|injunction granted|injunction denied|judgment entered|counterclaim filed|suit dismissed)\b", t))
+
+def filing_alias(title):
+    return headline_id(title) in {headline_id(x) for x in VINELAND_HEADLINES + VERIFIED_CASE_TITLES}
+
+def url_id(url):
+    p = urllib.parse.urlsplit(url or "")
+    return (p.hostname or "").lower().removeprefix("www.") + p.path.rstrip("/")
+
+def event_case_decision(event, originals=()):
+    titles = list(event.get("titles", [])) + [event.get("title", "")]
+    lead = event.get("title", "")
+    keys = {event.get("event_key"), event.get("fp"), *event.get("legacy_keys", [])}
+    if VINELAND_CASE in keys or keys.intersection(VINELAND_LEGACY):
+        return "same"
+    # Explicit future procedural action always takes precedence over a recap.
+    if material_legal_update(lead):
+        return "update"
+    article_ids = set().union(*(docket_ids(x.get("body", "")) for x in originals))
+    title_ids = docket_ids(" ".join(titles))
+    ids = article_ids | title_ids
+    if len(ids) > 1:
+        return "hold"  # an article may refer to a different, earlier lawsuit
+    if ids and KNOWN_DOCKET not in ids:
+        return "other"
+    if filing_alias(lead) or url_id(event.get("url")) in VERIFIED_CASE_URLS:
+        return "same"
+    filing_context = bool(re.search(r"\b(?:sue[sd]?|lawsuits?|class action|complaint|litigation)\b", headline_id(" ".join(titles))))
+    if article_ids == {KNOWN_DOCKET} and filing_context:
+        for a in originals:
+            body = headline_id(a.get("body", ""))
+            if KNOWN_DOCKET in docket_ids(a.get("body", "")) and ("vineland" in body or ("new jersey" in body and "dataone" in body)):
+                return "same"
+    # Match an original article with the actual filed date and all defendants,
+    # rather than infer a new case from changing publisher/headline metadata.
+    for a in originals:
+        if url_id(a.get("url")) in VERIFIED_CASE_URLS:
+            return "same"
+        body = headline_id(a.get("body", ""))
+        if (filing_context and "vineland" in body and all(x in body for x in ("dataone", "nebius", "microsoft"))
+            and re.search(r"\b(?:filed|filing)\b.{0,100}\b(?:december|dec) 2 2026\b", body)
+            and re.search(r"\b(?:hernandez|ayrer|freeman)\b", body)):
+            return "same"
+    blob = headline_id(" ".join(titles) + " " + " ".join(a.get("body", "") for a in originals))
+    legal = re.search(r"\b(?:sue[sd]?|lawsuits?|class action|complaint|litigation)\b", blob)
+    place = re.search(r"\b(?:vineland|cumberland county|new jersey)\b", blob)
+    harm = re.search(r"\b(?:noise|pollution|nuisance|vibrations?|generators?)\b", blob)
+    parties = sum(bool(re.search(r"\b" + x + r"\b", blob)) for x in ("dataone", "nebius", "microsoft"))
+    if legal and harm and (place or parties >= 2) and (filing_context or not stage_signature(lead)):
+        return "hold"  # never turn an unidentified potentially related filing into a new event
+    return "other"
+
+def canonical_case_record(event):
+    record = vineland_filing()
+    record["legacy_keys"] = sorted(set(record["legacy_keys"]) | {x for x in [event.get("event_key"), event.get("fp"), *event.get("legacy_keys", [])] if x})
+    record["observed_headlines"] = list(dict.fromkeys(event.get("observed_headlines", []) + event.get("titles", []) + [event.get("title", "")]))
+    return record
+
+def body_shingles(body):
+    words = headline_id(body).split()[:1200]
+    return {tuple(words[i:i+5]) for i in range(max(0, len(words)-4))}
+
+def independent_originals(originals):
+    selected = []
+    for a in originals:
+        host = url_id(a.get("url", "")).split("/", 1)[0]
+        shingles = body_shingles(a.get("body", ""))
+        if not host or len(shingles) < 25:
+            continue
+        duplicate = False
+        for b in selected:
+            bh = url_id(b.get("url", "")).split("/", 1)[0]
+            bs = body_shingles(b.get("body", ""))
+            overlap = len(shingles & bs) / max(1, min(len(shingles), len(bs)))
+            if host == bh or overlap >= 0.60 or (a.get("origin") and a["origin"] == b.get("origin")):
+                duplicate = True
+                break
+        if not duplicate:
+            selected.append(a)
+    return selected
+
+def candidate_verdict(event, originals):
+    decision = event_case_decision(event, originals)
+    if decision == "same":
+        return "same", []
+    independent = independent_originals(originals)
+    if decision == "hold" or len(independent) < 2:
+        return "hold", independent
+    # A separate lawsuit needs positive evidence; a different title isn't enough.
+    if decision == "update" and not all(material_legal_update(x.get("title", "")) for x in independent[:2]):
+        return "hold", independent
+    ids = [docket_ids(x.get("body", "")) for x in independent[:2]]
+    if ids[0] and ids[1] and not ids[0].intersection(ids[1]):
+        return "hold", independent
+    return "new", independent
+
 def filing_headline(title):
-    # Exact, verified filing aliases only. A future ruling, injunction,
-    # appeal, settlement or different suit remains independently discoverable.
-    return headline_id(title) in {headline_id(t) for t in VINELAND_HEADLINES}
+    return filing_alias(title)
 
 def stage_signature(title):
     t = headline_id(title)
@@ -396,7 +520,11 @@ def same_incident(a, b):
         return ka == kb
     if ka and kb and ka == kb:
         return True
-    return bool(event_titles(a) & event_titles(b))
+    if material_legal_update(a.get("title", "")) != material_legal_update(b.get("title", "")):
+        return False
+    urls_a = {url_id(x.get("url")) for x in a.get("original_sources", []) if x.get("url")}
+    urls_b = {url_id(x.get("url")) for x in b.get("original_sources", []) if x.get("url")}
+    return bool(event_titles(a) & event_titles(b) or urls_a & urls_b)
 
 def vineland_filing():
     return {
@@ -405,11 +533,11 @@ def vineland_filing():
         "confirmed_companies": ["Microsoft", "Nebius"],
         "company": "Microsoft·Nebius",
         "title": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
-        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
+        "url": "https://newjerseymonitor.com/wp-content/uploads/2026/12/Vineland-data-center-lawsuit.pdf",
         "published": "2026-12-02T00:00:00+00:00",
         "date_basis": "소장 접수일(미국 현지 날짜)",
         "sources": ["뉴저지 연방법원 소장", "WHYY", "The Philadelphia Inquirer", "New Jersey Monitor"],
-        "titles": list(VINELAND_HEADLINES),
+        "titles": list(VINELAND_HEADLINES + VERIFIED_CASE_TITLES),
         "legacy_keys": sorted(VINELAND_LEGACY),
         "driver": "환경",
     }
@@ -417,6 +545,11 @@ def vineland_filing():
 def combine_history(previous, incoming):
     # Preserve the first established identity and date. Do not refresh the
     # 30-day window when an old story is syndicated or re-indexed.
+    if incoming.get("event_key") == VINELAND_CASE:
+        combined = canonical_case_record(incoming)
+        for name in ("legacy_keys", "observed_headlines"):
+            combined[name] = list(dict.fromkeys(previous.get(name, []) + combined.get(name, [])))
+        return combined
     if incoming.get("event_key") in FIXED_INCIDENTS:
         return dict(incoming)
     merged = dict(previous)
@@ -453,8 +586,8 @@ def restore_history(old, current):
         key = event.get("event_key")
         if not key:
             continue
-        if key in VINELAND_LEGACY or filing_headline(event.get("title", "")):
-            event = vineland_filing()
+        if event_case_decision(event) == "same":
+            event = canonical_case_record(event)
             key = VINELAND_CASE
         match = next((k for k, v in history.items() if same_incident(v, event)), key)
         entry = dict(event)
@@ -532,6 +665,7 @@ def cluster_company(company: str, rows: list[dict]) -> list[dict]:
             "confirmed_companies": direct_title_companies(titles),
             "sources": list(independent.values())[:5],
             "titles": titles[:8],
+            "article_rows": [{"title": clean_title(x["title"], x["source"]), "source": x["source"], "link": x["link"], "published": x["published"]} for x in cluster[:12]],
         })
     return out
 
@@ -547,7 +681,7 @@ def canonical_event_key(event: dict) -> str:
         ("generator" in blob)
         and any(k in blob for k in ("fine", "fined", "penalty", "unpermitted", "without permit"))
     )
-    if any(filing_headline(t) for t in event.get("titles", []) + [event.get("title", "")]):
+    if event_case_decision(event) == "same":
         return VINELAND_CASE
     # Do not absorb a new lawsuit or a later enforcement action into September.
     historical_amount = bool(re.search(r"\$\s*1\.(?:07|1)\s*(?:million|m)\b|\$\s*1\s*million\b", blob))
@@ -575,6 +709,7 @@ def merge_cross_company(events: list[dict]) -> list[dict]:
     for key, group in grouped.items():
         companies = sorted({x["company"] for x in group})
         confirmed = sorted({c for x in group for c in x.get("confirmed_companies", [])})
+        companies = sorted(set(companies) | set(confirmed))
         sources, titles = [], []
         for x in group:
             sources.extend(x.get("sources", []))
@@ -615,8 +750,163 @@ def merge_cross_company(events: list[dict]) -> list[dict]:
             "published": published,
             "sources": sources[:8],
             "titles": titles[:12],
+            "article_rows": list({x["link"]: x for g in group for x in g.get("article_rows", [])}.values())[:16],
         })
     return sorted(merged, key=lambda x: x["published"], reverse=True)
+
+
+
+# Original article verification is bounded per run. Never write article bodies to
+# the public state file; only provenance, dates, identifiers and pending URLs.
+MAX_ORIGINAL_READS = 8
+
+def article_date(value):
+    try:
+        stamp = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return (stamp if stamp.tzinfo else stamp.replace(tzinfo=dt.timezone.utc)).astimezone(dt.timezone.utc)
+    except (ValueError, TypeError):
+        return parse_date(str(value or ""))
+
+def original_url_allowed(url):
+    try:
+        p = urllib.parse.urlsplit(url)
+        host = (p.hostname or "").lower()
+        if p.scheme not in {"https", "http"} or p.username or p.password or p.port not in {None, 80, 443}:
+            return False
+        if "." not in host or host.endswith((".local", ".internal", ".localhost")):
+            return False
+        import ipaddress
+        try:
+            return ipaddress.ip_address(host).is_global
+        except ValueError:
+            return not re.fullmatch(r"[\d.]+", host)
+    except (ValueError, TypeError):
+        return False
+
+def read_original(row):
+    # Existing decoder is optional. An unresolved aggregator link is not proof.
+    try:
+        url = resolve(row["link"])
+        for _ in range(3):
+            if not original_url_allowed(url) or "news.google.com" in url_id(url):
+                return None
+            r = requests.get(url, headers=HEADERS, timeout=(4, 7), allow_redirects=False)
+            if r.is_redirect:
+                url = urllib.parse.urljoin(url, r.headers.get("Location", ""))
+                continue
+            r.raise_for_status()
+            break
+        else:
+            return None
+        if r.is_redirect or "html" not in r.headers.get("Content-Type", "").lower():
+            return None
+        soup = BeautifulSoup(r.content[:2500000], "html.parser")
+        node = soup.select_one("meta[property='og:title']")
+        title = norm(node.get("content")) if node else norm(soup.h1.get_text(" ", strip=True)) if soup.h1 else ""
+        if not title or (headline_id(title) != headline_id(row["title"]) and similarity(title, row["title"]) < 0.35):
+            return None
+        for tag in soup.select("script, style, nav, footer, aside"):
+            tag.decompose()
+        body_node = soup.find("article") or soup.find("main")
+        if not body_node:
+            return None
+        body = norm(" ".join(p.get_text(" ", strip=True) for p in body_node.find_all("p")))[:22000]
+        if len(body_shingles(body)) < 25:
+            return None
+        date_node = soup.select_one("meta[property='article:published_time'], meta[itemprop='datePublished'], meta[name='pubdate'], time[itemprop='datePublished'][datetime]")
+        published = article_date(date_node.get("content") or date_node.get("datetime")) if date_node else None
+        wire = re.search(r"\b(?:by|reporting by|source:|copyright)\s+(?:the\s+)?(reuters|associated press)\b", title + " " + body[:2000], re.I)
+        return {"url": url, "title": title, "body": body, "source": row["source"],
+                "published": published.isoformat() if published else "", "origin": wire.group(1).lower() if wire else ""}
+    except Exception:
+        return None
+
+def merge_candidate_rows(previous, current):
+    result = dict(current)
+    result["article_rows"] = list({r["link"]: r for r in previous.get("article_rows", []) + current.get("article_rows", []) if r.get("link")}.values())[:24]
+    result["titles"] = list(dict.fromkeys(previous.get("titles", []) + current.get("titles", [])))[:24]
+    result["legacy_keys"] = list(dict.fromkeys(previous.get("legacy_keys", []) + current.get("legacy_keys", []) + [previous.get("event_key"), current.get("event_key")]))
+    result["legacy_keys"] = [x for x in result["legacy_keys"] if x]
+    result["first_observed_utc"] = previous.get("first_observed_utc") or current.get("first_observed_utc")
+    result["last_verification_attempt"] = previous.get("last_verification_attempt", "")
+    return result
+
+def verify_candidates(old, incoming, history, seen, now, reader=None):
+    reader = reader or read_original
+    pending = dict(old.get("verification_pending_events") or {})
+    approved = []
+    for event in incoming:
+        key = event["event_key"]
+        if key in FIXED_INCIDENTS or event_case_decision(event) == "same":
+            approved.append(canonical_case_record(event) if event_case_decision(event) == "same" else event)
+            continue
+        if any(same_incident(v, event) for v in history.values()) or key in seen:
+            # Existing incident evidence is preserved; new RSS metadata cannot
+            # change its verified date, responsibility or risk classification.
+            continue
+        match = next((k for k, v in pending.items() if same_incident(v, event)), key)
+        event = {**event, "first_observed_utc": now.isoformat(timespec="seconds")}
+        pending[match] = merge_candidate_rows(pending.get(match, {}), event)
+    budget = MAX_ORIGINAL_READS
+    attempted = 0
+    for key, event in sorted(list(pending.items()), key=lambda x: (x[1].get("last_verification_attempt", ""), x[1].get("first_observed_utc", ""), x[0])):
+        if event_case_decision(event) == "same":
+            approved.append(canonical_case_record(event))
+            pending.pop(key)
+            continue
+        if any(same_incident(v, event) for v in history.values()) or key in seen:
+            pending.pop(key)
+            continue
+        if budget < 2:
+            break
+        originals = []
+        rows = event.get("article_rows", [])
+        # Rotate sources across attempts so an inaccessible first URL cannot starve others.
+        offset = int(event.get("verification_offset", 0)) % max(1, len(rows))
+        rows = rows[offset:] + rows[:offset]
+        used = 0
+        for row in rows[:min(4, budget)]:
+            used += 1
+            a = reader(row)
+            if a:
+                originals.append(a)
+            if candidate_verdict(event, originals)[0] == "same":
+                break
+        budget -= used
+        attempted += used
+        event["last_verification_attempt"] = now.isoformat(timespec="seconds")
+        event["verification_offset"] = offset + used
+        verdict, independent = candidate_verdict(event, originals)
+        if verdict == "same":
+            approved.append(canonical_case_record(event))
+            pending.pop(key)
+            continue
+        dates = [article_date(a.get("published")) for a in independent]
+        if verdict != "new" or len(dates) < 2 or any(d is None for d in dates) or any(d > now + dt.timedelta(days=1) for d in dates):
+            event["verification_status"] = "identity_or_original_evidence_pending"
+            event["verified_original_count"] = len(independent)
+            continue
+        original_date = min(dates)
+        event = {**event, "published": original_date.isoformat(),
+                 "url": independent[0]["url"],
+                 "sources": list(dict.fromkeys(a["source"] for a in independent)),
+                 "original_sources": [{"url": a["url"], "title": a["title"], "published": a["published"]} for a in independent],
+                 "date_basis": "원문 게시일(사건일 별도 확인 필요)",
+                 "verification_status": "originals_checked"}
+        # If two originals explicitly identify the same New Jersey federal
+        # docket, use that case ID for filings, not the publisher's headline.
+        ids = [docket_ids(a["body"]) for a in independent[:2]]
+        if (ids[0] and ids[0] == ids[1] and len(ids[0]) == 1 and
+            all("new jersey" in headline_id(a["body"]) and "district court" in headline_id(a["body"]) for a in independent[:2]) and
+            not material_legal_update(event["title"]) and stage_signature(event["title"]) == "filing"):
+            event["legacy_keys"] = list(dict.fromkeys(event.get("legacy_keys", []) + [event["event_key"]]))
+            event["event_key"] = "us-njd-" + next(iter(ids[0])) + "-filed"
+        observed = article_date(event.get("first_observed_utc"))
+        if observed and original_date >= observed - dt.timedelta(days=MAX_ALERT_AGE_DAYS):
+            event.setdefault("queued_at_utc", event["first_observed_utc"])
+        approved.append(event)
+        pending.pop(key)
+    return approved, pending, attempted
 
 
 def authoritative_seed_events() -> list[dict]:
@@ -823,7 +1113,7 @@ def render(events: list[dict], fx: float | None, fx_source: str, signal: dict) -
         lines.append(f"• {html.escape(event['title'])}")
         if facts:
             lines.append("• " + " · ".join(html.escape(x) for x in facts))
-        source_label = "교차검증" if event.get("event_key") in FIXED_INCIDENTS else "서로 다른 RSS 출처 후보(원문 독립성 별도 확인)"
+        source_label = "교차검증" if event.get("event_key") in FIXED_INCIDENTS else "서로 다른 원문 대조(재배포 중복 검사)" if event.get("verification_status") == "originals_checked" else "기존 확인 출처"
         lines.append(f"• {source_label}: {len(event['sources'])}개 · " + ", ".join(html.escape(x) for x in event["sources"][:4]))
         if event.get("date_basis"):
             lines.append(f"• 기준일: {html.escape(event['published'][:10])} · {html.escape(event['date_basis'])}")
@@ -881,6 +1171,32 @@ def _risk_regression():
     first = select_new(many, set(), now)
     assert len(first) == 8
     assert len(select_new(many, {x["event_key"] for x in first}, now)) == 2
+
+    # Reproduce the real 2026-12-08 #1269 erroneous registry plus unseen paraphrase.
+    replay = {"event_key": "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103",
+              "title": VERIFIED_CASE_TITLES[0], "titles": list(VERIFIED_CASE_TITLES[:4]),
+              "legacy_keys": ["dbdf27c1302abdb736c6fb8e18af428a60ffd9209a459bd19695440420f3df9e"],
+              "companies": ["Nebius"], "published": "2026-12-04T22:43:39+00:00"}
+    old2 = {"initialized": True, "seen_events": [VINELAND_CASE, replay["event_key"]],
+            "event_registry": {VINELAND_CASE: case, replay["event_key"]: replay}}
+    h, seen2 = restore_history(old2, [case])
+    assert len(h) == 1 and VINELAND_CASE in seen2 and replay["event_key"] in seen2
+    assert replay["event_key"] in h[VINELAND_CASE]["legacy_keys"] and not select_new(h, seen2, now)
+    ambiguous = {"event_key": "unseen-paraphrase", "title": "New Jersey homeowners bring class action over data center pollution and noise",
+                 "titles": [], "article_rows": [row("New Jersey homeowners bring class action over data center pollution and noise", "WHYY")]}
+    assert candidate_verdict(ambiguous, [])[0] == "hold"
+    assert candidate_verdict(ambiguous, [{"body": "Vineland case 1:2026-cv-15404"}])[0] == "same"
+    assert event_case_decision({"title": "California residents sue a different data center"}, [{"body": "California case 1:26-cv-15404"}]) != "same"
+    assert event_case_decision({"title": "Judge sets hearing in Vineland data center noise lawsuit"}, [{"body": "Vineland case 1:26-cv-15404"}]) == "update"
+    assert source_class("Claim Depot") != "공식"
+    approved, held, _ = verify_candidates({}, [ambiguous], h, seen2, now, reader=lambda _: None)
+    assert not approved and len(held) == 1
+    approved, held, _ = verify_candidates({"verification_pending_events": held}, [], h, seen2, now,
+                                         reader=lambda _: {"body": "Vineland case 1:26-cv-15404"})
+    assert len(approved) == 1 and approved[0]["event_key"] == VINELAND_CASE and not held
+    assert not select_new(restore_history(old2, approved)[0], seen2, now)
+    print("hyperscaler_docket_original_gate_regression=passed")
+
     print("hyperscaler_company_risk_regression=passed")
 
 
@@ -921,11 +1237,11 @@ def main() -> int:
         events.extend(cluster_company(company, list(unique.values())))
 
     events = merge_cross_company(events)
-    by_key = {x["event_key"]: x for x in events}
-    for seed in authoritative_seed_events() + [vineland_filing()]:
-        by_key[seed["event_key"]] = seed
-    history, seen = restore_history(old, list(by_key.values()))
     now = dt.datetime.now(dt.timezone.utc)
+    seeds = authoritative_seed_events() + [vineland_filing()]
+    prior, prior_seen = restore_history(old, seeds)
+    approved, verification_pending, original_attempts = verify_candidates(old, events, prior, prior_seen, now)
+    history, seen = restore_history(old, seeds + approved)
     events = sorted(history.values(), key=lambda x: x["published"], reverse=True)
     signal = signal_assessment(events)
     baseline = not old.get("initialized")
@@ -945,13 +1261,15 @@ def main() -> int:
         for company in event.get("companies", []):
             active_issues_by_company[company].append(active_issue_payload(event, company))
 
-    scan_status = ("source_error" if not successful_queries else "partial_source_error") if errors else ("new_change" if new_events else "no_meaningful_change")
+    scan_status = ("source_error" if not successful_queries else "partial_source_error") if errors else ("new_change" if new_events else "verification_pending" if verification_pending else "no_meaningful_change")
     pending = {
         **old,
         "initialized": True,
         "format_version": FORMAT_VERSION,
         "seen_events": all_seen,
         "event_registry": history,
+        "verification_pending_events": verification_pending,
+        "original_read_attempts": original_attempts,
         "last_check_status": scan_status,
         "successful_queries": successful_queries,
         "failed_queries": len(errors),
@@ -975,10 +1293,11 @@ def main() -> int:
         f"- 알림: **{'예' if new_events else '아니오'}**\n"
         f"- 산업 확산 판정: **{signal.get('label','개별 노이즈')}** · {signal.get('driver','기타')} · 독립 사건 {signal.get('driver_event_count',0)}건\n"
         f"- 조회 상태: **{scan_status}**\n"
-        f"- 검색 성공: **{successful_queries}건** / 오류: **{len(errors)}건**\n",
+        f"- 검색 성공: **{successful_queries}건** / 오류: **{len(errors)}건**\n"
+        f"- 원문·사건 식별 검증 대기: **{len(verification_pending)}건** / 원문 조회 시도 **{original_attempts}건**\n",
         encoding="utf-8",
     )
-    print(f"hyperscaler_company_risk events={len(events)} new={len(new_events)} baseline={baseline} errors={len(errors)} scan={scan_status} successful_queries={successful_queries}")
+    print(f"hyperscaler_company_risk events={len(events)} new={len(new_events)} baseline={baseline} errors={len(errors)} scan={scan_status} successful_queries={successful_queries} verification_pending={len(verification_pending)} original_attempts={original_attempts}")
     return 0
 
 if __name__ == "__main__":
