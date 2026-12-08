@@ -37,7 +37,7 @@
       }
     },
     "9f90488c8c7d031c4a544f9f0125f8f8": {
-      "status": "attempting",
+      "status": "confirmed",
       "keys": [
         "b2e925c489c0f9ef5bde9d59",
         "25bf8585ffbd8d007243a9f9"
@@ -46,7 +46,12 @@
       "created_at_kst": "2026-12-08T09:13:16+09:00",
       "attempt_owner": "47951663334:1",
       "attempted_at_kst": "2026-12-08T09:13:33+09:00",
-      "retry_not_before_kst": null
+      "retry_not_before_kst": null,
+      "receipt": {
+        "message_id": 649,
+        "run_id": "47951663334",
+        "confirmed_at_kst": "2026-12-08T09:13:35+09:00"
+      }
     }
   },
   "last_collection_outcome": "passed",
@@ -4464,8 +4469,13 @@
       "event_signature": "skt|npu|general",
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T09:13:16+09:00",
-      "pending_alert": true,
-      "delivery_status": "attempting"
+      "delivery_status": "confirmed",
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 649,
+        "run_id": "47951663334",
+        "confirmed_at_kst": "2026-12-08T09:13:35+09:00"
+      }
     },
     "25bf8585ffbd8d007243a9f9": {
       "title": "SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 - 지디넷코리아",
@@ -4477,8 +4487,13 @@
       "event_signature": "skt|general|datacenter",
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T09:13:16+09:00",
-      "pending_alert": true,
-      "delivery_status": "attempting"
+      "delivery_status": "confirmed",
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 649,
+        "run_id": "47951663334",
+        "confirmed_at_kst": "2026-12-08T09:13:35+09:00"
+      }
     }
   }
 }
