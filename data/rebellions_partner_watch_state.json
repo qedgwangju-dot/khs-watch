@@ -37,13 +37,16 @@
       }
     },
     "9f90488c8c7d031c4a544f9f0125f8f8": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "b2e925c489c0f9ef5bde9d59",
         "25bf8585ffbd8d007243a9f9"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 09:13 KST\n신규 핵심 변화: 2건\n\n1. [도입·상용화] SKT, 인프라·서비스에 리벨리온 최신 NPU 서버 도입…소버린 AI 강화 - 전자신문\n- 출처: 전자신문\n- 공개시각: 2026-12-08T09:07+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiTkFVX3lxTFBlOUNSa0pPNmxBMFpMZmFub182UUt1MXg2cmlOdzE1UGRubEhIUWJFM0RNTkQ0UWF5bFpVLV9WS0R1elZkbXcyZHh4SmpFUQ?oc=5\">기사 보기(구글뉴스 경유)</a>\n\n2. [도입·상용화] SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 - 지디넷코리아\n- 출처: 지디넷코리아\n- 공개시각: 2026-12-08T09:06+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiVkFVX3lxTFA2Wl92bXFwZDd2UWpBOTZocmZfMTNuN09vaFlRTXg1d1hWcUNJdXB1R3phQ3RIdHdRMm5aeGhydUk0bWRoeHY4UUxPVVN3UWI0OEFYMkVn?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-08T09:13:16+09:00"
+      "created_at_kst": "2026-12-08T09:13:16+09:00",
+      "attempt_owner": "47951663334:1",
+      "attempted_at_kst": "2026-12-08T09:13:33+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4462,7 +4465,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T09:13:16+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     },
     "25bf8585ffbd8d007243a9f9": {
       "title": "SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 - 지디넷코리아",
@@ -4475,7 +4478,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T09:13:16+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
