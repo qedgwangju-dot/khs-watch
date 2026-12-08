@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T08:30:18+09:00",
+  "last_checked_kst": "2026-12-08T09:13:16+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -35,12 +35,21 @@
         "run_id": "47773472624",
         "confirmed_at_kst": "2026-12-07T16:39:07+09:00"
       }
+    },
+    "9f90488c8c7d031c4a544f9f0125f8f8": {
+      "status": "queued",
+      "keys": [
+        "b2e925c489c0f9ef5bde9d59",
+        "25bf8585ffbd8d007243a9f9"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 09:13 KST\n신규 핵심 변화: 2건\n\n1. [도입·상용화] SKT, 인프라·서비스에 리벨리온 최신 NPU 서버 도입…소버린 AI 강화 - 전자신문\n- 출처: 전자신문\n- 공개시각: 2026-12-08T09:07+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiTkFVX3lxTFBlOUNSa0pPNmxBMFpMZmFub182UUt1MXg2cmlOdzE1UGRubEhIUWJFM0RNTkQ0UWF5bFpVLV9WS0R1elZkbXcyZHh4SmpFUQ?oc=5\">기사 보기(구글뉴스 경유)</a>\n\n2. [도입·상용화] SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 - 지디넷코리아\n- 출처: 지디넷코리아\n- 공개시각: 2026-12-08T09:06+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiVkFVX3lxTFA2Wl92bXFwZDd2UWpBOTZocmZfMTNuN09vaFlRTXg1d1hWcUNJdXB1R3phQ3RIdHdRMm5aeGhydUk0bWRoeHY4UUxPVVN3UWI0OEFYMkVn?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-08T09:13:16+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T08:30:18+09:00",
-  "last_complete_check_kst": "2026-12-08T08:30:18+09:00",
-  "last_scan_transaction": "49a1cea8ba67e264d0a2f7494cea8e8da314c14032624a49d25d50d3d1a5fd27",
+  "last_google_complete_kst": "2026-12-08T09:13:16+09:00",
+  "last_complete_check_kst": "2026-12-08T09:13:16+09:00",
+  "last_scan_transaction": "6edc5706c366e4dee06ce0cd439b7d23e4fd605b51d56bbcd4dc8bb87b5eae1f",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4432,6 +4441,41 @@
         "run_id": "47773472624",
         "confirmed_at_kst": "2026-12-07T16:39:07+09:00"
       }
+    },
+    "0100583c9436a4051015ba92": {
+      "title": "SKT, 리벨리온 NPU 탑재 AI 추론 서버 40대 도입 - 아주경제",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE8xY19POG1WUjhncXF0b29wMHRoNmpMVE5VWEgxUlJiX1RQNG5jOXA4bHlyXzBvZ1VGaGozRGo5N3pXQ0xtekFmbEd2UTdsRTBaMnlidXRZNDJEd9IBWEFVX3lxTE1CRjc3eGp2WWFWY1d4TmhBbFNGY2t3S24wZ0dlcnRrODdDZDVvRV9BRTByUk10TTVSUFMxeDROcy1ZbU54OVNlQ1NOajFpXzZjM1Jxc1JPaDI?oc=5",
+      "summary": "SKT, 리벨리온 NPU 탑재 AI 추론 서버 40대 도입 아주경제",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T09:13:16+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "b2e925c489c0f9ef5bde9d59": {
+      "title": "SKT, 인프라·서비스에 리벨리온 최신 NPU 서버 도입…소버린 AI 강화 - 전자신문",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTFBlOUNSa0pPNmxBMFpMZmFub182UUt1MXg2cmlOdzE1UGRubEhIUWJFM0RNTkQ0UWF5bFpVLV9WS0R1elZkbXcyZHh4SmpFUQ?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTFBlOUNSa0pPNmxBMFpMZmFub182UUt1MXg2cmlOdzE1UGRubEhIUWJFM0RNTkQ0UWF5bFpVLV9WS0R1elZkbXcyZHh4SmpFUQ?oc=5",
+      "summary": "SKT, 인프라·서비스에 리벨리온 최신 NPU 서버 도입…소버린 AI 강화 전자신문",
+      "source": "전자신문",
+      "published_kst": "2026-12-08T09:07+09:00",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T09:13:16+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
+    },
+    "25bf8585ffbd8d007243a9f9": {
+      "title": "SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 - 지디넷코리아",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFA2Wl92bXFwZDd2UWpBOTZocmZfMTNuN09vaFlRTXg1d1hWcUNJdXB1R3phQ3RIdHdRMm5aeGhydUk0bWRoeHY4UUxPVVN3UWI0OEFYMkVn?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFA2Wl92bXFwZDd2UWpBOTZocmZfMTNuN09vaFlRTXg1d1hWcUNJdXB1R3phQ3RIdHdRMm5aeGhydUk0bWRoeHY4UUxPVVN3UWI0OEFYMkVn?oc=5",
+      "summary": "SKT, AI 데이터센터에 리벨리온 추론 서버 40대 도입 지디넷코리아",
+      "source": "지디넷코리아",
+      "published_kst": "2026-12-08T09:06+09:00",
+      "event_signature": "skt|general|datacenter",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T09:13:16+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
