@@ -628,7 +628,17 @@ def main() -> int:
     ALERT.write_text("\n".join(parts) + "\n", encoding="utf-8")
     DELIVERY_MANIFEST.write_text(json.dumps({
         "events": [
-            {"key": _key(row), "semantic_key": _semantic_key(row), "family": str(row.get("_state_guard_family") or "")}
+            {
+                "key": _key(row),
+                "semantic_key": _semantic_key(row),
+                "family": str(row.get("_state_guard_family") or ""),
+                "title": str(row.get("title") or ""),
+                "source": str(row.get("source") or ""),
+                "link": str(row.get("link") or ""),
+                "published": str(row.get("published") or ""),
+                "delta": list(row.get("_state_guard_delta") or []),
+                "display": list(row.get("_state_guard_display") or []),
+            }
             for row in fresh
         ],
     }, ensure_ascii=False), encoding="utf-8")

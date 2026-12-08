@@ -2107,6 +2107,22 @@ def _bucket(family: str) -> dict:
     item.setdefault("evidence", [])
     return item
 
+def _suppress_followup_scope_aliases(facts: set[str], prior: set[str]) -> set[str]:
+    # The same tranche/amount/stage with a broad label is not a new event
+    # once the concrete Project Star scope is established. Do not infer
+    # that a different amount, year, tranche, or approval is the same fact.
+    kept = set(facts)
+    for fact in facts:
+        pieces = fact.split(":")
+        if len(pieces) != 6 or pieces[0] != "followup_funding" or pieces[2] != "investment":
+            continue
+        specific = ":".join(pieces[:2] + ["star"] + pieces[3:])
+        if specific in facts or specific in prior:
+            kept.discard(fact)
+            print("followup_scope_alias_suppressed=true")
+    return kept
+
+
 def _apply_state(family: str, evidence_row: dict, facts: set[str], evidence_map: dict[str, list[dict]]) -> set[str]:
     bucket = _bucket(family)
     slots = {str(k): str(v) for k, v in (bucket.get("slots") or {}).items()}
@@ -2114,6 +2130,9 @@ def _apply_state(family: str, evidence_row: dict, facts: set[str], evidence_map:
     now = dt.datetime.now(dt.timezone.utc).isoformat()
     if not bucket.get("initialized_at"):
         bucket["initialized_at"] = now
+
+    if family == "funding_followup":
+        facts = _suppress_followup_scope_aliases(facts, set(slots.values()) | set(bucket.get("facts") or []))
 
     if family == "funding_execution" and "stage:송금집행" in facts:
         stale = slots.pop("funding_execution|official_status", None)
@@ -2277,6 +2296,7 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
                     continue
                 evidence_row = _pick_evidence_row(accepted, evidence_map, family_rows)
 
+        previous_slots = dict(_bucket(family).get("slots") or {})
         changed = _apply_state(family, evidence_row, accepted, evidence_map)
         if not changed:
             continue
@@ -2297,6 +2317,31 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
         synthetic["_state_guard_family"] = family
         synthetic["_state_guard_key"] = state_key
         synthetic["_state_guard_delta"] = sorted(changed)
+        # Full machine-readable delta for the formatter; the legacy title
+        # remains a short summary. Never truncate the delivered facts to six.
+        display = []
+        for fact in sorted(changed):
+            previous = previous_slots.get(_fact_slot(family, fact))
+            support = evidence_map.get(fact) or []
+            preferred = _pick_evidence_row({fact}, evidence_map, [evidence_row])
+            ordered = [preferred] + list(support)
+            sources = []
+            used_sources = set()
+            for ref in ordered:
+                source_key = _source_key(ref)
+                if not ref.get("link") or source_key in used_sources:
+                    continue
+                used_sources.add(source_key)
+                sources.append({k: str(ref.get(k) or "") for k in ("source", "link", "published")})
+                if len(sources) >= 2:
+                    break
+            display.append({
+                "fact": fact,
+                "label": _human_fact(fact),
+                "previous": _human_fact(str(previous)) if previous and previous != fact else "",
+                "sources": sources,
+            })
+        synthetic["_state_guard_display"] = display
         synthetic["_state_guard_evidence"] = _bucket(family).get("evidence") or []
         # 기사 제목·URL은 근거일 뿐 상태 key/변화판정에는 포함되지 않는다.
         synthetic["_state_guard_evidence_title"] = str(evidence_row.get("title") or "")
@@ -2960,6 +3005,19 @@ def _self_test() -> int:
         raise RuntimeError("future transfer promoted to execution")
     if "stage:송금집행" in _RAW_MATERIAL_FACTS({"title": "원전 100억달러 송금, 국내 절차 완료 후", "source": "뉴스1"}):
         raise RuntimeError("conditional nuclear transfer promoted")
+    broad = "followup_funding:2026:investment:2:76:request_reported"
+    broad_approval = "followup_funding:2026:investment:2:76:approved_official"
+    broad_new_amount = "followup_funding:2026:investment:2:77:request_reported"
+    broad_new_tranche = "followup_funding:2026:investment:3:76:request_reported"
+    broad_new_year = "followup_funding:2027:investment:2:76:request_reported"
+    if _suppress_followup_scope_aliases({broad}, {request}):
+        raise RuntimeError("same capital call with a broader project label was not deduplicated")
+    if _suppress_followup_scope_aliases({request, broad}, set()) != {request}:
+        raise RuntimeError("same-run capital call alias was not deduplicated")
+    distinct = {broad_approval, broad_new_amount, broad_new_tranche, broad_new_year}
+    if _suppress_followup_scope_aliases(distinct, {request}) != distinct:
+        raise RuntimeError("capital call alias guard swallowed an independent new fact")
+    print("followup_scope_alias_self_test=passed")
     print("followup_funding_and_nuclear_timing_self_test=passed")
     print("archived_funding_negation_and_migration_self_test=passed")
     print("source_retry_and_incomplete_no_alert_self_test=passed")

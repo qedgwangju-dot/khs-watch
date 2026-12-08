@@ -70,6 +70,12 @@ def main() -> int:
         return 0
 
     text = ALERT.read_text(encoding="utf-8")
+    if "신규 변화만 표시" in text:
+        # The structured finalizer already includes all newly accepted
+        # equipment facts. Never append unchanged baseline or remove an
+        # event that the delivery manifest is about to mark confirmed.
+        print("altpower_finalize=delta_only_no_fixed_baseline")
+        return 0
     text, removed = _remove_low_value_items(text)
 
     # Remove a legacy long block if an older formatter left one in the file.

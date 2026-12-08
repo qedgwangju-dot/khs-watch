@@ -7,12 +7,15 @@ import importlib.util
 import json
 import pathlib
 import re
+import sys
+from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ALERT = ROOT / "out" / "khs_us_investment_alert.html"
 STATE = ROOT / "data" / "khs_us_investment_seen.json"
 PENDING = ROOT / "out" / "khs_us_investment_pending_seen.json"
+MANIFEST = ROOT / "out" / "khs_us_investment_delivery_manifest.json"
 CORE_PATH = ROOT / "scripts" / "khs_us_investment_watch_core.py"
 KST = ZoneInfo("Asia/Seoul")
 FX = 1342.04
@@ -187,7 +190,7 @@ def _change_area(text: str) -> str:
 
 def _aggregate_flags(records: list[dict], text: str) -> dict[str, bool]:
     current = _change_area(text)
-    blob = " ".join(f"{r['title']} {r['tags']}" for r in records).lower() + " " + current.lower()
+    blob = (" ".join(f"{r['title']} {r['tags']}" for r in records) if records else current).lower()
     return {
         "pyro": any(x in blob for x in [
             "사용후핵연료·파이로 투자", "사용후핵연료", "파이로프로세싱", "pyroprocessing",
@@ -655,6 +658,180 @@ def _visible_len(text: str) -> int:
     return len(_clean(text.replace("\n", " ")))
 
 
+# Only newly accepted facts are rendered. Historical monitoring and
+# evidence remain in the existing state/journal, not in every message.
+_DELTA_MARKER = "신규 변화만 표시"
+_COMPACT_LABELS = {
+    "funding_followup": "추가 송금",
+    "funding_execution": "자금 집행",
+    "nuclear_funding_timing": "원전 투자 일정",
+    "nuclear_build": "원전(Project Power·프레임워크)",
+    "westinghouse_stake": "웨스팅하우스 지분",
+    "encinal": "텍사스 엔시날(Project Star)",
+    "alaska_lng": "알래스카 LNG(Project North)",
+    "ercot_large_load": "텍사스 전력망",
+    "power_equipment_supply": "발전 기자재·대체전원",
+    "nuclear_fuel_cycle_pyro": "사용후핵연료·파이로",
+    "us_trade_surplus": "대미 무역흑자",
+    "return_safeguard": "수익배분·투자금 회수",
+    "energy_package": "전략투자 사업",
+    "texas_ai_power": "텍사스 AI 전력",
+    "semiconductor_investment": "반도체 대미투자",
+    "legacy_funding_official": "정부 자금 관련 입장",
+    "legacy_funding_media": "자금 관련 보도",
+}
+
+
+def _compact_event_label(event: dict) -> str:
+    family = str(event.get("family") or "")
+    title = str(event.get("title") or "")
+    return _COMPACT_LABELS.get(family) or re.sub(r"^\[상태 변화\]\s*", "", title.split(" — ", 1)[0]).strip() or "사업 변화"
+
+
+def _delta_next(family: str) -> str:
+    checks = {
+        "funding_followup": "운영위원회 의결·실제 추가 납입·수취 주체·사용처",
+        "funding_execution": "실제 납입일·금액·수취 주체·후속 요청",
+        "nuclear_funding_timing": "공식 수정 일정·국내법 절차·실제 지급",
+        "nuclear_build": "개별 부지·최종계약·인허가·기자재 발주",
+        "westinghouse_stake": "최종계약·실사·규제승인·거래종결",
+        "encinal": "계약 상대·기자재 발주·전력구매계약·착공",
+        "alaska_lng": "법률·최종투자결정·금융종결·한국 투자 승인",
+        "ercot_large_load": "계통 승인·전원 인가·실제 가동",
+        "power_equipment_supply": "제조사·확정 발주·물량·납기",
+        "nuclear_fuel_cycle_pyro": "법적 승인·투자 주체·사업 계약",
+        "us_trade_surplus": "공식 무역통계·후속 정책 변경",
+        "return_safeguard": "실제 계약·원금회수·손실분담 조건",
+        "energy_package": "사업별 의결·자금집행·계약",
+        "texas_ai_power": "전력계약·허가·실제 가동",
+        "semiconductor_investment": "투자 확정·설비 발주·양산",
+    }
+    return checks.get(family, "후속 공식자료·계약·실제 집행")
+
+
+def _followup_compact_context(event: dict, state: dict) -> list[str]:
+    changes = set(event.get("delta") or [])
+    states = state.get("event_states") or {}
+    first = set((states.get("funding_execution") or {}).get("facts") or [])
+    followup = set((states.get("funding_followup") or {}).get("facts") or [])
+    entries = []
+    for fact in changes:
+        parts = fact.split(":")
+        if len(parts) == 6 and parts[:4] == ["followup_funding", "2026", "star", "2"]:
+            entries.append(parts)
+    # No historical amount repeated for unrelated tranches or projects.
+    if not entries and not changes.intersection({"followup_request_date_reported:2026-10-15", "followup_due_date_et_reported:2026-12-22"}):
+        return []
+    lines = []
+    if entries and "stage:송금집행" in first and "funding_amount_usd:24억" in first:
+        amounts = {x[4] for x in entries}
+        if len(amounts) == 1:
+            try:
+                amount = next(iter(amounts))
+                stages = {x[5] for x in entries}
+                total = format(Decimal(amount) + Decimal("24"), "f")
+                if "executed_official" in stages:
+                    lines.append(f"• 1차 24억달러 + 이번 실제 집행액 = 누적 {total}억달러.")
+                elif not stages.intersection({"unconfirmed_official", "unconfirmed_reported"}):
+                    lines.append(f"• 기존 1차 실제 송금 24억달러(한국시간 10월 1일), 이번 전액 납입 시 누적 {total}억달러.")
+            except InvalidOperation:
+                pass
+    # Previously confirmed request/deadline are short context, not new facts.
+    # These dated slots are tied to the verified 2026 second Star call.
+    if any(x[4] == "76" for x in entries):
+        date_bits = []
+        for fact, label in (
+            ("followup_request_date_reported:2026-10-15", "요청일 10월 15일"),
+            ("followup_due_date_et_reported:2026-12-22", "미 동부시간 납입기한 12월 22일"),
+        ):
+            if fact in followup and fact not in changes:
+                date_bits.append(label)
+        if date_bits:
+            lines.append("• " + " · ".join(date_bits) + " (12월 8일 정부 브리핑 보도).")
+    return lines
+
+
+def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
+    if not events:
+        raise RuntimeError("missing investment delta manifest")
+    labels = [_compact_event_label(event) for event in events]
+    heading = labels[0] if len(events) == 1 else f"중요 변화 {len(events)}건"
+    parts = [f"<b>대미투자 | {html.escape(heading)}</b>", ""]
+    for index, event in enumerate(events, 1):
+        family = str(event.get("family") or "")
+        facts = list(event.get("delta") or [])
+        display = list(event.get("display") or [])
+        if not facts or len(facts) != len(set(facts)) or len(display) != len(facts) or {x.get("fact") for x in display} != set(facts):
+            raise RuntimeError("incomplete investment delta; refuse to mark undisplayed facts sent")
+        if len(events) > 1:
+            parts.append(f"<b>{index}. {html.escape(labels[index-1])}</b>")
+        links = {}
+        for change in display:
+            value = str(change.get("label") or "").strip()
+            previous = str(change.get("previous") or "").strip()
+            if not value:
+                raise RuntimeError("empty accepted fact label")
+            # The old value is only displayed for the same state slot.
+            parts.append("• " + html.escape(f"{previous} → {value}" if previous and previous != value else value))
+            refs = change.get("sources") or []
+            if not refs:
+                refs = [{"source": event.get("source"), "link": event.get("link"), "published": event.get("published")}]
+            for ref in refs:
+                url = str(ref.get("link") or "")
+                if url.startswith(("https://", "http://")):
+                    links.setdefault(url, str(ref.get("source") or "원문"))
+        if family == "funding_followup":
+            parts += _followup_compact_context(event, state)
+        # Include minimum qualification where the sender's existing semantic
+        # guards require it, but never append the unrelated fixed dossiers.
+        event_plain = " ".join(str(x.get("label") or "") for x in display)
+        if "알래스카 LNG" in event_plain and "Project North" not in labels[index-1] and "검토 착수" not in event_plain:
+            parts.append("• Project North: 해당 변화와 한국 투자 승인 여부는 별도 확인.")
+        if re.search(r"원전\s*(?:최대\s*)?8\s*기", event_plain) and "프레임워크" not in labels[index-1] and "프레임워크" not in event_plain:
+            parts.append("• 원전 8기 프레임워크와 개별 사업 확정은 구분.")
+        parts.append("• 다음 확인: " + html.escape(_delta_next(family)))
+        if not links:
+            raise RuntimeError("investment event has no usable source link")
+        parts.append("출처: " + " · ".join(f'<a href="{html.escape(url, quote=True)}">{html.escape(source)}</a>' for url, source in links.items()))
+        published = _parse_published(str(event.get("published") or ""))
+        if published:
+            # Publication time is not the event time; no synthetic title search.
+            parts.append("보도: " + html.escape(published.split(" · ", 1)[0]))
+        parts.append("")
+    parts.append(f"조회 {lookup_time} · {_DELTA_MARKER}")
+    return "\n".join(parts).strip() + "\n"
+
+
+def _delta_self_test() -> int:
+    ref = {"source": "뉴스1", "link": "https://example.com/followup", "published": "2026-12-08T07:00:00+00:00"}
+    facts = ["followup_funding:2026:star:2:76:request_reported", "followup_request_date_reported:2026-10-15", "followup_due_date_et_reported:2026-12-22"]
+    event = {"family": "funding_followup", "delta": facts, "display": [
+        {"fact": facts[0], "label": "텍사스 엔시날 2차 76억달러 납입 요청 보도", "sources": [ref]},
+        {"fact": facts[1], "label": "미국 요청일 10월 15일", "sources": [ref]},
+        {"fact": facts[2], "label": "납입 기한 12월 22일(미 동부시간)", "sources": [ref]},
+    ], **ref}
+    state = {"event_states": {"funding_execution": {"facts": ["stage:송금집행", "funding_amount_usd:24억"]}, "funding_followup": {"facts": facts}}}
+    result = _compact_delta([event], state, "2026-12-09 05:41 KST")
+    if _visible_len(result) > 700 or any(x in result for x in ("금강공업", "알래스카 LNG", "가스터빈 병목", "정정:", "원전 공식 기준", "핵심 사업비 블록")):
+        raise RuntimeError("single capital-call alert still contains unrelated baseline")
+    if any(x not in result for x in ("76억달러", "24억달러", "100억달러", "10월 15일", "12월 22일", "운영위원회")):
+        raise RuntimeError("important capital-call fact lost during compression")
+    extra = {"family": "power_equipment_supply", "delta": [f"test:{i}" for i in range(9)], "display": [
+        {"fact": f"test:{i}", "label": f"신규사실{i}번", "sources": [ref]} for i in range(9)
+    ], **ref}
+    multi = _compact_delta([event, extra], state, "2026-12-09 05:41 KST")
+    if any(f"신규사실{i}번" not in multi for i in range(9)) or "중요 변화 2건" not in multi:
+        raise RuntimeError("multi-event or more-than-six accepted facts were truncated")
+    try:
+        _compact_delta([{**extra, "display": extra["display"][:6]}], state, "test")
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("missing displayed facts did not fail closed")
+    print(f"delta_readability_self_test=passed single_visible_chars={_visible_len(result)} all_9_facts_preserved=true")
+    return 0
+
+
 def main() -> int:
     if not ALERT.exists():
         print("finalize_alert=none")
@@ -663,18 +840,15 @@ def main() -> int:
     text = ALERT.read_text(encoding="utf-8")
     footer = re.search(r"^조회\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\s+KST)", text, re.M)
     lookup_time = footer.group(1) if footer else dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
-    core = _load_core()
-
-    compact = _compact_generic(text, core, lookup_time)
-    if compact is None:
-        compact = _compact_energy_package(text, lookup_time)
-    if compact is None:
-        lines = [line for line in text.splitlines() if line.strip()]
-        compact = "\n".join(lines[:18]) + "\n"
-
-    # The sender already splits safely by lines; do not silently drop events 4–5.
-    if _visible_len(compact) > 8000:
-        raise RuntimeError(f"compact alert still too long: {_visible_len(compact)}")
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    events = manifest.get("events") or []
+    if len(events) == 1 and events[0].get("key") == "bootstrap_investment":
+        # Existing first-time setup only; normal alerts never use this path.
+        compact = text
+    else:
+        compact = _compact_delta(events, _load_state(), lookup_time)
+    # Delivery already splits at safe line boundaries. Never truncate or
+    # drop a newly accepted fact just to meet a one-message target.
 
     ALERT.write_text(compact, encoding="utf-8")
     print(f"final_alert_compacted=true visible_chars={_visible_len(compact)}")
@@ -682,4 +856,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        raise SystemExit(_delta_self_test())
     raise SystemExit(main())

@@ -73,6 +73,7 @@ jobs:
             scripts/currency_krw_guard.py \
             scripts/fx_api.py
           python scripts/khs_us_investment_watch_stateful.py --self-test
+          python scripts/khs_us_investment_finalize.py --self-test
           python scripts/khs_us_investment_telegram_send.py self-test
           PYTHONPATH=scripts python - <<'PY'
           import importlib.util
