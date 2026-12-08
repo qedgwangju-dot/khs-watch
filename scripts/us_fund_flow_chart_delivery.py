@@ -71,7 +71,10 @@ def chart_signature(data, status_bytes, saved, run_id):
             "source": source,
             "period": item.get("period"),
             "fingerprint": item.get("fingerprint"),
-            "observations": verified[kind]["observations"],
+            "observations": [
+                {"date": observed.isoformat(), "value_bn": value}
+                for observed, value in verified[kind]["observations"]
+            ],
             "horizons": verified[kind]["horizons"],
         }
     identity = {"fx": {"usdkrw": rate, "date": fx_date}, "sources": sources}
