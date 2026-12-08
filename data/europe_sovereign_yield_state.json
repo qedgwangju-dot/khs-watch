@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-08T17:39:27+09:00",
+  "last_checked_kst": "2026-12-08T17:54:00+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -20,7 +20,7 @@
     "it10:above:4.75": false,
     "it10:above:5.0": false,
     "fr_de_market_spread:above:100.0": true,
-    "fr_de_market_spread:above:125.0": false,
+    "fr_de_market_spread:above:125.0": true,
     "fr_de_market_spread:above:150.0": false,
     "it10:daymove:10.0": false,
     "fr10:stress:5.1": false,
@@ -338,10 +338,6 @@
         "value": 3.28
       },
       {
-        "date": "2026-12-04",
-        "value": 3.24
-      },
-      {
         "date": "2026-12-07",
         "value": 3.22
       }
@@ -514,10 +510,6 @@
       {
         "date": "2026-12-01",
         "value": 5.2348
-      },
-      {
-        "date": "2026-12-02",
-        "value": 5.2248
       },
       {
         "date": "2026-12-03",
@@ -710,20 +702,8 @@
         "value": 4.61
       },
       {
-        "date": "2026-12-04",
-        "value": 4.53
-      },
-      {
-        "date": "2026-12-06",
-        "value": 4.53
-      },
-      {
-        "date": "2026-12-07",
-        "value": 4.47
-      },
-      {
         "date": "2026-12-08",
-        "value": 4.45
+        "value": 4.46
       }
     ],
     "de_mkt": [
@@ -894,14 +874,6 @@
       {
         "date": "2026-12-03",
         "value": 3.29
-      },
-      {
-        "date": "2026-12-04",
-        "value": 3.22
-      },
-      {
-        "date": "2026-12-07",
-        "value": 3.21
       },
       {
         "date": "2026-12-08",
@@ -1078,16 +1050,8 @@
         "value": 4.32
       },
       {
-        "date": "2026-12-04",
-        "value": 4.24
-      },
-      {
-        "date": "2026-12-07",
-        "value": 4.22
-      },
-      {
         "date": "2026-12-08",
-        "value": 4.21
+        "value": 4.22
       }
     ],
     "uk_mkt": [
@@ -1260,14 +1224,6 @@
         "value": 5.26
       },
       {
-        "date": "2026-12-04",
-        "value": 5.18
-      },
-      {
-        "date": "2026-12-07",
-        "value": 5.15
-      },
-      {
         "date": "2026-12-08",
         "value": 5.14
       }
@@ -1292,9 +1248,9 @@
   "last_values": {
     "de10": 3.22,
     "uk10": 5.2402,
-    "fr_mkt": 4.45,
+    "fr_mkt": 4.46,
     "de_mkt": 3.21,
-    "it10": 4.21,
+    "it10": 4.22,
     "uk_mkt": 5.14
   },
   "last_change_basis": {
@@ -1308,7 +1264,7 @@
     "uk10"
   ],
   "last_photo_delivery": {
-    "checked_at_kst": "2026-12-08T17:39:27+09:00",
+    "checked_at_kst": "2026-12-08T17:54:00+09:00",
     "status": "confirmed",
     "width": 1500,
     "height": 3300,
@@ -1339,7 +1295,7 @@
       }
     },
     "monthly_quality": {
-      "checked_at_kst": "2026-12-08T17:39:27+09:00",
+      "checked_at_kst": "2026-12-08T17:54:00+09:00",
       "latest_common_month": "2026-10-01",
       "last_completed_month": "2026-11-01",
       "modes": {
@@ -1403,7 +1359,7 @@
         "series_id": "IRLTLT01GBM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01GBM156N",
-        "verified_on": "2026-12-08T17:39:27+09:00",
+        "verified_on": "2026-12-08T17:54:00+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1555,7 +1511,7 @@
         "series_id": "IRLTLT01FRM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01FRM156N",
-        "verified_on": "2026-12-08T17:39:27+09:00",
+        "verified_on": "2026-12-08T17:54:00+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1707,7 +1663,7 @@
         "series_id": "IRLTLT01ITM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01ITM156N",
-        "verified_on": "2026-12-08T17:39:27+09:00",
+        "verified_on": "2026-12-08T17:54:00+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1855,7 +1811,7 @@
         "series_id": "IRLTLT01DEM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01DEM156N",
-        "verified_on": "2026-12-08T17:39:27+09:00",
+        "verified_on": "2026-12-08T17:54:00+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2006,7 +1962,7 @@
     }
   },
   "monthly_chart_status": {
-    "checked_at_kst": "2026-12-08T17:39:27+09:00",
+    "checked_at_kst": "2026-12-08T17:54:00+09:00",
     "latest_common_month": "2026-10-01",
     "last_completed_month": "2026-11-01",
     "modes": {
@@ -2106,10 +2062,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-08T17:39:30+09:00",
-    "source_fail_streak": 255,
+    "checked_at_kst": "2026-12-08T17:54:03+09:00",
+    "source_fail_streak": 243,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-08T17:39:30+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-08T17:54:03+09:00",
     "source_access": "access_restricted"
   }
 }
