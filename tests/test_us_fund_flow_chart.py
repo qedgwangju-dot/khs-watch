@@ -117,6 +117,41 @@ class DeliveryTests(unittest.TestCase):
                 delivery.main()
                 send.assert_not_called()
 
+    def test_chart_signature_tracks_historical_observations(self):
+        data, status, state = sample()
+        first, sources = delivery.chart_signature(data, status, state, "123")
+        self.assertEqual(sources["combined"]["observations"][-1],
+                         {"date": "2026-11-24", "value_bn": -0.775})
+        revised = json.loads(json.dumps(data))
+        revised["sources"]["combined"]["observations"][0]["value_bn"] = 40.0
+        second, _ = delivery.chart_signature(revised, status, state, "123")
+        self.assertNotEqual(first, second)
+
+    def test_natural_mmf_recovery_and_image_dedup_decisions(self):
+        mmf = {"period": "December 02, 2026", "fingerprint": "a" * 64}
+        sources = {"mmf": mmf}
+        signature = "sig-1"
+        self.assertEqual(delivery.delivery_decision(None, True, signature, sources, None),
+                         ("source_recovery", None))
+        self.assertEqual(delivery.delivery_decision(None, False, signature, sources, None),
+                         (None, "no_parent_outside_natural_schedule"))
+        self.assertEqual(delivery.delivery_decision(None, True, signature, {}, None),
+                         (None, "current_mmf_not_verified"))
+        acknowledged = {"status": "acknowledged", "signature_sha256": signature,
+                        "sources": sources}
+        self.assertEqual(delivery.delivery_decision(None, True, signature, sources, acknowledged),
+                         (None, "chart_content_unchanged"))
+        self.assertEqual(delivery.delivery_decision(None, True, "sig-2", sources, acknowledged),
+                         ("verified_source_update", None))
+        self.assertEqual(delivery.delivery_decision({"message_ids": [7]}, False, signature, sources, acknowledged),
+                         ("acknowledged_report", None))
+        uncertain = dict(acknowledged, status="attempted_unconfirmed")
+        self.assertEqual(delivery.delivery_decision(None, True, signature, sources, uncertain),
+                         (None, "previous_photo_attempt_unconfirmed"))
+        missing_source = dict(acknowledged, sources={"mmf": mmf, "combined": {"fingerprint": "b" * 64}})
+        self.assertEqual(delivery.delivery_decision(None, True, "sig-2", sources, missing_source),
+                         (None, "validated_source_set_shrank"))
+
     def test_send_acknowledgement_and_timeout_never_retry(self):
         class Response:
             def __init__(self, payload): self.payload = payload
