@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-08T11:06:48+09:00",
+  "last_checked_kst": "2026-12-08T11:47:04+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -69,12 +69,20 @@
         "run_id": "47958181163",
         "confirmed_at_kst": "2026-12-08T09:56:35+09:00"
       }
+    },
+    "08b4cd7939567b79fd1af9be813425ae": {
+      "status": "queued",
+      "keys": [
+        "5fb92aa30efb98acc668b569"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 11:47 KST\n신규 핵심 변화: 1건\n\n1. [도입·상용화] SKT, AIDC에 리벨리온 국산 NPU 도입…&#x27;모두의 AI&#x27; 적용 - MTN 머니투데이방송\n- 출처: MTN 머니투데이방송\n- 공개시각: 2026-12-08T11:15+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiX0FVX3lxTE0tMVduY2w4TnNsS1pQUFJBUThReEVJM1A0Mm9PZFUtSThocVU1VHRvS3B5LXRNdUgzb3VVbjNPTERGY3dzQUJ4ZzAzcEJOb0NCc1N5RHpuYlhWa0R3TDJB?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-08T11:47:04+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-08T11:06:48+09:00",
-  "last_complete_check_kst": "2026-12-08T11:06:48+09:00",
-  "last_scan_transaction": "177c8f356fa68c309e75ad70c2d769b79f728f7bb9a2570222d366c5f12ea348",
+  "last_google_complete_kst": "2026-12-08T11:47:04+09:00",
+  "last_complete_check_kst": "2026-12-08T11:47:04+09:00",
+  "last_scan_transaction": "a0f9d110703ea2acc2de4b57751b4ffb0e1fc04387d3ebe9efeecd2fe5135c88",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4610,6 +4618,46 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T11:06:48+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "af9327a551395133244d2f50": {
+      "title": "SKT, 리벨리온 NPU 서버 40대 도입…‘모두의 AI’ 등 활용 - 아이티데일리",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1zc0NKOXlJWm9DVzZremtnVlJ0QnRGU0ozMVZhUF91WnFpVTVEdl81YkR2TUczbUlZQ05CbHJqRUhheXFlVnlLY0c0RFN0OGYtN3hlMFNaWlhkWkZoYTBuMVpmQVVtZUlh?oc=5",
+      "summary": "SKT, 리벨리온 NPU 서버 40대 도입…‘모두의 AI’ 등 활용 아이티데일리",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:47:04+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "0f411f7dab475d92d31d4c6a": {
+      "title": "SK텔레콤, 리벨리온 2세대 NPU 서버 40대 도입해 AI 경쟁력 강화 - 데이터투자",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1Xclh0dDRzTXJNN28yWjBlQS13d3NrVmd4TjBpRVFvMGxkQjl2WHUtMU02aGxhR29PZDRtNTFiRk5XRGhVUXV4Ti01NF9lVUJwTTFCczhUNkd3YXg5YjVSb21ycDhPVUhmbC05R0ZxN0U2UQ?oc=5",
+      "summary": "SK텔레콤, 리벨리온 2세대 NPU 서버 40대 도입해 AI 경쟁력 강화 데이터투자",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:47:04+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "29b83f441937b1f110fd0de5": {
+      "title": "SK텔레콤, 리벨리온 2세대 NPU 서버 40대 도입…'모두의 AI'에 국산 반도체 적용 확대 - 와이드경제",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5kaEtzU1NSX2tsNS1CX3d3TURYaUZXUnc1dzk4M0l2Q1pfR1VicVRrT1NidTRmSVZpdFYtbGVXWHlOaEhaa1JOR0xoOVVVQ2dLVHc0RGlWT3NtWmFwcE9MZGVQQUFBN0xqZUFaOQ?oc=5",
+      "summary": "SK텔레콤, 리벨리온 2세대 NPU 서버 40대 도입…'모두의 AI'에 국산 반도체 적용 확대 와이드경제",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:47:04+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "5fb92aa30efb98acc668b569": {
+      "title": "SKT, AIDC에 리벨리온 국산 NPU 도입…'모두의 AI' 적용 - MTN 머니투데이방송",
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0tMVduY2w4TnNsS1pQUFJBUThReEVJM1A0Mm9PZFUtSThocVU1VHRvS3B5LXRNdUgzb3VVbjNPTERGY3dzQUJ4ZzAzcEJOb0NCc1N5RHpuYlhWa0R3TDJB?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0tMVduY2w4TnNsS1pQUFJBUThReEVJM1A0Mm9PZFUtSThocVU1VHRvS3B5LXRNdUgzb3VVbjNPTERGY3dzQUJ4ZzAzcEJOb0NCc1N5RHpuYlhWa0R3TDJB?oc=5",
+      "summary": "SKT, AIDC에 리벨리온 국산 NPU 도입…'모두의 AI' 적용 MTN 머니투데이방송",
+      "source": "MTN 머니투데이방송",
+      "published_kst": "2026-12-08T11:15+09:00",
+      "event_signature": "skt|npu|datacenter",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-08T11:47:04+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
