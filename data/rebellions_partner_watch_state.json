@@ -87,12 +87,15 @@
       }
     },
     "675ca8864c9ba0f01bcb06c79fc672eb": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "563151093ef0dce179134750"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 16:24 KST\n신규 핵심 변화: 1건\n\n1. [도입·상용화] SKT, AI 데이터센터에 리벨리온 2세대 NPU 서버 ‘리벨서버’ 40대 도입 - 직썰\n- 출처: 직썰\n- 공개시각: 2026-12-08T13:55+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiaEFVX3lxTFBIYVNidllqOXRPeV9OZnhDQzhlNUxFTWhIak42NjBGdHk5Z3AyZG1ZZTB2Y1d5TlJtT1Blblh0X1hIR2tuajR5MWFWOVE4QXJITC1LWnZYZHl6b0NzV0hkVzVyaVdlcmFN0gFsQVVfeXFMTnA1RWxXOEcwYWRHdDJ6azNrMVhXSXNsbXBSZlJWeS1mWTVNakNoN2ZmVjh2aXdEMUw2SWE5djI0RHFoWUlXS0QzdUZSV0g0Vk9zdnNnbUN5UzJkQWJ1MWhjaDJEWVcyaFBBZjNw?oc=5\">기사 보기(구글뉴스 경유)</a>\n- 감지 시차: 공개 후 약 2시간 29분 (예약 실행 또는 검색 색인 지연 점검)",
-      "created_at_kst": "2026-12-08T16:24:53+09:00"
+      "created_at_kst": "2026-12-08T16:24:53+09:00",
+      "attempt_owner": "48010384641:1",
+      "attempted_at_kst": "2026-12-08T16:25:13+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4763,7 +4766,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T16:24:53+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
