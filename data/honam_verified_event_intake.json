@@ -282,6 +282,69 @@
       "covered_plan_signatures": [
         "honam_local_water_deoknam_double_plan"
       ]
+    },
+    {
+      "event_family": "honam_fab_lead_entry_agreement_202701",
+      "event_phase": "lead",
+      "event_date_kst": "2026-12-08",
+      "event_type": "entry_agreement_delay_and_january_report",
+      "alert_type": "선행경보",
+      "recovery": true,
+      "title": "12월 8일 입주협약 순연·2027년 1월 전망",
+      "description": "12월 6일 연합뉴스·남도일보가 2027년 1월 개최 가능성을 보도했고 12월 7일 민형배 시장이 주요 참석자 일정 조율로 당초 유력했던 8일 협약이 늦어졌다고 설명. 12월 8일 사용자 제공 매일경제 기사 메모는 이재용·최태원 동반 참석 등을 제시하나 본문·양사 공식 일정 미확보.",
+      "stages": [
+        "6_산단투자_기업일정"
+      ],
+      "impact": "입주협약 시점은 순연됐으며 2027년 1월은 전망. 팹 투자 확정·착공 아님.",
+      "reason": "양사 참석·일시 공식 발표 → 입주협약 실제 체결 및 투자·팹 배치·일정 → 산단 지정·인허가 → 실제 착공",
+      "verification_note": "12/7 시장 설명과 1월 가능성은 독립 언론 보도 대조. 매일경제 두 링크는 직접·대체 열람 실패(사용자 제공 메모), 독립 2건으로 계산하지 않음. 양사 공식 확정 발표 미확인.",
+      "summary_lines": [
+        "【입주협약 · 일정 변경】",
+        "2026년 10월 목표 → 12월 8일 유력 → 순연, 2027년 1월 개최 가능성(12/6 연합뉴스·남도일보).",
+        "12/7 민형배 시장: 기업·정부 참석자 일정 조율로 지연, 새로운 일자는 미공개. 팹 배치 협의 마무리 단계.",
+        "【12/8 매일경제 · 제공 메모, 본문 미확보】",
+        "이재용·최태원: 2027년 1월 광주 동반 방문 및 입주협약식 전망(양사 공식 일정·참석 확정 전).",
+        "투자규모·건설 일정 구체화 전망. 기존 메모리 팹 삼성 2기+SK 2기(총 4기), 추가 팹·후공정 및 소부장 유치 검토.",
+        "SK하이닉스 삼성보다 선착공 가능성, 12/14 G20 한미 정상 조우 변수: 제공 보도 메모 기준·독립 확인 전.",
+        "【사업 선행 조건】",
+        "산단 조성사업 예타 면제: 2026년 말 추진(기존 전력·용수 및 재정지원 예타 면제와 구분).",
+        "군공항 특별법: 12/7 국방위 수정가결 보도(선양여·국비 지원), 법사위·본회의 등 후속 절차 확인 필요.",
+        "2030년 6월 첫 양산: 기존 정부 목표 유지, 투자액·추가 팹 수·착공일 미확정."
+      ],
+      "evidence": [
+        {
+          "source": "연합뉴스",
+          "published_rfc2822": "Sun, 06 Dec 2026 08:42:00 +0900",
+          "url": "https://www.yna.co.kr/view/AKR20261204133400054?section=local%2Fall"
+        },
+        {
+          "source": "남도일보",
+          "published_rfc2822": "",
+          "url": "https://www.namdonews.com/news/articleViewAmp.html?idxno=931454"
+        },
+        {
+          "source": "뉴시스",
+          "published_rfc2822": "",
+          "url": "https://mobile.newsis.com/view_amp.html?ar_id=NISX20261207_0003898332"
+        },
+        {
+          "source": "연합뉴스",
+          "published_rfc2822": "Mon, 07 Dec 2026 16:12:00 +0900",
+          "url": "https://www.yna.co.kr/view/AKR20261207123100001?section=politics%2Fnational-assembly"
+        },
+        {
+          "source": "매일경제",
+          "published_rfc2822": "",
+          "url": "https://www.mk.co.kr/news/business/12229158",
+          "body_status": "사용자 제공 링크·본문 미확보"
+        },
+        {
+          "source": "매일경제",
+          "published_rfc2822": "",
+          "url": "https://www.mk.co.kr/news/business/12229140",
+          "body_status": "사용자 제공 링크·본문 미확보"
+        }
+      ]
     }
   ]
 }

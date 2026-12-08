@@ -41,6 +41,7 @@ PROPOSAL_ADOPTION_TERMS = ["채택", "의결", "조례", "예산 반영", "수�
 # 이미 공식·신뢰자료로 공개된 사건군의 최소 기준선.
 # 같은 계획을 새 기사로 다시 설명한 것만으로는 이 수준을 넘지 못한다.
 KNOWN_FAMILY_ACTION_LEVELS = {
+    "honam_water_reuse_plan_20261207": 1,  # 12/7–8 실제 송신 258·259·260, 동일 계획 재보도
     "honam_settlement_governance": 2,   # 9/27: 10/7 반도체도시과·정주팀 신설 계획 공개
     "honam_settlement_healthcare": 1,   # 9/29: 의료 포함 정주여건을 초기부터 함께 추진 지시
 }
@@ -192,6 +193,8 @@ def _executive_visit_date(item):
 
 def _executive_visit_signal(item):
     """Classify the SK chairman's site visit from the lead, not old background."""
+    if str(item.get("event_family") or "").startswith("honam_fab_lead_entry_agreement_") or _entry_agreement_milestone(item):
+        return 0
     lead = " ".join([
         _norm(item.get("title")),
         _norm(item.get("description")),
@@ -371,6 +374,8 @@ def _event_key(item):
 
 
 def _is_material_event(item):
+    if _entry_agreement_milestone(item) or _known_dec7_water_reprint(item):
+        return True
     if _local_event_family(item):
         return True
     if _power_event(item):
@@ -538,11 +543,90 @@ def _local_event_family(item):
     return _registered_local_recovery_family(item) or _local_plan_signature(item)
 
 
+def _entry_agreement_milestone(item):
+    """An entry agreement is not a site visit, old roadmap, or investment order."""
+    if item.get("intake_verified"):
+        return None
+    title = _norm(item.get("title") or item.get("headline"))
+    desc = _norm(item.get("description"))
+    heading = re.sub(r"\s+", "", title).casefold()
+    lead = title + " " + desc[:400]
+    flat = re.sub(r"\s+", "", lead).casefold()
+    joint = "이재용" in heading and "최태원" in heading and any(x in heading for x in ("광주행", "광주방문", "입주협약"))
+    if not (("입주협약" in flat or "입주협약식" in flat) or joint):
+        return None
+    if not any(x in flat for x in ("호남", "광주", "전남광주")):
+        return None
+    if not (joint or any(x in flat for x in ("반도체", "삼성", "하이닉스", "삼전닉스"))):
+        return None
+    if any(x in heading for x in ("무산", "취소", "철회")) and "입주협약" in heading:
+        return "honam_entry_agreement_cancelled", 2
+    future = any(x in heading for x in ("예정", "전망", "가능성", "추진", "유력", "초읽기", "가시권", "임박", "협의", "조율", "앞두", "거론", "내달", "다음달", "내년", "순연", "연기", "지연", "미확정", "확정전"))
+    if "입주협약" in heading and not future and (
+        re.search(r"입주협약(?:서|식|을|이)?(?:공동)?(?:체결|서명)(?:했다|완료|식개최|$|…|[,·])", heading)
+        or any(x in heading for x in ("입주협약체결완료", "입주협약서서명", "입주협약체결식개최"))
+    ):
+        return "honam_entry_agreement_signed", 3
+    pub = _local_publication_day(item)
+    # Read the month from the event heading/lead, not a background
+    # paragraph about 2030 production. Relative dates need a source date.
+    target = None
+    date_match = re.search(r"(20\d{2})\s*년\s*(\d{1,2})\s*월(?:\s*(\d{1,2})\s*일)?", lead)
+    if date_match:
+        year, month, day = date_match.groups()
+        target = (int(year), int(month), int(day or 0))
+    elif pub:
+        if any(x in flat for x in ("내년1월", "다음해1월")):
+            target = (pub.year+1, 1, 0)
+        elif any(x in heading for x in ("내달", "다음달")) or any(x in flat for x in ("내달입주협약", "다음달입주협약")):
+            target = (pub.year+(pub.month==12), pub.month%12+1, 0)
+        elif pub.year == 2026 and pub.month == 12 and "1월" in flat:
+            target = (2027, 1, 0)
+        elif "입주협약" in heading and any(x in flat for x in ("순연", "연기", "늦어", "미뤄", "지연")) and dt.date(2026,12,6) <= pub <= dt.date(2026,12,8):
+            # The Dec 7 mayor's explanation confirms the earlier schedule slipped.
+            # It does not establish an exact January date.
+            target = (2027, 1, 0)
+    if target:
+        year, month, day = target
+        if not 1 <= month <= 12 or not 0 <= day <= 31:
+            return None
+        if day:
+            try:
+                dt.date(year, month, day)
+            except ValueError:
+                return None
+        key = f"honam_fab_lead_entry_agreement_{year:04d}{month:02d}" + (f"{day:02d}" if day else "")
+        # Even a date is not a signed agreement. Only a source-confirmed
+        # official scheduling announcement can raise the preliminary state.
+        level = 2 if item.get("source_status") == "공식자료" and any(x in heading for x in ("일정확정", "개최일확정", "개최확정")) else 1
+        return key, level
+    return None
+
+
+def _known_dec7_water_reprint(item):
+    """Previously sent 20→30만t proposal (messages 258–260), not a new approval."""
+    if item.get("intake_verified") or item.get("source_status") == "공식자료":
+        return False
+    pub = _local_publication_day(item)
+    if not pub or not dt.date(2026,12,6) <= pub <= dt.date(2026,12,9):
+        return False
+    title = _local_title_identity(item.get("title") or item.get("headline")).removesuffix("종합")
+    known = (
+        "호남반도체용수공급계획재조정하수재이용수확대추진",
+        "호남반도체용수공급계획조정하수재이용수확대추진",
+        "호남반도체산단용수공급계획재조정하수재이용수30만t확대",
+        "호남반도체하수재이용수기업요구맞춰30만t공급추진",
+    )
+    return title in known
+
+
 def _is_known_baseline_only(item):
     # An independently reviewed, expressly non-confirmed schedule lead is not a
     # mere 2026-09-22 roadmap reprint even if it cites several old figures.
     # Generic RSS articles do not get this privileged bypass.
     if item.get("intake_verified") is True and item.get("event_phase") == "lead" and str(item.get("event_family") or "").startswith(("honam_fab_lead_", "honam_settlement_lead_", "honam_water_lead_")):
+        return False
+    if _entry_agreement_milestone(item) or _known_dec7_water_reprint(item):
         return False
     if _local_event_family(item) or _local_housing_water_update(item):
         return False
@@ -597,6 +681,11 @@ def _action_level(item):
     # merely because its text says "착공", "확정 전", or mentions a signed contract.
     if item.get("intake_verified") is True and item.get("event_phase") == "lead" and str(item.get("event_family") or "").startswith(("honam_fab_lead_", "honam_settlement_lead_", "honam_water_lead_")):
         return 1
+    entry = _entry_agreement_milestone(item)
+    if entry:
+        return entry[1]
+    if _known_dec7_water_reprint(item):
+        return 1
     if _local_event_family(item):
         return 1
     power = _power_event(item)
@@ -627,6 +716,11 @@ def _event_family(item):
     # the broader 2030 roadmap family or a fresh news URL as its identity.
     if item.get("intake_verified") is True and item.get("event_phase") == "lead" and str(item.get("event_family") or "").startswith(("honam_fab_lead_", "honam_settlement_lead_", "honam_water_lead_")):
         return str(item["event_family"])
+    entry = _entry_agreement_milestone(item)
+    if entry:
+        return entry[0]
+    if _known_dec7_water_reprint(item):
+        return "honam_water_reuse_plan_20261207"
     local_family = _local_event_family(item)
     if local_family:
         return local_family
@@ -670,6 +764,7 @@ def _verification_level(items):
     independent = {
         _power_source(i) for i in items
         if _power_source(i) and _power_source(i) not in ("google 뉴스", "google 뉴스 경유", "bing", "웹 검색")
+        and "사용자 제공" not in str(i.get("body_status") or "")
     }
     if len(independent) >= 2:
         return 2
@@ -837,7 +932,13 @@ def _merge_group(items):
         )
 
     power_family = str(first.get("event_family") or _local_event_family(first) or "")
-    if power_family.startswith(("honam_settlement_lead_", "honam_local_housing_")):
+    if power_family.startswith(("honam_fab_lead_entry_agreement_", "honam_entry_agreement_")):
+        first["stages"] = ["6_산단투자_기업일정"]
+        first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
+        if not first.get("intake_verified"):
+            first["impact"] = "입주협약 일정·체결 단계 변화(별도 투자계약·착공 확인 필요)"
+            first["reason"] = "기업별 공식 일정 및 협약문·부지·투자규모·건설 일정 확인"
+    elif power_family.startswith(("honam_settlement_lead_", "honam_local_housing_")):
         first["stages"] = ["4_정주주거_배후도시"]
         first["stage_labels"] = ["④ 정주·주거·배후도시"]
     elif power_family.startswith(("honam_water_lead_", "honam_local_water_")):

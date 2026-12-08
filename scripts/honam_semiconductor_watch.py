@@ -76,6 +76,12 @@ QUERIES = [
     '호남 반도체 63만평 우선개발 성토재 공사 허가 시유지 야적',
     '호남 반도체 신장성 신광주 23㎞ 3.1GW 전원 인가 15만t 송수관로',
     '"호남권 반도체 국가산업단지" 확장 추가 부지 조성계획',
+    '호남 반도체 삼성전자 SK하이닉스 입주협약 일정 순연 체결',
+    '이재용 최태원 광주행 입주 협약식 공동 방문',
+    '호남 반도체 팹 후공정 패키징 소부장 추가 산단 투자',
+    '호남 반도체 산단 부지조성 예타 면제 선양여 특별법',
+    'site:news.samsung.com/kr 광주 반도체 입주협약',
+    'site:news.skhynix.co.kr 호남 반도체 입주협약',
     '광주공항 함평 무안 반도체 클러스터 팹 배후기지',
     '함평 반도체 직접 팹 국가산단 후보지',
     '무안 반도체 소부장 물류 에너지 배후기지',
@@ -112,7 +118,9 @@ BING_QUERIES = [
     "광주 반도체 도심융합특구 상무 산정지구 송정역",
     "전남광주 반도체 노바 NOVA 용역비 예산 추경",
     "호남 반도체 덕남정수장 송수관 국비 지방비 용수",
-    "광주 반도체 동복댐 용수 지방재정 시의회"
+    "광주 반도체 동복댐 용수 지방재정 시의회",
+    "호남 반도체 삼성전자 SK하이닉스 입주협약 일정 순연 체결",
+    "이재용 최태원 광주행 입주 협약식 공동 방문"
 ]
 
 STAGES = {
@@ -588,7 +596,7 @@ def verified_intake_events(state: dict) -> list[dict]:
                 "intake_verified": True,
                 "alert_type": str(event.get("alert_type") or ""),
                 "recovery": bool(event.get("recovery")),
-                "body_status": "등록된 출처별 검증 메모",
+                "body_status": str(src.get("body_status") or "등록된 출처별 검증 메모"),
                 "verification_note": str(event.get("verification_note") or ""),
                 "summary_lines": list(event.get("summary_lines") or []),
                 "detail_lines": list(event.get("detail_lines") or []),

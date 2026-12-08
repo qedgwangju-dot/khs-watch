@@ -932,7 +932,7 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
 
     def test_nov18_verified_leads_render_full_numbers_and_source_levels(self):
         vetted = verified_intake_events({"seen_event_keys": []})
-        items = [i for i in vetted if str(i.get("event_family") or "").startswith("honam_fab_lead_")]
+        items = [i for i in vetted if i.get("event_family") in ("honam_fab_lead_site_allocation_20261118", "honam_fab_lead_groundbreaking_forecast_20261118")]
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             alert, state, pending = (root / n for n in ("alert.json", "state.json", "pending.json"))
@@ -955,7 +955,7 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
             self.assertLessEqual(max(map(len, split_message(rendered))), 3900)
             # A successfully sent key must suppress repeated intake, not reset earlier records.
             delivered = json.loads(pending.read_text(encoding="utf-8"))["seen_event_keys"]
-            self.assertFalse([i for i in verified_intake_events({"seen_event_keys": delivered}) if i.get("event_family", "").startswith("honam_fab_lead_")])
+            self.assertFalse([i for i in verified_intake_events({"seen_event_keys": delivered}) if i.get("event_family") in ("honam_fab_lead_site_allocation_20261118", "honam_fab_lead_groundbreaking_forecast_20261118")])
 
     def test_existing_2029_first_fab_completion_target_is_not_a_new_event(self):
         items = [
@@ -973,6 +973,73 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         }
         self.assertFalse(_is_known_baseline_only(item))
 
+
+
+    def test_dec8_entry_agreement_month_and_individual_visit_not_confused(self):
+        family = "honam_fab_lead_entry_agreement_202701"
+        items = [
+            {"title":"이재용·최태원 내달 함께 광주행…메가프로젝트 속도", "description":"내년 1월 광주서 입주 협약식", "published":"Tue, 08 Dec 2026 08:52:00 GMT"},
+            {"title":"K메모리 주도권 승부수 … 삼전닉스, 호남에 팹 4기 +α 짓나", "description":"이재용·최태원 내달 광주서 입주협약", "published":"Tue, 08 Dec 2026 09:38:00 GMT"},
+            {"title":"민형배 시장 호남 반도체산단 입주 협약, 머지않았다", "description":"12월 8일 유력했던 협약이 참석자 일정 조율로 순연됐다", "published":"Mon, 07 Dec 2026 03:00:00 GMT"},
+            {"title":"호남 반도체 입주협약 내년 1월 가능성", "description":"기존 250만평, 63만평 및 2030년 6월 양산 목표", "published":"Sun, 06 Dec 2026 00:00:00 GMT"},
+        ]
+        for item in items:
+            with self.subTest(title=item["title"]):
+                self.assertEqual(_event_family(item), family)
+                self.assertFalse(_is_known_baseline_only(item))
+                self.assertEqual(_action_level(item), 1)
+                self.assertEqual(_executive_visit_signal(item), 0)
+        next_month = {"title":"호남 반도체 입주협약 2027년 2월로 연기", "published":"Mon, 25 Jan 2027 00:00:00 GMT"}
+        self.assertNotEqual(_event_family(next_month), family)
+        signed = {"title":"삼성전자 SK하이닉스 호남 반도체 국가산단 입주협약 체결", "source_status":"공식자료"}
+        self.assertEqual(_event_family(signed), "honam_entry_agreement_signed")
+        self.assertEqual(_action_level(signed), 3)
+
+    def test_dec8_entry_agreement_recovery_and_reprint(self):
+        family = "honam_fab_lead_entry_agreement_202701"
+        items = [x for x in verified_intake_events({"seen_event_keys":[]}) if x.get("event_family")==family]
+        self.assertEqual(len(items), 6)
+        merged = _merge_group(items)
+        self.assertEqual(merged["action_level"], 1)
+        self.assertEqual(merged["verification_level"], 2)
+        msg = build_message({"new_items":[merged]})
+        for value in ("2027년 1월", "이재용·최태원", "총 4기", "후공정", "12/14", "예타 면제", "국방위", "2030년 6월", "본문 미확보"):
+            self.assertIn(value, msg)
+        self.assertIn("선행경보", msg)
+        self.assertLessEqual(max(map(len, split_message(msg))),3900)
+        key = hashlib.sha256(("family|"+family).encode()).hexdigest()[:28]
+        self.assertFalse([x for x in verified_intake_events({"seen_event_keys":[key]}) if x.get("event_family")==family])
+        new_article = {"title":"이재용·최태원 내달 광주서 입주협약", "published":"Tue, 08 Dec 2026 08:52:00 GMT",
+                       "source":"매일경제", "source_status":"보도 단계"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            alert,state,pending = (root / name for name in ("alert.json","state.json","pending.json"))
+            alert.write_text(json.dumps({"new_items":[new_article],"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            state.write_text(json.dumps({"seen_event_keys":[key],"event_action_levels":{key:1},"event_status_levels":{key:2}}),encoding="utf-8")
+            pending.write_text("{}",encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+
+    def test_dec7_water_plan_reprints_are_not_new_alerts(self):
+        items = [{"title": title, "published":"Mon, 07 Dec 2026 05:00:00 GMT","source":"연합뉴스","source_status":"보도 단계"}
+                 for title in ("호남 반도체 용수 공급계획 재조정…하수재이용수 확대 추진",
+                               "호남 반도체 용수 공급계획 조정…하수 재이용수 확대 추진(종합)",
+                               "호남 반도체산단 용수 공급계획 재조정, 하수재이용수 30만t 확대",
+                               "호남 반도체 하수재이용수, 기업요구 맞춰 30만t 공급 추진(종합)")]
+        self.assertEqual({_event_family(x) for x in items}, {"honam_water_reuse_plan_20261207"})
+        self.assertEqual({_action_level(x) for x in items}, {1})
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            alert,state,pending = (root / name for name in ("alert.json","state.json","pending.json"))
+            alert.write_text(json.dumps({"new_items":items,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            state.write_text("{}",encoding="utf-8")
+            pending.write_text("{}",encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+        actual = dict(items[0], title="호남 반도체 하수재이용수 40만t 공급계획 확정")
+        self.assertNotEqual(_event_family(actual), "honam_water_reuse_plan_20261207")
 
 
 if __name__ == "__main__":
