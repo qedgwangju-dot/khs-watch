@@ -441,6 +441,22 @@
       "expected_chunks": 1,
       "id": "47994914771:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-08T08:10:27.701129+00:00",
+      "events": [
+        {
+          "category": "전자금융거래법 금융보안 과징금·입법 단계",
+          "entity": "국회·전자금융거래법",
+          "key": "stage:kr_efinance_security_bill:decision_delayed_or_rejected_reported",
+          "title": "금융사 해킹 과징금 '50억→매출 3%' 전금법, 또 처리 불발 - 머니투데이",
+          "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1IWkZTM1JiOHhEVnVxZ3FGaXVKbG8yQXB0NHRzNWMzNTRVSVdYWUhlU2d3WWFrUVhhcFJlR1JYTlN0VkpaNWtPN2JadTJMWk1FVFRvOERMOW40Umw3dWtUQnNHLWdNUU03YTliNtIBckFVX3lxTE9YcXBqYXhNUXJTNEJqSWQtb0J1Z3RZVE1PUVl0RHA1QXdJcmRSWllMSUFYTnhORFBPX3lRZnpaVTlNM0p5bG05ZFZJQ085alF5bEpJSkJDSlVLVE1LUjNrQXN5V1AxQVZlQXNQdGRpSktBQQ?oc=5"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "48016726953:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
