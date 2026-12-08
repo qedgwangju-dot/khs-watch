@@ -71,12 +71,15 @@
       }
     },
     "08b4cd7939567b79fd1af9be813425ae": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "5fb92aa30efb98acc668b569"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-08 11:47 KST\n신규 핵심 변화: 1건\n\n1. [도입·상용화] SKT, AIDC에 리벨리온 국산 NPU 도입…&#x27;모두의 AI&#x27; 적용 - MTN 머니투데이방송\n- 출처: MTN 머니투데이방송\n- 공개시각: 2026-12-08T11:15+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiX0FVX3lxTE0tMVduY2w4TnNsS1pQUFJBUThReEVJM1A0Mm9PZFUtSThocVU1VHRvS3B5LXRNdUgzb3VVbjNPTERGY3dzQUJ4ZzAzcEJOb0NCc1N5RHpuYlhWa0R3TDJB?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-08T11:47:04+09:00"
+      "created_at_kst": "2026-12-08T11:47:04+09:00",
+      "attempt_owner": "47973579259:1",
+      "attempted_at_kst": "2026-12-08T11:47:21+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4657,7 +4660,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T11:47:04+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
