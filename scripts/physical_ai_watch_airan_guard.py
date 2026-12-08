@@ -8885,6 +8885,10 @@ _dec05_integrity.install(base)
 import robot_watch_counterpoint_shipments as _counterpoint_shipments
 _counterpoint_shipments.install(base)
 
+# Korea AI-RAN: retain confirmed government hub, recover independent KT R&D.
+import robot_watch_korea_airan_dec08 as _korea_airan_dec08
+_korea_airan_dec08.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8897,5 +8901,6 @@ if __name__ == '__main__':
     # Only articles still present after all final filters can become delivered.
     _dec05_integrity.enrich_rendered(base)
     _counterpoint_shipments.enrich_rendered(base)
+    _korea_airan_dec08.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
 

@@ -124,6 +124,8 @@ jobs:
           python scripts/test_robot_watch_dec05_integrity.py
           python -m py_compile scripts/robot_watch_counterpoint_shipments.py scripts/test_robot_watch_counterpoint_shipments.py
           python scripts/test_robot_watch_counterpoint_shipments.py
+          python -m py_compile scripts/robot_watch_korea_airan_dec08.py scripts/test_robot_watch_korea_airan_dec08.py
+          python scripts/test_robot_watch_korea_airan_dec08.py
           python scripts/test_robot_watch_single_message_correction_404.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
 
