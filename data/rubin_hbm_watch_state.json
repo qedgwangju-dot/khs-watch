@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-08T09:09:19+09:00",
+  "updated_at_kst": "2026-12-08T14:21:16+09:00",
   "seen_ids": [
     "00315ac822df3f19f0f17bfd",
     "00c1b5afae079534fa6aa588",
@@ -175,6 +175,7 @@
     "7e3036adf1559a2f0b773ca9",
     "7ec329ad054e1250a990a70f",
     "7ed837d03c65d3bac0cb8487",
+    "7ee38658abf9ab1ba64362e9",
     "803642bbab38b08bd4211a9d",
     "80fafd5850b73e20d429f79d",
     "817f217f23561cc348f4159b",
@@ -388,18 +389,18 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 3,
+  "last_unseen_raw_count": 1,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1312.32,
-    "date": "2026-12-07 일일 기준 · ECB/Frankfurter · 조회 2026-12-08 09:09 KST · 보조 API 2026-12-08 · 차이 0.04% · 일중 기준시각 차이 가능",
+    "date": "2026-12-07 일일 기준 · ECB/Frankfurter · 조회 2026-12-08 14:21 KST · 보조 API 2026-12-08 · 차이 0.04% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "원문 URL 확인 실패: TradingView | Weekly Recap: Modexus purchase talks and HBM4 sales, 2027 supply sold out - TradingView"
+    "원문 URL 확인 실패: TradingView | Key facts: 2027 HBM Sold Out; DDR5 Costs Rise; Nomura Cuts Target - TradingView"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-11-23",
@@ -533,8 +534,8 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-08T09:09:37+09:00",
-    "candidate_count": 3,
+    "last_checked_at_kst": "2026-12-08T14:21:36+09:00",
+    "candidate_count": 7,
     "source_health": {
       "rss_success_count": 10,
       "rss_failure_count": 0,
@@ -932,14 +933,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-08T09:09:37+09:00",
+        "last_checked_at_kst": "2026-12-08T14:21:36+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-08T09:11:26+09:00",
+    "checked_at_kst": "2026-12-08T14:22:38+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-04T10:53:09+09:00",
@@ -1008,7 +1009,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-08",
-    "last_checked_at_kst": "2026-12-08T09:10:17+09:00",
+    "last_checked_at_kst": "2026-12-08T14:22:24+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1067,7 +1068,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-08T09:10:17+09:00",
+        "checked_at_kst": "2026-12-08T14:22:24+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1145,7 +1146,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-08",
-    "last_checked_at_kst": "2026-12-08T09:11:19+09:00",
+    "last_checked_at_kst": "2026-12-08T14:22:30+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1189,7 +1190,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-08T09:11:20+09:00",
+    "last_checked_at_kst": "2026-12-08T14:22:32+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1313,7 +1314,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-08T09:11:20+09:00",
+      "checked_at_kst": "2026-12-08T14:22:32+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1753,7 +1754,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-08T09:10:05+09:00",
+    "checked_at_kst": "2026-12-08T14:22:12+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -1841,19 +1842,19 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-08T09:10:05+09:00",
+        "checked_at_kst": "2026-12-08T14:22:12+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
-        "body_errors": 7,
+        "body_errors": 8,
         "held_candidates": 0,
         "verified_keys": [],
-        "candidates": 7,
-        "bodies_checked": 7,
+        "candidates": 8,
+        "bodies_checked": 8,
         "status": "partial"
       }
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-08T09:10:05+09:00",
+      "checked_at_kst": "2026-12-08T14:22:12+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 2,
