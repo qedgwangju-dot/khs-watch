@@ -10,9 +10,41 @@
     "91c07f3fc1594eab79fd9550c2fc9e6c9690c374ced9423984e099541ec1101b",
     "3375f11fba4f61ed0a7cb2cfe4a9871f241eefdf506a56f9600032dcf1912f44",
     "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
-    "us-njd-1-26-cv-15404-filed-20261202"
+    "us-njd-1-26-cv-15404-filed-20261202",
+    "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103"
   ],
   "active_issues_by_company": {
+    "Nebius": [
+      {
+        "fingerprint": "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103",
+        "company": "Nebius",
+        "label": "환경·지역사회",
+        "relationship": "기사 제목에 명시 · 책임 미확인",
+        "summary": "AI data center class action alleges noise, pollution affect New Jersey residents",
+        "published": "2026-12-04T22:43:39+00:00",
+        "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNZ0pUc3lpSzNjOFdwMUVFSkRaMjUzOEJoMXNwbnFIY1JrSW03cWlKcUpwUzZVQTF4X24tUTRxVmkzbm9kVk1kTU9aR2FRR2JmQ09YU0ZSVmxyQ2I2N0Zob09KSWxMdWdtZXF0THFvQ0xvcHh3a0tveGdWV3V6OTQ2NlYtX1dsVW56aEFOQXBDNUxNd3NmWHVnbjJha2pYSkh4NUE2TlFab1JnRjFwcVRiM3VJLUN6ZUJGT3RQRW9GRW1mLVFyOHBVdWZTTDVaeEE?oc=5",
+        "sources": [
+          "Claim Depot",
+          "6abc Philadelphia",
+          "SSBCrack"
+        ]
+      },
+      {
+        "fingerprint": "us-njd-1-26-cv-15404-filed-20261202",
+        "company": "Nebius",
+        "label": "환경·지역사회",
+        "relationship": "민사소송 피고(위법·배상책임 미확정)",
+        "summary": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
+        "published": "2026-12-02T00:00:00+00:00",
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
+        "sources": [
+          "뉴저지 연방법원 소장",
+          "WHYY",
+          "The Philadelphia Inquirer",
+          "New Jersey Monitor"
+        ]
+      }
+    ],
     "Microsoft": [
       {
         "fingerprint": "us-njd-1-26-cv-15404-filed-20261202",
@@ -29,38 +61,21 @@
           "New Jersey Monitor"
         ]
       }
-    ],
-    "Nebius": [
-      {
-        "fingerprint": "us-njd-1-26-cv-15404-filed-20261202",
-        "company": "Nebius",
-        "label": "환경·지역사회",
-        "relationship": "민사소송 피고(위법·배상책임 미확정)",
-        "summary": "미국 뉴저지 연방법원, Vineland 데이터센터 소음 관련 집단소송 제기(2026-12-02, 1:26-cv-15404)",
-        "published": "2026-12-02T00:00:00+00:00",
-        "url": "https://cdn.arstechnica.net/wp-content/uploads/2026/12/Hernandez-v-DataOne-Complaint-12-2-26.pdf",
-        "sources": [
-          "뉴저지 연방법원 소장",
-          "WHYY",
-          "The Philadelphia Inquirer",
-          "New Jersey Monitor"
-        ]
-      }
     ]
   },
   "signal_assessment": {
-    "label": "개별 노이즈",
+    "label": "확산 주의",
     "driver": "환경",
-    "driver_event_count": 1,
+    "driver_event_count": 2,
     "driver_company_count": 2,
-    "active_event_count": 1,
+    "active_event_count": 2,
     "window_days": 30
   },
   "last_fx_krw_per_usd": 1312.794286,
   "fx_source": "ER-API",
-  "last_event_count": 2,
+  "last_event_count": 3,
   "last_errors": [],
-  "updated_at_utc": "2026-12-08T08:22:53+00:00",
+  "updated_at_utc": "2026-12-08T11:27:45+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -126,9 +141,39 @@
         "us-njd-1-26-cv-15404-filed-20261202"
       ],
       "driver": "환경"
+    },
+    "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103": {
+      "event_key": "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103",
+      "companies": [
+        "Nebius"
+      ],
+      "confirmed_companies": [
+        "Microsoft",
+        "Nebius"
+      ],
+      "company": "Nebius",
+      "legacy_keys": [
+        "dbdf27c1302abdb736c6fb8e18af428a60ffd9209a459bd19695440420f3df9e",
+        "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103"
+      ],
+      "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
+      "title": "AI data center class action alleges noise, pollution affect New Jersey residents",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNZ0pUc3lpSzNjOFdwMUVFSkRaMjUzOEJoMXNwbnFIY1JrSW03cWlKcUpwUzZVQTF4X24tUTRxVmkzbm9kVk1kTU9aR2FRR2JmQ09YU0ZSVmxyQ2I2N0Zob09KSWxMdWdtZXF0THFvQ0xvcHh3a0tveGdWV3V6OTQ2NlYtX1dsVW56aEFOQXBDNUxNd3NmWHVnbjJha2pYSkh4NUE2TlFab1JnRjFwcVRiM3VJLUN6ZUJGT3RQRW9GRW1mLVFyOHBVdWZTTDVaeEE?oc=5",
+      "published": "2026-12-04T22:43:39+00:00",
+      "sources": [
+        "Claim Depot",
+        "6abc Philadelphia",
+        "SSBCrack"
+      ],
+      "titles": [
+        "AI data center class action alleges noise, pollution affect New Jersey residents",
+        "Vineland, New Jersey residents sue DataOne, Nebius and Microsoft over data center noise",
+        "Vineland Residents Sue Microsoft, Nebius and DataOne Over Data Center Noise and Pollution"
+      ],
+      "queued_at_utc": "2026-12-08T11:27:45+00:00"
     }
   },
-  "last_check_status": "no_meaningful_change",
+  "last_check_status": "new_change",
   "successful_queries": 30,
   "failed_queries": 0
 }
