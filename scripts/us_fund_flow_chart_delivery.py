@@ -97,7 +97,12 @@ def delivery_decision(parent, natural_trigger, signature, sources, previous):
     return None, "chart_content_unchanged"
 
 
-def send_photo(token, chat_id, expected, path, parent, reason, signature, sources, *, session=requests):
+def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_report",
+               signature=None, sources=None, *, session=requests):
+    if signature is None:
+        signature = hashlib.sha256(path.read_bytes()).hexdigest()
+    if sources is None:
+        sources = {}
     identity = session.get(f"https://api.telegram.org/bot{token}/getMe", timeout=25).json()
     actual = str((identity.get("result") or {}).get("username") or "")
     if identity.get("ok") is not True or actual.lower() != expected.lstrip("@").lower():
