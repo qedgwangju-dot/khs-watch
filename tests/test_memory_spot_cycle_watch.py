@@ -2727,6 +2727,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_dec4_memory_demand", return_value=False), \
              patch.object(w, "_stage_nomura_dec3", return_value=False), \
              patch.object(w, "_stage_weekly_radar", return_value=False), \
+             patch.object(w, "_stage_robot_memory", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
@@ -2885,6 +2886,106 @@ class AppleNeoEvidenceTests(unittest.TestCase):
             "Apple signed a memory supply agreement for the MacBook Neo"))
         self.assertEqual(a._neo_current_spec("MacBook Neo A18 Pro 8GB unified memory A19 Pro 12GB unified memory"),
                          "unverified")
+
+
+
+class RobotMemoryEvidenceTests(unittest.TestCase):
+    FORECAST=("2026년 10월 10일 자료. 발행일 2026년 10월 10일. 카운터포인트 휴머노이드 로봇 DRAM 전망. "
+              "2026년 약 8,300Tbit에서 2030년 약 172,000Tbit로 증가. "
+              "2026년 19GB에서 2030년 39GB로 증가.")
+    SHIPMENT=("Counterpoint Research. Published Dec 4, 2026. "
+              "Global humanoid robot shipments exceeded 16,000 units in Q3 2026, "
+              "lifting cumulative 2026 shipments past 38,000 units.")
+    KOREAN=("카운터포인트리서치. 2026년 3분기 글로벌 휴머노이드 로봇 출하량이 16,000대를 돌파하며 "
+            "2026년 누적 출하량이 38,000대를 넘어섰다. 서울 – 2026년 12월 3일")
+    RELAY=("Published: 2026-12-07. according to Counterpoint Research, third quarter of 2026. "
+           "Global humanoid robot shipments exceeded 16,000 units during the quarter, "
+           "bringing total shipments for the first nine months of 2026 to more than 38,000 units.")
+
+    def test_historical_forecast_units_and_scope(self):
+        x=w._robot_forecast_observation(self.FORECAST)
+        self.assertEqual((x["publication_date"],x["start_tbit"],x["end_tbit"],x["start_gb"],x["end_gb"]),
+                         ("2026-10-10",8300,172000,19,39))
+        self.assertIsNone(w._robot_forecast_observation(self.FORECAST.replace("Tbit","GB")))
+        self.assertIsNone(w._robot_forecast_observation("Access denied"))
+
+    def test_shipments_period_and_lower_bounds(self):
+        for raw,relay in ((self.SHIPMENT,False),(self.KOREAN,False),(self.RELAY,True)):
+            x=w._robot_shipment_observation(raw,relay)
+            self.assertIsNotNone(x)
+            self.assertEqual((x["period"],x["quarter_units"],x["cumulative_units"]),("2026Q3",16000,38000))
+            self.assertTrue(x["quarter_lower_bound"] and x["cumulative_lower_bound"])
+        self.assertIsNone(w._robot_shipment_observation(self.SHIPMENT.replace("exceeded","projected")))
+        self.assertIsNone(w._robot_shipment_observation(self.SHIPMENT.replace("Dec 4","Aug 4")))
+        self.assertIsNone(w._robot_shipment_observation(self.SHIPMENT.replace("Counterpoint","Other")))
+
+    def test_scope_and_safe_publisher_links(self):
+        self.assertTrue(w._robot_family({"link":w.ROBOT_SHIP_Q3+"?cat=top-stories"}))
+        self.assertFalse(w._robot_source_url("https://counterpointresearch.com.evil.example/en/insights/humanoid-robot-dram"))
+        self.assertFalse(w._robot_family({"title":"Robot supplier revised memory deal", "source":"Other"}))
+        self.assertFalse(w._robot_family({"title":"Robotics factory new production target"}))
+        self.assertFalse(w._robot_family({"title":"Robot DRAM demand 20 fold", "source":"Other"}))
+
+    def test_ack_gated_recovery_and_repeat(self):
+        import datetime as dt, json
+        now=dt.datetime(2026,12,8,18,49,tzinfo=w.KST)
+        old={"seen":{"preserve":{"title":"previous event"}},"delivery_receipt":{"status":"confirmed"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                def read(url):
+                    if url==w.ROBOT_MEMORY_BASELINE:return self.FORECAST
+                    if url==w.ROBOT_SHIP_Q3:return self.SHIPMENT
+                    raise TimeoutError()
+                self.assertTrue(w._stage_robot_memory(["RSS"],now=now,read=read,discover=lambda:[]))
+                self.assertEqual(w.load_state(),old)
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(pending["seen"],old["seen"])
+                self.assertIn("2026Q3",pending[w.ROBOT_MEMORY_KEY]["shipments"])
+                self.assertIn("신규 발표 아님",w.ALERT_PATH.read_text())
+                self.assertIn("16,000대 초과",w.ALERT_PATH.read_text())
+                self.assertIn("172,000Tbit",w.ALERT_PATH.read_text())
+                self.assertTrue(w._stage_robot_memory(["RSS"],now=now,read=read,discover=lambda:[]))
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_robot_memory([],now=now,read=read,discover=lambda:[]))
+                self.assertFalse(w.ALERT_PATH.exists())
+
+    def test_failure_does_not_ack_or_replace_existing_alert(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,8,18,49,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text("{}")
+                w.PENDING_PATH.write_text('{"seen":{"old":{}}}')
+                w.ALERT_PATH.write_text("another existing alert")
+                w.STATUS_PATH.write_text("status\n")
+                self.assertFalse(w._stage_robot_memory([],now=now,read=lambda u:"Access denied",discover=lambda:[]))
+                self.assertEqual(w.ALERT_PATH.read_text(),"another existing alert")
+                self.assertNotIn(w.ROBOT_MEMORY_KEY,json.loads(w.PENDING_PATH.read_text()))
+                self.assertIn("검증 보류",w.STATUS_PATH.read_text())
+
+    def test_future_revision_and_same_values_are_distinct(self):
+        import datetime as dt,json
+        now=dt.datetime(2027,1,20,tzinfo=w.KST)
+        baseline=w._robot_forecast_observation(self.FORECAST)
+        url="https://counterpointresearch.com/ko/insights/humanoid-robot-dram-forecast-update"
+        future=self.FORECAST.replace("2026년 10월 10일","2027년 1월 15일").replace("172,000","180,000")+" 전망 상향."
+        old={"seen":{},"counterpoint_robot_memory":{"baseline":baseline,"shipments":{"2026Q3":w._robot_shipment_observation(self.SHIPMENT)},"forecasts":{}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                # Real persisted baseline includes its source; avoid testing invented metadata.
+                old[w.ROBOT_MEMORY_KEY]["baseline"]["source_url"]=w.ROBOT_MEMORY_BASELINE
+                w.STATE_PATH.write_text(json.dumps(old))
+                self.assertTrue(w._stage_robot_memory([],now=now,read=lambda u:future,discover=lambda:[url]))
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(pending[w.ROBOT_MEMORY_KEY]["forecasts"]["2026-2030"]["end_tbit"],180000)
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_robot_memory([],now=now,read=lambda u:future,discover=lambda:[url]))
 
 
 if __name__ == "__main__":

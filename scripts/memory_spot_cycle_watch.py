@@ -4443,7 +4443,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -8375,6 +8375,267 @@ def _stage_weekly_radar(source_errors: list[str],now: dt.datetime|None=None,read
     return True
 
 
+
+# Robot-device DRAM demand is a separate application, not server HBM demand.
+# The October report is historical context; only a fresh measured shipment
+# release or changed, explicitly sourced forecast becomes a delivery event.
+ROBOT_MEMORY_KEY = "counterpoint_robot_memory"
+ROBOT_MEMORY_HEADER = "<b>[휴머노이드 로봇용 메모리 수요 변화]</b>"
+ROBOT_MEMORY_BASELINE = "https://counterpointresearch.com/ko/insights/robot-dram-demand-samsung-sk-hynix"
+ROBOT_MEMORY_COVERAGE = "https://counterpointresearch.com/en/coverage/robotics/humanoid-robot"
+ROBOT_SHIP_Q3 = "https://counterpointresearch.com/en/insights/global-humanoid-robot-shipments-top-16000-units-in-q3-2026-as-service"
+ROBOT_SHIP_Q3_KO = ROBOT_SHIP_Q3.replace("/en/", "/ko/")
+ROBOT_SHIP_Q3_RELAY = "https://www.agibot.com/news/newsroom/agibot-retains-global-lead-in-humanoid-robot-shi-8ud31f"
+
+
+def _robot_source_url(url):
+    u=urllib.parse.urlparse(str(url or ""))
+    if u.scheme!="https" or u.hostname not in ("counterpointresearch.com","www.counterpointresearch.com") or u.username or u.password:
+        return ""
+    slug=u.path.rstrip("/").split("/")[-1].casefold()
+    if not re.fullmatch(r"/(?:(?:en|ko|index\.html|default\.htm)/)?insights/[^/]+/?",u.path):
+        return ""
+    if not re.search(r"humanoid|robot",slug) or not re.search(r"shipment|dram|memory",slug):
+        return ""
+    return urllib.parse.urlunparse(("https",u.hostname,u.path.rstrip("/"),"","",""))
+
+
+def _robot_family(item):
+    # Route only this publisher's robot-memory/shipments releases, and exact
+    # reprints of the known October forecast / December shipment release.
+    title=_clean(str(item.get("title") or "")).casefold()
+    blob=_clean(" ".join(str(item.get(k) or "") for k in ("title","description","source"))).casefold()
+    if any(_robot_source_url(item.get(k)) for k in ("link","direct_link")):
+        return True
+    if re.search(r"correction|revised|revision|정정|수정|상향|하향|철회",title):
+        return False
+    if not re.search(r"robot|humanoid|로봇",title):
+        return False
+    if re.search(r"dram|d램|디램|메모리",title):
+        return bool(re.search(r"counterpoint|카운터포인트",blob)
+                    and re.search(r"\b8,?300\s*(?:tbit|tb|terabits?)",blob)
+                    and re.search(r"\b172,?000\s*(?:tbit|tb|terabits?)",blob)
+                    and "2030" in blob)
+    return bool(re.search(r"shipment|출하",title)
+                and re.search(r"counterpoint|카운터포인트",blob)
+                and re.search(r"16,?000\s*(?:units?|대)",blob)
+                and re.search(r"38,?000\s*(?:units?|대)",blob))
+
+
+def _robot_pubdate(body):
+    s=_clean(body)
+    patterns=[
+        r"(?:Published(?:\s+on)?|발행일|게시일|Published:)\s*:?\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2})",
+        r"(?:Published(?:\s+on)?|발행일|게시일)\s*:?\s*(20\d{2}[-.]\d{1,2}[-.]\d{1,2}|20\d{2}년\s*\d{1,2}월\s*\d{1,2}일)",
+        r"[–—]\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2})",
+        r"[–—]\s*(20\d{2}년\s*\d{1,2}월\s*\d{1,2}일)",
+    ]
+    for p in patterns:
+        m=re.search(p,s,re.I)
+        if not m:continue
+        value=m[1].strip().replace(",","")
+        value=re.sub(r"년\s*|월\s*","-",value).replace("일","").replace(".","-")
+        for fmt in ("%Y-%m-%d","%b %d %Y","%B %d %Y"):
+            try:return dt.datetime.strptime(value,fmt).date()
+            except ValueError:pass
+    return None
+
+
+def _robot_forecast_observation(body):
+    s=_clean(body)
+    date=_robot_pubdate(s)
+    if not date or not re.search(r"humanoid|휴머노이드",s,re.I) or not re.search(r"dram|d램|디램",s,re.I):
+        return None
+    if not re.search(r"forecast|project|전망",s,re.I):return None
+    bit=re.search(r"(20\d{2})년\s*(?:약\s*)?([\d,]+)\s*Tbit\s*에서\s*(20\d{2})년\s*(?:약\s*)?([\d,]+)\s*Tbit",s,re.I)
+    cap=re.search(r"(20\d{2})년\s*(?:약\s*)?([\d,]+)\s*GB\s*에서\s*(20\d{2})년\s*(?:약\s*)?([\d,]+)\s*GB",s,re.I)
+    if not bit:
+        bit=re.search(r"(20\d{2})\s*(?:approximately|about|around|~)?\s*([\d,]+)\s*Tbit\s*(?:to|→)\s*(20\d{2})\s*(?:approximately|about|around|~)?\s*([\d,]+)\s*Tbit",s,re.I)
+    if not cap:
+        cap=re.search(r"(20\d{2})\s*(?:approximately|about|around|~)?\s*([\d,]+)\s*GB\s*(?:to|→)\s*(20\d{2})\s*(?:approximately|about|around|~)?\s*([\d,]+)\s*GB",s,re.I)
+    if not bit or not cap:return None
+    y0,b0,y1,b1=(int(x.replace(",","")) for x in bit.groups())
+    cy0,c0,cy1,c1=(int(x.replace(",","")) for x in cap.groups())
+    if (y0,y1)!=(cy0,cy1) or not 2020<=y0<y1<=2050 or min(b0,b1,c0,c1)<=0:return None
+    return {"publication_date":date.isoformat(),"start_year":y0,"end_year":y1,
+            "start_tbit":b0,"end_tbit":b1,"start_gb":c0,"end_gb":c1,"stage":"forecast"}
+
+
+def _robot_shipment_observation(body, relay=False):
+    s=_clean(body)
+    date=_robot_pubdate(s)
+    if not date or not re.search(r"counterpoint|카운터포인트",s,re.I):return None
+    m=re.search(r"global humanoid robot shipments\s+(exceeded|topped|surpassed|reached|totaled|totalled)\s+([\d,]+)\s+units?\s+in\s+Q([1-4])\s+(20\d{2})\b",s,re.I)
+    if m:
+        word,quarter_count,q,year=m.groups()
+        lower=word.lower() in ("exceeded","topped","surpassed")
+        c=re.search(r"cumulative\s+"+year+r"\s+shipments\s+(past|exceeded|topped|reached|totaled|totalled|of|above|over)\s+([\d,]+)\s+units?",s,re.I)
+    else:
+        m=re.search(r"(20\d{2})년\s*([1-4])분기\s*글로벌\s*휴머노이드\s*로봇\s*출하량(?:이|은)?\s*([\d,]+)대(?:를|을)?\s*(돌파|넘어섰|초과|기록|도달)",s)
+        if m:
+            year,q,quarter_count,word=m.groups()
+            lower=word in ("돌파","넘어섰","초과")
+            c=re.search(year+r"년\s*누적\s*출하량(?:이|은)?\s*([\d,]+)대(?:를|을)?\s*(돌파|넘어섰|초과|기록|도달)",s)
+            if c:
+                cumulative=int(c[1].replace(",",""));cum_lower=c[2] in ("돌파","넘어섰","초과")
+        elif relay:
+            # Known vendor statement quoting the same research, not a new
+            # independent observation. Accept only the explicitly dated Q3 release.
+            m=re.search(r"third quarter of (2026)",s,re.I)
+            n=re.search(r"global humanoid robot shipments exceeded\s+([\d,]+)\s+units during the quarter",s,re.I)
+            c=re.search(r"total shipments for the first nine months of 2026 to more than\s+([\d,]+)\s+units",s,re.I)
+            if not (m and n and c):return None
+            year="2026";q="3";quarter_count=n[1];lower=True;cumulative=int(c[1].replace(",",""));cum_lower=True
+        else:return None
+    if "cumulative" not in locals():
+        cumulative=int(c[2].replace(",","")) if c else None
+        cum_lower=c[1].lower() in ("past","exceeded","topped","above","over") if c else None
+    count=int(quarter_count.replace(",",""));period=f"{year}Q{q}"
+    if count<=0 or (cumulative is not None and cumulative<count):return None
+    # A future quarter cannot be called measured shipments.
+    quarter_end=dt.date(int(year),int(q)*3+1,1)-dt.timedelta(days=1) if q!="4" else dt.date(int(year),12,31)
+    if date<quarter_end:return None
+    return {"publication_date":date.isoformat(),"period":period,"quarter_units":count,"quarter_lower_bound":lower,
+            "cumulative_units":cumulative,"cumulative_lower_bound":cum_lower,"stage":"researcher_reported_shipments"}
+
+
+def _robot_coverage_links():
+    req=urllib.request.Request(ROBOT_MEMORY_COVERAGE,headers={"User-Agent":"Mozilla/5.0","Accept":"text/html"})
+    with urllib.request.urlopen(req,timeout=8) as response:
+        u=urllib.parse.urlparse(response.geturl())
+        if u.scheme!="https" or u.hostname not in ("counterpointresearch.com","www.counterpointresearch.com") or u.path.rstrip("/")!=urllib.parse.urlparse(ROBOT_MEMORY_COVERAGE).path:
+            raise ValueError("coverage_redirect_mismatch")
+        raw=response.read(2_500_001)
+    if len(raw)>2_500_000:raise ValueError("coverage_oversize")
+    body=raw.decode("utf-8",errors="replace")
+    urls=[]
+    for h in re.findall(r"""href\s*=\s*["']([^"']+)["']""",body,re.I):
+        url=_robot_source_url(urllib.parse.urljoin(ROBOT_MEMORY_COVERAGE,html.unescape(h)))
+        if url and url not in urls:urls.append(url)
+    if not urls:raise ValueError("coverage_unparsed")
+    return urls[:8]
+
+
+def _robot_values(rec, keys):
+    return tuple(rec.get(k) for k in keys)
+
+
+def _stage_robot_memory(source_errors, items=(), now=None, read=None, discover=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,4):return False
+    read=read or _kb_dec1_read
+    discover=discover or _robot_coverage_links
+    previous=load_state()
+    old=dict(previous.get(ROBOT_MEMORY_KEY) or {})
+    state=dict(old)
+    shipments=dict(old.get("shipments") or {})
+    forecasts=dict(old.get("forecasts") or {})
+    baseline=old.get("baseline")
+    notes=[];messages=[]
+    def checked(url, parser):
+        try:
+            body=read(url)
+            value=parser(body)
+            if not value:raise ValueError("body_unverified")
+            if not dt.date(2026,1,1)<=dt.date.fromisoformat(value["publication_date"])<=now.date():
+                raise ValueError("publication_date_outside_window")
+            return value,body
+        except Exception as exc:
+            notes.append((url,"unverified:"+str(exc) if isinstance(exc,ValueError) else "access_error:"+type(exc).__name__))
+            return None,""
+    if not baseline:
+        candidate,_=checked(ROBOT_MEMORY_BASELINE,_robot_forecast_observation)
+        if candidate and _robot_values(candidate,("publication_date","start_year","end_year","start_tbit","end_tbit","start_gb","end_gb"))==("2026-10-10",2026,2030,8300,172000,19,39):
+            baseline={**candidate,"source_url":ROBOT_MEMORY_BASELINE}
+        elif candidate:notes.append((ROBOT_MEMORY_BASELINE,"historical_baseline_conflict"))
+    try:
+        urls=list(discover())
+    except Exception as exc:
+        urls=[]
+        notes.append((ROBOT_MEMORY_COVERAGE,"access_or_parse_error:"+type(exc).__name__))
+    urls += [item.get("link") for item in items if _robot_source_url(item.get("link"))]
+    # One direct attempt per semantic slug per run; known Q3 has independent
+    # same-release fallback paths. Never depend on generic RSS availability.
+    unique={}
+    for url in urls:
+        url=_robot_source_url(url)
+        if url and (url.rsplit("/",1)[-1]!=ROBOT_MEMORY_BASELINE.rsplit("/",1)[-1] or baseline) and (url.rsplit("/",1)[-1]!=ROBOT_SHIP_Q3.rsplit("/",1)[-1] or "2026Q3" in shipments):
+            slug=url.rsplit("/",1)[-1]
+            if slug not in unique or "/en/" in url:unique[slug]=url
+    if "2026Q3" not in shipments:
+        for url in (ROBOT_SHIP_Q3,ROBOT_SHIP_Q3_KO,ROBOT_SHIP_Q3_RELAY):
+            value,body=checked(url,lambda b:_robot_shipment_observation(b,relay=url==ROBOT_SHIP_Q3_RELAY))
+            if value and value["period"]=="2026Q3" and value["quarter_units"]==16000 and value["cumulative_units"]==38000 and value["quarter_lower_bound"] and value["cumulative_lower_bound"]:
+                value.update(source_url=url,source_grade="vendor_attributed_research" if url==ROBOT_SHIP_Q3_RELAY else "publisher_public_release")
+                shipments[value["period"]]=value
+                messages.append(("shipment",value,None))
+                break
+    # Future publication URLs may contain old forecasts and summaries. Only
+    # explicitly dated, parsed, same-scope observations qualify. Limit direct
+    # pages per run to avoid lengthening the production workflow without bound.
+    for url in list(unique.values())[:4]:
+        slug=url.rsplit("/",1)[-1]
+        parser=_robot_shipment_observation if "shipment" in slug else _robot_forecast_observation
+        value,body=checked(url,parser)
+        if not value or value["publication_date"]<"2026-12-01":continue
+        value.update(source_url=url,source_grade="publisher_public_release")
+        if parser is _robot_shipment_observation:
+            key=value["period"]
+            prev=shipments.get(key)
+            keys=("quarter_units","quarter_lower_bound","cumulative_units","cumulative_lower_bound")
+            group=shipments;kind="shipment"
+        else:
+            key=f"{value['start_year']}-{value['end_year']}"
+            prev=forecasts.get(key) or (baseline if baseline and key==f"{baseline['start_year']}-{baseline['end_year']}" else None)
+            keys=("start_tbit","end_tbit","start_gb","end_gb")
+            group=forecasts;kind="forecast"
+        if prev:
+            if _robot_values(value,keys)==_robot_values(prev,keys):continue
+            if value["publication_date"]<=prev["publication_date"] or not re.search(r"\brevis(?:ed|ion)|\bcorrect(?:ed|ion)|수정|정정|상향|하향",body,re.I):
+                notes.append((url,"same_period_conflict_or_unverified_revision"));continue
+        group[key]=value
+        messages.append((kind,value,prev))
+    if notes:
+        print("robot_memory_source_held="+repr(notes)[:1800])
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- 로봇용 메모리 원천 검증 보류(미발표/변화 없음 아님): "+repr(notes)[:1800]+"\n")
+    if not messages:return False
+    lines=[ROBOT_MEMORY_HEADER,"• 조사기관 공개 전망/출하 추계와 실제 메모리 계약·매출을 구분."]
+    for kind,rec,prev in messages:
+        lines.append("발표일: "+rec["publication_date"]+" · "+("누락 보강/신규 확인" if not prev else "명시적 수정"))
+        if kind=="shipment":
+            def qty(n,lower):return f"{n:,}대"+(" 초과" if lower else "")
+            lines.append(f"• {rec['period']} 글로벌 휴머노이드 출하 {qty(rec['quarter_units'],rec['quarter_lower_bound'])}"+
+                         (f"; 해당 연도 누적 {qty(rec['cumulative_units'],rec['cumulative_lower_bound'])}" if rec["cumulative_units"] is not None else "")+".")
+            if prev:lines.append(f"• 기존 분기 {qty(prev['quarter_units'],prev['quarter_lower_bound'])} → 신규 {qty(rec['quarter_units'],rec['quarter_lower_bound'])}.")
+        else:
+            if prev:lines.append(f"• 기존 전망 {prev['start_tbit']:,} → {prev['end_tbit']:,}Tbit; 신규 전망 아래 비교.")
+            lines.append(f"• {rec['start_year']}년 {rec['start_tbit']:,}Tbit → {rec['end_year']}년 {rec['end_tbit']:,}Tbit; 대당 {rec['start_gb']}GB → {rec['end_gb']}GB(전망).")
+        lines.append(f'• <a href="{html.escape(rec["source_url"],quote=True)}">공개 원천({rec["source_grade"]})</a>')
+    if baseline:
+        lines += ["<b>① 기존 2026-10-10 전망(신규 발표 아님)</b>",
+                  f"• 로봇 브레인용 DRAM 총 수요: {baseline['start_tbit']:,}Tbit → {baseline['end_tbit']:,}Tbit({baseline['end_tbit']/baseline['start_tbit']:.2f}배; 2026년 추정 → 2030년 전망).",
+                  f"• 대당 평균 DRAM: {baseline['start_gb']}GB → {baseline['end_gb']}GB; Tbit를 GB로 환산할 때 1Tbit=125GB(십진 기준).",
+                  "• 중간 연도 원표 수치 미확인; 임의 보간 금지.",
+                  f'• <a href="{ROBOT_MEMORY_BASELINE}">Counterpoint 기존 전망</a>']
+    else:lines.append("• 10월 기존 전망 수치 원천 검증 보류; 사용자 자료를 현재 신규 발표로 처리하지 않음.")
+    lines += ["<b>② 메모리 연결 및 선행지표</b>",
+              "• 로봇 출하량 × 로봇당 DRAM 용량이 비트 수요. 실제 제품별 LPDDR(저전력 DRAM), NAND(낸드플래시), GPU/SoC/ASIC 구성·고객 검증 및 공급계약을 별도 확인.",
+              "• 서비스/산업용 로봇의 실제 판매·반복 주문, 배터리·발열·메모리 사양을 확인. 출하 추계가 메모리 구매 확약이나 HBM 공급 부족을 뜻하지 않음."]
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    state.update(shipments=shipments,forecasts=forecasts)
+    if baseline:state["baseline"]=baseline
+    pending[ROBOT_MEMORY_KEY]=state
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified robot memory event only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text(("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(([prior] if prior else [])+["\n".join(lines)]))+"\n",encoding="utf-8")
+    print("robot_memory_pending_delivery="+str(len(messages)))
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
@@ -8383,7 +8644,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item)]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -8429,6 +8690,10 @@ def main() -> int:
                         or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup)
                         else _stage_weekly_radar(errors))
+    robot_followup=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                        or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup)
+                        else _stage_robot_memory(errors,items))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -8502,6 +8767,8 @@ def main() -> int:
         new_radar=dict(staged_doc.get(RADAR_KEY) or {})
         if old_radar.get("events") != new_radar.get("events"):
             required.append(RADAR_HEADER)
+        if load_state().get(ROBOT_MEMORY_KEY) != staged_doc.get(ROBOT_MEMORY_KEY):
+            required.append(ROBOT_MEMORY_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -8509,6 +8776,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if robot_followup:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"robot_memory_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if radar_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"weekly_radar_only_alert=true incomplete_rss_sources={len(errors)}")
