@@ -1787,7 +1787,7 @@
     "cdc75f929310095df384d2a6": {
       "title": "Why Micron stock is falling even as memory shortage threatens to get worse - Invezz",
       "source": "Invezz",
-      "published_kst": "2026-12-04T22:13:39+09:00",
+      "published_kst": "2026-12-04T21:57:49+09:00",
       "first_seen_kst": "2026-12-04T23:11:41+09:00"
     },
     "386b697e06c0903311639e0c": {
@@ -1861,11 +1861,23 @@
       "source": "PrimeXBT",
       "published_kst": "2026-12-07T00:02:25+09:00",
       "first_seen_kst": "2026-12-08T09:13:04+09:00"
+    },
+    "820faaad4bc4bd3d0fe7e27a": {
+      "title": "SK하이닉스, 내년 24GB 모바일 D램 생산 중단⋯AI 메모리에 생산능력 집중 - 엠투데이",
+      "source": "엠투데이",
+      "published_kst": "2026-12-08T09:42:13+09:00",
+      "first_seen_kst": "2026-12-08T11:34:36+09:00"
+    },
+    "33c779d3e08ad8efe2f62117": {
+      "title": "Memory package substrates also hit by supply shortage as price hikes begin - 디지털투데이",
+      "source": "디지털투데이",
+      "published_kst": "2026-12-02T07:30:00+09:00",
+      "first_seen_kst": "2026-12-08T11:34:36+09:00"
     }
   },
-  "updated_at_kst": "2026-12-08T09:13:09+09:00",
+  "updated_at_kst": "2026-12-08T11:34:43+09:00",
   "last_scan_count": 37,
-  "last_new_count": 0,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1925,31 +1937,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-08T09:13:31+09:00",
+  "last_successful_delivery_kst": "2026-12-08T11:35:00+09:00",
   "telegram_message_ids": [
-    647,
-    648
+    651,
+    652,
+    653
   ],
-  "telegram_message_id": 648,
+  "telegram_message_id": 653,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      647,
-      648
+      651,
+      652,
+      653
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-08T09:13:31+09:00",
-    "alert_signature": "54530d5215a714c8b9f35edd1005caa058ec0aced07109770db00b985901d987",
+    "confirmed_at_kst": "2026-12-08T11:35:00+09:00",
+    "alert_signature": "76941709a9ec4cc7caca57273a71a2648f97fb5ca1054ed6582a33a06ed63ca3",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      647,
-      648
+      651,
+      652,
+      653
     ],
-    "photo_count": 2
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2941,5 +2956,37 @@
       "bit_shipments"
     ],
     "scope": "analyst_forecast_not_observed_prices_or_disclosed_contract_terms"
+  },
+  "trendforce_weekly_supply_radar": {
+    "events": {
+      "013": {
+        "core_id": "radar-013-core-v1",
+        "date": "2026-12-07",
+        "core_source_url": "https://insights.trendforce.com/p/weekly-radar-013",
+        "source_grade": "publisher_public_summary",
+        "numeric_id": null,
+        "numeric_source_url": null,
+        "numeric_grade": "withheld",
+        "rows": null,
+        "conflicting_source_url": null,
+        "numeric_conflict_verified": false,
+        "shorter_components": [
+          "GPU",
+          "CPU",
+          "DRAM",
+          "eSSD"
+        ],
+        "gpu_status": "balanced",
+        "severe_components": [
+          "HDD",
+          "ABF",
+          "MLCC"
+        ],
+        "actual_cancellation_confirmed": false,
+        "aws_source_url": "https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip",
+        "sram_source_url": "https://www.trendforce.com/news/2026/12/08/insights-aws-nvidia-bet-on-sram-based-decoding-could-2028-ease-its-cost-and-capacity-bottlenecks/",
+        "avgo_schedule_url": null
+      }
+    }
   }
 }
