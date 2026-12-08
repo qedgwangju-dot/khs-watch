@@ -1868,13 +1868,15 @@
   },
   "_delivery": {
     "id": "0b1de3bd02f7d2ed88e29ffc03db7cc85a2be30e07484890659a1460d09f2534",
-    "status": "in_flight",
+    "status": "partial",
     "created_at_kst": "2026-12-09T02:19:38+09:00",
     "chunks": [
       "<b>[HBM 기존 감시 | 중요 신규 변화]</b>\n<b>2027~2028 DRAM·NAND 공급과잉 전망 vs HBM 수요·고객 계약</b>\n확인 2026-12-09 02:19 KST · 전망/실적 단계 구분\n\n<b>■ SK하이닉스 24GB 모바일 D램 생산계획 제외</b>\n• 최초 보도 2026-12-06 · 별도 업계 보도\n• 12/6 최초 보도·12/7 후속: SK하이닉스가 2027년 24GB LPDDR5X 모바일 패키지를 생산계획에서 제외; 고객 요청 시 대응 가능, 영구 단종 아님.\n• 고객사가 12~16GB를 선호: 24GB→16GB는 대당 용량 -33.3%, 24GB→12GB는 -50.0%(동일 기기 대수의 산술 비교, 시장 전체 평균 아님).\n• TrendForce 12/3: SK하이닉스·CXMT의 구형 LPDDR4X 재고 증가, 2027년 LPDDR4X·NAND 가격 하락 조기화 가능성; 재고 실제 금액 미공개.\n• 반대 근거: TrendForce 12/4는 북미 CSP의 서버용 DDR5 추가 주문과 낮은 전반적 공급사 재고를 확인. SK하이닉스는 4/20 192GB SOCAMM2 양산 공식 발표; 모바일 생산능력의 실제 전환량은 미공개.\n• 투자 영향: 가격 급등→고객 탑재량·생산량 조절→수요 감소라는 부정적 피드백의 신규 경고. 단기 전사 이익 급감이나 HBM 수요 붕괴로 단정 금지.\n• 주의: 24GB 생산계획은 복수 업계 보도 단계(회사 공식 중단 공시 미확인). Rubin Ultra HBM4E 적층·SOCAMM 사양 하향 및 SRAM 추론 구조는 기존 검토·발표의 재인용으로 별도 신규 알림하지 않음. 최종 사양·계약가격·서버 주문·LTA 재협상·실제 출하 및 재고 변화 확인 시 후속 판단.\n• 생산계획 보도·모바일 수급·공식 서버 양산 근거: <a href=\"https://www.etnews.com/20261206000097\">전자신문 12/6 최초 보도</a> · <a href=\"https://news.einfomax.co.kr/news/articleView.html?idxno=4448303\">연합인포맥스 12/7</a> · <a href=\"https://www.trendforce.com/research/download/RP261203JA\">TrendForce 12/3</a> · <a href=\"https://news.skhynix.co.kr/mass-production-socamm2-192gb/\">SK하이닉스 공식 4/20</a>\n• 비교 근거: <a href=\"https://www.trendforce.com/research/download/RP261204YG\">TrendForce 12/4 서버 D램 수급</a> · <a href=\"https://news.skhynix.com/en/sk-hynix-starts-mass-production-of-24gb-lpddr5x-dram/\">SK하이닉스 2023년 24GB 양산 공식 발표</a>"
     ],
-    "next_chunk": 0,
-    "message_ids": [],
+    "next_chunk": 1,
+    "message_ids": [
+      664
+    ],
     "candidate": {
       "updated_at_kst": "2026-12-09T02:18:29+09:00",
       "seen_ids": [
