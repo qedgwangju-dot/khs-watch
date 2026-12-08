@@ -101,6 +101,13 @@ def _funding_state_values() -> tuple[set[str], str, str]:
 
 def _short_judgment(title: str, tags: str) -> str:
     blob = f"{title} {tags}".lower()
+    # A new official denial must not inherit a completed first transfer
+    # from the historical funding baseline.
+    if any(x in title.lower() for x in (
+        "정부 공식상태 미확정", "확정된 바가 없습니다", "확정된 바 없습니다",
+        "결정된 바가 없습니다", "결정된 바 없습니다",
+    )):
+        return "정부 설명자료상 해당 조건은 미확정. 기존에 확인된 집행 이력과 이번 협의 사항은 분리하며 실제 송금으로 승격하지 않음."
     if any(x in blob for x in ["사용후핵연료", "파이로", "pyroprocessing", "핵연료주기"]):
         return "미국의 신규 핵연료주기 투자 제안 보도. 정부 사업선정·투자금·사업주체·법규 검토 전까지 협의 단계."
     if "두산에너빌리티" in blob or "doosan" in blob:

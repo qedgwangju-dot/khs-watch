@@ -59,14 +59,6 @@ jobs:
           gh api -X PUT "/repos/${GITHUB_REPOSITORY}/actions/workflows/khs-us-investment-telegram-watch.yml/enable"
           echo "existing_schedule_enable=confirmed"
 
-      - name: Trigger one live verification dispatch
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run khs-us-investment-telegram-watch.yml --ref main
-          echo "live_verification_dispatch=created"
-
       - name: Validate watcher
         run: |
           python -m py_compile \
@@ -100,6 +92,14 @@ jobs:
               raise RuntimeError(f"funding completion judgment regression: {judgment}")
           if "아직 승격하지 않음" in judgment:
               raise RuntimeError(f"stale funding pending wording survived: {judgment}")
+
+          denial = mod._short_judgment(
+              "[상태 변화] 대미투자 자금 조건·정부 입장 — 정부 공식상태 미확정",
+              "송금절차/45영업일",
+          )
+          if "미확정" not in denial or "실제 첫 송금 집행 확인" in denial:
+              raise RuntimeError(f"government funding denial rendering regression: {denial}")
+          print("funding_denial_finalize_self_test=passed")
 
           flags = {
               "pyro": False, "cap": False, "supply": False, "funding": True,
@@ -150,6 +150,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.KHS887900_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_DIRECT: ${{ secrets.KHS887900_CHAT_ID }}
         run: python scripts/khs_us_investment_telegram_send.py resolve
+
+      - name: Trigger one live verification dispatch
+        if: github.event_name == 'push' && steps.telegram_route.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run khs-us-investment-telegram-watch.yml --ref main
+          echo "live_verification_dispatch=created"
 
       - name: Record exact Telegram route health
         if: github.event_name == 'push' && steps.telegram_route.outputs.ready == 'true'
@@ -208,6 +216,7 @@ jobs:
           exit 0
 
       - name: Run US investment watch
+        id: investment_watch
         if: github.event_name != 'push'
         run: |
           python - <<'PY'
@@ -285,6 +294,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             echo "대미투자 워처 코드·Telegram 전용 경로 검증만 수행함 · 실시간 감시/Telegram 송출 없음" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.investment_watch.outcome }}" != "success" ]; then
+            echo "대미투자: 수집·판정 미완료 · 신규 변화 유무 미확인 · 미전송 상태 보존" >> "$GITHUB_STEP_SUMMARY"
           elif [ -f out/khs_us_investment_alert.html ]; then
             echo "대미투자 Telegram 알림 생성됨" >> "$GITHUB_STEP_SUMMARY"
             sed -E 's/<[^>]+>//g' out/khs_us_investment_alert.html >> "$GITHUB_STEP_SUMMARY"

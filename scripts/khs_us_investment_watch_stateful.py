@@ -8,6 +8,7 @@ import html
 import importlib.util
 import re
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,6 +35,7 @@ _RSS_CALLS = 0
 _RSS_BUFFER: list[dict] = []
 _RSS_BATCH_DONE = False
 _RSS_FATAL = ""
+_RSS_INCOMPLETE = ""
 
 
 def _norm(value: str) -> str:
@@ -452,8 +454,14 @@ _RAW_MATERIAL_FACTS = _material_facts
 
 _NEGATION_TERMS = (
     "확정된 바 없습니다",
+    "확정된 바가 없습니다",
     "결정된 바 없습니다",
+    "결정된 바가 없습니다",
     "정해진 바 없습니다",
+    "정해진 바가 없습니다",
+    "확정된 바 없음",
+    "확정되지 않았습니다",
+    "결정되지 않았습니다",
     "미확정",
     "아직 확정 전",
     "사실이 아닙니다",
@@ -621,8 +629,31 @@ def _money_near_anchor(low: str, anchors: tuple[str, ...]) -> set[str]:
             out.add(f"{match.group(1)}{match.group(2) or ''}")
     return out
 
+def _known_archived_funding_notice(row: dict) -> bool:
+    """The 2026-09-17 joint explanation was re-indexed as 2026-11-15.
+    A renewed RSS timestamp is not a new government decision.
+    A different direct official document remains eligible.
+    """
+    title = re.sub(r"[\s,·.]", "", _norm(str(row.get("title") or "")))
+    if "대미투자관련송금규모시기1호사업발표등은확정된바가없습니다" not in title:
+        return False
+    if not _is_korean_government(row):
+        return False
+    link = str(row.get("link") or "")
+    host = urllib_parse_host(link)
+    return (
+        host == "news.google.com"
+        or "newsId=148972123" in link
+        or "newsId=148972113" in link
+        or (host in {"motir.go.kr", "www.motir.go.kr"} and "/172220/" in link)
+        or str(row.get("published") or "")[:10] == "2026-09-17"
+    )
+
+
 def _candidate_facts(row: dict, family: str) -> set[str]:
     low = _norm(str(row.get("title") or ""))
+    if _known_archived_funding_notice(row):
+        return set()
     raw = _RAW_MATERIAL_FACTS(row)
     facts: set[str] = set()
     official_status = _official_status_fact(row)
@@ -637,6 +668,11 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
 
     parties = {x for x in raw if x.startswith("party:")}
     stages = {x for x in raw if x.startswith("stage:") and x != "stage:공식정정"}
+    # A media report of non-confirmation is not execution or an official correction.
+    if (family == "funding_execution" or family.startswith("legacy_funding")) and any(
+        term in low for term in _NEGATION_TERMS
+    ):
+        return facts
 
     if family == "us_trade_surplus":
         report_text = _norm(f"{row.get('title', '')} {row.get('summary', '')}")
@@ -1344,6 +1380,8 @@ _FAMILY_LABELS = {
     "westinghouse_stake": "웨스팅하우스 지분·거버넌스",
     "nuclear_fuel_cycle_pyro": "사용후핵연료·파이로 투자",
     "funding_execution": "대미투자 자금 집행·45영업일",
+    "legacy_funding_official": "대미투자 자금 조건·정부 입장",
+    "legacy_funding_media": "대미투자 자금 조건·보도",
     "return_safeguard": "대미투자 수익배분·원금회수",
     "energy_package": "대미투자 에너지 패키지",
     "encinal": "텍사스 엔시날 발전사업",
@@ -1755,6 +1793,46 @@ def _migrate_alaska_claim_scope(state: dict) -> None:
     state["alaska_us_claim_scope_version"] = 1
 
 
+def _migrate_archived_funding_notice(state: dict) -> None:
+    # Correct only the proven false 2026-11-15 RSS event. Never clear delivery keys
+    # or the separately recorded October 1 first-transfer event.
+    if int(state.get("archived_funding_notice_guard_version") or 0) >= 1:
+        return
+    bucket = (state.get("event_states") or {}).get("legacy_funding_official") or {}
+    evidence = list(bucket.get("evidence") or [])
+    archived = [row for row in evidence if _known_archived_funding_notice(row)]
+    if archived and "stage:송금집행" in (bucket.get("facts") or []) and _known_archived_funding_notice({
+        "title": bucket.get("last_title"), "source": bucket.get("last_source"),
+        "link": archived[0].get("link"), "published": archived[0].get("published"),
+    }):
+        now = dt.datetime.now(dt.timezone.utc).isoformat()
+        bucket["facts"] = sorted(set(bucket.get("facts") or []) - {"stage:송금집행"})
+        bucket["slots"] = {k: v for k, v in (bucket.get("slots") or {}).items() if v != "stage:송금집행"}
+        bucket["updated_at"] = now
+        bucket["archive_correction"] = {
+            "original_published": "2026-09-17",
+            "official_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972123",
+            "reason": "old government explanation re-indexed by RSS, not a transfer",
+            "previous_rss_published": archived[0].get("published"),
+        }
+        official = state.get("official_status") or {}
+        if (
+            official.get("title") == "[상태 변화] legacy funding official — 송금집행"
+            and str(official.get("updated_at") or "")[:10] == "2026-11-15"
+        ):
+            # Restore the exact pre-error snapshot from the preceding persisted commit,
+            # 4fe107673d0556d53b86061f54bb4b7e941241f8; not a new official assertion.
+            state["official_status"] = {
+                "status": "official_seen",
+                "title": "[상태 변화] 알래스카 LNG — 현지 주의원 발언 보도: Glenfarne FID 이후 한국 별도 상업성 심사, 아직 투자결정 없음 · 알래스카 LNG 보도수치 540억달러",
+                "source": "대한민국 정책브리핑",
+                "updated_at": now,
+                "restored_original_updated_at": "2026-10-14T01:14:00.594660+00:00",
+            }
+        print("archived_funding_notice_state_corrected=true")
+    state["archived_funding_notice_guard_version"] = 1
+
+
 def _load() -> dict:
     global _SHARED_STATE, _BOOTSTRAP_GUARD
     state = _ORIG_LOAD()
@@ -1770,6 +1848,7 @@ def _load() -> dict:
     _migrate_encinal_project_cost_role(state)
     _migrate_alaska_stale_stages(state)
     _migrate_alaska_claim_scope(state)
+    _migrate_archived_funding_notice(state)
     if _BOOTSTRAP_GUARD:
         state["event_state_guard_version"] = GUARD_VERSION
         state["event_state_guard_started_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -2569,6 +2648,67 @@ def _self_test() -> int:
     if "us_trade_surplus_2026_threshold:actual" not in actual_facts:
         raise RuntimeError(f"confirmed threshold event not detected: {actual_facts}")
 
+    # Re-indexed old government explanation, negation with a particle,
+    # positive transfer, migration and failed-query retry regressions.
+    archived = {
+        "title": "(보도설명) 대미투자 관련, 송금 규모·시기, 1호 사업 발표 등은 확정된 바가 없습니다. - 대한민국 정책브리핑",
+        "source": "대한민국 정책브리핑",
+        "link": "https://news.google.com/rss/articles/archived",
+        "published": "2026-11-15T05:13:24+00:00",
+    }
+    if _candidate_facts(archived, "legacy_funding_official"):
+        raise RuntimeError("re-indexed September 17 explanation became a new event")
+    for title in ("대미투자 후속 송금 일정은 확정된 바가 없습니다", "첫 송금 금액은 결정된 바가 없습니다"):
+        row = {**archived, "title": title, "link": "https://www.korea.kr/new-explanation"}
+        family = _family(row)
+        if _candidate_facts(row, family) != {"official_status:unconfirmed"}:
+            raise RuntimeError(f"government negation became execution: {title}")
+    media_row = {**archived, "title": "첫 송금 규모는 확정된 바가 없습니다", "source": "Reuters", "link": "https://example.com/negation"}
+    if "stage:송금집행" in _candidate_facts(media_row, "funding_execution"):
+        raise RuntimeError("media negation promoted to execution")
+    test_state = {
+        "seen": {"sent-key": "old"}, "semantic_seen": {"sent-semantic-key": "old"},
+        "official_status": {"status": "official_seen", "title": "[상태 변화] legacy funding official — 송금집행", "updated_at": "2026-11-15T19:54:08+00:00"},
+        "event_states": {
+            "legacy_funding_official": {
+                "facts": ["stage:송금집행"], "slots": {"legacy_funding_official|stage:송금집행": "stage:송금집행"},
+                "last_title": archived["title"], "last_source": archived["source"], "evidence": [archived],
+            },
+            "funding_execution": {"facts": sorted(required_funding)},
+        },
+    }
+    _migrate_archived_funding_notice(test_state)
+    if test_state["event_states"]["legacy_funding_official"]["facts"]:
+        raise RuntimeError("archived false transfer was not removed")
+    if set(test_state["event_states"]["funding_execution"]["facts"]) != required_funding:
+        raise RuntimeError("valid first transfer changed")
+    if test_state["seen"] != {"sent-key": "old"} or test_state["semantic_seen"] != {"sent-semantic-key": "old"}:
+        raise RuntimeError("delivery history was modified")
+    if test_state["official_status"]["status"] != "official_seen" or "restored_original_updated_at" not in test_state["official_status"]:
+        raise RuntimeError("pre-error official status not restored")
+    attempts = {}
+    def retry_fetch(query):
+        attempts[query] = attempts.get(query, 0) + 1
+        if query == "recover" and attempts[query] == 1:
+            raise OSError("temporary failure")
+        if query == "persist":
+            raise OSError("persistent failure")
+        return [] if query == "empty" else [{"title": query}]
+    retry_rows, retry_errors, retry_ok = _fetch_query_batch(
+        ["empty", "recover", "persist"], retry_fetch, max_workers=1, retry_delay=0
+    )
+    if retry_ok != {"empty", "recover"} or retry_errors != ["persist"] or attempts != {"empty": 1, "recover": 2, "persist": 2}:
+        raise RuntimeError("failed-query retry or empty-feed classification regressed")
+    try:
+        _validate_collection_result("", "partial coverage", False)
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("partial no-alert run incorrectly marked successful")
+    _validate_collection_result("", "partial coverage", True)
+    _validate_collection_result("", "", False)
+    print("archived_funding_negation_and_migration_self_test=passed")
+    print("source_retry_and_incomplete_no_alert_self_test=passed")
     print("us_trade_and_alaska_cost_regression=passed")
     print("state_event_guard_self_test=passed")
     return 0
@@ -2698,8 +2838,8 @@ def _official_project_baseline_rows() -> list[dict]:
     ]
 
 
-def _fetch_query_batch(queries: list[str], fetcher, max_workers: int = 8) -> tuple[list[dict], list[str], set[str]]:
-    """Bound Google News RSS wall time by concurrent independent queries."""
+def _fetch_query_batch_once(queries: list[str], fetcher, max_workers: int = 8) -> tuple[list[dict], list[str], set[str]]:
+    """Collect independent queries; a valid empty feed is a successful query."""
     rows: list[dict] = []
     failures: list[str] = []
     successful: set[str] = set()
@@ -2719,8 +2859,25 @@ def _fetch_query_batch(queries: list[str], fetcher, max_workers: int = 8) -> tup
                 rows.extend(result)
             except Exception as exc:
                 failures.append(query)
-                print(f"state_guard_rss_error={type(exc).__name__} query={query[:85]}")
+                print(f"state_guard_rss_error={type(exc).__name__} http_status={getattr(exc, 'code', 'n/a')} query={query[:85]}")
 
+    return rows, failures, successful
+
+
+def _fetch_query_batch(queries: list[str], fetcher, max_workers: int = 8, retry_delay: float = 2.0) -> tuple[list[dict], list[str], set[str]]:
+    started = time.monotonic()
+    rows, failures, successful = _fetch_query_batch_once(queries, fetcher, max_workers)
+    # Retry only failed queries, bounded by the existing 8-minute job timeout.
+    # A slow first pass must not start another full pass.
+    if failures and time.monotonic() - started < 75:
+        time.sleep(retry_delay)
+        attempted = len(failures)
+        recovered_rows, failures, recovered = _fetch_query_batch_once(
+            sorted(failures), fetcher, max_workers
+        )
+        rows.extend(recovered_rows)
+        successful.update(recovered)
+        print(f"source_retry_attempted={attempted} source_retry_recovered={len(recovered)} source_retry_remaining={len(failures)}")
     return rows, failures, successful
 
 
@@ -2760,7 +2917,7 @@ def _verified_alaska_taiwan_rally_rows() -> list[dict]:
     ]
 
 def _rss(query: str) -> list[dict]:
-    global _RSS_CALLS, _RSS_BUFFER, _RSS_BATCH_DONE, _RSS_FATAL
+    global _RSS_CALLS, _RSS_BUFFER, _RSS_BATCH_DONE, _RSS_FATAL, _RSS_INCOMPLETE
     _RSS_CALLS += 1
     if not _RSS_BATCH_DONE:
         _RSS_BATCH_DONE = True
@@ -2777,6 +2934,16 @@ def _rss(query: str) -> list[dict]:
             f"source_query_failed={len(failures)} alaska_coverage={alaska_successes}/{len(alaska_queries)} "
             f"trusted_rows={len(fresh_rows)}"
         )
+        # Do not confuse a partial scan with a verified no-change run.
+        # Keep independently supported new alerts eligible under the existing
+        # evidence/coverage thresholds; if no alert is produced, fail the run
+        # rather than persisting an incomplete no-alert checkpoint.
+        if failures:
+            _RSS_INCOMPLETE = (
+                f"partial source coverage: {len(successes)}/{len(queries)} sources, "
+                f"Alaska {alaska_successes}/{len(alaska_queries)}"
+            )
+            print(f"source_coverage_incomplete=true {_RSS_INCOMPLETE}")
         # Hard-fail without committing a new 'no alerts' state when source coverage collapses.
         if (
             not fresh_rows
@@ -2897,10 +3064,16 @@ core._semantic_key = _semantic_key
 core._run_event_key = _run_event_key
 
 
+def _validate_collection_result(fatal: str, incomplete: str, has_alert: bool) -> None:
+    if fatal:
+        raise RuntimeError(fatal)
+    if incomplete and not has_alert:
+        raise RuntimeError(f"no-alert decision unverified; {incomplete}; retry on next scheduled run")
+
+
 def main() -> int:
     result = watch.main()
-    if _RSS_FATAL:
-        raise RuntimeError(_RSS_FATAL)
+    _validate_collection_result(_RSS_FATAL, _RSS_INCOMPLETE, core.ALERT.exists())
     return result
 
 
