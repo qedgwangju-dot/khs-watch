@@ -88,10 +88,13 @@ def run():
     pending={"last_selected":[key],"last_selected_events":[{"key":key,"link":link}]}
     short='<b>1. 간단한 계약</b>\n💡 <b>핵심</b>  계약 체결 확인.\n<a href="'+link+'"><b>원문</b></a>'
     assert fmt.format_alert(short,pending)[0]==short
-    long='<b>1. 길이 경계</b>\n💡 <b>핵심</b>  '+("■ 항목: 수량 1,234대. 계약 검증 50%. " * 120)+'\n<a href="'+link+'"><b>원문</b></a>'
-    # Create a valid, nearly full article; punctuation and facts must survive.
+    # Build the boundary specimen with exactly one intact source link.
+    header='<b>1. 길이 경계</b>\n💡 <b>핵심</b>  '
     tail='\n<a href="'+link+'"><b>원문</b></a>'
-    long=long[:MAX_CHARS-len(tail)-2]+tail
+    body="■ 항목: 수량 1,234대. 계약 검증 50%. " * 180
+    long=header+body[:MAX_CHARS-len(header)-len(tail)-2]+tail
+    assert MAX_CHARS-3<=len(long)<=MAX_CHARS
+    assert _html_links(long)==[link]
     new,mode=fmt.format_alert(long,pending)
     assert fmt.visible(new)==fmt.visible(long)
     assert _html_links(new)==_html_links(long)
