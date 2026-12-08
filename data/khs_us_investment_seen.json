@@ -351,7 +351,8 @@
     "stateevt_645a045a987f420d5621": "2026-10-31T21:59:25.771008+00:00",
     "stateevt_dc2afa8f41f02a61be5c": "2026-11-02T09:42:47.232236+00:00",
     "stateevt_4ba3f19924b30a326bc8": "2026-11-09T08:45:19.892081+00:00",
-    "stateevt_4fe1d29c9857c26a2c2a": "2026-11-15T19:54:04.141358+00:00"
+    "stateevt_4fe1d29c9857c26a2c2a": "2026-11-15T19:54:04.141358+00:00",
+    "stateevt_846580ef1c034d5de03e": "2026-12-08T07:37:37.060437+00:00"
   },
   "semantic_seen": {
     "alaska_participation_pressure": "2026-09-09T06:46:11.750941+00:00",
@@ -394,13 +395,15 @@
     "eventstate_power_equipment_supply_645a045a987f420d5621": "2026-10-31T21:59:25.771008+00:00",
     "eventstate_nuclear_build_dc2afa8f41f02a61be5c": "2026-11-02T09:42:47.232236+00:00",
     "eventstate_nuclear_build_4ba3f19924b30a326bc8": "2026-11-09T08:45:19.892081+00:00",
-    "eventstate_legacy_funding_official_4fe1d29c9857c26a2c2a": "2026-11-15T19:54:04.141358+00:00"
+    "eventstate_legacy_funding_official_4fe1d29c9857c26a2c2a": "2026-11-15T19:54:04.141358+00:00",
+    "eventstate_legacy_energy_package_media_846580ef1c034d5de03e": "2026-12-08T07:37:37.060437+00:00"
   },
   "official_status": {
     "status": "official_seen",
-    "title": "[상태 변화] legacy funding official — 송금집행",
+    "title": "[상태 변화] 알래스카 LNG — 현지 주의원 발언 보도: Glenfarne FID 이후 한국 별도 상업성 심사, 아직 투자결정 없음 · 알래스카 LNG 보도수치 540억달러",
     "source": "대한민국 정책브리핑",
-    "updated_at": "2026-11-15T19:54:08.366342+00:00"
+    "updated_at": "2026-12-08T07:37:37.060417+00:00",
+    "restored_original_updated_at": "2026-10-14T01:14:00.594660+00:00"
   },
   "event_states": {
     "nuclear_build": {
@@ -790,14 +793,10 @@
       ]
     },
     "legacy_funding_official": {
-      "facts": [
-        "stage:송금집행"
-      ],
-      "slots": {
-        "legacy_funding_official|stage:송금집행": "stage:송금집행"
-      },
+      "facts": [],
+      "slots": {},
       "initialized_at": "2026-11-15T19:54:08.357622+00:00",
-      "updated_at": "2026-11-15T19:54:08.357622+00:00",
+      "updated_at": "2026-12-08T07:37:37.060417+00:00",
       "last_title": "(보도설명) 대미투자 관련, 송금 규모·시기, 1호 사업 발표 등은 확정된 바가 없습니다. - 대한민국 정책브리핑",
       "last_source": "대한민국 정책브리핑",
       "evidence": [
@@ -806,6 +805,56 @@
           "title": "(보도설명) 대미투자 관련, 송금 규모·시기, 1호 사업 발표 등은 확정된 바가 없습니다. - 대한민국 정책브리핑",
           "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOR2F6NXh6Z1hwS05mOXUzRmtmSUpmQmJHTlY2X2xpckwtRndXX3p6WmM0TGxSaGQwTENVa19OV1dQemFocjJFMW9FQUMyZVNGR182d3Z0dDVHbGRBU3M0Y2FtRC1mVkhkUVE4eXdKZFJ5ZmdaTTRUdkNPR1BfMHV0QmpFQW9BN1BmM2pZ?oc=5",
           "published": "2026-11-15T05:13:24+00:00"
+        }
+      ],
+      "archive_correction": {
+        "original_published": "2026-09-17",
+        "official_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972123",
+        "reason": "old government explanation re-indexed by RSS, not a transfer",
+        "previous_rss_published": "2026-11-15T05:13:24+00:00"
+      }
+    },
+    "legacy_energy_package_media": {
+      "facts": [
+        "stage:송금집행"
+      ],
+      "slots": {
+        "legacy_energy_package_media|stage:송금집행": "stage:송금집행"
+      },
+      "initialized_at": "2026-12-08T07:37:41.258874+00:00",
+      "updated_at": "2026-12-08T07:37:41.258874+00:00",
+      "last_title": "정부, 대미투자 1호에 76억달러 추가 송금 검토…총 100억달러 - 연합뉴스",
+      "last_source": "연합뉴스",
+      "evidence": [
+        {
+          "source": "연합뉴스",
+          "title": "정부, 대미투자 1호에 76억달러 추가 송금 검토…총 100억달러 - 연합뉴스",
+          "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBLTHIwTS1jOGpIVzhrSnZvdENTRzFZN2dTS01wLXVpR18tbzBYOGl5bXpyYUh0cjc0bnhnVXlKZFk5b196bnl3eTRiRV9Yck9qcDBOVGRMU1pfMmPSAWBBVV95cUxOU1JzRjB4NEdFVkw1eFRzbmljbjdCRzFwYkxKV1ZSMkRLc2FDc3B1c3VJRDJlUFEwcWl6VGd1SGNQRFNLazdvSWZ0NmZHMUhRUzhsRTA1TE9sS0lZSU1td00?oc=5",
+          "published": "2026-12-08T07:00:00+00:00"
+        },
+        {
+          "source": "한국경제",
+          "title": "정부, 22일까지 1호 대미투자사업에 76억弗 송금 검토 - 한국경제",
+          "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5YRWRqc1lVTlRINWhYT0t4RUEtc1hsXzJEaDg5ZS1nMEpuRmVUOTVnZ3lCYUx3QmQ2S1duQmRPY0FnaEM3WDBORE5OT1R0MDdHWW5qVXkyVVhoUQ?oc=5",
+          "published": "2026-12-08T07:05:19+00:00"
+        },
+        {
+          "source": "동아일보",
+          "title": "“美, 韓 대미투자 1호 연내 추가송금 요구” - 동아일보",
+          "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9RdFVTcGJqM0JoWTd1TmFEaEo1VlNHbmVueVdyOGZ0cmExZ3NSeS1oYWRmby1uU3EtVk9pcDYwbVhMN3I3eFZhb0VOODhWYkYzOHpycXJQYzQ2YnVTaWhnNGp6M2tpM3c1Y0RlcXMyQU1pc3Y0ZXVF0gFmQVVfeXFMTjd2Qi1NVEIxWHBHdy1NTG15UmdJSld4X1VKM1RacVA3RXJUUzdyV1N3UkVaMldkbV9fSEFhSlNBTzUwNU5XZXlSUFdUQ3dlOURtYWJidWpQaDJvU2pUWDJYQ0VacFFn?oc=5",
+          "published": "2026-12-07T19:30:00+00:00"
+        },
+        {
+          "source": "뉴스1",
+          "title": "美, 대미투자 1호에 76억달러 2차 납입 요청…22일 전 송금 결정 - 뉴스1",
+          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5VTFdLOXBKQVh3Uy1EbU5zRzcxZkpvQ2NpWmxIVFpjRDNVWDNJME9GRTdBMXNEOTU3V0RpSm0xVVgyMmc2WFJ4NkdfSGdGMVdvTUhiUA?oc=5",
+          "published": "2026-12-08T07:00:00+00:00"
+        },
+        {
+          "source": "머니투데이",
+          "title": "정부, 대미투자 1호프로젝트 2차 송금 여부 곧 결정…송금시 올해 100억弗 - 머니투데이",
+          "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5UT3FucVAxVWpYQ0RvcG14VFlLbDVCeTI0d3lCc1lOV0pRY01XMzd4RUxyUktQRktROTQxZlI0V2xOaW5jTHk5NkdvLXlPMUdJbE9RUDdHY0g1T1dubFpfZm81aGVrUmVIVWY40gFwQVVfeXFMTW5qOU9FVThfMVU4MGFQNmlhTnB1eTljNFhsNDUyVUZmMk9UMU8xc05IR0lYQVVFbmEzLUtMaWJIRDgtVmc2NlZhSkJUWVk0YzA2enZIRWplVm4zLWt1Ml90b3o4THlraFJWNGswcUp2Uw?oc=5",
+          "published": "2026-12-08T07:00:00+00:00"
         }
       ]
     }
@@ -822,5 +871,6 @@
   "project_power_funding_roles_version": 1,
   "encinal_project_cost_role_version": 1,
   "alaska_stale_stages_guard_version": 1,
-  "alaska_us_claim_scope_version": 1
+  "alaska_us_claim_scope_version": 1,
+  "archived_funding_notice_guard_version": 1
 }
