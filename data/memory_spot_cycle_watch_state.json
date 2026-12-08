@@ -1879,10 +1879,16 @@
       "source": "AI넷",
       "published_kst": "2026-12-06T08:51:00+09:00",
       "first_seen_kst": "2026-12-08T18:05:15+09:00"
+    },
+    "b1dade5349d4499d84247bef": {
+      "title": "Goldman Sachs: Sentiment toward memory chip stocks is extremely bearish, with share prices already pricing in a collapse in demand and a sharp decline in prices; reiterates Buy ratings on Samsung and SK Hynix. - 富途牛牛",
+      "source": "富途牛牛",
+      "published_kst": "2026-12-07T22:28:19+09:00",
+      "first_seen_kst": "2026-12-08T19:07:20+09:00"
     }
   },
-  "updated_at_kst": "2026-12-08T18:05:18+09:00",
-  "last_scan_count": 35,
+  "updated_at_kst": "2026-12-08T19:07:30+09:00",
+  "last_scan_count": 36,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -1943,34 +1949,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-08T18:05:58+09:00",
+  "last_successful_delivery_kst": "2026-12-08T19:07:50+09:00",
   "telegram_message_ids": [
-    658,
-    659,
-    660
+    661,
+    662
   ],
-  "telegram_message_id": 660,
+  "telegram_message_id": 662,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      658,
-      659,
-      660
+      661,
+      662
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-08T18:05:58+09:00",
-    "alert_signature": "f0c7a54ed17321b57b797501811d7c2b7da32b07bcd9faa43a17882bc330fb52",
+    "confirmed_at_kst": "2026-12-08T19:07:50+09:00",
+    "alert_signature": "e50e5b49e32ec27929ddf15899957d0b1aee5891176e08bdf41927cbe98cab24",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      658,
-      659,
-      660
+      661,
+      662
     ],
-    "photo_count": 3
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2994,5 +2997,21 @@
         "avgo_schedule_url": null
       }
     }
+  },
+  "counterpoint_robot_memory": {
+    "shipments": {
+      "2026Q3": {
+        "publication_date": "2026-12-07",
+        "period": "2026Q3",
+        "quarter_units": 16000,
+        "quarter_lower_bound": true,
+        "cumulative_units": 38000,
+        "cumulative_lower_bound": true,
+        "stage": "researcher_reported_shipments",
+        "source_url": "https://www.agibot.com/news/newsroom/agibot-retains-global-lead-in-humanoid-robot-shi-8ud31f",
+        "source_grade": "vendor_attributed_research"
+      }
+    },
+    "forecasts": {}
   }
 }
