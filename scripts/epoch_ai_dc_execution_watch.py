@@ -502,6 +502,12 @@ def main() -> int:
 
     regression_checks()
     old = load_state()
+    # Recover an API-confirmed image delivery even if the later bulk state
+    # commit failed. The journal is fetched by the existing main sync step.
+    delivery_journal = Path("data/epoch_ai_dc_execution_delivery.json")
+    if delivery_journal.exists():
+        from send_epoch_ai_dc_execution_images import restore_confirmed
+        old = restore_confirmed(old, json.loads(delivery_journal.read_text(encoding="utf-8")))
     reference = report_reference(old)
     try:
         new = recover_coverage(old)
@@ -534,7 +540,7 @@ def main() -> int:
     if should_alert:
         report = build_alert(new, changes, first, flow, census, reference)
         if correction:
-            report = "미국 AI 데이터센터 집계 누락 정정\\n\\n" + report
+            report = "미국 AI 데이터센터 집계 누락 정정\n\n" + report
         ALERT.write_text(report, encoding="utf-8")
     # Existing workflow saves this candidate only after Telegram send succeeds.
     # On a quiet run, retain the report anchor so increments accumulate.
@@ -544,6 +550,8 @@ def main() -> int:
     new["source_errors"] = []
     if old.get("reference_reconciliation"):
         new["reference_reconciliation"] = old["reference_reconciliation"]
+    if old.get("image_delivery_receipt"):
+        new["image_delivery_receipt"] = old["image_delivery_receipt"]
     if incident:
         new["coverage_incident"] = dict(incident)
         if correction:
