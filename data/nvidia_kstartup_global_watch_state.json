@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-11-09T14:45:03+09:00",
-  "last_checked_kst": "2026-12-09T16:55:27+09:00",
+  "last_checked_kst": "2026-12-09T17:39:00+09:00",
   "seen": {
     "126be798477cbd897413b8c2": {
       "title": "국산 AI 반도체, 엔비디아 GPU와 연결…SKT·리벨리온 3자 협력 - MTN 머니투데이방송",
@@ -374,6 +374,18 @@
       "tier": "신뢰보도",
       "first_seen_kst": "2026-12-08T00:03:53+09:00",
       "suppressed_stale": true
+    },
+    "c9f7710b935eee3abc0f63d0": {
+      "title": "젠슨 황 청문회 여파에도…엔비디아·K-AI 반도체 협력 순항 전망 - 지디넷코리아",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9OcDk3SkgxZVVjcWIzUnZTRGNjWUpQa2hnbUg5VHVFcXpIWG1PdnlpOVpNQ0JoN2lyTDI0dUZYazQ4dEtVZzhIWFhuRTJ1LWg1V25RQVFR?oc=5",
+      "source": "지디넷코리아",
+      "published_kst": "2026-12-04T16:38+09:00",
+      "event_id": "nvidia_korea|ecosystem_news|2026-12",
+      "kind": "ecosystem_news",
+      "stage": 1,
+      "tier": "신뢰보도",
+      "first_seen_kst": "2026-12-09T17:39:00+09:00",
+      "alerted": true
     }
   },
   "events": {
@@ -470,6 +482,13 @@
       "source": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE81Y3RFMWYyNVhVT1hNQlk0dUdyaVhYYUtteXBXY3dBT3FJdjQzMUlra0RpemZpek1YUV9VTlRDQTNwMGZqRmc5cklsNUhvalg5a1I4UGQxY0JwUWNtaGdZS9IBeEFVX3lxTE1xZEtEQ2t0ZXpmbWo2SmJVRVJ1ZXBMYjFiaGlaV3RTcUppSGcyMTdEVW9lM2hmZXhtVUQ0V2QweXRWSHhScU5RV0REV01GSWZrYm5qUkN2cFlqS1FhU0w5ZWpGRjkzR0xDZG5xQ2RoY0IteDEyNmc4WQ?oc=5",
       "stage": 3,
       "registered_kst": "2026-11-13T19:56:38+09:00",
+      "alerted": true
+    },
+    "nvidia_korea|ecosystem_news|2026-12": {
+      "title": "젠슨 황 청문회 여파에도…엔비디아·K-AI 반도체 협력 순항 전망 - 지디넷코리아",
+      "source": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9OcDk3SkgxZVVjcWIzUnZTRGNjWUpQa2hnbUg5VHVFcXpIWG1PdnlpOVpNQ0JoN2lyTDI0dUZYazQ4dEtVZzhIWFhuRTJ1LWg1V25RQVFR?oc=5",
+      "stage": 1,
+      "registered_kst": "2026-12-09T17:39:00+09:00",
       "alerted": true
     }
   }
