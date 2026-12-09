@@ -1829,7 +1829,7 @@
     "acd59d3a296edee7b2bae28d": {
       "title": "DRAM Prices Rise 10-15% in Q4 as DDR5 Hits $450 [2026] - shattered.io",
       "source": "shattered.io",
-      "published_kst": "2026-12-04T17:00:00+09:00",
+      "published_kst": "2026-12-07T17:00:00+09:00",
       "first_seen_kst": "2026-12-06T20:05:23+09:00"
     },
     "f3bb5d3f25998a42c138cc35": {
@@ -1927,11 +1927,53 @@
       "source": "explainx.ai",
       "published_kst": "2026-12-07T09:00:00+09:00",
       "first_seen_kst": "2026-12-09T16:22:21+09:00"
+    },
+    "9c6daece699d7d8edb5b5f94": {
+      "title": "SSD pricing relief could be coming as flash pricing plummets more than 20% in spot market as demand weakens — DDR5 memory spot prices also slip by just over 4% - Tom's Hardware",
+      "source": "Tom's Hardware",
+      "published_kst": "2026-12-10T01:00:00+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "84b78cb9fefba635a4ff0da9": {
+      "title": "Micron Faces ‘Limited’ Memory Oversupply Risk Amid Strong AI Demand, Says RBC — Firm Cuts MU Stock Price Target By 33% - TradingView",
+      "source": "TradingView",
+      "published_kst": "2026-12-09T23:38:28+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "ec3613825c403189a204159b": {
+      "title": "NAND Flash Spot Prices Plummet By Over 20% In A Single Week As Sellers Rush To Dump Inventory, Offering Renewed Hope For Cheaper SSDs In 2027 - Wccftech",
+      "source": "Wccftech",
+      "published_kst": "2026-12-09T21:09:44+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "c1fddae2255dd6d3187ae26a": {
+      "title": "[Insights] Memory Spot Price Update: 512Gb TLC NAND Wafer Spot Prices Tumble 20.46% Amid Inventory Sell-Offs - TrendForce",
+      "source": "TrendForce",
+      "published_kst": "2026-12-09T14:00:34+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "33fe365c63a9e0fafd87b395": {
+      "title": "AI Boom to Add About $300 to the Cost of Each Car in 2027, With Memory Shortage Threatening Output in 2028 - XenoSpectrum",
+      "source": "XenoSpectrum",
+      "published_kst": "2026-12-09T13:29:05+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "db5a9c5cd5a87b435952457a": {
+      "title": "DRAM and NAND Prices Cooling: Spot Down, Contracts Still Up - explainx.ai",
+      "source": "explainx.ai",
+      "published_kst": "2026-12-09T09:00:00+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "62c77bc152cfdd02646aa60c": {
+      "title": "Samsung DRAM Prices Rise Another ~20% in Q4, Now Nearly 3.74 Times Year-Earlier Levels - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-08T14:25:00+09:00",
+      "first_seen_kst": "2026-12-10T07:41:20+09:00"
     }
   },
-  "updated_at_kst": "2026-12-09T16:22:29+09:00",
-  "last_scan_count": 40,
-  "last_new_count": 3,
+  "updated_at_kst": "2026-12-10T07:41:20+09:00",
+  "last_scan_count": 46,
+  "last_new_count": 7,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1991,34 +2033,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-09T16:22:48+09:00",
+  "last_successful_delivery_kst": "2026-12-10T07:41:47+09:00",
   "telegram_message_ids": [
-    666,
-    667,
-    668
+    670,
+    671
   ],
-  "telegram_message_id": 668,
+  "telegram_message_id": 671,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      666,
-      667,
-      668
+      670,
+      671
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-09T16:22:48+09:00",
-    "alert_signature": "433482aaa39a5632d0ee7543f788d21c18462fe8c7a83b797daa0948e078ebac",
+    "confirmed_at_kst": "2026-12-10T07:41:47+09:00",
+    "alert_signature": "b6128c1fa6a0e58c446a598cfde3231baae18577cacf699733041012c8fa17df",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      666,
-      667,
-      668
+      670,
+      671
     ],
-    "photo_count": 3
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2330,7 +2369,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-09",
+      "checked_date": "2026-12-10",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
