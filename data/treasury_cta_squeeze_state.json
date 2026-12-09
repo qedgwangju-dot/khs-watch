@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-09T22:48:42+09:00",
+  "last_checked_kst": "2026-12-10T00:23:23+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-09T22:48:42+09:00",
+    "checked_kst": "2026-12-10T00:23:23+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -216,13 +216,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26596.25,
+        "price": 26925.5,
         "previous_close": 26937.75,
-        "pct_change": -1.2677376544069197,
+        "pct_change": -0.045475216007273556,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120908: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120908: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120910: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120910: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
@@ -363,7 +363,7 @@
       "ten_year_short_oi_share": 49.04519936826664,
       "event_key": null,
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 8
+      "report_age_days": 9
     }
   },
   "format_revision": 14,
