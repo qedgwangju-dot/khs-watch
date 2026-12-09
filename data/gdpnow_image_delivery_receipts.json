@@ -1,0 +1,30 @@
+{
+  "2026-12-09|1.5080|0.4498|9c44c836c1c2b9a61073": {
+    "status": "attempted",
+    "observation": {
+      "observation_key": "2026-12-09|1.5080|0.4498",
+      "latest": {
+        "date": "2026-12-09",
+        "release": "FRED/Atlanta Fed 공식 GDPNow",
+        "quarter": "2026-Q4",
+        "gdp": 1.508,
+        "cipi": 0.4498,
+        "final_sales": 1.0582,
+        "pce": 1.6735,
+        "equipment": 1.1886,
+        "ipp": 0.4649,
+        "nonres": 0.1796,
+        "residential": -0.3691,
+        "govt": 0.2481,
+        "net_exports": -2.3273
+      },
+      "checked_at_kst": "2026-12-10T07:33:48+09:00"
+    },
+    "attempt_id": "66f7a86636d540aba8c5caf98e7c1d41",
+    "run_id": "48420658183",
+    "attempted_at_kst": "2026-12-10T07:34:37+09:00",
+    "mode": "image",
+    "expected_count": 5,
+    "chat_id_verified_before_send": true
+  }
+}
