@@ -177,6 +177,20 @@ def regression_checks() -> None:
     assert not material_changes(cumulative_anchor, silent)
     assert material_changes(report_reference(silent), next_value)
     assert report_reference(quiet)["current_it_mw"] == 2000
+    covered = {"site_capacity_snapshot_mw": {"A": {"current": 5, "planned": 10}, "B": {"current": 0, "planned": 5}}}
+    partial = {"site_capacity_snapshot_mw": {"A": {"current": 5, "planned": 10}, "C": {"current": 0, "planned": 5}}}
+    assert missing_coverage(covered, partial) == ["B"], "Same site count must not hide a missing project"
+    assert not missing_coverage(covered, covered)
+    complete = {**covered, "site_count": 2, "current_it_mw": 5,
+                "planned_it_mw_2030": 15, "remaining_it_mw": 10, "execution_ratio_pct": 33.33}
+    validate_snapshot(complete)
+    try:
+        validate_snapshot({**complete, "current_it_mw": 500})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid aggregate slipped through")
+
     try:
         pipeline_flow(
             {**old, "site_capacity_snapshot_mw": {"A": {"planned": 10000}}},
@@ -432,6 +446,55 @@ def build_alert(new: dict, changes: list[str], first: bool, flow: dict, census: 
     return "\n".join(lines) + "\n"
 
 
+
+def missing_coverage(old: dict, new: dict) -> list[str]:
+    """Never convert a vanished previously covered project to zero MW."""
+    expected = set((old.get("site_capacity_snapshot_mw") or {}).keys())
+    expected.update((report_reference(old).get("site_capacity_snapshot_mw") or {}).keys())
+    incident = old.get("coverage_incident") or {}
+    if incident.get("correction_pending"):
+        expected.update(incident.get("missing_sites") or [])
+    seen = set((new.get("site_capacity_snapshot_mw") or {}).keys())
+    return sorted(expected - seen)
+
+
+def validate_snapshot(new: dict) -> None:
+    import math
+    sites = new.get("site_capacity_snapshot_mw") or {}
+    if not sites or new.get("site_count") != len(sites):
+        raise ValueError("Epoch invalid site coverage")
+    current = planned = 0.0
+    for name, row in sites.items():
+        c, p = float(row["current"]), float(row["planned"])
+        if not name or not math.isfinite(c) or not math.isfinite(p) or c < 0 or p <= 0 or c > p + 0.1:
+            raise ValueError(f"Epoch invalid IT power: {name}")
+        current += c
+        planned += p
+    for field, expected in (("current_it_mw", current), ("planned_it_mw_2030", planned),
+                            ("remaining_it_mw", planned-current)):
+        value = float(new[field])
+        # Each site and aggregate are rounded separately to 0.1 MW.
+        if not math.isfinite(value) or abs(value-expected) > max(0.2, 0.05*(len(sites)+1)):
+            raise ValueError(f"Epoch aggregate mismatch: {field}")
+    ratio = float(new["execution_ratio_pct"])
+    if not math.isfinite(ratio) or abs(ratio - current/planned*100) > 0.1:
+        raise ValueError("Epoch invalid execution ratio")
+
+
+def recover_coverage(old: dict) -> dict:
+    """Re-fetch both CSVs once if a previously covered name disappears."""
+    new = build_snapshot()
+    validate_snapshot(new)
+    missing = missing_coverage(old, new)
+    if missing:
+        new = build_snapshot()
+        validate_snapshot(new)
+        missing = missing_coverage(old, new)
+    if missing:
+        raise ValueError("Epoch incomplete coverage after retry; missing=" + ", ".join(missing))
+    return new
+
+
 def main() -> int:
     OUT.mkdir(exist_ok=True)
     for p in (ALERT, PENDING, STATUS):
@@ -441,9 +504,7 @@ def main() -> int:
     old = load_state()
     reference = report_reference(old)
     try:
-        new = build_snapshot()
-        if old.get("site_count") and new["site_count"] < 0.7 * old["site_count"]:
-            raise ValueError("Epoch 추적 사이트 수가 30% 넘게 급감: 원천 품질 저하 가능")
+        new = recover_coverage(old)
         flow = pipeline_flow(reference, new)
     except Exception as exc:
         # Preserve the baseline and allow the other live monitors to run.
@@ -463,11 +524,18 @@ def main() -> int:
         return 0
     census = census_context()
     changes = material_changes(reference, new)
+    incident = old.get("coverage_incident") or {}
+    correction = bool(incident.get("correction_pending"))
+    if correction:
+        changes.insert(0, "정정: 12월 9일 16:21 보고의 누락 프로젝트를 재조회해 비교 가능 표본을 복구했습니다. 앞선 감소 수치는 실제 투자 취소로 해석하지 않습니다.")
     first = not bool(reference)
     should_alert = bool(changes)
 
     if should_alert:
-        ALERT.write_text(build_alert(new, changes, first, flow, census, reference), encoding="utf-8")
+        report = build_alert(new, changes, first, flow, census, reference)
+        if correction:
+            report = "미국 AI 데이터센터 집계 누락 정정\\n\\n" + report
+        ALERT.write_text(report, encoding="utf-8")
     # Existing workflow saves this candidate only after Telegram send succeeds.
     # On a quiet run, retain the report anchor so increments accumulate.
     new["alert_reference"] = reference_snapshot(new) if should_alert else reference
@@ -476,6 +544,11 @@ def main() -> int:
     new["source_errors"] = []
     if old.get("reference_reconciliation"):
         new["reference_reconciliation"] = old["reference_reconciliation"]
+    if incident:
+        new["coverage_incident"] = dict(incident)
+        if correction:
+            new["coverage_incident"].update(
+                correction_pending=False, corrected_at_kst=new["as_of_kst"])
     PENDING.write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     STATUS.write_text(
