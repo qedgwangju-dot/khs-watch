@@ -68,7 +68,10 @@ def round1(n):
     return float(Decimal(str(n)).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP))
 
 def date_key(key):
-    m=re.search(r"\b("+MONTHS+r")\s+(\d{1,2}),\s+(20\d{2})\b",str(key),re.I)
+    s=str(key).strip()
+    if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",s):
+        return date.fromisoformat(s).isoformat()
+    m=re.search(r"\b("+MONTHS+r")\s+(\d{1,2}),\s+(20\d{2})\b",s,re.I)
     if not m:
         raise ValueError("official release date missing")
     return datetime.strptime(" ".join((m[1],m[2],m[3])),"%B %d %Y").date().isoformat()
@@ -118,10 +121,9 @@ def parse_release(raw,url,expected_date=None):
     period=f"{y:04d}-{n:02d}"
     if not path.endswith("-"+month.lower()+"-"+str(y)):
         raise ValueError("BEA release period / URL mismatch")
-    embargo=re.search(r"(?:embargoed until release|embargoed until|for release at)[^.!?]{0,180}?("+MONTHS+r"\s+\d{1,2},\s+20\d{2})",text,re.I)
-    # The time itself contains periods (a.m.); use a bounded header fallback.
-    if not embargo:
-        embargo=re.search(r"\b("+MONTHS+r"\s+\d{1,2},\s+20\d{2})\b",text[:3000],re.I)
+    # The release header may contain a.m./p.m. punctuation. Prefer its dated
+    # publication clause rather than the first unrelated date on a web page.
+    embargo=re.search(r"(?:embargoed until release|embargoed until|for release at).{0,180}?("+MONTHS+r"\s+\d{1,2},\s+20\d{2})",text[:8000],re.I)
     if not embargo:
         raise ValueError("official BEA publication date missing")
     released=date_key(embargo[1])
@@ -158,11 +160,12 @@ def parse_release(raw,url,expected_date=None):
             "previous_table":{k:p[0] for k,p in pairs.items()}}
 
 def get_release(snap):
-    expected=date_key(snap["key"])
+    # Older snapshots may carry the URL or an unrecognized date format as key.
+    # Never treat that fallback as a release date; verify the official header.
     raw,url=fetch(snap["url"],{"www.bea.gov","bea.gov"})
     if canonical(url)!=canonical(snap["url"]):
         raise ValueError("BEA redirect to another month")
-    return parse_release(raw,url,expected)
+    return parse_release(raw,url)
 
 def fred_history(report):
     p=report["period"]
@@ -499,11 +502,13 @@ def process(base,snap):
     # Exact source fingerprint fast path; the previous verified snapshot is
     # retained, but no format migration sends an old alert.
     if last and last.get("source_fingerprint")==snap["fingerprint"] and last.get("source_url")==canonical(snap["url"]):
+        snap=dict(snap,key=last["released"])
         update_legacy(base,snap)
         print(json.dumps({"pce_image_status":"no_new_verified_release","pending":len(s["pending"])}),flush=True)
         if s["pending"]:raise RuntimeError("PCE delivery unresolved; resend held")
         return
     report=get_release(snap);key=sig(report)
+    snap=dict(snap,key=report["released"])
     choice=action(last,legacy_pce(head),report,key)
     if choice=="stale":
         raise RuntimeError("PCE official source regressed; existing delivery preserved")
@@ -603,6 +608,10 @@ def self_test():
     assert direction(.3,.3)==("보합",0)
     assert direction(3.8,3.7)==("확대",.1)
     assert shift("2027-01",-1)=="2026-12"
+    assert date_key("2026-11-25")=="2026-11-25"
+    from unittest.mock import patch
+    with patch.object(sys.modules[__name__],"fetch",return_value=(raw,url)):
+        assert get_release({"url":url,"key":url})["released"]=="2026-11-25"
     key=sig(r)
     assert action(None,{"key":"November 25, 2026","url":url},r,key)=="baseline"
     assert action(None,{"key":"October 29, 2026","url":BEA+"/news/2026/personal-income-and-outlays-september-2026"},r,key)=="send"
