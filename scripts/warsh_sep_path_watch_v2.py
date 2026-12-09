@@ -43,7 +43,7 @@ def fetch(url):
 
 def num(s):
     s=html.unescape(str(s)).replace('\xa0',' ').strip()
-    return float(s) if re.fullmatch(r'\d+(?:\.\d+)?',s) else None
+    return float(s.replace('−','-')) if re.fullmatch(r'[+\-−]?\d+(?:\.\d+)?',s) else None
 
 def find_latest_sep_url():
     raw,_=fetch(FED_CAL); found={}
@@ -53,34 +53,74 @@ def find_latest_sep_url():
     ds,url=sorted(found.items())[-1]
     return ds,url
 
-def row_values(table, label):
+def forecast_years(table,ds):
+    # Table 1 repeats the years for median, central tendency, range.
+    # Read only the first (median) group, allowing March/June's shorter horizon.
+    for row in table:
+        for i,cell in enumerate(row):
+            if cell.strip()==ds[:4]:
+                yrs=[]
+                for col in row[i:]:
+                    col=col.strip()
+                    if re.fullmatch(r"20\d{2}",col):
+                        if yrs and int(col)!=int(yrs[-1])+1:break
+                        yrs.append(col)
+                    elif re.fullmatch(r"longer\s+run",col,re.I):
+                        if 3<=len(yrs)<=4:return yrs+["장기"]
+                        break
+                    else:break
+    raise RuntimeError("SEP median year header unverified")
+
+
+def row_values(table,label,n=5):
     for i,row in enumerate(table):
         if row and re.sub(r'\s+',' ',row[0]).strip().lower().startswith(label.lower()):
-            current=[num(x) for x in row[1:6]]
-            prior=[None]*5
-            if i+1 < len(table) and table[i+1] and table[i+1][0].lower().startswith('june projection'):
-                prior=[num(x) for x in table[i+1][1:6]]
-            return current,prior
-    return None,None
+            current=[num(x) for x in row[1:n+1]]
+            if len(current)!=n:raise RuntimeError("SEP current median width mismatch")
+            if i+1>=len(table) or not table[i+1]:raise RuntimeError("SEP prior row absent")
+            prior_row=table[i+1]
+            m=re.fullmatch(r'(January|February|March|April|May|June|July|August|September|October|November|December)\s+projection(?:\s*\d+)?',prior_row[0].strip(),re.I)
+            if not m:raise RuntimeError("SEP prior projection label unverified")
+            prior=[num(x) for x in prior_row[1:n+1]]
+            if len(prior)!=n:raise RuntimeError("SEP prior median width mismatch")
+            return current,prior,m.group(1).lower()
+    raise RuntimeError("SEP median row missing: "+label)
+
+
+def parse_sep(page,ds,url):
+    p=TableParser();p.feed(page)
+    target=next((t for t in p.tables if any(r and r[0].lower().startswith('change in real gdp') for r in t)),None)
+    if target is None:raise RuntimeError("SEP Table 1 missing")
+    years=forecast_years(target,ds); n=len(years)
+    result={"date":f"{ds[:4]}-{ds[4:6]}-{ds[6:]}","url":url,"years":years}
+    prior_labels=set()
+    for key,label in (("gdp","Change in real GDP"),("unemp","Unemployment rate"),("pce","PCE inflation"),("core","Core PCE inflation"),("funds","Federal funds rate")):
+        cur,old,prior_label=row_values(target,label,n)
+        prior_labels.add(prior_label)
+        if any(x is None for x in cur[:-1]) or (cur[-1] is None and key!="core"):
+            raise RuntimeError("SEP current median incomplete: "+key)
+        # The new fourth forecast year is normally added in September; only
+        # its missing prior value (and the absent long-run core PCE) is valid.
+        for i,v in enumerate(old):
+            new_horizon=(ds[4:6]=="09" and i==n-2 and n==5)
+            if v is None and not new_horizon and not (key=="core" and i==n-1):
+                raise RuntimeError("SEP comparison median incomplete: "+key)
+        result[key]=cur;result[key+"_prev"]=old
+    if len(prior_labels)!=1:raise RuntimeError("SEP inconsistent previous projection labels")
+    mon=next(iter(prior_labels));months={"march":"3월","june":"6월","september":"9월","december":"12월"}
+    expected={"03":"december","06":"march","09":"june","12":"september"}.get(ds[4:6])
+    if expected and mon!=expected:raise RuntimeError("SEP previous quarter mismatch")
+    result["prior_label"]=months.get(mon,mon)
+    return result
+
 
 def latest_sep():
-    ds,url=find_latest_sep_url(); page,final=fetch(url); p=TableParser(); p.feed(page)
-    target=None
-    for t in p.tables:
-        if any(r and r[0].lower().startswith('change in real gdp') for r in t): target=t; break
-    if target is None: raise RuntimeError('SEP 표 파싱 실패')
-    gdp,gdp_prev=row_values(target,'Change in real GDP')
-    unemp,unemp_prev=row_values(target,'Unemployment rate')
-    pce,pce_prev=row_values(target,'PCE inflation')
-    core,core_prev=row_values(target,'Core PCE inflation')
-    funds,funds_prev=row_values(target,'Federal funds rate')
-    if not funds or funds[0] is None or funds[4] is None: raise RuntimeError('연준 정책금리 중앙값 파싱 실패')
-    return {
-        'date':f'{ds[:4]}-{ds[4:6]}-{ds[6:]}','url':final,
-        'gdp':gdp,'gdp_prev':gdp_prev,'unemp':unemp,'unemp_prev':unemp_prev,
-        'pce':pce,'pce_prev':pce_prev,'core':core,'core_prev':core_prev,
-        'funds':funds,'funds_prev':funds_prev,
-    }
+    ds,url=find_latest_sep_url()
+    page,final=fetch(url)
+    if final!=url or not re.fullmatch(r"https://www\.federalreserve\.gov/monetarypolicy/fomcprojtabl"+ds+r"\.htm",final):
+        raise RuntimeError("SEP official source redirect mismatch")
+    return parse_sep(page,ds,final)
+
 
 def load(path,default=None):
     try:return json.loads(path.read_text(encoding='utf-8')) if path.exists() else (default or {})
@@ -101,7 +141,7 @@ def send(msg):
         x=json.loads(r.read().decode())
         if not x.get('ok'):raise RuntimeError('Telegram 전송 실패')
 
-def market_dec():
+def market_dec(year=None):
     """Return a year-end market rate only when the futures source is fresh.
 
     A stale/failing market-path state must never be compared with a new SEP,
@@ -115,7 +155,7 @@ def market_dec():
         return None
     snap=load(STATE,{}).get('snapshot') or {}
     date=str(snap.get('date') or '')
-    year=date[:4] if len(date)>=4 and date[:4].isdigit() else str(datetime.now(timezone.utc).year)
+    year=str(year) if year is not None else (date[:4] if len(date)>=4 and date[:4].isdigit() else str(datetime.now(timezone.utc).year))
     ms=[m for m in p.get('meetings',[]) if str(m.get('date','')).startswith(year+'-')]
     if not ms:
         return None
@@ -197,16 +237,52 @@ def message(cur,market,correction=False):
     ]
     return '\n'.join(lines)
 
-def main():
-    cur=latest_sep(); old=load(STATE,{}); market=market_dec()
-    old_schema=old.get('schema_version',1)
-    old_url=(old.get('snapshot') or {}).get('url')
-    new_release=bool(old_url and old_url!=cur['url'])
-    legacy_correction=(old_schema<2)
-    format_upgrade=(old_schema<SCHEMA_VERSION)
-    should_send=FORCE or legacy_correction or new_release
-    if should_send: send(message(cur,market,correction=legacy_correction))
-    save({'schema_version':SCHEMA_VERSION,'snapshot':cur,'market_2026_yearend':market,'sent_upgrade':should_send})
-    print(json.dumps({'schema_version':SCHEMA_VERSION,'new_release':new_release,'legacy_correction':legacy_correction,'format_upgrade':format_upgrade,'sent':should_send,'date':cur['date'],'funds':cur['funds'],'market_2026_yearend':market},ensure_ascii=False))
+def image_self_test():
+    # Use the real table layout's prior label, not a month-specific shortcut.
+    rows=[["Variable","2026","2027","2028","2029","Longer run"]]
+    data=[
+      ("Change in real GDP",[2.9,2.5,2.2,2.3,2.2],[2.3,2.4,2.2,2.1,2.0]),
+      ("Unemployment rate",[4.1,4.2,4.2,4.2,4.2],[4.1,4.1,4.1,4.1,4.2]),
+      ("PCE inflation",[3.7,2.4,2.2,2.0,2.0],[3.7,2.3,2.1,2.0,2.0]),
+      ("Core PCE inflation",[3.3,2.7,2.3,2.0,""],[3.4,2.5,2.2,2.0,""]),
+      ("Federal funds rate",[4.1,4.6,4.1,3.6,3.4],[4.1,4.1,3.9,3.6,3.2])]
+    for label,cur,old in data:rows.extend([[label]+cur,["September projection"]+old])
+    page="<table>"+"".join("<tr>"+"".join("<td>"+str(x)+"</td>" for x in r)+"</tr>" for r in rows)+"</table>"
+    cur=parse_sep(page,"20261209","https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm")
+    assert cur["funds_prev"]==[4.1,4.1,3.9,3.6,3.2] and cur["prior_label"]=="9월"
+    assert cur["core_prev"]==[3.4,2.5,2.2,2.0,None]
+    try:parse_sep(page.replace("September projection","June projection"),"20261209",cur["url"])
+    except RuntimeError:pass
+    else:raise AssertionError("wrong previous projection accepted")
+    print('{"sep_prior_regression":"passed"}',flush=True)
 
-if __name__=='__main__':main()
+
+def main():
+    import warsh_fomc_visual as image
+    image.self_test();image_self_test()
+    cur=latest_sep(); old=load(STATE,{}); market=market_dec(cur["years"][0])
+    old_schema=old.get("schema_version",1)
+    old_url=(old.get("snapshot") or {}).get("url")
+    new_release=bool(old_url and old_url!=cur["url"])
+    legacy_correction=old_schema<2
+    should_send=FORCE or legacy_correction or new_release
+    if old.get("snapshot",{}).get("date","")>cur["date"]:
+        raise RuntimeError("SEP source regressed; prior delivery state preserved")
+    receipt=None
+    if should_send:
+        key=image.visual.identity("sep_path",cur["date"],cur["url"],bool(legacy_correction and not new_release))
+        receipt=image.scope("sep_path",key,image.sep_text(cur,market,legacy_correction),TOKEN,CHAT,BOT,
+                    renderer=lambda *_:image.render_sep(cur,market))
+        if receipt.get("photo_verified") is not True or receipt.get("recipient_verified") is not True:
+            raise RuntimeError("SEP image receipt unverified")
+    elif os.getenv("GITHUB_EVENT_NAME")=="push":
+        png=image.render_sep(cur,market)
+        print(json.dumps({"sep_image_preview":"verified_png","bytes":len(png),"sent":False,"previous":cur["funds_prev"],"current":cur["funds"]}),flush=True)
+    # Preserve all existing fields and sent history. No format-only re-send.
+    saved={**old,"schema_version":SCHEMA_VERSION,"snapshot":cur,"market_2026_yearend":market,"sent_upgrade":should_send}
+    if receipt:
+        saved["image_delivery"]={"date":cur["date"],"message_id":receipt["message_id"],"photo_verified":True,"recipient_verified":True}
+    save(saved)
+    print(json.dumps({"sep_image_status":"confirmed" if receipt else "no_new_release","new_release":new_release,"sent":bool(receipt),"date":cur["date"],"funds":cur["funds"],"funds_prev":cur["funds_prev"]},ensure_ascii=False),flush=True)
+
+if __name__=="__main__":main()

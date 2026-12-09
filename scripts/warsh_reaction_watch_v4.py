@@ -384,16 +384,73 @@ def _employment_image(snap, cpi_snap):
     print(json.dumps({"employment_image_status":"confirmed_or_existing_baseline","changed":changed}),flush=True)
 
 
+def _fomc_image(snap):
+    if not snap:
+        print('{"fomc_image_status":"official_source_unavailable"}',flush=True)
+        return
+    import os
+    import urllib.parse
+    import warsh_fomc_visual as image
+    state=base.load_state()
+    old=(state.get("sources") or {}).get("fomc")
+    def meeting_date(url):
+        m=re.fullmatch(r"https://www\.federalreserve\.gov/newsevents/pressreleases/monetary(20\d{6})a\.htm",str(url))
+        if not m:raise ValueError("FOMC statement URL unverified")
+        return m[1]
+    cur_date=meeting_date(snap["url"])
+    if old and meeting_date(old["url"])>cur_date:
+        raise RuntimeError("FOMC statement regressed; baseline preserved")
+    changed=old is not None and (old.get("fingerprint")!=snap["fingerprint"] or old.get("url")!=snap["url"])
+    if base.FORCE_NOTIFY or changed or os.getenv("GITHUB_EVENT_NAME")=="push":
+        prior=None;prior_label=None
+        try:
+            raw,final=base.fetch(base.URLS["fomc_calendar"])
+            urls=[]
+            for href in re.findall(r'href=["\']([^"\']*monetary20\d{6}a\.htm)["\']',raw,re.I):
+                u=urllib.parse.urljoin(final,href)
+                try:
+                    ds=meeting_date(u)
+                except ValueError:continue
+                if ds<cur_date:urls.append((ds,u))
+            if urls:
+                ds,u=max(urls)
+                candidate=base.html_snapshot(u,base.KEYWORDS["fomc"])
+                if meeting_date(candidate["url"])!=ds:raise ValueError("prior statement date mismatch")
+                image.rate_info(candidate["summary"])
+                prior=candidate;prior_label=ds[:4]+"-"+ds[4:6]+"-"+ds[6:]
+        except Exception as exc:
+            print(json.dumps({"fomc_prior_statement":"unverified","error_type":type(exc).__name__}),flush=True)
+        def translate(s):
+            normalized=_normalize_sentence(s)
+            if re.fullmatch(r"Today['’]s policy action will help support a timely return of inflation to the Committee['’]s 2 percent goal\.",normalized,re.I):
+                return "이번 금리 결정은 물가가 위원회의 2% 목표로 적시에 복귀하도록 뒷받침할 것입니다."
+            return _translate_fomc_sentence(s)
+        text,charts=image.statement_text(snap,translate,prior,prior_label)
+        note="출처: 연준 공식 FOMC 성명. 금리 목표범위 중간값과 SEP 전망은 별개."
+        if base.FORCE_NOTIFY or changed:
+            key=image.visual.identity("fomc_statement",cur_date,snap["fingerprint"],snap["url"])
+            receipt=image.scope("fomc_statement",key,text,base.TOKEN,base.CHAT_ID,base.EXPECTED_BOT,charts,note)
+            if receipt.get("photo_verified") is not True or receipt.get("recipient_verified") is not True:
+                raise RuntimeError("FOMC image receipt unverified")
+            state=base.load_state()
+            state["fomc_image_receipt"]={"date":cur_date,"message_id":receipt["message_id"],"photo_verified":True,"recipient_verified":True}
+        else:
+            png=image.visual.render(text,charts,note)
+            print(json.dumps({"fomc_image_preview":"verified_png","bytes":len(png),"sent":False,"prior_verified":prior is not None}),flush=True)
+    state.setdefault("sources",{})["fomc"]={k:snap.get(k) for k in ("fingerprint","url","key")}
+    base.save_state(state)
+    print(json.dumps({"fomc_image_status":"confirmed_or_existing_baseline","changed":changed}),flush=True)
+
+
 def _main_with_pce_image():
-    # Keep the existing employment/CPI/FOMC path unchanged. Only the monthly
-    # BEA snapshot is routed to the image-only delivery handler, so image
-    # failures cannot accidentally mark PCE sent or repeat other alerts.
+    # Keep the CPI path unchanged; each approved visual report is isolated.
+    # Failed image delivery must not advance its own source baseline.
     original_builder = base.build_snapshots
     captured = []
 
     def without_pce():
         snaps, errors = original_builder()
-        captured.append({"pce":snaps.pop("pce",None),"employment":snaps.pop("employment",None),"cpi":snaps.get("cpi")})
+        captured.append({"pce":snaps.pop("pce",None),"employment":snaps.pop("employment",None),"fomc":snaps.pop("fomc",None),"cpi":snaps.get("cpi")})
         return snaps, errors
 
     base.build_snapshots = without_pce
@@ -413,6 +470,13 @@ def _main_with_pce_image():
         print(json.dumps({"employment_image_status":"failed","error_type":type(exc).__name__}),file=sys.stderr)
         if error is None:error=RuntimeError("Employment image not confirmed; see stage logs")
     try:
+        import warsh_fomc_visual as fomc_visual
+        fomc_visual.self_test()
+        _fomc_image(captured[0]["fomc"] if captured else None)
+    except Exception as exc:
+        print(json.dumps({"fomc_image_status":"failed","error_type":type(exc).__name__}),file=sys.stderr)
+        if error is None:error=RuntimeError("FOMC image not confirmed; see stage logs")
+    try:
         import warsh_pce_image_report as image
         image.self_test()
         image.process(base, captured[0]["pce"] if captured else None)
@@ -431,8 +495,7 @@ def _main_with_pce_image():
 if __name__ == "__main__":
     try:
         _translation_self_test()
-        _send_translation_migration_once()
-        # Preserve the historical PCE translation receipt; no migration resend.
+        # Preserve historical FOMC/PCE translation receipts; no format-only resend.
         raise SystemExit(_main_with_pce_image())
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)
