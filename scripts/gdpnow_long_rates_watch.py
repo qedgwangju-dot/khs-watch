@@ -315,7 +315,7 @@ def fetch_commentary_meta() -> dict[str, str]:
     out: dict[str, str] = {}
     m = re.search(
         r"The GDPNow model estimate for real GDP growth \(seasonally adjusted annual rate\) in the "
-        r"(first|second|third|fourth) quarter of (\d{4}) is ([0-9.]+) percent on ([A-Za-z]+ \d{1,2})",
+        r"(first|second|third|fourth) quarter of (\d{4}) is (-?[0-9.]+) percent on ([A-Za-z]+ \d{1,2})",
         text,
         flags=re.I,
     )
@@ -327,6 +327,9 @@ def fetch_commentary_meta() -> dict[str, str]:
             headline=m.group(3),
             commentary_date=m.group(4),
         )
+        p = re.match(r"\s*,?\s*(?:up|down|unchanged)\s+from\s+(-?[0-9.]+) percent on ([A-Za-z]+ \d{1,2})", text[m.end():], flags=re.I)
+        if p:
+            out["previous_headline"], out["previous_commentary_date"] = p.groups()
     n = re.search(r"The next GDPNow update is ([^.]+)\.", text, flags=re.I)
     if n:
         out["next_update"] = re.sub(r"\s+", " ", n.group(1)).strip()
@@ -422,6 +425,75 @@ def equivalent_gdpnow_observation(state: dict[str, Any], latest: GdpRow, current
     return not any(a is not None and b is not None and abs(a-b) > 0.0002 for a, b in comparands)
 
 
+
+def official_previous_date(meta: dict[str, str], latest: GdpRow) -> str | None:
+    """Use the prior date only when the commentary identifies this same update."""
+    try:
+        current = dt.date.fromisoformat(latest.date)
+        if latest.quarter and latest.quarter != f"{meta['year']}-{meta['quarter']}":
+            return None
+        if abs(float(meta["headline"]) - latest.gdp) > 0.051:
+            return None
+        stated = dt.datetime.strptime(f"{meta['commentary_date']} {current.year}", "%B %d %Y").date()
+        if stated != current:
+            return None
+        previous = dt.datetime.strptime(f"{meta['previous_commentary_date']} {current.year}", "%B %d %Y").date()
+        if previous > current:
+            previous = previous.replace(year=current.year-1)
+        return previous.isoformat() if previous < current else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def resolve_release_history(rows: list[GdpRow], meta: dict[str, str], saved_date: str) -> tuple[GdpRow | None, str, list[dict]]:
+    """A cached last-sent observation is not necessarily the prior official release.
+    Keep the verified current alert alive even when historical recovery fails.
+    """
+    latest = rows[-1]
+    cached = rows[-2] if len(rows) > 1 else None
+    if not saved_date or saved_date >= latest.date:
+        return cached, "", []
+    if cached and cached.quarter and latest.quarter and cached.quarter != latest.quarter:
+        return cached, "", []
+    expected = official_previous_date(meta, latest)
+    fred = latest.release.startswith("FRED/Atlanta Fed")
+    if fred and cached and expected == cached.date:
+        return cached, "", []
+    try:
+        history = fetch_contrib_rows() if fred else rows
+        same = [r for r in history if r.date == latest.date]
+        if not same:
+            raise ValueError("latest date absent in official history")
+        anchor = same[-1]
+        if abs(anchor.gdp-latest.gdp) > 0.015 or abs(anchor.cipi-latest.cipi) > 0.015:
+            raise ValueError("official history does not match current GDP/inventory")
+        before = [r for r in history if r.date < latest.date]
+        if not before:
+            raise ValueError("prior release absent in official history")
+        prior = before[-1]
+        if expected and prior.date != expected:
+            raise ValueError("official commentary/history prior dates disagree")
+        if prior.date < saved_date:
+            raise ValueError("prior history precedes last confirmed observation")
+        if latest.quarter:
+            prior.quarter = latest.quarter
+        missing = []
+        for row in before:
+            if saved_date < row.date:
+                if latest.quarter:
+                    row.quarter = latest.quarter
+                missing.append(dict(row.__dict__, delivery_status="발송 기록 확인 필요"))
+        if missing:
+            dates = ", ".join(f"{r['date']} {r['gdp']:.2f}%" for r in missing)
+            return prior, f"저장 누락 후보 공식 발표: {dates}; 개별 발송 기록 확인 필요. 최신 비교는 실제 직전 {prior.date} 기준.", missing
+        return prior, "", []
+    except Exception as exc:
+        expected_text = f"공식 직전 발표 {expected}" if expected else "공식 직전 발표일 미확인"
+        note = f"{expected_text}; 구성 원자료 검증 실패({type(exc).__name__}). 마지막 저장일 {saved_date}을 직전 발표로 대체하지 않음. 금리 방향 판단 보류."
+        missing = [{"from": saved_date, "to": latest.date, "expected_previous_date": expected, "delivery_status": "공식 이력·발송 기록 확인 필요"}]
+        return None, note, missing
+
+
 def main() -> int:
     now = dt.datetime.now(KST)
     errors: list[str] = []
@@ -484,6 +556,11 @@ def main() -> int:
                 latest.quarter = f"{meta['year']}-{meta['quarter']}"
         except ValueError:
             pass
+    state = load_state()
+    saved_date = str((state.get("latest") or {}).get("date") or "")
+    if saved_date and latest.date < saved_date:
+        raise RuntimeError("Official source predates confirmed GDPNow state; refuse stale replay")
+    prev, comparison_note, historical_gaps = resolve_release_history(rows, meta, saved_date)
     is_rollover = bool(prev and latest.quarter and prev.quarter and latest.quarter != prev.quarter)
     comparison_prev = None if is_rollover else prev
     if latest.gdp != latest.gdp or latest.cipi != latest.cipi:
@@ -501,7 +578,6 @@ def main() -> int:
         else None
     )
 
-    state = load_state()
     prior_key = str(state.get("observation_key") or "")
     # Economic values determine identity; a provider label change alone does not.
     obs_key = f"{latest.date}|{latest.gdp:.4f}|{latest.cipi:.4f}"
@@ -531,6 +607,13 @@ def main() -> int:
             },
             "checked_at_kst": now.isoformat(timespec="seconds"),
         }
+    if not same_core or metadata_upgrade:
+        old_gaps = list(state.get("history_gap_candidates") or [])
+        for gap in historical_gaps:
+            if gap not in old_gaps:
+                old_gaps.append(gap)
+        if old_gaps:
+            pending["history_gap_candidates"] = old_gaps
     (OUT / "gdpnow_long_rates_rows.json").write_text(
         json.dumps({"latest": latest.__dict__, "previous": prev.__dict__ if prev else None}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -547,6 +630,8 @@ def main() -> int:
         f"- 재고 제외 최종판매(자체 계산): {final_sales:.2f}%",
         f"- 신규 업데이트: {'예' if is_new else '아니오'}",
     ]
+    if comparison_note:
+        status.append("- 공식 발표 이력 검증: " + comparison_note)
     if is_baseline:
         status.append("- 기준선: 상태 파일이 비어 있어 현재 공식 최신값만 저장하고 과거 자료는 재송출하지 않음")
     if meta.get("headline"):
@@ -641,6 +726,16 @@ def main() -> int:
         "• Final sales는 BEA 정의에 따라 GDP에서 민간재고 변화를 뺀 보조 계산.",
         "• 최대 반전 경로: 재고 축적이 실제 판매로 이어지지 않으면서 소비가 둔화하면 다음 분기 CIPI가 마이너스로 반전하고 장기금리도 빠르게 되돌릴 수 있음.",
     ]
+    if comparison_note:
+        lines.append("• " + html.escape(comparison_note))
+    for gap in historical_gaps:
+        if "gdp" in gap:
+            private = [gap.get(k) for k in ("pce", "equipment", "ipp", "nonres", "residential")]
+            detail = f"• 중간 공식 관측 {gap['date']}: GDPNow {gap['gdp']:.2f}%, 재고 {gap['cipi']:+.2f}%p, 재고 제외 {gap['gdp']-gap['cipi']:.2f}%"
+            if all(v is not None for v in private):
+                detail += f", 민간 최종수요 {sum(private):+.2f}%p"
+            detail += " (당시 시장값·개별 발송 기록 미확인)"
+            lines.append(html.escape(detail))
     if meta.get("next_update"):
         lines.append(f"• 다음 Atlanta Fed 업데이트: {html.escape(meta['next_update'])}")
     lines += [

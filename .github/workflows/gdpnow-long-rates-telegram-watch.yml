@@ -10,6 +10,7 @@ on:
       - "scripts/gdpnow_add_market_reaction.py"
       - "scripts/gdpnow_watch_health.py"
       - "scripts/gdpnow_state_merge_guard.py"
+      - "scripts/gdpnow_history_recovery.py"
       - "tests/test_gdpnow_alert_contract.py"
   schedule:
     # Atlanta Fed updates are event driven; 15-minute polling catches a new official update quickly.
@@ -68,6 +69,7 @@ jobs:
           python -m py_compile scripts/gdpnow_add_market_reaction.py
           python -m py_compile scripts/gdpnow_watch_health.py
           python -m py_compile scripts/gdpnow_state_merge_guard.py
+          python -m py_compile scripts/gdpnow_history_recovery.py
           # Production polling must not be held hostage by aging, simulated
           # test fixtures. Run full regressions on any code push/manual run;
           # on a scheduled poll validate syntax then check live source data.
@@ -168,6 +170,19 @@ jobs:
           if not identity.get("ok") or actual.lower() != expected.lower():
               raise RuntimeError(f"Wrong Telegram bot configured: expected @{expected}, got @{actual or 'unknown'}")
 
+          chat_payload = urllib.parse.urlencode({"chat_id": chat_id}).encode("utf-8")
+          chat_request = urllib.request.Request(f"https://api.telegram.org/bot{token}/getChat", data=chat_payload, method="POST")
+          with urllib.request.urlopen(chat_request, timeout=25) as r:
+              chat_response = json.loads(r.read().decode("utf-8"))
+          resolved_chat = chat_response.get("result") or {}
+          expected_chat_id = resolved_chat.get("id")
+          if not chat_response.get("ok") or type(expected_chat_id) is not int:
+              raise RuntimeError("Telegram destination could not be verified")
+          if chat_id.lstrip("-").isdigit() and int(chat_id) != expected_chat_id:
+              raise RuntimeError("Telegram destination mismatch")
+          if chat_id.startswith("@") and str(resolved_chat.get("username") or "").lower() != chat_id[1:].lower():
+              raise RuntimeError("Telegram destination username mismatch")
+
           text = pathlib.Path("out/gdpnow_long_rates_alert.html").read_text(encoding="utf-8").strip()
 
           def visible_len(value: str) -> int:
@@ -222,10 +237,15 @@ jobs:
                   result = json.loads(r.read().decode("utf-8"))
               if not result.get("ok"):
                   raise RuntimeError(f"Telegram rejected message: {result}")
-              message_ids.append((result.get("result") or {}).get("message_id"))
+              receipt = result.get("result") or {}
+              mid = receipt.get("message_id")
+              if (receipt.get("chat") or {}).get("id") != expected_chat_id or type(mid) is not int or mid <= 0:
+                  raise RuntimeError("Telegram destination or message receipt mismatch; delivery unverified")
+              message_ids.append(mid)
 
           marker = {
               "telegram_delivery_confirmed": True,
+              "chat_id_verified": True,
               "lane": "gdpnow_long_rates",
               "bot_username": actual,
               "message_ids": message_ids,
@@ -316,6 +336,14 @@ jobs:
           echo "::error::Could not persist confirmed state; manual review required to prevent repeat sends"
           exit 1
 
+      - name: Recover verified historical GDPNow omission and correct comparison
+        id: historical_recovery
+        if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && steps.regression_validation.outcome == 'success' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
+        run: python scripts/gdpnow_history_recovery.py
+
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -329,5 +357,6 @@ jobs:
             out/gdpnow_intraday_rate_reaction.json
             out/gdpnow_long_rates_pending_state.json
             out/gdpnow_long_rates_telegram_confirmed.json
+            out/gdpnow_historical_recovery_confirmed.json
           if-no-files-found: ignore
           retention-days: 14

@@ -16,6 +16,7 @@ import gdpnow_long_rates_reformat as formatter
 import gdpnow_watch_health as health
 import gdpnow_intraday_rate_reaction as intraday
 import gdpnow_state_merge_guard as state_merge
+import gdpnow_history_recovery as recovery
 
 SERIES=[
     "GDPNOW","PCECONTRIBNOW","EQUIPCONTRIBNOW","IPPCONTRIBNOW",
@@ -26,6 +27,62 @@ SERIES=[
 class WatchContractTests(unittest.TestCase):
     def row(self, date, gdp, cipi, pce=2., equipment=1., ipp=.4, nonres=.2, residential=-.1, govt=.3, net_exports=-.6):
         return watch.GdpRow(date,"test",gdp,pce,equipment,ipp,nonres,residential,govt,net_exports,cipi)
+
+
+    def test_actual_prior_release_not_last_stored_date(self):
+        current = recovery.ROWS[2]
+        old, actual = recovery.ROWS[:2]
+        current.release = "FRED/Atlanta Fed 공식 GDPNow"
+        meta = {"year":"2026","quarter":"Q4","headline":"1.6","commentary_date":"December 8","previous_commentary_date":"December 1","previous_headline":"3.1"}
+        with patch.object(watch,"fetch_contrib_rows",return_value=[old,actual,current]):
+            prev, note, gaps = watch.resolve_release_history([old,current],meta,old.date)
+        self.assertEqual(prev.date,"2026-12-01")
+        self.assertEqual(gaps[0]["date"],"2026-12-01")
+        self.assertIn("하락",formatter.rate_signal(current,prev)[0])
+        self.assertIn("12-01",note)
+
+    def test_unverified_actual_prior_never_uses_stale_saved_comparison(self):
+        old, current = recovery.ROWS[0], recovery.ROWS[2]
+        current.release = "FRED/Atlanta Fed 공식 GDPNow"
+        meta = {"year":"2026","quarter":"Q4","headline":"1.6","commentary_date":"December 8","previous_commentary_date":"December 1"}
+        with patch.object(watch,"fetch_contrib_rows",side_effect=TimeoutError):
+            prev,note,gaps = watch.resolve_release_history([old,current],meta,old.date)
+        self.assertIsNone(prev)
+        self.assertIn("유보",formatter.rate_signal(current,prev)[0])
+        self.assertIn("2026-12-01",note)
+        self.assertEqual(gaps[0]["expected_previous_date"],"2026-12-01")
+
+    def test_normal_adjacent_release_uses_confirmed_prior_without_extra_history_request(self):
+        old,current = recovery.ROWS[1:]
+        current.release = "FRED/Atlanta Fed 공식 GDPNow"
+        meta = {"year":"2026","quarter":"Q4","headline":"1.6","commentary_date":"December 8","previous_commentary_date":"December 1"}
+        with patch.object(watch,"fetch_contrib_rows") as fetch:
+            prev,note,gaps = watch.resolve_release_history([old,current],meta,old.date)
+        self.assertEqual(prev.date,old.date)
+        self.assertEqual(gaps,[])
+        fetch.assert_not_called()
+
+    def test_historical_correction_preserves_actual_dates_and_directions(self):
+        message = recovery.render_message()
+        self.assertIn("2026-12-01",message)
+        self.assertIn("2026-12-08",message)
+        self.assertIn("상승 압력 강",message)
+        self.assertIn("하락 압력 강",message)
+        self.assertIn("-1.2810%p",message)
+        self.assertLessEqual(len(message.encode("utf-16-le"))//2,3900)
+
+    def test_recovery_rejects_mismatched_chat_or_missing_message_id(self):
+        self.assertEqual(recovery.confirmed_message_id({"chat":{"id":42},"message_id":7},42),7)
+        with self.assertRaises(RuntimeError):
+            recovery.confirmed_message_id({"chat":{"id":43},"message_id":7},42)
+        with self.assertRaises(RuntimeError):
+            recovery.confirmed_message_id({"chat":{"id":42}},42)
+
+    def test_existing_attempt_or_receipt_never_resends_historical_message(self):
+        for status in ("attempted","confirmed"):
+            with patch.object(recovery,"remote_head",return_value="test"), patch.object(recovery,"read_ledger",return_value={recovery.KEY:{"status":status}}), patch.object(recovery,"telegram") as send:
+                self.assertEqual(recovery.main(),0)
+                send.assert_not_called()
 
     def test_net_growth_boost_increases_rate_pressure(self):
         a=self.row("2026-10-01",3.,.5,pce=2,equipment=.4)
