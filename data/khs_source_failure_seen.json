@@ -20,7 +20,7 @@
     },
     "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json": {
       "lane": "trusted_policy",
-      "last_seen_kst": "2026-12-07T11:24:07+09:00",
+      "last_seen_kst": "2026-12-09T18:03:35+09:00",
       "source": "BIS remote rule official publication",
       "streak": 1
     }
@@ -467,6 +467,17 @@
       "logical_failure_count": 1,
       "sources": [
         "Financial Services Commission stablecoin releases"
+      ]
+    },
+    "aa488c2bb0885875": {
+      "failure_count": 1,
+      "first_seen_kst": "2026-12-09T18:03:35+09:00",
+      "logical_failure_count": 1,
+      "logical_keys": [
+        "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json"
+      ],
+      "sources": [
+        "BIS remote rule official publication"
       ]
     },
     "aa4fc65a02707f87": {
