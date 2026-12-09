@@ -1439,7 +1439,7 @@
     "fd2dbc857b44b3d6072b725b": {
       "title": "내년 메모리 시장 엇갈린 전망…낸드값 하락·D램 공급 부족 - 아이뉴스24",
       "source": "아이뉴스24",
-      "published_kst": "2026-11-30T13:00:00+09:00",
+      "published_kst": "2026-11-30T17:00:00+09:00",
       "first_seen_kst": "2026-11-30T19:45:57+09:00"
     },
     "3609b4e1425626db2efa8b57": {
@@ -1903,11 +1903,35 @@
       "source": "TradingView",
       "published_kst": "2026-12-04T21:56:31+09:00",
       "first_seen_kst": "2026-12-09T07:36:50+09:00"
+    },
+    "4d2cf2ee1cd2fe15a6d5a0ed": {
+      "title": "삼성전자 10곳·SK하이닉스 14곳…메모리 장기공급계약 '탄탄' - 핀포인트뉴스",
+      "source": "핀포인트뉴스",
+      "published_kst": "2026-12-09T09:55:44+09:00",
+      "first_seen_kst": "2026-12-09T16:22:21+09:00"
+    },
+    "08a937aadb4eb30b2e3f1c6d": {
+      "title": "DRAM Market Bulletin - Dec. 9, 2026 Dec 09, 2026 | PDF With Asia CSPs cooling purchases, suppliers are shifting supply to OEMs and other regions, nudging server DRAM contract prices up. Spot prices are falling faster on year-end inventory checks and weak...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-09T09:00:00+09:00",
+      "first_seen_kst": "2026-12-09T16:22:21+09:00"
+    },
+    "b4c96db5a9d344dc72c65bc5": {
+      "title": "NAND Flash Market Bulletin - Dec. 9, 2026 Dec 09, 2026 | PDF New BIS rules extend controls from chip manufacturing to transshipment and compute leasing, curbing AI server buildouts at Chinese CSPs and Southeast Asian Neoclouds. With consumer demand weak and spo...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-09T09:00:00+09:00",
+      "first_seen_kst": "2026-12-09T16:22:21+09:00"
+    },
+    "be289382217863734df3edf8": {
+      "title": "TrendForce Radar 013: GPU Back to Balanced, DRAM and eSSD Ease, Four of Seven Lead Times Shorten - explainx.ai",
+      "source": "explainx.ai",
+      "published_kst": "2026-12-07T09:00:00+09:00",
+      "first_seen_kst": "2026-12-09T16:22:21+09:00"
     }
   },
-  "updated_at_kst": "2026-12-09T07:36:50+09:00",
-  "last_scan_count": 36,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-09T16:22:29+09:00",
+  "last_scan_count": 40,
+  "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -1957,38 +1981,44 @@
     "secondary_fab_timeline_source_kind": "뉴시스 업계 관계자 익명 발언 · TrendForce 공식 가이던스 아님",
     "secondary_fab_timeline_source_url": "https://www.newsis.com/view/NISX20261002_0003812363",
     "source": "TrendForce Research",
-    "source_url": "https://www.trendforce.com/research/download/RP261203BD",
+    "source_url": "https://www.trendforce.com/research/download/RP261209WP",
     "research_url": "https://www.trendforce.com/research/download/RP260924PL",
     "capacity_source_url": "https://www.trendforce.com/research/download/RP260819HW",
     "easing_source_url": "https://www.trendforce.com/presscenter/news/20260721-13148.html",
     "secondary_source_url": "https://www.trendforce.com/presscenter/news/20260921-13246.html",
     "source_rank": 3,
-    "as_of": "2026-12-03"
+    "as_of": "2026-12-09"
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-09T07:37:18+09:00",
+  "last_successful_delivery_kst": "2026-12-09T16:22:48+09:00",
   "telegram_message_ids": [
-    665
+    666,
+    667,
+    668
   ],
-  "telegram_message_id": 665,
+  "telegram_message_id": 668,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      665
+      666,
+      667,
+      668
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-09T07:37:18+09:00",
-    "alert_signature": "a730068853801486813254ffae260f1885eb49afc5418f48b9aa28bfd04edd68",
+    "confirmed_at_kst": "2026-12-09T16:22:48+09:00",
+    "alert_signature": "433482aaa39a5632d0ee7543f788d21c18462fe8c7a83b797daa0948e078ebac",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      665
+      666,
+      667,
+      668
     ],
-    "photo_count": 1
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2675,33 +2705,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-07:021fd3a67afa1b12",
+    "index_event_id": "ornn-ocpi:2026-12-08:7f7540f33e8b9360",
     "index": {
-      "settlement_date": "2026-12-07",
+      "settlement_date": "2026-12-08",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.96,
-          "one_day_pct": 3.9,
-          "seven_day_pct": -5.4,
-          "thirty_day_pct": -4.5
-        },
-        "H200": {
-          "usd_per_gpu_hour": 5.81,
-          "one_day_pct": -1.9,
-          "seven_day_pct": -13.3,
+          "usd_per_gpu_hour": 2.98,
+          "one_day_pct": 0.7,
+          "seven_day_pct": 3.8,
           "thirty_day_pct": -11.6
         },
+        "H200": {
+          "usd_per_gpu_hour": 6.14,
+          "one_day_pct": 5.7,
+          "seven_day_pct": -9.2,
+          "thirty_day_pct": -10.0
+        },
         "B200": {
-          "usd_per_gpu_hour": 8.67,
-          "one_day_pct": 0.8,
-          "seven_day_pct": -6.3,
-          "thirty_day_pct": -12.2
+          "usd_per_gpu_hour": 8.69,
+          "one_day_pct": 0.2,
+          "seven_day_pct": -2.9,
+          "thirty_day_pct": -12.6
         },
         "B300": {
-          "usd_per_gpu_hour": 10.56,
-          "one_day_pct": 1.1,
-          "seven_day_pct": -2.3,
-          "thirty_day_pct": -19.4
+          "usd_per_gpu_hour": 10.67,
+          "one_day_pct": 1.0,
+          "seven_day_pct": -0.4,
+          "thirty_day_pct": -14.0
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
