@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-10T00:23:23+09:00",
+  "last_checked_kst": "2026-12-10T04:03:14+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-10T00:23:23+09:00",
+    "checked_kst": "2026-12-10T04:03:14+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -89,8 +89,8 @@
         "settlement": 105.984375,
         "change": -0.03125,
         "pct_change": -0.029476787030213707,
-        "open_interest": 6288966,
-        "oi_change": 61649,
+        "open_interest": 6248030,
+        "oi_change": 20713,
         "volume": 1738072,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-08",
@@ -110,8 +110,8 @@
         "settlement": 106.40625,
         "change": 0.0625,
         "pct_change": 0.05877167205406994,
-        "open_interest": 1838786,
-        "oi_change": -2619,
+        "open_interest": 1839430,
+        "oi_change": -1975,
         "volume": 418354,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-08",
@@ -131,8 +131,8 @@
         "settlement": 107.9375,
         "change": -0.03125,
         "pct_change": -0.02894356005788712,
-        "open_interest": 2457013,
-        "oi_change": -4168,
+        "open_interest": 2457527,
+        "oi_change": -3654,
         "volume": 328316,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-08",
@@ -216,13 +216,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26925.5,
+        "price": 26789.0,
         "previous_close": 26937.75,
-        "pct_change": -0.045475216007273556,
+        "pct_change": -0.5521990515169217,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120910: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120910: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026120914: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026120914: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
