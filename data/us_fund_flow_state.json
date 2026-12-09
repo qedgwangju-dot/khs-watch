@@ -2,7 +2,7 @@
   "seen": {
     "ICI|mmf": "b59e2bea5f36e56c670255a8c5c92427a0e0b108e617137c7fae4b9ec3ac4999",
     "FINRA|margin": "023172414c834c3d51f292db8acbb3313778143e8763992adc96ff53351e53a6",
-    "ICI|combined": "228c29c606bf0af26dc8b4fad2080e3cad231e90da920901f86e728c39c33aef",
+    "ICI|combined": "7314b16d4c71557a745fa617defeb466578f03d2be364e981fe77d5e38b7fd31",
     "JPMorganChase Institute|household_withdrawals": "6c6c7de140d30ef3253091d748c839718c430cd42b2e1b65880108e2720f7e29",
     "Federal Reserve Z.1|household_balance_sheet": "7360f0d54948ccab33bac2e7f7154281e984872c447a15f209941748eb0d4c64",
     "LSEG Lipper via Reuters|lipper": "322bb6e2516a3f327007042522d224c50a05c059d5697b540dd5b8be9b515502",
@@ -85,32 +85,32 @@
     "ICI|combined": {
       "source": "ICI",
       "kind": "combined",
-      "period": "November 24, 2026",
-      "published": "December 2, 2026",
+      "period": "December 02, 2026",
+      "published": "December 9, 2026",
       "url": "https://www.ici.org/research/stats/combined_flows",
       "metrics": {
-        "equity": -8.633,
-        "domestic": -0.775,
-        "world": -7.858,
-        "hybrid": -4.714,
-        "bond": -4.219,
-        "commodity": -3.08,
-        "total": -20.647,
+        "equity": 9.604,
+        "domestic": 7.001,
+        "world": 2.604,
+        "hybrid": -3.465,
+        "bond": -10.23,
+        "commodity": 0.075,
+        "total": -4.015,
         "domestic_flow_horizons": {
           "m1": {
             "months_back": 1,
-            "target_date": "2026-10-24",
-            "start_week_ended": "2026-10-28",
-            "end_week_ended": "2026-11-24",
+            "target_date": "2026-11-02",
+            "start_week_ended": "2026-11-04",
+            "end_week_ended": "2026-12-02",
             "observation_count": 5,
-            "value_bn": 87.983,
+            "value_bn": 87.787,
             "reason": null
           },
           "m3": {
             "months_back": 3,
-            "target_date": "2026-08-24",
-            "start_week_ended": "2026-10-28",
-            "end_week_ended": "2026-11-24",
+            "target_date": "2026-09-02",
+            "start_week_ended": "2026-11-04",
+            "end_week_ended": "2026-12-02",
             "observation_count": 5,
             "value_bn": null,
             "reason": "weekly_history_does_not_cover_target_window"
@@ -125,7 +125,7 @@
         "categories_total",
         "prose_total"
       ],
-      "fingerprint": "228c29c606bf0af26dc8b4fad2080e3cad231e90da920901f86e728c39c33aef"
+      "fingerprint": "7314b16d4c71557a745fa617defeb466578f03d2be364e981fe77d5e38b7fd31"
     },
     "JPMorganChase Institute|household_withdrawals": {
       "source": "JPMorganChase Institute",
@@ -222,14 +222,14 @@
       "fingerprint": "c8bc5db6711bf93fb0af941c91e9976ad3f3d281c539458e698eda3c6ea81759"
     }
   },
-  "updated_at_kst": "2026-12-08T07:12:45.717555+09:00",
+  "updated_at_kst": "2026-12-10T07:17:12.776862+09:00",
   "derived": {
     "sp500_drawdown_band": "normal",
-    "sp500_last_date": "2026-12-07",
-    "sp500_last_value": 7222.5400390625,
+    "sp500_last_date": "2026-12-09",
+    "sp500_last_value": 7258.06982421875,
     "sp500_peak_date": "2026-10-06",
     "sp500_peak_value": 7818.93017578125,
-    "sp500_drawdown_pct": -7.63,
+    "sp500_drawdown_pct": -7.17,
     "hartnett_tracking_version": "2026-10-09-v1",
     "hartnett_treasury_date": "2026-11-30",
     "hartnett_10y_pct": 4.93,
@@ -264,12 +264,12 @@
     "fund_horizon_summary_version": "2026-11-03-front-v1"
   },
   "factual_delivery_receipt": {
-    "timestamp_utc": "2026-12-07T22:14:24.412042+00:00",
-    "date_kst": "2026-12-08",
+    "timestamp_utc": "2026-12-09T22:18:26.197016+00:00",
+    "date_kst": "2026-12-10",
     "bot_username": "khs887900887900008879_bot",
     "message_ids": [
-      4509,
-      4510
+      4662,
+      4663
     ]
   }
 }
