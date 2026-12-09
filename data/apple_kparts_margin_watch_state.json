@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-09T09:28:07+09:00",
+  "updated_at_kst": "2026-12-09T21:00:41+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -246,6 +246,7 @@
     "efa864793a672d26049ce69c",
     "f03153f95aad1390577e10f3",
     "f033c935a361fd9fbeb924bc",
+    "f06f3207a255953381a45277",
     "f25448477e50be663850a8c5",
     "f25880acead9249f6bde76b1",
     "f4b70fa369507f8fae2f1ffd",
@@ -272,7 +273,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 6,
+  "last_scan_items": 7,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
