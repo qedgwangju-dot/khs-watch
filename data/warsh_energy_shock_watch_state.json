@@ -33,16 +33,16 @@
   },
   "verdict": "에너지 충격 경보 기준 미충족",
   "oil_rates": {
-    "date": "2026-12-07",
+    "date": "2026-12-08",
     "observations": 63,
-    "corr_3m": -0.022210951640666228,
+    "corr_3m": -0.021670919791566445,
     "corr_band": "일반",
-    "beta_bp_per_1pct": 0.2650013788821731,
+    "beta_bp_per_1pct": 0.25976901123940943,
     "beta_hot": false,
-    "wti": 81.58999633789062,
-    "wti_move_pct": -0.9830159866367039,
+    "wti": 82.29000091552734,
+    "wti_move_pct": -4.767969647001236,
     "dgs10": 5.01,
-    "dgs10_move_bp": 8.000000000000007,
+    "dgs10_move_bp": -4.999999999999982,
     "move_days": 5,
     "measurement_basis": "WTI 선물 완료 일봉·FRED DGS10 공통 거래일 자체 계산",
     "wti_url": "https://finance.yahoo.com/quote/CL=F/",
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-09T21:16:13.000808+00:00",
+    "date": "2026-12-09T21:29:15.804688+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -59,6 +59,6 @@
     "source_status": "CME FedWatch 공식 API 미연결 — 금리확률판정 보류",
     "fresh": false
   },
-  "oil_rates_verdict": "유가와 10년물 분리 — 재정·실질금리·기간프리미엄 등 비유가 요인 우세",
-  "updated_at_utc": "2026-12-09T21:16:13.644475+00:00"
+  "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
+  "updated_at_utc": "2026-12-09T21:29:45.102993+00:00"
 }
