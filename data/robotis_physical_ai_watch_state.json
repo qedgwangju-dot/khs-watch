@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-09T05:40:34.737880+00:00",
+  "updated_at": "2026-12-09T10:05:33.859579+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1184,34 +1184,25 @@
     "353cc0ee6d48610e4609dabef23662b6db45d5c6fa04c0864228ca0b896a2cf7",
     "61f555e8d73d14b163c1ff2ea6a5d2d5a6ccdf600216cd76ec9867ccb22be0fa",
     "032abb19c768078a1d27fb1dc29a94ea0d93413e053a26c7d9b4a9e167a8d299",
-    "be649d9c81752c51f483e713bfc4e4faaf3a81955e9224079c1960db8110d26e"
+    "be649d9c81752c51f483e713bfc4e4faaf3a81955e9224079c1960db8110d26e",
+    "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a",
+    "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c"
   ],
   "last_selected": [
-    "353cc0ee6d48610e4609dabef23662b6db45d5c6fa04c0864228ca0b896a2cf7",
-    "61f555e8d73d14b163c1ff2ea6a5d2d5a6ccdf600216cd76ec9867ccb22be0fa",
-    "032abb19c768078a1d27fb1dc29a94ea0d93413e053a26c7d9b4a9e167a8d299",
-    "be649d9c81752c51f483e713bfc4e4faaf3a81955e9224079c1960db8110d26e"
+    "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a",
+    "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c"
   ],
   "groups": [
     "airan",
     "counterpoint_global_humanoid_shipments",
     "ess_battery",
+    "humanoid_reducer_competition_economics",
     "korea_airan_physical_ai_projects",
     "lg_factory_loop",
     "lg_robotics",
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 47582475715,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-05T23:27:42.990923+00:00"
-    },
     {
       "run_id": 47607377757,
       "outcome": "sent",
@@ -1504,19 +1495,36 @@
         false
       ],
       "state_timestamp_utc": "2026-12-09T05:40:34.737880+00:00"
+    },
+    {
+      "run_id": 48277314235,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c",
+        "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a"
+      ],
+      "message_ids": [
+        464
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-09T10:05:33.859579+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48237687363,
+    "run_id": 48277314235,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "032abb19c768078a1d27fb1dc29a94ea0d93413e053a26c7d9b4a9e167a8d299",
-      "353cc0ee6d48610e4609dabef23662b6db45d5c6fa04c0864228ca0b896a2cf7",
-      "61f555e8d73d14b163c1ff2ea6a5d2d5a6ccdf600216cd76ec9867ccb22be0fa",
-      "be649d9c81752c51f483e713bfc4e4faaf3a81955e9224079c1960db8110d26e"
+      "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c",
+      "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a"
     ],
     "message_ids": [
-      463
+      464
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1525,44 +1533,26 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-09T05:40:34.737880+00:00"
+    "state_timestamp_utc": "2026-12-09T10:05:33.859579+00:00"
   },
   "last_selected_events": [
     {
-      "key": "353cc0ee6d48610e4609dabef23662b6db45d5c6fa04c0864228ca0b896a2cf7",
-      "group": "lg_robotics",
-      "title": "LG 베어로보틱스, 엔비디아와 그리는 휴머노이드 생태계…실제 고객사 현장서 PoC - 데이터투자",
-      "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE14WFd1SDlvNG8wckcwQXpkOFFVYnlQTDU5TG92SmQ5TG1MY1RoT1l6cExSVDFodHhTSlRDZllpOW52T1I2c0ZNaEZibUNYMkc5Sm0tR0MyMlVfdXhnM2lNTHJSVXp5UVFzck5FdnhHME9zdw?oc=5",
-      "source": "데이터투자",
-      "source_url": "https://www.datatooza.com",
-      "published": "2026-12-09T05:16:02+00:00"
+      "key": "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a",
+      "group": "humanoid_reducer_competition_economics",
+      "title": "휴머노이드 감속기 경쟁 추적 — 네오오토 예산 유성감속기 가공설비 반입·2028년 초 양산 목표",
+      "link": "https://www.hankyung.com/article/202612099133i",
+      "source": "한국경제·뉴스핌(삼성증권 탐방 인용)",
+      "source_url": "https://www.hankyung.com/article/202612099133i",
+      "published": "2026-12-09T14:05:00+09:00"
     },
     {
-      "key": "61f555e8d73d14b163c1ff2ea6a5d2d5a6ccdf600216cd76ec9867ccb22be0fa",
-      "group": "samsung_robot_scale",
-      "title": "삼성전자, 산업 현장에 AI RAN 쫙 깔았다…로봇에 ‘초저지연’ 날개 - 서울경제",
-      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5HdW8ycGlwbWFKMHZUSHZmYWtsQ0g1YjhUb0lEWjNWbkI2bk83S25Zemppc0N6TWluejQ5NFA2clp6STFLVWpsMzFLbld6RUNUTmfSAVNBVV95cUxPMTlTOGJTX1VMN2RzU1dUWkNCWEY0dktvZW4zLVhJRDRmNXgwcnFjS0xRMTU0bTA0MzdIa3dLcEZ3bFpESWVZVWlqNFQwODRDdHlCYw?oc=5",
-      "source": "서울경제",
-      "source_url": "https://www.sedaily.com",
-      "published": "2026-12-09T00:39:52+00:00"
-    },
-    {
-      "key": "032abb19c768078a1d27fb1dc29a94ea0d93413e053a26c7d9b4a9e167a8d299",
-      "group": "airan",
-      "title": "삼성전자, SKT·KT와 산업 현장 '피지컬 AI' 실증…AI RAN 기반 로봇 투입 - 포커스경제",
-      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1lQk9jclJ1aGs0djlSX2t4NGZZVE5rdXhmZmtTcU1zWTYzRS03U3dOTHlQQkN1WWxvajl0RXZkY3RwM1BvZGVpU2hDRkdUdzdvXzk3U0hFbnczQnJpUGt2M1lMekZCMm9kTm1Ka3JB?oc=5",
-      "source": "포커스경제",
-      "source_url": "https://www.gungsireong.com",
-      "published": "2026-12-09T04:29:26+00:00"
-    },
-    {
-      "key": "be649d9c81752c51f483e713bfc4e4faaf3a81955e9224079c1960db8110d26e",
-      "group": "lg_factory_loop",
-      "title": "LG유플러스, LG전자·엔비디아와 피지컬 AI 협력···6G 기술 고도화 - 이뉴스투데이",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE15a3RyZ1RUZTdZWmdKcjh2Z3VCdGdhbXE2WkVHWXFRajhyTWg2VEZYcV95dWxvZTdCRC1kZnl3aWhKSm1oc2k3a2lqa2ZaVl9lX3F1WVF6TG9QOGkwMmRERGhnMlVlbUxsU0lZVHIzSmzSAXRBVV95cUxQalV5XzNPOEpLVWFKZno4cHFFeXFzdXMtWjFfUEk4OHl6WkJ1emxpQ2dMUmJFY1dMYUVSc2h2eEl0eHkyWURvbmRhM2VrTEdxbDdSMmNpTlU2MU1KSXhBdWo1aUJSVGV5RXBSYmdocHRGdzJQNg?oc=5",
-      "source": "이뉴스투데이",
-      "source_url": "http://www.enewstoday.co.kr",
-      "published": "2026-12-09T00:36:07+00:00"
+      "key": "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c",
+      "group": "humanoid_reducer_competition_economics",
+      "title": "휴머노이드 감속기 경쟁 추적 — 삼성·LG·현대차 핵심 부품사 확보 및 독점공급 협의 보도",
+      "link": "https://www.hankyung.com/article/2026120874641",
+      "source": "한국경제(업계 취재)",
+      "source_url": "https://www.hankyung.com/article/2026120874641",
+      "published": "2026-12-08T18:03:00+09:00"
     }
   ],
   "message_corrections": {
