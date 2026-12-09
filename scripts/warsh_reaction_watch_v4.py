@@ -361,12 +361,49 @@ base.html_snapshot = html_snapshot_v4
 base.message_for = message_for_v4
 base.telegram_send = prev.prev.telegram_send_html
 
+def _main_with_pce_image():
+    # Keep the existing employment/CPI/FOMC path unchanged. Only the monthly
+    # BEA snapshot is routed to the image-only delivery handler, so image
+    # failures cannot accidentally mark PCE sent or repeat other alerts.
+    original_builder = base.build_snapshots
+    captured = []
+
+    def without_pce():
+        snaps, errors = original_builder()
+        captured.append(snaps.pop("pce", None))
+        return snaps, errors
+
+    base.build_snapshots = without_pce
+    error = None
+    result = 0
+    try:
+        result = base.main()
+    except Exception as exc:
+        error = exc
+    finally:
+        base.build_snapshots = original_builder
+    try:
+        import warsh_pce_image_report as image
+        image.self_test()
+        image.process(base, captured[0] if captured else None)
+    except Exception as exc:
+        # Do not include exception URLs or bot credentials in logs.
+        print(json.dumps({"pce_image_status":"failed",
+                          "error_type":type(exc).__name__,
+                          "reason":str(exc) if type(exc) in (ValueError,RuntimeError) and "http" not in str(exc).lower() else "see image stage logs"},ensure_ascii=False),file=sys.stderr)
+        if error is None:
+            raise RuntimeError("Monthly PCE image not confirmed; see stage logs") from None
+    if error is not None:
+        raise error
+    return result
+
+
 if __name__ == "__main__":
     try:
         _translation_self_test()
         _send_translation_migration_once()
-        _send_pce_translation_migration_once()
-        raise SystemExit(base.main())
+        # Preserve the historical PCE translation receipt; no migration resend.
+        raise SystemExit(_main_with_pce_image())
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)
         raise
