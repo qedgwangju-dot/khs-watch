@@ -55,9 +55,15 @@ except ImportError:
     )
 
 try:
-    from khs_ndaa_ai_policy import NDAA_KEY, collect_ndaa_items, get_source_failures as ndaa_source_failures
+    from khs_ndaa_ai_policy import (
+        NDAA_KEY, UGV_EVENT_KEY as NDAA_UGV_EVENT_KEY,
+        collect_ndaa_items, get_source_failures as ndaa_source_failures,
+    )
 except ImportError:
-    from scripts.khs_ndaa_ai_policy import NDAA_KEY, collect_ndaa_items, get_source_failures as ndaa_source_failures
+    from scripts.khs_ndaa_ai_policy import (
+        NDAA_KEY, UGV_EVENT_KEY as NDAA_UGV_EVENT_KEY,
+        collect_ndaa_items, get_source_failures as ndaa_source_failures,
+    )
 
 try:
     from khs_bis_remote_rule import (
@@ -6319,6 +6325,29 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
             *(f"- {fact}" for fact in profile["actual_bullets"]),
             f"- 현재 단계: {profile['stage']}",
             f"- 다음 확인: {profile['next']}",
+        ]
+    if (
+        profile
+        and rule.key == NDAA_KEY
+        and items
+        and items[0].get("official_direct_verified") is True
+        and items[0].get("ndaa_event_key") == NDAA_UGV_EVENT_KEY
+    ):
+        published = parse_kst_iso(str(items[0].get("published_kst") or ""))
+        published_label = (
+            f"{published.year}년 {published.month}월 {published.day}일"
+            if published else "확인 불가"
+        )
+        return [
+            "- 입법 단계: H.R. 11244 하원 규칙위 발의 문안(as introduced)이며 아직 통과·제정 전입니다. Sec. 852로 10 U.S.C. §4866 신설을 제안합니다.",
+            "- 금지안: 법 제정 1년 뒤부터 국방장관의 대상 UGV 조달·임차·기타 확보를 금지합니다.",
+            "- 대상 기업·국가: 대상국에 주된 사업장을 둔 기업, 대상국 정부의 영향·통제를 받는다고 국방장관이 판단한 기업 및 그 자회사·계열사입니다. 대상국은 북한·중국·러시아·이란입니다.",
+            "- 대상 UGV: 지상에서 움직이고 원격 명령 또는 센서 자료에 따라 작동하는 차량·기계장치입니다. 휴머노이드·모바일 로보틱스·원격감시 차량·자율순찰 기술과 탑재체·외부 제어장치도 포함합니다.",
+            "- 예외 1: 미국 국익에 부합하고 조달·운용의 유일한 목적이 전자전·정보전·사이버보안 연구·평가·훈련·시험·분석, UGV·대UGV 기술 개발, 대테러·방첩·경호 또는 연방범죄·국가안보 수사(포렌식 포함)일 때 적용 제외가 가능합니다.",
+            "- 예외 2: 운용 전에 대상 외국 기업과 데이터 송수신을 차단하고, 국방장관이 국가안보·사이버보안 위험이 없다고 판단하면 적용 제외가 가능합니다.",
+            "- 적용 한계·시장: 조달 제한안이며 일반 민간 판매 금지나 기존 장비의 일괄 운용 금지는 이 조항에서 확인되지 않습니다. 한국 업체의 미 국방부 계약·중국계 공급망 노출도 확인되지 않았습니다.",
+            f"- 일정: 2026년 12월 8일 17:30 ET PDF 인쇄 · {published_label} 공개 · 12월 9일 12:00 ET(한국시간 12월 10일 02:00) 하원 규칙위 청문회 예정.",
+            "- 다음 확인: 청문회·위원회 및 본회의 처리, 수정 문안에서 Sec. 852 유지 여부, 상원·최종 법률의 범위와 시행일을 확인합니다.",
         ]
     if profile and profile.get("stage"):
         published = parse_kst_iso(str(items[0].get("published_kst") or "")) if items else None

@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import khs_ndaa_ai_policy as watch
+import khs_trusted_policy_news_watch as trusted_watch
+import khs_policy_telegram_formatter as telegram_formatter
 
 NOW = dt.datetime(2026, 11, 18, 15, tzinfo=ZoneInfo("Asia/Seoul"))
 RASA = watch.BILL_SPECS[0]
@@ -67,6 +69,33 @@ class NdaaPolicyTests(unittest.TestCase):
     def test_h11244_pdf_text_fails_closed_if_a_material_clause_is_missing(self):
         with self.assertRaisesRegex(ValueError, "text incomplete or mismatched"):
             watch._h11244_ugv_item(H11244_TEXT.replace("humanoid robots", "robots"))
+
+    def test_h11244_telegram_summary_is_compact_without_losing_material_facts(self):
+        item = watch._h11244_ugv_item(H11244_TEXT)
+        item["official_direct_verified"] = True
+        rule = next(row for row in trusted_watch.STORY_RULES if row.key == watch.NDAA_KEY)
+        rendered = trusted_watch.render_alert_bundle(
+            [{"rule": rule, "items": [item]}],
+            dt.datetime(2026, 12, 9, 12, 49, tzinfo=ZoneInfo("Asia/Seoul")),
+        )
+        now = dt.datetime(2026, 12, 9, 12, 49, tzinfo=ZoneInfo("Asia/Seoul"))
+        title, body = telegram_formatter.format_policy_message(
+            "정책 워치", rendered, rates={}, now=now,
+        )
+        messages = telegram_formatter.prepare_telegram_messages(title, body)
+        self.assertEqual(len(messages), 1)
+        self.assertLessEqual(len(messages[0]), 1800)
+        for expected in (
+            "발의 문안(as introduced)", "아직 통과·제정 전", "조달·임차·기타 확보",
+            "북한·중국·러시아·이란", "휴머노이드", "원격감시 차량",
+            "탑재체·외부 제어장치", "전자전·정보전·사이버보안", "포렌식 포함",
+            "데이터 송수신을 차단", "일반 민간 판매 금지", "12월 10일 02:00",
+            "한국 업체의 미 국방부 계약",
+        ):
+            self.assertIn(expected, messages[0])
+        self.assertIn(f'href="{watch.RULES_PDF_URL}"', messages[0])
+        self.assertEqual(messages[0].count("href="), 1)
+        self.assertEqual(messages[0].count("12월 9일 12:00 ET"), 1)
 
     def test_pdf_page_footer_is_removed_before_joining_split_statutory_text(self):
         joined = watch._join_rules_pdf_pages([
