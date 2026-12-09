@@ -215,7 +215,7 @@ def normalize_yahoo_yield(raw: float) -> float:
 
 def analyze_yield(symbol: str, release_utc: dt.datetime) -> dict[str, Any]:
     points = [(ts, normalize_yahoo_yield(v)) for ts, v in fetch_chart(symbol, release_utc - dt.timedelta(hours=2), release_utc + dt.timedelta(hours=3))]
-    pre = point_before(points, release_utc - dt.timedelta(seconds=1), max_age_min=15)
+    pre = point_before(points, release_utc - dt.timedelta(seconds=1), max_age_min=2)
     at = point_nearest(points, release_utc, max_gap_min=1)
     p5 = point_nearest(points, release_utc + dt.timedelta(minutes=5), max_gap_min=1)
     p30 = point_nearest(points, release_utc + dt.timedelta(minutes=30), max_gap_min=1)
@@ -233,10 +233,10 @@ def analyze_yield(symbol: str, release_utc: dt.datetime) -> dict[str, Any]:
 
 def analyze_oil(symbol: str, release_utc: dt.datetime) -> dict[str, Any]:
     points = fetch_chart(symbol, release_utc - dt.timedelta(hours=3), release_utc + dt.timedelta(hours=3))
-    pre = point_before(points, release_utc - dt.timedelta(seconds=1), max_age_min=15)
-    at = point_nearest(points, release_utc, max_gap_min=3)
-    p5 = point_nearest(points, release_utc + dt.timedelta(minutes=5), max_gap_min=8)
-    p30 = point_nearest(points, release_utc + dt.timedelta(minutes=30), max_gap_min=8)
+    pre = point_before(points, release_utc - dt.timedelta(seconds=1), max_age_min=2)
+    at = point_nearest(points, release_utc, max_gap_min=1)
+    p5 = point_nearest(points, release_utc + dt.timedelta(minutes=5), max_gap_min=1)
+    p30 = point_nearest(points, release_utc + dt.timedelta(minutes=30), max_gap_min=1)
     prev_close = prior_daily_close(symbol, release_utc)
     return {
         "symbol": symbol,
@@ -274,7 +274,10 @@ def main() -> int:
     if not event_date:
         return 0
 
-    release_ct, error = fetch_fred_updated_at(event_date)
+    try:
+        release_ct, error = fetch_fred_updated_at(event_date)
+    except Exception as exc:
+        release_ct, error = None, f"FRED update timestamp unavailable: {type(exc).__name__}: {exc}"
     out: dict[str, Any] = {
         "event_date": event_date,
         "event_timestamp_meaning": "FRED time data were posted, not Atlanta Fed first public release",
@@ -296,25 +299,19 @@ def main() -> int:
     })
 
     errors: list[str] = []
-    try:
-        ten = analyze_yield("^TNX", release_utc)
-        thirty = analyze_yield("^TYX", release_utc)
-        out["ten_year"] = ten
-        out["thirty_year"] = thirty
-        out["market_confirmation_at"] = classify_rates(ten, thirty, "change_at_bp")
-        out["market_confirmation_5m"] = classify_rates(ten, thirty, "change_5m_bp")
-        out["market_confirmation_30m"] = classify_rates(ten, thirty, "change_30m_bp")
-    except Exception as exc:
-        errors.append(f"rates: {type(exc).__name__}: {exc}")
-
-    try:
-        brent = analyze_oil("BZ=F", release_utc)
-        wti = analyze_oil("CL=F", release_utc)
-        out["brent"] = brent
-        out["wti"] = wti
-        out["oil_rate_signal"] = classify_oil(brent, wti)
-    except Exception as exc:
-        errors.append(f"oil: {type(exc).__name__}: {exc}")
+    for key, symbol, fn in (
+        ("ten_year", "^TNX", analyze_yield),
+        ("thirty_year", "^TYX", analyze_yield),
+        ("brent", "BZ=F", analyze_oil),
+        ("wti", "CL=F", analyze_oil),
+    ):
+        try:
+            out[key] = fn(symbol, release_utc)
+        except Exception as exc:
+            errors.append(f"{key}: {type(exc).__name__}: {exc}")
+    for suffix, key in (("at", "change_at_bp"), ("5m", "change_5m_bp"), ("30m", "change_30m_bp")):
+        out["market_confirmation_" + suffix] = classify_rates(out.get("ten_year", {}), out.get("thirty_year", {}), key)
+    out["oil_rate_signal"] = classify_oil(out.get("brent", {}), out.get("wti", {}))
 
     out["error"] = " | ".join(errors) if errors else None
     RESULT.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
