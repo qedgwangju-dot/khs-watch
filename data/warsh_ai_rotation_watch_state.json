@@ -313,9 +313,15 @@
   "confirm_count": 0,
   "active": false,
   "verdict": "소프트웨어 상대우위 — 하드웨어 로테이션 약화",
-  "updated_at_utc": "2026-12-08T21:48:21.580786+00:00",
+  "updated_at_utc": "2026-12-09T21:50:57.264096+00:00",
   "last_sent_message_id": 4594,
   "last_sent_date": "2026-12-08",
   "last_sent_verdict": "소프트웨어 상대우위 — 하드웨어 로테이션 약화",
-  "last_sent_signature": "23b2dd3ce9ab53f71c3c564823f24072747355aaa9c358a71e1886affa191c70"
+  "last_sent_signature": "23b2dd3ce9ab53f71c3c564823f24072747355aaa9c358a71e1886affa191c70",
+  "pending_delivery": {
+    "date": "2026-12-09",
+    "signature": "6c4b3b0a15a3cc69b92e77be79cefebf21c4d064071652bb67b3641773122175",
+    "verdict": "뚜렷한 구조적 로테이션 미확인",
+    "created_at_utc": "2026-12-09T21:50:57.264096+00:00"
+  }
 }
