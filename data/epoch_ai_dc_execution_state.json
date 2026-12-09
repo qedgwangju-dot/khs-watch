@@ -4,7 +4,7 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-12-09T20:20:01+09:00",
+  "as_of_kst": "2026-12-10T04:03:16+09:00",
   "evaluation_date_utc": "2026-12-09",
   "source_hash": "081e39409d3ebff70bfd8aabae3078ca2228dd2adb6043be2a18e04ad712e187",
   "site_count": 79,
@@ -757,14 +757,28 @@
       }
     }
   },
-  "last_check_status": "new_change",
-  "last_checked_at_kst": "2026-12-09T20:20:01+09:00",
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_kst": "2026-12-10T04:03:16+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
     "observed_report_kst": "2026-11-28 08:51",
     "evidence": "user-provided receipt text and matching historical workflow state; Telegram API receipt not retrieved",
     "reconciled_without_resend": true
+  },
+  "image_delivery_receipt": {
+    "event_id": "b8556866ddd27d0a9cb13a7dfbf42dcf5727f0ff76d2f0f3606b718051c89cfd",
+    "status": "confirmed",
+    "method": "photo_or_album",
+    "message_ids": [
+      339,
+      340
+    ],
+    "page_count": 2,
+    "destination_verified": true,
+    "all_pages_accepted": true,
+    "confirmed_at_utc": "2026-12-09T11:20:25+00:00",
+    "run_id": "48289247118"
   },
   "coverage_incident": {
     "incident_id": "epoch-partial-coverage-20261209-1621",
@@ -1116,19 +1130,5 @@
     "reason": "All three remain in Epoch public directory; actual CSV omission cause unverified; do not equate exclusion with cancellation",
     "policy": "hold incomplete coverage; only prepare one correction on fresh complete re-fetch; commit via existing successful Telegram send gate",
     "corrected_at_kst": "2026-12-09T20:20:01+09:00"
-  },
-  "image_delivery_receipt": {
-    "event_id": "b8556866ddd27d0a9cb13a7dfbf42dcf5727f0ff76d2f0f3606b718051c89cfd",
-    "status": "confirmed",
-    "method": "photo_or_album",
-    "message_ids": [
-      339,
-      340
-    ],
-    "page_count": 2,
-    "destination_verified": true,
-    "all_pages_accepted": true,
-    "confirmed_at_utc": "2026-12-09T11:20:25+00:00",
-    "run_id": "48289247118"
   }
 }
