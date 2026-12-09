@@ -212,5 +212,26 @@ class WatchContractTests(unittest.TestCase):
                 self.assertFalse(p.exists())
                 sender.assert_not_called()
 
+    def test_market_timestamp_timeout_preserves_gdp_delivery(self):
+        with tempfile.TemporaryDirectory() as t:
+            result=pathlib.Path(t)/"reaction.json"
+            with patch.object(intraday,"RESULT",result),patch.object(intraday,"load_event_date",return_value="2026-12-08"),patch.object(intraday,"fetch_fred_updated_at",side_effect=TimeoutError("test")):
+                self.assertEqual(intraday.main(),0)
+                report=json.loads(result.read_text())
+                self.assertIn("TimeoutError",report["error"])
+                self.assertNotIn("ten_year",report)
+
+    def test_failed_one_market_does_not_discard_other_quotes(self):
+        with tempfile.TemporaryDirectory() as t:
+            result=pathlib.Path(t)/"reaction.json"
+            stamp=dt.datetime(2026,12,8,16,30,tzinfo=dt.timezone.utc)
+            with patch.object(intraday,"RESULT",result),patch.object(intraday,"load_event_date",return_value="2026-12-08"),patch.object(intraday,"fetch_fred_updated_at",return_value=(stamp,None)),patch.object(intraday,"analyze_yield",side_effect=[TimeoutError("test"),{"change_30m_bp":2.0}]),patch.object(intraday,"analyze_oil",return_value={"day_change_at_pct":1.0}):
+                self.assertEqual(intraday.main(),0)
+                report=json.loads(result.read_text())
+                self.assertNotIn("ten_year",report)
+                self.assertIn("thirty_year",report)
+                self.assertIn("brent",report)
+                self.assertIn("wti",report)
+
 if __name__=="__main__":
     unittest.main()
