@@ -145,6 +145,10 @@ def verify_response(data, count, chat_id):
         ids.append(mid)
     if len(set(ids)) != count:
         raise ValueError("Telegram duplicate receipt IDs")
+    if count > 1:
+        groups = {message.get("media_group_id") for message in messages}
+        if len(groups) != 1 or not next(iter(groups)):
+            raise ValueError("Telegram album group receipt mismatch")
     return ids
 
 
@@ -297,7 +301,7 @@ def regression_checks():
             ok = True
             status_code = 200
             def json(self):
-                return {"ok":True,"result":[dict(msg,message_id=338+i) for i in range(len(pages))]}
+                return {"ok":True,"result":[dict(msg,message_id=338+i,media_group_id="fixture-album") for i in range(len(pages))]}
         with patch("requests.post",return_value=Response()) as post:
             status,ids,_ = telegram_upload("test-token",123,pages,eid,True)
             assert status == "confirmed" and len(ids) == len(pages) and post.call_count == 1
@@ -316,6 +320,84 @@ def regression_checks():
     confirmed["image_delivery_receipt"] = {"event_id":eid,"all_pages_accepted":True,"message_ids":[338]}
     assert restore_confirmed({},{"status":"confirmed","event_id":eid,"candidate":confirmed}) == confirmed
     assert restore_confirmed(sample,{"status":"unknown"}) == sample
+    # Exercise the actual send branch against an in-memory journal and
+    # mock HTTP. Never use live tokens, paths, or Telegram.
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        state, pending, status = (root / x for x in ("state.json","pending.json","status.md"))
+        report = root / "report.txt"
+        report.write_text("Epoch AI 보고서\n원문: "+SOURCE+"\n",encoding="utf-8")
+        photo = render(report.read_text(encoding="utf-8"),root / "images")[0]
+        before = copy.deepcopy(sample)
+        before["alert_reference"]["as_of_kst"] = "2026-11-28T08:51:16+09:00"
+        before["alert_reference"]["current_it_mw"] = 4
+        before["coverage_incident"] = {"correction_pending":True,"incident_id":"fixture"}
+        target = copy.deepcopy(sample)
+        target["coverage_incident"] = {"correction_pending":False,"incident_id":"fixture",
+                                       "corrected_at_kst":"2026-12-09T16:21:24+09:00"}
+        class MockJournal:
+            def __init__(self):
+                self.value = None
+                self.sha = None
+                self.writes = 0
+                self.fail_terminal = False
+                self.fail_prepare = False
+            def read(self):
+                return copy.deepcopy(self.value), self.sha
+            def write(self, value, expected_sha):
+                assert expected_sha == self.sha
+                if self.fail_prepare and value["status"] == "sending":
+                    raise RuntimeError("fixture journal rejected")
+                if self.fail_terminal and value["status"] != "sending":
+                    raise RuntimeError("fixture journal unavailable after POST")
+                self.writes += 1
+                self.value = copy.deepcopy(value)
+                self.sha = str(self.writes)
+                return self.sha
+        class Chat:
+            ok = True
+            def json(self):
+                return {"ok":True,"result":{"id":123}}
+        def reset_pending():
+            write_json(state,before)
+            write_json(pending,target)
+            status.write_text("",encoding="utf-8")
+        j = MockJournal()
+        reset_pending()
+        with patch.dict(globals(), {"STATE":state,"PENDING":pending,"STATUS":status,
+                                     "Journal":lambda:j}), \
+             patch("requests.get",return_value=Chat()), \
+             patch("render_epoch_ai_dc_execution_image.render",return_value=[photo]), \
+             patch.dict(globals(),{"telegram_upload":lambda *args:("confirmed",[501],"")}):
+            assert send_epoch(report,"fixture-token","123") == 1
+            receipt = read_json(pending)["image_delivery_receipt"]
+            assert receipt["message_ids"] == [501] and receipt["all_pages_accepted"]
+            assert j.value["status"] == "confirmed" and j.writes == 2
+            assert restore_confirmed(before,j.value)["image_delivery_receipt"] == receipt
+            reset_pending()
+            with patch.dict(globals(),{"telegram_upload":lambda *args:(_ for _ in ()).throw(AssertionError("duplicate POST"))}):
+                assert send_epoch(report,"fixture-token","123") == 0
+            assert j.writes == 2 and read_json(pending)["image_delivery_receipt"]["message_ids"] == [501]
+            j.value,j.sha,j.writes = None,None,0
+            reset_pending()
+            with patch.dict(globals(),{"telegram_upload":lambda *args:("unknown",[],"fixture timeout")}):
+                assert send_epoch(report,"fixture-token","123") == 0
+            assert j.value["status"] == "unknown" and read_json(pending)["coverage_incident"]["correction_pending"]
+            reset_pending()
+            with patch.dict(globals(),{"telegram_upload":lambda *args:(_ for _ in ()).throw(AssertionError("unknown POST"))}):
+                assert send_epoch(report,"fixture-token","123") == 0
+            assert j.writes == 2
+            j.value,j.sha,j.writes = None,None,0
+            j.fail_terminal = True
+            reset_pending()
+            assert send_epoch(report,"fixture-token","123") == 0
+            assert j.value["status"] == "sending" and read_json(pending)["coverage_incident"]["correction_pending"]
+            j.value,j.sha,j.writes = None,None,0
+            j.fail_terminal,j.fail_prepare = False,True
+            reset_pending()
+            with patch.dict(globals(),{"telegram_upload":lambda *args:(_ for _ in ()).throw(AssertionError("POST without journal"))}):
+                assert send_epoch(report,"fixture-token","123") == 0
+            assert j.value is None and read_json(pending)["coverage_incident"]["correction_pending"]
     print("epoch_image_render_receipt_retry_regression=passed telegram_send=false")
 
 
