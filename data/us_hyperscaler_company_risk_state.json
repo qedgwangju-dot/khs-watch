@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-09T21:21:19+00:00",
+  "updated_at_utc": "2026-12-09T22:53:03+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -160,8 +160,21 @@
   "verification_pending_events": {},
   "original_read_attempts": 0,
   "rss_discovery_rows": {
-    "Amazon/AWS": [],
+    "Amazon/AWS": [
+      {
+        "title": "An Amazon data center came to town. It’s bringing 649 diesel generators with it. - Southern Environmental Law Center",
+        "source": "Southern Environmental Law Center",
+        "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNWEtRZnpqa01nb1hxbW1XY2V0R2xLMGVIZHFNWmE3bl8tb1haeDlPNEMxRm94VHFhUXZxMzlxcjJWaFdnM05xYU9PM1pZdVVFYkM1OFJFNUgzaXdITTBpcmpKQW9qMkY2dVVMRkxMaG9ibDdUU21Wb1hrSWZnN3MtTWRicndNaC01ZG5JNVY0VVhSUjIxRHpaWmliREJVbi1HQU5SVkE1QQ?oc=5",
+        "published": "2026-12-09T20:31:23+00:00"
+      }
+    ],
     "Microsoft": [
+      {
+        "title": "An Amazon data center came to town. It’s bringing 649 diesel generators with it. - Southern Environmental Law Center",
+        "source": "Southern Environmental Law Center",
+        "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNWEtRZnpqa01nb1hxbW1XY2V0R2xLMGVIZHFNWmE3bl8tb1haeDlPNEMxRm94VHFhUXZxMzlxcjJWaFdnM05xYU9PM1pZdVVFYkM1OFJFNUgzaXdITTBpcmpKQW9qMkY2dVVMRkxMaG9ibDdUU21Wb1hrSWZnN3MtTWRicndNaC01ZG5JNVY0VVhSUjIxRHpaWmliREJVbi1HQU5SVkE1QQ?oc=5",
+        "published": "2026-12-09T20:31:23+00:00"
+      },
       {
         "title": "South Jersey homeowners sue Microsoft over ‘jet engine’ noise from 62 unpermitted AI data center generators - FOX 29 Philadelphia",
         "source": "FOX 29 Philadelphia",
@@ -320,9 +333,9 @@
       }
     ]
   },
-  "rss_rows_received": 37,
-  "rss_rows_retained": 24,
-  "rss_unpaired_rows": 24,
+  "rss_rows_received": 39,
+  "rss_rows_retained": 26,
+  "rss_unpaired_rows": 26,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
