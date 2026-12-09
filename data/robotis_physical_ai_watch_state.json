@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-09T10:05:33.859579+00:00",
+  "updated_at": "2026-12-09T20:45:26.683037+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1186,11 +1186,11 @@
     "032abb19c768078a1d27fb1dc29a94ea0d93413e053a26c7d9b4a9e167a8d299",
     "be649d9c81752c51f483e713bfc4e4faaf3a81955e9224079c1960db8110d26e",
     "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a",
-    "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c"
+    "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c",
+    "2ef4c55b5521813cb4c3e14e4f2b0ec9aa8e8fc5d2f5ce526fad6d5ac95b536f"
   ],
   "last_selected": [
-    "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a",
-    "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c"
+    "2ef4c55b5521813cb4c3e14e4f2b0ec9aa8e8fc5d2f5ce526fad6d5ac95b536f"
   ],
   "groups": [
     "airan",
@@ -1203,24 +1203,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 47607377757,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "fc6c4c06a811e4f888fba44174355526e578eaddfc96b17fe7e8186a076a9493"
-      ],
-      "message_ids": [
-        452
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-06T04:17:15.039697+00:00"
-    },
     {
       "run_id": 47622580239,
       "outcome": "normal_silence",
@@ -1514,17 +1496,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-09T10:05:33.859579+00:00"
+    },
+    {
+      "run_id": 48401114678,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "2ef4c55b5521813cb4c3e14e4f2b0ec9aa8e8fc5d2f5ce526fad6d5ac95b536f"
+      ],
+      "message_ids": [
+        465
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-09T20:45:26.683037+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48277314235,
+    "run_id": 48401114678,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c",
-      "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a"
+      "2ef4c55b5521813cb4c3e14e4f2b0ec9aa8e8fc5d2f5ce526fad6d5ac95b536f"
     ],
     "message_ids": [
-      464
+      465
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1533,26 +1532,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-09T10:05:33.859579+00:00"
+    "state_timestamp_utc": "2026-12-09T20:45:26.683037+00:00"
   },
   "last_selected_events": [
     {
-      "key": "efc252708aeccf54bf20e473e371e4152f51cb6af50169e67b1510a197dba64a",
-      "group": "humanoid_reducer_competition_economics",
-      "title": "휴머노이드 감속기 경쟁 추적 — 네오오토 예산 유성감속기 가공설비 반입·2028년 초 양산 목표",
-      "link": "https://www.hankyung.com/article/202612099133i",
-      "source": "한국경제·뉴스핌(삼성증권 탐방 인용)",
-      "source_url": "https://www.hankyung.com/article/202612099133i",
-      "published": "2026-12-09T14:05:00+09:00"
-    },
-    {
-      "key": "e50c7e772ad30dd9bdc34daf2511bce79f564ee09b1733ea4240ede836b33e4c",
-      "group": "humanoid_reducer_competition_economics",
-      "title": "휴머노이드 감속기 경쟁 추적 — 삼성·LG·현대차 핵심 부품사 확보 및 독점공급 협의 보도",
-      "link": "https://www.hankyung.com/article/2026120874641",
-      "source": "한국경제(업계 취재)",
-      "source_url": "https://www.hankyung.com/article/2026120874641",
-      "published": "2026-12-08T18:03:00+09:00"
+      "key": "2ef4c55b5521813cb4c3e14e4f2b0ec9aa8e8fc5d2f5ce526fad6d5ac95b536f",
+      "group": "lg_factory_loop",
+      "title": "LG유플러스, 6G·AI 융합 기술 공개…LG전자·엔비디아와 피지컬 AI 협력 - 웹이코노미",
+      "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE92OUROdU1KOFNrRlYtQ0R0TU1wRDJqYWZTSGxYd0ZETkVTZWRCdHhpVGhIWkMxYlN3X2xSc1N6bWVpMzdzaHhLWFc2T2FkbnV1bXEtcEwtbTZUc0pZdXY0MmhKeTFsTldLNElsTEY3NUZVUQ?oc=5",
+      "source": "웹이코노미",
+      "source_url": "https://www.webeconomy.co.kr",
+      "published": "2026-12-09T14:12:54+00:00"
     }
   ],
   "message_corrections": {
