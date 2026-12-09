@@ -120,44 +120,11 @@ def _dashboard(report, output_dir, prefix):
         return m.groups()
     def number(s):
         return float(s.replace(',', ''))
-    live, = require('• 현재 추정 IT전력: ', f'({NUM})MW
-    ap=argparse.ArgumentParser()
-    ap.add_argument('--report', type=Path, default=Path('out/epoch_ai_dc_execution_alert.txt'))
-    ap.add_argument('--output-dir', type=Path, default=Path('out/epoch_images'))
-    args=ap.parse_args()
-    for p in render(args.report.read_text(encoding='utf-8'), args.output_dir):
-        print(p)
-
-
-if __name__ == '__main__':
-    main()
-)
-    plan, = require('• 2030년까지 계획 IT 전력: ', f'({NUM})MW
-    ap=argparse.ArgumentParser()
-    ap.add_argument('--report', type=Path, default=Path('out/epoch_ai_dc_execution_alert.txt'))
-    ap.add_argument('--output-dir', type=Path, default=Path('out/epoch_images'))
-    args=ap.parse_args()
-    for p in render(args.report.read_text(encoding='utf-8'), args.output_dir):
-        print(p)
-
-
-if __name__ == '__main__':
-    main()
-)
+    live, = require('• 현재 추정 IT전력: ', f'({NUM})MW$')
+    plan, = require('• 2030년까지 계획 IT 전력: ', f'({NUM})MW$')
     gap, rest = require('• 미가동 계획량: ', f'({NUM})MW \\(({NUM})%\\)')
     ratio, = require('• 추정 가동/2030 계획 IT전력 비율: ', f'({NUM})%')
-    sites, = require('• 추적 미국 AI 데이터센터: ', f'({NUM})곳
-    ap=argparse.ArgumentParser()
-    ap.add_argument('--report', type=Path, default=Path('out/epoch_ai_dc_execution_alert.txt'))
-    ap.add_argument('--output-dir', type=Path, default=Path('out/epoch_images'))
-    args=ap.parse_args()
-    for p in render(args.report.read_text(encoding='utf-8'), args.output_dir):
-        print(p)
-
-
-if __name__ == '__main__':
-    main()
-)
+    sites, = require('• 추적 미국 AI 데이터센터: ', f'({NUM})곳$')
     lv, pl, gp, rt = map(number, (live, plan, gap, ratio))
     if not (pl > 0 and lv >= 0 and gp >= 0 and 0 <= rt <= 100 and abs(lv+gp-pl) <= 2 and abs(rt-lv/pl*100) <= .15):
         raise ValueError('Epoch dashboard totals inconsistent')
@@ -271,18 +238,7 @@ if __name__ == '__main__':
     changes=group('개별 프로젝트 변동')
     parsed=[]; context=[]
     for row in changes:
-        m=re.match(rf'• (.+?) (현재 추정|계획): (.*?)([+-]{NUM})MW(.*)
-    ap=argparse.ArgumentParser()
-    ap.add_argument('--report', type=Path, default=Path('out/epoch_ai_dc_execution_alert.txt'))
-    ap.add_argument('--output-dir', type=Path, default=Path('out/epoch_images'))
-    args=ap.parse_args()
-    for p in render(args.report.read_text(encoding='utf-8'), args.output_dir):
-        print(p)
-
-
-if __name__ == '__main__':
-    main()
-,row)
+        m=re.match(rf'• (.+?) (현재 추정|계획): (.*?)([+-]{NUM})MW(.*)$',row)
         if m: parsed.append((m.group(1),m.group(2),m.group(3)+m.group(4)+'MW'+m.group(5),number(m.group(4).lstrip('+')) if not m.group(4).startswith('-') else -number(m.group(4)[1:])))
         else: context.append(row)
     if parsed:
@@ -298,18 +254,7 @@ if __name__ == '__main__':
     b.head('미가동 용량 상위 프로젝트 | MW')
     ranked=[]
     for row in group('미가동 전력 상위 프로젝트'):
-        m=re.match(rf'• (.+?): 현재 ({NUM})MW / 계획 ({NUM})MW → 잔여 ({NUM})MW
-    ap=argparse.ArgumentParser()
-    ap.add_argument('--report', type=Path, default=Path('out/epoch_ai_dc_execution_alert.txt'))
-    ap.add_argument('--output-dir', type=Path, default=Path('out/epoch_images'))
-    args=ap.parse_args()
-    for p in render(args.report.read_text(encoding='utf-8'), args.output_dir):
-        print(p)
-
-
-if __name__ == '__main__':
-    main()
-,row)
+        m=re.match(rf'• (.+?): 현재 ({NUM})MW / 계획 ({NUM})MW → 잔여 ({NUM})MW$',row)
         if not m: raise ValueError('Epoch dashboard invalid project row')
         ranked.append(m.groups())
     cap=max((number(p) for _,_,p,_ in ranked),default=1)
