@@ -5,9 +5,9 @@
     "ust2": 4.83,
     "ust10": 5.01,
     "ust30": 5.38,
-    "usdjpy": 160.9669952392578,
+    "usdjpy": 161.1540069580078,
     "us_jp_2y_spread": 2.9930000000000003,
-    "usdjpy_daily_change_pct": 0.275966932256639,
+    "usdjpy_daily_change_pct": 0.2301288584948098,
     "boe_bank_rate": 4.0
   },
   "active": {
@@ -53,13 +53,13 @@
     }
   },
   "classification": "미국 장기채 스트레스",
-  "updated_at_kst": "2026-12-09T13:48:28+09:00",
+  "updated_at_kst": "2026-12-10T00:18:52+09:00",
   "date_alignment": {
     "jgb2_date": "2026/12/8",
     "ust2_date": "2026-12-08",
     "same_2y_date": true,
     "latest_rate_date": "2026-12-08",
     "live_fx_signal_eligible": true,
-    "live_fx_timestamp_utc": "2026-12-09T04:48:28Z"
+    "live_fx_timestamp_utc": "2026-12-09T15:18:53Z"
   }
 }
