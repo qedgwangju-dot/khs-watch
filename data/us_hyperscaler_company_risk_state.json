@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-09T07:20:52+00:00",
+  "updated_at_utc": "2026-12-09T11:19:33+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -154,9 +154,163 @@
       ]
     }
   },
-  "last_check_status": "no_meaningful_change",
+  "last_check_status": "discovery_pending",
   "successful_queries": 30,
   "failed_queries": 0,
   "verification_pending_events": {},
-  "original_read_attempts": 0
+  "original_read_attempts": 0,
+  "rss_discovery_rows": {
+    "Amazon/AWS": [],
+    "Microsoft": [
+      {
+        "title": "10,000 New Jersey Residents Sue Microsoft Over Data Center Noise Pollution - Science, Public Health Policy and the Law",
+        "source": "Science, Public Health Policy and the Law",
+        "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQRUo3am1GTFhXUGpNX0tBN0tNMkxpWXBOdW84di1vWFlxMmJJQmM1eEptVzEtQ09GT0pobjlYdUV3UkRTZFNTQUQ5NG5ESnYxRTJ0U2JaVlJqel9kWWY1S1Fwc3FTd0Z1T0p6SmxEUHJ5QURNOFVscVYtX2NTTnhqcTNldUVWLUlUN1RiQmRodmlhRG5YWmpIR0JIdlVPWjNGOTFuajdDMzE5aklwTzV5RUxR?oc=5",
+        "published": "2026-12-07T21:53:09+00:00"
+      },
+      {
+        "title": "Microsoft Faces Federal Class Action Lawsuit over $17.4 Billion Vineland Data Center Deal - Construction Review",
+        "source": "Construction Review",
+        "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNNUN2YURHbDMzRkZxejVrdzhBSmNsSWJkaHF4bXAta0NORHF0cEhoLTROejF1d01XSTZ1NmQ1dEstRlNKN0RldE9zUzhHenFCTjlrUUJ0UXJUYWpwUEhyMVF6RVlPeFpBa1hwQTZUVU5EOWUtQ2Y2Vnl4d1U4ZjkwUGdSRmZJdXR2ZFlWVEM3bVFmdkFQZXcyeTliSzFQWVpIQW5XWEo2RU5DVWZZakVNTm8xVmF0RE15SGw2dHA5RF95d3Iw?oc=5",
+        "published": "2026-12-07T11:21:18+00:00"
+      },
+      {
+        "title": "Microsoft, Nebius Sued Over Vineland Data Center Noise - openclassactions.com",
+        "source": "openclassactions.com",
+        "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxON3BiVjFETjlsMGlmcm5HcE5ZTC1Sb0dUVlBfQVhVWHlPNzNnNGtsaWs3RjlLSDNvMUNmNVNVbUpMRmhHaDUwdEFhTlJzN3JaMkwzME9qNkFvU050U0EtckVGVmxnUmU3QXRnb1M3dGpnSk5oY1lCVk5IWU5KenZfVnVoNnQwamZwelFWeHRmRFZIMWttOXA4?oc=5",
+        "published": "2026-12-07T00:33:08+00:00"
+      },
+      {
+        "title": "NJ Residents Sue Microsoft, Nebius Over Data Center Noise - FourWeekMBA",
+        "source": "FourWeekMBA",
+        "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQMXItUVJoclR5QlBJZTFFdFBUclZyMEhZalJmVDl4OGQxZXhWVnMtLXNSMlJKcUJKeWNxX3lNdURub290RmJiZDZwaXJlNEhqQVpzam9CSnlqdDZNSUlyQ1FmSGNtTmhaek82RUVhRjd1dFdEU0dIWHVQOVMzUEgzRS0xSTh4SXQ5emlSdw?oc=5",
+        "published": "2026-12-05T06:52:50+00:00"
+      },
+      {
+        "title": "Vineland Data Center Lawsuit: 62 Generators, Microsoft Named - explainx.ai",
+        "source": "explainx.ai",
+        "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPNEJuZTU1dDlyaWNQMDh3R1NqdVZUN3BxNFZqd0hMYU4xbHAtdFp5Ym1YTXdpRFk0QUJiN1FkcHlzVjRRUkE3aXV0SUFLbE12cU1GSU9aZXIyZTV3d1FiQ1VHcGJhWGMwc0hfek1MLS12aXQwczR5ZzkyU1BnOE5SRkJYd29ibHFvel9JcENMUTVWM1ZCRl9BbHJvMERCQVJpYmczODVB?oc=5",
+        "published": "2026-12-05T00:00:00+00:00"
+      },
+      {
+        "title": "10,000 New Jersey Residents Sue Microsoft over Data Center Noise Pollution - Breitbart News",
+        "source": "Breitbart News",
+        "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNcVQxNVpoSFZGeFhGMGZKWkJucmd6a0prVW1YeUF4VWJRc3hXaWMzZUVna1RmcE1EdklzbnphU0FoS3UwT0RPUmtWOEpLa2drNGJ5Y0gxVTJQLVFNdEVNNVZ1eXlTU2R6ekJlY01pWDB4RjJxODVLcGpiRFVnaWtxODhFOHg5cEpYTm40RmVlYTFjY0s4TXQyVUhONzBQTnh4V2s1ZXoxejFQNzZXaE1KUjMwai1fdTg?oc=5",
+        "published": "2026-12-04T22:57:51+00:00"
+      },
+      {
+        "title": "Vineland Residents Sue Microsoft Over Data Center Noise - Gadget Review",
+        "source": "Gadget Review",
+        "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPcTRyTUwzS3A5Y2ozaDJLbmEyeC1teUN6N1N1M2dPeEV3VWRCbElBV2doWEVsc2hwa1ZpSl9LTENNbG1nRlBJT1JCbjUtUUZsWFFoLWt0R0RRa2hXdXJ4U3hXNmpRMEVFbTl0bGNidDh1Q1RpdWJoTmRYZWJfX19OYlpjV2M4SlZPQkhTMA?oc=5",
+        "published": "2026-12-04T16:53:41+00:00"
+      },
+      {
+        "title": "Residents Sue DataOne, Nebius and Microsoft Over Vineland Generators - Wisevoter",
+        "source": "Wisevoter",
+        "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNeldkV1R2V0Uwd1ZYM2ZSMFQwQUpEc1BLaWx3V2I2Yk5fZjRvRkFmWjNfQTNuR1I4czc5NUpqVmNXMEFiXzlvUkJqSUpKQjRJdGtJdjBiczBFSkhZeTFJc09XbG1RX2NEbWh5dkFzT0dJaXpGOWtRSGpfRVpTRWlvWDlaRnNCV1ZJYmN3T1o2VmlZTlpISVBzdWlKWEhKSjcz?oc=5",
+        "published": "2026-12-04T00:44:56+00:00"
+      },
+      {
+        "title": "‘Jet engine’ noise from massive NJ data center prompts lawsuit against Microsoft, Nebius, DataOne - New Jersey 101.5",
+        "source": "New Jersey 101.5",
+        "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1KU0VBWWJKTEhJTWVUaE0yWEZHVnhjZ09TeUk3QVFrbGdKMW8yaDlrMTVuY013d294TVUxbjhSQVNHVWhvUkNpR2Z1bFZPSEp6TUZRdTVCWlFETGxWZ3pWbmtFMVY?oc=5",
+        "published": "2026-12-04T00:09:41+00:00"
+      },
+      {
+        "title": "Families Sue Microsoft Over 24/7 Data Center Noise in New Jersey - TOKENPOST",
+        "source": "TOKENPOST",
+        "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBEU2c0WjYxZEZBMTNxY21mOGFveDFDS0lKdVRrWFhsOGxoRjRjeHdaN0hZUU45Wkd3VjFQQ0RZbXZJbWZyNk1fZ3A4YmRlT3U5NUQ2bVltUWJhc0k?oc=5",
+        "published": "2026-12-03T18:55:06+00:00"
+      },
+      {
+        "title": "Lieff Cabraser and Co-Counsel Announce Federal Class Action Lawsuit for Data Center Harms Against Microsoft, Nebius, and DataOne – Lieff Cabraser - Lieff Cabraser",
+        "source": "Lieff Cabraser",
+        "link": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxQZ0Y1QmpfOFBpbGl1NThVQmcxNEVJWDlvVWdYaTlZZTZ4MUhuUWZHY1Bxei1YaFhEN1dsYU5oVWpYcHl1cVk4NzdfNjhWN2VBbjNtTmUzdE9nSVlSMFQySk9wWUkyMFkxbF9PdVFqMWZlY1BnMGsxcC1idGxvbU5YcnFHRHlFY0JoU3gzWnEzQ05zRy0tQ3k5T2tjYjlsMUlmZHdtX1Q1eF9DSDJLTE5Wc0dDd1J2R3lOVkZQekFQd0FncGluak45a2Z0Ym5RaWdWMTlCS3pXQXdYWUp6OHJZX3ZZMXlXZ1FVOTZLM2I5eEtjck1uWGh0Yg?oc=5",
+        "published": "2026-12-02T15:19:58+00:00"
+      }
+    ],
+    "Alphabet/Google": [
+      {
+        "title": "‘Jet engine’ noise from massive NJ data center prompts lawsuit against Microsoft, Nebius, DataOne - New Jersey 101.5",
+        "source": "New Jersey 101.5",
+        "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1KU0VBWWJKTEhJTWVUaE0yWEZHVnhjZ09TeUk3QVFrbGdKMW8yaDlrMTVuY013d294TVUxbjhSQVNHVWhvUkNpR2Z1bFZPSEp6TUZRdTVCWlFETGxWZ3pWbmtFMVY?oc=5",
+        "published": "2026-12-04T00:09:41+00:00"
+      },
+      {
+        "title": "Data center noise keeping neighbors up — and fueling lawsuits - Indianapolis Business Journal",
+        "source": "Indianapolis Business Journal",
+        "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOQjk4WWdxU3cydldaZG9ueUZfOEIwZVpzV19YTUdrZlQ0STdIeWNvUThKSFdxeDQwNTdZSkFSeExvSXQ1VG11UjNCMXV2eFV6LWpKckYzNFlkdVNSal9ONmx1Vjg2WURZdVZZREs5ZWFkSms1Wk9HQk8tVzJkUGJuLXpfYWZiOFNGeDJiQ21pLWdlQQ?oc=5",
+        "published": "2026-12-02T19:55:54+00:00"
+      }
+    ],
+    "Meta": [
+      {
+        "title": "Vineland Data Center Noise Lawsuit: 62 Generators - shattered.io",
+        "source": "shattered.io",
+        "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNWUhBVUpOUVhUa2tiUzhET1VRWjFqY2Q3Zm1YSFdvOUwxdVpnYUw2S2hEYWxNWEdsN092dm80ZVhvRVlPOGRITFFqc3RoM0gtMl9PMHN6SWVoVENtMEhoWmRMWVdzUlBqT3VHR2lMRVI3WXhJdHRJX0Q1bmFvRV9iZGM3VHlXVHlFZEc4cDJZRQ?oc=5",
+        "published": "2026-12-09T09:33:46+00:00"
+      },
+      {
+        "title": "Land, Power, Water, and Debt - Dollars & Sense",
+        "source": "Dollars & Sense",
+        "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1JZDkyTkpYRTlyU2kyZ0RwNDRIM2JRMXZ2UGRFLUN1cGJUSDBrel9zSG1IMV9aZ3B1QXFLUlhQWjJyVE5DZG9nQjB2V1ZDRFUxejlOZTN5ZzVQemJjRUl1NlVra01iRktYRlE?oc=5",
+        "published": "2026-12-04T21:59:37+00:00"
+      }
+    ],
+    "Oracle": [],
+    "Alibaba": [],
+    "ByteDance": [],
+    "Tencent": [],
+    "xAI": [],
+    "CoreWeave": [],
+    "Nebius": [
+      {
+        "title": "New Jersey residents sue Microsoft over 'jet engine' sounds from 2.6M-square-foot data center - New York Post",
+        "source": "New York Post",
+        "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOSktfTXRwTkN5VjdzRjRwNS1DVVh2eGtIWUdUeTFNdDA5dE4zcW9rY2tYbnV6OXNJYzZMQ0RvWEpZa2lvanBybXN4aHV2R0V1a0tROXVYTUt2Ynk1TkVBbFdxR2FMSjBTVHhJQzgwLXdrQ0NnRnpTOU1Ea29lcGlCZlphOW40bHl2N3hKVnFlRmFiVUtRazZDbUpvampwbF8wRm14TE0wV0pEaUh2V1dtSF85QnJLWWN4UWZGZzNLUFZrZ1lmMHFIXy1fNA?oc=5",
+        "published": "2026-12-08T20:46:00+00:00"
+      },
+      {
+        "title": "Microsoft, Nebius Sued Over Vineland Data Center Noise - openclassactions.com",
+        "source": "openclassactions.com",
+        "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxON3BiVjFETjlsMGlmcm5HcE5ZTC1Sb0dUVlBfQVhVWHlPNzNnNGtsaWs3RjlLSDNvMUNmNVNVbUpMRmhHaDUwdEFhTlJzN3JaMkwzME9qNkFvU050U0EtckVGVmxnUmU3QXRnb1M3dGpnSk5oY1lCVk5IWU5KenZfVnVoNnQwamZwelFWeHRmRFZIMWttOXA4?oc=5",
+        "published": "2026-12-07T00:33:08+00:00"
+      },
+      {
+        "title": "Microsoft's AI ambitions are costing these families their sleep, lawsuit claims - Notebookcheck",
+        "source": "Notebookcheck",
+        "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPM1huZnRtYzF1ei1fVkJla2VBRmlkbUpJRnYzNGkyZTU0YkxIaHpLZ2RRUXBMSFJSSHcySUh1QnRmcFZmQ1lTTFEwSlA5UUFuY3RuTWtoMDNOUllSUzNQenZfWnRwdlBMdWhYSlRLUlJnWDhaUUVaZnU5a2t3VlMzZERaRGJ3U2tOMERtM1RKbkNieXR2bTFZQzN2QmE5R2daYlRLZ014bk5Iajc4TGFKLXdIbHk5MXZJQTNvNU5tckg?oc=5",
+        "published": "2026-12-05T18:24:00+00:00"
+      },
+      {
+        "title": "Vineland Data Center Lawsuit: 62 Generators, Microsoft Named - explainx.ai",
+        "source": "explainx.ai",
+        "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPNEJuZTU1dDlyaWNQMDh3R1NqdVZUN3BxNFZqd0hMYU4xbHAtdFp5Ym1YTXdpRFk0QUJiN1FkcHlzVjRRUkE3aXV0SUFLbE12cU1GSU9aZXIyZTV3d1FiQ1VHcGJhWGMwc0hfek1MLS12aXQwczR5ZzkyU1BnOE5SRkJYd29ibHFvel9JcENMUTVWM1ZCRl9BbHJvMERCQVJpYmczODVB?oc=5",
+        "published": "2026-12-05T00:00:00+00:00"
+      },
+      {
+        "title": "Residents Sue DataOne, Nebius and Microsoft Over Vineland Generators - Wisevoter",
+        "source": "Wisevoter",
+        "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNeldkV1R2V0Uwd1ZYM2ZSMFQwQUpEc1BLaWx3V2I2Yk5fZjRvRkFmWjNfQTNuR1I4czc5NUpqVmNXMEFiXzlvUkJqSUpKQjRJdGtJdjBiczBFSkhZeTFJc09XbG1RX2NEbWh5dkFzT0dJaXpGOWtRSGpfRVpTRWlvWDlaRnNCV1ZJYmN3T1o2VmlZTlpISVBzdWlKWEhKSjcz?oc=5",
+        "published": "2026-12-04T00:44:56+00:00"
+      },
+      {
+        "title": "Microsoft, Nebius, and DataOne sued over 62-generator NJ AI data center - MLQ.ai",
+        "source": "MLQ.ai",
+        "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOenhXQjFtUnpCYUFoYjBWQnpMT1pIdEc5YVNQOTkyR01UNlJPejM1QUZjVTNXTmNNMUJTZmxycjFWS0VHX0RrOXdldXNUQ2I5T18zWlFjV0hPczRjUHQ1dS0wYU1tZjhyWVdJREd2TzlsZksxUzBualEzM1JEalNKNzBZNDQtTGZvanFpSFJ0ZjBieWNE?oc=5",
+        "published": "2026-12-02T21:20:04+00:00"
+      },
+      {
+        "title": "Lieff Cabraser and Co-Counsel Announce Federal Class Action Lawsuit for Data Center Harms Against Microsoft, Nebius, and DataOne – Lieff Cabraser - Lieff Cabraser",
+        "source": "Lieff Cabraser",
+        "link": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxQZ0Y1QmpfOFBpbGl1NThVQmcxNEVJWDlvVWdYaTlZZTZ4MUhuUWZHY1Bxei1YaFhEN1dsYU5oVWpYcHl1cVk4NzdfNjhWN2VBbjNtTmUzdE9nSVlSMFQySk9wWUkyMFkxbF9PdVFqMWZlY1BnMGsxcC1idGxvbU5YcnFHRHlFY0JoU3gzWnEzQ05zRy0tQ3k5T2tjYjlsMUlmZHdtX1Q1eF9DSDJLTE5Wc0dDd1J2R3lOVkZQekFQd0FncGluak45a2Z0Ym5RaWdWMTlCS3pXQXdYWUp6OHJZX3ZZMXlXZ1FVOTZLM2I5eEtjck1uWGh0Yg?oc=5",
+        "published": "2026-12-02T15:19:58+00:00"
+      }
+    ]
+  },
+  "rss_rows_received": 35,
+  "rss_rows_retained": 22,
+  "rss_unpaired_rows": 22,
+  "rss_cache_overflow": 0,
+  "rss_candidate_groups": 0
 }

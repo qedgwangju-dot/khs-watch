@@ -1,8 +1,8 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Dec 07, 2026",
-  "source_hash": "2990dcba70bee2311d806e59989a7c83601b3c37c167dbe523db6b41b7b80608",
+  "dataset_updated": "Dec 09, 2026",
+  "source_hash": "91dead0a2d036ffbb323900dfe2b99ab13fecc21910b88e38e088e5cc353ccb5",
   "snapshot_hash": "457f5f6bcf6bf478542fe69c09e5b5b1f617fc22a7d311a53cdb6de494f9974b",
   "projects": [
     {
@@ -456,12 +456,10 @@
     }
   ],
   "last_changes": [],
-  "source_errors": [
-    "Epoch source: RuntimeError"
-  ],
-  "updated_at_utc": "2026-12-09T05:57:38+00:00",
+  "source_errors": [],
+  "updated_at_utc": "2026-12-09T11:19:33+00:00",
   "dataset_dates": {
-    "metadata": "Dec 07, 2026",
+    "metadata": "Dec 09, 2026",
     "timeline": "Dec 09, 2026"
   },
   "alert_reference_projects": [
@@ -921,6 +919,6 @@
     "Google Fort Wayne (IN) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
     "Google Fort Wayne (IN) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
   ],
-  "last_check_status": "source_error",
-  "last_checked_at_utc": "2026-12-09T07:20:52+00:00"
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_utc": "2026-12-09T11:19:33+00:00"
 }
