@@ -1,6 +1,6 @@
 {
   "2026-12-09|1.5080|0.4498|9c44c836c1c2b9a61073": {
-    "status": "attempted",
+    "status": "confirmed",
     "observation": {
       "observation_key": "2026-12-09|1.5080|0.4498",
       "latest": {
@@ -25,6 +25,15 @@
     "attempted_at_kst": "2026-12-10T07:34:37+09:00",
     "mode": "image",
     "expected_count": 5,
-    "chat_id_verified_before_send": true
+    "chat_id_verified_before_send": true,
+    "message_ids": [
+      731,
+      732,
+      733,
+      734,
+      735
+    ],
+    "chat_id_verified": true,
+    "confirmed_at_kst": "2026-12-10T07:34:42+09:00"
   }
 }
