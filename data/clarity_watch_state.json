@@ -2,8 +2,8 @@
   "initialized": true,
   "source_version": 2,
   "bill": "H.R. 3633 — Digital Asset Market Clarity Act",
-  "last_checked_kst": "2026-12-08T11:10:46+09:00",
-  "last_checked_et": "2026-12-07T21:10:46-05:00",
+  "last_checked_kst": "2026-12-09T09:50:36+09:00",
+  "last_checked_et": "2026-12-08T19:50:36-05:00",
   "seen_event_keys": [
     "006e6ab03073f08fff5abe82f359652dbfac71815d0055090bc72a0df7182a50",
     "014ece5622c668588a744a4fffa905e803f51a087ad35edaafd5a1ef049e8081",
@@ -95,8 +95,10 @@
     "e52c5474ff113253be0fff47c38d900f2924f59d61a9edb48084889f2510ebef",
     "e61a32c056680af3ee153334bd1f8008cb238f22e89f64fa5660de0d290cd9e1",
     "e654ccdc382e639fa878595b4da318d0d97e8b71fefc82f8c95cdf564026d369",
+    "e781a8ccd154b4875864288f93583e37fc9656c5b474cd22cb8714dff8dbc22b",
     "ebce905e0f473a86aa961bf0dc832ebfc5d0614afeb36fa79ba9d8fffadf057b",
     "f1454e650d80adf0cff72bfa587a599f4844ccdf567f7c4272bc3ddee55033e7",
+    "f1b9e5ffad657e984d7ea6a6f8fabadc71624e539965527843da53dc3a30b545",
     "f3da7119ccd7085499867fffdc0b3bc5056155e02704c6bc9d1fd2fd41966b0c",
     "f43bf9364b881b298321098982d6a1d5538be538bb9d18636afdaa66c5fa41fc",
     "f7f21fa756610e810915b54adf43888904d2abef95d5ffacc779b6a0fd8ffe1a",
@@ -104,7 +106,7 @@
     "fae400f86e5c7c7497de7708637dc5b3f87d05441c853b65e3742939ae233f84",
     "fe2906beaa0c20857bcf830328fd25f77105af8385b0204d7b2829adad3b2827"
   ],
-  "event_count": 56,
+  "event_count": 57,
   "source_errors": [
     "RegInfo CFTC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3038: no recognizable EO review rows or explicit empty result",
     "SEC SRO crypto orders https://www.sec.gov/taxonomy/term/193081: fetch failed: https://www.sec.gov/taxonomy/term/193081: HTTPError status=403 attempts=1",
@@ -115,10 +117,10 @@
   ],
   "collection_complete": false,
   "last_complete_check_kst": null,
-  "last_successful_delivery_kst": "2026-12-04T03:18:34+09:00",
+  "last_successful_delivery_kst": "2026-12-09T09:51:34+09:00",
   "telegram_message_ids": [
-    456,
-    457
+    491,
+    492
   ],
   "bot_username": "khs88790088790000_bot",
   "telegram_format": "korean_html_v7_negotiation_gate"
