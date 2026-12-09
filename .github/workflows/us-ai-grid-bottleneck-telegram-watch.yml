@@ -19,6 +19,8 @@ on:
     paths:
       - ".github/workflows/us-ai-grid-bottleneck-telegram-watch.yml"
       - "scripts/us_ai_grid_bottleneck_watch.py"
+      - "scripts/us_transformer_import_photo.py"
+      - "tests/test_us_transformer_import_photo.py"
       - "tests/test_us_ai_grid_bottleneck_watch.py"
       - "data/us_ai_grid_bottleneck_state.json"
 
@@ -56,12 +58,18 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: python -m pip install --disable-pip-version-check --quiet requests googlenewsdecoder
+        run: |
+          python -m pip install --disable-pip-version-check --quiet requests googlenewsdecoder Pillow==11.3.0
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
 
       - name: Validate watcher
         run: |
           python -m py_compile scripts/us_ai_grid_bottleneck_watch.py
-          python -m unittest tests.test_us_ai_grid_bottleneck_watch -v
+          python -m py_compile scripts/us_transformer_import_photo.py
+          python -m unittest tests.test_us_ai_grid_bottleneck_watch tests.test_us_transformer_import_photo -v
 
       - name: Validate Telegram route
         run: |
@@ -90,7 +98,7 @@ jobs:
 
       - name: Run grid bottleneck watch
         run: |
-          rm -f out/us_ai_grid_bottleneck_alert.txt out/us_ai_grid_bottleneck_telegram_confirmed.json
+          rm -f out/us_ai_grid_bottleneck_alert.txt out/us_ai_grid_bottleneck_telegram_confirmed.json out/us_transformer_import_report.json out/us_transformer_import_report.png out/us_transformer_import_photo_receipt.json out/us_transformer_import_photo_problem.json
           python scripts/us_ai_grid_bottleneck_watch.py
           cat out/us_ai_grid_bottleneck_status.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -109,6 +117,13 @@ jobs:
           • 신공장 생산개시·고객 인증
           EOF
 
+      - name: Deliver US Census monthly transformer image only
+        if: hashFiles('out/us_transformer_import_report.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GRID_MANUAL_TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.send_test == 'true' }}
+        run: python scripts/us_transformer_import_photo.py
+
       - name: Send Telegram if material change
         if: hashFiles('out/us_ai_grid_bottleneck_alert.txt') != ''
         run: |
@@ -117,7 +132,10 @@ jobs:
           token = os.environ["DATA_CENTER_TELEGRAM_BOT_TOKEN"].strip()
           chat_id = os.environ["DATA_CENTER_TELEGRAM_CHAT_ID"].strip()
           text = pathlib.Path("out/us_ai_grid_bottleneck_alert.txt").read_text(encoding="utf-8").strip()
-          if not text:
+          photo_receipt = pathlib.Path("out/us_transformer_import_photo_receipt.json")
+          photo = json.loads(photo_receipt.read_text(encoding="utf-8")) if photo_receipt.exists() else {}
+          ids = list(photo.get("message_ids") or [])
+          if not text and not ids:
               raise SystemExit(0)
 
           chunks = []
@@ -134,7 +152,6 @@ jobs:
           if current:
               chunks.append("\n".join(current).strip())
 
-          ids = []
           for chunk in chunks:
               data = urllib.parse.urlencode({
                   "chat_id": chat_id,
@@ -162,7 +179,7 @@ jobs:
 
           from datetime import datetime
           from zoneinfo import ZoneInfo
-          confirmed_at = datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds")
+          confirmed_at = datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds") if chunks else photo["confirmed_at_kst"]
           pathlib.Path("out/us_ai_grid_bottleneck_telegram_confirmed.json").write_text(
               json.dumps(
                   {"status": "confirmed", "message_ids": ids, "recipient_verified": True,
@@ -221,3 +238,9 @@ jobs:
             done
             exit 1
           fi
+
+      - name: Report unresolved monthly delivery without sending a test message
+        if: always() && hashFiles('out/us_transformer_import_photo_problem.json') != ''
+        run: |
+          echo "US transformer monthly delivery remains unconfirmed; existing monthly state preserved." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

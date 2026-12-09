@@ -27,6 +27,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 STATE_PATH = ROOT / "data" / "us_ai_grid_bottleneck_state.json"
 PENDING_PATH = ROOT / "out" / "us_ai_grid_bottleneck_pending_state.json"
 ALERT_PATH = ROOT / "out" / "us_ai_grid_bottleneck_alert.txt"
+TRANSFORMER_REPORT_PATH = ROOT / "out" / "us_transformer_import_report.json"
 STATUS_PATH = ROOT / "out" / "us_ai_grid_bottleneck_status.md"
 
 UA = "Mozilla/5.0 (compatible; khs-watch/1.1; +https://github.com/qedgwangju-dot/khs-watch)"
@@ -993,11 +994,11 @@ def parse_census_port_hs6_zip(raw: bytes, year: int, month: int) -> dict:
         with zf.open(names[0]) as fh:
             for raw_line in fh:
                 line = raw_line.decode("ascii", errors="ignore").rstrip("\r\n")
-                if len(line) < 35:
-                    continue
                 commodity = line[0:6]
                 if commodity not in target:
                     continue
+                if len(line) < 35 or not line[6:10].isdigit() or not line[20:35].strip().isdigit():
+                    raise ValueError("malformed target Census record")
                 cty_code = line[6:10]
                 rec_year = parse_fixed_int(line[14:18])
                 rec_month = parse_fixed_int(line[18:20])
@@ -1008,8 +1009,9 @@ def parse_census_port_hs6_zip(raw: bytes, year: int, month: int) -> dict:
                     raise ValueError("negative Census import value")
                 totals[commodity][cty_code] = totals[commodity].get(cty_code, 0) + value_mo
 
-    if not any(totals[code] for code in target):
-        raise ValueError("no target transformer HS6 rows found in Census file")
+    missing = [code for code in TRANSFORMER_LIQUID_HS6 if not totals[code] or sum(totals[code].values()) <= 0]
+    if missing:
+        raise ValueError("incomplete Census liquid-transformer HS6 scope: " + ",".join(missing))
     return totals
 
 
@@ -1076,6 +1078,9 @@ def transformer_policy_effect_status(latest_month: str, history: dict) -> str:
     keys = sorted(k for k in history if k >= "2026-09")
     if len(keys) >= 2:
         k1, k2 = keys[-2], keys[-1]
+        y2, m2 = map(int, k2.split("-"))
+        if k2 != latest_month or month_key(*month_shift(y2, m2, -1)) != k1:
+            return "정책 이후 수입구조 추적 중 — 연속 기준월 자료 부족, 정책 인과관계 미확정"
         y1, m1 = map(int, k1.split("-"))
         py, pm = month_shift(y1, m1, -1)
         prev0 = history.get(month_key(py, pm), {}).get("liquid_850421_23") or {}
@@ -1084,6 +1089,27 @@ def transformer_policy_effect_status(latest_month: str, history: dict) -> str:
         if trade_substitution_signal(cur1, prev0) and trade_substitution_signal(cur2, cur1):
             return "중국↓·한국↑ 대체 패턴이 2개월 연속 관찰됨 — 정책과 방향은 일치하지만 DOE 개별 조치·기업 수주 확인 전 인과관계는 미확정"
     return "정책 이후 수입구조 추적 중 — 최소 2개월 연속 중국↓·한국↑와 실제 DOE 조치·기업 수주를 함께 확인"
+
+
+def census_zip_404_status(now: datetime, year: int, month: int) -> str:
+    """A missing ZIP alone is not proof that no report was published."""
+    try:
+        page = fetch("https://www.census.gov/foreign-trade/schedule.html", timeout=15).decode("utf-8", errors="replace")
+        target = datetime(year, month, 1).strftime("%B %Y")
+        for table in re.findall(r"<table\b[^>]*>.*?</table>", page, flags=re.I | re.S):
+            plain = html.unescape(re.sub(r"<[^>]+>", " ", table))
+            if "Statistical Month" not in " ".join(plain.split()):
+                continue
+            for row in re.findall(r"<tr\b[^>]*>.*?</tr>", table, flags=re.I | re.S):
+                cells = [" ".join(html.unescape(re.sub(r"<[^>]+>", " ", c)).split()) for c in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, flags=re.I | re.S)]
+                if len(cells) >= 2 and cells[0] == target:
+                    release = datetime.strptime(cells[1], "%B %d, %Y").replace(hour=8, minute=30, tzinfo=ZoneInfo("America/New_York"))
+                    return "scheduled_pending" if now < release else "release_due_zip_404"
+            # Only the first (FT900) schedule, not advance-goods or steel.
+            break
+    except Exception:
+        pass
+    return "zip_404_release_unconfirmed"
 
 
 def update_transformer_import_watch(now: datetime, previous: dict) -> tuple[dict, list[dict]]:
@@ -1121,6 +1147,9 @@ def update_transformer_import_watch(now: datetime, previous: dict) -> tuple[dict
         except Exception as e:
             if getattr(e, "code", None) == 404:
                 pending_month = key
+                release_status = census_zip_404_status(now, y, m)
+                if release_status != "scheduled_pending":
+                    errors.append(f"{key}: {release_status}")
                 continue
             errors.append(f"{key}: {type(e).__name__}: {str(e)[:180]}")
 
@@ -1173,7 +1202,7 @@ def usd_text(value: float, rate: float | None) -> str:
     return f"{usd_m:,.1f}백만달러({won})"
 
 
-def build_transformer_import_alert(event: dict, trade_state: dict) -> str:
+def build_transformer_import_alert(event: dict, trade_state: dict, rate_info=None) -> str:
     history = trade_state.get("history") or {}
     key = str(event.get("month") or trade_state.get("latest_month") or "")
     current = history.get(key) or {}
@@ -1195,7 +1224,7 @@ def build_transformer_import_alert(event: dict, trade_state: dict) -> str:
     kr_mom = trade_share_delta(cur_liquid, prev_liquid, "korea_share_pct")
     ch_yoy = trade_share_delta(cur_liquid, yoy_liquid, "china_share_pct")
     kr_yoy = trade_share_delta(cur_liquid, yoy_liquid, "korea_share_pct")
-    rate, rate_date = usdkrw_rate()
+    rate, rate_date = usdkrw_rate() if rate_info is None else rate_info
     top = cur_liquid.get("top_origins") or []
     top_text = " / ".join(f"{x['name']} {float(x['share_pct']):.1f}%" for x in top[:4])
     policy_status = transformer_policy_effect_status(key, history)
@@ -1859,6 +1888,7 @@ def news_collection_outage(previous: dict, health: dict, now: datetime) -> tuple
 
 def main() -> None:
     now = datetime.now(ZoneInfo("Asia/Seoul"))
+    TRANSFORMER_REPORT_PATH.unlink(missing_ok=True)
     state = load_json(STATE_PATH) or copy.deepcopy(BASELINE)
     previous_metrics = copy.deepcopy(state.get("metrics") or BASELINE["metrics"])
     for k, v in BASELINE["metrics"].items():
@@ -1906,8 +1936,10 @@ def main() -> None:
         if changes or events:
             blocks.append(build_alert(changes, events, latest).strip())
         for trade_event in trade_events:
-            block = build_transformer_import_alert(trade_event, transformer_imports).strip()
+            rate_info = usdkrw_rate()
+            block = build_transformer_import_alert(trade_event, transformer_imports, rate_info).strip()
             if block:
+                write_json(TRANSFORMER_REPORT_PATH, {"month": trade_event["month"], "notice": block, "trade_state": transformer_imports, "rate": rate_info[0], "rate_date": rate_info[1]})
                 blocks.append(block)
         for export_event in export_events:
             block = build_korea_export_alert(export_event, korean_exports, transformer_imports).strip()
