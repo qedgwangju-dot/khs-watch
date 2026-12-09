@@ -1,14 +1,9 @@
 {
   "schema": "us-fund-flow-chart-delivery-v1",
-  "parent": {
-    "type": "daily_status",
-    "message_ids": [
-      4597
-    ]
-  },
-  "reason": "acknowledged_report",
-  "run_id": "48173204442",
-  "signature_sha256": "7465f4df0cdd98879b8aa39930a874d5b472d71b4df54724d7ef642267733189",
+  "parent": null,
+  "reason": "verified_source_update",
+  "run_id": "48239139145",
+  "signature_sha256": "cc956081f10c25ad1d3b25e3e50255dd4dc31762354f9e2f7efea89101cbe532",
   "sources": {
     "combined": {
       "source": "ICI",
@@ -172,10 +167,10 @@
       }
     }
   },
-  "sha256": "f8e400a37558ee368ba664cc836e8cae07e64c11ee7cf36c626a4e2cb1d22525",
+  "sha256": "d841c4c7415fb69209df4102543f82479cf7593c20ff7e77d5daca6e7afa8022",
   "status": "acknowledged",
-  "message_id": 4598,
-  "telegram_date": 1796768196,
+  "message_id": 4653,
+  "telegram_date": 1796795950,
   "bot_username": "khs887900887900008879_bot",
-  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다."
 }
