@@ -2,6 +2,7 @@ name: GDPNow Long Rates Telegram Watch
 
 on:
   push:
+    branches: [main]
     paths:
       - ".github/workflows/gdpnow-long-rates-telegram-watch.yml"
       - "scripts/gdpnow_long_rates_watch.py"
@@ -11,6 +12,7 @@ on:
       - "scripts/gdpnow_watch_health.py"
       - "scripts/gdpnow_state_merge_guard.py"
       - "scripts/gdpnow_history_recovery.py"
+      - "scripts/gdpnow_image_delivery.py"
       - "tests/test_gdpnow_alert_contract.py"
   schedule:
     # Atlanta Fed updates are event driven; 15-minute polling catches a new official update quickly.
@@ -28,6 +30,7 @@ concurrency:
 
 jobs:
   monitor:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -70,6 +73,7 @@ jobs:
           python -m py_compile scripts/gdpnow_watch_health.py
           python -m py_compile scripts/gdpnow_state_merge_guard.py
           python -m py_compile scripts/gdpnow_history_recovery.py
+          python -m py_compile scripts/gdpnow_image_delivery.py
           # Production polling must not be held hostage by aging, simulated
           # test fixtures. Run full regressions on any code push/manual run;
           # on a scheduled poll validate syntax then check live source data.
@@ -141,122 +145,35 @@ jobs:
           print(f"telegram_route_guard=ok bot=@{actual}")
           PY
 
-      - name: Send new GDPNow alert through dedicated bot
+      - name: Prepare image report dependencies only when needed
+        id: image_dependencies
+        if: ${{ github.event_name != 'schedule' || hashFiles('out/gdpnow_long_rates_alert.html') != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --timeout 10 --retries 1 Pillow==11.3.0
+          if ! fc-match -f '%{family}' 'Noto Sans CJK KR' | grep -q 'Noto Sans CJK'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+          fc-match -f "%{family}" "Noto Sans CJK KR" | grep -q "Noto Sans CJK"
+
+      - name: Verify image generation and duplicate-safe receipts without sending
+        id: image_validation
+        if: ${{ github.event_name != 'schedule' && steps.image_dependencies.outcome == 'success' }}
+        continue-on-error: true
+        run: python scripts/gdpnow_image_delivery.py --self-test
+
+      - name: Send new GDPNow image report through dedicated bot
         id: telegram_delivery
         if: hashFiles('out/gdpnow_long_rates_alert.html') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
-        run: |
-          python - <<'PY'
-          import datetime as dt
-          import json
-          import os
-          import pathlib
-          import re
-          import urllib.parse
-          import urllib.request
-          from zoneinfo import ZoneInfo
-
-          token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
-          chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
-          expected = (os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
-          if not token or not chat_id or not expected:
-              raise RuntimeError("Dedicated GDPNow Telegram route is incomplete")
-
-          with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=25) as r:
-              identity = json.loads(r.read().decode("utf-8"))
-          actual = str((identity.get("result") or {}).get("username") or "")
-          if not identity.get("ok") or actual.lower() != expected.lower():
-              raise RuntimeError(f"Wrong Telegram bot configured: expected @{expected}, got @{actual or 'unknown'}")
-
-          chat_payload = urllib.parse.urlencode({"chat_id": chat_id}).encode("utf-8")
-          chat_request = urllib.request.Request(f"https://api.telegram.org/bot{token}/getChat", data=chat_payload, method="POST")
-          with urllib.request.urlopen(chat_request, timeout=25) as r:
-              chat_response = json.loads(r.read().decode("utf-8"))
-          resolved_chat = chat_response.get("result") or {}
-          expected_chat_id = resolved_chat.get("id")
-          if not chat_response.get("ok") or type(expected_chat_id) is not int:
-              raise RuntimeError("Telegram destination could not be verified")
-          if chat_id.lstrip("-").isdigit() and int(chat_id) != expected_chat_id:
-              raise RuntimeError("Telegram destination mismatch")
-          if chat_id.startswith("@") and str(resolved_chat.get("username") or "").lower() != chat_id[1:].lower():
-              raise RuntimeError("Telegram destination username mismatch")
-
-          text = pathlib.Path("out/gdpnow_long_rates_alert.html").read_text(encoding="utf-8").strip()
-
-          def visible_len(value: str) -> int:
-              return len(re.sub(r"<[^>]+>", "", value))
-
-          def split_message(value: str, limit: int = 3900) -> list[str]:
-              blocks = value.split("\n\n")
-              chunks: list[str] = []
-              current = ""
-              for block in blocks:
-                  candidate = block if not current else current + "\n\n" + block
-                  if visible_len(candidate) <= limit:
-                      current = candidate
-                      continue
-                  if current:
-                      chunks.append(current)
-                      current = ""
-                  if visible_len(block) <= limit:
-                      current = block
-                      continue
-                  plain_parts = block.split("\n")
-                  piece = ""
-                  for part in plain_parts:
-                      cand = part if not piece else piece + "\n" + part
-                      if visible_len(cand) <= limit:
-                          piece = cand
-                      else:
-                          if piece:
-                              chunks.append(piece)
-                          piece = part
-                  current = piece
-              if current:
-                  chunks.append(current)
-              return chunks
-
-          message_ids = []
-          for idx, chunk in enumerate(split_message(text), start=1):
-              if idx > 1:
-                  chunk = f"📊 <b>GDPNow · 장기금리 업데이트 (계속 {idx})</b>\n\n{chunk}"
-              payload = urllib.parse.urlencode({
-                  "chat_id": chat_id,
-                  "text": chunk,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true",
-              }).encode("utf-8")
-              req = urllib.request.Request(
-                  f"https://api.telegram.org/bot{token}/sendMessage",
-                  data=payload,
-                  method="POST",
-              )
-              with urllib.request.urlopen(req, timeout=25) as r:
-                  result = json.loads(r.read().decode("utf-8"))
-              if not result.get("ok"):
-                  raise RuntimeError(f"Telegram rejected message: {result}")
-              receipt = result.get("result") or {}
-              mid = receipt.get("message_id")
-              if (receipt.get("chat") or {}).get("id") != expected_chat_id or type(mid) is not int or mid <= 0:
-                  raise RuntimeError("Telegram destination or message receipt mismatch; delivery unverified")
-              message_ids.append(mid)
-
-          marker = {
-              "telegram_delivery_confirmed": True,
-              "chat_id_verified": True,
-              "lane": "gdpnow_long_rates",
-              "bot_username": actual,
-              "message_ids": message_ids,
-              "route_secret": "GLOBAL_RATES_TELEGRAM_*",
-              "confirmed_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
-          }
-          pathlib.Path("out/gdpnow_long_rates_telegram_confirmed.json").write_text(
-              json.dumps(marker, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-          )
-          print(f"telegram_delivery_confirmed=true bot=@{actual} message_ids={message_ids}")
-          PY
+          IMAGE_READY: ${{ steps.image_dependencies.outcome == 'success' && (github.event_name == 'schedule' || steps.image_validation.outcome == 'success') && 'yes' || 'no' }}
+        run: python scripts/gdpnow_image_delivery.py
 
       - name: Notify watcher outage or recovery once per day
         id: health_check
@@ -358,5 +275,7 @@ jobs:
             out/gdpnow_long_rates_pending_state.json
             out/gdpnow_long_rates_telegram_confirmed.json
             out/gdpnow_historical_recovery_confirmed.json
+            out/gdpnow_report_*.png
+            out/gdpnow_report_fallback.txt
           if-no-files-found: ignore
           retention-days: 14
