@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-09T21:44:08+09:00",
+  "last_checked_kst": "2026-12-09T22:28:57+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-09T21:44:08+09:00",
-  "last_complete_check_kst": "2026-12-09T21:44:08+09:00",
-  "last_scan_transaction": "5be2b879fa847da4e60e5760fd19230c63ebab190b0ef1bffe7756865b5d6cce",
+  "last_google_complete_kst": "2026-12-09T22:28:57+09:00",
+  "last_complete_check_kst": "2026-12-09T22:28:57+09:00",
+  "last_scan_transaction": "89d216c3a24b82077fac327b6b41b46dbc81f6894d44246d9c281c68e5f1f2b3",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4821,6 +4821,15 @@
       "event_signature": "skt|npu|general",
       "material_stage": 0,
       "first_seen_kst": "2026-12-09T11:44:38+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "34541bb11b60a5403e6ee855": {
+      "title": "SKT, GPU·NPU 병행 전략…리벨리온 서버 40대 도입 - 중소기업투데이",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1VVkpTdlNsZW5FNEp1RVdBd0FyVEZlNG5FNG5IU1h6Q3M1MVFUMlJBNEhoYzZnMFR3bkpYWnRITzRSV1A5Q19OLTBnN1h0cTRGelQ1blVRWHc2SnUyMmVSNHMtamxwOTlv0gFsQVVfeXFMTkJtN0RycXMyb0NZMl9TRmZFbmdfV2hxU1c5RENYOUZpeEMzazFmTElOdFFrVU54Y214UWpCWkh6TkxQOFJEaWVFTi1zYUVtRHgyOHlMbFM2ekFSVjVQQzVoVDhvMkR0ZVR2RkR1?oc=5",
+      "summary": "SKT, GPU·NPU 병행 전략…리벨리온 서버 40대 도입 중소기업투데이",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-09T22:28:57+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
     }
   }
