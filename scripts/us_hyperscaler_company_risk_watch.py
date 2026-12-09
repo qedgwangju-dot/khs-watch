@@ -622,6 +622,42 @@ def select_new(history, seen, now, baseline=False):
     return sorted(selected, key=lambda e: (e["published"], e["event_key"]))[:8]
 
 
+def retain_discovery_rows(previous, incoming, now, max_rows=400):
+    """Retain unpaired RSS leads across scans; never authorize a send here."""
+    cutoff = now - dt.timedelta(days=MAX_ALERT_AGE_DAYS)
+    future = now + dt.timedelta(days=1)
+    cache = {}
+    stats = {"received": 0, "retained": 0, "overflow": 0}
+    previous = previous if isinstance(previous, dict) else {}
+    for company in TRACKED:
+        fresh = incoming.get(company, [])
+        stats["received"] += len(fresh)
+        candidates = previous.get(company, [])
+        candidates = candidates if isinstance(candidates, list) else []
+        unique = {}
+        for row in candidates + fresh:
+            if not isinstance(row, dict):
+                continue
+            title, source, link = (norm(row.get(k)) for k in ("title", "source", "link"))
+            published = article_date(row.get("published"))
+            if not title or not source or not link or not published or published > future:
+                continue
+            if filing_headline(clean_title(title, source)):
+                continue
+            key = (headline_id(clean_title(title, source)), publisher_id(source), link)
+            old = unique.get(key)
+            # Re-indexing a URL must not refresh the age of a saved article.
+            if old is None or published < article_date(old["published"]):
+                unique[key] = {"title": title, "source": source, "link": link,
+                               "published": published.isoformat()}
+        rows = sorted((r for r in unique.values() if article_date(r["published"]) >= cutoff),
+                      key=lambda r: (r["published"], r["link"]), reverse=True)
+        stats["overflow"] += max(0, len(rows) - max_rows)
+        cache[company] = rows[:max_rows]
+        stats["retained"] += len(cache[company])
+    return cache, stats
+
+
 def cluster_company(company: str, rows: list[dict]) -> list[dict]:
     clusters: list[list[dict]] = []
     for row in sorted(rows, key=lambda x: x["published"], reverse=True):
@@ -660,7 +696,7 @@ def cluster_company(company: str, rows: list[dict]) -> list[dict]:
             "fp": event_fingerprint(company, titles),
             "title": clean_title(best["title"], best["source"]),
             "source": best["source"],
-            "url": resolve(best["link"]),
+            "url": best["link"],  # Decode only in the bounded original-verification stage.
             "published": min(x["published"] for x in cluster),
             "confirmed_companies": direct_title_companies(titles),
             "sources": list(independent.values())[:5],
@@ -1225,6 +1261,31 @@ def _risk_regression():
     assert not select_new(restore_history(old2, approved)[0], seen2, now)
     print("hyperscaler_docket_original_gate_regression=passed")
 
+
+    # Single-source candidates must survive a run boundary, but cannot send
+    # until the original two-source gate and original-content checks pass.
+    discovery_now = dt.datetime(2026, 12, 9, 7, tzinfo=dt.timezone.utc)
+    lead_a = {"title": "Microsoft data center court hearing", "source": "WHYY",
+              "link": "https://example.invalid/first", "published": (discovery_now - dt.timedelta(hours=1)).isoformat()}
+    lead_b = {"title": "Microsoft data center court hearing continues", "source": "Reuters",
+              "link": "https://example.invalid/second", "published": discovery_now.isoformat()}
+    cached, stats = retain_discovery_rows({}, {"Microsoft": [lead_a]}, discovery_now)
+    assert stats["retained"] == 1 and not cluster_company("Microsoft", cached["Microsoft"])
+    retained, stats = retain_discovery_rows(cached, {}, discovery_now)
+    assert retained == cached and stats["received"] == 0
+    reindex = dict(lead_a, published=discovery_now.isoformat())
+    retained, _ = retain_discovery_rows(cached, {"Microsoft": [reindex]}, discovery_now)
+    assert retained["Microsoft"] == [lead_a]
+    joined, _ = retain_discovery_rows(cached, {"Microsoft": [lead_b]}, discovery_now)
+    candidates = cluster_company("Microsoft", joined["Microsoft"])
+    assert len(candidates) == 1 and len(candidates[0]["article_rows"]) == 2
+    expired = dict(lead_a, published=(discovery_now - dt.timedelta(days=8)).isoformat())
+    retained, _ = retain_discovery_rows({"Microsoft": [expired]}, {"Microsoft": [reindex]}, discovery_now)
+    assert not retained["Microsoft"]
+    retained, stats = retain_discovery_rows(joined, {}, discovery_now, max_rows=1)
+    assert stats["overflow"] == 1 and len(retained["Microsoft"]) == 1
+    print("hyperscaler_discovery_cache_regression=passed")
+
     print("hyperscaler_company_risk_regression=passed")
 
 
@@ -1259,13 +1320,16 @@ def main() -> int:
             except Exception as exc:
                 errors.append(f"{company}: {q}: {type(exc).__name__}")
 
+    now = dt.datetime.now(dt.timezone.utc)
+    discovery_cache, discovery_stats = retain_discovery_rows(old.get("rss_discovery_rows"), raw, now)
     events = []
-    for company, rows in raw.items():
-        unique = {(x["title"], x["source"], x["link"]): x for x in rows}
-        events.extend(cluster_company(company, list(unique.values())))
+    for company, rows in discovery_cache.items():
+        events.extend(cluster_company(company, rows))
 
     events = merge_cross_company(events)
-    now = dt.datetime.now(dt.timezone.utc)
+    candidate_groups = len(events)
+    paired_links = {row["link"] for event in events for row in event.get("article_rows", [])}
+    unpaired_rows = sum(1 for rows in discovery_cache.values() for row in rows if row["link"] not in paired_links)
     seeds = authoritative_seed_events() + [vineland_filing()]
     prior, prior_seen = restore_history(old, seeds)
     approved, verification_pending, original_attempts = verify_candidates(old, events, prior, prior_seen, now)
@@ -1289,7 +1353,7 @@ def main() -> int:
         for company in event.get("companies", []):
             active_issues_by_company[company].append(active_issue_payload(event, company))
 
-    scan_status = ("source_error" if not successful_queries else "partial_source_error") if errors else ("new_change" if new_events else "verification_pending" if verification_pending else "no_meaningful_change")
+    scan_status = ("source_error" if not successful_queries else "partial_source_error") if errors else ("new_change" if new_events else "verification_pending" if verification_pending else "discovery_pending" if unpaired_rows or discovery_stats["overflow"] else "no_meaningful_change")
     pending = {
         **old,
         "initialized": True,
@@ -1297,6 +1361,12 @@ def main() -> int:
         "seen_events": all_seen,
         "event_registry": history,
         "verification_pending_events": verification_pending,
+        "rss_discovery_rows": discovery_cache,
+        "rss_rows_received": discovery_stats["received"],
+        "rss_rows_retained": discovery_stats["retained"],
+        "rss_unpaired_rows": unpaired_rows,
+        "rss_cache_overflow": discovery_stats["overflow"],
+        "rss_candidate_groups": candidate_groups,
         "original_read_attempts": original_attempts,
         "last_check_status": scan_status,
         "successful_queries": successful_queries,
@@ -1322,10 +1392,11 @@ def main() -> int:
         f"- 산업 확산 판정: **{signal.get('label','개별 노이즈')}** · {signal.get('driver','기타')} · 독립 사건 {signal.get('driver_event_count',0)}건\n"
         f"- 조회 상태: **{scan_status}**\n"
         f"- 검색 성공: **{successful_queries}건** / 오류: **{len(errors)}건**\n"
-        f"- 원문·사건 식별 검증 대기: **{len(verification_pending)}건** / 원문 조회 시도 **{original_attempts}건**\n",
+        f"- 원문·사건 식별 검증 대기: **{len(verification_pending)}건** / 원문 조회 시도 **{original_attempts}건**\n"
+        f"- RSS 수신 {discovery_stats['received']}행 / 보존 {discovery_stats['retained']}행 / 교차검증 이전 후보 {unpaired_rows}행 / 보존 한도 초과 {discovery_stats['overflow']}행\n",
         encoding="utf-8",
     )
-    print(f"hyperscaler_company_risk events={len(events)} new={len(new_events)} baseline={baseline} errors={len(errors)} scan={scan_status} successful_queries={successful_queries} verification_pending={len(verification_pending)} original_attempts={original_attempts}")
+    print(f"hyperscaler_company_risk events={len(events)} new={len(new_events)} baseline={baseline} errors={len(errors)} scan={scan_status} successful_queries={successful_queries} verification_pending={len(verification_pending)} original_attempts={original_attempts} rss_received={discovery_stats['received']} rss_retained={discovery_stats['retained']} rss_unpaired={unpaired_rows} rss_overflow={discovery_stats['overflow']}")
     return 0
 
 if __name__ == "__main__":
