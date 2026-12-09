@@ -311,8 +311,22 @@ def main():
     ))
     revised = pr.get('source_kind') == 'BLS' and pr.get('release_stage') == '수정치'
 
+    money_error=None
     if base.FORCE_NOTIFY or (not first_run and money_changed):
-        base.send(base.money_message(h6, h8, sl))
+        try:
+            import warsh_visual_reports as visual
+            key=visual.identity("money_credit",h6.get("release"),h6.get("period"),h8.get("release"),h8.get("regime"),sl.get("fingerprint"))
+            text=visual.fx_text(base.money_message(h6,h8,sl))
+            visual.deliver("money_credit",key,text,base.TOKEN,base.CHAT_ID,base.EXPECTED_BOT,
+                           visual.money_charts(old,h6,h8),
+                           "H.6 통화량 기준월 "+str(h6.get("period"))+" · H.8 발표 "+str(h8.get("release"))+
+                           " · SLOOS 설문 "+str(sl.get("key"))+". 서로 다른 기간의 변화율은 별도 비교.")
+        except Exception as exc:
+            money_error=type(exc).__name__
+            for k in ("h6","h8","sloos"):
+                if k in old:new[k]=old[k]
+                else:new.pop(k,None)
+            print(json.dumps({"money_credit_image_status":"failed","error_type":money_error}),flush=True)
     if revised and (base.FORCE_NOTIFY or (not first_run and prod_changed)):
         base.send(prod_message_v3(pr))
 
@@ -333,6 +347,8 @@ def main():
         'sloos_regime': sl['regime'],
         'prod_regime': pr['regime'],
     }, ensure_ascii=False))
+    if money_error:
+        raise RuntimeError("Money/credit image not confirmed; old money baseline preserved")
 
 
 if __name__ == '__main__':

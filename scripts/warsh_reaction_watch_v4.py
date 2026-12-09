@@ -361,6 +361,29 @@ base.html_snapshot = html_snapshot_v4
 base.message_for = message_for_v4
 base.telegram_send = prev.prev.telegram_send_html
 
+def _employment_image(snap, cpi_snap):
+    if not snap:
+        # The original watcher leaves employment state unchanged on a source failure.
+        print('{"employment_image_status":"official_source_unavailable"}',flush=True)
+        return
+    state=base.load_state()
+    old=(state.get("sources") or {}).get("employment")
+    if old and str(old.get("key") or "")>str(snap.get("key") or ""):
+        raise RuntimeError("employment source regressed; baseline preserved")
+    changed=old is not None and (old.get("fingerprint")!=snap["fingerprint"] or old.get("url")!=snap["url"])
+    if base.FORCE_NOTIFY or changed:
+        import warsh_visual_reports as visual
+        text=prev._employment_message(snap,cpi_snap) if snap.get("details") else message_for_v4("employment",snap)
+        text,charts=visual.corrected_employment(text)
+        key=visual.identity("employment",snap.get("key"),snap["fingerprint"],snap["url"])
+        visual.deliver("employment",key,text,base.TOKEN,base.CHAT_ID,base.EXPECTED_BOT,charts,
+                       "실업률은 월별 추세, 고용은 당월 증가폭과 3개월 평균 비교. 연준 정책 결정과 구분.")
+    state=base.load_state()
+    state.setdefault("sources",{})["employment"]={k:snap.get(k) for k in ("fingerprint","url","key")}
+    base.save_state(state)
+    print(json.dumps({"employment_image_status":"confirmed_or_existing_baseline","changed":changed}),flush=True)
+
+
 def _main_with_pce_image():
     # Keep the existing employment/CPI/FOMC path unchanged. Only the monthly
     # BEA snapshot is routed to the image-only delivery handler, so image
@@ -370,7 +393,7 @@ def _main_with_pce_image():
 
     def without_pce():
         snaps, errors = original_builder()
-        captured.append(snaps.pop("pce", None))
+        captured.append({"pce":snaps.pop("pce",None),"employment":snaps.pop("employment",None),"cpi":snaps.get("cpi")})
         return snaps, errors
 
     base.build_snapshots = without_pce
@@ -383,9 +406,16 @@ def _main_with_pce_image():
     finally:
         base.build_snapshots = original_builder
     try:
+        import warsh_visual_reports as visual
+        visual.self_test()
+        _employment_image(captured[0]["employment"] if captured else None,captured[0]["cpi"] if captured else None)
+    except Exception as exc:
+        print(json.dumps({"employment_image_status":"failed","error_type":type(exc).__name__}),file=sys.stderr)
+        if error is None:error=RuntimeError("Employment image not confirmed; see stage logs")
+    try:
         import warsh_pce_image_report as image
         image.self_test()
-        image.process(base, captured[0] if captured else None)
+        image.process(base, captured[0]["pce"] if captured else None)
     except Exception as exc:
         # Do not include exception URLs or bot credentials in logs.
         print(json.dumps({"pce_image_status":"failed",

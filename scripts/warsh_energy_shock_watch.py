@@ -150,6 +150,9 @@ def _slope(xs,ys):
     return sum((x-mx)*(y-my) for x,y in zip(xs,ys))/den
 
 
+_image_oil_history = []
+
+
 def oil_rates_snapshot():
     # Cboe의 2026-09-21 자료는 'WTI 가격 ↔ 미국 10년물 금리' 3개월 이동상관을 제시했습니다.
     # 여기서는 동일 개념을 실시간 감시에 맞게 자체 재계산합니다:
@@ -164,6 +167,7 @@ def oil_rates_snapshot():
         raise RuntimeError(f'WTI-DGS10 aligned history too short: {len(dates)} < {OIL10Y_LOOKBACK}')
     dates=dates[-OIL10Y_LOOKBACK:]
     oils=[wti[d] for d in dates]; yields=[d10[d] for d in dates]
+    _image_oil_history[:] = list(zip(dates,oils,yields))
     corr=_pearson(oils,yields)
 
     oil_ret=[]; y_bp=[]
@@ -293,6 +297,22 @@ def send(text):
     return (out.get('result') or {}).get('message_id')
 
 
+def _visual_energy(text,br,orate,policy,v,oil_v,correction):
+    import warsh_visual_reports as visual
+    key=visual.identity("oil_rates",br.get("date"),orate.get("date"),v,oil_v,
+                        orate.get("corr_band"),orate.get("beta_hot"),correction)
+    rows=[r for r in _image_oil_history if r[0]<=str(orate.get("date") or "")]
+    charts=[]
+    if rows and rows[-1][0]==orate.get("date"):
+        charts=[visual.chart("WTI 선물 | 최근 공통 거래일",[(d[5:],o) for d,o,y in rows[-20:]],"달러"),
+                visual.chart("미 국채 10년물 | 같은 거래일",[(d[5:],y) for d,o,y in rows[-20:]],"%","#177c6e")]
+    text=visual.fx_text(text)
+    result=visual.deliver("oil_rates",key,text,TOKEN,CHAT_ID,EXPECTED_BOT,charts,
+                          "브렌트 완료 종가 "+str(br.get("date"))+" · WTI와 10년물 공통 관측일 "+str(orate.get("date"))+
+                          ". 정책 확률은 공식 최신값 확인 시만 표시.")
+    return result["message_id"]
+
+
 def message(br,ma,v,orate,policy,oil_v):
     pce3='확인 불가' if ma.get('core_3m_ann') is None else f"{ma['core_3m_ann']:.2f}%"
     pce6='확인 불가' if ma.get('core_6m_ann') is None else f"{ma['core_6m_ann']:.2f}%"
@@ -325,6 +345,19 @@ def message(br,ma,v,orate,policy,oil_v):
         energy_read=v
 
     policy_read=policy.get('verdict') or '금리경로 확인 필요'
+    oil_change=orate.get('wti_move_pct'); yield_change=orate.get('dgs10_move_bp')
+    if oil_change is None or yield_change is None:
+        relation='최근 유가·금리 변화 방향 확인 불가'
+        interpretation='자료 확인 후 유가·금리 연결을 판단합니다.'
+    elif oil_change*yield_change<0:
+        relation='최근 공통 거래일의 유가와 금리는 반대 방향입니다.'
+        interpretation='재정·실질금리·기간프리미엄 등 다른 요인을 함께 확인합니다.'
+    elif oil_change==0 or yield_change==0:
+        relation='유가 또는 금리가 보합입니다.'
+        interpretation='뚜렷한 동반 상승·하락 신호는 아닙니다.'
+    else:
+        relation='최근 공통 거래일의 유가와 금리는 같은 방향입니다.'
+        interpretation='동행만으로 유가가 금리 변화의 원인이라고 확정하지 않습니다.'
 
     return '\n'.join([
         '<b>[Warsh | 유가 → 금리 → 추가인상]</b>',
@@ -350,8 +383,8 @@ def message(br,ma,v,orate,policy,oil_v):
         '• 유가↑ + 10Y↑ + 추가인상확률↑ = 유가발 긴축',
         '',
         '<b>핵심 해석</b>',
-        f"• 중기적으로 유가와 장기금리의 연결은 {html.escape(orate.get('corr_band') or '확인 불가')}입니다. 하지만 최근 5일은 WTI {wti_move}, 10Y {y10_move}로 서로 반대 방향입니다.",
-        f"• 따라서 현재 장기금리 상승은 유가 하나로 설명하지 않고 <b>재정·실질금리·기간프리미엄</b>을 우선 확인합니다.",
+        f"• 중기 연결: {html.escape(orate.get('corr_band') or '확인 불가')}. 최근 변화: WTI {wti_move}, 10Y {y10_move}. {relation}",
+        f"• {interpretation}",
         '',
         '<b>참고</b>',
         '• 상관은 인과관계가 아닙니다. Cboe의 65%는 역사적 비교 기준이며, 위 상관은 매 실행마다 63개 공통 거래일로 다시 계산합니다.',
@@ -386,7 +419,8 @@ def main():
             'error':f'{type(exc).__name__}: {exc}',
             'rule':'WTI-10Y 상관 계산 실패 → 기존 에너지 판정은 유지하되 유가발 긴축 신규 경보는 발송 금지'
         },ensure_ascii=False))
-        orate=(old.get('oil_rates') or {})
+        # Do not draw a fresh chart or send old WTI/yield data as a new observation.
+        return
     policy=policy_snapshot()
     oil_v=oil_rates_verdict(orate,policy) if orate else '유가·10년물 연결 확인 불가'
     stale_market_correction=bool(
@@ -429,7 +463,7 @@ def main():
                 '• 앞으로 이 거시 경보는 현재 진행 중 일봉·현물가격으로 대체하지 않고 브렌트 선물의 완료된 거래일 종가만 사용합니다.',
                 ''
             ])
-            sent_message_id=send(correction_head+message(br,ma,v,orate,policy,oil_v))
+            sent_message_id=_visual_energy(correction_head+message(br,ma,v,orate,policy,oil_v),br,orate,policy,v,oil_v,'price_correction')
         elif stale_market_correction:
             old_prob=(old.get('policy') or {}).get('hike25_prob')
             old_label=f'{float(old_prob):.0f}%' if isinstance(old_prob,(int,float)) else '이전 확률'
@@ -439,9 +473,9 @@ def main():
                 '• 해당 확률과 정책 동반 긴축 판정을 철회하고, 검증 가능한 유가·국채금리 사실만 유지합니다.',
                 ''
             ])
-            sent_message_id=send(correction_head+message(br,ma,v,orate,policy,oil_v))
+            sent_message_id=_visual_energy(correction_head+message(br,ma,v,orate,policy,oil_v),br,orate,policy,v,oil_v,'market_correction')
         else:
-            sent_message_id=send(message(br,ma,v,orate,policy,oil_v))
+            sent_message_id=_visual_energy(message(br,ma,v,orate,policy,oil_v),br,orate,policy,v,oil_v,'normal')
 
     save_json(STATE_PATH,new)
     print(json.dumps({

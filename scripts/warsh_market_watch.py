@@ -219,6 +219,16 @@ def same_direction(a: float, b: float) -> bool:
     return (a > 0 and b > 0) or (a < 0 and b < 0)
 
 
+def _visual_2y(key, text, points):
+    import warsh_visual_reports as visual
+    try:
+        return visual.deliver("treasury2y", key, text, TOKEN, CHAT_ID, EXPECTED_BOT,
+                              [visual.chart("2년물 금리 변화 | 공식 관측일", points, "%")],
+                              "미 재무부 공식 일별 수익률. 사건 전후 관측치만 표시.")
+    except visual.NotSent as exc:
+        raise DefinitelyNotSent(str(exc)) from None
+
+
 def send_initial_alert(date, value, prev, day_bp, source):
     policy = ('추가긴축 기대가 커지는 쪽' if day_bp > 0 else
               '추가긴축 기대가 약해지는 쪽' if day_bp < 0 else '변화 없는 수준')
@@ -239,7 +249,7 @@ def send_initial_alert(date, value, prev, day_bp, source):
         source_link(source),
         '※ 1bp = 0.01%포인트',
     ]
-    return send('\n'.join(msg))
+    return _visual_2y("initial:"+date, "\n".join(msg), [(prev[0],prev[1]),(date,value)])
 
 
 def followup_message(current_date, current_value, event, source):
@@ -309,7 +319,10 @@ def followup_message(current_date, current_value, event, source):
 
 
 def send_followup_alert(current_date, current_value, event, source):
-    return send(followup_message(current_date, current_value, event, source))
+    return _visual_2y("followup:"+event["event_date"]+":"+current_date,
+                      followup_message(current_date,current_value,event,source),
+                      [(event["base_date"],float(event["base_value"])),
+                       (event["event_date"],float(event["event_value"])),(current_date,current_value)])
 
 
 def process_rows(state, rows, force=False):
@@ -481,6 +494,8 @@ def self_test():
 
 def main():
     self_test()
+    import warsh_visual_reports as visual
+    visual.self_test()
     state = load_state()
     previous_date = state.get('date')
     try:
