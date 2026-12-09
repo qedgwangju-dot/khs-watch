@@ -1,7 +1,7 @@
 {
-  "last_alert_at_kst": "2026-12-08T08:18:16+09:00",
-  "last_event_kind": "crude_product_divergence",
-  "last_event_id": "crude_product_divergence:93059563945b7b4a",
+  "last_alert_at_kst": "2026-12-10T06:43:54+09:00",
+  "last_event_kind": "eia_weekly_stock_balance",
+  "last_event_id": "eia_weekly_stock_balance:2026-12-04",
   "alerted_events": {
     "regional_export_recovery:66183575fab99015": "2026-10-13T21:23:53+09:00",
     "sts_reroute_expansion:a5a5b34c0694d3fd": "2026-10-13T21:11:24+09:00",
@@ -32,30 +32,31 @@
     "iran_oil_loading_preparation:2026-11": "2026-11-19T21:50:37+09:00",
     "bernstein_oil_balance:2026-11-23:2027_gt2500kbpd": "2026-11-23T13:01:09+09:00",
     "libya_oil_supply:sharara:restart:2026-11-23": "2026-11-24T08:28:49+09:00",
-    "crude_product_divergence:93059563945b7b4a": "2026-12-08T08:18:16+09:00"
+    "crude_product_divergence:93059563945b7b4a": "2026-12-08T08:18:16+09:00",
+    "eia_weekly_stock_balance:2026-12-04": "2026-12-10T06:43:54+09:00"
   },
   "last_market": {
     "oil": {
       "symbol": "BZ=F",
       "label": "Brent",
       "unit": "달러/배럴",
-      "price": 89.49,
-      "previous_close": 89.89,
-      "change": -0.4000000000000057,
-      "change_pct": -0.4449883190566311,
-      "timestamp_utc": "2026-12-07T23:07:01Z",
-      "timestamp_epoch": 1796684821.0
+      "price": 88.11,
+      "previous_close": 88.34,
+      "change": -0.23000000000000398,
+      "change_pct": -0.2603577088521666,
+      "timestamp_utc": "2026-12-09T21:31:31Z",
+      "timestamp_epoch": 1796851891.0
     },
     "usdkrw": {
       "symbol": "KRW=X",
       "label": "원·달러",
       "unit": "원/달러",
-      "price": 1312.59,
-      "previous_close": 1318.08,
-      "change": -5.490000000000009,
-      "change_pct": -0.41651493080844937,
-      "timestamp_utc": "2026-12-07T23:19:02Z",
-      "timestamp_epoch": 1796685542.0
+      "price": 1318.11,
+      "previous_close": 1318.11,
+      "change": 0.0,
+      "change_pct": 0.0,
+      "timestamp_utc": "2026-12-09T21:44:33Z",
+      "timestamp_epoch": 1796852673.0
     }
   }
 }
