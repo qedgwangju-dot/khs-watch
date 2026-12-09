@@ -27,8 +27,19 @@
     "core_6m_ann": 2.9849689313400374,
     "sticky": true
   },
-  "last_seen_fomc_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
-  "pending_fomc": null,
+  "last_seen_fomc_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+  "pending_fomc": {
+    "date": "2026-12-09",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+    "old_range": [
+      3.75,
+      4.0
+    ],
+    "new_range": [
+      4.0,
+      4.25
+    ]
+  },
   "last_credibility_completed": false,
-  "updated_at_utc": "2026-12-08T21:26:29.568977+00:00"
+  "updated_at_utc": "2026-12-09T19:04:31.240913+00:00"
 }
