@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-09T10:48:06+09:00",
+  "last_checked_kst": "2026-12-09T11:44:38+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-09T10:48:06+09:00",
-  "last_complete_check_kst": "2026-12-09T10:48:06+09:00",
-  "last_scan_transaction": "c03f7fa9b21fdb997be7d9cfae360470149e62d332588a47bdc855f7acf3d35d",
+  "last_google_complete_kst": "2026-12-09T11:44:38+09:00",
+  "last_complete_check_kst": "2026-12-09T11:44:38+09:00",
+  "last_scan_transaction": "dac53ff2010aa6c77f64db4fc2edabaa49e71ddb0118eadfa58134396207800c",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4812,6 +4812,15 @@
       "event_signature": "skt|npu|general",
       "material_stage": 0,
       "first_seen_kst": "2026-12-08T22:36:27+09:00",
+      "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "efdf32a7b88d0c12be9b5df8": {
+      "title": "정재헌 SK텔레콤 CEO, 리벨리온 NPU 서버 40대 도입 - CEO저널",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1kZTJydDlMbWtlcnd0UVFBamVHVUJGc2gzZWw4elVrYVNaWXMycjdOLVNIRFMzZHVFbURTUHZaaDlKQUdoS1h4RTJFUmdQSFA3Z0hYbF94aTRiWldPOFBkdjd4ZzRteHfSAWtBVV95cUxNT055aExTV3JITWdsYTNQRmdSTjFVb3l4bXZEaEtvcmxfbWhjWjd1aThWaUg3LWs4am0xX210bUh1X1V4MW53YUh6R09zSXJZYi1sX1BBOE1aUWV0SWFkYWNhUWRGQjkybDFuSQ?oc=5",
+      "summary": "정재헌 SK텔레콤 CEO, 리벨리온 NPU 서버 40대 도입 CEO저널",
+      "event_signature": "skt|npu|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-09T11:44:38+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
     }
   }
