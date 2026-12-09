@@ -17,6 +17,13 @@ Jensen Huang and NVIDIA to Brief Congress on the Chinese Intelligence Asset</h1>
 <time>November 12, 2026</time><p>This situation is a prime example of why Congress
 must immediately pass the AI OVERWATCH Act, Chip Security Act, MATCH Act, and
 Remote Access Security Act in the NDAA.</p>"""
+H11244_TEXT = """SEC. 852. PROHIBITION ON THE PROCUREMENT AND OPERATION OF COVERED UNMANNED GROUND VEHICLE SYSTEMS.
+§ 4866. Prohibition on the procurement and operation of covered unmanned ground vehicle systems.
+(a) PROHIBITION ON OPERATION OF COVERED UNMANNED GROUND VEHICLE SYSTEMS.—Except as provided in subsection (b), beginning on the date that is one 12 year after the date of the enactment of this section, the 13 Secretary of Defense may not procure, lease, or otherwise 14 obtain a covered unmanned ground vehicle system.
+(b) EXCEPTION.—The prohibition shall not apply if procurement or operation is in the national interests of the United States and the sole purpose is research, evaluation, training, testing, or analysis for electronic warfare, information warfare operations, cybersecurity, or the development of unmanned ground vehicle system technology or counter-unmanned ground vehicle system technology; or counter-terrorism or counterintelligence activities, protective missions, or Federal criminal or national security investigations (including forensic investigations).
+Before operational use, the system can no longer transfer data to, or download data from, a covered foreign entity and poses no national security risk or cybersecurity risk, as determined by the Secretary of Defense.
+(c) DEFINITIONS.—Covered foreign entity has its principal place of business in a covered nation, is subject to the influence or control of the government of a covered nation, or is a subsidiary or affiliate of an entity described above. Covered unmanned ground vehicle system means an unmanned ground vehicle system manufactured or assembled by a covered foreign entity. Unmanned ground vehicle system means a vehicle or mechanical device capable of locomotion, navigation, or movement on the ground and operates at a distance from one or more operators or supervisors based on commands or in response to sensor data; includes humanoid robots, mobile robotics, remote surveillance vehicles, and autonomous patrol technologies; and the vehicle or mechanical device, its payload, and any external device used to control it."""
+RULES_PAGE = '''<h1>H.R. 11244 - Mike Rogers NDAA</h1><p>Text of H.R. 11244 PDF (as introduced)</p><a href="/sites/evo-subsites/republicans-rules.house.gov/files/documents/ndaa27_hr_xml.pdf">Bill Text</a>'''
 
 
 def status_xml(spec=RASA, date="2026-11-16", action="Passed House.", code="H37100",
@@ -33,11 +40,67 @@ def collect_fixture(raw, spec=RASA):
     def fetch(url, timeout):
         assert timeout == 8
         return BASELINE if url == watch.BASELINE_URL else raw
-    with patch.object(watch, "BILL_SPECS", (spec,)):
+    with patch.object(watch, "BILL_SPECS", (spec,)), \
+            patch.object(watch, "collect_h11244_ugv_item", return_value=None):
         return watch.collect_ndaa_items(NOW, fetch)
 
 
 class NdaaPolicyTests(unittest.TestCase):
+    def test_h11244_ugv_profile_covers_scope_exceptions_and_legislative_stage(self):
+        item = watch._h11244_ugv_item(H11244_TEXT)
+        profile = item["ndaa_profile"]
+        detail = " ".join(profile["actual_bullets"])
+        self.assertEqual(item["ndaa_bill_id"], "119-HR11244")
+        self.assertIn("as introduced", profile["stage"])
+        self.assertIn("아직 법률로 제정", profile["core"])
+        self.assertIn("국방부 조달 제한", profile["scope_note"])
+        self.assertIn("조달·임차·기타 확보", detail)
+        self.assertIn("휴머노이드 로봇", detail)
+        self.assertIn("외부 제어장치", detail)
+        self.assertIn("예외 1", detail)
+        self.assertIn("예외 2", detail)
+        self.assertIn("UGV/대(對)UGV 기술 개발", detail)
+        self.assertIn("포렌식 포함", detail)
+        self.assertIn("일괄 금지", detail)
+        self.assertEqual(item["link"], watch.RULES_PDF_URL)
+
+    def test_h11244_pdf_text_fails_closed_if_a_material_clause_is_missing(self):
+        with self.assertRaisesRegex(ValueError, "text incomplete or mismatched"):
+            watch._h11244_ugv_item(H11244_TEXT.replace("humanoid robots", "robots"))
+
+    def test_pdf_page_footer_is_removed_before_joining_split_statutory_text(self):
+        joined = watch._join_rules_pdf_pages([
+            "or the development of unmanned ground vehicle system",
+            "855 technology or counter-unmanned ground vehicle system technology VerDate Mar 15 2010 page metadata",
+        ])
+        normalized = watch._normalize_rules_pdf_text(joined)
+        self.assertIn("or the development of unmanned ground vehicle system technology", normalized)
+
+    def test_rules_page_must_link_to_the_official_as_introduced_pdf(self):
+        self.assertEqual(watch._rules_pdf_url(RULES_PAGE), watch.RULES_PDF_URL)
+        with self.assertRaisesRegex(ValueError, "as introduced"):
+            watch._rules_pdf_url(RULES_PAGE.replace("as introduced", "final"))
+        bad_host = RULES_PAGE.replace("/sites/evo-subsites", "https://example.com/sites/evo-subsites")
+        with self.assertRaisesRegex(ValueError, "PDF link missing"):
+            watch._rules_pdf_url(bad_host)
+
+    def test_h11244_collector_reads_official_page_and_pdf_once(self):
+        calls = []
+        def fetch_text(url, timeout):
+            calls.append((url, timeout))
+            return RULES_PAGE
+        def fetch_pdf(url, timeout):
+            calls.append((url, timeout))
+            return b"%PDF-test"
+        current = dt.datetime(2026, 12, 9, 9, tzinfo=ZoneInfo("Asia/Seoul"))
+        with patch.object(watch, "_ugv_event_already_confirmed", return_value=False), \
+                patch.object(watch, "_extract_h11244_ugv_section", return_value=H11244_TEXT):
+            item = watch.collect_h11244_ugv_item(current, fetch_text, fetch_pdf)
+        self.assertEqual(calls, [(watch.RULES_PAGE_URL, watch.RULES_PAGE_TIMEOUT),
+                                 (watch.RULES_PDF_URL, watch.RULES_PDF_TIMEOUT)])
+        self.assertEqual(item["ndaa_event_key"], watch.UGV_EVENT_KEY)
+        self.assertEqual(item["ndaa_stage"], "introduced-text-pending-hearing")
+
     def test_baseline_is_urging_not_enactment(self):
         item = watch.baseline_item(BASELINE, NOW)
         self.assertEqual(item["ndaa_event_key"], "package-urged-2026-11-12")

@@ -10,18 +10,34 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import io
+import json
+import logging
 import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from html.parser import HTMLParser
+from pathlib import Path
 from typing import Callable
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 KST = ZoneInfo("Asia/Seoul")
 NDAA_KEY = "us_ndaa_ai_export_controls"
 MAX_AGE_DAYS = 21
 FETCH_TIMEOUT = 8
+RULES_PAGE_TIMEOUT = 12
+RULES_PDF_TIMEOUT = 30
+RULES_PDF_MAX_BYTES = 25 * 1024 * 1024
+RULES_PDF_URL = "https://rules.house.gov/sites/evo-subsites/republicans-rules.house.gov/files/documents/ndaa27_hr_xml.pdf"
+RULES_PAGE_URL = "https://rules.house.gov/bill/119/NDAA-FY-27"
+RULES_DOC_DATE = dt.date(2026, 12, 8)
+UGV_EVENT_KEY = "hr11244-sec852-ugv-as-introduced-2026-12-08"
+UGV_SEEN_PREFIX = "us-ndaa-ai-controls-hr11244-sec852-ugv-"
+UGV_PDF_PAGE_RANGE = range(853, 858)
+UGV_SEEN_PATH = Path("data/khs_trusted_policy_news_seen.json")
 BASELINE_DATE = dt.date(2026, 11, 12)
 BASELINE_URL = (
     "https://foreignaffairs.house.gov/news/press-releases/"
@@ -64,6 +80,210 @@ BILL_SPECS = (
 # Set only by the calling thread after parallel reads finish. The host can
 # forward these records to its shared source-health writer sequentially.
 _SOURCE_FAILURES: list[dict[str, str]] = []
+
+
+class _NdaaPdfLinkParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.hrefs: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "a":
+            return
+        href = dict(attrs).get("href")
+        if href:
+            self.hrefs.append(href)
+
+
+def _rules_pdf_url(page_html: str) -> str:
+    plain = _plain(page_html).lower()
+    if not re.search(r"h\.?\s*r\.?\s*11244", plain) or "as introduced" not in plain:
+        raise ValueError("House Rules page does not identify H.R. 11244 as introduced")
+    parser = _NdaaPdfLinkParser()
+    parser.feed(page_html)
+    for href in parser.hrefs:
+        candidate = urljoin(RULES_PAGE_URL, href)
+        parsed = urlparse(candidate)
+        if (parsed.scheme == "https" and parsed.hostname == "rules.house.gov"
+                and parsed.path.lower().endswith("/ndaa27_hr_xml.pdf")):
+            return candidate
+    raise ValueError("official H.R. 11244 PDF link missing from House Rules page")
+
+
+def _fetch_rules_pdf(url: str, timeout: int = RULES_PDF_TIMEOUT) -> bytes:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != "rules.house.gov":
+        raise ValueError("NDAA PDF host is not allowlisted")
+    req = Request(url, headers={
+        "User-Agent": "KHS-policy-watch contact=github-actions",
+        "Accept": "application/pdf,*/*;q=0.5",
+    })
+    with urlopen(req, timeout=timeout) as response:
+        raw = response.read(RULES_PDF_MAX_BYTES + 1)
+        content_type = response.headers.get_content_type()
+    if len(raw) > RULES_PDF_MAX_BYTES:
+        raise ValueError("NDAA PDF exceeds configured size limit")
+    if not raw.startswith(b"%PDF-") or content_type not in {"application/pdf", "application/octet-stream"}:
+        raise ValueError("House Rules response is not a PDF")
+    return raw
+
+
+def _normalize_rules_pdf_text(text: str) -> str:
+    # House bill PDFs print line numbers in the text layer; remove the standalone
+    # one/two-digit markers, then rejoin words split at line-ending hyphens.
+    text = re.sub(r"(?<![A-Za-z0-9])\d{1,2}(?![A-Za-z0-9])", " ", text)
+    text = re.sub(r"(?<=[A-Za-z])-\s+(?=[A-Za-z])", "", text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _validate_h11244_ugv_text(text: str) -> str:
+    normalized = _normalize_rules_pdf_text(text)
+    required = (
+        "sec. 852. prohibition on the procurement and operation of covered unmanned ground vehicle systems",
+        "§ 4866. prohibition on the procurement and operation of covered unmanned ground vehicle systems",
+        "one year after the date of the enactment of this section",
+        "the secretary of defense may not procure, lease, or otherwise obtain a covered unmanned ground vehicle system",
+        "is in the national interests of the united states",
+        "research, evaluation, training, testing, or analysis for electronic warfare, information warfare operations, cybersecurity",
+        "or the development of unmanned ground vehicle system technology or counter-unmanned ground vehicle system technology",
+        "counter-terrorism or counterintelligence activities, protective missions, or federal criminal or national security investigations",
+        "including forensic investigations",
+        "can no longer transfer data to, or download data from, a covered foreign entity",
+        "poses no national security risk or cybersecurity risk, as determined by the secretary of defense",
+        "has its principal place of business in a covered nation",
+        "is subject to the influence or control of the government of a covered nation",
+        "is a subsidiary or affiliate of an entity",
+        "manufactured or assembled by a covered foreign entity",
+        "capable of locomotion, navigation, or movement on the ground",
+        "operates at a distance from one or more operators or supervisors based on commands or in response to sensor data",
+        "humanoid robots, mobile robotics, remote surveillance vehicles, and autonomous patrol technologies",
+        "its payload, and any external device used",
+    )
+    missing = [marker for marker in required if marker not in normalized]
+    if missing:
+        raise ValueError("H.R. 11244 Sec. 852 text incomplete or mismatched: " + "; ".join(missing[:4]))
+    return normalized
+
+
+def _join_rules_pdf_pages(pages: list[str]) -> str:
+    body = []
+    first_printed_page = UGV_PDF_PAGE_RANGE.start + 1
+    for offset, page in enumerate(pages):
+        page_text = re.split(r"\bVerDate\b", page, maxsplit=1, flags=re.I)[0]
+        printed_page = first_printed_page + offset
+        page_text = re.sub(rf"(?<!\w){printed_page}(?!\w)", " ", page_text)
+        body.append(page_text)
+    return " ".join(body)
+
+
+def _extract_h11244_ugv_section(raw_pdf: bytes) -> str:
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        raise RuntimeError("pypdf is required to verify the House NDAA text") from exc
+    logger = logging.getLogger("pypdf")
+    previous_level = logger.level
+    logger.setLevel(logging.ERROR)
+    try:
+        reader = PdfReader(io.BytesIO(raw_pdf), strict=False)
+        if len(reader.pages) <= UGV_PDF_PAGE_RANGE.stop - 1:
+            raise ValueError("House NDAA PDF page count changed")
+        page_text = [
+            reader.pages[index].extract_text() or ""
+            for index in UGV_PDF_PAGE_RANGE
+        ]
+        extracted = _join_rules_pdf_pages(page_text)
+    finally:
+        logger.setLevel(previous_level)
+    _validate_h11244_ugv_text(extracted)
+    return extracted
+
+
+def _ugv_event_already_confirmed() -> bool:
+    try:
+        state = json.loads(UGV_SEEN_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return any(
+        str(row.get("key") or "").startswith(UGV_SEEN_PREFIX)
+        for row in (state.get("seen") or {}).values()
+        if isinstance(row, dict)
+    )
+
+
+def _h11244_ugv_item(raw_text: str) -> dict:
+    _validate_h11244_ugv_text(raw_text)
+    profile = {
+        **_base_profile(),
+        "title": "미 하원 FY2027 NDAA 발의 문안, 대상 외국 기업 제조 휴머노이드 등 무인지상차량의 국방부 조달 제한 제안",
+        "core": "H.R. 11244의 하원 심의용 발의 문안 Sec. 852는 대상 외국 기업이 제조·조립한 무인지상차량의 국방부 조달을 법 제정 1년 뒤부터 제한하는 조항을 제안합니다. 아직 법률로 제정된 내용은 아닙니다.",
+        "stage": "하원 규칙위원회 공개 발의 문안(as introduced)·심의 전. 법안 통과·제정 아님",
+        "event_date": "2026년 12월 8일",
+        "event_date_label": "공개 문안 PDF 인쇄일(미 동부시간)",
+        "show_publication_date": True,
+        "actual_bullets": [
+            "Sec. 852는 10 U.S.C. §4866 신설을 제안합니다. 본문의 직접 금지 행위는 국방장관의 대상 시스템 조달·임차·기타 확보이며, 적용 시작은 법 제정일로부터 1년 뒤입니다. 아직 제정되지 않아 실제 시행일은 정해지지 않았습니다.",
+            "대상 외국 기업은 대상국에 주된 사업장을 둔 기업, 국방장관 판단상 대상국 정부의 영향·통제 아래 있는 기업, 또는 그 자회사·계열사입니다. 대상국은 기존 10 U.S.C. §4872(f)(2)의 북한·중국·러시아·이란입니다.",
+            "무인지상차량은 지상에서 이동하고 원격 운영자 명령 또는 센서 자료에 따라 움직이는 차량·기계 장치입니다. 정의에는 휴머노이드 로봇, 모바일 로보틱스, 원격 감시 차량, 자율 순찰 기술과 장치의 탑재체·외부 제어장치가 명시됩니다.",
+            "예외 1: 미국 국익에 부합하면서 전자전·정보전·사이버보안 관련 연구·평가·훈련·시험·분석, UGV/대(對)UGV 기술 개발, 또는 대테러·방첩·경호·연방 범죄·국가안보 수사(포렌식 포함)가 조달·운용의 유일한 목적일 때 적용 제외가 가능합니다.",
+            "예외 2: 운용 전에 대상 외국 기업과의 데이터 송수신을 차단하고, 국방장관이 국가안보·사이버보안 위험이 없다고 판단하는 경우 적용 제외가 가능합니다.",
+            "조항 제목과 소제목에는 운용(operation) 표현이 있지만, (a)의 직접 금지 문장은 조달·임차·기타 확보를 규정합니다. 기존 장비의 운용을 일괄 금지하는 별도 문구나 일반 민간 판매 금지는 이 조항에서 확인되지 않습니다.",
+        ],
+        "timeline": "2026년 12월 8일 17:30 ET 발의 문안 PDF 인쇄 → 12월 9일 12:00 ET(한국시간 12월 10일 02:00) 하원 규칙위 청문회 예정 → 위원회 처리·하원 표결·상원 처리·대통령 서명 여부 확인",
+        "scope_note": "현재는 심의 전 발의 문안입니다. 국방부 조달 제한안이지 일반 민간시장 판매 금지로 확대 해석하지 않으며, 미국 국방부의 계약·운용·기업별 수주 영향은 후속 최종 문안과 실제 조달공고로 확인해야 합니다.",
+        "korea_candidates": "한국 로봇·부품 업체의 미 국방부 납품이나 중국계 공급망 노출은 이 문안만으로 확인되지 않습니다.",
+        "next": "하원 규칙위 청문회·규칙 및 본회의 표결, 수정안에서 §852 유지 여부, 최종 법률의 적용대상·유예·예외, 국방부 조달 지침을 추적합니다.",
+        "investment": "미 국방 로봇 조달에서 중국 등 대상국 공급망 제한 가능성을 보여주는 초기 입법 신호입니다. 채택·예산·계약 전에는 미국 또는 한국 업체의 확정 수혜로 볼 수 없습니다.",
+        "korea": "국내 상장사 직접 계약·매출은 확인되지 않았습니다.",
+        "priced_in": "발의 문안 단계로 법률 제정·조달 전환·업체별 실적 반영은 확인되지 않았습니다.",
+        "counter": "청문회·수정 과정에서 조항 삭제·범위 축소·예외 확대가 가능하며, 법 제정 뒤에도 1년 유예와 개별 면제가 남습니다.",
+        "failure": "법안 처리 지연·조항 삭제, 대상국·기업 판정의 불확실성, 보안 예외, 대체 공급사 인증·조달 예산 부족이 실제 계약 효과를 제한할 수 있습니다.",
+        "secondary_source": "대상국 정의: 10 U.S.C. §4872(f)(2), https://uscode.house.gov/us/usc/119-120/t10/s4872/",
+        "impacts": ("국방 조달", "로봇 공급망", "시행 시간표"),
+        "paths": ("입법 단계·예외 → DoD 조달 자격 → 로봇·부품 공급망 및 계약",),
+        "sectors": ("국방 로봇", "휴머노이드·모바일 로봇", "로봇 부품"),
+    }
+    item = _item(profile, RULES_DOC_DATE, RULES_PDF_URL, UGV_EVENT_KEY,
+                 "미 하원 규칙위원회 H.R. 11244 발의 문안")
+    item.update({
+        "published_kst": dt.datetime(2026, 12, 9, 7, 30, tzinfo=KST).isoformat(timespec="seconds"),
+        "date_precision": "minute",
+        "ndaa_bill_id": "119-HR11244",
+        "ndaa_stage": "introduced-text-pending-hearing",
+        "ndaa_profile": profile,
+        "ndaa_pdf_source_page": RULES_PAGE_URL,
+    })
+    return item
+
+
+def collect_h11244_ugv_item(
+    now: dt.datetime,
+    fetch_text_callable: Callable,
+    fetch_pdf_bytes_callable: Callable | None = None,
+) -> dict | None:
+    if now.tzinfo is None:
+        raise ValueError("now must include a timezone")
+    if not _recent(RULES_DOC_DATE, now):
+        return None
+    if _ugv_event_already_confirmed():
+        print("ndaa_hr11244_ugv=skipped_already_confirmed=true")
+        return None
+    fetch_pdf = fetch_pdf_bytes_callable or _fetch_rules_pdf
+    try:
+        page_html = fetch_text_callable(RULES_PAGE_URL, timeout=RULES_PAGE_TIMEOUT)
+        pdf_url = _rules_pdf_url(page_html)
+        raw_pdf = fetch_pdf(pdf_url, timeout=RULES_PDF_TIMEOUT)
+        extracted = _extract_h11244_ugv_section(raw_pdf)
+        item = _h11244_ugv_item(extracted)
+        print("ndaa_hr11244_ugv=official_text_verified stage=as_introduced event=sec852")
+        return item
+    except Exception as exc:
+        _SOURCE_FAILURES.append({
+            "source": "NDAA H.R. 11244 Sec. 852 UGV PDF",
+            "url": RULES_PAGE_URL,
+            "error": f"{type(exc).__name__}: {exc}"[:500],
+        })
+        return None
 
 
 def get_source_failures() -> list[dict[str, str]]:
@@ -382,9 +602,16 @@ def collect_ndaa_items(now: dt.datetime, fetch_text_callable: Callable) -> list[
         except Exception as exc:
             _SOURCE_FAILURES.append({"source": "NDAA 하원 위원장 공동성명", "url": BASELINE_URL,
                                      "error": f"{type(exc).__name__}: {exc}"[:500]})
+    ugv_item = collect_h11244_ugv_item(now, fetch_text_callable)
+    if ugv_item:
+        items.append(ugv_item)
+    ugv_status = "verified" if ugv_item else (
+        "failed" if any(row.get("source") == "NDAA H.R. 11244 Sec. 852 UGV PDF" for row in _SOURCE_FAILURES)
+        else "already_confirmed_or_not_due"
+    )
     for failure in _SOURCE_FAILURES:
         print(f"ndaa_policy=source_failure source={failure['source']!r} url={failure['url']} error={failure['error']!r}")
     print(f"ndaa_policy=collection_complete bill_sources={len(BILL_SPECS)} "
           f"bill_sources_ok={sum(doc is not None for doc, _ in results)} "
-          f"source_failures={len(_SOURCE_FAILURES)} events={len(items)}")
+          f"hr11244_ugv={ugv_status} source_failures={len(_SOURCE_FAILURES)} events={len(items)}")
     return sorted(items, key=lambda row: (row["published_kst"], row["ndaa_event_key"]), reverse=True)
