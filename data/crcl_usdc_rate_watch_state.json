@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-09T23:17:42+09:00",
+  "updated_at_kst": "2026-12-09T23:43:39+09:00",
   "circle": {
     "date": "2026-12-03",
     "circulation_usd_b": 67.2,
@@ -50,18 +50,18 @@
     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
   },
   "crcl": {
-    "date": "2026-12-08",
-    "close": 46.41999816894531,
-    "prev_date": "2026-12-07",
-    "prev_close": 45.56999969482422,
-    "daily_pct": 1.87,
+    "date": "2026-12-09",
+    "close": 50.810001373291016,
+    "prev_date": "2026-12-08",
+    "prev_close": 46.41999816894531,
+    "daily_pct": 9.46,
     "source": "Yahoo Finance daily chart",
     "source_url": "https://finance.yahoo.com/quote/CRCL/history/",
     "crosscheck_source": "ChartExchange historical",
-    "crosscheck_date": "2026-12-08",
-    "crosscheck_close": 46.42,
-    "crosscheck_daily_pct": 1.86,
-    "crosscheck_gap_pct": 0.0,
+    "crosscheck_date": "2026-12-09",
+    "crosscheck_close": 50.78,
+    "crosscheck_daily_pct": 9.39,
+    "crosscheck_gap_pct": 0.059,
     "crosscheck_status": "rounding_difference"
   },
   "tbx": {
