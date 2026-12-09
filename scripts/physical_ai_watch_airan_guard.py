@@ -8892,6 +8892,10 @@ _korea_airan_dec08.install(base)
 # Final ROBOTIS-only presentation pass; retain full facts and delivery identity.
 import robot_watch_readability as _robot_readability
 
+# Reducer production, supplier economics and price competition, this watch only.
+import robot_watch_reducer_competition_dec09 as _reducer_competition
+_reducer_competition.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8905,6 +8909,7 @@ if __name__ == '__main__':
     _dec05_integrity.enrich_rendered(base)
     _counterpoint_shipments.enrich_rendered(base)
     _korea_airan_dec08.enrich_rendered(base)
+    _reducer_competition.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
     _robot_readability.apply(base)
 
