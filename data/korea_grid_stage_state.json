@@ -1,14 +1,14 @@
 {
   "counts": {
-    "계획확정": 431,
+    "계획확정": 432,
     "공사착수": 147,
-    "사업승인": 199,
-    "사업완료": 9
+    "사업승인": 200,
+    "사업완료": 10
   },
   "coverage": {
     "계획확정": {
       "complete": true,
-      "expected": 431,
+      "expected": 432,
       "parsed": 434,
       "url": "https://www.kepco.co.kr/home/disclosure/transdisclosure/transstatus/plantoapprove/boardList.do"
     },
@@ -20,20 +20,20 @@
     },
     "사업승인": {
       "complete": true,
-      "expected": 199,
+      "expected": 200,
       "parsed": 191,
       "url": "https://www.kepco.co.kr/home/disclosure/transdisclosure/transstatus/approvetostart/boardList.do"
     },
     "사업완료": {
       "complete": true,
-      "expected": 9,
+      "expected": 10,
       "parsed": 14,
       "url": "https://www.kepco.co.kr/home/disclosure/transdisclosure/transstatus/completetoyear/boardList.do"
     }
   },
   "full_projects_initialized": true,
   "initialized": true,
-  "last_full_crawl_at": "2026-12-09T06:12:28.821025+00:00",
+  "last_full_crawl_at": "2026-12-09T21:45:36.306084+00:00",
   "projects": {
     "150kvhvdc완도-동제주#3hvdc변환설비건설사업": {
       "equipment": "변환",
@@ -9232,5 +9232,5 @@
       "url": "https://www.kepco.co.kr/home/disclosure/transdisclosure/transstatus/starttocomplete/boardList.do?page=4"
     }
   },
-  "updated_at": "2026-12-09T06:12:28.822019+00:00"
+  "updated_at": "2026-12-09T21:45:36.307171+00:00"
 }
