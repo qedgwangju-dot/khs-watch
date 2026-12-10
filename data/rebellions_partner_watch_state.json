@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-10T10:00:40+09:00",
+  "last_checked_kst": "2026-12-10T10:43:36+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-10T10:00:40+09:00",
-  "last_complete_check_kst": "2026-12-10T10:00:40+09:00",
-  "last_scan_transaction": "9880cc269ed7c849d0b6f2239be7fb6db421a027e054d3cca4345529d82f25b0",
+  "last_google_complete_kst": "2026-12-10T10:43:36+09:00",
+  "last_complete_check_kst": "2026-12-10T10:43:36+09:00",
+  "last_scan_transaction": "307f4db9ca6d5c2f3a427d30e94d53cb6ca04519a349302d2e389f1c7c3ac9ef",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4831,6 +4831,15 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-09T22:28:57+09:00",
       "suppressed_duplicate": "same_event:skt|npu|general"
+    },
+    "886d70a39e2a972ac83cefe9": {
+      "title": "SKT, 2세대 리벨리온 NPU 탑재 ‘리벨서버’ 40대 도입 - 바이라인네트워크",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE96ZFFfdGFzZjJoaExnR2NKdE82RHBNeXlrWlRoUE1Wb001Y3JZUUxTX0ZSSjN4VzZfbmlTX29BV0Z6eFdhMmRoalh4TjA3UQ?oc=5",
+      "summary": "SKT, 2세대 리벨리온 NPU 탑재 ‘리벨서버’ 40대 도입 바이라인네트워크",
+      "event_signature": "skt|server|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-10T10:43:36+09:00",
+      "suppressed_duplicate": "same_event:skt_rebelserver:2026-12-08"
     }
   }
 }
