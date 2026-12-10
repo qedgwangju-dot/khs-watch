@@ -22,7 +22,7 @@ import re
 import urllib.parse
 import urllib.request
 import math
-import hashlib
+import zipfile
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -61,6 +61,8 @@ TREASURY_XML = "https://home.treasury.gov/resource-center/data-chart-center/inte
 TREASURY_TABLE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?data=yield&page=0"
 BOJ_FX_LIST = "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/"
 NYFED_SOFR = "https://markets.newyorkfed.org/api/rates/secured/sofr/last/30.json"
+IORB_XML = "https://www.federalreserve.gov/releases/prates/data/FRB_PRATES_xml.zip"
+IORB_CSV = "https://www.federalreserve.gov/datadownload/Output.aspx?rel=PRATES&series=c27939ee810cb2e929a920a6bd77d9f6&lastobs=&from=&to=&filetype=csv&label=include&layout=seriescolumn&type=package"
 TENORS = (2, 10, 20, 30, 40)
 
 LT_DEBT_WEEKLY_SELL_TRILLION_YEN = -0.50
@@ -91,11 +93,12 @@ def num(value) -> float | None:
 
 
 def load_state() -> dict:
-    try:
-        value = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
-    except Exception:
+    if not STATE_PATH.exists():
         return {}
+    value = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise RuntimeError("invalid spillover state; refusing to reset delivery baseline")
+    return value
 
 
 def source(name: str, url: str, now: dt.datetime, *, accept: str = "text/html,application/xhtml+xml,*/*") -> str:
@@ -450,18 +453,79 @@ def parse_sofr_json(text):
             if _iso_date(r.get("effectiveDate")) and _finite(r.get("percentRate")) is not None}
 
 
+def parse_iorb_sdmx(text):
+    root = ET.fromstring(text)
+    values = {}
+    for series in root.iter():
+        if series.tag.split("}")[-1].lower() != "series":
+            continue
+        if not any(v == "RESBM_N.D" or v.endswith("/RESBM_N.D") for v in series.attrib.values()):
+            continue
+        for obs in series.iter():
+            if obs.tag.split("}")[-1].lower() != "obs":
+                continue
+            a = {k.split("}")[-1].upper():v for k,v in obs.attrib.items()}
+            day = _iso_date(a.get("TIME_PERIOD") or a.get("TIME"))
+            value = _finite(a.get("OBS_VALUE") or a.get("VALUE"))
+            if day and value is not None and 0 <= value <= 30:
+                values[day] = value
+    return values
+
+
+def parse_iorb_csv(text):
+    header = None
+    values = {}
+    for row in csv.reader(io.StringIO(text.lstrip("\ufeff"))):
+        if "RESBM_N.D" in row and any(v.lower() in ("time period","date") for v in row):
+            header = (next(i for i,v in enumerate(row) if v.lower() in ("time period","date")),row.index("RESBM_N.D"))
+            continue
+        if header is None or len(row)<=max(header):
+            continue
+        day,value = _iso_date(row[header[0]]),_finite(row[header[1]])
+        if day and value is not None and 0 <= value <= 30:
+            values[day] = value
+    return values
+
+
+def official_iorb(now):
+    try:
+        req=urllib.request.Request(IORB_XML,headers={"User-Agent":UA,"Accept":"application/zip,*/*"})
+        with urllib.request.urlopen(req,timeout=15) as r:
+            raw=r.read(5_000_001)
+        if len(raw)>5_000_000 or not raw.startswith(b"PK"):
+            raise RuntimeError("invalid official PRATES zip")
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            values={}
+            for member in archive.infolist():
+                if member.filename.lower().endswith(".xml") and member.file_size<30_000_000:
+                    values.update(parse_iorb_sdmx(archive.read(member)))
+        today=now.astimezone(dt.timezone.utc).date().isoformat()
+        values={d:v for d,v in values.items() if d<=today}
+        if len(values)<2 or not is_recent_market_date(max(values),now,2):
+            raise RuntimeError("PRATES lacks recent RESBM_N.D observations")
+        return values,"연준 PRATES 공식 XML"
+    except Exception as exc:
+        record_source_failure(lane="japan_treasury_spillover",source_name="Fed PRATES XML",
+                              source_url=IORB_XML,error=str(exc),checked_at=now)
+    try:
+        return _validated("Fed PRATES CSV",IORB_CSV,now,parse_iorb_csv,2),"연준 PRATES 공식 CSV"
+    except Exception:
+        return fresh_fred("IORB",now,2),"연준 FRED IORB"
+
+
 def repo_rates(now):
     try:
         so = _validated("NY Fed SOFR", NYFED_SOFR, now, parse_sofr_json, 2)
     except Exception:
         so = fresh_fred("SOFR", now, 2)
-    io_ = fresh_fred("IORB", now, 2)
+    io_,iorb_source = official_iorb(now)
     common = sorted(set(so) & set(io_))
     if len(common) < 2 or not is_recent_market_date(common[-1], now, max_weekdays=2):
         raise RuntimeError("SOFR/IORB common observation delayed")
     p,c = common[-2:]
     prev,cur = (so[p]-io_[p])*100, (so[c]-io_[c])*100
-    return {"sofr_iorb_date":c,"sofr_iorb_bp":cur,"sofr_iorb_change_bp":cur-prev}
+    return {"sofr_iorb_date":c,"sofr_iorb_bp":cur,"sofr_iorb_change_bp":cur-prev,
+            "sofr_rate":so[c],"iorb_rate":io_[c],"iorb_source":iorb_source}
 
 
 def parse_boj_fx_text(text, day):
@@ -507,7 +571,7 @@ def boj_fx_reference(now):
             except Exception:
                 value = parse_boj_fx_text(page.extract_text() or "", day)
             vals[day.isoformat()] = value
-            if len(vals) >= 2:
+            if len(vals) >= 3:
                 break
         except Exception as exc:
             errors.append(f"{day}: {type(exc).__name__}: {exc}")
@@ -515,7 +579,7 @@ def boj_fx_reference(now):
         raise RuntimeError("BOJ 17:00 reference unavailable: "+" | ".join(errors))
     (p,pv),(c,cv) = latest_two(vals)
     return {"usdjpy_date":c,"usdjpy":cv,"usdjpy_change_pct":pct(cv,pv),
-            "fx_source":"BOJ 17:00 공식 기준값", "fx_url":BOJ_FX_LIST+"fx"+c[2:].replace("-","")+".pdf"}
+            "fx_history":vals,"fx_source":"BOJ 17:00 공식 기준값", "fx_url":BOJ_FX_LIST+"fx"+c[2:].replace("-","")+".pdf"}
 
 
 def fx_reference(now):
@@ -524,8 +588,10 @@ def fx_reference(now):
     except Exception as exc:
         record_source_failure(lane="japan_treasury_spillover",source_name="BOJ daily FX",
                               source_url=BOJ_FX_LIST,error=str(exc),checked_at=now)
-    (p,pv),(c,cv) = latest_two(fresh_fred("DEXJPUS",now))
+    values=fresh_fred("DEXJPUS",now)
+    (p,pv),(c,cv)=latest_two(values)
     return {"usdjpy_date":c,"usdjpy":cv,"usdjpy_change_pct":pct(cv,pv),
+            "fx_history":{d:values[d] for d in sorted(values)[-4:]},
             "fx_source":"FRED 뉴욕 정오 일별 기준값","fx_url":"https://fred.stlouisfed.org/series/DEXJPUS"}
 
 
@@ -547,6 +613,12 @@ def market_snapshot(now: dt.datetime, errors=None) -> dict:
                 result.update(future.result())
             except Exception as exc:
                 errors.append(f"{label} 조회 실패: {type(exc).__name__}: {exc}")
+    history=result.get("fx_history") or {}
+    rd=result.get("dgs10_date")
+    prior=result.get("rate_previous_date")
+    if rd in history and prior in history and prior<rd:
+        result["aligned_fx_date"]=rd
+        result["aligned_fx_change_pct"]=pct(history[rd],history[prior])
     dates = [result.get(k) for k in ("dgs10_date","sofr_iorb_date","usdjpy_date") if result.get(k)]
     result["market_date"] = max(dates) if dates else None
     return result
@@ -595,7 +667,7 @@ def classify_events(*, first: bool, state: dict, flow: MofFlow | None, yields: t
     if not first:
         for tenor, row in auctions.items():
             old_date = ((state.get("auctions") or {}).get(tenor) or {}).get("date")
-            if row.get("date") == old_date:
+            if row.get("date") == old_date or (_iso_date(old_date) and _iso_date(row.get("date")) and _iso_date(row.get("date")) < _iso_date(old_date)):
                 continue
             weak = (
                 row["btc"] < JGB_BTC_WEAK
@@ -613,7 +685,10 @@ def classify_events(*, first: bool, state: dict, flow: MofFlow | None, yields: t
             sev = "HIGH" if fima.level_bn_usd >= FIMA_HIGH_BN_USD else "WATCH"
             events.append({"kind": "fima", "severity": sev})
 
-    if not first and market_fresh and repo_fresh and market and market.get("sofr_iorb_date") == market.get("dgs10_date") and market.get("dgs10_date") != (old_snap.get("market") or {}).get("dgs10_date"):
+    prior_market=old_snap.get("market") or {}
+    if not first and market_fresh and repo_fresh and market and market.get("sofr_iorb_date")==market.get("dgs10_date") and (
+            (market.get("dgs10_date"),market.get("sofr_iorb_date")) !=
+            (prior_market.get("dgs10_date"),prior_market.get("sofr_iorb_date"))):
         repo_stress = (
             market["sofr_iorb_bp"] >= REPO_SPREAD_BP
             or market["sofr_iorb_change_bp"] >= REPO_SPREAD_JUMP_BP
@@ -629,17 +704,25 @@ def classify_events(*, first: bool, state: dict, flow: MofFlow | None, yields: t
                                            is_recent_market_date(old_market["dgs30_date"], now))))
     old_fx_fresh = bool(old_market.get("usdjpy_date") and (now is None or is_recent_market_date(old_market["usdjpy_date"], now)))
     recovered = (not old_rate_fresh or not old_fx_fresh) and market_fresh and fx_fresh
-    aligned = bool(market and market.get("usdjpy_date") == market.get("dgs10_date"))
-    if not first and (flow_new or recovered) and flow and yields and market and market_fresh and fx_fresh and aligned:
+    aligned_move=None
+    if market:
+        if market.get("aligned_fx_date")==market.get("dgs10_date"):
+            aligned_move=market.get("aligned_fx_change_pct")
+        elif market.get("usdjpy_date")==market.get("dgs10_date"):
+            aligned_move=market.get("usdjpy_change_pct")
+    new_aligned=bool(market_fresh and aligned_move is not None and (
+        (market.get("dgs10_date"),market.get("aligned_fx_date") or market.get("usdjpy_date")) !=
+        (prior_market.get("dgs10_date"),prior_market.get("aligned_fx_date") or prior_market.get("usdjpy_date"))))
+    if not first and (flow_new or recovered or new_aligned) and flow and yields and market and market_fresh and fx_fresh and aligned_move is not None:
         prev_y, cur_y = yields
         jgb2_up = bp(cur_y["jgb2"], prev_y["jgb2"])
-        if now is not None and cur_y.get("date") and not is_recent_market_date(_iso_date(cur_y["date"]), now):
+        if now is not None and cur_y.get("date") and _iso_date(cur_y["date"]) != market.get("dgs10_date"):
             jgb2_up = float("-inf")
         selling = (
             flow.latest_lt_debt_trillion_yen <= LT_DEBT_WEEKLY_SELL_TRILLION_YEN
             or flow.two_week_lt_debt_trillion_yen <= LT_DEBT_TWO_WEEK_SELL_TRILLION_YEN
         )
-        yen_strong = market["usdjpy_change_pct"] <= YEN_STRENGTH_PCT
+        yen_strong = aligned_move <= YEN_STRENGTH_PCT
         ust_up = max(market["dgs10_change_bp"], market["dgs30_change_bp"]) >= UST_LONG_YIELD_JUMP_BP
         if selling and jgb2_up >= JGB2_UP_BP and yen_strong:
             events.append({"kind": "repatriation_combo", "severity": "CRITICAL"})
@@ -772,7 +855,7 @@ def build_brief_alert(events: list[dict], flow: MofFlow | None, yields: tuple[di
         def bar(v):
             return ("←" if v<0 else "→" if v>0 else "·")+("■"*max(1,round(abs(v)/scale*8)) if v else "·")
         def amt(v):
-            return fmt_trillion_yen(v,quote) if quote else f"{v:+.4f}조엔(원화 환산 미확인)"
+            return f"{v:+.4f}조엔 (약 {format_krw(v*1e12*quote.krw_per_yen)})" if quote else f"{v:+.4f}조엔(원화 환산 미확인)"
         lines += [f"해외 중장기채 ({html.escape(flow.latest_week)}까지)",
                   f"직전 {bar(prev)} {amt(prev)}",
                   f"이번 {bar(week)} {amt(week)}",
@@ -837,6 +920,26 @@ def filter_delivery_events(events, ledger, flow, auctions, fima, market):
         else:
             allowed.append({**e,"delivery_key":key})
     return allowed,held
+
+
+def merge_market_history(previous,current):
+    # Retain last verified observations separately from the current fetch.
+    result=dict(previous or {})
+    current=current or {}
+    groups=(
+        ("dgs10_date",("dgs2","dgs2_date","dgs2_change_bp","dgs10","dgs10_date","dgs10_change_bp","dgs30","dgs30_date","dgs30_change_bp","rate_source","rate_url","rate_previous_date")),
+        ("sofr_iorb_date",("sofr_iorb_date","sofr_iorb_bp","sofr_iorb_change_bp","sofr_rate","iorb_rate","iorb_source")),
+        ("usdjpy_date",("usdjpy_date","usdjpy","usdjpy_change_pct","fx_history","fx_source","fx_url")),
+        ("aligned_fx_date",("aligned_fx_date","aligned_fx_change_pct")),
+    )
+    for date_key,keys in groups:
+        if current.get(date_key) and current[date_key]>=(result.get(date_key) or ""):
+            for k in keys:
+                if k in current:
+                    result[k]=current[k]
+    dates=[result[k] for k in ("dgs10_date","sofr_iorb_date","usdjpy_date") if result.get(k)]
+    result["market_date"]=max(dates) if dates else None
+    return result
 
 
 def main() -> int:
@@ -939,17 +1042,21 @@ def main() -> int:
     }
     # Partial source failure must not erase the prior watermark: that caused
     # duplicate alerts on recovery in the previous implementation.
-    source_dates = {key: value if value is not None else old_sources.get(key) for key, value in source_dates.items()}
+    source_dates = {**old_sources,**{key: value if value is not None else old_sources.get(key) for key, value in source_dates.items()}}
+    if old_sources.get("market") and (not source_dates.get("market") or old_sources["market"]>source_dates["market"]):
+        source_dates["market"]=old_sources["market"]
     snapshot = {
         "lt_debt_week_trillion_yen": flow.latest_lt_debt_trillion_yen if flow else None,
         "lt_debt_two_week_trillion_yen": flow.two_week_lt_debt_trillion_yen if flow else None,
         "equity_plus_lt_week_trillion_yen": flow.latest_equity_plus_lt_trillion_yen if flow else None,
         "fima_bn_usd": fima.level_bn_usd if fima else None,
         "fima_weekly_change_bn_usd": fima.weekly_change_bn_usd if fima else None,
-        "market": market,
+        "market": merge_market_history(old_snapshot.get("market"),market),
+        "market_health": {k:bool((market or {}).get(k)) for k in ("dgs10_date","sofr_iorb_date","usdjpy_date")},
     }
-    snapshot = {key: value if value is not None else old_snapshot.get(key) for key, value in snapshot.items()}
-    auctions = {**(state.get("auctions") or {}), **auctions}
+    snapshot = {**old_snapshot,**{key: value if value is not None else old_snapshot.get(key) for key, value in snapshot.items()}}
+    auctions = {**(state.get("auctions") or {}), **{k:v for k,v in auctions.items()
+                if _iso_date(v.get("date")) and _iso_date(v.get("date"))>=(_iso_date(((state.get("auctions") or {}).get(k) or {}).get("date")) or "")}}
     pending = {
         "initialized": True,
         "updated_at_kst": now.isoformat(timespec="seconds"),
@@ -972,10 +1079,21 @@ def main() -> int:
         status_lines += ["", "## 부분 조회 실패(공식 미발표와 구분)"] + [f"- {html.escape(err)}" for err in errors]
     for label in ("dgs10_date","dgs30_date","sofr_iorb_date","usdjpy_date"):
         status_lines.append(f"- {label}: {(market or {}).get(label) or '조회 실패'}")
+    for key in ("dgs2","dgs10","dgs30","sofr_iorb_bp","usdjpy"):
+        if (market or {}).get(key) is not None:
+            status_lines.append(f"- {key}={(market or {})[key]}")
+    status_lines.append(f"- 해외채: {('새 관측' if flow.latest_week != old_sources.get('mof_week') else '동일 관측')+' '+flow.latest_week if flow else '조회 실패(공식 미발표 단정 금지)'}")
     print("\n".join(status_lines))
     STATUS_PATH.write_text("\n".join(status_lines) + "\n", encoding="utf-8")
 
     if first or not events:
+        import os
+        if os.environ.get("SPILLOVER_VALIDATION_PREVIEW")=="true" and flow:
+            fx=fetch_current_usdjpy(now)
+            title,preview=build_brief_alert([{"kind":"lt_debt_sale","severity":"WATCH"}],flow,yields,auctions,fima,market,quote,now,fx)
+            (OUT/"japan_treasury_spillover_preview.html").write_text(title+"\n"+preview,encoding="utf-8")
+            print("validation_preview_only=true live_fx="+("available" if fx else "not available"))
+            print(BeautifulSoup(preview,"html.parser").get_text())
         return 0
 
     rank = {"WATCH": 1, "HIGH": 2, "CRITICAL": 3}

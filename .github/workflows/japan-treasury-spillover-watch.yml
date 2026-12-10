@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: japan-treasury-spillover-watch-${{ github.ref }}
+  group: ${{ github.ref == 'refs/heads/main' && 'japan-treasury-spillover-watch' || format('japan-treasury-spillover-watch-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -51,6 +51,8 @@ jobs:
           PYTHONPATH=scripts python -m unittest tests/test_japan_treasury_spillover_watch.py -v
 
       - name: Check Japan to Treasury spillover channels
+        env:
+          SPILLOVER_VALIDATION_PREVIEW: ${{ github.ref == 'refs/heads/main' && 'false' || 'true' }}
         run: PYTHONPATH=scripts python scripts/japan_treasury_spillover_watch.py
 
       - name: Publish status
@@ -115,6 +117,7 @@ jobs:
             out/japan_treasury_spillover_alert.html
             out/japan_treasury_spillover_detail.html
             out/japan_treasury_spillover_events.json
+            out/japan_treasury_spillover_preview.html
             out/japan_treasury_spillover_pending.json
             out/japan_treasury_spillover_telegram_confirmed.json
             out/khs_source_failures.json

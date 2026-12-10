@@ -217,6 +217,28 @@ class SpilloverIntegrityTests(unittest.TestCase):
         self.assertIn("매도 확대",body)
         self.assertNotIn("미국채 전이 현재 판정 보류",body)
 
+    def test_iorb_parsers_exact_series(self):
+        xml='<root xmlns:f="urn:fed"><f:Series SERIES_NAME="RESBME_N.D"><f:Obs TIME_PERIOD="2026-12-09" OBS_VALUE="9.9"/></f:Series><f:Series SERIES_NAME="RESBM_N.D"><f:Obs TIME_PERIOD="2026-12-09" OBS_VALUE="3.90"/><f:Obs TIME_PERIOD="2026-12-10" OBS_VALUE="4.15"/></f:Series></root>'
+        self.assertEqual(watch.parse_iorb_sdmx(xml),{"2026-12-09":3.9,"2026-12-10":4.15})
+        csv='Series Description,Interest rate\nTime Period,RESBM_N.D\n2026-12-09,3.90\n2026-12-10,4.15'
+        self.assertEqual(watch.parse_iorb_csv(csv),{"2026-12-09":3.9,"2026-12-10":4.15})
+
+    def test_market_history_preserves_prior_repo_without_using_as_current(self):
+        prior={"sofr_iorb_date":"2026-11-25","sofr_iorb_bp":5,"dgs10_date":"2026-11-25","dgs10":4.85}
+        current={"dgs10_date":"2026-12-09","dgs10":4.92}
+        history=watch.merge_market_history(prior,current)
+        self.assertEqual(history["sofr_iorb_date"],"2026-11-25")
+        self.assertEqual(history["dgs10_date"],"2026-12-09")
+        self.assertEqual(history["dgs10"],4.92)
+
+    def test_repo_arriving_after_rate_rechecks_same_date(self):
+        now=dt.datetime(2026,12,10,19,35,tzinfo=watch.KST)
+        market={"dgs10_date":"2026-12-09","dgs30_date":"2026-12-09","dgs10_change_bp":9,"dgs30_change_bp":10,
+                "sofr_iorb_date":"2026-12-09","sofr_iorb_bp":12,"sofr_iorb_change_bp":6}
+        old={"source_dates":{"market":"2026-12-09"},"snapshot":{"market":{"dgs10_date":"2026-12-09","sofr_iorb_date":"2026-12-08"}}}
+        result=watch.classify_events(first=False,state=old,flow=None,yields=None,auctions={},fima=None,market=market,now=now)
+        self.assertIn("basis_proxy",[e["kind"] for e in result])
+
     def test_boj_reference_validates_date_and_uses_midpoint(self):
         day=dt.date(2026,12,10)
         self.assertAlmostEqual(watch.parse_boj_fx_text("December 10, 2026\nAt 17:00 JST 161.06–08 1.0865–66",day),161.07)

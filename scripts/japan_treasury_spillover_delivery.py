@@ -25,8 +25,10 @@ def outcome(response, chat_id):
     result=response.get("result") or {}
     mid=result.get("message_id")
     chat=str((result.get("chat") or {}).get("id",""))
-    if response.get("ok") is True and isinstance(mid,int) and mid>0 and chat and (
-            not chat_id.lstrip("-").isdigit() or chat==chat_id):
+    username=str((result.get("chat") or {}).get("username","")).lower()
+    target_ok=chat==chat_id if chat_id.lstrip("-").isdigit() else (
+        chat_id.startswith("@") and username==chat_id[1:].lower())
+    if response.get("ok") is True and isinstance(mid,int) and mid>0 and chat and target_ok:
         return "confirmed",mid
     return "unknown",None
 
