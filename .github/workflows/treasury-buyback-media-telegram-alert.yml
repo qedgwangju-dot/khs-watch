@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "scripts/treasury_buyback_execution_watch.py"
+      - "scripts/treasury_buyback_rate_chart.py"
+      - "tests/test_treasury_buyback_rate_chart.py"
       - "scripts/treasury_buyback_state_commit.py"
       - "tests/test_treasury_buyback_execution_regression.py"
       - "scripts/treasury_buyback_media_watch_v2.py"
@@ -44,6 +46,26 @@ jobs:
       - name: Check official Treasury buyback execution results only
         run: python scripts/treasury_buyback_execution_watch.py
 
+      - name: Prepare visual CMT persistence report
+        if: github.event_name == 'push' || hashFiles('out/treasury_buyback_media_detail.json') != ''
+        continue-on-error: true
+        run: |
+          rm -f out/treasury_buyback_rate_report.png
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            python - <<'PY' || exit 0
+          import json
+          from pathlib import Path
+          raise SystemExit(0 if json.loads(Path("out/treasury_buyback_media_detail.json").read_text()).get("mode") == "yield_persistence_followup" else 1)
+          PY
+          fi
+          python -m pip install --quiet pillow
+          if [ ! -f /usr/share/fonts/truetype/nanum/NanumGothicBold.ttf ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-nanum
+          fi
+          python tests/test_treasury_buyback_rate_chart.py
+          python scripts/treasury_buyback_rate_chart.py
+
       - name: Send execution alert only
         if: hashFiles('out/treasury_buyback_media_alert.html') != ''
         env:
@@ -68,15 +90,13 @@ jobs:
           text=f"<b>{title}</b>\n\n{body}"
           if len(text)>4096:
               raise RuntimeError(f"Telegram text too long: {len(text)}")
-          data=urllib.parse.urlencode({"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":"true"}).encode()
-          req=urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",data=data,method="POST")
-          with urllib.request.urlopen(req,timeout=25) as r:
-              result=json.loads(r.read().decode())
-          if not result.get("ok"):
-              raise RuntimeError(result)
+          from scripts.treasury_buyback_rate_chart import deliver
+          detail=json.loads(pathlib.Path("out/treasury_buyback_media_detail.json").read_text(encoding="utf-8"))
+          receipt=deliver(token,chat,text,detail,pathlib.Path("out/treasury_buyback_rate_report.png"))
+          receipt["bot_username"]=actual
           pathlib.Path("out/treasury_buyback_media_telegram_confirmed.json").write_text(
-              json.dumps({"bot_username":actual,"message_id":(result.get("result") or {}).get("message_id")},ensure_ascii=False,indent=2)+"\n",
-              encoding="utf-8")
+              json.dumps(receipt,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print("buyback_delivery_format="+receipt["delivery_format"]+" chat_id_match=true message_id="+str(receipt["message_id"]))
           PY
 
       - name: Finalize execution state
@@ -120,5 +140,6 @@ jobs:
             out/treasury_buyback_media_alert.html
             out/treasury_buyback_media_detail.json
             out/treasury_buyback_media_telegram_confirmed.json
+            out/treasury_buyback_rate_report.png
           if-no-files-found: ignore
           retention-days: 14

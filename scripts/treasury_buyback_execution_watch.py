@@ -479,6 +479,8 @@ def official_yield_persistence(op_date: str, offset_days: int) -> dict | None:
         "target": target,
         "since_operation_bp": since_op,
         "since_pre_operation_bp": since_pre,
+        # Rendering only: preserve actual published trading-day observations.
+        "history": rows[idx - 1:idx + offset_days + 1],
     }
 
 
