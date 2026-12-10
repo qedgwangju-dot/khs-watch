@@ -7,15 +7,15 @@
     "deferred_material_items": 0,
     "direct_official_items": 59,
     "errors": [
-      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) regression test… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (\"Model Context Protocol\" OR MCP) security vulnerabilit… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
     "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
     "google_news_queries_succeeded": 64,
     "google_news_rate_limit_429": 1,
-    "material_items": 9,
+    "material_items": 8,
     "new_material_items": 0,
-    "raw_items": 92,
+    "raw_items": 90,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -374,5 +374,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-10T18:53:04+09:00"
+  "updated_at_kst": "2026-12-10T19:14:12+09:00"
 }
