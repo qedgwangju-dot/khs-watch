@@ -2,14 +2,15 @@
   "initialized": true,
   "source_version": 2,
   "bill": "H.R. 3633 — Digital Asset Market Clarity Act",
-  "last_checked_kst": "2026-12-09T21:53:57+09:00",
-  "last_checked_et": "2026-12-09T07:53:57-05:00",
+  "last_checked_kst": "2026-12-10T13:15:55+09:00",
+  "last_checked_et": "2026-12-09T23:15:55-05:00",
   "seen_event_keys": [
     "006e6ab03073f08fff5abe82f359652dbfac71815d0055090bc72a0df7182a50",
     "014ece5622c668588a744a4fffa905e803f51a087ad35edaafd5a1ef049e8081",
     "06ee00dbb8854130493bb2e968b1cacab9ca367fe3cc63799c3a34b54881ae9c",
     "084ee027ab8ec15b4074b4fa1b60022844e2dc9f19a270999c1f2f23b0a34a53",
     "0c66c1ef94728a83e8ecbafaa4fdc5f038cba54010112b43462b09e826966d4c",
+    "0e777cfc36e2f7c5aec9c9768058bd4f01765eba15a4774c7ccb14a6cb20adde",
     "1209874c1d9ce48a912be4da77ab85c6fa0cdea32087e0ecfa920277d9c832c7",
     "123448820a46616cab71fba5b47aca1af99beefe817950c3da16279e315cab10",
     "1248ef2b8310aad7a3359ae38d259c4a23cce67c8a65bbbc47f1a27ed835c7fa",
@@ -51,6 +52,7 @@
     "635ac566a2640ca49f167b20d753320f921af67d5f9c04901998f4ded209e9e0",
     "63778d8353908d8308d47ec46bd9370063beec48ffecdf076fd06bdba97e9730",
     "7194449900ce29c6b64e172a1c1197a2e4f0bf8a5d498500d216d44a34294afd",
+    "72bb6333377e1b0a02882a6e8c8462479668bbc875285d36d202367da062b898",
     "73619f1124c70b4744e1d4a5fd3174c0351158489ef3be2dcb19b4266ead1a93",
     "77216ebaedb4a8fc7aa893d390609291461e3855702e0dd2453a101b289dabc1",
     "7a95b9b35c04e70058447744ae136998ecf6df8c0647b9053b96a43c63dcace8",
@@ -106,12 +108,9 @@
     "fae400f86e5c7c7497de7708637dc5b3f87d05441c853b65e3742939ae233f84",
     "fe2906beaa0c20857bcf830328fd25f77105af8385b0204d7b2829adad3b2827"
   ],
-  "event_count": 49,
+  "event_count": 51,
   "source_errors": [
-    "CFTC Federal Register 제안규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
-    "CFTC Federal Register 최종규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
-    "SEC Federal Register 제안규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
-    "SEC Federal Register 최종규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
+    "Senate Banking: fetch failed: https://www.banking.senate.gov/search/?q=Clarity+Act: HTTPError status=404 attempts=1",
     "RegInfo CFTC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3038: no recognizable EO review rows or explicit empty result",
     "SEC SRO crypto orders https://www.sec.gov/taxonomy/term/193081: fetch failed: https://www.sec.gov/taxonomy/term/193081: HTTPError status=403 attempts=1",
     "SEC SRO crypto orders https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking/national-securities-exchanges: fetch failed: https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking/national-securities-exchanges: HTTPError status=403 attempts=1",
@@ -121,10 +120,10 @@
   ],
   "collection_complete": false,
   "last_complete_check_kst": null,
-  "last_successful_delivery_kst": "2026-12-09T09:51:34+09:00",
+  "last_successful_delivery_kst": "2026-12-10T13:16:15+09:00",
   "telegram_message_ids": [
-    491,
-    492
+    498,
+    499
   ],
   "bot_username": "khs88790088790000_bot",
   "telegram_format": "korean_html_v7_negotiation_gate"
