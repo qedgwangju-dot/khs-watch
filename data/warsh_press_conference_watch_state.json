@@ -1,6 +1,6 @@
 {
-  "meeting_date": "2026-10-28",
-  "meeting_page": "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20261028.htm",
+  "meeting_date": "2026-12-09",
+  "meeting_page": "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20261209.htm",
   "classification": {
     "inflation_priority": true,
     "economy_strong": true,
@@ -8,10 +8,10 @@
     "no_precommit": false,
     "balance_sheet": true
   },
-  "transcript": "https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261028.pdf",
+  "transcript": "https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261209.pdf",
   "sent": false,
   "reuters_count": 8,
-  "updated_at_utc": "2026-12-09T02:47:34.747770+00:00",
+  "updated_at_utc": "2026-12-10T13:01:54.455638+00:00",
   "structural_source_status": "already_sent",
   "structural_pending_key": null,
   "structural_delivery_status": "confirmed",
@@ -54,5 +54,25 @@
   "generic_delivery_status": "confirmed",
   "generic_sent_key": "2026-10-28|press-conference",
   "generic_message_id": 125,
-  "generic_sent_at_utc": "2026-11-01T08:55:58.125059+00:00"
+  "generic_sent_at_utc": "2026-11-01T08:55:58.125059+00:00",
+  "press_visual_receipts": {
+    "2026-12-09:opening": {
+      "message_id": 177,
+      "photo_verified": true,
+      "recipient_verified": true
+    }
+  },
+  "press_prior_source_history": {
+    "2026-10-28": {
+      "transcript": "https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261028.pdf",
+      "official_status": null
+    }
+  },
+  "press_official_status": "opening",
+  "press_qa_verified_topics": [],
+  "press_qa_source_errors": [
+    "Tommy X Toph:HTTPError",
+    "WSJ:HTTPError"
+  ],
+  "press_qa_status": "unverified_or_incomplete"
 }
