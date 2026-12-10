@@ -1,11 +1,11 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-10T19:35:54+09:00",
+  "updated_at_kst": "2026-12-10T21:40:17+09:00",
   "source_dates": {
     "mof_week": "2026-11-29~12-05",
     "jgb_yield": "2026/12/9",
     "h41": "December 03, 2026",
-    "market": "2026-11-25"
+    "market": "2026-12-10"
   },
   "snapshot": {
     "lt_debt_week_trillion_yen": -0.7896,
@@ -14,19 +14,42 @@
     "fima_bn_usd": 0.0,
     "fima_weekly_change_bn_usd": -0.003,
     "market": {
-      "market_date": "2026-11-25",
-      "dgs10_date": "2026-11-25",
-      "dgs30_date": "2026-11-25",
-      "dgs10": 4.85,
-      "dgs10_change_bp": -6.00000000000005,
-      "dgs30": 5.24,
-      "dgs30_change_bp": -5.999999999999961,
-      "sofr_iorb_date": "2026-11-25",
-      "sofr_iorb_bp": 5.000000000000027,
-      "sofr_iorb_change_bp": 1.000000000000023,
-      "usdjpy_date": "2026-11-20",
-      "usdjpy": 158.76,
-      "usdjpy_change_pct": -0.6259389083625444
+      "market_date": "2026-12-10",
+      "dgs10_date": "2026-12-09",
+      "dgs30_date": "2026-12-09",
+      "dgs10": 4.92,
+      "dgs10_change_bp": -8.999999999999986,
+      "dgs30": 5.31,
+      "dgs30_change_bp": -7.000000000000028,
+      "sofr_iorb_date": "2026-12-08",
+      "sofr_iorb_bp": 1.000000000000023,
+      "sofr_iorb_change_bp": 0.0,
+      "usdjpy_date": "2026-12-10",
+      "usdjpy": 161.07,
+      "usdjpy_change_pct": -0.09304056568664176,
+      "dgs2": 4.78,
+      "dgs2_date": "2026-12-09",
+      "dgs2_change_bp": -4.999999999999982,
+      "rate_source": "미 재무부 공식 XML",
+      "rate_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
+      "rate_previous_date": "2026-12-08",
+      "sofr_rate": 3.91,
+      "iorb_rate": 3.9,
+      "iorb_source": "연준 PRATES 공식 XML",
+      "fx_history": {
+        "2026-12-10": 161.07,
+        "2026-12-09": 161.22,
+        "2026-12-08": 160.53
+      },
+      "fx_source": "BOJ 17:00 공식 기준값",
+      "fx_url": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261210.pdf",
+      "aligned_fx_date": "2026-12-09",
+      "aligned_fx_change_pct": 0.4298262007101483
+    },
+    "market_health": {
+      "dgs10_date": true,
+      "sofr_iorb_date": true,
+      "usdjpy_date": true
     }
   },
   "auctions": {
