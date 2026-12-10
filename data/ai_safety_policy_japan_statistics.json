@@ -112,26 +112,26 @@
   },
   "health": {
     "jiji": {
-      "checked_at": "2026-12-10T16:42:58.223974+00:00",
+      "checked_at": "2026-12-10T17:56:25.341720+00:00",
       "discovery": "not_applicable",
       "sources_checked": 2,
       "status": "retrieved"
     },
     "mm": {
-      "checked_at": "2026-12-10T16:42:58.223974+00:00",
+      "checked_at": "2026-12-10T17:56:25.341720+00:00",
       "discovery": "index_retrieved",
       "sources_checked": 2,
       "status": "retrieved"
     },
     "rf": {
-      "checked_at": "2026-12-10T16:42:58.223974+00:00",
+      "checked_at": "2026-12-10T17:56:25.341720+00:00",
       "discovery": "index_access_limited",
       "sources_checked": 2,
       "status": "retrieved_with_source_gaps"
     }
   },
   "held": [],
-  "last_check": "2026-12-10T16:42:58.223974+00:00",
+  "last_check": "2026-12-10T17:56:25.341720+00:00",
   "observed": {
     "jiji": {
       "basis": "media-cited survey; issuer November report not confirmed",
