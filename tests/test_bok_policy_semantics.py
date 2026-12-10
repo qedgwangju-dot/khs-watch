@@ -354,5 +354,28 @@ class SourceRecoveryRegression(unittest.TestCase):
         self.assertIn("+6.4조원 → <b>+5.8조원</b>",msg)
         self.assertIn("2027-01-14",msg)
 
+
+class NovemberStatementRegression(unittest.TestCase):
+    def test_forecast_and_hike_wording(self):
+        from bok_mpc_watch_correct import parse_statement_correct
+        from bok_rate_signal_upgrade_v3 import official_statement_score
+        doc={"title":"통화정책방향(2026.11.26)","url":"https://www.bok.or.kr/portal/bbs/P0000559/view.do?nttId=11067084","hash":"fixture","text":"금융통화위원회는 기준금리를 현재의 3.00% 수준에서 3.25%로 상향 조정하였다. 금년 및 내년 성장률은 지난 8월 전망치(각각 3.3%, 2.9%)를 큰 폭 상회하는 3.9%, 4.1%를 나타낼 것으로 전망된다. 금년 소비자물가 상승률은 지난 전망과 같은 2.7%로, 내년에는 지난 전망치(2.3%)를 상회하는 2.4%로 전망되며, 근원물가 상승률은 금년과 내년 모두 지난 전망치(2.5%)를 상회하는 2.6%를 나타낼 것으로 예상된다. 추가 인상의 시기 등을 결정해 나갈 것이다. 금번 기준금리 인상 결정에 대해서는 금융통화위원 5명이 찬성하였으며 황건일 위원과 이수형 위원은 기준금리를 3.00%로 유지하는 것이 바람직하다는 의견을 나타내었다."}
+        parsed=parse_statement_correct(doc)
+        self.assertEqual((parsed["growth_this"],parsed["growth_next"]),(3.9,4.1))
+        self.assertEqual((parsed["cpi_this"],parsed["cpi_next"]),(2.7,2.4))
+        self.assertEqual((parsed["core_this"],parsed["core_next"]),(2.6,2.6))
+        self.assertEqual(parsed["vote_for"],5)
+        self.assertEqual(set(parsed["minority_hold_names"]),{"황건일","이수형"})
+        self.assertEqual(official_statement_score(parsed),1)
+        from bok_mpc_watch_final import parser_only_enrichment
+        before={k:v for k,v in parsed.items() if k not in ("growth_this","growth_next","cpi_this","cpi_next","core_this","core_next")}
+        before["parser_version"]=4
+        before["minority_opinions"]=[]
+        before["minority_hold_names"]=[]
+        before["flags"]={**parsed["flags"],"timing_speed":False}
+        before["flags"].pop("inflation_next_up",None)
+        self.assertTrue(parser_only_enrichment(before,parsed,None,None))
+        self.assertFalse(parser_only_enrichment({**before,"vote_for":6},parsed,None,None))
+
 if __name__ == "__main__":
     unittest.main()

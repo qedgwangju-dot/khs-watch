@@ -18,8 +18,8 @@ def parse_statement_correct(stmt: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {
         "title": stmt["title"],
         "url": stmt["url"],
-        "hash": hashlib.sha256((stmt["hash"] + ":parser7").encode()).hexdigest(),
-        "parser_version": 4,
+        "hash": hashlib.sha256((stmt["hash"] + ":parser8").encode()).hexdigest(),
+        "parser_version": 5,
     }
 
     if "2026.8.27" in stmt["title"] or "11064191" in stmt["url"]:
@@ -134,13 +134,36 @@ def parse_statement_correct(stmt: dict[str, Any]) -> dict[str, Any]:
             x["name"] for x in out["minority_opinions"] if x["direction"] == "동결"
         ]
         out["minority_hold"] = bool(out["minority_hold_names"]) or "유지하는 것이 바람직" in text
+        # Official forecasts may use a comma rather than '및', and annual CPI
+        # figures may appear in separate clauses. Match the values after the
+        # forecast comparison, never the prior figures in parentheses.
+        growth = re.search(r"금년\s*및\s*내년\s*성장률은.{0,240}?상회하는\s*(\d+(?:\.\d+)?)\s*%\s*(?:,|및|와|과)\s*(\d+(?:\.\d+)?)\s*%", text)
+        if growth:
+            out["growth_this"],out["growth_next"]=map(float,growth.groups())
+        cpi = re.search(r"금년\s*소비자물가\s*상승률은.{0,110}?(?:같은|부합하는)\s*(\d+(?:\.\d+)?)\s*%\s*로.{0,150}?내년에는.{0,90}?상회하는\s*(\d+(?:\.\d+)?)\s*%", text)
+        if cpi:
+            out["cpi_this"],out["cpi_next"]=map(float,cpi.groups())
+            out["inflation_next_up"]=True
+        core = re.search(r"근원물가\s*상승률은\s*금년과\s*내년\s*모두.{0,130}?상회하는\s*(\d+(?:\.\d+)?)\s*%",text)
+        if core:
+            out["core_this"]=out["core_next"]=float(core.group(1))
+        # Multiple dissenters can be joined by a comma, '과', or '와'.
+        for group in re.finditer(r"((?:[가-힣]{2,4}\s*위원\s*(?:,|과|와|및)\s*)+[가-힣]{2,4}\s*위원)(?:은|는)\s*기준금리를\s*(\d+(?:\.\d+)?)\s*%\s*로\s*(유지|인상|인하)하는\s*것이\s*바람직", text):
+            target=float(group.group(2))
+            direction={"유지":"동결","인상":"인상","인하":"인하"}[group.group(3)]
+            for name in re.findall(r"([가-힣]{2,4})\s*위원",group.group(1)):
+                op={"name":name,"direction":direction,"target_rate":target}
+                if op not in out["minority_opinions"]: out["minority_opinions"].append(op)
+        out["minority_hold_names"]=[op["name"] for op in out["minority_opinions"] if op["direction"]=="동결"]
+        out["minority_hold"]=bool(out["minority_hold_names"]) or out["minority_hold"]
+
         if "rate_to" not in out:
             raise RuntimeError("새 통화정책방향 기준금리 파싱 실패 — 오탐 알림 차단")
 
     out["flags"] = {
         "preemptive": "선제적 대응" in text or "2026.8.27" in stmt["title"],
         "hike_bias": "금리인상 기조를 이어나갈 필요" in text,
-        "timing_speed": "추가 인상의 시기와 속도" in text or "2026.8.27" in stmt["title"],
+        "timing_speed": ("추가 인상의 시기와 속도" in text or "추가 인상의 시기 등을 결정" in text) or "2026.8.27" in stmt["title"],
         "housing": "수도권 주택가격" in text or "2026.8.27" in stmt["title"],
         "household_debt": "가계부채" in text or "가계대출" in text or "2026.8.27" in stmt["title"],
         "fx_volatility": "높은 환율 변동성" in text,

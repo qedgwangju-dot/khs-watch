@@ -166,15 +166,24 @@ def parser_only_enrichment(prior: dict[str, Any], current: dict[str, Any],
     for field in ("rate_from", "rate_to", "growth_this", "growth_next",
                   "cpi_this", "cpi_next", "core_this", "core_next", "vote_for"):
         if prior.get(field) != current.get(field):
+            if field in ("rate_from", "rate_to", "vote_for") or prior.get(field) is not None or current.get(field) is None:
+                return False
+    previous_opinions = _semantic_statement(prior)["minority_opinions"]
+    next_opinions = _semantic_statement(current)["minority_opinions"]
+    if previous_opinions != next_opinions:
+        if previous_opinions or not next_opinions or not prior.get("minority_hold"):
             return False
-    if _semantic_statement(prior)["minority_opinions"] != _semantic_statement(current)["minority_opinions"]:
-        return False
+        if not all(op["direction"] == "동결" for op in next_opinions):
+            return False
+        if prior.get("vote_for") is not None and len(next_opinions) != 7 - prior["vote_for"]:
+            return False
     if _semantic_dotplot(prior_dot) != _semantic_dotplot(current_dot):
         return False
     previous_flags = prior.get("flags") or {}
     next_flags = current.get("flags") or {}
-    if any(next_flags.get(key) != value for key, value in previous_flags.items()):
-        return False
+    for key,value in previous_flags.items():
+        if next_flags.get(key) != value and not (key in {"timing_speed","inflation_next_up"} and not value and next_flags.get(key) is True):
+            return False
     added = set(next_flags) - set(previous_flags)
     return added <= PARSER_ENRICHMENT_FLAGS
 

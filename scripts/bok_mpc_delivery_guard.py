@@ -159,6 +159,13 @@ def main():
     message=signals.base.ALERT.read_text(encoding="utf-8").strip() if signals.base.ALERT.exists() else ""
     j=propose(j,candidate,message)
     print("candidate_report="+("yes" if message else "no"))
+    signal=candidate.get("rate_signal_upgrade",{})
+    print("source_health="+json.dumps(signal.get("source_health",{}),ensure_ascii=False,sort_keys=True))
+    print("next_mpc_date="+str(signal.get("next_mpc_date"))+" verified="+str(signal.get("next_mpc_verified")))
+    print("risk_score="+str(signal.get("risk_score"))+" grade="+str(signal.get("grade_label")))
+    print("score_parts="+json.dumps(signal.get("score_parts",{}),ensure_ascii=False))
+    if signals.base.ERROR.exists():
+        print("source_diagnostics="+signals.base.ERROR.read_text(encoding="utf-8"))
     if dry:
         resolve_route()
         print("dry_run=true telegram_send=false state_write=false"); return 0
