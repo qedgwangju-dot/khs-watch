@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-07T13:39:10+09:00",
+  "updated_at_kst": "2026-12-10T14:19:46+09:00",
   "levels": {
     "official_funding": 0,
     "structural_repatriation": 0,
@@ -19,23 +19,23 @@
     "funding_ratio": null,
     "fima_bn_usd": 0.0,
     "flow": {
-      "latest_week": "2026-11-22~11-28",
-      "one_week": -0.0371,
-      "two_week": 0.4169,
-      "four_week": -0.5533,
-      "twelve_week": -1.6592,
-      "negative_streak": 1
+      "latest_week": "2026-11-29~12-05",
+      "one_week": -0.7896,
+      "two_week": -0.8264,
+      "four_week": -0.8082,
+      "twelve_week": -3.5395,
+      "negative_streak": 2
     },
     "market": {
-      "observed_at_utc": "2026-12-07T04:39:17Z",
-      "usdjpy": 160.88499450683594,
-      "usdjpy_change_pct": 0.11138010207207488,
+      "observed_at_utc": "2026-12-10T05:19:51Z",
+      "usdjpy": 160.9459991455078,
+      "usdjpy_change_pct": -0.0012419547875366138,
       "ust2": null,
       "ust2_change_bp": null,
-      "ust10": 5.022,
-      "ust10_change_bp": -5.399999999999938,
-      "ust30": 5.378,
-      "ust30_change_bp": -4.0000000000000036
+      "ust10": 4.937,
+      "ust10_change_bp": -6.699999999999928,
+      "ust30": 5.312,
+      "ust30_change_bp": -5.499999999999972
     }
   }
 }
