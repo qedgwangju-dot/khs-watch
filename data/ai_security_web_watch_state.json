@@ -3,22 +3,20 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "deferred_material_items": 0,
     "direct_official_items": 59,
-    "errors": [
-      "Google News RSS 실패: Anthropic Mythos vulnerabilities critical high severity… / HTTPError: HTTP Error 429: Too Many Requests"
-    ],
-    "google_news_queries_failed": 1,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 64,
-    "google_news_rate_limit_429": 1,
+    "google_news_queries_succeeded": 65,
+    "google_news_rate_limit_429": 0,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 95,
+    "raw_items": 93,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": true
+    "source_access_limited": false
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -65,16 +63,6 @@
     }
   },
   "seen": {
-    "06b6601811533788edcc64c9": {
-      "category": "PHP 취약점 실전 악용 보도·추가 검증",
-      "first_seen_at": "2026-11-05T01:59:36.271436+00:00",
-      "published_at": "2026-11-04T15:48:28+00:00",
-      "severity": 3,
-      "source": "cyfirma",
-      "title": "PHP2Shell Vulnerability Under Active Exploitation: Are You Affected, and What Should You Do Today? - cyfirma",
-      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNQWNzSUNpbDdTUE9pN25Oa0hlTjBFbS1RZG1IVmFCZVpZckFyOENlTUVRZ0tJRmgyRVZOVWZKWDc0WllSb0ZRRTFFYVJ3RXY5MmZXU3lCN1VKaFcycUo1S2wtdzFwMXdscUdLbnZCUlNHQVlzSHZhSkRoaW5GRUk2blhWQXNPWWRKejhMejBzMlFNaHJ1amtKNklLSFh2R0duSGt1ZlJ1VEgzT1JDRjQwbkRSRVpiQ2tPeEJMX1Z1WU5GUklJ?oc=5",
-      "vendor": "PHP 재단"
-    },
     "0894f0083e370a9485268197": {
       "category": "프롬프트 주입·도구권한",
       "first_seen_at": "2026-12-08T02:26:18.140487+00:00",
@@ -384,5 +372,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-10T10:42:49+09:00"
+  "updated_at_kst": "2026-12-10T11:02:51+09:00"
 }
