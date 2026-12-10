@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-10T11:59:12+09:00",
+  "updated_at_kst": "2026-12-11T03:02:50+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -264,9 +264,9 @@
   ],
   "last_fx_bucket": "unknown",
   "last_fx": {
-    "latest_rate": 1319.41,
-    "latest_date": "2026-12-09",
-    "latest_source": "ECB/Frankfurter",
+    "latest_rate": 1319.26,
+    "latest_date": "2026-12-10",
+    "latest_source": "ExchangeRate-API https://www.exchangerate-api.com",
     "q2_avg": null,
     "q3_avg": null,
     "qoq_pct": null,
@@ -274,7 +274,7 @@
     "average_source": "Fed H.10/FRED",
     "average_error": "TimeoutError"
   },
-  "last_scan_items": 5,
+  "last_scan_items": 4,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-01T06:35:33+09:00",
