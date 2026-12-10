@@ -8,10 +8,14 @@
     {
       "ts": "2026-12-10T20:02:11+09:00",
       "value": 1321.7
+    },
+    {
+      "ts": "2026-12-10T23:16:37+09:00",
+      "value": 1324.2
     }
   ],
   "last_attempt": {
-    "checked_at": "2026-12-10T20:02:10+09:00",
+    "checked_at": "2026-12-10T23:16:35+09:00",
     "decision": "신규 확정 신호 없음 — 일부 자료 검증 부족, 해당 조건 판정 보류",
     "quality": "partial"
   },
@@ -24,7 +28,7 @@
       "relative": null,
       "valid": 0
     },
-    "checked_at": "2026-12-10T20:02:10+09:00",
+    "checked_at": "2026-12-10T23:16:35+09:00",
     "counter": {
       "avg": null,
       "confirmed": false,
@@ -32,8 +36,8 @@
       "relative": null,
       "valid": 0
     },
-    "daily_krw": 1.7999999999999545,
-    "daily_pct": 0.13637396772483434,
+    "daily_krw": 4.2999999999999545,
+    "daily_pct": 0.32578225623152157,
     "defense": {
       "avg": null,
       "confirmed": false,
@@ -51,12 +55,12 @@
       "prev_close": 1319.9,
       "prev_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261209153113448",
       "prev_date": "2026-12-09",
-      "queried_at": "2026-12-10T20:02:11+09:00",
+      "queried_at": "2026-12-10T23:16:37+09:00",
       "sample_gap_minutes": 279.88,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "source_observed_at": null,
       "source_time_verified": false,
-      "value": 1321.7
+      "value": 1324.2
     },
     "kospi_pct": 1.71,
     "kospi_quote_basis": "정규장 일별 지수 종가",
@@ -178,8 +182,8 @@
         "source_observed_at": null
       }
     },
-    "rebound_krw": 2.0,
-    "rebound_pct": 0.1515495946048384,
+    "rebound_krw": 4.5,
+    "rebound_pct": 0.3409865878608809,
     "session_low": 1319.7,
     "ship": {
       "avg": null,
