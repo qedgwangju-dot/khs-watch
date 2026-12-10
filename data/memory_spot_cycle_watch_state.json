@@ -1511,7 +1511,7 @@
     "b3f2964ee666be9a16c87887": {
       "title": "삼성전자, 내년에도 메모리 공급 부족…\"수요조정 징후 없어\"-KB - 머니투데이",
       "source": "머니투데이",
-      "published_kst": "2026-12-01T08:55:37+09:00",
+      "published_kst": "2026-12-01T17:00:00+09:00",
       "first_seen_kst": "2026-12-01T11:21:37+09:00"
     },
     "2a74009eeac0ecf3719b2f08": {
@@ -1969,11 +1969,41 @@
       "source": "BigGo Finance",
       "published_kst": "2026-12-08T14:25:00+09:00",
       "first_seen_kst": "2026-12-10T07:41:20+09:00"
+    },
+    "f3fff8d11f4091ec49681348": {
+      "title": "SK하이닉스, 말레이시아에 메모리 후공정 거점 구축… 자체 생산능력 확대 - Chosunbiz",
+      "source": "Chosunbiz",
+      "published_kst": "2026-12-10T16:49:00+09:00",
+      "first_seen_kst": "2026-12-10T19:59:31+09:00"
+    },
+    "06cf9135cfe6431d13720f02": {
+      "title": "삼성전자 SK하이닉스 메모리 '감산 카드' 약해지나 : 중국발 메모리 공급과잉 대비 수익성 전략 고심 - 허프포스트코리아",
+      "source": "허프포스트코리아",
+      "published_kst": "2026-12-10T16:41:00+09:00",
+      "first_seen_kst": "2026-12-10T19:59:31+09:00"
+    },
+    "19f98e1e3a4a4cb2a9d743c2": {
+      "title": "낸드플래시 현물 가격 일주일 새 20% 급락, 내년 SSD 가격 하락 신호탄? - 케이벤치",
+      "source": "케이벤치",
+      "published_kst": "2026-12-10T10:30:17+09:00",
+      "first_seen_kst": "2026-12-10T19:59:31+09:00"
+    },
+    "824811ef3858e18d05581f1f": {
+      "title": "Micron Stock: Is the 2028 Memory Outlook Too Bearish? - Medium",
+      "source": "Medium",
+      "published_kst": "2026-12-10T04:31:42+09:00",
+      "first_seen_kst": "2026-12-10T19:59:31+09:00"
+    },
+    "2fb66b57bc098e5b51442da8": {
+      "title": "[Insights] Memory Spot Price Update: 512Gb TLC Wafer Fall 8.18% on Weak NAND Demand Outlook for the Coming Quarter - TrendForce",
+      "source": "TrendForce",
+      "published_kst": "2026-12-02T15:04:39+09:00",
+      "first_seen_kst": "2026-12-10T19:59:31+09:00"
     }
   },
-  "updated_at_kst": "2026-12-10T07:41:20+09:00",
-  "last_scan_count": 46,
-  "last_new_count": 7,
+  "updated_at_kst": "2026-12-10T19:59:31+09:00",
+  "last_scan_count": 39,
+  "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2033,29 +2063,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-10T07:41:47+09:00",
+  "last_successful_delivery_kst": "2026-12-10T19:59:54+09:00",
   "telegram_message_ids": [
-    670,
-    671
+    674,
+    675
   ],
-  "telegram_message_id": 671,
+  "telegram_message_id": 675,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      670,
-      671
+      674,
+      675
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-10T07:41:47+09:00",
-    "alert_signature": "b6128c1fa6a0e58c446a598cfde3231baae18577cacf699733041012c8fa17df",
+    "confirmed_at_kst": "2026-12-10T19:59:54+09:00",
+    "alert_signature": "426ea2a9226c19337821a04d92cf7d9380c87440cc9562a22de83b67aa3d9821",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      670,
-      671
+      674,
+      675
     ],
     "photo_count": 2
   },
