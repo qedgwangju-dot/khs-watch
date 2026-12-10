@@ -30,11 +30,13 @@
     "aidc|decree-preannouncement": "official-document-decree-preannouncement",
     "aidc|power-special": "proposal|nonmetro=50mw|zone=technical-only|priority=mega-and-one-stop"
   },
-  "updated_at": "2026-12-10T10:57:47.713525+00:00",
+  "updated_at": "2026-12-10T18:07:17.379962+00:00",
   "source_errors": [],
   "dedupe_version": 4,
-  "held_for_verification_count": 1,
+  "held_for_verification_count": 3,
   "held_examples": [
+    "aidc|decree-preannouncement: Google News 원문 링크 복원 실패; Google News 원문 링크 복원 실패",
+    "aidc|power-special: Google News 원문 링크 복원 실패; Google News 원문 링크 복원 실패",
     "미분류: 구체적인 사업·정책 상태 추출 필요"
   ],
   "eligible_backlog_count": 0,
