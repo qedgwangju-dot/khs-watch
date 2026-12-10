@@ -1,13 +1,13 @@
 {
   "last_values": {
-    "jgb2": 1.837,
-    "jgb10": 2.72,
-    "ust2": 4.83,
-    "ust10": 5.01,
-    "ust30": 5.38,
-    "usdjpy": 161.2570037841797,
-    "us_jp_2y_spread": 2.9930000000000003,
-    "usdjpy_daily_change_pct": 0.3054111532872986,
+    "jgb2": 1.822,
+    "jgb10": 2.694,
+    "ust2": 4.78,
+    "ust10": 4.92,
+    "ust30": 5.31,
+    "usdjpy": 160.98399353027344,
+    "us_jp_2y_spread": 2.958,
+    "usdjpy_daily_change_pct": -0.07758722667242762,
     "boe_bank_rate": 4.0
   },
   "active": {
@@ -25,15 +25,15 @@
     "ust30:jpm_up:6.0:latched": false,
     "ust30:jpm_down:5.25:latched": false,
     "ust30:jpm_down:5.15:latched": false,
-    "ust10:above:5.0": true
+    "ust10:above:5.0": false
   },
   "last_source_dates": {
-    "jgb2": "2026/12/8",
-    "jgb10": "2026/12/8",
-    "ust2": "2026-12-08",
-    "ust10": "2026-12-08",
-    "ust30": "2026-12-08",
-    "usdjpy": "2026-12-09",
+    "jgb2": "2026/12/9",
+    "jgb10": "2026/12/9",
+    "ust2": "2026-12-09",
+    "ust10": "2026-12-09",
+    "ust30": "2026-12-09",
+    "usdjpy": "2026-12-10",
     "boe_bank_rate": "2026-11-05"
   },
   "central_bank_decisions": {
@@ -53,13 +53,13 @@
     }
   },
   "classification": "미국 장기채 스트레스",
-  "updated_at_kst": "2026-12-10T03:59:09+09:00",
+  "updated_at_kst": "2026-12-10T14:54:21+09:00",
   "date_alignment": {
-    "jgb2_date": "2026/12/8",
-    "ust2_date": "2026-12-08",
+    "jgb2_date": "2026/12/9",
+    "ust2_date": "2026-12-09",
     "same_2y_date": true,
-    "latest_rate_date": "2026-12-08",
+    "latest_rate_date": "2026-12-09",
     "live_fx_signal_eligible": true,
-    "live_fx_timestamp_utc": "2026-12-09T18:59:11Z"
+    "live_fx_timestamp_utc": "2026-12-10T05:54:13Z"
   }
 }
