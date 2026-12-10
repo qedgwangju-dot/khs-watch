@@ -7,18 +7,20 @@
     "deferred_material_items": 0,
     "direct_official_items": 59,
     "errors": [
-      "Google News RSS 실패: \"rogue agent\" AI OpenAI Anthropic Google Meta security… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: Anthropic Mythos vulnerabilities critical high severity… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (OpenAI OR Anthropic OR \"AI lab\") (\"recording device\" O… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (\"AI worm\" OR \"self-propagating AI\" OR \"autonomous AI r… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: \"CYFIRMA\" \"PHP2Shell\" (216 OR scanning OR Lazarus OR co… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (\"Model Context Protocol\" OR MCP) security vulnerabilit… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (\"AI agent\" OR agentic) \"sandbox escape\" OR \"unauthoriz… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (\"Joint Commitment on Frontier Responsibilities\" OR \"Wh… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) regression test… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (Anthropic OR Claude) (Mythos OR \"Cyber Verification Pr… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 4,
+    "google_news_queries_failed": 6,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 61,
-    "google_news_rate_limit_429": 4,
-    "material_items": 9,
+    "google_news_queries_succeeded": 59,
+    "google_news_rate_limit_429": 6,
+    "material_items": 8,
     "new_material_items": 0,
-    "raw_items": 94,
+    "raw_items": 88,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -377,5 +379,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-10T16:40:35+09:00"
+  "updated_at_kst": "2026-12-10T17:07:32+09:00"
 }
