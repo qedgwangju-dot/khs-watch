@@ -564,6 +564,8 @@ def legacy_main():
 def main():
     # The press-conference path must not be blocked by another alert's pending
     # Telegram receipt. Keep historical receipts and the old implementation.
+    # All stages, including Q&A supplements, now use the numerical dashboard.
+    # The existing push-triggered run renders a preview without replaying alerts.
     import warsh_press_visual
     warsh_press_visual.main(base)
 
