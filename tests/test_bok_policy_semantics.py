@@ -292,5 +292,67 @@ class PolicySemanticsTests(unittest.TestCase):
             self.assertNotIn(key, parsed["flags"])
 
 
+
+class DeliveryGuardRegression(unittest.TestCase):
+    def test_unknown_never_requeued(self):
+        from bok_mpc_delivery_guard import journal_of, propose, project
+        state={"event_hash":"old"}
+        j=propose(journal_of(state),{"event_hash":"new"},"<b>new report</b>")
+        report=next(iter(j["pending"].values()))
+        report["parts"][0]["status"]="sending"
+        pending_state=project(state,j)
+        self.assertEqual(pending_state["event_hash"],"old")
+        self.assertEqual(next(iter(journal_of(pending_state)["pending"].values()))["parts"][0]["status"],"uncertain")
+        self.assertEqual(len(propose(journal_of(pending_state),{"event_hash":"new"},"<b>new report</b>")["pending"]),1)
+
+    def test_route_and_receipt_validation(self):
+        from bok_mpc_delivery_guard import classify
+        self.assertEqual(classify(200,{"ok":True,"result":{"chat":{"id":123},"message_id":7}},123)[0],"confirmed")
+        self.assertEqual(classify(200,{"ok":True,"result":{"chat":{"id":124},"message_id":7}},123)[0],"uncertain")
+        self.assertEqual(classify(200,{"ok":True,"result":{"chat":{"id":123}}},123)[0],"uncertain")
+        self.assertEqual(classify(429,{"ok":False,"error_code":429},123)[0],"queued")
+        self.assertEqual(classify(503,{},123)[0],"uncertain")
+        self.assertEqual(classify(403,{"ok":False,"error_code":403},123)[0],"blocked")
+
+    def test_split_keeps_markup(self):
+        from bok_mpc_delivery_guard import split_report
+        report=("<b>line</b>\n"*500)
+        parts=split_report(report)
+        self.assertGreater(len(parts),1)
+        self.assertEqual(sum(p.count("<b>") for p in parts),500)
+        with self.assertRaises(ValueError): split_report("<b>unfinished")
+
+class SourceRecoveryRegression(unittest.TestCase):
+    def test_signed_sale_prices_and_partial(self):
+        from bok_rate_signal_upgrade import housing_text, rp
+        import datetime as dt
+        row=housing_text("[매매가격] 서울(-0.01%→-0.05%) 경기(0.15%→0.10%) 강북 14개구(-0.03%) 강남 11개구(-0.07%) [전세가격] 서울(0.50%)",dt.date(2026,12,7),"https://www.reb.or.kr")
+        self.assertEqual(row["seoul_wow"],-0.05)
+        self.assertEqual(row["previous"]["seoul_wow"],-0.01)
+        self.assertFalse(row["partial"])
+        self.assertEqual(rp(row),-1)
+        partial=housing_text("[매매가격] 서울(-0.05%) [전세가격] 경기(0.20%)",dt.date(2026,12,7),"https://www.reb.or.kr")
+        self.assertTrue(partial["partial"])
+        self.assertEqual(rp(partial),0)
+
+    def test_year_validation(self):
+        from bok_rate_signal_upgrade import parse_mpc_year
+        import datetime as dt
+        page="<h3>2027년</h3><table><tr><th>회의일자</th></tr><tr><td>1월 14일</td></tr></table>"
+        self.assertEqual(parse_mpc_year(page,2027),[dt.date(2027,1,14)])
+        with self.assertRaises(RuntimeError): parse_mpc_year(page,2026)
+
+    def test_stale_month_is_not_new(self):
+        from bok_rate_signal_upgrade import safe
+        self.assertTrue(safe({"period":"2026-10","total_trn":6.4},{"period":"2026-11","total_trn":5.8})["stale"])
+
+    def test_visual_previous_current(self):
+        from bok_rate_signal_upgrade_v3 import build_message
+        state={"grade_emoji":"🟡","grade_label":"추가인상 가능성 유지","risk_score":3,"current_policy_rate":3.25,"next_mpc_date":"2027-01-14","components":{"inflation":{"period":"2026-11","prev_core_yoy":2.8,"core_yoy":2.9,"prev_headline_yoy":2.8,"headline_yoy":2.7},"household":{"period":"2026-11","prev_total_trn":6.4,"total_trn":5.8,"mortgage_prev_trn":3.9,"mortgage_trn":4.1}}}
+        msg=build_message(state,[],[])
+        self.assertIn("2.8% → <b>2.9%</b>",msg)
+        self.assertIn("+6.4조원 → <b>+5.8조원</b>",msg)
+        self.assertIn("2027-01-14",msg)
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,7 @@ on:
       - "scripts/bok_rate_signal_upgrade.py"
       - "scripts/bok_rate_signal_upgrade_v2.py"
       - "scripts/bok_rate_signal_upgrade_v3.py"
+      - "scripts/bok_mpc_delivery_guard.py"
       - "tests/test_bok_policy_semantics.py"
   schedule:
     - cron: "7 * * * *"
@@ -23,7 +24,8 @@ permissions:
 
 concurrency:
   group: bok-mpc-telegram-watch
-  cancel-in-progress: true
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   watch:
@@ -37,86 +39,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: 의존성 설치
-        run: python -m pip install --disable-pip-version-check --quiet requests beautifulsoup4
+        run: python -m pip install --disable-pip-version-check --quiet requests beautifulsoup4 pypdf
 
-      - name: 정확한 텔레그램 봇 경로 검증
+      - name: 회귀 테스트
         run: |
-          python - <<'PY'
-          import json, os, urllib.request
-          token=(os.getenv('TELEGRAM_BOT_TOKEN') or '').strip(); chat=(os.getenv('TELEGRAM_CHAT_ID') or '').strip(); expected=(os.getenv('EXPECTED_TELEGRAM_BOT_USERNAME') or '').strip().lstrip('@')
-          if not token or not chat: raise RuntimeError('Telegram secrets are missing')
-          with urllib.request.urlopen(f'https://api.telegram.org/bot{token}/getMe', timeout=25) as r: identity=json.loads(r.read().decode('utf-8'))
-          actual=str((identity.get('result') or {}).get('username') or '')
-          if not identity.get('ok') or actual.lower()!=expected.lower(): raise RuntimeError(f'Wrong Telegram bot: expected @{expected}, got @{actual or "unknown"}')
-          print(f'telegram_route_valid=true bot=@{actual}')
-          PY
-
-      - name: 금통위·추가인상 위험 감시 실행
-        run: |
-          rm -f out/bok_mpc_alert.html out/bok_mpc_errors.log
-          python -m py_compile scripts/bok_mpc_watch_v2.py scripts/bok_mpc_watch_resilient.py scripts/bok_mpc_watch_correct.py scripts/bok_mpc_watch_final.py scripts/bok_rate_signal_upgrade.py scripts/bok_rate_signal_upgrade_v2.py scripts/bok_rate_signal_upgrade_v3.py
+          python -m py_compile scripts/bok_mpc_watch_final.py scripts/bok_rate_signal_upgrade.py scripts/bok_rate_signal_upgrade_v3.py scripts/bok_mpc_delivery_guard.py
           PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_bok_policy_semantics.py' -v
-          if ! python scripts/bok_mpc_watch_final.py; then
-            echo "금통위 공식자료 조회·파싱 실패: 알림 전송 및 기준선 갱신 차단" >&2
-            if [ -s out/bok_mpc_errors.log ]; then cat out/bok_mpc_errors.log >&2; fi
-            exit 1
+
+      - name: 공식자료 조회·안전 전송
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python scripts/bok_mpc_delivery_guard.py --dry-run
+          else
+            python scripts/bok_mpc_delivery_guard.py
           fi
-          python scripts/bok_rate_signal_upgrade_v3.py
-          cat out/bok_mpc_status.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 검증 요약
+        if: always()
+        run: |
+          if [ -s out/bok_mpc_status.md ]; then cat out/bok_mpc_status.md >> "$GITHUB_STEP_SUMMARY"; fi
           if [ -s out/bok_mpc_errors.log ]; then
-            echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "## 부분 조회 오류" >> "$GITHUB_STEP_SUMMARY"
             cat out/bok_mpc_errors.log >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: 새 금통위·정책조건 변화만 텔레그램 전송
-        if: hashFiles('out/bok_mpc_alert.html') != ''
-        run: |
-          python - <<'PY'
-          import json, os, pathlib, urllib.parse, urllib.request
-          token=os.environ['TELEGRAM_BOT_TOKEN'].strip(); chat=os.environ['TELEGRAM_CHAT_ID'].strip(); expected=os.environ['EXPECTED_TELEGRAM_BOT_USERNAME'].strip().lstrip('@')
-          with urllib.request.urlopen(f'https://api.telegram.org/bot{token}/getMe', timeout=25) as r: identity=json.loads(r.read().decode('utf-8'))
-          actual=str((identity.get('result') or {}).get('username') or '')
-          if not identity.get('ok') or actual.lower()!=expected.lower(): raise RuntimeError(f'Wrong Telegram bot: expected @{expected}, got @{actual or "unknown"}')
-          text=pathlib.Path('out/bok_mpc_alert.html').read_text(encoding='utf-8').strip(); chunks=[]
-          while len(text)>3800:
-              cut=text.rfind('\n\n',0,3800)
-              if cut<1000: cut=3800
-              chunks.append(text[:cut].strip()); text=text[cut:].strip()
-          if text: chunks.append(text)
-          ids=[]
-          for chunk in chunks:
-              body=urllib.parse.urlencode({'chat_id':chat,'text':chunk,'parse_mode':'HTML','disable_web_page_preview':'true'}).encode('utf-8')
-              req=urllib.request.Request(f'https://api.telegram.org/bot{token}/sendMessage',data=body,method='POST')
-              with urllib.request.urlopen(req,timeout=30) as r: result=json.loads(r.read().decode('utf-8'))
-              if not result.get('ok'): raise RuntimeError(f'Telegram rejected message: {result}')
-              ids.append(result['result'].get('message_id'))
-          print(f'telegram_delivery_confirmed=true bot=@{actual} messages={len(ids)} ids={ids}')
-          PY
-
-      - name: 기준선 저장
-        if: success() && hashFiles('out/bok_mpc_pending_state.json') != ''
-        run: cp out/bok_mpc_pending_state.json data/bok_mpc_watch_state.json
-
-      - name: 기준선 커밋
-        if: success() && hashFiles('data/bok_mpc_watch_state.json') != ''
-        run: |
-          git config user.name "bok-mpc-watch[bot]"
-          git config user.email "bok-mpc-watch[bot]@users.noreply.github.com"
-          git add data/bok_mpc_watch_state.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update BOK MPC watch state"
-            for attempt in 1 2 3; do
-              if git pull --rebase origin main && git push; then exit 0; fi
-              git rebase --abort 2>/dev/null || true
-              sleep $((attempt * 3))
-            done
-            exit 1
           fi
 
       - name: 검증 결과 보관

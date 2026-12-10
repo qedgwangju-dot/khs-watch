@@ -185,9 +185,12 @@ def representative_priority(flags: dict[str, bool], source_rank: int) -> tuple[i
     return (sum(bool(flags.get(k)) for k in MATERIAL_POLICY_FLAGS), -source_rank)
 
 
-def rhetoric(now: dt.datetime) -> list[dict]:
+def rhetoric(now: dt.datetime, health=None) -> list[dict]:
+    health = health if health is not None else {}
     queries = (
         '신현송 한국은행 총재 K자형 양극화 AI 중동 물가',
+        '신현송 한국은행 총재 물가 2% 수렴 확신 긴축 유지',
+        '신현송 파이낸셜타임스 글로벌 보드룸 긴축 통화정책',
         '신현송 한국은행 총재 금융취약성지수 46 레버리지',
         '신현송 AI 투자 호황 중동 전쟁 인플레이션 통화정책',
         '한국은행 총재 금융통화위원회 추가 인상 근원물가 가계부채',
@@ -204,6 +207,7 @@ def rhetoric(now: dt.datetime) -> list[dict]:
         '신현송 IMF 투자수익률 장기금리 자금조달 경쟁 총요소생산성',
     )
     rows = []
+    health.update({"successful_queries":0,"failed_queries":0})
     cutoff = now - dt.timedelta(days=5)
 
     # 뉴스 검색은 서로 독립이므로 병렬 조회한다. 한 검색원의 지연이 전체 실행을
@@ -213,7 +217,9 @@ def rhetoric(now: dt.datetime) -> list[dict]:
         for fut in as_completed(future_map):
             try:
                 rows += fut.result()
+                health["successful_queries"] += 1
             except Exception as exc:
+                health["failed_queries"] += 1
                 base.err(f"한은 발언 뉴스 조회 일부 실패: {type(exc).__name__}: {exc}")
 
     # 같은 인사·같은 날짜의 복제기사는 하나로 합치고, 뒤에 새 정책 의미가 추가될 때만 해시가 바뀐다.
@@ -322,12 +328,18 @@ def build_message(state: dict, reasons: list[str], new_events: list[dict], new_p
         f"🏦 <b>한국은행 추가인상 조건 업데이트 — {state['grade_emoji']} {state['grade_label']}</b>",
         "",
         f"• 현재 판정: <b>{state['grade_emoji']} {state['grade_label']}</b> / 위험점수 <b>{state['risk_score']}</b>",
-        "• <b>추가 25bp 인상 경로는 살아있지만 다음 회의 즉시 인상은 아직 미확정</b>",
+        "• <b>" + ({"🔴":"다음 회의 인상 경보 조건 충족(결정 미확정)","🟠":"추가 인상 압력 높음(결정 미확정)","🟡":"추가 25bp 인상 경로 유지(다음 회의 즉시 인상 미확정)","🟢":"동결 조건 우세(결정 미확정)"}.get(state["grade_emoji"],"최신 공식자료 부족: 판정 보류")) + "</b>",
         "• 위험점수는 통계적 확률이 아니라 정책 조건 판정값",
     ]
+    if isinstance(state.get("current_policy_rate"),(int,float)):
+        lines.append(f"• 기준금리 <b>{state['current_policy_rate']:.2f}%</b>")
     if state.get("next_mpc_date"):
         d = dt.date.fromisoformat(state["next_mpc_date"])
-        lines.append(f"• 다음 금통위: <b>{d.month}월 {d.day}일</b>")
+        lines.append(f"• 다음 금리 결정회의: <b>{d:%Y-%m-%d}</b>"+(" (공식 연간 예정표·변경 미검증)" if not state.get("next_mpc_verified") else ""))
+    else:
+        lines.append("• 다음 금리 결정회의: 공식 일정 미확인")
+    if state.get("score_parts"):
+        lines.append("• 점수 구성: "+" / ".join(f"{k} {v:+d}" for k,v in state["score_parts"].items()))
 
     if reasons:
         lines += ["", "<b>이번에 달라진 점</b>"] + ["• " + html.escape(x) for x in reasons[:6]]
@@ -340,27 +352,47 @@ def build_message(state: dict, reasons: list[str], new_events: list[dict], new_p
                 f'{html.escape(paper["title"])}</a>'
             )
         lines.append("• 신규 추정치·방법론은 공식 연구 본문 확인 전에는 확정 수치로 표시하지 않습니다.")
-    lines += ["", "<b>① 현재 숫자</b>"]
+    lines += ["", "<b>① 핵심 지표 | 직전 → 현재</b>", "🔴 인상압력 강화  🟢 완화  ⚪ 미확인"]
+    def compare(label,prior,value,unit,places=1):
+        if not isinstance(value,(int,float)):
+            return f"⚪ {label}: 미확인"
+        signed=unit=="조원" or "아파트" in label
+        current=f"{value:+.{places}f}" if signed else f"{value:.{places}f}"
+        if not isinstance(prior,(int,float)):
+            return f"• {label}: <b>{current}{unit}</b> / 직전 미확인"
+        before=f"{prior:+.{places}f}" if signed else f"{prior:.{places}f}"
+        diff=round(value-prior,places)
+        arrow="↑" if diff>0 else "↓" if diff<0 else "→"
+        icon="🔴" if diff>0 else "🟢" if diff<0 else "▫️"
+        delta_unit="조원" if unit=="조원" else "%p"
+        return f"{icon} {label}: {before}{unit} → <b>{current}{unit}</b> {arrow} ({diff:+.{places}f}{delta_unit})"
     if inf and not inf.get("stale"):
-        prev = inf.get("prev_core_yoy")
-        tail = f" / 직전 {prev:.1f}%" if isinstance(prev, (int, float)) else ""
-        lines.append(f"• {inf.get('period')} 소비자물가 <b>{inf['headline_yoy']:.1f}%</b> / 식료품·에너지 제외 근원 <b>{inf['core_yoy']:.1f}%{tail}</b>")
-    else:
-        lines.append("• 소비자물가: 최신 공식 수치 검증 실패 / 이전값 점수 제외")
+        lines.append(f"• {inf.get('period')} 물가(전년 동월 대비)")
+        lines.append(compare("전체 물가",inf.get("prev_headline_yoy"),inf.get("headline_yoy"),"%"))
+        lines.append(compare("근원물가(식료품·에너지 제외)",inf.get("prev_core_yoy"),inf.get("core_yoy"),"%"))
+    else: lines.append("⚪ 물가: 최신 공식자료 조회 실패 / 점수 제외")
     if hh and not hh.get("stale"):
-        trend = "증가폭 확대" if hh.get("mortgage_reaccelerating") else "증가폭 둔화" if hh["mortgage_trn"] < hh["mortgage_prev_trn"] else "증가폭 유지"
-        lines.append(f"• {hh.get('period')} 전 금융권 가계대출 <b>{hh['total_trn']:+.1f}조원</b>")
-        lines.append(f"• 주택담보대출 <b>{hh['mortgage_trn']:+.1f}조원</b> / 직전 <b>{hh['mortgage_prev_trn']:+.1f}조원</b> — <b>{trend}</b>")
-    else:
-        lines.append("• 가계대출: 최신 공식 수치 검증 실패 / 이전값 점수 제외")
+        lines.append(f"• {hh.get('period')} 전 금융권 월간 순증감")
+        lines.append(compare("가계대출",hh.get("prev_total_trn"),hh.get("total_trn"),"조원"))
+        lines.append(compare("주택담보대출",hh.get("mortgage_prev_trn"),hh.get("mortgage_trn"),"조원"))
+        if isinstance(hh.get("total_trn"),(int,float)) and isinstance(hh.get("mortgage_trn"),(int,float)):
+            lines.append(f"• 기타대출: <b>{hh['total_trn']-hh['mortgage_trn']:+.1f}조원</b> (총액−주담대, 반올림 차이 가능)")
+    else: lines.append("⚪ 가계대출: 최신 공식자료 조회 실패 / 점수 제외")
     if oi and not oi.get("stale"):
-        lines.append(f"• 브렌트 선물({html.escape(oi.get('price_type') or '시장자료')}) <b>${oi['brent_usd']:.2f}</b> / 최근 확정 5거래일 <b>{oi['change_5d_pct']:+.1f}%</b>")
-    else:
-        lines.append("• 브렌트 선물: 확정 일봉 확인 실패 / 이전값 점수 제외")
-    if hs:
-        lines.append("• 주택가격 확산: <b>" + ("확산 조건 충족" if hs.get("broad_diffusion") else "광범위 확산 조건 미충족") + "</b>")
-    else:
-        lines.append("• 주택가격 확산: <b>공식 자동추출 미확인 → 점수에 강제 반영하지 않음</b>")
+        ch=oi.get("change_5d_pct",0)
+        icon="🔴" if ch>=5 else "🟢" if ch<=-5 else "▫️"
+        lines.append(f"{icon} 브렌트유({oi.get('date')}, 확정 일봉): <b>{oi['brent_usd']:.2f}달러/배럴</b> / 5거래일 {ch:+.1f}%")
+    else: lines.append("⚪ 브렌트 선물: 확정 일봉 조회 실패 / 점수 제외")
+    if hs and not hs.get("stale"):
+        lines.append(f"• {hs.get('period')} 주간 아파트 매매가격(전주 대비)")
+        lines.append(compare("서울 아파트",(hs.get("previous") or {}).get("seoul_wow"),hs.get("seoul_wow"),"%",2))
+        if isinstance(hs.get("gyeonggi_wow"),(int,float)):
+            lines.append(compare("경기 아파트",(hs.get("previous") or {}).get("gyeonggi_wow"),hs["gyeonggi_wow"],"%",2))
+        if hs.get("partial"):
+            lines.append("⚪ 주택 확산: 일부 지역 수치 미확인 / 점수 제외")
+        else:
+            lines.append("• 주택 확산: "+("조건 충족" if hs.get("broad_diffusion") else "조건 미충족"))
+    else: lines.append("⚪ 주택가격: 공식 자동추출 미확인 / 점수 제외")
 
     lines += ["", "<b>② 한은 발언 변화</b>"]
     if new_events:
@@ -391,7 +423,7 @@ def build_message(state: dict, reasons: list[str], new_events: list[dict], new_p
             lines.append(f"• <b>{html.escape(e['speaker'])}</b>: {html.escape(' / '.join(tags) or '정책 의미 변화')}")
             lines.append("  └ " + html.escape(e["title"][:180]))
     else:
-        lines.append("• 새 정책 의미 변화 없음")
+        lines.append("• 발언 원천 일부/전체 조회 실패: 새 변화 없음으로 확정하지 않음" if (state.get("source_health") or {}).get("rhetoric")!="ok" else "• 새 정책 의미 변화 없음(조회 범위 내)")
 
     lines += ["", "<b>③ 최종 판정</b>"]
     drivers = []
@@ -461,17 +493,29 @@ def main() -> int:
                 got[name] = None
                 base.err(f"추가인상 위험감시 {name} 조회 실패: {type(exc).__name__}: {exc}")
     current = {name: base.safe(got.get(name), oc.get(name)) for name in component_fns}
+    hh=current.get("household")
+    prev_hh=oc.get("household") or {}
+    if hh and not hh.get("stale") and hh.get("prev_total_trn") is None:
+        try:
+            prev_month=(dt.date.fromisoformat(hh["period"]+"-01")-dt.timedelta(days=1)).strftime("%Y-%m")
+            if prev_hh.get("period")==prev_month:
+                hh["prev_total_trn"]=prev_hh["total_trn"]
+            elif prev_hh.get("period")==hh["period"]:
+                hh["prev_total_trn"]=prev_hh.get("prev_total_trn")
+        except (KeyError,ValueError): pass
     # 수집에 실패한 과거값은 상태에는 남기더라도 '현재 점수'에서 제거한다.
     valid = {
-        name: (record if record and not record.get("stale") else None)
+        name: (record if record and not record.get("stale") and not record.get("partial") else None)
         for name, record in current.items()
     }
     if not valid.get("inflation") or not valid.get("household"):
         base.err("물가 또는 가계대출의 최신 공식자료가 없어 인상 위험등급 판정 보류")
 
-    try: events = rhetoric(now)
+    rhetoric_health = {}
+    try: events = rhetoric(now, rhetoric_health)
     except Exception as exc:
         events = []
+        rhetoric_health["failed_queries"] = -1
         base.err(f"추가인상 위험감시 rhetoric 조회 실패: {type(exc).__name__}: {exc}")
 
     # 연말 재추정 연구논문은 뉴스 기사와 별개로 공식 게시물 식별자를 직접 확인한다.
@@ -545,7 +589,7 @@ def main() -> int:
         if meeting_completed:
             next_meeting = base.next_mpc(now + dt.timedelta(days=1))
     except Exception as exc:
-        next_meeting = {"date": old.get("next_mpc_date"), "source": old.get("next_mpc_source")}
+        next_meeting = {"date": old.get("next_mpc_date") if str(old.get("next_mpc_date") or "") >= now.date().isoformat() else None, "source": old.get("next_mpc_source"), "verified":False}
         base.err(f"다음 금통위 일정 조회 실패: {type(exc).__name__}: {exc}")
 
     risk_score = base.ip(valid.get("inflation")) + base.hp(valid.get("household")) + base.rp(valid.get("housing")) + base.op(valid.get("oil")) + rhetoric_score
@@ -561,6 +605,11 @@ def main() -> int:
         "grade_label": grade_label,
         "next_mpc_date": next_meeting.get("date"),
         "next_mpc_source": next_meeting.get("source"),
+        "next_mpc_verified": next_meeting.get("verified",False),
+        "next_mpc_source_type": next_meeting.get("source_type"),
+        "current_policy_rate": (root.get("statement") or {}).get("rate_to"),
+        "source_health": {**{name: ("failed" if not record or record.get("stale") else "partial" if record.get("partial") else "ok") for name,record in current.items()}, "rhetoric": "partial" if rhetoric_health.get("failed_queries") else "ok" if rhetoric_health.get("successful_queries") else "failed", "research": "ok" if paper_checked else "failed", "schedule": "ok" if next_meeting.get("verified") else "planned" if next_meeting.get("date") else "failed"},
+        "score_parts": {"물가":base.ip(valid.get("inflation")),"가계대출":base.hp(valid.get("household")),"주택가격":base.rp(valid.get("housing")),"유가":base.op(valid.get("oil")),"공식 정책":rhetoric_score},
         "components": current,
         "rhetoric_score": rhetoric_score,
         "rhetoric_score_source": "한국은행 공식 통화정책방향(뉴스 검색점수 제외)",
@@ -597,7 +646,7 @@ def main() -> int:
                 f"{grade_emoji} {risk_score}"
             )
 
-        if current.get("inflation") and not same(
+        if valid.get("inflation") and not same(
             oc.get("inflation"), current["inflation"], ["period", "headline_yoy", "core_yoy"]
         ):
             qualifier = "수치 정정" if oc.get("inflation") and oc["inflation"].get("period") == current["inflation"].get("period") else "신규 발표"
@@ -605,7 +654,7 @@ def main() -> int:
             state_reasons.append(reason)
             alert_reasons.append(reason)
 
-        if current.get("household") and not same(
+        if valid.get("household") and not same(
             oc.get("household"), current["household"], ["period", "total_trn", "mortgage_trn", "mortgage_prev_trn"]
         ):
             reason = (
@@ -615,7 +664,7 @@ def main() -> int:
             state_reasons.append(reason)
             alert_reasons.append(reason)
 
-        if current.get("housing") and not same(
+        if valid.get("housing") and not same(
             oc.get("housing"), current["housing"],
             ["period", "seoul_wow", "gangbuk_wow", "gangnam_wow", "gyeonggi_wow", "broad_diffusion"]
         ):
@@ -623,7 +672,7 @@ def main() -> int:
             state_reasons.append(reason)
             alert_reasons.append(reason)
 
-        if current.get("oil") and oc.get("oil"):
+        if valid.get("oil") and oc.get("oil") and not oc["oil"].get("stale"):
             old_oil = oc.get("oil")
             new_oil = current.get("oil")
             # 원시 가격/날짜 변화는 상태 기록용일 뿐 텔레그램 사유가 아니다.
@@ -643,7 +692,7 @@ def main() -> int:
             state_reasons.append(reason)
             # 결정을 이미 발송한 뒤 예정표가 다음 회의로 넘어가는 정상적 이동은
             # 신규 매파/비둘기 사건이 아니므로 별도 텔레그램을 보내지 않는다.
-            if not meeting_completed:
+            if not meeting_completed and old.get("next_mpc_date"):
                 alert_reasons.append(reason)
 
         if new_events:
@@ -688,6 +737,9 @@ def main() -> int:
         boot or migration or topic_bootstrap or bool(state_reasons or new_events)
         or seen_by_day != (old.get("seen_policy_flags_by_day") or {})
         or paper_state != paper_previous
+        or candidate.get("source_health") != old.get("source_health")
+        or candidate.get("next_mpc_verified") != old.get("next_mpc_verified")
+        or any((oc.get(key) or {}).get("partial") != (current.get(key) or {}).get("partial") for key in component_fns)
         or any((oc.get(key) or {}).get("stale") != (current.get(key) or {}).get("stale") for key in component_fns)
     )
     root["rate_signal_upgrade"] = candidate if state_change else old
@@ -706,6 +758,7 @@ def main() -> int:
             f"- 텔레그램 알림 발생: {'예' if notify else '아니오'}\n"
             f"- 한국은행 잠재성장률 공식 연구자료 목록: {'확인' if paper_checked else '조회 실패'} / 신규 {len(new_papers)}건\n"
             f"- 점수만 변한 경우 알림 억제: 예\n"
+            f"- 원천 확인 상태: {candidate.get('source_health')}\n"
         )
     return 0
 

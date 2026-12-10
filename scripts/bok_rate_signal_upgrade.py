@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import pathlib
 import re
@@ -29,7 +30,7 @@ FSC_LIST = "https://www.fsc.go.kr/no010101?srchText=가계대출"
 FSC_FALLBACK = "https://www.fsc.go.kr/no010101/87939"
 CPI_HOME = "https://mods.go.kr/cpi/"
 CPI_FALLBACK = "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156777515"
-REB_LIST = "https://www.reb.or.kr/reb/na/ntt/selectNttList.do?mi=9565&bbsId=1154"
+REB_LIST = "https://www.reb.or.kr/reb/na/ntt/selectNttList.do?mi=9561&bbsId=1154"
 BOK_SCHEDULE = "https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200755&mtgSe=A"
 GOOGLE_NEWS = "https://news.google.com/rss/search"
 SPEAKERS = ["신현송", "박종우", "황건일", "장용성", "신성환", "유상대", "김종화"]
@@ -71,7 +72,7 @@ def list_link(url, key, domain):
     for a in soup.find_all("a", href=True):
         if key in norm(a.get_text(" ", strip=True)):
             u = urllib.parse.urljoin(p.url, a["href"])
-            if domain in urllib.parse.urlparse(u).netloc: return u
+            if urllib.parse.urlparse(u).hostname in {domain, "www."+domain}: return u
     return None
 
 
@@ -111,8 +112,9 @@ def parse_household_text(t, source):
     mort, prev = signed(mm.group(1)), signed(mm.group(2))
     if mort is None or prev is None or mort < 0 or prev < 0:
         raise RuntimeError("주택담보대출 증가 수치 부호 오류")
+    prev_total = re.search(r"전월\s*\(\s*([+△▲−-]?\s*[0-9]+(?:\.[0-9]+)?)\s*조원", t[mt.end():mm.start()])
     return {
-        "period": month, "total_trn": total, "mortgage_trn": mort,
+        "period": month, "total_trn": total, "prev_total_trn": signed(prev_total.group(1)) if prev_total else None, "mortgage_trn": mort,
         "mortgage_prev_trn": prev, "mortgage_reaccelerating": mort > prev,
         "source": source, "source_tier": "공식",
     }
@@ -204,30 +206,127 @@ def inflation():
     if cur["period"] < cutoff:
         raise RuntimeError(f"물가 최신월 미달: {cur['period']} < {cutoff} (옛 자료 사용 차단)")
     cur["prev_headline_yoy"] = prev.get("headline_yoy") if prev else None; cur["prev_core_yoy"] = prev.get("core_yoy") if prev else None
-    cur["headline_reaccelerating"] = bool(prev and cur["headline_yoy"] >= prev["headline_yoy"] + 0.1)
-    cur["core_reaccelerating"] = bool(prev and cur["core_yoy"] >= prev["core_yoy"] + 0.1)
+    prior_month = (dt.date.fromisoformat(cur["period"]+"-01") - dt.timedelta(days=1)).strftime("%Y-%m")
+    if prev and prev["period"] != prior_month:
+        prev = None
+        cur["prev_headline_yoy"] = cur["prev_core_yoy"] = None
+    cur["headline_reaccelerating"] = bool(prev and round(cur["headline_yoy"] - prev["headline_yoy"], 4) >= 0.1)
+    cur["core_reaccelerating"] = bool(prev and round(cur["core_yoy"] - prev["core_yoy"], 4) >= 0.1)
     return cur
 
 
 def rate_after(text, label):
     m = re.search(rf"{label}\s*[:：]?\s*([+-]?[0-9]+(?:\.[0-9]+)?)%", text); return float(m.group(1)) if m else None
 
+def official_reb_url(url):
+    p=urllib.parse.urlparse(url)
+    return p.scheme=="https" and p.hostname in {"www.reb.or.kr","reb.or.kr"}
+
+def reb_week(text):
+    m=re.search(r"(20\d{2})(\d{2})(\d{2})\s*기준",text)
+    if not m: return None
+    return dt.date(*map(int,m.groups()))
+
+def reb_documents(page, url):
+    soup=BeautifulSoup(page,"html.parser")
+    docs={}
+    for anchor in soup.find_all("a"):
+        title=norm(anchor.get_text(" ",strip=True))
+        if not re.search(r"주간\s*아파트\s*가격\s*동향",title): continue
+        day=reb_week(title)
+        if not day: continue
+        href=str(anchor.get("href") or "")
+        target=urllib.parse.urljoin(url,href)
+        if urllib.parse.urlparse(href).scheme in ("http","https") and not official_reb_url(target):
+            continue
+        if not official_reb_url(target) or "selectNttInfo.do" not in target:
+            attr=" ".join([href,str(anchor.get("onclick") or ""),str(anchor.get("data-ntt-sn") or ""),str(anchor.get("data-nttsn") or "")])
+            m=re.search(r"(?:nttSn[=:'\"\s]+|(?:fnDetail|fnView|goView|selectNttInfo|fnNttDetail|fn_selectNttInfo)\s*\(\s*['\"]?)(\d{5,})",attr,re.I)
+            if not m:
+                ident=str(anchor.get("data-ntt-sn") or anchor.get("data-nttsn") or "")
+                if not ident.isdigit(): continue
+            else: ident=m.group(1)
+            target="https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?mi=9565&nttSn="+ident
+        docs[day]=target
+    if not docs: raise RuntimeError("부동산원 공식 주간 게시물 식별 실패")
+    return sorted(docs.items(),reverse=True)
+
+def reb_pdf_links(page,url):
+    soup=BeautifulSoup(page,"html.parser")
+    found=[]
+    for anchor in soup.find_all("a"):
+        text=norm(anchor.get_text(" ",strip=True)+" "+str(anchor.get("title") or ""))
+        href=str(anchor.get("href") or "")
+        onclick=str(anchor.get("onclick") or "")
+        if not (re.search(r"pdf|주간아파트가격동향",text,re.I) or ".pdf" in href.lower()):
+            continue
+        for raw in [href,*re.findall(r"['\"]([^'\"]*(?:fileDown|download|\.pdf)[^'\"]*)['\"]",onclick,re.I)]:
+            target=urllib.parse.urljoin(url,raw)
+            if official_reb_url(target) and re.search(r"download|filedown|\.pdf",target,re.I) and target not in found:
+                found.append(target)
+    return found
+
+def housing_text(text, day, source):
+    t=norm(text).replace("△","-").replace("▲","-").replace("−","-")
+    # Restrict to sale-price section. Do not interpret rent-price rows as sale prices.
+    start=re.search(r"\[\s*매매가격\s*\]|매매가격\s*동향",t)
+    if not start: raise RuntimeError("공식 매매가격 구간 미확인")
+    t=t[start.start():]
+    end=re.search(r"\[\s*전세가격\s*\]|전세가격\s*동향",t[12:])
+    if end: t=t[:12+end.start()]
+    val=r"([+-]?\s*\d+(?:\.\d+)?)\s*%"
+    def row(label):
+        m=re.search(r"(?<![가-힣])"+label+r"\s*(?:[:：]|\()?\s*"+val+r"(?:\s*(?:→|->|⇒)\s*"+val+r")?",t)
+        if not m: return None,None
+        p=float(m.group(1).replace(" ",""))
+        if m.group(2) is not None: return float(m.group(2).replace(" ","")),p
+        return p,None
+    vals={}; previous={}
+    for key,label in (("seoul_wow",r"서울"),("gangbuk_wow",r"강북\s*14개구"),("gangnam_wow",r"강남\s*11개구"),("gyeonggi_wow",r"경기"),("capital_wow",r"수도권")):
+        vals[key],previous[key]=row(label)
+    if vals["seoul_wow"] is None:
+        raise RuntimeError("공식 주간 서울 매매가격 추출 실패")
+    axes=("gangbuk_wow","gangnam_wow","gyeonggi_wow")
+    partial=any(vals[k] is None for k in axes)
+    pos=sum(vals[k] is not None and vals[k]>0 for k in axes)
+    return {"period":day.isoformat(),**vals,"previous":previous,"positive_axes":pos,
+            "partial":partial,"broad_diffusion":None if partial else bool(vals["seoul_wow"]>0 and pos>=2),
+            "source":source,"source_tier":"공식"}
+
 def housing():
-    p = get(REB_LIST); soup = BeautifulSoup(p.text, "html.parser"); link = None; title = ""
-    for a in soup.find_all("a", href=True):
-        x = norm(a.get_text(" ", strip=True))
-        if re.search(r"주간\s*아파트\s*가격\s*동향", x): title, link = x, urllib.parse.urljoin(p.url, a["href"]); break
-    if not link: raise RuntimeError("한국부동산원 최신 주간자료 링크 조회 실패")
-    d = get(link); t = norm(BeautifulSoup(d.text, "html.parser").get_text(" ", strip=True)); m = re.search(r"(20\d{2})년\s*(\d{1,2})월\s*(\d+)주", title + " " + t)
-    vals = {"seoul_wow": rate_after(t, "서울"), "gangbuk_wow": rate_after(t, r"강북\s*14개구"),
-            "gangnam_wow": rate_after(t, r"강남\s*11개구"), "gyeonggi_wow": rate_after(t, "경기"), "capital_wow": rate_after(t, "수도권")}
-    if vals["seoul_wow"] is None or all(
-        vals[k] is None for k in ("gangbuk_wow", "gangnam_wow", "gyeonggi_wow")
-    ):
-        raise RuntimeError("한국부동산원 보도자료 본문에서 최신 주간 매매가격 상세값 확인 불가: 확산 점수 보류")
-    pos = sum(1 for k in ("gangbuk_wow", "gangnam_wow", "gyeonggi_wow") if vals[k] is not None and vals[k] > 0)
-    return {"period": f"{m.group(1)}-{int(m.group(2)):02d}-{m.group(3)}주" if m else None, **vals, "positive_axes": pos,
-            "broad_diffusion": bool((vals["seoul_wow"] or 0) > 0 and pos >= 2), "source": d.url, "source_tier": "공식"}
+    now=dt.datetime.now(KST)
+    page=get(REB_LIST)
+    day,link=reb_documents(page.text,page.url)[0]
+    age=(now.date()-day).days
+    if age<0 or age>10:
+        raise RuntimeError("부동산원 주간 조사 기준일 최신성 미달")
+    d=get(link)
+    if not official_reb_url(d.url): raise RuntimeError("부동산원 공식 상세 경로 불일치")
+    soup=BeautifulSoup(d.text,"html.parser")
+    text=norm(soup.get_text(" ",strip=True))
+    if reb_week(text)!=day:
+        raise RuntimeError("목록과 상세의 주간 기준일 불일치")
+    try:
+        row=housing_text(text,day,d.url)
+        if not row["partial"]: return row
+    except RuntimeError:
+        row=None
+    for pdf in reb_pdf_links(d.text,d.url)[:3]:
+        try:
+            from pypdf import PdfReader
+            r=get(pdf,timeout=22)
+            if not official_reb_url(r.url) or not r.content.startswith(b"%PDF") or len(r.content)>20_000_000:
+                continue
+            reader=PdfReader(io.BytesIO(r.content))
+            content="\n".join(p.extract_text() or "" for p in reader.pages[:8])
+            candidate=housing_text(content,day,d.url)
+            if not candidate["partial"]: return candidate
+            if row is None: row=candidate
+        except Exception as exc:
+            err("부동산원 공식 PDF 추출 실패: "+type(exc).__name__)
+    if row:
+        return row
+    raise RuntimeError("부동산원 공식 매매가격 본문/PDF 확인 실패: 확산 점수 제외")
 
 
 def oil():
@@ -296,15 +395,41 @@ def rhetoric(now):
     return sorted(out.values(), key=lambda x: x["published_at_kst"], reverse=True)
 
 
+# Official annual plan announced 2026-10-29. Live annual list is primary.
+BOK_2027_PLAN_SOURCE="https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075"
+BOK_2027_PLAN=("2027-01-14","2027-02-25","2027-04-09","2027-05-27","2027-07-15","2027-08-26","2027-10-15","2027-11-25")
+
+def parse_mpc_year(page, year):
+    soup=BeautifulSoup(page,"html.parser")
+    if not any(norm(h.get_text(" ",strip=True))==f"{year}년" for h in soup.find_all(["h2","h3","h4","h5"])):
+        raise RuntimeError("한국은행 금통위 일정 연도 검증 실패")
+    dates=[]
+    for table in soup.find_all("table"):
+        if "회의일자" not in norm(table.get_text(" ",strip=True)):
+            continue
+        for tr in table.find_all("tr"):
+            cell=tr.find(["th","td"])
+            if not cell: continue
+            m=re.match(r"(\d{1,2})월\s*(\d{1,2})일",norm(cell.get_text(" ",strip=True)))
+            if m: dates.append(dt.date(year,int(m.group(1)),int(m.group(2))))
+    return sorted(set(dates))
+
 def next_mpc(now):
-    p = get(BOK_SCHEDULE); t = norm(BeautifulSoup(p.text, "html.parser").get_text(" ", strip=True)); ds = []
-    for m in re.finditer(r"(\d{2})월\s*(\d{2})일", t):
+    for year in (now.year,now.year+1):
+        url=BOK_SCHEDULE+"&pYear="+str(year)
         try:
-            d = dt.date(now.year, int(m.group(1)), int(m.group(2)))
-            if d >= now.date(): ds.append(d)
-        except Exception: pass
-    if not ds: raise RuntimeError("다음 금통위 일정 파싱 실패")
-    return {"date": min(ds).isoformat(), "source": p.url}
+            p=get(url)
+            dates=[d for d in parse_mpc_year(p.text,year) if d>=now.date()]
+            if dates: return {"date":dates[0].isoformat(),"source":p.url,"verified":True}
+        except Exception as exc:
+            err("금통위 연도별 공식 일정 조회 실패: "+str(year)+" "+type(exc).__name__)
+        if year==2027:
+            planned=[d for d in BOK_2027_PLAN if d>=now.date().isoformat()]
+            if planned:
+                return {"date":planned[0],"source":BOK_2027_PLAN_SOURCE,"verified":False,
+                        "schedule_as_of":"2026-10-29","source_type":"공식 연간 예정표(실시간 변경 미검증)"}
+    raise RuntimeError("다음 금통위 공식 일정 확인 실패")
+
 
 def ip(x):
     if not x: return 0
@@ -312,7 +437,7 @@ def ip(x):
     return p + (1 if x.get("core_reaccelerating") or x.get("headline_reaccelerating") else 0)
 def hp(x): return (1 if x and x.get("mortgage_trn", 0) >= 4 else 0) + (1 if x and x.get("mortgage_reaccelerating") else 0)
 def rp(x):
-    if not x or x.get("seoul_wow") is None:
+    if not x or x.get("stale") or x.get("partial") or x.get("seoul_wow") is None:
         return 0  # 공식 주간 통계 미확인 상태를 '집값 하락'으로 오해하지 않음
     return 2 if x.get("broad_diffusion") else 1 if x["seoul_wow"] > 0 else -1
 def op(x):
@@ -325,6 +450,10 @@ def grade(score, inf, hh, oilx, rhet):
     if score >= 1 or financial or (inf and inf.get("core_yoy", 0) >= 2.5): return "🟡", "추가인상 살아있음"
     return "🟢", "동결 우세"
 def safe(new, old):
+    if new and old:
+        k="date" if "date" in new and "date" in old else "period"
+        if new.get(k) and old.get(k) and str(new[k])<str(old[k]):
+            return {**old,"stale":True}
     if new: return {**new, "stale": False}
     return {**old, "stale": True} if old else None
 def same(a, b, ks): return bool(a and b and all(a.get(k) == b.get(k) for k in ks))

@@ -248,6 +248,7 @@ def main_final() -> int:
     # 이렇게 해야 불필요한 Git 커밋과 후속 실행 잡음도 사라진다.
     if meaningful_changed or parser_revision_only or parser_metadata_changed or not old.get("event_hash"):
         pending = {
+            **old,
             "updated_at_kst": now.isoformat(timespec="seconds"),
             "event_hash": current_event_hash,
             "statement_hash": current_raw_hash,
