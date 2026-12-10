@@ -1,10 +1,10 @@
 {
   "seen": {
-    "ICI|mmf": "b59e2bea5f36e56c670255a8c5c92427a0e0b108e617137c7fae4b9ec3ac4999",
-    "FINRA|margin": "023172414c834c3d51f292db8acbb3313778143e8763992adc96ff53351e53a6",
+    "ICI|mmf": "a928e43b13753c4ef6afa7e7d6caf30e3f117b35b0221cb5af2f3d8f43ee956c",
+    "FINRA|margin": "1a361b68ecebf299ea3c97e361b74f3e4c6e4055b75b83f26c870f625f5e7034",
     "ICI|combined": "7314b16d4c71557a745fa617defeb466578f03d2be364e981fe77d5e38b7fd31",
     "JPMorganChase Institute|household_withdrawals": "6c6c7de140d30ef3253091d748c839718c430cd42b2e1b65880108e2720f7e29",
-    "Federal Reserve Z.1|household_balance_sheet": "7360f0d54948ccab33bac2e7f7154281e984872c447a15f209941748eb0d4c64",
+    "Federal Reserve Z.1|household_balance_sheet": "eee5e8d304f4dd368c17852dd55fc7159680cf3c5b62752214f8eeb45946f361",
     "LSEG Lipper via Reuters|lipper": "322bb6e2516a3f327007042522d224c50a05c059d5697b540dd5b8be9b515502",
     "Goldman Prime 공개보도 교차검증|goldman_prime": "68150cc88049a070fc72f73d87ae8d9bf1bde0db4db25ba3088f92a6dfba5a61",
     "Goldman Prime 위험축소 공개보도|goldman_prime_deleveraging": "c8bc5db6711bf93fb0af941c91e9976ad3f3d281c539458e698eda3c6ea81759"
@@ -13,30 +13,30 @@
     "ICI|mmf": {
       "source": "ICI",
       "kind": "mmf",
-      "period": "December 02, 2026",
-      "published": "December 3, 2026",
+      "period": "December 09, 2026",
+      "published": "December 10, 2026",
       "url": "https://www.ici.org/research/stats/mmf",
       "horizon_source_url": "https://www.ici.org/mm_summary_data_2026.xls",
       "horizon_error": null,
       "metrics": {
-        "assets_trillion": 8.07561,
-        "weekly_change_bn": 96.74,
-        "assets_bn": 8075.61,
+        "assets_trillion": 8.09079,
+        "weekly_change_bn": 15.18,
+        "assets_bn": 8090.79,
         "asset_balance_horizons": {
           "m1": {
             "months_back": 1,
-            "target_date": "2026-11-02",
-            "anchor_date": "2026-10-28",
-            "end_date": "2026-12-02",
-            "change_bn": 174.333,
+            "target_date": "2026-11-09",
+            "anchor_date": "2026-11-04",
+            "end_date": "2026-12-09",
+            "change_bn": 75.051,
             "reason": null
           },
           "m3": {
             "months_back": 3,
-            "target_date": "2026-09-02",
-            "anchor_date": "2026-09-02",
-            "end_date": "2026-12-02",
-            "change_bn": 96.266,
+            "target_date": "2026-09-09",
+            "anchor_date": "2026-09-09",
+            "end_date": "2026-12-09",
+            "change_bn": 117.315,
             "reason": null
           }
         }
@@ -48,39 +48,39 @@
         "prose_level",
         "history_xls_crosschecked"
       ],
-      "fingerprint": "b59e2bea5f36e56c670255a8c5c92427a0e0b108e617137c7fae4b9ec3ac4999"
+      "fingerprint": "a928e43b13753c4ef6afa7e7d6caf30e3f117b35b0221cb5af2f3d8f43ee956c"
     },
     "FINRA|margin": {
       "source": "FINRA",
       "kind": "margin",
-      "period": "Oct-26",
+      "period": "Nov-26",
       "published": null,
       "url": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
       "metrics": {
-        "margin_debt_bn": 1448.36,
-        "cash_free_bn": 210.29,
-        "margin_free_bn": 212.89,
-        "margin_debt_mom_bn": -31.694,
+        "margin_debt_bn": 1360.714,
+        "cash_free_bn": 214.41,
+        "margin_free_bn": 212.7,
+        "margin_debt_mom_bn": -87.646,
         "margin_debt_horizons": {
           "m1": {
             "months_back": 1,
-            "target_month": "2026-09",
-            "anchor_period": "Sep-26",
-            "end_period": "Oct-26",
-            "change_bn": -31.694,
+            "target_month": "2026-10",
+            "anchor_period": "Oct-26",
+            "end_period": "Nov-26",
+            "change_bn": -87.646,
             "reason": null
           },
           "m3": {
             "months_back": 3,
-            "target_month": "2026-07",
-            "anchor_period": "Jul-26",
-            "end_period": "Oct-26",
-            "change_bn": 31.135,
+            "target_month": "2026-08",
+            "anchor_period": "Aug-26",
+            "end_period": "Nov-26",
+            "change_bn": -93.118,
             "reason": null
           }
         }
       },
-      "fingerprint": "023172414c834c3d51f292db8acbb3313778143e8763992adc96ff53351e53a6"
+      "fingerprint": "1a361b68ecebf299ea3c97e361b74f3e4c6e4055b75b83f26c870f625f5e7034"
     },
     "ICI|combined": {
       "source": "ICI",
@@ -144,18 +144,18 @@
     "Federal Reserve Z.1|household_balance_sheet": {
       "source": "Federal Reserve Z.1",
       "kind": "household_balance_sheet",
-      "period": "2026:Q2",
+      "period": "2026:Q3",
       "published": null,
       "url": "https://www.federalreserve.gov/releases/z1/dataviz/z1/balance_sheet/table/",
       "metrics": {
-        "equities_trillion": 74.0271,
-        "financial_assets_trillion": 153.4873,
-        "total_assets_trillion": 217.7511,
-        "net_worth_trillion": 195.8705,
-        "equities_share_total_assets_pct": 34.0,
-        "equities_share_financial_assets_pct": 48.2
+        "equities_trillion": 74.8887,
+        "financial_assets_trillion": 154.0369,
+        "total_assets_trillion": 218.3767,
+        "net_worth_trillion": 196.2625,
+        "equities_share_total_assets_pct": 34.3,
+        "equities_share_financial_assets_pct": 48.6
       },
-      "fingerprint": "7360f0d54948ccab33bac2e7f7154281e984872c447a15f209941748eb0d4c64"
+      "fingerprint": "eee5e8d304f4dd368c17852dd55fc7159680cf3c5b62752214f8eeb45946f361"
     },
     "LSEG Lipper via Reuters|lipper": {
       "source": "LSEG Lipper via Reuters",
@@ -222,14 +222,14 @@
       "fingerprint": "c8bc5db6711bf93fb0af941c91e9976ad3f3d281c539458e698eda3c6ea81759"
     }
   },
-  "updated_at_kst": "2026-12-10T07:17:12.776862+09:00",
+  "updated_at_kst": "2026-12-11T07:13:33.243398+09:00",
   "derived": {
     "sp500_drawdown_band": "normal",
-    "sp500_last_date": "2026-12-09",
-    "sp500_last_value": 7258.06982421875,
+    "sp500_last_date": "2026-12-10",
+    "sp500_last_value": 7046.56982421875,
     "sp500_peak_date": "2026-10-06",
     "sp500_peak_value": 7818.93017578125,
-    "sp500_drawdown_pct": -7.17,
+    "sp500_drawdown_pct": -9.88,
     "hartnett_tracking_version": "2026-10-09-v1",
     "hartnett_treasury_date": "2026-11-30",
     "hartnett_10y_pct": 4.93,
@@ -264,12 +264,12 @@
     "fund_horizon_summary_version": "2026-11-03-front-v1"
   },
   "factual_delivery_receipt": {
-    "timestamp_utc": "2026-12-09T22:18:26.197016+00:00",
-    "date_kst": "2026-12-10",
+    "timestamp_utc": "2026-12-10T22:15:01.548012+00:00",
+    "date_kst": "2026-12-11",
     "bot_username": "khs887900887900008879_bot",
     "message_ids": [
-      4662,
-      4663
+      4729,
+      4730
     ]
   }
 }
