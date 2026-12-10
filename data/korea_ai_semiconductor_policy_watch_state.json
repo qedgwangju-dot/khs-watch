@@ -1,12 +1,12 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-09T22:03:23+09:00",
+  "last_checked_kst": "2026-12-10T13:24:21+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-09T22:03:23+09:00",
-  "last_successful_delivery_kst": "2026-12-04T17:30:24+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-10T13:24:21+09:00",
+  "last_successful_delivery_kst": "2026-12-10T13:24:31+09:00",
   "telegram_message_ids": [
-    626
+    672
   ],
   "telegram_bot_username": "khs88798879887988798879_bot",
   "telegram_chat_identity_verified": true,
@@ -774,6 +774,25 @@
       "category": "조달·선정·협약",
       "first_seen_kst": "2026-12-08T23:44:54+09:00",
       "suppressed_duplicate": "same_event:국산AI반도체산업|조달·선정·협약|지원사업"
+    },
+    "27bdcaa0995816585f1f6f17": {
+      "title": "정부, 국산 AI 반도체 공공구매 확대…2030년 100개 기관 목표 - 헬로티",
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9KZDBqLS1HdmRmdm1wZWxYSFJzb0lmaDNBSi1feDBkLXpsdjF4NDgyTjdFTEEtXzUzcGEwZ2NCbGZaeDNCT1ZQTUYycEVOeTBNLTlFMGp1d3IxZk1KZFlJ?oc=5",
+      "event_signature": "국산AI반도체산업|초기수요 정책|공공수요",
+      "stage": 3,
+      "category": "초기수요 정책",
+      "first_seen_kst": "2026-12-10T13:24:21+09:00",
+      "suppressed_low_quality": true
+    },
+    "f8b02ed9c42518ad3dfb43d5": {
+      "title": "정부, 국산 AI반도체 초기 수요처로 나선다…2030년 공공기관 100곳에 도입 - 뉴스1",
+      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFB3ZWdhN2xiRTdRRGRFYmprODBrZHJvV0ZGNW8tN0hmYlM1MlNpbTctazNGSHl0T0lQMXNvcFpKbFAxeGtZMHVsVlhydjdvODNvMnA3OA?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFB3ZWdhN2xiRTdRRGRFYmprODBrZHJvV0ZGNW8tN0hmYlM1MlNpbTctazNGSHl0T0lQMXNvcFpKbFAxeGtZMHVsVlhydjdvODNvMnA3OA?oc=5",
+      "event_signature": "국산AI반도체산업|초기수요 정책|공공수요",
+      "stage": 3,
+      "category": "초기수요 정책",
+      "first_seen_kst": "2026-12-10T13:24:21+09:00",
+      "alerted": true
     }
   }
 }
