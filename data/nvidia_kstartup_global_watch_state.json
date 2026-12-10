@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-11-09T14:45:03+09:00",
-  "last_checked_kst": "2026-12-10T19:55:32+09:00",
+  "last_checked_kst": "2026-12-10T20:46:13+09:00",
   "seen": {
     "126be798477cbd897413b8c2": {
       "title": "국산 AI 반도체, 엔비디아 GPU와 연결…SKT·리벨리온 3자 협력 - MTN 머니투데이방송",
@@ -386,6 +386,18 @@
       "tier": "신뢰보도",
       "first_seen_kst": "2026-12-09T17:39:00+09:00",
       "alerted": true
+    },
+    "2c6498d8242ef742e809f058": {
+      "title": "딥인사이트, 엔비디아 스타트업 지원 프로그램 선정 - 한국경제TV",
+      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE45QS1oVkVXSjdpVzhVRm4yQ0xQcDA1dVd1ZHpSTUkyaG82Qk1aSkNJN2NxMXB3VU80R1FHeTlUWG5teTdzMVRRdGJYNlBCczNYTVZ4WW9qTDZvamRVNG1ONnpEZDNvUGJ6Ny1MRFdBd1pBYVUyZ0NN?oc=5",
+      "source": "한국경제TV",
+      "published_kst": "2026-11-11T17:00+09:00",
+      "event_id": "nvidia_korea|ecosystem_news|2026-11",
+      "kind": "ecosystem_news",
+      "stage": 1,
+      "tier": "신뢰보도",
+      "first_seen_kst": "2026-12-10T20:46:13+09:00",
+      "suppressed_stale": true
     }
   },
   "events": {
