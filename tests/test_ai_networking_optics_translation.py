@@ -28,15 +28,8 @@ def translation_source():
 
 
 def translation_functions():
-    tree = ast.parse(translation_source())
-    constants = {"kst", "keep_terms", "DISPLAY_KO", "FX_SYMBOLS", "CURRENCY_NAMES",
-                 "fx_cache", "VERIFIED_HEADLINE_TRANSLATIONS"}
-    nodes = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef))
-             or isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) and target.id in constants
-                                                    for target in node.targets)]
-    namespace = {}
-    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(WORKFLOW), "exec"), namespace)
-    return namespace
+    from scripts import ai_networking_optics_translation as translation
+    return vars(translation)
 
 
 def response(value):
@@ -55,6 +48,16 @@ class OpticsTranslationTests(unittest.TestCase):
         get.assert_not_called()
         for term in ("Lambda", "Blackwell", "GPU", "CPO", "첫", "구축", "강조"):
             self.assertIn(term, KOREAN_TITLE)
+
+    def test_observed_failing_headlines_have_exact_reviewed_translation(self):
+        cases = [
+            ("Ayar Labs and MediaTek tape out optical engines on TSMC's COUPE platform - MLQ.ai", "아야르 랩스"),
+            ("[News] Broadcom Lifts FY2027 AI Revenue Outlook to $125B, Eyes 5+ XPUs for Four Customers in FY2028 - TrendForce", "1,250억달러"),
+            ("[News] AWS, NVIDIA’s SRAM Push Could Favor Samsung 4nm Amid High Foundry Costs, TSMC Capacity Constraints - TrendForce", "삼성 4nm"),
+        ]
+        with patch.object(urllib.request, "urlopen", side_effect=AssertionError("reviewed title needs no API")):
+            for title, expected in cases:
+                self.assertIn(expected, self.translate(title))
 
     def test_reviewed_translation_does_not_rewrite_different_deployment(self):
         title = "Lambda Announces Second CPO Deployment of Blackwell GPUs"

@@ -23,6 +23,11 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
+try:
+    from scripts.ai_networking_optics_translation import offline_title, translate_to_korean
+except ModuleNotFoundError:
+    from ai_networking_optics_translation import offline_title, translate_to_korean
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STATE_PATH = ROOT / "data" / "ai_networking_optics_watch_state.json"
 PENDING_PATH = ROOT / "out" / "ai_networking_optics_watch_pending_state.json"
@@ -388,6 +393,7 @@ COMPANIES = {
             'CPO (COUPE OR "advanced packaging" OR "optical engine") (yield OR capacity OR ramp OR production OR bottleneck OR order OR qualification OR shipment)',
             'CPO (testing OR "electro-optical test" OR "electro optical test" OR burn-in OR "high-power module socket" OR "testing throughput") (production OR volume OR capacity OR bottleneck OR standard OR qualification)',
             '("silicon photonics" OR SiPh) (packaging OR "fiber attach" OR FAU OR coupling) (yield OR production OR capacity OR qualification OR reliability OR shipment)',
+            'Yole ("silicon photonics" OR CPO) (capacity OR forecast OR bottleneck OR "fiber attach" OR InP)',
             '("CPO" OR "COUPE") ("FAU" OR "fiber array" OR "grating coupling" OR "edge coupling") ("test time" OR "insertion loss" OR "coupling loss" OR "alignment" OR "yield" OR "volume production")',
             '("CPO" OR "co-packaged optics" OR "silicon photonics" OR SiPh OR COUPE) ("package substrate" OR "packaging substrate" OR "packaged substrate" OR "substrate-level multi-chip" OR interposer OR "glass substrate" OR "glass interposer" OR "ABF substrate" OR "organic substrate") (customer OR "design win" OR qualification OR production OR shipment OR order OR capacity OR yield OR warpage OR thermal OR "insertion loss" OR "low loss" OR CTE OR bottleneck)',
             '("TSMC" OR COUPE OR "Spectrum-X") ("W2W" OR "wafer-to-wafer" OR "vacuum bonding" OR "hybrid bonding") (yield OR sampling OR selection OR tool OR delivery OR production OR 2027 OR 2028)',
@@ -4314,6 +4320,177 @@ def networking_supplier_regression_checks() -> None:
     assert all(x in DISPLAY_NAMES_KO for x in NETWORKING_ADDED_SUPPLIERS)
 
 
+
+# Independently verify this explicitly requested, previously unsent research
+# release; no official forecast is inferred from an RSS headline.
+YOLE_CAPACITY_KEY = "yole|silicon-photonics-2026|capacity-20261201"
+YOLE_PRIMARY = "https://www.yolegroup.com/press-release/silicon-photonics-moves-closer-to-the-chip/"
+YOLE_RELAYS = (
+    "https://www.photonics.com/Articles/Yole-Report-Tracks-the-Future-of-Silicon-Photonics/a72816",
+    "https://www.dqindia.com/semiconductors/silicon-photonics-moves-closer-to-the-chip-12865365",
+)
+
+
+def yole_known_release_title(title):
+    value = normalize_text(title).casefold()
+    if re.search(r"revis|correct|updat|상향|하향|정정|수정", value):
+        return False
+    return any(x in value for x in (
+        "silicon photonics moves closer to the chip",
+        "yole report tracks the future of silicon photonics",
+        "yole group forecasts more than $17 billion silicon photonics die market by 2031",
+        "실리콘 포토닉스 수요 급증",
+    ))
+
+
+def yole_capacity_verified(raw):
+    value = normalize_text(re.sub(r"<[^>]+>", " ", str(raw or ""))).casefold()
+    value = value.replace("’", "'")
+    return bool(
+        ("yole" in value or "욜그룹" in value)
+        and "silicon photonics" in value
+        and re.search(r"18\s*%\s*of\s+silicon photonics foundry capacity\s+in\s+2026", value)
+        and re.search(r"51\s*%\s+in\s+2027", value)
+        and re.search(r"2031.{0,100}?124\s*%\s*of\s+today'?s\s+(?:silicon photonics foundry\s+)?capacity", value)
+        and re.search(r"(?:1\.5\s*x|1\.5\s*times)", value)
+        and "inp lasers" in value
+        and re.search(r"3d bonding|hybrid bonding", value)
+        and re.search(r"fiber.array assembly|fiber attach|fibre attach", value)
+    )
+
+
+def yole_read(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=7) as response:
+        requested, final = urllib.parse.urlsplit(url), urllib.parse.urlsplit(response.geturl())
+        if (final.scheme != "https" or (requested.hostname or "").removeprefix("www.") != (final.hostname or "").removeprefix("www.")
+                or requested.path.rstrip("/") != final.path.rstrip("/")):
+            raise ValueError("redirect_mismatch")
+        data = response.read(2500001)
+        if len(data) > 2500000:
+            raise ValueError("oversize_body")
+        encoding = response.headers.get_content_charset() or "utf-8"
+    text = data.decode(encoding, errors="replace")
+    return normalize_text(re.sub(r"<[^>]+>", " ", re.sub(r"<(?:script|style|noscript)\b[^>]*>.*?</(?:script|style|noscript)>", " ", text, flags=re.I | re.S)))
+
+
+def yole_capacity_report(state, reader=None):
+    if YOLE_CAPACITY_KEY in set(state.get("seen_story_keys") or []):
+        return None, [], "already_confirmed"
+    reader = reader or yole_read
+    verified, errors = {}, []
+    for url in (YOLE_PRIMARY, *YOLE_RELAYS):
+        try:
+            body = reader(url)
+            if not yole_capacity_verified(body):
+                raise ValueError("body_or_denominator_unverified")
+            verified[url] = body
+        except Exception as exc:
+            errors.append(url + ": " + type(exc).__name__)
+    if not ((YOLE_PRIMARY in verified and any(x in verified for x in YOLE_RELAYS))
+            or all(x in verified for x in YOLE_RELAYS)):
+        return None, errors, "source_unverified"
+    grade = ("발행사 공개 원문과 보도 대조" if YOLE_PRIMARY in verified
+             else "두 전문매체의 동일 욜그룹 보고서 인용 대조(발행사 원문 미확인; 독립 전망 아님)")
+    def bar(value):
+        return "█" * round(value / 5) + "░" * max(0, 20 - round(value / 5))
+    lines = [
+        "<b>실리콘 포토닉스 수요·생산능력 전망 — 누락 보강</b>",
+        "자료: 욜그룹 Silicon Photonics 2026 · 12/3~12/9 공개 보도 · 12/8 국내 보도",
+        "확인 수준: " + grade,
+        "<b>① 파운드리 생산능력 대비 수요</b>",
+        "2026년 " + bar(18) + " 18%",
+        "2027년 " + bar(51) + " 51%",
+        "2031년 " + bar(124) + " 124%",
+        "• 2026·2027년은 해당 연도 생산능력 대비 수요 전망; 2031년은 현재 생산능력 대비 미래 수요. 1칸 약 5%p.",
+        "• 2031년 현재 생산능력 기준 +24%; 미래 실제 공급 부족률 확정 아님. 욜그룹은 생산능력 약 1.5배 필요 판단.",
+        "<b>② 먼저 막히는 공정</b>",
+        "• InP(인듐인화물) 레이저 → 3D 접합·하이브리드 본딩 → 광섬유 배열·접합. 광집적회로(PIC) 생산능력에 여유가 있어도 완성 광엔진 출하 제약 가능.",
+        "• 루멘텀·코히런트의 레이저 증설 및 실제 양품 출하, TSMC·타워·글로벌파운드리스의 PIC/패키징 공정 및 고객 인증·수율·발열·증설 시점을 각각 추적.",
+        "• CPO(공동패키징광학) 확산은 2028~2029년 가속기 플랫폼 2~3개의 일정 준수가 전제. AI 가속기 패키징과의 자원 경쟁·광섬유 접합 수율을 확인.",
+    ]
+    combined = " ".join(verified.values()).casefold()
+    if re.search(r"\$1\.13\s*billion", combined) and re.search(r"\$17\s*billion", combined) and re.search(r"480\s*million\s*units", combined):
+        lines += ["<b>③ 광집적회로와 광모듈 시장 전망</b>",
+                  "• PIC 다이 시장: 2025년 11.3억달러 → 2031년 170억달러 초과, 2031년 4억8,000만 개 전망(조사기관 추정)."]
+    if re.search(r"\$210\s*billion", combined) and re.search(r"\$113\s*billion", combined):
+        lines.append("• SiPh 기반 모듈: 2031년 약 2,100억달러; CPO 모듈 약 1,130억달러(포함 관계; 중복 합산 금지).")
+    if re.search(r"57\s*%", combined) and re.search(r"94\s*%", combined):
+        lines.append("• 데이터통신 광모듈 매출 중 SiPh 비중: 2025년 57% → 2031년 94% 전망(+37%p).")
+    lines += ["<b>출처</b>"]
+    for url in verified:
+        label = "욜그룹 공개 발표" if url == YOLE_PRIMARY else ("Photonics Spectra 12/3" if url == YOLE_RELAYS[0] else "Dataquest 12/9")
+        lines.append(f'<a href="{html.escape(url,quote=True)}">{label}</a>')
+    pending = dict(state)
+    # Only this report's exact key is staged. The full generic scan, success
+    # time and existing delivered records are untouched; delivery.py owns ACK.
+    pending["seen_story_keys"] = list(dict.fromkeys([YOLE_CAPACITY_KEY] + list(state.get("seen_story_keys") or [])))
+    pending["yole_capacity_forecast"] = {"event_key": YOLE_CAPACITY_KEY, "year_percent": {"2026":18,"2027":51,"2031":124},
+        "basis":{"2026":"same_year_capacity","2027":"same_year_capacity","2031":"current_capacity"},
+        "source_grade":grade,"source_urls":list(verified)}
+    return ("\n".join(lines) + "\n", pending), errors, "verified_report_pending"
+
+
+def stage_yole_recovery(state):
+    if ("CPO Packaging & Test" not in COMPANIES or not state.get("initialized")
+            or NOW.date() < dt.date(2026,12,1)):
+        return False, []
+    report, errors, result = yole_capacity_report(state)
+    print("yole_capacity_source_status=" + result)
+    if report is None:
+        return False, errors
+    payload, pending = report
+    ALERT_PATH.write_text(payload, encoding="utf-8")
+    PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    STATUS_PATH.write_text("# AI 광통신 감시\n- 욜그룹 구조적 수급 전망 누락 보강: 원천 검증 완료, 실제 발송 대기\n- 일반 뉴스 기준선 미갱신; 다음 기존 실행에서 일반 조회 유지\n" +
+                           "\n".join("- 원천 검증 보류: " + e for e in errors) + "\n", encoding="utf-8")
+    return True, errors
+
+
+def alert_public_title(item):
+    title = item["title"]
+    if item.get("company") == AVICENA_COMPANY and item.get("story_key") == AVICENA_SERIES_C_KEY:
+        return "아비세나, AI 인프라용 마이크로LED 광연결 상용화 위해 1억달러 이상 시리즈 C 투자 유치"
+    if item.get("company") == LITE_CAPACITY_COMPANY:
+        detail = lite_supply_event(title)
+        if detail and detail[2] == "lumentum|booking-horizon|2029":
+            prefix = "엔비디아가 투자한 " if re.search(r"nvidia", title, re.I) else ""
+            return prefix + "루멘텀, AI 광부품 생산능력 2029년 초까지 사실상 판매예약"
+        if detail:
+            return detail[0] + " — " + detail[1]
+    return title
+
+
+def prepare_alert_items(items, limit=8):
+    # Translate before selecting a delivery bundle. A failed title remains
+    # unacknowledged; already verified Korean/reviewed titles can still send.
+    ready, held = [], []
+    provider_limited = False
+    for item in items:
+        if len(ready) >= limit:
+            break
+        if item.get("company") == SPACEX_OPTICS_COMPANY:
+            ready.append(item)
+            continue
+        title = alert_public_title(item)
+        translated = offline_title(title)
+        if translated is None:
+            if provider_limited:
+                held.append((item["key"], "provider_rate_limited"))
+                continue
+            try:
+                translated = translate_to_korean(title)
+            except Exception as exc:
+                reason = str(exc)
+                provider_limited = "HTTP Error 429" in reason
+                held.append((item["key"], "provider_rate_limited" if provider_limited else type(exc).__name__))
+                continue
+        # Never use a vague substitute; the existing translator's subject and
+        # script integrity gates remain in force.
+        ready.append({**item, "verified_public_title": translated})
+    return ready, held
+
+
 def main() -> None:
     (ROOT / "out").mkdir(parents=True, exist_ok=True)
     (ROOT / "data").mkdir(parents=True, exist_ok=True)
@@ -4347,6 +4524,9 @@ def main() -> None:
             except Exception:
                 pass
 
+    recovered_yole, yole_errors = stage_yole_recovery(state)
+    if recovered_yole:
+        return
     seen = set(state.get("seen_keys") or [])
     for invalid in state.get("seen_story_records") or []:
         if not retain_historical_optics_record(invalid):
@@ -4356,7 +4536,7 @@ def main() -> None:
                 str(invalid.get("source") or ""),
             ))
     all_relevant: list[dict] = []
-    errors: list[str] = []
+    errors: list[str] = list(yole_errors)
     successful_company_queries = 0
     attempted_company_queries = 0
     consecutive_service_failures = 0
@@ -4467,6 +4647,8 @@ def main() -> None:
                 continue
             title = item["title"]
             source = item.get("source") or ""
+            if YOLE_CAPACITY_KEY in (state.get("seen_story_keys") or []) and yole_known_release_title(title):
+                continue
             if re.search(r"SpaceX|Starlink|스페이스.?X|스타링크", title, re.I) and re.search(r"job application for|job posting|careers|is hiring|채용|모집", title, re.I):
                 continue  # Only official employer job IDs are eligible for hiring alerts.
             # Route the same Series C report to one company-specific event even if found in another optics query.
@@ -4767,6 +4949,14 @@ def main() -> None:
         )
     ]
 
+    # Deferred items passed this same source/quality gate in an earlier
+    # scan. Preserve their original date and full payload even after the RSS
+    # lookback expires; still pass existing semantic dedupe below.
+    for queued in state.get("translation_deferred_items") or []:
+        if (isinstance(queued, dict) and all(queued.get(k) for k in ("key","company","title","source","category","stage","ticker","link"))
+                and queued["key"] == event_key(queued["company"],queued["title"],queued["source"])
+                and not (YOLE_CAPACITY_KEY in (state.get("seen_story_keys") or []) and yole_known_release_title(queued["title"]))):
+            all_relevant.append(queued)
     # Stable order: newest first, then score.
     def sort_key(item: dict):
         published = item.get("published") or "1970-01-01T00:00:00+00:00"
@@ -4950,6 +5140,9 @@ def main() -> None:
         "aaoi_power_prior_alert_correction_done": True,
     }
     pending = preserve_delivery_metadata(state, pending)
+    if "yole_capacity_forecast" in state:
+        pending["yole_capacity_forecast"] = state["yole_capacity_forecast"]
+    translation_holds = []
 
     # One-time migration: establish the semantic/event baseline silently so the
     # dedupe upgrade itself cannot resend already reported stories.
@@ -5053,7 +5246,7 @@ def main() -> None:
                     "Photonic Fabric 광스케일업",
                 }
             ]
-        alert_items = new_items[:8] if initialized else []
+        alert_items, translation_holds = prepare_alert_items(new_items) if initialized else ([], [])
     # A full candidate scan is not a delivery receipt. In steady-state runs,
     # leave events beyond the eight-alert cap eligible for the following check.
     # Silent first-run/migration baselines remain unchanged.
@@ -5068,6 +5261,10 @@ def main() -> None:
             str(record.get("company") or ""), str(record.get("title") or ""),
             str(record.get("source") or "")) not in deferred_keys]
     pending["deferred_alert_count"] = len(deferred_items)
+    pending["translation_deferred_items"] = deferred_items
+    pending["translation_deferred_count"] = len(translation_holds)
+    if translation_holds:
+        print("optics_translation_deferred=" + str(len(translation_holds)))
     # Selected job IDs enter pending state, not the delivered baseline before a receipt.
     pending["spacex_optics_reported_job_ids"] = sorted(reported_spacex_ids | {
         str(item["spacex_job_id"]) for item in alert_items
@@ -5143,20 +5340,7 @@ def main() -> None:
             if item.get("company") == APPLE_SIPH_COMPANY and item.get("official_apple_job_verified"):
                 pub = (item.get("official_posted_date") or "공식") + " (공고일·시각 미공개)"
             category = item["category"]
-            public_title = item["title"]
-            if item.get("company") == AVICENA_COMPANY and item.get("story_key") == AVICENA_SERIES_C_KEY:
-                public_title = "아비세나, AI 인프라용 마이크로LED 광연결 상용화 위해 1억달러 이상 시리즈 C 투자 유치"
-            if item.get("company") == LITE_CAPACITY_COMPANY:
-                detail = lite_supply_event(public_title)
-                if detail and detail[2] == "lumentum|booking-horizon|2029":
-                    if re.search(r"nvidia", public_title, re.I):
-                        public_title = "엔비디아가 투자한 루멘텀, AI 광부품 생산능력 2029년 초까지 사실상 판매예약"
-                    else:
-                        public_title = "루멘텀, AI 광부품 생산능력 2029년 초까지 사실상 판매예약"
-                elif detail:
-                    # The milestone stage preserves exact percentages/years and
-                    # avoids half-translated technical headlines in future runs.
-                    public_title = detail[0] + " — " + detail[1]
+            public_title = item.get("verified_public_title") or alert_public_title(item)
             lines.extend([
                 f"<b>{idx}) {html.escape(DISPLAY_NAMES_KO.get(item['company'], item['company']))} ({html.escape(item['ticker'])}) — {html.escape(category)}</b>",
                 f"• 단계: {html.escape(item['stage'])}" + (
@@ -5176,7 +5360,7 @@ def main() -> None:
                     "• 확인 수준: 공급사 공식발표" if official_power_source(item) else
                     "• 확인 수준: 독립 신뢰매체 교차확인·실제 계약조건 재검증 필요"
                 ) if item['company'] == POWER_COMPANY else "")))),
-                f"• 원문 제목: {html.escape(public_title)}",
+                f"• 제목: {html.escape(public_title)}",
                 f"• 출처·시각: {html.escape(item.get('source') or '미표기')} / {html.escape(pub or '시각 미표기')}",
             ])
             if item.get("company") == AVICENA_COMPANY:
@@ -5254,7 +5438,8 @@ def main() -> None:
         f"- Avicena 검색 성공/시도: {query_health.get(AVICENA_COMPANY, {}).get('successful', 0)}/{query_health.get(AVICENA_COMPANY, {}).get('attempted', 0)}",
         f"- Apple 데이터센터 실리콘 포토닉스 채용 공식 조회: {apple_job_status}",
         f"- Telegram 전송 대상 사건: {len(alert_items)}건(실제 전송 여부는 수신 확인 기록으로 판정)",
-        f"- 발송 한도 초과로 다음 조회에 남긴 사건: {len(deferred_items)}건",
+        f"- 발송 한도·번역 보류로 다음 조회에 남긴 사건: {len(deferred_items)}건",
+        f"- 번역 검증 보류: {len(translation_holds)}건 (새 발표 없음 아님; 발송 성공키 미갱신)",
         f"- 중복 기사 통합 후 사건 기준선: {len(deduped)}건",
         f"- 중복 제거 방식: 동일 원문 URL·제목/출처 통합 + 동일 사건 의미 클러스터 + 사건키 v3",
         f"- FAU·OCS·OPEN NPO 감시 버전: {STRUCTURAL_OPTICS_VERSION} (2025 OCP·2026년 7월 OPEN NPO 기존사건 기준선)",

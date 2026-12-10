@@ -287,6 +287,7 @@ class OpticsReliabilityTests(unittest.TestCase):
                  mock.patch.object(watch, "networking_supplier_regression_checks"), \
                  mock.patch.object(watch, "new_optical_infra_regression_checks"), \
                  mock.patch.object(watch, "query_google_news", side_effect=lambda q, **kw: [dict(x) for x in rows[q]]), \
+                 mock.patch.object(watch, "translate_to_korean", side_effect=lambda title: "검증용 제목 " + title), \
                  mock.patch.dict("os.environ", {"GITHUB_EVENT_NAME": "schedule"}):
                 watch.main()
                 pending = json.loads(pending_path.read_text())
@@ -317,6 +318,48 @@ class OpticsReliabilityTests(unittest.TestCase):
                     baseline_pending = json.loads(pending_path.read_text())
                     self.assertEqual(len(item_keys & set(baseline_pending["seen_keys"])), 9)
 
+
+
+    def test_translation_outage_keeps_other_verified_titles_eligible(self):
+        items = [
+            {"key":"first","company":"Coherent","title":"Coherent announces new factory"},
+            {"key":"second","company":"Broadcom","title":"[News] Broadcom Lifts FY2027 AI Revenue Outlook to $125B, Eyes 5+ XPUs for Four Customers in FY2028 - TrendForce"},
+            {"key":"third","company":"Other","title":"Another English headline"},
+            {"key":"fourth","company":"Other","title":"광통신 출하량 신규 발표"},
+        ]
+        with mock.patch.object(watch, "translate_to_korean", side_effect=RuntimeError("HTTP Error 429")) as tr:
+            ready, held = watch.prepare_alert_items(items)
+        self.assertEqual([x["key"] for x in ready], ["second","fourth"])
+        self.assertEqual([x[0] for x in held], ["first","third"])
+        self.assertEqual(tr.call_count, 1)
+        self.assertIn("1,250억달러", ready[0]["verified_public_title"])
+
+    def test_yole_forecast_scope_and_staged_dedupe(self):
+        body = ("Yole Group: Same-year demand will fill 18% of silicon photonics foundry capacity in 2026, "
+                "51% in 2027, and by 2031 it will reach 124% of today's capacity. "
+                "Foundry capacity must grow about 1.5x. InP lasers, 3D bonding and fiber-array assembly.")
+        self.assertTrue(watch.yole_capacity_verified(body))
+        self.assertFalse(watch.yole_capacity_verified(body.replace("today's capacity","2031 capacity")))
+        self.assertFalse(watch.yole_capacity_verified(body.replace("124%","142%")))
+        state = {"initialized":True,"seen_story_keys":["old"],"last_successful_delivery_kst":"old"}
+        def reader(url):
+            if url == watch.YOLE_PRIMARY:
+                raise TimeoutError()
+            return body
+        report, errors, result = watch.yole_capacity_report(state, reader)
+        self.assertEqual(result, "verified_report_pending")
+        self.assertEqual(len(errors), 1)
+        payload, staged = report
+        self.assertIn("124%", payload)
+        self.assertIn("발행사 원문 미확인", payload)
+        self.assertIn("현재 생산능력", payload)
+        self.assertIn("█", payload)
+        self.assertEqual(state["seen_story_keys"], ["old"])
+        self.assertEqual(staged["seen_story_keys"], [watch.YOLE_CAPACITY_KEY,"old"])
+        self.assertEqual(staged["last_successful_delivery_kst"], "old")
+        self.assertIsNone(watch.yole_capacity_report(staged, reader)[0])
+        self.assertIsNone(watch.yole_capacity_report(state, lambda u: "Access denied")[0])
+        self.assertFalse(watch.yole_known_release_title("Yole revises silicon photonics moves closer to the chip forecast"))
 
     def test_apple_november_siph_hiring_and_market_reprint_are_one_event(self):
         company = watch.APPLE_SIPH_COMPANY
