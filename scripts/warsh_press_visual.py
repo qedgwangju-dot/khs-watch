@@ -304,6 +304,181 @@ def make_report(day,stmt_url,rate,official,qa,sources,stage):
       "<b>원천</b>",source_links([{"name":"연준 성명","url":stmt_url}]+([{"name":"연준 기자회견 PDF","url":official["url"]}] if official["text"] else [])+sources)]
     return "\n".join(lines),charts
 
+def dashboard_data(day,rate,official,qa,stage):
+    op=opening_facts(official.get("text") or "",day)
+    # Q&A supplement is not a reason to drop the same-meeting verified data.
+    return {"day":day,"rate":rate,"opening":op,"qa":qa,"stage":stage,
+            "official_status":official["status"]}
+
+
+def render_dashboard(data):
+    """Numeric-first mobile dashboard; no chart-free Q&A branch."""
+    import io
+    import math
+    from functools import lru_cache
+    Image,ImageDraw,ImageFont,(normal,bold)=visual.dependencies()
+    W=1200
+    bg="#edf2f7"; ink="#163047"; muted="#5b7083"; red="#ae3343"; teal="#13796b"; blue="#246da4"; gray="#8799aa"
+    im=Image.new("RGB",(W,4600),bg); d=ImageDraw.Draw(im)
+    @lru_cache(maxsize=64)
+    def font(n,b=False):return ImageFont.truetype(bold if b else normal,n)
+    def t(x,y,s,n=28,color=ink,b=False,anchor=None):
+        d.text((x,y),str(s),font=font(n,b),fill=color,anchor=anchor)
+    def wrap(s,width,n=26,b=False):
+        out=[];line=""
+        for ch in str(s):
+            if line and d.textlength(line+ch,font=font(n,b))>width:
+                out.append(line.rstrip());line=""
+            line+=ch
+        if line:out.append(line.rstrip())
+        return out
+    def lines(x,y,ss,n=25,color=ink,b=False,step=None):
+        step=step or n+10
+        for q in ss:t(x,y,q,n,color,b);y+=step
+        return y
+    def panel(x,y,w,h):
+        d.rounded_rectangle((x,y,x+w,y+h),radius=20,fill="white",outline="#dce5ed",width=2)
+    def bar(x,y,w,v,maximum,color):
+        d.rounded_rectangle((x,y,x+w,y+22),radius=10,fill="#e8eef4")
+        if v>0:
+            end=x+w*min(v/maximum,1)
+            d.rounded_rectangle((x,y,max(x+4,end),y+22),radius=10,fill=color)
+    rate=data["rate"]; a,b,move=rate["lo"],rate["hi"],rate["move"]; op=data["opening"]; qa=data["qa"]
+    day=data["day"]; stage=data["stage"]; status=data["official_status"]
+    direction="긴축 강화" if move>0 else "완화 방향" if move<0 else "금리 동결"
+    accent=red if move>0 else teal if move<0 else blue
+    def fmt(v):return f"{v:.2f}"
+    stage_text={"statement":"성명 기준","opening":"개회사","combined":"개회사·질의응답","qa":"질의응답 추가 확인"}[stage]
+    d.rectangle((0,0,W,145),fill=ink)
+    t(38,18,"Warsh 반응함수  /  미국 연준",25,"#b9d3e7",True)
+    t(38,53,"FOMC 기자회견",48,"white",True)
+    t(1162,101,f"{day}  |  {stage_text}  ·  미국 현지일",25,"#d6e5f1",False,"ra")
+    y=163; panel(32,y,1136,220)
+    t(56,y+15,"실제 정책금리 결정",27,muted,True)
+    t(60,y+53,"직전",24,muted)
+    t(60,y+84,f"{fmt(a-move)}~{fmt(b-move)}%",43,ink,True)
+    t(437,y+86,"→",45,gray,True)
+    t(510,y+53,"이번",24,muted)
+    t(510,y+84,f"{fmt(a)}~{fmt(b)}%",43,ink,True)
+    t(1136,y+65,f"{move*100:+.0f}bp",54,accent,True,"ra")
+    t(1136,y+132,direction,29,accent,True,"ra")
+    vote=rate.get("vote")
+    if vote and sum(vote)>0:
+        yes,no=vote;total=yes+no
+        t(60,y+168,f"표결  {yes} : {no}",25,ink,True)
+        x0,x1=330,790; w=x1-x0; z=x0+w*yes/total
+        d.rounded_rectangle((x0,y+173,x1,y+193),radius=9,fill=gray)
+        if yes:d.rounded_rectangle((x0,y+173,z,y+193),radius=9,fill=blue)
+        if no:d.rectangle((z,y+173,x1,y+193),fill=red)
+        t(810,y+168,"찬성 / 반대",22,muted)
+    else:t(60,y+168,"표결 수치 미확인",25,muted)
+    y+=238
+    # The two bar panels use independent zero-based scales and actual values.
+    # Historical 32% is not the previous month's rate.
+    h=310;panel(32,y,559,h);panel(609,y,559,h)
+    t(54,y+15,"PCE 물가와 2% 목표",30,ink,True)
+    t(54,y+54,"전년비 · 2%는 종합 물가 목표",23,muted)
+    pce=[("연준 목표",2.0,gray),("종합",op.get("headline"),blue),("근원",op.get("core"),red)]
+    valid=[v for _,v,_ in pce if isinstance(v,(int,float)) and math.isfinite(v)]
+    maximum=max(5.0,max(valid,default=2.0)*1.08)
+    for i,(label,v,color) in enumerate(pce):
+        yy=y+97+i*65
+        t(54,yy,label+(f"  (목표 대비 {v-2:+.1f}%p)" if i and isinstance(v,(int,float)) and math.isfinite(v) else ""),24,ink,True)
+        if isinstance(v,(int,float)) and math.isfinite(v):
+            t(564,yy,f"{v:.1f}%",30,color,True,"ra")
+            bar(54,yy+34,510,v,maximum,color)
+            if v<0:t(54,yy+34,"음수 · 값으로 표시",20,muted)
+        else:t(564,yy,"미확인",25,muted,False,"ra")
+    t(631,y+15,"3% 초과 물가 확산",30,ink,True)
+    breadth=op.get("breadth")
+    if breadth and 0<=breadth["prior"]<=100 and 0<=breadth["now"]<=100:
+        t(631,y+54,f"PCE 구성 {breadth['count']}개 항목 중 비중",23,muted)
+        for i,(label,v,color) in enumerate([("팬데믹 전 20년",breadth["prior"],gray),("최근 12개월",breadth["now"],red)]):
+            yy=y+99+i*70;t(631,yy,label,24,ink);t(1140,yy,f"{v:.0f}%",31,color,True,"ra");bar(631,yy+33,509,v,100,color)
+        dv=breadth["now"]-breadth["prior"]
+        t(631,y+253,f"{dv:+.0f}%p  |  장기 과거 대비",28,red if dv>0 else teal if dv<0 else muted,True)
+    else:
+        lines(631,y+95,wrap("공식 원문에서 비교 수치 미확인. 임의 숫자를 표시하지 않습니다.",505,27),27,muted)
+    y+=h+18
+    # Current assessment is qualitative, not a fabricated hawkishness score.
+    facts=op.get("facts") or []
+    axes=[]
+    def has(s):return any(s in x for x in facts)
+    if has("완전고용"):axes.append(("고용","완전고용 근접","의장 평가",blue))
+    if has("높은 물가"):axes.append(("물가","2% 목표 상회","긴축 판단의 제약",red))
+    if has("충분히 긴축적이지"):axes.append(("금융여건","긴축 수준 불충분","의장 평가",red))
+    if has("신용스프레드 확대"):axes.append(("저등급 회사채","금리차 확대","자금조달 부담",red))
+    if has("무역가중 달러"):axes.append(("달러","약 +5%","9월 결정 이후",blue))
+    if has("10년물"):axes.append(("10년물","대체로 보합","9월 결정 이후",muted))
+    if axes:
+        for offset in range(0,len(axes),3):
+            for i,(label,val,detail,color) in enumerate(axes[offset:offset+3]):
+                x=32+i*384;panel(x,y,368,128)
+                t(x+17,y+11,label,23,muted,True)
+                lines(x+17,y+43,wrap(val,334,29,True),29,color,True,33)
+                t(x+17,y+99,detail,21,muted)
+            y+=144
+    # Forecasts by calendar year: not changes between SEP publication vintages.
+    forecast=op.get("forecast") or {}
+    pairs=[(label,forecast[k]) for k,label in (("gdp","실질 GDP"),("unemp","실업률"),("pce","종합 PCE")) if k in forecast]
+    if pairs or "next_rate" in forecast:
+        hh=78+len(pairs)*49+(47 if "next_rate" in forecast else 0)+16
+        panel(32,y,1136,hh);t(56,y+14,"의장이 인용한 경제전망 중앙값",29,ink,True)
+        yr=int(day[:4]);t(1135,y+20,f"{yr}년 → {yr+1}년 전망",23,muted,False,"ra")
+        yy=y+67
+        for label,(v1,v2) in pairs:
+            t(58,yy,label,26,muted,True);t(400,yy,f"{v1:.1f}% → {v2:.1f}%",30,ink,True)
+            t(1135,yy,f"{v2-v1:+.1f}%p",29,blue,True,"ra")
+            yy+=49
+        if "next_rate" in forecast:
+            t(58,yy,f"{yr+1}년 말 정책금리 전망",25,muted,True)
+            t(1135,yy,f"{forecast['next_rate']:.1f}%  |  확정 일정 아님",27,ink,True,"ra")
+        y+=hh+18
+    # Put a short decision interpretation before details.
+    panel(32,y,1136,128)
+    t(56,y+15,"다음 정책 방향",28,ink,True)
+    t(1138,y+15,"다음 회의 미확정",28,accent,True,"ra")
+    message=("물가 안정이 충분히 확인되는지가 관건. 금리·신용 부담은 지속 여부를 확인." if move>0 else
+             "향후 물가·고용과 금융여건을 함께 확인. 현재 결정만으로 다음 회의를 확정할 수 없음.")
+    lines(56,y+60,wrap(message,1090,26),26,muted)
+    y+=146
+    # Supplement contains only newly verified Q&A. Keep details visible but
+    # below the numerical dashboard, with short two-column topic cards.
+    if qa:
+        t(35,y,"질의응답  |  "+("이번 추가 확인" if stage=="qa" else "확인된 내용")+f" {len(qa)}개",31,ink,True);y+=48
+        for i in range(0,len(qa),2):
+            batch=qa[i:i+2];cards=[]
+            for q in batch:
+                title=(f"Q{q['index']} " if day==START else "")+q["title"]
+                cards.append((wrap(title,510,27,True),wrap(q["summary"],510,25)))
+            hh=max(112,max(18+len(a1)*34+10+len(a2)*34+15 for a1,a2 in cards))
+            for j,(head,body) in enumerate(cards):
+                x=32+j*577;panel(x,y,559,hh)
+                yy=lines(x+20,y+12,head,27,blue,True,34)+8
+                lines(x+20,yy,body,25,ink,False,34)
+            y+=hh+12
+    note={"full":"연준 공식 전문 확인","opening":"공식 개회사 확인 · 질의응답 전문 확인 전","not_published":"공식 PDF 미확인","lookup_failed":"공식 PDF 조회 실패"}[status]
+    t(36,y+8,"자료: "+note,22,muted,True)
+    y=lines(36,y+43,wrap("의장의 평가·위원 전망과 확정된 정책 결정을 구분. 미확인 숫자 및 질의는 보간·추정하지 않음. 원문 링크는 메시지 캡션.",1125,22),22,muted)+20
+    if y>4600:raise ValueError("dashboard exceeds image limit")
+    im=im.crop((0,0,W,y))
+    if im.width+im.height>10000 or im.height>im.width*20:raise ValueError("Telegram photo dimensions invalid")
+    buf=io.BytesIO();im.save(buf,"PNG",optimize=True);png=buf.getvalue()
+    if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png)>9_500_000:raise ValueError("dashboard PNG invalid")
+    return png
+
+
+def dashboard_deliver(key,msg,charts,data,base):
+    # Isolate the new renderer in this one process; never modify common files.
+    original=visual.render
+    try:
+        visual.render=lambda *_args,**_kwargs:render_dashboard(data)
+        return route_scope(lambda:visual.deliver(SCOPE,key,msg,base.TOKEN,base.CHAT,base.BOT,charts,
+                           "공식 원문 기반 수치와 변화 방향"))
+    finally:
+        visual.render=original
+
+
 def read_state():
     if not STATE.exists():return {}
     s=json.loads(STATE.read_text(encoding="utf-8"))
@@ -379,11 +554,19 @@ def main(base):
     if stage:
         refs=[{"name":s["name"],"url":s["url"]} for s in sources if s["name"]!="연준 공식 전문" and any(s["name"] in q["sources"] for q in selected)]
         msg,charts=make_report(day,url,rate,official,selected,refs,stage)
-        result=route_scope(lambda:visual.deliver(SCOPE,day+":"+event_key,msg,base.TOKEN,base.CHAT,base.BOT,charts,
-            "공식 원문과 검증된 답변만 사용. 의장 평가와 정책 확정·시장 전망을 구분."))
+        data=dashboard_data(day,rate,official,selected,stage)
+        result=dashboard_deliver(day+":"+event_key,msg,charts,data,base)
         if not result.get("photo_verified") or not result.get("recipient_verified") or type(result.get("message_id")) is not int:
             raise RuntimeError("press conference photo receipt unverified")
         old.setdefault("press_visual_receipts",{})[day+":"+event_key]={"message_id":result["message_id"],"photo_verified":True,"recipient_verified":True}
+    elif os.getenv("GITHUB_EVENT_NAME")=="push":
+        # Real-source render only; no Telegram send and no format-only replay.
+        data=dashboard_data(day,rate,official,qa,"qa" if qa else "opening" if official["text"] else "statement")
+        png=render_dashboard(data)
+        print(json.dumps({"press_dashboard_preview":"verified_png","sent":False,"bytes":len(png),
+                          "rate":rate,"headline":data["opening"]["headline"],"core":data["opening"]["core"],
+                          "breadth":data["opening"]["breadth"],"forecast":data["opening"]["forecast"],
+                          "qa_count":len(qa)},ensure_ascii=False),flush=True)
     # A successful source check is not a new successful delivery. Retain the
     # previous generic receipt fields, and persist new content receipts separately.
     if old.get("meeting_date") and old["meeting_date"]!=day:
@@ -429,4 +612,11 @@ def self_test():
     try:choose_stage(d,"full",q,j,{})
     except RuntimeError:pass
     else:raise AssertionError("ambiguous send replayed")
-    print('{"press_visual_regression":"passed","checks":"official date,rate,breadth,answer attribution,two sources,stages,dedup,uncertain lock"}',flush=True)
+    fixture={"status":"opening","text":"The most recent headline numbers show the 12-month change in PCE prices rose at 3.8 percent, and core prices 3.3 percent. If I were to look at the 199 individual components of PCE price measures over the past 12 months, what do we find? Fifty-two percent of those goods and services showed price increases above 3 percent. That is still well above the 32 percent level"}
+    for stage in ("opening","qa","combined"):
+        data=dashboard_data(d,r,fixture,[],stage)
+        assert data["opening"]["breadth"]["now"]==52 and data["opening"]["headline"]==3.8
+        assert data["rate"]["move"]==.25
+    missing=dashboard_data(d,r,{"status":"lookup_failed","text":""},[],"qa")
+    assert missing["opening"]["headline"] is None and missing["opening"]["breadth"] is None
+    print('{"press_visual_regression":"passed","checks":"official date,rate,breadth,answer attribution,two sources,stages,dedup,uncertain lock,all-stage dashboard data,missing-data guard"}',flush=True)
