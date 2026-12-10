@@ -30,7 +30,8 @@ FSC_LIST = "https://www.fsc.go.kr/no010101?srchText=가계대출"
 FSC_FALLBACK = "https://www.fsc.go.kr/no010101/87939"
 CPI_HOME = "https://mods.go.kr/cpi/"
 CPI_FALLBACK = "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156777515"
-REB_LIST = "https://www.reb.or.kr/reb/na/ntt/selectNttList.do?mi=9561&bbsId=1154"
+REB_LIST = "https://www.reb.or.kr/reb/na/ntt/selectNttList.do?mi=9565&bbsId=1154"
+REB_HOME = "https://www.reb.or.kr/reb/main.do"
 BOK_SCHEDULE = "https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200755&mtgSe=A"
 GOOGLE_NEWS = "https://news.google.com/rss/search"
 SPEAKERS = ["신현송", "박종우", "황건일", "장용성", "신성환", "유상대", "김종화"]
@@ -243,10 +244,10 @@ def reb_documents(page, url):
             attr=" ".join([href,str(anchor.get("onclick") or ""),str(anchor.get("data-ntt-sn") or ""),str(anchor.get("data-nttsn") or "")])
             m=re.search(r"(?:nttSn[=:'\"\s]+|(?:fnDetail|fnView|goView|selectNttInfo|fnNttDetail|fn_selectNttInfo)\s*\(\s*['\"]?)(\d{5,})",attr,re.I)
             if not m:
-                ident=str(anchor.get("data-ntt-sn") or anchor.get("data-nttsn") or "")
+                ident=str(anchor.get("data-ntt-sn") or anchor.get("data-nttsn") or anchor.get("data-id") or anchor.get("data-nttid") or "")
                 if not ident.isdigit(): continue
             else: ident=m.group(1)
-            target="https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?mi=9565&nttSn="+ident
+            target="https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?bbsId=1154&mi=9565&nttSn="+ident
         docs[day]=target
     if not docs: raise RuntimeError("부동산원 공식 주간 게시물 식별 실패")
     return sorted(docs.items(),reverse=True)
@@ -295,8 +296,17 @@ def housing_text(text, day, source):
 
 def housing():
     now=dt.datetime.now(KST)
-    page=get(REB_LIST)
-    day,link=reb_documents(page.text,page.url)[0]
+    docs={}
+    for url in (REB_LIST,REB_HOME):
+        try:
+            page=get(url,timeout=18)
+            if not official_reb_url(page.url): continue
+            docs.update(reb_documents(page.text,page.url))
+        except Exception as exc:
+            err("부동산원 목록 경로 조회 실패: "+url+" / "+type(exc).__name__+": "+str(exc))
+    if not docs:
+        raise RuntimeError("부동산원 공식 보도자료·홈페이지 주간 게시물 식별 실패")
+    day=max(docs); link=docs[day]
     age=(now.date()-day).days
     if age<0 or age>10:
         raise RuntimeError("부동산원 주간 조사 기준일 최신성 미달")

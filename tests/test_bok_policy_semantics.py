@@ -377,5 +377,18 @@ class NovemberStatementRegression(unittest.TestCase):
         self.assertTrue(parser_only_enrichment(before,parsed,None,None))
         self.assertFalse(parser_only_enrichment({**before,"vote_for":6},parsed,None,None))
 
+
+class RebListRecoveryRegression(unittest.TestCase):
+    def test_official_board_post_id(self):
+        from bok_rate_signal_upgrade import reb_documents
+        import datetime as dt
+        page='<a href="#" data-id="118486">주간아파트가격동향(20261130기준)</a>'
+        docs=reb_documents(page,"https://www.reb.or.kr/reb/main.do")
+        self.assertEqual(docs[0][0],dt.date(2026,11,30))
+        self.assertIn("nttSn=118486",docs[0][1])
+        self.assertIn("mi=9565",docs[0][1])
+        with self.assertRaises(RuntimeError):
+            reb_documents('<a href="https://example.com/nttSn=118486">주간아파트가격동향(20261130기준)</a>',"https://www.reb.or.kr/reb/main.do")
+
 if __name__ == "__main__":
     unittest.main()
