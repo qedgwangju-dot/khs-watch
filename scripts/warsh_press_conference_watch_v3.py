@@ -367,7 +367,7 @@ def message(date,page,stmt,rows,cls,tr):
     return '\n'.join(lines)
 
 
-def main():
+def legacy_main():
     old=base.load()
     date,page,stmt=current_meeting()
     if not date:
@@ -559,6 +559,13 @@ def main():
         'korea_addendum_status':korea_addendum_status,
         'korea_addendum_message_id':new.get('korea_addendum_message_id'),
     },ensure_ascii=False))
+
+
+def main():
+    # The press-conference path must not be blocked by another alert's pending
+    # Telegram receipt. Keep historical receipts and the old implementation.
+    import warsh_press_visual
+    warsh_press_visual.main(base)
 
 
 if __name__=='__main__':
