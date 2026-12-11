@@ -82,8 +82,8 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-11T05:58:03+09:00",
-  "metric_observation_count": 2,
+  "last_checked_at_kst": "2026-12-11T15:12:01+09:00",
+  "metric_observation_count": 1,
   "event_count": 0,
   "latest_evidence_urls": [
     "https://finance.yahoo.com/energy/articles/power-transformer-market-hit-usd-153000209.html"
@@ -966,26 +966,26 @@
         }
       }
     },
-    "last_checked_at_kst": "2026-12-11T05:58:03+09:00",
+    "last_checked_at_kst": "2026-12-11T15:12:01+09:00",
     "last_error": "",
     "pending_month": "2026-11"
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-11T05:59:16+09:00",
-    "status": "no_message_due"
+    "checked_at_kst": "2026-12-11T15:13:52+09:00",
+    "status": "confirmed"
   },
-  "last_successful_delivery_kst": "2026-12-09T04:07:11+09:00",
+  "last_successful_delivery_kst": "2026-12-11T15:13:52+09:00",
   "telegram_message_ids": [
-    333
+    344
   ],
-  "telegram_message_id": 333,
+  "telegram_message_id": 344,
   "delivery_receipt": {
     "status": "confirmed",
     "message_ids": [
-      333
+      344
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-09T04:07:11+09:00"
+    "confirmed_at_kst": "2026-12-11T15:13:52+09:00"
   },
   "korea_transformer_exports": {
     "version": 1,
@@ -1179,14 +1179,42 @@
             "kg": 819226
           }
         }
+      },
+      "2026-11": {
+        "month": "2026-11",
+        "destination": "US",
+        "source_kind": "관세청 국가·품목별 수출통계, 미국향 FOB 신고금액 및 순중량",
+        "source_url": "https://www.data.go.kr/data/15100475/openapi.do",
+        "hs_codes": [
+          "850422",
+          "850423",
+          "850434"
+        ],
+        "export_usd": 228713198,
+        "net_weight_kg": 14162951,
+        "average_usd_per_kg": 16.148696553423083,
+        "by_hs": {
+          "850422": {
+            "usd": 76792356,
+            "kg": 8048988
+          },
+          "850423": {
+            "usd": 140132891,
+            "kg": 5041397
+          },
+          "850434": {
+            "usd": 11787951,
+            "kg": 1072566
+          }
+        }
       }
     },
-    "latest_official_us_month": "2026-10",
+    "latest_official_us_month": "2026-11",
     "last_attempt_day": "2026-12-11",
-    "last_checked_at_kst": "2026-12-11T05:58:03+09:00",
-    "last_status": "month_unpublished",
-    "last_error_kind": "kcs_no_official_rows",
-    "last_attempt_at_kst": "2026-12-11T05:58:03+09:00",
+    "last_checked_at_kst": "2026-12-11T15:12:01+09:00",
+    "last_status": "verified",
+    "last_error_kind": "",
+    "last_attempt_at_kst": "2026-12-11T15:12:01+09:00",
     "fetch_revision": 3,
     "source_blocker_notified": false,
     "connection_restored_notified": true,
@@ -1195,14 +1223,14 @@
   "discovery_health": {
     "rss_ok": 60,
     "rss_failed": 0,
-    "urls_resolved": 110,
-    "pages_opened": 17,
+    "urls_resolved": 109,
+    "pages_opened": 18,
     "bing_ok": 40,
     "bing_failed": 0,
     "google_ok": 20,
     "gdelt_ok": 0,
     "gdelt_failed": 0,
-    "news_candidates": 39
+    "news_candidates": 40
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1228,7 +1256,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-11T05:58:03+09:00",
+    "last_success_at_kst": "2026-12-11T15:12:01+09:00",
     "last_failure_at_kst": "2026-12-09T14:02:44+09:00"
   }
 }
