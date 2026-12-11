@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-11T11:03:48+09:00",
-  "last_scan_count": 16,
+  "updated_at_kst": "2026-12-12T03:07:04+09:00",
+  "last_scan_count": 15,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 3,
+  "last_held_count": 0,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "092be2866c450395e97131af",
@@ -162,6 +162,7 @@
     "29a0ad5be1d0bdb75add8470",
     "2ae1e9765b7f711072162d1c",
     "2b04eb17a0ebb0a08a2d3235",
+    "2b46f5e3a4ef1785a262b007",
     "2b88b80a85fc80616a1c9604",
     "2c71a1d17ab42b2b9aa088d9",
     "2cd2b0f9d66a3572fe285d81",
@@ -327,26 +328,7 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [
-    {
-      "event_key": "taiwan|capacity|ASE|core",
-      "source": "BigGo Finance",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-10T23:55:00+09:00"
-    },
-    {
-      "event_key": "korea|diversification|SK hynix|malaysia",
-      "source": "조선일보",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-10T19:18:59+09:00"
-    },
-    {
-      "event_key": "taiwan|capacity|TSMC|2nm",
-      "source": "BigGo Finance",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-10T18:26:00+09:00"
-    }
-  ],
+  "last_held": [],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
