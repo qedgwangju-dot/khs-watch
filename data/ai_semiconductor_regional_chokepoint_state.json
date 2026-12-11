@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-10T17:19:34+09:00",
-  "last_scan_count": 13,
+  "updated_at_kst": "2026-12-11T11:03:48+09:00",
+  "last_scan_count": 16,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 3,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "092be2866c450395e97131af",
@@ -158,6 +158,7 @@
     "2188482c79810c5bcb434ca1",
     "23a8fa0d901655f184733b80",
     "251c1accc253a9f376cb0dc9",
+    "27650637d7cee11dae304675",
     "29a0ad5be1d0bdb75add8470",
     "2ae1e9765b7f711072162d1c",
     "2b04eb17a0ebb0a08a2d3235",
@@ -182,8 +183,10 @@
     "3a4ceb019cb645588007241f",
     "3c256fe8dff8e167b043d264",
     "3e48f7c818db5e2997c216e9",
+    "3ef4cad0cfec4b6721fc0312",
     "3feaf19f4178230271f0cbc0",
     "411f18a3ea390194f1527e53",
+    "460e483370efd1e82fd7fec1",
     "4663eef8e9486caec386cc38",
     "47bb53f293a89014900d323c",
     "47dbd1ba8dd5c3df6d41d0b9",
@@ -200,6 +203,7 @@
     "55bbf1575d333d5e4db815d4",
     "573204ba2715a50ae9faaa5b",
     "591d05e5e3f4eaa51513ff0b",
+    "5a12be034c7df62bd77c589f",
     "5c8c94bb2c49ccbd62063c3e",
     "60ff764d29944988371379e2",
     "641128e7ebe844c6223dc45b",
@@ -250,6 +254,7 @@
     "a3f13c66e20ec4df9974a78c",
     "a5c6512b8705aa4e7464c59a",
     "a6c99c39927d996e9d09f384",
+    "a86c50312a5534cce8aeaf7d",
     "a927f029dff3f48035b9afd5",
     "a93837ffefb89931157b1401",
     "ab4bbf5bf49f2f1ddd6aba5b",
@@ -322,7 +327,26 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|capacity|ASE|core",
+      "source": "BigGo Finance",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-10T23:55:00+09:00"
+    },
+    {
+      "event_key": "korea|diversification|SK hynix|malaysia",
+      "source": "조선일보",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-10T19:18:59+09:00"
+    },
+    {
+      "event_key": "taiwan|capacity|TSMC|2nm",
+      "source": "BigGo Finance",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-10T18:26:00+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
