@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-11T00:38:17.214216+00:00",
+  "updated_at": "2026-12-11T03:22:10.368474+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1201,13 +1201,15 @@
     "814922883a6ce7cef6d622d098685c4570be28237ef6681a4253e20aaff2c306",
     "4a8cc8e46abc5b1d2cd3ee848cc5ec2727d61a5e6a403d5091a5cd02cb953a95",
     "8b9e7b111c8e902971ac1d59bb988aba93d0cb35ecf3875a6920b9ee50541ba3",
-    "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e"
+    "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e",
+    "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a",
+    "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
+    "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02"
   ],
   "last_selected": [
-    "814922883a6ce7cef6d622d098685c4570be28237ef6681a4253e20aaff2c306",
-    "4a8cc8e46abc5b1d2cd3ee848cc5ec2727d61a5e6a403d5091a5cd02cb953a95",
-    "8b9e7b111c8e902971ac1d59bb988aba93d0cb35ecf3875a6920b9ee50541ba3",
-    "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e"
+    "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a",
+    "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
+    "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02"
   ],
   "groups": [
     "ess_battery",
@@ -1221,24 +1223,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 47707620454,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "107dd6989fcb4da2be915260a3f66525690944020a1bd113a60c8ca5b11d6f78"
-      ],
-      "message_ids": [
-        454
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-06T22:03:49.901237+00:00"
-    },
     {
       "run_id": 47715308695,
       "outcome": "normal_silence",
@@ -1562,19 +1546,38 @@
         false
       ],
       "state_timestamp_utc": "2026-12-11T00:38:17.214216+00:00"
+    },
+    {
+      "run_id": 48705143475,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
+        "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
+        "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a"
+      ],
+      "message_ids": [
+        470
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-11T03:22:10.368474+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48683178779,
+    "run_id": 48705143475,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "4a8cc8e46abc5b1d2cd3ee848cc5ec2727d61a5e6a403d5091a5cd02cb953a95",
-      "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e",
-      "814922883a6ce7cef6d622d098685c4570be28237ef6681a4253e20aaff2c306",
-      "8b9e7b111c8e902971ac1d59bb988aba93d0cb35ecf3875a6920b9ee50541ba3"
+      "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
+      "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
+      "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a"
     ],
     "message_ids": [
-      469
+      470
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1583,44 +1586,35 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-11T00:38:17.214216+00:00"
+    "state_timestamp_utc": "2026-12-11T03:22:10.368474+00:00"
   },
   "last_selected_events": [
     {
-      "key": "814922883a6ce7cef6d622d098685c4570be28237ef6681a4253e20aaff2c306",
-      "group": "robotis",
-      "title": "주문은 쌓이는데 생산이 못 따라간다…로보티즈, 내년 2배 증설 - 핀포인트뉴스",
-      "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE50WnRGdVVYMFA5RkVPV0pDWnhienByaHZ1Z1paOXAySjc2M1dxWi01THNTVVplc0dFVnNuZ05HR3RMal9KLWNFVGZLN0FrVDlOWFJhQ0dpUkdDQlRUanNaSm1HUzV3X1ZtajFnd2EtbEtZTjk0UFp30gF3QVVfeXFMTnRadEZ1VVgwUDlGRU9XSkNaeGJ6cHJodnVnWlo5cDJKNzYzV3FaLTVMc1NVWmVzR0VWc25nTkdHdExqX0otY0VUZks3QWtUOU5YUmFDR2lSR0NCVFRqc1pKbUdTNXdfVm1qMWd3YS1sS1lOOTRQWnc?oc=5",
-      "source": "핀포인트뉴스",
-      "source_url": "https://www.pinpointnews.co.kr",
-      "published": "2026-12-10T10:34:10+00:00"
+      "key": "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a",
+      "group": "ess_battery",
+      "title": "지에프아이, 삼성SDI ESS 수주로 안전시스템 공급 증가 전망 - 데일리바이트",
+      "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNUkpwdHotNWh0aHFvRHNaZHFnVWp3TFBCcEhRQUlrWDEtR19OOHFocTVIZnR1QjJsVl95RXZFSnVDaExrdFRPaFc4dF9iZVRiSTlDZW9NYkhsNkVjd0tXMFdQOERvYWRjamsyTE9OMU5kNXRWbUZEOFB0VGZvZnhJZ1c0YlRTMFNhRmR4Uy1kSkluTmtCU3c?oc=5",
+      "source": "데일리바이트",
+      "source_url": "https://www.mydailybyte.com",
+      "published": "2026-12-10T00:00:18+00:00"
     },
     {
-      "key": "4a8cc8e46abc5b1d2cd3ee848cc5ec2727d61a5e6a403d5091a5cd02cb953a95",
-      "group": "ess_battery",
-      "title": "ESS 배터리값 23% 껑충…K배터리, 美 공급 선점 전쟁 : 네이버 블로그 - Naver Blog",
-      "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQVlBLVDdrMGVvS2R4YmtFRDlqcGNYTkNqNXhGOUtKM0hZbnJhSUo5ZGtlN2ZKdkxXUDZBcGt6QnY3aDhZUTBhWWxIVUNNQ0k3THh6TGZ3ZDdEQ0hNRVNTRDhvZ2dBX3Bwa2JOdmJ1Snlpd0RkUzhsam1hT3NXRmw1ODRxX2dsZU9oQXo5NEVWTQ?oc=5",
-      "source": "Naver Blog",
-      "source_url": "https://blog.naver.com",
-      "published": "2026-12-10T23:09:23+00:00"
+      "key": "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
+      "group": "lg_factory_loop",
+      "title": "LG유플러스, LG전자·엔비디아와 피지컬 AI 협력…6G 네트워크 기술 고도화 - 중앙이코노미뉴스",
+      "link": "https://news.google.com/rss/articles/CBMickFVX3lxTFByZThLNDlPRzhELXFLSE1YaGVWVC14ZEctZUpCOXNzeHVuY0xaYTJBU2FPOEFqeHloemtFNzktUDN1dE85Nk1qTFBhNVBxWlhBa1RFN1dILUJVS01UajlTN0NtYjlKV2d5NWZtU2NidzNOUQ?oc=5",
+      "source": "중앙이코노미뉴스",
+      "source_url": "https://www.joongangenews.com",
+      "published": "2026-12-09T06:00:00+00:00"
     },
     {
-      "key": "8b9e7b111c8e902971ac1d59bb988aba93d0cb35ecf3875a6920b9ee50541ba3",
+      "key": "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
       "group": "ess_battery",
-      "title": "지에프아이, 삼성SDI ESS 수주에 안전시스템 공급 확대 기대 - 헬로티",
-      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBNOTRmdTl5eUpDMmNRMl9STDRMeFMwT1NsREZjSXp4TFpRd3pmemNLNkF5aDNjNXVLb25PNXFsMl9jNnFZd0NJdUd1UjRwQzBwRVdxYk5oUGhpTF9jXzRZ?oc=5",
-      "source": "헬로티",
-      "source_url": "https://www.hellot.net",
-      "published": "2026-12-10T03:07:39+00:00"
-    },
-    {
-      "key": "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e",
-      "group": "ess_battery",
-      "title": "지에프아이, ESS 3차 입찰 삼성SDI 대규모 수주 '수혜'…\"안전시스템 공급 본격 확대\" - 프라임경제",
-      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1UY3lwMVFIb0EyTDhIa01YVnJkZVBTWktXcFJSQjRidk5KNmkyR0k0V0JFZThoTng2LWdhYnNEQ24wVHJyLVE1QWZmZ2gtUGJRc3lpMzBaREJQTTZBV2NYZG5HcjBzVXlQUTVuRw?oc=5",
-      "source": "프라임경제",
-      "source_url": "https://m.newsprime.co.kr",
-      "published": "2026-12-10T00:08:59+00:00"
+      "title": "ESS 배터리값 23% 껑충…K배터리, 美 공급 선점 전쟁 - 딜사이트",
+      "link": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBmcS01N2pyUVFZN2NjdjZSWGp2Z21jUllmN092ZXlmaDhBTWdndm0wZURHQlREdFZsSHRUcTA3LXZZdHIyVEY5TlRmQXIzTEk?oc=5",
+      "source": "딜사이트",
+      "source_url": "https://dealsite.co.kr",
+      "published": "2026-12-08T09:10:38+00:00"
     }
   ],
   "message_corrections": {
