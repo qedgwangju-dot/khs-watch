@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-10T17:23:29+09:00",
+  "last_checked_kst": "2026-12-11T10:56:59+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -348,6 +348,10 @@
       {
         "date": "2026-12-09",
         "value": 3.17
+      },
+      {
+        "date": "2026-12-10",
+        "value": 3.17
       }
     ],
     "uk10": [
@@ -530,6 +534,10 @@
       {
         "date": "2026-12-07",
         "value": 5.1136
+      },
+      {
+        "date": "2026-12-08",
+        "value": 5.0882
       }
     ],
     "fr_mkt": [
@@ -909,7 +917,7 @@
       },
       {
         "date": "2026-12-10",
-        "value": 3.16
+        "value": 3.15
       }
     ],
     "it10": [
@@ -1286,8 +1294,8 @@
     "영국": true
   },
   "last_source_dates": {
-    "de10": "2026-12-09",
-    "uk10": "2026-12-07",
+    "de10": "2026-12-10",
+    "uk10": "2026-12-08",
     "fr_mkt": "2026-12-10",
     "de_mkt": "2026-12-10",
     "it10": "2026-12-10",
@@ -1295,15 +1303,15 @@
   },
   "last_values": {
     "de10": 3.17,
-    "uk10": 5.1136,
+    "uk10": 5.0882,
     "fr_mkt": 4.46,
-    "de_mkt": 3.16,
+    "de_mkt": 3.15,
     "it10": 4.17,
     "uk_mkt": 5.11
   },
   "last_change_basis": {
-    "de10": "공식자료 이전 관측일 2026-12-08 대비",
-    "uk10": "공식자료 이전 관측일 2026-12-04 대비",
+    "de10": "공식자료 이전 관측일 2026-12-09 대비",
+    "uk10": "공식자료 이전 관측일 2026-12-07 대비",
     "fr_mkt": "자료제공사가 명시한 전 거래일 대비",
     "de_mkt": "자료제공사가 명시한 전 거래일 대비",
     "it10": "자료제공사가 명시한 전 거래일 대비",
@@ -2111,10 +2119,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-10T17:23:32+09:00",
-    "source_fail_streak": 247,
+    "checked_at_kst": "2026-12-11T10:57:02+09:00",
+    "source_fail_streak": 248,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-10T17:23:32+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-11T10:57:02+09:00",
     "source_access": "access_restricted"
   }
 }
