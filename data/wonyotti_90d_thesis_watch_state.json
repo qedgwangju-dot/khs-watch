@@ -1,78 +1,78 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-11T18:44:04+09:00",
+  "updated_at_kst": "2026-12-11T18:50:39+09:00",
   "crypto": {
     "derivatives": {
       "BTCUSDT": {
-        "funding": 0.0000207,
-        "index_price": 46607.28,
-        "mark_price": 46593.3,
-        "last_price": 46593.3,
-        "open_interest": 711593668,
-        "open_interest_value": 3314219044.96328,
-        "turnover24h": 722828913309,
+        "funding": 2.28e-05,
+        "index_price": 46762.49,
+        "mark_price": 46738.68,
+        "last_price": 46736.1,
+        "open_interest": 712638432.0,
+        "open_interest_value": 3320640681.199776,
+        "turnover24h": 722830791545.0,
         "source": "Gate.io Futures API"
       },
       "ETHUSDT": {
-        "funding": 0.0000547,
-        "index_price": 1446.11,
-        "mark_price": 1445.6,
-        "last_price": 1445.47,
-        "open_interest": 76451032,
-        "open_interest_value": 1103715903.8808,
-        "turnover24h": 198294474455,
+        "funding": 5.13e-05,
+        "index_price": 1450.71,
+        "mark_price": 1449.99,
+        "last_price": 1449.93,
+        "open_interest": 76388600.0,
+        "open_interest_value": 1103975686.06,
+        "turnover24h": 198295632682.0,
         "source": "Gate.io Futures API"
       },
       "SOLUSDT": {
-        "funding": 0.0000565,
-        "index_price": 57.048,
-        "mark_price": 57.02,
-        "last_price": 57.04,
-        "open_interest": 7268916,
-        "open_interest_value": 414182833.68,
-        "turnover24h": 4749781731,
+        "funding": 7.08e-05,
+        "index_price": 57.28,
+        "mark_price": 57.25,
+        "last_price": 57.23,
+        "open_interest": 7277244.0,
+        "open_interest_value": 415166770.2,
+        "turnover24h": 4749809567.0,
         "source": "Gate.io Futures API"
       }
     },
     "prices": {
       "BTC": {
-        "usd": 46589.64,
-        "change24": -2.6834615038688767,
-        "volume24": 30167210585.363487,
+        "usd": 46679.0,
+        "change24": -2.571307135458056,
+        "volume24": 30177358539.926617,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 46581,
-          "Coinbase": 46589.64,
-          "Gate.io Spot": 46605.1
+          "CoinGecko": 46679.0,
+          "Coinbase": 46673.13,
+          "Gate.io Spot": 46767.2
         },
-        "dispersion_pct": 0.051728238295034146
+        "dispersion_pct": 0.20152531116776218
       },
       "ETH": {
-        "usd": 1444.62,
-        "change24": -1.0785284118233878,
-        "volume24": 8875328352.759245,
+        "usd": 1449.22,
+        "change24": -0.9159398613479746,
+        "volume24": 8921569801.061388,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 1444.18,
-          "Coinbase": 1444.62,
-          "Gate.io Spot": 1445.86
+          "CoinGecko": 1447.82,
+          "Coinbase": 1449.22,
+          "Gate.io Spot": 1450.86
         },
-        "dispersion_pct": 0.11629355816753448
+        "dispersion_pct": 0.20976801313809934
       },
       "SOL": {
-        "usd": 57.03,
-        "change24": -4.522166970715294,
-        "volume24": 2449761839.2141027,
+        "usd": 57.19,
+        "change24": -4.362305924925506,
+        "volume24": 2467002533.6477747,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 57.03,
-          "Coinbase": 57,
-          "Gate.io Spot": 57.06
+          "CoinGecko": 57.18,
+          "Coinbase": 57.19,
+          "Gate.io Spot": 57.28
         },
-        "dispersion_pct": 0.10520778537612183
+        "dispersion_pct": 0.17485574401119325
       }
     },
     "price_verified": true,
@@ -97,7 +97,7 @@
         "2026-12-10"
       ],
       "five_day_complete": true,
-      "previous_five_day_usd_m": -442,
+      "previous_five_day_usd_m": -442.0,
       "previous_five_day_dates": [
         "2026-12-03",
         "2026-12-04",
@@ -110,7 +110,7 @@
       "daily_history": [
         {
           "date": "2026-11-27",
-          "total": -389,
+          "total": -389.0,
           "status": "complete",
           "reported": 12,
           "missing": 0
@@ -152,7 +152,7 @@
         },
         {
           "date": "2026-12-07",
-          "total": 214,
+          "total": 214.0,
           "status": "complete",
           "reported": 12,
           "missing": 0
@@ -179,7 +179,7 @@
           "missing": 0
         }
       ],
-      "stable_obs": 4,
+      "stable_obs": 5,
       "trigger_ready": true
     },
     "eth_etf": {
@@ -245,7 +245,7 @@
         },
         {
           "date": "2026-12-04",
-          "total": -70,
+          "total": -70.0,
           "status": "complete",
           "reported": 11,
           "missing": 0
@@ -279,7 +279,7 @@
           "missing": 0
         }
       ],
-      "stable_obs": 4,
+      "stable_obs": 5,
       "trigger_ready": true
     }
   },
@@ -289,6 +289,146 @@
       "value": 4.92,
       "source": "미국 연준 H.15 / FRED DGS10",
       "history": [
+        {
+          "date": "2026-10-05",
+          "value": 5.31
+        },
+        {
+          "date": "2026-10-06",
+          "value": 5.27
+        },
+        {
+          "date": "2026-10-07",
+          "value": 5.28
+        },
+        {
+          "date": "2026-10-08",
+          "value": 5.22
+        },
+        {
+          "date": "2026-10-09",
+          "value": 5.24
+        },
+        {
+          "date": "2026-10-13",
+          "value": 5.21
+        },
+        {
+          "date": "2026-10-14",
+          "value": 5.19
+        },
+        {
+          "date": "2026-10-15",
+          "value": 5.1
+        },
+        {
+          "date": "2026-10-16",
+          "value": 5.09
+        },
+        {
+          "date": "2026-10-19",
+          "value": 5.15
+        },
+        {
+          "date": "2026-10-20",
+          "value": 5.12
+        },
+        {
+          "date": "2026-10-21",
+          "value": 5.13
+        },
+        {
+          "date": "2026-10-22",
+          "value": 4.96
+        },
+        {
+          "date": "2026-10-23",
+          "value": 5.0
+        },
+        {
+          "date": "2026-10-26",
+          "value": 5.0
+        },
+        {
+          "date": "2026-10-27",
+          "value": 4.99
+        },
+        {
+          "date": "2026-10-28",
+          "value": 5.05
+        },
+        {
+          "date": "2026-10-29",
+          "value": 4.98
+        },
+        {
+          "date": "2026-10-30",
+          "value": 4.94
+        },
+        {
+          "date": "2026-11-02",
+          "value": 4.91
+        },
+        {
+          "date": "2026-11-03",
+          "value": 4.95
+        },
+        {
+          "date": "2026-11-04",
+          "value": 4.9
+        },
+        {
+          "date": "2026-11-05",
+          "value": 4.84
+        },
+        {
+          "date": "2026-11-06",
+          "value": 4.86
+        },
+        {
+          "date": "2026-11-09",
+          "value": 4.88
+        },
+        {
+          "date": "2026-11-10",
+          "value": 4.98
+        },
+        {
+          "date": "2026-11-12",
+          "value": 5.1
+        },
+        {
+          "date": "2026-11-13",
+          "value": 5.15
+        },
+        {
+          "date": "2026-11-16",
+          "value": 5.12
+        },
+        {
+          "date": "2026-11-17",
+          "value": 5.1
+        },
+        {
+          "date": "2026-11-18",
+          "value": 5.07
+        },
+        {
+          "date": "2026-11-19",
+          "value": 5.04
+        },
+        {
+          "date": "2026-11-20",
+          "value": 4.92
+        },
+        {
+          "date": "2026-11-23",
+          "value": 4.92
+        },
+        {
+          "date": "2026-11-24",
+          "value": 4.91
+        },
         {
           "date": "2026-11-25",
           "value": 4.85
@@ -337,6 +477,146 @@
       "value": 2.81,
       "source": "미국 연준 H.15 / FRED DFII10",
       "history": [
+        {
+          "date": "2026-10-05",
+          "value": 2.95
+        },
+        {
+          "date": "2026-10-06",
+          "value": 2.91
+        },
+        {
+          "date": "2026-10-07",
+          "value": 2.92
+        },
+        {
+          "date": "2026-10-08",
+          "value": 2.87
+        },
+        {
+          "date": "2026-10-09",
+          "value": 2.91
+        },
+        {
+          "date": "2026-10-13",
+          "value": 2.88
+        },
+        {
+          "date": "2026-10-14",
+          "value": 2.84
+        },
+        {
+          "date": "2026-10-15",
+          "value": 2.78
+        },
+        {
+          "date": "2026-10-16",
+          "value": 2.74
+        },
+        {
+          "date": "2026-10-19",
+          "value": 2.8
+        },
+        {
+          "date": "2026-10-20",
+          "value": 2.77
+        },
+        {
+          "date": "2026-10-21",
+          "value": 2.76
+        },
+        {
+          "date": "2026-10-22",
+          "value": 2.64
+        },
+        {
+          "date": "2026-10-23",
+          "value": 2.66
+        },
+        {
+          "date": "2026-10-26",
+          "value": 2.66
+        },
+        {
+          "date": "2026-10-27",
+          "value": 2.64
+        },
+        {
+          "date": "2026-10-28",
+          "value": 2.67
+        },
+        {
+          "date": "2026-10-29",
+          "value": 2.63
+        },
+        {
+          "date": "2026-10-30",
+          "value": 2.6
+        },
+        {
+          "date": "2026-11-02",
+          "value": 2.62
+        },
+        {
+          "date": "2026-11-03",
+          "value": 2.65
+        },
+        {
+          "date": "2026-11-04",
+          "value": 2.64
+        },
+        {
+          "date": "2026-11-05",
+          "value": 2.6
+        },
+        {
+          "date": "2026-11-06",
+          "value": 2.63
+        },
+        {
+          "date": "2026-11-09",
+          "value": 2.66
+        },
+        {
+          "date": "2026-11-10",
+          "value": 2.78
+        },
+        {
+          "date": "2026-11-12",
+          "value": 2.86
+        },
+        {
+          "date": "2026-11-13",
+          "value": 2.91
+        },
+        {
+          "date": "2026-11-16",
+          "value": 2.92
+        },
+        {
+          "date": "2026-11-17",
+          "value": 2.89
+        },
+        {
+          "date": "2026-11-18",
+          "value": 2.88
+        },
+        {
+          "date": "2026-11-19",
+          "value": 2.88
+        },
+        {
+          "date": "2026-11-20",
+          "value": 2.77
+        },
+        {
+          "date": "2026-11-23",
+          "value": 2.79
+        },
+        {
+          "date": "2026-11-24",
+          "value": 2.79
+        },
         {
           "date": "2026-11-25",
           "value": 2.73
@@ -399,7 +679,7 @@
     "equity_investments_b": 99,
     "equity_commitments_b": 25,
     "customer_finance_language": true,
-    "checked_at_kst": "2026-12-11T18:44:33+09:00"
+    "checked_at_kst": "2026-12-11T18:51:09+09:00"
   },
   "nvidia_earnings": {
     "title": "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027",
@@ -411,7 +691,7 @@
     "fiscal_year": 2027,
     "fiscal_quarter": 3,
     "source": "공식 뉴스 보관함",
-    "checked_at_kst": "2026-12-11T18:44:38+09:00",
+    "checked_at_kst": "2026-12-11T18:51:13+09:00",
     "rss_status": "RSS 누락·오류, 공식 대체 원천 검증",
     "source_diagnostics": [
       "RSS: RuntimeError: No dated official quarterly result in RSS"
@@ -508,6 +788,5 @@
     "BTC|2026-12-03|large_daily|out",
     "BTC|2026-12-04|large_daily|out",
     "BTC|2026-12-10|flow5_flip|in"
-  ],
-  "rates_replay_from": "2026-11-30"
+  ]
 }
