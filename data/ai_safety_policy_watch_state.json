@@ -1,20 +1,18 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [
-      "Google News 실패: (Cisco OR Ciena OR Nokia OR Adtran OR Colt OR Lumen OR  / HTTPError: HTTP Error 429: Too Many Requests"
-    ],
-    "google_news_queries_failed": 1,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 173,
-    "google_news_queries_succeeded": 172,
-    "google_news_rate_limit_429": 1,
+    "google_news_queries_succeeded": 173,
+    "google_news_rate_limit_429": 0,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -78,10 +76,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 678,
+    "raw_items": 679,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": true,
+    "source_access_limited": false,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -349,12 +347,12 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-11T10:30:58.671328+00:00",
+    "updated_at": "2026-12-11T10:49:37.083007+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-11T19:30:58+09:00",
-    "coverage_limited": true,
+    "as_of_kst": "2026-12-11T19:49:37+09:00",
+    "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -419,11 +417,11 @@
     "as_of_kst": "2026-12-11",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -432,14 +430,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "조회 제한·발표 여부 미확인",
+    "pilot_program_result": "예정·확인 전",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -447,7 +445,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -455,7 +453,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -463,7 +461,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -471,12 +469,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     }
   },
@@ -2322,11 +2320,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-11T19:30:58+09:00",
+  "updated_at_kst": "2026-12-11T19:49:37+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-11T10:33:02.256022+00:00",
+    "last_success_at": "2026-12-11T10:50:50.172192+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
