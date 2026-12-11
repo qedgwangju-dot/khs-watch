@@ -229,7 +229,7 @@ def farside_flow(url: str) -> dict:
         raw_funds = cells[1:-1]
         numeric = [parse_number(x) for x in raw_funds if x not in {"", "-", "—"}]
         reported = sum(v is not None for v in numeric)
-        missing = sum(x in {"", "-", "—"} for x in raw_funds)
+        missing = len(raw_funds) - reported
         total = parse_number(cells[-1])
         if reported == 0 or total is None:
             continue
@@ -246,7 +246,15 @@ def farside_flow(url: str) -> dict:
 
     if len(rows) < 6:
         raise RuntimeError("현재·직전 5영업일 ETF 집계행이 6개 미만")
-    rows.sort(key=lambda x: x["date"])
+    by_date = {}
+    for row in rows:
+        previous = by_date.get(row["date"])
+        if previous and previous != row:
+            raise RuntimeError("Conflicting duplicate ETF date")
+        by_date[row["date"]] = row
+    rows = sorted(by_date.values(), key=lambda x: x["date"])
+    if len(rows) < 6:
+        raise RuntimeError("ETF source has fewer than six distinct trading dates")
     # The source sometimes publishes a partial current row. Its rolling five-day
     # sum must never be labeled as the previous FULL five-day period.
     latest = rows[-1]
@@ -267,6 +275,7 @@ def farside_flow(url: str) -> dict:
         "previous_five_day_dates": [x["date"].isoformat() for x in prev5],
         "previous_five_day_complete": prev5_complete,
         "source_url": url,
+        "daily_history": [{**r, "date": r["date"].isoformat()} for r in rows[-10:]],
     }
 
 
@@ -433,42 +442,90 @@ def crypto_snapshot() -> tuple[dict, list[str]]:
     return result, errors
 
 
+def _rate_result(rows: list[tuple], source: str) -> dict:
+    if not rows:
+        raise RuntimeError("10년물 유효 관측치 없음")
+    unique = {}
+    for day, value in rows:
+        if day in unique and unique[day] != value:
+            raise RuntimeError("10년물 동일 날짜 수치 충돌")
+        unique[day] = value
+    rows = sorted(unique.items())
+    return {"date": rows[-1][0].isoformat(), "value": rows[-1][1],
+            "source": source, "history": [{"date": d.isoformat(), "value": v} for d,v in rows[-10:]]}
+
+
 def treasury_10y(url: str) -> dict:
-    soup = BeautifulSoup(fetch(url).decode("utf-8", errors="replace"), "html.parser")
-    table = soup.find("table")
-    if table is None:
-        raise RuntimeError("Treasury 표 없음")
-    rows = table.find_all("tr")
-    headers = [clean(x.get_text(" ", strip=True)).lower() for x in rows[0].find_all(["th", "td"])]
-    index = None
-    for i, header in enumerate(headers):
-        if "10-year" in header or ("10" in header and ("year" in header or "yr" in header)):
-            index = i
-            break
-    if index is None:
-        raise RuntimeError("10년물 열 탐색 실패")
+    soup = BeautifulSoup(fetch(url, timeout=15).decode("utf-8", errors="replace"), "html.parser")
     parsed = []
-    for row in rows[1:]:
-        cells = [clean(x.get_text(" ", strip=True)) for x in row.find_all(["td", "th"])]
-        if not cells or index >= len(cells):
-            continue
-        day = parse_date(cells[0])
-        value = parse_number(cells[index])
-        if day and value is not None:
-            parsed.append((day, value))
-    if not parsed:
-        raise RuntimeError("10년물 행 파싱 실패")
-    parsed.sort()
-    return {"date": parsed[-1][0].isoformat(), "value": parsed[-1][1]}
+    for table in soup.find_all("table"):
+        rows = table.find_all("tr")
+        index = None
+        for row in rows:
+            cells = [clean(x.get_text(" ", strip=True)) for x in row.find_all(["td", "th"])]
+            if not cells:
+                continue
+            header_index = next((i for i, value in enumerate(cells) if re.fullmatch(r"10\s*[- ]?\s*(?:year|yr)s?(?:\s+.*)?", value.lower())), None)
+            if header_index is not None:
+                index = header_index
+                continue
+            if index is None or index >= len(cells):
+                continue
+            day = parse_date(cells[0])
+            value = parse_number(cells[index])
+            if day and value is not None and -20 < value < 30 and day <= dt.datetime.now(KST).date():
+                parsed.append((day, value))
+    return _rate_result(parsed, "미국 재무부")
+
+
+def _fred_10y(series: str) -> dict:
+    if series not in ("DGS10", "DFII10"):
+        raise ValueError("Unexpected yield series")
+    since = (dt.datetime.now(KST).date() - dt.timedelta(days=25)).isoformat()
+    url = "https://fred.stlouisfed.org/graph/fredgraph.csv?" + urllib.parse.urlencode({"id": series, "cosd": since})
+    raw = fetch(url, timeout=15, accept="text/csv").decode("utf-8-sig")
+    rows = []
+    reader = csv.DictReader(io.StringIO(raw))
+    if series not in (reader.fieldnames or []):
+        raise RuntimeError("FRED CSV 시계열 열 없음")
+    for row in reader:
+        day = parse_date(row.get("observation_date") or row.get("DATE") or "")
+        value = parse_number(row.get(series) or "")
+        if day and value is not None and -20 < value < 30 and day <= dt.datetime.now(KST).date():
+            rows.append((day, value))
+    return _rate_result(rows, "미국 연준 H.15 / FRED " + series)
 
 
 def rates_snapshot() -> tuple[dict, list[str]]:
     out, errors = {}, []
-    for key, url in (("nominal10y", TREASURY_NOMINAL), ("real10y", TREASURY_REAL)):
-        try:
-            out[key] = treasury_10y(url)
-        except Exception as exc:
-            errors.append(f"{key}: {exc}")
+    today = dt.datetime.now(KST)
+    for key, base_url, series in (("nominal10y", TREASURY_NOMINAL, "DGS10"),
+                                  ("real10y", TREASURY_REAL, "DFII10")):
+        url = re.sub(r"field_tdr_date_value=\d{4}", f"field_tdr_date_value={today.year}", base_url)
+        failure = []
+        for loader in (lambda: treasury_10y(url), lambda: _fred_10y(series)):
+            try:
+                row = loader()
+                if not _fresh_enough(row.get("date"), today, 4):
+                    raise RuntimeError("금리 원천 최신성 검증 실패")
+                out[key] = row
+                if failure:
+                    out[key]["fallback_reason"] = " | ".join(failure)
+                break
+            except Exception as exc:
+                failure.append(str(exc))
+        if key not in out:
+            errors.append(key + ": " + " | ".join(failure))
+    if len(out) == 2:
+        # Compare only matching observation dates; preserve real published values.
+        histories = [{r["date"]:r["value"] for r in out[k]["history"]} for k in ("nominal10y","real10y")]
+        common = sorted(set(histories[0]) & set(histories[1]))
+        if not common or not _fresh_enough(common[-1], today, 4):
+            return {}, errors + ["금리 명목·실질 동일 관측일 확보 실패"]
+        for i,key in enumerate(("nominal10y","real10y")):
+            out[key]["date"] = common[-1]
+            out[key]["value"] = histories[i][common[-1]]
+            out[key]["history"] = [{"date": d, "value": histories[i][d]} for d in common]
     return out, errors
 
 
@@ -1099,7 +1156,7 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
         signal_direction = "순유출" if float(new5) < 0 else "순유입"
         if flip:
             prior_direction = "순유입" if float(previous_full5) > 0 else "순유출"
-            headline = f"{label} ETF 최근 5거래일 {prior_direction}에서 {signal_direction}로 전환"
+            headline = f"{label} ETF 최근 5거래일 {prior_direction}에서 {signal_direction}{'으로' if signal_direction == '순유입' else '로'} 전환"
         else:
             direction_day = "순유출" if float(daily) < 0 else "순유입"
             headline = f"{label} ETF 당일 큰 규모의 {direction_day}"
@@ -1157,11 +1214,22 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
     old_rates, new_rates = old.get("rates") or {}, new.get("rates") or {}
     old_nom, new_nom = old_rates.get("nominal10y") or {}, new_rates.get("nominal10y") or {}
     old_real, new_real = old_rates.get("real10y") or {}, new_rates.get("real10y") or {}
+    if (not old_nom.get("date") or not old_real.get("date") or not (old.get("health") or {}).get("rates", True)) and (new.get("health") or {}).get("rates"):
+        # On recovery compare only the preceding common official observation, not the outage gap.
+        nominal_history = {r["date"]: r["value"] for r in new_nom.get("history", [])}
+        real_history = {r["date"]: r["value"] for r in new_real.get("history", [])}
+        common = sorted(d for d in nominal_history.keys() & real_history.keys() if d < new_nom.get("date", ""))
+        if common:
+            d = common[-1]
+            old_nom, old_real = {"date": d, "value": nominal_history[d]}, {"date": d, "value": real_history[d]}
     if (
         old_nom.get("date") and new_nom.get("date")
         and old_real.get("date") and new_real.get("date")
-        and old_nom["date"] != new_nom["date"]
-        and old_real["date"] != new_real["date"]
+        and old_nom["date"] < new_nom["date"]
+        and old_real["date"] < new_real["date"]
+        and old_nom["date"] == old_real["date"]
+        and new_nom["date"] == new_real["date"]
+        and not new_nom.get("stale_due_to_error") and not new_real.get("stale_due_to_error")
     ):
         nominal_bp = (float(new_nom["value"]) - float(old_nom["value"])) * 100.0
         real_bp = (float(new_real["value"]) - float(old_real["value"])) * 100.0
@@ -1586,7 +1654,7 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
         lines.extend(["", "<b>[무엇이 바뀌면 판단을 수정하나]</b>"])
         if crypto_event:
             lines.append("• " + html.escape(overview["next"]))
-            lines.append("• 추가 악화 신호: ETF 5거래일 순유출 지속과 BTC 가격 약세가 동시에 이어질 때")
+            lines.append("• 추가 악화 신호: ETF 5거래일 순유출 전환·지속과 BTC 가격 약세가 함께 확인될 때")
         if rate_event:
             lines.append("• 금리 상승·하락의 지속성과 빅테크 예상이익·AI 설비투자 전망의 동반 변화를 확인")
         if memory_event:
@@ -1661,6 +1729,11 @@ def main() -> None:
             current["trigger_ready"] = False
     rates, part = rates_snapshot()
     errors.extend(part)
+    for key in ("nominal10y", "real10y"):
+        if key not in rates:
+            previous_rate = (old.get("rates") or {}).get(key) or {}
+            if previous_rate.get("date"):
+                rates[key] = {**previous_rate, "stale_due_to_error": True}
     nvidia_sec, part = nvidia_ir_snapshot(old.get("nvidia_sec") or {})
     errors.extend(part)
     fx_today = _read_official_fx(now.date().isoformat())
@@ -1704,6 +1777,9 @@ def main() -> None:
         "rates": (
             fresh_date((rates.get("nominal10y") or {}).get("date"))
             and fresh_date((rates.get("real10y") or {}).get("date"))
+            and not (rates.get("nominal10y") or {}).get("stale_due_to_error")
+            and not (rates.get("real10y") or {}).get("stale_due_to_error")
+            and (rates.get("nominal10y") or {}).get("date") == (rates.get("real10y") or {}).get("date")
         ),
         "nvidia_10q": bool(nvidia_sec.get("parsed_ok")) and not bool(nvidia_sec.get("stale_due_to_error")),
         "nvidia_earnings": bool(nvidia_earnings.get("verified")),
@@ -1780,9 +1856,17 @@ def main() -> None:
             if market_axes and fx_today is None:
                 # Keep previous baseline and delivery ledger untouched; retry when a fresh official FX exists.
                 raise RuntimeError("Official USD/KRW unavailable: withholding market alert to preserve KRW-only rule")
-            ALERT.write_text(build_alert(signals, now, new_state, fx_today), encoding="utf-8")
+            body = build_alert(signals, now, new_state, fx_today)
+            if __package__:
+                from .wonyotti_90d_report import render
+            else:
+                from wonyotti_90d_report import render
+            render_signals = [tuple(_append_krw_to_text(str(v), fx_today) if i < 5 else v for i, v in enumerate(s)) for s in signals]
+            manifest = render(render_signals, old, new_state, now, fx_today, body)
+            ALERT.write_text(body, encoding="utf-8")
             event_keys = list(dict.fromkeys(_signal_delivery_key(s, new_state, now) for s in signals))
-            write_json(OUT / "wonyotti_90d_thesis_delivery_meta.json", {"keys": event_keys, "created_at_kst": now.isoformat(timespec="seconds")})
+            write_json(OUT / "wonyotti_90d_thesis_delivery_meta.json", {"keys": event_keys, "created_at_kst": now.isoformat(timespec="seconds"), "expected_message_count": len(manifest["pages"]), "png_sha256": [p["sha256"] for p in manifest["pages"]]})
+            print(f"wonyotti_png_quality=pass pages={len(manifest['pages'])} charts={manifest['chart_count']}")
 
     # Only the workflow's post-send success step commits this pending state.
     write_json(PENDING, new_state)
@@ -1798,6 +1882,7 @@ def main() -> None:
         f"- 원/달러 환율: {fx_today['rate']:,.2f}원 ({fx_today['date']}, {fx_today['source']})" if fx_today else "- 원/달러 환율: 확인 실패·통화 포함 시장알림 보류",
         "- ETF 자료단계: " + ", ".join(f"{key}={(crypto.get(key) or {}).get('status', '조회실패')}" for key in ("btc_etf", "eth_etf")),
         f"- NVIDIA 최근 실적발표: {nvidia_earnings.get('date') or '미확인'} ({nvidia_earnings.get('source') if nvidia_earnings.get('verified') else '조회실패·마지막 확인값'})",
+        "- 금리 확인 경로: " + ", ".join(f"{k}={v.get('date')} {v.get('value')}% ({v.get('source') or '미확인'})" for k,v in rates.items() if not v.get("stale_due_to_error")),
         f"- NVIDIA RSS 상태: {nvidia_earnings.get('rss_status') or '미확인'}",
         "- NVIDIA 대체 원천 진단: " + " | ".join(nvidia_earnings.get("source_diagnostics") or []),
         (

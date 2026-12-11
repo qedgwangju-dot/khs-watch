@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/wonyotti-90d-thesis-telegram-watch.yml"
       - "scripts/wonyotti_90d_thesis_watch.py"
+      - "scripts/wonyotti_90d_report.py"
+      - "scripts/wonyotti_90d_delivery_guard.py"
       - "tests/test_wonyotti_direction.py"
       - "data/wonyotti_90d_thesis_watch_state.json"
   schedule:
@@ -56,7 +58,11 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: python -m pip install --disable-pip-version-check --quiet beautifulsoup4 googlenewsdecoder==0.1.7 pypdf
+        run: |
+          python -m pip install --disable-pip-version-check --quiet beautifulsoup4 googlenewsdecoder==0.1.7 pypdf Pillow
+          if [ ! -r /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          fi
 
       - name: Verify exact Telegram route
         run: |
@@ -82,9 +88,13 @@ jobs:
           PY
 
       - name: Validate and run thesis watcher
+        env:
+          WONYOTTI_PREVIEW: ${{ github.event_name == 'push' && '1' || '0' }}
         run: |
+          mkdir -p out
+          rm -f out/wonyotti_90d_report_*.png out/wonyotti_90d_report_manifest.json out/wonyotti_90d_preview_*.png out/wonyotti_90d_preview_manifest.json
           rm -f out/wonyotti_90d_thesis_connection_test.html out/wonyotti_90d_thesis_alert.html out/wonyotti_90d_thesis_status.md out/wonyotti_90d_thesis_pending_state.json out/wonyotti_90d_thesis_delivery_meta.json out/wonyotti_90d_thesis_delivery_receipt.json
-          python -m py_compile scripts/wonyotti_90d_thesis_watch.py scripts/wonyotti_90d_delivery_guard.py
+          python -m py_compile scripts/wonyotti_90d_thesis_watch.py scripts/wonyotti_90d_delivery_guard.py scripts/wonyotti_90d_report.py
           python -m unittest discover -s tests -p 'test_wonyotti_direction.py' -v
           python - <<'PY'
           import datetime as dt
@@ -253,6 +263,36 @@ jobs:
           • NVIDIA는 회계 부정으로 단정하지 않고 고객금융·매출채권·현금회수·수요의 질로 구분
           EOF
 
+      - name: Verify PNG preview without sending test message
+        if: github.event_name == 'push'
+        run: |
+          python - <<'PY'
+          import base64, io, pathlib, json
+          from PIL import Image
+          out=pathlib.Path("out")
+          for prefix in ("wonyotti_90d_preview_", "wonyotti_90d_report_"):
+              manifest=out/(prefix+"manifest.json")
+              if not manifest.exists():
+                  continue
+              m=json.loads(manifest.read_text())
+              pages=[out/x["name"] for x in m["pages"]]
+              # The first page is logged at original resolution; a contact sheet
+              # shows every page. No network send, no state changes.
+              first=pages[0].read_bytes()
+              for i in range(0,len(base64.b64encode(first)),6000):
+                  print("WONYOTTI_PNG_"+prefix+"FIRST "+base64.b64encode(first)[i:i+6000].decode())
+              sheet=Image.new("RGB",(1080,950*((len(pages)+1)//2)),"white")
+              for i,path in enumerate(pages):
+                  with Image.open(path) as im:
+                      sheet.paste(im.resize((540,950)),((i%2)*540,(i//2)*950))
+              buffer=io.BytesIO()
+              sheet.save(buffer,"PNG",optimize=True)
+              encoded=base64.b64encode(buffer.getvalue()).decode()
+              for i in range(0,len(encoded),6000):
+                  print("WONYOTTI_PNG_"+prefix+"SHEET "+encoded[i:i+6000])
+              print(f"wonyotti_png_inspection {prefix} pages={len(pages)} charts={m['chart_count']} quality={m['quality']}")
+          PY
+
       - name: Persist delivery intent before Telegram API
         if: hashFiles('out/wonyotti_90d_thesis_connection_test.html') != '' || hashFiles('out/wonyotti_90d_thesis_alert.html') != ''
         run: |
@@ -268,8 +308,12 @@ jobs:
           python scripts/wonyotti_90d_delivery_guard.py prepare
 
 
-      - name: Send Telegram alert
-        if: hashFiles('out/wonyotti_90d_thesis_connection_test.html') != '' || hashFiles('out/wonyotti_90d_thesis_alert.html') != ''
+      - name: Send verified PNG report to Telegram
+        if: hashFiles('out/wonyotti_90d_thesis_alert.html') != ''
+        run: python scripts/wonyotti_90d_report.py send
+
+      - name: Send explicitly requested route test
+        if: hashFiles('out/wonyotti_90d_thesis_connection_test.html') != '' && hashFiles('out/wonyotti_90d_thesis_alert.html') == ''
         run: |
           python - <<'PY'
           import json, os, pathlib, urllib.parse, urllib.request
@@ -376,5 +420,9 @@ jobs:
             out/wonyotti_90d_thesis_connection_test.html
             out/wonyotti_90d_thesis_delivery_meta.json
             out/wonyotti_90d_thesis_delivery_receipt.json
+            out/wonyotti_90d_report_*.png
+            out/wonyotti_90d_report_manifest.json
+            out/wonyotti_90d_preview_*.png
+            out/wonyotti_90d_preview_manifest.json
           if-no-files-found: ignore
           retention-days: 14
