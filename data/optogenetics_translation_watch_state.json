@@ -2,7 +2,7 @@
   "initialized": true,
   "version": 1,
   "source_version": 9,
-  "ray_official_index_verified": true,
+  "ray_official_index_verified": false,
   "maplight_track_version": 3,
   "maplight_last_successful_check_kst": "2026-11-29T10:32:41+09:00",
   "maplight_health_ok": false,
@@ -15,7 +15,7 @@
     "maplight|nobel-optogenetics-bridge",
     "maplight|portfolio|discovery-paused"
   ],
-  "last_checked_kst": "2026-12-12T00:48:34+09:00",
+  "last_checked_kst": "2026-12-12T05:17:23+09:00",
   "nobel_2026_verified": true,
   "seen_event_keys": [
     "df1f5afb17ff2ad207978729",
@@ -26,15 +26,15 @@
     "89edfd25162fb70a90bc15ef",
     "3b9006d3c6cdc45c8b4799ae",
     "a168e38fecc4618002c9078e",
-    "f9150ec8a2689f8d887bf8b4",
-    "3de48d588d966736624346ad",
-    "7068d58d13d508a32621ac78",
     "8866680814947b6d915472c7",
-    "c5a24b19156b204bb494d543",
     "518319b133f8374c9c1ae187",
     "c86d41ca8fb34c35eec7ea49",
     "c5b07942c2f87f613c2d6534",
-    "00ed4a9deda349c6d10d12e3"
+    "00ed4a9deda349c6d10d12e3",
+    "3de48d588d966736624346ad",
+    "7068d58d13d508a32621ac78",
+    "c5a24b19156b204bb494d543",
+    "f9150ec8a2689f8d887bf8b4"
   ],
   "trial_snapshots": {
     "NCT06460844": {
@@ -300,6 +300,7 @@
   "relevant_press_events": 8,
   "source_errors": [
     "GenSight Biologics: HTTPError",
+    "Ray Therapeutics 공식도메인 색인: HTTPError",
     "jRCT RV-001: HTTPError"
   ],
   "maplight_source_errors": [
