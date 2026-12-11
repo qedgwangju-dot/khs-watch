@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-11T03:02:50+09:00",
+  "updated_at_kst": "2026-12-11T18:13:11+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -264,9 +264,9 @@
   ],
   "last_fx_bucket": "unknown",
   "last_fx": {
-    "latest_rate": 1319.26,
+    "latest_rate": 1322.24,
     "latest_date": "2026-12-10",
-    "latest_source": "ExchangeRate-API https://www.exchangerate-api.com",
+    "latest_source": "ECB/Frankfurter",
     "q2_avg": null,
     "q3_avg": null,
     "qoq_pct": null,
