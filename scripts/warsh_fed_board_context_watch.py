@@ -663,6 +663,8 @@ def check_rba_minutes(state, now):
 CAPITAL_START = dt.date(2026, 12, 1)
 CAPITAL_SEED = ROOT + "/newsevents/testimony/bowman20261201a.htm"
 CAPITAL_PROPOSAL = ROOT + "/newsevents/pressreleases/bcreg20260319a.htm"
+CAPITAL_FINAL_SEED = ROOT + "/newsevents/pressreleases/bcreg20261210a.htm"
+CAPITAL_FINAL_DAY = dt.date(2026, 12, 10)
 CAPITAL_STATE = "data/warsh_bank_capital_delivery_state.json"
 CAPITAL_RE = re.compile(
     r"^https://www\.federalreserve\.gov/newsevents/(?:(speech|testimony)/bowman(20\d{6}[a-z])|"
@@ -833,7 +835,7 @@ def capital_context_lines(event):
 
 def capital_supplement_message(event,topics):
     stage_label={"proposal":"규제안·의견수렴", "interim":"잠정 최종규정", "final":"최종 규정", "guidance":"감독 지침·조직 개편", "annual_update":"연례 시험·자본요건 자료"}
-    subject=" · ".join(CAPITAL_EXTRA_NAMES[t] for t in sorted(topics))
+    subject=" · ".join("G-SIB 전환기 추가 자본요건 상한" if t=="gsib_transition" else CAPITAL_EXTRA_NAMES[t] for t in sorted(topics))
     rows=["<b>[Warsh·연준 은행 감독규제] "+html.escape(stage_label[event["stage"]])+"</b>",
           f"공식 발표일 {event['date']}",
           "■ 확인된 규제 주제: "+html.escape(subject),
@@ -842,6 +844,7 @@ def capital_supplement_message(event,topics):
     if event.get("effective"):
         rows.append("■ 공식 발표문에 표기된 시행일: "+html.escape(", ".join(event["effective"])))
     implications={
+        "gsib_transition":"2027년 상한의 법적 확정·적용 대상·기간을 확인합니다. 최종안 시행일과 상한 조치를 구별하고 실제 자금 공급으로 단정하지 않습니다.",
         "stress":"시험 산식·완충 자본 변화를 확인해야 자사주 매입·대출 여력 및 연도별 자본 변동성을 판단할 수 있습니다.",
         "exam_cycle":"검사 간격·적용 요건이 완화되면 지방은행의 관리 비용이 줄 수 있으나 감독 면제는 아닙니다.",
         "asset_threshold":"자산 규모별 규제 적용 범위가 달라질 수 있습니다. 실제 적용 기준·조정 주기를 확인합니다.",
@@ -951,6 +954,8 @@ def capital_catalog(today):
     # even if the testimony list or RSS has not yet caught up.
     if today >= CAPITAL_START:
         found.add(CAPITAL_SEED)
+    if today >= CAPITAL_FINAL_DAY:
+        found.add(CAPITAL_FINAL_SEED)
     return sorted(found, key=lambda u: (capital_info(u)[1], u)), groups, issues
 
 
@@ -991,6 +996,18 @@ def capital_event(url, raw):
     paras = [re.sub(r"\s+", " ", clean_text(m.group(1))).strip() for m in
              re.finditer(r"<p\b[^>]*>(.*?)</p>", raw, re.I | re.S)]
     supplement=capital_supplement_event(url,raw,kind,day,title,paras)
+    # A distinct official transition-cap order, not the intention in the final
+    # rule or a comment request. Keep source-specific supplemental identity.
+    lead_text=" ".join(paras[:12])
+    cap_action=r"\b(?:issues?|issued|adopts?|adopted|approves?|approved)\s+(?:(?:the|an?|final)\s+)?orders?\b"
+    if (kind=="pressreleases" and day>=CAPITAL_FINAL_DAY and
+            "gsib" in capital_topics(title) and re.search(r"\bcap(?:s|ped|ping)?\b",title,re.I) and
+            re.search(cap_action,title,re.I) and re.search(cap_action,lead_text,re.I) and
+            re.search(r"\b2027\b",lead_text) and re.search(r"\b2026\b",lead_text) and
+            re.search(r"\bsurcharges?\b",lead_text,re.I) and
+            not re.search(r"requests? comment|propos(?:es|ed)|intends? to|plans? to",title,re.I)):
+        return {"stage":"final","topics":{"gsib_transition"},"date":day.isoformat(),
+                "source":url,"supplement":True,"headline":title[:240]}
     if kind=="ffiec" or not CAPITAL_FINAL.search(title) or not CAPITAL_TERMS.search(title):
         return supplement
     if re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|seek(?:s)? comment|comment period|plans? to finaliz|will finaliz", title, re.I):
@@ -1010,10 +1027,27 @@ def capital_event(url, raw):
         for p in paras[:12]:
             if CAPITAL_FINAL.search(p) and not re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|will finaliz|expect(?:s)? to finaliz", p, re.I):
                 topics.update(capital_topics(p))
+        # The official Dec 10 package uses a broad headline. Require both a
+        # current adoption action and the rule-specific body/attachment.
+        adopted=any(CAPITAL_FINAL.search(p) and re.search(
+            r"\b(?:regulatory|risk-based) capital framework\b",p,re.I) and
+            not re.search(r"request(?:s|ed)? comment|propos(?:es|ed) to|will finalize|expect(?:s)? to finalize",p,re.I)
+            for p in paras[:12])
+        if adopted and any(re.search(r"\b(?:the|this) final rule\b",p,re.I) and
+                re.search(r"\bimplement(?:s|ing|ed)?\s+(?:the\s+)?final components of (?:the\s+)?Basel III standards\b",p,re.I)
+                for p in paras[:12]):
+            topics.add("basel")
+        gsib_attachment=bool(re.search(
+            r'/aboutthefed/boardmeetings/files/frn-gsib-[0-9]{8}\.pdf\b',raw,re.I))
+        if adopted and gsib_attachment and any(re.search(
+                r"\bissued a second final rule\b",p,re.I) and re.search(
+                r"\badditional capital requirement\b.{0,110}\blargest and most complex bank holding companies\b",p,re.I)
+                for p in paras[:12]):
+            topics.add("gsib")
     if not topics:
         return supplement
     effective = sorted(set(re.findall(
-        r"\beffective(?:\s+on)?\s+(" + CAPITAL_MONTHS + r"\s+\d{1,2},\s+20\d{2})", lead, re.I)))
+        r"\b(?:effective(?:\s+on)?|take effect on)\s+(" + CAPITAL_MONTHS + r"\s+\d{1,2},\s+20\d{2})", lead, re.I)))
     return {"stage": "final", "topics": topics, "date": day.isoformat(), "source": url,
             "effective": effective}
 
@@ -1157,7 +1191,14 @@ def capital_recipient():
         raise TelegramNotSent("Bank capital Telegram recipient preflight failed") from None
 
 
-def capital_send(message, recipient):
+def capital_send(message, recipient, png=None):
+    if png is not None:
+        from types import SimpleNamespace
+        from warsh_visual_reports import post, NotSent
+        try:
+            return post(SimpleNamespace(TOKEN=BOT_TOKEN),message,png,recipient)
+        except NotSent as exc:
+            raise TelegramNotSent(str(exc)) from None
     if len(message) > 3900:
         raise TelegramNotSent("Bank capital message too long")
     req = urllib.request.Request(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
@@ -1201,11 +1242,23 @@ def capital_deliver(event):
     if not topics:
         return None
     message = capital_message(event, topics)
+    # Only Basel III / GSIB events and their dedicated follow-ups use PNG.
+    # Other established supervisory supplement alerts retain their format.
+    use_png = not event.get("supplement") or bool(topics & {"basel","gsib","gsib_transition"})
+    png = None
+    image_info = None
+    if use_png:
+        from warsh_bank_capital_visual import prepare
+        message,png,image_info=prepare(event,message)
+        if not png or image_info.get("chart_groups",0)<1:
+            raise RuntimeError("Bank capital image quality check failed")
     recipient = capital_recipient()
     key = supp_key or (CAPITAL_PREFIX + event["stage"] + ":" + "+".join(sorted(topics)))
     lock_id = uuid.uuid4().hex
     record = {**event, "topics": sorted(topics), "lock_id": lock_id,
               "status": "inflight", "started_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
+    if image_info:
+        record["visual"] = image_info
     def lock(state):
         if (any(key in state.get(k,{}) for k in ("sent","pending")) if supp_key else
                 bool(topics & capital_covered(state, event["stage"]))):
@@ -1228,8 +1281,9 @@ def capital_deliver(event):
             pending["status"] = "delivery_uncertain"
         return True, None
     try:
-        receipt = capital_send(message, recipient)
+        receipt = capital_send(message, recipient, png) if use_png else capital_send(message, recipient)
         if (receipt.get("recipient_verified") is not True or
+                (use_png and receipt.get("photo_verified") is not True) or
                 type(receipt.get("message_id")) is not int or receipt["message_id"] <= 0 or
                 receipt.get("recipient_id_hash") != hashlib.sha256(str(recipient).encode()).hexdigest()):
             raise RuntimeError("Bank capital receipt not confirmed")
@@ -1253,6 +1307,8 @@ def check_bank_capital(today=None):
     # The original missed statement can be skipped after its stage is covered.
     if {"basel", "gsib"} <= capital_covered(state, "near_final"):
         urls = [u for u in urls if u != CAPITAL_SEED]
+    if {"basel","gsib"} <= capital_covered(state,"final"):
+        urls = [u for u in urls if u != CAPITAL_FINAL_SEED]
     errors = []
     if any(x.startswith("ffiec:") for x in diagnostics):
         errors.append("bank_capital CAMELS FFIEC listing unavailable")

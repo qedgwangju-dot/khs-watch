@@ -575,20 +575,22 @@ class BankCapitalWatchTests(unittest.TestCase):
         import copy, hashlib
         state = {"version":1, "sent":{}, "pending":{}}
         e = context.capital_event(context.CAPITAL_SEED, self.near_body)
-        verified = {"message_id": 71, "recipient_verified": True,
+        verified = {"message_id": 71, "recipient_verified": True, "photo_verified": True,
                     "recipient_id_hash": hashlib.sha256(b"-100").hexdigest()}
         def tx(change):
             return change(state)[1]
         def reader():
             return "test", copy.deepcopy(state)
-        def accepted(message, recipient):
+        def accepted(message, recipient, png=None):
             self.assertEqual(recipient, -100)
+            self.assertEqual(png,b"fixture-png")
             self.assertEqual(len(state["pending"]), 1)
             self.assertFalse(state["sent"])
             return verified
         with (patch.object(context, "capital_remote", side_effect=reader),
               patch.object(context, "capital_tx", side_effect=tx),
               patch.object(context, "capital_message", return_value="verified"),
+              patch("warsh_bank_capital_visual.prepare",return_value=("verified",b"fixture-png",{"chart_groups":2})),
               patch.object(context, "capital_recipient", return_value=-100),
               patch.object(context, "capital_send", side_effect=accepted) as send):
             first = context.capital_deliver(e)
@@ -719,6 +721,55 @@ class BankCapitalWatchTests(unittest.TestCase):
             self.assertFalse(context.capital_covered(journal,"final"))
             self.assertFalse(journal["pending"])
 
+    def test_december_10_broad_title_final_and_effective_date(self):
+        # Fixture transcribed from the official publication; not a live fetch.
+        url=context.CAPITAL_FINAL_SEED
+        raw=("<html><title>Federal Reserve Board - Agencies issue final rules to modernize the regulatory capital framework</title>"
+             "<h1>Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system</h1>"
+             "<p>December 10, 2026</p>"
+             "<p>The federal bank regulatory agencies today finalized a rule to modernize the regulatory capital framework for banks of all sizes.</p>"
+             "<p>The final rule improves the risk-based capital framework as well as implementing the final components of the Basel III standards.</p>"
+             "<p>The Federal Reserve Board today issued a second final rule to improve the measurement of systemic risk used to determine the additional capital requirement for the largest and most complex bank holding companies.</p>"
+             "<p>The rules will take effect on January 1, 2028, with transition periods for certain provisions.</p>"
+             '<a href="/aboutthefed/boardmeetings/files/frn-gsib-20261210.pdf">G-SIB final rule</a></html>')
+        e=context.capital_event(url,raw)
+        self.assertEqual(e["stage"],"final")
+        self.assertEqual(e["topics"],{"basel","gsib"})
+        self.assertEqual(e["effective"],["January 1, 2028"])
+        no_gsib=raw.replace('/aboutthefed/boardmeetings/files/frn-gsib-20261210.pdf','/other.pdf')
+        self.assertEqual(context.capital_event(url,no_gsib)["topics"],{"basel"})
+        future=raw.replace("issue final rules","request comment on proposals").replace("today finalized a rule","today proposed a rule")
+        self.assertIsNone(context.capital_event(url,future))
+
+    def test_numeric_package_fixture(self):
+        from warsh_bank_capital_visual import parse_package
+        base="Table 1 - Cumulative Change in Aggregate CET1 Capital Requirements Basel III GSIB surcharge revised standardized approach stress test Total "
+        gsib=("ACTION: Final Rule. Table 8: Estimated GSIB Surcharges Applicable in 2026 "
+              "Baseline 1.0% 2.7% 4.5% 0 235 — Final rule 1.0% 2.3% 4.3% 2 212 −10.0%. "
+              "$23 billion (10 percent) reduction in the aggregate dollar amount of GSIB surcharges. "
+              "1.2-to-1.6-percent increase in commercial and industrial lending by GSIBs. "
+              "Surcharges will not be fully based on the revised rule and the amended FR Y-15 report until 2031. "
+              "With regard to surcharges effective in 2027, the Board intends to take action, outside of this rulemaking, to cap the method 2 surcharges for GSIBs at their 2026 levels.")
+        docs={"march":base+"-4.8% -5.2% -7.8%",
+              "final":base+"-4.1% -5.2% -7.9% The final rules will take effect on January 1, 2028",
+              "gsib":gsib,
+              "cook":"requirements for the entire banking system are projected to decrease by more than five percent, or about $82 billion. The projected decline is 4.1 percent of their current CET1 requirements, or about $35 billion"}
+        d=parse_package(docs)
+        self.assertEqual((d["bp"],d["relief"],d["loans"],d["total"]),(40,23,[1.2,1.6],82))
+        with self.assertRaises(RuntimeError):
+            parse_package({**docs,"gsib":gsib.replace("$23 billion","$24 billion")})
+        with self.assertRaises(RuntimeError):
+            parse_package({**docs,"final":docs["final"].replace("2028","2027")})
+
+    def test_cap_order_is_separate_followup_not_intention(self):
+        raw=("<html><title>Federal Reserve Board issues orders to cap GSIB surcharges</title>"
+             "<p>December 11, 2026</p><p>The Federal Reserve Board today issued orders to cap GSIB surcharges "
+             "in 2027 at their 2026 levels. These orders apply to the transitional capital framework for the largest banks.</p></html>")
+        url=context.ROOT+"/newsevents/pressreleases/bcreg20261211a.htm"
+        e=context.capital_event(url,raw)
+        self.assertEqual(e["topics"],{"gsib_transition"})
+        self.assertTrue(e["supplement"])
+        self.assertIsNone(context.capital_event(url,raw.replace("issues orders","intends to issue orders").replace("issued orders","intends to issue orders")))
 
 
 if __name__ == "__main__":
