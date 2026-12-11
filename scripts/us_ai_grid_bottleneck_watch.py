@@ -28,6 +28,7 @@ STATE_PATH = ROOT / "data" / "us_ai_grid_bottleneck_state.json"
 PENDING_PATH = ROOT / "out" / "us_ai_grid_bottleneck_pending_state.json"
 ALERT_PATH = ROOT / "out" / "us_ai_grid_bottleneck_alert.txt"
 TRANSFORMER_REPORT_PATH = ROOT / "out" / "us_transformer_import_report.json"
+KOREA_EXPORT_REPORT_PATH = ROOT / "out" / "korea_export_photo_specs.json"
 STATUS_PATH = ROOT / "out" / "us_ai_grid_bottleneck_status.md"
 
 UA = "Mozilla/5.0 (compatible; khs-watch/1.1; +https://github.com/qedgwangju-dot/khs-watch)"
@@ -1633,7 +1634,7 @@ def korea_export_direction(delta: float, growth_pct: float, unit_text: str) -> s
     return f"{unit_text} 변동 없음 (0.0%)"
 
 
-def korea_export_readable_alert(event: dict, data: dict, us_imports: dict) -> str:
+def korea_export_readable_alert(event: dict, data: dict, us_imports: dict, rate_info=None) -> str:
     month = str(event.get("month") or "")
     history = data.get("official_us_by_month") or {}
     current = history.get(month)
@@ -1648,7 +1649,7 @@ def korea_export_readable_alert(event: dict, data: dict, us_imports: dict) -> st
     if last_year is not None:
         validate_korea_export_snapshot(last_year, year_month)
 
-    rate, rate_day = usdkrw_rate()
+    rate, rate_day = usdkrw_rate() if rate_info is None else rate_info
     lines = [
         f"<b>한국→미국 변압기 수출 | {y}년 {m}월</b>",
         "관세청 미국향 통관 원자료 · HS 850422·850423·850434",
@@ -1788,9 +1789,9 @@ def schedule_korea_export_layout_upgrade(state: dict, events: list[dict]) -> Non
     events.append({"kind": "official_us_format_upgrade", "month": month})
 
 
-def build_korea_export_alert(event: dict, data: dict, us_imports: dict) -> str:
+def build_korea_export_alert(event: dict, data: dict, us_imports: dict, rate_info=None) -> str:
     if event.get("kind") in ("official_us_month", "official_us_revision", "official_us_format_upgrade"):
-        return korea_export_readable_alert(event, data, us_imports)
+        return korea_export_readable_alert(event, data, us_imports, rate_info)
     if event.get("kind") == "kcs_connection_restored":
         months = sorted((data.get("official_us_by_month") or {}).keys())
         verified = ", ".join(months[-3:]) if months else "없음"
@@ -1798,9 +1799,10 @@ def build_korea_export_alert(event: dict, data: dict, us_imports: dict) -> str:
             "<b>관세청 미국향 변압기 수출통계 API 연결 확인</b>\n"
             f"• 공식 조회 성공 기준월: {html.escape(verified)}. "
             "HS 850422·850423·850434의 미국향 수출금액·순중량을 실제로 받았습니다.\n"
-            "• 2026년 9월 원자료는 아직 완전한 품목별 조회 결과가 없어 "
-            "보도 수치를 공식 확정값으로 처리하지 않습니다.\n"
-            "• 기존 2시간 간격 조회를 유지하며, 공식 월별 수치 확보 후 알립니다.\n"
+            + ("• 최신 대상월 원자료는 아직 완전한 품목별 조회 결과가 없어 보도 수치를 공식 확정값으로 처리하지 않습니다.\n"
+               if data.get("last_status") == "month_unpublished" else
+               "• 확인된 공식 기준월과 보도 집계범위를 분리하고, 확인되지 않은 수치는 공식값으로 처리하지 않습니다.\n")
+            + "• 기존 2시간 간격 조회를 유지하며, 공식 월별 수치 확보 후 알립니다.\n"
             f'• <a href="{KOREA_EXPORT_API_DOC}">관세청 공식 API</a>\n'
         )
     if event.get("kind") == "kcs_access_blocker":
@@ -1809,13 +1811,13 @@ def build_korea_export_alert(event: dict, data: dict, us_imports: dict) -> str:
             "• 관세청 품목별·국가별 수출입실적(GW) API에서 접근 거부 응답을 확인했습니다. "
             "기존 공공데이터 인증키는 전달되지만 이 서비스 이용 권한 또는 접속 제한이 확인되지 않습니다.\n"
             "• 필요한 조치: 공공데이터포털에서 '관세청_품목별 국가별 수출입실적(GW)' 활용신청·승인·키 등록·만료 및 서버 접근 제한을 확인하세요.\n"
-            "• 미검증: 2026년 9월 미국향 HS 850422·850423·850434 실제 수출액·중량. "
+            f"• 미검증 대상월: {html.escape(str(event.get('month') or '미확인'))} 미국향 HS 850422·850423·850434 실제 수출액·중량. "
             "기사의 2억7,800만 달러는 전 세계 수출 보도 수치로만 유지합니다.\n"
             "• 원자료가 확인될 때만 최초 공식 수치 알림을 전송하며, 같은 장애의 중복 알림은 차단합니다.\n"
             f'• <a href="{KOREA_EXPORT_API_DOC}">공공데이터포털 API 활용신청</a>\n'
         )
     claim = data.get("reference") or KOREA_EXPORT_REFERENCE
-    rate, rate_day = usdkrw_rate()
+    rate, rate_day = usdkrw_rate() if rate_info is None else rate_info
     lines = [
         "<b>한국 중대형 변압기 수출·미국향 출하 검증</b>",
         f"• 구분: {'기사 기준선 신규 등록' if event['kind'] == 'article_reference' else '관세청 원자료 미국향 변압기 수출'}",
@@ -1889,6 +1891,7 @@ def news_collection_outage(previous: dict, health: dict, now: datetime) -> tuple
 def main() -> None:
     now = datetime.now(ZoneInfo("Asia/Seoul"))
     TRANSFORMER_REPORT_PATH.unlink(missing_ok=True)
+    KOREA_EXPORT_REPORT_PATH.unlink(missing_ok=True)
     state = load_json(STATE_PATH) or copy.deepcopy(BASELINE)
     previous_metrics = copy.deepcopy(state.get("metrics") or BASELINE["metrics"])
     for k, v in BASELINE["metrics"].items():
@@ -1941,10 +1944,27 @@ def main() -> None:
             if block:
                 write_json(TRANSFORMER_REPORT_PATH, {"month": trade_event["month"], "notice": block, "trade_state": transformer_imports, "rate": rate_info[0], "rate_date": rate_info[1]})
                 blocks.append(block)
+        export_specs = []
+        prior_export = state.get("korea_transformer_exports") or {}
         for export_event in export_events:
-            block = build_korea_export_alert(export_event, korean_exports, transformer_imports).strip()
-            if block:
-                blocks.append(block)
+            rate_info = usdkrw_rate()
+            block = build_korea_export_alert(export_event, korean_exports, transformer_imports, rate_info).strip()
+            if not block:
+                raise ValueError("empty Korea export event")
+            month = export_event["month"]
+            export_specs.append({
+                "kind": export_event["kind"], "month": month,
+                "history": korean_exports.get("official_us_by_month") or {},
+                "before": (prior_export.get("official_us_by_month") or {}).get(month),
+                "reference": korean_exports.get("reference") or KOREA_EXPORT_REFERENCE,
+                "prior_episode": {k: prior_export.get(k) for k in ("last_attempt_at_kst", "last_status", "source_blocker_notified", "connection_restored_notified")},
+                "status": korean_exports.get("last_status"),
+                "import_month": transformer_imports.get("latest_month"),
+                "notice": block, "rate": rate_info[0], "rate_date": rate_info[1],
+            })
+            blocks.append(block)
+        if export_specs:
+            write_json(KOREA_EXPORT_REPORT_PATH, export_specs)
         ALERT_PATH.write_text("\n\n".join(blocks).strip() + "\n", encoding="utf-8")
     else:
         ALERT_PATH.unlink(missing_ok=True)

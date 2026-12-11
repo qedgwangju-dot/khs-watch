@@ -20,6 +20,9 @@ on:
       - ".github/workflows/us-ai-grid-bottleneck-telegram-watch.yml"
       - "scripts/us_ai_grid_bottleneck_watch.py"
       - "scripts/us_transformer_import_photo.py"
+      - "scripts/korea_export_charts.py"
+      - "scripts/korea_export_photo_delivery.py"
+      - "tests/test_korea_export_photo.py"
       - "tests/test_us_transformer_import_photo.py"
       - "tests/test_us_ai_grid_bottleneck_watch.py"
       - "data/us_ai_grid_bottleneck_state.json"
@@ -69,7 +72,8 @@ jobs:
         run: |
           python -m py_compile scripts/us_ai_grid_bottleneck_watch.py
           python -m py_compile scripts/us_transformer_import_photo.py
-          python -m unittest tests.test_us_ai_grid_bottleneck_watch tests.test_us_transformer_import_photo -v
+          python -m py_compile scripts/korea_export_charts.py scripts/korea_export_photo_delivery.py
+          python -m unittest tests.test_us_ai_grid_bottleneck_watch tests.test_us_transformer_import_photo tests.test_korea_export_photo -v
 
       - name: Validate Telegram route
         run: |
@@ -98,7 +102,7 @@ jobs:
 
       - name: Run grid bottleneck watch
         run: |
-          rm -f out/us_ai_grid_bottleneck_alert.txt out/us_ai_grid_bottleneck_telegram_confirmed.json out/us_transformer_import_report.json out/us_transformer_import_report.png out/us_transformer_import_photo_receipt.json out/us_transformer_import_photo_problem.json
+          rm -f out/us_ai_grid_bottleneck_alert.txt out/us_ai_grid_bottleneck_telegram_confirmed.json out/us_transformer_import_report.json out/us_transformer_import_report.png out/us_transformer_import_photo_receipt.json out/us_transformer_import_photo_problem.json out/korea_export_photo_specs.json out/korea_export_photo_receipt.json out/korea_export_photo_problem.json out/korea_export_report_*.png out/korea_export_preview_*.png
           python scripts/us_ai_grid_bottleneck_watch.py
           cat out/us_ai_grid_bottleneck_status.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -124,6 +128,13 @@ jobs:
           GRID_MANUAL_TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.send_test == 'true' }}
         run: python scripts/us_transformer_import_photo.py
 
+      - name: Deliver Korea transformer export charts only
+        if: hashFiles('out/korea_export_photo_specs.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GRID_MANUAL_TEST: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.send_test == 'true' }}
+        run: python scripts/korea_export_photo_delivery.py
+
       - name: Send Telegram if material change
         if: hashFiles('out/us_ai_grid_bottleneck_alert.txt') != ''
         run: |
@@ -132,9 +143,17 @@ jobs:
           token = os.environ["DATA_CENTER_TELEGRAM_BOT_TOKEN"].strip()
           chat_id = os.environ["DATA_CENTER_TELEGRAM_CHAT_ID"].strip()
           text = pathlib.Path("out/us_ai_grid_bottleneck_alert.txt").read_text(encoding="utf-8").strip()
-          photo_receipt = pathlib.Path("out/us_transformer_import_photo_receipt.json")
-          photo = json.loads(photo_receipt.read_text(encoding="utf-8")) if photo_receipt.exists() else {}
-          ids = list(photo.get("message_ids") or [])
+          photo_receipts = []
+          for filename in ("out/us_transformer_import_photo_receipt.json", "out/korea_export_photo_receipt.json"):
+              p = pathlib.Path(filename)
+              if p.exists():
+                  receipt = json.loads(p.read_text(encoding="utf-8"))
+                  if receipt.get("recipient_verified") is not True or not receipt.get("message_ids"):
+                      raise RuntimeError("photo receipt not verified")
+                  if not all(type(i) is int and i > 0 for i in receipt["message_ids"]):
+                      raise RuntimeError("invalid photo acknowledgement")
+                  photo_receipts.append(receipt)
+          ids = [i for receipt in photo_receipts for i in receipt["message_ids"]]
           if not text and not ids:
               raise SystemExit(0)
 
@@ -179,7 +198,7 @@ jobs:
 
           from datetime import datetime
           from zoneinfo import ZoneInfo
-          confirmed_at = datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds") if chunks else photo["confirmed_at_kst"]
+          confirmed_at = datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds") if chunks else max(r["confirmed_at_kst"] for r in photo_receipts)
           pathlib.Path("out/us_ai_grid_bottleneck_telegram_confirmed.json").write_text(
               json.dumps(
                   {"status": "confirmed", "message_ids": ids, "recipient_verified": True,
@@ -243,4 +262,25 @@ jobs:
         if: always() && hashFiles('out/us_transformer_import_photo_problem.json') != ''
         run: |
           echo "US transformer monthly delivery remains unconfirmed; existing monthly state preserved." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Render saved Korea export data without Telegram send
+        if: success() && github.event_name == 'push'
+        run: python scripts/korea_export_photo_delivery.py --preview
+
+      - name: Archive generated Korea export PNGs only
+        if: always() && (hashFiles('out/korea_export_report_*.png') != '' || hashFiles('out/korea_export_preview_*.png') != '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: korea-export-charts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/korea_export_report_*.png
+            out/korea_export_preview_*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Report unconfirmed Korea export delivery
+        if: always() && hashFiles('out/korea_export_photo_problem.json') != ''
+        run: |
+          echo "Korea export image delivery unconfirmed; export baseline retained, no automatic ambiguous resend." >> "$GITHUB_STEP_SUMMARY"
           exit 1
