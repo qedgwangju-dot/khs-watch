@@ -4,14 +4,14 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-12-12T03:14:00+09:00",
+  "as_of_kst": "2026-12-12T06:04:14+09:00",
   "evaluation_date_utc": "2026-12-11",
-  "source_hash": "9c770f3d5d1a93902489e874e380c47d16264716ec84a3deb6bcb4e4250d929e",
+  "source_hash": "0b8aee686c91f6b06fde5834155cdf5c6f689c605601c26514d774e8f4dcfe03",
   "site_count": 79,
   "current_it_mw": 13395.3,
-  "planned_it_mw_2030": 34539.3,
-  "remaining_it_mw": 21144.0,
-  "execution_ratio_pct": 38.78,
+  "planned_it_mw_2030": 34623.3,
+  "remaining_it_mw": 21228.0,
+  "execution_ratio_pct": 38.69,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
@@ -25,9 +25,9 @@
       "name": "Microsoft Fairwater Wisconsin",
       "owner": "Microsoft #confident",
       "current_mw": 369.0,
-      "planned_mw": 2263.0,
-      "gap_mw": 1894.0,
-      "planned_date": "2028-05-13"
+      "planned_mw": 2347.0,
+      "gap_mw": 1978.0,
+      "planned_date": "2030-03-30"
     },
     {
       "name": "OpenAI Stargate New Mexico",
@@ -340,7 +340,7 @@
       "current": 636.0
     },
     "Microsoft Fairwater Wisconsin": {
-      "planned": 2263.0,
+      "planned": 2347.0,
       "current": 369.0
     },
     "Microsoft Goodyear": {
@@ -758,7 +758,7 @@
     }
   },
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_kst": "2026-12-12T03:14:00+09:00",
+  "last_checked_at_kst": "2026-12-12T06:04:14+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",

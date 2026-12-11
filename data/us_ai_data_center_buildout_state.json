@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Dec 10, 2026",
-  "source_hash": "73d07b618cbe08a7c83c161da79474473da956a3199fc48b15600c46439b6861",
-  "snapshot_hash": "457f5f6bcf6bf478542fe69c09e5b5b1f617fc22a7d311a53cdb6de494f9974b",
+  "dataset_updated": "Dec 11, 2026",
+  "source_hash": "d2ad3ab5445780f84d31ed03e30d22a9aff16966bf5e186d7fb26720c2ea3b76",
+  "snapshot_hash": "aaa703a2da7d93d7806be35a38c39f1dbfb91b94c609094804e90d1935b8b35a",
   "projects": [
     {
       "name": "Microsoft Fairwater Wisconsin",
@@ -22,13 +22,13 @@
         "investors": {}
       },
       "current_mw": 369.0,
-      "planned_mw": 2263.0,
-      "progress": 16.3,
-      "completion_date": "2028-05-13",
-      "completion": "2028.2Q",
-      "stage": "부분 가동·지붕·외피 공사",
+      "planned_mw": 2347.0,
+      "progress": 15.7,
+      "completion_date": "2030-03-30",
+      "completion": "2030.1Q",
+      "stage": "부분 가동·냉각설비 설치",
       "risk": false,
-      "source_status": "The main shell of Building 2 looks almost completed. In Area 2 (northwest of Buildings 1-2), the grading for the original design has been replaced with grading for the new [9-building design](https://www.mtpleasantwi.gov/AgendaCenter/ViewFile/Agenda/_01212026-1292), making way for Buildings 3-11. Work continues on the northern substation in Area 2.",
+      "source_status": "Building 2âs roof is complete and most of its cooling equipment is installed, with framing in place for the remaining fans. In Area 2, site preparation and foundation work continue, and the northern substation is further along than in May. Microsoft has since [reduced the plan](https://www.wpr.org/news/microsoft-fewer-data-centers-sprawling-mount-pleasant-campus) from nine to seven larger buildings.",
       "mw_quality": "현재 추정 IT전력·부분 가동/건설 병행",
       "energy_site": "위스콘신 계통전력 + 250MW Portage Solar PPA로 사용전력 상쇄 · 백업은 재생 바이오연료 설계",
       "energy_future": "Microsoft 기업 장기전원: Crane 원전 835MW PPA + Helion 핵융합 50MW+ PPA(부지 직접 아님)",
@@ -455,12 +455,16 @@
       "company_issues": []
     }
   ],
-  "last_changes": [],
+  "last_changes": [
+    "MS Fairwater (WI) 최종 계획 IT전력 ↑ 증가 +84MW (+3.7%) · 2,263→2,347MW (실제 증설 완료 아님)",
+    "MS Fairwater (WI) 완료시점 2028.2Q→2030.1Q (지연)",
+    "MS Fairwater (WI) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·냉각설비 설치"
+  ],
   "source_errors": [],
-  "updated_at_utc": "2026-12-11T18:13:23+00:00",
+  "updated_at_utc": "2026-12-11T21:03:33+00:00",
   "dataset_dates": {
-    "metadata": "Dec 10, 2026",
-    "timeline": "Dec 09, 2026"
+    "metadata": "Dec 11, 2026",
+    "timeline": "Dec 11, 2026"
   },
   "alert_reference_projects": [
     {
@@ -480,13 +484,13 @@
         "investors": {}
       },
       "current_mw": 369.0,
-      "planned_mw": 2263.0,
-      "progress": 16.3,
-      "completion_date": "2028-05-13",
-      "completion": "2028.2Q",
-      "stage": "부분 가동·지붕·외피 공사",
+      "planned_mw": 2347.0,
+      "progress": 15.7,
+      "completion_date": "2030-03-30",
+      "completion": "2030.1Q",
+      "stage": "부분 가동·냉각설비 설치",
       "risk": false,
-      "source_status": "The main shell of Building 2 looks almost completed. In Area 2 (northwest of Buildings 1-2), the grading for the original design has been replaced with grading for the new [9-building design](https://www.mtpleasantwi.gov/AgendaCenter/ViewFile/Agenda/_01212026-1292), making way for Buildings 3-11. Work continues on the northern substation in Area 2.",
+      "source_status": "Building 2âs roof is complete and most of its cooling equipment is installed, with framing in place for the remaining fans. In Area 2, site preparation and foundation work continue, and the northern substation is further along than in May. Microsoft has since [reduced the plan](https://www.wpr.org/news/microsoft-fewer-data-centers-sprawling-mount-pleasant-campus) from nine to seven larger buildings.",
       "mw_quality": "현재 추정 IT전력·부분 가동/건설 병행",
       "energy_site": "위스콘신 계통전력 + 250MW Portage Solar PPA로 사용전력 상쇄 · 백업은 재생 바이오연료 설계",
       "energy_future": "Microsoft 기업 장기전원: Crane 원전 835MW PPA + Helion 핵융합 50MW+ PPA(부지 직접 아님)",
@@ -914,11 +918,10 @@
     }
   ],
   "last_reported_changes": [
-    "Google Fort Wayne (IN) 현재 추정 IT전력 ↑ 증가 +173MW (기존 0MW·증감률 미산출) · 0→173MW (Epoch 추정·실제 공급 증가 아님)",
-    "Google Fort Wayne (IN) Epoch 추정 IT전력 비율 ↑ 증가 +20.0%p · 0.0%→20.0%",
-    "Google Fort Wayne (IN) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
-    "Google Fort Wayne (IN) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
+    "MS Fairwater (WI) 최종 계획 IT전력 ↑ 증가 +84MW (+3.7%) · 2,263→2,347MW (실제 증설 완료 아님)",
+    "MS Fairwater (WI) 완료시점 2028.2Q→2030.1Q (지연)",
+    "MS Fairwater (WI) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·냉각설비 설치"
   ],
-  "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-12-11T18:13:23+00:00"
+  "last_check_status": "new_change",
+  "last_checked_at_utc": "2026-12-11T21:03:33+00:00"
 }
