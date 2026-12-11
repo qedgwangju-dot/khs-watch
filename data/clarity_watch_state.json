@@ -2,8 +2,8 @@
   "initialized": true,
   "source_version": 2,
   "bill": "H.R. 3633 — Digital Asset Market Clarity Act",
-  "last_checked_kst": "2026-12-11T04:48:58+09:00",
-  "last_checked_et": "2026-12-10T14:48:58-05:00",
+  "last_checked_kst": "2026-12-11T19:22:11+09:00",
+  "last_checked_et": "2026-12-11T05:22:11-05:00",
   "seen_event_keys": [
     "006e6ab03073f08fff5abe82f359652dbfac71815d0055090bc72a0df7182a50",
     "014ece5622c668588a744a4fffa905e803f51a087ad35edaafd5a1ef049e8081",
@@ -108,13 +108,9 @@
     "fae400f86e5c7c7497de7708637dc5b3f87d05441c853b65e3742939ae233f84",
     "fe2906beaa0c20857bcf830328fd25f77105af8385b0204d7b2829adad3b2827"
   ],
-  "event_count": 42,
+  "event_count": 51,
   "source_errors": [
     "Senate Banking: fetch failed: https://www.banking.senate.gov/search/?q=Clarity+Act: HTTPError status=404 attempts=1",
-    "CFTC Federal Register 제안규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
-    "CFTC Federal Register 최종규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
-    "SEC Federal Register 제안규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
-    "SEC Federal Register 최종규칙: Federal Register response invalid: reason=expected_json kind=html http_status=200 content_type=text/html bytes=10596",
     "RegInfo CFTC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3038: no recognizable EO review rows or explicit empty result",
     "SEC SRO crypto orders https://www.sec.gov/taxonomy/term/193081: fetch failed: https://www.sec.gov/taxonomy/term/193081: HTTPError status=403 attempts=1",
     "SEC SRO crypto orders https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking/national-securities-exchanges: fetch failed: https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking/national-securities-exchanges: HTTPError status=403 attempts=1",
