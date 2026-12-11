@@ -1,78 +1,78 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-11T21:16:50+09:00",
+  "updated_at_kst": "2026-12-11T21:38:55+09:00",
   "crypto": {
     "derivatives": {
       "BTCUSDT": {
-        "funding": 2.9e-05,
-        "index_price": 46865.85,
-        "mark_price": 46849.7,
-        "last_price": 46849.7,
-        "open_interest": 718072360.0,
-        "open_interest_value": 3370667561.458,
-        "turnover24h": 722880636486.0,
+        "funding": 3.73e-05,
+        "index_price": 46843.37,
+        "mark_price": 46825.1,
+        "last_price": 46825.1,
+        "open_interest": 717932528.0,
+        "open_interest_value": 3359823720.48608,
+        "turnover24h": 722886410787.0,
         "source": "Gate.io Futures API"
       },
       "ETHUSDT": {
-        "funding": -2.82e-05,
-        "index_price": 1456.32,
-        "mark_price": 1455.84,
-        "last_price": 1455.84,
-        "open_interest": 77693594.0,
-        "open_interest_value": 1133533997.7412,
-        "turnover24h": 198312550953.0,
+        "funding": -1.46e-05,
+        "index_price": 1453.38,
+        "mark_price": 1452.71,
+        "last_price": 1452.52,
+        "open_interest": 77266368.0,
+        "open_interest_value": 1121150452.9536,
+        "turnover24h": 198314606054.0,
         "source": "Gate.io Futures API"
       },
       "SOLUSDT": {
-        "funding": 1.02e-05,
-        "index_price": 57.476,
-        "mark_price": 57.44,
-        "last_price": 57.44,
-        "open_interest": 7333488.0,
-        "open_interest_value": 422115569.28,
-        "turnover24h": 4750274225.0,
+        "funding": 1.65e-05,
+        "index_price": 57.302,
+        "mark_price": 57.27,
+        "last_price": 57.27,
+        "open_interest": 7335624.0,
+        "open_interest_value": 419597692.8,
+        "turnover24h": 4750329945.0,
         "source": "Gate.io Futures API"
       }
     },
     "prices": {
       "BTC": {
-        "usd": 46864.6,
-        "change24": -2.8752320839716035,
-        "volume24": 30253582537.816395,
+        "usd": 46787.85,
+        "change24": -2.9966535184814846,
+        "volume24": 30152226752.73884,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 46848.0,
-          "Coinbase": 46868.65,
-          "Gate.io Spot": 46864.6
+          "CoinGecko": 46777.0,
+          "Coinbase": 46787.85,
+          "Gate.io Spot": 46843.8
         },
-        "dispersion_pct": 0.044063109468557196
+        "dispersion_pct": 0.14277210857092795
       },
       "ETH": {
-        "usd": 1456.01,
-        "change24": -1.0927201378239708,
-        "volume24": 9013509777.774193,
+        "usd": 1452.35,
+        "change24": -1.524781029718722,
+        "volume24": 8931250781.417177,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 1456.01,
-          "Coinbase": 1455.02,
-          "Gate.io Spot": 1456.33
+          "CoinGecko": 1450.4,
+          "Coinbase": 1452.35,
+          "Gate.io Spot": 1453.5
         },
-        "dispersion_pct": 0.08997190953358462
+        "dispersion_pct": 0.21344717182496709
       },
       "SOL": {
-        "usd": 57.42,
-        "change24": -4.070843119895498,
-        "volume24": 2467758275.1489663,
+        "usd": 57.18,
+        "change24": -4.612694168712508,
+        "volume24": 2471432518.5627747,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 57.42,
-          "Coinbase": 57.4,
-          "Gate.io Spot": 57.47
+          "CoinGecko": 57.18,
+          "Coinbase": 57.12,
+          "Gate.io Spot": 57.3
         },
-        "dispersion_pct": 0.12190874259839826
+        "dispersion_pct": 0.3147953830010488
       }
     },
     "price_verified": true,
@@ -179,7 +179,7 @@
           "missing": 0
         }
       ],
-      "stable_obs": 12,
+      "stable_obs": 13,
       "trigger_ready": true
     },
     "eth_etf": {
@@ -279,7 +279,7 @@
           "missing": 0
         }
       ],
-      "stable_obs": 12,
+      "stable_obs": 13,
       "trigger_ready": true
     }
   },
@@ -679,7 +679,7 @@
     "equity_investments_b": 99,
     "equity_commitments_b": 25,
     "customer_finance_language": true,
-    "checked_at_kst": "2026-12-11T21:17:20+09:00"
+    "checked_at_kst": "2026-12-11T21:39:26+09:00"
   },
   "nvidia_earnings": {
     "title": "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027",
@@ -691,7 +691,7 @@
     "fiscal_year": 2027,
     "fiscal_quarter": 3,
     "source": "공식 뉴스 보관함",
-    "checked_at_kst": "2026-12-11T21:20:47+09:00",
+    "checked_at_kst": "2026-12-11T21:39:32+09:00",
     "rss_status": "RSS 누락·오류, 공식 대체 원천 검증",
     "source_diagnostics": [
       "RSS: RuntimeError: No dated official quarterly result in RSS"
@@ -767,7 +767,7 @@
     "rates": true,
     "nvidia_10q": true,
     "nvidia_earnings": true,
-    "news_search": false,
+    "news_search": true,
     "fx_conversion": true
   },
   "health_error_streaks": {
@@ -778,7 +778,7 @@
     "rates": 0,
     "nvidia_10q": 0,
     "nvidia_earnings": 0,
-    "news_search": 1,
+    "news_search": 0,
     "fx_conversion": 0
   },
   "etf_notified_event_keys": [
