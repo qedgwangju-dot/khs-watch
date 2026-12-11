@@ -135,6 +135,15 @@ def chart_specs(signals, old, new, now):
             f = crypto.get(coin.lower() + "_etf") or {}
             if not verified_flow(f, now):
                 continue
+            correction = any(s[0]=="암호화폐" and s[1].startswith(coin+" ETF ") and "집계 정정" in s[1] for s in signals)
+            before = ((old.get("crypto") or {}).get(coin.lower()+"_etf") or {})
+            if correction and before.get("date")==f.get("date") and before.get("five_day_complete"):
+                add(coin+" ETF 5거래일 순자금 · 정정", "백만달러",
+                    [("정정 이전",before.get("five_day_usd_m")),("정정 이후",f.get("five_day_usd_m"))],
+                    "동일 집계기간 / 신규 거래일 아님")
+                add(coin+" ETF 일간 순자금 · 정정", "백만달러",
+                    [("정정 이전",before.get("daily_usd_m")),("정정 이후",f.get("daily_usd_m"))],
+                    "동일 거래일 확정 집계 수정")
             rows = []
             if f.get("previous_five_day_complete"):
                 dates = f.get("previous_five_day_dates") or []
@@ -143,7 +152,18 @@ def chart_specs(signals, old, new, now):
             dates = f.get("five_day_dates") or []
             if len(dates) == 5:
                 rows.append(("최근 " + dates[0][5:] + "~" + dates[-1][5:], f.get("five_day_usd_m")))
-            add(coin + " ETF 5거래일 순자금", "백만달러", rows, "같은 5거래일 단위 / Farside 집계")
+            if not correction:
+                add(coin + " ETF 5거래일 순자금", "백만달러", rows, "같은 5거래일 단위 / Farside 집계")
+            if any(s[0]=="암호화폐" and s[1].startswith(coin+" ETF ") and "전환" in s[1] for s in signals) and not correction:
+                if __package__:
+                    from .wonyotti_90d_thesis_watch import etf_window_change
+                else:
+                    from wonyotti_90d_thesis_watch import etf_window_change
+                change=etf_window_change(f)
+                if change:
+                    add(coin+" ETF 합계 변화의 원인","백만달러",
+                        [("구간에서 제외 "+change["removed_date"][5:],change["removed"]),("새로 반영 "+change["added_date"][5:],change["added"])],
+                        "합계 증감 = 새로 반영 - 구간 제외 / "+change["basis"])
             history = f.get("daily_history") or []
             complete = [r for r in history if r.get("status") == "complete" and r.get("date") in dates]
             if len(complete) >= 2 and all(finite(r.get("total")) for r in complete):

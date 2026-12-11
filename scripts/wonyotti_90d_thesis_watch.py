@@ -1512,6 +1512,26 @@ def _fresh_enough(date_str: str | None, now: dt.datetime, max_days: int = 4) -> 
         return False
 
 
+def etf_window_change(flow: dict) -> dict | None:
+    """Explain overlapping rolling windows, using observed daily data or exact aggregate identity."""
+    prev, curr = flow.get("previous_five_day_dates") or [], flow.get("five_day_dates") or []
+    if not flow.get("previous_five_day_complete") or not flow.get("five_day_complete") or len(prev)!=5 or len(curr)!=5 or prev[1:]!=curr[:-1]:
+        return None
+    a,b,daily = flow.get("previous_five_day_usd_m"),flow.get("five_day_usd_m"),flow.get("daily_usd_m")
+    if any(v is None for v in (a,b,daily)):
+        return None
+    delta=round(float(b)-float(a),1)
+    removed=round(float(daily)-delta,1)
+    history={row["date"]:row["total"] for row in flow.get("daily_history",[]) if row.get("status")=="complete"}
+    basis="5거래일 합계·일간값으로 역산"
+    if prev[0] in history:
+        if abs(float(history[prev[0]])-removed)>0.2:
+            return None
+        removed=float(history[prev[0]])
+        basis="실제 거래일 집계행"
+    return {"removed_date":prev[0],"removed":removed,"added_date":curr[-1],"added":float(daily),"delta":delta,"basis":basis}
+
+
 def _crypto_direction(snapshot: dict, now: dt.datetime) -> dict:
     """Classify *observed* pressure, not a certain forecast or a fair-value signal."""
     crypto = snapshot.get("crypto") or {}
@@ -1598,6 +1618,15 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
         if crypto_event:
             lines.append(f"• 암호화폐 단기(수일~1주): <b>{html.escape(overview['direction'])}</b>")
             lines.append(f"• 근거: {html.escape(overview['reason'])}")
+            for coin, flow in (("BTC",btc_flow),("ETH",eth_flow)):
+                if not any(s[0]=="암호화폐" and s[1].startswith(coin+" ETF ") and "전환" in s[1] for s in signals):
+                    continue
+                change=etf_window_change(flow)
+                if change:
+                    removed, added = change["removed"],change["added"]
+                    lines.append(f"• {coin} 5거래일 합계 변화 원인: {change['removed_date']} {_money_usd_m(removed,fx)}가 구간에서 빠지고 {change['added_date']} {_money_usd_m(added,fx)}가 반영되어 합계 {_money_usd_m(change['delta'],fx)} 변동 ({change['basis']}).")
+                    if change["delta"]>0 and added<0:
+                        lines.append("• 합계 개선에도 최신 거래일 자체는 순유출입니다. 합계 개선액을 신규 순유입으로 해석하면 안 됩니다.")
             lines.append(f"• 반대 근거·주의: {html.escape(overview['counter'])}")
             lines.append(f"• 판단 신뢰수준: {html.escape(overview['confidence'])}")
             lines.append("• 서한의 85,000달러는 작성자의 추정 적정가로, 이 가격 아래라는 이유만으로 단기 하락을 확정하지 않습니다.")
