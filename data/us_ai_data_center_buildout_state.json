@@ -455,13 +455,9 @@
       "company_issues": []
     }
   ],
-  "last_changes": [
-    "MS Fairwater (WI) 최종 계획 IT전력 ↑ 증가 +84MW (+3.7%) · 2,263→2,347MW (실제 증설 완료 아님)",
-    "MS Fairwater (WI) 완료시점 2028.2Q→2030.1Q (지연)",
-    "MS Fairwater (WI) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·냉각설비 설치"
-  ],
+  "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-11T21:03:33+00:00",
+  "updated_at_utc": "2026-12-11T21:35:06+00:00",
   "dataset_dates": {
     "metadata": "Dec 11, 2026",
     "timeline": "Dec 11, 2026"
@@ -922,6 +918,6 @@
     "MS Fairwater (WI) 완료시점 2028.2Q→2030.1Q (지연)",
     "MS Fairwater (WI) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·냉각설비 설치"
   ],
-  "last_check_status": "new_change",
-  "last_checked_at_utc": "2026-12-11T21:03:33+00:00"
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_utc": "2026-12-11T21:35:06+00:00"
 }
