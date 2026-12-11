@@ -1,5 +1,11 @@
 {
-  "pending": {},
+  "pending": {
+    "BTC|2026-12-10|flow5_flip|in": {
+      "run_id": "48753025194",
+      "attempted_utc": "2026-12-11T09:20:22+00:00",
+      "status": "unconfirmed"
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
