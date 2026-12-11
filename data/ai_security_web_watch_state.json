@@ -7,7 +7,7 @@
     "deferred_material_items": 0,
     "direct_official_items": 58,
     "errors": [
-      "Google News RSS 실패: (\"agent safety runtime\" OR \"secure agent runtime\") vuln… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: \"php2shell\" (CISA OR CERT-EU OR exploit OR update OR at… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
     "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
@@ -374,5 +374,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-11T13:21:52+09:00"
+  "updated_at_kst": "2026-12-11T13:40:02+09:00"
 }
