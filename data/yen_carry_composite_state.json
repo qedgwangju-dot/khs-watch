@@ -16,24 +16,24 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 1.1164910793304443,
+  "fx_age_seconds": 1.7268240451812744,
   "fx_signal_eligible": true,
   "initialized": true,
   "policy_path": {
     "cftc_net_short": 25512.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 5.564121969252512,
-    "checked_at_kst": "2026-12-11T05:02:06+09:00",
+    "checked_at_kst": "2026-12-11T19:04:10+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 1.4285386409234793,
+    "fx_vol_ratio": 1.0414155577534472,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
-    "jgb2_change_bp": 0.0,
-    "low_or_stable_vol": false,
+    "jgb2_change_bp": 0.09999999999998899,
+    "low_or_stable_vol": true,
     "new_cftc": false,
-    "new_jgb2": false,
-    "new_ust2": false,
+    "new_jgb2": true,
+    "new_ust2": true,
     "note": "BOJ OIS/경제전문가 컨센서스는 신뢰 가능한 자동 원천을 잠그기 전까지 점수에 넣지 않음. 일본 2년 JGB와 미·일 2년 금리차를 경로 재가격 프록시로 사용.",
     "policy_shock_with_yen": false,
     "quiet_crowded_vulnerability": false,
@@ -41,7 +41,7 @@
     "regime": "점진 긴축 흡수·캐리 유지 여지",
     "risk_floor": 0,
     "short_build_event": false,
-    "spread_change_bp": 0.0,
+    "spread_change_bp": -0.09999999999998899,
     "thresholds": {
       "crowded_net_short_pct_oi": 10.0,
       "jgb2_repricing_bp": 10.0,
@@ -57,7 +57,7 @@
   },
   "real_rate_overlay": {
     "available": false,
-    "checked_at_kst": "2026-12-11T05:02:17+09:00",
+    "checked_at_kst": "2026-12-11T19:04:20+09:00",
     "errors": [
       "RuntimeError: proxy race timeout=20s HTTPError: HTTP Error 403: Forbidden | direct race timeout=10s TimeoutError: The read operation timed out"
     ],
@@ -68,36 +68,36 @@
   "rebuild_level": 2,
   "source_dates": {
     "cftc": "2026-12-01",
-    "jgb2": "2026/12/9",
+    "jgb2": "2026/12/10",
     "mof_week": "2026-11-29~12-05",
     "policy_action": "2026-07-31",
-    "ust2": "2026-12-09"
+    "ust2": "2026-12-10"
   },
   "target_currency": {
     "active_confirmation": false,
-    "available_count": 3,
+    "available_count": 2,
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-11T05:02:00+09:00"
+    "updated_at_kst": "2026-12-11T19:04:04+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-11T05:01:52+09:00",
+  "updated_at_kst": "2026-12-11T19:03:57+09:00",
   "values": {
     "cftc_net_short": 25512,
     "cftc_net_short_pct_oi": 5.564121969252512,
-    "fx_12h_5m_sigma_bps": 2.4793683785336396,
-    "fx_vol_ratio": 1.4285386409234793,
-    "jgb2": 1.822,
+    "fx_12h_5m_sigma_bps": 2.2744576075840324,
+    "fx_vol_ratio": 1.0414155577534472,
+    "jgb2": 1.823,
     "mof_latest_2w_outward_trillion_yen": 0.0967,
     "mof_prior_2w_outward_trillion_yen": 0.0148,
-    "us_jp_2y_spread": 2.958,
-    "usdjpy": 161.6649932861328,
-    "usdjpy_12h_drawdown_pct": -0.027213295336628182,
-    "usdjpy_15m_pct": -0.005568419022965198,
-    "usdjpy_30m_pct": 0.0024729544207127865,
-    "usdjpy_60m_pct": 0.12138500431675125,
+    "us_jp_2y_spread": 2.9570000000000003,
+    "usdjpy": 161.2259979248047,
+    "usdjpy_12h_drawdown_pct": -0.28820437257181447,
+    "usdjpy_15m_pct": 0.03536137526684347,
+    "usdjpy_30m_pct": 0.057092381325213694,
+    "usdjpy_60m_pct": 0.1540590040392976,
     "ust2": 4.78
   }
 }
