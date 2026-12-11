@@ -1,16 +1,5 @@
 {
-  "pending": {
-    "rates|historical|2026-12-01": {
-      "run_id": "48757848939",
-      "attempted_utc": "2026-12-11T09:51:16+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 2,
-      "png_sha256": [
-        "886ca7fc7a76a09a6878cf457afe051d0182ce16b983a8518bb5cbe4213e4aea",
-        "b0dbb4947ed20f9c2a08005296aa25a431ad3a04d6f04861799f7b2c4610b85c"
-      ]
-    }
-  },
+  "pending": {},
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
@@ -199,6 +188,18 @@
         "2e51a71533e1db2db0df83d647a243bed1ea7f04327ccbbc4b250ec59c6c6914",
         "c6842117851a1d4b57fd0f1e96c3e5e3d0b2e0966ccc6743d981315aede038db",
         "313957471dfae366d010cdb0b9bba007d0b32b949322149d3c9b08423e06d4d4"
+      ]
+    },
+    "rates|historical|2026-12-01": {
+      "run_id": "48757848939",
+      "confirmed_utc": "2026-12-11T09:51:21+00:00",
+      "message_ids": [
+        4799,
+        4800
+      ],
+      "png_sha256": [
+        "886ca7fc7a76a09a6878cf457afe051d0182ce16b983a8518bb5cbe4213e4aea",
+        "b0dbb4947ed20f9c2a08005296aa25a431ad3a04d6f04861799f7b2c4610b85c"
       ]
     }
   }
