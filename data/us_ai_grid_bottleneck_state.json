@@ -82,7 +82,7 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-11T19:59:11+09:00",
+  "last_checked_at_kst": "2026-12-12T08:58:16+09:00",
   "metric_observation_count": 1,
   "event_count": 0,
   "latest_evidence_urls": [
@@ -966,12 +966,12 @@
         }
       }
     },
-    "last_checked_at_kst": "2026-12-11T19:59:11+09:00",
+    "last_checked_at_kst": "2026-12-12T08:58:16+09:00",
     "last_error": "",
     "pending_month": "2026-11"
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-11T20:00:27+09:00",
+    "checked_at_kst": "2026-12-12T08:59:59+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-11T15:13:52+09:00",
@@ -1210,11 +1210,11 @@
       }
     },
     "latest_official_us_month": "2026-11",
-    "last_attempt_day": "2026-12-11",
-    "last_checked_at_kst": "2026-12-11T15:12:01+09:00",
+    "last_attempt_day": "2026-12-12",
+    "last_checked_at_kst": "2026-12-12T08:58:16+09:00",
     "last_status": "verified",
     "last_error_kind": "",
-    "last_attempt_at_kst": "2026-12-11T15:12:01+09:00",
+    "last_attempt_at_kst": "2026-12-12T08:58:16+09:00",
     "fetch_revision": 3,
     "source_blocker_notified": false,
     "connection_restored_notified": true,
@@ -1223,14 +1223,14 @@
   "discovery_health": {
     "rss_ok": 60,
     "rss_failed": 0,
-    "urls_resolved": 108,
-    "pages_opened": 16,
+    "urls_resolved": 110,
+    "pages_opened": 18,
     "bing_ok": 40,
     "bing_failed": 0,
     "google_ok": 20,
     "gdelt_ok": 0,
     "gdelt_failed": 0,
-    "news_candidates": 38
+    "news_candidates": 40
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1256,7 +1256,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-11T19:59:11+09:00",
+    "last_success_at_kst": "2026-12-12T08:58:16+09:00",
     "last_failure_at_kst": "2026-12-09T14:02:44+09:00"
   }
 }
