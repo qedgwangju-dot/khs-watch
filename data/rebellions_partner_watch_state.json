@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-11T18:42:28+09:00",
+  "last_checked_kst": "2026-12-11T19:49:44+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -104,9 +104,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-11T18:42:28+09:00",
-  "last_complete_check_kst": "2026-12-11T18:42:28+09:00",
-  "last_scan_transaction": "fe0c1af40b6545249aacea595eb64856dacb3de4a018fff8f3adb701590a13ab",
+  "last_google_complete_kst": "2026-12-11T19:49:44+09:00",
+  "last_complete_check_kst": "2026-12-11T19:49:44+09:00",
+  "last_scan_transaction": "1b033e772160cbff429ddc10283d68e4058089d24adf3fa6e5ef878d6de5b503",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4840,6 +4840,12 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-10T10:43:36+09:00",
       "suppressed_duplicate": "same_event:skt_rebelserver:2026-12-08"
+    },
+    "44176f25a3abddcde0f6f26c": {
+      "title": "리벨리온, AI 최적화 `스퀴즈비츠` 인수…풀스택 AI 인프라 도약 - 디지털데일리",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBwMUVRSC1qZExsTzNFc2VmRDh2LUVPS18zV0VEOVA2UDkzcVBwb0hxYjg1YTVSUHVxM0k0eUFfZHk3SkdkY1hOLW1QZmRVRGJIYW9manVXZnBFd3RKRGE5YUhR?oc=5",
+      "first_seen_kst": "2026-12-11T19:49:44+09:00",
+      "suppressed_stale": true
     }
   }
 }
