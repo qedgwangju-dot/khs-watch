@@ -1,5 +1,16 @@
 {
-  "pending": {},
+  "pending": {
+    "rates|historical|2026-12-01": {
+      "run_id": "48757848939",
+      "attempted_utc": "2026-12-11T09:51:16+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 2,
+      "png_sha256": [
+        "886ca7fc7a76a09a6878cf457afe051d0182ce16b983a8518bb5cbe4213e4aea",
+        "b0dbb4947ed20f9c2a08005296aa25a431ad3a04d6f04861799f7b2c4610b85c"
+      ]
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
