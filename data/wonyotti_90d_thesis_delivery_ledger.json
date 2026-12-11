@@ -1,5 +1,17 @@
 {
-  "pending": {},
+  "pending": {
+    "source|2026-12-11|미국 10년 명목·실질금리 원천이 복구됨": {
+      "run_id": "48756822269",
+      "attempted_utc": "2026-12-11T09:44:40+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 3,
+      "png_sha256": [
+        "2e51a71533e1db2db0df83d647a243bed1ea7f04327ccbbc4b250ec59c6c6914",
+        "c6842117851a1d4b57fd0f1e96c3e5e3d0b2e0966ccc6743d981315aede038db",
+        "313957471dfae366d010cdb0b9bba007d0b32b949322149d3c9b08423e06d4d4"
+      ]
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
