@@ -5,17 +5,19 @@
     "article_confirmed": true,
     "bastion_partner_primary": false,
     "errors": [
+      "workday: HTTP Error 429: Too Many Requests",
       "wallet_patent_us: HTTP Error 403: Forbidden",
+      "solana_partner_primary: HTTP Error 403: Forbidden",
       "bastion_partner_primary: HTTP Error 403: Forbidden"
     ],
     "explicit_reversal_confirmed": false,
-    "job_fetch_ok": true,
+    "job_fetch_ok": false,
     "job_stablecoin_confirmed": false,
     "kbw_executive_crosscheck_confirmed": true,
     "kbw_executive_primary_confirmed": true,
     "pilot_live_confirmed": false,
     "samsung_support_confirmed": true,
-    "solana_partner_primary": true,
+    "solana_partner_primary": false,
     "sui_partner_primary": true,
     "wallet_patent_family_confirmed": true,
     "wallet_patent_news_confirmed": true,
@@ -26,11 +28,10 @@
     "achieved_stage": 3,
     "executive_default_feature_confirmation": true,
     "explicit_reversal_confirmed": false,
-    "job_exists": true,
+    "job_exists": false,
     "official_job_scope_now": false,
     "partner_primary_confirmed": true,
     "partner_primary_sources": [
-      "Solana",
       "Sui"
     ],
     "pilot_or_launch": false,
@@ -49,5 +50,5 @@
     "wallet_patent_publication": "US20260212355A1",
     "wallet_patent_publication_date": "2026-07-23"
   },
-  "updated_at_kst": "2026-12-11T11:00:57+09:00"
+  "updated_at_kst": "2026-12-12T03:02:39+09:00"
 }
