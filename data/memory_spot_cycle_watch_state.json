@@ -1997,7 +1997,7 @@
     "2fb66b57bc098e5b51442da8": {
       "title": "[Insights] Memory Spot Price Update: 512Gb TLC Wafer Fall 8.18% on Weak NAND Demand Outlook for the Coming Quarter - TrendForce",
       "source": "TrendForce",
-      "published_kst": "2026-12-02T15:04:39+09:00",
+      "published_kst": "2026-12-02T17:00:00+09:00",
       "first_seen_kst": "2026-12-10T19:59:31+09:00"
     },
     "65b1baa8526321bd70eb9304": {
@@ -2023,11 +2023,29 @@
       "source": "TweakTown",
       "published_kst": "2026-12-10T14:28:13+09:00",
       "first_seen_kst": "2026-12-11T13:37:02+09:00"
+    },
+    "0e28749ba7a32b44b49b618e": {
+      "title": "Steve Weiss Sees “Overcapacity in Data Centers and Every Factor” of Them. That Includes Micron’s Memory - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-11T22:36:07+09:00",
+      "first_seen_kst": "2026-12-12T06:38:55+09:00"
+    },
+    "978118da8c3c0314371f9fdf": {
+      "title": "With flash prices dropping, SSDs are primed to get cheaper — steep declines in spot pricing are set to collide with more capacity coming online - Tom's Hardware",
+      "source": "Tom's Hardware",
+      "published_kst": "2026-12-11T21:00:00+09:00",
+      "first_seen_kst": "2026-12-12T06:38:55+09:00"
+    },
+    "aed3b479c09ac43a656afd17": {
+      "title": "Spot prices for NAND flash memory have plummeted by more than 20% in just one week, leading to inventory clearances and potentially lowering SSD prices in 2027. - GIGAZINE",
+      "source": "GIGAZINE",
+      "published_kst": "2026-12-11T13:10:00+09:00",
+      "first_seen_kst": "2026-12-12T06:38:55+09:00"
     }
   },
-  "updated_at_kst": "2026-12-11T13:37:02+09:00",
-  "last_scan_count": 38,
-  "last_new_count": 4,
+  "updated_at_kst": "2026-12-12T06:39:11+09:00",
+  "last_scan_count": 39,
+  "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2087,28 +2105,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-11T13:37:38+09:00",
+  "last_successful_delivery_kst": "2026-12-12T06:39:30+09:00",
   "telegram_message_ids": [
-    677
+    679,
+    680,
+    681
   ],
-  "telegram_message_id": 677,
+  "telegram_message_id": 681,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      677
+      679,
+      680,
+      681
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-11T13:37:38+09:00",
-    "alert_signature": "8017e4ea5fccf53d7b065bbc37e0ff443111961b9e1d84f8db4204b25457e35f",
+    "confirmed_at_kst": "2026-12-12T06:39:30+09:00",
+    "alert_signature": "05bc8ff69e21a911f517a215472dde08072a4ec58792adf260f78d72d9eb9e1e",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      677
+      679,
+      680,
+      681
     ],
-    "photo_count": 1
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2420,7 +2444,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-11",
+      "checked_date": "2026-12-12",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -2795,33 +2819,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-08:7f7540f33e8b9360",
+    "index_event_id": "ornn-ocpi:2026-12-10:7e8d07c6ac3d0ab3",
     "index": {
-      "settlement_date": "2026-12-08",
+      "settlement_date": "2026-12-10",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.98,
-          "one_day_pct": 0.7,
-          "seven_day_pct": 3.8,
-          "thirty_day_pct": -11.6
+          "usd_per_gpu_hour": 2.93,
+          "one_day_pct": 1.0,
+          "seven_day_pct": 0.3,
+          "thirty_day_pct": -5.5
         },
         "H200": {
-          "usd_per_gpu_hour": 6.14,
-          "one_day_pct": 5.7,
-          "seven_day_pct": -9.2,
-          "thirty_day_pct": -10.0
+          "usd_per_gpu_hour": 6.55,
+          "one_day_pct": 0.2,
+          "seven_day_pct": 1.7,
+          "thirty_day_pct": -9.5
         },
         "B200": {
-          "usd_per_gpu_hour": 8.69,
-          "one_day_pct": 0.2,
-          "seven_day_pct": -2.9,
-          "thirty_day_pct": -12.6
+          "usd_per_gpu_hour": 8.56,
+          "one_day_pct": -0.7,
+          "seven_day_pct": -2.4,
+          "thirty_day_pct": -13.5
         },
         "B300": {
-          "usd_per_gpu_hour": 10.67,
-          "one_day_pct": 1.0,
-          "seven_day_pct": -0.4,
-          "thirty_day_pct": -14.0
+          "usd_per_gpu_hour": 10.98,
+          "one_day_pct": 2.4,
+          "seven_day_pct": 2.3,
+          "thirty_day_pct": -4.5
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
