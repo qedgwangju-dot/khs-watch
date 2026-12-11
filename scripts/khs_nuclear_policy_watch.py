@@ -119,10 +119,16 @@ BWRX_RSS_QUERIES = [
 # 국내 가동원전의 '규제 재가동 승인 → 실제 운전 → 발전재개/계통병입 → 100% 출력'
 # 상태를 기사 신규 여부가 아니라 운전 단계로 추적한다. 한울4호기는 2026-08-19
 # 자동정지를 기준선으로 잡고, 2026-10-07 재가동 승인은 교차검증된 첫 상승단계다.
-HANUL4_STATE_MODEL_VERSION = 3
+HANUL4_STATE_MODEL_VERSION = 4
 HANUL4_KHNP_MAIN = "https://www.khnp.co.kr/hanul/index.do"
 HANUL4_KHNP_STATUS_MAIN = "https://www.khnp.co.kr/main/index.do"
 HANUL4_KHNP_NPP = "https://npp.khnp.co.kr/"
+HANUL4_KHNP_POWER = "https://www.khnp.co.kr/eng/realTimeBranch.do?branchCd=BR0304&key=520"
+HANUL4_OCTOBER_RESUME_SOURCE = "https://www.uljin.go.kr/board/view.uljin?boardId=BBS_0000053&dataSid=763181&menuCd=DOM_000000103002011000&orderBy=REGISTER_DATE+DESC&paging=ok&startPage=1"
+HANUL4_OCTOBER_FULL_SOURCE = "https://www.yna.co.kr/amp/view/AKR20261009033700053"
+HANUL4_OCTOBER_FULL_UTC = "2026-10-09T02:22:00+00:00"
+HANUL4_TITLE_PREFIX = "국내 원전 운전·재가동 웹감시: 한울4호기 "
+
 HANUL4_KHNP_FACILITY = "https://www.khnp.co.kr/hanul/contents.do?key=1744"
 HANUL4_NSSC_PRESS_LIST = "https://www.nssc.go.kr/ko/cms/FR_BBS_CON/BoardList.do?MENU_ID=190"
 HANUL4_POLICY_BRIEFING_APPROVAL = "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156784522&pWise=mSub&pWiseSub=C4"
@@ -184,7 +190,7 @@ HANUL4_STAGE_LABELS = {
 HANUL4_RSS_QUERIES = [
     ("한울4호기 재가동 승인", '"한울 4호기" "재가동 승인" 원안위 when:7d'),
     ("한울4호기 발전재개", '"한울4호기" 발전재개 계통병입 when:14d'),
-    ("한울4호기 출력회복", '"한울4호기" "100% 출력" OR "전출력" when:14d'),
+    ("한울4호기 출력회복", '("한울4호기" OR "한울 4호기") ("100% 출력" OR "전출력" OR "정상운전 출력 도달") when:14d'),
     ("한울4호기 재정지", '"한울4호기" 자동정지 재정지 원자로 정지 when:14d'),
 ]
 HANUL4_TRUSTED_OUTLETS = (
@@ -1410,9 +1416,15 @@ def _hanul4_stage(text: str) -> str | None:
         return None
 
     # 가장 높은 실제 운전단계를 먼저 판정한다.
-    if any(term in compact for term in ("100%출력", "전출력도달", "100%전출력")):
+    full_terms = ("100%출력", "전출력도달", "100%전출력", "정상운전출력도달")
+    resume_terms = ("발전재개", "계통병입", "계통연결")
+    if any(term in compact for term in full_terms):
+        if re.search(r"(?:100%출력|전출력|정상운전출력).{0,10}(?:예정|목표|전망|기대|계획|예상)", compact):
+            return None
         return "full_power"
-    if any(term in compact for term in ("발전재개", "계통병입", "계통연결")):
+    if any(term in compact for term in resume_terms):
+        if re.search(r"(?:발전재개|계통병입|계통연결).{0,10}(?:예정|목표|전망|기대|계획|예상|준비)", compact):
+            return None
         return "generation_resumed"
 
     # '승인 검토/예정/가능'을 실제 승인으로 오인하지 않는다.
@@ -1543,14 +1555,173 @@ def _hanul4_source_key(outlet: str, link: str = "") -> str:
     return (outlet or link or "unknown").strip().lower()
 
 
-def _hanul4_parse_pub(pub_text: str, now: dt.datetime) -> dt.datetime:
+def _hanul4_parse_pub(pub_text: str, now: dt.datetime) -> dt.datetime | None:
     try:
         published = parsedate_to_datetime(pub_text)
         if published.tzinfo is None:
             published = published.replace(tzinfo=UTC)
         return published.astimezone(UTC)
     except Exception:
-        return now.astimezone(UTC)
+        return None
+
+
+
+
+def _hanul4_power_observation(raw: str, now: dt.datetime) -> dict | None:
+    """Only the unit #4 generator row's own timestamp is power evidence.
+
+    The branch front page also contains weather/radiation timestamps; those
+    do not date the operational banner or a past output-ramp sentence.
+    """
+    text = clean_text(raw)
+    section = re.search(r"Power Output\b(.*?)(?:Cause of Error|Weather\b|Atmospheric Stability|$)", text, re.I | re.S)
+    if not section or "output of generator" not in section.group(1).lower():
+        return None
+    rows = re.findall(
+        r"(?<![\w#])#4\s+([\d,]+(?:\.\d+)?)\s+(20\d{2}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?(?=\s|$)",
+        section.group(1),
+    )
+    if len(rows) != 1:
+        return None
+    value, day, clock, sec = rows[0]
+    try:
+        mw = float(value.replace(",", ""))
+        measured = dt.datetime.fromisoformat(f"{day}T{clock}:{sec or '00'}").replace(tzinfo=KST)
+    except (ValueError, OverflowError):
+        return None
+    age = (now.astimezone(KST) - measured).total_seconds() / 3600
+    if not 0 <= mw <= 1200 or not -0.25 <= age <= HANUL4_KHNP_MAIN_FRESH_HOURS:
+        return None
+    return {"output_mwe": mw, "output_measured_kst": measured.isoformat(timespec="seconds"),
+            "output_source": HANUL4_KHNP_POWER}
+
+
+def _hanul4_restore_october_history(seen: dict, now: dt.datetime) -> dict:
+    previous = seen.get("hanul4_operation_state") or dict(HANUL4_FIXED_BASELINE)
+    cycle = str(previous.get("cycle_started_utc") or (
+        previous.get("published_utc") if previous.get("stage") == "automatic_trip"
+        else HANUL4_FIXED_BASELINE["cycle_started_utc"]
+    ))
+    # Repair only the already verified 2026-08-19 outage cycle, never a later trip.
+    # A historical baseline is an observed fact, NOT a Telegram send receipt.
+    if (cycle == HANUL4_FIXED_BASELINE["cycle_started_utc"]
+            and int(previous.get("rank", 0)) < HANUL4_STAGE_RANK["full_power"]
+            and now.astimezone(UTC) >= dt.datetime.fromisoformat(HANUL4_OCTOBER_FULL_UTC)):
+        history = seen.setdefault("hanul4_history_reconciliation", {})
+        history.setdefault("prior_state", dict(previous))
+        history.update({
+            "cycle_started_utc": cycle,
+            "generation_resumed_kst": "2026-10-08T00:13:00+09:00",
+            "full_power_kst": "2026-10-09T11:22:00+09:00",
+            "sources": [HANUL4_KHNP_NPP, HANUL4_OCTOBER_RESUME_SOURCE, HANUL4_OCTOBER_FULL_SOURCE],
+            "delivery_status": "과거 단계의 별도 발송 성공 미확인; 재발송 아닌 사실 기준선 복원",
+            "reconciled_at_kst": now.astimezone(KST).isoformat(timespec="seconds"),
+        })
+        previous = {
+            **previous, "kind": "domestic_reactor_operation", "reactor": "한울4호기",
+            "stage": "full_power", "rank": HANUL4_STAGE_RANK["full_power"],
+            "status": "2026-10-09 11:22 100% 출력 도달(과거 확인 사실)",
+            "cycle_started_utc": cycle, "published_utc": HANUL4_OCTOBER_FULL_UTC,
+            "published_kst": "2026-10-09T11:22:00+09:00",
+            "published_time_basis": "사건 실제 발생시각; 10월 9일 한수원 발표와 독립 보도 확인",
+            "title": "한울4호기 발전재개 및 정상운전 출력 도달",
+            "source": "한수원 열린원전운영정보·울진군 원전환경감시센터·연합뉴스",
+            "link": HANUL4_KHNP_NPP, "secondary_link": HANUL4_OCTOBER_FULL_SOURCE,
+            "official": True, "verified": True, "evidence_count": 3,
+            "verification": "공식 운영소식·환경감시센터 발전재개 기록·한수원 발표 인용 보도 대조",
+            "trigger": "historical_fact_reconciliation_not_delivery",
+            "state_model_version": HANUL4_STATE_MODEL_VERSION,
+            "correction_note": "10월 8일 발전재개·10월 9일 전출력 도달을 복원; 12월 11일 조회는 신규 재가동일이 아님",
+            "live_status_verification": "현재 호기 출력행 별도 재조회 전; 기존 관측 기록은 유지",
+        }
+        print("hanul4_historical_baseline_reconciled=true stage=full_power no_replay=true")
+    seen["hanul4_operation_state"] = previous
+    seen["hanul4_operation_state_model_version"] = HANUL4_STATE_MODEL_VERSION
+    return previous
+
+
+def _hanul4_delivery_title(item: dict) -> str:
+    cycle = dt.datetime.fromisoformat(str(item["cycle_started_utc"])).astimezone(KST)
+    stage_label = {
+        "automatic_trip": "자동정지", "restart_approved": "재가동 승인",
+        "operating_status": "운전 상태 확인", "generation_resumed": "발전재개",
+        "full_power": "100% 출력 도달",
+    }[str(item["stage"])]
+    return f"{HANUL4_TITLE_PREFIX}{stage_label} ({cycle:%Y-%m-%d %H:%M})"
+
+
+def _hanul4_receipt(title: str, sent: dict) -> tuple[str, dict | None]:
+    # A success in a different alert lane, or a partial message, is not this event's receipt.
+    partial = False
+    for row in sent.values():
+        if not isinstance(row, dict) or row.get("route") != "westinghouse" or row.get("title") != title:
+            continue
+        mid = row.get("message_id")
+        if type(mid) is not int or mid <= 0:
+            continue
+        if "part_index" in row:
+            partial = True
+            continue
+        ids = row.get("message_ids")
+        stamp = row.get("sent_at_utc")
+        if isinstance(ids, list) and ids and all(type(x) is int and x > 0 for x in ids) and mid == ids[-1] and stamp:
+            return "confirmed", {"message_ids": ids, "sent_at_utc": stamp, "title": title}
+    return ("partial" if partial else "missing"), None
+
+
+def _hanul4_process(seen: dict, alerts: list[dict], now: dt.datetime) -> list[dict]:
+    previous = _hanul4_restore_october_history(seen, now)
+    items = collect_hanul4_operation_items(now)
+    _sync_hanul4_live_observation(previous, items, now)
+    try:
+        sent = json.loads((DATA_DIR / "khs_telegram_delivery_seen.json").read_text(encoding="utf-8"))["sent"]
+        if not isinstance(sent, dict):
+            raise ValueError("invalid delivery map")
+    except (OSError, ValueError, KeyError, TypeError):
+        print("hanul4_delivery_receipts=unavailable; event send held")
+        return items
+
+    pending = seen.get("hanul4_pending_event")
+    if isinstance(pending, dict):
+        item = pending.get("candidate")
+        if not isinstance(item, dict) or pending.get("title") != _hanul4_delivery_title(item):
+            print("hanul4_pending_event_invalid=true; automatic retry held")
+            return items
+        status, receipt = _hanul4_receipt(pending["title"], sent)
+        if status != "confirmed":
+            # Common sender does not persist an intent before a request. If an
+            # attempted event survives without a complete receipt, do not replay it.
+            print(f"hanul4_delivery_unconfirmed=true status={status} automatic_retry=false")
+            return items
+        previous = {**item, "delivery_receipt": receipt, "state_model_version": HANUL4_STATE_MODEL_VERSION}
+        seen["hanul4_operation_state"] = previous
+        seen["hanul4_pending_event"] = None
+        _sync_hanul4_live_observation(previous, items, now)
+        print(f"hanul4_confirmed_after_telegram_ack=true stage={previous['stage']}")
+
+    candidate = _select_hanul4_transition(previous, items)
+    if not candidate:
+        return items
+    candidate["trigger"] = "verified_domestic_reactor_operation_pending_telegram_ack"
+    candidate["first_seen_kst"] = now.isoformat(timespec="seconds")
+    title = _hanul4_delivery_title(candidate)
+    status, receipt = _hanul4_receipt(title, sent)
+    if status == "confirmed":
+        seen["hanul4_operation_state"] = {**candidate, "delivery_receipt": receipt, "state_model_version": HANUL4_STATE_MODEL_VERSION}
+        print(f"hanul4_reconciled_existing_receipt=true stage={candidate['stage']}")
+        return items
+    if status == "partial":
+        print("hanul4_delivery_partial=true automatic_retry=false")
+        return items
+    if alerts:
+        print(f"hanul4_delivery_deferred_for_isolation=true stage={candidate['stage']}")
+        return items
+    # Only Hanul's own complete receipt can advance its alerted event stage.
+    # Preserve other alert lanes and the common send/commit code.
+    seen["hanul4_pending_event"] = {"candidate": candidate, "title": title, "attempted_at_kst": now.isoformat(timespec="seconds")}
+    alerts.append(candidate)
+    print(f"hanul4_operation_state_change=true stage={candidate['stage']} pending_telegram_ack=true")
+    return items
 
 
 def collect_hanul4_operation_items(now: dt.datetime) -> list[dict]:
@@ -1560,75 +1731,51 @@ def collect_hanul4_operation_items(now: dt.datetime) -> list[dict]:
     live_status = None
     live_source = None
 
-    main_body = ""
-    main_status = None
-    main_fresh = False
-    main_ramp = False
-    try:
-        main_body = clean_text(fetch_text(HANUL4_KHNP_MAIN))
-        main_fresh = _hanul4_main_is_fresh(main_body, now)
-        if main_fresh:
-            main_status = _hanul4_live_status(main_body)
-            main_ramp = _hanul4_explicit_output_ramp(main_body)
-        else:
-            measured = _hanul4_measurement_time(main_body)
-            print(
-                "hanul4_khnp_main_stale=true "
-                f"measured={measured.isoformat() if measured else 'missing'}"
-            )
-    except Exception as exc:
-        print(f"hanul4_khnp_status_error=한국수력원자력 한울본부 {type(exc).__name__}: {str(exc)[:400]}")
-
-    status_main = None
-    try:
-        status_body = clean_text(fetch_text(HANUL4_KHNP_STATUS_MAIN))
-        status_main = _hanul4_live_status(status_body)
-    except Exception as exc:
-        print(f"hanul4_khnp_status_error=한국수력원자력 본사 운영현황 {type(exc).__name__}: {str(exc)[:400]}")
-
-    # 현재 표시값은 호기별 상태를 명시하는 모바일 표면을 우선 사용한다.
-    # 메인 페이지는 측정시각이 신선한 경우에만 보조 증거로 사용한다.
-    if status_main:
-        live_status = status_main
-        live_source = HANUL4_KHNP_STATUS_MAIN
-    elif main_fresh and main_status:
-        live_status = main_status
-        live_source = HANUL4_KHNP_MAIN
-
-    print(
-        "hanul4_khnp_observation "
-        f"status_main={status_main or 'none'} "
-        f"main_status={main_status or 'none'} "
-        f"main_fresh={str(main_fresh).lower()} "
-        f"main_ramp={str(main_ramp).lower()} "
-        f"resolved={live_status or '미확인'}"
-    )
-
-    # '운전 전환'은 한 화면의 캐시/오래된 문구로 승격하지 않는다.
-    # 본사 호기별 상태가 '운전'이고, 측정시각이 신선한 메인 공식 표면에서도
-    # 운전 또는 명시적 출력상승이 확인될 때만 운영단계로 승격한다.
-    operating_verified = _hanul4_operating_verified(
-        status_main, main_status, main_ramp, main_fresh
-    )
+    # Do not use the branch's radiation/weather measurement to timestamp the
+    # operational banner. A specific generator row is the corroboration.
+    from concurrent.futures import ThreadPoolExecutor
+    def get_surface(pair):
+        name, url = pair
+        try:
+            body, failure = shared_fetch_text(url, "KHS-Hanul4-watch contact=github-actions",
+                                               timeout=8, attempts=1)
+            if failure or not body:
+                raise RuntimeError(failure or "empty response")
+            return name, body
+        except Exception as exc:
+            print(f"hanul4_khnp_status_error={name} {type(exc).__name__}")
+            return name, ""
+    surfaces = (("branch", HANUL4_KHNP_MAIN), ("corporate", HANUL4_KHNP_STATUS_MAIN),
+                ("generator", HANUL4_KHNP_POWER))
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        bodies = dict(executor.map(get_surface, surfaces))
+    status_main = _hanul4_live_status(bodies["corporate"]) if bodies["corporate"] else None
+    main_status = _hanul4_live_status(bodies["branch"]) if bodies["branch"] else None
+    power = _hanul4_power_observation(bodies["generator"], now) if bodies["generator"] else None
+    operating_verified = bool(power and power["output_mwe"] > 0 and status_main == "운전")
+    stopped_verified = bool(power and power["output_mwe"] == 0 and status_main in {"정비", "정지"})
+    live_status = status_main if operating_verified or stopped_verified else None
+    live_source = HANUL4_KHNP_STATUS_MAIN if live_status else None
+    source_state = "checked" if live_status and bodies["branch"] else ("partial" if any(bodies.values()) else "unknown")
+    print(f"hanul4_source_status={source_state} status_main={status_main or 'none'} "
+          f"branch_status={main_status or 'none'} power_row_fresh={str(bool(power)).lower()} "
+          f"output_mwe={power['output_mwe'] if power else 'unknown'} resolved={live_status or '미확인'}")
     if operating_verified:
+        measured = dt.datetime.fromisoformat(power["output_measured_kst"])
         rows.append({
-            "kind": "domestic_reactor_operation",
-            "reactor": "한울4호기",
-            "stage": "operating_status",
-            "rank": HANUL4_STAGE_RANK["operating_status"],
-            "status": HANUL4_STAGE_LABELS["operating_status"],
-            "published_utc": now.astimezone(UTC).isoformat(timespec="seconds"),
-            "published_kst": now.isoformat(timespec="seconds"),
-            "title": "한국수력원자력 공식 최신 운영정보 2개 표면에서 한울4호기 운전 전환 확인",
-            "source": "한국수력원자력 본사 운영현황·한울본부",
-            "link": HANUL4_KHNP_STATUS_MAIN,
-            "secondary_link": HANUL4_KHNP_MAIN,
-            "official": True,
-            "verified": True,
-            "evidence_count": 2,
-            "live_status": "운전",
-            "live_status_source": HANUL4_KHNP_STATUS_MAIN,
-            "verification": "한국수력원자력 본사 호기별 운영현황 '운전' + 한울본부 최신 공식 표면의 '운전' 또는 한울4호기 명시적 출력상승 교차확인",
+            "kind": "domestic_reactor_operation", "reactor": "한울4호기",
+            "stage": "operating_status", "rank": HANUL4_STAGE_RANK["operating_status"],
+            "status": "한수원 운전 상태·발전기 출력 확인",
+            "published_utc": measured.astimezone(UTC).isoformat(timespec="seconds"),
+            "published_kst": measured.isoformat(timespec="seconds"),
+            "published_time_basis": "발전기 출력 측정시각; 실제 운전 전환시각 아님",
+            "title": "한울4호기 운전 표시 및 호기별 발전기 출력 확인",
+            "source": "한국수력원자력 본사 운영현황·호기별 발전기 출력",
+            "link": HANUL4_KHNP_STATUS_MAIN, "secondary_link": HANUL4_KHNP_POWER,
+            "official": True, "verified": True, "evidence_count": 2,
+            "live_status": "운전", "live_status_source": HANUL4_KHNP_STATUS_MAIN,
+            "live_status_verified": True, **power,
+            "verification": "운전 표시와 해당 #4 발전기 출력 및 그 행의 측정시각을 대조; 실제 전환시각은 미확인",
         })
 
     # 원안위 보도자료 목록도 직접 확인한다. 검색엔진·언론 색인보다 늦더라도
@@ -1675,14 +1822,22 @@ def collect_hanul4_operation_items(now: dt.datetime) -> list[dict]:
             if not title or not link or not stage:
                 continue
             published = _hanul4_parse_pub(clean_text(node.findtext("pubDate") or ""), now)
-            if (now.astimezone(UTC) - published).total_seconds() / 86400 > 14:
+            if published is None:
+                print("hanul4_rss_date_invalid=true")
+                continue
+            age = (now.astimezone(UTC) - published).total_seconds() / 86400
+            if not -0.01 <= age <= 14:
+                continue
+            # An explicitly dated old report in a new index entry is not a new event.
+            if stage == "automatic_trip" and re.search(r"(?:8\s*월\s*19\s*일|2026[-./]08[-./]19)", title) and published > dt.datetime.fromisoformat(HANUL4_OCTOBER_FULL_UTC):
+                print("hanul4_old_trip_reindex_suppressed=true")
                 continue
             support.setdefault(stage, []).append({
                 "title": title,
                 "link": link,
                 "source": outlet or source_name,
                 "published": published,
-                "official": _hanul4_official_source(outlet, link),
+                "official": _hanul4_official_source(outlet, (source_node.attrib.get("url") or "") if source_node is not None else ""),
                 "trusted": _hanul4_trusted_source(outlet),
             })
 
@@ -1724,17 +1879,22 @@ def collect_hanul4_operation_items(now: dt.datetime) -> list[dict]:
             "official": bool(official_rows),
             "verified": True,
             "verification": (
-                "공식 1차자료 확인"
+                "공식기관 발행 제목 확인; 원문 사건 시각 별도 확인 필요"
                 if official_rows
-                else "독립 신뢰매체 2곳 이상 교차확인"
+                else "독립 신뢰매체 2곳 이상 제목 교차확인; 원문 사건 시각 별도 확인 필요"
             ),
             "evidence_count": len(source_keys),
+            "published_time_basis": "RSS 게시·노출 시각; 실제 사건 시각과 구별",
         })
 
     # 모든 후보에 현재 KHNP 운영상태를 함께 붙여 '승인'과 '실제 가동'을 섞지 않는다.
     for item in rows:
         item.setdefault("live_status", live_status or "미확인")
         item.setdefault("live_status_source", live_source or HANUL4_KHNP_STATUS_MAIN)
+        item.setdefault("live_status_verified", bool(live_status))
+        if power and live_status:
+            for key, value in power.items():
+                item.setdefault(key, value)
 
     # 같은 단계는 가장 신뢰도가 높은 최신 증거 1건만 유지한다.
     dedup: dict[str, dict] = {}
@@ -1772,7 +1932,7 @@ def _sync_hanul4_live_observation(previous: dict, items: list[dict], now: dt.dat
     observed = next(
         (
             item for item in items
-            if str(item.get("live_status") or "") in {"운전", "정비", "정지"}
+            if item.get("live_status_verified") is True and str(item.get("live_status") or "") in {"운전", "정비", "정지"}
         ),
         None,
     )
@@ -1784,13 +1944,20 @@ def _sync_hanul4_live_observation(previous: dict, items: list[dict], now: dt.dat
     if (
         str(previous.get("live_status") or "") == status
         and str(previous.get("live_status_source") or "") == source
+        and previous.get("live_status_verification") == "해당 호기 발전기 출력행의 측정시각 및 운전표시 대조"
     ):
         return False
 
+    changed = str(previous.get("live_status") or "") != status
     previous["live_status"] = status
     previous["live_status_source"] = source
     previous["live_status_verified"] = True
-    previous["live_status_first_confirmed_kst"] = now.astimezone(KST).isoformat(timespec="seconds")
+    if changed or not previous.get("live_status_first_confirmed_kst"):
+        previous["live_status_first_confirmed_kst"] = str(observed.get("output_measured_kst") or now.astimezone(KST).isoformat(timespec="seconds"))
+    previous["live_status_verification"] = "해당 호기 발전기 출력행의 측정시각 및 운전표시 대조"
+    for key in ("output_mwe", "output_measured_kst", "output_source"):
+        if key in observed:
+            previous[key] = observed[key]
     print(
         "hanul4_live_status_state_sync=true "
         f"status={status} source={source}"
@@ -1919,6 +2086,7 @@ def _self_test_hanul4_operating_event_model() -> None:
         **HANUL4_VERIFIED_APPROVAL,
         "live_status": "정비",
         "live_status_source": HANUL4_KHNP_STATUS_MAIN,
+        "live_status_verified": True,
     }
     if not _sync_hanul4_live_observation(sync_state, [sync_item], fixture_now):
         raise RuntimeError("Hanul4 live-status state sync regression")
@@ -1984,6 +2152,36 @@ def _self_test_hanul4_operating_event_model() -> None:
     if _select_hanul4_transition(post_retrip, [stale_approval]) is not None:
         raise RuntimeError("Hanul4 previous-cycle evidence reuse regression")
 
+    # Regression for the December 11 false transition and exact unit measurement.
+    dec_now = dt.datetime(2026, 12, 11, 9, 40, tzinfo=KST)
+    power_fixture = "Hanul Power Output Output of Generator(MWe) Time of Inspection #3 1,048 2026-12-11 09:39 #4 1,049 2026-12-11 09:39 #5 1,057 2026-12-11 09:39 Cause of Error Weather"
+    power = _hanul4_power_observation(power_fixture, dec_now)
+    assert power and power["output_mwe"] == 1049 and power["output_measured_kst"].startswith("2026-12-11T09:39")
+    assert not _hanul4_power_observation(power_fixture.replace("2026-12-11 09:39", "2026-10-08 09:39"), dec_now)
+    assert not _hanul4_power_observation("한울4호기 출력을 올리고 있습니다. 측정시간 2026-12-11 09:39", dec_now)
+    assert not _hanul4_power_observation(power_fixture.replace("#4 1,049", "Shin#4 1,049"), dec_now)
+    assert _hanul4_stage("한울4호기 100% 출력 도달 예정") is None
+    assert _hanul4_stage("한울4호기 발전재개 예정") is None
+    assert _hanul4_parse_pub("invalid", dec_now) is None
+    stale_state = {"hanul4_operation_state": {**approval, "cycle_started_utc": HANUL4_FIXED_BASELINE["cycle_started_utc"], "live_status": "운전"}}
+    restored = _hanul4_restore_october_history(stale_state, dec_now)
+    assert restored["stage"] == "full_power"
+    assert stale_state["hanul4_history_reconciliation"]["prior_state"]["stage"] == "restart_approved"
+    assert _select_hanul4_transition(restored, [{**operating, "published_utc": "2026-12-11T00:40:00+00:00"}]) is None
+    new_trip = {**HANUL4_FIXED_BASELINE, "published_utc": "2026-12-12T00:00:00+00:00"}
+    selected_trip = _select_hanul4_transition(restored, [new_trip])
+    assert selected_trip and selected_trip["stage"] == "automatic_trip"
+    after = {"hanul4_operation_state": {**new_trip, "cycle_started_utc": new_trip["published_utc"]}}
+    assert _hanul4_restore_october_history(after, dec_now)["stage"] == "automatic_trip"
+    title = _hanul4_delivery_title(selected_trip)
+    part = {"route": "westinghouse", "title": title, "message_id": 101, "part_index": 1}
+    assert _hanul4_receipt(title, {"p": part})[0] == "partial"
+    parent = {"route": "westinghouse", "title": title, "message_id": 101,
+              "message_ids": [101], "sent_at_utc": "2026-12-12T00:01:00Z"}
+    assert _hanul4_receipt(title, {"a": parent})[0] == "confirmed"
+    assert _hanul4_receipt(title, {"a": {**parent, "route": "policy"}})[0] == "missing"
+    print("hanul4_history_power_row_receipt_regression=passed")
+
     # 실제 Telegram nuclear lane의 필수 필드와도 호환되는지 회귀검사한다.
     if "korea.kr" not in HANUL4_RESTART_APPROVAL_PRIMARY:
         raise RuntimeError("Hanul4 official approval source regression")
@@ -2048,28 +2246,45 @@ def _render_hanul4_operation(item: dict, idx: int, now: dt.datetime) -> list[str
         ]
 
     if stage == "operating_status":
-        change = "한국수력원자력 실시간 운영현황에서 한울4호기가 '운전' 상태로 전환됐습니다."
-        caveat = "실제 운전 전환은 확인됐지만 계통병입 시각과 현재 출력률은 별도 공식자료로 확인합니다."
+        change = "한울4호기 운전 표시와 해당 호기 발전기 출력을 확인했습니다."
+        caveat = "조회·측정시각은 실제 운전 전환시각이 아닙니다. 발전재개 시각·100% 도달 여부는 별도 공식 발표로 확인합니다."
     elif stage == "generation_resumed":
-        change = "한울4호기의 발전재개·계통병입이 확인됐습니다."
+        change = "한울4호기 발전재개·계통병입 관련 공식기관 발표 제목이 확인됐습니다."
         caveat = "발전재개는 100% 출력 복귀와 다르므로 이후 출력상승을 별도로 추적합니다."
     elif stage == "full_power":
-        change = "한울4호기가 100% 출력에 도달해 8월 자동정지 이후 출력 회복 단계까지 완료됐습니다."
+        change = "한울4호기 100% 출력 도달 관련 공식기관 발표 제목이 확인됐습니다."
         caveat = "향후에는 동일 고장 재발과 원안위 재발방지대책 이행 여부를 추적합니다."
     else:
-        change = "한울4호기가 재가동 과정 이후 다시 자동정지·정지 상태로 전환됐습니다."
+        change = "한울4호기 신규 정지 관련 발표·교차보도가 감지됐습니다."
         caveat = "원인 확인 전에는 기존 8월 고장 재발로 단정하지 않습니다."
 
+    output_text = "호기별 발전기 출력 최신 측정값 미확인"
+    if type(item.get("output_mwe")) in (int, float) and item.get("output_measured_kst"):
+        mw = item["output_mwe"]
+        output_text = f"발전기 출력 {mw:,.1f}MWe (설비용량 1,050MWe 대비 {mw/1050*100:.1f}%, 원자로 열출력률과 별개) · 측정 {item['output_measured_kst']}"
+    event_time_basis = str(item.get("published_time_basis") or "원문 사건 발생시각 별도 확인")
+    timeline = (f"- 타임라인: {event_time_basis} · {item.get('published_kst') or '미확인'}; 조회 {now:%Y-%m-%d %H:%M KST}.")
+    next_line = {
+        "automatic_trip": "정지 원인 조사 → 실제 재가동 승인 → 발전재개·출력 회복.",
+        "operating_status": "발전재개 공식 발표 및 계통병입 시각 → 출력상승·전출력 도달.",
+        "generation_resumed": "출력상승 및 100% 도달 공식 확인.",
+        "full_power": "신규 정지·재정지 및 재발방지대책 이행 확인; 기존 전출력 도달 반복 발송 금지.",
+    }.get(stage, "공식 후속 상태 변화 확인.")
     return [
         f"## {idx}. [{verification_label}] 한울 4호기 운전상태",
         f"- 핵심 변화: {change}",
         f"- 숫자: 설비용량 한수원 {HANUL4_FACILITY_CAPACITY_LABEL}, 원안위 PSR 전기출력 {HANUL4_NSSC_CAPACITY_LABEL} · 현재 운영상태 {live_status}.",
-        "- 한국 기업·매출 연결: 한국수력원자력 기존 발전설비의 가동률·전력판매 정상화와 연결되는 운전 이슈이며 신규 원전 수주로 계산하지 않습니다.",
+        f"- 실제 출력: {output_text}",
+        timeline,
+        f"- 확인 수준: {item.get('verification') or '공식자료 확인 수준 미표시'}",
+        "- 한국 기업·매출 연결: 기존 발전설비의 전력판매·가동률 영향입니다. 신규 수주·별도 기자재 매출은 확인되지 않았습니다.",
+        "- 시장 영향: 실제 공급 회복은 발전량·판매량 개선 요인, 실제 신규 정지는 반대 방향입니다. 기존 정상운전 재확인은 신규 호재가 아닙니다.",
         f"- 단계 구분: {caveat}",
         "- 병목·실패모드: 발전기 차단기·RPCS 계통 재고장, 출력상승 시험 이상, 재발방지대책 미이행이 확인되면 재정지 위험이 있습니다.",
         f"- 출처: [{item.get('source')}]({item.get('link')}) · {item.get('published_kst')}",
         f"- 설비용량 확인: [한국수력원자력 시설현황]({HANUL4_KHNP_FACILITY}) / [원안위 한울3·4호기 PSR]({HANUL4_NSSC_CAPACITY_SOURCE})",
-        "- 다음 확인: 실시간 운전상태 → 발전재개/계통병입 → 출력률 → 100% 출력 → 재정지 여부",
+        f"- 출력 원문: [한수원 호기별 발전기 출력]({HANUL4_KHNP_POWER})",
+        f"- 다음 확인: {next_line}",
         "",
     ]
 
@@ -3107,40 +3322,7 @@ def main() -> int:
     # 평상시 스케줄에는 이 환경변수가 없으므로 기존 동작에는 영향이 없다.
     hanul4_only = os.getenv("KHS_HANUL4_ONLY", "false").lower() == "true"
     if hanul4_only:
-        seen["hanul4_operation_state_model_version"] = HANUL4_STATE_MODEL_VERSION
-        previous_hanul4 = seen.get("hanul4_operation_state") or {}
-        if not previous_hanul4:
-            seen["hanul4_operation_state"] = {
-                **HANUL4_FIXED_BASELINE,
-                "first_seen_kst": now.isoformat(timespec="seconds"),
-            }
-            previous_hanul4 = seen["hanul4_operation_state"]
-            print("hanul4_operation_baseline_restored=automatic_trip_2026-08-19")
-
-        hanul4_items = collect_hanul4_operation_items(now)
-        _sync_hanul4_live_observation(previous_hanul4, hanul4_items, now)
-        latest_hanul4 = _select_hanul4_transition(previous_hanul4, hanul4_items)
-        if latest_hanul4:
-            latest_hanul4["trigger"] = "verified_domestic_reactor_operation_stage_change"
-            alerts.append(latest_hanul4)
-            seen["hanul4_operation_state"] = {
-                **latest_hanul4,
-                "cycle_started_utc": (
-                    str(latest_hanul4.get("published_utc") or "")
-                    if latest_hanul4.get("stage") == "automatic_trip"
-                    else str(
-                        latest_hanul4.get("cycle_started_utc")
-                        or previous_hanul4.get("cycle_started_utc")
-                        or HANUL4_FIXED_BASELINE["cycle_started_utc"]
-                    )
-                ),
-                "first_seen_kst": now.isoformat(timespec="seconds"),
-            }
-            print(
-                "hanul4_operation_state_change=true "
-                f"stage={latest_hanul4.get('stage')} "
-                f"live_status={latest_hanul4.get('live_status')}"
-            )
+        hanul4_items = _hanul4_process(seen, alerts, now)
 
         if not alerts:
             current_seen_snapshot = json.dumps(seen, ensure_ascii=False, sort_keys=True)
@@ -3154,7 +3336,7 @@ def main() -> int:
         OUT_DIR.mkdir(exist_ok=True)
         ALERT_PATH.write_text(render(alerts, now), encoding="utf-8")
         ALERTS_JSON_PATH.write_text(json.dumps(alerts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        TITLE_PATH.write_text("국내 원전 운전·재가동 웹감시: 확인된 상태 변화\n", encoding="utf-8")
+        TITLE_PATH.write_text(_hanul4_delivery_title(alerts[0]) + "\n", encoding="utf-8")
         save_seen(seen, now)
         print(
             f"nuclear_policy_alerts={len(alerts)} "
@@ -3391,41 +3573,7 @@ def main() -> int:
             }
 
     # 한울4호기 운전상태는 규제 승인과 실제 발전재개를 분리해 추적한다.
-    seen["hanul4_operation_state_model_version"] = HANUL4_STATE_MODEL_VERSION
-    previous_hanul4 = seen.get("hanul4_operation_state") or {}
-    if not previous_hanul4:
-        seen["hanul4_operation_state"] = {
-            **HANUL4_FIXED_BASELINE,
-            "first_seen_kst": now.isoformat(timespec="seconds"),
-        }
-        previous_hanul4 = seen["hanul4_operation_state"]
-        print("hanul4_operation_baseline_restored=automatic_trip_2026-08-19")
-
-    hanul4_items = collect_hanul4_operation_items(now)
-    _sync_hanul4_live_observation(previous_hanul4, hanul4_items, now)
-    latest_hanul4 = _select_hanul4_transition(previous_hanul4, hanul4_items)
-    if latest_hanul4:
-        latest_hanul4["trigger"] = "verified_domestic_reactor_operation_stage_change"
-        alerts.append(latest_hanul4)
-        seen["hanul4_operation_state"] = {
-            **latest_hanul4,
-            "cycle_started_utc": (
-                str(latest_hanul4.get("published_utc") or "")
-                if latest_hanul4.get("stage") == "automatic_trip"
-                else str(
-                    latest_hanul4.get("cycle_started_utc")
-                    or previous_hanul4.get("cycle_started_utc")
-                    or HANUL4_FIXED_BASELINE["cycle_started_utc"]
-                )
-            ),
-            "first_seen_kst": now.isoformat(timespec="seconds"),
-        }
-        print(
-            "hanul4_operation_state_change=true "
-            f"stage={latest_hanul4.get('stage')} "
-            f"live_status={latest_hanul4.get('live_status')}"
-        )
-
+    hanul4_items = _hanul4_process(seen, alerts, now)
 
     # 기존 nuclear 상태파일 안에만 테믈린 대형원전 후속사업 기준선을 저장한다.
     # 두코바니 2025 선택권과 2026/10/20 장관 발언은 소급 신호가 아니다.
@@ -3477,8 +3625,8 @@ def main() -> int:
     ALERTS_JSON_PATH.write_text(json.dumps(alerts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if all(item.get("kind") == "smr_policy" for item in alerts):
         TITLE_PATH.write_text("한국 SMR 특별법·i-SMR 웹감시: 공식 상태 변화\n", encoding="utf-8")
-    elif all(item.get("kind") == "domestic_reactor_operation" for item in alerts):
-        TITLE_PATH.write_text("국내 원전 운전·재가동 웹감시: 확인된 상태 변화\n", encoding="utf-8")
+    elif len(alerts) == 1 and alerts[0].get("kind") == "domestic_reactor_operation":
+        TITLE_PATH.write_text(_hanul4_delivery_title(alerts[0]) + "\n", encoding="utf-8")
     elif len(alerts) == 1 and alerts[0].get("kind") == "temelin_large_nuclear":
         TITLE_PATH.write_text(CZECH_TITLE_PREFIX + TEMELIN_STAGES[alerts[0]["stage"]] + "\n", encoding="utf-8")
     elif len(alerts) == 1 and alerts[0].get("kind") == "poland_ap1000_epc":
