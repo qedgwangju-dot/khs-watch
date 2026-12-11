@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-11T04:02:34+00:00",
+  "updated_at_utc": "2026-12-11T18:13:22+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -176,6 +176,12 @@
     ],
     "Microsoft": [
       {
+        "title": "New Jersey Neighbors Say a Data Center's 62 Gas Generators Run Around the Clock and Jolt Them Awake. 3 Residents Are Suing Microsoft, DataOne and Nebius - NewsBreak: Local News & Alerts",
+        "source": "NewsBreak: Local News & Alerts",
+        "link": "https://news.google.com/rss/articles/CBMiwgJBVV95cUxNRWxuOGQ2MjJseUh4S1BKdmd6aVJLOTNSeHBJbG1XNEp5YUZhY3o0QTVZOEFIeDRWZHZYc2h5Q1lVbGU0bUxhV1pQeHVmNDBaYkZtNEZwM0xjVWJ3LWZjNXMxbW91VFJRTFZXTzFzMm1MYTJZbkZMNDk5ZkszNVVGSU5BaFFtT1F6Z0d0ZzZVbVE2M3AxajJWbUxiMEVzdEx1R2FRQXJrakVsT1o0VWlDanJBX2hZeVNQWlRuUFVkVGEySTd3N1RDbEl2OWRFNlg3OFJxY2VLMGtmT1VuMkpFZnhWQ1lXLU8yNGRjb0VVNVoyZlZLc3JtS1BkR19RdENuNFAwRGJJQml5dXRIRXJnblgxQ05FSFVlM0Jzem13bFdZSlR0WnBzd1lPalhFd0RaTHZQYUZMalhTM2I5X2UzamNB?oc=5",
+        "published": "2026-12-10T04:03:11+00:00"
+      },
+      {
         "title": "An Amazon data center came to town. It’s bringing 649 diesel generators with it. - Southern Environmental Law Center",
         "source": "Southern Environmental Law Center",
         "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNWEtRZnpqa01nb1hxbW1XY2V0R2xLMGVIZHFNWmE3bl8tb1haeDlPNEMxRm94VHFhUXZxMzlxcjJWaFdnM05xYU9PM1pZdVVFYkM1OFJFNUgzaXdITTBpcmpKQW9qMkY2dVVMRkxMaG9ibDdUU21Wb1hrSWZnN3MtTWRicndNaC01ZG5JNVY0VVhSUjIxRHpaWmliREJVbi1HQU5SVkE1QQ?oc=5",
@@ -234,12 +240,6 @@
         "source": "Breitbart News",
         "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNcVQxNVpoSFZGeFhGMGZKWkJucmd6a0prVW1YeUF4VWJRc3hXaWMzZUVna1RmcE1EdklzbnphU0FoS3UwT0RPUmtWOEpLa2drNGJ5Y0gxVTJQLVFNdEVNNVZ1eXlTU2R6ekJlY01pWDB4RjJxODVLcGpiRFVnaWtxODhFOHg5cEpYTm40RmVlYTFjY0s4TXQyVUhONzBQTnh4V2s1ZXoxejFQNzZXaE1KUjMwai1fdTg?oc=5",
         "published": "2026-12-04T22:57:51+00:00"
-      },
-      {
-        "title": "Vineland Residents Sue Microsoft Over Data Center Noise - Gadget Review",
-        "source": "Gadget Review",
-        "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPcTRyTUwzS3A5Y2ozaDJLbmEyeC1teUN6N1N1M2dPeEV3VWRCbElBV2doWEVsc2hwa1ZpSl9LTENNbG1nRlBJT1JCbjUtUUZsWFFoLWt0R0RRa2hXdXJ4U3hXNmpRMEVFbTl0bGNidDh1Q1RpdWJoTmRYZWJfX19OYlpjV2M4SlZPQkhTMA?oc=5",
-        "published": "2026-12-04T16:53:41+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -290,6 +290,12 @@
     "CoreWeave": [],
     "Nebius": [
       {
+        "title": "New Jersey Neighbors Say a Data Center's 62 Gas Generators Run Around the Clock and Jolt Them Awake. 3 Residents Are Suing Microsoft, DataOne and Nebius - NewsBreak: Local News & Alerts",
+        "source": "NewsBreak: Local News & Alerts",
+        "link": "https://news.google.com/rss/articles/CBMiwgJBVV95cUxNRWxuOGQ2MjJseUh4S1BKdmd6aVJLOTNSeHBJbG1XNEp5YUZhY3o0QTVZOEFIeDRWZHZYc2h5Q1lVbGU0bUxhV1pQeHVmNDBaYkZtNEZwM0xjVWJ3LWZjNXMxbW91VFJRTFZXTzFzMm1MYTJZbkZMNDk5ZkszNVVGSU5BaFFtT1F6Z0d0ZzZVbVE2M3AxajJWbUxiMEVzdEx1R2FRQXJrakVsT1o0VWlDanJBX2hZeVNQWlRuUFVkVGEySTd3N1RDbEl2OWRFNlg3OFJxY2VLMGtmT1VuMkpFZnhWQ1lXLU8yNGRjb0VVNVoyZlZLc3JtS1BkR19RdENuNFAwRGJJQml5dXRIRXJnblgxQ05FSFVlM0Jzem13bFdZSlR0WnBzd1lPalhFd0RaTHZQYUZMalhTM2I5X2UzamNB?oc=5",
+        "published": "2026-12-10T04:03:11+00:00"
+      },
+      {
         "title": "South Jersey homeowners sue Microsoft over ‘jet engine’ noise from 62 unpermitted AI data center generators - FOX 29 Philadelphia",
         "source": "FOX 29 Philadelphia",
         "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOc2JPYWtvUnV4UG5LUkdTSzBlLWp6dG1QMFpkWk56UEhsRnFTRDhCdGl5a29SX1hINHpGREZPVEtUU0s0Z0xDb1YyYU9nMEEzNlhXdmFRa0h5dHBrbUNJZWIyb1p5VkNlVk1HdTRaT25fREFoSnYxNTYwRVNHRmQtMTNjQXNGa1RSNHZJbHNmclRCV0pLcnJLMUpBcmFUOHRRS0dReUFYYWxBa1gweHV2V01kOGJiOHRjbl9FaVBnc0VMZl8wUWE0UjdEbUfSAdIBQVVfeXFMTlRFX0U1Qk5LUGFwRFFkaGh6Zi12RFhXRFBKc25VcWtDcEVGVnpVODNHRjh1ZVMxVTJsSXN0QXBiZXpxbXVlYzRFOUxWWGM0TkV3alZfZ2owX25fSDZBeFJWdDYzVkUxMEYxbXdhYVoycF9lRzdwUk42QkszelBIZ1BiVllWYjY3NTJZOEVwQ0ZYdkFnUUp6QTBQajBJYzBqMzBDcTJ3NEZrUDlnWUE4cnhtTnEwb3I0UzB6Q3Y2YUszTmFXY2dYSkNsZVlreVpldkpR?oc=5",
@@ -318,16 +324,10 @@
         "source": "explainx.ai",
         "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPNEJuZTU1dDlyaWNQMDh3R1NqdVZUN3BxNFZqd0hMYU4xbHAtdFp5Ym1YTXdpRFk0QUJiN1FkcHlzVjRRUkE3aXV0SUFLbE12cU1GSU9aZXIyZTV3d1FiQ1VHcGJhWGMwc0hfek1MLS12aXQwczR5ZzkyU1BnOE5SRkJYd29ibHFvel9JcENMUTVWM1ZCRl9BbHJvMERCQVJpYmczODVB?oc=5",
         "published": "2026-12-05T00:00:00+00:00"
-      },
-      {
-        "title": "Vineland residents sue Microsoft, Nebius and DataOne over data center generator noise - Blockspace Media",
-        "source": "Blockspace Media",
-        "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1lRUw0LWtvSmc3c25KamZxUnVraWFYRGkxNGlMYkY0XzNIaWpYd3dGMHFUdUVRWjlLQjk5bTFLYU03V29XYmNmendjQVA0ZGZlMHNsVHE3anBPb2RvZF9jTlNNLTZnOWRWVjEzQVZZWU03WTg3MFhR?oc=5",
-        "published": "2026-12-04T15:46:35+00:00"
       }
     ]
   },
-  "rss_rows_received": 31,
+  "rss_rows_received": 28,
   "rss_rows_retained": 25,
   "rss_unpaired_rows": 25,
   "rss_cache_overflow": 0,
