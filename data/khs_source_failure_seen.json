@@ -20,7 +20,7 @@
     },
     "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json": {
       "lane": "trusted_policy",
-      "last_seen_kst": "2026-12-09T18:03:35+09:00",
+      "last_seen_kst": "2026-12-11T20:33:40+09:00",
       "source": "BIS remote rule official publication",
       "streak": 1
     }
@@ -111,6 +111,17 @@
       "sources": [
         "Korea Policy Briefing telecom search",
         "Financial Services Commission digital asset releases"
+      ]
+    },
+    "1c58f686a7745032": {
+      "failure_count": 1,
+      "first_seen_kst": "2026-12-11T20:33:40+09:00",
+      "logical_failure_count": 1,
+      "logical_keys": [
+        "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json"
+      ],
+      "sources": [
+        "BIS remote rule official publication"
       ]
     },
     "1e4b2b58ec678568": {
