@@ -60,18 +60,18 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-11T18:08:46+09:00",
-    "risk_score": 1,
-    "grade_emoji": "⚪",
-    "grade_label": "최신 공식자료 부족·판정 보류",
+    "updated_at_kst": "2026-12-12T06:19:29+09:00",
+    "risk_score": 5,
+    "grade_emoji": "🟠",
+    "grade_label": "인상 압력 높음",
     "next_mpc_date": "2027-01-14",
     "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
     "next_mpc_verified": false,
     "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
     "current_policy_rate": 3.25,
     "source_health": {
-      "inflation": "failed",
-      "household": "failed",
+      "inflation": "ok",
+      "household": "ok",
       "housing": "failed",
       "oil": "ok",
       "rhetoric": "ok",
@@ -79,8 +79,8 @@
       "schedule": "planned"
     },
     "score_parts": {
-      "물가": 0,
-      "가계대출": 0,
+      "물가": 2,
+      "가계대출": 2,
       "주택가격": 0,
       "유가": 0,
       "공식 정책": 1
@@ -96,7 +96,7 @@
         "prev_core_yoy": 2.8,
         "headline_reaccelerating": false,
         "core_reaccelerating": true,
-        "stale": true
+        "stale": false
       },
       "household": {
         "period": "2026-11",
@@ -107,7 +107,7 @@
         "mortgage_reaccelerating": true,
         "source": "https://www.fsc.go.kr/no010101/88341?srchCtgry=&curPage=&srchKey=&srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&srchBeginDt=&srchEndDt=",
         "source_tier": "공식",
-        "stale": true
+        "stale": false
       },
       "housing": null,
       "oil": {
@@ -209,18 +209,18 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-11T18:08:46+09:00",
-        "risk_score": 1,
-        "grade_emoji": "⚪",
-        "grade_label": "최신 공식자료 부족·판정 보류",
+        "updated_at_kst": "2026-12-12T06:19:29+09:00",
+        "risk_score": 5,
+        "grade_emoji": "🟠",
+        "grade_label": "인상 압력 높음",
         "next_mpc_date": "2027-01-14",
         "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
         "next_mpc_verified": false,
         "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
         "current_policy_rate": 3.25,
         "source_health": {
-          "inflation": "failed",
-          "household": "failed",
+          "inflation": "ok",
+          "household": "ok",
           "housing": "failed",
           "oil": "ok",
           "rhetoric": "ok",
@@ -228,8 +228,8 @@
           "schedule": "planned"
         },
         "score_parts": {
-          "물가": 0,
-          "가계대출": 0,
+          "물가": 2,
+          "가계대출": 2,
           "주택가격": 0,
           "유가": 0,
           "공식 정책": 1
@@ -245,7 +245,7 @@
             "prev_core_yoy": 2.8,
             "headline_reaccelerating": false,
             "core_reaccelerating": true,
-            "stale": true
+            "stale": false
           },
           "household": {
             "period": "2026-11",
@@ -256,7 +256,7 @@
             "mortgage_reaccelerating": true,
             "source": "https://www.fsc.go.kr/no010101/88341?srchCtgry=&curPage=&srchKey=&srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&srchBeginDt=&srchEndDt=",
             "source_tier": "공식",
-            "stale": true
+            "stale": false
           },
           "housing": null,
           "oil": {
