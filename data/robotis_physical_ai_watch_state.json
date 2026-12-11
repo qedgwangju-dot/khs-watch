@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-11T03:22:10.368474+00:00",
+  "updated_at": "2026-12-11T15:46:01.939859+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1204,16 +1204,20 @@
     "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e",
     "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a",
     "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
-    "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02"
+    "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
+    "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
+    "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
+    "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56"
   ],
   "last_selected": [
-    "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a",
-    "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
-    "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02"
+    "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
+    "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
+    "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56"
   ],
   "groups": [
     "ess_battery",
     "humanoid_reducer_competition_economics",
+    "hyundai_mobis_atlas",
     "korea_airan_physical_ai_projects",
     "lg_factory_loop",
     "lg_robotics",
@@ -1223,16 +1227,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 47715308695,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-06T23:18:10.713110+00:00"
-    },
     {
       "run_id": 47744668279,
       "outcome": "sent",
@@ -1566,18 +1560,38 @@
         false
       ],
       "state_timestamp_utc": "2026-12-11T03:22:10.368474+00:00"
+    },
+    {
+      "run_id": 48817067498,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
+        "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
+        "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56"
+      ],
+      "message_ids": [
+        471
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-11T15:46:01.939859+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48705143475,
+    "run_id": 48817067498,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
-      "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
-      "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a"
+      "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
+      "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
+      "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56"
     ],
     "message_ids": [
-      470
+      471
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1586,35 +1600,35 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-11T03:22:10.368474+00:00"
+    "state_timestamp_utc": "2026-12-11T15:46:01.939859+00:00"
   },
   "last_selected_events": [
     {
-      "key": "2172c35c5360f9d43a34d632750d14818169e02838f8edd3f8f9b1e6b881be0a",
+      "key": "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
       "group": "ess_battery",
-      "title": "지에프아이, 삼성SDI ESS 수주로 안전시스템 공급 증가 전망 - 데일리바이트",
-      "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNUkpwdHotNWh0aHFvRHNaZHFnVWp3TFBCcEhRQUlrWDEtR19OOHFocTVIZnR1QjJsVl95RXZFSnVDaExrdFRPaFc4dF9iZVRiSTlDZW9NYkhsNkVjd0tXMFdQOERvYWRjamsyTE9OMU5kNXRWbUZEOFB0VGZvZnhJZ1c0YlRTMFNhRmR4Uy1kSkluTmtCU3c?oc=5",
-      "source": "데일리바이트",
-      "source_url": "https://www.mydailybyte.com",
-      "published": "2026-12-10T00:00:18+00:00"
+      "title": "삼성SDI, 3조원대 ESS 배터리 프로젝트 본격화 - 디일렉",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBUNGZlUDhPdklRbjVyUGxqcFhHMy1DNFE3dElpVnc3bFJFd3FnaklCbjgwakF0NUhXNkJfR3A4T2VKYjFScU1xMW42czJqU2dkRHJkVGN1aU5FUTEtczEweFFXNG5mQQ?oc=5",
+      "source": "디일렉",
+      "source_url": "https://www.thelec.kr",
+      "published": "2026-12-11T10:06:56+00:00"
     },
     {
-      "key": "004991e0bd57475978784e3e8e393b13be858e0edf7b3554b37fbdcc67148542",
+      "key": "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
+      "group": "hyundai_mobis_atlas",
+      "title": "현대모비스, 보스턴 다이내믹스에 로봇 액추에이터 공급 시작… CES 2027서 '핸드 그리퍼' 공개 - 로봇신문",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE10T1Z5dVJEMXA2MUc1akJpd0ZJTVpmNlJBQnV6dG5SUDFoTGZiS1p1Y21MbEZ4NkNFandmSWVqYnU0NDEtR3dPZjVUS1N4Ml9nRXBROVdXNWlZekY4MVN6SzhnMTdKWS04Q181cA?oc=5",
+      "source": "로봇신문",
+      "source_url": "https://www.irobotnews.com",
+      "published": "2026-12-11T02:30:11+00:00"
+    },
+    {
+      "key": "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56",
       "group": "lg_factory_loop",
-      "title": "LG유플러스, LG전자·엔비디아와 피지컬 AI 협력…6G 네트워크 기술 고도화 - 중앙이코노미뉴스",
-      "link": "https://news.google.com/rss/articles/CBMickFVX3lxTFByZThLNDlPRzhELXFLSE1YaGVWVC14ZEctZUpCOXNzeHVuY0xaYTJBU2FPOEFqeHloemtFNzktUDN1dE85Nk1qTFBhNVBxWlhBa1RFN1dILUJVS01UajlTN0NtYjlKV2d5NWZtU2NidzNOUQ?oc=5",
-      "source": "중앙이코노미뉴스",
-      "source_url": "https://www.joongangenews.com",
-      "published": "2026-12-09T06:00:00+00:00"
-    },
-    {
-      "key": "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
-      "group": "ess_battery",
-      "title": "ESS 배터리값 23% 껑충…K배터리, 美 공급 선점 전쟁 - 딜사이트",
-      "link": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBmcS01N2pyUVFZN2NjdjZSWGp2Z21jUllmN092ZXlmaDhBTWdndm0wZURHQlREdFZsSHRUcTA3LXZZdHIyVEY5TlRmQXIzTEk?oc=5",
-      "source": "딜사이트",
-      "source_url": "https://dealsite.co.kr",
-      "published": "2026-12-08T09:10:38+00:00"
+      "title": "류재철 LG전자 '로봇 사업 원년' 선언 무색, 표준 없는 액추에이터 시장서 일단 '샘플 공급'만 - 비즈니스포스트",
+      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5xaktZSFhmckdwazdnOEZ6UW93SkVVUU9lQV9ETzlMc2VlT2NNd0xHZU5xblUyczg5N21pSEw0dnFhZ1lqRDM2b0ZMdDZvLW9GaEF2bUx3WEtxVUlzb3dPelFiR1gyX3pjdmxVWm1oa09XOVE?oc=5",
+      "source": "비즈니스포스트",
+      "source_url": "https://www.businesspost.co.kr",
+      "published": "2026-12-11T06:16:19+00:00"
     }
   ],
   "message_corrections": {
