@@ -954,6 +954,21 @@
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
         "fetched_at_kst": "2026-12-11T07:14:52+09:00",
         "flow_usd": -40635000.0
+      },
+      {
+        "ticker": "SHY",
+        "label": "미 국채 1~3년",
+        "date": "2026-12-10",
+        "nav_date": "2026-12-10",
+        "shares_date": "2026-12-10",
+        "nav": 81.32,
+        "shares": 328400000.0,
+        "sec_yield": 4.66,
+        "nav_change_pct": 0.06,
+        "net_assets": 26705999695.0,
+        "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
+        "fetched_at_kst": "2026-12-11T11:08:19+09:00",
+        "flow_usd": -32528000.0
       }
     ],
     "IEF": [
@@ -1924,6 +1939,21 @@
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
         "fetched_at_kst": "2026-12-11T07:14:52+09:00",
         "flow_usd": 0.0
+      },
+      {
+        "ticker": "IEF",
+        "label": "미 국채 7~10년",
+        "date": "2026-12-10",
+        "nav_date": "2026-12-10",
+        "shares_date": "2026-12-10",
+        "nav": 91.48,
+        "shares": 495400000.0,
+        "sec_yield": 4.84,
+        "nav_change_pct": 0.28,
+        "net_assets": 45321241062.0,
+        "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
+        "fetched_at_kst": "2026-12-11T11:08:19+09:00",
+        "flow_usd": 45740000.0
       }
     ],
     "TLT": [
@@ -2894,6 +2924,21 @@
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
         "fetched_at_kst": "2026-12-11T07:14:53+09:00",
         "flow_usd": 178266000.0
+      },
+      {
+        "ticker": "TLT",
+        "label": "미 국채 20년 이상",
+        "date": "2026-12-10",
+        "nav_date": "2026-12-10",
+        "shares_date": "2026-12-10",
+        "nav": 81.51,
+        "shares": 615200000.0,
+        "sec_yield": 5.31,
+        "nav_change_pct": 0.59,
+        "net_assets": 50147042883.0,
+        "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
+        "fetched_at_kst": "2026-12-11T11:08:20+09:00",
+        "flow_usd": -57057000.0
       }
     ],
     "LQD": [
@@ -3899,6 +3944,23 @@
         "oas_bps": 98.68,
         "oas_date": "2026-12-09",
         "flow_usd": -176188000.0
+      },
+      {
+        "ticker": "LQD",
+        "label": "미 투자등급 회사채",
+        "date": "2026-12-10",
+        "nav_date": "2026-12-10",
+        "shares_date": "2026-12-10",
+        "nav": 103.77,
+        "shares": 330600000.0,
+        "sec_yield": 6.0,
+        "nav_change_pct": 0.13,
+        "net_assets": 34307899292.0,
+        "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
+        "fetched_at_kst": "2026-12-11T11:08:20+09:00",
+        "oas_bps": 98.68,
+        "oas_date": "2026-12-09",
+        "flow_usd": -51885000.0
       }
     ],
     "HYG": [
@@ -4904,25 +4966,42 @@
         "oas_bps": 331.4,
         "oas_date": "2026-12-09",
         "flow_usd": -91428000.0
+      },
+      {
+        "ticker": "HYG",
+        "label": "미 고수익 회사채",
+        "date": "2026-12-10",
+        "nav_date": "2026-12-10",
+        "shares_date": "2026-12-10",
+        "nav": 76.02,
+        "shares": 229600000.0,
+        "sec_yield": 7.6,
+        "nav_change_pct": -0.21,
+        "net_assets": 17455277699.0,
+        "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
+        "fetched_at_kst": "2026-12-11T11:08:21+09:00",
+        "oas_bps": 331.4,
+        "oas_date": "2026-12-09",
+        "flow_usd": 266070000.0
       }
     ]
   },
   "last_delivery": {
-    "at_kst": "2026-12-10T13:49:04+09:00",
+    "at_kst": "2026-12-11T11:08:16+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      738,
-      739
+      744,
+      745
     ],
     "overall": "혼조·추가 확인",
-    "treasury_flow": "국채 내부 혼조",
-    "credit_flow": "품질 선호·선제적 위험축소",
-    "curve_regime": "수익률곡선 구간별 혼조",
-    "treasury_date": "2026-12-09",
-    "credit_oas_date": "2026-12-08",
+    "treasury_flow": "국채 만기별 자금 혼조",
+    "credit_flow": "신용시장 혼조",
+    "curve_regime": "커브 트위스트·혼조",
+    "treasury_date": "2026-12-10",
+    "credit_oas_date": "2026-12-09",
     "format": "treasury-credit-ishares-oas-v3",
-    "data_fingerprint": "1b140d129b05194600ecccdb28aae049c96cc256491f96a6057a489893a718fb",
-    "daily_delivery_date_kst": "2026-12-10"
+    "data_fingerprint": "a4a6fb6635aa7fcf099218b975e5dafb5caf9800978e3a1ea6cdd43b6b2d5e31",
+    "daily_delivery_date_kst": "2026-12-11"
   },
   "daily_status_notification": {
     "date_kst": "2026-12-11",
