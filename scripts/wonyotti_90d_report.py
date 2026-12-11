@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wonyotti-only, deterministic mobile PNG reports and lossless Telegram delivery."""
+"""Wonyotti-only, deterministic mobile PNG reports with inline Telegram photos."""
 from __future__ import annotations
 import datetime as dt
 import hashlib
@@ -426,6 +426,8 @@ def send_report(manifest_path=MANIFEST):
         with Image.open(p) as im:
             if im.format != "PNG" or im.size != (page["width"],page["height"]) or im.width != W or not 480 <= im.height <= H:
                 raise RuntimeError("Invalid PNG size or format")
+            if len(data) > 10_000_000 or im.width + im.height > 10_000 or max(im.size) > 20 * min(im.size):
+                raise RuntimeError("PNG exceeds Telegram photo limits")
             im.verify()
         paths.append((p, data))
     token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
@@ -440,15 +442,15 @@ def send_report(manifest_path=MANIFEST):
         parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{p.name}\"\r\nContent-Type: image/png\r\n\r\n".encode()+data+b"\r\n")
     field("chat_id",chat)
     if len(paths)==1:
-        method = "sendDocument"
+        method = "sendPhoto"
         field("caption",caption); field("parse_mode","HTML")
-        file("document",*paths[0])
+        file("photo",*paths[0])
     else:
         method = "sendMediaGroup"
         media = []
         for i,(p,data) in enumerate(paths):
             name = "report"+str(i)
-            row = {"type":"document","media":"attach://"+name,"caption":caption if i==0 else f"워뇨띠 보고서 {i+1}/{len(paths)}"}
+            row = {"type":"photo","media":"attach://"+name,"caption":caption if i==0 else f"워뇨띠 보고서 {i+1}/{len(paths)}"}
             if i==0: row["parse_mode"]="HTML"
             media.append(row); file(name,p,data)
         field("media",json.dumps(media,ensure_ascii=False))
@@ -463,14 +465,23 @@ def send_report(manifest_path=MANIFEST):
     if not result.get("ok") or not isinstance(messages,list) or len(messages)!=len(paths):
         raise RuntimeError("PNG delivery response incomplete; keep unconfirmed")
     ids=[]
-    for item,(p,_) in zip(messages,paths):
-        mid=item.get("message_id"); doc=item.get("document") or {}; target=item.get("chat") or {}
+    for item in messages:
+        if not isinstance(item,dict):
+            raise RuntimeError("Malformed photo response; keep unconfirmed")
+        mid=item.get("message_id"); photos=item.get("photo"); target=item.get("chat") or {}
         correct_chat=(str(target.get("id"))==chat if chat.lstrip("-").isdigit() else str(target.get("username") or "").lower()==chat.lstrip("@").lower())
-        if not isinstance(mid,int) or mid<=0 or not correct_chat or doc.get("file_name")!=p.name or not doc.get("file_id"):
-            raise RuntimeError("PNG delivery receipt mismatch; keep unconfirmed")
+        # Telegram recompresses/resizes photos. Check returned photo objects,
+        # not the original PNG filename or the server-side image hash.
+        valid_photo=(isinstance(photos,list) and any(
+            isinstance(size,dict) and isinstance(size.get("file_id"),str) and bool(size["file_id"])
+            and type(size.get("width")) is int and size["width"]>0
+            and type(size.get("height")) is int and size["height"]>0
+            for size in photos))
+        if type(mid) is not int or mid<=0 or mid in ids or not correct_chat or not valid_photo or item.get("document"):
+            raise RuntimeError("Photo delivery receipt mismatch; keep unconfirmed")
         ids.append(mid)
-    RECEIPT.write_text(json.dumps({"message_ids":ids,"png_sha256":[p["sha256"] for p in m["pages"]],"expected_count":len(paths)},ensure_ascii=False),encoding="utf-8")
-    print(f"telegram_png_delivery_confirmed=true messages={len(ids)} ids={ids}")
+    RECEIPT.write_text(json.dumps({"message_ids":ids,"png_sha256":[p["sha256"] for p in m["pages"]],"expected_count":len(paths),"media_type":"photo"},ensure_ascii=False),encoding="utf-8")
+    print(f"telegram_png_delivery_confirmed=true media_type=photo messages={len(ids)} ids={ids}")
 
 
 if __name__ == "__main__":

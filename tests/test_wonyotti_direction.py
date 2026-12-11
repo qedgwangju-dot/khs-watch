@@ -487,17 +487,80 @@ class WonyottiRegressionTest(unittest.TestCase):
                 def __enter__(self): return self
                 def __exit__(self,*args): return None
                 def read(self):
-                    return json.dumps({"ok":True,"result":[{"message_id":1000+i,"chat":{"id":123},"document":{"file_name":p["name"],"file_id":"mock"}} for i,p in enumerate(m["pages"])]}).encode()
+                    messages=[{"message_id":1000+i,"chat":{"id":123},"photo":[{"file_id":f"mock{i}","width":p["width"],"height":p["height"]}]} for i,p in enumerate(m["pages"])]
+                    return json.dumps({"ok":True,"result":messages[0] if len(messages)==1 else messages}).encode()
             receipt=out / "receipt.json"
             with patch.object(report,"OUT",out), patch.object(report,"RECEIPT",receipt), patch.dict(os.environ,{"TELEGRAM_BOT_TOKEN":"mock","TELEGRAM_CHAT_ID":"123"}), patch.object(report.urllib.request,"urlopen",return_value=Response()) as send:
                 with patch("builtins.print"):
                     report.send_report(out / "wonyotti_90d_report_manifest.json")
                 self.assertEqual(send.call_count,1)
-            self.assertEqual(json.loads(receipt.read_text())["expected_count"],len(m["pages"]))
+                req=send.call_args.args[0]
+                if len(m["pages"]) == 1:
+                    self.assertTrue(req.full_url.endswith("/sendPhoto"))
+                    self.assertIn(b'name="photo"; filename=',req.data)
+                else:
+                    self.assertTrue(req.full_url.endswith("/sendMediaGroup"))
+                    self.assertIn(b'"type": "photo"',req.data)
+                self.assertNotIn(b'"type": "document"',req.data)
+                self.assertNotIn(b'name="document"; filename=',req.data)
+            saved=json.loads(receipt.read_text())
+            self.assertEqual(saved["expected_count"],len(m["pages"]))
+            self.assertEqual(saved["media_type"],"photo")
+            self.assertEqual(saved["png_sha256"],[p["sha256"] for p in m["pages"]])
             # An actual PNG preview is generated for visual inspection only. It is never selected for delivery.
             if os.getenv("WONYOTTI_PREVIEW") == "1":
                 report.render(signals, previous, current, now, fx, body, out=w.OUT, prefix="wonyotti_90d_preview_")
 
+
+    def test_inline_photo_receipts_and_fail_closed(self):
+        import os
+        import hashlib
+        from PIL import Image
+        from scripts import wonyotti_90d_report as report
+
+        class Response:
+            def __init__(self, payload): self.payload=payload
+            def __enter__(self): return self
+            def __exit__(self,*args): return None
+            def read(self): return json.dumps(self.payload).encode()
+
+        with tempfile.TemporaryDirectory() as directory:
+            out=pathlib.Path(directory)
+            receipt=out / "receipt.json"
+            manifest=out / "manifest.json"
+            pages=[]
+            for i in range(2):
+                p=out / f"page{i}.png"
+                Image.new("RGB",(1080,600),"white").save(p)
+                pages.append({"name":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"width":1080,"height":600})
+            def photo(mid=1000, chat=123):
+                return {"message_id":mid,"chat":{"id":chat},"photo":[{"file_id":"mock","width":720,"height":400}]}
+            with patch.object(report,"OUT",out), patch.object(report,"RECEIPT",receipt), patch.dict(os.environ,{"TELEGRAM_BOT_TOKEN":"mock","TELEGRAM_CHAT_ID":"123"}):
+                for count in (1,2):
+                    manifest.write_text(json.dumps({"quality":"pass","pages":pages[:count],"sources":[],"observed_at":"2026-12-11T18:51:00+09:00"}))
+                    messages=[photo(1000+i) for i in range(count)]
+                    with patch.object(report.urllib.request,"urlopen",return_value=Response({"ok":True,"result":messages[0] if count==1 else messages})) as send, patch("builtins.print"):
+                        report.send_report(manifest)
+                        self.assertEqual(send.call_count,1)
+                        req=send.call_args.args[0]
+                        self.assertTrue(req.full_url.endswith("/sendPhoto" if count==1 else "/sendMediaGroup"))
+                        self.assertNotIn(b'"type": "document"',req.data)
+                        self.assertIn(b'name="photo"; filename=' if count==1 else b'"type": "photo"',req.data)
+                    saved=json.loads(receipt.read_text())
+                    self.assertEqual(saved["message_ids"],[1000+i for i in range(count)])
+                    self.assertEqual(saved["png_sha256"],[p["sha256"] for p in pages[:count]])
+                    receipt.unlink()
+                for result in (
+                    [photo(1000),{"message_id":1001,"chat":{"id":123},"document":{"file_name":"page1.png","file_id":"mock"}}],
+                    [photo(1000),photo(1001,999)],
+                    [photo(1000),photo(1000)],
+                    [photo(1000)],
+                    [photo(1000),{"message_id":1001,"chat":{"id":123},"photo":[]}],
+                ):
+                    with patch.object(report.urllib.request,"urlopen",return_value=Response({"ok":True,"result":result})) as send:
+                        with self.assertRaises(RuntimeError): report.send_report(manifest)
+                        self.assertEqual(send.call_count,1)
+                    self.assertFalse(receipt.exists())
 
     def test_recover_verified_missed_daily_rate_event_without_duplicate(self):
         now=dt.datetime(2026,12,11,18,44,tzinfo=w.KST)
