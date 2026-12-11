@@ -74,6 +74,7 @@ on:
       - 'scripts/warsh_workflow_cadence.py'
       - 'tests/test_warsh_workflow_cadence.py'
       - 'scripts/test_warsh_policy_safety.py'
+      - 'scripts/warsh_policy_test_gate.py'
       - 'scripts/warsh_balance_sheet_watch.py'
       - 'scripts/warsh_balance_sheet_watch_v2.py'
       - 'scripts/warsh_sep_path_watch.py'
@@ -213,22 +214,32 @@ jobs:
               raise RuntimeError(f'Wrong Warsh Telegram bot: expected @{expected}, got @{username or "unknown"}')
           print(f'warsh_macro_route_valid=true bot=@{username} chat_id_present=true')
           PY
-          python -m py_compile \
-            scripts/warsh_policy_source_guard.py \
-            scripts/warsh_policy_state_sync.py \
-            scripts/warsh_cme_fedwatch_api.py \
-            scripts/warsh_policy_path_watch_v3.py \
-            scripts/warsh_policy_path_watch_v4.py \
-            scripts/warsh_fomc_event_watch_v4.py \
-            scripts/warsh_fomc_persistence_watch.py \
-            scripts/warsh_fomc_minutes_watch.py \
-            scripts/warsh_press_conference_watch_v3.py
-          python scripts/test_warsh_policy_safety.py
-
+          # Run all existing safety checks once. Scope known failures to their
+          # owning watcher; unknown/incomplete checks remain a global hold.
+          GATE_FILE="$RUNNER_TEMP/warsh-policy-gate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          rm -f "$GATE_FILE"
+          GATE_RC=0
+          python scripts/warsh_policy_test_gate.py --output "$GATE_FILE" || GATE_RC=$?
           MACRO_RC=0
+          if [ "$GATE_RC" -eq 1 ] && [ -s "$GATE_FILE" ]; then
+            echo '::error::Warsh scoped safety check failed; only the affected watchers are held.'
+            MACRO_RC=1
+          elif [ "$GATE_RC" -ne 0 ] || [ ! -s "$GATE_FILE" ]; then
+            echo '::error::Warsh safety suite incomplete or unclassified failure; macro delivery held.'
+            exit 1
+          fi
+          watcher_allowed() {
+            python scripts/warsh_policy_test_gate.py --check "$GATE_FILE" "$1"
+          }
           run_watch() {
             WATCH="$1"
             echo "::group::${WATCH}"
+            if ! watcher_allowed "$WATCH"; then
+              echo "::error::${WATCH} held by its safety regression gate; remaining independent watchers continue."
+              MACRO_RC=1
+              echo "::endgroup::"
+              return 0
+            fi
             if ! python -m py_compile "$WATCH"; then
               echo "::error::${WATCH} compile failed; remaining Warsh watchers will continue."
               MACRO_RC=1
@@ -297,7 +308,10 @@ jobs:
           # 이전 순서는 energy_shock이 한 시간 전 policy_path 상태를 읽을 수 있었다.
           # 지난 실행이 알림을 먼저 보냈어도 새 checkout은 이전 상태일 수 있다.
           # 원격 최신 message_id 및 상태를 확인한 경우에만 금리선물 감시 실행.
-          if git fetch --quiet origin main && python scripts/warsh_policy_state_sync.py; then
+          if ! watcher_allowed scripts/warsh_policy_path_watch_v4.py; then
+            echo "::error::Warsh policy path held by its safety regression gate."
+            MACRO_RC=1
+          elif git fetch --quiet origin main && python scripts/warsh_policy_state_sync.py; then
             run_watch scripts/warsh_policy_path_watch_v4.py
           else
             echo "::error::Warsh 정책경로 최신 상태 동기화 실패 — 중복 발송 방지로 해당 감시 보류"
@@ -345,7 +359,22 @@ jobs:
           AI_ROTATION_RC=0
           python scripts/warsh_ai_rotation_watch.py || AI_ROTATION_RC=$?
           MARKET_INTERNAL_RC=0
-          python scripts/market_internal_strength_watch.py || MARKET_INTERNAL_RC=$?
+          GATE_FILE="$RUNNER_TEMP/warsh-policy-gate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          # The internal-strength tests belong to this watcher, not AI rotation.
+          # If the macro preflight prevented a gate result, verify only this
+          # class before using the independent equity Telegram route.
+          INTERNAL_SAFE=0
+          if [ -s "$GATE_FILE" ]; then
+            python scripts/warsh_policy_test_gate.py --check "$GATE_FILE" scripts/market_internal_strength_watch.py || INTERNAL_SAFE=$?
+          else
+            python scripts/test_warsh_policy_safety.py MarketInternalFinalCloseStaggerTests || INTERNAL_SAFE=$?
+          fi
+          if [ "$INTERNAL_SAFE" -eq 0 ]; then
+            python scripts/market_internal_strength_watch.py || MARKET_INTERNAL_RC=$?
+          else
+            echo "::error::Market internal strength held by its safety regression gate."
+            MARKET_INTERNAL_RC=1
+          fi
           if [ "$AI_ROTATION_RC" -ne 0 ]; then
             echo "::error::AI rotation watcher failed (exit $AI_ROTATION_RC); independent internal-strength monitor still executed."
           fi
