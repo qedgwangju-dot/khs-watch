@@ -1973,7 +1973,7 @@
     "f3fff8d11f4091ec49681348": {
       "title": "SK하이닉스, 말레이시아에 메모리 후공정 거점 구축… 자체 생산능력 확대 - Chosunbiz",
       "source": "Chosunbiz",
-      "published_kst": "2026-12-10T16:49:00+09:00",
+      "published_kst": "2026-12-10T16:51:00+09:00",
       "first_seen_kst": "2026-12-10T19:59:31+09:00"
     },
     "06cf9135cfe6431d13720f02": {
@@ -1999,10 +1999,34 @@
       "source": "TrendForce",
       "published_kst": "2026-12-02T15:04:39+09:00",
       "first_seen_kst": "2026-12-10T19:59:31+09:00"
+    },
+    "65b1baa8526321bd70eb9304": {
+      "title": "Only 60% of Memory Orders Are Being Filled Despite Falling Spot Prices - TechPowerUp",
+      "source": "TechPowerUp",
+      "published_kst": "2026-12-11T07:32:20+09:00",
+      "first_seen_kst": "2026-12-11T13:37:02+09:00"
+    },
+    "129d65d985ada22e455e136d": {
+      "title": "SanDisk Slides 5% as a Report Says China's YMTC Plans 4 New Factories, Adding to Fears That a Wave of New Memory Supply Could Cool Prices - 24/7 Wall St.",
+      "source": "24/7 Wall St.",
+      "published_kst": "2026-12-11T02:02:00+09:00",
+      "first_seen_kst": "2026-12-11T13:37:02+09:00"
+    },
+    "6758836fc24af34aa9b10503": {
+      "title": "삼성전자, 메모리·냉각 솔루션 턴키 공급하나...KB證 \"AI 인프라 성장 축 다변화\" 전망 - 리버티코리아포스트",
+      "source": "리버티코리아포스트",
+      "published_kst": "2026-12-10T17:00:47+09:00",
+      "first_seen_kst": "2026-12-11T13:37:02+09:00"
+    },
+    "cbbaca41ed10edf548e5d42a": {
+      "title": "Affordable SSD prices could be here soon as NAND flash spot prices drop by 20% - TweakTown",
+      "source": "TweakTown",
+      "published_kst": "2026-12-10T14:28:13+09:00",
+      "first_seen_kst": "2026-12-11T13:37:02+09:00"
     }
   },
-  "updated_at_kst": "2026-12-10T19:59:31+09:00",
-  "last_scan_count": 39,
+  "updated_at_kst": "2026-12-11T13:37:02+09:00",
+  "last_scan_count": 38,
   "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2063,31 +2087,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-10T19:59:54+09:00",
+  "last_successful_delivery_kst": "2026-12-11T13:37:38+09:00",
   "telegram_message_ids": [
-    674,
-    675
+    677
   ],
-  "telegram_message_id": 675,
+  "telegram_message_id": 677,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      674,
-      675
+      677
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-10T19:59:54+09:00",
-    "alert_signature": "426ea2a9226c19337821a04d92cf7d9380c87440cc9562a22de83b67aa3d9821",
+    "confirmed_at_kst": "2026-12-11T13:37:38+09:00",
+    "alert_signature": "8017e4ea5fccf53d7b065bbc37e0ff443111961b9e1d84f8db4204b25457e35f",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      674,
-      675
+      677
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2399,7 +2420,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-10",
+      "checked_date": "2026-12-11",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
