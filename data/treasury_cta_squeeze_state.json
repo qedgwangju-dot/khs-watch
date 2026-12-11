@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-11T20:59:29+09:00",
+  "last_checked_kst": "2026-12-12T01:27:31+09:00",
   "media_id": null,
   "cftc_date": "December 1, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-11T20:59:29+09:00",
+    "checked_kst": "2026-12-12T01:27:31+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 1, 2026",
@@ -176,28 +176,28 @@
     },
     "repo": {
       "SOFR": {
-        "date": "2026-12-09",
-        "rate": 3.91,
-        "volume_bn": 3255,
-        "previous_date": "2026-12-08",
+        "date": "2026-12-10",
+        "rate": 4.15,
+        "volume_bn": 3303,
+        "previous_date": "2026-12-09",
         "previous_rate": 3.91,
-        "change_bp": 0.0
+        "change_bp": 24.0
       },
       "BGCR": {
-        "date": "2026-12-09",
-        "rate": 3.89,
-        "volume_bn": 1345,
-        "previous_date": "2026-12-08",
+        "date": "2026-12-10",
+        "rate": 4.13,
+        "volume_bn": 1341,
+        "previous_date": "2026-12-09",
         "previous_rate": 3.89,
-        "change_bp": 0.0
+        "change_bp": 24.0
       },
       "TGCR": {
-        "date": "2026-12-09",
-        "rate": 3.89,
-        "volume_bn": 1313,
-        "previous_date": "2026-12-08",
+        "date": "2026-12-10",
+        "rate": 4.13,
+        "volume_bn": 1305,
+        "previous_date": "2026-12-09",
         "previous_rate": 3.89,
-        "change_bp": 0.0
+        "change_bp": 24.0
       }
     },
     "format_revision": 14,
@@ -216,13 +216,13 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 26146.0,
+        "price": 26347.25,
         "previous_close": 26490.75,
-        "pct_change": -1.3013976576729647,
+        "pct_change": -0.5416985174070188,
         "source": "Yahoo distributed/delayed NQ=F fallback",
         "official": false,
         "official_errors": [
-          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026121106: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026121106: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
+          "CME Daily Bulletin PG11: RuntimeError: CME PG11 download failed: https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026121111: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?_=2026121111: HTTPError: HTTP Error 403: Forbidden | https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf: HTTPError: HTTP Error 403: Forbidden",
           "CME equity page: RuntimeError: 자료 조회 3회 실패: https://www.cmegroup.com/markets/equities.html / HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden | HTTPError: HTTP Error 403: Forbidden"
         ]
       },
@@ -342,28 +342,27 @@
       "nq_oi_down": false,
       "nq_short_cover": false,
       "nq_confirmed": false,
-      "repo_ok": true,
-      "repo_worse": [],
-      "data_fresh": true,
-      "stale_reasons": []
+      "repo_ok": false,
+      "repo_worse": [
+        "SOFR 공식 전영업일 +24.0bp",
+        "BGCR 공식 전영업일 +24.0bp",
+        "TGCR 공식 전영업일 +24.0bp"
+      ],
+      "data_fresh": false,
+      "stale_reasons": [
+        "CFTC December 1, 2026 · 11일 경과"
+      ]
     },
     "cta_short_breadth": {
-      "status": "조건 미충족",
+      "status": "확인되지 않음",
       "due": false,
       "trigger": null,
       "report_date": "December 1, 2026",
-      "short_count": 6,
+      "short_count": 0,
       "total_tenors": 6,
       "model_confirmation": "기관 CTA 모델 원문 독립 확인 전",
       "source": "https://www.cftc.gov/dea/futures/financial_lf.htm",
-      "previous_short_count": 6,
-      "ten_year_net": -2468464,
-      "ten_year_net_wow": 98452,
-      "ten_year_gross_short_wow": -41899,
-      "ten_year_short_oi_share": 49.04519936826664,
-      "event_key": null,
-      "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 10
+      "reason": "CFTC 자료 유효기간 경과 또는 미래 날짜 (11일)"
     }
   },
   "format_revision": 14,
@@ -379,9 +378,11 @@
     "evidence_markets": [],
     "matched_short_bias": false,
     "z_below_minus_1": false,
-    "repo_not_worse": true,
-    "data_fresh": true,
-    "stale_reasons": [],
+    "repo_not_worse": false,
+    "data_fresh": false,
+    "stale_reasons": [
+      "CFTC December 1, 2026 · 11일 경과"
+    ],
     "composite_confirmed": false,
     "stage": 0,
     "oi_scope_fixes": []
