@@ -452,7 +452,7 @@ def _rate_result(rows: list[tuple], source: str) -> dict:
         unique[day] = value
     rows = sorted(unique.items())
     return {"date": rows[-1][0].isoformat(), "value": rows[-1][1],
-            "source": source, "history": [{"date": d.isoformat(), "value": v} for d,v in rows[-10:]]}
+            "source": source, "history": [{"date": d.isoformat(), "value": v} for d,v in rows[-45:]]}
 
 
 def treasury_10y(url: str) -> dict:
@@ -481,7 +481,7 @@ def treasury_10y(url: str) -> dict:
 def _fred_10y(series: str) -> dict:
     if series not in ("DGS10", "DFII10"):
         raise ValueError("Unexpected yield series")
-    since = (dt.datetime.now(KST).date() - dt.timedelta(days=25)).isoformat()
+    since = (dt.datetime.now(KST).date() - dt.timedelta(days=100)).isoformat()
     url = "https://fred.stlouisfed.org/graph/fredgraph.csv?" + urllib.parse.urlencode({"id": series, "cosd": since})
     raw = fetch(url, timeout=15, accept="text/csv").decode("utf-8-sig")
     rows = []
@@ -1071,6 +1071,8 @@ def _signal_delivery_key(signal: tuple, snapshot: dict, now: dt.datetime) -> str
     if coin_match:
         coin = coin_match.group(1)
         flow = crypto.get("btc_etf" if coin == "BTC" else "eth_etf") or {}
+        if "집계 정정" in headline:
+            return _etf_revision_key(coin, flow)
         kind = "flow5_flip" if "전환" in headline else "large_daily"
         value = flow.get("five_day_usd_m" if kind == "flow5_flip" else "daily_usd_m")
         side = "out" if value is not None and float(value) < 0 else "in"
@@ -1078,6 +1080,10 @@ def _signal_delivery_key(signal: tuple, snapshot: dict, now: dt.datetime) -> str
     if "85,000달러" in headline:
         side = "up" if "상향 돌파" in headline else "down"
         return f"btc85|{now.date().isoformat()}|{side}"
+    if axis == "나스닥 할인율" and "과거 누락 복구" in headline:
+        day = re.search(r"\d{4}-\d{2}-\d{2}", headline)
+        if day:
+            return "rates|historical|" + day.group()
     if axis in {"감시원천 이상", "감시원천 복구"}:
         return f"source|{now.date().isoformat()}|{headline}"
     if axis == "NVIDIA 수요의 질" and "신규 분기 공식 실적발표" in headline:
@@ -1099,6 +1105,11 @@ def _blocked_delivery_keys() -> set[str]:
         raise RuntimeError("Wonyotti delivery ledger corrupt: fail closed")
     return set(data["pending"]) | set(data["delivered"])
 
+
+
+def _etf_revision_key(coin, flow):
+    values = [flow.get("date"), flow.get("daily_usd_m"), flow.get("five_day_usd_m"), flow.get("previous_five_day_usd_m")]
+    return f"{coin}|{flow.get('date')}|revision|" + hashlib.sha256(json.dumps(values,separators=(",",":")).encode()).hexdigest()[:16]
 
 
 def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_event: dict | None = None) -> list[tuple]:
@@ -1144,6 +1155,15 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
             or (before.get("previous_five_day_usd_m") is not None
                 and abs(float(previous_full5) - float(before["previous_five_day_usd_m"])) >= 10)
         )
+        prior_reported = any(k.startswith(f"{label}|{after.get('date')}|") for k in (old.get("etf_notified_event_keys") or []))
+        if prior_reported and before.get("date") == after.get("date") and before.get("status") == "complete" and before.get("five_day_complete"):
+            before5 = before.get("five_day_usd_m")
+            if before_daily is not None and before5 is not None and (abs(float(daily)-float(before_daily)) >= 10 or abs(float(new5)-float(before5)) >= 10):
+                signals.append(("암호화폐", f"{label} ETF {after['date']} 확정 집계 정정",
+                                f"일간 {float(before_daily):+,.1f}백만달러 → {float(daily):+,.1f}백만달러; 최근 5거래일 {float(before5):+,.1f}백만달러 → {float(new5):+,.1f}백만달러 (정정 집계)",
+                                "동일 거래일의 실제 확정 집계 변경이며 새로운 거래일 자금 유출입은 아님",
+                                "운용사 최종 집계의 추가 정정 및 이후 ETF 자금 방향", after.get("source_url")))
+                continue
         flip = float(previous_full5) * float(new5) < 0 and (
             abs(float(new5)) >= 100 or abs(float(daily)) >= 300
         )
@@ -1231,8 +1251,8 @@ def build_signals(old: dict, new: dict, news_items: list[dict], btc_threshold_ev
         and new_nom["date"] == new_real["date"]
         and not new_nom.get("stale_due_to_error") and not new_real.get("stale_due_to_error")
     ):
-        nominal_bp = (float(new_nom["value"]) - float(old_nom["value"])) * 100.0
-        real_bp = (float(new_real["value"]) - float(old_real["value"])) * 100.0
+        nominal_bp = round((float(new_nom["value"]) - float(old_nom["value"])) * 100.0, 6)
+        real_bp = round((float(new_real["value"]) - float(old_real["value"])) * 100.0, 6)
         material = (
             abs(nominal_bp) >= 15
             or abs(real_bp) >= 10
@@ -1571,7 +1591,7 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
         lines.extend([
             "<b>[현재 상태] 감시 자료 이상 또는 복구</b>",
             "• 시장이 급등·급락했다는 뜻이 아니라 자료 확인 상태가 달라졌다는 기술 알림입니다.",
-            "• 해당 자료가 정상화되기 전에는 해당 축의 새로운 투자 판단을 보류합니다.",
+            "• 장애 원천은 정상화 전 판단 보류, 복구 원천은 검증된 범위에서 판단을 재개합니다.",
         ])
     else:
         lines.append("<b>[지금 방향 — 먼저 읽기]</b>")
@@ -1589,7 +1609,11 @@ def build_alert(signals: list[tuple], now: dt.datetime, snapshot: dict, fx: dict
             rate_signal = next((x for x in signals if x[0] == "나스닥 할인율"), None)
             direction = "상승" if rate_signal and "상승" in rate_signal[1] else "하락" if rate_signal and "하락" in rate_signal[1] else "혼조"
             effect = "나스닥 성장주에 단기 부담" if direction == "상승" else "나스닥 성장주에 단기 우호적" if direction == "하락" else "나스닥 영향 혼재"
-            lines.append(f"• 금리: {effect} — 미국 10년 명목 {nom if nom is not None else '미확인'}%, 실질 {real if real is not None else '미확인'}%")
+            if rate_signal and "과거 누락 복구" in rate_signal[1]:
+                lines.append(f"• 과거 누락 복구: 당시 {effect}; 현재 주가 방향은 이 과거 자료만으로 단정 불가")
+                lines.append(f"• 최신 별도 확인: 명목 {nom if nom is not None else '미확인'}%, 실질 {real if real is not None else '미확인'}% ({((snapshot.get('rates') or {}).get('nominal10y') or {}).get('date', '미확인')})")
+            else:
+                lines.append(f"• 금리: {effect} — 미국 10년 명목 {nom if nom is not None else '미확인'}%, 실질 {real if real is not None else '미확인'}%")
         if nvidia_event:
             lines.append("• NVIDIA: 고객금융·매출채권·보증 노출의 질을 재점검할 사건이며, 회계부정 또는 나스닥 하락 확정은 아닙니다.")
         if memory_event:
@@ -1684,6 +1708,12 @@ def deduplicate_etf_events(signals: list[tuple], crypto: dict, previous_keys: li
             continue
         coin = match.group(1)
         flow = crypto.get("btc_etf" if coin == "BTC" else "eth_etf") or {}
+        if "집계 정정" in headline:
+            key = _etf_revision_key(coin, flow)
+            if key not in seen:
+                seen.add(key)
+                selected.append(signal)
+            continue
         event_type = "flow5_flip" if "전환" in headline else "large_daily"
         source_value = flow.get("five_day_usd_m" if event_type == "flow5_flip" else "daily_usd_m")
         if source_value is None or not flow.get("date"):
@@ -1695,6 +1725,30 @@ def deduplicate_etf_events(signals: list[tuple], crypto: dict, previous_keys: li
         seen.add(key)
         selected.append(signal)
     return selected, sorted(seen)[-1000:]
+
+
+def rate_replay_signals(anchor: str, snapshot: dict, blocked: set[str], now: dt.datetime) -> tuple[list[tuple], bool]:
+    """Recover verified daily changes missed during a source outage, without guessing gap values."""
+    rates = snapshot.get("rates") or {}
+    histories = [{r["date"]:r["value"] for r in (rates.get(k) or {}).get("history",[])}
+                 for k in ("nominal10y","real10y")]
+    dates = sorted(histories[0].keys() & histories[1].keys())
+    if anchor not in dates:
+        return [], False
+    result = []
+    for a,b in zip(dates,dates[1:]):
+        if b <= anchor:
+            continue
+        before = {"rates":{key:{"date":a,"value":histories[i][a]} for i,key in enumerate(("nominal10y","real10y"))}}
+        after = {"rates":{key:{"date":b,"value":histories[i][b]} for i,key in enumerate(("nominal10y","real10y"))}}
+        for raw in build_signals(before, after, []):
+            if raw[0] != "나스닥 할인율" or _signal_delivery_key(raw, after, now) in blocked:
+                continue
+            signal = (raw[0], raw[1] + f" — {b} 과거 누락 복구", f"{a} → {b} 기준; {raw[2]}", raw[3],
+                      "과거 금리 변화의 영향과 현재 금리·실적을 구분하여 확인", "https://fred.stlouisfed.org/series/DFII10")
+            if _signal_delivery_key(signal, snapshot, now) not in blocked:
+                result.append(signal)
+    return result, True
 
 
 def main() -> None:
@@ -1805,8 +1859,20 @@ def main() -> None:
         "health_error_streaks": health_streaks,
     }
     signals = []
+    replay_anchor = old.get("rates_replay_from")
+    if not replay_anchor and not health["rates"] and (old.get("health") or {}).get("rates"):
+        replay_anchor = ((old.get("rates") or {}).get("nominal10y") or {}).get("date")
+    if replay_anchor:
+        new_state["rates_replay_from"] = replay_anchor
     if old.get("initialized"):
         signals = build_signals(old, new_state, news_items, btc_threshold_event)
+        if replay_anchor and health["rates"]:
+            replayed, covered = rate_replay_signals(replay_anchor, new_state, blocked_keys, now)
+            if covered:
+                signals = [s for s in signals if s[0] != "나스닥 할인율"] + replayed
+                new_state.pop("rates_replay_from", None)
+            else:
+                errors.append("금리 장애 기간 전체 이력 미확보: 누락 재검증 대기")
         signals = [s for s in signals if _signal_delivery_key(s, new_state, now) not in blocked_keys]
         signals, new_keys = deduplicate_etf_events(
             signals, crypto, list(old.get("etf_notified_event_keys") or [])

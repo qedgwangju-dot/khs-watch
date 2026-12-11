@@ -4,33 +4,33 @@
   "crypto": {
     "derivatives": {
       "BTCUSDT": {
-        "funding": 2.07e-05,
+        "funding": 0.0000207,
         "index_price": 46607.28,
         "mark_price": 46593.3,
         "last_price": 46593.3,
-        "open_interest": 711593668.0,
+        "open_interest": 711593668,
         "open_interest_value": 3314219044.96328,
-        "turnover24h": 722828913309.0,
+        "turnover24h": 722828913309,
         "source": "Gate.io Futures API"
       },
       "ETHUSDT": {
-        "funding": 5.47e-05,
+        "funding": 0.0000547,
         "index_price": 1446.11,
         "mark_price": 1445.6,
         "last_price": 1445.47,
-        "open_interest": 76451032.0,
+        "open_interest": 76451032,
         "open_interest_value": 1103715903.8808,
-        "turnover24h": 198294474455.0,
+        "turnover24h": 198294474455,
         "source": "Gate.io Futures API"
       },
       "SOLUSDT": {
-        "funding": 5.65e-05,
+        "funding": 0.0000565,
         "index_price": 57.048,
         "mark_price": 57.02,
         "last_price": 57.04,
-        "open_interest": 7268916.0,
+        "open_interest": 7268916,
         "open_interest_value": 414182833.68,
-        "turnover24h": 4749781731.0,
+        "turnover24h": 4749781731,
         "source": "Gate.io Futures API"
       }
     },
@@ -42,7 +42,7 @@
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 46581.0,
+          "CoinGecko": 46581,
           "Coinbase": 46589.64,
           "Gate.io Spot": 46605.1
         },
@@ -69,7 +69,7 @@
         "source_count": 3,
         "sources": {
           "CoinGecko": 57.03,
-          "Coinbase": 57.0,
+          "Coinbase": 57,
           "Gate.io Spot": 57.06
         },
         "dispersion_pct": 0.10520778537612183
@@ -97,7 +97,7 @@
         "2026-12-10"
       ],
       "five_day_complete": true,
-      "previous_five_day_usd_m": -442.0,
+      "previous_five_day_usd_m": -442,
       "previous_five_day_dates": [
         "2026-12-03",
         "2026-12-04",
@@ -110,7 +110,7 @@
       "daily_history": [
         {
           "date": "2026-11-27",
-          "total": -389.0,
+          "total": -389,
           "status": "complete",
           "reported": 12,
           "missing": 0
@@ -152,7 +152,7 @@
         },
         {
           "date": "2026-12-07",
-          "total": 214.0,
+          "total": 214,
           "status": "complete",
           "reported": 12,
           "missing": 0
@@ -245,7 +245,7 @@
         },
         {
           "date": "2026-12-04",
-          "total": -70.0,
+          "total": -70,
           "status": "complete",
           "reported": 11,
           "missing": 0
@@ -508,5 +508,6 @@
     "BTC|2026-12-03|large_daily|out",
     "BTC|2026-12-04|large_daily|out",
     "BTC|2026-12-10|flow5_flip|in"
-  ]
+  ],
+  "rates_replay_from": "2026-11-30"
 }

@@ -51,11 +51,21 @@ def krw(value):
     return f"{value:+,.0f}원"
 
 
+def coin_krw(value):
+    sign = "-" if value < 0 else ""
+    won = abs(round(value))
+    if won >= 10000:
+        man = round(won / 10000)
+        eok, man = divmod(man, 10000)
+        return sign + (f"{eok:,}억 " if eok else "") + (f"{man:,}만원" if man or not eok else "원")
+    return sign + f"{won:,}원"
+
+
 def amount(value, unit, fx):
     if unit == "백만달러":
         return f"{value:+,.1f}백만달러" + (f" (약 {krw(value * 1e6 * fx)})" if fx else " (환율 미확인)")
     if unit == "달러":
-        return f"{value:,.2f}달러" + (f" (약 {krw(value * fx).lstrip('+')})" if fx else " (환율 미확인)")
+        return f"{value:,.2f}달러" + (f" (약 {coin_krw(value * fx)})" if fx else " (환율 미확인)")
     if unit == "십억달러":
         return f"{value:,.1f}십억달러" + (f" (약 {krw(value * 1e9 * fx).lstrip('+')})" if fx else " (환율 미확인)")
     if unit == "%":
@@ -150,18 +160,27 @@ def chart_specs(signals, old, new, now):
             add("거래소 선물 미결제약정 금액", "십억달러", [(k, row["open_interest_value"] / 1e9) for k, row in deriv.items() if finite(row.get("open_interest_value")) and row["open_interest_value"] > 0], "Gate.io 선물 / 시장 전체가 아님", False)
     if "나스닥 할인율" in axes or any("미국 10년" in s[1] for s in signals):
         if (new.get("health") or {}).get("rates"):
+            replays = [s for s in signals if s[0] == "나스닥 할인율" and "과거 누락 복구" in s[1]]
+            replay_days = set()
+            for signal in replays:
+                replay_days.update(re.findall(r"\d{4}-\d{2}-\d{2}", signal[2]))
             for key, label in (("nominal10y", "명목"), ("real10y", "실질")):
                 cur = (new.get("rates") or {}).get(key) or {}
                 prev = (old.get("rates") or {}).get(key) or {}
-                rows = []
-                if prev.get("date") and prev.get("date") != cur.get("date"):
-                    rows.append((prev["date"], prev.get("value")))
+                history = cur.get("history") or []
+                if replay_days:
+                    rows = [(r["date"], r["value"]) for r in history if r["date"] in replay_days]
+                    title = "미국 10년 " + label + "금리 · 누락 복구"
+                    note = "해당 과거 관측일 / 현재 전망과 구분 / " + str(cur.get("source") or "미국 재무부")
                 else:
-                    history = cur.get("history") or []
-                    rows.extend((r["date"], r["value"]) for r in history[-4:] if r["date"] < cur.get("date", ""))
-                if cur.get("date"):
-                    rows.append((cur["date"], cur.get("value")))
-                add("미국 10년 " + label + "금리", "%", rows, "같은 만기 / " + str(cur.get("source") or "미국 재무부"), False)
+                    rows = [(r["date"], r["value"]) for r in history[-5:]]
+                    if len(rows) < 2 and prev.get("date") and prev.get("date") != cur.get("date"):
+                        rows.insert(0, (prev["date"], prev.get("value")))
+                    if cur.get("date") and cur["date"] not in [r[0] for r in rows]:
+                        rows.append((cur["date"],cur.get("value")))
+                    title = "미국 10년 " + label + "금리"
+                    note = "동일 만기·관측일 / " + str(cur.get("source") or "미국 재무부")
+                add(title, "%", rows, note, False)
     if "NVIDIA 수요의 질" in axes:
         nv = new.get("nvidia_sec") or {}
         if nv.get("parsed_ok") and not nv.get("stale_due_to_error"):
@@ -199,10 +218,11 @@ class Report:
             raise RuntimeError("PNG layout overflow: " + str(value)[:50])
         self.d.text((x, y), str(value), font=f, fill=fill, anchor="lt")
     def finish(self):
-        self.d.line((M, H-82, W-M, H-82), fill="#B5C3D1", width=2)
-        self.text(f"실제 확인자료 · 예측 보장 아님  |  {len(self.pages)+1}쪽", M, H-62, 28, MUTED)
+        height = max(480, min(H, self.y + 104))
+        self.d.line((M, height-82, W-M, height-82), fill="#B5C3D1", width=2)
+        self.text(f"실제 확인자료 · 예측 보장 아님  |  {len(self.pages)+1}쪽", M, height-62, 28, MUTED)
         path = self.out / f"{self.prefix}{len(self.pages)+1:02d}.png"
-        self.im.save(path, "PNG", optimize=True)
+        self.im.crop((0,0,W,height)).save(path, "PNG", optimize=True)
         with Image.open(path) as check:
             check.verify()
         if path.stat().st_size > 10_000_000:
@@ -215,14 +235,59 @@ class Report:
             self.finish()
             self.start()
     def paragraph(self, text, size=34, color=INK, bold=False):
-        for line in wrap(text, size, W-2*M, bold):
+        lines = wrap(text, size, W-2*M, bold)
+        height = len(lines)*(size+14)+12
+        if height <= H-280:
+            self.room(height)
+        for line in lines:
             self.room(size + 16)
             self.text(line, M, self.y, size, color, bold)
             self.y += size + 14
             self.drawn_lines += 1
         self.y += 12
+    def line_card(self, spec):
+        rows = spec["rows"]
+        for first in range(0, len(rows), 5):
+            part = rows[first:first+5]
+            h = 388
+            self.room(h)
+            y = self.y
+            self.d.rounded_rectangle((M-12,y,W-M+12,y+h-12),radius=20,fill="#FFFFFF",outline="#D6E0E8",width=2)
+            self.text(spec["title"] + (" (계속)" if first else ""), M+12, y+17, 36, INK, True)
+            self.text("단위: % | 실제 관측일 추세", M+12,y+66,27,MUTED)
+            values = [v for _,v in rows]
+            lo,hi = min(values),max(values)
+            pad = max((hi-lo)*0.22,0.015)
+            lo,hi = lo-pad,hi+pad
+            left,right,top,bottom=M+115,W-M-65,y+125,y+260
+            self.text(f"{hi:.2f}",M+9,top-12,25,MUTED)
+            self.text(f"{lo:.2f}",M+9,bottom-12,25,MUTED)
+            self.d.line((left,top,right,top),fill="#D6E0E8",width=2)
+            self.d.line((left,bottom,right,bottom),fill="#D6E0E8",width=2)
+            points=[]
+            for i,(day,v) in enumerate(part):
+                xx = left + int((right-left)*i/max(1,len(part)-1))
+                yy = bottom - int((v-lo)/(hi-lo)*(bottom-top))
+                points.append((xx,yy))
+                label=f"{v:.2f}%"; fw=font(28,True).getlength(label)
+                self.text(label,int(xx-fw/2),yy-40,28,NAVY,True)
+                label=day[5:] if re.fullmatch(r"\d{4}-\d{2}-\d{2}",day) else day
+                fw=font(27).getlength(label)
+                self.text(label,int(xx-fw/2),bottom+19,27,MUTED)
+            if len(points)>1:
+                self.d.line(points,fill=NAVY,width=7,joint="curve")
+            for x0,y0 in points:
+                self.d.ellipse((x0-8,y0-8,x0+8,y0+8),fill=NAVY,outline="#FFFFFF",width=2)
+            for i,line in enumerate(wrap(spec["note"],26,W-2*M-36)):
+                if i>1: raise RuntimeError("Trend note exceeds block")
+                self.text(line,M+14,y+318+i*30,26,MUTED)
+            self.y += h+8
+            self.drawn_charts += 1
     def card(self, spec, fx):
         title, unit, rows = spec["title"], spec["unit"], spec["rows"]
+        if title.startswith("미국 10년") and len(rows)>=2:
+            self.line_card(spec)
+            return
         # Split long true series rather than compress text to unreadable sizes.
         for first in range(0, len(rows), 5):
             part = rows[first:first+5]
@@ -303,7 +368,7 @@ def render(signals, old, new, now, fx, body, out=OUT, prefix=PREFIX):
     report.paragraph("상세 근거 및 다음 확인", 42, NAVY, True)
     for line in lines:
         line = line.strip()
-        if line:
+        if line and not line.startswith("워뇨띠 90일 서한") and not set(line) <= {"━"}:
             report.paragraph(line, 32, NAVY if line.startswith("[") else INK, line.startswith("["))
     # Keep signal-specific causal explanations even if the old HTML omitted them.
     for i,signal in enumerate(signals,1):
@@ -312,9 +377,17 @@ def render(signals, old, new, now, fx, body, out=OUT, prefix=PREFIX):
     report.finish()
     if len(report.pages) > 10:
         raise RuntimeError("PNG page limit exceeded: do not acknowledge unsent event")
-    manifest = {"pages": [{"name":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"width":W,"height":H} for p in report.pages],
+    pages = []
+    for p in report.pages:
+        with Image.open(p) as im:
+            width,height=im.size
+        pages.append({"name":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"width":width,"height":height})
+    sources=list(dict.fromkeys(s[5] for s in signals if s[5] and str(s[5]).startswith(("https://","http://"))))
+    if any(spec["title"].startswith("미국 10년") for spec in charts):
+        sources=list(dict.fromkeys(sources+["https://fred.stlouisfed.org/series/DGS10","https://fred.stlouisfed.org/series/DFII10"]))
+    manifest = {"pages": pages,
                 "charts": charts, "chart_count":report.drawn_charts,"text_lines":report.drawn_lines,
-                "sources":list(dict.fromkeys(s[5] for s in signals if s[5] and str(s[5]).startswith(("https://","http://")))),
+                "sources":sources,
                 "fx":fx, "observed_at":now.isoformat(), "quality":"pass"}
     (out / (prefix+"manifest.json")).write_text(json.dumps(manifest, ensure_ascii=False,indent=2),encoding="utf-8")
     return manifest
@@ -331,7 +404,7 @@ def send_report(manifest_path=MANIFEST):
         if hashlib.sha256(data).hexdigest() != page["sha256"]:
             raise RuntimeError("PNG hash mismatch")
         with Image.open(p) as im:
-            if im.format != "PNG" or im.size != (W,H):
+            if im.format != "PNG" or im.size != (page["width"],page["height"]) or im.width != W or not 480 <= im.height <= H:
                 raise RuntimeError("Invalid PNG size or format")
             im.verify()
         paths.append((p, data))

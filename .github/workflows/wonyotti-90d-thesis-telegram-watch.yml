@@ -281,10 +281,14 @@ jobs:
               first=pages[0].read_bytes()
               for i in range(0,len(base64.b64encode(first)),6000):
                   print("WONYOTTI_PNG_"+prefix+"FIRST "+base64.b64encode(first)[i:i+6000].decode())
-              sheet=Image.new("RGB",(1080,950*((len(pages)+1)//2)),"white")
-              for i,path in enumerate(pages):
+              thumbnails=[]
+              for path in pages:
                   with Image.open(path) as im:
-                      sheet.paste(im.resize((540,950)),((i%2)*540,(i//2)*950))
+                      thumbnails.append(im.resize((540,round(im.height*540/im.width))))
+              heights=[max(x.height for x in thumbnails[i:i+2]) for i in range(0,len(thumbnails),2)]
+              sheet=Image.new("RGB",(1080,sum(heights)),"white")
+              for i,im in enumerate(thumbnails):
+                  sheet.paste(im,((i%2)*540,sum(heights[:i//2])))
               buffer=io.BytesIO()
               sheet.save(buffer,"PNG",optimize=True)
               encoded=base64.b64encode(buffer.getvalue()).decode()

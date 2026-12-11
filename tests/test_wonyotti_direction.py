@@ -477,7 +477,9 @@ class WonyottiRegressionTest(unittest.TestCase):
                 p = out / page["name"]
                 self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(),page["sha256"])
                 with Image.open(p) as im:
-                    self.assertEqual(im.size,(1080,1900))
+                    self.assertEqual(im.size,(page["width"],page["height"]))
+                    self.assertEqual(im.width,1080)
+                    self.assertTrue(480 <= im.height <= 1900)
                     im.verify()
             class Response:
                 def __enter__(self): return self
@@ -486,12 +488,54 @@ class WonyottiRegressionTest(unittest.TestCase):
                     return json.dumps({"ok":True,"result":[{"message_id":1000+i,"chat":{"id":123},"document":{"file_name":p["name"],"file_id":"mock"}} for i,p in enumerate(m["pages"])]}).encode()
             receipt=out / "receipt.json"
             with patch.object(report,"OUT",out), patch.object(report,"RECEIPT",receipt), patch.dict(os.environ,{"TELEGRAM_BOT_TOKEN":"mock","TELEGRAM_CHAT_ID":"123"}), patch.object(report.urllib.request,"urlopen",return_value=Response()) as send:
-                report.send_report(out / "wonyotti_90d_report_manifest.json")
+                with patch("builtins.print"):
+                    report.send_report(out / "wonyotti_90d_report_manifest.json")
                 self.assertEqual(send.call_count,1)
             self.assertEqual(json.loads(receipt.read_text())["expected_count"],len(m["pages"]))
             # An actual PNG preview is generated for visual inspection only. It is never selected for delivery.
             if os.getenv("WONYOTTI_PREVIEW") == "1":
                 report.render(signals, previous, current, now, fx, body, out=w.OUT, prefix="wonyotti_90d_preview_")
+
+
+    def test_recover_verified_missed_daily_rate_event_without_duplicate(self):
+        now=dt.datetime(2026,12,11,18,44,tzinfo=w.KST)
+        dates=["2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09"]
+        values=[[4.93,5.06,5.07,5.08,5.01,5.01,5.01,4.92],[2.78,2.88,2.91,2.95,2.90,2.89,2.88,2.81]]
+        snapshot={"health":{"rates":True},"rates":{key:{"date":dates[-1],"value":values[i][-1],"history":[{"date":d,"value":v} for d,v in zip(dates,values[i])]} for i,key in enumerate(("nominal10y","real10y"))}}
+        events,covered=w.rate_replay_signals("2026-11-30",snapshot,set(),now)
+        self.assertTrue(covered)
+        self.assertEqual(len(events),1)
+        self.assertIn("2026-12-01 과거 누락 복구",events[0][1])
+        self.assertIn("+13.0bp",events[0][2])
+        self.assertIn("+10.0bp",events[0][2])
+        key=w._signal_delivery_key(events[0],snapshot,now)
+        self.assertEqual(key,"rates|historical|2026-12-01")
+        self.assertEqual(w.rate_replay_signals("2026-11-30",snapshot,{key},now),([],True))
+        self.assertEqual(w.rate_replay_signals("2026-11-01",snapshot,set(),now),([],False))
+        from scripts import wonyotti_90d_report as report
+        charts=report.chart_specs(events,{},snapshot,now)
+        self.assertEqual(charts[0]["rows"],[("2026-11-30",4.93),("2026-12-01",5.06)])
+        self.assertEqual(charts[1]["rows"],[("2026-11-30",2.78),("2026-12-01",2.88)])
+        with tempfile.TemporaryDirectory() as directory:
+            body=w.build_alert(events,now,snapshot,{"date":"2026-12-11","source":"한국은행 ECOS","rate":1319.6})
+            self.assertIn("과거 누락 복구",body)
+            self.assertIn("최신 별도 확인",body)
+            manifest=report.render(events,{},snapshot,now,{"date":"2026-12-11","source":"한국은행 ECOS","rate":1319.6},body,out=pathlib.Path(directory))
+            self.assertEqual(manifest["chart_count"],2)
+
+    def test_material_same_date_etf_revision_is_not_blocked_by_prior_flip(self):
+        current=json.loads(RECORDED_SNAPSHOT)
+        previous=json.loads(RECORDED_SNAPSHOT)
+        previous["etf_notified_event_keys"]=["BTC|2026-12-10|flow5_flip|in"]
+        current["crypto"]["btc_etf"]["daily_usd_m"]=-86.3
+        current["crypto"]["btc_etf"]["five_day_usd_m"]=187.3
+        signals=w.build_signals(previous,current,[])
+        self.assertEqual(len(signals),1)
+        self.assertIn("확정 집계 정정",signals[0][1])
+        selected,keys=w.deduplicate_etf_events(signals,current["crypto"],previous["etf_notified_event_keys"])
+        self.assertEqual(len(selected),1)
+        self.assertIn(w._signal_delivery_key(signals[0],current,dt.datetime.fromisoformat(current["updated_at_kst"])),keys)
+        self.assertEqual(w.deduplicate_etf_events(signals,current["crypto"],keys)[0],[])
 
 
 RECORDED_SNAPSHOT = "{\"updated_at_kst\":\"2026-12-11T18:20:10+09:00\",\"crypto\":{\"derivatives\":{\"BTCUSDT\":{\"funding\":0.0000239,\"index_price\":46644.11,\"mark_price\":46623.3,\"last_price\":46614.7,\"open_interest\":709990450,\"open_interest_value\":3304727228.4936,\"turnover24h\":722824925853,\"source\":\"Gate.io Futures API\"},\"ETHUSDT\":{\"funding\":0.0000713,\"index_price\":1446.14,\"mark_price\":1445.55,\"last_price\":1445.42,\"open_interest\":76778114,\"open_interest_value\":1106411011.797,\"turnover24h\":198292047133,\"source\":\"Gate.io Futures API\"},\"SOLUSDT\":{\"funding\":0.0000417,\"index_price\":57.082,\"mark_price\":57.06,\"last_price\":57.05,\"open_interest\":7283256,\"open_interest_value\":414271601.28,\"turnover24h\":4749706138,\"source\":\"Gate.io Futures API\"}},\"prices\":{\"BTC\":{\"usd\":46592.24,\"change24\":-2.1553335540581298,\"volume24\":30261991363.354492,\"verified\":true,\"source_count\":3,\"sources\":{\"CoinGecko\":46591,\"Coinbase\":46592.24,\"Gate.io Spot\":46655},\"dispersion_pct\":0.13736192979775175},\"ETH\":{\"usd\":1443.78,\"change24\":-0.9640431298908011,\"volume24\":8890121121.139948,\"verified\":true,\"source_count\":3,\"sources\":{\"CoinGecko\":1443.78,\"Coinbase\":1443.69,\"Gate.io Spot\":1446.63},\"dispersion_pct\":0.20363213231933222},\"SOL\":{\"usd\":57.03,\"change24\":-4.5262332861299,\"volume24\":2442041763.6671777,\"verified\":true,\"source_count\":3,\"sources\":{\"CoinGecko\":56.99,\"Coinbase\":57.03,\"Gate.io Spot\":57.08},\"dispersion_pct\":0.15781167806417026}},\"price_verified\":true,\"price_sources\":[\"CoinGecko\",\"Coinbase\",\"Gate.io Spot\"],\"price_trigger_ready\":true,\"btc_etf\":{\"date\":\"2026-12-10\",\"daily_usd_m\":-40.8,\"status\":\"complete\",\"reported_funds\":12,\"missing_funds\":0,\"five_day_usd_m\":232.8,\"five_day_dates\":[\"2026-12-04\",\"2026-12-07\",\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],\"five_day_complete\":true,\"previous_five_day_usd_m\":-442,\"previous_five_day_dates\":[\"2026-12-03\",\"2026-12-04\",\"2026-12-07\",\"2026-12-08\",\"2026-12-09\"],\"previous_five_day_complete\":true,\"source_url\":\"https://farside.co.uk/bitcoin-etf-flow-all-data/\",\"stable_obs\":1,\"trigger_ready\":true},\"eth_etf\":{\"date\":\"2026-12-10\",\"daily_usd_m\":19.1,\"status\":\"complete\",\"reported_funds\":11,\"missing_funds\":0,\"five_day_usd_m\":-88.7,\"five_day_dates\":[\"2026-12-04\",\"2026-12-07\",\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],\"five_day_complete\":true,\"previous_five_day_usd_m\":null,\"previous_five_day_dates\":[\"2026-12-03\",\"2026-12-04\",\"2026-12-07\",\"2026-12-08\",\"2026-12-09\"],\"previous_five_day_complete\":false,\"source_url\":\"https://farside.co.uk/ethereum-etf-flow-all-data/\",\"stable_obs\":1,\"trigger_ready\":true}},\"health\":{\"crypto_prices\":true,\"crypto_derivatives\":true,\"btc_etf\":true,\"eth_etf\":true,\"rates\":false,\"nvidia_10q\":true,\"nvidia_earnings\":true,\"news_search\":true,\"fx_conversion\":true}}"
