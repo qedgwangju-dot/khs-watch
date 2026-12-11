@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-11T11:48:56+09:00",
+  "updated_at_kst": "2026-12-11T12:12:33+09:00",
   "circle": {
     "date": "2026-12-08",
     "circulation_usd_b": 68.1,
@@ -10,23 +10,23 @@
     }
   },
   "usdxx": {
-    "date": "2026-12-09",
-    "sec_yield_7d": 3.92,
-    "yield_7d": 3.92,
-    "yield_1d": 3.92,
+    "date": "2026-12-10",
+    "sec_yield_7d": 3.94,
+    "yield_7d": 3.94,
+    "yield_1d": 4.08,
     "yield_crosscheck_gap_bp": 0.0,
-    "visible_nav_date": "2026-12-09",
-    "fund_size_usd_m": 56367.8,
-    "fund_size_date": "2026-12-09",
+    "visible_nav_date": "2026-12-10",
+    "fund_size_usd_m": 56367.9,
+    "fund_size_date": "2026-12-10",
     "source_url": "https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund",
     "product": "Circle Reserve Fund",
     "ticker": "USDXX",
     "cusip": "09261A870",
     "_previous_distinct": {
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "sec_yield_7d": 3.92,
-      "fund_size_usd_m": 55867.8,
-      "fund_size_date": "2026-12-08"
+      "fund_size_usd_m": 56367.8,
+      "fund_size_date": "2026-12-09"
     }
   },
   "sofr": {
@@ -72,18 +72,17 @@
     "daily_pct": -0.14
   },
   "fx": {
-    "rate": 1316.8,
-    "date": "2026-12-09",
-    "requested_date": "2026-12-09",
+    "rate": 1320.0,
+    "date": "2026-12-10",
+    "requested_date": "2026-12-10",
     "source": "한국은행 ECOS 원/미국달러(매매기준율)",
     "source_url": "https://ecos.bok.or.kr/",
     "official": true,
-    "crosscheck": "Yahoo Finance 1,317.26원, 차이 0.03%"
+    "crosscheck": "Yahoo Finance 1,317.10원, 차이 0.22%"
   },
   "crcl_last_alerted_close_date": "2026-12-10",
   "correction_pending": false,
   "errors": [
-    "usdxx: BlackRock USDXX fetch failed on all official URLs: https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-10 sec=[(datetime.date(2026, 12, 9), 3.92), (datetime.date(2026, 12, 9), 3.92)] seven=[(datetime.date(2026, 12, 9), 3.92)] | https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund-institutional-shares: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-10 sec=[(datetime.date(2026, 12, 9), 3.92), (datetime.date(2026, 12, 9), 3.92)] seven=[(datetime.date(2026, 12, 9), 3.92)]",
     "treasury: Treasury curve table could not be parsed"
   ]
 }
