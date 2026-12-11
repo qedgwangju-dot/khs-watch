@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-11T02:09:54+00:00",
+  "updated_at_utc": "2026-12-11T03:39:10+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -194,6 +194,12 @@
         "published": "2026-12-09T14:00:00+00:00"
       },
       {
+        "title": "South Jersey homeowners sue Microsoft over 'jet engine' noise from 62 unpermitted AI data center generators",
+        "source": "FOX 29 News Philadelphia on MSN",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1b7057884f4f0982a2b249f68a280c&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fsouth-jersey-homeowners-sue-microsoft-over-jet-engine-noise-from-62-unpermitted-ai-data-center-generators%2far-AA2jdeV2&c=3850159469156235819&mkt=en-us",
+        "published": "2026-12-09T08:34:16+00:00"
+      },
+      {
         "title": "10,000 New Jersey Residents Sue Microsoft Over Data Center Noise Pollution - Science, Public Health Policy and the Law",
         "source": "Science, Public Health Policy and the Law",
         "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQRUo3am1GTFhXUGpNX0tBN0tNMkxpWXBOdW84di1vWFlxMmJJQmM1eEptVzEtQ09GT0pobjlYdUV3UkRTZFNTQUQ5NG5ESnYxRTJ0U2JaVlJqel9kWWY1S1Fwc3FTd0Z1T0p6SmxEUHJ5QURNOFVscVYtX2NTTnhqcTNldUVWLUlUN1RiQmRodmlhRG5YWmpIR0JIdlVPWjNGOTFuajdDMzE5aklwTzV5RUxR?oc=5",
@@ -321,9 +327,9 @@
       }
     ]
   },
-  "rss_rows_received": 31,
-  "rss_rows_retained": 24,
-  "rss_unpaired_rows": 24,
+  "rss_rows_received": 29,
+  "rss_rows_retained": 25,
+  "rss_unpaired_rows": 25,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
