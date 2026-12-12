@@ -99,8 +99,8 @@ class TreasuryRealYieldTests(unittest.TestCase):
         real = f"{tips.BASE}?data=daily_treasury_real_yield_curve&field_tdr_date_value=2026"
         text = f"[실질금리·시장 내재 물가상승률]\n공식 원천: {nominal} | {real}\n주의: A&B <기준>"
         identity = io.BytesIO(json.dumps({"ok": True, "result": {"username": "test_bot"}}).encode())
-        sent = io.BytesIO(json.dumps({"ok": True, "result": {"message_id": 123}}).encode())
-        env = {"TELEGRAM_BOT_TOKEN": "test_token", "TELEGRAM_CHAT_ID": "test_chat", "EXPECTED_TELEGRAM_BOT_USERNAME": "test_bot"}
+        sent = io.BytesIO(json.dumps({"ok": True, "result": {"message_id": 123, "chat": {"id": -10042}}}).encode())
+        env = {"TELEGRAM_BOT_TOKEN": "test_token", "TELEGRAM_CHAT_ID": "-10042", "EXPECTED_TELEGRAM_BOT_USERNAME": "test_bot"}
         with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", env), \
              patch.object(report, "_compact_report", return_value=text), \
              patch.object(report.app.base, "OUT", Path(tmp)), \

@@ -9,6 +9,13 @@ on:
       - scripts/treasury_credit_flow_daily_status.py
       - scripts/treasury_credit_flow_watch_refinancing.py
       - tests/test_treasury_daily_report_integrity.py
+      - tests/test_treasury_trend_reports.py
+      - tests/test_treasury_positioning_watch.py
+      - scripts/treasury_credit_flow_image.py
+      - scripts/treasury_credit_flow_photo.py
+      - scripts/treasury_positioning_watch.py
+      - scripts/treasury_positioning_image.py
+      - scripts/treasury_trend_plot.py
       - tests/test_fund_horizon_math.py
       - tests/test_treasury_real_yield_signal.py
       - scripts/treasury_real_yield_signal.py
@@ -41,7 +48,11 @@ jobs:
           python-version: "3.12"
 
       - name: Install test dependencies
-        run: python -m pip install --disable-pip-version-check requests==2.32.5 beautifulsoup4==4.13.4
+        run: |
+          python -m pip install --disable-pip-version-check requests==2.32.5 beautifulsoup4==4.13.4 pillow pytest exchange_calendars==4.13.1
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
 
       - name: Run report and timeout regressions with networking blocked
         env:
@@ -51,6 +62,7 @@ jobs:
           python -m py_compile scripts/treasury_credit_flow_watch_ishares.py
           python -m py_compile scripts/treasury_credit_flow_delivery.py
           python -m py_compile scripts/treasury_credit_flow_daily_status.py
+          python -m pytest -q tests/test_treasury_positioning_watch.py
           python - <<'PY'
           import socket
           import unittest
@@ -65,6 +77,7 @@ jobs:
           suite = unittest.TestSuite()
           for pattern in (
               "test_treasury_daily_report_integrity.py",
+              "test_treasury_trend_reports.py",
               "test_treasury_real_yield_signal.py",
               "test_treasury_weekly_stock_bond_signal.py",
               "test_treasury_weekly_haven_alert.py",

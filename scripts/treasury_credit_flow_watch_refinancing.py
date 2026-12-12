@@ -250,7 +250,7 @@ def _ofr_points(mnemonic, days=45):
     return sorted(dedup.items())
 
 
-def get_repo_stress():
+def get_repo_stress(*, chart_data=None):
     sofr = dict(_ofr_points("FNYR-SOFR-A", days=160))
     tgcr = dict(_ofr_points("FNYR-TGCR-A", days=160))
     common = sorted(set(sofr) & set(tgcr))
@@ -278,6 +278,8 @@ def get_repo_stress():
     monthly_rows = [{"date": day, "SOFR": sofr[day], "TGCR": tgcr[day]} for day in common]
     sofr_monthly = format_monthly_rate_line("SOFR", s, d, monthly_rows, "SOFR")
     tgcr_monthly = format_monthly_rate_line("TGCR", t, d, monthly_rows, "TGCR")
+    if chart_data is not None:
+        chart_data.update(date=d, SOFR=s, TGCR=t, history=monthly_rows)
     return (
         f"Repo: {state} | SOFR {s:.2f}% / TGCR {t:.2f}% | "
         f"스프레드 {sign1}{spread_bp:.0f}bp | SOFR 전일 {sign2}{move_bp:.0f}bp | 기준 {d} (최신 공식 공표값)\n"
@@ -661,7 +663,7 @@ def _validate_compact_report(text, overall_head, y10, hyg_oas):
             raise RuntimeError("already-triggered HYG OAS threshold repeated as a future alert")
 
 
-def _compact_report(raw_text):
+def _compact_report(raw_text, *, chart_data=None):
     flows = {t: _flow(t, raw_text) for t in ("SHY", "IEF", "TLT", "LQD", "HYG")}
     monthly_flows = {t: _flow_monthly_lines(t, raw_text) for t in flows}
     fund_dates = {t: _fund_date(t, raw_text) for t in flows}
@@ -674,6 +676,8 @@ def _compact_report(raw_text):
     overall_head, overall_reason = _clear_overall_direction(
         overall_head, overall_reason, credit_head, flows, fund_dates
     )
+    if chart_data is not None:
+        chart_data["overview"] = overall_head
     hyg_fund_date = _fund_date("HYG", raw_text)
     credit_alert_line = _credit_alert_line(flows["HYG"][0], hyg_oas, hyg_fund_date)
 
@@ -698,7 +702,13 @@ def _compact_report(raw_text):
     try:
         if not y10 or treasury_date == "확인 대기":
             raise real_yield.CurveMismatch("10년 명목금리 또는 기준일 누락")
-        real_yield_block = real_yield.build_block(treasury_date, y10)
+        if chart_data is None:
+            real_yield_block = real_yield.build_block(treasury_date, y10)
+        else:
+            observed = {}
+            real_yield_block = real_yield.build_block(treasury_date, y10, chart_data=observed)
+            if observed:
+                chart_data["real_yield"] = observed
     except real_yield.CurveMismatch as exc:
         real_yield_block = (
             "[실질금리·시장 내재 물가상승률]\n"
@@ -711,7 +721,13 @@ def _compact_report(raw_text):
         )
 
     try:
-        repo_line = get_repo_stress()
+        if chart_data is None:
+            repo_line = get_repo_stress()
+        else:
+            observed = {}
+            repo_line = get_repo_stress(chart_data=observed)
+            if observed:
+                chart_data["repo"] = observed
     except Exception:
         repo_line = "Repo: 확인 대기 | OFR/NY Fed 공식값 조회 실패"
 
@@ -866,14 +882,29 @@ def send_refinancing(raw_text):
 app.send_exact = send_refinancing
 
 
+def _prepare_report(raw_text, **inputs):
+    chart_data = {}
+    text = _compact_report(raw_text, chart_data=chart_data)
+    try:
+        from treasury_credit_flow_image import write_chart
+        metadata = write_chart(app.base.OUT, extras=chart_data, **inputs)
+    except Exception as exc:
+        if os.getenv("TREASURY_REPORT_VALIDATE_ONLY", "").lower() in ("1", "true", "yes"):
+            raise
+        print(f"treasury_credit_chart_unavailable={type(exc).__name__}")
+        metadata = None
+    else:
+        print(f"treasury_credit_chart_rendered=true sha256={metadata['png_sha256']}")
+    return text, metadata
+
+
 if __name__ == "__main__":
-    app.main()
+    app.fmt_html = _format_html
+    app.main(prepare_report=_prepare_report, send_report=_original_raw_send)
     if os.getenv("TREASURY_REPORT_VALIDATE_ONLY", "").lower() in ("1", "true", "yes"):
         raw_path = app.base.OUT / "treasury_etf_flow_telegram.txt"
         if raw_path.exists():
-            raw_report = raw_path.read_text(encoding="utf-8")
-            final_report = _compact_report(raw_report)
-            # Validate actual final rendering, not only the unformatted feeder.
+            final_report = raw_path.read_text(encoding="utf-8")
             if "[실질금리·시장 내재 물가상승률]" not in final_report:
                 raise RuntimeError("real yield block missing from final report")
             if "자료 보류:" in final_report or "자료 확인 불가:" in final_report:

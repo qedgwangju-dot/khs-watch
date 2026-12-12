@@ -5,6 +5,7 @@ on:
     paths:
       - "scripts/treasury_positioning_watch.py"
       - "scripts/treasury_positioning_image.py"
+      - "scripts/treasury_trend_plot.py"
       - "scripts/us_positioning_fx.py"
       - "scripts/global_rates_watch.py"
       - "scripts/market_time_windows.py"
@@ -73,6 +74,7 @@ jobs:
           python -m py_compile scripts/global_rates_watch.py
           python -m py_compile scripts/treasury_positioning_watch.py
           python -m py_compile scripts/treasury_positioning_image.py
+          python -m py_compile scripts/treasury_trend_plot.py
           python -m py_compile scripts/us_positioning_fx.py
           python -m py_compile scripts/market_time_windows.py
           pytest -q tests/test_treasury_positioning_watch.py
