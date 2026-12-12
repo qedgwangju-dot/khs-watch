@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-10T11:24:46+09:00",
+  "last_checked_kst": "2026-12-12T13:48:37+09:00",
   "seen": [
     "https://news.google.com/rss/articles/CBMimgFBVV95cUxNWXNSUkxYZHM3YS04TWs4VDF1ZXVuY1V5aDE5dzdpbk41UTBSQTNWYTYtazVtLVByM3RySmFOVEh1aDlheFRaV21WbjNXRnZ4MkZsTEdHQW9wUGN4SUpfczlMLTBXVTlDOXRGTmZWMk1DcXpUV0tkdmRqWjV3RGhpcDBibU5Qako4M1luRERxa0NZRE1lR2ZUYjlR0gGfAUFVX3lxTE53OFFzUEdOSkhPbjdDLWpmZ0lpM1NHY0d6dWRqcXVQSVc5TGlHSDFmRHVtU0p3Um9GX2k3akU2YzlyVnlyWEc4OE54TzV2YUdMbkhyZjgxVFozREFWeGpnRG11XzZ6QWtzRm81QmRERlNKZm02OVdxMllUdGNhbHQ1QTl0YjR5ZlpyN0RMUzVQNFh4U09GcDZ5OV93M2FGQQ?oc=5",
     "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQR1dkMmcyNFh2X0pxaXY2bGp3eTZGSlhtOHhhT3hCSTJqWnhmU29nZDdtZnVrSEYxTTlZb1oza2VlYWdmMlA2ekloOVpCMk9ORFRWWFZhWkMzOGFTbXpyZFJwUmpkeHlvRlljVE1jdWVZY0U3cE1mWWt3MXFoQU90QVVzX2ViM2lFVjM1c0FqeDUzT0tGWXVmZlFKaDZNY2VHeVpZOVhTSmZzdFNEZXJJZ1B0MVNHSnRYNUZTZk56UTN4d2I0TGR4MmJpZ1gtTDR2Vmc?oc=5",
@@ -43,7 +43,8 @@
     "buyback-yield-persistence:2026-12-02:+3:ffe6f9a6f7583f4d632b2fc143e60bfe2c344785a2c556ee745ffb67d153f8f5",
     "buyback:2026-12-08:20Y to 30Y:a86ba4ae1d6ab48fc590e026087aeb7196dfbd6da049de4d7747a0644691d098:fmt13",
     "buyback-yield-persistence:2026-12-02:+5:ffe6f9a6f7583f4d632b2fc143e60bfe2c344785a2c556ee745ffb67d153f8f5",
-    "buyback-yield-persistence:2026-12-08:+1:a86ba4ae1d6ab48fc590e026087aeb7196dfbd6da049de4d7747a0644691d098"
+    "buyback-yield-persistence:2026-12-08:+1:a86ba4ae1d6ab48fc590e026087aeb7196dfbd6da049de4d7747a0644691d098",
+    "buyback-yield-persistence:2026-12-08:+3:a86ba4ae1d6ab48fc590e026087aeb7196dfbd6da049de4d7747a0644691d098"
   ],
   "format_revision": 13,
   "schedule_hash": "8bed04c54df19606e193455a022a6342dbcb302aa3a7de1cd260e1acda8fed37",
@@ -121,7 +122,8 @@
       "operation_date": "2026-12-08",
       "fingerprint": "a86ba4ae1d6ab48fc590e026087aeb7196dfbd6da049de4d7747a0644691d098",
       "completed_offsets": [
-        1
+        1,
+        3
       ]
     }
   ]
