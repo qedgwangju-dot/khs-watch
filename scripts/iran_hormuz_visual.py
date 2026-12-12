@@ -269,15 +269,15 @@ def apply_krw_reference(items):
         if s["unit"] in ("달러/갤런","달러/배럴"):
             s["reference_krw"]={"rate":rate,"date":fx["dates"][-1],"previous":s["values"][-2]*rate,"latest":s["values"][-1]*rate,"basis":"same observed exchange rate; not domestic transaction price"}
 
-def make_pages(title,text,items,status,outdir=OUT):
+def make_pages(title,text,items,status,outdir=OUT,max_core=10):
     apply_krw_reference(items)
     outdir.mkdir(parents=True,exist_ok=True)
     for old in outdir.glob(PREFIX+"_*.png"): old.unlink()
-    caps=captions(text);n=max(len(caps),(len(items)+2)//3,1)
+    caps=captions(text);budget=max(max_core,len(caps));chunk=max(3,math.ceil(len(items)/budget));n=max(len(caps),math.ceil(len(items)/chunk),1)
     if n>10: raise ValueError("album size")
     pages=[];manifest=[]
     for i in range(n):
-        chart=items[i*3:(i+1)*3];cap=caps[i] if i<len(caps) else "보충 지표 · 별도 신규 경보 아님"
+        chart=items[i*chunk:(i+1)*chunk];cap=caps[i] if i<len(caps) else "보충 지표 · 별도 신규 경보 아님"
         d0=ImageDraw.Draw(Image.new("RGB",(1080,10)))
         heading=wrap(title,font(40,True),d0);body=wrap(plain(cap),font(28),d0)
         notes=wrap(" / ".join(status),font(24),d0) if i==0 else []
@@ -424,7 +424,10 @@ def main():
     if a.probe:
         now=app.now_utc();s,z=collect(now);extra,notes=market_context(now);s.extend(extra);z.extend(notes)
         if not any(x["source"].startswith("EIA") for x in s): raise RuntimeError("no verified live data")
-        make_pages("실제 원자료 검증","<b>미전송 검증</b>\n신규 발송 조건은 변경하지 않았습니다.",s,z);return
+        make_pages("실제 원자료 검증","<b>미전송 검증</b>\n신규 발송 조건은 변경하지 않았습니다.",s,z,max_core=7)
+        from scripts import iran_hormuz_korea_context as korea
+        context=json.loads(korea.CONTEXT.read_text(encoding="utf-8")) if korea.CONTEXT.exists() else korea.save_context(now)
+        korea.append_pages(context);return
     if not app.BODY_PATH.exists(): return
     meta=json.loads(app.ALERT_JSON_PATH.read_text(encoding="utf-8"))
     title=app.TITLE_PATH.read_text(encoding="utf-8").strip();body=app.BODY_PATH.read_text(encoding="utf-8").strip()
@@ -444,5 +447,8 @@ def main():
         send(meta,text,pages);return
     now=app.now_utc();items=event_series(meta);extra,status=collect(now);context,notes=market_context(now);extra.extend(context);status.extend(notes)
     labels={x["label"] for x in items};items.extend(x for x in extra if x["label"] not in labels)
-    make_pages(title,text,items,status)
+    make_pages(title,text,items,status,max_core=7)
+    from scripts import iran_hormuz_korea_context as korea
+    context=json.loads(korea.CONTEXT.read_text(encoding="utf-8")) if korea.CONTEXT.exists() else korea.save_context(now)
+    korea.append_pages(context)
 if __name__=="__main__": main()

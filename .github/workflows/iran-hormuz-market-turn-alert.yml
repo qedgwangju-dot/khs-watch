@@ -20,6 +20,8 @@ on:
       - "scripts/iran_hormuz_market_turn_alert.py"
       - "scripts/iran_hormuz_telegram_format.py"
       - "scripts/iran_hormuz_visual.py"
+      - "scripts/iran_hormuz_korea_context.py"
+      - "tests/test_iran_hormuz_korea_context.py"
       - "tests/test_iran_hormuz_visual.py"
       - "tests/test_iran_hormuz_market_turn_alert.py"
       - "tests/test_iran_hormuz_telegram_format.py"
@@ -29,6 +31,8 @@ on:
       - "scripts/iran_hormuz_market_turn_alert.py"
       - "scripts/iran_hormuz_telegram_format.py"
       - "scripts/iran_hormuz_visual.py"
+      - "scripts/iran_hormuz_korea_context.py"
+      - "tests/test_iran_hormuz_korea_context.py"
       - "tests/test_iran_hormuz_visual.py"
       - "tests/test_iran_hormuz_market_turn_alert.py"
       - "tests/test_iran_hormuz_telegram_format.py"
@@ -72,7 +76,7 @@ jobs:
       - name: Validate monitor
         run: |
           python -m py_compile scripts/iran_hormuz_market_turn_alert.py scripts/iran_hormuz_telegram_format.py
-          python -m unittest tests/test_iran_hormuz_market_turn_alert.py tests/test_iran_hormuz_telegram_format.py tests/test_iran_hormuz_visual.py -v
+          python -m unittest tests/test_iran_hormuz_market_turn_alert.py tests/test_iran_hormuz_telegram_format.py tests/test_iran_hormuz_visual.py tests/test_iran_hormuz_korea_context.py -v
 
       - name: Probe official Treasury and Brent sources without sending
         if: github.event_name == 'push'
@@ -94,6 +98,9 @@ jobs:
 
       - name: Check Iran Hormuz market turn conditions
         run: python scripts/iran_hormuz_market_turn_alert.py
+
+      - name: Check Korean fuel policy and cost context (read only)
+        run: python -m scripts.iran_hormuz_korea_context --check
 
       - name: Generate and verify actual chart PNG
         if: hashFiles('out/iran_hormuz_market_turn_alert.md') != ''
@@ -143,6 +150,7 @@ jobs:
             out/iran_hormuz_market_turn_telegram_confirmed.json
             out/iran_hormuz_visual_*.png
             out/iran_hormuz_visual_manifest.json
+            out/iran_hormuz_korea_context.json
           if-no-files-found: ignore
           retention-days: 7
 
