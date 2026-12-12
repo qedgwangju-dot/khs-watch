@@ -252,6 +252,12 @@ DOE_DATE_PATTERN = (
 def parse_doe_effective_period(text: str) -> tuple[dt.date | None, dt.date | None]:
     """Read the complete effective window from the SAME DOE order text."""
     patterns = (
+        # Official short-duration orders may state an hour before each date.
+        rf"\b(?:is\s+)?(?:effective|in\s+effect)\s+"
+        rf"(?:beginning\s+|from\s+)?(?:at\s+[^.]{0,45}?\s+)?(?:on\s+)?"
+        rf"({DOE_DATE_PATTERN})\s*,?\s*(?:and\s+)?"
+        rf"(?:shall\s+expire|expires?|through|until|to)\s+"
+        rf"(?:at\s+[^.]{0,45}?\s+)?(?:on\s+)?({DOE_DATE_PATTERN})",
         # "is effective October 13, 2026, through October 16, 2026"
         rf"\b(?:is\s+)?(?:effective|in\s+effect)\s+"
         rf"(?:beginning\s+(?:on\s+)?|from\s+|on\s+)?"
@@ -311,11 +317,14 @@ def parse_doe_detail_html(raw: str, url: str) -> dict | None:
     issue_date = parse_english_date(issue_match.group(1)) if issue_match else None
     start_date, end_date = parse_doe_effective_period(text)
 
-    # The order date, effective window and addressee must belong to this order.
-    # A partial response is a source error, not a confirmed no-change result.
-    if not (issue_date and start_date and end_date):
+    # Do not suppress a freshly issued, identified order solely because a new
+    # effective-date format is not understood. The collector records the
+    # missing dates as a source error; the renderer labels them unconfirmed.
+    if not issue_date:
         return None
     if order_no == "202-26-54":
+        if not (start_date and end_date):
+            return None
         low = text.lower()
         if not ("transalta centralia generation" in low and "centralia" in low
                 and re.search(r"\bunit\s+2\b", low)
@@ -369,6 +378,8 @@ def collect_doe(now: dt.datetime) -> tuple[list[dict], list[str]]:
                 elif event.get("party") == "대상 기관 확인 필요":
                     errors.append(f"DOE detail {url}: order recipient unrecognized")
                 else:
+                    if not (event.get("effective_start_date") and event.get("effective_end_date")):
+                        errors.append(f"DOE detail {url}: effective window unconfirmed")
                     out.append(event)
             except Exception as exc:
                 errors.append(f"DOE detail {url}: {type(exc).__name__}")
@@ -858,6 +869,18 @@ def self_test() -> None:
         "https://www.energy.gov/ceser/2026-doe-202c-orders",
     ]
 
+    # Preserve genuine hour-specific DOE orders and report missing date fields
+    # without silently treating a known fresh event as no announcement.
+    timed = ("On June 11, 2026, DOE issued emergency DOE Order No. 202-26-27 "
+             "to Duke Energy Carolinas, LLC. This order is in effect beginning "
+             "at 4:00 PM ET on June 11, 2026, and shall expire at 10:00 PM ET on June 12, 2026.")
+    dtimed = parse_doe_detail_html(timed, url54.replace("26-54", "26-27"))
+    assert dtimed and dtimed["effective_start_date"] == dt.date(2026, 6, 11)
+    assert dtimed["effective_end_date"] == dt.date(2026, 6, 12)
+    partial = timed.split("This order")[0]
+    dp = parse_doe_detail_html(partial, url54.replace("26-54", "26-27"))
+    assert dp and dp["effective_start_date"] is None
+    assert "확인 불가" in render_event(dp, dt.datetime(2026, 6, 12, 12, tzinfo=KST))
     # HTTP success with unrecognized HTML must never be a clean no-new-event.
     from unittest.mock import patch
     from types import SimpleNamespace
