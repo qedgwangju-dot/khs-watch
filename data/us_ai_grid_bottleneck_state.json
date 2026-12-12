@@ -82,7 +82,7 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-12T08:58:16+09:00",
+  "last_checked_at_kst": "2026-12-12T13:15:22+09:00",
   "metric_observation_count": 1,
   "event_count": 0,
   "latest_evidence_urls": [
@@ -966,12 +966,12 @@
         }
       }
     },
-    "last_checked_at_kst": "2026-12-12T08:58:16+09:00",
+    "last_checked_at_kst": "2026-12-12T13:15:22+09:00",
     "last_error": "",
     "pending_month": "2026-11"
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-12T08:59:59+09:00",
+    "checked_at_kst": "2026-12-12T13:16:43+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-11T15:13:52+09:00",
@@ -1221,16 +1221,16 @@
     "alert_layout_version": 2
   },
   "discovery_health": {
-    "rss_ok": 60,
+    "rss_ok": 61,
     "rss_failed": 0,
-    "urls_resolved": 110,
-    "pages_opened": 18,
+    "urls_resolved": 106,
+    "pages_opened": 17,
     "bing_ok": 40,
     "bing_failed": 0,
-    "google_ok": 20,
+    "google_ok": 21,
     "gdelt_ok": 0,
     "gdelt_failed": 0,
-    "news_candidates": 40
+    "news_candidates": 39
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1256,7 +1256,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-12T08:58:16+09:00",
+    "last_success_at_kst": "2026-12-12T13:15:22+09:00",
     "last_failure_at_kst": "2026-12-09T14:02:44+09:00"
   }
 }
