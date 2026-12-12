@@ -293,6 +293,57 @@ def rolling_estimated_flows(rows, count, ticker):
     return {"start":window[0]["date"],"end":window[-1]["date"],
             "sessions":count,"net_usd":total,"share_pct":change}
 
+def cumulative_estimated_flow_series(rows, ticker, max_intervals=63, min_intervals=5):
+    """Build a cumulative proxy only from the latest contiguous official observations."""
+    if ticker not in FUNDS and ticker not in OPTIONAL_KOREA_FUND:
+        return None
+    if type(max_intervals) is not int or max_intervals < 1 or type(min_intervals) is not int or min_intervals < 1:
+        return None
+    try:
+        ordered = sorted(rows, key=lambda row: row["date"])
+        if len({row["date"] for row in ordered}) != len(ordered):
+            return None
+        for row in ordered:
+            nav, shares = float(row["nav"]), float(row["shares"])
+            if not (math.isfinite(nav) and math.isfinite(shares) and nav > 0 and shares > 0):
+                return None
+        # Match the existing split guard by omitting the transition window.
+        if ticker == "SOXX":
+            ordered = [row for row in ordered if row["date"] >= "2026-11-10"]
+        if len(ordered) < 2:
+            return None
+        import exchange_calendars
+        calendar = exchange_calendars.get_calendar("XNYS")
+        suffix = [ordered[-1]]
+        for previous in reversed(ordered[:-1]):
+            today = suffix[0]
+            if ticker == "SOXX" and previous["date"] < "2026-11-05" <= today["date"]:
+                break
+            sessions = [x.date().isoformat() for x in calendar.sessions_in_range(
+                previous["date"], today["date"])]
+            if sessions != [previous["date"], today["date"]]:
+                break
+            ratio = float(today["shares"]) / float(previous["shares"])
+            if not 0.60 <= ratio <= 1.65:
+                break
+            suffix.insert(0, previous)
+            if len(suffix) >= max_intervals + 1:
+                break
+        interval_count = len(suffix) - 1
+        if interval_count < min_intervals:
+            return None
+        cumulative = 0.0
+        points = [{"date": suffix[0]["date"], "cumulative_usd": 0.0}]
+        for previous, today in zip(suffix, suffix[1:]):
+            cumulative += (float(today["shares"]) - float(previous["shares"])) * float(today["nav"])
+            if not math.isfinite(cumulative):
+                return None
+            points.append({"date": today["date"], "cumulative_usd": cumulative})
+        return {"start": suffix[0]["date"], "end": suffix[-1]["date"],
+                "intervals": interval_count, "points": points}
+    except (KeyError, TypeError, ValueError, ImportError, RuntimeError):
+        return None
+
 def calculate(observations, state):
     if not set(FUNDS).issubset(set(observations)):
         raise ValueError("both official technology sector funds required")
@@ -571,19 +622,27 @@ def render_photo_caption(result, fx, fx_date):
 
 
 def render_image(result, fx, fx_date):
-    """Deterministic, Korean-readable PNG from the exact validated alert values."""
+    """Render validated ETF proxy values plus true daily cumulative trend lines."""
     from PIL import Image, ImageDraw, ImageFont
-    regular = pathlib.Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
-    bold = pathlib.Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
-    if not regular.is_file() or not bold.is_file():
+    regular = next((p for p in (
+        pathlib.Path("/usr/share/fonts/truetype/nanum/NanumGothic.ttf"),
+        pathlib.Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+        pathlib.Path(r"C:\Windows\Fonts\malgun.ttf")) if p.is_file()), None)
+    bold = next((p for p in (
+        pathlib.Path("/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf"),
+        pathlib.Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
+        pathlib.Path(r"C:\Windows\Fonts\malgunbd.ttf"),
+        pathlib.Path(r"C:\Windows\Fonts\malgun.ttf")) if p.is_file()), None)
+    if regular is None or bold is None:
         raise RuntimeError("Korean report fonts unavailable")
     fonts = {}
     def font(size, strong=False):
         key = (size, strong)
         if key not in fonts:
-            fonts[key] = ImageFont.truetype(str(bold if strong else regular), size, index=1)
+            path = bold if strong else regular
+            fonts[key] = ImageFont.truetype(str(path), size, index=1 if path.suffix.lower()==".ttc" else 0)
         return fonts[key]
-    im = Image.new("RGB", (1200, 1760), "#F3F6FA")
+    im = Image.new("RGB", (1200, 2200), "#F3F6FA")
     draw = ImageDraw.Draw(im)
     ink, muted, navy = "#14263C", "#566579", "#142E4A"
     red, blue = "#B42333", "#2455A6"
@@ -598,22 +657,22 @@ def render_image(result, fx, fx_date):
         draw.rounded_rectangle((x,y,x+w,y+h),radius=r,fill=fill,outline=outline,width=2 if outline else 1)
     box(0,0,1199,218,navy,r=0)
     line(42,29,"미국 ETF 자금 흐름",51,"#FFFFFF",True)
-    line(44,94,f"공식 자료일 {result['date']}  |  추정 설정·환매",29,"#D8E4F1")
+    line(44,94,f"공식 자료일 {result['date']}  |  일별 발행좌수 기반 설정·환매 대용 추정",29,"#D8E4F1")
     hit = [f"{k} {'일간' if '당일' in s else '5일' if '최근 5회' in s else '연속'}" for k in ("SOXX","IYW","EWY") for s in result["signals"] if s.startswith(k)]
     summary = " · ".join(dict.fromkeys(hit)) or "설정·환매 방향 차이 감지"
     line(44,146,"경보: "+summary,32,"#FFFFFF",True)
     labels = {"IYW":"미국 기술주", "SOXX":"미국 반도체", "EWY":"한국 주식(미국 상장)"}
     for i,ticker in enumerate(("IYW","SOXX","EWY")):
-        y = 238+i*435
+        y = 238+i*560
         x, periods = _flow_stats(result,ticker)
-        box(30,y,1140,416,"#FFFFFF","#DFE5ED")
+        box(30,y,1140,540,"#FFFFFF","#DFE5ED")
         line(53,y+18,ticker,38,navy,True)
         line(200,y+24,labels[ticker],31,muted,True)
         for j,(period,stat) in enumerate(zip(("오늘","최근 5거래일","1개월 · 21일","3개월 · 63일"),periods)):
             a = 53+j*279
             color = muted if stat is None or stat[0]==0 else red if stat[0]>0 else blue
             bg = "#F4F6F8" if stat is None or stat[0]==0 else "#FFF1F2" if stat[0]>0 else "#EEF4FF"
-            box(a,y+73,263,187,bg,r=14)
+            box(a,y+73,263,176,bg,r=14)
             line(a+12,y+86,period,26,muted,True,239)
             line(a+12,y+126,_flow_direction(stat),26,color,True,239)
             if stat is None:
@@ -621,17 +680,17 @@ def render_image(result, fx, fx_date):
                 line(a+12,y+171,reason,23,muted,False,239)
             else:
                 amount,pct = stat
-                line(a+12,y+166,money_krw(amount,fx),33,color,True,239)
-                line(a+12,y+208,f"{amount/1e6:+,.1f}백만달러",22,muted,False,239)
-                line(a+12,y+235,f"좌수 {pct:+.2f}%",22,muted,False,239)
+                line(a+12,y+158,money_krw(amount,fx),31,color,True,239)
+                line(a+12,y+193,f"{amount/1e6:+,.1f}백만달러",21,muted,False,239)
+                line(a+12,y+218,f"좌수 {pct:+.2f}%",21,muted,False,239)
         if x is None:
-            line(55,y+283,"공식값 또는 기준일 동기화 미확인 — 추정하지 않음",29,muted)
+            line(55,y+258,"공식값 또는 기준일 동기화 미확인 — 추정하지 않음",27,muted)
         elif x["shares_delta"] is not None:
-            line(55,y+279,f"좌수 {x['previous_shares']:,.0f} → {x['shares']:,.0f}주  |  기준가 ${x['nav']:,.2f}",27,ink,False,1090)
+            line(55,y+258,f"좌수 {x['previous_shares']:,.0f} → {x['shares']:,.0f}주  |  기준가 ${x['nav']:,.2f}",25,ink,False,1090)
             asset = "" if x.get("asset_check_pct") is None else f"  |  순자산 검산 차이 {x['asset_check_pct']:.3f}%"
-            line(55,y+320,f"일간 {x['prev_date']} → {x['date']}"+asset,24,muted,False,1090)
+            line(55,y+290,f"일간 {x['prev_date']} → {x['date']}"+asset,22,muted,False,1090)
         else:
-            line(55,y+283,"일간 비교 보류 — 연속 자료 또는 분할 확인 필요",28,muted)
+            line(55,y+258,"일간 비교 보류 — 연속 자료 또는 분할 확인 필요",26,muted)
         if x is not None:
             ranges = []
             if x.get("five_observations_from"):
@@ -641,12 +700,56 @@ def render_image(result, fx, fx_date):
                 if r:
                     ranges.append(f"{label} {r['start'][5:]}~{r['end'][5:]}")
             if ranges:
-                line(55,y+365,"  |  ".join(ranges),25,muted,False,1090)
-    box(30,1542,1140,192,"#E8EEF5")
-    line(52,1558,"읽는 법: 빨강 = 설정(유입)  /  파랑 = 환매(유출)",29,navy,True)
-    line(52,1599,"일별 좌수 증감 × 해당일 기준가격을 합산한 추정치입니다.",25,ink)
-    line(52,1633,"개인·기관 순매수 또는 한국거래소 외국인 매매가 아닙니다.",25,ink)
-    line(52,1667,"SOXX 11/05 3:1 분할을 가로지르는 비교 보류 · 출처 iShares",24,muted)
+                line(55,y+320,"  |  ".join(ranges),22,muted,False,1090)
+        chart_intervals = 21 if ticker == "SOXX" else 63
+        history = result.get("new_history", {}).get(ticker, [])
+        series = cumulative_estimated_flow_series(history, ticker, max_intervals=chart_intervals)
+        if series and series["end"] != result["date"]:
+            series = None
+        expected = rolling_estimated_flows(history, chart_intervals, ticker)
+        if series and (expected is None or series["start"] != expected["start"] or
+                       not math.isclose(series["points"][-1]["cumulative_usd"],
+                                        expected["net_usd"],rel_tol=1e-12,abs_tol=0.01)):
+            series = None
+        window_label = "분할 후 최근 1개월" if ticker == "SOXX" else "최근 3개월"
+        line(55,y+352,f"{window_label} 누적 설정·환매 대용 추정 · 조원",22,navy,True,730)
+        if not series:
+            box(55,y+386,1088,104,"#F1F4F7",r=12)
+            reason = "현재 공식 관측 또는 연속 자료 부족 — 추세선 확인 보류"
+            if ticker=="SOXX":
+                reason += " (분할 전 데이터와 연결 안 함)"
+            line(78,y+421,reason,22,muted,False,1040)
+            continue
+        values = [point["cumulative_usd"] * fx / 1_000_000_000_000 for point in series["points"]]
+        max_abs = max(max(abs(v) for v in values), 0.05)
+        bound = max_abs * 1.22
+        x0,x1,top_y,bottom_y = 145,990,y+390,y+468
+        yy=lambda value: bottom_y-(value+bound)/(2*bound)*(bottom_y-top_y)
+        draw.line((x0,top_y,x1,top_y),fill="#E4EAF0",width=1)
+        draw.line((x0,bottom_y,x1,bottom_y),fill="#E4EAF0",width=1)
+        zero_y=yy(0)
+        draw.line((x0,zero_y,x1,zero_y),fill="#9AAEC0",width=2)
+        line(55,top_y-8,f"+{bound:.2f}",17,muted,False,78)
+        line(55,zero_y-9,"0",17,muted,False,78)
+        line(55,bottom_y-12,f"-{bound:.2f}",17,muted,False,78)
+        count=len(values)-1
+        xs=[x0+(x1-x0)*idx/count for idx in range(count+1)]
+        ys=[yy(value) for value in values]
+        for idx in range(1,len(values)):
+            draw.line((xs[idx-1],ys[idx-1],xs[idx],ys[idx]),fill=red if values[idx]>=values[idx-1] else blue,width=4)
+        for idx in sorted(set((0,count//2,count))):
+            draw.ellipse((xs[idx]-4,ys[idx]-4,xs[idx]+4,ys[idx]+4),fill=red if values[idx]>=0 else blue)
+        draw.text((1143,y+354),f"{values[-1]:+,.2f}조원",fill=red if values[-1]>=0 else blue,
+                  font=font(21,True),anchor="rt")
+        for idx in sorted(set((0,count//2,count))):
+            label_date=dt.date.fromisoformat(series["points"][idx]["date"]).strftime("%m/%d")
+            draw.text((xs[idx],y+475),label_date,fill=muted,font=font(18),anchor="mm")
+        line(55,y+510,f"{series['intervals']}개 연속 거래구간 · {series['start']} → {series['end']}",18,muted,False,1080)
+    box(30,1920,1140,244,"#E8EEF5")
+    line(52,1936,"읽는 법: 빨강 = 좌수 증가(설정 대용)  /  파랑 = 좌수 감소(환매 대용)",26,navy,True)
+    line(52,1977,"차트는 최신 연속 공식 관측의 일별 (좌수 변화 × 해당일 기준가)를 누적한 추정치입니다.",22,ink)
+    line(52,2013,"실제 현금 유입·유출, 투자자별 순매수, 한국거래소 외국인 매매와는 다릅니다.",22,ink)
+    line(52,2049,"SOXX 2026-11-05 3:1 분할 전환구간(11/03~11/09)은 제외하고 이후만 표시 · 원천 iShares",21,muted)
     # The source quote includes dates, provider, timestamps and cross-check
     # metadata. Keep the full provenance in the photo caption; a long
     # operational quote must never overflow the fixed-width image footer.
@@ -655,7 +758,7 @@ def render_image(result, fx, fx_date):
         fx_label=f"기준일 {short_fx_date}"
     except (ValueError,TypeError):
         fx_label="기준일·출처는 사진 설명 참조"
-    line(52,1701,f"환율 {fx:,.2f}원/달러  |  {fx_label}",23,muted)
+    line(52,2085,f"환율 {fx:,.2f}원/달러  |  {fx_label}  |  원화 환산은 참고치",21,muted)
     buffer = io.BytesIO()
     im.save(buffer,format="PNG",optimize=True)
     png = buffer.getvalue()

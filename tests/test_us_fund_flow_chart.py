@@ -34,6 +34,12 @@ def sample():
 
 
 class ChartTests(unittest.TestCase):
+    def test_mmf_and_margin_explanations_are_explicitly_parenthetical(self):
+        self.assertIn("(단기 국채·예금 등에 투자하는 현금성 펀드", chart.SPECS["mmf"][2])
+        self.assertIn("현금성 선호 신호일 수 있지만 주식 유출 증거는 아님)", chart.SPECS["mmf"][2])
+        self.assertIn("(증권사에서 빌린 투자자금 부채", chart.SPECS["margin"][2])
+        self.assertIn("하락 시 손실·반대매매 위험이 커질 수 있음)", chart.SPECS["margin"][2])
+
     def test_source_notice_does_not_hide_unavailable_bofa(self):
         status = b'- error: BofA/EPFR Reuters: missing\n- error: ICI MMF: timeout\n- error: LSEG: missing\n'
         self.assertEqual(chart._source_notice(status), '원천 확인 대기: BofA/EPFR Reuters · ICI MMF 외 1건')
