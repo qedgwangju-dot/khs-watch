@@ -4443,7 +4443,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -8636,6 +8636,163 @@ def _stage_robot_memory(source_errors, items=(), now=None, read=None, discover=N
     return True
 
 
+
+# December 12 global memory model is distinct from the November 27
+# semiconductor-cycle warning. Do not replace either confirmed baseline.
+JPM_DEC12_KEY = "jpm_memory_cycle_20261212"
+JPM_DEC12_EVENT = "jpm-global-memory-20261212-v1"
+JPM_DEC12_HEADER = "<b>[JP모건 메모리 가격 정점·LTA·HBM 수익성 — 12/12]</b>"
+JPM_DEC12_URL = "https://wallstreetcn.com/articles/3787953"
+JPM_DEC12_RSS = "https://dedicated.wallstreetcn.com/rss.xml"
+JPM_DEC12_RELAYS = ("https://gmteight.com/content/detail/463333",
+                    "https://www.bitget.com/asia/news/detail/12560606247540")
+JPM_DEC12_USER_URL = "https://t.me/HANAchina/73896"
+
+
+def _jpm_dec12_family(item):
+    title=_clean(item.get("title") or "").casefold()
+    if re.search(r"revis|correct|정정|수정|상향|하향",title):return False
+    url=urllib.parse.urlsplit(str(item.get("link") or ""))
+    for link in (JPM_DEC12_URL,*JPM_DEC12_RELAYS,JPM_DEC12_USER_URL):
+        u=urllib.parse.urlsplit(link)
+        if url.hostname==u.hostname and url.path.rstrip("/")==u.path.rstrip("/"):
+            return True
+    day=str(item.get("published_kst") or "")[:10]
+    if not "2026-12-12"<=day<="2026-12-18":return False
+    title=_clean(item.get("title") or "").casefold()
+    if re.search(r"revis|correct|정정|수정|상향|하향",title):return False
+    return bool(re.search(r"j\.?\s*p\.?\s*morgan|摩根大通|jp모건|제이피모건",title)
+                and re.search(r"peak|见顶|정점",title)
+                and re.search(r"nand",title)
+                and re.search(r"dram|profit.*cycle|利润率|수익성",title))
+
+
+def _jpm_dec12_verified(body):
+    low=_clean(body).casefold().replace("’","'")
+    zh=(all(x in low for x in ("摩根大通","12月12日","2027年上半年见顶","2028年","轻度过剩",
+                                "长","hbm","位元出货量"))
+        and bool(re.search(r"nand.{0,35}先于dram走弱",low))
+        and bool(re.search(r"2027年传统dram、hbm和nand的平均售价分别上涨38\s*%、96\s*%和24\s*%",low))
+        and bool(re.search(r"nand供需将转向宽松.{0,40}价格同比下跌约23\s*%",low))
+        and bool(re.search(r"传统dram价格.{0,30}下跌约10\s*%",low))
+        and bool(re.search(r"2028年平均售价.{0,30}上涨15\s*%",low))
+        and bool(re.search(r"dram超过50\s*%、nand超过40\s*%的位元出货量",low))
+        and bool(re.search(r"2028年lta nand价格跌幅约为14\s*%.{0,65}非lta产品约31\s*%",low)))
+    en=(bool(re.search(r"j\.?\s*p\.?\s*morgan",low))
+        and bool(re.search(r"december\s+12",low))
+        and "first half of 2027" in low and "2028" in low
+        and bool(re.search(r"nand.{0,45}weaken.{0,30}(?:before|ahead of) dram",low))
+        and bool(re.search(r"balance(?:d)? or (?:mild|slight)",low))
+        and bool(re.search(r"conventional dram,\s*hbm,?\s*and nand.{0,100}38\s*%,\s*96\s*%,?\s*and 24\s*%",low))
+        and bool(re.search(r"prices falling about 23\s*%|prices to fall about 23\s*%",low))
+        and bool(re.search(r"conventional dram prices.{0,60}fall about 10\s*%",low))
+        and bool(re.search(r"average selling prices.{0,60}(?:rising|rise|increase) 15\s*% in 2028",low))
+        and bool(re.search(r"more than 50\s*% of dram and (?:more than|over) 40\s*% of nand bit shipments",low))
+        and bool(re.search(r"lta nand prices.{0,60}fall about 14\s*%.{0,120}31\s*%.{0,45}non-lta",low)))
+    if not (zh or en):return None
+    extra_zh=(all(x in low for x in ("三星","sk海力士","美光","铠侠","闪迪","1.5万亿美元","9000亿美元"))
+              and bool(re.search(r"2027年hbm业务平均营业利润率将超过70\s*%",low))
+              and bool(re.search(r"60\s*%.{0,35}2024至2026年.{0,20}40\s*%",low))
+              and bool(re.search(r"(?:tsr|股东总回报率).{0,30}超过40\s*%",low))
+              and bool(re.search(r"2027年预期市盈率不足3倍",low)))
+    extra_en=(all(x in low for x in ("samsung","sk hynix","micron","kioxia","sandisk","1.5 trillion","900 billion"))
+              and bool(re.search(r"average operating margins.{0,55}(?:exceed|above|over) 70\s*%",low))
+              and bool(re.search(r"60\s*%.{0,80}40\s*% in 2024",low))
+              and bool(re.search(r"tsr.{0,35}(?:exceed|more than|over) 40\s*%",low))
+              and bool(re.search(r"2027 forward price-to-earnings ratios below 3x",low)))
+    return {"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]},
+            "lta_bit_share_lower":{"DRAM":50,"NAND":40},"nand_2028_lta_asp":[-14,-31],
+            "cash_and_margin_verified":bool(extra_zh or extra_en)}
+
+
+def _jpm_dec12_read(url):
+    if url!=JPM_DEC12_RSS:return _kb_dec1_read(url)
+    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"application/rss+xml,application/xml,text/xml"})
+    with urllib.request.urlopen(req,timeout=8) as response:
+        final=urllib.parse.urlsplit(response.geturl())
+        if final.scheme!="https" or final.hostname!="dedicated.wallstreetcn.com" or final.path!="/rss.xml":
+            raise ValueError("rss_redirect_mismatch")
+        raw=response.read(3_000_001)
+    if len(raw)>3_000_000:raise ValueError("rss_oversize")
+    for node in ET.fromstring(raw).findall(".//item"):
+        if _clean(node.findtext("link")).rstrip("/") != JPM_DEC12_URL:continue
+        date=_parse_date(node.findtext("pubDate"))
+        if not date or date.astimezone(KST).date()!=dt.date(2026,12,12):continue
+        # Include RSS full content when available; do not use another item.
+        fields=[node.findtext("title") or "",node.findtext("description") or ""]
+        fields += [c.text or "" for c in node if c.tag.rsplit("}",1)[-1]=="encoded"]
+        return _clean(" ".join(fields))
+    raise ValueError("article_not_in_current_feed")
+
+
+def _jpm_dec12_alert(rec, supplement=False):
+    lines=[JPM_DEC12_HEADER,"기준일: 2026-12-12 · JP모건 글로벌 메모리 보고서 인용 보도",
+           "한눈에: <b>2027년 상반기 범용 메모리 정점 전망 · NAND 먼저 약세 · HBM 상승 지속</b>",
+           "• 11/27 기존 보고의 광범위한 반도체 정점 미확인·장기계약 가격 주의와 별개인 12/12 메모리 전망.",
+           "• JP모건 원 리서치 미열람; 동일 원출처 재게시를 독립 분석으로 계산하지 않음.",
+           "<b>① 연간 평균판매단가(ASP) 전망 · 전년 대비</b>"]
+    for label,k in (("범용 DRAM","DRAM"),("HBM","HBM"),("NAND","NAND")):
+        a,b=rec["asp"][k]
+        lines.append(f"• {label} 연간 ASP: 2027년 {a:+d}% → 2028년 {b:+d}% ({b-a:+d}%p).")
+    lines += ["• 2027년 2분기부터 상승 동력 둔화, 하반기 수급 민감도 확대; 2028년 DRAM/NAND 균형 또는 소폭 공급과잉 전망.",
+              "<b>② 장기공급계약(LTA)과 HBM</b>",
+              "• 장기계약 비트 출하 비중: DRAM 50% 초과 / NAND 40% 초과(시장 추정, 정확한 비중 미공개).",
+              "• NAND 2028년 ASP: 장기계약 -14% / 비장기계약 -31%(같은 연도 계약군 비교, 하락폭 17%p 차이).",
+              "• 선수금·위약금이 현물 조달 절감액보다 클 수 있어 계약 취소 유인이 제한적이라는 추정. 2027년 하반기~2028년 실제 계약 이행이 첫 하강기 검증.",
+              "• HBM 우선 웨이퍼 배분과 서버 수요 증가가 범용 DRAM 공급 및 이익 하단을 지지할 가능성."]
+    if rec["cash_and_margin_verified"]:
+        lines += ["<b>③ 5대 제조사 현금흐름·주주환원 전망</b>",
+                  "• 삼성전자·SK하이닉스 2027년 HBM 사업 평균 영업이익률 70% 초과 전망.",
+                  "• 삼성전자·SK하이닉스·마이크론·키옥시아·샌디스크 2027~2028년 합산 잉여현금흐름 약 1조5,000억달러; 배당·자사주 매입 약 9,000억달러 예상(확정 환원 아님).",
+                  "• 5개사 현금배분 비율: 2024~2026년 40% → 2027~2028년 60%(각각 약, +20%p).",
+                  "• 2년 누적 주주환원 수익률(TSR 표기) 40% 초과 추정; 일부 업체 2027년 예상 주가수익비율 3배 미만이라는 보고. 주가수익률 보장 아님."]
+    else:
+        lines.append("• 5개사 현금흐름·HBM 이익률 세부 문장 검증 보류: 임의 수치 추가 금지.")
+    lines += ["<b>④ 원인·실적·증시 영향과 다음 확인</b>",
+              "• 18개월 급등한 메모리 원가가 스마트폰/PC 탑재량·판매량을 압박하고 일부 AI 시스템 수요 성장 전망도 하향. 공급 확장과 수요 둔화가 동시에 진행될 경우 가격 압력 확대.",
+              "• 범용 DRAM/NAND 이익과 HBM 이익을 분리. 단가 하락이 기업 이익 급락으로 이어지는지는 비트 출하·제품 구성·원가 및 가동률에 달림. 소비자 기기 원가와 AI 서버 조달 비용은 완화될 수 있음.",
+              "• 조기경보: NAND·DRAM 실제 계약가격/현물가격, 고객별 LTA 이행·재협상·취소, 비트 출하·재고, HBM 수율·생산능력·단가, 실제 설비투자·현금흐름과 배당/소각 공시.",
+              "• 실측과 증권사 추정은 분리. 2028년 가격 하락·이익률 방어는 미래 가설로 확정 사건 아님.",
+              f'• <a href="{html.escape(JPM_DEC12_URL,quote=True)}">월스트리트견문 원보도</a>',
+              f'• <a href="{html.escape(rec["verified_source"],quote=True)}">실제 검증한 공개 원천</a>']
+    if supplement:lines.insert(2,"보충: 기존 가격 전망 유지; 추가 확인된 현금흐름·마진 수치.")
+    return "\n".join(lines)+"\n"
+
+
+def _stage_jpm_dec12(source_errors,now=None,read=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,12):return False
+    previous=load_state()
+    old=previous.get(JPM_DEC12_KEY) or {}
+    if old.get("event_id")==JPM_DEC12_EVENT and old.get("cash_and_margin_verified"):return False
+    read=read or _jpm_dec12_read
+    notes=[];rec=None
+    for url in (JPM_DEC12_URL,JPM_DEC12_RSS,*JPM_DEC12_RELAYS):
+        try:
+            value=_jpm_dec12_verified(read(url))
+            if not value:raise ValueError("body_unverified")
+            if rec is None or value["cash_and_margin_verified"]:
+                rec={**value,"verified_source":url,"event_id":JPM_DEC12_EVENT,"report_date":"2026-12-12",
+                     "source_grade":"attributed_press_body_not_bank_original"}
+            if value["cash_and_margin_verified"]:break
+        except Exception as exc:notes.append((url,type(exc).__name__))
+    if notes:
+        print("jpm_dec12_source_held="+repr(notes))
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- JP모건 12/12 원천 일부 검증 보류(미발표 아님): "+repr(notes)+"\n")
+    if rec is None or (old.get("event_id")==JPM_DEC12_EVENT and not rec["cash_and_margin_verified"]):return False
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[JPM_DEC12_KEY]=rec
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified JP Morgan 12/12 report only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(([prior] if prior else [])+[_jpm_dec12_alert(rec,bool(old)).strip()])+"\n",encoding="utf-8")
+    print("jpm_dec12_pending_delivery=true")
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
@@ -8644,7 +8801,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item)]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item)]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -8694,6 +8851,10 @@ def main() -> int:
                         or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup)
                         else _stage_robot_memory(errors,items))
+    jpm_dec12=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                        or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup
+                        or nomura_dec3_followup or radar_followup or robot_followup) else _stage_jpm_dec12(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -8769,6 +8930,8 @@ def main() -> int:
             required.append(RADAR_HEADER)
         if load_state().get(ROBOT_MEMORY_KEY) != staged_doc.get(ROBOT_MEMORY_KEY):
             required.append(ROBOT_MEMORY_HEADER)
+        if load_state().get(JPM_DEC12_KEY) != staged_doc.get(JPM_DEC12_KEY):
+            required.append(JPM_DEC12_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -8776,6 +8939,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if jpm_dec12:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"jpm_dec12_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if robot_followup:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"robot_memory_only_alert=true incomplete_rss_sources={len(errors)}")

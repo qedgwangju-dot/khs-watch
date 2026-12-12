@@ -2728,6 +2728,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_nomura_dec3", return_value=False), \
              patch.object(w, "_stage_weekly_radar", return_value=False), \
              patch.object(w, "_stage_robot_memory", return_value=False), \
+             patch.object(w, "_stage_jpm_dec12", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
@@ -2987,6 +2988,49 @@ class RobotMemoryEvidenceTests(unittest.TestCase):
                 w.ALERT_PATH.unlink()
                 self.assertFalse(w._stage_robot_memory([],now=now,read=lambda u:future,discover=lambda:[url]))
 
+
+
+class JPMDec12EvidenceTests(unittest.TestCase):
+    BODY=("摩根大通在12月12日发布报告，预计DRAM和NAND价格将在2027年上半年见顶，NAND将先于DRAM走弱。"
+          "2028年转向供需平衡或轻度过剩。2027年传统DRAM、HBM和NAND的平均售价分别上涨38%、96%和24%。"
+          "2028年NAND供需将转向宽松，价格同比下跌约23%；传统DRAM价格则预计下跌约10%。"
+          "HBM仍将保持相对强劲，2028年平均售价预计继续上涨15%。"
+          "长协LTA目前覆盖DRAM超过50%、NAND超过40%的位元出货量。"
+          "2028年LTA NAND价格跌幅约为14%，明显小于非LTA产品约31%的跌幅。"
+          "三星和SK海力士2027年HBM业务平均营业利润率将超过70%。"
+          "三星、SK海力士、美光、铠侠和闪迪累计自由现金流1.5万亿美元，9000亿美元返还股东。"
+          "现金派发比例预计将升至约60%，高于2024至2026年的约40%。"
+          "累计股东总回报率（TSR）收益率将超过40%。部分厂商2027年预期市盈率不足3倍。")
+
+    def test_source_numbers_and_distinct_report_identity(self):
+        rec=w._jpm_dec12_verified(self.BODY)
+        self.assertEqual(rec["asp"],{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]})
+        self.assertTrue(rec["cash_and_margin_verified"])
+        self.assertIsNone(w._jpm_dec12_verified(self.BODY.replace("96%","69%")))
+        self.assertFalse(w._jpm_dec12_verified(self.BODY.replace("9000亿美元",""))["cash_and_margin_verified"])
+        self.assertFalse(w._jpm_dec12_family({"link":w.JPM_CYCLE_URLS[0]}))
+        self.assertTrue(w._jpm_dec12_family({"link":w.JPM_DEC12_URL}))
+        self.assertFalse(w._jpm_dec12_family({"title":"JPMorgan revises NAND DRAM peak forecast","published_kst":"2026-12-14"}))
+
+    def test_pending_then_ack_and_no_duplicate(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,12,21,8,tzinfo=w.KST)
+        old={"seen":{"old":{}},"jpm_memory_cycle_20261127":{"event_id":"old"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                self.assertFalse(w._stage_jpm_dec12(["RSS"],now,lambda u:"Access denied"))
+                self.assertTrue(w._stage_jpm_dec12(["RSS"],now,lambda u:self.BODY))
+                self.assertEqual(w.load_state(),old)
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(pending["seen"],old["seen"])
+                self.assertEqual(pending[w.JPM_CYCLE_STATE_KEY],old[w.JPM_CYCLE_STATE_KEY])
+                self.assertIn("2027년 +96% → 2028년 +15%",w.ALERT_PATH.read_text())
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_jpm_dec12([],now,lambda u:self.BODY))
+                self.assertFalse(w.ALERT_PATH.exists())
 
 if __name__ == "__main__":
     unittest.main()

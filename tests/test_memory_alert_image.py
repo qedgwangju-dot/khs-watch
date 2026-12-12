@@ -58,8 +58,10 @@ class MemoryImageRouteTests(unittest.TestCase):
             self.assertEqual([p["kind"] for p in result],["photo","text"])
             self.assertEqual(result[-1]["text"],"Apple")
             def fail(*args): raise OSError("no font")
-            self.assertEqual(m.build_plan(text,root,fail),[{"kind":"text","text":text}])
-            self.assertEqual(m.build_plan("changed",root,render),[{"kind":"text","text":"changed"}])
+            with self.assertRaisesRegex(RuntimeError,"PNG quality gate"):
+                m.build_plan(text,root,fail)
+            with self.assertRaisesRegex(RuntimeError,"PNG quality gate"):
+                m.build_plan("changed",root,render)
 
     def test_legacy_text_split_unchanged(self):
         self.assertEqual(m.split_message("a\n"+m.BREAK+"\nb\nc"),["a","b\nc"])
@@ -245,6 +247,45 @@ class DashboardChartTests(unittest.TestCase):
             for p in pages:
                 with Image.open(p["path"]) as im:self.assertLessEqual(im.height,m.MAX_HEIGHT)
 
+
+
+    def test_jpm_current_values_and_bounds(self):
+        source=("<b>[JP모건 메모리 가격 정점·LTA·HBM 수익성 — 12/12]</b>\n"
+                "• 범용 DRAM 연간 ASP: 2027년 +38% → 2028년 -10% (-48%p).\n"
+                "• HBM 연간 ASP: 2027년 +96% → 2028년 +15% (-81%p).\n"
+                "• NAND 연간 ASP: 2027년 +24% → 2028년 -23% (-47%p).\n"
+                "• 장기계약 비트 출하 비중: DRAM 50% 초과 / NAND 40% 초과(시장 추정).\n"
+                "• NAND 2028년 ASP: 장기계약 -14% / 비장기계약 -31%(전망).\n"
+                "• 5개사 현금배분 비율: 2024~2026년 40% → 2027~2028년 60%(약).")
+        charts=m.dashboard_charts(source,{})
+        self.assertEqual(charts[0]["rows"],[("범용 DRAM",38,-10),("HBM",96,15),("NAND",24,-23)])
+        self.assertEqual(charts[1]["rows"],[("NAND ASP",-14,-31)])
+        self.assertTrue(charts[2]["lower"])
+        self.assertFalse(charts[2]["delta"])
+        self.assertEqual(charts[3]["rows"],[("현금배분 비율",40,60)])
+        with self.assertRaisesRegex(ValueError,"incomplete"):
+            m.dashboard_charts(source.replace("• NAND 연간 ASP: 2027년 +24% → 2028년 -23% (-47%p).\n",""),{})
+        with self.assertRaisesRegex(ValueError,"delta_mismatch"):
+            m.dashboard_charts(source.replace("-48%p","-40%p"),{})
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            self.assertTrue(pages)
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+                    im.verify()
+
+    def test_generic_pairs_no_fabricated_values(self):
+        source="• HBM 가격 상승률: +19% → -8%.\n• DRAM 탑재량: 19GB → 39GB.\n• 시나리오 20% → 30%.\n• 서로 다른 단위: 10GB → 20TB."
+        charts=m.current_comparison_charts(source)
+        self.assertEqual([c["rows"] for c in charts],[[("HBM 가격 상승률",19,-8)],[("DRAM 탑재량",19,39)]])
+        self.assertEqual(m.current_comparison_charts("• 신규 자료 없음"),[])
+        ranges=m.current_comparison_charts("• NAND 계약가: +15~20% → +8~13%.")
+        self.assertEqual(ranges[0]["kind"],"comparison_range")
+        self.assertEqual(ranges[0]["rows"],[("NAND 계약가",15,20,8,13)])
 
 if __name__=="__main__":
     unittest.main()

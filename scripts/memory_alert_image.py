@@ -3,8 +3,7 @@
 No collection, event detection or durable delivery keys are changed here.
 The combined guarded HTML remains the existing semantic-deduplication input.
 All images are rendered before any Telegram request. Source/routing/render
-failure can fall back to legacy text before sending, never after an uncertain
-network request.
+failure blocks primary PNG delivery; auxiliary-only text routing is unchanged.
 """
 from __future__ import annotations
 
@@ -232,6 +231,167 @@ def _number(value):
     return type(value) in (int,float) and math.isfinite(value)
 
 
+
+def current_comparison_charts(value):
+    """Render only explicit, same-unit source values. No inferred midpoint,
+    no invented history, no conversion between unrelated denominators."""
+    result=[]; groups={}; ranges={}; seen=set()
+    jp=False; jp_present=False; native=False; asp=[]; contract=[]; coverage=[]; payout=[]
+    n=r"[+\-−]?\d[\d,]*(?:\.\d+)?"
+    unit=r"%p|%|Tbit|GB|TB|EB|만대|천 대|만개|억개|조원|억원|억달러|달러|만장|장|대|개|주|일|개월|배|단"
+    def num(v):return float(v.replace(",","").replace("−","-"))
+    for line,links,kind in parsed_lines(value):
+        if line is None:
+            jp=False;native=False;continue
+        if kind=="title":
+            jp="JP모건 메모리 가격 정점·LTA·HBM 수익성" in line
+            jp_present=jp_present or jp
+            native=any(x in line for x in ("TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수"))
+        line=line.strip()
+        if jp:
+            m=re.fullmatch(r"• (범용 DRAM|HBM|NAND) 연간 ASP: 2027년 ("+n+r")% → 2028년 ("+n+r")% \([+\-−]\d+%p\)\.",line)
+            if m:
+                a,b=num(m[2]),num(m[3])
+                change=re.search(r"\(([+\-−]\d+)%p\)\.",line)
+                if not change or abs(num(change[1])-(b-a))>1e-9:raise ValueError("jpm_asp_delta_mismatch")
+                asp.append((m[1],a,b));continue
+            m=re.fullmatch(r"• NAND 2028년 ASP: 장기계약 ("+n+r")% / 비장기계약 ("+n+r")%.*",line)
+            if m:
+                contract.append(("NAND ASP",num(m[1]),num(m[2])));continue
+            m=re.fullmatch(r"• 장기계약 비트 출하 비중: DRAM ("+n+r")% 초과 / NAND ("+n+r")% 초과.*",line)
+            if m:
+                coverage.append(("비트 출하 비중 하한",num(m[1]),num(m[2])));continue
+            m=re.fullmatch(r"• 5개사 현금배분 비율: 2024~2026년 ("+n+r")% → 2027~2028년 ("+n+r")%.*",line)
+            if m:
+                payout.append(("현금배분 비율",num(m[1]),num(m[2])));continue
+        if native:continue
+        # A bounded parser for other first/follow-up/correction reports.
+        # Require an explicit label and a matching unit on both sides.
+        # Ranges and inequalities remain in their native charts or full text.
+        if line.count("→")!=1 or re.search(r"검산|가정|가상|예시|공식 아님|시나리오|계산:",line):continue
+        period=r"(?:(?:20\d{2}년|[1-4]Q(?:20\d{2})?|20\d{2}[EF]|[1-4]분기)\s*)?"
+        rng=re.search(r"^(?:[•■]\s*)?([^:→\n]{2,80}?)(?::\s*|\s+)"+period+r"(?:약\s*)?("+n+r")\s*[~∼]\s*("+n+r")\s*("+unit+r")\s*→\s*"+period+r"(?:약\s*)?("+n+r")\s*[~∼]\s*("+n+r")\s*("+unit+r")(?=$|[\s,.;(·/])",line)
+        if rng and rng[4]==rng[7] and not re.search(r"이상|이하|초과|미만|최대|최소|[><]",line):
+            a,b,c,e=map(num,(rng[2],rng[3],rng[5],rng[6]))
+            label=rng[1].strip(" •■")
+            if a<=b and c<=e:
+                row=(label,a,b,c,e)
+                if (rng[4],row) not in seen:
+                    seen.add((rng[4],row));ranges.setdefault(rng[4],[]).append(row)
+            continue
+        m=re.search(r"^(?:[•■]\s*)?([^:→\n]{2,80}?)(?::\s*|\s+)"+period+r"(?:약\s*)?("+n+r")\s*("+unit+r")\s*→\s*"+period+r"(?:약\s*)?("+n+r")\s*("+unit+r")(?=$|[\s,.;(·/])",line)
+        if not m or m[3]!=m[5] or re.search(r"~|∼|이상|이하|초과|미만|최대|최소|[><]",line[:m.end()+4]):continue
+        label=m[1].strip(" •■")
+        # Do not promote a formula, hypothetical break-even example, or
+        # a chain with three or more periods to a two-point observed trend.
+        if not label or re.search(r"검산|가정|가상|예시|공식 아님|시나리오|계산:",line) or line.count("→")!=1:continue
+        a,b=num(m[2]),num(m[4])
+        if not (_number(a) and _number(b)):continue
+        row=(label,a,b)
+        k=(m[3],row)
+        if k in seen:continue
+        seen.add(k);groups.setdefault(m[3],[]).append(row)
+    def make(title,basis,rows,labels,unit="%",delta=True,lower=False):
+        return {"kind":"comparison","title":title,"basis":basis,"rows":rows,
+                "labels":labels,"unit":unit,"delta":delta,"lower":lower,"links":[]}
+    if jp_present:
+        if [x[0] for x in asp]!=["범용 DRAM","HBM","NAND"] or len(contract)!=1 or len(coverage)!=1:
+            raise ValueError("jpm_asp_chart_incomplete")
+        result.append(make("평균판매단가 전망 변화","12/12 JP모건 인용 · 전년비 전망, 실측 아님",asp,("2027년","2028년")))
+    if contract:result.append(make("NAND 가격 방어 효과","2028년 계약군 비교 · 하락률 전망",contract,("장기계약","비장기계약")))
+    if coverage:result.append(make("장기계약 출하량 비중","시장 비트 출하량 추정 하한 · 정확한 비중 아님",coverage,("DRAM","NAND"),delta=False,lower=True))
+    if payout:result.append(make("5대 제조사 현금배분 비율","기간별 약식 추정 · 확정 배당 아님",payout,("2024~2026","2027~2028")))
+    for u,rows in ranges.items():
+        for i in range(0,len(rows),4):
+            result.append({"kind":"comparison_range","title":"원문 수치 범위 비교","basis":"동일 단위 · 구간 양 끝값 표시, 중간값 추정 없음",
+                           "rows":rows[i:i+4],"unit":u,"links":[]})
+    for u,rows in groups.items():
+        for i in range(0,len(rows),4):
+            result.append(make("원문 정량 비교","명시된 동일 단위 수치 · 전망/실측 구분은 본문",rows[i:i+4],("기존 / 앞 기간","신규 / 뒤 기간"),u))
+    return result
+
+
+def comparison_height(chart):
+    return 166+len(chart["rows"])*188
+
+
+def draw_comparison_panel(d,chart,fonts,left,right,y,h,card):
+    """All numeric labels are checked against the panel bounds before drawing."""
+    card(h)
+    navy="#14253E"; ink="#182D43"; muted="#53677D"; old="#718399"; pos="#087F72"; neg="#B54747"
+    unit=chart["unit"]; lower=chart["lower"]
+    def fit(text,x,yy,font,fill=ink,anchor="la"):
+        bb=d.textbbox((x,yy),text,font=font,anchor=anchor)
+        if bb[0]<left+8 or bb[2]>right-8 or bb[1]<y or bb[3]>y+h-12:
+            raise ValueError("comparison_label_outside_panel")
+        d.text((x,yy),text,font=font,fill=fill,anchor=anchor)
+    fit(chart["title"],left+24,y+12,fonts["section"],navy)
+    fit(chart["basis"],left+24,y+59,fonts["small"],muted)
+    fit(chart["labels"][0],left+24,y+103,fonts["label"],old)
+    fit(chart["labels"][1],right-24,y+103,fonts["label"],"#286BA2" if lower else pos,"ra")
+    x0=left+30;x1=right-30
+    lo=min(0,min(v for _,a,b in chart["rows"] for v in (a,b)))
+    hi=max(0,max(v for _,a,b in chart["rows"] for v in (a,b)))
+    if lower:hi=100
+    if lo==hi:hi=lo+1
+    def px(v):return x0+(x1-x0)*(v-lo)/(hi-lo)
+    zero=px(0)
+    def val(v):
+        sign="+" if v>0 and chart["title"]=="평균판매단가 전망 변화" else ""
+        return sign+f"{v:,.4f}".rstrip("0").rstrip(".")+unit+(" 초과" if lower else "")
+    for i,(label,a,b) in enumerate(chart["rows"]):
+        yy=y+146+i*188
+        name=label
+        # Preserve full label in the detailed source page; wrap on chart rather than clip.
+        label_lines=_wrap(d,name,fonts["label"],right-left-54)
+        if len(label_lines)>2:raise ValueError("comparison_label_too_long")
+        for j,line in enumerate(label_lines):fit(line,left+24,yy+j*31,fonts["label"],navy)
+        yy+=len(label_lines)*31
+        color="#286BA2" if lower else neg if b<a else pos
+        fit(val(a),left+24,yy,fonts["section"],old)
+        fit(val(b),right-24,yy,fonts["section"],color,"ra")
+        if chart["delta"]:
+            diff=b-a
+            deltaunit="%p" if unit=="%" else unit
+            arrow="↓" if diff<0 else "↑" if diff>0 else "→"
+            diff_label=f"{diff:+,.4f}".rstrip("0").rstrip(".")
+            fit(f"{arrow} {diff_label}{deltaunit}",(left+right)//2,yy,fonts["label"],color,"ma")
+        for z,v,c in ((yy+53,a,old),(yy+76,b,color)):
+            d.line((x0,z+7,x1,z+7),fill="#E2E8F0",width=2)
+            d.line((zero,z-2,zero,z+16),fill="#B3C0CD",width=2)
+            end=px(v)
+            d.rounded_rectangle((min(zero,end),z,max(zero,end)+0.1,z+14),radius=6,fill=c)
+    return True
+
+
+
+def draw_comparison_range(d,chart,fonts,left,right,y,h,card):
+    card(h)
+    d.text((left+24,y+12),chart["title"],font=fonts["section"],fill="#14253E")
+    d.text((left+24,y+59),chart["basis"],font=fonts["small"],fill="#53677D")
+    low=min(0,min(v for _,a,b,c,e in chart["rows"] for v in (a,b,c,e)))
+    high=max(0,max(v for _,a,b,c,e in chart["rows"] for v in (a,b,c,e)))
+    if low==high:high=low+1
+    x0=left+24;x1=right-24
+    def px(v):return x0+(x1-x0)*(v-low)/(high-low)
+    def fmt(v):return f"{v:,.4f}".rstrip("0").rstrip(".")
+    for i,(label,a,b,c,e) in enumerate(chart["rows"]):
+        yy=y+113+i*188
+        ls=_wrap(d,label,fonts["label"],right-left-54)
+        if len(ls)>2:raise ValueError("range_label_too_long")
+        for k,line in enumerate(ls):
+            d.text((left+24,yy+k*31),line,font=fonts["label"],fill="#14253E")
+        yy+=len(ls)*31
+        vals=[("기존 "+fmt(a)+"~"+fmt(b)+chart["unit"],a,b,"#718399"),
+              ("신규 "+fmt(c)+"~"+fmt(e)+chart["unit"],c,e,"#087F72" if e>=b else "#B54747")]
+        for k,(txt,v0,v1,color) in enumerate(vals):
+            z=yy+k*47
+            if d.textlength(txt,font=fonts["chart"])>right-left-48:raise ValueError("range_value_label_too_long")
+            d.text((left+24,z),txt,font=fonts["chart"],fill=color)
+            d.line((x0,z+34,x1,z+34),fill="#E2E8F0",width=2)
+            d.line((px(v0),z+34,px(v1),z+34),fill=color,width=8)
+            for v in (v0,v1):d.ellipse((px(v)-4,z+30,px(v)+4,z+38),fill=color)
+
 def dashboard_charts(value, state=None):
     """Only explicitly comparable series. Reference values are dated forecasts,
     never promoted to new observations or used for detection/deduplication."""
@@ -312,6 +472,7 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
                          "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
                          "rows":radar,"links":[]})
+    charts=current_comparison_charts(value)+charts
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -384,7 +545,11 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="radar_weeks":
+        if chart["kind"]=="comparison_range":
+            add(("comparison_range",chart),chart["links"],150+len(chart["rows"])*188)
+        elif chart["kind"]=="comparison":
+            add(("comparison",chart),chart["links"],comparison_height(chart))
+        elif chart["kind"]=="radar_weeks":
             add(("radar_weeks",chart),chart["links"],795)
         elif chart["kind"]=="nomura_asp":
             add(("nomura_asp",chart),chart["links"],360)
@@ -401,6 +566,12 @@ def render_pages(value, out=OUT):
             for start in range(0,len(chart["rows"]),4):
                 part={**chart,"rows":chart["rows"][start:start+4],"max":maximum}
                 add(("range",part),chart["links"],158+len(part["rows"])*78)
+    if not any(c["kind"]!="range" for c in charts):
+        # Do not invent a data series when only a qualitative change is known.
+        flow=[("관측",title),("판정","신규 정량 비교 미확인; 상세 근거와 확인 수준 참조"),("다음 검증","추가 공식 가격·수량·계약·실제 출하 확인")]
+        wrapped=[(label,_wrap(probe,content,fonts["body"],inner-26)) for label,content in flow]
+        if not all(len(lines)<=4 for _,lines in wrapped):raise ValueError("flow_label_too_long")
+        add(("flow",wrapped),[],sum(91+len(lines)*46 for _,lines in wrapped)+30)
     if not re.search(r"\d(?:\.\d+)?\s*(?:%|달러|억원|조원|GB|TB|대|개|주|개월)",body):
         add(("card","신규 정량지표",["이번 원문 요약에 비교 가능한 신규 수치 없음","과거 전망은 참고값이며 신규 가격·주문 변화로 판정하지 않음"],"note"),[],178)
 
@@ -477,6 +648,19 @@ def render_pages(value, out=OUT):
                 step=52 if mode=="summary" else 46
                 for j,line in enumerate(lines):
                     d.text((left+24,y+51+j*step),line,font=f,fill=ink)
+            elif kind=="flow":
+                yy=y
+                for n,(label,lines) in enumerate(block[1]):
+                    hh=77+len(lines)*46
+                    d.rounded_rectangle((left+14,yy,right-14,yy+hh),radius=16,fill=white,outline=grid,width=2)
+                    d.text((left+38,yy+12),label,font=fonts["label"],fill=blue)
+                    for k,line in enumerate(lines):d.text((left+38,yy+47+k*46),line,font=fonts["body"],fill=ink)
+                    if n<2:d.text(((left+right)//2,yy+hh+1),"↓",font=fonts["label"],fill=muted,anchor="ma")
+                    yy+=hh+14
+            elif kind=="comparison_range":
+                draw_comparison_range(d,block[1],fonts,left,right,y,h,card)
+            elif kind=="comparison":
+                draw_comparison_panel(d,block[1],fonts,left,right,y,h,card)
             elif kind=="radar_weeks":
                 chart=block[1];card(h)
                 d.text((left+24,y+12),chart["title"],font=fonts["section"],fill=navy)
@@ -600,6 +784,9 @@ def render_pages(value, out=OUT):
         d.text((WIDTH-PAD,footer+10),f"{index}/{len(pages)}",font=fonts["small"],fill=muted,anchor="ra")
         path=out/f"memory_alert_image_page_{index:03d}.png"
         im.save(path,format="PNG",optimize=True)
+        with Image.open(path) as check:
+            if check.format!="PNG" or check.width!=WIDTH or check.height>MAX_HEIGHT:raise ValueError("png_quality_dimensions")
+            check.verify()
         if path.stat().st_size>=9_500_000 or im.width+im.height>10000 or im.height/im.width>20:
             raise ValueError("telegram_photo_limits")
         result.append({"path":str(path),"caption":_caption(ls,index,len(pages))})
@@ -607,18 +794,22 @@ def render_pages(value, out=OUT):
 
 
 def build_plan(text, out=OUT, renderer=None):
-    """Prepare every photo before send. A failure BEFORE send can use legacy text."""
+    """Prepare every primary PNG before send; never downgrade it to text."""
     out=pathlib.Path(out)
     renderer=renderer or render_pages
     def legacy(reason):
         print("memory_image_delivery_route="+reason)
         return [{"kind":"text","text":x} for x in split_message(text)]
+    primary_expected=(out/SNAPSHOT.name).exists() and bool((out/SNAPSHOT.name).read_text(encoding="utf-8").strip())
+    route={}
     try:
         route=json.loads((out/ROUTE.name).read_text(encoding="utf-8"))
         if route.get("digest")!=digest(text):
+            if primary_expected or route.get("image_html"):raise ValueError("primary_digest_mismatch")
             return legacy("digest_mismatch_text_fallback")
         primary=route.get("image_html","")
         if not primary:
+            if primary_expected:raise ValueError("primary_image_boundary_unverified")
             return legacy(route.get("route","text_only"))
         photos=renderer(primary,out)
         if not photos:
@@ -629,7 +820,10 @@ def build_plan(text, out=OUT, renderer=None):
         print(f"memory_image_delivery_route=image:{len(photos)}:text:{sum(x['kind']=='text' for x in plan)}")
         return plan
     except Exception as exc:
-        return legacy("pre_send_render_failure_text_fallback:"+type(exc).__name__)
+        if primary_expected or route.get("image_html"):
+            print("memory_image_quality_failed="+type(exc).__name__)
+            raise RuntimeError("Primary memory PNG quality gate failed; no Telegram request or state promotion") from exc
+        return legacy("auxiliary_text_route:"+type(exc).__name__)
 
 
 def make_request(token, chat_id, item):
