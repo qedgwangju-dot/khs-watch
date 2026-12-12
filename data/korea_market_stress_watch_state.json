@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-12T22:15:22+09:00",
+  "updated_at_kst": "2026-12-12T22:39:13+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -70,13 +70,23 @@
     "ust10_up:2026-11-12",
     "capex:13cbe150930d23d8",
     "kosdaq_foreign3d_neg:2026-09-11:final",
-    "policy_spread:2026-09-17:1.00"
+    "policy_spread:2026-09-17:1.00",
+    "foreign1d_pos:2026-11-30:final",
+    "foreign3d_pos:2026-12-01:final",
+    "foreign1d_pos:2026-12-02:final",
+    "foreign3d_pos:2026-12-02:final",
+    "kosdaq_foreign3d_pos:2026-12-03:final",
+    "foreign1d_neg:2026-12-04:final",
+    "foreign1d_neg:2026-12-08:final",
+    "foreign1d_neg:2026-12-11:final",
+    "foreign3d_neg:2026-12-11:final",
+    "kosdaq_foreign1d_neg:2026-12-11:final"
   ],
   "active_keys": [
     "fx_1350_down:2026-12-11"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-12T22:15:22+09:00",
+    "checked_at_kst": "2026-12-12T22:39:13+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-11",
@@ -121,16 +131,15 @@
     },
     "foreign_flow": {
       "date": "2026-12-11",
-      "daily_eok": null,
-      "daily_krw": null,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
+      "daily_eok": -26599.0,
+      "daily_krw": -2659900000000,
+      "three_day_eok": -41226.0,
+      "three_day_krw": -4122600000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "네이버 장마감 투자자별 매매동향",
-      "unavailable": true,
-      "unavailable_reason": "최근 거래일과 조회일이 달라 t1601 장전 초기값 사용 금지",
-      "finality": "확인 불가"
+      "source_label": "LS t1665 일자별 확정 복원",
+      "unavailable": false,
+      "finality": "확정"
     },
     "global_wave_news": [],
     "hyperscaler_capex_news": [],
@@ -150,23 +159,22 @@
     },
     "kosdaq_foreign_flow": {
       "date": "2026-12-11",
-      "daily_eok": null,
-      "daily_krw": null,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
+      "daily_eok": -2319.0,
+      "daily_krw": -231900000000,
+      "three_day_eok": -2863.0,
+      "three_day_krw": -286300000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "네이버 장마감 투자자별 매매동향",
-      "unavailable": true,
-      "unavailable_reason": "최근 거래일과 조회일이 달라 t1601 장전 초기값 사용 금지",
-      "finality": "확인 불가"
+      "source_label": "LS t1665 일자별 확정 복원",
+      "unavailable": false,
+      "finality": "확정"
     },
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
     "ls_flow_validation": {},
     "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
-      "KOSPI 2026-12-11 확정 수급 확인 불가; 3거래일 판정 보류",
-      "KOSDAQ 2026-12-11 확정 수급 확인 불가; 3거래일 판정 보류"
+      "KOSPI 2026-12-11 확정 순수급 -26,599억원; 3거래일 -41,226억원",
+      "KOSDAQ 2026-12-11 확정 순수급 -2,319억원; 3거래일 -2,863억원"
     ]
   },
   "flow_fallback_candidate": {
@@ -204,6 +212,46 @@
       {
         "date": "2026-11-27",
         "daily_eok": 11625.0
+      },
+      {
+        "date": "2026-11-30",
+        "daily_eok": 29596.0
+      },
+      {
+        "date": "2026-12-01",
+        "daily_eok": 9571.0
+      },
+      {
+        "date": "2026-12-02",
+        "daily_eok": 10197.0
+      },
+      {
+        "date": "2026-12-03",
+        "daily_eok": 6490.0
+      },
+      {
+        "date": "2026-12-04",
+        "daily_eok": -10103.0
+      },
+      {
+        "date": "2026-12-07",
+        "daily_eok": -5946.0
+      },
+      {
+        "date": "2026-12-08",
+        "daily_eok": -10579.0
+      },
+      {
+        "date": "2026-12-09",
+        "daily_eok": -9126.0
+      },
+      {
+        "date": "2026-12-10",
+        "daily_eok": -5501.0
+      },
+      {
+        "date": "2026-12-11",
+        "daily_eok": -26599.0
       }
     ],
     "KOSDAQ": [
@@ -218,130 +266,62 @@
       {
         "date": "2026-11-27",
         "daily_eok": 2954.0
+      },
+      {
+        "date": "2026-11-30",
+        "daily_eok": -872.0
+      },
+      {
+        "date": "2026-12-01",
+        "daily_eok": 1485.0
+      },
+      {
+        "date": "2026-12-02",
+        "daily_eok": 1863.0
+      },
+      {
+        "date": "2026-12-03",
+        "daily_eok": 1885.0
+      },
+      {
+        "date": "2026-12-04",
+        "daily_eok": 1226.0
+      },
+      {
+        "date": "2026-12-07",
+        "daily_eok": -909.0
+      },
+      {
+        "date": "2026-12-08",
+        "daily_eok": -944.0
+      },
+      {
+        "date": "2026-12-09",
+        "daily_eok": -962.0
+      },
+      {
+        "date": "2026-12-10",
+        "daily_eok": 418.0
+      },
+      {
+        "date": "2026-12-11",
+        "daily_eok": -2319.0
       }
     ]
   },
   "ls_date_backfill_candidates": {
     "KOSPI": {
-      "2026-11-30": {
-        "value_eok": 29596.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-01": {
-        "value_eok": 9571.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-02": {
-        "value_eok": 10197.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-03": {
-        "value_eok": 6490.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-04": {
-        "value_eok": -10103.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-07": {
-        "value_eok": -5946.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-08": {
-        "value_eok": -10579.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-09": {
-        "value_eok": -9126.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-10": {
-        "value_eok": -5501.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-11": {
-        "value_eok": -26599.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
+      "2026-11-26": {
+        "value_eok": -886.0,
+        "first_checked_at": "2026-12-12T22:39:45+09:00",
         "exchange_index": "K001",
         "scale_to_eok": 1.0
       }
     },
     "KOSDAQ": {
-      "2026-11-30": {
-        "value_eok": -872.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-01": {
-        "value_eok": 1485.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-02": {
-        "value_eok": 1863.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-03": {
-        "value_eok": 1885.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-04": {
-        "value_eok": 1226.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-07": {
-        "value_eok": -909.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-08": {
-        "value_eok": -944.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-09": {
-        "value_eok": -962.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-10": {
-        "value_eok": 418.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      },
-      "2026-12-11": {
-        "value_eok": -2319.0,
-        "first_checked_at": "2026-12-12T22:15:58+09:00",
+      "2026-11-26": {
+        "value_eok": -1115.0,
+        "first_checked_at": "2026-12-12T22:39:45+09:00",
         "exchange_index": "K301",
         "scale_to_eok": 1.0
       }
@@ -349,8 +329,9 @@
   },
   "ls_date_backfill_health": {
     "KOSPI": {
-      "status": "2회 검증 대기",
+      "status": "과거값 확인 완료",
       "missing_dates": [
+        "2026-11-26",
         "2026-11-30",
         "2026-12-01",
         "2026-12-02",
@@ -362,7 +343,7 @@
         "2026-12-10",
         "2026-12-11"
       ],
-      "last_attempt_at": "2026-12-12T22:15:58+09:00",
+      "last_attempt_at": "2026-12-12T22:39:45+09:00",
       "validator_revision": 2,
       "response_market": {
         "mname": "종       합",
@@ -377,24 +358,7 @@
         "2026-11-27"
       ],
       "exchange_index": "K001",
-      "recovered_dates": [],
-      "rows": 29,
-      "remaining_dates": [
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11"
-      ]
-    },
-    "KOSDAQ": {
-      "status": "2회 검증 대기",
-      "missing_dates": [
+      "recovered_dates": [
         "2026-11-30",
         "2026-12-01",
         "2026-12-02",
@@ -406,7 +370,27 @@
         "2026-12-10",
         "2026-12-11"
       ],
-      "last_attempt_at": "2026-12-12T22:15:58+09:00",
+      "rows": 29,
+      "remaining_dates": [
+        "2026-11-26"
+      ]
+    },
+    "KOSDAQ": {
+      "status": "과거값 확인 완료",
+      "missing_dates": [
+        "2026-11-26",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11"
+      ],
+      "last_attempt_at": "2026-12-12T22:39:45+09:00",
       "validator_revision": 2,
       "response_market": {
         "mname": "코스닥 종합",
@@ -421,9 +405,7 @@
         "2026-11-27"
       ],
       "exchange_index": "K301",
-      "recovered_dates": [],
-      "rows": 29,
-      "remaining_dates": [
+      "recovered_dates": [
         "2026-11-30",
         "2026-12-01",
         "2026-12-02",
@@ -434,7 +416,25 @@
         "2026-12-09",
         "2026-12-10",
         "2026-12-11"
+      ],
+      "rows": 29,
+      "remaining_dates": [
+        "2026-11-26"
       ]
     }
+  },
+  "flow_recovery_queue": {},
+  "execution_health": {
+    "previous_check_kst": "2026-12-12T22:15:22+09:00",
+    "checked_at_kst": "2026-12-12T22:39:45+09:00",
+    "gap_minutes": 24.4,
+    "status": "실행간격 확인"
+  },
+  "delivery_health": {
+    "normal": "normal_skip_no_signal",
+    "recovery": "confirmed",
+    "recovery_remaining": 0,
+    "journal_confirmed": 10,
+    "journal_held": 0
   }
 }
