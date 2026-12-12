@@ -3,8 +3,8 @@
   "last_collection": {
     "all_sources_verified": true,
     "cyber_rolling60_sources": {
-      "kev": "cached_current_window",
-      "nvd": "cached_current_window"
+      "kev": "retrieved",
+      "nvd": "retrieved"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
@@ -70,13 +70,13 @@
       "qsec_migration_solana:asset_consensus_targets_20261203": "outside_recovery_window",
       "qsec_migration_verizon:quantum_readiness_20261207": "previous_delivery_record"
     },
-    "quantum_research_direct_items": 1,
+    "quantum_research_direct_items": 0,
     "quantum_research_direct_status": {
       "anthropic_news": "index_retrieved",
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 620,
+    "raw_items": 621,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": false,
@@ -121,7 +121,7 @@
     },
     "rolling60": {
       "kev": {
-        "attempted_at": "2026-12-11T00:17:03.197219+00:00",
+        "attempted_at": "2026-12-12T00:22:47.849309+00:00",
         "history": {
           "2026-12-06": {
             "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
@@ -182,24 +182,36 @@
             "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
             "window_end": "2026-12-10",
             "window_start": "2026-10-12"
+          },
+          "2026-12-11": {
+            "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
+            "catalog_released_at": "2026-12-11T20:18:40.565400+00:00",
+            "catalog_total": 1826,
+            "catalog_version": "2026.12.11",
+            "count": 87,
+            "days": 60,
+            "observed_at": "2026-12-12T00:22:47.849309+00:00",
+            "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+            "window_end": "2026-12-11",
+            "window_start": "2026-10-13"
           }
         },
         "latest": {
           "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
-          "catalog_released_at": "2026-12-10T20:48:33.541100+00:00",
-          "catalog_total": 1825,
-          "catalog_version": "2026.12.10",
-          "count": 86,
+          "catalog_released_at": "2026-12-11T20:18:40.565400+00:00",
+          "catalog_total": 1826,
+          "catalog_version": "2026.12.11",
+          "count": 87,
           "days": 60,
-          "observed_at": "2026-12-11T00:17:03.197219+00:00",
+          "observed_at": "2026-12-12T00:22:47.849309+00:00",
           "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-          "window_end": "2026-12-10",
-          "window_start": "2026-10-12"
+          "window_end": "2026-12-11",
+          "window_start": "2026-10-13"
         },
-        "status": "cached_current_window"
+        "status": "retrieved"
       },
       "nvd": {
-        "attempted_at": "2026-12-11T00:17:03.197219+00:00",
+        "attempted_at": "2026-12-12T00:22:47.849309+00:00",
         "history": {
           "2026-12-06": {
             "annualized_rate": 216445,
@@ -250,19 +262,29 @@
             "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-12T00%3A00%3A00.000Z&pubEndDate=2026-12-10T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
             "window_end": "2026-12-10",
             "window_start": "2026-10-12"
+          },
+          "2026-12-11": {
+            "annualized_rate": 239738,
+            "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
+            "count": 39409,
+            "days": 60,
+            "observed_at": "2026-12-12T00:22:47.849309+00:00",
+            "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-13T00%3A00%3A00.000Z&pubEndDate=2026-12-11T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+            "window_end": "2026-12-11",
+            "window_start": "2026-10-13"
           }
         },
         "latest": {
-          "annualized_rate": 241137,
+          "annualized_rate": 239738,
           "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
-          "count": 39639,
+          "count": 39409,
           "days": 60,
-          "observed_at": "2026-12-11T00:17:03.197219+00:00",
-          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-12T00%3A00%3A00.000Z&pubEndDate=2026-12-10T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
-          "window_end": "2026-12-10",
-          "window_start": "2026-10-12"
+          "observed_at": "2026-12-12T00:22:47.849309+00:00",
+          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-13T00%3A00%3A00.000Z&pubEndDate=2026-12-11T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+          "window_end": "2026-12-11",
+          "window_start": "2026-10-13"
         },
-        "status": "cached_current_window"
+        "status": "retrieved"
       }
     },
     "status": "cached_closed_months"
@@ -347,11 +369,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-11T23:59:07.405660+00:00",
+    "updated_at": "2026-12-12T00:22:47.849309+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-12T08:59:07+09:00",
+    "as_of_kst": "2026-12-12T09:22:47+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2320,11 +2342,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-12T08:59:07+09:00",
+  "updated_at_kst": "2026-12-12T09:22:47+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-12T00:01:02.567617+00:00",
+    "last_success_at": "2026-12-12T00:24:17.250088+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
