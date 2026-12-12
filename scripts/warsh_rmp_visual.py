@@ -15,7 +15,8 @@ FAQ = 'https://www.newyorkfed.org/markets/reserve-management-reinvestment-purcha
 KIND = 'rmp_monthly'
 FIRST = '2026-12-14'  # approved catch-up start; no historical replay
 N = r'\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(billion|million)'
-D = r'(\d{1,2}/\d{1,2}/\d{4})'
+D = r'(\d{1,2}\s*/\s*\d{1,2}\s*/\s*(?:20\d{2}|\d{2}))(?!\d)'
+SOURCE_FORMAT_VERSION = 2
 
 
 def plain(s):
@@ -33,6 +34,11 @@ def month(d):
     return d.year * 12 + d.month
 
 
+def period_date(s):
+    m, d, y = re.sub(r'\s+', '', s).split('/')
+    return date(int(y) + (2000 if len(y) == 2 else 0), int(m), int(d))
+
+
 def parse(raw):
     rows = {}
     tables = re.findall(r'<table\b[^>]*>.*?</table>', raw, re.I|re.S)
@@ -40,27 +46,32 @@ def parse(raw):
     if len(targets) != 1:
         raise ValueError('NY Fed monthly plan table not uniquely verified')
     for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', targets[0], re.I|re.S):
-        cells = [plain(x) for x in re.findall(r'<t[dh]\b[^>]*>(.*?)</t[dh]>', tr, re.I|re.S)]
+        cells = [plain(re.sub(r'<sup\b[^>]*>.*?</sup>', '', x, flags=re.I|re.S)) for x in re.findall(r'<t[dh]\b[^>]*>(.*?)</t[dh]>', tr, re.I|re.S)]
         if len(cells) < 2:
             continue
-        m = re.fullmatch(D+r'\s*[-–—]\s*'+D, cells[0])
-        if not m:
-            if re.search(r'\d{1,2}/\d{1,2}/20\d{2}', cells[0]):
-                raise ValueError('NY Fed period format changed')
+        cell = cells[0]
+        first = re.match(D, cell)
+        if first and period_date(first[1]) < date(2025,12,12):
             continue
-        a,b = (datetime.strptime(x,'%m/%d/%Y').date() for x in m.groups())
+        m = re.fullmatch(D+r'\s*(?:[-‐‑‒–—−]|to|through)\s*'+D+r'\s*[*†‡]*', cell, re.I)
+        if not m:
+            if re.search(D, cell) or re.search(r'\d{1,2}\s*/\s*\d{1,2}', cell) or 'reserve management purchases' in cells[1].lower():
+                raise ValueError('NY Fed period format changed: '+cell[:120])
+            continue
+        a,b = (period_date(x) for x in m.groups())
         if a < date(2025,12,12):
             continue
         if not 22 <= (b-a).days <= 40 or month(b) != month(a)+1:
-            raise ValueError('NY Fed monthly period invalid')
+            raise ValueError('NY Fed monthly period invalid: '+cell[:120])
         desc = cells[1]
         rein = re.search(N+r'\s+in\s+reinvestment purchases',desc,re.I)
+        rein_zero = re.search(r'\bno reinvestment purchases\b',desc,re.I)
         rmp = re.search(N+r'\s+in\s+reserve management purchases',desc,re.I)
         zero = re.search(r'\bno reserve management purchases\b',desc,re.I)
-        if not rein or (bool(rmp) == bool(zero)):
-            raise ValueError('NY Fed RMP/reinvestment split incomplete')
+        if bool(rein) == bool(rein_zero) or bool(rmp) == bool(zero):
+            raise ValueError('NY Fed RMP/reinvestment split incomplete: '+a.isoformat())
         key = a.isoformat()
-        row = {'start':key,'end':b.isoformat(),'rmp':mn(rmp) if rmp else 0,'reinvest':mn(rein)}
+        row = {'start':key,'end':b.isoformat(),'rmp':mn(rmp) if rmp else 0,'reinvest':mn(rein) if rein else 0}
         if key in rows and rows[key] != row:
             raise ValueError('conflicting NY Fed monthly rows')
         rows[key] = row
@@ -69,9 +80,8 @@ def parse(raw):
         raise ValueError('NY Fed comparable periods missing')
     for a,b in zip(out,out[1:]):
         if not 1 <= (date.fromisoformat(b['start'])-date.fromisoformat(a['end'])).days <= 4:
-            raise ValueError('NY Fed plan history gap or overlap')
+            raise ValueError('NY Fed plan history gap or overlap: '+a['end']+' -> '+b['start'])
     return out
-
 
 def fetch():
     q=urllib.request.Request(URL,headers={'User-Agent':'Mozilla/5.0 (compatible; KHS RMP watch/1.0)','Cache-Control':'no-cache','Accept':'text/html'})
@@ -168,7 +178,7 @@ def render(rows,old,stage,fx=None,fx_note='환율 미확인',preview=False,asset
         else:d.ellipse((267,yy+17,277,yy+27),fill=grey)
         text(1135,yy,amount(v),30,col,True,'ra');bars+=1
     y+=h+16
-    panel(y,319);text(56,y+13,'전체 재정증권 매입 | 신규 vs 재투자',34,ink,True)
+    panel(y,365);text(56,y+13,'전체 재정증권 매입 | 신규 vs 재투자',34,ink,True)
     max_total=max(oldtotal,total,1)
     for j,(r,label) in enumerate(((old,'비교 기준'),(cur,'이번 계획'))):
         yy=y+65+j*85; val=r['rmp']+r['reinvest'];text(56,yy,label,27,muted);text(1135,yy,amount(val)+'억달러',34,ink,True,'ra')
@@ -177,12 +187,15 @@ def render(rows,old,stage,fx=None,fx_note='환율 미확인',preview=False,asset
             w=int(n/max_total*1080)
             if w:d.rectangle((x,yy+38,x+w,yy+63),fill=col)
             x+=w
-    text(56,y+240,'RMP '+amount(b)+'억',27,teal,True);text(485,y+240,'재투자 '+amount(cur['reinvest'])+'억',27,muted,True)
+    text(56,y+240,'RMP '+amount(a)+' → '+amount(b)+'억',27,teal,True)
+    text(485,y+240,'재투자 '+amount(old['reinvest'])+' → '+amount(cur['reinvest'])+'억',27,muted,True)
     change=total-oldtotal; change_pct=f' ({change/oldtotal*100:+.1f}%)' if oldtotal else ''
     text(56,y+279,f'합계 {"+" if change>0 else "-" if change<0 else ""}{amount(abs(change))}억달러'+change_pct,30,teal if change>=0 else red,True)
-    y+=335
+    if fx:text(56,y+322,f'전체 약 {oldtotal*fx/1_000_000:,.2f} → {total*fx/1_000_000:,.2f}조원',27,muted)
+    y+=381
     fxtext=(f'RMP {amount(b)}억달러(약 {b*fx/1_000_000:,.2f}조원), 재투자 {amount(cur["reinvest"])}억달러(약 {cur["reinvest"]*fx/1_000_000:,.2f}조원), 전체 약 {total*fx/1_000_000:,.2f}조원. ' if fx else '원화 환산 미확인. ')
     y=note(y,'쉽게 보면',fxtext+'RMP는 준비금 보충, 재투자는 상환액 대체입니다. 단기 자금시장 압력 완화에 도움이 될 수 있지만 금리 인하·양적완화와 같지 않습니다.')
+    y=note(y,'경제·증시 영향','준비금 부족 위험이 낮아지면 단기 조달비용과 시장 변동성에 완충 효과가 있을 수 있습니다. 다만 은행 준비금·재무부 계정 변화 및 금리·실적에 따라 실제 효과가 달라지며 주가 상승을 보장하지 않습니다.')
     y=note(y,'다음 확인','실제 매입·결제, 연준 H.4.1 준비금, 재무부 일반계정(TGA), 환매조건부채권 금리와 SOFR(담보부 익일물 조달금리), 주식 변동성. 동시 움직임만으로 인과관계를 단정하지 않습니다.')
     y=note(y,'자료 기준',('검증용 미리보기: 과거 공식표·최신 복수 보도, 신규 공식표 미확인. 실제 발송 금지. ' if preview else '뉴욕 연은 공식 월간 계획표. 계획액은 실제 순유동성과 다를 수 있음. ')+fx_note)
     if y>H or bars!=len(hist):raise ValueError('RMP chart quality failed')
@@ -197,6 +210,9 @@ def run(base):
     import warsh_visual_reports as visual
     self_test()
     rows=fetch(); today=datetime.now(ZoneInfo('America/New_York')).date()
+    print(json.dumps({'rmp_official_table':'parsed','format_version':SOURCE_FORMAT_VERSION,
+                      'history_points':len(rows),'latest_period':rows[-1],
+                      'prior_period':rows[-2]},ensure_ascii=False),flush=True)
     topics=visual.TOPICS; renderer=visual.render
     try:
         visual.TOPICS=topics|{KIND}
@@ -224,6 +240,15 @@ def self_test():
         return '<table><tr><th>Period</th><th>Planned Operation Amount</th></tr>'+''.join('<tr><td>'+a+'</td><td>The Desk plans to conduct approximately $'+i+' billion in reinvestment purchases and '+r+' over the noted monthly period.</td></tr>' for a,i,r in rows)+'</table>'
     fixture=table([('11/16/2026 - 12/11/2026','14.0','no reserve management purchases'),('12/14/2026 - 1/14/2027','12.4','an additional approximately $10 billion in reserve management purchases')])
     rows=parse(fixture);assert rows[-1]['rmp']==10000 and rows[-1]['reinvest']==12400 and rows[0]['rmp']==0
+    assert parse(fixture.replace('12/14/2026 - 1/14/2027','12/14/26 – 1/14/27<sup>1</sup>'))==rows
+    assert parse(fixture.replace('12/14/2026 - 1/14/2027','12 / 14 / 2026 through 1/14/27*'))==rows
+    assert parse(fixture.replace('11/16/2026 - 12/11/2026','11/16/2026 − 12/11/26'))==rows
+    assert parse(fixture.replace('</table>','<tr><td>11/17/2025 - 12/11/25 (older)</td><td>No operations</td></tr></table>'))==rows
+    explicit_zero=fixture.replace('$12.4 billion in reinvestment purchases','no reinvestment purchases')
+    assert parse(explicit_zero)[-1]['reinvest']==0
+    try:parse(fixture.replace('12/14/2026 - 1/14/2027','12/14/2026 ?? 1/14/2027'))
+    except ValueError:pass
+    else:raise AssertionError('unverified current period accepted')
     day=date(2026,12,12);j={'sent':{},'pending':{}}
     event,old,stage=decision(rows,j,day);assert verdict(old,rows[-1])=='RMP 재개'
     j['sent'][event]={'photo_verified':True,'recipient_verified':True,'message_id':1,'confirmed_at':'2026-12-12'}
@@ -234,4 +259,4 @@ def self_test():
         try:fn()
         except (ValueError,RuntimeError):pass
         else:raise AssertionError('RMP fail-closed regression')
-    print('rmp_regression=passed: split,zero,rollover,restart,dedup,revision,pending,stale,missing',flush=True)
+    print('rmp_regression=passed: split,zero,mixed-year,footnote,separator,old-archive,rollover,restart,dedup,revision,pending,stale,missing',flush=True)
