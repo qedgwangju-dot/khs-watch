@@ -2065,10 +2065,16 @@
       "source": "Wccftech",
       "published_kst": "2026-12-10T22:10:20+09:00",
       "first_seen_kst": "2026-12-12T21:30:34+09:00"
+    },
+    "d3ca86f907f537dfa16641a3": {
+      "title": "NVIDIA DGX Spark: Specs, AI Capabilities, Business Applications, Limitations and Price in India - India Technology News",
+      "source": "India Technology News",
+      "published_kst": "2026-12-12T23:29:48+09:00",
+      "first_seen_kst": "2026-12-13T02:22:48+09:00"
     }
   },
-  "updated_at_kst": "2026-12-12T21:30:44+09:00",
-  "last_scan_count": 33,
+  "updated_at_kst": "2026-12-13T02:22:59+09:00",
+  "last_scan_count": 31,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2129,40 +2135,37 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-12T21:31:05+09:00",
+  "last_successful_delivery_kst": "2026-12-13T02:23:19+09:00",
   "telegram_message_ids": [
-    686,
-    687,
-    688,
-    689,
-    690
+    691,
+    692,
+    693,
+    694
   ],
-  "telegram_message_id": 690,
+  "telegram_message_id": 694,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      686,
-      687,
-      688,
-      689,
-      690
+      691,
+      692,
+      693,
+      694
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-12T21:31:05+09:00",
-    "alert_signature": "5a6ef9e4122cbeea7cb570114fd776f879fcd1de9bdf6f572a5aaed621e24080",
+    "confirmed_at_kst": "2026-12-13T02:23:19+09:00",
+    "alert_signature": "e4f678def71a5beb21a719333c6568000b25eca2daa9bfcc8bb80a48ad686b22",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      686,
-      687,
-      688,
-      689,
-      690
+      691,
+      692,
+      693,
+      694
     ],
-    "photo_count": 5
+    "photo_count": 4
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2474,7 +2477,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-12",
+      "checked_date": "2026-12-13",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3231,5 +3234,41 @@
     "event_id": "jpm-global-memory-20261212-v1",
     "report_date": "2026-12-12",
     "source_grade": "attributed_press_body_not_bank_original"
+  },
+  "nand_dec12_capacity_spot_evidence": {
+    "spot_id": "tf-512gb-tlc-20261207-v1",
+    "spot_dates": [
+      "2026-11-30",
+      "2026-12-07"
+    ],
+    "spot_usd": [
+      12.659,
+      10.069
+    ],
+    "spot_weekly_pct": [
+      -8.18,
+      -20.46
+    ],
+    "spot_sources": [
+      "https://www.trendforce.com/news/2026/12/02/insights-memory-spot-price-update-512gb-tlc-wafer-spot-prices-fall-8-18-on-weak-nand-demand-outlook-for-the-coming-quarter/",
+      "https://www.trendforce.com/news/2026/12/09/insights-memory-spot-price-update-512gb-tlc-nand-wafer-spot-prices-tumble-20-46-amid-inventory-sell-offs/"
+    ],
+    "capacity_id": "omdia-q4-2027-nand-quarterly-202612-v1",
+    "quarterly_wafer_input": {
+      "YMTC": {
+        "2026Q1": 345000,
+        "2027Q4": 666000
+      },
+      "SK_hynix_Solidigm": {
+        "2024Q1": 525000,
+        "2026Q1": 450000,
+        "2027Q4": 450000
+      }
+    },
+    "capacity_sources": [
+      "https://m.koreaherald.com/article/10962759",
+      "https://search.newspim.com/news/view/20261207000502"
+    ],
+    "capacity_grade": "two_reports_same_Omdia_estimate_not_original"
   }
 }
