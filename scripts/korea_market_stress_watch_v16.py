@@ -683,11 +683,22 @@ def _validate_historical_ls(market, response, expected_dates, anchors):
     summary = response.get("t1665OutBlock") or {}
     market_name = str(summary.get("mname") or "").replace(" ", "").upper()
     expected_code = {"KOSPI": "K001", "KOSDAQ": "K301"}[market]
-    names = {"KOSPI": ("KOSPI", "코스피", "거래소", "유가증권"),
-             "KOSDAQ": ("KOSDAQ", "코스닥")}[market]
-    if str(summary.get("ex_upcode") or "").strip().upper() != expected_code:
+    names = {"KOSPI": ("KOSPI", "코스피", "거래소", "유가증권", "종합"),
+             "KOSDAQ": ("KOSDAQ", "코스닥", "코스닥종합")}[market]
+    response_code = str(summary.get("ex_upcode") or "").strip().upper()
+    market_code = str(summary.get("mcode") or "").strip().upper()
+    expected_market_code = {"KOSPI": "001KGG01", "KOSDAQ": "301QGG01"}[market]
+    # Observed t1665 replies to exchgubun=K on 2026-12-12 use 001/301
+    # rather than K001/K301. Accept only the exact paired market identity;
+    # an unprefixed code alone cannot establish KRX-only scope.
+    if response_code == expected_code:
+        if market_code and market_code != expected_market_code:
+            raise ValueError("시장코드 불일치")
+    elif response_code == expected_code[1:] and market_code == expected_market_code:
+        pass
+    else:
         raise ValueError("KRX 거래소별 업종코드 미검증")
-    if not any(name in market_name for name in names) or (market == "KOSPI" and ("KOSDAQ" in market_name or "코스닥" in market_name)):
+    if market_name not in names:
         raise ValueError("시장명 불일치")
     rows = {}
     for row in response.get("t1665OutBlock1") or []:
@@ -697,7 +708,7 @@ def _validate_historical_ls(market, response, expected_dates, anchors):
         if d not in expected_dates:
             continue
         value = core.ls.fnum(row.get("sa_17"))
-        if value is None:
+        if value is None or not math.isfinite(value):
             continue
         if d in rows and rows[d] != value:
             raise ValueError("동일 거래일 금액 충돌")
@@ -745,7 +756,18 @@ def _recover_historical_ls(pending, old, now):
                 raise ValueError("금액 검증용 확정 거래일 부족")
             last_health = previous_health.get(market) or {}
             last_attempt = _parse_ts(last_health.get("last_attempt_at"))
-            if (last_health.get("retry_after_failure") is True and last_attempt
+            # Retry the specifically repaired response-format failure once
+            # after rollout; retain the existing cooldown for every other
+            # failure and for subsequent attempts under this validator.
+            legacy_format_failure = (
+                last_health.get("validator_revision") != 2
+                and last_health.get("reason") == "KRX 거래소별 업종코드 미검증"
+                and (last_health.get("response_market") or {}).get("ex_upcode") == upcode
+                and (last_health.get("response_market") or {}).get("mcode")
+                    == {"KOSPI": "001KGG01", "KOSDAQ": "301QGG01"}[market]
+            )
+            if (not legacy_format_failure
+                    and last_health.get("retry_after_failure") is True and last_attempt
                     and 0 <= (now - last_attempt).total_seconds() < 3 * 3600):
                 info.update(last_health)
                 info["status"] = "이전 원천 검증 실패 · 3시간 재조회 간격 대기"
@@ -758,6 +780,7 @@ def _recover_historical_ls(pending, old, now):
                    "from_date": min(wanted + list(anchors)).replace("-", ""),
                    "to_date": completed[-1].replace("-", ""), "exchgubun": "K"}}
             info["last_attempt_at"] = now.isoformat(timespec="seconds")
+            info["validator_revision"] = 2
             result = core.ls.ls_rest(core._get_token(), "stock/chart", "t1665", req)
             summary = result.get("t1665OutBlock") or {}
             # Only public market identifiers; never retain tokens or account fields.
@@ -839,6 +862,13 @@ def _annotate_operating_evidence():
     if watch.STATUS_PATH.exists():
         raw = watch.STATUS_PATH.read_text(encoding="utf-8").splitlines()
         raw = [l for l in raw if not l.startswith(("- KOSPI 외국인:", "- KOSDAQ 외국인:"))]
+        fx = snap.get("usdkrw") or {}
+        if fx.get("comparison_valid") is False:
+            raw = [
+                (f"- 원/달러: {float(fx['value']):,.1f}원, 일간 변동 확인 불가, 기준일 {fx['date']}"
+                 if l.startswith("- 원/달러:") else l)
+                for l in raw
+            ]
         raw += ["- " + l for l in lines]
         raw += [f"- {m} 과거 일별 원천: {health[m].get('status')} / 공백 {len(health[m].get('missing_dates', []))}개" for m in health]
         watch.STATUS_PATH.write_text("\n".join(raw) + "\n", encoding="utf-8")

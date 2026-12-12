@@ -187,6 +187,119 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             market16._validate_historical_ls("KOSPI", r, dates, old)
 
+    def test_live_ls_market_identity_variants_keep_anchor_gate(self):
+        import copy
+        dates = {"2026-11-03", "2026-11-06", "2026-11-27"}
+        for market, name, code, mcode in (
+            ("KOSPI", "종       합", "001", "001KGG01"),
+            ("KOSDAQ", "코스닥 종합", "301", "301QGG01"),
+        ):
+            with self.subTest(market=market):
+                response = {
+                    "t1665OutBlock": {"mname": name, "ex_upcode": code, "mcode": mcode},
+                    "t1665OutBlock1": [
+                        {"date": "20261103", "sa_17": -1510000, "sv_17": 7},
+                        {"date": "20261106", "sa_17": -2689200, "sv_17": 7},
+                        {"date": "20261127", "sa_17": 1162500, "sv_17": 7},
+                    ],
+                }
+                anchors = {"2026-11-03": -15100, "2026-11-06": -26892}
+                data, proof = market16._validate_historical_ls(market, response, dates, anchors)
+                self.assertEqual(data["2026-11-27"], 11625)
+                self.assertEqual(proof["scale_to_eok"], 0.01)
+                for bad in ({"mcode": ""}, {"mcode": "UNKNOWN"}, {"ex_upcode": "U"+code},
+                            {"ex_upcode": "N"+code}, {"mname": "통합 종합"}):
+                    invalid = copy.deepcopy(response)
+                    invalid["t1665OutBlock"].update(bad)
+                    with self.assertRaises(ValueError):
+                        market16._validate_historical_ls(market, invalid, dates, anchors)
+                with self.assertRaises(ValueError):
+                    market16._validate_historical_ls(market, response, dates, {"2026-11-03": -15100})
+                with self.assertRaises(ValueError):
+                    market16._validate_historical_ls(market, response, dates, {"2026-11-03": -15000, "2026-11-06": -26892})
+
+    def test_weekend_fx_reference_uses_quote_observation_date(self):
+        live = {"date": "2026-12-11", "value": 1327.5, "prev_date": "2026-12-10", "prev_value": 1332.5}
+        ref = {"date": "2026-12-10", "value": 1321.2, "source": "test", "title": "test", "basis": "서울 15:30"}
+        with patch.object(fx, "_original_fetch_usdkrw", return_value=dict(live)), \
+             patch.object(fx, "fetch_seoul_prev_close", return_value=ref) as fetch, \
+             patch.object(fx, "_sync_fx_crossing_state"):
+            result = fx.fetch_usdkrw_seoul_basis()
+        self.assertEqual(fetch.call_args.args[0].date().isoformat(), "2026-12-11")
+        self.assertEqual(result["prev_date"], "2026-12-10")
+        self.assertEqual(result["change_krw"], 6.3)
+        self.assertTrue(result["comparison_valid"])
+
+    def test_same_date_fx_reference_is_rejected(self):
+        live = {"date": "2026-12-11", "value": 1327.5, "prev_date": "2026-12-10", "prev_value": 1332.5}
+        ref = {"date": "2026-12-11", "value": 1327.7, "source": "test", "title": "test", "basis": "서울 15:30"}
+        with patch.object(fx, "_original_fetch_usdkrw", return_value=dict(live)), \
+             patch.object(fx, "fetch_seoul_prev_close", return_value=ref), \
+             patch.object(fx, "_sync_fx_crossing_state"):
+            result = fx.fetch_usdkrw_seoul_basis()
+        self.assertFalse(result["comparison_valid"])
+        self.assertEqual(result["change_krw"], 0.0)
+        self.assertEqual(result["prev_value"], result["value"])
+
+    def test_prior_close_date_beats_older_convenient_headline(self):
+        article_list = (
+            '<a href="fxview?id=20261210153900001">외국환시세(12월10일·15:30 기준가)</a>'
+            '<a href="fxview?id=20261209153400002">[외환] 원/달러 환율 2.4원 오른 1,344.6원(15:30 기준가)</a>'
+        )
+
+        class Response:
+            def __init__(self, text):
+                self.text = text
+            def raise_for_status(self):
+                return None
+
+        def mock_get(url, **kwargs):
+            if "fxlist?page=1" in url:
+                return Response(article_list)
+            if "fxview?id=20261210153900001" in url:
+                return Response("외국환시세(15:30 기준가) 미국 달러* | 1,321.20")
+            raise AssertionError("An older explicit headline must not win")
+
+        with patch.object(fx.requests, "get", side_effect=mock_get):
+            result = fx.fetch_seoul_prev_close(dt.datetime(2026, 12, 11, 12, tzinfo=fx.watch.KST))
+        self.assertEqual(result["date"], "2026-12-10")
+        self.assertEqual(result["value"], 1321.2)
+
+    def test_recovery_requires_two_observations_and_keeps_original_history(self):
+        now = dt.datetime.fromisoformat("2026-12-12T22:15:00+09:00")
+        dates = {"2026-11-03", "2026-11-06", "2026-12-09", "2026-12-10", "2026-12-11"}
+        prior = [{"date": "2026-11-03", "daily_eok": -15100},
+                 {"date": "2026-11-06", "daily_eok": -26892}]
+        pending = {"final_flow_history": {m: list(prior) for m in ("KOSPI", "KOSDAQ")}}
+
+        def response(token, route, tr, request):
+            inp = request["t1665InBlock"]
+            self.assertEqual(inp["exchgubun"], "K")
+            code = inp["upcode"]
+            return {
+                "t1665OutBlock": {"mname": "종 합" if code == "001" else "코스닥 종합",
+                                 "mcode": "001KGG01" if code == "001" else "301QGG01",
+                                 "ex_upcode": code},
+                "t1665OutBlock1": [{"date": d.replace("-", ""), "sa_17": v*100}
+                                   for d, v in zip(sorted(dates), (-15100, -26892, -10000, -11000, -12000))],
+            }
+
+        with patch.object(market16, "_recent_trade_dates", return_value=dates), \
+             patch.object(market16.core, "_get_token", return_value="fixture"), \
+             patch.object(market16.core.ls, "ls_rest", side_effect=response), \
+             patch.object(market16.time, "sleep"):
+            market16._recover_historical_ls(pending, {}, now)
+            self.assertEqual(pending["final_flow_history"]["KOSPI"], prior)
+            old = json.loads(json.dumps(pending))
+            market16._recover_historical_ls(pending, old, now + dt.timedelta(minutes=5))
+            self.assertEqual(pending["final_flow_history"]["KOSPI"], prior)
+            old = json.loads(json.dumps(pending))
+            market16._recover_historical_ls(pending, old, now + dt.timedelta(minutes=11))
+            for m in ("KOSPI", "KOSDAQ"):
+                history = {r["date"]: r["daily_eok"] for r in pending["final_flow_history"][m]}
+                self.assertEqual(history["2026-11-03"], -15100)
+                self.assertEqual(market16._three_day_from_confirmed_dates(m, "2026-12-11", history), -33000)
+
     def test_history_source_failure_cooldown_does_not_repeat_or_erase_history(self):
         now = dt.datetime.fromisoformat("2026-11-24T09:05:00+09:00")
         history = [{"date": "2026-11-19", "daily_eok": -4086},

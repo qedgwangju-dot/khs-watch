@@ -66,6 +66,7 @@ def fetch_seoul_prev_close(now: dt.datetime | None = None) -> dict[str, Any]:
     now = now or dt.datetime.now(watch.KST)
     today = now.date()
     candidates: list[tuple[dt.date, int, str, str]] = []
+    newest_candidate_day: dt.date | None = None
 
     for page in range(1, 13):
         r = requests.get(KSURE_FX_LIST.format(page=page), headers=watch.HEADERS, timeout=25)
@@ -96,13 +97,14 @@ def fetch_seoul_prev_close(now: dt.datetime | None = None) -> dict[str, Any]:
         if not page_candidates:
             continue
         candidates.extend(page_candidates)
+        newest_candidate_day = max(row[0] for row in candidates)
 
-        # Try this page first; if a valid 15:30 quote cannot be extracted
-        # (e.g. an unavailable FX table), continue to other pages.
-        # Never silently use an unrelated currency's quote.
+        # Date takes precedence over a convenient explicit headline.
+        # If the latest dated close cannot be parsed, keep looking for that
+        # same date on subsequent pages; never substitute an older close.
         ordered = sorted(
-            page_candidates,
-            key=lambda x: (_extract_krw_rate(x[3]) is not None, x[0], x[1]),
+            (row for row in page_candidates if row[0] == newest_candidate_day),
+            key=lambda x: (_extract_krw_rate(x[3]) is not None, x[1]),
             reverse=True,
         )
         for day, hhmm, item_id, title in ordered:
@@ -148,7 +150,16 @@ def fetch_usdkrw_seoul_basis() -> dict[str, Any]:
     live["naver_prev_value"] = naver_prev_value
 
     try:
-        ref = fetch_seoul_prev_close()
+        # The quote's observation date, not the runner's calendar date, is
+        # the comparison anchor. A Friday quote fetched on Saturday must
+        # use Thursday's 15:30 close, not Friday's own close.
+        observed_day = dt.date.fromisoformat(str(live["date"]))
+        now = dt.datetime.now(watch.KST)
+        if observed_day > now.date():
+            raise ValueError("환율 관측일이 현재일보다 미래")
+        ref = fetch_seoul_prev_close(dt.datetime.combine(observed_day, dt.time(12), tzinfo=watch.KST))
+        if dt.date.fromisoformat(str(ref["date"])) >= observed_day:
+            raise ValueError("환율 관측일과 전일 종가 날짜 역전 또는 중복")
     except Exception as exc:
         # Fail closed. A Naver published day-row is not the same market datum as
         # the Seoul FX spot 15:30 close, so never substitute it for threshold logic.
