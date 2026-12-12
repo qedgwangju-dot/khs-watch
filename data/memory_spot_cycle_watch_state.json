@@ -2059,11 +2059,17 @@
       "source": "XenoSpectrum",
       "published_kst": "2026-12-12T10:05:09+09:00",
       "first_seen_kst": "2026-12-12T20:42:27+09:00"
+    },
+    "ae656dc7206b54346c700d2f": {
+      "title": "RAMageddon Isn’t Over Yet: Memory Makers Are Reportedly Fulfilling Only 60% Of Orders, With A Major Price Crash Unlikely In 2027 - Wccftech",
+      "source": "Wccftech",
+      "published_kst": "2026-12-10T22:10:20+09:00",
+      "first_seen_kst": "2026-12-12T21:30:34+09:00"
     }
   },
-  "updated_at_kst": "2026-12-12T20:42:34+09:00",
-  "last_scan_count": 32,
-  "last_new_count": 3,
+  "updated_at_kst": "2026-12-12T21:30:44+09:00",
+  "last_scan_count": 33,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2123,34 +2129,40 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-12T20:42:51+09:00",
+  "last_successful_delivery_kst": "2026-12-12T21:31:05+09:00",
   "telegram_message_ids": [
-    683,
-    684,
-    685
+    686,
+    687,
+    688,
+    689,
+    690
   ],
-  "telegram_message_id": 685,
+  "telegram_message_id": 690,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      683,
-      684,
-      685
+      686,
+      687,
+      688,
+      689,
+      690
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-12T20:42:51+09:00",
-    "alert_signature": "073318be150e17218eae039f520a80261ad7260251929cfeb020aebee752570b",
+    "confirmed_at_kst": "2026-12-12T21:31:05+09:00",
+    "alert_signature": "5a6ef9e4122cbeea7cb570114fd776f879fcd1de9bdf6f572a5aaed621e24080",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      683,
-      684,
-      685
+      686,
+      687,
+      688,
+      689,
+      690
     ],
-    "photo_count": 3
+    "photo_count": 5
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3190,5 +3202,34 @@
       }
     },
     "forecasts": {}
+  },
+  "jpm_memory_cycle_20261212": {
+    "asp": {
+      "DRAM": [
+        38,
+        -10
+      ],
+      "HBM": [
+        96,
+        15
+      ],
+      "NAND": [
+        24,
+        -23
+      ]
+    },
+    "lta_bit_share_lower": {
+      "DRAM": 50,
+      "NAND": 40
+    },
+    "nand_2028_lta_asp": [
+      -14,
+      -31
+    ],
+    "cash_and_margin_verified": true,
+    "verified_source": "https://wallstreetcn.com/articles/3787953",
+    "event_id": "jpm-global-memory-20261212-v1",
+    "report_date": "2026-12-12",
+    "source_grade": "attributed_press_body_not_bank_original"
   }
 }
