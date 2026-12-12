@@ -15,6 +15,16 @@ from bs4 import BeautifulSoup
 PJM_DASHBOARD = "https://emergencyprocedures.pjm.com/ep/pages/dashboard.jsf"
 PJM_POSTING = "https://emergencyprocedures.pjm.com/ep/pages/viewposting.jsf?id={msg_id}"
 DOE_202C_LIST = "https://www.energy.gov/ceser/2026-doe-202c-orders"
+
+
+def doe_list_urls(now: dt.datetime) -> list[str]:
+    # Use the US operating calendar, including the previous year at rollover.
+    # This keeps the same official source family and existing freshness gate.
+    day = now.astimezone(ZoneInfo("America/New_York")).date()
+    years = [day.year]
+    if day.month == 1 and day.day <= 3:
+        years.append(day.year - 1)
+    return [f"https://www.energy.gov/ceser/{year}-doe-202c-orders" for year in years]
 HEADERS = {"User-Agent": "khs-watch/1.0 (+https://github.com/qedgwangju-dot/khs-watch)"}
 KST = ZoneInfo("Asia/Seoul")
 EPT = ZoneInfo("America/New_York")
@@ -174,10 +184,21 @@ def collect_pjm(now: dt.datetime) -> tuple[list[dict], list[str]]:
             for m in re.finditer(r"viewposting\.jsf\?id=(\d+)", dashboard, re.I)
             if m.group(1) not in ids
         ]
+        if not ids and "no records found" not in dash_text.lower():
+            errors.append("PJM dashboard: no posting IDs or explicit empty-result marker")
         for msg_id in ids[:40]:
             url = PJM_POSTING.format(msg_id=msg_id)
             try:
-                event = parse_pjm_posting_html(fetch(url, 20).text, url)
+                detail = fetch(url, 20).text
+                detail_text = text_from_html(detail)
+                # Distinguish invalid/redirected pages from valid non-emergency notices.
+                identity = re.search(r"Msg ID:\s*(\d+)", detail_text, re.I)
+                if (not identity or identity.group(1) != msg_id
+                        or not re.search(r"Message Type:\s*.*?\s*Priority:", detail_text, re.I)
+                        or not re.search(r"Effective Start Time:\s*\d{2}\.\d{2}\.\d{4}\s+\d{1,2}:\d{2}", detail_text, re.I)):
+                    errors.append(f"PJM {msg_id}: invalid posting structure or identity")
+                    continue
+                event = parse_pjm_posting_html(detail, url)
                 if event:
                     out.append(event)
             except Exception as exc:
@@ -210,10 +231,13 @@ def doe_party(text: str) -> str:
         return "CenterPoint Energy·MISO"
     if "duke energy carolinas" in low or "duke energy progress" in low:
         return "Duke Energy"
+    # Centralia is the order recipient; SPP Western RC is a dispatch/reliability role.
+    if "transalta centralia generation" in low and "centralia" in low:
+        return "TransAlta"
+    if "orlando utilities commission" in low:
+        return "OUC"
     if "southwest power pool" in low:
         return "SPP"
-    if "transalta centralia generation" in low:
-        return "TransAlta"
     if "midcontinent independent system operator" in low:
         return "MISO"
     return "대상 기관 확인 필요"
@@ -287,6 +311,19 @@ def parse_doe_detail_html(raw: str, url: str) -> dict | None:
     issue_date = parse_english_date(issue_match.group(1)) if issue_match else None
     start_date, end_date = parse_doe_effective_period(text)
 
+    # The order date, effective window and addressee must belong to this order.
+    # A partial response is a source error, not a confirmed no-change result.
+    if not (issue_date and start_date and end_date):
+        return None
+    if order_no == "202-26-54":
+        low = text.lower()
+        if not ("transalta centralia generation" in low and "centralia" in low
+                and re.search(r"\bunit\s+2\b", low)
+                and "gridforce energy management" in low
+                and "southwest power pool western rc" in low
+                and "available to operate" in low):
+            return None
+
     # DOE order 202-26-52 is specific to Eddystone Units 3/4.
     # A mismatched redirected/abbreviated page must not be advertised as a
     # system-wide backup-generator authorization.
@@ -310,17 +347,31 @@ def parse_doe_detail_html(raw: str, url: str) -> dict | None:
 def collect_doe(now: dt.datetime) -> tuple[list[dict], list[str]]:
     errors: list[str] = []
     out: list[dict] = []
-    try:
-        raw = fetch(DOE_202C_LIST).text
-        for url in extract_doe_detail_links(raw):
+    checked_links: set[str] = set()
+    for list_url in doe_list_urls(now):
+        try:
+            raw = fetch(list_url).text
+            links = extract_doe_detail_links(raw)
+            if not links:
+                errors.append(f"DOE list {list_url}: no official order links parsed")
+                continue
+        except Exception as exc:
+            errors.append(f"DOE list {list_url}: {type(exc).__name__}")
+            continue
+        for url in links:
+            if url in checked_links:
+                continue
+            checked_links.add(url)
             try:
                 event = parse_doe_detail_html(fetch(url, 20).text, url)
-                if event:
+                if event is None:
+                    errors.append(f"DOE detail {url}: order identity/date/scope parse failure")
+                elif event.get("party") == "대상 기관 확인 필요":
+                    errors.append(f"DOE detail {url}: order recipient unrecognized")
+                else:
                     out.append(event)
             except Exception as exc:
-                errors.append(f"DOE detail: {type(exc).__name__}")
-    except Exception as exc:
-        errors.append(f"DOE list: {type(exc).__name__}")
+                errors.append(f"DOE detail {url}: {type(exc).__name__}")
     # newest first, missing dates last
     out.sort(key=lambda x: x.get("issue_date") or dt.date.min, reverse=True)
     return out[:30], errors
@@ -530,6 +581,24 @@ def doe_content(event: dict) -> tuple[str, str]:
             "PJM에 관한 연방전력법 202(c) 명령입니다. 개별 지정자원·운전조건을 원문에서 확인해야 합니다.",
             "명령 자체로 대형부하 백업발전기 전역 동원이나 순환정전을 뜻하지 않습니다.",
         )
+    if party == "TransAlta" and "centralia" in low and re.search(r"\bunit\s+2\b", low) and "available to operate" in low:
+        # Capacity is independently documented in the signed 202-26-54 order
+        # (p.1), not actual MW dispatched; do not infer future capacities.
+        capacity = " (명판용량 729.9MW, 명령서 기준)" if event.get("order_no") == "202-26-54" else ""
+        dispatch = ""
+        if "gridforce energy management" in low and "southwest power pool western rc" in low:
+            dispatch = " Gridforce(수급균형 책임기관) 또는 SPP 서부 전력계통 신뢰도 조정기관의 지시에 따라 필요할 때 운전합니다."
+        content = f"TransAlta가 미국 워싱턴주 센트럴리아(Centralia) 석탄발전소 2호기{capacity}의 가동 가능 상태를 유지하도록 한 명령입니다." + dispatch
+        distinction = "실제 발전 개시·상시 최대출력 운전·신규 발전설비 증설을 뜻하지 않으며 실제 동원 MW·MWh는 별도 확인해야 합니다."
+        if event.get("order_no") == "202-26-54":
+            distinction = "기존 명령 202-26-44(2026년 12월 11일 종료)에 이어 90일 연장된 가동 가능 상태 유지 명령입니다. 용량자원으로 산입하지 않으며 " + distinction
+        return content, distinction
+    if party == "OUC" and "stanton" in low and re.search(r"\bunit\s+1\b", low) and "available to operate" in low:
+        return ("올랜도 공공전력기관(OUC)이 플로리다주 Stanton 발전소 1호기의 가동 가능 상태를 유지하도록 한 명령입니다.",
+                "실제 발전 개시·상시 최대출력 지시를 뜻하지 않습니다.")
+    if party == "MISO" and "campbell" in low and "consumers energy" in low and "available to operate" in low:
+        return ("MISO(미 중부 전력계통 운영기관)와 Consumers Energy가 미시간주 J.H. Campbell 발전소의 가동 가능 상태를 유지하도록 한 명령입니다.",
+                "실제 급전량과 비용 최소화 운전 조건은 후속 공식 자료로 구분해 확인해야 합니다.")
     if party == "NIPSCO·MISO":
         content = "NIPSCO·MISO가 R.M. Schahfer 발전소 17·18호기를 운전 가능한 상태로 유지하고 비용 최소화를 위해 경제급전을 적용하도록 한 명령입니다."
         distinction = "PJM의 대형부하 백업발전 명령이 아니며, 폐지·정지 예정 발전자원의 공급능력을 계속 보존하는 조치입니다."
@@ -602,7 +671,10 @@ def render_event(event: dict, now: dt.datetime) -> str:
 
     party = event.get("party", "대상 기관 확인 필요")
     content, distinction = doe_content(event)
-    heading = f"🚨 미국 전력망 비상운영·{party} 중요 변화"
+    region = party
+    if (party == "TransAlta" and "southwest power pool western rc" in str(event.get("body") or "").lower()):
+        region = "TransAlta·SPP 서부"
+    heading = f"🚨 미국 전력망 비상운영·{region} 중요 변화"
     return "\n".join(
         [
             heading,
@@ -746,6 +818,61 @@ def self_test() -> None:
     assert "R.M. Schahfer 발전소 17·18호기" in rendered46
     assert "경제급전" in rendered46
     assert "대형부하 백업발전 명령이 아니며" in rendered46
+
+    # Dec 11 Centralia order: the named recipient is not its RC.
+    doe54 = """
+    On December 11, 2026, the U.S. Department of Energy (DOE) issued emergency
+    DOE Order No. 202-26-54, pursuant to section 202(c) of the Federal Power Act,
+    to TransAlta Centralia Generation, LLC (TransAlta). The order directs
+    TransAlta to ensure Unit 2 of the Centralia Generating Facility in Centralia,
+    Washington remains available to operate at the direction of either
+    Gridforce Energy Management, LLC or Southwest Power Pool Western RC.
+    This order is in effect beginning on December 12, 2026, through March 11, 2027.
+    """
+    url54 = "https://www.energy.gov/ceser/federal-power-act-section-202c-transalta-order-no-202-26-54"
+    d54 = parse_doe_detail_html(doe54, url54)
+    assert d54 and d54["party"] == "TransAlta" and d54["id"] == "doe:202-26-54"
+    assert d54["issue_date"] == dt.date(2026, 12, 11)
+    assert d54["effective_start_date"] == dt.date(2026, 12, 12)
+    assert d54["effective_end_date"] == dt.date(2027, 3, 11)
+    t54 = render_event(d54, dt.datetime(2026, 12, 12, 18, 36, tzinfo=KST))
+    for item in ("TransAlta·SPP 서부", "DOE, TransAlta에", "729.9MW", "명판용량", "2호기", "Gridforce", "90일 연장", "202-26-44", "용량자원으로 산입하지 않으며", "실제 발전 개시"):
+        assert item in t54, item
+    assert "DOE, SPP에" not in t54
+    assert parse_doe_detail_html(doe54.replace("Unit 2", "Unit 1"), url54) is None
+    assert parse_doe_detail_html(doe54.replace("March 11, 2027", ""), url54) is None
+    assert parse_doe_detail_html(doe54, url54.replace("26-54", "26-44")) is None
+    doe53 = """
+    On November 30, 2026, the U.S. Department of Energy (DOE) issued emergency
+    DOE Order No. 202-26-53 to the Orlando Utilities Commission (OUC).
+    The order directs OUC to ensure that Unit 1 at the Stanton Energy Center
+    in Orlando, Florida remains available to operate. This order is in effect
+    beginning on December 1, 2026, through February 28, 2027.
+    """
+    d53 = parse_doe_detail_html(doe53, url54.replace("26-54", "26-53"))
+    assert d53 and d53["party"] == "OUC"
+    assert "Stanton 발전소 1호기" in doe_content(d53)[0]
+    assert not event_is_alertable(d53, dt.datetime(2026, 12, 13, 4, 9, tzinfo=KST))
+    assert doe_list_urls(dt.datetime(2027, 1, 2, 12, tzinfo=KST)) == [
+        "https://www.energy.gov/ceser/2027-doe-202c-orders",
+        "https://www.energy.gov/ceser/2026-doe-202c-orders",
+    ]
+
+    # HTTP success with unrecognized HTML must never be a clean no-new-event.
+    from unittest.mock import patch
+    from types import SimpleNamespace
+    test_now = dt.datetime(2026, 12, 12, 18, 36, tzinfo=KST)
+    with patch(__name__ + ".fetch", return_value=SimpleNamespace(text="<html>unexpected page</html>")):
+        assert collect_doe(test_now)[1]
+        assert collect_pjm(test_now)[1]
+    with patch(__name__ + ".fetch", return_value=SimpleNamespace(text="<html>No records found.</html>")):
+        assert collect_pjm(test_now) == ([], [])
+    with patch(__name__ + ".fetch", side_effect=[
+        SimpleNamespace(text='<a href="' + url54 + '">DOE order</a>'),
+        SimpleNamespace(text="<html>wrong detail</html>"),
+    ]):
+        empty, failures = collect_doe(test_now)
+        assert not empty and failures and "parse failure" in failures[0]
 
     # October 13 incident: one legally issued order, two distinct Special
     # Notices, and a forward-looking EEA1 warning.  Do not conflate stages.
