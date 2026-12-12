@@ -4,10 +4,18 @@
   "initialized": true,
   "last_policy_rates": {
     "boj_policy_rate": 1.25,
-    "fed_midpoint": 3.875
+    "fed_midpoint": 4.125
   },
   "new_boj_hike_detected": false,
   "reaction_snapshot": null,
-  "recent_policy_events": [],
-  "updated_at_kst": "2026-12-11T19:04:20+09:00"
+  "recent_policy_events": [
+    {
+      "bank": "Fed",
+      "delta_pp": 0.25,
+      "detected_at_kst": "2026-12-12T12:11:54+09:00",
+      "from_rate": 3.875,
+      "to_rate": 4.125
+    }
+  ],
+  "updated_at_kst": "2026-12-12T12:11:54+09:00"
 }
