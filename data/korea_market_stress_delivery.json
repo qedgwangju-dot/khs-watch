@@ -119,7 +119,16 @@
       "chunks": 1,
       "event": "foreign3d_pos:2026-11-30:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "192e5a2fe48d3a02a2d12e4bd7175635d3a81d940ee10cd05673b103a6c3b18a",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T18:51:19+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T18:51:17.211451+00:00",
       "run_id": "49012337450",
       "status": "in_flight"
