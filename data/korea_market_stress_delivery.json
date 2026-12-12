@@ -17,7 +17,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign1d_neg:2026-12-08:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -36,7 +36,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign1d_neg:2026-12-11:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -55,7 +55,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign1d_pos:2026-11-30:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -74,7 +74,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign1d_pos:2026-12-02:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -93,7 +93,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign3d_neg:2026-12-11:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -112,7 +112,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign3d_pos:2026-12-01:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -131,7 +131,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "foreign3d_pos:2026-12-02:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -150,7 +150,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "kosdaq_foreign1d_neg:2026-12-11:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -169,7 +169,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     },
     "kosdaq_foreign3d_pos:2026-12-03:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
@@ -188,7 +188,7 @@
       ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
-      "status": "in_flight"
+      "status": "confirmed"
     }
   },
   "schema": 1
