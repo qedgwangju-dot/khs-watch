@@ -625,9 +625,11 @@ def render_image(result, fx, fx_date):
     """Render validated ETF proxy values plus true daily cumulative trend lines."""
     from PIL import Image, ImageDraw, ImageFont
     regular = next((p for p in (
+        pathlib.Path("/usr/share/fonts/truetype/nanum/NanumGothic.ttf"),
         pathlib.Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
         pathlib.Path(r"C:\Windows\Fonts\malgun.ttf")) if p.is_file()), None)
     bold = next((p for p in (
+        pathlib.Path("/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf"),
         pathlib.Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
         pathlib.Path(r"C:\Windows\Fonts\malgunbd.ttf"),
         pathlib.Path(r"C:\Windows\Fonts\malgun.ttf")) if p.is_file()), None)
