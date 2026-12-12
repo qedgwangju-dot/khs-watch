@@ -1,62 +1,19 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [
-      "Google News 실패: OpenAI AI safety standard recursive self-improvement in / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"AI Safety Institute\" standard evaluation incident repo / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: NAAIMES AI measurement evaluation standard safety insti / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: NIST frontier AI safety standard evaluation cybersecuri / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"Michelle Bowman\" (cybersecurity OR fraud OR scams) (ba / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"President's Working Group on Scams and Fraud\" (third m / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"Bowman\" (\"third-party risk\" OR \"cyber exam\" OR \"fraud  / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"Federal Reserve\" \"GENIUS Act\" (final rule OR proposed  / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"OCC\" \"GENIUS Act\" (final rule OR effective OR amendmen / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"OCC\" \"Cybersecurity Supervision Work Program\" (updated / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"community banks\" \"third-party risk management\" (\"Feder / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"banks\" OR \"JPMorgan\" OR \"Citi\" OR \"Wells Fargo\") (\"AI / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"bank\" OR \"financial institution\") (\"agentic AI\" OR \"A / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"bank\" OR \"financial institution\") (\"AI agents\" OR \"ag / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"OCC\" OR \"FSB\" OR \"Federal Reserve\") (\"agentic AI\" OR  / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"bank\" OR \"banking\") (\"AI agent\" OR \"agentic AI\") (\"se / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: EU AI frontier model safety standard incident reporting / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"사이버보안 특화 AI\" 네이버클라우드 과기정통부 NIPA / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"특화 인공지능 파운데이션 모델\" 사이버 보안 B200 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"AI 보안모델\" 조달 실증 수주 계약 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"PHP\" \"사이버위기 경보\" (과학기술정보통신부 OR 과기정통부 OR KISA) (상향 OR 하향 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"과기정통부\" \"금융권\" (24시간 비상대응 OR CISO 보안점검 OR C-TAS 차단) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"금융위원회\" \"580개사\" (전수점검 OR 점검 완료 OR 결과 발표) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"금융권\" \"외부접점\" (\"11월 30일\" OR \"12월 31일\") / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"금융권\" \"FIRST\" (시범운영 OR 정식운영 OR 고도화) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"금융권\" \"보안 내부통제 가이드라인\" (확정 OR 발표 OR 시행) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"금융권\" \"망분리 규제\" (전면해제 TF OR 개정안 확정 OR 시행 OR 제로트러스트) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"금융권\" \"연 2회\" \"취약점\" (의무화 OR 규정 개정 OR 시행) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"전자금융거래법\" OR \"전금법\") (\"해킹\" OR \"과징금\" OR \"정보보호\") (소위 OR 정 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"2214714\" OR \"2218583\") (전자금융거래법 OR 과징금) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"전자금융거래법\" OR \"전금법\") (\"매출액\" OR \"3%\" OR \"과징금\") (시행령 OR 산 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: (\"전자금융감독규정\" OR \"금융행정지도\") (금융위 OR 금융위원회) (취약점 OR 자산 OR 정 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: site:fsc.go.kr (\"전자금융거래법\" OR \"전자금융감독규정\") (과징금 OR 정보보호 O / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"PHP\" (범부처 종합대책 OR 의무 점검 OR 정부 지원 예산 OR 보안 의무화) (확정 OR  / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: 네이버클라우드 S2W 샌즈랩 LG CNS 사이버보안 AI 계약 실증 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"파이오링크\" (MDR OR \"관리형 탐지\" OR 보안관제) (고객 OR 계약 OR 유료 OR 확대 / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"파이오링크\" \"PHP2Shell\" (점검 OR 계약 OR 유료) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"이스트시큐리티\" \"PHP2Shell\" (무료 OR 점검 OR 계약 OR 유료) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"SGA솔루션즈\" \"PHP2Shell\" (가상패치 OR 유료 OR 계약) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News 실패: \"엑스게이트\" (PHP2Shell OR \"PHP 취약점\") (수주 OR 방화벽 OR 계약) / HTTPError: HTTP Error 503: Service Unavailable",
-      "Google News RSS 조회 시간 한도 초과: 133개 미조회; 공식 발표 없음으로 판정 금지, 다음 정기 실행에서 재조회",
-      "SIF 정책 검색 조회 실패: HTTPError: HTTP Error 503: Service Unavailable"
-    ],
-    "google_news_queries_failed": 173,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 173,
-    "google_news_queries_succeeded": 0,
+    "google_news_queries_succeeded": 173,
     "google_news_rate_limit_429": 0,
-    "material_items": 30,
+    "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
     "nvd_closed_months_observed": [
@@ -119,10 +76,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 30,
+    "raw_items": 594,
     "sif_new_stages": 0,
-    "sif_source_status": "source_access_limited",
-    "source_access_limited": true,
+    "sif_source_status": "feed_retrieved",
+    "source_access_limited": false,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -412,12 +369,12 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-12T09:09:44.152808+00:00",
+    "updated_at": "2026-12-12T09:32:43.585137+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-12T18:09:44+09:00",
-    "coverage_limited": true,
+    "as_of_kst": "2026-12-12T18:32:43+09:00",
+    "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -482,11 +439,11 @@
     "as_of_kst": "2026-12-12",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -495,14 +452,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "조회 제한·발표 여부 미확인",
+    "pilot_program_result": "예정·확인 전",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -510,7 +467,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -518,7 +475,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -526,7 +483,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -534,12 +491,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "예정·확인 전",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     }
   },
@@ -2385,11 +2342,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-12T18:09:44+09:00",
+  "updated_at_kst": "2026-12-12T18:32:43+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-12T09:15:40.355665+00:00",
+    "last_success_at": "2026-12-12T09:34:09.432073+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
