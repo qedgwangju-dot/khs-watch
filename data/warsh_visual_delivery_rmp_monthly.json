@@ -1,11 +1,16 @@
 {
-  "pending": {
+  "pending": {},
+  "sent": {
     "2026-12-14:2027-01-14:10000:12400": {
       "at": "2026-12-12T07:34:21.328304+00:00",
+      "confirmed_at": "2026-12-12T07:34:25.327572+00:00",
+      "message_id": 181,
       "owner": "ba53822ac53c4c89b9f715353b5d86ba",
-      "status": "inflight"
+      "photo_verified": true,
+      "recipient_id_hash": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
+      "recipient_verified": true,
+      "status": "confirmed"
     }
   },
-  "sent": {},
   "version": 1
 }
