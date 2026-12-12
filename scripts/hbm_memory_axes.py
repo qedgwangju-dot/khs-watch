@@ -3935,5 +3935,31 @@ def main():
     print(f'hbm_memory_axes=true observations={len(observed)} alerts_prepared={len(chosen)}')
 
 
+def _counterpoint_share_preview():
+    """Only this route's artifact audit; never acknowledge a preview as sent."""
+    import os
+    if os.environ.get('GITHUB_WORKFLOW') != 'Rubin HBM Telegram Watch':
+        return
+    status_path = OUT / 'hbm_memory_axes_status.json'
+    baseline = OUT / 'hbm_before_samsung.json'
+    if not status_path.is_file() or not baseline.is_file():
+        print('counterpoint_share_preview=held_missing_durable_baseline_or_status')
+        return
+    try:
+        from samsung_hbm_share_photo import preview
+        durable = json.loads(baseline.read_text(encoding='utf-8'))
+        result = preview(durable, OUT)
+    except Exception as exc:
+        result = {'status': 'preview_held', 'error_type': type(exc).__name__}
+    try:
+        status = json.loads(status_path.read_text(encoding='utf-8'))
+        status['counterpoint_share_preview'] = result
+        dump(status_path, status)
+    except Exception as exc:
+        print('counterpoint_share_preview_audit_held=' + type(exc).__name__)
+    print('counterpoint_share_preview=' + str(result.get('status')))
+
+
 if __name__ == '__main__':
     main()
+    _counterpoint_share_preview()
