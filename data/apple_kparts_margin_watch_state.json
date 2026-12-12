@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-11T18:13:11+09:00",
+  "updated_at_kst": "2026-12-12T11:44:27+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -260,24 +260,24 @@
     "fa0973e197479179af862309",
     "fb28ad418474b37f4b7e8124",
     "fcd3079ba4981cd589bcc695",
-    "fe3f7c8fc0c54648b261f8b4"
+    "fe3f7c8fc0c54648b261f8b4",
+    "ffd60c6649e136ac3774d218"
   ],
-  "last_fx_bucket": "unknown",
+  "last_fx_bucket": "orange",
   "last_fx": {
-    "latest_rate": 1322.24,
-    "latest_date": "2026-12-10",
+    "latest_rate": 1325.5,
+    "latest_date": "2026-12-11",
     "latest_source": "ECB/Frankfurter",
-    "q2_avg": null,
-    "q3_avg": null,
-    "qoq_pct": null,
-    "bucket": "unknown",
-    "average_source": "Fed H.10/FRED",
-    "average_error": "TimeoutError"
+    "q2_avg": 1500.48,
+    "q3_avg": 1417.24,
+    "qoq_pct": -5.55,
+    "bucket": "orange",
+    "average_source": "Fed H.10/FRED"
   },
-  "last_scan_items": 4,
+  "last_scan_items": 6,
   "last_signal_count": 0,
   "last_alert": {
-    "at_kst": "2026-12-01T06:35:33+09:00",
+    "at_kst": "2026-12-12T11:44:27+09:00",
     "count": 1
   },
   "seen_fact_keys": [
