@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-12T21:08:12+09:00",
+  "updated_at_kst": "2026-12-13T02:31:26+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-10-09T15:05:00+09:00",
   "seen": [
@@ -221,9 +221,10 @@
   },
   "last_scan_items": 0,
   "feed_errors": [
+    "google_ko:HTTPError",
     "google_ko:HTTPError"
   ],
-  "successful_sources": 9,
+  "successful_sources": 8,
   "new_signal_count": 0,
   "source_status": "partial_source_errors",
   "consecutive_source_failures": 0,
