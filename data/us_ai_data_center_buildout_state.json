@@ -2,8 +2,8 @@
   "initialized": true,
   "version": 5,
   "dataset_updated": "Dec 11, 2026",
-  "source_hash": "d2ad3ab5445780f84d31ed03e30d22a9aff16966bf5e186d7fb26720c2ea3b76",
-  "snapshot_hash": "aaa703a2da7d93d7806be35a38c39f1dbfb91b94c609094804e90d1935b8b35a",
+  "source_hash": "ca4cd36dd0f11b2ed995a4a8060d5480f2d9a18bb2683a95ba873cd26d242d04",
+  "snapshot_hash": "19953441f886123a584cde72618703afca51625b6dd265df64f59990d325945e",
   "projects": [
     {
       "name": "Microsoft Fairwater Wisconsin",
@@ -266,7 +266,7 @@
       "completion": "2027.4Q",
       "stage": "냉각설비 설치",
       "risk": false,
-      "source_status": "Progress is made on all buildings, Building 1 and 2 specically have begun to install cooling structures. The substation expansion seems to be nearing completion.",
+      "source_status": "Progress is made on all buildings. Buildings 1 and 2 now have fully installed cooling units. Both are also in the process of adding backup generators on their periphery. Collections of BESSUPS have been added around the site and west of the buildings we also see the foundations for a gas power generation facility, both of these developments follow the plans outlined in this [regulatory document](https://drive.google.com/file/d/1sI8t1MzjDTAEnn-yY4zv3SiiTCpruzSQ/view?usp=sharing). Given the amount of construction still surrounding Buildings 1 and 2, their full operability by the end of 2026 seems unlikely, as such we push their timeframe another three months.",
       "mw_quality": "미래 계획 IT전력·현재 추정 0MW",
       "energy_site": "계통전력 + Google 확인 265MW 풍력 협약 · 933MW 현장 천연가스 발전안은 허가 제안 단계이며 Google 전력구매 계약 미체결",
       "energy_future": "Google 기업 장기전원: Kairos 원전 최대 500MW + Fervo 지열 최대 3GW(부지 직접 아님)",
@@ -457,10 +457,10 @@
   ],
   "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-11T21:35:06+00:00",
+  "updated_at_utc": "2026-12-12T09:37:46+00:00",
   "dataset_dates": {
     "metadata": "Dec 11, 2026",
-    "timeline": "Dec 11, 2026"
+    "timeline": "Dec 12, 2026"
   },
   "alert_reference_projects": [
     {
@@ -919,5 +919,5 @@
     "MS Fairwater (WI) 공정 진전 부분 가동·지붕·외피 공사→부분 가동·냉각설비 설치"
   ],
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-12-11T21:35:06+00:00"
+  "last_checked_at_utc": "2026-12-12T09:37:46+00:00"
 }
