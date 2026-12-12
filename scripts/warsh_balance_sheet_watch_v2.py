@@ -59,5 +59,22 @@ def summary_message_v2(cur,impl,task,regime,four,reason):
     return '\n'.join(lines)
 
 base.summary_message=summary_message_v2
-if __name__=='__main__':
+def main():
+    import json
+    # Separate monthly purchase-plan monitoring from any unresolved legacy
+    # H.4.1 delivery. Never clear or bypass its original delivery quarantine.
+    rmp_failed=False
+    try:
+        import warsh_rmp_visual as rmp
+        rmp.run(base)
+    except Exception as exc:
+        reason=str(exc) if str(exc).startswith(("NY Fed ", "RMP ", "unexpected NY Fed", "visual journal")) else type(exc).__name__
+        print(json.dumps({"rmp_monthly":"source_or_delivery_failed","reason":reason,
+                          "error_type":type(exc).__name__,"http_status":getattr(exc,"code",None)},ensure_ascii=False),flush=True)
+        rmp_failed=True
     base.main()
+    if rmp_failed:
+        raise RuntimeError("RMP monthly plan verification or delivery unresolved; existing balance watcher preserved")
+
+if __name__=='__main__':
+    main()
