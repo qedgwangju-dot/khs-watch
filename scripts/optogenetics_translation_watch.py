@@ -383,114 +383,328 @@ def program_label(company: str, low_title: str) -> str:
     return "광유전학"
 
 
+# Publication age is independent of the time this job runs. A bounded
+# 30-day catch-up is retained for missed material releases, with its original
+# date displayed; undated, future and older archive entries cannot be news.
+PRESS_MAX_AGE_DAYS = 30
+PRESS_SOURCE_ERRORS: list[str] = []
+# These three keys were added by run 48949364738 but were not in its eight
+# transmitted report rows. Keep the historical keys, distinguish non-delivery.
+AUDITED_UNSENT_20261212 = {
+    "248eefc134d5efee57f03e1c", "c181e3156c2bcf601528b28d",
+    "d33a97f1e6d1585363fcbc66",
+}
+COMPANY_KO = {
+    "Nanoscope Therapeutics": "나노스코프 테라퓨틱스",
+    "Ray Therapeutics": "레이 테라퓨틱스",
+    "GenSight Biologics": "젠사이트 바이올로직스",
+    "Restore Vision": "리스토어 비전",
+    "Augelux Therapeutics": "아우젤룩스 테라퓨틱스",
+    "Bionic Sight": "바이오닉 사이트",
+    "MapLight Therapeutics": "MapLight",
+}
+
+
+def publication_day(value: str) -> str:
+    value = clean(value)
+    if not value:
+        return ""
+    try:
+        return dt.date.fromisoformat(value[:10]).isoformat()
+    except ValueError:
+        pass
+    try:
+        return parsedate_to_datetime(value).date().isoformat()
+    except (ValueError, TypeError, OverflowError):
+        return ""
+
+
+def url_publication_day(url: str) -> str:
+    m = re.search(r"/(20\d{2})/(\d{2})/(\d{2})(?:/|$)", urllib.parse.urlsplit(url).path)
+    return publication_day("-".join(m.groups())) if m else ""
+
+
+def fresh_publication(day: str, now: dt.date | None = None) -> bool:
+    try:
+        age = ((now or dt.datetime.now(KST).date()) - dt.date.fromisoformat(day)).days
+        return 0 <= age <= PRESS_MAX_AGE_DAYS
+    except (ValueError, TypeError):
+        return False
+
+
+class PublishedMeta(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.dates = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        label = str(a.get("property") or a.get("name") or a.get("itemprop") or "").lower()
+        if tag.lower() == "meta" and label in {"article:published_time", "datepublished", "date_published", "pubdate", "publishdate"}:
+            self.dates.append(publication_day(a.get("content") or ""))
+
+
+def canonical_press_url(url: str) -> str:
+    p = urllib.parse.urlsplit(url)
+    path = re.sub(r"^/(?:en|ja)(?=/20\d{2}/)", "", p.path).rstrip("/")
+    # Keep functional queries (some official announcements use an id), drop tracking.
+    query = urllib.parse.urlencode([(k, v) for k, v in urllib.parse.parse_qsl(p.query)
+                                  if not k.lower().startswith("utm_")])
+    return urllib.parse.urlunsplit(("https", p.netloc.lower().removeprefix("www."), path, query, ""))
+
+
+def same_official_host(url: str, domain: str) -> bool:
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    domain = domain.lower().removeprefix("www.")
+    return host == domain or host.endswith("." + domain)
+
+
+def fetch_press_detail(url: str, domain: str) -> tuple[str, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
+    with urllib.request.urlopen(req, timeout=12) as response:
+        final = response.geturl()
+        if not same_official_host(final, domain):
+            raise ValueError("press detail did not resolve to official domain")
+        page = response.read(2_000_000).decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+    return page, final
+
+
+def press_detail_fields(page: str, final: str, title: str, rss_date: str = "") -> tuple[str, str]:
+    meta = PublishedMeta()
+    meta.feed(page)
+    published = {d for d in meta.dates if d}
+    published.update(d for v in re.findall(r'"datePublished"\s*:\s*"([^"]+)"', page, re.I)
+                     if (d := publication_day(v)))
+    url_day = url_publication_day(final)
+    if url_day:
+        published.add(url_day)
+    if len(published) > 1:
+        raise ValueError("conflicting original publication dates")
+    # RSS dates are used only after the issuer article has been directly opened.
+    day = next(iter(published), publication_day(rss_date))
+    if not day:
+        raise ValueError("original publication date unavailable")
+    body = clean(re.sub(r"<[^>]+>", " ", re.sub(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>", " ", page, flags=re.I | re.S)))
+    # Strip website navigation, boilerplate and pipeline recaps from the evidence.
+    offset = body.casefold().find(clean(title).casefold())
+    if offset < 0:
+        raise ValueError("official detail headline mismatch")
+    body = body[offset + len(clean(title)):]
+    for stop in ("About Nanoscope", "About Ray Therapeutics", "About GenSight", "About Restore Vision", "About Augelux", "Forward-Looking Statements", "Investor Contact"):
+        end = body.casefold().find(stop.casefold())
+        if end >= 0:
+            body = body[:end]
+    if len(body) < 80:
+        raise ValueError("official release body incomplete")
+    return day, body
+
+
+def verified_press_fact(title: str, body: str) -> tuple[str, str] | None:
+    """Actual events only. A generic keyword or scheduled presentation is not evidence."""
+    t, b = title.lower(), body.lower()
+    combined = t + " " + b
+    if re.search(r"\b(?:to present|to participate|to speak|to be featured|plans? to|intends? to|expected to)\b", t):
+        return None
+    if any(x in t for x in ("natural history", "preclinical", "animal model", "appoints", "nobel prize")):
+        return None
+    if "publication" in t and not re.search(r"\b(?:phase|trial|clinical)\b", t):
+        return None
+    if "uniphar" in t and "mogenry" in t:
+        if all(x in combined for x in ("exclusive", "named patient", "commercialization", "saudi arabia", "oman")) and re.search(r"entered into an agreement|under the agreement|appointed", b):
+            return "지역 상용화 계약", "유니파와 걸프협력회의 6개국 독점 지정환자 공급·상용화 계약 체결; 현지 허가 전 공급은 개별 법규·의사 요청 조건이며 판매허가 확정은 아님."
+        raise ValueError("Uniphar agreement body not verified")
+    if "nippon shinyaku" in t and "commercialization" in t:
+        if "exclusive commercialization agreement" in combined and "japan" in combined and re.search(r"entered into|agreement positions", b):
+            return "독점 상용화 계약", "일본신약과 일본 내 MCO-010 독점 상용화 계약 체결; 현지 판매허가 및 실제 판매는 별개."
+        raise ValueError("Japan agreement body not verified")
+    if re.search(r"rolling submission|rolling filing", t) and re.search(r"initiat|began|commenc|start", t) and re.search(r"biologics license application|\bbla\b", combined):
+        return "FDA 허가신청 순차 제출", "생물의약품 허가신청(BLA)의 순차 제출 개시; 전체 제출 완료·심사 접수·판매허가와 구별."
+    if re.search(r"accept(?:ance|ed|s)|\bfiled\b", t) and re.search(r"biologics license application|\bbla\b", t) and "fda" in combined:
+        return "FDA 허가심사 접수", "미국 생물의약품 허가신청 접수·심사 진입; 판매허가 결정과 구별."
+    if "pmda" in t and "priority review" in t and re.search(r"accept", t):
+        return "일본 우선심사", "일본 의약품의료기기종합기구가 허가신청을 접수하고 우선심사 대상으로 전환; 최종 판매허가와 구별."
+    if re.search(r"\b(?:grants?|granted|receives?|received|secures?|secured|awarded)\b", t) and "designation" in t:
+        stage, _ = classify_press(title)
+        kinds = []
+        for token, label in (("rmat", "미국 재생의료첨단치료제 지정"), ("prime", "유럽 우선지원 지정"), ("fast track", "미국 신속개발지원 지정"), ("orphan", "희귀의약품 지정"), ("sakigake", "일본 선구적 의약품 지정")):
+            if token in t:
+                kinds.append(label)
+        if kinds:
+            return stage, " · ".join(kinds) + "; 허가 자체는 아님."
+    if ("pdufa" in t or "action date" in t) and re.search(r"assign|set|announc|extend", t):
+        m = re.search(r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+20\d{2}", body, re.I)
+        # Do not use the article dateline as a PDUFA date.
+        m = re.search(r"(?:pdufa|action date|target date)[^.;]{0,100}?((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+20\d{2})", body, re.I)
+        if m:
+            day = dt.datetime.strptime(m[1], "%B %d, %Y").date().isoformat()
+            return "FDA 허가 결정 예정일", "허가 결정 예정일: " + day + "; 실제 결정 전."
+    if ("clinical hold" in t or "hold lifted" in t) and re.search(r"placed|lifted|imposed|receiv|announc", t):
+        return ("임상 보류 해제", "규제기관의 임상 보류 해제; 실제 재투여 확인 필요.") if "lift" in t else ("임상 보류", "규제기관의 임상 보류 발표; 안전성·후속 일정 확인 필요.")
+    if re.search(r"first patient|first participant|first subject", t) and re.search(r"dosed|treated|enrolled|dosing", t):
+        return ("첫 환자 투여", "첫 환자 실제 투여 발표; 전체 등록 및 유효성 검증과 구별.") if re.search(r"dosed|treated|dosing", t) else ("첫 환자 등록", "첫 환자 등록 발표; 실제 투여와 구별.")
+    if re.search(r"end[- ]of[- ]phase 2|end of phase 2|\beop2\b", t) and re.search(r"completed|held|conducted|concluded|meeting with", t) and re.search(r"completed|held|conducted|met with|agreed|alignment", b):
+        return "FDA 임상2상 종료 미팅", "임상2상 종료 미팅 진행 및 후기 임상·허가 경로 협의; 후기 임상 개시와 구별."
+    if re.search(r"(?:phase\s*[123]|trial|study)", t) and re.search(r"results|data|findings", t):
+        facts = []
+        if re.search(r"(?:met|achieved) (?:its |the )?primary endpoint", b) and not re.search(r"did not meet (?:its |the )?primary endpoint", b):
+            facts.append("1차 평가변수 달성 발표")
+        if re.search(r"did not meet (?:its |the )?primary endpoint", b):
+            facts.append("1차 평가변수 미달 발표")
+        if re.search(r"no (?:treatment-related |drug-related )?serious adverse events", b):
+            facts.append("원문에서 중대한 이상반응 미발생을 보고")
+        m = re.search(r"\b(\d{1,4})\s+(?:patients|participants|subjects)\b", b)
+        if m:
+            facts.append("원문 환자·참여자 수 언급: " + m[1] + "명(해당 분석 분모 원문 확인)")
+        if facts:
+            return "임상 추적·결과", " · ".join(facts) + "; 새로운 투여 시작 또는 허가가 아님."
+        raise ValueError("clinical result requires verified numerical or endpoint summary")
+    if re.search(r"entered into|signed|executed|expand(?:s|ed)? partnership|licenses", t) and re.search(r"agreement|partnership|commercial supply|licens", combined):
+        return "사업협력 체결·확대", "회사 발표상 계약 체결 또는 기존 협력 확대 확인; 계약 대상·세부금액·실제 매출은 원문 확인."
+    if re.search(r"fda|mhlw", t) and re.search(r"\bapproves\b|\bgrants\b.{0,30}\bapproval\b|\breceives\b.{0,35}\bapproval\b", t) and not re.search(r"if approved|seeking approval|approval application", t):
+        return "판매허가 결정", "회사 발표상 판매허가 결정; 허가 적응증과 실제 출시·매출은 구별."
+    if re.search(r"initiates?|begins?|commences?|launches?", t) and re.search(r"phase\s*[123]|clinical trial", t):
+        if re.search(r"initiated|began|commenced|enrollment has begun|first patient", b):
+            return "인간 임상 개시", "회사 발표에서 임상 실행 단계 진입 확인; 첫 투여·모집 완료와 구별."
+    # A keyword match alone is not a report. Keep uncertain material candidates
+    # visible as source/interpretation errors rather than claiming no new event.
+    if any(term in t for term in ACTION_TERMS):
+        raise ValueError("material release classification unverified")
+    return None
+
+
+def verified_press_candidate(company: str, title: str, url: str, domain: str, rss_date: str = "") -> dict | None:
+    # Dated historical paths may be discarded before spending an HTTP request.
+    hinted_day = url_publication_day(url)
+    if hinted_day and not fresh_publication(hinted_day):
+        return None
+    if re.search(r"\b(?:to present|to participate|to speak|to be featured|plans? to|intends? to)\b", title, re.I):
+        return None
+    if re.search(r"\b(?:natural history|preclinical|appoints|nobel prize)\b", title, re.I):
+        return None
+    page, final = fetch_press_detail(url, domain)
+    # Google News adds an issuer suffix; remove only that exact suffix.
+    original_title = re.sub(r"\s+-\s+" + re.escape(company) + r"\s*$", "", title, flags=re.I)
+    day, body = press_detail_fields(page, final, original_title, rss_date)
+    if not fresh_publication(day):
+        return None
+    fact = verified_press_fact(original_title, body)
+    if not fact:
+        return None
+    stage, meaning = fact
+    canonical = canonical_press_url(final)
+    return {
+        "key": key_for(company, canonical, day),
+        "legacy_keys": [
+            key_for(company, url.rstrip("/"), title.lower()),
+            key_for(company, final.rstrip("/"), original_title.lower()),
+            key_for(company, original_title.lower(), "official-index"),
+        ],
+        "company": company, "program": program_label(company, original_title.lower()),
+        "stage": stage, "meaning": meaning, "title": original_title,
+        "url": final, "source": "회사 공식 본문", "published": day,
+    }
+
+
+def verified_candidate_or_error(company: str, title: str, url: str, domain: str, rss_date: str = "") -> dict | None:
+    try:
+        return verified_press_candidate(company, title, url, domain, rss_date)
+    except Exception as exc:
+        PRESS_SOURCE_ERRORS.append(company + " 원문·날짜·사건 검증: " + source_error_detail(exc) + " / " + urllib.parse.urlsplit(url).path[:240])
+        return None
+
+
+def press_is_unseen(item: dict, old_seen: set[str], recovery: set[str]) -> bool:
+    keys = {item["key"], *item.get("legacy_keys", [])}
+    return not bool(keys & (old_seen - recovery))
+
+
+def select_alert_batch(groups: list[list[dict]], now: dt.datetime) -> tuple[list[list[dict]], int]:
+    """Keep one Telegram message, with every selected event represented in state.
+    Overflow remains on its prior checkpoint and is eligible on later polls.
+    """
+    chosen = [[] for _ in groups]
+    total = sum(map(len, groups))
+    for i, rows in enumerate(groups):
+        for row in rows:
+            chosen[i].append(row)
+            if len(render_alert(*chosen, now).encode("utf-16-le")) // 2 > 3400:
+                chosen[i].pop()
+                # Preserve order; do not consume an event that wasn't reported.
+                break
+    if total and not any(chosen):
+        raise RuntimeError("optogenetics alert exceeds bounded single-message size")
+    return chosen, total - sum(map(len, chosen))
+
+
 def meaningful_rss_links(company: str, feed_url: str, program_terms: tuple[str, ...]) -> list[dict]:
-    xml = fetch_text(feed_url)
-    root = ET.fromstring(xml)
-    out: list[dict] = []
-    seen: set[str] = set()
+    root = ET.fromstring(fetch_text(feed_url))
+    if root.tag.lower() not in ("rss", "feed"):
+        raise ValueError("official feed schema invalid")
+    out = {}
+    domain = urllib.parse.urlsplit(feed_url).hostname or ""
     for item in root.findall(".//item"):
         title = clean(item.findtext("title") or "")
         link = clean(item.findtext("link") or "")
         low = title.lower()
-        if not title or not link:
+        if not title or not link or not any(t in low for t in program_terms) or not any(t in low for t in ACTION_TERMS):
             continue
-        if not any(term in low for term in program_terms):
+        day = publication_day(item.findtext("pubDate") or "")
+        if day and not fresh_publication(day):
             continue
-        if not any(term in low for term in ACTION_TERMS):
-            continue
-        k = key_for(company, link.rstrip("/"), title.lower())
-        if k in seen:
-            continue
-        seen.add(k)
-        stage, meaning = classify_press(title)
-        out.append({
-            "key": k,
-            "company": company,
-            "program": program_label(company, low),
-            "stage": stage,
-            "meaning": meaning,
-            "title": title,
-            "url": link,
-            "source": "회사 공식 RSS",
-        })
-    return out
+        event = verified_candidate_or_error(company, title, link, domain, item.findtext("pubDate") or "")
+        if event:
+            out[event["key"]] = event
+    return list(out.values())
 
 
 def meaningful_google_official_links(company: str, query: str, official_domain: str, program_terms: tuple[str, ...]) -> list[dict]:
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({
-        "q": query,
-        "hl": "en-US",
-        "gl": "US",
-        "ceid": "US:en",
+        "q": query, "hl": "en-US", "gl": "US", "ceid": "US:en",
     })
     root = ET.fromstring(fetch_text(url))
-    out: list[dict] = []
-    seen: set[str] = set()
+    out = {}
     for item in root.findall("./channel/item")[:30]:
         title = clean(item.findtext("title") or "")
         link = clean(item.findtext("link") or "")
         src = item.find("source")
-        source_name = clean(src.text if src is not None and src.text else "")
         source_url = clean(src.attrib.get("url", "") if src is not None else "")
+        day = publication_day(item.findtext("pubDate") or "")
         low = title.lower()
-        if official_domain not in source_url.lower() and company.lower() not in source_name.lower():
+        if not same_official_host(source_url, official_domain) or not day or not fresh_publication(day):
             continue
-        if not any(term in low for term in program_terms):
+        if not any(t in low for t in program_terms) or not any(t in low for t in ACTION_TERMS):
             continue
-        if not any(term in low for term in ACTION_TERMS):
-            continue
-        k = key_for(company, title.lower(), "official-index")
-        if k in seen:
-            continue
-        seen.add(k)
-        stage, meaning = classify_press(title)
-        out.append({
-            "key": k,
-            "company": company,
-            "program": "RTx-015/RTx-021",
-            "stage": stage,
-            "meaning": meaning,
-            "title": title,
-            "url": link,
-            "source": "Ray Therapeutics 공식 도메인 색인",
-        })
-    return out
+        event = verified_candidate_or_error(company, title, link, official_domain, item.findtext("pubDate") or "")
+        if event:
+            out[event["key"]] = event
+    return list(out.values())
 
 
 def meaningful_press_links(company: str, base_url: str, program_terms: tuple[str, ...]) -> list[dict]:
     page = fetch_text(base_url)
     parser = LinkParser()
     parser.feed(page)
-    out: list[dict] = []
-    seen: set[str] = set()
-    for text, href in parser.links:
-        title = clean(text)
+    if not parser.links:
+        raise ValueError("official index links unavailable")
+    out = {}
+    seen_urls = set()
+    domain = urllib.parse.urlsplit(base_url).hostname or ""
+    for title, href in parser.links:
+        title = clean(title)
         low = title.lower()
-        if len(title) < 18:
-            continue
-        if not any(term in low for term in program_terms):
-            continue
-        if not any(term in low for term in ACTION_TERMS):
+        if len(title) < 18 or not any(t in low for t in program_terms) or not any(t in low for t in ACTION_TERMS):
             continue
         url = urljoin(base_url, href)
-        if not url.startswith(("http://", "https://")):
+        if not same_official_host(url, domain) or urllib.parse.urlsplit(url).scheme != "https":
             continue
-        k = key_for(company, url.rstrip("/"), title.lower())
-        if k in seen:
+        canonical = canonical_press_url(url)
+        if canonical in seen_urls:
             continue
-        seen.add(k)
-        stage, meaning = classify_press(title)
-        out.append({
-            "key": k,
-            "company": company,
-            "program": program_label(company, low),
-            "stage": stage,
-            "meaning": meaning,
-            "title": title,
-            "url": url,
-            "source": "회사 공식자료",
-        })
-    return out
+        seen_urls.add(canonical)
+        event = verified_candidate_or_error(company, title, url, domain)
+        if event:
+            out[event["key"]] = event
+    return list(out.values())
 
 
 def trial_snapshot(nct: str) -> tuple[dict, dict]:
@@ -515,6 +729,8 @@ def trial_snapshot(nct: str) -> tuple[dict, dict]:
         "conditions": conds,
         "locations": len(contacts.get("locations") or []),
     }
+    if ident.get("nctId") != nct or not snap["overall_status"] or not snap["last_update"] or not snap["brief_title"]:
+        raise ValueError("ClinicalTrials study identity or checkpoint incomplete")
     return data, snap
 
 
@@ -531,6 +747,8 @@ def trial_changes(old: dict, new: dict) -> list[str]:
     for key, label in labels.items():
         if key not in old:
             continue
+        if new.get(key) in (None, "") or old.get(key) in (None, ""):
+            continue
         if old.get(key) != new.get(key):
             changes.append(f"{label}: {old.get(key)} → {new.get(key)}")
     return changes
@@ -540,7 +758,7 @@ def rv001_registry_snapshot() -> dict:
     text = clean(re.sub(r"<[^>]+>", " ", fetch_text(JRCT_RV001)))
     low = text.lower()
     status = ""
-    for candidate in ("Recruiting", "Active, not recruiting", "Completed", "Suspended", "Terminated", "Withdrawn"):
+    for candidate in ("Active, not recruiting", "Not yet recruiting", "Suspended", "Terminated", "Withdrawn", "Completed", "Recruiting"):
         if candidate.lower() in low:
             status = candidate
             break
@@ -552,6 +770,8 @@ def rv001_registry_snapshot() -> dict:
     m = re.search(r"Last modified on\s*([A-Za-z]+\.?\s*[0-9]{1,2},?\s*[0-9]{4})", text, re.I)
     if m:
         modified = clean(m.group(1))
+    if "jrct2033240611" not in low or not status or sample is None:
+        raise ValueError("RV-001 official registry fields incomplete")
     return {
         "trial_id": "jRCT2033240611",
         "company": "Restore Vision",
@@ -566,7 +786,6 @@ def registry_changes(old: dict, new: dict) -> list[str]:
     labels = {
         "status": "모집·진행상태",
         "target_sample_size": "목표 환자수",
-        "last_modified": "등록정보 수정일",
     }
     changes = []
     for key, label in labels.items():
@@ -593,7 +812,8 @@ def discover_nonretinal_trials() -> list[dict]:
         nct = ident.get("nctId") or ""
         study_type = design.get("studyType") or p.get("designModule", {}).get("studyType") or ""
         blob = " ".join([title] + [str(x) for x in conds]).lower()
-        if not nct or "optogen" not in json.dumps(row).lower():
+        interventions = (p.get("armsInterventionsModule") or {}).get("interventions") or []
+        if not nct or study_type != "INTERVENTIONAL" or "optogen" not in json.dumps(interventions).lower():
             continue
         if all(term not in blob for term in ("brain", "neuro", "parkinson", "epilep", "psychi", "spinal", "motor cortex", "cns")):
             continue
@@ -606,6 +826,7 @@ def discover_nonretinal_trials() -> list[dict]:
             "status": status.get("overallStatus") or "",
             "phases": design.get("phases") or [],
             "study_type": study_type,
+            "first_posted": (status.get("studyFirstPostDateStruct") or {}).get("date") or "",
         })
     return out
 
@@ -748,9 +969,8 @@ def maplight_milestone_keys(title: str, body: str) -> list[str]:
     if re.search(r"resum(?:e|ed|ing)|restart(?:ed|ing)?", text, re.I) and re.search(r"preclinical|discovery|ml-009|ml-055|ml-021", text, re.I):
         add("maplight|portfolio|discovery-resumed")
 
-    if not keys and re.search(r"ml-007c-ma|ml-004|ml-009|ml-055|ml-021|zephyr|vista|iris", title, re.I):
-        if any(term in text for term in ACTION_TERMS):
-            add("maplight|program-release|" + key_for(title.lower())[:16])
+    # No generic program-release key: plans, conferences and old results recaps
+    # cannot substitute for an explicit actual milestone.
     return keys
 
 
@@ -869,10 +1089,11 @@ def render_alert(
     for item in items:
         lines += [
             "",
-            f"{idx}. {item['company']} · {item['program']}",
+            f"**{idx}. {COMPANY_KO.get(item['company'], item['company'])} · {item['program']}**",
+            f"- 발표일: {item['published']}" + (" (누락 복구 확인)" if (now.date() - dt.date.fromisoformat(item["published"])).days > 7 else ""),
             f"- 단계: {item['stage']}",
             f"- 변화: {item['meaning']}",
-            "- 확인 수준: 회사 공식자료",
+            "- 확인 수준: 회사 공식 본문 직접 확인",
             f"- 원문: {item['url']}",
         ]
         idx += 1
@@ -990,6 +1211,36 @@ def self_test() -> None:
     assert maplight_milestone_keys(nobel_only, "") == ["maplight|nobel-optogenetics-bridge"]
     assert not any(x in "2026 nobel prize for optogenetics".lower() for x in ("pdufa", "approval", "phase 3"))
 
+    # 2026-12-12 production incident: all eight URLs are old; title and
+    # lookup date alone must not generate a fresh event.
+    day = dt.date(2026, 12, 12)
+    for old_day in ("2025-11-04", "2025-09-02", "2025-08-14", "2025-07-14",
+                    "2024-10-31", "2024-10-10", "2024-09-30", "2024-09-12", "", "2026-12-13"):
+        assert not fresh_publication(old_day, day)
+    assert fresh_publication("2026-11-19", day)
+    assert url_publication_day("https://nanostherapeutics.com/2025/07/14/old/") == "2025-07-14"
+    assert publication_day("Fri, 11 Dec 2026 08:00:00 GMT") == "2026-12-11"
+    assert not same_official_host("https://nanostherapeutics.com.evil.example/old", "nanostherapeutics.com")
+    assert verified_press_fact("Nanoscope to Present Four-Year Retinitis Pigmentosa Data", "event planned") is None
+    assert verified_press_fact("Nanoscope announces publication of the largest longitudinal natural history study", "observational registry") is None
+    assert verified_press_fact("Nanoscope Initiates Rolling Submission of Biologics License Application to FDA for MCO-010", "biologics license application submission initiated")[0] == "FDA 허가신청 순차 제출"
+    assert verified_press_fact("Nanoscope Announces Plans to Submit BLA for MCO-010", "will submit") is None
+    assert verified_press_fact("Nanoscope Reports Five-Year Safety Results from Phase 1/2a Follow-Up Study", "There were no treatment-related serious adverse events in 10 patients.")[0] == "임상 추적·결과"
+    assert press_is_unseen({"key": "new", "legacy_keys": ["old"]}, {"old"}, set()) is False
+    assert press_is_unseen({"key": "new", "legacy_keys": ["old"]}, {"old"}, {"old"}) is True
+    fixture = {
+        "key": "a", "company": "Nanoscope Therapeutics", "program": "MOGENRY/MCO-010",
+        "stage": "허가심사", "meaning": "검증된 새로운 사실 " + "임상 " * 120,
+        "published": "2026-12-12", "url": "https://nanostherapeutics.com/2026/12/12/fixture/",
+    }
+    batch, overflow = select_alert_batch([[dict(fixture, key=str(i)) for i in range(12)], [], [], [], [], [], []],
+                                         dt.datetime(2026, 12, 12, tzinfo=KST))
+    assert 0 < len(batch[0]) < 12 and overflow == 12 - len(batch[0])
+    assert "발표일: 2026-12-12" in render_alert(*batch, dt.datetime(2026, 12, 12, tzinfo=KST))
+    assert not any("program-release" in key for key in maplight_milestone_keys("MapLight reports ML-004 plans", "The company may consider future plans."))
+    print("optogenetics_archive_date_and_delivery_batch_regressions=passed", flush=True)
+
+
 
 def main() -> int:
     self_test()
@@ -999,8 +1250,13 @@ def main() -> int:
     PENDING.unlink(missing_ok=True)
 
     old = load_state()
+    if old.get("optogenetics_delivery_pending"):
+        STATUS.write_text("광유전학 이전 전송 응답 미확인 — 실제 발송 기록 대조 전 자동 재발송·기준선 갱신 금지\n", encoding="utf-8")
+        raise RuntimeError("optogenetics prior delivery unconfirmed; reconcile existing receipt before retry")
+    PRESS_SOURCE_ERRORS.clear()
     initialized = bool(old.get("initialized"))
     old_seen = set(old.get("seen_event_keys") or [])
+    recovery_keys = set(old.get("legacy_unsent_keys", AUDITED_UNSENT_20261212))
     old_trials = old.get("trial_snapshots") or {}
     old_rv001 = old.get("rv001_registry_snapshot") or {}
     old_maplight = old.get("maplight_trial_snapshots") or {}
@@ -1040,7 +1296,12 @@ def main() -> int:
             events.extend(meaningful_press_links(company, url, terms))
             successful += 1
         except Exception as exc:
-            errors.append(f"{company}: {type(exc).__name__}")
+            errors.append(f"{company}: {source_error_detail(exc)}")
+        if company == "Nanoscope Therapeutics":
+            try:
+                events.extend(meaningful_press_links(company, "https://nanostherapeutics.com/news/nanoscope-press-release-archive/", terms))
+            except Exception as exc:
+                errors.append("Nanoscope 공식 보관소: " + source_error_detail(exc))
 
     ray_official_index_ok = False
     try:
@@ -1054,7 +1315,10 @@ def main() -> int:
         ray_official_index_ok = True
         successful += 1
     except Exception as exc:
-        errors.append(f"Ray Therapeutics 공식도메인 색인: {type(exc).__name__}")
+        errors.append(f"Ray Therapeutics 공식도메인 색인: {source_error_detail(exc)}")
+    errors.extend(PRESS_SOURCE_ERRORS)
+    # Same verified official URL/date must not be duplicated across index routes.
+    events = list({item["key"]: item for item in events}.values())
 
     snapshots: dict[str, dict] = {}
     trial_updates: list[dict] = []
@@ -1119,7 +1383,7 @@ def main() -> int:
     expected_sources = 1 + len(COMPANY_SOURCES) + 1 + len(TRIALS) + 1 + 1
     minimum_successful = max(8, (expected_sources * 2 + 2) // 3)
     maplight_health_ok = maplight_rss_ok and maplight_bridge_ok and maplight_trials_ok
-    if successful < minimum_successful or not nobel_ok:
+    if successful < minimum_successful:
         STATUS.write_text(
             "# 광유전학 임상·허가 감시 상태\n\n"
             f"- 공식 소스 정상 조회: {successful}/{expected_sources} · 최소 통과 {minimum_successful}\n"
@@ -1132,10 +1396,8 @@ def main() -> int:
         )
         raise RuntimeError("optogenetics source health failed; baseline intentionally not advanced")
 
-    current_keys = list(dict.fromkeys([x["key"] for x in events] + list(old_seen)))[:1000]
-    cns_ids = sorted({x["nct"] for x in cns_trials} | old_cns)
-    new_items = [x for x in events if x["key"] not in old_seen] if initialized else []
-    new_cns = [x for x in cns_trials if x["nct"] not in old_cns] if initialized else []
+    new_items = sorted([x for x in events if press_is_unseen(x, old_seen, recovery_keys)], key=lambda x: (x["published"], x["key"])) if initialized else []
+    new_cns = [x for x in cns_trials if x["nct"] not in old_cns and fresh_publication(x.get("first_posted", ""))] if initialized else []
 
     maplight_press_updates: list[dict] = []
     current_maplight_milestones = set(old_maplight_milestones)
@@ -1165,10 +1427,41 @@ def main() -> int:
         maplight_updates = []
         new_maplight_trials = []
 
+    now = dt.datetime.now(KST)
+    # Preserve failed individual sources and defer overflow without advancing its seen key or snapshot.
+    snapshots = {**old_trials, **snapshots}
+    rv001_snapshot = rv001_snapshot or old_rv001
+    groups = [new_items, trial_updates, rv001_updates, maplight_press_updates, maplight_updates, new_maplight_trials, new_cns]
+    chosen, deferred = select_alert_batch(groups, now) if initialized else ([[] for _ in groups], 0)
+    report_items, report_trials, report_rv, report_map_press, report_map_trials, report_new_map, report_cns = chosen
+    chosen_trials = {x["nct"] for x in report_trials}
+    for row in trial_updates:
+        if row["nct"] not in chosen_trials:
+            snapshots[row["nct"]] = old_trials[row["nct"]]
+    if rv001_updates and not report_rv:
+        rv001_snapshot = old_rv001
+    chosen_map_trials = {x["nct"] for x in report_map_trials}
+    for row in maplight_updates:
+        if row["nct"] not in chosen_map_trials:
+            maplight_snapshots[row["nct"]] = old_maplight[row["nct"]]
+    chosen_new_map = {x["nct"] for x in report_new_map}
+    for row in new_maplight_trials:
+        if row["nct"] not in chosen_new_map:
+            maplight_snapshots.pop(row["nct"], None)
+    chosen_map_press = {k for x in report_map_press for k in x.get("milestone_keys", [])}
+    if initialized and old_maplight_version >= MAPLIGHT_TRACK_VERSION:
+        current_maplight_milestones = old_maplight_milestones | chosen_map_press
+    represented = report_items if initialized else events
+    current_keys = sorted(old_seen | {x["key"] for x in represented})
+    for row in report_items:
+        recovery_keys.difference_update(row.get("legacy_keys", []))
+    cns_ids = sorted(old_cns | {x["nct"] for x in (report_cns if initialized else cns_trials)})
     pending = {
         "initialized": True,
         "version": 1,
-        "source_version": 9,
+        "source_version": 10,
+        "legacy_unsent_keys": sorted(recovery_keys),
+        "deferred_report_events": deferred,
         "ray_official_index_verified": ray_official_index_ok,
         "maplight_track_version": MAPLIGHT_TRACK_VERSION if maplight_health_ok else old_maplight_version,
         "maplight_last_successful_check_kst": dt.datetime.now(KST).isoformat(timespec="seconds") if maplight_health_ok else old.get("maplight_last_successful_check_kst"),
@@ -1176,7 +1469,7 @@ def main() -> int:
         "maplight_optogenetics_bridge_verified": maplight_bridge_ok,
         "maplight_seen_milestone_keys": sorted(current_maplight_milestones) if maplight_health_ok else list(old.get("maplight_seen_milestone_keys") or []),
         "last_checked_kst": dt.datetime.now(KST).isoformat(timespec="seconds"),
-        "nobel_2026_verified": nobel_ok,
+        "nobel_2026_verified": bool(nobel_ok or old.get("nobel_2026_verified")),
         "seen_event_keys": current_keys,
         "trial_snapshots": snapshots,
         "rv001_registry_snapshot": rv001_snapshot,
@@ -1191,21 +1484,25 @@ def main() -> int:
             pending[k] = old[k]
     save_json(PENDING, pending)
 
-    now = dt.datetime.now(KST)
-    if initialized and (new_items or trial_updates or rv001_updates or maplight_press_updates or maplight_updates or new_maplight_trials or new_cns):
-        ALERT.write_text(
-            render_alert(
-                new_items[:8],
-                trial_updates[:8],
-                rv001_updates[:4],
-                maplight_press_updates[:8],
-                maplight_updates[:8],
-                new_maplight_trials[:4],
-                new_cns[:4],
-                now,
-            ),
-            encoding="utf-8",
-        )
+    if initialized and any(chosen):
+        report = render_alert(*chosen, now)
+        # Use existing Korean quality validation, not a bypass of the shared sender.
+        from bio_korean_guard_strict_v2 import ensure_korean_text
+        report = ensure_korean_text(report)
+        if len(report.encode("utf-16-le")) // 2 > 3400:
+            raise RuntimeError("translated report exceeds bounded one-message size")
+        ALERT.write_text(report, encoding="utf-8")
+        # This local reservation does NOT advance seen keys. The existing always()
+        # state commit preserves it on sender error; a successful receipt replaces
+        # it with PENDING. A runner crash before git persistence is still a limit.
+        reserved = dict(old)
+        reserved["optogenetics_delivery_pending"] = {
+            "status": "delivery_unconfirmed",
+            "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+            "reserved_at_kst": now.isoformat(timespec="seconds"),
+            "report_digest": key_for(report),
+        }
+        save_json(STATE, reserved)
 
     STATUS.write_text(
         "# 광유전학 임상·허가 감시 상태\n\n"
@@ -1219,8 +1516,10 @@ def main() -> int:
         f"- MapLight 광유전학 기반 약물발굴 임상: **{len(maplight_snapshots)}건**\n"
         f"- MapLight 신규 변화: **{len(maplight_press_updates) + len(maplight_updates) + len(new_maplight_trials)}건**\n"
         f"- 비망막 중추신경계 광유전학 임상: **{len(cns_trials)}건**\n"
-        f"- 신규 알림: **{len(new_items) + len(trial_updates) + len(rv001_updates) + len(maplight_press_updates) + len(maplight_updates) + len(new_maplight_trials) + len(new_cns)}건**\n"
-        f"- 일반 소스 오류: **{len(errors)}건** · MapLight 소스 오류: **{len(maplight_errors)}건**\n"
+        f"- 이번 알림 포함: **{sum(map(len, chosen))}건** · 미발송 유지: **{deferred}건**\n"
+        f"- 일반 자료 상태: **{'일부 조회·판정 실패' if errors else '확인'}**\n"
+        + "".join(f"- 일반 오류 상세: {error}\n" for error in errors)
+        + f"- 일반 소스 오류: **{len(errors)}건** · MapLight 소스 오류: **{len(maplight_errors)}건**\n"
         + "".join(f"- MapLight 오류 상세: {error}\n" for error in maplight_errors),
         encoding="utf-8",
     )
@@ -1240,5 +1539,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        self_test()
+        raise SystemExit(0)
     raise SystemExit(main())
 
