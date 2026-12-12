@@ -1907,7 +1907,7 @@
     "4d2cf2ee1cd2fe15a6d5a0ed": {
       "title": "삼성전자 10곳·SK하이닉스 14곳…메모리 장기공급계약 '탄탄' - 핀포인트뉴스",
       "source": "핀포인트뉴스",
-      "published_kst": "2026-12-09T09:55:44+09:00",
+      "published_kst": "2026-12-09T09:53:19+09:00",
       "first_seen_kst": "2026-12-09T16:22:21+09:00"
     },
     "08a937aadb4eb30b2e3f1c6d": {
@@ -2041,10 +2041,28 @@
       "source": "GIGAZINE",
       "published_kst": "2026-12-11T13:10:00+09:00",
       "first_seen_kst": "2026-12-12T06:38:55+09:00"
+    },
+    "48f96e75f2c199210371c57a": {
+      "title": "Samsung, SK hynix and Micron Reportedly Reconsider NAND Expansion as Prices Fall - Wisevoter",
+      "source": "Wisevoter",
+      "published_kst": "2026-12-12T17:35:00+09:00",
+      "first_seen_kst": "2026-12-12T20:42:27+09:00"
+    },
+    "fd2608a04b53af01192ffada": {
+      "title": "낸드 가격 한 주 새 20% 급락…삼성·SK하이닉스 증설 축소 검토설 - KPI뉴스",
+      "source": "KPI뉴스",
+      "published_kst": "2026-12-12T11:27:20+09:00",
+      "first_seen_kst": "2026-12-12T20:42:27+09:00"
+    },
+    "195691a7f4c2292c7e3522c2": {
+      "title": "NAND wafer spot prices fall more than 20% in a week as Samsung, SK hynix and Micron weigh capex cuts - XenoSpectrum",
+      "source": "XenoSpectrum",
+      "published_kst": "2026-12-12T10:05:09+09:00",
+      "first_seen_kst": "2026-12-12T20:42:27+09:00"
     }
   },
-  "updated_at_kst": "2026-12-12T06:39:11+09:00",
-  "last_scan_count": 39,
+  "updated_at_kst": "2026-12-12T20:42:34+09:00",
+  "last_scan_count": 32,
   "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2105,32 +2123,32 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-12T06:39:30+09:00",
+  "last_successful_delivery_kst": "2026-12-12T20:42:51+09:00",
   "telegram_message_ids": [
-    679,
-    680,
-    681
+    683,
+    684,
+    685
   ],
-  "telegram_message_id": 681,
+  "telegram_message_id": 685,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      679,
-      680,
-      681
+      683,
+      684,
+      685
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-12T06:39:30+09:00",
-    "alert_signature": "05bc8ff69e21a911f517a215472dde08072a4ec58792adf260f78d72d9eb9e1e",
+    "confirmed_at_kst": "2026-12-12T20:42:51+09:00",
+    "alert_signature": "073318be150e17218eae039f520a80261ad7260251929cfeb020aebee752570b",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      679,
-      680,
-      681
+      683,
+      684,
+      685
     ],
     "photo_count": 3
   },
@@ -2819,33 +2837,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-10:7e8d07c6ac3d0ab3",
+    "index_event_id": "ornn-ocpi:2026-12-11:79f20ab9f5051a14",
     "index": {
-      "settlement_date": "2026-12-10",
+      "settlement_date": "2026-12-11",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.93,
-          "one_day_pct": 1.0,
-          "seven_day_pct": 0.3,
-          "thirty_day_pct": -5.5
+          "usd_per_gpu_hour": 2.8,
+          "one_day_pct": -4.4,
+          "seven_day_pct": -7.6,
+          "thirty_day_pct": -13.8
         },
         "H200": {
-          "usd_per_gpu_hour": 6.55,
-          "one_day_pct": 0.2,
-          "seven_day_pct": 1.7,
-          "thirty_day_pct": -9.5
+          "usd_per_gpu_hour": 5.97,
+          "one_day_pct": -8.9,
+          "seven_day_pct": -1.6,
+          "thirty_day_pct": -23.0
         },
         "B200": {
           "usd_per_gpu_hour": 8.56,
-          "one_day_pct": -0.7,
-          "seven_day_pct": -2.4,
-          "thirty_day_pct": -13.5
+          "one_day_pct": 0.0,
+          "seven_day_pct": -1.7,
+          "thirty_day_pct": -13.0
         },
         "B300": {
-          "usd_per_gpu_hour": 10.98,
-          "one_day_pct": 2.4,
-          "seven_day_pct": 2.3,
-          "thirty_day_pct": -4.5
+          "usd_per_gpu_hour": 10.93,
+          "one_day_pct": -0.5,
+          "seven_day_pct": 1.8,
+          "thirty_day_pct": 12.7
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
