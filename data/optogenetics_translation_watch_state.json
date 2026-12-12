@@ -2,7 +2,7 @@
   "initialized": true,
   "version": 1,
   "source_version": 9,
-  "ray_official_index_verified": false,
+  "ray_official_index_verified": true,
   "maplight_track_version": 3,
   "maplight_last_successful_check_kst": "2026-11-29T10:32:41+09:00",
   "maplight_health_ok": false,
@@ -15,7 +15,7 @@
     "maplight|nobel-optogenetics-bridge",
     "maplight|portfolio|discovery-paused"
   ],
-  "last_checked_kst": "2026-12-12T05:17:23+09:00",
+  "last_checked_kst": "2026-12-12T16:57:47+09:00",
   "nobel_2026_verified": true,
   "seen_event_keys": [
     "df1f5afb17ff2ad207978729",
@@ -23,18 +23,29 @@
     "b1cc89521f331c60687c52a6",
     "04e42a53cc7c2d6238d6b466",
     "5cd11afbac5793bf83427fb4",
+    "3de48d588d966736624346ad",
+    "9df573bd37534c19ca3e61ca",
+    "2487286fe9c7dad1e9a71200",
+    "e25f4250284dc1b4ffeeb631",
+    "0c8cc9a24a6253dd696f8fdd",
+    "ac07621844d944de4cdf0da3",
+    "8e0fea99610ba055b98b324e",
+    "57cadacdc284bd9a3b36ca47",
+    "4d10bcd42096819cf70107bf",
+    "c181e3156c2bcf601528b28d",
+    "d33a97f1e6d1585363fcbc66",
+    "248eefc134d5efee57f03e1c",
     "89edfd25162fb70a90bc15ef",
     "3b9006d3c6cdc45c8b4799ae",
     "a168e38fecc4618002c9078e",
-    "8866680814947b6d915472c7",
     "518319b133f8374c9c1ae187",
     "c86d41ca8fb34c35eec7ea49",
-    "c5b07942c2f87f613c2d6534",
-    "00ed4a9deda349c6d10d12e3",
-    "3de48d588d966736624346ad",
-    "7068d58d13d508a32621ac78",
     "c5a24b19156b204bb494d543",
-    "f9150ec8a2689f8d887bf8b4"
+    "c5b07942c2f87f613c2d6534",
+    "f9150ec8a2689f8d887bf8b4",
+    "7068d58d13d508a32621ac78",
+    "8866680814947b6d915472c7",
+    "00ed4a9deda349c6d10d12e3"
   ],
   "trial_snapshots": {
     "NCT06460844": {
@@ -297,18 +308,17 @@
     }
   },
   "cns_trial_ids": [],
-  "relevant_press_events": 8,
+  "relevant_press_events": 20,
   "source_errors": [
     "GenSight Biologics: HTTPError",
-    "Ray Therapeutics 공식도메인 색인: HTTPError",
     "jRCT RV-001: HTTPError"
   ],
   "maplight_source_errors": [
     "MapLight 공식 RSS: MapLight RSS HTTP 403; official newsroom fallback: HTTPError status=403 retryable=false"
   ],
-  "last_successful_delivery_kst": "2026-11-28T21:48:21+09:00",
+  "last_successful_delivery_kst": "2026-12-12T16:57:50+09:00",
   "telegram_message_ids": [
-    424
+    458
   ],
   "bot_username": "hs887988798879887988798879_bot"
 }
