@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-12T11:44:27+09:00",
+  "updated_at_kst": "2026-12-12T21:08:04+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -268,11 +268,23 @@
     "latest_rate": 1325.5,
     "latest_date": "2026-12-11",
     "latest_source": "ECB/Frankfurter",
-    "q2_avg": 1500.48,
-    "q3_avg": 1417.24,
-    "qoq_pct": -5.55,
+    "latest_status": "verified",
+    "average_status": "verified",
+    "previous_period": "2026년 3분기",
+    "current_period": "2026년 4분기",
+    "qoq_pct": -5.62,
     "bucket": "orange",
-    "average_source": "Fed H.10/FRED"
+    "average_source": "Fed H.10/FRED",
+    "latest_check": "보조 API 2026-12-12 · 차이 0.00% · 일중 기준시각 차이 가능",
+    "previous_start": "2026-07-01",
+    "previous_end": "2026-09-30",
+    "current_start": "2026-10-01",
+    "average_as_of": "2026-12-04",
+    "previous_observations": 64,
+    "current_observations": 44,
+    "previous_avg": 1417.24,
+    "current_avg": 1337.53,
+    "change_krw": -79.71
   },
   "last_scan_items": 6,
   "last_signal_count": 0,
@@ -319,5 +331,33 @@
       "semco_q3": "verified",
       "trendforce_nov30": "verified"
     }
+  },
+  "fx_health": {
+    "average_status": "verified",
+    "latest_status": "verified",
+    "average_error": null,
+    "latest_error": null
+  },
+  "last_verified_fx": {
+    "latest_rate": 1325.5,
+    "latest_date": "2026-12-11",
+    "latest_source": "ECB/Frankfurter",
+    "latest_status": "verified",
+    "average_status": "verified",
+    "previous_period": "2026년 3분기",
+    "current_period": "2026년 4분기",
+    "qoq_pct": -5.62,
+    "bucket": "orange",
+    "average_source": "Fed H.10/FRED",
+    "latest_check": "보조 API 2026-12-12 · 차이 0.00% · 일중 기준시각 차이 가능",
+    "previous_start": "2026-07-01",
+    "previous_end": "2026-09-30",
+    "current_start": "2026-10-01",
+    "average_as_of": "2026-12-04",
+    "previous_observations": 64,
+    "current_observations": 44,
+    "previous_avg": 1417.24,
+    "current_avg": 1337.53,
+    "change_krw": -79.71
   }
 }
