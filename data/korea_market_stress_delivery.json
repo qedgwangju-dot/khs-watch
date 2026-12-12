@@ -5,7 +5,16 @@
       "chunks": 1,
       "event": "foreign1d_neg:2026-12-04:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -15,7 +24,16 @@
       "chunks": 1,
       "event": "foreign1d_neg:2026-12-08:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -25,7 +43,16 @@
       "chunks": 1,
       "event": "foreign1d_neg:2026-12-11:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -35,7 +62,16 @@
       "chunks": 1,
       "event": "foreign1d_pos:2026-11-30:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -45,7 +81,16 @@
       "chunks": 1,
       "event": "foreign1d_pos:2026-12-02:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -55,7 +100,16 @@
       "chunks": 1,
       "event": "foreign3d_neg:2026-12-11:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -65,7 +119,16 @@
       "chunks": 1,
       "event": "foreign3d_pos:2026-12-01:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -75,7 +138,16 @@
       "chunks": 1,
       "event": "foreign3d_pos:2026-12-02:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -85,7 +157,16 @@
       "chunks": 1,
       "event": "kosdaq_foreign1d_neg:2026-12-11:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
@@ -95,7 +176,16 @@
       "chunks": 1,
       "event": "kosdaq_foreign3d_pos:2026-12-03:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "92d07b49ce2d843b4002f3641d5e0b6781d84ae787a7e5ddee86147794097a9f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-12T13:39:54+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-12T13:39:51.898425+00:00",
       "run_id": "48980832376",
       "status": "in_flight"
