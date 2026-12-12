@@ -2,6 +2,7 @@ name: Treasury Positioning Watch
 
 on:
   push:
+    branches: [main]
     paths:
       - "scripts/treasury_positioning_watch.py"
       - "scripts/treasury_positioning_image.py"
@@ -53,7 +54,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
           fetch-depth: 0
 
       - name: Set up Python
