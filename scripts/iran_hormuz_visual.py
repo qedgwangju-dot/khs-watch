@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 import requests
+import urllib.parse
 from PIL import Image, ImageDraw, ImageFont
 from scripts import iran_hormuz_market_turn_alert as app
 from scripts.iran_hormuz_telegram_format import render_telegram_html, telegram_visible_length
@@ -139,6 +140,17 @@ def event_series(meta):
             out.append(series(k,"백만 배럴",d,[(a[x]-a[z])/1000,a[x]/1000],"경보 원자료 EIA"))
     a=app._extract_eia_refining_metrics(rows)
     if a: out.append(series("현물 3:2:1 유사 정제마진","달러/배럴",[(dt.date.fromisoformat(a["week"])-dt.timedelta(days=7)).isoformat(),a["week"]],[a["previous"],a["latest"]],"경보 원자료 EIA"))
+    sig=meta.get("signal") or {}
+    if all(k in sig for k in ("date","brent_usd","brent_pct","us10y_pct","us10y_bp")):
+        price=float(sig["brent_usd"]);pct=float(sig["brent_pct"]);y=float(sig["us10y_pct"]);bp=float(sig["us10y_bp"])
+        if price>0 and pct>-100:
+            out.append(series("브렌트 선물 경보 기준","달러/배럴",["직전 거래일",sig["date"]],[price/(1+pct/100),price],"경보 수치 · 직전값 역산"))
+        out.append(series("미국 국채 10년물 경보 기준","%",["직전 거래일",sig["date"]],[y-bp/100,y],"경보 수치 · 직전값 역산"))
+    reports=list(meta.get("additional_broker_forecasts") or [])
+    if isinstance(meta.get("broker_outlook"),dict): reports.append(meta["broker_outlook"])
+    for x in reports:
+        if all(k in x for k in ("brent_annual_avg_2027_usd","brent_annual_avg_2028_usd")):
+            out.append(series("Bernstein 브렌트 연평균 전망","달러/배럴",["2027년 전망","2028년 전망"],[x["brent_annual_avg_2027_usd"],x["brent_annual_avg_2028_usd"]],"보도 인용 전망 · 확정 실적 아님"))
     return out
 
 def collect(now):
@@ -155,6 +167,36 @@ def collect(now):
         out=alt+out;status.extend(notes)
     return out,status
 
+
+def korea_daily_rows(payload,now):
+    result=(payload.get("chart",{}).get("result") or [None])[0]
+    if not result or (result.get("meta") or {}).get("exchangeTimezoneName")!="Asia/Seoul": raise ValueError("KRX timezone")
+    now=now.astimezone(KST)
+    limit=now.date() if (now.hour,now.minute)>=(15,40) else now.date()-dt.timedelta(days=1)
+    q=(result.get("indicators") or {}).get("quote") or []
+    if not q: raise ValueError("close rows")
+    stamps=result.get("timestamp") or [];closes=q[0].get("close") or []
+    if len(stamps)!=len(closes): raise ValueError("row alignment")
+    data={}
+    for stamp,close in zip(stamps,closes):
+        if stamp is None or close is None: continue
+        d=dt.datetime.fromtimestamp(float(stamp),dt.timezone.utc).astimezone(KST).date();p=float(close)
+        if d>limit or d.weekday()>=5 or not math.isfinite(p) or p<=0: continue
+        if d in data and data[d]!=p: raise ValueError("duplicate daily close")
+        data[d]=p
+    days=sorted(data)
+    if len(days)<2 or not 0<=(now.date()-days[-1]).days<=5: raise ValueError("stale KRX close")
+    return [d.isoformat() for d in days[-2:]],[data[d] for d in days[-2:]]
+
+def korea_daily_verified(symbol,now):
+    params=urllib.parse.urlencode({"interval":"1d","range":"10d","includePrePost":"false"})
+    rows=[]
+    for host in app.YAHOO_BASES:
+        url=f"{host}/{urllib.parse.quote(symbol,safe='')}?{params}"
+        rows.append(korea_daily_rows(json.loads(app.fetch_bytes(url,timeout=8,attempts=1).decode("utf-8")),now))
+    if len(rows)!=2 or rows[0][0]!=rows[1][0] or any(abs(x/y-1)>.002 for x,y in zip(rows[0][1],rows[1][1])): raise ValueError("daily dual-path mismatch")
+    return rows[0]
+
 def market_context(now):
     # Supplemental market observations only: no new eligibility, no claim of
     # exchange confirmation from two Yahoo URLs operated by the same vendor.
@@ -168,7 +210,7 @@ def market_context(now):
             if not 0<=age<=96: raise ValueError("stale quote")
             return s[0],q
         except Exception: return s[0],None
-    with ThreadPoolExecutor(max_workers=7) as ex: quotes=dict(ex.map(get,specs))
+    with ThreadPoolExecutor(max_workers=3) as ex: quotes=dict(ex.map(get,specs[:3]))
     out=[];notes=[]
     for sym,lab,_ in specs[:3]:
         q=quotes[sym]
@@ -176,15 +218,17 @@ def market_context(now):
         from dataclasses import asdict
         out.append(from_quote(asdict(q),lab))
         notes.append(lab+" 시장 참고")
-    idx=quotes["^KS11"]
+    def daily(s):
+        try: return s[0],korea_daily_verified(s[0],now)
+        except Exception as exc: return s[0],None
+    with ThreadPoolExecutor(max_workers=4) as ex: daily_rows=dict(ex.map(daily,specs[3:]))
+    idx=daily_rows["^KS11"]
     for sym,lab,_ in specs[4:]:
-        q=quotes[sym]
-        if idx is None or q is None: notes.append(lab+" 상대수익률 미확인");continue
-        qd=dt.datetime.fromtimestamp(q.timestamp_epoch,dt.timezone.utc).astimezone(KST).date()
-        idd=dt.datetime.fromtimestamp(idx.timestamp_epoch,dt.timezone.utc).astimezone(KST).date()
-        if qd!=idd or abs(q.timestamp_epoch-idx.timestamp_epoch)>1800: notes.append(lab+" 비교시점 불일치");continue
-        # A two-bar comparison, not a historical time series.
-        a=series(lab+" / 코스피 일간 수익률 비교","%",["코스피",lab],[idx.change_pct,q.change_pct],"Yahoo 시장 참고 · "+qd.isoformat()+" · 차이 %p")
+        q=daily_rows[sym]
+        if idx is None or q is None: notes.append(lab+" 종가 상대수익률 미확인");continue
+        if q[0]!=idx[0]: notes.append(lab+" 비교 거래일 불일치");continue
+        idx_return=(idx[1][-1]/idx[1][-2]-1)*100;q_return=(q[1][-1]/q[1][-2]-1)*100
+        a=series(lab+" / 코스피 일간 수익률 비교","%",["코스피",lab],[idx_return,q_return],"Yahoo 동일 제공자 종가 · "+q[0][-1]+" · 차이 %p")
         a["comparison"]=True;out.append(a)
     return out,notes
 
@@ -216,7 +260,17 @@ def wrap(s,f,d):
         out.append(line)
     return out
 
+
+def apply_krw_reference(items):
+    fx=next((s for s in items if s["label"]=="원·달러" and s["unit"]=="원/달러"),None)
+    if not fx or not 500<=fx["values"][-1]<=3000: return
+    rate=fx["values"][-1]
+    for s in items:
+        if s["unit"] in ("달러/갤런","달러/배럴"):
+            s["reference_krw"]={"rate":rate,"date":fx["dates"][-1],"previous":s["values"][-2]*rate,"latest":s["values"][-1]*rate,"basis":"same observed exchange rate; not domestic transaction price"}
+
 def make_pages(title,text,items,status,outdir=OUT):
+    apply_krw_reference(items)
     outdir.mkdir(parents=True,exist_ok=True)
     for old in outdir.glob(PREFIX+"_*.png"): old.unlink()
     caps=captions(text);n=max(len(caps),(len(items)+2)//3,1)
@@ -228,7 +282,7 @@ def make_pages(title,text,items,status,outdir=OUT):
         heading=wrap(title,font(40,True),d0);body=wrap(plain(cap),font(28),d0)
         notes=wrap(" / ".join(status),font(24),d0) if i==0 else []
         empty=not chart and i==0 and not items
-        h=200+52*len(heading)+250*len(chart)+42*len(body)+36*len(notes)+(90 if empty else 0)
+        h=200+52*len(heading)+280*len(chart)+42*len(body)+36*len(notes)+(90 if empty else 0)
         if h>7000: raise ValueError("page height")
         im=Image.new("RGB",(1080,h),"#f2f5f8");d=ImageDraw.Draw(im)
         d.rectangle((0,0,1080,12),fill="#203b53");y=32
@@ -239,13 +293,13 @@ def make_pages(title,text,items,status,outdir=OUT):
         for s in chart:
             v=s["values"];ds=s["dates"];delta=v[-1]-v[-2]
             color="#b13730" if delta>0 else "#176b8a" if delta<0 else "#596575"
-            dec=3 if s["unit"] in ("달러/갤런","백만 배럴") else 2
-            d.rounded_rectangle((40,y,1040,y+232),16,fill="white")
+            dec=4 if "선물 연속물" in s["label"] else 3 if s["unit"] in ("달러/갤런","백만 배럴") else 2
+            d.rounded_rectangle((40,y,1040,y+262),16,fill="white")
             d.text((62,y+12),s["label"]+" ("+s["unit"]+")",font=font(28,True),fill="#152c40")
-            d.text((62,y+54),f"{v[-2]:,.{dec}f} → {v[-1]:,.{dec}f}",font=font(35,True),fill="#142b42")
+            d.text((62,y+54),f"{v[-2]:,.{dec}f} "+(" / " if s.get("comparison") else "→ ")+f"{v[-1]:,.{dec}f}",font=font(35,True),fill="#142b42")
             d.text((1020,y+54),f"{delta:+,.{dec}f}"+(" %p" if s["unit"]=="%" else ""),font=font(32,True),fill=color,anchor="ra")
             lo=min(v);span=max(max(v)-lo,abs(max(v))*.003,1e-9)
-            pts=[(80+920*j/(len(v)-1),y+177-65*(z-lo)/span) for j,z in enumerate(v)]
+            pts=[(80+920*j/(len(v)-1),y+177-48*(z-lo)/span) for j,z in enumerate(v)]
             d.line((80,y+182,1000,y+182),fill="#d6dee5",width=2)
             if s.get("comparison"):
                 scale=max(abs(v[0]),abs(v[1]),.01);zero=y+149
@@ -258,9 +312,12 @@ def make_pages(title,text,items,status,outdir=OUT):
             d.text((60,y+186),ds[0],font=font(21),fill="#435669")
             d.text((1020,y+186),ds[-1],font=font(21),fill="#435669",anchor="ra")
             d.text((540,y+216),s["source"],font=font(18),fill="#52677c",anchor="mm")
+            if s.get("reference_krw"):
+                fx=s["reference_krw"]; rate=fx["rate"]
+                d.text((540,y+241),f"동일 조회환율 {rate:,.2f}원: {v[-2]*rate:,.0f} → {v[-1]*rate:,.0f}원 · 환율효과 제외",font=font(19),fill="#52677c",anchor="mm")
             if not s.get("comparison") and len(ds)>2:
                 d.text((540,y+98),"직전 "+ds[-2]+" → "+ds[-1],font=font(19),fill="#52677c",anchor="ma")
-            y+=250
+            y+=280
         for line in notes: d.text((48,y),line,font=font(24),fill="#52677c");y+=36
         y+=18
         for line in body:
@@ -301,12 +358,13 @@ def api(token,method,data=None,files=None):
         raise RuntimeError("Telegram response unknown")
     return v.get("result")
 
-def receipts(result,n,cid):
+def receipts(result,n,cid,require_photo=False):
     rows=result if isinstance(result,list) else [result]
     if len(rows)!=n: raise RuntimeError("receipt count mismatch")
     ids=[]
     for row in rows:
         if not isinstance(row,dict) or str((row.get("chat") or {}).get("id"))!=str(cid) or not isinstance(row.get("message_id"),int): raise RuntimeError("receipt destination mismatch")
+        if require_photo and not row.get("photo"): raise RuntimeError("missing photo receipt")
         ids.append(row["message_id"])
     if len(set(ids))!=n or (n>1 and (not rows[0].get("media_group_id") or any(x.get("media_group_id")!=rows[0]["media_group_id"] for x in rows))): raise RuntimeError("album mismatch")
     return ids
@@ -349,7 +407,7 @@ def send(meta,text,pages):
                 k=f"img{i}";h=p.open("rb");handles.append(h);files[k]=(p.name,h,"image/png")
                 media.append(dict(type="photo",media="attach://"+k,caption=c,parse_mode="HTML"))
             result=api(token,"sendMediaGroup",{"chat_id":str(cid),"media":json.dumps(media,ensure_ascii=False)},files)
-        ids=receipts(result,len(pages),cid)
+        ids=receipts(result,len(pages),cid,require_photo=True)
     except Rejected:
         for k in keys: j[k]["status"]="rejected"
         durable(j);raise

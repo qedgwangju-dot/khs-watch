@@ -40,3 +40,38 @@ class TestVisual(unittest.TestCase):
     def test_treasury_xml(self):
         raw=b'<feed xmlns:m="x" xmlns:d="y"><entry><m:properties><d:NEW_DATE>2026-12-10T00:00:00</d:NEW_DATE><d:BC_10YEAR>4.25</d:BC_10YEAR></m:properties></entry></feed>'
         self.assertEqual(v.app.parse_treasury_xml_rows(raw),{dt.date(2026,12,10):4.25})
+
+    def test_aligned_korea_daily(self):
+        from zoneinfo import ZoneInfo
+        k=ZoneInfo("Asia/Seoul")
+        d=[dt.datetime(2026,12,10,9,tzinfo=k),dt.datetime(2026,12,11,9,tzinfo=k)]
+        payload={"chart":{"result":[{"meta":{"exchangeTimezoneName":"Asia/Seoul"},"timestamp":[x.timestamp() for x in d],"indicators":{"quote":[{"close":[100,102]}]}}]}}
+        a=v.korea_daily_rows(payload,dt.datetime(2026,12,13,2,tzinfo=k))
+        self.assertEqual(a,(["2026-12-10","2026-12-11"],[100,102]))
+    def test_photo_required(self):
+        with self.assertRaises(RuntimeError): v.receipts({"chat":{"id":1},"message_id":3},1,1,require_photo=True)
+        self.assertEqual(v.receipts({"chat":{"id":1},"message_id":3,"photo":[{"file_id":"mock"}]},1,1,require_photo=True),[3])
+    def test_krw_reference(self):
+        a=v.series("휘발유","달러/갤런",["a","b"],[2,3],"fixture")
+        f=v.series("원·달러","원/달러",["a","b"],[1300,1320],"fixture")
+        v.apply_krw_reference([a,f])
+        self.assertEqual(a["reference_krw"]["latest"],3960)
+    def test_uncertain_delivery_no_resend_or_success_state(self):
+        import json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            p=Path(t);pending=p/"pending.json";journal=p/"journal.json";receipt=p/"receipt.json";png=p/"x.png"
+            pending.write_text(json.dumps({"last_event_id":"event","alerted_events":{"event":"new"}}));png.write_bytes(b"fixture")
+            def durable(j): journal.write_text(json.dumps(j))
+            def api(token,method,*args):
+                if method=="getMe": return {"username":"mock_bot"}
+                if method=="getChat": return {"id":123}
+                raise RuntimeError("Telegram response unknown")
+            env={"TELEGRAM_BOT_TOKEN":"mock","TELEGRAM_PRIMARY_CHAT_ID":"123","EXPECTED_TELEGRAM_BOT_USERNAME":"mock_bot"}
+            with patch.dict(v.os.environ,env),patch.object(v,"JOURNAL",journal),patch.object(v.app,"PENDING_STATE_PATH",pending),patch.object(v.app,"TELEGRAM_CONFIRMED_PATH",receipt),patch.object(v.app,"load_state",return_value={"alerted_events":{}}),patch.object(v,"durable",side_effect=durable),patch.object(v,"api",side_effect=api) as mock:
+                with self.assertRaisesRegex(RuntimeError,"response unknown"): v.send({"event_id":"event"},"test",[(png,"caption")])
+                self.assertFalse(receipt.exists())
+                self.assertEqual(list(json.loads(journal.read_text()).values())[0]["status"],"attempting")
+                mock.reset_mock()
+                with self.assertRaisesRegex(RuntimeError,"no blind resend"): v.send({"event_id":"event"},"test",[(png,"caption")])
+                self.assertEqual([x.args[1] for x in mock.call_args_list],["getMe","getChat"])
