@@ -694,6 +694,63 @@ class TechEtfProxyTests(unittest.TestCase):
         send.assert_not_called()
         self.assertEqual(self.state.read_text(),before)
 
+    def test_dec11_trendline_repair_edits_exact_photo_once(self):
+        target="2026-12-11"
+        signals=[
+            "IYW 발행좌수 당일 +1% 이상",
+            "IYW 최근 5회 발행좌수 +2.5% 이상",
+            "SOXX 발행좌수 당일 +1% 이상",
+            "SOXX 최근 5회 발행좌수 +2.5% 이상",
+        ]
+        key=target+"|"+"|".join(signals)
+        state={
+            "history":{
+                "IYW":[{"date":target,"nav":211.08,"shares":100950000.0}],
+                "SOXX":[{"date":target,"nav":133.79,"shares":280000000.0}],
+                "EWY":[{"date":target,"nav":142.66,"shares":145900000.0}],
+            },
+            "last_update_date":target,
+            "sent_signal_keys":[target+"|"+signal for signal in signals],
+            "last_alert":{
+                "alert_key":key,"date":target,"message_id":4809,
+                "bot_username":w.EXPECTED_BOT,"chat_id_verified":True,
+                "delivery_format":"photo","photo_verified":True,
+                "sent_at_kst":"2026-12-12T14:58:26+09:00",
+            },
+        }
+        w.save_state(state,self.state)
+        current={ticker:{"date":target,"nav":row["nav"],"shares":row["shares"]}
+                 for ticker,rows in state["history"].items() for row in rows[-1:]}
+        outcome={"date":target,"alert_key":key,"signals":signals,"movements":{}}
+
+        def acknowledged_edit(text,*,photo=None,caption=None,delivery_info=None,edit_message_id=None):
+            self.assertEqual(text,"")
+            self.assertEqual(edit_message_id,4809)
+            self.assertTrue(photo)
+            delivery_info.update(delivery_format="photo",photo_verified=True)
+            return 4809
+
+        with patch.object(w,"calculate",return_value=outcome),\
+             patch.object(w,"render_image",return_value=b"png") as render_image,\
+             patch.object(w,"render_photo_caption",return_value="caption"),\
+             patch.object(w,"render",return_value="corrected report"),\
+             patch.object(w,"send_exact",side_effect=acknowledged_edit) as send:
+            result=w.repair_dec11_trendline_photo(state_path=self.state,getter=lambda now:current)
+
+        self.assertEqual(result["status"],"photo_repaired_trendline")
+        self.assertTrue(result["telegram_edit_verified"])
+        self.assertEqual(send.call_count,1)
+        render_image.assert_called_once_with(outcome,1325.50,
+            "2026-12-11 일일 기준 · ECB/Frankfurter · 조회 2026-12-12 14:58 KST · "
+            "보조 API 2026-12-12 · 차이 0.00% · 일중 기준시각 차이 가능")
+        saved=w.load_state(self.state)
+        self.assertEqual(saved["last_alert"]["message_id"],4809)
+        self.assertEqual(saved["last_alert"]["trendline_image_version"],"cumulative_share_nav_v1")
+        with patch.object(w,"send_exact") as duplicate:
+            again=w.repair_dec11_trendline_photo(state_path=self.state,getter=lambda now:current)
+        self.assertEqual(again["status"],"photo_repair_already_complete")
+        duplicate.assert_not_called()
+
 
 if __name__=="__main__":
     unittest.main()

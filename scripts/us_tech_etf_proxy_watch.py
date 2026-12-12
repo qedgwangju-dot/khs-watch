@@ -1060,12 +1060,109 @@ def repair_dec07_photo(state_path=STATE, getter=collect):
             "telegram_edit_verified":True,"photo_verified":True}
 
 
+def repair_dec11_trendline_photo(state_path=STATE, getter=collect):
+    """Replace the confirmed Dec 11 card-only image with the data-series chart.
+
+    This is a one-time edit of the exact existing Telegram message. It never
+    creates a second alert, and refuses to proceed if the saved or current
+    official ETF observations, original alert key, or delivery receipt differ.
+    """
+    target = "2026-12-11"
+    expected_signals = [
+        "IYW 발행좌수 당일 +1% 이상",
+        "IYW 최근 5회 발행좌수 +2.5% 이상",
+        "SOXX 발행좌수 당일 +1% 이상",
+        "SOXX 최근 5회 발행좌수 +2.5% 이상",
+    ]
+    expected_key = target + "|" + "|".join(expected_signals)
+    expected_sent_at = "2026-12-12T14:58:26+09:00"
+    expected_message_id = 4809
+    expected_rows = {
+        "IYW": (100950000.0, 211.08),
+        "SOXX": (280000000.0, 133.79),
+        "EWY": (145900000.0, 142.66),
+    }
+    state = load_state(state_path)
+    last = state.get("last_alert") or {}
+    if last.get("trendline_image_version") == "cumulative_share_nav_v1":
+        return {"status":"photo_repair_already_complete","date":target,"telegram_sent":False}
+    if last.get("trendline_photo_repair_unconfirmed"):
+        return {"status":"photo_repair_withheld","reason":"Previous edit acknowledgement requires reconciliation","telegram_sent":False}
+    if (last.get("date") != target or last.get("alert_key") != expected_key
+            or last.get("sent_at_kst") != expected_sent_at
+            or last.get("message_id") != expected_message_id
+            or last.get("bot_username") != EXPECTED_BOT
+            or last.get("chat_id_verified") is not True
+            or last.get("delivery_format") != "photo"
+            or last.get("photo_verified") is not True
+            or not all(target + "|" + signal in previously_sent_signal_keys(state)
+                       for signal in expected_signals)
+            or state.get("last_update_date") != target):
+        return {"status":"photo_repair_withheld","reason":"Exact original Dec 11 photo receipt not matched","telegram_sent":False}
+
+    current = getter(None)
+    for ticker, (shares, nav) in expected_rows.items():
+        row = current.get(ticker, {})
+        saved = state.get("history", {}).get(ticker, [])
+        if (not saved or saved[-1].get("date") != target or row.get("date") != target
+                or row.get("shares") != shares or abs(float(row.get("nav") or 0) - nav) > 0.000001
+                or saved[-1].get("shares") != shares
+                or abs(float(saved[-1].get("nav") or 0) - nav) > 0.000001):
+            return {"status":"photo_repair_withheld","reason":f"{ticker} official observation differs from original report","telegram_sent":False}
+
+    outcome = calculate(current, state)
+    if outcome.get("date") != target or outcome.get("alert_key") != expected_key:
+        return {"status":"photo_repair_withheld","reason":"Recalculated Dec 11 alert differs from original receipt","telegram_sent":False}
+
+    # Reuse the FX quote in the original user-supplied report so the corrected
+    # image cannot silently change the displayed KRW conversion basis.
+    fx = 1325.50
+    fx_date = (
+        "2026-12-11 일일 기준 · ECB/Frankfurter · 조회 2026-12-12 14:58 KST · "
+        "보조 API 2026-12-12 · 차이 0.00% · 일중 기준시각 차이 가능"
+    )
+    png = render_image(outcome, fx, fx_date)
+    caption = render_photo_caption(outcome, fx, fx_date)
+    OUT.mkdir(parents=True, exist_ok=True)
+    IMAGE_CANDIDATE.write_bytes(png)
+    CANDIDATE.write_text(render(outcome, fx, fx_date) + "\n", encoding="utf-8")
+    info = {}
+    try:
+        msg = send_exact("", photo=png, caption=caption, delivery_info=info,
+                         edit_message_id=expected_message_id)
+    except DeliveryUnconfirmed as exc:
+        last["trendline_photo_repair_unconfirmed"] = {
+            "reason": str(exc)[:160],
+            "recorded_at_kst": dt.datetime.now(KST).isoformat(timespec="seconds"),
+        }
+        save_state(state, state_path)
+        return {"status":"delivery_unconfirmed","date":target,"telegram_sent":False,
+                "reason":"Existing message edit receipt unverified; do not send a new message"}
+    except DeliveryRejected as exc:
+        return {"status":"photo_repair_withheld","reason":str(exc)[:100],"telegram_sent":False}
+    if msg != expected_message_id or info.get("photo_verified") is not True:
+        raise RuntimeError("Existing Dec 11 ETF message edit receipt missing")
+    last.update(info)
+    last["trendline_image_version"] = "cumulative_share_nav_v1"
+    last["trendline_photo_repaired_at_kst"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+    RECEIPT.write_text(json.dumps(last, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    save_state(state, state_path)
+    return {"status":"photo_repaired_trendline","date":target,"telegram_sent":False,
+            "telegram_edit_verified":True,"photo_verified":True,"message_id":expected_message_id}
+
+
 def main():
     validate=os.getenv("TECH_ETF_PROXY_VALIDATE_ONLY","0").lower() in ("1","true","yes")
     repair=os.getenv("TECH_ETF_PROXY_REPAIR_DEC07","0")=="1"
+    repair_trendline=os.getenv("TECH_ETF_PROXY_REPAIR_DEC11_TRENDLINE","0")=="1"
+    if repair and repair_trendline:
+        raise RuntimeError("Only one dedicated ETF photo repair mode may run at a time")
+    if repair_trendline and validate:
+        raise RuntimeError("Dec 11 ETF trendline repair must use the dedicated Telegram edit path")
     if repair and not validate:
         raise RuntimeError("ETF format repair must use dedicated validation path")
-    result=repair_dec07_photo() if repair else run(validate_only=validate)
+    result=(repair_dec11_trendline_photo() if repair_trendline else
+            repair_dec07_photo() if repair else run(validate_only=validate))
     print("us_tech_etf_proxy_status="+json.dumps(result,ensure_ascii=False))
     if result["status"] in ("source_withheld","fx_withheld","image_validation_failed","photo_repair_withheld"):
         raise SystemExit(2)
