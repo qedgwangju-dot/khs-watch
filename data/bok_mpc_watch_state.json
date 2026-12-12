@@ -60,18 +60,18 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-12T12:17:02+09:00",
-    "risk_score": 4,
-    "grade_emoji": "🟡",
-    "grade_label": "추가인상 가능성 유지",
+    "updated_at_kst": "2026-12-12T20:27:27+09:00",
+    "risk_score": 0,
+    "grade_emoji": "⚪",
+    "grade_label": "최신 공식자료 부족·판정 보류",
     "next_mpc_date": "2027-01-14",
     "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
     "next_mpc_verified": false,
     "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
     "current_policy_rate": 3.25,
     "source_health": {
-      "inflation": "ok",
-      "household": "ok",
+      "inflation": "failed",
+      "household": "failed",
       "housing": "failed",
       "oil": "ok",
       "rhetoric": "ok",
@@ -79,8 +79,8 @@
       "schedule": "planned"
     },
     "score_parts": {
-      "물가": 2,
-      "가계대출": 2,
+      "물가": 0,
+      "가계대출": 0,
       "주택가격": 0,
       "유가": -1,
       "공식 정책": 1
@@ -96,7 +96,7 @@
         "prev_core_yoy": 2.8,
         "headline_reaccelerating": false,
         "core_reaccelerating": true,
-        "stale": false
+        "stale": true
       },
       "household": {
         "period": "2026-11",
@@ -107,13 +107,13 @@
         "mortgage_reaccelerating": true,
         "source": "https://www.fsc.go.kr/no010101/88341?srchCtgry=&curPage=&srchKey=&srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&srchBeginDt=&srchEndDt=",
         "source_tier": "공식",
-        "stale": false
+        "stale": true
       },
       "housing": null,
       "oil": {
         "date": "2026-12-11",
-        "brent_usd": 82.74,
-        "change_5d_pct": -9.7,
+        "brent_usd": 84.77,
+        "change_5d_pct": -7.49,
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F",
         "source_tier": "시장자료",
@@ -209,18 +209,18 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-12T12:17:02+09:00",
-        "risk_score": 4,
-        "grade_emoji": "🟡",
-        "grade_label": "추가인상 가능성 유지",
+        "updated_at_kst": "2026-12-12T20:27:27+09:00",
+        "risk_score": 0,
+        "grade_emoji": "⚪",
+        "grade_label": "최신 공식자료 부족·판정 보류",
         "next_mpc_date": "2027-01-14",
         "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
         "next_mpc_verified": false,
         "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
         "current_policy_rate": 3.25,
         "source_health": {
-          "inflation": "ok",
-          "household": "ok",
+          "inflation": "failed",
+          "household": "failed",
           "housing": "failed",
           "oil": "ok",
           "rhetoric": "ok",
@@ -228,8 +228,8 @@
           "schedule": "planned"
         },
         "score_parts": {
-          "물가": 2,
-          "가계대출": 2,
+          "물가": 0,
+          "가계대출": 0,
           "주택가격": 0,
           "유가": -1,
           "공식 정책": 1
@@ -245,7 +245,7 @@
             "prev_core_yoy": 2.8,
             "headline_reaccelerating": false,
             "core_reaccelerating": true,
-            "stale": false
+            "stale": true
           },
           "household": {
             "period": "2026-11",
@@ -256,13 +256,13 @@
             "mortgage_reaccelerating": true,
             "source": "https://www.fsc.go.kr/no010101/88341?srchCtgry=&curPage=&srchKey=&srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&srchBeginDt=&srchEndDt=",
             "source_tier": "공식",
-            "stale": false
+            "stale": true
           },
           "housing": null,
           "oil": {
             "date": "2026-12-11",
-            "brent_usd": 82.74,
-            "change_5d_pct": -9.7,
+            "brent_usd": 84.77,
+            "change_5d_pct": -7.49,
             "price_type": "최근 확정 일봉 종가",
             "source": "Yahoo Finance BZ=F",
             "source_tier": "시장자료",
