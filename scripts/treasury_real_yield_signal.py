@@ -95,7 +95,7 @@ def bp(v):
     return "자료 부족" if v is None else f"{v:+.0f}bp"
 
 
-def build_block(target_date: str, reported_nominal: float, requester=requests) -> str:
+def build_block(target_date: str, reported_nominal: float, requester=requests, *, chart_data=None) -> str:
     current_year = int(target_date[:4])
     target_day = dt.date.fromisoformat(target_date)
     years = {current_year, *(subtract_calendar_months(target_day, n).year for n in (1, 2, 3))}
@@ -155,6 +155,13 @@ def build_block(target_date: str, reported_nominal: float, requester=requests) -
             f"BEI {old_bei:.2f}% (현재 대비 {(current_bei - old_bei) * 100:+.0f}bp)"
         )
     signal, level = classify(d)
+    if chart_data is not None:
+        chart_data.update(
+            date=target_date, real=d["real"], bei=d["bei"],
+            history=[{"date": day, "real": values["TC_10YEAR"][day],
+                      "bei": values["BC_10YEAR"][day] - values["TC_10YEAR"][day]}
+                     for day in common if day <= target_date],
+        )
     return "\n".join([
         "[실질금리·시장 내재 물가상승률]",
         f"미 재무부 공식 기준일 {d['date']} | 10년 명목 {d['nominal']:.2f}% | 10년 실질(TIPS) {d['real']:.2f}%",

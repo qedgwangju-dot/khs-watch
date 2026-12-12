@@ -14,7 +14,7 @@ import requests
 from bs4 import BeautifulSoup
 
 import treasury_etf_flow_watch as base
-from treasury_credit_flow_delivery import should_run_delivery, source_delivery_complete
+from treasury_credit_flow_delivery import should_run_delivery, source_delivery_complete, telegram_chat_matches
 from market_time_windows import format_monthly_fx_line, format_monthly_rate_line, subtract_calendar_months
 
 KST = ZoneInfo("Asia/Seoul")
@@ -464,9 +464,12 @@ def send_exact(text):
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=payload, method="POST")
         with urllib.request.urlopen(req, timeout=25) as r:
             res = json.loads(r.read().decode("utf-8"))
-        if not res.get("ok"):
-            raise RuntimeError(f"Telegram rejected: {res}")
-        ids.append((res.get("result") or {}).get("message_id"))
+        message = res.get("result") or {}
+        mid = message.get("message_id")
+        if (res.get("ok") is not True or type(mid) is not int or mid <= 0 or
+                not telegram_chat_matches(message.get("chat") or {}, chat_id)):
+            raise RuntimeError("Treasury text receipt lacks matching chat and message ID")
+        ids.append(mid)
     return actual, ids
 
 
@@ -481,7 +484,7 @@ def _delivery_complete_for_date(state, source_date):
     return source_delivery_complete(state, source_date)
 
 
-def main():
+def main(*, prepare_report=None, send_report=None):
     state = base.load_state()
     state.setdefault("history", {})
     now = dt.datetime.now(KST)
@@ -803,6 +806,15 @@ def main():
         )
 
     text = "\n".join(lines)
+    chart = None
+    if prepare_report is not None and should_run_delivery(
+        state, curve["date"], delivery_date_kst, daily_digest, validate_only=validate_only,
+    ):
+        text, chart = prepare_report(
+            text, curve=curve, previous=prev_curve, curve_history=curve_history,
+            funds=results, history=state["history"], fx=fx,
+            checked_at_kst=now.isoformat(timespec="seconds"),
+        )
     (base.OUT / "treasury_etf_flow_telegram.txt").write_text(text + "\n", encoding="utf-8")
     (base.OUT / "treasury_etf_flow_status.md").write_text("```\n" + text + "\n```\n", encoding="utf-8")
     if validate_only:
@@ -857,7 +869,7 @@ def main():
             )
         return
 
-    username, ids = send_exact(text)
+    username, ids = (send_report or send_exact)(text)
     state["last_delivery"] = {
         "at_kst": now.isoformat(timespec="seconds"), "bot_username": username, "message_ids": ids,
         "overall": o_head, "treasury_flow": t_head, "credit_flow": c_head, "curve_regime": regime,
@@ -865,6 +877,10 @@ def main():
         "format": "treasury-credit-ishares-oas-v3",
         "data_fingerprint": data_fingerprint,
     }
+    if chart is not None:
+        state["last_delivery"]["chart"] = {
+            **chart, "prepared_in_run": os.getenv("GITHUB_RUN_ID"),
+        }
     # A successful morning or explicitly scheduled daily report counts for this Korean day.
     if daily_digest or now.hour * 60 + now.minute >= 7 * 60 + 30:
         state["last_delivery"]["daily_delivery_date_kst"] = delivery_date_kst

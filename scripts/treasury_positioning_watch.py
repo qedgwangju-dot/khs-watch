@@ -2,9 +2,11 @@
 import datetime as dt
 import html
 import json
+import math
 import os
 import pathlib
 import re
+from statistics import median
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -31,6 +33,7 @@ HEADERS = {
 
 CFTC_URL = "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
 CFTC_HTML_URL = "https://www.cftc.gov/dea/futures/financial_lf.htm"
+H10_URL = "https://www.federalreserve.gov/releases/h10/current/default.htm"
 OFR_URL = "https://data.financialresearch.gov/v1/series/full"
 OFR_TIMESERIES_URL = "https://data.financialresearch.gov/v1/series/timeseries"
 NYFED_SOFR_URL = "https://markets.newyorkfed.org/api/rates/secured/sofr/last/10.json"
@@ -71,6 +74,59 @@ def num(v):
         return float(v)
     except Exception:
         return 0.0
+
+
+def _observed_contract_count(value, *, signed=False):
+    """Keep missing contract fields distinct from an observed zero."""
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        n = float(value)
+        if (not signed and n < 0) or not n.is_integer() or not math.isfinite(n):
+            return None
+        return int(n)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def parse_h10_usdkrw(document):
+    """Read the most recent published Korean won observation in the H.10 table."""
+    soup = BeautifulSoup(document, "html.parser")
+    release = re.search(r"Release Date:\s+(\w+\s+\d{1,2},\s+\d{4})", soup.get_text(" ", strip=True))
+    if not release:
+        raise ValueError("H.10 release date missing")
+    released = dt.datetime.strptime(release.group(1), "%B %d, %Y").date()
+    matches = []
+    for table in soup.find_all("table"):
+        table_rows = table.find_all("tr")
+        if not table_rows:
+            continue
+        headers = [cell.get_text(" ", strip=True) for cell in table_rows[0].find_all(["th", "td"])]
+        for tr in table_rows[1:]:
+            cells = [cell.get_text(" ", strip=True) for cell in tr.find_all(["th", "td"])]
+            if len(cells) != len(headers) or len(cells) < 3 or cells[0].upper() != "SOUTH KOREA" or cells[1].upper() != "WON":
+                continue
+            for label, raw in zip(headers[2:], cells[2:]):
+                try:
+                    value = float(raw.replace(",", ""))
+                    day = dt.datetime.strptime(f"{label.replace('.', '')} {released.year}", "%b %d %Y").date()
+                    if day > released:
+                        day = day.replace(year=day.year - 1)
+                    if value > 0 and math.isfinite(value) and 0 <= (released - day).days <= 14:
+                        matches.append((day, value))
+                except (TypeError, ValueError):
+                    continue
+    if not matches:
+        raise ValueError("H.10 Korean won observation missing")
+    day, value = max(matches, key=lambda x: x[0])
+    return {"date":day.isoformat(), "release_date":released.isoformat(),
+            "krw_per_usd":value, "source":H10_URL}
+
+
+def get_h10_usdkrw():
+    response = requests.get(H10_URL, headers=HEADERS, timeout=(8, 25))
+    response.raise_for_status()
+    return parse_h10_usdkrw(response.content)
 
 
 def _ints(text):
@@ -248,10 +304,35 @@ def select_week_reference(points):
     return latest_date, latest_value, old_date, old_value
 
 
+def _weekly_comparison(current, prior):
+    sample = [row for row in prior[:156] if None not in (row["long_change"], row["short_change"])]
+    if len(sample) < 52:
+        return {"sample_n": len(sample), "metrics": {}}
+    metrics = {}
+    for key in ("net_change", "long_change", "short_change"):
+        observed = abs(current[key])
+        values = [abs(row[key]) for row in sample]
+        metrics[key] = {
+            "median_contracts": median(values),
+            "percentile": 100 * sum(value <= observed for value in values) / len(values),
+        }
+    return {"sample_n": len(sample), "from": sample[-1]["date"],
+            "through": sample[0]["date"], "metrics": metrics}
+
+
 def get_cftc_positions():
+    codes = {meta["code"] for meta in CONTRACTS.values()}
+    code_filter = ",".join(f"'{code}'" for code in sorted(codes))
+    fields = (
+        "report_date_as_yyyy_mm_dd", "cftc_contract_market_code", "lev_money_positions_long",
+        "lev_money_positions_short", "open_interest_all", "change_in_lev_money_long",
+        "change_in_lev_money_short", "pct_of_oi_lev_money_long", "pct_of_oi_lev_money_short",
+    )
     r = requests.get(
         CFTC_URL,
-        params={"$order": "report_date_as_yyyy_mm_dd DESC", "$limit": 2000},
+        params={"$where": f"cftc_contract_market_code in ({code_filter})",
+                "$select": ",".join(fields), "$limit": 850,
+                "$order": "report_date_as_yyyy_mm_dd DESC, cftc_contract_market_code"},
         headers=HEADERS,
         timeout=(8, 45),
     )
@@ -260,49 +341,64 @@ def get_cftc_positions():
     if not isinstance(rows, list) or not rows:
         raise RuntimeError("CFTC TFF data unavailable")
 
-    by_code = {v["code"]: [] for v in CONTRACTS.values()}
+    by_code = {code: {} for code in codes}
     for row in rows:
         code = str(row.get("cftc_contract_market_code") or "")
         if code not in by_code:
             continue
         date = str(row.get("report_date_as_yyyy_mm_dd") or "")[:10]
-        if not date:
+        try:
+            date = dt.date.fromisoformat(date).isoformat()
+        except ValueError:
             continue
-        long_pos = num(row.get("lev_money_positions_long"))
-        short_pos = num(row.get("lev_money_positions_short"))
-        oi = num(row.get("open_interest_all"))
-        by_code[code].append({
+        long_pos = _observed_contract_count(row.get("lev_money_positions_long"))
+        short_pos = _observed_contract_count(row.get("lev_money_positions_short"))
+        oi = _observed_contract_count(row.get("open_interest_all"))
+        net = None if long_pos is None or short_pos is None else long_pos - short_pos
+        long_change = _observed_contract_count(row.get("change_in_lev_money_long"), signed=True)
+        short_change = _observed_contract_count(row.get("change_in_lev_money_short"), signed=True)
+        item = {
             "date": date,
-            "long": long_pos,
-            "short": short_pos,
-            "net": long_pos - short_pos,
-            "oi": oi,
-            "net_oi_pct": ((long_pos - short_pos) / oi * 100.0) if oi else None,
-        })
+            "long": long_pos, "short": short_pos, "oi": oi,
+            "net": net,
+            "net_oi_pct": net / oi * 100 if oi and net is not None else None,
+            "long_change": long_change, "short_change": short_change,
+            "net_change": None if None in (long_change, short_change) else long_change - short_change,
+            "reported_long_oi_pct": row.get("pct_of_oi_lev_money_long"),
+            "reported_short_oi_pct": row.get("pct_of_oi_lev_money_short"),
+        }
+        existing = by_code[code].get(date)
+        if existing is not None and existing != item:
+            raise RuntimeError(f"CFTC conflicting rows: contract {code}, date {date}")
+        by_code[code][date] = item
 
-    common_dates = None
-    for meta in CONTRACTS.values():
-        vals = sorted(by_code[meta["code"]], key=lambda x: x["date"], reverse=True)
-        if len(vals) < 2:
-            raise RuntimeError("CFTC history insufficient")
-        dates = {x["date"] for x in vals}
-        common_dates = dates if common_dates is None else common_dates & dates
-
-    common_dates = sorted(common_dates or [], reverse=True)
+    common_dates = sorted(set.intersection(*(set(x) for x in by_code.values())), reverse=True)
     if len(common_dates) < 2:
         raise RuntimeError("CFTC common report dates insufficient")
     latest, prev = common_dates[0], common_dates[1]
 
     result = {}
     for label, meta in CONTRACTS.items():
-        vals = {x["date"]: x for x in by_code[meta["code"]]}
+        vals = by_code[meta["code"]]
         cur, old = vals[latest], vals[prev]
+        if None in (cur["net"], old["net"]) or not cur["oi"] or not old["oi"]:
+            raise RuntimeError(f"CFTC position fields unavailable: {label}")
+        change = (cur["long"] - old["long"], cur["short"] - old["short"])
+        if change != (cur["long_change"], cur["short_change"]):
+            raise RuntimeError(f"CFTC published weekly changes differ from position rows: {label}")
+        for direction in ("long", "short"):
+            ratio = float(cur[f"reported_{direction}_oi_pct"])
+            if abs(cur[direction] / cur["oi"] * 100 - ratio) > 0.050001:
+                raise RuntimeError(f"CFTC published {direction} OI share mismatch: {label}")
+        prior = [row for date, row in sorted(vals.items(), reverse=True) if date < latest]
         result[label] = {
             **cur,
             "previous_net": old["net"],
-            "net_change": cur["net"] - old["net"],
-            "long_change": cur["long"] - old["long"],
-            "short_change": cur["short"] - old["short"],
+            "weekly_comparison": _weekly_comparison(cur, prior),
+            "trend_history": [
+                {"date": date, "net": item["net"]}
+                for date, item in sorted(vals.items()) if date <= latest
+            ][-13:],
         }
 
     if dt.date.fromisoformat(latest).weekday() != 1:
@@ -403,6 +499,15 @@ def repo_snapshot():
         )
     ensure_recent_funding_date("OFR DVP Repo", dvp_date, publish_hour=15, max_lag=2)
     dvp_week_pct = (dvp_value / old_value - 1.0) * 100.0 if old_value else 0.0
+    prior_dvp = [(day, value) for day, value in dvp if day < dvp_date and value > 0][-20:]
+    dvp_comparison = None
+    if len(prior_dvp) == 20:
+        dvp_median = median(value for _, value in prior_dvp)
+        dvp_comparison = {
+            "sample_n": len(prior_dvp), "from": prior_dvp[0][0], "through": prior_dvp[-1][0],
+            "median_usd": dvp_median, "percentile": sum(value <= dvp_value for _, value in prior_dvp) / 20 * 100,
+            "difference_usd": dvp_value - dvp_median, "difference_pct": (dvp_value / dvp_median - 1) * 100,
+        }
 
     return {
         "state": state,
@@ -414,6 +519,7 @@ def repo_snapshot():
         "nyfed_verified": True,
         "nyfed_sofr_revision": ny_sofr["revision"],
         "nyfed_tgcr_revision": ny_tgcr["revision"],
+        "trend_history": monthly_rows[-80:],
         "monthly_comparisons": {
             "convention": "same calendar date minus 1/2/3 months; latest common official observation on/before target, maximum 7 calendar days earlier; no interpolation",
             "sofr": select_monthly_anchors(monthly_rows, d),
@@ -427,6 +533,8 @@ def repo_snapshot():
         "dvp_old_value": old_value,
         "dvp_week_pct": dvp_week_pct,
         "dvp_crosscheck_verified": True,
+        "dvp_prior20": dvp_comparison,
+        "dvp_trend_history": [{"date": day, "usd": value} for day, value in dvp if day <= dvp_date],
     }
 
 
@@ -623,12 +731,17 @@ def image_caption(verification):
             "수치·비교·판정은 이미지에 수록. "
             "베이시스·CTA·CTD 실제 거래 여부는 별도 확인.\n"
             f'<a href="{CFTC_HTML_URL}">CFTC</a> · '
+            f'<a href="{H10_URL}">연준 H.10</a> · '
             '<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates">미 재무부</a> · '
             '<a href="https://www.newyorkfed.org/markets/reference-rates">뉴욕 연은</a> · '
             '<a href="https://www.financialresearch.gov/short-term-funding-monitor/">OFR</a> · '
             '<a href="https://ecos.bok.or.kr/">한국은행 ECOS</a> · '
             f'<a href="{CME_CTD_EDUCATION_URL}">CME 방법론</a> · '
             f'<a href="{CME_CTD_ANALYTICS_URL}">CTD·DV01</a>')
+
+
+class PhotoAcknowledgementUnavailable(RuntimeError):
+    """The request may have reached Telegram."""
 
 
 def send_telegram_photo(path, caption):
@@ -647,24 +760,32 @@ def send_telegram_photo(path, caption):
                 files={"photo":("treasury_positioning.png",handle,"image/png")},
                 timeout=(8,40))
     except requests.RequestException:
-        raise RuntimeError("Telegram photo response unavailable; do not retry blindly") from None
+        raise PhotoAcknowledgementUnavailable("Telegram photo response unavailable") from None
     # Avoid exposing the token-containing request URL in an exception.
-    if response.status_code!=200:
-        raise RuntimeError(f"Telegram sendPhoto HTTP {response.status_code}")
-    result=response.json()
-    obj=result.get("result") or {}
-    target=obj.get("chat") or {}
+    try:
+        result = response.json()
+    except ValueError:
+        raise PhotoAcknowledgementUnavailable("Telegram photo response malformed") from None
+    if not isinstance(result, dict):
+        raise PhotoAcknowledgementUnavailable("Telegram photo response malformed")
+    if 400 <= response.status_code < 500 and result.get("ok") is False:
+        raise RuntimeError(f"Telegram photo rejected (HTTP {response.status_code})")
+    obj = result.get("result")
+    obj = obj if isinstance(obj, dict) else {}
+    target = obj.get("chat")
+    target = target if isinstance(target, dict) else {}
     mid=obj.get("message_id");rid=target.get("id")
-    if not result.get("ok") or type(mid) is not int or mid<=0 or type(rid) is not int:
-        raise RuntimeError("Telegram photo delivery response unconfirmed")
+    if (response.status_code != 200 or result.get("ok") is not True or
+            type(mid) is not int or mid <= 0 or type(rid) is not int):
+        raise PhotoAcknowledgementUnavailable("Telegram photo receipt missing")
     matched=(str(rid)==chat if chat.lstrip("-").isdigit() else
              str(target.get("username") or "").lower()==chat[1:].lower() if chat.startswith("@") else False)
     if not matched:
-        raise RuntimeError("Telegram photo recipient mismatch")
+        raise PhotoAcknowledgementUnavailable("Telegram photo recipient mismatch")
     photos=obj.get("photo")
     if not isinstance(photos,list) or not photos or not any(
         isinstance(p,dict) and isinstance(p.get("file_id"),str) and p["file_id"] for p in photos):
-        raise RuntimeError("Telegram photo attachment not confirmed")
+        raise PhotoAcknowledgementUnavailable("Telegram photo attachment not confirmed")
     return {"message_id":mid,"chat_id_returned":True,"chat_id_match":True,
             "delivery_type":"photo","photo_returned":True}
 
@@ -688,6 +809,13 @@ def main():
     y30_date = curve["ust30"].date
     y10 = curve["ust10"].value
     y10_date = curve["ust10"].date
+    y2 = curve["ust2"].value
+    y2_date = curve["ust2"].date
+    try:
+        h10_fx = get_h10_usdkrw()
+    except Exception as exc:
+        h10_fx = None
+        print(f"h10_krw_notional_unavailable={type(exc).__name__}")
     ensure_recent_date("U.S. Treasury 30Y", y30_date, 4)
     jpm_signal = jpm_30y_signal(y30)
     tech_head, tech_reason = technical_positioning(rows, repo, y30)
@@ -757,7 +885,10 @@ def main():
             "rows": rows,
         },
         "repo": repo,
+        "h10_fx": h10_fx,
+        "treasury_curve_history": curve_history[-80:],
         "treasury_10y": {"date": y10_date, "yield": y10, "source": curve["ust10"].source},
+        "treasury_2y": {"date": y2_date, "yield": y2, "source": curve["ust2"].source},
         "jpm_30y_signal": jpm_signal,
         "position_drivers": {name:position_note(row) for name,row in rows.items()},
         "dvp_fx": get_dvp_fx(repo),
@@ -773,6 +904,7 @@ def main():
             "comparison_unit": "yield percent; current minus prior in basis points",
             "history_fetch_errors": curve_history_errors,
             "10Y": select_monthly_anchors(curve_history, y10_date),
+            "2Y": select_monthly_anchors(curve_history, y2_date),
             "30Y": select_monthly_anchors(curve_history, y30_date),
         },
         "ctd_verification": {
@@ -815,21 +947,42 @@ def main():
         print(f"no_new_cftc_data=true date={latest}")
         return
 
-    photo_receipt=send_telegram_photo(image_path,image_caption(verification))
+    if (state.get("unconfirmed_photo") or {}).get("cftc_date") == latest:
+        print(f"treasury_positioning_photo=held_unconfirmed date={latest}")
+        return
+
+    delivery_path = OUT / "treasury_positioning_delivery.json"
+    try:
+        photo_receipt = send_telegram_photo(image_path, image_caption(verification))
+    except PhotoAcknowledgementUnavailable as exc:
+        pending = {
+            "status": "unconfirmed", "cftc_date": latest,
+            "image_sha256": verification["image_report"]["sha256"], "reason": str(exc),
+            "recorded_at_kst": dt.datetime.now(KST).isoformat(),
+        }
+        state["unconfirmed_photo"] = pending
+        delivery_path.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        save_state(state)
+        print(f"::warning::treasury_positioning_photo=unconfirmed date={latest}")
+        return
     mid=photo_receipt["message_id"]
     delivery = {
         **photo_receipt,
+        "status": "confirmed",
         "image_sha256": verification["image_report"]["sha256"],
+        "chart_format": verification["image_report"]["chart_format"],
         "cftc_date": latest,
         "confirmed_at_kst": dt.datetime.now(KST).isoformat(),
     }
-    OUT.joinpath("treasury_positioning_delivery.json").write_text(
+    delivery_path.write_text(
         json.dumps(delivery, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     state.update({
         "last_sent_cftc_date": latest,
         "last_message_id": mid,
+        "image_sha256": delivery["image_sha256"],
+        "chart_format": delivery["chart_format"],
         "updated_at_kst": delivery["confirmed_at_kst"],
     })
     save_state(state)

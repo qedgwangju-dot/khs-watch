@@ -2,6 +2,15 @@
 EXPECTED_BOT_USERNAME = "khs8879887988798879_bot"
 
 
+def telegram_chat_matches(chat, expected):
+    chat_id = chat.get("id")
+    if type(chat_id) is not int:
+        return False
+    if expected.startswith("@"):
+        return str(chat.get("username") or "").lower() == expected[1:].lower()
+    return str(chat_id) == expected
+
+
 def _valid_receipt(record, date_key, expected_date):
     record = record or {}
     return (
