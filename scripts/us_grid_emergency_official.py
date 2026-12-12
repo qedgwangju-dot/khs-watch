@@ -254,10 +254,10 @@ def parse_doe_effective_period(text: str) -> tuple[dt.date | None, dt.date | Non
     patterns = (
         # Official short-duration orders may state an hour before each date.
         rf"\b(?:is\s+)?(?:effective|in\s+effect)\s+"
-        rf"(?:beginning\s+|from\s+)?(?:at\s+[^.]{0,45}?\s+)?(?:on\s+)?"
+        rf"(?:beginning\s+|from\s+)?(?:at\s+[^.]{{0,45}}?\s+)?(?:on\s+)?"
         rf"({DOE_DATE_PATTERN})\s*,?\s*(?:and\s+)?"
         rf"(?:shall\s+expire|expires?|through|until|to)\s+"
-        rf"(?:at\s+[^.]{0,45}?\s+)?(?:on\s+)?({DOE_DATE_PATTERN})",
+        rf"(?:at\s+[^.]{{0,45}}?\s+)?(?:on\s+)?({DOE_DATE_PATTERN})",
         # "is effective October 13, 2026, through October 16, 2026"
         rf"\b(?:is\s+)?(?:effective|in\s+effect)\s+"
         rf"(?:beginning\s+(?:on\s+)?|from\s+|on\s+)?"
