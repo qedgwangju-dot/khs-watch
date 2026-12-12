@@ -12,6 +12,12 @@ class KoreaContextTests(unittest.TestCase):
         self.assertAlmostEqual(k.savings(353.34406,20),70.668812)
         self.assertEqual(k.savings(1000,15),150)
         self.assertAlmostEqual(k.pct(178,127),-28.6516853933)
+    def test_logistics_scopes_and_sensitivity(self):
+        a=k.LOGISTICS_EVIDENCE
+        self.assertAlmostEqual(k.savings(a["cj"]["cost_eok"][1],10),2.373)
+        self.assertEqual(a["sebang"]["period"],"2026.06")
+        self.assertEqual(a["hanjin"]["land_oil_eok"],12.24)
+        self.assertAlmostEqual(k.pct(*a["intergis"]["prices"]),17.1979,places=3)
     def test_policy_parse(self):
         raw="<h1>13 차 최고가격</h1> 등록일 2026-12-11 산업통상부 12 월 12 일(토) 00 시부터 적용 13 차 석유 최고가격 휘발유 1,724 원, 경유 1,713 원, 등유 1,320 원 향후 2 주간 적용 휘발유의 수출 허용한도는 기존 100%에서 110%로, 경유는 110%에서 120%"
         a=k.policy_parse(raw,k.POLICY13,dt.date(2026,12,13))

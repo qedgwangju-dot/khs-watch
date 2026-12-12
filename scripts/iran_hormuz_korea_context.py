@@ -80,7 +80,23 @@ BASE_COSTS={
 AIR=[["대한항공",4212,"별도 잠정",KAL],["제주항공",549,"별도 잠정",JEJU],
      ["진에어",78,"별도·반올림",JIN],["에어부산",47,"별도·반올림",BUSAN],
      ["트리니티항공",-419,"별도",TRINITY]]
-LOGISTICS=[["한진",16.8],["KCTC",15.7],["세방",18.4],["인터지스",17.2],["CJ대한통운",17.6]]
+LOGISTICS=[["한진(확인)",16.8],["KCTC(메모)",15.7],["세방(반기)",18.4],["인터지스(확인)",17.2],["CJ대한통운(확인)",17.6]]
+LOGISTICS_EVIDENCE={
+ "hanjin":{"source":"https://samara.kr/disclosure/20261113000980","period":"2026.09","prices":[1472.71,1720.84],"land_oil_eok":12.24,"total_goods_eok":19.75,"tokens":["육상유","1,224","1,720.84","1,472.71"]},
+ "cj":{"source":"https://financialfilings.com/filings/cj-logistics-corporation/interim-quarterly-report/2026/76209309/","period":"2026.09","prices":[1445,1699],"volume_kl":[1635,1397],"cost_eok":[23.62,23.73],"tokens":["경유","1,397","1,635","2,373","2,362","1,699","1,445"]},
+ "intergis":{"source":"https://gongsifactory.com/disclosures/5085/","period":"2026.09","prices":[1349,1581],"tokens":["경유","1,581","1,349"]},
+ "sebang":{"source":"https://samara.kr/disclosure/20260814002634","period":"2026.06","prices":[1556,1843],"purchase_eok":15.92976,"tokens":["경유","1,592,976","1,843","1,556"]},
+}
+def logistics_context():
+    def read(pair):
+        key,row=pair;v=dict(row)
+        try:
+            raw=plain(fetch(row["source"],12))
+            ok=all(x in raw for x in row["tokens"])
+            v["status"]="공시 재게시본 이번 수치 재확인" if ok else "과거 확인값 · 이번 원표 재확인 불완전"
+        except Exception as exc:v["status"]="과거 확인값 · 이번 조회 실패("+type(exc).__name__+")"
+        return key,v
+    with ThreadPoolExecutor(max_workers=4) as pool:return dict(pool.map(read,LOGISTICS_EVIDENCE.items()))
 # Logistics exact unit-price increases supplied by the user; distinct source
 # status and denominator are kept, not promoted to verified observations.
 FILING_SPECS=[
@@ -215,9 +231,12 @@ def parse_cost(raw,key,period,url):
     # Mirror pages can have an English document title and Korean original body.
     if key=="silla":
         if not re.search(r"신라교역|SILLA CO",t,re.I) or "선박용연료" not in t.replace(" ",""):raise ValueError("silla identity")
-        scope=re.search(r"3\.\s*원재료\s*및\s*생산설비(.{0,13000}?)3\)\s*생산능력",t)
-        if not scope:raise ValueError("silla raw material section")
-        x=scope.group(1)
+        scope=re.search(r"3\.\s*원재료\s*및\s*생산설비((?:(?!3\)\s*생산능력).){0,13000}?)3\)\s*생산능력",t)
+        if scope and "선박용" in scope.group(1):x=scope.group(1)
+        else:
+            anchor=re.search(r"1\)\s*주요 원재료.{0,500}?선박용\s*연료",t)
+            if not anchor:raise ValueError("silla raw material section")
+            x=t[anchor.start():anchor.start()+3500]
         m=re.search(r"선박용\s*연료\s*([\d,]+)\s*(\d{1,3})\s*%",x)
         p=re.search(r"디젤오일\s*([\d,]+)\s*/\s*KL\s*([\d,]+)\s*/\s*KL",x,re.I)
         if not m or not p or not re.search(r"단위\s*:\s*천원",x):raise ValueError("silla cost/unit")
@@ -257,7 +276,7 @@ def company_context(now):
         if future:
             p,u,_=future[0];base["newer_filing"]={"period":p,"url":u};base["status"]+=" · 신규 보고서 발견, 해당 원가 재검증 필요"
         current=[x for x in newer if x[0]=="2026.09" and x[2]]
-        urls=[x[1] for x in current[:1]]+[fixed]
+        urls=[x[1] for x in current[:1]]+[fixed]+({"silla":["https://samara.kr/disclosure/20261116000727"],"hc":["https://samara.kr/disclosure/20261116001716"]}.get(key,[]))
         for u in urls:
             try:
                 item=parse_cost(fetch(u,12),key,"2026.09",u)
@@ -305,10 +324,17 @@ def gasoline_ytd(now):
 
 def collect(now):
     # Only public sources, parallelized, independent of the alert decision.
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        policy=pool.submit(policy_context,now);costs=pool.submit(company_context,now);ytd=pool.submit(gasoline_ytd,now)
-        obj={"schema":1,"checked_at":now.astimezone(KST).isoformat(timespec="seconds"),
-             "policy":policy.result(),"costs":costs.result(),"ytd":ytd.result(),
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        policy=pool.submit(policy_context,now);costs=pool.submit(company_context,now);ytd=pool.submit(gasoline_ytd,now);logistics=pool.submit(logistics_context)
+        def safe(f,fallback):
+            try:return f.result()
+            except Exception as exc:
+                print("korea_context_partial "+type(exc).__name__);return fallback
+        fallback_policy={**BASE_POLICY,"status":"이번 정책 조회 실패 · 과거 공식 발표","discovery":"후속 목록 미확인","within_stated_window":False}
+        obj={"schema":2,"checked_at":now.astimezone(KST).isoformat(timespec="seconds"),
+             "policy":safe(policy,fallback_policy),"costs":safe(costs,{k:{**x,"status":x["status"]+" · 이번 조회 실패"} for k,x in BASE_COSTS.items()}),
+             "ytd":safe(ytd,{"status":"이번 조회 실패","memo_pct":36.91}),
+             "logistics":safe(logistics,{k:{**x,"status":"과거 확인값 · 이번 조회 실패"} for k,x in LOGISTICS_EVIDENCE.items()}),
              "international_reference":INTERNATIONAL,"sector_count":len(SECTORS)}
     return obj
 
@@ -318,6 +344,7 @@ def save_context(now):
     print("korea_context_verified policy_round="+str(data["policy"]["round"])+" discovery="+data["policy"]["discovery"]+" sectors="+str(len(SECTORS)))
     for key,x in data["costs"].items():print("korea_cost_context "+key+" "+x["status"])
     print("korea_ytd_status="+("verified" if "pct" in data["ytd"] else "unavailable"))
+    for key,x in data["logistics"].items():print("korea_logistics "+key+" "+x["status"])
     return data
 
 def lines_for_policy(c):
@@ -339,7 +366,8 @@ def lines_for_policy(c):
       ("small","원·달러: 6/26 1,532 → 9월 1,359 → 11월 1,339 → 12/10 1,321원(산업부 당시 발표)."),
       ("line","경유·등유는 6월말 대비 아직 높음. 공급 정상화인지 수요 감소인지 재고·정제마진·가동률로 구분.")])
     if "pct" in y:out.append(("line",f"휘발유 선물 연초 대비 {y['pct']:+.2f}% ({y['dates'][0]}→{y['dates'][1]}; 동일 제공자 2경로, 연속물 롤 포함)."))
-    else:out.append(("small","제공 차트 연초 대비 +36.91%는 관측일 미확인 참고값. 이번 최신 연초대비는 미확인."))
+    else:out.append(("small","이번 최신 연초 대비 미확인."))
+    out.append(("small","제공 차트 +36.91%는 관측일 미확인 참고값으로 별도 보존."))
     out.append(("line","급락해도 연초/전년 대비 높다면 저유가가 아니라 고유가 부담 완화 구간."))
     return out
 
@@ -361,9 +389,15 @@ def lines_for_cost(c):
       ("line","1분기 1,800억원 → 2분기 2,875억원 → 3분기 2,379억원. 3분기 비용 10% 하락 가정: 237.9억원 절감(보도 확인)."),
       ("line","국제선 유류할증료 2026년 11월 27단계 → 12월 25단계(11/16 보도). 절감액 전부가 이익은 아님."),
       ("small","고속버스: 실제 연료사용량·보조금·운임·개발 기대 검증 전. 항공: 공급석·운항량·헤지·환율·노선구성."),
-      ("heading","육운·물류: 제공 메모 기준 경유 매입단가 상승률"),
-      ("bars",LOGISTICS,"%","독립 원표 미확인 · 참고 메모"),
-      ("small","CJ대한통운 전년 동기 비교, 나머지는 2025 연간 대비 2026 공시기간. 실제 금액·분모 및 전수 원문 검증 필요."),
+      ("heading","육운·물류: 경유 매입단가 상승률"),
+      ("bars",LOGISTICS,"%","공시 재게시 확인/제공 메모 구분"),
+      ("small","CJ대한통운 전년 동기 비교, 한진·인터지스는 2025년 연간 대비 2026년 1~3분기, 세방은 2026년 반기. KCTC 15.7%·세방 3분기 18.4%는 제공 메모·해당 분기 원표 미확인."),
+      ("line","한진 육상유 1,472.71→1,720.84원/L, 1~3분기 매입 12.24억원(상품). 해상유·윤활유 포함 19.75억원. 자체 소비분/판매분 구분 필요."),
+      ("line","CJ대한통운 1~3분기 단가 1,445→1,699원/L, 사용량 1,635→1,397kL(-14.6%), 경유비 23.62→23.73억원(+0.5%)."),
+      ("small","CJ대한통운 동일 사용량에서 해당 공시 경유비 10% 하락 시 2.373억원 절감 가정; 외주 운송비 전체 절감과 다름."),
+      ("line","인터지스 하역·주유소 경유 1,349→1,581원/L. 주유소 판매 상품·해운·하역별 부담 구분; 전사 경유비로 확대 금지."),
+      ("line","세방 2026년 상반기 실제 경유 매입 15.93억원, 2025 연간 1,556→2026 반기 1,843원/L. 3분기 금액/단가는 재검증 필요."),
+      ("small","위 4개 공시 재게시본 기준·원본 DART 독립 재확인 전. "+ " / ".join(k+":"+x.get("status","과거 확인값") for k,x in c.get("logistics",LOGISTICS_EVIDENCE).items())),
       ("line","CJ대한통운 2026년 3분기 연결 매출 3조3,581억원(+9.5%), 영업이익 1,105억원(-25.3%). 회사는 영업일수·투자비·운영원가를 복합 원인으로 설명."),
       ("small","매입비용 절감 = 동일 기간 연료비 × 단가 하락률 × 자체 부담 비중(확인된 경우). 운임 인하·할증료 감소·헤지·재고·환율·물량을 차감해야 실제 이익.")])
     return out
@@ -387,8 +421,8 @@ def lines_for_sectors(c):
 def caption_for(group,c):
     if group=="policy":return "<b>국내 최고가격·국제 제품가격</b>\n<a href=\""+html.escape(c["policy"]["source"],quote=True)+"\">산업부/정책브리핑 원문</a> · <a href=\""+NOTICE13+"\">13차 고시</a> · <a href=\""+YNA13+"\">독립 보도</a>\n국제가격은 2026-12-11 발표 기준. 실제 공급가·주유소 판매가는 별도."
     if group=="cost":
-        pairs=[("신라교역",c["costs"]["silla"]["source"]),("동원수산",c["costs"]["dongwon"]["source"]),("HC보광산업",c["costs"]["hc"]["source"]),("대한항공",KAL),("제주항공",JEJU),("진에어",JIN),("에어부산",BUSAN),("트리니티",TRINITY),("동양고속",BUS1),("천일고속",BUS2),("CJ대한통운",CJ),("유류할증료",SURCHARGE)]
-        return "<b>기업별 과거 공시·민감도</b>\n"+" · ".join('<a href="'+html.escape(u,quote=True)+'">'+n+'</a>' for n,u in pairs)+"\n물류 단가 상승률은 제공 메모·독립 원표 미확인. 실제 이익은 별도."
+        pairs=[("신라교역",c["costs"]["silla"]["source"]),("동원수산",c["costs"]["dongwon"]["source"]),("HC보광산업",c["costs"]["hc"]["source"]),("대한항공",KAL),("제주항공",JEJU),("진에어",JIN),("에어부산",BUSAN),("트리니티",TRINITY),("동양고속",BUS1),("천일고속",BUS2),("CJ대한통운",CJ),("한진 원가",LOGISTICS_EVIDENCE["hanjin"]["source"]),("CJ 원가",LOGISTICS_EVIDENCE["cj"]["source"]),("인터지스 원가",LOGISTICS_EVIDENCE["intergis"]["source"]),("세방 반기",LOGISTICS_EVIDENCE["sebang"]["source"]),("유류할증료",SURCHARGE)]
+        return "<b>기업별 과거 공시·민감도</b>\n"+" · ".join('<a href="'+html.escape(u,quote=True)+'">'+n+'</a>' for n,u in pairs)+"\n물류는 공시 재게시 확인분/메모 구분. 세방 반기 수치. 실제 이익은 별도."
     return "<b>수혜·피해 업종 지도</b>\n13개 업종의 원가 경로와 실패 조건, 동일 비용·물량 가정 절감액. 조사 후보이지 매수 추천 아님."
 
 def append_pages(context,outdir=OUT):
@@ -419,7 +453,7 @@ def append_pages(context,outdir=OUT):
                 size=(fs+13)*len(lines)+15
             blocks.append((row,lines,size));height+=size
         height+=60
-        if height+1080>10000:raise ValueError("Korea context page too tall")
+        if height>14000:raise ValueError("Korea context page too tall")
         im=Image.new("RGB",(1080,height),"#f2f5f8");d=ImageDraw.Draw(im)
         d.rectangle((0,0,1080,12),fill="#203b53");y=35
         for row,lines,size in blocks:
@@ -455,13 +489,18 @@ def append_pages(context,outdir=OUT):
         if y+20>height:raise ValueError("Korea context layout")
         n=len(entries)+1
         d.text((1030,height-38),"국내 보충 보고서 · 과거 자료/실시간 구분",font=v.font(22),fill="#52677c",anchor="ra")
-        p=outdir/f"{v.PREFIX}_{n:02d}.png";im.save(p,optimize=True)
+        p=outdir/f"{v.PREFIX}_{n:02d}.png"
+        ratio=min(1,9900/(1080+height))
+        if ratio<1:im=im.resize((int(1080*ratio),int(height*ratio)),Image.Resampling.LANCZOS)
+        width,actual_height=im.size
+        if actual_height>20*width:raise ValueError("Korea PNG aspect ratio")
+        im.save(p,optimize=True)
         with Image.open(p) as ck:ck.verify()
         if p.stat().st_size>9_000_000:raise ValueError("Korea PNG size")
         cap="\n\n".join(caption_for(k,context) for k,_ in pack)
         if v.length(cap)>950:raise ValueError("Korea caption limit")
         entries.append({"file":p.name,"series":[],"korea_sections":[k for k,_ in pack],"caption":cap,
-                        "width":1080,"height":height,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+                        "width":width,"height":actual_height,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
     m["korea_context"]=context
     manifest_path.write_text(json.dumps(m,ensure_ascii=False,indent=2),encoding="utf-8")
     print(f"korea_visual_verified=true pages={len(packed)} total_album={len(entries)} sectors={len(SECTORS)}")
