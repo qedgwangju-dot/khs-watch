@@ -211,6 +211,108 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
 
 
 
+    def _fx_rows(self, now, p=1500, q=1400):
+        previous, current, _ = m._quarter_windows(now.date())
+        return {day: p if day < current else q
+                for i in range((now.date() - previous).days + 1)
+                for day in [previous + m.dt.timedelta(days=i)]
+                if day.weekday() < 5}
+
+    def test_fx_quarter_rollover(self):
+        now = m.dt.datetime(2026, 12, 12, tzinfo=m.KST)
+        fx = m._quarter_fx_summary(self._fx_rows(now), now)
+        self.assertEqual(fx["previous_period"], "2026년 3분기")
+        self.assertEqual(fx["current_period"], "2026년 4분기")
+        self.assertEqual(fx["average_as_of"], "2026-12-11")
+        self.assertEqual(fx["change_krw"], -100)
+        self.assertEqual(fx["qoq_pct"], -6.67)
+        self.assertEqual(fx["bucket"], "orange")
+        self.assertNotIn("q2_avg", fx)
+        now = m.dt.datetime(2027, 2, 12, tzinfo=m.KST)
+        fx = m._quarter_fx_summary(self._fx_rows(now), now)
+        self.assertEqual(fx["previous_period"], "2026년 4분기")
+        self.assertEqual(fx["current_period"], "2027년 1분기")
+
+    def test_fx_rejects_sparse_and_stale(self):
+        now = m.dt.datetime(2026, 12, 12, tzinfo=m.KST)
+        rows = self._fx_rows(now)
+        with self.assertRaisesRegex(ValueError, "stale_current_quarter"):
+            m._quarter_fx_summary({d:v for d,v in rows.items() if d <= m.dt.date(2026,11,25)}, now)
+        with self.assertRaisesRegex(ValueError, "incomplete_previous_quarter"):
+            m._quarter_fx_summary({d:v for d,v in rows.items() if d >= m.dt.date(2026,8,1)}, now)
+        early = m.dt.datetime(2027, 1, 8, tzinfo=m.KST)
+        with self.assertRaisesRegex(ValueError, "insufficient_current_quarter"):
+            m._quarter_fx_summary(self._fx_rows(early), early)
+        self.assertIsNone(m._fx_alert("orange", {"bucket":"unknown"}))
+
+    def test_fx_fallback_and_independent_spot_failure(self):
+        from unittest.mock import patch
+        now = m.dt.datetime(2026, 12, 12, tzinfo=m.KST)
+        with patch.object(m, "daily_krw", side_effect=TimeoutError), \
+             patch.object(m, "_fetch_fred_usdkrw_series", side_effect=TimeoutError), \
+             patch.object(m, "_fetch_h10_usdkrw_series", return_value=self._fx_rows(now)):
+            fx = m._fx_snapshot(now)
+        self.assertEqual(fx["average_status"], "verified")
+        self.assertEqual(fx["latest_status"], "unavailable")
+        self.assertEqual(fx["average_source"], "Fed H.10 공식 과거자료")
+        self.assertEqual(fx["bucket"], "orange")
+        self.assertIsNone(m._fx_alert("orange", fx))
+        self.assertIn("조회 실패", m._fx_alert("yellow", fx))
+
+    def test_fx_visualization_and_no_duplicate(self):
+        import xml.etree.ElementTree as ET
+        now = m.dt.datetime(2026, 12, 12, tzinfo=m.KST)
+        fx = m._quarter_fx_summary(self._fx_rows(now), now)
+        fx.update(latest_rate=1325.5, latest_date="2026-12-11",
+                  latest_source="ECB/Frankfurter", average_source="Fed H.10/FRED")
+        body = m._fx_alert("yellow", fx)
+        for value in ("2026년 3분기", "2026년 4분기", "1,500.00원", "1,400.00원",
+                      "-6.67%", "100.00원", "1,325.50원", "2026-12-11",
+                      "■ 경보 기준", "■ 쉽게 해석하면", "■ 자료 기준", "▶ 마진 압박"):
+            self.assertIn(value, body)
+        self.assertLess(len(body), 3900)
+        for line in body.splitlines():
+            ET.fromstring("<root>" + line + "</root>")
+        self.assertIsNone(m._fx_alert("orange", fx))
+
+    def test_fx_history_parser_rejects_conflicting_rows(self):
+        now = m.dt.datetime(2026, 12, 12, tzinfo=m.KST)
+        raw = ("Historical Rates for the South Korean Won<table>"
+               "<tr><td>10-DEC-26</td><td>1322.24</td></tr>"
+               "<tr><td>11-DEC-26</td><td>ND</td></tr></table>")
+        self.assertEqual(m._parse_h10_history(raw, now), {m.dt.date(2026,12,10):1322.24})
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            m._parse_h10_history(raw+"<tr><td>10-DEC-26</td><td>1400.00</td></tr>", now)
+
+    def test_fx_failure_preserves_bucket_and_verified_snapshot(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        base = {"initial_alert_sent": True, "seen": [], "last_fx_bucket": "orange",
+                "last_fx": {"qoq_pct": -5.55, "q2_avg": 1500.48, "q3_avg": 1417.24},
+                "seen_fact_keys": [m.MLCC_REFUSAL_KEY]}
+        fx = {"bucket":"unknown", "average_status":"unavailable", "latest_status":"verified",
+              "latest_rate":1325.5, "qoq_pct":None}
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            with patch.object(m, "_load_state", return_value=base), \
+                 patch.object(m, "_fx_snapshot", return_value=fx), \
+                 patch.object(m, "_collect_news", return_value=([],[])), \
+                 patch.object(m, "_mlcc_report_signal", return_value=(None,{"status":"already_checkpointed"})), \
+                 patch.object(m, "PENDING_PATH", root/"pending.json"), \
+                 patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
+                 patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
+                 patch.object(m, "STATUS_PATH", root/"status.md"):
+                m.main()
+                pending = json.loads(m.PENDING_PATH.read_text())
+                self.assertEqual(pending["last_fx_bucket"], "orange")
+                self.assertEqual(pending["last_verified_fx"], base["last_fx"])
+                self.assertEqual(pending["fx_health"]["average_status"], "unavailable")
+                self.assertEqual(pending["seen_fact_keys"], [m.MLCC_REFUSAL_KEY])
+                self.assertFalse(m.FRAGMENT_PATH.exists())
+
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(
         unittest.defaultTestLoader.loadTestsFromTestCase(AppleKPartsMarginWatchTests)

@@ -530,61 +530,131 @@ def _mlcc_report_alert(evidence: dict) -> str:
     return "\n".join(lines)
 
 
-def _fetch_fred_usdkrw_series(now: dt.datetime) -> dict[dt.date, float]:
-    start = dt.date(2026, 4, 1)
-    params = urllib.parse.urlencode({
-        "id": "DEXKOUS",
-        "cosd": start.isoformat(),
-        "coed": now.date().isoformat(),
-    })
-    raw = _fetch(f"{FRED_CSV}?{params}", timeout=30).decode("utf-8-sig", errors="replace")
-    rows: dict[dt.date, float] = {}
+def _quarter_windows(day: dt.date):
+    current = dt.date(day.year, ((day.month - 1) // 3) * 3 + 1, 1)
+    end = current - dt.timedelta(days=1)
+    previous = dt.date(end.year, ((end.month - 1) // 3) * 3 + 1, 1)
+    return previous, current, end
+
+
+def _quarter_label(day):
+    return f"{day.year}년 {(day.month - 1) // 3 + 1}분기"
+
+
+def _add_fx_row(rows, day, value):
+    if not 500 <= value <= 3000 or (day in rows and rows[day] != value):
+        raise ValueError("invalid/conflicting USD/KRW observation")
+    rows[day] = value
+
+
+def _fetch_fred_usdkrw_series(now: dt.datetime):
+    start, _, _ = _quarter_windows(now.date())
+    params = urllib.parse.urlencode({"id": "DEXKOUS", "cosd": start.isoformat(),
+                                    "coed": now.date().isoformat()})
+    raw = _fetch(f"{FRED_CSV}?{params}", timeout=15).decode("utf-8-sig")
+    rows = {}
     for row in csv.DictReader(io.StringIO(raw)):
-        day_raw = (row.get("DATE") or row.get("observation_date") or "").strip()
-        val_raw = (row.get("DEXKOUS") or "").strip()
-        if not day_raw or not val_raw or val_raw == ".":
-            continue
-        try:
-            day = dt.date.fromisoformat(day_raw)
-            val = float(val_raw)
-        except Exception:
-            continue
-        if 500 <= val <= 3000:
-            rows[day] = val
+        date = (row.get("DATE") or row.get("observation_date") or "").strip()
+        value = (row.get("DEXKOUS") or "").strip()
+        if date and value and value != ".":
+            day = dt.date.fromisoformat(date)
+            if start <= day <= now.date():
+                _add_fx_row(rows, day, float(value))
     if not rows:
-        raise RuntimeError("FRED DEXKOUS recent series unavailable")
+        raise RuntimeError("FRED series unavailable")
     return rows
 
 
+def _parse_h10_history(raw, now):
+    start, _, _ = _quarter_windows(now.date())
+    if "Historical Rates for the South Korean Won" not in raw:
+        raise ValueError("unexpected H.10 page")
+    rows = {}
+    for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", raw, re.I | re.S):
+        cells = re.findall(r"<(?:td|th)\b[^>]*>(.*?)</(?:td|th)>", tr, re.I | re.S)
+        if len(cells) < 2:
+            continue
+        try:
+            day = dt.datetime.strptime(_clean(cells[0]), "%d-%b-%y").date()
+        except ValueError:
+            continue
+        value = _clean(cells[1])
+        if start <= day <= now.date() and value.upper() not in ("ND", ".", ""):
+            _add_fx_row(rows, day, float(value.replace(",", "")))
+    if not rows:
+        raise RuntimeError("H.10 history unavailable")
+    return rows
+
+
+def _fetch_h10_usdkrw_series(now):
+    raw = _fetch("https://www.federalreserve.gov/releases/h10/hist/dat00_ko.htm",
+                 timeout=15).decode("utf-8", "replace")
+    return _parse_h10_history(raw, now)
+
+
+def _business_days(start, end):
+    return sum((start + dt.timedelta(days=i)).weekday() < 5
+               for i in range((end - start).days + 1))
+
+
+def _quarter_fx_summary(rows, now):
+    previous, current, end = _quarter_windows(now.date())
+    a = sorted((d, v) for d, v in rows.items() if previous <= d <= end)
+    b = sorted((d, v) for d, v in rows.items() if current <= d <= now.date())
+    if (len(a) < 45 or len(a) < .85 * _business_days(previous, end)
+            or (a[0][0] - previous).days > 7 or (end - a[-1][0]).days > 7):
+        raise ValueError("incomplete_previous_quarter")
+    if len(b) < 20:
+        raise ValueError("insufficient_current_quarter")
+    as_of = b[-1][0]
+    if (now.date() - as_of).days > 12:
+        raise ValueError("stale_current_quarter")
+    if (b[0][0] - current).days > 7 or len(b) < .85 * _business_days(current, as_of):
+        raise ValueError("incomplete_current_quarter")
+    p, q = statistics.mean(v for _, v in a), statistics.mean(v for _, v in b)
+    pct = (q / p - 1) * 100
+    result = {"previous_period": _quarter_label(previous), "current_period": _quarter_label(current),
+              "previous_start": previous.isoformat(), "previous_end": end.isoformat(),
+              "current_start": current.isoformat(), "average_as_of": as_of.isoformat(),
+              "previous_observations": len(a), "current_observations": len(b),
+              "previous_avg": round(p, 2), "current_avg": round(q, 2),
+              "change_krw": round(q-p, 2), "qoq_pct": round(pct, 2), "bucket": _fx_bucket(pct)}
+    if previous == dt.date(2026, 4, 1):
+        result.update(q2_avg=result["previous_avg"], q3_avg=result["current_avg"])
+    return result
+
+
 def _fx_snapshot(now: dt.datetime) -> dict:
-    current = daily_krw("USD")
-    snap = {
-        "latest_rate": round(current.rate, 2),
-        "latest_date": current.date,
-        "latest_source": current.source,
-        "q2_avg": None,
-        "q3_avg": None,
-        "qoq_pct": None,
-        "bucket": "unknown",
-        "average_source": "Fed H.10/FRED",
-    }
+    previous, current, end = _quarter_windows(now.date())
+    snap = {"latest_rate": None, "latest_date": None, "latest_source": None,
+            "latest_status": "unavailable", "average_status": "unavailable",
+            "previous_period": _quarter_label(previous), "current_period": _quarter_label(current),
+            "qoq_pct": None, "bucket": "unknown", "average_source": None}
     try:
-        rows = _fetch_fred_usdkrw_series(now)
-        q2 = [v for d, v in rows.items() if dt.date(2026, 4, 1) <= d <= dt.date(2026, 6, 30)]
-        q3 = [v for d, v in rows.items() if dt.date(2026, 7, 1) <= d <= min(now.date(), dt.date(2026, 9, 30))]
-        if len(q2) < 20 or len(q3) < 20:
-            raise RuntimeError("insufficient quarterly FX observations")
-        q2_avg = statistics.mean(q2)
-        q3_avg = statistics.mean(q3)
-        qoq = (q3_avg / q2_avg - 1) * 100
-        snap.update({
-            "q2_avg": round(q2_avg, 2),
-            "q3_avg": round(q3_avg, 2),
-            "qoq_pct": round(qoq, 2),
-            "bucket": _fx_bucket(qoq),
-        })
+        quote = daily_krw("USD", now=now)
+        snap.update(latest_rate=round(quote.rate, 2), latest_date=quote.date,
+                    latest_source=quote.source, latest_status="verified",
+                    latest_check=getattr(quote, "check", ""))
     except Exception as exc:
-        snap["average_error"] = type(exc).__name__
+        snap["latest_error"] = type(exc).__name__
+    errors = []
+    for source, load in (("Fed H.10/FRED", _fetch_fred_usdkrw_series),
+                         ("Fed H.10 공식 과거자료", _fetch_h10_usdkrw_series)):
+        try:
+            snap.update(_quarter_fx_summary(load(now), now), average_source=source,
+                        average_status="verified")
+            break
+        except Exception as exc:
+            detail = str(exc) if str(exc) in ("incomplete_previous_quarter",
+                       "insufficient_current_quarter", "stale_current_quarter",
+                       "incomplete_current_quarter") else type(exc).__name__
+            errors.append(f"{source}:{detail}")
+    if errors:
+        snap["average_source_errors"] = errors
+    if snap["average_status"] != "verified":
+        if len(errors) == 2 and all(x.endswith(":insufficient_current_quarter") for x in errors):
+            snap["average_status"] = "insufficient_observations"
+        snap["average_error"] = "; ".join(errors)
     return snap
 
 
@@ -658,12 +728,13 @@ def _append_alert(text: str) -> None:
 
 
 def _fmt_fx(fx: dict) -> str:
+    latest = (f"{fx['latest_rate']:,.2f}원 ({fx.get('latest_date')}, {fx.get('latest_source')})"
+              if fx.get("latest_rate") is not None else "조회 실패")
     if fx.get("qoq_pct") is None:
-        return f"분기 평균 확인 불가 / 최신 {fx.get('latest_rate')}원({fx.get('latest_date')})"
-    return (
-        f"2Q 평균 {fx['q2_avg']:,.1f}원 → 3Q 누적 평균 {fx['q3_avg']:,.1f}원 "
-        f"({fx['qoq_pct']:+.2f}% QoQ) / 최신 {fx['latest_rate']:,.1f}원"
-    )
+        return f"분기 평균 확인 불가 / 최근 기준환율 {latest}"
+    return (f"{fx['previous_period']} 평균 {fx['previous_avg']:,.2f}원 → "
+            f"{fx['current_period']} 누적 평균 {fx['current_avg']:,.2f}원 "
+            f"({fx['qoq_pct']:+.2f}%, 전분기 대비) / 최근 기준환율 {latest}")
 
 
 def _initial_alert(fx: dict, memory: dict) -> str:
@@ -700,18 +771,42 @@ def _initial_alert(fx: dict, memory: dict) -> str:
 
 
 def _fx_alert(old_bucket: str | None, fx: dict) -> str | None:
-    new_bucket = fx.get("bucket")
-    if new_bucket in (None, "unknown") or new_bucket == old_bucket:
+    new = fx.get("bucket")
+    if new in (None, "unknown") or new == old_bucket:
         return None
-    labels = {
-        "normal": "🟢 환율 부담 완화",
-        "yellow": "🟡 환율 경고",
-        "orange": "🟠 환율 마진 압박",
-    }
+    labels = {"normal": "정상 구간", "yellow": "환율 경고", "orange": "환율 마진 압박"}
+    colors = {"normal": "🟢", "yellow": "🟡", "orange": "🟠"}
+    p, q, change = fx["previous_avg"], fx["current_avg"], fx["change_krw"]
+    direction = "▼ 하락" if change < 0 else ("▲ 상승" if change > 0 else "→ 보합")
+    def bar(value):
+        n = max(0, min(20, round(value / max(p, q) * 20)))
+        return "■" * n + "□" * (20 - n)
+    latest = (f"<b>{fx['latest_rate']:,.2f}원</b> / {html.escape(str(fx['latest_date']))}"
+              if fx.get("latest_rate") is not None else "조회 실패 (평균 판정은 독립 수행)")
     return "\n".join([
-        f"💱 <b>[Apple K부품 | {labels.get(new_bucket, new_bucket)}]</b>",
-        f"• {_fmt_fx(fx)}",
-        "• 고점 대비 하락률이 아니라 분기 평균 환율 변화로 판정합니다.",
+        f"<b>[애플 부품 | {colors[new]} {labels[new]}]</b>",
+        f"판정: {labels.get(old_bucket, '기존 구간 미확인')} → {labels[new]}",
+        "", "<b>■ 핵심 변화 | 전분기 평균 대비</b>",
+        f"<b>{direction} {abs(change):,.2f}원 ({fx['qoq_pct']:+.2f}%)</b>",
+        "", f"{fx['previous_period']} 평균: <b>{p:,.2f}원</b>", bar(p),
+        f"{fx['current_period']} 누적 평균: <b>{q:,.2f}원</b>", bar(q),
+        "", "<b>■ 경보 기준</b>",
+        f"{'▶ ' if new == 'normal' else '  '}정상: -3% 초과",
+        f"{'▶ ' if new == 'yellow' else '  '}경고: -5% 초과 ~ -3% 이하",
+        f"{'▶ ' if new == 'orange' else '  '}마진 압박: -5% 이하",
+        "", "<b>■ 최근 일일 기준환율 (별도 지표)</b>", latest,
+        f"출처: {html.escape(str(fx.get('latest_source') or '미확인'))}",
+        "", "<b>■ 쉽게 해석하면</b>",
+        ("원화 강세로 달러 매출의 원화 환산액이 줄 수 있습니다."
+         if change < 0 else "원·달러 상승은 달러 매출의 원화 환산에 유리할 수 있습니다."),
+        "실제 이익 영향은 외화 원가·해외 생산·환헤지에 따라 다릅니다.",
+        "", "<b>■ 자료 기준</b>",
+        f"전분기: {fx['previous_start']} ~ {fx['previous_end']} ({fx['previous_observations']}개 관측)",
+        f"금분기: {fx['current_start']} ~ {fx['average_as_of']} ({fx['current_observations']}개 관측)",
+        f"평균 출처: {html.escape(str(fx['average_source']))}",
+        "일별 관측값 산술평균 / 휴일 미보간 / 고점 대비 하락률과 구분",
+        "금분기 누적 평균은 아직 확정 분기 평균이 아닙니다.",
+        '<a href="https://fred.stlouisfed.org/series/DEXKOUS">미 연준 원·달러 일별 자료</a>',
     ])
 
 
@@ -832,6 +927,13 @@ def main() -> None:
         "last_fx_bucket": (state.get("last_fx_bucket") if fx.get("bucket") == "unknown"
                            else fx.get("bucket")),
         "last_fx": state.get("last_fx") if fx_error else fx,
+        "fx_health": {"average_status": fx.get("average_status", "unavailable"),
+                      "latest_status": fx.get("latest_status", "unavailable"),
+                      "average_error": fx.get("average_error"),
+                      "latest_error": fx.get("latest_error") or (fx_error or None)},
+        "last_verified_fx": (fx if fx.get("average_status") == "verified"
+                             else state.get("last_verified_fx") or
+                             (state.get("last_fx") if (state.get("last_fx") or {}).get("qoq_pct") is not None else None)),
         "news_source_status": source_status,
         "news_source_errors": errors,
         "news_queries_attempted": len(QUERIES),
@@ -876,6 +978,10 @@ def main() -> None:
         f"- news_source_status: {source_status} ({len(QUERIES)-len(errors)}/{len(QUERIES)})\n"
         f"- news_source_errors: {json.dumps(errors, ensure_ascii=False)}\n"
         f"- fx_source_error: {fx_error or 'none'}\n"
+        f"- fx_average_status: {fx.get('average_status', 'unavailable')}\n"
+        f"- fx_average_error: {fx.get('average_error', 'none')}\n"
+        f"- fx_latest_status: {fx.get('latest_status', 'unavailable')}\n"
+        f"- fx_latest_error: {fx.get('latest_error', 'none')}\n"
         f"- mlcc_report_health: {json.dumps(mlcc_health, ensure_ascii=False)}\n"
         f"- errors: {len(errors)}\n",
         encoding="utf-8",
