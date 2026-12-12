@@ -1,18 +1,20 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News 실패: \"OCC\" \"GENIUS Act\" (final rule OR effective OR amendmen / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 173,
-    "google_news_queries_succeeded": 173,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 172,
+    "google_news_rate_limit_429": 1,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -22,7 +24,9 @@
       "2026-11"
     ],
     "nvd_monthly_status": "cached_closed_months",
-    "official_page_skips": [],
+    "official_page_skips": [
+      "미 하원의장실 White House Accord 공식 발표: TimeoutError: The read operation timed out"
+    ],
     "other_source_rate_limit_429": 0,
     "quantum_dec_response_sources": {
       "qsec_au:asd_assessment_20261202": "outside_recovery_window",
@@ -76,10 +80,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 606,
+    "raw_items": 596,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": false,
+    "source_access_limited": true,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -369,11 +373,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-12T07:41:46.781376+00:00",
+    "updated_at": "2026-12-12T08:02:17.704905+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-12T16:41:46+09:00",
+    "as_of_kst": "2026-12-12T17:02:17+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2342,11 +2346,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-12T16:41:46+09:00",
+  "updated_at_kst": "2026-12-12T17:02:17+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-12T07:43:32.488832+00:00",
+    "last_success_at": "2026-12-12T08:04:29.033174+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
