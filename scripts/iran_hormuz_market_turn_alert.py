@@ -3307,14 +3307,50 @@ def parse_treasury_ten_year_rows(raw_html: str) -> dict[dt.date, float]:
     return parsed
 
 
+def parse_treasury_xml_rows(raw: bytes) -> dict[dt.date, float]:
+    import xml.etree.ElementTree as ET
+    root=ET.fromstring(raw)
+    local=lambda tag: tag.rsplit("}",1)[-1].upper()
+    rows={}
+    for e in root.iter():
+        if local(e.tag)!="PROPERTIES": continue
+        fields={local(c.tag):(c.text or "").strip() for c in e}
+        if not fields.get("NEW_DATE") or not fields.get("BC_10YEAR"): continue
+        day=dt.date.fromisoformat(fields["NEW_DATE"][:10])
+        val=finite_number(fields["BC_10YEAR"])
+        if val is None or not 0<val<15: continue
+        if day in rows and abs(rows[day]-val)>.001: raise RuntimeError("Treasury XML conflicting row")
+        rows[day]=val
+    if not rows: raise RuntimeError("Treasury XML 10년물 원문 해석 실패")
+    return rows
+
+
 def fetch_us_treasury_ten_year_pair(current: dt.datetime) -> dict:
     today = current.astimezone(ZoneInfo("America/New_York")).date()
     def monthly(year: int, month: int) -> dict:
         url = (f"{OIL_RATE_TREASURY_URL}?type=daily_treasury_yield_curve"
                f"&field_tdr_date_value={year}{month:02d}")
-        return parse_treasury_ten_year_rows(
-            fetch_bytes(url, timeout=8, attempts=1).decode("utf-8", errors="replace")
-        )
+        try:
+            rows=parse_treasury_ten_year_rows(fetch_bytes(url,timeout=8,attempts=1).decode("utf-8",errors="replace"))
+            rows={k:v for k,v in rows.items() if (k.year,k.month)==(year,month)}
+            if rows: return rows
+        except (RuntimeError,ValueError,OSError): pass
+        try:
+            xml_url=("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+                     f"?data=daily_treasury_yield_curve&field_tdr_date_value_month={year}{month:02d}")
+            rows=parse_treasury_xml_rows(fetch_bytes(xml_url,timeout=8,attempts=1))
+            rows={k:v for k,v in rows.items() if (k.year,k.month)==(year,month)}
+            if rows:
+                print("oil_treasury_official_xml_fallback=ok",flush=True)
+                return rows
+        except Exception as exc:
+            print("oil_treasury_official_xml_fallback="+type(exc).__name__,flush=True)
+        annual=f"{OIL_RATE_TREASURY_URL}?type=daily_treasury_yield_curve&field_tdr_date_value={year}"
+        rows=parse_treasury_ten_year_rows(fetch_bytes(annual,timeout=8,attempts=1).decode("utf-8",errors="replace"))
+        rows={k:v for k,v in rows.items() if (k.year,k.month)==(year,month)}
+        if not rows: raise RuntimeError("Treasury official month missing")
+        print("oil_treasury_official_annual_fallback=ok",flush=True)
+        return rows
     values = monthly(today.year, today.month)
     if today.day <= 5:
         last_month = today.replace(day=1) - dt.timedelta(days=1)

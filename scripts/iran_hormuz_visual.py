@@ -42,6 +42,65 @@ def spot(raw,now):
         ("뉴욕항 휘발유 현물","달러/갤런",g),("뉴욕항 초저유황경유 현물","달러/갤런",z),("미 걸프 연안 항공유","달러/갤런",j),
         ("현물 3:2:1 유사 정제마진","달러/배럴",m),("WTI 원유 현물","달러/배럴",w)]]
 
+
+HISTORY_SPECS=[
+ ("WTI 원유 현물","달러/배럴","RWTC","Cushing, OK WTI Spot Price",15,350),
+ ("뉴욕항 휘발유 현물","달러/갤런","EER_EPMRU_PF4_Y35NY_DPG","New York Harbor Conventional Gasoline Regular Spot Price",.25,20),
+ ("뉴욕항 초저유황경유 현물","달러/갤런","EER_EPD2DXL0_PF4_Y35NY_DPG","New York Harbor Ultra-Low Sulfur No 2 Diesel Spot Price",.25,20),
+ ("미 걸프 연안 항공유","달러/갤런","EER_EPJK_PF4_RGC_DPG","U.S. Gulf Coast Kerosene-Type Jet Fuel Spot Price",.25,20),
+]
+def history_weekly(raw,spec,now):
+    label,unit,_,marker,low,high=spec
+    t=app._visible_text(raw)
+    norm=lambda s: re.sub(r"[^a-z0-9]","",s.lower())
+    if "weekly" not in t.lower() or norm(marker) not in norm(t): raise ValueError("history identity")
+    unit_marker="Dollars per Barrel" if unit=="달러/배럴" else "Dollars per Gallon"
+    if norm(unit_marker) not in norm(t): raise ValueError("history unit")
+    mon=r"(?<!\d)(20\d{2})[- ](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?=\s)"
+    hits=list(re.finditer(mon,t,re.I)); data={}
+    for i,hit in enumerate(hits):
+        y=int(hit.group(1));m=dt.datetime.strptime(hit.group(2).title(),"%b").month
+        end=hits[i+1].start() if i+1<len(hits) else len(t)
+        block=t[hit.end():end].split("Release Date:",1)[0]
+        for a,b,rawv in re.findall(r"(?<!\d)(\d{2})/(\d{2})\s+(\d+(?:\.\d+)?)(?![\d/])",block):
+            if int(a)!=m: continue
+            d=dt.date(y,m,int(b));value=float(rawv)
+            if d>now.date() or not low<=value<=high: continue
+            if d in data and data[d]!=value: raise ValueError("history conflict")
+            data[d]=value
+    dates=sorted(data)
+    if len(dates)<2 or not 0<=(now.date()-dates[-1]).days<=14: raise ValueError("history stale or empty")
+    # Do not interpolate missing weeks; only use the most recent consecutive observations.
+    tail=[dates[-1]]
+    for d in reversed(dates[:-1]):
+        if (tail[-1]-d).days!=7: break
+        tail.append(d)
+        if len(tail)==6: break
+    tail.reverse()
+    if len(tail)<2: raise ValueError("history previous week missing")
+    return series(label,unit,[x.isoformat() for x in tail],[data[x] for x in tail],"EIA 개별 주간 공식 원표")
+
+def history_prices(now):
+    def get(spec):
+        url="https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=W&n=PET&s="+spec[2]
+        try:
+            raw=app.fetch_bytes(url,timeout=12,attempts=1).decode("utf-8",errors="replace")
+            return history_weekly(raw,spec,now),spec[0]+" 확인"
+        except Exception as exc: return None,spec[0]+" 미확인("+type(exc).__name__+": "+str(exc)[:100]+")"
+    out=[];notes=[]
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for row,stat in ex.map(get,HISTORY_SPECS):
+            if row: out.append(row)
+            notes.append(stat)
+    lookup={x["label"]:x for x in out}
+    wanted=[HISTORY_SPECS[i][0] for i in (0,1,2)]
+    if all(k in lookup for k in wanted):
+        maps=[dict(zip(lookup[k]["dates"],lookup[k]["values"])) for k in wanted]
+        days=sorted(set(maps[0])&set(maps[1])&set(maps[2]))
+        if len(days)>=2 and all(m["dates"][-1]==days[-1] for m in [lookup[k] for k in wanted]) and all((dt.date.fromisoformat(b)-dt.date.fromisoformat(a)).days==7 for a,b in zip(days,days[1:])):
+            out.append(series("현물 3:2:1 유사 정제마진","달러/배럴",days,[app._eia_refining_spread(*(m[d] for m in maps)) for d in days],"EIA 동일주 WTI·휘발유·경유 자체 계산"))
+    return out,notes
+
 def stocks(raw,now):
     t=app._visible_text(raw);d=weekly_dates(t,"Total Crude Oil and Petroleum Products (Incl. SPR)",now)
     c=app._eia_stock_row(t,"Commercial Crude Oil (Excl. Lease Stock)");s=app._eia_stock_row(t,"SPR")
@@ -87,11 +146,47 @@ def collect(now):
     def fetch(task):
         k,u,p=task
         try: return p(app.fetch_bytes(u,timeout=10,attempts=1).decode("utf-8",errors="replace"),now),k+" 확인"
-        except Exception as exc: return [],k+" 미확인("+type(exc).__name__+")"
+        except Exception as exc: return [],k+" 미확인("+type(exc).__name__+": "+str(exc)[:100]+")"
     out=[];status=[]
     with ThreadPoolExecutor(max_workers=3) as ex:
-        for v,s in ex.map(fetch,tasks): out.extend(v);status.append(s)
+        for rows,note in ex.map(fetch,tasks): out.extend(rows);status.append(note)
+    if not any(x["label"]=="뉴욕항 휘발유 현물" for x in out):
+        alt,notes=history_prices(now)
+        out=alt+out;status.extend(notes)
     return out,status
+
+def market_context(now):
+    # Supplemental market observations only: no new eligibility, no claim of
+    # exchange confirmation from two Yahoo URLs operated by the same vendor.
+    specs=[("RB=F","휘발유 선물 연속물(RB)","달러/갤런"),("HO=F","초저유황경유 선물 연속물(HO)","달러/갤런"),
+           ("KRW=X","원·달러","원/달러"),("^KS11","코스피","지수"),("003490.KS","대한항공","원"),
+           ("000120.KS","CJ대한통운","원"),("010950.KS","S-OIL","원")]
+    def get(s):
+        try:
+            q=app.fetch_quote(app.SymbolSpec(*s))
+            age=(now.timestamp()-q.timestamp_epoch)/3600
+            if not 0<=age<=96: raise ValueError("stale quote")
+            return s[0],q
+        except Exception: return s[0],None
+    with ThreadPoolExecutor(max_workers=7) as ex: quotes=dict(ex.map(get,specs))
+    out=[];notes=[]
+    for sym,lab,_ in specs[:3]:
+        q=quotes[sym]
+        if q is None: notes.append(lab+" 미확인");continue
+        from dataclasses import asdict
+        out.append(from_quote(asdict(q),lab))
+        notes.append(lab+" 시장 참고")
+    idx=quotes["^KS11"]
+    for sym,lab,_ in specs[4:]:
+        q=quotes[sym]
+        if idx is None or q is None: notes.append(lab+" 상대수익률 미확인");continue
+        qd=dt.datetime.fromtimestamp(q.timestamp_epoch,dt.timezone.utc).astimezone(KST).date()
+        idd=dt.datetime.fromtimestamp(idx.timestamp_epoch,dt.timezone.utc).astimezone(KST).date()
+        if qd!=idd or abs(q.timestamp_epoch-idx.timestamp_epoch)>1800: notes.append(lab+" 비교시점 불일치");continue
+        # A two-bar comparison, not a historical time series.
+        a=series(lab+" / 코스피 일간 수익률 비교","%",["코스피",lab],[idx.change_pct,q.change_pct],"Yahoo 시장 참고 · "+qd.isoformat()+" · 차이 %p")
+        a["comparison"]=True;out.append(a)
+    return out,notes
 
 class Plain(HTMLParser):
     def __init__(self): super().__init__(convert_charrefs=True); self.parts=[]
@@ -144,18 +239,27 @@ def make_pages(title,text,items,status,outdir=OUT):
         for s in chart:
             v=s["values"];ds=s["dates"];delta=v[-1]-v[-2]
             color="#b13730" if delta>0 else "#176b8a" if delta<0 else "#596575"
-            dec=3 if s["unit"]=="달러/갤런" else 2
+            dec=3 if s["unit"] in ("달러/갤런","백만 배럴") else 2
             d.rounded_rectangle((40,y,1040,y+232),16,fill="white")
             d.text((62,y+12),s["label"]+" ("+s["unit"]+")",font=font(28,True),fill="#152c40")
             d.text((62,y+54),f"{v[-2]:,.{dec}f} → {v[-1]:,.{dec}f}",font=font(35,True),fill="#142b42")
-            d.text((1020,y+54),f"{delta:+,.{dec}f}",font=font(32,True),fill=color,anchor="ra")
+            d.text((1020,y+54),f"{delta:+,.{dec}f}"+(" %p" if s["unit"]=="%" else ""),font=font(32,True),fill=color,anchor="ra")
             lo=min(v);span=max(max(v)-lo,abs(max(v))*.003,1e-9)
             pts=[(80+920*j/(len(v)-1),y+177-65*(z-lo)/span) for j,z in enumerate(v)]
-            d.line((80,y+182,1000,y+182),fill="#d6dee5",width=2);d.line(pts,fill=color,width=6)
-            for x,z in pts: d.ellipse((x-5,z-5,x+5,z+5),fill=color)
+            d.line((80,y+182,1000,y+182),fill="#d6dee5",width=2)
+            if s.get("comparison"):
+                scale=max(abs(v[0]),abs(v[1]),.01);zero=y+149
+                d.line((280,zero,800,zero),fill="#a0aab6",width=2)
+                for x,val in zip((360,720),v):
+                    z=zero-29*val/scale;d.rectangle((x-45,min(z,zero),x+45,max(z,zero)),fill="#b13730" if val>0 else "#176b8a")
+            else:
+                d.line(pts,fill=color,width=6)
+                for x,z in pts: d.ellipse((x-5,z-5,x+5,z+5),fill=color)
             d.text((60,y+186),ds[0],font=font(21),fill="#435669")
             d.text((1020,y+186),ds[-1],font=font(21),fill="#435669",anchor="ra")
             d.text((540,y+216),s["source"],font=font(18),fill="#52677c",anchor="mm")
+            if not s.get("comparison") and len(ds)>2:
+                d.text((540,y+98),"직전 "+ds[-2]+" → "+ds[-1],font=font(19),fill="#52677c",anchor="ma")
             y+=250
         for line in notes: d.text((48,y),line,font=font(24),fill="#52677c");y+=36
         y+=18
@@ -260,8 +364,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--send",action="store_true");p.add_argument("--probe",action="store_true");a=p.parse_args()
     if a.send and (a.probe or os.getenv("TELEGRAM_DRY_RUN")=="true"): raise RuntimeError("dry-run send forbidden")
     if a.probe:
-        s,z=collect(app.now_utc())
-        if not s: raise RuntimeError("no verified live data")
+        now=app.now_utc();s,z=collect(now);extra,notes=market_context(now);s.extend(extra);z.extend(notes)
+        if not any(x["source"].startswith("EIA") for x in s): raise RuntimeError("no verified live data")
         make_pages("실제 원자료 검증","<b>미전송 검증</b>\n신규 발송 조건은 변경하지 않았습니다.",s,z);return
     if not app.BODY_PATH.exists(): return
     meta=json.loads(app.ALERT_JSON_PATH.read_text(encoding="utf-8"))
@@ -280,7 +384,7 @@ def main():
             pages.append((p,row["caption"]))
         if not pages: raise RuntimeError("PNG missing")
         send(meta,text,pages);return
-    items=event_series(meta);extra,status=collect(app.now_utc())
+    now=app.now_utc();items=event_series(meta);extra,status=collect(now);context,notes=market_context(now);extra.extend(context);status.extend(notes)
     labels={x["label"] for x in items};items.extend(x for x in extra if x["label"] not in labels)
     make_pages(title,text,items,status)
 if __name__=="__main__": main()

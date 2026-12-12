@@ -30,3 +30,13 @@ class TestVisual(unittest.TestCase):
         self.assertEqual(len(v.event_keys(a,b)),2)
         self.assertEqual(v.event_keys(a,b),v.event_keys(a,b))
         self.assertNotEqual(v.event_keys(a,b),v.event_keys(b,{"alerted_events":{"a":"later","b":"same","c":"new"}}))
+
+    def test_history_weekly(self):
+        spec=v.HISTORY_SPECS[2]
+        raw="<h1>Weekly New York Harbor Ultra-Low Sulfur No 2 Diesel Spot Price (Dollars per Gallon)</h1><table><tr><td>2026-Nov</td><td>11/20</td><td>4.059</td><td>11/27</td><td>3.807</td></tr><tr><td>2026-Dec</td><td>12/04</td><td>3.717</td></tr></table>Release Date: 12/9/2026"
+        x=v.history_weekly(raw,spec,dt.datetime(2026,12,12,tzinfo=dt.timezone.utc))
+        self.assertEqual(x["values"],[4.059,3.807,3.717])
+        self.assertEqual(x["dates"][-1],"2026-12-04")
+    def test_treasury_xml(self):
+        raw=b'<feed xmlns:m="x" xmlns:d="y"><entry><m:properties><d:NEW_DATE>2026-12-10T00:00:00</d:NEW_DATE><d:BC_10YEAR>4.25</d:BC_10YEAR></m:properties></entry></feed>'
+        self.assertEqual(v.app.parse_treasury_xml_rows(raw),{dt.date(2026,12,10):4.25})
