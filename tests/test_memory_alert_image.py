@@ -287,5 +287,36 @@ class DashboardChartTests(unittest.TestCase):
         self.assertEqual(ranges[0]["kind"],"comparison_range")
         self.assertEqual(ranges[0]["rows"],[("NAND 계약가",15,20,8,13)])
 
+
+    def test_nand_dec12_charts_require_complete_source_rows(self):
+        source=("<b>[NAND 증설 검토·웨이퍼 투입량·현물가격 — 12/12 보강]</b>\n"
+                "<b>① 512Gb TLC 현물 호가 — 공식 관측</b>\n"
+                "• NAND 현물 호가 11/30: 12.659달러(약 16,780원)\n"
+                "• NAND 현물 호가 12/07: 10.069달러(약 13,346원)\n"
+                "<b>② 웨이퍼 투입량 — 분기당 장수</b>\n"
+                "• YMTC 분기 투입량: 2026년 1Q 345,000장 → 2027년 4Q 666,000장(+93.0%).\n"
+                "• SK하이닉스 분기 투입량: 2024년 1Q 525,000장 → 2026년 1Q 450,000장(-14.3%).\n"
+                "• SK하이닉스 분기 전망: 2026년 1Q 450,000장 → 2027년 4Q 450,000장(0.0%).\n"
+                "• 2027년 4Q 투입량 비교: SK하이닉스 450,000장 / YMTC 666,000장(+48.0%).\n"
+                "<b>③ 2026년 3Q NAND 비트 출하·매출 점유율</b>\n"
+                "• 비트 출하 점유율: 삼성전자 24% / SK하이닉스 21% / YMTC 16%.\n"
+                "• 매출 점유율: 삼성전자 28% / SK하이닉스 19% / YMTC 13%.")
+        charts=m.nand_dec12_charts(source)
+        self.assertEqual(len(charts),5)
+        self.assertEqual(charts[0]["rows"],[("512Gb TLC",12.659,10.069)])
+        self.assertEqual(charts[1]["rows"][0],("YMTC  +93.0%",345000,666000))
+        self.assertEqual(charts[3]["rows"],[("2027년 4Q 전망",450000,666000)])
+        self.assertEqual(charts[4]["rows"],[("삼성전자",24,28),("SK하이닉스",21,19),("YMTC",16,13)])
+        for bad in (source.replace("666,000장(+93.0%)","666,000장(+91.0%)"),
+                    source.replace("• NAND 현물 호가 12/07: 10.069달러(약 13,346원)\n","")):
+            with self.assertRaises(ValueError):m.nand_dec12_charts(bad)
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG");self.assertLessEqual(im.height,m.MAX_HEIGHT);im.verify()
+
 if __name__=="__main__":
     unittest.main()

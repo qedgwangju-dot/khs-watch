@@ -2729,6 +2729,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_weekly_radar", return_value=False), \
              patch.object(w, "_stage_robot_memory", return_value=False), \
              patch.object(w, "_stage_jpm_dec12", return_value=False), \
+             patch.object(w, "_stage_nand_dec12_evidence", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
@@ -3031,6 +3032,55 @@ class JPMDec12EvidenceTests(unittest.TestCase):
                 w.ALERT_PATH.unlink()
                 self.assertFalse(w._stage_jpm_dec12([],now,lambda u:self.BODY))
                 self.assertFalse(w.ALERT_PATH.exists())
+
+
+class NANDDec12EvidenceTests(unittest.TestCase):
+    SPOTS=("Spot prices of 512Gb TLC wafers fell 8.18% this week (Nov. 30), average quotations came to US$12.659.",
+           "Spot prices of 512Gb TLC wafers dropped by 20.46% this week (Dec. 7), with average quotations arriving at US$10.069.")
+    CAP=("Omdia estimates quarterly NAND wafer input. YMTC will reach 666,000 in the fourth quarter of 2027, "
+         "from 345,000 in the first quarter of 2026. SK hynix including Solidigm is expected to use 450,000 wafers per quarter, "
+         "down from 525,000 in early 2024.")
+    def test_period_and_price_gates(self):
+        self.assertTrue(w._nand_dec12_spot(self.SPOTS[0],0))
+        self.assertTrue(w._nand_dec12_spot(self.SPOTS[1],1))
+        self.assertFalse(w._nand_dec12_spot(self.SPOTS[1].replace("10.069","10.690"),1))
+        self.assertTrue(w._nand_dec12_capacity(self.CAP))
+        self.assertFalse(w._nand_dec12_capacity(self.CAP+" YMTC 666,000 per month"))
+        self.assertFalse(w._nand_dec12_capacity(self.CAP.replace("345,000","335,000")))
+        self.assertFalse(w._nand_dec12_review_family({"link":w.NAND_DEC12_REVIEW_URLS[0],"title":"Samsung confirms cancelled NAND expansion"}))
+        self.assertTrue(w._nand_dec12_review_family({"link":w.NAND_DEC12_REVIEW_URLS[0],"title":"NAND reconsider expansion"}))
+
+    def test_backfill_only_new_data_with_ack_gate_and_two_capacity_sources(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,13,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            old={"seen":{"preserve":{}},"jpm_memory_cycle_20261212":{"event_id":"confirmed"}}
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                def read(u):
+                    if u in w.NAND_DEC12_SPOT_URLS:return self.SPOTS[w.NAND_DEC12_SPOT_URLS.index(u)]
+                    if u==w.NAND_DEC12_CAPACITY_URLS[0]:return self.CAP
+                    raise TimeoutError()
+                self.assertTrue(w._stage_nand_dec12_evidence(["RSS"],now,read))
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(w.load_state(),old)
+                self.assertIn("spot_id",pending[w.NAND_DEC12_KEY])
+                self.assertNotIn("capacity_id",pending[w.NAND_DEC12_KEY])
+                self.assertEqual(pending["seen"],old["seen"])
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_nand_dec12_evidence([],now,read))
+                def read2(u):
+                    if u in w.NAND_DEC12_CAPACITY_URLS:return self.CAP
+                    raise TimeoutError()
+                self.assertTrue(w._stage_nand_dec12_evidence([],now,read2))
+                self.assertIn("666,000장",w.ALERT_PATH.read_text())
+                self.assertNotIn("NAND 현물 호가 11/30",w.ALERT_PATH.read_text())
+                self.assertEqual(w.load_state()["seen"],old["seen"])
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_nand_dec12_evidence([],now,read2))
 
 if __name__ == "__main__":
     unittest.main()

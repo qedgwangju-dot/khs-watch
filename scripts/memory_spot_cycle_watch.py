@@ -4443,7 +4443,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -8793,15 +8793,197 @@ def _stage_jpm_dec12(source_errors,now=None,read=None):
     return True
 
 
+
+# December 12 report was delivered as a headline in #718. Recover only
+# verified missing numerical evidence; never replay the review as a new cut.
+NAND_DEC12_KEY = "nand_dec12_capacity_spot_evidence"
+NAND_DEC12_HEADER = "<b>[NAND 증설 검토·웨이퍼 투입량·현물가격 — 12/12 보강]</b>"
+NAND_DEC12_SPOT_URLS = (
+    "https://www.trendforce.com/news/2026/12/02/insights-memory-spot-price-update-512gb-tlc-wafer-spot-prices-fall-8-18-on-weak-nand-demand-outlook-for-the-coming-quarter/",
+    "https://www.trendforce.com/news/2026/12/09/insights-memory-spot-price-update-512gb-tlc-nand-wafer-spot-prices-tumble-20-46-amid-inventory-sell-offs/",
+)
+NAND_DEC12_CAPACITY_URLS = (
+    "https://m.koreaherald.com/article/10962759",
+    "https://search.newspim.com/news/view/20261207000502",
+    "https://biz.chosun.com/en/en-it/2026/12/04/IJQDPKUPZJAN7JE5EFW5HUCEIE/",
+)
+NAND_DEC12_REVIEW_URLS = (
+    "https://www.techpowerup.com/355720/nand-flash-giants-reconsider-capacity-expansion-as-prices-continue-to-fall",
+    "https://www.digitalfocus.news/news/articleView.html?idxno=26245",
+    "https://www.tweaktown.com/news/115241/samsung-sk-hynix-and-micron-reportedly-reconsider-nand-expansion-plans-as-prices-tumble/index.html",
+)
+NAND_DEC12_M17 = "https://news.skhynix.com/en/fab-facility-investment-2026/"
+NAND_DEC12_SHARE = "https://counterpointresearch.com/en/insights/nand-revenue-jumps-23-percent-to-a-record-on-just-6-percent-bit-growth-samsung-leads"
+
+
+def _nand_dec12_review_family(item):
+    title=_clean(str(item.get("title") or "")).casefold()
+    # Leave any future revision, cancellation or official decision eligible.
+    if re.search(r"revis(?:ed|ion)|correct|confirm|cancell?ed|official|정정|확정|공시|취소|계약 해지|상향|하향",title):
+        return False
+    day=str(item.get("published_kst") or "")[:10]
+    if day and not "2026-12-11"<=day<="2026-12-13":return False
+    u=urllib.parse.urlsplit(str(item.get("link") or ""))
+    for link in NAND_DEC12_REVIEW_URLS:
+        v=urllib.parse.urlsplit(link)
+        if ((u.hostname or "").removeprefix("www.")==(v.hostname or "").removeprefix("www.")
+                and u.path.rstrip("/")==v.path.rstrip("/")
+                and (not v.query or urllib.parse.parse_qs(u.query).get("idxno")==["26245"])):
+            return True
+    day=str(item.get("published_kst") or "")[:10]
+    if not "2026-12-11"<=day<="2026-12-13":return False
+    return bool(re.search(r"nand|낸드",title)
+        and re.search(r"삼성|sk하이닉스|samsung|sk hynix|micron",title)
+        and re.search(r"reconsider.{0,35}expansion|weigh.{0,20}capex|증설 축소 검토|증설 재검토",title))
+
+
+def _nand_dec12_spot(body, index):
+    # Do not infer old price by dividing by a rounded weekly percentage.
+    low=_clean(body).casefold()
+    price=("12.659","10.069")[index]
+    pct=("8.18","20.46")[index]
+    day=("nov. 30","dec. 7")[index]
+    return bool("512gb tlc" in low and "spot price" in low
+        and re.search(r"(?:fell|fall|dropped|tumble|down|decline|plung)[^.;]{0,100}?"+re.escape(pct)+r"\s*%",low)
+        and day in low and re.search(r"(?:us\s*\$|\$)\s*"+re.escape(price)+r"\b",low))
+
+
+def _nand_dec12_capacity(body):
+    low=_clean(body).casefold()
+    # Require a quarterly denominator and the original periods for BOTH
+    # companies. Reject the explicitly wrong monthly version.
+    if "omdia" in low and "ymtc" in low and "solidigm" in low:
+        q=bool(re.search(r"quarterly nand wafer input|wafer(?:s| input).{0,45}per quarter|quarterly wafer input",low))
+        dates=(bool(re.search(r"first quarter of 2026|q1 2026|1q26",low))
+               and bool(re.search(r"fourth quarter of 2027|q4 2027|4q27",low))
+               and bool(re.search(r"early 2024|first quarter of 2024|q1 2024",low)))
+        values=all(re.search(r"\b"+v+r"\b",low) for v in (r"345,?000",r"666,?000",r"450,?000",r"525,?000"))
+        monthly=bool(re.search(r"monthly.{0,50}666,?000|666,?000.{0,25}per month",low))
+        if q and dates and values and not monthly:return True
+    return bool("옴디아" in low and "솔리다임" in low and "ymtc" in low
+        and "분기별" in low and "2024년 1분기" in low and "올해 1분기" in low and "내년 4분기" in low
+        and all(re.search(v,low) for v in (r"34만\s*5000장|34만\s*5,?000장",r"66만\s*6000장|66만\s*6,?000장",r"45만장|45만\s*장",r"52만\s*5000장|52만\s*5,?000장"))
+        and not re.search(r"월간.{0,30}66만|월\s*웨이퍼.{0,30}66만",low))
+
+
+def _nand_dec12_share(body):
+    low=_clean(body).casefold()
+    return bool("counterpoint research" in low and "q3 2026" in low
+        and re.search(r"samsung.{0,80}24\s*%\s*bit shipment share.{0,60}28\s*%\s*revenue share",low)
+        and re.search(r"sk hynix.{0,50}21\s*%.{0,20}19\s*%",low)
+        and re.search(r"ymtc.{0,100}16\s*%.{0,150}fifth.{0,40}13\s*%",low)
+        and "enterprise ssd" in low)
+
+
+def _stage_nand_dec12_evidence(source_errors,now=None,read=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,12):return False
+    read=read or _kb_dec1_read
+    previous=load_state()
+    old=dict(previous.get(NAND_DEC12_KEY) or {})
+    record=dict(old)
+    notes=[];parts=[];links=[]
+    def checked(url,check):
+        try:
+            body=read(url)
+            if not check(body):raise ValueError("body_or_scope_unverified")
+            return True
+        except Exception as exc:
+            notes.append((url,type(exc).__name__))
+            return False
+    if not old.get("spot_id"):
+        verified=[checked(u,lambda b,i=i:_nand_dec12_spot(b,i)) for i,u in enumerate(NAND_DEC12_SPOT_URLS)]
+        if all(verified):
+            record.update(spot_id="tf-512gb-tlc-20261207-v1",spot_dates=["2026-11-30","2026-12-07"],
+                          spot_usd=[12.659,10.069],spot_weekly_pct=[-8.18,-20.46],
+                          spot_sources=list(NAND_DEC12_SPOT_URLS))
+            parts += ["<b>① 512Gb TLC 현물 호가 — 공식 관측</b>",
+                      "• NAND 현물 호가 11/30: 12.659달러",
+                      "• NAND 현물 호가 12/07: 10.069달러",
+                      "• 전주 대비 -2.590달러(-20.46%); 직전 주 하락률 -8.18% → 이번 주 -20.46%(-12.28%p).",
+                      "• 최종 수요 약세·유통/모듈 업체 재고 과잉·현금 확보 목적 매도. 현물 호가≠대형 고객 계약가≠소매 SSD 가격."]
+            links+=list(NAND_DEC12_SPOT_URLS)
+    if not old.get("capacity_id"):
+        valid=[]
+        for u in NAND_DEC12_CAPACITY_URLS:
+            if checked(u,_nand_dec12_capacity):valid.append(u)
+            if len(valid)>=2:break
+        if len(valid)>=2:
+            record.update(capacity_id="omdia-q4-2027-nand-quarterly-202612-v1",
+                          quarterly_wafer_input={"YMTC":{"2026Q1":345000,"2027Q4":666000},
+                                                "SK_hynix_Solidigm":{"2024Q1":525000,"2026Q1":450000,"2027Q4":450000}},
+                          capacity_sources=valid,capacity_grade="two_reports_same_Omdia_estimate_not_original")
+            parts += ["<b>② 웨이퍼 투입량 — 분기당 장수</b>",
+                      "• YMTC 분기 투입량: 2026년 1Q 345,000장 → 2027년 4Q 666,000장(+93.0%).",
+                      "• SK하이닉스 분기 투입량: 2024년 1Q 525,000장 → 2026년 1Q 450,000장(-14.3%).",
+                      "• SK하이닉스 분기 전망: 2026년 1Q 450,000장 → 2027년 4Q 450,000장(0.0%).",
+                      "• 2027년 4Q 투입량 비교: SK하이닉스 450,000장 / YMTC 666,000장(+48.0%).",
+                      "• 단위 정정: 666,000장은 월간이 아니라 분기 투입량. 옴디아 원표 미열람, 동일 조사기관 인용 보도 대조. SK하이닉스는 솔리다임 포함.",
+                      "• 웨이퍼 투입량 역전≠양품 비트 출하·매출·이익 역전. 층수, 칩 밀도, 수율, 제품 구성에 따라 결과가 달라짐."]
+            links+=valid
+    if not old.get("share_id") and checked(NAND_DEC12_SHARE,_nand_dec12_share):
+        record.update(share_id="counterpoint-nand-2026q3-bit-revenue-v1",
+                      bit_share={"Samsung":24,"SK_hynix":21,"YMTC":16},revenue_share={"Samsung":28,"SK_hynix":19,"YMTC":13},
+                      share_source=NAND_DEC12_SHARE)
+        parts += ["<b>③ 2026년 3Q NAND 비트 출하·매출 점유율</b>",
+                  "• 비트 출하 점유율: 삼성전자 24% / SK하이닉스 21% / YMTC 16%.",
+                  "• 매출 점유율: 삼성전자 28% / SK하이닉스 19% / YMTC 13%.",
+                  "• YMTC 3Q 매출 점유율 13%·매출 순위 5위. 기존 2Q 14% 추적치와 이번 공식 설명(전분기비 소폭 하락)이 불일치해 직접 비교 보류.",
+                  "• 기업용 SSD 제어기 및 고부가 제품 비중이 경쟁력 차이. 비트 출하 점유율과 매출 점유율을 혼합하지 않음."]
+        links.append(NAND_DEC12_SHARE)
+    if notes:
+        print("nand_dec12_evidence_held="+repr(notes))
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- NAND 증설·현물 원천 검증 보류(미발표 아님): "+repr(notes)+"\n")
+    if not parts:return False
+    # Official M17 is context, not a newly signed or cancelled fab order.
+    m17=checked(NAND_DEC12_M17,lambda b: all(x in _clean(b).casefold() for x in ("m17","19.1 trillion won","december 2028","nand","cleanroom")))
+    headlines=[]
+    if record.get("spot_id")!=old.get("spot_id"):headlines.append("NAND 현물 호가 -20.46%")
+    if record.get("capacity_id")!=old.get("capacity_id"):headlines.append("2027년 말 YMTC 분기 투입량 SK 대비 +48% 전망")
+    if record.get("share_id")!=old.get("share_id"):headlines.append("YMTC 비트 점유율 16%·매출 13%")
+    lines=[NAND_DEC12_HEADER,"기준일: 2026-12-12 검토 보도 · 수치별 관측기간 별도",
+           "한눈에: <b>"+" · ".join(headlines)+"</b>",
+           "• 기존 #718은 증설 축소 검토 보도를 제목 형태로 송출. 이번은 미포함 정량 근거·단위 정정이며 새로운 감산 확정이 아님."]
+    lines+=parts
+    lines += ["<b>④ 설비투자·수급 해석과 다음 확인</b>",
+              "• 이전 #718의 삼성전자·SK하이닉스·마이크론 증설 재검토 보도와 연결. 모건스탠리 원 리서치 미열람; 기업별 축소 금액·장비 발주 취소·공장 폐기 공식 확인 전."]
+    for u in NAND_DEC12_REVIEW_URLS:
+        if checked(u,lambda b: bool(re.search(r"morgan stanley|모건스탠리",_clean(b),re.I) and re.search(r"considering|reconsider|검토",_clean(b),re.I) and re.search(r"nand|낸드",_clean(b),re.I))):
+            links.append(u);break
+    if m17:
+        lines.append("• SK하이닉스 8/7 공식 발표: 청주 M17 투자 19조1,000억원, 첫 클린룸 2028년 12월 목표. 기존 승인 계획과 실제 장비 설치·양산은 별개.")
+        links.append(NAND_DEC12_M17)
+    else:lines.append("• 청주 M17 공식 원천 재조회 보류; 기존 투자 취소로 간주하지 않음.")
+    if notes and STATUS_PATH.exists():
+        with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- NAND 보충 원천 미검증: "+repr(notes)+"\n")
+    lines += ["• 가격 하락 → 수익성 압박 → 증설 속도 조절 가능. 중국 장비 조달·수율·가동 지연이 있으면 예상 비트 공급 증가폭 축소 가능.",
+              "• 장비 발주·공시·공장별 반입·가동률·비트 출하·계약가격·재고·현금 회수 및 기업용 SSD 고부가 제품 비중을 확인.",
+              "• 소비자용 NAND 가격 하락이 AI용 제품 계약가·전체 메모리 기업 이익에 동일하게 반영된다고 단정하지 않음."]
+    for u in dict.fromkeys(links):
+        lines.append(f'• <a href="{html.escape(u,quote=True)}">직접 검증 원천</a>')
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[NAND_DEC12_KEY]=record
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified NAND Dec12 detail only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(["\n".join(lines)]+([prior] if prior else []))+"\n",encoding="utf-8")
+    print("nand_dec12_evidence_pending=true")
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
+    nand_review_seen=any(_nand_dec12_review_family(v) for v in (load_state().get('seen') or {}).values())
     generic_items = [item for item in items
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item)]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not (nand_review_seen and _nand_dec12_review_family(item))]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -8855,6 +9037,11 @@ def main() -> int:
                         or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup
                         or nomura_dec3_followup or radar_followup or robot_followup) else _stage_jpm_dec12(errors))
+    nand_dec12=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                        or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup
+                        or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12)
+                        else _stage_nand_dec12_evidence(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -8932,6 +9119,8 @@ def main() -> int:
             required.append(ROBOT_MEMORY_HEADER)
         if load_state().get(JPM_DEC12_KEY) != staged_doc.get(JPM_DEC12_KEY):
             required.append(JPM_DEC12_HEADER)
+        if load_state().get(NAND_DEC12_KEY) != staged_doc.get(NAND_DEC12_KEY):
+            required.append(NAND_DEC12_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -8939,6 +9128,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if nand_dec12:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"nand_dec12_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if jpm_dec12:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"jpm_dec12_only_alert=true incomplete_rss_sources={len(errors)}")

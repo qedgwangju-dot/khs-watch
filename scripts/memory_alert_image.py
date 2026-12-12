@@ -232,6 +232,67 @@ def _number(value):
 
 
 
+
+def nand_dec12_charts(value):
+    active=False; found=False; spot=[]; capacity=[]; comparison=[]; share=[]; revenue=[]
+    expected=set()
+    for line,_,kind in parsed_lines(value):
+        if line is None:
+            active=False;continue
+        if kind=="title":
+            active="NAND 증설 검토·웨이퍼 투입량·현물가격" in line
+            found=found or active
+        if not active:continue
+        line=line.strip()
+        if "① 512Gb TLC 현물 호가" in line:expected.add("spot")
+        if "② 웨이퍼 투입량" in line:expected.add("capacity")
+        if "③ 2026년 3Q NAND 비트 출하" in line:expected.add("share")
+        m=re.fullmatch(r"• NAND 현물 호가 (11/30|12/07): (\d+\.\d+)달러(?:\s*\([^)]*\))?",line)
+        if m:spot.append((m[1],float(m[2])));continue
+        m=re.fullmatch(r"• (YMTC 분기 투입량|SK하이닉스 분기 투입량|SK하이닉스 분기 전망): (20\d{2}년 [1-4]Q) ([\d,]+)장 → (20\d{2}년 [1-4]Q) ([\d,]+)장\(([+-]?\d+\.\d+)%\)\.",line)
+        if m:
+            a,b=int(m[3].replace(",","")),int(m[5].replace(",",""))
+            if a<=0 or abs((b/a-1)*100-float(m[6]))>0.051:raise ValueError("nand_capacity_delta_mismatch")
+            capacity.append((m[1],m[2],a,m[4],b));continue
+        m=re.fullmatch(r"• 2027년 4Q 투입량 비교: SK하이닉스 ([\d,]+)장 / YMTC ([\d,]+)장\(([+-]?\d+\.\d+)%\)\.",line)
+        if m:
+            a,b=int(m[1].replace(",","")),int(m[2].replace(",",""))
+            if a<=0 or abs((b/a-1)*100-float(m[3]))>0.051:raise ValueError("nand_capacity_cross_delta_mismatch")
+            comparison.append((a,b));continue
+        m=re.fullmatch(r"• 비트 출하 점유율: 삼성전자 (\d+)% / SK하이닉스 (\d+)% / YMTC (\d+)%\.",line)
+        if m:share.append(tuple(map(int,m.groups())));continue
+        m=re.fullmatch(r"• 매출 점유율: 삼성전자 (\d+)% / SK하이닉스 (\d+)% / YMTC (\d+)%\.",line)
+        if m:revenue.append(tuple(map(int,m.groups())))
+    if not found:return []
+    if not expected:raise ValueError("nand_chart_sections_missing")
+    def panel(title,basis,rows,labels,unit,delta=True):
+        return {"kind":"comparison","title":title,"basis":basis,"rows":rows,"labels":labels,
+                "unit":unit,"delta":delta,"lower":False,"links":[]}
+    result=[]
+    if "spot" in expected:
+        if spot!=[("11/30",12.659),("12/07",10.069)]:raise ValueError("nand_spot_chart_incomplete")
+        result.append(panel("NAND 현물 호가 급락","TrendForce 512Gb TLC · 공식 관측 · 주간 -20.46%",
+                     [("512Gb TLC",spot[0][1],spot[1][1])],("2026년 11/30","2026년 12/07"),"달러"))
+    if "capacity" in expected:
+        if len(capacity)!=3 or len(comparison)!=1 or [x[0] for x in capacity]!=["YMTC 분기 투입량","SK하이닉스 분기 투입량","SK하이닉스 분기 전망"]:
+            raise ValueError("nand_capacity_chart_incomplete")
+        if [x[1:] for x in capacity]!=[("2026년 1Q",345000,"2027년 4Q",666000),
+                                      ("2024년 1Q",525000,"2026년 1Q",450000),
+                                      ("2026년 1Q",450000,"2027년 4Q",450000)] or comparison[0]!=(450000,666000):
+            raise ValueError("nand_capacity_chart_source_mismatch")
+        result.append(panel("분기 웨이퍼 투입량 전망","옴디아 인용 · 2027년 4Q 전망 · 월간 아님",
+                            [("YMTC  +93.0%",345000,666000),("SK하이닉스·솔리다임",450000,450000)],("2026년 1Q","2027년 4Q"),"장"))
+        result.append(panel("SK하이닉스 투입량 감소","옴디아 인용 · 과거 분기 투입량 -14.3%",
+                            [("SK하이닉스·솔리다임",525000,450000)],("2024년 1Q","2026년 1Q"),"장"))
+        result.append(panel("2027년 말 투입량 격차","옴디아 인용 · 분기당 장수 · YMTC +48.0%",
+                            [("2027년 4Q 전망",450000,666000)],("SK하이닉스","YMTC"),"장"))
+    if "share" in expected:
+        if share!=[(24,21,16)] or revenue!=[(28,19,13)]:raise ValueError("nand_share_chart_incomplete")
+        result.append(panel("2026년 3Q NAND 점유율","Counterpoint · 비트 출하 비중과 매출 비중(분모 구분)",
+                            [("삼성전자",24,28),("SK하이닉스",21,19),("YMTC",16,13)],("비트 출하","매출"),"%",delta=False))
+    return result
+
+
 def current_comparison_charts(value):
     """Render only explicit, same-unit source values. No inferred midpoint,
     no invented history, no conversion between unrelated denominators."""
@@ -246,7 +307,7 @@ def current_comparison_charts(value):
         if kind=="title":
             jp="JP모건 메모리 가격 정점·LTA·HBM 수익성" in line
             jp_present=jp_present or jp
-            native=any(x in line for x in ("TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수"))
+            native=any(x in line for x in ("NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수"))
         line=line.strip()
         if jp:
             m=re.fullmatch(r"• (범용 DRAM|HBM|NAND) 연간 ASP: 2027년 ("+n+r")% → 2028년 ("+n+r")% \([+\-−]\d+%p\)\.",line)
@@ -472,7 +533,7 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
                          "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
                          "rows":radar,"links":[]})
-    charts=current_comparison_charts(value)+charts
+    charts=nand_dec12_charts(value)+current_comparison_charts(value)+charts
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
