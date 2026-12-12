@@ -11,7 +11,7 @@
   "transcript": "https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261209.pdf",
   "sent": false,
   "reuters_count": 8,
-  "updated_at_utc": "2026-12-10T16:43:46.294676+00:00",
+  "updated_at_utc": "2026-12-12T07:32:47.384803+00:00",
   "structural_source_status": "already_sent",
   "structural_pending_key": null,
   "structural_delivery_status": "confirmed",
@@ -73,19 +73,11 @@
       "official_status": null
     }
   },
-  "press_official_status": "full",
-  "press_qa_verified_topics": [
-    "policy_curve",
-    "email",
-    "independent",
-    "wealth",
-    "cyber",
-    "purchasing",
-    "productivity",
-    "calendar",
-    "debate",
-    "stance"
+  "press_official_status": "lookup_failed",
+  "press_qa_verified_topics": [],
+  "press_qa_source_errors": [
+    "WSJ:HTTPError",
+    "Tommy X Toph:ValueError"
   ],
-  "press_qa_source_errors": [],
-  "press_qa_status": "verified_topics"
+  "press_qa_status": "unverified_or_incomplete"
 }
