@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-11T20:47:22.340054+00:00",
+  "updated_at": "2026-12-12T08:25:46.359458+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1214,7 +1214,6 @@
     "ess_battery",
     "humanoid_reducer_competition_economics",
     "hyundai_mobis_atlas",
-    "korea_airan_physical_ai_projects",
     "lg_factory_loop",
     "lg_robotics",
     "pohang_robot_foundry",
@@ -1223,24 +1222,6 @@
     "samsung_robot_scale"
   ],
   "delivery_history": [
-    {
-      "run_id": 47776056628,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "ff975f858923961806d211c054e024af5fdde37b2942b68cbe0304e9cf2630ab"
-      ],
-      "message_ids": [
-        456
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-07T07:58:23.171775+00:00"
-    },
     {
       "run_id": 47863340374,
       "outcome": "sent",
@@ -1568,17 +1549,27 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-11T20:47:22.340054+00:00"
+    },
+    {
+      "run_id": 48952093521,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-12T08:25:46.359458+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 48872275822,
+    "run_id": 48952093521,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-11T20:47:22.340054+00:00"
+    "state_timestamp_utc": "2026-12-12T08:25:46.359458+00:00"
   },
   "last_selected_events": [],
   "message_corrections": {
