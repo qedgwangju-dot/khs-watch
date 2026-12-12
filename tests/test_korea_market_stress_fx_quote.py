@@ -328,5 +328,126 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
             self.assertNotIn("3거래일 0억원", status.read_text(encoding="utf-8"))
 
 
+    def test_recovered_daily_and_three_day_events_use_existing_keys_and_gates(self):
+        now = dt.datetime.fromisoformat("2026-12-12T22:40:00+09:00")
+        dates = {"2026-12-09", "2026-12-10", "2026-12-11"}
+        history = {"KOSPI": [{"date": d, "daily_eok": v} for d, v in
+                             zip(sorted(dates), (-9126, -5501, -26599))],
+                   "KOSDAQ": [{"date": d, "daily_eok": v} for d, v in
+                              zip(sorted(dates), (-962, 418, -2319))]}
+        old = {"seen_event_keys": ["foreign1d_neg:2026-12-11:postclose"]}
+        pending = {"final_flow_history": history}
+        health = {m: {"recovered_dates": sorted(dates)} for m in history}
+        with patch.object(market16, "_recent_trade_dates", return_value=dates):
+            q = market16._recovery_queue(pending, old, health, now)
+        self.assertNotIn("foreign1d_neg:2026-12-11:final", q)
+        self.assertEqual(q["foreign3d_neg:2026-12-11:final"]["value_eok"], -41226)
+        self.assertEqual(q["kosdaq_foreign1d_neg:2026-12-11:final"]["value_eok"], -2319)
+        self.assertTrue(all(v["prior_delivery_checked"] for v in q.values()))
+        self.assertNotIn("kosdaq_foreign3d_neg:2026-12-11:final", q)
+        self.assertIn("과거 관측일", market16._recovery_body(list(q.values())))
+
+    def test_recovery_gap_is_not_zero_and_legacy_unreviewed_is_held(self):
+        now = dt.datetime.fromisoformat("2026-12-12T22:40:00+09:00")
+        dates = {"2026-11-25", "2026-11-26", "2026-11-27"}
+        pending = {"final_flow_history": {"KOSPI": [{"date": "2026-11-25", "daily_eok": -20000},
+                                                    {"date": "2026-11-27", "daily_eok": -20000}]}}
+        with patch.object(market16, "_recent_trade_dates", return_value=dates):
+            q = market16._recovery_queue(pending, {}, {"KOSPI": {"recovered_dates": ["2026-11-27"]}}, now)
+        self.assertEqual(q["foreign1d_neg:2026-11-27:final"]["status"], "prior_delivery_unverified")
+        self.assertNotIn("foreign3d_neg:2026-11-27:final", q)
+
+    def test_recovery_queue_survives_restart_without_new_data(self):
+        old = {"flow_recovery_queue": {"foreign1d_neg:2026-12-11:final": {"status": "ready", "value_eok": -26599}}}
+        p = {}
+        market16._recovery_queue(p, old, {}, dt.datetime.now(fx.watch.KST))
+        self.assertEqual(p["flow_recovery_queue"], old["flow_recovery_queue"])
+
+    def test_delivery_inflight_is_saved_before_post_and_confirmed_only_with_receipt(self):
+        from copy import deepcopy
+        d = market16.delivery
+        book = d.empty_book()
+        saved = []
+        key = "foreign3d_neg:2026-12-11:final"
+        def save(b):
+            saved.append(deepcopy(b))
+        def send(dest, body):
+            self.assertEqual(saved[-1]["events"][key]["status"], "in_flight")
+            return {"status": "confirmed", "chat_match": True, "message_id_valid": True,
+                    "text_match": True, "receipt_proof": "a"*64}
+        result = d.batch(book, [key], "<b>복구</b>", "recovery", save,
+                         verify=lambda: ("fixture", 1), send=send)
+        self.assertEqual(result, "confirmed")
+        self.assertEqual(d.confirmed_keys({}, book), [key])
+        with patch.object(d, "route") as api:
+            self.assertEqual(d.batch(book, [key], "<b>복구</b>", "recovery", save), "held_no_resend")
+        api.assert_not_called()
+
+    def test_ambiguous_delivery_is_not_success_and_never_retried(self):
+        d = market16.delivery
+        book = d.empty_book()
+        key = "foreign1d_neg:2026-12-11:final"
+        r = d.batch(book, [key], "복구", "recovery", lambda b: None,
+                    verify=lambda: ("fixture", 1), send=lambda *_: {"status": "uncertain"})
+        self.assertEqual(r, "uncertain")
+        self.assertEqual(d.confirmed_keys({}, book), [])
+        self.assertIn(key, d.effective_keys({}, book))
+        self.assertEqual(d.batch(book, [key], "복구", "recovery", lambda b: None), "held_no_resend")
+
+    def test_no_post_before_remote_journal_and_bad_chat_response(self):
+        d = market16.delivery
+        with patch.object(d, "transmit") as send:
+            with self.assertRaises(RuntimeError):
+                d.batch(d.empty_book(), ["k"], "복구", "recovery",
+                        lambda b: (_ for _ in ()).throw(RuntimeError("push failed")),
+                        verify=lambda: ("fixture", 1), send=send)
+        send.assert_not_called()
+        body = "<b>복구</b>"
+        t = int(dt.datetime.now(dt.timezone.utc).timestamp())
+        r = {"ok": True, "result": {"chat": {"id": 99}, "message_id": 2,
+                                    "date": t, "text": "복구"}}
+        self.assertEqual(d.response_result(200, r, "fixture", 1, body, t, t)["status"], "uncertain")
+        r["result"]["chat"]["id"] = 1
+        self.assertEqual(d.response_result(200, r, "fixture", 1, body, t, t)["status"], "confirmed")
+
+    def test_receipt_persist_failure_never_promotes_seen_key(self):
+        d = market16.delivery
+        book = d.empty_book()
+        key = "foreign1d_neg:2026-12-11:final"
+        def save(candidate):
+            if candidate["events"][key]["status"] == "confirmed":
+                raise RuntimeError("receipt commit failed")
+        receipt = {"status": "confirmed", "chat_match": True, "message_id_valid": True,
+                   "text_match": True, "receipt_proof": "a"*64}
+        with self.assertRaises(RuntimeError):
+            d.batch(book, [key], "복구", "recovery", save,
+                    verify=lambda: ("fixture", 1), send=lambda *_: receipt)
+        self.assertEqual(book["events"][key]["status"], "in_flight")
+        self.assertEqual(d.confirmed_keys({}, book), [])
+        self.assertEqual(d.batch(book, [key], "복구", "recovery", save), "held_no_resend")
+
+    def test_partial_send_never_retries_delivered_chunk(self):
+        d = market16.delivery
+        book = d.empty_book()
+        key = "foreign1d_neg:2026-12-11:final"
+        receipt = {"status": "confirmed", "chat_match": True, "message_id_valid": True,
+                   "text_match": True, "receipt_proof": "a"*64}
+        outcomes = iter([receipt, {"status": "rejected"}])
+        with patch.object(d, "split_body", return_value=["첫 부분", "두번째 부분"]):
+            status = d.batch(book, [key], "복구", "recovery", lambda b: None,
+                             verify=lambda: ("fixture", 1), send=lambda *_: next(outcomes))
+        self.assertEqual(status, "uncertain")
+        self.assertEqual(len(book["events"][key]["receipts"]), 1)
+        self.assertEqual(d.confirmed_keys({}, book), [])
+        self.assertEqual(d.batch(book, [key], "복구", "recovery", lambda b: None), "held_no_resend")
+
+    def test_schedule_gap_observed_without_new_schedule_or_fake_alert(self):
+        p = {}
+        market16._execution_health(p, {"updated_at_kst": "2026-12-12T20:11:34+09:00"},
+                                    dt.datetime.fromisoformat("2026-12-12T22:15:22+09:00"))
+        self.assertGreater(p["execution_health"]["gap_minutes"], 120)
+        self.assertIn("예약 공백", p["execution_health"]["status"])
+
+
 if __name__ == "__main__":
     unittest.main()

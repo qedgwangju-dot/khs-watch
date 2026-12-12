@@ -7,6 +7,7 @@ import html
 import io
 import json
 import math
+import os
 import re
 import time
 from typing import Any
@@ -14,6 +15,7 @@ from typing import Any
 import requests
 
 import korea_market_stress_watch_v15 as v15
+import korea_market_stress_delivery as delivery
 
 watch = v15.watch
 core = v15.core
@@ -23,6 +25,10 @@ DUAL_SOURCE_TOLERANCE_EOK = 1.0
 FALLBACK_STABILITY_TOLERANCE_EOK = 1.0
 FALLBACK_MIN_OBSERVATIONS = 2
 FALLBACK_MIN_MINUTES = 10.0
+HISTORY_KEEP = 30
+RECOVERY_SESSIONS = 10
+# Two prior trading dates are context for the earliest three-session sum.
+RECOVERY_CONTEXT_SESSIONS = 2
 # KRX current public page says same-day final investor trading data are provided after 20:00.
 # Use 20:10 KST as a conservative confirmation gate.
 FINAL_START = dt.time(20, 10)
@@ -93,7 +99,7 @@ def _canonical_trade_date(market: str) -> str | None:
 
 
 def _sanitized_final_history(market: str) -> list[dict[str, Any]]:
-    rows = _ORIGINAL_V15_LOAD_FINAL(market)
+    rows = list(_ORIGINAL_V15_LOAD_FINAL(market)) + list(((_state().get("final_flow_history") or {}).get(market) or []))
     try:
         valid_dates = _recent_trade_dates(market)
     except Exception:
@@ -117,9 +123,10 @@ def _sanitized_final_history(market: str) -> list[dict[str, Any]]:
                 continue
             if latest and d > latest:
                 continue
-        out.append({"date": d, "daily_eok": value})
+        if math.isfinite(value):
+            out.append({"date": d, "daily_eok": value})
     by_date = {row["date"]: float(row["daily_eok"]) for row in out}
-    return [{"date": d, "daily_eok": v} for d, v in sorted(by_date.items())][-10:]
+    return [{"date": d, "daily_eok": v} for d, v in sorted(by_date.items())][-HISTORY_KEEP:]
 
 
 def _three_day_from_confirmed_dates(market: str, trade_date: str, by_date: dict[str, float]) -> float | None:
@@ -142,7 +149,7 @@ def _three_day_from_confirmed_dates(market: str, trade_date: str, by_date: dict[
 def _recompute_three_day(market: str, trade_date: str, daily_eok: float) -> tuple[float | None, list[dict[str, Any]]]:
     by_date = {row["date"]: float(row["daily_eok"]) for row in _sanitized_final_history(market)}
     by_date[trade_date] = float(daily_eok)
-    rows = [{"date": d, "daily_eok": v} for d, v in sorted(by_date.items()) if d <= trade_date][-10:]
+    rows = [{"date": d, "daily_eok": v} for d, v in sorted(by_date.items()) if d <= trade_date][-HISTORY_KEEP:]
     return _three_day_from_confirmed_dates(market, trade_date, by_date), rows
 
 
@@ -566,7 +573,7 @@ def _persist_candidates_and_final_history() -> None:
             except Exception:
                 pass
 
-        rows = [{"date": d, "daily_eok": v} for d, v in sorted(by_date.items())][-10:]
+        rows = [{"date": d, "daily_eok": v} for d, v in sorted(by_date.items())][-HISTORY_KEEP:]
         final_root[market] = rows
 
         if flow and flow.get("unavailable"):
@@ -746,7 +753,7 @@ def _recover_historical_ls(pending, old, now):
             if not completed:
                 raise ValueError("실제 완료 거래일 없음")
             known = {str(r["date"]): float(r["daily_eok"]) for r in root.get(market, [])}
-            wanted = [d for d in completed[-10:] if d not in known]
+            wanted = [d for d in completed[-(RECOVERY_SESSIONS + RECOVERY_CONTEXT_SESSIONS):] if d not in known]
             info["missing_dates"] = wanted
             if not wanted:
                 info["status"] = "최근 완료 거래일 이력 충분"
@@ -809,7 +816,7 @@ def _recover_historical_ls(pending, old, now):
                 elif not same or ptime is None:
                     candidates[market][day] = {"value_eok": value, "first_checked_at": now.isoformat(timespec="seconds"),
                                               "exchange_index": proof["exchange_index"], "scale_to_eok": proof["scale_to_eok"]}
-            root[market] = [{"date": d, "daily_eok": v} for d, v in sorted(known.items())][-10:]
+            root[market] = [{"date": d, "daily_eok": v} for d, v in sorted(known.items())][-HISTORY_KEEP:]
             info.update({"status": "과거값 확인 완료" if recovered else "2회 검증 대기",
                          "recovered_dates": recovered, "rows": len(data), "remaining_dates": [d for d in wanted if d not in recovered]})
         except Exception as exc:
@@ -820,14 +827,193 @@ def _recover_historical_ls(pending, old, now):
                 info["retry_after_failure"] = True
             if isinstance(exc, ValueError):
                 info["reason"] = str(exc)
-        candidates[market] = {d: r for d, r in candidates[market].items() if d in info.get("missing_dates", [])}
+        if info.get("missing_dates"):
+            candidates[market] = {d: r for d, r in candidates[market].items() if d in info["missing_dates"]}
+        elif info.get("status") == "최근 완료 거래일 이력 충분":
+            candidates[market] = {}
     pending["final_flow_history"] = root
     pending["ls_date_backfill_candidates"] = candidates
     pending["ls_date_backfill_health"] = health
     return health
 
 
-def _annotate_operating_evidence():
+# Legacy send audit: complete repository Actions listing for these dates,
+# created 19:30-24:00 KST. Runs started before 20:10 completed before the gate.
+# All qualifying runs skipped Send Telegram messages; two dates had no run.
+# Before this range, absence of an old seen key alone is not delivery proof.
+LEGACY_NO_SEND_AUDIT = {
+    "2026-11-30": [46440117010], "2026-12-01": [46643915764],
+    "2026-12-02": [], "2026-12-03": [47113070702],
+    "2026-12-04": [], "2026-12-07": [47814467231],
+    "2026-12-08": [48054208834], "2026-12-09": [48315205919],
+    "2026-12-10": [48565709545], "2026-12-11": [48807108502],
+}
+JOURNAL_CUTOVER = "2026-12-12"
+
+
+def _recovery_queue(pending, old, health, now):
+    queue = {k: dict(v) for k, v in (old.get("flow_recovery_queue") or {}).items()}
+    sent = {delivery.canonical(k) for k in old.get("seen_event_keys", [])}
+    for key in list(queue):
+        if key in sent:
+            queue.pop(key, None)
+    for market in ("KOSPI", "KOSDAQ"):
+        recovered = set((health.get(market) or {}).get("recovered_dates") or [])
+        if not recovered:
+            continue
+        try:
+            dates = sorted(d for d in _recent_trade_dates(market)
+                           if d <= now.date().isoformat())
+        except Exception:
+            continue
+        by_date = {}
+        for root in (old.get("final_flow_history") or {}, pending.get("final_flow_history") or {}):
+            for row in root.get(market, []):
+                try:
+                    day, value = str(row["date"]), float(row["daily_eok"])
+                    if day in dates and math.isfinite(value):
+                        by_date[day] = value
+                except (ValueError, TypeError, KeyError):
+                    continue
+        completed = [d for d in dates if d < now.date().isoformat()
+                     or (now.time() >= FINAL_START and d in by_date)]
+        prefix = "" if market == "KOSPI" else "kosdaq_"
+        thresholds = (v10.KOSPI_DAILY_THRESHOLD, v10.KOSPI_THREE_DAY_THRESHOLD) if market == "KOSPI" else (v10.KOSDAQ_DAILY_THRESHOLD, v10.KOSDAQ_THREE_DAY_THRESHOLD)
+        for day in completed[-RECOVERY_SESSIONS:]:
+            window = [d for d in completed if d <= day][-3:]
+            checks = []
+            if day in recovered and day in by_date:
+                checks.append(("1d", by_date[day], [day], thresholds[0]/100_000_000))
+            if len(window) == 3 and recovered.intersection(window) and all(d in by_date for d in window):
+                checks.append(("3d", sum(by_date[d] for d in window), window, thresholds[1]/100_000_000))
+            for kind, value, sessions, threshold in checks:
+                if abs(value) < threshold:
+                    continue
+                key = f"{prefix}foreign{kind}_{'pos' if value > 0 else 'neg'}:{day}:final"
+                if key in sent:
+                    continue
+                # Never manufacture a prior delivery confirmation. Unreviewed
+                # legacy dates stay queued for audit, not silently discarded.
+                audited = day in LEGACY_NO_SEND_AUDIT
+                eligible = audited or day >= JOURNAL_CUTOVER
+                entry = {"event": key, "market": market, "date": day, "kind": kind,
+                         "value_eok": value, "threshold_eok": threshold,
+                         "sessions": sessions, "confirmed_at_kst": now.isoformat(timespec="seconds"),
+                         "source": "LS t1665 KRX 일자별 수급, 확정 비교일 및 2회 검증",
+                         "prior_delivery_checked": eligible,
+                         "legacy_no_send_runs": LEGACY_NO_SEND_AUDIT.get(day, []),
+                         "status": "ready" if eligible else "prior_delivery_unverified"}
+                # A second different value for the same recovered event is a
+                # correction requiring review, not an automatic resend.
+                previous = queue.get(key)
+                if previous and previous.get("value_eok") != value:
+                    previous["status"] = "value_conflict_hold"
+                elif not previous:
+                    queue[key] = entry
+    pending["flow_recovery_queue"] = queue
+    return queue
+
+
+def _recovery_body(entries):
+    lines = ["<b>한국 시장 스트레스·외국인 수급 누락 복구 보고</b>",
+             "• 과거 관측일에 충족한 경보를 복원한 보고입니다. 현재 장중 신규 신호가 아닙니다.", ""]
+    for item in entries:
+        label = "1일" if item["kind"] == "1d" else "3거래일 누적"
+        value = item["value_eok"]
+        direction = "순매수" if value > 0 else "순매도"
+        lines.append(f"• {item['date']} {item['market']} 외국인 {label} {direction} {abs(value):,.0f}억원 (기준 {item['threshold_eok']:,.0f}억원)")
+        if item["kind"] == "3d":
+            lines.append("  ↳ 거래일: "+", ".join(item["sessions"]))
+    lines += ["", "• 확인 근거: LS증권 t1665 거래소 단독(KRX), 기존 확정 거래일 금액·단위 대조, 10분 이상 간격의 2회 확인.",
+              "• 이전 발송 기록 및 전송 원장을 확인한 신규 복구 건만 발송합니다.",
+              f'• <a href="{html.escape(core.LS_GUIDE, quote=True)}">LS증권 공식 API</a>']
+    return "\n".join(lines)
+
+
+def _execution_health(pending, old, now):
+    previous = _parse_ts(old.get("updated_at_kst"))
+    minutes = (now - previous).total_seconds()/60 if previous else None
+    pending["execution_health"] = {
+        "previous_check_kst": previous.isoformat() if previous else None,
+        "checked_at_kst": now.isoformat(timespec="seconds"),
+        "gap_minutes": round(minutes, 1) if minutes is not None else None,
+        "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도" if minutes is not None and minutes > 30 else
+                  ("실행간격 확인" if minutes is not None else "이전 실행 미확인"),
+    }
+
+
+def _deliver_target(old, pending, book, book_error=None):
+    """Only this watcher consumes its alert; other workflow senders remain unchanged."""
+    generated = list(pending.get("seen_event_keys") or [])
+    old_effective = {delivery.canonical(k) for k in delivery.effective_keys(old, book)}
+    new_keys = delivery.unique([delivery.canonical(k) for k in generated
+                                if delivery.canonical(k) not in old_effective])
+    # Only actual confirmed receipts and old delivery records are durable success keys.
+    pending["seen_event_keys"] = delivery.confirmed_keys(old, book)
+    health = {"normal": "normal_skip_no_signal", "recovery": "normal_skip_no_signal"}
+    body = watch.ALERT_PATH.read_text(encoding="utf-8").strip() if watch.ALERT_PATH.exists() else ""
+    if not os.getenv("GITHUB_ACTIONS") == "true":
+        pending["delivery_health"] = {"normal": "local_no_send", "recovery": "local_no_send"}
+        return
+    # The legacy shared sender must not see an already-attempted/held target report.
+    # Keep an evidence copy in the existing uploaded artifact directory.
+    if body:
+        evidence = watch.ALERT_PATH.parent / "market_source_evidence"
+        evidence.mkdir(parents=True, exist_ok=True)
+        (evidence / "korea_market_stress_delivery_body.html").write_text(body+"\n", encoding="utf-8")
+    watch.ALERT_PATH.unlink(missing_ok=True)
+    queue = pending.get("flow_recovery_queue") or {}
+    try:
+        if book_error:
+            raise delivery.DeliveryError("기존 발송 원장 읽기 실패")
+        publisher = delivery.Publisher()
+        if body and new_keys:
+            health["normal"] = delivery.batch(book, new_keys, body, "normal", publisher.save)
+        elif body or new_keys:
+            health["normal"] = "body_key_mismatch_hold"
+        # A normal same-day alert can cover a recovered cumulative event.
+        # Recompute the exclusions after actual normal delivery.
+        known = {delivery.canonical(k) for k in delivery.confirmed_keys(old, book)}
+        ready = []
+        for key, item in sorted(queue.items(), key=lambda p: (p[1]["date"], p[0])):
+            if key in known:
+                continue
+            entry = book["events"].get(key) or {}
+            if entry.get("status") in delivery.HOLD:
+                item["status"] = entry["status"]
+            elif item.get("prior_delivery_checked") and item.get("status") not in ("value_conflict_hold", "prior_delivery_unverified"):
+                ready.append(item)
+        for i in range(0, len(ready), 10):
+            group = ready[i:i+10]
+            msg = _recovery_body(group)
+            keys = [row["event"] for row in group]
+            evidence = watch.ALERT_PATH.parent / "market_source_evidence"
+            evidence.mkdir(parents=True, exist_ok=True)
+            (evidence / f"korea_market_stress_recovery_{i//10+1}.html").write_text(msg+"\n", encoding="utf-8")
+            status = delivery.batch(book, keys, msg, "recovery", publisher.save)
+            health["recovery"] = status
+            for row in group:
+                row["status"] = status
+            if status != "confirmed":
+                break
+    except Exception as exc:
+        # Never fall back to the unjournaled shared sender after an uncertain result.
+        health["error"] = type(exc).__name__
+        if health["normal"] == "normal_skip_no_signal" and body:
+            health["normal"] = "not_sent_or_unconfirmed_hold"
+        if queue and health["recovery"] == "normal_skip_no_signal":
+            health["recovery"] = "not_sent_or_unconfirmed_hold"
+    pending["seen_event_keys"] = delivery.confirmed_keys(old, book)
+    confirmed = {delivery.canonical(k) for k in pending["seen_event_keys"]}
+    pending["flow_recovery_queue"] = {k: v for k, v in queue.items() if k not in confirmed}
+    health["recovery_remaining"] = len(pending["flow_recovery_queue"])
+    health["journal_confirmed"] = sum(v["status"] == "confirmed" for v in book["events"].values())
+    health["journal_held"] = sum(v["status"] in ("in_flight", "uncertain") for v in book["events"].values())
+    pending["delivery_health"] = health
+    print("market_stress_delivery "+json.dumps(health, ensure_ascii=False), flush=True)
+
+
+def _annotate_operating_evidence(book=None, book_error=None):
     """Use the final pending snapshot, not intermediate legacy status zeros."""
     if not watch.PENDING_PATH.exists():
         return
@@ -835,6 +1021,8 @@ def _annotate_operating_evidence():
     now = dt.datetime.now(watch.KST)
     old = _state()
     health = _recover_historical_ls(pending, old, now)
+    _recovery_queue(pending, old, health, now)
+    _execution_health(pending, old, now)
     snap = pending.get("snapshot") or {}
     # Persist separately classified source health and observed dates.
     lines = []
@@ -844,8 +1032,18 @@ def _annotate_operating_evidence():
         history = {str(r["date"]): float(r["daily_eok"]) for r in (pending.get("final_flow_history") or {}).get(market, [])}
         if latest and latest in history:
             three = _three_day_from_confirmed_dates(market, latest, history)
-            # Historical evidence is a display context; do not synthesize a fresh alert.
             daily = history[latest]
+            # Recovered confirmed daily values must also update machine-readable fields.
+            if flow.get("finality") != "확정" or flow.get("unavailable"):
+                flow.update({"date": latest, "daily_eok": daily, "daily_krw": int(round(daily*100_000_000)),
+                             "source": core.LS_GUIDE, "source_label": "LS t1665 일자별 확정 복원",
+                             "unavailable": False, "finality": "확정"})
+                flow.pop("unavailable_reason", None)
+            flow.update({"three_day_eok": three, "three_day_krw": int(round(three*100_000_000)) if three is not None else None,
+                         "three_day_available": three is not None})
+            if three is not None:
+                flow.pop("three_day_unavailable_reason", None)
+            snap[key] = flow
             msg = f"{market} {latest} 확정 순수급 {daily:+,.0f}억원; "
             msg += f"3거래일 {three:+,.0f}억원" if three is not None else "3거래일 확인 불가(확정 일별값 부족)"
         elif flow and flow.get("finality") == "확정" and flow.get("daily_eok") is not None:
@@ -870,7 +1068,8 @@ def _annotate_operating_evidence():
                 for l in raw
             ]
         raw += ["- " + l for l in lines]
-        raw += [f"- {m} 과거 일별 원천: {health[m].get('status')} / 공백 {len(health[m].get('missing_dates', []))}개" for m in health]
+        raw += [f"- {m} 과거 일별 원천: {health[m].get('status')} / 남은 공백 {len(health[m].get('remaining_dates', health[m].get('missing_dates', [])))}개" for m in health]
+        raw.append(f"- 실행 상태: {pending['execution_health']['status']}")
         watch.STATUS_PATH.write_text("\n".join(raw) + "\n", encoding="utf-8")
     if watch.ALERT_PATH.exists():
         raw = watch.ALERT_PATH.read_text(encoding="utf-8")
@@ -886,9 +1085,28 @@ def _annotate_operating_evidence():
         block = "\n<b>한국 증시 확정 수급 확인 상태</b>\n" + "\n".join("• " + html.escape(l) for l in lines) + "\n"
         raw = raw.replace("\n<b>알림 기준</b>", block + "\n<b>알림 기준</b>", 1)
         watch.ALERT_PATH.write_text(raw, encoding="utf-8")
+    if book is not None:
+        _deliver_target(old, pending, book, book_error)
+        watch.PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if watch.STATUS_PATH.exists():
+            with watch.STATUS_PATH.open("a", encoding="utf-8") as f:
+                f.write("- 스트레스 발송 및 복구: " + json.dumps(pending.get("delivery_health"), ensure_ascii=False) + "\n")
 
 
 def main() -> int:
+    # Suppress confirmed and ambiguous previously attempted keys before
+    # legacy rendering; only confirmed receipts are restored to durable seen.
+    book_error = None
+    try:
+        book = delivery.read_book()
+    except delivery.DeliveryError as exc:
+        book, book_error = delivery.empty_book(), type(exc).__name__
+    original_loader = watch.load_state
+    def delivery_aware_state():
+        state = dict(original_loader() or {})
+        state["seen_event_keys"] = delivery.effective_keys(state, book)
+        return state
+    watch.load_state = delivery_aware_state
     # Preserve real delivery dedupe keys across every scheduled restart.
     core.LS_DAILY_TOLERANCE_EOK = DUAL_SOURCE_TOLERANCE_EOK
     core.LS_DAILY_TOLERANCE_PCT = 0.0
@@ -905,6 +1123,7 @@ def main() -> int:
         with contextlib.redirect_stdout(captured):
             rc = v15.main()
     finally:
+        watch.load_state = original_loader
         core.LS_DAILY_TOLERANCE_EOK = _ORIGINAL_LS_TOL_EOK
         core.LS_DAILY_TOLERANCE_PCT = _ORIGINAL_LS_TOL_PCT
         watch.fetch_kospi_foreign_flow = _ORIGINAL_FETCH_KOSPI_FLOW
@@ -917,7 +1136,7 @@ def main() -> int:
         v15._safe_persist_ls_history = _ORIGINAL_SAFE_LS_PERSIST
     _postprocess_source_note()
     _postprocess_missing_three_day_status()
-    _annotate_operating_evidence()
+    _annotate_operating_evidence(book, book_error)
     for line in captured.getvalue().splitlines():
         if not line.startswith(('- KOSPI 외국인:', '- KOSDAQ 외국인:')):
             print(line)
