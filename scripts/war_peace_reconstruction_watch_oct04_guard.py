@@ -1835,6 +1835,31 @@ def semantic_fix(text):
 prev._semantic_output_fix = semantic_fix
 
 
+def _conditional_preemptive_red_item(text):
+    """Check each alert item independently so a red sibling cannot inherit yellow text."""
+    heading_pattern = re.compile(
+        r"(?m)^[🔴🟢🟡]?\s+\[(?:속보|신규|후속)\]\s+<b>\d+\."
+    )
+    headings = list(heading_pattern.finditer(text))
+    conditional_preemptive = re.compile(
+        r"(?:선제공격|선제 공격).*(?:필요한 경우|필요할 경우|필요시|조건부)|"
+        r"(?:필요한 경우|필요할 경우|필요시|조건부).*(?:선제공격|선제 공격)",
+        re.S,
+    )
+    for index, heading in enumerate(headings):
+        item_text = text[heading.start():]
+        if not re.match(r"^🔴\s+\[(?:속보|신규|후속)\]", item_text):
+            continue
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
+        item_text = item_text[:end - heading.start()]
+        section = re.search(r"(?m)^<b>(?:시장 반응|시장 참고|투자 판정)</b>", item_text)
+        if section:
+            item_text = item_text[:section.start()]
+        if conditional_preemptive.search(item_text):
+            return True
+    return False
+
+
 def verify_alert(test_mode=False):
     _orig_verify_alert(test_mode=test_mode)
     if not watch.ALERT.exists():
@@ -1906,7 +1931,7 @@ def verify_alert(test_mode=False):
         issues.append("Reuters 불가리아 흑해 선박 드론 공격 제목을 문법 오역")
     if "AMRY" in text or "amry" in low:
         issues.append("Iran Army 원문 오탈자를 번역 과정에서 그대로 노출")
-    if re.search(r"(?ms)^🔴\s+\[(?:속보|신규|후속)\].*?(?:선제공격|선제 공격).*?(?:필요한 경우|필요할 경우|필요시|조건부)", text):
+    if _conditional_preemptive_red_item(text):
         issues.append("조건부 선제공격 경고를 실제 공격·확전으로 표시")
     if "공개시각 확인 필요" in text:
         issues.append("공개시각을 확인하지 못한 기사를 신규·속보 알림으로 송출")
