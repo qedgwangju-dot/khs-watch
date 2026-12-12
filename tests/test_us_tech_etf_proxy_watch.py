@@ -537,8 +537,33 @@ class TechEtfProxyTests(unittest.TestCase):
         except (ImportError,RuntimeError) as exc:
             self.skipTest(str(exc))
         from PIL import Image
-        self.assertEqual(Image.open(io.BytesIO(png)).size,(1200,1760))
+        self.assertEqual(Image.open(io.BytesIO(png)).size,(1200,2200))
         self.assertTrue(png.startswith(b"\x89PNG"))
+
+    def test_cumulative_trend_uses_daily_nav_and_respects_gaps_and_split(self):
+        rows=[
+            {"date":"2026-10-19","nav":1,"shares":100},
+            {"date":"2026-10-20","nav":2,"shares":110},
+            {"date":"2026-10-21","nav":3,"shares":105},
+            {"date":"2026-10-22","nav":4,"shares":120},
+        ]
+        series=w.cumulative_estimated_flow_series(rows,"IYW",max_intervals=3,min_intervals=3)
+        self.assertEqual([p["cumulative_usd"] for p in series["points"]],[0.0,20.0,5.0,65.0])
+        gap=[rows[0],rows[1],rows[3],{"date":"2026-10-23","nav":5,"shares":125}]
+        self.assertIsNone(w.cumulative_estimated_flow_series(gap,"IYW",max_intervals=3,min_intervals=2))
+        split_rows=[
+            {"date":"2026-11-04","nav":100,"shares":100_000_000},
+            {"date":"2026-11-05","nav":100,"shares":300_000_000},
+            {"date":"2026-11-06","nav":101,"shares":303_000_000},
+            {"date":"2026-11-09","nav":102,"shares":306_000_000},
+            {"date":"2026-11-10","nav":100,"shares":300_000_000},
+            {"date":"2026-11-11","nav":101,"shares":303_000_000},
+            {"date":"2026-11-12","nav":102,"shares":306_000_000},
+        ]
+        split=w.cumulative_estimated_flow_series(split_rows,"SOXX",max_intervals=3,min_intervals=2)
+        self.assertEqual(split["start"],"2026-11-10")
+        self.assertEqual(split["intervals"],2)
+        self.assertEqual([p["cumulative_usd"] for p in split["points"]],[0.0,303_000_000.0,609_000_000.0])
 
     def test_photo_delivery_uses_single_verified_request(self):
         env={"TELEGRAM_BOT_TOKEN":"test","TELEGRAM_CHAT_ID":"-1001234",
@@ -613,7 +638,7 @@ class TechEtfProxyTests(unittest.TestCase):
                 raise
             self.skipTest(str(exc))
         im=Image.open(io.BytesIO(png))
-        self.assertEqual(im.size,(1200,1760))
+        self.assertEqual(im.size,(1200,2200))
         im.verify()
 
     def test_photo_acknowledgement_requires_media_and_records_format(self):

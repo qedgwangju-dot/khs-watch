@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 SPECS = {
     "combined": ("ICI", "미국 국내주식형 순유입", "주간 순유입 · 추정 ETF + 장기펀드", "value_bn"),
-    "mmf": ("ICI", "미국 MMF 잔액", "잔액 수준 · 주식자금 유입과 별개", "change_bn"),
-    "margin": ("FINRA", "FINRA 마진부채", "월간 잔액 · 레버리지 지표", "change_bn"),
+    "mmf": ("ICI", "미국 MMF 잔액", "잔액 (단기 국채·예금 등에 투자하는 현금성 펀드; 증가는 현금성 선호 신호일 수 있지만 주식 유출 증거는 아님)", "change_bn"),
+    "margin": ("FINRA", "FINRA 마진부채", "월간 잔액 (증권사에서 빌린 투자자금 부채; 늘면 레버리지 확대, 하락 시 손실·반대매매 위험이 커질 수 있음)", "change_bn"),
 }
 
 
@@ -144,7 +144,12 @@ def render(data, status_bytes, state, expected_run, output_dir):
         d.rounded_rectangle((34, top, 1406, top + 360), radius=20, fill="white")
         source, title, subtitle, horizon_key = SPECS[kind]
         d.text((60, top + 20), title, fill=ink, font=font(35, True))
-        d.text((62, top + 70), subtitle, fill=muted, font=font(22))
+        subtitle_font = font(20)
+        while d.textlength(subtitle, font=subtitle_font) > 1315 and subtitle_font.size > 17:
+            subtitle_font = font(subtitle_font.size - 1)
+        if d.textlength(subtitle, font=subtitle_font) > 1315:
+            raise ValueError("Chart explanation exceeds allocated width")
+        d.text((62, top + 70), subtitle, fill=muted, font=subtitle_font)
         item = values.get(kind)
         if not item or not item["observations"]:
             d.rounded_rectangle((62, top + 115, 1377, top + 275), radius=14, fill=pale)
