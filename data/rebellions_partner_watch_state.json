@@ -4879,8 +4879,8 @@
       "summary": "[단독] 삼성전자, 리벨리온에 2억 달러 투자한다 서울경제",
       "source": "서울경제",
       "published_kst": "2026-12-13T14:29+09:00",
-      "event_signature": "samsung|capital|equity",
-      "material_stage": 5,
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
       "first_seen_kst": "2026-12-13T15:22:07+09:00",
       "delivery_status": "confirmed",
       "alerted": true,
@@ -4888,16 +4888,42 @@
         "message_id": 704,
         "run_id": "49076246214",
         "confirmed_at_kst": "2026-12-13T15:22:27+09:00"
+      },
+      "original_material_stage": 5,
+      "business_stage_correction": "2026-12-13 언론 보도: 투자 세부 조건 협상 중, 계약 및 납입 미확정",
+      "business_evidence": {
+        "investment_vehicle_reported": "삼성 카탈리스트 펀드(SCF)",
+        "amount_reported": "2억 달러(서울경제 기사 환산 2,655억원); 연합뉴스 약 3,000억원 거론",
+        "expected_closing_reported": "이르면 2027년 1분기",
+        "valuation_reported": "약 5조원",
+        "sources": [
+          "https://en.sedaily.com/business/2026/12/13/samsung-electronics-to-invest-200-million-in-rebellions",
+          "https://www.yna.co.kr/view/AKR20261213032100003",
+          "https://en.sedaily.com/business/2026/12/13/samsung-bets-on-npus-invests-200-million-in-rebellions"
+        ]
       }
     },
     "1e458b11e94b1a9c40fd4600": {
       "title": "삼성전자, 리벨리온에 2655억 원 지분 투자 - Traders Union",
       "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQcElXVEJNcHRycTF3RjNfdFFoM0lnRklrRlp1ZFB5NW9aTl84WXhKa0t3c2RKV0JPaGUwSGlxTFAxWnZpZm9vTGF2V0JMbGtzVzJHLUo2eWdRa3hMbTZJMmd4ekZ0NlVISDJrNi13TTFfRkdvRWpVWEVwd0NtTXo5RkpGc1kxam9fSDN1eTJETncyNnZwLVRrag?oc=5",
       "summary": "삼성전자, 리벨리온에 2655억 원 지분 투자 Traders Union",
-      "event_signature": "samsung|capital|equity",
-      "material_stage": 5,
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
       "first_seen_kst": "2026-12-13T16:10:07+09:00",
-      "suppressed_duplicate": "same_event:samsung|capital|equity"
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity",
+      "original_material_stage": 5,
+      "business_stage_correction": "2026-12-13 언론 보도: 투자 세부 조건 협상 중, 계약 및 납입 미확정",
+      "business_evidence": {
+        "investment_vehicle_reported": "삼성 카탈리스트 펀드(SCF)",
+        "amount_reported": "2억 달러(서울경제 기사 환산 2,655억원); 연합뉴스 약 3,000억원 거론",
+        "expected_closing_reported": "이르면 2027년 1분기",
+        "valuation_reported": "약 5조원",
+        "sources": [
+          "https://en.sedaily.com/business/2026/12/13/samsung-electronics-to-invest-200-million-in-rebellions",
+          "https://www.yna.co.kr/view/AKR20261213032100003",
+          "https://en.sedaily.com/business/2026/12/13/samsung-bets-on-npus-invests-200-million-in-rebellions"
+        ]
+      }
     }
   }
 }
