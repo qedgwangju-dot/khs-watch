@@ -66,7 +66,7 @@ def main():
     rmp_failed=False
     try:
         import warsh_rmp_visual as rmp
-        # RMP v2 includes independent official liquidity-source fallbacks.
+        # RMP v3 adds official anchor recovery and actual-vs-plan dashboard.
         print(json.dumps({"rmp_source_format_version":rmp.SOURCE_FORMAT_VERSION,"market_format_version":rmp.MARKET_FORMAT_VERSION}),flush=True)
         rmp.run(base)
     except Exception as exc:

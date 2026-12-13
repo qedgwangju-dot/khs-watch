@@ -43,25 +43,100 @@ def finite(x,name):
 
 
 def parse_fred_table(raw,name,start,end):
-    # Explicit series identity, then actual date/value rows. Never infer a zero.
+    # FRED exports may present plain aligned rows, HTML cells, or date|value
+    # rows. Keep exact series identity and reject conflicting observations.
     t=plain(raw)
-    if not re.search(r'\bSeries ID\s*:?\s*'+re.escape(name)+r'\b',t,re.I):raise ValueError('FRED table identity')
-    m=re.search(r'\bDATE\s+VALUE\b',t,re.I)
+    if not re.search(r'\bSeries ID\s*[:|]?\s*'+re.escape(name)+r'\b',t,re.I):
+        raise ValueError('FRED table identity')
+    m=re.search(r'\bDATE\s*[\s|,]+\s*VALUE\b',t,re.I)
     if not m:raise ValueError('FRED table header')
-    out={}; seen=set()
-    for ds,x in re.findall(r'(?<![\d-])(20\d\d-\d\d-\d\d)\s+([+-]?\d[\d,]*(?:\.\d+)?|\.)(?![\d.-])',t[m.end():]):
-        d=date.fromisoformat(ds)
-        if not start<=d<=end:continue
-        if d in seen:raise ValueError('FRED duplicate date')
-        seen.add(d)
-        if x!='.':out[d]=finite(x,name)
+    out={}; seen={}
+    for ds,x in re.findall(r'(?<![\d-])#?(20\d\d-\d\d-\d\d)(?:\s*[:|,]\s*|\s+)([+-]?\d[\d,]*(?:\.\d+)?|\.)(?![\d.-])',t[m.end():]):
+        day=date.fromisoformat(ds)
+        if not start<=day<=end:continue
+        val=None if x=='.' else finite(x,name)
+        if day in seen and seen[day]!=val:raise ValueError('FRED conflicting duplicate date')
+        seen[day]=val
+        if val is not None:out[day]=val
     if not out:raise ValueError('FRED table empty')
     return out
 
 
 def fred_table(name,start,end):
-    raw=read('https://fred.stlouisfed.org/data/'+name,{'fred.stlouisfed.org'},timeout=12)
+    raw=read('https://fred.stlouisfed.org/data/'+name,{'fred.stlouisfed.org'},timeout=12,limit=16_000_000)
     return parse_fred_table(raw,name,start,end)
+
+
+def parse_fred_recent(raw,name,start,end):
+    """Only explicit date/value observations on the official series page."""
+    t=plain(raw)
+    if not re.search(r'\('+re.escape(name)+r'\)',t) or 'Observations' not in t:
+        raise ValueError('FRED recent series identity')
+    section=re.split(r'\bUnits\s*:|\bData in this graph\b|\bNotes\s*:',t.split('Observations',1)[1],maxsplit=1)[0]
+    out={}
+    for ds,x in re.findall(r'(?<![\d-])(20\d\d-\d\d-\d\d)\s*:\s*([+-]?\d[\d,]*(?:\.\d+)?)(?![\d.-])',section):
+        day=date.fromisoformat(ds)
+        if not start<=day<=end:continue
+        val=finite(x,name)
+        if day in out and out[day]!=val:raise ValueError('FRED recent conflicting date')
+        out[day]=val
+    if not out:raise ValueError('FRED recent observations missing')
+    return out
+
+
+def fred_recent(name,start,end):
+    for suffix in ('','/downloaddataand'):
+        try:
+            url='https://fred.stlouisfed.org/series/'+name+suffix
+            out=parse_fred_recent(read(url,{'fred.stlouisfed.org'},timeout=8),name,start,end)
+            if len(out)>=5:return out
+        except (ValueError,OSError,TimeoutError):pass
+    raise ValueError('FRED recent five official anchors unavailable')
+
+
+def parse_treasury(raw,start,end):
+    import xml.etree.ElementTree as ET
+    root=ET.fromstring(raw);out={}
+    for node in root.iter():
+        if node.tag.rsplit('}',1)[-1]!='properties':continue
+        values={x.tag.rsplit('}',1)[-1]:x.text for x in node}
+        ds=values.get('NEW_DATE') or values.get('New_Date')
+        if not ds:continue
+        day=date.fromisoformat(ds[:10])
+        if not start<=day<=end or values.get('BC_10YEAR') in (None,''):continue
+        v=finite(values['BC_10YEAR'],'DGS10')
+        if not 0<v<30 or (day in out and out[day]!=v):raise ValueError('Treasury 10-year invalid')
+        out[day]=v
+    if not out:raise ValueError('Treasury daily 10-year missing')
+    return out
+
+
+def treasury_10y(start,end):
+    out={}
+    for year in sorted({start.year,end.year}):
+        url='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value='+str(year)
+        out.update(parse_treasury(read(url,{'home.treasury.gov','www.treasury.gov','www.treas.gov'},timeout=9),start,end))
+    return out
+
+
+def parse_cboe_vix(raw,start,end):
+    reader=csv.DictReader(io.StringIO(raw))
+    if not reader.fieldnames or not {'DATE','OPEN','HIGH','LOW','CLOSE'}<=set(reader.fieldnames):
+        raise ValueError('Cboe VIX history header')
+    out={}
+    for r in reader:
+        day=datetime.strptime(r['DATE'],'%m/%d/%Y').date()
+        if not start<=day<=end:continue
+        v=finite(r['CLOSE'],'VIXCLS')
+        if day in out and out[day]!=v:raise ValueError('Cboe VIX conflicting date')
+        out[day]=v
+    if not out:raise ValueError('Cboe VIX empty')
+    return out
+
+
+def cboe_vix(start,end):
+    url='https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv'
+    return parse_cboe_vix(read(url,{'cdn.cboe.com'},timeout=10),start,end)
 
 
 def parse_ny_rates(raw,name,start,end):
@@ -170,7 +245,18 @@ def parse_rde(raw,today):
 
 
 def rde(today):
-    return parse_rde(read(RDE,{'www.newyorkfed.org'}),today)
+    # Retry a dated-cache variant on the same official host; never substitute
+    # an assumed fixed floor or a forecast for the latest dated assessment.
+    candidates=[]
+    errors=[]
+    for url in (RDE,RDE+'?asof='+today.isoformat()):
+        try:candidates.append(parse_rde(read(url,{'www.newyorkfed.org'},timeout=9),today))
+        except Exception as exc:errors.append(str(exc) if isinstance(exc,ValueError) else type(exc).__name__)
+    if not candidates:raise ValueError('RDE official dated update unavailable: '+','.join(errors))
+    latest=max(x['month'] for x in candidates)
+    same=[x for x in candidates if x['month']==latest]
+    if len({x['regime'] for x in same})!=1:raise ValueError('RDE current assessment conflict')
+    return same[0]
 
 
 def parse_yahoo(raw,name,start,end,now):
@@ -194,13 +280,58 @@ def parse_yahoo(raw,name,start,end,now):
     return out
 
 
+def parse_yahoo_history(raw,name,start,end,now):
+    # Match the price index (not an ETF or a futures contract) and the actual
+    # daily Close column. HTML fallback is only accepted after FRED overlap
+    # verification in the caller, never on the basis of a current quote alone.
+    heads=' '.join(plain(x) for x in re.findall(r'<h1\b[^>]*>(.*?)</h1>',raw,re.I|re.S))
+    if not re.search(r'\('+re.escape(SYMBOLS[name])+r'\)',heads):
+        raise ValueError('Yahoo history index identity')
+    out={};today=now.astimezone(ZoneInfo('America/New_York')).date()
+    for table in re.findall(r'<table\b[^>]*>.*?</table>',raw,re.I|re.S):
+        rows=[[plain(x) for x in re.findall(r'<t[dh]\b[^>]*>(.*?)</t[dh]>',tr,re.I|re.S)]
+              for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>',table,re.I|re.S)]
+        headers=[r for r in rows if r and r[0].lower()=='date' and
+                 any(x.lower().startswith('close') for x in r)]
+        if len(headers)!=1:continue
+        head=headers[0];close=next(i for i,x in enumerate(head) if x.lower().startswith('close'))
+        if not all(any(x.lower().startswith(k) for x in head) for k in ('open','high','low')):continue
+        for row in rows:
+            if len(row)<=close:continue
+            stamp=None
+            for fmt in ('%b %d, %Y','%d %b %Y','%B %d, %Y'):
+                try:stamp=datetime.strptime(row[0],fmt).date();break
+                except ValueError:pass
+            if stamp is None or not start<=stamp<=end or stamp>=today:continue
+            if row[close] in ('','-','—','N/A'):continue
+            v=finite(row[close],name)
+            if stamp in out and out[stamp]!=v:raise ValueError('Yahoo history conflicting date')
+            out[stamp]=v
+    if not out:raise ValueError('Yahoo historical close table empty')
+    return out
+
+
 def yahoo(name,start,end):
-    # A clearly labelled secondary price-index source, never ETF or intraday data.
     tz=ZoneInfo('America/New_York');now=datetime.now(tz)
     a=int(datetime.combine(start,datetime.min.time(),tz).timestamp())
     b=int(datetime.combine(end+timedelta(days=1),datetime.min.time(),tz).timestamp())
-    url='https://query1.finance.yahoo.com/v8/finance/chart/'+urllib.parse.quote(SYMBOLS[name],safe='')+'?'+urllib.parse.urlencode({'period1':a,'period2':b,'interval':'1d','includePrePost':'false'})
-    return parse_yahoo(read(url,{'query1.finance.yahoo.com'},timeout=10),name,start,end,now)
+    symbol=urllib.parse.quote(SYMBOLS[name],safe='')
+    query=urllib.parse.urlencode({'period1':a,'period2':b,'interval':'1d','includePrePost':'false'})
+    errors=[]
+    for host in ('query1.finance.yahoo.com','query2.finance.yahoo.com'):
+        try:
+            url='https://'+host+'/v8/finance/chart/'+symbol+'?'+query
+            v=parse_yahoo(read(url,{host},timeout=8),name,start,end,now)
+            if min(v)<=start+timedelta(days=7) and (end-max(v)).days<=4:return v
+            errors.append('chart history coverage')
+        except Exception as exc:errors.append(str(exc) if isinstance(exc,ValueError) else type(exc).__name__)
+    try:
+        url='https://finance.yahoo.com/quote/'+symbol+'/history/?'+query
+        v=parse_yahoo_history(read(url,{'finance.yahoo.com'},timeout=10),name,start,end,now)
+        if min(v)<=start+timedelta(days=7) and (end-max(v)).days<=4:return v
+        errors.append('HTML history coverage')
+    except Exception as exc:errors.append(str(exc) if isinstance(exc,ValueError) else type(exc).__name__)
+    raise ValueError('Yahoo full history unavailable: '+','.join(errors)[:180])
 
 
 def recent_operations(data,today):
@@ -336,6 +467,23 @@ def self_test():
     with patch.object(sys.modules[__name__],'read',side_effect=fixture_read):
         rr=iorb_notes(date(2026,12,1),d)
         assert rr[date(2026,12,9)]==3.9 and rr[date(2026,12,10)]==4.15
-    print('rmp_liquidity_source_tests=passed',flush=True)
+    # Official table variants and compact source anchors are distinct from
+    # a full daily series. Test missing vs explicit zero and wrong identity.
+    pipe='Series ID | SP500 DATE | VALUE #2026-12-10|7046.57 #2026-12-11|7066.17'
+    assert parse_fred_table(pipe,'SP500',a,b)=={date(2026,12,10):7046.57,date(2026,12,11):7066.17}
+    try:parse_fred_table(pipe+' #2026-12-11|9999','SP500',a,b)
+    except ValueError:pass
+    else:raise AssertionError('conflicting official dates accepted')
+    recent='S&P 500 (SP500) Observations 2026-12-11: 7,066.17 | Index Observations 2026-12-11: 7,066.17 2026-12-10: 7,046.57 Units: Index'
+    assert parse_fred_recent(recent,'SP500',a,b)=={date(2026,12,10):7046.57,date(2026,12,11):7066.17}
+    xml='<feed xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata"><entry><m:properties><d:NEW_DATE>2026-12-11T00:00:00</d:NEW_DATE><d:BC_10YEAR>5.01</d:BC_10YEAR></m:properties></entry></feed>'
+    assert parse_treasury(xml,a,b)=={date(2026,12,11):5.01}
+    assert parse_cboe_vix('DATE,OPEN,HIGH,LOW,CLOSE\n12/11/2026,27.37,27.95,22.68,23.25\n',a,b)=={date(2026,12,11):23.25}
+    yh='<h1>S&amp;P 500 (^GSPC)</h1><table><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Adj Close</th></tr><tr><td>Dec 11, 2026</td><td>7035.73</td><td>7124.74</td><td>7029.13</td><td>7,066.17</td><td>7066.17</td></tr></table>'
+    assert parse_yahoo_history(yh,'SP500',a,d,now)=={date(2026,12,11):7066.17}
+    try:parse_yahoo_history(yh.replace('^GSPC','SPY'),'SP500',a,d,now)
+    except ValueError:pass
+    else:raise AssertionError('Yahoo ETF mistaken for price index')
+    print('rmp_liquidity_source_tests=passed: table-delimiters,recent-anchors,treasury-xml,cboe-vix,yahoo-history,prior-guards',flush=True)
 
 if __name__=='__main__':self_test()

@@ -207,7 +207,7 @@ def render(rows,old,stage,fx=None,fx_note='환율 미확인',preview=False,asset
 
 
 MARKET_KIND = 'rmp_monthly_market'
-MARKET_FORMAT_VERSION = 2
+MARKET_FORMAT_VERSION = 3
 
 
 def market_complete(d):
@@ -215,7 +215,7 @@ def market_complete(d):
 
 
 def market_links():
-    return '<a href="https://www.newyorkfed.org/research/reserve-demand-elasticity">뉴욕 연은 RDE</a> · <a href="https://www.federalreserve.gov/releases/h41/current/">H.4.1</a> · '+' · '.join('<a href="https://fred.stlouisfed.org/series/'+code+'">'+label+'</a>'
+    return '<a href="https://www.newyorkfed.org/research/reserve-demand-elasticity">뉴욕 연은 RDE</a> · <a href="https://www.federalreserve.gov/releases/h41/current/">H.4.1</a> · <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">미 재무부</a> · <a href="https://www.cboe.com/tradable-products/vix/vix-historical-data">Cboe VIX</a> · '+' · '.join('<a href="https://fred.stlouisfed.org/series/'+code+'">'+label+'</a>'
                       for code,label in (('SP500','S&P 500'),('NASDAQ100','나스닥100'),('VIXCLS','VIX'),
                       ('WRESBAL','준비금'),('WTREGEN','TGA'),('SOFR','SOFR'),('IORB','IORB'),('DGS10','10년물'),('EFFR','실효 연방기금금리'),('RPONTTLD','RP'),('RRPONTTLD','역RP')))
 
@@ -361,6 +361,8 @@ def self_test():
     from warsh_rmp_market_context import calc
     from warsh_rmp_liquidity_sources import self_test as liquidity_test
     liquidity_test()
+    from warsh_rmp_topline import self_test as topline_test
+    topline_test()
     d0=date(2026,9,1);d1=date(2026,12,11)
     days=[d0+timedelta(days=i) for i in range((d1-d0).days+1) if (d0+timedelta(days=i)).weekday()<5]
     plans=[{'start':'2026-09-15','end':'2026-10-14','rmp':10000},

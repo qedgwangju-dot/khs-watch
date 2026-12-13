@@ -94,7 +94,7 @@ def calc(rows, data, today):
 
 
 def collect(rows,today):
-    from warsh_rmp_liquidity_sources import fred_table,ny_rates,h41,rde,yahoo,iorb_notes,recent_operations
+    from warsh_rmp_liquidity_sources import fred_table,fred_recent,ny_rates,h41,rde,yahoo,iorb_notes,recent_operations,treasury_10y,cboe_vix
     start=max(date.fromisoformat(rows[0]['start'])-timedelta(days=7),today-timedelta(days=730))
     short=today-timedelta(days=35)
     data={}; sources={}; errors=[]
@@ -104,44 +104,58 @@ def collect(rows,today):
     with ThreadPoolExecutor(max_workers=5) as pool:
         calls={'h41':pool.submit(h41,today),'rde':pool.submit(rde,today),
                'SOFR':pool.submit(ny_rates,'SOFR',short,today),
-               'EFFR':pool.submit(ny_rates,'EFFR',short,today)}
+               'EFFR':pool.submit(ny_rates,'EFFR',short,today),'DGS10':pool.submit(treasury_10y,short,today)}
         for k,f in calls.items():
             try:direct[k]=f.result()
-            except Exception as e:errors.append(k+' direct:'+type(e).__name__)
+            except Exception as e:errors.append(k+' direct:'+type(e).__name__+(':'+str(e)[:120] if isinstance(e,ValueError) else ''))
     for k,v in (direct.get('h41') or {}).items():
         data[k]=v;sources[k]='연준 H.4.1 직접 원문'
-    for k in ('SOFR','EFFR'):
+    for k in ('SOFR','EFFR','DGS10'):
         v=direct.get(k)
         if v and 0<=(today-max(v)).days<=5:
-            data[k]=v;sources[k]='뉴욕 연은 직접 API'
+            data[k]=v;sources[k]='미 재무부 공식 XML' if k=='DGS10' else '뉴욕 연은 직접 API'
     def get(name):
         first=start if name in CORE else short
-        attempts=[]; anchors={}
+        attempts=[]; anchors={}; conflict=False
         age=4 if name in CORE else 10 if name in ('WRESBAL','WTREGEN') else 5
         def ready(v):
             return bool(v and 0<=(today-max(v)).days<=age and (name not in CORE or min(v)<=first+timedelta(days=7)))
-        for label,fn in (('FRED CSV',get_series),('FRED 원표',fred_table)):
+        routes=[('FRED CSV',get_series),('FRED 원표',fred_table)]
+        if name=='VIXCLS':
+            routes.insert(0,('Cboe 공식 VIX 일별 종가',lambda _name,a,b:cboe_vix(a,b)))
+        def merge_anchors(v):
+            nonlocal conflict
+            for d,x in v.items():
+                if d in anchors and abs(x/anchors[d]-1)>.0005:
+                    conflict=True
+                else:anchors[d]=x
+        for label,fn in routes:
             try:
                 v=fn(name,first,today)
                 if ready(v):return name,v,label,attempts
-                if name in CORE:anchors.update(v)
+                if name in CORE:merge_anchors(v)
                 attempts.append(label+':stale_or_short')
-            except Exception as e:attempts.append(label+':'+type(e).__name__)
+            except Exception as e:attempts.append(label+':'+type(e).__name__+(':'+str(e)[:90] if isinstance(e,ValueError) else ''))
         if name=='IORB':
             try:
                 v=iorb_notes(short,today)
                 if ready(v):return name,v,'연준 공식 시행지침 유효일',attempts
             except Exception as e:attempts.append('연준 시행지침:'+type(e).__name__)
         if name in CORE:
+            # Compact official observations can validate a vendor history
+            # even when the much larger FRED table/CSV is unavailable.
+            try:merge_anchors(fred_recent(name,first,today))
+            except Exception as e:attempts.append('FRED 최신 관측:'+type(e).__name__+(':'+str(e)[:90] if isinstance(e,ValueError) else ''))
+            if conflict:return name,{},'미확인',attempts+['official anchor conflict']
             try:
                 v=yahoo(name,first,today)
                 overlap=sorted(set(v)&set(anchors))
                 # Retain official overlap validation. A vendor-only series is
                 # not silently promoted to a verified market comparison.
-                if not ready(v) or len(overlap)<5 or any(abs(v[d]/anchors[d]-1)>.0005 for d in overlap):
+                if not ready(v) or len(overlap)<5 or (today-overlap[-1]).days>5 or any(abs(v[d]/anchors[d]-1)>.0005 for d in overlap):
                     raise ValueError('vendor official overlap unverified')
                 return name,v,'Yahoo 보조 종가·공식 중복일 검증',attempts
-            except Exception as e:attempts.append('Yahoo:'+type(e).__name__)
+            except Exception as e:attempts.append('Yahoo:'+type(e).__name__+(':'+str(e)[:90] if isinstance(e,ValueError) else ''))
         return name,{},'미확인',attempts
     with ThreadPoolExecutor(max_workers=6) as pool:
         for name,v,src,attempts in pool.map(get,[k for k in SERIES if k not in data]):
@@ -163,7 +177,7 @@ def panel(context, assets=None, fx=None, preview=False):
         from warsh_visual_reports import dependencies
         assets=dependencies()
     Image,Draw,Font,(regular,bold)=assets
-    W=1200;H=4500;im=Image.new('RGB',(W,H),'#edf3f7');d=Draw.Draw(im)
+    W=1200;H=5100;im=Image.new('RGB',(W,H),'#edf3f7');d=Draw.Draw(im)
     ink='#142e47';blue='#246d9e';red='#a93d48';teal='#137c72';muted='#526579';gray='#a1aebd'
     def txt(x,y,s,n=30,c=ink,b=False,anchor=None):
         f=Font.truetype(bold if b else regular,n);box=d.textbbox((x,y),str(s),font=f,anchor=anchor)
@@ -180,7 +194,11 @@ def panel(context, assets=None, fx=None, preview=False):
         for i,line in enumerate(lines):txt(56,y+63+i*43,line)
         return y+h+16
     d.rectangle((0,0,W,108),fill=ink);txt(38,14,'Warsh | RMP와 증시·자금시장',42,'white',True);txt(38,68,'실제 관측값 비교 · 인과효과 추정 아님'+(' · 검증용' if preview else ''),25,'#dce8f2')
-    y=124;comp=context.get('comparison')
+    y=124
+    from warsh_rmp_topline import panel as headline_panel
+    top=headline_panel(context,assets,fx)
+    im.paste(top,(0,y));y+=top.height+12
+    comp=context.get('comparison')
     if comp:
         a,b=comp; box(y,382);txt(56,y+13,'RMP 매입 계획 vs 중단 | 종가 수익률',33,ink,True)
         for i,s in enumerate(comp):txt(56,y+57+i*34,('매입' if s['on'] else '중단')+' 기간 '+s['start']+' ~ '+s['end']+(' ('+str(s['n'])+' 거래일)' if s.get('n') else ''),25,teal if s['on'] else muted,True)
@@ -220,6 +238,7 @@ def panel(context, assets=None, fx=None, preview=False):
     src=context.get('sources') or {}
     if src:
         y=note(y,'실제 수집 경로',' · '.join(k+': '+v for k,v in src.items()))
-    y=note(y,'자료·비교 기준','뉴욕 연은 RMP 기간표, FRED 지수 종가·H.4.1 주간 평균·SOFR·IORB. 수익률 기준은 각 기간 직전 거래일 종가와 마지막 거래일 종가입니다. '+('일별 전체 원표 미확보 항목은 미확인 처리. 발송용 아님.' if preview else '기간 길이가 다르며 동일 거래일 수 비교는 기간 말 기준입니다.'))
+    y=note(y,'향후 방향 확인','2027년 금리 인하와 RMP 확대는 각각 별도 결정입니다. 준비금 감소와 조달금리 상승이 지속되면 매입 확대 가능성이 커질 수 있고, TGA 감소로 준비금이 충분하면 매입 축소·중단도 가능합니다. 정책금리 인상이나 장기금리 상승은 유동성 완충 효과를 상쇄할 수 있습니다. 선거·기관 포지션만으로 증시 부양 또는 금리 인하를 확정하지 않습니다.')
+    y=note(y,'자료·비교 기준','뉴욕 연은 RMP 기간표, 확인된 지수 종가·H.4.1 주간 평균·SOFR·IORB. 수익률 기준은 각 기간 직전 거래일 종가와 마지막 거래일 종가입니다. '+('일별 전체 원표 미확보 항목은 미확인 처리. 발송용 아님.' if preview else '기간 길이가 다르며 동일 거래일 수 비교는 기간 말 기준입니다.'))
     if y>H:raise ValueError('RMP context image too tall')
     return im.crop((0,0,W,y))
