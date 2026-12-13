@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-13T02:31:19+09:00",
+  "updated_at_kst": "2026-12-13T16:07:05+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -275,7 +275,7 @@
     "qoq_pct": -5.62,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-12 · 차이 0.00% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-13 · 차이 0.00% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
@@ -295,10 +295,12 @@
   "seen_fact_keys": [
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
-  "news_source_status": "complete",
-  "news_source_errors": [],
+  "news_source_status": "partial",
+  "news_source_errors": [
+    "ko:HTTPError"
+  ],
   "news_queries_attempted": 10,
-  "news_queries_successful": 10,
+  "news_queries_successful": 9,
   "mlcc_report_health": {
     "status": "already_checkpointed"
   },
@@ -349,7 +351,7 @@
     "qoq_pct": -5.62,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-12 · 차이 0.00% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-13 · 차이 0.00% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
