@@ -73,9 +73,9 @@ GOOGLE_QUERIES = [
     '리벨리온 (협력 OR 업무협약 OR MOU OR 파트너 OR 공동개발 OR 경제협력위원회 OR 경협위)',
     '리벨리온 (공급 OR 수주 OR 계약 OR 도입 OR 채택 OR 상용화 OR 양산)',
     '리벨리온 (NPU OR Rebel OR ATOM) (고객 OR 서버 OR 클라우드 OR 데이터센터)',
-    'Rebellions (partnership OR MOU OR supply OR contract OR deployment OR production)',
+    'Rebellions (partnership OR MOU OR supply OR contract OR deployment OR production OR equity OR investment OR funding)',
     '리벨리온 (투자 OR 투자유치 OR 지분 OR 출자 OR 인수 OR 합병)',
-    '"리벨리온" ("전략적 투자" OR "투자 유치" OR "지분 투자" OR "투자 참여")'
+    '"리벨리온" ("전략적 투자" OR "투자 유치" OR "지분 투자" OR "투자 참여" OR "삼성카탈리스트펀드" OR "삼성 카탈리스트 펀드" OR "Samsung Catalyst Fund")'
 ]
 
 
@@ -126,6 +126,144 @@ def canonical_url(value):
         return urllib.parse.urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path.rstrip("/"), query, ""))
     except Exception:
         return value
+
+
+# This high-materiality, named-investor lane is separate from general speculative
+# coverage. An indicative investment amount and a transaction are not the same.
+SAMSUNG_CAPITAL_HOSTS = (
+    "sedaily.com", "yna.co.kr", "news1.kr", "news.einfomax.co.kr",
+    "chosun.com", "koreatimes.co.kr", "hankyung.com", "mk.co.kr",
+    "etnews.com", "thelec.kr", "mt.co.kr", "edaily.co.kr", "newsis.com",
+    "reuters.com", "bloomberg.com", "rebellions.ai", "samsung.com",
+    "samsungcatalyst.com",
+)
+
+
+def samsung_investment_phase(title, summary=""):
+    head = norm_text(title).lower()
+    text = head + " " + norm_text(summary).lower()
+    if not re.search(r"리벨리온|\brebellions\b", head):
+        return None
+    investor = r"삼성\s*전자|samsung\s+electronics|삼성\s*카탈리스트\s*펀드|samsung\s+catalyst\s+fund"
+    if not re.search(investor, head):
+        # The short group name is accepted only with an explicitly identified fund.
+        if not (re.search(r"삼성|\bsamsung\b", head) and re.search(investor, text)):
+            return None
+    if not re.search(r"투자|출자|지분|유상증자|\bequity\b|\binvest(?:ment|s|ed|ing)?\b|\bfunding\b|\bfinancing\b", head):
+        return None
+    if re.search(r"특징주|관련주|테마주|상한가|급등|주가|인수설", head):
+        return None
+    if re.search(r"시리즈\s*c|series\s*c|삼성벤처투자|삼성증권|samsung ventures", head) and not re.search(r"카탈리스트|catalyst|미국\s*법인|직접\s*투자|2억\s*달러|2655억|3[,.]?000억|3천억", head):
+        return None
+    if re.search(r"설비투자|시설투자|설비 투자|시설 투자", head) and not re.search(r"지분|출자|펀드|유상증자|equity", head):
+        return None
+    if re.search(r"(?:투자설|투자|출자|계약|협상)\s*(?:를|을|이|은|는|가)?\s*(?:철회|무산|중단|취소|결렬|부인)|투자\s*검토\s*(?:안|하지\s*않)|\b(?:deal|investment)\s+(?:cancelled|canceled|abandoned|denied)\b", head):
+        return "cancelled", 3
+    if "투자설" in head:
+        return None
+    # Require a direct equity/funding relationship, not both names appearing
+    # alongside a general industry or equipment investment story.
+    if not re.search(r"지분|출자|유상증자|투자금|투자계약|투자 계약|투자\s*유치|리벨리온\s*(?:에|의\s*주식)|\bequity\b|\bfunding\b|\bfinancing\b|invest(?:s|ed|ment)?\s+in\s+rebellions|[\d,.]+\s*(?:억\s*(?:원|달러|불)?|천억)|카탈리스트|catalyst", text, re.I):
+        return None
+    talks = bool(re.search(r"투자\s*(?:검토|추진|협의|논의|고려|예정|가능성)|(?:검토|협의|논의|협상)\s*(?:중|단계)|세부\s*조건.{0,12}(?:조율|협상|미확정|미정)|조건.{0,8}정해지지|계약.{0,8}(?:미체결|미확정)|\b(?:considering|in talks|plans to invest|potential investment|not finalized)\b", text))
+    signing_future = bool(re.search(r"계약.{0,8}(?:체결|서명).{0,5}(?:예정|계획|추진|전망|예상|앞두고|미확인)|계약.{0,8}(?:미체결|미확정)|\b(?:expected|plans?)\s+to\s+sign\b", text))
+    payment_future = bool(re.search(r"(?:납입|입금|투자\s*완료|투자\s*집행|투자\s*유치).{0,12}(?:예정|계획|전망|예상|미확인)|미납입|납입.{0,8}되지\s*않|\bexpected to close\b", text))
+    approval_future = bool(re.search(r"(?:의결|승인|투자\s*결정|투자\s*확정).{0,5}(?:예정|계획|검토|추진|전망|예상)", text))
+    paid = re.search(r"납입\s*완료|투자금.{0,10}(?:납입|수령|입금)\s*(?:완료|했다|확인)|투자\s*(?:집행|유치)\s*완료|투자\s*완료|\b(?:funding|investment|transaction)\s+(?:completed|closed)\b|\bhas raised\b", text)
+    signed = re.search(r"(?:투자|출자|지분|신주|유상증자).{0,18}계약\s*(?:체결|서명)|(?:signed|executed)\s+(?:a\s+)?(?:definitive\s+)?(?:investment|equity|subscription)\s+agreement", text)
+    approved = re.search(r"이사회.{0,15}(?:의결|승인)|(?:투자|출자)\s*(?:결정|승인|(?:참여\s*)?확정)|\bboard\s+(?:approved|approval)\b", text)
+    if paid and not (payment_future or talks or signing_future):
+        return "paid_report", 5
+    # A signed agreement may legitimately have a future payment date.
+    if signed and not (signing_future or talks):
+        return "signed_report", 4
+    if approved and not approval_future:
+        return "decision_report", 3
+    # '투자한다', '투자 단행' and a reported stake alone do not prove closing.
+    return "negotiation", 2
+
+
+def samsung_source_allowed(source_url, source=""):
+    try:
+        parsed = urllib.parse.urlsplit(norm_text(source_url))
+        host = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and any(host == domain or host.endswith("." + domain) for domain in SAMSUNG_CAPITAL_HOSTS)
+
+
+def samsung_signature(title, summary=""):
+    phase = samsung_investment_phase(title, summary)
+    if not phase:
+        return None
+    text = norm_text(title).lower()
+    # Explicitly distinct new rounds remain distinct from the original negotiation.
+    suffix = "|separate_round" if re.search(r"별도\s*(?:신규\s*)?(?:투자|출자)|(?:2차|두\s*번째)\s*(?:투자|출자)|새로운\s*투자\s*라운드", text) else ""
+    return "samsung_scf|capital|equity" + suffix + ("|cancelled" if phase[0] == "cancelled" else "")
+
+
+def samsung_round_anchor(item):
+    """Extend the dedup window only for the evidenced Dec-13 investment round."""
+    if not samsung_signature(item.get("title"), item.get("summary", "")) == "samsung_scf|capital|equity":
+        return None
+    raw = item.get("published_kst") or item.get("first_seen_kst")
+    try:
+        day = dt.datetime.fromisoformat(raw).date()
+    except (TypeError, ValueError):
+        return None
+    if not dt.date(2026, 12, 13) <= day <= dt.date(2027, 3, 31):
+        return None
+    text = norm_text(item.get("title")) + " " + norm_text(item.get("summary", ""))
+    if day == dt.date(2026, 12, 13) or re.search(r"2\s*억\s*(?:달러|불)|2[,.]?655\s*억|3[,.]?000\s*억|3\s*천\s*억|5\s*조|카탈리스트|catalyst", text, re.I):
+        return "samsung_scf:2026-12-13"
+    return None
+
+
+def samsung_upgrade(item, prior):
+    phase = samsung_investment_phase(item.get("title"), item.get("summary", ""))
+    previous = samsung_investment_phase(prior.get("title"), prior.get("summary", ""))
+    if not phase or not previous or samsung_signature(item.get("title"), item.get("summary", "")) != samsung_signature(prior.get("title"), prior.get("summary", "")):
+        return False
+    if phase[1] > previous[1]:
+        return True
+    return bool(phase[1] == previous[1] and phase[1] >= 3 and item.get("official") and not prior.get("official") and prior.get("source") != "리벨리온 공식 뉴스룸")
+
+
+def samsung_candidate_key(item):
+    key = key_for(item["title"])
+    phase = samsung_investment_phase(item["title"], item.get("summary", ""))
+    if phase and phase[1] >= 3:
+        # Preserve the sent prior version if an article is updated in place.
+        return hashlib.sha256((key + "|" + phase[0] + ("|official" if item.get("official") else "")).encode()).hexdigest()[:24]
+    return key
+
+
+def reconcile_samsung_dec13(seen):
+    """Correct the business stage, not the immutable historical delivery receipt."""
+    for key, entry in seen.items():
+        if key not in {"d897626a5b327c27e0af2dc8", "1e458b11e94b1a9c40fd4600"}:
+            continue
+        if not str(entry.get("first_seen_kst", "")).startswith("2026-12-13"):
+            continue
+        if not samsung_investment_phase(entry.get("title"), entry.get("summary", "")):
+            continue
+        entry.setdefault("original_material_stage", entry.get("material_stage"))
+        entry["material_stage"] = 2
+        entry["event_signature"] = "samsung_scf|capital|equity"
+        entry["business_stage_correction"] = "2026-12-13 언론 보도: 투자 세부 조건 협상 중, 계약 및 납입 미확정"
+        entry["business_evidence"] = {
+            "investment_vehicle_reported": "삼성 카탈리스트 펀드(SCF)",
+            "amount_reported": "2억 달러(서울경제 기사 환산 2,655억원); 연합뉴스 약 3,000억원 거론",
+            "expected_closing_reported": "이르면 2027년 1분기",
+            "valuation_reported": "약 5조원",
+            "sources": [
+                "https://en.sedaily.com/business/2026/12/13/samsung-electronics-to-invest-200-million-in-rebellions",
+                "https://www.yna.co.kr/view/AKR20261213032100003",
+                "https://en.sedaily.com/business/2026/12/13/samsung-bets-on-npus-invests-200-million-in-rebellions",
+            ],
+        }
+        if entry.get("suppressed_duplicate"):
+            entry["suppressed_duplicate"] = "same_event:samsung_scf|capital|equity"
 
 
 def capital_event_kind(title):
@@ -182,6 +320,10 @@ def event_signature(title, summary=""):
     if conference:
         # Generic forum headlines must not be merged as a commercial customer deal.
         return conference if conference != "forum" else None
+
+    samsung = samsung_signature(title, summary)
+    if samsung:
+        return samsung
 
     # Primary counterparty. Put end-customers / adopters before validators and ecosystem bodies.
     partner_aliases = [
@@ -271,6 +413,9 @@ def event_signature(title, summary=""):
 
 def material_stage(title, summary=""):
     """Commercial stage; confirmed capital transactions receive their own high-priority stage."""
+    samsung = samsung_investment_phase(title, summary)
+    if samsung:
+        return samsung[1]
     if conference_signal(title, summary):
         return 0
     if capital_event_kind(title):
@@ -365,12 +510,31 @@ def find_duplicate_event(item, seen, now, semantic_hours=336):
 
     for prior in seen.values():
         prior_url = canonical_url(prior.get("url"))
+        if samsung_upgrade(item, prior):
+            continue
         if item_url and prior_url and item_url == prior_url:
             return "same_url"
         if item_title and item_title == norm_title(prior.get("title")):
             return "same_title"
 
     cutoff = now - dt.timedelta(hours=semantic_hours)
+    if samsung_signature(item.get("title"), item.get("summary", "")):
+        anchor = samsung_round_anchor(item)
+        matches = []
+        for prior in seen.values():
+            if not (prior.get("alerted") or prior.get("pending_alert")):
+                continue
+            if samsung_signature(prior.get("title"), prior.get("summary", "")) != item_sig:
+                continue
+            stamp = seen_time(prior)
+            if (stamp and stamp >= cutoff) or (anchor and samsung_round_anchor(prior) == anchor):
+                matches.append(prior)
+        if matches:
+            # Every already sent/pending report must be weaker to permit a new phase.
+            if all(samsung_upgrade(item, prior) for prior in matches):
+                return None
+            return "same_event:" + item_sig
+        return None
     launch_key = skt_rebelserver_launch_key(item)
     if launch_key:
         for prior in seen.values():
@@ -435,7 +599,45 @@ def resolve_original_url(value):
     return value
 
 
+def review_samsung_article(item):
+    """Check a material reported stage against the publisher's lead, when available."""
+    phase = samsung_investment_phase(item["title"], item.get("summary", ""))
+    if not phase or phase[1] < 3 or item.get("official"):
+        return item
+    result = dict(item)
+    result["capital_body_status"] = "본문 미확인·언론 보도 단계"
+    try:
+        direct = resolve_original_url(item["url"])
+        if not samsung_source_allowed(direct):
+            return result
+        result["direct_url"] = direct
+        body = fetch_text(direct, timeout=8)
+        soup = BeautifulSoup(body, "html.parser")
+        article = soup.find("article") or soup.find("main")
+        if article is None:
+            return result
+        paragraphs = [norm_text(p.get_text(" ", strip=True)) for p in article.find_all("p")]
+        lead = " ".join(p for p in paragraphs[:8] if len(p) >= 35)
+        if len(lead) < 80 or not re.search(r"리벨리온|\brebellions\b", lead, re.I) or not re.search(r"삼성\s*전자|삼성\s*카탈리스트\s*펀드|samsung", lead, re.I):
+            return result
+        # Only use the lead to prevent a stronger stage claim when a headline
+        # conflicts with the current transaction's reported terms.
+        lead = lead[:1600]
+        combined = norm_text(item.get("summary", "")) + " " + lead
+        revised = samsung_investment_phase(item["title"], combined)
+        if revised and revised[1] < phase[1]:
+            result["summary"] = combined
+            result["capital_body_status"] = "원문 본문에서 미확정 표현 확인·단계 하향"
+        else:
+            result["capital_body_status"] = "원문 본문 열람·언론 보도 단계(당사자 공식 확인 별도)"
+    except (OSError, ValueError, TimeoutError, RuntimeError):
+        pass
+    return result
+
+
 def relevant(title, summary=""):
+    if samsung_investment_phase(title, summary):
+        return True
     text = (norm_text(title) + " " + norm_text(summary)).lower()
     if any(x in text for x in ("리벨리온 인더스트리즈", "rebellion industries", "rebellions industries")):
         return False
@@ -444,6 +646,10 @@ def relevant(title, summary=""):
 
 def domestic_candidate(title, summary=""):
     text = (norm_text(title) + " " + norm_text(summary)).lower()
+    # Allow a specific material direct-investment negotiation; RSS admission below
+    # additionally requires a recognized publisher's domain.
+    if samsung_investment_phase(title, summary):
+        return True
     # Do not promote preliminary investment reports to completed transactions.
     if any(x in text for x in [
         "투자 추진", "투자 검토", "투자 협의", "투자 고려", "투자설",
@@ -466,6 +672,15 @@ def domestic_candidate(title, summary=""):
 
 
 def classify(title, summary=""):
+    samsung = samsung_investment_phase(title, summary)
+    if samsung:
+        return {
+            "negotiation": "지분투자 협상·검토 보도(계약·납입 미확인)",
+            "decision_report": "투자 결정·승인 보도(계약·납입 별도 확인)",
+            "signed_report": "투자계약 체결 보도(납입 별도 확인)",
+            "paid_report": "투자 납입·완료 보도",
+            "cancelled": "투자 협상·거래 중단 보도",
+        }[samsung[0]]
     if conference_signal(title, summary):
         return "협력 방향·행사 발표(계약 미확정)"
     if capital_event_kind(title) == "acquisition":
@@ -689,6 +904,9 @@ def collect_google_news():
             summary = norm_text(node.findtext("description") or "")
             source_node = node.find("source")
             source = norm_text(source_node.text if source_node is not None else "Google News")
+            source_url = source_node.get("url", "") if source_node is not None else ""
+            if samsung_investment_phase(title, summary) and not samsung_source_allowed(source_url, source):
+                continue
             pub = parse_pubdate(node.findtext("pubDate"))
             if not relevant(title, summary):
                 continue
@@ -698,6 +916,7 @@ def collect_google_news():
                 "title": title,
                 "url": link,
                 "source": source or "Google News",
+                "source_url": source_url,
                 "published_kst": pub.isoformat(timespec="minutes") if pub else None,
                 "summary": summary,
                 "official": False,
@@ -774,6 +993,7 @@ def main():
     state = load_state()
     base_hash = state_digest(state)
     seen = dict(state.get("seen") or {})
+    reconcile_samsung_dec13(seen)
     for prior in seen.values():
         if prior.get("alerted") and prior.get("first_seen_kst") == "2026-12-02T15:55:39+09:00" and prior.get("title", "").startswith("퓨리오사AI·리벨리온·네이버클라우드…대만과 AI 협력판 키운다"):
             prior.setdefault("delivery_receipt", {"message_id": 611, "run_id": 46827901020,
@@ -796,8 +1016,13 @@ def main():
     deferred = dict(state.get("deferred") or {})
     candidates = list(deferred.values()) + candidates
     deduped = {}
+    capital_reviews = 0
     for item in candidates:
-        k = key_for(item["title"])
+        phase = samsung_investment_phase(item["title"], item.get("summary", ""))
+        if phase and phase[1] >= 3 and not item.get("official") and samsung_candidate_key(item) not in seen and capital_reviews < 2:
+            item = review_samsung_article(item)
+            capital_reviews += 1
+        k = samsung_candidate_key(item)
         old = deduped.get(k)
         if old is None or (item["official"] and not old["official"]):
             deduped[k] = item
@@ -806,6 +1031,7 @@ def main():
     ordered.sort(
         key=lambda kv: (
             1 if kv[1]["official"] else 0,
+            material_stage(kv[1]["title"], kv[1].get("summary", "")) if samsung_signature(kv[1]["title"], kv[1].get("summary", "")) else 0,
             source_rank(kv[1].get("source", ""), kv[1]["official"]),
             kv[1].get("published_kst") or "",
         ),
@@ -892,6 +1118,7 @@ def main():
             "url": item["url"],
             "direct_url": item.get("direct_url"),
             "published_kst": item.get("published_kst"),
+            "official": item["official"],
             "summary": item.get("summary", ""),
             "event_signature": event_signature(item["title"], item.get("summary", "")),
             "material_stage": material_stage(item["title"], item.get("summary", "")),
@@ -914,7 +1141,7 @@ def main():
             groups.append(body)
     for k, item in fresh:
         category = tg_html(classify(item["title"], item.get("summary", "")))
-        direct_url = resolve_original_url(item["url"])
+        direct_url = item.get("direct_url") or resolve_original_url(item["url"])
         link = tg_html(direct_url)
         label = "원문" if "news.google.com/" not in direct_url else "기사 보기(구글뉴스 경유)"
         lines = [
@@ -924,6 +1151,16 @@ def main():
             "- 확인 수준: " + ("공식 뉴스룸 제목" if item["official"] else "언론 제목·요약 기준"),
             f'- <a href="{link}">{label}</a>',
         ]
+        samsung_phase = samsung_investment_phase(item["title"], item.get("summary", ""))
+        if samsung_phase:
+            if item.get("capital_body_status"):
+                lines.append("- 원문 확인: " + tg_html(item["capital_body_status"]))
+            if samsung_phase[0] == "negotiation":
+                lines.append("- 투자금액은 보도·협상 단계이며 계약 체결·실제 납입은 확인되지 않았습니다.")
+            elif samsung_phase[0] in ("decision_report", "signed_report"):
+                lines.append("- 승인·계약과 실제 납입은 별개이며 원천 확인 수준을 유지합니다.")
+            elif not item["official"]:
+                lines.append("- 언론 보도 단계입니다. 당사자 공식 확인과 구분합니다.")
         if conference_signal(item["title"], item.get("summary", "")):
             lines.append("- 업무협약·수주·납품·매출 확정 아님")
         lag = article_age_minutes(item.get("published_kst"), now)
@@ -942,6 +1179,8 @@ def main():
         seen[k] = {
             "title": item["title"], "url": item["url"], "direct_url": direct_url,
             "summary": item.get("summary", ""), "source": item["source"],
+            "official": item["official"],
+            "capital_body_status": item.get("capital_body_status"),
             "published_kst": item.get("published_kst"),
             "event_signature": event_signature(item["title"], item.get("summary", "")),
             "material_stage": material_stage(item["title"], item.get("summary", "")),

@@ -485,6 +485,126 @@ class SKTDeploymentReplay(unittest.TestCase):
         self.assertIsNotNone(watcher.find_duplicate_event(item(5),{"official":official},now))
 
 
+class SamsungInvestmentPhaseReplay(unittest.TestCase):
+    def setUp(self):
+        self.now = dt.datetime.fromisoformat("2026-12-13T16:12:00+09:00")
+        self.titles = [
+            "[단독] 삼성전자, 리벨리온에 2억 달러 투자한다 - 서울경제",
+            "삼성전자, 국내 AI반도체 설계기업 리벨리온에 지분 투자 검토 - 연합뉴스",
+            "삼성전자, 토종 AI 반도체 리벨리온에 3000억 투자 추진 - 뉴스1",
+            "삼성전자, 리벨리온에 2655억 원 지분 투자 - Traders Union",
+            "삼성전자, 토종 AI반도체 리벨리온에 3천억 베팅…지분 투자 세부 조건 조율 - 연합인포맥스",
+        ]
+
+    def item(self, title, url="https://example.test/next", **extra):
+        return {"title": title, "summary": "", "url": url, "published_kst": "2026-12-13T14:29+09:00",
+                "first_seen_kst": self.now.isoformat(), **extra}
+
+    def test_actual_headlines_are_same_negotiation_not_funding(self):
+        for title in self.titles:
+            with self.subTest(title=title):
+                self.assertEqual(watcher.samsung_investment_phase(title), ("negotiation", 2))
+                self.assertEqual(watcher.event_signature(title), "samsung_scf|capital|equity")
+                self.assertEqual(watcher.material_stage(title), 2)
+                self.assertIn("납입 미확인", watcher.classify(title))
+                self.assertTrue(watcher.domestic_candidate(title))
+        self.assertTrue(watcher.samsung_source_allowed("https://www.yna.co.kr"))
+        self.assertFalse(watcher.samsung_source_allowed("https://tradersunion.com"))
+        self.assertFalse(watcher.samsung_source_allowed("https://sedaily.com.evil.test"))
+
+    def test_repeated_media_and_prior_legacy_stage_five_are_one_event(self):
+        a = self.item(self.titles[0], "https://example.test/a", alerted=True, material_stage=5,
+                      event_signature="samsung|capital|equity")
+        for title in self.titles[1:]:
+            self.assertEqual(watcher.find_duplicate_event(self.item(title), {"a": a}, self.now),
+                             "same_event:samsung_scf|capital|equity")
+
+    def test_contract_and_payment_are_new_milestones(self):
+        a = self.item(self.titles[0], "https://example.test/a", alerted=True)
+        signed = self.item("삼성전자, 리벨리온 지분 투자계약 체결")
+        paid = self.item("삼성전자, 리벨리온 투자금 납입 완료")
+        self.assertEqual(watcher.material_stage(signed["title"]), 4)
+        self.assertEqual(watcher.material_stage(paid["title"]), 5)
+        self.assertIsNone(watcher.find_duplicate_event(signed, {"a": a}, self.now))
+        self.assertIsNone(watcher.find_duplicate_event(paid, {"a": a, "s": dict(signed, alerted=True)}, self.now))
+        self.assertIsNotNone(watcher.find_duplicate_event(self.item(self.titles[1]), {"a": a, "s": dict(signed, alerted=True)}, self.now))
+
+    def test_ambiguous_or_future_language_cannot_upgrade(self):
+        title = "삼성전자, 리벨리온 지분 투자계약 체결"
+        self.assertEqual(watcher.material_stage(title, "세부 조건 협상 중, 실제 계약 체결은 예정"), 2)
+        self.assertEqual(watcher.material_stage("삼성전자, 리벨리온 투자금 납입 완료 예정"), 2)
+        self.assertFalse(watcher.domestic_candidate("특징주 삼성전자 리벨리온 지분 투자 기대감"))
+        self.assertIsNone(watcher.samsung_investment_phase("리벨리온 삼성증권 삼성벤처투자 시리즈C 투자 참여"))
+
+    def test_signed_agreement_with_future_payment_remains_signed(self):
+        title = "삼성전자, 리벨리온 지분 투자계약 체결…2027년 1분기 납입 예정"
+        self.assertEqual(watcher.material_stage(title), 4)
+        self.assertEqual(watcher.samsung_investment_phase("삼성전자, 리벨리온 투자설 부인"), ("cancelled", 3))
+        self.assertIsNone(watcher.samsung_investment_phase("삼성전자·리벨리온 AI 반도체 협력…업계 투자 확대"))
+        self.assertTrue(watcher.relevant("Samsung Electronics considers equity investment in Rebellions"))
+
+    def test_body_downgrades_overstated_headline_and_keeps_unavailable_explicit(self):
+        title = "삼성전자, 리벨리온 지분 투자계약 체결"
+        article = self.item(title, "https://www.sedaily.com/article/example", official=False)
+        body = '<article><p>삼성전자는 리벨리온 지분 투자를 검토하고 있다. 양사는 세부 조건 협상 중으로 계약 체결은 예정돼 있고 아직 조건은 정해지지 않았다.</p><p>투자 시기와 방식은 당사자들의 합의에 따라 달라질 수 있다.</p></article>'
+        with mock.patch.object(watcher, "resolve_original_url", return_value=article["url"]), mock.patch.object(watcher, "fetch_text", return_value=body):
+            revised = watcher.review_samsung_article(article)
+        self.assertEqual(watcher.material_stage(revised["title"], revised["summary"]), 2)
+        self.assertIn("단계 하향", revised["capital_body_status"])
+        with mock.patch.object(watcher, "resolve_original_url", return_value=article["url"]), mock.patch.object(watcher, "fetch_text", side_effect=OSError()):
+            revised = watcher.review_samsung_article(article)
+        self.assertIn("본문 미확인", revised["capital_body_status"])
+        self.assertEqual(watcher.material_stage(revised["title"], revised["summary"]), 4)
+
+    def test_round_identity_preserves_later_real_step_and_distinct_round(self):
+        a = self.item(self.titles[0], "https://example.test/a", alerted=True)
+        later = dt.datetime.fromisoformat("2027-02-10T16:00:00+09:00")
+        replay = self.item("삼성전자, 리벨리온 2억 달러 투자 추진", published_kst=later.isoformat())
+        self.assertIsNotNone(watcher.find_duplicate_event(replay, {"a": a}, later))
+        paid = self.item("삼성전자, 리벨리온 2억 달러 투자금 납입 완료", published_kst=later.isoformat())
+        self.assertIsNone(watcher.find_duplicate_event(paid, {"a": a}, later))
+        different = self.item("삼성전자, 리벨리온 별도 신규 투자계약 체결", published_kst=later.isoformat())
+        self.assertIsNone(watcher.find_duplicate_event(different, {"a": a}, later))
+
+    def test_in_place_stage_progression_and_official_confirmation(self):
+        a = self.item(self.titles[0], "https://example.test/same", alerted=True)
+        same_title = self.item(self.titles[0], "https://example.test/same",
+                               summary="삼성전자 리벨리온 지분 투자계약 체결")
+        self.assertNotEqual(watcher.samsung_candidate_key(a), watcher.samsung_candidate_key(same_title))
+        self.assertIsNone(watcher.find_duplicate_event(same_title, {"a": a}, self.now))
+        previous = dict(same_title, alerted=True, official=False)
+        official = dict(same_title, official=True, url="https://rebellions.ai/newsroom/contract/")
+        self.assertIsNone(watcher.find_duplicate_event(official, {"p": previous}, self.now))
+
+    def test_existing_704_delivery_is_preserved_while_stage_corrected(self):
+        receipt = {"message_id": 704, "run_id": "49076246214"}
+        seen = {"d897626a5b327c27e0af2dc8": self.item(self.titles[0], alerted=True,
+                material_stage=5, delivery_status="confirmed", delivery_receipt=receipt)}
+        watcher.reconcile_samsung_dec13(seen)
+        record = next(iter(seen.values()))
+        self.assertEqual(record["material_stage"], 2)
+        self.assertEqual(record["original_material_stage"], 5)
+        self.assertEqual(record["delivery_receipt"], receipt)
+        self.assertTrue(record["alerted"])
+        self.assertEqual(record["delivery_status"], "confirmed")
+        self.assertEqual(watcher.find_duplicate_event(self.item(self.titles[1]), seen, self.now),
+                         "same_event:samsung_scf|capital|equity")
+
+    def test_rss_admission_filters_untrusted_copies_not_verified_negotiations(self):
+        rss = ('<rss><channel><item><title>삼성전자, 리벨리온에 지분 투자 검토</title>'
+               '<link>https://example.test/1</link><source url="https://www.yna.co.kr">연합뉴스</source>'
+               '<pubDate>Sun, 13 Dec 2026 05:19:00 GMT</pubDate></item>'
+               '<item><title>삼성전자, 리벨리온에 2655억 원 지분 투자</title>'
+               '<link>https://example.test/2</link><source url="https://tradersunion.com">Traders Union</source>'
+               '</item></channel></rss>')
+        watcher.reset_fetch_stats()
+        with mock.patch.object(watcher, "fetch_text", return_value=rss):
+            got = watcher.collect_google_news()
+        self.assertEqual(len(got), len(watcher.GOOGLE_QUERIES))
+        self.assertTrue(all(x["source"] == "연합뉴스" for x in got))
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
