@@ -7,6 +7,7 @@
     "errors": [
       "workday: HTTP Error 429: Too Many Requests",
       "wallet_patent_us: HTTP Error 403: Forbidden",
+      "wallet_patent_us_crosscheck: HTTP Error 503: Service Unavailable",
       "bastion_partner_primary: HTTP Error 403: Forbidden"
     ],
     "explicit_reversal_confirmed": false,
@@ -50,5 +51,5 @@
     "wallet_patent_publication": "US20260212355A1",
     "wallet_patent_publication_date": "2026-07-23"
   },
-  "updated_at_kst": "2026-12-13T10:31:39+09:00"
+  "updated_at_kst": "2026-12-14T00:01:54+09:00"
 }
