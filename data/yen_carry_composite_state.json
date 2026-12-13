@@ -17,16 +17,16 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 73421.45064210892,
+  "fx_age_seconds": 121284.58961606026,
   "fx_signal_eligible": false,
   "initialized": true,
   "policy_path": {
     "cftc_net_short": 644.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 0.14014654453896358,
-    "checked_at_kst": "2026-12-13T03:18:58+09:00",
+    "checked_at_kst": "2026-12-13T16:36:35+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 0.7931309301057914,
+    "fx_vol_ratio": 0.7913740716308626,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
@@ -58,7 +58,7 @@
   },
   "real_rate_overlay": {
     "available": true,
-    "checked_at_kst": "2026-12-13T03:19:00+09:00",
+    "checked_at_kst": "2026-12-13T16:36:37+09:00",
     "initialized": true,
     "inputs": {
       "boj_effective_date": null,
@@ -119,16 +119,16 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-13T03:18:50+09:00"
+    "updated_at_kst": "2026-12-13T16:36:30+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-13T03:18:40+09:00",
+  "updated_at_kst": "2026-12-13T16:36:23+09:00",
   "values": {
     "cftc_net_short": 644,
     "cftc_net_short_pct_oi": 0.14014654453896358,
-    "fx_12h_5m_sigma_bps": 1.84520191452788,
-    "fx_vol_ratio": 0.7931309301057914,
+    "fx_12h_5m_sigma_bps": 1.844753407644386,
+    "fx_vol_ratio": 0.7913740716308626,
     "jgb2": 1.823,
     "mof_latest_2w_outward_trillion_yen": 0.0967,
     "mof_prior_2w_outward_trillion_yen": 0.0148,
