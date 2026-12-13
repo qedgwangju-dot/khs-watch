@@ -86,7 +86,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           python - <<'PY'
-          from scripts import memory_spot_cycle_watch as w
+          import sys
+          sys.path.insert(0, "scripts")
+          import memory_spot_cycle_watch as w
           for url in w.DEC13_JPM_DETAIL_SOURCES:
               try:
                   ok=w._dec13_jpm_values(w._kb_dec1_read(url))
