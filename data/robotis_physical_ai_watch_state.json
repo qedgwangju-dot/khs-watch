@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-13T13:51:07.139449+00:00",
+  "updated_at": "2026-12-13T17:29:43.258649+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1211,10 +1211,7 @@
     "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8",
     "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad"
   ],
-  "last_selected": [
-    "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8",
-    "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad"
-  ],
+  "last_selected": [],
   "groups": [
     "ess_battery",
     "hyundai_mobis_atlas",
@@ -1224,24 +1221,6 @@
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 48021495907,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "624c9f67f8f27dd223a85f0d7438cca92a2188a04a0342edfdc6731fccb79fdf"
-      ],
-      "message_ids": [
-        460
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-08T08:39:08.055825+00:00"
-    },
     {
       "run_id": 48038641376,
       "outcome": "sent",
@@ -1544,47 +1523,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-13T13:51:07.139449+00:00"
+    },
+    {
+      "run_id": 49140689290,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-13T17:29:43.258649+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49117673810,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad",
-      "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8"
-    ],
-    "message_ids": [
-      472
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-13T13:51:07.139449+00:00"
+    "run_id": 49140689290,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-13T17:29:43.258649+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8",
-      "group": "ess_battery",
-      "title": "美, 배터리·ESS 232조 조사 공식화…K배터리 소재·부품 공급망까지 영향권 - 토요경제",
-      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE92bFNEM2lDV3R4UkJmZWpzcFk4OFlwZU1DYkpQdmNoWWZzTDJjZkMxOVhvOWtJNUZZUVRDZDVROUZuSHh5QjkwZndrb1hTSXZRWTNQSnlvV2IycFRvWDhZc9IBb0FVX3lxTE1PbFZDWUpnRFVOZ2dTbjlJcW1vNE9FTU55d2tYbE5wbTVleC1ZZGNfeWpZR2pmM3J4YnE3OGtNc25fTEtmWFB0ZUYwWlJ4YThtd09UV1RhMkFuaFlpUmdVVlNycWkzLUJXcXpkck1Ncw?oc=5",
-      "source": "토요경제",
-      "source_url": "https://sateconomy.co.kr",
-      "published": "2026-12-12T13:07:21+00:00"
-    },
-    {
-      "key": "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad",
-      "group": "ess_battery",
-      "title": "ESS 타고 다시 주목받는 소듐배터리…LFP 다음 카드로 부상 - 글로벌이코노믹",
-      "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOck53Z0VPU3JHZ0txSmxxY3VPeVpNOHFxbFFKZDdZOHB2TTd4MnFncXF4dTlKOVM0MnZTVy1jYjU1bEFXd1YwZTVKa2U4Z0Vva1pySXdQYVZOZUIzd1dPOC04VkF4d0tzbmdwb09JOHpaOXZQWms3Y0x0ZUFBY2otVWIwSG8?oc=5",
-      "source": "글로벌이코노믹",
-      "source_url": "https://www.g-enews.com",
-      "published": "2026-12-13T05:00:00+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
