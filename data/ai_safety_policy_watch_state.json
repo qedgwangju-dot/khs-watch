@@ -4,17 +4,17 @@
     "all_sources_verified": false,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
-      "nvd": "retry_deferred_source_access_unconfirmed"
+      "nvd": "retrieved"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
-      "사이버 60일 nvd 조회 제한 재시도 대기; 최신값 미확인"
+      "Google News 실패: \"AI 보안모델\" 조달 실증 수주 계약 / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 0,
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 173,
-    "google_news_queries_succeeded": 173,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 172,
+    "google_news_rate_limit_429": 1,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -78,7 +78,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 536,
+    "raw_items": 539,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -225,7 +225,7 @@
         "status": "cached_current_window"
       },
       "nvd": {
-        "attempted_at": "2026-12-13T00:14:21.067857+00:00",
+        "attempted_at": "2026-12-13T06:22:01.947530+00:00",
         "history": {
           "2026-12-06": {
             "annualized_rate": 216445,
@@ -286,19 +286,29 @@
             "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-13T00%3A00%3A00.000Z&pubEndDate=2026-12-11T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
             "window_end": "2026-12-11",
             "window_start": "2026-10-13"
+          },
+          "2026-12-12": {
+            "annualized_rate": 226860,
+            "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
+            "count": 37292,
+            "days": 60,
+            "observed_at": "2026-12-13T06:22:01.947530+00:00",
+            "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-14T00%3A00%3A00.000Z&pubEndDate=2026-12-12T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+            "window_end": "2026-12-12",
+            "window_start": "2026-10-14"
           }
         },
         "latest": {
-          "annualized_rate": 239738,
+          "annualized_rate": 226860,
           "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
-          "count": 39409,
+          "count": 37292,
           "days": 60,
-          "observed_at": "2026-12-12T00:22:47.849309+00:00",
-          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-13T00%3A00%3A00.000Z&pubEndDate=2026-12-11T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
-          "window_end": "2026-12-11",
-          "window_start": "2026-10-13"
+          "observed_at": "2026-12-13T06:22:01.947530+00:00",
+          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-14T00%3A00%3A00.000Z&pubEndDate=2026-12-12T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+          "window_end": "2026-12-12",
+          "window_start": "2026-10-14"
         },
-        "status": "retry_deferred_source_access_unconfirmed"
+        "status": "retrieved"
       }
     },
     "status": "cached_closed_months"
@@ -383,11 +393,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-13T06:02:02.490683+00:00",
+    "updated_at": "2026-12-13T06:22:01.947530+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-13T15:02:02+09:00",
+    "as_of_kst": "2026-12-13T15:22:01+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2356,11 +2366,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-13T15:02:02+09:00",
+  "updated_at_kst": "2026-12-13T15:22:01+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-13T06:03:58.845572+00:00",
+    "last_success_at": "2026-12-13T06:23:28.950672+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
