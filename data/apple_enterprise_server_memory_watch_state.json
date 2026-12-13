@@ -332,6 +332,7 @@
     "3631811ea2afc8a7cd608d5d",
     "3678447c71ff82d02e4bbee3",
     "367b565bfa933123fe2b",
+    "36e4b795608640660f08",
     "36ed01e94245b1b473efac7d",
     "3731b2713a9fd97a7e84",
     "37a39172e6247ecd1986",
@@ -784,6 +785,7 @@
     "7c963c3f648025017da6",
     "7cab29afd8108019b1d40eb2",
     "7cc59e8475397f999916",
+    "7cccc944f19a0bf8d774",
     "7ccf681039817c1a21bc",
     "7cd796f74b853cb68d14",
     "7cfdaa3ffabc5f48c523",
@@ -1585,7 +1587,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-13T01:11:24+09:00",
+  "last_scan_kst": "2026-12-13T15:28:17+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1593,8 +1595,6 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 11,
-  "fetch_errors": [
-    "google Apple M8 Ultra enterprise server NV: HTTPError HTTP Error 429: Too Many Requests"
-  ]
+  "fetch_ok": 12,
+  "fetch_errors": []
 }
