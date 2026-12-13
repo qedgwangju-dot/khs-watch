@@ -1,6 +1,8 @@
 import datetime as dt
 import json
+import os
 import pathlib
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -86,6 +88,51 @@ class JournalTests(unittest.TestCase):
             j.finish(self.receipt)
             self.assertEqual(j.doc["active"]["receipt"],self.receipt)
             self.assertEqual(j.doc["confirmed_signatures"][self.sig],[698,699])
+
+    def test_actual_git_journal_survives_separate_process_and_state_checkpoint(self):
+        # Exercise real Git pushes/reads using only a temporary local bare remote.
+        # No network, no Telegram credentials and no actual production state.
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)
+            remote=root/"origin.git"
+            checkout=root/"checkout"
+            subprocess.run(["git","init","--bare",str(remote)],check=True,capture_output=True)
+            subprocess.run(["git","init","--initial-branch=main",str(checkout)],check=True,capture_output=True)
+            cwd=pathlib.Path.cwd()
+            try:
+                os.chdir(checkout)
+                m.git("config","user.name","Test")
+                m.git("config","user.email","test@example.invalid")
+                m.git("remote","add","origin",str(remote))
+                state=pathlib.Path(m.STATE)
+                state.parent.mkdir()
+                state.write_text("{}")
+                m.git("add",m.STATE)
+                m.git("commit","-m","baseline")
+                m.git("push","-u","origin","main")
+                j=m.RemoteJournal()
+                self.assertIsNone(j.begin(self.sig,self.digests,[2],"123"))
+                self.assertEqual(m.read_json("origin/main",m.JOURNAL)["active"]["status"],"started")
+                with self.assertRaises(RuntimeError):
+                    m.RemoteJournal().check(self.other,self.digests)
+                j.progress([{"status":"requested_unconfirmed","expected_count":2}])
+                with self.assertRaises(RuntimeError):
+                    m.RemoteJournal().check(self.sig,self.digests)
+                j.progress([{"status":"confirmed","message_ids":[698,699]}])
+                j.finish(self.receipt)
+                recovered=m.RemoteJournal().begin(self.sig,self.digests,[2],"124")
+                self.assertEqual(recovered,self.receipt)
+                # Simulate the normal post-send state checkpoint.
+                m.git("reset","--hard","origin/main")
+                state.write_text(json.dumps({"delivery_receipt":self.receipt}))
+                m.git("add",m.STATE)
+                m.git("commit","-m","acknowledge")
+                m.git("push","origin","main")
+                self.assertEqual(m.RemoteJournal().check(self.other,self.digests),"new")
+                with self.assertRaises(RuntimeError):
+                    m.RemoteJournal().check(self.sig,self.digests)
+            finally:
+                os.chdir(cwd)
 
     def test_pending_fingerprint_preserves_semantic_state(self):
         with tempfile.TemporaryDirectory() as d:

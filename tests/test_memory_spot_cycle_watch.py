@@ -3136,6 +3136,10 @@ class Dec13DetailEvidenceTests(unittest.TestCase):
                 body=w.ALERT_PATH.read_text()
                 self.assertIn("+7% → -10% (-17%p)",body)
                 self.assertIn("-4% → -23% (-19%p)",body)
+                from scripts.memory_alert_image import dec13_detail_charts
+                charts=dec13_detail_charts(body)
+                self.assertEqual(len(charts),1)
+                self.assertEqual(charts[0]["rows"],[("2028년 범용 DRAM",7,-10),("2028년 NAND",-4,-23)])
                 self.assertNotIn("DDR4 현물 호가",body)
                 self.assertNotIn("번스타인 12/7",body)
                 w.STATE_PATH.write_text(w.PENDING_PATH.read_text())

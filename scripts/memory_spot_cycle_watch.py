@@ -9009,6 +9009,21 @@ def _dec13_reprint_family(item):
     return bool(re.search(r"낸드 현물가 한 주 새 20% 급락.{0,25}메모리 피크아웃 우려",title))
 
 
+def _dec13_jpm_repost_family(item):
+    # Route exact known repost identities and fully verified same-report copies
+    # to the supplemental semantic gate instead of the generic news alert.
+    url=urllib.parse.urlsplit(str(item.get("link") or ""))
+    for source in DEC13_JPM_DETAIL_SOURCES:
+        candidate=urllib.parse.urlsplit(source)
+        if (url.hostname or "").removeprefix("www.") == (candidate.hostname or "").removeprefix("www.") and url.path.rstrip("/") == candidate.path.rstrip("/"):
+            return True
+    day=str(item.get("published_kst") or "")[:10]
+    title=_clean(item.get("title") or "")
+    if not "2026-12-12"<=day<="2026-12-18" or re.search(r"정정|철회|correction|retract",title,re.I):
+        return False
+    return _dec13_jpm_values(item.get("description") or "")
+
+
 def _dec13_jpm_values(body):
     low=_clean(body).casefold()
     # The public repost is NOT the bank's original report. Require the
@@ -9240,7 +9255,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)

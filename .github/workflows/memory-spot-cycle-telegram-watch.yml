@@ -43,7 +43,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: memory-spot-cycle-telegram-watch-${{ github.event_name == 'pull_request' && github.run_id || 'production' }}
+  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('memory-spot-cycle-validation-{0}', github.run_id) || 'memory-spot-cycle-telegram-watch' }}
   # Never cancel a run after Telegram may have accepted a message but before
   # the confirmed state is checkpointed.
   cancel-in-progress: false
@@ -81,6 +81,19 @@ jobs:
           python -m unittest discover -s tests -p 'test_smartphone_memory_price_pass_through_watch.py' -v
           python -m unittest discover -s tests -p 'test_samsung_mx_production_watch.py' -v
           python -m unittest discover -s tests -p 'test_samsung_buds_on_rollout_watch.py' -v
+
+      - name: Probe real public repost routes without Telegram (informational)
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'PY'
+          from scripts import memory_spot_cycle_watch as w
+          for url in w.DEC13_JPM_DETAIL_SOURCES:
+              try:
+                  ok=w._dec13_jpm_values(w._kb_dec1_read(url))
+                  print(f"memory_repost_probe url={url} body_verified={ok}")
+              except Exception as exc:
+                  print(f"memory_repost_probe url={url} held={type(exc).__name__}")
+          PY
 
   coverage-gate:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
