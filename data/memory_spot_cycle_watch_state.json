@@ -1787,7 +1787,7 @@
     "cdc75f929310095df384d2a6": {
       "title": "Why Micron stock is falling even as memory shortage threatens to get worse - Invezz",
       "source": "Invezz",
-      "published_kst": "2026-12-04T21:57:49+09:00",
+      "published_kst": "2026-12-04T22:13:40+09:00",
       "first_seen_kst": "2026-12-04T23:11:41+09:00"
     },
     "386b697e06c0903311639e0c": {
@@ -2077,11 +2077,23 @@
       "source": "KB Think",
       "published_kst": "2026-12-13T09:08:59+09:00",
       "first_seen_kst": "2026-12-13T12:30:18+09:00"
+    },
+    "c17349788ad463bd5df543cf": {
+      "title": "Lead Times for HBM Are “Lengthening, Not Shortening”, per Stephanie Aliaga. Bernstein’s Memory Peak Call Ignores That - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-13T22:16:29+09:00",
+      "first_seen_kst": "2026-12-14T03:41:43+09:00"
+    },
+    "957398b4249db8b27b3a1076": {
+      "title": "Signals Emerge That Memory Chip Rally Has Peaked: NAND Falls 30% in Two Weeks, DRAM Contract Price Gains Narrow - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-13T21:55:00+09:00",
+      "first_seen_kst": "2026-12-14T03:41:43+09:00"
     }
   },
-  "updated_at_kst": "2026-12-13T13:24:26+09:00",
-  "last_scan_count": 29,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-14T03:41:51+09:00",
+  "last_scan_count": 23,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2141,43 +2153,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-13T13:24:49+09:00",
+  "last_successful_delivery_kst": "2026-12-14T03:42:16+09:00",
   "telegram_message_ids": [
-    698,
-    699,
-    700,
-    701,
-    702,
-    703
+    706,
+    707,
+    708
   ],
-  "telegram_message_id": 703,
+  "telegram_message_id": 708,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      698,
-      699,
-      700,
-      701,
-      702,
-      703
+      706,
+      707,
+      708
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-13T13:24:49+09:00",
-    "alert_signature": "5b108f234c4dfb791944ef801078619a9a5a238ea432910a68731257e8acb231",
+    "confirmed_at_kst": "2026-12-14T03:42:16+09:00",
+    "alert_signature": "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      698,
-      699,
-      700,
-      701,
-      702,
-      703
+      706,
+      707,
+      708
     ],
-    "photo_count": 6
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2489,7 +2492,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-13",
+      "checked_date": "2026-12-14",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3356,6 +3359,28 @@
     "samsung_context_id": "samsung-research-20261209-essd-price-resistance-press-v1",
     "samsung_report_date": "2026-12-09",
     "samsung_nand_asp_decline_from": "2027Q2",
-    "samsung_source": "https://news.einfomax.co.kr/news/articleViewAmp.html?idxno=4449316"
+    "samsung_source": "https://news.einfomax.co.kr/news/articleViewAmp.html?idxno=4449316",
+    "jpm_revision_id": "jpm-20261212-asp-old-vs-new-repost-v1",
+    "jpm_revision": {
+      "DRAM": [
+        7,
+        -10
+      ],
+      "NAND": [
+        -4,
+        -23
+      ]
+    },
+    "jpm_asic_2028": "nearly_half_hbm_bit_demand",
+    "jpm_source": "https://t.me/habit4117/90008?embed=1",
+    "jpm_grade": "public_repost_matches_confirmed_new_values_old_values_not_independently_verified"
+  },
+  "last_scan_coverage": {
+    "started_at_kst": "2026-12-14T03:37:09+09:00",
+    "rss_error_count": 0,
+    "run_id": "49147345118",
+    "finished_at_kst": "2026-12-14T03:42:19+09:00",
+    "complete": false,
+    "source_held": true
   }
 }
