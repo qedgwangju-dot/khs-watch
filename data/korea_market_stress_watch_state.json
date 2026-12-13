@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-13T11:57:52+09:00",
+  "updated_at_kst": "2026-12-13T16:45:48+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -87,7 +87,7 @@
     "fx_1350_down:2026-12-11"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-13T11:57:52+09:00",
+    "checked_at_kst": "2026-12-13T16:45:48+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-11",
@@ -334,9 +334,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-13T03:50:09+09:00",
-    "checked_at_kst": "2026-12-13T11:58:25+09:00",
-    "gap_minutes": 488.3,
+    "previous_check_kst": "2026-12-13T11:57:52+09:00",
+    "checked_at_kst": "2026-12-13T16:46:20+09:00",
+    "gap_minutes": 288.5,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "delivery_health": {
