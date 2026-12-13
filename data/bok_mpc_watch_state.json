@@ -60,7 +60,7 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-13T04:30:14+09:00",
+    "updated_at_kst": "2026-12-14T03:20:51+09:00",
     "risk_score": 4,
     "grade_emoji": "🟡",
     "grade_label": "추가인상 가능성 유지",
@@ -74,7 +74,7 @@
       "household": "ok",
       "housing": "failed",
       "oil": "ok",
-      "rhetoric": "ok",
+      "rhetoric": "partial",
       "research": "ok",
       "schedule": "planned"
     },
@@ -112,8 +112,8 @@
       "housing": null,
       "oil": {
         "date": "2026-12-11",
-        "brent_usd": 84.77,
-        "change_5d_pct": -7.49,
+        "brent_usd": 83.04,
+        "change_5d_pct": -9.37,
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F",
         "source_tier": "시장자료",
@@ -209,7 +209,7 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-13T04:30:14+09:00",
+        "updated_at_kst": "2026-12-14T03:20:51+09:00",
         "risk_score": 4,
         "grade_emoji": "🟡",
         "grade_label": "추가인상 가능성 유지",
@@ -223,7 +223,7 @@
           "household": "ok",
           "housing": "failed",
           "oil": "ok",
-          "rhetoric": "ok",
+          "rhetoric": "partial",
           "research": "ok",
           "schedule": "planned"
         },
@@ -261,8 +261,8 @@
           "housing": null,
           "oil": {
             "date": "2026-12-11",
-            "brent_usd": 84.77,
-            "change_5d_pct": -7.49,
+            "brent_usd": 83.04,
+            "change_5d_pct": -9.37,
             "price_type": "최근 확정 일봉 종가",
             "source": "Yahoo Finance BZ=F",
             "source_tier": "시장자료",
