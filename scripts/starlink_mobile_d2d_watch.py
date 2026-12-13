@@ -281,8 +281,8 @@ TOPICS={
  "korean_vendor": {
   "title":"[지상망·설비투자] 국내 통신장비의 Starlink 고객 공급",
   "queries":(
-    '(스페이스X OR 스타링크) (케이엠더블유 OR 에치에프알 OR 쏠리드 OR 오이솔루션 OR RFHIC OR RF머트리얼즈 OR 인텔리안테크) (납품 OR 수주 OR 고객검증 OR 공급계약 OR 입찰 OR 공급논의) when:14d',
-    '("Starlink Mobile" OR "SpaceX") ("KMW" OR "RFHIC" OR "HFR" OR "OE Solutions" OR "SOLiD" OR "RF Materials" OR "Intellian") (contract OR supplier OR qualification OR shipment OR bid) when:14d',
+    '(스페이스X OR 스타링크) (케이엠더블유 OR 에치에프알 OR 쏠리드 OR 오이솔루션 OR RFHIC OR RF머트리얼즈 OR 인텔리안테크 OR AP위성 OR 컨텍 OR 쎄트렉아이) (납품 OR 수주 OR 고객검증 OR 공급계약 OR 입찰 OR 공급논의) when:14d',
+    '("Starlink Mobile" OR "SpaceX") ("KMW" OR "RFHIC" OR "HFR" OR "OE Solutions" OR "SOLiD" OR "RF Materials" OR "Intellian" OR "AP Satellite" OR "CONTEC" OR "Satrec") (contract OR supplier OR qualification OR shipment OR bid) when:14d',
     '(스페이스X OR 스타링크) (LIG아큐버 OR 이노와이어리스 OR XCAT-SPACE OR 삼성전자) (입찰 OR 공급논의 OR 계약 OR 검증 OR 납품) when:14d',
     '("SpaceX" OR "Starlink") ("Accuver" OR "XCAT-SPACE" OR "Samsung" OR "Innowireless") (bid OR supply OR qualification OR contract OR delivery) when:14d',
   ),
@@ -475,6 +475,7 @@ VENDOR_PATTERNS=(
  ("rfhic",r"\brfhic\b|알에프에이치아이씨"),("rfmaterials",r"rf\s*머트리얼즈|알에프머트리얼즈|\brf\s+materials\b"),
  ("lig_accuver",r"lig\s*아큐버|이노와이어리스|\baccuver\b|\binnowireless\b|\bxcat[-\s]*space\b"),
  ("samsung",r"삼성전자|\bsamsung(?:\s+electronics)?\b"),("intellian",r"인텔리안테크|\bintellian\b"),
+ ("ap_satellite",r"\bap\s*satellite\b|ap위성|에이피위성"),("contec",r"\bcontec\b|컨텍"),("satrec",r"\bsatrec\b|쎄트렉아이"),
 )
 THEME_ONLY=re.compile(r"\bcould\b|\bmay\b|potential|opportunit|candidate|benefit|possible|기대|가능성|후보|전망|관심|수혜주|쏠리는\s*눈|급등|강세|테마|임박",re.I)
 NOT_DONE=re.compile(r"\b(?:not|no|yet to|without)\b.{0,30}(?:sign|contract|agreement|select|deliver|approv|equip|install)|미체결|미확정|미선정|미승인|계약\s*(?:없|전|불발)|수주\s*전",re.I)
@@ -508,12 +509,18 @@ def stage(topic:str,title:str)->str|None:
   return None
  if topic=="tesla_merger":
   if not re.search(r"\btesla\b|테슬라",t) or not re.search(r"\bspacex\b|스페이스\s*x",t) or not re.search(r"\bmerger\b|business combination|합병",t):return None
+  # A terminated potential deal is an actual termination, not a future
+  # merger. Require an explicit completed action; reject hypothetical exits.
+  if re.search(r"\b(?:ends?|ended|terminates?|terminated|abandoned|abandons?|calls? off|called off|scraps?|scrapped|discontinues?|discontinued)\b.{0,65}(?:merger|business combination|combination|talks|discussions)|합병.{0,20}(?:무산|철회|취소|종료)|협상.{0,12}(?:종료|중단)",t):
+   if not re.search(r"\b(?:may|might|could|will|would|if|expects?|plans?|to end|to terminate|not|denies)\b|가능성|전망|예정|검토 중|부인|않",t):return "merger_terminated"
+   return None
   if re.search(r"no agreement|yet to (?:reach|agree)|not (?:yet )?(?:reached|agreed|signed)|cannot guarantee|합의\s*(?:미도달|못)|합의.{0,14}(?:못|없)",t):return "merger_pending"
   if re.search(r"\b(?:potential|planned|proposed|expected|will|could|may|seeks?|to sign|to approve|to close|rumou?r)\b|기대|가능성|예정|추진|검토|목표|전망|임박|미승인",t) or NOT_DONE.search(t):return None
-  if re.search(r"terminat(?:es|ed|ion)|abandons?|calls off|scraps?|합병.{0,12}(?:무산|철회|취소|종료)",t):return "merger_terminated"
+
+  # No fallback that promotes a vague termination word into a merger result.
   if re.search(r"(?:merger|transaction).{0,20}(?:completed|closed)|(?:completes|completed|closes|closed).{0,25}merger|합병\s*(?:완료|종결)",t):return "merger_closed"
   if re.search(r"(?:shareholders?|regulators?|antitrust authority).{0,35}(?:approved|approves|approve)|주주.{0,12}승인|규제당국.{0,12}승인",t):return "merger_approved"
-  if re.search(r"(?:signs|signed|entered into).{0,30}(?:merger agreement|definitive agreement)|합병\s*계약\s*체결|합병에\s*최종\s*합의",t):return "merger_signed"
+  if re.search(r"\b(?:signs?|signed|entered into)\b.{0,30}(?:merger agreement|definitive agreement)|합병\s*계약\s*체결|합병에\s*최종\s*합의",t):return "merger_signed"
   return None
  if topic=="license":
   if not re.search(r"spacex|starlink",t) or not re.search(r"grain|800[\s-]*mhz",t):return None
@@ -559,6 +566,8 @@ def stage(topic:str,title:str)->str|None:
   if not re.search(r"joint venture|venture|satellite|d2d|direct.to.device",t):return None
   return "venture"
  if topic=="asts":
+  # Explicit Korean supplier/network milestones have their own verification lane.
+  if network_customer(t) and vendor_names(t) and network_product(t):return None
   # Rakuten's November 6 agreement is a joint venture, not two new
   # satellite-supply contracts. Route it to its own stable event ID.
   if rakuten_ast_story(t):return None
@@ -617,6 +626,9 @@ def stage(topic:str,title:str)->str|None:
   if not re.search(r"spacex|starlink|스페이스\s*x|스타링크",t,re.I):return None
   vendors=vendor_names(t)
   if not vendors or THEME_ONLY.search(t) or NOT_DONE.search(t):return None
+  # New companies are within this telecom watch only for actual network/terminal
+  # equipment. A lunar computer, observation payload or rocket launch is separate.
+  if any(v in {"ap_satellite","contec","satrec","intellian"} for v in vendors) and not network_product(t):return None
   if re.search(r"bid(?:ding)?|tender|입찰",t):
    if len(vendors)==1 or set(vendors)=={"samsung","rfhic"}:return "vendor_bid"
    return None
@@ -944,6 +956,7 @@ def recover_article(item:dict)->dict:
    if parser.paragraphs:
     result["source_access"]="동일 기사 공개 본문 일부 확인"
     result["evidence"]=article_evidence(item["title"],parser.paragraphs)
+    result["public_paragraphs"]=parser.paragraphs[:120]
  except Exception:pass
  return result
 
@@ -1029,6 +1042,8 @@ def choose_events(group:dict,seen:dict,bootstrap_run:bool,force:bool=False,resol
    if not independent_publisher(item):continue
    eid=event_id(topic,status,item["title"])
    if eid in STRATEGIC_BACKFILL_KEYS:continue
+   # This particular December 7 termination has its own issuer-backed recovery.
+   if eid==TESLA_TERMINATED_KEY and dt.date(2026,12,7)<=item["pub"].astimezone(KST).date()<=dt.date(2026,12,21):continue
    if topic in {"tesla_vehicle","tesla_merger","korean_vendor"} and stage(topic,item["title"])!=status:continue
    # Original commercial-release and handoff-test notices are emitted only
    # after checking their issuer originals; recycled RSS cannot premark them.
@@ -1184,7 +1199,9 @@ def strategic_recovery(seen,initial,read=correction_source_text,today=None):
     ("아직 미확정",["■ 모델별 출시·장비 탑재 대수·승객 이용·요금·부품 공급사·구매량."]),
     ("다음 확인 지표",["■ 차량 인도·서비스 개통·부품 계약·실제 매출."])],[primary,press])
   else:hold(keys)
- if due(TESLA_MERGER_KEY,"2026-12-03"):
+ # December 7 superseded the earlier pending-talks snapshot. Never mark the
+ # historical snapshot as delivered or send it as current after this date.
+ if today<dt.date(2026,12,7) and due(TESLA_MERGER_KEY,"2026-12-03"):
   primary=find((TESLA_SEC,(("special committee",),("disinterested directors",),("relationship with spacex",),("business combination",),("no assurance",))),
                (TESLA_IR_PDF,(("special committee",),("disinterested directors",),("relationship with spacex",),("business combination",),("no assurance",))))
   press=find((TESLA_REUTERS,(("tesla",),("spacex",),("denholm",),("not yet reached agreement","not yet reached an agreement"),("cannot guarantee",),("annual shareholder meeting",))),
@@ -1224,7 +1241,269 @@ def strategic_recovery(seen,initial,read=correction_source_text,today=None):
   else:hold([RFHIC_BID_KEY])
  return results,audit
 
+# December 7 and December 9 recovery: live source checks, no forced resend.
+TESLA_TERMINATED_KEY="strategic:tesla_spacex:merger_terminated"
+INTELLIAN_6G_KEY="competitor_supply:intellian:ast:gateway:20261209:existing_supply_demo"
+TESLA_END_SEC="https://www.sec.gov/Archives/edgar/data/1318605/000162828026077532/tsla-20261207.htm?embed=true"
+TESLA_END_PDF="https://ir.tesla.com/_flysystem/s3/sec/000162828026077532/tsla-20261207-gen.pdf"
+SPACEX_END_IR="https://ir.spacex.com/updates/releases-details/2026/SpaceX-Discontinues-Evaluation-of-Potential-Tesla-Combination-2026-kr83nkXnmc/default.aspx"
+SPACEX_END_SEC="https://www.sec.gov/Archives/edgar/data/1181412/000162828026077534/spcx-20261207.htm"
+MERGER_END_PRESS="https://abcnews.com/Business/spacex-tesla-end-merger-discussions-sec-filing/story?id=138718160"
+MERGER_END_REUTERS="https://www.marketscreener.com/news/tesla-spacex-end-merger-talks-ce7851d3db8ff22d"
+INTELLIAN_AST_ORIGINAL="https://intelliantech.com/kr/pressrelease/newsroom/%EC%9D%B8%ED%85%94%EB%A6%AC%EC%95%88%ED%85%8C%ED%81%AC-ast-spacemobile%EC%97%90-q-v%EB%B0%B4%EB%93%9C-%EA%B2%8C%EC%9D%B4%ED%8A%B8%EC%9B%A8%EC%9D%B4-%EC%95%88%ED%85%8C%EB%82%98-%EA%B3%B5%EA%B8%89-%EA%B3%84%EC%95%BD-%EC%B2%B4%EA%B2%B0"
+INTELLIAN_AST_DART="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250811900168"
+INTELLIAN_AST_TABLE="https://samara.kr/disclosure/20250811900168"
+INTELLIAN_DEMO_NEWS="https://mobile.newsis.com/view/NISX20261209_0003902292"
+INTELLIAN_DEMO_ALT="https://files.newsis.com/view/NISX20261209_0003902292"
+INTELLIAN_EXHIBITION="https://www.etnews.com/20261209000038"
+NETWORKS=(
+ ("ast",r"ast\s*spacemobile|ast\s*(?:&|and)\s*science|ast\s*스페이스\s*모바일|스페이스모바일",("ast-science.com",)),
+ ("oneweb",r"\boneweb\b|원웹|유텔샛|eutelsat",("eutelsat.com","oneweb.net","oneweb.com")),
+ ("telesat",r"\btelesat\b|텔레샛|라이트스피드|lightspeed",("telesat.com",)),
+ ("amazon_leo",r"amazon\s*leo|project\s*kuiper|아마존\s*(?:레오|카이퍼)",("aboutamazon.com","amazon.com","leo.amazon.com")),
+ ("thuraya",r"thuraya|투라야|star satellite communications|space42|스페이스42",("thuraya.com","space42.ai")),
+ ("iridium",r"\biridium\b|이리듐",("iridium.com",)),
+ ("ses",r"\bses\b|o3b|룩셈부르크\s*ses",("ses.com",)),
+)
+NETWORK_VENDOR_HOSTS={
+ "intellian":("intelliantech.com",),"ap_satellite":("apsi.co.kr",),
+ "contec":("contec.kr",),"satrec":("satreci.com",),
+ "rfhic":("rfhic.com","rfhic.co.kr"),"oe_solutions":("oesolutions.com",),
+ "solid":("solid.com","solid.co.kr"),"kmw":("kmw.co.kr",),"hfr":("hfrnet.com",),
+ "samsung":("samsung.com",),"lig_accuver":("innowireless.com","accuver.com","ktdm.co.kr"),
+ "rfmaterials":("rfmaterials.com",),
+}
+NETWORK_PRODUCTS=(
+ ("gateway",r"gateway\s*(?:antenna|station|system)|게이트웨이\s*(?:안테나|지상국|시스템)|위성통신용\s*지상국\s*안테나"),
+ ("terminal",r"satellite\s*(?:terminal|phone|smartphone|user\s*terminal)|위성\s*통신\s*(?:단말|스마트폰|휴대전화)|위성\s*(?:단말기|스마트폰)|thuraya\s*two|투라야\s*two"),
+ ("ground_service",r"ground\s*station\s*(?:hosting|service)|지상국\s*(?:호스팅|이용\s*서비스|통신\s*서비스)"),
+ ("ntn",r"ntn\s*(?:base\s*station|equipment|modem|terminal)|비지상망\s*(?:기지국|모뎀|단말|장비)|위성통신\s*(?:전력증폭기|광모듈|통신탑재체)|d2d\s*(?:test|emulator)|위성\s*채널\s*에뮬레이터"),
+)
+NETWORK_QUERIES=(
+ '(인텔리안테크 OR AP위성 OR 컨텍 OR 쎄트렉아이 OR RFHIC OR 오이솔루션 OR 쏠리드) (AST OR 원웹 OR 유텔샛 OR 텔레샛 OR 아마존레오 OR 투라야 OR 이리듐) (공급계약 OR 발주 OR 추가수주 OR 납품 OR 검증 OR 인증 OR 지연) when:14d',
+ '("Intellian" OR "AP Satellite" OR "CONTEC" OR "Satrec" OR "RFHIC" OR "OE Solutions" OR "SOLiD") ("AST SpaceMobile" OR "OneWeb" OR "Telesat" OR "Amazon Leo" OR "Thuraya" OR "Iridium") (gateway OR "satellite terminal" OR "ground station" OR NTN) (contract OR qualification OR shipment OR delay) when:14d',
+)
+NETWORK_EXCLUDED=re.compile(r"earth observation|remote sensing|lunar lander|moon lander|imagery|지구관측|달\s*착륙선|영상레이더|정찰위성|군집위성용\s*ais|선박자동식별",re.I)
+
+def network_customer(t):
+ matches=[name for name,pat,_ in NETWORKS if re.search(pat,t,re.I)]
+ return matches[0] if len(matches)==1 else ""
+
+def network_product(t):
+ matches=[name for name,pat in NETWORK_PRODUCTS if re.search(pat,t,re.I)]
+ return matches[0] if len(matches)==1 else ""
+
+def source_markers(body,groups):
+ # Whitespace and punctuation vary in Korean publisher tables; preserve
+ # decimal points, and require every independently specified field.
+ def compact(t):return re.sub(r"[\s,，·/()\-]+","",html.unescape(t).casefold())
+ value=compact(body)
+ return all(any(compact(term) in value for term in alternatives) for alternatives in groups)
+
+def network_recovery(seen,initial,read=correction_source_text,today=None):
+ if initial:return [],{}
+ today=today or NOW.astimezone(KST).date()
+ reports=[];audit={}
+ def due(key,day):return key not in seen and dt.timedelta(0)<=today-dt.date.fromisoformat(day)<=dt.timedelta(days=30)
+ def find(urls,groups):
+  for url in urls:
+   try:
+    if source_markers(read(url),groups):return url
+   except Exception:continue
+  return None
+ def emit(key,title,when,groups,urls):
+  reports.append(([key],sections(title,when,groups,urls)))
+  audit[key]="검증 완료·발송 대상"
+ def hold(key):audit[key]="원문 접근 또는 핵심 근거 미충족·발송 보류"
+ if due(TESLA_TERMINATED_KEY,"2026-12-07"):
+  spx=find((SPACEX_END_IR,SPACEX_END_SEC),(("december 7, 2026",),("tesla",),("unable to reach agreement on price and other terms",),("discontinue its evaluation",),("dissolved the special committee",)))
+  tesla=find((TESLA_END_SEC,TESLA_END_PDF),(("december 7, 2026",),("spacex",),("terminated discussions",),("valuation",),("special committee has been dissolved",)))
+  press=find((MERGER_END_PRESS,),(("tesla",),("spacex",),("december 7, 2026",),("terminated discussions",),("valuation",),("special committee",)))
+  if not press:press=find((MERGER_END_REUTERS,),(("tesla",),("spacex",),("terminated discussions",),("dec 7",)))
+  # At least one direct issuer original plus detailed reporting. Do not
+  # advertise two first-party documents if only one was actually accessible.
+  if (spx or tesla) and press:
+   level=("양사 공식자료 직접 확인 및 별도 보도" if spx and tesla else "확보된 당사자 공식자료 및 별도 언론 보도; 다른 당사자 원문 접근 미확인")
+   emit(TESLA_TERMINATED_KEY,"[협상 종료·누락 보완] 테슬라·SpaceX","사건일: 2026년 12월 7일",[
+    ("핵심 변화",["■ 기존 12/3 합의 미도달 → 12/7 사업 결합 협상 종료.","■ 기업가치·가격 및 거래조건 불합의; 합병 계약 체결이나 합병 완료 후 해지된 것이 아님."]),
+    ("조건·단계",["■ 특별위원회 해산. 교환비율·최종 거래가격은 합의되지 않았습니다.","■ 기존 사이버캡 위성통신 협력과 향후 통신장비 발주는 합병 논의 종료와 별개."]),
+    ("투자 영향",["■ 합병을 전제로 한 통신망 통합·공동 구매를 확정 수요로 계산하지 않음. 독립 사업의 실제 계약으로 판단."]),
+    ("위험·미확정",["■ 새 합병 협상 개시 여부·기존 협력 계약 변경·국내 장비 신규 발주 미확정."]),
+    ("다음 확인 지표",["■ 양사 공식 신규 협의 또는 계약 공시, 차량 서비스 실제 개통·공급계약."]),
+    ("출처",["■ "+level])
+   ],[x for x in (spx,tesla,press) if x])
+  else:hold(TESLA_TERMINATED_KEY)
+ if due(INTELLIAN_6G_KEY,"2026-12-09"):
+  primary=find((INTELLIAN_AST_ORIGINAL,),(("2025년 8월 11일",),("ast spacemobile",),("q/v",),("d2d",),("게이트웨이 안테나",),("280억",)))
+  demo=find((INTELLIAN_DEMO_NEWS,INTELLIAN_DEMO_ALT),(("2026/12/09","2026.12.09","2026년 12월 9일"),("인텔리안테크",),("ast 스페이스모바일",),("q/v",),("게이트웨이 안테나",),("공급했다",),("20mbps",),("시연",),("원웹",)))
+  expo=find((INTELLIAN_EXHIBITION,),(("2026-12-09",),("인텔리안테크",),("6g 비전 페스트",),("ow11fx",),("ow7mp",),("통합 검증",)))
+  if primary and demo and expo:
+   table=find((INTELLIAN_AST_DART,INTELLIAN_AST_TABLE),(("28,050,536,160",),("10.88",),("2025-08-08",),("2026-12-31",),("ast",)))
+   facts=["■ 기존 2025년 8월 AST SpaceMobile Q/V 대역 직접통신용 게이트웨이 안테나 공급 계약(회사 발표 약 280억원).",
+          "■ 12/9 보도: 이미 공급한 장비가 20Mbps 스마트폰 직접통신 시연에 활용됐음. 해당 시연의 실제 날짜·신규 공급분은 미확인.",
+          "■ 원웹 등에 저궤도 위상배열 평판형 사용자 단말 공급; 6G 비전 페스트에서 게이트웨이·기업용 OW11FX·전술용 OW7MP 및 항공/무인기용 단말 기술 전시."]
+   if table:facts.insert(1,"■ 기존 공시 계약액 280.5053616억원(2024년 연결매출 대비 10.88%), 기간 2025.08.08~2026.12.31. 12/9 신규 계약이 아님.")
+   emit(INTELLIAN_6G_KEY,"[기존 공급·기술 적용 확인] 인텔리안테크(189300)","2026년 12월 9일 보도·전시",[
+    ("핵심 변화",facts),("투자 영향",["■ 위성망 지상 게이트웨이와 사용자 단말의 별개 매출 경로; AST·원웹 고객이며 Starlink 직접 공급으로 해석 금지."]),
+    ("위험·미확정",["■ 20Mbps는 시연 수치이며 상용 가입자 평균 속도 아님. 신규 주문량·계약금액·추가 양산 및 매출 미확정."]),
+    ("다음 확인 지표",["■ AST 기존 계약의 추가 주문·종료/정정 공시·지상국 설치·검수, 단말 실제 납품과 차세대 통합 검증 완료."]),
+    ("출처",["■ 기존 회사 발표와 12/9 언론 본문 대조; 전시·시연 활용과 실제 신규 수주를 분리."]+([("■ 기존 계약 표 "+("공식 웹뷰어" if table==INTELLIAN_AST_DART else "공시 재게시") +" 확인.")] if table else []))
+   ],[primary]+([table] if table else [])+[demo,expo])
+  else:hold(INTELLIAN_6G_KEY)
+ return reports,audit
+
+def host_group(url,roots):
+ host=(urlsplit(url).hostname or "").casefold().removeprefix("www.")
+ return any(host==root or host.endswith("."+root) for root in roots)
+
+def network_facts(paragraphs,published):
+ """Only same-clause, named network/product/supplier and a dated material
+ milestone. Old contract recaps, anonymous suppliers and theme stocks do not
+ qualify. Ambiguous dates and amounts stay held, not 'no new contract'."""
+ result={}
+ for paragraph in paragraphs:
+  for clause in re.split(r"(?<!\d)\.(?!\d)|[。!?；;\n]+",paragraph):
+   t=re.sub(r"\s+"," ",clause).strip()
+   if not t or NETWORK_EXCLUDED.search(t) or THEME_ONLY.search(t) or NOT_DONE.search(t):continue
+   if re.search(r"\b(?:previously|existing|historical|plans?|will|expects?|to sign|to supply|proposed)\b|기존|과거|재인용|예정|목표|계획|협의 중",t,re.I):continue
+   vendors=vendor_names(t);customer=network_customer(t);product=network_product(t)
+   if len(vendors)!=1 or not customer or not product:continue
+   st=None
+   for code,pat in (
+    ("contract",r"\b(?:signs?|signed|entered into|awarded)\b.{0,55}(?:contract|agreement)|(?:공급|납품)\s*계약(?:을)?\s*(?:체결|수주)|신규\s*수주"),
+    ("qualification",r"\b(?:passed|completed)\b.{0,25}(?:qualification|validation)|고객\s*(?:검증|인증|승인)(?:을|이)?\s*(?:완료|통과)"),
+    ("delivery",r"\b(?:began shipments|started shipping|delivered|shipped)\b|(?:출하|납품)(?:를|이)?\s*(?:개시|완료)"),
+    ("delay",r"\b(?:qualification|delivery|shipments|production)\b.{0,25}(?:was delayed|has been delayed)|(?:검증|납품|출하|양산)(?:이|가)?\s*(?:지연|연기)"),
+   ):
+    if re.search(pat,t,re.I):st=code;break
+   if not st:continue
+   # Explicit event day, not the contract's end-date or an article's crawl time.
+   dates=set()
+   for m in re.finditer(r"\b(20\d{2})\s*(?:년|[-./])\s*(\d{1,2})\s*(?:월|[-./])\s*(\d{1,2})\s*(?:일)?",t):
+    try:dates.add(dt.date(*map(int,m.groups())))
+    except ValueError:pass
+   pday=published.astimezone(KST).date()
+   if len(dates)==1 and not re.search(r"until|expires?|종료일|만료일|계약기간|까지",t,re.I):
+    day=next(iter(dates))
+   elif not dates and re.search(r"\b(?:new|additional|first|began)\b|신규|추가|최초|개시",t,re.I) and re.search(r"\b(?:today|on "+str(pday.day)+r")\b|(?<!\d)"+str(pday.day)+r"\s*일",t,re.I):
+    day=pday
+   else:continue
+   if not dt.timedelta(0)<=pday-day<=dt.timedelta(days=7):continue
+   fact=(vendors[0],customer,product,st,day.isoformat())
+   result[fact]=t
+ return result
+
+def network_fact_key(fact):
+ return "competitor_supply:"+":".join(fact)
+
+def network_scan(seen,initial,rss_fn=rss,resolve=recover_article,now=None):
+ """Discovery and direct body verification of other named satellite network
+ customers; never reclassify their orders as Starlink orders."""
+ now=now or NOW
+ audit={"feed_ok":0,"feed_failed":0,"body_failed":0,"held":0,"verified":0}
+ rows={}
+ for query in NETWORK_QUERIES:
+  try:
+   candidates=rss_fn(query);audit["feed_ok"]+=1
+  except Exception:
+   audit["feed_failed"]+=1;continue
+  for row in candidates:
+   t=row["title"]
+   if not -dt.timedelta(minutes=15)<=now-row["pub"]<=dt.timedelta(days=14):continue
+   if not vendor_names(t) or not network_customer(t) or not network_product(t) or NETWORK_EXCLUDED.search(t) or THEME_ONLY.search(t):continue
+   host_url=row.get("publisher_url") or row["url"]
+   issuer=any(host_group(host_url,roots) for roots in NETWORK_VENDOR_HOSTS.values()) or any(host_group(host_url,roots) for _,_,roots in NETWORKS)
+   if issuer or independent_publisher(row):rows.setdefault(row["url"],(issuer,row))
+ proofs={}
+ # Limit extra body lookups and retain distinct publishers.
+ for issuer in (True,False):
+  picked=[];others=[];origins=set()
+  for _,row in sorted((x for x in rows.values() if x[0]==issuer),key=lambda x:x[1]["pub"],reverse=True):
+   host=(urlsplit(row.get("publisher_url") or row["url"]).hostname or "").casefold()
+   if host in origins:others.append(row)
+   else:picked.append(row);origins.add(host)
+  for row in (picked+others)[:3]:
+   try:
+    doc=resolve(row)
+    if doc.get("source_access")!="동일 기사 공개 본문 일부 확인":
+     audit["body_failed"]+=1;continue
+    facts=network_facts(doc.get("public_paragraphs") or [],row["pub"])
+    if not facts:audit["held"]+=1
+    for fact,clause in facts.items():
+     if issuer:
+      roots=NETWORK_VENDOR_HOSTS.get(fact[0],())+next(x[2] for x in NETWORKS if x[0]==fact[1])
+      if not host_group(doc["url"],roots):continue
+     proofs.setdefault(fact,{}).setdefault(issuer,[]).append(doc)
+   except Exception:audit["body_failed"]+=1
+ notices=[]
+ for fact,origins in sorted(proofs.items()):
+  if not origins.get(True) or not origins.get(False):audit["held"]+=1;continue
+  eid=network_fact_key(fact)
+  if eid in seen or initial:continue
+  company,customer,product,st,day=fact
+  # The December 9 retrospective is handled only by the curated recovery.
+  if company=="intellian" and customer=="ast" and day=="2026-12-09" and st=="delivery":continue
+  issuer,press=origins[True][0],origins[False][0]
+  if (urlsplit(issuer["url"]).hostname or "").removeprefix("www.")==(urlsplit(press["url"]).hostname or "").removeprefix("www."):audit["held"]+=1;continue
+  labels={"contract":"공급계약 체결","qualification":"고객 검증 완료","delivery":"실제 납품·출하","delay":"검증·출하 지연"}
+  report=sections("[위성통신 공급망] "+company+" · "+customer,"사건일: "+day,[
+   ("핵심 변화",["■ "+product+" / "+labels[st]+" — 명시된 고객·제품·사건일과 사업 단계 일치."]),
+   ("확인 수준",["■ 발행사 원문 및 별도 매체 공개 본문 확인. 다른 고객의 Starlink 공급 실적으로 환산하지 않음."]),
+   ("투자 영향",["■ 실제 계약·검증·출하 단계별 매출 전환과 반복 주문 확인."]),
+   ("위험·미확정",["■ 계약금액·물량·검수·매출은 확보 근거에서 추가 확인이 필요한 항목."]),
+   ("다음 확인 지표",["■ 당사자 계약 공시·납품·수주잔고·고객 운영 실적."]),
+  ],[issuer["url"],press["url"]])
+  notices.append(([eid],report))
+ notices=notices[:2]
+ audit["verified"]=len(notices);audit["candidates"]=len(rows)
+ audit["status"]="lookup_failed" if not audit["feed_ok"] else "partial_or_held" if audit["feed_failed"] or audit["body_failed"] or audit["held"] or len(rows)>6 else "checked"
+ return notices,audit
+
 def test()->int:
+ assert stage("tesla_merger","Tesla and SpaceX sign definitive merger agreement")=="merger_signed"
+ assert stage("tesla_merger","Tesla and SpaceX end merger talks")=="merger_terminated"
+ assert stage("tesla_merger","Tesla and SpaceX terminated discussions regarding a potential business combination")=="merger_terminated"
+ assert stage("tesla_merger","Tesla and SpaceX may end merger talks") is None
+ assert stage("tesla_merger","Tesla and SpaceX have not terminated merger talks") is None
+ assert stage("korean_vendor","스타링크가 바꾸는 통신시장…인텔리안테크·AP위성 수혜 촉각") is None
+ assert stage("korean_vendor","AP위성 SpaceX 달 착륙선 컴퓨터 공급계약 체결") is None
+ assert stage("korean_vendor","SpaceX AP Satellite signs contract to supply satellite terminals")=="supplier_report"
+ assert network_customer("Intellian AST SpaceMobile gateway antenna")=="ast"
+ assert network_customer("Intellian OneWeb terminal")=="oneweb"
+ assert not network_customer("Intellian AST SpaceMobile and OneWeb terminals")
+ demo_day=dt.datetime(2026,12,14,tzinfo=dt.timezone.utc)
+ body="Intellian signed a new supply contract for AST SpaceMobile gateway antennas on 2026-12-14."
+ fact=("intellian","ast","gateway","contract","2026-12-14")
+ assert fact in network_facts([body],demo_day)
+ assert not network_facts(["Intellian may sign a supply contract for AST SpaceMobile gateway antennas on 2026-12-14."],demo_day)
+ assert not network_facts(["Intellian signed a supply contract for AST SpaceMobile gateway antennas on 2025-08-08."],demo_day)
+ assert network_fact_key(fact)!=network_fact_key(("intellian","oneweb","gateway","contract","2026-12-14"))
+ fixed={
+  SPACEX_END_IR:"December 7, 2026 Tesla unable to reach agreement on price and other terms discontinue its evaluation dissolved the special committee",
+  TESLA_END_SEC:"December 7, 2026 SpaceX terminated discussions valuation special committee has been dissolved",
+  MERGER_END_PRESS:"Tesla SpaceX December 7, 2026 terminated discussions valuation special committee",
+  INTELLIAN_AST_ORIGINAL:"2025년 8월 11일 AST SpaceMobile Q/V D2D 게이트웨이 안테나 280억",
+  INTELLIAN_DEMO_NEWS:"2026/12/09 인텔리안테크 AST 스페이스모바일 Q/V 게이트웨이 안테나 공급했다 20Mbps 시연 원웹",
+  INTELLIAN_EXHIBITION:"2026-12-09 인텔리안테크 6G 비전 페스트 OW11FX OW7MP 통합 검증",
+  INTELLIAN_AST_TABLE:"28,050,536,160 10.88 2025-08-08 2026-12-31 AST"
+ }
+ recovery,audit=network_recovery({},False,read=lambda url:fixed[url],today=dt.date(2026,12,14))
+ assert {key for keys,_ in recovery for key in keys}=={TESLA_TERMINATED_KEY,INTELLIAN_6G_KEY}
+ assert "합병 협상" in recovery[0][1] or "사업 결합 협상 종료" in recovery[0][1]
+ assert "280.5053616억원" in recovery[1][1] and "20Mbps" in recovery[1][1] and "12/9 신규 계약이 아님" in recovery[1][1]
+ assert not network_recovery({},False,read=lambda _: "",today=dt.date(2026,12,14))[0]
+ assert not network_recovery({TESLA_TERMINATED_KEY:"sent",INTELLIAN_6G_KEY:"sent"},False,read=lambda _: "",today=dt.date(2026,12,14))[0]
+ assert not any(TESLA_MERGER_KEY in keys for keys,_ in strategic_recovery({},False,read=lambda _: "",today=dt.date(2026,12,14))[0])
+ issuer_url="https://intelliantech.com/pressrelease/newsroom/test"
+ press_url="https://www.etnews.com/test"
+ rows=[{"title":body,"publisher":"Intellian","publisher_url":"https://intelliantech.com","url":issuer_url,"pub":demo_day},
+       {"title":body,"publisher":"전자신문","publisher_url":"https://etnews.com","url":press_url,"pub":demo_day}]
+ def network_feed(_):return rows
+ def network_read(item):return dict(item,source_access="동일 기사 공개 본문 일부 확인",public_paragraphs=[body])
+ reports,audit=network_scan({},False,network_feed,network_read,demo_day)
+ assert len(reports)==1 and reports[0][0]==[network_fact_key(fact)]
+ assert not network_scan({network_fact_key(fact):"sent"},False,network_feed,network_read,demo_day)[0]
+ assert not network_scan({},False,lambda _:rows[:1],network_read,demo_day)[0]
  assert stage("korean_vendor","스타링크와 테슬라 자율주행 만난다…RFHIC·오이솔루션에 쏠리는 눈") is None
  assert stage("korean_vendor","삼성전자 RFHIC 트랜지스터 탑재 스페이스X 입찰 참여")=="vendor_bid"
  assert event_id("korean_vendor","vendor_bid","삼성전자 RFHIC 트랜지스터 탑재 스페이스X 입찰 참여")==RFHIC_BID_KEY
@@ -1498,6 +1777,15 @@ def main()->int:
   events.insert(0,notice)
   for key in keys:next_seen[key]=NOW.isoformat()
  print("starlink_strategy_verified="+str(sum(len(keys) for keys,_ in strategy_new))+" held="+str(sum("보류" in v for v in strategy_audit.values())+len(held_new)))
+ network_backfill,network_backfill_audit=network_recovery(state["seen"],initial)
+ for keys,notice in reversed(network_backfill):
+  events.insert(0,notice)
+  for key in keys:next_seen[key]=NOW.isoformat()
+ network_new,network_audit=network_scan(next_seen,initial)
+ for keys,notice in network_new:
+  events.append(notice)
+  for key in keys:next_seen[key]=NOW.isoformat()
+ print("starlink_network_scan="+json.dumps(network_audit,ensure_ascii=False)+" recovery="+json.dumps(network_backfill_audit,ensure_ascii=False))
  starmind_status="해당 없음"
  if not initial and STARMIND_WRONG_KEY in state["seen"] and STARMIND_CORRECTION_KEY not in state["seen"]:
   sources=verify_starmind_correction()
@@ -1579,7 +1867,9 @@ def main()->int:
   f"- 원천 접근 실패: {len(failed)}건 (발행기관·오류 종류만 기록): {'; '.join(failed)}",
   f"- 뉴스 피드 정상: {good}/{sum(len(x['queries']) for x in TOPICS.values())}",
   f"- 뉴스 피드 장애: {len(errors)}",
-  "- 조회 판정: "+("일부 원문·피드 접근 실패 또는 신규 근거 미충족; 전체 신규 사건 부재로 단정 금지" if failed or errors or held_new or any("보류" in v for v in strategy_audit.values()) else "조회 성공·확인된 범위의 신규 사건 판정 완료"),
+  "- 조회 판정: "+("일부 원문·피드 접근 실패 또는 신규 근거 미충족; 전체 신규 사건 부재로 단정 금지" if failed or errors or held_new or any("보류" in v for v in strategy_audit.values()) or network_audit["status"]!="checked" or any("보류" in v for v in network_backfill_audit.values()) else "조회 성공·확인된 범위의 신규 사건 판정 완료"),
+  f"- 경쟁 위성망 공급사 원문·후속 감시: {network_audit}",
+  f"- 12/7 합병 종료·12/9 인텔리안 기존 공급 확인 복구: {network_backfill_audit}",
   f"- 차량·합병·국내 장비 회복 검증: {strategy_audit}",
   f"- 신규 단계 원문 보류·중복키 미저장: {held_new}",
   f"- 최초 기준선: {initial}, 이번 알림 사건: {len(events)}",
