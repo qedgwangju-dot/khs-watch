@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-14T02:18:17+09:00",
+  "updated_at_kst": "2026-12-14T08:12:07+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -87,7 +87,7 @@
     "fx_1350_down:2026-12-11"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-14T02:18:17+09:00",
+    "checked_at_kst": "2026-12-14T08:12:07+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-11",
@@ -142,8 +142,6 @@
       "unavailable": false,
       "finality": "확정"
     },
-    "global_wave_news": [],
-    "hyperscaler_capex_news": [],
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
     "ls_flow_validation": {},
     "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
@@ -320,9 +318,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-13T16:45:48+09:00",
-    "checked_at_kst": "2026-12-14T02:18:53+09:00",
-    "gap_minutes": 573.1,
+    "previous_check_kst": "2026-12-14T02:18:17+09:00",
+    "checked_at_kst": "2026-12-14T08:18:09+09:00",
+    "gap_minutes": 359.9,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "delivery_health": {
