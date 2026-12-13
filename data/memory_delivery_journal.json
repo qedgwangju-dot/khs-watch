@@ -13,6 +13,12 @@
     "counts": [
       3
     ],
-    "operations": []
+    "operations": [
+      {
+        "format": "photo",
+        "status": "requested_unconfirmed",
+        "expected_count": 3
+      }
+    ]
   }
 }
