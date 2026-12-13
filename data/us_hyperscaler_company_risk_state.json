@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-13T03:25:54+00:00",
+  "updated_at_utc": "2026-12-13T15:11:52+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -202,14 +202,38 @@
       {
         "title": "South Jersey homeowners sue Microsoft over 'jet engine' noise from 62 unpermitted AI data center generators",
         "source": "FOX 29 News Philadelphia on MSN",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1eb5b1be08478d85877de648fe6310&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fsouth-jersey-homeowners-sue-microsoft-over-jet-engine-noise-from-62-unpermitted-ai-data-center-generators%2far-AA2jdeV2&c=3850159469156235819&mkt=en-us",
+        "published": "2026-12-09T08:34:16+00:00"
+      },
+      {
+        "title": "South Jersey homeowners sue Microsoft over 'jet engine' noise from 62 unpermitted AI data center generators",
+        "source": "FOX 29 News Philadelphia on MSN",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1eb5b09d16426ba999ade5680289db&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fsouth-jersey-homeowners-sue-microsoft-over-jet-engine-noise-from-62-unpermitted-ai-data-center-generators%2far-AA2jdeV2&c=3850159469156235819&mkt=en-us",
+        "published": "2026-12-09T08:34:16+00:00"
+      },
+      {
+        "title": "South Jersey homeowners sue Microsoft over 'jet engine' noise from 62 unpermitted AI data center generators",
+        "source": "FOX 29 News Philadelphia on MSN",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1b7057884f4f0982a2b249f68a280c&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fsouth-jersey-homeowners-sue-microsoft-over-jet-engine-noise-from-62-unpermitted-ai-data-center-generators%2far-AA2jdeV2&c=3850159469156235819&mkt=en-us",
         "published": "2026-12-09T08:34:16+00:00"
+      },
+      {
+        "title": "USA: Microsoft, DataOne and Nebius face class action over alleged health impacts of noise from New Jersey data centre - Business and Human Rights Centre",
+        "source": "Business and Human Rights Centre",
+        "link": "https://news.google.com/rss/articles/CBMijAJBVV95cUxQZFlTSjEzcEVqRUtOYVo1QWFXVUZYSnBKOFVOSFlVZ2hpTWVBc19fdDdad1ZsWjZKS1ZkQTdpS1ZBMGhwZVhFam9aXzBvc3haTXhFT3VvUUlGYXoxY3ptYkxfbzNOdXJQdC0tZ2RMcV81OVlWaE1VdllCS0E0S1dfaVNIcUZ2aVhEVEpSVnNOLUFXV0syZXhhRTd3TjVTcUNnR1lsOHJoVTlhQ2JCc2pNOFMxanQ4RzdhOGdPQ0tKRVZrQTNjS1Fsa1I0MDU4VFZxRzZmQUpDZDVtY0Q0cnBURjZGUGxvNGIyd0NvOFlXWEQtOVNCRlNIOWY3akoxUDlEbmVFamlTbDdaMk1Q?oc=5",
+        "published": "2026-12-09T08:00:00+00:00"
       },
       {
         "title": "New Jersey residents sue Microsoft over 'jet engine' sounds from 2.6M-square-foot data center - New York Post",
         "source": "New York Post",
         "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOSktfTXRwTkN5VjdzRjRwNS1DVVh2eGtIWUdUeTFNdDA5dE4zcW9rY2tYbnV6OXNJYzZMQ0RvWEpZa2lvanBybXN4aHV2R0V1a0tROXVYTUt2Ynk1TkVBbFdxR2FMSjBTVHhJQzgwLXdrQ0NnRnpTOU1Ea29lcGlCZlphOW40bHl2N3hKVnFlRmFiVUtRazZDbUpvampwbF8wRm14TE0wV0pEaUh2V1dtSF85QnJLWWN4UWZGZzNLUFZrZ1lmMHFIXy1fNA?oc=5",
         "published": "2026-12-08T20:46:00+00:00"
+      },
+      {
+        "title": "Microsoft sued over 'jet engine' noise from data center",
+        "source": "Daily Mail on MSN",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b1eb5b1be08478d85877de648fe6310&url=https%3a%2f%2fwww.msn.com%2fen-us%2ftechnology%2ftech-companies%2fmicrosoft-sued-over-jet-engine-noise-from-data-center%2far-AA2j6pAU&c=1895158899832204090&mkt=en-us",
+        "published": "2026-12-08T06:35:20+00:00"
       },
       {
         "title": "10,000 New Jersey Residents Sue Microsoft Over Data Center Noise Pollution - Science, Public Health Policy and the Law",
@@ -303,9 +327,9 @@
       }
     ]
   },
-  "rss_rows_received": 23,
-  "rss_rows_retained": 21,
-  "rss_unpaired_rows": 21,
+  "rss_rows_received": 20,
+  "rss_rows_retained": 25,
+  "rss_unpaired_rows": 25,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
