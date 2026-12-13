@@ -20,7 +20,7 @@
     },
     "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json": {
       "lane": "trusted_policy",
-      "last_seen_kst": "2026-12-12T03:02:56+09:00",
+      "last_seen_kst": "2026-12-14T02:33:40+09:00",
       "source": "BIS remote rule official publication",
       "streak": 1
     }
@@ -539,6 +539,17 @@
         "Financial Services Commission stablecoin explanations",
         "Financial Services Commission digital asset releases",
         "Korea FIU virtual asset notices"
+      ]
+    },
+    "bd89394fe177b38b": {
+      "failure_count": 1,
+      "first_seen_kst": "2026-12-14T02:33:40+09:00",
+      "logical_failure_count": 1,
+      "logical_keys": [
+        "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json"
+      ],
+      "sources": [
+        "BIS remote rule official publication"
       ]
     },
     "be85aeb062855958": {
