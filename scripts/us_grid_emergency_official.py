@@ -249,8 +249,25 @@ DOE_DATE_PATTERN = (
 )
 
 
-def parse_doe_effective_period(text: str) -> tuple[dt.date | None, dt.date | None]:
+def parse_doe_effective_period(text: str, issue_date: dt.date | None = None) -> tuple[dt.date | None, dt.date | None]:
     """Read the complete effective window from the SAME DOE order text."""
+    # Real DOE variations: "upon issuance", time before or after the date,
+    # and "continues until". Only use the issue date when the order explicitly
+    # declares that it becomes effective upon issuance.
+    window = re.search(
+        rf"\b(?:effective|in\s+effect)\s+(?P<start>[^.]{{1,110}}?)\s*,?\s*"
+        rf"(?:and\s+)?(?:shall\s+expire|expires?|(?:continues?\s+)?until|through)\s+"
+        rf"(?:at\s+[^.,]{{1,45}}?\s+on\s+|on\s+)?(?P<end>{DOE_DATE_PATTERN})",
+        text, re.I,
+    )
+    if window:
+        start_text = window.group("start")
+        start = parse_english_date(start_text)
+        if start is None and re.fullmatch(r"(?:beginning\s+)?upon\s+(?:its\s+)?issuance\s*", start_text, re.I):
+            start = issue_date
+        end = parse_english_date(window.group("end"))
+        if start and end and start <= end and (end - start).days <= 366:
+            return start, end
     patterns = (
         # Official short-duration orders may state an hour before each date.
         rf"\b(?:is\s+)?(?:effective|in\s+effect)\s+"
@@ -267,7 +284,7 @@ def parse_doe_effective_period(text: str) -> tuple[dt.date | None, dt.date | Non
         rf"(?:beginning\s+(?:on\s+)?|from\s+|on\s+)?"
         rf"({DOE_DATE_PATTERN}).{{0,180}}?"
         rf"(?:shall\s+expire|expires?|until|through)\s+"
-        rf"(?:at\s+[^.]{0,45}?\s+)?(?:on\s+)?({DOE_DATE_PATTERN})",
+        rf"(?:at\s+[^.]{{0,45}}?\s+)?(?:on\s+)?({DOE_DATE_PATTERN})",
     )
     for pattern in patterns:
         match = re.search(pattern, text, re.I)
@@ -332,7 +349,7 @@ def parse_doe_detail_html(raw: str, url: str) -> dict | None:
         re.I,
     )
     issue_date = parse_english_date(issue_match.group(1)) if issue_match else None
-    start_date, end_date = parse_doe_effective_period(text)
+    start_date, end_date = parse_doe_effective_period(text, issue_date)
 
     # Do not suppress a freshly issued, identified order solely because a new
     # effective-date format is not understood. The collector records the
@@ -393,7 +410,14 @@ def collect_doe(now: dt.datetime) -> tuple[list[dict], list[str]]:
                 if event is None:
                     errors.append(f"DOE detail {url}: order identity/date/scope parse failure")
                 elif event.get("party") == "대상 기관 확인 필요":
-                    errors.append(f"DOE detail {url}: order recipient unrecognized")
+                    low = event["body"].lower()
+                    # Preserve the established mainland alert scope. Explicitly
+                    # disclose recognized territorial pages rather than declaring
+                    # them a parser failure or silently expanding send coverage.
+                    if ("puerto rico electric power authority" in low or "guam power authority" in low):
+                        print(f"grid_existing_scope_excluded={event['id']} territory_order=true")
+                    else:
+                        errors.append(f"DOE detail {url}: order recipient unrecognized")
                 else:
                     if not (event.get("effective_start_date") and event.get("effective_end_date")):
                         errors.append(f"DOE detail {url}: effective window unconfirmed")
@@ -911,6 +935,17 @@ def self_test() -> None:
     assert r25 and r25["id"] == "doe:202-26-25B" and r25["issue_date"] == dt.date(2026, 11, 17)
     assert r25["effective_end_date"] == dt.date(2026, 12, 31) and "Wagner 발전소 4호기" in doe_content(r25)[0]
     assert parse_doe_detail_html(renewal, url54.replace("26-54", "26-24")) is None
+    # Official date formats from DOE orders 36, 35, 32A, 34, 22 and 16.
+    for wording, issued, expected_start, expected_end in (
+        ("The order was effective upon issuance on July 20, 2026, and shall expire at 11:59 PM ET on July 21, 2026.", dt.date(2026,7,20), dt.date(2026,7,20), dt.date(2026,7,21)),
+        ("This order is in effect beginning on July 14, 2026, at 11:59 PM EDT and shall expire at 11:59 PM EDT on July 21, 2026.", dt.date(2026,7,14), dt.date(2026,7,14), dt.date(2026,7,21)),
+        ("This order is effective upon its issuance and shall expire at 11:59 PM ET on July 6, 2026.", dt.date(2026,7,2), dt.date(2026,7,2), dt.date(2026,7,6)),
+        ("This order is effective July 2, 2026, upon issuance, and shall expire at 10:00 PM EDT on July 6, 2026.", dt.date(2026,7,2), dt.date(2026,7,2), dt.date(2026,7,6)),
+        ("This order is in effect beginning on May 19, 2026 and continues until August 16, 2026.", dt.date(2026,5,18), dt.date(2026,5,19), dt.date(2026,8,16)),
+        ("This order is in effect beginning on February 17, 2026 and continues until May 18, 2026.", dt.date(2026,2,17), dt.date(2026,2,17), dt.date(2026,5,18)),
+    ):
+        assert parse_doe_effective_period(wording, issued) == (expected_start, expected_end), wording
+    assert parse_doe_effective_period("This order is effective upon issuance and shall expire on July 6, 2026.") == (None, None)
     # HTTP success with unrecognized HTML must never be a clean no-new-event.
     from unittest.mock import patch
     from types import SimpleNamespace
