@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-13T14:39:30+09:00",
+  "last_checked_kst": "2026-12-13T15:22:07+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -101,12 +101,20 @@
         "run_id": "48010384641",
         "confirmed_at_kst": "2026-12-08T16:25:15+09:00"
       }
+    },
+    "6910bdb57a4ec4d44e84e6ca2ae5d125": {
+      "status": "queued",
+      "keys": [
+        "d897626a5b327c27e0af2dc8"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-13 15:22 KST\n신규 핵심 변화: 1건\n\n1. [투자·지분] [단독] 삼성전자, 리벨리온에 2억 달러 투자한다 - 서울경제\n- 출처: 서울경제\n- 공개시각: 2026-12-13T14:29+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiUkFVX3lxTFBxd3RjZ2ttS2s0SEtRclJ6TWsxX0hMLUgwb2hyOHZaT2RKeGlFV3JHenBxODd5bGZtNHZQTklUMlY5Zks4ZXhVeTlPeF9TeS02TWfSAVNBVV95cUxNTlhzNERhcTY4YjAwYU5SNWF0MG1zbEZ5bjdhZUYyZXNVNWlyNlVlYW9DZ1JqUW9SV09Hal9mSHNraUxkbWRmb0pWdG1aMkxDRjQ2dw?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-13T15:22:07+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-13T14:39:30+09:00",
-  "last_complete_check_kst": "2026-12-13T14:39:30+09:00",
-  "last_scan_transaction": "b8fa5347f1662f29dc6a6e1ae6a1cc1c52c0f00e1ccb46a8abe0a9852ecc5eab",
+  "last_google_complete_kst": "2026-12-13T15:22:07+09:00",
+  "last_complete_check_kst": "2026-12-13T15:22:07+09:00",
+  "last_scan_transaction": "0de7d3a5917f74a6ed35a841787ce0bd1ecc4a987df394c52c68d9d780f1f6b0",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4855,6 +4863,19 @@
       "material_stage": 2,
       "first_seen_kst": "2026-12-12T08:58:57+09:00",
       "suppressed_duplicate": "same_url"
+    },
+    "d897626a5b327c27e0af2dc8": {
+      "title": "[단독] 삼성전자, 리벨리온에 2억 달러 투자한다 - 서울경제",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBxd3RjZ2ttS2s0SEtRclJ6TWsxX0hMLUgwb2hyOHZaT2RKeGlFV3JHenBxODd5bGZtNHZQTklUMlY5Zks4ZXhVeTlPeF9TeS02TWfSAVNBVV95cUxNTlhzNERhcTY4YjAwYU5SNWF0MG1zbEZ5bjdhZUYyZXNVNWlyNlVlYW9DZ1JqUW9SV09Hal9mSHNraUxkbWRmb0pWdG1aMkxDRjQ2dw?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBxd3RjZ2ttS2s0SEtRclJ6TWsxX0hMLUgwb2hyOHZaT2RKeGlFV3JHenBxODd5bGZtNHZQTklUMlY5Zks4ZXhVeTlPeF9TeS02TWfSAVNBVV95cUxNTlhzNERhcTY4YjAwYU5SNWF0MG1zbEZ5bjdhZUYyZXNVNWlyNlVlYW9DZ1JqUW9SV09Hal9mSHNraUxkbWRmb0pWdG1aMkxDRjQ2dw?oc=5",
+      "summary": "[단독] 삼성전자, 리벨리온에 2억 달러 투자한다 서울경제",
+      "source": "서울경제",
+      "published_kst": "2026-12-13T14:29+09:00",
+      "event_signature": "samsung|capital|equity",
+      "material_stage": 5,
+      "first_seen_kst": "2026-12-13T15:22:07+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
