@@ -293,6 +293,115 @@ def nand_dec12_charts(value):
     return result
 
 
+
+def dec13_detail_charts(value):
+    active=False;found=False;expected=set();rows={};quotes={};pct={};orders=set()
+    expected_rows={
+        "2028년 범용 DRAM 수정":(7,-10,-17),
+        "2028년 NAND 수정":(-4,-23,-19),
+        "삼성전자 목표주가":(440000,230000,-47.7),
+        "SK하이닉스 목표주가":(2700000,1600000,-40.7),
+    }
+    marks={"① JP모건 기존 전망 대비":"jpm","② DDR4 8Gb 현물":"ddr4","③ 128Gb MLC 고정":"mlc",
+           "④ 지역별 주문 흡수 차이":"order","⑤ 번스타인 12/7":"bern","⑥ 삼성증권 12/9":"samsung"}
+    for plain,_,kind in parsed_lines(value):
+        if plain is None:
+            active=False;continue
+        if kind=="title":
+            active="메모리 전망 하향·가격·지역별 주문" in plain
+            found=found or active
+        if not active:continue
+        line=plain.strip()
+        for mark,key in marks.items():
+            if line.startswith(mark):expected.add(key)
+        m=re.fullmatch(r"• (2028년 범용 DRAM 수정|2028년 NAND 수정): ([+-]?\d+)% → ([+-]?\d+)% \(([+-]?\d+)%p\)\.",line)
+        if m:
+            rows[m[1]]=tuple(map(int,m.groups()[1:]));continue
+        m=re.match(r"^• (삼성전자 목표주가|SK하이닉스 목표주가): ([\d,]+)원 → ([\d,]+)원 \(([+-]?\d+\.\d+)%\)\.",line)
+        if m:
+            rows[m[1]]=(int(m[2].replace(",","")),int(m[3].replace(",","")),float(m[4]));continue
+        m=re.fullmatch(r"• (DDR4 현물 호가 12/02|DDR4 현물 호가 12/08|MLC 계약가격 10월|MLC 계약가격 11월|마이크론 목표주가 기존|마이크론 목표주가 수정): ([\d,]+(?:\.\d+)?)달러(?:\s*\([^)]*\))?",line)
+        if m:quotes[m[1]]=float(m[2].replace(",",""));continue
+        m=re.match(r"^• (DDR4 주간 변동률|MLC 월간 변동률|마이크론 목표주가 하향률): ([+-]?\d+\.\d+)%\.",line)
+        if m:pct[m[1]]=float(m[2]);continue
+        if line=="• 서버 DRAM: 중국 일부 CSP의 2027년 비장기계약 비트 수요 축소 → 북미 CSP가 잔여 공급 흡수.":orders.add("dram")
+        if line=="• 기업용 SSD: 중국 CSP의 2027년 주문 감소 → 북미 CSP 추가 주문이 감소분에 미달.":orders.add("essd")
+    if not found:return []
+    if not expected:raise ValueError("dec13_chart_sections_missing")
+    if (any(k.startswith("2028년") for k in rows) and "jpm" not in expected
+            or any(k.startswith("DDR4") for k in quotes) and "ddr4" not in expected
+            or any(k.startswith("MLC") for k in quotes) and "mlc" not in expected
+            or any(k.endswith("목표주가") for k in rows) and "bern" not in expected
+            or orders and "order" not in expected):raise ValueError("dec13_chart_marker_missing")
+    def panel(title,basis,rows,labels,unit,signed=False):
+        return {"kind":"comparison","title":title,"basis":basis,"rows":rows,"labels":labels,"unit":unit,
+                "delta":True,"lower":False,"signed":signed,"links":[]}
+    result=[]
+    def exact(keys):
+        if any(rows.get(k)!=expected_rows[k] for k in keys):raise ValueError("dec13_comparison_incomplete_or_mismatch")
+        for k in keys:
+            a,b,delta=rows[k]
+            calculated=(b-a) if "수정" in k else (b/a-1)*100
+            if abs(calculated-delta)>0.06:raise ValueError("dec13_comparison_delta_mismatch")
+    def price(a,b,key,values):
+        old,new=quotes.get(a),quotes.get(b)
+        if (old,new)!=values or key not in pct or abs((new/old-1)*100-pct[key])>0.06:
+            raise ValueError("dec13_price_incomplete_or_mismatch")
+        return old,new
+    if "jpm" in expected:
+        keys=("2028년 범용 DRAM 수정","2028년 NAND 수정");exact(keys)
+        result.append(panel("2028년 ASP 전망 하향폭","JP모건 12/12 재전달 · 은행 원본 미확인",
+                     [(k.split(" 수정")[0],rows[k][0],rows[k][1]) for k in keys],("기존 전망","수정 전망"),"%",True))
+    if "ddr4" in expected:
+        a,b=price("DDR4 현물 호가 12/02","DDR4 현물 호가 12/08","DDR4 주간 변동률",(41.57,40.80))
+        result.append(panel("DDR4 8Gb 현물 가격 하락","TrendForce 12/9 공식 주간 관측 · -1.85%",
+                     [("DDR4 8Gb 3200",a,b)],("12월 2일","12월 8일"),"달러"))
+    if "mlc" in expected:
+        a,b=price("MLC 계약가격 10월","MLC 계약가격 11월","MLC 월간 변동률",(30.61,28.17))
+        result.append(panel("MLC 128Gb 고정거래가격","D램익스체인지 인용 · 원표 미열람 · -7.97%",
+                     [("메모리카드·USB용",a,b)],("2026년 10월","2026년 11월"),"달러"))
+    if "order" in expected:
+        if orders!={"dram","essd"}:raise ValueError("dec13_order_flow_incomplete")
+        result.append({"kind":"order_split","title":"중국 주문 감소와 북미 흡수","basis":"2026-11-25 TrendForce 공식 조사 · 2027년 수요",
+                       "rows":[("서버 DRAM","중국 비장기계약 비트 수요 축소","북미 고객 흡수"),
+                               ("기업용 SSD","중국 주문 감축","북미 증가분 미달")],"links":[]})
+    if "bern" in expected:
+        keys=("삼성전자 목표주가","SK하이닉스 목표주가");exact(keys)
+        result.append(panel("번스타인 국내 목표주가 하향","12/7 리포트 인용 · 실제 주가 아님",
+                     [("삼성전자 -47.7%",440000,230000),("SK하이닉스 -40.7%",2700000,1600000)],
+                     ("기존 목표","수정 목표"),"원"))
+        a,b=price("마이크론 목표주가 기존","마이크론 목표주가 수정","마이크론 목표주가 하향률",(1300,760))
+        result.append(panel("번스타인 마이크론 목표주가","12/7 리포트 인용 · -41.5% · 실제 주가 아님",
+                     [("마이크론",a,b)],("기존 목표","수정 목표"),"달러"))
+    if "samsung" in expected:
+        result.append({"kind":"order_split","title":"삼성증권 가격 전망 분화","basis":"2026-12-09 리포트 인용 · 2027년 전망",
+                       "rows":[("DRAM","2027년 가격 판단","안정적 흐름 전망"),
+                               ("NAND/eSSD","가격 저항·예산 우선순위","2분기부터 ASP 하락 전망")],"links":[]})
+    return result
+
+
+def draw_order_split(d,chart,fonts,left,right,y,h,card):
+    card(h)
+    navy="#14253E";ink="#182D43";muted="#53677D"
+    def fit(txt,x,yy,font,color,anchor="la"):
+        box=d.textbbox((x,yy),txt,font=font,anchor=anchor)
+        if box[0]<left+8 or box[2]>right-8 or box[1]<y or box[3]>y+h-12:raise ValueError("order_split_label_bounds")
+        d.text((x,yy),txt,font=font,fill=color,anchor=anchor)
+    fit(chart["title"],left+24,y+12,fonts["section"],navy)
+    fit(chart["basis"],left+24,y+63,fonts["small"],muted)
+    mid=(left+right)//2
+    for i,(label,a,b) in enumerate(chart["rows"]):
+        yy=y+112+i*150
+        fit(label,left+24,yy,fonts["label"],navy)
+        color="#087F72" if i==0 else "#B54747"
+        for l,r,txt,fg,bg in ((left+22,mid-35,a,ink,"#EDF2F7"),(mid+35,right-22,b,color,"#EEF5F4" if i==0 else "#FCEEEE")):
+            d.rounded_rectangle((l,yy+42,r,yy+121),radius=13,fill=bg)
+            ls=_wrap(d,txt,fonts["chart"],r-l-24)
+            if len(ls)>2:raise ValueError("order_split_text_overflow")
+            for j,v in enumerate(ls):fit(v,l+12,yy+51+j*29,fonts["chart"],fg)
+        fit("→",mid,yy+61,fonts["label"],muted,"ma")
+
+
 def current_comparison_charts(value):
     """Render only explicit, same-unit source values. No inferred midpoint,
     no invented history, no conversion between unrelated denominators."""
@@ -307,7 +416,7 @@ def current_comparison_charts(value):
         if kind=="title":
             jp="JP모건 메모리 가격 정점·LTA·HBM 수익성" in line
             jp_present=jp_present or jp
-            native=any(x in line for x in ("NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수"))
+            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수"))
         line=line.strip()
         if jp:
             m=re.fullmatch(r"• (범용 DRAM|HBM|NAND) 연간 ASP: 2027년 ("+n+r")% → 2028년 ("+n+r")% \([+\-−]\d+%p\)\.",line)
@@ -398,7 +507,7 @@ def draw_comparison_panel(d,chart,fonts,left,right,y,h,card):
     def px(v):return x0+(x1-x0)*(v-lo)/(hi-lo)
     zero=px(0)
     def val(v):
-        sign="+" if v>0 and chart["title"]=="평균판매단가 전망 변화" else ""
+        sign="+" if v>0 and (chart["title"]=="평균판매단가 전망 변화" or chart.get("signed")) else ""
         return sign+f"{v:,.4f}".rstrip("0").rstrip(".")+unit+(" 초과" if lower else "")
     for i,(label,a,b) in enumerate(chart["rows"]):
         yy=y+146+i*188
@@ -533,7 +642,7 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
                          "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
                          "rows":radar,"links":[]})
-    charts=nand_dec12_charts(value)+current_comparison_charts(value)+charts
+    charts=dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -606,7 +715,9 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="comparison_range":
+        if chart["kind"]=="order_split":
+            add(("order_split",chart),chart["links"],430)
+        elif chart["kind"]=="comparison_range":
             add(("comparison_range",chart),chart["links"],150+len(chart["rows"])*188)
         elif chart["kind"]=="comparison":
             add(("comparison",chart),chart["links"],comparison_height(chart))
@@ -718,6 +829,8 @@ def render_pages(value, out=OUT):
                     for k,line in enumerate(lines):d.text((left+38,yy+47+k*46),line,font=fonts["body"],fill=ink)
                     if n<2:d.text(((left+right)//2,yy+hh+1),"↓",font=fonts["label"],fill=muted,anchor="ma")
                     yy+=hh+14
+            elif kind=="order_split":
+                draw_order_split(d,block[1],fonts,left,right,y,h,card)
             elif kind=="comparison_range":
                 draw_comparison_range(d,block[1],fonts,left,right,y,h,card)
             elif kind=="comparison":

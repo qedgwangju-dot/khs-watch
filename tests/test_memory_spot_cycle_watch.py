@@ -2730,6 +2730,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_robot_memory", return_value=False), \
              patch.object(w, "_stage_jpm_dec12", return_value=False), \
              patch.object(w, "_stage_nand_dec12_evidence", return_value=False), \
+             patch.object(w, "_stage_dec13_details", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
@@ -3081,6 +3082,70 @@ class NANDDec12EvidenceTests(unittest.TestCase):
                 w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
                 w.ALERT_PATH.unlink()
                 self.assertFalse(w._stage_nand_dec12_evidence([],now,read2))
+
+
+class Dec13DetailEvidenceTests(unittest.TestCase):
+    JPM=("JP모건은 46쪽 분량의 보고서. 일반 DRAM, HBM, NAND의 평균 가격은 2027년에 각각 38%, 96%, 24% 상승할 것으로 전망된다. "
+         "2028년 전망은 각각 10% 하락, 15% 상승, 23% 하락이다. 2028년 일반 DRAM 전망은 7% 상승에서 10% 하락으로 바뀌었고, "
+         "NAND 전망은 4% 하락에서 23% 하락으로 바뀌었다. ASIC 고객은 칩당 HBM 용량을 계속 늘리고 있으며, "
+         "2028년에는 HBM 비트 수요의 거의 절반을 차지할 것으로 예상된다.")
+    DDR=("The average spot price of mainstream chips (i.e., DDR4 1Gx8 3200MT/s) has dropped by 1.85% "
+         "from US$41.57 last week (Dec. 2) to US$40.80 this week (Dec. 8).")
+    MLC=("The average price of 128-gigabit (Gb) multi-level cell (MLC) NAND fell 7.97% to $28.17 in November. "
+         "It marked the first decline in 23 months. Prices remained unchanged at $30.61 in October. "
+         "Customers are switching to SLC and TLC.")
+    RELAY=("128Gb MLC 낸드의 11월 평균 고정거래가격은 28.17달러로 전월보다 7.97% 떨어졌다. "
+           "2024년 12월 이후 첫 하락. 고객들이 SLC와 TLC로 전환했다.")
+    ORDER=("Some Chinese CSPs began reducing their 2027 server DRAM bit demand outside long-term agreements (LTAs). "
+           "However, North American CSPs quickly absorbed the resulting supply availability. Chinese CSPs began scaling back their "
+           "enterprise SSD procurement plans for 2027. These reductions have exceeded the additional orders placed by North American CSPs.")
+
+    def test_exact_evidence_and_scope(self):
+        self.assertTrue(w._dec13_jpm_values(self.JPM))
+        self.assertFalse(w._dec13_jpm_values(self.JPM.replace("7% 상승","7% 하락")))
+        self.assertTrue(w._dec13_ddr4_values(self.DDR))
+        self.assertFalse(w._dec13_ddr4_values(self.DDR.replace("40.80","40.08")))
+        self.assertTrue(w._dec13_mlc_elec(self.MLC))
+        self.assertTrue(w._dec13_mlc_relay(self.RELAY))
+        self.assertTrue(w._dec13_order_values(self.ORDER))
+        self.assertFalse(w._dec13_order_values(self.ORDER.replace("have exceeded","were lower than")))
+        self.assertFalse(w._dec13_reprint_family({"title":"정정 낸드 현물가 한 주 새 20% 급락…메모리 피크아웃 우려","published_kst":"2026-12-13"}))
+
+    def test_partial_evidence_and_ack_only(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,13,tzinfo=w.KST)
+        parent={"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}}
+        old={"seen":{"preserve":{}},"jpm_memory_cycle_20261212":parent}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                def read(u):
+                    if u==w.DEC13_JPM_DETAIL:return self.JPM
+                    if u==w.DEC13_TF_ORDER:return self.ORDER
+                    if u==w.NAND_DEC12_SPOT_URLS[1]:return self.DDR
+                    if u==w.DEC13_MLC_ELEC:return self.MLC
+                    raise TimeoutError()
+                self.assertTrue(w._stage_dec13_details(["RSS"],now,read))
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(w.load_state(),old)
+                self.assertEqual(pending["seen"],old["seen"])
+                self.assertEqual(pending[w.JPM_DEC12_KEY],parent)
+                self.assertIn("jpm_revision_id",pending[w.DEC13_DETAIL_KEY])
+                self.assertNotIn("mlc_id",pending[w.DEC13_DETAIL_KEY])
+                self.assertIn("원문 독립확인 전",w.ALERT_PATH.read_text())
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_dec13_details([],now,read))
+                def read2(u):
+                    if u==w.DEC13_MLC_ELEC:return self.MLC
+                    if u==w.DEC13_INFOMAX[0]:return self.RELAY
+                    raise TimeoutError()
+                self.assertTrue(w._stage_dec13_details([],now,read2))
+                self.assertIn("30.61달러",w.ALERT_PATH.read_text())
+                self.assertNotIn("2028년 범용 DRAM 수정",w.ALERT_PATH.read_text())
+                self.assertEqual(w.load_state()["seen"],old["seen"])
+                self.assertIn("mlc_id",json.loads(w.PENDING_PATH.read_text())[w.DEC13_DETAIL_KEY])
 
 if __name__ == "__main__":
     unittest.main()

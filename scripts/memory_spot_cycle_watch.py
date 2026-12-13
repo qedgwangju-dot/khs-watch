@@ -4443,7 +4443,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -8974,16 +8974,257 @@ def _stage_nand_dec12_evidence(source_errors,now=None,read=None):
     return True
 
 
+
+# Separate omitted details from the already delivered Dec 12/13 reports.
+# Each evidence section has its own ACK-gated identity. Old survey dates
+# are preserved; no reprint is promoted to a new customer order.
+DEC13_DETAIL_KEY = "memory_dec13_revision_order_detail"
+DEC13_DETAIL_HEADER = "<b>[메모리 전망 하향·가격·지역별 주문 — 12/13 보강]</b>"
+DEC13_JPM_DETAIL = "https://theddari.com/en/trends/telegram/1600798466/90008"
+DEC13_TF_ORDER = "https://www.trendforce.com/presscenter/news/20261125-13321.html"
+DEC13_TF_MLC = "https://www.trendforce.com/research/download/RP261130GI"
+DEC13_MLC_ELEC = "https://www.thelec.net/news/articleView.html?idxno=16040"
+DEC13_INFOMAX = (
+    "https://news.einfomax.co.kr/news/articleViewAmp.html?idxno=4449316",
+    "https://kbthink.com/news-list/view.html?newsId=20261213090900707",
+    "https://en.infomaxai.com/news/articleView.html?idxno=152799",
+)
+DEC13_BERNSTEIN = "https://en.sedaily.com/world/2026/12/09/nand-prices-may-peak-within-six-months-testing-koreas-boom"
+
+
+def _dec13_reprint_family(item):
+    title=_clean(str(item.get("title") or "")).casefold()
+    day=str(item.get("published_kst") or "")[:10]
+    if not "2026-12-13"<=day<="2026-12-15":return False
+    if re.search(r"정정|수정|철회|correction|retract|revised",title):return False
+    return bool(re.search(r"낸드 현물가 한 주 새 20% 급락.{0,25}메모리 피크아웃 우려",title))
+
+
+def _dec13_jpm_values(body):
+    low=_clean(body).casefold()
+    # The public repost is NOT the bank's original report. Require the
+    # actual old-to-new directions, all three newly published annual ASP
+    # values, and the ASIC/HBM scope. Reject an updated number or direction.
+    return bool("jp모건" in low and "46쪽" in low
+        and re.search(r"2027년.{0,45}38\s*%,\s*96\s*%,\s*24\s*%",low)
+        and re.search(r"2028년 전망은 각각\s*10\s*%\s*하락,\s*15\s*%\s*상승,\s*23\s*%\s*하락",low)
+        and re.search(r"2028년 (?:일반|범용)\s*dram 전망은\s*7\s*%\s*상승에서\s*10\s*%\s*하락",low)
+        and re.search(r"nand 전망은\s*4\s*%\s*하락에서\s*23\s*%\s*하락",low)
+        and re.search(r"asic 고객.{0,100}칩당 hbm 용량.{0,100}2028년.{0,60}hbm 비트 수요.{0,30}거의 절반",low))
+
+
+def _dec13_ddr4_values(body):
+    low=_clean(body).casefold()
+    return bool("ddr4 1gx8 3200" in low and "spot price" in low
+        and re.search(r"1\.85\s*%\s*from us\$\s*41\.57 last week \(dec\.\s*2\) to us\$\s*40\.80 this week \(dec\.\s*8\)",low))
+
+
+def _dec13_mlc_elec(body):
+    low=_clean(body).casefold()
+    return bool("128" in low and "mlc" in low and ("contract" in low or "average price" in low)) and bool(
+        "28.17" in low and "30.61" in low and "7.97%" in low
+        and "november" in low and "october" in low and "23 months" in low
+        and "slc" in low and "tlc" in low)
+
+
+def _dec13_mlc_relay(body):
+    low=_clean(body).casefold()
+    return bool("128gb" in low and "mlc" in low and "28.17" in low and "7.97%" in low
+        and ("11월" in low or "november" in low)
+        and ("2024년 12월" in low or "december 2024" in low)
+        and ("고정거래" in low or "fixed transaction" in low or "contract price" in low)
+        and "slc" in low and "tlc" in low)
+
+
+def _dec13_mlc_primary(body):
+    low=_clean(body).casefold()
+    return bool("mlc" in low and "slc" in low and "tlc" in low and "pslc" in low
+        and re.search(r"customers are switching to slc and tlc|losing customers to slc, tlc",low)
+        and re.search(r"contract prices.{0,80}falling",low))
+
+
+def _dec13_order_values(body):
+    low=_clean(body).casefold().replace("’","'")
+    # Match both scopes in the SAME dated official report. The source has
+    # no volume ratios: categorical absorption only.
+    return bool("2027" in low and "server dram bit demand outside long-term agreements" in low
+        and re.search(r"north american csps quickly absorbed the resulting supply availability",low)
+        and re.search(r"chinese csps began scaling back their enterprise ssd procurement plans for 2027",low)
+        and re.search(r"reductions have exceeded the additional orders placed by north american csps",low))
+
+
+def _dec13_bernstein_values(body):
+    low=_clean(body).casefold()
+    return bool("bernstein" in low and "nand" in low and "dram" in low
+        and re.search(r"nand.{0,90}within (?:the next )?(?:six|6) months",low)
+        and re.search(r"dram.{0,90}within (?:the next )?(?:12|twelve) months",low)
+        and "440,000" in low and "230,000" in low
+        and "2.7 million" in low and "1.6 million" in low
+        and "$1,300" in low and "$760" in low
+        and "outperform" in low and "market perform" in low
+        and "2028" in low)
+
+
+def _dec13_bernstein_relay(body):
+    low=_clean(body).casefold()
+    ko=all(x in low for x in ("번스타인","6개월","12개월","44만원","23만원","270만원","160만원","760달러","시장수익률"))
+    return bool((ko and re.search(r"1천300달러|1,300달러",low)) or _dec13_bernstein_values(low))
+
+
+def _dec13_samsung_relay(body):
+    low=_clean(body).casefold()
+    return bool("삼성증권" in low and "지난 9일" in low
+        and re.search(r"내년 d램 가격이 안정적인 흐름",low)
+        and re.search(r"낸드는 내년 2분기부터.{0,45}(?:asp|평균판매가격).{0,20}하락",low)
+        and "가격 저항" in low and "우선순위" in low)
+
+
+def _stage_dec13_details(source_errors,now=None,read=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,13):return False
+    previous=load_state()
+    old=dict(previous.get(DEC13_DETAIL_KEY) or {})
+    rec=dict(old)
+    read=read or _kb_dec1_read
+    sections=[];headlines=[];links=[];notes=[];cache={}
+    def checked(url,check):
+        try:
+            if url not in cache:
+                try:cache[url]=(read(url),None)
+                except Exception as exc:cache[url]=("",exc)
+            body,exc=cache[url]
+            if exc:raise exc
+            if not check(body):raise ValueError("body_or_scope_unverified")
+            return True
+        except Exception as exc:
+            notes.append((url,type(exc).__name__))
+            return False
+    def relay(check):
+        for u in DEC13_INFOMAX:
+            if checked(u,check):return u
+        return ""
+    parent=previous.get(JPM_DEC12_KEY) or {}
+    if not old.get("jpm_revision_id") and parent.get("event_id")==JPM_DEC12_EVENT and parent.get("asp")=={"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}:
+        if checked(DEC13_JPM_DETAIL,_dec13_jpm_values):
+            rec.update(jpm_revision_id="jpm-20261212-asp-old-vs-new-repost-v1",
+                       jpm_revision={"DRAM":[7,-10],"NAND":[-4,-23]},
+                       jpm_asic_2028="nearly_half_hbm_bit_demand",
+                       jpm_source=DEC13_JPM_DETAIL,jpm_grade="public_repost_matches_confirmed_new_values_old_values_not_independently_verified")
+            headlines.append("2028 DRAM -17%p·NAND -19%p")
+            sections += ["<b>① JP모건 기존 전망 대비 하향 — 재전달 자료</b>",
+                         "• 2028년 범용 DRAM 수정: +7% → -10% (-17%p).",
+                         "• 2028년 NAND 수정: -4% → -23% (-19%p).",
+                         "• 2028년 ASIC 고객 비중: HBM 비트 수요의 거의 절반 전망. 정확한 비율 미공개; 50% 확정치로 표시 금지.",
+                         "• 2028년까지 HBM 공급 부족·고부가 제품 확대·칩당 용량 증가 전망. HBM 2028년 ASP +15%는 12/12 기발송 수치.",
+                         "• 확인 수준: 12/12 리포트의 기발송 신규 ASP와 일치하는 공개 재전달 본문; 기존 전망 수치·ASIC 비중은 은행 원문 독립확인 전. 12/13 신규 리포트가 아님."]
+            links.extend([DEC13_JPM_DETAIL,parent.get("verified_source") or JPM_DEC12_URL])
+    if not old.get("ddr4_id") and checked(NAND_DEC12_SPOT_URLS[1],_dec13_ddr4_values):
+        rec.update(ddr4_id="tf-ddr4-8gb-3200-week-20261208-v1",
+                   ddr4={"dates":["2026-12-02","2026-12-08"],"usd":[41.57,40.80],"reported_pct":-1.85,"grade":"publisher_body"},
+                   ddr4_source=NAND_DEC12_SPOT_URLS[1])
+        headlines.append("DDR4 현물 -1.85%")
+        sections += ["<b>② DDR4 8Gb 현물 호가 — 공식 관측</b>",
+                     "• DDR4 현물 호가 12/02: 41.57달러",
+                     "• DDR4 현물 호가 12/08: 40.80달러",
+                     "• DDR4 주간 변동률: -1.85%. 12/9 TrendForce 주간 발표; DDR4 1Gx8 3200MT/s 동일 품목. 최신 일중 가격이 아닌 해당 주간 관측값.",
+                     "• 소비 수요 부진과 연말 재고 점검으로 DDR4·재생칩·RDIMM도 가격 약세. 현물 호가를 제조사의 장기계약가로 혼동하지 않음."]
+        links.append(NAND_DEC12_SPOT_URLS[1])
+    if not old.get("mlc_id") and checked(DEC13_MLC_ELEC,_dec13_mlc_elec):
+        u=relay(_dec13_mlc_relay)
+        if u:
+            primary=checked(DEC13_TF_MLC,_dec13_mlc_primary)
+            rec.update(mlc_id="dramexchange-128gb-mlc-202611-v1",
+                       mlc={"months":["2026-10","2026-11"],"usd":[30.61,28.17],"reported_pct":-7.97,
+                            "grade":"two_news_sources_attributing_dramexchange_not_paid_table"},
+                       mlc_sources=[DEC13_MLC_ELEC,u],mlc_primary_mechanism_verified=primary)
+            headlines.append("MLC 계약가 -7.97%")
+            sections += ["<b>③ 128Gb MLC 고정거래가격 — 월간 비교</b>",
+                         "• MLC 계약가격 10월: 30.61달러",
+                         "• MLC 계약가격 11월: 28.17달러",
+                         "• MLC 월간 변동률: -7.97%. 메모리카드·USB용 128Gb MLC, 2024년 12월 이후 첫 하락(23개월 만). D램익스체인지 인용 독립 취재매체 2곳, 유료 원표 미열람.",
+                         "• 고가 MLC 수요가 SLC(1비트/셀)·TLC(3비트/셀)로 전환. 산업용 신뢰성 재검증·대체 저장장치 비용은 별개; 전체 기업용 SSD 계약가 하락으로 확대 해석 금지."]
+            links.extend([DEC13_MLC_ELEC,u])
+            if primary:
+                sections.append("• TrendForce 11/30 공개 요약에서 MLC→SLC·TLC 및 pSLC 전환, MLC 계약가 하락 방향 확인.")
+                links.append(DEC13_TF_MLC)
+            else:sections.append("• TrendForce 공식 공개 요약의 이번 운영 재조회 보류; MLC 가격 수치의 직접 원표 검증과 구분.")
+    if not old.get("order_id") and checked(DEC13_TF_ORDER,_dec13_order_values):
+        rec.update(order_id="tf-20261125-dram-vs-essd-regional-absorption-v1",
+                   order_report_date="2026-11-25",order_demand_year=2027,
+                   server_dram_non_lta_absorbed=True,essd_us_increment_below_china_cut=True,
+                   confirmed_cancelled_signed_contracts=None,order_volumes=None,order_source=DEC13_TF_ORDER)
+        headlines.append("서버 DRAM 흡수·eSSD 미달")
+        sections += ["<b>④ 지역별 주문 흡수 차이 — 11/25 공식 조사</b>",
+                     "• 서버 DRAM: 중국 일부 CSP의 2027년 비장기계약 비트 수요 축소 → 북미 CSP가 잔여 공급 흡수.",
+                     "• 기업용 SSD: 중국 CSP의 2027년 주문 감소 → 북미 CSP 추가 주문이 감소분에 미달.",
+                     "• 기존 11/19 NAND 경보와 연결된 11/25 조사 내용 보강. 12/13 신규 주문 취소·계약 변경 아님. 실제 감축/추가 물량·비율·고객 실명·서명 계약 취소 건수 미공개.",
+                     "• 서버 DRAM은 북미 AI 수요 및 HBM 우선 생산으로 상대적 방어; 기업용 SSD는 전체 비트 수급·가격 교섭력이 약해질 위험. 중국 GPU 확보·재고와 북미 신규 주문을 분리 추적."]
+        links.append(DEC13_TF_ORDER)
+    if not old.get("bernstein_id") and checked(DEC13_BERNSTEIN,_dec13_bernstein_values):
+        u=relay(_dec13_bernstein_relay)
+        if u:
+            rec.update(bernstein_id="bernstein-20261207-target-cut-detail-v1",bernstein_report_date="2026-12-07",
+                       bernstein_peak_months={"NAND":6,"DRAM":12},bernstein_target_krw={"Samsung":[440000,230000],"SK_hynix":[2700000,1600000]},
+                       bernstein_micron_target_usd=[1300,760],bernstein_micron_rating=["outperform","market_perform"],
+                       bernstein_sources=[DEC13_BERNSTEIN,u],bernstein_grade="two_news_sources_not_broker_original")
+            headlines.append("번스타인 목표주가 하향 세부")
+            sections += ["<b>⑤ 번스타인 12/7 전망·목표주가 보강</b>",
+                         "• NAND 정점: 보고서 발표 후 6개월 이내 / DRAM 정점: 12개월 이내; 2028년 완만한 정상화 전망. 12/9 기존 일반 기사 발송의 세부 수치 보강.",
+                         "• 삼성전자 목표주가: 440,000원 → 230,000원 (-47.7%). 시장수익률 상회 유지.",
+                         "• SK하이닉스 목표주가: 2,700,000원 → 1,600,000원 (-40.7%). 시장수익률 상회 유지.",
+                         "• 마이크론 목표주가 기존: 1,300달러",
+                         "• 마이크론 목표주가 수정: 760달러",
+                         "• 마이크론 목표주가 하향률: -41.5%. 시장수익률 상회 → 시장수익률 수준.",
+                         "• 증권사 목표·의견이며 실제 주가·확정 이익 아님. 독립 보도 대조, 원 리서치 미열람."]
+            links.extend([DEC13_BERNSTEIN,u])
+    if not old.get("samsung_context_id"):
+        u=relay(_dec13_samsung_relay)
+        if u:
+            rec.update(samsung_context_id="samsung-research-20261209-essd-price-resistance-press-v1",
+                       samsung_report_date="2026-12-09",samsung_nand_asp_decline_from="2027Q2",samsung_source=u)
+            headlines.append("삼성증권 eSSD 가격 저항")
+            sections += ["<b>⑥ 삼성증권 12/9 전망 — 연합인포맥스 인용</b>",
+                         "• 2027년 DRAM 가격 안정적 흐름 vs NAND는 2분기부터 ASP 하락 전망. eSSD는 AI 성능 직접 기여도가 상대적으로 낮아 예산 우선순위·가격 저항에 노출.",
+                         "• 12/1 KB증권 공급충족률 DRAM 50~60%, NAND 60~70% 및 재고 10일 미만은 기존 전망(신규 발표 아님). 기관·시점·품목 기준 차이; 현재 공급충족률 실측으로 재사용 금지."]
+            links.append(u)
+    if notes:
+        print("dec13_detail_source_held="+repr(list(dict.fromkeys(notes))))
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:
+                f.write("- 12/13 메모리 보강 원천 일부 검증 보류(미발표 아님): "+repr(list(dict.fromkeys(notes)))+"\n")
+    if not sections:return False
+    lines=[DEC13_DETAIL_HEADER,"기준일: 2026-12-13 재보도·보강 · 실제 관측/발표일 별도",
+           "한눈에: <b>"+" · ".join(headlines)+"</b>",
+           "• 기존 #719 JP모건 전망, #720 NAND 512Gb TLC 현물 -20.46%, #721 연합인포맥스 기사 제목은 발송 이력 확인; 동일 수치·기존 기사를 새 사건으로 반복 발송하지 않음."]
+    lines+=sections
+    lines += ["<b>⑦ 실적 영향 및 다음 확인</b>",
+              "• 공급 증가·기기당 탑재량 축소와 고가 계약 재협상은 범용 메모리 가격·마진에 역풍. HBM 고부가 제품 비중·비트 출하·LTA 이행이 이익 방어 조건. 고객 측 원가 개선 가능성과 공급사 이익 위험은 별개.",
+              "• 다음 확인: 제품별 현물·계약가, 중국 감축량/북미 추가 물량, 실제 재고·비트 출하·설비 가동, 계약 재협상·선수금·위약금. 출하·수율·제품 구성 없는 단가만으로 매출·이익 확정 금지."]
+    for url in dict.fromkeys(links):
+        lines.append(f'• <a href="{html.escape(url,quote=True)}">검증한 출처</a>')
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[DEC13_DETAIL_KEY]=rec
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified Dec13 detail only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(["\n".join(lines)]+([prior] if prior else []))+"\n",encoding="utf-8")
+    print("dec13_detail_pending=true")
+    return True
+
+
 def main() -> int:
     items, errors = collect()
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
     nand_review_seen=any(_nand_dec12_review_family(v) for v in (load_state().get('seen') or {}).values())
+    dec13_reprint_seen=any(_dec13_reprint_family(v) for v in (load_state().get('seen') or {}).values())
     generic_items = [item for item in items
                      if not _is_dram_nov27_story(item) and not _is_jpm_nov27_story(item)
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not (nand_review_seen and _nand_dec12_review_family(item))]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -9042,6 +9283,11 @@ def main() -> int:
                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup
                         or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12)
                         else _stage_nand_dec12_evidence(errors))
+    dec13_details=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27
+                        or cycle_followups or bofa_followup or nomura_followup or export_pv_followup
+                        or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup
+                        or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12)
+                        else _stage_dec13_details(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -9121,6 +9367,8 @@ def main() -> int:
             required.append(JPM_DEC12_HEADER)
         if load_state().get(NAND_DEC12_KEY) != staged_doc.get(NAND_DEC12_KEY):
             required.append(NAND_DEC12_HEADER)
+        if load_state().get(DEC13_DETAIL_KEY) != staged_doc.get(DEC13_DETAIL_KEY):
+            required.append(DEC13_DETAIL_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -9128,6 +9376,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if dec13_details:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"dec13_detail_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if nand_dec12:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"nand_dec12_only_alert=true incomplete_rss_sources={len(errors)}")

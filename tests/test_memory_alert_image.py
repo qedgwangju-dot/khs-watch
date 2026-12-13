@@ -318,5 +318,48 @@ class DashboardChartTests(unittest.TestCase):
                 with Image.open(p["path"]) as im:
                     self.assertEqual(im.format,"PNG");self.assertLessEqual(im.height,m.MAX_HEIGHT);im.verify()
 
+
+    def test_dec13_revision_price_flow_strict(self):
+        source=("<b>[메모리 전망 하향·가격·지역별 주문 — 12/13 보강]</b>\n"
+                "<b>① JP모건 기존 전망 대비 하향 — 재전달 자료</b>\n"
+                "• 2028년 범용 DRAM 수정: +7% → -10% (-17%p).\n"
+                "• 2028년 NAND 수정: -4% → -23% (-19%p).\n"
+                "<b>② DDR4 8Gb 현물 호가 — 공식 관측</b>\n"
+                "• DDR4 현물 호가 12/02: 41.57달러(약 55,000원)\n"
+                "• DDR4 현물 호가 12/08: 40.80달러(약 54,000원)\n"
+                "• DDR4 주간 변동률: -1.85%. 12/9 발표.\n"
+                "<b>③ 128Gb MLC 고정거래가격 — 월간 비교</b>\n"
+                "• MLC 계약가격 10월: 30.61달러(약 40,000원)\n"
+                "• MLC 계약가격 11월: 28.17달러(약 37,000원)\n"
+                "• MLC 월간 변동률: -7.97%.\n"
+                "<b>④ 지역별 주문 흡수 차이 — 11/25 공식 조사</b>\n"
+                "• 서버 DRAM: 중국 일부 CSP의 2027년 비장기계약 비트 수요 축소 → 북미 CSP가 잔여 공급 흡수.\n"
+                "• 기업용 SSD: 중국 CSP의 2027년 주문 감소 → 북미 CSP 추가 주문이 감소분에 미달.\n"
+                "<b>⑤ 번스타인 12/7 전망·목표주가 보강</b>\n"
+                "• 삼성전자 목표주가: 440,000원 → 230,000원 (-47.7%). 시장수익률 상회 유지.\n"
+                "• SK하이닉스 목표주가: 2,700,000원 → 1,600,000원 (-40.7%). 시장수익률 상회 유지.\n"
+                "• 마이크론 목표주가 기존: 1,300달러(약 170만원)\n"
+                "• 마이크론 목표주가 수정: 760달러(약 100만원)\n"
+                "• 마이크론 목표주가 하향률: -41.5%.")
+        charts=m.dec13_detail_charts(source)
+        self.assertEqual(len(charts),6)
+        self.assertEqual(charts[0]["rows"],[("2028년 범용 DRAM",7,-10),("2028년 NAND",-4,-23)])
+        self.assertEqual(charts[1]["rows"],[("DDR4 8Gb 3200",41.57,40.80)])
+        self.assertEqual(charts[2]["rows"],[("메모리카드·USB용",30.61,28.17)])
+        self.assertEqual(charts[3]["kind"],"order_split")
+        self.assertEqual(charts[5]["rows"],[("마이크론",1300,760)])
+        for bad in (source.replace("-17%p","-10%p"),source.replace("40.80달러","40.08달러"),
+                    source.replace("<b>② DDR4 8Gb 현물 호가 — 공식 관측</b>\n",""),
+                    source.replace("북미 CSP 추가 주문이 감소분에 미달","북미 CSP 전량 흡수")):
+            with self.assertRaises(ValueError):m.dec13_detail_charts(bad)
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(source,pathlib.Path(td))
+            self.assertTrue(pages)
+            for p in pages:
+                with Image.open(p["path"]) as img:
+                    self.assertEqual(img.format,"PNG");self.assertLessEqual(img.height,m.MAX_HEIGHT);img.verify()
+
 if __name__=="__main__":
     unittest.main()
