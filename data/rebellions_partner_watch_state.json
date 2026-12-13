@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-13T16:10:07+09:00",
+  "last_checked_kst": "2026-12-13T16:24:32+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -120,9 +120,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-13T16:10:07+09:00",
-  "last_complete_check_kst": "2026-12-13T16:10:07+09:00",
-  "last_scan_transaction": "c8f674bcda959c7aff7120d503e6219d9e8d7aa8a0df85343d60740609600f33",
+  "last_google_complete_kst": "2026-12-13T16:24:32+09:00",
+  "last_complete_check_kst": "2026-12-13T16:24:32+09:00",
+  "last_scan_transaction": "623cc7db0bae5d01aa585df501bff93cee23358e23a51b87d52621f309a7bdd6",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4924,6 +4924,51 @@
           "https://en.sedaily.com/business/2026/12/13/samsung-bets-on-npus-invests-200-million-in-rebellions"
         ]
       }
+    },
+    "97cab8daa60a8c1405884602": {
+      "title": "삼성전자, 토종 AI칩 팹리스 리벨리온에 3000억원 지분투자 추진 - 이데일리",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQMVYyYjJXXzl3U1Rmczh5T2YzOENkd2Z0UVAweDdNSjRNWjhoT29rSENVeWRTUkpzSDBKRzlteEpUR0lmYjU4SUVHTE00UnZKV1g1WXFXbUNHQXNHOVlLQlRVOUJ0a2syZW53M3BxMjJ3ZTlqdmMyQXl6R2dFTUxaSQ?oc=5",
+      "summary": "삼성전자, 토종 AI칩 팹리스 리벨리온에 3000억원 지분투자 추진 이데일리",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T16:24:32+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "d3fd02a083f58df6c62463f4": {
+      "title": "삼성전자, AI 반도체 설계기업 리벨리온에 지분 투자 검토 - 전자신문",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5PTGxLc3NXaGdqY0ViQVR2QzNUbnZ2eTFZNVk1QnRFZV9aX0RGUmFvTjZTOGdCTzhWbUxkb2ZiVmxYcEdwLU5LVU41THNCUQ?oc=5",
+      "summary": "삼성전자, AI 반도체 설계기업 리벨리온에 지분 투자 검토 전자신문",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T16:24:32+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "4b9a689bd3725d221fca9aee": {
+      "title": "삼성전자, 국내 AI반도체 설계기업 리벨리온에 지분 투자 검토 - 매일경제 마켓",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBTaGtqWWFCaWtzVzN4bmFTMU9lRHg1WDJaTkNTR0RMcGgwVlIxS0tqOWVPQzNyZEt2ZEJfS3M4NHpVV1VXM1I4YjF5TXBWQzNmOWc?oc=5",
+      "summary": "삼성전자, 국내 AI반도체 설계기업 리벨리온에 지분 투자 검토 매일경제 마켓",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T16:24:32+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "a2de33249b5778e4f9e9c01a": {
+      "title": "삼성전자, 리벨리온에 3000억원 규모 지분 투자 검토 - Chosunbiz",
+      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQbi1uZWtQWF95OU4yQ0VmUnRDeXZXekpWaVl6MjFJUmVhaHRxT1VEd2pxNGlMUHZXRXBMOWJlakdhVGxmWHk1QlJlcDRoRFJwMjhhOGxlVW5MWkg0MmdEWDlVM0wwMWk3X2h3MG9IbGdNTVN0TGVibHJEREpleHVaMFpR0gGWAUFVX3lxTFB2bTN3VFdycVMzYmJ4R3NNRFN4el9JY21memRVblNrVXFPdFdDQVlqMkYzazd4WDNoTDQtVzV3NlE4MjMzX0pVcE03Q1NNelNZMlRTTnV2dlJ0eU9IVUZlSko1MXFFM3VkdGI4S2FhX0dlclVuNDNoY2owWEFHRlU5TzBkRThOT2JlYncxQmFueDYtY1dFZw?oc=5",
+      "summary": "삼성전자, 리벨리온에 3000억원 규모 지분 투자 검토 Chosunbiz",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T16:24:32+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "2fe0ca6509d038339fab42ab": {
+      "title": "삼성전자, 토종 AI 반도체 리벨리온에 3000억 투자 추진 - 뉴스1",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE95SGROekRBZzZCeU9GSnNESUx2STJMaE9ldmdmeHpPQXAyeFQ2emctTlhUTENWNnFxV0dFWGhoWGFJRk50cGFUQzJjVUJERU43empXbTVVRHpILWczcFVhWFBwRzI?oc=5",
+      "summary": "삼성전자, 토종 AI 반도체 리벨리온에 3000억 투자 추진 뉴스1",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T16:24:32+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
     }
   }
 }
