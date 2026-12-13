@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-13T16:58:32+09:00",
+  "last_checked_kst": "2026-12-13T17:44:11+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -120,9 +120,10 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-13T16:58:32+09:00",
-  "last_complete_check_kst": "2026-12-13T16:58:32+09:00",
-  "last_scan_transaction": "a43467c6afd6c4bb8185c2995dafc087b3e4557eca2035c70f33e3026019b1e0",
+  "last_google_complete_kst": "2026-12-13T17:44:11+09:00",
+  "last_complete_check_kst": "2026-12-13T17:44:11+09:00",
+  "last_scan_transaction": "8918f3f69c5405d3dc538fc8923c87f6402c1706357777a77542f49e0672e3ed",
+  "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4969,7 +4970,24 @@
       "material_stage": 2,
       "first_seen_kst": "2026-12-13T16:24:32+09:00",
       "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "b1fcd13144e8d3b520df8eaa": {
+      "title": "삼성전자, '국내 AI 팹리스' 리벨리온에 3000억 규모 지분 투자 검토 - 뉴시스",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9sYlBwS1JCR1lQOUxrSzR6TkpHTHMxWHFHbTNqLTJyY0NoczhIUzB1Nk12ak1xbXo1Mi1udU84VTJoY2dVeTE4UXVPSjdqQnRqdUllSVNybEFuM3FUZ0JON9IBeEFVX3lxTE1GajlHaE00U1EtWW9jbkJGel9ocktSczI5U1ZDRk96YUFwUGdPY1VwWmhkeHItemhmYlJOd0IwUEJ3YWpDMTU3Q3hmZ3N3cWVVc3Yxb2RNeS1IcHpEaE5oOVhKZ3FKX1o3SG81TjUtQXhjR1puQnY1cw?oc=5",
+      "summary": "삼성전자, '국내 AI 팹리스' 리벨리온에 3000억 규모 지분 투자 검토 뉴시스",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T17:44:11+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "2e7157702f48f79471ad2687": {
+      "title": "삼성전자, 국내 AI 팹리스 리벨리온에 3000억 투자 검토 - 머니투데이",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5sT3h4ZlVuSWNnUHBsR2Y5cF9hS2l5dmR1QUYwRHFscG01QnNQVnV2cmYtMVZjaFR1ZjFudU4zNmtPRTVpZWZGTW9GVV9XVExzb3FDekhUc2l1aFhPaXM3SE1DMDZwRW0wNmc5dNIBckFVX3lxTE9mVnVZRnpXX0RaWEdJQ1RqZUowaGduVTJaZTdaTWxEelU0ZE5FbTZnMlZMRGZObFk4a0hzMktaVFZaRWI0MEtiXy1WOFkyb3UwQXdHTTdjTXFMTnI3aVd0aXFkT214ejBYZnhGSnJPLXA5dw?oc=5",
+      "summary": "삼성전자, 국내 AI 팹리스 리벨리온에 3000억 투자 검토 머니투데이",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-13T17:44:11+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
     }
-  },
-  "fx_deferred_count": 0
+  }
 }
