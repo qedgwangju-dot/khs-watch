@@ -16,7 +16,7 @@ from treasury_trend_plot import (
 
 PNG_NAME = "treasury_credit_flow_chart.png"
 DATA_NAME = "treasury_credit_flow_chart_data.json"
-VERSION = "treasury-credit-trends-v1"
+VERSION = "treasury-credit-trends-v2"
 FUND_LABELS = {
     "SHY": "단기 국채", "IEF": "중기 국채", "TLT": "장기 국채",
     "LQD": "투자등급 회사채", "HYG": "고수익 회사채",
@@ -144,7 +144,16 @@ def _etf_section(page, data, rate):
     unit = "조원" if rate else "조달러 · 원화 환산 확인 불가"
     page.para(f"최근 5거래일 이동 합계 ({unit}) · 이력 공백은 빈칸 · 세로축은 ETF별",
               size=24, color=MUTED, gap=4)
+    page.para("주식시장 해석은 참고이며, ETF 설정·환매 추정액은 주식 순매매가 아닙니다.",
+              size=22, color=MUTED, gap=3)
     scale = float(rate or 1) / 1e12
+    stock_notes = {
+        "SHY": "(설정 추정액이 늘면: 단기 국채 선호·방어 수요가 커졌을 수 있어 주식엔 중립 또는 부담; 환매 추정액이 늘면: 반대일 수 있으나 위험선호 확정은 아님)",
+        "IEF": "(설정 추정액이 늘면: 중기 국채 선호가 커졌을 수 있음; 주식 영향은 금리·경기 전망에 따라 달라짐. 환매 추정액이 늘면: 반대 가능)",
+        "TLT": "(설정 추정액이 늘면: 장기채 수요 강화 가능; 금리 하락도 동반되면 성장주 할인율 부담 완화에 도움. 환매 추정액이 늘면: 반대 가능)",
+        "LQD": "(설정 추정액이 늘면: 우량 회사채 수요 강화 가능; 신용스프레드 축소도 동반되면 주식에 우호적일 수 있음. 환매 추정액·스프레드 확대는 부담 가능)",
+        "HYG": "(설정 추정액이 늘면: 고수익채 수요·위험선호 강화 가능, 주식에 우호적일 수 있음. 환매 추정액·스프레드 확대는 신용 우려와 주식 부담 가능)",
+    }
     for index, (ticker, label) in enumerate(FUND_LABELS.items()):
         points = data["etf"][ticker]
         latest = points[-1] if points and points[-1]["date"] == date else {}
@@ -163,6 +172,7 @@ def _etf_section(page, data, rate):
         page.text(MARGIN + 20, y + 86, f"5일 {five_word}  {_amount(five, rate)}", 24, five_color, True)
         trend_plot(page, (664, y + 8, WIDTH - MARGIN - 10, y + height - 8), plot_series, zero=True)
         page.y += height + 8
+        page.para(f"{ticker} 주식 영향 {stock_notes[ticker]}", size=21, color=MUTED, indent=8, gap=1)
     page.para("iShares 발행좌수 증감 × 해당일 기준가(NAV) · 추정치 · 거래일 양쪽 원자료가 맞을 때 계산",
               size=23, color=MUTED, gap=3)
 
@@ -186,6 +196,10 @@ def _credit_section(page, data):
         page.text(left + 9, y, f"{ticker} {desc}", 27, color, True)
         trend_plot(page, (left, y + 35, left + width, y + 233), [(color, points)], precision=0)
     page.y += 250
+    page.para("LQD OAS (상승·확대: 우량 회사채의 추가 위험 보상이 커져 조달 여건과 주식에 부담일 수 있음; 하락·축소: 부담 완화 가능)",
+              size=22, color=MUTED, gap=2)
+    page.para("HYG OAS (상승·확대: 고수익 기업의 신용 우려가 커져 주식에 부담일 수 있음; 하락·축소: 위험 우려 완화 가능)",
+              size=22, color=MUTED, gap=5)
 
 
 def _funding_and_real(page, data):
@@ -210,6 +224,14 @@ def _funding_and_real(page, data):
     page.y += 293
     page.para("BEI = 10년 명목금리에서 실질금리를 뺀 값 · 조달금리 원천 OFR/NY Fed",
               size=23, color=MUTED, gap=5)
+    page.para("실질금리 (상승: 미래 이익의 현재가치를 낮추는 할인율 부담이 커져 성장주에 불리할 수 있음; 하락: 부담 완화 가능)",
+              size=22, color=MUTED, gap=2)
+    page.para("BEI (상승: 시장의 물가 보상률 상승으로 금리 부담이 커질 수 있음; 하락: 물가 부담 완화 가능. 경기 우려도 반영될 수 있어 방향 단정은 금물)",
+              size=22, color=MUTED, gap=2)
+    page.para("SOFR (상승: 담보부 단기 조달비용 상승으로 레버리지·주식에 부담일 수 있음; 하락: 조달 부담 완화 가능)",
+              size=22, color=MUTED, gap=2)
+    page.para("TGCR (상승: 국채 담보 초단기 조달금리 상승으로 자금 부담 가능; 하락: 완화 가능. 정책·담보 공급 영향도 받음)",
+              size=22, color=MUTED, gap=5)
 
 
 def render_image(data, path):
