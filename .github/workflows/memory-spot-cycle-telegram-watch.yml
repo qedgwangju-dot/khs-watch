@@ -2,6 +2,7 @@ name: Memory Spot Contract HBM Telegram Watch
 
 on:
   push:
+    branches: [main]
     paths:
       - ".github/workflows/memory-spot-cycle-telegram-watch.yml"
       - "scripts/memory_spot_cycle_watch.py"
@@ -12,14 +13,24 @@ on:
       - "scripts/currency_krw_guard.py"
       - "scripts/fx_api.py"
       - "tests/test_memory_spot_cycle_watch.py"
+      - "scripts/memory_watch_reliability.py"
+      - "tests/test_memory_watch_reliability.py"
       - "scripts/memory_alert_image.py"
       - "tests/test_memory_alert_image.py"
       - "tests/test_hbm_currency_krw_guard.py"
       - "tests/test_smartphone_memory_price_pass_through_watch.py"
       - "tests/test_samsung_mx_production_watch.py"
       - "tests/test_samsung_buds_on_rollout_watch.py"
+  pull_request:
+    paths:
+      - ".github/workflows/memory-spot-cycle-telegram-watch.yml"
+      - "scripts/memory_spot_cycle_watch.py"
+      - "scripts/memory_alert_image.py"
+      - "scripts/memory_watch_reliability.py"
+      - "tests/test_memory*.py"
   schedule:
     - cron: "17,47 * * * *"
+    - cron: "27,57 * * * *"
   workflow_dispatch:
     inputs:
       force_notify:
@@ -32,13 +43,93 @@ permissions:
   contents: write
 
 concurrency:
-  group: memory-spot-cycle-telegram-watch
+  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('memory-spot-cycle-validation-{0}', github.run_id) || 'memory-spot-cycle-telegram-watch' }}
   # Never cancel a run after Telegram may have accepted a message but before
   # the confirmed state is checkpointed.
   cancel-in-progress: false
 
 jobs:
+  validate-only:
+    # Code changes and pull requests must never send to Telegram.
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install googlenewsdecoder==0.1.7 Pillow==12.2.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: Validate watcher
+        run: |
+          python -m py_compile scripts/memory_spot_cycle_watch.py scripts/memory_watch_reliability.py
+          python -m unittest discover -s tests -p 'test_memory_watch_reliability.py' -v
+          python -m py_compile scripts/apple_memory_procurement_watch.py
+          python -m py_compile scripts/smartphone_memory_price_pass_through_watch.py
+          python -m py_compile scripts/samsung_mx_production_watch.py
+          python -m py_compile scripts/samsung_buds_on_rollout_watch.py
+          python -m py_compile scripts/currency_krw_guard.py scripts/fx_api.py
+          python -m unittest discover -s tests -p 'test_memory_spot_cycle_watch.py' -v
+          python -m py_compile scripts/memory_alert_image.py
+          python -m unittest discover -s tests -p 'test_memory_alert_image.py' -v
+          python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py' -v
+          python -m unittest discover -s tests -p 'test_smartphone_memory_price_pass_through_watch.py' -v
+          python -m unittest discover -s tests -p 'test_samsung_mx_production_watch.py' -v
+          python -m unittest discover -s tests -p 'test_samsung_buds_on_rollout_watch.py' -v
+
+      - name: Probe real public repost routes without Telegram (informational)
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          import memory_spot_cycle_watch as w
+          for url in w.DEC13_JPM_DETAIL_SOURCES:
+              try:
+                  ok=w._dec13_jpm_values(w._kb_dec1_read(url))
+                  print(f"memory_repost_probe url={url} body_verified={ok}")
+              except Exception as exc:
+                  print(f"memory_repost_probe url={url} held={type(exc).__name__}")
+          PY
+
+  coverage-gate:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      scan: ${{ steps.coverage.outputs.scan }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check whether the primary slot was covered
+        id: coverage
+        env:
+          MEMORY_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          import json, os, pathlib
+          from scripts.memory_watch_reliability import backup_due, STATE
+          path=pathlib.Path(STATE)
+          state=json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+          backup=os.getenv("MEMORY_SCHEDULE") == "27,57 * * * *"
+          due=not backup or backup_due(state,dt.datetime.now(dt.timezone.utc))
+          print(f"memory_backup={backup} scan_required={due}")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("scan="+str(due).lower()+"\n")
+          PY
+
   monitor:
+    needs: coverage-gate
+    if: needs.coverage-gate.outputs.scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -69,7 +160,8 @@ jobs:
 
       - name: Validate watcher
         run: |
-          python -m py_compile scripts/memory_spot_cycle_watch.py
+          python -m py_compile scripts/memory_spot_cycle_watch.py scripts/memory_watch_reliability.py
+          python -m unittest discover -s tests -p 'test_memory_watch_reliability.py' -v
           python -m py_compile scripts/apple_memory_procurement_watch.py
           python -m py_compile scripts/smartphone_memory_price_pass_through_watch.py
           python -m py_compile scripts/samsung_mx_production_watch.py
@@ -145,6 +237,7 @@ jobs:
           import pathlib
           import re
           import subprocess
+          from scripts.memory_watch_reliability import RemoteJournal, pending_digests
 
           alert_path = pathlib.Path("out/memory_spot_cycle_watch_telegram.txt")
           text = alert_path.read_text(encoding="utf-8").strip()
@@ -180,6 +273,12 @@ jobs:
           receipt = remote_state.get("delivery_receipt") or {}
           previous_sig = str(receipt.get("alert_signature") or "")
           if previous_sig and previous_sig == sig:
+              journal=RemoteJournal()
+              journal.refresh()
+              from scripts.memory_watch_reliability import acked
+              active=journal.doc.get("active")
+              if active and not acked(active,journal.state):
+                  raise RuntimeError("unresolved memory delivery; no duplicate-state promotion")
               alert_path.unlink(missing_ok=True)
               pathlib.Path("out/memory_spot_cycle_watch_duplicate_suppressed.json").write_text(
                   json.dumps(
@@ -239,6 +338,7 @@ jobs:
               raise RuntimeError("Telegram alert is empty")
 
           from scripts.memory_alert_image import build_plan, make_request, validate_response, ATTEMPTS
+          from scripts.memory_watch_reliability import RemoteJournal, pending_digests, semantic_signature
 
           plan = build_plan(text)
           if not plan:
@@ -255,6 +355,17 @@ jobs:
                   raise RuntimeError("Telegram chat identity could not be verified")
               resolved_chat_id = chat["id"]
 
+          signature=semantic_signature(text)
+          journal=RemoteJournal()
+          recovered=journal.begin(signature, pending_digests(),
+                                  [len(item["pages"]) if item["kind"]=="photo" else 1 for item in plan],
+                                  os.environ["GITHUB_RUN_ID"])
+          if recovered:
+              pathlib.Path("out/memory_spot_cycle_watch_telegram_confirmed.json").write_text(
+                  json.dumps(recovered, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+              print("memory_confirmed_receipt_recovered_without_resend=true")
+              raise SystemExit(0)
+
           ids, photo_ids, delivery_modes, attempts = [], [], [], []
           def record_attempts():
               ATTEMPTS.write_text(json.dumps(attempts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -267,6 +378,7 @@ jobs:
                          "expected_count": len(item["pages"]) if kind == "photo" else 1}
               attempts.append(attempt)
               record_attempts()
+              journal.progress(attempts)
               try:
                   with urllib.request.urlopen(req, timeout=60 if kind == "photo" else 25) as response:
                       result = json.loads(response.read().decode("utf-8"))
@@ -277,6 +389,7 @@ jobs:
                   attempt["status"] = "delivery_unconfirmed"
                   attempt["error_class"] = type(exc).__name__
                   record_attempts()
+                  journal.progress(attempts)
                   raise RuntimeError("Telegram delivery unconfirmed; no in-run retry or state promotion") from None
               ids.extend(confirmed_ids)
               if kind == "photo":
@@ -285,6 +398,7 @@ jobs:
               attempt["status"] = "confirmed"
               attempt["message_ids"] = confirmed_ids
               record_attempts()
+              journal.progress(attempts)
 
           normalized = re.sub(
               r"조회\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\s+KST",
@@ -306,11 +420,20 @@ jobs:
               "photo_message_ids": photo_ids,
               "photo_count": len(photo_ids),
           }
+          journal.finish(confirmed)
           pathlib.Path("out/memory_spot_cycle_watch_telegram_confirmed.json").write_text(
               json.dumps(confirmed, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print(f"telegram_delivery_confirmed=true bot=@{username} message_ids={ids}")
+          PY
+
+      - name: Block no-alert checkpoint while delivery remains unresolved
+        if: success() && hashFiles('out/memory_spot_cycle_watch_telegram.txt') == ''
+        run: |
+          python - <<'PY'
+          from scripts.memory_watch_reliability import RemoteJournal
+          RemoteJournal().check(None,{})
           PY
 
       - name: Persist state only after confirmed Telegram delivery
@@ -370,6 +493,29 @@ jobs:
       - name: Persist Buds On no-alert state
         if: success() && hashFiles('out/memory_spot_cycle_watch_telegram.txt') == '' && hashFiles('out/samsung_buds_on_rollout_pending_state.json') != ''
         run: cp out/samsung_buds_on_rollout_pending_state.json data/samsung_buds_on_rollout_state.json
+
+      - name: Record separate scan coverage (not a delivery acknowledgement)
+        if: success()
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, os, pathlib
+          from zoneinfo import ZoneInfo
+          path=pathlib.Path("data/memory_spot_cycle_watch_state.json")
+          health_path=pathlib.Path("out/memory_scan_health.json")
+          status_path=pathlib.Path("out/memory_spot_cycle_watch_status.md")
+          if not path.exists() or not health_path.exists() or not status_path.exists():
+              raise RuntimeError("memory scan coverage evidence missing")
+          state=json.loads(path.read_text(encoding="utf-8"))
+          health=json.loads(health_path.read_text(encoding="utf-8"))
+          held=any("검증 보류" in line for line in status_path.read_text(encoding="utf-8").splitlines())
+          health.update(run_id=os.environ["GITHUB_RUN_ID"],
+                        finished_at_kst=dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
+                        complete=health.get("rss_error_count")==0 and not held,
+                        source_held=held)
+          state["last_scan_coverage"]=health
+          path.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          print("memory_scan_coverage="+json.dumps(health))
+          PY
 
       - name: Commit watcher state
         if: success()
@@ -546,5 +692,6 @@ jobs:
             out/memory_alert_image_page_*.png
             out/memory_alert_image_route.json
             out/memory_alert_image_delivery_attempts.json
+            out/memory_scan_health.json
           if-no-files-found: ignore
           retention-days: 14
