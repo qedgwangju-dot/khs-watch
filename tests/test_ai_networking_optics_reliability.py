@@ -21,6 +21,7 @@ class OpticsReliabilityTests(unittest.TestCase):
         self.assertEqual(watch.canonical_story_key("NVIDIA", old), watch.SPIL_CPO_BASELINE_KEY)
         self.assertEqual(watch.canonical_story_key("CPO Packaging & Test", other), watch.SPIL_CPO_BASELINE_KEY)
         self.assertEqual(watch.canonical_story_key("NVIDIA", nov), watch.SPIL_CPO_SHIPMENT_PLAN_KEY)
+        self.assertEqual(watch.canonical_story_key("NVIDIA", "SPIL plans CPO optical-engine capacity 15x by mid 2027 and 2x by Q4 2028"), watch.SPIL_CPO_BASELINE_KEY)
         changed = "SPIL delays CPO optical-engine 15x capacity target to late 2027"
         actual = "SPIL achieves 15x CPO optical-engine assembly capacity in mid 2027"
         mass = "SPIL begins CPO optical engine volume production in 2027"

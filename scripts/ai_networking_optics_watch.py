@@ -1872,7 +1872,7 @@ def spil_cpo_milestone(title: str):
         if re.search(r"spil and nvidia expand optical engine assembly capacity for co[- ]packaged optics", value) or baseline_media or (
             "15" in multiples and set(multiples).issubset({"15", "2"}) and "2027" in years and
             set(years).issubset({"2027", "2028"}) and
-            not any(x in timing for x in ("late", "early", "h2", "2h", "q4", "4q", "下半年", "하반기")) and
+            not re.search(r"(?:late|early|h2|2h|q4|4q|end of|年底|下半年|하반기|연말)[ -]*(?:of[ -]+)?2027|2027[ -]*(?:late|early|h2|2h|q4|4q|年底|下半年|하반기|연말)", value) and
             re.search(r"capacity|產能|생산능력", value)
         ):
             return ("SPIL CPO 광엔진 생산능력", "기존 증설 목표", SPIL_CPO_BASELINE_KEY)
@@ -4927,7 +4927,7 @@ def main() -> None:
                 continue  # Only official employer job IDs are eligible for hiring alerts.
             # Route only explicit SPIL optical-engine milestones; keep unrelated
             # packaging, equipment, and NVIDIA product stories unchanged.
-            if company in SPIL_CPO_SCOPES:
+            if SPIL_CPO_COMPANY in COMPANIES and company in SPIL_CPO_SCOPES:
                 spil_event = spil_cpo_milestone(title)
                 if spil_event:
                     if spil_event[2] not in SPIL_CPO_HISTORICAL_KEYS:
@@ -5152,9 +5152,12 @@ def main() -> None:
         errors.extend(spacex_errors)
         spacex_jobs_count = len(spacex_items)
 
-    spil_items, spil_errors, spil_health = spil_cpo_collect(spil_discovered, NOW)
-    all_relevant.extend(spil_items)
-    errors.extend(spil_errors)
+    spil_health = {"status": "not_enabled", "official_ok": 0, "official_attempted": 0,
+                   "rss_ok": 0, "rss_attempted": 0, "verified_count": 0}
+    if SPIL_CPO_COMPANY in COMPANIES:
+        spil_items, spil_errors, spil_health = spil_cpo_collect(spil_discovered, NOW)
+        all_relevant.extend(spil_items)
+        errors.extend(spil_errors)
 
     # Fail closed when the discovery layer is unhealthy. Never advance baselines
     # or silently report "no change" after a broad upstream outage.
