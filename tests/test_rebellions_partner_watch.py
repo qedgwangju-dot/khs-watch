@@ -578,7 +578,7 @@ class SamsungInvestmentPhaseReplay(unittest.TestCase):
 
     def test_existing_704_delivery_is_preserved_while_stage_corrected(self):
         receipt = {"message_id": 704, "run_id": "49076246214"}
-        seen = {"d897626a5b327c27e0af2dc8": self.item(self.titles[0], alerted=True,
+        seen = {"d897626a5b327c27e0af2dc8": self.item(self.titles[0], "https://example.test/original", alerted=True,
                 material_stage=5, delivery_status="confirmed", delivery_receipt=receipt)}
         watcher.reconcile_samsung_dec13(seen)
         record = next(iter(seen.values()))

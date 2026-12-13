@@ -618,7 +618,7 @@ def review_samsung_article(item):
             return result
         paragraphs = [norm_text(p.get_text(" ", strip=True)) for p in article.find_all("p")]
         lead = " ".join(p for p in paragraphs[:8] if len(p) >= 35)
-        if len(lead) < 80 or not re.search(r"리벨리온|\brebellions\b", lead, re.I) or not re.search(r"삼성\s*전자|삼성\s*카탈리스트\s*펀드|samsung", lead, re.I):
+        if len(lead) < 35 or not re.search(r"리벨리온|\brebellions\b", lead, re.I) or not re.search(r"삼성\s*전자|삼성\s*카탈리스트\s*펀드|samsung", lead, re.I):
             return result
         # Only use the lead to prevent a stronger stage claim when a headline
         # conflicts with the current transaction's reported terms.
