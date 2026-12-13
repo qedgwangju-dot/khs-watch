@@ -1,16 +1,5 @@
 {
-  "pending": {
-    "source|2026-12-13|빅테크·메모리·주주환원 뉴스 교차검색 원천이 2회 연속 조회 실패": {
-      "run_id": "49088187490",
-      "attempted_utc": "2026-12-13T08:43:00+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 2,
-      "png_sha256": [
-        "71f581e00f7a7dcd4e9af103bdf4bebb0c3cf0b4526050c910f219f24ef31767",
-        "c510b30222f79a007a16d9299833340753f6b07be7bab942af671247973162db"
-      ]
-    }
-  },
+  "pending": {},
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
@@ -211,6 +200,18 @@
       "png_sha256": [
         "886ca7fc7a76a09a6878cf457afe051d0182ce16b983a8518bb5cbe4213e4aea",
         "b0dbb4947ed20f9c2a08005296aa25a431ad3a04d6f04861799f7b2c4610b85c"
+      ]
+    },
+    "source|2026-12-13|빅테크·메모리·주주환원 뉴스 교차검색 원천이 2회 연속 조회 실패": {
+      "run_id": "49088187490",
+      "confirmed_utc": "2026-12-13T08:43:05+00:00",
+      "message_ids": [
+        4814,
+        4815
+      ],
+      "png_sha256": [
+        "71f581e00f7a7dcd4e9af103bdf4bebb0c3cf0b4526050c910f219f24ef31767",
+        "c510b30222f79a007a16d9299833340753f6b07be7bab942af671247973162db"
       ]
     }
   }
