@@ -3117,7 +3117,7 @@ class Dec13DetailEvidenceTests(unittest.TestCase):
         parent={"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}}
         detail={"ddr4_id":"already-sent","mlc_id":"already-sent","order_id":"already-sent",
                 "bernstein_id":"already-sent","samsung_context_id":"already-sent"}
-        old={w.JPM_DEC12_KEY:parent,w.DEC13_DETAIL_KEY:detail}
+        old={"seen":{},w.JPM_DEC12_KEY:parent,w.DEC13_DETAIL_KEY:detail}
         with tempfile.TemporaryDirectory() as tmp:
             p=pathlib.Path(tmp)
             with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
@@ -3149,7 +3149,7 @@ class Dec13DetailEvidenceTests(unittest.TestCase):
     def test_jpm_all_relays_fail_or_disagree_stays_pending(self):
         import datetime as dt,json
         now=dt.datetime(2026,12,13,tzinfo=w.KST)
-        old={w.JPM_DEC12_KEY:{"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}},
+        old={"seen":{},w.JPM_DEC12_KEY:{"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}},
              w.DEC13_DETAIL_KEY:{"ddr4_id":"sent","mlc_id":"sent","order_id":"sent","bernstein_id":"sent","samsung_context_id":"sent"}}
         with tempfile.TemporaryDirectory() as tmp:
             p=pathlib.Path(tmp)
