@@ -14,6 +14,53 @@ SPEC.loader.exec_module(watch)
 
 class OpticsReliabilityTests(unittest.TestCase):
 
+    def test_spil_cpo_known_plans_do_not_replay_and_real_changes_are_separate(self):
+        old = "Nvidia targets 15x optics capacity expansion by 2027 to meet CPO demand"
+        other = "SPIL and NVIDIA Expand Optical Engine Assembly Capacity for Co-Packaged Optics in Taiwan"
+        nov = "Nvidia, SPIL target CPO volume shipments in 2027 - digitimes"
+        self.assertEqual(watch.canonical_story_key("NVIDIA", old), watch.SPIL_CPO_BASELINE_KEY)
+        self.assertEqual(watch.canonical_story_key("CPO Packaging & Test", other), watch.SPIL_CPO_BASELINE_KEY)
+        self.assertEqual(watch.canonical_story_key("NVIDIA", nov), watch.SPIL_CPO_SHIPMENT_PLAN_KEY)
+        changed = "SPIL delays CPO optical-engine 15x capacity target to late 2027"
+        actual = "SPIL achieves 15x CPO optical-engine assembly capacity in mid 2027"
+        mass = "SPIL begins CPO optical engine volume production in 2027"
+        shipped = "SPIL ships CPO optical engines in 2027"
+        keys = [watch.spil_cpo_milestone(x)[2] for x in (changed, actual, mass, shipped)]
+        self.assertEqual(len(set(keys)), 4)
+        self.assertTrue(set(keys).isdisjoint(watch.SPIL_CPO_HISTORICAL_KEYS))
+        self.assertIsNone(watch.spil_cpo_milestone("SPIL and NVIDIA triple advanced chip packaging capacity in Taiwan"))
+        self.assertIsNone(watch.spil_cpo_milestone("NVIDIA stock price rallies on CPO and SPIL 15x capacity"))
+
+    def test_spil_cpo_independent_health_and_verified_evidence(self):
+        now = watch.dt.datetime(2026, 12, 13, 5, tzinfo=watch.dt.timezone.utc)
+        title = "SPIL delays CPO optical-engine 15x capacity target to late 2027"
+        direct_url = "https://www.spilglobal.com/NewsDetail/new"
+        raw = f"<html><p>December 12, 2026</p><p>{title}.</p></html>"
+        item = watch.spil_cpo_article_item(raw, direct_url, title, now)
+        self.assertEqual(item["spil_evidence"], "official_body")
+        self.assertEqual(len(watch.spil_cpo_pick_candidates([item], now)), 1)
+        with self.assertRaises(ValueError):
+            watch.spil_cpo_article_item(raw, "https://fake-spilglobal.com/NewsDetail/new", title, now)
+        with self.assertRaises(ValueError):
+            watch.spil_cpo_article_item(f"<p>{title}</p>", direct_url, title, now)
+        self.assertIsNone(watch.spil_cpo_article_item(raw.replace("December 12", "October 21"), direct_url, title, now))
+        row = dict(title=title, link="https://www.digitimes.com/news/a", source="DigiTimes", source_url="https://www.digitimes.com", published=now.isoformat())
+        self.assertEqual(watch.spil_cpo_pick_candidates([row], now), [])
+        same = dict(row, link="https://www.sdxcentral.com/news/b", source="SDxCentral", source_url="https://www.sdxcentral.com")
+        self.assertEqual(watch.spil_cpo_pick_candidates([row, same], now), [])
+        independent = dict(same, title="SPIL postpones CPO optical-engine capacity target of 15x to late 2027")
+        picked = watch.spil_cpo_pick_candidates([row, independent], now)
+        self.assertEqual(len(picked), 1)
+        self.assertEqual(picked[0]["spil_evidence"], "trade_crosscheck")
+        def fail(*args, **kwargs):
+            raise OSError("fixture outage")
+        items, errors, health = watch.spil_cpo_collect([], now, reader=fail, searcher=fail)
+        self.assertEqual(items, [])
+        self.assertEqual(health["status"], "unavailable")
+        self.assertEqual(len(errors), 4)
+        old_row = dict(row, title="Nvidia targets 15x optics capacity expansion by 2027 to meet CPO demand")
+        self.assertEqual(watch.spil_cpo_pick_candidates([old_row], now), [])
+
     def test_spacex_official_role_ids_distinguish_satellite_and_datacenter(self):
         today = watch.dt.datetime(2026, 11, 26, 5, 45, tzinfo=watch.dt.timezone.utc)
         rows = [

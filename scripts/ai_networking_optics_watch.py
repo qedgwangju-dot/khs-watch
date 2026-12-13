@@ -12,6 +12,7 @@ import datetime as dt
 import email.utils
 import hashlib
 import html
+from html.parser import HTMLParser
 import json
 import pathlib
 import re
@@ -184,7 +185,33 @@ CREDO_VERIFIED_BASELINE = {
     ],
 }
 
+# Historical reference, not a delivered-alert acknowledgement.
+SPIL_CPO_COMPANY = "NVIDIA SPIL CPO"
+SPIL_CPO_SCOPES = {SPIL_CPO_COMPANY, "NVIDIA", "CPO Packaging & Test", "CPO Equipment Supply Chain"}
+SPIL_CPO_BASELINE_KEY = "spil|cpo|capacity-plan|2026-10-21"
+SPIL_CPO_SHIPMENT_PLAN_KEY = "spil|cpo|shipment-plan|2027"
+SPIL_CPO_HISTORICAL_KEYS = {SPIL_CPO_BASELINE_KEY, SPIL_CPO_SHIPMENT_PLAN_KEY}
+SPIL_CPO_REFERENCE = {
+    "announcement_date": "2026-10-21", "supplier": "SPIL", "scope": "Taiwan CPO optical-engine assembly capacity",
+    "low_volume_start": "2026-Q3", "target_2027_mid_multiple": 15, "target_2028_end_additional_multiple": 2,
+    "absolute_capacity": None, "actual_target_achievement": None,
+    "original_delivery_status": "not_proven; related shipment-plan message confirmed 2026-11-10",
+    "nvidia_url": "https://nvidianews.nvidia.com/news/nvidia-and-supply-chain-partners-expand-capacity-to-accelerate-ai-infrastructure-buildout",
+    "spil_url": "https://www.spilglobal.com/NewsDetail/d968ea095a2d08fe",
+}
+SPIL_CPO_ARCHIVES = (
+    "https://nvidianews.nvidia.com/news",
+    "https://www.spilglobal.com/News/38bffb66bc6ad759",
+)
+SPIL_CPO_QUERIES = (
+    ('("SPIL" OR "Siliconware Precision") ("optical engine" OR "optical-engine" OR CPO OR "co-packaged optics") (capacity OR assembly OR yield OR testing OR order OR production OR shipment OR delay OR qualification) when:14d', "en-US", "US", "US:en"),
+    ('(矽品 OR SPIL) (CPO OR 共同封裝光學 OR 光引擎 OR 光學引擎) (產能 OR 擴產 OR 設備 OR 良率 OR 測試 OR 量產 OR 出貨 OR 訂單 OR 延後) when:14d', "zh-TW", "TW", "TW:zh-Hant"),
+)
+SPIL_CPO_OFFICIAL_HOSTS = {"nvidianews.nvidia.com", "investor.nvidia.com", "spilglobal.com", "www.spilglobal.com"}
+SPIL_CPO_TRADE_HOSTS = {"sdxcentral.com", "digitimes.com", "trendforce.com", "reuters.com", "bloomberg.com", "lightreading.com", "photonics.com", "technews.tw", "moneydj.com", "ctee.com.tw", "udn.com"}
+
 COMPANIES = {
+    SPIL_CPO_COMPANY: {"ticker": "NVDA / ASX", "direct_only": True},
     SPACEX_OPTICS_COMPANY: {"ticker": "SpaceX", "direct_only": True},
     "Avicena": {
         "ticker": "비상장",
@@ -570,6 +597,7 @@ COMPANIES = {
 }
 
 DISPLAY_NAMES_KO = {
+    SPIL_CPO_COMPANY: "엔비디아·SPIL",
     SPACEX_OPTICS_COMPANY: "스페이스X",
     "Avicena": "아비세나",
     "SC26 NVIDIA Rubin & CPO": "SC26 엔비디아·Lambda",
@@ -754,6 +782,7 @@ NOISE_PATTERNS = [
 SOURCE_PRIORITY = {
     "Coherent": 100, "Credo": 100, "Credo Technology": 100,
     "Business Wire": 88, "NVIDIA Blog": 100, "NVIDIA Newsroom": 100,
+    "SPIL": 100, "Siliconware Precision Industries": 100,
     "NVIDIA Research": 100, "Optica Publishing Group": 100, "Optica": 100,
     "IEEE Photonics Society": 100,
     "Broadcom": 100, "Arista Networks": 100, "Marvell": 100,
@@ -1821,7 +1850,235 @@ def render_spacex_job_sections(items: list[dict]) -> list[str]:
     return lines
 
 
+def spil_cpo_milestone(title: str):
+    """Keep optical-engine assembly targets, actual output and changes separate."""
+    value = normalize_text(title).casefold().replace("fifteen-fold", "15x")
+    optical = re.search(r"\bcpo\b|co[- ]?packaged optics?|optical[- ]engines?|optical assembly|光引擎|光學引擎|共同封裝光學|광엔진|광학 공동 패키징", value)
+    supplier = re.search(r"\bspil\b|siliconware precision|矽品|硅品", value)
+    baseline_media = re.search(r"\bnvidia\b.*\b15\s*(?:x\b|[- ]?times\b|[- ]?fold\b).*optics capacity expansion.*\b2027\b.*\bcpo\b", value)
+    if not optical or not (supplier or baseline_media):
+        return None
+    if is_noise(value) or re.search(r"raises? questions?|uncertainty|opinion|stock (?:price|rally)|shares (?:rise|fall)|股價|股市|주가", value):
+        return None
+    changed = bool(re.search(r"\b(?:revis(?:e|es|ed|ion)|cuts?|raises?|lowers?|reduces?|postpon(?:e|es|ed)|delay(?:s|ed)?|cancel(?:s|led|ed)?|accelerat(?:e|es|ed)|push(?:es|ed)? back|miss(?:es|ed)?)\b|延後|推遲|下修|上修|取消|지연|연기|상향|하향|축소|취소", value))
+    planned = bool(re.search(r"\b(?:target(?:s|ing|ed)?|aims?|plans?|expects?|forecast|scheduled|to begin|to start|will)\b|預計|目標|規劃|예정|목표|계획", value))
+    actual = bool(re.search(r"\b(?:begins?|starts?|started|commences?|completed|achiev(?:e|es|ed)|reaches?|reached|ships?|shipped|entered|now in|in operation)\b|已量產|正式量產|開始出貨|已出貨|達成|正式投產|개시|달성|완료|실제 출하", value)) and not planned
+    multiples = sorted(set(re.findall(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:x\b|[- ]?times\b|[- ]?fold\b|倍)", value)))
+    years = sorted(set(re.findall(r"\b20[2-3]\d\b", value)))
+    timing = sorted(set(re.findall(r"\b(?:q[1-4]|[1-4]q|h[12]|[12]h|mid|early|late|year[- ]end|end of|first half|second half)\b|年中|年底|上半年|下半年|[1-4]季|중반|상반기|하반기|연말", value)))
+    # The known October agreement and November 10 shipment-plan alert are not
+    # new deliveries when republished. A real revision/achievement never shares their keys.
+    if not changed and not actual:
+        if re.search(r"spil and nvidia expand optical engine assembly capacity for co[- ]packaged optics", value) or baseline_media or (
+            "15" in multiples and set(multiples).issubset({"15", "2"}) and "2027" in years and
+            set(years).issubset({"2027", "2028"}) and
+            not any(x in timing for x in ("late", "early", "h2", "2h", "q4", "4q", "下半年", "하반기")) and
+            re.search(r"capacity|產能|생산능력", value)
+        ):
+            return ("SPIL CPO 광엔진 생산능력", "기존 증설 목표", SPIL_CPO_BASELINE_KEY)
+        if re.search(r"nvidia,?\s+spil target cpo volume shipments in 2027", value) and not timing and not multiples:
+            return ("SPIL CPO 양산·출하", "기존 출하 목표", SPIL_CPO_SHIPMENT_PLAN_KEY)
+    if changed:
+        group, category, stage = "revision", "SPIL CPO 증설·양산 일정 변경", "목표 변경·지연 보도(실제 달성 별도)"
+    elif actual and re.search(r"low[- ]volume|pilot|small[- ]volume|小量|試產|소량|시험생산", value):
+        group, category, stage = "pilot", "SPIL CPO 소량·시험생산", "소량·시험생산 단계"
+    elif actual and re.search(r"shipments?|ships?\b|shipped|出貨|출하", value):
+        group, category, stage = "shipment", "SPIL CPO 양산·출하", "실제 출하 보도·발표"
+    elif actual and re.search(r"mass production|volume production|high[- ]volume|量產|양산", value):
+        group, category, stage = "volume-production", "SPIL CPO 양산·출하", "양산 개시·실현 보도"
+    elif actual and re.search(r"capacity|assembly lines?|equipment|產能|設備|생산능력|장비", value):
+        group, category, stage = "capacity-realization", "SPIL CPO 광엔진 생산능력", "증설·장비 반입·가동 실현 단계"
+    elif re.search(r"yield|qualification|reliability|module test|testing|良率|測試|驗證|수율|검사|검증", value) and re.search(r"\d+(?:\.\d+)?\s*%|improv|pass|qualif|complet|達成|提升|완료|개선", value):
+        group, category, stage = "yield-test", "SPIL CPO 수율·검사", "공정·고객 검증 단계"
+    elif re.search(r"order|purchase agreement|capacity reservation|equipment award|contract|訂單|設備|合約|발주|수주|계약", value):
+        group, category, stage = "order", "SPIL CPO 장비·공급계약", "발주·협의·계약 조건 확인 필요"
+    elif re.search(r"capacity|assembly lines?|expand|expansion|產能|擴產|생산능력|증설", value) and (multiples or years or re.search(r"expand|expansion|new line|擴產|증설", value)):
+        group, category, stage = "capacity-plan", "SPIL CPO 광엔진 생산능력", "증설 계획·목표(실제 생산량 미확정)"
+    elif planned and re.search(r"production|shipments?|量產|出貨|양산|출하", value):
+        group, category, stage = "shipment-plan", "SPIL CPO 양산·출하", "예정·목표(실제 출하 미확정)"
+    else:
+        return None
+    if group == "shipment-plan" and years == ["2027"] and not multiples and not timing:
+        return (category, stage, SPIL_CPO_SHIPMENT_PLAN_KEY)
+    # Preserve distinct quantitative targets and delivery stages; omit publisher
+    # and headline paraphrase from the milestone identity.
+    metric = sorted(set(re.findall(r"\b\d+(?:\.\d+)?\s*(?:%|million\b|billion\b|units?\b|wafers?\b|engines?\b)", value)))
+    signature = "|".join(multiples + years + timing + metric)
+    if not signature:
+        # Without an explicit metric/time anchor, independent titles must match
+        # the same substantive headline rather than merging all future orders.
+        signature = " ".join(sorted(story_tokens(title)))
+    key = "spil|cpo|" + group + "|" + hashlib.sha256(signature.encode("utf-8")).hexdigest()[:20]
+    return (category, stage, key)
+
+
+def spil_cpo_host(url: str) -> str:
+    try:
+        parsed = urllib.parse.urlsplit(url or "")
+        return (parsed.hostname or "").lower() if parsed.scheme == "https" else ""
+    except ValueError:
+        return ""
+
+
+def spil_cpo_official_url(url: str) -> bool:
+    if spil_cpo_host(url) not in SPIL_CPO_OFFICIAL_HOSTS:
+        return False
+    path = urllib.parse.urlsplit(url).path
+    return path.startswith(("/news/", "/NewsDetail/", "/news/press-release-details/"))
+
+
+class _SpilArchiveLinks(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links, self.href, self.parts = [], None, []
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.href, self.parts = dict(attrs).get("href"), []
+    def handle_data(self, data):
+        if self.href:
+            self.parts.append(data)
+    def handle_endtag(self, tag):
+        if tag == "a" and self.href:
+            self.links.append((self.href, normalize_text(" ".join(self.parts))))
+            self.href, self.parts = None, []
+
+
+def spil_cpo_read(url: str) -> str:
+    if spil_cpo_host(url) not in SPIL_CPO_OFFICIAL_HOSTS:
+        raise ValueError("unapproved_official_host")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=7) as response:
+        if spil_cpo_host(response.geturl()).removeprefix("www.") != spil_cpo_host(url).removeprefix("www."):
+            raise ValueError("official_redirect_mismatch")
+        raw = response.read(2000001)
+        if len(raw) > 2000000:
+            raise ValueError("oversize_official_body")
+        return raw.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+
+
+def spil_cpo_article_item(raw: str, url: str, title: str, now: dt.datetime):
+    if not spil_cpo_official_url(url):
+        raise ValueError("unapproved_official_article")
+    body = normalize_text(re.sub(r"<[^>]+>", " ", re.sub(r"<(?:script|style|noscript)\b[^>]*>.*?</(?:script|style|noscript)>", " ", raw, flags=re.I | re.S)))
+    # Require a date on the article itself, not RSS retrieval or observation time.
+    found = re.search(r'<meta[^>]+(?:property|name)=["\'](?:article:published_time|datePublished)["\'][^>]+content=["\'](\d{4}-\d{2}-\d{2})', raw, re.I)
+    if found:
+        date = dt.date.fromisoformat(found.group(1))
+    else:
+        found = re.search(r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(20\d{2})\b", body, re.I)
+        if not found:
+            raise ValueError("official_publication_date_unverified")
+        date = dt.datetime.strptime(" ".join(found.groups()).title(), "%B %d %Y").date()
+    if not 0 <= (now.date() - date).days <= 7:
+        return None
+    # Title alone cannot prove the optical-engine scope. Select a body
+    # sentence with the actual SPIL/CPO milestone (not other packaging deals).
+    excerpts = []
+    for sentence in re.split(r"(?<=[.!?])\s+|(?<=[。！？])", body):
+        if len(sentence) > 650:
+            continue
+        event = spil_cpo_milestone(sentence)
+        if event and event[2] not in SPIL_CPO_HISTORICAL_KEYS:
+            excerpts.append((sentence, event))
+    if not excerpts:
+        return None
+    # A qualified, dated official article may contain multiple milestones.
+    # Only use a sentence actually supported by its body and preserve the exact figures.
+    sentence, event = next(((s, e) for s, e in excerpts if e[0] == "SPIL CPO 증설·양산 일정 변경"), excerpts[0])
+    source = "SPIL" if "spilglobal.com" in spil_cpo_host(url) else "NVIDIA Newsroom"
+    return {"title": sentence, "link": url, "published": dt.datetime.combine(date, dt.time(), tzinfo=dt.timezone.utc).isoformat(),
+            "source": source, "source_url": url, "spil_evidence": "official_body", "spil_evidence_links": [url],
+            "spil_official_date": date.isoformat()}
+
+
+def spil_cpo_pick_candidates(rows, now):
+    eligible = {}
+    for row in rows:
+        title = row.get("title") or ""
+        event = spil_cpo_milestone(title)
+        if not event or event[2] in SPIL_CPO_HISTORICAL_KEYS or not row.get("link"):
+            continue
+        try:
+            stamp = dt.datetime.fromisoformat(row.get("published") or "")
+            if stamp.tzinfo is None or not now - dt.timedelta(days=7) <= stamp <= now + dt.timedelta(minutes=5):
+                continue
+        except (ValueError, TypeError):
+            continue
+        official = row.get("spil_evidence") == "official_body" and spil_cpo_official_url(row.get("link") or "")
+        host = spil_cpo_host(row.get("source_url") or "").removeprefix("www.")
+        recognized = host in SPIL_CPO_TRADE_HOSTS
+        if not official and not recognized:
+            continue
+        eligible.setdefault(event[2], []).append((row, event, official, host))
+    result = []
+    for key, candidates in eligible.items():
+        official = [x for x in candidates if x[2]]
+        # Do not treat identical syndicated headlines as two independent sources.
+        trade = {x[3]: x for x in candidates if not x[2]}
+        distinct_titles = {_article_title_identity(x[0]["title"]) for x in trade.values()}
+        if not official and (len(trade) < 2 or len(distinct_titles) < 2):
+            continue
+        chosen, event, _, _ = max(official or list(trade.values()), key=lambda x: source_priority(x[0].get("source") or ""))
+        evidence = [x[0]["link"] for x in official + list(trade.values())]
+        item = dict(chosen, company=SPIL_CPO_COMPANY, ticker=COMPANIES[SPIL_CPO_COMPANY]["ticker"], score=24,
+                    key=event_key(SPIL_CPO_COMPANY, chosen["title"], chosen["source"]),
+                    category=event[0], stage=event[1], spil_evidence="official_body" if official else "trade_crosscheck",
+                    spil_evidence_links=list(dict.fromkeys(evidence)))
+        result.append(item)
+    return result
+
+
+def spil_cpo_collect(discovered, now, reader=None, searcher=None):
+    """Independent source health; this lane must not interrupt other optics scans."""
+    reader, searcher = reader or spil_cpo_read, searcher or query_google_news
+    rows, errors, health = list(discovered), [], {"official_ok": 0, "official_attempted": len(SPIL_CPO_ARCHIVES), "rss_ok": 0, "rss_attempted": len(SPIL_CPO_QUERIES)}
+    for query, hl, gl, ceid in SPIL_CPO_QUERIES:
+        try:
+            rows.extend(searcher(query, hl=hl, gl=gl, ceid=ceid))
+            health["rss_ok"] += 1
+        except Exception as exc:
+            errors.append("SPIL CPO search " + gl + ": " + type(exc).__name__)
+    for archive in SPIL_CPO_ARCHIVES:
+        try:
+            parser = _SpilArchiveLinks()
+            parser.feed(reader(archive))
+            links = {}
+            for href, label in parser.links:
+                url = urllib.parse.urljoin(archive, href)
+                if not spil_cpo_official_url(url) or not label:
+                    continue
+                if re.search(r"optical[- ]engine|co[- ]packaged optics|\bcpo\b|SPIL|Siliconware|supply chain partners.*capacity|supply chain partners.*commitments", label, re.I):
+                    links.setdefault(url, label)
+            if not parser.links or not links:
+                raise ValueError("official_listing_unverified")
+            failed = False
+            for url, label in list(links.items())[:4]:
+                if url in (SPIL_CPO_REFERENCE["nvidia_url"], SPIL_CPO_REFERENCE["spil_url"]):
+                    continue  # separately verified, old historical reference
+                try:
+                    item = spil_cpo_article_item(reader(url), url, label, now)
+                    if item:
+                        rows.append(item)
+                except Exception as exc:
+                    failed = True
+                    errors.append("SPIL CPO article " + url + ": " + type(exc).__name__)
+            if not failed:
+                health["official_ok"] += 1
+        except Exception as exc:
+            errors.append("SPIL CPO official archive " + archive + ": " + type(exc).__name__)
+    health["candidate_count"] = len(rows)
+    items = spil_cpo_pick_candidates(rows, now)
+    health["verified_count"] = len(items)
+    health["status"] = ("complete" if health["official_ok"] == health["official_attempted"] and health["rss_ok"] == health["rss_attempted"]
+                        else "partial" if health["official_ok"] or health["rss_ok"] else "unavailable")
+    return items, errors, health
+
+
 def canonical_story_key(company: str, title: str) -> str | None:
+    if company in SPIL_CPO_SCOPES:
+        event = spil_cpo_milestone(title)
+        if event:
+            return event[2]
     if company == SPACEX_OPTICS_COMPANY:
         return spacex_job_story_key(title)
     avicena = avicena_milestone(title)
@@ -3007,6 +3264,10 @@ def same_underlying_story(a: dict, b: dict) -> bool:
 
 
 def prefer_story_item(candidate: dict, current: dict) -> bool:
+    if candidate.get("spil_evidence") == "official_body" and current.get("spil_evidence") != "official_body":
+        return True
+    if current.get("spil_evidence") == "official_body" and candidate.get("spil_evidence") != "official_body":
+        return False
     if candidate.get("avicena_direct_verified") is True and current.get("avicena_direct_verified") is not True:
         return True
     if current.get("avicena_direct_verified") is True and candidate.get("avicena_direct_verified") is not True:
@@ -3521,6 +3782,12 @@ def category_for(title: str, company: str) -> str:
 
 def meaning_for(category: str) -> str:
     mapping = {
+        "SPIL CPO 광엔진 생산능력": "CPO 광엔진 조립의 증설 목표와 실제 장비 반입·가동·양품 생산능력을 비교합니다.",
+        "SPIL CPO 증설·양산 일정 변경": "2027년 중반 15배·2028년 말 추가 2배 기존 목표 대비 변경 내용과 실제 실행 시점을 분리합니다.",
+        "SPIL CPO 양산·출하": "목표·소량 생산·양산·고객 검수·실제 출하와 매출 인식을 구분합니다.",
+        "SPIL CPO 소량·시험생산": "시험 생산과 대량 양산 수율을 구분합니다.",
+        "SPIL CPO 수율·검사": "광섬유 정렬·광결합 손실·고온 동작 검사와 검사 처리량이 양품 생산능력을 결정합니다.",
+        "SPIL CPO 장비·공급계약": "장비·광원·광섬유 배열·검사 공급사의 실제 계약 당사자와 물량·금액·검수 조건을 확인합니다.",
         "스타링크 위성 광학 공급업체 개발": "위성 간 레이저 통신 부품의 제조·측정·품질·납기·생산능력 개선 인력 확보입니다. 특정 업체 발주 확정은 아닙니다.",
         "스타링크 위성 광학 부품 조달": "정밀 기계·광학 부품의 공급 지속성과 복수 조달망을 확보하려는 채용입니다. 실제 장기 공급계약과는 별개입니다.",
         "SpaceX AI 데이터센터 네트워크 조달": "지상 AI 데이터센터의 네트워크 장비와 광부품 조달·생산능력 확보 준비입니다. 위성 광학 부품과 별도 용도입니다.",
@@ -3703,6 +3970,12 @@ def meaning_for(category: str) -> str:
 
 def risk_for(category: str) -> str:
     mapping = {
+        "SPIL CPO 광엔진 생산능력": "광엔진 조립 수율·광학 정렬·고온 신뢰성·검사시간·레이저 공급·고객 승인이 실제 출하의 관문입니다. 목표 수치만으로 수주·실적을 확정하지 않습니다.",
+        "SPIL CPO 증설·양산 일정 변경": "광엔진 조립 수율·광학 정렬·고온 신뢰성·검사시간·레이저 공급·고객 승인이 실제 출하의 관문입니다. 목표 수치만으로 수주·실적을 확정하지 않습니다.",
+        "SPIL CPO 양산·출하": "광엔진 조립 수율·광학 정렬·고온 신뢰성·검사시간·레이저 공급·고객 승인이 실제 출하의 관문입니다. 목표 수치만으로 수주·실적을 확정하지 않습니다.",
+        "SPIL CPO 소량·시험생산": "광엔진 조립 수율·광학 정렬·고온 신뢰성·검사시간·레이저 공급·고객 승인이 실제 출하의 관문입니다. 목표 수치만으로 수주·실적을 확정하지 않습니다.",
+        "SPIL CPO 수율·검사": "광엔진 조립 수율·광학 정렬·고온 신뢰성·검사시간·레이저 공급·고객 승인이 실제 출하의 관문입니다. 목표 수치만으로 수주·실적을 확정하지 않습니다.",
+        "SPIL CPO 장비·공급계약": "광엔진 조립 수율·광학 정렬·고온 신뢰성·검사시간·레이저 공급·고객 승인이 실제 출하의 관문입니다. 목표 수치만으로 수주·실적을 확정하지 않습니다.",
         "스타링크 위성 광학 공급업체 개발": "광학 정렬·정밀 가공·환경 신뢰성, 공급사 승인·실제 발주를 구분합니다.",
         "스타링크 위성 광학 부품 조달": "복수 공급사 경쟁·내재화·품질 승인·납품 일정에 따라 외부 공급망 매출이 달라집니다.",
         "SpaceX AI 데이터센터 네트워크 조달": "채용은 채택·수주가 아닙니다. 공급사 승인·생산능력 예약·실제 발주와 납품을 별도 확인합니다.",
@@ -4536,6 +4809,7 @@ def main() -> None:
                 str(invalid.get("source") or ""),
             ))
     all_relevant: list[dict] = []
+    spil_discovered: list[dict] = []
     errors: list[str] = list(yole_errors)
     successful_company_queries = 0
     attempted_company_queries = 0
@@ -4651,6 +4925,14 @@ def main() -> None:
                 continue
             if re.search(r"SpaceX|Starlink|스페이스.?X|스타링크", title, re.I) and re.search(r"job application for|job posting|careers|is hiring|채용|모집", title, re.I):
                 continue  # Only official employer job IDs are eligible for hiring alerts.
+            # Route only explicit SPIL optical-engine milestones; keep unrelated
+            # packaging, equipment, and NVIDIA product stories unchanged.
+            if company in SPIL_CPO_SCOPES:
+                spil_event = spil_cpo_milestone(title)
+                if spil_event:
+                    if spil_event[2] not in SPIL_CPO_HISTORICAL_KEYS:
+                        spil_discovered.append(dict(item))
+                    continue
             # Route the same Series C report to one company-specific event even if found in another optics query.
             avicena = avicena_milestone(title) if AVICENA_COMPANY in COMPANIES else None
             if company == AVICENA_COMPANY or (avicena and avicena[2] == AVICENA_SERIES_C_KEY):
@@ -4870,6 +5152,10 @@ def main() -> None:
         errors.extend(spacex_errors)
         spacex_jobs_count = len(spacex_items)
 
+    spil_items, spil_errors, spil_health = spil_cpo_collect(spil_discovered, NOW)
+    all_relevant.extend(spil_items)
+    errors.extend(spil_errors)
+
     # Fail closed when the discovery layer is unhealthy. Never advance baselines
     # or silently report "no change" after a broad upstream outage.
     required_successes = max(3, (sum(not m.get("direct_only") for m in COMPANIES.values()) + 1) // 2)
@@ -4896,6 +5182,8 @@ def main() -> None:
     # Source-quality gate: unknown/low-quality sources cannot trigger by themselves.
     # They are admitted only when a higher-quality source independently reports the same event.
     def source_is_corroborated(item: dict) -> bool:
+        if item.get("company") == SPIL_CPO_COMPANY:
+            return item.get("spil_evidence") in {"official_body", "trade_crosscheck"}
         if item.get("company") == SPACEX_OPTICS_COMPANY:
             return spacex_job_source_verified(item)
         if item.get("company") == AVICENA_COMPANY:
@@ -5119,6 +5407,8 @@ def main() -> None:
         "source_errors": errors,
         "query_health": query_health,
         "spacex_optics_jobs_status": spacex_jobs_status,
+        "spil_cpo_health": spil_health,
+        "spil_cpo_reference": SPIL_CPO_REFERENCE,
         "spacex_optics_last_healthy_kst": dt.datetime.now(KST).isoformat(timespec="seconds") if spacex_jobs_status == "official_board_verified" else state.get("spacex_optics_last_healthy_kst"),
         "avicena_direct_status": avicena_direct_status,
         "avicena_last_healthy_search_kst": (
@@ -5284,7 +5574,9 @@ def main() -> None:
         policy_only = all(item.get("company") == "US Optical Policy" for item in alert_items)
         korea_optics_only = all(item.get("company") in {"Opticore", "OE Solutions"} for item in alert_items)
         photonic_compute_only = all(item.get("company") in {"Volantis", "Lightmatter", "Ayar Labs", "Xscape Photonics"} for item in alert_items)
-        if all(item.get("company") == SPACEX_OPTICS_COMPANY for item in alert_items):
+        if all(item.get("company") == SPIL_CPO_COMPANY for item in alert_items):
+            alert_header = "🚨 <b>엔비디아·SPIL CPO 광엔진 생산능력·양산 변화</b>"
+        elif all(item.get("company") == SPACEX_OPTICS_COMPANY for item in alert_items):
             alert_header = "🚨 <b>스페이스X 광학 공급망·조달 선행신호</b>"
         elif all(item.get("company") == APPLE_SIPH_COMPANY for item in alert_items):
             alert_header = "🚨 <b>애플 데이터센터 실리콘 포토닉스·광연결 실제 변화</b>"
@@ -5363,6 +5655,16 @@ def main() -> None:
                 f"• 제목: {html.escape(public_title)}",
                 f"• 출처·시각: {html.escape(item.get('source') or '미표기')} / {html.escape(pub or '시각 미표기')}",
             ])
+            if item.get("company") == SPIL_CPO_COMPANY:
+                lines.append("• 확인 수준: " + ("당사자 공식 원문·게시일 확인" if item.get("spil_evidence") == "official_body" else "서로 다른 전문매체 보도 대조 · 공식 확정 전"))
+                if item.get("spil_official_date"):
+                    lines.append("• 공식 발표일: " + html.escape(item["spil_official_date"]))
+                lines.append("• 기존 기준(2026-10-21): SPIL 대만 CPO 광엔진 조립 생산능력, 2026년 3분기 소량 생산 → 2027년 중반 15배 목표 → 2028년 말 추가 2배 목표(누적 30배는 계산상 목표).")
+                lines.append("• 실제 양품 생산량·가동률·출하량·매출, 투자금액 및 개별 장비 발주와는 구분합니다.")
+                links = item.get("spil_evidence_links") or []
+                if links:
+                    lines.append("• 검증 출처: " + " / ".join(f'<a href="{html.escape(url, quote=True)}">근거 {i}</a>' for i, url in enumerate(links, 1)))
+                lines.append(f'• <a href="{SPIL_CPO_REFERENCE["nvidia_url"]}">엔비디아 기존 발표</a> / <a href="{SPIL_CPO_REFERENCE["spil_url"]}">SPIL 기존 발표</a>')
             if item.get("company") == AVICENA_COMPANY:
                 lines.append("• 확인 수준: " + ("발행사 발표 본문·별도 투자사/언론 원문 대조" if item.get("avicena_direct_verified") else "공식 도메인 검색 제목 또는 공식·독립보도 제목 대조(원문 검증 단계 별도)"))
                 if item.get("story_key") == AVICENA_SERIES_C_KEY:
@@ -5434,6 +5736,7 @@ def main() -> None:
         f"- 기준선 초기화 여부: {'예' if initialized else '아니오 — 이번 실행은 기준선만 저장'}",
         f"- 관련 신규 사건 후보: {len(new_items)}건",
         f"- SpaceX 공식 광학 채용 원천: {spacex_jobs_status} · 검증된 공고 {spacex_jobs_count}건",
+        f"- SPIL CPO 독립 조회: {spil_health['status']} · 공식 {spil_health['official_ok']}/{spil_health['official_attempted']} · 검색 {spil_health['rss_ok']}/{spil_health['rss_attempted']} · 검증 후보 {spil_health['verified_count']}건(부분 실패는 발표 없음으로 간주하지 않음)",
         f"- Avicena LightBundle 직접 원천 확인: {avicena_direct_status}",
         f"- Avicena 검색 성공/시도: {query_health.get(AVICENA_COMPANY, {}).get('successful', 0)}/{query_health.get(AVICENA_COMPANY, {}).get('attempted', 0)}",
         f"- Apple 데이터센터 실리콘 포토닉스 채용 공식 조회: {apple_job_status}",
