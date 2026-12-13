@@ -206,33 +206,130 @@ def render(rows,old,stage,fx=None,fx_note='환율 미확인',preview=False,asset
     return data
 
 
+MARKET_KIND = 'rmp_monthly_market'
+MARKET_FORMAT_VERSION = 1
+
+
+def market_complete(d):
+    return bool(d.get('comparison') and d.get('weekly') and d.get('funding'))
+
+
+def market_links():
+    return ' · '.join('<a href="https://fred.stlouisfed.org/series/'+code+'">'+label+'</a>'
+                      for code,label in (('SP500','S&P 500'),('NASDAQ100','나스닥100'),('VIXCLS','VIX'),
+                      ('WRESBAL','준비금'),('WTREGEN','TGA'),('SOFR','SOFR'),('IORB','IORB'),('DGS10','10년물')))
+
+
+def market_image(context,fx,original=None):
+    from warsh_rmp_market_context import panel
+    from warsh_visual_reports import dependencies
+    assets=dependencies()
+    Image,Draw,Font,(regular,bold)=assets
+    chart=panel(context,assets,fx)
+    if original is not None:
+        # Keep the original RMP top-line and history panels. Add market data
+        # immediately after the main purchase figure, before lengthy details.
+        with Image.open(io.BytesIO(original)) as im:
+            im.load()
+            split=426
+            if im.width!=chart.width or im.height<=split:raise ValueError('RMP composite geometry')
+            combined=Image.new('RGB',(im.width,im.height+chart.height),'#edf3f7')
+            combined.paste(im.crop((0,0,im.width,split)),(0,0))
+            combined.paste(chart,(0,split))
+            combined.paste(im.crop((0,split,im.width,im.height)),(0,split+chart.height))
+            chart=combined
+    out=io.BytesIO();chart.save(out,'PNG',optimize=True);png=out.getvalue()
+    with Image.open(io.BytesIO(png)) as im:
+        im.load()
+        if im.format!='PNG' or im.width!=1200 or im.width+im.height>10000 or im.height/im.width>20 or len(png)>9_500_000:
+            raise ValueError('RMP market PNG invalid')
+    return png
+
+
+def verified_receipt(rec):
+    return (isinstance(rec,dict) and rec.get('photo_verified') is True and
+            rec.get('recipient_verified') is True and type(rec.get('message_id')) is int and rec['message_id']>0)
+
+
+def needs_market_followup(plan_receipt,market_journal,event):
+    if not verified_receipt(plan_receipt):raise RuntimeError('RMP plan receipt unverified')
+    if plan_receipt.get('rmp_market_context_included') is True:return False
+    if event in market_journal['sent']:
+        if not verified_receipt(market_journal['sent'][event]):raise RuntimeError('RMP market receipt unverified')
+        return False
+    if event in market_journal['pending']:raise RuntimeError('RMP market delivery uncertain; resend held')
+    return True
+
+
 def run(base):
     import warsh_visual_reports as visual
+    from warsh_rmp_market_context import collect
     self_test()
     rows=fetch(); today=datetime.now(ZoneInfo('America/New_York')).date()
     print(json.dumps({'rmp_official_table':'parsed','format_version':SOURCE_FORMAT_VERSION,
                       'history_points':len(rows),'latest_period':rows[-1],
                       'prior_period':rows[-2]},ensure_ascii=False),flush=True)
-    topics=visual.TOPICS; renderer=visual.render
+    topics=visual.TOPICS; renderer=visual.render; sender=visual.post
     try:
-        visual.TOPICS=topics|{KIND}
+        visual.TOPICS=topics|{KIND,MARKET_KIND}
         _,j=visual.remote(KIND); choice=decision(rows,j,today)
+        cur=rows[-1];event=key(cur)
         if not choice:
-            print(json.dumps({'rmp_monthly':'no_new_verified_plan','period':rows[-1]['start']}),flush=True);return
-        event,old,stage=choice; cur=rows[-1]
+            receipt=j['sent'][event]
+            if receipt.get('rmp_market_context_included') is True:
+                print(json.dumps({'rmp_monthly':'no_new_verified_plan','period':cur['start'],'market_context':'included'}),flush=True);return
+            _,mj=visual.remote(MARKET_KIND)
+            if not needs_market_followup(receipt,mj,event):
+                print(json.dumps({'rmp_monthly':'no_new_verified_plan','period':cur['start'],'market_context':'already_confirmed'}),flush=True);return
         fx=None; fx_note='환율 미확인 — 임의 환산 안 함'
         try:
             from fx_api import daily_krw
             q=daily_krw('USD');fx=q.rate;fx_note=q.basis
         except Exception:pass
-        png=render(rows,old,stage,fx,fx_note)
-        print(json.dumps({'rmp_png_checked':True,'period':cur['start'],'rmp_mn':cur['rmp'],'reinvest_mn':cur['reinvest'],'history_points':len(rows[-13:]),'sha256':hashlib.sha256(png).hexdigest()},ensure_ascii=False),flush=True)
+        context=collect(rows,today)
+        print(json.dumps({'rmp_market_context':'verified' if market_complete(context) else 'source_or_comparison_incomplete',
+                          'period':cur['start'],'format_version':MARKET_FORMAT_VERSION,'data':context},ensure_ascii=False),flush=True)
+        if not choice:
+            # The original monthly plan has already been delivered. A single
+            # material market-data supplement is permitted only on verified
+            # actual observations; never re-send the original plan or a test.
+            if not market_complete(context):
+                print(json.dumps({'rmp_market_followup':'held_for_verified_data','errors':context.get('errors',[])}),flush=True);return
+            png=market_image(context,fx)
+            visual.render=lambda *a,**k:png
+            text=f'[Warsh RMP 증시·유동성] 실제 기간 비교 · {cur["start"]} 계획 보충\\n<a href="{URL}">뉴욕 연은 월간 계획</a> · '+market_links()
+            text=text.replace('\\n','\n')
+            r=visual.deliver(MARKET_KIND,event,text,base.TOKEN,base.CHAT,base.BOT)
+            if not verified_receipt(r):raise RuntimeError('RMP market receipt unverified')
+            print(json.dumps({'rmp_market_followup':'confirmed','period':cur['start'],'png_bytes':len(png)}),flush=True)
+            return
+        event,old,stage=choice
+        original=render(rows,old,stage,fx,fx_note)
+        included=False
+        try:
+            png=market_image(context,fx,original)
+            included=market_complete(context)
+        except Exception as exc:
+            # Never block the verified plan solely because an enrichment image
+            # failed; label the limitation and allow a verified later supplement.
+            png=original
+            print(json.dumps({'rmp_market_image':'failed','error_type':type(exc).__name__}),flush=True)
+        print(json.dumps({'rmp_png_checked':True,'period':cur['start'],'rmp_mn':cur['rmp'],'reinvest_mn':cur['reinvest'],
+                          'history_points':len(rows[-13:]),'sha256':hashlib.sha256(png).hexdigest(),
+                          'market_context_included':included},ensure_ascii=False),flush=True)
         visual.render=lambda *a,**k:png
-        text=f'[Warsh RMP 월간 매입] {verdict(old,cur)} · {stage}\n<a href="{URL}">뉴욕 연은 월간 계획</a> · <a href="{FAQ}">매입 설명</a>'
+        # Put the enrichment flag in the SAME confirmed receipt transaction.
+        # A format change never modifies existing confirmed receipts.
+        def post_with_context(*a,**k):
+            return {**sender(*a,**k),'rmp_market_context_included':included}
+        visual.post=post_with_context
+        title=f'[Warsh RMP 월간 매입] {verdict(old,cur)} · {stage}'
+        if not included:title+=' · 증시 비교/자금지표 일부 미확인'
+        text=title+f'\n<a href="{URL}">뉴욕 연은 월간 계획</a> · <a href="{FAQ}">매입 설명</a> · '+market_links()
         r=visual.deliver(KIND,event,text,base.TOKEN,base.CHAT,base.BOT)
-        if r.get('photo_verified') is not True or r.get('recipient_verified') is not True:raise RuntimeError('RMP receipt unverified')
+        if not verified_receipt(r):raise RuntimeError('RMP receipt unverified')
     finally:
-        visual.TOPICS=topics;visual.render=renderer
+        visual.TOPICS=topics;visual.render=renderer;visual.post=sender
 
 
 def self_test():
@@ -259,4 +356,28 @@ def self_test():
         try:fn()
         except (ValueError,RuntimeError):pass
         else:raise AssertionError('RMP fail-closed regression')
-    print('rmp_regression=passed: split,zero,mixed-year,footnote,separator,old-archive,rollover,restart,dedup,revision,pending,stale,missing',flush=True)
+    # Pure calculation tests: no network, state writes, or Telegram calls.
+    from warsh_rmp_market_context import calc
+    d0=date(2026,9,1);d1=date(2026,12,11)
+    days=[d0+timedelta(days=i) for i in range((d1-d0).days+1) if (d0+timedelta(days=i)).weekday()<5]
+    plans=[{'start':'2026-09-15','end':'2026-10-14','rmp':10000},
+           {'start':'2026-10-15','end':'2026-11-13','rmp':0},
+           {'start':'2026-11-16','end':'2026-12-11','rmp':0},
+           {'start':'2026-12-14','end':'2027-01-14','rmp':10000}]
+    data={'SP500':{d:100+i*.5 for i,d in enumerate(days)},'NASDAQ100':{d:100+i*.8 for i,d in enumerate(days)},'VIXCLS':{d:20+i*.01 for i,d in enumerate(days)}}
+    ctx=calc(plans,data,date(2026,12,13))
+    assert ctx['comparison'][0]['on'] and not ctx['comparison'][1]['on']
+    assert ctx['comparison'][1]['close']=='2026-12-11'
+    assert ctx['comparison'][0]['SP500']['ret']>0 and ctx['matched_days']>0
+    assert calc(plans,data,date(2026,12,21))['comparison'] is None
+    missing={**data,'NASDAQ100':dict(data['NASDAQ100'])};missing['NASDAQ100'].pop(date(2026,10,20))
+    assert calc(plans,missing,date(2026,12,13))['comparison'] is None
+    old_receipt={'photo_verified':True,'recipient_verified':True,'message_id':1}
+    blank={'sent':{},'pending':{}}
+    assert needs_market_followup(old_receipt,blank,'plan')
+    assert not needs_market_followup({**old_receipt,'rmp_market_context_included':True},blank,'plan')
+    assert not needs_market_followup(old_receipt,{'sent':{'plan':old_receipt},'pending':{}},'plan')
+    try:needs_market_followup(old_receipt,{'sent':{},'pending':{'plan':{}}},'plan')
+    except RuntimeError:pass
+    else:raise AssertionError('uncertain market receipt replay')
+    print('rmp_regression=passed: split,zero,mixed-year,footnote,separator,old-archive,rollover,restart,dedup,revision,pending,stale,missing,market-anchors,missing-dates,market-followup',flush=True)

@@ -66,7 +66,7 @@ def main():
     rmp_failed=False
     try:
         import warsh_rmp_visual as rmp
-        print(json.dumps({"rmp_source_format_version":rmp.SOURCE_FORMAT_VERSION}),flush=True)
+        print(json.dumps({"rmp_source_format_version":rmp.SOURCE_FORMAT_VERSION,"market_format_version":rmp.MARKET_FORMAT_VERSION}),flush=True)
         rmp.run(base)
     except Exception as exc:
         reason=str(exc) if str(exc).startswith(("NY Fed ", "RMP ", "unexpected NY Fed", "visual journal")) else type(exc).__name__
