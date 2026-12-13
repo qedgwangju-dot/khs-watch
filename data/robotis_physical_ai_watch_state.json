@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-13T02:49:12.669520+00:00",
+  "updated_at": "2026-12-13T13:51:07.139449+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1207,38 +1207,23 @@
     "09d3a6df0379c2020a292bbd74eb65fab1fdf912bb5b448683b79a27993e4e02",
     "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
     "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
-    "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56"
+    "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56",
+    "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8",
+    "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8",
+    "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad"
+  ],
   "groups": [
     "ess_battery",
     "hyundai_mobis_atlas",
     "lg_factory_loop",
-    "lg_robotics",
     "pohang_robot_foundry",
     "robotis",
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 48012467514,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "41ad160b21603cd2971b2d46f1efdda46ba1495e06f4108b5846a6e8455b5640",
-        "8ba1ec30d1a6386654e44d98f5b11996edb9727a5ada5cabeedffe797ca1dad5"
-      ],
-      "message_ids": [
-        459
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-08T07:39:59.252163+00:00"
-    },
     {
       "run_id": 48021495907,
       "outcome": "sent",
@@ -1540,19 +1525,66 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-13T02:49:12.669520+00:00"
+    },
+    {
+      "run_id": 49117673810,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad",
+        "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8"
+      ],
+      "message_ids": [
+        472
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-13T13:51:07.139449+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49058253253,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-13T02:49:12.669520+00:00"
+    "run_id": 49117673810,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad",
+      "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8"
+    ],
+    "message_ids": [
+      472
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-13T13:51:07.139449+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "e7242f41a7f0664c224913e9c37d68b851ddf9f1580d1115bed7b8ac1c600de8",
+      "group": "ess_battery",
+      "title": "美, 배터리·ESS 232조 조사 공식화…K배터리 소재·부품 공급망까지 영향권 - 토요경제",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE92bFNEM2lDV3R4UkJmZWpzcFk4OFlwZU1DYkpQdmNoWWZzTDJjZkMxOVhvOWtJNUZZUVRDZDVROUZuSHh5QjkwZndrb1hTSXZRWTNQSnlvV2IycFRvWDhZc9IBb0FVX3lxTE1PbFZDWUpnRFVOZ2dTbjlJcW1vNE9FTU55d2tYbE5wbTVleC1ZZGNfeWpZR2pmM3J4YnE3OGtNc25fTEtmWFB0ZUYwWlJ4YThtd09UV1RhMkFuaFlpUmdVVlNycWkzLUJXcXpkck1Ncw?oc=5",
+      "source": "토요경제",
+      "source_url": "https://sateconomy.co.kr",
+      "published": "2026-12-12T13:07:21+00:00"
+    },
+    {
+      "key": "1e031fcbbb4b5c8c14bc2e442750efbf0eea290891837874644b685a6916ccad",
+      "group": "ess_battery",
+      "title": "ESS 타고 다시 주목받는 소듐배터리…LFP 다음 카드로 부상 - 글로벌이코노믹",
+      "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOck53Z0VPU3JHZ0txSmxxY3VPeVpNOHFxbFFKZDdZOHB2TTd4MnFncXF4dTlKOVM0MnZTVy1jYjU1bEFXd1YwZTVKa2U4Z0Vva1pySXdQYVZOZUIzd1dPOC04VkF4d0tzbmdwb09JOHpaOXZQWms3Y0x0ZUFBY2otVWIwSG8?oc=5",
+      "source": "글로벌이코노믹",
+      "source_url": "https://www.g-enews.com",
+      "published": "2026-12-13T05:00:00+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
