@@ -982,7 +982,7 @@
         "nav_change_pct": 0.04,
         "net_assets": 26644165747.0,
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-12T12:42:09+09:00",
+        "fetched_at_kst": "2026-12-13T18:49:28+09:00",
         "flow_usd": -73224000.0
       }
     ],
@@ -1982,7 +1982,7 @@
         "nav_change_pct": 0.21,
         "net_assets": 45445327542.0,
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-12T12:42:09+09:00",
+        "fetched_at_kst": "2026-12-13T18:49:28+09:00",
         "flow_usd": 27504000.0
       }
     ],
@@ -2982,7 +2982,7 @@
         "nav_change_pct": 0.23,
         "net_assets": 50933519008.0,
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-12T12:42:09+09:00",
+        "fetched_at_kst": "2026-12-13T18:49:29+09:00",
         "flow_usd": 669940000.0
       }
     ],
@@ -4019,7 +4019,7 @@
         "nav_change_pct": 0.01,
         "net_assets": 34216373073.0,
         "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-12T12:42:10+09:00",
+        "fetched_at_kst": "2026-12-13T18:49:30+09:00",
         "oas_bps": 100.78,
         "oas_date": "2026-12-10",
         "flow_usd": -93402000.0
@@ -5058,7 +5058,7 @@
         "nav_change_pct": 0.01,
         "net_assets": 17700538420.0,
         "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-12T12:42:11+09:00",
+        "fetched_at_kst": "2026-12-13T18:49:31+09:00",
         "oas_bps": 343.65,
         "oas_date": "2026-12-10",
         "flow_usd": 243296000.0
@@ -5066,11 +5066,11 @@
     ]
   },
   "last_delivery": {
-    "at_kst": "2026-12-12T12:42:07+09:00",
+    "at_kst": "2026-12-13T18:49:26+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      750,
-      751
+      754,
+      755
     ],
     "overall": "국채금리 하락·선행 신용경계",
     "treasury_flow": "중·장기채 가격·자금 동반 회복",
@@ -5080,7 +5080,15 @@
     "credit_oas_date": "2026-12-10",
     "format": "treasury-credit-ishares-oas-v3",
     "data_fingerprint": "908da1cbf9ed5d6b7dd8cc4da8f59ef5e66421c15d08c3626d581f7cc3cc5a2c",
-    "daily_delivery_date_kst": "2026-12-12"
+    "chart": {
+      "png_sha256": "4870c87ed409dba892951dbbf3afc499dd4f126600f52ee4d4074417c8b0c9f5",
+      "data_sha256": "8cc38cc148189e73b512f490c68acf3e7a1858372064d6dd4286dfd470ba42b8",
+      "format": "treasury-credit-trends-v1",
+      "width": 1440,
+      "height": 2267,
+      "prepared_in_run": "49094277686"
+    },
+    "daily_delivery_date_kst": "2026-12-13"
   },
   "daily_status_notification": {
     "date_kst": "2026-12-11",
