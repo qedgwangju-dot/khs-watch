@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import us_fund_flow_chart as chart
 import us_fund_flow_chart_delivery as delivery
 
@@ -35,10 +35,27 @@ def sample():
 
 class ChartTests(unittest.TestCase):
     def test_mmf_and_margin_explanations_are_explicitly_parenthetical(self):
-        self.assertIn("(단기 국채·예금 등에 투자하는 현금성 펀드", chart.SPECS["mmf"][2])
-        self.assertIn("현금성 선호 신호일 수 있지만 주식 유출 증거는 아님)", chart.SPECS["mmf"][2])
-        self.assertIn("(증권사에서 빌린 투자자금 부채", chart.SPECS["margin"][2])
-        self.assertIn("하락 시 손실·반대매매 위험이 커질 수 있음)", chart.SPECS["margin"][2])
+        self.assertIn("(단기 국채 등에 투자하는 현금성 펀드)", chart.SPECS["mmf"][2])
+        self.assertIn("(증권사에서 빌린 투자자금)", chart.SPECS["margin"][2])
+        expected = {
+            "mmf": ("주식 매수세에 부담", "주식으로 옮겨갈 경우 매수세에 힘"),
+            "margin": ("주식 매수가 늘 수 있고, 주가 급락 때 강제 매도 위험", "주식 매도가 단기 부담"),
+        }
+        regular, _ = chart._fonts()
+        font = ImageFont.truetype(regular, 23)
+        draw = ImageDraw.Draw(Image.new("RGB", (1440, 75)))
+        for kind, (rise, fall) in expected.items():
+            with self.subTest(kind=kind):
+                note = chart.DIRECTION_NOTES[kind]
+                increase, decrease = note.splitlines()
+                self.assertTrue(increase.startswith("(늘면 "))
+                self.assertIn(rise, increase)
+                self.assertTrue(decrease.startswith(" 줄면 "))
+                self.assertIn(fall, decrease)
+                self.assertTrue(decrease.endswith(")"))
+                _, _, right, bottom = draw.multiline_textbbox((15, 7), note, font=font, spacing=5)
+                self.assertLessEqual(right, 1310)
+                self.assertLessEqual(bottom, 68)
 
     def test_source_notice_does_not_hide_unavailable_bofa(self):
         status = b'- error: BofA/EPFR Reuters: missing\n- error: ICI MMF: timeout\n- error: LSEG: missing\n'
@@ -72,7 +89,7 @@ class ChartTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             result = chart.render(data, status, state, "123", Path(tmp))
             with Image.open(result) as image:
-                self.assertEqual(image.size, (1440, 1460))
+                self.assertEqual(image.size, (1440, 1628))
                 self.assertEqual(image.format, "PNG")
                 self.assertNotEqual(image.getpixel((100, 60)), image.getpixel((100, 240)))
 

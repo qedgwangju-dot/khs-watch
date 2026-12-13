@@ -13,8 +13,19 @@ from PIL import Image, ImageDraw, ImageFont
 
 SPECS = {
     "combined": ("ICI", "미국 국내주식형 순유입", "주간 순유입 · 추정 ETF + 장기펀드", "value_bn"),
-    "mmf": ("ICI", "미국 MMF 잔액", "잔액 (단기 국채·예금 등에 투자하는 현금성 펀드; 증가는 현금성 선호 신호일 수 있지만 주식 유출 증거는 아님)", "change_bn"),
-    "margin": ("FINRA", "FINRA 마진부채", "월간 잔액 (증권사에서 빌린 투자자금 부채; 늘면 레버리지 확대, 하락 시 손실·반대매매 위험이 커질 수 있음)", "change_bn"),
+    "mmf": ("ICI", "미국 MMF 잔액", "잔액 (단기 국채 등에 투자하는 현금성 펀드)", "change_bn"),
+    "margin": ("FINRA", "FINRA 마진부채", "월간 잔액 (증권사에서 빌린 투자자금)", "change_bn"),
+}
+
+DIRECTION_NOTES = {
+    "mmf": (
+        "(늘면 현금성 자산을 선호하는 신호일 수 있어 주식 매수세에 부담이 될 수 있음.\n"
+        " 줄면 그 돈이 주식으로 옮겨갈 경우 매수세에 힘이 될 수 있음.)"
+    ),
+    "margin": (
+        "(늘면 빌린 돈으로 주식 매수가 늘 수 있고, 주가 급락 때 강제 매도 위험도 커질 수 있음.\n"
+        " 줄면 빚을 갚기 위한 주식 매도가 단기 부담일 수 있고, 이후 강제 매도 위험은 낮아질 수 있음.)"
+    ),
 }
 
 
@@ -132,7 +143,9 @@ def render(data, status_bytes, state, expected_run, output_dir):
     font = lambda size, strong=False: ImageFont.truetype(bold if strong else regular, size=size)
     ink, muted, navy = "#152840", "#52667b", "#112641"
     blue, green, red, pale = "#2c6cae", "#168267", "#c85156", "#eef3f8"
-    size = (1440, 1460)
+    note_height = 84
+    extra_height = note_height * len(DIRECTION_NOTES)
+    size = (1440, 1460 + extra_height)
     canvas = Image.new("RGB", size, "#f1f5f9")
     d = ImageDraw.Draw(canvas)
     d.rectangle((0, 0, 1440, 190), fill=navy)
@@ -141,7 +154,9 @@ def render(data, status_bytes, state, expected_run, output_dir):
     d.text((50, 140), f"환율 1달러 = {rate:,.2f}원 · 한국은행 ECOS {fx_date[:4]}-{fx_date[4:6]}-{fx_date[6:]}", fill="#c2d4e7", font=font(24))
 
     def card(kind, top):
-        d.rounded_rectangle((34, top, 1406, top + 360), radius=20, fill="white")
+        note = DIRECTION_NOTES.get(kind)
+        contents_top = top + (note_height if note else 0)
+        d.rounded_rectangle((34, top, 1406, contents_top + 360), radius=20, fill="white")
         source, title, subtitle, horizon_key = SPECS[kind]
         d.text((60, top + 20), title, fill=ink, font=font(35, True))
         subtitle_font = font(20)
@@ -150,11 +165,14 @@ def render(data, status_bytes, state, expected_run, output_dir):
         if d.textlength(subtitle, font=subtitle_font) > 1315:
             raise ValueError("Chart explanation exceeds allocated width")
         d.text((62, top + 70), subtitle, fill=muted, font=subtitle_font)
+        if note:
+            d.rounded_rectangle((57, top + 103, 1382, top + 178), radius=11, fill=pale)
+            d.multiline_text((72, top + 110), note, fill=ink, font=font(23), spacing=5)
         item = values.get(kind)
         if not item or not item["observations"]:
-            d.rounded_rectangle((62, top + 115, 1377, top + 275), radius=14, fill=pale)
-            d.text((85, top + 155), "이번 조회 확인 불가", fill=muted, font=font(32, True))
-            d.text((85, top + 205), "원천 조회 또는 기준일·지문 대조가 완료되지 않았습니다.", fill=muted, font=font(23))
+            d.rounded_rectangle((62, contents_top + 115, 1377, contents_top + 275), radius=14, fill=pale)
+            d.text((85, contents_top + 155), "이번 조회 확인 불가", fill=muted, font=font(32, True))
+            d.text((85, contents_top + 205), "원천 조회 또는 기준일·지문 대조가 완료되지 않았습니다.", fill=muted, font=font(23))
             return
         points = item["observations"][-6:]
         latest_bn = points[-1][1]
@@ -163,6 +181,7 @@ def render(data, status_bytes, state, expected_run, output_dir):
         d.text((1374, top + 34),
                f"{latest_bn * 10:{sign},.1f}억달러 (약 {latest_won_tr:{sign},.1f}조원)",
                anchor="ra", fill=ink, font=font(24, True))
+        top = contents_top
         d.text((62, top + 107), f"기준: {item['period']} · {source} · 원화 환산", fill=muted, font=font(21))
         x0, x1, y0, y1 = 115, 1320, top + 158, top + 258
         krw = [value * rate / 1000 for _, value in points]  # $bn -> KRW trillion
@@ -202,13 +221,14 @@ def render(data, status_bytes, state, expected_run, output_dir):
                 pieces.append(f"{label} {value * 10:+,.1f}억달러 (약 {value * rate / 1000:+,.1f}조원)")
         d.text((65, top + 319), " · ".join(pieces), fill=ink, font=font(22, True))
 
-    card("combined", 210)
-    card("mmf", 590)
-    card("margin", 970)
-    d.text((46, 1339), _source_notice(status_bytes), fill="#a06118", font=font(21, True))
-    d.text((46, 1370), "ICI 주간 순유입 / MMF·마진부채는 잔액 · 모집단과 주기가 다릅니다.", fill=ink, font=font(21, True))
-    d.text((46, 1401), "원화는 같은 환율의 참고 환산액입니다. 잔액 변화로 직접적인 자금 이동을 확정하지 않습니다.", fill=muted, font=font(20))
-    d.text((46, 1431), "출처: ICI · FINRA · 한국은행 ECOS / 확인 불가 항목은 과거 수치로 채우지 않음", fill=muted, font=font(19))
+    top = 210
+    for kind in SPECS:
+        card(kind, top)
+        top += 380 + (note_height if kind in DIRECTION_NOTES else 0)
+    d.text((46, 1339 + extra_height), _source_notice(status_bytes), fill="#a06118", font=font(21, True))
+    d.text((46, 1370 + extra_height), "ICI 주간 순유입 / MMF·마진부채는 잔액 · 모집단과 주기가 다릅니다.", fill=ink, font=font(21, True))
+    d.text((46, 1401 + extra_height), "원화는 같은 환율의 참고 환산액입니다. 잔액 변화로 직접적인 자금 이동을 확정하지 않습니다.", fill=muted, font=font(20))
+    d.text((46, 1431 + extra_height), "출처: ICI · FINRA · 한국은행 ECOS / 확인 불가 항목은 과거 수치로 채우지 않음", fill=muted, font=font(19))
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "us_fund_flow_chart.png"
     canvas.save(path, format="PNG", optimize=True)
