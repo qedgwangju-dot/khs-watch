@@ -3111,6 +3111,51 @@ class Dec13DetailEvidenceTests(unittest.TestCase):
         self.assertFalse(w._dec13_order_values(self.ORDER.replace("have exceeded","were lower than")))
         self.assertFalse(w._dec13_reprint_family({"title":"정정 낸드 현물가 한 주 새 20% 급락…메모리 피크아웃 우려","published_kst":"2026-12-13"}))
 
+    def test_jpm_repost_fallback_only_missing_event_and_no_resend(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,13,tzinfo=w.KST)
+        parent={"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}}
+        detail={"ddr4_id":"already-sent","mlc_id":"already-sent","order_id":"already-sent",
+                "bernstein_id":"already-sent","samsung_context_id":"already-sent"}
+        old={w.JPM_DEC12_KEY:parent,w.DEC13_DETAIL_KEY:detail}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                fallback=w.DEC13_JPM_DETAIL_SOURCES[2]
+                def read(u):
+                    if u==fallback:return self.JPM
+                    raise TimeoutError()
+                self.assertTrue(w._stage_dec13_details(["RSS"],now,read))
+                pending=json.loads(w.PENDING_PATH.read_text())
+                actual=pending[w.DEC13_DETAIL_KEY]
+                self.assertEqual(actual["jpm_revision"],{"DRAM":[7,-10],"NAND":[-4,-23]})
+                self.assertEqual(actual["jpm_source"],fallback)
+                self.assertIn("not_independently_verified",actual["jpm_grade"])
+                self.assertEqual(w.load_state(),old)
+                body=w.ALERT_PATH.read_text()
+                self.assertIn("+7% → -10% (-17%p)",body)
+                self.assertIn("-4% → -23% (-19%p)",body)
+                self.assertNotIn("DDR4 현물 호가",body)
+                self.assertNotIn("번스타인 12/7",body)
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_dec13_details([],now,read))
+
+    def test_jpm_all_relays_fail_or_disagree_stays_pending(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,13,tzinfo=w.KST)
+        old={w.JPM_DEC12_KEY:{"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}},
+             w.DEC13_DETAIL_KEY:{"ddr4_id":"sent","mlc_id":"sent","order_id":"sent","bernstein_id":"sent","samsung_context_id":"sent"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                self.assertFalse(w._stage_dec13_details([],now,lambda u:self.JPM.replace("7% 상승","7% 하락")))
+                self.assertFalse(w.ALERT_PATH.exists())
+                self.assertFalse(w.PENDING_PATH.exists())
+                self.assertEqual(w.load_state(),old)
+
     def test_partial_evidence_and_ack_only(self):
         import datetime as dt,json
         now=dt.datetime(2026,12,13,tzinfo=w.KST)

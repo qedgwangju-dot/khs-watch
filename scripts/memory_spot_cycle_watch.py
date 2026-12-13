@@ -8981,6 +8981,15 @@ def _stage_nand_dec12_evidence(source_errors,now=None,read=None):
 DEC13_DETAIL_KEY = "memory_dec13_revision_order_detail"
 DEC13_DETAIL_HEADER = "<b>[메모리 전망 하향·가격·지역별 주문 — 12/13 보강]</b>"
 DEC13_JPM_DETAIL = "https://theddari.com/en/trends/telegram/1600798466/90008"
+# Same attributed repost family, never independent bank-original verification.
+# Each alternative is accepted only after the existing full-body numeric gate.
+DEC13_JPM_DETAIL_SOURCES = (
+    "https://t.me/habit4117/90008?embed=1",
+    DEC13_JPM_DETAIL,
+    "https://tele.wiki/t/post/585539856",
+    "https://etoland.co.kr/b/freebbs/article/9657415",
+    "https://www.fmkorea.com/10651348997",
+)
 DEC13_TF_ORDER = "https://www.trendforce.com/presscenter/news/20261125-13321.html"
 DEC13_TF_MLC = "https://www.trendforce.com/research/download/RP261130GI"
 DEC13_MLC_ELEC = "https://www.thelec.net/news/articleView.html?idxno=16040"
@@ -9105,11 +9114,12 @@ def _stage_dec13_details(source_errors,now=None,read=None):
         return ""
     parent=previous.get(JPM_DEC12_KEY) or {}
     if not old.get("jpm_revision_id") and parent.get("event_id")==JPM_DEC12_EVENT and parent.get("asp")=={"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}:
-        if checked(DEC13_JPM_DETAIL,_dec13_jpm_values):
+        jpm_source = next((u for u in DEC13_JPM_DETAIL_SOURCES if checked(u,_dec13_jpm_values)), "")
+        if jpm_source:
             rec.update(jpm_revision_id="jpm-20261212-asp-old-vs-new-repost-v1",
                        jpm_revision={"DRAM":[7,-10],"NAND":[-4,-23]},
                        jpm_asic_2028="nearly_half_hbm_bit_demand",
-                       jpm_source=DEC13_JPM_DETAIL,jpm_grade="public_repost_matches_confirmed_new_values_old_values_not_independently_verified")
+                       jpm_source=jpm_source,jpm_grade="public_repost_matches_confirmed_new_values_old_values_not_independently_verified")
             headlines.append("2028 DRAM -17%p·NAND -19%p")
             sections += ["<b>① JP모건 기존 전망 대비 하향 — 재전달 자료</b>",
                          "• 2028년 범용 DRAM 수정: +7% → -10% (-17%p).",
@@ -9117,7 +9127,7 @@ def _stage_dec13_details(source_errors,now=None,read=None):
                          "• 2028년 ASIC 고객 비중: HBM 비트 수요의 거의 절반 전망. 정확한 비율 미공개; 50% 확정치로 표시 금지.",
                          "• 2028년까지 HBM 공급 부족·고부가 제품 확대·칩당 용량 증가 전망. HBM 2028년 ASP +15%는 12/12 기발송 수치.",
                          "• 확인 수준: 12/12 리포트의 기발송 신규 ASP와 일치하는 공개 재전달 본문; 기존 전망 수치·ASIC 비중은 은행 원문 독립확인 전. 12/13 신규 리포트가 아님."]
-            links.extend([DEC13_JPM_DETAIL,parent.get("verified_source") or JPM_DEC12_URL])
+            links.extend([jpm_source,parent.get("verified_source") or JPM_DEC12_URL])
     if not old.get("ddr4_id") and checked(NAND_DEC12_SPOT_URLS[1],_dec13_ddr4_values):
         rec.update(ddr4_id="tf-ddr4-8gb-3200-week-20261208-v1",
                    ddr4={"dates":["2026-12-02","2026-12-08"],"usd":[41.57,40.80],"reported_pct":-1.85,"grade":"publisher_body"},
@@ -9215,7 +9225,13 @@ def _stage_dec13_details(source_errors,now=None,read=None):
 
 
 def main() -> int:
+    scan_started = dt.datetime.now(KST)
     items, errors = collect()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "memory_scan_health.json").write_text(json.dumps({
+        "started_at_kst": scan_started.isoformat(timespec="seconds"),
+        "rss_error_count": len(errors),
+    }, ensure_ascii=False) + "\n", encoding="utf-8")
     foxconn, price, warnings = _collect_supplier_followups(dt.datetime.now(KST), load_state())
     nand_review_seen=any(_nand_dec12_review_family(v) for v in (load_state().get('seen') or {}).values())
     dec13_reprint_seen=any(_dec13_reprint_family(v) for v in (load_state().get('seen') or {}).values())
