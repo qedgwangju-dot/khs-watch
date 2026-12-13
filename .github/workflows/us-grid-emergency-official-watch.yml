@@ -1,0 +1,69 @@
+name: US Grid Emergency Official Telegram Watch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/us-grid-emergency-official-watch.yml"
+      - "scripts/us_grid_emergency_official.py"
+      - "scripts/us_grid_emergency_delivery.py"
+  schedule:
+    - cron: "23 * * * *"
+    - cron: "53 * * * *"
+  workflow_run:
+    workflows:
+      - "US Data Center Cycle Telegram Watch"
+      - "Texas Data Center Watch Telegram"
+      - "Data Center Growth Telegram Watch"
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: us-grid-emergency-official-${{ github.event_name == 'push' && 'validation' || 'production' }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  grid:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event != 'push' &&
+       (github.event.workflow_run.conclusion == 'success' ||
+        (github.event.workflow_run.name == 'Data Center Growth Telegram Watch' &&
+         github.event.workflow_run.conclusion == 'failure')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.DATA_CENTER_TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.DATA_CENTER_TELEGRAM_CHAT_ID }}
+      EXPECTED_BOT_USERNAME: khs88790088790000887900_bot
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing collector dependencies
+        run: python -m pip install --disable-pip-version-check requests beautifulsoup4
+      - name: Validate official grid mapping and delivery receipt gate
+        run: |
+          python -m py_compile scripts/us_grid_emergency_official.py scripts/us_grid_emergency_delivery.py
+          python scripts/us_grid_emergency_delivery.py --self-test
+      - name: Read-only live source and original route audit on code push
+        if: github.event_name == 'push'
+        run: python scripts/us_grid_emergency_delivery.py --audit
+      - name: Run the existing emergency alert independently
+        if: github.event_name != 'push'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            python scripts/us_grid_emergency_delivery.py --fallback
+          else
+            python scripts/us_grid_emergency_delivery.py
+          fi

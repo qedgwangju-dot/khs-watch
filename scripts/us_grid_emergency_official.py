@@ -297,15 +297,32 @@ def parse_doe_effective_period(text: str) -> tuple[dt.date | None, dt.date | Non
 
 
 def parse_doe_detail_html(raw: str, url: str) -> dict | None:
-    text = text_from_html(raw)
+    text = text_from_html(raw).translate(str.maketrans({"–": "-", "—": "-", "‑": "-"}))
+    # DOE sometimes retains the original order number in a page title/URL
+    # while publishing a later renewal (e.g. 25B) in its dated body.
+    url_match = re.search(r"(?:order-no-|order-)(202-\d{2}-\d{1,2}[A-Z]?)", url, re.I)
+    requested = url_match.group(1).upper() if url_match else ""
+    def compatible(number):
+        return not requested or number == requested or (
+            requested[-1].isdigit() and re.fullmatch(re.escape(requested) + r"[A-Z]", number)
+        )
+    issuance = list(re.finditer(
+        rf"\bOn\s+({DOE_DATE_PATTERN})\s*,?\s*.{{0,220}}?\b(?:issued|extended|renewed)\b"
+        rf".{{0,120}}?\bOrder\s+No\.?\s*(202-\d{{2}}-\d{{1,2}}[A-Z]?)",
+        text, re.I,
+    ))
+    choices = [(parse_english_date(m.group(1)), i, m) for i, m in enumerate(issuance)
+               if compatible(m.group(2).upper()) and parse_english_date(m.group(1))]
+    if choices:
+        _, idx, match = max(choices, key=lambda row: (row[0], row[1]))
+        text = text[match.start():issuance[idx + 1].start() if idx + 1 < len(issuance) else len(text)]
     order_match = re.search(r"Order No\.?\s*(202-\d{2}-\d{1,2}[A-Z]?)", text, re.I)
     if not order_match:
         return None
     order_no = order_match.group(1).upper()
     # Prevent a related-order link or outdated response from being mistaken for
     # the order named in the URL.
-    url_match = re.search(r"(?:order-no-|order-)(202-\d{2}-\d{1,2}[A-Z]?)", url, re.I)
-    if url_match and url_match.group(1).upper() != order_no:
+    if not compatible(order_no) or (requested != order_no and requested and not choices):
         return None
 
     issue_match = re.search(
@@ -566,6 +583,9 @@ def doe_content(event: dict) -> tuple[str, str]:
     low = body.lower()
     party = event.get("party", "")
     if party == "PJM":
+        if "wagner generating station" in low and re.search(r"\bunit\s+4\b", low) and "talen" in low:
+            return ("PJM과 Talen Energy가 메릴랜드주 Wagner 발전소 4호기를 예상 전력수요 대응에 필요한 경우 운전할 수 있도록 한 명령입니다.",
+                    "특정 발전소 운전 허용이며 PJM 전체 정전이나 대형부하 백업발전기의 실제 가동을 뜻하지 않습니다.")
         if event.get("order_no") == "202-26-52" and "eddystone" in low:
             content = (
                 "PJM과 Constellation이 펜실베이니아 Eddystone 발전소 3·4호기의 "
@@ -881,6 +901,16 @@ def self_test() -> None:
     dp = parse_doe_detail_html(partial, url54.replace("26-54", "26-27"))
     assert dp and dp["effective_start_date"] is None
     assert "확인 불가" in render_event(dp, dt.datetime(2026, 6, 12, 12, tzinfo=KST))
+    renewal = """Federal Power Act Section 202(c): PJM Order No. 202-26-25
+    On May 21, 2026, DOE issued emergency DOE Order No. 202-26-25 to PJM Interconnection.
+    This order is effective May 22, 2026, through August 19, 2026.
+    On November 17, 2026, DOE issued emergency DOE Order No. 202-26-25B for Unit 4 at the Wagner Generating Station.
+    The order authorizes PJM Interconnection, in coordination with Talen Energy, to run Unit 4.
+    The order is effective from November 18, 2026, through December 31, 2026."""
+    r25 = parse_doe_detail_html(renewal, url54.replace("26-54", "26-25"))
+    assert r25 and r25["id"] == "doe:202-26-25B" and r25["issue_date"] == dt.date(2026, 11, 17)
+    assert r25["effective_end_date"] == dt.date(2026, 12, 31) and "Wagner 발전소 4호기" in doe_content(r25)[0]
+    assert parse_doe_detail_html(renewal, url54.replace("26-54", "26-24")) is None
     # HTTP success with unrecognized HTML must never be a clean no-new-event.
     from unittest.mock import patch
     from types import SimpleNamespace

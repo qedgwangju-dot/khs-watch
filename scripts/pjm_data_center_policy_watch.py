@@ -13,9 +13,6 @@ from pathlib import Path
 
 import requests
 from bs4 import BeautifulSoup
-from us_grid_emergency_official import collect_all as collect_grid_emergency_events
-from us_grid_emergency_official import event_is_alertable as grid_event_is_alertable
-from us_grid_emergency_official import render_event as render_grid_emergency_event
 
 OUT = Path("out")
 STATE = Path("data/pjm_data_center_policy_state.json")
@@ -398,21 +395,10 @@ new_items = [x for x in items if x["id"] not in old_ids]
 baseline_run = not old.get("initialized")
 format_upgrade = int(old.get("format_version", 0) or 0) < FORMAT_VERSION
 
-grid_now = dt.datetime.now(dt.timezone.utc)
-grid_events, grid_errors = collect_grid_emergency_events(grid_now)
-old_grid_seen = list(old.get("grid_emergency_seen_ids", []))
-old_grid_ids = set(old_grid_seen)
-new_grid_events = [
-    event for event in grid_events
-    if event.get("id") not in old_grid_ids and grid_event_is_alertable(event, grid_now)
-]
-# Never mark unsent grid events as seen.  The Telegram report intentionally
-# limits one batch to four notices; any additional eligible items must remain
-# available for the next run rather than being silently lost.
-grid_to_send = new_grid_events[:4]
-grid_seen = list(
-    dict.fromkeys(old_grid_seen + [str(event.get("id")) for event in grid_to_send])
-)[-SEEN_ID_LIMIT:]
+# The existing grid-emergency alert now has its own execution and receipt ledger.
+# Preserve historical keys here, but never collect or send that alert twice.
+grid_seen = list(old.get("grid_emergency_seen_ids", []))
+grid_errors = list(old.get("grid_emergency_source_errors", []))
 
 changes = []
 for key, label in (
@@ -555,16 +541,6 @@ if should_alert:
 
     ALERT.write_text(text + "\n", encoding="utf-8")
 
-if grid_to_send:
-    GRID_ALERT.write_text(
-        "\n\n---\n\n".join(
-            render_grid_emergency_event(event, grid_now)
-            for event in grid_to_send
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-
 STATUS.write_text(
     "# PJM 데이터센터 전력정책 감시\n\n"
     f"- 형식 버전: **{FORMAT_VERSION}**\n"
@@ -576,12 +552,11 @@ STATUS.write_text(
     f"- 숫자 변경: **{len(changes)}건**\n"
     f"- 알림: **{'예' if should_alert else '아니오'}**\n"
     f"- 원천 오류: **{'; '.join(errors) if errors else '없음'}**\n"
-    f"- PJM·DOE 비상운영 신규 이벤트: **{len(new_grid_events)}건** · 이번 송출 **{len(grid_to_send)}건** · 다음 실행 이월 **{len(new_grid_events)-len(grid_to_send)}건**\n"
-    f"- PJM·DOE 비상운영 원천 오류: **{'; '.join(grid_errors) if grid_errors else '없음'}**\n",
+    "- PJM·DOE 비상운영: 기존 알림의 독립 실행 경로에서 조회·전송·상태 확인\n",
     encoding="utf-8",
 )
 print(
     f"pjm_policy format={FORMAT_VERSION} baseline={baseline} "
     f"new_items={len(new_items)} changes={len(changes)} format_upgrade={format_upgrade} "
-    f"grid_emergency={len(new_grid_events)} alert={should_alert or bool(new_grid_events)}"
+    f"grid_emergency=delegated alert={should_alert}"
 )
