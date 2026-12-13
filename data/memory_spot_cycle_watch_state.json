@@ -2079,9 +2079,9 @@
       "first_seen_kst": "2026-12-13T12:30:18+09:00"
     }
   },
-  "updated_at_kst": "2026-12-13T12:30:18+09:00",
-  "last_scan_count": 30,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-13T13:24:26+09:00",
+  "last_scan_count": 29,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2141,31 +2141,43 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-13T12:30:38+09:00",
+  "last_successful_delivery_kst": "2026-12-13T13:24:49+09:00",
   "telegram_message_ids": [
-    696,
-    697
+    698,
+    699,
+    700,
+    701,
+    702,
+    703
   ],
-  "telegram_message_id": 697,
+  "telegram_message_id": 703,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      696,
-      697
+      698,
+      699,
+      700,
+      701,
+      702,
+      703
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-13T12:30:38+09:00",
-    "alert_signature": "f3384741682292f1f7bdbf9f5f78b747e2e55c365689cb82b358d98ef97c0273",
+    "confirmed_at_kst": "2026-12-13T13:24:49+09:00",
+    "alert_signature": "5b108f234c4dfb791944ef801078619a9a5a238ea432910a68731257e8acb231",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      696,
-      697
+      698,
+      699,
+      700,
+      701,
+      702,
+      703
     ],
-    "photo_count": 2
+    "photo_count": 6
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3270,5 +3282,80 @@
       "https://search.newspim.com/news/view/20261207000502"
     ],
     "capacity_grade": "two_reports_same_Omdia_estimate_not_original"
+  },
+  "memory_dec13_revision_order_detail": {
+    "ddr4_id": "tf-ddr4-8gb-3200-week-20261208-v1",
+    "ddr4": {
+      "dates": [
+        "2026-12-02",
+        "2026-12-08"
+      ],
+      "usd": [
+        41.57,
+        40.8
+      ],
+      "reported_pct": -1.85,
+      "grade": "publisher_body"
+    },
+    "ddr4_source": "https://www.trendforce.com/news/2026/12/09/insights-memory-spot-price-update-512gb-tlc-nand-wafer-spot-prices-tumble-20-46-amid-inventory-sell-offs/",
+    "mlc_id": "dramexchange-128gb-mlc-202611-v1",
+    "mlc": {
+      "months": [
+        "2026-10",
+        "2026-11"
+      ],
+      "usd": [
+        30.61,
+        28.17
+      ],
+      "reported_pct": -7.97,
+      "grade": "two_news_sources_attributing_dramexchange_not_paid_table"
+    },
+    "mlc_sources": [
+      "https://www.thelec.net/news/articleView.html?idxno=16040",
+      "https://news.einfomax.co.kr/news/articleViewAmp.html?idxno=4449316"
+    ],
+    "mlc_primary_mechanism_verified": true,
+    "order_id": "tf-20261125-dram-vs-essd-regional-absorption-v1",
+    "order_report_date": "2026-11-25",
+    "order_demand_year": 2027,
+    "server_dram_non_lta_absorbed": true,
+    "essd_us_increment_below_china_cut": true,
+    "confirmed_cancelled_signed_contracts": null,
+    "order_volumes": null,
+    "order_source": "https://www.trendforce.com/presscenter/news/20261125-13321.html",
+    "bernstein_id": "bernstein-20261207-target-cut-detail-v1",
+    "bernstein_report_date": "2026-12-07",
+    "bernstein_peak_months": {
+      "NAND": 6,
+      "DRAM": 12
+    },
+    "bernstein_target_krw": {
+      "Samsung": [
+        440000,
+        230000
+      ],
+      "SK_hynix": [
+        2700000,
+        1600000
+      ]
+    },
+    "bernstein_micron_target_usd": [
+      1300,
+      760
+    ],
+    "bernstein_micron_rating": [
+      "outperform",
+      "market_perform"
+    ],
+    "bernstein_sources": [
+      "https://en.sedaily.com/world/2026/12/09/nand-prices-may-peak-within-six-months-testing-koreas-boom",
+      "https://news.einfomax.co.kr/news/articleViewAmp.html?idxno=4449316"
+    ],
+    "bernstein_grade": "two_news_sources_not_broker_original",
+    "samsung_context_id": "samsung-research-20261209-essd-price-resistance-press-v1",
+    "samsung_report_date": "2026-12-09",
+    "samsung_nand_asp_decline_from": "2027Q2",
+    "samsung_source": "https://news.einfomax.co.kr/news/articleViewAmp.html?idxno=4449316"
   }
 }
