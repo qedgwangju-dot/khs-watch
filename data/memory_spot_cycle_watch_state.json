@@ -2063,7 +2063,7 @@
     "ae656dc7206b54346c700d2f": {
       "title": "RAMageddon Isn’t Over Yet: Memory Makers Are Reportedly Fulfilling Only 60% Of Orders, With A Major Price Crash Unlikely In 2027 - Wccftech",
       "source": "Wccftech",
-      "published_kst": "2026-12-10T22:10:20+09:00",
+      "published_kst": "2026-12-10T22:10:00+09:00",
       "first_seen_kst": "2026-12-12T21:30:34+09:00"
     },
     "d3ca86f907f537dfa16641a3": {
@@ -2071,10 +2071,16 @@
       "source": "India Technology News",
       "published_kst": "2026-12-12T23:29:48+09:00",
       "first_seen_kst": "2026-12-13T02:22:48+09:00"
+    },
+    "1ac4f60167293f7f03479646": {
+      "title": "낸드 현물가 한 주 새 20% 급락…메모리 피크아웃 우려 커지나 - KB Think",
+      "source": "KB Think",
+      "published_kst": "2026-12-13T09:08:59+09:00",
+      "first_seen_kst": "2026-12-13T12:30:18+09:00"
     }
   },
-  "updated_at_kst": "2026-12-13T02:22:59+09:00",
-  "last_scan_count": 31,
+  "updated_at_kst": "2026-12-13T12:30:18+09:00",
+  "last_scan_count": 30,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2135,37 +2141,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-13T02:23:19+09:00",
+  "last_successful_delivery_kst": "2026-12-13T12:30:38+09:00",
   "telegram_message_ids": [
-    691,
-    692,
-    693,
-    694
+    696,
+    697
   ],
-  "telegram_message_id": 694,
+  "telegram_message_id": 697,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      691,
-      692,
-      693,
-      694
+      696,
+      697
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-13T02:23:19+09:00",
-    "alert_signature": "e4f678def71a5beb21a719333c6568000b25eca2daa9bfcc8bb80a48ad686b22",
+    "confirmed_at_kst": "2026-12-13T12:30:38+09:00",
+    "alert_signature": "f3384741682292f1f7bdbf9f5f78b747e2e55c365689cb82b358d98ef97c0273",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      691,
-      692,
-      693,
-      694
+      696,
+      697
     ],
-    "photo_count": 4
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
