@@ -1,5 +1,15 @@
 {
-  "pending": {},
+  "pending": {
+    "source|2026-12-13|빅테크·메모리·주주환원 뉴스 교차검색 원천이 복구됨": {
+      "run_id": "49090035681",
+      "attempted_utc": "2026-12-13T09:00:13+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 1,
+      "png_sha256": [
+        "c2a4788ee1440113f792eb5a96292599786d4fe9cba821ef22f114d11372162a"
+      ]
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
