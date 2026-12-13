@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-12T18:32:46+09:00",
-  "last_scan_count": 13,
+  "updated_at_kst": "2026-12-13T10:39:24+09:00",
+  "last_scan_count": 14,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "092be2866c450395e97131af",
@@ -165,6 +165,7 @@
     "2b46f5e3a4ef1785a262b007",
     "2b88b80a85fc80616a1c9604",
     "2c71a1d17ab42b2b9aa088d9",
+    "2caa8f15dd1da7d4a5cbe35f",
     "2cd2b0f9d66a3572fe285d81",
     "2cf3dc0b5819f2d176a8656a",
     "2e4ce20f85e2413b949cc500",
@@ -328,7 +329,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|capacity|TSMC|2nm",
+      "source": "Tom's Hardware",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-12T20:05:00+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
