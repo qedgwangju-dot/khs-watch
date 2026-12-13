@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 FRED = 'https://fred.stlouisfed.org/graph/fredgraph.csv'
 RDE = 'https://www.newyorkfed.org/research/reserve-demand-elasticity'
-SERIES = ('SP500','NASDAQ100','VIXCLS','WRESBAL','WTREGEN','SOFR','IORB','DGS10')
+SERIES = ('SP500','NASDAQ100','VIXCLS','WRESBAL','WTREGEN','SOFR','IORB','DGS10','EFFR','RPONTTLD','RRPONTTLD')
 CORE = SERIES[:3]
 
 
@@ -51,7 +51,7 @@ def calc(rows, data, today):
         dates=sorted(set(data['SOFR']) & set(data['IORB']))[-5:]
         if len(dates)!=5 or not 0<=(today-dates[-1]).days<=5:raise ValueError('funding stale')
         gaps=[(data['SOFR'][d]-data['IORB'][d])*100 for d in dates]
-        result['funding']={'date':dates[-1].isoformat(),'sofr':data['SOFR'][dates[-1]],'iorb':data['IORB'][dates[-1]],'gaps':gaps,'mean':st.mean(gaps),'max':max(gaps)}
+        result['funding']={'date':dates[-1].isoformat(),'sofr':data['SOFR'][dates[-1]],'iorb':data['IORB'][dates[-1]],'gaps':gaps,'days':[d.isoformat() for d in dates],'mean':st.mean(gaps),'max':max(gaps)}
     except Exception:result['errors'].append('funding')
     try:
         d=max(data['DGS10'])
@@ -74,7 +74,7 @@ def calc(rows, data, today):
             first,last=date.fromisoformat(g['start']),date.fromisoformat(g['end'])
             before=max(d for d in common if d<first); after=max(d for d in common if d<=last)
             dd=[d for d in common if before<=d<=after]
-            if (first-before).days>5 or (last-after).days>4 or len(dd)<11:raise ValueError('market anchor/sample')
+            if (first-before).days>5 or (last-after).days>4 or len(dd)<11 or (last.weekday()<5 and after!=last):raise ValueError('market anchor/sample')
             if set(dd)!={d for d in data['SP500'] if before<=d<=after} or set(dd)!={d for d in data['NASDAQ100'] if before<=d<=after}:raise ValueError('equity date mismatch')
             if any((b-a).days>5 for a,b in zip(dd,dd[1:])) or any(d not in data['VIXCLS'] for d in dd[1:]):raise ValueError('market history gap')
             s={**g,'base':before.isoformat(),'close':after.isoformat(),'n':len(dd)-1,'vix':st.mean(data['VIXCLS'][d] for d in dd[1:]),'vix_last':data['VIXCLS'][after]}
@@ -94,25 +94,76 @@ def calc(rows, data, today):
 
 
 def collect(rows,today):
+    from warsh_rmp_liquidity_sources import fred_table,ny_rates,h41,rde,yahoo,iorb_notes,recent_operations
     start=max(date.fromisoformat(rows[0]['start'])-timedelta(days=7),today-timedelta(days=730))
+    short=today-timedelta(days=35)
+    data={}; sources={}; errors=[]
+    # Fetch direct official sources in parallel; a FRED outage cannot block
+    # H.4.1, RDE or the NY Fed reference-rate APIs.
+    direct={}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        calls={'h41':pool.submit(h41,today),'rde':pool.submit(rde,today),
+               'SOFR':pool.submit(ny_rates,'SOFR',short,today),
+               'EFFR':pool.submit(ny_rates,'EFFR',short,today)}
+        for k,f in calls.items():
+            try:direct[k]=f.result()
+            except Exception as e:errors.append(k+' direct:'+type(e).__name__)
+    for k,v in (direct.get('h41') or {}).items():
+        data[k]=v;sources[k]='연준 H.4.1 직접 원문'
+    for k in ('SOFR','EFFR'):
+        v=direct.get(k)
+        if v and 0<=(today-max(v)).days<=5:
+            data[k]=v;sources[k]='뉴욕 연은 직접 API'
     def get(name):
-        try:return name,get_series(name,start,today)
-        except Exception as e:return name,{},type(e).__name__
-    data={}; errors=[]
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for item in pool.map(get,SERIES):
-            name,values=item[:2];data[name]=values
-            if len(item)>2:errors.append(name+':'+item[2])
-    out=calc(rows,data,today);out['errors']+=errors
+        first=start if name in CORE else short
+        attempts=[]; anchors={}
+        age=4 if name in CORE else 10 if name in ('WRESBAL','WTREGEN') else 5
+        def ready(v):
+            return bool(v and 0<=(today-max(v)).days<=age and (name not in CORE or min(v)<=first+timedelta(days=7)))
+        for label,fn in (('FRED CSV',get_series),('FRED 원표',fred_table)):
+            try:
+                v=fn(name,first,today)
+                if ready(v):return name,v,label,attempts
+                if name in CORE:anchors.update(v)
+                attempts.append(label+':stale_or_short')
+            except Exception as e:attempts.append(label+':'+type(e).__name__)
+        if name=='IORB':
+            try:
+                v=iorb_notes(short,today)
+                if ready(v):return name,v,'연준 공식 시행지침 유효일',attempts
+            except Exception as e:attempts.append('연준 시행지침:'+type(e).__name__)
+        if name in CORE:
+            try:
+                v=yahoo(name,first,today)
+                overlap=sorted(set(v)&set(anchors))
+                # Retain official overlap validation. A vendor-only series is
+                # not silently promoted to a verified market comparison.
+                if not ready(v) or len(overlap)<5 or any(abs(v[d]/anchors[d]-1)>.0005 for d in overlap):
+                    raise ValueError('vendor official overlap unverified')
+                return name,v,'Yahoo 보조 종가·공식 중복일 검증',attempts
+            except Exception as e:attempts.append('Yahoo:'+type(e).__name__)
+        return name,{},'미확인',attempts
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for name,v,src,attempts in pool.map(get,[k for k in SERIES if k not in data]):
+            data[name]=v;sources[name]=src
+            if not v:errors.append(name+':'+','.join(attempts))
+    out=calc(rows,data,today)
+    out['rde']=direct.get('rde');out['operations']=recent_operations(data,today)
+    out['sources']=sources;out['errors']+=errors
+    try:
+        common=sorted(set(data['EFFR'])&set(data['IORB']))
+        day=common[-1]
+        if 0<=(today-day).days<=5:
+            out['effr']={'date':day.isoformat(),'rate':data['EFFR'][day],'gap':(data['EFFR'][day]-data['IORB'][day])*100}
+    except (KeyError,IndexError):pass
     return out
-
 
 def panel(context, assets=None, fx=None, preview=False):
     if assets is None:
         from warsh_visual_reports import dependencies
         assets=dependencies()
     Image,Draw,Font,(regular,bold)=assets
-    W=1200;H=2400;im=Image.new('RGB',(W,H),'#edf3f7');d=Draw.Draw(im)
+    W=1200;H=4500;im=Image.new('RGB',(W,H),'#edf3f7');d=Draw.Draw(im)
     ink='#142e47';blue='#246d9e';red='#a93d48';teal='#137c72';muted='#526579';gray='#a1aebd'
     def txt(x,y,s,n=30,c=ink,b=False,anchor=None):
         f=Font.truetype(bold if b else regular,n);box=d.textbbox((x,y),str(s),font=f,anchor=anchor)
@@ -154,21 +205,21 @@ def panel(context, assets=None, fx=None, preview=False):
         if all(on[k]['ret']>0>off[k]['ret'] for k in CORE[:2]): direction='이번 비교에서는 매입 기간 두 지수 상승, 중단 기간 두 지수 하락. '
         elif all(on[k]['ret']<0<off[k]['ret'] for k in CORE[:2]): direction='이번 비교에서는 매입 기간 두 지수 하락, 중단 기간 두 지수 상승. '
         else: direction='이번 비교에서는 지수별 수익률 방향이 엇갈리거나 동일합니다. '
-        y=note(y,'증시는 실제로 어떻게 움직였나',direction+'기간 길이·금리·기업 실적 등도 다르므로 RMP만의 효과로 볼 수 없습니다. 동일 거래일 수 비교도 인과효과는 아닙니다.')
+        direction+=f" VIX 평균 {on['vix']:.2f} → {off['vix']:.2f} (매입→중단, {off['vix']-on['vix']:+.2f}p). "
+        y=note(y,'증시는 실제로 어떻게 움직였나',direction+'매입 계획 기준 비교이며 실제 결제액은 별도입니다. 기간 길이·금리·기업 실적 등도 다르므로 RMP만의 효과로 볼 수 없습니다. 재개 이후 성과는 기간 경과 후 확인합니다.')
     else:y=note(y,'증시 비교 미확인','공식 지수의 날짜 또는 자료가 불충분합니다. 수익률을 추정하거나 0으로 대체하지 않습니다.')
-    w=context.get('weekly');f=context.get('funding');z=context.get('yield10');parts=[]
-    if w:
-        def line(label,vals):
-            a,b=vals;delta=b-a;krw=f' (현재 약 {b*fx/1e6:,.1f}조원)' if fx else ' (원화 미확인)'
-            return f'{label} {a/1e6:,.3f} → {b/1e6:,.3f}조달러 ({delta/100:+,.0f}억달러)'+krw
-        parts+=['주간 평균 '+w['date'],line('은행 준비금',w['res']),line('재무부 일반계정(TGA)',w['tga'])]
-        if context.get('rmp') is not None:parts+=[f"이번 RMP 계획액/준비금 잔액 {context['rmp']/w['res'][-1]*100:.2f}% (단순 규모 비교)"]
-    else:parts+=['준비금·TGA 최신 동일 주간 자료 미확인']
-    if f:parts+=[f"{f['date']} SOFR {f['sofr']:.2f}% / IORB {f['iorb']:.2f}%: 차이 {f['gaps'][-1]:+.1f}bp (최근 5일 평균 {f['mean']:+.1f}bp, 최고 {f['max']:+.1f}bp)"]
-    else:parts+=['SOFR-IORB 최근 5일 미확인']
-    if z:parts+=[f"{z['date']} 미 10년물 {z['value']:.2f}%"]
-    y=note(y,'유동성 실제 확인',' · '.join(parts))
-    y=note(y,'정책과 앞으로의 방향','RMP 확대와 금리 인하가 함께 나타나고 단기 자금 압력이 줄면 증시 부담 완화 요인입니다. 준비금 감소·TGA 증가·조달금리 상승은 반대 조건입니다. RMP 중단은 기존 자금 회수가 아니며 2027년 정책 경로는 미확정입니다.')
+    from warsh_rmp_liquidity_sources import liquidity_panel
+    liq=liquidity_panel(context,assets,fx,preview)
+    if y+liq.height>H:raise ValueError('RMP liquidity image too tall')
+    im.paste(liq,(0,y));y+=liq.height+12
+    parts=[]
+    e=context.get('effr');z=context.get('yield10')
+    if e:parts.append(f"{e['date']} 실효 연방기금금리 {e['rate']:.2f}% / IORB 차이 {e['gap']:+.1f}bp")
+    if z:parts.append(f"{z['date']} 미 10년물 {z['value']:.2f}%")
+    if parts:y=note(y,'정책금리와 시장금리',' · '.join(parts))
+    src=context.get('sources') or {}
+    if src:
+        y=note(y,'실제 수집 경로',' · '.join(k+': '+v for k,v in src.items()))
     y=note(y,'자료·비교 기준','뉴욕 연은 RMP 기간표, FRED 지수 종가·H.4.1 주간 평균·SOFR·IORB. 수익률 기준은 각 기간 직전 거래일 종가와 마지막 거래일 종가입니다. '+('일별 전체 원표 미확보 항목은 미확인 처리. 발송용 아님.' if preview else '기간 길이가 다르며 동일 거래일 수 비교는 기간 말 기준입니다.'))
     if y>H:raise ValueError('RMP context image too tall')
     return im.crop((0,0,W,y))

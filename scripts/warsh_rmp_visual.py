@@ -207,7 +207,7 @@ def render(rows,old,stage,fx=None,fx_note='환율 미확인',preview=False,asset
 
 
 MARKET_KIND = 'rmp_monthly_market'
-MARKET_FORMAT_VERSION = 1
+MARKET_FORMAT_VERSION = 2
 
 
 def market_complete(d):
@@ -215,9 +215,9 @@ def market_complete(d):
 
 
 def market_links():
-    return ' · '.join('<a href="https://fred.stlouisfed.org/series/'+code+'">'+label+'</a>'
+    return '<a href="https://www.newyorkfed.org/research/reserve-demand-elasticity">뉴욕 연은 RDE</a> · <a href="https://www.federalreserve.gov/releases/h41/current/">H.4.1</a> · '+' · '.join('<a href="https://fred.stlouisfed.org/series/'+code+'">'+label+'</a>'
                       for code,label in (('SP500','S&P 500'),('NASDAQ100','나스닥100'),('VIXCLS','VIX'),
-                      ('WRESBAL','준비금'),('WTREGEN','TGA'),('SOFR','SOFR'),('IORB','IORB'),('DGS10','10년물')))
+                      ('WRESBAL','준비금'),('WTREGEN','TGA'),('SOFR','SOFR'),('IORB','IORB'),('DGS10','10년물'),('EFFR','실효 연방기금금리'),('RPONTTLD','RP'),('RRPONTTLD','역RP')))
 
 
 def market_image(context,fx,original=None):
@@ -287,6 +287,7 @@ def run(base):
             q=daily_krw('USD');fx=q.rate;fx_note=q.basis
         except Exception:pass
         context=collect(rows,today)
+        context['fx_basis']=fx_note
         print(json.dumps({'rmp_market_context':'verified' if market_complete(context) else 'source_or_comparison_incomplete',
                           'period':cur['start'],'format_version':MARKET_FORMAT_VERSION,'data':context},ensure_ascii=False),flush=True)
         if not choice:
@@ -358,6 +359,8 @@ def self_test():
         else:raise AssertionError('RMP fail-closed regression')
     # Pure calculation tests: no network, state writes, or Telegram calls.
     from warsh_rmp_market_context import calc
+    from warsh_rmp_liquidity_sources import self_test as liquidity_test
+    liquidity_test()
     d0=date(2026,9,1);d1=date(2026,12,11)
     days=[d0+timedelta(days=i) for i in range((d1-d0).days+1) if (d0+timedelta(days=i)).weekday()<5]
     plans=[{'start':'2026-09-15','end':'2026-10-14','rmp':10000},
