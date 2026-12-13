@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-13T15:22:07+09:00",
+  "last_checked_kst": "2026-12-13T16:10:07+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -120,9 +120,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-13T15:22:07+09:00",
-  "last_complete_check_kst": "2026-12-13T15:22:07+09:00",
-  "last_scan_transaction": "0de7d3a5917f74a6ed35a841787ce0bd1ecc4a987df394c52c68d9d780f1f6b0",
+  "last_google_complete_kst": "2026-12-13T16:10:07+09:00",
+  "last_complete_check_kst": "2026-12-13T16:10:07+09:00",
+  "last_scan_transaction": "c8f674bcda959c7aff7120d503e6219d9e8d7aa8a0df85343d60740609600f33",
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
       "title": "리벨리온, 공공 CCTV 관제에 서버형 NPU 대규모 인프라 공급… 국산 AI 인프라 상용화로 기술 자립 가속",
@@ -4889,6 +4889,15 @@
         "run_id": "49076246214",
         "confirmed_at_kst": "2026-12-13T15:22:27+09:00"
       }
+    },
+    "1e458b11e94b1a9c40fd4600": {
+      "title": "삼성전자, 리벨리온에 2655억 원 지분 투자 - Traders Union",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQcElXVEJNcHRycTF3RjNfdFFoM0lnRklrRlp1ZFB5NW9aTl84WXhKa0t3c2RKV0JPaGUwSGlxTFAxWnZpZm9vTGF2V0JMbGtzVzJHLUo2eWdRa3hMbTZJMmd4ekZ0NlVISDJrNi13TTFfRkdvRWpVWEVwd0NtTXo5RkpGc1kxam9fSDN1eTJETncyNnZwLVRrag?oc=5",
+      "summary": "삼성전자, 리벨리온에 2655억 원 지분 투자 Traders Union",
+      "event_signature": "samsung|capital|equity",
+      "material_stage": 5,
+      "first_seen_kst": "2026-12-13T16:10:07+09:00",
+      "suppressed_duplicate": "same_event:samsung|capital|equity"
     }
   }
 }
