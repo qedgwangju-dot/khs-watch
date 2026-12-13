@@ -13,6 +13,11 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
+try:
+    from . import rebellions_partner_currency as currency
+except ImportError:
+    import rebellions_partner_currency as currency
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STATE = ROOT / "data/rebellions_partner_watch_state.json"
 OUT = ROOT / "out"
@@ -194,6 +199,29 @@ def deliver():
     if chat.lstrip("-").isdigit() and str(target_id) != chat:
         raise RuntimeError("Telegram chat mismatch; no batch attempted")
     for bid in pending:
+        # Validate before claim: an FX-format error is a known unsent event,
+        # not an ambiguous send. Existing confirmed/uncertain batches are immutable.
+        batch = state["delivery_batches"][bid]
+        try:
+            currency.validate_alert(batch["body"])
+        except RuntimeError:
+            try:
+                original_body = batch["body"]
+                converted = currency.convert_visible(original_body)
+                currency.validate_alert(converted)
+                if len(converted) > 3900:
+                    raise RuntimeError("Converted legacy batch exceeds Telegram limit")
+                def repair(s):
+                    target = s["delivery_batches"][bid]
+                    if target.get("status") == "queued" and target["body"] == original_body:
+                        target["body"] = converted
+                        target["currency_reformatted_before_send"] = True
+                    return s
+                state = persist(repair)
+                currency.validate_alert(state["delivery_batches"][bid]["body"])
+            except (RuntimeError, ValueError, ArithmeticError):
+                print(f"rebellions_fx_delivery_held=true batch_id={bid}")
+                continue
         state = persist(lambda s: claim(s, bid, owner))
         batch = state["delivery_batches"][bid]
         if batch.get("status") != "attempting" or batch.get("attempt_owner") != owner:

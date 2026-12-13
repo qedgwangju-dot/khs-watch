@@ -605,6 +605,134 @@ class SamsungInvestmentPhaseReplay(unittest.TestCase):
 
 
 
+class RebellionsCurrencyTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = watcher.currency
+        self.guard = self.fx.guard
+        self.sample = "[단독] 삼성전자, 리벨리온에 2억 달러 투자한다 - 서울경제"
+        self.basis = "2026-12-11 일일 기준 · test source · 조회 2026-12-13 16:30 KST · 교차검증"
+        self.now = dt.datetime.fromisoformat("2026-12-13T16:30:00+09:00")
+
+    def rate(self, code):
+        return ({"USD": 1327.7, "EUR": 1430.8, "JPY": 8.2226, "TWD": 42.0}[code], self.basis)
+
+    def test_actual_samsung_title_immediate_krw_and_rate_basis(self):
+        with mock.patch.object(self.guard, "_rate", side_effect=self.rate):
+            display, basis = self.fx.title_and_basis(self.sample)
+        self.assertIn("2억 달러(약 2,655억원)", display)
+        self.assertIn("2026-12-11", basis)
+        self.assertIn("1,327.7000원", basis)
+        self.assertIn("2억 달러 투자한다", self.sample)
+        self.fx.validate_alert(display + "\n- 환율 기준: " + basis)
+
+    def test_other_currency_and_common_headline_spellings(self):
+        with mock.patch.object(self.guard, "_rate", side_effect=self.rate):
+            for raw, token in (("2억불 투자", "달러(약 2,655억원)"),
+                               ("200 million dollars", "USD(약 2,655억원)"),
+                               ("$200 million", "$200 million(약 2,655억원)"),
+                               ("2억유로", "2억유로(약 2,862억원)"),
+                               ("100억엔", "100억엔(약 822억원)"),
+                               ("50억대만달러", "50억대만달러(약 2,100억원)")):
+                with self.subTest(raw=raw):
+                    rendered = self.fx.convert_visible(raw)
+                    self.assertIn(token, rendered)
+                    self.fx.validate_alert(rendered)
+
+    def test_already_paired_and_non_currency_keep_content_without_query(self):
+        for raw in ("2억 달러(약 2,655억원)", "SKT 리벨서버 40대 도입",
+                    "12/13 엔비디아 협력 3,000억원"):
+            with self.subTest(raw=raw), mock.patch.object(self.guard, "_rate", side_effect=AssertionError("unexpected FX request")):
+                self.assertEqual(self.fx.convert_visible(raw), raw)
+
+    def test_sender_validation_rejects_unpaired_and_keeps_opaque_url(self):
+        raw = '<a href="https://news.google.com/rss/articles/CBMiSGd0abcdUSD9999?oc=5">기사</a>'
+        self.fx.validate_alert(raw)
+        with self.assertRaises(RuntimeError):
+            self.fx.validate_alert(self.sample + "\n" + raw)
+        with mock.patch.object(self.guard, "_rate", side_effect=self.rate):
+            rendered = self.fx.convert_visible(self.sample + "\n" + raw)
+        self.assertIn(raw, rendered)
+        self.fx.validate_alert(rendered)
+
+    def test_fx_failure_keeps_candidate_and_retry_generates_only_one_batch(self):
+        from scripts import rebellions_partner_delivery as delivery
+        with tempfile.TemporaryDirectory() as root, contextlib.ExitStack() as stack:
+            root = pathlib.Path(root)
+            for name, filename in (("STATE", "state.json"), ("PENDING", "pending.json"),
+                                   ("ALERT", "alert.md"), ("STATUS", "status.md"),
+                                   ("SOURCE_HEALTH", "source_health.json")):
+                stack.enter_context(mock.patch.object(watcher, name, root / filename))
+            article = {"title": self.sample, "summary": self.sample, "source": "서울경제",
+                       "url": "https://www.sedaily.com/article/example", "official": False,
+                       "published_kst": "2026-12-13T14:29:00+09:00"}
+            def official():
+                watcher.FETCH_STATS.update(official_ok=7, official_content_ok=7, official_expected=7)
+                return []
+            def news():
+                watcher.FETCH_STATS["google_ok"] = len(watcher.GOOGLE_QUERIES)
+                return [dict(article)]
+            stack.enter_context(mock.patch.object(watcher, "collect_official", side_effect=official))
+            stack.enter_context(mock.patch.object(watcher, "collect_google_news", side_effect=news))
+            stack.enter_context(mock.patch.object(watcher, "now_kst", return_value=self.now))
+            stack.enter_context(mock.patch.object(watcher, "resolve_original_url", side_effect=lambda url: url))
+            watcher.STATE.write_text(json.dumps({"initialized": True, "seen": {},
+                "last_checked_kst": "2026-12-13T14:00:00+09:00"}), encoding="utf-8")
+            with mock.patch.object(self.guard, "_rate", return_value=(None, "unavailable")):
+                watcher.main()
+            first = json.loads(watcher.PENDING.read_text())
+            self.assertEqual(first["fx_deferred_count"], 1)
+            self.assertEqual(len(first["deferred"]), 1)
+            self.assertEqual(first["seen"], {})
+            self.assertEqual(first["delivery_batches"], {})
+            self.assertFalse(watcher.ALERT.exists())
+            persisted = delivery.prepare_state(json.loads(watcher.STATE.read_text()), first)
+            watcher.STATE.write_text(json.dumps(persisted), encoding="utf-8")
+            # The RSS item may disappear before exchange rates recover.
+            with mock.patch.object(watcher, "collect_google_news", side_effect=lambda: (watcher.FETCH_STATS.update(google_ok=6) or [])), \
+                 mock.patch.object(self.guard, "_rate", side_effect=self.rate):
+                watcher.main()
+            second = json.loads(watcher.PENDING.read_text())
+            self.assertEqual(second["deferred"], {})
+            self.assertEqual(second["fx_deferred_count"], 0)
+            self.assertEqual(len(second["delivery_batches"]), 1)
+            batch = next(iter(second["delivery_batches"].values()))
+            self.assertEqual(batch["status"], "queued")
+            self.assertIn("2억 달러(약 2,655억원)", batch["body"])
+            self.assertIn("환율 기준:", batch["body"])
+            entry = next(iter(second["seen"].values()))
+            self.assertEqual(entry["title"], self.sample)
+            self.assertFalse(entry.get("alerted", False))
+            self.fx.validate_alert(batch["body"])
+            watcher.STATE.write_text(json.dumps(delivery.prepare_state(persisted, second)), encoding="utf-8")
+            with mock.patch.object(self.guard, "_rate", side_effect=AssertionError("duplicate must not request FX")):
+                watcher.main()
+            third = json.loads(watcher.PENDING.read_text())
+            self.assertFalse(watcher.ALERT.exists())
+            self.assertEqual(len(third["delivery_batches"]), 1)
+
+    def test_queued_invalid_fx_is_not_claimed_or_sent(self):
+        from scripts import rebellions_partner_delivery as delivery
+        state = {"seen": {"k": {"pending_alert": True}},
+                 "delivery_batches": {"b": {"status": "queued", "keys": ["k"], "body": self.sample}}}
+        def api(method, token, fields=None):
+            if method == "getMe":
+                return {"ok": True, "result": {"username": "test_bot"}}
+            if method == "getChat":
+                return {"ok": True, "result": {"id": 10}}
+            raise AssertionError("sendMessage forbidden")
+        with mock.patch.object(delivery, "load", return_value=state), \
+             mock.patch.object(delivery, "persist", side_effect=AssertionError("must not claim or save")), \
+             mock.patch.object(delivery, "api", side_effect=api), \
+             mock.patch.object(delivery, "send_once", side_effect=AssertionError("must not send")), \
+             mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "fixture", "TELEGRAM_CHAT_ID": "10",
+                                         "EXPECTED_TELEGRAM_BOT_USERNAME": "test_bot"}), \
+             mock.patch.object(self.guard, "_rate", return_value=(None, "unavailable")):
+            delivery.deliver()
+        self.assertEqual(state["delivery_batches"]["b"]["status"], "queued")
+        self.assertFalse(state["seen"]["k"].get("alerted", False))
+
+
+
 if __name__ == "__main__":
     unittest.main()
 

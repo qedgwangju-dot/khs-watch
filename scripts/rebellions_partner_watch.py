@@ -16,6 +16,11 @@ from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
+try:
+    from . import rebellions_partner_currency as currency
+except ImportError:
+    import rebellions_partner_currency as currency
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STATE = ROOT / "data" / "rebellions_partner_watch_state.json"
 OUT = ROOT / "out"
@@ -1072,6 +1077,7 @@ def main():
     fresh = []
     next_deferred = {}
     duplicate_suppressed = 0
+    fx_deferred = 0
     dedupe_seen = dict(seen)
     for k, item in ordered:
         if k in seen:
@@ -1111,6 +1117,19 @@ def main():
         if len(fresh) >= 8:
             next_deferred[k] = item
             continue
+        # Convert before reserving an event. A failed quote must not create a
+        # sent/pending duplicate record or lose the representative article.
+        try:
+            display_title, fx_basis = currency.title_and_basis(item["title"])
+        except (RuntimeError, ValueError, ArithmeticError) as exc:
+            item = dict(item, fx_deferred=True, fx_defer_reason=str(exc)[:250])
+            next_deferred[k] = item
+            fx_deferred += 1
+            print(f"rebellions_fx_deferred=true key={k} error={type(exc).__name__}")
+            continue
+        item = dict(item, display_title=display_title, fx_basis=fx_basis)
+        item.pop("fx_deferred", None)
+        item.pop("fx_defer_reason", None)
         fresh.append((k, item))
         # Reserve the event immediately so a second publisher in this very same run is suppressed.
         dedupe_seen[k] = {
@@ -1135,6 +1154,7 @@ def main():
     def close_group():
         if keys:
             body = header(len(keys)) + "\n\n".join(f"{i}. {part}" for i, part in enumerate(parts, 1))
+            currency.validate_alert(body)
             batch_id = hashlib.sha256("|".join(keys).encode()).hexdigest()[:32]
             batches[batch_id] = {"status": "queued", "keys": list(keys), "body": body,
                                  "created_at_kst": now.isoformat(timespec="seconds")}
@@ -1145,12 +1165,14 @@ def main():
         link = tg_html(direct_url)
         label = "원문" if "news.google.com/" not in direct_url else "기사 보기(구글뉴스 경유)"
         lines = [
-            f"[{category}] {tg_html(item['title'])}",
+            f"[{category}] {tg_html(item['display_title'])}",
             "- 출처: " + tg_html(item["source"]) + (" · 공식" if item["official"] else ""),
             "- 공개시각: " + tg_html(item.get("published_kst") or "시각 미공개"),
             "- 확인 수준: " + ("공식 뉴스룸 제목" if item["official"] else "언론 제목·요약 기준"),
             f'- <a href="{link}">{label}</a>',
         ]
+        if item.get("fx_basis"):
+            lines.append("- 환율 기준: " + tg_html(item["fx_basis"]))
         samsung_phase = samsung_investment_phase(item["title"], item.get("summary", ""))
         if samsung_phase:
             if item.get("capital_body_status"):
@@ -1181,6 +1203,7 @@ def main():
             "summary": item.get("summary", ""), "source": item["source"],
             "official": item["official"],
             "capital_body_status": item.get("capital_body_status"),
+            "display_title": item["display_title"], "fx_basis": item.get("fx_basis", ""),
             "published_kst": item.get("published_kst"),
             "event_signature": event_signature(item["title"], item.get("summary", "")),
             "material_stage": material_stage(item["title"], item.get("summary", "")),
@@ -1197,6 +1220,7 @@ def main():
         "last_checked_kst": now.isoformat(timespec="seconds"),
         "seen": seen,
         "deferred": next_deferred,
+        "fx_deferred_count": fx_deferred,
         "delivery_batches": batches,
         "last_collection_outcome": "passed" if collection_label == "정상 조회" else "partial",
         "last_google_complete_kst": now.isoformat(timespec="seconds") if FETCH_STATS["google_ok"] == len(GOOGLE_QUERIES) else state.get("last_google_complete_kst") or state.get("last_checked_kst"),
@@ -1204,7 +1228,7 @@ def main():
     }
     write_pending(pending, base_hash, now)
     STATUS.write_text(
-        f"# 리벨리온 협력 웹감시\n\n- 상태: {collection_label}\n- 후보 항목: {len(ordered)}개\n- 신규 발송 대기: {sum(len(b["keys"]) for b in batches.values() if b.get("status") == "queued")}개\n- 다음 실행 이월: {len(next_deferred)}개\n- 이번 실행 중복 억제: {duplicate_suppressed}개\n- 누적 중복키: {len(seen)}개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
+        f"# 리벨리온 협력 웹감시\n\n- 상태: {collection_label}\n- 후보 항목: {len(ordered)}개\n- 신규 발송 대기: {sum(len(b["keys"]) for b in batches.values() if b.get("status") == "queued")}개\n- 다음 실행 이월: {len(next_deferred)}개\n- 환율 확인 실패 발송 보류: {fx_deferred}개\n- 이번 실행 중복 억제: {duplicate_suppressed}개\n- 누적 중복키: {len(seen)}개\n- 원천 조회: 공식 {FETCH_STATS['official_ok']}/{FETCH_STATS['official_expected']} · 뉴스 {FETCH_STATS['google_ok']}/{len(GOOGLE_QUERIES)}\n- 조회시각: {now:%Y-%m-%d %H:%M} KST\n",
         encoding="utf-8",
     )
 

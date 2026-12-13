@@ -7,6 +7,7 @@ on:
       - ".github/workflows/rebellions-partner-watch-telegram.yml"
       - "scripts/rebellions_partner_watch.py"
       - "scripts/rebellions_partner_delivery.py"
+      - "scripts/rebellions_partner_currency.py"
       - "tests/test_rebellions_partner_watch.py"
   pull_request:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - ".github/workflows/rebellions-partner-watch-telegram.yml"
       - "scripts/rebellions_partner_watch.py"
       - "scripts/rebellions_partner_delivery.py"
+      - "scripts/rebellions_partner_currency.py"
       - "tests/test_rebellions_partner_watch.py"
   schedule:
     # Two off-peak UTC slots; GitHub cron is best-effort and can skip runs.
@@ -53,7 +55,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check beautifulsoup4
       - name: Run offline source and event regressions
         run: |
-          python -m py_compile scripts/rebellions_partner_watch.py scripts/rebellions_partner_delivery.py
+          python -m py_compile scripts/rebellions_partner_watch.py scripts/rebellions_partner_delivery.py scripts/rebellions_partner_currency.py
           python -m unittest discover -s tests -p 'test_rebellions_partner_watch.py' -v
 
   monitor:
@@ -141,8 +143,13 @@ jobs:
       - name: Run regression tests
         if: steps.cadence.outputs.run == 'true'
         run: |
-          python -m py_compile scripts/rebellions_partner_watch.py scripts/rebellions_partner_delivery.py
+          python -m py_compile scripts/rebellions_partner_watch.py scripts/rebellions_partner_delivery.py scripts/rebellions_partner_currency.py
           python -m unittest discover -s tests -p 'test_rebellions_partner_watch.py' -v
+
+      - name: Verify live currency conversion without sending a message
+        if: steps.cadence.outputs.run == 'true' && github.event_name == 'push'
+        continue-on-error: true
+        run: python scripts/rebellions_partner_currency.py
 
       - name: Verify Telegram bot identity
         if: steps.cadence.outputs.run == 'true'
