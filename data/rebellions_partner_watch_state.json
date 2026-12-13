@@ -103,12 +103,15 @@
       }
     },
     "6910bdb57a4ec4d44e84e6ca2ae5d125": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "d897626a5b327c27e0af2dc8"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-13 15:22 KST\n신규 핵심 변화: 1건\n\n1. [투자·지분] [단독] 삼성전자, 리벨리온에 2억 달러 투자한다 - 서울경제\n- 출처: 서울경제\n- 공개시각: 2026-12-13T14:29+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiUkFVX3lxTFBxd3RjZ2ttS2s0SEtRclJ6TWsxX0hMLUgwb2hyOHZaT2RKeGlFV3JHenBxODd5bGZtNHZQTklUMlY5Zks4ZXhVeTlPeF9TeS02TWfSAVNBVV95cUxNTlhzNERhcTY4YjAwYU5SNWF0MG1zbEZ5bjdhZUYyZXNVNWlyNlVlYW9DZ1JqUW9SV09Hal9mSHNraUxkbWRmb0pWdG1aMkxDRjQ2dw?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-13T15:22:07+09:00"
+      "created_at_kst": "2026-12-13T15:22:07+09:00",
+      "attempt_owner": "49076246214:1",
+      "attempted_at_kst": "2026-12-13T15:22:25+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -4875,7 +4878,7 @@
       "material_stage": 5,
       "first_seen_kst": "2026-12-13T15:22:07+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
