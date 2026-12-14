@@ -6,9 +6,11 @@
     "complete": false,
     "parts": [
       {
-        "status": "sending",
+        "status": "confirmed",
         "kind": "text",
-        "attempts": 1
+        "attempts": 1,
+        "receipt_digest": "efd96aedf377e20afd95285a7c751a864260bd6a149656a4040c5b7757bdbbb6",
+        "receiver_verified": true
       },
       {
         "status": "ready",
