@@ -470,7 +470,11 @@ def cftc_line(payload: dict) -> str | None:
     if net > 0:
         return f"CFTC 레버리지: 엔화 순롱 +{net:,}계약 → 혼잡한 엔숏 아님{suffix}"
     if net < 0:
-        return f"CFTC 레버리지: 엔화 순숏 {abs(net):,}계약 → 숏청산 취약성{suffix}"
+        prior = cftc.get("previous_net_short")
+        change = ""
+        if isinstance(prior, (int, float)) and prior > 0:
+            change = f" / 직전 {int(prior):,} → {abs(net):,}계약 ({(abs(net)/prior-1)*100:+.2f}%)"
+        return f"CFTC 레버리지: 엔화 순숏 {abs(net):,}계약 → 숏청산 취약성{suffix}{change}"
     return f"CFTC 레버리지: 엔화 순포지션 0계약{suffix}"
 
 
@@ -650,6 +654,7 @@ def main() -> int:
         f"▶ 방향 │ {direction}",
         f"▶ 청산 위험 │ {unwind_text}",
         f"▶ 위험자산 │ {risk_asset}",
+        f"▶ 구조적 재구축 │ {pending.get('rebuild_label') or (payload.get('verdict') or {}).get('rebuild_label') or '미확인'}",
         "",
         "방향을 만든 핵심",
         *[f"• {x}" for x in direction_core],

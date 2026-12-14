@@ -20,6 +20,9 @@ on:
       - "scripts/yen_carry_policy_reaction_watch.py"
       - "scripts/yen_carry_boj_exit_quality.py"
       - "scripts/yen_carry_telegram_compact.py"
+      - "scripts/yen_carry_composite_png.py"
+      - "scripts/yen_carry_composite_delivery.py"
+      - "tests/test_yen_carry_composite_png_delivery.py"
       - "scripts/global_rates_watch.py"
       - "scripts/khs_source_fetch.py"
       - "tests/test_yen_carry_composite_watch.py"
@@ -52,6 +55,9 @@ on:
       - "scripts/yen_carry_policy_reaction_watch.py"
       - "scripts/yen_carry_boj_exit_quality.py"
       - "scripts/yen_carry_telegram_compact.py"
+      - "scripts/yen_carry_composite_png.py"
+      - "scripts/yen_carry_composite_delivery.py"
+      - "tests/test_yen_carry_composite_png_delivery.py"
       - "scripts/global_rates_watch.py"
       - "scripts/khs_source_fetch.py"
       - "tests/test_yen_carry_composite_watch.py"
@@ -193,6 +199,24 @@ jobs:
           print('yen_carry_composite_structural_sources=all_verified')
           PY
 
+
+      - name: Install data chart renderer for composite alerts
+        if: github.event_name == 'pull_request' || hashFiles('out/yen_carry_composite_alert.md') != ''
+        run: |
+          python -m pip install 'matplotlib>=3.8,<4'
+          if ! fc-list :lang=ko | grep -q .; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+
+      - name: Verify composite PNG and delivery safeguards
+        if: github.event_name == 'pull_request'
+        run: PYTHONPATH=scripts python -m unittest tests/test_yen_carry_composite_png_delivery.py -v
+
+      - name: Generate actual data chart PNG for new composite report
+        if: hashFiles('out/yen_carry_composite_alert.md') != ''
+        run: PYTHONPATH=scripts python scripts/yen_carry_composite_png.py
+
       - name: Publish status summary
         if: always()
         run: |
@@ -240,43 +264,20 @@ jobs:
           cat out/yen_carry_boj_exit_alert.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Send through verified KHS Telegram route only
-        if: env.TELEGRAM_DRY_RUN != 'true' && hashFiles('out/yen_carry_composite_alert.md') != ''
+        if: always() && !cancelled() && env.TELEGRAM_DRY_RUN != 'true' && hashFiles('out/yen_carry_composite_pending_state.json') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
         run: |
-          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
-            echo "GLOBAL_RATES_TELEGRAM_BOT_TOKEN이 없습니다. 다른 봇으로 대체하지 않습니다." >&2
-            exit 1
-          fi
-          if [ -z "$TELEGRAM_CHAT_ID" ]; then
-            echo "GLOBAL_RATES_TELEGRAM_CHAT_ID가 없습니다." >&2
-            exit 1
-          fi
-
-          python - <<'PY'
-          import datetime as dt
+          PYTHONPATH=scripts python - <<'PY'
           import html
-          import json
-          import os
           import pathlib
           import re
-          import urllib.parse
-          import urllib.request
-          from zoneinfo import ZoneInfo
+          from yen_carry_composite_delivery import deliver
 
-          token = os.environ['TELEGRAM_BOT_TOKEN'].strip()
-          chat_id = os.environ['TELEGRAM_CHAT_ID'].strip()
-          expected = os.environ['EXPECTED_TELEGRAM_BOT_USERNAME'].strip().lstrip('@')
-
-          with urllib.request.urlopen(
-              urllib.request.Request(f'https://api.telegram.org/bot{token}/getMe'), timeout=25
-          ) as response:
-              identity = json.loads(response.read().decode('utf-8'))
-          actual = str((identity.get('result') or {}).get('username') or '')
-          if not identity.get('ok') or actual.lower() != expected.lower():
-              raise RuntimeError(f'Wrong Telegram bot: expected @{expected}, got @{actual or "unknown"}')
-
+          if not pathlib.Path('out/yen_carry_composite_alert.md').exists():
+              deliver('', [])
+              raise SystemExit(0)
           title = pathlib.Path('out/yen_carry_composite_alert_title.txt').read_text(encoding='utf-8').strip()
           body = pathlib.Path('out/yen_carry_composite_alert.md').read_text(encoding='utf-8').strip()
           text = f'{title}\n\n{body}'
@@ -341,39 +342,12 @@ jobs:
                   chunks.append(current)
               return chunks
 
-          message_ids = []
+          chunks = []
           for index, chunk in enumerate(split_message(text), start=1):
               if index > 1:
                   chunk = f'엔캐리 복합 수급 알림 (계속 {index})\n\n{chunk}'
-              telegram_html = render_html(chunk)
-              payload = urllib.parse.urlencode(
-                  {
-                      'chat_id': chat_id,
-                      'text': telegram_html,
-                      'parse_mode': 'HTML',
-                      'disable_web_page_preview': 'true',
-                  }
-              ).encode('utf-8')
-              request = urllib.request.Request(
-                  f'https://api.telegram.org/bot{token}/sendMessage', data=payload, method='POST'
-              )
-              with urllib.request.urlopen(request, timeout=25) as response:
-                  result = json.loads(response.read().decode('utf-8'))
-              if not result.get('ok'):
-                  raise RuntimeError(f'Telegram rejected yen_carry_composite: {result}')
-              message_ids.append((result.get('result') or {}).get('message_id'))
-
-          confirmed = {
-              'status': 'confirmed',
-              'lane': 'yen_carry_composite',
-              'bot_username': actual,
-              'message_ids': message_ids,
-              'confirmed_at_kst': dt.datetime.now(ZoneInfo('Asia/Seoul')).isoformat(timespec='seconds'),
-          }
-          pathlib.Path('out/yen_carry_composite_telegram_confirmed.json').write_text(
-              json.dumps(confirmed, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
-          )
-          print(f'telegram_delivery_confirmed=true lane=yen_carry_composite bot=@{actual} message_ids={message_ids}')
+              chunks.append(render_html(chunk))
+          deliver(title, chunks)
           PY
 
       - name: Send BOJ exit-strategy exception through verified KHS Telegram route
@@ -562,11 +536,11 @@ jobs:
         run: PYTHONPATH=scripts python scripts/yen_carry_policy_reaction_watch.py --finalize
 
       - name: Finalize composite state only after baseline or confirmed delivery
-        if: always() && env.TELEGRAM_DRY_RUN != 'true'
+        if: always() && env.TELEGRAM_DRY_RUN != 'true' && !cancelled() && hashFiles('out/yen_carry_composite_delivery_blocked.txt') == ''
         run: PYTHONPATH=scripts python scripts/yen_carry_composite_runner.py --finalize
 
       - name: Finalize structural state only after baseline or confirmed delivery
-        if: always() && env.TELEGRAM_DRY_RUN != 'true'
+        if: always() && env.TELEGRAM_DRY_RUN != 'true' && !cancelled() && hashFiles('out/yen_carry_composite_delivery_blocked.txt') == ''
         run: PYTHONPATH=scripts python scripts/yen_carry_structural_upgrade.py --finalize
 
       - name: Commit confirmed or baseline state
@@ -678,6 +652,9 @@ jobs:
             out/yen_carry_composite_alert_detail.md
             out/yen_carry_composite_alert.json
             out/yen_carry_composite_telegram_confirmed.json
+            out/yen_carry_composite_report.png
+            out/yen_carry_composite_chart_data.json
+            out/yen_carry_composite_delivery_blocked.txt
             out/yen_carry_confirmation.md
             out/yen_carry_confirmation.json
             out/yen_carry_target_currency_context.md
