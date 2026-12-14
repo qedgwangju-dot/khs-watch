@@ -1,0 +1,23 @@
+{
+  "93f2cee75f66bfdcf895ccd249358150c421d648a3a0e6f89861273bf04ba9a7": {
+    "fingerprint": "8005f8d2eb516e6f9623fdf17e31cd3bdeae12a528053ca1ef09fbda5f33fc0a",
+    "event": "renewable-contract|2026|2|notice|ee419754e3c2a2dc",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
+  }
+}
