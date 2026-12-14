@@ -74,8 +74,10 @@
         "stage": "정유사 주유소 공급가격 상한(소비자 주유소 가격 아님)",
         "prices": {}
       },
-      "status": "queued",
-      "discovered_at_kst": "2026-12-14T15:22:57+09:00"
+      "status": "sending",
+      "discovered_at_kst": "2026-12-14T15:22:57+09:00",
+      "attempt_run_id": "49226512376",
+      "last_attempt_kst": "2026-12-14T15:23:23+09:00"
     }
   },
   "delivery_receipts": {
