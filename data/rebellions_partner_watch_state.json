@@ -135,7 +135,7 @@
       }
     },
     "3360dc3365918afcfb34bd4ba9a4abed": {
-      "status": "attempting",
+      "status": "confirmed",
       "keys": [
         "5b0b22c228fd9d8c962a93a0"
       ],
@@ -143,7 +143,12 @@
       "created_at_kst": "2026-12-14T16:32:16+09:00",
       "attempt_owner": "49236016353:1",
       "attempted_at_kst": "2026-12-14T16:32:33+09:00",
-      "retry_not_before_kst": null
+      "retry_not_before_kst": null,
+      "receipt": {
+        "message_id": 715,
+        "run_id": "49236016353",
+        "confirmed_at_kst": "2026-12-14T16:32:35+09:00"
+      }
     }
   },
   "last_collection_outcome": "passed",
@@ -5106,8 +5111,13 @@
       "event_signature": "samsung|general|general",
       "material_stage": 5,
       "first_seen_kst": "2026-12-14T16:32:16+09:00",
-      "pending_alert": true,
-      "delivery_status": "attempting"
+      "delivery_status": "confirmed",
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 715,
+        "run_id": "49236016353",
+        "confirmed_at_kst": "2026-12-14T16:32:35+09:00"
+      }
     }
   }
 }
