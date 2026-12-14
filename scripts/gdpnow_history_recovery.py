@@ -157,6 +157,15 @@ def main() -> int:
         print("GDPNow historical recovery: "+("confirmed; no duplicate send" if current.get("status") == "confirmed" else "delivery unverified; automatic retry blocked"))
         return 0
     message = render_message()
+    # This one-time historical correction retains its existing receipt key.
+    # If it has not already been confirmed, use the same PNG quality gate.
+    from gdpnow_image_delivery import render, caption, telegram as image_telegram, verify_receipts
+    label,thesis,_=rate_signal(ROWS[-1],ROWS[-2])
+    snapshot={"latest":ROWS[-1].__dict__,"previous":ROWS[-2].__dict__,
+              "commentary_history":[{"date":row.date,"quarter":row.quarter,"gdp":row.gdp,"precision":4} for row in ROWS]}
+    report="<b>GDPNow 과거 누락 복구·정정</b>\n<b>"+html.escape(label)+"</b>\n"+html.escape(thesis)+"\n\n"+message
+    pages,links=render(report,ROWS[-1].date,prefix="gdpnow_report_historical",snapshot=snapshot,reaction={})
+    cap=caption(ROWS[-1].date,links)
     token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     target = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
     expected_bot = (os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
@@ -180,9 +189,12 @@ def main() -> int:
     if not transition(None, attempt):
         print("GDPNow historical recovery already reserved; no send")
         return 0
-    result = telegram(token,"sendMessage",{"chat_id":target,"text":message,"parse_mode":"HTML","disable_web_page_preview":"true"})
-    mid = confirmed_message_id(result,canonical)
-    receipt = dict(attempt,status="confirmed",message_id=mid,chat_id_verified=True,
+    media=[{"type":"photo","media":f"attach://page{i}"} for i in range(len(pages))]
+    media[0].update(caption=cap,parse_mode="HTML")
+    result=image_telegram(token,"sendMediaGroup",{"chat_id":target,"media":json.dumps(media,ensure_ascii=False)},
+                          [(f"page{i}",p,"image/png") for i,p in enumerate(pages)])
+    ids=verify_receipts(result,canonical,len(pages),"image")
+    receipt = dict(attempt,status="confirmed",message_id=ids[0],message_ids=ids,mode="image",chat_id_verified=True,
                    confirmed_at_kst=dt.datetime.now(KST).isoformat(timespec="seconds"))
     OUT.mkdir(exist_ok=True)
     (OUT/"gdpnow_historical_recovery_confirmed.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n")

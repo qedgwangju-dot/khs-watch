@@ -121,7 +121,8 @@ class WatchContractTests(unittest.TestCase):
         qmonth=((today.month-1)//3)*3+1
         quarter_date=f"{today.year}-{qmonth:02d}-01"
         data=quarter_date+","+",".join(str(vals[x]) for x in SERIES)+"\n"
-        page=f"<p>Updated: {today.strftime('%b')} {today.day}, {today.year} 11:02 AM CDT</p>"
+        zone=dt.datetime.now(intraday.CHICAGO).tzname()
+        page=f"<p>Q{(qmonth-1)//3+1} {today.year}: 3.6000</p><p>Updated: {today.strftime('%b')} {today.day}, {today.year} 11:02 AM {zone}</p>"
         def fake_get(url,timeout=30):
             return (page if "/series/GDPNOW" in url else head+data).encode("utf-8")
         with patch.object(watch,"http_get",side_effect=fake_get),patch.object(watch,"load_state",return_value={}):
@@ -139,7 +140,7 @@ class WatchContractTests(unittest.TestCase):
         quarter_date=f"{old_date.year}-{qmonth:02d}-01"
         values=["3.6","2.0",".6",".3",".1","-.1",".2","-.9","1.4"]
         csv="observation_date,"+",".join(SERIES)+"\n"+quarter_date+","+",".join(values)+"\n"
-        page=f"<p>Updated: {old_date.strftime('%b')} {old_date.day}, {old_date.year} 11:02 AM CDT</p>"
+        page=f"<p>Q{(qmonth-1)//3+1} {old_date.year}: 3.6000</p><p>Updated: {old_date.strftime('%b')} {old_date.day}, {old_date.year} 11:02 AM CDT</p>"
         def fake_get(url,timeout=30):
             return (page if "/series/GDPNOW" in url else csv).encode("utf-8")
         with patch.object(watch,"http_get",side_effect=fake_get),patch.object(watch,"load_state",return_value={}):

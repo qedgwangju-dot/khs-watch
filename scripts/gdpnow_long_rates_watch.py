@@ -273,7 +273,10 @@ def fetch_contrib_rows_fred() -> list[GdpRow]:
             timing = re.search(r"Updated:\s*([A-Za-z]+\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}\s+[AP]M)\s+(C[DS]T)", message, re.I)
             qnum=(int(period[5:7])-1)//3+1
             headline=re.search(rf"\bQ{qnum}\s+{period[:4]}:\s*(-?\d+(?:\.\d+)?)",message,re.I)
-            if timing and headline and abs(float(headline.group(1))-parsed["GDPNOW"]) <= .00011:
+            if not headline or abs(float(headline.group(1))-parsed["GDPNOW"]) > .00011:
+                errors.append("FRED timestamp page does not match current GDP/quarter; date not used")
+                release_date=None
+            if release_date and timing:
                 for fmt in ("%b %d, %Y %I:%M %p","%B %d, %Y %I:%M %p"):
                     try:
                         ts=dt.datetime.strptime(timing.group(1),fmt).replace(tzinfo=ZoneInfo("America/Chicago"))
@@ -288,8 +291,12 @@ def fetch_contrib_rows_fred() -> list[GdpRow]:
     if not release_date:
         try:
             meta = fetch_commentary_meta()
-            if meta.get("commentary_date") and meta.get("year") and abs(float(meta.get("headline", "999"))-parsed["GDPNOW"]) < 0.12:
-                release_date = dt.datetime.strptime(meta["commentary_date"]+" "+meta["year"], "%B %d %Y").date().isoformat()
+            expected_quarter=f"{period[:4]}-Q{(int(period[5:7])-1)//3+1}"
+            candidates=[v for v in meta.get("history",[]) if v.get("quarter")==expected_quarter]
+            if candidates:
+                current=max(candidates,key=lambda x:x["date"])
+                if abs(float(current["gdp"])-parsed["GDPNOW"])<=.051:
+                    release_date=current["date"]
         except Exception as exc:
             errors.append("Atlanta Fed commentary timestamp: " + str(exc))
     if not release_date:
@@ -515,7 +522,10 @@ def resolve_release_history(rows: list[GdpRow], meta: dict[str, str], saved_date
     expected = official_previous_date(meta, latest)
     fred = latest.release.startswith("FRED/Atlanta Fed")
     if fred and cached and expected == cached.date:
-        return cached, "", []
+        stated=fnum(meta.get("previous_headline"))
+        if stated is None or abs(stated-cached.gdp)<=.051:
+            return cached, "", []
+        # Same date alone is insufficient when official prior value was revised.
     try:
         history = fetch_contrib_rows() if fred else rows
         same = [r for r in history if r.date == latest.date]
@@ -530,6 +540,9 @@ def resolve_release_history(rows: list[GdpRow], meta: dict[str, str], saved_date
         prior = before[-1]
         if expected and prior.date != expected:
             raise ValueError("official commentary/history prior dates disagree")
+        stated=fnum(meta.get("previous_headline")) if expected else None
+        if stated is not None and abs(stated-prior.gdp)>.051:
+            raise ValueError("official commentary/history prior values disagree")
         if prior.date < saved_date:
             raise ValueError("prior history precedes last confirmed observation")
         if latest.quarter:

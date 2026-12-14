@@ -18,7 +18,8 @@ on:
     # Atlanta Fed updates are event driven; 15-minute polling catches a new official update quickly.
     # Exact event-time yields are reconstructed from 1-minute intraday data, so the alert does not
     # substitute the later/current yield for the rate that prevailed at the GDPNow timestamp.
-    - cron: "*/15 * * * *"
+    # Keep the 15-minute cadence but avoid the top/quarter-hour scheduler load.
+    - cron: "3,18,33,48 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -39,7 +40,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # This lane needs the checked-out tree and current main, not full history.
+          fetch-depth: 1
 
       - name: Load latest confirmed monitor state
         if: ${{ github.ref == 'refs/heads/main' }}
@@ -147,7 +149,7 @@ jobs:
 
       - name: Prepare image report dependencies only when needed
         id: image_dependencies
-        if: ${{ github.event_name != 'schedule' || hashFiles('out/gdpnow_long_rates_alert.html') != '' }}
+        if: ${{ github.event_name != 'schedule' || hashFiles('out/gdpnow_long_rates_alert.html') != '' || hashFiles('data/gdpnow_historical_recovery_receipts.json') == '' }}
         continue-on-error: true
         timeout-minutes: 2
         shell: bash

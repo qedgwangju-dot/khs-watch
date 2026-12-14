@@ -75,7 +75,10 @@ def cached_event_timestamp(event_date: str):
         snapshot=json.loads((OUT/"gdpnow_long_rates_rows.json").read_text(encoding="utf-8"))
         meta=snapshot.get("fred_event_meta") or {}
         latest=snapshot.get("latest") or {}
-        ts=dt.datetime.fromisoformat(meta["timestamp"]).astimezone(CHICAGO)
+        raw_ts=dt.datetime.fromisoformat(meta["timestamp"])
+        if raw_ts.tzinfo is None:
+            return None
+        ts=raw_ts.astimezone(CHICAGO)
         if (meta.get("date")==event_date==latest.get("date")==ts.date().isoformat()
                 and meta.get("quarter")==latest.get("quarter")
                 and meta.get("gdp")==latest.get("gdp")
@@ -107,6 +110,20 @@ def fetch_fred_updated_at(event_date: str) -> tuple[dt.datetime | None, str | No
     if naive is None:
         return None, "FRED timestamp parse failed"
     aware = naive.replace(tzinfo=CHICAGO)
+    if aware.tzname()!=m.group(2).upper():
+        return None, "FRED timestamp timezone mismatch"
+    # A new same-day vintage must not inherit the timestamp of a different
+    # revision merely because the calendar date is identical.
+    try:
+        snapshot=json.loads((OUT/"gdpnow_long_rates_rows.json").read_text(encoding="utf-8"))
+        current=snapshot.get("latest") or {}
+        if current.get("date")==event_date and current.get("quarter"):
+            year,q=current["quarter"].split("-")
+            headline=re.search(rf"\b{q}\s+{year}:\s*(-?\d+(?:\.\d+)?)",text,re.I)
+            if not headline or abs(float(headline.group(1))-float(current["gdp"]))>.00011:
+                return None,"FRED timestamp headline does not match verified GDP vintage"
+    except (ValueError,TypeError,KeyError,OSError):
+        pass
     if aware.date().isoformat() != event_date:
         return None, f"FRED latest timestamp date {aware.date().isoformat()} != GDPNow event date {event_date}"
     return aware, None

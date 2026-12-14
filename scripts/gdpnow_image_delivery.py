@@ -201,6 +201,8 @@ def verified_trend(snapshot):
                 continue
     prev=snapshot.get("previous") or {}
     if quarter and prev.get("quarter")==quarter and prev.get("date","")<date and number(prev.get("gdp")) is not None:
+        if prev["date"] in by_date and abs(by_date[prev["date"]]-float(prev["gdp"]))>.051:
+            raise ValueError("GDPNow prior trend value conflicts with official commentary")
         by_date[prev["date"]]=float(prev["gdp"])
     by_date[date]=gdp
     points=sorted(by_date.items())
@@ -496,7 +498,7 @@ def draw_dashboards(report,snapshot,reaction):
     d.text((xs1,238),f"최신 {vs[-1]:.2f}%",font=medium,fill="#257A73",anchor="rt")
     if len(pts)==1:
         d.text((600,400),"비교 가능한 과거 관측 미확인",font=medium,fill=MUTED,anchor="mm")
-    note="공식 해설 발표값(1자리) + 검증된 직전·최신 정밀값" if model["official_history"] else "공식 전체 이력 미확인 · 확인된 직전·최신만 표시"
+    note="공식 발표 이력 + 검증된 직전·최신 정밀값" if model["official_history"] else "공식 전체 이력 미확인 · 확인된 직전·최신만 표시"
     fit(d,80,641,note+" / 미발표일 값 없음",tiny,MUTED,1040)
     d.text((54,711),"성장 기여도 구성 | %p",font=bold,fill=NAVY)
     panel(d,54,777,1146,1353)
@@ -1022,7 +1024,7 @@ def self_test():
     assert visual_model(preview,dict(snap,commentary_history=[]),{})["trend"]==[("2026-12-08",1.6079),("2026-12-09",1.508)]
     render(preview,"검증용",prefix="gdpnow_report_verified_preview",snapshot=snap,reaction={})
     print("GDPNow actual historical replay PNG verified offline (Actions #515 data; no sends)")
-    print("GDPNow dashboard regression passed: accurate previous/current/delta, same-quarter guard, no fabricated market data, independent market timestamps, two visual overview pages")
+    print("GDPNow dashboard regression passed: accurate previous/current/delta, same-quarter guard, no fabricated market data, independent market timestamps, three visual overview pages")
     assert paths and len(paths)<=10 and all(Image.open(p).width==1200 for p in paths)
     assert "https://" in caption("검증용",links)
     with tempfile.TemporaryDirectory() as tmp:
