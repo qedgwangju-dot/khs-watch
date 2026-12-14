@@ -135,12 +135,15 @@
       }
     },
     "3360dc3365918afcfb34bd4ba9a4abed": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "5b0b22c228fd9d8c962a93a0"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-14 16:32 KST\n신규 핵심 변화: 1건\n\n1. [수주·공급·계약] 삼성전자의 리벨리온 투자 &#x27;다중 효과&#x27;, 전영현 파운드리 외부 수주 늘리고 첨단 패키징 확대한다 - 비즈니스포스트\n- 출처: 비즈니스포스트\n- 공개시각: 2026-12-14T15:13+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMic0FVX3lxTE5MR0N0UDNqVkFNWUNQT3BIdkFpNzJVaFdmazNCTU9uMnhSV2VNbU1TaWU3RktkekFtODFObTBxdXNKZGVBTjFlaWNxOElHQVpDUmc1NzVlR29pcjhGV2xBdF9FbUdsTmVDdnZzeGR4RExFRzg?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-14T16:32:16+09:00"
+      "created_at_kst": "2026-12-14T16:32:16+09:00",
+      "attempt_owner": "49236016353:1",
+      "attempted_at_kst": "2026-12-14T16:32:33+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -5104,7 +5107,7 @@
       "material_stage": 5,
       "first_seen_kst": "2026-12-14T16:32:16+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
