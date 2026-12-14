@@ -142,7 +142,8 @@ class JapanFiscalJgbSupplyAlertTests(unittest.TestCase):
         self.assertIn("5.4%",text)
         self.assertIn("2조엔대 후반",text)
         self.assertIn("-6.48%",text)
-        self.assertNotIn("외식 할인쿠폰 7%",text)
+        self.assertIn("제공 메모의 외식 할인쿠폰 7%는 직접 원문 교차확인 전",text)
+        self.assertNotIn("외식 할인쿠폰 7% 지원 제시.",text)
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/"report.png"
             result=render(p,title,"국회 가결",headline,charts,sections,footer)
