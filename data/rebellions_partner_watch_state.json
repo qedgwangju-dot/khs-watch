@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-14T11:46:54+09:00",
+  "last_checked_kst": "2026-12-14T12:32:09+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -119,10 +119,10 @@
       }
     }
   },
-  "last_collection_outcome": "partial",
-  "last_google_complete_kst": "2026-12-14T11:46:54+09:00",
-  "last_complete_check_kst": "2026-12-14T11:02:52+09:00",
-  "last_scan_transaction": "33768f23c7795e32c63fcbb26c796c180ae1604690cc878771ac0179e393ed21",
+  "last_collection_outcome": "passed",
+  "last_google_complete_kst": "2026-12-14T12:32:09+09:00",
+  "last_complete_check_kst": "2026-12-14T12:32:09+09:00",
+  "last_scan_transaction": "77cac33825da59958ebab2a7f312ba54647836298b6ae512c12678ecab0b85e0",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
