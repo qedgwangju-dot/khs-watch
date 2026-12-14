@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-14T15:04:24+09:00",
+  "last_checked_kst": "2026-12-14T15:42:46+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -136,9 +136,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-14T15:04:24+09:00",
-  "last_complete_check_kst": "2026-12-14T15:04:24+09:00",
-  "last_scan_transaction": "8dc8dcf4e2a8a0ff61fdd1999a263bc6e87705651a3d3bb58dd2bfa0cc3a3536",
+  "last_google_complete_kst": "2026-12-14T15:42:46+09:00",
+  "last_complete_check_kst": "2026-12-14T15:42:46+09:00",
+  "last_scan_transaction": "303e22e38b47b234afec2c6e9122a94643b165b7960fa822812751f9dc1d6f05",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5071,6 +5071,15 @@
         "run_id": "49219685714",
         "confirmed_at_kst": "2026-12-14T14:29:17+09:00"
       }
+    },
+    "654ea3d5b06785de22f6d773": {
+      "title": "삼성전자, 리벨리온에 3000억 투자 추진…몸값 5조 ‘눈앞’ - 매일경제",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE14bklXRExHQ1Awa21DNmxlTTJGWWYzTWx0bXFta3RVdXZrcFl6MHNUM3gxTEUzM0lqVFJBMktVcFUwenJOb3JqYkh3V0JHTWQyakhjN25R?oc=5",
+      "summary": "삼성전자, 리벨리온에 3000억 투자 추진…몸값 5조 ‘눈앞’ 매일경제",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-14T15:42:46+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
     }
   }
 }
