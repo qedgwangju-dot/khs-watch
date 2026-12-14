@@ -10,6 +10,16 @@
       "sent_at_utc": "2026-11-09T13:15:46.566764Z",
       "title": "신뢰외신 정책 워치: [상·공식 확인 전] 트럼프, 이란 충돌·휴전 관련 발언: 유가·운임 재상승 리스크"
     },
+    "02da22fcd380aa2b2873": {
+      "message_id": 743,
+      "message_ids": [
+        743
+      ],
+      "preview": "정책 워치 점검 · 2026년 12월 14일 09:06 KST 접속 실패와 원문 검증 보류를 구분한 감시 상태 알림입니다. 정책 뉴스 전체가 없거나 감시 전체가 중단됐다는 뜻은 아닙니다. - 점검 범위: 국내 스테이블코인·디지털자산 정책 / 국내 통신정책 - 송출 기준: 같은 점검 항목은 하루 1회만 알림 1. Korea Policy Briefing telecom policy - 상태: 이번",
+      "route": "policy",
+      "sent_at_utc": "2026-12-14T00:06:35.367398Z",
+      "title": "정책 워치: 일부 공식 소스 접속 지연"
+    },
     "056274bcd311a21677bc": {
       "message_id": 2866,
       "message_ids": [
@@ -2575,6 +2585,15 @@
       "route": "policy",
       "sent_at_utc": "2026-11-12T06:58:35.093075Z",
       "title": "신뢰외신 정책 워치: [상·공식 확인 전] 미 상무부, 제3국 데이터센터 GPU 원격 접근 제한 추진"
+    },
+    "part-e4ee6a04398688e871edab82": {
+      "message_id": 743,
+      "parent_digest": "02da22fcd380aa2b2873",
+      "part_count": 1,
+      "part_index": 1,
+      "route": "policy",
+      "sent_at_utc": "2026-12-14T00:06:35.367398Z",
+      "title": "정책 워치: 일부 공식 소스 접속 지연"
     },
     "part-e898609b53594aacd51a25ed": {
       "message_id": 573,
