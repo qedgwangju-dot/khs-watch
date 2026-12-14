@@ -470,7 +470,11 @@ def cftc_line(payload: dict) -> str | None:
     if net > 0:
         return f"CFTC 레버리지: 엔화 순롱 +{net:,}계약 → 혼잡한 엔숏 아님{suffix}"
     if net < 0:
-        return f"CFTC 레버리지: 엔화 순숏 {abs(net):,}계약 → 숏청산 취약성{suffix}"
+        prior = cftc.get("previous_net_short")
+        change = ""
+        if isinstance(prior, (int, float)) and prior > 0:
+            change = f" / 직전 {int(prior):,} → {abs(net):,}계약 ({(abs(net)/prior-1)*100:+.2f}%)"
+        return f"CFTC 레버리지: 엔화 순숏 {abs(net):,}계약 → 숏청산 취약성{suffix}{change}"
     return f"CFTC 레버리지: 엔화 순포지션 0계약{suffix}"
 
 
@@ -610,6 +614,24 @@ def main() -> int:
                 verification_limits.append(
                     f"투자통화 교차확인 {count}/3개 — 확산 확정 판정 제외"
                 )
+                ctx = payload.get("target_currency_confirmation") or {}
+                present = {str(x.get("code")) for x in ctx.get("moves", []) if isinstance(x, dict)}
+                if present:
+                    missing = [x for x in ("MXN", "BRL", "ZAR") if x not in present]
+                    if missing:
+                        verification_limits.append("미확인 투자통화: " + ", ".join(missing))
+                for error in ctx.get("errors", []):
+                    if "fallback stale" in str(error) or "stale" in str(error):
+                        gap = re.search(r"reference gap=(\d+)s", str(error))
+                        age = re.search(r"age=(\d+)s", str(error))
+                        code = str(error).split(":", 1)[0]
+                        parts = []
+                        if gap:
+                            parts.append(f"5분 기준점 간격 {int(gap.group(1))/60:.1f}분")
+                        if age:
+                            parts.append(f"1분 자료 지연 {int(age.group(1))/60:.1f}분")
+                        verification_limits.append(f"{code}: 최신 기준점 부족" + (" (" + "·".join(parts) + ")" if parts else "") + " — 임의 대체 안 함")
+                        break
         except (ValueError, TypeError):
             verification_limits.append("투자통화 교차확인 수량 오류 — 확산 판정 보류")
     real = pending.get("real_rate_overlay") or {}
@@ -650,6 +672,7 @@ def main() -> int:
         f"▶ 방향 │ {direction}",
         f"▶ 청산 위험 │ {unwind_text}",
         f"▶ 위험자산 │ {risk_asset}",
+        f"▶ 구조적 재구축 │ {pending.get('rebuild_label') or (payload.get('verdict') or {}).get('rebuild_label') or '미확인'}",
         "",
         "방향을 만든 핵심",
         *[f"• {x}" for x in direction_core],
