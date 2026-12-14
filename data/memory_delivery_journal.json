@@ -13,7 +13,13 @@
     "counts": [
       5
     ],
-    "operations": []
+    "operations": [
+      {
+        "format": "photo",
+        "status": "requested_unconfirmed",
+        "expected_count": 5
+      }
+    ]
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
