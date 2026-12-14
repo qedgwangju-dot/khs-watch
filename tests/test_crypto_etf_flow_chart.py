@@ -47,6 +47,23 @@ class CryptoFlowChartTest(unittest.TestCase):
         table.append("</table>")
         cls.synthetic_html = "".join(table).encode("utf-8")
 
+    def test_actual_747_chart_holds_cached_rates_after_source_failure(self):
+        state = json.loads((Path(__file__).parent / 'fixtures/crypto_run747_pending.json').read_text(encoding='utf-8'))
+        note = chart.treasury_chart_note(state)
+        self.assertIn('확인 불가', note)
+        self.assertIn('조회·검증 실패', note)
+        self.assertNotIn('4.93%', note)
+        self.assertNotIn('5.31%', note)
+
+        healthy = {**state, 'errors': []}
+        note = chart.treasury_chart_note(healthy)
+        self.assertIn('2026-11-30', note)
+        self.assertIn('4.93%', note)
+        self.assertIn('5.31%', note)
+        for bad in ({}, {'date': '2026-11-30', '10y': None, '30y': 5.31}):
+            with self.subTest(rates=bad):
+                self.assertIn('확인 불가', chart.treasury_chart_note({'rates': bad, 'errors': []}))
+
     def test_correct_direction_when_both_periods_are_outflows(self):
         self.assertEqual(chart.direction(-2312.3, -1306.2), "순유출 규모 확대")
         self.assertEqual(chart.direction(-389, -453), "순유출 규모 축소")

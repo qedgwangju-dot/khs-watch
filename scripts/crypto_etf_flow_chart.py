@@ -13,6 +13,19 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager, patches
 
+if __package__:
+    from .crypto_alert_format import treasury_rate_fields, treasury_rate_unavailable_reason
+else:
+    from crypto_alert_format import treasury_rate_fields, treasury_rate_unavailable_reason
+
+
+def treasury_chart_note(state):
+    fields = treasury_rate_fields(state)
+    if fields is None:
+        return f"미 국채 · 확인 불가 ({treasury_rate_unavailable_reason(state)})"
+    asof, y10, y30, bp10, bp30 = fields
+    return f"미 국채 {asof} · 10년 {y10:.2f}% ({bp10:+.1f}bp)  |  30년 {y30:.2f}% ({bp30:+.1f}bp)"
+
 
 def number(v):
     return Decimal(str(v))
@@ -236,9 +249,7 @@ def main():
     daily_direction = direction(etf["total_usd_m"], etf["prev_total_usd_m"])
     fig.text(.060, .125, f"당일: 직전 거래일보다 {daily_direction}  ·  5일 합계: 직전 5일보다 {five_direction}", fontsize=10.4, color=muted)
 
-    rates = state.get("rates", {})
-    if all(k in rates for k in ("date", "10y", "30y", "daily_10y_bp", "daily_30y_bp")):
-        fig.text(.045, .100, f"미 국채 {rates['date']} · 10년 {rates['10y']:.2f}% ({rates['daily_10y_bp']:+.1f}bp)  |  30년 {rates['30y']:.2f}% ({rates['daily_30y_bp']:+.1f}bp)", fontsize=10.2, color=ink)
+    fig.text(.045, .100, treasury_chart_note(state), fontsize=10.2, color=ink)
     fx_note = " · ETF 기준일 직전 공식값" if fx["date"] != etf["date"] else ""
     fig.text(.045, .085, f"환율: 1달러 = {rate:,.2f}원 · 한국은행 ECOS · {fx['date']} 기준{fx_note}", fontsize=10.2, color=ink)
     partial_labels = [label.removeprefix("최근 ") for key, label in names if etf["windows"][key].get("prev_partial_days", 0)]

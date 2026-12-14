@@ -46,6 +46,25 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         with patch.object(watch, "fetch", return_value=html.encode("utf-8")):
             return watch.btc_etf_flow()
 
+    def test_actual_747_failed_treasury_lookup_does_not_display_cached_rates(self):
+        state = json.loads((pathlib.Path(__file__).parent / 'fixtures/crypto_run747_pending.json').read_text(encoding='utf-8'))
+        self.assertEqual(state['errors'], ['rates: Treasury 10Y/30Y rows could not be parsed'])
+        self.assertEqual(state['rates']['date'], '2026-11-30')
+        with patch.object(fmt, 'load_pending_state', return_value=state):
+            alert = fmt.format_alert('조회시각(KST): 2026-12-04T16:49:43+09:00')
+        self.assertIn('금리 · 확인 불가', alert)
+        self.assertNotIn('4.93%', alert)
+        self.assertNotIn('5.31%', alert)
+        self.assertIn('판정 보류', alert)
+
+        recovered = copy.deepcopy(state)
+        recovered['errors'] = []
+        with patch.object(fmt, 'load_pending_state', return_value=recovered):
+            normal = fmt.format_alert('조회시각(KST): 2026-12-04T16:49:43+09:00')
+        self.assertIn('금리 2026-11-30', normal)
+        self.assertIn('4.93%', normal)
+        self.assertIn('5.31%', normal)
+
     def test_operational_failures_and_schedule_gap_are_visible_once(self):
         old = {"updated_at_kst": "2026-10-13T10:00:00+09:00", "errors": []}
         failed = {"updated_at_kst": "2026-10-13T10:16:00+09:00", "errors": ["btc_etf: timeout"]}

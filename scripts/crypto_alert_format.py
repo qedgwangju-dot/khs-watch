@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import re
+from datetime import date
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ALERT_PATH = ROOT / "out" / "crypto_liquidity_watch_telegram.txt"
@@ -466,6 +468,30 @@ def source_error_labels(state: dict) -> list[str]:
     return [label for key, label in SOURCE_ERROR_LABELS.items() if key in errors]
 
 
+def treasury_rate_fields(state: dict):
+    """Return dated rates only when this run did not report a source failure."""
+    if "미 국채 금리" in source_error_labels(state):
+        return None
+    rates = state.get("rates") or {}
+    try:
+        asof = str(rates["date"])
+        date.fromisoformat(asof)
+        raw = [rates[key] for key in ("10y", "30y", "daily_10y_bp", "daily_30y_bp")]
+        if any(isinstance(value, bool) for value in raw):
+            return None
+        values = tuple(float(value) for value in raw)
+        if not all(math.isfinite(value) for value in values):
+            return None
+        return (asof, *values)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def treasury_rate_unavailable_reason(state: dict) -> str:
+    return ("이번 조회·검증 실패" if "미 국채 금리" in source_error_labels(state)
+            else "기준일 또는 금리 자료 미확인")
+
+
 def compact_judgement(state: dict) -> tuple[str, str]:
     rates = state.get("rates") or {}
     etf = state.get("btc_etf") or {}
@@ -707,13 +733,15 @@ def format_alert(text: str) -> str:
             out.extend(calendar_window_reading(etf, window, fx_rate))
         out.append(horizon_reading(etf))
 
-    if rates:
+    rate_fields = treasury_rate_fields(state)
+    if rate_fields is not None:
+        asof, y10, y30, bp10, bp30 = rate_fields
         out.append(
-            f"• 금리 · 10Y <b>{float(rates.get('10y', 0.0)):.2f}%</b>"
-            f" ({float(rates.get('daily_10y_bp', 0.0)):+.1f}bp)"
-            f" | 30Y <b>{float(rates.get('30y', 0.0)):.2f}%</b>"
-            f" ({float(rates.get('daily_30y_bp', 0.0)):+.1f}bp)"
+            f"• 금리 {asof} · 10Y <b>{y10:.2f}%</b> ({bp10:+.1f}bp)"
+            f" | 30Y <b>{y30:.2f}%</b> ({bp30:+.1f}bp)"
         )
+    else:
+        out.append(f"• 금리 · 확인 불가 ({treasury_rate_unavailable_reason(state)})")
 
     overall, reason = compact_judgement(state)
     out += ["", f"<blockquote><b>판정 · {overall}</b>\n{reason}</blockquote>"]
