@@ -5,7 +5,8 @@
     "motir_press": [
       "motir:ATCL3f49a5a8c:172406",
       "motir:ATCL3f49a5a8c:172481",
-      "motir:ATCL3f49a5a8c:172532"
+      "motir:ATCL3f49a5a8c:172532",
+      "motir:ATCL3f49a5a8c:172541"
     ],
     "motir_clarification": [
       "motir:ATCLe0854704d:172160",
@@ -61,25 +62,7 @@
     "failed": {},
     "complete": true
   },
-  "pending_delivery": {
-    "motir:ATCL3f49a5a8c:172541": {
-      "document": {
-        "id": "motir:ATCL3f49a5a8c:172541",
-        "title": "6개월 만의 최고가격 인하, 국민이 체감할 수 있도록 유통단계 신속 반영·수급안정 총력 당부",
-        "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172541/view?mno=&pageIndex=1",
-        "source": "motir_press",
-        "category": "oil_cap",
-        "list_date": null,
-        "published": "2026-12-14",
-        "stage": "정유사 주유소 공급가격 상한(소비자 주유소 가격 아님)",
-        "prices": {}
-      },
-      "status": "sending",
-      "discovered_at_kst": "2026-12-14T15:22:57+09:00",
-      "attempt_run_id": "49226512376",
-      "last_attempt_kst": "2026-12-14T15:23:23+09:00"
-    }
-  },
+  "pending_delivery": {},
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
@@ -94,6 +77,13 @@
       "message_id_present": true,
       "receipt_sha256": "e12b046493578650d31db6b295a51d2963d40276d2a5eb890a527598e4b00322",
       "run_id": "48842833114"
+    },
+    "motir:ATCL3f49a5a8c:172541": {
+      "confirmed_at_kst": "2026-12-14T15:23:26+09:00",
+      "chat_match": true,
+      "message_id_present": true,
+      "receipt_sha256": "07730a2a2766fa62ff01f174d1d924ace696ef165567b94cf0bb421a23b0a114",
+      "run_id": "49226512376"
     }
   }
 }
