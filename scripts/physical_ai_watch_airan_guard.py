@@ -8900,6 +8900,10 @@ _reducer_competition.install(base)
 import robot_watch_market_dec14 as _robot_market
 _robot_market.install(base)
 
+# Confirmed LG UL 3115 same-event reprints only.
+import robot_watch_lg_cert_alias_dec14 as _lg_cert_alias
+_lg_cert_alias.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()

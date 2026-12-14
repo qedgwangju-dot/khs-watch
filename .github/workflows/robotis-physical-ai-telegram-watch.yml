@@ -140,6 +140,8 @@ jobs:
           python scripts/test_robot_watch_reducer_competition_dec09.py
           python -m py_compile scripts/robot_watch_visual.py scripts/robot_watch_market_dec14.py scripts/robot_watch_visual_send.py scripts/test_robot_watch_visual.py
           python scripts/test_robot_watch_visual.py
+          python -m py_compile scripts/robot_watch_lg_cert_alias_dec14.py scripts/test_robot_watch_lg_cert_alias_dec14.py
+          python scripts/test_robot_watch_lg_cert_alias_dec14.py
           python scripts/test_robot_watch_single_message_correction_404.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
 

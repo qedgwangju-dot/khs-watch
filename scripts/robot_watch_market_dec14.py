@@ -10,7 +10,7 @@ MARKER='기업용 스마트 로봇 시장 통계'
 REVIEW='__reviewed_gartner_robot_market_20261214__'
 KEY=hashlib.sha256(b'gartner|enterprise-smart-robotics|2026-12-09|42-54-39-45-80').hexdigest()
 KST=dt.timezone(dt.timedelta(hours=9))
-TITLE=MARKER+' — 가트너 2027년 540억달러·28.6% 성장 전망'
+TITLE=MARKER+' — 가트너 2027년 540억달러(71조6,958억원)·28.6% 성장 전망'
 GARTNER='https://www.gartner.com/en/newsroom/press-releases/2026-12-9-gartner-forecasts-smart-robotics-revenue-to-total-us-dollars-54-billion-in-2027'
 EDAILY='https://www2.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=02053286645677536'
 NSP='https://www.nspna.com/news/?mode=view&newsid=840204'

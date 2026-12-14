@@ -27,6 +27,13 @@ def run():
         assert generic['charts'][0]['values']==[1000,900]
         flow=v.generic(root/'flow.png',{'title':'연구 단계','source':'공식 제목'},'정량 수치 없음')
         assert flow['charts'][0]['type']=='flow'
+        assert '근거 수준:' in flow['charts'][0]['steps'][0]
+        assert '확인 가능한 세부 근거 부족' in flow['charts'][0]['steps'][1]
+        enriched=v.generic(root/'specific_flow.png',{'title':'인증 발표','source':'공식 자료','published':'2026-12-14T01:00:00+00:00'},'확인  공식 자료에서 모델 안전 인증 확인\n💡 핵심\nVLA 소프트웨어 검증 완료. 하드웨어 인증 아님.\n⚠️ 체크\n실제 고객 검증과 양산 여부 확인.')
+        steps=enriched['charts'][0]['steps']
+        assert '모델 안전 인증 확인' in steps[0] and 'VLA 소프트웨어 검증 완료' in steps[1] and '실제 고객 검증' in steps[2]
+        assert '71조6,958억원' in m.TITLE
+
         assert s.prepare('',{'last_selected':[],'last_selected_events':[]},root/'empty')['chunks']==[]
         files={};calls=[];counter=[100]
         def upload(path,caption):

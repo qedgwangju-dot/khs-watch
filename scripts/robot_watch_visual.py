@@ -133,7 +133,13 @@ def numbers(block):
     return pairs,ratios
 def generic(path,event,block):
     title=excerpt(event.get('title') or '로봇 산업 신규 사실',170)
-    stamp=excerpt(str(event.get('source') or '출처 미확인')+' | '+str(event.get('published') or '발표일 미확인'),150)
+    raw_date=str(event.get('published') or '')
+    try:
+        import datetime as dt
+        date=dt.datetime.fromisoformat(raw_date.replace('Z','+00:00'))
+        stamp_date=date.astimezone(dt.timezone(dt.timedelta(hours=9))).strftime('%Y-%m-%d %H:%M KST') if date.tzinfo else raw_date+' (시간대 미확인)'
+    except ValueError:stamp_date=raw_date or '발표일 미확인'
+    stamp=excerpt(str(event.get('source') or '출처 미확인')+' | '+stamp_date,150)
     p=Page(title,stamp)
     pairs,ratios=numbers(block)
     if pairs:
@@ -146,7 +152,13 @@ def generic(path,event,block):
     visible=plain(block)
     if not pairs and not ratios:
         p.text('검증된 동일 단위 비교쌍 없음',36,BLUE,True)
-        p.flow(['현재: '+excerpt(event.get('title'),135),'근거: '+excerpt(event.get('source') or '출처 확인 필요',80),'다음: 공식 원문·계약/검수·실적·일정 확인'])
+        grade=re.search(r'(?m)^확인[ \t]+([^\n]+)',visible)
+        core=re.search(r'(?ms)^💡\s*(?:핵심|확인된 내용)\s*(.*?)(?=^⚠️|^─|^판정 기준|\Z)',visible)
+        next_check=re.search(r'(?ms)^⚠️\s*체크\s*(.*?)(?=^─|^판정 기준|\Z)',visible)
+        steps=['근거 수준: '+excerpt(grade.group(1) if grade else '공개 제목·배포 정보 기준, 원문 추가 검증 필요',145),
+               '핵심 확인사항: '+excerpt(core.group(1) if core else '확인 가능한 세부 근거 부족; 기사 제목 외 추정 금지',200),
+               '다음 확인: '+excerpt(next_check.group(1) if next_check else '공식 원문·계약/검수·실적·일정 확인',180)]
+        p.flow(steps)
     else:
         p.head('해석과 확인 조건')
         risk=re.search(r'(?:체크|리스크|위험)\s*[:：]?\s*([^\n]+)',visible)
