@@ -1,51 +1,19 @@
 {
   "active": {
-    "signature": "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7",
+    "signature": "0dbcf86d916d223ad4d3699261100eb8be7e0444ce699d361df8d9fa0466581a",
     "pending_digests": {
-      "apple_memory_procurement_watch_pending_state.json": "35e5a962635c92ae7b92f0d7d6766df5b26f1f4c01eda8495f3b421569281335",
-      "memory_spot_cycle_watch_pending_state.json": "87bb951becce82522c874a6f442c262e88ae99f32a71249dc4f21564cf173749",
+      "apple_memory_procurement_watch_pending_state.json": "8e9c9f5c9b2a4ec3c5a4dbcebdb7c5014777233356585058bd4e38f0f8d93718",
+      "memory_spot_cycle_watch_pending_state.json": "88dc94eb6593b0a5d7e1878b6db64eaeb4e077d05465788f68667bbd08a59d2e",
       "samsung_buds_on_rollout_pending_state.json": "c35c945909d90dd4767da3602d563addf9462a06e7f426dc35e91f97d3c0a069",
       "samsung_mx_production_watch_pending_state.json": "2a16a4b13dc68a18db02dc02e09bfe3fd2ad5619d8d7ceafa717fd57603c831d",
       "smartphone_memory_price_pass_through_pending_state.json": "a9613ef7857e8755a254cff25fa4380c48caa6c42a99be5ff46d05919137109f"
     },
-    "status": "confirmed",
-    "run_id": "49147345118",
+    "status": "started",
+    "run_id": "49217702989",
     "counts": [
-      3
+      5
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 3,
-        "message_ids": [
-          706,
-          707,
-          708
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        706,
-        707,
-        708
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2026-12-14T03:42:16+09:00",
-      "alert_signature": "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        706,
-        707,
-        708
-      ],
-      "photo_count": 3
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
