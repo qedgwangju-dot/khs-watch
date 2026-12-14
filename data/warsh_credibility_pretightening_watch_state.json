@@ -1,14 +1,14 @@
 {
-  "treasury_date": "2026-12-11",
+  "treasury_date": "2026-12-14",
   "pretightening_active": false,
   "pretightening": {
-    "date": "2026-12-11",
-    "base_date": "2026-12-04",
+    "date": "2026-12-14",
+    "base_date": "2026-12-07",
     "active": false,
-    "d2_bp": -4.999999999999982,
-    "d2s10s_bp": -8.000000000000007,
-    "d2s30s_bp": -6.00000000000005,
-    "avg_curve_bp": -7.000000000000028,
+    "d2_bp": -7.000000000000028,
+    "d2s10s_bp": -7.999999999999918,
+    "d2s30s_bp": -5.9999999999999645,
+    "avg_curve_bp": -6.999999999999941,
     "verdict": "시장 선긴축 기준 미충족"
   },
   "macro": {
@@ -30,5 +30,5 @@
   "last_seen_fomc_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
   "pending_fomc": null,
   "last_credibility_completed": false,
-  "updated_at_utc": "2026-12-11T20:53:09.289568+00:00"
+  "updated_at_utc": "2026-12-14T21:31:04.496285+00:00"
 }
