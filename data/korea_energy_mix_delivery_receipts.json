@@ -20,8 +20,9 @@
         "receiver_verified": true
       },
       {
-        "status": "ready",
-        "kind": "photo"
+        "status": "sending",
+        "kind": "photo",
+        "attempts": 1
       }
     ]
   }
