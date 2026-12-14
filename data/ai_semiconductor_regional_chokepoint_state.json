@@ -69,7 +69,7 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-14T00:05:43+09:00",
+  "updated_at_kst": "2026-12-14T14:42:46+09:00",
   "last_scan_count": 12,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 2,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "092be2866c450395e97131af",
@@ -200,6 +200,7 @@
     "50043d97b283702ffdb107af",
     "51e0a57c2a721f4c77c22710",
     "54b6b1272069c443515550b7",
+    "54bb5f53fbce3b9be306bc7e",
     "54bea3d4ab4510e9d52b3b53",
     "553144098b72bd7e1ac519c2",
     "55bbf1575d333d5e4db815d4",
@@ -271,6 +272,7 @@
     "b5425de8af685ae3b9dd2724",
     "b8a0f676175e05517cc9e26b",
     "b9c36bf2d538da8b0e7d4b2f",
+    "ba53feea68f03fe5049f90bc",
     "bbf6d84c3fbe067d2860a715",
     "bd35fb2fb660d0f1c9ef811b",
     "bdfc94f0712c90e13b721c26",
@@ -329,7 +331,20 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "korea|concentration|SK hynix,Samsung Electronics|core",
+      "source": "재경일보",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-14T11:20:05+09:00"
+    },
+    {
+      "event_key": "korea|concentration|SK hynix|core",
+      "source": "Businesskorea",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-14T10:06:04+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
