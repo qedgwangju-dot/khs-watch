@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-14T10:20:10+09:00",
+  "last_checked_kst": "2026-12-14T11:02:52+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -120,9 +120,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-14T10:20:10+09:00",
-  "last_complete_check_kst": "2026-12-14T10:20:10+09:00",
-  "last_scan_transaction": "4d6b01edeb1ebad5d2d04c9399603b9e2795ed3640953d5eacff61ef20662289",
+  "last_google_complete_kst": "2026-12-14T11:02:52+09:00",
+  "last_complete_check_kst": "2026-12-14T11:02:52+09:00",
+  "last_scan_transaction": "558455b59ca5c8e711798b0b61932f7a594b31b97565a99eab2375fb6c72fe9a",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -4996,6 +4996,15 @@
       "event_signature": "samsung_scf|capital|equity",
       "material_stage": 2,
       "first_seen_kst": "2026-12-14T09:37:04+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "975f8a2f59ded4e050e3608a": {
+      "title": "삼성전자, 리벨리온에 2655억 투자…국산 AI칩 ‘동맹’ 속도 - 서울경제",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBjUUpwTnkzTGJNUjk4VnpSU3JLci00SC1UeW45YVl1RkxERWpkVjNJX3QyRGpqclE3UERTaERVc1NxMXc4Nkozb1V1WkVjbnFNSmfSAVNBVV95cUxPVHQ5RmhYNUFQXzBxYURRN2NBaDRTeFZjcnpfTkhPRktJZWZWejBCSUIweFp3U0ViUTdKQ0h4TDJocm9BMEgxQnRCN0dicnVqTTc2OA?oc=5",
+      "summary": "삼성전자, 리벨리온에 2655억 투자…국산 AI칩 ‘동맹’ 속도 서울경제",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-14T11:02:52+09:00",
       "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
     }
   }
