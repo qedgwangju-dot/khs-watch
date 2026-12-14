@@ -1,24 +1,24 @@
 {
   "account": {
-    "change_1m_trillion_yen": 1.32467909799999,
-    "change_3m_trillion_yen": -13.325657929000045,
+    "change_1m_trillion_yen": 1.8830765150000275,
+    "change_3m_trillion_yen": -12.80900734200003,
     "latest": {
-      "date": "2026-11-30",
-      "jgs_trillion_yen": 506.602033097,
-      "total_assets_trillion_yen": 627.463308253,
-      "url": "https://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac261130.htm"
+      "date": "2026-12-10",
+      "jgs_trillion_yen": 506.819777246,
+      "total_assets_trillion_yen": 627.647486552,
+      "url": "https://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac261210.htm"
     },
     "one_month": {
-      "date": "2026-10-31",
-      "jgs_trillion_yen": 505.277353999,
-      "total_assets_trillion_yen": 626.188218448,
-      "url": "https://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac261031.htm"
+      "date": "2026-11-10",
+      "jgs_trillion_yen": 504.936700731,
+      "total_assets_trillion_yen": 625.819501896,
+      "url": "https://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac261110.htm"
     },
     "three_month": {
-      "date": "2026-08-31",
-      "jgs_trillion_yen": 519.927691026,
-      "total_assets_trillion_yen": 644.66201961,
-      "url": "https://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac260831.htm"
+      "date": "2026-09-10",
+      "jgs_trillion_yen": 519.628784588,
+      "total_assets_trillion_yen": 644.271593576,
+      "url": "https://www.boj.or.jp/en/statistics/boj/other/acmai/release/2026/ac260910.htm"
     }
   },
   "classification": {
@@ -106,7 +106,7 @@
   "errors": [],
   "initialized": true,
   "market_stress": {
-    "jgb10": 2.681,
+    "jgb10": 2.586,
     "jgb10_days_ge_3": 0,
     "joint_market_stress": false,
     "weak_auction_10y": false,
@@ -177,5 +177,5 @@
     "plan_revision": false,
     "weak_private_absorption": false
   },
-  "updated_at_kst": "2026-12-14T08:11:07+09:00"
+  "updated_at_kst": "2026-12-14T19:46:12+09:00"
 }
