@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-14T03:51:08.019032+00:00",
+  "updated_at": "2026-12-14T03:57:53.067685+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1217,14 +1217,7 @@
     "da7f27f2953d9ecfe6e4e873d27345855158fe944c68705850cb72382e73bb34",
     "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41"
   ],
-  "last_selected": [
-    "ac3530294a49cbed72eaa379ca47202304f03f06a680da8b4d05adc912e0c573",
-    "f54d4f2fa8bae57e9240cc42fda7f35130cfd918dc3034cf8b33dc707a7e9147",
-    "66d885074173dbe100b29e01fdffa833120a1ea59048e1cc466c169568382109",
-    "609bf0f9dad1a2a1c468a588cbb076bf90c5d2e2e09797b940abdbdd94ad1320",
-    "da7f27f2953d9ecfe6e4e873d27345855158fe944c68705850cb72382e73bb34",
-    "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41"
-  ],
+  "last_selected": [],
   "groups": [
     "enterprise_smart_robotics_market",
     "ess_battery",
@@ -1234,16 +1227,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 48040073717,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-08T10:29:17.740496+00:00"
-    },
     {
       "run_id": 48114579676,
       "outcome": "normal_silence",
@@ -1554,90 +1537,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-14T03:51:08.019032+00:00"
+    },
+    {
+      "run_id": 49208825440,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-14T03:57:53.067685+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49208034727,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "609bf0f9dad1a2a1c468a588cbb076bf90c5d2e2e09797b940abdbdd94ad1320",
-      "66d885074173dbe100b29e01fdffa833120a1ea59048e1cc466c169568382109",
-      "ac3530294a49cbed72eaa379ca47202304f03f06a680da8b4d05adc912e0c573",
-      "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41",
-      "da7f27f2953d9ecfe6e4e873d27345855158fe944c68705850cb72382e73bb34",
-      "f54d4f2fa8bae57e9240cc42fda7f35130cfd918dc3034cf8b33dc707a7e9147"
-    ],
-    "message_ids": [
-      477,
-      481
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal",
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false,
-      false
-    ],
-    "state_timestamp_utc": "2026-12-14T03:51:08.019032+00:00"
+    "run_id": 49208825440,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-14T03:57:53.067685+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "ac3530294a49cbed72eaa379ca47202304f03f06a680da8b4d05adc912e0c573",
-      "group": "enterprise_smart_robotics_market",
-      "title": "기업용 스마트 로봇 시장 통계 — 가트너 2027년 540억달러·28.6% 성장 전망",
-      "link": "https://www.gartner.com/en/newsroom/press-releases/2026-12-9-gartner-forecasts-smart-robotics-revenue-to-total-us-dollars-54-billion-in-2027",
-      "source": "가트너 공개 발표·이데일리·NSP통신",
-      "source_url": "https://www.gartner.com/en/newsroom/press-releases/2026-12-9-gartner-forecasts-smart-robotics-revenue-to-total-us-dollars-54-billion-in-2027",
-      "published": "2026-12-11T09:06:19+09:00"
-    },
-    {
-      "key": "f54d4f2fa8bae57e9240cc42fda7f35130cfd918dc3034cf8b33dc707a7e9147",
-      "group": "ev_46_series",
-      "title": "LG엔솔 46시리즈 배터리, 中 체리차용 팩 첫 출하…수주 1년 반 만 - 파이낸셜포스트",
-      "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBxUnhqaDVBdkpQa1NGMlhBeHlSSThOV2lFNjFEMkdQdEgyN0JERWl0VktFSXdsSGhKZDRZZDZiT1hoOUQzaWNsWDhJSHBOMEx2MDYzeXFUV19NSUxwS09fclJmMFlLNHNiWVdjX2NYSDBkVGpN?oc=5",
-      "source": "파이낸셜포스트",
-      "source_url": "https://www.financialpost.co.kr",
-      "published": "2026-12-14T02:43:47+00:00"
-    },
-    {
-      "key": "66d885074173dbe100b29e01fdffa833120a1ea59048e1cc466c169568382109",
-      "group": "lg_factory_loop",
-      "title": "LG전자, 로봇 피지컬 AI 안전 인증 첫 획득..클로이드 美 공장 실증 데이터로 검증 - CBC뉴스",
-      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5ERjNZbE1KdE90aDNsNHRQb21RWDhWcFRZNzgydE1jclpHLXNkMmxuQjVBM1A4cHZtd0JIMXpoQW1DUDc3dTF5Y2ZLTk40VXE5emE4S3UyeExCRUdZNXA0QTZZVnQzbUQy?oc=5",
-      "source": "CBC뉴스",
-      "source_url": "https://www.cbci.co.kr",
-      "published": "2026-12-14T02:23:50+00:00"
-    },
-    {
-      "key": "609bf0f9dad1a2a1c468a588cbb076bf90c5d2e2e09797b940abdbdd94ad1320",
-      "group": "lg_factory_loop",
-      "title": "LG전자 '클로이드' 두뇌 안전성 입증…로봇 상용화 청신호 - 뉴스1",
-      "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9pb28tRmFWWlBLdVdwclljMlZ5UkZ0OExrS0JVZGd2aVV5SXFOLUdaTDFtYjZiS2o0cUU0UXVrQVpicS0tckNnQjAycndTYTJmak5NOXhpV1hLT1lGTFpXTHBlNFE?oc=5",
-      "source": "뉴스1",
-      "source_url": "https://www.news1.kr",
-      "published": "2026-12-14T01:00:00+00:00"
-    },
-    {
-      "key": "da7f27f2953d9ecfe6e4e873d27345855158fe944c68705850cb72382e73bb34",
-      "group": "lg_factory_loop",
-      "title": "LG전자, 피지컬 AI 로봇 안전 인증 세계 최초 획득…클로이드 상용화 탄력 - 제민일보",
-      "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5XeDZ5NVNiUTRCU1VlTXBYTzJrSkx4TG9Pa1Rnc2VPNENBazVPR3l2bkRwN1ZOR1F3eWFOcDc5RV9GZm13WWstN1FXMDFkSi1QWXZIbkh3TjdKUEc0U2lLQjYyMkVDVkk?oc=5",
-      "source": "제민일보",
-      "source_url": "https://www.jemin.com",
-      "published": "2026-12-14T02:45:05+00:00"
-    },
-    {
-      "key": "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41",
-      "group": "lg_factory_loop",
-      "title": "LG전자 ‘클로이드’, 피지컬 AI 글로벌 안전 인증 획득 - 헤럴드경제",
-      "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBSdGdGX3JnMFo0bzM3TVo1WVNPT05MT3dwbWt3RDBWaXJ2NXFnWm9tWWdsNXNnSEV4UzNQelYwS1drN1JFc2VLTVFPdWZaNURTaHlCQlRB?oc=5",
-      "source": "헤럴드경제",
-      "source_url": "https://biz.heraldcorp.com",
-      "published": "2026-12-14T01:00:00+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
