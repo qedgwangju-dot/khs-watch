@@ -2093,7 +2093,7 @@
     "10db3200082f8cda62ea598f": {
       "title": "MU, SNDK, SKHY In Focus: Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - TradingView",
       "source": "TradingView",
-      "published_kst": "2026-12-14T12:54:00+09:00",
+      "published_kst": "2026-12-14T12:54:45+09:00",
       "first_seen_kst": "2026-12-14T14:24:05+09:00"
     },
     "20bd7b55de47dc5784b4c960": {
@@ -2113,11 +2113,41 @@
       "source": "Yahoo Finance",
       "published_kst": "2026-12-14T12:54:00+09:00",
       "first_seen_kst": "2026-12-14T17:29:40+09:00"
+    },
+    "9cf297d3e82b4fa9d154bac3": {
+      "title": "HBM Could Take About 30% of “Global DRAM Wafer Capacity” in 2027, per Channel Checks. Bernstein’s DRAM Worry Shrinks - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-15T03:22:30+09:00",
+      "first_seen_kst": "2026-12-15T08:18:00+09:00"
+    },
+    "7e578279157a3c41973ae2ac": {
+      "title": "BofA “Would Not Be Surprised” if Memory Spot Prices Fall 40-50%. Micron Bears Are Watching the Wrong Price - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-14T19:53:49+09:00",
+      "first_seen_kst": "2026-12-15T08:18:00+09:00"
+    },
+    "220afdb41ef5aea54dbbab5b": {
+      "title": "[단독] 삼성전자, HBM4E 내년 3월 양산…공급도 늘린다 - 서울경제",
+      "source": "서울경제",
+      "published_kst": "2026-12-14T17:20:00+09:00",
+      "first_seen_kst": "2026-12-15T08:18:00+09:00"
+    },
+    "7cae1b8e1eae9c4eb5d3c5a1": {
+      "title": "Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - Stocktwits",
+      "source": "Stocktwits",
+      "published_kst": "2026-12-14T12:58:12+09:00",
+      "first_seen_kst": "2026-12-15T08:18:00+09:00"
+    },
+    "bb1ffa918b151d739b0e36e8": {
+      "title": "HBM prices set to double for Samsung and SK hynix despite 'memory chip peak' concerns - MoneyToday - 머니투데이",
+      "source": "머니투데이",
+      "published_kst": "2026-12-08T17:10:00+09:00",
+      "first_seen_kst": "2026-12-15T08:18:00+09:00"
     }
   },
-  "updated_at_kst": "2026-12-14T17:29:40+09:00",
-  "last_scan_count": 24,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-15T08:18:00+09:00",
+  "last_scan_count": 26,
+  "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2177,28 +2207,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-14T17:30:13+09:00",
+  "last_successful_delivery_kst": "2026-12-15T08:18:43+09:00",
   "telegram_message_ids": [
-    716
+    718,
+    719
   ],
-  "telegram_message_id": 716,
+  "telegram_message_id": 719,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      716
+      718,
+      719
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-14T17:30:13+09:00",
-    "alert_signature": "dcd5c5a73d13940acdf228443833c7557840011189f492330ed0ecb9978adfe8",
+    "confirmed_at_kst": "2026-12-15T08:18:43+09:00",
+    "alert_signature": "b672ca0bcbee2f4a16f947c7d372230c98d8c6d6cd6f6e1b03378171b41bed3a",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      716
+      718,
+      719
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2510,7 +2543,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-14",
+      "checked_date": "2026-12-15",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3415,10 +3448,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-14T17:25:17+09:00",
+    "started_at_kst": "2026-12-15T08:13:06+09:00",
     "rss_error_count": 0,
-    "run_id": "49242996269",
-    "finished_at_kst": "2026-12-14T17:30:17+09:00",
+    "run_id": "49415936268",
+    "finished_at_kst": "2026-12-15T08:18:47+09:00",
     "complete": false,
     "source_held": true
   }
