@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-14T08:12:07+09:00",
+  "updated_at_kst": "2026-12-14T16:09:22+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -84,22 +84,22 @@
     "foreign3d_pos:2026-11-30:final"
   ],
   "active_keys": [
-    "fx_1350_down:2026-12-11"
+    "fx_1350_down:2026-12-14"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-14T08:12:07+09:00",
+    "checked_at_kst": "2026-12-14T16:09:22+09:00",
     "watch_version": 4,
     "usdkrw": {
-      "date": "2026-12-11",
-      "value": 1327.5,
-      "prev_date": "2026-12-10",
-      "prev_value": 1321.2,
-      "change_krw": 6.3,
-      "change_pct": 0.4768,
+      "date": "2026-12-14",
+      "value": 1320.9,
+      "prev_date": "2026-12-11",
+      "prev_value": 1327.7,
+      "change_krw": -6.8,
+      "change_pct": -0.5122,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
-        "date": "2026-12-11",
-        "value": 1319.6,
+        "date": "2026-12-14",
+        "value": 1331.5,
         "item_name": "원/미국달러(매매기준율)",
         "unit": "원",
         "stat_code": "731Y001",
@@ -107,12 +107,12 @@
         "source": "https://ecos.bok.or.kr/api/",
         "role": "한국은행 공식 일일 검증값(장중 경보 판정에는 사용하지 않음)"
       },
-      "naver_prev_date": "2026-12-10",
-      "naver_prev_value": 1332.5,
+      "naver_prev_date": "2026-12-11",
+      "naver_prev_value": 1327.5,
       "comparison_valid": true,
       "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
-      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261210153132052",
-      "seoul_close_title": "*[외환] 원/달러 환율 1.3원 오른 1,321.2원(15:30 기준가)"
+      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261211153330228",
+      "seoul_close_title": "*[외환] 원/달러 환율 6.5원 오른 1,327.7원(15:30 기준가)"
     },
     "ust10": {
       "date": "2026-12-10",
@@ -131,35 +131,48 @@
       "bok_source": "https://www.bok.or.kr/portal/singl/baseRate/list.do?menuNo=200656"
     },
     "foreign_flow": {
-      "date": "2026-12-11",
-      "daily_eok": -26599.0,
-      "daily_krw": -2659900000000,
-      "three_day_eok": -41226.0,
-      "three_day_krw": -4122600000000,
-      "three_day_available": true,
+      "date": "2026-12-14",
+      "daily_eok": -9603.0,
+      "daily_krw": -960300000000,
+      "three_day_eok": null,
+      "three_day_krw": null,
+      "three_day_available": false,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "LS t1665 일자별 확정 복원",
-      "unavailable": false,
-      "finality": "확정"
+      "source_label": "LS증권 t1601 잠정 대체값",
+      "phase": "LS증권 t1601 대체값 · 실제 거래일 2026-12-14 기준",
+      "ls_validation": {
+        "status": "ls_fallback",
+        "tr_cd": "t1601",
+        "ls_daily_eok": -9603.0,
+        "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261214&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261214&sosok=01",
+        "history_count": 15,
+        "foreign_buy_eok": 43104.0,
+        "foreign_sell_eok": 52707.0,
+        "source": "https://openapi.ls-sec.co.kr/apiservice",
+        "canonical_trade_date": "2026-12-14"
+      },
+      "finality": "잠정",
+      "three_day_unavailable_reason": "실제 최근 3거래일의 확정 일별수급이 전부 있어야 누적 판정 가능"
     },
+    "global_wave_news": [],
+    "hyperscaler_capex_news": [],
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
-    "ls_flow_validation": {},
-    "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
-    "kosdaq_foreign_flow": {
-      "date": "2026-12-11",
-      "daily_eok": -2319.0,
-      "daily_krw": -231900000000,
-      "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "LS t1665 일자별 확정 복원",
-      "unavailable": false,
-      "finality": "확정",
-      "three_day_eok": -2863.0,
-      "three_day_krw": -286300000000,
-      "three_day_available": true
+    "ls_flow_validation": {
+      "KOSPI": {
+        "status": "ls_fallback",
+        "tr_cd": "t1601",
+        "ls_daily_eok": -9603.0,
+        "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261214&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261214&sosok=01",
+        "history_count": 10,
+        "foreign_buy_eok": 43104.0,
+        "foreign_sell_eok": 52707.0,
+        "source": "https://openapi.ls-sec.co.kr/apiservice"
+      }
     },
+    "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
-      "KOSPI 2026-12-11 확정 순수급 -26,599억원; 3거래일 -41,226억원",
-      "KOSDAQ 2026-12-11 확정 순수급 -2,319억원; 3거래일 -2,863억원"
+      "KOSPI 2026-12-14 확정 수급 확인 불가; 3거래일 판정 보류",
+      "KOSDAQ 2026-12-14 확정 수급 확인 불가; 3거래일 판정 보류"
     ]
   },
   "flow_fallback_candidate": {
@@ -318,9 +331,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-14T02:18:17+09:00",
-    "checked_at_kst": "2026-12-14T08:18:09+09:00",
-    "gap_minutes": 359.9,
+    "previous_check_kst": "2026-12-14T08:12:07+09:00",
+    "checked_at_kst": "2026-12-14T16:10:04+09:00",
+    "gap_minutes": 478.0,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "delivery_health": {
