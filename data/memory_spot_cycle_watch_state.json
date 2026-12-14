@@ -2101,11 +2101,23 @@
       "source": "톱스타뉴스",
       "published_kst": "2026-12-14T07:20:25+09:00",
       "first_seen_kst": "2026-12-14T14:24:05+09:00"
+    },
+    "6d07de8a0c69ff67e73a1dcf": {
+      "title": "IDC: Agentic AI lifts server CPU revenue 84% in 2027 as ASICs overtake GPUs in shipments - CRN Asia",
+      "source": "CRN Asia",
+      "published_kst": "2026-12-14T13:05:38+09:00",
+      "first_seen_kst": "2026-12-14T17:29:40+09:00"
+    },
+    "ccf8ec776ab14e47ceb11f5c": {
+      "title": "MU, SNDK, SKHY In Focus: Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - Yahoo Finance",
+      "source": "Yahoo Finance",
+      "published_kst": "2026-12-14T12:54:00+09:00",
+      "first_seen_kst": "2026-12-14T17:29:40+09:00"
     }
   },
-  "updated_at_kst": "2026-12-14T14:24:15+09:00",
-  "last_scan_count": 23,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-14T17:29:40+09:00",
+  "last_scan_count": 24,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2165,40 +2177,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-14T14:24:41+09:00",
+  "last_successful_delivery_kst": "2026-12-14T17:30:13+09:00",
   "telegram_message_ids": [
-    709,
-    710,
-    711,
-    712,
-    713
+    716
   ],
-  "telegram_message_id": 713,
+  "telegram_message_id": 716,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      709,
-      710,
-      711,
-      712,
-      713
+      716
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-14T14:24:41+09:00",
-    "alert_signature": "0dbcf86d916d223ad4d3699261100eb8be7e0444ce699d361df8d9fa0466581a",
+    "confirmed_at_kst": "2026-12-14T17:30:13+09:00",
+    "alert_signature": "dcd5c5a73d13940acdf228443833c7557840011189f492330ed0ecb9978adfe8",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      709,
-      710,
-      711,
-      712,
-      713
+      716
     ],
-    "photo_count": 5
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3415,10 +3415,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-14T14:19:34+09:00",
+    "started_at_kst": "2026-12-14T17:25:17+09:00",
     "rss_error_count": 0,
-    "run_id": "49217702989",
-    "finished_at_kst": "2026-12-14T14:24:44+09:00",
+    "run_id": "49242996269",
+    "finished_at_kst": "2026-12-14T17:30:17+09:00",
     "complete": false,
     "source_held": true
   }
