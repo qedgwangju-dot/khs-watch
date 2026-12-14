@@ -2089,9 +2089,21 @@
       "source": "BigGo Finance",
       "published_kst": "2026-12-13T21:55:00+09:00",
       "first_seen_kst": "2026-12-14T03:41:43+09:00"
+    },
+    "10db3200082f8cda62ea598f": {
+      "title": "MU, SNDK, SKHY In Focus: Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - TradingView",
+      "source": "TradingView",
+      "published_kst": "2026-12-14T12:54:00+09:00",
+      "first_seen_kst": "2026-12-14T14:24:05+09:00"
+    },
+    "20bd7b55de47dc5784b4c960": {
+      "title": "삼성전자·SK하이닉스, 메모리 반도체 슈퍼사이클…낸드 현물값 급락·서버 D램 계약가 상승 - 톱스타뉴스",
+      "source": "톱스타뉴스",
+      "published_kst": "2026-12-14T07:20:25+09:00",
+      "first_seen_kst": "2026-12-14T14:24:05+09:00"
     }
   },
-  "updated_at_kst": "2026-12-14T03:41:51+09:00",
+  "updated_at_kst": "2026-12-14T14:24:15+09:00",
   "last_scan_count": 23,
   "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
@@ -2153,34 +2165,40 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-14T03:42:16+09:00",
+  "last_successful_delivery_kst": "2026-12-14T14:24:41+09:00",
   "telegram_message_ids": [
-    706,
-    707,
-    708
+    709,
+    710,
+    711,
+    712,
+    713
   ],
-  "telegram_message_id": 708,
+  "telegram_message_id": 713,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      706,
-      707,
-      708
+      709,
+      710,
+      711,
+      712,
+      713
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-14T03:42:16+09:00",
-    "alert_signature": "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7",
+    "confirmed_at_kst": "2026-12-14T14:24:41+09:00",
+    "alert_signature": "0dbcf86d916d223ad4d3699261100eb8be7e0444ce699d361df8d9fa0466581a",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      706,
-      707,
-      708
+      709,
+      710,
+      711,
+      712,
+      713
     ],
-    "photo_count": 3
+    "photo_count": 5
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2867,33 +2885,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-11:79f20ab9f5051a14",
+    "index_event_id": "ornn-ocpi:2026-12-13:c3350b02d41f633c",
     "index": {
-      "settlement_date": "2026-12-11",
+      "settlement_date": "2026-12-13",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.8,
-          "one_day_pct": -4.4,
-          "seven_day_pct": -7.6,
-          "thirty_day_pct": -13.8
+          "usd_per_gpu_hour": 2.85,
+          "one_day_pct": -5.6,
+          "seven_day_pct": 0.0,
+          "thirty_day_pct": -13.4
         },
         "H200": {
-          "usd_per_gpu_hour": 5.97,
-          "one_day_pct": -8.9,
-          "seven_day_pct": -1.6,
-          "thirty_day_pct": -23.0
+          "usd_per_gpu_hour": 5.73,
+          "one_day_pct": 2.1,
+          "seven_day_pct": -3.2,
+          "thirty_day_pct": -14.9
         },
         "B200": {
-          "usd_per_gpu_hour": 8.56,
-          "one_day_pct": 0.0,
-          "seven_day_pct": -1.7,
-          "thirty_day_pct": -13.0
+          "usd_per_gpu_hour": 8.53,
+          "one_day_pct": -0.5,
+          "seven_day_pct": -0.8,
+          "thirty_day_pct": -12.2
         },
         "B300": {
-          "usd_per_gpu_hour": 10.93,
+          "usd_per_gpu_hour": 10.71,
           "one_day_pct": -0.5,
-          "seven_day_pct": 1.8,
-          "thirty_day_pct": 12.7
+          "seven_day_pct": 2.5,
+          "thirty_day_pct": 1.8
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3373,13 +3391,34 @@
     },
     "jpm_asic_2028": "nearly_half_hbm_bit_demand",
     "jpm_source": "https://t.me/habit4117/90008?embed=1",
-    "jpm_grade": "public_repost_matches_confirmed_new_values_old_values_not_independently_verified"
+    "jpm_grade": "public_repost_matches_confirmed_new_values_old_values_not_independently_verified",
+    "jpm_2027_revision_id": "jpm-20261212-dram-2027-revision-and-balance-v1",
+    "jpm_2027_revision": {
+      "DRAM": [
+        29,
+        38
+      ]
+    },
+    "jpm_2027_old_report_date": "2026-08-09",
+    "jpm_2027_new_report_date": "2026-12-12",
+    "jpm_2027_sources": [
+      "https://finance.eastmoney.com/a/202608103836859348.html",
+      "https://www.druckfin.com/en/articles/jp-morgan-memory-prices-peak-in-1h27-and-nand-cracks-first-but-long-term-contrac-20261212"
+    ],
+    "jpm_balance_2028": {
+      "DRAM": "balance",
+      "NAND": "slight_surplus",
+      "grade": "user_chart_direction_relay_confirms_combined_balance_or_surplus",
+      "exact_sufficiency_pct": null,
+      "exact_bit_volume": null
+    },
+    "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-14T03:37:09+09:00",
+    "started_at_kst": "2026-12-14T14:19:34+09:00",
     "rss_error_count": 0,
-    "run_id": "49147345118",
-    "finished_at_kst": "2026-12-14T03:42:19+09:00",
+    "run_id": "49217702989",
+    "finished_at_kst": "2026-12-14T14:24:44+09:00",
     "complete": false,
     "source_held": true
   }
