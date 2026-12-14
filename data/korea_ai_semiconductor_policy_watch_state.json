@@ -1,12 +1,12 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-14T09:00:43+09:00",
+  "last_checked_kst": "2026-12-14T23:37:24+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-14T09:00:43+09:00",
-  "last_successful_delivery_kst": "2026-12-10T13:24:31+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-14T23:37:24+09:00",
+  "last_successful_delivery_kst": "2026-12-14T23:37:32+09:00",
   "telegram_message_ids": [
-    672
+    717
   ],
   "telegram_bot_username": "khs88798879887988798879_bot",
   "telegram_chat_identity_verified": true,
@@ -811,6 +811,34 @@
       "category": "실제 수주·구매",
       "first_seen_kst": "2026-12-13T17:04:01+09:00",
       "suppressed_low_quality": true
+    },
+    "893a00b66d0d227596b874f0": {
+      "title": "수은, 피지컬 AI 반도체 '딥엑스'에 200억 직접투자…투자 영역 확대 - 파이낸셜포스트",
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1SY3hOdkJ1Z0VLYTdMWDJyWEZkeEdZMmp1WGRGV2dfakNkejhqMUJDZDVvQW5HNXZnOHJQSF9tMHpwSEtmN19jN0wyb2h1UDUzY090bklzY0FYcHp4R3EzTkQ3eUxhM0tUTnVrdUR0MzgtVW1q?oc=5",
+      "event_signature": "딥엑스|정책금융 확정|정책금융",
+      "stage": 5,
+      "category": "정책금융 확정",
+      "first_seen_kst": "2026-12-14T23:37:24+09:00",
+      "suppressed_low_quality": true
+    },
+    "b612b54a994a955ccbc28ed5": {
+      "title": "한국수출입은행, 피지컬 AI 반도체 기업 '딥엑스' 200억 원 직접투자 - 국제일보",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9UOEVmTnlFS2dfWG1nY1A4UnVxMDZyMDBvbmRNZ0tmNkZnVzU2Q3ZhS2VVWVFpZmlwUTJOYzNTWXFOalZZQjkyTUJkTzJRSWRpN3BSVElvVGFKWFJnM2NZZFpMRnM?oc=5",
+      "event_signature": "딥엑스|정책금융 확정|정책금융",
+      "stage": 5,
+      "category": "정책금융 확정",
+      "first_seen_kst": "2026-12-14T23:37:24+09:00",
+      "suppressed_low_quality": true
+    },
+    "5a5619cc9cbfdb70b124e3da": {
+      "title": "수은, 피지컬 AI 반도체 기업 '딥엑스'에 200억원 직접투자 - 연합뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5oOEZvX3ZUUEVGQ1NwZko2NzNhbkxtQTR0dWQxOFRqV3gyWnVqVE1OLUw4Z0NxSHBNLTlta3NGbmE0RTVWRWF2d0w2YzlDaFJZTW11ZHJTSlF2SknSAWBBVV95cUxPc0ZFZUs5RGtKQzU2TTA4NFY2YllVZFc2eDJFWldFbFRyM1dfN003cWd1UVlENXRRNnFkVFdqeDljT3E3Zm53NEoyTDg1VU5UZmpvLW1qY1c2ZFUyNVBKNUw?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5oOEZvX3ZUUEVGQ1NwZko2NzNhbkxtQTR0dWQxOFRqV3gyWnVqVE1OLUw4Z0NxSHBNLTlta3NGbmE0RTVWRWF2d0w2YzlDaFJZTW11ZHJTSlF2SknSAWBBVV95cUxPc0ZFZUs5RGtKQzU2TTA4NFY2YllVZFc2eDJFWldFbFRyM1dfN003cWd1UVlENXRRNnFkVFdqeDljT3E3Zm53NEoyTDg1VU5UZmpvLW1qY1c2ZFUyNVBKNUw?oc=5",
+      "event_signature": "딥엑스|정책금융 확정|정책금융",
+      "stage": 5,
+      "category": "정책금융 확정",
+      "first_seen_kst": "2026-12-14T23:37:24+09:00",
+      "alerted": true
     }
   }
 }
