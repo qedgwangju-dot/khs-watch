@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-13T23:58:10+09:00",
+  "last_checked_kst": "2026-12-14T14:35:02+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -748,6 +748,10 @@
       {
         "date": "2026-12-11",
         "value": 4.42
+      },
+      {
+        "date": "2026-12-13",
+        "value": 4.42
       }
     ],
     "de_mkt": [
@@ -1119,7 +1123,7 @@
       },
       {
         "date": "2026-12-11",
-        "value": 4.14
+        "value": 4.15
       }
     ],
     "uk_mkt": [
@@ -1320,7 +1324,7 @@
   "last_source_dates": {
     "de10": "2026-12-11",
     "uk10": "2026-12-09",
-    "fr_mkt": "2026-12-11",
+    "fr_mkt": "2026-12-13",
     "de_mkt": "2026-12-11",
     "it10": "2026-12-11",
     "uk_mkt": "2026-12-11"
@@ -1330,16 +1334,13 @@
     "uk10": 5.092,
     "fr_mkt": 4.42,
     "de_mkt": 3.12,
-    "it10": 4.14,
+    "it10": 4.15,
     "uk_mkt": 5.03
   },
   "last_change_basis": {
     "de10": "공식자료 이전 관측일 2026-12-10 대비",
     "uk10": "공식자료 이전 관측일 2026-12-08 대비",
-    "fr_mkt": "자료제공사가 명시한 전 거래일 대비",
-    "de_mkt": "자료제공사가 명시한 전 거래일 대비",
-    "it10": "자료제공사가 명시한 전 거래일 대비",
-    "uk_mkt": "자료제공사가 명시한 전 거래일 대비"
+    "de_mkt": "자료제공사가 명시한 전 거래일 대비"
   },
   "stale": [
     "uk10"
@@ -2143,10 +2144,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-13T23:58:14+09:00",
-    "source_fail_streak": 252,
+    "checked_at_kst": "2026-12-14T14:35:05+09:00",
+    "source_fail_streak": 253,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-13T23:58:14+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-14T14:35:05+09:00",
     "source_access": "access_restricted"
   }
 }
