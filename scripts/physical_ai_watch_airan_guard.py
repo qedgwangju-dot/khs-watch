@@ -8896,6 +8896,10 @@ import robot_watch_readability as _robot_readability
 import robot_watch_reducer_competition_dec09 as _reducer_competition
 _reducer_competition.install(base)
 
+# Enterprise robot market and reviewed source comparison, this watch only.
+import robot_watch_market_dec14 as _robot_market
+_robot_market.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8910,6 +8914,7 @@ if __name__ == '__main__':
     _counterpoint_shipments.enrich_rendered(base)
     _korea_airan_dec08.enrich_rendered(base)
     _reducer_competition.enrich_rendered(base)
+    _robot_market.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
     _robot_readability.apply(base)
 
