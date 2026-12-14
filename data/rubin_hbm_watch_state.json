@@ -1862,7 +1862,7 @@
   },
   "_delivery": {
     "id": "b61c88c783a10475c25a83f0af7f50a5f6ce3bfdc9b6a41a8362610db3198a4e",
-    "status": "queued",
+    "status": "in_flight",
     "created_at_kst": "2026-12-15T08:36:42+09:00",
     "chunks": [
       "<b>[HBM 기존 감시 | 중요 신규 변화]</b>\n<b>화웨이 맞춤형 HBM·중국 독자 메모리 기술 선행신호</b>\n확인 2026-12-15 08:35 KST · 전망/실적 단계 구분\n\n<b>■ 화웨이 64채널·4,096 DQ 맞춤형 HBM — ISSCC 2027</b>\n• 11/23 공개된 ISSCC 2027 공식 일정표 초안, 논문 22.6: 2027년 2월 16일 16:00 미국 서부시간(한국 2월 17일 09:00) 발표 예정.\n• HBM4 기준 32채널·2,048개 데이터 입출력 단자 → 화웨이 64채널·4,096개(각 2배); 동일 핀당 속도 가정에서만 이론 대역폭 2배.\n• 메모리 컨트롤러 통합 및 5층 웨이퍼 간(WoW) 하이브리드 본딩. 5층을 DRAM 5단 적층으로 단정하지 않음.\n• 중국의 독자 맞춤형 HBM 구조·접합 기술 연구 선행신호. 삼성전자·SK하이닉스의 상용 제품 성능을 추월했다는 의미는 아님.\n• 후속 감시: 실제 논문·실측 대역폭·핀 속도·용량·전력·접합 수율·공급사·고객 승인·양산·출하 및 지연.\n• 주의: 일정표 등재·연구 결과와 상용제품·확정 수주·양산은 별개; 논문 전문·측정 결과·제조사 및 양산 일정 미공개. 정렬·접합 수율·발열·신뢰성 병목 확인.\n• 학회 일정표 또는 일정표 인용 보도 + 별도 학회 취재: <a href=\"https://pandaily.com/huawei-isscc-2027-logicfolding-stacked-ivr-custom-hbm\">Pandaily 일정표 인용(직접 PDF 조회 대체)</a> · <a href=\"https://www.sisajournal-e.com/news/articleView.html?idxno=425302\">시사저널e 11/25 학회 취재</a>\n• 비교 근거: <a href=\"https://submissions.mirasmart.com/ISSCC2027/PDF/ISSCC2027AdvanceProgram.pdf\">ISSCC 공식 프로그램</a> · <a href=\"https://www.synopsys.com/content/dam/synopsys/resources/dw/hbm4-phy-datasheet.pdf\">HBM4 기준 32채널·2048비트</a>"
@@ -3749,6 +3749,7 @@
           "status": "partial"
         }
       }
-    }
+    },
+    "attempt_at_kst": "2026-12-15T08:36:44+09:00"
   }
 }
