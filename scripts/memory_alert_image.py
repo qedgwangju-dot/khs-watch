@@ -295,15 +295,17 @@ def nand_dec12_charts(value):
 
 
 def dec13_detail_charts(value):
-    active=False;found=False;expected=set();rows={};quotes={};pct={};orders=set()
+    active=False;found=False;expected=set();rows={};quotes={};pct={};orders=set();balance=set()
     expected_rows={
+        "2027년 범용 DRAM 수정":(29,38,9),
         "2028년 범용 DRAM 수정":(7,-10,-17),
         "2028년 NAND 수정":(-4,-23,-19),
         "삼성전자 목표주가":(440000,230000,-47.7),
         "SK하이닉스 목표주가":(2700000,1600000,-40.7),
     }
     marks={"① JP모건 기존 전망 대비":"jpm","② DDR4 8Gb 현물":"ddr4","③ 128Gb MLC 고정":"mlc",
-           "④ 지역별 주문 흡수 차이":"order","⑤ 번스타인 12/7":"bern","⑥ 삼성증권 12/9":"samsung"}
+           "④ 지역별 주문 흡수 차이":"order","⑤ 번스타인 12/7":"bern","⑥ 삼성증권 12/9":"samsung",
+           "⑧ JP모건 2027년 ASP 상향·수급 전환":"jpm2027"}
     for plain,_,kind in parsed_lines(value):
         if plain is None:
             active=False;continue
@@ -314,7 +316,7 @@ def dec13_detail_charts(value):
         line=plain.strip()
         for mark,key in marks.items():
             if line.startswith(mark):expected.add(key)
-        m=re.fullmatch(r"• (2028년 범용 DRAM 수정|2028년 NAND 수정): ([+-]?\d+)% → ([+-]?\d+)% \(([+-]?\d+)%p\)\.",line)
+        m=re.fullmatch(r"• (2027년 범용 DRAM 수정|2028년 범용 DRAM 수정|2028년 NAND 수정): ([+-]?\d+)% → ([+-]?\d+)% \(([+-]?\d+)%p\)\.",line)
         if m:
             rows[m[1]]=tuple(map(int,m.groups()[1:]));continue
         m=re.match(r"^• (삼성전자 목표주가|SK하이닉스 목표주가): ([\d,]+)원 → ([\d,]+)원 \(([+-]?\d+\.\d+)%\)\.",line)
@@ -326,9 +328,12 @@ def dec13_detail_charts(value):
         if m:pct[m[1]]=float(m[2]);continue
         if line=="• 서버 DRAM: 중국 일부 CSP의 2027년 비장기계약 비트 수요 축소 → 북미 CSP가 잔여 공급 흡수.":orders.add("dram")
         if line=="• 기업용 SSD: 중국 CSP의 2027년 주문 감소 → 북미 CSP 추가 주문이 감소분에 미달.":orders.add("essd")
+        if line=="• DRAM 수급 방향: 2026~2027년 공급 부족 → 2028년 수급 균형 전망.":balance.add("dram")
+        if line=="• NAND 수급 방향: 2026~2027년 공급 부족 → 2028년 소폭 공급과잉 전망.":balance.add("nand")
     if not found:return []
     if not expected:raise ValueError("dec13_chart_sections_missing")
-    if (any(k.startswith("2028년") for k in rows) and "jpm" not in expected
+    if (("2027년 범용 DRAM 수정" in rows or balance) and "jpm2027" not in expected
+            or any(k.startswith("2028년") for k in rows) and "jpm" not in expected
             or any(k.startswith("DDR4") for k in quotes) and "ddr4" not in expected
             or any(k.startswith("MLC") for k in quotes) and "mlc" not in expected
             or any(k.endswith("목표주가") for k in rows) and "bern" not in expected
@@ -348,6 +353,14 @@ def dec13_detail_charts(value):
         if (old,new)!=values or key not in pct or abs((new/old-1)*100-pct[key])>0.06:
             raise ValueError("dec13_price_incomplete_or_mismatch")
         return old,new
+    if "jpm2027" in expected:
+        keys=("2027년 범용 DRAM 수정",);exact(keys)
+        if balance != {"dram","nand"}:raise ValueError("jpm2027_balance_flow_incomplete")
+        result.append(panel("2027년 DRAM ASP 전망 상향폭","8/9 → 12/12 JP모건 공개 인용 · 은행 원본 미확인",
+                     [("2027년 범용 DRAM",rows[keys[0]][0],rows[keys[0]][1])],("8/9 전망","12/12 전망"),"%",True))
+        result.append({"kind":"order_split","title":"메모리 수급 전환 전망","basis":"제공 차트 · 공개 인용 대조 · 수급률 원표 미확인",
+                       "rows":[("DRAM","2026~2027년 공급 부족","2028년 수급 균형 전망"),
+                               ("NAND","2026~2027년 공급 부족","2028년 소폭 공급과잉 전망")],"links":[]})
     if "jpm" in expected:
         keys=("2028년 범용 DRAM 수정","2028년 NAND 수정");exact(keys)
         result.append(panel("2028년 ASP 전망 하향폭","JP모건 12/12 재전달 · 은행 원본 미확인",
@@ -408,7 +421,7 @@ def current_comparison_charts(value):
     result=[]; groups={}; ranges={}; seen=set()
     jp=False; jp_present=False; native=False; asp=[]; contract=[]; coverage=[]; payout=[]
     n=r"[+\-−]?\d[\d,]*(?:\.\d+)?"
-    unit=r"%p|%|Tbit|GB|TB|EB|만대|천 대|만개|억개|조원|억원|억달러|달러|만장|장|대|개|주|일|개월|배|단"
+    unit=r"%p|%|Tbit|GB/s|TB/s|MT/s|Gbps|Gb|GB|TB|EB|만대|천 대|만개|억개|조원|억원|만원|원|억달러|달러|만장|장|대|개|주|일|개월|배|단"
     def num(v):return float(v.replace(",","").replace("−","-"))
     for line,links,kind in parsed_lines(value):
         if line is None:
@@ -673,6 +686,21 @@ def dashboard_charts(value, state=None):
     return charts
 
 
+def _requires_explicit_numeric_chart(value):
+    # A high-confidence same-unit arrow comparison must not silently degrade
+    # into a text-only page or an unrelated historical reference chart.
+    n = r"[+\-−]?\d[\d,]*(?:\.\d+)?"
+    unit = r"%p|%|Tbit|GB/s|TB/s|MT/s|Gbps|Gb|GB|TB|EB|만대|천 대|만개|억개|조원|억원|만원|원|억달러|달러|만장|장|대|개|주|일|개월|배|단"
+    fx = r"(?:\s*\([^)]*원\))?"
+    for line,_,_ in parsed_lines(value):
+        if not line or line.count("→") != 1 or re.search(r"검산|가정|가상|예시|공식 아님|시나리오|계산:",line):
+            continue
+        match = re.search(r"("+n+r")\s*("+unit+r")"+fx+r"\s*→\s*("+n+r")\s*("+unit+r")(?=$|[\s,.;(·/])",line)
+        if match and match[2] == match[4] and not re.search(r"~|∼|이상|이하|초과|미만|최대|최소|[><]",line[:match.end()+4]):
+            return True
+    return False
+
+
 def render_pages(value, out=OUT):
     from PIL import Image, ImageDraw, ImageFont
     fonts=_fonts()
@@ -692,6 +720,8 @@ def render_pages(value, out=OUT):
     headline=next((p.split("한눈에:",1)[1].strip() for p,_,_ in rows if p and p.startswith("한눈에:")),None)
     title=next((p.strip("[] ") for p,_,k in rows if p and k=="title"),"메모리·GPU 수급 변화")
     charts=dashboard_charts(value)
+    if _requires_explicit_numeric_chart(value) and not any(c["kind"] in {"comparison","comparison_range","gpu","radar_weeks","nomura_asp","shipments","nand_share"} for c in charts):
+        raise ValueError("explicit_numeric_comparison_missing_chart")
     def finish():
         nonlocal blocks,links,used
         if blocks:

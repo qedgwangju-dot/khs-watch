@@ -3196,5 +3196,62 @@ class Dec13DetailEvidenceTests(unittest.TestCase):
                 self.assertEqual(w.load_state()["seen"],old["seen"])
                 self.assertIn("mlc_id",json.loads(w.PENDING_PATH.read_text())[w.DEC13_DETAIL_KEY])
 
+
+class JPM2027RevisionRecoveryTests(unittest.TestCase):
+    OLD = ("摩根大通在8月9日发布的全球存储市场报告中，受供给短缺推动，"
+           "DRAM平均售价（ASP）2026年同比上涨236%，2027年再涨29%，2028年仍上涨7%。")
+    NEW = ("December 12, 2026, J.P. Morgan Asia Pacific Equity Research report. "
+           "The team now expects both DRAM and NAND to move to balance or slight over-supply in 2028, "
+           "after a shortage in 2027. For conventional DRAM, J.P. Morgan forecasts average selling prices "
+           "up 38% in 2027 and down 10% in 2028. For NAND, it expects a 24% rise in 2027 followed by a 23% fall in 2028.")
+    def test_source_scope_and_direction(self):
+        self.assertTrue(w._dec13_jpm_2027_old(self.OLD))
+        self.assertTrue(w._dec13_jpm_2027_new(self.NEW))
+        self.assertFalse(w._dec13_jpm_2027_old(self.OLD.replace("再涨29%","再涨28%")))
+        self.assertFalse(w._dec13_jpm_2027_old(self.OLD.replace("DRAM","HBM")))
+        self.assertFalse(w._dec13_jpm_2027_new(self.NEW.replace("up 38%","up 83%")))
+        self.assertFalse(w._dec13_jpm_2027_new(self.NEW.replace("December 12, 2026","December 11, 2026")))
+
+    def test_recover_once_after_confirmed_2028_without_resend(self):
+        import datetime as dt,json
+        from scripts.memory_alert_image import dec13_detail_charts
+        now=dt.datetime(2026,12,14,tzinfo=w.KST)
+        parent={"event_id":w.JPM_DEC12_EVENT,"asp":{"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}}
+        detail={"jpm_revision_id":"jpm-20261212-asp-old-vs-new-repost-v1","jpm_revision":{"DRAM":[7,-10],"NAND":[-4,-23]},
+                "ddr4_id":"sent","mlc_id":"sent","order_id":"sent","bernstein_id":"sent","samsung_context_id":"sent"}
+        old={"seen":{"preserve":{}},w.JPM_DEC12_KEY:parent,w.DEC13_DETAIL_KEY:detail}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old))
+                w.STATUS_PATH.write_text("status\n")
+                def failed(u):
+                    if u in w.DEC13_JPM_2027_NEW_SOURCES:return self.NEW
+                    raise TimeoutError()
+                self.assertFalse(w._stage_dec13_details([],now,failed))
+                self.assertFalse(w.ALERT_PATH.exists())
+                self.assertIn("검증 보류",w.STATUS_PATH.read_text())
+                def read(u):
+                    if u in w.DEC13_JPM_2027_OLD_SOURCES:return self.OLD
+                    if u in w.DEC13_JPM_2027_NEW_SOURCES:return self.NEW
+                    raise AssertionError(u)
+                self.assertTrue(w._stage_dec13_details(["RSS"],now,read))
+                self.assertEqual(w.load_state(),old)
+                pending=json.loads(w.PENDING_PATH.read_text())
+                new=pending[w.DEC13_DETAIL_KEY]
+                self.assertEqual(new["jpm_2027_revision"],{"DRAM":[29,38]})
+                self.assertEqual(new["jpm_revision"],detail["jpm_revision"])
+                self.assertIsNone(new["jpm_balance_2028"]["exact_sufficiency_pct"])
+                self.assertEqual(pending["seen"],old["seen"])
+                body=w.ALERT_PATH.read_text()
+                self.assertIn("+29% → +38% (+9%p)",body)
+                self.assertNotIn("2028년 범용 DRAM 수정:",body)
+                self.assertEqual(dec13_detail_charts(body)[0]["rows"],[("2027년 범용 DRAM",29,38)])
+                # State is still pending until the existing Telegram ACK path.
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text())
+                w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_dec13_details([],now,read))
+
+
 if __name__ == "__main__":
     unittest.main()

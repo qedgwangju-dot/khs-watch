@@ -9103,6 +9103,46 @@ def _dec13_samsung_relay(body):
         and "가격 저항" in low and "우선순위" in low)
 
 
+# Distinct dated comparison, not a new December 14 broker report.
+# The previous figure is also present in the user-provided JP Morgan chart.
+DEC13_JPM_2027_OLD_SOURCES = (
+    "https://finance.eastmoney.com/a/202608103836859348.html",
+    "https://fund.eastmoney.com/a/202608103836859348.html",
+    "https://chaosaiagent.com/foreign-research/jpm-global-memory-tam-snd-2026-08-09/tab1.html?embed=1",
+)
+DEC13_JPM_2027_NEW_SOURCES = (
+    "https://www.druckfin.com/en/articles/jp-morgan-memory-prices-peak-in-1h27-and-nand-cracks-first-but-long-term-contrac-20261212",
+    "https://qihan.ai/docs/daily-digests/2026-12-13-b7ef14ecb3.html",
+)
+DEC13_JPM_2027_EVENT = "jpm-20261212-dram-2027-revision-and-balance-v1"
+
+
+def _dec13_jpm_2027_old(body):
+    low = _clean(body).casefold().replace("％", "%").replace("−", "-")
+    # Match the August 9 report's DRAM ASP, not another product's 29%.
+    zh = ("摩根大通" in low and "8月9日" in low
+          and re.search(r"dram\s*平均售价.{0,100}?2027年再涨\s*29\s*%.{0,35}?2028年仍上涨\s*7\s*%", low))
+    dated_table = ("jpmorgan global memory tam and s&d update" in low
+                   and "2026.08.09" in low
+                   and re.search(r"dram\s*tam.{0,100}?27e\s*\+\s*29\s*%.{0,55}?28e\s*\+\s*7\s*%", low))
+    return bool(zh or dated_table)
+
+
+def _dec13_jpm_2027_new(body):
+    low = _clean(body).casefold().replace("％", "%").replace("−", "-")
+    en = (re.search(r"j\.?\s*p\.?\s*morgan", low)
+          and "december 12, 2026" in low
+          and re.search(r"both dram and nand.{0,100}?balance or slight over[- ]supply in 2028", low)
+          and re.search(r"conventional dram.{0,100}?average selling prices up\s*38\s*%\s*in 2027 and down\s*10\s*%\s*in 2028", low)
+          and re.search(r"nand.{0,100}?24\s*%\s*rise in 2027 followed by a\s*23\s*%\s*fall in 2028", low)
+          and "shortage in 2027" in low)
+    zh = ("摩根大通" in low and "2026年12月12日" in low
+          and re.search(r"2027e?\s*短缺.{0,100}?dram与nand.{0,30}?2028e?.{0,30}?平衡或轻微供过于求", low)
+          and re.search(r"常规dram\s*\+\s*38\s*%\s*/\s*-\s*10\s*%", low)
+          and re.search(r"nand\s*\+\s*24\s*%\s*/\s*-\s*23\s*%", low))
+    return bool(en or zh)
+
+
 def _stage_dec13_details(source_errors,now=None,read=None):
     now=now or dt.datetime.now(KST)
     if now.date()<dt.date(2026,12,13):return False
@@ -9143,6 +9183,38 @@ def _stage_dec13_details(source_errors,now=None,read=None):
                          "• 2028년까지 HBM 공급 부족·고부가 제품 확대·칩당 용량 증가 전망. HBM 2028년 ASP +15%는 12/12 기발송 수치.",
                          "• 확인 수준: 12/12 리포트의 기발송 신규 ASP와 일치하는 공개 재전달 본문; 기존 전망 수치·ASIC 비중은 은행 원문 독립확인 전. 12/13 신규 리포트가 아님."]
             links.extend([jpm_source,parent.get("verified_source") or JPM_DEC12_URL])
+    # Recover a missing comparison independently of the already delivered 2028
+    # revisions. Both dated report attributions must be verified on this scan.
+    # Neither a chart pixel estimate nor a missing old value can acknowledge it.
+    if (now.date() >= dt.date(2026,12,14)
+            and not old.get("jpm_2027_revision_id")
+            and rec.get("jpm_revision_id") == "jpm-20261212-asp-old-vs-new-repost-v1"
+            and parent.get("event_id") == JPM_DEC12_EVENT
+            and parent.get("asp") == {"DRAM":[38,-10],"HBM":[96,15],"NAND":[24,-23]}):
+        old_src = next((u for u in DEC13_JPM_2027_OLD_SOURCES if checked(u,_dec13_jpm_2027_old)), "")
+        new_src = next((u for u in DEC13_JPM_2027_NEW_SOURCES if checked(u,_dec13_jpm_2027_new)), "")
+        if old_src and new_src:
+            rec.update(jpm_2027_revision_id=DEC13_JPM_2027_EVENT,
+                       jpm_2027_revision={"DRAM":[29,38]},
+                       jpm_2027_old_report_date="2026-08-09",
+                       jpm_2027_new_report_date="2026-12-12",
+                       jpm_2027_sources=[old_src,new_src],
+                       jpm_balance_2028={"DRAM":"balance","NAND":"slight_surplus",
+                                         "grade":"user_chart_direction_relay_confirms_combined_balance_or_surplus",
+                                         "exact_sufficiency_pct":None,"exact_bit_volume":None},
+                       jpm_2027_grade="two_dated_attributed_reports_and_user_chart_bank_original_unverified")
+            headlines.insert(0,"2027 DRAM +29% → +38% (+9%p)")
+            sections += ["<b>⑧ JP모건 2027년 ASP 상향·수급 전환 — 12/12 전망 보충</b>",
+                         "• 2027년 범용 DRAM 수정: +29% → +38% (+9%p).",
+                         "• 비교 기준: 2026년 8월 9일 보고서 공개 인용치와 12월 12일 보고서 공개 인용치; 직전 모든 중간 전망 및 은행 원본 미확인.",
+                         "• DRAM 수급 방향: 2026~2027년 공급 부족 → 2028년 수급 균형 전망.",
+                         "• NAND 수급 방향: 2026~2027년 공급 부족 → 2028년 소폭 공급과잉 전망.",
+                         "• 두 수급 방향은 제공 차트 기준; 공개 재인용 본문은 두 품목의 균형 또는 소폭 과잉을 확인. 정확한 수급률·비트 물량 원표 미확보; 차트 높이 역산 금지.",
+                         "• 2028년 DRAM·NAND 하향폭과 HBM 전망은 기존 발송 내용으로 재경보하지 않음. 12/14 신규 은행 보고서가 아님.",
+                         "• 원인: 높은 메모리 원가로 기기당 탑재량 증가 둔화; AI 하드웨어 설비투자 전망의 대폭 축소와 구분.",
+                         "• 실적·증시 영향: 2027년 범용 DRAM 가격 전망 개선과 2028년 공급 완화 위험을 함께 판단. HBM 제품 구성·장기계약 이행·출하가 이익 방어 조건이며 확정 주가 방향 아님.",
+                         "• 다음 확인: 실제 비트 수요·공급·재고, 현물/계약가격, 생산능력·가동률, 장기계약 재협상, 기기당 탑재량. 수급률 원표 확인 시에만 정량 추세 추가."]
+            links.extend([old_src,new_src])
     if not old.get("ddr4_id") and checked(NAND_DEC12_SPOT_URLS[1],_dec13_ddr4_values):
         rec.update(ddr4_id="tf-ddr4-8gb-3200-week-20261208-v1",
                    ddr4={"dates":["2026-12-02","2026-12-08"],"usd":[41.57,40.80],"reported_pct":-1.85,"grade":"publisher_body"},
@@ -9218,7 +9290,10 @@ def _stage_dec13_details(source_errors,now=None,read=None):
             with STATUS_PATH.open("a",encoding="utf-8") as f:
                 f.write("- 12/13 메모리 보강 원천 일부 검증 보류(미발표 아님): "+repr(list(dict.fromkeys(notes)))+"\n")
     if not sections:return False
-    lines=[DEC13_DETAIL_HEADER,"기준일: 2026-12-13 재보도·보강 · 실제 관측/발표일 별도",
+    basis = ("기준일: 2026-12-12 리포트 · 12/14 이후 누락 보충"
+             if rec.get("jpm_2027_revision_id") != old.get("jpm_2027_revision_id")
+             else "기준일: 2026-12-13 재보도·보강 · 실제 관측/발표일 별도")
+    lines=[DEC13_DETAIL_HEADER,basis,
            "한눈에: <b>"+" · ".join(headlines)+"</b>",
            "• 기존 #719 JP모건 전망, #720 NAND 512Gb TLC 현물 -20.46%, #721 연합인포맥스 기사 제목은 발송 이력 확인; 동일 수치·기존 기사를 새 사건으로 반복 발송하지 않음."]
     lines+=sections
@@ -9400,6 +9475,11 @@ def main() -> int:
             required.append(NAND_DEC12_HEADER)
         if load_state().get(DEC13_DETAIL_KEY) != staged_doc.get(DEC13_DETAIL_KEY):
             required.append(DEC13_DETAIL_HEADER)
+        old_detail = load_state().get(DEC13_DETAIL_KEY) or {}
+        new_detail = staged_doc.get(DEC13_DETAIL_KEY) or {}
+        if old_detail.get("jpm_2027_revision_id") != new_detail.get("jpm_2027_revision_id"):
+            required.append("⑧ JP모건 2027년 ASP 상향·수급 전환")
+            required.append("2027년 범용 DRAM 수정: +29% → +38% (+9%p).")
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]

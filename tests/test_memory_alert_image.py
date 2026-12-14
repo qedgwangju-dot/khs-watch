@@ -361,5 +361,47 @@ class DashboardChartTests(unittest.TestCase):
                 with Image.open(p["path"]) as img:
                     self.assertEqual(img.format,"PNG");self.assertLessEqual(img.height,m.MAX_HEIGHT);img.verify()
 
+
+class JPM2027ImageRegressionTests(unittest.TestCase):
+    SOURCE = ("<b>[메모리 전망 하향·가격·지역별 주문 — 12/13 보강]</b>\n"
+              "한눈에: <b>2027 DRAM +29% → +38% (+9%p)</b>\n"
+              "<b>⑧ JP모건 2027년 ASP 상향·수급 전환 — 12/12 전망 보충</b>\n"
+              "• 2027년 범용 DRAM 수정: +29% → +38% (+9%p).\n"
+              "• DRAM 수급 방향: 2026~2027년 공급 부족 → 2028년 수급 균형 전망.\n"
+              "• NAND 수급 방향: 2026~2027년 공급 부족 → 2028년 소폭 공급과잉 전망.\n"
+              "• 은행 원본 미확인; 수급률·비트 물량 원표 미확보.")
+
+    def test_revision_and_flow_required_and_rendered(self):
+        from PIL import Image
+        charts=m.dec13_detail_charts(self.SOURCE)
+        self.assertEqual([c["kind"] for c in charts],["comparison","order_split"])
+        self.assertEqual(charts[0]["rows"],[("2027년 범용 DRAM",29,38)])
+        self.assertEqual(charts[1]["rows"][1][2],"2028년 소폭 공급과잉 전망")
+        for bad in (self.SOURCE.replace("(+9%p).","(+8%p)."),
+                    self.SOURCE.replace("+29% → +38% (+9%p).","+28% → +38% (+10%p)."),
+                    self.SOURCE.replace("2028년 소폭 공급과잉 전망.","2028년 수급 부족 전망.")):
+            with self.assertRaises(ValueError):m.dec13_detail_charts(bad)
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=charts):
+                pages=m.render_pages(self.SOURCE,pathlib.Path(td))
+            self.assertTrue(pages)
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertEqual(im.width,m.WIDTH)
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+                    im.verify()
+
+    def test_explicit_comparison_cannot_degrade_to_text_only(self):
+        value="<b>[메모리 수급 변화 감지]</b>\n• 계약가격: 100원 → 120원."
+        self.assertTrue(m._requires_explicit_numeric_chart(value))
+        self.assertEqual(m.current_comparison_charts(value)[0]["rows"],[("계약가격",100,120)])
+        self.assertFalse(m._requires_explicit_numeric_chart("• 예시: 100원 → 120원."))
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(m,"dashboard_charts",return_value=[]):
+                with self.assertRaisesRegex(ValueError,"explicit_numeric_comparison_missing_chart"):
+                    m.render_pages(value,pathlib.Path(td))
+
+
 if __name__=="__main__":
     unittest.main()
