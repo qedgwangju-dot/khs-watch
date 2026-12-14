@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-14T11:02:52+09:00",
+  "last_checked_kst": "2026-12-14T11:46:54+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -119,10 +119,10 @@
       }
     }
   },
-  "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-14T11:02:52+09:00",
+  "last_collection_outcome": "partial",
+  "last_google_complete_kst": "2026-12-14T11:46:54+09:00",
   "last_complete_check_kst": "2026-12-14T11:02:52+09:00",
-  "last_scan_transaction": "558455b59ca5c8e711798b0b61932f7a594b31b97565a99eab2375fb6c72fe9a",
+  "last_scan_transaction": "33768f23c7795e32c63fcbb26c796c180ae1604690cc878771ac0179e393ed21",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5005,6 +5005,24 @@
       "event_signature": "samsung_scf|capital|equity",
       "material_stage": 2,
       "first_seen_kst": "2026-12-14T11:02:52+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "5d306cc67e2be0d736a34677": {
+      "title": "삼성전자, 리벨리온에 2655억 투자 검토…국산 AI 반도체 힘 싣는다 - 서울경제",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE51VGtESGs2TWlGQVdNTnkyYzNDM0lEVXAwOFQ2dGxNRzVxUmNCbjBZR2hNcXJncDRDOXQ0MUJtdXVqUVpKRnk1end0TkRaeThtWkHSAVNBVV95cUxQR2o2bURObjlUQ3gzZ05IYzA4NnE0S0FvZ3BFLXBJNEh6NGs0eHFFMzVIbW8td09sTTJieFVUbzZ5OUJ0VkxxUjZ1YUxGUnBqcWxLQQ?oc=5",
+      "summary": "삼성전자, 리벨리온에 2655억 투자 검토…국산 AI 반도체 힘 싣는다 서울경제",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-14T11:46:54+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "4c5ed7156aedebe6b5feec6b": {
+      "title": "삼성전자, 리벨리온에 3000억 투자 추진…SV인베 24%↑ [핫종목] - 뉴스1",
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1rNG9KVS1mdVdTZXp6dUpNU3c1Wkx2OVVSbmZJcVJmeGk4aEhTSlZnVXFmUzhqa2JSRVUtcXNuWmI0SXJLSTlmZlBXb3NvV0NaTEZSeEcxSF9sYS1icTdN?oc=5",
+      "summary": "삼성전자, 리벨리온에 3000억 투자 추진…SV인베 24%↑ [핫종목] 뉴스1",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-14T11:46:54+09:00",
       "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
     }
   }
