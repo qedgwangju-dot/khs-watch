@@ -116,7 +116,11 @@ def verified_pairs(report,body):
         for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*("+UNIT+r")?\s*(?:→|에서)\s*(\d[\d,]*(?:\.\d+)?)\s*("+UNIT+r")",line,re.I):
             a,ua,b,ub=m.groups();ua=ua or ub
             if ua.lower()!=ub.lower():continue
-            if a.replace(",","").lower() not in src or b.replace(",","").lower() not in src:continue
+            aa_text=re.escape(a.replace(",",""))
+            bb_text=re.escape(b.replace(",",""))
+            unit=re.escape(ub.lower())
+            if not re.search(r"(?<![\d.])"+aa_text+r"(?:"+unit+r")?(?:→|에서|대비)"+bb_text+unit+r"(?![\d.])",src):
+                continue
             aa,bb=float(a.replace(",","")),float(b.replace(",",""))
             if aa==bb or not max(aa,bb):continue
             label=line[:m.start()].strip("• ：: ")
@@ -139,7 +143,16 @@ def generic_page(row,report,prefix,checkpoint):
             components[m[1]]=float(m[2])
         if len(components)>=2:c.bar("원문에 명시된 발전원별 용량",list(components),list(components.values()),"GW")
     f=row.get("_solar_facts") or {}
-    for label,v in f.get("metrics",{}).items():c.txt(f"{label} {v:g}",38,INK,True)
+    groups={}
+    for label,value in f.get("metrics",{}).items():
+        m=re.search(r"\(([^)]+)\)$",label)
+        if m:groups.setdefault(m[1],[]).append((label[:m.start()].strip(),value))
+        else:c.txt(f"{label} {value:g}",38,INK,True)
+    for unit,items in groups.items():
+        if len(items)>=2 and max(value for _,value in items)>0:
+            c.bar("공식 입찰 지표 비교",[x[0] for x in items],[x[1] for x in items],unit)
+        else:
+            for label,value in items:c.txt(f"{label}: {value:g} {unit}",38,INK,True)
     if not c.bars:c.txt("동일 기준 비교 수치가 확인되지 않아 임의 막대·증감률은 만들지 않음.",27,SUB)
     c.rule();c.flow("정책·사업 확인 경로",[str(row.get("plan_stage") or "원문 확인"),"다음 확인: "+str(checkpoint),"실제 계약·발주·전원 인가·가동 여부 확인"])
     c.txt("경제·산업 영향: 계획과 실제 발주·매출을 구분. 정책 일정이나 가격·물량 변경이 확인될 때 투자 가시성이 달라짐.",30,SUB)

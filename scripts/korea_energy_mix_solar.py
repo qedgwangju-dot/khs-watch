@@ -24,7 +24,20 @@ LISTS = (
     "https://www.knrec.or.kr/biz/pds/businoti/list.do",
     "https://www.knrec.or.kr/biz/pds/notice/list.do",
 )
-HOSTS = ("korea.kr", "mcee.go.kr", "knrec.or.kr", "energy.or.kr")
+HOSTS = ("korea.kr", "mcee.go.kr", "knrec.or.kr", "energy.or.kr", "kdi.re.kr")
+KDI_NOTICE = "https://eiec.kdi.re.kr/policy/materialView.do?num=291019&pg=1&pp=20&topic=C"
+MEDIA_NOTICES = (
+    "https://ferrotimes.com/news/articleView.html?idxno=52032",
+    "https://www.fksm.co.kr/news/79352",
+    "https://www.ebiznews.co.kr/news/articleView.html?idxno=7482",
+)
+# Immutable reference to the independently checked Dec 9 government notice.
+# The reference is not a substitute for live evidence: the fallback below
+# requires a fresh official core AND a full matching published account.
+DEC9 = {"price":146.915,"ratio":1.1,"premium1":16,"premium2":7,
+        "old_docs":21,"new_docs":5,"term":20,
+        "vintage":[172.197,167.931,162.504,155.219,146.915],
+        "no_cap":True,"close_spot":"2029-12-31","transition":"2027~2029","briefing":"2026-12-16"}
 HEADERS = {"User-Agent": "Mozilla/5.0 Chrome/151.0 Safari/537.36", "Accept-Language": "ko-KR,ko;q=0.9"}
 RECOVERY_DAYS = 21
 
@@ -108,10 +121,75 @@ def parse_main_notice(body):
         return None
     f["vintage"] = vals
     if not (re.search(r"2029년12월31일",s) and re.search(r"2027년부터2029년까지",s)
-            and re.search(r"12월16일",s) and "잔여" not in "" and "기존운영기간" in s):
+            and re.search(r"12월16일",s) and "기존운영기간" in s):
         return None
     f.update({"no_cap":True,"close_spot":"2029-12-31","transition":"2027~2029","briefing":"2026-12-16"})
     return f
+
+def matches_dec9_core(body):
+    s=compact(body)
+    checks=(
+        "태양광" in s and "경쟁입찰" in s and "고정가격계약" in s,
+        bool(re.search(r"2026년도?제?2차|['’]?26년(?:도)?제?2차",s)),
+        "공고물량" in s and bool(re.search(r"상한.{0,22}(?:두지않|없|폐지)",s)),
+        bool(re.search(r"경쟁률.{0,20}1\.1대1",s)),
+        "146.915" in s and ("상한가격" in s or "상한가" in s),
+        bool(re.search(r"1등급.{0,30}(?:16원/kwh|kwh당16원|16원)",s)),
+        bool(re.search(r"2등급.{0,30}(?:7원/kwh|kwh당7원|7원)",s)),
+        bool(re.search(r"제출서류.{0,30}21종.{0,10}5종",s)),
+    )
+    return all(checks)
+
+def matches_dec9_full(body):
+    s=compact(body)
+    if not matches_dec9_core(body):return False
+    # Ordered vintage values and the stated calendar/contract terms must all be present.
+    table=r"172\.197.{0,35}167\.931.{0,35}162\.504.{0,35}155\.219.{0,45}146\.915"
+    return bool(re.search(table,s) and re.search(r"신규설비.{0,25}20년",s)
+        and "운영기간" in s and re.search(r"2029년12월31일",s)
+        and re.search(r"2027년(?:부터|~|∼)?2029년까지|2027~2029년",s)
+        and ("12월16일" in s or "오는16일" in s))
+
+def get_media_doc(session,url):
+    if url not in MEDIA_NOTICES:raise ValueError("unapproved media source")
+    response=session.get(url,headers=HEADERS,timeout=12,allow_redirects=True)
+    response.raise_for_status()
+    before=(urlsplit(url).hostname or "").removeprefix("www.")
+    after=(urlsplit(response.url).hostname or "").removeprefix("www.")
+    if urlsplit(response.url).scheme!="https" or before!=after:raise ValueError("unexpected media redirect")
+    soup=BeautifulSoup(response.text,"html.parser")
+    for node in soup.select("script,style,nav,header,footer,noscript"):node.decompose()
+    return soup.get_text(" ",strip=True)
+
+def restore_dec9(session,errors):
+    # Exact government announcement is preferred; official KDI copy provides
+    # an independent direct host if the publisher HTML omits its table.
+    for u in (PRIMARY,ALTERNATE,KDI_NOTICE):
+        try:
+            body,ev,url,_=get_doc(session,u)
+            f=parse_main_notice(body); day=published(ev,body,"2026-12-09")
+            print("energy_solar_document_fields host="+str(urlsplit(url).hostname)
+                  +" full="+str(bool(f))+" core="+str(matches_dec9_core(body))+" date="+str(day))
+            if f and day=="2026-12-09":
+                return f,body,url,"정부 원문 직접 확인"
+            if day!="2026-12-09" or not matches_dec9_core(body):
+                raise ValueError("official date/core not verified")
+            # Never accept media alone. A complete matching account may restore
+            # the table and details unavailable in the live official HTML.
+            for media in MEDIA_NOTICES:
+                try:
+                    detail=get_media_doc(session,media)
+                    if matches_dec9_full(detail):
+                        f=dict(DEC9)
+                        f["source_notes"]="공식 핵심값 직접 확인 + 보도 원문 상세표 대조: "+media
+                        return f,body+"\n"+detail,url,f["source_notes"]
+                    errors.append("태양광 상세표 대조 불일치: "+str(urlsplit(media).hostname))
+                except Exception as exc:
+                    errors.append("태양광 상세표 원문 "+type(exc).__name__)
+            raise ValueError("official core confirmed, full table still held")
+        except Exception as exc:
+            errors.append("태양광 12월9일 공식원문: "+type(exc).__name__+": "+str(exc)[:90])
+    return None
 
 def prior_comparison(body):
     s=compact(body)
@@ -125,7 +203,7 @@ def prior_comparison(body):
 
 def auction_title(t):
     s=compact(t)
-    return ("태양광" in s and "경쟁입찰" in s and any(x in s for x in ("공고","선정결과","정정","낙찰"))) or (
+    return ("태양광" in s and "경쟁입찰" in s) or (
         "재생에너지" in s and any(x in s for x in ("계약시장","계약전환시장","현물시장")) and any(x in s for x in ("고시","제정","개정","공고","시행")))
 
 def generic_facts(title, body):
@@ -136,9 +214,10 @@ def generic_facts(title, body):
         return None
     if any(x in t for x in ("설명회","설문","참여의향","faq","질의응답")):
         return None
-    a=re.search(r"(20\d{2})년(?:도)?제?(\d+)차",t)
+    a=re.search(r"(?<!\d)(20\d{2}|\d{2})년(?:도)?제?(\d+)차",t)
     if a:
         year,round_=a.groups()
+        if len(year)==2:year="20"+year
         phase="result" if any(x in t for x in ("선정결과","낙찰결과")) else "notice"
         if "태양광" not in s or "경쟁입찰" not in s:
             return None
@@ -169,7 +248,10 @@ def generic_facts(title, body):
 
 def key(f):
     material={k:v for k,v in f.items() if k not in ("prior","deadline","briefing_time","source_notes")}
-    return "renewable-contract|" + str(f.get("year","2026"))+"|"+str(f.get("round","2"))+"|"+str(f.get("phase","notice"))+"|"+hashlib.sha256(json.dumps(material,sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:16]
+    identity="renewable-contract|" + str(f.get("year","2026"))+"|"+str(f.get("round","2"))+"|"+str(f.get("phase","notice"))
+    # Different official mirrors with partial metric subsets are not new rounds.
+    if "vintage" not in f:return identity
+    return identity+"|"+hashlib.sha256(json.dumps(material,sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:16]
 
 def record(f, title, url, day, body):
     f=dict(f)
@@ -178,7 +260,7 @@ def record(f, title, url, day, body):
         "source":"재생에너지 계약시장 직접 조회","official":True,"url":url,"published":day,
         "category":"재생에너지 계약시장·태양광 입찰","plan_stage":"입찰 공고 (낙찰 전)" if f.get("phase")=="notice" else ("선정 결과" if f.get("phase")=="result" else "공식 제도 변경"),
         "stage":8,"event_key":k,"_solar_facts":f,"_original_body":body,"_original_url":url,
-        "_original_fetch_error":"","_timeline_evidence":{"published":day+"T00:00:00+09:00","published_source":"공식 게시일"}}
+        "_original_fetch_error":"","_timeline_evidence":{"published":day,"published_source":"공식 게시일"}}
 
 def candidates(soup, base):
     out={}
@@ -203,37 +285,30 @@ def collect():
     # backdating the publication or suppressing it just because RSS was late.
     known_day="2026-12-09"
     if timedelta(0) <= now.date()-datetime.fromisoformat(known_day).date() <= timedelta(days=RECOVERY_DAYS):
-        for u in (PRIMARY,ALTERNATE):
-            try:
-                body,ev,url,_=get_doc(session,u)
-                f=parse_main_notice(body)
-                day=published(ev,body,known_day)
-                if not f or day!=known_day:
-                    raise ValueError("official notice core figures/date not verified")
-                f.update({"year":"2026","round":"2","phase":"notice"})
-                for name,src in (("1차 비교",PRIOR),("입찰 접수",SYSTEM),("설명회",BRIEFING)):
-                    try:
-                        extra,_,_,_=get_doc(session,src)
-                        es=compact(extra)
-                        if name=="1차 비교":
-                            prior=prior_comparison(extra)
-                            if not prior: raise ValueError("prior comparison missing")
-                            f["prior"]=prior
-                        elif name=="입찰 접수":
-                            if not re.search(r"2027[.\-/년]0?1[.\-/월]15.{0,14}18:00",es):
-                                raise ValueError("closing date missing")
-                            f["deadline"]="2027-01-15 18:00"
-                        elif name=="설명회":
-                            if not re.search(r"2026[.\-/년]12[.\-/월]16.{0,20}14:00.{0,6}14:30",es):
-                                raise ValueError("briefing time missing")
-                            f["briefing_time"]="14:00~14:30"
-                    except Exception as exc:
-                        errors.append("태양광 "+name+": "+type(exc).__name__)
-                rows.append(record(f,title,url,day,body))
-                print("energy_solar_official_verified=true fields="+str(len(f)))
-                break
-            except Exception as exc:
-                errors.append("태양광 12월9일 공식원문: "+type(exc).__name__+": "+str(exc)[:90])
+        recovered=restore_dec9(session,errors)
+        if recovered:
+            f,body,url,note=recovered
+            f.update({"year":"2026","round":"2","phase":"notice"})
+            for name,src in (("1차 비교",PRIOR),("입찰 접수",SYSTEM),("설명회",BRIEFING)):
+                try:
+                    extra,_,_,_=get_doc(session,src)
+                    es=compact(extra)
+                    if name=="1차 비교":
+                        prior=prior_comparison(extra)
+                        if not prior:raise ValueError("prior comparison missing")
+                        f["prior"]=prior
+                    elif name=="입찰 접수":
+                        if not re.search(r"2027[.\-/년]0?1[.\-/월]15.{0,14}18:00",es):
+                            raise ValueError("closing date missing")
+                        f["deadline"]="2027-01-15 18:00"
+                    elif name=="설명회":
+                        if not re.search(r"2026[.\-/년]12[.\-/월]16.{0,20}14:00.{0,6}14:30",es):
+                            raise ValueError("briefing time missing")
+                        f["briefing_time"]="14:00~14:30"
+                except Exception as exc:
+                    errors.append("태양광 "+name+": "+type(exc).__name__)
+            rows.append(record(f,title,url,known_day,body))
+            print("energy_solar_official_verified=true fields="+str(len(f))+" basis="+note)
         else:
             print("energy_solar_official_held=true")
     discovered={}
@@ -251,7 +326,9 @@ def collect():
         except Exception as exc:
             errors.append("태양광 공식 목록 "+urlsplit(url).hostname+": "+type(exc).__name__)
     for u,t in list(discovered.items())[:8]:
-        if u in (PRIMARY,ALTERNATE,TENDER,BRIEFING) or (rows and "2026" in t and "2차" in t and "공고" in t and "정정" not in t and "결과" not in t):
+        title_key=compact(t)
+        known_notice=bool(re.search(r"(?:2026|26)년(?:도)?제?2차",title_key)) and "태양광" in title_key and "공고" in title_key and "정정" not in title_key and "결과" not in title_key
+        if u in (PRIMARY,ALTERNATE,TENDER,BRIEFING) or known_notice:
             continue
         try:
             body,ev,url,_=get_doc(session,u);day=published(ev,body)
@@ -283,6 +360,7 @@ def lines(f):
         out+= [f"• 1차 공고용량 약 {pr['capacity']:,.0f}MW → 물량 상한 없음.",
                f"• 신규 설비 상한가격 {pr['price']:.3f} → {p:.3f}원/kWh ({delta:+.3f}원, {delta/pr['price']*100:+.2f}%)."]
     else:out.append(f"• 신규 상한가격 {p:.3f}원/kWh; 이전 공고 비교 원문 재확인 전.")
+    if f.get("source_notes"):out.append("• "+f["source_notes"])
     out += [f"• 적격 응찰 경쟁률 {f['ratio']:g}:1, 선정용량은 적격 응찰의 약 {100/f['ratio']:.1f}% (공고 기준 계산, 실제 선정량 아님).",
         "• 기존 설비 준공연도별 상한가격(원/kWh): "+", ".join(a+" "+f"{v:.3f}" for a,v in zip(("2017년 이전~2017","2018","2019","2020","2021~2026"),f["vintage"])),
         f"• 탄소검증모듈 1등급 +{f['premium1']:g}원, 2등급 +{f['premium2']:g}원/kWh (선정가격에 추가, 1차와 동일).",

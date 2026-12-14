@@ -1095,7 +1095,15 @@ def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[s
     for item in solar_rows:
         item["members"] = [dict(item)]
         item["evidence_publishers"] = [item["publisher"]]
-    rows = solar_rows + rows
+    # Targeted auctions must never escape the official-source gate via the old
+    # RSS route. Preserve other members of a collapsed renewable-energy event.
+    kept=[]
+    for item in rows:
+        members=item.get("members") or [item]
+        remaining=[m for m in members if not solar.auction_title(str(m.get("title","")))]
+        if len(remaining)==len(members):kept.append(item)
+        elif remaining:kept.extend(watch.collapse_events(remaining))
+    rows = solar_rows + kept
     return rows, errors
 
 

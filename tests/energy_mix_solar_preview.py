@@ -21,3 +21,6 @@ for i,row in enumerate(rows):
     break
 else:
     print("energy_solar_preview_held=true no_verified_live_document")
+    from datetime import datetime
+    if 0 <= (datetime.now(solar.KST).date()-datetime(2026,12,9).date()).days <= solar.RECOVERY_DAYS:
+        raise SystemExit("required Dec 9 official notice still unverified; no send")

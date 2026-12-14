@@ -54,3 +54,22 @@ def test_rollback_preserves_existing_events():
     state={"seen_events":{"a":2,"b":1},"seen":["old","new","other"]}
     delivery.rollback(state,old,{"key":"a","member_ids":["old","new"]})
     assert state=={"seen_events":{"a":1,"b":1},"seen":["old","other"]}
+
+
+def test_official_fallback_checks_all_material_terms():
+    assert solar.matches_dec9_core(BODY)
+    assert solar.matches_dec9_full(BODY)
+    assert not solar.matches_dec9_full(BODY.replace("167.931","미공개"))
+    assert not solar.matches_dec9_core(BODY.replace("21종","22종"))
+    assert solar.auction_title("정부, 태양광 경쟁입찰 물량 상한 폐지")
+    a=solar.generic_facts("'26년 제2차 태양광 경쟁입찰 선정 결과","태양광 경쟁입찰 선정용량 900MW, 평균 낙찰가격 140.000원/kWh")
+    assert a and a["year"]=="2026" and a["phase"]=="result"
+    assert solar.key(a)==solar.key(dict(a,metrics={"선정용량 (MW)":900}))
+
+def test_exact_comparison_and_official_result_chart(tmp_path):
+    assert not visual.verified_pairs("전력 10GW → 12GW","전력 100GW와 120GW")
+    assert not visual.verified_pairs("전력 10GW → 12GW","10MW에서 12GW")
+    assert visual.verified_pairs("전력 10GW → 12GW","10GW에서 12GW로 상향")
+    row={"title":"선정 결과","plan_stage":"선정","_solar_facts":{"metrics":{"응찰용량 (MW)":990,"선정용량 (MW)":900}}}
+    result=visual.render(row,"공식 자료",tmp_path/"result","실제 계약")
+    assert result[0]["bars"]>=1
