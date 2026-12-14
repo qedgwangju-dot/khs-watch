@@ -119,12 +119,15 @@
       }
     },
     "70215aaf3ef2a4db133d19946354e0fa": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "02131f098986460b7dc92134"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-14 14:28 KST\n신규 핵심 변화: 1건\n\n1. [투자·지분·인수] ‘학습’에서 ‘추론 비용 절감’으로…국내 AI 반도체 투자 축 이동…리벨리온·퓨리오사 수혜 - 인더스트리뉴스\n- 출처: 인더스트리뉴스\n- 공개시각: 2026-12-14T14:27+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMickFVX3lxTE9PUXNNazJSaTZnS0p1ZUhhdV9CS1JzRzRwbV9FUDJmdUEwNVNoZWpfUHcxdDZrMFp3OWdyRktPTE15bl8wczJKclpsUmJGa2ZuZUlkNFRDcWNGYmFranZnUllRX2dUb1JSbUVkS2padWhwUQ?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-14T14:28:56+09:00"
+      "created_at_kst": "2026-12-14T14:28:56+09:00",
+      "attempt_owner": "49219685714:1",
+      "attempted_at_kst": "2026-12-14T14:29:15+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -5057,7 +5060,7 @@
       "material_stage": 0,
       "first_seen_kst": "2026-12-14T14:28:56+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
