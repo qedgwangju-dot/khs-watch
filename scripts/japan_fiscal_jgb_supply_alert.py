@@ -15,6 +15,8 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
+from japan_fiscal_report import render
+from japan_fiscal_food_tax import TAX_ID, TAX_TOPIC, collect_dec14, make_report, tax_headline_candidate, ANCHOR_TIME
 from krw_fx import FRED_USDJPY, FRED_USDKRW, JpyKrwQuote, format_krw, format_trillion_yen, latest_jpy_krw, yen_to_krw
 
 UTC = dt.timezone.utc
@@ -28,6 +30,10 @@ PENDING = pathlib.Path("out/japan_fiscal_jgb_supply_pending.json")
 BODY = pathlib.Path("out/japan_fiscal_jgb_supply_alert.html")
 TITLE = pathlib.Path("out/japan_fiscal_jgb_supply_title.txt")
 SUMMARY = pathlib.Path("out/japan_fiscal_jgb_supply_watch.md")
+PNG = pathlib.Path("out/japan_fiscal_jgb_supply_report.png")
+MODEL = pathlib.Path("out/japan_fiscal_jgb_supply_chart.json")
+CAPTION = pathlib.Path("out/japan_fiscal_jgb_supply_caption.html")
+CONFIRMED = pathlib.Path("out/japan_fiscal_jgb_supply_telegram_confirmed.json")
 
 FY26_NEW_BONDS_TRILLION_YEN = 32.6975
 FY27_DEBT_SERVICE_TRILLION_YEN = 36.6386
@@ -46,6 +52,8 @@ QUERIES = (
     ("ko", '일본 신규 국채 발행 40조엔 다카이치 요미우리'),
     ("ko", '일본 국채 발행 규모 재정 예산 20년 30년 40년'),
     ("zh", '日本 新国债 40万亿日元 高市 读卖'),
+    ("ja", "食料品 消費税 減税 法 成立 支援金 財源 when:2d"),
+    ("ja", "飲食料品 消費税率 引下げ 支援金 政令 予算 国債 when:2d"),
 )
 
 MAJOR = (
@@ -144,6 +152,8 @@ def pubdate(value: str) -> dt.datetime | None:
 
 def parse_rss(text: str) -> list[Item]:
     root = ET.fromstring(text)
+    if root.tag.rsplit("}",1)[-1] != "rss" or root.find("channel") is None:
+        raise ValueError("RSS response is not a feed")
     rows: list[Item] = []
     for node in root.findall(".//item"):
         title = (node.findtext("title") or "").strip()
@@ -196,20 +206,21 @@ def extract_trillion_yen(text: str) -> float | None:
 
 
 def load_state() -> dict:
-    try:
-        value = json.loads(STATE.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
-    except Exception:
-        return {}
+    value = json.loads(STATE.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise RuntimeError("Fiscal state invalid; refusing duplicate-risk reset")
+    return value
 
 
 def save(path: pathlib.Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp = path.with_suffix(path.suffix+".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
 
 
 def should_send(item: Item, score: int, level: int, state: dict, now: dt.datetime) -> bool:
-    if item.item_id in set(state.get("seen", [])):
+    if item.item_id in (state.get("delivery_intents") or {}) or item.item_id in set(state.get("seen", [])):
         return False
     if level == 0:
         return False
@@ -264,9 +275,71 @@ def context_lines(topic: str, amount: float | None, quote: JpyKrwQuote) -> list[
     return lines
 
 
+def state_digest(state):
+    return hashlib.sha256(json.dumps(state,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def render_pending(title,subtitle,headline,charts,sections,footer,caption,state,new_state,event_id,flow=()):
+    # All alert variants use the same renderer. A comparable data series cannot
+    # be replaced by a text-only screenshot.
+    layout=render(PNG,title,subtitle,headline,charts,sections,footer,flow=flow)
+    if charts and layout["chart_count"]!=len(charts):
+        raise RuntimeError("fiscal PNG chart completeness failure")
+    digest=hashlib.sha256(PNG.read_bytes()).hexdigest()
+    if len(html.unescape(re.sub(r"<[^>]+>","",caption)))>1000 or len(caption)>3500:
+        raise RuntimeError("fiscal caption too long; do not truncate")
+    CAPTION.write_text(caption+"\n",encoding="utf-8")
+    save(MODEL,{"title":title,"subtitle":subtitle,"headline":headline,"charts":charts,"sections":sections,
+                "footer":footer,"flow":list(flow),"layout":layout,"sha256":digest,"event_id":event_id})
+    save(PENDING,{"event_id":event_id,"base_digest":state_digest(state),"next_state":new_state,"png_sha256":digest})
+
+def tax_facts(e):
+    return {k:v for k,v in e.items() if k not in ("sources","published","id","status","period")}
+
+def write_tax_event(e,quote,now,state):
+    title,headline,charts,sections,footer=make_report(e,quote,now)
+    if state.get("food_tax_event"):
+        title += " · 신규 확인·보완"
+    event_id=TAX_ID+"|"+state_digest(tax_facts(e))[:16]
+    urls=e["sources"]
+    caption="<b>일본 재정 | "+html.escape(title)+"</b>\n"+html.escape(headline)+"\n법률 성립 · 재원·지원 세부조건 추가 확인\n"
+    if "loss" in e: caption+="세수 감소 추정: "+html.escape(format_trillion_yen(e["loss"],quote,1))+"\n"
+    caption+=" · ".join(f'<a href="{html.escape(u,quote=True)}">{"정부" if u.split("/")[2].endswith("go.jp") else "보도"}{i+1}</a>' for i,u in enumerate(urls[:9]))
+    lines=[html.escape(title),html.escape(headline)]
+    for heading,rows in sections:
+        lines+=["",html.escape(heading)]+[html.escape(row) for row in rows]
+    lines += [html.escape(row) for row in footer]
+    lines += [f'<a href="{html.escape(u,quote=True)}">원문</a>' for u in urls]
+    BODY.write_text("\n".join(lines)+"\n",encoding="utf-8")
+    TITLE.write_text(title+"\n",encoding="utf-8")
+    new_state=dict(state)
+    new_state["food_tax_event"]={"id":TAX_ID,"facts":tax_facts(e),"sources":urls,
+                                "published_at_kst":e["published"].astimezone(KST).isoformat()}
+    new_state["seen"]=(list(state.get("seen",[]))+[event_id])[-300:]
+    new_state["updated_at_kst"]=now.astimezone(KST).isoformat(timespec="seconds")
+    render_pending(title,e["status"]+" | "+e["period"],headline,charts,sections,footer,caption,state,new_state,event_id)
+
+def legacy_chart_data(topic,amount):
+    if topic=="일본 신규 국채 발행 목표·상한 변화":
+        rows=[("FY2026 보정 신규국채",FY26_NEW_BONDS_TRILLION_YEN)]
+        if amount is not None: rows.append(("FY2027 보도상 목표",amount))
+        headline=(f"{FY26_NEW_BONDS_TRILLION_YEN:g} → {amount:g}조엔 ({amount-FY26_NEW_BONDS_TRILLION_YEN:+.4f}조엔)" if amount is not None
+                  else "FY2027 목표액 미확인")
+        return headline,[{"title":"신규 국채 발행액 비교","unit":"조엔 · 기존 공식 기준과 기사 목표","suffix":"조엔","rows":rows,
+                          "note":"FY2027 확정 발행액 아님. 보도상 목표액 미확인 시 기준값만 표시."}],()
+    if topic=="일본 국채비·재정조달 부담 변화":
+        return f"{FY26_DEBT_SERVICE_INITIAL_TRILLION_YEN:g} → {FY27_DEBT_SERVICE_TRILLION_YEN:g}조엔",[
+            {"title":"국채비 비교","unit":"조엔 · 초기 예산과 차기 요구액","suffix":"조엔",
+             "rows":[("FY2026 초기",FY26_DEBT_SERVICE_INITIAL_TRILLION_YEN),("FY2027 요구",FY27_DEBT_SERVICE_TRILLION_YEN)],
+             "note":"요구액과 확정 예산은 다름."}],()
+    if amount is not None:
+        return f"보도상 발행 물량 {amount:g}조엔",[
+            {"title":"보도상 발행 금액","unit":"조엔 · 비교값 미확인","suffix":"조엔","rows":[("기사 수치",amount)],
+             "note":"만기별 실제 증감·확정 여부는 공식 발행계획 확인 필요."}],()
+    return "발행 변화 · 금액 미확인",[],("발행계획 원문 확인","만기별 실제 공급량·입찰 확인","금리·수급과 엔화 반응 확인")
+
 def main(now: dt.datetime | None = None) -> int:
     now = (now or dt.datetime.now(UTC)).astimezone(UTC)
-    for path in (BODY, TITLE, PENDING):
+    for path in (BODY, TITLE, PENDING, PNG, MODEL, CAPTION, CONFIRMED):
         if path.exists():
             path.unlink()
 
@@ -279,6 +352,27 @@ def main(now: dt.datetime | None = None) -> int:
         except Exception as exc:
             errors.append(f"{lang}:{type(exc).__name__}")
 
+    state=load_state()
+    tax, tax_errors, tax_pending=collect_dec14(fetch,now)
+    # A later corroboration can add material facts without treating a syndicated
+    # headline as a new law. Missing optional fields are not a retraction.
+    prior_tax=state.get("food_tax_event") or {}
+    if tax:
+        fresh=tax_facts(tax); prev=prior_tax.get("facts") or {}
+        if prev:
+            tax={**prev,**tax}
+            tax["sources"]=list(dict.fromkeys(prior_tax.get("sources",[])+tax["sources"]))
+        unresolved=any(k.startswith(TAX_ID+"|") for k in (state.get("delivery_intents") or {}))
+        if fresh and not unresolved and any(prev.get(k)!=v for k,v in fresh.items()):
+            SUMMARY.parent.mkdir(parents=True,exist_ok=True)
+            SUMMARY.write_text("# 일본 재정·JGB 공급 정책 감시\n- 소비세 감세법 공식·독립 원문 교차확인\n",encoding="utf-8")
+            try:
+                quote=latest_jpy_krw()
+            except Exception as exc:
+                SUMMARY.write_text(SUMMARY.read_text(encoding="utf-8")+"- 상태: 원화 환산 실패 — "+type(exc).__name__+"\n",encoding="utf-8")
+                return 2
+            write_tax_event(tax,quote,now,state)
+            return 0
     cutoff = now - dt.timedelta(hours=MAX_AGE_HOURS)
     candidates: list[tuple[Item, str, int, int]] = []
     for item in unique.values():
@@ -291,14 +385,20 @@ def main(now: dt.datetime | None = None) -> int:
         candidates.append((item, topic, score, source_level(item)))
     candidates.sort(key=lambda row: (row[3], row[2], row[0].published), reverse=True)
 
-    state = load_state()
     selected = next((row for row in candidates if should_send(row[0], row[2], row[3], state, now)), None)
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY.write_text(
-        f"# 일본 재정·JGB 공급 정책 감시\n- 후보: {len(candidates)}\n- 검색 오류: {len(errors)}\n",
+        f"# 일본 재정·JGB 공급 정책 감시\n- 후보: {len(candidates)}\n- 검색 오류: {len(errors)}\n- 소비세 원문 조회 오류: {len(tax_errors)}\n- 전송 미확인: {len(state.get('delivery_intents',{}))}\n",
         encoding="utf-8",
     )
     if not selected:
+        pending_tax_news=any(tax_headline_candidate(x.title) and cutoff<=x.published<=now and
+                             has(x.title,("成立","閣議決定","公布","予算案決定")) and
+                             x.published.astimezone(KST).date()!=ANCHOR_TIME.date() for x in unique.values())
+        if errors or tax_pending or pending_tax_news or state.get("delivery_intents"):
+            SUMMARY.write_text(SUMMARY.read_text(encoding="utf-8")+
+                "- 상태: 원천·신규 세제 후보 또는 전송 확인 대기 — 새 변화 없음으로 단정하지 않음\n",encoding="utf-8")
+            return 2
         return 0
 
     item, topic, score, level = selected
@@ -336,15 +436,22 @@ def main(now: dt.datetime | None = None) -> int:
         "주의: 외화 금액은 원화 환산이 성공한 경우에만 Telegram으로 송출합니다.",
     ]
     BODY.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    save(
-        PENDING,
-        {
-            "seen": (list(state.get("seen", [])) + [item.item_id])[-300:],
-            "cluster": {"topic": topic, "score": score, "level": level, "sent_epoch": now.timestamp(), "headline": item.title},
-            "fx": {"date": quote.date, "usdkrw": quote.usdkrw, "usdjpy": quote.usdjpy, "krw_per_yen": quote.krw_per_yen},
-            "updated_at_kst": now.astimezone(KST).isoformat(timespec="seconds"),
-        },
-    )
+    next_state=dict(state)
+    next_state.update({
+        "seen": (list(state.get("seen", [])) + [item.item_id])[-300:],
+        "cluster": {"topic": topic, "score": score, "level": level, "sent_epoch": now.timestamp(), "headline": item.title},
+        "fx": {"date": quote.date, "usdkrw": quote.usdkrw, "usdjpy": quote.usdjpy, "krw_per_yen": quote.krw_per_yen},
+        "updated_at_kst": now.astimezone(KST).isoformat(timespec="seconds"),
+    })
+    chart_head,charts,flow=legacy_chart_data(topic,amount)
+    subtitle=rank+" · "+item.published.astimezone(KST).strftime("%Y-%m-%d %H:%M KST")
+    caption=("<b>"+html.escape(topic)+"</b>\n"+html.escape(chart_head)+"\n"+html.escape(rank)+
+        "\n"+f'<a href="{html.escape(item.link,quote=True)}">보도 원문</a> · <a href="{MOF_ISSUANCE_INDEX}">재무성 발행계획</a>')
+    render_pending(topic,subtitle,chart_head,charts,[
+        ("보도 내용",[headline,"원문 헤드라인·RSS 요약 기반; 정부 목표·검토와 확정 계획을 구분."]),
+        ("정확한 의미·시장 영향",context_lines(topic,amount,quote)),
+    ],[f"조회 {now.astimezone(KST):%Y-%m-%d %H:%M KST}",f"출처: {item.source} · 재무성 발행계획·예산요구 · {quote.source}"],caption,
+        state,next_state,item.item_id,flow=flow)
     return 0
 
 
