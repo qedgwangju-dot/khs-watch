@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-14T05:18:32.976115+00:00",
+  "updated_at": "2026-12-14T07:47:02.354504+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1215,9 +1215,12 @@
     "66d885074173dbe100b29e01fdffa833120a1ea59048e1cc466c169568382109",
     "609bf0f9dad1a2a1c468a588cbb076bf90c5d2e2e09797b940abdbdd94ad1320",
     "da7f27f2953d9ecfe6e4e873d27345855158fe944c68705850cb72382e73bb34",
-    "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41"
+    "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41",
+    "046f45a2f32a14fbccd9b3b181e88f99df93702c13c90092c51c0b109af1bd06"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "046f45a2f32a14fbccd9b3b181e88f99df93702c13c90092c51c0b109af1bd06"
+  ],
   "groups": [
     "enterprise_smart_robotics_market",
     "ess_battery",
@@ -1227,26 +1230,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 48216702836,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "16435102b7cca3da369597c4a79580a6f57ab6cba4c5585e06eeaea62b08d64b",
-        "c499245244e51e31a09be5ee618e1709dcb68ce7653adb48156be6084cd94cf6",
-        "ce0242871efed7fbf8605c9e8b1787ff48f4e2297e943ed1982a414e2e147f8b"
-      ],
-      "message_ids": [
-        462
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-09T02:54:46.968607+00:00"
-    },
     {
       "run_id": 48237687363,
       "outcome": "sent",
@@ -1547,19 +1530,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-14T05:18:32.976115+00:00"
+    },
+    {
+      "run_id": 49238026251,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "046f45a2f32a14fbccd9b3b181e88f99df93702c13c90092c51c0b109af1bd06"
+      ],
+      "message_ids": [
+        482
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-14T07:47:02.354504+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49218305278,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-14T05:18:32.976115+00:00"
+    "run_id": 49238026251,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "046f45a2f32a14fbccd9b3b181e88f99df93702c13c90092c51c0b109af1bd06"
+    ],
+    "message_ids": [
+      482
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-14T07:47:02.354504+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "046f45a2f32a14fbccd9b3b181e88f99df93702c13c90092c51c0b109af1bd06",
+      "group": "lg_factory_loop",
+      "title": "LG전자, 피지컬AI '클로이드' 글로벌 안전 인증 - 한국아이닷컴",
+      "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBlZHFRMV90dzBhNXE1dXZIanBwWkQ2SGs0cUNoSXpUcmV6Uk41VlBTREE0NnBodVhKNWJWdzh2dUtnY2hrdmswTkRoWkF1T2hOQjhWbDRRWk0zU19sREJ2S1E1WGNjdURHYnJn0gFvQVVfeXFMTmRjTFFYQk1oQVR2c1lob2NsdUF0OVc1V0ZBaWlhMGdKQmxSWERyTWhjemdmbEgySzF0V0JRRWlVMFpwSDlBZ3dsRXl1cDhPY2s1TURuZ3V5RjNhVTZCM3h4Nk0wLWNDVW9ONXVMVlVN?oc=5",
+      "source": "한국아이닷컴",
+      "source_url": "https://www.hankooki.com",
+      "published": "2026-12-14T05:30:04+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
