@@ -70,8 +70,24 @@ def load_event_date() -> str | None:
         return None
 
 
+def cached_event_timestamp(event_date: str):
+    try:
+        snapshot=json.loads((OUT/"gdpnow_long_rates_rows.json").read_text(encoding="utf-8"))
+        meta=snapshot.get("fred_event_meta") or {}
+        latest=snapshot.get("latest") or {}
+        ts=dt.datetime.fromisoformat(meta["timestamp"]).astimezone(CHICAGO)
+        if (meta.get("date")==event_date==latest.get("date")==ts.date().isoformat()
+                and meta.get("quarter")==latest.get("quarter")
+                and meta.get("gdp")==latest.get("gdp")
+                and meta.get("source")==FRED_GDPNOW):
+            return ts
+    except (ValueError,TypeError,KeyError,OSError):
+        pass
+    return None
+
+
 def fetch_fred_updated_at(event_date: str) -> tuple[dt.datetime | None, str | None]:
-    raw = http_get(FRED_GDPNOW).decode("utf-8", errors="replace")
+    raw = http_get(FRED_GDPNOW, timeout=14).decode("utf-8", errors="replace")
     p = TextExtractor(); p.feed(raw)
     text = " ".join(p.parts)
     m = re.search(
@@ -274,12 +290,21 @@ def main() -> int:
     if not event_date:
         return 0
 
-    try:
-        release_ct, error = fetch_fred_updated_at(event_date)
-    except Exception as exc:
-        release_ct, error = None, f"FRED update timestamp unavailable: {type(exc).__name__}: {exc}"
+    release_ct=cached_event_timestamp(event_date)
+    timing_source="same verified FRED response"
+    error=None
+    if release_ct is None:
+        timing_source="FRED timestamp page"
+        for attempt in range(2):
+            try:
+                release_ct,error=fetch_fred_updated_at(event_date)
+                if release_ct is not None:
+                    break
+            except Exception as exc:
+                release_ct,error=None,f"FRED update timestamp unavailable: {type(exc).__name__}: {exc}"
     out: dict[str, Any] = {
         "event_date": event_date,
+        "timestamp_source": timing_source,
         "event_timestamp_meaning": "FRED time data were posted, not Atlanta Fed first public release",
         "source_release_timestamp": "FRED GDPNow ingestion timestamp (not original economic release)",
         "rate_intraday_source": "Cboe TNX/TYX via Yahoo Finance 1-minute chart data",

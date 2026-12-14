@@ -41,6 +41,7 @@ STATE_PATH = ROOT / "data" / "gdpnow_long_rates_state.json"
 GDP_XLSX = "https://www.atlantafed.org/-/media/Documents/cqer/researchcq/gdpnow/GDPTrackingModelDataAndForecasts.xlsx"
 GDP_XLSX_MIRROR = "https://www.frbatlanta.org/-/media/Documents/cqer/researchcq/gdpnow/GDPTrackingModelDataAndForecasts.xlsx?hash=DE4A6EB66372475C6C2F19BDAF791C0D&la=en"
 FRED_GDPNOW_URL = "https://fred.stlouisfed.org/series/GDPNOW"
+FRED_EVENT_META: dict[str, Any] = {}
 GDP_COMMENTARY = "https://www.atlantafed.org/research-and-data/data/gdpnow/current-and-past-gdpnow-commentaries"
 TREASURY_XML_BASE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
@@ -219,6 +220,7 @@ def fetch_contrib_rows_fred() -> list[GdpRow]:
     This implementation obtains the release date from the FRED Updated metadata,
     validates the component sum, and never invents a historical intraday quote.
     """
+    FRED_EVENT_META.clear()
     series = [
         "GDPNOW", "PCECONTRIBNOW", "EQUIPCONTRIBNOW",
         "IPPCONTRIBNOW", "STRUCTCONTRIBNOW", "RESCONTRIBNOW",
@@ -265,6 +267,22 @@ def fetch_contrib_rows_fred() -> list[GdpRow]:
         match = re.search(r"Updated:\s*([A-Za-z]+ \d{1,2}, \d{4})", message, flags=re.I)
         if match:
             release_date = dt.datetime.strptime(match.group(1), "%b %d, %Y").date().isoformat() if len(match.group(1).split()[0]) <= 3 else dt.datetime.strptime(match.group(1), "%B %d, %Y").date().isoformat()
+        # Reuse the exact timestamp from this same source request only when
+        # its displayed quarter and headline agree with the component data.
+        if release_date:
+            timing = re.search(r"Updated:\s*([A-Za-z]+\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}\s+[AP]M)\s+(C[DS]T)", message, re.I)
+            qnum=(int(period[5:7])-1)//3+1
+            headline=re.search(rf"\bQ{qnum}\s+{period[:4]}:\s*(-?\d+(?:\.\d+)?)",message,re.I)
+            if timing and headline and abs(float(headline.group(1))-parsed["GDPNOW"]) <= .00011:
+                for fmt in ("%b %d, %Y %I:%M %p","%B %d, %Y %I:%M %p"):
+                    try:
+                        ts=dt.datetime.strptime(timing.group(1),fmt).replace(tzinfo=ZoneInfo("America/Chicago"))
+                        if ts.date().isoformat()==release_date and ts.tzname()==timing.group(2).upper():
+                            FRED_EVENT_META.update(date=release_date,quarter=f"{period[:4]}-Q{qnum}",gdp=parsed["GDPNOW"],
+                                                   timestamp=ts.isoformat(timespec="seconds"),source=FRED_GDPNOW_URL)
+                        break
+                    except ValueError:
+                        continue
     except Exception as exc:
         errors.append("FRED timestamp: " + str(exc))
     if not release_date:
@@ -307,12 +325,46 @@ def fetch_contrib_rows_fred() -> list[GdpRow]:
     return result
 
 
-def fetch_commentary_meta() -> dict[str, str]:
+def parse_commentary_history(text: str) -> list[dict]:
+    """Read actual dated paragraphs, not quarterly observation dates or chart pixels."""
+    pattern=r"The (?:initial )?GDPNow model estimate for real GDP growth \(seasonally adjusted annual rate\) in the (first|second|third|fourth) quarter of (\d{4}) is (-?[0-9.]+) percent on ([A-Za-z]+ \d{1,2})"
+    matches=list(re.finditer(pattern,text,re.I))
+    out=[]
+    qmap={"first":"Q1","second":"Q2","third":"Q3","fourth":"Q4"}
+    for i,m in enumerate(matches):
+        # Actual full release date comes from the heading. No guessed year.
+        prefix=text[max(0,m.start()-180):m.start()]
+        heading=re.search(r"([A-Za-z]+ \d{1,2}, \d{4})\s*$",prefix)
+        if not heading:
+            continue
+        try:
+            day=dt.datetime.strptime(heading.group(1),"%B %d, %Y").date()
+            if day.strftime("%B")+" "+str(day.day)!=m.group(4):
+                continue
+            value=float(m.group(3))
+        except ValueError:
+            continue
+        body=text[m.end():matches[i+1].start() if i+1<len(matches) else m.end()+1800]
+        body=body.split("The next GDPNow update")[0][:1400]
+        growth=[]
+        for label,phrase in (("주택투자","residential investment growth"),
+                             ("민간소비","personal consumption expenditures growth"),
+                             ("민간 총투자","gross private domestic investment growth"),
+                             ("비주택 고정투자","nonresidential fixed investment growth")):
+            match=re.search(r"\b"+phrase+r"\s+(?:decreased|increased|fell|rose|changed)\s+from\s+(-?\d+(?:\.\d+)?)\s+percent\s+to\s+(-?\d+(?:\.\d+)?)\s+percent",body,re.I)
+            if match:
+                growth.append({"label":label,"previous":float(match.group(1)),"latest":float(match.group(2))})
+        out.append({"date":day.isoformat(),"quarter":f"{m.group(2)}-{qmap[m.group(1).lower()]}",
+                    "gdp":value,"precision":1,"growth_changes":growth})
+    return out
+
+
+def fetch_commentary_meta() -> dict[str, Any]:
     raw = http_get(GDP_COMMENTARY).decode("utf-8", errors="replace")
     p = TextExtractor()
     p.feed(raw)
     text = " ".join(p.parts)
-    out: dict[str, str] = {}
+    out: dict[str, Any] = {"history":parse_commentary_history(text)}
     m = re.search(
         r"The GDPNow model estimate for real GDP growth \(seasonally adjusted annual rate\) in the "
         r"(first|second|third|fourth) quarter of (\d{4}) is (-?[0-9.]+) percent on ([A-Za-z]+ \d{1,2})",
@@ -373,6 +425,11 @@ def fetch_treasury() -> dict[str, tuple[str, float]]:
         if v is None:
             raise RuntimeError(f"Treasury missing {key}")
         out[name] = (d, v)
+    previous=[x for x in records if dkey(x)<d and fnum(x.get("BC_10YEAR")) is not None and fnum(x.get("BC_30YEAR")) is not None]
+    if previous:
+        rec0=max(previous,key=dkey)
+        out["ust10_previous"]=(dkey(rec0),fnum(rec0["BC_10YEAR"]))
+        out["ust30_previous"]=(dkey(rec0),fnum(rec0["BC_30YEAR"]))
     return out
 
 
@@ -615,7 +672,12 @@ def main() -> int:
         if old_gaps:
             pending["history_gap_candidates"] = old_gaps
     (OUT / "gdpnow_long_rates_rows.json").write_text(
-        json.dumps({"latest": latest.__dict__, "previous": prev.__dict__ if prev else None}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps({"latest": latest.__dict__, "previous": prev.__dict__ if prev else None,
+                    "commentary_history":meta.get("history",[]),
+                    "fred_event_meta":dict(FRED_EVENT_META) if FRED_EVENT_META.get("date")==latest.date and FRED_EVENT_META.get("quarter")==latest.quarter and FRED_EVENT_META.get("gdp")==latest.gdp else {},
+                    "treasury_daily":treasury,
+                    "same_date_revision":state.get("latest") if is_new and latest.date==saved_date else None,
+                    "history_gap_candidates":historical_gaps}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (OUT / "gdpnow_long_rates_pending_state.json").write_text(
         json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

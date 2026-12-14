@@ -276,6 +276,11 @@ jobs:
             out/gdpnow_long_rates_telegram_confirmed.json
             out/gdpnow_historical_recovery_confirmed.json
             out/gdpnow_report_*.png
+            out/gdpnow_report*_quality.json
             out/gdpnow_report_fallback.txt
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Fail deployment when the PNG regression or dependencies failed
+        if: ${{ always() && !cancelled() && github.event_name != 'schedule' && (steps.image_dependencies.outcome != 'success' || steps.image_validation.outcome != 'success') }}
+        run: exit 1

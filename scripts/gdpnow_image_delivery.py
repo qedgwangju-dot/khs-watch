@@ -2,7 +2,7 @@
 """GDPNow-only image delivery. No changes to economic calculations or Telegram route.
 A durable attempt is recorded before the single Telegram request. Ambiguous
 responses are never replayed; verified receipts can restore the ordinary state
-without sending again. Rendering failures may fall back BEFORE any send.
+without sending again. A failed data-chart quality gate never sends a text-only economic report.
 """
 from __future__ import annotations
 import datetime as dt
@@ -181,6 +181,68 @@ def data_metrics(row):
             "govt":number(row.get("govt"))}
 
 
+def verified_trend(snapshot):
+    latest=snapshot["latest"]
+    date,quarter=latest["date"],latest.get("quarter")
+    gdp=number(latest["gdp"])
+    history=[r for r in snapshot.get("commentary_history",[]) if isinstance(r,dict) and r.get("quarter")==quarter]
+    anchors=[r for r in history if r.get("date")==date and number(r.get("gdp")) is not None and abs(float(r["gdp"])-gdp)<=.051]
+    by_date={}
+    if anchors:
+        for row in history:
+            try:
+                d=dt.date.fromisoformat(row["date"]).isoformat()
+                v=number(row.get("gdp"))
+                if v is not None and d<=date:
+                    if d in by_date and by_date[d]!=v:
+                        raise ValueError("Conflicting official trend values")
+                    by_date[d]=v
+            except (TypeError,KeyError):
+                continue
+    prev=snapshot.get("previous") or {}
+    if quarter and prev.get("quarter")==quarter and prev.get("date","")<date and number(prev.get("gdp")) is not None:
+        by_date[prev["date"]]=float(prev["gdp"])
+    by_date[date]=gdp
+    points=sorted(by_date.items())
+    return points,anchors[0].get("growth_changes",[]) if anchors else [],bool(anchors)
+
+
+def contribution_rows(snapshot):
+    latest=snapshot["latest"]
+    previous=snapshot.get("previous") or {}
+    if not (latest.get("quarter") and latest.get("quarter")==previous.get("quarter") and previous.get("date","")<latest["date"]):
+        previous={}
+    def vals(row):
+        bfi=[number(row.get(k)) for k in ("equipment","ipp","nonres")]
+        return [number(row.get("pce")),sum(bfi) if all(v is not None for v in bfi) else None,
+                number(row.get("residential")),number(row.get("cipi")),number(row.get("net_exports")),number(row.get("govt"))]
+    a,b=vals(previous),vals(latest)
+    return [{"name":k,"before":x,"current":y,"delta":difference(y,x)} for k,x,y in zip(
+        ("민간소비","비주택 고정투자","주택투자","민간재고","순수출","정부지출"),a,b)]
+
+
+def treasury_pairs(snapshot):
+    data=snapshot.get("treasury_daily") or {}
+    rows=[]
+    for name,key in (("10년물","ust10"),("30년물","ust30")):
+        a,b=data.get(key+"_previous"),data.get(key)
+        try:
+            if not a or not b or len(a)!=2 or len(b)!=2:
+                continue
+            if dt.date.fromisoformat(a[0])>=dt.date.fromisoformat(b[0]):
+                continue
+            av,bv=number(a[1]),number(b[1])
+            if av is not None and bv is not None:
+                rows.append({"name":name,"dates":[a[0],b[0]],"before":av,"current":bv,"delta_bp":(bv-av)*100})
+        except (TypeError,ValueError,KeyError):
+            continue
+    return rows
+
+
+def arrow(value):
+    return "↓ " if value is not None and value<-.005 else "↑ " if value is not None and value>.005 else ""
+
+
 def time_label(point):
     if not isinstance(point,dict):
         return None
@@ -272,7 +334,15 @@ def visual_model(report, snapshot, reaction):
                      "day":number(raw.get("day_change_at_pct")) if pts["previous_close"] and pts["at_release"] else None,
                      "after":number(raw.get("change_30m_pct")) if pts["pre"] and pts["plus_30m"] else None})
     share=current["cipi"]/current["gdp"]*100 if abs(current["gdp"])>.05 else None
-    return {"date":date,"quarter":quarter,"prior_date":previous.get("date") if comparable else None,
+    trend,growth,official_history=verified_trend(snapshot)
+    components=contribution_rows(snapshot)
+    known=[r for r in components if r["delta"] is not None]
+    driver=max(known,key=lambda x:abs(x["delta"])) if known else None
+    cause=(f"최대 기여도 변화: {driver['name']} {signed(driver['before'])} → {signed(driver['current'])}%p ({signed(driver['delta'])}%p)." if driver else "직전 기여도 비교 미확인.")
+    return {"trend":trend,"official_history":official_history,"official_growth":growth,
+            "components":components,"driver":driver,"cause":cause,"daily_pairs":treasury_pairs(snapshot),
+            "revision":snapshot.get("same_date_revision"),"gaps":snapshot.get("history_gap_candidates") or [],
+            "date":date,"quarter":quarter,"prior_date":previous.get("date") if comparable else None,
             "metrics":metrics,"label":label,"thesis":thesis,"rate_color":rate_color,
             "share":share,"rates":rates,"oils":oils,"daily":daily,"next":next_line,
             "event":event.astimezone(KST).strftime("%Y-%m-%d %H:%M KST") if market_ok else None,
@@ -334,7 +404,7 @@ def draw_dashboards(report,snapshot,reaction):
         d.text((x+26,y+22),m["label"],font=medium,fill=MUTED,anchor="lt")
         fit(d,x+26,y+73,metric_value(m["current"],m["unit"],m["sign"]),big,NAVY,w-52)
         a=metric_value(m["before"],m["unit"],m["sign"])
-        change=metric_value(m["delta"],"%p",True)
+        change=arrow(m["delta"])+metric_value(m["delta"],"%p",True)
         fit(d,x+26,y+164,f"직전 {a}  |  변화 {change}",small,direction_color(m["delta"]),w-52)
     im,d=base(1900,"경제지표 요약")
     d.text((54,116),f"{model['quarter'] or '분기 미확인'} · 공식 전망 갱신",font=medium,fill=MUTED)
@@ -378,10 +448,103 @@ def draw_dashboards(report,snapshot,reaction):
     share=metric_value(model["share"],"%",False,1)
     d.text((80,1606),share,font=bold,fill=NAVY)
     lines(d,350,1570,"재고 기여도 ÷ GDP 성장률. 음수 또는 100% 초과도 가능한 기여 비율입니다.",unit_font,INK,750,40)
-    d.text((54,1720),"판정은 GDP 구성의 이론적 금리 압력입니다.",font=medium,fill=model["rate_color"])
-    d.text((54,1770),"실제 금리·유가 움직임은 다음 장에서 별도로 확인합니다.",font=unit_font,fill=INK)
+    fit(d,54,1720,model["cause"],medium,INK,1090)
+    d.text((54,1770),"GDP 구성의 이론적 압력과 실제 시장 반응은 별개입니다.",font=unit_font,fill=INK)
     if model["next"]:
         fit(d,54,1828,model["next"].lstrip("• "),small,MUTED,1088)
+    images.append(im)
+
+    # The first chart uses a true calendar-date axis and only verified points.
+    # Components use a signed zero-centred scale; no artificial values/filled gaps.
+    im,d=base(1900,"전망 추세·성장 구성")
+    d.text((54,116),"분기 내 GDPNow 전망 추세",font=bold,fill=NAVY)
+    pts=model["trend"]
+    panel(d,54,180,1146,680)
+    fit(d,80,199,f"실제 확인 {len(pts)}개 발표 · {pts[0][0]} ~ {pts[-1][0]}",small,MUTED,1040)
+    xs0,xs1,ys0,ys1=140,1086,280,570
+    dates=[dt.date.fromisoformat(x[0]) for x in pts]
+    vs=[x[1] for x in pts]
+    low=math.floor(min(vs)*2)/2-.25
+    high=math.ceil(max(vs)*2)/2+.25
+    if high-low<.5:
+        high=low+.5
+    def xp(day):
+        return xs0+(day-dates[0]).days/max(1,(dates[-1]-dates[0]).days)*(xs1-xs0)
+    def yp(v):
+        return ys1-(v-low)/(high-low)*(ys1-ys0)
+    for j in range(5):
+        v=low+(high-low)*j/4
+        y=yp(v)
+        d.line((xs0,y,xs1,y),fill=RULE,width=2)
+        d.text((xs0-14,y),f"{v:.1f}%",font=tiny,fill=MUTED,anchor="rm")
+    coords=[(xp(day),yp(v)) for day,v in zip(dates,vs)]
+    if len(coords)>1:
+        d.line(coords,fill="#257A73",width=7,joint="curve")
+    for i,(x,y) in enumerate(coords):
+        rr=9 if i==len(coords)-1 else 5
+        d.ellipse((x-rr,y-rr,x+rr,y+rr),fill="#257A73",outline=WHITE,width=2)
+    ticks=sorted(set(round(i*(len(pts)-1)/min(4,len(pts)-1)) for i in range(min(4,len(pts)-1)+1))) if len(pts)>1 else [0]
+    lastx=-1000
+    for j in ticks:
+        x=xp(dates[j])
+        if j!=ticks[-1] and xp(dates[ticks[-1]])-x<130:
+            continue
+        if x-lastx<130:
+            continue
+        d.text((x,ys1+24),dates[j].strftime("%m/%d"),font=small,fill=MUTED,anchor="mt")
+        lastx=x
+    d.text((xs1,238),f"최신 {vs[-1]:.2f}%",font=medium,fill="#257A73",anchor="rt")
+    if len(pts)==1:
+        d.text((600,400),"비교 가능한 과거 관측 미확인",font=medium,fill=MUTED,anchor="mm")
+    note="공식 해설 발표값(1자리) + 검증된 직전·최신 정밀값" if model["official_history"] else "공식 전체 이력 미확인 · 확인된 직전·최신만 표시"
+    fit(d,80,641,note+" / 미발표일 값 없음",tiny,MUTED,1040)
+    d.text((54,711),"성장 기여도 구성 | %p",font=bold,fill=NAVY)
+    panel(d,54,777,1146,1353)
+    d.text((80,802),"항목",font=small,fill=MUTED)
+    d.text((735,802),"현재 기여도",font=small,fill=MUTED,anchor="mt")
+    d.text((1120,802),"직전 대비",font=small,fill=MUTED,anchor="rt")
+    vals=[abs(r["current"]) for r in model["components"] if r["current"] is not None]
+    scale=max(vals+[.01]); mid=700
+    d.line((mid,850,mid,1315),fill="#AEBECB",width=2)
+    for i,r in enumerate(model["components"]):
+        y=858+i*77
+        fit(d,80,y+8,r["name"],medium,INK,250)
+        v=r["current"]
+        if v is not None:
+            end=mid+v/scale*275
+            if abs(v)>.0000001:
+                d.rectangle((min(mid,end),y+10,max(mid,end),y+40),fill=direction_color(v))
+            else:
+                d.ellipse((mid-4,y+19,mid+4,y+27),fill=MUTED)
+            fit(d,365,y+5,signed(v),small,NAVY,100,"rt")
+        else:
+            d.text((365,y+8),"미확인",font=small,fill=MUTED,anchor="rt")
+        fit(d,1120,y+7,arrow(r["delta"])+signed(r["delta"]),small,direction_color(r["delta"]),120,"rt")
+        d.line((80,y+64,1120,y+64),fill=RULE,width=1)
+    panel(d,54,1380,1146,1842)
+    y=1402
+    d.text((80,y),"변화 원인과 다음 확인 조건",font=medium,fill=NAVY); y+=52
+    y=lines(d,80,y,model["cause"],unit_font,INK,1040,39)+8
+    for row in model["official_growth"][:2]:
+        if row.get("label") and number(row.get("previous")) is not None and number(row.get("latest")) is not None:
+            msg=f"공식 설명: {row['label']} 성장률 {row['previous']:.1f}% → {row['latest']:.1f}% (연율)"
+            y=lines(d,80,y,msg,unit_font,INK,1040,39)+4
+    if model["revision"]:
+        old=number(model["revision"].get("gdp"))
+        now=model["metrics"][0]["current"]
+        y=lines(d,80,y,f"동일일 수정: {metric_value(old,'%')} → {metric_value(now,'%')} ({metric_value(difference(now,old),'%p',True)}) · 직전 발표와 별개",unit_font,INK,1040,39)+4
+    if model["gaps"]:
+        y=lines(d,80,y,"중간 공식 관측 발견: 발송 기록은 별도 대조 필요. 누적 변화를 단일 발표로 보지 않음.",unit_font,INK,1040,39)+4
+    pressure=model["label"]
+    impact=("금리 상승 압력이 실제 금리로 이어지면 성장주 할인율·주택 금융비용 부담." if "상승 압력" in pressure else
+            "금리 하락이 이어지면 성장주 할인율에 우호적이나 경기 약화는 실적에 부담." if "하락 압력" in pressure else
+            "신호 혼합: 성장주·경기민감주 방향 단정 금지. 실적과 실제 시장금리 확인.")
+    y=lines(d,80,y,impact,unit_font,INK,1040,39)+5
+    nextcheck="소비·민간투자·물가와 국채수급을 확인. 주택 기여 하락 시 주택·건설 수요 둔화 가능."
+    y=lines(d,80,y,nextcheck,unit_font,INK,1040,39)
+    if y>1824:
+        raise RuntimeError("Trend interpretation panel overflow")
+    d.text((54,1864),"출처: 애틀랜타 연준 공식 해설 / GDPNow 기여도 검증 원자료",font=tiny,fill=MUTED)
     images.append(im)
 
     im,d=base(1980,"시장 반응")
@@ -428,8 +591,24 @@ def draw_dashboards(report,snapshot,reaction):
     d.text((54,1340),"미 재무부·FRED 일일값 (당시값 아님)",font=medium,fill=NAVY)
     panel(d,54,1394,1146,1722)
     yy=1422
-    for line in model["daily"] or ["일일 금리 자료 미확인"]:
-        yy=lines(d,78,yy,line,unit_font,INK,1040,42)+14
+    pairs=model["daily_pairs"]
+    if pairs:
+        for row in pairs:
+            msg=f"{row['name']} {row['dates'][0][5:]} {row['before']:.2f}% → {row['dates'][1][5:]} {row['current']:.2f}%"
+            fit(d,78,yy,msg,unit_font,INK,745)
+            fit(d,1120,yy,arrow(row["delta_bp"])+metric_value(row["delta_bp"],"bp",True,1),medium,direction_color(row["delta_bp"]),245,"rt")
+            # Compare both maturities on the same absolute bp scale.
+            maxbp=max(abs(x["delta_bp"]) for x in pairs) or 1
+            center=850
+            end=center+row["delta_bp"]/maxbp*110
+            if abs(row["delta_bp"])>.0001:
+                d.rectangle((min(center,end),yy+41,max(center,end),yy+54),fill=direction_color(row["delta_bp"]))
+            yy+=70
+        extra=[x for x in model["daily"] if "미 재무부" not in x]
+    else:
+        extra=model["daily"] or ["일일 금리 자료 미확인"]
+    for line in extra:
+        yy=lines(d,78,yy,line,unit_font,INK,1040,40)+9
         if yy>1706:
             raise RuntimeError("Daily quote panel overflow")
     lines(d,54,1760,"시각·관측값이 없으면 미확인으로 표시하며 현재값으로 대체하지 않습니다. 금리 반응과 GDP 구성 압력의 일치는 인과관계의 증거가 아닙니다.",unit_font,INK,1092,42)
@@ -456,12 +635,12 @@ def render(report, date, prefix="gdpnow_report", directory=OUT, snapshot=None, r
 
     for line, heading in rows:
         if not line:
-            if used and used + 22 <= available:
-                page.append(("", False, 22))
-                used += 22
+            if used and used + 16 <= available:
+                page.append(("", False, 16))
+                used += 16
             continue
         font = bold if heading else normal
-        height = 66 if heading else 55
+        height = 62 if heading else 52
         wrapped = wrap(line, font, dummy, width - margin * 2)
         # Avoid a heading at the bottom with no following context.
         if heading and used and used + len(wrapped)*height + 55 > available:
@@ -472,7 +651,11 @@ def render(report, date, prefix="gdpnow_report", directory=OUT, snapshot=None, r
             page.append((part, heading, height))
             used += height
     flush()
-    visuals = draw_dashboards(report,snapshot,reaction or {})[0] if snapshot is not None else []
+    # Avoid a nearly empty orphan page while retaining every original line.
+    if len(pages)>1 and sum(x[2] for x in pages[-1])<300:
+        while len(pages[-2])>12 and sum(x[2] for x in pages[-1])<560:
+            pages[-1].insert(0,pages[-2].pop())
+    visuals,model = draw_dashboards(report,snapshot,reaction or {}) if snapshot is not None else ([],None)
     total = len(visuals)+len(pages)
     if not pages or total > 10:
         raise RuntimeError("Report cannot fit a single Telegram photo album without omission")
@@ -515,6 +698,37 @@ def render(report, date, prefix="gdpnow_report", directory=OUT, snapshot=None, r
         if path.stat().st_size > 10_000_000 or width+h > 10000 or max(width,h)/min(width,h)>20:
             raise RuntimeError("Telegram photo dimensions/size rejected locally")
         paths.append(path)
+    if model is not None:
+        # Reopen every final PNG before delivery. The checks exercise the
+        # rendered chart area, not just the presence of a chart function.
+        for p in paths:
+            with Image.open(p) as check:
+                if check.format!="PNG" or check.width!=1200 or check.height>2080:
+                    raise RuntimeError("GDPNow image quality: invalid PNG/dimensions")
+                check.verify()
+        def pixels(path,box,color):
+            with Image.open(path) as check:
+                colors=check.convert("RGB").crop(box).getcolors(1000000) or []
+            from PIL import ImageColor
+            rgb=ImageColor.getrgb(color)
+            return next((n for n,c in colors if c==rgb),0)
+        if len(visuals)<3:
+            raise RuntimeError("GDPNow image quality: missing overview chart pages")
+        if len(model["trend"])>1 and pixels(paths[1],(135,275,1095,580),"#257A73")<80:
+            raise RuntimeError("GDPNow image quality: trend line missing")
+        if any(m["delta"] is not None and abs(m["delta"])>.005 for m in model["metrics"]):
+            if sum(pixels(paths[0],(765,800,1015,1480),c) for c in (UP,DOWN))<50:
+                raise RuntimeError("GDPNow image quality: change bars missing")
+        if any(c["current"] is not None and abs(c["current"])>.005 for c in model["components"]):
+            if sum(pixels(paths[1],(420,850,980,1315),c) for c in (UP,DOWN))<80:
+                raise RuntimeError("GDPNow image quality: contribution bars missing")
+        manifest={"status":"passed","date":model["date"],"pages":[p.name for p in paths],
+                  "trend_points":model["trend"],"metrics":model["metrics"],"components":model["components"],
+                  "daily_pairs":model["daily_pairs"],"official_growth":model["official_growth"],
+                  "prior_date":model["prior_date"],"source_history_anchored":model["official_history"],
+                  "human_visual_review":"not performed by automated check"}
+        (directory/(prefix+"_quality.json")).write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        print(f"GDPNow PNG quality gate passed: {len(paths)} pages, {len(model['trend'])} verified trend observations")
     return paths, links
 
 
@@ -695,14 +909,9 @@ def main():
         paths, links = render(report,date,snapshot=snapshot,reaction=reaction)
         cap = caption(date,links)
     except Exception as exc:
-        # No Telegram send has been attempted. Keep every line and source.
-        print(f"::warning::GDPNow image rendering unavailable ({type(exc).__name__}); one safe text fallback")
-        plain = "[GDPNow 이미지 생성 실패 — 원문 대체 보고]\n" + "\n".join(x for x,_ in rows)
-        plain += "\n" + "\n".join(f"{label}: {url}" for label,url in links)
-        mode = "text" if len(plain.encode("utf-16-le"))//2 <= 3900 else "document"
-        if mode == "document":
-            doc = OUT/"gdpnow_report_fallback.txt"
-            doc.write_text(plain,encoding="utf-8")
+        # Keep the prior confirmed observation and do not mark a text-only
+        # report as success. The ordinary outage path handles this failure.
+        raise RuntimeError(f"GDPNow PNG quality/render failed; no send attempted: {type(exc).__name__}") from exc
     token=(os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     target=(os.getenv("TELEGRAM_CHAT_ID") or "").strip()
     expected=(os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
@@ -789,9 +998,30 @@ def self_test():
     assert visual_model(fixture,snapshot,dict(synthetic,event_date="2026-12-07"))["event"] is None
     with tempfile.TemporaryDirectory() as tmp:
         ims,_=draw_dashboards(fixture,snapshot,synthetic)
-        assert len(ims)==2
+        assert len(ims)==3
     paths, links = render(fixture,"검증용",prefix="gdpnow_report_preview",snapshot=snapshot,reaction={})
-    assert len(paths)>=3 and Image.open(paths[0]).size==(1200,1900) and Image.open(paths[1]).size==(1200,1980)
+    assert len(paths)>=4 and Image.open(paths[0]).size==(1200,1900) and Image.open(paths[1]).size==(1200,1900) and Image.open(paths[2]).size==(1200,1980)
+    # Real historical production observation from Actions #515, not a test send.
+    actual={"date":"2026-12-09","quarter":"2026-Q4","gdp":1.508,"cipi":.4498,"pce":1.6735,
+            "equipment":1.1886,"ipp":.4649,"nonres":.1796,"residential":-.3691,
+            "govt":.2481,"net_exports":-2.3273,"release":"FRED/Atlanta Fed"}
+    from gdpnow_long_rates_watch import parse_commentary_history
+    comment="December 9, 2026 The GDPNow model estimate for real GDP growth (seasonally adjusted annual rate) in the fourth quarter of 2026 is 1.5 percent on December 9, down from 1.6 percent on December 8. The nowcast of fourth-quarter real residential investment growth decreased from -7.4 percent to -10.0 percent. The next GDPNow update is Wednesday, December 16."
+    history=parse_commentary_history(comment)
+    assert len(history)==1 and history[0]["growth_changes"][0]["latest"]==-10
+    history.extend({"date":row.date,"quarter":row.quarter,"gdp":row.gdp,"precision":4} for row in ROWS)
+    snap={"latest":actual,"previous":latest.__dict__,"commentary_history":history,
+          "treasury_daily":{"ust10_previous":["2026-12-08",5.01],"ust30_previous":["2026-12-08",5.38],
+                            "ust10":["2026-12-09",4.92],"ust30":["2026-12-09",5.31]}}
+    old_label,old_thesis,_=rate_signal(GdpRow(**actual),latest)
+    preview="<b>GDPNow 실제 과거 자료 검증용 (발송 금지)</b>\n<b>"+old_label+"</b>\n"+old_thesis+"\n\n• 공식 다음 Atlanta Fed 업데이트: Wednesday, December 16\n• <a href='https://www.atlantafed.org/research-and-data/data/gdpnow/current-and-past-gdpnow-commentaries'>애틀랜타 연준 공식 해설</a>"
+    vm=visual_model(preview,snap,{})
+    assert len(vm["trend"])==4 and vm["trend"][-1]==("2026-12-09",1.508)
+    assert vm["driver"]["name"]=="주택투자" and abs(vm["driver"]["delta"]+.098)<.00001
+    assert vm["official_growth"][0]["latest"]==-10 and abs(vm["daily_pairs"][0]["delta_bp"]+9)<.00001
+    assert visual_model(preview,dict(snap,commentary_history=[]),{})["trend"]==[("2026-12-08",1.6079),("2026-12-09",1.508)]
+    render(preview,"검증용",prefix="gdpnow_report_verified_preview",snapshot=snap,reaction={})
+    print("GDPNow actual historical replay PNG verified offline (Actions #515 data; no sends)")
     print("GDPNow dashboard regression passed: accurate previous/current/delta, same-quarter guard, no fabricated market data, independent market timestamps, two visual overview pages")
     assert paths and len(paths)<=10 and all(Image.open(p).width==1200 for p in paths)
     assert "https://" in caption("검증용",links)
