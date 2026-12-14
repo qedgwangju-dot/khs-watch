@@ -7,12 +7,14 @@
     "deferred_material_items": 0,
     "direct_official_items": 58,
     "errors": [
-      "Google News RSS 실패: (OpenAI OR Anthropic) \"tens of thousands\" security inci… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (\"agent safety runtime\" OR \"secure agent runtime\") vuln… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) monitorability … / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) regression test… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 1,
+    "google_news_queries_failed": 3,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 64,
-    "google_news_rate_limit_429": 1,
+    "google_news_queries_succeeded": 62,
+    "google_news_rate_limit_429": 3,
     "material_items": 8,
     "new_material_items": 0,
     "raw_items": 84,
@@ -354,5 +356,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-15T03:27:01+09:00"
+  "updated_at_kst": "2026-12-15T03:46:00+09:00"
 }
