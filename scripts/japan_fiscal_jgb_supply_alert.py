@@ -137,7 +137,12 @@ def google_url(lang: str, query: str) -> str:
 def fetch(url: str, timeout: int = 18) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as response:
-        return response.read().decode("utf-8", errors="replace")
+        raw=response.read()
+        charset=response.headers.get_content_charset()
+        if not charset:
+            match=re.search(br'charset\s*=\s*["\']?([a-zA-Z0-9_.-]+)',raw[:4000],re.I)
+            if match: charset=match.group(1).decode("ascii")
+        return raw.decode(charset or "utf-8",errors="replace")
 
 
 def pubdate(value: str) -> dt.datetime | None:
