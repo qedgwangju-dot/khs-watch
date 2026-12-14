@@ -622,9 +622,15 @@ def main() -> int:
                         verification_limits.append("미확인 투자통화: " + ", ".join(missing))
                 for error in ctx.get("errors", []):
                     if "fallback stale" in str(error) or "stale" in str(error):
-                        match = re.search(r"(?:age|gap)=(\d+)s", str(error))
+                        gap = re.search(r"reference gap=(\d+)s", str(error))
+                        age = re.search(r"age=(\d+)s", str(error))
                         code = str(error).split(":", 1)[0]
-                        verification_limits.append(f"{code}: 최신 기준점 부족" + (f" (자료 시차 {int(match.group(1))/60:.1f}분 이상)" if match else "") + " — 임의 대체 안 함")
+                        parts = []
+                        if gap:
+                            parts.append(f"5분 기준점 간격 {int(gap.group(1))/60:.1f}분")
+                        if age:
+                            parts.append(f"1분 자료 지연 {int(age.group(1))/60:.1f}분")
+                        verification_limits.append(f"{code}: 최신 기준점 부족" + (" (" + "·".join(parts) + ")" if parts else "") + " — 임의 대체 안 함")
                         break
         except (ValueError, TypeError):
             verification_limits.append("투자통화 교차확인 수량 오류 — 확산 판정 보류")

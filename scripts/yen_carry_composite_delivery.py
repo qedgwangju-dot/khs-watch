@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -217,6 +218,14 @@ def deliver(title, chunks):
     png=(OUT/"yen_carry_composite_report.png").read_bytes()
     if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png)<1024:
         raise RuntimeError("data PNG invalid; no partial send")
+    chart=load(OUT/"yen_carry_composite_chart_data.json")
+    if chart.get("checked_at")!=pending.get("updated_at_kst"):
+        raise RuntimeError("PNG chart observation mismatch")
+    from PIL import Image
+    with Image.open(io.BytesIO(png)) as image:
+        if image.format!="PNG" or image.width<1000 or image.height<1000:
+            raise RuntimeError("PNG dimensions or type invalid")
+        image.verify()
     if not chunks:
         raise RuntimeError("missing text message")
     key=make_key(previous,pending,payload)

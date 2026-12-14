@@ -266,6 +266,8 @@ jobs:
           cat out/yen_carry_boj_exit_alert.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Send through verified KHS Telegram route only
+        id: composite_delivery
+        continue-on-error: true
         if: always() && !cancelled() && env.TELEGRAM_DRY_RUN != 'true' && hashFiles('out/yen_carry_composite_pending_state.json') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
@@ -684,3 +686,8 @@ jobs:
             out/khs_source_failures.json
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Fail composite delivery after independent alert lanes and artifact preservation
+        if: always() && steps.composite_delivery.outcome == 'failure'
+        run: exit 1
+
