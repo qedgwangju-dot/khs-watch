@@ -130,9 +130,9 @@ def render(model, output):
     green, red = "#197A62", "#B54444"
     risk_color = {0: green, 1: "#9A7010", 2: orange, 3: red}.get(model["risk_level"], muted)
     fig = plt.figure(figsize=(14, 17), facecolor=bg)
-    gs = fig.add_gridspec(3, 2, left=.075, right=.96, top=.765, bottom=.205, hspace=.52, wspace=.28)
+    gs = fig.add_gridspec(3, 2, left=.075, right=.96, top=.710, bottom=.205, hspace=.52, wspace=.28)
     axs = [fig.add_subplot(gs[i, j]) for i in range(3) for j in range(2)]
-    title = re.sub(r"^[🟢🟡🟠🔴]\s*", "", model["title"]).replace("↔", "중립 / ").replace("↗", "상승 / ").replace("↘", "하락 / ")
+    title = re.sub(r"^[🟢🟡🟠🔴]\s*", "", model["title"])
     fig.text(.06, .970, "엔캐리 수급 · 실측 데이터 보고", fontsize=25, weight="bold", color=fg)
     fig.text(.06, .935, title, fontsize=20, weight="bold", color=risk_color)
     fig.text(.06, .909, f"조회 {model['checked_at'] or '미확인'}  |  직전 운영 관측 {model['previous_checked_at'] or '미확인'}", color=muted, fontsize=11)
@@ -166,7 +166,7 @@ def render(model, output):
                                   (.52,"엔화 순숏 (계약)",c_val,c_note),(.75,"해외증권 순매수 (조엔)",flow_val,flow_note)]:
         fig.text(x,.808,label,color=muted,fontsize=11)
         fig.text(x,.784,value,color=fg,fontsize=23,weight="bold")
-        fig.text(x,.765,note,color=muted,fontsize=8.6)
+        fig.text(x,.751,note,color=muted,fontsize=8.6)
 
     def axis(ax, label, unit=""):
         ax.set_facecolor("white")
@@ -197,10 +197,10 @@ def render(model, output):
     obs=model["fx_observations"]
     if len(obs)>=2:
         xs=[datetime.fromtimestamp(t,timezone.utc).astimezone(KST) for t,_ in obs]
-        ax.plot(xs,[p for _,p in obs],marker="o",linestyle="none",color=blue,markersize=6)
+        ax.plot(xs,[p for _,p in obs],marker="o",linestyle=":",color=blue,markersize=6)
         ax.set_xticks(xs,[t.strftime("%H:%M:%S") for t in xs],rotation=22,ha="right")
         ax.ticklabel_format(useOffset=False,style="plain",axis="y")
-        ax.text(.02,.02,"실제 기준점만 표시 · 중간값 보간 없음",transform=ax.transAxes,fontsize=9,color=muted)
+        ax.text(.02,.02,"실제 기준점만 연결 · 구간 내 미관측",transform=ax.transAxes,fontsize=9,color=muted)
     else:
         bars(ax,["15분","30분","60분"],model["fx_returns"],spec="+.3f")
         ax.set_ylabel("변동률 (%)")
@@ -255,6 +255,8 @@ def render(model, output):
     fig.text(.06,.059,shorten("자료 제한: "+(limits or "기록된 자료 오류 없음"),145),fontsize=9,color=orange if limits else muted)
     fig.text(.06,.041,"자료: 일본 재무성·미국 재무부·CFTC·Yahoo 환율·공식 지수 / 금리·주간통계는 표시된 관측기간 기준, 실제 엔화 환류 미확인",fontsize=9,color=muted)
     fig.text(.06,.026, f"2년 금리 기준일 {model['dates'].get('jgb2','미확인')} · 해외투자 최근주 {model['flow_dates'][1] or '미확인'} · 10년 JGB {f(model['jgb10'][1])}% ({model['jgb10'][0] or '미확인'})",fontsize=9,color=muted)
+    if model["krw_per_yen"] is not None and flow_new is not None:
+        fig.text(.06,.012, f"해외증권 순매수 {flow_new:+.4f}조엔 (약 {flow_new*model['krw_per_yen']:+.3f}조원) / 1엔={model['krw_per_yen']:.4f}원 ({model['krw_date'] or '기준일 미확인'})", fontsize=8.5,color=muted)
     output=pathlib.Path(output); output.parent.mkdir(parents=True,exist_ok=True)
     fig.savefig(output,dpi=145,facecolor=bg,format="png",metadata={"Software":"yen-carry composite data chart"})
     plt.close(fig)

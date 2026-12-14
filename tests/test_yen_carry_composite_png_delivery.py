@@ -1,10 +1,12 @@
 import json
+import subprocess
+from unittest import mock
 import pathlib
 import tempfile
 import unittest
 
 from yen_carry_composite_png import build_model, render
-from yen_carry_composite_delivery import prepare, complete, verify_message, resolve_chat
+from yen_carry_composite_delivery import prepare, complete, verify_message, resolve_chat, GitJournal, JOURNAL, BASELINE
 
 
 class CompositePngTests(unittest.TestCase):
@@ -98,6 +100,42 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(complete(j))
         self.assertEqual(prepare(j,"baseline","event",["new","png"]),j)
         self.assertFalse(complete(prepare(j,"new-baseline","new-event",["new","png"])))
+
+
+    def test_remote_checkpoint_isolated_git_index_and_no_overwrite(self):
+        # Exercise actual Git fast-forward persistence in an isolated local bare repository.
+        import os
+        here=pathlib.Path.cwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            remote=root/"remote.git"
+            work=root/"work"
+            subprocess.run(["git","init","--bare",str(remote)],check=True,capture_output=True)
+            subprocess.run(["git","init","-b","main",str(work)],check=True,capture_output=True)
+            try:
+                os.chdir(work)
+                subprocess.run(["git","config","user.name","test"],check=True)
+                subprocess.run(["git","config","user.email","test@example.com"],check=True)
+                pathlib.Path("data").mkdir()
+                pathlib.Path(BASELINE).write_text('{"updated_at_kst":"test"}',encoding="utf-8")
+                pathlib.Path("untouched.txt").write_text("original",encoding="utf-8")
+                subprocess.run(["git","add","."],check=True)
+                subprocess.run(["git","commit","-m","base"],check=True,capture_output=True)
+                subprocess.run(["git","remote","add","origin",str(remote)],check=True)
+                subprocess.run(["git","push","origin","main"],check=True,capture_output=True)
+                pathlib.Path("untouched.txt").write_text("local-only",encoding="utf-8")
+                j=GitJournal("test")
+                _,before=j.read()
+                ready=prepare(before,"test","event",["text","png"])
+                saved=j.save(before,ready)
+                _,readback=j.read()
+                self.assertEqual(readback,saved)
+                self.assertEqual(pathlib.Path("untouched.txt").read_text(),"local-only")
+                self.assertFalse(pathlib.Path(JOURNAL).exists())
+                with self.assertRaises(RuntimeError): j.save(before,ready)
+                with self.assertRaises(RuntimeError): GitJournal("old").read()
+            finally:
+                os.chdir(here)
 
 
 if __name__=="__main__":

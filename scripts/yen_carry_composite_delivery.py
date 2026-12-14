@@ -222,14 +222,6 @@ def deliver(title, chunks):
     key=make_key(previous,pending,payload)
     hashes=[digest({"kind":"text","html":c}) for c in chunks]+[digest(png)]
     current=prepare(prior,baseline,key,hashes)
-    # A durable fully confirmed event must not be resent just because final state commit failed.
-    if complete(current):
-        CONFIRM.write_text(json.dumps({"status":"confirmed","lane":"yen_carry_composite",
-            "event_key":key,"reused_receipt":True,"chat_id_verified":True,
-            "receipt_hashes":[p["receipt_sha256"] for p in current["parts"]]},indent=2)+"\n",encoding="utf-8")
-        BLOCK.unlink()
-        print("yen_carry_composite_delivery=previous_verified_receipt_reused")
-        return
     token=os.environ["TELEGRAM_BOT_TOKEN"].strip()
     configured=os.environ["TELEGRAM_CHAT_ID"].strip()
     expected=os.environ["EXPECTED_TELEGRAM_BOT_USERNAME"].strip().lstrip("@")
@@ -239,6 +231,21 @@ def deliver(title, chunks):
     if str((identity or {}).get("username") or "").casefold()!=expected.casefold():
         raise RuntimeError("Telegram bot mismatch")
     recipient=resolve_chat(configured,request(token,"getChat",{"chat_id":configured}))
+    route_key=digest({"bot":expected.casefold(),"recipient":recipient})
+    if current.get("route_key") and current["route_key"]!=route_key:
+        raise RuntimeError("recipient changed during existing delivery; no repeat")
+    if prior and any(p.get("status")=="confirmed" for p in prior.get("parts",[])) and prior.get("baseline")==baseline and prior.get("route_key")!=route_key:
+        raise RuntimeError("previous receipt route cannot be verified")
+    current=copy.deepcopy(current)
+    current["route_key"]=route_key
+    # A durable fully confirmed event must not be resent just because final state commit failed.
+    if complete(current):
+        CONFIRM.write_text(json.dumps({"status":"confirmed","lane":"yen_carry_composite",
+            "event_key":key,"reused_receipt":True,"chat_id_verified":True,"png_confirmed":True,
+            "receipt_hashes":[p["receipt_sha256"] for p in current["parts"]]},indent=2)+"\n",encoding="utf-8")
+        BLOCK.unlink()
+        print("yen_carry_composite_delivery=previous_verified_receipt_reused")
+        return
     if current!=prior:
         current=journal.save(prior,current)
     ids=[]

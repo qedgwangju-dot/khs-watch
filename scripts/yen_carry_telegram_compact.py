@@ -614,6 +614,18 @@ def main() -> int:
                 verification_limits.append(
                     f"투자통화 교차확인 {count}/3개 — 확산 확정 판정 제외"
                 )
+                ctx = payload.get("target_currency_confirmation") or {}
+                present = {str(x.get("code")) for x in ctx.get("moves", []) if isinstance(x, dict)}
+                if present:
+                    missing = [x for x in ("MXN", "BRL", "ZAR") if x not in present]
+                    if missing:
+                        verification_limits.append("미확인 투자통화: " + ", ".join(missing))
+                for error in ctx.get("errors", []):
+                    if "fallback stale" in str(error) or "stale" in str(error):
+                        match = re.search(r"(?:age|gap)=(\d+)s", str(error))
+                        code = str(error).split(":", 1)[0]
+                        verification_limits.append(f"{code}: 최신 기준점 부족" + (f" (자료 시차 {int(match.group(1))/60:.1f}분 이상)" if match else "") + " — 임의 대체 안 함")
+                        break
         except (ValueError, TypeError):
             verification_limits.append("투자통화 교차확인 수량 오류 — 확산 판정 보류")
     real = pending.get("real_rate_overlay") or {}

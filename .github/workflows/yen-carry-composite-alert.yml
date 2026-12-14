@@ -201,6 +201,7 @@ jobs:
 
 
       - name: Install data chart renderer for composite alerts
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         if: github.event_name == 'pull_request' || hashFiles('out/yen_carry_composite_alert.md') != ''
         run: |
           python -m pip install 'matplotlib>=3.8,<4'
@@ -214,6 +215,7 @@ jobs:
         run: PYTHONPATH=scripts python -m unittest tests/test_yen_carry_composite_png_delivery.py -v
 
       - name: Generate actual data chart PNG for new composite report
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         if: hashFiles('out/yen_carry_composite_alert.md') != ''
         run: PYTHONPATH=scripts python scripts/yen_carry_composite_png.py
 
