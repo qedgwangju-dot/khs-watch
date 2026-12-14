@@ -1,0 +1,152 @@
+"""Energy-mix-specific chart renderer: quantitative axes only for verified numbers."""
+from __future__ import annotations
+import html, re, json, math, os
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+W=1080
+INK="#142B3D"; SUB="#50687B"; BG="#F4F7FA"; BLUE="#27669C"; TEAL="#168A84"; RED="#B94A45"; GRAY="#E0E8EE"; WHITE="#FFFFFF"
+FONT="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+BOLD="/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+
+def font(n,bold=False):
+    p=BOLD if bold else FONT
+    if Path(p).exists():return ImageFont.truetype(p,n,index=1)
+    p="/usr/share/fonts/truetype/nanum/NanumGothic"+("Bold" if bold else "")+".ttf"
+    if Path(p).exists():return ImageFont.truetype(p,n)
+    raise RuntimeError("Korean chart font not installed")
+
+def plain(t):
+    return html.unescape(re.sub(r"<[^>]+>","",str(t))).strip()
+
+class Canvas:
+    def __init__(self):
+        self.im=Image.new("RGB",(W,5000),BG);self.d=ImageDraw.Draw(self.im);self.y=48;self.bars=0;self.flows=0
+    def txt(self,t,size=34,color=INK,bold=False,x=56,width=968,after=14):
+        f=font(size,bold)
+        for para in str(t).splitlines():
+            line=""
+            for c in para:
+                if line and self.d.textlength(line+c,font=f)>width:
+                    self.d.text((x,self.y),line,font=f,fill=color); self.y+=size+13;line=c
+                else:line+=c
+            if line:self.d.text((x,self.y),line,font=f,fill=color);self.y+=size+13
+        self.y+=after
+        if self.y>4800:raise ValueError("chart text overflows page")
+    def gap(self,n=16):self.y+=n
+    def title(self,t,tag="한국 전기본·전원믹스"):
+        self.txt(tag,29,BLUE,True);self.txt(t,49,INK,True)
+    def rule(self):
+        self.d.line((56,self.y,1024,self.y),fill=GRAY,width=3);self.y+=24
+    def bar(self,title,labels,vals,unit,colors=None,fmt=None):
+        if len(vals)<2 or len(labels)!=len(vals) or not all(isinstance(x,(int,float)) and math.isfinite(x) and x>=0 for x in vals) or max(vals)<=0:
+            raise ValueError("invalid comparable chart values")
+        self.txt(title,34,INK,True)
+        maximum=max(vals); fmt=fmt or (lambda x:f"{x:,.3f}".rstrip("0").rstrip("."))
+        f=font(30); nfont=font(31,True)
+        for i,(label,v) in enumerate(zip(labels,vals)):
+            self.txt(label,28,SUB,False,after=3)
+            y=self.y; self.d.rounded_rectangle((56,y,838,y+31),radius=11,fill=GRAY)
+            if v>0:self.d.rounded_rectangle((56,y,56+max(2,round(782*v/maximum)),y+31),radius=10,fill=(colors or [BLUE]*len(vals))[i])
+            s=fmt(v); self.d.text((1018-self.d.textlength(s,font=nfont),y-7),s,font=nfont,fill=INK)
+            self.y+=48
+        self.txt("단위: "+unit+" | 막대는 0부터 비교",25,SUB,after=8)
+        self.bars+=1
+    def ratio(self,title,value):
+        if not 0<=value<=100:raise ValueError("ratio outside 0..100")
+        self.txt(title,34,INK,True)
+        y=self.y
+        self.d.rounded_rectangle((56,y,1024,y+48),radius=14,fill=GRAY)
+        self.d.rounded_rectangle((56,y,56+round(968*value/100),y+48),radius=14,fill=TEAL)
+        self.y+=66;self.txt(f"약 {value:.1f}% 선정 기준 / {100-value:.1f}% 비선정 기준",33,INK,True)
+        self.txt("적격 응찰용량 기준 계산 | 실제 낙찰 결과 아님",25,SUB)
+        self.bars+=1
+    def flow(self,title,steps):
+        self.txt(title,34,INK,True)
+        for i,s in enumerate(steps):
+            self.txt(("↓  " if i else "현재  ")+str(s),31,TEAL if not i else SUB,bold=not i,after=4)
+        self.flows+=1
+    def save(self,path,required=False):
+        self.gap(30);self.txt("공식자료와 원문에서 확인한 값만 표시 · 수치 미확인은 별도 표기",24,SUB,width=968)
+        if required and not self.bars:raise ValueError("comparable data without a numerical chart")
+        if not (self.bars or self.flows):raise ValueError("text-only image forbidden")
+        if self.y>4800:raise ValueError("image clipping")
+        self.im.crop((0,0,W,self.y+20)).save(path,format="PNG",optimize=True)
+        with Image.open(path) as im:
+            im.verify()
+        print(f"energy_visual_quality=pass numeric_charts={self.bars} flow_charts={self.flows} path={path}")
+        return {"path":str(path),"bars":self.bars,"flows":self.flows}
+
+def solar_pages(row,prefix):
+    f=row["_solar_facts"];out=[]
+    if "vintage" not in f:return []
+    c=Canvas();c.title("태양광 장기계약 마지막 RPS 입찰");c.txt("공고 확정 · 낙찰 및 공급계약은 아직",30,TEAL,True)
+    pr=f.get("prior");p=f["price"]
+    if pr:
+        delta=p-pr["price"]
+        c.txt(f"{pr['price']:.3f} → {p:.3f}원/kWh",46,INK,True)
+        c.txt(f"↓ {abs(delta):.3f}원 ({delta/pr['price']*100:+.2f}%)" if delta<0 else f"변화 {delta:+.3f}원 ({delta/pr['price']*100:+.2f}%)",37,RED if delta<0 else TEAL,True)
+        c.bar("신규 설비 입찰 상한가격",["2026년 1차","2026년 2차"],[pr["price"],p],"원/kWh",[BLUE,TEAL],lambda x:f"{x:.3f}")
+        c.txt(f"공고용량 약 {pr['capacity']:,.0f}MW → 상한 없음",37,TEAL,True)
+    else:c.txt(f"{p:.3f}원/kWh | 1차 비교 원문 재확인 전",43,INK,True)
+    c.rule();c.ratio(f"적격 응찰 경쟁률 {f['ratio']:g} : 1",100/f["ratio"])
+    c.bar("제출서류 간소화",["기존","신규"],[f["old_docs"],f["new_docs"]],"종",[BLUE,TEAL])
+    c.txt(f"{(f['new_docs']/f['old_docs']-1)*100:+.1f}% 감소",35,TEAL,True)
+    c.txt("선정사업자는 장기 가격 안정성을 확보할 수 있지만 전력망 연결·실제 계약·발전 실적은 아직 별도 확인.",30,SUB)
+    c.txt("출처: 기후에너지환경부 2026.12.9 공고 / 2026.7.16 1차 공고(조회 성공 시)",24,SUB)
+    out.append(c.save(str(prefix)+"_1.png",True))
+    c=Canvas();c.title("준공연도별 상한가와 모듈 우대")
+    c.bar("기존 설비 준공연도별 상한가격",["2017년 및 이전","2018년","2019년","2020년","2021~2026년"],f["vintage"],"원/kWh",fmt=lambda x:f"{x:.3f}")
+    c.rule();c.bar("탄소검증모듈 우대가격",["1등급","2등급"],[f["premium1"],f["premium2"]],"원/kWh",[TEAL,BLUE])
+    c.txt("선정가격에 추가 · 1차와 동일 · 상한가와 낙찰가 혼동 금지",27,SUB)
+    c.txt(f"신규 {f['term']:g}년 / 기존은 운영기간 차감",36,INK,True)
+    c.flow("제도 및 사업 일정",["2026.12.9 마지막 RPS 공고","2026.12.16 설명회 "+f.get("briefing_time",""),"접수 마감 "+f.get("deadline","공식 시스템 재확인 전"),"2027~2029 매년 계약 전환시장","2029.12.31 REC 현물시장 종료"])
+    c.txt("위험: 경쟁 입찰 단가 하락·계통 접속/출력제어·자금조달. 다음 확인: 적격 응찰 MW, 선정 MW·가격, 계약·착공.",30,SUB)
+    c.txt("출처: 기후에너지환경부 2026.12.9 / 한국에너지공단",24,SUB)
+    out.append(c.save(str(prefix)+"_2.png",True))
+    return out
+
+UNIT=r"(?:GW|MW|TWh|GWh|MWh|%|원/kWh|억원|조원|개월|종|기)"
+def verified_pairs(report,body):
+    """Only explicit before/after numbers, with same unit and both values
+    present in the directly read source. Never infer missing units/dates."""
+    out=[]; src=re.sub(r"\s+|,","",body.lower())
+    for line in plain(report).splitlines():
+        if not any(x in line for x in ("→","에서")):continue
+        for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*("+UNIT+r")?\s*(?:→|에서)\s*(\d[\d,]*(?:\.\d+)?)\s*("+UNIT+r")",line,re.I):
+            a,ua,b,ub=m.groups();ua=ua or ub
+            if ua.lower()!=ub.lower():continue
+            if a.replace(",","").lower() not in src or b.replace(",","").lower() not in src:continue
+            aa,bb=float(a.replace(",","")),float(b.replace(",",""))
+            if aa==bb or not max(aa,bb):continue
+            label=line[:m.start()].strip("• ：: ")
+            out.append((label[-35:] or "원문 비교",aa,bb,ub))
+    return list(dict.fromkeys(out))[:4]
+
+def generic_page(row,report,prefix,checkpoint):
+    body=str(row.get("_original_body") or "")
+    c=Canvas();c.title(plain(row.get("title","전원믹스 정책 변화")))
+    c.txt("현재 단계 | "+str(row.get("plan_stage") or "확인 중"),32,TEAL,True)
+    pairs=verified_pairs(report,body)
+    for label,a,b,u in pairs:
+        c.bar(label,["기존","신규"],[a,b],u,[BLUE,TEAL])
+        c.txt(f"{b-a:+g}{u} | {(b/a-1)*100:+.1f}%" if a else f"신규 발생 {b:g}{u}",32,TEAL if b>=a else RED,True)
+    # Actual same-unit component capacities, only when labels and values exist
+    # in the same original source and no explicit comparison was extracted.
+    if not pairs and body:
+        components={}
+        for m in re.finditer(r"(태양광|해상풍력|육상풍력)\s*(?:발전|설비|용량|은|는|을|를)?\s*(\d+(?:\.\d+)?)\s*GW",body,re.I):
+            components[m[1]]=float(m[2])
+        if len(components)>=2:c.bar("원문에 명시된 발전원별 용량",list(components),list(components.values()),"GW")
+    f=row.get("_solar_facts") or {}
+    for label,v in f.get("metrics",{}).items():c.txt(f"{label} {v:g}",38,INK,True)
+    if not c.bars:c.txt("동일 기준 비교 수치가 확인되지 않아 임의 막대·증감률은 만들지 않음.",27,SUB)
+    c.rule();c.flow("정책·사업 확인 경로",[str(row.get("plan_stage") or "원문 확인"),"다음 확인: "+str(checkpoint),"실제 계약·발주·전원 인가·가동 여부 확인"])
+    c.txt("경제·산업 영향: 계획과 실제 발주·매출을 구분. 정책 일정이나 가격·물량 변경이 확인될 때 투자 가시성이 달라짐.",30,SUB)
+    c.txt("원문 게시일: "+str((row.get("_timeline_evidence") or {}).get("published","미확인"))[:10]+" | "+str(row.get("publisher","출처 미확인")),25,SUB)
+    return [c.save(str(prefix)+"_1.png",bool(pairs))]
+
+def render(row,report,prefix,checkpoint):
+    prefix=Path(prefix);prefix.parent.mkdir(parents=True,exist_ok=True)
+    if row.get("_solar_facts",{}).get("vintage"):return solar_pages(row,prefix)
+    return generic_page(row,report,prefix,checkpoint)

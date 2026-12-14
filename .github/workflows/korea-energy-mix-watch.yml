@@ -16,6 +16,11 @@ on:
       - ".github/workflows/korea-energy-mix-watch.yml"
       - "scripts/korea_energy_mix_watch.py"
       - "scripts/korea_energy_mix_watch_runner.py"
+      - "scripts/korea_energy_mix_solar.py"
+      - "scripts/korea_energy_mix_visual.py"
+      - "scripts/korea_energy_mix_delivery.py"
+      - "tests/test_korea_energy_mix_solar_visual.py"
+      - "tests/energy_mix_solar_preview.py"
       - "scripts/alert_timeline_dates.py"
       - "tests/test_alert_timeline_dates.py"
       - "tests/test_korea_energy_mix_watch.py"
@@ -44,12 +49,19 @@ jobs:
           python-version: "3.12"
 
       - name: 의존성 설치
-        run: pip install requests pytest beautifulsoup4 "selectolax<1.0" "googlenewsdecoder==0.1.7"
+        run: |
+          pip install requests pytest beautifulsoup4 lxml Pillow "selectolax<1.0" "googlenewsdecoder==0.1.7"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
 
       - name: 검사
         run: |
           python -m compileall -q scripts/korea_energy_mix_watch.py scripts/korea_energy_mix_watch_runner.py scripts/alert_timeline_dates.py
-          pytest -q tests/test_korea_energy_mix_watch.py tests/test_alert_timeline_dates.py
+          pytest -q tests/test_korea_energy_mix_watch.py tests/test_alert_timeline_dates.py tests/test_korea_energy_mix_solar_visual.py
+
+      - name: 실제 공식 태양광 원문 및 PNG 검증 (코드 변경 검사, 미전송)
+        if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[energy-live-test]')
+        run: python tests/energy_mix_solar_preview.py
 
       - name: 전기본·전원믹스 확인
         id: energy
@@ -73,101 +85,11 @@ jobs:
           FALLBACK_TELEGRAM_CHAT_ID: ${{ secrets.KHS_POLICY_TELEGRAM_CHAT_ID }}
           EXPECTED_TELEGRAM_BOT_USERNAME: khs887988798879887988798879_bot
           REPORT_PATH: ${{ steps.energy.outputs.report_path }}
-        run: |
-          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
-            echo "delivered=false" >> "$GITHUB_OUTPUT"
-            echo "ENERGY_MIX_TELEGRAM_BOT_TOKEN 미설정: 잘못된 봇으로 대체 전송하지 않습니다." >&2
-            exit 0
-          fi
-          python - <<'PY'
-          import os
-          import pathlib
-          import requests
-
-          token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
-          chat_id = (
-              os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-              or os.environ.get("FALLBACK_TELEGRAM_CHAT_ID", "").strip()
-          )
-          expected = os.environ["EXPECTED_TELEGRAM_BOT_USERNAME"].strip().lstrip("@")
-          report_path = pathlib.Path(os.environ["REPORT_PATH"])
-          if not chat_id:
-              raise RuntimeError("Telegram chat id가 없습니다.")
-
-          me = requests.get(f"https://api.telegram.org/bot{token}/getMe", timeout=25)
-          me.raise_for_status()
-          payload = me.json()
-          actual = str(payload.get("result", {}).get("username", ""))
-          if not payload.get("ok") or actual.lower() != expected.lower():
-              raise RuntimeError(
-                  f"잘못된 Telegram 경로 차단: expected=@{expected}, actual=@{actual or '확인불가'}"
-              )
-
-          text = report_path.read_text(encoding="utf-8").strip()
-          if not text:
-              raise RuntimeError("전송할 전기본·전원믹스 알림이 비어 있습니다.")
-
-          chunks = []
-          while text:
-              if len(text) <= 3500:
-                  chunks.append(text)
-                  break
-              cut = text.rfind("\n", 0, 3500)
-              if cut < 1800:
-                  cut = 3500
-              chunks.append(text[:cut].rstrip())
-              text = text[cut:].lstrip()
-
-          # Resolve the configured destination independently; do not treat ok:true
-          # alone as a verified delivery to the requested chat.
-          destination = requests.post(
-              f"https://api.telegram.org/bot{token}/getChat",
-              json={"chat_id": chat_id}, timeout=25,
-          )
-          destination.raise_for_status()
-          destination_payload = destination.json()
-          expected_chat = destination_payload.get("result", {}).get("id")
-          if not destination_payload.get("ok") or not isinstance(expected_chat, int):
-              raise RuntimeError("지정 수신처 확인 실패 — 발송 보류")
-          if chat_id.lstrip("-").isdigit() and expected_chat != int(chat_id):
-              raise RuntimeError("설정된 수신처와 조회 결과 불일치 — 발송 보류")
-          if chat_id.startswith("@") and str(destination_payload.get("result", {}).get("username", "")).lower() != chat_id[1:].lower():
-              raise RuntimeError("설정된 사용자명과 조회 결과 불일치 — 발송 보류")
-
-          ids = []
-          for idx, chunk in enumerate(chunks, 1):
-              body = (f"<i>[{idx}/{len(chunks)}]</i>\n" if len(chunks) > 1 else "") + chunk
-              response = requests.post(
-                  f"https://api.telegram.org/bot{token}/sendMessage",
-                  json={
-                      "chat_id": chat_id,
-                      "text": body,
-                      "parse_mode": "HTML",
-                      "disable_web_page_preview": True,
-                  },
-                  timeout=30,
-              )
-              response.raise_for_status()
-              result = response.json()
-              if not result.get("ok"):
-                  raise RuntimeError(f"Telegram 전송 실패: {result}")
-              receipt = result.get("result") or {}
-              message_id = receipt.get("message_id")
-              if (
-                  not isinstance(message_id, int) or message_id <= 0
-                  or (receipt.get("chat") or {}).get("id") != expected_chat
-              ):
-                  raise RuntimeError("Telegram 전송 응답 미확인 — 발송 완료 상태 저장 금지")
-              ids.append(message_id)
-          output_path = os.environ.get("GITHUB_OUTPUT")
-          if output_path:
-              with open(output_path, "a", encoding="utf-8") as handle:
-                  handle.write("delivered=true\n")
-          print(f"telegram_delivery_confirmed=true bot=@{actual} receiver_verified=true message_ids={ids}")
-          PY
+          MANIFEST_PATH: ${{ steps.energy.outputs.manifest_path }}
+        run: python scripts/korea_energy_mix_delivery.py
 
       - name: 상태 저장
-        if: (steps.energy.outputs.changed == 'false' && steps.energy.outputs.source_complete == 'true') || (steps.energy.outputs.changed == 'true' && steps.telegram.outputs.delivered == 'true')
+        if: (steps.energy.outputs.changed == 'false' && steps.energy.outputs.source_complete == 'true') || (steps.energy.outputs.changed == 'true' && steps.telegram.outputs.state_ready == 'true')
         run: |
           git config user.name "korea-energy-mix-watch[bot]"
           git config user.email "korea-energy-mix-watch[bot]@users.noreply.github.com"
@@ -183,3 +105,15 @@ jobs:
             done
             exit 1
           fi
+
+      - name: PNG·검증 기록 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: energy-mix-visual-${{ github.run_id }}
+          path: |
+            out/korea_energy_mix_visual_*.png
+            out/korea_energy_mix_visual_manifest.json
+            out/korea_energy_mix_alert.html
+          if-no-files-found: ignore
+          retention-days: 14

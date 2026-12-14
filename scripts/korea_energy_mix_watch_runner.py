@@ -18,6 +18,13 @@ except ModuleNotFoundError:
     from scripts import korea_energy_mix_watch as watch
 
 
+try:
+    import korea_energy_mix_solar as solar
+    import korea_energy_mix_visual as visual
+except ModuleNotFoundError:
+    from scripts import korea_energy_mix_solar as solar
+    from scripts import korea_energy_mix_visual as visual
+
 _ORIGINAL_RENDER = watch.render
 _ORIGINAL_COLLECT = watch.collect
 _ORIGINAL_SELECT_NOTIFY = watch.select_notify_rows
@@ -149,6 +156,8 @@ def headline_match(title: str) -> bool:
 
 def semantic_event_key(row: dict[str, Any]) -> str:
     """기사 날짜·언론사가 아니라 정책 주제와 실제 상태를 기준으로 묶는다."""
+    if row.get("_solar_facts"):
+        return solar.key(row["_solar_facts"])
     title = watch.norm(str(row.get("title", ""))).lower()
 
     if _president_nuclear_headline(title):
@@ -279,6 +288,8 @@ def semantic_event_key(row: dict[str, Any]) -> str:
 def semantic_event_level(row: dict[str, Any]) -> int:
     """정책 상태가 없는 기사·여론 재인용은 알림 트리거에서 제외한다."""
     key = semantic_event_key(row)
+    if row.get("_solar_facts"):
+        return 1
     title = watch.norm(str(row.get("title", ""))).lower()
 
     if key == PRESIDENT_NUCLEAR_REVIEW_KEY:
@@ -769,6 +780,8 @@ def _interpret_nuclear_coal_lng(body: str) -> list[str]:
 
 
 def interpret_article_body(row: dict[str, Any], body: str, error: str) -> str:
+    if row.get("_solar_facts"):
+        return "\n".join(["<b>공식 태양광·계약시장 핵심 변화</b>"] + [html.escape(x) for x in solar.lines(row["_solar_facts"])])
     if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY and body:
         lines = [
             "<b>대통령 원전 정책 선행경보</b>",
@@ -842,6 +855,9 @@ def verify_source_dates_before_notify(
     notify, next_ids, next_events = _ORIGINAL_SELECT_NOTIFY(rows, seen_ids, seen_events)
     checked: list[dict[str, Any]] = []
     for row in notify:
+        if row.get("_solar_facts"):
+            checked.append(row)
+            continue
         if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY:
             verified = _president_verified_members(row)
             if not verified:
@@ -1074,7 +1090,30 @@ def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[s
             reference["event_key"] = key
             reference["members"] = [reference]
             rows.append(reference)
+    solar_rows, solar_errors = solar.collect()
+    errors.extend(solar_errors)
+    for item in solar_rows:
+        item["members"] = [dict(item)]
+        item["evidence_publishers"] = [item["publisher"]]
+    rows = solar_rows + rows
     return rows, errors
+
+
+def render_for_delivery(rows):
+    import json
+    from pathlib import Path
+    manifest=[]
+    for i,row in enumerate(rows[:5],1):
+        report=render_with_linked_source([row])
+        k=semantic_event_key(row)
+        checkpoint=watch.next_checkpoint(str(row.get("plan_stage","")),str(row.get("category","")))
+        charts=visual.render(row,report,watch.OUT_DIR/f"korea_energy_mix_visual_{i}",checkpoint)
+        manifest.append({"key":k,"level":semantic_event_level(row),"report":report,"charts":charts,
+                         "member_ids":[str(x.get("id")) for x in row.get("members") or [row] if x.get("id")]})
+    p=watch.OUT_DIR/"korea_energy_mix_visual_manifest.json"
+    p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    watch.set_output("manifest_path",str(p))
+    return render_with_linked_source(rows)
 
 
 def main() -> int:
@@ -1083,7 +1122,7 @@ def main() -> int:
     watch.event_key = semantic_event_key
     watch.event_level = semantic_event_level
     watch.select_notify_rows = verify_source_dates_before_notify
-    watch.render = render_with_linked_source
+    watch.render = render_for_delivery
     return watch.main()
 
 
