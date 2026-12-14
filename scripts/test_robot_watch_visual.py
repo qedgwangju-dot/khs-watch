@@ -57,5 +57,55 @@ def run():
         assert json.loads((root2/'receipts.json').read_text())==[]
         assert json.loads((root2/'attempts.json').read_text())[-1]['status']=='ambiguous'
         assert calls[-1]=='PNG'
+
+        # Three previously delivered LG certification-style headlines must
+        # remain full text and create zero PNGs. Keep their distinct fixture
+        # keys here to test the media policy independently of deduplication.
+        titles=[
+            'LG전자, 피지컬 AI 로봇 안전 인증 세계 최초 획득…클로이드 상용화 탄력',
+            "LG전자 '클로이드' 두뇌 안전성 입증…로봇 상용화 청신호",
+            'LG전자 클로이드, 피지컬 AI 글로벌 안전 인증 획득',
+        ]
+        narrative=[];articles=[]
+        for i,title in enumerate(titles,1):
+            k=hashlib.sha256(('qualitative-'+str(i)).encode()).hexdigest()
+            u='https://example.com/lg-certificate/'+str(i)
+            narrative.append({'key':k,'link':u,'title':title,'source':'독립 보도','published':'2026-12-14T01:00:00+00:00'})
+            articles.append(f'<b>{i}. {title}</b>\n확인  UL 3115 인증 보도\n💡 <b>핵심</b>  안전 인증 확인. 양산 및 고객 주문 미확인.\n⚠️ <b>체크</b>  실제 인증 범위와 고객 검증 확인.\n<a href="{u}"><b>원문</b></a>')
+        nt='\n\n'.join(articles)
+        np={'last_selected':[x['key'] for x in narrative],'last_selected_events':narrative}
+        nr=root/'text_only';nplan=s.prepare(nt,np,nr)
+        assert not list(nr.glob('*.png'))
+        assert all(not c['pages'] and c['text_only_event_keys']==c['event_keys'] for c in nplan['chunks'])
+        calls.clear()
+        transport=s.Transport(nt,np,nr,'test','123',api=api,upload=upload,download=lambda f:files[f])
+        with patch.dict('os.environ',{'GITHUB_RUN_ATTEMPT':'1'}):
+            assert d.send_alert(nt,np,'test','123',run_id=102,transport=transport,receipt_path=nr/'receipts.json',attempt_path=nr/'attempts.json')==set(np['last_selected'])
+        assert calls==['text']*len(nplan['chunks'])
+        assert all(x['status']=='verified' and not x['pages'] for x in transport.rows)
+        # Mixed report: real data still produces a chart, narrative event
+        # remains text-only, and neither article may disappear from receipt.
+        qkey=hashlib.sha256(b'quantitative-example').hexdigest()
+        qurl='https://example.com/market/price'
+        qt=f'<b>1. 판매가격 변화</b>\n💡 <b>핵심</b>  판매가격 1,000원 → 900원. 가동률 45%.\n<a href="{qurl}"><b>원문</b></a>'
+        mixed=qt+'\n\n'+articles[0].replace('<b>1. ','<b>2. ',1)
+        mp={'last_selected':[qkey,narrative[0]['key']],'last_selected_events':[{'key':qkey,'link':qurl,'title':'판매가격 변화','source':'공식 자료'},narrative[0]]}
+        mr=root/'mixed';mixplan=s.prepare(mixed,mp,mr)
+        assert sum(len(c['pages']) for c in mixplan['chunks'])==1
+        assert [k for c in mixplan['chunks'] for k in c['text_only_event_keys']]==[narrative[0]['key']]
+        assert next(p for c in mixplan['chunks'] for p in c['pages'])['charts'][0]['values']==[1000,900]
+        # Missing quantitative image must fail preflight, not get silently
+        # reclassified as a qualitative event.
+        broken=json.loads(json.dumps(mixplan))
+        next(c for c in broken['chunks'] if c['pages'])['pages']=[]
+        try:s.validate(broken,mixed,mp,mr)
+        except d.DeliveryError:pass
+        else:raise AssertionError('Missing required quantitative chart accepted')
+        calls.clear()
+        mt=s.Transport(mixed,mp,mr,'test','123',api=api,upload=upload,download=lambda f:files[f])
+        with patch.dict('os.environ',{'GITHUB_RUN_ATTEMPT':'1'}):
+            assert d.send_alert(mixed,mp,'test','123',run_id=103,transport=mt,receipt_path=mr/'receipts.json',attempt_path=mr/'attempts.json')==set(mp['last_selected'])
+        assert calls.count('PNG')==1 and calls.count('text')==len(mixplan['chunks'])
+        print('ROBOTIS selective-media regression: three qualitative examples 0 PNG; mixed quantitative chart retained; receipts and missing-chart guard PASS')
     print('ROBOTIS PNG regression: data, ratios, flow, exact bytes, complete text, no-send, ambiguous recovery PASS')
 if __name__=='__main__':run()
