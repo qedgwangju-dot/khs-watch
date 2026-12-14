@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-14T08:46:55+09:00",
+  "last_checked_kst": "2026-12-14T09:37:04+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -120,9 +120,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-14T08:46:55+09:00",
-  "last_complete_check_kst": "2026-12-14T08:46:55+09:00",
-  "last_scan_transaction": "f1ce5566b329e0c5f050307a113e9a9e2d37dc09ca40cffbd833c642127c0897",
+  "last_google_complete_kst": "2026-12-14T09:37:04+09:00",
+  "last_complete_check_kst": "2026-12-14T09:37:04+09:00",
+  "last_scan_transaction": "6229701cdb956dc5d67aff65fd0ebd89dc7587539a620a0f5c355783f1116510",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -4987,6 +4987,15 @@
       "event_signature": "samsung_scf|capital|equity",
       "material_stage": 2,
       "first_seen_kst": "2026-12-13T17:44:11+09:00",
+      "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
+    },
+    "39229778ad7229512110671f": {
+      "title": "삼성전자, 리벨리온에 3000억원 투자 검토 - IT조선",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5fakc0UVhBRU5lZG13cnVYSlQxNVJ6UWh1bkMzb1NZNlJjeEF1M1dLcGVMNWRfSkZkMkpJU0o0b0l5Mk53eXhteHFrMGM1SmYxSk44WU1YRFhhTjdMV0V5V1lBbkdHajc0ZnNpYmZmYnjSAXRBVV95cUxQVVAxUmVlSjhmcDdWZFp6MFY3dmhRWEw3N2QwNkVhN01LdjBFTnBxb3BnWWR4Y2hkZ3ROR2lmWk8xcHdTdDBtbEFla1A4dTRKa0x0ZTFtb1Z2aFBMUl9scUhtS09Zdi1YTDNmOHV6M2JpZWFCVA?oc=5",
+      "summary": "삼성전자, 리벨리온에 3000억원 투자 검토 IT조선",
+      "event_signature": "samsung_scf|capital|equity",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-14T09:37:04+09:00",
       "suppressed_duplicate": "same_event:samsung_scf|capital|equity"
     }
   }
