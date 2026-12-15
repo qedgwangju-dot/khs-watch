@@ -57,11 +57,11 @@
     "active_event_count": 1,
     "window_days": 30
   },
-  "last_fx_krw_per_usd": 1325.312547,
+  "last_fx_krw_per_usd": 1324.770718,
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-14T23:33:19+00:00",
+  "updated_at_utc": "2026-12-15T05:22:40+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -256,6 +256,12 @@
     ],
     "Alphabet/Google": [
       {
+        "title": "The New York Times. . Natural gas turbines powering Elon Musk's massive artificial intelligence data center in Memphis generated a plume of pollution earlier this year that was so large it could be detected from space, according to a new study. Read more: https://nyti.ms/4gyzIlo - Facebook",
+        "source": "Facebook",
+        "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOeHFreUNlYzh4X0g0R3JfZWFCTWRZNmRTNXMyRkxnYmRhdTl2Yy1WNnpyWmNHWnZaenJ0Q1FNNXhQMk9wbEEzZlI0MFZHTV9TRjlqajZqVDNydWhlNU9RZFkwRlZ0bzBQa2ZmWTRSUlNaLXRpNWRZWUltZVhtWldFcVhPODhzX0VOcnUwMkxXakFVekVCZU5fdUZpT1M4UWxHczN4Ym5YOWZqcHFtd3dxcVZVekZwUGpYak5oajBqRFQzTUZXX3ZiM0RxSFgxOGRYbjRxTA?oc=5",
+        "published": "2026-12-15T00:17:03+00:00"
+      },
+      {
         "title": "New Jersey Residents Got 62 Roaring Loud Generators Despite Being Promised 'Almost No Noise' - www.techtimes.co.uk",
         "source": "www.techtimes.co.uk",
         "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOY3VrRkZJX0VQT1Z4TjVwSEFiVTFHRGdScmZ5eElnNjB6ZldfZE5DUFFIY0ZENVpLYlFqVjU3Qzl4cEJZSEJQdXdROWE5RFQ0N09NT0VISTJ1dkpKcDd3dnIyS25RNjcxYzNRZkFLclZORkxWZHd1X0l5cTdod3JjR3B1aHg2b0VhMGlzZDYyUi1ud0k?oc=5",
@@ -315,9 +321,9 @@
       }
     ]
   },
-  "rss_rows_received": 24,
-  "rss_rows_retained": 23,
-  "rss_unpaired_rows": 23,
+  "rss_rows_received": 25,
+  "rss_rows_retained": 24,
+  "rss_unpaired_rows": 24,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }

@@ -455,14 +455,9 @@
       "company_issues": []
     }
   ],
-  "last_changes": [
-    "Meta Prometheus (OH) 현재 추정 IT전력 ↑ 증가 +157MW (+23.2%) · 676→833MW (Epoch 추정·실제 공급 증가 아님)",
-    "Meta Prometheus (OH) 최종 계획 IT전력 ↑ 증가 +399MW (+39.0%) · 1,022→1,421MW (실제 증설 완료 아님)",
-    "Meta Prometheus (OH) Epoch 추정 IT전력 비율 ↓ 감소 -7.5%p · 66.1%→58.6%",
-    "Meta Prometheus (OH) 완료시점 2028.3Q→2027.3Q (앞당김)"
-  ],
+  "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-14T23:33:19+00:00",
+  "updated_at_utc": "2026-12-15T05:22:40+00:00",
   "dataset_dates": {
     "metadata": "Dec 14, 2026",
     "timeline": "Dec 14, 2026"
@@ -924,6 +919,6 @@
     "Meta Prometheus (OH) Epoch 추정 IT전력 비율 ↓ 감소 -7.5%p · 66.1%→58.6%",
     "Meta Prometheus (OH) 완료시점 2028.3Q→2027.3Q (앞당김)"
   ],
-  "last_check_status": "new_change",
-  "last_checked_at_utc": "2026-12-14T23:33:19+00:00"
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_utc": "2026-12-15T05:22:40+00:00"
 }
