@@ -1,12 +1,12 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-14T23:37:24+09:00",
+  "last_checked_kst": "2026-12-15T20:48:12+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-14T23:37:24+09:00",
-  "last_successful_delivery_kst": "2026-12-14T23:37:32+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-15T20:48:12+09:00",
+  "last_successful_delivery_kst": "2026-12-15T20:48:20+09:00",
   "telegram_message_ids": [
-    717
+    731
   ],
   "telegram_bot_username": "khs88798879887988798879_bot",
   "telegram_chat_identity_verified": true,
@@ -838,6 +838,35 @@
       "stage": 5,
       "category": "정책금융 확정",
       "first_seen_kst": "2026-12-14T23:37:24+09:00",
+      "alerted": true
+    },
+    "9ae7f13848eead75cffcf7d1": {
+      "title": "[정책금융] 수은, 딥엑스 200억원 직접투자…무보, 정부·10개 은행과 금융협력 강화 - 웹이코노미",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1IZmg5T3psRTZHRjFLZFRtRzlzdkFWSldhNEo1Q1hOdWMtS2V3ZEFrZXg5Z0NWZWpjOUVVT052M09CcFVtTGZPcXQ3UXBkOHRoTWZUTmdzWGlvMlZZTG8tTzIzUUlJZm5GOHhXU21TbFhtdw?oc=5",
+      "event_signature": "딥엑스|정책금융 확정|정책금융",
+      "stage": 5,
+      "category": "정책금융 확정",
+      "first_seen_kst": "2026-12-15T20:48:12+09:00",
+      "suppressed_duplicate": "same_event:딥엑스|정책금융 확정|정책금융"
+    },
+    "c43c2df02d069c26bb1bb990": {
+      "title": "엔비디아 GPU 조달난에…박성현 리벨리온 대표 \"日·유럽서 러브콜\" - 디일렉",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE0wcDB6RHRzd2FZOVdiQVN2UmxLMEUtUWdvczNyQkZHazNkQjF6RDJ6dzR2YkxjVmJkaDQ4cUFXSHVwRHgtM1VTYkZXNU5sUEtIRk0wbVNoVWdNTlBkMVl5MzRfRmNkZw?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE0wcDB6RHRzd2FZOVdiQVN2UmxLMEUtUWdvczNyQkZHazNkQjF6RDJ6dzR2YkxjVmJkaDQ4cUFXSHVwRHgtM1VTYkZXNU5sUEtIRk0wbVNoVWdNTlBkMVl5MzRfRmNkZw?oc=5",
+      "event_signature": "리벨리온|초기수요 정책|공공수요",
+      "stage": 3,
+      "category": "초기수요 정책",
+      "first_seen_kst": "2026-12-15T20:48:12+09:00",
+      "alerted": true
+    },
+    "efabc55d785a2c480999ec57": {
+      "title": "박성현 리벨리온 대표 \"내년 공공 레퍼런스 확보…해외 진출 발판 마련\" - 디지털데일리",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1TTWJRbE03SmFPM2hMUjRKTjRpdzJEa25JZ2ozWUpUZGpyaEEyTmZudkxSQkMtWHhMdkhFakhJOGlKUWlRdG80UDNCOTVXZDVnYnRyUzNpTjFNZWsxcmRlRGJB?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1TTWJRbE03SmFPM2hMUjRKTjRpdzJEa25JZ2ozWUpUZGpyaEEyTmZudkxSQkMtWHhMdkhFakhJOGlKUWlRdG80UDNCOTVXZDVnYnRyUzNpTjFNZWsxcmRlRGJB?oc=5",
+      "event_signature": "리벨리온|해외진출 지원|일반",
+      "stage": 3,
+      "category": "해외진출 지원",
+      "first_seen_kst": "2026-12-15T20:48:12+09:00",
       "alerted": true
     }
   }
