@@ -1,25 +1,19 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [
-      "Google News 실패: (\"전자금융감독규정\" OR \"금융행정지도\") (금융위 OR 금융위원회) (취약점 OR 자산 OR 정 / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: \"111개 기관\" \"172개\" 기반시설 점검 / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: (\"샌즈랩\" OR \"SandLab\") (\"네이버클라우드\" OR \"보안 특화 AI\") (유료 OR 계 / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: \"Daybreak for Frontline Defenders\" (subsidized use OR f / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: (Palo Alto Networks OR CrowdStrike OR IBM OR Microsoft  / HTTPError: HTTP Error 429: Too Many Requests"
-    ],
-    "google_news_queries_failed": 5,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 173,
-    "google_news_queries_succeeded": 168,
-    "google_news_rate_limit_429": 5,
-    "material_items": 30,
+    "google_news_queries_succeeded": 173,
+    "google_news_rate_limit_429": 0,
+    "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
     "nvd_closed_months_observed": [
@@ -28,9 +22,7 @@
       "2026-11"
     ],
     "nvd_monthly_status": "cached_closed_months",
-    "official_page_skips": [
-      "미 하원의장실 White House Accord 공식 발표: TimeoutError: The read operation timed out"
-    ],
+    "official_page_skips": [],
     "other_source_rate_limit_429": 0,
     "quantum_dec_response_sources": {
       "qsec_au:asd_assessment_20261202": "outside_recovery_window",
@@ -83,10 +75,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 492,
+    "raw_items": 482,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": true,
+    "source_access_limited": false,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -442,11 +434,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-15T08:00:46.835508+00:00",
+    "updated_at": "2026-12-15T08:24:03.368908+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-15T17:00:46+09:00",
+    "as_of_kst": "2026-12-15T17:24:03+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2424,11 +2416,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-15T17:00:46+09:00",
+  "updated_at_kst": "2026-12-15T17:24:03+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-15T08:03:19.334141+00:00",
+    "last_success_at": "2026-12-15T08:25:34.781572+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
