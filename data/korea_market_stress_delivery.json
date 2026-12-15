@@ -114,6 +114,16 @@
       "run_id": "48980832376",
       "status": "confirmed"
     },
+    "foreign3d_neg:2026-12-14:final": {
+      "body_sha256": "5f5f0f9704b38ee2cec5b3259122a675564e53accb1729dcaa998e2a3db9b990",
+      "chunks": 1,
+      "event": "foreign3d_neg:2026-12-14:final",
+      "kind": "recovery",
+      "receipts": [],
+      "recorded_at": "2026-12-15T08:03:20.989795+00:00",
+      "run_id": "49493255643",
+      "status": "in_flight"
+    },
     "foreign3d_pos:2026-11-30:final": {
       "body_sha256": "7971146e5c84b95b626456a5dc9c6e52698c2257d3720003c0f4528cd7ba45a4",
       "chunks": 1,
