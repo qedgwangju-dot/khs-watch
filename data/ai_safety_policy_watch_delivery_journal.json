@@ -459,7 +459,7 @@
       "status": "confirmed"
     },
     {
-      "confirmed_chunks": 0,
+      "confirmed_chunks": 1,
       "created_at": "2026-12-15T17:45:06.218269+00:00",
       "events": [
         {
@@ -472,7 +472,7 @@
       ],
       "expected_chunks": 1,
       "id": "49605869394:1",
-      "status": "in_flight"
+      "status": "confirmed"
     }
   ],
   "version": 1
