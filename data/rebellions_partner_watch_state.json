@@ -200,12 +200,15 @@
       }
     },
     "f75007b9f3f4c0899e5bd00294c4dc9c": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "3af6808836b020ae50f16662"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-15 16:55 KST\n신규 핵심 변화: 1건\n\n1. [도입 현황 보도(시범·계약 단계 별도 확인)] 리벨리온 &quot;한전 변전소 17곳에 국산 NPU…공공시장 공략&quot;[현장] - 아이뉴스24\n- 출처: 아이뉴스24\n- 공개시각: 2026-12-10T17:57:00+09:00\n- 확인 수준: 기사 본문·산업부 공식자료 대조\n- <a href=\"https://app.inews24.com/v/2036161\">원문</a>\n- 12월 10일 공개 자료의 누락 복구이며 오늘 신규 수주 발표가 아님.\n- 한전 경기관제센터: 서버 1대로 17개 변전소 CCTV 358대 영상 처리(9월 시작 시범사업, 리벨리온 관계자 설명).\n- 부산 명지녹산 제조특화 AI 데이터센터: 총사업비 182억원, 리벨리온 NPU 96장·퓨리오사AI 48장(언론 보도). 산업부는 국산 AI 반도체 총 144장과 2027년 2월 서비스 계획을 공식 확인; 리벨리온 개별 계약액·납품 완료 미확인.\n- <a href=\"https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172520/view\">산업부 공식자료</a>",
-      "created_at_kst": "2026-12-15T16:55:29+09:00"
+      "created_at_kst": "2026-12-15T16:55:29+09:00",
+      "attempt_owner": "49492359454:1",
+      "attempted_at_kst": "2026-12-15T16:55:49+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -5303,7 +5306,7 @@
       "material_stage": 2,
       "first_seen_kst": "2026-12-15T16:55:29+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
