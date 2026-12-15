@@ -167,12 +167,15 @@
       }
     },
     "285d9faf502b089df373019aea32f072": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "cc6b4711f31d08191299b55b"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-15 15:55 KST\n신규 핵심 변화: 1건\n\n1. [도입·상용화] [현장] 박성현 리벨리온 대표 &quot;국산 NPU 대규모 상용화까지 단 한 발자국&quot; By FinancialPost - Investing.com 한국어\n- 출처: Investing.com 한국어\n- 공개시각: 2026-12-15T15:44+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMicEFVX3lxTFBtbzBYd2lMQWJjblZFNzRkZmxmcTEzUG9rQW4tVGdua2dCcm5qMlJkNTVfaVpHTnRHQ2E4cUpOZFYxTmYwTW5PalVMVjQ2MVVYUDlQUGJlamlpNTEydWtoNS1sTEtfSDVEUDJvRDU2cEw?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-15T15:55:30+09:00"
+      "created_at_kst": "2026-12-15T15:55:30+09:00",
+      "attempt_owner": "49483364939:1",
+      "attempted_at_kst": "2026-12-15T15:55:47+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -5180,7 +5183,7 @@
       "material_stage": 4,
       "first_seen_kst": "2026-12-15T15:55:30+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
