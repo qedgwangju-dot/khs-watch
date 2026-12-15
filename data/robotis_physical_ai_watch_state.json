@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-15T05:00:04.837651+00:00",
+  "updated_at": "2026-12-15T17:02:14.257500+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1219,11 +1219,11 @@
     "046f45a2f32a14fbccd9b3b181e88f99df93702c13c90092c51c0b109af1bd06",
     "02c7a2216048a6e091254a88ab16aa6a96aa81bbed557bf05f09d3a1cec7620f",
     "611feaa3ddb84f89411a371bbc2da3cd882500af4f09724220703e6d47c7735b",
-    "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64"
+    "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64",
+    "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936"
   ],
   "last_selected": [
-    "611feaa3ddb84f89411a371bbc2da3cd882500af4f09724220703e6d47c7735b",
-    "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64"
+    "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936"
   ],
   "groups": [
     "ess_battery",
@@ -1232,24 +1232,6 @@
     "wonik"
   ],
   "delivery_history": [
-    {
-      "run_id": 48401114678,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "2ef4c55b5521813cb4c3e14e4f2b0ec9aa8e8fc5d2f5ce526fad6d5ac95b536f"
-      ],
-      "message_ids": [
-        465
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-09T20:45:26.683037+00:00"
-    },
     {
       "run_id": 48492756764,
       "outcome": "sent",
@@ -1547,17 +1529,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-15T05:00:04.837651+00:00"
+    },
+    {
+      "run_id": 49596874318,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936"
+      ],
+      "message_ids": [
+        485
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-15T17:02:14.257500+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49467309599,
+    "run_id": 49596874318,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "611feaa3ddb84f89411a371bbc2da3cd882500af4f09724220703e6d47c7735b",
-      "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64"
+      "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936"
     ],
     "message_ids": [
-      484
+      485
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1566,26 +1565,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-15T05:00:04.837651+00:00"
+    "state_timestamp_utc": "2026-12-15T17:02:14.257500+00:00"
   },
   "last_selected_events": [
     {
-      "key": "611feaa3ddb84f89411a371bbc2da3cd882500af4f09724220703e6d47c7735b",
-      "group": "lg_factory_loop",
-      "title": "LG전자 휴머노이드 클로이드, 바퀴 떼고 두 발로 걷는다…가정용 출시는 언제 - 글로벌이코노믹",
-      "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPQ05IeEQ3bGVrN2l5UEtlSzZmM0xFZHdvMDU3blk1Sm9ZMWVUZnZnYmwtYkk2WkhBTVFQUGVvRkZfc1ZrVFB4UmsxWHNUTFNpaEo1NVZPeThuSHVadlp5eHRRSkpRZ0NCeWdya1NMcUo2TS0yTTF5MUZrcmlFbVl6QTBn?oc=5",
-      "source": "글로벌이코노믹",
-      "source_url": "https://www.g-enews.com",
-      "published": "2026-12-15T04:51:02+00:00"
-    },
-    {
-      "key": "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64",
-      "group": "lg_factory_loop",
-      "title": "삼성전자 '초정밀 손' vs LG전자 '이족보행 클로이드' 승부수 - 블로터",
-      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE8ySk05Zm9wRGtCc0hYYmVZM2h5cnBxX0ZlUnpoLXEwNzU3SnQ1YjdBMmUwMEN6VlNMMjlQVHhSZHQ0M3FXaXk1REF0M0FtbmN3bUQzdW9FNVdsMHh3SzJrRDRvQ1V0NXNG0gFsQVVfeXFMUExnY2FIRTI2MnM3VXdZVGIxUVRyMnVjTktBcXNRWFd1WVN1Yi1jWkI1QXBoblJyRW9PenNEM1VKTUFJUER5NlFMcGwyTzY0MDBOcnd2dzFQSVhwS2tWcXNRQVBaaFAxVTBJbjB0?oc=5",
-      "source": "블로터",
-      "source_url": "https://www.bloter.net",
-      "published": "2026-12-15T04:08:27+00:00"
+      "key": "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936",
+      "group": "ess_battery",
+      "title": "삼성SDI 美서 3조원대 ESS 배터리 수주 10GWh 물량 확보 - 한국신용신문",
+      "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9DQTNtZjk4cGZQUkVmcFlnbW1FWUFHTXVjUXpLNWVJbHBzUm01STY0dUJaU2dsOF9iS3ozcXVuMzJTeWkzS2h1Tm9ySlB5LUZFWlVEZWpnc3FtVnk2Z2U1TnBRdk5wbDJ6U1ZB?oc=5",
+      "source": "한국신용신문",
+      "source_url": "https://www.creditnews.kr",
+      "published": "2026-12-15T09:25:00+00:00"
     }
   ],
   "message_corrections": {
