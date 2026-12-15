@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-15T16:51:01+09:00",
+  "last_checked_kst": "2026-12-15T16:55:29+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -198,12 +198,20 @@
         "run_id": "49490342710",
         "confirmed_at_kst": "2026-12-15T16:42:48+09:00"
       }
+    },
+    "f75007b9f3f4c0899e5bd00294c4dc9c": {
+      "status": "queued",
+      "keys": [
+        "3af6808836b020ae50f16662"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-15 16:55 KST\n신규 핵심 변화: 1건\n\n1. [도입 현황 보도(시범·계약 단계 별도 확인)] 리벨리온 &quot;한전 변전소 17곳에 국산 NPU…공공시장 공략&quot;[현장] - 아이뉴스24\n- 출처: 아이뉴스24\n- 공개시각: 2026-12-10T17:57:00+09:00\n- 확인 수준: 기사 본문·산업부 공식자료 대조\n- <a href=\"https://app.inews24.com/v/2036161\">원문</a>\n- 12월 10일 공개 자료의 누락 복구이며 오늘 신규 수주 발표가 아님.\n- 한전 경기관제센터: 서버 1대로 17개 변전소 CCTV 358대 영상 처리(9월 시작 시범사업, 리벨리온 관계자 설명).\n- 부산 명지녹산 제조특화 AI 데이터센터: 총사업비 182억원, 리벨리온 NPU 96장·퓨리오사AI 48장(언론 보도). 산업부는 국산 AI 반도체 총 144장과 2027년 2월 서비스 계획을 공식 확인; 리벨리온 개별 계약액·납품 완료 미확인.\n- <a href=\"https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172520/view\">산업부 공식자료</a>",
+      "created_at_kst": "2026-12-15T16:55:29+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-15T16:51:01+09:00",
-  "last_complete_check_kst": "2026-12-15T16:51:01+09:00",
-  "last_scan_transaction": "b79576a3a5838494904b6c979a253b130597b8f39234264b93c8371f95e7f254",
+  "last_google_complete_kst": "2026-12-15T16:55:29+09:00",
+  "last_complete_check_kst": "2026-12-15T16:55:29+09:00",
+  "last_scan_transaction": "40ec782fbac793996e38d88d94d72feb1b6f41cb6717b22bd9828f8930db7d60",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5255,6 +5263,47 @@
         "run_id": "49490342710",
         "confirmed_at_kst": "2026-12-15T16:42:48+09:00"
       }
+    },
+    "071b96d87cb490718a1d9116": {
+      "title": "국산 AI반도체, 한전 변전소서 실전 검증···리벨리온 NPU 투입 - 이뉴스투데이",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9YTWxMNEpSXzZVT3B6YWVqWnAzRHNDcFliRE9xZS1QZ0FBeHhGSUF5WTAyRkYzX3hiS05XdHpMVnpuU0FNLWVrYW5MRm41X0VtR1REMHFFODY4WHdxQV9jSUczRGVMV0xfX2tPS1J4V3DSAXRBVV95cUxQUTZWSGxqTDV3MU40Vy1EOU82Wk9taFAtbThqR0dBdklPMWpvRGgxd0hUQkVZaWlNRF9ydzhHamxNZFJHUHh5MWdaNkdmSnhxbVNMcE45bnJDUlp3Y3NzdVozNDk0WmFKc2FFX3B4NVh3ZXVqbQ?oc=5",
+      "summary": "국산 AI반도체, 한전 변전소서 실전 검증···리벨리온 NPU 투입 이뉴스투데이",
+      "event_signature": "kepco|npu|power_video",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-15T16:55:29+09:00",
+      "suppressed_duplicate": "same_event:kepco|npu|power_video"
+    },
+    "e70247500abaa2b0867f2dfe": {
+      "title": "한전, 국산 AI 반도체 변전소에 투입···리벨리온 NPU 실증 - 이뉴스투데이",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5tY3pLcjFMbUcyZTdZS2kzRXNSMjNrbGJVWjBKaU1Md1JMQWEteTc4UXZZQWlBZnNzZ205X25JTXBQcmZLZXNEbE9TaF9ncklvV2N6YW1oa0VfZGJ6Zmt1LTlRQjZydXJGM0M2MmxlSTjSAXRBVV95cUxNX0ZERGFWS0FzRWhZWEZNV0FxRTl6Z0hFc2wxX0V1RlUzRXZBRTBicFNiNFNPUF8ySDd5NE1OUF9hcTQyazVmMklsTGRSWWlrZzlnWEtWVDBWdUxMWmNRVEhqLWJhNTZ1QU5mNUY3VWxNNTFMbA?oc=5",
+      "summary": "한전, 국산 AI 반도체 변전소에 투입···리벨리온 NPU 실증 이뉴스투데이",
+      "event_signature": "kepco|npu|power_video",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-15T16:55:29+09:00",
+      "suppressed_duplicate": "same_event:kepco|npu|power_video"
+    },
+    "3af6808836b020ae50f16662": {
+      "title": "리벨리온 \"한전 변전소 17곳에 국산 NPU…공공시장 공략\"[현장] - 아이뉴스24",
+      "url": "https://app.inews24.com/v/2036161",
+      "direct_url": "https://app.inews24.com/v/2036161",
+      "summary": "한전 경기관제센터 시범사업에서 NPU 서버 1대로 17개 변전소 CCTV 358대 영상 처리. 명지녹산 제조특화 AI 데이터센터 국산 NPU 144장 구축.",
+      "source": "아이뉴스24",
+      "official": false,
+      "capital_body_status": null,
+      "recovery_details": [
+        "12월 10일 공개 자료의 누락 복구이며 오늘 신규 수주 발표가 아님.",
+        "한전 경기관제센터: 서버 1대로 17개 변전소 CCTV 358대 영상 처리(9월 시작 시범사업, 리벨리온 관계자 설명).",
+        "부산 명지녹산 제조특화 AI 데이터센터: 총사업비 182억원, 리벨리온 NPU 96장·퓨리오사AI 48장(언론 보도). 산업부는 국산 AI 반도체 총 144장과 2027년 2월 서비스 계획을 공식 확인; 리벨리온 개별 계약액·납품 완료 미확인."
+      ],
+      "recovery_official_url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172520/view",
+      "display_title": "리벨리온 \"한전 변전소 17곳에 국산 NPU…공공시장 공략\"[현장] - 아이뉴스24",
+      "fx_basis": "",
+      "published_kst": "2026-12-10T17:57:00+09:00",
+      "event_signature": "kepco|npu|power_video",
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-15T16:55:29+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
