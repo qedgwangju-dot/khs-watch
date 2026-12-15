@@ -57,6 +57,16 @@
       "run_id": "48980832376",
       "status": "confirmed"
     },
+    "foreign1d_neg:2026-12-15:final": {
+      "body_sha256": "5208030e754f33bb5e1958626eae1d8ed0ebefdda14c5fc5dea4d01dbba69b9d",
+      "chunks": 1,
+      "event": "foreign1d_neg:2026-12-15:final",
+      "kind": "recovery",
+      "receipts": [],
+      "recorded_at": "2026-12-15T23:51:17.234692+00:00",
+      "run_id": "49677624682",
+      "status": "in_flight"
+    },
     "foreign1d_pos:2026-11-30:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
       "chunks": 1,
@@ -132,6 +142,16 @@
       "recorded_at": "2026-12-15T08:03:20.989795+00:00",
       "run_id": "49493255643",
       "status": "confirmed"
+    },
+    "foreign3d_neg:2026-12-15:final": {
+      "body_sha256": "5208030e754f33bb5e1958626eae1d8ed0ebefdda14c5fc5dea4d01dbba69b9d",
+      "chunks": 1,
+      "event": "foreign3d_neg:2026-12-15:final",
+      "kind": "recovery",
+      "receipts": [],
+      "recorded_at": "2026-12-15T23:51:17.234692+00:00",
+      "run_id": "49677624682",
+      "status": "in_flight"
     },
     "foreign3d_pos:2026-11-30:final": {
       "body_sha256": "7971146e5c84b95b626456a5dc9c6e52698c2257d3720003c0f4528cd7ba45a4",
