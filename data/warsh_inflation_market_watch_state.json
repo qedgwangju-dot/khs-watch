@@ -1,6 +1,6 @@
 {
   "last_seen": {
-    "PPI": "2026-10",
+    "PPI": "2026-11",
     "CPI": "2026-11"
   },
   "pending_events": [
@@ -15,6 +15,18 @@
       "headline_yoy": 3.7,
       "core_mom": 0.2,
       "core_yoy": 2.9
+    },
+    {
+      "key": "PPI:2026-11",
+      "release_date": null,
+      "kind": "PPI",
+      "period": "2026-11",
+      "period_label": "11월 PPI",
+      "url": "https://www.bls.gov/news.release/ppi.htm",
+      "headline_mom": -0.1,
+      "headline_yoy": 5.7,
+      "core_mom": 0.4,
+      "core_yoy": 4.9
     }
   ],
   "processed_events": [
@@ -28,12 +40,12 @@
   "last_integrated_market_date": "2026-11-13",
   "latest_ppi": {
     "kind": "PPI",
-    "period": "2026-10",
-    "period_label": "10월 PPI",
+    "period": "2026-11",
+    "period_label": "11월 PPI",
     "url": "https://www.bls.gov/news.release/ppi.htm",
-    "headline_mom": 0.3,
-    "headline_yoy": 6.5,
-    "core_mom": 0.5,
+    "headline_mom": -0.1,
+    "headline_yoy": 5.7,
+    "core_mom": 0.4,
     "core_yoy": 4.9
   },
   "latest_cpi": {
@@ -56,5 +68,5 @@
       "recipient_verified": true
     }
   },
-  "updated_at_utc": "2026-12-11T03:12:48.109383+00:00"
+  "updated_at_utc": "2026-12-15T13:33:11.516181+00:00"
 }
