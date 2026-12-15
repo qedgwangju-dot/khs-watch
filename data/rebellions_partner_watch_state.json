@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-15T16:55:29+09:00",
+  "last_checked_kst": "2026-12-15T17:32:00+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -214,12 +214,20 @@
         "run_id": "49492359454",
         "confirmed_at_kst": "2026-12-15T16:55:51+09:00"
       }
+    },
+    "a2c0da82329a3ee9cbdc416004306355": {
+      "status": "queued",
+      "keys": [
+        "17ee4b07db8ddbb6fc182f26"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-15 17:32 KST\n신규 핵심 변화: 1건\n\n1. [실증·검증] 리벨리온, 공공 AX 저변 확대…국산 NPU 실증 넘어 현장으로 - 전자신문\n- 출처: 전자신문\n- 공개시각: 2026-12-15T17:00+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiTkFVX3lxTE03QnM2QVVsQVZad0JyRWxBLTlhUkM1YTUtRm1rVDc1aWpzcFZWTG9fallCT093QW50Z2hId3M1MTZ2b0NxN3JaUk96aTRndw?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-15T17:32:00+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-15T16:55:29+09:00",
-  "last_complete_check_kst": "2026-12-15T16:55:29+09:00",
-  "last_scan_transaction": "40ec782fbac793996e38d88d94d72feb1b6f41cb6717b22bd9828f8930db7d60",
+  "last_google_complete_kst": "2026-12-15T17:32:00+09:00",
+  "last_complete_check_kst": "2026-12-15T17:32:00+09:00",
+  "last_scan_transaction": "ef1646aa70e8107a59c11549be73d675cc2f5f838ba2436847565399996daa83",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5317,6 +5325,23 @@
         "run_id": "49492359454",
         "confirmed_at_kst": "2026-12-15T16:55:51+09:00"
       }
+    },
+    "17ee4b07db8ddbb6fc182f26": {
+      "title": "리벨리온, 공공 AX 저변 확대…국산 NPU 실증 넘어 현장으로 - 전자신문",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE03QnM2QVVsQVZad0JyRWxBLTlhUkM1YTUtRm1rVDc1aWpzcFZWTG9fallCT093QW50Z2hId3M1MTZ2b0NxN3JaUk96aTRndw?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE03QnM2QVVsQVZad0JyRWxBLTlhUkM1YTUtRm1rVDc1aWpzcFZWTG9fallCT093QW50Z2hId3M1MTZ2b0NxN3JaUk96aTRndw?oc=5",
+      "summary": "리벨리온, 공공 AX 저변 확대…국산 NPU 실증 넘어 현장으로 전자신문",
+      "source": "전자신문",
+      "official": false,
+      "capital_body_status": null,
+      "display_title": "리벨리온, 공공 AX 저변 확대…국산 NPU 실증 넘어 현장으로 - 전자신문",
+      "fx_basis": "",
+      "published_kst": "2026-12-15T17:00+09:00",
+      "event_signature": null,
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-15T17:32:00+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
