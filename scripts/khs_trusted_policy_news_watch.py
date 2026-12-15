@@ -55,11 +55,13 @@ except ImportError:
     )
 
 try:
+    import khs_supply_policy_signals as supply_signals
     from khs_ndaa_ai_policy import (
         NDAA_KEY, UGV_EVENT_KEY as NDAA_UGV_EVENT_KEY,
         collect_ndaa_items, get_source_failures as ndaa_source_failures,
     )
 except ImportError:
+    from scripts import khs_supply_policy_signals as supply_signals
     from scripts.khs_ndaa_ai_policy import (
         NDAA_KEY, UGV_EVENT_KEY as NDAA_UGV_EVENT_KEY,
         collect_ndaa_items, get_source_failures as ndaa_source_failures,
@@ -644,6 +646,20 @@ class StoryRule:
 
 
 STORY_RULES = (
+    StoryRule(
+        key=supply_signals.RULE_KEY,
+        title="미국·EU·중국 공급망 규제 변경",
+        google_queries=(),
+        required_groups=(("공급망", "조달", "수출", "수입"),),
+        core="공급망 정책의 실제 변경 단계와 적용 대상을 원문별로 구분합니다.",
+        impact="소재·로봇·차량·배터리 공급망 | 원가·조달·시간표",
+        point="거래 허가와 실물 이동, 조달 가능성과 수주를 구분합니다.",
+        counter="법안·조사·언론 보도만으로 규제 시행이나 기업 수주를 단정하지 않습니다.",
+        sectors="소재·전력변환·로봇·자동차·배터리",
+        impacts=("돈 버는 능력", "수급", "시간표"),
+        paths=("보도", "공식 절차", "확정", "실제 거래"),
+        follow_up="최종 적용 조건과 시행일, 실제 통관·공급계약을 확인합니다.",
+    ),
     StoryRule(
         key=NDAA_KEY,
         title="미 국방수권법·AI 수출통제 4법안 공식 진행",
@@ -2594,6 +2610,19 @@ def collect_china_supply_impacts(rule: StoryRule, now: dt.datetime) -> list[dict
 def collect_rule_items(rule: StoryRule, now: dt.datetime) -> list[dict]:
     items: list[dict] = []
     seen_links: set[str] = set()
+    if rule.key == supply_signals.RULE_KEY:
+        seen = load_seen().get("seen") or {}
+
+        def delivered(key):
+            return semantic_fingerprint(key) in seen
+
+        def check_failed(url, issue):
+            record_policy_source_failure(
+                lane="trusted_policy", source_name="공급망 정책 원문 대조",
+                source_url=url, error=issue, checked_at=now,
+            )
+
+        return supply_signals.collect(now, fetch_text, delivered, failure=check_failed)
     if rule.key == CHINA_SUPPLY_RULE:
         return collect_china_supply_impacts(rule, now)
     if rule.key == CHINA_ROBOT_RULE:
@@ -3643,6 +3672,9 @@ def is_polysilicon_11052_base_rehash_text(value: str) -> bool:
 
 
 def semantic_policy_event_key(item: dict) -> str:
+    if (item.get("body_verified") is True and isinstance(item.get("supply_profile"), dict)
+            and str(item.get("supply_event") or "").startswith("supply:")):
+        return item["supply_event"]
     octg_facts = item.get("korea_octg_ad_review_facts")
     if (
         isinstance(octg_facts, dict)
@@ -4286,12 +4318,16 @@ def fingerprint(rule: StoryRule, items: list[dict]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
+def semantic_fingerprint(key: str) -> str:
+    raw = f"{FORMAT_VERSION}:semantic-policy-event-v1:{key}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
 def story_event_fingerprint(rule: StoryRule, items: list[dict]) -> str:
     """Deduplicate the same policy event even when publisher/title/timestamp changes."""
     semantic_key = semantic_policy_event_key(items[0]) if items else ""
     if semantic_key:
-        raw = f"{FORMAT_VERSION}:semantic-policy-event-v1:{semantic_key}"
-        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+        return semantic_fingerprint(semantic_key)
     if not items:
         identity = ""
     else:
@@ -4392,6 +4428,7 @@ def alert_item_groups(rule: StoryRule, items: list[dict]) -> list[list[dict]]:
         FCC_OPTICS_RULE,
         BIS_GPU_REMOTE_KEY,
         NDAA_KEY,
+        supply_signals.RULE_KEY,
         "eu_china_hybrid_vehicle_safeguard",
         "eu_china_sector_import_safeguards",
         "china_mofcom_2026_technology_catalogue48",
@@ -4971,6 +5008,8 @@ def with_china_robot_scope(profile: dict[str, object], item: dict) -> dict[str, 
 def item_story_profile(rule: StoryRule, items: list[dict]) -> dict[str, object] | None:
     if not items:
         return None
+    if rule.key == supply_signals.RULE_KEY and semantic_policy_event_key(items[0]).startswith("supply:"):
+        return items[0]["supply_profile"]
     octg_facts = items[0].get("korea_octg_ad_review_facts")
     if (
         rule.key == "global_korea_policy_shock_broad"
@@ -6179,7 +6218,8 @@ def source_bits(items: list[dict], limit: int = 1) -> str:
         )
         if item.get("published_precision") == "date" and published:
             date_label = f"{published.year}년 {published.month}월 {published.day}일"
-            provenance = f"원문 공개일 {date_label} · 시각 미공개"
+            provenance = (f"절차 기준일 {date_label}" if item.get("supply_event")
+                          else f"원문 공개일 {date_label} · 시각 미공개")
         else:
             provenance = f"원천시각 {published_label}"
         bits.append(f"[{item['source']}]({item['link']}) · {provenance}")
@@ -6300,6 +6340,8 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
     title = story_display_title(rule, items)
     core = compact_policy_core(compact_core(rule, items), fallback=title)
     profile = item_story_profile(rule, items)
+    if profile and rule.key == supply_signals.RULE_KEY:
+        return supply_signals.lines(profile)
     if (
         profile
         and rule.key == "global_korea_policy_shock_broad"
@@ -6384,6 +6426,10 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
+    if rule.key == supply_signals.RULE_KEY and items:
+        if items[0].get("official_direct_verified") is True and semantic_policy_event_key(items[0]).startswith("supply:"):
+            return "공식 확인", "공식 문서의 해당 단계 확인"
+        return "공식 확인 전", "언론 보도 · 해당 조치의 공식 확인 전"
     if (
         rule.key == "global_korea_policy_shock_broad"
         and items
@@ -7278,6 +7324,7 @@ def main() -> int:
     # existing three-item Telegram bundle, preserving recency within each tier.
     requested_policy_priority = {
         NDAA_KEY: 18,
+        supply_signals.RULE_KEY: 15,
         "us_dhs_deepseek_federal_civilian_exclusion": 12,
         "us_treasury_coins_biotechnology_outbound_nprm": 11,
         "china_mofcom_2026_technology_catalogue48": 10,
@@ -7338,7 +7385,8 @@ def main() -> int:
                 [
                     {
                         "key": alert["rule"].key,
-                        "title": alert["rule"].title,
+                        "title": (story_display_title(alert["rule"], alert["items"])
+                                  if alert["rule"].key == supply_signals.RULE_KEY else alert["rule"].title),
                         "status": alert_confirmation_status(alert["rule"], alert["items"])[0],
                         "items": alert["items"],
                         "fingerprint": alert["fingerprint"],
