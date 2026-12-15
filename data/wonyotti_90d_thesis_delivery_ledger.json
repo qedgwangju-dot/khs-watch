@@ -1,5 +1,16 @@
 {
-  "pending": {},
+  "pending": {
+    "source|2026-12-15|빅테크·메모리·주주환원 뉴스 교차검색 원천이 2회 연속 조회 실패": {
+      "run_id": "49429590736",
+      "attempted_utc": "2026-12-15T00:30:59+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 2,
+      "png_sha256": [
+        "ff4a7f1fe803d2077af316ed8fbc60073ffe1f6415f90f68efe1a411efafc26d",
+        "3176aa6d6cb3ce7ad844bdafe1721bd822e2099e1e4ba318d2544a584080f7bf"
+      ]
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
