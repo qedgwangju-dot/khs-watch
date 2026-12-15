@@ -7,13 +7,12 @@
     "deferred_material_items": 0,
     "direct_official_items": 57,
     "errors": [
-      "Google News RSS 실패: site:justice.gov (\"OpenAI\" OR \"AI researcher\") (wiretap… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (\"AI worm\" OR \"self-propagating AI\" OR \"autonomous AI r… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (OpenAI OR Anthropic) \"tens of thousands\" security inci… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 2,
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 63,
-    "google_news_rate_limit_429": 2,
+    "google_news_queries_succeeded": 64,
+    "google_news_rate_limit_429": 1,
     "material_items": 9,
     "new_material_items": 0,
     "raw_items": 87,
@@ -226,16 +225,6 @@
       "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOclR2UjhDeEFNbmxxSTRfNjZOMjVNS2dBWmVIYlNqYlZtZ0owVWFZOE15MHJJaVdnRTk4NmYyMk1USGRKalRjNWdHX1Jmam9MMDVvdXowbFVnRnpoMWg2ck1OZkR4RERXM2taN2hLZ2l2cDlGVWMyeHRpUVZMMTBQQXhiYWZPM1NGZ3NvV0lHbndMX3ZXeVMyNUI4ZEZEX2FzdTA1M1NGVW1lNVlrVnhsanAweFhEU1lJakhZYWZrc1dsYzNIdnVVblQ2dDhaSURqckE?oc=5",
       "vendor": "OpenAI"
     },
-    "a434b0bd518aa23a7d35a248": {
-      "category": "데이터·개인정보",
-      "first_seen_at": "2026-11-10T19:12:02.463933+00:00",
-      "published_at": "2026-11-10T01:32:00+00:00",
-      "severity": 2,
-      "source": "Chosunbiz",
-      "title": "Anthropic reports Korea enterprise data leak tied to third-party flaw - Chosunbiz",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE82U2Zub3VuVktINUsyREd3ZVF1bWtoUWo2T3VUOGhWVzZUZW5QdVZQQmkyc0RWTGJ4QnVRR1dwekY1aTNSWExNWk1FanBCQlBMWGdrT1JiZG5kYXZtb2wzWEhZdC00eW4wczBVWGxvRmVPbURUOXh0TXR30gGOAUFVX3lxTE1QRGZLMC1hSE9sX1RMSG9LeFE3b2NCZUVmVDUxZVpfTHhkVFFwc2paTl9tY09Oa2VYLS1fTElBWVpCSHZwZUh4X3lCOGU5ZGpmTTJBWVloN0x3R21SRWNwcFlJYmxELTR1ODYwNHV3WkZvTHFVUWhvdm5XVXFQR3JXNXZLTHU0ejlnSEtzOVE?oc=5",
-      "vendor": "Anthropic"
-    },
     "a7f32b302b0b54f718567b70": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-11-13T08:21:55.582693+00:00",
@@ -365,5 +354,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-16T03:50:43+09:00"
+  "updated_at_kst": "2026-12-16T04:16:43+09:00"
 }
