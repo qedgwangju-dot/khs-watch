@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-15T21:20:06+09:00",
+  "last_checked_kst": "2026-12-15T23:10:41+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -249,9 +249,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-15T21:20:06+09:00",
-  "last_complete_check_kst": "2026-12-15T21:20:06+09:00",
-  "last_scan_transaction": "4a7d90e7f4fd9aaaf8f4ddb806dc7f98e4a7cb0dc6ef874ce4d4d6abea822747",
+  "last_google_complete_kst": "2026-12-15T23:10:41+09:00",
+  "last_complete_check_kst": "2026-12-15T23:10:41+09:00",
+  "last_scan_transaction": "2ef497a1fb5e7a11613a4f683ed87a0f9cfed5fc57465030375f5a2b06f4fcd5",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5393,6 +5393,15 @@
         "run_id": "49520130094",
         "confirmed_at_kst": "2026-12-15T19:35:56+09:00"
       }
+    },
+    "e8ec05f3facda3af3895e4a5": {
+      "title": "삼성전자 투자 받는 리벨리온, 공공시장 공략한다 - 서울경제",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5zZlB0OE1EVy1OeUhNSGw0VmZjV0JfWWlsTVhfNU9sTjdhTjVKVHJES1RaOF9MWjdVb0V0SElPRnRIdkVUNVA4elVtVnNvem40emfSAVNBVV95cUxNTEd1M1NyXzV2NE1MWEF0T2hzZ2hhVDZuOTAycGYtTk1fNi1fZmViWXdvM0VtWEt0eldIcXVXNXpyR3VOQ001eXR0Um40WW1VWmU5SQ?oc=5",
+      "summary": "삼성전자 투자 받는 리벨리온, 공공시장 공략한다 서울경제",
+      "event_signature": "samsung|general|general",
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-15T23:10:41+09:00",
+      "suppressed_duplicate": "same_event:samsung|general|general"
     }
   }
 }
