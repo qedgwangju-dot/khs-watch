@@ -804,6 +804,93 @@ class RebellionsPublicAXConferenceRegression(unittest.TestCase):
                                               self.now + dt.timedelta(days=7)))
 
 
+
+class RebellionsQuantifiedDeploymentRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.now = dt.datetime.fromisoformat("2026-12-15T16:55:00+09:00")
+        self.state = {"initialized": True, "bootstrap_kst": "2026-08-24T21:32:19+09:00",
+                      "last_checked_kst": "2026-12-15T16:42:22+09:00", "seen": {},
+                      "delivery_batches": {}}
+        self.article = "<html>2026.12.10 리벨리온 시범사업 17개 변전소 358대 96장 48장 182억원</html>"
+        self.official = "<html>2026-12-10 리벨리온 명지녹산 144장 내년 2월</html>"
+
+    def test_quantified_headline_without_deal_verb_is_admitted(self):
+        title = watcher.DEC10_DEPLOYMENT_TITLE
+        self.assertTrue(watcher.relevant(title))
+        self.assertTrue(domestic_candidate(title))
+        self.assertEqual(material_stage(title), 2)
+        self.assertEqual(classify(title), "도입 현황 보도(시범·계약 단계 별도 확인)")
+        self.assertFalse(watcher.quantified_public_deployment("리벨리온 한전 변전소 17곳에 국산 NPU 도입 검토"))
+
+    def test_same_project_new_site_count_is_material_but_same_count_is_not(self):
+        title = watcher.DEC10_DEPLOYMENT_TITLE
+        old = {"title": title, "url": "https://publisher.example/old",
+               "first_seen_kst": self.now.isoformat(), "alerted": True}
+        new = {"title": "리벨리온 한전 변전소 20곳에 국산 NPU", "url": "https://publisher.example/new"}
+        copy = {"title": "리벨리온 한전 변전소 17곳에 국산 NPU 현장", "url": "https://publisher.example/copy"}
+        self.assertIsNone(find_duplicate_event(new, {"old": old}, self.now))
+        self.assertTrue(find_duplicate_event(copy, {"old": old}, self.now).startswith("same_event:"))
+
+    def test_two_sources_required_and_existing_delivery_never_recovered(self):
+        with mock.patch.object(watcher, "fetch_text", side_effect=[self.article, self.official]):
+            result = watcher.recover_dec10_deployment(self.state, self.now)
+        self.assertEqual(result["published_kst"], watcher.DEC10_PUBLISHED)
+        self.assertEqual(result["url"], watcher.DEC10_DEPLOYMENT_URL)
+        self.assertIn("96장", " ".join(result["recovery_details"]))
+        self.assertIn("144장", " ".join(result["recovery_details"]))
+        with mock.patch.object(watcher, "fetch_text", side_effect=[self.article, "<html>no verified facts</html>"]):
+            self.assertIsNone(watcher.recover_dec10_deployment(self.state, self.now))
+        with mock.patch.object(watcher, "fetch_text", side_effect=OSError("offline")):
+            self.assertIsNone(watcher.recover_dec10_deployment(self.state, self.now))
+        self.state["delivery_batches"]["prior"] = {"status": "uncertain",
+            "body": "17개 변전소 CCTV 358대 리벨리온 NPU 96장"}
+        with mock.patch.object(watcher, "fetch_text", side_effect=AssertionError("must not retry uncertain")):
+            self.assertIsNone(watcher.recover_dec10_deployment(self.state, self.now))
+
+    def test_recovery_uses_original_date_and_queue_then_no_resend(self):
+        from scripts import rebellions_partner_delivery as delivery
+        with tempfile.TemporaryDirectory() as root, contextlib.ExitStack() as stack:
+            root = pathlib.Path(root)
+            for name, filename in (("STATE", "state.json"), ("PENDING", "pending.json"),
+                                   ("ALERT", "alert.md"), ("STATUS", "status.md"),
+                                   ("SOURCE_HEALTH", "source_health.json")):
+                stack.enter_context(mock.patch.object(watcher, name, root / filename))
+            def official():
+                watcher.FETCH_STATS.update(official_ok=7, official_content_ok=7, official_expected=7)
+                return []
+            def news():
+                watcher.FETCH_STATS["google_ok"] = len(watcher.GOOGLE_QUERIES)
+                return []
+            stack.enter_context(mock.patch.object(watcher, "collect_official", side_effect=official))
+            stack.enter_context(mock.patch.object(watcher, "collect_google_news", side_effect=news))
+            stack.enter_context(mock.patch.object(watcher, "now_kst", return_value=self.now))
+            watcher.STATE.write_text(json.dumps(self.state), encoding="utf-8")
+            with mock.patch.object(watcher, "fetch_text", side_effect=[self.article, self.official]):
+                watcher.main()
+            pending = json.loads(watcher.PENDING.read_text())
+            batch = next(iter(pending["delivery_batches"].values()))
+            self.assertEqual(batch["status"], "queued")
+            self.assertIn("누락 복구", batch["body"])
+            self.assertIn("2026-12-10T17:57:00+09:00", batch["body"])
+            self.assertIn("개별 계약액·납품 완료 미확인", batch["body"])
+            self.assertIn(watcher.DEC10_OFFICIAL_URL, batch["body"])
+            saved = delivery.prepare_state(self.state, pending)
+            watcher.STATE.write_text(json.dumps(saved), encoding="utf-8")
+            with mock.patch.object(watcher, "fetch_text", side_effect=AssertionError("must not regenerate existing recovery")):
+                watcher.main()
+            again = json.loads(watcher.PENDING.read_text())
+            self.assertEqual(len(again["delivery_batches"]), 1)
+            self.assertFalse(watcher.ALERT.exists())
+
+    def test_strategy_commentary_is_not_new_signed_investment_or_order(self):
+        for title in (
+            "‘학습’에서 ‘추론 비용 절감’으로…국내 AI 반도체 투자 축 이동…리벨리온·퓨리오사 수혜 - 인더스트리뉴스",
+            "삼성전자의 리벨리온 투자 '다중 효과', 전영현 파운드리 외부 수주 늘리고 첨단 패키징 확대한다 - 비즈니스포스트",
+        ):
+            self.assertEqual(material_stage(title), 0)
+            self.assertEqual(classify(title), "산업·전략 해설(신규 계약 미확정)")
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -77,7 +77,7 @@ KNOWN_KOREAN_PARTNERS = [
 GOOGLE_QUERIES = [
     '리벨리온 (협력 OR 업무협약 OR MOU OR 파트너 OR 공동개발 OR 경제협력위원회 OR 경협위)',
     '리벨리온 (공급 OR 수주 OR 계약 OR 도입 OR 채택 OR 상용화 OR 양산)',
-    '리벨리온 (NPU OR Rebel OR ATOM) (고객 OR 서버 OR 클라우드 OR 데이터센터)',
+    '리벨리온 (NPU OR Rebel OR ATOM) (고객 OR 서버 OR 클라우드 OR 데이터센터 OR 변전소 OR 관제 OR 공공기관 OR 산업단지)',
     'Rebellions (partnership OR MOU OR supply OR contract OR deployment OR production OR equity OR investment OR funding)',
     '리벨리온 (투자 OR 투자유치 OR 지분 OR 출자 OR 인수 OR 합병)',
     '"리벨리온" ("전략적 투자" OR "투자 유치" OR "지분 투자" OR "투자 참여" OR "삼성카탈리스트펀드" OR "삼성 카탈리스트 펀드" OR "Samsung Catalyst Fund")'
@@ -465,13 +465,48 @@ def event_signature(title, summary=""):
     return f"{partner}|{product}|{context}"
 
 
+def public_site_counts(title):
+    """Counts of substations, not unrelated company or hardware totals."""
+    head = norm_text(title).lower()
+    return {int(n.replace(",", "")) for n in re.findall(
+        r"변전소\s*([\d,]+)\s*(?:곳|개소)|([\d,]+)\s*개\s*변전소", head
+    ) for n in n if n}
+
+
+def quantified_public_deployment(title, summary=""):
+    """A named and quantified field deployment can be news without a deal verb."""
+    head = norm_text(title).lower()
+    if not re.search(r"리벨리온|\brebellions\b", head) or not re.search(r"\bnpu\b|신경망처리장치|ai\s*반도체", head):
+        return False
+    if re.search(r"수주|발주|계약|납품|출하|신규\s*고객|양산\s*(?:개시|시작)|"
+                 r"도입\s*(?:완료|확정)|공급\s*(?:완료|확정)|"
+                 r"가능성|전망|예정|계획|추진|검토|논의|기대감|수혜|관련주|주가|취소|무산", head):
+        return False
+    return bool(re.search(r"한전|한국전력(?:공사)?", head) and public_site_counts(head))
+
+
+def strategic_analysis_outlook(title):
+    """Do not label market/strategy commentary as a signed investment or an order."""
+    head = norm_text(title).lower()
+    if re.search(r"신규\s*수주|공급\s*계약|구매\s*계약|계약\s*체결|투자\s*(?:완료|납입|확정)|"
+                 r"추가\s*발주|납품\s*완료|도입\s*완료", head):
+        return False
+    return bool(
+        ("리벨리온" in head or "rebellions" in head)
+        and ((re.search(r"투자\s*축\s*이동", head) and "수혜" in head)
+             or (re.search(r"투자.*다중\s*효과", head) and re.search(r"수주\s*늘리", head)))
+    )
+
+
 def material_stage(title, summary=""):
     """Commercial stage; confirmed capital transactions receive their own high-priority stage."""
     samsung = samsung_investment_phase(title, summary)
     if samsung:
         return samsung[1]
-    if conference_signal(title, summary):
+    if conference_signal(title, summary) or strategic_analysis_outlook(title):
         return 0
+    if quantified_public_deployment(title, summary):
+        return 2
     if capital_event_kind(title):
         return 5
     text = (norm_text(title) + " " + norm_text(summary)).lower()
@@ -630,6 +665,12 @@ def find_duplicate_event(item, seen, now, semantic_hours=336):
     if not matching:
         return None
     highest = max(stage for stage, _ in matching)
+    if quantified_public_deployment(item.get("title", ""), item.get("summary", "")):
+        sites = public_site_counts(item.get("title", ""))
+        old_sites = set().union(*(public_site_counts(p.get("title", "")) for _, p in matching))
+        if sites and sites.isdisjoint(old_sites):
+            # New quantified progress at the same named power project is not a reprint.
+            return None
     if item_stage >= 3 and item_stage > highest:
         return None
     def server_counts(title):
@@ -702,6 +743,8 @@ def review_samsung_article(item):
 
 
 def relevant(title, summary=""):
+    if quantified_public_deployment(title, summary):
+        return True
     if samsung_investment_phase(title, summary):
         return True
     text = (norm_text(title) + " " + norm_text(summary)).lower()
@@ -752,6 +795,10 @@ def classify(title, summary=""):
         return "상용화 전망·행사 발표(계약 미확정)"
     if conference:
         return "협력 방향·행사 발표(계약 미확정)"
+    if strategic_analysis_outlook(title):
+        return "산업·전략 해설(신규 계약 미확정)"
+    if quantified_public_deployment(title, summary):
+        return "도입 현황 보도(시범·계약 단계 별도 확인)"
     if capital_event_kind(title) == "acquisition":
         return "인수·합병"
     if capital_event_kind(title):
@@ -1052,6 +1099,68 @@ def write_pending(pending, base_hash, now):
     PENDING.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+DEC10_DEPLOYMENT_TITLE = '리벨리온 "한전 변전소 17곳에 국산 NPU…공공시장 공략"[현장] - 아이뉴스24'
+DEC10_DEPLOYMENT_URL = "https://app.inews24.com/v/2036161"
+DEC10_OFFICIAL_URL = "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172520/view"
+DEC10_PUBLISHED = "2026-12-10T17:57:00+09:00"
+
+
+def recover_dec10_deployment(state, now):
+    """One audited recovery via the existing queue, never a fabricated new event."""
+    if not state.get("initialized"):
+        return None
+    # Only an already-operating watcher can have missed the dated incident.
+    bootstrap = str(state.get("bootstrap_kst") or "")
+    if not bootstrap or bootstrap[:10] >= "2026-12-10":
+        return None
+    if not dt.date(2026, 12, 15) <= now.date() <= dt.date(2026, 12, 22):
+        return None
+    key = key_for(DEC10_DEPLOYMENT_TITLE)
+    if key in (state.get("seen") or {}) or key in (state.get("deferred") or {}):
+        return None
+    for batch in (state.get("delivery_batches") or {}).values():
+        body = norm_text(batch.get("body", ""))
+        if batch.get("status") in ("queued", "attempting", "uncertain", "confirmed") and (
+            DEC10_DEPLOYMENT_URL in batch.get("body", "") or
+            (re.search(r"17\s*개\s*변전소|변전소\s*17\s*곳", body) and re.search(r"358\s*대", body)
+             and re.search(r"96\s*장", body))
+        ):
+            return None
+    try:
+        article = norm_text(BeautifulSoup(fetch_text(DEC10_DEPLOYMENT_URL, timeout=8),
+                                          "html.parser").get_text(" ", strip=True))
+        official = norm_text(BeautifulSoup(fetch_text(DEC10_OFFICIAL_URL, timeout=8),
+                                           "html.parser").get_text(" ", strip=True))
+        article_checks = (
+            r"리벨리온", r"17\s*개\s*변전소|변전소\s*17\s*곳", r"358\s*대", r"96\s*장",
+            r"48\s*장", r"182\s*억\s*원", r"시범\s*사업",
+            r"2026\s*[.\-/년]\s*12\s*[.\-/월]\s*10",
+        )
+        official_checks = (
+            r"리벨리온", r"명지\s*녹산", r"144\s*장",
+            r"(?:내년|2027\s*년)\s*2\s*월", r"2026\s*[.\-/년]\s*12\s*[.\-/월]\s*10",
+        )
+        if not all(re.search(p, article) for p in article_checks) or not all(re.search(p, official) for p in official_checks):
+            print("rebellions_dec10_recovery=unverified_source_content; no queue")
+            return None
+    except Exception as exc:
+        print("rebellions_dec10_recovery=source_failure " + type(exc).__name__ + "; no queue")
+        return None
+    print("rebellions_dec10_recovery=verified_two_sources")
+    return {
+        "title": DEC10_DEPLOYMENT_TITLE, "url": DEC10_DEPLOYMENT_URL,
+        "direct_url": DEC10_DEPLOYMENT_URL, "source": "아이뉴스24",
+        "published_kst": DEC10_PUBLISHED, "official": False,
+        "summary": "한전 경기관제센터 시범사업에서 NPU 서버 1대로 17개 변전소 CCTV 358대 영상 처리. 명지녹산 제조특화 AI 데이터센터 국산 NPU 144장 구축.",
+        "recovery_details": [
+            "12월 10일 공개 자료의 누락 복구이며 오늘 신규 수주 발표가 아님.",
+            "한전 경기관제센터: 서버 1대로 17개 변전소 CCTV 358대 영상 처리(9월 시작 시범사업, 리벨리온 관계자 설명).",
+            "부산 명지녹산 제조특화 AI 데이터센터: 총사업비 182억원, 리벨리온 NPU 96장·퓨리오사AI 48장(언론 보도). 산업부는 국산 AI 반도체 총 144장과 2027년 2월 서비스 계획을 공식 확인; 리벨리온 개별 계약액·납품 완료 미확인.",
+        ],
+        "recovery_official_url": DEC10_OFFICIAL_URL,
+    }
+
+
 def main():
     reset_fetch_stats()
     for p in (ALERT, PENDING, STATUS, SOURCE_HEALTH):
@@ -1083,6 +1192,11 @@ def main():
 
     # Persist deferred verified candidates so a disappearing RSS entry cannot lose them.
     deferred = dict(state.get("deferred") or {})
+    recovery = recover_dec10_deployment(state, now)
+    if recovery is not None:
+        # The separately verified dated recovery uses the existing retained-candidate
+        # path, not a changed stale threshold or a manual Telegram send.
+        deferred.setdefault(samsung_candidate_key(recovery), recovery)
     candidates = list(deferred.values()) + candidates
     deduped = {}
     capital_reviews = 0
@@ -1232,9 +1346,12 @@ def main():
             f"[{category}] {tg_html(item['display_title'])}",
             "- 출처: " + tg_html(item["source"]) + (" · 공식" if item["official"] else ""),
             "- 공개시각: " + tg_html(item.get("published_kst") or "시각 미공개"),
-            "- 확인 수준: " + ("공식 뉴스룸 제목" if item["official"] else "언론 제목·요약 기준"),
+            "- 확인 수준: " + ("기사 본문·산업부 공식자료 대조" if item.get("recovery_details") else ("공식 뉴스룸 제목" if item["official"] else "언론 제목·요약 기준")),
             f'- <a href="{link}">{label}</a>',
         ]
+        if item.get("recovery_details"):
+            lines.extend("- " + tg_html(detail) for detail in item["recovery_details"])
+            lines.append(f'- <a href="{tg_html(item["recovery_official_url"])}">산업부 공식자료</a>')
         if item.get("fx_basis"):
             lines.append("- 환율 기준: " + tg_html(item["fx_basis"]))
         samsung_phase = samsung_investment_phase(item["title"], item.get("summary", ""))
@@ -1250,7 +1367,7 @@ def main():
         if conference_signal(item["title"], item.get("summary", "")):
             lines.append("- 업무협약·수주·납품·매출 확정 아님")
         lag = article_age_minutes(item.get("published_kst"), now)
-        if lag is not None and lag >= 90:
+        if lag is not None and lag >= 90 and not item.get("recovery_details"):
             lines.append(f"- 감지 시차: 공개 후 약 {lag // 60}시간 {lag % 60}분 (예약 실행 또는 검색 색인 지연 점검)")
         part = "\n".join(lines)
         if len(header(1) + part) > 3500:
@@ -1267,6 +1384,8 @@ def main():
             "summary": item.get("summary", ""), "source": item["source"],
             "official": item["official"],
             "capital_body_status": item.get("capital_body_status"),
+            **({"recovery_details": item["recovery_details"], "recovery_official_url": item["recovery_official_url"]}
+               if item.get("recovery_details") else {}),
             "display_title": item["display_title"], "fx_basis": item.get("fx_basis", ""),
             "published_kst": item.get("published_kst"),
             "event_signature": event_signature(item["title"], item.get("summary", "")),
