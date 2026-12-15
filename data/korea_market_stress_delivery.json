@@ -176,7 +176,16 @@
       "chunks": 1,
       "event": "fx_daily_up_stage1:2026-12-15",
       "kind": "normal",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "f31c11582ff2c2ad36af859b111d1d0ec75da422c5ad523da7d28580927bf2ee",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-15T03:37:37+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-15T03:37:34.469565+00:00",
       "run_id": "49456242343",
       "status": "in_flight"
