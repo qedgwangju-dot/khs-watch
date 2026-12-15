@@ -13,7 +13,7 @@
     "google_news_queries_requested": 173,
     "google_news_queries_succeeded": 173,
     "google_news_rate_limit_429": 0,
-    "material_items": 31,
+    "material_items": 32,
     "new_articles": 0,
     "new_events": 0,
     "nvd_closed_months_observed": [
@@ -75,7 +75,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 495,
+    "raw_items": 497,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": false,
@@ -434,11 +434,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-15T06:15:41.303752+00:00",
+    "updated_at": "2026-12-15T06:34:22.251148+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-15T15:15:41+09:00",
+    "as_of_kst": "2026-12-15T15:34:22+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1304,6 +1304,15 @@
       "source": "아이뉴스24",
       "title": "과기정통부 KISA 금융권 공격자 IP C-TAS 5900개 참여기업에 두 차례 전파",
       "url": "https://m.inews24.com/view/mrld/2012873"
+    },
+    "8712c7813b87efe96eb86419": {
+      "category": "오픈AI Daybreak 보안 서비스 고객·반복매출 단계",
+      "entity": "오픈AI·Daybreak",
+      "first_seen_at": "2026-12-15T06:34:22.251148+00:00",
+      "published_at": "2026-12-15T04:27:27+00:00",
+      "source": "OpenAI Developer Community",
+      "title": "Daybreak Blue Verified Developer Unable to Complete Legitimate Defensive Engineering — Request for Red Access Review - OpenAI Developer Community",
+      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxOSnloaVdPaGUxRnRQWVVrRHZ6b2VZTl9JZXNvQTRFRXFyZ3RLRngxSzdncU4tN1JTOEpueW1GQ3llQVpObHFwelNTTC1iWkVTRWpaQ1gySEVjTUlYT2pYdDl5dVV1UzFWUU12eE5NUjRyTkFSRzdCZkxjUmtncnl5Q1BfQnAxYkR5QkYtU3hmSVdhOVZ0Mm02R216dE9rMWdORUZTSFFyTnQ2UlJGZ1ZxV2RDRWg1MU9QVHFaMXQxeEFBNlI1Q2UyYVc2cEJKMlhIZ3UyNzBuRlJrX1JJeWFiNEt6YmdSenBT?oc=5"
     },
     "8a0bdb307b0fc71d8f71a8e7": {
       "category": "국내 PHP 보안위기 대응·정책 단계",
@@ -2407,11 +2416,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-15T15:15:41+09:00",
+  "updated_at_kst": "2026-12-15T15:34:22+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-15T06:17:16.357003+00:00",
+    "last_success_at": "2026-12-15T06:35:45.945689+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
