@@ -62,7 +62,16 @@
       "chunks": 1,
       "event": "foreign1d_neg:2026-12-15:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "2363a213be16eb62d7ce7118a92e40bd9043155e19b55a68fb485de31f1966d3",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-15T23:51:19+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-15T23:51:17.234692+00:00",
       "run_id": "49677624682",
       "status": "in_flight"
@@ -148,7 +157,16 @@
       "chunks": 1,
       "event": "foreign3d_neg:2026-12-15:final",
       "kind": "recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "2363a213be16eb62d7ce7118a92e40bd9043155e19b55a68fb485de31f1966d3",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-15T23:51:19+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-15T23:51:17.234692+00:00",
       "run_id": "49677624682",
       "status": "in_flight"
