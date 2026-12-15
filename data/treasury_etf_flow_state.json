@@ -5091,12 +5091,12 @@
     "daily_delivery_date_kst": "2026-12-13"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-14",
-    "at_kst": "2026-12-14T19:12:45+09:00",
+    "date_kst": "2026-12-16",
+    "at_kst": "2026-12-16T01:14:47+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      760
+      764
     ],
-    "reason": "official_source_date_or_field_validation_withheld"
+    "reason": "workflow_step_failed"
   }
 }
