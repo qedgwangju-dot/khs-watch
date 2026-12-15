@@ -2145,9 +2145,9 @@
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     }
   },
-  "updated_at_kst": "2026-12-15T08:18:00+09:00",
-  "last_scan_count": 26,
-  "last_new_count": 4,
+  "updated_at_kst": "2026-12-15T14:53:58+09:00",
+  "last_scan_count": 23,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2207,29 +2207,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-15T08:18:43+09:00",
+  "last_successful_delivery_kst": "2026-12-15T14:54:33+09:00",
   "telegram_message_ids": [
-    718,
-    719
+    722,
+    723
   ],
-  "telegram_message_id": 719,
+  "telegram_message_id": 723,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      718,
-      719
+      722,
+      723
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-15T08:18:43+09:00",
-    "alert_signature": "b672ca0bcbee2f4a16f947c7d372230c98d8c6d6cd6f6e1b03378171b41bed3a",
+    "confirmed_at_kst": "2026-12-15T14:54:33+09:00",
+    "alert_signature": "ae44a5fb74a45d7d5453022d0080d40e6d8b74ff73115d80131246bd1f6a17fa",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      718,
-      719
+      722,
+      723
     ],
     "photo_count": 2
   },
@@ -2810,23 +2810,23 @@
     "scope": "analyst_forecasts_not_orders_or_actual_memory_demand"
   },
   "kr_memory_export_price_volume": {
-    "month": "2026-10",
-    "event_id": "kr-semiconductor-price-volume:2026-10",
-    "official_release_url": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?nttId=11066540&menuNo=201264",
+    "month": "2026-11",
+    "event_id": "kr-semiconductor-price-volume:2026-11",
+    "official_release_url": "https://www.bok.or.kr/portal/bbs/B0000501/view.do?nttId=11067771&menuNo=201264",
     "core": {
-      "value_level": 685.8,
-      "value_yoy": 264.3,
-      "value_mom": -6.4,
-      "quantity_level": 256.9,
-      "quantity_yoy": 40.2,
-      "quantity_mom": -12.2,
-      "price_level": 267.0,
-      "price_yoy": 159.8,
-      "price_mom": 6.6,
-      "previous_quantity_yoy": 30.5,
-      "previous_price_yoy": 182.0
+      "value_level": 765.9,
+      "value_yoy": 270.5,
+      "value_mom": 11.7,
+      "quantity_level": 279.8,
+      "quantity_yoy": 51.2,
+      "quantity_mom": 8.9,
+      "price_level": 273.7,
+      "price_yoy": 145.1,
+      "price_mom": 2.5,
+      "previous_quantity_yoy": 40.2,
+      "previous_price_yoy": 159.8
     },
-    "source_url": "https://macrodashboard.net/semi-export?m=2026-10",
+    "source_url": "https://macrodashboard.net/semi-export?m=2026-11",
     "source_grade": "official_release_page_secondary_reproduced_indices",
     "source_scope": "Korea_all_semiconductors_not_global_memory_bit_shipments"
   },
@@ -3448,10 +3448,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-15T08:13:06+09:00",
+    "started_at_kst": "2026-12-15T14:49:25+09:00",
     "rss_error_count": 0,
-    "run_id": "49415936268",
-    "finished_at_kst": "2026-12-15T08:18:47+09:00",
+    "run_id": "49473292384",
+    "finished_at_kst": "2026-12-15T14:54:37+09:00",
     "complete": false,
     "source_held": true
   }
