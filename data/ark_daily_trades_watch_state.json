@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-11",
-  "digest": "d9aa8bd5b859f787a7822ab8",
+  "last_date": "2026-12-14",
+  "digest": "49e1babf51ab1522bbb4b9e0",
   "format_version": 3,
   "sector_history": [
     {
@@ -859,22 +859,37 @@
         "우주·방산": 2,
         "원자력·에너지": 1
       }
+    },
+    {
+      "date": "2026-12-14",
+      "digest": "49e1babf51ab1522bbb4b9e0",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "바이오·헬스케어": 1279142.117434,
+        "업종 미확인": 13162049.54187
+      },
+      "sell_usd": {
+        "바이오·헬스케어": 930597.884327,
+        "반도체·자동화 장비": 5256075.276779,
+        "전자상거래": 5286399.332474
+      },
+      "buy_rows": {
+        "바이오·헬스케어": 1,
+        "업종 미확인": 1
+      }
     }
   ],
-  "updated_at": "2026-12-12T08:57:41.543999+00:00",
+  "updated_at": "2026-12-15T02:23:00.566000+00:00",
   "last_delivery": {
-    "last_date": "2026-12-11",
-    "digest": "d9aa8bd5b859f787a7822ab8",
+    "last_date": "2026-12-14",
+    "digest": "49e1babf51ab1522bbb4b9e0",
     "message_ids": [
-      181
+      182
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-12T08:57:45.080843+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-14",
-    "digest": "49e1babf51ab1522bbb4b9e0",
-    "reserved_at": "2026-12-15T02:23:02.588296+00:00"
+    "confirmed_at": "2026-12-15T02:23:06.464151+00:00"
   }
 }
