@@ -167,14 +167,29 @@ def report_events(rows,prior):
         if events: out.append((j,events))
     return out
 
-def plain_reason(a,b):
-    d2,d10=change(a,b,2),change(a,b,10)
-    if d2>0 and d10<0: return "2년 금리 상승·10년 금리 하락이 동시에 발생했습니다."
-    if d2<=0 and d10<d2: return "장기금리가 더 크게 하락해 금리차가 좁아졌습니다."
-    if d2>0 and d10>=0 and d2>d10: return "단기금리가 더 많이 올라 금리차가 좁아졌습니다."
-    if d2<0 and d10>d2: return "단기금리가 더 빠르게 내려 금리차가 확대됐습니다."
-    if d10>d2: return "장기금리가 상대적으로 더 올라 금리차가 확대됐습니다."
+def plain_reason(a,b,n=2):
+    short,long=change(a,b,n),change(a,b,10)
+    if short>0 and long<0: return f"{n}년 금리 상승·10년 금리 하락이 동시에 발생했습니다."
+    if short<=0 and long<short: return "장기금리가 더 크게 하락해 금리차가 좁아졌습니다."
+    if short>0 and long>=0 and short>long: return "단기금리가 더 많이 올라 금리차가 좁아졌습니다."
+    if short<0 and long>short: return "단기금리가 더 빠르게 내려 금리차가 확대됐습니다."
+    if long>short: return "장기금리가 상대적으로 더 올라 금리차가 확대됐습니다."
     return "두 만기의 금리 방향과 폭을 함께 확인해야 합니다."
+
+def reason_for_report(report):
+    a,b=report["rows"][-2:]
+    n=report["events"][0][0] if report["events"] else 2
+    return plain_reason(a,b,n)
+
+def impact_for_report(report):
+    b=report["rows"][-1]
+    if min(spread(b,n) for n in (2,3))>=0:
+        return ("금리차가 정상화돼도 은행의 대출 확대를 보장하지 않습니다.",
+                "단기금리 하락이 경기 악화 때문인지도 확인해야 합니다.",
+                "→ 예대금리차·대출 심사·연체율이 함께 개선되는지 확인")
+    return ("은행이 빌리는 비용 대비 대출 이자 수익이 줄 수 있습니다.",
+            "부실 위험까지 커지면 심사 강화·대출 한도 축소 가능",
+            "→ 가계 소비·기업 투자 둔화 → 실적·증시 부담 가능")
 
 def caption(report):
     a,b=report["rows"][-2:]
@@ -184,10 +199,9 @@ def caption(report):
           f"10년−2년 {spread(a,2):+.1f} → {spread(b,2):+.1f}bp"
           f" ({spread(b,2)-spread(a,2):+.1f}bp)\n"
           f"10년−3년 {spread(a,3):+.1f} → {spread(b,3):+.1f}bp\n"
-          f"{plain_reason(a,b)}\n"
-          "쉽게: 은행은 돈을 구해 대출하고 이자 차익을 얻습니다. "
-          "조달비용 대비 대출수익이 줄고 부실 위험이 커지면 심사를 강화할 수 있습니다.\n"
-          "대출 축소 → 소비·기업 투자 둔화 → 실적·증시 부담 가능. "
+          f"{reason_for_report(report)}\n"
+          "쉽게: 은행은 돈을 구해 대출하고 이자 차익을 얻습니다.\n"
+          + " ".join(impact_for_report(report)) + "\n"
           "국채금리차는 실제 은행 예대금리차와 다르며 대출 중단을 뜻하지 않습니다.\n"
           "다음 확인: 예대금리차·대출태도·실제 대출 증가율·연체율.\n"
           f'<a href="{SOURCE}">한국은행 ECOS</a> · <a href="{SURVEY_URL}">대출행태 지표 설명</a>')
@@ -262,12 +276,14 @@ def render_image(report):
         line(940,y,f"{v:+.1f}bp",27,red if v>0 else blue if v<0 else muted,True,195)
     box(32,1135,1136,362,"white")
     line(54,1154,"쉽게 해석하면",34,navy,True)
-    line(54,1204,plain_reason(a,b),30,ink,False,1090)
-    line(54,1246,"은행이 빌리는 비용 대비 대출 이자 수익이 줄 수 있습니다.",29,ink)
-    line(54,1291,"예시(가정): 1억원당 이자 차익 200만원 → 50만원",30,blue,True)
-    line(54,1336,"부실 위험까지 커지면 심사 강화·대출 한도 축소 가능",29,ink)
-    line(54,1380,"→ 가계 소비·기업 투자 둔화 → 실적·증시 부담 가능",29,ink)
-    line(54,1427,"실제 대출 감소 여부: 예대금리차·대출태도·연체율 확인",27,muted)
+    impacts=impact_for_report(report)
+    line(54,1200,reason_for_report(report),29,ink,False,1090)
+    line(54,1240,impacts[0],28,ink)
+    line(54,1281,"가정: 1억원 조달 3%·대출 5% → 조달 4%·대출 4.5%",26,muted)
+    line(54,1318,"연 이자 차익 200만원 → 50만원 (비용 차감 전)",30,blue,True)
+    line(54,1361,impacts[1],28,ink)
+    line(54,1400,impacts[2],27,ink)
+    line(54,1443,"실제 확인: 예대금리차·대출태도·대출 증가율·연체율",25,muted)
     line(42,1517,"국채 금리차 ≠ 은행의 실제 예대금리차. 역전만으로 침체 확정 금지.",25,muted)
     u=report.get("us")
     us=f"미국 10년−2년 {u['bp']:+.1f}bp ({u['date']})" if u and u["date"]<=b["date"] else "미국 비교값 미확인"
@@ -382,7 +398,8 @@ def main(dry=False):
         if item["status"]=="sending": item["status"]="uncertain"
     print("curve_official_date="+rows[-1]["date"])
     if dry:
-        preview={"rows":rows[-22:],"events":events[-1][1] if events else [],"us":us}
+        i,labels=events[-1] if events else (len(rows)-1,[])
+        preview={"rows":rows[max(0,i-21):i+1],"events":labels,"us":us}
         IMAGE.write_bytes(render_image(preview))
         REPORT.write_text(json.dumps({"report":preview,"caption":caption(preview)},ensure_ascii=False,indent=2),encoding="utf-8")
         resolve_route()

@@ -38,7 +38,7 @@ class CurveTests(unittest.TestCase):
         rows=[{"STAT_CODE":w.TABLE,"ITEM_NAME1":f"국고채({n}년)","ITEM_CODE1":str(n)} for n in w.TENORS]
         self.assertEqual(w.discover_codes(rows),{2:"2",3:"3",10:"10"})
         with self.assertRaises(ValueError): w.discover_codes(rows[1:])
-        with self.assertRaises(ValueError): w.ecos_rows({"StatisticSearch":{"list_total_count":2,"row":[{}]}})
+        with self.assertRaises(RuntimeError): w.ecos_rows({"StatisticSearch":{"list_total_count":2,"row":[{}]}})
 
     def test_actual_data_png_and_easy_caption(self):
         report={"rows":[A,B],"events":[(2,"역전 확대")],"us":None}
@@ -49,6 +49,13 @@ class CurveTests(unittest.TestCase):
         png=w.render_image(report)
         im=Image.open(io.BytesIO(png))
         self.assertEqual(im.size,(1200,1640)); im.verify()
+
+    def test_normalization_and_correct_tenor_explanation(self):
+        report={"rows":[B,C],"events":[(2,"역전 해소")],"us":None}
+        self.assertIn("대출 확대를 보장하지",w.caption(report))
+        self.assertNotIn("실적·증시 부담 가능",w.caption(report))
+        sample={**B,"3":3.580,"10":3.610}
+        self.assertIn("3년 금리 상승",w.plain_reason(B,sample,3))
 
     def test_duplicate_key_independent_of_us_context(self):
         r={"rows":[A,B],"events":[(2,"역전 확대")],"us":None}
