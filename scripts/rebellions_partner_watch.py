@@ -107,7 +107,11 @@ def tg_html(value):
 
 
 def norm_title(value):
-    v = norm_text(value).lower()
+    v = norm_text(value)
+    # An explicit Investing.com syndication byline is not part of the headline.
+    # Normalize only this provider's trailing attribution, not arbitrary "by" text.
+    v = re.sub(r"\s+By\s+[A-Za-z][A-Za-z0-9 .&]{1,48}\s+-\s+Investing\.com(?:\s+한국어)?$", "", v)
+    v = v.lower()
     # RSS providers may change only the publisher suffix (e.g. "- 디일렉" -> "- thelec.kr").
     # Strip that suffix before hashing so the exact same story cannot alert twice.
     v = re.sub(r"\s+-\s+[^-]{2,60}$", "", v)
@@ -294,6 +298,49 @@ def capital_event_kind(title):
     return None
 
 
+def public_ax_outlook(title, summary=""):
+    """Recognize the conference/outlook, never a separately reported real milestone."""
+    head = norm_text(title).lower()
+    text = head + " " + norm_text(summary).lower()
+    if not re.search(r"리벨리온|\brebellions\b", head):
+        return False
+    # Keep fresh orders, contracts, actual deployments and cancellations independent,
+    # even if announced at the same conference. Historical examples in the lead
+    # are not sufficient to make a conference headline a new commercial event.
+    if re.search(r"수주|발주|납품|출하|계약|투자\s*(?:유치|완료|확정)|지분\s*투자|"
+                 r"업무협약|mou|공동\s*개발|신규\s*고객|추가\s*(?:도입|공급|설치|발주)|"
+                 r"(?:도입|공급|설치|검수|실증|검증|양산|가동|상용화)\s*(?:확정|완료|개시|착수|성공)|"
+                 r"(?:\d[\d,]*)\s*(?:대|장|개|억원)\s*(?:도입|공급|납품|발주)|"
+                 r"철회|취소|중단|무산|결렬", head):
+        return False
+    if re.search(r"\bk[\s-]*ai\s*(?:day|데이)\b", text):
+        return True
+    near = re.search(r"상용화\s*(?:까지\s*)?(?:딱\s*)?(?:단\s*)?(?:한\s*발\s*(?:짝|자국)|눈앞)", head)
+    domestic_chip = "국산" in head and re.search(r"\bnpu\b|ai\s*반도체|신경망처리장치", head)
+    context = re.search(r"박성현|공공\s*ax|공공\s*부문|공공\s*넘어|대규모", head)
+    return bool(near and domestic_chip and context)
+
+
+def public_ax_cohort(item, now=None):
+    """Date-bound conference event key; the verified Dec 15 event includes immediate follow-ups."""
+    if conference_signal(item.get("title", ""), item.get("summary", "")) != "forum|rebellions|public_ax":
+        return None
+    pub = item.get("published_kst") or item.get("first_seen_kst")
+    if not pub and item.get("official") and now is not None:
+        pub = now.isoformat()
+    try:
+        stamp = dt.datetime.fromisoformat(str(pub or ""))
+        day = stamp.astimezone(ZoneInfo("Asia/Seoul")).date() if stamp.tzinfo else stamp.date()
+    except (TypeError, ValueError):
+        return None
+    # The documented K-AI Day 2026 occurred on Dec 15; its immediate
+    # reprints/follow-ups on Dec 16-17 share that dated event.
+    anchor = dt.date(2026, 12, 15)
+    if 0 <= (day - anchor).days <= 2:
+        day = anchor
+    return "forum|rebellions|public_ax|" + day.isoformat()
+
+
 def conference_signal(title, summary=""):
     """A forum's participants are not necessarily each other's contracting parties."""
     head = norm_text(title).lower()
@@ -303,6 +350,8 @@ def conference_signal(title, summary=""):
                                "수주", "발주", "납품", "양산", "업무협약 체결",
                                "mou 체결", "공동개발 계약", "투자 유치", "지분 투자")):
         return None
+    if public_ax_outlook(title, summary):
+        return "forum|rebellions|public_ax"
     taiwan = any(x in text for x in ("대만", "taiwan", "chinese taipei"))
     forum = any(x in text for x in ("경제협력위원회", "경협위", "한경협", "cieca",
                                     "협력판 키운다", "협력 방향", "공급망 협력 논의"))
@@ -547,6 +596,18 @@ def find_duplicate_event(item, seen, now, semantic_hours=336):
             if ((prior.get("alerted") or prior.get("pending_alert")) and when and when >= cutoff
                     and skt_rebelserver_launch_key(prior) == launch_key):
                 return f"same_event:{launch_key}"
+    if item_sig == "forum|rebellions|public_ax":
+        # Recompute old records (the Dec 15 alerts had null signatures).
+        # Do not merge distinct later conferences under the generic 14-day window.
+        cohort = public_ax_cohort(item, now)
+        if cohort:
+            for prior in seen.values():
+                if not (prior.get("alerted") or prior.get("pending_alert")):
+                    continue
+                when = seen_time(prior)
+                if when and when >= cutoff and public_ax_cohort(prior) == cohort:
+                    return "same_event:" + cohort
+        return None
     if not item_sig:
         return None
 
@@ -686,7 +747,10 @@ def classify(title, summary=""):
             "paid_report": "투자 납입·완료 보도",
             "cancelled": "투자 협상·거래 중단 보도",
         }[samsung[0]]
-    if conference_signal(title, summary):
+    conference = conference_signal(title, summary)
+    if conference == "forum|rebellions|public_ax":
+        return "상용화 전망·행사 발표(계약 미확정)"
+    if conference:
         return "협력 방향·행사 발표(계약 미확정)"
     if capital_event_kind(title) == "acquisition":
         return "인수·합병"

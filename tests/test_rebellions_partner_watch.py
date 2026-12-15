@@ -733,6 +733,77 @@ class RebellionsCurrencyTests(unittest.TestCase):
 
 
 
+
+class RebellionsPublicAXConferenceRegression(unittest.TestCase):
+    HEADLINES = (
+        '[현장] 박성현 리벨리온 대표 "국산 NPU 대규모 상용화까지 단 한 발자국" - 파이낸셜포스트',
+        '[현장] 박성현 리벨리온 대표 "국산 NPU 대규모 상용화까지 단 한 발자국" By FinancialPost - Investing.com 한국어',
+        '리벨리온, 공공 AX 공략… “국산 NPU 상용화 한 발짝” - 동아일보',
+        '리벨리온, 국산 AI 반도체 대규모 상용화 눈앞…공공 넘어 민간·해외 시장 공략 - 중앙이코노미뉴스',
+    )
+
+    def setUp(self):
+        self.now = dt.datetime.fromisoformat("2026-12-15T16:42:22+09:00")
+
+    def item(self, title, n, day="2026-12-15"):
+        return {"title": title, "summary": title, "url": f"https://publisher.example/{n}",
+                "published_kst": f"{day}T14:44:00+09:00"}
+
+    def prior(self, title=None, pending=False):
+        return dict(self.item(title or self.HEADLINES[0], 0),
+                    first_seen_kst="2026-12-15T15:15:36+09:00",
+                    event_signature=None, material_stage=4,
+                    alerted=not pending, pending_alert=pending)
+
+    def test_original_and_explicit_syndication_share_title(self):
+        self.assertEqual(norm_title(self.HEADLINES[0]), norm_title(self.HEADLINES[1]))
+        self.assertEqual(find_duplicate_event(self.item(self.HEADLINES[1], 1),
+                                             {"old": self.prior()}, self.now), "same_title")
+
+    def test_four_real_headlines_replay_as_one_event_not_commercialization(self):
+        seen = {}
+        emitted = []
+        for n, title in enumerate(self.HEADLINES):
+            item = self.item(title, n)
+            self.assertEqual(material_stage(title, title), 0)
+            self.assertEqual(classify(title, title), "상용화 전망·행사 발표(계약 미확정)")
+            if not find_duplicate_event(item, seen, self.now):
+                emitted.append(title)
+                seen[str(n)] = self.prior(title, pending=True)
+        self.assertEqual(emitted, [self.HEADLINES[0]])
+
+    def test_legacy_confirmed_record_and_named_event_next_day_are_deduped(self):
+        for title in self.HEADLINES[2:] + (
+            "리벨리온, 첫 공공 AX 컨퍼런스 K-AI Day 2026 개최…국산 NPU 확산",
+            "리벨리온, 첫 공공부문 K-AI 데이 2026 개최",
+        ):
+            with self.subTest(title=title):
+                item = self.item(title, 2, "2026-12-16")
+                result = find_duplicate_event(item, {"old": self.prior()},
+                                              self.now + dt.timedelta(days=1))
+                self.assertEqual(result, "same_event:forum|rebellions|public_ax|2026-12-15")
+
+    def test_actual_new_orders_deployments_and_validation_not_suppressed(self):
+        for title in (
+            "리벨리온 K-AI Day서 한국전력 NPU 100대 신규 수주",
+            "리벨리온 K-AI Day서 SKT 리벨서버 80대 추가 도입",
+            "리벨리온 K-AI Day서 신규 고객 NPU 공급계약 체결",
+            "리벨리온 K-AI Day서 공공 AX NPU 실증 완료",
+            "리벨리온 K-AI Day서 국산 NPU 상용화 개시",
+        ):
+            with self.subTest(title=title):
+                self.assertFalse(watcher.public_ax_outlook(title))
+                self.assertNotEqual(event_signature(title), "forum|rebellions|public_ax")
+                self.assertIsNone(find_duplicate_event(self.item(title, 3),
+                                                       {"old": self.prior()}, self.now))
+
+    def test_distinct_later_conference_not_suppressed_by_generic_window(self):
+        title = "리벨리온, 새 공공 AX 컨퍼런스 K-AI Day 개최…국산 NPU 확산"
+        self.assertIsNone(find_duplicate_event(self.item(title, 4, "2026-12-22"),
+                                              {"old": self.prior()},
+                                              self.now + dt.timedelta(days=7)))
+
+
 if __name__ == "__main__":
     unittest.main()
 
