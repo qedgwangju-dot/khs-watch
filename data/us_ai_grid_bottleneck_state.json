@@ -82,11 +82,10 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-15T17:00:41+09:00",
-  "metric_observation_count": 2,
+  "last_checked_at_kst": "2026-12-15T22:24:33+09:00",
+  "metric_observation_count": 1,
   "event_count": 0,
   "latest_evidence_urls": [
-    "https://finance.yahoo.com/energy/articles/power-transformer-market-hit-usd-153000209.html",
     "https://finance.yahoo.com/technology/ai/articles/data-center-transformer-market-research-141800508.html"
   ],
   "transformer_imports": {
@@ -967,12 +966,12 @@
         }
       }
     },
-    "last_checked_at_kst": "2026-12-15T17:00:41+09:00",
+    "last_checked_at_kst": "2026-12-15T22:24:33+09:00",
     "last_error": "",
     "pending_month": "2026-11"
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-15T17:02:12+09:00",
+    "checked_at_kst": "2026-12-15T22:25:40+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-11T15:13:52+09:00",
@@ -1222,16 +1221,16 @@
     "alert_layout_version": 2
   },
   "discovery_health": {
-    "rss_ok": 39,
-    "rss_failed": 6,
-    "urls_resolved": 48,
-    "pages_opened": 14,
-    "bing_ok": 15,
-    "bing_failed": 1,
-    "google_ok": 24,
+    "rss_ok": 60,
+    "rss_failed": 1,
+    "urls_resolved": 114,
+    "pages_opened": 19,
+    "bing_ok": 40,
+    "bing_failed": 0,
+    "google_ok": 20,
     "gdelt_ok": 0,
     "gdelt_failed": 0,
-    "news_candidates": 24
+    "news_candidates": 34
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1257,7 +1256,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-15T17:00:41+09:00",
+    "last_success_at_kst": "2026-12-15T22:24:33+09:00",
     "last_failure_at_kst": "2026-12-13T18:11:51+09:00"
   }
 }
