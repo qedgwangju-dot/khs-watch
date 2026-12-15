@@ -22,5 +22,15 @@
     "fingerprint": "0e7984f6b005b2bfdff9267a2c7b67559edb5a29847d46aa90dbe981ffebd040"
   },
   "last_message_id": 663,
-  "last_send_confirmed_at_kst": "2026-11-26T07:40:35.951598+09:00"
+  "last_send_confirmed_at_kst": "2026-11-26T07:40:35.951598+09:00",
+  "pending_delivery": {
+    "date": "2026-12-14",
+    "direction_and_levels": [
+      [
+        "하향",
+        525
+      ]
+    ],
+    "fingerprint": "2113c9c9f536ab339f54eaf3e25ae6ea5220f478ccb1937666dc9122a7949015"
+  }
 }
