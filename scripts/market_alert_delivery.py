@@ -194,7 +194,7 @@ def send_message(text: str) -> int:
             _receipts[int(previous["message_id"])] = previous
             print(f"market_alert_delivery_reused=true stage={context.get('stage')} message_id={previous['message_id']}", flush=True)
             return int(previous["message_id"])
-        plain = rendered_text(text)
+        plain = rendered_text(text).rstrip("\n")
         if not 0 < len(plain) <= 4096:
             raise RuntimeError("Market alert text exceeds Telegram's rendered text limit")
         base = {"delivery_key": key, **public, "read_only": False, "context": context,
