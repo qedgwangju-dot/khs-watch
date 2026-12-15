@@ -457,6 +457,22 @@
       "expected_chunks": 1,
       "id": "48016726953:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-15T17:45:06.218269+00:00",
+      "events": [
+        {
+          "category": "법규·의무 보고·감사",
+          "entity": "OpenAI",
+          "key": "fp:3da018e12f63049de87ed85e",
+          "title": "Ex-OpenAI and Anthropic safety insiders turn to lawmakers to rein in former employers - TechCrunch",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPQ2NYMS1Kd3V1UG40Vjk3RkNDZFpxelhrUTJwLXg2RElzQkdDNUhyNnRQcVdXdDd0bTY4ckZsOVZYRnlwZHdaRGxkWTJJakhDWEdNUGhmZngxQVE3QjByRFNqaTR4ZVBFdnJ5TGt0SXA2OTlyb3dKNGFNVzNfMFp5TEgteVZNUjRYTXRqcXVJWExQSmVYSmwxdVZYamJKS0JXVnowUDYxdkhUWm80LVQtYjZhbm1UaGRwa2dtMg?oc=5"
+        }
+      ],
+      "expected_chunks": 1,
+      "id": "49605869394:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
