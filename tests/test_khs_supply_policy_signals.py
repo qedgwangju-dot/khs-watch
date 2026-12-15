@@ -54,6 +54,23 @@ def simulate(seen=(), docs=DOCS, articles=ARTICLES):
 
 
 class SupplyPolicyTests(unittest.TestCase):
+    def test_spare_slot_does_not_reintroduce_an_unrelated_wire(self):
+        for title in ("Trump says Turkey made a deal to get rid of Russian imports - Reuters",
+                      "Trump says Russian cinema will feature at festival",
+                      "Trump says Ukraine and Russia attended the meeting"):
+            self.assertIsNone(watch.trump_story_profile(title))
+        wire = next(r for r in watch.STORY_RULES if r.key == "trump_direct_policy_remarks_watch")
+        item = {"title": "Trump says Russia and Ukraine will begin peace talks",
+                "source": "Reuters", "link": "https://www.reuters.com/example",
+                "published_kst": NOW.isoformat()}
+        self.assertIsNotNone(watch.trump_story_profile(item["title"]))
+        other = {"rule": wire, "items": [item]}
+        supply = [{"rule": RULE, "items": [row]} for row in simulate()[-2:]]
+        choose = watch.select_currency_safe_general_alerts
+        self.assertEqual(choose(supply + [other], NOW), supply)
+        self.assertEqual(choose([other] + supply, NOW), [other])
+        self.assertEqual(choose([other], NOW), [other])
+
     def test_six_reports_five_decisions_two_bundles(self):
         items = simulate()
         self.assertEqual(len(items), 5)
