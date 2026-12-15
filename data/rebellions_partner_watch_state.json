@@ -183,13 +183,16 @@
       }
     },
     "a65daae4a00090bc1f640c4dfc686ee8": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "928e0aec0f7d84a1a4ad28c1",
         "dc423f8773ada40236d4076c"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-15 16:42 KST\n신규 핵심 변화: 2건\n\n1. [도입·상용화] 리벨리온, 공공 AX 공략… “국산 NPU 상용화 한 발짝” - 동아일보\n- 출처: 동아일보\n- 공개시각: 2026-12-15T16:04+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMidkFVX3lxTE9zaXk3Y3lWWi13b09HeWNBQWpIMVVPRkRXOEc0T1dzeFNweUdwSHlrQXd3dEZvOHduM0ZaSHhiVnFWMWY4Z1lHQk8zdm5vVnhZTVNweXJJZDVXdVJGdndDcFVnVzRzM0JINTFIMUhsUnhQZEdJTEHSAWZBVV95cUxNUHJ5UFVrMjBpTDM2N0xlOFZZSkt6LUhqQVlXOGZKQk9pbjZMZDRlUm1jSlNnb0lMT1lDODNLUnd5akdYZlJtN1VrOHU0TTJiY3g4R2JobEpTaHdzT2Z3dXVUN3VtRVE?oc=5\">기사 보기(구글뉴스 경유)</a>\n\n2. [도입·상용화] 리벨리온, 국산 AI 반도체 대규모 상용화 눈앞…공공 넘어 민간·해외 시장 공략 - 중앙이코노미뉴스\n- 출처: 중앙이코노미뉴스\n- 공개시각: 2026-12-15T16:03+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMickFVX3lxTFBiNkFlTVNURzdtRFNjQkdNeWZKUmNiMTdUNlpRR3Z4NlNLaFBuLVp6ZVlVbnBKTmhwemxXU0cwT1ltTms3bXRxQTBfZ0FjdDJEbFlYMUFsRjFmX1I4YlFPdXA5cUtycWZBYm5qaEZYUmFaQQ?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-15T16:42:22+09:00"
+      "created_at_kst": "2026-12-15T16:42:22+09:00",
+      "attempt_owner": "49490342710:1",
+      "attempted_at_kst": "2026-12-15T16:42:46+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -5219,7 +5222,7 @@
       "material_stage": 4,
       "first_seen_kst": "2026-12-15T16:42:22+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     },
     "dc423f8773ada40236d4076c": {
       "title": "리벨리온, 국산 AI 반도체 대규모 상용화 눈앞…공공 넘어 민간·해외 시장 공략 - 중앙이코노미뉴스",
@@ -5236,7 +5239,7 @@
       "material_stage": 4,
       "first_seen_kst": "2026-12-15T16:42:22+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
