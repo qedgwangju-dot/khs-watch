@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-15T22:02:10+09:00",
+  "last_checked_kst": "2026-12-16T01:42:45+09:00",
   "media_id": null,
   "cftc_date": "December 8, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-15T22:02:10+09:00",
+    "checked_kst": "2026-12-16T01:42:45+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 8, 2026",
@@ -89,8 +89,8 @@
         "settlement": 106.90625,
         "change": 0.171875,
         "pct_change": 0.1610305958132045,
-        "open_interest": 6256969,
-        "oi_change": 43521,
+        "open_interest": 6243806,
+        "oi_change": 30358,
         "volume": 1620374,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-14",
@@ -110,8 +110,8 @@
         "settlement": 108.25,
         "change": 0.375,
         "pct_change": 0.34762456546929316,
-        "open_interest": 1860798,
-        "oi_change": 12554,
+        "open_interest": 1860789,
+        "oi_change": 12545,
         "volume": 322271,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-14",
@@ -131,8 +131,8 @@
         "settlement": 110.125,
         "change": 0.46875,
         "pct_change": 0.42747221430607013,
-        "open_interest": 2481041,
-        "oi_change": 1241,
+        "open_interest": 2482835,
+        "oi_change": 3035,
         "volume": 371437,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-14",
@@ -220,15 +220,15 @@
         "previous_close": 26322.5,
         "pct_change": -1.2736252255674803,
         "change_points": -335.25,
-        "open_interest": 310243,
-        "oi_change": 5897,
+        "open_interest": 305816,
+        "oi_change": 1470,
         "oi_scope": "CME EMINI NASD FUT total product daily",
         "source": "CME Daily Bulletin PG11 official settlement/OI",
         "official": true,
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-14",
         "month": "DEC26",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026121508"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026121511"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
@@ -341,7 +341,7 @@
       "nq_price_fresh": true,
       "nq_price_expected_session": "2026-12-14",
       "nq_weekly_oi_down": true,
-      "nq_daily_oi_change": 5897,
+      "nq_daily_oi_change": 1470,
       "nq_daily_oi_down": false,
       "nq_oi_down": false,
       "nq_short_cover": true,
@@ -367,7 +367,7 @@
       "ten_year_short_oi_share": 50.78918374124548,
       "event_key": "CFTC-TFF-2026-12-08:six-tenor-build",
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 7
+      "report_age_days": 8
     }
   },
   "format_revision": 14,
