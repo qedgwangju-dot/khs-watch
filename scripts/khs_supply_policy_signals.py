@@ -1,0 +1,461 @@
+"""Cross-check supply policy milestones. This module never sends or commits seen state."""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import io
+import re
+import urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import urlsplit
+
+try:
+    import khs_china_robot_export_control as china
+    import khs_ndaa_ai_policy as congress
+    from khs_article_detail import extract_article_detail
+except ImportError:
+    from scripts import khs_china_robot_export_control as china
+    from scripts import khs_ndaa_ai_policy as congress
+    from scripts.khs_article_detail import extract_article_detail
+
+
+RULE_KEY = "supply_chain_policy_change"
+KST = dt.timezone(dt.timedelta(hours=9))
+ET_US = dt.timezone(dt.timedelta(hours=-5))  # December publication dates
+GALLIUM = "https://www.asiaone.com/china/china-approves-first-us-gallium-shipment-2023-sources-say"
+MOFCOM = "https://www.mofcom.gov.cn/zfxxgk/fdzdgknr/ztfl/dwmygl/art/2026/art_c486608d598f42be97f03adcff825098.html"
+EU = "https://ec.europa.eu/commission/presscorner/api/files/document/print/en/qanda_26_2721/QANDA_26_2721_EN.pdf"
+ESS = "https://public-inspection.federalregister.gov/2026-25552.pdf"
+ESS_FINAL = "https://www.govinfo.gov/content/pkg/FR-2026-12-16/html/2026-25552.htm"
+CAR = "https://www.govinfo.gov/content/pkg/BILLS-119hr8730eh/html/BILLS-119hr8730eh.htm"
+CAR_STATUS = congress.BillSpec("hr", 8730, "vehicle")
+ROBOT_STATUS = congress.BillSpec("hr", 11244, "ndaa")
+EU_NEWS = "https://koreaittimes.com/news/articleView.html?idxno=160009"
+AMR_NEWS = "https://www.irobotnews.com/news/articleView.html?idxno=50045"
+ROBOT_NEWS = "https://n.news.naver.com/mnews/article/366/0001211793?sid=101"
+CAR_NEWS = "https://sedaily.com/article/20125365"
+ESS_NEWS = "https://n.news.naver.com/mnews/article/029/0003064223?sid=101"
+
+
+def _plain(raw):
+    raw = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", raw)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", raw)).split())
+
+
+def _has(text, *terms):
+    text = text.casefold()
+    return all(term.casefold() in text for term in terms)
+
+
+def _pdf(url):
+    from pypdf import PdfReader
+
+    if url not in (EU, ESS):
+        raise ValueError("unexpected policy PDF")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "KHS-policy-watch"}), timeout=10) as resp:
+        data = resp.read(6_000_001)
+    if len(data) > 6_000_000 or not data.startswith(b"%PDF"):
+        raise ValueError("not a bounded policy PDF")
+    reader = PdfReader(io.BytesIO(data))
+    if len(reader.pages) > 30:
+        raise ValueError("unexpected policy PDF length")
+    return " ".join(" ".join(page.extract_text() for page in reader.pages).split())
+
+
+def _article(raw, url, now, listing=""):
+    article = extract_article_detail(raw, listing_title=listing, source_url=url)
+    if not article["body_verified"] or not article["title_aligned"]:
+        raise ValueError("article text not verified")
+    stamp = article["published_kst"]
+    if not stamp and urlsplit(url).hostname == "n.news.naver.com":
+        match = re.search(r'_ARTICLE_DATE_TIME[^>]*data-date-time="([\d: -]+)"', raw)
+        if match:
+            stamp = dt.datetime.fromisoformat(match[1]).replace(tzinfo=KST).isoformat()
+    published = dt.datetime.fromisoformat(stamp)
+    if published.tzinfo is None or published > now:
+        raise ValueError("article time missing or in the future")
+    return article["title"], " ".join(article["body"].split()), published.astimezone(KST)
+
+
+def _event(key, day, source, link, title, core, details, timeline, follow, *, links=(), reported=False):
+    stamp = dt.datetime.combine(day, dt.time.min, tzinfo=KST)
+    return {
+        "supply_event": "supply:" + key, "source": source, "link": link,
+        "title": title, "body_verified": True, "published_precision": "date",
+        "published_kst": stamp.isoformat(), "official_direct_verified": not reported,
+        "supply_profile": {"title": title, "core": core, "details": details, "timeline": timeline,
+                           "next": follow, "links": list(links)},
+    }
+
+
+def lines(profile):
+    result = [
+        "- 핵심: " + profile["core"],
+        *("  • " + fact for fact in profile["details"]),
+        "- 타임라인:",
+        *("  • " + step for step in profile["timeline"]),
+        "- 다음 확인: " + profile["next"],
+    ]
+    if profile["links"]:
+        result.append("- 근거: " + " · ".join(
+            f'<a href="{html.escape(url, quote=True)}">{label}</a>' for label, url in profile["links"]
+        ))
+    return result
+
+
+def _gallium(docs, news):
+    title, body, date = news.get(GALLIUM, ("", "", None))
+    if not (date and date.date() == dt.date(2026, 12, 8)
+            and _has(title, "gallium", "US", "2023")
+            and _has(body, "approved the first shipment of gallium to the US", "three people",
+                     "less than one metric ton", "last month", "Shenzhen", "condition of anonymity",
+                     "not clear whether any additional shipments", "no gallium metal shipments to the US since June 2023")):
+        return
+    links = []
+    timeline = ["2023년 수출통제 도입 → 2026년 11월 선전 정상회담 무렵 승인설 → 12월 8일 로이터 보도"]
+    if _has(docs.get(MOFCOM, ""), "2026年第59号", "2026年11月28日起至2027年1月27日", "2024年第46号",
+            "对美国出口管制", "第二款暂停实施"):
+        timeline.append("중국 상무부 제59호: 대미 통제 공고 제46호 제2항 적용 유예는 2026년 11월 28일~2027년 1월 27일입니다.")
+        links.append(("중국 상무부", MOFCOM))
+    item = _event("gallium:us-license-2026-11", date.date(), "로이터 전재 · AsiaOne", GALLIUM,
+                  "중국, 대미 갈륨 1톤 미만 수출 허가 보도…실제 선적은 미확인",
+                  "로이터는 익명 소식통 3명을 인용해 중국이 2023년 통제 도입 후 처음으로 미국행 갈륨 수출을 허가했다고 보도했습니다.",
+                  ["물량은 소식통 2명이 밝힌 1톤 미만입니다. 보도 당시 중국 통계에는 2023년 6월 이후 대미 금속 갈륨 선적 기록이 없었습니다.",
+                   "회담과의 인과관계나 추가 허가는 확인되지 않았습니다. 개별 허가가 반도체용 갈륨 공급 정상화를 뜻하지는 않습니다."],
+                  timeline, "추가 수출허가와 중국 해관의 실제 미국행 통관 물량입니다.", links=links, reported=True)
+    item.update(published_kst=date.isoformat(), published_precision="time")
+    return item
+
+
+def _diversify(docs, news):
+    if not _has(docs.get(EU, ""), "Diversify EU package", "9 December 2026", "permanent magnets and inverters",
+                "proposals to the European Parliament and to the Council", "8-week period of feedback"):
+        return
+    facts = ["로봇·전기차·전력변환 장비의 대체 조달처가 쟁점입니다. 중국산 일괄 수입금지나 한국 업체의 수주 확정은 아닙니다."]
+    if _has(docs[EU], "case-by-case", "tariffs or quotas", "demand aggregation"):
+        facts.insert(0, "의존 위험을 품목별로 분석한 뒤 관세·쿼터나 공동 수요 확보 같은 수단을 검토하는 방식입니다.")
+    links = []
+    title, body, _ = news.get(EU_NEWS, ("", "", None))
+    if _has(title, "영구자석", "인버터") and _has(body, "영구자석 공급 92% 단일 국가", "집행위원회", "인버터"):
+        facts.insert(0, "Korea IT Times는 EU 영구자석 공급의 92%가 한 국가에 집중됐다고 전했습니다.")
+        links.append(("Korea IT Times", EU_NEWS))
+    return _event("eu:diversify-proposal-2026", dt.date(2026, 12, 9), "EU 집행위원회", EU,
+                  "EU, 영구자석·인버터 공급망 다변화 제안",
+                  "EU 집행위가 특정 공급국 의존을 줄이기 위한 다변화 패키지를 제안했습니다. 영구자석과 인버터를 우선 검토 분야로 꼽았습니다.",
+                  facts, ["2026년 12월 9일 제안 → 공개 의견수렴 8주 예정 · 유럽의회와 EU 이사회 심의 필요",
+                          "품목별 의무와 시행일은 확정되지 않았습니다."],
+                  "최종 적용 품목·기준과 국내 공급사의 가격 경쟁력 및 고객 인증입니다.", links=links)
+
+
+def _vehicles(docs, news, action):
+    if not action:
+        return
+    day, stage = action["date"], action["stage"]
+    if day > dt.date(2026, 12, 10):
+        return _bill_change(CAR_STATUS, action)
+    if not (day == dt.date(2026, 12, 10) and stage == "received-senate"
+            and _has(docs.get(CAR, ""), "Connected Vehicle Security Act of 2026",
+                     "Motor vehicles.--On and after January 1, 2027", "a foreign entity of concern may not manufacture, sell",
+                     "authorizations", "SEC. 12. SUNSET", "15 years after the date of the enactment", "subsequent 5-year periods",
+                     "Passed the House of Representatives December 9, 2026")):
+        return
+    links = [("상원 접수 기록", CAR_STATUS.url)]
+    facts = ["금지 기간은 제정일로부터 15년이며, 안보상 필요성 판단 등 요건을 충족하면 5년씩 연장할 수 있습니다. ‘2042년까지 확정’은 아닙니다."]
+    title, body, _ = news.get(CAR_NEWS, ("", "", None))
+    if _has(title, "2042", "공급망") and _has(body, "외교부", "공급망", "커넥티드"):
+        facts.append("서울경제는 중국 외교부가 글로벌 공급망을 훼손한다며 반발했다고 보도했습니다.")
+        links.append(("서울경제", CAR_NEWS))
+    return _event("hr8730:received-senate", day, "미 하원 통과 문안", CAR,
+                  "미 커넥티드카 제한안 상원 접수…중국산 차량 전면 금지 확정 아님",
+                  "H.R.8730 하원안은 우려 외국 기업의 미국 내 차량 제조·판매와 수입 등을 제한합니다. 기업의 지배관계와 별도 허가에 따라 적용이 달라집니다.",
+                  facts, ["2026년 12월 9일 미 하원 통과 → 12월 10일 상원 접수 · 제정 전", "하원안상 차량 제한 시작일은 2027년 1월 1일입니다."],
+                  "상원 수정·최종 제정 여부와 완성차 업체별 지분·지배관계 및 예외 허가입니다.", links=links)
+
+
+def _batteries(docs, news, now):
+    # The public-inspection copy contains a placeholder, not an enforceable closing date.
+    gazette = docs.get(ESS_FINAL, "")
+    deadline = re.search(r"DATES:\s*Comments .{0,150}?received by ([A-Za-z]+ \d{1,2}, \d{4})", gazette, re.I)
+    published = bool(deadline and _has(gazette, "December 16, 2026", "2026-25552", "BIS-2026-0199"))
+    body = gazette if published else docs.get(ESS, "")
+    if not _has(body, "November 3, 2026", "Secretary of Commerce initiated an investigation", "section 232",
+                "BIS-2026-0199", "battery cells", "inverters", "battery management systems",
+                "associated software", "tariffs or quotas"):
+        return
+    if published:
+        day, key, url = dt.date(2026, 12, 16), "published", ESS_FINAL
+        close = dt.datetime.strptime(deadline[1], "%B %d, %Y").date()
+        if not day < close <= day + dt.timedelta(days=90):
+            return
+        step = f"2026년 12월 16일 게재 → 의견 제출 마감 {close.isoformat()} (미국 현지)"
+    else:
+        if now.astimezone(ET_US).date() >= dt.date(2026, 12, 16) or not _has(
+                body, "2026-25552 Filed: 12/11/2026", "Publication Date: 12/16/2026", "21 DAYS AFTER PUBLICATION"):
+            return
+        day, key, url = dt.date(2026, 12, 11), "inspection", ESS
+        step = "2026년 12월 11일 사전공개 → 12월 16일 게재 예정 → 실제 게재 후 21일 내 의견 접수 (미국 현지)"
+    links = []
+    title, article, _ = news.get(ESS_NEWS, ("", "", None))
+    if _has(title, "배터리", "ESS") and _has(article, "미국 상무부", "수입산 배터리", "에너지저장장치", "조사에 착수"):
+        links.append(("디지털타임스", ESS_NEWS))
+    return _event("bis:2026-25552:" + key, day, "미 상무부 · BIS-2026-0199", url,
+                  "미 배터리·ESS 232조 조사, " + ("의견 마감일 공표" if published else "의견수렴 예고…관세율 미정"),
+                  "미 상무부가 수입 배터리와 에너지저장장치의 안보 영향을 조사합니다. 관세나 수입 쿼터는 의견수렴 대상이지 확정 조치가 아닙니다.",
+                  ["배터리 셀·소재, 인버터, 배터리 관리장치와 관련 소프트웨어도 포함합니다. 중국산에만 한정된 조사가 아닙니다."],
+                  ["2026년 11월 3일 조사 개시", step],
+                  "대상 품목·국가별 예외와 최종 조치입니다. 한국 업체도 미국 생산분과 수입 부품의 영향이 다를 수 있습니다.", links=links)
+
+
+def _bill_change(spec, action):
+    stage = action["stage"]
+    if stage not in {"passed-house", "passed-senate", "house-agreed-senate-amendment",
+                     "senate-agreed-house-amendment", "presented", "signed", "enacted",
+                     "vetoed", "passage-failed"}:
+        return
+    label = congress.STAGE_LABELS[stage]
+    issue, scope = ("미 커넥티드카 제한안", "우려 외국 기업 정의와 적용 기한") if spec == CAR_STATUS else (
+        "미 FY2027 국방수권법", "로봇 조달 관련 발의안 제852조 유지 여부와 적용 범위")
+    day = action["date"]
+    return _event(f"hr{spec.number}:{stage}:{day}", day, "미 의회 · GovInfo", spec.url,
+                  f"{issue} {spec.identifier} · {label}",
+                  f"{spec.identifier}의 의회 처리 기록이 바뀌었습니다. 공식 기록상 단계는 ‘{label}’입니다.",
+                  ["법안 전체의 진행입니다. 최초 문안의 개별 제한이 그대로 시행된다는 의미는 아닙니다."],
+                  [f"{day.year}년 {day.month}월 {day.day}일 미국 현지 · {label}"], scope + "를 새 문안과 대조해야 합니다.")
+
+
+def _robots(docs, news, action):
+    if action and action["date"] > dt.date(2026, 12, 14):
+        return _bill_change(ROBOT_STATUS, action)
+    page = docs.get(congress.RULES_PAGE_URL, "")
+    if not (page and _has(page, "H.R. 11244", "H. Res. 1699",
+            "H. RES. 1691: Not agreed to by a record vote of 197-224", "December 10, 2026",
+            "RULE II COMMITTEE ACTION: REPORTED BY A RECORD VOTE of 8-3 on December 14, 2026")):
+        return
+    facts = ["발의안 제852조는 제정 1년 뒤부터 특정 외국 기업이 제조·조립한 지상 로봇의 미 국방부 조달·임차 등을 제한하는 안입니다. 민간 판매 전면 금지가 아닙니다."]
+    links = [("발의안 §852", congress.RULES_PDF_URL)]
+    timeline = ["2026년 12월 10일 첫 심의규칙안 부결(197 대 224) → 12월 14일 규칙위가 새 안을 8 대 3으로 보고 (미국 현지)"]
+    title, body, _ = news.get(AMR_NEWS, ("", "", None))
+    if _has(title, "로봇", "AMR", "AGV") and _has(body, "국방수권법", "자율이동로봇", "무인운반로봇"):
+        facts.append("휴머노이드는 명시됐습니다. 자율이동로봇(AMR)·무인운반로봇(AGV)까지 포함될 수 있다는 것은 로봇신문의 해석입니다.")
+        links.append(("로봇신문", AMR_NEWS))
+    if china.official_body_verified(docs.get(china.OFFICIAL_URL, "")):
+        timeline.append("중국은 별개로 11월 30일 일부 로봇·관절·기술 수출허가제를 공고했습니다. 시행일은 2026년 12월 29일입니다.")
+        links.append(("중국 제63호", china.OFFICIAL_URL))
+    title, body, _ = news.get(ROBOT_NEWS, ("", "", None))
+    if _has(title, "로봇 안보", "반사이익") and _has(body, "핵심 부품", "수출을 통제", "한국 기업"):
+        facts.append("조선비즈가 전한 한국 기업의 대체 공급 가능성은 전망이며, 실제 수주가 확인된 것은 아닙니다.")
+        links.append(("조선비즈", ROBOT_NEWS))
+    return _event("hr11244:rule-1699-reported", dt.date(2026, 12, 14), "미 하원 규칙위원회", congress.RULES_PAGE_URL,
+                  "미 로봇 조달 제한안, 하원 심의규칙 재추진…AMR·AGV 적용 미확정",
+                  "하원 규칙위가 H.R.11244 심의 절차를 다시 마련했습니다. 이번 표결은 절차안에 관한 것으로 법안 통과가 아닙니다.",
+                  facts, timeline, "본회의 처리 결과와 제852조의 최종 대상·예외, 한국산 대체 조달 공고입니다.", links=links)
+
+
+# Use the listing only for discovery. Bind each change to one complete sentence
+# from the matching publisher's article, never to snippets or related headlines.
+FEEDS = {
+    "https://www.yna.co.kr/rss/international.xml": ("연합뉴스", "www.yna.co.kr"),
+    "https://www.yna.co.kr/rss/industry.xml": ("연합뉴스", "www.yna.co.kr"),
+    "https://www.koreaittimes.com/rss/allArticle.xml": ("Korea IT Times", "www.koreaittimes.com"),
+    "https://www.irobotnews.com/rss/allArticle.xml": ("로봇신문", "www.irobotnews.com"),
+    "https://rss.etnews.com/Section901.xml": ("전자신문", "www.etnews.com"),
+    "https://www.hankyung.com/feed/international": ("한국경제", "www.hankyung.com"),
+    "https://www.sedaily.com/RSS/International": ("서울경제", "www.sedaily.com"),
+}
+# Jurisdiction, subject, milestone, next evidence. The first five reports have
+# independent primary-source checks above; reprints are not a new milestone.
+TOPICS = {
+    "cn-gallium": (r"중국|中|베이징", r"갈륨", (
+        ("shipment", r"통관을? (?:마쳤|완료)|실제(?:로)? (?:수출|선적)(?:했|됐|을 시작)|선적을 (?:재개했|완료했)"),
+        ("more-permits", r"추가(?:로)? .{0,15}(?:허가했|승인했)|추가 (?:수출 )?(?:허가|승인)를 (?:받았|내렸)"),
+        ("suspension", r"유예(?:를| 기간을) (?:다시 |추가로 )?연장했|수출 금지를 재개했"),
+    ), "추가 허가·통관 물량과 상무부 공고의 적용 기간"),
+    "eu-parts": (r"EU|유럽연합|유럽의회", r"영구자석|인버터", (
+        ("vote", r"최종 (?:승인|의결|채택)했|본회의를 통과했"),
+        ("effective", r"(?:다변화|조달|의존).{0,55}(?:시행됐|발효됐|시행에 들어갔)"),
+    ), "품목별 조달 기준과 유예기간"),
+    "us-robot": (r"미국|美|미 (?:국방|의회|하원|상원)", r"로봇|휴머노이드|AMR|AGV", (
+        ("procurement", r"(?:조달|구매).{0,45}(?:지침을 발표했|금지했|시행했|제한에 들어갔)"),
+        ("removed", r"(?:조달|구매).{0,45}(?:조항을 삭제했|대상에서 제외했)"),
+    ), "미 국방부 지침·대상 기업과 실제 발주"),
+    "cn-robot": (r"중국|中|상무부", r"로봇|휴머노이드|로봇용 관절", (
+        ("implemented", r"수출.{0,18}(?:시행에 들어갔|시행했|발효됐)"),
+        ("changed", r"수출.{0,16}(?:통제|허가).{0,20}(?:완화했|대상을 확대했|대상에서 제외했)"),
+    ), "중국 상무부의 대상 품목·기술과 허가 예외"),
+    "us-vehicles": (r"미국|美|미 상무부", r"커넥티드카|커넥티드 차량|중국산 (?:자동)?차", (
+        ("guidance", r"(?:수입|판매|제조).{0,45}(?:시행규칙을 발표했|예외를 승인했|금지를 시행했)"),
+    ), "업체별 지배관계와 허가 예외"),
+    "us-ess": (r"미국|美|미 상무부", r"배터리|ESS|에너지저장장치", (
+        ("findings", r"(?:232조|안보 조사).{0,45}(?:결과를 발표했|보고서를 제출했|조사를 종료했)"),
+        ("tariff", r"(?:관세|쿼터).{0,30}(?:부과하기로 결정했|부과했|최종 확정했|도입했)"),
+        ("exemption", r"(?:관세|쿼터).{0,30}(?:면제했|적용 대상에서 제외했)"),
+    ), "232조 조사 결과·적용 대상과 발효일"),
+}
+
+
+def _matches(text, jurisdiction, subject):
+    return re.search(jurisdiction, text) and re.search(subject, text)
+
+
+def _candidates(feed, raw):
+    source, host = FEEDS[feed]
+    for row in ET.fromstring(raw).iter("item"):
+        title = _plain(row.findtext("title") or "")
+        url = (row.findtext("link") or "").strip()
+        if not url.startswith(("https://" + host + "/", "http://" + host + "/")):
+            continue
+        if not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
+            continue
+        if re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관", title):
+            yield urlsplit(url)._replace(scheme="https", fragment="").geturl(), (source, title)
+
+
+def _followup(url, source, title, body, published, now):
+    if not dt.timedelta(0) <= now - published <= dt.timedelta(hours=48):
+        return
+    for topic, (country, subject, steps, check) in TOPICS.items():
+        if not _matches(title, country, subject):
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+", body[:1400]):
+            if not (28 <= len(sentence) <= 210 and sentence.endswith("다.") and _matches(sentence, country, subject)):
+                continue
+            if re.search(r"예정|전망|관측|예상|검토|가능성|미확인|부인|않았|아니|없었|주장|지난해|작년|기자|https?://|[<>]", sentence):
+                continue
+            if topic == "cn-gallium" and not re.search(r"미국|미국행|대미|對美", sentence):
+                continue
+            if topic == "us-ess" and not re.search(r"232조|국가안보|안보 조사", sentence):
+                continue
+            if topic == "eu-parts" and not re.search(r"조달|의존|다변화|공급망", sentence):
+                continue
+            if topic == "us-robot" and not re.search(r"중국|中|국방부|국방수권법", sentence):
+                continue
+            for name, change in steps:
+                if re.search(change, sentence):
+                    item = _event(f"{topic}:{name}", published.date(), source, url, title, sentence,
+                                  ["언론 보도 기준입니다. 공식 원문과 구체적인 적용 범위는 별도 확인이 필요합니다."],
+                                  [f"{published.year}년 {published.month}월 {published.day}일 {published:%H:%M} KST 보도 · 시행일과 구분"],
+                                  check + "입니다.", reported=True)
+                    item.update(published_kst=published.isoformat(), published_precision="time")
+                    return item
+
+
+def _read_section(fetch):
+    page = fetch(congress.RULES_PAGE_URL, timeout=8)
+    pdf = congress._rules_pdf_url(page)
+    congress._extract_h11244_ugv_section(congress._fetch_rules_pdf(pdf))
+    return _plain(page)
+
+
+def _status(spec, raw, now):
+    status = congress.parse_bill_status(raw, spec, now)
+    expected = "Connected Vehicle Security" if spec == CAR_STATUS else "National Defense Authorization"
+    if expected not in status["title"]:
+        raise ValueError("bill title mismatch")
+    return status["action"]
+
+
+def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
+    """Refresh documents in parallel. A broken publisher must not discard other policies."""
+    if now.tzinfo is None:
+        raise ValueError("timezone required")
+    today = now.astimezone(KST).date()
+    us_day = now.astimezone(ET_US).date()
+    docs, news, actions, candidates = {}, {}, {}, {}
+    pending = set()
+    def due(day, key):
+        return 0 <= (today - dt.date(2026, 12, day)).days <= 14 and not already_seen("supply:" + key)
+
+    if due(8, "gallium:us-license-2026-11"):
+        pending.update((MOFCOM, GALLIUM))
+    if due(9, "eu:diversify-proposal-2026"):
+        pending.update((EU, EU_NEWS))
+    if due(10, "hr8730:received-senate"):
+        pending.update((CAR, CAR_NEWS))
+    if due(14, "hr11244:rule-1699-reported"):
+        pending.update((congress.RULES_PAGE_URL, china.OFFICIAL_URL, AMR_NEWS, ROBOT_NEWS))
+    if us_day < dt.date(2026, 12, 16) and due(11, "bis:2026-25552:inspection"):
+        pending.update((ESS, ESS_NEWS))
+    if us_day >= dt.date(2026, 12, 16) and due(16, "bis:2026-25552:published"):
+        pending.update((ESS_FINAL, ESS_NEWS))
+    bills = {spec.url: spec for spec in (CAR_STATUS, ROBOT_STATUS)}
+    if dt.date(2026, 12, 10) <= today <= dt.date(2027, 1, 20):
+        pending.update(bills)
+    articles = {GALLIUM, EU_NEWS, AMR_NEWS, ROBOT_NEWS, CAR_NEWS, ESS_NEWS}
+
+    def read(url):
+        if url in (EU, ESS):
+            return _pdf(url)
+        if url == congress.RULES_PAGE_URL:
+            return _read_section(fetch)
+        if url == EU_NEWS:
+            try:
+                raw = fetch(url, timeout=9)
+            except (TimeoutError, OSError):
+                raw = fetch(url.replace("://koreaittimes.com", "://www.koreaittimes.com"), timeout=7)
+        else:
+            raw = fetch(url, timeout=7)
+        if url == china.OFFICIAL_URL:
+            return raw
+        if url in bills:
+            return _status(bills[url], raw, now)
+        if url in feeds:
+            return dict(_candidates(url, raw))
+        if url in articles:
+            return _article(raw, url, now)
+        if url in candidates:
+            return _article(raw, url, now, candidates[url][1])
+        return _plain(raw)
+
+    def error(url, issue):
+        print(f"supply_policy_check_failed host={urlsplit(url).hostname} reason={issue}")
+        if failure and url in pending - articles:
+            failure(url, issue)
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        tasks = {pool.submit(read, url): url for url in sorted(pending | set(feeds))}
+        for task in as_completed(tasks):
+            url = tasks[task]
+            try:
+                data = task.result()
+                if url in feeds:
+                    candidates.update(data)
+                elif url in articles:
+                    news[url] = data
+                elif url in bills:
+                    actions[url] = data
+                else:
+                    docs[url] = data
+            except Exception as exc:
+                error(url, type(exc).__name__)
+        output = {}
+        def add(item):
+            if item and not already_seen(item["supply_event"]):
+                output.setdefault(item["supply_event"], item)
+
+        for url, make in (
+            (GALLIUM, lambda: _gallium(docs, news)),
+            (EU, lambda: _diversify(docs, news)),
+            (CAR, lambda: _vehicles(docs, news, actions.get(CAR_STATUS.url))),
+            (congress.RULES_PAGE_URL, lambda: _robots(docs, news, actions.get(ROBOT_STATUS.url))),
+            (ESS_FINAL if ESS_FINAL in pending else ESS, lambda: _batteries(docs, news, now)),
+        ):
+            try:
+                item = make()
+                if url in docs and not item and url not in (CAR, congress.RULES_PAGE_URL):
+                    error(url, "document-markers-changed")
+                if url == GALLIUM and url in news and not item:
+                    print("supply_policy_check_failed host=www.asiaone.com reason=article-markers-changed")
+                add(item)
+            except (ValueError, TypeError, KeyError) as exc:
+                error(url, type(exc).__name__)
+        # Bound detail fetches; never use the headline alone as a fallback.
+        selected = [url for url in candidates if url not in articles][:10]
+        for url, task in [(url, pool.submit(read, url)) for url in selected]:
+            try:
+                title, body, stamp = task.result()
+                add(_followup(url, candidates[url][0], title, body, stamp, now))
+            except Exception as exc:
+                error(url, type(exc).__name__)
+    print(f"supply_policy verified_articles={len(news)} feed_candidates={len(candidates)} unseen={len(output)}")
+    return sorted(output.values(), key=lambda item: (item["published_kst"], item["supply_event"]), reverse=True)

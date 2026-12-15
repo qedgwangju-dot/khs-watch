@@ -1,0 +1,127 @@
+"""Network-free tests for the real trusted-policy collection, grouping and Telegram guard."""
+import datetime as dt
+import unittest
+from unittest.mock import MagicMock, patch
+
+from scripts import khs_policy_seen_finalize as finalizer
+from scripts import khs_policy_telegram_formatter as formatter
+from scripts import khs_supply_policy_signals as s
+from scripts import khs_telegram_delivery_guard as guard
+from scripts import khs_trusted_policy_news_watch as watch
+
+
+NOW = dt.datetime(2026, 12, 15, 16, tzinfo=s.KST)
+RULE = next(r for r in watch.STORY_RULES if r.key == s.RULE_KEY)
+ARTICLES = {
+    s.GALLIUM: ("First US gallium since 2023", "Three people: approved the first shipment of gallium to the US, "
+                "less than one metric ton last month in Shenzhen. Condition of anonymity. "
+                "Not clear whether any additional shipments. No gallium metal shipments to the US since June 2023.", 8),
+    s.EU_NEWS: ("영구자석·인버터 공급망", "EU 집행위원회 인버터 영구자석 공급 92% 단일 국가에 의존", 10),
+    s.AMR_NEWS: ("로봇 AMR·AGV", "국방수권법 자율이동로봇과 무인운반로봇", 10),
+    s.ROBOT_NEWS: ("로봇 안보 반사이익", "중국이 핵심 부품의 수출을 통제하고 한국 기업은 대체 공급 가능", 15),
+    s.CAR_NEWS: ("2042년 공급망", "외교부는 커넥티드카 공급망을 언급", 10),
+    s.ESS_NEWS: ("배터리 ESS", "미국 상무부가 수입산 배터리 에너지저장장치 조사에 착수", 13),
+}
+DOCS = {
+    s.MOFCOM: "2026年第59号 2026年11月28日起至2027年1月27日 2024年第46号 对美国出口管制 第二款暂停实施",
+    s.EU: "Diversify EU package 9 December 2026 permanent magnets and inverters "
+          "proposals to the European Parliament and to the Council 8-week period of feedback",
+    s.CAR: "Connected Vehicle Security Act of 2026 Motor vehicles.--On and after January 1, 2027 "
+           "a foreign entity of concern may not manufacture, sell; authorizations SEC. 12. SUNSET "
+           "15 years after the date of the enactment; subsequent 5-year periods. "
+           "Passed the House of Representatives December 9, 2026",
+    s.ESS: "November 3, 2026 Secretary of Commerce initiated an investigation section 232 BIS-2026-0199 "
+           "battery cells inverters battery management systems associated software tariffs or quotas "
+           "2026-25552 Filed: 12/11/2026 Publication Date: 12/16/2026 21 DAYS AFTER PUBLICATION",
+    s.congress.RULES_PAGE_URL: "H.R. 11244 H. Res. 1699 H. RES. 1691: Not agreed to by a record vote of 197-224 "
+                               "December 10, 2026 RULE II COMMITTEE ACTION: REPORTED BY A RECORD VOTE of 8-3 on December 14, 2026",
+}
+CAR_ACTION = {"date": dt.date(2026, 12, 10), "stage": "received-senate"}
+
+
+def simulate(seen=(), docs=DOCS, articles=ARTICLES):
+    def article(raw, url, now):
+        title, body, day = articles[url]
+        return title, body, NOW.replace(day=day)
+
+    def fetch(url, timeout):
+        return docs.get(url, "")
+
+    with patch.object(s, "_article", article), patch.object(s, "_pdf", docs.__getitem__), \
+            patch.object(s, "_read_section", lambda fetcher: docs[s.congress.RULES_PAGE_URL]), \
+            patch.object(s, "_status", lambda spec, *_: CAR_ACTION if spec == s.CAR_STATUS else None):
+        return s.collect(NOW, fetch, seen.__contains__, feeds={})
+
+
+class SupplyPolicyTests(unittest.TestCase):
+    def test_six_reports_five_decisions_two_bundles(self):
+        items = simulate()
+        self.assertEqual(len(items), 5)
+        self.assertIn(RULE.key, finalizer.DELIVERY_GATED_RULE_KEYS)
+        self.assertEqual(len(watch.alert_item_groups(RULE, items + [items[0]])), 5)
+        self.assertEqual(watch.alert_confirmation_status(RULE, items[-1:])[0], "공식 확인 전")
+        self.assertEqual(watch.alert_confirmation_status(RULE, items[:1])[0], "공식 확인")
+        sent = set()
+        for batch in (items[:3], items[3:]):
+            body = watch.render_alert_bundle([{"rule": RULE, "items": [item]} for item in batch], NOW)
+            lane = MagicMock()
+            lane.name = "trusted_policy_news"
+            with patch.object(guard, "read_pair", return_value=("정책 워치: " + batch[0]["title"], body)), \
+                    patch.object(guard, "write_pair") as save, patch.object(guard, "delete_lane") as delete:
+                guard.guard_lane(lane)
+                delete.assert_not_called()
+                _, title, converted = save.call_args.args
+            self.assertEqual(formatter.validate_final_policy_message(title, converted), [])
+            messages = formatter.prepare_telegram_messages(title, converted)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].count("타임라인:"), len(batch))
+            for url in ARTICLES:
+                if url in messages[0]:
+                    sent.add(url)
+        self.assertEqual(sent, set(ARTICLES))
+        self.assertEqual(len(simulate({i["supply_event"] for i in items[:3]})), 2)
+        self.assertEqual(simulate({i["supply_event"] for i in items}), [])
+        for item in items:
+            fp = watch.story_event_fingerprint(RULE, [item])
+            copy = dict(item, title="다른 제목", source="다른 매체", link="https://example.org/news")
+            self.assertFalse(watch.unseen_items_for_rule(RULE, [copy], {fp: {}}))
+
+    def test_failures_do_not_promote_or_erase_other_topics(self):
+        for url in DOCS:
+            if url != s.MOFCOM:
+                self.assertEqual(len(simulate(docs={**DOCS, url: "unrelated"})), 4)
+        items = simulate(articles={**ARTICLES, s.GALLIUM: ("US gallium 2023", "", 8)})
+        self.assertEqual(len(items), 4)
+        self.assertNotIn("상무부", str(simulate(docs={**DOCS, s.MOFCOM: ""})[-1]))
+        self.assertIsNone(s._vehicles(DOCS, {}, None))
+        self.assertIsNone(s._vehicles(DOCS, {}, dict(CAR_ACTION, stage="introduced")))
+        with self.assertRaises(ValueError):
+            s._article("<title>중국 갈륨 선적</title>", s.GALLIUM, NOW)
+
+    def test_distinct_milestones_not_stale_claims(self):
+        later = s._vehicles(DOCS, {}, {"stage": "passed-senate", "date": dt.date(2026, 12, 20)})
+        self.assertNotIn("2042", str(later))
+        self.assertIn("상원 본회의 통과", later["title"])
+        self.assertNotIn("15년", str(later))
+        next_day = NOW + dt.timedelta(days=1)
+        self.assertIsNone(s._batteries(DOCS, {}, next_day))
+        final = DOCS[s.ESS] + " December 16, 2026 DATES: Comments must be received by January 6, 2027."
+        published = s._batteries({s.ESS_FINAL: final}, {}, next_day)
+        self.assertIn("2027-01-06", str(published))
+        self.assertNotEqual(published["supply_event"], s._batteries(DOCS, {}, NOW)["supply_event"])
+
+    def test_new_articles_require_subject_action_and_freshness(self):
+        title = "중국, 미국행 갈륨 선적 재개"
+        raw = f"<item><title>{title}</title><link>https://www.yna.co.kr/view/abc</link></item>"
+        feed = next(iter(s.FEEDS))
+        self.assertEqual(len(list(s._candidates(feed, raw))), 1)
+        self.assertFalse(list(s._candidates(feed, raw.replace("co.kr", "co.kr.example"))))
+        def match(body, date=NOW):
+            return s._followup(s.GALLIUM, "연합뉴스", title, body, date, NOW)
+
+        line = "중국 당국은 미국으로 가는 갈륨의 선적을 재개했다고 발표했다."
+        self.assertEqual(match(line)["supply_event"], "supply:cn-gallium:shipment")
+        self.assertIsNone(match(line, NOW - dt.timedelta(days=3)))
+        self.assertIsNone(match(line.replace("발표했다", "주장했지만 당국은 부인했다")))
+        self.assertIsNone(match("전기차는 중국에서 생산되며 미국으로 가는 차량의 선적을 재개했다."))
+        self.assertIsNone(match("중국 당국은 미국으로 가는 갈륨의 선적 재개를 검토할 예정이다."))
