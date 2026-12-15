@@ -4971,7 +4971,11 @@ def trump_story_profile(title: str) -> dict[str, object] | None:
             "sectors": "방산/지정학",
             "failure": "예산·조달 공고·계약 서명이 없으면 방산 테마 수급으로 끝납니다.",
         }
-    if any(term in low for term in ("ukraine", "russia", "putin", "zelenskiy")):
+    # A reference to Russian origin in an unrelated third-country story
+    # is not evidence of a change in Russia-Ukraine talks or sanctions.
+    if (re.search(r"\b(?:ukraine|ukrainian|zelensk(?:y|yy|iy))\b", low)
+            and re.search(r"\b(?:russia|russian|putin|moscow)\b", low)
+            and re.search(r"\b(?:sanctions?|cease[ -]?fire|peace (?:talks|deal|plan|negotiations))\b", low)):
         return {
             **common,
             "title": "트럼프, 우크라이나·러시아 관련 발언: 제재·전쟁 시간표 변수",
@@ -7242,6 +7246,11 @@ def select_currency_safe_general_alerts(
     for alert in alerts[:scan_limit]:
         if len(chosen) >= limit:
             break
+        # Keep the supply digest separate. A previously suppressed standalone
+        # headline must not get a fresh Telegram digest by filling a spare slot.
+        if chosen and ((chosen[0]["rule"].key == supply_signals.RULE_KEY)
+                       != (alert["rule"].key == supply_signals.RULE_KEY)):
+            continue
         body = render_alert_bundle([alert], now, limit=1)
         if extract_foreign_amounts(body):
             try:
