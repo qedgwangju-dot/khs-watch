@@ -1,200 +1,195 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "fx_samples": [
     {
-      "ts": "2026-12-14T16:08:11+09:00",
-      "value": 1320.9
-    },
-    {
-      "ts": "2026-12-14T19:48:52+09:00",
-      "value": 1327.5
-    },
-    {
-      "ts": "2026-12-14T22:51:45+09:00",
-      "value": 1325.2
+      "ts": "2026-12-15T12:36:06+09:00",
+      "value": 1336.7
     }
   ],
   "last_attempt": {
-    "checked_at": "2026-12-14T22:51:44+09:00",
-    "decision": "신규 확정 신호 없음 — 일부 자료 검증 부족, 해당 조건 판정 보류",
-    "quality": "partial"
+    "checked_at": "2026-12-15T12:36:05+09:00",
+    "decision": "신규 상향 신호 없음",
+    "quality": "validated"
   },
   "last_signal": null,
   "latest": {
     "auto": {
-      "avg": null,
+      "avg": -1.4275,
       "confirmed": false,
       "positive": 0,
-      "relative": null,
-      "valid": 0
+      "relative": 2.1825,
+      "valid": 4
     },
-    "checked_at": "2026-12-14T22:51:44+09:00",
+    "checked_at": "2026-12-15T12:36:05+09:00",
     "counter": {
-      "avg": null,
+      "avg": -2.6175,
       "confirmed": false,
-      "positive": 0,
-      "relative": null,
-      "valid": 0
+      "positive": 1,
+      "relative": 0.9924999999999997,
+      "valid": 4
     },
-    "daily_krw": -2.5,
-    "daily_pct": -0.18829554869322918,
+    "daily_krw": 14.400000000000091,
+    "daily_pct": 1.0890115707479442,
     "defense": {
-      "avg": null,
+      "avg": -4.45,
       "confirmed": false,
       "positive": 0,
-      "relative": null,
-      "valid": 0
+      "relative": -0.8400000000000003,
+      "valid": 4
     },
     "fx": {
-      "after_close": true,
+      "after_close": false,
       "basis_error": null,
-      "basis_reused": true,
-      "comparison_basis": "서울외환시장 15:30 USD/KRW 종가 · 시장 스트레스 감시 동일 기준일 검증값 재사용",
-      "date": "2026-12-14",
-      "naver_prev_close": 1327.5,
-      "prev_close": 1327.7,
-      "prev_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261211153330228",
-      "prev_date": "2026-12-11",
-      "queried_at": "2026-12-14T22:51:45+09:00",
-      "sample_gap_minutes": 390.0,
+      "basis_reused": false,
+      "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
+      "date": "2026-12-15",
+      "naver_prev_close": 1325.5,
+      "prev_close": 1322.3,
+      "prev_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261214153051254",
+      "prev_date": "2026-12-14",
+      "queried_at": "2026-12-15T12:36:06+09:00",
+      "sample_gap_minutes": 216.1,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "source_observed_at": null,
       "source_time_verified": false,
-      "value": 1325.2
+      "value": 1336.7
     },
-    "kospi_pct": 1.32,
-    "kospi_quote_basis": "정규장 일별 지수 종가",
-    "kospi_session_close_at": "2026-12-14T15:30:00+09:00",
-    "kospi_source": "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=5&page=1",
-    "kospi_source_observed_at": null,
-    "market_phase": "장마감 후",
+    "kospi_pct": -3.61,
+    "kospi_quote_basis": null,
+    "kospi_session_close_at": null,
+    "kospi_source": "https://m.stock.naver.com/api/index/KOSPI/basic",
+    "kospi_source_observed_at": "2026-12-15T12:36:00+09:00",
+    "market_phase": "정규장",
     "quote_sources": {
       "000270": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=99000.0/99400.0 직전=98200.0/97400.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:22+09:00"
       },
       "003490": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=33050.0/32900.0 직전=32100.0/31300.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:36:08+09:00"
       },
       "005380": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=271000.0/271000.0 직전=274000.0/271500.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:59+09:00"
       },
       "009540": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=262000.0/261500.0 직전=257000.0/252500.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:19+09:00"
       },
       "010140": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=15570.0/15620.0 직전=15700.0/15530.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:22+09:00"
       },
       "012330": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=390500.0/389500.0 직전=381000.0/374000.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:23+09:00"
       },
       "012450": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=699000.0/698000.0 직전=706000.0/700000.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:21+09:00"
       },
       "015760": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=28050.0/28300.0 직전=27050.0/26500.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:20+09:00"
       },
       "036460": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=36650.0/36600.0 직전=36750.0/36700.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:36:15+09:00"
       },
       "042660": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=51400.0/51500.0 직전=51000.0/50400.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:24+09:00"
       },
       "047810": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=101700.0/101500.0 직전=102900.0/101500.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:36:15+09:00"
       },
       "064350": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=71500.0/71700.0 직전=68200.0/67800.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:55+09:00"
       },
       "079550": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=420500.0/421000.0 직전=416500.0/415000.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:49+09:00"
       },
       "089590": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=10630.0/10610.0 직전=9710.0/9790.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:36:15+09:00"
       },
       "204320": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=39750.0/39750.0 직전=40300.0/39700.0 / 키움: 키움 인증 또는 통신 일시 중단 / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:35:22+09:00"
       },
       "329180": {
-        "error": "증권사 정규장: LS: LS KRX 일봉·정규장 종료 봉 불일치 당일=267000.0/267500.0 직전=261500.0/259500.0 / 키움: 키움 인증: ValueError / 기본 시세: 종목 정규장 날짜·시각·수치 검증 실패",
+        "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": null
+        "source_observed_at": "2026-12-15T12:36:05+09:00"
       }
     },
-    "rebound_krw": null,
-    "rebound_pct": null,
-    "session_low": null,
+    "rebound_krw": 0.0,
+    "rebound_pct": 0.0,
+    "session_low": 1336.7,
     "ship": {
-      "avg": null,
+      "avg": -2.5774999999999997,
       "confirmed": false,
       "positive": 0,
-      "relative": null,
-      "valid": 0
+      "relative": 1.0325000000000002,
+      "valid": 4
     }
   },
-  "regular_closes": {},
-  "regular_max_gap_minutes": 390.0,
+  "regular_max_gap_minutes": 216.1,
+  "regular_sample_low": {
+    "ts": "2026-12-15T12:36:06+09:00",
+    "value": 1336.7
+  },
   "sent_level": 0,
   "sent_weakening": false
 }
