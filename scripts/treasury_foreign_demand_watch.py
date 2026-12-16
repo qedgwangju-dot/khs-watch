@@ -12,9 +12,12 @@ from __future__ import annotations
 import csv
 import html as htmllib
 import json
+import math
 import re
+import sys
+import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import StringIO
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -61,17 +64,24 @@ def fetch(url: str) -> str:
         headers={
             "User-Agent": "Mozilla/5.0 (compatible; khs-treasury-demand-watch/1.0)",
             "Accept": "text/plain,text/html,application/xhtml+xml,*/*",
+            "Cache-Control": "no-cache",
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode(r.headers.get_content_charset() or "utf-8", errors="replace")
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.read().decode(r.headers.get_content_charset() or "utf-8", errors="replace")
+        except Exception:
+            if attempt:
+                raise
+            time.sleep(1)
 
 
 def load_state() -> dict:
     try:
         return json.loads(STATE.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        raise RuntimeError("기존 해외수요 상태 파일 확인 실패 — 기준선 초기화 금지") from exc
 
 
 def fnum(value: str | None) -> float | None:
@@ -81,7 +91,8 @@ def fnum(value: str | None) -> float | None:
     if not value or value.lower() in {"n.a.", "na", "nan", "-"}:
         return None
     try:
-        return float(value)
+        number = float(value)
+        return number if math.isfinite(number) else None
     except ValueError:
         return None
 
@@ -122,8 +133,9 @@ def parse_table3(text: str, latest_month: str) -> dict[str, dict[str, float | No
             continue
         item = dict(zip(keys, row))
         name = item.get("country", "").strip()
-        if name in TRACKED and item.get("date", "").strip() == latest_month:
+        if name in TRACKED + ["Grand Total"] and item.get("date", "").strip() == latest_month:
             result[name] = {
+                "holding_mn": fnum(item.get("for_treas_pos")),
                 "net_mn": fnum(item.get("for_treas_net")),
                 "lt_net_mn": fnum(item.get("for_lt_treas_net")),
                 "lt_val_mn": fnum(item.get("for_lt_treas_valchg")),
@@ -139,7 +151,7 @@ def strip_html(text: str) -> str:
 
 
 def parse_h41(text: str) -> dict[str, float | str] | None:
-    plain = strip_html(text)
+    plain = strip_html(text).replace("−", "-").replace("–", "-")
     pat = re.compile(
         r"Marketable U\.S\. Treasury securities\s+1\s+([\d,]+)\s+([+-])?\s*([\d,]+)\s+([+-])?\s*([\d,]+)\s+([\d,]+)",
         re.I,
@@ -154,8 +166,12 @@ def parse_h41(text: str) -> dict[str, float | str] | None:
     yoy = float(m.group(5).replace(",", "")) / 1000.0
     if m.group(4) == "-":
         yoy = -yoy
-    date_match = re.search(r"Wednesday\s+([A-Z][a-z]{2}\s+\d{1,2},\s+2026)", plain)
-    date = date_match.group(1) if date_match else datetime.now(KST).date().isoformat()
+    date_match = re.search(r"Wednesday\s+([A-Z][a-z]{2}\s+\d{1,2},\s+20\d{2})", plain)
+    if not date_match:
+        return None  # Never fabricate an observation date from the run date.
+    date = date_match.group(1)
+    if date_key(date) > datetime.now(KST).date().isoformat():
+        return None
     return {"date": date, "value_bn": value, "weekly_bn": weekly, "yoy_bn": yoy}
 
 
@@ -211,11 +227,19 @@ def build_tic_alert(months: list[str], t5: dict[str, list[float | None]], t3: di
         if val_bn is not None:
             line += f" / 장기채 평가효과 {fmt_bn(val_bn, signed=True)}"
         country_lines.append(line)
-        details[name] = {"holding_bn": vals[0], "change_bn": change, "net_bn": net_bn, "lt_val_bn": val_bn}
+        other = change - net_bn - val_bn if net_bn is not None and val_bn is not None else None
+        details[name] = {"holding_bn": vals[0], "previous_bn": vals[1], "change_bn": change,
+                         "net_bn": net_bn, "lt_val_bn": val_bn, "other_bn": other}
 
     core_net_v = core_net if core_net_known else None
     core_val_v = core_val if core_val_known else None
     core_signal = classify(core_change, core_net_v, core_val_v)
+    core_other = core_change - core_net_v - core_val_v if core_net_v is not None and core_val_v is not None else None
+    total_tx = t3.get("Grand Total", {})
+    total_net = total_tx.get("net_mn")
+    total_lt_net = total_tx.get("lt_net_mn")
+    total_st_net = total_tx.get("st_net_mn")
+    total_val = total_tx.get("lt_val_mn")
 
     lines = [
         f"🇺🇸 미 국채 해외수요 점검 — TIC {latest}",
@@ -226,7 +250,10 @@ def build_tic_alert(months: list[str], t5: dict[str, list[float | None]], t3: di
         "※ ‘보유액 감소’와 ‘실제 매도’는 같은 말이 아닙니다. TIC 거래·평가변동을 같이 봅니다.",
         "",
         "확정 숫자",
-        f"• 전체 외국인 미 국채 보유액: {fmt_bn(total_now)} / 전월 {fmt_bn(total_change, signed=True)}",
+        f"• 전체 외국인 미 국채 보유액: {fmt_bn(total_prev)} → {fmt_bn(total_now)} / 전월 {fmt_bn(total_change, signed=True)}",
+        f"• 전체 순거래(장·단기 합계): {fmt_bn(total_net / 1000 if total_net is not None else None, signed=True)}",
+        f"• 일본·영국·중국 미설명 차액(보유액 변화−순거래−장기채 평가효과): {fmt_bn(core_other, signed=True)}",
+        "• 미설명 차액은 기타 조정·분류·시차 및 반올림 등이 포함될 수 있으며 특정 원인이나 실제 매도로 확정하지 않습니다.",
         *country_lines,
         "",
         "시장 의미",
@@ -250,7 +277,17 @@ def build_tic_alert(months: list[str], t5: dict[str, list[float | None]], t3: di
         "type": "tic",
         "month": latest,
         "total_bn": total_now,
+        "total_previous_bn": total_prev,
         "total_change_bn": total_change,
+        "total_net_bn": total_net / 1000 if total_net is not None else None,
+        "total_lt_net_bn": total_lt_net / 1000 if total_lt_net is not None else None,
+        "total_st_net_bn": total_st_net / 1000 if total_st_net is not None else None,
+        "total_lt_val_bn": total_val / 1000 if total_val is not None else None,
+        "core3_previous_bn": sum(t5[n][1] for n in CORE3 if n in details),
+        "core3_holding_bn": sum(t5[n][0] for n in CORE3 if n in details),
+        "core3_other_bn": core_other,
+        "months": months[:13],
+        "series": {n: t5[n][:13] for n in ["Grand Total"] + TRACKED if n in t5},
         "core3_change_bn": core_change,
         "core3_net_bn": core_net_v,
         "core3_lt_val_bn": core_val_v,
@@ -259,84 +296,202 @@ def build_tic_alert(months: list[str], t5: dict[str, list[float | None]], t3: di
     return f"🇺🇸 TIC {latest} 미 국채 해외수요", "\n".join(lines), detail
 
 
-def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
-    DATA.mkdir(parents=True, exist_ok=True)
-    for p in (ALERT, TITLE, DETAIL):
+def date_key(value):
+    for pattern in ("%Y-%m-%d", "%b %d, %Y"):
         try:
-            p.unlink()
-        except FileNotFoundError:
+            return datetime.strptime(str(value), pattern).date().isoformat()
+        except ValueError:
             pass
+    raise ValueError("H.4.1 공식 관측일 파싱 실패")
 
-    state = load_state()
-    t5_text = fetch(TABLE5)
-    t3_text = fetch(TABLE3)
-    months, t5 = parse_table5(t5_text)
-    latest = months[0]
-    t3 = parse_table3(t3_text, latest)
 
-    alerts: list[tuple[str, str, dict]] = []
-    if state.get("last_tic_month") != latest:
-        alerts.append(build_tic_alert(months, t5, t3))
+def month_index(value):
+    if not re.fullmatch(r"20\d{2}-(0[1-9]|1[0-2])", str(value)):
+        raise ValueError("TIC 공식 기준월 파싱 실패")
+    return int(value[:4]) * 12 + int(value[5:])
 
-    h41 = None
+
+def validate_tic(months, t5, t3):
+    if len(months) < 2 or month_index(months[0])-month_index(months[1]) != 1:
+        raise ValueError("TIC 전월 비교 불가")
+    for name in ["Grand Total"] + TRACKED:
+        values = t5.get(name, [])
+        row = t3.get(name, {})
+        if len(values) < 2 or any(v is None or not math.isfinite(v) for v in values[:2]):
+            raise ValueError("TIC 보유액 행 누락: " + name)
+        if any(row.get(k) is None for k in ("holding_mn","net_mn","lt_val_mn","lt_net_mn","st_net_mn")):
+            raise ValueError("TIC 동일월 거래·평가 행 미게시/누락: " + name)
+        if abs(row["holding_mn"]/1000-values[0]) > .051:
+            raise ValueError("TIC 두 공식표 보유액 불일치: " + name)
+        if abs(row["net_mn"]-row["lt_net_mn"]-row["st_net_mn"]) > 2:
+            raise ValueError("TIC 장·단기 순거래 검산 실패: " + name)
+
+
+def report_id(detail):
+    if detail["type"] == "tic":
+        return "tic:" + detail["month"]
+    return "h41:" + date_key(detail["date"])
+
+
+def enqueue(state, title, body, detail):
+    key = report_id(detail)
+    queue = state.setdefault("pending_reports", [])
+    if any(p["id"] == key for p in queue):
+        return False
+    if key in state.get("delivery_history", {}):
+        return False
+    if detail["type"] == "tic" and state.get("last_tic_month","") >= detail["month"]:
+        return False
+    detail["event_id"] = key
+    queue.append({"id":key, "status":"queued", "title":title, "body":body, "detail":detail})
+    return True
+
+
+def h41_report(row, history):
+    day = date_key(row["date"])
+    current = float(row["value_bn"])
+    weekly = float(row["weekly_bn"])
+    target = (datetime.fromisoformat(day)-timedelta(days=28)).date().isoformat()
+    anchor = next((v for v in history if date_key(v["date"]) == target), None)
+    four = current-float(anchor["value_bn"]) if anchor else None
+    if abs(weekly) < 20 and (four is None or abs(four) < 50):
+        return None
+    direction = "감소" if weekly < 0 else "증가" if weekly > 0 else "보합"
+    title = "미 국채 해외 공식계정 보관잔액 급변"
+    lines = [
+        "핵심 판단",
+        "해외 공식·국제계정 시장성 미 국채의 주간 일평균 보관잔액: "
+        + fmt_bn(current-weekly) + " → " + fmt_bn(current),
+        f"• 관측 주 종료일: {day} / 주간 {fmt_bn(weekly, signed=True)} ({direction})",
+        f"• 4주 변화: {fmt_bn(four, signed=True)}",
+        f"• 전년 대비: {fmt_bn(float(row['yoy_bn']), signed=True)}",
+        "시장 의미",
+        "• 보관잔액 감소가 지속되면 민간의 국채 흡수 부담과 기간 프리미엄 상승 압력이 커질 수 있습니다.",
+        "• 주간 일평균 보관잔액은 전체 해외 보유액이나 실제 순매매와 다릅니다.",
+        "• 다음 월간 TIC, 실질금리와 10·30년 입찰을 함께 확인합니다.",
+        f"원문: {H41}",
+    ]
+    return title, "\n".join(lines), {"type":"h41", **row, "four_week_bn":four,
+                                      "history":list(history), "previous_bn":current-weekly}
+
+
+def scan_h41(state, current):
+    history = list(state.get("h41_history", []))
+    by_date = {date_key(row["date"]):row for row in history}
+    day = date_key(current["date"])
+    if by_date and day < max(by_date):
+        raise ValueError("H.4.1 원천 관측일 역행")
+    if day in by_date:
+        return "동일 관측주 — 신규 없음"
+    incoming = []
+    if by_date:
+        last = datetime.fromisoformat(max(by_date)).date()
+        final = datetime.fromisoformat(day).date()
+        gap = (final-last).days
+        if gap % 7 or gap > 56:
+            raise ValueError("H.4.1 주간 관측일 연속성 확인 필요")
+        for n in range(7,gap,7):
+            missing = last+timedelta(days=n)
+            found = None
+            for release_lag in (1,2,3):
+                release = missing+timedelta(days=release_lag)
+                try:
+                    candidate = parse_h41(fetch("https://www.federalreserve.gov/releases/h41/"+release.strftime("%Y%m%d")+"/"))
+                    if candidate and date_key(candidate["date"]) == missing.isoformat():
+                        found = candidate
+                        break
+                except Exception:
+                    continue
+            if not found:
+                raise ValueError("H.4.1 누락 주 공식 보관자료 복원 실패: "+missing.isoformat())
+            incoming.append(found)
+    incoming.append(current)
+    for row in incoming:
+        by_date[date_key(row["date"])] = row
+        history = [by_date[k] for k in sorted(by_date)][-8:]
+        report = h41_report(row,history)
+        if report:
+            enqueue(state,*report)
+    state["h41_history"] = history
+    return "신규 관측주 확인; 누락 주 복원 "+str(len(incoming)-1)
+
+
+def choose_queued(state):
+    # Uncertain/blocked attempts remain recorded; another independent event
+    # can still be delivered. A 429 is a verified rejection, not a success.
+    now = datetime.now(KST).timestamp()
+    return next((p for p in state.get("pending_reports",[])
+                 if p.get("status") == "queued" and p.get("retry_after",0) <= now),None)
+
+
+def write_report(item):
+    TITLE.write_text(item["title"]+"\n",encoding="utf-8")
+    ALERT.write_text(item["body"]+"\n",encoding="utf-8")
+    DETAIL.write_text(json.dumps(item["detail"],ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+
+
+def main() -> int:
+    preview = "--preview" in sys.argv
+    OUT.mkdir(parents=True,exist_ok=True)
+    DATA.mkdir(parents=True,exist_ok=True)
+    for p in (ALERT,TITLE,DETAIL,NEXT_STATE):
+        p.unlink(missing_ok=True)
+    state=load_state()
+    status={}
+    failures=[]
+    latest=None
     try:
-        h41 = parse_h41(fetch(H41))
-    except Exception:
-        h41 = None
-
-    h41_history = list(state.get("h41_history", []))
-    if h41 and (not h41_history or h41_history[-1].get("date") != h41.get("date")):
-        h41_history.append(h41)
-        h41_history = h41_history[-8:]
-        four_week = None
-        if len(h41_history) >= 5:
-            four_week = float(h41_history[-1]["value_bn"]) - float(h41_history[-5]["value_bn"])
-        material = abs(float(h41["weekly_bn"])) >= 20 or (four_week is not None and abs(four_week) >= 50)
-        if material and not alerts:
-            direction = "감소" if float(h41["weekly_bn"]) < 0 else "증가"
-            title = "🇺🇸 Fed 해외 공식계정 미 국채 보관잔액 급변"
-            body_lines = [
-                title,
-                "",
-                "핵심 판단",
-                f"해외 공식·국제계정의 시장성 미 국채 보관잔액이 한 주 {fmt_bn(abs(float(h41['weekly_bn'])))} {direction}했습니다.",
-                "TIC보다 좁은 범위의 주간 신호이므로 실제 국가별 매매와 동일시하지 않습니다.",
-                "",
-                "현재 숫자",
-                f"• 보관잔액: {fmt_bn(float(h41['value_bn']))}",
-                f"• 주간 변화: {fmt_bn(float(h41['weekly_bn']), signed=True)}",
-                f"• 전년 대비: {fmt_bn(float(h41['yoy_bn']), signed=True)}",
-            ]
-            if four_week is not None:
-                body_lines.append(f"• 4주 변화: {fmt_bn(four_week, signed=True)}")
-            body_lines += [
-                "",
-                "시장 의미",
-                "• 지속 감소면 해외 공식수요 약화 가능성 → 민간이 더 많은 국채를 흡수해야 해 기간 프리미엄 상승 압력.",
-                "• 단 한 주 변화는 결제·보관 이동일 수 있어 월간 TIC와 국채 입찰로 확인합니다.",
-                "",
-                f"원문: {H41}",
-            ]
-            alerts.append((title, "\n".join(body_lines), {"type": "h41", **h41, "four_week_bn": four_week}))
-
-    state["last_checked_kst"] = datetime.now(KST).isoformat(timespec="seconds")
-    state["h41_history"] = h41_history
-    if alerts:
-        title, body, detail = alerts[0]
-        TITLE.write_text(title + "\n", encoding="utf-8")
-        ALERT.write_text(body[:4096] + "\n", encoding="utf-8")
-        DETAIL.write_text(json.dumps(detail, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        if detail.get("type") == "tic":
-            state["pending_tic_month"] = detail.get("month")
-    NEXT_STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    STATUS.write_text(
-        "# 미 국채 해외수요 점검\n\n"
-        f"- 조회시각: {state['last_checked_kst']}\n"
-        f"- 최신 TIC 월: {latest}\n"
-        f"- 알림 생성: {'예' if alerts else '아니오'}\n",
-        encoding="utf-8",
-    )
+        months,t5=parse_table5(fetch(TABLE5))
+        if not months or any(month_index(a)-month_index(b)!=1 for a,b in zip(months,months[1:])):
+            raise ValueError("TIC 기준월 순서/연속성 오류")
+        latest=months[0]
+        last=state.get("last_tic_month")
+        if last and latest<last:
+            raise ValueError("TIC 원천 최신월 역행")
+        if last and month_index(latest)-month_index(last)>=len(months):
+            raise ValueError("TIC 누락월이 공식 13개월 표 범위를 벗어남")
+        t3_text=fetch(TABLE3)
+        candidates=([latest] if preview or not last else
+                    [m for m in reversed(months[:-1]) if m>last])
+        # Validate newest month even when already sent; never treat mismatched
+        # publication vintages as a successful no-change check.
+        validate_tic(months,t5,parse_table3(t3_text,latest))
+        count=0
+        for month in candidates:
+            idx=months.index(month)
+            view=months[idx:]
+            holdings={k:v[idx:] for k,v in t5.items()}
+            trades=parse_table3(t3_text,month)
+            validate_tic(view,holdings,trades)
+            title,body,detail=build_tic_alert(view,holdings,trades)
+            if preview:
+                detail["event_id"]=report_id(detail)
+                write_report({"title":title,"body":body,"detail":detail})
+            elif enqueue(state,title,body,detail):
+                count+=1
+        status["tic"]="공식 두 표 검증 완료 · 최신 "+latest+" · "+("미발송 신규/복구 "+str(count)+"건" if count else "신규 없음 또는 이미 대기")
+    except Exception as exc:
+        failures.append("tic")
+        status["tic"]="조회·검증 실패: "+type(exc).__name__+" "+str(exc)[:200]
+    try:
+        current=parse_h41(fetch(H41))
+        if current is None:
+            raise ValueError("H.4.1 관측일 또는 보관잔액 행 미확인")
+        status["h41"]=scan_h41(state,current)
+    except Exception as exc:
+        failures.append("h41")
+        status["h41"]="조회·검증 실패: "+type(exc).__name__+" "+str(exc)[:200]
+    state["last_checked_kst"]=datetime.now(KST).isoformat(timespec="seconds")
+    if not preview:
+        item=choose_queued(state)
+        if item:
+            write_report(item)
+        NEXT_STATE.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    pending=[{"id":p["id"],"status":p.get("status")} for p in state.get("pending_reports",[])]
+    status.update(failures=failures,latest_tic_month=latest,pending=pending,preview=preview)
+    (OUT/"treasury_foreign_demand_source_status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    STATUS.write_text("# 미 국채 해외수요 점검\n\n"+"\n".join(f"- {k}: {v}" for k,v in status.items())+"\n",encoding="utf-8")
+    print("foreign_demand_source_status="+json.dumps(status,ensure_ascii=False))
     return 0
 
 

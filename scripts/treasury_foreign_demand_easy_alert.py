@@ -59,6 +59,8 @@ def tic_easy(detail: dict) -> list[str]:
         f"• 일본+영국+중국 실제 순거래: {fmt_bn(net, signed=True)}",
         f"• 장기채 평가효과: {fmt_bn(val, signed=True)}",
         f"• 전체 외국인 보유액 변화: {fmt_bn(total, signed=True)}",
+        f"• 전체 외국인 순거래(장·단기 합계): {fmt_bn(detail.get('total_net_bn'), signed=True)}",
+        f"• 3개국 미설명 차액: {fmt_bn(detail.get('core3_other_bn'), signed=True)} (실제 매도로 단정 금지)",
         f"• 금리 해석: {rate}",
         "• 주식 해석: 실제 해외 순매도와 장기 실질금리 상승이 함께 확인될 때 AI·성장주 할인율 부담이 커집니다.",
         "• 핵심 주의: ‘보유액 감소’ ≠ ‘그만큼 실제 매도’. 영국·벨기에·룩셈부르크·케이맨은 보관기관 위치 효과도 큽니다.",
@@ -74,9 +76,9 @@ def h41_easy(detail: dict) -> list[str]:
         badge = "🔴"
         one = "해외 공식계정의 미국채 보관잔액이 1주와 4주 기준 모두 크게 줄었습니다. 해외 공식수요 약화 경보가 강해졌습니다."
         rate = "지속되면 민간 흡수 부담 증가 → 기간 프리미엄·10년/30년 금리 상승 압력으로 연결될 수 있습니다."
-    elif weekly is not None and weekly < 0:
+    elif weekly is not None and (weekly < 0 or (four is not None and four <= -50)):
         badge = "🟡"
-        one = "해외 공식계정 보관잔액이 의미 있게 줄었습니다. 다만 한 주 수치만으로 실제 매도를 확정하면 안 됩니다."
+        one = "해외 공식계정 보관잔액 감소 신호가 확인됐습니다. 주간과 4주 변화의 방향을 구분하며 실제 매도로 단정하지 않습니다."
         rate = "장기금리에는 부담 방향이지만 월간 TIC와 국채 입찰 확인 전에는 경계 신호로 봅니다."
     else:
         badge = "🟢"
@@ -105,9 +107,8 @@ def main() -> int:
     if not easy:
         return 0
 
-    # Keep the easy interpretation first so Telegram's 4096-character cap preserves the conclusion.
     merged = "\n".join(easy) + "\n\n세부 숫자·근거\n" + original
-    ALERT.write_text(merged[:4096].rstrip() + "\n", encoding="utf-8")
+    ALERT.write_text(merged.rstrip() + "\n", encoding="utf-8")
     return 0
 
 
