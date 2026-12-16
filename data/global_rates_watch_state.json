@@ -2,12 +2,12 @@
   "last_values": {
     "jgb2": 1.817,
     "jgb10": 2.621,
-    "ust2": 4.67,
-    "ust10": 4.84,
-    "ust30": 5.24,
-    "usdjpy": 162.23699951171875,
-    "us_jp_2y_spread": 2.8529999999999998,
-    "usdjpy_daily_change_pct": 0.28372191159205995,
+    "ust2": 4.71,
+    "ust10": 4.9,
+    "ust30": 5.3,
+    "usdjpy": 162.14700317382812,
+    "us_jp_2y_spread": null,
+    "usdjpy_daily_change_pct": 0.23490878042311125,
     "boe_bank_rate": 4.0
   },
   "active": {
@@ -16,7 +16,7 @@
     "ust10:above:4.7": true,
     "ust10:above:4.75": true,
     "ust30:above:5.0": true,
-    "ust30:above:5.3": false,
+    "ust30:above:5.3": true,
     "usdjpy:below:155.0": false,
     "usdjpy:daily_change:below:-2.0": false,
     "us_jp_2y_spread:below:2.0": false,
@@ -30,9 +30,9 @@
   "last_source_dates": {
     "jgb2": "2026/12/15",
     "jgb10": "2026/12/15",
-    "ust2": "2026-12-15",
-    "ust10": "2026-12-15",
-    "ust30": "2026-12-15",
+    "ust2": "2026-12-16",
+    "ust10": "2026-12-16",
+    "ust30": "2026-12-16",
     "usdjpy": "2026-12-16",
     "boe_bank_rate": "2026-11-05"
   },
@@ -53,13 +53,13 @@
     }
   },
   "classification": "미국 장기채 스트레스",
-  "updated_at_kst": "2026-12-17T03:57:25+09:00",
+  "updated_at_kst": "2026-12-17T08:31:55+09:00",
   "date_alignment": {
     "jgb2_date": "2026/12/15",
-    "ust2_date": "2026-12-15",
-    "same_2y_date": true,
-    "latest_rate_date": "2026-12-15",
+    "ust2_date": "2026-12-16",
+    "same_2y_date": false,
+    "latest_rate_date": "2026-12-16",
     "live_fx_signal_eligible": true,
-    "live_fx_timestamp_utc": "2026-12-16T18:57:35Z"
+    "live_fx_timestamp_utc": "2026-12-16T23:32:03Z"
   }
 }
