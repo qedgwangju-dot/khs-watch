@@ -15,8 +15,12 @@ import us_fund_flow_chart_delivery as delivery
 
 def sample():
     fp = "a" * 64
+    jpm_fp = "b" * 64
+    fed_fp = "c" * 64
     horizons = {"m1": {"value_bn": 87.983}, "m3": {"value_bn": None}}
     status = ("- ICI combined | November 24, 2026 | " + fp[:12]
+              + "\n- JPMorganChase Institute household_withdrawals | February-April 2026 | " + jpm_fp[:12]
+              + "\n- Federal Reserve Z.1 household_balance_sheet | 2026:Q3 | " + fed_fp[:12]
               + "\n- USD/KRW: 1324.7 (20261202)\n").encode()
     source = {
         "source": "ICI", "period": "November 24, 2026", "fingerprint": fp,
@@ -27,9 +31,32 @@ def sample():
     data = {"schema": "us-fund-flow-chart-v1", "run_id": "123",
             "checked_at_kst": "2026-12-03T01:56:00+09:00",
             "status_sha256": hashlib.sha256(status).hexdigest(),
-            "fx": {"date": "20261202", "usdkrw": 1324.7}, "sources": {"combined": source}}
+            "fx": {"date": "20261202", "usdkrw": 1324.7}, "sources": {"combined": source},
+            "context_sources": {
+                "household_withdrawals": {
+                    "source": "JPMorganChase Institute", "kind": "household_withdrawals",
+                    "period": "February-April 2026", "fingerprint": jpm_fp,
+                    "metrics": {"withdrawers_all_pct": 8.2, "withdrawers_top10_pct": 20.3,
+                                "withdrawers_below_median_pct": 4.1, "spending_funded_pct": 6.8},
+                },
+                "household_balance_sheet": {
+                    "source": "Federal Reserve Z.1", "kind": "household_balance_sheet",
+                    "period": "2026:Q3", "fingerprint": fed_fp,
+                    "metrics": {"equities_trillion": 74.8887, "financial_assets_trillion": 154.0369,
+                                "total_assets_trillion": 218.3767, "net_worth_trillion": 196.2625,
+                                "equities_share_total_assets_pct": 34.3,
+                                "equities_share_financial_assets_pct": 48.6},
+                },
+            }}
     state = {"values": {"ICI|combined": {"period": source["period"], "fingerprint": fp,
-                 "metrics": {"domestic": -0.775, "domestic_flow_horizons": horizons}}}}
+                 "metrics": {"domestic": -0.775, "domestic_flow_horizons": horizons}},
+        "JPMorganChase Institute|household_withdrawals": {
+            "period": "February-April 2026", "fingerprint": jpm_fp,
+            "metrics": json.loads(json.dumps(data["context_sources"]["household_withdrawals"]["metrics"]))},
+        "Federal Reserve Z.1|household_balance_sheet": {
+            "period": "2026:Q3", "fingerprint": fed_fp,
+            "metrics": json.loads(json.dumps(data["context_sources"]["household_balance_sheet"]["metrics"]))},
+    }}
     return data, status, state
 
 
@@ -59,18 +86,37 @@ class ChartTests(unittest.TestCase):
 
     def test_source_notice_does_not_hide_unavailable_bofa(self):
         status = b'- error: BofA/EPFR Reuters: missing\n- error: ICI MMF: timeout\n- error: LSEG: missing\n'
-        self.assertEqual(chart._source_notice(status), '원천 확인 대기: BofA/EPFR Reuters · ICI MMF 외 1건')
-        self.assertIn('본문', chart._source_notice(b'- parsed sources: 3\n'))
+        notice = chart._source_notice(status)
+        self.assertEqual(notice, '원천 확인 대기: BofA/EPFR Reuters · ICI MMF · LSEG')
+        self.assertIn('카드에 표시', chart._source_notice(b'- parsed sources: 3\n'))
 
     def test_current_source_parity_and_missing_is_not_zero(self):
         data, status, state = sample()
-        rate, _, _, verified = chart.validate(data, status, state, "123")
+        rate, _, _, verified, context = chart.validate(data, status, state, "123")
         self.assertEqual(rate, 1324.7)
         self.assertEqual(verified["combined"]["observations"][-1], (date(2026, 11, 24), -0.775))
         self.assertNotIn("mmf", verified)
         self.assertNotIn("margin", verified)
+        self.assertEqual(context["household_withdrawals"]["metrics"]["withdrawers_top10_pct"], 20.3)
+        self.assertEqual(context["household_balance_sheet"]["metrics"]["equities_trillion"], 74.8887)
         data["sources"]["combined"]["fingerprint"] = "b" * 64
         self.assertNotIn("combined", chart.validate(data, status, state, "123")[3])
+
+    def test_context_is_omitted_when_period_fingerprint_or_metrics_do_not_match(self):
+        for mutation in ("fingerprint", "period", "metric"):
+            data, status, state = sample()
+            if mutation == "fingerprint":
+                data["context_sources"]["household_withdrawals"]["fingerprint"] = "d" * 64
+            elif mutation == "period":
+                data["context_sources"]["household_balance_sheet"]["period"] = "2026:Q2"
+            else:
+                data["context_sources"]["household_withdrawals"]["metrics"]["withdrawers_all_pct"] = 99
+            context = chart.validate(data, status, state, "123")[4]
+            with self.subTest(mutation=mutation):
+                if mutation in ("fingerprint", "metric"):
+                    self.assertNotIn("household_withdrawals", context)
+                else:
+                    self.assertNotIn("household_balance_sheet", context)
 
     def test_bad_status_fx_period_or_value_fails_closed(self):
         for mutation in ("hash", "fx", "period", "value", "horizon", "run"):
@@ -89,7 +135,7 @@ class ChartTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             result = chart.render(data, status, state, "123", Path(tmp))
             with Image.open(result) as image:
-                self.assertEqual(image.size, (1440, 1628))
+                self.assertEqual(image.size, (1440, 2580))
                 self.assertEqual(image.format, "PNG")
                 self.assertNotEqual(image.getpixel((100, 60)), image.getpixel((100, 240)))
 
@@ -142,13 +188,20 @@ class DeliveryTests(unittest.TestCase):
 
     def test_chart_signature_tracks_historical_observations(self):
         data, status, state = sample()
-        first, sources = delivery.chart_signature(data, status, state, "123")
+        first, sources, context_sources = delivery.chart_signature(data, status, state, "123")
         self.assertEqual(sources["combined"]["observations"][-1],
                          {"date": "2026-11-24", "value_bn": -0.775})
+        self.assertIn("household_withdrawals", context_sources)
         revised = json.loads(json.dumps(data))
         revised["sources"]["combined"]["observations"][0]["value_bn"] = 40.0
-        second, _ = delivery.chart_signature(revised, status, state, "123")
+        second, _, _ = delivery.chart_signature(revised, status, state, "123")
         self.assertNotEqual(first, second)
+        changed_context = json.loads(json.dumps(data))
+        changed_context["context_sources"]["household_withdrawals"]["metrics"]["withdrawers_all_pct"] = 9.0
+        state_changed = json.loads(json.dumps(state))
+        state_changed["values"]["JPMorganChase Institute|household_withdrawals"]["metrics"]["withdrawers_all_pct"] = 9.0
+        third, _, _ = delivery.chart_signature(changed_context, status, state_changed, "123")
+        self.assertNotEqual(first, third)
 
     def test_natural_mmf_recovery_and_image_dedup_decisions(self):
         mmf = {"period": "December 02, 2026", "fingerprint": "a" * 64}

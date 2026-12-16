@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import requests
 
-from us_fund_flow_chart import SPECS, render, validate
+from us_fund_flow_chart import SPECS, _source_notice, render, validate
 
 OUT = Path("out")
 STATE = Path("data/us_fund_flow_state.json")
@@ -61,7 +61,7 @@ def chart_state_path():
 
 
 def chart_signature(data, status_bytes, saved, run_id):
-    rate, fx_date, _, verified = validate(data, status_bytes, saved, run_id)
+    rate, fx_date, _, verified, context_verified = validate(data, status_bytes, saved, run_id)
     sources = {}
     for kind, (source, _, _, _) in SPECS.items():
         item = (data.get("sources") or {}).get(kind) or {}
@@ -77,9 +77,23 @@ def chart_signature(data, status_bytes, saved, run_id):
             ],
             "horizons": verified[kind]["horizons"],
         }
-    identity = {"fx": {"usdkrw": rate, "date": fx_date}, "sources": sources}
+    context_sources = {
+        kind: {
+            "source": item["source"], "period": item["period"],
+            "fingerprint": item["fingerprint"], "metrics": item["metrics"],
+        }
+        for kind, item in context_verified.items()
+    }
+    identity = {
+        "fx": {"usdkrw": rate, "date": fx_date},
+        "sources": sources,
+        "context_sources": context_sources,
+        # The rendered image lists every failed source by name. Include that list
+        # in the signature so a changed availability state is not silently deduped.
+        "source_notice": _source_notice(status_bytes),
+    }
     encoded = json.dumps(identity, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest(), sources
+    return hashlib.sha256(encoded).hexdigest(), sources, context_sources
 
 
 def delivery_decision(parent, natural_trigger, signature, sources, previous):
@@ -106,11 +120,13 @@ def delivery_decision(parent, natural_trigger, signature, sources, previous):
 
 
 def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_report",
-               signature=None, sources=None, *, session=requests):
+               signature=None, sources=None, context_sources=None, *, session=requests):
     if signature is None:
         signature = hashlib.sha256(path.read_bytes()).hexdigest()
     if sources is None:
         sources = {}
+    if context_sources is None:
+        context_sources = {}
     identity = session.get(f"https://api.telegram.org/bot{token}/getMe", timeout=25).json()
     actual = str((identity.get("result") or {}).get("username") or "")
     if identity.get("ok") is not True or actual.lower() != expected.lstrip("@").lower():
@@ -131,6 +147,7 @@ def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_repo
         "run_id": os.environ.get("GITHUB_RUN_ID"),
         "signature_sha256": signature,
         "sources": sources,
+        "context_sources": context_sources,
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "status": "attempted_unconfirmed",
     }
@@ -170,7 +187,7 @@ def main():
         print("us_fund_flow_chart_suppressed=true reason=current_chart_inputs_missing")
         return
     status_bytes = status_path.read_bytes()
-    signature, sources = chart_signature(data, status_bytes, saved, run_id)
+    signature, sources, context_sources = chart_signature(data, status_bytes, saved, run_id)
     previous = read_json(chart_state_path()) or {}
     natural_trigger = os.getenv("NATURAL_IMAGE_TRIGGER", "").strip().lower() == "true"
     reason, suppressed = delivery_decision(parent, natural_trigger,
@@ -184,7 +201,7 @@ def main():
     if not token or not chat_id or not expected:
         raise RuntimeError("Telegram route unavailable")
     path = render(data, status_bytes, saved, run_id, OUT)
-    receipt = send_photo(token, chat_id, expected, path, parent, reason, signature, sources)
+    receipt = send_photo(token, chat_id, expected, path, parent, reason, signature, sources, context_sources)
     print(f"us_fund_flow_chart_acknowledged=true message_id={receipt['message_id']} reason={reason}")
 
 if __name__ == "__main__":
