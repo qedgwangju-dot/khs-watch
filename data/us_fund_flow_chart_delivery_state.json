@@ -1,19 +1,21 @@
 {
   "schema": "us-fund-flow-chart-delivery-v1",
-  "parent": null,
-  "reason": "verified_source_update",
-  "run_id": "49730709732",
-  "signature_sha256": "abe28a5cc66b47c20d0b61fff8fc3329583e89f44fcc80fafa3176b07dc2dd50",
+  "parent": {
+    "type": "factual",
+    "message_ids": [
+      5024,
+      5025
+    ]
+  },
+  "reason": "acknowledged_report",
+  "run_id": "49904834482",
+  "signature_sha256": "46ef7445e4c5e5cab2ef5df3d5ff2412a203269163795c2ae3a3c5080609e8e8",
   "sources": {
     "combined": {
       "source": "ICI",
-      "period": "December 02, 2026",
-      "fingerprint": "7314b16d4c71557a745fa617defeb466578f03d2be364e981fe77d5e38b7fd31",
+      "period": "December 09, 2026",
+      "fingerprint": "cb2dc49b3003e12d69bb0768d3ec0e3a6ccc6f711214dc890bc18d699d5b18e9",
       "observations": [
-        {
-          "date": "2026-11-04",
-          "value_bn": 11.914
-        },
         {
           "date": "2026-11-11",
           "value_bn": 31.506
@@ -24,28 +26,32 @@
         },
         {
           "date": "2026-11-24",
-          "value_bn": -0.639
+          "value_bn": -0.637
         },
         {
           "date": "2026-12-02",
-          "value_bn": 7.001
+          "value_bn": 7.04
+        },
+        {
+          "date": "2026-12-09",
+          "value_bn": 1.792
         }
       ],
       "horizons": {
         "m1": {
           "months_back": 1,
-          "target_date": "2026-11-02",
-          "start_week_ended": "2026-11-04",
-          "end_week_ended": "2026-12-02",
+          "target_date": "2026-11-09",
+          "start_week_ended": "2026-11-11",
+          "end_week_ended": "2026-12-09",
           "observation_count": 5,
-          "value_bn": 87.787,
+          "value_bn": 77.706,
           "reason": null
         },
         "m3": {
           "months_back": 3,
-          "target_date": "2026-09-02",
-          "start_week_ended": "2026-11-04",
-          "end_week_ended": "2026-12-02",
+          "target_date": "2026-09-09",
+          "start_week_ended": "2026-11-11",
+          "end_week_ended": "2026-12-09",
           "observation_count": 5,
           "value_bn": null,
           "reason": "weekly_history_does_not_cover_target_window"
@@ -193,10 +199,10 @@
       }
     }
   },
-  "sha256": "d30bc4d9f3399e7ac428356053e9508c704ae0de84a1ba197f7ab34907fcfa10",
+  "sha256": "bc82ca372f262dc775fba6ead47c3f0eace8aeabc91702b37287916798b48f5d",
   "status": "acknowledged",
-  "message_id": 5015,
-  "telegram_date": 1797401234,
+  "message_id": 5026,
+  "telegram_date": 1797455634,
   "bot_username": "khs887900887900008879_bot",
-  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다."
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
 }
