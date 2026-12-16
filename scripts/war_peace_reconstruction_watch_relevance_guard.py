@@ -62,6 +62,28 @@ ROUNDUP_TERMS = (
     'morning bid','daily briefing','what you need to know','news roundup','podcast','팟캐스트','뉴스 브리핑','오늘의 주요 뉴스',
 )
 
+# EU accession work is not a Ukraine-war peace signal by itself. Keep such
+# articles out of the war-direction feed unless the same item also names an
+# explicit peace/ceasefire or active-conflict action.
+EU_ACCESSION_CONTEXT = (
+    'eu accession', 'eu membership', 'eu accession negotiations',
+    'negotiating clusters for eu accession', 'eu 가입', '유럽연합 가입',
+    '유럽연합 가입 협상', '가입 협상 클러스터',
+)
+WAR_PEACE_ACTION_ANCHORS = (
+    'ceasefire', 'truce', 'peace talks', 'peace negotiation', 'peace agreement',
+    'peace deal', 'peace plan', 'end the war', 'ending the war', 'war ends',
+    'withdrawal', 'halt attacks', 'stop attacks', 'airstrike', 'airstrikes',
+    'missile attack', 'missile strike', 'drone attack', 'drone strike', 'shelling',
+    'bombardment', 'blockade', 'invasion', 'military attack', 'military operation',
+    'retaliatory attack', 'retaliatory strike', 'fighting intensified', 'clashes',
+    'killed', 'wounded', 'displaced', 'evacuated', 'explosion', 'projectile',
+    '휴전', '정전', '종전', '평화협상', '평화 협상', '평화 합의', '휴전 합의',
+    '전쟁 종료', '전쟁 중단', '교전 중단', '병력 철수', '공격 중단', '공격 재개',
+    '공습', '미사일 공격', '미사일 발사', '드론 공격', '포격', '폭격', '봉쇄',
+    '침공', '보복 공격', '교전 격화', '사망', '부상', '피란', '폭발', '발사체',
+)
+
 
 def _raw_text(row):
     return ' '.join([
@@ -131,6 +153,11 @@ def _stage_signals(row, marks):
 
 def is_relevant(row):
     t = _raw_text(row)
+    accession_context = any(_contains_word(t, k) for k in EU_ACCESSION_CONTEXT)
+    war_peace_action = any(_contains_word(t, k) for k in WAR_PEACE_ACTION_ANCHORS)
+    if accession_context and not war_peace_action:
+        return False
+
     has_theater = any(_contains_word(t, k) for k in THEATER_TERMS)
     if not has_theater:
         return False
@@ -151,6 +178,9 @@ def is_relevant(row):
 def score_item(row, now):
     if not is_relevant(row):
         row['relevance_rejected'] = True
+        if (any(_contains_word(_raw_text(row), k) for k in EU_ACCESSION_CONTEXT)
+                and not any(_contains_word(_raw_text(row), k) for k in WAR_PEACE_ACTION_ANCHORS)):
+            row['relevance_rejection_reason'] = 'eu_accession_without_war_or_peace_action'
         return -1000, []
 
     score, tags = _prev_score(row, now)
