@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-16T21:53:24+09:00",
+  "updated_at_kst": "2026-12-16T22:15:21+09:00",
   "circle": {
     "date": "2026-12-14",
     "circulation_usd_b": 68.3,
@@ -30,11 +30,11 @@
     }
   },
   "sofr": {
-    "date": "2026-12-14",
-    "rate": 4.14,
-    "prev_date": "2026-12-11",
-    "prev_rate": 4.13,
-    "daily_bp": 1.0,
+    "date": "2026-12-15",
+    "rate": 4.2,
+    "prev_date": "2026-12-14",
+    "prev_rate": 4.14,
+    "daily_bp": 6.0,
     "source": "FRED 재게시·원출처 Federal Reserve Bank of New York",
     "source_url": "https://fred.stlouisfed.org/series/SOFR"
   },
