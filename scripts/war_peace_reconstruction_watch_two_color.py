@@ -170,6 +170,26 @@ def _denied_diplomatic_action(title):
     return False
 
 
+def _conditional_attack_threat(title, tags):
+    """A direct threat tied to renewed fighting remains an escalation signal."""
+    conditional = re.search(
+        r'(?:또|다시)\s*(?:싸우면|교전하면|공격하면)|'
+        r'(?:교전|전쟁|전투).{0,12}(?:재개|재발)(?:하면|시|할\s*경우)|'
+        r'\bif\s+(?:the\s+)?(?:fighting|war|hostilities)\s+(?:resumes?|restarts?)\b',
+        title, re.IGNORECASE)
+    if not conditional:
+        return False
+    target_and_action = re.search(
+        r'(?:데이터센터|기지|시설|인프라).{0,24}(?:타격|공격|폭격|공습)|'
+        r'(?:타격|공격|폭격|공습).{0,24}(?:데이터센터|기지|시설|인프라)|'
+        r'\b(?:strike|attack|hit|target)\w*.{0,35}\b(?:data\s+cent(?:er|re)s?|bases?|facilit\w*|infrastructure)\b|'
+        r'\b(?:data\s+cent(?:er|re)s?|bases?|facilit\w*|infrastructure)\b.{0,35}'
+        r'\b(?:strike|attack|hit|target)\w*', title, re.IGNORECASE)
+    return bool(target_and_action and ('확전' in tags or re.search(
+        r'(?:하겠|위협|경고|타격|공격)|\b(?:threaten\w*|warn\w*|will\s+strike)\b',
+        title, re.IGNORECASE)))
+
+
 def _election_war_commentary(title):
     """Keep electoral commentary and hypothetical war remarks out of directions."""
     election = re.search(
@@ -570,6 +590,7 @@ def direction(stage, row):
     # Actual attacks and explicit failed diplomacy take precedence over a
     # meeting/ceasefire background later in the same headline.
     if (_separate_attack_headline(title) or _completed_attack_headline(title)
+            or _conditional_attack_threat(title, tags)
             or stage._report_with_completed_action(title)):
         return 'red'
     if _denied_diplomatic_action(title):

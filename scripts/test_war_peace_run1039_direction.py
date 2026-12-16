@@ -65,6 +65,17 @@ class Run1039DirectionChecks(unittest.TestCase):
         self.assertEqual(presentation.direction(stage, blockade), "red")
         self.assertEqual(presentation.direction(stage, shelling), "red")
 
+    def test_conditional_retaliation_threat_remains_red(self):
+        threat = {
+            "title_original": '이란 안보 수장, 또 싸우면 "美 데이터센터 타격, 대공황 초래"',
+            "title_ko": '이란 안보 수장, 또 싸우면 "美 데이터센터 타격, 대공황 초래"',
+            "description": "이란 안보 수장이 교전 재개 시 미국 데이터센터를 공격하겠다고 위협했다.",
+            "tags": ["확전"],
+            "body_verified": True,
+            "classification_color": "",
+        }
+        self.assertEqual(presentation.direction(stage, threat), "red")
+
 
 if __name__ == "__main__":
     unittest.main()
