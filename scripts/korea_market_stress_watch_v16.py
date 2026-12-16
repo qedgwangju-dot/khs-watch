@@ -674,6 +674,241 @@ def _recover_fx_closes(pending, old, book, now, fetcher=None):
     print("market_stress_fx_recovery "+json.dumps({**health,"pending_keys":sorted(queue)},ensure_ascii=False), flush=True)
     return queue
 
+# The economic exposure map is deliberately independent of alert eligibility
+# and observed share prices. These are screening candidates, not verified
+# current company-specific net FX positions or buy/sell recommendations.
+# Each direction has an explicit verdict; mixed/demand effects are not flipped.
+FX_IMPACT_GROUPS = [
+    ("반도체·메모리", "benefit", "burden", [("삼성전자","005930"),("SK하이닉스","000660")], "달러 판가·국내 원화 비용; 수입 장비/소재·해외 공장·재고 시차"),
+    ("전자부품·반도체 소부장", "benefit", "burden", [("삼성전기","009150"),("LG이노텍","011070"),("한미반도체","042700")], "외화 판매 기업만; 국내 계약·달러 소재·장비비·자연헤지 차이"),
+    ("자동차·부품", "benefit", "burden", [("현대차","005380"),("기아","000270"),("현대모비스","012330"),("HL만도","204320")], "국내 생산 수출; 해외 현지생산/원가·관세·판매보증충당부채·원/엔"),
+    ("전력기기·수출기계", "benefit", "burden", [("HD현대일렉트릭","267260"),("효성중공업","298040"),("LS ELECTRIC","010120")], "달러 수주·원화 제조비; 수주 환율·구리/전기강판·현지공장·헤지"),
+    ("조선·기자재", "conditional", "conditional", [("HD현대중공업","329180"),("삼성중공업","010140"),("HD한국조선해양","009540"),("한화오션","042660")], "미헤지 달러 수주분만 상승 유리/하락 불리; 헤지한 수주잔고·계약자산과 신규 수주 구분"),
+    ("방산", "conditional", "conditional", [("한화에어로스페이스","012450"),("현대로템","064350"),("LIG넥스원","079550"),("한국항공우주","047810")], "수출 계약통화·원가·헤지에 따라 양방향; 계약/인도/매출 시차와 현지조달"),
+    ("화장품 수출·제조", "benefit", "burden", [("실리콘투","257720"),("에이피알","278470"),("한국콜마","161890"),("코스맥스","192820"),("코스메카코리아","241710")], "해외 판매/원화 제조비; 현지통화·해외 법인 비용·유통수수료·수입 원료"),
+    ("수출 식품·담배", "benefit", "burden", [("삼양식품","003230"),("KT&G","033780")], "외화 순매출이 양수인 경우; 곡물/잎담배 수입·해외공장·현지통화"),
+    ("의약품·위탁생산 수출", "conditional", "conditional", [("삼성바이오로직스","207940"),("셀트리온","068270"),("에스티팜","237690"),("SK바이오팜","326030")], "달러 계약·국내 생산은 상승 유리; 해외 생산/판매 비용·계약 환율·기술료·승인 변수가 우선"),
+    ("게임·콘텐츠", "conditional", "conditional", [("크래프톤","259960"),("엔씨소프트","036570"),("하이브","352820")], "외화 순매출/로열티 양수 여부; 플랫폼 수수료·해외 제작비·현지 법인"),
+    ("이차전지·소재", "conditional", "conditional", [("LG에너지솔루션","373220"),("삼성SDI","006400"),("에코프로비엠","247540")], "달러 매출과 리튬/니켈 수입·현지 생산/보조금 상쇄; 물량·가동률·메탈 연동이 우선"),
+    ("항공", "burden", "benefit", [("대한항공","003490"),("제주항공","089590"),("진에어","272450"),("아시아나항공","020560")], "달러 유류/리스/정비·순외화부채; 외화 여객/화물수입·유류할증·헤지 상쇄"),
+    ("해외여행", "burden", "benefit", [("하나투어","039130"),("모두투어","080160"),("노랑풍선","104620")], "원화 구매력과 해외상품 비용; 출국 예약·항공 운임·목적지 통화·수요"),
+    ("전기·가스", "burden", "benefit", [("한국전력","015760"),("한국가스공사","036460")], "연료/LNG 수입·외화부채; 요금 조정·미수금·해외 자원개발·1~수개월 시차"),
+    ("내수 식품·제분", "burden", "benefit", [("CJ제일제당","097950"),("대상","001680"),("롯데웰푸드","280360"),("농심","004370"),("대한제분","001130")], "곡물·유지·수입 원재료/외화부채; 해외 사업과 재고·가격 전가 구분"),
+    ("사료·축산", "burden", "benefit", [("팜스코","036580"),("선진","136490"),("한일사료","005860")], "옥수수/대두박 수입비; 곡물 선물·운임·판매가와 축산 시황"),
+    ("제지·펄프·포장", "burden", "benefit", [("한솔제지","213500"),("무림P&P","009580"),("태림포장","011280")], "달러 펄프·에너지비; 자체 펄프 생산/수출 및 원지·판가 상쇄"),
+    ("수입 유통·소비재", "conditional", "conditional", [("이마트","139480"),("신세계","004170"),("현대백화점","069960")], "수입상품 원가 및 구매력은 하락 유리; 해외 매출·직매입/수수료 구조·소비량"),
+    ("일관제철·내수 철강", "conditional", "conditional", [("POSCO홀딩스","005490"),("현대제철","004020")], "철광석/원료탄 순수입 사업은 하락 유리; 달러 수출·제품가격·그룹 다른 사업"),
+    ("수출 강관·가공철강", "conditional", "conditional", [("세아제강","306200"),("휴스틸","005010")], "국내 조달 외화 수출은 상승 유리; 수입소재·미국 생산·관세·판매가"),
+    ("정유·석유화학·비철", "conditional", "conditional", [("S-OIL","010950"),("롯데케미칼","011170"),("대한유화","006650"),("고려아연","010130")], "원유/나프타/광석과 제품 모두 외화 가능; 제품-원료 가격차·재고손익·순외화부채"),
+    ("해운·육운·물류·원양", "conditional", "conditional", [("HMM","011200"),("팬오션","028670"),("CJ대한통운","000120"),("신라교역","004970")], "달러 운임/어획 판매와 선박유·용선료·수입유류 동시 노출; 유류 전가·계약별 부담"),
+    ("외국인 관광·카지노", "indirect", "indirect", [("호텔신라","008770"),("파라다이스","034230"),("GKL","114090")], "원화 약세는 방한 가격경쟁력에 우호적, 강세는 반대 가능; 실제 입국객/객단가·면세 매입비"),
+    ("은행·증권·내수", "indirect", "indirect", [("KB금융","105560"),("신한지주","055550"),("키움증권","039490")], "원화 약세 위험회피/수입물가/자금 이탈, 강세 구매력·수급 개선 가능; 금리/신용·자본규제 우선"),
+]
+FX_COSMETIC_ETFS = [("SOL 화장품TOP3플러스","0008T0"),("TIGER 화장품","228790"),("HANARO K-뷰티","479850")]
+
+# Dated evidence, not a live earnings estimate. Each source is rechecked for
+# expected content on a new alert/preview. A changed or unavailable page does
+# not promote the old value to a new observation.
+FX_IMPACT_SOURCES = [
+    ("kita","한국무역협회 2026 연구","https://www.kita.net/researchTrade/report/tradeFocus/tradeFocusDetail.do?ContentsID=KI_cmercReport_01_2939&no=2939",("61.8","19.9","수익성")),
+    ("bok","한국은행 환율·수출입물가 설명","https://www.bok.or.kr/portal/bbs/B0000218/view.do?menuNo=200&nttId=10017507",("환율","수입물가")),
+    ("auto","현대차 2026-10-29 공식 3분기 실적","https://www.hyundaimotorgroup.co.kr/ko/news/hyundai-motor-company-2026-q3-earnings",("1,423","2조 6,772","환율")),
+    ("kal","대한항공 2026-08-14 반기보고서(KIND)","https://kind.krx.co.kr/external/2026/08/14/002342/20260814008128/11012.htm",("순외화부채","560억원","160억원")),
+    ("kal_ind","대한항공 민감도 독립 보도 2026-09-06","https://www.fnnews.com/news/202609061828488872",("560억원","160억원","대한항공")),
+    ("food","삼양식품 2026-11-06 공식 3분기 실적","https://www.samyangfoods.com/kor/publicity/press/view.do?seq=1379",("7,918","6,608","해외매출")),
+    ("ship","조선 환헤지 2026-10-29 독립 보도","https://news.bizwatch.co.kr/article/industry/2026/10/29/0047",("삼성중공업","환헤지","선물환")),
+    ("beauty","화장품 환율 민감도 2026-09-09 보도","https://view.asiae.co.kr/article/2026090914313128553",("21.8","0.7","0.8","환율")),
+    ("auto_old","완성차 충당부채·환율 2026-09-07 증권사 추정 보도","https://www.yna.co.kr/view/AKR20260907020500008",("충당","1,350","유안타")),
+    ("sectors","업종별 원화강세 사례 2026-09-06 보도","https://www.yna.co.kr/view/AKR20260904167300008",("철강","항공","환율")),
+]
+
+def _fx_impact_directions(keys):
+    out=[]
+    for k in keys:
+        m=re.fullmatch(r"fx_(?:daily_(up|down)(?:_stage\d+)?|1400_(up)|1350_(down)):\d{4}-\d{2}-\d{2}",str(k))
+        if m:
+            d=next(x for x in m.groups() if x)
+            if d not in out:out.append(d)
+    return out
+
+def _fx_quote_checked(row,code,name,now,bounds):
+    if not isinstance(row,dict) or not bounds:return None
+    opened,closed=bounds
+    raw=str(row.get("localTradedAt") or "").strip()
+    if not re.match(r"^\d{4}-\d\d-\d\d[T ]\d\d:\d\d",raw):return None
+    try:
+        stamp=dt.datetime.fromisoformat(raw.replace("Z","+00:00"))
+        stamp=stamp.replace(tzinfo=watch.KST) if stamp.tzinfo is None else stamp.astimezone(watch.KST)
+        p=row.get("closePrice") or row.get("currentPrice")
+        rate=row.get("fluctuationsRatio")
+        if rate in (None,""):rate=row.get("changeRate")
+        price=float(str(p).replace(",",""));pct=float(str(rate).replace(",","").replace("%",""))
+    except (ValueError,TypeError):return None
+    returned=row.get("itemCode") or row.get("stockCode")
+    if code!="KOSPI" and returned not in (None,"",code):return None
+    if not(math.isfinite(price) and price>0 and math.isfinite(pct) and abs(pct)<=100):return None
+    if stamp.date()!=now.date() or stamp<opened or stamp>now+dt.timedelta(seconds=5):return None
+    if now>=closed:
+        if str(row.get("marketStatus") or "").upper() not in ("CLOSE","CLOSED") or not closed-dt.timedelta(minutes=1)<=stamp<=closed+dt.timedelta(minutes=5):return None
+        basis="정규장 종가"
+    else:
+        if stamp>closed or now-stamp>dt.timedelta(minutes=5):return None
+        basis="장중"
+    return {"code":code,"name":name,"price":price,"pct":pct,"observed":stamp.isoformat(timespec="seconds"),"basis":basis}
+
+def _fx_impact_collect(now, include_market=True):
+    from concurrent.futures import ThreadPoolExecutor
+    from bs4 import BeautifulSoup
+    from krx_session_calendar import session_bounds
+    result={"checked_at":now.isoformat(timespec="seconds"),"sources":{},"quotes":{},"market_basis":"미확인"}
+    def source(item):
+        key,_,url,markers=item
+        try:
+            rr=requests.get(url,headers=watch.HEADERS,timeout=(3,5));rr.raise_for_status()
+            raw=BeautifulSoup(rr.text,"html.parser").get_text(" ",strip=True)
+            norm=lambda x:re.sub(r"\s+","",str(x))
+            valid=all(norm(m) in norm(raw) for m in markers)
+            return key,"이번 원문 문구 재확인" if valid else "이번 원문 수치/문구 재확인 불완전"
+        except Exception as exc:return key,"이번 원문 조회 실패("+type(exc).__name__+")"
+    def quote(item):
+        name,code=item
+        try:
+            url="https://m.stock.naver.com/api/index/KOSPI/basic" if code=="KOSPI" else "https://m.stock.naver.com/api/stock/"+code+"/basic"
+            rr=requests.get(url,headers=watch.HEADERS,timeout=(3,5));rr.raise_for_status()
+            stamp=dt.datetime.now(watch.KST)
+            q=_fx_quote_checked(rr.json(),code,name,stamp,session_bounds(stamp.date()))
+            return code,q
+        except Exception:return code,None
+    # Market samples are deliberately limited: up to two representatives per
+    # group plus the prior beauty ETF basket. The full company map is retained.
+    items=[("코스피","KOSPI")]+[x for row in FX_IMPACT_GROUPS for x in row[3][:2] if x[1]]+FX_COSMETIC_ETFS
+    items=list({code:(name,code) for name,code in items}.values())
+    try:bounds=session_bounds(now.date())
+    except Exception:bounds=None
+    can_market=bool(include_market and bounds and now>=bounds[0])
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        checks=[pool.submit(source,item) for item in FX_IMPACT_SOURCES]
+        qs=[pool.submit(quote,item) for item in items] if can_market else []
+        for f in checks:
+            k,s=f.result();result["sources"][k]=s
+        for f in qs:
+            k,q=f.result()
+            if q is not None:result["quotes"][k]=q
+    result["market_requested"]=len(items) if can_market else 0
+    result["market_verified"]=len(result["quotes"])
+    result["market_basis"]="네이버 원천시각·동일 거래일·정규장 검증" if can_market else "과거 사건/정규장 전 또는 휴장: 당일 주가 비교 생략"
+    print("market_stress_fx_impact_sources "+json.dumps({"sources":result["sources"],"requested":result["market_requested"],"verified":result["market_verified"]},ensure_ascii=False),flush=True)
+    return result
+
+def _fx_impact_sensitivity(net_usd,move_krw):
+    """Example of linear signed exposure; not EPS/operating profit."""
+    return float(net_usd)*float(move_krw)/100_000_000
+
+def _fx_impact_render(directions,fx=None,context=None,historical=False):
+    directions=list(dict.fromkeys(d for d in directions if d in ("up","down")))
+    if not directions:return ""
+    ctx=context or {};fx=fx or {}
+    actual=" / ".join("상승(원화 약세)" if d=="up" else "하락(원화 강세)" for d in directions)
+    lines=["<b>원·달러 양방향 업종·기업 영향</b>",
+           f"• 이번 경보 방향: <b>{actual}</b> · "+("과거 확정 종가 복구" if historical else "기존 환율 경보"),
+           "• 실적 구조와 당일 주가 반응을 분리합니다. 아래 기업은 사업구조 조사 후보이며 현재 순외화노출·계약·헤지 전수 확인 또는 매수 추천이 아닙니다.",
+           "• 직접 영업효과 ≈ (외화 영업수입−외화 영업지출)×환율 변화. 외화자산/부채 평가손익, 헤지 결제, 해외법인 환산은 별도. 평균환율·기말환율·계약환율 구분."]
+    direction=directions[0] if len(directions)==1 else None
+    if direction:
+        idx=1 if direction=="up" else 2
+        for category,title in (("benefit","수혜 가능(외화 순수입 또는 순지출 구조)"),("burden","피해·실적 부담 가능"),("conditional","조건부·기업별 상반"),("indirect","간접·수급/수요 경로")):
+            lines+=["",f"<b>{title}</b>"]
+            for name,up,down,companies,why in FX_IMPACT_GROUPS:
+                if (up if idx==1 else down)!=category:continue
+                names="·".join(n+("("+c+")" if c else "") for n,c in companies)
+                lines.append("• "+html.escape(name+": "+names))
+                lines.append("  ↳ "+html.escape(why))
+    else:
+        lines+=["","<b>상승 / 하락 방향별 분리</b>"]
+        labels={"benefit":"수혜 가능","burden":"부담 가능","conditional":"조건부","indirect":"간접"}
+        for name,up,down,companies,why in FX_IMPACT_GROUPS:
+            lines.append("• "+html.escape(name+" | 상승 "+labels[up]+" / 하락 "+labels[down]+" | "+"·".join(n for n,_ in companies)))
+            lines.append("  ↳ "+html.escape(why))
+    lines += ["","<b>기업별 실제 근거·반대 사례</b>",
+              "• 현대차 2026년 3분기 공식: 평균 환율 1,423원(+2.8% 전년 대비), 영업이익 2조6,772억원. 환율·원가·하이브리드 구성의 복합 효과. 환율 단독 기여 아님.",
+              "• 완성차 2026-09-07 유안타증권 과거 시나리오: 기말환율 하락의 충당부채 감소가 수출마진 악화를 일시 상쇄; 상승 시 충당금 반대 효과. 당시에 추정한 2023Q1~2026Q2 영업이익 효과 현대차 3.7조원·기아 4.3조원은 현재 전망 아님.",
+              "• 삼양식품 2026년 3분기 공식 해외매출 6,608억원 / 매출 7,918억원(약 83.5%, 반올림값 역산). 해외매출 비중은 달러 순노출 비중과 다름. 내수 곡물 수입 업체와 방향이 다를 수 있음.",
+              "• 삼성중공업 2026-10-29 보도: 외화 노출 물량에 높은 환헤지 원칙. 조선사 전부를 동일 고환율 수혜로 분류 금지. 신규 수주 환율과 기존 헤지 환율·선물환 평가/결제 분리.",
+              "• 화장품 2026-09-09 보도 인용 한국투자증권 추정: 원/달러 5% 하락 시 업종 영업이익률 -0.7~-0.8%p 가능; 7월 미국향 수출 비중 21.8%. 과거 가정이며 현재 확정 전망 아님.",
+              "• 철강: 일관제철의 원료 수입과 수출 강관의 외화 판매를 분리. 정유·석화·해운·이차전지는 달러 매출과 원가 동시 노출로 순효과를 단정하지 않음.",
+              "• 대한항공 2026년 6월말 반기 공시 기준: 환율 10원당 외화평가손익 약 560억원, 연간 예상 달러 부족에 따른 현금 변동 약 160억원. 영업이익과 합산 금지; 이후 포지션 변동 미확인."]
+    if fx.get("comparison_valid") is True or historical:
+        try:delta=float(fx["change_krw"])
+        except (KeyError,ValueError,TypeError):delta=None
+        if delta is not None and math.isfinite(delta):
+            lines.append(f"  ↳ 이번 {delta:+.1f}원 변화만 단순 적용(6월말 포지션 고정): 평가손익 {_fx_impact_sensitivity(-5_600_000_000,delta):+,.0f}억원, 연간 예상 현금지출 {_fx_impact_sensitivity(1_600_000_000,delta):+,.0f}억원. 실제 당일 실적 아님.")
+    lines.append("• 무역협회 2026 연구: 환율 상승 시 단기 이익률 개선 수출기업 61.8%, 장기 생산비 상승을 판매가에 미반영하면 19.9%. 고환율 장기화의 원가·수요 역풍 확인.")
+    lines+=["","<b>실제 주가 반응·검증 상태</b>"]
+    if historical:
+        lines.append("• 과거 사건 시점의 확정 주가를 이번 실행에서 확보하지 않았습니다. 오늘 주가를 과거 반응으로 대체하지 않습니다.")
+    else:
+        q=ctx.get("quotes") or {};idx=q.get("KOSPI")
+        lines.append("• 조회시각 "+html.escape(str(ctx.get("checked_at") or "미확인"))+" / "+html.escape(str(ctx.get("market_basis") or "시세 조회 미확인"))+f" / {ctx.get('market_verified',0)}/{ctx.get('market_requested',0)} 확인. 민간 시세(독립 거래소 검증 아님).")
+        if idx:lines.append(f"• 코스피 {idx['price']:,.2f} ({idx['pct']:+.2f}%) · "+html.escape(idx["observed"])+" "+idx["basis"])
+        if q:
+            for name,_,_,companies,_ in FX_IMPACT_GROUPS+[("화장품 ETF","","",FX_COSMETIC_ETFS,"")]:
+                found=[]
+                # Codes not requested are not falsely described as failed.
+                for n,c in (companies if name=="화장품 ETF" else companies[:2]):
+                    if not c:continue
+                    item=q.get(c)
+                    if not item:
+                        found.append(html.escape(n)+" 미확인");continue
+                    stamp=dt.datetime.fromisoformat(item["observed"])
+                    rel=""
+                    if idx:
+                        its=dt.datetime.fromisoformat(idx["observed"])
+                        if item["basis"]==idx["basis"] and stamp.date()==its.date() and abs((stamp-its).total_seconds())<=300:
+                            rel=f", 코스피 대비 {item['pct']-idx['pct']:+.2f}%p"
+                    found.append(html.escape(n)+f" {item['price']:,.0f}원({item['pct']:+.2f}%"+rel+") "+stamp.strftime("%H:%M")+" "+item["basis"])
+                if found:lines.append("• "+html.escape(name)+": "+" / ".join(found))
+        else:lines.append("• 검증 가능한 당일 종목 표본 없음. 업종 주가 방향·상대강도를 미확인으로 유지.")
+    lines += ["• 환율 원천시각이 미제공되거나 주식 관측시점과 다르면 동시 움직임 단정 금지. 대표 표본은 업종 전체 수익률이 아니며 주가 원인은 별도 검증.",
+              "", "<b>원인·향후 체크</b>",
+              "• 상승: 미국 금리/달러 강세, 외국인 순매도·역송금, 수입 결제, 유가/위험회피를 각각 확인. 수출 환산에 유리해도 외국인 이탈·수요 위축이면 주가 하락 가능.",
+              "• 하락: 수출대금 환전·외국인 유입·달러 약세·금리차 변화 여부 확인. 원가 절감은 구매·재고·판매가 전가 시차가 있고, 외화평가손익은 기말에 반영.",
+              "• 다음 확인: 실제 15:30 종가/평균환율, 달러인덱스·미국/한국 금리, 원/엔·유로, 유가·곡물, 외국인 확정 수급, 기업 공시의 외화 매출/지출·외화부채·환헤지·계약통화. 근거 없는 기업별 이익률 수치 금지.",
+              "", "<b>근거·이번 조회 상태</b>"]
+    for key,label,url,_ in FX_IMPACT_SOURCES:
+        status=(ctx.get("sources") or {}).get(key,"발표 당시 확인 자료 / 이번 재조회 미실시")
+        lines.append('• <a href="'+html.escape(url,quote=True)+'">'+html.escape(label)+'</a> · '+html.escape(status))
+    return "\n".join(lines)
+
+def _fx_context_for_alert(keys,pending,now):
+    ds=_fx_impact_directions(keys)
+    if not ds:return ""
+    fx=(pending.get("snapshot") or {}).get("usdkrw") or {}
+    days={str(k).rsplit(":",1)[-1] for k in keys if _fx_impact_directions([k])}
+    historical=bool(days and any(day!=now.date().isoformat() for day in days))
+    try:context=_fx_impact_collect(now,include_market=not historical)
+    except Exception as exc:
+        print("market_stress_fx_context_partial="+type(exc).__name__,flush=True);context={}
+    if historical or fx.get("date") not in days:fx={}
+    return _fx_impact_render(ds,fx,context,historical)
+
+def _fx_impact_preview(pending):
+    # An ordinary code-push audit only; never writes an alert or new key,
+    # never sends a hypothetical movement.
+    if os.getenv("GITHUB_EVENT_NAME")!="push":return
+    try:
+        now=dt.datetime.now(watch.KST);fx=(pending.get("snapshot") or {}).get("usdkrw") or {}
+        ctx=_fx_impact_collect(now)
+        out=watch.ALERT_PATH.parent/"market_source_evidence";out.mkdir(parents=True,exist_ok=True)
+        for d in ("up","down"):
+            # Both scenario previews omit a signed real change so that the
+            # actual snapshot is not misrepresented as the opposite signal.
+            body="<b>미전송 양방향 보고서 형식 검증 · 신규 경보 아님</b>\n"+_fx_impact_render([d],{},ctx)
+            delivery.split_body(body)
+            (out/f"korea_fx_impact_preview_{d}.html").write_text(body+"\n",encoding="utf-8")
+        (out/"korea_fx_impact_source_context.json").write_text(json.dumps(ctx,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        print("market_stress_fx_impact_preview_verified=true directions=2 groups="+str(len(FX_IMPACT_GROUPS)),flush=True)
+    except Exception as exc:print("market_stress_fx_impact_preview_unavailable="+type(exc).__name__,flush=True)
+
 def _fx_recovery_body(entries):
     lines = ["<b>원·달러 환율 기존 경보 누락 복구</b>",
              "• 서울외환시장 15:30 확정 종가 기준. 과거 관측일의 기존 조건 충족을 복구한 것으로 현재 장중 신규 시세가 아닙니다.", ""]
@@ -684,9 +919,12 @@ def _fx_recovery_body(entries):
                      f"({x['change_krw']:+,.1f}원 / {x['change_pct']:+.2f}%)")
         lines.append(f"  ↳ 비교: {x['previous_date']} → {x['date']} 서울 15:30 종가")
         lines.append('  ↳ <a href="'+html.escape(x["previous_source"],quote=True)+'">직전 종가</a> · <a href="'+html.escape(x["source"],quote=True)+'">해당 종가</a>')
-    lines += ["", "• 원화 약세는 달러 수입 원가·외화부채 부담을 높일 수 있고 수출기업 환산매출에는 우호적일 수 있습니다. 실제 효과는 수입 원가·환헤지·판매단가에 따라 다릅니다.",
+    lines += ["", "• 영업상 순외화노출, 외화평가손익과 실제 현금지출을 분리합니다.",
               "• 기존 급등/급락 ±20원 또는 ±1%, 추가 ±10원 또는 ±0.5%p 단계, 기존 1,400원 상향·1,350원 하향 기준은 변경하지 않았습니다.",
               "• 실제 장중 고점·저점이 확정 원자료로 확보되지 않으면 임의로 복원하지 않습니다."]
+    ds=_fx_impact_directions([x["event"] for x in entries])
+    context_fx=dict(entries[0]) if len(entries)==1 else {}
+    lines.extend(["",_fx_impact_render(ds,context_fx,historical=True)])
     return "\n".join(lines)
 
 def _send_fx_recovery(old, pending, book, publisher):
@@ -1261,6 +1499,16 @@ def _deliver_target(old, pending, book, book_error=None):
     if not os.getenv("GITHUB_ACTIONS") == "true":
         pending["delivery_health"] = {"normal": "local_no_send", "recovery": "local_no_send"}
         return
+    # Append the target-specific directional report only to a real new FX
+    # event. It is supplementary, not an independent send condition.
+    if body and _fx_impact_directions(new_keys):
+        try:
+            body += "\n\n"+_fx_context_for_alert(new_keys,pending,dt.datetime.now(watch.KST))
+            delivery.split_body(body)
+        except Exception as exc:
+            # Preserve the original alert even if supplementary sources fail.
+            print("market_stress_fx_context_render_error="+type(exc).__name__,flush=True)
+            body=watch.ALERT_PATH.read_text(encoding="utf-8").strip()+"\n\n"+_fx_impact_render(_fx_impact_directions(new_keys))
     # The legacy shared sender must not see an already-attempted/held target report.
     # Keep an evidence copy in the existing uploaded artifact directory.
     if body:
@@ -1404,6 +1652,7 @@ def _annotate_operating_evidence(book=None, book_error=None):
         watch.ALERT_PATH.write_text(raw, encoding="utf-8")
     if book is not None:
         _deliver_target(old, pending, book, book_error)
+        _fx_impact_preview(pending)
         watch.PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if watch.STATUS_PATH.exists():
             with watch.STATUS_PATH.open("a", encoding="utf-8") as f:
@@ -1435,11 +1684,25 @@ def main() -> int:
     v15._load_final_history = _sanitized_final_history
     v15._persist_final_history = _persist_candidates_and_final_history
     v15._safe_persist_ls_history = _safe_no_ls_history
+    # Only the v16 target execution replaces the old direction-inversion
+    # and undated sequential quotes. Leave the shared legacy helpers and
+    # separate rotation watcher untouched for their own callers.
+    legacy12=core.v12
+    legacy11=legacy12.v11
+    old_impact=legacy11._append_fx_equity_context
+    old_beauty=legacy12._append_cosmetics_fx_context
+    old_auto=legacy12._append_auto_fx_timing
+    legacy11._append_fx_equity_context=lambda: None
+    legacy12._append_cosmetics_fx_context=lambda: None
+    legacy12._append_auto_fx_timing=lambda: None
     captured = io.StringIO()
     try:
         with contextlib.redirect_stdout(captured):
             rc = v15.main()
     finally:
+        legacy11._append_fx_equity_context=old_impact
+        legacy12._append_cosmetics_fx_context=old_beauty
+        legacy12._append_auto_fx_timing=old_auto
         watch.load_state = original_loader
         core.LS_DAILY_TOLERANCE_EOK = _ORIGINAL_LS_TOL_EOK
         core.LS_DAILY_TOLERANCE_PCT = _ORIGINAL_LS_TOL_PCT
