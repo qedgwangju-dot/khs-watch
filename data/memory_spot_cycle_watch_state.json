@@ -2123,7 +2123,7 @@
     "7e578279157a3c41973ae2ac": {
       "title": "BofA “Would Not Be Surprised” if Memory Spot Prices Fall 40-50%. Micron Bears Are Watching the Wrong Price - TIKR.com",
       "source": "TIKR.com",
-      "published_kst": "2026-12-14T19:53:49+09:00",
+      "published_kst": "2026-12-14T20:08:05+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     },
     "220afdb41ef5aea54dbbab5b": {
@@ -2135,7 +2135,7 @@
     "7cae1b8e1eae9c4eb5d3c5a1": {
       "title": "Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - Stocktwits",
       "source": "Stocktwits",
-      "published_kst": "2026-12-14T12:58:12+09:00",
+      "published_kst": "2026-12-14T03:34:59+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     },
     "bb1ffa918b151d739b0e36e8": {
@@ -2143,11 +2143,29 @@
       "source": "머니투데이",
       "published_kst": "2026-12-08T17:10:00+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
+    },
+    "39a7663c3ebcb4149b8ef046": {
+      "title": "[특집] 낸드 현물가 급락과 중국의 추격…용인 신규 팹이 맞닥뜨릴 세계 시장 - 광교신문",
+      "source": "광교신문",
+      "published_kst": "2026-12-15T18:34:37+09:00",
+      "first_seen_kst": "2026-12-16T10:46:32+09:00"
+    },
+    "ca41360ba4bb003824c26b83": {
+      "title": "Memory Price Declines Could Come Sooner as PC Inventory Tops Six Months; NAND Seen Falling in Early 2027, DRAM From Spring - XenoSpectrum",
+      "source": "XenoSpectrum",
+      "published_kst": "2026-12-15T11:50:03+09:00",
+      "first_seen_kst": "2026-12-16T10:46:32+09:00"
+    },
+    "2e4b5b9275e679dc2dec69ef": {
+      "title": "RAM Prices Could Fall 50% as DDR5 and NAND Costs Decline - NoobFeed",
+      "source": "NoobFeed",
+      "published_kst": "2026-12-14T18:19:51+09:00",
+      "first_seen_kst": "2026-12-16T10:46:32+09:00"
     }
   },
-  "updated_at_kst": "2026-12-15T14:53:58+09:00",
-  "last_scan_count": 23,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-16T10:46:32+09:00",
+  "last_scan_count": 28,
+  "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2207,29 +2225,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-15T14:54:33+09:00",
+  "last_successful_delivery_kst": "2026-12-16T10:47:08+09:00",
   "telegram_message_ids": [
-    722,
-    723
+    733,
+    734
   ],
-  "telegram_message_id": 723,
+  "telegram_message_id": 734,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      722,
-      723
+      733,
+      734
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-15T14:54:33+09:00",
-    "alert_signature": "ae44a5fb74a45d7d5453022d0080d40e6d8b74ff73115d80131246bd1f6a17fa",
+    "confirmed_at_kst": "2026-12-16T10:47:08+09:00",
+    "alert_signature": "769935b54527f27b85ddce698fc5a2af88ddbd3ff7af62c3b489ebad42748f07",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      722,
-      723
+      733,
+      734
     ],
     "photo_count": 2
   },
@@ -2543,7 +2561,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-15",
+      "checked_date": "2026-12-16",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3448,10 +3466,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-15T14:49:25+09:00",
+    "started_at_kst": "2026-12-16T10:41:49+09:00",
     "rss_error_count": 0,
-    "run_id": "49473292384",
-    "finished_at_kst": "2026-12-15T14:54:37+09:00",
+    "run_id": "49694265738",
+    "finished_at_kst": "2026-12-16T10:47:11+09:00",
     "complete": false,
     "source_held": true
   }
