@@ -248,12 +248,15 @@
       }
     },
     "2c899bd7298edb8388125425857c2b9d": {
-      "status": "queued",
+      "status": "attempting",
       "keys": [
         "65fc0227100f8789accf8da9"
       ],
       "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-16 11:25 KST\n신규 핵심 변화: 1건\n\n1. [도입·상용화] 아이에이, 리벨리온 NPU로 AI 데이터센터 상용화 추진 - 매일경제\n- 출처: 매일경제\n- 공개시각: 2026-12-16T11:18+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiVkFVX3lxTE1fcncxazQ2V2hDdGhDUUM5dTBfN1pSNHh0ZnJwV3YyRl8yOTJKbS0wQ2dNZFZJdHgyc3A4WmdVOUo1bnVpZzlkNVJubS1FMjFGM0ZmY3pn?oc=5\">기사 보기(구글뉴스 경유)</a>",
-      "created_at_kst": "2026-12-16T11:25:16+09:00"
+      "created_at_kst": "2026-12-16T11:25:16+09:00",
+      "attempt_owner": "49701297676:1",
+      "attempted_at_kst": "2026-12-16T11:25:34+09:00",
+      "retry_not_before_kst": null
     }
   },
   "last_collection_outcome": "passed",
@@ -5426,7 +5429,7 @@
       "material_stage": 4,
       "first_seen_kst": "2026-12-16T11:25:16+09:00",
       "pending_alert": true,
-      "delivery_status": "queued"
+      "delivery_status": "attempting"
     }
   }
 }
