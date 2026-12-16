@@ -2201,7 +2201,7 @@
     "f920515e4b0f9b517dcc807c": {
       "title": "Server DDR5 spot prices fall nearly 40% from peak as buyers cut stock - MLQ.ai",
       "source": "MLQ.ai",
-      "published_kst": "2026-12-16T23:29:18+09:00",
+      "published_kst": "2026-12-16T23:29:14+09:00",
       "first_seen_kst": "2026-12-17T03:56:57+09:00"
     },
     "96f814339eed13bf333415da": {
@@ -2215,11 +2215,23 @@
       "source": "TIKR.com",
       "published_kst": "2026-12-15T17:00:00+09:00",
       "first_seen_kst": "2026-12-17T03:56:57+09:00"
+    },
+    "4f4f5e6fd2350a3ae2200559": {
+      "title": "Gaming PC Prices Could Increase 15.7% in 2027 Amid Global Memory Shortage - NoobFeed",
+      "source": "NoobFeed",
+      "published_kst": "2026-12-17T06:54:18+09:00",
+      "first_seen_kst": "2026-12-17T06:57:29+09:00"
+    },
+    "8fb26304e0a2dc6c1dcc7181": {
+      "title": "JPMorgan: Memory Prices to Peak in First Half of 2027; NAND to Plunge 23% in 2028 - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-14T08:25:00+09:00",
+      "first_seen_kst": "2026-12-17T06:57:29+09:00"
     }
   },
-  "updated_at_kst": "2026-12-17T03:56:57+09:00",
-  "last_scan_count": 35,
-  "last_new_count": 3,
+  "updated_at_kst": "2026-12-17T06:57:29+09:00",
+  "last_scan_count": 37,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2279,29 +2291,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-17T03:57:46+09:00",
+  "last_successful_delivery_kst": "2026-12-17T06:57:57+09:00",
   "telegram_message_ids": [
-    741,
-    742
+    743,
+    744
   ],
-  "telegram_message_id": 742,
+  "telegram_message_id": 744,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      741,
-      742
+      743,
+      744
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-17T03:57:46+09:00",
-    "alert_signature": "1c30adbaeda2ddd58c8edd6837ba3c0b9679ef0ecc1d1c02ebc472307d0ae4b2",
+    "confirmed_at_kst": "2026-12-17T06:57:57+09:00",
+    "alert_signature": "fcbecddf6085d4103d2ef26dfc151cfecdb2e066ffe42c7cd7a664876db87ede",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      741,
-      742
+      743,
+      744
     ],
     "photo_count": 2
   },
@@ -3520,10 +3532,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-17T03:52:35+09:00",
+    "started_at_kst": "2026-12-17T06:52:51+09:00",
     "rss_error_count": 0,
-    "run_id": "49876124806",
-    "finished_at_kst": "2026-12-17T03:57:50+09:00",
+    "run_id": "49912883572",
+    "finished_at_kst": "2026-12-17T06:58:01+09:00",
     "complete": false,
     "source_held": true
   }
