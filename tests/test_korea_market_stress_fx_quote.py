@@ -591,5 +591,19 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
         self.assertIn("표본 없음",s)
 
 
+    def test_fx_context_observed_flow_is_not_older_or_causal(self):
+        sample={"usdkrw":{"date":"2026-12-16","prev_date":"2026-12-15","comparison_valid":True,
+            "value":1350.4,"prev_value":1344.4,"change_krw":6.0,"change_pct":.4463},
+            "foreign_flow":{"date":"2026-12-16","finality":"잠정","daily_eok":-8730},
+            "kosdaq_foreign_flow":{"date":"2026-12-15","finality":"확정","daily_eok":555},
+            "ust10":{"date":"2026-12-14","prev_date":"2026-12-11","value":4.86,"prev_value":4.88,"change_bp":-2}}
+        s=" ".join(market16._fx_observed_context(sample))
+        self.assertIn("-8,730억원",s)
+        self.assertIn("잠정",s)
+        self.assertNotIn("555억원",s)
+        self.assertIn("동시간대 아님",s)
+        self.assertNotIn("-8,730", " ".join(market16._fx_observed_context(sample,historical=True)))
+
+
 if __name__ == "__main__":
     unittest.main()

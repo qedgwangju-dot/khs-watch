@@ -700,7 +700,10 @@ FX_IMPACT_GROUPS = [
     ("일관제철·내수 철강", "conditional", "conditional", [("POSCO홀딩스","005490"),("현대제철","004020")], "철광석/원료탄 순수입 사업은 하락 유리; 달러 수출·제품가격·그룹 다른 사업"),
     ("수출 강관·가공철강", "conditional", "conditional", [("세아제강","306200"),("휴스틸","005010")], "국내 조달 외화 수출은 상승 유리; 수입소재·미국 생산·관세·판매가"),
     ("정유·석유화학·비철", "conditional", "conditional", [("S-OIL","010950"),("롯데케미칼","011170"),("대한유화","006650"),("고려아연","010130")], "원유/나프타/광석과 제품 모두 외화 가능; 제품-원료 가격차·재고손익·순외화부채"),
-    ("해운·육운·물류·원양", "conditional", "conditional", [("HMM","011200"),("팬오션","028670"),("CJ대한통운","000120"),("신라교역","004970")], "달러 운임/어획 판매와 선박유·용선료·수입유류 동시 노출; 유류 전가·계약별 부담"),
+    ("해운", "conditional", "conditional", [("HMM","011200"),("팬오션","028670"),("대한해운","005880")], "달러 운임과 달러 선박유·용선료 동시 노출; 선박 소유/용선·운임/할증료 계약과 순외화부채"),
+    ("육운·택배·항만하역", "conditional", "conditional", [("CJ대한통운","000120"),("한진","002320"),("KCTC","009070"),("세방","004360")], "내수 운임과 수입 연료비는 하락 유리; 국제물류 외화매출·외주 부담·유류 연동 계약은 별도"),
+    ("원양어업", "conditional", "conditional", [("신라교역","004970"),("동원수산","030720"),("사조산업","007160"),("동원산업","006040")], "참치 판매 결제통화와 해외급유·선박부품 비용 동시 노출; 어획량·판매가·순외화노출"),
+    ("인터넷·클라우드", "conditional", "conditional", [("NAVER","035420"),("카카오","035720")], "국내 원화 서비스 매출 대비 달러 서버/가속기·클라우드 비용은 하락 유리; 해외사업·엔화와 장기 사용계약 별도"),
     ("외국인 관광·카지노", "indirect", "indirect", [("호텔신라","008770"),("파라다이스","034230"),("GKL","114090")], "원화 약세는 방한 가격경쟁력에 우호적, 강세는 반대 가능; 실제 입국객/객단가·면세 매입비"),
     ("은행·증권·내수", "indirect", "indirect", [("KB금융","105560"),("신한지주","055550"),("키움증권","039490")], "원화 약세 위험회피/수입물가/자금 이탈, 강세 구매력·수급 개선 가능; 금리/신용·자본규제 우선"),
 ]
@@ -804,6 +807,35 @@ def _fx_impact_sensitivity(net_usd,move_krw):
     """Example of linear signed exposure; not EPS/operating profit."""
     return float(net_usd)*float(move_krw)/100_000_000
 
+def _fx_observed_context(snapshot,historical=False):
+    if historical:return ["• 과거 관측일의 동시간대 거시·수급 자료 미확보 시 오늘 자료를 원인으로 붙이지 않습니다."]
+    out=[]
+    fx=snapshot.get("usdkrw") or {}
+    date=str(fx.get("date") or "")
+    if fx.get("comparison_valid") is True:
+        try:
+            out.append(f"• 환율 실제 판정: {fx['prev_date']} 서울 15:30 {float(fx['prev_value']):,.1f}원 → {date} 조회 {float(fx['value']):,.1f}원 ({float(fx['change_krw']):+,.1f}원 / {float(fx['change_pct']):+.2f}%). 조회 시각과 실제 원천 관측시각은 구별.")
+        except (KeyError,ValueError,TypeError):pass
+    for label,key in (("코스피","foreign_flow"),("코스닥","kosdaq_foreign_flow")):
+        row=snapshot.get(key) or {}
+        if row.get("date")==date and not row.get("unavailable") and row.get("finality") in ("잠정","확정"):
+            try:
+                val=float(row["daily_eok"])
+                if math.isfinite(val):out.append(f"• {label} 외국인 {date} {row['finality']} 순수급 {val:+,.0f}억원. 환전·역송금 실행액과는 다릅니다.")
+            except (KeyError,ValueError,TypeError):pass
+    row=snapshot.get("ust10") or {}
+    try:
+        if row.get("date") and row.get("prev_date"):
+            out.append(f"• 미 국채 10년물 관측 {row['prev_date']} → {row['date']}: {float(row['prev_value']):.2f}% → {float(row['value']):.2f}% ({float(row['change_bp']):+,.1f}bp). 한국 장중과 동시간대 아님.")
+    except (KeyError,ValueError,TypeError):pass
+    row=snapshot.get("policy_spread") or {}
+    try:
+        if row.get("date"):
+            out.append(f"• 정책금리 {row['date']}: 미국 상단 {float(row['fed_upper']):.2f}% / 한국 {float(row['bok_base']):.2f}% / 차이 {float(row['spread_pp']):+.2f}%p. 정책 수준이지 당일 인과 증거 아님.")
+    except (KeyError,ValueError,TypeError):pass
+    if not out:out.append("• 이번 환율 원인 검증자료 미확인. 가설을 확인된 원인처럼 쓰지 않습니다.")
+    return out
+
 def _fx_impact_render(directions,fx=None,context=None,historical=False):
     directions=list(dict.fromkeys(d for d in directions if d in ("up","down")))
     if not directions:return ""
@@ -816,7 +848,7 @@ def _fx_impact_render(directions,fx=None,context=None,historical=False):
     direction=directions[0] if len(directions)==1 else None
     if direction:
         idx=1 if direction=="up" else 2
-        for category,title in (("benefit","수혜 가능(외화 순수입 또는 순지출 구조)"),("burden","피해·실적 부담 가능"),("conditional","조건부·기업별 상반"),("indirect","간접·수급/수요 경로")):
+        for category,title in (("benefit","수혜 가능(순외화유입·순외화지출 구조에 따라)"),("burden","피해·실적 부담 가능"),("conditional","조건부·기업별 상반"),("indirect","간접·수급/수요 경로")):
             lines+=["",f"<b>{title}</b>"]
             for name,up,down,companies,why in FX_IMPACT_GROUPS:
                 if (up if idx==1 else down)!=category:continue
@@ -869,7 +901,9 @@ def _fx_impact_render(directions,fx=None,context=None,historical=False):
                 if found:lines.append("• "+html.escape(name)+": "+" / ".join(found))
         else:lines.append("• 검증 가능한 당일 종목 표본 없음. 업종 주가 방향·상대강도를 미확인으로 유지.")
     lines += ["• 환율 원천시각이 미제공되거나 주식 관측시점과 다르면 동시 움직임 단정 금지. 대표 표본은 업종 전체 수익률이 아니며 주가 원인은 별도 검증.",
-              "", "<b>원인·향후 체크</b>",
+              "", "<b>원인·향후 체크</b>"]
+    lines.extend(_fx_observed_context(ctx.get("snapshot") or {},historical))
+    lines += [
               "• 상승: 미국 금리/달러 강세, 외국인 순매도·역송금, 수입 결제, 유가/위험회피를 각각 확인. 수출 환산에 유리해도 외국인 이탈·수요 위축이면 주가 하락 가능.",
               "• 하락: 수출대금 환전·외국인 유입·달러 약세·금리차 변화 여부 확인. 원가 절감은 구매·재고·판매가 전가 시차가 있고, 외화평가손익은 기말에 반영.",
               "• 다음 확인: 실제 15:30 종가/평균환율, 달러인덱스·미국/한국 금리, 원/엔·유로, 유가·곡물, 외국인 확정 수급, 기업 공시의 외화 매출/지출·외화부채·환헤지·계약통화. 근거 없는 기업별 이익률 수치 금지.",
@@ -889,6 +923,7 @@ def _fx_context_for_alert(keys,pending,now):
     except Exception as exc:
         print("market_stress_fx_context_partial="+type(exc).__name__,flush=True);context={}
     if historical or fx.get("date") not in days:fx={}
+    if not historical:context["snapshot"]=pending.get("snapshot") or {}
     return _fx_impact_render(ds,fx,context,historical)
 
 def _fx_impact_preview(pending):
@@ -898,6 +933,9 @@ def _fx_impact_preview(pending):
     try:
         now=dt.datetime.now(watch.KST);fx=(pending.get("snapshot") or {}).get("usdkrw") or {}
         ctx=_fx_impact_collect(now)
+        # In scenario previews omit the actual signed FX rate from the
+        # hypothetical direction block, but preserve observed flow/rates.
+        # The real snapshot is in its own verification artifact.
         out=watch.ALERT_PATH.parent/"market_source_evidence";out.mkdir(parents=True,exist_ok=True)
         for d in ("up","down"):
             # Both scenario previews omit a signed real change so that the
