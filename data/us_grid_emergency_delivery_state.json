@@ -2,10 +2,12 @@
   "cutover_utc": "2026-12-13T04:46:20+00:00",
   "last_complete_scan": "2026-12-15T06:48:51+00:00",
   "last_scan": {
-    "at_utc": "2026-12-15T06:48:51+00:00",
+    "at_utc": "2026-12-16T01:25:13+00:00",
     "event_count": 30,
-    "source_errors": [],
-    "status": "complete"
+    "source_errors": [
+      "DOE detail https://www.energy.gov/ceser/federal-power-act-section-202c-tva-order-no-202-26-55: order recipient unrecognized"
+    ],
+    "status": "partial"
   },
   "legacy_seen_ids": [
     "doe:202-26-49",
