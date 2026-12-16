@@ -341,6 +341,9 @@
       }
     ]
   },
-  "last_scan_kst": "2026-12-16T12:20:39+09:00",
-  "errors": []
+  "last_scan_kst": "2026-12-16T23:43:23+09:00",
+  "errors": [
+    "ko:아이폰 듀오 삼성디스플레이 패널 발주 상향 하향… -> HTTPError: HTTP Error 429: Too Many Requests",
+    "en:Apple foldable panel H2 shipments YoY HoH Cou… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ]
 }
