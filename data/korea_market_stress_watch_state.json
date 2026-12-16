@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-17T05:13:38+09:00",
+  "updated_at_kst": "2026-12-17T07:34:27+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -92,15 +92,15 @@
   ],
   "active_keys": [],
   "snapshot": {
-    "checked_at_kst": "2026-12-17T05:13:38+09:00",
+    "checked_at_kst": "2026-12-17T07:34:27+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-16",
-      "value": 1355.7,
+      "value": 1356.5,
       "prev_date": "2026-12-15",
       "prev_value": 1344.4,
-      "change_krw": 11.3,
-      "change_pct": 0.8405,
+      "change_krw": 12.1,
+      "change_pct": 0.9,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-16",
@@ -120,10 +120,10 @@
       "seoul_close_title": "*[외환] 원/달러 환율 22.1원 오른 1,344.4원(15:30 기준가)"
     },
     "ust10": {
-      "date": "2026-12-14",
-      "value": 4.86,
-      "prev_date": "2026-12-11",
-      "prev_value": 4.88,
+      "date": "2026-12-15",
+      "value": 4.84,
+      "prev_date": "2026-12-14",
+      "prev_value": 4.86,
       "change_bp": -2.0,
       "source": "https://fred.stlouisfed.org/series/DGS10"
     },
@@ -343,87 +343,19 @@
   },
   "ls_date_backfill_health": {
     "KOSPI": {
-      "status": "과거값 확인 완료",
-      "missing_dates": [
-        "2026-12-16"
-      ],
-      "last_attempt_at": "2026-12-17T05:14:11+09:00",
-      "validator_revision": 2,
-      "response_market": {
-        "mname": "종       합",
-        "mcode": "001KGG01",
-        "ex_upcode": "001"
-      },
-      "raw_row_count": 29,
-      "scale_to_eok": 1.0,
-      "anchor_dates": [
-        "2026-11-06",
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15"
-      ],
-      "exchange_index": "K001",
-      "recovered_dates": [
-        "2026-12-16"
-      ],
-      "rows": 29,
-      "remaining_dates": []
+      "status": "최근 완료 거래일 이력 충분",
+      "missing_dates": []
     },
     "KOSDAQ": {
-      "status": "과거값 확인 완료",
-      "missing_dates": [
-        "2026-12-16"
-      ],
-      "last_attempt_at": "2026-12-17T05:14:11+09:00",
-      "validator_revision": 2,
-      "response_market": {
-        "mname": "코스닥 종합",
-        "mcode": "301QGG01",
-        "ex_upcode": "301"
-      },
-      "raw_row_count": 29,
-      "scale_to_eok": 1.0,
-      "anchor_dates": [
-        "2026-11-06",
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15"
-      ],
-      "exchange_index": "K301",
-      "recovered_dates": [
-        "2026-12-16"
-      ],
-      "rows": 29,
-      "remaining_dates": []
+      "status": "최근 완료 거래일 이력 충분",
+      "missing_dates": []
     }
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-17T00:02:41+09:00",
-    "checked_at_kst": "2026-12-17T05:14:11+09:00",
-    "gap_minutes": 311.5,
+    "previous_check_kst": "2026-12-17T05:13:38+09:00",
+    "checked_at_kst": "2026-12-17T07:34:59+09:00",
+    "gap_minutes": 141.4,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -477,7 +409,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-17T05:14:33+09:00",
+    "checked_at_kst": "2026-12-17T07:34:59+09:00",
     "verified_pairs": [
       [
         "2026-12-15",
@@ -497,7 +429,7 @@
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
-    "recovery": "confirmed",
+    "recovery": "normal_skip_no_signal",
     "fx_recovery": "normal_skip_no_signal",
     "fx_recovery_remaining": 0,
     "normal_png_pending": 0,
