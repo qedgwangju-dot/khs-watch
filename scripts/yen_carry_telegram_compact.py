@@ -474,7 +474,16 @@ def cftc_line(payload: dict) -> str | None:
         change = ""
         if isinstance(prior, (int, float)) and prior > 0:
             change = f" / 직전 {int(prior):,} → {abs(net):,}계약 ({(abs(net)/prior-1)*100:+.2f}%)"
-        return f"CFTC 레버리지: 엔화 순숏 {abs(net):,}계약 → 숏청산 취약성{suffix}{change}"
+        quote = (payload.get("krw_conversion") or {}).get("krw_per_yen")
+        notional = ""
+        if isinstance(quote,(int,float)) and 0 < quote < 100:
+            from yen_carry_composite_png import krw_label, short_notional_trillion
+            now_amount = krw_label(short_notional_trillion(abs(net)),quote)
+            notional = " / 선물 명목금액 " + now_amount
+            if isinstance(prior,(int,float)) and prior >= 0:
+                notional = " / 선물 명목금액 " + krw_label(short_notional_trillion(prior),quote) + " → " + now_amount
+            notional += " (실제 차입액 아님)"
+        return f"CFTC 레버리지: 엔화 순숏 {abs(net):,}계약 → 숏청산 취약성{suffix}{change}{notional}"
     return f"CFTC 레버리지: 엔화 순포지션 0계약{suffix}"
 
 
@@ -519,6 +528,16 @@ def main() -> int:
     DETAIL.write_text(original.rstrip() + "\n", encoding="utf-8")
     payload = load_json(PAYLOAD)
     pending = load_json(PENDING)
+    if not (payload.get("krw_conversion") or {}).get("krw_per_yen") and (payload.get("cftc") or (payload.get("structural_context") or {}).get("mof_split")):
+        try:
+            from krw_fx import latest_jpy_krw
+            quote = latest_jpy_krw()
+            payload["krw_conversion"] = {"date": quote.date, "krw_per_yen": quote.krw_per_yen,
+                "usdkrw": quote.usdkrw, "usdjpy": quote.usdjpy, "method": "FRED H.10 same-date"}
+            PAYLOAD.write_text(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)+"\n", encoding="utf-8")
+        except Exception:
+            # Missing rate is never invented or silently replaced by an unrelated date.
+            pass
     preamble, sections = split_sections(original)
 
     title, direction, risk_asset = direction_call(payload, pending)
@@ -623,11 +642,14 @@ def main() -> int:
                 for error in ctx.get("errors", []):
                     if "fallback stale" in str(error) or "stale" in str(error):
                         gap = re.search(r"reference gap=(\d+)s", str(error))
-                        age = re.search(r"age=(\d+)s", str(error))
+                        age = re.search(r"1m[^;]*?age=(\d+)s", str(error))
+                        age5 = re.search(r"5m aligned cross stale: age=(\d+)s", str(error))
                         code = str(error).split(":", 1)[0]
                         parts = []
                         if gap:
                             parts.append(f"5분 기준점 간격 {int(gap.group(1))/60:.1f}분")
+                        if age5:
+                            parts.append(f"5분 자료 지연 {int(age5.group(1))/60:.1f}분")
                         if age:
                             parts.append(f"1분 자료 지연 {int(age.group(1))/60:.1f}분")
                         verification_limits.append(f"{code}: 최신 기준점 부족" + (" (" + "·".join(parts) + ")" if parts else "") + " — 임의 대체 안 함")

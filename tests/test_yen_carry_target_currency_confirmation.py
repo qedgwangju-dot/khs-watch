@@ -135,5 +135,25 @@ class YenCarryTargetCurrencyTests(unittest.TestCase):
         self.assertFalse(result["active_confirmation"])
 
 
+    def test_20261217_aligned_cross_23_minutes_old_is_excluded(self):
+        now = dt.datetime.fromisoformat("2026-12-17T07:23:25+09:00")
+        stale = target.CrossMove("BRL","BRL",28.14,1797458400.0,0.057,-0.024,0.040,False)
+        fresh = target.CrossMove("MXN","MXN",8.119,1797459600.0,0.009,0.026,0.088,False)
+        for interval in ("5m","1m"):
+            with self.assertRaisesRegex(RuntimeError,"aligned cross stale"):
+                target.require_fresh_cross(stale,now,interval)
+            self.assertEqual(target.require_fresh_cross(fresh,now,interval),fresh)
+
+    def test_fresh_raw_legs_do_not_validate_old_aligned_intersection(self):
+        timestamp = 1_800_000_000
+        now = dt.datetime.fromtimestamp(timestamp, dt.timezone.utc)
+        common = [(float(timestamp-1800-(89-i)*60),158.0) for i in range(90)]
+        jpy=common+[(float(timestamp),158.0)]
+        brl=[(t,5.0) for t,_ in common]+[(float(timestamp-60),5.0)]
+        with mock.patch.object(target,"fetch_symbol_points",side_effect=lambda symbol,**_:jpy if symbol==target.fx.SYMBOL else brl):
+            with self.assertRaisesRegex(RuntimeError,"1m aligned cross stale"):
+                target.recover_sparse_target_cross("BRL","BRL=X","BRL",[jpy[-1]],[brl[-1]],now)
+
+
 if __name__ == "__main__":
     unittest.main()

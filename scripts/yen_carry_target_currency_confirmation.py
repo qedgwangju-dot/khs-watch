@@ -56,6 +56,7 @@ SOURCE_PAGES = {
 TARGET_30M_STRESS_PCT = -0.35
 TARGET_60M_STRESS_PCT = -0.50
 YEN_60M_SHOCK_PCT = -1.00
+MAX_TARGET_AGE_SECONDS = 15 * 60
 
 
 @dataclass(frozen=True)
@@ -165,6 +166,13 @@ def make_cross_move(code: str, label: str, points: list[tuple[float, float]]) ->
 
 
 
+def require_fresh_cross(move: CrossMove, now: dt.datetime, interval: str) -> CrossMove:
+    age = now.timestamp() - move.latest_epoch
+    if not -120 <= age <= MAX_TARGET_AGE_SECONDS:
+        raise RuntimeError(f"{interval} aligned cross stale: age={age:.0f}s")
+    return move
+
+
 def recover_sparse_target_cross(
     code: str,
     symbol: str,
@@ -181,7 +189,7 @@ def recover_sparse_target_cross(
     jpy = fetch_symbol_points(fx.SYMBOL, interval="1m", range_days="1d")
     target = fetch_symbol_points(symbol, interval="1m", range_days="1d")
     newest_age = now.timestamp() - min(jpy[-1][0], target[-1][0])
-    if not -120 <= newest_age <= 900:
+    if not -120 <= newest_age <= MAX_TARGET_AGE_SECONDS:
         raise RuntimeError(f"1m fallback stale: age={newest_age:.0f}s")
     for one_minute, five_minute, leg in [
         (jpy[-1][1], original_jpy[-1][1], "USD/JPY"),
@@ -189,7 +197,7 @@ def recover_sparse_target_cross(
     ]:
         if not 0 < five_minute or abs(one_minute / five_minute - 1) > 0.003:
             raise RuntimeError(f"1m/5m price mismatch: {leg}")
-    return make_cross_move(code, label, cross_series(jpy, target))
+    return require_fresh_cross(make_cross_move(code, label, cross_series(jpy, target)), now, "1m")
 
 
 def classify_target_spread(moves: list[CrossMove], usdjpy_15m: float, usdjpy_30m: float, usdjpy_60m: float) -> dict:
@@ -299,9 +307,10 @@ def process(now: dt.datetime | None = None) -> int:
             if code not in symbol_points:
                 continue
             try:
-                moves.append(make_cross_move(code, label, cross_series(symbol_points["JPY"], symbol_points[code])))
+                move = make_cross_move(code, label, cross_series(symbol_points["JPY"], symbol_points[code]))
+                moves.append(require_fresh_cross(move, now, "5m"))
             except Exception as exc:
-                if "reference" in str(exc) or "aligned 5m" in str(exc):
+                if "reference" in str(exc) or "aligned 5m" in str(exc) or "aligned cross stale" in str(exc):
                     try:
                         move = recover_sparse_target_cross(
                             code, symbol, label, symbol_points["JPY"], symbol_points[code], now
@@ -310,11 +319,14 @@ def process(now: dt.datetime | None = None) -> int:
                         recovered.append(code)
                         continue
                     except Exception as fallback_exc:
+
                         errors.append(
                             f"{code}/JPY: 5m gap={exc}; 1m fallback={type(fallback_exc).__name__}: {fallback_exc}"
                         )
+                        source_failure(f"Yahoo {code}/JPY aligned", SOURCE_PAGES[code], errors[-1], now)
                 else:
                     errors.append(f"{code}/JPY: {type(exc).__name__}: {exc}")
+                    source_failure(f"Yahoo {code}/JPY aligned", SOURCE_PAGES[code], errors[-1], now)
 
     available = len(moves)
     # Confirm 2-of-3 only when all three target currencies have valid bars.
@@ -330,7 +342,7 @@ def process(now: dt.datetime | None = None) -> int:
         classification = classify_target_spread(moves, ch15, ch30, ch60)
     else:
         # Missing data are unknown, not a live confirmation. Exclude them from the current risk score.
-        ch15 = ch30 = ch60 = 0.0
+        ch15 = ch30 = ch60 = None
 
     context = {
         "checked_at_kst": now.astimezone(KST).isoformat(timespec="seconds"), "available_count": available,

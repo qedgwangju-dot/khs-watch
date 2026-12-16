@@ -35,6 +35,31 @@ def number(value):
         return None
 
 
+JPY_CONTRACT_SIZE = 12_500_000
+
+
+def krw_label(trillion_yen, per_yen):
+    amount, rate = number(trillion_yen), number(per_yen)
+    if amount is None or rate is None or not 0 < rate < 100:
+        return "(원화 미확인)"
+    won = amount * rate
+    if abs(won) >= 1:
+        return f"(약 {won:+.3f}조원)"
+    return f"(약 {won*10000:+,.0f}억원)"
+
+
+def yen_label(trillion_yen, per_yen):
+    amount = number(trillion_yen)
+    if amount is None:
+        return "미확인"
+    return f"{amount:+.4f}조엔 {krw_label(amount, per_yen)}"
+
+
+def short_notional_trillion(contracts):
+    value = number(contracts)
+    return value * JPY_CONTRACT_SIZE / 1e12 if value is not None and value >= 0 else None
+
+
 def build_model(payload, pending, previous, structural, targets, daily, title, body):
     v = pending.get("values") or {}
     old = previous.get("values") or {}
@@ -96,8 +121,10 @@ def build_model(payload, pending, previous, structural, targets, daily, title, b
         "jgb10": [str(j10.get("date") or ""), number(j10.get("value"))],
         "net_short": net_short, "prior_short": prior_short,
         "net_short_pct_oi": number(c.get("net_short_pct_oi")),
+        "short_notional_trillion_yen": [short_notional_trillion(prior_short), short_notional_trillion(net_short)],
         "cftc_dates": [c.get("previous_report_date"), c.get("report_date")],
         "flow": flow, "flow_dates": [m.get("previous_week"), m.get("latest_week")],
+        "flow_krw_trillion": [[value * rate if value is not None and rate is not None and 0 < rate < 100 else None for value in row] for row in flow for rate in [number((payload.get("krw_conversion") or {}).get("krw_per_yen"))]],
         "krw_per_yen": number((payload.get("krw_conversion") or {}).get("krw_per_yen")),
         "krw_date": (payload.get("krw_conversion") or {}).get("date"),
         "auction_dates": [ap.get("auction_date"), a.get("auction_date")],
@@ -130,7 +157,7 @@ def render(model, output):
     green, red = "#197A62", "#B54444"
     risk_color = {0: green, 1: "#9A7010", 2: orange, 3: red}.get(model["risk_level"], muted)
     fig = plt.figure(figsize=(14, 17), facecolor=bg)
-    gs = fig.add_gridspec(3, 2, left=.075, right=.96, top=.710, bottom=.205, hspace=.52, wspace=.28)
+    gs = fig.add_gridspec(3, 2, left=.075, right=.96, top=.683, bottom=.205, hspace=.52, wspace=.28)
     axs = [fig.add_subplot(gs[i, j]) for i in range(3) for j in range(2)]
     title = re.sub(r"^[🟢🟡🟠🔴]\s*", "", model["title"])
     fig.text(.06, .970, "엔캐리 수급 · 실측 데이터 보고", fontsize=25, weight="bold", color=fg)
@@ -142,7 +169,7 @@ def render(model, output):
 
     fig.text(.06, .883, clean(model["direction"] or "현재 방향 확인 제한"), fontsize=13, color=fg)
     fig.text(.06, .859, clean(model["risk"]) + "  |  " + clean(model["impact"]), fontsize=11.5, color=risk_color)
-    fig.text(.06, .837, "구조적 압력: " + clean(model["rebuild"]), fontsize=11.5, color=muted)
+    fig.text(.06, .837, "구조적 압력: " + clean(model["rebuild"]), fontsize=13, weight="bold", color=orange)
 
     def f(x, spec=".3f"):
         return "미확인" if x is None else format(x, spec)
@@ -156,17 +183,31 @@ def render(model, output):
     short, short_old = model["net_short"], model["prior_short"]
     flow_old, flow_new = model["flow"][0][2], model["flow"][1][2]
     fx_value, fx_note = pair(model["previous_fx_price"], model["fx_price"])
+    if model["previous_fx_price"] and model["fx_price"] is not None:
+        fx_note = f"직전 관측 {model['previous_fx_price']:.3f} → {model['fx_price']:.3f}\n({(model['fx_price']/model['previous_fx_price']-1)*100:+.3f}%)"
+    if model["fx_returns"][-1] is not None:
+        fx_note += f" / 60분 {model['fx_returns'][-1]:+.3f}%"
     spread_old, spread_now = model["rates"]["us_jp_2y_spread"]
     s_val, s_note = pair(spread_old, spread_now, ".3f", 100, "bp")
     c_val, c_note = pair(short_old, short, ",.0f", 1, "계약")
     if short is not None and short_old:
         c_note = f"{short_old:,.0f} → {short:,.0f} ({(short/short_old-1)*100:+.2f}%)"
-    flow_val, flow_note = pair(flow_old, flow_new, "+.4f")
-    for x, label, value, note in [(0.06,"달러/엔",fx_value,fx_note),(.29,"미·일 2년 금리차 (%p)",s_val,s_note),
-                                  (.52,"엔화 순숏 (계약)",c_val,c_note),(.75,"해외증권 순매수 (조엔)",flow_val,flow_note)]:
+    rate = model["krw_per_yen"]
+    flow_val = f(flow_new, "+.4f")
+    flow_note = "직전 " + yen_label(flow_old, rate)
+    if flow_old is not None and flow_new is not None:
+        flow_note += "\n증감 " + yen_label(flow_new-flow_old, rate)
+    short_krw = krw_label(model["short_notional_trillion_yen"][1], rate)
+    flow_krw = krw_label(flow_new, rate)
+    for x, label, value, note, extra in [(0.06,"달러/엔",fx_value,fx_note,""),(.29,"미·일 2년 금리차 (%p)",s_val,s_note,""),
+                                  (.52,"엔화 순숏 (계약)",c_val,c_note,short_krw+" 명목액"),(.75,"해외증권 순매수 (조엔)",flow_val,flow_note,flow_krw)]:
         fig.text(x,.808,label,color=muted,fontsize=11)
-        fig.text(x,.784,value,color=fg,fontsize=23,weight="bold")
-        fig.text(x,.751,note,color=muted,fontsize=8.6)
+        fig.text(x,.784,value,color=fg,fontsize=22,weight="bold")
+        if extra:
+            fig.text(x,.765,extra,color=fg,fontsize=11,weight="bold")
+        fig.text(x,.735,note,color=muted,fontsize=8.6,linespacing=1.35)
+    if rate is not None:
+        fig.text(.06,.710,f"공통 환산: 1엔={rate:.4f}원 ({model['krw_date'] or '기준일 미확인'}) · 선물 금액은 계약 명목액, 실제 차입·현금흐름 아님",fontsize=9.5,color=muted)
 
     def axis(ax, label, unit=""):
         ax.set_facecolor("white")
@@ -217,7 +258,12 @@ def render(model, output):
     if ax.get_legend_handles_labels()[0]: ax.legend(loc="upper left",frameon=False,fontsize=9)
     ax=axs[2]; axis(ax,"03  CFTC 레버리지 엔화 순숏","계약")
     bars(ax,[str(x or "미확인") for x in model["cftc_dates"]],[short_old,short],[grid,orange],",.0f")
-    ax.text(.02,.96,"순숏 비중: "+f(model["net_short_pct_oi"],".2f")+"% (미결제약정 대비)",transform=ax.transAxes,va="top",fontsize=9,color=muted)
+    ax.text(.02,.98,"순숏 비중: "+f(model["net_short_pct_oi"],".2f")+"% (미결제약정 대비)",transform=ax.transAxes,va="top",fontsize=9,color=muted)
+    for i, contracts in enumerate((short_old, short)):
+        if contracts is not None:
+            ax.annotate(krw_label(model["short_notional_trillion_yen"][i],rate),(i,contracts),
+                        xytext=(0,-14 if contracts>0 else -5),textcoords="offset points",ha="center",va="top",fontsize=9,color=fg)
+    ax.set_xlabel("선물 명목금액 · 실제 차입액 아님",fontsize=9,color=muted)
     ax=axs[3]; axis(ax,"04  일본 거주자 해외증권 순매수","조엔 (최근 2주)")
     for i in range(3):
         for j in (0,1):
@@ -226,8 +272,8 @@ def render(model, output):
                 x=i+(-.19 if j==0 else .19)
                 ax.bar(x,value,width=.33,color=grid if j==0 else blue if value>=0 else orange,
                        label=("직전 2주" if j==0 else "최근 2주") if i==0 else None)
-                ax.annotate(f"{value:+.3f}",(x,value),xytext=(0,4 if value>=0 else -4),textcoords="offset points",ha="center",va="bottom" if value>=0 else "top",fontsize=8.5)
-    ax.set_xticks(range(3),["장기채","주식","합계"]); ax.axhline(0,color=muted,linewidth=.8); ax.margins(y=.24)
+                ax.annotate(f"{value:+.4f}\n"+krw_label(value,rate),(x,value),xytext=(0,5 if value>=0 else -5),textcoords="offset points",ha="center",va="bottom" if value>=0 else "top",fontsize=8.2,linespacing=1.25)
+    ax.set_xticks(range(3),["장기채","주식","합계"]); ax.axhline(0,color=muted,linewidth=.8); ax.margins(y=.38)
     if ax.get_legend_handles_labels()[0]: ax.legend(loc="upper left",frameon=False,fontsize=9)
     ax=axs[4]; axis(ax,"05  30년 국채 응찰배율","배")
     bars(ax,[str(x or "미확인") for x in model["auction_dates"]],model["auction_btc"],[grid,blue],".2f")
@@ -245,7 +291,10 @@ def render(model, output):
         return s if len(s)<=n else s[:n-1]+"…"
 
     fig.text(.06,.171,"이번 변화 · 경제와 증시에 미치는 의미",fontsize=15,weight="bold",color=fg)
-    fig.text(.06,.150,shorten(clean(" / ".join(model["reasons"])) or "신규 변화 비교자료 미확인"),fontsize=11,color=fg)
+    reason_text=clean(" / ".join(model["reasons"])) or "신규 변화 비교자료 미확인"
+    if short is not None and short_old is not None and short != short_old:
+        reason_text += f" / 엔화 순숏 {short-short_old:+,.0f}계약"
+    fig.text(.06,.150,shorten(reason_text),fontsize=11,color=fg)
     fig.text(.06,.130,"엔화 급등·금리차 축소·변동성 상승이 함께 나타나면 차입 포지션 정리와 위험자산 매도 압력이 커질 수 있습니다.",fontsize=10.5,color=muted)
     fig.text(.06,.113,"반대로 엔화 약세·금리차 유지·변동성 안정은 재구축을 뒷받침할 수 있으나 실제 자금 이동 확인이 필요합니다.",fontsize=10.5,color=muted)
     fig.text(.06,.096,"다음 확인: USD/JPY 급락 + 환율 변동성 / 미·일 2년 금리차 축소 + 일본 2년 금리 상승 / 주식·투자통화 동반 약세",fontsize=10,color=muted)
