@@ -307,13 +307,63 @@ def _power_source(item):
     return {"yna.co.kr":"연합뉴스", "yna":"연합뉴스", "newsis.com":"뉴시스", "newsis":"뉴시스", "news1.kr":"뉴스1", "news1":"뉴스1", "namdonews.com":"남도일보", "mdilbo.com":"무등일보"}.get(raw, raw)
 
 
+def _national_power_policy_hint(title):
+    """Only probe national policies with a plausible regional power link."""
+    heading = str(title or "").lower()
+    if any(x in heading for x in ("석탄발전", "석탄 발전", "탈석탄", "석탄화력")) and any(x in heading for x in ("폐지", "탈석탄", "로드맵", "lng 전환")):
+        return "coal_lng"
+    match = re.search(r"(?:제\s*)?(\d{1,2})\s*차\s*(?:전력\s*수급\s*기본\s*계획|전기본)", heading)
+    return "supply_plan_" + match.group(1) if match else ""
+
+
+def _power_policy_event(item):
+    """A published national policy is not a plant permit or power contract."""
+    family = str(item.get("event_family") or "")
+    if item.get("intake_verified") is True and family.startswith("honam_power_policy_"):
+        return {"family": family, "phase": "policy", "level": 1, "kind": "policy", "local": True}
+    title = _norm(item.get("title") or item.get("headline"))
+    hint = _national_power_policy_hint(title)
+    if not hint:
+        return None
+    text = " ".join(str(item.get(k) or "") for k in ("title", "headline", "description", "body_excerpt")).lower()
+    region = r"(?:호남(?:권)?|서남권|전남광주|광주전남|광주[·ㆍ‧]\s*전남)"
+    sector = r"(?:반도체|첨단\s*산업|메가\s*프로젝트)"
+    supply = r"(?:lng|액화천연가스|대체\s*전원|발전소|발전\s*설비|전력\s*공급|전력망|계통\s*접속)"
+    measure = r"(?:재배치|배치|전환|확충|공급|배정|신설|증설|접속)"
+    local = False
+    for match in re.finditer(region, text):
+        nearby = text[max(0, match.start()-180):match.end()+180]
+        if re.search(sector, nearby) and re.search(supply, nearby) and re.search(measure, nearby):
+            local = True
+            break
+    official = item.get("source_status") == "공식자료" and bool(item.get("body_excerpt"))
+    if not local and not official:
+        return None
+    if hint == "coal_lng":
+        if "2040" not in text:
+            return None
+        family = "honam_power_policy_coal_lng_2040"
+    else:
+        heading = title.lower()
+        final = bool(re.search(r"(?:최종\s*확정|확정\s*발표|확정했다|의결|확정$|확정…)", heading))
+        if re.search(r"(?:확정\s*예정|확정\s*전|확정\s*목표|확정\s*전망)", heading):
+            final = False
+        family = "honam_power_policy_" + hint + ("_final" if final else "_draft")
+    return {"family": family, "phase": "policy", "level": 1, "kind": "policy", "local": local}
+
+
 def _power_event(item):
     """Return a material project power milestone, or a baseline-only marker.
 
     Evidence is extracted from the headline. Background paragraphs, e.g. an
     older ESS auction, are not proof of a new semiconductor power contract.
     """
+    policy = _power_policy_event(item)
+    if policy:
+        return policy
     title = _norm(item.get("title") or item.get("headline"))
+    if _national_power_policy_hint(title):
+        return None
     lead = (title + " " + _norm(item.get("description"))[:280]).lower()
     heading = title.lower()
     if not title or "반도체" not in lead:
@@ -355,6 +405,20 @@ def _power_event(item):
 
 
 def _power_verification(items):
+    if any(_power_policy_event(i) for i in items):
+        official = False
+        independent_local = set()
+        for i in items:
+            host = (urlparse(str(i.get("url") or "")).hostname or "").lower()
+            is_gov = any(host == h or host.endswith("." + h) for h in ("korea.kr", "mcee.go.kr", "me.go.kr", "motie.go.kr", "motir.go.kr"))
+            if is_gov:
+                official |= bool(
+                    (i.get("source_status") == "공식자료" and i.get("body_excerpt"))
+                    or (i.get("intake_verified") and i.get("policy_official_index_verified"))
+                )
+            elif _power_policy_event(i) and _power_policy_event(i)["local"] and _power_source(i):
+                independent_local.add(_power_source(i))
+        return 2 if official and independent_local else 1
     if any(i.get("_kind") == "official" or i.get("source_status") == "공식자료" for i in items):
         return 3
     sources = {_power_source(i) for i in items if _power_source(i)}
@@ -374,6 +438,8 @@ def _event_key(item):
 
 
 def _is_material_event(item):
+    if _national_power_policy_hint(item.get("title") or item.get("headline")):
+        return bool(_power_policy_event(item))
     if _entry_agreement_milestone(item) or _known_dec7_water_reprint(item):
         return True
     if _local_event_family(item):
@@ -673,6 +739,8 @@ def _known_dec7_water_reprint(item):
 
 
 def _is_known_baseline_only(item):
+    if _power_policy_event(item):
+        return False
     # An independently reviewed, expressly non-confirmed schedule lead is not a
     # mere 2026-09-22 roadmap reprint even if it cites several old figures.
     # Generic RSS articles do not get this privileged bypass.
@@ -999,7 +1067,17 @@ def _merge_group(items):
         if not first.get("recovery"):
             first["reason"] = "덕남정수장 개량 및 반도체 산업용수 공급계획의 실제 예산·발주·준공 여부 확인"
             first["impact"] = "산업용수 공급 준비 단계(공급 개시 확정 아님)"
-    if power_family.startswith("honam_power_"):
+    if power_family.startswith("honam_power_policy_"):
+        first["stages"] = ["5_기반시설_생활SOC"]
+        first["stage_labels"] = ["⑤ 전력·용수·교통·생활 인프라"]
+        first["alert_type"] = "선행경보"
+        first["verification_level"] = 2
+        first["verification_status"] = "정부 정책 발표·독립 보도 대조(출처별 원문 확보 수준 확인)"
+        first["source_status"] = first["verification_status"]
+        if not first.get("intake_verified"):
+            first["reason"] = "호남 첨단산업 전력수요에 연결된 국가 전력정책. 지역별 발전용량·입지·전원 인가 일정은 별도 확인"
+            first["impact"] = "전력 공급 정책 변화·개별 발전사업 및 전원 인가 확정 아님"
+    elif power_family.startswith("honam_power_"):
         first["stages"] = ["5_기반시설_생활SOC"]
         first["stage_labels"] = ["⑤ 전력·용수·교통·생활 인프라"]
         first["reason"] = (

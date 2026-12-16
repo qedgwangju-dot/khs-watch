@@ -28,6 +28,11 @@ OUT.mkdir(exist_ok=True)
 UA = "Mozilla/5.0 (compatible; khs-watch/1.5; +https://github.com/qedgwangju-dot/khs-watch)"
 KST = ZoneInfo("Asia/Seoul")
 
+if __package__:
+    from .honam_event_filter import _national_power_policy_hint, _power_policy_event
+else:
+    from honam_event_filter import _national_power_policy_hint, _power_policy_event
+
 QUERIES = [
     # 핵심 환경 3단계
     '"호남권 반도체 첨단 국가산업단지" 장록습지',
@@ -65,6 +70,10 @@ QUERIES = [
     'site:motir.go.kr 호남 반도체 전력 에너지저장장치',
     'site:news.samsung.com/kr 호남 반도체 열병합 발전',
     'site:kepco.co.kr 호남 반도체 전력망 접속 변전소',
+    '석탄발전 폐지 로드맵 LNG 수도권 호남권 재배치',
+    '호남권 반도체 첨단산업 대체전원 발전소 전력수급기본계획',
+    'site:korea.kr 석탄발전 폐지 지원 로드맵 대체전원',
+    'site:mcee.go.kr 전력수급기본계획 석탄발전 LNG 메가프로젝트',
 
     '"호남권 반도체 국가산업단지" 교통 도로 철도 교육 의료',
     '"호남권 반도체 국가산업단지" 기반시설 착공 준공',
@@ -365,6 +374,9 @@ def detect_stages(text: str):
 
 
 def relevant(item):
+    # A national policy headline is only a body-inspection candidate.
+    if _national_power_policy_hint(item.get("title", "")):
+        return True, ["5_기반시설_생활SOC"]
     text = f"{item['title']} {item['description']}"
     low = text.lower()
     explicit_topic = any(term.lower() in low for term in TOPIC_TERMS)
@@ -594,6 +606,11 @@ def verified_intake_events(state: dict) -> list[dict]:
                 "source_status": "보도 단계",
                 "event_family": family,
                 "intake_verified": True,
+                "policy_official_index_verified": bool(
+                    family.startswith("honam_power_policy_")
+                    and src.get("policy_official_index_verified") is True
+                    and (urllib.parse.urlparse(url).hostname or "").endswith(".korea.kr")
+                ),
                 "alert_type": str(event.get("alert_type") or ""),
                 "recovery": bool(event.get("recovery")),
                 "body_status": str(src.get("body_status") or "등록된 출처별 검증 메모"),
@@ -726,7 +743,18 @@ def main():
     # 검증된 신규 사건을 먼저 처리해 RSS 색인 지연으로 누락되는 것을 방지한다.
     # 최초 발송 뒤에는 기존 seen_event_keys로 중복 차단한다.
     intake_items = verified_intake_events(state) if initialized else []
-    send_items = intake_items + ([compact_news_item(i) for i in new_items] if initialized else [])
+    prepared = []
+    deferred_policy_ids = set()
+    if initialized:
+        for item in new_items:
+            compact = compact_news_item(item)
+            if _national_power_policy_hint(item.get("title", "")) and not _power_policy_event(compact):
+                if not compact.get("body_excerpt"):
+                    deferred_policy_ids.add(item["id"])
+                continue
+            prepared.append(compact)
+    send_items = intake_items + prepared
+    relevant_items = [i for i in relevant_items if i["id"] not in deferred_policy_ids]
     send_official = official_changes if initialized else []
 
     pending = {

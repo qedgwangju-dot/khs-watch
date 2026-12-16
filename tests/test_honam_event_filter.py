@@ -1069,5 +1069,49 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         self.assertNotEqual(_event_family(future),family)
 
 
+
+    def test_national_power_policy_body_regional_link_and_dedupe(self):
+        from scripts.honam_event_filter import _power_verification, _is_material_event
+        title = "2040년 석탄발전 60기 모두 폐지…최대 9기 안보전원"
+        region = "반도체 첨단산업 전력수요에 대응해 LNG 발전설비를 수도권과 호남권에 재배치한다."
+        base = self._power_item(title, source="전자신문")
+        base["published"] = "Wed, 16 Dec 2026 14:00:00 +0900"
+        self.assertTrue(honam_watch.relevant(dict(base, description=""))[0])
+        self.assertIsNone(_power_event(base))
+        self.assertFalse(_is_material_event(base))
+        news = dict(base, body_excerpt=region)
+        family = "honam_power_policy_coal_lng_2040"
+        self.assertEqual(_event_family(news), family)
+        self.assertEqual(_power_event(news)["phase"], "policy")
+        self.assertEqual(_action_level(news), 1)
+        self.assertFalse(_is_known_baseline_only(news))
+        unrelated = dict(base, body_excerpt="수도권 반도체 전력수요 LNG 발전소 배치")
+        self.assertIsNone(_power_event(unrelated))
+        gov = dict(base, title="석탄발전 폐지 및 지원 로드맵 발표", body_excerpt="2040년 석탄발전 60기 폐지, 메가프로젝트 전력공급을 위한 LNG 발전 전환", source_status="공식자료", source="기후에너지환경부", url="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156794044")
+        self.assertEqual(_power_verification([news]), 1)
+        self.assertEqual(_power_verification([gov]), 1)
+        self.assertEqual(_power_verification([gov, news]), 2)
+        key = hashlib.sha256(("family|" + family).encode()).hexdigest()[:28]
+        items = [i for i in verified_intake_events({"seen_event_keys": []}) if i.get("event_family") == family]
+        self.assertEqual(len(items), 4)
+        self.assertEqual(_power_verification(items), 2)
+        self.assertFalse([i for i in verified_intake_events({"seen_event_keys": [key]}) if i.get("event_family") == family])
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            alert, state, pending = (root / n for n in ("alert.json", "state.json", "pending.json"))
+            state.write_text(json.dumps({"seen_event_keys": []}), encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH", alert), patch("scripts.honam_event_filter.STATE_PATH", state), patch("scripts.honam_event_filter.PENDING_PATH", pending):
+                alert.write_text(json.dumps({"new_items": items, "official_changes": []}, ensure_ascii=False), encoding="utf-8")
+                event_filter_main()
+                out = json.loads(alert.read_text(encoding="utf-8"))
+                self.assertEqual(out["new_count"], 1)
+                self.assertEqual(out["new_items"][0]["alert_type"], "선행경보")
+                self.assertEqual(out["new_items"][0]["event_family"], family)
+                self.assertIn("미확정", out["new_items"][0]["impact"])
+                state.write_text(pending.read_text(encoding="utf-8"), encoding="utf-8")
+                alert.write_text(json.dumps({"new_items": items + [news], "official_changes": []}, ensure_ascii=False), encoding="utf-8")
+                event_filter_main()
+                self.assertFalse(alert.exists())
+
 if __name__ == "__main__":
     unittest.main()
