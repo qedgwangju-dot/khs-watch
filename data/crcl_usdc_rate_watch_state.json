@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-17T05:14:37+09:00",
+  "updated_at_kst": "2026-12-17T05:39:21+09:00",
   "circle": {
     "date": "2026-12-14",
     "circulation_usd_b": 68.3,
@@ -51,25 +51,25 @@
   },
   "crcl": {
     "date": "2026-12-16",
-    "close": 40.68009948730469,
+    "close": 40.70000076293945,
     "prev_date": "2026-12-15",
     "prev_close": 40.77000045776367,
-    "daily_pct": -0.22,
+    "daily_pct": -0.17,
     "source": "Yahoo Finance daily chart",
     "source_url": "https://finance.yahoo.com/quote/CRCL/history/",
     "crosscheck_source": "ChartExchange historical",
     "crosscheck_date": "2026-12-16",
-    "crosscheck_close": 40.7,
-    "crosscheck_daily_pct": -0.17,
-    "crosscheck_gap_pct": 0.0489,
+    "crosscheck_close": 40.67,
+    "crosscheck_daily_pct": -0.24,
+    "crosscheck_gap_pct": 0.0737,
     "crosscheck_status": "rounding_difference"
   },
   "tbx": {
     "date": "2026-12-16",
-    "close": 29.1200008392334,
+    "close": 29.1299991607666,
     "prev_date": "2026-12-15",
     "prev_close": 29.030000686645508,
-    "daily_pct": 0.31
+    "daily_pct": 0.34
   },
   "fx": {
     "rate": 1321.5,
