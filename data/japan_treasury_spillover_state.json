@@ -1,11 +1,11 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-16T07:08:17+09:00",
+  "updated_at_kst": "2026-12-16T18:49:30+09:00",
   "source_dates": {
     "mof_week": "2026-11-29~12-05",
-    "jgb_yield": "2026/12/14",
+    "jgb_yield": "2026/12/15",
     "h41": "December 10, 2026",
-    "market": "2026-12-15"
+    "market": "2026-12-16"
   },
   "snapshot": {
     "lt_debt_week_trillion_yen": -0.7896,
@@ -14,7 +14,7 @@
     "fima_bn_usd": 0.001,
     "fima_weekly_change_bn_usd": 0.001,
     "market": {
-      "market_date": "2026-12-15",
+      "market_date": "2026-12-16",
       "dgs10_date": "2026-12-15",
       "dgs30_date": "2026-12-15",
       "dgs10": 4.84,
@@ -24,9 +24,9 @@
       "sofr_iorb_date": "2026-12-14",
       "sofr_iorb_bp": -1.0000000000000675,
       "sofr_iorb_change_bp": 0.9999999999999787,
-      "usdjpy_date": "2026-12-15",
-      "usdjpy": 161.86,
-      "usdjpy_change_pct": 0.12991030003095538,
+      "usdjpy_date": "2026-12-16",
+      "usdjpy": 162.10000000000002,
+      "usdjpy_change_pct": 0.14827628815026195,
       "dgs2": 4.67,
       "dgs2_date": "2026-12-15",
       "dgs2_change_bp": -4.999999999999982,
@@ -37,12 +37,12 @@
       "iorb_rate": 4.15,
       "iorb_source": "연준 PRATES 공식 XML",
       "fx_history": {
+        "2026-12-16": 162.10000000000002,
         "2026-12-15": 161.86,
-        "2026-12-14": 161.64999999999998,
-        "2026-12-11": 161.24
+        "2026-12-14": 161.64999999999998
       },
       "fx_source": "BOJ 17:00 공식 기준값",
-      "fx_url": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261215.pdf",
+      "fx_url": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261216.pdf",
       "aligned_fx_date": "2026-12-15",
       "aligned_fx_change_pct": 0.12991030003095538
     },
