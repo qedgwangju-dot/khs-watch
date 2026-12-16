@@ -1,14 +1,9 @@
 {
   "schema": "us-fund-flow-chart-delivery-v1",
-  "parent": {
-    "type": "daily_status",
-    "message_ids": [
-      4938
-    ]
-  },
-  "reason": "acknowledged_report",
-  "run_id": "49575946389",
-  "signature_sha256": "8abbe1715a89b5eda478890f617fdb031902d08541f2879aca987c847180d790",
+  "parent": null,
+  "reason": "verified_source_update",
+  "run_id": "49730709732",
+  "signature_sha256": "abe28a5cc66b47c20d0b61fff8fc3329583e89f44fcc80fafa3176b07dc2dd50",
   "sources": {
     "combined": {
       "source": "ICI",
@@ -172,10 +167,36 @@
       }
     }
   },
-  "sha256": "80fcf07b6e38f50070e47450c7589fe4b90d117534bd6f49101d1b9541f10def",
+  "context_sources": {
+    "household_withdrawals": {
+      "source": "JPMorganChase Institute",
+      "period": "February-April 2026",
+      "fingerprint": "6c6c7de140d30ef3253091d748c839718c430cd42b2e1b65880108e2720f7e29",
+      "metrics": {
+        "withdrawers_all_pct": 8.2,
+        "withdrawers_top10_pct": 20.3,
+        "withdrawers_below_median_pct": 4.1,
+        "spending_funded_pct": 6.8
+      }
+    },
+    "household_balance_sheet": {
+      "source": "Federal Reserve Z.1",
+      "period": "2026:Q3",
+      "fingerprint": "eee5e8d304f4dd368c17852dd55fc7159680cf3c5b62752214f8eeb45946f361",
+      "metrics": {
+        "equities_trillion": 74.8887,
+        "financial_assets_trillion": 154.0369,
+        "total_assets_trillion": 218.3767,
+        "net_worth_trillion": 196.2625,
+        "equities_share_total_assets_pct": 34.3,
+        "equities_share_financial_assets_pct": 48.6
+      }
+    }
+  },
+  "sha256": "d30bc4d9f3399e7ac428356053e9508c704ae0de84a1ba197f7ab34907fcfa10",
   "status": "acknowledged",
-  "message_id": 4939,
-  "telegram_date": 1797349048,
+  "message_id": 5015,
+  "telegram_date": 1797401234,
   "bot_username": "khs887900887900008879_bot",
-  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다."
 }
