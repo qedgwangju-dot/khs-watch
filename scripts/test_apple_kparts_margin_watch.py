@@ -138,6 +138,7 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                  patch.object(m, "_fx_snapshot", side_effect=TimeoutError), \
                  patch.object(m, "_collect_news", return_value=(items, ["ko:HTTPError"])), \
                  patch.object(m, "_mlcc_report_signal", return_value=(None, {"status": "named_report_unverified"})), \
+                 patch.object(m, "_micron_contract_signal", return_value=(None, {"status":"fixture_no_new_contract"})), \
                  patch.object(m, "PENDING_PATH", root/"pending.json"), \
                  patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
                  patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
@@ -299,6 +300,7 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                  patch.object(m, "_fx_snapshot", return_value=fx), \
                  patch.object(m, "_collect_news", return_value=([],[])), \
                  patch.object(m, "_mlcc_report_signal", return_value=(None,{"status":"already_checkpointed"})), \
+                 patch.object(m, "_micron_contract_signal", return_value=(None, {"status":"fixture_no_new_contract"})), \
                  patch.object(m, "PENDING_PATH", root/"pending.json"), \
                  patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
                  patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
@@ -310,6 +312,114 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                 self.assertEqual(pending["fx_health"]["average_status"], "unavailable")
                 self.assertEqual(pending["seen_fact_keys"], [m.MLCC_REFUSAL_KEY])
                 self.assertFalse(m.FRAGMENT_PATH.exists())
+
+
+
+    def _micron_release_fixture(self):
+        return ("Micron and Apple expand partnership with American-made memory "
+                "December 16, 2026. announced a set of strategic agreements. "
+                "Apple’s in-house 5G cellular modems. approximately $8.5 billion in direct financial commitments, "
+                "which provide for memory product purchases from Micron’s Manassas, Virginia, facility. "
+                "1α (1-alpha) process technology, marking the first production of LPDDR5X in the United States. "
+                "Production is expected to begin in 2028 and last beyond 2030. "
+                "Micron will invest more than $1 billion to expand capacity, bringing its total investment in Virginia to more than $3.5 billion, "
+                "supporting more than 3,100 direct manufacturing and community jobs. "
+                "invest more than $250 billion in U.S. memory manufacturing and R&D. "
+                "$600 billion commitment to the U.S.")
+
+    def _micron_independent_fixture(self):
+        return "Dec 16: Micron and Apple signed $8.5 billion for LPDDR5X memory for 5G modems, production in 2028."
+
+    def test_micron_contract_requires_exact_product_commitment_and_date(self):
+        body = self._micron_release_fixture()
+        result = m._micron_contract_body(body)
+        self.assertEqual(result["commitment_usd_bn"], 8.5)
+        self.assertEqual(result["product"], "LPDDR5X")
+        self.assertEqual(result["production_start_year"], 2028)
+        self.assertEqual(result["expansion_min_usd_bn"], 1)
+        self.assertEqual(result["virginia_total_min_usd_bn"], 3.5)
+        for old, new in (("2026", "2025"), ("$8.5", "$85"), ("LPDDR5X", "HBM"),
+                         ("5G cellular modems", "server memory"),
+                         ("set of strategic agreements", "considering talks")):
+            self.assertIsNone(m._micron_contract_body(body.replace(old, new)))
+        short = body.split("Micron will invest")[0]
+        self.assertNotIn("expansion_min_usd_bn", m._micron_contract_body(short))
+
+    def test_micron_contract_source_failure_is_not_no_new_event(self):
+        now = m.MICRON_APPLE_AT_KST + m.dt.timedelta(hours=2)
+        def fetch(url, timeout=9):
+            if url in m.MICRON_APPLE_OFFICIAL:
+                return self._micron_release_fixture().encode()
+            raise TimeoutError()
+        event, health = m._micron_contract_signal({}, now, fetch, "no_micron_checkpoint_found")
+        self.assertIsNone(event)
+        self.assertEqual(health["status"], "independent_report_unverified")
+        self.assertTrue(health["errors"])
+
+    def test_micron_contract_recovers_with_independent_evidence_and_correct_amount(self):
+        import xml.etree.ElementTree as ET
+        now = m.MICRON_APPLE_AT_KST + m.dt.timedelta(hours=2)
+        def fetch(url, timeout=9):
+            if url == m.MICRON_APPLE_OFFICIAL[0]:
+                raise TimeoutError()
+            if url in m.MICRON_APPLE_OFFICIAL:
+                return self._micron_release_fixture().encode()
+            return self._micron_independent_fixture().encode()
+        event, health = m._micron_contract_signal({}, now, fetch, "no_micron_checkpoint_found")
+        self.assertEqual(health["status"], "official_contract_verified")
+        self.assertEqual(event["source"], m.MICRON_APPLE_OFFICIAL[1])
+        self.assertEqual(event["independent_source"], m.MICRON_APPLE_INDEPENDENT[0])
+        body = m._micron_contract_alert(event, {"latest_status":"verified","latest_rate":1351.5,
+                                               "latest_date":"2026-12-16","latest_source":"ECB/Frankfurter"})
+        for value in ("85억달러", "114,878억원", "2028년", "2030년 이후", "최저가격 보장", "현재 매출·현금 수령액이 아닙니다"):
+            self.assertIn(value, body)
+        self.assertLess(len(body), 3900)
+        for line in body.splitlines():
+            ET.fromstring("<root>" + line + "</root>")
+
+    def test_micron_contract_no_early_or_duplicate_delivery(self):
+        now = m.MICRON_APPLE_AT_KST + m.dt.timedelta(hours=2)
+        never = lambda *args, **kwargs: self.fail("unnecessary fetch")
+        for state, when, other, expected in (
+            ({"seen_fact_keys":[m.MICRON_APPLE_KEY]}, now, "no_micron_checkpoint_found", "already_checkpointed"),
+            ({}, m.MICRON_APPLE_AT_KST-m.dt.timedelta(minutes=1), "no_micron_checkpoint_found", "before_official_announcement"),
+            ({}, now, "other_exact_checkpoint", "other_exact_checkpoint"),
+            ({}, now, "other_micron_key_requires_reconciliation", "other_micron_key_requires_reconciliation"),
+            ({}, now, "other_state_unverified", "other_state_unverified"),
+        ):
+            event, health = m._micron_contract_signal(state, when, never, other)
+            self.assertIsNone(event)
+            self.assertEqual(health["status"], expected)
+
+    def test_micron_contract_only_stages_after_report_generated(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        base = {"initial_alert_sent":True, "seen":[], "last_fx_bucket":"orange",
+                "seen_fact_keys":[m.MLCC_REFUSAL_KEY]}
+        event = m._micron_contract_body(self._micron_release_fixture())
+        event.update(source=m.MICRON_APPLE_OFFICIAL[0], independent_source=m.MICRON_APPLE_INDEPENDENT[0])
+        fx = {"bucket":"unknown", "qoq_pct":None, "latest_rate":None,
+              "average_status":"unavailable", "latest_status":"unavailable"}
+        for candidate, status in ((None,"official_release_unverified"), (event,"official_contract_verified")):
+            with tempfile.TemporaryDirectory() as td:
+                root = pathlib.Path(td)
+                with patch.object(m,"_load_state",return_value=dict(base)), \
+                     patch.object(m,"_fx_snapshot",return_value=fx), \
+                     patch.object(m,"_collect_news",return_value=([],[])), \
+                     patch.object(m,"_mlcc_report_signal",return_value=(None,{"status":"already_checkpointed"})), \
+                     patch.object(m,"_micron_contract_signal",return_value=(candidate,{"status":status})), \
+                     patch.object(m,"PENDING_PATH",root/"pending.json"), \
+                     patch.object(m,"FRAGMENT_PATH",root/"frag.html"), \
+                     patch.object(m,"MAIN_ALERT_PATH",root/"main.txt"), \
+                     patch.object(m,"STATUS_PATH",root/"status.md"):
+                    m.main()
+                    pending = json.loads(m.PENDING_PATH.read_text())
+                    self.assertIn(m.MLCC_REFUSAL_KEY, pending["seen_fact_keys"])
+                    self.assertEqual(m.MICRON_APPLE_KEY in pending["seen_fact_keys"], bool(candidate))
+                    self.assertEqual(m.FRAGMENT_PATH.exists(), bool(candidate))
+                    self.assertNotIn(m.MICRON_APPLE_KEY, base["seen_fact_keys"])
+                    self.assertEqual(pending["micron_apple_contract_health"]["status"], status)
 
 
 

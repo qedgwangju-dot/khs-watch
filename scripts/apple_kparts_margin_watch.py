@@ -135,6 +135,23 @@ MLCC_CHINA_FEED = "https://dedicated.wallstreetcn.com/rss.xml"
 MLCC_SEMCO_Q3_URL = "https://samsungsem.com/kr/newsroom/news/view.do?id=10627"
 MLCC_TREND_URL = "https://www.trendforce.com/presscenter/news/20261130-13330.html"
 MLCC_LEADTIME_URL = "https://securities.miraeasset.com/bbs/maildownload/20261119152209413_154.pdf#page=27"
+
+# Official consumer-memory commitment: a distinct supplier bargaining signal,
+# not a Korean component earnings revision or a price-rise forecast.
+MICRON_APPLE_KEY = "apple|micron|lpddr5x|modem|2026-12-16|official-agreements"
+MICRON_APPLE_AT_KST = dt.datetime(2026, 12, 16, 23, 15, tzinfo=KST)
+MICRON_APPLE_OFFICIAL = (
+    "https://www.apple.com/newsroom/2026/12/micron-and-apple-expand-partnership-with-american-made-memory/",
+    "https://investors.micron.com/news/press-release/2026/Micron-and-Apple-Expand-Partnership-with-American-made-Memory/default.aspx",
+    "https://www.globenewswire.com/fr/news-release/2026/12/16/3422694/14450/en/micron-and-apple-expand-partnership-with-american-made-memory.html",
+)
+MICRON_APPLE_INDEPENDENT = (
+    "https://www.channelnewsasia.com/business/micron-apple-expand-partnership-85-billion-deal-us-made-memory-chips-6720786",
+    "https://au.investing.com/news/stock-market-news/micron-apple-sign-85-billion-deal-usmade-memory-chips-4838631",
+    "https://news.einfomax.co.kr/news/articleView.html?idxno=4449959",
+    "https://www.reuters.com/business/retail-consumer/micron-apple-sign-85-billion-deal-us-made-memory-chips-2026-12-16/",
+)
+
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 UA = "Mozilla/5.0 (compatible; khs-apple-kparts-margin-watch/1.0)"
 
@@ -530,6 +547,164 @@ def _mlcc_report_alert(evidence: dict) -> str:
     return "\n".join(lines)
 
 
+def _micron_contract_body(text):
+    """Strict exact-release extraction; related articles and generic matches fail."""
+    text = re.sub(r"[\u2010-\u2015\u2212]", "-", text)
+    text = text.replace("’", "'")
+    required = (
+        r"Micron and Apple expand partnership with American-made memory",
+        r"(?:December|Dec\.?)\s+16,\s*2026",
+        r"set of strategic agreements",
+        r"approximately\s+\$8\.5\s+billion\s+in direct financial commitments",
+        r"memory product purchases",
+        r"Apple'?s in-house 5G cellular modems",
+        r"Manassas,\s*Virginia",
+        r"1\s*(?:α|alpha|-\s*alpha)",
+        r"first production of LPDDR5X in the United States",
+        r"production is expected to begin in 2028 and last beyond 2030",
+    )
+    if not all(re.search(pattern, text, re.I) for pattern in required):
+        return None
+    data = {"commitment_usd_bn": 8.5, "product": "LPDDR5X", "process": "1α",
+            "application": "애플 자체 설계 5G 통신 모뎀", "site": "미국 버지니아주 매너서스",
+            "production_start_year": 2028, "production_beyond_year": 2030,
+            "stage": "official_agreements_production_planned"}
+    optional = {
+        "expansion_min_usd_bn": (r"invest more than \$1 billion to expand capacity", 1),
+        "virginia_total_min_usd_bn": (r"total investment in Virginia to more than \$3\.5 billion", 3.5),
+        "jobs_min": (r"more than 3,100 direct manufacturing and community jobs", 3100),
+        "apple_us_commitment_usd_bn": (r"\$600 billion commitment to the U\.S\.", 600),
+        "micron_us_commitment_min_usd_bn": (r"invest more than \$250 billion in U\.S\. memory manufacturing", 250),
+    }
+    for key, (pattern, value) in optional.items():
+        if re.search(pattern, text, re.I):
+            data[key] = value
+    return data
+
+
+def _micron_contract_independent(text):
+    text = text.replace("’", "'")
+    english = (r"\bMicron\b", r"\bApple\b", r"\$8\.5\s*billion",
+               r"\bLPDDR5X\b", r"\bmodems?\b", r"\b2028\b",
+               r"(?:Dec(?:ember)?\.?\s+16|16\s+Dec(?:ember)?|17/12/2026)")
+    korean = (r"마이크론", r"애플", r"85억\s*달러", r"LPDDR5X", r"모뎀",
+              r"2028년", r"2026[.\-/]12[.\-/]16")
+    return any(all(re.search(p, text, re.I) for p in patterns)
+               for patterns in (english, korean))
+
+
+def _micron_other_watch_status():
+    # Read-only: never modify the separate memory procurement watcher.
+    # A generic Micron key cannot prove this event was delivered, so hold for
+    # reconciliation instead of sending another copy into the same chat.
+    try:
+        other = json.loads(MEMORY_STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(other, dict) or not isinstance(other.get("seen_fact_keys"), list):
+            return "other_state_unverified"
+    except Exception:
+        return "other_state_unverified"
+    keys = [str(k).lower() for k in other["seen_fact_keys"]]
+    if MICRON_APPLE_KEY in keys:
+        return "other_exact_checkpoint"
+    if any("micron" in k for k in keys):
+        return "other_micron_key_requires_reconciliation"
+    return "no_micron_checkpoint_found"
+
+
+def _micron_contract_signal(state, now, fetcher=None, other_status=None):
+    if MICRON_APPLE_KEY in (state.get("seen_fact_keys") or []):
+        return None, {"status": "already_checkpointed"}
+    if now < MICRON_APPLE_AT_KST:
+        return None, {"status": "before_official_announcement"}
+    # Recovery window uses the actual announcement timestamp, not the article
+    # crawl time. Do not consume failed/unverified sources.
+    if now > MICRON_APPLE_AT_KST + dt.timedelta(days=14):
+        return None, {"status": "outside_reviewed_report_window"}
+    other = other_status if other_status is not None else _micron_other_watch_status()
+    if other != "no_micron_checkpoint_found":
+        return None, {"status": other}
+    errors, official, data = [], None, None
+    for url in MICRON_APPLE_OFFICIAL:
+        try:
+            body = _mlcc_direct_text(url, fetcher)
+            data = _micron_contract_body(body)
+            if data:
+                official = url
+                break
+            errors.append("issuer_release:content_unverified")
+        except Exception as exc:
+            errors.append("issuer_release:" + type(exc).__name__)
+    if not data:
+        return None, {"status": "official_release_unverified", "errors": errors}
+    independent = None
+    for url in MICRON_APPLE_INDEPENDENT:
+        try:
+            if _micron_contract_independent(_mlcc_direct_text(url, fetcher)):
+                independent = url
+                break
+            errors.append("independent_report:content_unverified")
+        except Exception as exc:
+            errors.append("independent_report:" + type(exc).__name__)
+    if not independent:
+        return None, {"status": "independent_report_unverified",
+                      "official_source": official, "errors": errors}
+    return {**data, "source": official, "independent_source": independent,
+            "announced_at_kst": MICRON_APPLE_AT_KST.isoformat(timespec="seconds")}, {
+        "status": "official_contract_verified", "errors": errors,
+        "other_watch": other}
+
+
+def _micron_contract_alert(evidence, fx):
+    def money(value):
+        label = f"{value * 10:g}억달러"
+        if fx.get("latest_status") == "verified" and fx.get("latest_rate") is not None:
+            label += f" (약 {value * 10 * fx['latest_rate']:,.0f}억원)"
+        return label
+    lines = [
+        "<b>[애플 부품 | 공급망 협상력 변화] 마이크론 미국산 LPDDR5X 계약</b>",
+        "12월 16일 미국 공식 발표 / 한국시간 12월 16일 23:15",
+        "",
+        "<b>■ 핵심: 공식 전략적 계약 / 생산 예정</b>",
+        f"직접 금융 약정: <b>약 {money(evidence['commitment_usd_bn'])}</b>",
+        "애플 자체 설계 5G 통신 모뎀용 LPDDR5X 공동개발·구매 약정입니다.",
+        "",
+        "<b>■ 생산 일정</b>",
+        "1α 공정 · 미국 버지니아주 매너서스",
+        "2026년 계약 발표 → <b>2028년 생산 시작 예정</b> → 2030년 이후까지",
+        "미국 내 첫 LPDDR5X 생산 계획 / 전체 아이폰 작업용 D램 계약과 구분",
+    ]
+    if evidence.get("expansion_min_usd_bn") is not None:
+        lines.append(f"• 추가 생산능력 투자: <b>{money(evidence['expansion_min_usd_bn'])} 초과</b>")
+    if evidence.get("virginia_total_min_usd_bn") is not None:
+        lines.append(f"• 버지니아 누적 투자: <b>{money(evidence['virginia_total_min_usd_bn'])} 초과</b>")
+    if evidence.get("jobs_min") is not None:
+        lines.append(f"• 직접 제조·지역사회 일자리: {evidence['jobs_min']:,}개 초과 지원 계획")
+    if evidence.get("apple_us_commitment_usd_bn") is not None:
+        lines.append(f"• 애플 미국 투자 약정: {money(evidence['apple_us_commitment_usd_bn'])}")
+    if evidence.get("micron_us_commitment_min_usd_bn") is not None:
+        lines.append(f"• 마이크론 미국 제조·연구개발 투자 약정: {money(evidence['micron_us_commitment_min_usd_bn'])} 초과")
+    lines.extend([
+        "",
+        "<b>■ 산업·실적 의미</b>",
+        "AI 메모리 공급 제약이 소비자용 메모리 확보에도 영향을 주고 있다는 신호입니다.",
+        "동시에 애플의 미국산 공급망 확보 목적이 있습니다. 가격 인상·국내 경쟁사 공급 축소를 확정하지 않습니다.",
+        "",
+        "<b>■ 미공개·다음 확인</b>",
+        "연도별 구매액·물량·단가·최저가격 보장·선수금·취소 조건 미공개.",
+        "공장 증설·고객 검증·2028년 생산·실제 납품 및 국내 업체 계약가를 추적합니다.",
+        "약정 총액은 현재 매출·현금 수령액이 아닙니다.",
+        "",
+        "<b>■ 출처</b>",
+        f'<a href="{html.escape(evidence["source"], quote=True)}">기업 공식 발표</a>',
+        f'<a href="{html.escape(evidence["independent_source"], quote=True)}">독립 보도</a>',
+    ])
+    if fx.get("latest_status") == "verified" and fx.get("latest_rate") is not None:
+        lines.append(f"환산: {fx['latest_rate']:,.2f}원/달러 ({html.escape(str(fx.get('latest_date')))}, {html.escape(str(fx.get('latest_source')))})")
+    else:
+        lines.append("원화 환산: 기준환율 조회 실패로 미산출")
+    return "\n".join(lines)
+
+
 def _quarter_windows(day: dt.date):
     current = dt.date(day.year, ((day.month - 1) // 3) * 3 + 1, 1)
     end = current - dt.timedelta(days=1)
@@ -868,11 +1043,15 @@ def main() -> None:
     memory = _load_memory_context()
     items, errors = _collect_news(now)
     mlcc, mlcc_health = _mlcc_report_signal(state, now)
+    micron, micron_health = _micron_contract_signal(state, now)
 
     alerts: list[str] = []
     if mlcc and MLCC_REFUSAL_KEY not in fact_keys:
         alerts.append(_mlcc_report_alert(mlcc))
         fact_keys.add(MLCC_REFUSAL_KEY)
+    if micron and MICRON_APPLE_KEY not in fact_keys:
+        alerts.append(_micron_contract_alert(micron, fx))
+        fact_keys.add(MICRON_APPLE_KEY)
     initial_pending = not bool(state.get("initial_alert_sent"))
     if initial_pending and not fx_error and len(errors) < len(QUERIES):
         alerts.append(_initial_alert(fx, memory))
@@ -939,6 +1118,7 @@ def main() -> None:
         "news_queries_attempted": len(QUERIES),
         "news_queries_successful": len(QUERIES) - len(errors),
         "mlcc_report_health": mlcc_health,
+        "micron_apple_contract_health": micron_health,
         "last_scan_items": len(items),
         "last_signal_count": len(fresh_signals),
         "last_alert": (
@@ -957,6 +1137,9 @@ def main() -> None:
             "numbers": mlcc.get("numbers", {}),
             "context_sources": mlcc.get("context_sources", {}),
         }
+    if micron and MICRON_APPLE_KEY in fact_keys:
+        pending["micron_apple_20261216_contract"] = {**micron, "fact_key": MICRON_APPLE_KEY,
+                                                   "observed_kst": now.isoformat(timespec="seconds")}
     if alerts:
         text = "\n\n".join(alerts)
         FRAGMENT_PATH.write_text(text + "\n", encoding="utf-8")
@@ -983,6 +1166,7 @@ def main() -> None:
         f"- fx_latest_status: {fx.get('latest_status', 'unavailable')}\n"
         f"- fx_latest_error: {fx.get('latest_error', 'none')}\n"
         f"- mlcc_report_health: {json.dumps(mlcc_health, ensure_ascii=False)}\n"
+        f"- micron_apple_contract_health: {json.dumps(micron_health, ensure_ascii=False)}\n"
         f"- errors: {len(errors)}\n",
         encoding="utf-8",
     )
