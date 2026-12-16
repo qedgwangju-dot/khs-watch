@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-16T08:09:50.124782+00:00",
+  "updated_at": "2026-12-16T12:20:11.483408+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1231,27 +1231,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 48683178779,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "4a8cc8e46abc5b1d2cd3ee848cc5ec2727d61a5e6a403d5091a5cd02cb953a95",
-        "64301cc250a411b87979f80bc0b5235f366c202de11864d3bf9b5297dfe2392e",
-        "814922883a6ce7cef6d622d098685c4570be28237ef6681a4253e20aaff2c306",
-        "8b9e7b111c8e902971ac1d59bb988aba93d0cb35ecf3875a6920b9ee50541ba3"
-      ],
-      "message_ids": [
-        469
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-11T00:38:17.214216+00:00"
-    },
-    {
       "run_id": 48705143475,
       "outcome": "sent",
       "confirmed_event_keys": [
@@ -1518,17 +1497,27 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-16T08:09:50.124782+00:00"
+    },
+    {
+      "run_id": 49794929848,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-16T12:20:11.483408+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49750347905,
+    "run_id": 49794929848,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-16T08:09:50.124782+00:00"
+    "state_timestamp_utc": "2026-12-16T12:20:11.483408+00:00"
   },
   "last_selected_events": [],
   "message_corrections": {
