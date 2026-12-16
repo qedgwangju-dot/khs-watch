@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-17T07:30:34+09:00",
+  "updated_at_kst": "2026-12-17T07:55:28+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -290,10 +290,11 @@
   "last_scan_items": 1,
   "last_signal_count": 0,
   "last_alert": {
-    "at_kst": "2026-12-12T11:44:27+09:00",
+    "at_kst": "2026-12-17T07:55:28+09:00",
     "count": 1
   },
   "seen_fact_keys": [
+    "apple|micron|lpddr5x|modem|2026-12-16|official-agreements",
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
   "news_source_status": "complete",
@@ -360,5 +361,30 @@
     "previous_avg": 1417.24,
     "current_avg": 1335.88,
     "change_krw": -81.36
+  },
+  "micron_apple_contract_health": {
+    "status": "official_contract_verified",
+    "errors": [],
+    "other_watch": "no_micron_checkpoint_found"
+  },
+  "micron_apple_20261216_contract": {
+    "commitment_usd_bn": 8.5,
+    "product": "LPDDR5X",
+    "process": "1α",
+    "application": "애플 자체 설계 5G 통신 모뎀",
+    "site": "미국 버지니아주 매너서스",
+    "production_start_year": 2028,
+    "production_beyond_year": 2030,
+    "stage": "official_agreements_production_planned",
+    "expansion_min_usd_bn": 1,
+    "virginia_total_min_usd_bn": 3.5,
+    "jobs_min": 3100,
+    "apple_us_commitment_usd_bn": 600,
+    "micron_us_commitment_min_usd_bn": 250,
+    "source": "https://www.apple.com/newsroom/2026/12/micron-and-apple-expand-partnership-with-american-made-memory/",
+    "independent_source": "https://www.channelnewsasia.com/business/micron-apple-expand-partnership-85-billion-deal-us-made-memory-chips-6720786",
+    "announced_at_kst": "2026-12-16T23:15:00+09:00",
+    "fact_key": "apple|micron|lpddr5x|modem|2026-12-16|official-agreements",
+    "observed_kst": "2026-12-17T07:55:28+09:00"
   }
 }
