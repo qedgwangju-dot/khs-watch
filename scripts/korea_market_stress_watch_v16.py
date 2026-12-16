@@ -16,6 +16,7 @@ import requests
 
 import korea_market_stress_watch_v15 as v15
 import korea_market_stress_delivery as delivery
+import korea_market_stress_png as visual
 
 watch = v15.watch
 core = v15.core
@@ -913,7 +914,7 @@ def _fx_impact_render(directions,fx=None,context=None,historical=False):
         lines.append('• <a href="'+html.escape(url,quote=True)+'">'+html.escape(label)+'</a> · '+html.escape(status))
     return "\n".join(lines)
 
-def _fx_context_for_alert(keys,pending,now):
+def _fx_context_for_alert(keys,pending,now,evidence=None):
     ds=_fx_impact_directions(keys)
     if not ds:return ""
     fx=(pending.get("snapshot") or {}).get("usdkrw") or {}
@@ -924,6 +925,7 @@ def _fx_context_for_alert(keys,pending,now):
         print("market_stress_fx_context_partial="+type(exc).__name__,flush=True);context={}
     if historical or fx.get("date") not in days:fx={}
     if not historical:context["snapshot"]=pending.get("snapshot") or {}
+    if evidence is not None:evidence.update({k:val for k,val in context.items() if k!="snapshot"})
     return _fx_impact_render(ds,fx,context,historical)
 
 def _fx_impact_preview(pending):
@@ -944,6 +946,20 @@ def _fx_impact_preview(pending):
             delivery.split_body(body)
             (out/f"korea_fx_impact_preview_{d}.html").write_text(body+"\n",encoding="utf-8")
         (out/"korea_fx_impact_source_context.json").write_text(json.dumps(ctx,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        # The actual observation is a read-only chart preview, not an alert.
+        body="<b>실제 원·달러 데이터 미전송 검증</b>\n"+_fx_impact_render(["up" if float(fx.get("change_krw") or 0)>=0 else "down"],fx,ctx)
+        data=visual.specs([],pending,context=ctx,groups=[(g[0],g[3][:2]) for g in FX_IMPACT_GROUPS],preview=True)
+        visual.render(body,data,out,"market_stress_live_preview")
+        hist=pending.get("fx_close_recovery_history") or {}
+        days=sorted(hist)
+        if len(days)>=2:
+            a,b=hist[days[-2]],hist[days[-1]]
+            events=_fx_close_events(a,b)
+            if events:
+                rr=events[-1:]
+                historical_data=visual.specs([x["event"] for x in rr],pending,entries=rr,preview=False)
+                historical_data["preview"]=True
+                visual.render("<b>기존 확정 종가·누락 복구 형식 미전송 검증</b>\n"+_fx_recovery_body(rr),historical_data,out,"market_stress_recovery_preview")
         print("market_stress_fx_impact_preview_verified=true directions=2 groups="+str(len(FX_IMPACT_GROUPS)),flush=True)
     except Exception as exc:print("market_stress_fx_impact_preview_unavailable="+type(exc).__name__,flush=True)
 
@@ -975,7 +991,7 @@ def _send_fx_recovery(old, pending, book, publisher):
             continue
         if _fx_stage_covered(key, effective):
             item["status"] = "delivery_hold"
-        elif item.get("status") == "ready" or item.get("status") == "rejected":
+        elif item.get("status") in ("ready","rejected","visual_failed","preflight_failed"):
             ready.append(item)
     # Every group keeps the existing pre-send journal and exact receipt gate.
     result = "normal_skip_no_signal"
@@ -985,7 +1001,9 @@ def _send_fx_recovery(old, pending, book, publisher):
         evidence = watch.ALERT_PATH.parent / "market_source_evidence"
         evidence.mkdir(parents=True, exist_ok=True)
         (evidence / f"korea_market_stress_fx_recovery_{i//5+1}.html").write_text(body+"\n",encoding="utf-8")
-        result = delivery.batch(book,[x["event"] for x in group],body,"fx_close_recovery",publisher.save)
+        keys=[x["event"] for x in group]
+        data=visual.specs(keys,pending,entries=group)
+        result = visual.batch(book,keys,body,"fx_close_recovery",publisher.save,data,evidence)
         for item in group: item["status"] = result
         if result != "confirmed": break
     known = set(delivery.confirmed_keys(old, book))
@@ -1537,11 +1555,12 @@ def _deliver_target(old, pending, book, book_error=None):
     if not os.getenv("GITHUB_ACTIONS") == "true":
         pending["delivery_health"] = {"normal": "local_no_send", "recovery": "local_no_send"}
         return
+    quote_evidence={}
     # Append the target-specific directional report only to a real new FX
     # event. It is supplementary, not an independent send condition.
     if body and _fx_impact_directions(new_keys):
         try:
-            body += "\n\n"+_fx_context_for_alert(new_keys,pending,dt.datetime.now(watch.KST))
+            body += "\n\n"+_fx_context_for_alert(new_keys,pending,dt.datetime.now(watch.KST),quote_evidence)
             delivery.split_body(body)
         except Exception as exc:
             # Preserve the original alert even if supplementary sources fail.
@@ -1555,6 +1574,14 @@ def _deliver_target(old, pending, book, book_error=None):
         (evidence / "korea_market_stress_delivery_body.html").write_text(body+"\n", encoding="utf-8")
     watch.ALERT_PATH.unlink(missing_ok=True)
     queue = pending.get("flow_recovery_queue") or {}
+    # Store only the exact already-qualified report, chart data and existing
+    # keys. A render/preflight failure must not silently lose a transient event.
+    visual_queue={k:dict(x) for k,x in (old.get("normal_png_pending") or {}).items()}
+    if body and new_keys:
+        data=visual.specs(new_keys,pending,context=quote_evidence,groups=[(g[0],g[3][:2]) for g in FX_IMPACT_GROUPS],previous=old.get("snapshot") or {})
+        qid=delivery.digest("|".join(sorted(new_keys)))
+        visual_queue.setdefault(qid,{"keys":new_keys,"body":body,"data":data,"status":"ready"})
+    pending["normal_png_pending"]=visual_queue
     # Preserve the FX recovery evidence even if normal/other delivery fails.
     for k in ("fx_close_recovery_queue", "fx_close_recovery_history", "fx_close_recovery_pairs", "fx_close_recovery_health"):
         if k in old and k not in pending: pending[k] = old[k]
@@ -1562,10 +1589,23 @@ def _deliver_target(old, pending, book, book_error=None):
         if book_error:
             raise delivery.DeliveryError("기존 발송 원장 읽기 실패")
         publisher = delivery.Publisher()
-        if body and new_keys:
-            health["normal"] = delivery.batch(book, new_keys, body, "normal", publisher.save)
-        elif body or new_keys:
-            health["normal"] = "body_key_mismatch_hold"
+        # Retry only never-sent / explicitly rejected batches. A partial or
+        # ambiguous receipt remains held; do not send another copy.
+        for qid,item in list(visual_queue.items()):
+            confirmed=set(delivery.canonical(k) for k in delivery.confirmed_keys(old,book))
+            effective=set(delivery.canonical(k) for k in delivery.effective_keys(old,book))
+            keys=item["keys"]
+            if all(k in confirmed for k in keys):
+                visual_queue.pop(qid);continue
+            if any(k in effective or (k.startswith("fx_daily_") and _fx_stage_covered(k,effective)) for k in keys):
+                item["status"]="delivery_hold";continue
+            if item.get("status") in ("ready","visual_failed","preflight_failed","rejected"):
+                item["status"]=visual.batch(book,keys,item["body"],"normal",publisher.save,item["data"],watch.ALERT_PATH.parent/"market_source_evidence")
+                health["normal"]=item["status"]
+                if item["status"]=="confirmed":visual_queue.pop(qid)
+                elif item["status"]=="uncertain":break
+        if (body or new_keys) and not (body and new_keys):
+            health["normal"]="body_key_mismatch_hold"
         # A normal same-day alert can cover a recovered cumulative event.
         # Recompute the exclusions after actual normal delivery.
         known = {delivery.canonical(k) for k in delivery.confirmed_keys(old, book)}
@@ -1585,7 +1625,8 @@ def _deliver_target(old, pending, book, book_error=None):
             evidence = watch.ALERT_PATH.parent / "market_source_evidence"
             evidence.mkdir(parents=True, exist_ok=True)
             (evidence / f"korea_market_stress_recovery_{i//10+1}.html").write_text(msg+"\n", encoding="utf-8")
-            status = delivery.batch(book, keys, msg, "recovery", publisher.save)
+            data=visual.specs(keys,pending,entries=group)
+            status = visual.batch(book,keys,msg,"recovery",publisher.save,data,evidence)
             health["recovery"] = status
             for row in group:
                 row["status"] = status
@@ -1608,6 +1649,7 @@ def _deliver_target(old, pending, book, book_error=None):
     pending["seen_event_keys"] = delivery.confirmed_keys(old, book)
     confirmed = {delivery.canonical(k) for k in pending["seen_event_keys"]}
     pending["flow_recovery_queue"] = {k: v for k, v in queue.items() if k not in confirmed}
+    health["normal_png_pending"]=len(pending.get("normal_png_pending") or {})
     health["recovery_remaining"] = len(pending["flow_recovery_queue"])
     health["fx_recovery_remaining"] = len(pending.get("fx_close_recovery_queue") or {})
     health["journal_confirmed"] = sum(v["status"] == "confirmed" for v in book["events"].values())

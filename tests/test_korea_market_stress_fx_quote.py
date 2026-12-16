@@ -507,7 +507,7 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
             self.assertEqual(keys,[key]);self.assertEqual(kind,"fx_close_recovery")
             b["events"][key]={"status":"confirmed"}
             return "confirmed"
-        with tempfile.TemporaryDirectory() as d, patch.object(market16.watch,"ALERT_PATH",Path(d)/"alert.html"),patch.object(market16.delivery,"batch",side_effect=batch) as send:
+        with tempfile.TemporaryDirectory() as d, patch.object(market16.watch,"ALERT_PATH",Path(d)/"alert.html"),patch.object(market16.visual,"batch",side_effect=lambda b,keys,body,kind,save,*args:batch(b,keys,body,kind,save)) as send:
             self.assertEqual(market16._send_fx_recovery({},p,book,Publisher()),"confirmed")
             self.assertEqual(p["fx_close_recovery_queue"],{})
             self.assertEqual(send.call_count,1)
@@ -603,6 +603,84 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
         self.assertNotIn("555억원",s)
         self.assertIn("동시간대 아님",s)
         self.assertNotIn("-8,730", " ".join(market16._fx_observed_context(sample,historical=True)))
+
+
+    def test_png_real_data_and_no_fabricated_missing(self):
+        import tempfile
+        from pathlib import Path
+        from PIL import Image
+        m=market16.visual
+        p={"snapshot":{"checked_at_kst":"2026-12-16T13:37:00+09:00",
+            "usdkrw":{"date":"2026-12-16","prev_date":"2026-12-15","comparison_valid":True,"prev_value":1344.4,"value":1349.2}},
+           "fx_close_recovery_history":{}}
+        data=m.specs(["fx_daily_up_stage1:2026-12-16"],p)
+        self.assertEqual(data["charts"][0]["values"],[1344.4,1349.2])
+        with tempfile.TemporaryDirectory() as tmp:
+            pages=m.render("<b>실제 데이터 검증</b>",data,Path(tmp),"fixture")
+            self.assertTrue(pages)
+            with Image.open(pages[0]["path"]) as im:
+                self.assertEqual(im.format,"PNG");self.assertEqual(im.width,1080)
+            p["snapshot"]["usdkrw"]["comparison_valid"]=False
+            no=m.specs(["fx_daily_up_stage1:2026-12-16"],p)
+            self.assertFalse(no["charts"]);self.assertTrue(no["required_missing"])
+
+    def test_png_receipt_must_include_photo_and_exact_chat(self):
+        m=market16.visual
+        ts=int(dt.datetime.now(dt.timezone.utc).timestamp())
+        cap="<b>차트</b>"
+        row={"ok":True,"result":{"chat":{"id":10},"message_id":12,"date":ts,"caption":"차트","photo":[{"file_id":"fixture","width":1080,"height":1200}]}}
+        self.assertEqual(m.photo_response(200,row,"fixture",10,cap,"a"*64,ts,ts)["status"],"confirmed")
+        self.assertEqual(m.photo_response(200,row,"fixture",11,cap,"a"*64,ts,ts)["status"],"uncertain")
+        row["result"].pop("photo")
+        self.assertEqual(m.photo_response(200,row,"fixture",10,cap,"a"*64,ts,ts)["status"],"uncertain")
+
+    def test_png_partial_delivery_holds_and_never_promotes_success(self):
+        import tempfile
+        from pathlib import Path
+        from copy import deepcopy
+        m=market16.visual;d=market16.delivery
+        key="fx_daily_up_stage2:2026-12-15";b=d.empty_book();saved=[]
+        data={"charts":[m.chart("환율","원/달러",["12-14","12-15"],[1322.3,1344.4],"검증 예시","pair")],"keys":[key],"missing":[]}
+        def photo(dest,page):
+            self.assertEqual(saved[-1]["events"][key]["status"],"in_flight")
+            return {"status":"confirmed","receipt_proof":"a"*64,"chat_match":True,"message_id_valid":True,"text_match":True,"photo_match":True,"png_sha256":page["sha256"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            result=m.batch(b,[key],"<b>기존 경보</b>","normal",lambda x:saved.append(deepcopy(x)),data,Path(tmp),
+                    verify=lambda:("fixture",10),photo=photo,send=lambda *_:{"status":"uncertain"})
+            self.assertEqual(result,"uncertain");self.assertEqual(d.confirmed_keys({},b),[])
+            self.assertEqual(len(b["events"][key]["receipts"]),1)
+            self.assertEqual(m.batch(b,[key],"기존 경보","normal",lambda x:None,data,Path(tmp),verify=lambda:("fixture",10)),"held_no_resend")
+
+    def test_png_quality_failure_never_posts_or_marks_success(self):
+        import tempfile
+        from pathlib import Path
+        m=market16.visual;b=market16.delivery.empty_book()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m,"render",side_effect=ValueError("fixture")),patch.object(m.delivery,"route") as route:
+            self.assertEqual(m.batch(b,["fx_daily_up_stage2:2026-12-15"],"경보","normal",lambda x:None,{},Path(tmp)),"visual_failed")
+            route.assert_not_called();self.assertEqual(b["events"],{})
+
+
+    def test_png_numeric_missing_cannot_degrade_to_text_only(self):
+        import tempfile
+        from pathlib import Path
+        m=market16.visual
+        data=m.specs(["fx_daily_up_stage2:2026-12-15"],{"snapshot":{}})
+        self.assertTrue(data["required_missing"])
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):m.render("확인 실패",data,Path(tmp),"blocked")
+    def test_png_dated_recovery_no_current_quote_and_no_false_capex(self):
+        m=market16.visual
+        e={"event":"fx_daily_up_stage2:2026-12-15","date":"2026-12-15","previous_date":"2026-12-14","previous":1322.3,"value":1344.4}
+        d=m.specs([e["event"]],{"snapshot":{"usdkrw":{"date":"2026-12-16","value":1355.4}}},entries=[e])
+        self.assertEqual(d["charts"][0]["values"],[1322.3,1344.4])
+        self.assertFalse(d["facts"])
+        import hashlib
+        title="Alphabet Worst Day: 12.6% Drop, $51.4B Capex"
+        key="capex:"+hashlib.sha256(title.encode()).hexdigest()[:16]
+        self.assertFalse(m.specs([key],{"snapshot":{"hyperscaler_capex_news":[{"title":title}]}})["charts"])
+        title="Microsoft capex raised by 20%"
+        key="capex:"+hashlib.sha256(title.encode()).hexdigest()[:16]
+        self.assertEqual(m.specs([key],{"snapshot":{"hyperscaler_capex_news":[{"title":title}]}})["charts"][0]["values"],[10.,20.])
 
 
 if __name__ == "__main__":
