@@ -2163,7 +2163,7 @@
       "first_seen_kst": "2026-12-16T10:46:32+09:00"
     }
   },
-  "updated_at_kst": "2026-12-16T10:46:32+09:00",
+  "updated_at_kst": "2026-12-16T17:02:06+09:00",
   "last_scan_count": 28,
   "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
@@ -2225,29 +2225,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-16T10:47:08+09:00",
+  "last_successful_delivery_kst": "2026-12-16T17:02:35+09:00",
   "telegram_message_ids": [
-    733,
-    734
+    736,
+    737
   ],
-  "telegram_message_id": 734,
+  "telegram_message_id": 737,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      733,
-      734
+      736,
+      737
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-16T10:47:08+09:00",
-    "alert_signature": "769935b54527f27b85ddce698fc5a2af88ddbd3ff7af62c3b489ebad42748f07",
+    "confirmed_at_kst": "2026-12-16T17:02:35+09:00",
+    "alert_signature": "f32ba0455d65d126fbcfd2f33e707fe49b7eecc4e8580cbb060dd60d1b3e5399",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      733,
-      734
+      736,
+      737
     ],
     "photo_count": 2
   },
@@ -2936,33 +2936,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-13:c3350b02d41f633c",
+    "index_event_id": "ornn-ocpi:2026-12-15:2a766de5b7ec5f8a",
     "index": {
-      "settlement_date": "2026-12-13",
+      "settlement_date": "2026-12-15",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.85,
-          "one_day_pct": -5.6,
-          "seven_day_pct": 0.0,
-          "thirty_day_pct": -13.4
+          "usd_per_gpu_hour": 2.73,
+          "one_day_pct": 0.7,
+          "seven_day_pct": -8.4,
+          "thirty_day_pct": -10.8
         },
         "H200": {
-          "usd_per_gpu_hour": 5.73,
-          "one_day_pct": 2.1,
-          "seven_day_pct": -3.2,
-          "thirty_day_pct": -14.9
+          "usd_per_gpu_hour": 5.2,
+          "one_day_pct": -8.0,
+          "seven_day_pct": -15.3,
+          "thirty_day_pct": -17.2
         },
         "B200": {
-          "usd_per_gpu_hour": 8.53,
-          "one_day_pct": -0.5,
-          "seven_day_pct": -0.8,
-          "thirty_day_pct": -12.2
+          "usd_per_gpu_hour": 8.52,
+          "one_day_pct": 0.2,
+          "seven_day_pct": -2.0,
+          "thirty_day_pct": -11.8
         },
         "B300": {
-          "usd_per_gpu_hour": 10.71,
-          "one_day_pct": -0.5,
-          "seven_day_pct": 2.5,
-          "thirty_day_pct": 1.8
+          "usd_per_gpu_hour": 10.35,
+          "one_day_pct": -2.3,
+          "seven_day_pct": -3.0,
+          "thirty_day_pct": -5.0
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3122,7 +3122,7 @@
       "contract_purchase_commitment"
     ]
   },
-  "rss_outage_note": "GS independently attributed feedback only; unrelated RSS not acknowledged",
+  "rss_outage_note": "GPU rental independent evidence only; unrelated RSS not acknowledged",
   "trendforce_ai_server_20261204": {
     "event_id": "trendforce-20261204-ai-server-shipment-capex-v1",
     "release_date": "2026-12-04",
@@ -3466,11 +3466,11 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-16T10:41:49+09:00",
-    "rss_error_count": 0,
-    "run_id": "49694265738",
-    "finished_at_kst": "2026-12-16T10:47:11+09:00",
+    "started_at_kst": "2026-12-16T17:01:10+09:00",
+    "rss_error_count": 1,
+    "run_id": "49748228621",
+    "finished_at_kst": "2026-12-16T17:02:39+09:00",
     "complete": false,
-    "source_held": true
+    "source_held": false
   }
 }
