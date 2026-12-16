@@ -6,12 +6,6 @@
       "published_utc": "2026-12-15T04:46:27+00:00",
       "source": "Google News RSS",
       "title": "Samsung Wallet USDC stablecoin - Startup Fortune"
-    },
-    {
-      "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5pU3otOUhiaWpIZlpRWkFMR3kzUXF6NXJXNVdSUThySE15RF9lejlXZ1llczhhcFNNNjJOelNCU2VoM1J2MVEyN3pwc0l4Zjh4UElidEJxWTlZMWE5TjR0Z1dMUFBMVGs?oc=5",
-      "published_utc": "2026-12-15T14:49:16+00:00",
-      "source": "Google News RSS",
-      "title": "수이(SUI), 미국 삼성월렛 8200만대 수수료 무료 송금…트론(TRX) TRC-3009로 스테이블코인 결제 맞불 - 제민일보"
     }
   ],
   "official": {
@@ -20,6 +14,7 @@
     "errors": [
       "workday: HTTP Error 429: Too Many Requests",
       "wallet_patent_us: HTTP Error 403: Forbidden",
+      "solana_partner_primary: HTTP Error 403: Forbidden",
       "bastion_partner_primary: HTTP Error 403: Forbidden"
     ],
     "explicit_reversal_confirmed": false,
@@ -29,7 +24,7 @@
     "kbw_executive_primary_confirmed": true,
     "pilot_live_confirmed": false,
     "samsung_support_confirmed": true,
-    "solana_partner_primary": true,
+    "solana_partner_primary": false,
     "sui_partner_primary": true,
     "wallet_patent_family_confirmed": true,
     "wallet_patent_news_confirmed": true,
@@ -44,7 +39,6 @@
     "official_job_scope_now": false,
     "partner_primary_confirmed": true,
     "partner_primary_sources": [
-      "Solana",
       "Sui"
     ],
     "pilot_or_launch": false,
@@ -63,5 +57,5 @@
     "wallet_patent_publication": "US20260212355A1",
     "wallet_patent_publication_date": "2026-07-23"
   },
-  "updated_at_kst": "2026-12-16T16:54:01+09:00"
+  "updated_at_kst": "2026-12-17T03:31:02+09:00"
 }
