@@ -545,5 +545,65 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
         self.assertTrue(p["fx_close_recovery_health"]["verified_archive_fallback"])
 
 
+    def test_fx_impact_direction_key_and_distinct_sectors(self):
+        self.assertEqual(market16._fx_impact_directions(["foreign1d_neg:2026-12-16","fx_daily_up_stage2:2026-12-15"]),["up"])
+        self.assertEqual(market16._fx_impact_directions(["fx_1350_down:2026-12-16","fx_daily_up_stage1:2026-12-16"]),["down","up"])
+        groups={r[0]:r[1:3] for r in market16.FX_IMPACT_GROUPS}
+        self.assertEqual(groups["수출 식품·담배"],("benefit","burden"))
+        self.assertEqual(groups["내수 식품·제분"],("burden","benefit"))
+        self.assertEqual(groups["조선·기자재"],("conditional","conditional"))
+        self.assertEqual(groups["정유·석유화학·비철"],("conditional","conditional"))
+        self.assertGreaterEqual(len(groups),20)
+
+    def test_fx_impact_signed_valuation_and_historical_no_live_quote(self):
+        up=market16._fx_impact_render(["up"],{"change_krw":10,"comparison_valid":True})
+        down=market16._fx_impact_render(["down"],{"change_krw":-10,"comparison_valid":True})
+        self.assertIn("평가손익 -560억원",up)
+        self.assertIn("현금지출 +160억원",up)
+        self.assertIn("평가손익 +560억원",down)
+        self.assertIn("현금지출 -160억원",down)
+        self.assertIn("일관제철",down)
+        self.assertIn("외화부채",up)
+        self.assertIn("오늘 주가를 과거 반응으로 대체하지",market16._fx_impact_render(["down"],historical=True))
+        for b in (up,down,market16._fx_impact_render(["up","down"])):
+            self.assertTrue(market16.delivery.split_body(b))
+
+    def test_fx_impact_only_same_regular_session_observed_quotes(self):
+        now=dt.datetime(2026,12,16,13,20,tzinfo=fx.watch.KST)
+        bounds=(now.replace(hour=9,minute=0),now.replace(hour=15,minute=30))
+        row={"localTradedAt":"2026-12-16T13:19:00+09:00","closePrice":"100,000","fluctuationsRatio":"0","itemCode":"005930"}
+        q=market16._fx_quote_checked(row,"005930","삼성전자",now,bounds)
+        self.assertEqual(q["pct"],0.0)
+        for raw in ("2026-12-15T13:19:00+09:00","2026-12-16","2026-12-16T12:00:00+09:00","2026-12-16T13:30:00+09:00"):
+            self.assertIsNone(market16._fx_quote_checked(dict(row,localTradedAt=raw),"005930","삼성전자",now,bounds))
+        self.assertIsNone(market16._fx_quote_checked(dict(row,itemCode="000660"),"005930","삼성전자",now,bounds))
+        closed=now.replace(hour=17,minute=0)
+        self.assertIsNone(market16._fx_quote_checked(dict(row,localTradedAt="2026-12-16T16:00:00+09:00",marketStatus="CLOSE"),"005930","삼성전자",closed,bounds))
+
+    def test_fx_impact_supplement_never_creates_independent_alert(self):
+        now=dt.datetime(2026,12,16,13,20,tzinfo=fx.watch.KST)
+        with patch.object(market16,"_fx_impact_collect") as collect:
+            self.assertEqual(market16._fx_context_for_alert(["foreign1d_neg:2026-12-16:final"],{},now),"")
+            collect.assert_not_called()
+        with patch.object(market16,"_fx_impact_collect",side_effect=RuntimeError("fixture unavailable")):
+            s=market16._fx_context_for_alert(["fx_daily_down_stage1:2026-12-16"],{},now)
+        self.assertIn("하락(원화 강세)",s)
+        self.assertIn("표본 없음",s)
+
+
+    def test_fx_context_observed_flow_is_not_older_or_causal(self):
+        sample={"usdkrw":{"date":"2026-12-16","prev_date":"2026-12-15","comparison_valid":True,
+            "value":1350.4,"prev_value":1344.4,"change_krw":6.0,"change_pct":.4463},
+            "foreign_flow":{"date":"2026-12-16","finality":"잠정","daily_eok":-8730},
+            "kosdaq_foreign_flow":{"date":"2026-12-15","finality":"확정","daily_eok":555},
+            "ust10":{"date":"2026-12-14","prev_date":"2026-12-11","value":4.86,"prev_value":4.88,"change_bp":-2}}
+        s=" ".join(market16._fx_observed_context(sample))
+        self.assertIn("-8,730억원",s)
+        self.assertIn("잠정",s)
+        self.assertNotIn("555억원",s)
+        self.assertIn("동시간대 아님",s)
+        self.assertNotIn("-8,730", " ".join(market16._fx_observed_context(sample,historical=True)))
+
+
 if __name__ == "__main__":
     unittest.main()
