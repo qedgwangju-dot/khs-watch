@@ -1113,5 +1113,40 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
                 event_filter_main()
                 self.assertFalse(alert.exists())
 
+
+    def test_cabinet_land_plan_and_regional_support_recovery(self):
+        item = {"title":"호남권 반도체 국가산단 438만평 규모로 조성…예타 면제 추진",
+                "description":"국무회의서 조성안 의결. 지난 7월 250만평에서 확대. 2030년 6월 양산 목표."}
+        self.assertFalse(_is_known_baseline_only(item))
+        self.assertEqual(_event_family(item), "honam_cabinet_land_plan_438manpyeong")
+        self.assertEqual(_action_level(item), 2)
+        self.assertNotEqual(_event_family(dict(item, title="호남 반도체 국가산단 입주협약 체결")), "honam_cabinet_land_plan_438manpyeong")
+        future = {"title":"호남 반도체 국가산단 500만평 규모 조성안 국무회의 의결 예정","description":"검토 중"}
+        self.assertNotEqual(_event_family(future), "honam_cabinet_land_plan_500manpyeong")
+        self.assertTrue(honam_watch.relevant({"title":"서남권 반도체 중소기업 생태계 지원 예산 확보","description":"설비투자 자금 지원 계획"})[0])
+        families = {"honam_cabinet_land_plan_438manpyeong","honam_fab_lead_sme_support_20261216","honam_water_lead_government_inspection_20261216"}
+        items = [i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("event_family") in families]
+        self.assertEqual({i["event_family"] for i in items}, families)
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            alert, state, pending = (root / n for n in ("alert.json","state.json","pending.json"))
+            state.write_text(json.dumps({"seen_event_keys":[]}), encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH", alert), patch("scripts.honam_event_filter.STATE_PATH", state), patch("scripts.honam_event_filter.PENDING_PATH", pending):
+                alert.write_text(json.dumps({"new_items":items,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+                event_filter_main()
+                result = json.loads(alert.read_text(encoding="utf-8"))
+                self.assertEqual(result["new_count"], 3)
+                groups = {i["event_family"]:i for i in result["new_items"]}
+                self.assertEqual(groups["honam_cabinet_land_plan_438manpyeong"]["alert_type"],"신규 변화")
+                self.assertEqual(groups["honam_fab_lead_sme_support_20261216"]["alert_type"],"선행경보")
+                self.assertIn("호남 단독 배정액 아님",str(groups["honam_fab_lead_sme_support_20261216"]["summary_lines"]))
+                state.write_text(pending.read_text(encoding="utf-8"),encoding="utf-8")
+                self.assertFalse([i for i in verified_intake_events(json.loads(state.read_text(encoding="utf-8"))) if i.get("event_family") in families])
+                alias = {"title":"호남 반도체 소부장 업계, 중기부에 판로·설비투자 지원 요구…“팹 유치만으론 부족”","url":"https://m.etnews.com/20261216000289","published":"Wed, 16 Dec 2026 14:14:00 +0900","source":"전자신문"}
+                self.assertEqual(_event_family(alias),"honam_fab_lead_sme_support_20261216")
+                alert.write_text(json.dumps({"new_items":items+[alias],"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+                event_filter_main()
+                self.assertFalse(alert.exists())
+
 if __name__ == "__main__":
     unittest.main()

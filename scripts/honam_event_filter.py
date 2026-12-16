@@ -437,7 +437,60 @@ def _event_key(item):
     return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:28]
 
 
+
+def _regional_cabinet_plan(item):
+    family = str(item.get("event_family") or "")
+    if item.get("intake_verified") is True and family.startswith("honam_cabinet_land_plan_"):
+        return family
+    heading = _norm(item.get("title") or item.get("headline"))
+    text = " ".join(_norm(item.get(k)) for k in ("title", "headline", "description", "body_excerpt"))
+    if not (re.search(r"호남|서남권|전남광주|광주\s*군공항", heading) and "반도체" in heading and re.search(r"산단|산업단지|조성안", heading)):
+        return ""
+    if re.search(r"협약\s*(?:체결|서명)|계약\s*체결|착공\s*(?:했다|완료|식)|지정\s*고시|예타\s*면제\s*(?:확정|의결)", heading):
+        return ""
+    if not re.search(r"조성안|규모|만\s*평|국무회의|신속\s*추진\s*기반", heading):
+        return ""
+    decision = re.search(r"국무회의[^.!?\n]{0,90}(?:의결|통과)|(?:조성안|산단)[^.!?\n]{0,70}(?:의결|통과)", text)
+    if not decision or re.search(r"(?:의결|통과)\s*(?:예정|전망|목표|여부)", text[decision.start():decision.end()+10]):
+        return ""
+    size = re.search(r"(\d{2,4})\s*만\s*평\s*(?:규모|으로\s*조성)", heading)
+    if size is None:
+        size = re.search(r"(?:총|전체|늘어난|확대된)\s*(\d{2,4})\s*만\s*평", text)
+    return "honam_cabinet_land_plan_" + size.group(1) + "manpyeong" if size else ""
+
+
+def _regional_support_recovery_family(item):
+    family = str(item.get("event_family") or "")
+    prefixes = ("honam_fab_lead_sme_support_", "honam_water_lead_government_inspection_")
+    if item.get("intake_verified") is True and family.startswith(prefixes):
+        return family
+    heading = _norm(item.get("title") or item.get("headline"))
+    if re.search(r"계약\s*체결|협약\s*체결|공급\s*개시|착공\s*완료|예산\s*배정\s*확정|사업자\s*선정", heading):
+        return ""
+    pub = _local_publication_day(item)
+    try:
+        entries = json.loads((ROOT / "data/honam_verified_event_intake.json").read_text(encoding="utf-8")).get("events", [])
+    except (OSError, ValueError, TypeError):
+        return ""
+    for entry in entries:
+        family = str(entry.get("event_family") or "")
+        if not family.startswith(prefixes):
+            continue
+        urls = {_local_url_identity(u) for u in entry.get("covered_article_urls", [])}
+        urls.discard("")
+        if _local_url_identity(item.get("url")) in urls:
+            return family
+        try:
+            day = dt.date.fromisoformat(entry["event_date_kst"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if pub is not None and abs((pub-day).days) <= 1 and _local_title_identity(heading) in {_local_title_identity(x) for x in entry.get("covered_title_aliases", [])}:
+            return family
+    return ""
+
 def _is_material_event(item):
+    if _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
+        return True
     if _national_power_policy_hint(item.get("title") or item.get("headline")):
         return bool(_power_policy_event(item))
     if _entry_agreement_milestone(item) or _known_dec7_water_reprint(item):
@@ -739,6 +792,8 @@ def _known_dec7_water_reprint(item):
 
 
 def _is_known_baseline_only(item):
+    if _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
+        return False
     if _power_policy_event(item):
         return False
     # An independently reviewed, expressly non-confirmed schedule lead is not a
@@ -797,6 +852,10 @@ def _is_proposal_only(item):
 
 
 def _action_level(item):
+    if _regional_cabinet_plan(item):
+        return 2
+    if _regional_support_recovery_family(item):
+        return 1
     # A forecast/conflicting media report can never be marked as executed
     # merely because its text says "착공", "확정 전", or mentions a signed contract.
     if item.get("intake_verified") is True and item.get("event_phase") == "lead" and str(item.get("event_family") or "").startswith(("honam_fab_lead_", "honam_settlement_lead_", "honam_water_lead_")):
@@ -832,6 +891,9 @@ def _action_level(item):
 
 
 def _event_family(item):
+    regional = _regional_cabinet_plan(item) or _regional_support_recovery_family(item)
+    if regional:
+        return regional
     # Stable incident key for reviewed preliminary developments.  Never use
     # the broader 2030 roadmap family or a fresh news URL as its identity.
     if item.get("intake_verified") is True and item.get("event_phase") == "lead" and str(item.get("event_family") or "").startswith(("honam_fab_lead_", "honam_settlement_lead_", "honam_water_lead_")):
@@ -1052,7 +1114,13 @@ def _merge_group(items):
         )
 
     power_family = str(first.get("event_family") or _local_event_family(first) or "")
-    if power_family.startswith(("honam_fab_lead_entry_agreement_", "honam_entry_agreement_")):
+    if power_family.startswith("honam_cabinet_land_plan_"):
+        first["stages"] = ["6_산단투자_기업일정"]
+        first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
+        if not first.get("intake_verified"):
+            first["impact"] = "산단 조성안 의결·실제 지정 고시 및 예타 면제, 기업 투자 확정은 별도"
+            first["reason"] = "부지 규모 변경과 후속 인허가·입주협약·착공 확인"
+    elif power_family.startswith(("honam_fab_lead_entry_agreement_", "honam_entry_agreement_")):
         first["stages"] = ["6_산단투자_기업일정"]
         first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
         if not first.get("intake_verified"):

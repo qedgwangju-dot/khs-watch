@@ -411,6 +411,163 @@
           "body_status": "독립 보도 검색 색인 대조"
         }
       ]
+    },
+    {
+      "event_family": "honam_cabinet_land_plan_438manpyeong",
+      "event_phase": "decision",
+      "event_date_kst": "2026-12-15",
+      "event_type": "cabinet_industrial_site_plan_approval",
+      "alert_type": "신규 변화",
+      "recovery": true,
+      "title": "12월 15일 누락 보완: 호남 반도체 산단 조성안 국무회의 의결·250만평→438만평",
+      "description": "국토교통부 12/15 보도자료에서 국무회의 조성안 심의·의결 확인. 12/16 10:10 기존 알림은 예타 추진 제목만 송출.",
+      "stages": [
+        "6_산단투자_기업일정"
+      ],
+      "impact": "조성안 의결 확정. 예타 면제 후속 추진·산단 지정 고시·기업 투자계약·착공은 별도.",
+      "reason": "예타 면제 실제 의결, 산단계획 승인·고시, 편입 부지·보상, 삼성/SK 입주협약·착공 추적.",
+      "verification_note": "국토부 보도자료 등록과 공식 의결 문구 검색 색인 및 공공자료 재게시 확인. 첨부 직접 열람 미확보. 면적·용도는 연합뉴스·뉴시스 독립 보도 확인.",
+      "summary_lines": [
+        "12/15 제53회 국무회의: 호남권 반도체 첨단 국가산업단지 조성안 심의·의결.",
+        "7월 250만평 → 438만평(+188만평, +75.2%). 공항부지 등 269만평 + 확장부지 169만평.",
+        "공항부지에는 팹·필수시설, 확장부지에는 협력기업·에너지 공급시설·정주·교통 인프라 조성 구상.",
+        "산단 조성사업 예타 면제는 후속 추진. 8/25 용수·9/1 전력시설 예타 면제와 별개.",
+        "12/16 후속 뉴시스 보도: 삼성·SK가 협력사 공간을 요구, 각 2기 총 4기 계획 및 장래 초대형 팹 약 10기 수용 가능성(10기 투자 확정 아님).",
+        "2027년 7월 기반공사, 2028년 초 공항부지 확보 이후 팹 공사, 2030년 6월 첫 양산은 보도상 목표. 2027년 1월 초 입주협약은 기존 전망."
+      ],
+      "evidence": [
+        {
+          "source": "국토교통부",
+          "published_rfc2822": "Tue, 15 Dec 2026 13:15:00 +0900",
+          "url": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?id=95092741",
+          "body_status": "공식 보도자료 등록·의결 문구 확인, 첨부 직접 열람 미확보"
+        },
+        {
+          "source": "연합뉴스",
+          "published_rfc2822": "",
+          "url": "https://www.yna.co.kr/view/AKR20261215102800003?section=industry%2Findustrial-enterprise",
+          "body_status": "독립 보도 검색 본문 확인"
+        },
+        {
+          "source": "뉴시스",
+          "published_rfc2822": "Wed, 16 Dec 2026 18:05:33 +0900",
+          "url": "https://mobile.newsis.com/view_amp.html?ar_id=NISX20261216_0003910760",
+          "body_status": "독립 후속 보도 검색 본문 확인"
+        }
+      ]
+    },
+    {
+      "event_family": "honam_fab_lead_sme_support_20261216",
+      "event_phase": "lead",
+      "event_date_kst": "2026-12-16",
+      "event_type": "regional_supplier_support_budget",
+      "alert_type": "선행경보",
+      "recovery": true,
+      "title": "12월 16일 누락 보완: 호남 반도체 소부장 간담회·2027년 메가프로젝트 예산 1.8조원",
+      "description": "중기부 장관의 서남권 반도체 중소기업 간담회 발언 및 기업 요청. 예산 전체를 호남에 배정한 것은 아님.",
+      "stages": [
+        "6_산단투자_기업일정"
+      ],
+      "impact": "협력기업 공급망·설비투자 지원 방향 구체화. 지역별 배정·지원 대상·공급계약 미확정.",
+      "reason": "중기부 사업 공고·지역별 예산 배정·지원조건·공동 실증·공급계약 추적.",
+      "verification_note": "장관 발언 및 현장 내용은 연합뉴스·뉴시스·전자신문·뉴스1 독립 보도 대조. 부처 간담회 원문·1.8조 세부 배정표는 미확보.",
+      "summary_lines": [
+        "2027년 메가프로젝트 전용 활용 예산 1조8,000억원 확보 발언. 호남 단독 배정액 아님.",
+        "전남·광주 반도체 관련 기업 22곳, 전체 매출 92% 앰코테크놀로지코리아 집중, 14곳 직원 10명 미만(장관 발언 보도).",
+        "협력기업 장비 도입·사업 전환·연구개발·실증에 2~3년 소요, 2027년부터 준비 필요.",
+        "지역 소부장 중소기업 4곳 등이 수요기업 발굴·설비투자 자금 지원 요청. 대기업 위주 용수·전력·정주 논의와 실증 공간 부족 지적.",
+        "특별보증·융자·연구개발 지원 및 대기업과 협력 희망 중소기업 공동 실증을 실제 계약에 연결하는 사업 구상(확정 계약 아님)."
+      ],
+      "evidence": [
+        {
+          "source": "연합뉴스",
+          "published_rfc2822": "",
+          "url": "https://www.yna.co.kr/view/AKR20261216099900030?section=industry%2Fventure-business",
+          "body_status": "독립 보도 검색 본문·장관 발언"
+        },
+        {
+          "source": "뉴시스",
+          "published_rfc2822": "",
+          "url": "https://files.newsis.com/view/NISX20261216_0003911311",
+          "body_status": "독립 보도 검색 본문"
+        },
+        {
+          "source": "전자신문",
+          "published_rfc2822": "Wed, 16 Dec 2026 14:14:00 +0900",
+          "url": "https://m.etnews.com/20261216000289",
+          "body_status": "독립 보도 검색 본문"
+        },
+        {
+          "source": "연합뉴스",
+          "published_rfc2822": "",
+          "url": "https://www.yna.co.kr/view/AKR20261216144200030?section=industry%2Felectronics",
+          "body_status": "후속 브리핑 검색 본문"
+        }
+      ],
+      "covered_article_urls": [
+        "https://www.yna.co.kr/view/AKR20261216099900030",
+        "https://files.newsis.com/view/NISX20261216_0003911311",
+        "https://www.newsis.com/view/NISX20261216_0003911311",
+        "https://m.etnews.com/20261216000289",
+        "https://www.etnews.com/20261216000289",
+        "https://www.yna.co.kr/view/AKR20261216144200030",
+        "https://www.news1.kr/industry/sb-founded/6389184",
+        "https://www.yna.co.kr/view/AKR20261216029300030"
+      ],
+      "covered_title_aliases": [
+        "이소영 중기장관, 호남권 방문…\"메가프로젝트 예산 1.8조 확보\"(종합)",
+        "이소영 중기부 장관 \"호남 반도체 생태계 조성에 역량 집중\"",
+        "이소영 중기장관 \"中企도 호남 반도체 산단 추진 준비 시작해야\"",
+        "호남 반도체 소부장 업계, 중기부에 판로·설비투자 지원 요구…“팹 유치만으론 부족”",
+        "호남 찾은 이소영…반도체 中企 공급망·전통시장 현장 점검(종합)"
+      ]
+    },
+    {
+      "event_family": "honam_water_lead_government_inspection_20261216",
+      "event_phase": "lead",
+      "event_date_kst": "2026-12-16",
+      "event_type": "government_infrastructure_field_inspection",
+      "alert_type": "선행경보",
+      "recovery": true,
+      "title": "12월 16일 누락 보완: 기후부 1차관 호남 반도체 용수 현장점검",
+      "description": "금한승 기후부 1차관의 12/16 현장점검 일정 및 실제 방문 후속 보도.",
+      "stages": [
+        "5_기반시설_생활SOC"
+      ],
+      "impact": "기반시설 정부 점검 진행. 공사·추가 용수량·전원 인가 확정 아님.",
+      "reason": "정부 점검 후 설계·발주·재원·공급 일정 변경 여부 추적.",
+      "verification_note": "연합뉴스 방문 후속 보도와 뉴시스·에너지플랫폼 장차관 예정 일정 대조. 방문 결과 공식 원문 미확보; 실제 방문은 연합뉴스 보도 기준.",
+      "summary_lines": [
+        "12/16 금한승 기후부 1차관 용수공급 현장점검 예정시각 10:30.",
+        "연합뉴스 후속 보도: 덕남정수장·제1하수처리장·산단 예정지 방문, 용수·전력 기반시설 점검.",
+        "통합시·영산강유역환경청·수자원공사·LH·한전 등 참여 보도. 신규 공급계약·용량·준공 변경은 미확인."
+      ],
+      "evidence": [
+        {
+          "source": "연합뉴스",
+          "published_rfc2822": "",
+          "url": "https://www.yna.co.kr/view/AKR20261216146400054?section=industry%2Felectronics",
+          "body_status": "실제 방문 후속 보도 검색 본문"
+        },
+        {
+          "source": "뉴시스",
+          "published_rfc2822": "Wed, 16 Dec 2026 06:00:00 +0900",
+          "url": "https://www.newsis.com/view/NISX20261215_0003909996",
+          "body_status": "예정 일정 보도(방문 완료 근거 아님)"
+        },
+        {
+          "source": "에너지플랫폼뉴스",
+          "published_rfc2822": "",
+          "url": "https://www.e-platform.net/news/articleView.html?idxno=107937",
+          "body_status": "예정 일정 독립 보도"
+        }
+      ],
+      "covered_article_urls": [
+        "https://www.yna.co.kr/view/AKR20261216146400054"
+      ],
+      "covered_title_aliases": [
+        "호남 반도체 산단 '지을 수 있는 상황' 도달…입주협약 주목"
+      ]
     }
   ]
 }
