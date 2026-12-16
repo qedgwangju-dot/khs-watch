@@ -449,5 +449,72 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
         self.assertIn("예약 공백", p["execution_health"]["status"])
 
 
+    def test_fx_close_recovery_exact_stage2_and_no_duplicate(self):
+        from copy import deepcopy
+        day = dt.date(2026,12,16)
+        now = dt.datetime(2026,12,16,13,19,tzinfo=fx.watch.KST)
+        def row(d,value):
+            return {"date":d,"value":value,"basis":"서울외환시장 15:30 USD/KRW 종가",
+                    "source":"https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id="+d.replace("-","")+"153000001"}
+        rows=[row("2026-12-11",1327.0),row("2026-12-14",1322.3),row("2026-12-15",1344.4)]
+        def fetch(cut):
+            return deepcopy(max((r for r in rows if r["date"]<cut.isoformat()),key=lambda r:r["date"]))
+        key="fx_daily_up_stage2:2026-12-15"
+        old={"seen_event_keys":["fx_daily_up_stage1:2026-12-15"]}
+        b=market16.delivery.empty_book()
+        p={}
+        q=market16._recover_fx_closes(p,old,b,now,fetch)
+        self.assertEqual(list(q),[key])
+        self.assertAlmostEqual(q[key]["change_krw"],22.1)
+        self.assertIn("1.67%",market16._fx_recovery_body([q[key]]))
+        self.assertEqual(q[key]["status"],"ready")
+        self.assertTrue(market16._fx_stage_covered("fx_daily_up_stage1:2026-12-15",[key]))
+        old["seen_event_keys"].append(key)
+        self.assertEqual(market16._recover_fx_closes({},old,b,now,fetch),{})
+
+    def test_fx_recovery_refuses_wrong_basis_and_keeps_held(self):
+        now=dt.datetime(2026,12,16,13,19,tzinfo=fx.watch.KST)
+        key="fx_daily_up_stage2:2026-12-15"
+        old={"fx_close_recovery_queue":{key:{"event":key,"date":"2026-12-15","status":"delivery_hold"}}}
+        def wrong(cut):
+            return {"date":"2026-12-15","value":1321.5,"basis":"ECOS 매매기준율",
+                    "source":"https://ecos.bok.or.kr/api/"}
+        p={}
+        q=market16._recover_fx_closes(p,old,market16.delivery.empty_book(),now,wrong)
+        self.assertEqual(q,old["fx_close_recovery_queue"])
+        self.assertEqual(p["fx_close_recovery_health"]["status"],"partial_or_unavailable")
+
+    def test_fx_recovery_does_not_add_new_threshold(self):
+        prior={"date":"2026-12-15","value":1344.4,"source":"a"}
+        latest={"date":"2026-12-16","value":1355.4,"source":"b"}
+        self.assertEqual(market16._fx_close_events(prior,latest),[])
+        prior["value"]=1355.4
+        latest["value"]=1349.0
+        self.assertEqual([x["event"] for x in market16._fx_close_events(prior,latest)],["fx_1350_down:2026-12-16"])
+
+    def test_fx_recovery_uses_same_receipt_and_no_blind_retry(self):
+        import tempfile
+        from pathlib import Path
+        key="fx_daily_up_stage2:2026-12-15"
+        row={"event":key,"date":"2026-12-15","previous_date":"2026-12-14",
+             "previous":1322.3,"value":1344.4,"change_krw":22.1,"change_pct":1.6713,
+             "label":"일간 급등","source":"https://example.com/c","previous_source":"https://example.com/p","status":"ready"}
+        book=market16.delivery.empty_book()
+        p={"fx_close_recovery_queue":{key:row}}
+        class Publisher:
+            def save(self,b): pass
+        def batch(b,keys,body,kind,save):
+            self.assertEqual(keys,[key]);self.assertEqual(kind,"fx_close_recovery")
+            b["events"][key]={"status":"confirmed"}
+            return "confirmed"
+        with tempfile.TemporaryDirectory() as d, patch.object(market16.watch,"ALERT_PATH",Path(d)/"alert.html"),patch.object(market16.delivery,"batch",side_effect=batch) as send:
+            self.assertEqual(market16._send_fx_recovery({},p,book,Publisher()),"confirmed")
+            self.assertEqual(p["fx_close_recovery_queue"],{})
+            self.assertEqual(send.call_count,1)
+            row["status"]="ready";p["fx_close_recovery_queue"]={key:row}
+            self.assertEqual(market16._send_fx_recovery({},p,book,Publisher()),"normal_skip_no_signal")
+            self.assertEqual(send.call_count,1)
+
+
 if __name__ == "__main__":
     unittest.main()
