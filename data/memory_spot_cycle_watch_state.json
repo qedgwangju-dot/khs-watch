@@ -2161,11 +2161,47 @@
       "source": "NoobFeed",
       "published_kst": "2026-12-14T18:19:51+09:00",
       "first_seen_kst": "2026-12-16T10:46:32+09:00"
+    },
+    "81696acd15b476137fefe6d0": {
+      "title": "Server DDR5 Memory Spot Prices Have Plummeted By Nearly 40% From Their Peak, But PC Gamers Are Still Waiting For Cheaper RAM - Wccftech",
+      "source": "Wccftech",
+      "published_kst": "2026-12-16T21:32:19+09:00",
+      "first_seen_kst": "2026-12-16T22:06:09+09:00"
+    },
+    "766254222cf5dca4eb2bb5f3": {
+      "title": "[News] IEDM 2026 Highlights: Samsung’s 16-Layer 3D DRAM, SK hynix’s Capacitorless 4F² DRAM, and TSMC’s A14 - TrendForce",
+      "source": "TrendForce",
+      "published_kst": "2026-12-16T18:11:38+09:00",
+      "first_seen_kst": "2026-12-16T22:06:09+09:00"
+    },
+    "2f69b22d01e6dead259d9546": {
+      "title": "Refurbished Memory to Power 50 Million Phones in 2027 - ShiftDelete.Net",
+      "source": "ShiftDelete.Net",
+      "published_kst": "2026-12-16T17:53:30+09:00",
+      "first_seen_kst": "2026-12-16T22:06:09+09:00"
+    },
+    "f5df38b762e59c523bb4ca11": {
+      "title": "DRAM Market Bulletin - Dec. 16, 2026 Dec 16, 2026 | PDF Consumer demand cooled markedly in late 2026, leaving buyers cautious and on the sidelines. DRAM contract price gains are set to slow in 2027 and may turn into declines, while spot prices continue to...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-16T09:00:00+09:00",
+      "first_seen_kst": "2026-12-16T22:06:09+09:00"
+    },
+    "5cb0e015543b2e01c3a2493a": {
+      "title": "NAND Flash Market Bulletin - Dec. 16, 2026 Dec 16, 2026 | PDF Hit by US BIS restrictions, next year's contract market faces rising uncertainty, and Chinese CSPs have already cut their demand. In the spot market, sellers have shifted to holding prices firm,...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-16T09:00:00+09:00",
+      "first_seen_kst": "2026-12-16T22:06:09+09:00"
+    },
+    "16acb67862f61322c4cb8663": {
+      "title": "\"너무 올랐나\" 낸드 56% D램 12% 뚝…메모리 현물가 '숨 고르기' - 뉴스1",
+      "source": "뉴스1",
+      "published_kst": "2026-12-15T15:45:12+09:00",
+      "first_seen_kst": "2026-12-16T22:06:09+09:00"
     }
   },
-  "updated_at_kst": "2026-12-16T17:02:06+09:00",
-  "last_scan_count": 28,
-  "last_new_count": 3,
+  "updated_at_kst": "2026-12-16T22:06:09+09:00",
+  "last_scan_count": 33,
+  "last_new_count": 5,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2225,31 +2261,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-16T17:02:35+09:00",
+  "last_successful_delivery_kst": "2026-12-16T22:06:39+09:00",
   "telegram_message_ids": [
-    736,
-    737
+    738,
+    739,
+    740
   ],
-  "telegram_message_id": 737,
+  "telegram_message_id": 740,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      736,
-      737
+      738,
+      739,
+      740
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-16T17:02:35+09:00",
-    "alert_signature": "f32ba0455d65d126fbcfd2f33e707fe49b7eecc4e8580cbb060dd60d1b3e5399",
+    "confirmed_at_kst": "2026-12-16T22:06:39+09:00",
+    "alert_signature": "ee53de2a07eef66cf2a1d3b5d624888cd5866231c2273fe7ddce39883b9ccd81",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      736,
-      737
+      738,
+      739,
+      740
     ],
-    "photo_count": 2
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3466,11 +3505,11 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-16T17:01:10+09:00",
-    "rss_error_count": 1,
-    "run_id": "49748228621",
-    "finished_at_kst": "2026-12-16T17:02:39+09:00",
+    "started_at_kst": "2026-12-16T22:00:53+09:00",
+    "rss_error_count": 0,
+    "run_id": "49801411108",
+    "finished_at_kst": "2026-12-16T22:06:43+09:00",
     "complete": false,
-    "source_held": false
+    "source_held": true
   }
 }
