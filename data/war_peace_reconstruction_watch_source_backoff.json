@@ -25,16 +25,16 @@
     "api.gdeltproject.org": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1797444991.326586,
-      "retry_at_epoch": 1797452196.2509723,
-      "denials": 28
+      "observed_epoch": 1797463572.0716476,
+      "retry_at_epoch": 1797470777.1404912,
+      "denials": 29
     },
     "news.google.com": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1797444977.360711,
-      "retry_at_epoch": 1797452177.360711,
-      "denials": 7
+      "observed_epoch": 1797463557.0389934,
+      "retry_at_epoch": 1797470757.0389934,
+      "denials": 8
     }
   }
 }
