@@ -247,6 +247,16 @@
       "run_id": "49456242343",
       "status": "confirmed"
     },
+    "fx_daily_up_stage2:2026-12-15": {
+      "body_sha256": "d8e68a80e2f2c9d18ac32bc75ee2c5b63f7ad36c8f04188e00ca823d5fcf4369",
+      "chunks": 1,
+      "event": "fx_daily_up_stage2:2026-12-15",
+      "kind": "fx_close_recovery",
+      "receipts": [],
+      "recorded_at": "2026-12-16T04:28:34.921063+00:00",
+      "run_id": "49718335486",
+      "status": "in_flight"
+    },
     "kosdaq_foreign1d_neg:2026-12-11:final": {
       "body_sha256": "78819657041348602bace10e4b30f1fa5df81c479e75926e4cd16faee7b2d179",
       "chunks": 1,
