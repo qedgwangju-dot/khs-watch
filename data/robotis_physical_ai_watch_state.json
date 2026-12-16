@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-16T19:07:41.929587+00:00",
+  "updated_at": "2026-12-16T21:41:57.575716+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1221,10 +1221,11 @@
     "611feaa3ddb84f89411a371bbc2da3cd882500af4f09724220703e6d47c7735b",
     "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64",
     "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936",
-    "8b200988f46b90954c8a4026aecdc42be703a6f9580c32f27444c59a4ccf16bc"
+    "8b200988f46b90954c8a4026aecdc42be703a6f9580c32f27444c59a4ccf16bc",
+    "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff"
   ],
   "last_selected": [
-    "8b200988f46b90954c8a4026aecdc42be703a6f9580c32f27444c59a4ccf16bc"
+    "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff"
   ],
   "groups": [
     "ess_battery",
@@ -1234,26 +1235,6 @@
     "wonik"
   ],
   "delivery_history": [
-    {
-      "run_id": 48817067498,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "5ce64f6acaa73973dca8f68f0be6f99e21e764d91d675f929d10845e74fac1ed",
-        "5f3b83ae286acefe32518d8b25688c74681e5138130cd73df74e3ca098293703",
-        "7e30696137eb50568d19a5f0633767c057a568844d825d391152b7d2c5352f56"
-      ],
-      "message_ids": [
-        471
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-11T15:46:01.939859+00:00"
-    },
     {
       "run_id": 48872275822,
       "outcome": "normal_silence",
@@ -1509,16 +1490,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-16T19:07:41.929587+00:00"
+    },
+    {
+      "run_id": 49911733951,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff"
+      ],
+      "message_ids": [
+        487
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-16T21:41:57.575716+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49880229899,
+    "run_id": 49911733951,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "8b200988f46b90954c8a4026aecdc42be703a6f9580c32f27444c59a4ccf16bc"
+      "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff"
     ],
     "message_ids": [
-      486
+      487
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1527,17 +1526,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-16T19:07:41.929587+00:00"
+    "state_timestamp_utc": "2026-12-16T21:41:57.575716+00:00"
   },
   "last_selected_events": [
     {
-      "key": "8b200988f46b90954c8a4026aecdc42be703a6f9580c32f27444c59a4ccf16bc",
+      "key": "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff",
       "group": "hyundai_atlas_rollout",
-      "title": "Tech Talk | End-to-End Sequencing at Hyundai Motor Group Metaplant America | Boston Dynamics - YouTube - Howl.Link",
-      "link": "https://news.google.com/rss/articles/CBMiO0FVX3lxTE1wd2R0SXNaY0lMYkwyZllVMFlyMm5YTTdkc0pGSTFISjZPZUpJdWd2WUg0ODB2SXoySzJ3?oc=5",
-      "source": "Howl.Link",
-      "source_url": null,
-      "published": "2026-12-16T15:00:01+00:00"
+      "title": "현대차 아틀라스, 美공장 실증 98% 성공…2만5000대 투입 정조준 - 한국신용신문",
+      "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5vbklpYkhlWmp2TnlTdWtVT3I4Y1Y4STNrUFJyN2taSGZHWlNYYzc4ODBGZ3RSQ1ktekhJNUVQaWV0MWhpdWpUTWFtV3BicGZkTUJNUTVTNjRFemI2ZjhsYW12c3ptWDJubmo4?oc=5",
+      "source": "한국신용신문",
+      "source_url": "https://www.creditnews.kr",
+      "published": "2026-12-16T20:54:00+00:00"
     }
   ],
   "message_corrections": {
