@@ -32,6 +32,7 @@
     "8241c859f77766a65f4cde7e",
     "8865e88df173e8f1766eecc2",
     "8a2fd8a63af8f518fc50030f",
+    "8ecd2eee504d31e7c0ef6acc",
     "ac8571825e858261728623a9",
     "b3322e9f84ea024ed3fe0f32",
     "b41910ea1d7ab54905d6a596",
@@ -53,7 +54,7 @@
   "last_scan_count": 9,
   "last_new_signal_count": 0,
   "alert_generated": false,
-  "updated_at_kst": "2026-12-17T03:57:17+09:00",
+  "updated_at_kst": "2026-12-17T06:57:36+09:00",
   "macbook_neo_watch": {
     "official_checked_date": "2026-12-17",
     "official_spec": "a18pro_8gb",
@@ -68,8 +69,7 @@
   },
   "source_status": "complete",
   "neo_source_health": {
-    "official_source": "a18pro_8gb",
-    "report_source": "not_checked",
-    "official_checked_date": "2026-12-17"
+    "official_source": "verified_today",
+    "report_source": "not_checked"
   }
 }
