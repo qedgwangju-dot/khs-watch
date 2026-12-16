@@ -203,6 +203,15 @@
           "status": "confirmed",
           "telegram_date_utc": "2026-12-16T20:14:25+00:00",
           "text_match": true
+        },
+        {
+          "chat_match": true,
+          "media_kind": "text",
+          "message_id_valid": true,
+          "receipt_proof": "0ee67977eb2896c55de09b4a17d18ebde9d7fc2d40ee3724485aafedfe9c699d",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T20:14:28+00:00",
+          "text_match": true
         }
       ],
       "recorded_at": "2026-12-16T20:14:18.007448+00:00",
@@ -354,6 +363,15 @@
           "receipt_proof": "1a8697a1c295b8202b7f4dad3c44b2c5a0e55fbee8111b2be9d0ac6a62989f48",
           "status": "confirmed",
           "telegram_date_utc": "2026-12-16T20:14:25+00:00",
+          "text_match": true
+        },
+        {
+          "chat_match": true,
+          "media_kind": "text",
+          "message_id_valid": true,
+          "receipt_proof": "0ee67977eb2896c55de09b4a17d18ebde9d7fc2d40ee3724485aafedfe9c699d",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T20:14:28+00:00",
           "text_match": true
         }
       ],
