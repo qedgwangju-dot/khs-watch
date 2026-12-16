@@ -27,5 +27,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "0389f1e33c5aaa734b7dfe46fabddcaee45a0a31b89872517c546804a6546e3e": {
+    "fingerprint": "20a8b8e01e257af45ab153916c4bc2e38f0a37304e20e365fdd7f0e20184b651",
+    "event": "12th-plan|fact|ff588a638acf7ce1",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
