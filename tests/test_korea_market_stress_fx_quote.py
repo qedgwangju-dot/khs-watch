@@ -516,5 +516,34 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
             self.assertEqual(send.call_count,1)
 
 
+    def test_fx_recovery_archive_exact_previous_not_older(self):
+        history={k:dict(v) for k,v in market16.FX_CLOSE_RECOVERY_BOOTSTRAP.items()}
+        r=market16._fx_cached_exact_previous(history,dt.date(2026,12,15))
+        self.assertEqual(r["date"],"2026-12-14")
+        self.assertEqual(r["value"],1322.3)
+        self.assertIsNone(market16._fx_cached_exact_previous(history,dt.date(2026,12,16)))
+        self.assertEqual(market16._fx_cached_exact_previous(history,dt.date(2026,12,14))["date"],"2026-12-11")
+        snap={"usdkrw":{"comparison_valid":True,"date":"2026-12-16","prev_date":"2026-12-15",
+               "prev_value":1344.4,"seoul_close_source":"https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261215153043441",
+               "comparison_basis":"서울외환시장 15:30 USD/KRW 종가"}}
+        self.assertEqual(market16._fx_snapshot_previous(snap,dt.date(2026,12,16))["value"],1344.4)
+        snap["usdkrw"]["comparison_valid"]=False
+        self.assertIsNone(market16._fx_snapshot_previous(snap,dt.date(2026,12,16)))
+
+    def test_fx_recovery_archived_reference_survives_discovery_failure(self):
+        now=dt.datetime(2026,12,16,13,25,tzinfo=fx.watch.KST)
+        old={"seen_event_keys":["fx_daily_up_stage1:2026-12-15"],
+             "fx_close_recovery_history":dict(market16.FX_CLOSE_RECOVERY_BOOTSTRAP)}
+        p={"snapshot":{"usdkrw":{"comparison_valid":True,"date":"2026-12-16","prev_date":"2026-12-15",
+             "prev_value":1344.4,"seoul_close_source":"https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261215153043441",
+             "comparison_basis":"서울외환시장 15:30 USD/KRW 종가"}}}
+        def unavailable(cut):
+            raise RuntimeError("fixture unavailable")
+        q=market16._recover_fx_closes(p,old,market16.delivery.empty_book(),now,unavailable)
+        self.assertEqual(list(q),["fx_daily_up_stage2:2026-12-15"])
+        self.assertAlmostEqual(q["fx_daily_up_stage2:2026-12-15"]["change_krw"],22.1)
+        self.assertTrue(p["fx_close_recovery_health"]["verified_archive_fallback"])
+
+
 if __name__ == "__main__":
     unittest.main()

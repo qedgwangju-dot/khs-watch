@@ -521,12 +521,66 @@ def _fetch_fx_recovery_close(cutoff):
         # A failed newer close must not be replaced by a convenient older one.
     raise RuntimeError("최근 서울 15:30 종가 조회/검증 실패")
 
+
+# Recovery bootstrap only: actual dated 15:30 references preserved in the
+# previously successful production snapshots, not current rates or fixtures.
+# Both snapshot commits predate this patch; their exact source links and
+# comparison_valid=true were independently checked during the incident audit.
+FX_CLOSE_RECOVERY_BOOTSTRAP = {
+    "2026-12-11": {"date": "2026-12-11", "value": 1327.7,
+        "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261211153330228",
+        "basis": "서울외환시장 15:30 USD/KRW 종가",
+        "verified_at_kst": "2026-12-14T22:53:25+09:00",
+        "state_commit": "700c6f4802f637e7f16d9befeba8c2f1298cb40d"},
+    "2026-12-14": {"date": "2026-12-14", "value": 1322.3,
+        "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261214153051254",
+        "basis": "서울외환시장 15:30 USD/KRW 종가",
+        "verified_at_kst": "2026-12-15T12:36:30+09:00",
+        "state_commit": "d1fed5635fb60e580a2ae423f2ccb5b17db4d4b7"},
+}
+
+def _fx_snapshot_previous(snapshot, cutoff):
+    fx = (snapshot or {}).get("usdkrw") or {}
+    if fx.get("comparison_valid") is not True:
+        return None
+    day = dt.date.fromisoformat(str(fx["date"]))
+    if day > cutoff:
+        return None
+    return _fx_close_row({"date": fx["prev_date"], "value": fx["prev_value"],
+                          "source": fx["seoul_close_source"], "basis": fx["comparison_basis"]}, day)
+
+def _previous_weekday(cutoff):
+    day = cutoff-dt.timedelta(days=1)
+    while day.weekday() >= 5:
+        day -= dt.timedelta(days=1)
+    return day
+
+def _fx_cached_exact_previous(history, cutoff):
+    # If official discovery fails, only an exact previously verified weekday
+    # reference is allowed. Never use a more convenient older row.
+    row = history.get(_previous_weekday(cutoff).isoformat())
+    if not row:
+        return None
+    return _fx_close_row(row, cutoff)
+
 def _recover_fx_closes(pending, old, book, now, fetcher=None):
     fetcher = fetcher or _fetch_fx_recovery_close
     confirmed = set(delivery.confirmed_keys(old, book))
     effective = set(delivery.effective_keys(old, book))
     queue = {k: dict(x) for k, x in (old.get("fx_close_recovery_queue") or {}).items()}
     history = {k: dict(x) for k, x in (old.get("fx_close_recovery_history") or {}).items()}
+    # The archive dates are historical evidence only. Do not let the test
+    # fetcher access production history or overwrite a verified correction.
+    if fetcher is _fetch_fx_recovery_close:
+        for key,row in FX_CLOSE_RECOVERY_BOOTSTRAP.items():
+            history.setdefault(key,dict(row))
+    for snapshot in (old.get("snapshot"),pending.get("snapshot")):
+        try:
+            row = _fx_snapshot_previous(snapshot,now.date())
+            if row and row["date"] not in history:
+                history[row["date"]] = row
+        except (ValueError, KeyError, TypeError):
+            pass
     for key in list(queue):
         if _fx_stage_covered(key, confirmed):
             queue.pop(key)
@@ -538,7 +592,13 @@ def _recover_fx_closes(pending, old, book, now, fetcher=None):
     def load(cut):
         # Historical, not a live quote: validate persisted exact observation
         # before use. The most recent close is always checked anew.
-        row = _fx_close_row(fetcher(cut), cut)
+        try:
+            row = _fx_close_row(fetcher(cut), cut)
+        except (RuntimeError, requests.RequestException, ValueError) as exc:
+            row = _fx_cached_exact_previous(history, cut)
+            if row is None:
+                raise
+            health.setdefault("verified_archive_fallback", []).append({"date":row["date"],"lookup_error":type(exc).__name__})
         day = row["date"]
         prior = history.get(day)
         if prior and abs(float(prior["value"])-row["value"]) > 0.0001:
@@ -546,7 +606,7 @@ def _recover_fx_closes(pending, old, book, now, fetcher=None):
                 if day in (item.get("date"), item.get("previous_date")):
                     item["status"] = "value_conflict_hold"
             raise ValueError("확정 종가 변경 감지 — 자동 정정 발송 보류")
-        history[day] = row
+        history[day] = {**(history.get(day) or {}),**row}
         return row
     try:
         # The same-run validated prior Seoul close avoids repeating the live
@@ -1249,6 +1309,8 @@ def _deliver_target(old, pending, book, book_error=None):
         # here cannot suppress the existing normal/foreign-flow report.
         _recover_fx_closes(pending, old, book, dt.datetime.now(watch.KST))
         health["fx_recovery"] = _send_fx_recovery(old, pending, book, publisher)
+        if health["fx_recovery"] == "normal_skip_no_signal" and (pending.get("fx_close_recovery_health") or {}).get("status") == "partial_or_unavailable":
+            health["fx_recovery"] = "source_partial_no_verified_signal"
         health["fx_recovery_remaining"] = len(pending.get("fx_close_recovery_queue") or {})
     except Exception as exc:
         # Never fall back to the unjournaled shared sender after an uncertain result.
