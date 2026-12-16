@@ -18,6 +18,10 @@
       "message_id": 147,
       "version": 2
     },
+    "speech:bowman:20261216a": {
+      "message_id": 183,
+      "version": 2
+    },
     "speech:waller:20261110a": {
       "edited_at_utc": "2026-11-17T12:12:17.050748+00:00",
       "message_id": 148,
@@ -46,6 +50,11 @@
       "recipient_verified": true,
       "source": "https://www.federalreserve.gov/newsevents/speech/bowman20261110a.htm"
     },
+    "speech:bowman:20261216a": {
+      "message_id": 183,
+      "recipient_verified": true,
+      "source": "https://www.federalreserve.gov/newsevents/speech/bowman20261216a.htm"
+    },
     "speech:waller:20261110a": {
       "message_id": 148,
       "recipient_verified": true,
@@ -69,5 +78,5 @@
   "source_errors": [
     "bank_capital CAMELS FFIEC listing unavailable"
   ],
-  "updated_at_utc": "2026-12-15T12:06:20.428836+00:00"
+  "updated_at_utc": "2026-12-16T14:04:13.468171+00:00"
 }
