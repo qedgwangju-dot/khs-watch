@@ -2830,25 +2830,37 @@ STATUS.write_text("\n".join(status_lines) + "\n", encoding="utf-8")
 # gates.  A failed source is absent instead of silently reusing old numbers.
 try:
     chart_sources = {}
+    chart_context_sources = {}
     for item in results:
-        if item.get("kind") not in ("combined", "mmf", "margin"):
-            continue
-        chart_sources[item["kind"]] = {
-            "source": item.get("source"), "period": item.get("period"),
-            "url": item.get("url"), "fingerprint": item.get("fingerprint"),
-            "quality_checks": item.get("quality_checks", []),
-            "observations": CHART_OBSERVATIONS.get(item["kind"], []),
-            "horizons": (item.get("metrics") or {}).get({
-                "combined": "domestic_flow_horizons", "mmf": "asset_balance_horizons",
-                "margin": "margin_debt_horizons",
-            }[item["kind"]], {}),
-        }
+        if item.get("kind") in ("combined", "mmf", "margin"):
+            chart_sources[item["kind"]] = {
+                "source": item.get("source"), "period": item.get("period"),
+                "url": item.get("url"), "fingerprint": item.get("fingerprint"),
+                "quality_checks": item.get("quality_checks", []),
+                "observations": CHART_OBSERVATIONS.get(item["kind"], []),
+                "horizons": (item.get("metrics") or {}).get({
+                    "combined": "domestic_flow_horizons", "mmf": "asset_balance_horizons",
+                    "margin": "margin_debt_horizons",
+                }[item["kind"]], {}),
+            }
+        elif item.get("kind") in ("household_withdrawals", "household_balance_sheet"):
+            # These are verified low-frequency context measures, not flow series.
+            # Keep their exact period and metrics so the image can show them without
+            # reusing an older saved value when the current source poll failed.
+            chart_context_sources[item["kind"]] = {
+                "source": item.get("source"), "kind": item.get("kind"),
+                "period": item.get("period"), "url": item.get("url"),
+                "fingerprint": item.get("fingerprint"),
+                "quality_checks": item.get("quality_checks", []),
+                "metrics": item.get("metrics") or {},
+            }
     CHART_DATA.write_text(json.dumps({
         "schema": "us-fund-flow-chart-v1",
         "run_id": os.getenv("GITHUB_RUN_ID"),
         "checked_at_kst": datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
         "status_sha256": hashlib.sha256(STATUS.read_bytes()).hexdigest(),
         "fx": fx, "sources": chart_sources,
+        "context_sources": chart_context_sources,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 except Exception as exc:
     CHART_DATA.unlink(missing_ok=True)
