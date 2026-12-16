@@ -412,6 +412,250 @@ def _fx_escalation_event(key: str, text: str) -> tuple[str, str]:
     return staged_key, staged_text
 
 
+# FX close backfill uses the existing 15:30 Seoul basis and the same
+# staged daily / boundary keys as the live watcher. It is not a new trigger.
+FX_CLOSE_BACKFILL_DAYS = 7
+FX_CLOSE_BACKFILL_SESSIONS = 4
+FX_CLOSE_READY_AFTER = dt.time(16, 10)
+
+def _fx_stage_covered(key, keys):
+    """A higher or held daily stage already covers a later lower stage."""
+    m = re.fullmatch(r"(fx_daily_(?:up|down))_stage(\d+):(\d{4}-\d{2}-\d{2})", key)
+    known = set(keys)
+    if key in known:
+        return True
+    if not m:
+        return False
+    prefix, stage, day = m[1], int(m[2]), m[3]
+    if stage == 1 and f"{prefix}:{day}" in known:
+        return True
+    for x in known:
+        n = re.fullmatch(re.escape(prefix)+r"_stage(\d+):"+re.escape(day), str(x))
+        if n and int(n[1]) >= stage:
+            return True
+    return False
+
+def _fx_close_row(row, cutoff):
+    day = dt.date.fromisoformat(str(row["date"]))
+    value = float(row["value"])
+    url = str(row["source"])
+    m = re.fullmatch(r"https://ksureapi\.einfomax\.co\.kr/v2/datafeed/ksure/fxview\?id=(\d{12,})", url)
+    if (day >= cutoff or day.weekday() >= 5 or not math.isfinite(value)
+            or not 900 <= value <= 2500 or not m
+            or m[1][:8] != day.strftime("%Y%m%d")
+            or not 1500 <= int(m[1][8:12]) <= 1605
+            or "15:30" not in str(row.get("basis", ""))):
+        raise ValueError("서울 15:30 종가 일자/시장/단위 검증 실패")
+    return {"date": day.isoformat(), "value": value, "source": url,
+            "basis": "서울외환시장 15:30 USD/KRW 종가"}
+
+def _fx_close_events(prior, current):
+    day = current["date"]
+    if not prior["date"] < day:
+        raise ValueError("종가 비교일 역전")
+    p, c = prior["value"], current["value"]
+    change = c-p
+    pct = (c/p-1)*100
+    events = []
+    if abs(change) >= 20 or abs(pct) >= 1.0:
+        direction = "up" if change > 0 else "down"
+        label = "급등" if direction == "up" else "급락"
+        key, _ = _fx_escalation_event(
+            f"fx_daily_{direction}:{day}",
+            f"원/달러 일간 {label}: {p:,.1f}원 → {c:,.1f}원 ({change:+,.1f}원, {pct:+.2f}%)")
+        events.append((key, f"일간 {label}"))
+    if p < 1400 <= c:
+        events.append((f"fx_1400_up:{day}", "1,400원 상향 돌파"))
+    if p > 1350 >= c:
+        events.append((f"fx_1350_down:{day}", "1,350원 하향 돌파"))
+    return [{"event": key, "date": day, "previous_date": prior["date"],
+             "previous": p, "value": c, "change_krw": round(change, 4),
+             "change_pct": round(pct, 6), "label": label,
+             "source": current["source"], "previous_source": prior["source"],
+             "status": "ready"} for key, label in events]
+
+def _fetch_fx_recovery_close(cutoff):
+    """Bounded read-only recovery, same K-SURE/Infomax 15:30 close source.
+    Inspect at most 4 recent pages; never substitute a bank fixing or NDF."""
+    from bs4 import BeautifulSoup
+    v14 = v15.v14
+    newest = None
+    for page in range(1, 5):
+        resp = requests.get(v14.KSURE_FX_LIST.format(page=page), headers=watch.HEADERS, timeout=5)
+        resp.raise_for_status()
+        rows = []
+        for anchor in BeautifulSoup(resp.text, "html.parser").find_all("a", href=True):
+            m = re.search(r"fxview\?id=(\d{12,})", str(anchor["href"]))
+            if not m:
+                continue
+            ident = m[1]
+            try:
+                day = dt.datetime.strptime(ident[:8], "%Y%m%d").date()
+                tm = int(ident[8:12])
+            except ValueError:
+                continue
+            title = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True))
+            if (day >= cutoff or not 1500 <= tm <= 1605
+                    or not any(x in title for x in ("외국환시세", "달러-원", "원/달러"))
+                    or not any(x in title for x in ("15:30", "15.30", "서울장 마감", "마감", "기준가"))):
+                continue
+            rows.append((day, tm, ident, title))
+        if not rows:
+            continue
+        newest = max([x[0] for x in rows] + ([newest] if newest else []))
+        candidates = sorted((x for x in rows if x[0] == newest),
+                            key=lambda x: (v14._extract_krw_rate(x[3]) is not None, x[1]), reverse=True)
+        for day, _, ident, title in candidates[:3]:
+            rate = v14._extract_krw_rate(title)
+            url = v14.KSURE_FX_VIEW.format(id=ident)
+            if rate is None:
+                try:
+                    rr = requests.get(url, headers=watch.HEADERS, timeout=5)
+                    rr.raise_for_status()
+                    rate = v14._extract_krw_rate(BeautifulSoup(rr.text, "html.parser").get_text(" ", strip=True))
+                except requests.RequestException:
+                    continue
+            if rate is not None:
+                return _fx_close_row({"date": day.isoformat(), "value": rate, "source": url,
+                                      "basis": "서울외환시장 15:30 USD/KRW 종가"}, cutoff)
+        # A failed newer close must not be replaced by a convenient older one.
+    raise RuntimeError("최근 서울 15:30 종가 조회/검증 실패")
+
+def _recover_fx_closes(pending, old, book, now, fetcher=None):
+    fetcher = fetcher or _fetch_fx_recovery_close
+    confirmed = set(delivery.confirmed_keys(old, book))
+    effective = set(delivery.effective_keys(old, book))
+    queue = {k: dict(x) for k, x in (old.get("fx_close_recovery_queue") or {}).items()}
+    history = {k: dict(x) for k, x in (old.get("fx_close_recovery_history") or {}).items()}
+    for key in list(queue):
+        if _fx_stage_covered(key, confirmed):
+            queue.pop(key)
+    lower = max(dt.date.fromisoformat(JOURNAL_CUTOVER),
+                now.date()-dt.timedelta(days=FX_CLOSE_BACKFILL_DAYS))
+    cutoff = now.date() + (dt.timedelta(days=1) if now.time() >= FX_CLOSE_READY_AFTER and now.weekday() < 5 else dt.timedelta())
+    health = {"status": "checked", "checked_at_kst": now.isoformat(timespec="seconds"),
+              "verified_pairs": [], "errors": []}
+    def load(cut):
+        # Historical, not a live quote: validate persisted exact observation
+        # before use. The most recent close is always checked anew.
+        row = _fx_close_row(fetcher(cut), cut)
+        day = row["date"]
+        prior = history.get(day)
+        if prior and abs(float(prior["value"])-row["value"]) > 0.0001:
+            for item in queue.values():
+                if day in (item.get("date"), item.get("previous_date")):
+                    item["status"] = "value_conflict_hold"
+            raise ValueError("확정 종가 변경 감지 — 자동 정정 발송 보류")
+        history[day] = row
+        return row
+    try:
+        # The same-run validated prior Seoul close avoids repeating the live
+        # provider query before 16:10. After close re-query the dated source.
+        fx = (pending.get("snapshot") or {}).get("usdkrw") or {}
+        current = None
+        if cutoff == now.date() and fx.get("comparison_valid") is True and fx.get("date") == now.date().isoformat():
+            try:
+                current = _fx_close_row({"date": fx["prev_date"], "value": fx["prev_value"],
+                    "source": fx["seoul_close_source"], "basis": fx["comparison_basis"]}, cutoff)
+                previous = history.get(current["date"])
+                if previous and abs(float(previous["value"])-current["value"]) > .0001:
+                    current = None
+                elif current:
+                    history[current["date"]] = current
+            except (KeyError, ValueError, TypeError):
+                current = None
+        current = current or load(cutoff)
+        # Do not label a stale observation as today's close.
+        health["latest_close_date"] = current["date"]
+        if now.date()-dt.date.fromisoformat(current["date"]) > dt.timedelta(days=5):
+            raise RuntimeError("최근 종가 신선도 검증 실패")
+        for _ in range(FX_CLOSE_BACKFILL_SESSIONS):
+            day = dt.date.fromisoformat(current["date"])
+            if day < lower:
+                break
+            # Use a previously verified exact adjacent pair only, not merely
+            # an arbitrary older observation in the cache.
+            old_pair = (old.get("fx_close_recovery_pairs") or {}).get(current["date"])
+            prior = None
+            if old_pair and old_pair.get("current_value") == current["value"]:
+                prev_row = history.get(old_pair.get("previous_date"))
+                if prev_row and prev_row.get("value") == old_pair.get("previous_value"):
+                    prior = _fx_close_row(prev_row, day)
+            prior = prior or load(day)
+            if (day-dt.date.fromisoformat(prior["date"])).days > 7:
+                raise ValueError("전 거래일 종가 간격 검증 실패")
+            pairs = pending.setdefault("fx_close_recovery_pairs", dict(old.get("fx_close_recovery_pairs") or {}))
+            pairs[current["date"]] = {"current_value": current["value"], "previous_date": prior["date"], "previous_value": prior["value"]}
+            health["verified_pairs"].append([prior["date"], current["date"]])
+            for item in _fx_close_events(prior, current):
+                key = item["event"]
+                if _fx_stage_covered(key, confirmed):
+                    continue
+                if _fx_stage_covered(key, effective):
+                    # A higher ambiguous stage must not cause another send.
+                    item["status"] = "delivery_hold"
+                if key in queue:
+                    prev = queue[key]
+                    if any(prev.get(k) != item.get(k) for k in ("previous", "value", "previous_date")):
+                        prev["status"] = "value_conflict_hold"
+                else:
+                    queue[key] = item
+            current = prior
+    except Exception as exc:
+        health["status"] = "partial_or_unavailable"
+        health["errors"].append(type(exc).__name__)
+    # Keep pending evidence even on retrieval failure. Never age out a held
+    # receipt or mistake a missing quote for a verified lack of signal.
+    pending["fx_close_recovery_history"] = {k:v for k,v in sorted(history.items())[-12:]}
+    pairs = pending.get("fx_close_recovery_pairs") or old.get("fx_close_recovery_pairs") or {}
+    pending["fx_close_recovery_pairs"] = {k:v for k,v in sorted(pairs.items())[-12:]}
+    pending["fx_close_recovery_queue"] = queue
+    pending["fx_close_recovery_health"] = health
+    print("market_stress_fx_recovery "+json.dumps({**health,"pending_keys":sorted(queue)},ensure_ascii=False), flush=True)
+    return queue
+
+def _fx_recovery_body(entries):
+    lines = ["<b>원·달러 환율 기존 경보 누락 복구</b>",
+             "• 서울외환시장 15:30 확정 종가 기준. 과거 관측일의 기존 조건 충족을 복구한 것으로 현재 장중 신규 시세가 아닙니다.", ""]
+    for x in entries:
+        m = re.search(r"_stage(\d+):", x["event"])
+        stage = f" · {m[1]}단계" if m else ""
+        lines.append(f"• {x['date']} {x['label']}{stage}: {x['previous']:,.1f} → {x['value']:,.1f}원 "
+                     f"({x['change_krw']:+,.1f}원 / {x['change_pct']:+.2f}%)")
+        lines.append(f"  ↳ 비교: {x['previous_date']} → {x['date']} 서울 15:30 종가")
+        lines.append('  ↳ <a href="'+html.escape(x["previous_source"],quote=True)+'">직전 종가</a> · <a href="'+html.escape(x["source"],quote=True)+'">해당 종가</a>')
+    lines += ["", "• 원화 약세는 달러 수입 원가·외화부채 부담을 높일 수 있고 수출기업 환산매출에는 우호적일 수 있습니다. 실제 효과는 수입 원가·환헤지·판매단가에 따라 다릅니다.",
+              "• 기존 급등/급락 ±20원 또는 ±1%, 추가 ±10원 또는 ±0.5%p 단계, 기존 1,400원 상향·1,350원 하향 기준은 변경하지 않았습니다.",
+              "• 실제 장중 고점·저점이 확정 원자료로 확보되지 않으면 임의로 복원하지 않습니다."]
+    return "\n".join(lines)
+
+def _send_fx_recovery(old, pending, book, publisher):
+    queue = pending.get("fx_close_recovery_queue") or {}
+    known = set(delivery.confirmed_keys(old, book))
+    effective = set(delivery.effective_keys(old, book))
+    ready = []
+    for key, item in sorted(queue.items()):
+        if _fx_stage_covered(key, known):
+            continue
+        if _fx_stage_covered(key, effective):
+            item["status"] = "delivery_hold"
+        elif item.get("status") == "ready" or item.get("status") == "rejected":
+            ready.append(item)
+    # Every group keeps the existing pre-send journal and exact receipt gate.
+    result = "normal_skip_no_signal"
+    for i in range(0,len(ready),5):
+        group = ready[i:i+5]
+        body = _fx_recovery_body(group)
+        evidence = watch.ALERT_PATH.parent / "market_source_evidence"
+        evidence.mkdir(parents=True, exist_ok=True)
+        (evidence / f"korea_market_stress_fx_recovery_{i//5+1}.html").write_text(body+"\n",encoding="utf-8")
+        result = delivery.batch(book,[x["event"] for x in group],body,"fx_close_recovery",publisher.save)
+        for item in group: item["status"] = result
+        if result != "confirmed": break
+    known = set(delivery.confirmed_keys(old, book))
+    pending["fx_close_recovery_queue"] = {k:v for k,v in queue.items() if not _fx_stage_covered(k,known)}
+    return result
+
 def _canonicalize_event_key(key: str, market: str) -> str:
     trade_date = str(_candidate_for(market).get("date") or "")
     if not trade_date:
@@ -441,6 +685,8 @@ def add_event_strict(events, key: str, text: str, source: str) -> None:
             return
         key = _canonicalize_event_key(key, "KOSPI")
     key, text = _fx_escalation_event(key, text)
+    if key.startswith(("fx_daily_up_stage", "fx_daily_down_stage")) and _fx_stage_covered(key, (watch.load_state() or {}).get("seen_event_keys", [])):
+        return
     _ORIGINAL_ADD_EVENT(events, key, text, source)
 
 
@@ -950,7 +1196,7 @@ def _deliver_target(old, pending, book, book_error=None):
                                 if delivery.canonical(k) not in old_effective])
     # Only actual confirmed receipts and old delivery records are durable success keys.
     pending["seen_event_keys"] = delivery.confirmed_keys(old, book)
-    health = {"normal": "normal_skip_no_signal", "recovery": "normal_skip_no_signal"}
+    health = {"normal": "normal_skip_no_signal", "recovery": "normal_skip_no_signal", "fx_recovery": "normal_skip_no_signal"}
     body = watch.ALERT_PATH.read_text(encoding="utf-8").strip() if watch.ALERT_PATH.exists() else ""
     if not os.getenv("GITHUB_ACTIONS") == "true":
         pending["delivery_health"] = {"normal": "local_no_send", "recovery": "local_no_send"}
@@ -963,6 +1209,9 @@ def _deliver_target(old, pending, book, book_error=None):
         (evidence / "korea_market_stress_delivery_body.html").write_text(body+"\n", encoding="utf-8")
     watch.ALERT_PATH.unlink(missing_ok=True)
     queue = pending.get("flow_recovery_queue") or {}
+    # Preserve the FX recovery evidence even if normal/other delivery fails.
+    for k in ("fx_close_recovery_queue", "fx_close_recovery_history", "fx_close_recovery_pairs", "fx_close_recovery_health"):
+        if k in old and k not in pending: pending[k] = old[k]
     try:
         if book_error:
             raise delivery.DeliveryError("기존 발송 원장 읽기 실패")
@@ -996,6 +1245,11 @@ def _deliver_target(old, pending, book, book_error=None):
                 row["status"] = status
             if status != "confirmed":
                 break
+        # Only after the existing delivery path has completed. Source failures
+        # here cannot suppress the existing normal/foreign-flow report.
+        _recover_fx_closes(pending, old, book, dt.datetime.now(watch.KST))
+        health["fx_recovery"] = _send_fx_recovery(old, pending, book, publisher)
+        health["fx_recovery_remaining"] = len(pending.get("fx_close_recovery_queue") or {})
     except Exception as exc:
         # Never fall back to the unjournaled shared sender after an uncertain result.
         health["error"] = type(exc).__name__
@@ -1007,6 +1261,7 @@ def _deliver_target(old, pending, book, book_error=None):
     confirmed = {delivery.canonical(k) for k in pending["seen_event_keys"]}
     pending["flow_recovery_queue"] = {k: v for k, v in queue.items() if k not in confirmed}
     health["recovery_remaining"] = len(pending["flow_recovery_queue"])
+    health["fx_recovery_remaining"] = len(pending.get("fx_close_recovery_queue") or {})
     health["journal_confirmed"] = sum(v["status"] == "confirmed" for v in book["events"].values())
     health["journal_held"] = sum(v["status"] in ("in_flight", "uncertain") for v in book["events"].values())
     pending["delivery_health"] = health
