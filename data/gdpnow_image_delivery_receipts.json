@@ -35,5 +35,33 @@
     ],
     "chat_id_verified": true,
     "confirmed_at_kst": "2026-12-10T07:34:42+09:00"
+  },
+  "2026-12-16|1.6601|0.4704|3c7bd3d2304bc33ed123": {
+    "status": "attempted",
+    "observation": {
+      "observation_key": "2026-12-16|1.6601|0.4704",
+      "latest": {
+        "date": "2026-12-16",
+        "release": "FRED/Atlanta Fed 공식 GDPNow",
+        "quarter": "2026-Q4",
+        "gdp": 1.6601,
+        "cipi": 0.4704,
+        "final_sales": 1.1897,
+        "pce": 1.6881,
+        "equipment": 1.1673,
+        "ipp": 0.465,
+        "nonres": 0.1745,
+        "residential": -0.3773,
+        "govt": 0.3804,
+        "net_exports": -2.3083
+      },
+      "checked_at_kst": "2026-12-17T03:58:23+09:00"
+    },
+    "attempt_id": "f8b7595079a84884afba1c8c5899f7bc",
+    "run_id": "49878405318",
+    "attempted_at_kst": "2026-12-17T03:59:07+09:00",
+    "mode": "image",
+    "expected_count": 6,
+    "chat_id_verified_before_send": true
   }
 }
