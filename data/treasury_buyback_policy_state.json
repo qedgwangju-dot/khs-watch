@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-16T14:34:40+09:00",
+  "last_checked_kst": "2026-12-17T05:47:32+09:00",
   "schedule_sha256": "7fd8bf4054ff9184c130b9d6dd9d699853f559b166fef6469083e9b76649b248",
   "long_end_max_bn": {
     "10Y to 20Y": 6.0,
@@ -8,59 +8,59 @@
   "seen_source_ids": [],
   "upgrade_note": "one-time resend armed for upgraded Bessent policy-boundary interpretation",
   "bessent_policy_boundary_revision": 12,
-  "bessent_causal_verdict_key": "mixed",
-  "bessent_causal_verdict": "⚪ 공통 원자료 5거래일 시차 — 최신 원인 판정 보류",
+  "bessent_causal_verdict_key": "energy_disinflation_support",
+  "bessent_causal_verdict": "🟢 Bessent 설명 지지 — 에너지·기대인플레이션 완화가 장기금리 하락과 같은 방향",
   "bessent_causal_snapshot": {
-    "common_prev_date": "2026-12-07",
-    "common_date": "2026-12-08",
+    "common_prev_date": "2026-12-14",
+    "common_date": "2026-12-15",
     "common_values": {
-      "brent": 101.36,
-      "nom10": 5.01,
-      "real10": 2.88,
-      "bei10": 2.13
+      "brent": 83.33,
+      "nom10": 4.84,
+      "real10": 2.77,
+      "bei10": 2.07
     },
     "common_changes": {
-      "brent_pct": 6.481773295514226,
-      "bei_bp": 1.000000000000023,
-      "real_bp": -1.000000000000023,
-      "nom_bp": 0.0,
-      "term_bp": -2.1241074575855556
+      "brent_pct": -1.1271950640721395,
+      "bei_bp": -1.0000000000000675,
+      "real_bp": -0.9999999999999787,
+      "nom_bp": -2.000000000000046,
+      "term_bp": 0.8093667531395177
     },
     "changes_5d": {
-      "start_date": "2026-12-01",
-      "brent_pct": 3.1339031339031376,
-      "bei_bp": -4.999999999999982,
-      "real_bp": 0.0,
-      "nom_bp": -4.999999999999982
+      "start_date": "2026-12-08",
+      "brent_pct": -17.788082083662193,
+      "bei_bp": -6.000000000000005,
+      "real_bp": -10.999999999999988,
+      "nom_bp": -16.999999999999993
     },
     "verdict_basis": "5거래일 공통창",
     "term_latest": {
       "available": true,
-      "prev_date": "2026-12-11",
-      "prev": 0.5580745003198482,
-      "date": "2026-12-14",
-      "value": 0.5368334257439926,
-      "change_bp": -2.1241074575855556,
+      "prev_date": "2026-12-14",
+      "prev": 0.5368334257439926,
+      "date": "2026-12-15",
+      "value": 0.5449270932753878,
+      "change_bp": 0.8093667531395177,
       "source": "https://www.newyorkfed.org/research/data_indicators/term-premia-tabs",
       "data_source": "NY Fed ACM primary XLS"
     },
     "term_aligned": {
       "available": true,
-      "change_bp": -4.584711700100641,
-      "start_date": "2026-12-01",
-      "end_date": "2026-12-08"
+      "change_bp": -7.004785241259803,
+      "start_date": "2026-12-08",
+      "end_date": "2026-12-15"
     },
     "latest_bond_common_date": "2026-12-15",
-    "lag_market_sessions": 5,
-    "is_lagged": true,
+    "lag_market_sessions": 0,
+    "is_lagged": false,
     "latest": {
       "brent": {
-        "date": "2026-12-08",
-        "value": 101.36
+        "date": "2026-12-15",
+        "value": 83.33
       },
       "brent_prev": {
-        "date": "2026-12-07",
-        "value": 95.19
+        "date": "2026-12-14",
+        "value": 84.28
       },
       "nom10": {
         "date": "2026-12-15",
@@ -71,10 +71,10 @@
         "value": 2.77
       }
     },
-    "verdict_key": "mixed",
-    "verdict": "⚪ 공통 원자료 5거래일 시차 — 최신 원인 판정 보류",
-    "oil_scenario_key": "100_plus",
-    "oil_scenario_stable": false,
+    "verdict_key": "energy_disinflation_support",
+    "verdict": "🟢 Bessent 설명 지지 — 에너지·기대인플레이션 완화가 장기금리 하락과 같은 방향",
+    "oil_scenario_key": "80_100",
+    "oil_scenario_stable": true,
     "sources": {
       "brent": "EIA Brent Europe spot price",
       "nominal10": "U.S. Treasury Daily Par Yield Curve",
