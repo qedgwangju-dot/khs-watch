@@ -1148,5 +1148,21 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
                 event_filter_main()
                 self.assertFalse(alert.exists())
 
+
+    def test_source_heading_plain_preserves_event_emphasis_and_links(self):
+        item = {"title":"호남 반도체 국가산단 면적 변경", "alert_type":"선행경보",
+                "stages":["6_산단투자_기업일정"], "source":"검증 매체",
+                "url":"https://example.com/honam", "body_status":"발행사 본문 확인"}
+        msg = build_message({"new_items":[item]})
+        self.assertIn("\n출처\n", msg)
+        self.assertNotIn("<b>출처</b>", msg)
+        self.assertIn("<b>■ 1. 호남 반도체 국가산단 면적 변경</b>", msg)
+        self.assertIn("<b>선행경보(확정 전)</b>", msg)
+        self.assertIn('<a href="https://example.com/honam">원문 보기</a>', msg)
+        official = dict(item, alert_type="", source_status="공식자료")
+        msg = build_message({"official_changes":[official], "new_items":[item]})
+        self.assertEqual(msg.count("\n출처\n"), 2)
+        self.assertNotIn("<b>출처</b>", msg)
+
 if __name__ == "__main__":
     unittest.main()

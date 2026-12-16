@@ -108,7 +108,7 @@ def evidence_lines(item: dict):
         groups.setdefault(name, []).append(ev)
     if not groups:
         return []
-    lines = ["<b>출처</b>"]
+    lines = ["출처"]
     for name, refs in groups.items():
         # Different articles by the same publisher remain separate links,
         # without presenting a syndicated copy as an independent publisher.
