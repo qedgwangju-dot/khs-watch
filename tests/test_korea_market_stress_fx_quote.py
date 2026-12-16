@@ -622,7 +622,7 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
                 self.assertEqual(im.format,"PNG");self.assertEqual(im.width,1080)
             p["snapshot"]["usdkrw"]["comparison_valid"]=False
             no=m.specs(["fx_daily_up_stage1:2026-12-16"],p)
-            self.assertFalse(no["charts"]);self.assertTrue(no["missing"])
+            self.assertFalse(no["charts"]);self.assertTrue(no["required_missing"])
 
     def test_png_receipt_must_include_photo_and_exact_chat(self):
         m=market16.visual
