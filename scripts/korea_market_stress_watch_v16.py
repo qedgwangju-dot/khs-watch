@@ -950,6 +950,16 @@ def _fx_impact_preview(pending):
         body="<b>실제 원·달러 데이터 미전송 검증</b>\n"+_fx_impact_render(["up" if float(fx.get("change_krw") or 0)>=0 else "down"],fx,ctx)
         data=visual.specs([],pending,context=ctx,groups=[(g[0],g[3][:2]) for g in FX_IMPACT_GROUPS],preview=True)
         visual.render(body,data,out,"market_stress_live_preview")
+        hist=pending.get("fx_close_recovery_history") or {}
+        days=sorted(hist)
+        if len(days)>=2:
+            a,b=hist[days[-2]],hist[days[-1]]
+            events=_fx_close_events(a,b)
+            if events:
+                rr=events[-1:]
+                historical_data=visual.specs([x["event"] for x in rr],pending,entries=rr,preview=False)
+                historical_data["preview"]=True
+                visual.render("<b>기존 확정 종가·누락 복구 형식 미전송 검증</b>\n"+_fx_recovery_body(rr),historical_data,out,"market_stress_recovery_preview")
         print("market_stress_fx_impact_preview_verified=true directions=2 groups="+str(len(FX_IMPACT_GROUPS)),flush=True)
     except Exception as exc:print("market_stress_fx_impact_preview_unavailable="+type(exc).__name__,flush=True)
 
@@ -1568,7 +1578,7 @@ def _deliver_target(old, pending, book, book_error=None):
     # keys. A render/preflight failure must not silently lose a transient event.
     visual_queue={k:dict(x) for k,x in (old.get("normal_png_pending") or {}).items()}
     if body and new_keys:
-        data=visual.specs(new_keys,pending,context=quote_evidence,groups=[(g[0],g[3][:2]) for g in FX_IMPACT_GROUPS])
+        data=visual.specs(new_keys,pending,context=quote_evidence,groups=[(g[0],g[3][:2]) for g in FX_IMPACT_GROUPS],previous=old.get("snapshot") or {})
         qid=delivery.digest("|".join(sorted(new_keys)))
         visual_queue.setdefault(qid,{"keys":new_keys,"body":body,"data":data,"status":"ready"})
     pending["normal_png_pending"]=visual_queue

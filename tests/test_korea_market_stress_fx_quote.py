@@ -660,5 +660,28 @@ class LSForeignHistoryRegressionTests(unittest.TestCase):
             route.assert_not_called();self.assertEqual(b["events"],{})
 
 
+    def test_png_numeric_missing_cannot_degrade_to_text_only(self):
+        import tempfile
+        from pathlib import Path
+        m=market16.visual
+        data=m.specs(["fx_daily_up_stage2:2026-12-15"],{"snapshot":{}})
+        self.assertTrue(data["required_missing"])
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):m.render("확인 실패",data,Path(tmp),"blocked")
+    def test_png_dated_recovery_no_current_quote_and_no_false_capex(self):
+        m=market16.visual
+        e={"event":"fx_daily_up_stage2:2026-12-15","date":"2026-12-15","previous_date":"2026-12-14","previous":1322.3,"value":1344.4}
+        d=m.specs([e["event"]],{"snapshot":{"usdkrw":{"date":"2026-12-16","value":1355.4}}},entries=[e])
+        self.assertEqual(d["charts"][0]["values"],[1322.3,1344.4])
+        self.assertFalse(d["facts"])
+        import hashlib
+        title="Alphabet Worst Day: 12.6% Drop, $51.4B Capex"
+        key="capex:"+hashlib.sha256(title.encode()).hexdigest()[:16]
+        self.assertFalse(m.specs([key],{"snapshot":{"hyperscaler_capex_news":[{"title":title}]}})["charts"])
+        title="Microsoft capex raised by 20%"
+        key="capex:"+hashlib.sha256(title.encode()).hexdigest()[:16]
+        self.assertEqual(m.specs([key],{"snapshot":{"hyperscaler_capex_news":[{"title":title}]}})["charts"][0]["values"],[10.,20.])
+
+
 if __name__ == "__main__":
     unittest.main()
