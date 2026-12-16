@@ -181,7 +181,19 @@
         "db840bf47e515a1d7ebb59a9c6cfc3df69aaca0c3ed6836d5833141239078683",
         "68af33d6e03fc513e234e7cb82680906617944c1b95e333f2f0caff3c12a19c9"
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "media_kind": "photo",
+          "message_id_valid": true,
+          "photo_match": true,
+          "png_sha256": "db840bf47e515a1d7ebb59a9c6cfc3df69aaca0c3ed6836d5833141239078683",
+          "receipt_proof": "97d1b9f1edd0dabcc417d395d3102b4f9fc750c5a9e5776b9f5a43196180796b",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T20:14:22+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-16T20:14:18.007448+00:00",
       "run_id": "49894022264",
       "status": "in_flight"
@@ -310,7 +322,19 @@
         "db840bf47e515a1d7ebb59a9c6cfc3df69aaca0c3ed6836d5833141239078683",
         "68af33d6e03fc513e234e7cb82680906617944c1b95e333f2f0caff3c12a19c9"
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "media_kind": "photo",
+          "message_id_valid": true,
+          "photo_match": true,
+          "png_sha256": "db840bf47e515a1d7ebb59a9c6cfc3df69aaca0c3ed6836d5833141239078683",
+          "receipt_proof": "97d1b9f1edd0dabcc417d395d3102b4f9fc750c5a9e5776b9f5a43196180796b",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T20:14:22+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-16T20:14:18.007448+00:00",
       "run_id": "49894022264",
       "status": "in_flight"
