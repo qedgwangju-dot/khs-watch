@@ -5,7 +5,7 @@ import pathlib
 import tempfile
 import unittest
 
-from yen_carry_composite_png import build_model, render
+from yen_carry_composite_png import build_model, render, krw_label, yen_label, short_notional_trillion
 from yen_carry_composite_delivery import prepare, complete, verify_message, resolve_chat, GitJournal, JOURNAL, BASELINE
 
 
@@ -68,6 +68,19 @@ class CompositePngTests(unittest.TestCase):
                 self.assertGreater(im.width,1400)
                 self.assertGreater(im.height,1600)
             self.assertGreater(p.stat().st_size,30000)
+
+
+    def test_20261217_all_flow_amounts_have_krw_and_contract_notional(self):
+        args=list(self.fixture())
+        args[0]["krw_conversion"]={"krw_per_yen":8.214715180065703,"date":"2026-12-11"}
+        m=build_model(*args)
+        self.assertEqual(yen_label(.0967,m["krw_per_yen"]),"+0.0967조엔 (약 +7,944억원)")
+        self.assertEqual(yen_label(-.8264,m["krw_per_yen"]),"-0.8264조엔 (약 -6.789조원)")
+        self.assertEqual(yen_label(.9231,m["krw_per_yen"]),"+0.9231조엔 (약 +7.583조원)")
+        self.assertAlmostEqual(m["flow_krw_trillion"][1][2],.7943629579123535)
+        self.assertEqual(krw_label(short_notional_trillion(20884),m["krw_per_yen"]),"(약 +2.144조원)")
+        self.assertEqual(krw_label(.0967,None),"(원화 미확인)")
+        self.assertIsNone(short_notional_trillion(None))
 
 
 class DeliveryTests(unittest.TestCase):

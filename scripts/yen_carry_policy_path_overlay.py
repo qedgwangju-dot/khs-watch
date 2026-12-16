@@ -21,6 +21,8 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from yen_carry_composite_watch import source_changed
+
 KST = ZoneInfo("Asia/Seoul")
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -87,7 +89,7 @@ def classify_context(previous: dict, pending: dict) -> dict:
 
     new_jgb2 = bool(ps.get("jgb2") and cs.get("jgb2") and ps.get("jgb2") != cs.get("jgb2"))
     new_ust2 = bool(ps.get("ust2") and cs.get("ust2") and ps.get("ust2") != cs.get("ust2"))
-    new_cftc = bool(ps.get("cftc") and cs.get("cftc") and ps.get("cftc") != cs.get("cftc"))
+    new_cftc = source_changed(previous, pending, "cftc")
 
     jgb2_change_bp = None if jgb2 is None or prev_jgb2 is None else (jgb2 - prev_jgb2) * 100.0
     spread_change_bp = None if spread is None or prev_spread is None else (spread - prev_spread) * 100.0

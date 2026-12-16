@@ -74,5 +74,39 @@ class YenCarryCompositeSourceTests(unittest.TestCase):
         self.assertIn("FRED USD/JPY", enriched)
 
 
+    def test_semiweekly_cftc_20261214_observation_and_no_invented_date(self):
+        raw = """
+        Traders in Financial Futures - Futures Only Positions as of December 14, 2026
+        JAPANESE YEN - CHICAGO MERCANTILE EXCHANGE (CONTRACTS OF JPY 12,500,000)
+        CFTC Code #097741 Open Interest is 471,364
+        Positions
+        123,886 108,697 77,212 69,858 106,484 18,619 85,390 106,274 9,806 52,636 1,108 366 33,591 42,798
+        Changes from: December 8, 2026 Total Change is: 11,845
+        11,013 -22,780 25,541 673 8,442 466 -8,033 12,207 -13,887 -2,982 -74 4,343 -1,289 1,587
+        Percent of Open Interest Represented by Each Category of Trader
+        """
+        result = runner.parse_cftc_tff_html(raw)
+        self.assertEqual(result.report_date, "2026-12-14")
+        self.assertEqual(result.previous_report_date, "2026-12-08")
+        self.assertEqual(result.net_short, 20884)
+        self.assertEqual(result.previous_net_short, 644)
+        self.assertAlmostEqual(result.net_short_pct_oi, 4.430546244515916)
+        with self.assertRaisesRegex(RuntimeError,"current observation date missing"):
+            runner.parse_cftc_tff_html(raw.replace("Traders in Financial Futures - Futures Only Positions as of December 14, 2026",""))
+        with self.assertRaisesRegex(RuntimeError,"not after previous"):
+            runner.parse_cftc_tff_html(raw.replace("December 14, 2026","December 8, 2026"))
+        self.assertEqual(runner.parse_cftc_tff_html(raw.replace("December 14, 2026","December 16, 2026")).report_date,"2026-12-16")
+
+    def test_corrected_delivered_snapshot_is_not_a_second_release(self):
+        values={"cftc_net_short":20884,"cftc_net_short_pct_oi":20884/471364*100}
+        old={"source_dates":{"cftc":"2026-12-15"},"values":values}
+        current={"source_dates":{"cftc":"2026-12-14"},"values":values}
+        self.assertEqual(runner.base.cftc_observation_date(old),"2026-12-14")
+        self.assertFalse(runner.base.source_changed(old,current,"cftc"))
+        self.assertTrue(runner.base.source_changed(old,{"source_dates":{"cftc":"2026-12-16"},"values":values},"cftc"))
+        self.assertFalse(runner.base.source_changed(old,{"source_dates":{"cftc":"2026-12-08"}},"cftc"))
+        self.assertEqual(old["source_dates"]["cftc"],"2026-12-15")
+
+
 if __name__ == "__main__":
     unittest.main()

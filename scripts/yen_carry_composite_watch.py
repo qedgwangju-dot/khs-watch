@@ -438,7 +438,26 @@ def make_state(
     }
 
 
+def cftc_observation_date(state: dict) -> str | None:
+    """Use the confirmed observation date; migrate only the known delivered 12/14 snapshot.
+
+    2026-12-16 CFTC moved to twice-weekly reporting. Legacy parser stored
+    12/15 for the 12/14 report (20,884 contracts; OI 471,364).
+    Do not treat its corrected date as a new release or alter delivery records.
+    """
+    day = (state.get("source_dates") or {}).get("cftc")
+    values = state.get("values") or {}
+    if day == "2026-12-15" and values.get("cftc_net_short") == 20884:
+        pct = values.get("cftc_net_short_pct_oi")
+        if isinstance(pct, (int, float)) and abs(pct - 20884 / 471364 * 100) < 0.0001:
+            return "2026-12-14"
+    return day
+
+
 def source_changed(previous: dict, pending: dict, key: str) -> bool:
+    if key == "cftc":
+        old, new = cftc_observation_date(previous), cftc_observation_date(pending)
+        return bool(old and new and new > old)
     old = (previous.get("source_dates") or {}).get(key)
     new = (pending.get("source_dates") or {}).get(key)
     return bool(old and new and old != new)

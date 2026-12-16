@@ -4,7 +4,7 @@
 CFTC migrated the Socrata dataset to API v3 in 2026. To avoid depending on an
 app token or a deprecated /resource endpoint, this wrapper reads the official
 CFTC Traders in Financial Futures current report page directly and derives the
-previous week's leveraged-fund net position from the published change row.
+previous observation's leveraged-fund net position from the published change row.
 It also normalizes MOF weekly date labels when the legacy CSV arrives with a
 Shift-JIS separator decoded imperfectly by the HTTP server.
 
@@ -245,7 +245,15 @@ def parse_cftc_tff_html(text: str) -> base.CftcPosition:
     net_short = max(leveraged_short - leveraged_long, 0)
     previous_net_short = max(previous_short - previous_long, 0)
     previous_date = _parse_date(changes_match.group(1))
-    report_date = previous_date + dt.timedelta(days=7)
+    headings = list(re.finditer(
+        r"Traders\s+in\s+Financial\s+Futures\s*[-–—]\s*Futures\s+Only\s+Positions\s+as\s+of\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})",
+        plain[:start.start()], flags=re.IGNORECASE,
+    ))
+    if not headings:
+        raise RuntimeError("CFTC TFF current observation date missing")
+    report_date = _parse_date(headings[-1].group(1))
+    if report_date <= previous_date:
+        raise RuntimeError("CFTC TFF current observation date not after previous observation")
     open_interest = int(oi_match.group(1).replace(",", ""))
 
     return base.CftcPosition(
@@ -272,7 +280,13 @@ def fetch_cftc(now: dt.datetime) -> base.CftcPosition:
     )
     if error or not text:
         raise RuntimeError(error or "empty CFTC TFF report")
-    return parse_cftc_tff_html(text)
+    result = parse_cftc_tff_html(text)
+    if dt.date.fromisoformat(result.report_date) > now.astimezone(base.KST).date():
+        raise RuntimeError("CFTC observation is in the future")
+    saved = base.cftc_observation_date(base.load_json(base.STATE_PATH, {}))
+    if saved and result.report_date < saved:
+        raise RuntimeError("CFTC source returned an older observation; baseline preserved")
+    return result
 
 
 def enrich_krw_lines(body: str, mof: base.MofOutwardFlow | None, quote: JpyKrwQuote) -> str:
