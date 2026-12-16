@@ -4,37 +4,37 @@
     "truthsocial.com": {
       "reason": "HTTPError",
       "code": 403,
-      "observed_epoch": 1797406091.3024297,
-      "retry_at_epoch": 1797427691.3024297,
-      "denials": 25
+      "observed_epoch": 1797444884.8189054,
+      "retry_at_epoch": 1797466484.8189054,
+      "denials": 26
     },
     "apnews.com": {
       "reason": "HTTPError",
       "code": 403,
-      "observed_epoch": 1797406095.5327868,
-      "retry_at_epoch": 1797427695.5327868,
-      "denials": 25
+      "observed_epoch": 1797444982.5344422,
+      "retry_at_epoch": 1797466582.5344422,
+      "denials": 26
     },
     "reuters.com": {
       "reason": "HTTPError",
       "code": 401,
-      "observed_epoch": 1797406095.6532285,
-      "retry_at_epoch": 1797427695.6532285,
-      "denials": 25
+      "observed_epoch": 1797444982.7086296,
+      "retry_at_epoch": 1797466582.7086296,
+      "denials": 26
     },
     "api.gdeltproject.org": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1797406105.9136193,
-      "retry_at_epoch": 1797413311.412423,
-      "denials": 27
+      "observed_epoch": 1797444991.326586,
+      "retry_at_epoch": 1797452196.2509723,
+      "denials": 28
     },
     "news.google.com": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1797406090.1720016,
-      "retry_at_epoch": 1797413290.1720016,
-      "denials": 6
+      "observed_epoch": 1797444977.360711,
+      "retry_at_epoch": 1797452177.360711,
+      "denials": 7
     }
   }
 }
