@@ -18,33 +18,33 @@
     "photo_verified": true,
     "run_id": "45267746489"
   },
-  "last_daily_report_date": "20261215",
-  "last_sent_kst_date": "2026-12-16",
+  "last_daily_report_date": "20261216",
+  "last_sent_kst_date": "2026-12-17",
   "last_delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs8879887988798879_bot",
-    "message_id": 765,
-    "delivered_at_kst": "2026-12-16T08:28:49+09:00",
-    "message_sha256": "1c46d3e52ba8ae3686cb6f0f31baeb57338c97704e1918ab6ab400e6a8dbac64",
-    "chart_sha256": "ef974bc386c8282fca44ecd9bf34cb5e79b464b003aa64e1198101e20cb6c67d",
+    "message_id": 777,
+    "delivered_at_kst": "2026-12-17T07:37:35+09:00",
+    "message_sha256": "2521a4a792a00ce7fd8f4e28714549f6ac7ee04197de738eabf2b035bfd785c6",
+    "chart_sha256": "6d117c565d6e04547b23676150c01b0e1c73d72cc2b8487dd55033371a33f8cb",
     "photo_verified": true,
     "chat_match_verified": true,
-    "run_id": "49673928454",
+    "run_id": "49922314987",
     "run_attempt": "1",
-    "telegram_server_date_kst": "2026-12-16T08:28:50+09:00"
+    "telegram_server_date_kst": "2026-12-17T07:37:38+09:00"
   },
   "last_daily_report_receipt": {
     "status": "confirmed",
     "bot_username": "khs8879887988798879_bot",
-    "message_id": 765,
-    "delivered_at_kst": "2026-12-16T08:28:49+09:00",
-    "message_sha256": "1c46d3e52ba8ae3686cb6f0f31baeb57338c97704e1918ab6ab400e6a8dbac64",
-    "chart_sha256": "ef974bc386c8282fca44ecd9bf34cb5e79b464b003aa64e1198101e20cb6c67d",
+    "message_id": 777,
+    "delivered_at_kst": "2026-12-17T07:37:35+09:00",
+    "message_sha256": "2521a4a792a00ce7fd8f4e28714549f6ac7ee04197de738eabf2b035bfd785c6",
+    "chart_sha256": "6d117c565d6e04547b23676150c01b0e1c73d72cc2b8487dd55033371a33f8cb",
     "photo_verified": true,
     "chat_match_verified": true,
-    "run_id": "49673928454",
+    "run_id": "49922314987",
     "run_attempt": "1",
-    "telegram_server_date_kst": "2026-12-16T08:28:50+09:00"
+    "telegram_server_date_kst": "2026-12-17T07:37:38+09:00"
   },
   "delivery_attempts": {
     "2026-12-02": {
@@ -183,11 +183,13 @@
       "run_id": "49922314987",
       "run_attempt": "1",
       "official_date": "20261216",
-      "status": "unconfirmed",
+      "status": "confirmed",
       "reserved_at_kst": "2026-12-17T07:37:34+09:00",
       "policy_ids": [],
       "message_sha256": "2521a4a792a00ce7fd8f4e28714549f6ac7ee04197de738eabf2b035bfd785c6",
-      "chart_sha256": "6d117c565d6e04547b23676150c01b0e1c73d72cc2b8487dd55033371a33f8cb"
+      "chart_sha256": "6d117c565d6e04547b23676150c01b0e1c73d72cc2b8487dd55033371a33f8cb",
+      "resolved_at_kst": "2026-12-17T07:37:35+09:00",
+      "message_id": 777
     }
   },
   "policy_reported": {
