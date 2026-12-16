@@ -192,6 +192,17 @@
           "status": "confirmed",
           "telegram_date_utc": "2026-12-16T20:14:22+00:00",
           "text_match": true
+        },
+        {
+          "chat_match": true,
+          "media_kind": "photo",
+          "message_id_valid": true,
+          "photo_match": true,
+          "png_sha256": "68af33d6e03fc513e234e7cb82680906617944c1b95e333f2f0caff3c12a19c9",
+          "receipt_proof": "1a8697a1c295b8202b7f4dad3c44b2c5a0e55fbee8111b2be9d0ac6a62989f48",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T20:14:25+00:00",
+          "text_match": true
         }
       ],
       "recorded_at": "2026-12-16T20:14:18.007448+00:00",
@@ -332,6 +343,17 @@
           "receipt_proof": "97d1b9f1edd0dabcc417d395d3102b4f9fc750c5a9e5776b9f5a43196180796b",
           "status": "confirmed",
           "telegram_date_utc": "2026-12-16T20:14:22+00:00",
+          "text_match": true
+        },
+        {
+          "chat_match": true,
+          "media_kind": "photo",
+          "message_id_valid": true,
+          "photo_match": true,
+          "png_sha256": "68af33d6e03fc513e234e7cb82680906617944c1b95e333f2f0caff3c12a19c9",
+          "receipt_proof": "1a8697a1c295b8202b7f4dad3c44b2c5a0e55fbee8111b2be9d0ac6a62989f48",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T20:14:25+00:00",
           "text_match": true
         }
       ],
