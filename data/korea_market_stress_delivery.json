@@ -252,7 +252,16 @@
       "chunks": 1,
       "event": "fx_daily_up_stage2:2026-12-15",
       "kind": "fx_close_recovery",
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "message_id_valid": true,
+          "receipt_proof": "820bba205b3f58b0ee3f57f5ab856b1d8742eaa6854ee723ead07f3fd4b24245",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-16T04:28:37+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-16T04:28:34.921063+00:00",
       "run_id": "49718335486",
       "status": "in_flight"
