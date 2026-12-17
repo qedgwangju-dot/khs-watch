@@ -28,6 +28,9 @@ TREASURY_RATES_URL = "https://home.treasury.gov/resource-center/data-chart-cente
 FARSIDE_BTC_ETF_URL = "https://farside.co.uk/btc/"
 FARSIDE_BTC_HISTORY_URL = "https://farside.co.uk/bitcoin-etf-flow-all-data/"
 FUND_TICKERS = ("IBIT", "FBTC", "BITB", "ARKB", "BTCO", "EZBC", "BRRR", "HODL", "BTCW", "MSBT", "GBTC", "BTC")
+# ARKB was renamed TBIT effective 2026-12-15; keep a stable historical series key.
+ARKB_TBIT_RENAME_EFFECTIVE_DATE = dt.date(2026, 12, 15)
+FUND_TICKER_HEADER_ALIASES = {"TBIT": "ARKB"}
 
 UA = "Mozilla/5.0 (compatible; khs-watch/1.0; +https://github.com/qedgwangju-dot/khs-watch)"
 KST = ZoneInfo("Asia/Seoul")
@@ -87,6 +90,25 @@ def parse_date(text: str) -> dt.date | None:
         except ValueError:
             pass
     return None
+
+
+def canonical_fund_ticker_header(cells: list[str]) -> list[str] | None:
+    if len(cells) < len(FUND_TICKERS) + 2:
+        return None
+    source_tickers = [str(value).strip().upper() for value in cells[1:1 + len(FUND_TICKERS)]]
+    if len(source_tickers) != len(FUND_TICKERS) or len(set(source_tickers)) != len(FUND_TICKERS):
+        return None
+    canonical = [FUND_TICKER_HEADER_ALIASES.get(value, value) for value in source_tickers]
+    if len(set(canonical)) != len(FUND_TICKERS) or tuple(canonical) != FUND_TICKERS:
+        return None
+    return canonical
+
+
+def fund_ticker_labels_for_date(day: dt.date) -> list[str]:
+    return [
+        "TBIT" if ticker == "ARKB" and day >= ARKB_TBIT_RENAME_EFFECTIVE_DATE else ticker
+        for ticker in FUND_TICKERS
+    ]
 
 
 def treasury_rates() -> dict:
@@ -305,8 +327,18 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
                         f"Farside {source} historical record width invalid at {cells[offset]}"
                     )
                 page_rows.append(record)
-        if not any([x.upper() for x in row[1:13]] == list(FUND_TICKERS) for row in page_rows):
+        header_verified = False
+        normalized_page_rows = []
+        for row in page_rows:
+            canonical_header = canonical_fund_ticker_header(row)
+            if canonical_header is not None:
+                row = row.copy()
+                row[1:1 + len(FUND_TICKERS)] = canonical_header
+                header_verified = True
+            normalized_page_rows.append(row)
+        if not header_verified:
             raise RuntimeError(f"Farside {source} 12-ETF header not verified")
+        page_rows = normalized_page_rows
         if source == "all-data":
             history_row_count = sum(parse_date(row[0]) is not None for row in page_rows if row)
         table_rows += [(source, cells) for cells in page_rows]
@@ -340,8 +372,9 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
         missing_count = sum(x in {"", "-", "—"} for x in normalized)
         if reported_count + missing_count != len(FUND_TICKERS):
             raise RuntimeError(f"Farside unknown BTC fund cell on {d}: {normalized}")
+        chart_ticker_labels = fund_ticker_labels_for_date(d)
         missing_tickers = [
-            ticker for ticker, value in zip(FUND_TICKERS, normalized)
+            ticker for ticker, value in zip(chart_ticker_labels, normalized)
             if value in {"", "-", "—"}
         ]
         total = parse_number(cells[-1])
@@ -375,6 +408,7 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
             "reported_funds": reported_count,
             "missing_funds": missing_count,
             "missing_tickers": missing_tickers,
+            "chart_ticker_labels": chart_ticker_labels,
             "zero_only_partial_placeholder": zero_only_partial_placeholder,
             "recomputed_total": recomputed_total,
             "total_gap": total_gap,
@@ -473,7 +507,8 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
             chart_source_rows = valid_rows[-64:]
         chart_rows = [
             {"date": row["date"].isoformat(), "total_usd_m": row["total"],
-             "source_cells": row["chart_source_cells"]}
+             "source_cells": row["chart_source_cells"],
+             "ticker_labels": row["chart_ticker_labels"]}
             for row in chart_source_rows
         ]
         try:
