@@ -707,7 +707,11 @@ def format_alert(text: str) -> str:
             out.extend(calendar_window_reading(etf, window, fx_rate))
         out.append(horizon_reading(etf))
 
-    if rates:
+    rates_verified = not any(
+        str(error).split(":", 1)[0] == "rates"
+        for error in (state.get("errors") or [])
+    )
+    if rates and rates_verified:
         out.append(
             f"• 금리 · 10Y <b>{float(rates.get('10y', 0.0)):.2f}%</b>"
             f" ({float(rates.get('daily_10y_bp', 0.0)):+.1f}bp)"
