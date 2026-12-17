@@ -33,6 +33,7 @@
     "8865e88df173e8f1766eecc2",
     "8a2fd8a63af8f518fc50030f",
     "8ecd2eee504d31e7c0ef6acc",
+    "a679a68cc8ab303a581cb12a",
     "ac8571825e858261728623a9",
     "b3322e9f84ea024ed3fe0f32",
     "b41910ea1d7ab54905d6a596",
@@ -51,10 +52,10 @@
     "apple_samsung_1q27_dram2.0gb_nand0.33gb_up30_40",
     "apple_unspecified_other_procurement_dx_nx_px_x"
   ],
-  "last_scan_count": 9,
+  "last_scan_count": 10,
   "last_new_signal_count": 0,
   "alert_generated": false,
-  "updated_at_kst": "2026-12-17T17:40:19+09:00",
+  "updated_at_kst": "2026-12-17T23:09:13+09:00",
   "macbook_neo_watch": {
     "official_checked_date": "2026-12-17",
     "official_spec": "a18pro_8gb",
@@ -63,11 +64,13 @@
   },
   "source_health": {
     "attempted": 12,
-    "successful": 12,
-    "failed": 0,
-    "errors": []
+    "successful": 11,
+    "failed": 1,
+    "errors": [
+      "google_ko: HTTPError"
+    ]
   },
-  "source_status": "complete",
+  "source_status": "partial",
   "neo_source_health": {
     "official_source": "verified_today",
     "report_source": "not_checked"
