@@ -1,6 +1,6 @@
 {
-  "status": "ok",
-  "checked_at_kst": "2026-12-17T21:58:07+09:00",
+  "status": "degraded",
+  "checked_at_kst": "2026-12-17T22:01:47+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
@@ -10,19 +10,19 @@
   "enhertu_collector_rc": 0,
   "halozyme_collector_rc": 0,
   "qlex_alert_present": false,
-  "qlex_wac_alert_present": true,
+  "qlex_wac_alert_present": false,
   "intismeran_alert_present": true,
   "jemperli_alert_present": false,
   "enhertu_alert_present": false,
   "qlex_send_outcome": "skipped",
-  "qlex_wac_send_outcome": "success",
-  "intismeran_send_outcome": "success",
+  "qlex_wac_send_outcome": "skipped",
+  "intismeran_send_outcome": "failure",
   "jemperli_send_outcome": "skipped",
   "enhertu_send_outcome": "skipped",
   "halozyme_run_outcome": "success",
   "qlex_state_persisted": true,
   "qlex_wac_state_persisted": true,
-  "intismeran_state_persisted": true,
+  "intismeran_state_persisted": false,
   "jemperli_state_persisted": true,
   "enhertu_state_persisted": true,
   "halozyme_state_persisted": true,
@@ -31,9 +31,9 @@
   "maplight_source_health": "last_incomplete",
   "halozyme_search_failed_tasks": 0,
   "halozyme_search_task_count": 80,
-  "intismeran_retry_pending": false,
+  "intismeran_retry_pending": true,
   "last_health_notice_date": "2026-12-17",
-  "failure_notice_message_id": 421,
+  "failure_notice_message_id": 465,
   "last_qlex_telegram_message_ids": [
     419
   ],
@@ -46,14 +46,19 @@
   ],
   "last_jemperli_telegram_sent_at_kst": "2026-11-13T07:21:43+09:00",
   "last_qlex_telegram_sent_at_kst": "2026-11-26T23:26:12+09:00",
-  "errors": [],
-  "failed_component": "",
-  "failed_components": [],
+  "errors": [
+    "Intismeran sender rc=1: RuntimeError: Intismeran report source coverage incomplete; pending state retained"
+  ],
+  "failed_component": "Intismeran",
+  "failed_components": [
+    "Intismeran"
+  ],
   "last_wac_telegram_message_ids": [
     462
   ],
   "last_wac_telegram_sent_at_kst": "2026-12-17T21:58:45+09:00",
-  "failure_notice_signatures": [],
-  "error_signature": "",
-  "health_notice_message_id": 464
+  "failure_notice_signatures": [
+    "Intismeran|source_access"
+  ],
+  "error_signature": "Intismeran|source_access"
 }
