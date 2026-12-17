@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
-  "status": "retry_safe",
-  "attempt_id": "dc890c36cdd33d957148f1d50bfe4558a8bf861d11f9790c20568154a7095969",
-  "attempt_count": 58,
-  "attempted_at_utc": "2026-12-17T03:30:34.977387+00:00",
-  "run_id": "49967348821",
-  "head_sha": "58b0a77c0f20b201d0afa0896e7d28ac97f2c135",
+  "status": "unconfirmed",
+  "attempt_id": "2b8145357e0dd31306421db34587a7763af77d38c09cb59a0d652ff94178757f",
+  "attempt_count": 59,
+  "attempted_at_utc": "2026-12-17T07:22:02.219771+00:00",
+  "run_id": "49999276160",
+  "head_sha": "975d5f880638e4535c3659c9c7826a43f10d6d84",
   "delivery_method": "sendMediaGroup",
   "bot_username": "khs887900887900008879_bot",
   "recipient_sha256": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
-  "alert_text_sha256": "c5029aa525bd3815bed6550549df08f4fca5a16510a1251ec7de4b16ca02ecbf",
-  "caption_sha256": "2cf67638fce5cf5cfd5d460206a3777b5e59ff6e61afde95c44f156f14710d09",
-  "album_sha256": "1e20987ffc9db42b6ffb2b66a345e040adc8cce76ebae7c915a36866e2c88df5",
+  "alert_text_sha256": "3b761ca2a1defeb4eafdcba3be715ab73a9cd10c20e26778c280a50edce0bf6c",
+  "caption_sha256": "44a360b08a2a07d4e42e2c7bffd3dc41a8e6933fce69d4c2faafa63e3fc541f0",
+  "album_sha256": "2c287ba59e73024040feca1c53d791fd16c0dbf6b178051b467a4554c1c467bc",
   "pages": [
     {
       "width": 1280,
@@ -22,14 +22,14 @@
     {
       "width": 1280,
       "height": 1315,
-      "bytes": 188784,
-      "sha256": "a2f878ce1bc2daf972bcc376746e256d5466fee7a42de325db0d2cc58b473ad9"
+      "bytes": 202486,
+      "sha256": "e6229803c7a4d79f9df722d28d910cd88f637690301db7c791b01e608f9df63a"
     },
     {
       "width": 1280,
-      "height": 900,
-      "bytes": 80579,
-      "sha256": "627a1bd0f4e077394e3293f26dc14a7cc97c0e0393c06ad83affbb026b09656b"
+      "height": 1113,
+      "bytes": 175869,
+      "sha256": "4a79c80f114d6c5298072618bd01fc315e5eedc51e4fb3be5d566d21247c9846"
     },
     {
       "width": 1280,
@@ -37,8 +37,5 @@
       "bytes": 298792,
       "sha256": "3b063889df4f163d265db6196d3b44e03a49c1b93ce0a1d96adcfbee6f9ad0eb"
     }
-  ],
-  "retry_safe_at_utc": "2026-12-17T03:30:39.315333+00:00",
-  "last_rejection_kind": "telegram_api_rejected",
-  "last_rejection_error_code": 400
+  ]
 }
