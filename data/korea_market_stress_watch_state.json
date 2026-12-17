@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-18T04:20:49+09:00",
+  "updated_at_kst": "2026-12-18T05:00:30+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,13 +95,13 @@
     "fx_1350_down:2026-12-17"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-18T04:20:49+09:00",
+    "checked_at_kst": "2026-12-18T05:00:30+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-17",
-      "value": 1342.0,
+      "value": 1341.5,
       "prev_date": "2026-12-17",
-      "prev_value": 1342.0,
+      "prev_value": 1341.5,
       "change_krw": 0.0,
       "change_pct": 0.0,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
@@ -119,7 +119,7 @@
       "naver_prev_value": 1356.5,
       "comparison_valid": false,
       "comparison_basis": "서울외환시장 15:30 종가 조회 실패 — 환율 일간·경계 경보 판정 보류",
-      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=7 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7fc987b3da30>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
+      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=7 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f3642279790>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
     },
     "ust10": {
       "date": "2026-12-15",
@@ -353,89 +353,19 @@
   },
   "ls_date_backfill_health": {
     "KOSPI": {
-      "status": "과거값 확인 완료",
-      "missing_dates": [
-        "2026-12-17"
-      ],
-      "last_attempt_at": "2026-12-18T04:21:46+09:00",
-      "validator_revision": 2,
-      "response_market": {
-        "mname": "종       합",
-        "mcode": "001KGG01",
-        "ex_upcode": "001"
-      },
-      "raw_row_count": 30,
-      "scale_to_eok": 1.0,
-      "anchor_dates": [
-        "2026-11-06",
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16"
-      ],
-      "exchange_index": "K001",
-      "recovered_dates": [
-        "2026-12-17"
-      ],
-      "rows": 30,
-      "remaining_dates": []
+      "status": "최근 완료 거래일 이력 충분",
+      "missing_dates": []
     },
     "KOSDAQ": {
-      "status": "과거값 확인 완료",
-      "missing_dates": [
-        "2026-12-17"
-      ],
-      "last_attempt_at": "2026-12-18T04:21:46+09:00",
-      "validator_revision": 2,
-      "response_market": {
-        "mname": "코스닥 종합",
-        "mcode": "301QGG01",
-        "ex_upcode": "301"
-      },
-      "raw_row_count": 30,
-      "scale_to_eok": 1.0,
-      "anchor_dates": [
-        "2026-11-06",
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16"
-      ],
-      "exchange_index": "K301",
-      "recovered_dates": [
-        "2026-12-17"
-      ],
-      "rows": 30,
-      "remaining_dates": []
+      "status": "최근 완료 거래일 이력 충분",
+      "missing_dates": []
     }
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-18T00:43:29+09:00",
-    "checked_at_kst": "2026-12-18T04:21:46+09:00",
-    "gap_minutes": 218.3,
+    "previous_check_kst": "2026-12-18T04:20:49+09:00",
+    "checked_at_kst": "2026-12-18T05:01:26+09:00",
+    "gap_minutes": 40.6,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -500,7 +430,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-18T04:22:09+09:00",
+    "checked_at_kst": "2026-12-18T05:01:26+09:00",
     "verified_pairs": [
       [
         "2026-12-16",
@@ -524,7 +454,7 @@
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
-    "recovery": "confirmed",
+    "recovery": "normal_skip_no_signal",
     "fx_recovery": "normal_skip_no_signal",
     "fx_recovery_remaining": 0,
     "normal_png_pending": 0,
