@@ -6431,6 +6431,8 @@ def compact_explanation_lines(rule: StoryRule, items: list[dict], explain_item: 
 def alert_confirmation_status(rule: StoryRule, items: list[dict]) -> tuple[str, str]:
     """Return a conservative status, upgrading only first-party verified events."""
     if rule.key == supply_signals.RULE_KEY and items:
+        if items[0].get("supply_analysis") is True:
+            return "후속 분석", "기사 본문에 근거한 공급망 후속 분석 · 신규 규제 확정 아님"
         if items[0].get("official_direct_verified") is True and semantic_policy_event_key(items[0]).startswith("supply:"):
             return "공식 확인", "공식 문서의 해당 단계 확인"
         return "공식 확인 전", "언론 보도 · 해당 조치의 공식 확인 전"
@@ -7203,7 +7205,9 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
         return render_auction115_compact_body(now)
     statuses = [alert_confirmation_status(alert["rule"], alert["items"])[0] for alert in selected]
     official_statuses = {"공식 확인", "공식 공개열람"}
-    if statuses and all(status == "공고·보도 확인" for status in statuses):
+    if statuses and all(status == "후속 분석" for status in statuses):
+        header = f"공급망 후속 분석 {len(statuses)}건"
+    elif statuses and all(status == "공고·보도 확인" for status in statuses):
         header = f"공식 공고와 공급망 후속 보도 확인 · {len(statuses)}건"
     elif "공고·보도 확인" in statuses:
         header = f"확인 상태가 다른 정책 뉴스 {len(statuses)}건"
