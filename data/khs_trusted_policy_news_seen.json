@@ -1177,6 +1177,16 @@
       "status": "공식 확인",
       "title": "미 국방부 Project Meridian 미래전 연구·권고 변화"
     },
+    "4bf3cb479681251d3a89745f": {
+      "assertion": "y-dy-tb-export-price-pressure",
+      "first_seen_kst": "2026-12-17T10:37:38+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "뉴시스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 수출통제, 로봇·광소재·희토류 공급망 영향"
+    },
     "4c8bd43546012086f4ef529f": {
       "first_seen_kst": "2026-09-11T15:35:53+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -1474,6 +1484,16 @@
       ],
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+    },
+    "5e1c5535ee4e7c9f403d4914": {
+      "assertion": "uscbc-robot-bottleneck",
+      "first_seen_kst": "2026-12-17T10:37:38+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "뉴시스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 수출통제, 로봇·광소재·희토류 공급망 영향"
     },
     "5e39abab178a4f87fce16ff0": {
       "first_seen_kst": "2026-08-28T09:28:27+09:00",
@@ -2158,6 +2178,16 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "8a4592c0579cecc5ebea2d1c": {
+      "assertion": "coherent-inp-shortage",
+      "first_seen_kst": "2026-12-17T10:37:38+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "뉴시스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 수출통제, 로봇·광소재·희토류 공급망 영향"
+    },
     "8b238e9a85d76fb5c31a13c6": {
       "first_seen_kst": "2026-08-17T12:50:28+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -2682,6 +2712,15 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "a4da95e21675cd4acf8c06c5": {
+      "first_seen_kst": "2026-12-17T10:37:38+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "뉴시스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 수출통제, 로봇·광소재·희토류 공급망 영향"
+    },
     "a50c83062693c0eccdb8ec3e": {
       "first_seen_kst": "2026-11-30T22:48:04+09:00",
       "key": "china_mofcom_export_controls_tariffs",
@@ -3009,6 +3048,16 @@
       ],
       "status": "공식 확인",
       "title": "중국, 일부 보행 로봇·관절·기술 수출허가제 발표"
+    },
+    "b5948837efa1ad807c64097f": {
+      "assertion": "cn-tech-scope-robot-bio-solar-battery",
+      "first_seen_kst": "2026-12-17T10:37:38+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "뉴시스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 수출통제, 로봇·광소재·희토류 공급망 영향"
     },
     "b701278ebc81b833b74b1c2d": {
       "first_seen_kst": "2026-08-02T13:33:49+09:00",
@@ -3954,6 +4003,16 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "ee1457de2c4589bfa0429b0b": {
+      "assertion": "axt-inp-export-risk",
+      "first_seen_kst": "2026-12-17T10:37:38+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "뉴시스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 수출통제, 로봇·광소재·희토류 공급망 영향"
+    },
     "ee70ecc764b2275ab5cd29a9": {
       "first_seen_kst": "2026-11-13T05:26:31+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -4231,5 +4290,5 @@
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     }
   },
-  "updated_at_kst": "2026-12-17T10:19:23+09:00"
+  "updated_at_kst": "2026-12-17T10:37:38+09:00"
 }
