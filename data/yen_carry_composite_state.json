@@ -16,16 +16,16 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 0.9671280384063721,
+  "fx_age_seconds": 1.5347950458526611,
   "fx_signal_eligible": true,
   "initialized": true,
   "policy_path": {
     "cftc_net_short": 20884.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 4.430546244515916,
-    "checked_at_kst": "2026-12-18T00:41:14+09:00",
+    "checked_at_kst": "2026-12-18T04:59:57+09:00",
     "elevated_vol": true,
-    "fx_vol_ratio": 1.9341864241542275,
+    "fx_vol_ratio": 1.9991877336559762,
     "gradual_absorption": false,
     "hawkish_repricing_proxy": false,
     "initialized": true,
@@ -57,7 +57,7 @@
   },
   "real_rate_overlay": {
     "available": true,
-    "checked_at_kst": "2026-12-18T00:41:15+09:00",
+    "checked_at_kst": "2026-12-18T04:59:58+09:00",
     "initialized": true,
     "inputs": {
       "boj_effective_date": null,
@@ -118,25 +118,25 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-18T00:41:08+09:00"
+    "updated_at_kst": "2026-12-18T04:59:49+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-18T00:41:03+09:00",
+  "updated_at_kst": "2026-12-18T04:59:41+09:00",
   "values": {
     "cftc_net_short": 20884,
     "cftc_net_short_pct_oi": 4.430546244515916,
-    "fx_12h_5m_sigma_bps": 2.820090859351251,
-    "fx_vol_ratio": 1.9341864241542275,
+    "fx_12h_5m_sigma_bps": 2.9551233362699785,
+    "fx_vol_ratio": 1.9991877336559762,
     "jgb2": 1.822,
     "mof_latest_2w_outward_trillion_yen": 1.2986,
     "mof_prior_2w_outward_trillion_yen": 0.2912,
     "us_jp_2y_spread": 2.888,
-    "usdjpy": 161.4739990234375,
-    "usdjpy_12h_drawdown_pct": -0.4273424254197279,
-    "usdjpy_15m_pct": -0.009288180492685535,
-    "usdjpy_30m_pct": -0.008050485996122916,
-    "usdjpy_60m_pct": 0.008051782411353845,
+    "usdjpy": 161.45799255371094,
+    "usdjpy_12h_drawdown_pct": -0.4372127868320911,
+    "usdjpy_15m_pct": 0.008666974027621278,
+    "usdjpy_30m_pct": 0.0018523567695843018,
+    "usdjpy_60m_pct": -0.024149963335707073,
     "ust2": 4.71
   }
 }
