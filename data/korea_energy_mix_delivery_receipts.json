@@ -71,5 +71,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "cc75c1e7516a754a8d2d2c4bb01e487400d53fcd83d9f5d6563b11402b689611": {
+    "fingerprint": "f8ca30b376dcd5e03fbfb84e17812f132431ebd7403417ef98f123dc8cadbf96",
+    "event": "12th-plan|forum",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
