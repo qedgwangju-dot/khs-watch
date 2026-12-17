@@ -122,6 +122,95 @@
       "run_id": "48155734524",
       "started_at": "2026-12-08T20:41:55.518759+00:00",
       "confirmed_at": "2026-12-08T20:42:01.104512+00:00"
+    },
+    "fb2d758c1c77e4cca87965966f283a0ff541b70eab68e0d57c9c57dacde91120": {
+      "status": "in_flight",
+      "events": [
+        {
+          "key": "stateevt_396234ad83abb7b5628a",
+          "semantic_key": "eventstate_funding_execution_396234ad83abb7b5628a",
+          "family": "funding_execution",
+          "title": "[상태 변화] 대미투자 자금 집행·45영업일 — 첫 자금 집행 76억달러 · 송금예정",
+          "source": "연합뉴스",
+          "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1HZXoxRmdicTRHbFdaX0lObGsyb0FBaktpTzlDV3NaMC1kRXdtWWpPczlVeW9SZjRoM3FPSFdRNmFpLXd1VFJFYlNTTnVjaW9TSWp3ZmZDNTlQM2vSAWBBVV95cUxPVjFjNVNDcEROR3dfRWQzOGNpcXdMbEpXVW55cktwTVpMd1hrQ19pdU5HZEFUSGZhNnpnQXhCaGhrLWtSUHllS0h5azNRbEtYMGotQ2N4WG9YcnpfN2I5MEw?oc=5",
+          "published": "2026-12-15T16:03:02+00:00",
+          "delta": [
+            "funding_amount_usd:76억",
+            "stage:송금예정"
+          ],
+          "display": [
+            {
+              "fact": "funding_amount_usd:76억",
+              "label": "첫 자금 집행 76억달러",
+              "previous": "첫 자금 집행 24억달러",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1HZXoxRmdicTRHbFdaX0lObGsyb0FBaktpTzlDV3NaMC1kRXdtWWpPczlVeW9SZjRoM3FPSFdRNmFpLXd1VFJFYlNTTnVjaW9TSWp3ZmZDNTlQM2vSAWBBVV95cUxPVjFjNVNDcEROR3dfRWQzOGNpcXdMbEpXVW55cktwTVpMd1hrQ19pdU5HZEFUSGZhNnpnQXhCaGhrLWtSUHllS0h5azNRbEtYMGotQ2N4WG9YcnpfN2I5MEw?oc=5",
+                  "published": "2026-12-15T16:03:02+00:00"
+                },
+                {
+                  "source": "YTN",
+                  "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1yT1lVdjhtdlRIdzBwWVhTbWlwUzNYUFJ0dmlDcWtrRTN2NFFxQUU5WlkzWnQxQ3hHWnpuV09hbzFRTlJZX21mel9YSHR0Q190bU0xUWd6WE93MHk1bVE?oc=5",
+                  "published": "2026-12-15T16:49:00+00:00"
+                }
+              ]
+            },
+            {
+              "fact": "stage:송금예정",
+              "label": "송금예정",
+              "previous": "송금집행",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1HZXoxRmdicTRHbFdaX0lObGsyb0FBaktpTzlDV3NaMC1kRXdtWWpPczlVeW9SZjRoM3FPSFdRNmFpLXd1VFJFYlNTTnVjaW9TSWp3ZmZDNTlQM2vSAWBBVV95cUxPVjFjNVNDcEROR3dfRWQzOGNpcXdMbEpXVW55cktwTVpMd1hrQ19pdU5HZEFUSGZhNnpnQXhCaGhrLWtSUHllS0h5azNRbEtYMGotQ2N4WG9YcnpfN2I5MEw?oc=5",
+                  "published": "2026-12-15T16:03:02+00:00"
+                },
+                {
+                  "source": "YTN",
+                  "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1yT1lVdjhtdlRIdzBwWVhTbWlwUzNYUFJ0dmlDcWtrRTN2NFFxQUU5WlkzWnQxQ3hHWnpuV09hbzFRTlJZX21mel9YSHR0Q190bU0xUWd6WE93MHk1bVE?oc=5",
+                  "published": "2026-12-15T16:49:00+00:00"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-17T13:46:58.480078+00:00",
+          "bucket": {
+            "facts": [
+              "funding_amount_usd:76억",
+              "funding_date:2026-10-01",
+              "stage:송금예정"
+            ],
+            "slots": {
+              "funding_execution|funding_amount_usd": "funding_amount_usd:76억",
+              "funding_execution|funding_date": "funding_date:2026-10-01",
+              "funding_execution|stage:funding": "stage:송금예정"
+            },
+            "initialized_at": "2026-09-21T13:18:18.976289+00:00",
+            "updated_at": "2026-12-17T13:47:05.497680+00:00",
+            "last_title": "김정관, 美 76억불 추가 투자금 납입 요구에 \"타당성 논의\" - 연합뉴스",
+            "last_source": "연합뉴스",
+            "evidence": [
+              {
+                "source": "연합뉴스",
+                "title": "김정관, 美 76억불 추가 투자금 납입 요구에 \"타당성 논의\" - 연합뉴스",
+                "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1HZXoxRmdicTRHbFdaX0lObGsyb0FBaktpTzlDV3NaMC1kRXdtWWpPczlVeW9SZjRoM3FPSFdRNmFpLXd1VFJFYlNTTnVjaW9TSWp3ZmZDNTlQM2vSAWBBVV95cUxPVjFjNVNDcEROR3dfRWQzOGNpcXdMbEpXVW55cktwTVpMd1hrQ19pdU5HZEFUSGZhNnpnQXhCaGhrLWtSUHllS0h5azNRbEtYMGotQ2N4WG9YcnpfN2I5MEw?oc=5",
+                "published": "2026-12-15T16:03:02+00:00"
+              },
+              {
+                "source": "YTN",
+                "title": "김정관, 미 76억불 추가 투자금 납입 요구에 \"타당성 논의\" - YTN",
+                "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1yT1lVdjhtdlRIdzBwWVhTbWlwUzNYUFJ0dmlDcWtrRTN2NFFxQUU5WlkzWnQxQ3hHWnpuV09hbzFRTlJZX21mel9YSHR0Q190bU0xUWd6WE93MHk1bVE?oc=5",
+                "published": "2026-12-15T16:49:00+00:00"
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": 1,
+      "message_ids": [],
+      "run_id": "50066417345",
+      "started_at": "2026-12-17T13:47:09.232799+00:00"
     }
   }
 }
