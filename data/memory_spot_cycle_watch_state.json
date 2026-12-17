@@ -2233,11 +2233,17 @@
       "source": "XenoSpectrum",
       "published_kst": "2026-12-17T06:48:15+09:00",
       "first_seen_kst": "2026-12-17T11:06:34+09:00"
+    },
+    "9345601371acf44b3cdb6cfc": {
+      "title": "Apple Commits to Micron Deal for Modem Memory From 2028, Not iPhone RAM Behind Price Hikes - Tech Times",
+      "source": "Tech Times",
+      "published_kst": "2026-12-17T19:05:26+09:00",
+      "first_seen_kst": "2026-12-17T23:09:05+09:00"
     }
   },
-  "updated_at_kst": "2026-12-17T17:40:14+09:00",
-  "last_scan_count": 36,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-17T23:09:05+09:00",
+  "last_scan_count": 34,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2297,31 +2303,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-17T06:57:57+09:00",
+  "last_successful_delivery_kst": "2026-12-17T23:09:37+09:00",
   "telegram_message_ids": [
-    743,
-    744
+    746
   ],
-  "telegram_message_id": 744,
+  "telegram_message_id": 746,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      743,
-      744
+      746
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-17T06:57:57+09:00",
-    "alert_signature": "fcbecddf6085d4103d2ef26dfc151cfecdb2e066ffe42c7cd7a664876db87ede",
+    "confirmed_at_kst": "2026-12-17T23:09:37+09:00",
+    "alert_signature": "0a9f18cbc4aacd02aa8dc47768dd148c6fda48a8cd2ed3e6981806c2b99857fe",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      743,
-      744
+      746
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3538,10 +3541,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-17T17:35:38+09:00",
+    "started_at_kst": "2026-12-17T23:03:55+09:00",
     "rss_error_count": 0,
-    "run_id": "50010661024",
-    "finished_at_kst": "2026-12-17T17:40:29+09:00",
+    "run_id": "50069542541",
+    "finished_at_kst": "2026-12-17T23:09:41+09:00",
     "complete": false,
     "source_held": true
   }
