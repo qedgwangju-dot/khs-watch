@@ -526,6 +526,23 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         self.assertEqual(outcome["windows"]["3m"]["start"],"2026-07-10")
         self.assertEqual(outcome["history_row_count"],len(values))
 
+    def test_arkb_tbit_rename_header_is_a_verified_alias(self):
+        renamed_header = build_html(latest_missing=9).replace("<td>ARKB</td>", "<td>TBIT</td>")
+        before_rename = self.fetch_btc(renamed_header)
+        self.assertIn("ARKB", before_rename["missing_tickers"])
+        self.assertNotIn("TBIT", before_rename["missing_tickers"])
+
+        current_date_html = renamed_header.replace("07 Oct 2026", "16 Dec 2026")
+        current = self.fetch_btc(current_date_html)
+        self.assertEqual(current["date"], "2026-12-16")
+        self.assertEqual(current["reported_funds"], 3)
+        self.assertEqual(current["missing_funds"], 9)
+        self.assertIn("TBIT", current["missing_tickers"])
+        self.assertNotIn("ARKB", current["missing_tickers"])
+        self.assertEqual(current["total_usd_m"], -277.2)
+        self.assertEqual(watch.fund_ticker_labels_for_date(dt.date(2026, 12, 14))[3], "ARKB")
+        self.assertEqual(watch.fund_ticker_labels_for_date(dt.date(2026, 12, 15))[3], "TBIT")
+
     def test_layout_drift_rejected(self):
         with self.assertRaises(RuntimeError):
             self.fetch_btc(build_html(columns=11))
