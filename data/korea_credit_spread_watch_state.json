@@ -18,33 +18,33 @@
     "photo_verified": true,
     "run_id": "45267746489"
   },
-  "last_daily_report_date": "20261216",
-  "last_sent_kst_date": "2026-12-17",
+  "last_daily_report_date": "20261217",
+  "last_sent_kst_date": "2026-12-18",
   "last_delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs8879887988798879_bot",
-    "message_id": 777,
-    "delivered_at_kst": "2026-12-17T07:37:35+09:00",
-    "message_sha256": "2521a4a792a00ce7fd8f4e28714549f6ac7ee04197de738eabf2b035bfd785c6",
-    "chart_sha256": "6d117c565d6e04547b23676150c01b0e1c73d72cc2b8487dd55033371a33f8cb",
+    "message_id": 795,
+    "delivered_at_kst": "2026-12-18T08:00:12+09:00",
+    "message_sha256": "6ed0eaab055d7161cb4d4df8f02781ed0c4c36fa9d26124bacce579f15553f29",
+    "chart_sha256": "87db0bd009da00f74a35e2a4202992a2a3cb0929d8c6c3892e43e28e1c55d663",
     "photo_verified": true,
     "chat_match_verified": true,
-    "run_id": "49922314987",
+    "run_id": "50178361840",
     "run_attempt": "1",
-    "telegram_server_date_kst": "2026-12-17T07:37:38+09:00"
+    "telegram_server_date_kst": "2026-12-18T08:00:14+09:00"
   },
   "last_daily_report_receipt": {
     "status": "confirmed",
     "bot_username": "khs8879887988798879_bot",
-    "message_id": 777,
-    "delivered_at_kst": "2026-12-17T07:37:35+09:00",
-    "message_sha256": "2521a4a792a00ce7fd8f4e28714549f6ac7ee04197de738eabf2b035bfd785c6",
-    "chart_sha256": "6d117c565d6e04547b23676150c01b0e1c73d72cc2b8487dd55033371a33f8cb",
+    "message_id": 795,
+    "delivered_at_kst": "2026-12-18T08:00:12+09:00",
+    "message_sha256": "6ed0eaab055d7161cb4d4df8f02781ed0c4c36fa9d26124bacce579f15553f29",
+    "chart_sha256": "87db0bd009da00f74a35e2a4202992a2a3cb0929d8c6c3892e43e28e1c55d663",
     "photo_verified": true,
     "chat_match_verified": true,
-    "run_id": "49922314987",
+    "run_id": "50178361840",
     "run_attempt": "1",
-    "telegram_server_date_kst": "2026-12-17T07:37:38+09:00"
+    "telegram_server_date_kst": "2026-12-18T08:00:14+09:00"
   },
   "delivery_attempts": {
     "2026-12-02": {
@@ -195,13 +195,15 @@
       "run_id": "50178361840",
       "run_attempt": "1",
       "official_date": "20261217",
-      "status": "unconfirmed",
+      "status": "confirmed",
       "reserved_at_kst": "2026-12-18T08:00:10+09:00",
       "policy_ids": [
         "5e17f7dc0a5510268b7f8b64"
       ],
       "message_sha256": "6ed0eaab055d7161cb4d4df8f02781ed0c4c36fa9d26124bacce579f15553f29",
-      "chart_sha256": "87db0bd009da00f74a35e2a4202992a2a3cb0929d8c6c3892e43e28e1c55d663"
+      "chart_sha256": "87db0bd009da00f74a35e2a4202992a2a3cb0929d8c6c3892e43e28e1c55d663",
+      "resolved_at_kst": "2026-12-18T08:00:12+09:00",
+      "message_id": 795
     }
   },
   "policy_reported": {
@@ -210,6 +212,13 @@
       "title": "｢채권·자금시장 안정프로그램｣ 관련 관계기관 회의 개최",
       "url": "https://www.fsc.go.kr/no010101/88293",
       "report_date": "2026-12-04",
+      "verification": "공식 보도자료 본문 직접 조회"
+    },
+    "5e17f7dc0a5510268b7f8b64": {
+      "date": "2026-12-16",
+      "title": "증권사 유동성 관리 강화를 위한 ｢금융투자업규정｣ 개정안 의결",
+      "url": "https://www.fsc.go.kr/no010101/88378",
+      "report_date": "2026-12-18",
       "verification": "공식 보도자료 본문 직접 조회"
     }
   }
