@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "checked_at_kst": "2026-12-12T16:57:05+09:00",
+  "checked_at_kst": "2026-12-17T21:57:01+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
@@ -10,13 +10,13 @@
   "enhertu_collector_rc": 0,
   "halozyme_collector_rc": 0,
   "qlex_alert_present": false,
-  "qlex_wac_alert_present": false,
-  "intismeran_alert_present": false,
+  "qlex_wac_alert_present": true,
+  "intismeran_alert_present": true,
   "jemperli_alert_present": false,
   "enhertu_alert_present": false,
   "qlex_send_outcome": "skipped",
-  "qlex_wac_send_outcome": "skipped",
-  "intismeran_send_outcome": "skipped",
+  "qlex_wac_send_outcome": "success",
+  "intismeran_send_outcome": "success",
   "jemperli_send_outcome": "skipped",
   "enhertu_send_outcome": "skipped",
   "halozyme_run_outcome": "success",
@@ -32,11 +32,15 @@
   "halozyme_search_failed_tasks": 0,
   "halozyme_search_task_count": 80,
   "intismeran_retry_pending": false,
-  "last_health_notice_date": "2026-12-12",
+  "last_health_notice_date": "2026-12-17",
   "failure_notice_message_id": 421,
   "last_qlex_telegram_message_ids": [
     419
   ],
+  "last_intismeran_telegram_message_ids": [
+    460
+  ],
+  "last_intismeran_telegram_sent_at_kst": "2026-12-17T21:57:40+09:00",
   "last_jemperli_telegram_message_ids": [
     341
   ],
@@ -45,8 +49,11 @@
   "errors": [],
   "failed_component": "",
   "failed_components": [],
-  "last_wac_telegram_message_ids": [],
-  "last_wac_telegram_sent_at_kst": "",
+  "last_wac_telegram_message_ids": [
+    459
+  ],
+  "last_wac_telegram_sent_at_kst": "2026-12-17T21:57:39+09:00",
   "failure_notice_signatures": [],
-  "error_signature": ""
+  "error_signature": "",
+  "health_notice_message_id": 461
 }

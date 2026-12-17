@@ -251,11 +251,31 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-12T16:57:20+09:00",
+  "last_check_kst": "2026-12-17T21:57:20+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
     "886e806a7045faf095775b6f",
     "e6f875d4ee2a6aff84300770"
+  ],
+  "verified_clinical_events": {
+    "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17": {
+      "publication": "2026-12-17",
+      "event": "interim_dfs_threshold",
+      "trial": "NCT06305767"
+    }
+  },
+  "verified_report_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
+  "bladder_005_source_status": "verified",
+  "last_successful_delivery_kst": "2026-12-17T21:57:40+09:00",
+  "telegram_message_ids": [
+    460
+  ],
+  "recipient_verified": true,
+  "last_successful_message_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
+  "message_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
+  "report_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
+  "verified_event_keys": [
+    "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17"
   ]
 }
