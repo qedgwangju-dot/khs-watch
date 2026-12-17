@@ -200,6 +200,41 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         self.assertIn(">대체 환율 원문</a>", legacy_alert)
         self.assertNotIn(">ECOS</a>", legacy_alert)
 
+    def test_unverified_cached_treasury_rates_are_omitted_from_alert(self):
+        state = {
+            "rates": {
+                "date": "2026-11-30",
+                "10y": 4.93,
+                "30y": 5.31,
+                "daily_10y_bp": -1.0,
+                "daily_30y_bp": -2.0,
+            },
+            "btc_etf": {
+                "date": "2026-12-16",
+                "total_usd_m": -160.8,
+                "status": "partial",
+                "reported_funds": 7,
+                "missing_funds": 5,
+                "missing_tickers": ["IBIT", "ARKB", "BRRR", "HODL", "BTCW"],
+            },
+            "errors": ["rates: Treasury 10Y/30Y rows could not be parsed"],
+        }
+        raw = """[크립토 유동성 변화 감지]
+조회시각(KST): 2026-12-17T10:59:11+09:00
+• 원천자료 조회 이상: 미 국채 금리
+• BTC 현물 ETF 당일 합계 수정(잠정 집계): -22.9백만달러 → -160.8백만달러
+미 국채 — 미 재무부 공식 수익률곡선 기준일 2026-11-30
+• 10Y 4.93% | 직전 공식일 대비 -1.0bp
+• 30Y 5.31% | 직전 공식일 대비 -2.0bp
+"""
+        with patch.object(fmt, "load_pending_state", return_value=state):
+            alert = fmt.format_alert(raw)
+        self.assertIn("미 국채 금리 조회·검증 이상", alert)
+        self.assertIn("판정 · 판정 보류", alert)
+        self.assertNotIn("4.93%", alert)
+        self.assertNotIn("5.31%", alert)
+        self.assertNotIn("• 금리 ·", alert)
+
     def test_unreported_ibit_prevents_premature_overall_verdict(self):
         state = {
             "rates": {
