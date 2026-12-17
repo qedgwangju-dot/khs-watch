@@ -36,9 +36,9 @@ DELIVERY_GATED_RULE_KEYS = {
 # must be acknowledged only after a matching Telegram message_id, not at
 # collection time. Synthetic/unknown rule keys remain excluded.
 try:
-    from scripts.khs_trusted_policy_news_watch import STORY_RULES
+    from scripts.khs_trusted_policy_news_watch import STORY_RULES, semantic_fingerprint, supply_signals
 except ImportError:  # pragma: no cover - direct script invocation
-    from khs_trusted_policy_news_watch import STORY_RULES
+    from khs_trusted_policy_news_watch import STORY_RULES, semantic_fingerprint, supply_signals
 DELIVERY_GATED_RULE_KEYS.update(rule.key for rule in STORY_RULES)
 
 SURVIVING_ALERT_PATHS = (
@@ -127,6 +127,14 @@ def finalize_confirmed_outbound_alert(delivery: dict) -> None:
                 if isinstance(item, dict)
             ],
         }
+        if event.get("key") == supply_signals.RULE_KEY:
+            supported = {row[0] for row in supply_signals.IMPACT_FACTS}
+            for item in (event.get("items") or [])[:3]:
+                if not (item.get("body_verified") is True and item.get("supply_analysis") is True):
+                    continue
+                for fact in set(item.get("supply_impact_facts") or []) & supported:
+                    marker = semantic_fingerprint(supply_signals.impact_fact_key(fact))
+                    seen[marker] = {**seen[event["fingerprint"]], "assertion": fact}
     state["updated_at_kst"] = timestamp
     TRUSTED_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     TRUSTED_STATE_PATH.write_text(

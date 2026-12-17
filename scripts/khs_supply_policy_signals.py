@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import html
 import io
 import re
@@ -13,11 +14,11 @@ from urllib.parse import urlsplit
 try:
     import khs_china_robot_export_control as china
     import khs_ndaa_ai_policy as congress
-    from khs_article_detail import extract_article_detail
+    from khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
 except ImportError:
     from scripts import khs_china_robot_export_control as china
     from scripts import khs_ndaa_ai_policy as congress
-    from scripts.khs_article_detail import extract_article_detail
+    from scripts.khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
 
 
 RULE_KEY = "supply_chain_policy_change"
@@ -68,6 +69,13 @@ def _article(raw, url, now, listing=""):
     if not article["body_verified"] or not article["title_aligned"]:
         raise ValueError("article text not verified")
     stamp = article["published_kst"]
+    if urlsplit(url).hostname in {"www.newsis.com", "nwww.newsis.com"}:
+        # Newsis og:published_time can be the revision time. The matching
+        # NewsArticle datePublished is the original publication timestamp.
+        parser = ArticleHTMLParser()
+        parser.feed(raw)
+        data = news_article_json_ld(parser.json_ld_parts, article["title"])
+        stamp = data.get("datePublished") or stamp
     if not stamp and urlsplit(url).hostname == "n.news.naver.com":
         match = re.search(r'_ARTICLE_DATE_TIME[^>]*data-date-time="([\d: -]+)"', raw)
         if match:
@@ -75,7 +83,7 @@ def _article(raw, url, now, listing=""):
     published = dt.datetime.fromisoformat(stamp)
     if published.tzinfo is None or published > now:
         raise ValueError("article time missing or in the future")
-    return article["title"], " ".join(article["body"].split()), published.astimezone(KST)
+    return article["title"], article["body"], published.astimezone(KST)
 
 
 def _event(key, day, source, link, title, core, details, timeline, follow, *, links=(), reported=False):
@@ -255,6 +263,8 @@ def _robots(docs, news, action):
 # Use the listing only for discovery. Bind each change to one complete sentence
 # from the matching publisher's article, never to snippets or related headlines.
 FEEDS = {
+    "https://www.newsis.com/RSS/international.xml": ("뉴시스", "www.newsis.com"),
+    "https://www.newsis.com/RSS/industry.xml": ("뉴시스", "www.newsis.com"),
     "https://www.yna.co.kr/rss/international.xml": ("연합뉴스", "www.yna.co.kr"),
     "https://www.yna.co.kr/rss/industry.xml": ("연합뉴스", "www.yna.co.kr"),
     "https://www.koreaittimes.com/rss/allArticle.xml": ("Korea IT Times", "www.koreaittimes.com"),
@@ -266,6 +276,8 @@ FEEDS = {
 # Jurisdiction, subject, milestone, next evidence. The first five reports have
 # independent primary-source checks above; reprints are not a new milestone.
 TOPICS = {
+    "cn-inputs": (r"중국|中|미[·ㆍ-]?중", r"인화인듐|광소재|희토류|반도체", (),
+                  "수출허가와 고객 납기·원가"),
     "cn-gallium": (r"중국|中|베이징", r"갈륨", (
         ("shipment", r"통관을? (?:마쳤|완료)|실제(?:로)? (?:수출|선적)(?:했|됐|을 시작)|선적을 (?:재개했|완료했)"),
         ("more-permits", r"추가(?:로)? .{0,15}(?:허가했|승인했)|추가 (?:수출 )?(?:허가|승인)를 (?:받았|내렸)"),
@@ -298,6 +310,107 @@ def _matches(text, jurisdiction, subject):
     return re.search(jurisdiction, text) and re.search(subject, text)
 
 
+# An analysis headline alone is not a policy action. Each paraphrase below
+# needs a source-attributed company/material/impact assertion in one sentence.
+IMPACT_FACTS = (
+    ("cn-tech-scope-robot-bio-solar-battery", "로봇",
+     (r"중국", r"로봇", r"태양광", r"바이오", r"배터리", r"수출\s*통제"),
+     "통제 범위: 기사는 중국의 기술 통제가 로봇에서 태양광·바이오의약품·배터리로도 확장되는 흐름을 다뤘습니다."),
+    ("uscbc-robot-bottleneck", "로봇",
+     (r"스타인|미[·ㆍ]?중기업협의회|USCBC", r"로봇", r"병목", r"분석|평가|지적"),
+     "로봇: 미·중기업협의회 회장은 반도체에 이은 기술 병목으로 로봇을 지목했습니다. 이는 전문가의 평가입니다."),
+    ("axt-inp-export-risk", "광소재",
+     (r"(?<![A-Za-z])AXT(?![A-Za-z])", r"인화인듐", r"수출\s*통제", r"과제|어려움|난항|위험|차질"),
+     "광소재: 기사에 따르면 AXT는 인화인듐 수출통제를 주요 사업 과제로 지목했습니다."),
+    ("coherent-inp-shortage", "광소재",
+     (r"코히런트|Coherent", r"인화인듐", r"부족", r"경고|우려"),
+     "광통신: 코히런트도 인화인듐 부족을 경고했다고 전했습니다. 대체 조달과 납기를 확인할 사안입니다."),
+    ("y-dy-tb-export-price-pressure", "희토류",
+     (r"이트륨", r"디스프로슘", r"터븀", r"수출\s*제한", r"가격\s*급등"),
+     "희토류: 이트륨·디스프로슘·터븀의 수출 제한에 따른 가격 상승 압력도 전했습니다."),
+)
+IMPACT_BLOCKED = re.compile(r"부인|무관|아니|않았|해소|철회|거짓|허위|오보|취소|반박")
+
+
+def impact_candidate(title):
+    return bool(
+        _matches(title, r"중국|中|미[·ㆍ-]?중", r"로봇|인화인듐|희토류|광소재|반도체")
+        and re.search(r"수출|통제|규제|공급망|부족|병목|조달|패권|맞불", title)
+    )
+
+
+def impact_fact_key(fact):
+    return "supply:impact-fact:" + fact
+
+
+def _set_impact_facts(item, facts):
+    item = {**item, "supply_profile": dict(item["supply_profile"])}
+    item["supply_analysis"] = True
+    item["supply_impact_facts"] = sorted(facts)
+    digest = hashlib.sha256("|".join(sorted(facts)).encode()).hexdigest()[:24]
+    item["supply_event"] = "supply:impact:" + digest
+    item["supply_profile"]["details"] = [row[3] for row in IMPACT_FACTS if row[0] in facts]
+    return item
+
+
+def supply_impact(url, source, title, body, published, now, already_seen):
+    if not (impact_candidate(title) and dt.timedelta(0) <= now - published <= dt.timedelta(hours=48)):
+        return
+    text = " ".join(body.split())
+    if not _has(text, "중국") or not re.search(r"수출\s*(?:통제|제한)", text):
+        return
+    sentences = [sentence.strip() for sentence in re.split(r"(?<=[.!?。．])\s+|\n+", body)]
+    facts = {}
+    for key, sector, patterns, summary in IMPACT_FACTS:
+        evidence = next((sentence for sentence in sentences if 25 <= len(sentence) <= 500
+                         and not IMPACT_BLOCKED.search(sentence)
+                         and all(re.search(pattern, sentence, re.I) for pattern in patterns)), None)
+        if evidence:
+            facts[key] = evidence
+    # Generic rivalry commentary must contain a concrete business/material risk.
+    if not any(key in facts for key in ("axt-inp-export-risk", "coherent-inp-shortage",
+                                        "y-dy-tb-export-price-pressure")):
+        return
+    unseen = [key for key in facts if not already_seen(impact_fact_key(key))]
+    if not unseen:
+        return
+    sectors = list(dict.fromkeys(row[1] for row in IMPACT_FACTS if row[0] in facts))
+    timeline = [f"{published.year}년 {published.month}월 {published.day}일 {published:%H:%M} KST 기사 등록 · 정책 시행일 아님"]
+    if re.search(r"내년\s*1월\s*10일까지.{0,60}무역\s*휴전.{0,60}연장 합의 발표가 나오지", text):
+        timeline.append(f"기사상 무역휴전 시한: {published.year + 1}년 1월 10일. "
+                        "연장 발표가 없었다는 보도이며, 공식 협상 결과와 품목별 허가 유예는 별도로 확인해야 합니다.")
+    attribution = f"{source}가 NYT를 인용해" if _has(text, "뉴욕타임스", "NYT", "따르면") else f"{source}가"
+    item = _event("impact", published.date(), source, url,
+                  "중국 수출통제, " + "·".join(sectors) + " 공급망 영향",
+                  attribution + " 중국의 수출통제와 맞물린 " + "·".join(sectors)
+                  + " 조달·기술 확보 위험을 보도했습니다.",
+                  [], timeline,
+                  "기업별 수출허가·납기·재고와 실제 대체 조달입니다. 국내 관련 기업의 수주 확정이나 일괄 수혜를 뜻하지는 않습니다.",
+                  reported=True)
+    item.update(published_kst=published.isoformat(), published_precision="time",
+                supply_impact_evidence_sha256={
+                    key: hashlib.sha256(facts[key].encode()).hexdigest() for key in unseen})
+    return _set_impact_facts(item, unseen)
+
+
+def merge_impact_reports(output):
+    # A reprint may add/remove a paragraph. Deduplicate assertions, not URLs,
+    # while leaving genuinely new assertions eligible until receipt confirmation.
+    result, covered = {}, set()
+    for key, item in sorted(output.items(), key=lambda row: (
+            -len(row[1].get("supply_impact_facts", [])), row[1]["published_kst"], row[1]["link"])):
+        if not item.get("supply_analysis"):
+            result[key] = item
+            continue
+        fresh = set(item["supply_impact_facts"]) - covered
+        if not fresh:
+            continue
+        covered.update(fresh)
+        item = _set_impact_facts(item, fresh)
+        result[item["supply_event"]] = item
+    return result
+
+
 def _candidates(feed, raw):
     source, host = FEEDS[feed]
     for row in ET.fromstring(raw).iter("item"):
@@ -307,7 +420,8 @@ def _candidates(feed, raw):
             continue
         if not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
             continue
-        if re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관", title):
+        if (re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관", title)
+                or impact_candidate(title)):
             yield urlsplit(url)._replace(scheme="https", fragment="").geturl(), (source, title)
 
 
@@ -454,8 +568,13 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
         for url, task in [(url, pool.submit(read, url)) for url in selected]:
             try:
                 title, body, stamp = task.result()
-                add(_followup(url, candidates[url][0], title, body, stamp, now))
+                source = candidates[url][0]
+                item = _followup(url, source, title, body, stamp, now)
+                if not item:
+                    item = supply_impact(url, source, title, body, stamp, now, already_seen)
+                add(item)
             except Exception as exc:
                 error(url, type(exc).__name__)
+        output = merge_impact_reports(output)
     print(f"supply_policy verified_articles={len(news)} feed_candidates={len(candidates)} unseen={len(output)}")
     return sorted(output.values(), key=lambda item: (item["published_kst"], item["supply_event"]), reverse=True)

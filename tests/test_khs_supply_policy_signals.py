@@ -1,5 +1,8 @@
 """Network-free tests for the real trusted-policy collection, grouping and Telegram guard."""
 import datetime as dt
+import json
+import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -38,6 +41,26 @@ DOCS = {
 }
 CAR_ACTION = {"date": dt.date(2026, 12, 10), "stage": "received-senate"}
 
+# Synthetic wording preserves the source's concepts without a full article copy.
+IMPACT_TITLE = "美반도체에 中로봇 '맞불'…미·중 AI 패권 전선 확대"
+IMPACT_BODY = "\n".join((
+    "뉴욕타임스(NYT)에 따르면 중국은 로봇과 태양광, 바이오의약품, 배터리 분야의 기술 수출 통제를 확대했다.",
+    "스타인 미·중기업협의회 회장은 로봇이 차세대 기술 병목이 될 수 있다고 분석했다.",
+    "AXT는 중국의 인화인듐 수출통제가 회사의 심각한 사업 과제라고 전했다.",
+    "코히런트는 인화인듐 부족이 공급망에 영향을 줄 수 있다고 경고했다.",
+    "이트륨, 디스프로슘, 터븀에 대한 수출 제한은 가격 급등으로 이어졌다고 전했다.",
+    "내년 1월 10일까지인 무역 휴전의 연장 합의 발표가 나오지 않았다는 보도다.",
+))
+IMPACT_TIME = dt.datetime(2026, 12, 16, 16, 53, 6, tzinfo=s.KST)
+IMPACT_NOW = IMPACT_TIME + dt.timedelta(hours=20)
+IMPACT_URL = "https://www.newsis.com/view/NISX20261216_0003911697"
+
+
+def impact(body=IMPACT_BODY, seen=(), **changes):
+    params = dict(url=IMPACT_URL, source="뉴시스", title=IMPACT_TITLE, body=body,
+                  published=IMPACT_TIME, now=IMPACT_NOW, already_seen=seen.__contains__)
+    return s.supply_impact(**(params | changes))
+
 
 def simulate(seen=(), docs=DOCS, articles=ARTICLES):
     def article(raw, url, now):
@@ -54,6 +77,97 @@ def simulate(seen=(), docs=DOCS, articles=ARTICLES):
 
 
 class SupplyPolicyTests(unittest.TestCase):
+    def test_newsis_rivalry_title_discovery_without_a_fake_action(self):
+        feed = "https://www.newsis.com/RSS/international.xml"
+        rss = f"<rss><channel><item><title>{IMPACT_TITLE}</title><link>{IMPACT_URL}</link></item></channel></rss>"
+        self.assertIn(IMPACT_URL, dict(s._candidates(feed, rss)))
+        self.assertFalse(dict(s._candidates(feed, rss.replace("www.newsis.com", "www.newsis.com.example"))))
+        item = impact()
+        self.assertEqual(len(item["supply_impact_facts"]), 5)
+        self.assertFalse(item["official_direct_verified"])
+        self.assertEqual(watch.alert_confirmation_status(RULE, [item])[0], "후속 분석")
+        self.assertIn("2027년 1월 10일", str(item["supply_profile"]["timeline"]))
+        self.assertIn("공식 협상 결과", str(item["supply_profile"]["timeline"]))
+        self.assertEqual(set(item["supply_impact_evidence_sha256"]), set(item["supply_impact_facts"]))
+        self.assertTrue(all(len(h) == 64 for h in item["supply_impact_evidence_sha256"].values()))
+
+    def test_all_five_facts_survive_actual_telegram_guard(self):
+        item = impact()
+        body = watch.render_alert_bundle([{"rule": RULE, "items": [item]}], IMPACT_NOW)
+        lane = MagicMock()
+        lane.name = "trusted_policy_news"
+        with patch.object(guard, "read_pair", return_value=(item["title"], body)), \
+                patch.object(guard, "write_pair") as write, patch.object(guard, "delete_lane") as delete:
+            guard.guard_lane(lane)
+            delete.assert_not_called()
+            _, title, converted = write.call_args.args
+        self.assertEqual(formatter.validate_final_policy_message(title, converted), [])
+        messages = formatter.prepare_telegram_messages(title, converted)
+        self.assertEqual(len(messages), 1)
+        for value in ("AXT", "코히런트", "바이오의약품", "태양광", "배터리", "희토류", "미·중기업협의회", "신규 규제 확정 아님"):
+            self.assertIn(value, messages[0])
+        self.assertIn(f'href="{IMPACT_URL}"', messages[0])
+        self.assertLess(len(messages[0]), 1800)
+
+    def test_commentary_without_concrete_business_risk_and_negation_rejected(self):
+        self.assertIsNone(impact("\n".join(IMPACT_BODY.splitlines()[:2])))
+        self.assertIsNone(impact(title="AI 활용한 배우의 영상 화제"))
+        self.assertIsNone(impact(now=IMPACT_TIME + dt.timedelta(hours=49)))
+        self.assertIsNone(impact(now=IMPACT_TIME - dt.timedelta(seconds=1)))
+        self.assertIsNone(impact("AXT는 중국의 인화인듐 수출통제로 어려움이 있다는 주장을 부인했다."))
+        self.assertIsNone(impact("코히런트는 중국의 수출통제에 따른 인화인듐 부족 경고를 철회했다."))
+
+    def test_original_newsis_date_preferred_over_revision(self):
+        data = {"@type": "NewsArticle", "headline": IMPACT_TITLE, "articleBody": IMPACT_BODY,
+                "datePublished": IMPACT_TIME.isoformat(), "dateModified": IMPACT_NOW.isoformat()}
+        raw = (f'<meta property="og:title" content="{IMPACT_TITLE}">'
+               f'<meta property="article:published_time" content="{IMPACT_NOW.isoformat()}">'
+               '<script type="application/ld+json">' + json.dumps(data) + '</script>')
+        self.assertEqual(s._article(raw, IMPACT_URL, IMPACT_NOW)[2], IMPACT_TIME)
+        with self.assertRaises(ValueError):
+            s._article(raw, IMPACT_URL, IMPACT_NOW, "관계없는 기사 제목")
+
+    def test_reprints_subsets_and_additional_facts(self):
+        first = impact()
+        second = impact(url="https://www.hankyung.com/article/copy", source="한국경제",
+                        title="중국 수출통제, 로봇과 AI 공급망 병목")
+        self.assertEqual(first["supply_event"], second["supply_event"])
+        seen = {s.impact_fact_key(key) for key in first["supply_impact_facts"]}
+        self.assertIsNone(impact(seen=seen))
+        subset = IMPACT_BODY.replace(IMPACT_BODY.splitlines()[3], "")
+        self.assertIsNone(impact(subset, seen=seen))
+        selected = s.merge_impact_reports({"full": first, "subset": impact(subset), "reprint": second})
+        self.assertEqual(len(selected), 1)
+        prior = {s.impact_fact_key(key) for key in impact(subset)["supply_impact_facts"]}
+        addition = impact(seen=prior)
+        self.assertEqual(addition["supply_impact_facts"], ["coherent-inp-shortage"])
+        self.assertEqual(len(addition["supply_profile"]["details"]), 1)
+
+    def test_receipt_only_marks_assertions_that_were_in_sent_item(self):
+        item = impact()
+        event = {"key": RULE.key, "title": item["title"], "items": [item],
+                 "status": "후속 분석", "fingerprint": watch.story_event_fingerprint(RULE, [item])}
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            title, alerts, state = root / "title", root / "alerts.json", root / "seen.json"
+            title.write_text(item["title"], encoding="utf-8")
+            alerts.write_text(json.dumps([event]), encoding="utf-8")
+            receipt = {"status": "confirmed", "confirmed_at_kst": IMPACT_NOW.isoformat(),
+                       "message_ids": [{"route": "policy", "message_id": 99}],
+                       "sent_titles": [{"route": "policy", "title": item["title"]}]}
+            with patch.multiple(finalizer, TRUSTED_TITLE_PATH=title, TRUSTED_ALERTS_PATH=alerts,
+                                TRUSTED_STATE_PATH=state):
+                finalizer.finalize_confirmed_outbound_alert({**receipt, "message_ids": []})
+                finalizer.finalize_confirmed_outbound_alert({**receipt, "status": "failed"})
+                self.assertFalse(state.exists())
+                finalizer.finalize_confirmed_outbound_alert(receipt)
+            seen = json.loads(state.read_text(encoding="utf-8"))["seen"]
+            self.assertEqual(len(seen), 6)
+            confirmed = {s.impact_fact_key(k) for k in item["supply_impact_facts"]
+                         if watch.semantic_fingerprint(s.impact_fact_key(k)) in seen}
+            self.assertEqual(len(confirmed), 5)
+            self.assertIsNone(impact(seen=confirmed))
+
     def test_spare_slot_does_not_reintroduce_an_unrelated_wire(self):
         for title in ("Trump says Turkey made a deal to get rid of Russian imports - Reuters",
                       "Trump says Russian cinema will feature at festival",
@@ -130,7 +244,7 @@ class SupplyPolicyTests(unittest.TestCase):
     def test_new_articles_require_subject_action_and_freshness(self):
         title = "중국, 미국행 갈륨 선적 재개"
         raw = f"<item><title>{title}</title><link>https://www.yna.co.kr/view/abc</link></item>"
-        feed = next(iter(s.FEEDS))
+        feed = "https://www.yna.co.kr/rss/international.xml"
         self.assertEqual(len(list(s._candidates(feed, raw))), 1)
         self.assertFalse(list(s._candidates(feed, raw.replace("co.kr", "co.kr.example"))))
         def match(body, date=NOW):
