@@ -16,7 +16,9 @@ ALLOWED_IDENTIFIERS = (
     'MIBC', 'EP622', 'MDASE', 'Halozyme', 'MSD', 'GSK', 'Merck', 'Moderna', 'MRK',
     'AstraZeneca', 'Daiichi Sankyo', 'Tesaro', 'FDA', 'EMA', 'EU', 'EC', 'PDUFA',
     'CHMP', 'Project Orbis', 'ClinicalTrials.gov', 'DESTINY-Breast09', 'DESTINY-Breast05',
-    'AZUR-1', 'AZUR-2', 'AZUR-4', 'DOMENICA', 'JADE', 'SAPPHIRE', 'INTerpath-001', 'INTerpath-014',
+    'AZUR-1', 'AZUR-2', 'AZUR-4', 'DOMENICA', 'JADE', 'SAPPHIRE',
+    'INTerpath-001', 'INTerpath-002', 'INTerpath-004', 'INTerpath-005',
+    'INTerpath-009', 'INTerpath-011', 'INTerpath-012', 'INTerpath-013', 'INTerpath-014',
     'KEYNOTE-942', 'HER2', 'dMMR', 'MSI-H', 'sBLA', 'RFS', 'DMFS', 'OS', 'HR', 'PFS',
     'ORR', 'cCR12', 'mRNA', 'SC', 'IV', 'THP', 'WAC', 'QoQ', 'YoY', 'USD', 'KRW',
     'ESMO', 'Bing', 'Google', 'CMS-4215-F', 'CMS', 'Alteogen',
@@ -234,4 +236,5 @@ def main() -> int:
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
 

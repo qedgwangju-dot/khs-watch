@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import intismeran_program_guard as clinical
 import intismeran_structured_telegram_send as sender
+import bio_single_runner as bio_runner
 from bio_korean_guard_strict_v2 import ensure_korean_text
 import bio_korean_guard
 
@@ -100,6 +101,69 @@ class IntismeranDeliveryRecoveryTests(unittest.TestCase):
         with patch.object(sender.base, "translate_title_to_ko", return_value="흑색종 임상 결과"):
             result = sender.build_structured_summary("INTerpath-001 results", article, "https://example.com/article")
         self.assertIn("알테오젠", result)
+
+    def test_later_005_interim_uses_new_original_without_permanent_recovery_gate(self):
+        title = "INTerpath-005 updated interim results"
+        article = (
+            "Merck and Moderna announced the Phase 2 INTerpath-005 bladder cancer trial. "
+            "At the interim analysis intismeran plus Keytruda met the pre-specified efficacy "
+            "threshold for disease-free survival."
+        )
+        later = clinical.RECOVERY_DAY + sender.dt.timedelta(days=30)
+        with patch.object(sender.language_guard, "translate_to_korean", return_value="해당 임상 중간 결과 발표"), \
+             patch.object(sender.base, "translate_title_to_ko", side_effect=AssertionError("melanoma fallback")):
+            result = sender.build_structured_summary(title, article, "https://example.com/later", later)
+            with self.assertRaisesRegex(RuntimeError, "December 17"):
+                sender.build_structured_summary(title, article, "https://example.com/old", clinical.RECOVERY_DAY)
+            with self.assertRaisesRegex(RuntimeError, "publication date unverified"):
+                sender.build_structured_summary(title, article, "https://example.com/undated")
+        self.assertIn("NCT06305767", result)
+        self.assertIn(later.isoformat(), result)
+        self.assertNotIn("흑색종", result)
+        self.network.assert_not_called()
+
+    def test_non_melanoma_trial_does_not_inherit_background_enrollment_or_stage(self):
+        title = "INTerpath-004 Phase 3 meets primary endpoint"
+        body = (
+            "INTerpath-004 enrolled 300 participants with renal cell carcinoma. "
+            "Background INTerpath-001 in stage IIB and stage IV melanoma enrolled "
+            "1,089 patients, randomized 2:1, with RFS and DMFS statistically significant. "
+            "The prior melanoma safety profile was consistent with no new safety signals."
+        )
+        with patch.object(sender.language_guard, "translate_to_korean",
+                          side_effect=["INTerpath-004 신장암 평가변수 결과", "INTerpath-004 신장암 환자 300명 등록"]) as translator, \
+             patch.object(sender.base, "translate_title_to_ko", side_effect=AssertionError("melanoma fallback")):
+            result = sender.build_structured_summary(title, body, "https://example.com/kidney")
+        self.assertIn("NCT06307431", result)
+        self.assertIn("300명", result)
+        for inherited in ("흑색종", "1,089", "2:1", "RFS", "DMFS", "새로운 안전성 신호 없음"):
+            self.assertNotIn(inherited, result)
+        self.assertEqual(translator.call_count, 2)
+        self.assertTrue(all("INTerpath-001" not in call.args[0] for call in translator.call_args_list))
+        self.network.assert_not_called()
+
+    def test_leading_trial_identity_overrides_later_melanoma_background(self):
+        body = (
+            "INTerpath-002 reports new lung cancer results in its current trial. "
+            "Background INTerpath-001 melanoma met endpoints, statistically significant RFS and DMFS."
+        )
+        with patch.object(sender.language_guard, "translate_to_korean", return_value="폐암 임상 결과 발표"):
+            result = sender.build_structured_summary("Intismeran lung cancer update", body, "https://example.com/lung")
+        self.assertIn("NCT06077760", result)
+        self.assertNotIn("흑색종", result)
+        self.assertNotIn("RFS", result)
+        self.network.assert_not_called()
+
+    def test_original_publication_date_is_passed_to_generic_summary(self):
+        title = "INTerpath-005 updated interim results"
+        report = "1. " + title + "\n- 원문: https://example.com/later\n판정"
+        page = '<html><meta property="article:published_time" content="2027-01-16T12:00:00Z"></html>'
+        with patch.object(sender.base, "resolve_google_news_url", side_effect=lambda title, url: url), \
+             patch.object(sender.base, "fetch_response", return_value=(page, "https://example.com/later", "text/html")), \
+             patch.object(sender.base, "extract_article_text", return_value="원문 " * 120), \
+             patch.object(sender, "build_structured_summary", return_value="새로운 발표") as summarizer:
+            self.assertEqual(sender.build_message(report), "새로운 발표")
+        self.assertEqual(summarizer.call_args.args[3], sender.dt.date(2027, 1, 16))
 
     def test_verified_report_requires_matching_digest_and_event(self):
         report = self.verified_report()
@@ -258,6 +322,9 @@ class IntismeranDeliveryRecoveryTests(unittest.TestCase):
         self.assertEqual(pending["message_sha256"], confirm["message_sha256"])
         self.assertEqual(confirm["verified_event_keys"], [clinical.EVENT_005])
         self.assertEqual(pending["verified_event_keys"], confirm["verified_event_keys"])
+        self.assertEqual(bio_runner.verified_intismeran_receipt(
+            report, self.pending_path, self.confirm_path, self.state_path
+        )["message_ids"], [31, 32])
         self.assertNotIn("intismeran_delivery_pending", pending)
         # The existing integrated runner promotes the pending file only after
         # successful sender completion and confirmation creation.
@@ -286,6 +353,9 @@ class IntismeranDeliveryRecoveryTests(unittest.TestCase):
             self.read(self.state_path)["intismeran_delivery_pending"]["report_digest"],
             confirm["message_sha256"],
         )
+        self.assertEqual(bio_runner.verified_intismeran_receipt(
+            report, self.pending_path, self.confirm_path, self.state_path
+        )["message_ids"], [31])
 
     def test_actual_recovery_template_passes_production_korean_guard_offline(self):
         row = {

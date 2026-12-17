@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 import qlex_telegram_send as base
 import intismeran_program_guard as clinical_guard
+import bio_korean_guard as language_guard
 
 KST = ZoneInfo('Asia/Seoul')
 CONFIRM_PATH = pathlib.Path('out/intismeran_structured_send_confirmed.json')
@@ -89,16 +90,73 @@ def phase3_hr(text: str, label: str) -> str:
     return ''
 
 
-def build_structured_summary(title: str, article_text: str, resolved_url: str) -> str:
+def source_trial_codes(text: str) -> list[str]:
+    normalized = re.sub(r'[－‐‑–—]', '-', text)
+    found = [(match.start(), match[1]) for match in
+             re.finditer(r'\b(?:interpath|v940)[- ]?(\d{3})\b', normalized, re.I)]
+    for code, nct in clinical_guard.TRIAL_IDS.items():
+        found.extend((match.start(), code) for match in re.finditer(re.escape(nct), normalized, re.I))
+    return list(dict.fromkeys(code for _, code in sorted(found)))
+
+
+def source_excerpt_ko(text: str) -> str:
+    converted = language_guard.apply_common_replacements(text)
+    if (language_guard.general_english_words(converted) or language_guard.has_japanese(converted)
+            or language_guard.untranslated_hanja(converted)):
+        return language_guard.translate_to_korean(text)
+    return converted
+
+
+def other_trial_summary(title: str, article_text: str, resolved_url: str, code: str,
+                        publication_day: dt.date | None) -> str:
+    # The December 17 event still belongs to its dated, corroborated recovery
+    # path. A later, independently dated 005 update must not be blocked forever.
+    if code == '005' and clinical_guard.verified_interim_005(title + ' ' + article_text):
+        if publication_day is None:
+            raise RuntimeError('Intismeran 005 interim original publication date unverified')
+        if publication_day == clinical_guard.RECOVERY_DAY:
+            raise RuntimeError('Intismeran December 17 interim report requires its verified recovery path')
+    if len(title) > 470:
+        raise RuntimeError('Intismeran original title exceeds verified translation bound')
+    label = ('INTerpath-' + code + ' (' + clinical_guard.TRIAL_IDS[code] + ')'
+             if code in clinical_guard.TRIAL_IDS else '원문에 제시된 인티스메란 임상')
+    # Translate sentences explicitly attributed to this trial. Do not infer
+    # enrollment, stage, safety, regulatory plans or hazard ratios from another
+    # trial described in the article's historical background.
+    excerpts = [
+        sentence for sentence in sentence_candidates(article_text[:4500])
+        if 30 <= len(sentence) <= 470 and code and source_trial_codes(sentence) == [code]
+    ][:2]
+    lines = [f'**인티스메란 {label} 원문 업데이트**', '',
+             '- **원문 제목:** ' + source_excerpt_ko(title),
+             '- **시험:** ' + label]
+    if publication_day is not None:
+        lines.append('- **원문 발표일:** ' + publication_day.isoformat())
+    for sentence in excerpts:
+        lines.append('- **해당 시험 본문:** ' + source_excerpt_ko(sentence))
+    if not excerpts:
+        lines.append('- **본문 확인:** 원문을 열람했으나 해당 시험만의 결과 문장을 자동 분리하지 못했습니다.')
+    lines += [
+        '- **해석 범위:** 제목·해당 시험 문장에 명시된 내용이며, 효과 크기·분석 대상 인원·최종 성공 여부는 원문에서 별도로 확인해야 합니다.',
+        '- **알테오젠 관점:** 피하주사 적용과 계약상 수익 발생 여부는 해당 시험별 확인이 필요합니다.',
+        '- 원문: ' + resolved_url,
+    ]
+    return '\n'.join(lines)
+
+
+def build_structured_summary(title: str, article_text: str, resolved_url: str,
+                             publication_day: dt.date | None = None) -> str:
     low = article_text.lower()
     title_low = title.lower()
     japanese = bool(re.search(r'[ぁ-んァ-ン]', article_text + title))
-    is_interpath001 = (
-        'interpath-001' in low
-        or 'interpath-001' in title_low
-        or 'interpath－001' in article_text
-        or 'interpath‐001' in article_text
-    )
+    title_trials = source_trial_codes(title)
+    lead_trials = source_trial_codes(article_text[:900])
+    code = (title_trials[0] if len(title_trials) == 1 else
+            '005' if clinical_guard.bladder_005_candidate(title) else
+            lead_trials[0] if not title_trials and lead_trials else '')
+    if code != '001':
+        return other_trial_summary(title, article_text, resolved_url, code, publication_day)
+    is_interpath001 = True
     has_rfs = 'recurrence-free survival' in low or bool(re.search(r'\bRFS\b', article_text))
     has_dmfs = 'distant metastasis-free survival' in low or bool(re.search(r'\bDMFS\b', article_text))
     endpoints_met = any(x in low for x in ('met endpoints', 'met its primary endpoint', 'met the primary endpoint', 'statistically significant')) or any(
@@ -109,8 +167,6 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str) -
     title_code = re.search(r'\binterpath[- ]?(\d{3})\b', title_low)
     if (title_code and title_code[1] != '001') or clinical_guard.bladder_005_candidate(title):
         is_interpath001 = False
-    if clinical_guard.verified_interim_005(title + ' ' + article_text):
-        raise RuntimeError('Intismeran interim report requires its independently verified recovery path')
     if is_interpath001 and has_rfs and has_dmfs and endpoints_met:
         headline = 'Merck·Moderna, INTerpath-001 흑색종 3상에서 RFS·DMFS 모두 달성'
     else:
@@ -237,7 +293,8 @@ def build_message(report_text: str) -> str:
             continue
         if len(article_text) < 350:
             continue
-        summaries.append(build_structured_summary(title, article_text, resolved))
+        publication_day = clinical_guard.article_publication_day(page, resolved)
+        summaries.append(build_structured_summary(title, article_text, resolved, publication_day))
     # No partial-news success: a failed source must not advance all candidate
     # keys. Registry-only reports were previously dropped by report_blocks().
     if len(summaries) != len(blocks):

@@ -4,6 +4,7 @@ import copy
 import datetime as dt
 import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -12,6 +13,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import intismeran_program_guard as guard
 import intismeran_qlex_watch as watch
+import bio_korean_guard as korean
+import bio_korean_guard_strict_v2 as strict_korean
 
 GOOD = ("The Phase 2 INTerpath-005 trial of intismeran for bladder cancer met the "
         "efficacy threshold at an interim analysis of disease-free survival. "
@@ -20,6 +23,23 @@ GOOD = ("The Phase 2 INTerpath-005 trial of intismeran for bladder cancer met th
 
 
 class CollectionRecoveryTests(unittest.TestCase):
+    def test_serialized_workflows_load_latest_receipts_instead_of_trigger_sha(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        for name in ("bio-qlex-intismeran-watch.yml", "qlex-sc-bio-fallback.yml"):
+            workflow = (root / ".github/workflows" / name).read_text()
+            checkout = re.search(r"(?ms)^      - name: Checkout[^\n]*\n(.*?)(?=^      - name:|\Z)", workflow)
+            self.assertIsNotNone(checkout, name)
+            self.assertRegex(checkout[1], r"(?m)^          ref: main\s*$", name)
+
+    def test_nine_verified_trial_names_survive_korean_guard_without_translation(self):
+        with patch.object(korean, "translate_to_korean", side_effect=AssertionError("known trial needs no translation")):
+            for code in guard.TRIAL_IDS:
+                line = f"INTerpath-{code} 임상 결과"
+                self.assertEqual(strict_korean.ensure_korean_text(line), line)
+        with patch.object(korean, "translate_to_korean", side_effect=lambda text: text):
+            with self.assertRaises(RuntimeError):
+                strict_korean.ensure_korean_text("INTerpath-999 임상 결과")
+
     def row(self):
         return {"url": guard.OFFICIAL_005_URL, "day": guard.RECOVERY_DAY, "body": GOOD}
 
