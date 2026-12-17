@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send one independently verified chart after the ordinary text receipt.
+"""Send one independently verified chart before the ordinary text message.
 
 The sender never retries a POST, including when Telegram's response is unclear.
 It records only non-secret receipt fields and never sends a synthetic message.
@@ -23,7 +23,6 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "out"
 PHOTO = OUT / "crypto_etf_flow_chart.png"
-TEXT_RECEIPT = OUT / "crypto_liquidity_watch_telegram_confirmed.json"
 PREPARATION_STATUS = OUT / "crypto_etf_chart_preparation_status.json"
 CHART_RECEIPT = OUT / "crypto_etf_flow_chart_receipt.json"
 
@@ -51,11 +50,6 @@ def send_chart(token: str, chat_id: str, expected: str, *, urlopen=None) -> dict
     urlopen = urlopen or urllib.request.urlopen
     if not token or not chat_id or not expected:
         raise RuntimeError("Telegram route is incomplete")
-    text_receipt = json.loads(TEXT_RECEIPT.read_text(encoding="utf-8"))
-    text_ids = text_receipt.get("message_ids")
-    if (text_receipt.get("status") != "confirmed" or not isinstance(text_ids, list) or not text_ids
-            or any(not isinstance(x, int) or isinstance(x, bool) or x <= 0 for x in text_ids)):
-        raise RuntimeError("ordinary text delivery is not confirmed")
     if CHART_RECEIPT.exists():
         raise RuntimeError("chart attempt already recorded; do not automatically retry")
     image = PHOTO.read_bytes()
@@ -76,7 +70,7 @@ def send_chart(token: str, chat_id: str, expected: str, *, urlopen=None) -> dict
         raise RuntimeError("Telegram bot identity did not match the existing route")
     digest = hashlib.sha256(image).hexdigest()
     record = {"status": "unconfirmed", "stage": "before_single_post", "chart_sha256": digest,
-              "bot_username": username, "text_message_ids": text_receipt["message_ids"],
+              "bot_username": username,
               "attempted_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds")}
     atomic_json(CHART_RECEIPT, record)
     data, content_type = multipart(chat_id, image)
