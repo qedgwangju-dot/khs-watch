@@ -55,6 +55,8 @@ class CryptoFlowChartTest(unittest.TestCase):
     def test_rate_conversion_uses_decimal_rounding(self):
         self.assertEqual(chart.krw_text(-389, "1342.70"), "-5,223억원")
         self.assertEqual(chart.krw_text(-6268.8, "1342.70"), "-8조 4,171억원")
+        self.assertEqual(chart.amount_label(-160.8, None), "-160.8백만달러 (원화 환산 확인 불가)")
+        self.assertEqual(chart.krw_note(-160.8, None), "원화 환산 확인 불가")
 
     def test_prior_official_fx_allowed_but_future_or_stale_rejected(self):
         fx = {"rate_krw_per_usd": "1342.7", "date": "2026-11-25", "source": "한국은행 ECOS"}
@@ -151,10 +153,25 @@ class CryptoFlowChartTest(unittest.TestCase):
             with Image.open(output) as picture:
                 self.assertEqual(picture.size, (1600, 2144))
                 picture.verify()
+
+            fx.write_text(json.dumps({
+                "krw_conversion": "deferred",
+                "requested_date": observed["date"],
+                "source": "한국은행 ECOS 원/미국달러(매매기준율)",
+                "reason": "fixture: official lookup unavailable",
+            }) + "\n", encoding="utf-8")
+            usd_output = root / "chart-usd-only.png"
+            args[-1] = str(usd_output)
+            with patch.object(sys, "argv", args):
+                chart.main()
+            with Image.open(usd_output) as picture:
+                self.assertEqual(picture.size, (1600, 2144))
+                picture.verify()
+
             if os.getenv("CRYPTO_CHART_CI_ARTIFACT") == "1":
                 target = Path("out/crypto_etf_flow_chart_ci.png")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(output.read_bytes())
+                target.write_bytes(usd_output.read_bytes())
 
     def test_history_write_failure_does_not_break_existing_collection(self):
         with patch.object(watcher, "fetch", return_value=self.synthetic_html):
