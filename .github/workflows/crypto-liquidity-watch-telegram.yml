@@ -445,6 +445,7 @@ jobs:
       - name: Prepare verified BTC ETF flow chart
         id: prepare_crypto_chart
         if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        continue-on-error: true
         run: |
           for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py tests/test_crypto_etf_flow_chart.py; do
             expected="$(git rev-parse "${GITHUB_SHA}:$file")"
@@ -481,8 +482,18 @@ jobs:
               json.dumps(status, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           PY
 
+      - name: Send verified BTC ETF chart before text alert
+        id: send_crypto_chart
+        continue-on-error: true
+        if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
+        run: python scripts/crypto_etf_chart_telegram.py
+
       - name: Send meaningful change to exact Telegram bot
-        if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != '' && steps.send_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart_receipt.json') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -712,14 +723,23 @@ jobs:
           print(f"coinbase_catalyst_delivery_confirmed=true bot=@{username} message_ids={ids}")
           PY
 
-      - name: Send verified BTC ETF chart after text confirmation
-        if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
-        run: python scripts/crypto_etf_chart_telegram.py
-
+      - name: Validate crypto text and chart delivery
+        if: always() && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          photo = pathlib.Path('out/crypto_etf_flow_chart_receipt.json')
+          text = pathlib.Path('out/crypto_liquidity_watch_telegram_confirmed.json')
+          try:
+              photo_data = json.loads(photo.read_text(encoding='utf-8'))
+          except Exception as exc:
+              raise SystemExit(f'Crypto alert image was not confirmed by Telegram: {exc}')
+          if photo_data.get('status') != 'confirmed' or not isinstance(photo_data.get('message_id'), int) or photo_data['message_id'] <= 0:
+              raise SystemExit('Crypto alert image was not confirmed by Telegram')
+          if not text.is_file():
+              raise SystemExit('Crypto alert text supplement was not confirmed after the image')
+          print('crypto_image_and_text_delivery_confirmed=true')
+          PY
       - name: Persist baseline or confirmed state
         if: always()
         run: |
@@ -739,12 +759,15 @@ jobs:
           print("true" if ok else "false")
           PY
           )"
-            if [ -f out/crypto_liquidity_watch_telegram_confirmed.json ] && [ "$chart_delivery_confirmed" = "true" ]; then
+            if [ "$chart_delivery_confirmed" = "true" ]; then
               if [ -f out/crypto_liquidity_watch_pending_state.json ]; then
                 cp out/crypto_liquidity_watch_pending_state.json data/crypto_liquidity_watch_state.json
               fi
+              if [ ! -f out/crypto_liquidity_watch_telegram_confirmed.json ]; then
+                echo "Crypto chart delivery was confirmed; state advanced on the primary image to prevent duplicate chart alerts, but the text supplement was not confirmed."
+              fi
             else
-              echo "Crypto text and chart delivery were not both confirmed; watcher state intentionally not advanced."
+              echo "Crypto chart delivery was not confirmed; watcher state intentionally not advanced."
             fi
           fi
           if [ ! -f out/samsung_wallet_stablecoin_telegram.txt ] || [ -f out/samsung_wallet_stablecoin_telegram_confirmed.json ]; then
