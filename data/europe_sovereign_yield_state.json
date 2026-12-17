@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-17T22:50:38+09:00",
+  "last_checked_kst": "2026-12-18T03:42:23+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -799,7 +799,7 @@
       },
       {
         "date": "2026-12-17",
-        "value": 4.49
+        "value": 4.54
       }
     ],
     "de_mkt": [
@@ -1001,7 +1001,7 @@
       },
       {
         "date": "2026-12-17",
-        "value": 3.15
+        "value": 3.18
       }
     ],
     "it10": [
@@ -1203,7 +1203,7 @@
       },
       {
         "date": "2026-12-17",
-        "value": 4.2
+        "value": 4.23
       }
     ],
     "uk_mkt": [
@@ -1405,7 +1405,7 @@
       },
       {
         "date": "2026-12-17",
-        "value": 5.0
+        "value": 5.05
       }
     ]
   },
@@ -1428,10 +1428,10 @@
   "last_values": {
     "de10": 3.14,
     "uk10": 4.9374,
-    "fr_mkt": 4.49,
-    "de_mkt": 3.15,
-    "it10": 4.2,
-    "uk_mkt": 5.0
+    "fr_mkt": 4.54,
+    "de_mkt": 3.18,
+    "it10": 4.23,
+    "uk_mkt": 5.05
   },
   "last_change_basis": {
     "de10": "공식자료 이전 관측일 2026-12-16 대비",
@@ -2235,10 +2235,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-17T22:50:41+09:00",
-    "source_fail_streak": 260,
+    "checked_at_kst": "2026-12-18T03:42:26+09:00",
+    "source_fail_streak": 261,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-17T22:50:41+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-18T03:42:26+09:00",
     "source_access": "access_restricted"
   }
 }
