@@ -712,15 +712,40 @@ jobs:
           print(f"coinbase_catalyst_delivery_confirmed=true bot=@{username} message_ids={ids}")
           PY
 
+      - name: Send verified BTC ETF chart after text confirmation
+        if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
+        run: python scripts/crypto_etf_chart_telegram.py
+
       - name: Persist baseline or confirmed state
         if: always()
         run: |
-          if [ ! -f out/crypto_liquidity_watch_telegram.txt ] || [ -f out/crypto_liquidity_watch_telegram_confirmed.json ]; then
+          if [ ! -f out/crypto_liquidity_watch_telegram.txt ]; then
             if [ -f out/crypto_liquidity_watch_pending_state.json ]; then
               cp out/crypto_liquidity_watch_pending_state.json data/crypto_liquidity_watch_state.json
             fi
           else
-            echo "Telegram delivery was not confirmed; watcher state intentionally not advanced."
+            chart_delivery_confirmed="$(python - <<'PY'
+          import json, pathlib
+          receipt = pathlib.Path("out/crypto_etf_flow_chart_receipt.json")
+          try:
+              data = json.loads(receipt.read_text(encoding="utf-8"))
+              ok = data.get("status") == "confirmed" and isinstance(data.get("message_id"), int) and data["message_id"] > 0
+          except Exception:
+              ok = False
+          print("true" if ok else "false")
+          PY
+          )"
+            if [ -f out/crypto_liquidity_watch_telegram_confirmed.json ] && [ "$chart_delivery_confirmed" = "true" ]; then
+              if [ -f out/crypto_liquidity_watch_pending_state.json ]; then
+                cp out/crypto_liquidity_watch_pending_state.json data/crypto_liquidity_watch_state.json
+              fi
+            else
+              echo "Crypto text and chart delivery were not both confirmed; watcher state intentionally not advanced."
+            fi
           fi
           if [ ! -f out/samsung_wallet_stablecoin_telegram.txt ] || [ -f out/samsung_wallet_stablecoin_telegram_confirmed.json ]; then
             if [ -f out/samsung_wallet_stablecoin_watch_pending_state.json ]; then
@@ -822,14 +847,6 @@ jobs:
             sleep $((attempt * 3))
           done
           exit 1
-
-      - name: Send verified BTC ETF chart after text confirmation
-        if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
-        run: python scripts/crypto_etf_chart_telegram.py
 
       - name: Upload verification artifacts
         if: always()
