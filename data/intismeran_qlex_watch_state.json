@@ -445,8 +445,8 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2449e08c634c888f69604985cddf22&url=https%3a%2f%2fseekingalpha.com%2fnews%2f4684052-moderna-retreats-cancer-shot-data-bladder-cance&c=3446215401741832712&mkt=en-us",
       "published": "Thu, 17 Dec 2026 11:29:00 GMT",
       "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
-      "reason": "",
-      "retry_at": ""
+      "reason": "HTTPError",
+      "retry_at": "2026-12-17T21:16:14+00:00"
     },
     {
       "source": "Google News",
@@ -454,12 +454,12 @@
       "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNbzVvU2RVeWpyLW9ZTkVNblFHQU5mOGY5M1JtMWFyNU9VbVBLc3ZTVGFpQTRUbU01aUNpQXRWZE1jdTQ5TWtlMDhPd0ZSYW1fNFBuUkZlUjBPMWF1TDhlTmIyU2VhcHpfeWlGdXI0Z0wzbXpjcWVZRFA3R1g4RHdTeGZFQmpVTUlfaW5BY0xzaXNlMzhpNG9KSmVZdkM2akMtYWQ5YWE2LVVvM1k5Y2k0MjBpblNqZEJSLVJCRzdnOVhmRHFCVDRwaDUyOXk?oc=5",
       "published": "Thu, 17 Dec 2026 17:34:06 GMT",
       "text": "Moderna Stock Price Forecast — MRNA ($268) $310 Upside Target on Bladder Cancer Vaccine Win With Merck TradingNEWS",
-      "reason": "",
-      "retry_at": ""
+      "reason": "HTTPError",
+      "retry_at": "2026-12-17T21:16:14+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 8,
+    "unverified": 10,
     "deferred": 10,
     "prepared": 0
   },
