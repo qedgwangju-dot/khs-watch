@@ -589,7 +589,8 @@ def direction(stage, row):
         return None
     # Actual attacks and explicit failed diplomacy take precedence over a
     # meeting/ceasefire background later in the same headline.
-    if (_separate_attack_headline(title) or _completed_attack_headline(title)
+    if (_frontline_energy_workers_attack(stage, row)
+            or _separate_attack_headline(title) or _completed_attack_headline(title)
             or _conditional_attack_threat(title, tags)
             or stage._report_with_completed_action(title)):
         return 'red'
