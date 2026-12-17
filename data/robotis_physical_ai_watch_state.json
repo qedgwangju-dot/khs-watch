@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-17T19:57:47.970110+00:00",
+  "updated_at": "2026-12-17T21:10:52.096360+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1238,32 +1238,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 49208034727,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "609bf0f9dad1a2a1c468a588cbb076bf90c5d2e2e09797b940abdbdd94ad1320",
-        "66d885074173dbe100b29e01fdffa833120a1ea59048e1cc466c169568382109",
-        "ac3530294a49cbed72eaa379ca47202304f03f06a680da8b4d05adc912e0c573",
-        "b766b6f2963bee0bdece1d5226c071e74ba948337c32b9eaee869ec3b1d6ac41",
-        "da7f27f2953d9ecfe6e4e873d27345855158fe944c68705850cb72382e73bb34",
-        "f54d4f2fa8bae57e9240cc42fda7f35130cfd918dc3034cf8b33dc707a7e9147"
-      ],
-      "message_ids": [
-        477,
-        481
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-14T03:51:08.019032+00:00"
-    },
-    {
       "run_id": 49208825440,
       "outcome": "normal_silence",
       "confirmed_event_keys": [],
@@ -1519,17 +1493,27 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-17T19:57:47.970110+00:00"
+    },
+    {
+      "run_id": 50158339751,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-17T21:10:52.096360+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50144006958,
+    "run_id": 50158339751,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-17T19:57:47.970110+00:00"
+    "state_timestamp_utc": "2026-12-17T21:10:52.096360+00:00"
   },
   "last_selected_events": [],
   "message_corrections": {
