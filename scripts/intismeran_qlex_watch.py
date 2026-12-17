@@ -418,6 +418,16 @@ def is_recovery_story(item: Item) -> bool:
         return False
     if item.canonical == canonicalize_url(clinical_guard.OFFICIAL_005_URL):
         return True  # Exact verified issuer original, even if an index truncates its title.
+    # Directly read on December 17: this market-reaction headline reports the
+    # same interim program-expansion event, with no new bladder-cancer outcome
+    # numbers. Its 42% figure explicitly belongs to historical melanoma data.
+    # Bind the exact URL/title/day only; never suppress stock news generally.
+    reprint = urllib.parse.urlsplit(item.canonical)
+    if (reprint.hostname in {"invezz.com", "www.invezz.com"}
+            and reprint.path.rstrip("/") == "/news/2026/12/17/why-is-moderna-stock-rallying-22-in-premarket-trading-on-thursday"
+            and normalize(item.title) == "why is moderna stock rallying 22 in premarket trading on thursday"
+            and stamp.date() == clinical_guard.RECOVERY_DAY):
+        return True
     low = item.full.lower()
     title = item.title.lower()
     title_codes = set(re.findall(r"\b(?:interpath|v940)[- ]?(\d{3})\b", title))

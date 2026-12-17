@@ -162,6 +162,20 @@ class CollectionRecoveryTests(unittest.TestCase):
         item.published = "2026-12-18T12:00:00Z"
         self.assertIsNone(watch.event_key(item))
 
+    def test_verified_market_reaction_reprint_does_not_hide_new_trial_news(self):
+        title = "Why is Moderna stock rallying 22% in premarket trading on Thursday?"
+        url = "https://invezz.com/news/2026/12/17/why-is-moderna-stock-rallying-22-in-premarket-trading-on-thursday/"
+        item = watch.Item("Bing News", title, url, "Thu, 17 Dec 2026 00:07:00 GMT")
+        self.assertTrue(watch.is_recovery_story(item))
+        item.url = "https://invezz.com/news/2026/12/17/new-trial-results/"
+        self.assertFalse(watch.is_recovery_story(item))
+        item.url = url
+        item.title = "INTerpath-005 final results after Moderna stock rally"
+        self.assertFalse(watch.is_recovery_story(item))
+        item.title = title
+        item.published = "2026-12-18T13:08:02Z"
+        self.assertFalse(watch.is_recovery_story(item))
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
