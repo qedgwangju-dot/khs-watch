@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-15",
-  "digest": "1fa80ab8ce547784edc8c1cd",
+  "last_date": "2026-12-16",
+  "digest": "8db99970435578fdf0b39886",
   "format_version": 3,
   "sector_history": [
     {
@@ -907,22 +907,36 @@
         "반도체·자동화 장비": 1,
         "산업재·자동화": 1
       }
+    },
+    {
+      "date": "2026-12-16",
+      "digest": "8db99970435578fdf0b39886",
+      "complete": false,
+      "buy_complete": false,
+      "sell_complete": false,
+      "buy_usd": {
+        "업종 미확인": 0.0
+      },
+      "sell_usd": {
+        "바이오·헬스케어": 0.0,
+        "AI·클라우드·기업용 소프트웨어": 0.0,
+        "반도체·자동화 장비": 0.0,
+        "전자상거래": 0.0
+      },
+      "buy_rows": {
+        "업종 미확인": 2
+      }
     }
   ],
-  "updated_at": "2026-12-16T09:57:18.145024+00:00",
+  "updated_at": "2026-12-17T01:34:32.066728+00:00",
   "last_delivery": {
-    "last_date": "2026-12-15",
-    "digest": "1fa80ab8ce547784edc8c1cd",
+    "last_date": "2026-12-16",
+    "digest": "8db99970435578fdf0b39886",
     "message_ids": [
-      183
+      184
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-16T09:57:20.797411+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-16",
-    "digest": "8db99970435578fdf0b39886",
-    "reserved_at": "2026-12-17T01:34:32.935925+00:00"
+    "confirmed_at": "2026-12-17T01:34:35.724766+00:00"
   }
 }
