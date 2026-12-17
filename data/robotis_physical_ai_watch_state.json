@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-17T01:02:18.474610+00:00",
+  "updated_at": "2026-12-17T02:20:09.972656+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1222,10 +1222,16 @@
     "dc63c2403352f1672c78a96ee56971dd4e96148a2f992a0ca8b1bdaf0e0c4b64",
     "349ca7197df9f3d467bfa3b1cc52a4190a2556212ffa2118794f8de96d2a1936",
     "8b200988f46b90954c8a4026aecdc42be703a6f9580c32f27444c59a4ccf16bc",
-    "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff"
+    "5af41b6533fede6232ef0de24129acadb9998b1c9ecdd4542a8d4fd133dde6ff",
+    "11f3430392b54755c4f841465e32bd07136f3c730c12232218f63559d8a123fd",
+    "597b4462beea5ddcc858d5e00d96e73790ca2391f158a738f925315ebd171efc"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "11f3430392b54755c4f841465e32bd07136f3c730c12232218f63559d8a123fd",
+    "597b4462beea5ddcc858d5e00d96e73790ca2391f158a738f925315ebd171efc"
+  ],
   "groups": [
+    "battery",
     "ess_battery",
     "ev_46_series",
     "hyundai_atlas_rollout",
@@ -1233,16 +1239,6 @@
     "wonik"
   ],
   "delivery_history": [
-    {
-      "run_id": 48952093521,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-12T08:25:46.359458+00:00"
-    },
     {
       "run_id": 48966162539,
       "outcome": "normal_silence",
@@ -1506,19 +1502,66 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-17T01:02:18.474610+00:00"
+    },
+    {
+      "run_id": 49958260320,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "11f3430392b54755c4f841465e32bd07136f3c730c12232218f63559d8a123fd",
+        "597b4462beea5ddcc858d5e00d96e73790ca2391f158a738f925315ebd171efc"
+      ],
+      "message_ids": [
+        488
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-17T02:20:09.972656+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 49946747666,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-17T01:02:18.474610+00:00"
+    "run_id": 49958260320,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "11f3430392b54755c4f841465e32bd07136f3c730c12232218f63559d8a123fd",
+      "597b4462beea5ddcc858d5e00d96e73790ca2391f158a738f925315ebd171efc"
+    ],
+    "message_ids": [
+      488
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-17T02:20:09.972656+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "11f3430392b54755c4f841465e32bd07136f3c730c12232218f63559d8a123fd",
+      "group": "battery",
+      "title": "에코프로, 로봇·ESS로 양극재 시장 확대···신규 수주 나선다 - 스마트비즈",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1DY0szR2R4alFTeXN6QVRnUUxDZjNBRHcwLXNGT1daY0I3Q1QyUnl2MThCdGEzRXhwZml6WlB1ckwxYmRNTzZxWlVMczkxQWdvVkFHRENLT0NTcG9EN2VxZ3RNYlNNc05ndXZGcA?oc=5",
+      "source": "스마트비즈",
+      "source_url": "https://www.smartbizn.com",
+      "published": "2026-12-17T01:57:54+00:00"
+    },
+    {
+      "key": "597b4462beea5ddcc858d5e00d96e73790ca2391f158a738f925315ebd171efc",
+      "group": "hyundai_atlas_rollout",
+      "title": "'98% 정확도' 보스턴다이내믹스 아틀라스, 현대차 HMGMA서 실전 테스트 합격점 - 더구루",
+      "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBpdmFwdGFxM2dhcHMtQmYwNDBxTDlnMzZoa1RqOXVRMS1IdTB1REVydWJOVmUzbXR3ZUpJVzFSamY0cFVfTTlHTDJ2YmxPUXNHZE5OVWdhN1FXZDZITWtJUDVITQ?oc=5",
+      "source": "더구루",
+      "source_url": "https://www.theguru.co.kr",
+      "published": "2026-12-17T00:58:04+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
