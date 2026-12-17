@@ -173,6 +173,44 @@ class CryptoFlowChartTest(unittest.TestCase):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(usd_output.read_bytes())
 
+    def test_daily_chart_renders_when_calendar_history_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            history = root / "history.json"
+            state_path = root / "state.json"
+            fx = root / "fx.jsonl"
+            output = root / "chart.png"
+
+            def fetch_live_only(url, timeout=30):
+                if url == watcher.FARSIDE_BTC_HISTORY_URL:
+                    raise OSError("fixture: historical endpoint unavailable")
+                return self.synthetic_html
+
+            with patch.object(watcher, "fetch", side_effect=fetch_live_only), patch.dict(os.environ, {"GITHUB_RUN_ID": "window-unavailable-run"}):
+                etf = watcher.btc_etf_flow(chart_history_path=history)
+            self.assertTrue(all(not etf["windows"][key]["valid"] for key in ("1m", "2m", "3m")))
+            self.assertTrue(history.is_file())
+            evidence = json.loads(history.read_text(encoding="utf-8"))
+            self.assertEqual(evidence["rows"][-1]["date"], etf["date"])
+            self.assertGreaterEqual(len(evidence["rows"]), 10)
+
+            state_path.write_text(json.dumps({
+                "btc_etf": etf, "rates": {}, "errors": [],
+                "updated_at_kst": "2026-11-30T09:55:47+09:00",
+            }), encoding="utf-8")
+            fx.write_text(json.dumps({
+                "rate": 1342.7, "date": etf["date"], "requested_date": etf["date"],
+                "source": "한국은행 ECOS",
+            }) + "\n", encoding="utf-8")
+            args = ["chart", "--state", str(state_path), "--series", str(history),
+                    "--fx-log", str(fx), "--run-id", "window-unavailable-run",
+                    "--output", str(output)]
+            with patch.object(sys, "argv", args):
+                chart.main()
+            with Image.open(output) as picture:
+                self.assertEqual(picture.size, (1600, 2144))
+                picture.verify()
+
     def test_history_write_failure_does_not_break_existing_collection(self):
         with patch.object(watcher, "fetch", return_value=self.synthetic_html):
             baseline = watcher.btc_etf_flow()
