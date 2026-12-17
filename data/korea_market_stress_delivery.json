@@ -238,6 +238,15 @@
           "status": "confirmed",
           "telegram_date_utc": "2026-12-17T19:21:59+00:00",
           "text_match": true
+        },
+        {
+          "chat_match": true,
+          "media_kind": "text",
+          "message_id_valid": true,
+          "receipt_proof": "9d4a30d16a079ec4f36fe150208840d9f231a456055b28b0a36ad788695ff21f",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-17T19:22:02+00:00",
+          "text_match": true
         }
       ],
       "recorded_at": "2026-12-17T19:21:53.090145+00:00",
