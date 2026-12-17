@@ -185,12 +185,11 @@ class CryptoFlowChartTest(unittest.TestCase):
             root = Path(directory)
             photo = root / "chart.png"
             Image.new("RGB", (40, 60), "white").save(photo)
-            text = root / "text-receipt.json"
             preparation = root / "preparation.json"
             receipt = root / "chart-receipt.json"
-            text.write_text(json.dumps({"status": "confirmed", "message_ids": [437]}), encoding="utf-8")
             preparation.write_text(json.dumps({"status": "generated", "photo_sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}), encoding="utf-8")
-            with patch.object(sender, "PHOTO", photo), patch.object(sender, "TEXT_RECEIPT", text), patch.object(sender, "PREPARATION_STATUS", preparation), patch.object(sender, "CHART_RECEIPT", receipt):
+            # The chart is deliberately sent before the ordinary text receipt exists.
+            with patch.object(sender, "PHOTO", photo), patch.object(sender, "PREPARATION_STATUS", preparation), patch.object(sender, "CHART_RECEIPT", receipt):
                 requests = []
 
                 def successful(req, timeout):
