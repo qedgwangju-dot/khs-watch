@@ -52,6 +52,24 @@ class CryptoFlowChartTest(unittest.TestCase):
         self.assertEqual(chart.direction(-389, -453), "순유출 규모 축소")
         self.assertEqual(chart.direction(-1, 1), "순유입 → 순유출")
 
+    def test_missing_fund_chart_label_tracks_arkb_tbit_rename(self):
+        tickers = list(watcher.FUND_TICKERS)
+        before = watcher.fund_ticker_labels_for_date(dt.date(2026, 12, 14))
+        after = watcher.fund_ticker_labels_for_date(dt.date(2026, 12, 15))
+        self.assertEqual(before[3], "ARKB")
+        self.assertEqual(after[3], "TBIT")
+        cells = ["0.0"] * (len(tickers) + 1)
+        cells[3] = "-"
+        missing = chart.missing_source_tickers_by_date(
+            [{"date": "2026-12-16", "ticker_labels": after, "source_cells": cells}],
+            tickers,
+        )
+        self.assertEqual(missing["2026-12-16"], ["TBIT"])
+        legacy = chart.missing_source_tickers_by_date(
+            [{"date": "2026-12-14", "source_cells": cells}], tickers
+        )
+        self.assertEqual(legacy["2026-12-14"], ["ARKB"])
+
     def test_rate_conversion_uses_decimal_rounding(self):
         self.assertEqual(chart.krw_text(-389, "1342.70"), "-5,223억원")
         self.assertEqual(chart.krw_text(-6268.8, "1342.70"), "-8조 4,171억원")
