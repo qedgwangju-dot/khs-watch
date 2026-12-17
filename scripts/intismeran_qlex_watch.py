@@ -310,6 +310,19 @@ def event_key(item: Item) -> str | None:
     klass = source_class(item)
     hrs = sorted(set(re.findall(r"\bHR\s*[=:]?\s*(0?\.\d+)", item.full, re.I)))
 
+    # This exact December 12 retrospective was read and compared with Merck's
+    # October 22 INTerpath-001 release (0.58/0.62; 24.6 months; 1,137 people).
+    # Bind only this verified reprint to the previously delivered event. A
+    # different URL, title, publication day, or first numerical disclosure is
+    # not covered by this alias. Bing dates this one a day before its original.
+    reprint = urllib.parse.urlsplit(item.canonical)
+    reprint_day = parse_published(item.published)
+    if (reprint.hostname in {"www.findarticles.com", "findarticles.com"}
+            and reprint.path.rstrip("/") == "/intismeran-pembrolizumab-melanoma-phase-3-recurrence-results"
+            and normalize(item.title) == "intismeran plus pembrolizumab lowers melanoma recurrence in phase 3 trial"
+            and reprint_day and reprint_day.date() in {dt.date(2026, 12, 11), dt.date(2026, 12, 12)}):
+        return digest("interpath001_phase3_endpoints_met|2차 자료")
+
     title = item.title.lower()
     explicit = re.search(r"\b(?:interpath|v940)[- ]?(\d{3})\b", title)
     if explicit and explicit[1] in clinical_guard.TRIAL_IDS and explicit[1] not in {"001", "014"}:
@@ -398,16 +411,35 @@ def is_recovery_story(item: Item) -> bool:
     # Reprints of the same December 17 interim result are owned by the
     # verified event path; a later final result is not swallowed by this key.
     stamp = parse_published(item.published)
-    if not stamp or not 0 <= (stamp.date() - clinical_guard.RECOVERY_DAY).days <= NEWS_MAX_AGE_DAYS:
+    # Search-index timestamps can precede the issuer's actual publication by
+    # one day. This tolerance routes candidates for verification/deduplication;
+    # the report still requires the original publisher's December 17 date.
+    if not stamp or not -1 <= (stamp.date() - clinical_guard.RECOVERY_DAY).days <= NEWS_MAX_AGE_DAYS:
         return False
+    if item.canonical == canonicalize_url(clinical_guard.OFFICIAL_005_URL):
+        return True  # Exact verified issuer original, even if an index truncates its title.
     low = item.full.lower()
+    title = item.title.lower()
+    title_codes = set(re.findall(r"\b(?:interpath|v940)[- ]?(\d{3})\b", title))
+    if (title_codes - {"005"} or "non-muscle-invasive" in title
+            or any(nct.lower() in title for code, nct in clinical_guard.TRIAL_IDS.items() if code != "005")):
+        return False
     if not clinical_guard.bladder_005_candidate(low):
+        return False
+    # New final results, safety/regulatory actions and recruitment milestones
+    # are separate events even when a December 17 interim result is background.
+    if (re.search(r"\bfinal\s+(?:analysis|results)\b", title)
+            or re.search(r"\b(?:failed|fails|missed|misses|negative|halted|suspended|terminated|approved|approval|filed|enrollment|enrolment|recruitment|toxicity|adverse)\b", title)
+            or any(term in title for term in ("최종 결과", "최종 분석", "모집 완료", "임상 중단", "허가 승인"))):
         return False
     if re.search(r"final (?:analysis|results).{0,40}(?:met|showed|demonstrated|reported)", low):
         return False
     return (clinical_guard.verified_interim_005(low) or any(x in low for x in (
         "interim", "threshold", "program expansion", "encouraging", "advances bladder", "중간", "개발 확대",
-    )))
+        "met criteria", "met the criteria", "program expa", "shows promise", "early promise",
+        "promising", "sign of efficacy", "advances in bladder", "vaccine's success",
+    )) or bool(re.search(r"\bexpand\w*\b.{0,80}\bbladder\b.{0,80}\b(?:trial|program)", title))
+         or bool(re.search(r"\bearly\b.{0,100}\b(?:data|results)\b|\badvances?\b.{0,25}\bbladder\b", low)))
 
 
 def recover_bladder_005(state: dict, candidates: list[Item]) -> tuple[str, str]:

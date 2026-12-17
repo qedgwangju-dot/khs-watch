@@ -119,6 +119,49 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertIsNotNone(watch.event_key(item))
         self.assertFalse(watch.looks_like_phase3_result(item))
 
+    def test_december17_publisher_headline_variants_share_verified_recovery(self):
+        # These lead variants escaped the original interim/threshold-only
+        # classifier and re-entered the generic sender after delivery.
+        variants = (
+            "Merck and Moderna Phase 2 INTerpath-005 Met Criteria to Support Clinical Program Expa",
+            "Intismeran Shows Promise in Bladder Cancer INTerpath-005",
+            "Merck Moderna bladder cancer vaccine shows early promise",
+            "Merck Moderna cancer vaccine shows promising early signs in bladder cancer",
+            "Merck Moderna bladder cancer vaccine shows sign of efficacy",
+            "Merck Moderna Cancer Shot Shows Early Promise in Bladder Cancer",
+            "Intismeran advances in bladder cancer",
+            "Merck Moderna Expand Bladder Cancer Vaccine Trials",
+            "Moderna Merck cancer vaccine showed promising signs in bladder cancer",
+            "Moderna jumps on early bladder cancer vaccine data with Merck",
+            "Moderna and Merck rise after advances in a bladder cancer vaccine",
+        )
+        for title in variants:
+            with self.subTest(title=title):
+                item = watch.Item("Google News", title, "https://news.google.com/rss/articles/example", "2026-12-17T12:00:00Z")
+                self.assertTrue(watch.is_recovery_story(item))
+        for title in ("INTerpath-005 final results", "INTerpath-005 enrollment completed",
+                      "INTerpath-005 trial suspended", "INTerpath-011 shows promise in bladder cancer"):
+            item = watch.Item("Google News", title, "https://example.com/news", "2026-12-17T12:00:00Z", GOOD)
+            self.assertFalse(watch.is_recovery_story(item), title)
+
+    def test_search_index_date_does_not_override_original_publication(self):
+        item = watch.Item("Bing News", "Merck Moderna report early Intismeran results in bladder cancer",
+                          "https://example.com/news", "2026-12-16T20:25:00Z")
+        self.assertTrue(watch.is_recovery_story(item))
+        old_original = {**self.row(), "day": dt.date(2026, 12, 16)}
+        self.assertEqual(guard.corroborated_005([old_original], guard.RECOVERY_DAY), [])
+
+    def test_verified_melanoma_reprint_alias_does_not_hide_other_disclosures(self):
+        title = "Intismeran plus pembrolizumab lowers melanoma recurrence in phase 3 trial"
+        url = "https://www.findarticles.com/intismeran-pembrolizumab-melanoma-phase-3-recurrence-results/"
+        item = watch.Item("Bing News", title, url, "2026-12-11T17:07:00Z")
+        self.assertEqual(watch.event_key(item), "886e806a7045faf095775b6f")
+        item.url = "https://example.com/new-results"
+        self.assertIsNone(watch.event_key(item))
+        item.url = url
+        item.published = "2026-12-18T12:00:00Z"
+        self.assertIsNone(watch.event_key(item))
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
