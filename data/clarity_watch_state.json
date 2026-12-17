@@ -2,8 +2,8 @@
   "initialized": true,
   "source_version": 2,
   "bill": "H.R. 3633 — Digital Asset Market Clarity Act",
-  "last_checked_kst": "2026-12-17T15:01:29+09:00",
-  "last_checked_et": "2026-12-17T01:01:29-05:00",
+  "last_checked_kst": "2026-12-17T22:16:51+09:00",
+  "last_checked_et": "2026-12-17T08:16:51-05:00",
   "seen_event_keys": [
     "006e6ab03073f08fff5abe82f359652dbfac71815d0055090bc72a0df7182a50",
     "014ece5622c668588a744a4fffa905e803f51a087ad35edaafd5a1ef049e8081",
@@ -95,6 +95,7 @@
     "e25f8b9fb9d71a04676542c7e2da168c7c8b4be3e6fa63c3e9f38c1090bfc2ac",
     "e42e9820c4909bf39a8916d89ea1691049a398550d47c9f1862fcf327af6c8fb",
     "e52c5474ff113253be0fff47c38d900f2924f59d61a9edb48084889f2510ebef",
+    "e56b7f68dfe79871266ed22aeafe9397b295de8ac450212055711484f5e699b0",
     "e61a32c056680af3ee153334bd1f8008cb238f22e89f64fa5660de0d290cd9e1",
     "e654ccdc382e639fa878595b4da318d0d97e8b71fefc82f8c95cdf564026d369",
     "e781a8ccd154b4875864288f93583e37fc9656c5b474cd22cb8714dff8dbc22b",
@@ -108,7 +109,7 @@
     "fae400f86e5c7c7497de7708637dc5b3f87d05441c853b65e3742939ae233f84",
     "fe2906beaa0c20857bcf830328fd25f77105af8385b0204d7b2829adad3b2827"
   ],
-  "event_count": 51,
+  "event_count": 52,
   "source_errors": [
     "Senate Banking: fetch failed: https://www.banking.senate.gov/search/?q=Clarity+Act: HTTPError status=404 attempts=1",
     "RegInfo CFTC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3038: no recognizable EO review rows or explicit empty result",
@@ -121,10 +122,10 @@
   ],
   "collection_complete": false,
   "last_complete_check_kst": null,
-  "last_successful_delivery_kst": "2026-12-10T13:16:15+09:00",
+  "last_successful_delivery_kst": "2026-12-17T22:17:08+09:00",
   "telegram_message_ids": [
-    498,
-    499
+    541,
+    542
   ],
   "bot_username": "khs88790088790000_bot",
   "telegram_format": "korean_html_v7_negotiation_gate"
