@@ -49,5 +49,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "478b8a8db67884b57a33817ca8b4300c0ad142d715369e257926c340894c89f4": {
+    "fingerprint": "b6223c1d9880e0ed14e9a400542737fda616f210968f7438b9ffcf9dbe2b21f0",
+    "event": "12th-plan|government-draft",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
