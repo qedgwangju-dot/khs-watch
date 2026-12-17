@@ -210,6 +210,10 @@ class CryptoFlowChartTest(unittest.TestCase):
             with Image.open(output) as picture:
                 self.assertEqual(picture.size, (1600, 2144))
                 picture.verify()
+            if os.getenv("CRYPTO_CHART_CI_ARTIFACT") == "1":
+                target = Path("out/crypto_etf_flow_chart_fallback_ci.png")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(output.read_bytes())
 
     def test_history_write_failure_does_not_break_existing_collection(self):
         with patch.object(watcher, "fetch", return_value=self.synthetic_html):
