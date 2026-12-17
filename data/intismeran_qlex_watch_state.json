@@ -420,11 +420,20 @@
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
       "reason": "ValueError",
       "retry_at": "2026-12-17T19:56:36+00:00"
+    },
+    {
+      "source": "Google News",
+      "title": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence - Briefs Finance",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPTUp2MDVwQ0xMaXA0VWpxako5WC0zUC10OXJSN1FfRWR3eHdOMjduWVUxSWVWQlhqQUtVYW5HYXNzQjJKVS0zMW1ZcnBIV2xOU2Y1dnpCZXFDSHBHcjRULWVBVW1oNzk5WGIyRG9ES3BacWJyZkVheDk2anNMem1XczNXMHFQamtNSXREaXpvaDd3QQ?oc=5",
+      "published": "Thu, 17 Dec 2026 17:46:00 GMT",
+      "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T19:57:46+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 6,
-    "deferred": 6,
+    "unverified": 7,
+    "deferred": 7,
     "prepared": 0
   },
   "supplemental_reports": {
