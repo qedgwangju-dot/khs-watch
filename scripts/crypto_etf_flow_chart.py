@@ -97,6 +97,20 @@ def source_row_coverage(item, ticker_count):
     return sum(value is not None for value in reported)
 
 
+def missing_source_tickers_by_date(rows, ticker_order):
+    missing_by_date = {}
+    missing_cells = {"", "-", "none"}
+    for item in rows:
+        labels = item.get("ticker_labels") or ticker_order
+        if len(labels) != len(ticker_order):
+            raise ValueError(f"ticker label count mismatch: {item['date']}")
+        missing_by_date[item["date"]] = [
+            ticker for ticker, value in zip(labels, item["source_cells"][:-1])
+            if str(value).strip().lower() in missing_cells
+        ]
+    return missing_by_date
+
+
 def panel(fig, x, y, w, h, color="white", radius=0.012):
     fig.add_artist(patches.FancyBboxPatch(
         (x, y), w, h, boxstyle=f"round,pad=0.003,rounding_size={radius}",
@@ -388,12 +402,10 @@ def main():
     conversion_note = "같은 환율의 참고 환산" if rate is not None else "원화 환산은 확인되지 않아 달러 단위로만 표시"
     fig.text(.045, .071, f"{conversion_note}. {'; '.join(partial_notes)}", fontsize=9.2, color=muted)
     fig.text(.045, .057, f"출처: Farside 미국 현물 BTC ETF {len(evidence['ticker_order'])}개 합계 · 알림 조회 {state['updated_at_kst'][:16].replace('T', ' ')} KST", fontsize=9.2, color=muted)
-    missing_by_date = {item["date"]: [ticker for ticker, value in zip(evidence["ticker_order"], item["source_cells"][:-1])
-                                      if str(value).strip().lower() in {"", "-", "none"}]
-                       for item in rows}
+    missing_by_date = missing_source_tickers_by_date(rows, evidence["ticker_order"])
     missing_detail = [f"{day[5:]} " + "·".join(tickers) for day, tickers in missing_by_date.items() if tickers]
     fig.text(.045, .043, f"미보고 종목: {'; '.join(missing_detail) if missing_detail else '없음'}", fontsize=8.0, color=muted)
-    fig.text(.045, .029, f"Farside {ticker_count}개 ETF 보고분 합계 · ETF 흐름만으로 전체시장 자금이동·가격방향을 확정하지 않습니다. 1·2·3개월은 겹치는 구간이며 합산하지 않습니다.", fontsize=8.2, color=muted)
+    fig.text(.045, .029, f"Farside {ticker_count}개 ETF 보고분 합계 · ARKB는 2026-12-15부터 TBIT(동일 ETF) · ETF 흐름만으로 전체시장 자금이동·가격방향을 확정하지 않습니다. 1·2·3개월은 겹치는 구간이며 합산하지 않습니다.", fontsize=8.2, color=muted)
     if os.getenv("CRYPTO_CHART_CI_ARTIFACT") == "1":
         fig.text(.5, .009, "테스트 · 가상 수치 · 실제 발송 금지", ha="center", fontsize=10, weight="bold", color=red)
     args.output.parent.mkdir(parents=True, exist_ok=True)
