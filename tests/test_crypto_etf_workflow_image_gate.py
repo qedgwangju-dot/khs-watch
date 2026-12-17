@@ -38,6 +38,17 @@ class CryptoETFWorkflowImageGateTest(unittest.TestCase):
         self.assertIn("steps.prepare_crypto_chart.outcome == 'success'", photo_step)
         self.assertIn("crypto_liquidity_watch_telegram_confirmed.json", photo_step)
 
+    def test_crypto_state_advances_only_after_confirmed_photo(self) -> None:
+        photo = self.workflow.index("- name: Send verified BTC ETF chart after text confirmation")
+        persist = self.workflow.index("- name: Persist baseline or confirmed state")
+        commit = self.workflow.index("- name: Commit watcher state")
+        self.assertLess(photo, persist)
+        self.assertLess(persist, commit)
+        persist_step = step_block(self.workflow, "Persist baseline or confirmed state")
+        self.assertIn("crypto_etf_flow_chart_receipt.json", persist_step)
+        self.assertIn('data.get("status") == "confirmed"', persist_step)
+        self.assertIn("Crypto text and chart delivery were not both confirmed", persist_step)
+
     def test_workflow_runs_this_regression_for_relevant_changes(self) -> None:
         self.assertIn('"tests/test_crypto_etf_workflow_image_gate.py"', self.workflow)
         self.assertIn("tests.test_crypto_etf_workflow_image_gate", self.workflow)
