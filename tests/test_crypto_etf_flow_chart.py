@@ -63,28 +63,73 @@ class CryptoFlowChartTest(unittest.TestCase):
             with self.subTest(fx_date=bad), self.assertRaisesRegex(ValueError, "within seven days"):
                 chart.validate_fx({**fx, "date": bad}, "2026-11-27")
 
-    def test_stale_run_and_missing_fund_never_create_an_image(self):
+    def test_stale_run_and_unreconciled_source_never_create_an_image(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             state = root / "state.json"
             series = root / "series.json"
+            fx = root / "fx.jsonl"
             output = root / "chart.png"
             state.write_text(json.dumps({"btc_etf": {"date": "2026-11-27"}, "errors": []}), encoding="utf-8")
+            fx.write_text(json.dumps({"rate": 1342.7, "date": "2026-11-27", "requested_date": "2026-11-27", "source": "한국은행 ECOS"}) + "\n", encoding="utf-8")
             rows = [{"date": f"2026-11-{day:02d}", "total_usd_m": 0,
                      "source_cells": ["0.0"] * 13} for day in range(18, 28)]
             data = {"run_id": "old", "rows": rows,
-                    "fx": {"rate_krw_per_usd": 1342.7, "date": "2026-11-27", "source": "한국은행 ECOS"}}
+                    "ticker_order": list(watcher.FUND_TICKERS)}
             series.write_text(json.dumps(data), encoding="utf-8")
-            args = ["chart", "--state", str(state), "--series", str(series), "--output", str(output), "--run-id", "new"]
+            args = ["chart", "--state", str(state), "--series", str(series), "--fx-log", str(fx),
+                    "--output", str(output), "--run-id", "new"]
             with patch.object(sys, "argv", args), self.assertRaisesRegex(ValueError, "current workflow"):
                 chart.main()
             self.assertFalse(output.exists())
             data["run_id"] = "new"
-            data["rows"][-1]["source_cells"][0] = "-"
+            data["rows"][-1]["source_cells"][0] = "1.0"
             series.write_text(json.dumps(data), encoding="utf-8")
-            with patch.object(sys, "argv", args), self.assertRaisesRegex(ValueError, "incomplete daily"):
+            with patch.object(sys, "argv", args), self.assertRaisesRegex(ValueError, "daily fund sum mismatch"):
                 chart.main()
             self.assertFalse(output.exists())
+
+    def test_partial_rows_render_only_when_alert_declares_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            history = root / "history.json"
+            fx = root / "fx.jsonl"
+            output = root / "chart.png"
+            with patch.object(watcher, "fetch", return_value=self.synthetic_html), patch.dict(os.environ, {"GITHUB_RUN_ID": "partial-run"}):
+                etf = watcher.btc_etf_flow(chart_history_path=history)
+            data = json.loads(history.read_text(encoding="utf-8"))
+            partial_dates = []
+            for row in data["rows"][-3:]:
+                # This cell is a published zero in the fixture. Removing it must not change the reported subtotal.
+                row["source_cells"][1] = "-"
+                partial_dates.append(row["date"])
+            history.write_text(json.dumps(data), encoding="utf-8")
+            state = {"btc_etf": etf, "rates": {}, "errors": [], "updated_at_kst": "2026-11-30T09:55:47+09:00"}
+            fx.write_text(json.dumps({"rate": 1342.7, "date": etf["date"], "requested_date": etf["date"], "source": "한국은행 ECOS"}) + "\n", encoding="utf-8")
+            state_path = root / "state.json"
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            args = ["chart", "--state", str(state_path), "--series", str(history), "--fx-log", str(fx),
+                    "--run-id", "partial-run", "--output", str(output)]
+
+            # A source gap not represented in the alert's completeness metadata blocks the chart.
+            with patch.object(sys, "argv", args), self.assertRaisesRegex(ValueError, "partial-source coverage"):
+                chart.main()
+            self.assertFalse(output.exists())
+
+            for key in ("1m", "2m", "3m"):
+                window = etf["windows"][key]
+                in_window = [day for day in partial_dates if window["start"] <= day <= window["end"]]
+                window["partial_dates"] = in_window
+                window["partial_days"] = len(in_window)
+                if in_window:
+                    window["status"] = "잠정"
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            with patch.object(sys, "argv", args):
+                chart.main()
+            with Image.open(output) as picture:
+                self.assertEqual(picture.size, (1600, 2144))
+                picture.verify()
+            self.assertEqual(chart.source_row_coverage(data["rows"][-1], len(data["ticker_order"])), 11)
 
     def test_current_source_snapshot_renders_without_network_or_state_change(self):
         with tempfile.TemporaryDirectory() as directory:
