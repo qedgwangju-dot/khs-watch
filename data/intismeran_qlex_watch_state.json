@@ -374,7 +374,7 @@
       "published": "Thu, 17 Dec 2026 14:29:57 GMT",
       "text": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say The Boston Globe",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T16:59:34+00:00"
+      "retry_at": "2026-12-17T19:56:36+00:00"
     },
     {
       "source": "Google News",
@@ -383,7 +383,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T16:59:34+00:00"
+      "retry_at": "2026-12-17T19:56:36+00:00"
     },
     {
       "source": "Google News",
@@ -392,12 +392,39 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-17T16:59:34+00:00"
+      "retry_at": "2026-12-17T19:56:36+00:00"
+    },
+    {
+      "source": "Google News",
+      "title": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results - TipRanks",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQNG9EeXlpdFU2SS1NeTNsYk9zeGZVV0hfUENhWWVqbFlPbm1PX0ZhczUxVTN0aU0yTlZWZ1lYSmswalBDQ3V2TTJPWGFrRmxzTUZpcFM3eWYwTzB5RHpPZEl4c0R1ekdKblg2dGxoNldaVmtGYnNwQTVjaE0tUmZUaW94QXZ0RUxSZkhfRTUzYTN6b3BFVWdKcWl1dVBueWx1aXA3Z0pRM21mb0YyQ3RDamJqdGk1dUdYMHZhWm9B?oc=5",
+      "published": "Thu, 17 Dec 2026 14:08:38 GMT",
+      "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T19:56:36+00:00"
+    },
+    {
+      "source": "Google News",
+      "title": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna - BioPharm International",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOT2doXzZOZnpPY20xZlpwSy0xWVJOMjlnREc4bExpTDVnVlBlSjE1c21oaTB1U2F2SVBfRkllM2Q5Y1FOMzh5TjM5VXdYb1FLQm1veGw0a0JnSzk2RFI3a010ZmtsVFlnbUFfODJIV05qVFMyU3g0MFBIVEkyQ2MxMlFzTDVWcU12bHlZd2NDLXpkVWdNemRneTc5anI?oc=5",
+      "published": "Thu, 17 Dec 2026 16:11:12 GMT",
+      "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T19:56:36+00:00"
+    },
+    {
+      "source": "Google News",
+      "title": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer - BioPharma Dive",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOWTRsZ09UYnhnQV9LT1IyQkFQWnhubWhnSjR4eG1EMFloTGdaNEd6dWhPd0NjZ2FNX1ZxdmVGTy1HUGp4NW9IbFN5WnRrMldTS3hiMWNJTmVuMzd0NWlMeEFQUFVqR0g2YU5tR3I4VU8zNjByT2pGRUR1Nmd2bmRkb3NiSkdULVZhc3VnWVdkNkxoU2FtR2lha3R6eW81YXVKLWx0Sg?oc=5",
+      "published": "Thu, 17 Dec 2026 17:19:54 GMT",
+      "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T19:56:36+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 3,
-    "deferred": 3,
+    "unverified": 6,
+    "deferred": 6,
     "prepared": 0
   },
   "supplemental_reports": {
