@@ -408,8 +408,11 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-12-18T05:06:55+09:00",
-  "errors": [],
+  "last_scan_kst": "2026-12-18T08:41:13+09:00",
+  "errors": [
+    "ko:\"아이폰 듀오\" 삼성디스플레이 패널 주문 발주 출하… -> HTTPError: HTTP Error 429: Too Many Requests",
+    "en:\"iPhone Duo\" Samsung Display panel order s… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
