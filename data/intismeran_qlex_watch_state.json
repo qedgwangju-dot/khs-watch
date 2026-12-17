@@ -374,12 +374,30 @@
       "published": "Thu, 17 Dec 2026 14:29:57 GMT",
       "text": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say The Boston Globe",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T16:00:03+00:00"
+      "retry_at": "2026-12-17T16:59:34+00:00"
+    },
+    {
+      "source": "Google News",
+      "title": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise - Endpoints News",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQMnl4UUFlb05vLWtfd29xUHBCdzlIQTY1Y2FtOWFxWXpwbm12a2ppN2NtQTF6S3ZSNUxjU0M3R1U2NFZzRmFXRnFhekJ6V3VQYWhpeERSajczZDVUaDRSU0JhXzFicXZhenQyZ0p3VVZGMmw3Uk5BMGJGN3VSSWxVM1pxbGxPajREcDBV?oc=5",
+      "published": "Thu, 17 Dec 2026 12:18:00 GMT",
+      "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T16:59:34+00:00"
+    },
+    {
+      "source": "Google News",
+      "title": "Moderna and Merck cancer vaccine clears early test in bladder cancer - Proactive financial news",
+      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPSkZLeWgtb0hFNW5lcTZxLU0zVS1WbzFCbjV4c3dyU2tWVUhXbkVMYk1vYjFkNUMxaFY1bHJMNmFMOXJZNFNzenR5SVoyOE1JWmNaQXdReHktN2ZBdmJoM0RuWG4yMFZMTmR1eHpyUkw4SEx5eEFEcXYySnI5QUVlVXR1Q1BqODFwLWJtMVBnWFYxQ1pNVERUR1dWWTVOS3RodklJZk5hbTQ2UHdyNURnWEE5Vi1KOTlfRVcxQ0NpRXBJMXRPc1FlYzJPcWJzbXk5RUpHLTBn?oc=5",
+      "published": "Thu, 17 Dec 2026 15:05:00 GMT",
+      "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
+      "reason": "RuntimeError",
+      "retry_at": "2026-12-17T16:59:34+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 1,
-    "deferred": 1,
+    "unverified": 3,
+    "deferred": 3,
     "prepared": 0
   },
   "supplemental_reports": {
