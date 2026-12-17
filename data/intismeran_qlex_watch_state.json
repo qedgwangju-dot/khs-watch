@@ -330,7 +330,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-17T22:17:53+09:00",
+  "last_check_kst": "2026-12-18T00:08:36+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
@@ -360,6 +360,17 @@
     "news_succeeded": 35,
     "news_failed": 0,
     "trial_failed": [],
-    "bladder_005": "previously_delivered"
+    "bladder_005": "previously_delivered",
+    "candidate_retry": {
+      "unverified": 0,
+      "deferred": 0,
+      "prepared": 0
+    }
+  },
+  "deferred_candidates": [],
+  "candidate_retry_health": {
+    "unverified": 0,
+    "deferred": 0,
+    "prepared": 0
   }
 }
