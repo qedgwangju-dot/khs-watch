@@ -152,6 +152,8 @@ def report_005(rows, registry):
     cohort = re.search(r"in the adjuvant cohort,\s*(\d+)\s*patients were randomized\s*1:1", issuer_body, re.I)
     if cohort:
         lines += [f"■ 실제 비교 규모: 회사 발표의 수술 후 보조치료 2상 코호트 {int(cohort[1])}명, 병용군과 대조군 1:1 배정.", ""]
+    for line in issuer_mechanism_lines(issuer_body):
+        lines += [line, ""]
     if "without formal statistical testing" in combined:
         lines += ["■ 해석: 이번 중간분석에는 정식 통계검정이 없었고, 무질병생존기간의 정식 검정은 최종분석에서 시행할 예정입니다.", ""]
     if type(registry.get("count")) is int:
@@ -174,6 +176,67 @@ def report_005(rows, registry):
     for row in rows:
         lines += ["", "확인 출처", row["url"]]
     return "\n".join(lines).strip()
+
+
+
+# Dated, human-audited follow-up to the already delivered December 17 event.
+# It is context, not a second clinical milestone or a live price quote.
+CONTEXT_005_KEY = EVENT_005 + "|context-20261218-v1"
+MELANOMA_DETAIL_URL = "https://www.merck.com/news/merck-and-moderna-will-present-results-from-landmark-phase-3-interpath-001-trial-for-intismeran-autogene-plus-keytruda-pembrolizumab-at-esmo-2026-presidential-symposium/"
+MECHANISM_URL = "https://www.merck.com/news/merck-showcases-first-time-pivotal-phase-3-results-from-oncology-pipeline-and-continued-innovative-potential-of-existing-portfolio-at-esmo-2026/"
+MARKET_005_URL = "https://www.wsj.com/health/pharma/merck-moderna-see-positive-results-for-cancer-vaccine-in-bladder-cancer-study-49a05e0f"
+INDEPENDENT_005_URL = RECOVERY_URLS[2]
+PROTOCOL_005_URL = "https://clinical-trials-search.canada.ca/en/clinical-trial/280654-carcinoma"
+
+
+def issuer_mechanism_lines(body):
+    """Extract the product fact from issuer text, not from an unrelated trial.
+    Keep this separate from efficacy, patient counts and regulatory stage.
+    """
+    low = normalize_text(body)
+    match = re.search(r"\bup to\s+(\d{1,2})\s+(?:tumor[- ]specific\s+)?(?:tumor\s+)?neoantigens?\b", low)
+    if not match or not any(x in low for x in ("intismeran", "v940", "mrna-4157")):
+        return []
+    if not any(x in low for x in ("mrna", "messenger rna")):
+        return []
+    return [f"■ 작용 원리: 환자 종양의 변이 정보를 기반으로 최대 {int(match[1])}개 신생항원을 암호화해 암세포 특이적 면역반응을 유도하는 개인맞춤형 메신저 리보핵산 치료제입니다. 키트루다는 면역 억제 신호를 차단합니다."]
+
+
+def context_005_eligible(state, today):
+    record = (state.get("verified_clinical_events") or {}).get(EVENT_005)
+    return (state.get("initialized") is True
+            and state.get("recipient_verified") is True
+            and bool(state.get("last_successful_delivery_kst"))
+            and isinstance(record, dict)
+            and record.get("trial") == TRIAL_IDS["005"]
+            and record.get("publication") == RECOVERY_DAY.isoformat()
+            and record.get("event") == "interim_dfs_threshold"
+            and CONTEXT_005_KEY not in (state.get("supplemental_reports") or {})
+            and 0 <= (today - RECOVERY_DAY).days <= 10)
+
+
+def report_005_context(issuer_row):
+    """Only augment the exact verified original, never a new trial result.
+    Background and historical market reactions were checked separately during
+    the December 18 audit. They are not attributed to the current trial.
+    """
+    if (issuer_row.get("url") != OFFICIAL_005_URL
+            or issuer_row.get("day") != RECOVERY_DAY
+            or not verified_interim_005(issuer_row.get("body", ""))):
+        raise ValueError("supplement original event not verified")
+    return "\n\n".join([
+        "**12월 17일 방광암 임상 발표 보충 — 기존 결과 재발송 아님**",
+        "■ 작용 원리: 인티스메란은 환자 종양의 변이 정보를 바탕으로 최대 34개 신생항원을 암호화하는 개인맞춤형 메신저 리보핵산 치료제이며, 키트루다와 병용해 암세포 특이적 면역반응을 유도하는 전략입니다.",
+        "■ 암종 확장 의미: 흑색종 외 암종에서 무질병생존기간 중간 유효성 기준을 충족해 개발 확대 근거를 확보했습니다. 회사는 개발 프로그램 확대 및 최종분석 진행을 제시했으며, 신규 3상 시작은 미확정입니다.",
+        "■ 종양 돌연변이 부담: 방광암은 흑색종보다 돌연변이 부담이 상대적으로 낮지만 여전히 비교적 돌연변이가 많은 암종입니다. 신장암 등 저돌연변이 암종으로의 확장 가능성은 별도의 임상 검증이 필요합니다.",
+        "■ 과거 비교 — 흑색종 3상: 2026-08-19 평가변수 달성 발표 후 2026-10-22 상세 발표에서 재발·사망 위험 42% 감소(위험비 0.58), 원격전이·사망 위험 38% 감소(위험비 0.62)를 확인했습니다. 이 수치는 방광암 2상 결과가 아닙니다.",
+        "■ 시험군·대조군: 방광암 수술 후 보조치료 2상은 인티스메란+키트루다와 위약+키트루다를 비교합니다. 기존 전체 등록 목표 230명과 실제 비교군 전체 210명을 구별합니다.",
+        "■ 시장 반응: 2026-12-17 미국 장전 특정 시점 모더나 약 30~31% 상승 보도. 당시 관측값으로 현재 주가·종가·임상 위험 감소율이 아닙니다.",
+        "■ 알테오젠: 제공된 회사 설명도 최대 34개 신생항원 및 새로운 암종 확장 가능성을 강조합니다(제공 메모 기준·해당 게시물 독립 확인 전). 키트루다 피하주사 적용 및 계약상 매출 증가는 별도 검증이 필요합니다.",
+        "■ 남은 관문: 방광암 최종 무질병생존기간 검정·위험비·후속 임상 설계와 신장암 등 추가 암종의 결과를 구분합니다.",
+        "**원문 및 비교 근거**\n" + OFFICIAL_005_URL + "\n" + MECHANISM_URL + "\n" + MELANOMA_DETAIL_URL + "\n" + PROTOCOL_005_URL + "\n" + INDEPENDENT_005_URL + "\n" + MARKET_005_URL,
+        "검증 범위: 방광암 회사 발표는 공식 원문 재조회, 기전·흑색종 수치는 별도 회사 공식 발표, 암종·시장 해석은 독립 보도 기준이며 로이터 전체 기사 및 알테오젠 게시물 직접 확인은 제한됐습니다.",
+    ])
 
 
 def report_digest(text):

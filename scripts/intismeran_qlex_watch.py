@@ -725,6 +725,25 @@ def build_verified_batch(reports: list[str], trial_changes: list[str], deferred:
     return "\n\n".join(lines).strip() + "\n"
 
 
+
+def prepare_005_context(state: dict, today: dt.date) -> tuple[str, str]:
+    if not clinical_guard.context_005_eligible(state, today):
+        return "", "not_due"
+    try:
+        # Use the same first-party API used to verify the original report.
+        row = clinical_guard.issuer_api_row(
+            json.loads(fetch(clinical_guard.OFFICIAL_005_API, timeout=8)),
+            clinical_guard.OFFICIAL_005_API,
+        )
+        from bio_korean_guard_strict_v2 import ensure_korean_text
+        report = ensure_korean_text(clinical_guard.report_005_context(row))
+        return report, "verified"
+    except Exception as exc:
+        # No fabricated event, no duplicate clinical result and no blocking
+        # of other verified news. The supplemental key remains pending.
+        return "", "source_or_format_incomplete:" + type(exc).__name__
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ALERT.unlink(missing_ok=True)
@@ -783,6 +802,19 @@ def main() -> int:
     state["deferred_candidates"] = remaining
     state["candidate_retry_health"] = retry_health
 
+    context, context_status = prepare_005_context(state, dt.datetime.now(KST).date())
+    if context:
+        prepared.insert(0, context)
+        # Only the existing confirmed Telegram receipt promotes PENDING.
+        # This key is distinct from the original December 17 trial event.
+        supplements = dict(state.get("supplemental_reports") or {})
+        supplements[clinical_guard.CONTEXT_005_KEY] = {
+            "event": clinical_guard.EVENT_005,
+            "kind": "dated_context_supplement",
+            "source": clinical_guard.OFFICIAL_005_URL,
+        }
+        state["supplemental_reports"] = supplements
+
     trial_changes: list[str] = []
     for nct, snap in current_trials.items():
         prev = previous_trials.get(nct) or {}
@@ -814,7 +846,7 @@ def main() -> int:
     state["last_check_kst"] = now
     state["source_health"] = {"news_succeeded": SOURCE_SUCCEEDED, "news_failed": len(SOURCE_ERRORS),
                               "trial_failed": trial_errors, "bladder_005": recovery_status,
-                              "candidate_retry": retry_health}
+                              "candidate_retry": retry_health, "context_005": context_status}
     state.pop("verified_report_sha256", None)
     if not ALERT.exists() and (remaining or SOURCE_SUCCEEDED == 0 or trial_errors or recovery_status in ("source_or_event_verification_incomplete", "official_trial_verification_failed")):
         detail = "인티스메란 조회 불완전 — 새 발표 없음으로 판정하지 않음; " + str(state["source_health"])
@@ -823,7 +855,7 @@ def main() -> int:
         return 2
     PENDING.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     STATUS.write_text(
-        f"인티스메란 조회 {'일부 실패' if SOURCE_ERRORS or trial_errors or remaining or recovery_status.endswith('incomplete') or recovery_status.endswith('failed') else '완료'} — {now}; 신규={len(prepared)}, 미확인·보류={len(remaining)}, 임상등록변경={len(trial_changes)}, 사건중복키={len(seen_events)}; 자료상태={state['source_health']}\n",
+        f"인티스메란 조회 {'일부 실패' if SOURCE_ERRORS or trial_errors or remaining or context_status.startswith('source_or_format_incomplete') or recovery_status.endswith('incomplete') or recovery_status.endswith('failed') else '완료'} — {now}; 신규={len(prepared)}, 미확인·보류={len(remaining)}, 임상등록변경={len(trial_changes)}, 사건중복키={len(seen_events)}; 자료상태={state['source_health']}\n",
         encoding="utf-8",
     )
     return 0

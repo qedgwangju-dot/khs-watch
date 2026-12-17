@@ -254,6 +254,35 @@ class CollectionRecoveryTests(unittest.TestCase):
             self.assertEqual(pending["verified_generic_report_sha256"], guard.report_digest(watch.ALERT.read_text()))
             self.assertIn("미확인 후보 1건", watch.ALERT.read_text())
 
+
+    def test_context_only_after_confirmed_original_and_never_again_after_receipt(self):
+        state = {"initialized": True, "recipient_verified": True,
+                 "last_successful_delivery_kst": "2026-12-17T21:58:46+09:00",
+                 "verified_clinical_events": {guard.EVENT_005: {
+                     "trial": guard.TRIAL_IDS["005"], "publication": "2026-12-17",
+                     "event": "interim_dfs_threshold"}}}
+        today = dt.date(2026, 12, 18)
+        self.assertTrue(guard.context_005_eligible(state, today))
+        self.assertFalse(guard.context_005_eligible(dict(state, recipient_verified=False), today))
+        self.assertFalse(guard.context_005_eligible(dict(state, supplemental_reports={guard.CONTEXT_005_KEY: {}}), today))
+        self.assertFalse(guard.context_005_eligible(state, dt.date(2027, 1, 1)))
+        text = guard.report_005_context(self.row())
+        for value in ("최대 34개", "종양 돌연변이 부담", "위험비 0.58", "위험비 0.62",
+                      "방광암 2상 결과가 아닙니다", "30~31%", "독립 확인 전",
+                      guard.MELANOMA_DETAIL_URL, guard.INDEPENDENT_005_URL, guard.MARKET_005_URL):
+            self.assertIn(value, text)
+        with self.assertRaises(ValueError):
+            guard.report_005_context({**self.row(), "day": dt.date(2026, 12, 16)})
+        with patch.object(watch, "fetch", side_effect=TimeoutError()):
+            self.assertEqual(watch.prepare_005_context(state, today), ("", "source_or_format_incomplete:TimeoutError"))
+        self.assertNotIn("supplemental_reports", state)
+
+    def test_issuer_mechanism_extracted_without_unrelated_number(self):
+        lines = guard.issuer_mechanism_lines("Intismeran is a personalized mRNA therapy encoding up to 34 neoantigens.")
+        self.assertIn("최대 34개", lines[0])
+        self.assertEqual(guard.issuer_mechanism_lines("Intismeran phase 2 enrolled 34 patients."), [])
+        self.assertEqual(guard.issuer_mechanism_lines("Other mRNA therapy encodes up to 34 neoantigens."), [])
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

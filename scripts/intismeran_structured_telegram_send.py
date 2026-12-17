@@ -134,8 +134,26 @@ def other_trial_summary(title: str, article_text: str, resolved_url: str, code: 
         lines.append('- **원문 발표일:** ' + publication_day.isoformat())
     for sentence in excerpts:
         lines.append('- **해당 시험 본문:** ' + source_excerpt_ko(sentence))
+    if clinical_guard.host_group(resolved_url) in ('merck.com', 'msd.com', 'modernatx.com'):
+        lines.extend(clinical_guard.issuer_mechanism_lines(article_text))
     if not excerpts:
         lines.append('- **본문 확인:** 원문을 열람했으나 해당 시험만의 결과 문장을 자동 분리하지 못했습니다.')
+    # Preserve explicitly trial-attributed next-step, comparator and safety
+    # statements instead of always keeping only the first two sentences.
+    categories = (
+        r"\b(?:expand|expansion|final analysis|next steps|will continue)\b",
+        r"\b(?:placebo|randomized|comparator|patients|participants)\b",
+        r"\b(?:safety|adverse events|tolerability)\b",
+    )
+    used = set(excerpts)
+    for pattern in categories:
+        extra = next((sentence for sentence in sentence_candidates(article_text[:4500])
+                      if 30 <= len(sentence) <= 470 and sentence not in used
+                      and code and source_trial_codes(sentence) == [code]
+                      and re.search(pattern, sentence, re.I)), None)
+        if extra:
+            lines.append('- **해당 시험 추가 사실:** ' + source_excerpt_ko(extra))
+            used.add(extra)
     lines += [
         '- **해석 범위:** 제목·해당 시험 문장에 명시된 내용이며, 효과 크기·분석 대상 인원·최종 성공 여부는 원문에서 별도로 확인해야 합니다.',
         '- **알테오젠 관점:** 피하주사 적용과 계약상 수익 발생 여부는 해당 시험별 확인이 필요합니다.',
