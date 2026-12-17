@@ -16,6 +16,7 @@ on:
       - "tests/test_coinbase_stablecoin_catalyst_watch.py"
       - "tests/test_crypto_liquidity_integrity.py"
       - "tests/test_crypto_etf_flow_chart.py"
+      - "tests/test_crypto_etf_workflow_image_gate.py"
       - "tests/test_coin_alert_korean_terms.py"
       - "data/coinbase_stablecoin_catalyst_state.json"
       - "data/crypto_liquidity_watch_state.json"
@@ -51,7 +52,7 @@ jobs:
           sudo apt-get install -y -qq fonts-nanum
           python -m pip install 'beautifulsoup4' 'matplotlib==3.11.2'
       - name: Run chart regressions without sending
-        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart -v
+        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart tests.test_crypto_etf_workflow_image_gate -v
       - name: Upload synthetic chart for inspection
         if: always()
         uses: actions/upload-artifact@v4
@@ -441,6 +442,45 @@ jobs:
             cat out/coinbase_stablecoin_catalyst_telegram.txt >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Prepare verified BTC ETF flow chart
+        id: prepare_crypto_chart
+        if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        run: |
+          for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py tests/test_crypto_etf_flow_chart.py; do
+            expected="$(git rev-parse "${GITHUB_SHA}:$file")"
+            observed="$(git rev-parse "HEAD:$file")"
+            if [ "$expected" != "$observed" ]; then
+              echo "Chart implementation changed after checkout; image delivery held."
+              exit 1
+            fi
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-nanum
+          python -m pip install 'matplotlib==3.11.2'
+          python -m py_compile scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py
+          python -m unittest tests/test_crypto_etf_flow_chart.py -v
+          python scripts/crypto_etf_flow_chart.py \
+            --state out/crypto_liquidity_watch_pending_state.json \
+            --series out/crypto_etf_chart_history.json \
+            --fx-log out/crypto_etf_chart_fx_observation.log \
+            --run-id "$GITHUB_RUN_ID" \
+            --output out/crypto_etf_flow_chart.png
+
+      - name: Record BTC ETF chart preparation status
+        if: always() && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
+        env:
+          CHART_PREPARATION_OUTCOME: ${{ steps.prepare_crypto_chart.outcome }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, pathlib
+          photo = pathlib.Path('out/crypto_etf_flow_chart.png')
+          ok = os.environ.get('CHART_PREPARATION_OUTCOME') == 'success' and photo.is_file()
+          status = {'status': 'generated' if ok else 'not_generated',
+                    'photo_sha256': hashlib.sha256(photo.read_bytes()).hexdigest() if ok else None}
+          pathlib.Path('out/crypto_etf_chart_preparation_status.json').write_text(
+              json.dumps(status, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+
       - name: Send meaningful change to exact Telegram bot
         if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
         env:
@@ -783,49 +823,8 @@ jobs:
           done
           exit 1
 
-      - name: Prepare verified BTC ETF flow chart
-        id: prepare_crypto_chart
-        if: hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
-        continue-on-error: true
-        run: |
-          for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py tests/test_crypto_etf_flow_chart.py; do
-            expected="$(git rev-parse "${GITHUB_SHA}:$file")"
-            observed="$(git rev-parse "HEAD:$file")"
-            if [ "$expected" != "$observed" ]; then
-              echo "Chart implementation changed after checkout; image delivery held."
-              exit 1
-            fi
-          done
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-nanum
-          python -m pip install 'matplotlib==3.11.2'
-          python -m py_compile scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py
-          python -m unittest tests/test_crypto_etf_flow_chart.py -v
-          python scripts/crypto_etf_flow_chart.py \
-            --state out/crypto_liquidity_watch_pending_state.json \
-            --series out/crypto_etf_chart_history.json \
-            --fx-log out/crypto_etf_chart_fx_observation.log \
-            --run-id "$GITHUB_RUN_ID" \
-            --output out/crypto_etf_flow_chart.png
-
-      - name: Record BTC ETF chart preparation status
-        if: always() && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
-        env:
-          CHART_PREPARATION_OUTCOME: ${{ steps.prepare_crypto_chart.outcome }}
-        run: |
-          python - <<'PY'
-          import hashlib, json, os, pathlib
-          photo = pathlib.Path('out/crypto_etf_flow_chart.png')
-          ok = os.environ.get('CHART_PREPARATION_OUTCOME') == 'success' and photo.is_file()
-          status = {'status': 'generated' if ok else 'not_generated',
-                    'photo_sha256': hashlib.sha256(photo.read_bytes()).hexdigest() if ok else None}
-          pathlib.Path('out/crypto_etf_chart_preparation_status.json').write_text(
-              json.dumps(status, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-          PY
-
       - name: Send verified BTC ETF chart after text confirmation
         if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram_confirmed.json') != ''
-        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
