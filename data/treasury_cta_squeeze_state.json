@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-18T06:58:52+09:00",
+  "last_checked_kst": "2026-12-18T08:10:31+09:00",
   "media_id": null,
   "cftc_date": "December 14, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-18T06:58:52+09:00",
+    "checked_kst": "2026-12-18T08:10:31+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 14, 2026",
@@ -103,10 +103,10 @@
         "display_symbol": "US/ZB",
         "ticker": "ZB=F",
         "month": "",
-        "last": 106.40625,
-        "settlement": 106.40625,
-        "change": -1.59375,
-        "pct_change": -1.475694444444442,
+        "last": 106.375,
+        "settlement": 106.375,
+        "change": -1.625,
+        "pct_change": -1.504629629629628,
         "open_interest": 1903698,
         "oi_source": "CFTC TFF 주간 전체 시장 OI (December 14, 2026)",
         "oi_comparable": true,
@@ -121,10 +121,10 @@
         "display_symbol": "WN/UB",
         "ticker": "UB=F",
         "month": "",
-        "last": 107.9375,
-        "settlement": 107.9375,
-        "change": -1.65625,
-        "pct_change": -1.5112631879098948,
+        "last": 107.90625,
+        "settlement": 107.90625,
+        "change": -1.6875,
+        "pct_change": -1.5397775876817787,
         "open_interest": 2494159,
         "oi_source": "CFTC TFF 주간 전체 시장 OI (December 14, 2026)",
         "oi_comparable": true,
@@ -219,7 +219,7 @@
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-16",
         "month": "DEC26",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026121716"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026121718"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
