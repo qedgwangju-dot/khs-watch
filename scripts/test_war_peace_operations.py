@@ -118,6 +118,42 @@ class OperationsWarningTests(unittest.TestCase):
         self.write_matching_delivery()
         self.assertTrue(self.finalize())
 
+    def test_run_1043_overlap_warning_states_cause_counts_can_overlap(self):
+        """Reproduce production warning where cause buckets exceed incomplete queries."""
+        news = [{'index': n, 'query': f'fixture-{n}', 'status': 'ok'} for n in range(26)]
+        for n in range(26, 230):
+            http = [{'error': 'RecordedSourceError: provider access circuit is open'}]
+            if n in (26, 27):
+                http.append({'error': 'TimeoutError: timed out'})
+            news.append({'index': n, 'query': f'fixture-{n}', 'status': 'error', 'http': http})
+        for n in range(230, 234):
+            row = {'index': n, 'query': f'fixture-{n}', 'status': 'partial',
+                   'coverage_issue': {'reason': 'fallback_scope_not_verified'}, 'http': []}
+            if n in (230, 231):
+                row['http'].append({'error': 'RecordedSourceError: provider access circuit is open'})
+            news.append(row)
+
+        self.write_coverage({'complete': True, 'phase': 'verified',
+                             'source_coverage_complete': False,
+                             'query_count': 234, 'news': news})
+        details = operations._failure_details(json.loads(self.coverage.read_text(encoding='utf-8')))
+        self.assertEqual(details['query_complete'], 26)
+        self.assertEqual(details['query_incomplete'], 208)
+        self.assertEqual(details['causes'], {
+            '대체 원천의 범위 미확인': 4,
+            '수집 시간 초과': 2,
+            '원천 접근 제한으로 조회 중단': 206,
+        })
+
+        self.assertEqual(self.prepare(), 'send')
+        text = self.warning.read_text(encoding='utf-8')
+        self.assertIn('완전 확인: 26/234개 질의', text)
+        self.assertIn('미완료: 208개', text)
+        self.assertIn('대체 원천의 범위 미확인: 4건', text)
+        self.assertIn('수집 시간 초과: 2건', text)
+        self.assertIn('원천 접근 제한으로 조회 중단: 206건', text)
+        self.assertIn('원인별 건수는 중복될 수 있어 미완료 건수와 합계가 다를 수 있습니다.', text)
+
     def test_failure_repeats_are_throttled_for_six_hours_even_after_recovery(self):
         self.write_coverage(actual_run_727_coverage())
         self.assertEqual(self.prepare(), 'send')
