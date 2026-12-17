@@ -330,7 +330,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-18T00:09:32+09:00",
+  "last_check_kst": "2026-12-18T00:30:03+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
@@ -345,32 +345,49 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-17T21:58:46+09:00",
+  "last_successful_delivery_kst": "2026-12-18T00:30:24+09:00",
   "telegram_message_ids": [
-    463
+    469
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
-  "message_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
-  "report_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
-  "verified_event_keys": [
-    "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17"
-  ],
+  "last_successful_message_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93",
+  "message_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93",
+  "report_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93",
+  "verified_event_keys": [],
   "source_health": {
     "news_succeeded": 35,
     "news_failed": 0,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 0,
-      "deferred": 0,
+      "unverified": 1,
+      "deferred": 1,
       "prepared": 0
+    },
+    "context_005": "verified"
+  },
+  "deferred_candidates": [
+    {
+      "source": "Google News",
+      "title": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say - The Boston Globe",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQTEo0S1haY3VkV1d3MUw1d0NaNVFydkVwNExJZm5oN1N1VG12ZmNkT0FpODkxeWF6NFB5a1J0eDNwSmY5ejl5b2liUkZPMEFKTVM5UVNQVVphdzNHOHg5cFZSZGl6Tlg5RjJHaFhKbmhoQXlUdFR2OVBFbjNINFFpcmdlblZqQ20xU0dMRG1HLVJsM3FXTkN6OXlwTHo4T1lkV21WWUkzR1V0ZWJkcURBcXJ5bjFSRmtPaVZjQnFB?oc=5",
+      "published": "Thu, 17 Dec 2026 14:29:57 GMT",
+      "text": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say The Boston Globe",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T16:00:03+00:00"
+    }
+  ],
+  "candidate_retry_health": {
+    "unverified": 1,
+    "deferred": 1,
+    "prepared": 0
+  },
+  "supplemental_reports": {
+    "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
+      "event": "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17",
+      "kind": "dated_context_supplement",
+      "source": "https://www.merck.com/news/merck-and-moderna-announce-phase-2-interpath-005-trial-evaluating-intismeran-autogene-plus-keytruda-pembrolizumab-in-patients-with-radically-resected-high-risk-muscle-invasive-urothelial-cance/"
     }
   },
-  "deferred_candidates": [],
-  "candidate_retry_health": {
-    "unverified": 0,
-    "deferred": 0,
-    "prepared": 0
-  }
+  "verified_generic_report_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93"
 }

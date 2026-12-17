@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "checked_at_kst": "2026-12-18T00:09:18+09:00",
+  "checked_at_kst": "2026-12-18T00:29:50+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
@@ -11,12 +11,12 @@
   "halozyme_collector_rc": 0,
   "qlex_alert_present": false,
   "qlex_wac_alert_present": false,
-  "intismeran_alert_present": false,
+  "intismeran_alert_present": true,
   "jemperli_alert_present": false,
   "enhertu_alert_present": false,
   "qlex_send_outcome": "skipped",
   "qlex_wac_send_outcome": "skipped",
-  "intismeran_send_outcome": "skipped",
+  "intismeran_send_outcome": "success",
   "jemperli_send_outcome": "skipped",
   "enhertu_send_outcome": "skipped",
   "halozyme_run_outcome": "success",
@@ -28,7 +28,7 @@
   "halozyme_state_persisted": true,
   "halozyme_source_health": "ok",
   "cms_policy_status": "previously_delivered",
-  "maplight_source_health": "last_incomplete",
+  "maplight_source_health": "last_verified",
   "halozyme_search_failed_tasks": 0,
   "halozyme_search_task_count": 80,
   "intismeran_retry_pending": false,
@@ -38,9 +38,9 @@
     419
   ],
   "last_intismeran_telegram_message_ids": [
-    463
+    469
   ],
-  "last_intismeran_telegram_sent_at_kst": "2026-12-17T21:58:46+09:00",
+  "last_intismeran_telegram_sent_at_kst": "2026-12-18T00:30:24+09:00",
   "last_jemperli_telegram_message_ids": [
     341
   ],
