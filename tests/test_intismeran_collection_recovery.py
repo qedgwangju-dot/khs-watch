@@ -190,8 +190,8 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertFalse(watch.is_recovery_story(watch.Item("Google News", "INTerpath-005 final results", "https://example.com/new", "2026-12-17T14:30:00Z")))
 
     def test_failed_original_is_deferred_independently_and_not_marked_seen(self):
-        bad = watch.Item("Bing News", "INTerpath-004 results", "https://example.com/bad", "2026-12-17T12:00:00Z")
-        good = watch.Item("Merck 공식", "INTerpath-002 results", "https://www.merck.com/news/good", "2026-12-17T12:00:00Z")
+        bad = watch.Item("Bing News", "INTerpath-004 phase 2 trial results", "https://example.com/bad", "2026-12-17T12:00:00Z")
+        good = watch.Item("Merck 공식", "INTerpath-002 phase 3 trial results", "https://www.merck.com/news/good", "2026-12-17T12:00:00Z")
         now = dt.datetime(2026, 12, 17, 14, tzinfo=dt.timezone.utc)
         state = {"seen": ["existing"], "seen_event_keys": ["old-event"]}
         def verify(item):
@@ -219,7 +219,7 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertEqual(result[-1], [])
 
     def test_all_candidate_failures_persist_only_retry_metadata(self):
-        item = watch.Item("Bing News", "INTerpath-004 results", "https://example.com/bad", "2026-12-17T12:00:00Z")
+        item = watch.Item("Bing News", "INTerpath-004 phase 2 trial results", "https://example.com/bad", "2026-12-17T12:00:00Z")
         with self.isolated() as initial:
             with patch.object(watch, "collect", return_value=[item]), patch.object(watch, "is_recent", return_value=True), \
                  patch.object(watch, "SOURCE_SUCCEEDED", 1), \
@@ -235,8 +235,8 @@ class CollectionRecoveryTests(unittest.TestCase):
             self.assertFalse(watch.PENDING.exists())
 
     def test_verified_candidate_and_registry_are_not_blocked_by_one_failed_article(self):
-        bad = watch.Item("Bing News", "INTerpath-004 results", "https://example.com/bad", "2026-12-17T12:00:00Z")
-        good = watch.Item("Bing News", "INTerpath-002 results", "https://example.com/good", "2026-12-17T12:00:00Z")
+        bad = watch.Item("Bing News", "INTerpath-004 phase 2 trial results", "https://example.com/bad", "2026-12-17T12:00:00Z")
+        good = watch.Item("Bing News", "INTerpath-002 phase 3 trial results", "https://example.com/good", "2026-12-17T12:00:00Z")
         with self.isolated() as initial:
             with patch.object(watch, "collect", return_value=[bad, good]), patch.object(watch, "is_recent", return_value=True), \
                  patch.object(watch, "SOURCE_SUCCEEDED", 2), \
