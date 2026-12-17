@@ -12,9 +12,12 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 import qlex_telegram_send as base
+import intismeran_program_guard as clinical_guard
 
 KST = ZoneInfo('Asia/Seoul')
 CONFIRM_PATH = pathlib.Path('out/intismeran_structured_send_confirmed.json')
+STATE_PATH = pathlib.Path('data/intismeran_qlex_watch_state.json')
+PENDING_PATH = pathlib.Path('out/intismeran_qlex_watch_state_pending.json')
 
 
 def report_blocks(text: str) -> list[tuple[str, str]]:
@@ -31,7 +34,7 @@ def report_blocks(text: str) -> list[tuple[str, str]]:
             current.append(line)
     if current:
         blocks.append(parse_block(current))
-    return [x for x in blocks if x[0] and x[1]]
+    return blocks
 
 
 def parse_block(lines: list[str]) -> tuple[str, str]:
@@ -66,11 +69,21 @@ def phase3_hr(text: str, label: str) -> str:
         low = sentence.lower()
         if 'hr' not in low:
             continue
-        if 'phase 2' in low or 'phase ii' in low or 'keynote-942' in low or 'p201' in low:
+        if re.search(r'\bphase\s*(?:2\w*|ii(?:a|b)?)\b|keynote-942|\bp201\b', low):
             continue
         if label.lower() not in low and ({'rfs': 'recurrence-free', 'dmfs': 'distant metastasis', 'os': 'overall survival'}[label.lower()] not in low):
             continue
-        m = re.search(r'\bHR\s*[=:]?\s*(0?\.\d+)', sentence, re.I)
+        endpoint = {'rfs': r'\bRFS\b|recurrence-free(?:\s+survival)?',
+                    'dmfs': r'\bDMFS\b|distant metastasis(?:-free(?:\s+survival)?)?',
+                    'os': r'\bOS\b|overall survival'}[label.lower()]
+        # Bind the hazard ratio to this endpoint rather than reusing the first
+        # HR when several endpoints appear in the same sentence.
+        endpoint_match = re.search(endpoint, sentence, re.I)
+        tail = sentence[endpoint_match.end():] if endpoint_match else ''
+        other_endpoint = re.search(r'\b(?:RFS|DMFS|OS)\b|recurrence-free|distant metastasis|overall survival', tail, re.I)
+        if other_endpoint:
+            tail = tail[:other_endpoint.start()]
+        m = re.search(r'\bHR\s*[=:]?\s*(\d+(?:\.\d+)?|\.\d+)\b', tail, re.I)
         if m:
             return m.group(1)
     return ''
@@ -92,6 +105,12 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str) -
         x in article_text for x in ('評価項目を達成', '主要評価項目を達成', '有意に改善', '統計学的に有意')
     )
 
+    # Do not attach melanoma efficacy/ALT-B4 statements to another trial.
+    title_code = re.search(r'\binterpath[- ]?(\d{3})\b', title_low)
+    if (title_code and title_code[1] != '001') or clinical_guard.bladder_005_candidate(title):
+        is_interpath001 = False
+    if clinical_guard.verified_interim_005(title + ' ' + article_text):
+        raise RuntimeError('Intismeran interim report requires its independently verified recovery path')
     if is_interpath001 and has_rfs and has_dmfs and endpoints_met:
         headline = 'Merck·Moderna, INTerpath-001 흑색종 3상에서 RFS·DMFS 모두 달성'
     else:
@@ -113,18 +132,18 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str) -
     else:
         trial_line = f'{stage} — 원문에서 등록인원 직접 확인되지 않음'
 
-    if has_rfs and has_dmfs and (
+    if is_interpath001 and has_rfs and has_dmfs and (
         ('clinically meaningful' in low and 'statistically significant' in low)
         or ('有意に改善' in article_text)
         or ('統計学的に有意' in article_text)
     ):
         result_line = 'Intismeran+KEYTRUDA가 KEYTRUDA 단독 대비 RFS·DMFS를 모두 통계적으로 유의하게 개선'
-    elif has_rfs and has_dmfs and endpoints_met:
+    elif is_interpath001 and has_rfs and has_dmfs and endpoints_met:
         result_line = 'Intismeran+KEYTRUDA가 RFS·DMFS 평가변수를 모두 달성'
     else:
         result_line = '원문에서 핵심 효능 결과를 자동 확정하지 못함'
 
-    if (
+    if is_interpath001 and (
         'first positive phase 3' in low
         or 'first positive phase iii' in low
         or ('初' in article_text and ('第3相' in article_text or 'フェーズ3' in article_text) and ('mRNA' in article_text or '個別化' in article_text))
@@ -147,7 +166,7 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str) -
         missing.append('정확한 위험감소율')
     if not os_hr:
         missing.append('OS 세부값')
-    unpublished_line = '·'.join(missing) + '은 아직 미공개' if missing else f'3상 RFS HR {rfs_hr}, DMFS HR {dmfs_hr}'
+    unpublished_line = ('·'.join(missing) + '은 해당 원문에서 미확인' if missing else f'3상 RFS HR {rfs_hr}, DMFS HR {dmfs_hr}') if is_interpath001 else '해당 시험의 평가변수별 정확한 수치와 통계검정 결과를 원문에서 별도로 확인해야 합니다.'
 
     next_parts: list[str] = []
     if any(x in low for x in ('upcoming international medical meeting', 'future medical meeting', 'will present data', 'present detailed results')) or any(
@@ -170,8 +189,8 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str) -
     else:
         safety_line = '안전성 세부 내용은 원문에서 직접 확인되지 않음'
 
-    alteogen_line = ('이번 흑색종 3상에는 ALT-B4가 직접 사용된 것은 아닙니다. '
-                     '다만 Intismeran 병용영역 확대 후 해당 적응증에서 KEYTRUDA QLEX 사용·허가가 확대되면 '
+    alteogen_line = (('이번 흑색종 3상에는 ALT-B4가 직접 사용된 것은 아닙니다. ' if is_interpath001 else '이 사건의 피하주사 적용 여부는 시험별로 구분해야 합니다. ')
+                     + '다만 Intismeran 병용영역 확대 후 해당 적응증에서 KEYTRUDA QLEX 사용·허가가 확대되면 '
                      '알테오젠 판매 마일스톤·후속 로열티 기반이 넓어질 수 있습니다.')
 
     lines = [
@@ -191,8 +210,21 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str) -
 
 
 def build_message(report_text: str) -> str:
+    if report_text.startswith(clinical_guard.REPORT_HEADER):
+        pending = json.loads(PENDING_PATH.read_text(encoding='utf-8'))
+        event = (pending.get('verified_clinical_events') or {}).get(clinical_guard.EVENT_005)
+        if (pending.get('verified_report_sha256') != clinical_guard.report_digest(report_text)
+                or not isinstance(event, dict)
+                or event.get('trial') != clinical_guard.TRIAL_IDS['005']
+                or event.get('publication') != clinical_guard.RECOVERY_DAY.isoformat()
+                or event.get('event') != 'interim_dfs_threshold'):
+            raise RuntimeError('Intismeran verified report/checkpoint mismatch')
+        return report_text.strip()
     summaries: list[str] = []
-    for title, url in report_blocks(report_text):
+    blocks = report_blocks(report_text)
+    for title, url in blocks:
+        if not title or not url:
+            raise RuntimeError('Intismeran report candidate missing title or source URL')
         resolved = base.resolve_google_news_url(title, url)
         try:
             page, final, ctype = base.fetch_response(resolved, timeout=20)
@@ -206,6 +238,25 @@ def build_message(report_text: str) -> str:
         if len(article_text) < 350:
             continue
         summaries.append(build_structured_summary(title, article_text, resolved))
+    # No partial-news success: a failed source must not advance all candidate
+    # keys. Registry-only reports were previously dropped by report_blocks().
+    if len(summaries) != len(blocks):
+        raise RuntimeError('Intismeran report source coverage incomplete; pending state retained')
+    registry = []
+    in_registry = False
+    for line in report_text.splitlines():
+        if line.strip() == '임상등록 변경':
+            in_registry = True
+            continue
+        if line.strip() == '판정':
+            break
+        if in_registry and line.startswith('- '):
+            match = re.search(r'\bNCT\d{8}\b', line)
+            if not match or match[0] not in clinical_guard.TRIAL_IDS.values():
+                raise RuntimeError('unverified Intismeran trial-change line')
+            registry.extend((line, '- 원문: https://clinicaltrials.gov/study/' + match[0], ''))
+    if registry:
+        summaries.append('**임상등록 변경**\n\n' + '\n'.join(registry).strip())
     return '\n\n'.join(summaries).strip()
 
 
@@ -223,32 +274,88 @@ def render_html(text: str) -> str:
     return '\n'.join(rendered)
 
 
+def atomic_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    tmp.replace(path)
+
+
+def expected_chat_id(token, configured):
+    if configured.lstrip('-').isdigit():
+        return int(configured)
+    if not configured.startswith('@'):
+        raise RuntimeError('Intismeran destination configuration invalid')
+    query = urllib.parse.urlencode({'chat_id': configured})
+    try:
+        with urllib.request.urlopen(f'https://api.telegram.org/bot{token}/getChat?{query}', timeout=15) as response:
+            result = json.loads(response.read().decode('utf-8'))
+    except Exception as exc:
+        raise RuntimeError('Intismeran destination verification failed: ' + type(exc).__name__) from None
+    chat = result.get('result') or {}
+    if (result.get('ok') is not True or type(chat.get('id')) is not int
+            or str(chat.get('username') or '').casefold() != configured[1:].casefold()):
+        raise RuntimeError('Intismeran destination identity mismatch')
+    return chat['id']
+
+
 def send_message(text: str) -> list[int]:
+    if not text.strip():
+        raise RuntimeError('Intismeran report empty before POST')
     token = (os.getenv('BIO_TELEGRAM_BOT_TOKEN') or '').strip()
     chat_id = (os.getenv('BIO_TELEGRAM_CHAT_ID') or '').strip()
     expected = (os.getenv('EXPECTED_TELEGRAM_BOT_USERNAME') or '').strip().lstrip('@')
     if not token or not chat_id or not expected:
         raise RuntimeError('bio Telegram token/chat_id/expected username is missing')
-    with urllib.request.urlopen(f'https://api.telegram.org/bot{token}/getMe', timeout=25) as response:
-        identity = json.loads(response.read().decode('utf-8'))
+    identity = base.get_bot_identity(token)
     actual = str((identity.get('result') or {}).get('username') or '')
-    if not identity.get('ok') or actual.lower() != expected.lower():
-        raise RuntimeError(f'Wrong Telegram bot: expected @{expected}, got @{actual or "unknown"}')
-
+    if identity.get('ok') is not True or actual.casefold() != expected.casefold():
+        raise RuntimeError('Intismeran wrong Telegram bot')
+    destination = expected_chat_id(token, chat_id)
+    chunks = base.split_message(text)
+    if not chunks:
+        raise RuntimeError('Intismeran report empty before POST')
+    state = json.loads(STATE_PATH.read_text(encoding='utf-8'))
+    pending = json.loads(PENDING_PATH.read_text(encoding='utf-8'))
+    if not state.get('initialized') or state.get('intismeran_delivery_pending') or not pending.get('initialized'):
+        raise RuntimeError('Intismeran prior receipt unresolved or checkpoint missing')
+    digest = clinical_guard.report_digest(text)
+    if state.get('last_successful_message_sha256') == digest:
+        raise RuntimeError('Intismeran report already delivered; refusing duplicate POST')
+    # Existing workflow always persists this state after sender failure. No
+    # seen keys are advanced by this local reservation. A hard runner crash
+    # before GitHub persistence remains a limitation, not a confirmed send.
+    reservation = {'status': 'delivery_unconfirmed', 'report_digest': digest,
+                   'run_id': os.getenv('GITHUB_RUN_ID', ''),
+                   'reserved_at_kst': dt.datetime.now(KST).isoformat(timespec='seconds'),
+                   'bot_username': actual,
+                   'chunk_count': len(chunks),
+                   'acknowledged_ids': []}
+    state['intismeran_delivery_pending'] = reservation
+    atomic_json(STATE_PATH, state)
     ids: list[int] = []
-    for chunk in base.split_message(text):
+    for chunk in chunks:
         payload = urllib.parse.urlencode({
-            'chat_id': chat_id,
-            'text': render_html(chunk),
-            'parse_mode': 'HTML',
-            'disable_web_page_preview': 'true',
+            'chat_id': str(destination), 'text': render_html(chunk),
+            'parse_mode': 'HTML', 'disable_web_page_preview': 'true',
         }).encode('utf-8')
         request = urllib.request.Request(f'https://api.telegram.org/bot{token}/sendMessage', data=payload, method='POST')
-        with urllib.request.urlopen(request, timeout=25) as response:
-            result = json.loads(response.read().decode('utf-8'))
-        if not result.get('ok'):
-            raise RuntimeError(f'Telegram rejected message: {result}')
-        ids.append(int(result['result']['message_id']))
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                result = json.loads(response.read().decode('utf-8'))
+            mid = clinical_guard.verified_message_id(result, destination)
+        except Exception as exc:
+            raise RuntimeError('Intismeran delivery_unconfirmed after POST: ' + type(exc).__name__) from None
+        ids.append(mid)
+        reservation['acknowledged_ids'] = list(ids)
+        atomic_json(STATE_PATH, state)
+    pending['last_successful_delivery_kst'] = dt.datetime.now(KST).isoformat(timespec='seconds')
+    pending['telegram_message_ids'] = ids
+    pending['recipient_verified'] = True
+    pending['last_successful_message_sha256'] = digest
+    pending['message_sha256'] = digest
+    pending.pop('intismeran_delivery_pending', None)
+    atomic_json(PENDING_PATH, pending)
     return ids
 
 
@@ -261,15 +368,32 @@ def main() -> int:
     message = build_message(report)
     if not message:
         print('intismeran_structured_alert_skipped=true reason=original_body_not_verified')
-        return 0
+        return 2
     ids = send_message(message)
-    CONFIRM_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CONFIRM_PATH.write_text(json.dumps({
+    # The production wrapper performs the Korean guard immediately before
+    # send_message. Preserve both the input report and the actual delivered
+    # text fingerprints; the integrated runner checks both before promotion.
+    pending = json.loads(PENDING_PATH.read_text(encoding='utf-8'))
+    message_digest = pending.get('last_successful_message_sha256')
+    if (pending.get('telegram_message_ids') != ids or pending.get('recipient_verified') is not True
+            or not isinstance(message_digest, str) or not re.fullmatch(r'[0-9a-f]{64}', message_digest)):
+        raise RuntimeError('Intismeran completed receipt/checkpoint mismatch')
+    report_digest = clinical_guard.report_digest(report)
+    event_keys = [clinical_guard.EVENT_005] if report.startswith(clinical_guard.REPORT_HEADER) else []
+    pending['report_sha256'] = report_digest
+    pending['message_sha256'] = message_digest
+    pending['verified_event_keys'] = event_keys
+    atomic_json(PENDING_PATH, pending)
+    atomic_json(CONFIRM_PATH, {
         'status': 'confirmed',
         'confirmed_at_kst': dt.datetime.now(KST).isoformat(timespec='seconds'),
         'message_ids': ids,
-    }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print(f'intismeran_structured_delivery_confirmed=true message_ids={ids}')
+        'recipient_verified': True,
+        'report_sha256': report_digest,
+        'message_sha256': message_digest,
+        'verified_event_keys': event_keys,
+    })
+    print(f'intismeran_structured_delivery_confirmed=true chat_verified=true message_ids={ids}')
     return 0
 
 
@@ -277,3 +401,4 @@ if __name__ == '__main__':
     raise SystemExit(main())
 
 # Telegram route smoke trigger 2026-08-21
+

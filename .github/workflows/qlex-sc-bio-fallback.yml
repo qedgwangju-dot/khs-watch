@@ -105,7 +105,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PYTHONPATH=scripts python -m unittest tests/test_bio_alert_regressions.py -v
+          PYTHONPATH=scripts python scripts/run_offline_regressions.py tests/test_bio_alert_regressions.py tests/test_maplight_source_health.py tests/test_intismeran_collection_recovery.py tests/test_intismeran_delivery_recovery.py -v
           python scripts/bio_single_runner_v3.py
 
       - name: Persist recovered bio states
@@ -231,3 +231,4 @@ jobs:
           echo "previous_status=${{ steps.stale.outputs.previous_status }}" >> "$GITHUB_STEP_SUMMARY"
           echo "heartbeat_age_minutes=${{ steps.stale.outputs.heartbeat_age }}" >> "$GITHUB_STEP_SUMMARY"
           echo "halozyme_age_minutes=${{ steps.stale.outputs.halozyme_age }}" >> "$GITHUB_STEP_SUMMARY"
+

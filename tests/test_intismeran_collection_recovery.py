@@ -1,0 +1,144 @@
+"""No-network regressions for clinical stage, source dates and checkpoints."""
+import contextlib
+import copy
+import datetime as dt
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+import intismeran_program_guard as guard
+import intismeran_qlex_watch as watch
+
+GOOD = ("The Phase 2 INTerpath-005 trial of intismeran for bladder cancer met the "
+        "efficacy threshold at an interim analysis of disease-free survival. "
+        "It was performed without formal statistical testing. "
+        "In the adjuvant cohort, 210 patients were randomized 1:1. No new safety signals.")
+
+
+class CollectionRecoveryTests(unittest.TestCase):
+    def row(self):
+        return {"url": guard.OFFICIAL_005_URL, "day": guard.RECOVERY_DAY, "body": GOOD}
+
+    def registry(self):
+        return {"protocolSection": {
+            "identificationModule": {"nctId": guard.TRIAL_IDS["005"], "officialTitle": "INTerpath-005 bladder cancer"},
+            "sponsorCollaboratorsModule": {"leadSponsor": {"name": "Merck Sharp & Dohme LLC"}},
+            "designModule": {"phases": ["PHASE1", "PHASE2"], "enrollmentInfo": {"count": 230, "type": "ESTIMATED"}},
+            "statusModule": {"overallStatus": "ACTIVE_NOT_RECRUITING", "studyFirstPostDateStruct": {"date": "2024-03-11"},
+                             "lastUpdatePostDateStruct": {"date": "2026-01-13"},
+                             "primaryCompletionDateStruct": {"date": "2027-04-23", "type": "ESTIMATED"},
+                             "completionDateStruct": {"date": "2031-10-20", "type": "ESTIMATED"}},
+            "armsInterventionsModule": {"interventions": [{"name": "Pembrolizumab", "description": "intravenous infusion"}]},
+        }}
+
+    def test_phase2_interim_not_melanoma_or_nonmuscle_invasive(self):
+        self.assertTrue(guard.verified_interim_005(GOOD))
+        for bad in (GOOD.replace("met the", "did not meet the"), GOOD.replace("met the", "will meet the"),
+                    GOOD.replace("INTerpath-005", "INTerpath-011"),
+                    GOOD.replace("INTerpath-005", "INTerpath-001").replace("bladder cancer", "melanoma")):
+            self.assertFalse(guard.verified_interim_005(bad), bad)
+
+    def test_original_date_not_modified_or_conflicting_date(self):
+        self.assertIsNone(guard.article_publication_day('{"dateModified":"2026-12-17"}', guard.OFFICIAL_005_URL))
+        self.assertIsNone(guard.article_publication_day('{"datePublished":"2026-12-17","x":{"datePublished":"2026-12-16"}}', guard.OFFICIAL_005_URL))
+
+    def test_issuer_api_validates_publisher_article_and_date(self):
+        payload = {"id": 3705912, "status": "publish", "link": guard.OFFICIAL_005_URL,
+                   "date_gmt": "2026-12-17T11:45:00", "modified_gmt": "2026-12-18T12:00:00",
+                   "content": {"rendered": "<p>" + GOOD + "</p>"}}
+        row = guard.issuer_api_row(payload, guard.OFFICIAL_005_API)
+        self.assertEqual(row["day"], dt.date(2026, 12, 17))
+        self.assertEqual(row["published_at_utc"], "2026-12-17T11:45:00+00:00")
+        for bad in ({**payload, "id": 1}, {**payload, "status": "draft"}, {**payload, "link": "https://example.com/"}):
+            with self.assertRaises(ValueError):
+                guard.issuer_api_row(bad, guard.OFFICIAL_005_API)
+
+    def test_copies_are_not_independent_corroboration(self):
+        row = {**self.row(), "url": guard.RECOVERY_URLS[2]}
+        copy_row = {**row, "url": guard.RECOVERY_URLS[3]}
+        self.assertEqual(guard.corroborated_005([row, copy_row], guard.RECOVERY_DAY), [])
+        self.assertEqual(guard.corroborated_005([self.row()], dt.date(2027, 1, 1)), [])
+
+    def test_report_separates_actual_cohort_estimated_total_and_final_testing(self):
+        registry = guard.validate_registry_005(self.registry())
+        rendered = guard.report_005([self.row()], registry)
+        self.assertIn("코호트 210명", rendered)
+        self.assertIn("230명(목표)", rendered)
+        self.assertIn("정식 통계검정이 없었고", rendered)
+        self.assertIn("정맥주사", rendered)
+        self.assertNotIn("0.58", rendered)
+        registry["primary_type"] = "ACTUAL"
+        self.assertIn("주요 평가 완료일(실제)", guard.report_005([self.row()], registry))
+
+    def test_registry_identity_and_update_date(self):
+        data = self.registry()
+        with patch.object(watch, "clinical_trial", return_value=data):
+            snap = watch.trial_snapshot(guard.TRIAL_IDS["005"])
+        self.assertEqual(snap["lastUpdate"], "2026-01-13")
+        self.assertEqual(snap["firstPosted"], "2024-03-11")
+        data["protocolSection"]["identificationModule"]["nctId"] = guard.TRIAL_IDS["011"]
+        with self.assertRaises(ValueError):
+            guard.validate_registry_005(data)
+
+    def test_iso_publication_and_atom_feed_without_original_date(self):
+        self.assertEqual(watch.parse_published("2026-12-17T11:45:00Z").utcoffset(), dt.timedelta(0))
+        atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>INTerpath-005</title><link href="https://example.com/news"/><updated>2026-12-17T11:45:00Z</updated></entry></feed>'
+        with patch.object(watch, "fetch", return_value=atom):
+            rows = watch.rss("intismeran", "Google News")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].published, "")
+        self.assertFalse(watch.is_recent(rows[0]))
+
+    def test_final_event_not_consumed_by_interim_recovery(self):
+        item = watch.Item("Merck 공식", "INTerpath-005 final results reported", "https://www.merck.com/news/final/", "2026-12-18T11:45:00Z")
+        self.assertFalse(watch.is_recovery_story(item))
+        self.assertIsNotNone(watch.event_key(item))
+        self.assertFalse(watch.looks_like_phase3_result(item))
+
+    @contextlib.contextmanager
+    def isolated(self, initialized=True):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
+            root = pathlib.Path(tmp)
+            for name, path in (("STATE", root / "state.json"), ("OUT", root / "out"),
+                               ("PENDING", root / "out/pending.json"), ("ALERT", root / "out/alert.md"), ("STATUS", root / "out/status.md")):
+                stack.enter_context(patch.object(watch, name, path))
+            state = {"initialized": initialized, "seen": ["existing"], "trials": {}}
+            watch.STATE.write_text(json.dumps(state))
+            stack.enter_context(patch.object(watch, "SOURCE_SUCCEEDED", 0))
+            stack.enter_context(patch.object(watch, "SOURCE_ERRORS", []))
+            stack.enter_context(patch.object(watch, "collect", return_value=[]))
+            yield state
+
+    def test_failed_initial_collection_does_not_create_checkpoint(self):
+        with self.isolated(initialized=False) as initial:
+            with patch.object(watch, "recover_bladder_005", return_value=("", "outside_recovery_window")), patch.object(watch, "trial_snapshot", side_effect=lambda nct: {"nct": nct, "error": "TimeoutError"}):
+                self.assertEqual(watch.main(), 2)
+            self.assertEqual(json.loads(watch.STATE.read_text()), initial)
+            self.assertFalse(watch.PENDING.exists())
+
+    def test_verified_recovery_is_only_pending_until_receipt(self):
+        with self.isolated() as initial:
+            report = guard.report_005([self.row()], guard.validate_registry_005(self.registry()))
+            with patch.object(watch, "recover_bladder_005", return_value=(report, "verified")):
+                self.assertEqual(watch.main(), 0)
+            self.assertEqual(json.loads(watch.STATE.read_text()), initial)
+            pending = json.loads(watch.PENDING.read_text())
+            self.assertIn(guard.EVENT_005, pending["verified_clinical_events"])
+            self.assertEqual(pending["verified_report_sha256"], guard.report_digest(watch.ALERT.read_text()))
+
+    def test_uncertain_receipt_blocks_collection_and_preserves_baseline(self):
+        with self.isolated() as initial:
+            initial["intismeran_delivery_pending"] = {"message_ids": [7]}
+            watch.STATE.write_text(json.dumps(initial))
+            with patch.object(watch, "collect") as collect:
+                self.assertEqual(watch.main(), 2)
+                collect.assert_not_called()
+            self.assertEqual(json.loads(watch.STATE.read_text()), initial)
+
+
+if __name__ == "__main__":
+    unittest.main()

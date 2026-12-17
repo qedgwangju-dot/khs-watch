@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
@@ -57,6 +58,65 @@ def confirmed_telegram_ids(log: str) -> list[int]:
         return []
     ids = [int(part) for part in parts]
     return ids if all(value > 0 for value in ids) else []
+
+
+def verified_intismeran_receipt(report: pathlib.Path, pending_path: pathlib.Path,
+                                confirmed_path: pathlib.Path, state_path: pathlib.Path) -> dict:
+    """Bind the current report, sender acknowledgment and candidate checkpoint.
+
+    A file's mere existence or a zero sender exit code is not delivery proof.
+    This function reads only local artifacts and never retries a Telegram POST.
+    """
+    import intismeran_program_guard as clinical_guard
+
+    try:
+        proof = json.loads(confirmed_path.read_text(encoding="utf-8"))
+        pending = json.loads(pending_path.read_text(encoding="utf-8"))
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        report_text = report.read_text(encoding="utf-8").strip()
+    except (OSError, ValueError, UnicodeError) as exc:
+        raise ValueError("Intismeran delivery proof/checkpoint unavailable or invalid") from exc
+    if not all(isinstance(value, dict) for value in (proof, pending, state)):
+        raise ValueError("Intismeran delivery proof/checkpoint must be JSON objects")
+    ids = proof.get("message_ids")
+    if (proof.get("status") != "confirmed" or proof.get("recipient_verified") is not True
+            or not isinstance(ids, list) or not ids
+            or any(type(mid) is not int or mid <= 0 for mid in ids)
+            or len(ids) != len(set(ids))):
+        raise ValueError("Intismeran Telegram message_id/recipient acknowledgment invalid")
+    pending_ids = pending.get("telegram_message_ids")
+    if (pending.get("initialized") is not True or pending.get("recipient_verified") is not True
+            or not isinstance(pending_ids, list) or any(type(mid) is not int for mid in pending_ids)
+            or pending_ids != ids or pending.get("intismeran_delivery_pending")):
+        raise ValueError("Intismeran delivered checkpoint does not match acknowledgment")
+    report_hash = hashlib.sha256(report_text.encode("utf-8")).hexdigest()
+    message_hash = proof.get("message_sha256")
+    if (not report_text or proof.get("report_sha256") != report_hash
+            or pending.get("report_sha256") != report_hash
+            or not isinstance(message_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", message_hash)
+            or pending.get("message_sha256") != message_hash
+            or pending.get("last_successful_message_sha256") != message_hash):
+        raise ValueError("Intismeran report/message digest does not match acknowledgment")
+    reservation = state.get("intismeran_delivery_pending")
+    reservation_ids = reservation.get("acknowledged_ids") if isinstance(reservation, dict) else None
+    if (state.get("initialized") is not True or not isinstance(reservation, dict)
+            or reservation.get("report_digest") != message_hash
+            or not isinstance(reservation_ids, list) or any(type(mid) is not int for mid in reservation_ids)
+            or reservation_ids != ids or type(reservation.get("chunk_count")) is not int
+            or reservation["chunk_count"] != len(ids)):
+        raise ValueError("Intismeran POST reservation does not match acknowledgment")
+    expected_events = [clinical_guard.EVENT_005] if report_text.startswith(clinical_guard.REPORT_HEADER) else []
+    if proof.get("verified_event_keys") != expected_events or pending.get("verified_event_keys") != expected_events:
+        raise ValueError("Intismeran event identity does not match the current report")
+    if expected_events:
+        events = pending.get("verified_clinical_events")
+        event = events.get(clinical_guard.EVENT_005) if isinstance(events, dict) else None
+        if (pending.get("verified_report_sha256") != report_hash or not isinstance(event, dict)
+                or event.get("trial") != clinical_guard.TRIAL_IDS["005"]
+                or event.get("publication") != clinical_guard.RECOVERY_DAY.isoformat()
+                or event.get("event") != "interim_dfs_threshold"):
+            raise ValueError("Intismeran verified clinical event/checkpoint mismatch")
+    return proof
 
 
 def decrypt_chat_id(token: str) -> str:
@@ -226,6 +286,8 @@ def main() -> int:
         "last_health_notice_date": prev.get("last_health_notice_date", ""),
         "failure_notice_message_id": prev.get("failure_notice_message_id", 0),
         "last_qlex_telegram_message_ids": prev.get("last_qlex_telegram_message_ids", []),
+        "last_intismeran_telegram_message_ids": prev.get("last_intismeran_telegram_message_ids", []),
+        "last_intismeran_telegram_sent_at_kst": prev.get("last_intismeran_telegram_sent_at_kst", ""),
         "last_jemperli_telegram_message_ids": prev.get("last_jemperli_telegram_message_ids", []),
         "last_jemperli_telegram_sent_at_kst": prev.get("last_jemperli_telegram_sent_at_kst", ""),
         "last_qlex_telegram_sent_at_kst": prev.get("last_qlex_telegram_sent_at_kst", ""),
@@ -374,21 +436,28 @@ def main() -> int:
             hb["qlex_wac_state_persisted"] = True
 
         int_handled = int_rc == 0
+        int_pending = OUT / "intismeran_qlex_watch_state_pending.json"
         if int_rc == 0 and int_alert.exists():
             rc, log = run([sys.executable, "scripts/intismeran_structured_telegram_send.py", str(int_alert.relative_to(ROOT))])
-            hb["intismeran_send_outcome"] = "success" if rc == 0 else "failure"
             confirmed = OUT / "intismeran_structured_send_confirmed.json"
-            if rc == 0 and confirmed.exists():
-                int_handled = True
-            elif rc == 0:
-                int_handled = False
+            int_handled = False
+            reason = concise_delivery_error(log)
+            if rc == 0:
+                try:
+                    proof = verified_intismeran_receipt(
+                        int_alert, int_pending, confirmed, DATA / "intismeran_qlex_watch_state.json"
+                    )
+                    int_handled = True
+                    hb["last_intismeran_telegram_message_ids"] = proof["message_ids"]
+                    hb["last_intismeran_telegram_sent_at_kst"] = proof.get("confirmed_at_kst", "")
+                except ValueError as exc:
+                    reason = str(exc)
+            hb["intismeran_send_outcome"] = "success" if int_handled else "failure"
+            if not int_handled:
                 hb["intismeran_retry_pending"] = True
-            else:
-                int_handled = False
                 hb["failed_component"] = "Intismeran Telegram 전송"
-                hb["errors"].append(f"Intismeran sender rc={rc}: {concise_delivery_error(log)}")
+                hb["errors"].append(f"Intismeran sender rc={rc}: {reason}")
 
-        int_pending = OUT / "intismeran_qlex_watch_state_pending.json"
         if int_handled and int_pending.exists():
             shutil.copy2(int_pending, DATA / "intismeran_qlex_watch_state.json")
             hb["intismeran_state_persisted"] = True
@@ -438,7 +507,7 @@ def main() -> int:
             and halo_rc == 0
             and hb["qlex_state_persisted"]
             and hb["qlex_wac_state_persisted"]
-            and (hb["intismeran_state_persisted"] or hb["intismeran_retry_pending"])
+            and hb["intismeran_state_persisted"]
             and hb["jemperli_state_persisted"]
             and hb["enhertu_state_persisted"]
             and hb["halozyme_state_persisted"]
@@ -546,3 +615,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

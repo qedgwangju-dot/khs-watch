@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import pathlib
 import sys
 import unittest
@@ -29,6 +30,136 @@ import halozyme_legal_watch_v4 as halo
 
 
 class BioAlertRegressionTests(unittest.TestCase):
+    def _intismeran_receipt_fixture(self):
+        import intismeran_program_guard as clinical_guard
+
+        report = clinical_guard.REPORT_HEADER + "\n확인한 당일 중간분석 보고"
+        report_hash = hashlib.sha256(report.encode("utf-8")).hexdigest()
+        message_hash = hashlib.sha256("한국어 검증 후 실제 전송문".encode("utf-8")).hexdigest()
+        event_keys = [clinical_guard.EVENT_005]
+        state = {"initialized": True, "seen": ["old"], "intismeran_delivery_pending": {
+            "status": "delivery_unconfirmed", "report_digest": message_hash,
+            "acknowledged_ids": [123], "chunk_count": 1,
+        }}
+        pending = {
+            "initialized": True, "seen": ["old", "new"], "recipient_verified": True,
+            "telegram_message_ids": [123], "report_sha256": report_hash,
+            "message_sha256": message_hash, "last_successful_message_sha256": message_hash,
+            "verified_event_keys": event_keys, "verified_report_sha256": report_hash,
+            "verified_clinical_events": {clinical_guard.EVENT_005: {
+                "trial": clinical_guard.TRIAL_IDS["005"],
+                "publication": clinical_guard.RECOVERY_DAY.isoformat(), "event": "interim_dfs_threshold",
+            }},
+        }
+        proof = {"status": "confirmed", "recipient_verified": True, "message_ids": [123],
+                 "report_sha256": report_hash, "message_sha256": message_hash,
+                 "verified_event_keys": event_keys, "confirmed_at_kst": "2026-12-17T22:00:00+09:00"}
+        return report, state, pending, proof
+
+    def test_intismeran_receipt_binds_report_event_checkpoint_and_post_acknowledgments(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            paths = [root / name for name in ("report.md", "pending.json", "proof.json", "state.json")]
+
+            def write_fixture():
+                report, state, pending, proof = self._intismeran_receipt_fixture()
+                paths[0].write_text(report + "\n", encoding="utf-8")
+                for path, payload in ((paths[1], pending), (paths[2], proof), (paths[3], state)):
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                return report, state, pending, proof
+
+            write_fixture()
+            self.assertEqual(bio_runner.verified_intismeran_receipt(*paths)["message_ids"], [123])
+            for target, key, invalid in (
+                ("proof", "message_ids", []), ("proof", "message_ids", [True]),
+                ("proof", "message_ids", [0]), ("proof", "message_ids", [123, 123]),
+                ("proof", "recipient_verified", "true"), ("proof", "report_sha256", "0" * 64),
+                ("proof", "message_sha256", "0" * 64), ("proof", "verified_event_keys", []),
+                ("pending", "telegram_message_ids", [124]), ("pending", "recipient_verified", False),
+                ("pending", "last_successful_message_sha256", "0" * 64),
+                ("pending", "verified_clinical_events", {}),
+                ("reservation", "acknowledged_ids", []), ("reservation", "chunk_count", 2),
+            ):
+                with self.subTest(target=target, key=key, invalid=invalid):
+                    _, state, pending, proof = write_fixture()
+                    payload = {"proof": proof, "pending": pending,
+                               "reservation": state["intismeran_delivery_pending"]}[target]
+                    payload[key] = invalid
+                    for path, value in ((paths[1], pending), (paths[2], proof), (paths[3], state)):
+                        path.write_text(json.dumps(value), encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        bio_runner.verified_intismeran_receipt(*paths)
+            write_fixture()
+            paths[0].write_text("보고서가 다른 내용으로 바뀜", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                bio_runner.verified_intismeran_receipt(*paths)
+            write_fixture()
+            paths[2].unlink()
+            with self.assertRaisesRegex(ValueError, "unavailable"):
+                bio_runner.verified_intismeran_receipt(*paths)
+
+    def test_intismeran_runner_never_promotes_unconfirmed_or_mismatched_delivery(self):
+        import io
+
+        for outcome in ("confirmed", "missing_proof", "wrong_message_ids", "sender_failed"):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as temp:
+                root = pathlib.Path(temp)
+                data, out = root / "data", root / "out"
+                data.mkdir()
+                out.mkdir()
+                report, state, pending, proof = self._intismeran_receipt_fixture()
+                int_state = data / "intismeran_qlex_watch_state.json"
+                int_state.write_text(json.dumps({"initialized": True, "seen": ["old"]}), encoding="utf-8")
+                today = dt.datetime.now(bio_runner.KST).date().isoformat()
+                heartbeat = data / "bio_watch_heartbeat.json"
+                heartbeat.write_text(json.dumps({"status": "ok", "last_health_notice_date": today}), encoding="utf-8")
+
+                def fake_run(cmd, timeout=240):
+                    script = cmd[1]
+                    if script == "scripts/intismeran_qlex_watch.py":
+                        (out / "intismeran_qlex_alert.md").write_text(report, encoding="utf-8")
+                        (out / "intismeran_qlex_watch_state_pending.json").write_text(json.dumps(pending), encoding="utf-8")
+                    elif script == "scripts/intismeran_structured_telegram_send.py":
+                        int_state.write_text(json.dumps(state), encoding="utf-8")
+                        if outcome != "missing_proof":
+                            candidate = dict(proof)
+                            if outcome == "wrong_message_ids":
+                                candidate["message_ids"] = [124]
+                            (out / "intismeran_structured_send_confirmed.json").write_text(json.dumps(candidate), encoding="utf-8")
+                        return (2, "source body not verified") if outcome == "sender_failed" else (0, "sender exited")
+                    elif script == "scripts/halozyme_legal_watch_v4.py":
+                        (data / "halozyme_ptab_watch_state.json").write_text(json.dumps({"source_health": "ok"}), encoding="utf-8")
+                    else:
+                        name = pathlib.Path(script).stem
+                        (out / f"{name}_state_pending.json").write_text(json.dumps({"initialized": True}), encoding="utf-8")
+                    return 0, ""
+
+                with (
+                    patch.object(bio_runner, "ROOT", root), patch.object(bio_runner, "DATA", data),
+                    patch.object(bio_runner, "OUT", out), patch.object(bio_runner, "HEARTBEAT", heartbeat),
+                    patch.object(bio_runner, "verify_route", return_value=("offline-token", "-100", "test")),
+                    patch.object(bio_runner, "run", side_effect=fake_run),
+                    patch.object(bio_runner, "send_text", return_value=999),
+                    patch("sys.stdout", new=io.StringIO()),
+                ):
+                    rc = bio_runner.main()
+                hb = json.loads(heartbeat.read_text(encoding="utf-8"))
+                saved = json.loads(int_state.read_text(encoding="utf-8"))
+                if outcome == "confirmed":
+                    self.assertEqual(rc, 0)
+                    self.assertEqual(hb["intismeran_send_outcome"], "success")
+                    self.assertTrue(hb["intismeran_state_persisted"])
+                    self.assertEqual(hb["last_intismeran_telegram_message_ids"], [123])
+                    self.assertEqual(saved["seen"], ["old", "new"])
+                    self.assertNotIn("intismeran_delivery_pending", saved)
+                else:
+                    self.assertEqual(rc, 1)
+                    self.assertEqual(hb["status"], "degraded")
+                    self.assertEqual(hb["intismeran_send_outcome"], "failure")
+                    self.assertFalse(hb["intismeran_state_persisted"])
+                    self.assertEqual(saved["seen"], ["old"])
+                    self.assertIn("intismeran_delivery_pending", saved)
+
     def test_optogenetics_known_products_do_not_require_machine_translation(self):
         line = "- 망막 광유전학: MOGENRY 허가결정·RTx-015 후기임상 전환이 가장 가까운 상용화 검증 신호입니다."
         with patch.object(basic_guard, "translate_to_korean", side_effect=AssertionError("unexpected network translation")):
@@ -56,6 +187,7 @@ class BioAlertRegressionTests(unittest.TestCase):
         item = {
             "company": "Ray Therapeutics", "program": "RTx-015/RTx-021",
             "stage": "FDA RMAT", "meaning": "FDA 재생의료첨단치료제(RMAT) 지정",
+            "published": "2026-10-10",
             "url": "https://raytherapeutics.com/example",
         }
         registry = {"trial_id": "jRCT2033240611", "changes": ["목표 환자수: 10 → 20"]}
@@ -69,9 +201,34 @@ class BioAlertRegressionTests(unittest.TestCase):
         )
         with patch.object(basic_guard, "translate_to_korean", side_effect=AssertionError("unexpected network translation")):
             guarded = guard.ensure_korean_text(rendered)
-        self.assertIn("Ray Therapeutics · RTx-015/RTx-021", guarded)
+        self.assertIn("레이 테라퓨틱스 · RTx-015/RTx-021", guarded)
+        self.assertIn("발표일: 2026-10-10", guarded)
         self.assertIn("Restore Vision · RV-001 · jRCT2033240611", guarded)
         self.assertIn("광유전학·회로지도", guarded)
+
+    def test_optogenetics_original_publication_date_cannot_be_missing_or_invented(self):
+        title = "Ray Therapeutics Receives FDA RMAT Designation for RTx-015"
+        url = "https://raytherapeutics.com/example"
+        body = (
+            f"<h1>{title}</h1>"
+            "<p>Ray Therapeutics announced that the FDA granted regenerative medicine "
+            "advanced therapy designation to RTx-015 for its ongoing clinical development.</p>"
+        )
+        for metadata in (
+            "",
+            '<meta property="article:modified_time" content="2026-10-10T08:00:00Z">',
+            '<script type="application/ld+json">{"dateModified":"2026-10-10"}</script>',
+            '<meta property="article:published_time" content="2026-02-30">',
+        ):
+            with self.subTest(metadata=metadata):
+                with self.assertRaisesRegex(ValueError, "original publication date unavailable"):
+                    optogenetics.press_detail_fields(metadata + body, url, title)
+        conflict = (
+            '<meta property="article:published_time" content="2026-10-10T08:00:00Z">'
+            '<script type="application/ld+json">{"datePublished":"2026-10-09"}</script>'
+        )
+        with self.assertRaisesRegex(ValueError, "conflicting original publication dates"):
+            optogenetics.press_detail_fields(conflict + body, url, title)
 
     def test_identifier_allowlist_does_not_scrub_inside_english_words(self):
         self.assertEqual(basic_guard.general_english_words("cost dose host ecosystem"),
@@ -1449,4 +1606,5 @@ class BioAlertRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
