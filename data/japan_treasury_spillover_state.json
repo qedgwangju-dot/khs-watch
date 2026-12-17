@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-17T10:05:21+09:00",
+  "updated_at_kst": "2026-12-17T16:11:21+09:00",
   "source_dates": {
     "mof_week": "2026-12-06~12-12",
     "jgb_yield": "2026/12/16",
@@ -76,15 +76,15 @@
       "prev_tail_bp": 3.200000000000003
     },
     "20": {
-      "date": "11/18/2026",
-      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261118.htm",
-      "btc": 3.6401673640167367,
-      "btc_drop_pct": -37.71475338600225,
-      "tail_bp": 2.6000000000000245,
-      "tail_widen_bp": 2.0000000000000018,
-      "prev_date": "10/20/2026",
-      "prev_btc": 5.844349283187488,
-      "prev_tail_bp": 0.6000000000000227
+      "date": "12/17/2026",
+      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261217.htm",
+      "btc": 3.73142749670867,
+      "btc_drop_pct": 2.5070312314220633,
+      "tail_bp": 1.9000000000000128,
+      "tail_widen_bp": -0.7000000000000117,
+      "prev_date": "11/18/2026",
+      "prev_btc": 3.6401673640167367,
+      "prev_tail_bp": 2.6000000000000245
     },
     "30": {
       "date": "12/8/2026",
