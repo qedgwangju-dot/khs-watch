@@ -231,7 +231,8 @@ def main():
 
     panel(fig, .04, .480, .92, .294)
     fig.text(.060, .751, "① 3개월 누적 자금흐름", fontsize=17, weight="bold", color=ink)
-    fig.text(.060, .729, "시작 직전 누적을 0으로 놓고 공표된 일별 보고분 소계를 합산", fontsize=11, color=muted)
+    cumulative_axis_unit = "조원(참고환산)" if rate is not None else "십억달러"
+    fig.text(.060, .729, f"시작 직전 누적을 0으로 놓고 공표된 일별 보고분 소계를 합산 · 단위 {cumulative_axis_unit}", fontsize=11, color=muted)
     ax = fig.add_axes([.095, .526, .83, .177])
     values = [number(x["total_usd_m"]) for x in rows]
     cumulative = []
@@ -268,7 +269,6 @@ def main():
     indices = [0] + [next(i for i, r in enumerate(rows) if r["date"] >= boundary) for boundary in boundaries] + [len(rows)-1]
     indices = sorted(set(i for i in indices if 0 <= i < len(rows)))
     ax.set_xticks(indices, [rows[i]["date"][5:].replace("-", "/") for i in indices])
-    ax.set_ylabel("원화 참고환산 · 조원" if rate is not None else "보고분 누계 · 십억달러", color=muted, fontsize=10)
     ax.grid(axis="y", color="#dbe2eb", linewidth=.8)
     ax.tick_params(colors=muted, labelsize=9, length=0, pad=6)
     for sp in ax.spines.values(): sp.set_visible(False)
