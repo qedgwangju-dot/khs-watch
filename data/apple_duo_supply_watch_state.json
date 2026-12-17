@@ -408,8 +408,10 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-12-17T18:01:59+09:00",
-  "errors": [],
+  "last_scan_kst": "2026-12-18T00:50:06+09:00",
+  "errors": [
+    "en:\"iPhone Duo\" hinge yield Foxconn productio… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
