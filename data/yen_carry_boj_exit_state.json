@@ -22,15 +22,15 @@
     }
   },
   "classification": {
-    "active_count": 0,
-    "label": "질서 있는 출구 진행 여부 정상 감시",
-    "level": 0,
+    "active_count": 1,
+    "label": "민간 흡수력 점검 필요",
+    "level": 1,
     "signals": {
       "actual_over_plan": false,
       "emergency_purchase_signal": false,
       "joint_market_stress": false,
       "plan_revision": false,
-      "weak_private_absorption": false
+      "weak_private_absorption": true
     }
   },
   "emergency_operations": {
@@ -106,7 +106,7 @@
   "errors": [],
   "initialized": true,
   "market_stress": {
-    "jgb10": 2.621,
+    "jgb10": 2.614,
     "jgb10_days_ge_3": 0,
     "joint_market_stress": false,
     "weak_auction_10y": false,
@@ -128,33 +128,33 @@
     "newer_than_baseline": []
   },
   "private_absorption": {
-    "boj_change_same_quarter_trillion_yen": -12.52721762200008,
-    "current_period": "202602",
+    "boj_change_same_quarter_trillion_yen": -14.334361512999976,
+    "current_period": "202603",
     "note": "선택된 민간부문의 중앙정부증권·FILP 채권 보유증가 ÷ 같은 분기 BOJ JGS 보유감소. 자산범위가 완전히 같지 않은 프록시이며 신규발행·기타 보유주체 때문에 100% 초과 가능.",
-    "prior_period": "202601",
-    "private_absorption_ratio": 0.5320894232965167,
-    "private_change_trillion_yen": 6.6655999999999835,
-    "private_current_trillion_yen": 349.4904,
-    "private_prior_trillion_yen": 342.82480000000004,
+    "prior_period": "202602",
+    "private_absorption_ratio": 0.11989372518904863,
+    "private_change_trillion_yen": 1.7186000000000945,
+    "private_current_trillion_yen": 352.94070000000005,
+    "private_prior_trillion_yen": 351.22209999999995,
     "selected_groups": {
       "depository_corporations": {
-        "change_trillion_yen": 8.17270000000002,
-        "current_trillion_yen": 143.2769,
-        "prior_trillion_yen": 135.1042,
+        "change_trillion_yen": 4.341399999999993,
+        "current_trillion_yen": 149.1546,
+        "prior_trillion_yen": 144.8132,
         "series_code": "FOF_FFAS120A311",
         "series_name": "Assets/-Central government securities and FILP bonds/Depository corporations/Stock"
       },
       "households": {
-        "change_trillion_yen": 1.9061000000000021,
-        "current_trillion_yen": 21.9434,
-        "prior_trillion_yen": 20.0373,
+        "change_trillion_yen": 2.0725999999999978,
+        "current_trillion_yen": 24.016,
+        "prior_trillion_yen": 21.9434,
         "series_code": "FOF_FFAS430A311",
         "series_name": "Assets/-Central government securities and FILP bonds/Households/Stock"
       },
       "insurance_pensions": {
-        "change_trillion_yen": -3.413199999999989,
-        "current_trillion_yen": 184.2701,
-        "prior_trillion_yen": 187.6833,
+        "change_trillion_yen": -4.695399999999978,
+        "current_trillion_yen": 179.7701,
+        "prior_trillion_yen": 184.4655,
         "series_code": "FOF_FFAS130A311",
         "series_name": "Assets/-Central government securities and FILP bonds/Insurance and pension funds/Stock"
       }
@@ -175,7 +175,7 @@
     "emergency_purchase_signal": false,
     "joint_market_stress": false,
     "plan_revision": false,
-    "weak_private_absorption": false
+    "weak_private_absorption": true
   },
-  "updated_at_kst": "2026-12-17T07:37:33+09:00"
+  "updated_at_kst": "2026-12-17T11:42:27+09:00"
 }
