@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "checked_at_kst": "2026-12-17T21:57:01+09:00",
+  "checked_at_kst": "2026-12-17T21:58:07+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
@@ -38,9 +38,9 @@
     419
   ],
   "last_intismeran_telegram_message_ids": [
-    460
+    463
   ],
-  "last_intismeran_telegram_sent_at_kst": "2026-12-17T21:57:40+09:00",
+  "last_intismeran_telegram_sent_at_kst": "2026-12-17T21:58:46+09:00",
   "last_jemperli_telegram_message_ids": [
     341
   ],
@@ -50,10 +50,10 @@
   "failed_component": "",
   "failed_components": [],
   "last_wac_telegram_message_ids": [
-    459
+    462
   ],
-  "last_wac_telegram_sent_at_kst": "2026-12-17T21:57:39+09:00",
+  "last_wac_telegram_sent_at_kst": "2026-12-17T21:58:45+09:00",
   "failure_notice_signatures": [],
   "error_signature": "",
-  "health_notice_message_id": 461
+  "health_notice_message_id": 464
 }
