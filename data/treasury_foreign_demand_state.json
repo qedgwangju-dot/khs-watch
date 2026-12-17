@@ -1,12 +1,6 @@
 {
-  "last_checked_kst": "2026-12-17T11:34:45+09:00",
+  "last_checked_kst": "2026-12-18T08:34:11+09:00",
   "h41_history": [
-    {
-      "date": "Oct 21, 2026",
-      "value_bn": 2567.67,
-      "weekly_bn": 18.526,
-      "yoy_bn": -175.998
-    },
     {
       "date": "Oct 28, 2026",
       "value_bn": 2571.768,
@@ -48,7 +42,83 @@
       "value_bn": 2516.29,
       "weekly_bn": -13.861,
       "yoy_bn": -255.222
+    },
+    {
+      "date": "Dec 16, 2026",
+      "value_bn": 2544.054,
+      "weekly_bn": 27.764,
+      "yoy_bn": -221.788
     }
   ],
-  "last_tic_month": "2026-10"
+  "last_tic_month": "2026-10",
+  "pending_reports": [
+    {
+      "id": "h41:2026-12-16",
+      "status": "attempted",
+      "title": "미 국채 해외 공식계정 보관잔액 급변",
+      "body": "핵심 판단\n해외 공식·국제계정 시장성 미 국채의 주간 일평균 보관잔액: 2.516조달러 → 2.544조달러\n• 관측 주 종료일: 2026-12-16 / 주간 +278억달러 (증가)\n• 4주 변화: +67억달러\n• 전년 대비: -2,218억달러\n시장 의미\n• 보관잔액 감소가 지속되면 민간의 국채 흡수 부담과 기간 프리미엄 상승 압력이 커질 수 있습니다.\n• 주간 일평균 보관잔액은 전체 해외 보유액이나 실제 순매매와 다릅니다.\n• 다음 월간 TIC, 실질금리와 10·30년 입찰을 함께 확인합니다.\n원문: https://www.federalreserve.gov/releases/h41/current/",
+      "detail": {
+        "type": "h41",
+        "date": "Dec 16, 2026",
+        "value_bn": 2544.054,
+        "weekly_bn": 27.764,
+        "yoy_bn": -221.788,
+        "four_week_bn": 6.68100000000004,
+        "history": [
+          {
+            "date": "Oct 28, 2026",
+            "value_bn": 2571.768,
+            "weekly_bn": 4.098,
+            "yoy_bn": -196.495
+          },
+          {
+            "date": "Nov 4, 2026",
+            "value_bn": 2550.434,
+            "weekly_bn": -21.334,
+            "yoy_bn": -222.921
+          },
+          {
+            "date": "Nov 11, 2026",
+            "value_bn": 2531.358,
+            "weekly_bn": -19.076,
+            "yoy_bn": -217.726
+          },
+          {
+            "date": "Nov 18, 2026",
+            "value_bn": 2537.373,
+            "weekly_bn": 6.015,
+            "yoy_bn": -204.097
+          },
+          {
+            "date": "Nov 25, 2026",
+            "value_bn": 2539.928,
+            "weekly_bn": 2.555,
+            "yoy_bn": -206.79
+          },
+          {
+            "date": "Dec 2, 2026",
+            "value_bn": 2530.151,
+            "weekly_bn": -9.777,
+            "yoy_bn": -227.197
+          },
+          {
+            "date": "Dec 9, 2026",
+            "value_bn": 2516.29,
+            "weekly_bn": -13.861,
+            "yoy_bn": -255.222
+          },
+          {
+            "date": "Dec 16, 2026",
+            "value_bn": 2544.054,
+            "weekly_bn": 27.764,
+            "yoy_bn": -221.788
+          }
+        ],
+        "previous_bn": 2516.29,
+        "event_id": "h41:2026-12-16"
+      },
+      "attempt": "50184214204:1",
+      "armed_at": "2026-12-18T08:34:13+09:00"
+    }
+  ]
 }
