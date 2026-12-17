@@ -418,6 +418,15 @@ def is_recovery_story(item: Item) -> bool:
         return False
     if item.canonical == canonicalize_url(clinical_guard.OFFICIAL_005_URL):
         return True  # Exact verified issuer original, even if an index truncates its title.
+    # The four December 17 failed-run candidates are two syndicated headlines
+    # for the already verified interim event. Match the complete headline,
+    # allowing a publisher suffix, not arbitrary "bladder cancer" coverage.
+    headline = normalize(item.title.split(" - ", 1)[0])
+    if stamp.date() == clinical_guard.RECOVERY_DAY and headline in {
+        "why is moderna stock up today its cancer vaccine with merck passed an early test in bladder cancer",
+        "moderna and merck say bladder cancer vaccine trial suggests broader use shares rise",
+    }:
+        return True
     # Directly read on December 17: this market-reaction headline reports the
     # same interim program-expansion event, with no new bladder-cancer outcome
     # numbers. Its 42% figure explicitly belongs to historical melanoma data.
@@ -570,6 +579,152 @@ def build_alert(new_items: list[Item], trial_changes: list[str]) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+
+# Candidate isolation is local to Intismeran. An unverified article never
+# advances a seen key, and must not prevent another verified item from sending.
+VERIFIED_BATCH_HEADER = "[바이오 감시] 인티스메란·키트루다 임상 업데이트"
+MAX_CANDIDATES_PER_RUN = 8
+RETRY_MINUTES = 30
+
+
+def prepare_candidate(item: Item) -> str:
+    import intismeran_structured_telegram_send as sender
+    from bio_korean_guard_strict_v2 import ensure_korean_text
+    # The issuer collector has already obtained the official released article,
+    # date, publisher and full body through its validated first-party API.
+    if item.source == "Merck 공식" and clinical_guard.host_group(item.canonical) == "merck.com" and len(item.text) >= 120:
+        stamp = parse_published(item.published)
+        if stamp is None:
+            raise ValueError("issuer publication date missing")
+        day, body, resolved = stamp.date(), item.text, item.canonical
+    else:
+        base = sender.base
+        resolved = base.resolve_google_news_url(item.title, item.url)
+        page, final, ctype = base.fetch_response(resolved, timeout=12)
+        resolved = base.clean_source_url(final or resolved)
+        host = (urllib.parse.urlsplit(resolved).hostname or "").lower()
+        if not host or host == "news.google.com" or not ("html" in ctype or "<html" in page[:1000].lower()):
+            raise ValueError("publisher original unavailable")
+        day = clinical_guard.article_publication_day(page, resolved)
+        body = base.extract_article_text(page)
+        if day is None or len(body) < 350:
+            raise ValueError("original publication date or full article unavailable")
+        title_codes = set(sender.source_trial_codes(item.title))
+        lead_codes = set(sender.source_trial_codes(body[:1800]))
+        if title_codes and lead_codes and not title_codes.intersection(lead_codes):
+            raise ValueError("resolved article trial identity mismatch")
+    if day > dt.datetime.now(UTC).date():
+        raise ValueError("original publication date is in the future")
+    stamp = parse_published(item.published)
+    if stamp is None or abs((stamp.date() - day).days) > 2:
+        raise ValueError("index and original publication dates conflict")
+    report = sender.build_structured_summary(item.title, body, resolved, day)
+    if not report.strip():
+        raise ValueError("verified article summary empty")
+    # Language errors are also confined to this candidate before any send.
+    return ensure_korean_text(report)
+
+
+def deferred_candidate(item: Item, reason: str = "", retry_at: str = "") -> dict:
+    return {"source": item.source, "title": item.title, "url": item.url,
+            "published": item.published, "text": item.text, "reason": reason,
+            "retry_at": retry_at}
+
+
+def candidate_from_record(row: dict) -> Item:
+    return Item(*(str(row[k]) for k in ("source", "title", "url", "published", "text")))
+
+
+def persist_deferred_only(state: dict, rows: list[dict], health: dict) -> None:
+    # This is metadata for retry, not a delivered checkpoint. The original
+    # seen keys, trials, receipt, and last successful check remain unchanged.
+    current = load_state()
+    if current != state:
+        raise RuntimeError("Intismeran checkpoint changed during candidate preparation")
+    from intismeran_structured_telegram_send import atomic_json
+    current["deferred_candidates"] = rows
+    current["candidate_retry_health"] = health
+    atomic_json(STATE, current)
+
+
+def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime):
+    seen = set(state.get("seen") or [])
+    semantic = set(state.get("seen_semantic") or [])
+    events = set(state.get("seen_event_keys") or [])
+    existing = {}
+    for row in state.get("deferred_candidates") or []:
+        item = candidate_from_record(row)
+        existing[item.key] = row
+    # Deferred originals remain eligible after falling out of the RSS window.
+    for item in items:
+        existing.setdefault(item.key, deferred_candidate(item))
+    queue = {}
+    ready_to_check = []
+    delivered_005 = clinical_guard.EVENT_005 in (state.get("verified_clinical_events") or {})
+    for key, row in existing.items():
+        item = candidate_from_record(row)
+        ekey = event_key(item)
+        if key in seen or item.semantic_key in semantic or (ekey and ekey in events):
+            continue
+        if delivered_005 and is_recovery_story(item):
+            continue
+        queue[key] = row
+        retry = parse_published(row.get("retry_at", ""))
+        if retry and retry > now:
+            continue
+        if len(ready_to_check) < MAX_CANDIDATES_PER_RUN:
+            ready_to_check.append(item)
+
+    def check(item):
+        try:
+            return item, prepare_candidate(item), ""
+        except Exception as exc:
+            # Do not log an exception URL containing private query credentials.
+            return item, "", type(exc).__name__
+
+    prepared = []
+    accepted = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(check, ready_to_check))
+    for item, report, error in results:
+        if error:
+            queue[item.key] = deferred_candidate(
+                item, error, (now + dt.timedelta(minutes=RETRY_MINUTES)).isoformat(timespec="seconds"))
+            continue
+        ekey = event_key(item)
+        # Multiple independently read copies in this batch may share one
+        # clinical-event key; only the reported one advances it on receipt.
+        if item.semantic_key in semantic or (ekey and ekey in events):
+            accepted.append(item.key)
+            continue
+        prepared.append(report)
+        accepted.append(item.key)
+        seen.add(item.key)
+        semantic.add(item.semantic_key)
+        if ekey:
+            events.add(ekey)
+    # Keep even ready candidates in the live retry queue until the sender's
+    # existing receipt gate promotes PENDING. A failure cannot lose them.
+    retry_rows = list(queue.values())
+    remaining = [row for key, row in queue.items() if key not in accepted]
+    return prepared, seen, semantic, events, retry_rows, remaining
+
+
+def build_verified_batch(reports: list[str], trial_changes: list[str], deferred: list[dict]) -> str:
+    lines = [VERIFIED_BATCH_HEADER, *reports]
+    if trial_changes:
+        registry = ["**임상등록 변경**"]
+        for change in trial_changes:
+            nct = re.search(r"\bNCT\d{8}\b", change)
+            if not nct or nct[0] not in clinical_guard.TRIAL_IDS.values():
+                raise ValueError("unknown registry change")
+            registry += [change, "- 원문: https://clinicaltrials.gov/study/" + nct[0], ""]
+        lines.append("\n".join(registry).strip())
+    if deferred:
+        lines.append(f"■ 자료 확인 상태: 미확인 후보 {len(deferred)}건은 별도 재확인 중이며 이번 발송 완료 기록에 포함하지 않았습니다.")
+    return "\n\n".join(lines).strip() + "\n"
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ALERT.unlink(missing_ok=True)
@@ -616,22 +771,17 @@ def main() -> int:
     if "seen_event_keys" not in state:
         seen_events.update(k for x in items if (k := event_key(x)))
 
-    new_items: list[Item] = []
-    for item in items:
-        ekey = event_key(item)
-        if item.key in seen or item.semantic_key in seen_semantic or (ekey and ekey in seen_events):
-            seen.add(item.key)
-            seen_semantic.add(item.semantic_key)
-            if ekey:
-                seen_events.add(ekey)
-            continue
-        if len(new_items) >= 8:
-            continue  # overflow stays unseen, never silently acknowledged
-        new_items.append(item)
-        seen.add(item.key)
-        seen_semantic.add(item.semantic_key)
-        if ekey:
-            seen_events.add(ekey)
+    prepared, seen, seen_semantic, seen_events, retry_rows, remaining = prepare_independent_batch(
+        state, items, dt.datetime.now(UTC))
+    retry_health = {"unverified": sum(bool(row.get("reason")) for row in remaining),
+                    "deferred": len(remaining), "prepared": len(prepared)}
+    # State is a shallow copy after any metadata-only persistence; receipt and
+    # existing success history must never be replaced by candidate keys.
+    if retry_rows or state.get("deferred_candidates"):
+        persist_deferred_only(state, retry_rows, retry_health)
+    state = dict(state)
+    state["deferred_candidates"] = remaining
+    state["candidate_retry_health"] = retry_health
 
     trial_changes: list[str] = []
     for nct, snap in current_trials.items():
@@ -649,8 +799,11 @@ def main() -> int:
             elif before not in (None, "") and after not in (None, "") and before != after:
                 trial_changes.append(f"{nct} {label}: {status_ko.get(before, before)} → {status_ko.get(after, after)}")
 
-    if new_items or trial_changes:
-        ALERT.write_text(build_alert(new_items, trial_changes), encoding="utf-8")
+    state.pop("verified_generic_report_sha256", None)
+    if prepared or trial_changes:
+        report = build_verified_batch(prepared, trial_changes, remaining)
+        state["verified_generic_report_sha256"] = clinical_guard.report_digest(report)
+        ALERT.write_text(report, encoding="utf-8")
     elif ALERT.exists():
         ALERT.unlink()
 
@@ -660,14 +813,17 @@ def main() -> int:
     state["trials"] = current_trials
     state["last_check_kst"] = now
     state["source_health"] = {"news_succeeded": SOURCE_SUCCEEDED, "news_failed": len(SOURCE_ERRORS),
-                              "trial_failed": trial_errors, "bladder_005": recovery_status}
+                              "trial_failed": trial_errors, "bladder_005": recovery_status,
+                              "candidate_retry": retry_health}
     state.pop("verified_report_sha256", None)
-    if not ALERT.exists() and (SOURCE_SUCCEEDED == 0 or trial_errors or recovery_status in ("source_or_event_verification_incomplete", "official_trial_verification_failed")):
-        STATUS.write_text("인티스메란 조회 불완전 — 새 발표 없음으로 판정하지 않음; " + str(state["source_health"]) + "\n", encoding="utf-8")
+    if not ALERT.exists() and (remaining or SOURCE_SUCCEEDED == 0 or trial_errors or recovery_status in ("source_or_event_verification_incomplete", "official_trial_verification_failed")):
+        detail = "인티스메란 조회 불완전 — 새 발표 없음으로 판정하지 않음; " + str(state["source_health"])
+        STATUS.write_text(detail + "\n", encoding="utf-8")
+        print(f"Intismeran candidate verification incomplete; deferred={len(remaining)}; trial_errors={len(trial_errors)}; source_failed={len(SOURCE_ERRORS)}", flush=True)
         return 2
     PENDING.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     STATUS.write_text(
-        f"인티스메란 조회 {'일부 실패' if SOURCE_ERRORS or trial_errors or recovery_status.endswith('incomplete') or recovery_status.endswith('failed') else '완료'} — {now}; 신규={len(new_items)}, 임상등록변경={len(trial_changes)}, 사건중복키={len(seen_events)}; 자료상태={state['source_health']}\n",
+        f"인티스메란 조회 {'일부 실패' if SOURCE_ERRORS or trial_errors or remaining or recovery_status.endswith('incomplete') or recovery_status.endswith('failed') else '완료'} — {now}; 신규={len(prepared)}, 미확인·보류={len(remaining)}, 임상등록변경={len(trial_changes)}, 사건중복키={len(seen_events)}; 자료상태={state['source_health']}\n",
         encoding="utf-8",
     )
     return 0

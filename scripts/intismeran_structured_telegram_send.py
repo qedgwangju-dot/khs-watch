@@ -266,6 +266,14 @@ def build_structured_summary(title: str, article_text: str, resolved_url: str,
 
 
 def build_message(report_text: str) -> str:
+    # The collector prepared each independent candidate from its original,
+    # including Korean validation, before creating candidate checkpoint keys.
+    # A second network fetch here would recreate the all-or-nothing failure.
+    if report_text.startswith("[바이오 감시] 인티스메란·키트루다 임상 업데이트"):
+        pending = json.loads(PENDING_PATH.read_text(encoding='utf-8'))
+        if pending.get('verified_generic_report_sha256') != clinical_guard.report_digest(report_text):
+            raise RuntimeError('Intismeran verified generic report/checkpoint mismatch')
+        return report_text.strip()
     if report_text.startswith(clinical_guard.REPORT_HEADER):
         pending = json.loads(PENDING_PATH.read_text(encoding='utf-8'))
         event = (pending.get('verified_clinical_events') or {}).get(clinical_guard.EVENT_005)

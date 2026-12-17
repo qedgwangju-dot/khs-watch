@@ -176,6 +176,84 @@ class CollectionRecoveryTests(unittest.TestCase):
         item.published = "2026-12-18T13:08:02Z"
         self.assertFalse(watch.is_recovery_story(item))
 
+
+    def test_actual_failed_run_headlines_are_recognized_without_hiding_new_results(self):
+        titles = (
+            "Why is Moderna stock up today? Its cancer vaccine with Merck passed an early test in bladder cancer - Nacionale",
+            "Why is Moderna stock up today? Its cancer vaccine with Merck passed an early test in bladder cancer - شبكة تواصل الإخبارية",
+            "Moderna and Merck say bladder cancer vaccine trial suggests broader use, shares rise - AOL.com",
+            "Moderna and Merck say bladder cancer vaccine trial suggests broader use, shares rise",
+        )
+        for title in titles:
+            item = watch.Item("Google News", title, "https://example.com/reprint", "2026-12-17T13:25:10Z")
+            self.assertTrue(watch.is_recovery_story(item), title)
+        self.assertFalse(watch.is_recovery_story(watch.Item("Google News", "INTerpath-005 final results", "https://example.com/new", "2026-12-17T14:30:00Z")))
+
+    def test_failed_original_is_deferred_independently_and_not_marked_seen(self):
+        bad = watch.Item("Bing News", "INTerpath-004 results", "https://example.com/bad", "2026-12-17T12:00:00Z")
+        good = watch.Item("Merck 공식", "INTerpath-002 results", "https://www.merck.com/news/good", "2026-12-17T12:00:00Z")
+        now = dt.datetime(2026, 12, 17, 14, tzinfo=dt.timezone.utc)
+        state = {"seen": ["existing"], "seen_event_keys": ["old-event"]}
+        def verify(item):
+            if item.key == bad.key:
+                raise TimeoutError()
+            return "폐암 임상 검증 결과\n- 원문: " + item.url
+        with patch.object(watch, "prepare_candidate", side_effect=verify):
+            reports, keys, semantic, events, retry, remaining = watch.prepare_independent_batch(state, [bad, good], now)
+        self.assertEqual(len(reports), 1)
+        self.assertIn(good.key, keys)
+        self.assertNotIn(bad.key, keys)
+        self.assertNotIn(bad.semantic_key, semantic)
+        self.assertNotIn(watch.event_key(bad), events)
+        self.assertIn("old-event", events)
+        self.assertEqual(len(retry), 2)  # ready item retained until receipt
+        self.assertEqual(len(remaining), 1)
+        self.assertEqual(remaining[0]["reason"], "TimeoutError")
+        state = {"seen": list(keys), "deferred_candidates": remaining}
+        with patch.object(watch, "prepare_candidate", return_value="신장암 임상 확인") as verify_again:
+            result = watch.prepare_independent_batch(state, [], now + dt.timedelta(minutes=1))
+            verify_again.assert_not_called()
+            self.assertEqual(len(result[-1]), 1)
+            result = watch.prepare_independent_batch(state, [], now + dt.timedelta(minutes=31))
+        self.assertIn(bad.key, result[1])
+        self.assertEqual(result[-1], [])
+
+    def test_all_candidate_failures_persist_only_retry_metadata(self):
+        item = watch.Item("Bing News", "INTerpath-004 results", "https://example.com/bad", "2026-12-17T12:00:00Z")
+        with self.isolated() as initial:
+            with patch.object(watch, "collect", return_value=[item]), patch.object(watch, "is_recent", return_value=True), \
+                 patch.object(watch, "SOURCE_SUCCEEDED", 1), \
+                 patch.object(watch, "recover_bladder_005", return_value=("", "previously_delivered")), \
+                 patch.object(watch, "trial_snapshot", side_effect=lambda nct: {"nct": nct}), \
+                 patch.object(watch, "prepare_candidate", side_effect=TimeoutError()):
+                self.assertEqual(watch.main(), 2)
+            live = json.loads(watch.STATE.read_text())
+            for key, value in initial.items():
+                self.assertEqual(live[key], value)
+            self.assertEqual(len(live["deferred_candidates"]), 1)
+            self.assertFalse(watch.ALERT.exists())
+            self.assertFalse(watch.PENDING.exists())
+
+    def test_verified_candidate_and_registry_are_not_blocked_by_one_failed_article(self):
+        bad = watch.Item("Bing News", "INTerpath-004 results", "https://example.com/bad", "2026-12-17T12:00:00Z")
+        good = watch.Item("Bing News", "INTerpath-002 results", "https://example.com/good", "2026-12-17T12:00:00Z")
+        with self.isolated() as initial:
+            with patch.object(watch, "collect", return_value=[bad, good]), patch.object(watch, "is_recent", return_value=True), \
+                 patch.object(watch, "SOURCE_SUCCEEDED", 2), \
+                 patch.object(watch, "recover_bladder_005", return_value=("", "previously_delivered")), \
+                 patch.object(watch, "trial_snapshot", side_effect=lambda nct: {"nct": nct}), \
+                 patch.object(watch, "prepare_candidate", side_effect=lambda x: "폐암 임상 검증 결과" if x.key == good.key else (_ for _ in ()).throw(TimeoutError())):
+                self.assertEqual(watch.main(), 0)
+            live = json.loads(watch.STATE.read_text())
+            pending = json.loads(watch.PENDING.read_text())
+            self.assertEqual(live["seen"], initial["seen"])
+            self.assertEqual(len(live["deferred_candidates"]), 2)
+            self.assertIn(good.key, pending["seen"])
+            self.assertNotIn(bad.key, pending["seen"])
+            self.assertEqual(len(pending["deferred_candidates"]), 1)
+            self.assertEqual(pending["verified_generic_report_sha256"], guard.report_digest(watch.ALERT.read_text()))
+            self.assertIn("미확인 후보 1건", watch.ALERT.read_text())
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

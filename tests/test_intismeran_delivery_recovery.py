@@ -165,6 +165,26 @@ class IntismeranDeliveryRecoveryTests(unittest.TestCase):
             self.assertEqual(sender.build_message(report), "새로운 발표")
         self.assertEqual(summarizer.call_args.args[3], sender.dt.date(2027, 1, 16))
 
+
+    def test_preverified_batch_uses_no_second_article_fetch_and_binds_checkpoint(self):
+        message = "[바이오 감시] 인티스메란·키트루다 임상 업데이트\n\n검증된 임상 결과\n- 원문: https://example.com/source"
+        pending = dict(self.pending, verified_generic_report_sha256=clinical.report_digest(message))
+        sender.atomic_json(self.pending_path, pending)
+        with patch.object(sender.base, "fetch_response", side_effect=AssertionError("second source fetch")):
+            self.assertEqual(sender.build_message(message), message)
+            with self.assertRaisesRegex(RuntimeError, "checkpoint mismatch"):
+                sender.build_message(message + "\n추가 변경")
+        self.network.assert_not_called()
+
+    def test_compact_source_links_preserve_exact_destinations(self):
+        a = "https://clinicaltrials.gov/study/NCT06305767"
+        b = clinical.OFFICIAL_005_URL
+        text = f"공식 임상등록\n{a}\n등록부 마지막 갱신일: 2026-01-13\n\n확인 출처\n{b}"
+        rendered = sender.render_html(text)
+        self.assertIn(f'<a href="{a}">공식 임상등록</a>', rendered)
+        self.assertIn(f'<a href="{b}">회사 공식 발표</a>', rendered)
+        self.assertIn("등록부 마지막 갱신일: 2026-01-13", rendered)
+
     def test_verified_report_requires_matching_digest_and_event(self):
         report = self.verified_report()
         self.assertEqual(sender.build_message(report), report)
