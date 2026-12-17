@@ -227,7 +227,19 @@
       "png_sha256": [
         "068af20ad01fb1e24de7d1b9f2b72ef71abd7535acfa446f252179da4a134056"
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "media_kind": "photo",
+          "message_id_valid": true,
+          "photo_match": true,
+          "png_sha256": "068af20ad01fb1e24de7d1b9f2b72ef71abd7535acfa446f252179da4a134056",
+          "receipt_proof": "d2a97d1bd83c5c60f6228da9a30424912fd091ff5b94994f1829fb867cfc451a",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-17T19:21:59+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-17T19:21:53.090145+00:00",
       "run_id": "50136778297",
       "status": "in_flight"
