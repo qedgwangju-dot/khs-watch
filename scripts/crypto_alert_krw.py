@@ -410,7 +410,12 @@ def main() -> None:
         fx = get_usdkrw(target)
     except Exception as exc:
         ALERT_PATH.write_text(append_fx_failure(text, str(exc)), encoding="utf-8")
-        print(json.dumps({"krw_conversion": "deferred", "reason": str(exc)}, ensure_ascii=False))
+        print(json.dumps({
+            "krw_conversion": "deferred",
+            "requested_date": target.isoformat(),
+            "source": "한국은행 ECOS 원/미국달러(매매기준율)",
+            "reason": str(exc),
+        }, ensure_ascii=False))
         return
 
     ALERT_PATH.write_text(enrich_text(text, fx), encoding="utf-8")

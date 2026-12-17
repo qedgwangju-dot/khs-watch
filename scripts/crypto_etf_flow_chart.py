@@ -35,6 +35,17 @@ def usd_text(value):
     return f"{number(value):+,.1f}백만달러"
 
 
+def amount_label(value, rate):
+    base = usd_text(value)
+    if rate is None:
+        return f"{base} (원화 환산 확인 불가)"
+    return f"{base} (약 {krw_text(value, rate)})"
+
+
+def krw_note(value, rate):
+    return f"(약 {krw_text(value, rate)})" if rate is not None else "원화 환산 확인 불가"
+
+
 def validate_fx(fx, etf_date):
     rate = number(fx["rate_krw_per_usd"])
     age = (date.fromisoformat(etf_date) - date.fromisoformat(fx["date"])).days
@@ -110,24 +121,36 @@ def main():
         raise ValueError("chart rows do not belong to the current workflow run")
     if any(str(error).startswith("btc_etf:") for error in state.get("errors", [])):
         raise ValueError("fresh BTC ETF source collection did not succeed")
+    fx = None
     if args.fx_log:
-        parsed = []
+        observations = []
+        deferred = []
         for line in args.fx_log.read_text(encoding="utf-8").splitlines():
             try:
                 value = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if isinstance(value, dict) and {"rate", "date", "source"} <= value.keys():
-                parsed.append(value)
-        if len(parsed) != 1:
-            raise ValueError("date-matched FX observation is unavailable or ambiguous")
-        raw_fx = parsed[0]
-        if raw_fx.get("requested_date") != etf["date"]:
-            raise ValueError("FX request date differs from ETF source date")
-        fx = {"rate_krw_per_usd": raw_fx["rate"], "date": raw_fx["date"], "source": raw_fx["source"]}
+            if not isinstance(value, dict):
+                continue
+            if {"rate", "date", "source"} <= value.keys():
+                observations.append(value)
+            elif value.get("krw_conversion") == "deferred":
+                deferred.append(value)
+        if len(observations) == 1 and not deferred:
+            raw_fx = observations[0]
+            if raw_fx.get("requested_date") != etf["date"]:
+                raise ValueError("FX request date differs from ETF source date")
+            fx = {"rate_krw_per_usd": raw_fx["rate"], "date": raw_fx["date"], "source": raw_fx["source"]}
+        elif not observations and len(deferred) == 1:
+            if deferred[0].get("requested_date") != etf["date"] or not str(deferred[0].get("reason") or "").strip():
+                raise ValueError("FX deferral does not match the ETF source date")
+        else:
+            raise ValueError("date-matched FX observation or explicit matching deferral is required")
     else:
-        fx = evidence["fx"]
-    rate = validate_fx(fx, etf["date"])
+        fx = evidence.get("fx")
+        if not isinstance(fx, dict):
+            raise ValueError("date-matched FX observation is unavailable")
+    rate = validate_fx(fx, etf["date"]) if fx is not None else None
     if len(rows) < 10 or len({x["date"] for x in rows}) != len(rows):
         raise ValueError("missing or duplicate source dates")
     rows = sorted(rows, key=lambda x: x["date"])
@@ -193,7 +216,7 @@ def main():
         fig.text(x + .017, .862, label + " · " + sign_label(w["value_usd_m"]), fontsize=13, weight="bold", color=ink)
         value_color = red if number(w["value_usd_m"]) < 0 else green if number(w["value_usd_m"]) > 0 else ink
         fig.text(x + .017, .836, usd_text(w["value_usd_m"]), fontsize=15, weight="bold", color=value_color)
-        fig.text(x + .017, .812, f"(약 {krw_text(w['value_usd_m'], rate)})", fontsize=12.2, color=ink)
+        fig.text(x + .017, .812, krw_note(w["value_usd_m"], rate), fontsize=11.2, color=ink)
         current_partial_days = int(w.get("partial_days", 0))
         prev_partial_days = int(w.get("prev_partial_days", 0))
         if current_partial_days and prev_partial_days:
@@ -208,14 +231,15 @@ def main():
 
     panel(fig, .04, .480, .92, .294)
     fig.text(.060, .751, "① 3개월 누적 자금흐름", fontsize=17, weight="bold", color=ink)
-    fig.text(.060, .729, "시작 직전 누적을 0으로 놓고 공표된 일별 보고분 소계를 합산", fontsize=11, color=muted)
+    cumulative_axis_unit = "조원(참고환산)" if rate is not None else "십억달러"
+    fig.text(.060, .729, f"시작 직전 누적을 0으로 놓고 공표된 일별 보고분 소계를 합산 · 단위 {cumulative_axis_unit}", fontsize=11, color=muted)
     ax = fig.add_axes([.095, .526, .83, .177])
     values = [number(x["total_usd_m"]) for x in rows]
     cumulative = []
     total = Decimal(0)
     for v in values:
         total += v
-        cumulative.append(float(total * rate / Decimal(1000000)))
+        cumulative.append(float(total * rate / Decimal(1000000)) if rate is not None else float(total / Decimal(1000)))
     xx = list(range(len(rows)))
     plot_x, plot_y = [-1] + xx, [0.0] + cumulative
     plot_partial = [False] + [day in partial_dates for day in [x["date"] for x in rows]]
@@ -237,14 +261,14 @@ def main():
                    edgecolor="#b17b26", linewidth=1.7, zorder=4)
     else:
         ax.scatter([xx[-1]], [cumulative[-1]], s=80, facecolor="white", edgecolor="#315e9d", linewidth=2.5, zorder=3)
-    ax.annotate(f"현재 보고분 누계 {cumulative[-1]:+.2f}조원", (xx[-1], cumulative[-1]), xytext=(-8, 12),
+    cumulative_unit = "조원" if rate is not None else "십억달러"
+    ax.annotate(f"현재 보고분 누계 {cumulative[-1]:+.2f}{cumulative_unit}", (xx[-1], cumulative[-1]), xytext=(-8, 12),
                 textcoords="offset points", ha="right", fontsize=10, weight="bold", color="#315e9d",
                 bbox={"boxstyle": "round,pad=0.18", "fc": "white", "ec": "none", "alpha": .94})
     boundaries = [etf["windows"][k]["start"] for k in ("2m", "1m")]
     indices = [0] + [next(i for i, r in enumerate(rows) if r["date"] >= boundary) for boundary in boundaries] + [len(rows)-1]
     indices = sorted(set(i for i in indices if 0 <= i < len(rows)))
     ax.set_xticks(indices, [rows[i]["date"][5:].replace("-", "/") for i in indices])
-    ax.set_ylabel("원화 참고환산 · 조원", color=muted, fontsize=10)
     ax.grid(axis="y", color="#dbe2eb", linewidth=.8)
     ax.tick_params(colors=muted, labelsize=9, length=0, pad=6)
     for sp in ax.spines.values(): sp.set_visible(False)
@@ -252,12 +276,13 @@ def main():
 
     panel(fig, .04, .236, .92, .226)
     fig.text(.060, .438, "② 최근 10거래일 · 일별 보고분 유입과 유출", fontsize=17, weight="bold", color=ink)
-    fig.text(.060, .417, "초록 = 보고분 순유입   빨강 = 보고분 순유출   /// = 일부 종목 미보고  |  억원", fontsize=9.8, color=muted)
-    fig.text(.924, .417, f"최신 {usd_text(etf['total_usd_m'])} (약 {krw_text(etf['total_usd_m'], rate)})",
+    bar_unit = "억원" if rate is not None else "백만달러"
+    fig.text(.060, .417, f"초록 = 보고분 순유입   빨강 = 보고분 순유출   /// = 일부 종목 미보고  |  {bar_unit}", fontsize=9.8, color=muted)
+    fig.text(.924, .417, f"최신 {amount_label(etf['total_usd_m'], rate)}",
              fontsize=10.2, color=red if number(etf['total_usd_m']) < 0 else green, ha="right")
     ax2 = fig.add_axes([.097, .276, .827, .119])
     recent = rows[-10:]
-    bar = [float(to_eok(x["total_usd_m"], rate)) for x in recent]
+    bar = [float(to_eok(x["total_usd_m"], rate)) if rate is not None else float(number(x["total_usd_m"])) for x in recent]
     positions = list(range(len(recent)))
     bars = ax2.bar(positions, bar, color=[green if x > 0 else red for x in bar], width=.63)
     for patch, item in zip(bars, recent):
@@ -285,10 +310,10 @@ def main():
 
     panel(fig, .04, .112, .92, .106, "#e5ecf5")
     fig.text(.060, .195, "최근 5일과 직전 5일 비교", fontsize=14, weight="bold", color=ink)
-    fig.text(.060, .171, f"직전  {usd_text(etf['prev5_usd_m'])} (약 {krw_text(etf['prev5_usd_m'], rate)})",
+    fig.text(.060, .171, f"직전  {amount_label(etf['prev5_usd_m'], rate)}",
              fontsize=11.5, color=ink)
     five_color = red if number(etf["last5_usd_m"]) < 0 else green if number(etf["last5_usd_m"]) > 0 else ink
-    fig.text(.060, .148, f"최근  {usd_text(etf['last5_usd_m'])} (약 {krw_text(etf['last5_usd_m'], rate)})  →  {five_direction}",
+    fig.text(.060, .148, f"최근  {amount_label(etf['last5_usd_m'], rate)}  →  {five_direction}",
              fontsize=11.5, weight="bold", color=five_color)
     daily_direction = direction(etf["total_usd_m"], etf["prev_total_usd_m"])
     fig.text(.060, .125, f"당일: 직전 거래일보다 {daily_direction}  ·  5일 합계: 직전 5일보다 {five_direction}", fontsize=10.4, color=muted)
@@ -299,8 +324,12 @@ def main():
         fig.text(.045, .100, "미 국채 금리: 이번 실행에서 원천 검증되지 않아 이미지에 표시하지 않음", fontsize=10.2, color=muted)
     elif all(k in rates for k in ("date", "10y", "30y", "daily_10y_bp", "daily_30y_bp")):
         fig.text(.045, .100, f"미 국채 {rates['date']} · 10년 {rates['10y']:.2f}% ({rates['daily_10y_bp']:+.1f}bp)  |  30년 {rates['30y']:.2f}% ({rates['daily_30y_bp']:+.1f}bp)", fontsize=10.2, color=ink)
-    fx_note = " · ETF 기준일 직전 공식값" if fx["date"] != etf["date"] else ""
-    fig.text(.045, .085, f"환율: 1달러 = {rate:,.2f}원 · 한국은행 ECOS · {fx['date']} 기준{fx_note}", fontsize=10.2, color=ink)
+    if fx is not None:
+        fx_note = " · ETF 기준일 직전 공식값" if fx["date"] != etf["date"] else ""
+        fx_line = f"환율: 1달러 = {rate:,.2f}원 · 한국은행 ECOS · {fx['date']} 기준{fx_note}"
+    else:
+        fx_line = f"환율: 한국은행 ECOS 기준값 미확인 · {etf['date']} 기준 원화 환산 미표시"
+    fig.text(.045, .085, fx_line, fontsize=10.2, color=ink)
     current_partial_labels = [label.removeprefix("최근 ") for key, label in names if etf["windows"][key].get("partial_days", 0)]
     prior_partial_labels = [label.removeprefix("최근 ") for key, label in names if etf["windows"][key].get("prev_partial_days", 0)]
     partial_notes = []
@@ -310,7 +339,8 @@ def main():
         partial_notes.append("직전 " + "·".join(prior_partial_labels) + " 비교도 일부 종목 미보고로 잠정")
     if not partial_notes:
         partial_notes.append("기간별 흐름은 서로 겹치는 구간으로 계산")
-    fig.text(.045, .071, f"같은 환율의 참고 환산. {'; '.join(partial_notes)}", fontsize=9.2, color=muted)
+    conversion_note = "같은 환율의 참고 환산" if rate is not None else "원화 환산은 확인되지 않아 달러 단위로만 표시"
+    fig.text(.045, .071, f"{conversion_note}. {'; '.join(partial_notes)}", fontsize=9.2, color=muted)
     fig.text(.045, .057, f"출처: Farside 미국 현물 BTC ETF {len(evidence['ticker_order'])}개 합계 · 알림 조회 {state['updated_at_kst'][:16].replace('T', ' ')} KST", fontsize=9.2, color=muted)
     missing_by_date = {item["date"]: [ticker for ticker, value in zip(evidence["ticker_order"], item["source_cells"][:-1])
                                       if str(value).strip().lower() in {"", "-", "none"}]
@@ -326,6 +356,8 @@ def main():
     print(json.dumps({"output": str(args.output), "sha256": hashlib.sha256(args.output.read_bytes()).hexdigest(),
                        "rows": len(rows), "partial_dates": sorted(partial_dates),
                        "coverage_latest": f"{coverage_by_date[rows[-1]['date']]}/{ticker_count}",
+                       "fx_verified": rate is not None, "fx_date": fx["date"] if fx else None,
+                       "currency_unit": "KRW" if rate is not None else "USD",
                        "missing_tickers_by_date": {day: tickers for day, tickers in missing_by_date.items() if tickers},
                        "periods": {k: str(etf['windows'][k]['value_usd_m']) for k, _ in names},
                       "last5": str(etf['last5_usd_m']), "prev5": str(etf['prev5_usd_m'])}, ensure_ascii=False))

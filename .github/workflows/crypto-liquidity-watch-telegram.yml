@@ -344,12 +344,10 @@ jobs:
           python - <<'PY'
           import datetime as dt
           import json
-          import os
           from scripts.crypto_alert_krw import get_usdkrw, format_krw_from_usd_m
 
           state = json.load(open("out/crypto_liquidity_watch_pending_state.json", encoding="utf-8"))
           target = dt.date.fromisoformat(state["btc_etf"]["date"])
-          event_name = (os.getenv("GITHUB_EVENT_NAME") or "").strip()
           try:
               fx = get_usdkrw(target)
               rate = float(fx["rate"])
@@ -364,9 +362,7 @@ jobs:
               if event_name in {"push", "workflow_dispatch"} and not is_ecos:
                   raise RuntimeError("BOK_ECOS_API_KEY was provided but ECOS primary lookup did not succeed")
           except Exception as exc:
-              if event_name in {"push", "workflow_dispatch"}:
-                  raise
-              print(f"::warning::KRW verification deferred: {exc}")
+              print(f"::warning::KRW verification deferred; crypto chart will remain in USD: {exc}")
           PY
 
       - name: Convert dollar amounts to KRW using date-matched FX
