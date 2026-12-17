@@ -374,7 +374,7 @@
       "published": "Thu, 17 Dec 2026 14:29:57 GMT",
       "text": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say The Boston Globe",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T19:56:36+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
     },
     {
       "source": "Google News",
@@ -383,7 +383,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T19:56:36+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
     },
     {
       "source": "Google News",
@@ -392,7 +392,7 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-17T19:56:36+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
     },
     {
       "source": "Google News",
@@ -401,7 +401,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T19:56:36+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
     },
     {
       "source": "Google News",
@@ -410,7 +410,7 @@
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T19:56:36+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
     },
     {
       "source": "Google News",
@@ -419,7 +419,7 @@
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T19:56:36+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
     },
     {
       "source": "Google News",
@@ -428,12 +428,39 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-17T19:57:46+00:00"
+      "retry_at": "2026-12-17T21:15:23+00:00"
+    },
+    {
+      "source": "Bing News",
+      "title": "모더나·머크, 방광암 mRNA 백신 2상 초기 결과 발표",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2449e0fae9495a9822d72daad525e3&url=https%3a%2f%2fnews.jkn.co.kr%2fpost%2f1174683&c=15571981798900030402&mkt=en-us",
+      "published": "Thu, 17 Dec 2026 08:04:00 GMT",
+      "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
+      "reason": "ValueError",
+      "retry_at": "2026-12-17T21:15:23+00:00"
+    },
+    {
+      "source": "Bing News",
+      "title": "Moderna retreats as analysts curb expectations for cancer shot in bladder cancer",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2449e08c634c888f69604985cddf22&url=https%3a%2f%2fseekingalpha.com%2fnews%2f4684052-moderna-retreats-cancer-shot-data-bladder-cance&c=3446215401741832712&mkt=en-us",
+      "published": "Thu, 17 Dec 2026 11:29:00 GMT",
+      "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
+      "reason": "",
+      "retry_at": ""
+    },
+    {
+      "source": "Google News",
+      "title": "Moderna Stock Price Forecast — MRNA ($268) $310 Upside Target on Bladder Cancer Vaccine Win With Merck - TradingNEWS",
+      "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNbzVvU2RVeWpyLW9ZTkVNblFHQU5mOGY5M1JtMWFyNU9VbVBLc3ZTVGFpQTRUbU01aUNpQXRWZE1jdTQ5TWtlMDhPd0ZSYW1fNFBuUkZlUjBPMWF1TDhlTmIyU2VhcHpfeWlGdXI0Z0wzbXpjcWVZRFA3R1g4RHdTeGZFQmpVTUlfaW5BY0xzaXNlMzhpNG9KSmVZdkM2akMtYWQ5YWE2LVVvM1k5Y2k0MjBpblNqZEJSLVJCRzdnOVhmRHFCVDRwaDUyOXk?oc=5",
+      "published": "Thu, 17 Dec 2026 17:34:06 GMT",
+      "text": "Moderna Stock Price Forecast — MRNA ($268) $310 Upside Target on Bladder Cancer Vaccine Win With Merck TradingNEWS",
+      "reason": "",
+      "retry_at": ""
     }
   ],
   "candidate_retry_health": {
-    "unverified": 7,
-    "deferred": 7,
+    "unverified": 8,
+    "deferred": 10,
     "prepared": 0
   },
   "supplemental_reports": {
