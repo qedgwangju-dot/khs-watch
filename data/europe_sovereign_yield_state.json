@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-17T15:41:38+09:00",
+  "last_checked_kst": "2026-12-17T22:50:38+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -11,7 +11,7 @@
     "de10:above:3.75": false,
     "de10:daymove:10.0": false,
     "de10:5obs:25.0": false,
-    "uk10:above:5.0": false,
+    "uk10:above:5.0": true,
     "uk10:above:5.25": false,
     "uk10:above:5.5": false,
     "uk10:daymove:10.0": false,
@@ -368,6 +368,10 @@
       {
         "date": "2026-12-16",
         "value": 3.09
+      },
+      {
+        "date": "2026-12-17",
+        "value": 3.14
       }
     ],
     "uk10": [
@@ -570,6 +574,10 @@
       {
         "date": "2026-12-14",
         "value": 4.9753
+      },
+      {
+        "date": "2026-12-15",
+        "value": 4.9374
       }
     ],
     "fr_mkt": [
@@ -788,6 +796,10 @@
       {
         "date": "2026-12-16",
         "value": 4.46
+      },
+      {
+        "date": "2026-12-17",
+        "value": 4.49
       }
     ],
     "de_mkt": [
@@ -989,7 +1001,7 @@
       },
       {
         "date": "2026-12-17",
-        "value": 3.1
+        "value": 3.15
       }
     ],
     "it10": [
@@ -1188,6 +1200,10 @@
       {
         "date": "2026-12-16",
         "value": 4.15
+      },
+      {
+        "date": "2026-12-17",
+        "value": 4.2
       }
     ],
     "uk_mkt": [
@@ -1386,6 +1402,10 @@
       {
         "date": "2026-12-16",
         "value": 4.98
+      },
+      {
+        "date": "2026-12-17",
+        "value": 5.0
       }
     ]
   },
@@ -1398,25 +1418,26 @@
     "영국": true
   },
   "last_source_dates": {
-    "de10": "2026-12-16",
-    "uk10": "2026-12-14",
-    "fr_mkt": "2026-12-16",
+    "de10": "2026-12-17",
+    "uk10": "2026-12-15",
+    "fr_mkt": "2026-12-17",
     "de_mkt": "2026-12-17",
-    "it10": "2026-12-16",
-    "uk_mkt": "2026-12-16"
+    "it10": "2026-12-17",
+    "uk_mkt": "2026-12-17"
   },
   "last_values": {
-    "de10": 3.09,
-    "uk10": 4.9753,
-    "fr_mkt": 4.46,
-    "de_mkt": 3.1,
-    "it10": 4.15,
-    "uk_mkt": 4.98
+    "de10": 3.14,
+    "uk10": 4.9374,
+    "fr_mkt": 4.49,
+    "de_mkt": 3.15,
+    "it10": 4.2,
+    "uk_mkt": 5.0
   },
   "last_change_basis": {
-    "de10": "공식자료 이전 관측일 2026-12-15 대비",
-    "uk10": "공식자료 이전 관측일 2026-12-11 대비",
+    "de10": "공식자료 이전 관측일 2026-12-16 대비",
+    "uk10": "공식자료 이전 관측일 2026-12-14 대비",
     "fr_mkt": "자료제공사가 명시한 전 거래일 대비",
+    "de_mkt": "자료제공사가 명시한 전 거래일 대비",
     "it10": "자료제공사가 명시한 전 거래일 대비",
     "uk_mkt": "자료제공사가 명시한 전 거래일 대비"
   },
@@ -1424,7 +1445,7 @@
     "uk10"
   ],
   "last_photo_delivery": {
-    "checked_at_kst": "2026-12-16T01:53:11+09:00",
+    "checked_at_kst": "2026-12-17T22:50:38+09:00",
     "status": "confirmed",
     "width": 1500,
     "height": 3300,
@@ -1455,7 +1476,7 @@
       }
     },
     "monthly_quality": {
-      "checked_at_kst": "2026-12-16T01:53:11+09:00",
+      "checked_at_kst": "2026-12-17T22:50:38+09:00",
       "latest_common_month": "2026-10-01",
       "last_completed_month": "2026-11-01",
       "modes": {
@@ -1515,7 +1536,7 @@
         "series_id": "IRLTLT01GBM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01GBM156N",
-        "verified_on": "2026-12-16T01:53:11+09:00",
+        "verified_on": "2026-12-17T22:50:38+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1667,7 +1688,7 @@
         "series_id": "IRLTLT01FRM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01FRM156N",
-        "verified_on": "2026-12-16T01:53:11+09:00",
+        "verified_on": "2026-12-17T22:50:38+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1819,111 +1840,111 @@
         "series_id": "IRLTLT01ITM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01ITM156N",
-        "verified_on": "2026-12-16T01:53:11+09:00",
+        "verified_on": "2026-12-17T22:50:38+09:00",
         "observations": [
           {
             "date": "2023-12-01",
-            "value": 3.821
+            "value": 3.82082
           },
           {
             "date": "2024-01-01",
-            "value": 3.811
+            "value": 3.81113
           },
           {
             "date": "2024-02-01",
-            "value": 3.872
+            "value": 3.87207
           },
           {
             "date": "2024-03-01",
-            "value": 3.696
+            "value": 3.69579
           },
           {
             "date": "2024-04-01",
-            "value": 3.856
+            "value": 3.85564
           },
           {
             "date": "2024-05-01",
-            "value": 3.844
+            "value": 3.84382
           },
           {
             "date": "2024-06-01",
-            "value": 3.942
+            "value": 3.94189
           },
           {
             "date": "2024-07-01",
-            "value": 3.83
+            "value": 3.83015
           },
           {
             "date": "2024-08-01",
-            "value": 3.682
+            "value": 3.68199
           },
           {
             "date": "2024-09-01",
-            "value": 3.565
+            "value": 3.56547
           },
           {
             "date": "2024-10-01",
-            "value": 3.501
+            "value": 3.50106
           },
           {
             "date": "2024-11-01",
-            "value": 3.569
+            "value": 3.56886
           },
           {
             "date": "2024-12-01",
-            "value": 3.321
+            "value": 3.32087
           },
           {
             "date": "2025-01-01",
-            "value": 3.676
+            "value": 3.67594
           },
           {
             "date": "2025-02-01",
-            "value": 3.575
+            "value": 3.57541
           },
           {
             "date": "2025-03-01",
-            "value": 3.887
+            "value": 3.88713
           },
           {
             "date": "2025-04-01",
-            "value": 3.712
+            "value": 3.71151
           },
           {
             "date": "2025-05-01",
-            "value": 3.629
+            "value": 3.62922
           },
           {
             "date": "2025-06-01",
-            "value": 3.501
+            "value": 3.50068
           },
           {
             "date": "2025-07-01",
-            "value": 3.537
+            "value": 3.53735
           },
           {
             "date": "2025-08-01",
-            "value": 3.538
+            "value": 3.53833
           },
           {
             "date": "2025-09-01",
-            "value": 3.559
+            "value": 3.55866
           },
           {
             "date": "2025-10-01",
-            "value": 3.442
+            "value": 3.44212
           },
           {
             "date": "2025-11-01",
-            "value": 3.459
+            "value": 3.45927
           },
           {
             "date": "2025-12-01",
-            "value": 3.552
+            "value": 3.55156
           },
           {
             "date": "2026-01-01",
-            "value": 3.492
+            "value": 3.49242
           },
           {
             "date": "2026-02-01",
@@ -1931,35 +1952,35 @@
           },
           {
             "date": "2026-03-01",
-            "value": 3.733
+            "value": 3.73337
           },
           {
             "date": "2026-04-01",
-            "value": 3.818
+            "value": 3.8182
           },
           {
             "date": "2026-05-01",
-            "value": 3.839
+            "value": 3.83912
           },
           {
             "date": "2026-06-01",
-            "value": 3.734
+            "value": 3.73443
           },
           {
             "date": "2026-07-01",
-            "value": 3.881
+            "value": 3.88074
           },
           {
             "date": "2026-08-01",
-            "value": 3.986
+            "value": 3.98598
           },
           {
             "date": "2026-09-01",
-            "value": 4.362
+            "value": 4.3622
           },
           {
             "date": "2026-10-01",
-            "value": 4.68
+            "value": 4.67973
           }
         ]
       },
@@ -1967,7 +1988,7 @@
         "series_id": "IRLTLT01DEM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01DEM156N",
-        "verified_on": "2026-12-16T01:53:11+09:00",
+        "verified_on": "2026-12-17T22:50:38+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2118,7 +2139,7 @@
     }
   },
   "monthly_chart_status": {
-    "checked_at_kst": "2026-12-16T01:53:11+09:00",
+    "checked_at_kst": "2026-12-17T22:50:38+09:00",
     "latest_common_month": "2026-10-01",
     "last_completed_month": "2026-11-01",
     "modes": {
@@ -2214,10 +2235,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-17T15:41:41+09:00",
-    "source_fail_streak": 259,
+    "checked_at_kst": "2026-12-17T22:50:41+09:00",
+    "source_fail_streak": 260,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-17T15:41:41+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-17T22:50:41+09:00",
     "source_access": "access_restricted"
   }
 }
