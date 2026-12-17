@@ -321,9 +321,20 @@ def render_html(text: str) -> str:
     rendered: list[str] = []
     for line in text.splitlines():
         stripped = line.strip()
-        if stripped.startswith('- 원문:'):
-            url = stripped.split(':', 1)[1].strip()
-            rendered.append(f'- <a href="{html.escape(url, quote=True)}">원문 뉴스보기</a>')
+        source_line = stripped.startswith('- 원문:')
+        url = stripped.split(':', 1)[1].strip() if source_line else stripped
+        if re.fullmatch(r'https?://[^\s<>]+', url):
+            host = (urllib.parse.urlsplit(url).hostname or '').lower()
+            if host == 'clinicaltrials.gov' or host.endswith('.clinicaltrials.gov'):
+                label = '공식 임상등록'
+            elif clinical_guard.host_group(url) in ('merck.com', 'msd.com', 'modernatx.com'):
+                label = '회사 공식 발표'
+            else:
+                label = '기사 원문'
+            if not source_line and rendered and rendered[-1] in ('공식 임상등록', '확인 출처'):
+                rendered.pop()
+            prefix = '- ' if source_line else ''
+            rendered.append(f'{prefix}<a href="{html.escape(url, quote=True)}">{label}</a>')
             continue
         escaped = html.escape(line, quote=False)
         escaped = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', escaped)
