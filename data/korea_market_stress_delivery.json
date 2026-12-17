@@ -218,6 +218,20 @@
       "run_id": "49894022264",
       "status": "confirmed"
     },
+    "foreign3d_neg:2026-12-17:final": {
+      "body_sha256": "75f7b09b056b1ae804d77deb2c23d002860271b50fff61fc0160cc26b4d5558c",
+      "chunks": 2,
+      "event": "foreign3d_neg:2026-12-17:final",
+      "kind": "recovery",
+      "png_pages": 1,
+      "png_sha256": [
+        "068af20ad01fb1e24de7d1b9f2b72ef71abd7535acfa446f252179da4a134056"
+      ],
+      "receipts": [],
+      "recorded_at": "2026-12-17T19:21:53.090145+00:00",
+      "run_id": "50136778297",
+      "status": "in_flight"
+    },
     "foreign3d_pos:2026-11-30:final": {
       "body_sha256": "7971146e5c84b95b626456a5dc9c6e52698c2257d3720003c0f4528cd7ba45a4",
       "chunks": 1,
