@@ -163,8 +163,13 @@ def main():
     partial_dates = {day for day, reported in coverage_by_date.items() if reported < ticker_count}
     for name in ("1m", "2m", "3m"):
         w = etf["windows"][name]
+        if not w.get("valid"):
+            # Daily verified rows can still be charted if month history is not verified.
+            continue
+        if w.get("value_usd_m") is None:
+            raise ValueError(f"{name} window is marked valid without a value")
         selected = [x for x in rows if w["start"] <= x["date"] <= w["end"]]
-        if not w["valid"] or len(selected) != w["trading_days"]:
+        if len(selected) != int(w["trading_days"]):
             raise ValueError(f"{name} interval is incomplete")
         observed_partial = sorted(x["date"] for x in selected if x["date"] in partial_dates)
         declared_partial = sorted(w.get("partial_dates", []))
@@ -198,9 +203,20 @@ def main():
     fig.text(.045, .987, "미국 비트코인 현물 ETF · 자금흐름", fontsize=23, weight="bold", color="white", va="top")
     fig.text(.046, .943, f"{rows[0]['date']} ~ {rows[-1]['date']}  ·  최근 {len(rows)}거래일  ·  Farside 집계",
              fontsize=12.5, color="#c8d6e8")
-    window_directions = [sign_label(etf["windows"][k]["value_usd_m"]) for k in ("1m", "2m", "3m")]
-    period_text = ("1·2·3개월 모두 " + window_directions[0] if len(set(window_directions)) == 1
-                   else "1·2·3개월 방향 혼재")
+    valid_window_values = [
+        etf["windows"][key]["value_usd_m"] for key in ("1m", "2m", "3m")
+        if etf["windows"][key].get("valid") and etf["windows"][key].get("value_usd_m") is not None
+    ]
+    window_directions = [sign_label(value) for value in valid_window_values]
+    if len(window_directions) == 3:
+        period_text = ("1·2·3개월 모두 " + window_directions[0] if len(set(window_directions)) == 1
+                       else "1·2·3개월 방향 혼재")
+    elif not window_directions:
+        period_text = "기간 비교 확인 불가"
+    elif len(set(window_directions)) == 1:
+        period_text = "확인된 기간 " + window_directions[0] + " · 일부 확인 불가"
+    else:
+        period_text = "확인된 기간 방향 혼재 · 일부 확인 불가"
     five_direction = direction(etf["last5_usd_m"], etf["prev5_usd_m"])
     banner_color = "#ffc4c4" if number(etf["last5_usd_m"]) < 0 else "#a9e6d4"
     recent_partial_days = sum(day in partial_dates for day in etf["last5_dates"])
@@ -213,6 +229,11 @@ def main():
         x = .04 + idx * .312
         w = etf["windows"][key]
         panel(fig, x, .782, .296, .102)
+        if not w.get("valid") or w.get("value_usd_m") is None:
+            fig.text(x + .017, .862, label + " · 확인 불가", fontsize=13, weight="bold", color=muted)
+            fig.text(x + .017, .836, "기간 원자료 검증 미완료", fontsize=11.2, color=muted)
+            fig.text(x + .017, .812, "추정값 미표시", fontsize=9.8, color=muted)
+            continue
         fig.text(x + .017, .862, label + " · " + sign_label(w["value_usd_m"]), fontsize=13, weight="bold", color=ink)
         value_color = red if number(w["value_usd_m"]) < 0 else green if number(w["value_usd_m"]) > 0 else ink
         fig.text(x + .017, .836, usd_text(w["value_usd_m"]), fontsize=15, weight="bold", color=value_color)
@@ -230,9 +251,16 @@ def main():
         fig.text(x + .017, .792, status_text, fontsize=8.2, color=muted)
 
     panel(fig, .04, .480, .92, .294)
-    fig.text(.060, .751, "① 3개월 누적 자금흐름", fontsize=17, weight="bold", color=ink)
+    three_month_valid = bool(etf["windows"]["3m"].get("valid") and etf["windows"]["3m"].get("value_usd_m") is not None)
+    cumulative_title = "① 3개월 누적 자금흐름" if three_month_valid else "① 검증된 관측기간 누적 자금흐름"
+    fig.text(.060, .751, cumulative_title, fontsize=17, weight="bold", color=ink)
     cumulative_axis_unit = "조원(참고환산)" if rate is not None else "십억달러"
-    fig.text(.060, .729, f"시작 직전 누적을 0으로 놓고 공표된 일별 보고분 소계를 합산 · 단위 {cumulative_axis_unit}", fontsize=11, color=muted)
+    cumulative_caption = (
+        "시작 직전 누적을 0으로 놓고 공표된 일별 보고분 소계를 합산"
+        if three_month_valid else
+        "월별 기간 비교는 확인 불가 · 이 실행에서 검증된 일별 보고분만 연결"
+    )
+    fig.text(.060, .729, f"{cumulative_caption} · 단위 {cumulative_axis_unit}", fontsize=11, color=muted)
     ax = fig.add_axes([.095, .526, .83, .177])
     values = [number(x["total_usd_m"]) for x in rows]
     cumulative = []
@@ -275,7 +303,7 @@ def main():
     fig.text(.060, .495, "▲·점선 = 일부 종목 미보고일. 누적선은 공표된 보고분 소계이며 미보고 종목 값을 0으로 채우지 않았습니다.", fontsize=9.4, color=muted)
 
     panel(fig, .04, .236, .92, .226)
-    fig.text(.060, .438, "② 최근 10거래일 · 일별 보고분 유입과 유출", fontsize=17, weight="bold", color=ink)
+    fig.text(.060, .438, f"② 최근 {len(rows[-10:])}개 관측일 · 일별 보고분 유입과 유출", fontsize=17, weight="bold", color=ink)
     bar_unit = "억원" if rate is not None else "백만달러"
     fig.text(.060, .417, f"초록 = 보고분 순유입   빨강 = 보고분 순유출   /// = 일부 종목 미보고  |  {bar_unit}", fontsize=9.8, color=muted)
     fig.text(.924, .417, f"최신 {amount_label(etf['total_usd_m'], rate)}",
@@ -291,7 +319,8 @@ def main():
             patch.set_edgecolor("#b17b26")
             patch.set_linewidth(1.0)
     ax2.axhline(0, color="#9baabb", linewidth=1)
-    ax2.axvline(4.5, color="#b7c1cd", linestyle=(0, (3, 3)), linewidth=1)
+    if len(recent) == 10:
+        ax2.axvline(4.5, color="#b7c1cd", linestyle=(0, (3, 3)), linewidth=1)
     ax2.set_xticks(positions, [x["date"][5:].replace("-", "/") for x in recent], rotation=0)
     ax2.grid(axis="y", color="#dbe2eb", linewidth=.8)
     ax2.set_axisbelow(True)
@@ -306,17 +335,34 @@ def main():
             ax2.annotate(f"{value:+,.0f}", (i, value), xytext=(0, 7 if value >= 0 else -12),
                          textcoords="offset points", ha="center", fontsize=8.8,
                          color=green if value > 0 else red, weight="bold")
-    fig.text(.060, .250, "왼쪽 5일: 직전 구간   ·   오른쪽 5일: 최근 구간   ·   불완전일은 공표분 소계", fontsize=9.6, color=muted)
+    bar_note = (
+        "왼쪽 5일: 직전 구간   ·   오른쪽 5일: 최근 구간   ·   불완전일은 공표분 소계"
+        if len(recent) == 10 else "표시된 관측일만 사용 · 불완전일은 공표분 소계"
+    )
+    fig.text(.060, .250, bar_note, fontsize=9.6, color=muted)
 
     panel(fig, .04, .112, .92, .106, "#e5ecf5")
+    has_last5 = len(etf.get("last5_dates", [])) == 5
+    has_prev5 = len(etf.get("prev5_dates", [])) == 5 and etf.get("prev5_usd_m") is not None
     fig.text(.060, .195, "최근 5일과 직전 5일 비교", fontsize=14, weight="bold", color=ink)
-    fig.text(.060, .171, f"직전  {amount_label(etf['prev5_usd_m'], rate)}",
-             fontsize=11.5, color=ink)
-    five_color = red if number(etf["last5_usd_m"]) < 0 else green if number(etf["last5_usd_m"]) > 0 else ink
-    fig.text(.060, .148, f"최근  {amount_label(etf['last5_usd_m'], rate)}  →  {five_direction}",
-             fontsize=11.5, weight="bold", color=five_color)
+    if has_prev5 and has_last5:
+        fig.text(.060, .171, f"직전  {amount_label(etf['prev5_usd_m'], rate)}",
+                 fontsize=11.5, color=ink)
+        five_color = red if number(etf["last5_usd_m"]) < 0 else green if number(etf["last5_usd_m"]) > 0 else ink
+        fig.text(.060, .148, f"최근  {amount_label(etf['last5_usd_m'], rate)}  →  {five_direction}",
+                 fontsize=11.5, weight="bold", color=five_color)
+    else:
+        fig.text(.060, .171, "최근 또는 직전 5거래일 원자료 비교 확인 불가",
+                 fontsize=11.2, color=muted)
+        if has_last5:
+            last5_count = len(etf.get("last5_dates", []))
+            fig.text(.060, .148, f"최근 {last5_count}개 검증 공표일 합계 {amount_label(etf['last5_usd_m'], rate)}",
+                     fontsize=11.2, weight="bold", color=ink)
+        else:
+            fig.text(.060, .148, "5거래일 합계 표시 안 함", fontsize=11.2, color=muted)
     daily_direction = direction(etf["total_usd_m"], etf["prev_total_usd_m"])
-    fig.text(.060, .125, f"당일: 직전 거래일보다 {daily_direction}  ·  5일 합계: 직전 5일보다 {five_direction}", fontsize=10.4, color=muted)
+    five_note = f"5일 합계: 직전 5일보다 {five_direction}" if has_prev5 and has_last5 else "5일 비교 확인 불가"
+    fig.text(.060, .125, f"당일: 직전 거래일보다 {daily_direction}  ·  {five_note}", fontsize=10.4, color=muted)
 
     rates = state.get("rates", {})
     rates_failed = any(str(error).startswith("rates:") for error in state.get("errors", []))
@@ -359,7 +405,7 @@ def main():
                        "fx_verified": rate is not None, "fx_date": fx["date"] if fx else None,
                        "currency_unit": "KRW" if rate is not None else "USD",
                        "missing_tickers_by_date": {day: tickers for day, tickers in missing_by_date.items() if tickers},
-                       "periods": {k: str(etf['windows'][k]['value_usd_m']) for k, _ in names},
+                       "periods": {k: (str(etf["windows"][k]["value_usd_m"]) if etf["windows"][k].get("valid") and etf["windows"][k].get("value_usd_m") is not None else "확인 불가") for k, _ in names},
                       "last5": str(etf['last5_usd_m']), "prev5": str(etf['prev5_usd_m'])}, ensure_ascii=False))
 
 

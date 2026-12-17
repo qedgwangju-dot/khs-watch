@@ -460,13 +460,21 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
 
     # The chart uses the exact rows parsed in this collection, without a
     # second network request or adding historical rows to the durable state.
-    # Missing/partial values stay explicit and are rejected by the renderer.
-    if chart_history_path is not None and windows["3m"].get("valid"):
-        start = windows["3m"]["start"]
+    # If month comparisons lack enough verified history, retain the latest
+    # validated daily observations and mark those comparisons unavailable.
+    if chart_history_path is not None and valid_rows:
+        if windows["3m"].get("valid"):
+            start = windows["3m"]["start"]
+            chart_source_rows = [
+                row for row in valid_rows
+                if start <= row["date"].isoformat() <= latest_valid["date"].isoformat()
+            ]
+        else:
+            chart_source_rows = valid_rows[-64:]
         chart_rows = [
             {"date": row["date"].isoformat(), "total_usd_m": row["total"],
              "source_cells": row["chart_source_cells"]}
-            for row in valid_rows if start <= row["date"].isoformat() <= latest_valid["date"].isoformat()
+            for row in chart_source_rows
         ]
         try:
             atomic_write(chart_history_path, json.dumps({

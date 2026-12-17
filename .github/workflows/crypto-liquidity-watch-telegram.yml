@@ -58,7 +58,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: crypto-chart-offline-${{ github.run_id }}
-          path: out/crypto_etf_flow_chart_ci.png
+          path: |
+            out/crypto_etf_flow_chart_ci.png
+            out/crypto_etf_flow_chart_fallback_ci.png
           if-no-files-found: ignore
           retention-days: 7
 
@@ -344,8 +346,10 @@ jobs:
           python - <<'PY'
           import datetime as dt
           import json
+          import os
           from scripts.crypto_alert_krw import get_usdkrw, format_krw_from_usd_m
 
+          event_name = os.getenv("GITHUB_EVENT_NAME", "")
           state = json.load(open("out/crypto_liquidity_watch_pending_state.json", encoding="utf-8"))
           target = dt.date.fromisoformat(state["btc_etf"]["date"])
           try:
