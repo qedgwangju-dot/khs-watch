@@ -237,7 +237,8 @@
       "startDate": "2023-07-19",
       "primaryCompletion": "2029-10-26",
       "completion": "2030-09-26",
-      "lastUpdate": "2023-07-06"
+      "lastUpdate": "2025-09-24",
+      "firstPosted": "2023-07-06"
     },
     "NCT07513376": {
       "nct": "NCT07513376",
@@ -247,11 +248,89 @@
       "startDate": "2026-05-04",
       "primaryCompletion": "2034-08-22",
       "completion": "2038-05-11",
-      "lastUpdate": "2026-04-07"
+      "lastUpdate": "2026-12-17",
+      "firstPosted": "2026-04-07"
+    },
+    "NCT06077760": {
+      "nct": "NCT06077760",
+      "overallStatus": "ACTIVE_NOT_RECRUITING",
+      "enrollment": 868,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2023-12-06",
+      "primaryCompletion": "2030-06-25",
+      "completion": "2035-12-21",
+      "lastUpdate": "2026-11-17",
+      "firstPosted": "2023-10-11"
+    },
+    "NCT06307431": {
+      "nct": "NCT06307431",
+      "overallStatus": "ACTIVE_NOT_RECRUITING",
+      "enrollment": 272,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2024-04-10",
+      "primaryCompletion": "2028-01-08",
+      "completion": "2032-06-08",
+      "lastUpdate": "2026-07-13",
+      "firstPosted": "2024-03-12"
+    },
+    "NCT06305767": {
+      "nct": "NCT06305767",
+      "overallStatus": "ACTIVE_NOT_RECRUITING",
+      "enrollment": 230,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2024-03-28",
+      "primaryCompletion": "2027-04-23",
+      "completion": "2031-10-20",
+      "lastUpdate": "2026-01-13",
+      "firstPosted": "2024-03-12"
+    },
+    "NCT06623422": {
+      "nct": "NCT06623422",
+      "overallStatus": "RECRUITING",
+      "enrollment": 680,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2024-10-21",
+      "primaryCompletion": "2033-05-16",
+      "completion": "2038-01-26",
+      "lastUpdate": "2026-11-17",
+      "firstPosted": "2024-10-02"
+    },
+    "NCT06833073": {
+      "nct": "NCT06833073",
+      "overallStatus": "RECRUITING",
+      "enrollment": 308,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2025-03-11",
+      "primaryCompletion": "2031-09-03",
+      "completion": "2031-09-03",
+      "lastUpdate": "2026-12-14",
+      "firstPosted": "2025-02-18"
+    },
+    "NCT06961006": {
+      "nct": "NCT06961006",
+      "overallStatus": "ACTIVE_NOT_RECRUITING",
+      "enrollment": 160,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2025-05-29",
+      "primaryCompletion": "2028-07-22",
+      "completion": "2031-09-05",
+      "lastUpdate": "2026-11-10",
+      "firstPosted": "2025-05-07"
+    },
+    "NCT07221474": {
+      "nct": "NCT07221474",
+      "overallStatus": "RECRUITING",
+      "enrollment": 180,
+      "enrollmentType": "ESTIMATED",
+      "startDate": "2025-12-12",
+      "primaryCompletion": "2029-07-02",
+      "completion": "2031-05-06",
+      "lastUpdate": "2026-11-12",
+      "firstPosted": "2025-10-28"
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-17T21:58:23+09:00",
+  "last_check_kst": "2026-12-17T22:14:14+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
@@ -265,7 +344,6 @@
       "trial": "NCT06305767"
     }
   },
-  "verified_report_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
   "bladder_005_source_status": "verified",
   "last_successful_delivery_kst": "2026-12-17T21:58:46+09:00",
   "telegram_message_ids": [
@@ -277,5 +355,11 @@
   "report_sha256": "dac5438607407951be385e51d0ca7692441ea40ecd27def9ddeab093013e659e",
   "verified_event_keys": [
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17"
-  ]
+  ],
+  "source_health": {
+    "news_succeeded": 35,
+    "news_failed": 0,
+    "trial_failed": [],
+    "bladder_005": "previously_delivered"
+  }
 }
