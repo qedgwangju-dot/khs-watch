@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-17T05:47:32+09:00",
+  "last_checked_kst": "2026-12-17T10:41:02+09:00",
   "schedule_sha256": "7fd8bf4054ff9184c130b9d6dd9d699853f559b166fef6469083e9b76649b248",
   "long_end_max_bn": {
     "10Y to 20Y": 6.0,
@@ -50,8 +50,8 @@
       "start_date": "2026-12-08",
       "end_date": "2026-12-15"
     },
-    "latest_bond_common_date": "2026-12-15",
-    "lag_market_sessions": 0,
+    "latest_bond_common_date": "2026-12-16",
+    "lag_market_sessions": 1,
     "is_lagged": false,
     "latest": {
       "brent": {
@@ -63,12 +63,12 @@
         "value": 84.28
       },
       "nom10": {
-        "date": "2026-12-15",
-        "value": 4.84
+        "date": "2026-12-16",
+        "value": 4.9
       },
       "real10": {
-        "date": "2026-12-15",
-        "value": 2.77
+        "date": "2026-12-16",
+        "value": 2.81
       }
     },
     "verdict_key": "energy_disinflation_support",
