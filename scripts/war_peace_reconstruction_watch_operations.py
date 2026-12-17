@@ -172,6 +172,8 @@ def _render_warning(details, first_seen_at, now, *, partial_mode=False):
         f'🕒 확인 {now_kst}',
         coverage_line,
         incomplete_line,
+        '※ 원인별 건수는 중복될 수 있어 미완료 건수와 합계가 다를 수 있습니다.'
+        if details['causes'] else None,
         *displayed,
         f'장애 최초 확인: {first_seen_kst}',
         ('이번 실행에서는 새로 발송할 검증된 상황이 없으며 원천 범위도 미완료입니다.'
@@ -180,7 +182,7 @@ def _render_warning(details, first_seen_at, now, *, partial_mode=False):
          '다만 직전 확인과 비교 가능한 범위(질의 총수 차이 10% 이내)에서 원천 완전 확인 비율이 '
          '직전 확인 시점의 절반 이하로 떨어지면 6시간이 지나기 전에도 추가 운영 경고를 보낼 수 있습니다.'),
     ]
-    return '\n'.join(lines) + '\n'
+    return '\n'.join(line for line in lines if line is not None) + '\n'
 
 
 def prepare(*, now=None, coverage_path=COVERAGE, state_path=STATE,
