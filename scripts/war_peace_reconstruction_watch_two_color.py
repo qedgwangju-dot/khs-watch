@@ -98,19 +98,96 @@ def _unattributed_satellite_disruption(title, row):
 
 def _separate_attack_headline(title):
     """An explicit current attack in the headline wins over any easing clause."""
-    return bool(re.search(
-        r'\b(?:resum\w*|launch\w*|conduct\w*|start\w*|carry(?:ing)?\s+out)\b'
-        r'.{0,35}\b(?:attacks?|airstrikes?|strikes?|bombardments?)\b|'
-        r'\b(?:attacks?|airstrikes?|strikes?|bombardments?)\b.{0,20}'
-        r'\b(?:resum\w*|launch\w*|continu\w*)\b|'
-        r'(?:공습|공격|폭격|포격)(?:을|를|이|가)?\s*(?:재개|감행|실시|시작)|'
-        r'(?:재개|감행|실시|시작).{0,12}(?:공습|공격|폭격|포격)', title))
+    for clause in re.split(r'…|\.{3}|[;；]', title):
+        action = re.search(
+            r'\b(?:resum\w*|launch\w*|conduct\w*|start\w*|carry(?:ing)?\s+out)\b'
+            r'.{0,35}\b(?:attacks?|airstrikes?|strikes?|bombardments?)\b|'
+            r'\b(?:attacks?|airstrikes?|strikes?|bombardments?)\b.{0,20}'
+            r'\b(?:resum\w*|launch\w*|continu\w*)\b|'
+            r'(?:공습|공격|폭격|포격)(?:을|를|이|가)?\s*(?:재개|감행|실시|시작)|'
+            r'(?:재개|감행|실시|시작).{0,12}(?:공습|공격|폭격|포격)', clause, re.I)
+        # A separately reported missile launch must also survive a diplomatic
+        # first clause, while a plan, denial, forecast, or possibility is not
+        # an action already taken.
+        missile = re.search(
+            r'(?:missiles?|미사일)(?:\s+\d+)?(?:을|를)?\s*'
+            r'(?:launch\w*|발사(?:했다|했으며|하고\s*있다|진행\s*중)?)(?=\s|$|[,，])',
+            clause, re.I)
+        candidate = action or missile
+        if not candidate:
+            continue
+        before = clause[max(0, candidate.start() - 55):candidate.start()]
+        nearby = clause[max(0, candidate.start() - 25):candidate.end() + 25]
+        after = clause[candidate.end():candidate.end() + 32]
+        if re.search(r'\b(?:may|might|could|would|plan(?:s|ned)?|planning|'
+                     r'consider\w*|expect\w*|alleged|possible|reportedly|not|never|'
+                     r'deny|denies|denied)\b|계획|검토|예정|가능성|예고|추진|부인|거부|사실무근',
+                     nearby, re.I):
+            continue
+        if re.search(r'\b(?:may|might|could|would|plan(?:s|ned)?\s+to|'
+                     r'consider\w*\s+to|expect\w*\s+to|not|never|deny|denies|denied)\s*$',
+                     before, re.I):
+            continue
+        if re.match(r'\s*(?:하지\s*않|않았|않았다|않으며|부인|거부|아니|가능성|예정|계획|검토|추진)', after):
+            continue
+        return True
+    return False
 
 
 def _completed_attack_headline(title):
     return bool(re.search(
         r'\b(?:struck|attacked|bombed)\b|'
         r'(?:공습|공격|폭격|포격)(?:을|를)?\s*(?:했다|감행했다|실시했다)', title))
+
+
+def _denied_diplomatic_action(title):
+    """A directly denied peace-plan delivery or ceasefire-date coordination is a setback."""
+    plan = re.search(
+        r'(?:종전|평화|휴전)\s*(?:안|구상|초안)(?:을|를)?[^…;；\n]{0,45}?'
+        r'(?:전달|제시|건넸|보냈)|'
+        r'\b(?:deliver\w*|present\w*|hand\w*)\b'
+        r'(?:(?!…|\.{3}|[;；\n]).){0,55}?\b(?:peace|ceasefire)\s+(?:plan|proposal)\b',
+        title, re.IGNORECASE)
+    if plan:
+        suffix = title[plan.end():]
+        if re.match(r'(?:은|는|을|를)?\s*(?:하지\s*않|않았|부인|거부|사실무근)', suffix):
+            return True
+    release = re.search(r'석방|\breleas(?:e[sd]?|ing)\b', title, re.I)
+    if (release and re.search(r'억류|수감|구금|포로|인질|\b(?:detainees?|prisoners?|hostages?)\b', title, re.I)
+            and re.match(r'(?:은|는|을|를)?\s*(?:하지\s*않|않았|부인|거부|무산)',
+                         title[release.end():])):
+        return True
+    if re.search(
+            r'\b(?:deny|denies|denied|reject|rejects|rejected)\b.{0,35}'
+            r'\b(?:cease[- ]?fire|truce)\b.{0,30}\b(?:date|timing|coordination)\b|'
+            r'\b(?:cease[- ]?fire|truce)\b.{0,30}'
+            r'\b(?:date|timing|coordination)\b.{0,25}'
+            r'\b(?:deny|denies|denied|reject|rejects|rejected)\b|'
+            r'(?:휴전|정전).{0,25}(?:날짜|시점).{0,15}(?:조율|협의).{0,15}(?:부인|거부|부정)|'
+            r'(?:부인|거부|부정).{0,18}(?:휴전|정전).{0,25}(?:날짜|시점).{0,15}(?:조율|협의)',
+            title, re.IGNORECASE):
+        return True
+    return False
+
+
+def _conditional_attack_threat(title, tags):
+    """A direct threat tied to renewed fighting remains an escalation signal."""
+    conditional = re.search(
+        r'(?:또|다시)\s*(?:싸우면|교전하면|공격하면)|'
+        r'(?:교전|전쟁|전투).{0,12}(?:재개|재발)(?:하면|시|할\s*경우)|'
+        r'\bif\s+(?:the\s+)?(?:fighting|war|hostilities)\s+(?:resumes?|restarts?)\b',
+        title, re.IGNORECASE)
+    if not conditional:
+        return False
+    target_and_action = re.search(
+        r'(?:데이터센터|기지|시설|인프라).{0,24}(?:타격|공격|폭격|공습)|'
+        r'(?:타격|공격|폭격|공습).{0,24}(?:데이터센터|기지|시설|인프라)|'
+        r'\b(?:strike|attack|hit|target)\w*.{0,35}\b(?:data\s+cent(?:er|re)s?|bases?|facilit\w*|infrastructure)\b|'
+        r'\b(?:data\s+cent(?:er|re)s?|bases?|facilit\w*|infrastructure)\b.{0,35}'
+        r'\b(?:strike|attack|hit|target)\w*', title, re.IGNORECASE)
+    return bool(target_and_action and ('확전' in tags or re.search(
+        r'(?:하겠|위협|경고|타격|공격)|\b(?:threaten\w*|warn\w*|will\s+strike)\b',
+        title, re.IGNORECASE)))
 
 
 def _election_war_commentary(title):
@@ -510,6 +587,15 @@ def direction(stage, row):
         return 'red'
     if _civilian_farming_livelihood(title):
         return None
+    # Actual attacks and explicit failed diplomacy take precedence over a
+    # meeting/ceasefire background later in the same headline.
+    if (_frontline_energy_workers_attack(stage, row)
+            or _separate_attack_headline(title) or _completed_attack_headline(title)
+            or _conditional_attack_threat(title, tags)
+            or stage._report_with_completed_action(title)):
+        return 'red'
+    if _denied_diplomatic_action(title):
+        return 'red'
     leader_stage = stage._leader_diplomacy_stage(row)
     if leader_stage:
         return 'red' if leader_stage == 'leader_end_war_criticism' else 'green'
@@ -667,9 +753,10 @@ def direction(stage, row):
     if re.search(r'공격.{0,12}(?:않겠|안\s*할|중단)|긴장\s*완화|'
                  r'\b(?:will not attack|de.escalat\w*)\b', title):
         return 'green'
-    # Retained military/operational risk reports have a risk marker; their exact
-    # headline and stage label continue to say whether an action occurred.
-    return 'red'
+    # Do not turn an unclassified headline into an escalation signal by default.
+    # Explicit attacks, pressure, stalled diplomacy, and other risk stages have
+    # already returned red above; unresolved context remains neutral.
+    return None
 
 
 def _summary(colors, background_reference=False):
