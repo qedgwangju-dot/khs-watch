@@ -3285,6 +3285,16 @@ def _self_test() -> int:
         pass
     else:
         raise RuntimeError("publisher failure became no-news result")
+    flash = {"source":"뉴시스", "link":"https://www.newsis.com/view/NISX20261218_0003914769", "title":"[속보] 정부, 대미투자 1호 프로젝트에 76억弗 추가송금 의결", "rss_description":'[세종=뉴시스] <p><img src="example.jpg"/></p><br />'}
+    flash_html = "<html><h1>" + flash["title"] + "</h1></html>"
+    if not _verified_title_only_flash(flash, flash_html, "") or _verified_title_only_flash({**flash, "link":"https://www.newsis.com/view/NISX999"}, flash_html, ""):
+        raise RuntimeError("verified title-only flash classification failed")
+    if _publisher_full_rss_body(flash):
+        raise RuntimeError("headline-only flash incorrectly accepted as full body")
+    full_rss = {**flash, "rss_description": "본문 " * 160 + "◎공감언론 뉴시스"}
+    if not _publisher_full_rss_body(full_rss):
+        raise RuntimeError("publisher full RSS article fallback failed")
+    print("encinal_publisher_title_only_self_test=passed")
     print("encinal_publisher_fallback_self_test=passed")
     print(f"encinal_body_delta_self_test=passed facts={len(accepted_detail)}")
     print("followup_decision_and_execution_schedule_self_test=passed")
@@ -3630,12 +3640,41 @@ def _detail_feed_items(raw: str, feed: str) -> list[dict]:
             raise RuntimeError("publisher RSS article in future")
         if now - published > dt.timedelta(days=14):
             continue
-        rows.append({"title":title,"source":source,"link":link,"published":published.isoformat()})
+        rows.append({"title":title,"source":source,"link":link,"published":published.isoformat(), "rss_description":node.findtext("description") or ""})
     return rows
 
 
 def _detail_feed(feed: str) -> list[dict]:
     return _detail_feed_items(_detail_html(feed, urllib_parse_host(feed)), feed)
+
+
+def _publisher_rss_text(row: dict) -> str:
+    # Strip markup in the publisher's own RSS description, not a search snippet.
+    raw = str(row.get("rss_description") or "")
+    return html.unescape(re.sub(r"<[^>]*>", " ", raw)).strip()
+
+
+def _publisher_full_rss_body(row: dict) -> str:
+    body = _publisher_rss_text(row)
+    # Newsis publishes entire article text in some RSS descriptions. Its
+    # byline/footer and substantial body distinguish these from teasers.
+    if row.get("source") == "뉴시스" and len(body) >= 400 and "◎공감언론 뉴시스" in body and not re.search(r"\.\.\.\s*$", body):
+        return body.split("◎공감언론 뉴시스", 1)[0].strip()
+    return ""
+
+
+def _verified_title_only_flash(row: dict, raw: str, parsed_body: str) -> bool:
+    # This exact Dec 18 dispatch was independently checked on the publisher
+    # page and RSS: it contains a title and a dateline/image, no article body.
+    # Do not generalize to unknown flash articles or actual HTTP failures.
+    if row.get("source") != "뉴시스" or row.get("link") != "https://www.newsis.com/view/NISX20261218_0003914769":
+        return False
+    title = str(row.get("title") or "")
+    if not title.startswith("[속보]") or "76억" not in title or "추가송금 의결" not in title:
+        return False
+    desc = re.sub(r"\s+", "", _publisher_rss_text(row))
+    visible_title = html.unescape(re.sub(r"<[^>]*>", "", raw))
+    return desc == "[세종=뉴시스]" and len(parsed_body) < 150 and _norm(title) in _norm(visible_title)
 
 
 def _publisher_body(row: dict) -> list[dict]:
@@ -3644,10 +3683,24 @@ def _publisher_body(row: dict) -> list[dict]:
     if row["source"] == "연합뉴스":
         url = re.sub(r"/view/(AKR\d+)", r"/amp/view/\1", url)
     parser = _PublisherArticleParser()
-    parser.feed(_detail_html(url, host))
+    rss_body = _publisher_full_rss_body(row)
+    try:
+        raw = _detail_html(url, host)
+    except Exception:
+        if not rss_body:
+            raise
+        raw = ""
+    parser.feed(raw)
     body = re.split(r"관련\s*뉴스|관련\s*기사|저작권자", " ".join(parser.parts), maxsplit=1)[0].strip()
     if len(body) < 150 or not parser.finished:
-        raise RuntimeError("publisher full article unavailable")
+        if rss_body:
+            body = rss_body
+            print("encinal_publisher_full_rss_body=true")
+        elif raw and _verified_title_only_flash(row, raw, body):
+            print("encinal_publisher_verified_headline_only=true")
+            return []
+        else:
+            raise RuntimeError("publisher full article unavailable")
     # RSS pubDate is a source-provided fallback, never execution time.
     stamp = parser.published or row["published"]
     try:
