@@ -85,6 +85,11 @@ jobs:
               raise RuntimeError("finalizer self-test load failed")
           mod = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(mod)
+          # This is a unit test, not a read of mutable production state.
+          # Runtime state integrity is checked by the stateful watcher.
+          mod._load_state = lambda: {"event_states": {"funding_execution": {
+              "facts": ["funding_amount_usd:24억", "funding_date:2026-10-01", "stage:송금집행"]
+          }}}
 
           judgment = mod._short_judgment(
               "[상태 변화] 대미투자 자금 집행·45영업일 — 첫 자금 집행 24억달러",

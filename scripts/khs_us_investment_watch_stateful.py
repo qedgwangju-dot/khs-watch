@@ -157,7 +157,7 @@ def urllib_parse_host(value: str) -> str:
 def _family(row: dict) -> str:
     low = _norm(f"{row.get('title', '')} {row.get('source', '')}")
 
-    # A later capital call is not another first transfer or a generic package event.
+    # Later capital calls may not leak into the historic first-payment state.
     if _followup_facts(row):
         return "funding_followup"
     if _nuclear_funding_timing(row):
@@ -219,6 +219,8 @@ def _family(row: dict) -> str:
             "capital call",
         ]
     ):
+        if _has_later_transfer(row) and not _first_transfer_context(row):
+            return "funding_followup"
         return "funding_execution"
 
     if any(
@@ -685,16 +687,47 @@ def _direct_korean_government(row: dict) -> bool:
     } and _is_korean_government(row)
 
 
+def _later_transfer_pattern() -> re.Pattern:
+    return re.compile(
+        r"(?:추가|후속|[2-9]\s*차|두\s*번째|second|additional|follow-up)\s*"
+        r"(?:(?:대미\s*)?(?:투자금|투자\s*자금|자금|출자금)\s*)?"
+        r"(?:송금|납입|집행|지급|출자|capital call)"
+    )
+
+
+def _has_later_transfer(row: dict) -> bool:
+    return bool(_later_transfer_pattern().search(_funding_context(row)))
+
+
+def _first_transfer_context(row: dict) -> bool:
+    return bool(re.search(
+        r"(?:첫|1\s*차|최초)\s*(?:대미\s*)?(?:투자금|자금|송금|집행|납입|지급)",
+        _funding_context(row),
+    ))
+
+
 def _followup_facts(row: dict) -> set[str]:
     title = _norm(str(row.get("title") or "")).replace("弗", "달러")
     blob = _funding_context(row)
     year = _publication_year(row)
-    if year is None or not any(x in blob for x in (
-        "대미투자", "대미 투자", "한미전략투자", "한미 전략투자", "텍사스",
+    explicit_context = any(x in blob for x in (
+        "대미투자", "대미 투자", "대미 전략투자", "대미 전략적 투자",
+        "한미전략투자", "한미 전략투자", "한미 전략적 투자", "텍사스",
         "엔시날", "encinal", "project star",
-    )):
+    ))
+    # Proven wording from the Dec 15 minister briefing omitted the project
+    # name. Keep it as broad investment scope, not a different first payment.
+    minister_context = (
+        year == 2026
+        and str(row.get("published") or "")[:7] == "2026-12"
+        and "김정관" in blob
+        and re.search(r"76\s*억\s*(?:달러|불)", blob)
+        and re.search(r"(?:미국|美|(?<!\S)미(?=\s))", blob)
+        and _has_later_transfer(row)
+    )
+    if year is None or not (explicit_context or minister_context):
         return set()
-    anchor = re.compile(r"(?:추가|후속|[2-9]\s*차|두\s*번째|second|additional|follow-up)\s*(?:투자금\s*|자금\s*)?(?:송금|납입|집행|지급|capital call)")
+    anchor = _later_transfer_pattern()
     # Limit each amount/stage to the clause concerning the additional transfer.
     # Do not borrow an adjacent nuclear delay, cumulative amount, or first-transfer amount.
     facts: set[str] = set()
@@ -721,13 +754,19 @@ def _followup_facts(row: dict) -> set[str]:
         pending = any(x in clause for x in (
             "예정", "검토", "추진", "요구", "요청", "송금하라", "협의", "계획",
             "여부", "조건부", "확정된 바", "미확정", "하지 않", "완료 전",
+            "논의", "결정할", "결정될", "결정 전", "의결 전", "의결할",
+            "승인할", "승인 전", "결정 방침", "결정 앞", "결정 전망", "결정 가능",
+            "확정할", "확정되면", "결정하면", "확정 시", "승인되면", "승인 시",
         ))
         direct = _direct_korean_government(row)
         if any(x in clause for x in _NEGATION_TERMS) or any(x in clause for x in ("미송금", "송금하지 않", "납입하지 않")):
             stage = "unconfirmed_official" if direct else "unconfirmed_reported"
         elif any(x in clause for x in ("송금 완료", "송금했다", "송금됐다", "납입 완료", "납입했다", "집행 완료", "집행했다")) and not pending:
             stage = "executed_official" if direct else "execution_reported"
-        elif any(x in clause for x in ("의결 완료", "의결했다", "승인 완료", "승인했다", "송금 확정", "납입 확정")) and not pending:
+        elif (
+            any(x in clause for x in ("의결 완료", "의결했다", "승인 완료", "승인했다", "송금 확정", "납입 확정"))
+            or re.search(r"(?:송금|납입|집행|출자)\s*(?:을|를)?\s*(?:하기로\s*)?(?:최종\s*)?(?:결정|의결|승인|확정)", clause)
+        ) and not pending:
             stage = "approved_official" if direct else "approval_reported"
         elif any(x in clause for x in ("요청", "요구", "송금하라", "capital call")):
             stage = "requested_official" if direct else "request_reported"
@@ -1036,11 +1075,15 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
     if family == "funding_execution":
         if "45영업일" in low:
             facts.add("funding_wait:45영업일")
+        # First-transfer amount/date/stage are historical fields. Unscoped
+        # capital calls and additional instalments cannot replace them.
+        if not _first_transfer_context(row) or _has_later_transfer(row):
+            return facts
         if any(term in low for term in ["송금", "납입", "집행", "capital call"]):
             future_terms = [
                 "예정", "가능성", "가능", "검토", "협의", "요구", "임박", "계획",
                 "이달 말", "월말", "곧 송금", "송금할", "납입할", "집행할",
-                "요청", "추진", "절차 완료 후", "확정된 바", "하지 않",
+                "요청", "추진", "절차 완료 후", "확정된 바", "하지 않", "논의", "여부",
             ]
             executed_terms = [
                 "송금 완료", "납입 완료", "집행 완료", "송금했다", "납입했다", "집행했다",
@@ -2016,6 +2059,47 @@ def _migrate_followup_funding_false_stage(state: dict) -> None:
     state["followup_funding_guard_version"] = 1
 
 
+def _restore_corrupted_first_transfer(state: dict) -> None:
+    """Repair only the proven Dec 17 overwrite, not a new transfer event."""
+    bucket = (state.get("event_states") or {}).get("funding_execution") or {}
+    polluted = {"funding_amount_usd:76억", "funding_date:2026-10-01", "stage:송금예정"}
+    if set(bucket.get("facts") or []) != polluted:
+        return
+    if "추가 투자금 납입 요구" not in str(bucket.get("last_title") or ""):
+        return
+    # This is the exact earlier first-transfer bucket from the verified
+    # 70b1430ab484446e80237fb9dfb6838e53051927 commit. Keep delivery receipts.
+    historical = {"facts":["funding_amount_usd:24억","funding_date:2026-10-01","stage:송금집행"],"slots":{"funding_execution|funding_amount_usd":"funding_amount_usd:24억","funding_execution|funding_date":"funding_date:2026-10-01","funding_execution|stage:funding":"stage:송금집행"},"initialized_at":"2026-09-21T13:18:18.976289+00:00","updated_at":"2026-10-01T23:16:02.287139+00:00","last_title":"재정경제부 확인 2026-10-01 정부 첫 대미투자금 24억달러 첫 송금 완료 텍사스 엔시날","last_source":"뉴스1","evidence":[{"source":"뉴스1","title":"재정경제부 확인 2026-10-01 정부 첫 대미투자금 24억달러 첫 송금 완료 텍사스 엔시날","link":"https://www.news1.kr/economy/trend/6307297","published":"2026-10-01T01:56:00+00:00"},{"source":"뉴스1","title":"24억달러 첫 송금…韓 대미투자 1호 텍사스 발전소 자재 발주 본격화 - 뉴스1","link":"https://news.google.com/rss/articles/CBMiVEFVX3lxTE5CdDY2RlBjUkQ0RTg1QjZBcHlkTDB5LXJRdlZZbFdNeHJMUkJJUEwyUkdjUU03ZFpneFVpZnhubnFJeHBMTkZLb0F5OU85SjRUUjE1aNIBWkFVX3lxTE1vcW5pTVl6LXZyNjVJekhROG1Rcm9RWFFPZEpIbmZXb2pTRmhQZnctX1N1RGlwX05wNmsxMFhlZUxURUc2alVvcmdSMkRXek90UjV4eGdyV3dDUQ?oc=5","published":"2026-10-01T21:00:00+00:00"}]}
+    state.setdefault("event_states", {})["funding_execution"] = historical
+    state["first_transfer_scope_repair_version"] = 1
+    print("first_transfer_scope_restored=true")
+
+
+def _protect_completed_first_transfer(facts: set[str], prior: set[str], evidence_map: dict[str, list[dict]]) -> set[str]:
+    if "stage:송금집행" not in prior:
+        return set(facts)
+    kept = set(facts)
+    for fact in facts:
+        if fact in prior or not fact.startswith(("funding_amount_usd:", "funding_date:", "stage:송금")):
+            continue
+        if fact == "stage:송금예정":
+            kept.discard(fact)
+            continue
+        # A direct Korean-government correction explicitly about the first
+        # completed transfer may change a historic amount/date, but later
+        # negotiation headlines or re-indexed plans may not.
+        correction = any(
+            _direct_korean_government(row) and _first_transfer_context(row)
+            and not _has_later_transfer(row)
+            and any(term in _funding_context(row) for term in ("정정", "오기", "잘못 기재"))
+            and any(term in _funding_context(row) for term in ("송금 완료", "송금했다", "납입 완료", "납입했다"))
+            for row in evidence_map.get(fact, [])
+        )
+        if not correction:
+            kept.discard(fact)
+    return kept
+
+
 def _reconcile_delivery_journal(state: dict) -> None:
     # Receipts are persisted before/after the Telegram POST. A confirmed
     # receipt may repair a missed state commit; an uncertain receipt never
@@ -2056,6 +2140,7 @@ def _load() -> dict:
     global _SHARED_STATE, _BOOTSTRAP_GUARD
     state = _ORIG_LOAD()
     _reconcile_delivery_journal(state)
+    _restore_corrupted_first_transfer(state)
     old_version = int(state.get("event_state_guard_version") or 0)
     _BOOTSTRAP_GUARD = old_version < GUARD_VERSION
     state.setdefault("event_states", {})
@@ -2133,6 +2218,9 @@ def _apply_state(family: str, evidence_row: dict, facts: set[str], evidence_map:
 
     if family == "funding_followup":
         facts = _suppress_followup_scope_aliases(facts, set(slots.values()) | set(bucket.get("facts") or []))
+
+    if family == "funding_execution":
+        facts = _protect_completed_first_transfer(facts, set(slots.values()) | set(bucket.get("facts") or []), evidence_map)
 
     if family == "funding_execution" and "stage:송금집행" in facts:
         stale = slots.pop("funding_execution|official_status", None)
@@ -3017,6 +3105,45 @@ def _self_test() -> int:
     distinct = {broad_approval, broad_new_amount, broad_new_tranche, broad_new_year}
     if _suppress_followup_scope_aliases(distinct, {request}) != distinct:
         raise RuntimeError("capital call alias guard swallowed an independent new fact")
+    # Reproduce the real Dec 17 runtime failure, including the headline
+    # without an explicit Project Star name. Neither candidate nor reducer
+    # may overwrite the completed October 1 first payment.
+    minister = {
+        "title": '김정관, 美 76억불 추가 투자금 납입 요구에 "타당성 논의" - 연합뉴스',
+        "source": "연합뉴스", "link": "https://example.com/minister",
+        "published": "2026-12-15T16:03:02+00:00",
+    }
+    minister_ytn = {**minister, "source": "YTN", "link": "https://example.com/minister-ytn"}
+    minister_facts, _ = _accepted_facts_for_group("funding_followup", [minister, minister_ytn])
+    if _family(minister) != "funding_followup" or broad not in minister_facts:
+        raise RuntimeError(f"actual later-call headline lost: {minister_facts}")
+    if _candidate_facts(minister, "funding_execution"):
+        raise RuntimeError("later minister briefing contaminated first payment")
+    polluted = {"funding_amount_usd:76억", "funding_date:2026-10-01", "stage:송금예정"}
+    if _protect_completed_first_transfer(polluted, required_funding, {}) != {"funding_date:2026-10-01"}:
+        raise RuntimeError("historic first payment overwritten by later or stale facts")
+    damaged = {
+        "seen": {"confirmed": "preserve"}, "semantic_seen": {"confirmed": "preserve"},
+        "event_states": {"funding_execution": {"facts": sorted(polluted), "last_title": minister["title"]}},
+    }
+    _restore_corrupted_first_transfer(damaged)
+    if set(damaged["event_states"]["funding_execution"]["facts"]) != required_funding or damaged["seen"] != {"confirmed": "preserve"} or damaged["semantic_seen"] != {"confirmed": "preserve"}:
+        raise RuntimeError("first-payment recovery lost delivery history")
+    # A final decision is new even when the requested amount is unchanged.
+    # A headline that omits the decision/completion verb is ambiguous.
+    for title, stage in (
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정", "approval_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 결정", "approval_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 완료", "execution_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 여부 결정 예정", "review_reported"),
+        ("정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러 규모", "review_reported"),
+    ):
+        row = {"title": title, "source": "연합뉴스", "link": "https://example.com/new-stage", "published": "2026-12-18"}
+        want = f"followup_funding:2026:star:2:76:{stage}"
+        got = _followup_facts(row)
+        if want not in got or any(":100:" in x for x in got):
+            raise RuntimeError(f"new-stage or cumulative-amount regression: {title}: {got}")
+    print("first_transfer_scope_recovery_and_decision_stage_self_test=passed")
     print("followup_scope_alias_self_test=passed")
     print("followup_funding_and_nuclear_timing_self_test=passed")
     print("archived_funding_negation_and_migration_self_test=passed")
@@ -3420,6 +3547,22 @@ for _source in ["경향신문", "한겨레", "헤럴드경제", "재정경제부
     if _source not in core.TRUSTED:
         core.TRUSTED.append(_source)
 for _term in ["추가 송금", "추가송금", "2차 납입", "후속 자금요청", "투자 일정", "capital call", "납입 기한"]:
+    if _term not in core.MATERIAL:
+        core.MATERIAL.append(_term)
+
+# Prioritize decision, payment, and government committee headlines.
+# Do not treat same-day articles with an ambiguous title as execution.
+for _query in reversed([
+    '"대미투자" "76억달러" 송금 결정 when:7d',
+    '"대미투자" "76억" 송금 완료 의결 when:7d',
+    '"대미투자" "1호" "추가 송금" when:7d',
+    '"한미전략투자" 운영위원회 2차 납입 결정 when:7d',
+    '"김정관" "76억" 추가 투자금 납입 when:7d',
+    'site:mofe.go.kr 대미투자 운영위원회 납입 when:7d',
+]):
+    if _query not in core.QUERIES:
+        core.QUERIES.insert(0, _query)
+for _term in ["송금 결정", "추가 송금 결정", "납입 의결", "추가 투자금", "캐피탈콜", "캐피털콜"]:
     if _term not in core.MATERIAL:
         core.MATERIAL.append(_term)
 

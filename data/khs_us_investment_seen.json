@@ -481,31 +481,31 @@
     },
     "funding_execution": {
       "facts": [
-        "funding_amount_usd:76억",
+        "funding_amount_usd:24억",
         "funding_date:2026-10-01",
-        "stage:송금예정"
+        "stage:송금집행"
       ],
       "slots": {
-        "funding_execution|funding_amount_usd": "funding_amount_usd:76억",
+        "funding_execution|funding_amount_usd": "funding_amount_usd:24억",
         "funding_execution|funding_date": "funding_date:2026-10-01",
-        "funding_execution|stage:funding": "stage:송금예정"
+        "funding_execution|stage:funding": "stage:송금집행"
       },
       "initialized_at": "2026-09-21T13:18:18.976289+00:00",
-      "updated_at": "2026-12-17T13:47:05.497680+00:00",
-      "last_title": "김정관, 美 76억불 추가 투자금 납입 요구에 \"타당성 논의\" - 연합뉴스",
-      "last_source": "연합뉴스",
+      "updated_at": "2026-10-01T23:16:02.287139+00:00",
+      "last_title": "재정경제부 확인 2026-10-01 정부 첫 대미투자금 24억달러 첫 송금 완료 텍사스 엔시날",
+      "last_source": "뉴스1",
       "evidence": [
         {
-          "source": "연합뉴스",
-          "title": "김정관, 美 76억불 추가 투자금 납입 요구에 \"타당성 논의\" - 연합뉴스",
-          "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1HZXoxRmdicTRHbFdaX0lObGsyb0FBaktpTzlDV3NaMC1kRXdtWWpPczlVeW9SZjRoM3FPSFdRNmFpLXd1VFJFYlNTTnVjaW9TSWp3ZmZDNTlQM2vSAWBBVV95cUxPVjFjNVNDcEROR3dfRWQzOGNpcXdMbEpXVW55cktwTVpMd1hrQ19pdU5HZEFUSGZhNnpnQXhCaGhrLWtSUHllS0h5azNRbEtYMGotQ2N4WG9YcnpfN2I5MEw?oc=5",
-          "published": "2026-12-15T16:03:02+00:00"
+          "source": "뉴스1",
+          "title": "재정경제부 확인 2026-10-01 정부 첫 대미투자금 24억달러 첫 송금 완료 텍사스 엔시날",
+          "link": "https://www.news1.kr/economy/trend/6307297",
+          "published": "2026-10-01T01:56:00+00:00"
         },
         {
-          "source": "YTN",
-          "title": "김정관, 미 76억불 추가 투자금 납입 요구에 \"타당성 논의\" - YTN",
-          "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1yT1lVdjhtdlRIdzBwWVhTbWlwUzNYUFJ0dmlDcWtrRTN2NFFxQUU5WlkzWnQxQ3hHWnpuV09hbzFRTlJZX21mel9YSHR0Q190bU0xUWd6WE93MHk1bVE?oc=5",
-          "published": "2026-12-15T16:49:00+00:00"
+          "source": "뉴스1",
+          "title": "24억달러 첫 송금…韓 대미투자 1호 텍사스 발전소 자재 발주 본격화 - 뉴스1",
+          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5CdDY2RlBjUkQ0RTg1QjZBcHlkTDB5LXJRdlZZbFdNeHJMUkJJUEwyUkdjUU03ZFpneFVpZnhubnFJeHBMTkZLb0F5OU85SjRUUjE1aNIBWkFVX3lxTE1vcW5pTVl6LXZyNjVJekhROG1Rcm9RWFFPZEpIbmZXb2pTRmhQZnctX1N1RGlwX05wNmsxMFhlZUxURUc2alVvcmdSMkRXek90UjV4eGdyV3dDUQ?oc=5",
+          "published": "2026-10-01T21:00:00+00:00"
         }
       ]
     },
@@ -909,5 +909,6 @@
   "alaska_stale_stages_guard_version": 1,
   "alaska_us_claim_scope_version": 1,
   "archived_funding_notice_guard_version": 1,
-  "followup_funding_guard_version": 1
+  "followup_funding_guard_version": 1,
+  "first_transfer_scope_repair_version": 1
 }
