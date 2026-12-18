@@ -2329,5 +2329,67 @@ class BojPolicyPathAlertTests(unittest.TestCase):
 
 
 
+    def test_production_single_sheet_preserves_both_delivered_reports(self):
+        import hashlib
+        import json
+        import os
+        import tempfile
+        from unittest.mock import patch
+        from PIL import Image
+        import boj_policy_report as report
+        from boj_policy_pages import multipart_pages, verify_page_receipts, source_links
+        base=Path(__file__).resolve().parent/"fixtures"
+        for filename,name,chart_count in (
+            ("boj_dec18_mobile_replay.json","decision",10),
+            ("boj_dec18_conference_single_replay.json","conference",2),
+        ):
+            fixture=json.loads((base/filename).read_text(encoding="utf-8"))
+            title,body,data=fixture["title"],fixture["body"].strip(),fixture["data"]
+            if name=="conference":
+                self.assertEqual(hashlib.sha256(body.encode()).hexdigest(),"e1cf61f07f14cbde3a2183c0483ba31a61d4447c07e702dff86863d087ade461")
+            with tempfile.TemporaryDirectory() as d:
+                folder=Path(d)
+                if os.getenv("GITHUB_EVENT_NAME")=="pull_request":
+                    folder=Path("out/boj_single_preview")/name
+                    folder.mkdir(parents=True,exist_ok=True)
+                (folder/"boj_policy_lead_alert.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf-8")
+                (folder/"boj_policy_lead_alert.md").write_text(body,encoding="utf-8")
+                (folder/"boj_policy_lead_alert_title.txt").write_text(title,encoding="utf-8")
+                with patch.object(report,"OUT",folder),patch.object(report,"MODEL",folder/"boj_policy_report_chart.json"):
+                    model=report.prepare()
+                    self.assertEqual(model["layout_version"],3)
+                    self.assertEqual(model["page_count"],1)
+                    self.assertEqual(model["chart_count"],chart_count)
+                    self.assertEqual(model["body_font_px"],34)
+                    page=model["pages"][0]
+                    self.assertEqual(set(page["line_ids"])|{int(k) for k in model["aliases"]},
+                                     {i for i,l in enumerate(body.splitlines()) if l.strip()})
+                    self.assertEqual(sorted(page["chart_ids"]),list(range(chart_count)))
+                    self.assertEqual(model["source_links"],source_links(body,data))
+                    self.assertLess(model["height"],9623 if name=="decision" else 6000)
+                    self.assertEqual(len(list(folder.glob("boj_policy_report_*.png"))),1)
+                    with Image.open(folder/page["name"]) as im:
+                        self.assertEqual(im.size,(1080,model["height"]))
+                        im.verify()
+                    _,contents=report.verified_png()
+                    caption=report.make_caption(title,body,data,model)
+                    for link in model["source_links"]:
+                        from html import escape
+                        self.assertIn(escape(link,quote=True),caption)
+                    method,req,_=multipart_pages(123,caption,model,contents)
+                    self.assertEqual(method,"sendDocument")
+                    self.assertNotIn(b"attach://page2",req)
+                    receipt={"chat":{"id":123},"message_id":1,"document":{"file_name":page["name"],"file_size":page["size"],"file_id":"file"}}
+                    self.assertEqual(len(verify_page_receipts(receipt,123,model)),1)
+                    damaged=bytearray(contents[0]);damaged[-1]^=1
+                    (folder/page["name"]).write_bytes(damaged)
+                    with self.assertRaises(RuntimeError):report.verified_png()
+                    (folder/page["name"]).write_bytes(contents[0])
+                    print("BOJ_SINGLE_SHEET_REPLAY",json.dumps({"report":name,"height":model["height"],"pages":1,
+                          "charts":chart_count,"body_lines":len(page["line_ids"])+len(model["aliases"]),
+                          "source_count":len(model["source_links"])},ensure_ascii=False))
+
+
+
 if __name__ == "__main__":
     unittest.main()
