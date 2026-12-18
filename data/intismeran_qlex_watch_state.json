@@ -15,6 +15,7 @@
     "1917857ac895ba2702677ca4",
     "19a30df5decd7bac8320c970",
     "1bb978511147057f9185bd7e",
+    "1ccdae69471bb5f615c92aff",
     "1d2ecffe7f3d4e8988be4c1a",
     "1fab942fddda7e49610533ad",
     "22fdc083d4a5b3232487a60f",
@@ -207,6 +208,7 @@
     "cbdf5db7307859fd1e6e678d",
     "cc14b774ca72536d09d94f36",
     "ce203721627bb832fe4fcd72",
+    "ce4c5ee8530f588fa233b4c7",
     "d2eb7859d836712fd80ec043",
     "d3330ac39575842e9d07882f",
     "da5357b8f9849e9e28e56f03",
@@ -334,7 +336,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-19T01:45:21+09:00",
+  "last_check_kst": "2026-12-19T08:29:15+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
@@ -349,14 +351,14 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-19T01:45:44+09:00",
+  "last_successful_delivery_kst": "2026-12-19T08:29:44+09:00",
   "telegram_message_ids": [
-    475
+    481
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad",
-  "message_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad",
-  "report_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad",
+  "last_successful_message_sha256": "5d9a30b0005fad0feeabb39ae1cfcabd0ff1379653aaf1582a7b629ad57a7aa2",
+  "message_sha256": "5d9a30b0005fad0feeabb39ae1cfcabd0ff1379653aaf1582a7b629ad57a7aa2",
+  "report_sha256": "5d9a30b0005fad0feeabb39ae1cfcabd0ff1379653aaf1582a7b629ad57a7aa2",
   "verified_event_keys": [],
   "source_health": {
     "news_succeeded": 35,
@@ -364,8 +366,8 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 17,
-      "deferred": 19,
+      "unverified": 23,
+      "deferred": 25,
       "prepared": 1
     },
     "context_005": "not_due"
@@ -522,7 +524,7 @@
       "published": "Thu, 17 Dec 2026 13:48:00 GMT",
       "text": "[더바이오 성재준 기자] 다국적 제약사 MSD(미국 머크)와 미국 바이오기업 모더나(Moderna)가 공동으로 개발 중인 개인 맞춤형 메신저 리보핵산(mRNA) 항암백신 후보물질인 ‘인티스메란 오토진(intismeran autogene, 이하 인티스메란)’이 흑색종에 이어 고위험 근침 ...",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-18T09:23:45+00:00"
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Google News",
@@ -530,8 +532,8 @@
       "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNZG9DNTF3UldhNkF1a2xHcmhEbDFmaUFoTUFOR0NnakpJTWF5TTAtUHZnZ0FpTjZiNHV3NmFMWUw5UFh6SFh6dlNGaWM3NjlTWWhIYTh0ZUlKZEpYSXNTSEJ0aFVJOVpzUy1OQjhJZUFzZE9DTEg0aF9lcEZEemV5Zm5FUTZyaFpsOEJJU21LS2xqcGdTR0hKZEJ6ckRUMWwwczY5TXlLVnlGTEhyTFNsbWt6c0x3RnQ2NENnZUo1Qll3bURKSndSYmR5X0hGa0tkbjhucmUwM2VBR0xWTUw2bU14YW8zNW5LZWdsM21BWHFQWjht0gH7AUFVX3lxTE5YZFZYQm9FVGROVGFoV19aRnNFY2hkUEZuQzRZRmVOMTR4MDlGbjRvV0RDaHpNWm16ZmdqZzJNcDMyXzM4NzQ3R1dpYmNqYkdmbmsxcXpRVHVFaFBYdFA0SmJUR3p4bi1TTEl3TDBZQ0s1Y2VIMkprQ0NJLUg5aG9wdkJQcEVEemZhMUNueGV1LUVxMUdfTlc2LTdWR0xraG5GVVhxVzlGbFFscWY2WXpLQXl4azgyRlhWaTJsVUlSU2ctemRRMFZYd2JEVWw2RnRjSC1pVXVmWmhFWXdMNWM5TGhtN0x2WUowX2hIUnVESnFXQk1WMWhFYmIw?oc=5",
       "published": "Fri, 18 Dec 2026 06:20:16 GMT",
       "text": "Merck and Moderna advance personalised cancer vaccine programme after positive bladder cancer trial results Indian Pharma Post",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Google News",
@@ -539,17 +541,8 @@
       "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNNklCNEl3LVlKdzd1czNWWFBwT3ozeDZwb29rZVYwdnl5aElrU3dRaTVkX0tqT2dtREhhZGFMNzJySWYzMkdycWRvSFJ5cTUzYTJaWHFIUlphaVhxV1lRZnJrQ1JXckNlM3V3QzhPbmE5bEtsWlY5LURLdnFBMGVyR25DbTZNamVYMWtPeWZoRWdSOXg5ZWcwckppeDh3M21GRXlfZTdVTU45MEdxeXhGWEVIZmZyeF85dDFkaEVLR2xlVlFfUktTRklhS2tGUHRrMEM2Q2VR?oc=5",
       "published": "Fri, 18 Dec 2026 09:34:00 GMT",
       "text": "What Does the INTerpath-005 Result Mean for Moderna (NASDAQ:MRNA) and Its Individualized Cancer Therapy? Kalkine",
-      "reason": "",
-      "retry_at": ""
-    },
-    {
-      "source": "Bing News",
-      "title": "Former FDA Commissioner Scott Gottlieb Says Merck and Moderna’s Cancer Vaccine Could Be Approved in 2027",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2572b4900d431da2603f491850b6d3&url=https%3a%2f%2ffinance.yahoo.com%2fhealthcare%2farticles%2fformer-fda-commissioner-scott-gottlieb-164701321.html&c=14912511042990878129&mkt=en-us",
-      "published": "Fri, 18 Dec 2026 08:47:00 GMT",
-      "text": "A former FDA chief says a personalized cancer vaccine could reach patients sooner than Wall Street thinks, and a surprise bladder cancer signal hints at a far bigger market. Moderna and Merck face ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Bing News",
@@ -557,8 +550,8 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2572b47181458e81ad35cf0e05be37&url=https%3a%2f%2f247wallst.com%2finvesting%2f2026%2f12%2f18%2fformer-fda-commissioner-scott-gottlieb-says-merck-and-modernas-cancer-vaccine-could-be-approved-in-2027%2f&c=16200180228247628549&mkt=en-us",
       "published": "Fri, 18 Dec 2026 08:47:00 GMT",
       "text": "A former FDA chief says a personalized cancer vaccine could reach patients sooner than Wall Street thinks, and a surprise bladder cancer signal hints at a far bigger market. Moderna and Merck face ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Google News",
@@ -566,8 +559,8 @@
       "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1OTGtHWEJodkZwZ2d2eEI5MUdQczBoeTBPbGlZMDJiZmRNVXB4UTdQTmZxcnZZc2tQTU9QNVdYa3NNQVN6WVQzWk1tTHpKX29RczUyeg?oc=5",
       "published": "Fri, 18 Dec 2026 02:47:00 GMT",
       "text": "Moderna and Merck mRNA cancer vaccine delays bladder cancer recurrence in phase 2 trial DongA Science",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Bing News",
@@ -575,8 +568,8 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b258f8e4f95468daa06203677dd4812&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fnews%2fother%2f%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-%25EB%25A8%25B8%25ED%2581%25AC-%25EB%2593%25A4%25EC%258D%25A9-mrna-%25EB%25B0%25B1%25EC%258B%25A0-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594-%25EC%259E%25AC%25EB%25B0%259C-%25EB%25B0%25A9%25EC%25A7%2580%2far-AA2jQGk6&c=12390922748684929683&mkt=en-us",
       "published": "Fri, 18 Dec 2026 09:28:00 GMT",
       "text": "미국 머크(MSD)와 모더나가 개발 중인 메신저리보핵산(mRNA) 기반 암 백신이 방광암 수술 환자의 재발을 막는 데 효과가 있다는 초기 연구 결과가 나왔다. 악성 피부암에 이어 다른 암 치료에도 폭넓게 쓰일 것이란 전망이 더해지자 관련 기업 주가가 동반 상승했다.모더나는 17일(현지시간) 방광암 수술을 받은 환자 210명에게 맞춤형 암 백신 ‘인티스메란’ ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Bing News",
@@ -584,8 +577,8 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b259cc50a6f449484d8cc59ee8e8dbc&url=https%3a%2f%2ffinance.yahoo.com%2fhealthcare%2farticles%2fphase-2-bladder-cancer-results-180908291.html&c=9264178931821118398&mkt=en-us",
       "published": "Fri, 18 Dec 2026 07:00:00 GMT",
       "text": "Merck and Moderna reported that their Phase 2 INTerpath-005 trial of personalized mRNA therapy intismeran autogene plus Keytruda in high-risk muscle-invasive urothelial cancer met a pre-specified ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "RuntimeError",
+      "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
       "source": "Bing News",
@@ -607,9 +600,9 @@
     }
   ],
   "candidate_retry_health": {
-    "unverified": 17,
-    "deferred": 26,
-    "prepared": 0
+    "unverified": 23,
+    "deferred": 25,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -618,5 +611,5 @@
       "source": "https://www.merck.com/news/merck-and-moderna-announce-phase-2-interpath-005-trial-evaluating-intismeran-autogene-plus-keytruda-pembrolizumab-in-patients-with-radically-resected-high-risk-muscle-invasive-urothelial-cance/"
     }
   },
-  "verified_generic_report_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad"
+  "verified_generic_report_sha256": "5d9a30b0005fad0feeabb39ae1cfcabd0ff1379653aaf1582a7b629ad57a7aa2"
 }
