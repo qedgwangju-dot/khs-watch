@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-18T11:18:34+09:00",
-  "last_scan_count": 3,
+  "updated_at_kst": "2026-12-18T17:49:41+09:00",
+  "last_scan_count": 4,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "071fd6e9f428a93a3247e609",
@@ -329,6 +329,7 @@
     "f948db49a51b67ca65e0b99b",
     "fb8a0183f88307e4d649dd75",
     "fbb3374837c522b4bf3b2884",
+    "fc1b63e630f5805ff60fe5bb",
     "fcf3b607965d9c5e572df6aa",
     "fd181ea2ad688269fd734505",
     "fdc947e28bb389130f24df0b",
@@ -337,7 +338,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|capacity|TSMC|cowos",
+      "source": "BigGo Finance",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-18T16:05:00+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
