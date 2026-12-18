@@ -57,11 +57,11 @@
     "active_event_count": 1,
     "window_days": 30
   },
-  "last_fx_krw_per_usd": 1353.948196,
+  "last_fx_krw_per_usd": 1342.947997,
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-18T00:04:31+00:00",
+  "updated_at_utc": "2026-12-18T00:49:18+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -309,7 +309,7 @@
       }
     ]
   },
-  "rss_rows_received": 7,
+  "rss_rows_received": 11,
   "rss_rows_retained": 22,
   "rss_unpaired_rows": 22,
   "rss_cache_overflow": 0,
