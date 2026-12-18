@@ -921,6 +921,8 @@ def _fetch_boj_document_text(url: str) -> tuple[str | None, str | None]:
                         if p.returncode==0: text=p.stdout.decode("utf-8",errors="replace");method="official PDF OCR (last resort)"
             if not clean(text):
                 return None,"empty official PDF text after supported extraction"
+            if guideline_pdf:
+                text=re.sub(r"(?m)^[ \t]*[1-9][ \t]*$","",text)
             BOJ_DOCUMENT_METHODS[url]=method
             BOJ_DOCUMENT_CACHE[url]=(clean(text),None)
             return BOJ_DOCUMENT_CACHE[url]
@@ -1980,8 +1982,8 @@ def structured_guideline(item: Item, now: dt.datetime, wire: dict | None = None)
     low = item.description.lower()
     base = classify(replace(item, title="Statement on Monetary Policy — official full text"))
     if base is None: return None
-    further = "continue to raise the policy interest rate" in low
-    conditional = "timing and pace" in low
+    further = bool(data.get("further_hikes"))
+    conditional = bool(data.get("conditional_pace"))
     target = "underlying cpi inflation" in low and ("around 2 percent" in low or "consistent with the price stability target of 2 percent" in low)
     hold_dissent = bool(data.get("opponents")) and bool(re.search(r"(?:maintain the guideline|keep (?:the policy rate|rates) (?:unchanged|steady)|remain at around 1\.25 percent)",low))
     return replace(base, title=item.title, link=item.link, source="Bank of Japan",
@@ -1995,7 +1997,7 @@ def structured_guideline(item: Item, now: dt.datetime, wire: dict | None = None)
                    further_hikes=further, conditional_pace=conditional,
                    underlying_target_reached=target,
                    official_statement_detail_verified=True, body_substantive=True,
-                   level=1 if further and conditional and (data.get("bp") or 0)<=25 else base.level,
+                   level=1 if (data.get("bp") or 0)<=25 and not re.search(r"(?:accelerate|speed up|faster pace of)\s+(?:the\s+)?(?:policy interest rate increases|rate hikes|monetary tightening)",low) else base.level,
                    note="공식 금융시장 조절 지침 변경 — 금리·정책 표결 확인",
                    decision_details=data)
 
