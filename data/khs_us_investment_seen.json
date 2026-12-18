@@ -355,7 +355,8 @@
     "stateevt_846580ef1c034d5de03e": "2026-12-08T07:37:37.060437+00:00",
     "stateevt_588bdd0bb8cb8e498479": "2026-12-08T07:50:04.921310+00:00",
     "stateevt_5664621e7f5cdeb706ec": "2026-12-08T20:41:50.031464+00:00",
-    "stateevt_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00"
+    "stateevt_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
+    "stateevt_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00"
   },
   "semantic_seen": {
     "alaska_participation_pressure": "2026-09-09T06:46:11.750941+00:00",
@@ -402,7 +403,8 @@
     "eventstate_legacy_energy_package_media_846580ef1c034d5de03e": "2026-12-08T07:37:37.060437+00:00",
     "eventstate_funding_followup_588bdd0bb8cb8e498479": "2026-12-08T07:50:04.921310+00:00",
     "eventstate_funding_followup_5664621e7f5cdeb706ec": "2026-12-08T20:41:50.031464+00:00",
-    "eventstate_funding_execution_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00"
+    "eventstate_funding_execution_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
+    "eventstate_funding_followup_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00"
   },
   "official_status": {
     "status": "official_seen",
@@ -864,6 +866,7 @@
       "facts": [
         "followup_due_date_et_reported:2026-12-22",
         "followup_funding:2026:investment:2:76:request_reported",
+        "followup_funding:2026:star:2:76:approval_reported",
         "followup_funding:2026:star:2:76:request_reported",
         "followup_funding:2026:star:2:76:review_reported",
         "followup_request_date_reported:2026-10-15"
@@ -871,26 +874,45 @@
       "slots": {
         "funding_followup|followup_due_date_et_reported:2026-12-22": "followup_due_date_et_reported:2026-12-22",
         "funding_followup|followup_funding:2026:investment:2:76:request_reported": "followup_funding:2026:investment:2:76:request_reported",
+        "funding_followup|followup_funding:2026:star:2:76:approval_reported": "followup_funding:2026:star:2:76:approval_reported",
         "funding_followup|followup_funding:2026:star:2:76:request_reported": "followup_funding:2026:star:2:76:request_reported",
         "funding_followup|followup_funding:2026:star:2:76:review_reported": "followup_funding:2026:star:2:76:review_reported",
         "funding_followup|followup_request_date_reported:2026-10-15": "followup_request_date_reported:2026-10-15"
       },
       "initialized_at": "2026-12-08T07:50:10.574554+00:00",
-      "updated_at": "2026-12-08T20:41:53.201521+00:00",
-      "last_title": "美 \"76억달러 추가 송금하라\"… G20 앞두고 대미투자 압박 - 매일경제",
-      "last_source": "매일경제",
+      "updated_at": "2026-12-18T04:03:59.420489+00:00",
+      "last_title": "정부, 대미투자 1호에 76억 달러 추가 송금 결정…누적 100억달러 - 뉴스1",
+      "last_source": "뉴스1",
       "evidence": [
         {
-          "source": "뉴스핌",
-          "title": "김성원 \"美, 대미투자 76억달러 추가 송금 요구…관련 자료 국회 검증받아야\" - 뉴스핌",
-          "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5xZ25RUDJZMFBIX28taGFMN0FaMnJVYWFGc0NRX2c4VElVQ3VZcGhBTkV0V3ZhUjBOd1VsTFZmOHZtWG1GM19mOUtvbTZzRGJac1BsT1ZKdG5ucDNK?oc=5",
-          "published": "2026-12-08T08:12:00+00:00"
+          "source": "매일경제",
+          "title": "[속보] 정부, 대미투자 1호 프로젝트에 76억달러 추가송금 결정 - 매일경제",
+          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE13UzdhRVQ2aFJhY2IwNE0tTnJicjUzZDhtaEswTER6QmVZNGpyZWhDYmZtWmpmaDRxdGo2d1JxYWFRQlpWVnFoaHFyMm5UYWFyVlZIdw?oc=5",
+          "published": "2026-12-18T02:05:00+00:00"
         },
         {
-          "source": "매일경제",
-          "title": "美 \"76억달러 추가 송금하라\"… G20 앞두고 대미투자 압박 - 매일경제",
-          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE9vR3NmVDB6aFZUbmFVX0FxcEU4ZUJvNXZuOVQxSW9QRGMtZDgtZDJOaDZwX3VfdHYwcHAyRlkzb05yOGxxY1ZpNEVONWVsUjd6UVpDdA?oc=5",
-          "published": "2026-12-08T08:41:50+00:00"
+          "source": "뉴스1",
+          "title": "정부, 대미투자 1호에 76억 달러 추가 송금 결정…누적 100억달러 - 뉴스1",
+          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE84RzBHc1FEb0kxX1NGNzZ2eWh0WHJab3VfaC1JUW11Y2czc1czZUhDbGxDQWV1SWcwMktaSnViN29KVFlSOWtXM0lqbHdWLWQtamVaRg?oc=5",
+          "published": "2026-12-18T02:23:09+00:00"
+        },
+        {
+          "source": "한국경제",
+          "title": "[속보] 정부, 대미투자 1호 프로젝트에 76억달러 추가송금 결정 - 한국경제",
+          "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE94VDFVclRRUmFyb1dxdU9taUxRLS1ibzNkbEhLcGM2bUdKaVh0QWJtVGtjemFYMU9McnJ6SDJyT0Q1dnV4Tk1pNXRwdDVvMVVZUmFpVFU5c2ZqQQ?oc=5",
+          "published": "2026-12-18T02:02:58+00:00"
+        },
+        {
+          "source": "서울경제",
+          "title": "[속보] 정부, 대미투자 1호 프로젝트에 76억달러 추가송금 결정 - 서울경제",
+          "link": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFAtVFFYY2p2bHQ3aWlRQkxDR2c0V2cwYk9seERIcU54MEVOM2Q5d2RBQkNHc3R3WlhJYWhTZjJzQW1UWXZhZ25lZ2RRb1ZFZ2pZWGdv0gFTQVVfeXFMUC1UUVhjanZsdDdpaVFCTENHZzRXZzBiT2x4REhxTngwRU4zZDl3ZEFCQ0dzdHdaWElhaFNmMnNBbVRZdmFnbmVnZFFvVkVnallYZ28?oc=5",
+          "published": "2026-12-18T02:10:55+00:00"
+        },
+        {
+          "source": "뉴스핌",
+          "title": "정부, 美 텍사스 발전사업에 76억달러 추가 송금 결정…올해만 누적 100억달러 - 뉴스핌",
+          "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5rRDczRWdzZXNnOVZZODVtZTlrOHJObkpDbno1WTM5cDJzMkZUOHBNRnRHbVZCQUc1Q3lZVk9VdjItbnEzOGlNcHdKa0swYzJHSTlURXY4V0NzbzFS?oc=5",
+          "published": "2026-12-18T02:27:00+00:00"
         }
       ]
     }
