@@ -1,5 +1,15 @@
 {
-  "pending": {},
+  "pending": {
+    "source|2026-12-19|미국 10년 명목·실질금리 원천이 2회 연속 조회 실패": {
+      "run_id": "50404955508",
+      "attempted_utc": "2026-12-18T22:50:41+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 1,
+      "png_sha256": [
+        "4bb9d9cf54d1cf0b2391ad3a8b51d7cb323c60d9cfc69285a15bbe6b2a5b9f81"
+      ]
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
