@@ -312,6 +312,451 @@
       "run_id": "50221049341",
       "started_at": "2026-12-18T04:04:13.323601+00:00",
       "confirmed_at": "2026-12-18T04:04:16.228272+00:00"
+    },
+    "fcb243f4a3ad6047f58bf2c2792f657b3d068a84aa141bc12405e4412c2a309f": {
+      "status": "in_flight",
+      "events": [
+        {
+          "key": "stateevt_da016c7f90c6dd20a077",
+          "semantic_key": "eventstate_encinal_detail_da016c7f90c6dd20a077",
+          "family": "encinal_detail",
+          "title": "[상태 변화] 텍사스 엔시날 기자재·사업 진척 — 추가 기자재 공급은 국내 기업과 협의 중(확정 발주 아님) · 가스터빈 공급·설계/조달/시공(EPC) 계약 2027년  1분기 체결 목표(보도) · 예비설계 진행·설계/조달/시공(EPC) 계약조건 협의 중 · 1차 투자금 사용처 재확인: 주기기 생산 순번 예약·예비설계·개발비 · 1차 투자금 집행 일정: 2027년  1분기까지(보도) · 정부가 국내 후보 기업을 미국 측에 추천; 기자재·시공 참여 확대 추진",
+          "source": "연합뉴스",
+          "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+          "published": "2026-12-18T11:35:34+09:00",
+          "delta": [
+            "encinal_detail_additional_supply:negotiating",
+            "encinal_detail_contract_target:gt_epc:2027- 1분기",
+            "encinal_detail_epc:negotiation",
+            "encinal_detail_first_use:confirmed_report",
+            "encinal_detail_first_use_until:1:2027- 1분기",
+            "encinal_detail_local_candidates:recommended",
+            "encinal_detail_monitoring:us_office",
+            "encinal_detail_phase:1:564:2027:2029",
+            "encinal_detail_phase:2:1388:2027:2029",
+            "encinal_detail_phase:3:2260:2028:2031",
+            "encinal_detail_phase:4:2260:2029:2032",
+            "encinal_detail_preparation:reported",
+            "encinal_detail_receiver:planned_ispv",
+            "encinal_detail_risk:credit_customer",
+            "encinal_detail_risk:procurement",
+            "encinal_detail_second_use:plan_report",
+            "encinal_detail_second_use_items:hrsg_transformer",
+            "encinal_detail_slot_land:final_signature",
+            "encinal_detail_transformer_order:reported"
+          ],
+          "display": [
+            {
+              "fact": "encinal_detail_additional_supply:negotiating",
+              "label": "추가 기자재 공급은 국내 기업과 협의 중(확정 발주 아님)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "label": "가스터빈 공급·설계/조달/시공(EPC) 계약 2027년  1분기 체결 목표(보도)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_epc:negotiation",
+              "label": "예비설계 진행·설계/조달/시공(EPC) 계약조건 협의 중",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_first_use:confirmed_report",
+              "label": "1차 투자금 사용처 재확인: 주기기 생산 순번 예약·예비설계·개발비",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_first_use_until:1:2027- 1분기",
+              "label": "1차 투자금 집행 일정: 2027년  1분기까지(보도)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_local_candidates:recommended",
+              "label": "정부가 국내 후보 기업을 미국 측에 추천; 기자재·시공 참여 확대 추진",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_monitoring:us_office",
+              "label": "정부·투자공사 정례협의 및 미국 현지 지사 설립으로 집행 점검 계획",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_phase:1:564:2027:2029",
+              "label": "1단계(가스터빈 단독) 564MW · 2027년 착공·2029년 상업운전 목표(보도)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "뉴스21통신",
+                  "link": "https://www.news21tongsin.co.kr/news/313407",
+                  "published": "2026-12-18T14:07:55+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_phase:2:1388:2027:2029",
+              "label": "2단계(가스터빈 단독) 1,388MW · 2027년 착공·2029년 상업운전 목표(보도)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "뉴스21통신",
+                  "link": "https://www.news21tongsin.co.kr/news/313407",
+                  "published": "2026-12-18T14:07:55+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_phase:3:2260:2028:2031",
+              "label": "3단계(가스복합) 2,260MW · 2028년 착공·2031년 상업운전 목표(보도)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "뉴스21통신",
+                  "link": "https://www.news21tongsin.co.kr/news/313407",
+                  "published": "2026-12-18T14:07:55+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_phase:4:2260:2029:2032",
+              "label": "4단계(가스복합) 2,260MW · 2029년 착공·2032년 상업운전 목표(보도)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "뉴스21통신",
+                  "link": "https://www.news21tongsin.co.kr/news/313407",
+                  "published": "2026-12-18T14:07:55+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_preparation:reported",
+              "label": "개발 기획 → 착공 준비 단계 진입(실제 착공 전)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_receiver:planned_ispv",
+              "label": "추가 자금 수취 예정: 사업 투자목적 특수목적법인(I-SPV) 계좌(실제 입금 전)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_risk:credit_customer",
+              "label": "정부 판단: 신설 사업법인 신용 보완과 장기 전력 수요처 유치 목적(구매계약 확정 아님)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_risk:procurement",
+              "label": "정부 판단: 가스터빈 가격 상승·생산 순번 미확보에 따른 납기 지연 방지 목적",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_second_use:plan_report",
+              "label": "2차 투자금 사용계획 재확인: 1·2단계 공사비와 3·4단계 장납기 주기기(가스터빈·증기터빈 등) 대금",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_second_use_items:hrsg_transformer",
+              "label": "3·4단계 장납기 품목에 배열회수보일러·주변압기도 포함(계획·개별 발주와 구분)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "뉴시스",
+                  "link": "https://www.newsis.com/view/NISX20261208_0003900802",
+                  "published": "2026-12-08"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_slot_land:final_signature",
+              "label": "가스터빈 생산 순번 예약계약·부지 매매계약 최종 서명 단계(서명 완료 아님)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "전기신문",
+                  "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                  "published": "2026-12-18T13:01:38+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_transformer_order:reported",
+              "label": "국내 변압기 등 일부 기자재 실제 발주 확인 보도(기업명·금액·물량 미공개)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "연합뉴스",
+                  "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                  "published": "2026-12-18T11:35:34+09:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                  "published": "2026-12-18T11:13:14+09:00"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-18T05:31:22.626784+00:00",
+          "bucket": {
+            "facts": [
+              "encinal_detail_additional_supply:negotiating",
+              "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "encinal_detail_epc:negotiation",
+              "encinal_detail_first_use:confirmed_report",
+              "encinal_detail_first_use_until:1:2027- 1분기",
+              "encinal_detail_local_candidates:recommended",
+              "encinal_detail_monitoring:us_office",
+              "encinal_detail_phase:1:564:2027:2029",
+              "encinal_detail_phase:2:1388:2027:2029",
+              "encinal_detail_phase:3:2260:2028:2031",
+              "encinal_detail_phase:4:2260:2029:2032",
+              "encinal_detail_preparation:reported",
+              "encinal_detail_receiver:planned_ispv",
+              "encinal_detail_risk:credit_customer",
+              "encinal_detail_risk:procurement",
+              "encinal_detail_second_use:plan_report",
+              "encinal_detail_second_use_items:hrsg_transformer",
+              "encinal_detail_slot_land:final_signature",
+              "encinal_detail_transformer_order:reported"
+            ],
+            "slots": {
+              "encinal_detail|encinal_detail_additional_supply:negotiating": "encinal_detail_additional_supply:negotiating",
+              "encinal_detail|encinal_detail_contract_target:gt_epc": "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "encinal_detail|encinal_detail_epc:negotiation": "encinal_detail_epc:negotiation",
+              "encinal_detail|encinal_detail_first_use:confirmed_report": "encinal_detail_first_use:confirmed_report",
+              "encinal_detail|encinal_detail_first_use_until:1": "encinal_detail_first_use_until:1:2027- 1분기",
+              "encinal_detail|encinal_detail_local_candidates:recommended": "encinal_detail_local_candidates:recommended",
+              "encinal_detail|encinal_detail_monitoring:us_office": "encinal_detail_monitoring:us_office",
+              "encinal_detail|encinal_detail_phase:1": "encinal_detail_phase:1:564:2027:2029",
+              "encinal_detail|encinal_detail_phase:2": "encinal_detail_phase:2:1388:2027:2029",
+              "encinal_detail|encinal_detail_phase:3": "encinal_detail_phase:3:2260:2028:2031",
+              "encinal_detail|encinal_detail_phase:4": "encinal_detail_phase:4:2260:2029:2032",
+              "encinal_detail|encinal_detail_preparation:reported": "encinal_detail_preparation:reported",
+              "encinal_detail|encinal_detail_receiver:planned_ispv": "encinal_detail_receiver:planned_ispv",
+              "encinal_detail|encinal_detail_risk:credit_customer": "encinal_detail_risk:credit_customer",
+              "encinal_detail|encinal_detail_risk:procurement": "encinal_detail_risk:procurement",
+              "encinal_detail|encinal_detail_second_use:plan_report": "encinal_detail_second_use:plan_report",
+              "encinal_detail|encinal_detail_second_use_items:hrsg_transformer": "encinal_detail_second_use_items:hrsg_transformer",
+              "encinal_detail|encinal_detail_slot_land:final_signature": "encinal_detail_slot_land:final_signature",
+              "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported"
+            },
+            "initialized_at": "2026-12-18T05:31:32.753239+00:00",
+            "updated_at": "2026-12-18T05:31:32.753239+00:00",
+            "last_title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
+            "last_source": "연합뉴스",
+            "evidence": [
+              {
+                "source": "연합뉴스",
+                "title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
+                "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+                "published": "2026-12-18T11:35:34+09:00"
+              },
+              {
+                "source": "전기신문",
+                "title": "AI 전력수요 겨냥한 텍사스 발전소 건설 본격화…76억달러 추가 투입",
+                "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+                "published": "2026-12-18T13:01:38+09:00"
+              },
+              {
+                "source": "이데일리",
+                "title": "대미투자 1호 텍사스 발전소에 76억달러 추가 송금 의결…22일까지 납입",
+                "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+                "published": "2026-12-18T11:13:14+09:00"
+              },
+              {
+                "source": "뉴시스",
+                "title": "美 텍사스 발전사업 76억弗 요구…정부 송금 여부 검토(종합)",
+                "link": "https://www.newsis.com/view/NISX20261208_0003900802",
+                "published": "2026-12-08"
+              },
+              {
+                "source": "뉴스21통신",
+                "title": "[속보] 정부, 텍사스 가스발전소에 76억달러 추가 송금 의결···누적액 100억달러",
+                "link": "https://www.news21tongsin.co.kr/news/313407",
+                "published": "2026-12-18T14:07:55+09:00"
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": 1,
+      "message_ids": [],
+      "run_id": "50232830823",
+      "started_at": "2026-12-18T05:31:34.036318+00:00"
     }
   }
 }
