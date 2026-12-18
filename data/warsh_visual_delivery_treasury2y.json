@@ -1,12 +1,16 @@
 {
-  "pending": {
+  "pending": {},
+  "sent": {
     "followup:2026-12-17:2026-12-18": {
       "at": "2026-12-18T21:01:19.379879+00:00",
+      "confirmed_at": "2026-12-18T21:01:23.376982+00:00",
+      "message_id": 186,
       "owner": "194f0550e0204015a2885b738b588ec0",
-      "status": "inflight"
-    }
-  },
-  "sent": {
+      "photo_verified": true,
+      "recipient_id_hash": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
+      "recipient_verified": true,
+      "status": "confirmed"
+    },
     "initial:2026-12-17": {
       "at": "2026-12-17T21:08:30.872910+00:00",
       "confirmed_at": "2026-12-17T21:08:34.707194+00:00",
