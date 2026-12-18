@@ -84,6 +84,7 @@
     "948a44cd173612e3278402e3",
     "9654fbbdc95dac2672a23230",
     "9735a7147ba49bb6bb15cc5d",
+    "97c510e03ee83d23e54c376a",
     "9f93531a6d9c1bff583ecc84",
     "9fd9861efad8756256e9a962",
     "a41915e98118d7b6b5746c41",
@@ -206,6 +207,7 @@
     "ce203721627bb832fe4fcd72",
     "d2eb7859d836712fd80ec043",
     "d3330ac39575842e9d07882f",
+    "da5357b8f9849e9e28e56f03",
     "dacf756fff2b8379c76fed7f",
     "dc8e64a0ae6fc35952437a18",
     "e425c8156eb1f25ee4952767",
@@ -330,7 +332,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-18T00:30:03+09:00",
+  "last_check_kst": "2026-12-18T17:53:45+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
@@ -345,14 +347,14 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-18T00:30:24+09:00",
+  "last_successful_delivery_kst": "2026-12-18T17:54:07+09:00",
   "telegram_message_ids": [
-    469
+    471
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93",
-  "message_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93",
-  "report_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93",
+  "last_successful_message_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d",
+  "message_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d",
+  "report_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d",
   "verified_event_keys": [],
   "source_health": {
     "news_succeeded": 35,
@@ -360,11 +362,11 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 1,
-      "deferred": 1,
-      "prepared": 0
+      "unverified": 18,
+      "deferred": 18,
+      "prepared": 1
     },
-    "context_005": "verified"
+    "context_005": "not_due"
   },
   "deferred_candidates": [
     {
@@ -513,21 +515,12 @@
     },
     {
       "source": "Bing News",
-      "title": "Moderna shares surge 28% to 5-year high after cancer vaccine trial update with Merck; stock rallies over 800% in 2026",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24cb7e713c428691a2b3e6eda41b4e&url=https%3a%2f%2fwww.livemint.com%2fmarket%2fstock-market-news%2fmoderna-shares-surge-28-to-5-year-high-after-cancer-vaccine-trial-update-with-merck-stock-rallies-over-800-in-2026-11797529681404.html&c=10222985586448040927&mkt=en-us",
-      "published": "Thu, 17 Dec 2026 09:55:00 GMT",
-      "text": "Moderna shares jumped 28% to a five-year high after the company and Merck reported encouraging interim results for their personalised cancer vaccine, intismeran, combined with Keytruda in high-risk ...",
-      "reason": "",
-      "retry_at": ""
-    },
-    {
-      "source": "Bing News",
       "title": "인티스메란 오토진+‘키트루다’ 요로상피암 개선",
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24ef541d174c2cb0d90c53a93d75c8&url=https%3a%2f%2fwww.yakup.com%2fnews%2f%3fmode%3dview%26cat%3d16%26cat3%3d0%26nid%3d336846&c=964005491885600022&mkt=en-ca",
       "published": "Thu, 17 Dec 2026 15:33:00 GMT",
       "text": "머크&컴퍼니社와 모더나 테라퓨틱스社가 임상 2상 ‘INTerpath-005 시험’에서 도출된 결과가 임상 프로그램 확대를 위한 기준을 충족했다고 17일 공개했다.이 시험은 시험계획서에서 정한 효능 최종 ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-18T09:23:45+00:00"
     },
     {
       "source": "Bing News",
@@ -535,14 +528,14 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24ef541d174c2cb0d90c53a93d75c8&url=https%3a%2f%2fwww.thebionews.net%2fnews%2farticleView.html%3fidxno%3d31559&c=16706464335452500421&mkt=en-ca",
       "published": "Thu, 17 Dec 2026 13:48:00 GMT",
       "text": "[더바이오 성재준 기자] 다국적 제약사 MSD(미국 머크)와 미국 바이오기업 모더나(Moderna)가 공동으로 개발 중인 개인 맞춤형 메신저 리보핵산(mRNA) 항암백신 후보물질인 ‘인티스메란 오토진(intismeran autogene, 이하 인티스메란)’이 흑색종에 이어 고위험 근침 ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "RuntimeError",
+      "retry_at": "2026-12-18T09:23:45+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 16,
-    "deferred": 19,
-    "prepared": 0
+    "unverified": 18,
+    "deferred": 18,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -551,5 +544,5 @@
       "source": "https://www.merck.com/news/merck-and-moderna-announce-phase-2-interpath-005-trial-evaluating-intismeran-autogene-plus-keytruda-pembrolizumab-in-patients-with-radically-resected-high-risk-muscle-invasive-urothelial-cance/"
     }
   },
-  "verified_generic_report_sha256": "410eff0466437737d4baabe7bb4f970ccfd8d16cc715ea2a6e8912a4fabdaa93"
+  "verified_generic_report_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d"
 }
