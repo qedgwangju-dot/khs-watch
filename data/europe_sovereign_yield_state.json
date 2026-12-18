@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-18T23:05:43+09:00",
+  "last_checked_kst": "2026-12-19T03:49:28+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -811,7 +811,7 @@
       },
       {
         "date": "2026-12-18",
-        "value": 4.53
+        "value": 4.52
       }
     ],
     "de_mkt": [
@@ -1223,7 +1223,7 @@
       },
       {
         "date": "2026-12-18",
-        "value": 4.21
+        "value": 4.19
       }
     ],
     "uk_mkt": [
@@ -1452,9 +1452,9 @@
   "last_values": {
     "de10": 3.18,
     "uk10": 4.9287,
-    "fr_mkt": 4.53,
+    "fr_mkt": 4.52,
     "de_mkt": 3.18,
-    "it10": 4.21,
+    "it10": 4.19,
     "uk_mkt": 5.02
   },
   "last_change_basis": {
@@ -2258,10 +2258,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-18T23:05:45+09:00",
-    "source_fail_streak": 265,
+    "checked_at_kst": "2026-12-19T03:49:31+09:00",
+    "source_fail_streak": 266,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-18T23:05:45+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-19T03:49:31+09:00",
     "source_access": "access_restricted"
   }
 }
