@@ -3,20 +3,22 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_material_items": 0,
     "direct_official_items": 56,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News RSS 실패: (Copilot OR \"Microsoft AI\") security vulnerability expl… / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 65,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 64,
+    "google_news_rate_limit_429": 1,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 94,
+    "raw_items": 93,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": false
+    "source_access_limited": true
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -243,16 +245,6 @@
       "url": "https://www.php.net/archive/2026.php#2026-10-21-5",
       "vendor": "PHP 재단"
     },
-    "bbcff96fefdb205826cf5498": {
-      "category": "미분류 AI 보안 변화",
-      "first_seen_at": "2026-11-13T19:25:26.844569+00:00",
-      "published_at": "2026-11-11T06:45:30+00:00",
-      "severity": 1,
-      "source": "OpenAI Alignment Research Blog",
-      "title": "What affects chain-of-thought monitorability across the model lifecycle? - OpenAI Alignment Research Blog",
-      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBaRWhCSnZabGY1Nk9pUl9tbGdsY1RTWGZ4bTV4SVFSSVB2aHhYX2F6cGpTUVZsQXRZR1Z6SXhrLTZuejZWUFpMdDZMQWlQX1VGbVJTQkJhUXdRdWFOSGFzVEg2SE1yb2FmZjNKSDVzb08?oc=5",
-      "vendor": "OpenAI"
-    },
     "c9c6c158d6c63c13c9196efe": {
       "category": "PHP 취약점 최초 공개·패치 대기",
       "first_seen_at": "2026-11-23T14:45:21.972514+00:00",
@@ -322,5 +314,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-19T04:17:17+09:00"
+  "updated_at_kst": "2026-12-19T04:40:03+09:00"
 }
