@@ -681,12 +681,15 @@ def render_chart(rows,decision,now,target):
     panel(977,"credit","② AA- 회사채 금리차 (bp)",aa,d["aa"][0],"#226BB2",
           ["70미만","70~80","80~90","90~120","120이상"])
     draw.rounded_rectangle((61,1437,1380,1555),radius=18,fill="#E7EDF5")
-    draw.text((90,1458),
+    draw.text((90,1448),
               f"5영업일: 단기 {d['cp'][0]} ({signed(d['cp_delta'])}bp) · "
               f"회사채 {d['aa'][0]} ({signed(d['aa_delta'])}bp)",
               font=bold(28),fill=navy)
-    draw.text((90,1508),"위험 단계는 자체 감시 기준이며 금융당국 공식 위기등급이 아님",
-              font=font(25),fill=gray)
+    rates=latest["rates"]
+    draw.text((90,1487),f"실제 금리(연%): CP {rates['cp']:.3f} · CD {rates['cd']:.3f} · AA- {rates['corp']:.3f} · 국고채 {rates['gov']:.3f}",
+              font=font(25),fill=navy)
+    draw.text((90,1521),"위험 단계는 자체 감시 기준이며 금융당국 공식 위기등급이 아님",
+              font=font(21),fill=gray)
     path=pathlib.Path(target)
     path.parent.mkdir(parents=True,exist_ok=True)
     pic.save(path,format="PNG",optimize=True)
@@ -1057,30 +1060,57 @@ def policy_index(parser,base):
     if not result: raise ValueError("공식 정책 목록 링크 없음/HTML 구조 변경")
     return list(result.values())
 
-def policy_facts(text):
-    # 독립 문장/표 항목을 우선 추출하고 숫자의 앞뒤 문맥을 보존.
-    # 확정, 검토, 요청의 차이는 원문 술어 그대로 유지한다.
-    chunks=[]
-    for line in text.splitlines():
-        for part in re.split(r"(?<=[다함됨임음])\.\s+|(?=\s*[\u25a0\u25c6\u25b8]\s)",line):
-            part=" ".join(part.split()).strip(" \t")
-            if 14<=len(part)<=600 and (POLICY_CREDIT.search(part) or POLICY_AMOUNT.search(part)):
-                if POLICY_ACTION.search(part) or POLICY_AMOUNT.search(part):
-                    chunks.append(part)
-    scores=[]
-    for i,t in enumerate(chunks):
-        score=(4 if POLICY_AMOUNT.search(t) else 0)+(3 if POLICY_ACTION.search(t) else 0)+(3 if POLICY_CREDIT.search(t) else 0)
-        if re.search(r"결정|실적|실제|매입|연장|확대|축소|종료|차환|부실|연체|한도",t):score+=2
-        scores.append((score,i,t))
-    chosen=[]
-    for _,i,t in sorted(scores,key=lambda v:(-v[0],v[1])):
-        key=re.sub(r"\s+","",t)
-        if any(key in re.sub(r"\s+","",old) or re.sub(r"\s+","",old) in key for _,old in chosen):continue
-        chosen.append((i,t))
-        if len(chosen)>=7:break
-    return [t for _,t in sorted(chosen)]
+# 수치가 있는 독립 정책 항목을 제목·인용·반복 문장보다 먼저 보존.
+POLICY_QUANT=re.compile(r"\d[\d,.]*\s*(?:조\s*(?:원|\d[\d,.]*\s*억\s*원)|억\s*원|만\s*원|원|%포인트|%|bp|개\s*(?:사|증권사|기관|업체)?|개월|건|배)")
+POLICY_CORE=re.compile(r"유동성|증권사|종투사|파생결합증권|중소형사|유출률|우발채무|채무보증|대출|출자|담보|할인율|비율|규제|적용|시행|고시|의결|약정|차환|매입|금리|지원|한도|보증|발행|집행|만기|정정")
 
-def policy_detail(entry,now,parser=None):
+def policy_display_text(value):
+    # 나눔 글꼴에서 깨지는 반각·장식 인용부호를 일반 문자로 변환.
+    return " ".join(str(value).translate(str.maketrans({
+        "｢":'"',"｣":'"',"「":'"',"」":'"',"『":'"',"』":'"',"“":'"',"”":'"',
+        "‘":"'","’":"'","➀":"1)","➁":"2)","➂":"3)","➃":"4)",
+        "\u00a0":" ","\u202f":" ","\u200b":None,"\ufeff":None
+    })).split())
+
+def policy_facts(text,title=""):
+    numeric=[]; other=[]
+    title_key=re.sub(r"[\W_]+","",title,flags=re.UNICODE)
+    for line in text.splitlines():
+        # 원문 문장·표 행 순서를 유지하며 개별 수치에 연결된 대상을 보존.
+        for part in re.split(r"(?<=[다함됨임음])\.\s+|(?=\s*[\u25a0\u25c6\u25b8]\s)",line):
+            raw=part.strip()
+            if raw.startswith(("※","첨부파일","담당부서","문의:")):continue
+            t=policy_display_text(raw)
+            key=re.sub(r"[\W_]+","",t,flags=re.UNICODE)
+            if len(t)<14 or not key or key==title_key:continue
+            quant=bool(POLICY_QUANT.search(t))
+            relevant=bool(POLICY_CREDIT.search(t) or POLICY_CORE.search(t))
+            schedule=bool(re.search(r"(?:시행|적용|고시|상향|하향|연장|만기).{0,70}(?:\d{2,4}년|\d{1,2}월|\d{1,2}일)|(?:\d{2,4}년|\d{1,2}월|\d{1,2}일).{0,90}(?:시행|적용|고시|상향|하향|연장|만기)",t))
+            # 숫자만 포함한 표 행(연도와 규제비율 등)도 수집.
+            if quant and (relevant or re.search(r"\d{2,4}년|\d{2}\.\d{1,2}\.",t) or "→" in t) or schedule:
+                bucket=numeric
+            elif POLICY_CREDIT.search(t) and POLICY_ACTION.search(t):
+                bucket=other
+            else:continue
+            if len(t)>1800:
+                # 과도한 페이지 합침은 원문 확인이 필요한 것으로 표시; 수치를 조용히 잘라내지 않는다.
+                bucket.append((key,"원문 수치 문단이 길어 자동 추출 일부 미확인: "+t[:900]))
+                continue
+            if any(key==k or (len(key)>24 and key in k) for k,_ in numeric+other):continue
+            # 더 완전한 후속 문장은 짧은 중복보다 우선.
+            numeric[:]=[(k,v) for k,v in numeric if not (len(k)>24 and k in key)]
+            other[:]=[(k,v) for k,v in other if not (len(k)>24 and k in key)]
+            bucket.append((key,t))
+    # 숫자가 없는 설명은 결정·시행 문장을 우선하고 반복적 배경은 최대 3문장.
+    priority=lambda item: (not bool(re.search(r"결정|의결|도입|시행|확대|연장|당부|요청",item[1])))
+    chosen=[v for _,v in numeric]
+    chosen += [v for _,v in sorted(other,key=priority)[:3]]
+    # 비정상적으로 긴 자료가 메시지 한 장을 초과할 수 있으므로 누락을 명시.
+    if len(chosen)>20:
+        return chosen[:19]+[f"추가 정책 핵심 문장 {len(chosen)-19}건: 원문 확인 필요(자동 추출 분량 제한)."]
+    return chosen
+
+def policy_detail(entry,now,parser=None,allow_historical=False):
     parser=parser or policy_fetch(entry["url"])
     body=parser.body()
     if len(body)<350:raise ValueError("공식 원문 본문 부족")
@@ -1105,18 +1135,60 @@ def policy_detail(entry,now,parser=None):
         raise ValueError("공식 목록과 원문 공표일 불일치")
     if day is None:raise ValueError("공식 자료 공표일 미확인")
     current=now.astimezone(ZoneInfo("Asia/Seoul")).date()
-    if not max(POLICY_START,current-dt.timedelta(days=POLICY_LOOKBACK))<=day<=current:return None
+    if not ((allow_historical and POLICY_START<=day<=current) or max(POLICY_START,current-dt.timedelta(days=POLICY_LOOKBACK))<=day<=current):return None
     if not POLICY_CREDIT.search(content) or not POLICY_ACTION.search(content):return None
     # 포털의 경우 금융위 전재 자료인지 확인. 공식 FSC 호스트는 기관 자체.
     if "korea.kr" in urllib.parse.urlsplit(entry["url"]).hostname and "금융위원회" not in content[:1200]:
         raise ValueError("금융위 공식 전재 여부 미확인")
-    facts=policy_facts(content)
+    facts=policy_facts(content,title)
     if not facts:raise ValueError("정책 핵심 문장 추출 실패")
     out={"date":day.isoformat(),"title":title,"url":entry["url"],"facts":facts,
          "verification":"공식 보도자료 본문 직접 조회",
          "context":"신용시장 정책 변화는 금리차·조달비용·차환 위험과 별도로 판단."}
     out["id"]=policy_key(out["date"],out["title"])
     return out
+
+# 12/18 실제 발송본에서 빠진 12/16 정책 핵심 수치만 별도의 정정 ID로 1회 복구.
+# 원래 발송·중복방지 기록은 보존하고, 공식 본문 재확인에 실패하면 정정 발송 금지.
+LIQUIDITY_CORRECTION_DATE="2026-12-16"
+LIQUIDITY_CORRECTION_TITLE="증권사 유동성 관리 강화를 위한 금융투자업규정 개정안 의결"
+LIQUIDITY_CORRECTION_URLS=("https://www.fsc.go.kr/no010101/88378",
+    "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156794092")
+
+def liquidity_correction(now,reported,held):
+    original=policy_key(LIQUIDITY_CORRECTION_DATE,LIQUIDITY_CORRECTION_TITLE)
+    correction_id=policy_key(LIQUIDITY_CORRECTION_DATE,LIQUIDITY_CORRECTION_TITLE+"수치보완20261218")
+    if original not in reported or correction_id in reported or correction_id in held:return None
+    if reported[original].get("date")!=LIQUIDITY_CORRECTION_DATE:return None
+    for url in LIQUIDITY_CORRECTION_URLS:
+        try:
+            parser=policy_fetch(url)
+            event=policy_detail({"title":LIQUIDITY_CORRECTION_TITLE,"url":url,
+                                 "hint":LIQUIDITY_CORRECTION_DATE},now,parser,allow_historical=True)
+            if not event or event["id"]!=original:continue
+            body=re.sub(r"\s+","",policy_display_text(parser.body()))
+            # 핵심 수치가 공식 본문에서 다시 확인된 경우에만 보완 요약 사용.
+            checks=(r"49개(?:사|증권사)",r"종투사.{0,180}?85%.{0,100}?95%.{0,100}?100%",
+                    r"중소형사.{0,180}?75%.{0,100}?85%.{0,100}?90%.{0,100}?95%.{0,100}?100%",
+                    r"100%.{0,180}?50%",r"15%.{0,120}?8%",
+                    r"(?:2027|27)[.년]1[.월]1(?:[.일]|부터)")
+            if not all(re.search(pattern,body) for pattern in checks):continue
+            return {"id":correction_id,"date":LIQUIDITY_CORRECTION_DATE,
+                    "title":LIQUIDITY_CORRECTION_TITLE+" [12/18 보고 수치 보완]","url":url,
+                    "facts":[
+                        "유동성 규제 적용 대상: 종투사 10개사 및 파생결합증권 발행사 13개사(총 23개사)에서 전체 49개사로 확대.",
+                        "1개월·3개월 유동성비율 각각 100% 이상 유지. 신조정유동성비율은 자산 할인율 및 우발채무를 반영.",
+                        "기존 규제 대상 신조정유동성비율: 2027년 85% → 2028년 95% → 2029년 100%.",
+                        "신규 중소형사: 2027년 75% → 2028년 85% → 2029년 90% → 2030년 95% → 2031년 100%.",
+                        "대출·출자약정 유동부채 가산 유출률: 예고안 100% → 최종 50%.",
+                        "증권대차 담보제공증권 회사별 유출률 하한: 예고안 15% → 최종 8%.",
+                        "2026년 12월 16일 의결, 고시를 거쳐 2027년 1월 1일부터 시행."
+                    ],"verification":"공식 보도자료 본문 핵심 수치 재확인 · 기존 보고의 누락 보완(새 정책 발표 아님)",
+                    "context":"유동성 대응력 강화가 목적이며, 증권사 채권 수요·자금조달 부담은 단계적 시행과 완화 조건에 따라 달라질 수 있음."}
+        except Exception:
+            continue
+    raise ValueError("12/16 정책 정정 핵심 수치 원문 재확인 미완료")
+
 
 def policy_scan_index(kind,now):
     current=now.astimezone(ZoneInfo("Asia/Seoul")).date()
@@ -1202,6 +1274,11 @@ def policy_events(now,state):
                 output.setdefault(ident,event)
     if back["id"] not in reported and back["id"] not in held and lower.isoformat()<=back["date"]<=current.isoformat():
         output.setdefault(back["id"],back)
+    try:
+        corrected=liquidity_correction(now,reported,held)
+        if corrected:output.setdefault(corrected["id"],corrected)
+    except Exception as exc:
+        errors.append("correction:"+type(exc).__name__)
     all_events=sorted(output.values(),key=lambda x:(x["date"],x["id"]))
     status="partial_or_failed" if errors else ("new_policy" if all_events else "no_new_matching_policy")
     print("credit_policy_scan="+json.dumps({"status":status,"index_counts":scanned,"errors":errors,
@@ -1210,7 +1287,8 @@ def policy_events(now,state):
 
 def add_policy_caption(caption,events,status,total):
     if events:
-        line=f"신규 신용시장 정책 {len(events)}건 · 이미지 하단 핵심 수치·원문"
+        label="신용시장 정책·정정" if any("수치 보완" in e["title"] for e in events) else "신규 신용시장 정책"
+        line=f"{label} {len(events)}건 · 이미지 하단 핵심 수치·원문"
         if total>len(events):line+=f" (나머지 {total-len(events)}건 후속 보고)"
     else:line="신용시장 정책: 신규 해당 발표 없음" if status!="partial_or_failed" else "신용시장 정책: 수집 일부 실패·미확인"
     if status=="partial_or_failed" and events:line+=" · 일부 원천 미확인"
@@ -1220,7 +1298,7 @@ def add_policy_caption(caption,events,status,total):
         caption+=extra
     if events:
         first=events[0]
-        for value in (first["date"]+" "+first["title"],first["facts"][0],first["url"]):
+        for value in (first["date"]+" "+policy_display_text(first["title"]),policy_display_text(first["facts"][0]),first["url"]):
             extra="\n"+html.escape(value)
             if len(telegram_plaintext(caption+extra))<=1024 and len(caption+extra)<=1150:
                 caption+=extra
@@ -1234,6 +1312,7 @@ def append_policy_chart(target,events,status,total):
     normalfont=_kr_font(27); titlefont=_kr_font(31,True); small=_kr_font(24)
     measure=ImageDraw.Draw(base)
     def wrap(s,font,max_width=width-160):
+        s=policy_display_text(s)
         out=[];line=""
         for ch in s:
             if line and measure.textlength(line+ch,font=font)>max_width:

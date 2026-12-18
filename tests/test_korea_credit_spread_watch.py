@@ -949,4 +949,43 @@ class CreditWatchTests(unittest.TestCase):
             self.assertNotIn("<",legend)
             self.assertNotIn(">",legend)
 
+    def test_policy_numeric_details_not_displaced_by_repeated_headlines(self):
+        title="증권사 유동성 관리 강화를 위한 ｢금융투자업규정｣ 개정안 의결"
+        body="\n".join([title]*9+[
+            "기존 유동성 규제는 종투사(10개사)와 파생결합증권 발행사(13개사)에 적용.",
+            "금번 개정으로 전체 49개 증권사를 대상으로 유동성 규제를 적용한다.",
+            "기존 종투사등은 '27년 85% → '28년 95% → '29년 100%로 적용한다.",
+            "신규 중소형사는 '27년 75% → '28년 85% → '29년 90% → '30년 95% → '31년 100%로 적용한다.",
+            "대출·출자약정 유출률은 기존 100%에서 50%로 변경한다.",
+            "담보제공증권 유출률 하한을 예고안 15%에서 8%로 완화한다.",
+            "고시를 거쳐 2027년 1월 1일부터 시행한다.",
+            "※ 5.18일 보도자료 참고"])
+        facts=" ".join(c.policy_facts(body,title))
+        for value in ("49개 증권사","85%","95%","75%","90%","100%에서 50%","15%에서 8%","2027년 1월 1일"):
+            self.assertIn(value,facts)
+        self.assertNotIn("5.18일 보도자료",facts)
+        self.assertNotIn("｢",c.policy_display_text(title))
+
+    def test_liquidity_correction_requires_verified_source_and_separate_id(self):
+        day=c.LIQUIDITY_CORRECTION_DATE
+        original=c.policy_key(day,c.LIQUIDITY_CORRECTION_TITLE)
+        now=dt.datetime(2026,12,21,7,tzinfo=ZoneInfo("Asia/Seoul"))
+        reported={original:{"date":day}}
+        parser=c.CreditPolicyHTML()
+        parser.feed("""<p>전체 49개 증권사. 종투사 85% → 95% → 100%.
+            중소형사 75% → 85% → 90% → 95% → 100%.
+            유출률 100%에서 50%, 하한 15%에서 8%로 조정.
+            2027년 1월 1일부터 시행.</p>""")
+        with patch.object(c,"policy_fetch",return_value=parser),patch.object(c,"policy_detail",return_value={"id":original}):
+            event=c.liquidity_correction(now,reported,set())
+            self.assertNotEqual(event["id"],original)
+            self.assertIn("수치 보완",event["title"])
+            self.assertIn("49개사"," ".join(event["facts"]))
+            self.assertIsNone(c.liquidity_correction(now,reported,{event["id"]}))
+            self.assertIsNone(c.liquidity_correction(now,{**reported,event["id"]:{"date":day}},set()))
+        with patch.object(c,"policy_fetch",side_effect=TimeoutError):
+            with self.assertRaisesRegex(ValueError,"원문 재확인 미완료"):
+                c.liquidity_correction(now,reported,set())
+
+
 if __name__=='__main__':unittest.main()
