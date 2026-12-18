@@ -59,7 +59,21 @@
     "speech_verified": true,
     "speech_conditional": true
   },
-  "unconfirmed_deliveries": {},
+  "unconfirmed_deliveries": {
+    "2026-12-18|decision": {
+      "status": "unconfirmed",
+      "attempt_id": "50218268206:1:9d59bdc9dea1a75e48745bc5",
+      "event_id": "2026-12-18|decision",
+      "signal_key": "9d59bdc9dea1a75e48745bc5",
+      "run_id": "50218268206",
+      "baseline_signal_key": "dc4d14e66df2627024888af0",
+      "title": "Change in the Guideline for Money Market Operations",
+      "source": "Bank of Japan",
+      "published_at_kst": "2026-12-18T11:53:00+09:00",
+      "prepared_at_kst": "2026-12-18T12:35:56+09:00",
+      "png_sha256": "f75829d87f230ad719f7916fa8ac781faba5cdbc6ff8091a419cac36399ba63f"
+    }
+  },
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
