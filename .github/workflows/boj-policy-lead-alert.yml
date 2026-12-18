@@ -84,9 +84,9 @@ jobs:
       - name: Install BOJ document parser and chart dependencies
         run: |
           pip install --disable-pip-version-check pypdf googlenewsdecoder==0.1.7 Pillow==11.3.0
-          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ]; then
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || ! command -v pdftotext >/dev/null || ! command -v tesseract >/dev/null; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq fonts-noto-cjk
+            sudo apt-get install -y -qq fonts-noto-cjk poppler-utils tesseract-ocr tesseract-ocr-eng
           fi
 
       - name: Validate BOJ policy path monitor
@@ -309,6 +309,7 @@ jobs:
             out/boj_policy_lead_alert_title.txt
             out/boj_policy_report.png
             out/boj_policy_report_chart.json
+            out/boj_dec18_official_document.pdf
             out/boj_policy_market_context.json
             out/boj_policy_lead_telegram_confirmed.json
             out/boj_policy_lead_delivery_attempt.json
