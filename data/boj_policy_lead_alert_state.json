@@ -1,7 +1,7 @@
 {
-  "last_signal_key": "9d59bdc9dea1a75e48745bc5",
-  "last_alert_at_kst": "2026-12-18T12:35:59+09:00",
-  "last_published_at_kst": "2026-12-18T11:53:00+09:00",
+  "last_signal_key": "b26f3f237a8090d68a1f6aa4",
+  "last_alert_at_kst": "2026-12-18T12:49:35+09:00",
+  "last_published_at_kst": "2026-12-18T12:40:00+09:00",
   "last_source": "Bank of Japan",
   "last_title": "Change in the Guideline for Money Market Operations",
   "signature": {
@@ -19,7 +19,7 @@
     "assessment_vote_for": null,
     "assessment_vote_against": null,
     "assessment_view": null,
-    "expected_move": false,
+    "expected_move": true,
     "hawkish_tail_50bp": false,
     "inflation_spillover": false,
     "cpi_h2_clearly_above_2": true,
@@ -84,25 +84,101 @@
       "old_loan": 1.5,
       "comparison_source": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260918a.pdf",
       "verification": "official",
-      "extraction_method": "official PDF OCR (last resort)",
+      "policy_context": {
+        "version": "2026-12-18-context-v1",
+        "basis": "2026-12-18 원문 검토에서 확인한 날짜 고정 자료; 실시간 재조회값 아님",
+        "history": {
+          "rows": [
+            [
+              "01-23",
+              0.75
+            ],
+            [
+              "06-16",
+              1.0
+            ],
+            [
+              "09-18",
+              1.25
+            ],
+            [
+              "12-18",
+              1.5
+            ]
+          ],
+          "sources": [
+            "https://www.boj.or.jp/en/mopo/mpmdeci/state_2026/k260123a.htm",
+            "https://www.boj.or.jp/en/mopo/diet/d_report/hanki26b.htm",
+            "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf"
+          ]
+        },
+        "poll": {
+          "date": "2026-12-10",
+          "fieldwork": "2026-12-01~09",
+          "expected": 1.5,
+          "hike_expected": 70,
+          "hike_total": 70,
+          "march_rate": 1.75,
+          "march_count": 47,
+          "march_total": 65,
+          "yearend_old": 1.75,
+          "yearend_new": 2.0,
+          "yearend_at_least_count": 27,
+          "yearend_total": 53,
+          "both_dovish": 18,
+          "successor_total": 31,
+          "hikes_impeded": 17,
+          "impeded_total": 31,
+          "source": "https://www.reuters.com/world/boj-raise-rates-december-twice-more-reach-2-next-year-2026-12-09/",
+          "copy": "https://www.channelnewsasia.com/business/boj-raise-rates-december-and-twice-more-reach-2-next-year-reuters-poll-6660176"
+        },
+        "terms": [
+          {
+            "name": "다카타 하지메",
+            "end": "2027-07-23",
+            "stance": "매파(Reuters 평가)",
+            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_takata.htm"
+          },
+          {
+            "name": "다무라 나오키",
+            "end": "2027-07-23",
+            "stance": "매파(Reuters 평가)",
+            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_tamura.htm"
+          },
+          {
+            "name": "아사다 도이치로",
+            "start": "2026-04-01",
+            "end": "2031-03-31",
+            "stance": "9·12월 동결 요구",
+            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_asada.htm"
+          },
+          {
+            "name": "사토 아야노",
+            "start": "2026-06-30",
+            "end": "2031-06-29",
+            "stance": "9·12월 동결 요구",
+            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_asato.htm"
+          }
+        ],
+        "reaction_report": {
+          "reported_at": "2026-12-18 12:15 KST",
+          "observed_at": "2026-12-18 11:59 KST",
+          "usd_jpy": 161.4,
+          "yen_early_strength_pct": 0.3,
+          "yen_strength_pct": 0.1,
+          "nikkei_futures_before_pct": 0.9,
+          "nikkei_futures_after_pct": 1.0,
+          "jgb10_yield_pct": 2.715,
+          "jgb10_change_bp": 6,
+          "source": "https://www.reuters.com/markets/asia/yen-pares-advance-nikkei-futures-extend-gains-slightly-after-boj-rate-hike-2026-12-18/"
+        }
+      },
+      "expected": true,
+      "extraction_method": "pypdf",
       "publication_basis": "공식 문서 날짜(정확한 공표 시각 미확인)"
     }
   },
-  "unconfirmed_deliveries": {
-    "2026-12-18|decision": {
-      "status": "unconfirmed",
-      "attempt_id": "50219974168:1:b26f3f237a8090d68a1f6aa4",
-      "event_id": "2026-12-18|decision",
-      "signal_key": "b26f3f237a8090d68a1f6aa4",
-      "run_id": "50219974168",
-      "baseline_signal_key": "9d59bdc9dea1a75e48745bc5",
-      "title": "Change in the Guideline for Money Market Operations",
-      "source": "Bank of Japan",
-      "published_at_kst": "2026-12-18T12:40:00+09:00",
-      "prepared_at_kst": "2026-12-18T12:49:31+09:00",
-      "png_sha256": "8028b63263c37788048bf1f240f61f84c5d0b7915d059dcb920d6fdd62595c4e"
-    }
-  },
+  "unconfirmed_deliveries": {},
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
@@ -119,16 +195,16 @@
     "lane": "boj_policy",
     "bot_username": "khs8879887988798879_bot",
     "route_secret": "GLOBAL_RATES_TELEGRAM_*",
-    "message_id": 800,
-    "attempt_id": "50218268206:1:9d59bdc9dea1a75e48745bc5",
-    "signal_key": "9d59bdc9dea1a75e48745bc5",
+    "message_id": 801,
+    "attempt_id": "50219974168:1:b26f3f237a8090d68a1f6aa4",
+    "signal_key": "b26f3f237a8090d68a1f6aa4",
     "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
-    "png_sha256": "f75829d87f230ad719f7916fa8ac781faba5cdbc6ff8091a419cac36399ba63f",
+    "png_sha256": "8028b63263c37788048bf1f240f61f84c5d0b7915d059dcb920d6fdd62595c4e",
     "chat_verified": true,
-    "document_file_id": "BQACAgUAAxkDAAIDIGskqh9PkXtVfsDHGekklOEW1rdZAALLJAACDxYpVchuAgeVXMcYPQQ",
-    "document_size": 902662,
+    "document_file_id": "BQACAgUAAxkDAAIDIWskrU_nBpTCbf1N6TZxtu4UFx8oAALRJAACDxYpVVFtrz3gTSEEPQQ",
+    "document_size": 1445418,
     "source_link_label": "원문/중계 링크 구분",
-    "confirmed_at_kst": "2026-12-18T12:35:59+09:00"
+    "confirmed_at_kst": "2026-12-18T12:49:35+09:00"
   },
   "superseded_delivery_receipts": {
     "683": {
@@ -142,6 +218,22 @@
       "render_mode": "HTML",
       "source_link_label": "원문/중계 링크 구분",
       "confirmed_at_kst": "2026-11-30T10:14:30+09:00"
+    },
+    "800": {
+      "status": "confirmed",
+      "lane": "boj_policy",
+      "bot_username": "khs8879887988798879_bot",
+      "route_secret": "GLOBAL_RATES_TELEGRAM_*",
+      "message_id": 800,
+      "attempt_id": "50218268206:1:9d59bdc9dea1a75e48745bc5",
+      "signal_key": "9d59bdc9dea1a75e48745bc5",
+      "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
+      "png_sha256": "f75829d87f230ad719f7916fa8ac781faba5cdbc6ff8091a419cac36399ba63f",
+      "chat_verified": true,
+      "document_file_id": "BQACAgUAAxkDAAIDIGskqh9PkXtVfsDHGekklOEW1rdZAALLJAACDxYpVchuAgeVXMcYPQQ",
+      "document_size": 902662,
+      "source_link_label": "원문/중계 링크 구분",
+      "confirmed_at_kst": "2026-12-18T12:35:59+09:00"
     }
   },
   "government_notice_deliveries": {
