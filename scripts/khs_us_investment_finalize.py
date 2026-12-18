@@ -792,7 +792,7 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
         parts.append("• 다음 확인: " + html.escape(_delta_next(family)))
         if not links:
             raise RuntimeError("investment event has no usable source link")
-        parts.append("출처: " + " · ".join(f'<a href="{html.escape(url, quote=True)}">{html.escape(source)}</a>' for url, source in links.items()))
+        parts.append("출처: " + " · ".join(f'<a href="{html.escape(url, quote=True)}">{html.escape(source if source.endswith("원문") else source + " 원문")}</a>' for url, source in links.items()))
         published = _parse_published(str(event.get("published") or ""))
         if published:
             # Publication time is not the event time; no synthetic title search.
