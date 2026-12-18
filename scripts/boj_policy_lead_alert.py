@@ -533,7 +533,7 @@ def write_json_atomic(path: pathlib.Path, value: dict) -> None:
     tmp.replace(path)
 
 
-def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime) -> dict:
+def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime, png_sha256: str | None = None) -> dict:
     """Persist the intent *before* making the non-idempotent sendMessage request.
     The caller must push STATE successfully before calling Telegram.
     """
@@ -547,7 +547,7 @@ def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime) ->
     # A rejected/ambiguous git push can have committed this intent. Reusing it is
     # safe only inside this exact invocation BEFORE its one Telegram request.
     if existing:
-        if existing.get("attempt_id") != attempt_id:
+        if existing.get("attempt_id") != attempt_id or existing.get("png_sha256") != png_sha256:
             raise RuntimeError("BOJ delivery outcome unconfirmed; automatic retry blocked")
         record = existing
     else:
@@ -562,6 +562,8 @@ def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime) ->
             "published_at_kst": signal.published.isoformat(),
             "prepared_at_kst": now.isoformat(timespec="seconds"),
         }
+        if png_sha256:
+            record["png_sha256"] = png_sha256
     pending[event_id] = record
     state["unconfirmed_deliveries"] = pending
     write_json_atomic(STATE, state)
@@ -579,6 +581,13 @@ def valid_delivery_confirmation(confirmation: dict, attempt: dict) -> bool:
         and confirmation.get("bot_username") == "khs8879887988798879_bot"
         and type(mid) is int and mid > 0
         and bool(parse_state_time(confirmation.get("confirmed_at_kst")))
+        and (not attempt.get("png_sha256") or (
+            confirmation.get("png_sha256") == attempt["png_sha256"]
+            and confirmation.get("chat_verified") is True
+            and bool(confirmation.get("document_file_id"))
+            and type(confirmation.get("document_size")) is int
+            and confirmation["document_size"] > 0
+        ))
     )
 
 
@@ -1998,6 +2007,35 @@ def verified_dec18_release(now: dt.datetime, official: list[Item]) -> Signal | N
     return None
 
 
+def fetch_guideline_index_items(now: dt.datetime, official: list[Item]) -> list[Item]:
+    """Discover changed-title decisions from the official monetary releases index."""
+    if any(is_guideline_title(x.title) and parse_guideline(x.description) for x in official):
+        return []
+    url=f"https://www.boj.or.jp/en/mopo/mpmdeci/mpr_{now.year}/"
+    index,error=fetch_text(url,UA,timeout=10,attempts=1,accept="text/html,*/*")
+    if error or not index:
+        SOURCE_HEALTH["guideline_index_pending"]=1
+        record_source_failure(lane="boj_policy_path",source_name="BOJ monetary release index",source_url=url,error=error or "empty response",checked_at=now)
+        return []
+    result=[]
+    for href,label in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',index,flags=re.I|re.S):
+        if not is_guideline_title(clean(label)): continue
+        link=urllib.parse.urljoin(url,href)
+        if urllib.parse.urlparse(link).hostname not in {"boj.or.jp","www.boj.or.jp"}: continue
+        published=_boj_document_date(link)
+        if not published or not now.date()-dt.timedelta(days=2)<=published.date()<=now.date(): continue
+        doc,err=_fetch_boj_document_text(link)
+        if err or not doc or not parse_guideline(doc):
+            SOURCE_HEALTH["guideline_body_pending"]=1
+            record_source_failure(lane="boj_policy_path",source_name="BOJ guideline body",source_url=link,error=err or "decision body not verified",checked_at=now)
+            continue
+        # The date in the index is not an exact public release time. The
+        # structured decision explicitly disables event-reaction comparisons.
+        result.append(Item("Change in the Guideline for Money Market Operations","Bank of Japan",link,
+                           published.replace(hour=0),doc,True))
+    return result
+
+
 def collect(now: dt.datetime) -> list[Signal]:
     for name in SOURCE_HEALTH:
         SOURCE_HEALTH[name] = 0
@@ -2026,6 +2064,7 @@ def collect(now: dt.datetime) -> list[Signal]:
         media.extend(fetch_rss(news_url(query), "Google News", now))
     items = official + enrich_named_speech_media(media, official, now)
     items.extend(fetch_official_statement_items(now))
+    items.extend(fetch_guideline_index_items(now,official))
     items.extend(fetch_official_outlook_items(now))
     items.extend(fetch_direct_context(now))
 
@@ -2038,9 +2077,18 @@ def collect(now: dt.datetime) -> list[Signal]:
         if normalized not in dedup or (item.body_verified, item.published) > (dedup[normalized].body_verified, dedup[normalized].published):
             dedup[normalized] = item
 
-    signals = [classify(item) for item in dedup.values()]
-    signals = [signal for signal in signals if signal is not None]
-    recovery=verified_dec18_release(now,official)
+    signals = []
+    for item in dedup.values():
+        if source_name(item)=="Bank of Japan" and is_guideline_title(item.title):
+            if item.published.date()==DEC18_WIRE_TIME.date():
+                continue  # handled by the bounded incident recovery below
+            parsed=structured_guideline(item,now)
+            if parsed: signals.append(parsed)
+            else: SOURCE_HEALTH["guideline_body_pending"]=1
+        else:
+            parsed=classify(item)
+            if parsed: signals.append(parsed)
+    recovery=verified_dec18_release(now,items)
     if SOURCE_HEALTH.get("dec18_release_attempted"):
         # Prevent an old preview or partial duplicate from becoming a current
         # rate decision. The strict live-retrieved recovery takes precedence.
@@ -3723,7 +3771,7 @@ def guard_pending_against_state(state_path: pathlib.Path) -> int:
         print(f"BOJ_REMOTE_GUARD=allow reason={reason}")
         return 0
 
-    for path in (TITLE, BODY, DATA, PENDING, CONFIRMED):
+    for path in (TITLE, BODY, DATA, PENDING, CONFIRMED, OUT/"boj_policy_report.png", OUT/"boj_policy_report_chart.json"):
         try:
             path.unlink()
         except FileNotFoundError:
@@ -3735,7 +3783,7 @@ def guard_pending_against_state(state_path: pathlib.Path) -> int:
 
 
 def clear_outputs() -> None:
-    for path in (TITLE, BODY, DATA, MARKET, PENDING, CONFIRMED, ATTEMPT, REJECTED):
+    for path in (TITLE, BODY, DATA, MARKET, PENDING, CONFIRMED, ATTEMPT, REJECTED, OUT/"boj_policy_report.png", OUT/"boj_policy_report_chart.json"):
         try:
             path.unlink()
         except FileNotFoundError:
@@ -3863,7 +3911,7 @@ def main() -> int:
         if state.get("unconfirmed_deliveries"):
             WATCH.write_text("Telegram 전송 결과 미확인 — 원천자료 유효기간 경과 여부와 별개로 확인 필요\n", encoding="utf-8")
             raise RuntimeError("BOJ delivery unconfirmed; reconcile receipt before retry")
-        if SOURCE_HEALTH.get("dec18_release_pending"):
+        if SOURCE_HEALTH.get("dec18_release_pending") or SOURCE_HEALTH.get("guideline_body_pending") or SOURCE_HEALTH.get("guideline_index_pending"):
             WATCH.write_text("BOJ 12월 18일 결정 원문·실제 보도 확인 대기 — 발표 없음으로 판정하지 않음\n",encoding="utf-8")
             raise RuntimeError("BOJ December decision verification pending")
         if government_notice_source_pending():
@@ -3990,7 +4038,7 @@ def main() -> int:
                                       and y.published.date() == x.published.date()
                                       and (y.speech_event == "기자회견") == (x.speech_event == "기자회견")
                                       for y in signals)]
-        if pending_speech or SOURCE_HEALTH.get("dec18_release_pending") or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
+        if pending_speech or SOURCE_HEALTH.get("dec18_release_pending") or SOURCE_HEALTH.get("guideline_body_pending") or SOURCE_HEALTH.get("guideline_index_pending") or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
             with WATCH.open("a", encoding="utf-8") as handle:
                 handle.write("\n원천자료 부분 장애·본문 확인 대기 — 새 정책 없음으로 판정하지 않음\n")
             print(json.dumps({"alerted": False, "reason": "source_verification_pending",
