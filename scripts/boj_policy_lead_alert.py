@@ -28,6 +28,7 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
 from khs_source_fetch import fetch_text, record_source_failure
+from boj_decision_documents import is_guideline_title, parse_guideline, parse_dec18_reuters
 
 try:
     from googlenewsdecoder import gnewsdecoder
@@ -373,6 +374,7 @@ class Signal:
     notice_current: float | None = None
     notice_target: float | None = None
     notice_evidence: tuple[str, ...] = ()
+    decision_details: dict | None = None
 
 
 def clean(value: str) -> str:
@@ -1321,6 +1323,8 @@ def event_type(item: Item) -> str | None:
     ) and not re.search(r"\b(?:dissents?|voted against|votes against)\b", title):
         return "official_speech"
     if source == "Bank of Japan":
+        if is_guideline_title(item.title):
+            return "decision"
         if "outlook for economic activity and prices" in title:
             return "decision"  # Same meeting, separate 2%-assessment source.
         if "statement on monetary policy" in title:
@@ -1885,6 +1889,115 @@ def verified_event_signals(now: dt.datetime) -> list[Signal]:
     ]
 
 
+DEC18_WIRE = "https://www.reuters.com/markets/asia/boj-raises-interest-rates-31-year-high-2026-12-18/"
+DEC18_WIRE_TIME = dt.datetime(2026, 12, 18, 12, 0, 46, tzinfo=KST)
+DEC18_GUIDELINE_URL = "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf"
+PREVIOUS_GUIDELINE = "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260918a.pdf"
+
+
+def structured_guideline(item: Item, now: dt.datetime, wire: dict | None = None) -> Signal | None:
+    """Official rate/vote only if the original decision body passes a strict gate."""
+    data = parse_guideline(item.description)
+    if not data:
+        return None
+    # Previous values are compared only with a retrieved prior actual decision or
+    # an independently confirmed actual change. Never assume every hike is 25bp.
+    if wire and abs(wire["rate"] - data["rate"]) < 1e-8 and (wire["vote_for"], wire["vote_against"]) == (data["vote_for"], data["vote_against"]):
+        data.update(old_rate=wire["old_rate"], bp=wire["bp"], expected=wire["expected"])
+        data.setdefault("opponents", wire["opponents"])
+        data["comparison_source"] = DEC18_WIRE
+    if item.published.date() == dt.date(2026, 12, 18):
+        previous, error = _fetch_boj_document_text(PREVIOUS_GUIDELINE)
+        old = parse_guideline(previous or "") if not error else None
+        if old and old["rate"] == 1.25 and "september 18, 2026" in (previous or "").lower():
+            data["old_rate"] = old["rate"]
+            data["bp"] = round((data["rate"]-old["rate"])*100)
+            for k in ("deposit", "loan"):
+                if k in old and k in data: data["old_"+k] = old[k]
+            data["comparison_source"] = PREVIOUS_GUIDELINE
+    data["verification"] = "official"
+    data["publication_basis"] = "Reuters 보도 시각(BOJ 공표 시각 미확인)" if wire else "공식 문서 날짜(정확한 공표 시각 미확인)"
+    # Keep the existing policy-path vocabulary; do not infer accelerated cadence
+    # merely because the rate itself increased.
+    low = item.description.lower()
+    base = classify(replace(item, title="Statement on Monetary Policy — official full text"))
+    if base is None: return None
+    further = "continue to raise the policy interest rate" in low
+    conditional = "timing and pace" in low
+    target = "underlying cpi inflation" in low and ("around 2 percent" in low or "consistent with the price stability target of 2 percent" in low)
+    hold_dissent = bool(data.get("opponents")) and bool(re.search(r"(?:maintain the guideline|keep (?:the policy rate|rates) (?:unchanged|steady)|remain at around 1\.25 percent)",low))
+    return replace(base, title=item.title, link=item.link, source="Bank of Japan",
+                   key=hashlib.sha256(f"guideline|{item.published.date()}|{json.dumps(data,sort_keys=True,ensure_ascii=False)}".encode()).hexdigest()[:24],
+                   policy_rate=data["rate"], hike_bp=data.get("bp") if data.get("bp",0)>0 else None,
+                   rate_unchanged=False, vote_for=data["vote_for"], vote_against=data["vote_against"],
+                   dissenters=tuple(data.get("opponents",base.dissenters)),
+                   dissent_direction="hold" if hold_dissent or wire else base.dissent_direction,
+                   assessment_vote_for=None, assessment_vote_against=None, assessment_view=None,
+                   expected_move=bool(data.get("expected",False)), hawkish_tail_50bp=False,
+                   further_hikes=further, conditional_pace=conditional,
+                   underlying_target_reached=target,
+                   official_statement_detail_verified=True, body_substantive=True,
+                   level=1 if further and conditional and (data.get("bp") or 0)<=25 else base.level,
+                   note="공식 금융시장 조절 지침 변경 — 금리·정책 표결 확인",
+                   decision_details=data)
+
+
+def verified_dec18_release(now: dt.datetime, official: list[Item]) -> Signal | None:
+    if not dt.timedelta(0) <= now-DEC18_WIRE_TIME <= dt.timedelta(hours=MAX_AGE_HOURS):
+        return None
+    SOURCE_HEALTH["dec18_release_attempted"]=1
+    body, err=fetch_text(DEC18_WIRE, UA, timeout=12, attempts=1, accept="text/html,*/*")
+    wire=parse_dec18_reuters(clean(body or "")) if not err else None
+    candidates=[x for x in official if x.published.date()==DEC18_WIRE_TIME.date() and is_guideline_title(x.title)]
+    # Try both established official publication paths, accepting only the actual
+    # dated decision body. The URL candidate alone is not evidence.
+    for url in (DEC18_GUIDELINE_URL, DEC18_GUIDELINE_URL.replace("mpr_2026","state_2026")):
+        if any(x.link==url and parse_guideline(x.description) for x in candidates): continue
+        doc, error=_fetch_boj_document_text(url)
+        if doc and not error and "december 18, 2026" in doc.lower() and parse_guideline(doc):
+            candidates.append(Item("Change in the Guideline for Money Market Operations","Bank of Japan",url,DEC18_WIRE_TIME if wire else dt.datetime(2026,12,18,tzinfo=KST),doc,True))
+            break
+        record_source_failure(lane="boj_policy_path",source_name="BOJ December decision PDF",source_url=url,error=error or "dated decision body not verified",checked_at=now)
+    for item in candidates:
+        if "december 18, 2026" not in item.description.lower(): continue
+        if wire: item=replace(item,published=DEC18_WIRE_TIME)
+        verified=structured_guideline(item,now,wire)
+        if verified:
+            SOURCE_HEALTH["dec18_official_ok"]=1
+            return verified
+    if wire:
+        # Reuters release is live-retrieved and independently corroborated in the
+        # incident review; the supplied screenshots are labelled supplemental,
+        # not promoted into official-URL verification or triggers.
+        data={**wire,"verification":"wire","publication_basis":"Reuters 보도 시각",
+              "comparison_source":DEC18_WIRE,
+              "facts":["25bp 인상은 예상에 부합; 아사다·사토 위원은 동결 주장."],
+              "attachment_numbers":{"deposit":1.5,"old_deposit":1.25,"loan":1.75,"old_loan":1.5,"effective":"2026-12-21"},
+              "attachment_facts":[
+                  "제공된 BOJ 결정문·요약 이미지: 보완예금금리 1.25%→1.50%, 기준대출금리 1.50%→1.75%; 12월 21일 적용.",
+                  "기조물가 약 2%; 2% 상방 이탈 방지·안정 유지가 중요. 인상 후에도 완화적 금융환경 예상.",
+                  "추가 인상 기조 유지; 시기·속도는 전망 실현 가능성과 위험을 점검하며 결정.",
+                  "중동 정세·AI 수요·환율 위험; 글로벌 AI 수요와 정부 대책이 경기 지지, 기업물가의 소비자 가격 전이.",
+                  "제공 메모(전체 결정문 독립 확인 전): 찬성 우에다·히미노·우치다·다카타·다무라·고에다·마스; 반대 아사다·사토.",
+                  "제공 메모: 아사다는 인상 시차·누적 효과, 사토는 경기·물가 양방향 불확실성과 금융환경 누적 효과 점검을 이유로 동결 주장.",
+                  "제공 메모: 신선식품 제외 CPI 최근 약 2.5%→2% 명확히 상회 전망→유가 효과 약화 시 전망기간 후반 2% 부근.",
+                  "제공 메모: 원유·엔화 약세·AI 반도체 수요가 생산자물가 압력; 단기 실질금리 낮고 대출·회사채·자산시장 완화적.",
+              ]}
+        candidate=classify(Item("BOJ raises interest rates to 31-year high - Reuters","Reuters",DEC18_WIRE,DEC18_WIRE_TIME,clean(body or ""),True))
+        if candidate:
+            SOURCE_HEALTH["dec18_wire_ok"]=1
+            return replace(candidate,policy_rate=wire["rate"],hike_bp=wire["bp"],rate_unchanged=False,
+                           vote_for=wire["vote_for"],vote_against=wire["vote_against"],
+                           dissenters=tuple(wire["opponents"]),dissent_direction="hold",expected_move=wire["expected"],
+                           assessment_vote_for=None,assessment_vote_against=None,assessment_view=None,
+                           official_statement_detail_verified=False,level=1,hawkish_tail_50bp=False,
+                           note="고신뢰 실제 금리 인상 보도 — 공식 PDF 직접 확인 전",
+                           decision_details=data)
+    SOURCE_HEALTH["dec18_release_pending"]=1
+    record_source_failure(lane="boj_policy_path",source_name="Reuters December decision",source_url=DEC18_WIRE,error=err or "actual decision evidence not verified",checked_at=now)
+    return None
+
+
 def collect(now: dt.datetime) -> list[Signal]:
     for name in SOURCE_HEALTH:
         SOURCE_HEALTH[name] = 0
@@ -1927,6 +2040,12 @@ def collect(now: dt.datetime) -> list[Signal]:
 
     signals = [classify(item) for item in dedup.values()]
     signals = [signal for signal in signals if signal is not None]
+    recovery=verified_dec18_release(now,official)
+    if SOURCE_HEALTH.get("dec18_release_attempted"):
+        # Prevent an old preview or partial duplicate from becoming a current
+        # rate decision. The strict live-retrieved recovery takes precedence.
+        signals=[x for x in signals if not (x.event_type=="decision" and x.published.date()==DEC18_WIRE_TIME.date())]
+        if recovery: signals.append(recovery)
     signals.extend(fetch_government_notices(now))
     signals.extend(verified_event_signals(now))
     signals.extend(verified_press_conference_signals(now))
@@ -1971,7 +2090,7 @@ def enrich_decision_context(signals: list[Signal]) -> list[Signal]:
     """
     enriched: list[Signal] = []
     for signal in signals:
-        if signal.event_type != "decision":
+        if signal.event_type != "decision" or signal.decision_details:
             enriched.append(signal)
             continue
 
@@ -2163,6 +2282,7 @@ def signal_signature(signal: Signal) -> dict:
             "speech_evidence": list(signal.speech_evidence),
             "speech_verified": signal.speech_verified,
             "speech_conditional": signal.speech_conditional} if signal.speaker else {}),
+        **({"decision_details": signal.decision_details} if signal.decision_details else {}),
         **({"notice_meeting": signal.notice_meeting, "notice_current": signal.notice_current,
             "notice_target": signal.notice_target, "notice_evidence": list(signal.notice_evidence)}
            if signal.event_type == "government_notice" else {}),
@@ -2255,6 +2375,22 @@ def should_alert(signal: Signal, state: dict, now: dt.datetime) -> tuple[bool, s
         if delivery_event_id(signal) in (state.get("government_notice_deliveries") or {}):
             return False, "이미 발송한 동일 회의·인상 방침 정부 통보 보도"
         return True, "새 정부 통보 보도 — 공식 결정 전 선행 정보"
+    if signal.decision_details and signal.event_type=="decision":
+        previous=state.get("signature") or {}
+        prior=previous.get("decision_details") or {}
+        prior_date=parse_state_time(state.get("last_published_at_kst"))
+        if prior_date and prior_date.date()==signal.published.date() and previous.get("event_type")=="decision":
+            if prior.get("verification")=="official" and signal.decision_details.get("verification")!="official":
+                return False,"공식 결정 원문 발송 후 동일 언론 보도 제외"
+            if signal.decision_details.get("verification")=="official" and prior.get("verification")=="wire":
+                if (state.get("last_delivery") or {}).get("status")=="confirmed":
+                    return True,"동일 회의 기존 제목 알림의 공식 원문 핵심 수치 보완"
+            if prior and all(prior.get(k)==signal.decision_details.get(k) for k in ("rate","vote_for","vote_against","verification")):
+                extra=signal.decision_details
+                if not any(k in extra and extra[k]!=prior.get(k) for k in ("deposit","loan","effective","supporters","opponents","old_rate","old_deposit","old_loan","facts")):
+                    return False,"동일 회의 정책 결정 이미 발송"
+                if extra.get("verification")=="official" and (state.get("last_delivery") or {}).get("status")=="confirmed":
+                    return True,"동일 회의 기존 제목 알림의 핵심 수치 보완"
     if signal.speaker:
         if same_member_event(signal, state):
             # Correct a previously delivered but empty governor-speech report ONCE.
@@ -2511,7 +2647,10 @@ def next_official_check(now: dt.datetime) -> str:
         (dt.datetime(2026, 12, 10, 8, 50, tzinfo=KST), "12월 10일 08:50 기업물가 · 12월 14일 단칸 · 12월 17~18일 금융정책회의"),
         (dt.datetime(2026, 12, 14, 8, 50, tzinfo=KST), "12월 14일 08:50 단칸 · 12월 17~18일 금융정책회의"),
         (dt.datetime(2026, 12, 17, 0, 0, tzinfo=KST), "금융정책결정회의 12월 17~18일"),
-        (dt.datetime(2026, 12, 28, 8, 50, tzinfo=KST), "12월 회의 주요 의견 12월 28일 08:50 JST"),
+        (dt.datetime(2026, 12, 18, 15, 30, tzinfo=KST), "12월 18일 15:30 우에다 총재 기자회견"),
+        (dt.datetime(2026, 12, 21, 23, 59, tzinfo=KST), "12월 21일 새 금리 적용 · 총재 기자회견록(시각 미정)"),
+        (dt.datetime(2026, 12, 28, 8, 50, tzinfo=KST), "12월 회의 주요 의견 12월 28일 08:50 KST"),
+        (dt.datetime(2027, 1, 27, 8, 50, tzinfo=KST), "12월 회의 의사록 2027년 1월 27일 08:50 KST"),
     ]
     for when, text in schedule:
         if now <= when:
@@ -3375,6 +3514,26 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
         *reaction_lines,
     ]
 
+    if signal.decision_details and signal.event_type=="decision":
+        detail=signal.decision_details
+        # Preserve every parsed clause and separately label supplied material.
+        source_validation=["- 공식 결정문 본문 확인" if detail["verification"]=="official" else "- Reuters 실제 결정 보도 확인 · BOJ 전체 공식 PDF 직접 확인 전"]
+        more=[]
+        for field,label in (("deposit","보완예금금리"),("loan","기준대출금리")):
+            if field in detail:
+                prev=detail.get("old_"+field)
+                more.append(f"- {label}: "+(f"{prev:.2f}% → " if prev is not None else "")+f"{detail[field]:.2f}%")
+        if detail.get("effective"): more.append("- 적용일: "+detail["effective"])
+        if detail.get("supporters"): more.append("- 찬성: "+", ".join(detail["supporters"]))
+        if detail.get("opponents"): more.append("- 반대: "+", ".join(detail["opponents"]))
+        more += ["- "+x for x in detail.get("facts",[])]
+        if more: lines += ["","【결정문 세부 사항】",*more]
+        if detail.get("attachment_facts"):
+            lines += ["","【제공 이미지·메모 보완 | 독립 원문 확인 전】",*["- "+x for x in detail["attachment_facts"]]]
+        lines += ["","【기자회견 확인 조건】",
+                  "- 두 동결 위원의 신중론이 다음 인상 간격에 미치는 영향",
+                  "- 중동발 유가 상승을 물가 상방 또는 경기 하방 위험 중 어디에 더 반영하는지",
+                  "- 엔화 약세가 인상 결정에 어느 정도 영향을 줬는지; 직접 원인 단정 금지"]
     if signal.event_type == "government_notice":
         title = "🏦 BOJ | 정부에 금리 인상 방침 전달 보도"
         # The first extracted fact already contains the meeting, current rate,
@@ -3513,6 +3672,8 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             "※ 정책금리 표결과 경제·물가 진단 표결은 별개이며 숫자를 복사하지 않습니다.",
             f"공개 {label_time(signal.published)} · 조회 {label_time(now)}",
         ]
+    if signal.decision_details:
+        lines=[line.replace("공개 "+label_time(signal.published),signal.decision_details.get("publication_basis","공개")+" "+(label_time(signal.published) if "Reuters" in signal.decision_details.get("publication_basis","") else str(signal.published.date()))) if line.startswith("공개 ") else line for line in lines]
     if source_link:
         if (urllib.parse.urlparse(source_link).hostname or "") == "news.google.com":
             lines.append("- 원문 직접 링크 확인 실패 · 아래는 기사 중계 링크")
@@ -3702,6 +3863,9 @@ def main() -> int:
         if state.get("unconfirmed_deliveries"):
             WATCH.write_text("Telegram 전송 결과 미확인 — 원천자료 유효기간 경과 여부와 별개로 확인 필요\n", encoding="utf-8")
             raise RuntimeError("BOJ delivery unconfirmed; reconcile receipt before retry")
+        if SOURCE_HEALTH.get("dec18_release_pending"):
+            WATCH.write_text("BOJ 12월 18일 결정 원문·실제 보도 확인 대기 — 발표 없음으로 판정하지 않음\n",encoding="utf-8")
+            raise RuntimeError("BOJ December decision verification pending")
         if government_notice_source_pending():
             WATCH.write_text("BOJ 정부 통보 보도 원천 조회·본문 확인 미완료 — 새 보도 없음 판정 보류\n", encoding="utf-8")
             raise RuntimeError("BOJ government notice source verification pending")
@@ -3732,7 +3896,7 @@ def main() -> int:
             event_time = dt.datetime(2026, 9, 18, 12, 1, tzinfo=KST)
         elif market_event.event_type == "press_conference":
             event_time = dt.datetime(2026, 9, 18, 15, 30, tzinfo=KST)
-    market = market_context(event_time)
+    market = market_context(None if market_event.decision_details and "정확한 공표 시각 미확인" in market_event.decision_details.get("publication_basis","") else event_time)
     if selected and selected.event_type == "government_notice":
         doc, error = fetch_text(NOTICE_PRICING_URL, UA, timeout=10, attempts=1, accept="text/html,*/*")
         pricing = government_notice_pricing(doc or "", selected, now) if not error else None
@@ -3826,7 +3990,7 @@ def main() -> int:
                                       and y.published.date() == x.published.date()
                                       and (y.speech_event == "기자회견") == (x.speech_event == "기자회견")
                                       for y in signals)]
-        if pending_speech or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
+        if pending_speech or SOURCE_HEALTH.get("dec18_release_pending") or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
             with WATCH.open("a", encoding="utf-8") as handle:
                 handle.write("\n원천자료 부분 장애·본문 확인 대기 — 새 정책 없음으로 판정하지 않음\n")
             print(json.dumps({"alerted": False, "reason": "source_verification_pending",
