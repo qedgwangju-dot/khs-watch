@@ -31,7 +31,8 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
 from khs_source_fetch import fetch_text, record_source_failure
-from boj_decision_documents import is_guideline_title, parse_guideline, parse_dec18_reuters
+from boj_decision_documents import (is_guideline_title, parse_guideline, parse_dec18_reuters,
+    dec18_context, decision_context_lines, parse_official_board_term, BOARD_INDEX)
 
 try:
     from googlenewsdecoder import gnewsdecoder
@@ -1975,6 +1976,10 @@ def structured_guideline(item: Item, now: dt.datetime, wire: dict | None = None)
             if "deposit" in data: data["old_deposit"]=1.25
             if "loan" in data: data["old_loan"]=1.5
     data["verification"] = "official"
+    context = dec18_context(item.published, data)
+    if context:
+        data["policy_context"] = context
+        data["expected"] = context["poll"]["expected"] == data["rate"]
     data["extraction_method"] = method
     data["publication_basis"] = "Reuters 보도 시각(BOJ 공표 시각 미확인)" if wire else "공식 문서 날짜(정확한 공표 시각 미확인)"
     # Keep the existing policy-path vocabulary; do not infer accelerated cadence
@@ -2488,6 +2493,20 @@ def should_alert(signal: Signal, state: dict, now: dt.datetime) -> tuple[bool, s
                     return True,"동일 회의 기존 제목 알림의 공식 원문 핵심 수치 보완"
             if prior and all(prior.get(k)==signal.decision_details.get(k) for k in ("rate","vote_for","vote_against","verification")):
                 extra=signal.decision_details
+                # One material historical-context supplement for an already
+                # confirmed decision. Do not turn changing market quotes into
+                # repeated same-meeting policy notifications.
+                current_ctx=extra.get("policy_context") or {}
+                prior_ctx=prior.get("policy_context") or {}
+                receipt=state.get("last_delivery") or {}
+                if (current_ctx.get("version")=="2026-12-18-context-v1"
+                    and current_ctx.get("version")!=prior_ctx.get("version")
+                    and extra.get("verification")=="official"
+                    and receipt.get("status")=="confirmed"
+                    and receipt.get("signal_key")==state.get("last_signal_key")
+                    and type(receipt.get("message_id")) is int and receipt["message_id"]>0
+                    and dt.timedelta(0)<=now-signal.published<=dt.timedelta(hours=MAX_AGE_HOURS)):
+                    return True,"동일 회의 기존 제목 알림의 시장 예상·위원 임기·시장 반응 보완"
                 if not any(k in extra and extra[k]!=prior.get(k) for k in ("deposit","loan","effective","supporters","opponents","old_rate","old_deposit","old_loan","facts")):
                     return False,"동일 회의 정책 결정 이미 발송"
                 if extra.get("verification")=="official" and (state.get("last_delivery") or {}).get("status")=="confirmed":
@@ -3631,6 +3650,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
         if more: lines += ["","【결정문 세부 사항】",*more]
         if detail.get("attachment_facts"):
             lines += ["","【제공 이미지·메모 보완 | 독립 원문 확인 전】",*["- "+x for x in detail["attachment_facts"]]]
+        lines += ["",*decision_context_lines(detail.get("policy_context"),signal.policy_rate)]
         lines += ["","【기자회견 확인 조건】",
                   "- 두 동결 위원의 신중론이 다음 인상 간격에 미치는 영향",
                   "- 중동발 유가 상승을 물가 상방 또는 경기 하방 위험 중 어디에 더 반영하는지",
@@ -3925,6 +3945,20 @@ def finalize() -> int:
             state["superseded_delivery_receipts"] = corrected
         seen[event_id] = {"signal_key": attempt["signal_key"], "message_id": confirmation["message_id"],
                           "confirmed_at_kst": confirmation["confirmed_at_kst"]}
+    # A supplement is not a replacement of the confirmed delivery history.
+    # Archive the preceding receipt for the same decision before updating.
+    prior_sig=state.get("signature") or {}
+    new_sig=new_state.get("signature") or {}
+    previous_receipt=state.get("last_delivery") or {}
+    new_date=parse_state_time(new_state.get("last_published_at_kst"))
+    if (prior_sig.get("event_type")==new_sig.get("event_type")=="decision"
+        and prior_date and new_date and prior_date.date()==new_date.date()
+        and previous_receipt.get("status")=="confirmed"
+        and previous_receipt.get("signal_key")==state.get("last_signal_key")
+        and type(previous_receipt.get("message_id")) is int and previous_receipt["message_id"]>0):
+        corrected=dict(state.get("superseded_delivery_receipts") or {})
+        corrected[str(previous_receipt["message_id"])]=previous_receipt
+        state["superseded_delivery_receipts"]=corrected
     state.update(new_state)
     state["last_alert_at_kst"] = confirmation["confirmed_at_kst"]
     state["unconfirmed_deliveries"] = pending
@@ -3933,6 +3967,36 @@ def finalize() -> int:
     write_json_atomic(STATE, state)
     print(f"Finalized BOJ policy path state: {STATE} message_id={confirmation['message_id']}")
     return 0
+
+
+def live_board_terms(now):
+    from concurrent.futures import ThreadPoolExecutor
+    # The roster page is authoritative; follow only its actual profile links.
+    body,error=fetch_text(BOARD_INDEX,UA,timeout=8,attempts=1,accept="text/html,*/*")
+    if error or not body:
+        record_source_failure(lane="boj_policy_path",source_name="BOJ board roster",source_url=BOARD_INDEX,error=error or "empty response",checked_at=now)
+        return []
+    urls={}
+    for href,label in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',body,flags=re.I|re.S):
+        link=urllib.parse.urljoin(BOARD_INDEX,href)
+        loc=urllib.parse.urlparse(link)
+        if loc.scheme!="https" or loc.hostname not in {"www.boj.or.jp","boj.or.jp"} or not re.fullmatch(r"/en/about/organization/policyboard/bm_[a-z0-9_]+\.htm",loc.path):
+            continue
+        label_text=clean(label)
+        name=re.sub(r"^.*?Member of the Policy Board\s*[:：]?\s*","",label_text,flags=re.I).strip()
+        if name: urls[link]=name
+    def get(row):
+        link,name=row
+        page,err=fetch_text(link,UA,timeout=8,attempts=1,accept="text/html,*/*")
+        term=parse_official_board_term(page or "") if not err else None
+        if not term:
+            return None
+        if not dt.date.fromisoformat(term["start"])<=now.date()<=dt.date.fromisoformat(term["end"]):
+            return None
+        return {"name":name,**term,"source":link}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        result=list(pool.map(get,list(urls.items())[:6]))
+    return [x for x in result if x is not None]
 
 
 def main() -> int:
@@ -3989,6 +4053,14 @@ def main() -> int:
             selected_reason = reason
             break
 
+    if selected and selected.event_type=="decision" and selected.decision_details and not selected.decision_details.get("policy_context"):
+        terms=live_board_terms(now)
+        if terms:
+            detail=dict(selected.decision_details)
+            detail["policy_context"]={"terms":terms,"basis":"이번 조회에서 확인한 공식 심의위원 임기; 후임·성향 미확정"}
+            # Live contextual enrichment occurs only after selection. Keep the
+            # underlying event identity and existing policy classification.
+            selected=replace(selected,decision_details=detail)
     top = signals[0]
     market_event = selected or top
     event_time = market_event.published

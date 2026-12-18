@@ -2121,5 +2121,68 @@ class BojPolicyPathAlertTests(unittest.TestCase):
 
 
 
+    def test_dec18_context_is_dated_verified_and_not_a_market_probability(self):
+        from boj_decision_documents import dec18_context, decision_context_lines, parse_official_board_term
+        when=dt.datetime(2026,12,18,0,0,tzinfo=KST)
+        data={"verification":"official","old_rate":1.25,"rate":1.5,"vote_for":7,"vote_against":2}
+        context=dec18_context(when,data)
+        self.assertEqual(context["poll"]["hike_total"],70)
+        self.assertEqual(context["poll"]["yearend_new"],2.0)
+        self.assertEqual(context["history"]["rows"],[["01-23",.75],["06-16",1.0],["09-18",1.25],["12-18",1.5]])
+        self.assertEqual([r["end"] for r in context["terms"][:2]],["2027-07-23"]*2)
+        body="\n".join(decision_context_lines(context,1.5))
+        for phrase in ("70/70명(100%)","시장 내재확률 아님","7:2 → 5:4","18/31명(58.1%)","17/31명(54.8%)","11:59","161.40","누적 +75bp"):
+            self.assertIn(phrase,body)
+        self.assertFalse(dec18_context(when+dt.timedelta(days=1),data))
+        self.assertFalse(dec18_context(when,dict(data,verification="wire")))
+        self.assertFalse(dec18_context(when,dict(data,rate=1.75)))
+        self.assertEqual(parse_official_board_term("Present Term of Office <br> from July 24, 2022 to July 23, 2027"),
+                         {"start":"2022-07-24","end":"2027-07-23"})
+        self.assertIsNone(parse_official_board_term("Term ends July 2027"))
+
+    def test_dec18_context_supplement_once_requires_confirmed_receipt(self):
+        from dataclasses import replace
+        from boj_decision_documents import dec18_context
+        import boj_policy_lead_alert as mod
+        now=dt.datetime(2026,12,18,12,40,tzinfo=KST)
+        item=mod.Item("Statement on Monetary Policy — official full text","Bank of Japan",
+                      "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",now,
+                      "The Bank will encourage the uncollateralized overnight call rate to remain at around 1.5 percent.")
+        base=classify(item)
+        details={"verification":"official","old_rate":1.25,"rate":1.5,"vote_for":7,"vote_against":2,
+                 "facts":["기조물가 2% 안정"]}
+        old=replace(base,key="old-dec18",level=1,policy_rate=1.5,hike_bp=25,vote_for=7,vote_against=2,
+                    official_statement_detail_verified=True,decision_details=details)
+        new=replace(old,key="new-dec18",expected_move=True,decision_details={**details,"policy_context":dec18_context(now,details)})
+        state={"last_signal_key":old.key,"last_title":old.title,"last_published_at_kst":now.isoformat(),
+               "last_alert_at_kst":now.isoformat(),"last_source":old.source,"signature":signal_signature(old),
+               "last_delivery":{"status":"confirmed","signal_key":old.key,"message_id":123}}
+        ok,reason=should_alert(new,state,now)
+        self.assertTrue(ok)
+        self.assertIn("위원 임기",reason)
+        self.assertFalse(should_alert(new,dict(state,last_delivery={}),now)[0])
+        self.assertFalse(should_alert(new,dict(state,last_delivery={"status":"confirmed","signal_key":"wrong","message_id":123}),now)[0])
+        self.assertFalse(should_alert(new,dict(state,last_signal_key=new.key,signature=signal_signature(new)),now)[0])
+        self.assertFalse(should_alert(new,dict(state,unconfirmed_deliveries={mod.delivery_event_id(new):{"status":"unconfirmed"}}),now)[0])
+        self.assertFalse(should_alert(new,state,now+dt.timedelta(hours=73))[0])
+
+    def test_context_charts_are_actual_vs_survey_and_reaction_not_event_returns(self):
+        from boj_decision_documents import dec18_context
+        from boj_policy_report import chart_model
+        when=dt.datetime(2026,12,18,0,0,tzinfo=KST)
+        detail={"verification":"official","old_rate":1.25,"rate":1.5,"vote_for":7,"vote_against":2}
+        detail["policy_context"]=dec18_context(when,detail)
+        model=chart_model({"signal":{"key":"context","event_type":"decision","policy_rate":1.5,
+                           "hike_bp":25,"vote_for":7,"vote_against":2,"decision_details":detail}})
+        charts={c["title"]:c for c in model["charts"]}
+        self.assertEqual(charts["2026년 실제 정책금리 경로"]["rows"][-1],["12-18",1.5])
+        self.assertEqual(charts["시장 조사 예상 대비 실제"]["rows"],[["예상",1.5],["실제",1.5]])
+        self.assertEqual(charts["2027년 말 금리 전망 수정"]["rows"],[["11월 조사",1.75],["12월 조사",2.]])
+        self.assertEqual(charts["위원 인선 관련 전문가 조사"]["rows"][0][1],58.06)
+        self.assertEqual(charts["Reuters 보도상 엔화 강세폭"]["rows"],[["장초",.3],["11:59",.1]])
+        self.assertNotIn("자료 공개 이후 시장 반응",charts)
+
+
+
 if __name__ == "__main__":
     unittest.main()

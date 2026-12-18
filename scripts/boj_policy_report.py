@@ -79,6 +79,31 @@ def chart_model(payload):
                 att=details["attachment_numbers"]; v=att.get(key); old=att.get("old_"+key)
                 if num(v) and num(old):
                     charts.append({"title":label+" (제공 이미지)","unit":"% · 독립 원문 확인 전","rows":[["직전",old],["신규",v]],"note":"제공 결정문 이미지와 직전 기준을 이용한 보완; 라이브 PDF 검증 아님."})
+    context=details.get("policy_context") or {}
+    poll=context.get("poll") or {}
+    history=context.get("history") or {}
+    if kind=="decision" and history.get("rows"):
+        # Observed meeting values only, not interpolated daily data.
+        charts.append({"title":"2026년 실제 정책금리 경로","unit":"% · 확인된 회의별 금리",
+                       "rows":history["rows"],"note":"1월·6월·9월·12월 실제 결정. 미래 금리 예측 아님."})
+    if kind=="decision" and num(rate) and num(poll.get("expected")):
+        charts.append({"title":"시장 조사 예상 대비 실제","unit":"% · Reuters 12월 1~9일 조사",
+                       "rows":[["예상",poll["expected"]],["실제",rate]],
+                       "note":f"70명 중 70명 인상 예상. 실제-예상 {(rate-poll['expected'])*100:+.0f}bp; 시장 내재확률 아님."})
+        charts.append({"title":"2027년 말 금리 전망 수정","unit":"% · Reuters 조사 중앙값(전망)",
+                       "rows":[["11월 조사",poll["yearend_old"]],["12월 조사",poll["yearend_new"]]],
+                       "note":"민간 전망이며 BOJ 확정 금리경로가 아님."})
+        rows=[
+            [f"두 후임 비둘기파 예상 ({poll['both_dovish']}/{poll['successor_total']}명)",round(100*poll["both_dovish"]/poll["successor_total"],2)],
+            [f"인상 제약 예상 ({poll['hikes_impeded']}/{poll['impeded_total']}명)",round(100*poll["hikes_impeded"]/poll["impeded_total"],2)],
+        ]
+        charts.append({"title":"위원 인선 관련 전문가 조사","unit":"% · 응답자 비율, 12월 조사",
+                       "rows":rows,"axis_max":100,"note":"실제 위원 임명이나 미래 표결 확률이 아님."})
+    reaction=context.get("reaction_report") or {}
+    if reaction:
+        charts.append({"title":"Reuters 보도상 엔화 강세폭","unit":"% · 보도 관측값",
+                       "rows":[["장초",reaction["yen_early_strength_pct"]],["11:59",reaction["yen_strength_pct"]]],
+                       "note":"12월 18일 11:59 USD/JPY 161.40. 당일 강세폭이며 발표 직전→직후 수익률 아님."})
     pricing=market.get("government_notice_pricing") or {}
     p=pricing.get("probability")
     if num(p) and 0<=p<=100 and pricing.get("observed"):
