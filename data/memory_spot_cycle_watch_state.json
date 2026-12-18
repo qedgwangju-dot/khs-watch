@@ -2287,11 +2287,23 @@
       "source": "TradingKey",
       "published_kst": "2026-12-18T17:00:32+09:00",
       "first_seen_kst": "2026-12-18T17:45:22+09:00"
+    },
+    "0f06ad0631be8525f823ff7a": {
+      "title": "Tight DRAM and NAND supply powers strong Micron Q1 - Blocks & Files",
+      "source": "Blocks & Files",
+      "published_kst": "2026-12-18T23:03:12+09:00",
+      "first_seen_kst": "2026-12-19T00:44:52+09:00"
+    },
+    "6174981b61bae5b2be65c874": {
+      "title": "Consumer Memory & NAND SSD Spot Prices Continue To Fall With Reports Suggesting a Return To Levels Seen a Year Ago - Wccftech",
+      "source": "Wccftech",
+      "published_kst": "2026-12-18T00:50:07+09:00",
+      "first_seen_kst": "2026-12-19T00:44:52+09:00"
     }
   },
-  "updated_at_kst": "2026-12-18T18:04:15+09:00",
-  "last_scan_count": 35,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-19T00:44:52+09:00",
+  "last_scan_count": 38,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2351,29 +2363,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-18T17:45:49+09:00",
+  "last_successful_delivery_kst": "2026-12-19T00:45:30+09:00",
   "telegram_message_ids": [
-    752,
-    753
+    754,
+    755
   ],
-  "telegram_message_id": 753,
+  "telegram_message_id": 755,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      752,
-      753
+      754,
+      755
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-18T17:45:49+09:00",
-    "alert_signature": "e2bf2e29ee9e7dfe6a3c9fbc776833328aa962ed82684f946c5ef39a9c3074c9",
+    "confirmed_at_kst": "2026-12-19T00:45:30+09:00",
+    "alert_signature": "569f5467b93bcb3d7b560c5d3e30f89fb433dcbbed4eb96ed179ab5e9c93286e",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      752,
-      753
+      754,
+      755
     ],
     "photo_count": 2
   },
@@ -2687,7 +2699,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-18",
+      "checked_date": "2026-12-19",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3592,10 +3604,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-18T17:58:58+09:00",
+    "started_at_kst": "2026-12-19T00:40:29+09:00",
     "rss_error_count": 0,
-    "run_id": "50260915489",
-    "finished_at_kst": "2026-12-18T18:04:32+09:00",
+    "run_id": "50328034630",
+    "finished_at_kst": "2026-12-19T00:45:33+09:00",
     "complete": false,
     "source_held": true
   }
