@@ -1027,7 +1027,7 @@
         "nav_change_pct": -0.18,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-18T10:43:43+09:00",
+        "fetched_at_kst": "2026-12-19T07:48:34+09:00",
         "flow_usd": 32532000.0
       }
     ],
@@ -2072,7 +2072,7 @@
         "nav_change_pct": -0.71,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-18T10:43:44+09:00",
+        "fetched_at_kst": "2026-12-19T07:48:35+09:00",
         "flow_usd": -54684000.0
       }
     ],
@@ -3117,7 +3117,7 @@
         "nav_change_pct": -1.28,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-18T10:43:44+09:00",
+        "fetched_at_kst": "2026-12-19T07:48:35+09:00",
         "flow_usd": 225540000.0
       }
     ],
@@ -4205,9 +4205,9 @@
         "nav_change_pct": -0.26,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-18T10:43:45+09:00",
-        "oas_bps": 105.23,
-        "oas_date": "2026-12-16",
+        "fetched_at_kst": "2026-12-19T07:48:36+09:00",
+        "oas_bps": 100.58,
+        "oas_date": "2026-12-17",
         "flow_usd": 113652000.0
       }
     ],
@@ -5295,9 +5295,9 @@
         "nav_change_pct": 0.27,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-18T10:43:46+09:00",
-        "oas_bps": 335.67,
-        "oas_date": "2026-12-16",
+        "fetched_at_kst": "2026-12-19T07:48:37+09:00",
+        "oas_bps": 318.2,
+        "oas_date": "2026-12-17",
         "flow_usd": 106568000.0
       }
     ]
@@ -5328,11 +5328,11 @@
     "daily_delivery_date_kst": "2026-12-18"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-17",
-    "at_kst": "2026-12-17T07:37:28+09:00",
+    "date_kst": "2026-12-19",
+    "at_kst": "2026-12-19T07:48:37+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      776
+      808
     ],
     "reason": "official_source_date_or_field_validation_withheld"
   }
