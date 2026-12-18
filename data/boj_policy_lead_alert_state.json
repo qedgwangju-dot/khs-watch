@@ -1,215 +1,71 @@
 {
-  "last_signal_key": "b26f3f237a8090d68a1f6aa4",
-  "last_alert_at_kst": "2026-12-18T12:49:35+09:00",
-  "last_published_at_kst": "2026-12-18T12:40:00+09:00",
-  "last_source": "Bank of Japan",
-  "last_title": "Change in the Guideline for Money Market Operations",
+  "last_signal_key": "564642da97a0bc5721cf40c2",
+  "last_alert_at_kst": "2026-12-18T16:47:30+09:00",
+  "last_published_at_kst": "2026-12-18T15:58:42+09:00",
+  "last_source": "Reuters",
+  "last_title": "Bank of Japan Governor Ueda's comments at news conference - Reuters",
   "signature": {
     "level": 1,
-    "event_type": "decision",
-    "policy_rate": 1.5,
-    "hike_bp": 25,
-    "vote_for": 7,
-    "vote_against": 2,
-    "dissent_direction": "hold",
-    "dissenters": [
-      "아사다",
-      "사토"
-    ],
+    "event_type": "press_conference",
+    "policy_rate": null,
+    "hike_bp": null,
+    "vote_for": null,
+    "vote_against": null,
+    "dissent_direction": null,
+    "dissenters": [],
     "assessment_vote_for": null,
     "assessment_vote_against": null,
     "assessment_view": null,
-    "expected_move": true,
+    "expected_move": false,
     "hawkish_tail_50bp": false,
     "inflation_spillover": false,
-    "cpi_h2_clearly_above_2": true,
-    "stabilize_underlying_around_2": true,
+    "cpi_h2_clearly_above_2": false,
+    "stabilize_underlying_around_2": false,
     "outlook_dissenters": [],
     "outlook_dissent_view": null,
-    "official_statement_detail_verified": true,
+    "official_statement_detail_verified": false,
     "further_hikes": true,
     "conditional_pace": true,
     "accommodative": true,
-    "neutral_rate": false,
-    "inflation_upside": true,
+    "neutral_rate": true,
+    "inflation_upside": false,
     "risk_channels": true,
     "rate_unchanged": false,
-    "underlying_target_reached": true,
-    "decision_details": {
-      "rate": 1.5,
-      "vote_for": 7,
-      "vote_against": 2,
-      "deposit": 1.5,
-      "loan": 1.75,
-      "effective": "2026-12-21",
-      "supporters": [
-        "우에다",
-        "히미노",
-        "우치다",
-        "다카타",
-        "다무라",
-        "고에다",
-        "마스"
+    "underlying_target_reached": false,
+    "speaker": "우에다 가즈오 총재",
+    "speech_event": "기자회견",
+    "speech_evidence": [
+      "현재 정책금리 1.50% — 오전 25bp 인상과 7대2 표결의 후속 회견; 새 금리 결정 없음",
+      "인상 시기·속도: 미리 정한 인상 간격 없이 회의마다 경제·물가·금융 데이터를 확인; 다음 인상 시점 미확정",
+      "금융환경은 공식 통계상 상당히 완화적이나 설문조사 선행지표에서 인상 효과가 나타나기 시작",
+      "기업 대출금리는 인상에도 크게 오르지 않았지만 일부 기업은 단기 대출 또는 고정금리에서 변동금리 대출로 전환",
+      "일부 중소기업의 차입비용 상승이 조사에서 포착; 금리 인상의 파급 효과가 커질 수 있어 점검",
+      "물가: 10월 전망에 대체로 부합; 10월 이후 상방 위험이 뚜렷이 확대됐다는 평가 아님",
+      "2027년 봄 물가상승률이 2%를 향해 점진 둔화하면서 소비 회복을 지원할 전망",
+      "경기: 고용·임금·소득 여건이 양호해 소비와 경제가 견조",
+      "환율: 기업 임금·가격 설정이 적극화되어 환율이 물가에 미치는 영향이 커졌고 기대인플레이션을 통해 기조물가에도 파급 가능",
+      "미국 경기·금융시장 및 환율이 일본 경제·물가·정책에 미치는 영향을 면밀히 점검",
+      "중립금리: 추가 데이터 확보 후 추정치 수정 가능성을 검토; 새 추정치 발표 또는 최종 금리 확정 아님",
+      "기존 중립금리 추정 범위 1.1~2.5% (12월 17일 자료); 이번 회견에서 새 범위는 제시되지 않음",
+      "제공 메모: 2027년 춘투 결과가 추가 인상의 핵심 변수라는 직접 문구는 12월 21일 공식 회견록 대조 전"
+    ],
+    "speech_verified": true,
+    "speech_conditional": true,
+    "conference_details": {
+      "meeting": "2026-12-18",
+      "basis": "2026-12-18 16:37 KST Reuters 공개 보도 발췌 확인 기록; 이번 직접 조회의 전체 본문 확인 불완전",
+      "published_at": "2026-12-18T15:58:42+09:00",
+      "current_rate": 1.5,
+      "neutral_range": [
+        1.1,
+        2.5
       ],
-      "opponents": [
-        "아사다",
-        "사토"
-      ],
-      "conditional_pace": true,
-      "further_hikes": true,
-      "facts": [
-        "경기: 중동 정세의 부담에도 완만한 회복.",
-        "성장 지지 요인: 글로벌 AI 수요·정부 대책·완화적 금융환경.",
-        "생산자물가 압력: 원유 상승·엔화 약세·AI 관련 수요(반도체 등).",
-        "기업 비용 상승 압력이 소비자 가격으로 전이.",
-        "신선식품 제외 소비자물가: 최근 약 2.5%.",
-        "신선식품 제외 소비자물가가 2%를 뚜렷이 웃돈 뒤 유가 영향 약화 시 둔화할 전망.",
-        "10월 2026년 전망 기간 후반에는 신선식품 제외 소비자물가가 2% 부근으로 둔화할 전망.",
-        "중장기 기대 인플레이션은 2% 부근; 임금과 가격의 상호 상승 지속.",
-        "기업이익 높은 수준·설비투자 완만한 증가·민간소비 견조·주택투자 감소·공공투자 대체로 보합.",
-        "금융기관 대출 적극적, 기업어음·회사채 발행 여건 양호.",
-        "기조물가: 2% 부근에서 안정시키는 정책으로 전환.",
-        "기조물가의 2% 상방 이탈 위험을 경계.",
-        "실질금리는 단기 구간을 중심으로 낮은 수준.",
-        "인상 이후에도 완화적인 금융환경 유지 예상.",
-        "추가 인상 방향 유지; 시기·속도는 전망 실현 가능성과 위험에 따라 결정.",
-        "3대 위험: 중동 정세·AI 수요·환율.",
-        "아사다 위원: 과거 인상의 시차·누적 효과 점검.",
-        "사토 위원: 경기·물가 불확실성 및 누적 효과 점검.",
-        "AI 수요에 따른 반도체 등 가격 상승과 엔화 약세는 내구재 물가 상승 요인."
-      ],
-      "old_rate": 1.25,
-      "bp": 25,
-      "old_deposit": 1.25,
-      "old_loan": 1.5,
-      "comparison_source": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k260918a.pdf",
-      "verification": "official",
-      "policy_context": {
-        "version": "2026-12-18-context-v1",
-        "basis": "2026-12-18 원문 검토에서 확인한 날짜 고정 자료; 실시간 재조회값 아님",
-        "history": {
-          "rows": [
-            [
-              "01-23",
-              0.75
-            ],
-            [
-              "06-16",
-              1.0
-            ],
-            [
-              "09-18",
-              1.25
-            ],
-            [
-              "12-18",
-              1.5
-            ]
-          ],
-          "sources": [
-            "https://www.boj.or.jp/en/mopo/mpmdeci/state_2026/k260123a.htm",
-            "https://www.boj.or.jp/en/mopo/diet/d_report/hanki26b.htm",
-            "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf"
-          ]
-        },
-        "poll": {
-          "date": "2026-12-10",
-          "fieldwork": "2026-12-01~09",
-          "expected": 1.5,
-          "hike_expected": 70,
-          "hike_total": 70,
-          "march_rate": 1.75,
-          "march_count": 47,
-          "march_total": 65,
-          "yearend_old": 1.75,
-          "yearend_new": 2.0,
-          "yearend_at_least_count": 27,
-          "yearend_total": 53,
-          "both_dovish": 18,
-          "successor_total": 31,
-          "hikes_impeded": 17,
-          "impeded_total": 31,
-          "source": "https://www.reuters.com/world/boj-raise-rates-december-twice-more-reach-2-next-year-2026-12-09/",
-          "copy": "https://www.channelnewsasia.com/business/boj-raise-rates-december-and-twice-more-reach-2-next-year-reuters-poll-6660176"
-        },
-        "terms": [
-          {
-            "name": "다카타 하지메",
-            "end": "2027-07-23",
-            "stance": "매파(Reuters 평가)",
-            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_takata.htm"
-          },
-          {
-            "name": "다무라 나오키",
-            "end": "2027-07-23",
-            "stance": "매파(Reuters 평가)",
-            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_tamura.htm"
-          },
-          {
-            "name": "아사다 도이치로",
-            "start": "2026-04-01",
-            "end": "2031-03-31",
-            "stance": "9·12월 동결 요구",
-            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_asada.htm"
-          },
-          {
-            "name": "사토 아야노",
-            "start": "2026-06-30",
-            "end": "2031-06-29",
-            "stance": "9·12월 동결 요구",
-            "source": "https://www.boj.or.jp/en/about/organization/policyboard/bm_asato.htm"
-          }
-        ],
-        "reaction_report": {
-          "reported_at": "2026-12-18 12:15 KST",
-          "observed_at": "2026-12-18 11:59 KST",
-          "usd_jpy": 161.4,
-          "yen_early_strength_pct": 0.3,
-          "yen_strength_pct": 0.1,
-          "nikkei_futures_before_pct": 0.9,
-          "nikkei_futures_after_pct": 1.0,
-          "jgb10_yield_pct": 2.715,
-          "jgb10_change_bp": 6,
-          "source": "https://www.reuters.com/markets/asia/yen-pares-advance-nikkei-futures-extend-gains-slightly-after-boj-rate-hike-2026-12-18/"
-        }
-      },
-      "expected": true,
-      "extraction_method": "pypdf",
-      "publication_basis": "공식 문서 날짜(정확한 공표 시각 미확인)"
+      "neutral_source": "https://www.oanda.jp/lab-education/market_news/20261217_boj_dec_preview/",
+      "official_transcript_due": "2026-12-21",
+      "schedule_source": "https://www.boj.or.jp/about/calendar/index.htm"
     }
   },
-  "unconfirmed_deliveries": {
-    "2026-12-18|우에다 가즈오 총재|conference": {
-      "status": "unconfirmed",
-      "attempt_id": "50250918340:1:564642da97a0bc5721cf40c2",
-      "event_id": "2026-12-18|우에다 가즈오 총재|conference",
-      "signal_key": "564642da97a0bc5721cf40c2",
-      "run_id": "50250918340",
-      "baseline_signal_key": "b26f3f237a8090d68a1f6aa4",
-      "title": "Bank of Japan Governor Ueda's comments at news conference - Reuters",
-      "source": "Reuters",
-      "published_at_kst": "2026-12-18T15:58:42+09:00",
-      "prepared_at_kst": "2026-12-18T16:47:25+09:00",
-      "png_sha256": "128ac303c7add7ee0ffffbe1a135675df3b5f55ed3ebdc2fe79980bb683664e2",
-      "png_pages": [
-        {
-          "name": "boj_policy_report_01.png",
-          "sha256": "006e26715397830a582d48b40905b3abb83e710037a3bd5ab4470b719f4c8b00",
-          "size": 352742
-        },
-        {
-          "name": "boj_policy_report_02.png",
-          "sha256": "82d484509d2dfad270f59a152fa82b355ca9e7facaf36c97ecbc18b602bad29e",
-          "size": 387149
-        },
-        {
-          "name": "boj_policy_report_03.png",
-          "sha256": "01f82c569cdcc0e6e0793428092ed1a2bd93748b78977deae7adc5a3fd8d61c7",
-          "size": 157279
-        }
-      ]
-    }
-  },
+  "unconfirmed_deliveries": {},
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
@@ -219,6 +75,11 @@
       "signal_key": "dc4d14e66df2627024888af0",
       "message_id": 684,
       "confirmed_at_kst": "2026-11-30T14:20:42+09:00"
+    },
+    "2026-12-18|우에다 가즈오 총재|conference": {
+      "signal_key": "564642da97a0bc5721cf40c2",
+      "message_id": 802,
+      "confirmed_at_kst": "2026-12-18T16:47:30+09:00"
     }
   },
   "last_delivery": {
@@ -226,16 +87,39 @@
     "lane": "boj_policy",
     "bot_username": "khs8879887988798879_bot",
     "route_secret": "GLOBAL_RATES_TELEGRAM_*",
-    "message_id": 801,
-    "attempt_id": "50219974168:1:b26f3f237a8090d68a1f6aa4",
-    "signal_key": "b26f3f237a8090d68a1f6aa4",
-    "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
-    "png_sha256": "8028b63263c37788048bf1f240f61f84c5d0b7915d059dcb920d6fdd62595c4e",
+    "message_id": 802,
+    "attempt_id": "50250918340:1:564642da97a0bc5721cf40c2",
+    "signal_key": "564642da97a0bc5721cf40c2",
+    "render_mode": "PNG_DOCUMENT_ALBUM",
+    "png_sha256": "128ac303c7add7ee0ffffbe1a135675df3b5f55ed3ebdc2fe79980bb683664e2",
     "chat_verified": true,
-    "document_file_id": "BQACAgUAAxkDAAIDIWskrU_nBpTCbf1N6TZxtu4UFx8oAALRJAACDxYpVVFtrz3gTSEEPQQ",
-    "document_size": 1445418,
+    "document_file_id": "BQACAgUAAxUHayTlEdAN1noPhCG55Kmlu9EirBYAAqklAAIPFilVxtJQl9vznOU9BA",
+    "document_size": 897170,
+    "document_pages": [
+      {
+        "name": "boj_policy_report_01.png",
+        "sha256": "006e26715397830a582d48b40905b3abb83e710037a3bd5ab4470b719f4c8b00",
+        "size": 352742,
+        "message_id": 802,
+        "document_file_id": "BQACAgUAAxUHayTlEdAN1noPhCG55Kmlu9EirBYAAqklAAIPFilVxtJQl9vznOU9BA"
+      },
+      {
+        "name": "boj_policy_report_02.png",
+        "sha256": "82d484509d2dfad270f59a152fa82b355ca9e7facaf36c97ecbc18b602bad29e",
+        "size": 387149,
+        "message_id": 803,
+        "document_file_id": "BQACAgUAAxUHayTlESFPQRYivdgngnafeRFAqk8AAqslAAIPFilVqnOQx5v03JE9BA"
+      },
+      {
+        "name": "boj_policy_report_03.png",
+        "sha256": "01f82c569cdcc0e6e0793428092ed1a2bd93748b78977deae7adc5a3fd8d61c7",
+        "size": 157279,
+        "message_id": 804,
+        "document_file_id": "BQACAgUAAxUHayTlERahUr702Crmixj0gM63csQAAqolAAIPFilVMxh9WhHCIfg9BA"
+      }
+    ],
     "source_link_label": "원문/중계 링크 구분",
-    "confirmed_at_kst": "2026-12-18T12:49:35+09:00"
+    "confirmed_at_kst": "2026-12-18T16:47:30+09:00"
   },
   "superseded_delivery_receipts": {
     "683": {
@@ -265,6 +149,22 @@
       "document_size": 902662,
       "source_link_label": "원문/중계 링크 구분",
       "confirmed_at_kst": "2026-12-18T12:35:59+09:00"
+    },
+    "801": {
+      "status": "confirmed",
+      "lane": "boj_policy",
+      "bot_username": "khs8879887988798879_bot",
+      "route_secret": "GLOBAL_RATES_TELEGRAM_*",
+      "message_id": 801,
+      "attempt_id": "50219974168:1:b26f3f237a8090d68a1f6aa4",
+      "signal_key": "b26f3f237a8090d68a1f6aa4",
+      "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
+      "png_sha256": "8028b63263c37788048bf1f240f61f84c5d0b7915d059dcb920d6fdd62595c4e",
+      "chat_verified": true,
+      "document_file_id": "BQACAgUAAxkDAAIDIWskrU_nBpTCbf1N6TZxtu4UFx8oAALRJAACDxYpVVFtrz3gTSEEPQQ",
+      "document_size": 1445418,
+      "source_link_label": "원문/중계 링크 구분",
+      "confirmed_at_kst": "2026-12-18T12:49:35+09:00"
     }
   },
   "government_notice_deliveries": {
