@@ -1,7 +1,8 @@
 {
-  "updated_at_kst": "2026-12-18T08:13:21+09:00",
+  "updated_at_kst": "2026-12-18T09:58:19+09:00",
   "seen_ids": [
     "00315ac822df3f19f0f17bfd",
+    "0033e47d9b3c80e1c5b58714",
     "00c1b5afae079534fa6aa588",
     "01899de42b17bb25951592cf",
     "02e2c98376afc6af97a0a5b5",
@@ -381,6 +382,7 @@
     "eea091d2fca85cea5ee01317",
     "eed867761a24cbad33b1c104",
     "efcad40ded64b5b77efa89d5",
+    "f02138a7f412aab4d6c54ec4",
     "f07ec9c4d4039ee24a7a82d9",
     "f0b052afbbfcb591daa146d8",
     "f0bec21bc7093d4527d4d43e",
@@ -433,17 +435,20 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 1,
+  "last_unseen_raw_count": 2,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1344.58,
-    "date": "2026-12-17 일일 기준 · ECB/Frankfurter · 조회 2026-12-18 08:13 KST · 보조 API 2026-12-17 · 차이 0.70% · 일중 기준시각 차이 가능",
+    "date": "2026-12-17 일일 기준 · ECB/Frankfurter · 조회 2026-12-18 09:58 KST · 보조 API 2026-12-18 · 차이 0.12% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
-  "errors": [],
+  "errors": [
+    "원문 URL 확인 실패: TradingKey | Conferencia de resultados del primer trimestre fiscal de 2027 de Micron (MU): ingresos récord y HBM agotada - TradingKey",
+    "원문 URL 확인 실패: TradingKey | Teleconferência de Resultados do 1T Fiscal de 2027 da Micron (MU): Receita Recorde e HBM Esgotado - TradingKey"
+  ],
   "ai_component_leadtime": {
     "as_of": "2026-11-23",
     "source": "https://insights.trendforce.com/p/weekly-radar-011",
@@ -577,7 +582,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-18T08:13:43+09:00",
+    "last_checked_at_kst": "2026-12-18T09:58:37+09:00",
     "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
@@ -976,14 +981,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-18T08:13:43+09:00",
+        "last_checked_at_kst": "2026-12-18T09:58:37+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-18T08:15:03+09:00",
+    "checked_at_kst": "2026-12-18T09:59:00+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-15T08:36:48+09:00",
@@ -1052,7 +1057,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-18",
-    "last_checked_at_kst": "2026-12-18T08:14:48+09:00",
+    "last_checked_at_kst": "2026-12-18T09:58:46+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1111,7 +1116,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-18T08:14:48+09:00",
+        "checked_at_kst": "2026-12-18T09:58:46+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1189,7 +1194,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-18",
-    "last_checked_at_kst": "2026-12-18T08:14:54+09:00",
+    "last_checked_at_kst": "2026-12-18T09:58:52+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1233,7 +1238,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-18T08:14:56+09:00",
+    "last_checked_at_kst": "2026-12-18T09:58:53+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1357,7 +1362,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-18T08:14:56+09:00",
+      "checked_at_kst": "2026-12-18T09:58:53+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1797,7 +1802,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-18T08:14:41+09:00",
+    "checked_at_kst": "2026-12-18T09:58:42+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -1857,19 +1862,19 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-18T08:14:41+09:00",
+        "checked_at_kst": "2026-12-18T09:58:42+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
-        "body_errors": 6,
+        "body_errors": 7,
         "held_candidates": 0,
         "verified_keys": [],
-        "candidates": 6,
-        "bodies_checked": 6,
+        "candidates": 7,
+        "bodies_checked": 7,
         "status": "partial"
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-18T08:14:41+09:00",
+      "checked_at_kst": "2026-12-18T09:58:42+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 5,
@@ -1878,7 +1883,7 @@
       "status": "partial"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-18T08:14:41+09:00",
+      "checked_at_kst": "2026-12-18T09:58:42+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 0,
