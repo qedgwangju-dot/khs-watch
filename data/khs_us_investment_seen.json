@@ -356,7 +356,8 @@
     "stateevt_588bdd0bb8cb8e498479": "2026-12-08T07:50:04.921310+00:00",
     "stateevt_5664621e7f5cdeb706ec": "2026-12-08T20:41:50.031464+00:00",
     "stateevt_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
-    "stateevt_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00"
+    "stateevt_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00",
+    "stateevt_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00"
   },
   "semantic_seen": {
     "alaska_participation_pressure": "2026-09-09T06:46:11.750941+00:00",
@@ -404,7 +405,8 @@
     "eventstate_funding_followup_588bdd0bb8cb8e498479": "2026-12-08T07:50:04.921310+00:00",
     "eventstate_funding_followup_5664621e7f5cdeb706ec": "2026-12-08T20:41:50.031464+00:00",
     "eventstate_funding_execution_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
-    "eventstate_funding_followup_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00"
+    "eventstate_funding_followup_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00",
+    "eventstate_encinal_detail_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00"
   },
   "official_status": {
     "status": "official_seen",
@@ -913,6 +915,86 @@
           "title": "정부, 美 텍사스 발전사업에 76억달러 추가 송금 결정…올해만 누적 100억달러 - 뉴스핌",
           "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5rRDczRWdzZXNnOVZZODVtZTlrOHJObkpDbno1WTM5cDJzMkZUOHBNRnRHbVZCQUc1Q3lZVk9VdjItbnEzOGlNcHdKa0swYzJHSTlURXY4V0NzbzFS?oc=5",
           "published": "2026-12-18T02:27:00+00:00"
+        }
+      ]
+    },
+    "encinal_detail": {
+      "facts": [
+        "encinal_detail_additional_supply:negotiating",
+        "encinal_detail_contract_target:gt_epc:2027- 1분기",
+        "encinal_detail_epc:negotiation",
+        "encinal_detail_first_use:confirmed_report",
+        "encinal_detail_first_use_until:1:2027- 1분기",
+        "encinal_detail_local_candidates:recommended",
+        "encinal_detail_monitoring:us_office",
+        "encinal_detail_phase:1:564:2027:2029",
+        "encinal_detail_phase:2:1388:2027:2029",
+        "encinal_detail_phase:3:2260:2028:2031",
+        "encinal_detail_phase:4:2260:2029:2032",
+        "encinal_detail_preparation:reported",
+        "encinal_detail_receiver:planned_ispv",
+        "encinal_detail_risk:credit_customer",
+        "encinal_detail_risk:procurement",
+        "encinal_detail_second_use:plan_report",
+        "encinal_detail_second_use_items:hrsg_transformer",
+        "encinal_detail_slot_land:final_signature",
+        "encinal_detail_transformer_order:reported"
+      ],
+      "slots": {
+        "encinal_detail|encinal_detail_additional_supply:negotiating": "encinal_detail_additional_supply:negotiating",
+        "encinal_detail|encinal_detail_contract_target:gt_epc": "encinal_detail_contract_target:gt_epc:2027- 1분기",
+        "encinal_detail|encinal_detail_epc:negotiation": "encinal_detail_epc:negotiation",
+        "encinal_detail|encinal_detail_first_use:confirmed_report": "encinal_detail_first_use:confirmed_report",
+        "encinal_detail|encinal_detail_first_use_until:1": "encinal_detail_first_use_until:1:2027- 1분기",
+        "encinal_detail|encinal_detail_local_candidates:recommended": "encinal_detail_local_candidates:recommended",
+        "encinal_detail|encinal_detail_monitoring:us_office": "encinal_detail_monitoring:us_office",
+        "encinal_detail|encinal_detail_phase:1": "encinal_detail_phase:1:564:2027:2029",
+        "encinal_detail|encinal_detail_phase:2": "encinal_detail_phase:2:1388:2027:2029",
+        "encinal_detail|encinal_detail_phase:3": "encinal_detail_phase:3:2260:2028:2031",
+        "encinal_detail|encinal_detail_phase:4": "encinal_detail_phase:4:2260:2029:2032",
+        "encinal_detail|encinal_detail_preparation:reported": "encinal_detail_preparation:reported",
+        "encinal_detail|encinal_detail_receiver:planned_ispv": "encinal_detail_receiver:planned_ispv",
+        "encinal_detail|encinal_detail_risk:credit_customer": "encinal_detail_risk:credit_customer",
+        "encinal_detail|encinal_detail_risk:procurement": "encinal_detail_risk:procurement",
+        "encinal_detail|encinal_detail_second_use:plan_report": "encinal_detail_second_use:plan_report",
+        "encinal_detail|encinal_detail_second_use_items:hrsg_transformer": "encinal_detail_second_use_items:hrsg_transformer",
+        "encinal_detail|encinal_detail_slot_land:final_signature": "encinal_detail_slot_land:final_signature",
+        "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported"
+      },
+      "initialized_at": "2026-12-18T05:31:32.753239+00:00",
+      "updated_at": "2026-12-18T05:31:32.753239+00:00",
+      "last_title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
+      "last_source": "연합뉴스",
+      "evidence": [
+        {
+          "source": "연합뉴스",
+          "title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
+          "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+          "published": "2026-12-18T11:35:34+09:00"
+        },
+        {
+          "source": "전기신문",
+          "title": "AI 전력수요 겨냥한 텍사스 발전소 건설 본격화…76억달러 추가 투입",
+          "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+          "published": "2026-12-18T13:01:38+09:00"
+        },
+        {
+          "source": "이데일리",
+          "title": "대미투자 1호 텍사스 발전소에 76억달러 추가 송금 의결…22일까지 납입",
+          "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+          "published": "2026-12-18T11:13:14+09:00"
+        },
+        {
+          "source": "뉴시스",
+          "title": "美 텍사스 발전사업 76억弗 요구…정부 송금 여부 검토(종합)",
+          "link": "https://www.newsis.com/view/NISX20261208_0003900802",
+          "published": "2026-12-08"
+        },
+        {
+          "source": "뉴스21통신",
+          "title": "[속보] 정부, 텍사스 가스발전소에 76억달러 추가 송금 의결···누적액 100억달러",
+          "link": "https://www.news21tongsin.co.kr/news/313407",
+          "published": "2026-12-18T14:07:55+09:00"
         }
       ]
     }
