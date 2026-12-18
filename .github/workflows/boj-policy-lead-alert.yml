@@ -30,6 +30,7 @@ on:
       - "scripts/khs_source_fetch.py"
       - "tests/test_boj_policy_lead_alert.py"
       - "tests/fixtures/boj_dec18_mobile_replay.json"
+      - "tests/fixtures/boj_dec18_conference_single_replay.json"
   pull_request:
     paths:
       - ".github/workflows/boj-policy-lead-alert.yml"
@@ -41,6 +42,7 @@ on:
       - "scripts/khs_source_fetch.py"
       - "tests/test_boj_policy_lead_alert.py"
       - "tests/fixtures/boj_dec18_mobile_replay.json"
+      - "tests/fixtures/boj_dec18_conference_single_replay.json"
 
 permissions:
   contents: write
