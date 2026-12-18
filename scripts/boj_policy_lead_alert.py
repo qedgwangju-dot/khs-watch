@@ -539,7 +539,7 @@ def write_json_atomic(path: pathlib.Path, value: dict) -> None:
     tmp.replace(path)
 
 
-def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime, png_sha256: str | None = None) -> dict:
+def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime, png_sha256: str | None = None, png_pages: list | None = None) -> dict:
     """Persist the intent *before* making the non-idempotent sendMessage request.
     The caller must push STATE successfully before calling Telegram.
     """
@@ -553,7 +553,7 @@ def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime, pn
     # A rejected/ambiguous git push can have committed this intent. Reusing it is
     # safe only inside this exact invocation BEFORE its one Telegram request.
     if existing:
-        if existing.get("attempt_id") != attempt_id or existing.get("png_sha256") != png_sha256:
+        if existing.get("attempt_id") != attempt_id or existing.get("png_sha256") != png_sha256 or existing.get("png_pages") != png_pages:
             raise RuntimeError("BOJ delivery outcome unconfirmed; automatic retry blocked")
         record = existing
     else:
@@ -570,6 +570,8 @@ def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime, pn
         }
         if png_sha256:
             record["png_sha256"] = png_sha256
+        if png_pages is not None:
+            record["png_pages"] = png_pages
     pending[event_id] = record
     state["unconfirmed_deliveries"] = pending
     write_json_atomic(STATE, state)
@@ -578,6 +580,21 @@ def prepare_delivery_attempt(run_id: str, run_attempt: str, now: dt.datetime, pn
 
 
 def valid_delivery_confirmation(confirmation: dict, attempt: dict) -> bool:
+    if "png_pages" in attempt:
+        expected=attempt["png_pages"]
+        received=confirmation.get("document_pages")
+        if not isinstance(expected,list) or not 1<=len(expected)<=10 or not isinstance(received,list) or len(received)!=len(expected):
+            return False
+        ids=set()
+        for a,b in zip(expected,received):
+            if not isinstance(a,dict) or not isinstance(b,dict) or any(a.get(k)!=b.get(k) for k in ("name","sha256","size")):
+                return False
+            n=b.get("message_id")
+            if type(n) is not int or n<=0 or n in ids or not b.get("document_file_id"):
+                return False
+            ids.add(n)
+        if confirmation.get("message_id")!=received[0]["message_id"] or confirmation.get("document_size")!=sum(p["size"] for p in expected):
+            return False
     mid = confirmation.get("message_id")
     return (
         confirmation.get("status") == "confirmed"
@@ -3844,7 +3861,7 @@ def guard_pending_against_state(state_path: pathlib.Path) -> int:
         print(f"BOJ_REMOTE_GUARD=allow reason={reason}")
         return 0
 
-    for path in (TITLE, BODY, DATA, PENDING, CONFIRMED, OUT/"boj_policy_report.png", OUT/"boj_policy_report_chart.json"):
+    for path in (TITLE, BODY, DATA, PENDING, CONFIRMED, OUT/"boj_policy_report.png", OUT/"boj_policy_report_chart.json", *OUT.glob("boj_policy_report_*.png")):
         try:
             path.unlink()
         except FileNotFoundError:
@@ -3856,7 +3873,7 @@ def guard_pending_against_state(state_path: pathlib.Path) -> int:
 
 
 def clear_outputs() -> None:
-    for path in (TITLE, BODY, DATA, MARKET, PENDING, CONFIRMED, ATTEMPT, REJECTED, OUT/"boj_policy_report.png", OUT/"boj_policy_report_chart.json"):
+    for path in (TITLE, BODY, DATA, MARKET, PENDING, CONFIRMED, ATTEMPT, REJECTED, OUT/"boj_policy_report.png", OUT/"boj_policy_report_chart.json", *OUT.glob("boj_policy_report_*.png")):
         try:
             path.unlink()
         except FileNotFoundError:

@@ -219,31 +219,21 @@ def render(path,title,body,payload):
     return model
 
 def prepare():
+    from boj_policy_pages import render_pages
     data=json.loads((OUT/"boj_policy_lead_alert.json").read_text(encoding="utf-8"))
     body=(OUT/"boj_policy_lead_alert.md").read_text(encoding="utf-8").strip()
     title=(OUT/"boj_policy_lead_alert_title.txt").read_text(encoding="utf-8").strip()
-    model=render(PNG,title,body,data)
+    model=render_pages(OUT,title,body,data,chart_model(data),font)
     MODEL.write_text(json.dumps(model,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print("BOJ_PNG_QUALITY",json.dumps({k:model[k] for k in ("width","height","chart_count","sha256")}))
+    print("BOJ_PNG_QUALITY",json.dumps({k:model[k] for k in ("width","height","chart_count","page_count","sha256")}))
     return model
 
 def verified_png():
+    from boj_policy_pages import verified_pages
     model=json.loads(MODEL.read_text(encoding="utf-8"))
     data=json.loads((OUT/"boj_policy_lead_alert.json").read_text(encoding="utf-8"))
     body=(OUT/"boj_policy_lead_alert.md").read_text(encoding="utf-8").strip()
-    if model["signal_key"]!=data["signal"]["key"] or model["body_sha256"]!=hashlib.sha256(body.encode()).hexdigest():
-        raise RuntimeError("BOJ PNG body or signal changed")
-    expected=chart_model(data)
-    if any(expected[k]!=model.get(k) for k in ("headline","stage","charts","flow")):
-        raise RuntimeError("BOJ PNG model differs from source observations")
-    content=PNG.read_bytes()
-    if hashlib.sha256(content).hexdigest()!=model["sha256"] or model["chart_count"]!=len(expected["charts"]):
-        raise RuntimeError("BOJ PNG hash/chart mismatch")
-    if not model["chart_count"] and not model["flow"]:raise RuntimeError("BOJ PNG lacks chart/flow")
-    with Image.open(PNG) as img:
-        if img.format!="PNG" or img.size!=(model["width"],model["height"]):raise RuntimeError("BOJ PNG invalid")
-        img.verify()
-    return model,content
+    return verified_pages(OUT,model,body,data,chart_model(data))
 
 def make_caption(title,body,data):
     model=chart_model(data)
