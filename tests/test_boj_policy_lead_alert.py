@@ -2050,6 +2050,21 @@ class BojPolicyPathAlertTests(unittest.TestCase):
         self.assertEqual((d["rate"],d["vote_for"],d["vote_against"],d["deposit"],d["loan"]),(1.5,7,2,1.5,1.75))
         self.assertEqual(d["effective"],"2026-12-21")
         self.assertEqual(d["opponents"],["아사다","사토"])
+        split=doc.replace("timing and pace","timing and \n2\n\fpace")
+        self.assertTrue(parse_guideline(split)["conditional_pace"])
+        self.assertIn("추가 인상 방향 유지; 시기·속도는 전망 실현 가능성과 위험에 따라 결정.",parse_guideline(split)["facts"])
+        noisy=doc.replace("timing and pace","timing and 2 pace")+" CPI (all items less fresh food) has been at around 2.5 percent. The CPI is likely to accelerate to a level clearly above 2 percent. Global Al-related demand and the government's various measures. Producer price index crude oil depreciation of the yen."
+        self.assertTrue(parse_guideline(noisy)["conditional_pace"])
+        self.assertIn("신선식품 제외 소비자물가: 최근 약 2.5%.",parse_guideline(noisy)["facts"])
+        from unittest.mock import patch
+        import boj_policy_lead_alert as mod
+        now=dt.datetime(2026,12,18,12,20,tzinfo=KST)
+        item=mod.Item(title="Change in the Guideline for Money Market Operations",source="Bank of Japan",link="https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",published=now,description=noisy)
+        with patch.object(mod,"_fetch_boj_document_text",return_value=(None,"unavailable")):
+            sig=mod.structured_guideline(item,now)
+        self.assertEqual(sig.level,1)
+        self.assertTrue(sig.conditional_pace)
+
         self.assertIsNone(parse_guideline("Forecast: Bank may raise rates to 1.5 percent. Figure 7-2."))
         self.assertIsNone(parse_guideline(doc.replace("7-2 majority vote","7-1 majority vote")))
         wire="TOKYO, Dec 18. The Bank of Japan raised interest rates. The central bank raised its policy rate by 25 basis points to 1.5% in a 7-2 vote. Board members Asada and Sato dissented, calling to keep rates steady. A widely expected move."
