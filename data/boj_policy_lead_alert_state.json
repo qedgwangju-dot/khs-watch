@@ -178,7 +178,38 @@
       "publication_basis": "공식 문서 날짜(정확한 공표 시각 미확인)"
     }
   },
-  "unconfirmed_deliveries": {},
+  "unconfirmed_deliveries": {
+    "2026-12-18|우에다 가즈오 총재|conference": {
+      "status": "unconfirmed",
+      "attempt_id": "50250918340:1:564642da97a0bc5721cf40c2",
+      "event_id": "2026-12-18|우에다 가즈오 총재|conference",
+      "signal_key": "564642da97a0bc5721cf40c2",
+      "run_id": "50250918340",
+      "baseline_signal_key": "b26f3f237a8090d68a1f6aa4",
+      "title": "Bank of Japan Governor Ueda's comments at news conference - Reuters",
+      "source": "Reuters",
+      "published_at_kst": "2026-12-18T15:58:42+09:00",
+      "prepared_at_kst": "2026-12-18T16:47:25+09:00",
+      "png_sha256": "128ac303c7add7ee0ffffbe1a135675df3b5f55ed3ebdc2fe79980bb683664e2",
+      "png_pages": [
+        {
+          "name": "boj_policy_report_01.png",
+          "sha256": "006e26715397830a582d48b40905b3abb83e710037a3bd5ab4470b719f4c8b00",
+          "size": 352742
+        },
+        {
+          "name": "boj_policy_report_02.png",
+          "sha256": "82d484509d2dfad270f59a152fa82b355ca9e7facaf36c97ecbc18b602bad29e",
+          "size": 387149
+        },
+        {
+          "name": "boj_policy_report_03.png",
+          "sha256": "01f82c569cdcc0e6e0793428092ed1a2bd93748b78977deae7adc5a3fd8d61c7",
+          "size": 157279
+        }
+      ]
+    }
+  },
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
