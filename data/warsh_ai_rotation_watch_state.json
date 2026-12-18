@@ -313,9 +313,15 @@
   "confirm_count": 3,
   "active": true,
   "verdict": "AI 하드웨어 확산 확인 — 반도체에서 메모리·광연결·장비까지 동반 우위",
-  "updated_at_utc": "2026-12-18T06:45:48.237217+00:00",
+  "updated_at_utc": "2026-12-18T21:51:29.183875+00:00",
   "last_sent_message_id": 5071,
   "last_sent_date": "2026-12-17",
   "last_sent_verdict": "AI 하드웨어 확산 확인 — 반도체에서 메모리·광연결·장비까지 동반 우위",
-  "last_sent_signature": "b8388b61c06f281a4323580853223ae3df63cf6f6bcc320b58d775dba23102b5"
+  "last_sent_signature": "b8388b61c06f281a4323580853223ae3df63cf6f6bcc320b58d775dba23102b5",
+  "pending_delivery": {
+    "date": "2026-12-18",
+    "signature": "880d520a0ab432cc1e3985a554fc0240e7d453bc238f11a192682f6fa3a002ba",
+    "verdict": "뚜렷한 구조적 로테이션 미확인",
+    "created_at_utc": "2026-12-18T21:51:29.183875+00:00"
+  }
 }
