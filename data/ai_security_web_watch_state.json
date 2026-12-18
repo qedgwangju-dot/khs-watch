@@ -7,17 +7,16 @@
     "deferred_material_items": 0,
     "direct_official_items": 56,
     "errors": [
-      "Google News RSS 실패: (NVIDIA OpenShell OR OpenShell OR NemoClaw) security vu… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) deployment bloc… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (\"AI worm\" OR \"self-propagating AI\" OR \"autonomous AI r… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (\"CVE-2026-109618\" OR \"CVE-2026-109619\" OR \"php2shell\")… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (Grok OR xAI OR Bedrock) AI security vulnerability expl… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 3,
+    "google_news_queries_failed": 2,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 62,
-    "google_news_rate_limit_429": 3,
+    "google_news_queries_succeeded": 63,
+    "google_news_rate_limit_429": 2,
     "material_items": 9,
     "new_material_items": 0,
-    "raw_items": 97,
+    "raw_items": 91,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -336,5 +335,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-19T00:15:34+09:00"
+  "updated_at_kst": "2026-12-19T00:18:08+09:00"
 }
