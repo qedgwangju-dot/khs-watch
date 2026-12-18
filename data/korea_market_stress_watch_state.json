@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-19T00:03:44+09:00",
+  "updated_at_kst": "2026-12-19T00:25:56+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,15 +95,15 @@
     "fx_1350_down:2026-12-18"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-19T00:03:44+09:00",
+    "checked_at_kst": "2026-12-19T00:25:56+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-18",
-      "value": 1347.0,
+      "value": 1344.6,
       "prev_date": "2026-12-17",
       "prev_value": 1344.8,
-      "change_krw": 2.2,
-      "change_pct": 0.1636,
+      "change_krw": -0.2,
+      "change_pct": -0.0149,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-18",
@@ -140,17 +140,30 @@
     },
     "foreign_flow": {
       "date": "2026-12-18",
-      "daily_eok": null,
-      "daily_krw": null,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
+      "daily_eok": -2675.0,
+      "daily_krw": -267500000000,
+      "three_day_eok": -15822.0,
+      "three_day_krw": -1582200000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "네이버 장마감 투자자별 매매동향",
-      "unavailable": true,
-      "unavailable_reason": "최근 거래일과 조회일이 달라 t1601 장전 초기값 사용 금지",
-      "finality": "확인 불가"
+      "source_label": "LS t1665 일자별 확정 복원",
+      "unavailable": false,
+      "finality": "확정"
     },
+    "global_wave_news": [],
+    "hyperscaler_capex_news": [
+      {
+        "title": "Alphabet Worst Day: 12.6% Drop, $51.4B Capex [2026] - shattered.io",
+        "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQZHRZTTdoei1zX1Y4a203YTBxakRYSWhqQ3lub0JESHpQZUpQUy11WjBnejhXNExPMmFvbmdhN0JybjFYZkVTNUZ3SjB3ekNFM1hZTEVGekFRaTRHNE1KYTNXYmZfYVA0cUljOXpiLWRVaXhQOW5KS0lDUG9JSUpfbXpud3RuaThibWdndE83aEhDWDFH?oc=5",
+        "description": "Alphabet Worst Day: 12.6% Drop, $51.4B Capex [2026] shattered.io",
+        "published": "Sun, 13 Dec 2026 08:00:00 GMT",
+        "published_dt": "2026-12-13 08:00:00+00:00",
+        "percentages": [
+          12.6,
+          12.6
+        ]
+      }
+    ],
     "kospi_close": {
       "date": "2026-12-18",
       "close": 5150.48,
@@ -167,23 +180,22 @@
     },
     "kosdaq_foreign_flow": {
       "date": "2026-12-18",
-      "daily_eok": null,
-      "daily_krw": null,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
+      "daily_eok": 794.0,
+      "daily_krw": 79400000000,
+      "three_day_eok": -1715.0,
+      "three_day_krw": -171500000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "네이버 장마감 투자자별 매매동향",
-      "unavailable": true,
-      "unavailable_reason": "최근 거래일과 조회일이 달라 t1601 장전 초기값 사용 금지",
-      "finality": "확인 불가"
+      "source_label": "LS t1665 일자별 확정 복원",
+      "unavailable": false,
+      "finality": "확정"
     },
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
     "ls_flow_validation": {},
     "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
-      "KOSPI 2026-12-18 확정 수급 확인 불가; 3거래일 판정 보류",
-      "KOSDAQ 2026-12-18 확정 수급 확인 불가; 3거래일 판정 보류"
+      "KOSPI 2026-12-18 확정 순수급 -2,675억원; 3거래일 -15,822억원",
+      "KOSDAQ 2026-12-18 확정 순수급 +794억원; 3거래일 -1,715억원"
     ]
   },
   "flow_fallback_candidate": {
@@ -273,6 +285,10 @@
       {
         "date": "2026-12-17",
         "daily_eok": -4259.0
+      },
+      {
+        "date": "2026-12-18",
+        "daily_eok": -2675.0
       }
     ],
     "KOSDAQ": [
@@ -339,34 +355,24 @@
       {
         "date": "2026-12-17",
         "daily_eok": 656.0
+      },
+      {
+        "date": "2026-12-18",
+        "daily_eok": 794.0
       }
     ]
   },
   "ls_date_backfill_candidates": {
-    "KOSPI": {
-      "2026-12-18": {
-        "value_eok": -2675.0,
-        "first_checked_at": "2026-12-19T00:09:14+09:00",
-        "exchange_index": "K001",
-        "scale_to_eok": 1.0
-      }
-    },
-    "KOSDAQ": {
-      "2026-12-18": {
-        "value_eok": 794.0,
-        "first_checked_at": "2026-12-19T00:09:14+09:00",
-        "exchange_index": "K301",
-        "scale_to_eok": 1.0
-      }
-    }
+    "KOSPI": {},
+    "KOSDAQ": {}
   },
   "ls_date_backfill_health": {
     "KOSPI": {
-      "status": "2회 검증 대기",
+      "status": "과거값 확인 완료",
       "missing_dates": [
         "2026-12-18"
       ],
-      "last_attempt_at": "2026-12-19T00:09:14+09:00",
+      "last_attempt_at": "2026-12-19T00:26:31+09:00",
       "validator_revision": 2,
       "response_market": {
         "mname": "종       합",
@@ -394,18 +400,18 @@
         "2026-12-17"
       ],
       "exchange_index": "K001",
-      "recovered_dates": [],
-      "rows": 17,
-      "remaining_dates": [
+      "recovered_dates": [
         "2026-12-18"
-      ]
+      ],
+      "rows": 17,
+      "remaining_dates": []
     },
     "KOSDAQ": {
-      "status": "2회 검증 대기",
+      "status": "과거값 확인 완료",
       "missing_dates": [
         "2026-12-18"
       ],
-      "last_attempt_at": "2026-12-19T00:09:14+09:00",
+      "last_attempt_at": "2026-12-19T00:26:31+09:00",
       "validator_revision": 2,
       "response_market": {
         "mname": "코스닥 종합",
@@ -433,19 +439,19 @@
         "2026-12-17"
       ],
       "exchange_index": "K301",
-      "recovered_dates": [],
-      "rows": 17,
-      "remaining_dates": [
+      "recovered_dates": [
         "2026-12-18"
-      ]
+      ],
+      "rows": 17,
+      "remaining_dates": []
     }
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-18T17:53:25+09:00",
-    "checked_at_kst": "2026-12-19T00:09:14+09:00",
-    "gap_minutes": 375.8,
-    "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
+    "previous_check_kst": "2026-12-19T00:03:44+09:00",
+    "checked_at_kst": "2026-12-19T00:26:31+09:00",
+    "gap_minutes": 22.8,
+    "status": "실행간격 확인"
   },
   "normal_png_pending": {},
   "fx_close_recovery_queue": {},
@@ -520,7 +526,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-19T00:09:18+09:00",
+    "checked_at_kst": "2026-12-19T00:26:37+09:00",
     "verified_pairs": [
       [
         "2026-12-17",
