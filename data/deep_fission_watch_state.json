@@ -244,6 +244,12 @@
       "form": "8-K",
       "url": "https://www.sec.gov/Archives/edgar/data/1918102/000110465926134628/tm2631267d1_8k.htm"
     },
+    "0001104659-26-138876": {
+      "date": "2026-12-18",
+      "description": "FORM 8-K",
+      "form": "8-K",
+      "url": "https://www.sec.gov/Archives/edgar/data/1918102/000110465926138876/tm2632162d1_8k.htm"
+    },
     "0001213900-22-027248": {
       "date": "2022-05-16",
       "description": "QUARTERLY REPORT",
@@ -361,8 +367,9 @@
     "sec:0001104659-26-122741",
     "nsda-approved:https://www.deepfission.com/newsroom/press-releases/detail/126/deep-fission-settles-nrc-lawsuit-agency-commits-to-60-day-docketing-decision-and-use-of-doe-pilot-results",
     "sec:0001104659-26-134628",
-    "nrc-settlement:2026-12-01"
+    "nrc-settlement:2026-12-01",
+    "sec:0001104659-26-138876"
   ],
-  "updated_at": "2026-12-05T07:36:17+00:00",
+  "updated_at": "2026-12-18T16:49:02+00:00",
   "version": 3
 }
