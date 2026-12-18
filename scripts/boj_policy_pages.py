@@ -255,8 +255,160 @@ def render_pages(directory,title,body,payload,model,font):
     return model
 
 
+# Single-sheet layout: no repeated page headers, no full-width stacked bars.
+# Keep the former paginated renderer for historical regression checks only.
+SINGLE_MAX_HEIGHT=14000
+SINGLE_MIN_BODY_FONT=34
+SINGLE_VERSION=3
+
+def source_links(body,payload):
+    links=[]
+    for url in [str(payload.get("source_link") or "")]+re.findall(r"https?://[^\s<>()]+",body):
+        url=url.rstrip(".,);]")
+        if url.startswith("https://") or url.startswith("http://"):
+            if url not in links:links.append(url)
+    return links
+
+
+def compact_source_text(value,links):
+    from urllib.parse import urlparse
+    for i,url in enumerate(links,1):
+        host=urlparse(url).hostname or "원문"
+        if host.startswith("www."):host=host[4:]
+        value=value.replace(url,f"[{i}] {host}")
+    return value
+
+
+def render_single(directory,title,body,payload,model,font):
+    """One original PNG, with every source line and chart accounted for.
+    Long reports grow vertically rather than reducing the body font.
+    Sources are represented by numbered links in the same Telegram caption.
+    """
+    directory=pathlib.Path(directory);directory.mkdir(parents=True,exist_ok=True)
+    for p in directory.glob("boj_policy_report_*.png"):p.unlink()
+    layout=Layout(font)
+    blocks,aliases=plan_blocks(body,model)
+    links=source_links(body,payload)
+    # Use the same audited blocks, except consolidate chart cards into a
+    # compact grid after the key conclusion. Preserve every chart and row.
+    charts=[b["chart"] for b in blocks if b["type"]=="chart"]
+    text_blocks=[b for b in blocks if b["type"]!="chart"]
+    split=next((i for i,b in enumerate(text_blocks[1:],1) if b["type"]=="heading"),len(text_blocks))
+    first=text_blocks[:split];rest=text_blocks[split:]
+    chart_width=(W-2*M-20)//2
+    card_pad=20
+    def card(draw,c,x,y,width,frame=True):
+        start=y
+        inside=width-2*card_pad
+        xx=x+card_pad
+        yy=y+card_pad
+        yy=layout.txt(draw,c["title"],yy,31,True,BLUE,x=xx,width=inside,gap=6)
+        yy=layout.txt(draw,c["unit"],yy,25,color=MUTED,x=xx,width=inside,gap=5)+8
+        vals=[v for _,v in c["rows"]]
+        if not vals:raise RuntimeError("BOJ empty chart")
+        signed=bool(c.get("signed")); limit=c.get("axis_max",max(abs(v) for v in vals)) or 1
+        if limit<max(abs(v) for v in vals) or (not signed and min(vals)<0):raise RuntimeError("BOJ invalid chart domain")
+        unit="%" if "%" in c["unit"] else "명" if "명" in c["unit"] else ""
+        # Same observation values; range charts are more meaningful than
+        # three unrelated bars for the neutral-rate estimate.
+        if ("중립금리 추정 범위" in c["title"] and len(vals)==3
+            and vals[0]<vals[2] and vals[0]<=vals[1]<=vals[2]):
+            lo,cur,hi=vals
+            yy=layout.txt(draw,f"현재 {cur:.2f}%",yy,37,True,BLUE,x=xx,width=inside,gap=6)
+            bx=xx+8; bw=inside-16; marker=bx+round(bw*(cur-lo)/(hi-lo))
+            if draw:
+                draw.rounded_rectangle((bx,yy+9,bx+bw,yy+27),radius=9,fill=LIGHT)
+                draw.rounded_rectangle((bx,yy+9,marker,yy+27),radius=7,fill=BLUE)
+                draw.ellipse((marker-8,yy+10,marker+8,yy+26),fill=BLUE,outline=WHITE,width=2)
+            yy+=37
+            yy=layout.txt(draw,f"하단 {lo:g}%  ·  상단 {hi:g}%",yy,27,True,x=xx,width=inside,gap=6)
+        else:
+            for i,(label,v) in enumerate(c["rows"]):
+                value=f"{v:+.4f}".rstrip("0").rstrip(".") if signed else f"{v:g}"
+                yy=layout.txt(draw,f"{label}  {value}{unit}",yy,29,True,x=xx,width=inside,gap=4)
+                if draw:
+                    draw.rounded_rectangle((xx,yy,xx+inside,yy+13),radius=6,fill=LIGHT)
+                    if signed:
+                        zero=xx+inside//2;end=zero+round(v/limit*(inside//2))
+                        draw.line((zero,yy-2,zero,yy+15),fill=MUTED,width=2)
+                        if end!=zero:draw.rectangle((min(zero,end),yy,max(zero,end),yy+13),fill=ORANGE if v<0 else GREEN)
+                    else:
+                        end=xx+round(inside*v/limit)
+                        if end>xx:draw.rounded_rectangle((xx,yy,end,yy+13),radius=min(6,(end-xx)//2),fill=(BLUE,ORANGE,GREEN)[i%3])
+                yy+=22
+        yy=layout.txt(draw,c["note"],yy+5,25,color=MUTED,x=xx,width=inside,gap=5)+card_pad
+        return yy
+    def block(draw,b,y):
+        kind=b["type"]
+        if kind=="heading":
+            label=b["text"].strip("【】")
+            if draw:
+                draw.rounded_rectangle((M,y+8,W-M,y+62),radius=10,fill="#E7EFF6")
+            end=layout.txt(draw,label,y+17,36,True,BLUE,x=M+13,width=W-2*M-26,gap=8)
+            return max(y+72,end+13)
+        if kind=="flow":
+            return layout.txt(draw,"→ "+b["text"],y,34,True,BLUE,gap=7)+6
+        value=compact_source_text(b["text"],links)
+        source=bool(re.search(r"https?://",b["text"]))
+        # Source URL shortening only: original links are retained in caption
+        # and the complete Markdown artifact.
+        return layout.txt(draw,value,y,30 if source else SINGLE_MIN_BODY_FONT,color=MUTED if source else INK,gap=7)+6
+    def paint(draw):
+        y=34
+        if draw:draw.rectangle((0,0,W,90),fill=BLUE)
+        layout.txt(draw,"BOJ  |  일본은행 정책경로",24,37,True,WHITE,gap=0)
+        y=116
+        t=re.sub(r"^BOJ\s*\|\s*","",text_clean(title))
+        y=layout.txt(draw,t,y,43,True,gap=8)
+        y=layout.txt(draw,model["stage"],y,30,color=MUTED,gap=7)+12
+        end=layout.txt(None,model["headline"],y+18,52,True,width=W-2*M-36,gap=8)
+        if draw:draw.rounded_rectangle((M,y,W-M,end+13),radius=17,fill="#DFEDF8")
+        y=layout.txt(draw,model["headline"],y+18,52,True,BLUE,x=M+18,width=W-2*M-36,gap=8)+27
+        # Key judgment is always above any data grid.
+        for b in first:y=block(draw,b,y)
+        if charts:
+            y+=9
+            for i in range(0,len(charts),2):
+                row=charts[i:i+2]
+                width=chart_width if len(row)==2 else W-2*M
+                end=max(card(None,model["charts"][k],M+j*(chart_width+20),y,width) for j,k in enumerate(row))
+                if draw:
+                    for j,k in enumerate(row):
+                        x=M+j*(chart_width+20)
+                        draw.rounded_rectangle((x,y,x+width,end),radius=15,fill=WHITE,outline="#D6E0E9",width=2)
+                        card(draw,model["charts"][k],x,y,width)
+                y=end+14
+        for b in rest:y=block(draw,b,y)
+        y+=13
+        if draw:draw.line((M,y,W-M,y),fill="#CCD9E4",width=2)
+        y+=16
+        if links:y=layout.txt(draw,"출처 번호는 텔레그램 메시지의 원문 링크와 연결",y,29,color=MUTED,gap=6)
+        y=layout.txt(draw,"한국시간 기준 · 확정 결정 / 전망 / 실제 시세 구분",y,29,True,MUTED,gap=6)
+        return max(840,y+33)
+    height=paint(None)
+    if height>SINGLE_MAX_HEIGHT:raise RuntimeError("BOJ one-sheet content exceeds safe image height; no truncation")
+    image=Image.new("RGB",(W,height),BG);draw=ImageDraw.Draw(image)
+    if paint(draw)!=height:raise RuntimeError("BOJ one-sheet layout mismatch")
+    name="boj_policy_report_01.png";path=directory/name
+    image.save(path,"PNG",optimize=True)
+    with Image.open(path) as check:
+        if check.format!="PNG" or check.size!=(W,height):raise RuntimeError("BOJ single-sheet readback failed")
+        check.verify()
+    raw=path.read_bytes()
+    ids=[b["id"] for b in text_blocks if b.get("id") is not None]
+    pages=[{"name":name,"sha256":digest(raw),"size":len(raw),"width":W,"height":height,
+            "line_ids":ids,"chart_ids":charts}]
+    result={**model,"layout_version":SINGLE_VERSION,"pages":pages,"page_count":1,"aliases":aliases,
+            "width":W,"height":height,"sha256":manifest_hash(pages),"chart_count":len(charts),
+            "signal_key":payload["signal"]["key"],"body_sha256":digest(body.encode()),
+            "source_links":links,"body_font_px":SINGLE_MIN_BODY_FONT}
+    validate_layout(result,body,payload,model)
+    return result
+
+
 def validate_layout(model,body,payload,expected):
-    if model.get("layout_version")!=2 or model.get("signal_key")!=payload["signal"]["key"] or model.get("body_sha256")!=digest(body.encode()):
+    version=model.get("layout_version")
+    if version not in (2,SINGLE_VERSION) or model.get("signal_key")!=payload["signal"]["key"] or model.get("body_sha256")!=digest(body.encode()):
         raise RuntimeError("BOJ page manifest signal/body mismatch")
     if any(model.get(k)!=expected.get(k) for k in ("headline","stage","charts","flow")):
         raise RuntimeError("BOJ page chart model differs from source")
@@ -272,8 +424,11 @@ def validate_layout(model,body,payload,expected):
     if sorted(charts)!=list(range(len(expected["charts"]))) or model["chart_count"]!=len(charts):
         raise RuntimeError("BOJ page chart coverage invalid")
     if not charts and not expected["flow"]:raise RuntimeError("BOJ report no chart or flow")
+    if version==SINGLE_VERSION and (len(pages)!=1 or model.get("source_links")!=source_links(body,payload) or model.get("body_font_px")!=SINGLE_MIN_BODY_FONT):
+        raise RuntimeError("BOJ one-sheet source or font manifest invalid")
+    max_height=SINGLE_MAX_HEIGHT if version==SINGLE_VERSION else H
     for i,p in enumerate(pages,1):
-        if p["name"]!=f"boj_policy_report_{i:02d}.png" or p["width"]!=W or not 840<=p["height"]<=H:
+        if p["name"]!=f"boj_policy_report_{i:02d}.png" or p["width"]!=W or not 840<=p["height"]<=max_height:
             raise RuntimeError("BOJ mobile page dimension or order invalid")
 
 

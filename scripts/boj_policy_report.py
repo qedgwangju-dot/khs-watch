@@ -231,11 +231,11 @@ def render(path,title,body,payload):
     return model
 
 def prepare():
-    from boj_policy_pages import render_pages
+    from boj_policy_pages import render_single
     data=json.loads((OUT/"boj_policy_lead_alert.json").read_text(encoding="utf-8"))
     body=(OUT/"boj_policy_lead_alert.md").read_text(encoding="utf-8").strip()
     title=(OUT/"boj_policy_lead_alert_title.txt").read_text(encoding="utf-8").strip()
-    model=render_pages(OUT,title,body,data,chart_model(data),font)
+    model=render_single(OUT,title,body,data,chart_model(data),font)
     MODEL.write_text(json.dumps(model,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("BOJ_PNG_QUALITY",json.dumps({k:model[k] for k in ("width","height","chart_count","page_count","sha256")}))
     return model
@@ -247,13 +247,25 @@ def verified_png():
     body=(OUT/"boj_policy_lead_alert.md").read_text(encoding="utf-8").strip()
     return verified_pages(OUT,model,body,data,chart_model(data))
 
-def make_caption(title,body,data):
+def make_caption(title,body,data,sheet=None):
     model=chart_model(data)
     caption=f"<b>{html.escape(title)}</b>\n{html.escape(model['headline'])}\n{html.escape(model['stage'])}"
-    url=str(data.get("source_link") or "")
-    if urllib.parse.urlparse(url).scheme=="https":
-        caption+='\n<a href="'+html.escape(url,quote=True)+'">'+("보도 중계 링크" if "news.google.com" in url else "원문")+"</a>"
-    if len(caption)>1024:raise RuntimeError("BOJ PNG caption too long")
+    if sheet and sheet.get("layout_version")==3:
+        # The diagram uses numbered source names instead of long URL strings.
+        # Every numbered reference remains clickable in this same message.
+        links=[]
+        for i,url in enumerate(sheet["source_links"],1):
+            loc=urllib.parse.urlparse(url)
+            host=(loc.hostname or "원문").removeprefix("www.")
+            label=f"[{i}] {'원문/중계' if 'news.google.com' in host else host}"
+            links.append('<a href="'+html.escape(url,quote=True)+'">'+html.escape(label)+"</a>")
+        if links:caption+="\n"+" · ".join(links)
+    else:
+        url=str(data.get("source_link") or "")
+        if urllib.parse.urlparse(url).scheme=="https":
+            caption+='\n<a href="'+html.escape(url,quote=True)+'">'+("보도 중계 링크" if "news.google.com" in url else "원문")+"</a>"
+    visible=html.unescape(re.sub(r"<[^>]+>","",caption))
+    if len(visible.encode("utf-16-le"))//2>1024:raise RuntimeError("BOJ PNG caption too long")
     return caption
 
 def multipart_document(chat_id,caption,content):

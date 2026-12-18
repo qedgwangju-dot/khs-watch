@@ -30,6 +30,7 @@ on:
       - "scripts/khs_source_fetch.py"
       - "tests/test_boj_policy_lead_alert.py"
       - "tests/fixtures/boj_dec18_mobile_replay.json"
+      - "tests/fixtures/boj_dec18_conference_single_replay.json"
   pull_request:
     paths:
       - ".github/workflows/boj-policy-lead-alert.yml"
@@ -41,6 +42,7 @@ on:
       - "scripts/khs_source_fetch.py"
       - "tests/test_boj_policy_lead_alert.py"
       - "tests/fixtures/boj_dec18_mobile_replay.json"
+      - "tests/fixtures/boj_dec18_conference_single_replay.json"
 
 permissions:
   contents: write
@@ -200,8 +202,12 @@ jobs:
           body = pathlib.Path("out/boj_policy_lead_alert.md").read_text(encoding="utf-8").strip()
           data=json.loads(pathlib.Path("out/boj_policy_lead_alert.json").read_text(encoding="utf-8"))
           model, contents=verified_png()
-          caption=make_caption(title,body,data)+f"\n전체 {model['page_count']}장 · 페이지 순서대로 확인"
+          if model.get("layout_version")!=3 or model.get("page_count")!=1 or len(contents)!=1:
+              raise RuntimeError("BOJ production report must be exactly one verified PNG")
+          caption=make_caption(title,body,data,model)
           method,payload,content_type=multipart_pages(resolved_id,caption,model,contents)
+          if method!="sendDocument":
+              raise RuntimeError("BOJ single-sheet report requires one document request")
           manifest=[{k:p[k] for k in ("name","sha256","size")} for p in model["pages"]]
           # Persist a BOJ-only delivery intent before the non-idempotent request.
           # The same invocation may retry a conflicting Git push, but never send
@@ -248,7 +254,7 @@ jobs:
               return True
 
           request = urllib.request.Request(
-              (f"https://api.telegram.org/bot{token}/sendDocument" if method=="sendDocument" else f"https://api.telegram.org/bot{token}/sendMediaGroup"),
+              f"https://api.telegram.org/bot{token}/sendDocument",
               data=payload, method="POST", headers={"Content-Type":content_type}
           )
           try:
@@ -279,7 +285,7 @@ jobs:
               "message_id": receipt.get("message_id"),
               "attempt_id": attempt["attempt_id"],
               "signal_key": attempt["signal_key"],
-              "render_mode": "PNG_DOCUMENT_ALBUM" if len(receipts)>1 else "PNG_DOCUMENT_HTML_CAPTION",
+              "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
               "png_sha256": model["sha256"],
               "chat_verified": True,
               "document_file_id": receipt["document_file_id"],
@@ -314,6 +320,7 @@ jobs:
             out/boj_policy_lead_alert_title.txt
             out/boj_policy_report_*.png
             out/boj_mobile_preview/
+            out/boj_single_preview/
             out/boj_policy_report_chart.json
             out/boj_dec18_official_document.pdf
             out/boj_policy_market_context.json
