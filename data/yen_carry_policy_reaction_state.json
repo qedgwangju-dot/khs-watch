@@ -7,25 +7,7 @@
     "fed_midpoint": 4.125
   },
   "new_boj_hike_detected": false,
-  "reaction_snapshot": {
-    "baseline_usdjpy": 161.13600158691406,
-    "boj_change_7d_pp": 0.25,
-    "current_us_jp_2y_spread": 2.9449999999999994,
-    "current_usdjpy": 161.7169952392578,
-    "elapsed_minutes": 394.22682945,
-    "fed_change_7d_pp": 0.25,
-    "fx_fresh": true,
-    "market_rate_direction": "중립",
-    "net_policy_gap_change_7d_pp": 0.0,
-    "reaction_pct": 0.36056104571415837,
-    "real_gap_change_pp": 0.0,
-    "real_rate_direction": "중립",
-    "relative_policy_label": "Fed·BOJ 최근 정책변화 대체로 상쇄",
-    "signal_alignment": "확인 대기",
-    "signal_conflict": false,
-    "spread_change_bp": 0.0,
-    "us_jp_real_gap": 1.4479894916111773
-  },
+  "reaction_snapshot": null,
   "recent_policy_events": [
     {
       "bank": "Fed",
@@ -42,5 +24,5 @@
       "to_rate": 1.5
     }
   ],
-  "updated_at_kst": "2026-12-19T00:25:16+09:00"
+  "updated_at_kst": "2026-12-19T04:58:28+09:00"
 }
