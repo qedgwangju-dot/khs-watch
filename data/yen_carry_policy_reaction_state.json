@@ -1,13 +1,46 @@
 {
-  "active_event": null,
+  "active_event": {
+    "bank": "BOJ",
+    "baseline_at_kst": "2026-12-18T11:37:18+09:00",
+    "baseline_kind": "직전 정상 감시값",
+    "baseline_us_jp_2y_spread": 2.9449999999999994,
+    "baseline_usdjpy": 161.13600158691406,
+    "delta_pp": 0.25,
+    "detected_at_kst": "2026-12-18T17:51:03+09:00",
+    "final_sent": false,
+    "from_rate": 1.25,
+    "id": "BOJ-20261218T175103-1.500",
+    "last_elapsed_minutes": 0.014124383333333332,
+    "last_reaction_pct": 0.13901240022806682,
+    "max_opposite_level_sent": 0,
+    "to_rate": 1.5
+  },
   "error": "실질금리 공식 입력 미확인 — 정책반응 감시 상태 유지",
   "initialized": true,
   "last_policy_rates": {
-    "boj_policy_rate": 1.25,
+    "boj_policy_rate": 1.5,
     "fed_midpoint": 4.125
   },
-  "new_boj_hike_detected": false,
-  "reaction_snapshot": null,
+  "new_boj_hike_detected": true,
+  "reaction_snapshot": {
+    "baseline_usdjpy": 161.13600158691406,
+    "boj_change_7d_pp": 0.25,
+    "current_us_jp_2y_spread": 2.9449999999999994,
+    "current_usdjpy": 161.36000061035156,
+    "elapsed_minutes": 0.014124383333333332,
+    "fed_change_7d_pp": 0.25,
+    "fx_fresh": true,
+    "market_rate_direction": "중립",
+    "net_policy_gap_change_7d_pp": 0.0,
+    "reaction_pct": 0.13901240022806682,
+    "real_gap_change_pp": -0.25,
+    "real_rate_direction": "엔화 강세 방향",
+    "relative_policy_label": "Fed·BOJ 최근 정책변화 대체로 상쇄",
+    "signal_alignment": "확인 대기",
+    "signal_conflict": false,
+    "spread_change_bp": 0.0,
+    "us_jp_real_gap": 1.4479894916111773
+  },
   "recent_policy_events": [
     {
       "bank": "Fed",
@@ -15,7 +48,14 @@
       "detected_at_kst": "2026-12-12T12:11:54+09:00",
       "from_rate": 3.875,
       "to_rate": 4.125
+    },
+    {
+      "bank": "BOJ",
+      "delta_pp": 0.25,
+      "detected_at_kst": "2026-12-18T17:51:03+09:00",
+      "from_rate": 1.25,
+      "to_rate": 1.5
     }
   ],
-  "updated_at_kst": "2026-12-18T11:37:36+09:00"
+  "updated_at_kst": "2026-12-18T17:51:03+09:00"
 }
