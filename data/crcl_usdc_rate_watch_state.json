@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-18T10:01:01+09:00",
+  "updated_at_kst": "2026-12-18T10:06:20+09:00",
   "circle": {
     "date": "2026-12-14",
     "circulation_usd_b": 68.3,
@@ -85,7 +85,6 @@
   "errors": [
     "treasury: Treasury curve table could not be parsed",
     "crcl: source date regressed 2026-12-16 < 2026-12-17; previous snapshot kept",
-    "tbx: source date regressed 2026-12-16 < 2026-12-17; previous snapshot kept",
-    "fx: 2026-12-16 한국은행 ECOS 원/미국달러 매매기준율 조회 실패"
+    "tbx: source date regressed 2026-12-16 < 2026-12-17; previous snapshot kept"
   ]
 }
