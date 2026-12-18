@@ -380,7 +380,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Google News",
@@ -389,7 +389,7 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Google News",
@@ -398,7 +398,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Google News",
@@ -407,7 +407,7 @@
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Google News",
@@ -416,7 +416,7 @@
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Google News",
@@ -425,7 +425,7 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Bing News",
@@ -434,7 +434,7 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Bing News",
@@ -443,7 +443,7 @@
       "published": "Thu, 17 Dec 2026 11:29:00 GMT",
       "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
       "reason": "HTTPError",
-      "retry_at": "2026-12-18T23:49:04+00:00"
+      "retry_at": "2026-12-19T00:29:12+00:00"
     },
     {
       "source": "Google News",
@@ -545,15 +545,6 @@
       "retry_at": "2026-12-18T23:59:15+00:00"
     },
     {
-      "source": "Bing News",
-      "title": "Former FDA Commissioner Scott Gottlieb Says Merck and Moderna’s Cancer Vaccine Could Be Approved in 2027",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2572b47181458e81ad35cf0e05be37&url=https%3a%2f%2f247wallst.com%2finvesting%2f2026%2f12%2f18%2fformer-fda-commissioner-scott-gottlieb-says-merck-and-modernas-cancer-vaccine-could-be-approved-in-2027%2f&c=16200180228247628549&mkt=en-us",
-      "published": "Fri, 18 Dec 2026 08:47:00 GMT",
-      "text": "A former FDA chief says a personalized cancer vaccine could reach patients sooner than Wall Street thinks, and a surprise bladder cancer signal hints at a far bigger market. Moderna and Merck face ...",
-      "reason": "ValueError",
-      "retry_at": "2026-12-18T23:59:15+00:00"
-    },
-    {
       "source": "Google News",
       "title": "Moderna and Merck mRNA cancer vaccine delays bladder cancer recurrence in phase 2 trial - DongA Science",
       "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1OTGtHWEJodkZwZ2d2eEI5MUdQczBoeTBPbGlZMDJiZmRNVXB4UTdQTmZxcnZZc2tQTU9QNVdYa3NNQVN6WVQzWk1tTHpKX29RczUyeg?oc=5",
@@ -600,9 +591,9 @@
     }
   ],
   "candidate_retry_health": {
-    "unverified": 23,
-    "deferred": 25,
-    "prepared": 1
+    "unverified": 22,
+    "deferred": 24,
+    "prepared": 0
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
