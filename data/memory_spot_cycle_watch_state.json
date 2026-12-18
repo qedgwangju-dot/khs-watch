@@ -1889,7 +1889,7 @@
     "3156b4f876ad61b571227262": {
       "title": "Taiwan's King Yuan Electronics November revenue jumps 35% to record high, but HBM shortage prompts cut to Q4 growth forecast - BigGo Finance",
       "source": "BigGo Finance",
-      "published_kst": "2026-12-08T13:07:51+09:00",
+      "published_kst": "2026-12-08T13:06:00+09:00",
       "first_seen_kst": "2026-12-08T20:08:35+09:00"
     },
     "d82c75f53eeea0d8a20ce165": {
@@ -2269,11 +2269,17 @@
       "source": "Crypto Briefing",
       "published_kst": "2026-12-18T06:43:05+09:00",
       "first_seen_kst": "2026-12-18T08:49:46+09:00"
+    },
+    "beb1270405c662187489b12a": {
+      "title": "Conferencia de resultados del primer trimestre fiscal de 2027 de Micron (MU): ingresos récord y HBM agotada - TradingKey",
+      "source": "TradingKey",
+      "published_kst": "2026-12-18T08:47:11+09:00",
+      "first_seen_kst": "2026-12-18T11:12:01+09:00"
     }
   },
-  "updated_at_kst": "2026-12-18T08:49:46+09:00",
+  "updated_at_kst": "2026-12-18T11:12:01+09:00",
   "last_scan_count": 39,
-  "last_new_count": 3,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2333,29 +2339,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-18T08:50:13+09:00",
+  "last_successful_delivery_kst": "2026-12-18T11:12:35+09:00",
   "telegram_message_ids": [
-    748,
-    749
+    750,
+    751
   ],
-  "telegram_message_id": 749,
+  "telegram_message_id": 751,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      748,
-      749
+      750,
+      751
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-18T08:50:13+09:00",
-    "alert_signature": "96af57d90e35ea7502b699b27fa614de6f8661e72de1c03ea538a4626ec4cbb6",
+    "confirmed_at_kst": "2026-12-18T11:12:35+09:00",
+    "alert_signature": "abeaebce038ecc5a7c5ee46e83b4b0afa2ef07b99061edfe0aa91be52553efe0",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      748,
-      749
+      750,
+      751
     ],
     "photo_count": 2
   },
@@ -3574,10 +3580,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-18T08:44:44+09:00",
+    "started_at_kst": "2026-12-18T11:07:26+09:00",
     "rss_error_count": 0,
-    "run_id": "50185126811",
-    "finished_at_kst": "2026-12-18T08:50:16+09:00",
+    "run_id": "50206228490",
+    "finished_at_kst": "2026-12-18T11:12:39+09:00",
     "complete": false,
     "source_held": true
   }
