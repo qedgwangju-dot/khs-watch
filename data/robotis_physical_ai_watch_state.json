@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-17T23:51:54.242505+00:00",
+  "updated_at": "2026-12-18T00:35:04.594407+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1229,26 +1229,15 @@
     "dfc12b0686b7d1d409a535c9566bd70bf65989ecd7cd658e50bcc68260a416a0",
     "67746725253e590c460de54d9eac197ad83c8f1bc9105b41fc3291ffe14538d9"
   ],
-  "last_selected": [
-    "67746725253e590c460de54d9eac197ad83c8f1bc9105b41fc3291ffe14538d9"
-  ],
+  "last_selected": [],
   "groups": [
     "battery",
     "ess_battery",
     "hyundai_atlas_rollout",
-    "lg_factory_loop"
+    "lg_factory_loop",
+    "wonik"
   ],
   "delivery_history": [
-    {
-      "run_id": 49214730122,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-14T04:48:19.582938+00:00"
-    },
     {
       "run_id": 49218305278,
       "outcome": "normal_silence",
@@ -1513,37 +1502,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-17T23:51:54.242505+00:00"
+    },
+    {
+      "run_id": 50193476254,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-18T00:35:04.594407+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50186927729,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "67746725253e590c460de54d9eac197ad83c8f1bc9105b41fc3291ffe14538d9"
-    ],
-    "message_ids": [
-      490
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-17T23:51:54.242505+00:00"
+    "run_id": 50193476254,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-18T00:35:04.594407+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "67746725253e590c460de54d9eac197ad83c8f1bc9105b41fc3291ffe14538d9",
-      "group": "ess_battery",
-      "title": "하나증권 “LG에너지솔루션·삼성SDI, 북미 ESS 수주 증가세 지속” - 팝콘뉴스",
-      "link": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9JbV9zcU5OcmdpNFJ6eFREcC01S3VkLW9JdVViSm5Qem1odlh2SklBMFNwNlhmQXJnNm1yVlgtWmYxd3lReFhFbFBoUXFraWdLNHR2dF9UUVMwVEQ3eGhIMkhWb1k1bzFRa2tiU19LVdIBckFVX3lxTFA4SUhuUEpFWjEwb2d6cW9iandJMVE3elQwNEMtZ0FfSzBTemZVLU9fYUYwbTEzSjJ2RXcxY0dQZ09XTERiOU1HZ0VTY2xQRkZidWNMUFRFNDlnaHRlRUtGSDR6MnZVZmVISHRmc2RjVzQ1dw?oc=5",
-      "source": "팝콘뉴스",
-      "source_url": "https://www.popcornnews.net",
-      "published": "2026-12-17T22:52:27+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
