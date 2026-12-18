@@ -2117,7 +2117,7 @@
     "9cf297d3e82b4fa9d154bac3": {
       "title": "HBM Could Take About 30% of “Global DRAM Wafer Capacity” in 2027, per Channel Checks. Bernstein’s DRAM Worry Shrinks - TIKR.com",
       "source": "TIKR.com",
-      "published_kst": "2026-12-14T23:14:30+09:00",
+      "published_kst": "2026-12-15T03:22:30+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     },
     "7e578279157a3c41973ae2ac": {
@@ -2299,11 +2299,17 @@
       "source": "Wccftech",
       "published_kst": "2026-12-18T00:50:07+09:00",
       "first_seen_kst": "2026-12-19T00:44:52+09:00"
+    },
+    "a9faf0ee51e1582b538522a1": {
+      "title": "HBM consumes about 3x wafer capacity per bit of traditional DRAM and tightens supply, Shay Boloor says - Traders Union",
+      "source": "Traders Union",
+      "published_kst": "2026-12-19T02:01:33+09:00",
+      "first_seen_kst": "2026-12-19T05:26:58+09:00"
     }
   },
-  "updated_at_kst": "2026-12-19T00:57:44+09:00",
-  "last_scan_count": 38,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-19T05:26:58+09:00",
+  "last_scan_count": 40,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2363,29 +2369,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-19T00:45:30+09:00",
+  "last_successful_delivery_kst": "2026-12-19T05:27:31+09:00",
   "telegram_message_ids": [
-    754,
-    755
+    756,
+    757
   ],
-  "telegram_message_id": 755,
+  "telegram_message_id": 757,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      754,
-      755
+      756,
+      757
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-19T00:45:30+09:00",
-    "alert_signature": "569f5467b93bcb3d7b560c5d3e30f89fb433dcbbed4eb96ed179ab5e9c93286e",
+    "confirmed_at_kst": "2026-12-19T05:27:31+09:00",
+    "alert_signature": "d6041e4fbc8df538a876276a44cbe9e2a1296bd07091a8f96cbddc361b93b696",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      754,
-      755
+      756,
+      757
     ],
     "photo_count": 2
   },
@@ -3604,10 +3610,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-19T00:52:59+09:00",
+    "started_at_kst": "2026-12-19T05:22:10+09:00",
     "rss_error_count": 0,
-    "run_id": "50330496105",
-    "finished_at_kst": "2026-12-19T00:58:00+09:00",
+    "run_id": "50380137691",
+    "finished_at_kst": "2026-12-19T05:27:34+09:00",
     "complete": false,
     "source_held": true
   }
