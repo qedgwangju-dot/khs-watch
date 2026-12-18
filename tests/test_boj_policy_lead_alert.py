@@ -774,7 +774,9 @@ class BojPolicyPathAlertTests(unittest.TestCase):
             / "boj-policy-lead-alert.yml"
         ).read_text(encoding="utf-8")
         from boj_policy_report import make_caption
-        self.assertIn("make_caption(title,body,data)",workflow)
+        self.assertIn("make_caption(title,body,data,model)",workflow)
+        self.assertIn('model.get("page_count")!=1',workflow)
+        self.assertNotIn("/sendMediaGroup",workflow)
         self.assertIn("/sendDocument",workflow)
         payload={"signal":{"key":"test","event_type":"official_speech","source":"Bank of Japan"},"source_link":"https://www.boj.or.jp/example.pdf"}
         self.assertIn('<a href="https://www.boj.or.jp/example.pdf">원문</a>',make_caption("BOJ","본문",payload))
