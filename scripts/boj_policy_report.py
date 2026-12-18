@@ -113,7 +113,7 @@ def render(path,title,body,payload):
     im=Image.new("RGB",(W,14000),BG); draw=ImageDraw.Draw(im); y=42
     def wrap(txt,f,width):
         rows=[]
-        for para in str(txt).splitlines() or [""]:
+        for para in re.sub(r"[\U0001F300-\U0001FAFF\uFE0F]", "", str(txt)).splitlines() or [""]:
             line=""
             for ch in para:
                 if line and draw.textlength(line+ch,font=f)>width:
