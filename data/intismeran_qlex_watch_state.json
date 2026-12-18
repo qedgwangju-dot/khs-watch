@@ -114,6 +114,7 @@
     "d14e774999499005e36a9b3f",
     "d4fef1c2517038c122ef8685",
     "dde2954c3d20a80f20ca2790",
+    "e26c5f1e3abe10d1bfaa8c97",
     "e2b24a27085339a3207f20d8",
     "e2e647037206c630220ff382",
     "ef372a3cb94bc3988bf8bea9",
@@ -163,6 +164,7 @@
     "672e851a2cc9773eaa5500b5",
     "6793d209004259920ff8d148",
     "684943746ff619e219ae84dd",
+    "685ca01f31b8e444c596538b",
     "6ab051c2bd6199a86615502b",
     "6ab91dc4ce48264e09933bc7",
     "6ce860990a3d9de25a5a4129",
@@ -332,7 +334,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-18T17:53:45+09:00",
+  "last_check_kst": "2026-12-19T01:45:21+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
@@ -347,14 +349,14 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-18T17:54:07+09:00",
+  "last_successful_delivery_kst": "2026-12-19T01:45:44+09:00",
   "telegram_message_ids": [
-    471
+    475
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d",
-  "message_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d",
-  "report_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d",
+  "last_successful_message_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad",
+  "message_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad",
+  "report_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad",
   "verified_event_keys": [],
   "source_health": {
     "news_succeeded": 35,
@@ -362,8 +364,8 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 18,
-      "deferred": 18,
+      "unverified": 17,
+      "deferred": 19,
       "prepared": 1
     },
     "context_005": "not_due"
@@ -371,21 +373,12 @@
   "deferred_candidates": [
     {
       "source": "Google News",
-      "title": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say - The Boston Globe",
-      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQTEo0S1haY3VkV1d3MUw1d0NaNVFydkVwNExJZm5oN1N1VG12ZmNkT0FpODkxeWF6NFB5a1J0eDNwSmY5ejl5b2liUkZPMEFKTVM5UVNQVVphdzNHOHg5cFZSZGl6Tlg5RjJHaFhKbmhoQXlUdFR2OVBFbjNINFFpcmdlblZqQ20xU0dMRG1HLVJsM3FXTkN6OXlwTHo4T1lkV21WWUkzR1V0ZWJkcURBcXJ5bjFSRmtPaVZjQnFB?oc=5",
-      "published": "Thu, 17 Dec 2026 14:29:57 GMT",
-      "text": "New bladder cancer vaccine results show signs of efficacy, Moderna and Merck say The Boston Globe",
-      "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
-    },
-    {
-      "source": "Google News",
       "title": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise - Endpoints News",
       "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQMnl4UUFlb05vLWtfd29xUHBCdzlIQTY1Y2FtOWFxWXpwbm12a2ppN2NtQTF6S3ZSNUxjU0M3R1U2NFZzRmFXRnFhekJ6V3VQYWhpeERSajczZDVUaDRSU0JhXzFicXZhenQyZ0p3VVZGMmw3Uk5BMGJGN3VSSWxVM1pxbGxPajREcDBV?oc=5",
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Google News",
@@ -394,7 +387,7 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Google News",
@@ -403,7 +396,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Google News",
@@ -412,7 +405,7 @@
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Google News",
@@ -421,7 +414,7 @@
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Google News",
@@ -430,7 +423,7 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Bing News",
@@ -439,7 +432,7 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError",
-      "retry_at": "2026-12-18T15:48:09+00:00"
+      "retry_at": "2026-12-18T17:15:21+00:00"
     },
     {
       "source": "Bing News",
@@ -551,9 +544,9 @@
     }
   ],
   "candidate_retry_health": {
-    "unverified": 18,
-    "deferred": 20,
-    "prepared": 0
+    "unverified": 17,
+    "deferred": 19,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -562,5 +555,5 @@
       "source": "https://www.merck.com/news/merck-and-moderna-announce-phase-2-interpath-005-trial-evaluating-intismeran-autogene-plus-keytruda-pembrolizumab-in-patients-with-radically-resected-high-risk-muscle-invasive-urothelial-cance/"
     }
   },
-  "verified_generic_report_sha256": "82b71222b7861a59b3c2246c454d8b8c7993c9634c6c0271721973b743957f6d"
+  "verified_generic_report_sha256": "b6bf8a9e57562ece6724a8e7364fcb90641d2b2421defb83f9c759d8636bf7ad"
 }
