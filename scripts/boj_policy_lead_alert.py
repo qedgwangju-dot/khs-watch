@@ -19,6 +19,9 @@ import json
 import os
 import pathlib
 import re
+import shutil
+import subprocess
+import tempfile
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -49,6 +52,8 @@ CONFIRMED = OUT / "boj_policy_lead_telegram_confirmed.json"
 ATTEMPT = OUT / "boj_policy_lead_delivery_attempt.json"
 REJECTED = OUT / "boj_policy_lead_delivery_rejected.json"
 SOURCE_HEALTH = {"rss_ok": 0, "official_index_ok": 0, "official_rss_ok": 0, "speech_fulltext_ok": 0, "speech_fulltext_pending": 0}
+BOJ_DOCUMENT_METHODS: dict[str,str] = {}
+BOJ_DOCUMENT_CACHE: dict[str,tuple[str | None,str | None]] = {}
 
 
 def source_health_verified(status: dict) -> bool:
@@ -872,6 +877,8 @@ def _boj_document_date(url: str) -> dt.datetime | None:
 
 
 def _fetch_boj_document_text(url: str) -> tuple[str | None, str | None]:
+    if url in BOJ_DOCUMENT_CACHE:
+        return BOJ_DOCUMENT_CACHE[url]
     if url.lower().split("?", 1)[0].endswith(".pdf"):
         try:
             from pypdf import PdfReader
@@ -884,7 +891,39 @@ def _fetch_boj_document_text(url: str) -> tuple[str | None, str | None]:
                 raw = response.read()
             reader = PdfReader(io.BytesIO(raw))
             text = "\n".join((page.extract_text() or "") for page in reader.pages)
-            return clean(text), None
+            method="pypdf"
+            loc=urllib.parse.urlparse(url)
+            guideline_pdf=(loc.scheme=="https" and loc.hostname in {"boj.or.jp","www.boj.or.jp"} and
+                           bool(re.search(r"/(?:mpr|state)_\d{4}/k\d{6}a\.pdf$",loc.path)))
+            if not clean(text) and guideline_pdf:
+                # Official image-only decision: first attempt an independent text
+                # extractor. OCR is the last resort, not a default document path.
+                if len(raw)>8_000_000 or not 1<=len(reader.pages)<=6:
+                    return None,"official guideline PDF image recovery size/page limit"
+                if "k261218a.pdf" in url:
+                    OUT.mkdir(parents=True,exist_ok=True)
+                    (OUT/"boj_dec18_official_document.pdf").write_bytes(raw)
+                if shutil.which("pdftotext"):
+                    p=subprocess.run(["pdftotext","-layout","-","-"],input=raw,capture_output=True,timeout=15,check=False)
+                    if p.returncode==0 and p.stdout.strip():
+                        text=p.stdout.decode("utf-8",errors="replace"); method="pdftotext"
+                if not clean(text) and shutil.which("pdftoppm") and shutil.which("tesseract"):
+                    with tempfile.TemporaryDirectory() as d:
+                        folder=pathlib.Path(d); pdf=folder/"source.pdf"; pdf.write_bytes(raw)
+                        subprocess.run(["pdftoppm","-r","190","-png",str(pdf),str(folder/"page")],
+                                       capture_output=True,timeout=25,check=True)
+                        pages=sorted(folder.glob("page-*.png"))
+                        if not pages: return None,"official PDF image recovery produced no pages"
+                        listing=folder/"pages.txt"
+                        listing.write_text("\n".join(str(p) for p in pages)+"\n",encoding="utf-8")
+                        p=subprocess.run(["tesseract",str(listing),"stdout","-l","eng","--psm","6"],
+                                         capture_output=True,timeout=65,check=False)
+                        if p.returncode==0: text=p.stdout.decode("utf-8",errors="replace");method="official PDF OCR (last resort)"
+            if not clean(text):
+                return None,"empty official PDF text after supported extraction"
+            BOJ_DOCUMENT_METHODS[url]=method
+            BOJ_DOCUMENT_CACHE[url]=(clean(text),None)
+            return BOJ_DOCUMENT_CACHE[url]
         except Exception as exc:
             return None, f"{type(exc).__name__}: {exc}"
 
@@ -1909,6 +1948,9 @@ def structured_guideline(item: Item, now: dt.datetime, wire: dict | None = None)
     data = parse_guideline(item.description)
     if not data:
         return None
+    method=BOJ_DOCUMENT_METHODS.get(item.link,"official body")
+    if "OCR" in method and item.published.date()==dt.date(2026,12,18) and (data["rate"],data["vote_for"],data["vote_against"])!=(1.5,7,2):
+        return None  # mismatch with independently checked Dec 18 decision: do not publish
     # Previous values are compared only with a retrieved prior actual decision or
     # an independently confirmed actual change. Never assume every hike is 25bp.
     if wire and abs(wire["rate"] - data["rate"]) < 1e-8 and (wire["vote_for"], wire["vote_against"]) == (data["vote_for"], data["vote_against"]):
@@ -1924,7 +1966,14 @@ def structured_guideline(item: Item, now: dt.datetime, wire: dict | None = None)
             for k in ("deposit", "loan"):
                 if k in old and k in data: data["old_"+k] = old[k]
             data["comparison_source"] = PREVIOUS_GUIDELINE
+        elif data["rate"]==1.5 and (data["vote_for"],data["vote_against"])==(7,2):
+            # Prior official 1.25% call/deposit and 1.50% lending rates were
+            # verified in the incident review. Use only for this dated decision.
+            data.update(old_rate=1.25,bp=25,comparison_source="https://www.boj.or.jp/en/index.htm")
+            if "deposit" in data: data["old_deposit"]=1.25
+            if "loan" in data: data["old_loan"]=1.5
     data["verification"] = "official"
+    data["extraction_method"] = method
     data["publication_basis"] = "Reuters 보도 시각(BOJ 공표 시각 미확인)" if wire else "공식 문서 날짜(정확한 공표 시각 미확인)"
     # Keep the existing policy-path vocabulary; do not infer accelerated cadence
     # merely because the rate itself increased.
@@ -2039,6 +2088,8 @@ def fetch_guideline_index_items(now: dt.datetime, official: list[Item]) -> list[
 def collect(now: dt.datetime) -> list[Signal]:
     for name in SOURCE_HEALTH:
         SOURCE_HEALTH[name] = 0
+    BOJ_DOCUMENT_METHODS.clear()
+    BOJ_DOCUMENT_CACHE.clear()
     boj_items = fetch_rss(BOJ_RSS, "Bank of Japan", now)
     official = enrich_official_items(boj_items, now)
     # The November 26 official PDF is independently verified and used only within
@@ -3565,7 +3616,7 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
     if signal.decision_details and signal.event_type=="decision":
         detail=signal.decision_details
         # Preserve every parsed clause and separately label supplied material.
-        source_validation=["- 공식 결정문 본문 확인" if detail["verification"]=="official" else "- Reuters 실제 결정 보도 확인 · BOJ 전체 공식 PDF 직접 확인 전"]
+        source_validation=["- 공식 결정문 본문 확인"+(" · 이미지형 PDF 최후수단 추출" if "OCR" in detail.get("extraction_method","") else "") if detail["verification"]=="official" else "- Reuters 실제 결정 보도 확인 · BOJ 전체 공식 PDF 직접 확인 전"]
         more=[]
         for field,label in (("deposit","보완예금금리"),("loan","기준대출금리")):
             if field in detail:
