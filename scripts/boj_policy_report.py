@@ -79,6 +79,18 @@ def chart_model(payload):
                 att=details["attachment_numbers"]; v=att.get(key); old=att.get("old_"+key)
                 if num(v) and num(old):
                     charts.append({"title":label+" (제공 이미지)","unit":"% · 독립 원문 확인 전","rows":[["직전",old],["신규",v]],"note":"제공 결정문 이미지와 직전 기준을 이용한 보완; 라이브 PDF 검증 아님."})
+    conference=s.get("conference_details") or {}
+    if kind=="press_conference" and conference:
+        current=conference.get("current_rate")
+        bounds=conference.get("neutral_range")
+        stage="총재 회견 보도 · 새 정책금리 결정 아님"
+        if num(current):
+            headline=f"정책금리 {current:.2f}% · 추가 인상 시점 미정"
+        if (num(current) and isinstance(bounds,list) and len(bounds)==2
+                and all(num(x) for x in bounds) and 0<=bounds[0]<bounds[1]<=10):
+            charts.append({"title":"기존 중립금리 추정 범위와 현재 금리","unit":"% · 기존 추정 및 오전 확정 결정",
+                           "rows":[["추정 하단",bounds[0]],["현재 정책금리",current],["추정 상단",bounds[1]]],
+                           "note":"기존 1.1~2.5% 추정 범위; 12월 17일 자료. 오후 회견에서 수정 범위나 최종 금리를 발표한 것은 아님."})
     context=details.get("policy_context") or {}
     poll=context.get("poll") or {}
     history=context.get("history") or {}
