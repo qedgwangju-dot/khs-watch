@@ -23,6 +23,8 @@ on:
     paths:
       - ".github/workflows/boj-policy-lead-alert.yml"
       - "scripts/boj_policy_lead_alert.py"
+      - "scripts/boj_decision_documents.py"
+      - "scripts/boj_policy_report.py"
       - "scripts/yen_carry_fx_shock.py"
       - "scripts/khs_source_fetch.py"
       - "tests/test_boj_policy_lead_alert.py"
@@ -30,6 +32,8 @@ on:
     paths:
       - ".github/workflows/boj-policy-lead-alert.yml"
       - "scripts/boj_policy_lead_alert.py"
+      - "scripts/boj_decision_documents.py"
+      - "scripts/boj_policy_report.py"
       - "scripts/yen_carry_fx_shock.py"
       - "scripts/khs_source_fetch.py"
       - "tests/test_boj_policy_lead_alert.py"
@@ -77,12 +81,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install BOJ document parser
-        run: pip install --disable-pip-version-check pypdf googlenewsdecoder==0.1.7
+      - name: Install BOJ document parser and chart dependencies
+        run: |
+          pip install --disable-pip-version-check pypdf googlenewsdecoder==0.1.7 Pillow==11.3.0
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || ! command -v pdftotext >/dev/null || ! command -v tesseract >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk poppler-utils tesseract-ocr tesseract-ocr-eng
+          fi
 
       - name: Validate BOJ policy path monitor
         run: |
-          python -m py_compile scripts/boj_policy_lead_alert.py
+          python -m py_compile scripts/boj_policy_lead_alert.py scripts/boj_decision_documents.py scripts/boj_policy_report.py
           python -m unittest tests/test_boj_policy_lead_alert.py -v
 
       - name: Check BOJ policy path changes
@@ -95,6 +104,10 @@ jobs:
           # A failed remote read must never fall back to a stale state snapshot.
           git show FETCH_HEAD:data/boj_policy_lead_alert_state.json > /tmp/boj_remote_state.json
           python scripts/boj_policy_lead_alert.py --guard-state /tmp/boj_remote_state.json
+
+      - name: Generate and verify BOJ numeric chart PNG
+        if: hashFiles('out/boj_policy_lead_alert.json') != '' && hashFiles('out/boj_policy_lead_alert.md') != ''
+        run: python scripts/boj_policy_report.py
 
       - name: Publish status summary
         if: always()
@@ -148,6 +161,7 @@ jobs:
               STATE, CONFIRMED, REJECTED, prepare_delivery_attempt,
               valid_delivery_confirmation, write_json_atomic,
           )
+          from boj_policy_report import verified_png, make_caption, multipart_document
 
           token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
           chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
@@ -161,43 +175,28 @@ jobs:
           if not identity.get("ok") or actual.lower() != expected.lower():
               raise RuntimeError(f"Wrong Telegram bot configured: expected @{expected}, got @{actual or 'unknown'}")
 
+          # Resolve the existing configured recipient; do not use a fallback.
+          with urllib.request.urlopen(
+              urllib.request.Request(f"https://api.telegram.org/bot{token}/getChat",
+                                     data=urllib.parse.urlencode({"chat_id":chat_id}).encode(),method="POST"),timeout=25
+          ) as response:
+              chat_result=json.loads(response.read().decode("utf-8"))
+          chat=chat_result.get("result") or {}
+          resolved_id=chat.get("id")
+          if chat_result.get("ok") is not True or type(resolved_id) is not int:
+              raise RuntimeError("BOJ recipient preflight failed")
+          if re.fullmatch(r"-?\d+",chat_id):
+              if str(resolved_id)!=chat_id: raise RuntimeError("BOJ recipient ID mismatch")
+          elif chat_id.startswith("@"):
+              if str(chat.get("username","")).lower()!=chat_id[1:].lower(): raise RuntimeError("BOJ recipient username mismatch")
+          else:
+              raise RuntimeError("BOJ recipient format unsupported")
           title = pathlib.Path("out/boj_policy_lead_alert_title.txt").read_text(encoding="utf-8").strip()
           body = pathlib.Path("out/boj_policy_lead_alert.md").read_text(encoding="utf-8").strip()
-          raw = f"{title}\n\n{body}"
-          url_pattern = re.compile(r"https?://[^\s<>()]+")
-          def render_line(line):
-              for prefix, label in (("원문: ", "원문"), ("보도 중계 링크: ", "보도 중계 링크(원문 미확인)")):
-                  if line.startswith(prefix):
-                      source_url = line[len(prefix):].strip()
-                      return f'<a href="{html.escape(source_url, quote=True)}">{label}</a>'
-
-              rendered_line = []
-              cursor = 0
-              for match in url_pattern.finditer(line):
-                  rendered_line.append(html.escape(line[cursor:match.start()]))
-                  raw_url = match.group(0)
-                  clean_url = raw_url.rstrip(".,);]")
-                  suffix = raw_url[len(clean_url):]
-                  rendered_line.append(
-                      f'<a href="{html.escape(clean_url, quote=True)}">링크</a>'
-                  )
-                  rendered_line.append(html.escape(suffix))
-                  cursor = match.end()
-              rendered_line.append(html.escape(line[cursor:]))
-              return "".join(rendered_line)
-
-          rendered = [render_line(line) for line in raw.splitlines()]
-          text = "\n".join(rendered)
-          if len(text) > 4096:
-              raise RuntimeError(f"BOJ Telegram message too long after HTML rendering: {len(text)}")
-          payload = urllib.parse.urlencode(
-              {
-                  "chat_id": chat_id,
-                  "text": text,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true",
-              }
-          ).encode("utf-8")
+          data=json.loads(pathlib.Path("out/boj_policy_lead_alert.json").read_text(encoding="utf-8"))
+          model, content=verified_png()
+          caption=make_caption(title,body,data)
+          payload,content_type=multipart_document(resolved_id,caption,content)
           # Persist a BOJ-only delivery intent before the non-idempotent request.
           # The same invocation may retry a conflicting Git push, but never send
           # a second Telegram request after an ambiguous network response.
@@ -211,7 +210,7 @@ jobs:
           for index in range(4):
               git("fetch", "origin", "main")
               git("reset", "--hard", "FETCH_HEAD")
-              attempt = prepare_delivery_attempt(run_id, run_attempt, dt.datetime.now(ZoneInfo("Asia/Seoul")))
+              attempt = prepare_delivery_attempt(run_id, run_attempt, dt.datetime.now(ZoneInfo("Asia/Seoul")), png_sha256=model["sha256"])
               git("add", str(STATE))
               if git("diff", "--cached", "--quiet", check=False).returncode == 0:
                   break  # Our exact intent is already present remotely.
@@ -243,7 +242,7 @@ jobs:
               return True
 
           request = urllib.request.Request(
-              f"https://api.telegram.org/bot{token}/sendMessage", data=payload, method="POST"
+              f"https://api.telegram.org/bot{token}/sendDocument", data=payload, method="POST", headers={"Content-Type":content_type}
           )
           try:
               with urllib.request.urlopen(request, timeout=25) as response:
@@ -263,8 +262,10 @@ jobs:
                   raise RuntimeError("Telegram explicitly rejected BOJ delivery; safe retry only after backoff")
               raise RuntimeError("BOJ_DELIVERY=unconfirmed response; reconcile before retry")
           receipt = result.get("result") or {}
-          if re.fullmatch(r"-?\d+", chat_id) and str((receipt.get("chat") or {}).get("id")) != chat_id:
-              raise RuntimeError("BOJ_DELIVERY=unconfirmed receipt chat mismatch; reconcile before retry")
+          document=receipt.get("document") or {}
+          if ((receipt.get("chat") or {}).get("id")!=resolved_id or
+              not document.get("file_id") or document.get("file_size")!=len(content)):
+              raise RuntimeError("BOJ_DELIVERY=unconfirmed receipt chat or PNG document mismatch; reconcile before retry")
 
           confirmed = {
               "status": "confirmed",
@@ -274,7 +275,11 @@ jobs:
               "message_id": receipt.get("message_id"),
               "attempt_id": attempt["attempt_id"],
               "signal_key": attempt["signal_key"],
-              "render_mode": "HTML",
+              "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
+              "png_sha256": model["sha256"],
+              "chat_verified": True,
+              "document_file_id": document["file_id"],
+              "document_size": document["file_size"],
               "source_link_label": "원문/중계 링크 구분",
               "confirmed_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
           }
@@ -283,7 +288,7 @@ jobs:
           write_json_atomic(CONFIRMED, confirmed)
           print(
               "telegram_delivery_confirmed=true lane=boj_policy "
-              f"bot_username=@{actual} message_id={confirmed['message_id']} render_mode=HTML source_link=원문"
+              f"bot_username=@{actual} message_id={confirmed['message_id']} render_mode=PNG_DOCUMENT chat_verified=true document_size_verified=true"
           )
           PY
 
@@ -301,6 +306,10 @@ jobs:
             out/boj_policy_lead_watch.md
             out/boj_policy_lead_alert.md
             out/boj_policy_lead_alert.json
+            out/boj_policy_lead_alert_title.txt
+            out/boj_policy_report.png
+            out/boj_policy_report_chart.json
+            out/boj_dec18_official_document.pdf
             out/boj_policy_market_context.json
             out/boj_policy_lead_telegram_confirmed.json
             out/boj_policy_lead_delivery_attempt.json

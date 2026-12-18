@@ -773,11 +773,13 @@ class BojPolicyPathAlertTests(unittest.TestCase):
             / "workflows"
             / "boj-policy-lead-alert.yml"
         ).read_text(encoding="utf-8")
-        self.assertIn('("원문: ", "원문")', workflow)
-        self.assertIn("보도 중계 링크(원문 미확인)", workflow)
-        self.assertIn('>링크</a>', workflow)
-        self.assertIn('url_pattern = re.compile', workflow)
-        self.assertIn('parse_mode": "HTML"', workflow)
+        from boj_policy_report import make_caption
+        self.assertIn("make_caption(title,body,data)",workflow)
+        self.assertIn("/sendDocument",workflow)
+        payload={"signal":{"key":"test","event_type":"official_speech","source":"Bank of Japan"},"source_link":"https://www.boj.or.jp/example.pdf"}
+        self.assertIn('<a href="https://www.boj.or.jp/example.pdf">원문</a>',make_caption("BOJ","본문",payload))
+        payload["source_link"]="https://news.google.com/rss/articles/test"
+        self.assertIn("보도 중계 링크",make_caption("BOJ","본문",payload))
 
     def test_provisional_statement_detail_does_not_alert_before_official_verification(self):
         signal = verified_event_signals(dt.datetime(2026, 9, 18, 14, 0, tzinfo=KST))[0]
@@ -2029,6 +2031,94 @@ class BojPolicyPathAlertTests(unittest.TestCase):
     def test_governor_economic_acceleration_is_not_rate_guidance(self):
         from boj_policy_lead_alert import governor_speech_details
         self.assertFalse(governor_speech_details("Economic growth may accelerate next year. The next meeting is in December.")["facts"])
+
+
+    def test_new_guideline_title_actual_decision_not_reference(self):
+        from boj_decision_documents import is_guideline_title, parse_guideline, parse_dec18_reuters
+        self.assertTrue(is_guideline_title("Change in the Guideline for Money Market Operations [PDF]"))
+        self.assertFalse(is_guideline_title("(Reference) Change in the Guideline for Money Market Operations (December 2026 MPM)"))
+        doc=("December 18, 2026 Bank of Japan. At the Monetary Policy Meeting held today, "
+             "the Policy Board of the Bank of Japan decided, by a 7-2 majority vote, to set the following guideline for money market operations. "
+             "The Bank will encourage the uncollateralized overnight call rate to remain at around 1.5 percent. "
+             "The interest rate applied to the complementary deposit facility (excluding required reserve balances) will be 1.5 percent. "
+             "The basic loan rate applicable under the complementary lending facility will be 1.75 percent. "
+             "The new guideline for money market operations will be effective from December 21, 2026. "
+             "The Bank will continue to raise the policy interest rate and consider the timing and pace of adjustment. "
+             "Voting for the action: UEDA Kazuo, HIMINO Ryozo, UCHIDA Shinichi, TAKATA Hajime, TAMURA Naoki, KOEDA Junko, and MASU Kazuyuki. "
+             "Voting against the action: ASADA Toichiro and SATO Ayano.")
+        d=parse_guideline(doc)
+        self.assertEqual((d["rate"],d["vote_for"],d["vote_against"],d["deposit"],d["loan"]),(1.5,7,2,1.5,1.75))
+        self.assertEqual(d["effective"],"2026-12-21")
+        self.assertEqual(d["opponents"],["아사다","사토"])
+        split=doc.replace("timing and pace","timing and \n2\n\fpace")
+        self.assertTrue(parse_guideline(split)["conditional_pace"])
+        self.assertIn("추가 인상 방향 유지; 시기·속도는 전망 실현 가능성과 위험에 따라 결정.",parse_guideline(split)["facts"])
+        noisy=doc.replace("timing and pace","timing and 2 pace")+" CPI (all items less fresh food) has been at around 2.5 percent. The CPI is likely to accelerate to a level clearly above 2 percent. Global Al-related demand and the government's various measures. Producer price index crude oil depreciation of the yen."
+        self.assertTrue(parse_guideline(noisy)["conditional_pace"])
+        self.assertIn("신선식품 제외 소비자물가: 최근 약 2.5%.",parse_guideline(noisy)["facts"])
+        from unittest.mock import patch
+        import boj_policy_lead_alert as mod
+        now=dt.datetime(2026,12,18,12,20,tzinfo=KST)
+        item=mod.Item(title="Change in the Guideline for Money Market Operations",source="Bank of Japan",link="https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",published=now,description=noisy)
+        with patch.object(mod,"_fetch_boj_document_text",return_value=(None,"unavailable")):
+            sig=mod.structured_guideline(item,now)
+        self.assertEqual(sig.level,1)
+        self.assertTrue(sig.conditional_pace)
+
+        self.assertIsNone(parse_guideline("Forecast: Bank may raise rates to 1.5 percent. Figure 7-2."))
+        self.assertIsNone(parse_guideline(doc.replace("7-2 majority vote","7-1 majority vote")))
+        wire="TOKYO, Dec 18. The Bank of Japan raised interest rates. The central bank raised its policy rate by 25 basis points to 1.5% in a 7-2 vote. Board members Asada and Sato dissented, calling to keep rates steady. A widely expected move."
+        self.assertEqual(parse_dec18_reuters(wire)["old_rate"],1.25)
+        self.assertIsNone(parse_dec18_reuters("The Bank of Japan is expected to raise its rate to 1.5% on Dec 18."))
+
+    def test_png_chart_preserves_numeric_decision_and_rejects_stale_market(self):
+        import tempfile
+        from PIL import Image
+        from boj_policy_report import chart_model, render, make_caption, multipart_document
+        data={"signal":{"key":"dec18","event_type":"decision","policy_rate":1.5,"hike_bp":25,
+                        "vote_for":7,"vote_against":2,"decision_details":{"verification":"official","old_rate":1.25,
+                        "deposit":1.5,"old_deposit":1.25,"loan":1.75,"old_loan":1.5}},
+              "market":{"event_time":"2026-12-18T12:00:46+09:00","usd_jpy_event":{"reference_price":161.5,
+                        "latest_price":161.3,"change_pct":-0.1238,"reference_epoch":1,"latest_epoch":2,
+                        "latest_time":"2026-12-18T12:00:00+09:00"}},
+              "source_link":"https://www.boj.or.jp/test.pdf"}
+        m=chart_model(data)
+        self.assertEqual(m["headline"],"1.25% → 1.50% (+25bp)")
+        self.assertEqual(m["charts"][0]["rows"],[["직전",1.25],["이번 결정",1.5]])
+        self.assertEqual(m["charts"][1]["rows"],[["찬성",7],["반대",2]])
+        self.assertEqual(len(m["charts"]),4)
+        body="【정책경로】\n기조물가 2% 안정과 상방 위험 차단.\n【검증】\n반대 의견·시행일 보존.\n원문: https://www.boj.or.jp/test.pdf"
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"report.png"
+            r=render(path,"BOJ 금리 결정",body,data)
+            self.assertEqual(r["chart_count"],4)
+            self.assertGreater(r["height"],800)
+            with Image.open(path) as im:
+                self.assertEqual(im.size,(1080,r["height"]))
+                im.verify()
+            payload,typ=multipart_document(123,make_caption("BOJ",body,data),path.read_bytes())
+            self.assertIn(b'filename="BOJ_policy_report.png"',payload)
+            self.assertIn(path.read_bytes(),payload)
+            self.assertIn("multipart/form-data",typ)
+        notice={"signal":{"key":"notice","event_type":"government_notice","notice_current":1.25,"notice_target":1.5}}
+        self.assertIn("실제 정책 결정 아님",chart_model(notice)["stage"])
+        speech={"signal":{"key":"speech","event_type":"official_speech","source":"BOJ","note":"조건부 인상"}}
+        self.assertTrue(chart_model(speech)["flow"])
+        self.assertFalse(chart_model(speech)["charts"])
+
+    def test_png_confirmation_must_match_intent_and_recipient(self):
+        from boj_policy_lead_alert import valid_delivery_confirmation
+        attempt={"attempt_id":"test","signal_key":"k","png_sha256":"abc"}
+        receipt={"status":"confirmed","lane":"boj_policy","bot_username":"khs8879887988798879_bot",
+                 "attempt_id":"test","signal_key":"k","message_id":123,
+                 "confirmed_at_kst":"2026-12-18T12:30:00+09:00"}
+        self.assertFalse(valid_delivery_confirmation(receipt,attempt))
+        receipt.update(png_sha256="abc",chat_verified=True,document_file_id="fixture",document_size=1234)
+        self.assertTrue(valid_delivery_confirmation(receipt,attempt))
+        self.assertFalse(valid_delivery_confirmation(dict(receipt,png_sha256="other"),attempt))
+        self.assertFalse(valid_delivery_confirmation(dict(receipt,chat_verified=False),attempt))
+        self.assertFalse(valid_delivery_confirmation(dict(receipt,message_id=0),attempt))
+
 
 
 if __name__ == "__main__":
