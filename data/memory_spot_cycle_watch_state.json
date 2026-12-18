@@ -1943,7 +1943,7 @@
     "ec3613825c403189a204159b": {
       "title": "NAND Flash Spot Prices Plummet By Over 20% In A Single Week As Sellers Rush To Dump Inventory, Offering Renewed Hope For Cheaper SSDs In 2027 - Wccftech",
       "source": "Wccftech",
-      "published_kst": "2026-12-09T21:09:44+09:00",
+      "published_kst": "2026-12-09T17:00:00+09:00",
       "first_seen_kst": "2026-12-10T07:41:20+09:00"
     },
     "c1fddae2255dd6d3187ae26a": {
@@ -2275,10 +2275,22 @@
       "source": "TradingKey",
       "published_kst": "2026-12-18T08:47:11+09:00",
       "first_seen_kst": "2026-12-18T11:12:01+09:00"
+    },
+    "4a6ee95217508bc0058966bd": {
+      "title": "Micron DRAM shortage — 2027 and 2028 Outlook Amid AI Boom - The Korea Daily",
+      "source": "The Korea Daily",
+      "published_kst": "2026-12-18T17:39:16+09:00",
+      "first_seen_kst": "2026-12-18T17:45:22+09:00"
+    },
+    "d264853f71fb8a97437b9d13": {
+      "title": "Micron (MU) Q1 FY2027 Earnings Call: CapEx, HBM Pricing and Memory Supply Outlook - TradingKey",
+      "source": "TradingKey",
+      "published_kst": "2026-12-18T17:00:32+09:00",
+      "first_seen_kst": "2026-12-18T17:45:22+09:00"
     }
   },
-  "updated_at_kst": "2026-12-18T11:56:19+09:00",
-  "last_scan_count": 39,
+  "updated_at_kst": "2026-12-18T17:45:25+09:00",
+  "last_scan_count": 36,
   "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2339,29 +2351,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-18T11:12:35+09:00",
+  "last_successful_delivery_kst": "2026-12-18T17:45:49+09:00",
   "telegram_message_ids": [
-    750,
-    751
+    752,
+    753
   ],
-  "telegram_message_id": 751,
+  "telegram_message_id": 753,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      750,
-      751
+      752,
+      753
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-18T11:12:35+09:00",
-    "alert_signature": "abeaebce038ecc5a7c5ee46e83b4b0afa2ef07b99061edfe0aa91be52553efe0",
+    "confirmed_at_kst": "2026-12-18T17:45:49+09:00",
+    "alert_signature": "e2bf2e29ee9e7dfe6a3c9fbc776833328aa962ed82684f946c5ef39a9c3074c9",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      750,
-      751
+      752,
+      753
     ],
     "photo_count": 2
   },
@@ -3050,33 +3062,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-15:2a766de5b7ec5f8a",
+    "index_event_id": "ornn-ocpi:2026-12-17:7184f747b169523f",
     "index": {
-      "settlement_date": "2026-12-15",
+      "settlement_date": "2026-12-17",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.73,
-          "one_day_pct": 0.7,
-          "seven_day_pct": -8.4,
-          "thirty_day_pct": -10.8
+          "usd_per_gpu_hour": 2.52,
+          "one_day_pct": -4.5,
+          "seven_day_pct": -14.0,
+          "thirty_day_pct": -13.7
         },
         "H200": {
-          "usd_per_gpu_hour": 5.2,
-          "one_day_pct": -8.0,
-          "seven_day_pct": -15.3,
-          "thirty_day_pct": -17.2
+          "usd_per_gpu_hour": 4.95,
+          "one_day_pct": -1.8,
+          "seven_day_pct": -24.4,
+          "thirty_day_pct": -24.8
         },
         "B200": {
-          "usd_per_gpu_hour": 8.52,
-          "one_day_pct": 0.2,
-          "seven_day_pct": -2.0,
-          "thirty_day_pct": -11.8
+          "usd_per_gpu_hour": 8.35,
+          "one_day_pct": -1.3,
+          "seven_day_pct": -2.5,
+          "thirty_day_pct": -11.5
         },
         "B300": {
-          "usd_per_gpu_hour": 10.35,
-          "one_day_pct": -2.3,
-          "seven_day_pct": -3.0,
-          "thirty_day_pct": -5.0
+          "usd_per_gpu_hour": 10.21,
+          "one_day_pct": 0.3,
+          "seven_day_pct": -7.0,
+          "thirty_day_pct": -9.6
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3580,10 +3592,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-18T11:51:16+09:00",
+    "started_at_kst": "2026-12-18T17:40:26+09:00",
     "rss_error_count": 0,
-    "run_id": "50211963069",
-    "finished_at_kst": "2026-12-18T11:56:38+09:00",
+    "run_id": "50258280457",
+    "finished_at_kst": "2026-12-18T17:45:52+09:00",
     "complete": false,
     "source_held": true
   }
