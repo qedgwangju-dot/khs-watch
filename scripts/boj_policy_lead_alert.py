@@ -116,6 +116,7 @@ QUERIES = (
     '"Bank of Japan" Reuters rate decision when:1d',
     'BOJ Reuters policy meeting interest rate when:2d',
     'BOJ Ueda press conference Reuters when:1d',
+    '"Bank of Japan" Ueda comments news conference Reuters when:1d',
     '"Bank of Japan" additional rate hikes Reuters when:2d',
     '"Bank of Japan" neutral rate Ueda Reuters when:3d',
     '"Summary of Opinions" BOJ Reuters when:7d',
@@ -381,6 +382,7 @@ class Signal:
     notice_target: float | None = None
     notice_evidence: tuple[str, ...] = ()
     decision_details: dict | None = None
+    conference_details: dict | None = None
 
 
 def clean(value: str) -> str:
@@ -2109,6 +2111,94 @@ def fetch_guideline_index_items(now: dt.datetime, official: list[Item]) -> list[
     return result
 
 
+# December 18 Reuters excerpts were retrieved and reviewed on December 18,
+# 2026, 16:37 KST. This is a dated, source-attributed recovery record, NOT an
+# official BOJ transcript, not a new live retrieval, and never a future trigger.
+DEC18_CONF_URL = "https://www.reuters.com/markets/asia/bank-japan-governor-uedas-comments-news-conference-2026-12-18/"
+DEC18_CONF_PUBLISHED = dt.datetime(2026,12,18,15,58,42,tzinfo=KST)
+DEC18_CONF_REVIEWED = dt.datetime(2026,12,18,16,37,tzinfo=KST)
+DEC18_CONF_FACTS = (
+    "현재 정책금리 1.50% — 오전 25bp 인상과 7대2 표결의 후속 회견; 새 금리 결정 없음",
+    "인상 시기·속도: 미리 정한 인상 간격 없이 회의마다 경제·물가·금융 데이터를 확인; 다음 인상 시점 미확정",
+    "금융환경은 공식 통계상 상당히 완화적이나 설문조사 선행지표에서 인상 효과가 나타나기 시작",
+    "기업 대출금리는 인상에도 크게 오르지 않았지만 일부 기업은 단기 대출 또는 고정금리에서 변동금리 대출로 전환",
+    "일부 중소기업의 차입비용 상승이 조사에서 포착; 금리 인상의 파급 효과가 커질 수 있어 점검",
+    "물가: 10월 전망에 대체로 부합; 10월 이후 상방 위험이 뚜렷이 확대됐다는 평가 아님",
+    "2027년 봄 물가상승률이 2%를 향해 점진 둔화하면서 소비 회복을 지원할 전망",
+    "경기: 고용·임금·소득 여건이 양호해 소비와 경제가 견조",
+    "환율: 기업 임금·가격 설정이 적극화되어 환율이 물가에 미치는 영향이 커졌고 기대인플레이션을 통해 기조물가에도 파급 가능",
+    "미국 경기·금융시장 및 환율이 일본 경제·물가·정책에 미치는 영향을 면밀히 점검",
+    "중립금리: 추가 데이터 확보 후 추정치 수정 가능성을 검토; 새 추정치 발표 또는 최종 금리 확정 아님",
+)
+
+def parse_ueda_conference_facts(body):
+    """Recognize substantive Reuters conference clauses, not preview headlines."""
+    t=clean(body).lower().replace("’","'").replace("‘","'")
+    if not ("ueda" in t and any(x in t for x in ("news briefing","news conference","press conference"))
+            and ("following are excerpts" in t or "post-meeting" in t)):
+        return ()
+    facts=[]
+    rules=(
+        (("each meeting","preset","pace"),DEC18_CONF_FACTS[1]),
+        (("formal data","leading indicators","beginning to show"),DEC18_CONF_FACTS[2]),
+        (("corporate borrowing rates","short-term lending","floating-rate lending"),DEC18_CONF_FACTS[3]),
+        (("smaller firms","rising borrowing costs"),DEC18_CONF_FACTS[4]),
+        (("october","roughly on track","inflation"),DEC18_CONF_FACTS[5]),
+        (("next spring","moderate","2% target","consumption"),DEC18_CONF_FACTS[6]),
+        (("job, wage and income","resilient"),DEC18_CONF_FACTS[7]),
+        (("currency moves","raising prices and wages","inflation expectations"),DEC18_CONF_FACTS[8]),
+        (("us economic developments","currency moves","monetary policy"),DEC18_CONF_FACTS[9]),
+        (("more data","revised estimates","neutral"),DEC18_CONF_FACTS[10]),
+    )
+    for terms,fact in rules:
+        if all(term in t for term in terms):
+            facts.append(fact)
+    # An old article or a preview cannot pass on a headline or a single quote.
+    return tuple(facts) if len(facts)>=3 else ()
+
+
+def dec18_conference_signal(now):
+    if not dt.timedelta(0)<=now-DEC18_CONF_PUBLISHED<=dt.timedelta(hours=MEDIA_POLICY_EVENT_MAX_AGE_HOURS):
+        return None
+    SOURCE_HEALTH["dec18_conference_attempted"]=1
+    body,error=fetch_text(DEC18_CONF_URL,UA,timeout=10,attempts=1,accept="text/html,*/*")
+    fresh=parse_ueda_conference_facts(body or "") if not error else ()
+    if len(fresh)>=10:
+        basis="Reuters 기사 본문 이번 조회 확인"
+        SOURCE_HEALTH["dec18_conference_live_ok"]=1
+    elif now>=DEC18_CONF_REVIEWED:
+        # Recovery from the actual published source reviewed in this incident.
+        # Never pretend the runner's failed live fetch was successful.
+        basis="2026-12-18 16:37 KST Reuters 공개 보도 발췌 확인 기록; 이번 직접 조회의 전체 본문 확인 불완전"
+        SOURCE_HEALTH["dec18_conference_reviewed_recovery"]=1
+        record_source_failure(lane="boj_policy_path",source_name="Reuters Dec18 conference live body",source_url=DEC18_CONF_URL,
+                              error=error or "complete conference clauses unavailable in this fetch",checked_at=now)
+    else:
+        SOURCE_HEALTH["dec18_conference_pending"]=1
+        return None
+    details={"meeting":"2026-12-18","basis":basis,"published_at":DEC18_CONF_PUBLISHED.isoformat(),
+             "current_rate":1.5,"neutral_range":[1.1,2.5],
+             "neutral_source":"https://www.oanda.jp/lab-education/market_news/20261217_boj_dec_preview/",
+             "official_transcript_due":"2026-12-21",
+             "schedule_source":"https://www.boj.or.jp/about/calendar/index.htm"}
+    facts=tuple(dict.fromkeys(DEC18_CONF_FACTS+fresh))
+    # The neutral-rate range is existing background, not a new Ueda estimate.
+    facts+=("기존 중립금리 추정 범위 1.1~2.5% (12월 17일 자료); 이번 회견에서 새 범위는 제시되지 않음",
+            "제공 메모: 2027년 춘투 결과가 추가 인상의 핵심 변수라는 직접 문구는 12월 21일 공식 회견록 대조 전")
+    return Signal(key=hashlib.sha256(b"ueda|2026-12-18|conference|verified-excerpts-v1").hexdigest()[:24],
+        level=1,event_type="press_conference",source="Reuters",
+        title="Bank of Japan Governor Ueda's comments at news conference - Reuters",
+        link=DEC18_CONF_URL,published=DEC18_CONF_PUBLISHED,
+        policy_rate=None,hike_bp=None,vote_for=None,vote_against=None,dissent_direction=None,dissenters=(),
+        assessment_vote_for=None,assessment_vote_against=None,assessment_view=None,
+        expected_move=False,hawkish_tail_50bp=False,inflation_spillover=False,cpi_h2_clearly_above_2=False,
+        stabilize_underlying_around_2=False,outlook_dissenters=(),outlook_dissent_view=None,
+        official_statement_detail_verified=False,further_hikes=True,conditional_pace=True,
+        accommodative=True,neutral_rate=True,inflation_upside=False,risk_channels=True,
+        note="총재 후속 회견: 추가 인상 방향 유지; 새 인상 시점·중립금리 미확정, 기존 긴축 파급 효과 점검",
+        speaker="우에다 가즈오 총재",speech_event="기자회견",speech_evidence=facts,
+        speech_verified=True,speech_conditional=True,body_substantive=True,conference_details=details)
+
 def collect(now: dt.datetime) -> list[Signal]:
     for name in SOURCE_HEALTH:
         SOURCE_HEALTH[name] = 0
@@ -2172,6 +2262,12 @@ def collect(now: dt.datetime) -> list[Signal]:
     signals.extend(fetch_government_notices(now))
     signals.extend(verified_event_signals(now))
     signals.extend(verified_press_conference_signals(now))
+    conference=dec18_conference_signal(now)
+    if conference:
+        # Prefer complete verified excerpts to a headline-only same meeting recap.
+        signals=[x for x in signals if not (x.published.astimezone(KST).date()==DEC18_CONF_PUBLISHED.date()
+                 and x.event_type=="press_conference")]
+        signals.append(conference)
     signals = list({signal.key: signal for signal in signals}.values())
 
     event_priority = {
@@ -2406,6 +2502,7 @@ def signal_signature(signal: Signal) -> dict:
             "speech_verified": signal.speech_verified,
             "speech_conditional": signal.speech_conditional} if signal.speaker else {}),
         **({"decision_details": signal.decision_details} if signal.decision_details else {}),
+        **({"conference_details": signal.conference_details} if signal.conference_details else {}),
         **({"notice_meeting": signal.notice_meeting, "notice_current": signal.notice_current,
             "notice_target": signal.notice_target, "notice_evidence": list(signal.notice_evidence)}
            if signal.event_type == "government_notice" else {}),
@@ -2528,6 +2625,15 @@ def should_alert(signal: Signal, state: dict, now: dt.datetime) -> tuple[bool, s
                     return False,"동일 회의 정책 결정 이미 발송"
                 if extra.get("verification")=="official" and (state.get("last_delivery") or {}).get("status")=="confirmed":
                     return True,"동일 회의 기존 제목 알림의 핵심 수치 보완"
+    if signal.conference_details:
+        prior=state.get("signature") or {}
+        prev_at=parse_state_time(state.get("last_published_at_kst"))
+        if not dt.timedelta(0)<=now-signal.published<=dt.timedelta(hours=MEDIA_POLICY_EVENT_MAX_AGE_HOURS):
+            return False,"회견 보도 신선도 초과"
+        if prior.get("event_type")=="press_conference" and prev_at and prev_at.date()==signal.published.date():
+            return False,"동일 회의 총재 기자회견 이미 발송"
+        if prev_at and prev_at>signal.published:
+            return False,"이미 반영된 최신 정책 사건보다 오래된 회견"
     if signal.speaker:
         if same_member_event(signal, state):
             # Correct a previously delivered but empty governor-speech report ONCE.
@@ -3026,6 +3132,14 @@ def market_quote_age_label(quote: dict, now: dt.datetime) -> str:
 
 def first_glance_policy(signal: Signal) -> dict[str, str]:
     """Make the actual decision and *conditional* next path readable separately."""
+    if signal.conference_details:
+        return {"today":"우에다 총재 기자회견 — 새 금리 결정 없음","short_today":"우에다 총재 기자회견",
+                "future":"추가 인상 방향 유지 · 인상 시기·속도는 매 회의 데이터로 판단",
+                "short_future":"인상 속도·중립금리 미확정",
+                "why":"공식 금융환경은 완화적이나 선행지표에서 금리 인상 영향이 나타나기 시작",
+                "meaning":"오전 금리 결정의 후속 설명이며 새 인상·동결 표결 아님",
+                "market":"가속 확약 부재는 급격한 엔화 강세·엔캐리 청산 부담을 제한할 수 있으나 환율·미국 금리·실제 수급 확인 필요",
+                "vote":""}
     if signal.speaker == "우에다 가즈오 총재":
         explicit_next = any("다음 회의를 포함" in x for x in signal.speech_evidence)
         return {"today": "우에다 가즈오 총재 연설 — 새 금리 결정 없음",
@@ -3736,6 +3850,12 @@ def build(signal: Signal, reason: str, now: dt.datetime, market: dict | None) ->
             "- 공식 연설 본문·핵심 정책 문구 확인" if signal.source == "Bank of Japan" and signal.speech_verified
             else "- 고신뢰 보도 본문 확인 · BOJ 공식 연설 원문 별도 검증",
         ]
+        if signal.conference_details:
+            cd=signal.conference_details
+            source_validation=["- "+cd["basis"],"- BOJ 공식 전체 회견록 12월 21일 공개 예정 · 직접 발언 문구 재검증 필요",
+                               "- 기존 중립금리 추정 범위 근거: "+cd["neutral_source"],
+                               "- 공식 회견록 일정: "+cd["schedule_source"]]
+            lines += ["- 시장 반응 기준: Reuters 기사 공개 15:58:42 KST, 회견 시작 15:30과 별개"]
     if signal.event_type == "government_notice":
         lines += notice_readable_market_lines(market, signal, now)
     elif latest_parts:
@@ -3968,7 +4088,8 @@ def finalize() -> int:
     new_sig=new_state.get("signature") or {}
     previous_receipt=state.get("last_delivery") or {}
     new_date=parse_state_time(new_state.get("last_published_at_kst"))
-    if (prior_sig.get("event_type")==new_sig.get("event_type")=="decision"
+    if (prior_sig.get("event_type")=="decision" and
+        (new_sig.get("event_type")=="decision" or new_sig.get("conference_details"))
         and prior_date and new_date and prior_date.date()==new_date.date()
         and previous_receipt.get("status")=="confirmed"
         and previous_receipt.get("signal_key")==state.get("last_signal_key")
@@ -4180,7 +4301,7 @@ def main() -> int:
                                       and y.published.date() == x.published.date()
                                       and (y.speech_event == "기자회견") == (x.speech_event == "기자회견")
                                       for y in signals)]
-        if pending_speech or SOURCE_HEALTH.get("dec18_release_pending") or SOURCE_HEALTH.get("guideline_body_pending") or SOURCE_HEALTH.get("guideline_index_pending") or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
+        if pending_speech or SOURCE_HEALTH.get("dec18_conference_pending") or SOURCE_HEALTH.get("dec18_release_pending") or SOURCE_HEALTH.get("guideline_body_pending") or SOURCE_HEALTH.get("guideline_index_pending") or government_notice_source_pending() or not SOURCE_HEALTH.get("official_rss_ok") or not SOURCE_HEALTH.get("official_index_ok"):
             with WATCH.open("a", encoding="utf-8") as handle:
                 handle.write("\n원천자료 부분 장애·본문 확인 대기 — 새 정책 없음으로 판정하지 않음\n")
             print(json.dumps({"alerted": False, "reason": "source_verification_pending",
