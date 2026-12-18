@@ -706,6 +706,27 @@ def _first_transfer_context(row: dict) -> bool:
     ))
 
 
+def _followup_approval_confirmed(clause: str, pending_terms: tuple[str, ...]) -> bool:
+    # A dated execution plan after a comma does not undo an earlier decision.
+    # Remove only that separate schedule phrase; keep decision plans, denial,
+    # conditions and other pending language in the approval evidence.
+    decision_context = re.sub(
+        r",\s*(?:오는\s*)?(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?:까지|부터|에)?\s*"
+        r"(?:송금|납입|집행|출자)\s*예정(?=\s*(?:$|[-,.]))",
+        " ", clause,
+    )
+    if any(term in decision_context for term in pending_terms):
+        return False
+    return bool(
+        any(term in decision_context for term in (
+            "의결 완료", "의결했다", "승인 완료", "승인했다", "송금 확정", "납입 확정",
+        ))
+        or re.search(r"(?:송금|납입|집행|출자)\s*(?:을|를)?\s*(?:하기로\s*)?(?:최종\s*)?(?:결정|의결|승인|확정)", decision_context)
+        or re.search(r"(?:송금|납입|집행|출자)\s*(?:을|를)?\s*하기로\s*(?:했다|했다고|했습니다)(?![가-힣])", decision_context)
+        or re.search(r"(?:송금|납입|집행|출자)\s*(?:을|를)?\s*하기로(?=\s*(?:$|[-,.]))", decision_context)
+    )
+
+
 def _followup_facts(row: dict) -> set[str]:
     title = _norm(str(row.get("title") or "")).replace("弗", "달러")
     blob = _funding_context(row)
@@ -751,22 +772,20 @@ def _followup_facts(row: dict) -> set[str]:
         if len(values) != 1:
             continue
         amount = f"{float(next(iter(values))) * 10:.3f}".rstrip("0").rstrip(".")
-        pending = any(x in clause for x in (
+        pending_terms = (
             "예정", "검토", "추진", "요구", "요청", "송금하라", "협의", "계획",
             "여부", "조건부", "확정된 바", "미확정", "하지 않", "완료 전",
             "논의", "결정할", "결정될", "결정 전", "의결 전", "의결할",
             "승인할", "승인 전", "결정 방침", "결정 앞", "결정 전망", "결정 가능",
             "확정할", "확정되면", "결정하면", "확정 시", "승인되면", "승인 시",
-        ))
+        )
+        pending = any(x in clause for x in pending_terms)
         direct = _direct_korean_government(row)
         if any(x in clause for x in _NEGATION_TERMS) or any(x in clause for x in ("미송금", "송금하지 않", "납입하지 않")):
             stage = "unconfirmed_official" if direct else "unconfirmed_reported"
         elif any(x in clause for x in ("송금 완료", "송금했다", "송금됐다", "납입 완료", "납입했다", "집행 완료", "집행했다")) and not pending:
             stage = "executed_official" if direct else "execution_reported"
-        elif (
-            any(x in clause for x in ("의결 완료", "의결했다", "승인 완료", "승인했다", "송금 확정", "납입 확정"))
-            or re.search(r"(?:송금|납입|집행|출자)\s*(?:을|를)?\s*(?:하기로\s*)?(?:최종\s*)?(?:결정|의결|승인|확정)", clause)
-        ) and not pending:
+        elif _followup_approval_confirmed(clause, pending_terms):
             stage = "approved_official" if direct else "approval_reported"
         elif any(x in clause for x in ("요청", "요구", "송금하라", "capital call")):
             stage = "requested_official" if direct else "request_reported"
@@ -3134,8 +3153,26 @@ def _self_test() -> int:
     for title, stage in (
         ("정부, 대미투자 1호 76억달러 추가 송금 결정", "approval_reported"),
         ("정부, 대미투자 1호 76억달러 추가 송금하기로 결정", "approval_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 했다", "approval_reported"),
+        ("정부, ‘대미투자 1호’ 사업에 76억 달러 추가 송금하기로 - KBS 뉴스", "approval_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 납입하기로 했다고 밝혔다", "approval_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정, 22일 송금 예정", "approval_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 했다, 오는 12월 22일까지 송금 예정 - 연합뉴스", "approval_reported"),
         ("정부, 대미투자 1호 76억달러 추가 송금 완료", "execution_reported"),
         ("정부, 대미투자 1호 76억달러 추가 송금 여부 결정 예정", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정 예정", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정할 예정", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정 여부 논의", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 할 예정", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 검토", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 논의", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 계획", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정하지 않았다", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 의결 계획", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금하기로 했다면", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금, 22일 송금 예정", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정 예정, 22일 송금 예정", "review_reported"),
+        ("정부, 대미투자 1호 76억달러 추가 송금 결정, 22일 송금 예정이나 의결 전", "review_reported"),
         ("정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러 규모", "review_reported"),
     ):
         row = {"title": title, "source": "연합뉴스", "link": "https://example.com/new-stage", "published": "2026-12-18"}
@@ -3143,6 +3180,20 @@ def _self_test() -> int:
         got = _followup_facts(row)
         if want not in got or any(":100:" in x for x in got):
             raise RuntimeError(f"new-stage or cumulative-amount regression: {title}: {got}")
+    decision = {
+        "title": "정부, 대미투자 1호 76억달러 추가 송금하기로 했다, 22일 송금 예정",
+        "source": "머니투데이", "link": "https://example.com/decision-1", "published": "2026-12-18",
+    }
+    decision_peer = {**decision, "source": "뉴스1", "link": "https://example.com/decision-2"}
+    decision_fact = "followup_funding:2026:star:2:76:approval_reported"
+    if _accepted_facts_for_group("funding_followup", [decision])[0]:
+        raise RuntimeError("single-source decision bypassed evidence threshold")
+    if _accepted_facts_for_group("funding_followup", [decision, decision_peer])[0] != {decision_fact}:
+        raise RuntimeError("confirmed decision with future execution was missed or promoted to execution")
+    decision_official = {**decision, "source": "재정경제부", "link": "https://www.korea.kr/test-decision"}
+    if _accepted_facts_for_group("funding_followup", [decision_official])[0] != {"followup_funding:2026:star:2:76:approved_official"}:
+        raise RuntimeError("direct official decision lost its approval-only stage")
+    print("followup_decision_and_execution_schedule_self_test=passed")
     print("first_transfer_scope_recovery_and_decision_stage_self_test=passed")
     print("followup_scope_alias_self_test=passed")
     print("followup_funding_and_nuclear_timing_self_test=passed")

@@ -45,7 +45,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # State reconciliation uses the current remote JSON, not Git history.
+          fetch-depth: 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
