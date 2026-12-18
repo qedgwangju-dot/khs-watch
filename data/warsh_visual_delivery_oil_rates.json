@@ -1,12 +1,16 @@
 {
-  "pending": {
+  "pending": {},
+  "sent": {
     "55d967c5f5ca7173b1040da0f296447272bf9b32136ba5bdb96af93c490ae02a": {
       "at": "2026-12-18T21:28:54.944852+00:00",
+      "confirmed_at": "2026-12-18T21:28:59.383835+00:00",
+      "message_id": 187,
       "owner": "669ef839b5c54a9abd6bfdf1cebc5f2a",
-      "status": "inflight"
-    }
-  },
-  "sent": {
+      "photo_verified": true,
+      "recipient_id_hash": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
+      "recipient_verified": true,
+      "status": "confirmed"
+    },
     "bf32642ef5abc4d7d5ee307f385bac3b02fe23e3a6ce196d47a8be44d3c7930c": {
       "at": "2026-12-09T21:29:39.762458+00:00",
       "confirmed_at": "2026-12-09T21:29:43.341972+00:00",
