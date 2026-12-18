@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-18T17:31:51+09:00",
+  "updated_at_kst": "2026-12-18T17:45:09+09:00",
   "circle": {
     "date": "2026-12-14",
     "circulation_usd_b": 68.3,
@@ -83,6 +83,7 @@
   "crcl_last_alerted_close_date": "2026-12-17",
   "correction_pending": false,
   "errors": [
-    "treasury: Treasury curve table could not be parsed"
+    "treasury: Treasury curve table could not be parsed",
+    "crcl: ChartExchange CRCL historical rows could not be parsed"
   ]
 }
