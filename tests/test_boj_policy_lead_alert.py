@@ -2184,5 +2184,94 @@ class BojPolicyPathAlertTests(unittest.TestCase):
 
 
 
+    def test_mobile_report_replays_delivered_dec18_full_body_and_all_charts(self):
+        import json
+        import os
+        import tempfile
+        from PIL import Image
+        from boj_policy_pages import render_pages, verified_pages, validate_layout, plan_blocks, multipart_pages, verify_page_receipts
+        from boj_policy_report import chart_model, font, make_caption
+        from boj_policy_lead_alert import valid_delivery_confirmation
+        fixture_path=Path(__file__).resolve().parent/"fixtures"/"boj_dec18_mobile_replay.json"
+        fixture=json.loads(fixture_path.read_text(encoding="utf-8"))
+        body,data,title=fixture["body"],fixture["data"],fixture["title"]
+        expected=chart_model(data)
+        self.assertEqual(len(expected["charts"]),10)
+        self.assertEqual(len(body.splitlines()),115)
+        with tempfile.TemporaryDirectory() as d:
+            directory=Path(d)
+            if os.getenv("GITHUB_EVENT_NAME")=="pull_request":
+                directory=Path("out/boj_mobile_preview")
+            model=render_pages(directory,title,body,data,expected,font)
+            self.assertGreaterEqual(model["page_count"],3)
+            self.assertLessEqual(model["page_count"],10)
+            self.assertEqual(model["chart_count"],10)
+            self.assertTrue(all(p["width"]==1080 and p["height"]<=2240 for p in model["pages"]))
+            self.assertEqual(sorted(c for p in model["pages"] for c in p["chart_ids"]),list(range(10)))
+            ids={i for p in model["pages"] for i in p["line_ids"]}
+            self.assertEqual(ids|{int(k) for k in model["aliases"]},{i for i,line in enumerate(body.splitlines()) if line.strip()})
+            self.assertTrue(model["aliases"])
+            self.assertEqual(model["pages"][0]["line_ids"][0],0)
+            for page in model["pages"]:
+                with Image.open(directory/page["name"]) as im:
+                    self.assertEqual(im.size,(1080,page["height"]))
+                    im.verify()
+            if os.getenv("GITHUB_EVENT_NAME")=="pull_request":
+                (directory/"layout_manifest.json").write_text(json.dumps(model,ensure_ascii=False,indent=2),encoding="utf-8")
+            _,contents=verified_pages(directory,model,body,data,expected)
+            method,request,ctype=multipart_pages(123,make_caption(title,body,data),model,contents)
+            self.assertEqual(method,"sendMediaGroup")
+            self.assertIn(b'"type": "document"',request)
+            self.assertIn(b"attach://page1",request)
+            self.assertTrue(ctype.startswith("multipart/form-data"))
+            responses=[{"chat":{"id":123},"message_id":i+1,"media_group_id":"test_group",
+                        "document":{"file_name":p["name"],"file_size":p["size"],"file_id":f"file{i}"}}
+                       for i,p in enumerate(model["pages"])]
+            receipts=verify_page_receipts(responses,123,model)
+            manifest=[{k:p[k] for k in ("name","sha256","size")} for p in model["pages"]]
+            attempt={"attempt_id":"mobile","signal_key":data["signal"]["key"],"png_sha256":model["sha256"],"png_pages":manifest}
+            confirmed={"status":"confirmed","lane":"boj_policy","bot_username":"khs8879887988798879_bot",
+                       "attempt_id":"mobile","signal_key":data["signal"]["key"],"message_id":receipts[0]["message_id"],
+                       "confirmed_at_kst":"2026-12-18T12:50:00+09:00","chat_verified":True,
+                       "png_sha256":model["sha256"],"document_file_id":receipts[0]["document_file_id"],
+                       "document_size":sum(p["size"] for p in receipts),"document_pages":receipts}
+            self.assertTrue(valid_delivery_confirmation(confirmed,attempt))
+            self.assertFalse(valid_delivery_confirmation(dict(confirmed,document_pages=receipts[:-1]),attempt))
+            self.assertFalse(valid_delivery_confirmation(dict(confirmed,document_pages=receipts[::-1]),attempt))
+            with self.assertRaises(RuntimeError): verify_page_receipts(responses[:-1],123,model)
+            with self.assertRaises(RuntimeError): verify_page_receipts(responses,124,model)
+            with self.assertRaises(RuntimeError): verify_page_receipts(responses[::-1],123,model)
+            with self.assertRaises(RuntimeError): validate_layout(model,body+"\n추가 내용",data,expected)
+            # A manifest must not be accepted if it silently loses a body line or chart.
+            from copy import deepcopy
+            damaged=deepcopy(model);damaged["pages"][0]["line_ids"].pop()
+            with self.assertRaises(RuntimeError): validate_layout(damaged,body,data,expected)
+            damaged=deepcopy(model);p=next(p for p in damaged["pages"] if p["chart_ids"]);p["chart_ids"].pop()
+            with self.assertRaises(RuntimeError): validate_layout(damaged,body,data,expected)
+            print("BOJ_MOBILE_REPLAY_QUALITY",json.dumps({"page_count":model["page_count"],"chart_count":10,
+                  "body_nonblank":len(ids)+len(model["aliases"]),"duplicate_lines_merged":len(model["aliases"]),
+                  "max_height":model["height"]},ensure_ascii=False))
+
+    def test_mobile_single_page_and_short_speech_use_one_document(self):
+        import tempfile
+        from boj_policy_pages import render_pages, multipart_pages, verified_pages, verify_page_receipts
+        from boj_policy_report import chart_model, font
+        data={"signal":{"key":"speech","event_type":"official_speech","source":"Bank of Japan","note":"조건부 인상"},
+              "next_official_check":"다음 회의"}
+        body="【핵심 판단】\n추가 인상은 조건부."
+        with tempfile.TemporaryDirectory() as d:
+            expected=chart_model(data)
+            model=render_pages(d,"BOJ | 짧은 발언",body,data,expected,font)
+            self.assertEqual(model["page_count"],1)
+            _,contents=verified_pages(d,model,body,data,expected)
+            method,request,_=multipart_pages(123,"본문",model,contents)
+            self.assertEqual(method,"sendDocument")
+            self.assertIn(b'filename="boj_policy_report_01.png"',request)
+            p=model["pages"][0]
+            receipt={"chat":{"id":123},"message_id":1,"document":{"file_name":p["name"],"file_size":p["size"],"file_id":"file"}}
+            self.assertEqual(len(verify_page_receipts(receipt,123,model)),1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
