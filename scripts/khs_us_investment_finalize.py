@@ -668,6 +668,7 @@ _COMPACT_LABELS = {
     "nuclear_build": "원전(Project Power·프레임워크)",
     "westinghouse_stake": "웨스팅하우스 지분",
     "encinal": "텍사스 엔시날(Project Star)",
+    "encinal_detail": "텍사스 엔시날 | 국내 발주·사업 진척",
     "alaska_lng": "알래스카 LNG(Project North)",
     "ercot_large_load": "텍사스 전력망",
     "power_equipment_supply": "발전 기자재·대체전원",
@@ -696,6 +697,7 @@ def _delta_next(family: str) -> str:
         "nuclear_build": "개별 부지·최종계약·인허가·기자재 발주",
         "westinghouse_stake": "최종계약·실사·규제승인·거래종결",
         "encinal": "계약 상대·기자재 발주·전력구매계약·착공",
+        "encinal_detail": "실제 국내 공급사·계약금액·물량·납기·가스터빈/EPC 본계약·인허가·전력구매계약",
         "alaska_lng": "법률·최종투자결정·금융종결·한국 투자 승인",
         "ercot_large_load": "계통 승인·전원 인가·실제 가동",
         "power_equipment_supply": "제조사·확정 발주·물량·납기",
@@ -766,6 +768,15 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
         if len(events) > 1:
             parts.append(f"<b>{index}. {html.escape(labels[index-1])}</b>")
         links = {}
+        if family == "encinal_detail":
+            # A compact event report with the actual domestic award first.
+            # Recovery of previously unreported details is not a new decision.
+            parts.append("• 사업 진행 세부 보완: 기존 송금 의결은 재발송하지 않음(정부 발표 인용 보도; 원문 별도 확인).")
+            priority = ("transformer_order", "additional_supply", "local_candidates", "preparation", "slot_land", "epc", "contract_target", "first_use", "second_use", "receiver", "phase", "risk", "monitoring")
+            def detail_order(change):
+                fact = str(change.get("fact") or "")
+                return (next((i for i, word in enumerate(priority) if word in fact), len(priority)), fact)
+            display = sorted(display, key=detail_order)
         for change in display:
             value = str(change.get("label") or "").strip()
             previous = str(change.get("previous") or "").strip()
@@ -792,7 +803,14 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
         parts.append("• 다음 확인: " + html.escape(_delta_next(family)))
         if not links:
             raise RuntimeError("investment event has no usable source link")
-        parts.append("출처: " + " · ".join(f'<a href="{html.escape(url, quote=True)}">{html.escape(source if source.endswith("원문") else source + " 원문")}</a>' for url, source in links.items()))
+        # Direct article URLs are preferable; do not claim an opaque RSS
+        # redirect itself is the original publisher page.
+        def source_anchor(url, source):
+            label = source if source.endswith("원문") else source + " 원문"
+            if "news.google.com/rss/" in url:
+                label = source.removesuffix(" 원문") + " 기사"
+            return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
+        parts.append("출처: " + " · ".join(source_anchor(url, source) for url, source in links.items()))
         published = _parse_published(str(event.get("published") or ""))
         if published:
             # Publication time is not the event time; no synthetic title search.
@@ -828,6 +846,11 @@ def _delta_self_test() -> int:
         pass
     else:
         raise RuntimeError("missing displayed facts did not fail closed")
+    detail_event = {"family":"encinal_detail","delta":["encinal_detail_transformer_order:reported","encinal_detail_phase:1:564:2027:2029"],"display":[{"fact":"encinal_detail_phase:1:564:2027:2029","label":"1단계 564MW 2027년 착공 2029년 가동 목표","sources":[ref]},{"fact":"encinal_detail_transformer_order:reported","label":"국내 변압기 실제 발주 보도","sources":[ref]}],**ref}
+    rendered = _compact_delta([detail_event], state, "2026-12-18 14:23 KST")
+    if rendered.index("국내 변압기") >= rendered.index("1단계 564MW") or "76억달러" in rendered or 'href="https://example.com/followup">뉴스1 원문</a>' not in rendered:
+        raise RuntimeError("procurement-first report lost facts, repeated funding, or broke clickable link")
+    print("encinal_detail_render_self_test=passed")
     print(f"delta_readability_self_test=passed single_visible_chars={_visible_len(result)} all_9_facts_preserved=true")
     return 0
 

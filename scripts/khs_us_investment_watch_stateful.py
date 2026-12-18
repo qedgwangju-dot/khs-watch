@@ -10,6 +10,9 @@ import json
 import re
 import sys
 import time
+import urllib.parse
+import urllib.request
+from html.parser import HTMLParser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -156,6 +159,9 @@ def urllib_parse_host(value: str) -> str:
 
 def _family(row: dict) -> str:
     low = _norm(f"{row.get('title', '')} {row.get('source', '')}")
+
+    if row.get("_encinal_detail_only"):
+        return "encinal_detail"
 
     # Later capital calls may not leak into the historic first-payment state.
     if _followup_facts(row):
@@ -835,6 +841,8 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
     low = _norm(str(row.get("title") or ""))
     if _known_archived_funding_notice(row):
         return set()
+    if family == "encinal_detail":
+        return _encinal_detail_facts(row)
     if family == "funding_followup":
         return _followup_facts(row)
     if family == "nuclear_funding_timing":
@@ -1405,6 +1413,11 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
     return stages | parties | ({official_status} if official_status else set())
 
 def _fact_slot(family: str, fact: str) -> str:
+    if family == "encinal_detail":
+        # Timelines/capacities use a stable phase slot; procurement milestones
+        # stay independently tracked, including the distinction from reports.
+        if fact.startswith(("encinal_detail_phase:", "encinal_detail_contract_target:", "encinal_detail_first_use_until:")):
+            return family + "|" + ":".join(fact.split(":")[:2])
     if family == "westinghouse_stake" and fact.startswith(("stake_percent:", "stake_range_percent:")):
         return f"{family}|stake_equity_percent"
     fixed_prefixes = (
@@ -1491,7 +1504,7 @@ def _accepted_facts_for_group(family: str, rows: list[dict]) -> tuple[set[str], 
             }
             and any(_is_alaska_tax_original_report(r) for r in evidence)
         )
-        if family in {"funding_followup", "nuclear_funding_timing"}:
+        if family in {"funding_followup", "nuclear_funding_timing", "encinal_detail"}:
             # A government statement seen only via a news aggregator remains
             # a report until the direct government source supports the stage.
             official = any(_direct_korean_government(r) for r in evidence)
@@ -1585,6 +1598,7 @@ _FAMILY_LABELS = {
     "return_safeguard": "대미투자 수익배분·원금회수",
     "energy_package": "대미투자 에너지 패키지",
     "encinal": "텍사스 엔시날 발전사업",
+    "encinal_detail": "텍사스 엔시날 기자재·사업 진척",
     "alaska_lng": "알래스카 LNG",
     "us_trade_surplus": "대미 무역흑자·통상 압박",
     "ercot_large_load": "ERCOT 대형부하·계통연계",
@@ -1596,6 +1610,35 @@ _FAMILY_LABELS = {
 
 
 def _human_fact(value: str) -> str:
+    if value.startswith("encinal_detail_"):
+        if value.startswith("encinal_detail_phase:"):
+            _, phase, capacity, start, operation = value.split(":")
+            technology = "가스터빈 단독" if phase in {"1", "2"} else "가스복합"
+            return f"{phase}단계({technology}) {int(capacity):,}MW · {start}년 착공·{operation}년 상업운전 목표(보도)"
+        if value.startswith("encinal_detail_first_use_until:"):
+            _, phase, period = value.split(":")
+            return f"1차 투자금 집행 일정: {period.replace('-', '년 ')}까지(보도)"
+        if value.startswith("encinal_detail_contract_target:"):
+            _, contract, period = value.split(":")
+            return f"가스터빈 공급·설계/조달/시공(EPC) 계약 {period.replace('-', '년 ')} 체결 목표(보도)"
+        detail_labels = {
+            "encinal_detail_transformer_order:reported": "국내 변압기 등 일부 기자재 실제 발주 확인 보도(기업명·금액·물량 미공개)",
+            "encinal_detail_transformer_order:official": "국내 변압기 등 일부 기자재 실제 발주 정부 원문 확인(기업명·금액·물량 별도 확인)",
+            "encinal_detail_additional_supply:negotiating": "추가 기자재 공급은 국내 기업과 협의 중(확정 발주 아님)",
+            "encinal_detail_local_candidates:recommended": "정부가 국내 후보 기업을 미국 측에 추천; 기자재·시공 참여 확대 추진",
+            "encinal_detail_preparation:reported": "개발 기획 → 착공 준비 단계 진입(실제 착공 전)",
+            "encinal_detail_first_use:confirmed_report": "1차 투자금 사용처 재확인: 주기기 생산 순번 예약·예비설계·개발비",
+            "encinal_detail_second_use:plan_report": "2차 투자금 사용계획 재확인: 1·2단계 공사비와 3·4단계 장납기 주기기(가스터빈·증기터빈 등) 대금",
+            "encinal_detail_second_use_items:hrsg_transformer": "3·4단계 장납기 품목에 배열회수보일러·주변압기도 포함(계획·개별 발주와 구분)",
+            "encinal_detail_receiver:planned_ispv": "추가 자금 수취 예정: 사업 투자목적 특수목적법인(I-SPV) 계좌(실제 입금 전)",
+            "encinal_detail_slot_land:final_signature": "가스터빈 생산 순번 예약계약·부지 매매계약 최종 서명 단계(서명 완료 아님)",
+            "encinal_detail_epc:negotiation": "예비설계 진행·설계/조달/시공(EPC) 계약조건 협의 중",
+            "encinal_detail_risk:procurement": "정부 판단: 가스터빈 가격 상승·생산 순번 미확보에 따른 납기 지연 방지 목적",
+            "encinal_detail_risk:credit_customer": "정부 판단: 신설 사업법인 신용 보완과 장기 전력 수요처 유치 목적(구매계약 확정 아님)",
+            "encinal_detail_monitoring:us_office": "정부·투자공사 정례협의 및 미국 현지 지사 설립으로 집행 점검 계획",
+        }
+        if value in detail_labels:
+            return detail_labels[value]
     if value.startswith("followup_funding:"):
         _, year, scope, tranche, amount, stage = value.split(":", 5)
         labels = {
@@ -2341,13 +2384,13 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
             suppressed_unclassified += 1
             continue
         groups.setdefault(family, []).append(row)
-        if family != "nuclear_funding_timing" and _nuclear_funding_timing(row):
+        if not row.get("_encinal_detail_only") and family != "nuclear_funding_timing" and _nuclear_funding_timing(row):
             groups.setdefault("nuclear_funding_timing", []).append(row)
-        if family != "funding_followup" and _followup_facts(row):
+        if not row.get("_encinal_detail_only") and family != "funding_followup" and _followup_facts(row):
             groups.setdefault("funding_followup", []).append(row)
         # 복수 프로젝트를 한 제목에 넣은 백악관 브리핑도 Project North 사건축에 반영.
         title = _norm(str(row.get("title") or ""))
-        if family != "alaska_lng" and ("알래스카" in title or "alaska lng" in title):
+        if not row.get("_encinal_detail_only") and family != "alaska_lng" and ("알래스카" in title or "alaska lng" in title):
             groups.setdefault("alaska_lng", []).append(row)
 
     # v4 전환 첫 실행은 공식 확인 상태만 기준선으로 흡수하고 과거 기사를 재발송하지 않는다.
@@ -2363,7 +2406,7 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
         return []
 
     out: list[dict] = []
-    for family, family_rows in sorted(groups.items(), key=lambda item: (item[0] not in {"funding_followup", "nuclear_funding_timing"}, item[0])):
+    for family, family_rows in sorted(groups.items(), key=lambda item: (item[0] not in {"funding_followup", "nuclear_funding_timing", "encinal_detail"}, item[0])):
         if family in _DELIVERY_HOLDS:
             print(f"delivery_reconciliation_required={family}")
             continue
@@ -3193,6 +3236,39 @@ def _self_test() -> int:
     decision_official = {**decision, "source": "재정경제부", "link": "https://www.korea.kr/test-decision"}
     if _accepted_facts_for_group("funding_followup", [decision_official])[0] != {"followup_funding:2026:star:2:76:approved_official"}:
         raise RuntimeError("direct official decision lost its approval-only stage")
+    detail = _verified_encinal_body_recovery_rows()
+    accepted_detail, detail_evidence = _accepted_facts_for_group("encinal_detail", detail)
+    required_detail = {
+        "encinal_detail_transformer_order:reported",
+        "encinal_detail_additional_supply:negotiating",
+        "encinal_detail_local_candidates:recommended",
+        "encinal_detail_preparation:reported",
+        "encinal_detail_first_use:confirmed_report",
+        "encinal_detail_first_use_until:1:2027- 1분기",
+        "encinal_detail_second_use:plan_report",
+        "encinal_detail_second_use_items:hrsg_transformer",
+        "encinal_detail_receiver:planned_ispv",
+        "encinal_detail_slot_land:final_signature",
+        "encinal_detail_epc:negotiation",
+        "encinal_detail_phase:1:564:2027:2029",
+        "encinal_detail_phase:2:1388:2027:2029",
+        "encinal_detail_phase:3:2260:2028:2031",
+        "encinal_detail_phase:4:2260:2029:2032",
+    }
+    if not required_detail.issubset(accepted_detail):
+        raise RuntimeError(f"Encinal body evidence missing: {required_detail - accepted_detail}; got {accepted_detail}")
+    if _accepted_facts_for_group("encinal_detail", detail[:1])[0]:
+        raise RuntimeError("single report bypassed corroboration")
+    negative = {**detail[0], "detail_body":"재정경제부 운영위원회, 텍사스 엔시날 Project Star. 변압기 등 국내 기업에 발주 예정이며 아직 발주되지 않았다."}
+    if any(x.startswith("encinal_detail_transformer_order:") for x in _encinal_detail_facts(negative)):
+        raise RuntimeError("pending procurement promoted to order")
+    if _candidate_facts({**detail[0], "_encinal_detail_only": False}, "encinal_detail"):
+        raise RuntimeError("unverified RSS title became body evidence")
+    parser = _DetailArticleParser()
+    parser.feed('<meta property="og:title" content="테스트"><meta property="article:published_time" content="2026-12-18T11:00:00+09:00"><div id="dic_area">본문<br><p>변압기</p></div><div>관련기사</div>')
+    if "변압기" not in "".join(parser.body) or "관련기사" in "".join(parser.body) or not parser.published:
+        raise RuntimeError("article parser lost body or included unrelated stories")
+    print(f"encinal_body_delta_self_test=passed facts={len(accepted_detail)}")
     print("followup_decision_and_execution_schedule_self_test=passed")
     print("first_transfer_scope_recovery_and_decision_stage_self_test=passed")
     print("followup_scope_alias_self_test=passed")
@@ -3202,6 +3278,268 @@ def _self_test() -> int:
     print("us_trade_and_alaska_cost_regression=passed")
     print("state_event_guard_self_test=passed")
     return 0
+
+
+# Body evidence has its own event axis. Funding approval can already be sent
+# while new procurement facts still need to be delivered.
+def _encinal_detail_facts(row: dict) -> set[str]:
+    if not row.get("_encinal_detail_only") or _publication_year(row) is None:
+        return set()
+    body = _norm(str(row.get("detail_body") or ""))
+    context = _norm(str(row.get("title") or "") + " " + body)
+    if not ("project star" in context or "엔시날" in context or (
+        any(x in context for x in ("대미", "한미 전략투자", "한미전략투자"))
+        and "텍사스" in context and "발전" in context
+    )):
+        return set()
+    if not any(x in body for x in ("운영위원회", "운영위", "재정경제부", "한미전략투자공사")):
+        return set()
+    year = _publication_year(row)
+    text = body.replace("내년", f"{year + 1}년")
+    sentences = re.split(r"(?<=[다요])\.\s*|[;\n]", text)
+    facts = set()
+    direct = _direct_korean_government(row)
+    for clause in sentences:
+        actual_order = (
+            "변압기" in clause and ("국내 기업" in clause or "국내기업" in clause or "한국 기업" in clause)
+            and re.search(r"발주\s*(?:된|됐|되었|한 상태|했다|완료|확인)", clause)
+            and not any(x in clause for x in ("미발주", "발주되지", "발주하지", "발주 예정", "발주할", "발주 계획", "발주 가능", "발주 검토", "발주 여부", "미확정", "아직 발주"))
+        )
+        if actual_order:
+            facts.add("encinal_detail_transformer_order:" + ("official" if direct else "reported"))
+        if ("추가" in clause and ("기자재" in clause or "공급" in clause) and "공급" in clause
+            and ("국내 기업" in clause or "국내기업" in clause or "한국 기업" in clause or "국내" in text)
+            and ("협의" in clause or "협상" in clause) and not any(x in clause for x in ("협의 중단", "협의하지", "협의 예정"))):
+            facts.add("encinal_detail_additional_supply:negotiating")
+        if "후보" in clause and ("국내 기업" in clause or "국내기업" in clause) and "추천" in clause and not any(x in clause for x in ("추천할", "추천 예정", "추천하지")):
+            facts.add("encinal_detail_local_candidates:recommended")
+        if "착공 준비 단계" in clause and any(x in clause for x in ("진입", "거쳐", "있다", "진행")) and not any(x in clause for x in ("진입 예정", "진입할", "아직", "착공 완료")):
+            facts.add("encinal_detail_preparation:reported")
+        if ("1차 투자금" in clause or "1차 송금" in clause or "1차 자금" in clause) and "슬롯예약" in clause and "예비설계" in clause and "개발비" in clause:
+            facts.add("encinal_detail_first_use:confirmed_report")
+        if re.search(r"1\s*[·ㆍ~\-]\s*2\s*단계", clause) and re.search(r"3\s*[·ㆍ~\-]\s*4\s*단계", clause) and "공사비" in clause and ("장납기" in clause or "주기기" in clause):
+            facts.add("encinal_detail_second_use:plan_report")
+            if "배열회수보일러" in clause and "주변압기" in clause:
+                facts.add("encinal_detail_second_use_items:hrsg_transformer")
+        if "i-spv" in clause and "계좌" in clause and ("송금" in clause or "납입" in clause) and any(x in clause for x in ("예정", "송금한다", "송금할", "납입할")):
+            facts.add("encinal_detail_receiver:planned_ispv")
+        if "슬롯예약계약" in clause.replace(" ", "") and "부지 매매계약" in clause and "최종 서명 단계" in clause and "완료" not in clause:
+            facts.add("encinal_detail_slot_land:final_signature")
+        if "예비설계" in clause and "epc" in clause and "계약" in clause and "협의" in clause:
+            facts.add("encinal_detail_epc:negotiation")
+        if "가스터빈" in clause and any(x in clause for x in ("제작 순번", "제작순번", "생산 순번", "생산순번", "슬롯")) and any(x in clause for x in ("지연", "가격 인상")):
+            facts.add("encinal_detail_risk:procurement")
+        if "현지" in clause and "지사" in clause and "설립" in clause and "정례" in clause and any(x in clause for x in ("계획", "방침", "예정")):
+            facts.add("encinal_detail_monitoring:us_office")
+    # Adjacent sentences of the same briefing: cash and signature schedules
+    # are plans, not completed expenditure/contracts.
+    for m in re.finditer(r"(?:1차 투자금|1차 송금액|1차 자금)", text):
+        segment = text[m.start():m.start()+250].split("2차 투자")[0]
+        target = re.search(r"(20\d{2})년\s*([1-4])분기까지\s*집행", segment)
+        if target and "슬롯예약" in segment:
+            facts.add(f"encinal_detail_first_use_until:1:{target.group(1)}- {target.group(2)}분기")
+    for m in re.finditer(r"(20\d{2})년\s*([1-4])분기", text):
+        segment = text[max(0,m.start()-90):m.end()+100]
+        if "가스터빈" in segment and "epc" in segment and any(x in segment for x in ("계약을 맺", "계약 체결", "계약을 체결", "주요 계약을 체결")) and ("목표" in segment or "계획" in segment or "계약을 맺" in segment):
+            facts.add(f"encinal_detail_contract_target:gt_epc:{m.group(1)}- {m.group(2)}분기")
+    if any(x in text for x in ("신용 이력", "신용이력")) and any(x in text for x in ("전력 수요처", "전력수요처", "하이퍼스케일러")) and any(x in text for x in ("유치", "계약 조건")):
+        facts.add("encinal_detail_risk:credit_customer")
+    # Separate each phase. Explicit capacities and both dated milestones
+    # must be present, never infer an allocation from total project capacity.
+    compact = text.replace(",", "")
+    for p in ("1","2","3","4"):
+        cap = re.search(rf"(?<!\d){p}\s*단계\s*\(\s*(\d+)\s*mw\s*\)", compact)
+        timeline = re.search(rf"(?<!\d){p}\s*단계[^.;\n]{{0,70}}?(20\d{{2}})년?\s*착공[^.;\n]{{0,70}}?(20\d{{2}})년?\s*(?:상업운전|가동|운전)", compact)
+        if cap and timeline:
+            facts.add(f"encinal_detail_phase:{p}:{cap.group(1)}:{timeline.group(1)}:{timeline.group(2)}")
+    # Explicit common group schedule (1,2) or sequential paired schedule (3,4).
+    cap1 = re.search(r"1\s*단계\s*\(\s*(\d+)\s*mw\s*\)", compact)
+    cap2 = re.search(r"2\s*단계\s*\(\s*(\d+)\s*mw\s*\)", compact)
+    if cap1 and cap2:
+        segment = compact[cap2.start():cap2.start()+170]
+        schedule = re.search(r"(20\d{2})년\s*(?:중\s*)?착공[^.;\n]{0,45}?(20\d{2})년\s*(?:상업운전|가동|운전)", segment)
+        if schedule:
+            for p, cap in (("1",cap1),("2",cap2)):
+                facts.add(f"encinal_detail_phase:{p}:{cap.group(1)}:{schedule.group(1)}:{schedule.group(2)}")
+    c3 = re.search(r"3\s*단계\s*\(\s*(\d+)\s*mw\s*\)", compact)
+    c4 = re.search(r"4\s*단계\s*\(\s*(\d+)\s*mw\s*\)", compact)
+    pair = re.search(r"3\s*[·ㆍ]\s*4\s*단계\s*\(\s*각\s*(\d+)\s*mw\s*\)", compact)
+    if (c3 and c4) or pair:
+        segment = compact[(c4 or pair).start():(c4 or pair).start()+200]
+        schedule = re.search(r"(20\d{2})년?\s*(?:과|~|·|[-–])\s*(20\d{2})년\s*착공[^.;\n]{0,65}?(20\d{2})년?\s*(?:과|~|·|[-–])\s*(20\d{2})년\s*(?:순차\s*)?(?:상업운전|가동|운전)", segment)
+        if schedule:
+            for p, cap, start, op in (("3",c3 or pair,1,3),("4",c4 or pair,2,4)):
+                facts.add(f"encinal_detail_phase:{p}:{cap.group(1)}:{schedule.group(start)}:{schedule.group(op)}")
+    # Never mark a changed phase without corroborated evidence.
+    return facts
+
+
+def _verified_encinal_body_recovery_rows() -> list[dict]:
+    # Independent original articles directly read on Dec 18. Store only
+    # factual paraphrases of their bodies, with original publication dates.
+    # This is bounded recovery evidence, not a manufactured fresh article.
+    common = "재정경제부 제9차 한미전략투자 운영위원회, 텍사스 엔시날 Project Star. "
+    return [
+        {
+            "title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
+            "source": "연합뉴스",
+            "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
+            "published": "2026-12-18T11:35:34+09:00",
+            "_encinal_detail_only": True,
+            "detail_body": common + "변압기 등 일부 기자재는 국내 기업에 발주된 상태. 추가 기자재 공급은 국내 기업과 협의 중. 정부는 국내 기업 후보군을 미국 측에 추천했고 기자재·시공 참여 확대를 지원할 계획. 사업은 개발 기획을 거쳐 착공 준비 단계로 진행. 1차 투자금은 슬롯예약계약, 예비설계, 개발비 등에 집행 중이고 2027년 1분기까지 집행될 예정. 2차 투자금은 1·2단계 공사비와 3·4단계 가스터빈·증기터빈 등 장납기 주기기 대금 중심. 가스터빈 가격 인상 및 제작 순번 미확보에 따른 공기 지연 방지 목적. 신용 이력이 없는 사업법인의 안정적 자금 확보와 장기 전력 수요처 유치에 유리하다는 판단. 정부와 공사는 정례 협의 및 미국 현지 지사 설립으로 지속 점검할 계획.",
+        },
+        {
+            "title": "대미투자 1호 텍사스 발전소에 76억달러 추가 송금 의결…22일까지 납입",
+            "source": "이데일리",
+            "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
+            "published": "2026-12-18T11:13:14+09:00",
+            "_encinal_detail_only": True,
+            "detail_body": common + "변압기 등 일부 기자재는 국내 기업에 발주됐다. 1차 투자금은 슬롯예약계약·예비설계·개발비 등에 쓰이고 2027년 1분기까지 집행될 예정. 2차 투자금은 1·2단계 공사비와 3·4단계 가스터빈·증기터빈·배열회수보일러·주변압기 장납기 주기기 대금. I-SPV 계좌로 송금한다. 사업은 착공 준비 단계에 있다. 예비설계 진행 및 EPC 계약조건 협의 중. 가스터빈 슬롯예약계약과 부지 매매계약은 최종 서명 단계다. 2027년 1분기 가스터빈 공급계약 및 EPC 계약을 맺을 계획. 1단계(564MW)와 2단계(1388MW)는 2027년 착공해 2029년 상업운전 목표. 3단계(2260MW)와 4단계(2260MW)는 각각 2028년과 2029년 착공해 2031년과 2032년 가동 목표. 가스터빈 가격 인상·제작 순번 미확보로 인한 공기 지연 방지 목적. 정례 협의 및 미국 현지 지사 설립을 통해 점검할 계획.",
+        },
+        {
+            "title": "AI 전력수요 겨냥한 텍사스 발전소 건설 본격화…76억달러 추가 투입",
+            "source": "전기신문",
+            "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
+            "published": "2026-12-18T13:01:38+09:00",
+            "_encinal_detail_only": True,
+            "detail_body": common + "변압기 등 일부 기자재는 국내 기업에 발주됐으며 추가 공급 협의도 진행 중. 정부가 국내 기업 후보군을 미국 측에 추천했으며 기자재·시공 참여 확대 추진. 사업은 착공 준비 단계로 진입. 1차 투자금은 슬롯예약계약·예비설계·개발비 등에 사용되며 2027년 1분기까지 집행될 예정. 2차 투자금은 1·2단계 착공 공사비와 3·4단계 장납기 주기기 대금. I-SPV 계좌로 송금할 예정. 예비설계 진행과 EPC 계약조건 협의 중. 가스터빈 슬롯예약계약과 부지 매매계약 최종 서명 단계. 2027년 1분기 주요 계약을 체결하고 인허가 후 1·2단계 착공 계획. 1단계(564MW)와 2단계(1388MW)는 2027년 착공해 2029년 상업운전 목표. 가스터빈 제작 순번 미확보로 공기 지연 위험. 신용이력 보완과 장기 전력수요처 유치에 유리하다는 판단. 미국 측과 정례 협의 및 현지 지사 설립으로 점검할 방침.",
+        },
+        {
+            "title": "美 텍사스 발전사업 76억弗 요구…정부 송금 여부 검토(종합)",
+            "source": "뉴시스",
+            "link": "https://www.newsis.com/view/NISX20261208_0003900802",
+            "published": "2026-12-08",
+            "_encinal_detail_only": True,
+            "detail_body": "재정경제부 브리핑: 대미투자 텍사스 엔시날. 1차 투자금 슬롯예약계약, 예비설계, 개발비 등에 사용. 2차 투자 요청은 1·2단계 착공 공사비와 3·4단계 가스터빈·증기터빈·배열회수보일러·주변압기 등 장납기 주기기 대금.",
+        },
+        {
+            "title": "[속보] 정부, 텍사스 가스발전소에 76억달러 추가 송금 의결···누적액 100억달러",
+            "source": "뉴스21통신",
+            "link": "https://www.news21tongsin.co.kr/news/313407",
+            "published": "2026-12-18T14:07:55+09:00",
+            "_encinal_detail_only": True,
+            "detail_body": common + "1단계(564MW)와 2단계(1388MW)는 2027년 착공해 2029년 상업운전 목표. 3·4단계(각 2260MW)는 2028~2029년 착공을 거쳐 2031~2032년 순차 가동 목표.",
+        },
+    ]
+
+
+# The existing RSS route provides only titles. Read a bounded number of
+# actual article bodies via public Naver news search and article pages.
+# No new API key, dependency or scheduled job.
+_DETAIL_NAVER_SOURCES = {
+    "001": "연합뉴스", "421": "뉴스1", "003": "뉴시스", "018": "이데일리",
+    "009": "매일경제", "015": "한국경제", "011": "서울경제", "366": "조선비즈",
+    "014": "파이낸셜뉴스", "005": "국민일보", "422": "연합뉴스TV",
+    "008": "머니투데이", "056": "KBS", "374": "SBS Biz", "138": "디지털데일리",
+    "030": "전자신문", "028": "한겨레", "032": "경향신문",
+}
+
+
+class _DetailArticleParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.body = []
+        self.title = ""
+        self.published = ""
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta":
+            prop = attrs.get("property", "") or attrs.get("name", "")
+            if prop == "og:title":
+                self.title = attrs.get("content", "")
+            if prop in {"article:published_time", "og:article:published_time"}:
+                self.published = attrs.get("content", "")
+        if attrs.get("data-date-time") and "modified" not in attrs.get("class", "").lower() and not self.published:
+            self.published = attrs["data-date-time"]
+        if self.depth and tag not in {"br","img","hr","input","meta","link","source","wbr","area","col","embed","param","track"}:
+            self.depth += 1
+        elif tag in {"div","article"} and attrs.get("id") == "dic_area":
+            self.depth = 1
+        if self.depth and tag in {"br", "p", "div"}:
+            self.body.append("\n")
+
+    def handle_endtag(self, tag):
+        if self.depth and tag not in {"br","img","hr","input","meta","link","source","wbr","area","col","embed","param","track"}:
+            self.depth -= 1
+            if tag in {"p","div","article"}:
+                self.body.append("\n")
+
+    def handle_data(self, data):
+        if self.depth:
+            self.body.append(data)
+
+
+def _detail_html(url: str, expected_host: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "ko-KR,ko;q=0.9"})
+    with urllib.request.urlopen(req, timeout=8) as response:
+        if urllib_parse_host(response.geturl()) != expected_host:
+            raise RuntimeError("unexpected detail source redirect")
+        return response.read(2_000_000).decode("utf-8", errors="replace")
+
+
+def _detail_search_urls(query: str) -> list[str]:
+    url = "https://search.naver.com/search.naver?" + urllib.parse.urlencode({"where":"news","query":query,"sort":"1"})
+    raw = html.unescape(_detail_html(url, "search.naver.com"))
+    found = []
+    for m in re.finditer(r"https://n\.news\.naver\.com/(?:mnews/)?article/(\d{3})/(\d+)", raw):
+        code, article_id = m.groups()
+        if code in _DETAIL_NAVER_SOURCES:
+            u = f"https://n.news.naver.com/mnews/article/{code}/{article_id}"
+            if u not in found:
+                found.append(u)
+    if not found and not any(x in raw for x in ("검색결과가 없습니다", "검색 결과가 없습니다", "검색 결과가 없")):
+        raise RuntimeError("detail search returned no parseable results")
+    # Diversity first so retransmission of one outlet cannot consume the budget.
+    seen_codes = set()
+    diverse = []
+    for u in found:
+        code = u.split("/")[-2]
+        if code not in seen_codes:
+            diverse.append(u)
+            seen_codes.add(code)
+    return (diverse + [u for u in found if u not in diverse])[:6]
+
+
+def _detail_article(url: str) -> list[dict]:
+    code = url.split("/")[-2]
+    parser = _DetailArticleParser()
+    parser.feed(_detail_html(url, "n.news.naver.com"))
+    body = " ".join(parser.body).strip()
+    if len(body) < 100 or not parser.title or not parser.published:
+        raise RuntimeError("article body or original publication time missing")
+    try:
+        published = dt.datetime.fromisoformat(parser.published.replace("Z","+00:00"))
+        if published.tzinfo is None:
+            published = published.replace(tzinfo=dt.timezone(dt.timedelta(hours=9)))
+    except ValueError:
+        raise RuntimeError("article publication time invalid")
+    now = dt.datetime.now(dt.timezone.utc)
+    if published > now + dt.timedelta(minutes=10):
+        raise RuntimeError("article publication time in future")
+    if now - published > dt.timedelta(days=14):
+        return []
+    row = {
+        "title": parser.title, "source": _DETAIL_NAVER_SOURCES[code], "link": url,
+        "published": published.isoformat(), "_encinal_detail_only": True,
+        "detail_body": body,
+    }
+    return [row] if _encinal_detail_facts(row) else []
+
+
+def _live_encinal_detail_rows() -> tuple[list[dict], str]:
+    queries = ["대미투자 텍사스 변압기 기자재", "엔시날 발전소 가스터빈 계약 발주"]
+    urls, search_errors, searches_ok = _fetch_query_batch(queries, _detail_search_urls, max_workers=2, retry_delay=0)
+    unique = list(dict.fromkeys(urls))
+    # Cap body requests per run; current event can also use verified recovery rows.
+    rows, body_errors, bodies_ok = _fetch_query_batch(unique[:10], _detail_article, max_workers=5, retry_delay=0)
+    print(f"encinal_body_search={len(searches_ok)}/{len(queries)} encinal_body_read={len(bodies_ok)}/{min(10,len(unique))} encinal_body_relevant={len(rows)}")
+    incomplete = ""
+    if search_errors or body_errors:
+        incomplete = f"Encinal body coverage incomplete: search {len(searches_ok)}/{len(queries)}, article {len(bodies_ok)}/{min(10,len(unique))}"
+        print("encinal_body_incomplete=true " + incomplete)
+    return rows, incomplete
 
 
 def _verified_followup_report_rows() -> list[dict]:
@@ -3480,6 +3818,12 @@ def _rss(query: str) -> list[dict]:
     if _RSS_CALLS < len(core.QUERIES):
         return []
 
+    body_rows, body_incomplete = _live_encinal_detail_rows()
+    _RSS_BUFFER.extend(body_rows)
+    if body_incomplete:
+        _RSS_INCOMPLETE = "; ".join(x for x in (_RSS_INCOMPLETE, body_incomplete) if x)
+    if dt.datetime.now(dt.timezone.utc).date() <= dt.date(2027, 1, 7):
+        _RSS_BUFFER.extend(_verified_encinal_body_recovery_rows())
     _RSS_BUFFER.extend(_official_project_baseline_rows())
     _RSS_BUFFER.extend(_verified_funding_baseline_rows())
     if dt.datetime.now(dt.timezone.utc).date() <= dt.date(2027, 1, 7):
