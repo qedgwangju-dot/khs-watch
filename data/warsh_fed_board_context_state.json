@@ -68,6 +68,9 @@
     "speech:bowman:20261215a": {
       "reason": "no_direct_policy_or_ai_financing_signal"
     },
+    "speech:bowman:20261218a": {
+      "reason": "no_direct_policy_or_ai_financing_signal"
+    },
     "speech:waller:20261117a": {
       "reason": "no_direct_policy_or_ai_financing_signal"
     },
@@ -78,5 +81,5 @@
   "source_errors": [
     "bank_capital CAMELS FFIEC listing unavailable"
   ],
-  "updated_at_utc": "2026-12-16T14:04:13.468171+00:00"
+  "updated_at_utc": "2026-12-18T16:10:11.604156+00:00"
 }
