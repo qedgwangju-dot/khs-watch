@@ -2273,5 +2273,61 @@ class BojPolicyPathAlertTests(unittest.TestCase):
 
 
 
+    def test_dec18_conference_verified_recovery_keeps_meeting_and_speech_separate(self):
+        from unittest.mock import patch
+        import boj_policy_lead_alert as mod
+        from boj_policy_report import chart_model
+        now=dt.datetime(2026,12,18,16,40,tzinfo=KST)
+        with patch.object(mod,"fetch_text",return_value=(None,"blocked")), \
+             patch.object(mod,"record_source_failure") as failed, \
+             patch.dict(mod.SOURCE_HEALTH,{},clear=True):
+            sig=mod.dec18_conference_signal(now)
+            self.assertIsNotNone(sig)
+            self.assertEqual(mod.SOURCE_HEALTH["dec18_conference_reviewed_recovery"],1)
+            self.assertNotIn("dec18_conference_live_ok",mod.SOURCE_HEALTH)
+            self.assertTrue(failed.called)
+            self.assertIsNone(mod.dec18_conference_signal(mod.DEC18_CONF_PUBLISHED-dt.timedelta(seconds=1)))
+            self.assertIsNone(mod.dec18_conference_signal(mod.DEC18_CONF_PUBLISHED+dt.timedelta(hours=13)))
+        self.assertEqual(sig.event_type,"press_conference")
+        self.assertEqual(sig.speech_event,"기자회견")
+        self.assertEqual(sig.published,mod.DEC18_CONF_PUBLISHED)
+        self.assertEqual(sig.level,1)
+        self.assertTrue(sig.conditional_pace)
+        self.assertIsNone(sig.policy_rate)
+        self.assertIsNone(sig.hike_bp)
+        self.assertIsNone(sig.vote_for)
+        self.assertFalse(sig.official_statement_detail_verified)
+        state={"last_signal_key":"morning","last_published_at_kst":"2026-12-18T00:00:00+09:00",
+               "last_alert_at_kst":"2026-12-18T12:49:35+09:00",
+               "signature":{"event_type":"decision","policy_rate":1.5}}
+        self.assertTrue(mod.should_alert(sig,state,now)[0])
+        duplicate=dict(state,last_published_at_kst=sig.published.isoformat(),signature=mod.signal_signature(sig))
+        self.assertFalse(mod.should_alert(sig,duplicate,now)[0])
+        self.assertFalse(mod.should_alert(sig,dict(state,unconfirmed_deliveries={mod.delivery_event_id(sig):{}}),now)[0])
+        title,body,data=mod.build(sig,"후속 회견",now,{})
+        self.assertIn("총재 기자회견",title)
+        self.assertIn("새 금리 결정 없음",body)
+        self.assertIn("전체 본문 확인 불완전",body)
+        self.assertIn("12월 21일",body)
+        self.assertIn("제공 메모",body)
+        self.assertIn("1.1~2.5%",body)
+        self.assertIn("차입비용 상승",body)
+        self.assertNotIn("오늘(확정) | 금리",body)
+        chart=next(c for c in chart_model(data)["charts"] if "중립금리" in c["title"])
+        self.assertEqual(chart["rows"],[["추정 하단",1.1],["현재 정책금리",1.5],["추정 상단",2.5]])
+        self.assertIn("수정 범위",chart["note"])
+
+    def test_dec18_conference_requires_substantive_quote_and_marks_early_fetch_failure(self):
+        from unittest.mock import patch
+        import boj_policy_lead_alert as mod
+        self.assertFalse(mod.parse_ueda_conference_facts("Ueda will hold a news conference at 3:30."))
+        before=dt.datetime(2026,12,18,16,5,tzinfo=KST)
+        with patch.object(mod,"fetch_text",return_value=(None,"blocked")), \
+             patch.dict(mod.SOURCE_HEALTH,{},clear=True):
+            self.assertIsNone(mod.dec18_conference_signal(before))
+            self.assertEqual(mod.SOURCE_HEALTH["dec18_conference_pending"],1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
