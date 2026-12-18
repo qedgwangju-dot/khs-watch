@@ -7,8 +7,8 @@
     "deferred_material_items": 0,
     "direct_official_items": 56,
     "errors": [
-      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta OR xAI OR NVIDIA… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) monitorability … / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (OpenAI OR ChatGPT OR Codex) security vulnerability exp… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (Anthropic OR Claude) security vulnerability exploit \"p… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
     "google_news_queries_failed": 2,
     "google_news_queries_requested": 65,
@@ -156,16 +156,6 @@
       "url": "https://www.anthropic.com/research/self-replicating-ai",
       "vendor": "Anthropic"
     },
-    "656b6d21882a239dc0fd8c8c": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-11-13T08:21:55.582693+00:00",
-      "published_at": "2026-11-13T07:39:04+00:00",
-      "severity": 2,
-      "source": "SecurityWeek",
-      "title": "PHP2Shell Exploited in Destructive Check Point Gateway Attacks - SecurityWeek",
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNRFNEUXdNODNqRGZZOUU5WU5SS0xGdnRmYWVFczZXTlRxaFB2cllLbm40cEM4ekdvMUdWTmhWMm1fTl92dU8zUnN3eXhIRVNreE5JZHZOV2dhMmQ1SkVvRW5ueEF5Y0ZKQ1ZjZ2U0ZHJHYkF6YjE0UFdTeTVDajVLRVZCSHl0enJVcmNZNk9tVWlGa0R3WVQ0?oc=5",
-      "vendor": "PHP 재단"
-    },
     "68265123c6683b0a4006d4aa": {
       "category": "미분류 AI 보안 변화",
       "first_seen_at": "2026-11-17T00:31:40.048193+00:00",
@@ -225,16 +215,6 @@
       "title": "Using peers’ work to gain unauthorized access to OpenAI research infrastructure - OpenAI",
       "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOclR2UjhDeEFNbmxxSTRfNjZOMjVNS2dBWmVIYlNqYlZtZ0owVWFZOE15MHJJaVdnRTk4NmYyMk1USGRKalRjNWdHX1Jmam9MMDVvdXowbFVnRnpoMWg2ck1OZkR4RERXM2taN2hLZ2l2cDlGVWMyeHRpUVZMMTBQQXhiYWZPM1NGZ3NvV0lHbndMX3ZXeVMyNUI4ZEZEX2FzdTA1M1NGVW1lNVlrVnhsanAweFhEU1lJakhZYWZrc1dsYzNIdnVVblQ2dDhaSURqckE?oc=5",
       "vendor": "OpenAI"
-    },
-    "a7f32b302b0b54f718567b70": {
-      "category": "PHP 취약점 최초 공개·패치 대기",
-      "first_seen_at": "2026-11-13T08:21:55.582693+00:00",
-      "published_at": "2026-11-13T08:05:00+00:00",
-      "severity": 2,
-      "source": "The Hacker News",
-      "title": "Hackers Exploit PHP2Shell Flaws in Check Point Gateways to Deploy TSGA Backdoor and Wipe ESXi Files - The Hacker News",
-      "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE5wY25ETkp0RWNhWVQzZ0xZcXR0RUdSd09HNW52U2JHTmlmTENZcmh0MEdaV0U1RDI4YUk1YTFka196Y3F1NTl5V0NzUFM5NTJjckE1MkpldjEtdjZGRUphbWpDQ1VNVW40azljbTNpWGdpR3hZYUZtMUkzaGdjZw?oc=5",
-      "vendor": "PHP 재단"
     },
     "a8dd2ad461d356469a71a72b": {
       "category": "PHP 취약점 최초 공개·패치 대기",
@@ -355,5 +335,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-18T16:56:44+09:00"
+  "updated_at_kst": "2026-12-18T17:22:14+09:00"
 }
