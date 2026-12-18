@@ -8,6 +8,7 @@ import json
 import pathlib
 import re
 import sys
+import urllib.parse
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
@@ -753,6 +754,53 @@ def _followup_compact_context(event: dict, state: dict) -> list[str]:
     return lines
 
 
+# Group only the accepted delta. Keep the exact facts/links in the manifest.
+_ENCINAL_DETAIL_GROUPS = (
+    ("국내 기업 참여", ("transformer_order", "additional_supply", "local_candidates")),
+    ("자금 사용·집행 일정", ("first_use", "first_use_until", "second_use", "second_use_items", "receiver")),
+    ("사업·계약 진행", ("preparation", "slot_land", "epc", "contract_target")),
+    ("단계별 착공·가동 목표", ("phase",)),
+    ("집행 배경·관리", ("risk:procurement", "risk:credit_customer", "monitoring")),
+)
+
+
+def _detail_group(change: dict) -> tuple[int, int, str]:
+    fact = str(change.get("fact") or "").removeprefix("encinal_detail_")
+    for i, (_, prefixes) in enumerate(_ENCINAL_DETAIL_GROUPS):
+        for j, prefix in enumerate(prefixes):
+            if fact == prefix or fact.startswith(prefix + ":"):
+                return i, j, fact
+    return len(_ENCINAL_DETAIL_GROUPS), 0, fact
+
+
+def _encinal_grouped_lines(display: list[dict]) -> list[str]:
+    ordered = sorted(display, key=_detail_group)
+    parts = []
+    current = -1
+    rendered = []
+    for change in ordered:
+        group, _, _ = _detail_group(change)
+        if group != current:
+            current = group
+            name = _ENCINAL_DETAIL_GROUPS[group][0] if group < len(_ENCINAL_DETAIL_GROUPS) else "기타 신규 변화"
+            parts += ["", "<b>■ " + html.escape(name) + "</b>"]
+        label = re.sub(r"[ \t]+", " ", str(change.get("label") or "")).strip()
+        before = re.sub(r"[ \t]+", " ", str(change.get("previous") or "")).strip()
+        if not label:
+            raise RuntimeError("empty accepted Encinal fact")
+        # Strip redundant trailing report attribution only. Preserve
+        # qualification on contracts, dates, approval and actual orders.
+        if label.endswith("(보도)"):
+            label = label[:-4].rstrip()
+        if before.endswith("(보도)"):
+            before = before[:-4].rstrip()
+        parts.append("• " + html.escape(f"{before} → {label}" if before and before != label else label))
+        rendered.append(change["fact"])
+    if set(rendered) != {x["fact"] for x in display} or len(rendered) != len(display):
+        raise RuntimeError("Encinal grouping omitted accepted facts")
+    return parts
+
+
 def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
     if not events:
         raise RuntimeError("missing investment delta manifest")
@@ -769,28 +817,27 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
             parts.append(f"<b>{index}. {html.escape(labels[index-1])}</b>")
         links = {}
         if family == "encinal_detail":
-            # A compact event report with the actual domestic award first.
-            # Recovery of previously unreported details is not a new decision.
-            parts.append("• 사업 진행 세부 보완: 기존 송금 의결은 재발송하지 않음(정부 발표 인용 보도; 원문 별도 확인).")
-            priority = ("transformer_order", "additional_supply", "local_candidates", "preparation", "slot_land", "epc", "contract_target", "first_use", "second_use", "receiver", "phase", "risk", "monitoring")
-            def detail_order(change):
-                fact = str(change.get("fact") or "")
-                return (next((i for i, word in enumerate(priority) if word in fact), len(priority)), fact)
-            display = sorted(display, key=detail_order)
+            direct = any(
+                urllib.parse.urlparse(str(ref.get("link") or "")).hostname in {"korea.kr", "www.korea.kr", "m.korea.kr", "www.mofe.go.kr", "mofe.go.kr", "www.moef.go.kr", "moef.go.kr", "www.motir.go.kr", "motir.go.kr"}
+                for change in display for ref in (change.get("sources") or [])
+            )
+            parts.append("정부·언론 근거별 단계 구분" if direct else "정부 발표 인용 보도 기준 · 정부 원문 미확보")
+            parts += _encinal_grouped_lines(display)
         for change in display:
             value = str(change.get("label") or "").strip()
             previous = str(change.get("previous") or "").strip()
             if not value:
                 raise RuntimeError("empty accepted fact label")
             # The old value is only displayed for the same state slot.
-            parts.append("• " + html.escape(f"{previous} → {value}" if previous and previous != value else value))
+            if family != "encinal_detail":
+                parts.append("• " + html.escape(f"{previous} → {value}" if previous and previous != value else value))
             refs = change.get("sources") or []
             if not refs:
                 refs = [{"source": event.get("source"), "link": event.get("link"), "published": event.get("published")}]
             for ref in refs:
                 url = str(ref.get("link") or "")
                 if url.startswith(("https://", "http://")):
-                    links.setdefault(url, str(ref.get("source") or "원문"))
+                    links.setdefault(url, (str(ref.get("source") or "원문"), str(ref.get("published") or "")))
         if family == "funding_followup":
             parts += _followup_compact_context(event, state)
         # Include minimum qualification where the sender's existing semantic
@@ -800,7 +847,10 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
             parts.append("• Project North: 해당 변화와 한국 투자 승인 여부는 별도 확인.")
         if re.search(r"원전\s*(?:최대\s*)?8\s*기", event_plain) and "프레임워크" not in labels[index-1] and "프레임워크" not in event_plain:
             parts.append("• 원전 8기 프레임워크와 개별 사업 확정은 구분.")
-        parts.append("• 다음 확인: " + html.escape(_delta_next(family)))
+        if family == "encinal_detail":
+            parts += ["", "<b>■ 다음 확인</b>", "• " + html.escape(_delta_next(family))]
+        else:
+            parts.append("• 다음 확인: " + html.escape(_delta_next(family)))
         if not links:
             raise RuntimeError("investment event has no usable source link")
         # Direct article URLs are preferable; do not claim an opaque RSS
@@ -810,11 +860,21 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
             if "news.google.com/rss/" in url:
                 label = source.removesuffix(" 원문") + " 기사"
             return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
-        parts.append("출처: " + " · ".join(source_anchor(url, source) for url, source in links.items()))
-        published = _parse_published(str(event.get("published") or ""))
-        if published:
-            # Publication time is not the event time; no synthetic title search.
-            parts.append("보도: " + html.escape(published.split(" · ", 1)[0]))
+        if family == "encinal_detail":
+            parts += ["", "<b>■ 출처</b>"]
+            dated = {}
+            for url, (source, stamp) in links.items():
+                parsed = _parse_published(stamp)
+                day = parsed.split(" ", 1)[0] if parsed else "일자 미확인"
+                dated.setdefault(day, []).append(source_anchor(url, source))
+            for day in sorted(dated, reverse=True):
+                parts.append(html.escape(day) + ": " + " · ".join(dated[day]))
+        else:
+            parts.append("출처: " + " · ".join(source_anchor(url, source) for url, (source, _) in links.items()))
+            published = _parse_published(str(event.get("published") or ""))
+            if published:
+                # Publication time is not the event time; no synthetic title search.
+                parts.append("보도: " + html.escape(published.split(" · ", 1)[0]))
         parts.append("")
     parts.append(f"조회 {lookup_time} · {_DELTA_MARKER}")
     return "\n".join(parts).strip() + "\n"
@@ -850,6 +910,30 @@ def _delta_self_test() -> int:
     rendered = _compact_delta([detail_event], state, "2026-12-18 14:23 KST")
     if rendered.index("국내 변압기") >= rendered.index("1단계 564MW") or "76억달러" in rendered or 'href="https://example.com/followup">뉴스1 원문</a>' not in rendered:
         raise RuntimeError("procurement-first report lost facts, repeated funding, or broke clickable link")
+    # Re-render a 19-fact fixture equivalent to the delivered Dec 18 update.
+    # Grouping must preserve every accepted fact and every distinct article.
+    keys = [
+        "transformer_order:reported", "additional_supply:negotiating", "local_candidates:recommended",
+        "first_use:confirmed_report", "first_use_until:1:2027- 1분기", "second_use:plan_report",
+        "second_use_items:hrsg_transformer", "receiver:planned_ispv", "preparation:reported",
+        "slot_land:final_signature", "epc:negotiation", "contract_target:gt_epc:2027- 1분기",
+        "phase:1:564:2027:2029", "phase:2:1388:2027:2029", "phase:3:2260:2028:2031", "phase:4:2260:2029:2032",
+        "risk:procurement", "risk:credit_customer", "monitoring:us_office",
+    ]
+    full_facts = ["encinal_detail_" + x for x in keys]
+    ref2 = {**ref, "source":"이데일리", "link":"https://example.com/detail", "published":"2026-12-18T02:13:14+00:00"}
+    full = {**detail_event, "delta":full_facts, "display":[
+        {"fact":v, "label":f"확인사실 {i:02d} · 2027년  1분기(보도)", "sources":[ref,ref2]}
+        for i,v in enumerate(full_facts)
+    ]}
+    grouped = _compact_delta([full], state, "2026-12-18 14:31 KST")
+    if any(f"확인사실 {i:02d}" not in grouped for i in range(19)):
+        raise RuntimeError("grouped Encinal alert lost an accepted fact")
+    if any("■ " + title not in grouped for title,_ in _ENCINAL_DETAIL_GROUPS):
+        raise RuntimeError("missing Encinal section heading")
+    if "2027년  1분기" in grouped or "12-08:" not in grouped or "12-18:" not in grouped:
+        raise RuntimeError("spacing or source-date distinction failed")
+    print("encinal_grouped_19_fact_render_self_test=passed")
     print("encinal_detail_render_self_test=passed")
     print(f"delta_readability_self_test=passed single_visible_chars={_visible_len(result)} all_9_facts_preserved=true")
     return 0

@@ -12,6 +12,8 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import email.utils
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -2372,7 +2374,7 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
     unique: dict[str, dict] = {}
     for row in rows:
         evidence_key = hashlib.sha256(
-            f"{_norm(str(row.get('title') or ''))}|{_source_key(row)}".encode("utf-8")
+            f"{_norm(str(row.get('title') or ''))}|{_source_key(row)}|{bool(row.get('_encinal_detail_only'))}".encode("utf-8")
         ).hexdigest()[:20]
         unique.setdefault(evidence_key, row)
 
@@ -3268,6 +3270,22 @@ def _self_test() -> int:
     parser.feed('<meta property="og:title" content="테스트"><meta property="article:published_time" content="2026-12-18T11:00:00+09:00"><div id="dic_area">본문<br><p>변압기</p></div><div>관련기사</div>')
     if "변압기" not in "".join(parser.body) or "관련기사" in "".join(parser.body) or not parser.published:
         raise RuntimeError("article parser lost body or included unrelated stories")
+    sample_stamp = email.utils.format_datetime(dt.datetime.now(dt.timezone.utc))
+    sample_feed = "<rss><channel><item><title>대미투자 엔시날 발전소</title><link>https://www.yna.co.kr/view/AKR20261218074151002</link><pubDate>" + sample_stamp + "</pubDate></item><item><title>무관 기사</title></item></channel></rss>"
+    parsed_feed = _detail_feed_items(sample_feed, "https://www.yna.co.kr/rss/economy.xml")
+    if len(parsed_feed) != 1 or parsed_feed[0]["source"] != "연합뉴스":
+        raise RuntimeError("publisher feed relevance/date test failed")
+    parser = _PublisherArticleParser()
+    parser.feed('<article><p>운영위원회에서 발주 확인</p><script>ignore</script></article><article>무관 기사</article>')
+    if "발주 확인" not in "".join(parser.parts) or "무관 기사" in "".join(parser.parts) or "ignore" in "".join(parser.parts):
+        raise RuntimeError("publisher article scope test failed")
+    try:
+        _detail_feed_items("<html>access failed</html>", "https://www.yna.co.kr/rss/economy.xml")
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("publisher failure became no-news result")
+    print("encinal_publisher_fallback_self_test=passed")
     print(f"encinal_body_delta_self_test=passed facts={len(accepted_detail)}")
     print("followup_decision_and_execution_schedule_self_test=passed")
     print("first_transfer_scope_recovery_and_decision_stage_self_test=passed")
@@ -3528,17 +3546,150 @@ def _detail_article(url: str) -> list[dict]:
     return [row] if _encinal_detail_facts(row) else []
 
 
+# Independent publisher feeds supplement the portal. Feed availability is
+# not proof that a relevant full article was successfully read.
+_DETAIL_PUBLISHER_FEEDS = {
+    "https://www.yna.co.kr/rss/economy.xml": "연합뉴스",
+    "https://www.newsis.com/RSS/economy.xml": "뉴시스",
+}
+
+
+class _PublisherArticleParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.finished = False
+        self.parts = []
+        self.published = ""
+        self.title = ""
+        self.ignore = 0
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta":
+            prop = attrs.get("property") or attrs.get("name") or ""
+            if prop == "og:title":
+                self.title = attrs.get("content", "")
+            if prop in {"article:published_time", "og:article:published_time"}:
+                self.published = attrs.get("content", "")
+        if self.finished:
+            return
+        if tag == "article":
+            self.depth += 1
+        if self.depth and tag in {"script", "style", "nav", "aside"}:
+            self.ignore += 1
+        if self.depth and tag in {"p", "br", "h2", "h3"} and not self.ignore:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if self.depth and tag in {"script", "style", "nav", "aside"} and self.ignore:
+            self.ignore -= 1
+        if tag == "article" and self.depth:
+            self.depth -= 1
+            if not self.depth:
+                self.finished = True
+
+    def handle_data(self, data):
+        if self.depth and not self.ignore and not self.finished:
+            self.parts.append(data)
+
+
+def _encinal_relevant_title(title: str) -> bool:
+    t = _norm(title)
+    return ("엔시날" in t or "project star" in t or (
+        ("대미" in t or "한미" in t or "텍사스" in t or "미국" in t)
+        and any(x in t for x in ("발전", "변압기", "기자재", "투자 1호", "투자1호", "전략투자"))
+    ))
+
+
+def _detail_feed_items(raw: str, feed: str) -> list[dict]:
+    root = ET.fromstring(raw)
+    if root.tag.lower() != "rss" or root.find("channel") is None:
+        raise RuntimeError("invalid publisher RSS")
+    entries = root.findall("./channel/item")
+    if not entries:
+        raise RuntimeError("publisher RSS unexpectedly empty")
+    source = _DETAIL_PUBLISHER_FEEDS[feed]
+    rows = []
+    for node in entries:
+        title = html.unescape(node.findtext("title") or "").strip()
+        if not _encinal_relevant_title(title):
+            continue
+        link = (node.findtext("link") or node.findtext("guid") or "").strip()
+        host = urllib_parse_host(link)
+        if host not in ({"www.yna.co.kr", "yna.co.kr"} if source == "연합뉴스" else {"www.newsis.com", "newsis.com"}):
+            continue
+        try:
+            published = email.utils.parsedate_to_datetime(node.findtext("pubDate") or "")
+            if published.tzinfo is None:
+                raise ValueError("timezone absent")
+        except (ValueError, TypeError, OverflowError):
+            raise RuntimeError("relevant publisher RSS article lacks valid date")
+        now = dt.datetime.now(dt.timezone.utc)
+        if published > now + dt.timedelta(minutes=10):
+            raise RuntimeError("publisher RSS article in future")
+        if now - published > dt.timedelta(days=14):
+            continue
+        rows.append({"title":title,"source":source,"link":link,"published":published.isoformat()})
+    return rows
+
+
+def _detail_feed(feed: str) -> list[dict]:
+    return _detail_feed_items(_detail_html(feed, urllib_parse_host(feed)), feed)
+
+
+def _publisher_body(row: dict) -> list[dict]:
+    url = row["link"]
+    host = urllib_parse_host(url)
+    if row["source"] == "연합뉴스":
+        url = re.sub(r"/view/(AKR\d+)", r"/amp/view/\1", url)
+    parser = _PublisherArticleParser()
+    parser.feed(_detail_html(url, host))
+    body = re.split(r"관련\s*뉴스|관련\s*기사|저작권자", " ".join(parser.parts), maxsplit=1)[0].strip()
+    if len(body) < 150 or not parser.finished:
+        raise RuntimeError("publisher full article unavailable")
+    # RSS pubDate is a source-provided fallback, never execution time.
+    stamp = parser.published or row["published"]
+    try:
+        parsed = dt.datetime.fromisoformat(stamp.replace("Z","+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError("timezone absent")
+    except ValueError:
+        raise RuntimeError("publisher publication timestamp invalid")
+    if parsed > dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=10):
+        raise RuntimeError("publisher article in future")
+    result = {**row, "link":url,"published":parsed.isoformat(),"_encinal_detail_only":True,"detail_body":body}
+    return [result] if _encinal_detail_facts(result) else []
+
+
+def _publisher_encinal_detail_rows() -> tuple[list[dict], bool]:
+    feeds = list(_DETAIL_PUBLISHER_FEEDS)
+    candidates, failures, good = _fetch_query_batch(feeds, _detail_feed, max_workers=2, retry_delay=0)
+    by_url = {r["link"]:r for r in candidates}
+    # Maintain bounded runtime, but mark a cap as incomplete.
+    urls = list(by_url)[:10]
+    rows, errors, read_ok = _fetch_query_batch(urls, lambda url: _publisher_body(by_url[url]), max_workers=4, retry_delay=0)
+    complete = not failures and not errors and len(by_url) <= len(urls)
+    print(f"encinal_publisher_feeds={len(good)}/{len(feeds)} encinal_publisher_body={len(read_ok)}/{len(by_url)} relevant={len(rows)} complete={str(complete).lower()}")
+    return rows, complete
+
+
 def _live_encinal_detail_rows() -> tuple[list[dict], str]:
     queries = ["대미투자 텍사스 변압기 기자재", "엔시날 발전소 가스터빈 계약 발주"]
     urls, search_errors, searches_ok = _fetch_query_batch(queries, _detail_search_urls, max_workers=2, retry_delay=0)
     unique = list(dict.fromkeys(urls))
-    # Cap body requests per run; current event can also use verified recovery rows.
+    # Cap body requests per run; distinguish omitted candidates from empty feeds.
     rows, body_errors, bodies_ok = _fetch_query_batch(unique[:10], _detail_article, max_workers=5, retry_delay=0)
-    print(f"encinal_body_search={len(searches_ok)}/{len(queries)} encinal_body_read={len(bodies_ok)}/{min(10,len(unique))} encinal_body_relevant={len(rows)}")
+    print(f"encinal_body_search={len(searches_ok)}/{len(queries)} encinal_body_read={len(bodies_ok)}/{len(unique)} encinal_body_relevant={len(rows)}")
     incomplete = ""
-    if search_errors or body_errors:
-        incomplete = f"Encinal body coverage incomplete: search {len(searches_ok)}/{len(queries)}, article {len(bodies_ok)}/{min(10,len(unique))}"
-        print("encinal_body_incomplete=true " + incomplete)
+    if search_errors or body_errors or len(unique) > 10:
+        supplemental, complete = _publisher_encinal_detail_rows()
+        rows.extend(supplemental)
+        if complete:
+            print("encinal_body_fallback=publisher_feeds_complete portal_partial=true")
+        else:
+            incomplete = f"Encinal body coverage incomplete: portal {len(searches_ok)}/{len(queries)}, article {len(bodies_ok)}/{len(unique)}; publisher fallback incomplete"
+            print("encinal_body_incomplete=true " + incomplete)
     return rows, incomplete
 
 
