@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-19T11:20:03+09:00",
+  "updated_at_kst": "2026-12-19T11:35:07+09:00",
   "circle": {
     "date": "2026-12-17",
     "circulation_usd_b": 68.0,
@@ -83,9 +83,7 @@
   "crcl_last_alerted_close_date": "2026-12-18",
   "correction_pending": false,
   "errors": [
-    "sofr: HTTP Error 403: Forbidden",
     "treasury: Treasury curve table could not be parsed",
-    "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-18 Yahoo=2026-12-17",
-    "tbx: source date regressed 2026-12-17 < 2026-12-18; previous snapshot kept"
+    "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-17 Yahoo=2026-12-18"
   ]
 }
