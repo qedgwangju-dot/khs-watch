@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-19T10:39:50+09:00",
+  "updated_at_kst": "2026-12-19T11:01:43+09:00",
   "circle": {
     "date": "2026-12-17",
     "circulation_usd_b": 68.0,
@@ -10,12 +10,12 @@
     }
   },
   "usdxx": {
-    "date": "2026-12-17",
-    "sec_yield_7d": 4.08,
-    "yield_7d": 4.08,
-    "yield_1d": 4.09,
+    "date": "2026-12-18",
+    "sec_yield_7d": 4.09,
+    "yield_7d": 4.09,
+    "yield_1d": null,
     "yield_crosscheck_gap_bp": 0.0,
-    "visible_nav_date": "2026-12-17",
+    "visible_nav_date": "2026-12-18",
     "fund_size_usd_m": 56367.9,
     "fund_size_date": "2026-12-17",
     "source_url": "https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund",
@@ -23,10 +23,10 @@
     "ticker": "USDXX",
     "cusip": "09261A870",
     "_previous_distinct": {
-      "date": "2026-12-16",
+      "date": "2026-12-17",
       "sec_yield_7d": 4.08,
       "fund_size_usd_m": 56367.9,
-      "fund_size_date": "2026-12-16"
+      "fund_size_date": "2026-12-17"
     }
   },
   "sofr": {
@@ -72,18 +72,17 @@
     "daily_pct": -0.27
   },
   "fx": {
-    "rate": 1350.8,
-    "date": "2026-12-17",
-    "requested_date": "2026-12-17",
+    "rate": 1349.9,
+    "date": "2026-12-18",
+    "requested_date": "2026-12-18",
     "source": "한국은행 ECOS 원/미국달러(매매기준율)",
     "source_url": "https://ecos.bok.or.kr/",
     "official": true,
-    "crosscheck": "Yahoo Finance 1,353.20원, 차이 0.18%"
+    "crosscheck": "Yahoo Finance 1,338.80원, 차이 0.82%"
   },
   "crcl_last_alerted_close_date": "2026-12-18",
   "correction_pending": false,
   "errors": [
-    "usdxx: BlackRock USDXX fetch failed on all official URLs: https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-18 sec=[(datetime.date(2026, 12, 17), 4.08), (datetime.date(2026, 12, 17), 4.08)] seven=[(datetime.date(2026, 12, 17), 4.08)] | https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund-institutional-shares: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-18 sec=[(datetime.date(2026, 12, 17), 4.08), (datetime.date(2026, 12, 17), 4.08)] seven=[(datetime.date(2026, 12, 17), 4.08)]",
     "sofr: HTTP Error 403: Forbidden",
     "treasury: Treasury curve table could not be parsed",
     "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-18 Yahoo=2026-12-17",
