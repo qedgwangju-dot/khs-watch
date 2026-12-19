@@ -8,7 +8,7 @@
       "samsung_mx_production_watch_pending_state.json": "343ff42a30d16853d415cf719d8e2b593ee06dad3ce6446c0159730e78294956",
       "smartphone_memory_price_pass_through_pending_state.json": "63491eda9fc8013d39ec965be726d5bb1b8cc2ffeb82111234cc97f5a11bf563"
     },
-    "status": "started",
+    "status": "confirmed",
     "run_id": "50448126520",
     "counts": [
       2
@@ -23,7 +23,26 @@
           761
         ]
       }
-    ]
+    ],
+    "receipt": {
+      "status": "confirmed",
+      "bot_username": "khs88798879887988798879_bot",
+      "message_ids": [
+        760,
+        761
+      ],
+      "recipient_verified": true,
+      "confirmed_at_kst": "2026-12-19T14:30:15+09:00",
+      "alert_signature": "6f42153e06a23c6d47722caff7421f41f3bc4e4d70392f41846170f6e2048a21",
+      "delivery_formats": [
+        "photo"
+      ],
+      "photo_message_ids": [
+        760,
+        761
+      ],
+      "photo_count": 2
+    }
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
@@ -95,6 +114,10 @@
     "d6041e4fbc8df538a876276a44cbe9e2a1296bd07091a8f96cbddc361b93b696": [
       756,
       757
+    ],
+    "6f42153e06a23c6d47722caff7421f41f3bc4e4d70392f41846170f6e2048a21": [
+      760,
+      761
     ]
   }
 }
