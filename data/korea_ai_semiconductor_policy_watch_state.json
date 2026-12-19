@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-19T14:52:43+09:00",
+  "last_checked_kst": "2026-12-19T20:09:20+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-19T14:52:43+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-19T20:09:20+09:00",
   "last_successful_delivery_kst": "2026-12-15T20:48:20+09:00",
   "telegram_message_ids": [
     731
@@ -894,6 +894,15 @@
       "stage": 3,
       "category": "해외진출 지원",
       "first_seen_kst": "2026-12-18T09:02:54+09:00",
+      "suppressed_duplicate": "same_title"
+    },
+    "97449822cc7d037294c0d03e": {
+      "title": "정부, 국산 AI반도체 초기 수요처로 나선다…2030년 공공기관 100곳에 도입 - 파이낸셜뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1ybG5tRHZlZFd3X2lDWE9BUHF5enZhQ1Zxelo2THNINkNJcWhSSm5rd0pJZV92Y2JFLXBWclgwMjdGdktVcjFpYnVEUXFDLVVVMnRGZHdSdk85UQ?oc=5",
+      "event_signature": "국산AI반도체산업|초기수요 정책|공공수요",
+      "stage": 3,
+      "category": "초기수요 정책",
+      "first_seen_kst": "2026-12-19T20:09:20+09:00",
       "suppressed_duplicate": "same_title"
     }
   }
