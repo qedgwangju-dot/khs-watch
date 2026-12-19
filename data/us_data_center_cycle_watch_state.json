@@ -3,51 +3,42 @@
     "calculated_mom_pct": 8.003,
     "calculated_yoy_pct": 93.856,
     "data_center_saar_musd": 105186,
+    "monthly_series": [
+      {
+        "period": "2026-06",
+        "value_musd": 72695
+      },
+      {
+        "period": "2026-07",
+        "value_musd": 80718
+      },
+      {
+        "period": "2026-08",
+        "value_musd": 89744
+      },
+      {
+        "period": "2026-09",
+        "value_musd": 97392
+      },
+      {
+        "period": "2026-10",
+        "value_musd": 105186
+      }
+    ],
     "pdf_sha256": "605db91553e9e6862e36ebbf6937168dcca48bb96fbc35f4f06bfa8f24807ebd",
     "period": "Oct 2026",
     "period_key": "2026-10",
     "previous_month_saar_musd": 97392,
-    "release_date": "December 1, 2026",
+    "release_date": "2026-12-01",
     "release_schedule_url": "https://www.census.gov/construction/c30/release.html",
     "reported_mom_pct": 8.0,
     "reported_yoy_pct": 93.9,
-    "retrieved_at_utc": "2026-12-18T19:46:20.161532+00:00",
+    "retrieved_at_utc": "2026-12-19T14:18:51.159532+00:00",
     "source": "U.S. Census Bureau Construction Spending",
     "url": "https://www.census.gov/construction/c30/pdf/privsa.pdf",
     "year_ago_saar_musd": 54260
   },
-  "dodge": {
-    "article_sha256": "d50459b5f72f9baf0cd2a464a2835c3c2b7c338cc0257db6e35ec2a261fab08b",
-    "commercial_12m_change_pct": 67.4,
-    "commercial_change_pct": null,
-    "data_center_mention_count": 3,
-    "data_center_projects": [
-      {
-        "amount_usd_bn": 10.0,
-        "label_ko": "Samsung Taylor Semiconductor (Fab 2) in Taylor, Texas, Phase 1A and 1B of the Microsoft Data Center in La Porte, Indiana, each individually valued at $3.5 billion"
-      }
-    ],
-    "index_url": "https://www.construction.com/category/total-construction-starts/",
-    "nonresidential_change_pct": null,
-    "office_dc_change_pct": 54.2,
-    "published": "2026-12-18T15:34:05+00:00",
-    "retrieved_at_utc": "2026-12-18T19:46:20.724247+00:00",
-    "source": "Dodge Construction Network Total Construction Starts",
-    "title": "Construction Starts Rise 0 8 In November",
-    "total_change_pct": 0.8,
-    "total_starts_saar_usd_bn": 1650.0,
-    "url": "https://www.construction.com/construction-starts-rise-0-8-in-november/",
-    "utility_change_pct": null,
-    "utility_ytd_change_pct": 30.9
-  },
-  "format_version": 6,
-  "fx": {
-    "basis_kst": "2026-12-18 일일 기준 · ECB/Frankfurter · 조회 2026-12-19 04:46 KST · 보조 API 2026-12-18 · 차이 0.16% · 일중 기준시각 차이 가능",
-    "source": "ECB/Frankfurter",
-    "source_type": "교차검증 일일 기준환율",
-    "usdkrw": 1345.05
-  },
-  "pending_delivery": {
+  "delivery_receipt": {
     "candidate": {
       "dodge": {
         "article_sha256": "9b743d8407bc2409f17c2e617619ecc25f13fa1cc0fafde748483ad1430b729b",
@@ -86,12 +77,84 @@
     },
     "caption_sha256": "8689ef21d05ad278dd5932ada336e14f2a3597b9c91dbee6065e4d69be88ea2b",
     "event_key": "fbe15609d6aa3ccb0ed42dde26000c8cce4556b6ce12fc46eb9f0f59d5737b4b",
+    "message_id": 363,
     "png_sha256": "dac60ba4b1a7de4b9a7e10958bc69f40ecc442847ca405260adc6d74afe929e7",
     "run_attempt": "1",
     "run_id": "50497413431",
     "started_at": "2026-12-19T14:18:53.809123+00:00",
-    "status": "attempted_unconfirmed"
+    "status": "acknowledged",
+    "telegram_date": 1797689938
   },
-  "updated_at_utc": "2026-12-18T19:46:18.459758+00:00",
+  "dodge": {
+    "article_sha256": "9b743d8407bc2409f17c2e617619ecc25f13fa1cc0fafde748483ad1430b729b",
+    "building_area_ytd_pct": -0.9,
+    "commercial_12m_change_pct": 67.4,
+    "commercial_change_pct": 47.0,
+    "data_center_mention_count": 3,
+    "data_center_projects": [
+      {
+        "amount_usd_bn": 3.5,
+        "kind": "데이터센터",
+        "label_ko": "마이크로소프트 데이터센터 인디애나주 라포트 1A단계"
+      },
+      {
+        "amount_usd_bn": 3.5,
+        "kind": "데이터센터",
+        "label_ko": "마이크로소프트 데이터센터 인디애나주 라포트 1B단계"
+      }
+    ],
+    "index_url": "https://www.construction.com/category/total-construction-starts/",
+    "nonresidential_change_pct": 1.8,
+    "office_dc_change_pct": 54.2,
+    "period_key": "2026-11",
+    "published": "2026-12-18T15:34:05+00:00",
+    "release_date": "2026-12-18",
+    "retrieved_at_utc": "2026-12-19T14:18:51.776452+00:00",
+    "source": "Dodge Construction Network Total Construction Starts",
+    "title": "",
+    "total_change_pct": 0.8,
+    "total_starts_saar_usd_bn": 1650.0,
+    "total_ytd_change_pct": 19.1,
+    "url": "https://www.construction.com/construction-starts-rise-0-8-in-november/",
+    "utility_change_pct": 22.1,
+    "utility_ytd_change_pct": 30.9
+  },
+  "dodge_previous": {
+    "article_sha256": "5214112933738b1279e492c28a6892181754e94f09869e1f005edf5d66e50ff2",
+    "building_area_ytd_pct": null,
+    "commercial_12m_change_pct": 47.8,
+    "commercial_change_pct": 89.2,
+    "data_center_mention_count": 1,
+    "data_center_projects": [
+      {
+        "amount_usd_bn": 4.9,
+        "kind": "데이터센터",
+        "label_ko": "Mattameade 데이터센터 Campus-아마존 Bldgs 2-7 in Woodford, Virginia"
+      }
+    ],
+    "index_url": "https://www.construction.com/category/total-construction-starts/",
+    "nonresidential_change_pct": 47.7,
+    "office_dc_change_pct": null,
+    "period_key": "2026-10",
+    "published": "2026-11-19T19:13:31+00:00",
+    "release_date": "2026-11-20",
+    "retrieved_at_utc": "2026-12-19T14:18:51.953646+00:00",
+    "source": "Dodge Construction Network Total Construction Starts",
+    "title": "",
+    "total_change_pct": 22.8,
+    "total_starts_saar_usd_bn": 1630.0,
+    "total_ytd_change_pct": 14.6,
+    "url": "https://www.construction.com/construction-starts-jump-22-8-in-october/",
+    "utility_change_pct": -29.6,
+    "utility_ytd_change_pct": 35.1
+  },
+  "format_version": 7,
+  "fx": {
+    "basis_kst": "2026-12-18 일일 기준 · ECB/Frankfurter · 조회 2026-12-19 23:18 KST · 보조 API 2026-12-19 · 차이 0.08% · 일중 기준시각 차이 가능",
+    "source": "ECB/Frankfurter",
+    "source_type": "교차검증 일일 기준환율",
+    "usdkrw": 1345.05
+  },
+  "updated_at_utc": "2026-12-19T14:18:52.748981+00:00",
   "watch": "US data center construction starts vs spending"
 }
