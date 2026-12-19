@@ -17,22 +17,22 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 5256.735841035843,
+  "fx_age_seconds": 16503.407639980316,
   "fx_signal_eligible": false,
   "initialized": true,
   "policy_path": {
     "cftc_net_short": 27749.0,
-    "cftc_net_short_change": 6865.0,
+    "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "checked_at_kst": "2026-12-19T08:27:37+09:00",
+    "checked_at_kst": "2026-12-19T11:30:20+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 0.7137385481735175,
+    "fx_vol_ratio": 0.7163015905701472,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
     "jgb2_change_bp": 0.0,
     "low_or_stable_vol": true,
-    "new_cftc": true,
+    "new_cftc": false,
     "new_jgb2": false,
     "new_ust2": false,
     "note": "BOJ OIS/경제전문가 컨센서스는 신뢰 가능한 자동 원천을 잠그기 전까지 점수에 넣지 않음. 일본 2년 JGB와 미·일 2년 금리차를 경로 재가격 프록시로 사용.",
@@ -41,7 +41,7 @@
     "quiet_releveraging_event": false,
     "regime": "점진 긴축 흡수·캐리 유지 여지",
     "risk_floor": 0,
-    "short_build_event": true,
+    "short_build_event": false,
     "spread_change_bp": 0.0,
     "thresholds": {
       "crowded_net_short_pct_oi": 10.0,
@@ -57,52 +57,13 @@
     "yen_shock": false
   },
   "real_rate_overlay": {
-    "available": true,
-    "checked_at_kst": "2026-12-19T08:27:39+09:00",
+    "available": false,
+    "checked_at_kst": "2026-12-19T11:30:20+09:00",
+    "errors": [
+      "RuntimeError: proxy race timeout=20s HTTPError: HTTP Error 403: Forbidden | direct race timeout=10s HTTPError: HTTP Error 403: Forbidden"
+    ],
     "initialized": true,
-    "inputs": {
-      "boj_effective_date": null,
-      "boj_policy_rate": 1.5,
-      "fed_lower": 4.0,
-      "fed_midpoint": 4.125,
-      "fed_observation_date": "2026-12-18",
-      "fed_upper": 4.25,
-      "jp_cpi_period": "2026-11",
-      "jp_cpi_yoy": 2.5,
-      "us_cpi_latest_period": "2026-11",
-      "us_cpi_period": "2026-11",
-      "us_cpi_yoy": 3.6770105083888227
-    },
-    "metrics": {
-      "changed_sources": [],
-      "jp_real_policy_rate": -1.0,
-      "market_rate_direction": "중립",
-      "nominal_policy_gap": 2.625,
-      "official_event_changed": false,
-      "policy_gap_change_pp": 0.0,
-      "real_gap_change_pp": 0.0,
-      "real_rate_direction": "중립",
-      "signal_alignment": "확인 대기",
-      "structural_bias": "미국 실질금리 우위 — 엔화 구조적 약세 압력",
-      "us_jp_2y_spread_change_bp": 0.0,
-      "us_jp_real_gap": 1.4479894916111773,
-      "us_real_policy_rate": 0.4479894916111773
-    },
-    "note": "사후 실질정책금리는 후행 구조지표로만 사용하며, 단독으로 🟠·🔴 엔캐리 청산 경보를 만들지 않음.",
-    "source_fingerprint": {
-      "boj_policy_rate": 1.5,
-      "fed_midpoint": 4.125,
-      "jp_cpi_period": "2026-11",
-      "jp_cpi_yoy": 2.5,
-      "us_cpi_period": "2026-11",
-      "us_cpi_yoy": 3.677
-    },
-    "thresholds": {
-      "market_direction_bp": 10.0,
-      "policy_gap_alert_pp": 0.25,
-      "real_direction_pp": 0.1,
-      "real_gap_alert_pp": 0.25
-    }
+    "note": "공식 원천 조회 실패 시 실질금리 신호를 점수에 넣지 않음."
   },
   "rebuild_label": "엔화 재약세·캐리 재구축 압력 강화",
   "rebuild_level": 2,
@@ -119,25 +80,25 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-19T08:27:29+09:00"
+    "updated_at_kst": "2026-12-19T11:30:11+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-19T08:27:20+09:00",
+  "updated_at_kst": "2026-12-19T11:30:01+09:00",
   "values": {
     "cftc_net_short": 27749,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "fx_12h_5m_sigma_bps": 1.6478110683056268,
-    "fx_vol_ratio": 0.7137385481735175,
+    "fx_12h_5m_sigma_bps": 1.6495854888575896,
+    "fx_vol_ratio": 0.7163015905701472,
     "jgb2": 1.865,
     "mof_latest_2w_outward_trillion_yen": 1.2986,
     "mof_prior_2w_outward_trillion_yen": 0.2912,
     "us_jp_2y_spread": 2.9449999999999994,
     "usdjpy": 161.7790069580078,
     "usdjpy_12h_drawdown_pct": -0.05003932536657246,
-    "usdjpy_15m_pct": -0.008648278747321816,
-    "usdjpy_30m_pct": -0.022857632124704604,
-    "usdjpy_60m_pct": -0.022244836915830214,
+    "usdjpy_15m_pct": -0.02038755016615099,
+    "usdjpy_30m_pct": -0.011118940790272822,
+    "usdjpy_60m_pct": -0.05003932536657246,
     "ust2": 4.81
   }
 }
