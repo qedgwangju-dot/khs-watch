@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PIL import Image
 
@@ -20,6 +20,8 @@ from scripts import crypto_liquidity_watch as watcher
 
 
 class Response:
+    status = 200
+
     def __init__(self, payload):
         self.payload = payload
 
@@ -252,18 +254,22 @@ class CryptoFlowChartTest(unittest.TestCase):
             with patch.object(sender, "PHOTO", photo), patch.object(sender, "PREPARATION_STATUS", preparation), patch.object(sender, "CHART_RECEIPT", receipt):
                 requests = []
 
+                journal = Mock()
+                journal.load.side_effect = lambda: ({}, None)
+
                 def successful(req, timeout):
                     requests.append(req)
                     if isinstance(req, str):
                         return Response({"ok": True, "result": {"username": "expected_bot"}})
-                    return Response({"ok": True, "result": {"message_id": 88, "date": 100, "chat": {"id": 123}}})
+                    return Response({"ok": True, "result": {"message_id": 88, "date": 100, "chat": {"id": 123},
+                                                            "caption": sender.CAPTION, "photo": [{"file_id": "mock"}]}})
 
                 preparation.write_text(json.dumps({"status": "generated", "photo_sha256": "incorrect"}), encoding="utf-8")
                 with self.assertRaisesRegex(RuntimeError, "does not match"):
-                    sender.send_chart("token", "123", "expected_bot", urlopen=successful)
+                    sender.send_chart("token", "123", "expected_bot", journal=journal, urlopen=successful)
                 self.assertEqual(requests, [])
                 preparation.write_text(json.dumps({"status": "generated", "photo_sha256": hashlib.sha256(photo.read_bytes()).hexdigest()}), encoding="utf-8")
-                result = sender.send_chart("token", "123", "expected_bot", urlopen=successful)
+                result = sender.send_chart("token", "123", "expected_bot", journal=journal, urlopen=successful)
                 self.assertEqual(result["status"], "confirmed")
                 self.assertEqual(result["message_id"], 88)
                 self.assertEqual(len(requests), 2)
@@ -280,11 +286,11 @@ class CryptoFlowChartTest(unittest.TestCase):
                     raise TimeoutError()
 
                 with self.assertRaisesRegex(RuntimeError, "unconfirmed"):
-                    sender.send_chart("token", "123", "expected_bot", urlopen=timed_out)
+                    sender.send_chart("token", "123", "expected_bot", journal=journal, urlopen=timed_out)
                 self.assertEqual(json.loads(receipt.read_text(encoding="utf-8"))["status"], "unconfirmed")
                 self.assertEqual(len(requests), 2)
                 with self.assertRaisesRegex(RuntimeError, "already recorded"):
-                    sender.send_chart("token", "123", "expected_bot", urlopen=timed_out)
+                    sender.send_chart("token", "123", "expected_bot", journal=journal, urlopen=timed_out)
                 self.assertEqual(len(requests), 2)
 
 

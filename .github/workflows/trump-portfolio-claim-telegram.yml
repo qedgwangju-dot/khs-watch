@@ -5,6 +5,7 @@ on:
     - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - ".github/workflows/trump-portfolio-claim-telegram.yml"
       - "scripts/trump_portfolio_claim_watch.py"
@@ -17,10 +18,11 @@ permissions:
 
 concurrency:
   group: trump-portfolio-claim-telegram-watch
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   watch:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       THIRTEENF_TELEGRAM_BOT_TOKEN: ${{ secrets.THIRTEENF_TELEGRAM_BOT_TOKEN }}
@@ -47,10 +49,13 @@ jobs:
           python scripts/test_trump_claim_filter.py
 
       - name: Check web-indexed Trump portfolio claims and send Korean Telegram alert
+        id: deliver
+        env:
+          DELIVERY_STATE_TOKEN: ${{ github.token }}
         run: python scripts/trump_portfolio_claim_watch_entry.py
 
       - name: Persist claim seen state
-        if: success()
+        if: success() || (failure() && steps.deliver.outputs.persist_partial == 'true')
         shell: bash
         run: |
           python - <<'PY'
@@ -60,7 +65,7 @@ jobs:
 
           path = pathlib.Path("data/trump_portfolio_claim_watch_state.json")
           if not path.exists():
-              raise SystemExit(0)
+              raise SystemExit("Missing or invalid claim state")
 
           try:
               previous = json.loads(subprocess.check_output(
@@ -69,7 +74,7 @@ jobs:
               ))
               current = json.loads(path.read_text(encoding="utf-8"))
           except Exception:
-              raise SystemExit(0)
+              raise SystemExit("Missing or invalid claim state")
 
           if (
               previous.get("seen", []) == current.get("seen", [])
