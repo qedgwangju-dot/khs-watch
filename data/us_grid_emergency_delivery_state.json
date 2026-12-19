@@ -91,11 +91,14 @@
     "doe:202-26-59": {
       "attempted_utc": "2026-12-19T13:44:03+00:00",
       "attempts": 1,
+      "confirmed_utc": "2026-12-19T13:44:13+00:00",
+      "destination_verified": true,
       "expires_utc": "2027-04-01T04:00:00+00:00",
       "first_seen_utc": "2026-12-19T13:44:03+00:00",
+      "message_id_verified": true,
+      "receipt_fingerprint": "77ad2b89b13997d1c649ade83fba05602ff2002377178fd9330a3b96ced97e9a",
       "source": "https://www.energy.gov/ceser/federal-power-act-section-202c-sherburne-county-order-no-202-26-59",
-      "status": "inflight",
-      "text": "🚨 미국 전력망 비상운영·MISO 중요 변화\n\nDOE, MISO에 202(c) 긴급명령 202-26-59 발령\n\n• DOE 발령일: 2026년 12월 18일\n• 효력 시작일: 2026년 12월 31일\n• 종료 예정일: 2027년 3월 31일\n• 단계: 연방전력법 202(c) 긴급명령\n• 실제 내용: DOE가 연방전력법 202(c)에 따라 전력계통 신뢰도 유지를 위한 긴급 운용을 지시한 명령입니다.\n• 구분: 세부 대상 자원과 운전조건은 해당 명령 원문을 기준으로 확인해야 합니다.\n• 다음 확인: 실제 발전자원 동원 MW·MWh, 계통 비상단계, 명령의 연장·종료, 후속 자원목록·운전지시\n\n<a href=\"https://www.energy.gov/ceser/federal-power-act-section-202c-sherburne-county-order-no-202-26-59\">원문</a>"
+      "status": "confirmed"
     }
   },
   "schema": 1
