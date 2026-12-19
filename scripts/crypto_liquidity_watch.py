@@ -744,7 +744,9 @@ def main() -> None:
         rates = treasury_rates()
     except Exception as e:
         errors.append(f"rates: {e}")
-        rates = old.get("rates") or {}
+        # Do not display a cached yield as if it were reverified in this run.
+        # The source failure is reported separately; rate-dependent fields are omitted.
+        rates = {}
 
     try:
         etf = btc_etf_flow(chart_history_path=CHART_HISTORY_PATH)
