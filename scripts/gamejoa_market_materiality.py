@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 162
+VERSION = 163
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4352,6 +4352,47 @@ def licensing_milestone_key(title: str, body: str) -> str:
     return "source_event:v2:license_claim:" + hashlib.sha256("|".join(terms).encode()).hexdigest()
 
 
+def wti_close_terms(row: str) -> tuple[int, str, str] | None:
+    """The first dollar figure can be a daily move, not the closing price."""
+    if ("WTI" not in row.upper() or re.search(r"브렌트|전날|지난주|장중|전망|예상", row)
+            or not re.search(r"종가|거래를\s*(?:마쳤|끝냈)|마감했", row)):
+        return None
+    contract = re.search(r"(?:(내년|올해)\s*)?(?<!\d)(1[0-2]|[1-9])월\s*(?:인도분|물)", row)
+    price = re.search(r"(?:배럴당\s*|(?:오른|내린|상승한|하락한)\s+)(\d+\.\d{2})\s*달러(?!\s*(?:[\d(]|오른|내린|상승|하락))", row)
+    if contract and price:
+        return int(contract[2]), contract[1] or "", price[1]
+    return None
+
+
+def material_service_contract(title: str, body: str) -> dict:
+    """Bind split disclosure fields to one named deal, not the issuer's annual sales."""
+    if (not re.search(r"용역\s*(?:계약|수주)|수주", title)
+            or re.search(r"검토|예정|해지|취소|변경|정정|연장|유보|철회|부인", title)):
+        return {}
+    rows = source_sentences(source_reported_body(body))[:14]
+    if not rows:
+        return {}
+    lead = " ".join(rows)
+    if re.search(r"해지|취소|미확정|정정공시|사실무근|공시를\s*정정|계약을\s*부인", lead):
+        return {}
+    award = re.search(
+        r"(?P<issuer>[가-힣A-Za-z0-9&]{2,25})\((?P<code>\d{6})\)[이가은는]\s+"
+        r"(?:계열(?:회사|사)\s+)?(?P<buyer>[가-힣A-Za-z0-9&]{2,30})[과와]\s+"
+        r"(?P<amount>[\d,]+(?:\.\d+)?억)\s*원\s*(?:규모의\s*)?(?P<project>[^.]{2,52}?)"
+        r"\s*용역\s*계약을\s*체결했다고\s*\d{1,2}일\s*공시했다", lead)
+    if not award or award["issuer"] not in title or not korean_amount_value(award["amount"]):
+        return {}
+    share = re.search(r"^계약금액은\s*최근\s*매출액.{0,24}대비\s*(\d{1,3}(?:\.\d+)?)%\s*에\s*해당",
+                      next((s for s in rows[:4] if s.startswith("계약금액은")), ""))
+    if not share or float(share[1]) < 10:
+        return {}
+    period = re.search(r"계약기간은\s*(20\d\d년\s*\d{1,2}월\s*\d{1,2}일)부터\s*(20\d\d년\s*\d{1,2}월\s*\d{1,2}일)까지", lead)
+    if not period:
+        return {}
+    return dict(award.groupdict(), share=share[1], period=period[1] + "부터 " + period[2] + "까지",
+                source_excerpt=award[0] + ".")
+
+
 def market_release_fingerprint(title: str, body: str, published: str) -> str:
     """Identity from reported release terms, never just company, keyword or rounded return."""
     if re.search(r"정정|철회|추경|재의결|재표결|집행\s*개시|확정\s*전환|재산정|잠정치\s*수정", title):
@@ -4362,6 +4403,41 @@ def market_release_fingerprint(title: str, body: str, published: str) -> str:
         return "source_event:v2:" + family + ":" + digest
 
     local_day_pattern = r"(?<!\d)(\d{1,2})일\s*\(\s*현지\s*(?:시간|시각)\s*\)"
+
+    if deal := material_service_contract(title, body):
+        return key("service_contract", deal["code"], deal["buyer"], re.sub(r"\s+", "", deal["project"]),
+                   korean_amount_value(deal["amount"]), deal["share"], re.sub(r"\s+", "", deal["period"]))
+
+    lead = body[:1600]
+    if (re.search(r"소비자물가|물가지수|CPI", title) and re.search(r"편입|개편|반영", title)
+            and not re.search(r"수정|금리|전망|사후|확정치", title)):
+        release = re.search(r"국가데이터처.{0,65}?(20\d{2})년\s*기준\s*소비자물가지수\s*개편\s*결과", lead)
+        basket = re.search(r"대표\s*품목(?:은|이|수는).{0,30}?(\d{3})개로", lead)
+        if release and basket and "발표했다" in lead:
+            return key("korea_cpi_rebase", release[1], basket[1])
+
+    if (re.search(r"트럼프", title) and "이란" in title and re.search(r"국방(?:수권)?법", title)
+            and not re.search(r"서명|의결|가결|부결|수정안|제재\s*발표|봉쇄\s*(?:해제|개시)", title)):
+        for row in source_sentences(lead):
+            dated = re.search(local_day_pattern, row)
+            if (dated and (day := recent_source_dateline(published, dated[1])) and "트럼프" in row
+                    and re.search(r"이란\s*해상\s*봉쇄.{0,18}지속", row)
+                    and re.search(r"국방수권법.{0,16}통과를\s*촉구했다", row)):
+                return key("iran_blockade_ndaa_appeal", day.isoformat())
+
+    if re.search(r"설비|기판|시설|증설|투자", title) and not re.search(r"검토|예상|계획안|준공|가동|착공|연기|취소", title):
+        # Use the board decision, not a cumulative CAPEX figure or project review.
+        period = re.search(r"투자\s*기간은\s*(20\d\d)년\s*(\d{1,2})월(?:\s*\d{1,2}일)?까지", lead)
+        for row in source_sentences(lead):
+            issuer = re.search(r"([가-힣A-Za-z0-9]{2,18})(?:는|가|은|이)\s+.{0,45}?반도체(?:용)?\s*제품\s*생산설비", row)
+            value = re.search(r"([\d,.]+억)\s*원[을를]\s*(?:추가\s*)?투자(?:하기로\s*결정했다|한다고)", row)
+            dated = re.search(r"(?<!\d)(\d{1,2})일\s*(?:금융감독원|공시|밝혔|이사회)", row)
+            if (period and issuer and issuer[1] in title and value and dated and "부대시설" in row
+                    and not re.search(r"기존|지난해|취소|아니|철회|수정", row)
+                    and (day := recent_source_dateline(published, dated[1]))
+                    and (amount := korean_amount_value(value[1]))):
+                return key("semiconductor_facility_decision", issuer[1], day.isoformat(),
+                           amount, period[1], int(period[2]))
 
     if ("이란" in title and re.search(r"경제\s*압박",title) and re.search(r"군사\s*행동",title)
             and not re.search(r"신규|추가\s*제재|행정명령|제재\s*대상|합의|철회",title)):
@@ -4386,15 +4462,14 @@ def market_release_fingerprint(title: str, body: str, published: str) -> str:
                     return format(-abs(float(val)) if action in ("하락","내려") else float(val),".12g")
                 return key("korea_monthly_cpi",last_month.strftime("%Y-%m"),"headline_yoy",signed(release[2],release[3]),
                            signed(core[1],core[2]) if "근원" in title and core else "",False)
-    if "WTI" in title.upper() and not re.search(r"장중|개장|시간외|전망|재고\s*발표|감산\s*합의|금수\s*결정|수출\s*중단\s*발표|휴전\s*체결", title):
+    if re.search(r"WTI|국제\s*유가", title, re.I) and not re.search(r"장중|개장|시간외|주간|월간|전망|재고\s*발표|감산\s*합의|금수\s*결정|수출\s*중단\s*발표|휴전\s*체결", title):
         local_day = re.search(local_day_pattern,body[:1400])
         if local_day and (day := recent_source_dateline(published, local_day[1])):
             for row in source_sentences(body[:2000]):
-                contract = re.search(r"(?:(내년|올해)\s*)?(1[0-2]|[1-9])월\s*(?:인도분|물)", row)
-                price = re.search(r"배럴당\s*(\d+\.\d{2})\s*달러", row)
-                if contract and price and "WTI" in row.upper() and "브렌트" not in row[:price.start()] and re.search(r"거래를\s*마쳤|마감했",row):
-                    year = day.year + (contract[1]=="내년" or (not contract[1] and int(contract[2]) < day.month))
-                    return key("wti_settlement",day.isoformat(),year,int(contract[2]),price[1])
+                if terms := wti_close_terms(row):
+                    month, relative, price = terms
+                    year = day.year + (relative == "내년" or (not relative and month < day.month))
+                    return key("wti_settlement", day.isoformat(), year, month, price)
     if ("LH" in title or "한국토지주택공사" in title) and "투자" in title and re.search(r"잠정\s*투자계획.{0,8}수립",body):
         if re.search(r"확정|추가|변경|상향|하향|증액|조정|집행",title):
             return ""
@@ -4428,11 +4503,55 @@ def market_release_fingerprint(title: str, body: str, published: str) -> str:
     return ""
 
 
+def reported_transition_key(title: str, body: str, published: str) -> str:
+    """News about one negotiation is not a contract, a denial or a reopened deal."""
+    if re.search(r"정정|반박|부인|철회|재개\s*(?:결정|합의|공시)|최종\s*계약|체결\s*완료", title):
+        return ""
+    lead = body[:1800]
+    if not re.fullmatch(r"20\d\d-\d\d-\d\d", published[:10]):
+        return ""
+    # A 10-Q delay can lead the price story and later be recapped as a missed
+    # filing. Require the same named issuer, reported delay and source day.
+    if (re.search(r"분기\s*보고서|10-Q|시총|증발", title)
+            and not re.search(r"추가\s*연기|재연기|재제출|제출\s*완료|기한\s*연장|기소|상장폐지|조사\s*확대", title)
+            and not re.search(r"기한을\s*연장했|제출을\s*완료했|재제출했|사실무근", lead)):
+        missed = re.search(r"([가-힣A-Za-z0-9]{2,22})[이가]\s+지난\s*(\d{1,2})일\s*마감된\s*분기보고서"
+                           r"\s*\(Form\s*10-Q\)를\s*기한\s*내\s*제출하지\s*못했", lead)
+        at_close = re.search(r"([가-힣A-Za-z0-9]{2,22})\s*주가는\s*(\d{1,2})일\s*\(현지\s*시간\).{0,65}마감했다", lead)
+        if (at_close and not missed and "분기보고서 제출 지연" in lead
+                and re.search(re.escape(at_close[1]) + r"[은는]\s*장\s*마감\s*뒤\s*SEC에\s*분기보고서\s*지연을\s*신고", lead)):
+            missed = at_close
+        if missed and missed[1] in title and (day := recent_source_dateline(published, missed[2])):
+            return f"source_event:v2:quarterly_filing_delay:{missed[1]}:{day.isoformat()}"
+    if (re.search("인수|빅딜|M&A", title, re.I) and "삼성" in title and "블룸버그" in lead
+            and re.search(r"삼성전자.{0,55}모덱서스.{0,70}인수.{0,30}(?:막바지|임박|협상을\s*진행)", lead)
+            and not re.search(r"인수가격\s*확정|계약을?\s*체결했|결렬됐|결렬되었|결렬을\s*확인|인수를?\s*완료|인수.{0,8}부인|매각\s*철회", lead)):
+        return "source_event:v2:cooling_takeover:samsung:modexus:talks:" + published[:7]
+    if (re.search(r"합병|빅딜", title) and re.search(r"테슬라|머스크|스페이스X", title, re.I)
+            and not re.search(r"협상을?\s*재개했|재협상에\s*돌입|계약을?\s*체결했|다시\s*합의했", lead)):
+        for row in source_sentences(lead):
+            dated = re.search(r"(?<!\d)(\d{1,2})일\s*\(현지\s*(?:시간|시각)\)", row)
+            if (dated and (day := recent_source_dateline(published, dated[1]))
+                    and "테슬라" in row and "스페이스X" in row and "합병" in row
+                    and re.search(r"무산된|협상을\s*종료했|논의.{0,10}중단했|협상이\s*결렬", row)):
+                return "source_event:v2:merger_talks:tesla:spacex:ended:" + day.isoformat()
+    if "기판" in title and re.search(r"올리|올려|올린|인상", title):
+        for row in source_sentences(lead):
+            terms = re.search(r"삼성전자.{0,40}(DDR\d)\s*패키지\s*기판.{0,18}?(\d+(?:\.\d+)?)%\s*(안팎|가량)?\s*인상하기로\s*합의", row)
+            peer = re.search(r"SK하이닉스.{0,24}기판.{0,25}인상\s*폭을\s*협의\s*중", lead)
+            if (terms and peer and not re.search(r"재협상|확정|협의\s*종료|SK하이닉스.{0,24}합의했", title + " " + lead)):
+                qualifier = "approx" if terms[3] else "exact"
+                return f"source_event:v2:substrate:samsung:agreed:sk:talks:{terms[1]}:{terms[2]}:{qualifier}:{published[:7]}"
+    return ""
+
+
 def verified_packet_event_key(title: str, body: str, published: str) -> str:
     day = published[:10]
     if not body or not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
         return ""
     lead = source_reported_body(body)[:2400]
+    if transition := reported_transition_key(title, lead, published):
+        return transition
     if key := market_release_fingerprint(title, lead, published):
         return key
     if key := bok_core_inflation_outlook_key(title, lead, published):
@@ -4500,9 +4619,75 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     return ""
 
 
+def foreground_noise_reason(title: str, body: str) -> str:
+    """Background financial terms, subsidies and sporting sanctions are not issuer news."""
+    if (re.search(r"확대하나|양극화\s*심화|관세\s*엄포.{0,16}안통해|합병\s*불씨|빅딜\s*가능성.{0,8}주목", title)
+            and not re.search(r"발의했|의결했|통과했|시행하기로|재개했|서명했|공시했|체결했|확정했|가이던스를\s*수정", body[:1300])):
+        return "commentary_without_new_action"
+    if not re.search(r"경기|월드컵|대표팀|축구|수구|농구|야구|박물관|국중박|천체|천문|궤도|완판|캐릭터|"
+                     r"특이점|추가\s*연기|방문|모집|조직\s*강화", title):
+        return ""
+    if re.search(r"중계권|판권|공급계약|수주|상장폐지|거래정지|분기\s*실적|영업이익|"
+                 r"유상증자|가이던스|기업공개|공장\s*가동|양산\s*개시|생산\s*재개|파업\s*철회", title):
+        return ""
+    if (re.search(r"월드컵|대표팀|축구|수구|농구|야구|경기\s*취소", title)
+            and re.search(r"대표팀|선수단|경기장|국제수영연맹", body[:1000])
+            and not re.search(r"계약금|중계권|티켓\s*환불액|매출\s*전망.{0,10}하향", body[:800])):
+        return "sporting_fixture_not_trade_restriction"
+    if (re.search(r"박물관|국중박", title) and re.search(r"관람객|방문객|문화상품|굿즈", body[:1600])
+            and not re.search(r"납품|입찰|사업자\s*선정|계약\s*체결", title)):
+        return "museum_attendance_not_issuer_sales"
+    if (re.search(r"천체|천문|궤도", title) and re.search(r"혜성|소행성|별자리|천문학|천체", body[:1500])
+            and not re.search(r"통신|위성|수주|발사체|국방|투자|대규모\s*예산", title)):
+        return "astronomy_not_industrial_validation"
+    if (re.search(r"완판|캐릭터", title) and re.search(r"케이크|음료|기념품|굿즈", body[:1800])
+            and not re.search(r"주가|영업이익|실적\s*전망|매출액\s*대비|매출\s*비중|라이선스\s*계약", title + body[:900])):
+        return "consumer_promotion_without_issuer_impact"
+    if ("특이점" in title and re.search(r"수도|가능성|임박", title)
+            and not re.search(r"신규\s*계약|공급계약|투자\s*확정|출시했다", body[:750])):
+        return "unquantified_technology_prediction"
+    if (re.search(r"분기\s*보고서|공시", title) and re.search(r"추가\s*연기\s*가능성", title)
+            and not re.search(r"추가.{0,10}연기(?:했다고|됐다)|재연기했다|연장을\s*신청했다", body[:600])):
+        return "possible_extension_not_a_new_filing"
+    if (re.search(r"장관.{0,35}방문", title) and re.search(r"격려|신뢰|당부", body[:600])
+            and not re.search(r"재가동했다|생산을\s*재개했다|파업을\s*종료했다|지원액을\s*확정했다", body[:1200])):
+        return "official_visit_not_production_restart"
+    if (re.search(r"조직\s*강화|선도모델.{0,10}모집", title)
+            and not re.search(r"수주했|양산에\s*돌입|공급계약을\s*체결|투자를\s*의결|신설.*투자액", body[:1200])):
+        return "reorganization_or_recruitment_not_execution"
+    return ""
+
+
+EVIDENCED_MARKET_STAGES = {
+    "missed_reporting_deadline", "reported_export_indictment", "reported_transaction_block",
+    "reported_short_balance", "sovereign_bid_investigation", "reported_output_stop",
+    "reported_substrate_repricing", "contract_with_sales_share", "export_investigation_expansion",
+    "supplier_qualification_completed", "reported_acquisition_negotiation", "disputed_new_capex",
+    "merger_talks_ended", "announced_index_replacement", "reporting_delay_market_loss", "service_contract",
+}
+
+
 def packet_market_evidence(title: str, body: str) -> tuple:
     # Each rule requires subject and measured action in the report, not just its headline.
+    if deal := material_service_contract(title, body):
+        return ({"source_excerpt": deal["source_excerpt"], "stage": "service_contract"},
+                "commercial_order", ["earnings", "timeline"], "service_contract", 4, 2)
     rules = (
+        (r"시총|증발", r"시가총액|시총", r"\d[\d,.]*(?:억달러|조원)", r"분기보고서\s*제출\s*지연.{0,60}(?:줄었다|감소했다)", "reporting_delay_market_loss", "market_price_or_flow"),
+        (r"HBM.{0,10}검증\s*완료", r"고대역폭메모리|HBM", r"내년|20\d\d년", r"검증을\s*마치고.{0,80}양산에\s*나선다", "supplier_qualification_completed", "physical_supply_or_capacity"),
+        (r"삼성전자.{0,30}(?:인수|빅딜)", r"삼성전자가", r"냉각.{0,20}모덱서스", r"인수.{0,22}막바지.{0,38}(?:보도했다|전해졌다)", "reported_acquisition_negotiation", "issuer_execution"),
+        (r"TSMC.{0,40}(?:재탕|추가\s*투자|투자액)", r"TSMC", r"공장", r"투자를\s*늘리지\s*않았다고\s*밝혔", "disputed_new_capex", "physical_supply_or_capacity"),
+        (r"(?:머스크|테슬라|스페이스X).{0,18}(?:빅딜|합병).{0,6}무산", r"테슬라.{0,8}스페이스X", r"기업가치", r"합병\s*협상이\s*무산된.{0,32}이견", "merger_talks_ended", "issuer_execution"),
+        (r"월풀|지수\s*편출|스몰캡", r"S&P", r"\d+일", r"미드캡.{0,15}제외되고.{0,18}스몰캡.{0,15}편입될\s*예정", "announced_index_replacement", "market_price_or_flow"),
+        (r"분기\s*(?:실적)?보고서|10-Q", r"분기\s*(?:실적)?보고서|10-Q", r"기한|마감|증권거래위원회|SEC", r"제출하지\s*못했|제출을\s*연기했|기한을\s*넘겼", "missed_reporting_deadline", "policy_scope_or_stage"),
+        (r"밀반출|수출\s*규제|수출\s*통제", r"공시를\s*통해", r"수출\s*(?:규제|통제)\s*위반", r"내부\s*조사\s*범위를.{0,90}확대했", "export_investigation_expansion", "export_control_scope"),
+        (r"밀수출|밀반출|수출\s*통제", r"반도체|AI\s*서버|가속기", r"\d+\s*대", r"밀수출.{0,20}혐의로\s*기소|수출통제.{0,30}기소했", "reported_export_indictment", "export_control_scope"),
+        (r"밀수|거래\s*차단", r"칩|서버|반도체", r"고객사|공급사", r"거래를\s*(?:여러\s*차례\s*)?차단한\s*것으로\s*알려졌다", "reported_transaction_block", "export_control_scope"),
+        (r"공매도.{0,12}잔고", r"코스피|코스닥", r"\d[\d,.조]*억\s*원", r"공매도.{0,12}잔고.{0,90}(?:늘었다|줄었다|집계됐다)", "reported_short_balance", "market_price_or_flow"),
+        (r"국고채.{0,20}담합", r"국고채", r"과징금", r"담합.{0,80}고발인\s*조사를\s*진행", "sovereign_bid_investigation", "policy_scope_or_stage"),
+        (r"모바일\s*(?:D램|디램)|LPDDR", r"LPDDR|모바일\s*D램", r"\d+GB", r"생산하지\s*않기로\s*했다|생산을\s*중단하기로\s*했다", "reported_output_stop", "physical_supply_or_capacity"),
+        (r"기판(?:값|\s*가격)", r"기판", r"\d+(?:\.\d+)?%", r"인상하기로\s*합의|인하하기로\s*합의", "reported_substrate_repricing", "physical_supply_or_capacity"),
+        (r"공급계약|수주", r"(?:공급\s*계약을?\s*체결했|수주했)", r"\d[\d,.]*억\s*원\s*(?:규모|상당)", r"(?:매출액|매출)\s*(?:대비|의)\s*(?:약\s*)?[1-9]\d+(?:\.\d+)?%", "contract_with_sales_share", "commercial_order"),
         (r"전기차.{0,15}점유율", r"전기차\s*시장", r"20\d\d년.{0,15}\d+(?:\.\d+)?%에서.{0,20}\d+(?:\.\d+)?%", r"조사.{0,100}점유율.{0,80}(?:상승|하락)", "measured_market_share", "market_price_or_flow"),
         (r"인수\s*결정", r"발행\s*주식", r"[\d,.]+\s*(?:만|억)?\s*주", r"전량\s*취득하기로.{0,12}공시", "disclosed_full_acquisition", "financing_infrastructure"),
         (r"(?:유증|보호예수|의무보유|신주).{0,22}(?:풀|해제)", r"예탁결제원", r"발행주식\s*총수의\s*\d+(?:\.\d+)?%", r"보호예수에서\s*풀렸|의무보유.{0,12}해제됐다", "confirmed_share_unlock", "market_price_or_flow"),
@@ -4521,7 +4706,9 @@ def packet_market_evidence(title: str, body: str) -> tuple:
             for row in source_sentences(body[:3500]):
                 if (len(row) >= 30 and row != title and re.search(subject, row)
                         and re.search(quantity, row) and re.search(action, row)
-                        and not re.search(r"과거|지난해에는|하지\s*않|사실이\s*아니|가정하면|가정할\s*경우|될\s*것으로\s*예상", row)):
+                        and not re.search(r"과거|지난해에는|사실이\s*아니|가정하면|가정할\s*경우|될\s*것으로\s*예상", row)
+                        and not re.search(r"하지\s*않", re.sub(r"생산하지\s*않기로\s*했다", "", row) if stage == "reported_output_stop" else row)
+                        and not re.search(r"부인했|오보|가짜뉴스|거짓|사실무근|반박했|사실이\s*아니|철회했|취소했", row)):
                     return ({"source_excerpt": row, "stage": stage}, kind,
                             ["supply", "timeline"] if stage == "funding_plan" else ["price", "timeline"],
                             stage, 4, 2)
@@ -7336,6 +7523,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     result = {"version": VERSION, "disposition": "review", "priority": 1, "axes": [], "evidence": []}
     if not title or not body:
         result["reason"] = "source_evidence_unavailable"
+        return result
+    if noise := foreground_noise_reason(title, body):
+        result.update(disposition="exclude", priority=0, reason=noise)
         return result
     if (re.search(r"감사패|감사장|공로상|표창", title)
             and re.search(r"감사패|감사장|공로상|표창", body[:1200])
