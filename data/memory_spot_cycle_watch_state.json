@@ -1985,7 +1985,7 @@
     "19f98e1e3a4a4cb2a9d743c2": {
       "title": "낸드플래시 현물 가격 일주일 새 20% 급락, 내년 SSD 가격 하락 신호탄? - 케이벤치",
       "source": "케이벤치",
-      "published_kst": "2026-12-10T10:30:17+09:00",
+      "published_kst": "2026-12-10T17:00:00+09:00",
       "first_seen_kst": "2026-12-10T19:59:31+09:00"
     },
     "824811ef3858e18d05581f1f": {
@@ -2305,11 +2305,23 @@
       "source": "Traders Union",
       "published_kst": "2026-12-19T02:01:33+09:00",
       "first_seen_kst": "2026-12-19T05:26:58+09:00"
+    },
+    "8e483ea403c2a8e5bd110c73": {
+      "title": "32GB DDR5 RDIMM spot prices fall 38% from their peak, but DRAM contract prices remain elevated - TweakTown",
+      "source": "TweakTown",
+      "published_kst": "2026-12-18T16:55:06+09:00",
+      "first_seen_kst": "2026-12-19T12:55:06+09:00"
+    },
+    "65480c5d8bf65e8d56ba0471": {
+      "title": "Server DRAM Spot Prices Drop 38% From Peak, but Contract Prices Keep Climbing - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-18T16:26:00+09:00",
+      "first_seen_kst": "2026-12-19T12:55:06+09:00"
     }
   },
-  "updated_at_kst": "2026-12-19T09:11:45+09:00",
-  "last_scan_count": 35,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-19T12:55:06+09:00",
+  "last_scan_count": 37,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -3610,10 +3622,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-19T09:07:00+09:00",
+    "started_at_kst": "2026-12-19T12:50:32+09:00",
     "rss_error_count": 0,
-    "run_id": "50414115553",
-    "finished_at_kst": "2026-12-19T09:12:03+09:00",
+    "run_id": "50439351964",
+    "finished_at_kst": "2026-12-19T12:55:26+09:00",
     "complete": false,
     "source_held": true
   }
