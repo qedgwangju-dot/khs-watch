@@ -47,6 +47,51 @@
     "source_type": "교차검증 일일 기준환율",
     "usdkrw": 1345.05
   },
+  "pending_delivery": {
+    "candidate": {
+      "dodge": {
+        "article_sha256": "9b743d8407bc2409f17c2e617619ecc25f13fa1cc0fafde748483ad1430b729b",
+        "building_area_ytd_pct": -0.9,
+        "commercial_12m_change_pct": 67.4,
+        "commercial_change_pct": 47.0,
+        "data_center_mention_count": 3,
+        "data_center_projects": [
+          {
+            "amount_usd_bn": 3.5,
+            "kind": "데이터센터",
+            "label_ko": "마이크로소프트 데이터센터 인디애나주 라포트 1A단계"
+          },
+          {
+            "amount_usd_bn": 3.5,
+            "kind": "데이터센터",
+            "label_ko": "마이크로소프트 데이터센터 인디애나주 라포트 1B단계"
+          }
+        ],
+        "index_url": "https://www.construction.com/category/total-construction-starts/",
+        "nonresidential_change_pct": 1.8,
+        "office_dc_change_pct": 54.2,
+        "period_key": "2026-11",
+        "published": "2026-12-18T15:34:05+00:00",
+        "release_date": "2026-12-18",
+        "retrieved_at_utc": "2026-12-19T14:18:51.776452+00:00",
+        "source": "Dodge Construction Network Total Construction Starts",
+        "title": "",
+        "total_change_pct": 0.8,
+        "total_starts_saar_usd_bn": 1650.0,
+        "total_ytd_change_pct": 19.1,
+        "url": "https://www.construction.com/construction-starts-rise-0-8-in-november/",
+        "utility_change_pct": 22.1,
+        "utility_ytd_change_pct": 30.9
+      }
+    },
+    "caption_sha256": "8689ef21d05ad278dd5932ada336e14f2a3597b9c91dbee6065e4d69be88ea2b",
+    "event_key": "fbe15609d6aa3ccb0ed42dde26000c8cce4556b6ce12fc46eb9f0f59d5737b4b",
+    "png_sha256": "dac60ba4b1a7de4b9a7e10958bc69f40ecc442847ca405260adc6d74afe929e7",
+    "run_attempt": "1",
+    "run_id": "50497413431",
+    "started_at": "2026-12-19T14:18:53.809123+00:00",
+    "status": "reserved"
+  },
   "updated_at_utc": "2026-12-18T19:46:18.459758+00:00",
   "watch": "US data center construction starts vs spending"
 }
