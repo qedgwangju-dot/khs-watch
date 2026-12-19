@@ -18,6 +18,11 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 
+if __package__:
+    from . import telegram_delivery_evidence as tg
+else:
+    import telegram_delivery_evidence as tg
+
 STATE_PATH = pathlib.Path("data/trump_portfolio_claim_watch_state.json")
 EXPECTED_BOT_USERNAME = "khs887988798879_bot"
 
@@ -184,23 +189,24 @@ def discover_claims():
     return list(out.values())
 
 
-def telegram_api(token, method, params=None):
-    url = f"https://api.telegram.org/bot{token}/{method}"
-    data = urllib.parse.urlencode(params or {}).encode("utf-8") if params is not None else None
-    req = urllib.request.Request(url, data=data)
-    with urllib.request.urlopen(req, timeout=25) as r:
-        payload = json.load(r)
-    if not payload.get("ok"):
-        raise RuntimeError(f"Telegram {method} failed: {payload}")
-    return payload["result"]
+def telegram_api(token, method, params=None, *, events=(), journal=None):
+    if method == "getMe":
+        return {"username": verify_bot(token)}
+    if method != "sendMessage":
+        raise ValueError("Unsupported Telegram operation")
+    opener = urllib.request.urlopen
+    recipient = tg.resolve_chat(token, params["chat_id"], opener)
+    data = urllib.parse.urlencode({**params, "chat_id": recipient}).encode("utf-8")
+    request = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data)
+    return tg.send_once(request, recipient=recipient, bot=EXPECTED_BOT_USERNAME,
+                        event=sorted(events) if events else tg.digest(params["text"]),
+                        members=events, kind="text", text=params["text"],
+                        html=params.get("parse_mode") == "HTML",
+                        journal=journal or tg.Journal("trump_portfolio"), opener=opener)
 
 
 def verify_bot(token):
-    me = telegram_api(token, "getMe")
-    username = me.get("username", "")
-    if username.lower() != EXPECTED_BOT_USERNAME.lower():
-        raise RuntimeError(f"Telegram bot mismatch: expected @{EXPECTED_BOT_USERNAME}, got @{username or 'unknown'}")
-    return username
+    return tg.identity(token, EXPECTED_BOT_USERNAME, urllib.request.urlopen)
 
 
 def _link(label, url):
@@ -256,12 +262,14 @@ def build_generic_message(c):
 
 
 def load_state():
-    if not STATE_PATH.exists():
+    if not STATE_PATH.exists() and os.getenv("GITHUB_ACTIONS") != "true":
         return {"version": 1, "seen": [], "updated_at": None}
-    try:
-        return json.loads(STATE_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return {"version": 1, "seen": [], "updated_at": None}
+    state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+    for field in ("seen", "seen_events"):
+        values = state.get(field, [] if field == "seen_events" else None)
+        if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+            raise ValueError("Invalid claim deduplication state")
+    return state
 
 
 def save_state(state):
@@ -301,6 +309,7 @@ def main():
                 "parse_mode": "HTML",
                 "disable_web_page_preview": "true",
             },
+            events=[c["id"]],
         )
         seen.add(c["id"])
 

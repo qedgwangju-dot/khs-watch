@@ -438,78 +438,69 @@ def main_readable():
         print("No new Trump portfolio event; duplicate URLs/headlines suppressed.")
         return
 
-    # Seeded viral claim: one alert per event.
-    for key, group in list(groups.items()):
-        if group[0].get("kind") != "viral_exact_weights":
-            continue
-        c = group[0]
-        watch.telegram_api(
-            token,
-            "sendMessage",
-            {
-                "chat_id": chat_id,
-                "text": build_seed_message_readable(c),
-                "parse_mode": "HTML",
-                "disable_web_page_preview": "true",
-            },
-        )
-        seen_events.add(key)
-        for x in group:
-            seen_ids.add(x["id"])
+    # A previous run may have stopped after a POST but before committing seen.
+    # Match individual claims even when the next digest has different members.
+    tg = watch.tg
+    journal = tg.Journal("trump_portfolio")
+    chat_id = tg.resolve_chat(token, chat_id, watch.urllib.request.urlopen)
+    bot = watch.EXPECTED_BOT_USERNAME
+    rows, _ = journal.load()
+    history = {member: (eid, row) for eid, row in rows.items() for member in row.get("members", [])}
+    held = 0
 
-    # Policy event: bundle all reports about the same underlying event into one message.
-    for key, group in list(groups.items()):
-        if group[0].get("kind") != "congress_trade_policy" or key in seen_events:
-            continue
-        watch.telegram_api(
-            token,
-            "sendMessage",
-            {
-                "chat_id": chat_id,
-                "text": build_congress_trade_policy_digest(group),
-                "parse_mode": "HTML",
-                "disable_web_page_preview": "true",
-            },
-        )
-        seen_events.add(key)
-        for x in group:
-            seen_ids.add(x["id"])
-
-    # Generic claims: one representative per stable headline event, bundled together.
-    generic_reps = []
-    generic_keys = []
-    for key, group in groups.items():
-        if key in seen_events or group[0].get("kind") in {"viral_exact_weights", "congress_trade_policy"}:
-            continue
-        generic_reps.append(group[0])
-        generic_keys.append(key)
-        if len(generic_reps) >= 5:
-            break
-
-    if generic_reps:
-        watch.telegram_api(
-            token,
-            "sendMessage",
-            {
-                "chat_id": chat_id,
-                "text": build_generic_digest(generic_reps),
-                "parse_mode": "HTML",
-                "disable_web_page_preview": "true",
-            },
-        )
-        for key in generic_keys:
+    def mark(keys):
+        for key in keys:
             seen_events.add(key)
-            for x in groups.get(key, []):
-                seen_ids.add(x["id"])
+            seen_ids.update(c["id"] for c in groups[key])
 
-    # First-run backfill safety and state persistence.
-    if state.get("updated_at") is None:
+    for key in list(groups):
+        match = history.get(tg.membership_id(bot, chat_id, key))
+        if match:
+            eid, row = match
+            if tg.single_receipt(row, eid, chat_id, bot):
+                mark([key])
+            else:
+                held += 1
+            del groups[key]
+
+    def deliver(keys, text):
+        nonlocal held
+        try:
+            watch.telegram_api(token, "sendMessage",
+                               {"chat_id": chat_id, "text": text, "parse_mode": "HTML",
+                                "disable_web_page_preview": "true"},
+                               events=keys, journal=journal)
+        except Exception as exc:
+            held += len(keys)
+            print(f"::error::Claim delivery incomplete ({type(exc).__name__})")
+            return
+        mark(keys)
+
+    for key, group in groups.items():
+        if group[0].get("kind") == "viral_exact_weights":
+            deliver([key], build_seed_message_readable(group[0]))
+    for key, group in groups.items():
+        if group[0].get("kind") == "congress_trade_policy":
+            deliver([key], build_congress_trade_policy_digest(group))
+
+    generic_keys = [k for k, g in groups.items()
+                    if g[0].get("kind") not in {"viral_exact_weights", "congress_trade_policy"}][:5]
+    if generic_keys:
+        deliver(generic_keys, build_generic_digest([groups[k][0] for k in generic_keys]))
+
+    # Preserve the initial historical backfill policy only on a clean first scan.
+    if state.get("updated_at") is None and not held:
         for c in claims:
             seen_ids.add(c["id"])
             seen_events.add(event_key(c))
     state["seen"] = sorted(seen_ids)
     state["seen_events"] = sorted(seen_events)
     watch.save_state(state)
+    if held:
+        if output := watch.os.getenv("GITHUB_OUTPUT"):
+            with open(output, "a", encoding="utf-8") as stream:
+                print("persist_partial=true", file=stream)
+        raise RuntimeError(f"{held} claim events unconfirmed. No automatic replay.")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,10 @@ on:
       - "scripts/crypto_alert_krw.py"
       - "scripts/crypto_alert_format.py"
       - "scripts/crypto_etf_flow_chart.py"
+      - "scripts/crypto_etf_chart_telegram.py"
+      - "scripts/crypto_delivery_parts.py"
+      - "scripts/telegram_delivery_evidence.py"
+      - "tests/test_telegram_delivery_evidence.py"
       - "scripts/samsung_wallet_stablecoin_watch.py"
       - "scripts/verify_samsung_wallet_stablecoin_state.py"
       - "scripts/coin_alert_korean_terms.py"
@@ -29,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: crypto-liquidity-watch-telegram
+  group: ${{ github.ref == 'refs/heads/main' && 'crypto-liquidity-watch-telegram' || format('crypto-offline-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -52,7 +56,7 @@ jobs:
           sudo apt-get install -y -qq fonts-nanum
           python -m pip install 'beautifulsoup4' 'matplotlib==3.11.2'
       - name: Run chart regressions without sending
-        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart tests.test_crypto_etf_workflow_image_gate -v
+        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart tests.test_crypto_etf_workflow_image_gate tests.test_telegram_delivery_evidence -v
       - name: Upload synthetic chart for inspection
         if: always()
         uses: actions/upload-artifact@v4
@@ -329,6 +333,7 @@ jobs:
           PY
 
       - name: Check Treasury buybacks, long yields and BTC ETF flows
+        id: collect_crypto
         run: PYTHONPATH=. python scripts/crypto_liquidity_watch_runner.py
 
       - name: Check Samsung Wallet stablecoin adoption
@@ -447,7 +452,7 @@ jobs:
         if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
         continue-on-error: true
         run: |
-          for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py tests/test_crypto_etf_flow_chart.py; do
+          for file in scripts/crypto_liquidity_watch.py scripts/crypto_etf_flow_chart.py scripts/crypto_etf_chart_telegram.py scripts/crypto_delivery_parts.py scripts/telegram_delivery_evidence.py tests/test_crypto_etf_flow_chart.py; do
             expected="$(git rev-parse "${GITHUB_SHA}:$file")"
             observed="$(git rev-parse "HEAD:$file")"
             if [ "$expected" != "$observed" ]; then
@@ -487,95 +492,21 @@ jobs:
         continue-on-error: true
         if: steps.prepare_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart.png') != '' && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
         env:
+          DELIVERY_STATE_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
         run: python scripts/crypto_etf_chart_telegram.py
 
       - name: Send meaningful change to exact Telegram bot
+        continue-on-error: true
         if: hashFiles('out/crypto_liquidity_watch_telegram.txt') != '' && steps.send_crypto_chart.outcome == 'success' && hashFiles('out/crypto_etf_flow_chart_receipt.json') != ''
         env:
+          DELIVERY_STATE_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
-        run: |
-          python - <<'PY'
-          import datetime as dt
-          import json
-          import os
-          import pathlib
-          import urllib.parse
-          import urllib.request
-          from zoneinfo import ZoneInfo
-
-          token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
-          chat_id = (os.getenv("TELEGRAM_CHAT_ID_PRIMARY") or os.getenv("TELEGRAM_CHAT_ID_FALLBACK") or "").strip()
-          expected = (os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
-          if not token or not chat_id:
-              raise RuntimeError("Telegram token/chat id is missing")
-
-          with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=25) as response:
-              identity = json.loads(response.read().decode("utf-8"))
-          username = str((identity.get("result") or {}).get("username") or "")
-          if not identity.get("ok") or username.lower() != expected.lower():
-              raise RuntimeError(f"Wrong Telegram bot: expected @{expected}, got @{username or 'unknown'}")
-
-          text = pathlib.Path("out/crypto_liquidity_watch_telegram.txt").read_text(encoding="utf-8").strip()
-          if not text:
-              raise RuntimeError("Telegram alert is empty")
-
-          def split_message(value, limit=3900):
-              chunks, current = [], ""
-              for paragraph in value.split("\n\n"):
-                  candidate = paragraph if not current else current + "\n\n" + paragraph
-                  if len(candidate) <= limit:
-                      current = candidate
-                      continue
-                  if current:
-                      chunks.append(current)
-                      current = ""
-                  while len(paragraph) > limit:
-                      cut = paragraph.rfind("\n", 0, limit)
-                      if cut < 1:
-                          cut = limit
-                      chunks.append(paragraph[:cut])
-                      paragraph = paragraph[cut:].lstrip()
-                  current = paragraph
-              if current:
-                  chunks.append(current)
-              return chunks
-
-          ids = []
-          for chunk in split_message(text):
-              payload = urllib.parse.urlencode({
-                  "chat_id": chat_id,
-                  "text": chunk,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true",
-              }).encode("utf-8")
-              req = urllib.request.Request(
-                  f"https://api.telegram.org/bot{token}/sendMessage",
-                  data=payload,
-                  method="POST",
-              )
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  result = json.loads(response.read().decode("utf-8"))
-              if not result.get("ok"):
-                  raise RuntimeError(f"Telegram rejected message: {result}")
-              ids.append((result.get("result") or {}).get("message_id"))
-
-          confirmed = {
-              "status": "confirmed",
-              "bot_username": username,
-              "message_ids": ids,
-              "confirmed_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
-          }
-          pathlib.Path("out/crypto_liquidity_watch_telegram_confirmed.json").write_text(
-              json.dumps(confirmed, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          print(f"telegram_delivery_confirmed=true bot=@{username} message_ids={ids}")
-          PY
+        run: python scripts/crypto_delivery_parts.py send
 
       - name: Send Samsung Wallet stablecoin change as separate Telegram alert
         if: hashFiles('out/samsung_wallet_stablecoin_telegram.txt') != ''
@@ -724,52 +655,22 @@ jobs:
           PY
 
       - name: Validate crypto text and chart delivery
+        id: verify_crypto_delivery
         if: always() && hashFiles('out/crypto_liquidity_watch_telegram.txt') != ''
-        run: |
-          python - <<'PY'
-          import json, pathlib
-          photo = pathlib.Path('out/crypto_etf_flow_chart_receipt.json')
-          text = pathlib.Path('out/crypto_liquidity_watch_telegram_confirmed.json')
-          try:
-              photo_data = json.loads(photo.read_text(encoding='utf-8'))
-          except Exception as exc:
-              raise SystemExit(f'Crypto alert image was not confirmed by Telegram: {exc}')
-          if photo_data.get('status') != 'confirmed' or not isinstance(photo_data.get('message_id'), int) or photo_data['message_id'] <= 0:
-              raise SystemExit('Crypto alert image was not confirmed by Telegram')
-          if not text.is_file():
-              raise SystemExit('Crypto alert text supplement was not confirmed after the image')
-          print('crypto_image_and_text_delivery_confirmed=true')
-          PY
+        env:
+          DELIVERY_STATE_TOKEN: ${{ github.token }}
+        run: python scripts/crypto_delivery_parts.py verify
+
       - name: Persist baseline or confirmed state
         if: always()
+        env:
+          COLLECTION_OUTCOME: ${{ steps.collect_crypto.outcome }}
+          BUNDLE_OUTCOME: ${{ steps.verify_crypto_delivery.outcome }}
+        run: python scripts/crypto_delivery_parts.py persist
+
+      - name: Persist independent Wallet and Coinbase states
+        if: always()
         run: |
-          if [ ! -f out/crypto_liquidity_watch_telegram.txt ]; then
-            if [ -f out/crypto_liquidity_watch_pending_state.json ]; then
-              cp out/crypto_liquidity_watch_pending_state.json data/crypto_liquidity_watch_state.json
-            fi
-          else
-            chart_delivery_confirmed="$(python - <<'PY'
-          import json, pathlib
-          receipt = pathlib.Path("out/crypto_etf_flow_chart_receipt.json")
-          try:
-              data = json.loads(receipt.read_text(encoding="utf-8"))
-              ok = data.get("status") == "confirmed" and isinstance(data.get("message_id"), int) and data["message_id"] > 0
-          except Exception:
-              ok = False
-          print("true" if ok else "false")
-          PY
-          )"
-            if [ "$chart_delivery_confirmed" = "true" ]; then
-              if [ -f out/crypto_liquidity_watch_pending_state.json ]; then
-                cp out/crypto_liquidity_watch_pending_state.json data/crypto_liquidity_watch_state.json
-              fi
-              if [ ! -f out/crypto_liquidity_watch_telegram_confirmed.json ]; then
-                echo "Crypto chart delivery was confirmed; state advanced on the primary image to prevent duplicate chart alerts, but the text supplement was not confirmed."
-              fi
-            else
-              echo "Crypto chart delivery was not confirmed; watcher state intentionally not advanced."
-            fi
-          fi
           if [ ! -f out/samsung_wallet_stablecoin_telegram.txt ] || [ -f out/samsung_wallet_stablecoin_telegram_confirmed.json ]; then
             if [ -f out/samsung_wallet_stablecoin_watch_pending_state.json ]; then
               cp out/samsung_wallet_stablecoin_watch_pending_state.json data/samsung_wallet_stablecoin_watch_state.json
@@ -881,6 +782,7 @@ jobs:
             out/crypto_liquidity_watch_telegram.txt
             out/crypto_liquidity_watch_pending_state.json
             out/crypto_liquidity_watch_telegram_confirmed.json
+            out/crypto_delivery_progress.json
             out/crypto_etf_chart_history.json
             out/crypto_etf_chart_preparation_status.json
             out/crypto_etf_flow_chart.png

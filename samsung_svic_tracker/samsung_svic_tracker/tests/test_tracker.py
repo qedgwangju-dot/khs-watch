@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import io
+import json
 import os
+from unittest.mock import patch
 import sqlite3
 import subprocess
 import sys
@@ -55,6 +60,34 @@ class TrackerTests(unittest.TestCase):
         self.assertTrue(text.startswith("🔎 [SVIC 82·83 신규 공식자료]"))
         self.assertIn("https://example.invalid/official", text)
 
+    def test_delivery_error_keeps_separate_findings_and_fails_the_run(self):
+        import main
+        records = [
+            Document("official", f"u{i}", f"Company{i} SVIC 82호 투자", "2026-07-30",
+                     f"Company{i} 공동개발", True, 1.0) for i in (1, 2)
+        ]
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            base = Path(tmp)
+            config = {"request": {"timeout_seconds": 10, "retries": 0, "backoff_seconds": 1,
+                                  "requests_per_second": 1}, "sources": {"stub": {"enabled": True}},
+                      "alert_events": [parse_document(records[0])[0].event_type]}
+            (base / "cfg").write_text(json.dumps(config), encoding="utf8")
+            env = {"SVIC_DB_PATH": str(base / "db"), "SVIC_RAW_DIR": str(base / "raw"),
+                   "SVIC_OUTPUT_DIR": str(base / "out"), "GITHUB_OUTPUT": str(base / "results")}
+            with patch.dict(os.environ, env), patch.object(main, "collect_source", return_value=records), \
+                    patch.object(main, "analyze_if_configured", return_value={}), \
+                    patch.object(main, "notify", side_effect=[RuntimeError("no proof"), {"status": "confirmed"}]), \
+                    contextlib.redirect_stdout(io.StringIO()), self.assertLogs("svic_tracker", level="ERROR"):
+                self.assertEqual(asyncio.run(main.run(str(base / "cfg"))), 1)
+            with sqlite3.connect(base / "db") as conn:
+                rows = conn.execute("SELECT delivered_at,delivery_error FROM alerts ORDER BY finding_id").fetchall()
+            self.assertEqual(len(rows), 2)
+            self.assertIsNone(rows[0][0])
+            self.assertIsNotNone(rows[0][1])
+            self.assertIsNotNone(rows[1][0])
+            self.assertIsNone(rows[1][1])
+            self.assertIn("persist_partial=true", (base / "results").read_text())
+
     def test_same_sample_is_silent_on_second_run(self):
         # Some Windows security products briefly retain SQLite handles after a
         # subprocess exits; test assertions remain authoritative in that case.
@@ -73,6 +106,7 @@ class TrackerTests(unittest.TestCase):
             self.assertIn('"new_alerts": 0', second.stdout)
             with sqlite3.connect(env["SVIC_DB_PATH"]) as conn:
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0], 1)
+                self.assertIsNone(conn.execute("SELECT delivered_at FROM alerts").fetchone()[0])
                 self.assertIsNotNone(conn.execute("SELECT value FROM meta WHERE key='last_success_at'").fetchone())
 
 

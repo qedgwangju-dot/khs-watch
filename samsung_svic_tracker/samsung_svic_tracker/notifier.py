@@ -24,43 +24,34 @@ def _telegram_text(payload: dict) -> str:
     )
 
 
-def _telegram_get_me(token: str) -> str:
-    with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=20) as response:
-        data = json.loads(response.read().decode("utf-8"))
-    if not data.get("ok"):
-        raise RuntimeError("Telegram getMe failed")
-    return str((data.get("result") or {}).get("username") or "")
-
-
-def notify(payload: dict) -> None:
+def notify(payload: dict, *, event_id=None):
     telegram_token = os.getenv("TELEGRAM_BOT_TOKEN")
     telegram_chat_id = os.getenv("SVIC_TELEGRAM_CHAT_ID")
-    if telegram_token and telegram_chat_id:
-        expected = (os.getenv("SVIC_EXPECTED_TELEGRAM_BOT_USERNAME") or "khs8879_bot").strip().lstrip("@")
-        actual = _telegram_get_me(telegram_token)
-        if actual.lower() != expected.lower():
-            raise RuntimeError(f"Wrong Telegram bot: expected @{expected}, got @{actual or 'unknown'}")
+    if telegram_token or telegram_chat_id:
+        if not telegram_token or not telegram_chat_id:
+            raise RuntimeError("Incomplete SVIC Telegram route")
+        # The workflow adds the shared scripts directory to PYTHONPATH.
+        import telegram_delivery_evidence as tg
 
-        telegram_url = f"https://api.telegram.org/bot{telegram_token}/sendMessage"
-        telegram_payload = {
-            "chat_id": telegram_chat_id,
-            "text": _telegram_text(payload),
-            "disable_web_page_preview": True,
-        }
+        expected = os.getenv("SVIC_EXPECTED_TELEGRAM_BOT_USERNAME") or "khs8879_bot"
+        opener = urllib.request.urlopen
+        actual = tg.identity(telegram_token, expected, opener)
+        recipient = tg.resolve_chat(telegram_token, telegram_chat_id, opener)
+        text = _telegram_text(payload)
         request = urllib.request.Request(
-            telegram_url,
-            data=json.dumps(telegram_payload, ensure_ascii=False).encode(),
+            f"https://api.telegram.org/bot{telegram_token}/sendMessage",
+            data=json.dumps({"chat_id": recipient, "text": text, "disable_web_page_preview": True},
+                            ensure_ascii=False).encode(),
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(request, timeout=20) as response:
-            if response.status >= 300:
-                raise RuntimeError(f"Telegram returned HTTP {response.status}")
-        return
+        return tg.send_once(request, recipient=recipient, bot=actual,
+                            event=event_id or tg.key(payload), kind="text", text=text,
+                            journal=tg.Journal("svic"), opener=opener, recover=True)
     url = os.getenv("ALERT_WEBHOOK_URL")
     if not url:
-        print(json.dumps(payload, ensure_ascii=False))
-        return
+        raise RuntimeError("No SVIC delivery route configured")
     request = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=20) as response:
         if response.status >= 300:
             raise RuntimeError(f"webhook returned HTTP {response.status}")
+    return {"status": "webhook_accepted"}

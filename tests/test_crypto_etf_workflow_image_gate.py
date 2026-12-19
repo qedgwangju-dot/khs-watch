@@ -56,11 +56,15 @@ class CryptoETFWorkflowImageGateTest(unittest.TestCase):
 
     def test_state_uses_confirmed_primary_image_to_avoid_duplicate_reports(self) -> None:
         persist_step = step_block(self.workflow, "Persist baseline or confirmed state")
-        self.assertIn("crypto_etf_flow_chart_receipt.json", persist_step)
-        self.assertIn('data.get("status") == "confirmed"', persist_step)
-        self.assertIn('if [ "$chart_delivery_confirmed" = "true" ]; then', persist_step)
-        self.assertIn("state advanced on the primary image", persist_step)
-        self.assertIn("Crypto chart delivery was not confirmed; watcher state intentionally not advanced.", persist_step)
+        self.assertIn("steps.verify_crypto_delivery.outcome", persist_step)
+        self.assertIn("python scripts/crypto_delivery_parts.py persist", persist_step)
+        verify_step = step_block(self.workflow, "Validate crypto text and chart delivery")
+        self.assertIn("python scripts/crypto_delivery_parts.py verify", verify_step)
+        self.assertNotIn("continue-on-error", verify_step)
+        text_step = step_block(self.workflow, "Send meaningful change to exact Telegram bot")
+        self.assertIn("continue-on-error: true", text_step)
+        self.assertIn("python scripts/crypto_delivery_parts.py send", text_step)
+        self.assertIn("out/crypto_delivery_progress.json", self.workflow)
 
     def test_workflow_runs_this_regression_for_relevant_changes(self) -> None:
         self.assertIn('"tests/test_crypto_etf_workflow_image_gate.py"', self.workflow)
