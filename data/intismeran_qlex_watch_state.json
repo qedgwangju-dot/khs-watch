@@ -380,7 +380,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Google News",
@@ -389,7 +389,7 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Google News",
@@ -398,7 +398,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Google News",
@@ -406,8 +406,8 @@
       "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOT2doXzZOZnpPY20xZlpwSy0xWVJOMjlnREc4bExpTDVnVlBlSjE1c21oaTB1U2F2SVBfRkllM2Q5Y1FOMzh5TjM5VXdYb1FLQm1veGw0a0JnSzk2RFI3a010ZmtsVFlnbUFfODJIV05qVFMyU3g0MFBIVEkyQ2MxMlFzTDVWcU12bHlZd2NDLXpkVWdNemRneTc5anI?oc=5",
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
-      "reason": "HTTPError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "reason": "ValueError",
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Google News",
@@ -416,7 +416,7 @@
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
       "reason": "ValueError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Google News",
@@ -425,7 +425,7 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Bing News",
@@ -434,7 +434,7 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Bing News",
@@ -443,7 +443,7 @@
       "published": "Thu, 17 Dec 2026 11:29:00 GMT",
       "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
       "reason": "HTTPError",
-      "retry_at": "2026-12-19T17:51:10+00:00"
+      "retry_at": "2026-12-19T19:19:59+00:00"
     },
     {
       "source": "Google News",
@@ -588,11 +588,20 @@
       "text": "머크&컴퍼니社와 모더나 테라퓨틱스社가 임상 2상 ‘INTerpath-005 시험’에서 도출된 결과가 임상 프로그램 확대를 위한 기준을 충족했다고 17일 공개했다.이 시험은 시험계획서에서 정한 효능 최종 ...",
       "reason": "",
       "retry_at": ""
+    },
+    {
+      "source": "Bing News",
+      "title": "모더나·머크 mRNA 백신, 방광암 2상서 성과…프리마켓서 주가 급등",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b26d1d4fb25454f9815f59568f1f8e3&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fnews%2fother%2f%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-%25EB%25A8%25B8%25ED%2581%25AC-mrna-%25EB%25B0%25B1%25EC%258B%25A0-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594-2%25EC%2583%2581%25EC%2584%259C-%25EC%2584%25B1%25EA%25B3%25BC-%25ED%2594%2584%25EB%25A6%25AC%25EB%25A7%2588%25EC%25BC%2593%25EC%2584%259C-%25EC%25A3%25BC%25EA%25B0%2580-%25EA%25B8%2589%25EB%2593%25B1%2far-AA2jMauR&c=16980121985182942195&mkt=en-us",
+      "published": "Thu, 17 Dec 2026 14:15:00 GMT",
+      "text": "글로벌 제약회사 모더나와 머크가 맞춤형 메신저 리보핵산(mRNA) 암 백신을 머크의 면역항암제와 병용해 방광암 환자를 대상으로 한 2상 임상시험 초기 분석에서 긍정적인 결과를 거뒀다고 밝혀 프리마켓 주가가 급등했다.17일(현지시간) 로이터통신에 따르면 모더나·머크는 이날 공동 개발한 mRNA 백신인 '인티스메란'과 면역항암제 '키트루다'를 병용한 결과 근육 ...",
+      "reason": "",
+      "retry_at": ""
     }
   ],
   "candidate_retry_health": {
     "unverified": 22,
-    "deferred": 24,
+    "deferred": 25,
     "prepared": 0
   },
   "supplemental_reports": {
