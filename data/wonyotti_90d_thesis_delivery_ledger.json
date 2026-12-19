@@ -1,15 +1,5 @@
 {
-  "pending": {
-    "source|2026-12-20|암호화폐 현물가격 원천이 2회 연속 조회 실패": {
-      "run_id": "50520224657",
-      "attempted_utc": "2026-12-19T17:56:53+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 1,
-      "png_sha256": [
-        "f45eb6e2739ce87884931213f38a8dbb502518b11d09f3f794c033a832376dd1"
-      ]
-    }
-  },
+  "pending": {},
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
@@ -330,6 +320,16 @@
       ],
       "png_sha256": [
         "4bb9d9cf54d1cf0b2391ad3a8b51d7cb323c60d9cfc69285a15bbe6b2a5b9f81"
+      ]
+    },
+    "source|2026-12-20|암호화폐 현물가격 원천이 2회 연속 조회 실패": {
+      "run_id": "50520224657",
+      "confirmed_utc": "2026-12-19T17:56:57+00:00",
+      "message_ids": [
+        5158
+      ],
+      "png_sha256": [
+        "f45eb6e2739ce87884931213f38a8dbb502518b11d09f3f794c033a832376dd1"
       ]
     }
   }
