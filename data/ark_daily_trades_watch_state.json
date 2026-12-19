@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-17",
-  "digest": "9e6c90162c768ea033753a5c",
+  "last_date": "2026-12-18",
+  "digest": "3928fb423235b5cc7d37f011",
   "format_version": 3,
   "sector_history": [
     {
@@ -940,22 +940,33 @@
       "buy_rows": {
         "업종 미확인": 1
       }
+    },
+    {
+      "date": "2026-12-18",
+      "digest": "3928fb423235b5cc7d37f011",
+      "complete": false,
+      "buy_complete": false,
+      "sell_complete": false,
+      "buy_usd": {
+        "업종 미확인": 0.0
+      },
+      "sell_usd": {
+        "AI·클라우드·기업용 소프트웨어": 0.0
+      },
+      "buy_rows": {
+        "업종 미확인": 1
+      }
     }
   ],
-  "updated_at": "2026-12-18T06:52:56.201899+00:00",
+  "updated_at": "2026-12-19T02:28:47.018524+00:00",
   "last_delivery": {
-    "last_date": "2026-12-17",
-    "digest": "9e6c90162c768ea033753a5c",
+    "last_date": "2026-12-18",
+    "digest": "3928fb423235b5cc7d37f011",
     "message_ids": [
-      185
+      187
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-18T06:52:59.352159+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-18",
-    "digest": "3928fb423235b5cc7d37f011",
-    "reserved_at": "2026-12-19T02:28:47.531030+00:00"
+    "confirmed_at": "2026-12-19T02:28:51.601838+00:00"
   }
 }
