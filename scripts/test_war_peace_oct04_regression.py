@@ -622,6 +622,24 @@ try:
 except RuntimeError as e:
     check("oct07-quality-gate-conditional-threat", "조건부 선제공격" in str(e))
 
+# A red sibling item must not inherit a conditional warning from a yellow item.
+mixed_color_items = """<b>전쟁·종전·재건 웹감시</b>
+🔴 [신규] <b>1. 이란·호르무즈 · 유조선 피격</b>
+RSS 제목 기준 · 본문 미확인
+🟡 [신규] <b>2. 이란 · 조건부 선제공격 경고</b>
+이란군, 필요한 경우 선제공격에 나설 수 있다고 경고 — 조건부 군사위협
+<b>시장 반응</b>
+시장자료 확인 보류
+"""
+check(
+    "oct07-conditional-threat-does-not-cross-report-items",
+    not mod._conditional_preemptive_red_item(mixed_color_items),
+)
+check(
+    "oct07-conditional-threat-remains-red-gated-within-same-item",
+    mod._conditional_preemptive_red_item(bad_conditional),
+)
+
 
 # 20) 재인용된 이란 대통령 '전면전/저항' 발언은 신규 공격으로 재송출하지 않는다.
 iran_full_war_repost = row(
