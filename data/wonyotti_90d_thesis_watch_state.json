@@ -1,78 +1,78 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-20T07:10:19+09:00",
+  "updated_at_kst": "2026-12-20T07:34:28+09:00",
   "crypto": {
     "derivatives": {
       "BTCUSDT": {
-        "funding": 9.73e-05,
-        "index_price": 47076.97,
-        "mark_price": 47058.02,
-        "last_price": 47059.2,
-        "open_interest": 745872898.0,
-        "open_interest_value": 3505789088.8245,
-        "turnover24h": 729555015844.0,
+        "funding": 9.32e-05,
+        "index_price": 47168.56,
+        "mark_price": 47148.14,
+        "last_price": 47137.5,
+        "open_interest": 744743708.0,
+        "open_interest_value": 3509390982.505804,
+        "turnover24h": 729557905726.0,
         "source": "Gate.io Futures API"
       },
       "ETHUSDT": {
-        "funding": 2.38e-05,
-        "index_price": 1556.53,
-        "mark_price": 1556.0,
-        "last_price": 1555.99,
-        "open_interest": 80766882.0,
-        "open_interest_value": 1255117346.28,
-        "turnover24h": 200320004645.0,
+        "funding": 2.67e-05,
+        "index_price": 1561.76,
+        "mark_price": 1561.12,
+        "last_price": 1560.96,
+        "open_interest": 81281522.0,
+        "open_interest_value": 1267260209.502,
+        "turnover24h": 200321382443.0,
         "source": "Gate.io Futures API"
       },
       "SOLUSDT": {
-        "funding": 3.2e-05,
-        "index_price": 60.158,
-        "mark_price": 60.13,
-        "last_price": 60.13,
-        "open_interest": 7494516.0,
-        "open_interest_value": 450570301.92,
-        "turnover24h": 4790981523.0,
+        "funding": 3.04e-05,
+        "index_price": 60.262,
+        "mark_price": 60.23,
+        "last_price": 60.21,
+        "open_interest": 7495212.0,
+        "open_interest_value": 450986906.04,
+        "turnover24h": 4791022868.0,
         "source": "Gate.io Futures API"
       }
     },
     "prices": {
       "BTC": {
-        "usd": 47058.0,
-        "change24": 2.340620059163619,
-        "volume24": 20776370476.793636,
+        "usd": 47145.99,
+        "change24": 3.4550245237719968,
+        "volume24": 20513262618.96512,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 47058.0,
-          "Coinbase": 47019.91,
-          "Gate.io Spot": 47074.0
+          "CoinGecko": 47143.0,
+          "Coinbase": 47145.99,
+          "Gate.io Spot": 47172.6
         },
-        "dispersion_pct": 0.11494326150706896
+        "dispersion_pct": 0.06278370652519662
       },
       "ETH": {
-        "usd": 1556.08,
-        "change24": 1.8614158038027862,
-        "volume24": 8869342179.561012,
+        "usd": 1561.36,
+        "change24": 3.3857686260409614,
+        "volume24": 8704778428.485647,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 1555.95,
-          "Coinbase": 1556.08,
-          "Gate.io Spot": 1556.32
+          "CoinGecko": 1561.23,
+          "Coinbase": 1561.36,
+          "Gate.io Spot": 1562.16
         },
-        "dispersion_pct": 0.023777697804733103
+        "dispersion_pct": 0.05956345749859505
       },
       "SOL": {
-        "usd": 60.16,
-        "change24": 3.2991754634622428,
-        "volume24": 2618380475.112626,
+        "usd": 60.26,
+        "change24": 4.576153545334725,
+        "volume24": 2555995405.1492467,
         "verified": true,
         "source_count": 3,
         "sources": {
-          "CoinGecko": 60.16,
-          "Coinbase": 60.12,
-          "Gate.io Spot": 60.17
+          "CoinGecko": 60.24,
+          "Coinbase": 60.27,
+          "Gate.io Spot": 60.26
         },
-        "dispersion_pct": 0.08311170212766666
+        "dispersion_pct": 0.04978426817125977
       }
     },
     "price_verified": true,
@@ -179,7 +179,7 @@
           "missing": 0
         }
       ],
-      "stable_obs": 52,
+      "stable_obs": 53,
       "trigger_ready": true
     },
     "eth_etf": {
@@ -279,11 +279,199 @@
           "missing": 0
         }
       ],
-      "stable_obs": 52,
+      "stable_obs": 53,
       "trigger_ready": true
     }
   },
   "rates": {
+    "real10y": {
+      "date": "2026-12-17",
+      "value": 2.86,
+      "source": "미국 연준 H.15 / FRED DFII10",
+      "history": [
+        {
+          "date": "2026-10-14",
+          "value": 2.84
+        },
+        {
+          "date": "2026-10-15",
+          "value": 2.78
+        },
+        {
+          "date": "2026-10-16",
+          "value": 2.74
+        },
+        {
+          "date": "2026-10-19",
+          "value": 2.8
+        },
+        {
+          "date": "2026-10-20",
+          "value": 2.77
+        },
+        {
+          "date": "2026-10-21",
+          "value": 2.76
+        },
+        {
+          "date": "2026-10-22",
+          "value": 2.64
+        },
+        {
+          "date": "2026-10-23",
+          "value": 2.66
+        },
+        {
+          "date": "2026-10-26",
+          "value": 2.66
+        },
+        {
+          "date": "2026-10-27",
+          "value": 2.64
+        },
+        {
+          "date": "2026-10-28",
+          "value": 2.67
+        },
+        {
+          "date": "2026-10-29",
+          "value": 2.63
+        },
+        {
+          "date": "2026-10-30",
+          "value": 2.6
+        },
+        {
+          "date": "2026-11-02",
+          "value": 2.62
+        },
+        {
+          "date": "2026-11-03",
+          "value": 2.65
+        },
+        {
+          "date": "2026-11-04",
+          "value": 2.64
+        },
+        {
+          "date": "2026-11-05",
+          "value": 2.6
+        },
+        {
+          "date": "2026-11-06",
+          "value": 2.63
+        },
+        {
+          "date": "2026-11-09",
+          "value": 2.66
+        },
+        {
+          "date": "2026-11-10",
+          "value": 2.78
+        },
+        {
+          "date": "2026-11-12",
+          "value": 2.86
+        },
+        {
+          "date": "2026-11-13",
+          "value": 2.91
+        },
+        {
+          "date": "2026-11-16",
+          "value": 2.92
+        },
+        {
+          "date": "2026-11-17",
+          "value": 2.89
+        },
+        {
+          "date": "2026-11-18",
+          "value": 2.88
+        },
+        {
+          "date": "2026-11-19",
+          "value": 2.88
+        },
+        {
+          "date": "2026-11-20",
+          "value": 2.77
+        },
+        {
+          "date": "2026-11-23",
+          "value": 2.79
+        },
+        {
+          "date": "2026-11-24",
+          "value": 2.79
+        },
+        {
+          "date": "2026-11-25",
+          "value": 2.73
+        },
+        {
+          "date": "2026-11-27",
+          "value": 2.79
+        },
+        {
+          "date": "2026-11-30",
+          "value": 2.78
+        },
+        {
+          "date": "2026-12-01",
+          "value": 2.88
+        },
+        {
+          "date": "2026-12-02",
+          "value": 2.91
+        },
+        {
+          "date": "2026-12-03",
+          "value": 2.95
+        },
+        {
+          "date": "2026-12-04",
+          "value": 2.9
+        },
+        {
+          "date": "2026-12-07",
+          "value": 2.89
+        },
+        {
+          "date": "2026-12-08",
+          "value": 2.88
+        },
+        {
+          "date": "2026-12-09",
+          "value": 2.81
+        },
+        {
+          "date": "2026-12-10",
+          "value": 2.8
+        },
+        {
+          "date": "2026-12-11",
+          "value": 2.79
+        },
+        {
+          "date": "2026-12-14",
+          "value": 2.78
+        },
+        {
+          "date": "2026-12-15",
+          "value": 2.77
+        },
+        {
+          "date": "2026-12-16",
+          "value": 2.81
+        },
+        {
+          "date": "2026-12-17",
+          "value": 2.86
+        }
+      ],
+      "fallback_reason": "10년물 유효 관측치 없음"
+    },
     "nominal10y": {
       "date": "2026-12-17",
       "value": 4.99,
@@ -472,195 +660,6 @@
       ],
       "fallback_reason": "10년물 유효 관측치 없음",
       "stale_due_to_error": true
-    },
-    "real10y": {
-      "date": "2026-12-17",
-      "value": 2.86,
-      "source": "미국 연준 H.15 / FRED DFII10",
-      "history": [
-        {
-          "date": "2026-10-14",
-          "value": 2.84
-        },
-        {
-          "date": "2026-10-15",
-          "value": 2.78
-        },
-        {
-          "date": "2026-10-16",
-          "value": 2.74
-        },
-        {
-          "date": "2026-10-19",
-          "value": 2.8
-        },
-        {
-          "date": "2026-10-20",
-          "value": 2.77
-        },
-        {
-          "date": "2026-10-21",
-          "value": 2.76
-        },
-        {
-          "date": "2026-10-22",
-          "value": 2.64
-        },
-        {
-          "date": "2026-10-23",
-          "value": 2.66
-        },
-        {
-          "date": "2026-10-26",
-          "value": 2.66
-        },
-        {
-          "date": "2026-10-27",
-          "value": 2.64
-        },
-        {
-          "date": "2026-10-28",
-          "value": 2.67
-        },
-        {
-          "date": "2026-10-29",
-          "value": 2.63
-        },
-        {
-          "date": "2026-10-30",
-          "value": 2.6
-        },
-        {
-          "date": "2026-11-02",
-          "value": 2.62
-        },
-        {
-          "date": "2026-11-03",
-          "value": 2.65
-        },
-        {
-          "date": "2026-11-04",
-          "value": 2.64
-        },
-        {
-          "date": "2026-11-05",
-          "value": 2.6
-        },
-        {
-          "date": "2026-11-06",
-          "value": 2.63
-        },
-        {
-          "date": "2026-11-09",
-          "value": 2.66
-        },
-        {
-          "date": "2026-11-10",
-          "value": 2.78
-        },
-        {
-          "date": "2026-11-12",
-          "value": 2.86
-        },
-        {
-          "date": "2026-11-13",
-          "value": 2.91
-        },
-        {
-          "date": "2026-11-16",
-          "value": 2.92
-        },
-        {
-          "date": "2026-11-17",
-          "value": 2.89
-        },
-        {
-          "date": "2026-11-18",
-          "value": 2.88
-        },
-        {
-          "date": "2026-11-19",
-          "value": 2.88
-        },
-        {
-          "date": "2026-11-20",
-          "value": 2.77
-        },
-        {
-          "date": "2026-11-23",
-          "value": 2.79
-        },
-        {
-          "date": "2026-11-24",
-          "value": 2.79
-        },
-        {
-          "date": "2026-11-25",
-          "value": 2.73
-        },
-        {
-          "date": "2026-11-27",
-          "value": 2.79
-        },
-        {
-          "date": "2026-11-30",
-          "value": 2.78
-        },
-        {
-          "date": "2026-12-01",
-          "value": 2.88
-        },
-        {
-          "date": "2026-12-02",
-          "value": 2.91
-        },
-        {
-          "date": "2026-12-03",
-          "value": 2.95
-        },
-        {
-          "date": "2026-12-04",
-          "value": 2.9
-        },
-        {
-          "date": "2026-12-07",
-          "value": 2.89
-        },
-        {
-          "date": "2026-12-08",
-          "value": 2.88
-        },
-        {
-          "date": "2026-12-09",
-          "value": 2.81
-        },
-        {
-          "date": "2026-12-10",
-          "value": 2.8
-        },
-        {
-          "date": "2026-12-11",
-          "value": 2.79
-        },
-        {
-          "date": "2026-12-14",
-          "value": 2.78
-        },
-        {
-          "date": "2026-12-15",
-          "value": 2.77
-        },
-        {
-          "date": "2026-12-16",
-          "value": 2.81
-        },
-        {
-          "date": "2026-12-17",
-          "value": 2.86
-        }
-      ],
-      "fallback_reason": "10년물 유효 관측치 없음",
-      "stale_due_to_error": true
     }
   },
   "nvidia_sec": {
@@ -681,7 +680,7 @@
     "equity_investments_b": 99,
     "equity_commitments_b": 25,
     "customer_finance_language": true,
-    "checked_at_kst": "2026-12-20T07:10:48+09:00"
+    "checked_at_kst": "2026-12-20T07:34:55+09:00"
   },
   "nvidia_earnings": {
     "title": "NVIDIA Announces Financial Results for Third Quarter Fiscal 2027",
@@ -693,7 +692,7 @@
     "fiscal_year": 2027,
     "fiscal_quarter": 3,
     "source": "공식 뉴스 보관함",
-    "checked_at_kst": "2026-12-20T07:10:54+09:00",
+    "checked_at_kst": "2026-12-20T07:35:00+09:00",
     "rss_status": "RSS 누락·오류, 공식 대체 원천 검증",
     "source_diagnostics": [
       "RSS: RuntimeError: No dated official quarterly result in RSS"
@@ -777,7 +776,7 @@
     "crypto_derivatives": 0,
     "btc_etf": 0,
     "eth_etf": 0,
-    "rates": 72,
+    "rates": 73,
     "nvidia_10q": 0,
     "nvidia_earnings": 0,
     "news_search": 0,
