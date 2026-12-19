@@ -1,0 +1,633 @@
+{
+  "attachment_sha256": "94cbfbac94ce0a4c61ce96e17bd65cfc0aa7f319336e1cadba0607fd02dfd86b",
+  "originals": 69,
+  "unique_urls": 68,
+  "counts": {
+    "H": 22,
+    "X": 13,
+    "P": 23,
+    "D": 11
+  },
+  "categories": {
+    "P": "실질 변화 우선 감시, 송출 확정이 아님",
+    "H": "추가 근거 대기",
+    "D": "첨부 기준 동일 사건, 대표 기사로 묶음",
+    "X": "시장 변화가 부족해 제외"
+  },
+  "items": [
+    {
+      "id": 1,
+      "title": "일론 머스크와 다른 기술 업계 리더들이 상원 청문회 이후 젠슨 황을 옹호했다.",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPRnpzRE5HanpjX3VDWU9DTERJUHVFQlJpYXctMVhGeEF3MzZuMFpvdEFVNzFPODNNd0FDSDE2bkZNaGdjaG5pczNPVUN6VjZYc1FlSGJwbEFBR2RXQnJQWmZybnIzOUNvMzVfbGkxRHdpZWNuNmhlTnQxLUJwNU1WRTdkWnBhazdSbElZ?oc=5",
+      "decision": "H",
+      "reason": "청문회 이후 업계 지지 발언만으로는 공시나 조사 단계 변화가 아님",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 2,
+      "title": "노동장관, '48년 만에 첫 단협' 리노공업 방문…\"신뢰 밑거름 되길\"",
+      "url": "https://www.newsis.com/view/NISX20261205_0003897149",
+      "decision": "X",
+      "reason": "장관의 단협 후 방문·격려로 새 생산 중단·재개가 없음",
+      "source": "parser_matched",
+      "body_sha256": "abda999209b2337bbf5a7003fe26e3e89edf68372f363443218afcab1296d4cb"
+    },
+    {
+      "id": 3,
+      "title": "\"SK하이닉스, 美 60조원 낸드 공장 계획 철회\"",
+      "url": "http://www.inews24.com/view/2034268",
+      "decision": "P",
+      "reason": "미국 낸드 공장 계획 철회 보도, 회사 확정과 소식통을 구분",
+      "source": "parser_matched",
+      "body_sha256": "202c2621f21e273a76f27b494a0b0674a373799dcd9b0445ec08a90f9200b9eb"
+    },
+    {
+      "id": 4,
+      "title": "AI 특수에 美 제조업 명암…반도체·기계 생산 급증, 가구·섬유 뒷걸음",
+      "url": "https://www.newsis.com/view/NISX20261205_0003897164",
+      "decision": "P",
+      "reason": "미국 제조업의 반도체·기계 생산과 소비재 생산 격차",
+      "source": "parser_matched",
+      "body_sha256": "716b0ec4ea3f0edbdec3af48555729515401eaa96af213cfe325e54a2ed13b25"
+    },
+    {
+      "id": 5,
+      "title": "젠슨 황 청문회 증언 전말 \"기억 안나…내가 먼저 접근\"",
+      "url": "http://www.yonhapnewstv.co.kr/news/MYH20261205202527jk3",
+      "decision": "H",
+      "reason": "청문회 발언의 실제 제재·공시 변화 확인 대기",
+      "source": "parser_matched",
+      "body_sha256": "c8e1bb861dec0ee3dfe01080bdc1acd27a131884d67bd52d72a8f572c31b75d7"
+    },
+    {
+      "id": 6,
+      "title": "지리자동차 사장은 중국의 전기차 가격 전쟁이 영국으로 다가오고 있다고 말했다.",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQU2tHbW9zelh3RXdPQlNzLU43aldKN1RtU1NxUUVUN3puWjFkSlRYa3A5dXo1dDQ3cVhZSV9ia2oySTFfWmM0LVpfQnh1N002VVR1UEViVVZ4WjkyRXY2d295THBEOG15U2dNcTIyQTcyNU12dnBCQV81dm9hWktfeWZ6UFU4LUxoUXNISmREMlFYNkRCV3V4dkZ6SXFUdU1hQnEyYVdYSVd2Q3VrU2hr?oc=5",
+      "decision": "H",
+      "reason": "영국 전기차 가격 경쟁 전망, 실제 가격표·마진 변화 확인 대기",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 7,
+      "title": "\"삼성전자, 美냉각업체 모덱서스 20조 인수 임박\"…역대 최대 M&A",
+      "url": "https://zdnet.co.kr/view/?no=20261205163358",
+      "decision": "P",
+      "reason": "데이터센터 냉각사 인수 협상 보도, 가격 및 본계약 미확정",
+      "source": "parser_matched",
+      "body_sha256": "f0d74c7e769a328f2e8392c41c92fc07606eb6081a04ca190c06c193919c1881"
+    },
+    {
+      "id": 8,
+      "title": "젠슨 황, 올해 중순 앨리스 황과 연락 끊어…\"민감정보 제공 안 했다\"",
+      "url": "https://www.mt.co.kr/world/2026/12/05/2026120521253823453",
+      "decision": "H",
+      "reason": "관계자 진술의 원문과 공시 영향 확인 필요",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 9,
+      "title": "삼성전자, 10조원 넘는 '역대 최대 빅딜' 눈앞…이번엔 '열' 잡는 기업",
+      "url": "https://weekly.chosun.com/news/articleView.html?idxno=60467",
+      "decision": "D",
+      "reason": "모덱서스 인수 막바지 협상 재보도, 추정 가격은 확정값이 아님",
+      "source": "parser_matched",
+      "body_sha256": "83db95fa7e334ae0b620c3dc774eea6cdc91e49b16776d3f88e1b68361e50352",
+      "same_event_as": 7
+    },
+    {
+      "id": 10,
+      "title": "美 금리 인상에 물가까지…원화 강세 시험대주간외환전망",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=01118486645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "H",
+      "reason": "주간 환율 전망, 지표 발표나 실제 가격 변화 대기",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 11,
+      "title": "인텔 \"메모리 3사 HBM 검증 완료\"…2027년 'EMIB-T' 본격 양산",
+      "url": "http://www.inews24.com/view/2034238",
+      "decision": "P",
+      "reason": "인텔 HBM 공급사 검증 완료와 후속 양산 계획 구분",
+      "source": "parser_matched",
+      "body_sha256": "f4ff9ccc07ee2c3fa2b4dc1a8d2b042d57db6b7af352a962d86c873dcf049ff8"
+    },
+    {
+      "id": 12,
+      "title": "국내 증시 외면한 개미…하반기 美 주식·채권 역대 최대 33조원 순매수",
+      "url": "https://www.etoday.co.kr/news/view/2657268",
+      "decision": "P",
+      "reason": "국내 투자자의 해외 주식·채권 순매수와 국내 수급 차이",
+      "source": "parser_matched",
+      "body_sha256": "1bf841220a06f96f5bd539023c1f6c7e6807d133c53f1caa6856878ac918330c"
+    },
+    {
+      "id": 13,
+      "title": "엔비디아 하루 새 529조원 증발…이번 주 '운명의 마감' 줄줄이",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=01193926645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "P",
+      "reason": "엔비디아 보고서 지연과 하루 시가총액 변화, 접수 사실과 가격 반응 구분",
+      "source": "parser_matched",
+      "body_sha256": "8ceea72119e871871bf02515209aea08b5af37d553e1faf32080ae49585f7a7c"
+    },
+    {
+      "id": 14,
+      "title": "개미들 반등에 환호할 때…공매도 잔고는 더 쌓였다",
+      "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612060006&t=NN",
+      "decision": "H",
+      "reason": "공매도 잔고의 기준시장·기준일 대조 전 17번과 동일하다고 단정하지 않음",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 15,
+      "title": "단독 삼성전자 로직개발팀장에 박진표… 커스텀 HBM 승부수",
+      "url": "https://www.mk.co.kr/article/12227016",
+      "decision": "X",
+      "reason": "임원 보직 변경만으로 고객 채택이나 공급을 확정하지 않음",
+      "source": "parser_matched",
+      "body_sha256": "71f6b7e8a37b590e5bcde6a3c73311a0f01feef3c68490baf244d141b7816bb8"
+    },
+    {
+      "id": 16,
+      "title": "TSMC '1000억달러'의 진실…트럼프 앞 발표는 '재탕'",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=01318566645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "P",
+      "reason": "TSMC 미국 투자 발표가 신규 증액이 아니라는 회사 설명",
+      "source": "parser_matched",
+      "body_sha256": "7486067bae52270524e9ed283d65230febff7bfb787faed8c57c197a8377be7c"
+    },
+    {
+      "id": 17,
+      "title": "‘5천피’ 탈환에도 경계감…코스피, 공매도 잔고 15조원 육박",
+      "url": "https://www.dt.co.kr/article/12099044?ref=naver",
+      "decision": "P",
+      "reason": "코스피 공매도 잔고의 비교일·증가액, 코스닥 수치와 구분",
+      "source": "parser_matched",
+      "body_sha256": "55b075ac7fcc0955b3ed55d79116f00cfd92e3f694dd9fdd57fffb344ee2e059"
+    },
+    {
+      "id": 18,
+      "title": "중소기업중앙회 AX 선도모델 43곳 모집…35곳은 삼성전자와",
+      "url": "http://www.smedaily.co.kr/news/articleView.html?idxno=367113",
+      "decision": "X",
+      "reason": "기업 모집 공고는 확정 발주가 아님",
+      "source": "parser_matched",
+      "body_sha256": "0fc065c740fbedd05e9588e2471102038ec05a70f61efd24c2adfa4cfd4072b3"
+    },
+    {
+      "id": 19,
+      "title": "SK하이닉스, 일본·대만 조직 강화…맞춤형 AI 메모리 경쟁력 높인다",
+      "url": "https://www.dt.co.kr/article/12099070?ref=naver",
+      "decision": "X",
+      "reason": "해외 조직 강화, 계약·양산 일정 변화 없음",
+      "source": "parser_matched",
+      "body_sha256": "62942505dc10e4be6ee4aa1a960d0ac57078b5b9f8fc0d1a5c9623b8ddac1fa1"
+    },
+    {
+      "id": 20,
+      "title": "산타 랠리 기대 접고 숨 고르기…FOMC·물가가 시험대주간 증시 전망",
+      "url": "https://www.fnnews.com/news/202612050840171328",
+      "decision": "X",
+      "reason": "주간 증시 일정과 일반 전망",
+      "source": "parser_matched",
+      "body_sha256": "060451d45d1b1701519294e86b0b412c538e4431ac3f2deeac5c25e354c6ceae"
+    },
+    {
+      "id": 21,
+      "title": "엔비디아, 20년만에 분기보고서 제출 연기…젠슨 황 스캔들 영향",
+      "url": "https://www.chosun.com/economy/tech_it/2026/12/06/ED5YAMNDTVGOJGP5PIIIV7ST7U/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
+      "decision": "D",
+      "reason": "엔비디아 분기보고서 제출 지연, 본문 확보한 28번으로 대조",
+      "source": "title_or_body_unverified",
+      "same_event_as": 28
+    },
+    {
+      "id": 22,
+      "title": "美 고용 정체에도 ' 금리 인상' 유력…내년 추가 긴축 기대는 후퇴",
+      "url": "http://www.metroseoul.co.kr/article/20261206500198",
+      "decision": "P",
+      "reason": "고용 발표 뒤 금리 선물 확률, 실제 금리 결정과 구분",
+      "source": "parser_matched",
+      "body_sha256": "9f3220bdbe4f460433879b65c8e96db94e223bf5f4fde68edc42edaf477b39c6"
+    },
+    {
+      "id": 23,
+      "title": "SK하이닉스, 일본·대만 조직 강화…'맞춤형 제품' 개발 위한 협력 체계",
+      "url": "http://mbn.mk.co.kr/pages/news/newsView.php?category=mbn00003&news_seq_no=5234818",
+      "decision": "D",
+      "reason": "해외 조직 강화 같은 소식",
+      "source": "title_or_body_unverified",
+      "same_event_as": 19
+    },
+    {
+      "id": 24,
+      "title": "조롱 대상 젠슨 황…추가 청문회·의회 조사 첩첩산중",
+      "url": "https://www.seoul.co.kr/news/international/2026/12/06/20261206500055?wlog_tag3=naver",
+      "decision": "H",
+      "reason": "추가 청문회 공식 일정·조사 착수 여부 별도 확인",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 25,
+      "title": "삼성·SK하닉, 범용 메모리 기판값 올린다…낙수효과 확산",
+      "url": "https://www.etnews.com/20261204000269",
+      "decision": "P",
+      "reason": "삼성 DDR 기판 가격 합의와 SK 협의 중을 구분",
+      "source": "parser_matched",
+      "body_sha256": "e86d024af0e559e545363df8bb22cff89714cbad6960c6b46bba7b7053f22e24"
+    },
+    {
+      "id": 26,
+      "title": "\"다른 종목 사려고 전부 팔았다\"…돈 벌 기회 엿보는 뭉칫돈",
+      "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612060018&t=NN",
+      "decision": "H",
+      "reason": "투자 대기자금 수치와 원문 확인 필요",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 27,
+      "title": "엔비디아가 쏘아 올린 '안보 청구서'… 美 의회서 '대중 강경론' 부상",
+      "url": "https://www.hankookilbo.com/news/article/A2026120611190001167?did=NA",
+      "decision": "H",
+      "reason": "대중 규제 법안·의결 또는 집행 근거 확인 전",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 28,
+      "title": "분기보고서 미제출 엔비디아…\"젠슨황 의회 증언과 회계 불일치 우려\"",
+      "url": "https://www.news1.kr/world/usa-canada/6377598",
+      "decision": "P",
+      "reason": "분기보고서 제출 기한 경과, 회계 부정 확정과 구분",
+      "source": "parser_matched",
+      "body_sha256": "be71d43a1c151e98cd433f7121e93eca6763f5cf5af18aead8a992d802dee8ed"
+    },
+    {
+      "id": 29,
+      "title": "美 CIA 국장, 젠슨 황 공개 비판… \"중국인과의 관계 신고했어야\"",
+      "url": "https://it.chosun.com/news/articleView.html?idxno=3000000002706",
+      "decision": "X",
+      "reason": "당국자 비판만으로 제재 또는 기소가 아님",
+      "source": "parser_matched",
+      "body_sha256": "928112715b92f189bab050cba62ed8205e5a5f0bbf640d778a0eac701f033976"
+    },
+    {
+      "id": 30,
+      "title": "반도체 세정장비 기술력 높여 대만·헝가리까지 개척",
+      "url": "https://www.hankyung.com/article/2026120618411",
+      "decision": "H",
+      "reason": "수출 대상·계약 규모와 본문 확인 필요",
+      "source": "unavailable"
+    },
+    {
+      "id": 31,
+      "title": "AI 칩 검사 부품 수요 이끌어…수출액 역대 최대",
+      "url": "https://www.hankyung.com/article/2026120618391",
+      "decision": "H",
+      "reason": "실제 수출액·대상 기업 확인 전, 페이지 메뉴와 추천문 제외",
+      "source": "parser_matched",
+      "body_sha256": "e7eb4aef6609821510c2f6ec692def90ecdd8f40f8fd43b5e5a085f348e2e6ae"
+    },
+    {
+      "id": 32,
+      "title": "\"달러 약세 베팅 빗나갔다\"…AI·매파 연준에 10% 반등",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=01771206645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "H",
+      "reason": "달러 반등의 관측 기간과 지수 기준 확인 필요",
+      "source": "parser_matched",
+      "body_sha256": "f0ea6265393bfdb024ec1fb03736b6f2726e2cae5ba1e85b6248aa45d1121505"
+    },
+    {
+      "id": 33,
+      "title": "하이닉스, 고용량 모바일 D램 생산않기로",
+      "url": "https://www.mk.co.kr/article/12227201",
+      "decision": "P",
+      "reason": "모바일 D램 특정 용량 생산 중단 보도, 전체 D램 철수 아님",
+      "source": "parser_matched",
+      "body_sha256": "1a12fc1f9569fe7bd1d7d3d98b741fe4504053b567e1f4402e367462e32e6cb1"
+    },
+    {
+      "id": 34,
+      "title": "“모른다” “기억 안 난다” 260차례…젠슨 황 의회 증언 곳곳서 모순",
+      "url": "https://www.kmib.co.kr/article/20261206501068",
+      "decision": "X",
+      "reason": "증언 횟수를 강조한 인물 기사, 추가 조치 없음",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 35,
+      "title": "샘 올트먼 \"AI 특이점 임박…기존 반도체 가치 달라질 수도\" IT썰",
+      "url": "https://www.mt.co.kr/tech/2026/12/07/2026120708320681109",
+      "decision": "X",
+      "reason": "기술 전망 발언, 새로운 계약·투자 사실 없음",
+      "source": "parser_matched",
+      "body_sha256": "b670bc4898f5d5cbdf0bcbb8b4dfc8a93dbc114570c97d06eed4ec9275734b9e"
+    },
+    {
+      "id": 36,
+      "title": "일론 머스크의 로봇 군단은 그의 계획 중 가장 야심 찬 구상이자, 어쩌면 가장 큰 실수가 될 수도 있다.",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9rbURtNE1fQVNjWFl6YV9jYlo2eUljMnJlcXM0QlVyTGt6bW51dENva3ZFWHpfSlUzQzkxWGpubkVBalFvQ2doanlvdFdwdlZmMmkzb2FYNi10YTh5YW5pNnZZa3RkZTBiR0FFRlJ1anZYRC0wQ21QTXpJMzY?oc=5",
+      "decision": "X",
+      "reason": "로봇 구상에 대한 평가, 양산이나 공급 이행 아님",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 37,
+      "title": "SK hynix to halt 24GB mobile DRAM production",
+      "url": "https://www.mk.co.kr/article/12227562",
+      "decision": "D",
+      "reason": "동일 용량 모바일 D램 중단 영문판",
+      "source": "title_or_body_unverified",
+      "same_event_as": 33
+    },
+    {
+      "id": 38,
+      "title": "엔비디아 또 뚫렸다…대만 직원, AI서버 74대 中 밀수출 적발",
+      "url": "https://www.joongang.co.kr/article/25485248",
+      "decision": "P",
+      "reason": "수출통제 대상 AI 서버 밀수출 혐의 기소, 유죄 확정 아님",
+      "source": "parser_matched",
+      "body_sha256": "ea815c6a2f0f864bd377766b3b15472f43a9e0a339baef02ca99a9c834e9ab03"
+    },
+    {
+      "id": 39,
+      "title": "연준, 물가 잡으려 인상 채비⋯트럼프 “ 금리 너무 높다” 압박 종합",
+      "url": "https://www.etoday.co.kr/news/view/2657724",
+      "decision": "X",
+      "reason": "연준 관련 정치권 발언과 금리 전망 재인용",
+      "source": "parser_matched",
+      "body_sha256": "8aabe61da09cd083f952132aed776e9917236221e452f7937cb96d50c6277743"
+    },
+    {
+      "id": 40,
+      "title": "젠슨 황 '내년 퇴진' 확률 2배 올랐다…엔비디아, 20년 만에 공시 지연",
+      "url": "https://www.hankyung.com/article/202612073092g",
+      "decision": "D",
+      "reason": "퇴진 확률은 투기적, 공시 지연 내용은 중복",
+      "source": "title_or_body_unverified",
+      "same_event_as": 28
+    },
+    {
+      "id": 41,
+      "title": "삼성전자, SiC·GaN 전력반도체 시장 진출 사실상 접어",
+      "url": "https://zdnet.co.kr/view/?no=20261207100607",
+      "decision": "P",
+      "reason": "전력반도체 진출 전략 수정, 제목만으로 철수 확정 금지",
+      "source": "parser_matched",
+      "body_sha256": "4ee0f6e43840e3800ac5538adfc8a0364583ebd025e20404b9e2dd5f063a09fe"
+    },
+    {
+      "id": 42,
+      "title": "\"경제학자 84%, 12월 美연준 25bp 금리 인상 예상\"",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=02978246645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "P",
+      "reason": "연준 설문 표본·응답 비중·예상 인상 폭, 정책 결정으로 표현 금지",
+      "source": "parser_matched",
+      "body_sha256": "bc8182bf277915625ae2685714f4107b3f7ac9468e2348bbac9f772c828ad0ec"
+    },
+    {
+      "id": 43,
+      "title": "삼성·SK, 기판값 올려서라도 물량 확보…서버용 D램 공략 강화",
+      "url": "http://www.metroseoul.co.kr/article/20261207500434",
+      "decision": "D",
+      "reason": "같은 DDR 기판 가격 협상 조건",
+      "source": "parser_matched",
+      "body_sha256": "d584f8f19be01d0d54b40e463850d4337ddcffc637337591edc50663a23778d2",
+      "same_event_as": 25
+    },
+    {
+      "id": 44,
+      "title": "통상본부장 “美관세 25% 큰 염려 안해도 돼…이르면 이달말 미국행”",
+      "url": "https://biz.heraldcorp.com/article/10961764?ref=naver",
+      "decision": "H",
+      "reason": "관세 협상 출장 전망, 시행일·세율의 신규 근거 확인 전",
+      "source": "parser_matched",
+      "body_sha256": "5da1ea5c6b980fb0d0a3f7add17305fb3d98715d8a68e40a9fe2454a5f5aacfc"
+    },
+    {
+      "id": 45,
+      "title": "속보테슬라 \"스페이스X와 합병 논의 중단…기업가치 합의 안 돼\"",
+      "url": "https://www.mt.co.kr/world/2026/12/07/2026120720552166867",
+      "decision": "D",
+      "reason": "합병 중단 속보의 본문이 짧아 47번 근거로 통합",
+      "source": "title_or_body_unverified",
+      "same_event_as": 47
+    },
+    {
+      "id": 46,
+      "title": "'미국 반도체주보다 낫다'…월가가 찍은 한국 기업 정체",
+      "url": "https://www.hankyung.com/article/2026120858426",
+      "decision": "X",
+      "reason": "종목 추천·선호 의견, 신규 주문·실적 변화 미확인",
+      "source": "parser_matched",
+      "body_sha256": "5e015bae848a61a159d3020ff20969b6c763524290eed4612fd8f3c5df059f8c"
+    },
+    {
+      "id": 47,
+      "title": "머스크 빅딜 무산…AI 패권 경쟁 '자금 조달'이 변수로",
+      "url": "https://www.fnnews.com/news/202612081231326140",
+      "decision": "P",
+      "reason": "테슬라·스페이스X 합병 협상 무산과 기업가치 이견",
+      "source": "parser_matched",
+      "body_sha256": "81c3aac0dbab6363cbbdd95a6d99fff31a0b8a7650bb07d6687587ed9ae06140"
+    },
+    {
+      "id": 48,
+      "title": "경제읽기 테슬라·스페이스X 합병무산…'머스크 제국' 제동",
+      "url": "http://www.yonhapnewstv.co.kr/news/MYH20261208131136zlX",
+      "decision": "D",
+      "reason": "합병 중단 관련 대담, 새로운 합의 아님",
+      "source": "parser_matched",
+      "body_sha256": "4b0ef82fbb66b0a007a36b175e93f10de51bc9b81857b873e13cb6e197779a31",
+      "same_event_as": 47
+    },
+    {
+      "id": 49,
+      "title": "금리 올려도 엔저 못 잡는다…日銀 내부서 '170엔' 경계론",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=02853606645676552&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "H",
+      "reason": "엔화 경계 수준은 정책 기준선이 아님, 당국 결정 확인 대기",
+      "source": "parser_matched",
+      "body_sha256": "4872ad3c1e9601858271bc53bd9bb588ca4bd0f2b4bff0337bda9733327b59e3"
+    },
+    {
+      "id": 50,
+      "title": "단독중수청, '1.6조 과징금' 국고채 담합 본격 수사…첫 고발인 조사",
+      "url": "https://www.newsis.com/view/NISX20261208_0003900283",
+      "decision": "P",
+      "reason": "국고채 입찰 담합 사건의 고발인 조사, 신규 과징금과 구별",
+      "source": "parser_matched",
+      "body_sha256": "f1c8b45b4a295db0ea5532432bdc26dd9dc413aa5c2c73e6a9a566fb8d16ecc8"
+    },
+    {
+      "id": 51,
+      "title": "WSJ “中, 세계 제조업 30% 장악”",
+      "url": "https://www.mk.co.kr/article/12228807",
+      "decision": "H",
+      "reason": "세계 제조업 비중의 신규 발표 시점과 비교기간 확인 필요",
+      "source": "parser_matched",
+      "body_sha256": "6f4f98dae5d05ed7e7645d8ae13cbc53845deb2bf1880fcd29425e7d3719e666"
+    },
+    {
+      "id": 52,
+      "title": "SK하이닉스, 소부장 협력사 금융 지원 확대…공급망 경쟁력 강화",
+      "url": "https://www.metroseoul.co.kr/article/20261208500451",
+      "decision": "H",
+      "reason": "기존 협력사 금융 지원 소개, 증액이나 새 집행 확인 대기",
+      "source": "parser_matched",
+      "body_sha256": "25e8b644ee6f0fe621cf3c766db0ba1757c25f3c578d1c113ddad3dcb7f14b6c"
+    },
+    {
+      "id": 53,
+      "title": "\"엔비디아, 분기 보고서 추가 연기 가능성\"",
+      "url": "https://www.mt.co.kr/world/2026/12/08/2026120813341464806",
+      "decision": "H",
+      "reason": "보고서 추가 연기 가능성은 재연기 확정과 구분",
+      "source": "parser_matched",
+      "body_sha256": "2f3b98ddd6e6acde505b9ca80b6b0c446b1a5637873a229d75bb42adae7435f2"
+    },
+    {
+      "id": 54,
+      "title": "[DART] 팬엔터테인먼트 - 단일판매ㆍ공급계약체결",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261208900278",
+      "decision": "H",
+      "reason": "팬엔터테인먼트 제작공급계약, 계약금액 미공개로 매출액 대체 금지",
+      "source": "dart_viewer",
+      "body_sha256": "c8de1883c4f5013b2afa4807c8449bedece412b3ecb121ce27d586ed8c9a9837"
+    },
+    {
+      "id": 55,
+      "title": "\"美 증시 , 트럼프 '관세 엄포' 더는 안통해…유가는 여전히 영향권\"",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=03125846645676552&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+      "decision": "X",
+      "reason": "관세 발언의 영향에 관한 사후 분석, 새 조치 아님",
+      "source": "parser_matched",
+      "body_sha256": "2cf2cbb787986e73ed861a88007443141bcbb72dac86a067fba7d4fcf64c9d86"
+    },
+    {
+      "id": 56,
+      "title": "\"中 밀수 우려…엔비디아, 슈퍼마이크로 거래도 차단\"",
+      "url": "https://www.mt.co.kr/world/2026/12/08/2026120810144822972",
+      "decision": "P",
+      "reason": "엔비디아의 일부 거래 차단 보도, 전체 판매 금지로 확대 금지",
+      "source": "parser_matched",
+      "body_sha256": "f83e8e4921ea0c437df23c2b940251a5a84479099259ee8f4ef21224e8a4726a"
+    },
+    {
+      "id": 57,
+      "title": "AI가 달군 냉각시장…삼성전자 역대 최대 빅딜 가능성 '주목'",
+      "url": "https://www.dailian.co.kr/news/view/1724613/?sc=Naver",
+      "decision": "D",
+      "reason": "냉각시장 해설로 인수 계약의 새 단계 없음",
+      "source": "parser_matched",
+      "body_sha256": "43cb1fa2069f33245591434fed73728e0b5134cf63528a826d2113b1c02e14ed",
+      "same_event_as": 7
+    },
+    {
+      "id": 58,
+      "title": "SK하이닉스 \"中 충칭법인 지분 매각 계획 없어\"",
+      "url": "https://it.chosun.com/news/articleView.html?idxno=3000000002892",
+      "decision": "P",
+      "reason": "충칭법인 지분 매각설을 부인한 회사 입장",
+      "source": "parser_matched",
+      "body_sha256": "3c314b0cca2705fb582396220a81aeac9e337959dac68b0f6a301a469b469717"
+    },
+    {
+      "id": 59,
+      "title": "HBM 자립도 머지 않았다…매서운 CXMT 추격 속도",
+      "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612080155&t=NN",
+      "decision": "H",
+      "reason": "중국 HBM 자립 전망, 검증이나 양산 실적 근거 대기",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 60,
+      "title": "“가전 명가 어쩌다” 월풀 굴욕",
+      "url": "https://magazine.hankyung.com/business/article/202612086560b",
+      "decision": "P",
+      "reason": "월풀 지수 편출·편입 예정일과 변경 지수",
+      "source": "parser_matched",
+      "body_sha256": "8032886c5d9a92c8453ccb0ac78ce19792756a76f63080b6d8e1869b21755d7a"
+    },
+    {
+      "id": 61,
+      "title": "단독 \"삼성에 납품하지 마라\"…휴머노이드 부품사 쟁탈전",
+      "url": "https://www.hankyung.com/article/202612086908i",
+      "decision": "H",
+      "reason": "부품 공급 제한의 실제 계약 당사자와 조건 대조 필요",
+      "source": "title_or_body_unverified"
+    },
+    {
+      "id": 62,
+      "title": "단독 1700억 묶인 놀유니버스, 옛 큐익스프레스 CB 인수·전환",
+      "url": "https://www.bloter.net/news/articleView.html?idxno=680705",
+      "decision": "P",
+      "reason": "전환사채 인수 시기와 보통주 전환 시기 구분",
+      "source": "parser_matched",
+      "body_sha256": "41de8185af7b42dbfd6446cd25f0c01f826121b76486f78eb7f520f5878330a9"
+    },
+    {
+      "id": 63,
+      "title": "젠슨 황 넘어 핵심 경영진으로…엔비디아 中 반도체 밀반출 스캔들 확산",
+      "url": "https://www.newsis.com/view/NISX20261208_0003900451",
+      "decision": "P",
+      "reason": "수출규제 관련 내부 조사 범위 확대, 거래 차단 기사와 별개",
+      "source": "parser_matched",
+      "body_sha256": "7ec4ced76c25af176b968af6b1af308b109cfe4e8fcc477ad5eb92f1cacdc9c2"
+    },
+    {
+      "id": 64,
+      "title": "SK하이닉스 \"中 충칭법인 지분 매각 계획 없어\"",
+      "url": "https://it.chosun.com/news/articleView.html?idxno=3000000002892",
+      "decision": "D",
+      "reason": "같은 충칭법인 매각 부인 URL 반복",
+      "source": "parser_matched",
+      "body_sha256": "3c314b0cca2705fb582396220a81aeac9e337959dac68b0f6a301a469b469717",
+      "same_event_as": 58
+    },
+    {
+      "id": 65,
+      "title": "[DART] 유니슨 - 단일판매ㆍ공급계약체결",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261208900665",
+      "decision": "P",
+      "reason": "유니슨 용역계약 공시, 계약액·매출 대비 비율·계열사 거래 확인",
+      "source": "dart_viewer",
+      "body_sha256": "648dbb75999efb23c3153a90acde310f028bbb155659827050f88dd5f6bef821"
+    },
+    {
+      "id": 66,
+      "title": "테슬라 거품 빠질수록…합병 불씨 살아난다",
+      "url": "https://www.mk.co.kr/article/12229135",
+      "decision": "D",
+      "reason": "재개 가능성만 제기, 실제 협상 재개 확인 전",
+      "source": "parser_matched",
+      "body_sha256": "57f3e401e4b2b380b200c9f942871f69e835c4676acf58403b8b06edd54bbf5d",
+      "same_event_as": 47
+    },
+    {
+      "id": 67,
+      "title": "'킹달러'가 돌아왔다…신흥국 부채 부담 눈덩이",
+      "url": "https://www.hankyung.com/article/2026120874001",
+      "decision": "H",
+      "reason": "신흥국 외화부채 영향의 계량 근거 확인 대기",
+      "source": "parser_matched",
+      "body_sha256": "395c63998bf6c36a71dc5fcecf5339a2a4f2d951131442aff483307926d11f5c"
+    },
+    {
+      "id": 68,
+      "title": "단독 장기투자 활성화 승부수 띄운다…배당소득 분리과세 확대하나",
+      "url": "https://www.hankyung.com/article/2026120874531",
+      "decision": "H",
+      "reason": "배당소득 분리과세 확대 관측, 발의나 의결과 구분",
+      "source": "parser_matched",
+      "body_sha256": "73832137851a586395920197286f1c51246021bae268aa773c0bb7ce396be150"
+    },
+    {
+      "id": 69,
+      "title": "\"내년 AI· 반도체 중심 산업 간 양극화 심화\"",
+      "url": "https://www.fnnews.com/news/202612081812504654",
+      "decision": "X",
+      "reason": "산업 양극화 일반 전망, 새 통계·결정 없음",
+      "source": "parser_matched",
+      "body_sha256": "accb28a519961616e763b6c9d94f9a77e861bee5b090805604756b1e5de7062f"
+    }
+  ]
+}

@@ -23,6 +23,7 @@ TARGET_MARKERS = (
     "article-body",
     "article_body",
     "article-content",
+    "article-txt-contents",
     "article_content",
     "news-content",
     "news_content",
@@ -149,7 +150,7 @@ class ArticleHTMLParser(HTMLParser):
         if self.publication_region_depth:
             if tag not in VOID_TAGS:
                 self.publication_region_depth += 1
-        elif "time-info" in identity.split():
+        elif {"time-info", "byline-set01"}.intersection(identity.split()):
             self.publication_region_depth = 1
             self.publication_region_parts = []
         is_explicit_target = any(
@@ -431,11 +432,17 @@ def extract_article_detail(html_text: str, listing_title: str = "", source_url: 
     article_url = source_url or parser.meta.get("og:url") or str(structured.get("url") or "")
     page_article = news1_page_article(parser.page_json_parts, title, article_url)
     try:
-        news1_client_page = bool(parser.page_json_parts and urlsplit(article_url).hostname in {"news1.kr", "www.news1.kr"})
+        host = urlsplit(article_url).hostname
+        news1_client_page = bool(parser.page_json_parts and host in {"news1.kr", "www.news1.kr"})
     except ValueError:
+        host = None
         news1_client_page = False
     # Explicit article text wins over longer publisher navigation/recommendations.
-    if page_article:
+    metro = host in {"metroseoul.co.kr", "www.metroseoul.co.kr"}
+    if metro:
+        # Metro also wraps its unrelated recommendations in <article>.
+        body = explicit_body or structured_body
+    elif page_article:
         body = page_article["body"]
     elif news1_client_page:
         body = ""
@@ -451,6 +458,11 @@ def extract_article_detail(html_text: str, listing_title: str = "", source_url: 
         for value in parser.publication_region_values
         if (match := re.search(r"입력\s*:?\s*(\d{4}\.\d{2}\.\d{2}\s+\d{2}:\d{2}(?::\d{2})?)", value))
     ), "")
+    if metro and not visible_published:
+        visible_published = next((
+            match[0] + "+09:00" for value in parser.publication_region_values
+            if (match := re.search(r"\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}", value))
+        ), "")
     published = parse_published(
         parser.meta.get("article:published_time")
         or parser.meta.get("date")

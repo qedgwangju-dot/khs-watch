@@ -136,6 +136,7 @@ KOREAN_BUSINESS_PUBLISHER_DOMAINS = {
     "news1.kr": "뉴스1",
     "dt.co.kr": "디지털타임스",
     "seoul.co.kr": "서울신문",
+    "metroseoul.co.kr": "메트로신문",
     "zdnet.co.kr": "지디넷코리아",
     "thebell.co.kr": "더벨",
     "newsis.com": "뉴시스",
@@ -1358,6 +1359,13 @@ def enforce_source_identity_contract() -> None:
 enforce_source_identity_contract()
 
 
+def business_hostname(link: str) -> str:
+    try:
+        return (urllib.parse.urlsplit(link).hostname or "").rstrip(".")
+    except ValueError:
+        return ""
+
+
 def is_korean_business_row(row: dict) -> bool:
     publisher = str(row.get("publisher") or row.get("source") or "").lower()
     link = str(row.get("link") or "").lower()
@@ -1365,8 +1373,9 @@ def is_korean_business_row(row: dict) -> bool:
     row_text = f"{row.get('title') or ''} {row.get('summary') or ''}".lower()
     trusted_names = {str(value).lower() for value in KOREAN_BUSINESS_PUBLISHER_DOMAINS.values()}
     foreign_domains = {"reuters.com", "apnews.com", "cnbc.com"}
+    host = business_hostname(link)
     foreign_geopolitical_event = (
-        any(domain in link for domain in foreign_domains)
+        any(host == domain or host.endswith("." + domain) for domain in foreign_domains)
         and (
             (
                 "이란" in row_text
@@ -1388,7 +1397,7 @@ def is_korean_business_row(row: dict) -> bool:
     )
     return (
         any(
-            domain in link
+            host == domain or host.endswith("." + domain)
             for domain in KOREAN_BUSINESS_PUBLISHER_DOMAINS
             if domain not in foreign_domains
         )
@@ -1399,9 +1408,9 @@ def is_korean_business_row(row: dict) -> bool:
 
 
 def korean_business_publisher(row: dict) -> str:
-    link = str(row.get("link") or "").lower()
+    host = business_hostname(str(row.get("link") or ""))
     for domain, publisher in KOREAN_BUSINESS_PUBLISHER_DOMAINS.items():
-        if domain in link:
+        if host == domain or host.endswith("." + domain):
             return publisher
     return str(row.get("publisher") or row.get("source") or "국내 신뢰매체")
 
@@ -5910,9 +5919,72 @@ def financial_result_fact(title: str, sentences: list[str], source_context: str 
     return ""
 
 
+def scoped_market_change_core(title: str, source: str) -> str:
+    """Keep the issuer, action and its stage together. Never fill in a missing figure."""
+    def complete(row: str) -> str:
+        text = normalized_article_sentence(row)
+        return text if core_sentence_is_complete(text) else ""
+
+    def join(first: str, other: str) -> str:
+        pair = f"{first} {other}"
+        return pair if first and other and core_sentence_is_complete(pair) else first
+
+    if not re.search(r"공매도|기판|보고서|10-Q|시총|증발|밀수|밀반출|수출\s*통제|수출\s*규제|거래\s*차단|국고채|"
+                     r"D램|디램|LPDDR|공급계약|수주|HBM|인수|빅딜|합병|TSMC|월풀|편출|스몰캡|"
+                     r"금리|전력반도체|SiC|매각|국제\s*유가|WTI|설비|증설|투자|국방(?:수권)?법", title, re.I):
+        return ""
+    rows = market_materiality.source_sentences(source)[:24]
+
+    def first(pattern: str) -> str:
+        return next((text for row in rows if re.search(pattern, row) and (text := complete(row))), "")
+
+    if re.search(r"공급계약.{0,32}(?:전환|변경|정정)|(?:정정|변경).{0,20}공급계약", title):
+        change = first(r"계약을.{0,50}계약으로\s*(?:변경|정정).{0,15}공시했")
+        if change:
+            return join(change, first(r"이\s*계약.{0,70}계약금액은.{0,48}원에서.{0,30}원으로"))
+    if re.search(r"기판|설비|증설|투자", title):
+        decision = first(r"반도체(?:용)?\s*제품\s*생산설비와\s*부대시설.{0,20}억\s*원[을를]\s*투자(?:하기로\s*결정했다|한다고)")
+        if decision and any(s in decision for s in re.findall(r"[가-힣A-Za-z0-9]{2,}전자", title)):
+            return join(decision, first(r"^투자\s*기간은\s*20\d\d년.{0,20}까지"))
+    if re.search(r"국제\s*유가", title) and "혼조" in title and not re.search(r"장중|주간|전망", title):
+        wti = next((complete(row) for row in rows if market_materiality.wti_close_terms(row)), "")
+        brent = first(r"브렌트유.{0,75}달러.{0,24}(?:마감했|거래를\s*마쳤)")
+        if brent and wti:
+            return join(brent, wti)
+    if "트럼프" in title and "이란" in title and re.search(r"국방(?:수권)?법", title):
+        return first(r"트럼프.{0,55}이란\s*해상\s*봉쇄.{0,18}지속.{0,32}국방수권법.{0,16}통과를\s*촉구했다")
+    if "금리" in title and re.search(r"경제학자|설문", title):
+        for row in rows:
+            result = re.search(r"경제학자\s*\d+명.{0,35}설문조사에\s*따르면\s*응답자의\s*[\d.]+%.{0,115}bp.{0,42}예상했다\.", row)
+            if result and complete(result[0]):
+                return complete(result[0])
+    if re.search(r"금리\s*인상", title) and re.search(r"고용|확률", title):
+        odds = first(r"시카고상품거래소.{0,90}인상\s*확률은\s*[\d.]+%")
+        if odds:
+            return join(first(r"미국.{0,10}고용.{0,65}금리\s*인상\s*전망"), odds) or odds
+    if re.search(r"SiC|GaN|전력반도체", title) and "삼성전자" in title:
+        return first(r"삼성전자.{0,55}전력반도체.{0,38}전략\s*수정")
+    if "충칭" in title and "매각" in title and re.search(r"없어|부인|없다", title):
+        return first(r"SK하이닉스.{0,18}충칭.{0,14}매각설을\s*부인했다")
+    if market := re.search(r"(코스피|코스닥).{0,18}공매도.{0,10}잔고", title):
+        return first(market[1] + r"\s*공매도.{0,15}잔고.{0,70}억원.{0,40}(?:늘었다|줄었다|집계됐다)")
+
+    packet = market_materiality.packet_market_evidence(title, source)
+    if not packet or packet[3] not in market_materiality.EVIDENCED_MARKET_STAGES:
+        return ""
+    text = complete(packet[0]["source_excerpt"])
+    if packet[3] == "reported_substrate_repricing" and "삼성전자" in text and "SK" in title:
+        return join(text, first(r"SK하이닉스.{0,24}기판.{0,25}인상\s*폭을\s*협의\s*중"))
+    if packet[3] == "merger_talks_ended":
+        text = complete(re.sub(r"^.{1,45} (?=\d{1,2}일\s*\(현지시간\))", "", text))
+    return text
+
+
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    if scoped := scoped_market_change_core(title, source):
+        return scoped
     rows = market_materiality.source_sentences(source)
 
     def complete(value: str) -> str:
@@ -10262,6 +10334,11 @@ def build_verified_korean_business_alert(row: dict, now) -> dict | None:
 
     # A macro release owns its headline; background oil/Fed references must
     # not replace the announced indicator with a thematic policy template.
+    if (row.get("body_verified") and re.search(r"금리\s*인상|시총|증발", title)
+            and scoped_market_change_core(title, article_summary_body(body))):
+        alert = base_korean_business_alert(row, now, score=105, impacts=korean_business_impacts(title, ["시간표"]))
+        return apply_generic_korean_business_profile(alert, row, now)
+
     if has_term(title_text, (
         "pce", "cpi", "ppi", "gdp", "고용지표", "비농업 고용", "비농업고용", "실업률",
     )):
@@ -12896,7 +12973,8 @@ def low_impact_live_publication_reason(alert: dict, now) -> str:
         re.search(r'대통령|장관|정부|부처|위원장|청장|minister|president|government', combined, re.I)
         and re.search(r'모범(?:적)?|칭찬|훌륭|좋은\s*(?:대표적\s*)?사례|상생\s*최고|great\s+example|best\s+model', combined, re.I)
     )
-    if official_praise_only and not new_policy_instrument and not company_execution:
+    if (official_praise_only and not new_policy_instrument and not company_execution
+            and (alert.get("market_materiality") or {}).get("transmission_scope_reason") != "sovereign_bid_investigation"):
         return 'official_praise_without_policy_instrument_or_company_execution'
     if (re.search(r'감사원', title) and re.search(r'KBS|한국방송공사', f'{title} {body}')
             and re.search(r'드라마\s*외주제작', body) and 'A업체' in body and 'B업체' in body
@@ -13235,6 +13313,9 @@ def verified_live_milestone_exception(alert: dict, text: str) -> bool:
     body = market_materiality.source_reported_body(str(alert.get("source_body") or ""))
     if not body:
         return False
+    if (alert.get("body_verified") and (alert.get("market_materiality") or {}).get("transmission_scope_reason")
+            in market_materiality.EVIDENCED_MARKET_STAGES and primary_headline_core_matches(alert, str(alert.get("telegram_core_fact") or ""))):
+        return True
 
     strategic_topics = re.search(
         r"HBM|D\s*램|DRAM|파운드리|반도체|자율주행|로봇|데이터센터|AI",
@@ -13469,6 +13550,11 @@ def low_scope_live_market_relevance_reason(alert: dict) -> str:
     body = str(alert.get("source_body") or alert.get("source_abstract") or "")
 
     if alert.get("body_verified") and eligible and priority >= 2 and news_value_rank >= 3:
+        if (materiality.get("transmission_scope_reason") in market_materiality.EVIDENCED_MARKET_STAGES
+                and any(item.get("stage") == materiality["transmission_scope_reason"]
+                        and item.get("source_excerpt") for item in evidence)
+                and scoped_market_change_core(headline, article_summary_body(body))):
+            return ""
         verified_execution = any(
             item.get("kind") == "physical_supply_or_capacity"
             and item.get("stage") == "reported_change"
@@ -14230,6 +14316,8 @@ def verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            if scoped := scoped_market_change_core(source_title or title, article_summary_body(body)):
+                return scoped
             lending_core = bok_service_lending_core(source_title or title, body)
             if lending_core and core_sentence_is_complete(lending_core):
                 return lending_core
