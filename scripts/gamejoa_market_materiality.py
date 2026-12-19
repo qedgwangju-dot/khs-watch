@@ -4510,6 +4510,19 @@ def reported_transition_key(title: str, body: str, published: str) -> str:
     lead = body[:1800]
     if not re.fullmatch(r"20\d\d-\d\d-\d\d", published[:10]):
         return ""
+    # A 10-Q delay can lead the price story and later be recapped as a missed
+    # filing. Require the same named issuer, reported delay and source day.
+    if (re.search(r"분기\s*보고서|10-Q|시총|증발", title)
+            and not re.search(r"추가\s*연기|재연기|재제출|제출\s*완료|기한\s*연장|기소|상장폐지|조사\s*확대", title)
+            and not re.search(r"기한을\s*연장했|제출을\s*완료했|재제출했|사실무근", lead)):
+        missed = re.search(r"([가-힣A-Za-z0-9]{2,22})[이가]\s+지난\s*(\d{1,2})일\s*마감된\s*분기보고서"
+                           r"\s*\(Form\s*10-Q\)를\s*기한\s*내\s*제출하지\s*못했", lead)
+        at_close = re.search(r"([가-힣A-Za-z0-9]{2,22})\s*주가는\s*(\d{1,2})일\s*\(현지\s*시간\).{0,65}마감했다", lead)
+        if (at_close and not missed and "분기보고서 제출 지연" in lead
+                and re.search(re.escape(at_close[1]) + r"[은는]\s*장\s*마감\s*뒤\s*SEC에\s*분기보고서\s*지연을\s*신고", lead)):
+            missed = at_close
+        if missed and missed[1] in title and (day := recent_source_dateline(published, missed[2])):
+            return f"source_event:v2:quarterly_filing_delay:{missed[1]}:{day.isoformat()}"
     if (re.search("인수|빅딜|M&A", title, re.I) and "삼성" in title and "블룸버그" in lead
             and re.search(r"삼성전자.{0,55}모덱서스.{0,70}인수.{0,30}(?:막바지|임박|협상을\s*진행)", lead)
             and not re.search(r"인수가격\s*확정|계약을?\s*체결했|결렬됐|결렬되었|결렬을\s*확인|인수를?\s*완료|인수.{0,8}부인|매각\s*철회", lead)):

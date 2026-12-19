@@ -91,6 +91,15 @@ filing = "A사는 지난 4일 마감된 분기보고서(Form 10-Q)를 기한 내
 assert market.packet_market_evidence("A사 분기보고서 미제출", filing)[3] == "missed_reporting_deadline"
 assert not market.packet_market_evidence("A사 분기보고서 미제출", filing.replace("공시했다", "알려졌으나 회사가 부인했다"))
 assert market.assess("A사 분기보고서 추가 연기 가능성", filing)["disposition"] != "keep"
+quarter = "가나다가 지난 18일 마감된 분기보고서(Form 10-Q)를 기한 내 제출하지 못했다고 보도했다."
+reaction = ("가나다 시가총액이 분기보고서 제출 지연 여파로 하루 새 1200억달러 줄었다. "
+            "가나다 주가는 18일(현지시간) 뉴욕증시에서 하락 마감했다. 가나다는 장 마감 뒤 SEC에 분기보고서 지연을 신고했다.")
+delay = key("가나다, 분기보고서 지연", quarter)
+assert delay.startswith("source_event:v2:quarterly_filing_delay:") and key("가나다 시총 증발", reaction) == delay
+assert key("가나다 분기보고서 제출 완료", quarter) != delay
+assert key("가나다, 분기보고서 지연", quarter.replace("18일", "19일")) != delay
+conversion = "가나다가 나래의 전환사채(CB)를 지난 4월 인수해 올해 9월 보통주로 전환한 것으로 확인됐다."
+assert runner.primary_headline_measure_core("가나다, 나래 CB 인수·전환", conversion) == conversion
 assert market.assess("국중박, 관람객 급증", "관람객과 굿즈 매출이 각각 40% 늘었다.")["disposition"] == "exclude"
 assert market.assess("수구 대표팀 경기 취소", "러시아 제재와 관련해 대표팀이 경기를 거부했다.")["disposition"] == "exclude"
 assert not market.foreground_noise_reason("경기 중계권 공급계약 체결", "방송사가 중계권을 확보했다.")

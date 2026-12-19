@@ -5931,7 +5931,7 @@ def scoped_market_change_core(title: str, source: str) -> str:
 
     if not re.search(r"공매도|기판|보고서|10-Q|시총|증발|밀수|밀반출|수출\s*통제|수출\s*규제|거래\s*차단|국고채|"
                      r"D램|디램|LPDDR|공급계약|용역\s*계약|수주|HBM|인수|빅딜|합병|TSMC|월풀|편출|스몰캡|"
-                     r"금리|전력반도체|SiC|매각|국제\s*유가|WTI|설비|증설|투자|국방(?:수권)?법", title, re.I):
+                     r"금리|전력반도체|SiC|매각|국제\s*유가|WTI|설비|증설|투자|국방(?:수권)?법|전환사채|CB", title, re.I):
         return ""
     rows = market_materiality.source_sentences(source)[:24]
 
@@ -5941,6 +5941,13 @@ def scoped_market_change_core(title: str, source: str) -> str:
     if deal := market_materiality.material_service_contract(title, source):
         details = f"최근 매출액 대비 {deal['share']}%이며 계약기간은 {deal['period']}입니다."
         return join(complete(deal["source_excerpt"]), details)
+    if re.search(r"(?:전환사채|CB).{0,20}전환", title) and not re.search(r"취소|철회|무산|부인|정정", title):
+        for row in rows[:5]:
+            subject = re.match(r"([가-힣A-Za-z0-9]{2,22})[이가은는]\s", row)
+            if (subject and subject[1] in title
+                    and re.search(r"전환사채.{0,30}인수.{0,24}보통주로\s*전환(?:했|한\s*것으로\s*확인됐)", row)
+                    and not re.search(r"부인|아니|오보|취소", row)):
+                return complete(row)
     if re.search(r"공급계약.{0,32}(?:전환|변경|정정)|(?:정정|변경).{0,20}공급계약", title):
         change = first(r"계약을.{0,50}계약으로\s*(?:변경|정정).{0,15}공시했")
         if change:
@@ -5976,6 +5983,9 @@ def scoped_market_change_core(title: str, source: str) -> str:
     if not packet or packet[3] not in market_materiality.EVIDENCED_MARKET_STAGES:
         return ""
     text = complete(packet[0]["source_excerpt"])
+    if packet[3] == "reporting_delay_market_loss":
+        notice = first(r"장\s*마감\s*뒤\s*SEC에\s*분기보고서\s*지연을\s*신고")
+        return join(text, notice)
     if packet[3] == "reported_substrate_repricing" and "삼성전자" in text and "SK" in title:
         return join(text, first(r"SK하이닉스.{0,24}기판.{0,25}인상\s*폭을\s*협의\s*중"))
     if packet[3] == "merger_talks_ended":
