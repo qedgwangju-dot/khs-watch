@@ -595,12 +595,12 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b26d1d4fb25454f9815f59568f1f8e3&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fnews%2fother%2f%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-%25EB%25A8%25B8%25ED%2581%25AC-mrna-%25EB%25B0%25B1%25EC%258B%25A0-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594-2%25EC%2583%2581%25EC%2584%259C-%25EC%2584%25B1%25EA%25B3%25BC-%25ED%2594%2584%25EB%25A6%25AC%25EB%25A7%2588%25EC%25BC%2593%25EC%2584%259C-%25EC%25A3%25BC%25EA%25B0%2580-%25EA%25B8%2589%25EB%2593%25B1%2far-AA2jMauR&c=16980121985182942195&mkt=en-us",
       "published": "Thu, 17 Dec 2026 14:15:00 GMT",
       "text": "글로벌 제약회사 모더나와 머크가 맞춤형 메신저 리보핵산(mRNA) 암 백신을 머크의 면역항암제와 병용해 방광암 환자를 대상으로 한 2상 임상시험 초기 분석에서 긍정적인 결과를 거뒀다고 밝혀 프리마켓 주가가 급등했다.17일(현지시간) 로이터통신에 따르면 모더나·머크는 이날 공동 개발한 mRNA 백신인 '인티스메란'과 면역항암제 '키트루다'를 병용한 결과 근육 ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-19T22:32:46+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 24,
+    "unverified": 25,
     "deferred": 25,
     "prepared": 0
   },
