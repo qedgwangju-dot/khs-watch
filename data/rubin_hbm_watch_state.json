@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-19T11:31:23+09:00",
+  "updated_at_kst": "2026-12-19T16:03:01+09:00",
   "seen_ids": [
     "00315ac822df3f19f0f17bfd",
     "0033e47d9b3c80e1c5b58714",
@@ -82,6 +82,7 @@
     "366eb2b49378313e5a18f1ec",
     "36879239399971d6ad36acb3",
     "36b0f959be13901bee864b1c",
+    "37457de3939d6bb618340357",
     "375fef1814d612b9ee199587",
     "3868fa712a5a26df9cd63920",
     "386fc1032dbeb50200077058",
@@ -98,6 +99,7 @@
     "4254884b8b0b799b2b6b87a7",
     "42bddb914005aa9ccad6975e",
     "42ed66b239cbaf6fe27b185c",
+    "441daf3fac225c3da0ca8933",
     "44974ccaa7ba66fe19dffd08",
     "44ec69c0c4d7cc2358e0ba13",
     "4586005a96436c6bc1136e60",
@@ -357,6 +359,7 @@
     "dc4c574b05c7e77af0e1e451",
     "dc56121fa09bdc29881c9a13",
     "dca2bc8b55a45dd7abd304fb",
+    "dcc42cbc3d59b7642e550293",
     "dcd5980b16bb5b1b6d5fe9f0",
     "dd5161fe854a8126207aa92b",
     "df3d6fc298a33f255a5d0c3f",
@@ -445,20 +448,17 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 0,
+  "last_unseen_raw_count": 3,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1345.05,
-    "date": "2026-12-18 일일 기준 · ECB/Frankfurter · 조회 2026-12-19 11:31 KST · 보조 API 2026-12-19 · 차이 0.08% · 일중 기준시각 차이 가능",
+    "date": "2026-12-18 일일 기준 · ECB/Frankfurter · 조회 2026-12-19 16:03 KST · 보조 API 2026-12-19 · 차이 0.08% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
-  "errors": [
-    "hbm4e_validation/en: HTTPError: HTTP Error 429: Too Many Requests",
-    "hbm4e_validation/ko: HTTPError: HTTP Error 429: Too Many Requests"
-  ],
+  "errors": [],
   "ai_component_leadtime": {
     "as_of": "2026-11-23",
     "source": "https://insights.trendforce.com/p/weekly-radar-011",
@@ -592,7 +592,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-19T11:31:44+09:00",
+    "last_checked_at_kst": "2026-12-19T16:03:18+09:00",
     "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
@@ -991,14 +991,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-19T11:31:44+09:00",
+        "last_checked_at_kst": "2026-12-19T16:03:18+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-19T11:32:45+09:00",
+    "checked_at_kst": "2026-12-19T16:04:09+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-15T08:36:48+09:00",
@@ -1067,7 +1067,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-19",
-    "last_checked_at_kst": "2026-12-19T11:32:31+09:00",
+    "last_checked_at_kst": "2026-12-19T16:03:54+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1126,16 +1126,16 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-19T11:32:31+09:00",
+        "checked_at_kst": "2026-12-19T16:03:54+09:00",
         "rss_attempts": 11,
-        "rss_successes": 11,
-        "rss_failures": 0,
+        "rss_successes": 10,
+        "rss_failures": 1,
         "verified_observations": 0,
         "deadline_exhausted": false,
         "rss_coverage_unavailable": false
       },
       "primary_source_audit": {
-        "checked_at_kst": "2026-12-19T08:02:58+09:00",
+        "checked_at_kst": "2026-12-19T16:03:54+09:00",
         "sources": {
           "bnpp_public": {
             "status": "retrieval_unavailable",
@@ -1204,7 +1204,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-19",
-    "last_checked_at_kst": "2026-12-19T11:32:37+09:00",
+    "last_checked_at_kst": "2026-12-19T16:04:01+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1248,7 +1248,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-19T11:32:39+09:00",
+    "last_checked_at_kst": "2026-12-19T16:04:03+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1372,7 +1372,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-19T11:32:39+09:00",
+      "checked_at_kst": "2026-12-19T16:04:03+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1699,7 +1699,7 @@
     "last_official_stage_change_at": null
   },
   "feed_checks": 52,
-  "feed_healthy": 50,
+  "feed_healthy": 52,
   "nvhbm_foundry_track_version": 1,
   "nvhbm_foundry_strategy": {
     "source_editorial": "TrendForce News 편집 기사(독자 취재/독립 원출처로 중복 계산 금지)",
@@ -1812,7 +1812,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-19T11:32:25+09:00",
+    "checked_at_kst": "2026-12-19T16:03:48+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -1872,7 +1872,7 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-19T11:32:25+09:00",
+        "checked_at_kst": "2026-12-19T16:03:48+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
@@ -1884,7 +1884,7 @@
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-19T11:32:25+09:00",
+      "checked_at_kst": "2026-12-19T16:03:48+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 4,
@@ -1893,7 +1893,7 @@
       "status": "partial"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-19T11:32:25+09:00",
+      "checked_at_kst": "2026-12-19T16:03:48+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 0,
