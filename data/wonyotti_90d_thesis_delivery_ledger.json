@@ -1,5 +1,15 @@
 {
-  "pending": {},
+  "pending": {
+    "source|2026-12-20|암호화폐 현물가격 원천이 복구됨": {
+      "run_id": "50525291546",
+      "attempted_utc": "2026-12-19T18:44:56+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 1,
+      "png_sha256": [
+        "8d1f07e1a88f0f0dba7222933e7e6558bea476a23300805cb27f28d98700517b"
+      ]
+    }
+  },
   "delivered": {
     "source|166d6124867c787b073a2d783f59c567": {
       "run_id": "45144713464",
