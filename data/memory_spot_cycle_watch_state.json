@@ -2135,7 +2135,7 @@
     "7cae1b8e1eae9c4eb5d3c5a1": {
       "title": "Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - Stocktwits",
       "source": "Stocktwits",
-      "published_kst": "2026-12-14T03:34:59+09:00",
+      "published_kst": "2026-12-14T12:54:00+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     },
     "bb1ffa918b151d739b0e36e8": {
@@ -2329,10 +2329,16 @@
       "source": "중앙이코노미뉴스",
       "published_kst": "2026-12-16T15:28:06+09:00",
       "first_seen_kst": "2026-12-20T00:30:40+09:00"
+    },
+    "94ffccb0c233576e86bcd8d2": {
+      "title": "Micron’s AI Memory Prices Could Double in 2027. Can MU Stock Do the Same? - Yahoo Finance",
+      "source": "Yahoo Finance",
+      "published_kst": "2026-12-16T21:43:41+09:00",
+      "first_seen_kst": "2026-12-20T01:07:19+09:00"
     }
   },
-  "updated_at_kst": "2026-12-20T00:30:40+09:00",
-  "last_scan_count": 33,
+  "updated_at_kst": "2026-12-20T01:07:19+09:00",
+  "last_scan_count": 34,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2393,31 +2399,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-20T00:31:05+09:00",
+  "last_successful_delivery_kst": "2026-12-20T01:07:50+09:00",
   "telegram_message_ids": [
-    763,
-    764
+    765
   ],
-  "telegram_message_id": 764,
+  "telegram_message_id": 765,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      763,
-      764
+      765
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-20T00:31:05+09:00",
-    "alert_signature": "7cbac70ac4c9adbbfc691c93b0f2921e9f41890786d481d1e3f3e351e5f0a5e4",
+    "confirmed_at_kst": "2026-12-20T01:07:50+09:00",
+    "alert_signature": "3e274816955f546246dd7f20aec20742a580cd942bb84ccce697aa0523f38ea6",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      763,
-      764
+      765
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3634,10 +3637,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-20T00:25:58+09:00",
+    "started_at_kst": "2026-12-20T01:02:16+09:00",
     "rss_error_count": 0,
-    "run_id": "50504199780",
-    "finished_at_kst": "2026-12-20T00:31:08+09:00",
+    "run_id": "50507773490",
+    "finished_at_kst": "2026-12-20T01:07:54+09:00",
     "complete": false,
     "source_held": true
   }
