@@ -107,11 +107,45 @@ jobs:
           python -m py_compile scripts/us_data_center_cycle_watch.py scripts/google_suncatcher_watch.py
 
       - name: Check Census and Dodge
+        id: cycle_png
         if: steps.telegram.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CYCLE_VERIFIED_CHAT_ID: ${{ steps.telegram.outputs.chat_id }}
+          CYCLE_VERIFIED_CHAT_ROUTE: ${{ steps.telegram.outputs.chat_route }}
         run: |
-          rm -f out/us_data_center_cycle_alert.txt out/us_data_center_cycle_errors.log
-          python scripts/us_data_center_cycle_watch.py
-          test -f out/us_data_center_cycle_status.md && cat out/us_data_center_cycle_status.md >> "$GITHUB_STEP_SUMMARY" || true
+          set -euo pipefail
+          mkdir -p out
+          # This lane alone persists acknowledged delivery state using SHA compare-and-swap.
+          # The common state step must not overwrite it with the checkout's stale copy.
+          trap 'rm -f data/us_data_center_cycle_watch_state.json out/us_data_center_cycle_state_pending.json out/us_data_center_cycle_alert.txt' EXIT
+          rm -f out/us_data_center_cycle_alert.txt out/us_data_center_cycle_errors.log out/us_data_center_cycle_status.md
+          python -m pip install --disable-pip-version-check --quiet Pillow
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+          python -m py_compile scripts/us_data_center_cycle_png.py
+          python scripts/us_data_center_cycle_png.py --self-test
+          rc=0
+          python scripts/us_data_center_cycle_png.py || rc=$?
+          test ! -f out/us_data_center_cycle_status.md || cat out/us_data_center_cycle_status.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Upload construction-cycle-only verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: us-data-center-cycle-png-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/us_data_center_cycle_status.md
+            out/us_data_center_cycle_errors.log
+            out/us_data_center_cycle_report.png
+            out/us_data_center_cycle_report.txt
+            out/us_data_center_cycle_receipt.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Check Google Suncatcher orbital TPU mission
         if: steps.telegram.outputs.configured == 'true'
