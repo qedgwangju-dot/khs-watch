@@ -5930,7 +5930,7 @@ def scoped_market_change_core(title: str, source: str) -> str:
         return pair if first and other and core_sentence_is_complete(pair) else first
 
     if not re.search(r"공매도|기판|보고서|10-Q|시총|증발|밀수|밀반출|수출\s*통제|수출\s*규제|거래\s*차단|국고채|"
-                     r"D램|디램|LPDDR|공급계약|수주|HBM|인수|빅딜|합병|TSMC|월풀|편출|스몰캡|"
+                     r"D램|디램|LPDDR|공급계약|용역\s*계약|수주|HBM|인수|빅딜|합병|TSMC|월풀|편출|스몰캡|"
                      r"금리|전력반도체|SiC|매각|국제\s*유가|WTI|설비|증설|투자|국방(?:수권)?법", title, re.I):
         return ""
     rows = market_materiality.source_sentences(source)[:24]
@@ -5938,6 +5938,9 @@ def scoped_market_change_core(title: str, source: str) -> str:
     def first(pattern: str) -> str:
         return next((text for row in rows if re.search(pattern, row) and (text := complete(row))), "")
 
+    if deal := market_materiality.material_service_contract(title, source):
+        details = f"최근 매출액 대비 {deal['share']}%이며 계약기간은 {deal['period']}입니다."
+        return join(complete(deal["source_excerpt"]), details)
     if re.search(r"공급계약.{0,32}(?:전환|변경|정정)|(?:정정|변경).{0,20}공급계약", title):
         change = first(r"계약을.{0,50}계약으로\s*(?:변경|정정).{0,15}공시했")
         if change:
@@ -5977,6 +5980,8 @@ def scoped_market_change_core(title: str, source: str) -> str:
         return join(text, first(r"SK하이닉스.{0,24}기판.{0,25}인상\s*폭을\s*협의\s*중"))
     if packet[3] == "merger_talks_ended":
         text = complete(re.sub(r"^.{1,45} (?=\d{1,2}일\s*\(현지시간\))", "", text))
+    if packet[3] == "announced_index_replacement" and "월풀" in title:
+        return join(first(r"월풀.{0,65}주가.{0,48}(?:최저|하락|내렸다)"), text) or text
     return text
 
 

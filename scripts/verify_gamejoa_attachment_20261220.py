@@ -77,6 +77,16 @@ assert runner.primary_headline_measure_core(chip_title, both) == f"{chip} {peer}
 assert key(chip_title, both).startswith("source_event:v2:substrate:")
 assert key(chip_title, both) != key(chip_title, both.replace("13%", "14%"))
 assert key(chip_title, both) != key(chip_title, both.replace("협의 중이다", "확정했다"))
+wind_title = "가나다, 해상풍력 조사업무 용역계약 체결"
+wind = ("가나다(123456)가 계열회사 바다풍력과 125억원 규모의 해상풍력 조사업무 용역계약을 체결했다고 8일 공시했다. "
+        "계약금액은 최근 매출액 650억원 대비 19.23%에 해당한다. 계약기간은 2026년 12월 8일부터 2027년 5월 31일까지다.")
+service_key = key(wind_title, wind)
+assert service_key.startswith("source_event:v2:service_contract:")
+core = runner.primary_headline_measure_core(wind_title, wind)
+assert all(s in core for s in ("125억원", "19.23%", "2027년 5월 31일", "바다풍력")) and "650억원" not in core
+assert key(wind_title, wind.replace("5월", "6월")) != service_key
+for missing in (wind.replace("125억원", "미공개"), wind.replace("19.23%", "1.23%"), wind.replace("체결했다고", "검토한다고")):
+    assert not market.material_service_contract(wind_title, missing)
 filing = "A사는 지난 4일 마감된 분기보고서(Form 10-Q)를 기한 내 제출하지 못했다고 공시했다."
 assert market.packet_market_evidence("A사 분기보고서 미제출", filing)[3] == "missed_reporting_deadline"
 assert not market.packet_market_evidence("A사 분기보고서 미제출", filing.replace("공시했다", "알려졌으나 회사가 부인했다"))

@@ -4364,6 +4364,35 @@ def wti_close_terms(row: str) -> tuple[int, str, str] | None:
     return None
 
 
+def material_service_contract(title: str, body: str) -> dict:
+    """Bind split disclosure fields to one named deal, not the issuer's annual sales."""
+    if (not re.search(r"용역\s*(?:계약|수주)|수주", title)
+            or re.search(r"검토|예정|해지|취소|변경|정정|연장|유보|철회|부인", title)):
+        return {}
+    rows = source_sentences(source_reported_body(body))[:14]
+    if not rows:
+        return {}
+    lead = " ".join(rows)
+    if re.search(r"해지|취소|미확정|정정공시|사실무근|공시를\s*정정|계약을\s*부인", lead):
+        return {}
+    award = re.search(
+        r"(?P<issuer>[가-힣A-Za-z0-9&]{2,25})\((?P<code>\d{6})\)[이가은는]\s+"
+        r"(?:계열(?:회사|사)\s+)?(?P<buyer>[가-힣A-Za-z0-9&]{2,30})[과와]\s+"
+        r"(?P<amount>[\d,]+(?:\.\d+)?억)\s*원\s*(?:규모의\s*)?(?P<project>[^.]{2,52}?)"
+        r"\s*용역\s*계약을\s*체결했다고\s*\d{1,2}일\s*공시했다", lead)
+    if not award or award["issuer"] not in title or not korean_amount_value(award["amount"]):
+        return {}
+    share = re.search(r"^계약금액은\s*최근\s*매출액.{0,24}대비\s*(\d{1,3}(?:\.\d+)?)%\s*에\s*해당",
+                      next((s for s in rows[:4] if s.startswith("계약금액은")), ""))
+    if not share or float(share[1]) < 10:
+        return {}
+    period = re.search(r"계약기간은\s*(20\d\d년\s*\d{1,2}월\s*\d{1,2}일)부터\s*(20\d\d년\s*\d{1,2}월\s*\d{1,2}일)까지", lead)
+    if not period:
+        return {}
+    return dict(award.groupdict(), share=share[1], period=period[1] + "부터 " + period[2] + "까지",
+                source_excerpt=award[0] + ".")
+
+
 def market_release_fingerprint(title: str, body: str, published: str) -> str:
     """Identity from reported release terms, never just company, keyword or rounded return."""
     if re.search(r"정정|철회|추경|재의결|재표결|집행\s*개시|확정\s*전환|재산정|잠정치\s*수정", title):
@@ -4374,6 +4403,10 @@ def market_release_fingerprint(title: str, body: str, published: str) -> str:
         return "source_event:v2:" + family + ":" + digest
 
     local_day_pattern = r"(?<!\d)(\d{1,2})일\s*\(\s*현지\s*(?:시간|시각)\s*\)"
+
+    if deal := material_service_contract(title, body):
+        return key("service_contract", deal["code"], deal["buyer"], re.sub(r"\s+", "", deal["project"]),
+                   korean_amount_value(deal["amount"]), deal["share"], re.sub(r"\s+", "", deal["period"]))
 
     lead = body[:1600]
     if (re.search(r"소비자물가|물가지수|CPI", title) and re.search(r"편입|개편|반영", title)
@@ -4617,12 +4650,15 @@ EVIDENCED_MARKET_STAGES = {
     "reported_short_balance", "sovereign_bid_investigation", "reported_output_stop",
     "reported_substrate_repricing", "contract_with_sales_share", "export_investigation_expansion",
     "supplier_qualification_completed", "reported_acquisition_negotiation", "disputed_new_capex",
-    "merger_talks_ended", "announced_index_replacement", "reporting_delay_market_loss",
+    "merger_talks_ended", "announced_index_replacement", "reporting_delay_market_loss", "service_contract",
 }
 
 
 def packet_market_evidence(title: str, body: str) -> tuple:
     # Each rule requires subject and measured action in the report, not just its headline.
+    if deal := material_service_contract(title, body):
+        return ({"source_excerpt": deal["source_excerpt"], "stage": "service_contract"},
+                "commercial_order", ["earnings", "timeline"], "service_contract", 4, 2)
     rules = (
         (r"시총|증발", r"시가총액|시총", r"\d[\d,.]*(?:억달러|조원)", r"분기보고서\s*제출\s*지연.{0,60}(?:줄었다|감소했다)", "reporting_delay_market_loss", "market_price_or_flow"),
         (r"HBM.{0,10}검증\s*완료", r"고대역폭메모리|HBM", r"내년|20\d\d년", r"검증을\s*마치고.{0,80}양산에\s*나선다", "supplier_qualification_completed", "physical_supply_or_capacity"),
@@ -4638,7 +4674,7 @@ def packet_market_evidence(title: str, body: str) -> tuple:
         (r"국고채.{0,20}담합", r"국고채", r"과징금", r"담합.{0,80}고발인\s*조사를\s*진행", "sovereign_bid_investigation", "policy_scope_or_stage"),
         (r"모바일\s*(?:D램|디램)|LPDDR", r"LPDDR|모바일\s*D램", r"\d+GB", r"생산하지\s*않기로\s*했다|생산을\s*중단하기로\s*했다", "reported_output_stop", "physical_supply_or_capacity"),
         (r"기판(?:값|\s*가격)", r"기판", r"\d+(?:\.\d+)?%", r"인상하기로\s*합의|인하하기로\s*합의", "reported_substrate_repricing", "physical_supply_or_capacity"),
-        (r"공급계약|수주", r"계약|수주", r"\d[\d,.]*억\s*원", r"(?:매출액|매출)\s*(?:대비|의).{0,10}\d+(?:\.\d+)?%.{0,30}(?:계약|체결|해당|공시)", "contract_with_sales_share", "commercial_order"),
+        (r"공급계약|수주", r"(?:공급\s*계약을?\s*체결했|수주했)", r"\d[\d,.]*억\s*원\s*(?:규모|상당)", r"(?:매출액|매출)\s*(?:대비|의)\s*(?:약\s*)?[1-9]\d+(?:\.\d+)?%", "contract_with_sales_share", "commercial_order"),
         (r"전기차.{0,15}점유율", r"전기차\s*시장", r"20\d\d년.{0,15}\d+(?:\.\d+)?%에서.{0,20}\d+(?:\.\d+)?%", r"조사.{0,100}점유율.{0,80}(?:상승|하락)", "measured_market_share", "market_price_or_flow"),
         (r"인수\s*결정", r"발행\s*주식", r"[\d,.]+\s*(?:만|억)?\s*주", r"전량\s*취득하기로.{0,12}공시", "disclosed_full_acquisition", "financing_infrastructure"),
         (r"(?:유증|보호예수|의무보유|신주).{0,22}(?:풀|해제)", r"예탁결제원", r"발행주식\s*총수의\s*\d+(?:\.\d+)?%", r"보호예수에서\s*풀렸|의무보유.{0,12}해제됐다", "confirmed_share_unlock", "market_price_or_flow"),
