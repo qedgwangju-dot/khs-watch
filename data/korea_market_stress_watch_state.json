@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-19T17:22:29+09:00",
+  "updated_at_kst": "2026-12-19T17:27:22+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,7 +95,7 @@
     "fx_1350_down:2026-12-18"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-19T17:22:29+09:00",
+    "checked_at_kst": "2026-12-19T17:27:22+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-18",
@@ -119,7 +119,15 @@
       "naver_prev_value": 1341.8,
       "comparison_valid": false,
       "comparison_basis": "서울외환시장 15:30 종가 조회 실패 — 환율 일간·경계 경보 판정 보류",
-      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=7 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f1625eb0c50>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
+      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=9 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f78b3db5580>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
+    },
+    "ust10": {
+      "date": "2026-12-17",
+      "value": 4.99,
+      "prev_date": "2026-12-16",
+      "prev_value": 4.9,
+      "change_bp": 9.0,
+      "source": "https://fred.stlouisfed.org/series/DGS10"
     },
     "foreign_flow": {
       "date": "2026-12-18",
@@ -361,10 +369,10 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-19T11:31:41+09:00",
-    "checked_at_kst": "2026-12-19T17:23:28+09:00",
-    "gap_minutes": 351.8,
-    "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
+    "previous_check_kst": "2026-12-19T17:22:29+09:00",
+    "checked_at_kst": "2026-12-19T17:28:24+09:00",
+    "gap_minutes": 5.9,
+    "status": "실행간격 확인"
   },
   "normal_png_pending": {},
   "fx_close_recovery_queue": {},
@@ -439,7 +447,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-19T17:23:28+09:00",
+    "checked_at_kst": "2026-12-19T17:28:24+09:00",
     "verified_pairs": [
       [
         "2026-12-17",
@@ -459,6 +467,12 @@
       ]
     ],
     "errors": [],
+    "verified_archive_fallback": [
+      {
+        "date": "2026-12-18",
+        "lookup_error": "ConnectTimeout"
+      }
+    ],
     "latest_close_date": "2026-12-18"
   },
   "delivery_health": {
