@@ -7,12 +7,16 @@
     "deferred_material_items": 0,
     "direct_official_items": 56,
     "errors": [
-      "Google News RSS 실패: \"아르텍스\" (820만 OR 90곳 OR 검거 OR 추가 수사)… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: LLM \"supply chain\" vulnerability exploit security… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (\"AI model\" OR \"frontier model\") cybersecurity capabili… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (NVIDIA OpenShell OR OpenShell) \"security release\" OR \"… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) limited release… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) monitorability … / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 1,
+    "google_news_queries_failed": 5,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 64,
-    "google_news_rate_limit_429": 1,
+    "google_news_queries_succeeded": 60,
+    "google_news_rate_limit_429": 5,
     "material_items": 9,
     "new_material_items": 0,
     "raw_items": 94,
@@ -304,5 +308,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-19T20:43:02+09:00"
+  "updated_at_kst": "2026-12-19T21:08:46+09:00"
 }
