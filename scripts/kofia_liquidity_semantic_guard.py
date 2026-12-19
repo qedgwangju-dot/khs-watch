@@ -68,8 +68,15 @@ def horizon_delta(window, key):
     return f"{delta / 1_000_000:+.2f}조{arrow}"
 
 
+def reject_unsupported_mmf_intent(text):
+    # Aggregate MMF balances cannot establish an investor's equity intent.
+    expect("기업과 기관이 당장 주식에 투자하지 않고" not in text,
+           "MMF investor intent is unsupported by aggregate balances")
+
+
 def validate(text, state):
     expect(isinstance(text, str) and 0 < len(text) < 4096, "Telegram message empty or over 4096 characters")
+    reject_unsupported_mmf_intent(text)
     for heading in ("<b>무엇이 달라졌나</b>", "<b>현재 판정</b>", "<b>검증</b>"):
         expect(text.count(heading) == 1, "missing/duplicate heading " + heading)
 
@@ -155,10 +162,9 @@ def validate(text, state):
                    and display_m3.strip() == horizon_delta(horizons["m3"], key),
                    f"{key} signed 1M/3M balance change mismatch")
 
-    # Interpretation must not claim a large MMF increase on a flat or
-    # negative official balance. Older published fixtures need not contain
-    # the newly requested wording; reject it if added with the wrong sign.
-    mmf_growth_note = "기업과 기관이 당장 주식에 투자하지 않고 단기 금융상품에 맡겨둔 자금이 크게 늘었다는 뜻입니다."
+    # The large-increase note is based only on the aggregate balance and is
+    # allowed solely above the published threshold. Older fixtures may omit it.
+    mmf_growth_note = "설정원본이 크게 늘었지만 자금의 출처와 투자 목적은 확인되지 않았습니다."
     mmf_explanations = re.findall(r"^• MMF 설정원본(?:\(([^)\n]*)\))? <b>", head, re.M)
     expect(len(mmf_explanations) == 1, "MMF headline description missing/duplicated")
     has_growth_note = mmf_growth_note in mmf_explanations[0]
