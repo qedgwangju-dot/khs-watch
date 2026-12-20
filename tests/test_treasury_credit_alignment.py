@@ -84,6 +84,13 @@ class EquityAlignmentTest(unittest.TestCase):
         self.assertEqual(missing["available_axes"], 0)
         self.assertTrue(all("확인 대기" in item for item in missing["readings"]))
 
+    def test_stale_credit_observations_do_not_become_current_direction(self):
+        stale = aligned_fixture()
+        stale["oas"]["LQD"] = [("2026-11-02", 105.0), ("2026-12-18", 100.0)]
+        summary = chart._equity_alignment(stale)
+        self.assertEqual(summary["axes"]["신용스프레드"], "unknown")
+        self.assertIn("LQD OAS 확인 대기", summary["readings"])
+
     def test_grouped_alignment_section_renders_a_readable_png(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "alignment.png"

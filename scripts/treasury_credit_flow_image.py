@@ -241,6 +241,10 @@ def _change_from_points(points, *, scale=1.0):
         return None, None
     previous, latest = points[-2], points[-1]
     try:
+        previous_day = dt.date.fromisoformat(previous[0])
+        latest_day = dt.date.fromisoformat(latest[0])
+        if not 0 < (latest_day - previous_day).days <= 4:
+            return None, latest[0]
         previous_value, latest_value = previous[1], latest[1]
         if previous_value is None or latest_value is None:
             return None, latest[0]
