@@ -1679,7 +1679,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-20T14:31:26+09:00",
+  "last_scan_kst": "2026-12-20T20:06:06+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1687,8 +1687,9 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 11,
+  "fetch_ok": 10,
   "fetch_errors": [
+    "google Apple M8 Ultra enterprise server NV: HTTPError HTTP Error 429: Too Many Requests",
     "google 애플 M8 Ultra 기업 서버 메모리: HTTPError HTTP Error 429: Too Many Requests"
   ]
 }
