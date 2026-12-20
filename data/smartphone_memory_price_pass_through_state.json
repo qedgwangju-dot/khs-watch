@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-20T08:15:37+09:00",
+  "updated_at_kst": "2026-12-20T10:30:02+09:00",
   "initial_alert_sent": true,
   "seen": [
     "0476c77ae806a2663597a257",
@@ -74,6 +74,7 @@
     "b0d402f58cd09c7f2fe718bc",
     "b1ea6db6021a521df153eb60",
     "b2da8d7728aaba004660f254",
+    "b41c828925f9c413203a616a",
     "b810aae3c52b4431c39ab399",
     "b8fdf3e06d6993066846dfbf",
     "ba3a239134b1b2bf1c22eb4a",
@@ -130,7 +131,7 @@
     "dram_2027": "TrendForce 공식: 타이트한 모바일 DRAM 공급·높은 비용 압력",
     "nand_2h27": "TrendForce 공식: 2027 하반기 NAND 공급 완화 가능성"
   },
-  "last_scan_items": 3,
+  "last_scan_items": 4,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-10-06T07:37:33+09:00",
