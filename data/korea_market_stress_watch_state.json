@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-20T09:07:36+09:00",
+  "updated_at_kst": "2026-12-20T13:46:38+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,7 +95,7 @@
     "fx_1350_down:2026-12-18"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-20T09:07:36+09:00",
+    "checked_at_kst": "2026-12-20T13:46:38+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-18",
@@ -362,10 +362,10 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-20T09:05:38+09:00",
-    "checked_at_kst": "2026-12-20T09:08:06+09:00",
-    "gap_minutes": 2.5,
-    "status": "실행간격 확인"
+    "previous_check_kst": "2026-12-20T09:07:36+09:00",
+    "checked_at_kst": "2026-12-20T13:47:10+09:00",
+    "gap_minutes": 279.6,
+    "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
   "fx_close_recovery_queue": {},
@@ -440,7 +440,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-20T09:08:06+09:00",
+    "checked_at_kst": "2026-12-20T13:47:10+09:00",
     "verified_pairs": [
       [
         "2026-12-17",
@@ -460,12 +460,6 @@
       ]
     ],
     "errors": [],
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-18",
-        "lookup_error": "ConnectTimeout"
-      }
-    ],
     "latest_close_date": "2026-12-18"
   },
   "delivery_health": {
