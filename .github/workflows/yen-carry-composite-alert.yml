@@ -8,6 +8,8 @@ on:
       - ".github/workflows/yen-carry-composite-alert.yml"
       - "scripts/yen_carry_composite_watch.py"
       - "scripts/yen_carry_composite_runner.py"
+      - "scripts/yen_carry_composite_noncommercial.py"
+      - "tests/test_yen_carry_composite_noncommercial.py"
       - "scripts/yen_carry_fx_shock.py"
       - "scripts/yen_carry_confirmation.py"
       - "scripts/yen_carry_target_currency_confirmation.py"
@@ -43,6 +45,8 @@ on:
       - ".github/workflows/yen-carry-composite-alert.yml"
       - "scripts/yen_carry_composite_watch.py"
       - "scripts/yen_carry_composite_runner.py"
+      - "scripts/yen_carry_composite_noncommercial.py"
+      - "tests/test_yen_carry_composite_noncommercial.py"
       - "scripts/yen_carry_fx_shock.py"
       - "scripts/yen_carry_confirmation.py"
       - "scripts/yen_carry_target_currency_confirmation.py"
@@ -109,6 +113,7 @@ jobs:
         run: |
           python -m py_compile scripts/yen_carry_composite_watch.py
           python -m py_compile scripts/yen_carry_composite_runner.py
+          python -m py_compile scripts/yen_carry_composite_noncommercial.py
           python -m py_compile scripts/yen_carry_confirmation.py
           python -m py_compile scripts/yen_carry_target_currency_confirmation.py
           python -m py_compile scripts/yen_carry_risk_refine.py
@@ -120,6 +125,7 @@ jobs:
           python -m py_compile scripts/yen_carry_boj_exit_quality.py
           python -m py_compile scripts/yen_carry_telegram_compact.py
           PYTHONPATH=scripts python -m unittest \
+            tests/test_yen_carry_composite_noncommercial.py \
             tests/test_yen_carry_composite_watch.py \
             tests/test_yen_carry_composite_sources.py \
             tests/test_yen_carry_structural_upgrade.py \
@@ -131,7 +137,7 @@ jobs:
             tests/test_yen_carry_telegram_compact.py -v
 
       - name: Check multi-factor carry state
-        run: PYTHONPATH=scripts python scripts/yen_carry_composite_runner.py
+        run: PYTHONPATH=scripts python scripts/yen_carry_composite_noncommercial.py
 
       - name: Check daily deleveraging confirmation layer
         if: always()
@@ -175,7 +181,9 @@ jobs:
 
       - name: Compact Telegram body for scan-first readability
         if: hashFiles('out/yen_carry_composite_alert.md') != ''
-        run: PYTHONPATH=scripts python scripts/yen_carry_telegram_compact.py
+        run: |
+          PYTHONPATH=scripts python scripts/yen_carry_telegram_compact.py
+          PYTHONPATH=scripts python scripts/yen_carry_composite_noncommercial.py --append-body
 
       - name: Require all structural sources in validation
         if: github.event_name == 'pull_request'
@@ -217,7 +225,9 @@ jobs:
       - name: Generate actual data chart PNG for new composite report
         continue-on-error: ${{ github.event_name != 'pull_request' }}
         if: hashFiles('out/yen_carry_composite_alert.md') != ''
-        run: PYTHONPATH=scripts python scripts/yen_carry_composite_png.py
+        run: |
+          PYTHONPATH=scripts python scripts/yen_carry_composite_png.py
+          PYTHONPATH=scripts python scripts/yen_carry_composite_noncommercial.py --augment-png
 
       - name: Publish status summary
         if: always()
@@ -683,6 +693,7 @@ jobs:
             out/yen_carry_boj_exit_alert.md
             out/yen_carry_boj_exit_alert.json
             out/yen_carry_boj_exit_telegram_confirmed.json
+            out/yen_carry_noncommercial_context.json
             out/khs_source_failures.json
           if-no-files-found: ignore
           retention-days: 14
