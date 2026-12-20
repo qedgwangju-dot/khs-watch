@@ -729,7 +729,8 @@ def load_state() -> dict:
         if not isinstance(data, dict):
             raise ValueError("bad state")
         data.setdefault("version", 1)
-        data.setdefault("seen", {})
+        if not isinstance(data.get("seen"),dict) or any(not isinstance(k,str) or not isinstance(v,str) for k,v in data["seen"].items()):
+            raise ValueError("bad seen state")
         return data
     except Exception as exc:
         raise RuntimeError("중복방지 상태파일 손상: 자동 초기화 금지, 감시 실행 중단") from exc
@@ -1461,6 +1462,152 @@ def orbital_supply_scan(seen,bootstrap,rate=None,feed=None,read=read_orbital_pub
         "partial_or_held" if audit["feed_failed"] or audit["body_failed"] or audit["held"] or len(rows)>len(chosen) else "checked")
     return notices,audit
 
+# Separate dated analyst scenario and actual transaction. No RSS headline
+# can promote either into a launch, a new order or a completed acquisition.
+MS_2027_KEY="analyst:morgan_stanley:20261217:commercial_space_outlook_2027"
+IRIDIUM_CLOSE_KEY="rocketlab:iridium:20261217:acquisition_completed"
+MS_OUTLOOK=(
+    "https://www.tradingkey.com/analysis/stocks/us-stocks/262354552-morgan-stanley-spacex-starship-shift-four-picks-tradingkey",
+    "https://www.hkmoneyclub.com/en/2026/12/18/us-rocket-launch-shortfall-may-reach-47-in-2027-morgan-stanley-bullish-on-four-space-tech-stocks-including-spacex-and-rocket-lab/",
+)
+MS_SUMMARY=(
+    "https://www.macrostream.ai/articles/6b23fde3cdb682e4b86e70fe",
+    "https://www.fmkorea.com/10668318319",
+)
+RKLB_NEUTRON="https://investors.rocketlabcorp.com/news-releases/news-release-details/rocket-lab-lands-over-515m-neutron-launch-deals-constellation"
+RKLB_IRIDIUM="https://investors.rocketlabcorp.com/news-releases/news-release-details/rocket-lab-completes-iridium-acquisition-creating-end-end-space"
+IRIDIUM_RELEASE="https://investor.iridium.com/2026-12-17-Rocket-Lab-Completes-Iridium-Acquisition%2C-Creating-an-End-to-End-Space-Company-That-Builds%2C-Launches%2C-and-Operates-Satellite-Constellations"
+IRIDIUM_SEC="https://www.sec.gov/Archives/edgar/data/1418819/000095010326019386/dp258758_8k.htm"
+HAWK_Q3="https://investors.he360.com/news-events/press-releases/detail/248/hawkeye-360-announces-third-quarter-2026-financial-results"
+MDA_FACTORY="https://mda.space/article/mda-space-inaugurates-high-volume-satellite-manufacturing-facility-in-montreal"
+MDA_CHORUS="https://mda-en.investorroom.com/2026-12-17-MDA-SPACE-SECURES-INTERNATIONAL-MULTI-YEAR-CONTRACT-FOR-MDA-CHORUS-TM-DATA"
+USD_REFERENCE="https://ca.investing.com/currencies/usd-krw-historical-data"
+CAD_REFERENCE="https://ca.investing.com/currencies/cad-krw-historical-data"
+MS_CORE=(
+    ("morgan stanley",),("134 in 2026",),("60 in 2027",),("38 in 2028",),
+    ("5 in 2026",),("42 in 2027",),("36 dedicated",),("175%",),("65%",),
+    ("207 in 2027",),("160 launches",),("47",),("19 in 2028",),
+    ("2 trillion",),("82 billion",),("50%",),("2030",),("overweight",),
+)
+MS_55=(
+    ("morgan stanley","모건스탠리"),("55 u.s. launches","55회","55 u.s. launch"),
+    ("2027","2027년"),("2028","2028년"),("60%","+60%"),("50%",),
+    ("103",),("65",),("26",),("hawkeye","hawk"),("mda",),("rk lb","rklb"),
+)
+NEUTRON_CORE=(("eight missions",),("five constellation operators",),("515 million",),
+              ("16 missions",),("70 million",),("55 million",),("iceye",),("muon space",),
+              ("starcloud",),("kepler",),("2027",))
+IRIDIUM_CORE=(("dec. 17, 2026","december 17, 2026"),("completed the acquisition",),
+              ("iridium",),("rocket lab",),("66-satellite",),("2.62 million",),
+              ("27.00",),("0.4000",),("1.775 billion",))
+IRIDIUM_SEC_CORE=(("december 17, 2026",),("completion",),("iridium",),("rocket lab",),
+                  ("27.00",),("0.4000",))
+HAWK_CORE=(("300.3 million",),("292.2 million",),("135 million",),("september",))
+MDA_CORE=(("185,000-square-foot",),("manufacturing",),("production is now underway",))
+
+def sector_recovery(seen,bootstrap,read=read_orbital_public,today=None):
+    today=today or NOW.astimezone(KST).date()
+    notices=[];audit={}
+    if bootstrap:return notices,audit
+    def due(key):return key not in seen and dt.timedelta(0)<=today-dt.date(2026,12,17)<=dt.timedelta(days=30)
+    def find(urls,groups):
+        for url in urls:
+            try:
+                final,body=read(url)
+                if orbital_has(body,groups):return final
+            except Exception:continue
+        return None
+    if due(MS_2027_KEY):
+        core=find(MS_OUTLOOK,MS_CORE);summary=find(MS_SUMMARY,MS_55)
+        if core and summary:
+            lines=[
+                "[증권사 전망·원본 미확보] 모건스탠리 2027년 상업 우주산업",
+                "보고서: 2026년 12월 17일 / 공개 발췌·보도 대조",
+                "[핵심 변화]",
+                "■ 업종 강세 의견 유지. SPCX·RKLB·MDA·HAWK 비중확대; 목표가 RKLB 103달러(약 13.84만원), MDA 65캐나다달러(약 6.05만원), HAWK 26달러(약 3.49만원). 증권사 의견이며 확정 수익 아님.",
+                "■ 차트(추이): 팰컨9 연간 발사 전망 | 회 | 2026년=134;2027년=60;2028년=38",
+                "■ 차트(추이): 스타십 연간 발사 전망 | 회 | 2026년=5;2027년=42",
+                "■ 차트(비교): 2027년 미국 발사 수요·공급 전망 | 회 | 수요=207;공급=160",
+                "■ 차트(비교): 2027~28년 부족 규모 공개자료 차이 | 회 | 보고서 요약=55;다른 보도 합산=66",
+                "■ 2027년 47회·2028년 19회 부족 보도 합계 66회와 약 55회 요약이 11회 차이. 범위·원본 미확인, 어느 쪽도 확정 부족 실적으로 쓰지 않음.",
+                "■ 차트(비교): 2027년 스타링크 성장률 전망 | % | 네트워크 용량=175;가입자=65",
+                "■ 스타십 42회 중 스타링크 전용 36회(85.7%). 자체 위성에 우선 배치되면 외부 고객 발사 슬롯은 부족할 수 있음.",
+                "■ 상장 전 다른 우주주 약 +60%, 이후 약 -50%. 12/16 시총 SPCX 2조달러(약 2,687조원), 다른 18개사 820억달러(약 110조원; SPCX의 4.1%).",
+                "[기존 전망과 비교]",
+                "■ 노무라 12/4는 2027년 평균 연산전력 1.05GW 전망; 모건스탠리는 2027년 시험위성·유의미한 매출 없음, 2030년부터 GW 규모 전망. 전력 정의와 가정 차이로 직접 같은 실적으로 환산 금지.",
+                "[수혜 조건]",
+                "■ 로켓랩: 대체 발사 가격결정력. 첫 뉴트론 발사 MS 예상 2027년 2분기; 회사 목표는 2027년으로 확정일 아님.",
+                "■ MDA: 핵심 프로그램 발사 슬롯 확보와 정부 위성 프로젝트. HAWK: 무선주파수 정보·국가안보 수요, 블록3 위성 비용·재방문 개선 예상.",
+            ]
+            links=[core,summary]
+            neutron=find((RKLB_NEUTRON,),NEUTRON_CORE)
+            if neutron:
+                lines += [
+                    "[로켓랩 공식 계약 — 11월 9일 기존 발표]",
+                    "■ 차트(추이): 뉴트론 기본 발사 가격 | 백만달러 | 기존=55;신규=70",
+                    "■ 5,500만→7,000만달러(+27.3%, 약 739억→940억원). 3분기 5개 고객 8회 신규 계약 5억1,500만달러 초과(약 6,919억원 초과), 전체 잔고 16회에 포함.",
+                    "■ ICEYE 3회, Muon Space 2회, Starcloud·Kepler·미 우주군 각 1회. 기존 계약을 12월 신규 주문으로 재등록하지 않음.",
+                ];links.append(neutron)
+            else:lines.append("■ 뉴트론 기존 계약 및 가격의 이번 원문 재조회 미확인.")
+            hawk=find((HAWK_Q3,),HAWK_CORE)
+            if hawk:
+                lines += [
+                    "[호크아이360 공식 실적 — 11월 12일 기존 발표]",
+                    "■ 차트(추이): 호크아이360 수주잔고 | 백만달러 | 2026년 6월말=292.2;2026년 9월말=300.3",
+                    "■ 9월말 3억30만달러(약 4,035억원), 분기 이후 1억3,500만달러(약 1,814억원) 신규 계약. 새 계약을 9월말 잔고에 단순 합산하지 않음.",
+                ];links.append(hawk)
+            mda=find((MDA_FACTORY,),MDA_CORE)
+            if mda:
+                lines.append("■ MDA 몬트리올 공식 증설 18만5,000제곱피트; 일 최대 2기 생산은 능력 전망이며 실제 생산량 아님.")
+                links.append(mda)
+            lines += [
+                "[위험·다음 확인 지표]",
+                "■ 스타십 발사·재사용, 뉴트론 인증·첫 비행, 고객 발사 일정·검수, MDA 위성 발주, HAWK 신규 위성 배치와 데이터 매출 확인.",
+                "■ 원화 환산은 2026.12.18 시장 종가 참고(USD 1,343.52원, CAD 931.48원); 실시간 환율 아님. 공개 발췌본 간 차이를 원본 확인 전 보존.",
+                "[출처] 두 자료는 동일 증권사 리포트의 요약·보도이며 독립 전망 두 건이 아님. 전체 PDF 미확보.",
+            ]
+            links.extend((USD_REFERENCE,CAD_REFERENCE))
+            notices.append((MS_2027_KEY,"\n".join(lines+["• 원문: "+u for u in dict.fromkeys(links)])))
+            audit[MS_2027_KEY]="verified_secondary_scenario_conflict_preserved"
+        else:audit[MS_2027_KEY]="held_missing_secondary_evidence"
+    if due(IRIDIUM_CLOSE_KEY):
+        issuer=find((RKLB_IRIDIUM,IRIDIUM_RELEASE),IRIDIUM_CORE)
+        sec=find((IRIDIUM_SEC,),IRIDIUM_SEC_CORE)
+        # The SEC closing filing confirms the event and exact cash/share terms.
+        # If blocked, the joint release on both company sites may still
+        # establish the transaction, but is labelled as the same announcement.
+        second=sec or (find((IRIDIUM_RELEASE,),IRIDIUM_CORE) if issuer!=IRIDIUM_RELEASE else find((RKLB_IRIDIUM,),IRIDIUM_CORE))
+        if issuer and second and issuer!=second:
+            lines=[
+                "[인수 완료·공식 확인] 로켓랩·이리듐",
+                "사건일: 2026년 12월 17일",
+                "[핵심 변화]",
+                "■ 6/28 인수계약 → 12/17 인수 완료. 이전의 인수 추진 상태를 최신 거래 종결로 갱신.",
+                "■ 기존 이리듐 위성 66기·활성 가입자 262만 명 이상을 포함한 L대역 위성 통신망 확보.",
+                "■ 이리듐 1주당 현금 27달러(약 36,275원) + 로켓랩 0.4주. 기존 대출 17억7,500만달러(약 2.38조원) 존속.",
+                "[투자 영향]",
+                "■ 위성 제조·발사·통신 서비스 운영의 수직 통합. 스타링크와의 기술 호환 가능성은 신규 계약이나 실현된 시너지와 별개.",
+                "[위험·미확정]",
+                "■ 인수 통합 비용·차입금·주식 희석·차세대망 투자·실제 매출과 현금흐름 변화.",
+                "■ 다음 확인 지표: 통합 실적, 가입자 유지, 차세대 위성 발주·발사, 부채 상환.",
+                "[출처]",
+                "■ "+("당사자 발표 및 SEC 거래 종결 공시." if sec else "양사 홈페이지 동일 공동발표 확인; SEC 원문 접근 미확인."),
+                "■ 원화 환산: 2026.12.18 USD 1,343.52원 기준 참고.",
+            ]
+            notices.append((IRIDIUM_CLOSE_KEY,"\n".join(lines+["• 원문: "+u for u in (issuer,second,USD_REFERENCE)])))
+            audit[IRIDIUM_CLOSE_KEY]="verified_completed_transaction"
+        else:audit[IRIDIUM_CLOSE_KEY]="held_missing_issuer_or_closing_document"
+    return notices,audit
+
+def covered_sector_recaps(item):
+    t=str(item.get("title") or "").casefold()
+    try:day=dt.datetime.fromisoformat(item["published"]).astimezone(KST).date()
+    except (KeyError,ValueError,TypeError):return False
+    if not dt.date(2026,12,17)<=day<=dt.date(2026,12,31):return False
+    if re.search(r"morgan stanley|모건스탠리",t) and re.search(r"2027|outlook|launch shortfall|우주산업 전망",t):return True
+    if re.search(r"rocket lab|로켓랩",t) and re.search(r"iridium|이리듐",t) and re.search(r"complet(?:es|ed|ion)|closes?|인수 완료|인수완료|인수 종결",t):return True
+    return False
+
 def main() -> int:
     force_notify = str(os.getenv("FORCE_NOTIFY", "")).lower() in {"1", "true", "yes", "on"}
     bootstrap = not STATE_PATH.exists()
@@ -1527,6 +1674,10 @@ def main() -> int:
         else:
             official_alerts.append(report)
             seen[key] = NOW.isoformat()
+    sector_new,sector_audit=sector_recovery(seen,bootstrap)
+    for eid,notice in sector_new:
+        official_alerts.append(notice)
+        seen[eid]=NOW.isoformat()
     nomura_report,nomura_status=nomura_orbital_notice(seen,bootstrap)
     if nomura_report:
         official_alerts.append(nomura_report)
@@ -1535,6 +1686,8 @@ def main() -> int:
         peers = all_by_category[category.key]
         candidates: list[dict] = []
         for item in peers:
+            if covered_sector_recaps(item):
+                continue # explicit verified recovery only; not a new launch
             if nomura_forecast_title(item.get("title") or ""):
                 continue # dated scenario, never a new actual launch or order
             if category.key == "starmind_execution" and not starmind_execution_stage(item.get("title") or ""):
@@ -1646,6 +1799,7 @@ def main() -> int:
         f"- 강제 알림: {force_notify}",
         f"- Telegram 알림 항목: {len(selected) + len(official_alerts)}",
         f"- 노무라 12/4 전망 기준선: {nomura_status}",
+        f"- 12/17 전망 및 이리듐 인수: {json.dumps(sector_audit,ensure_ascii=False)}",
         f"- 우주 데이터센터 부품 후속 감시: {json.dumps(supply_audit,ensure_ascii=False)}",
         "- 공식 신규 발표 부재와 원문 미확보·검증 보류를 구분; 보류 사건의 중복키 미등록.",
         f"- USD/KRW: {rate:,.2f}" if rate else "- USD/KRW: 조회 실패",
@@ -1665,10 +1819,28 @@ def main() -> int:
         status_lines.extend(f"- {x}" for x in fetch_errors[:20])
         print("space_launch_source_issues="+" | ".join(fetch_errors[:8]))
     STATUS_PATH.write_text("\n".join(status_lines) + "\n", encoding="utf-8")
+    if not any(query_success_by_category.values()) and not official_alerts:
+        raise RuntimeError("모든 피드 실패·공식 신규 확인 없음; 조회 불능을 정상 종료로 처리하지 않음")
     return 0
 
 
 def self_test() -> int:
+    # Dated scenario and completed merger must remain separate and idempotent.
+    fixtures={MS_OUTLOOK[0]:" ".join(g[0] for g in MS_CORE),MS_SUMMARY[0]:" ".join(g[0] for g in MS_55),
+              RKLB_NEUTRON:" ".join(g[0] for g in NEUTRON_CORE),HAWK_Q3:" ".join(g[0] for g in HAWK_CORE),
+              MDA_FACTORY:" ".join(g[0] for g in MDA_CORE),
+              RKLB_IRIDIUM:" ".join(g[0] for g in IRIDIUM_CORE),IRIDIUM_SEC:" ".join(g[0] for g in IRIDIUM_SEC_CORE)}
+    def sector_fixture(url):return url,fixtures[url]
+    stamp=dt.date(2026,12,20)
+    events,audit=sector_recovery({},False,sector_fixture,stamp)
+    assert {k for k,_ in events}=={MS_2027_KEY,IRIDIUM_CLOSE_KEY}
+    assert "2027년=60" in events[0][1] and "보고서 요약=55;다른 보도 합산=66" in events[0][1]
+    assert "기존=55;신규=70" in events[0][1] and "2027년으로 확정일 아님" in events[0][1]
+    assert "인수 완료" in events[1][1] and "0.4주" in events[1][1]
+    assert not sector_recovery({k:"sent" for k,_ in events},False,lambda _:None,stamp)[0]
+    assert not sector_recovery({},False,lambda u:(u,""),stamp)[0]
+    assert not sector_recovery({},True,sector_fixture,stamp)[0]
+    assert covered_sector_recaps({"title":"Morgan Stanley 2027 commercial space outlook","published":"2026-12-18T00:00:00+00:00"})
     # New forecast and actual hardware milestone paths are isolated.
     assert nomura_forecast_title("Nomura orbital data center 2027 outlook")
     assert not nomura_forecast_title("SpaceX launches first Starmind AI1 satellite")

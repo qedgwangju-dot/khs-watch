@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/space-launch-bottleneck-telegram-watch.yml"
       - "scripts/space_launch_bottleneck_watch.py"
+      - "scripts/space_launch_visual_report.py"
       - "scripts/space_launch_telegram_send.py"
       - "scripts/merge_space_launch_state.py"
       - "scripts/validate_space_launch_korean.py"
@@ -51,14 +52,30 @@ jobs:
           git reset --hard origin/main
           git rev-parse --short HEAD
 
+      - name: Check unresolved dedicated delivery
+        run: |
+          if [ -f data/space_launch_delivery_inflight.json ]; then
+            echo "::error::Previous dedicated delivery is unconfirmed; reconcile receipts before retrying. No new message sent."
+            exit 1
+          fi
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
+      - name: Install dedicated chart renderer dependencies
+        run: |
+          python -m pip install Pillow==12.3.0
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+
       - name: Validate scripts
         run: |
-          python -m py_compile scripts/space_launch_bottleneck_watch.py
+          python -m py_compile scripts/space_launch_bottleneck_watch.py scripts/space_launch_visual_report.py
+          python scripts/space_launch_visual_report.py --self-test
           SPACE_LAUNCH_TRANSITION_SELF_TEST=1 python scripts/space_launch_bottleneck_watch.py
           python -m py_compile scripts/space_launch_telegram_send.py
           python -m py_compile scripts/merge_space_launch_state.py
@@ -80,7 +97,12 @@ jobs:
         run: python scripts/space_launch_bottleneck_watch.py
 
       - name: Block misclassified and outdated article alerts
-        run: python scripts/space_launch_alert_filter.py out/space_launch_bottleneck_watch_telegram.txt
+        run: |
+          if [ -f out/space_launch_bottleneck_watch_telegram.txt ]; then
+            cp out/space_launch_bottleneck_watch_telegram.txt out/space_launch_prefilter.txt
+          fi
+          python scripts/space_launch_alert_filter.py out/space_launch_bottleneck_watch_telegram.txt
+          python scripts/space_launch_visual_report.py --verify-filter out/space_launch_prefilter.txt out/space_launch_bottleneck_watch_telegram.txt
 
       - name: Translate English alert text to Korean
         if: hashFiles('out/space_launch_bottleneck_watch_telegram.txt') != ''
@@ -108,18 +130,31 @@ jobs:
             cat out/space_launch_bottleneck_watch_telegram.txt >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Render and validate actual event PNG charts
+        if: hashFiles('out/space_launch_bottleneck_watch_telegram.txt') != ''
+        run: python scripts/space_launch_visual_report.py render out/space_launch_bottleneck_watch_telegram.txt out/space_launch_png
+
+      - name: Retain production PNGs and chart manifest for review
+        if: hashFiles('out/space_launch_bottleneck_watch_telegram.txt') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: space-launch-verified-png
+          path: out/space_launch_png/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Send verified change to dedicated Telegram bot
         if: hashFiles('out/space_launch_bottleneck_watch_telegram.txt') != ''
         env:
           SPACE_LAUNCH_TELEGRAM_BOT_TOKEN: ${{ secrets.SPACE_LAUNCH_TELEGRAM_BOT_TOKEN }}
           SPACE_LAUNCH_TELEGRAM_CHAT_ID: ${{ secrets.SPACE_LAUNCH_TELEGRAM_CHAT_ID }}
           SPACE_LAUNCH_VERIFY_RECEIPT: "1"
-        run: python scripts/space_launch_telegram_send.py --readable out/space_launch_bottleneck_watch_telegram.txt
+        run: python scripts/space_launch_visual_report.py send out/space_launch_bottleneck_watch_telegram.txt out/space_launch_png
 
       - name: Persist deduplication state
         # No sent-state update when the final alert was filtered out or absent.
         # A nonempty final alert plus success() implies the Telegram send step succeeded.
-        if: success() && hashFiles('out/space_launch_bottleneck_dedicated_pending_state.json') != '' && hashFiles('out/space_launch_bottleneck_watch_telegram.txt') != ''
+        if: success() && hashFiles('out/space_launch_bottleneck_dedicated_pending_state.json') != '' && hashFiles('out/space_launch_bottleneck_watch_telegram.txt') != '' && hashFiles('out/space_launch_delivery_receipt.json') != ''
         run: |
           cp out/space_launch_bottleneck_dedicated_pending_state.json /tmp/space_launch_pending_state.json
 
@@ -130,12 +165,14 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
 
+            python scripts/space_launch_visual_report.py --verify-receipt
             python scripts/merge_space_launch_state.py \
               data/space_launch_bottleneck_dedicated_state.json \
               /tmp/space_launch_pending_state.json \
               data/space_launch_bottleneck_dedicated_state.json
 
             git add data/space_launch_bottleneck_dedicated_state.json
+            git rm data/space_launch_delivery_inflight.json
 
             if git diff --cached --quiet; then
               echo "Space launch watch state already merged"
