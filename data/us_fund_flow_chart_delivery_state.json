@@ -3,11 +3,11 @@
   "parent": {
     "type": "daily_status",
     "message_ids": [
-      5160
+      5163
     ]
   },
   "reason": "acknowledged_report",
-  "run_id": "50546269799",
+  "run_id": "50686419804",
   "signature_sha256": "7df662f7f6990ab527e67a65c8a6ef9fcadc15b1a7b2042796c6ad9950a26828",
   "sources": {
     "combined": {
@@ -198,10 +198,10 @@
       }
     }
   },
-  "sha256": "4bf6f482280072214be6b635a4b512ea8e0247a039aec393eb0dc490cff87346",
+  "sha256": "9ec620b7848940192c40c489e62d322e9f9c3f18e0d7a83df14fd408bc002e64",
   "status": "acknowledged",
-  "message_id": 5161,
-  "telegram_date": 1797718749,
+  "message_id": 5165,
+  "telegram_date": 1797804929,
   "bot_username": "khs887900887900008879_bot",
   "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
 }
