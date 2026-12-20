@@ -3227,6 +3227,404 @@ def _self_validate_mobile_v34():
 _self_validate_mobile_v34()
 core.build_regular_alert = _build_mobile_regular_v34
 
+
+# Direction and contract identity guard for the existing LNG watch.
+# No new workflow, recipient, state reset or notification threshold.
+_DIRECTION_PREV_POLARITY_V34 = core.classify_polarity
+_DIRECTION_PREV_GROUPS_V34 = core.confirmed_news_groups
+_DIRECTION_PREV_BUILD_V34 = core.build_regular_alert
+_DIRECTION_OLD_MOBILE_BODY_V34 = _mobile_market_body_v34
+_ALASKA_KEYS_V34 = {"alaska_lng", ALASKA_CATEGORY}
+_BRENT_MONTH_CODES_V34 = "FGHJKMNQUVXZ"
+
+
+def _brent_contract_for_session_v34(day):
+    """NYMEX BZ front delivery month; expire two months before delivery.
+
+    December (February contract) ends on the penultimate London business day.
+    If a source does not provide the named contract's same-date data, fail
+    closed instead of substituting the next contract. The named contract, not
+    the generic continuous ticker, determines both prices in the comparison.
+    """
+    import calendar
+    month_end = dt.date(day.year, day.month, calendar.monthrange(day.year, day.month)[1])
+
+    def london_business(d):
+        if d.weekday() >= 5:
+            return False
+        # Relevant UK month-end bank holidays.
+        if d.month in (5, 8) and d.weekday() == 0 and (d + dt.timedelta(days=7)).month != d.month:
+            return False
+        if d.month == 12 and d.day in (25, 26, 27, 28):
+            christmas = dt.date(d.year, 12, 25)
+            boxing = dt.date(d.year, 12, 26)
+            observed = {christmas, boxing}
+            if christmas.weekday() >= 5:
+                observed.add(dt.date(d.year, 12, 27))
+            if boxing.weekday() >= 5:
+                observed.add(dt.date(d.year, 12, 28) if boxing.weekday() == 6 else dt.date(d.year, 12, 27))
+            if d in observed:
+                return False
+        # Gregorian Easter; Good Friday and Easter Monday can coincide with month-end.
+        y = d.year
+        a,b,c = y%19,y//100,y%100
+        h=(19*a+b-b//4-(b-(b+8)//25+1)//3+15)%30
+        ll=(32+2*(b%4)+2*(c//4)-h-c%4)%7
+        m=(a+11*h+22*ll)//451
+        n=h+ll-7*m+114
+        easter=dt.date(y,n//31,n%31+1)
+        return d not in {easter-dt.timedelta(days=2),easter+dt.timedelta(days=1)}
+
+    expiry = month_end
+    while not london_business(expiry):
+        expiry -= dt.timedelta(days=1)
+    if day.month == 12:
+        expiry -= dt.timedelta(days=1)
+        while not london_business(expiry):
+            expiry -= dt.timedelta(days=1)
+    index = day.year*12 + day.month-1 + (3 if day > expiry else 2)
+    year, month0 = divmod(index, 12)
+    return f"BZ{_BRENT_MONTH_CODES_V34[month0]}{year%100:02d}.NYM", f"{year}-{month0+1:02d}"
+
+
+def _brent_completed_session_limit_v34(now):
+    ny = now.astimezone(ZoneInfo("America/New_York"))
+    # Full NYMEX daily session ends 17:00 NY; allow a publication buffer.
+    day = ny.date() if ny.time() >= dt.time(17,20) else ny.date()-dt.timedelta(days=1)
+    while day.weekday() >= 5:
+        day -= dt.timedelta(days=1)
+    return day
+
+
+def _brent_named_pair_v34(payloads, symbol, completed):
+    sets = []
+    for payload in payloads:
+        result = (payload.get("chart",{}).get("result") or [{}])[0]
+        meta = result.get("meta") or {}
+        if str(meta.get("symbol","")).upper() != symbol.upper():
+            raise RuntimeError("Brent 응답 만기 식별자 불일치")
+        sets.append(_parse_yahoo_daily_sessions_v34(payload))
+    if len(sets) != 2:
+        raise RuntimeError("Brent 명시 만기 응답 2개 필요")
+    dates = sorted(d for d in set(sets[0]) & set(sets[1]) if d <= completed)
+    if len(dates) < 2:
+        raise RuntimeError("Brent 동일 만기 완료 일봉 2개 미확인")
+    day, prior = dates[-1], dates[-2]
+    # Do not silently use the older contract after a calendar switch.
+    if _brent_contract_for_session_v34(day)[0] != symbol:
+        raise RuntimeError("Brent 관측 거래일과 명시 만기 불일치")
+    values = []
+    for date in (day, prior):
+        x,y = (float(s[date]) for s in sets)
+        if round(x,2) != round(y,2):
+            raise RuntimeError("Brent 동일 만기·동일 거래일 두 응답 가격 불일치")
+        values.append(round(x,2))
+    return day, prior, values[0], values[1]
+
+
+def _fetch_yahoo_brent_daily_close_v34():
+    now = core.now_utc()
+    completed = _brent_completed_session_limit_v34(now)
+    symbol, month = _brent_contract_for_session_v34(completed)
+    encoded = urllib.parse.quote(symbol, safe="")
+    params = urllib.parse.urlencode({"interval":"1d","range":"10d","includePrePost":"false"})
+    payloads = [json.loads(core.fetch_bytes(f"{base}/{encoded}?{params}",timeout=8,attempts=2).decode("utf-8"))
+                for base in core.YAHOO_BASES]
+    day, prior, price, previous = _brent_named_pair_v34(payloads,symbol,completed)
+    if not 0 <= (now.astimezone(core.KST).date()-day).days <= 5:
+        raise RuntimeError("Brent 명시 만기 일봉 기준일 지연")
+    print(f"lng_brent_contract_verified=true symbol={symbol} basis={day} previous={prior} "
+          f"current={price:.2f} prior={previous:.2f}",flush=True)
+    return core.Quote(key="brent",symbol=symbol,label=f"브렌트유 {month}월물(야후 일봉)",
+        unit="달러/배럴",price=price,previous_close=previous,
+        change_pct=(price/previous-1)*100,timestamp_epoch=now.timestamp(),
+        timestamp_utc=now.isoformat(timespec="seconds"),age_minutes=0,
+        source_note=f"동일 명시 만기 일봉 query1/query2; 계약월={month}; 계약코드={symbol}; "
+                    f"기준일={day}; 직전거래일={prior}; chartPreviousClose 미사용; "
+                    "거래 세션 종료 후 조회 · 거래소 공식 결제값과 구분")
+
+
+def _alaska_named_project_v34(title):
+    return bool(re.search(r"\balaska\b|알래스카|\bglenfarne\b|\bagdc\b|\bpolar lng\b|알래스카가스라인",core.normalize_text(title)))
+
+
+def _alaska_claim_stage_v34(title):
+    text=core.normalize_text(title)
+    if not _alaska_named_project_v34(text):
+        return None
+    # Negative and conditional phrases must take priority over investment,
+    # contract, funding and project names. Do not read a query match as proof.
+    if any(x in text for x in ("준비 안", "준비가 안", "준비되지", "받아들일 준비", "불확실", "난항",
+            "제동","무산","철회","취소","지연","연기","보류","not ready","unprepared","stalled",
+            "delayed","cancelled","canceled","withdraw","financing gap","cost overrun","setback","hurdle")):
+        return "constraint"
+    if any(x in text for x in ("사업성","상업적 합리성","투자 검토","참여 검토","검토 착수","검토 중","미확정",
+            "정해진 바","확정 전","조건부","only a review","review","commercial viability","commercial reasonableness",
+            "subject to","not agreed","not decided","no decision","considering","under consideration","not finalized")):
+        return "review"
+    if any(x in text for x in ("트럼프","백악관","대통령","정부","정책","trump","white house","president","government","urges","touts")):
+        return "policy"
+    if any(x in text for x in ("최종투자결정","final investment decision"," fid","착공","groundbreaking","notice to proceed",
+            "계약 체결","계약을 체결","signed","binding agreement","발주","수주","awarded","secured financing")):
+        return "milestone_report"
+    if any(x in text for x in ("투자","협의","구매","자금조달","investment","offtake","funding","financing","agreement","construction","progress")):
+        return "project_report"
+    return None
+
+
+def _direction_polarity_v34(category,title):
+    if category not in _ALASKA_KEYS_V34:
+        return _DIRECTION_PREV_POLARITY_V34(category,title)
+    stage=_alaska_claim_stage_v34(title)
+    if stage is None:
+        return None
+    return "worsening" if stage in {"constraint","review"} else "easing"
+
+
+def _direction_groups_v34(items):
+    # Re-check old parser items too. Preserve existing event keys for valid
+    # groups; no re-keying of previously delivered positive policy events.
+    kept=[]
+    dropped=0
+    for item in items:
+        if item.category in _ALASKA_KEYS_V34:
+            expected=_direction_polarity_v34(item.category,item.title)
+            if expected is None:
+                dropped+=1
+                continue
+            if item.polarity != expected:
+                item=_replace_quote_v34(item,polarity=expected,
+                    event_id=core.make_event_id(item.category,expected,item.subtype,
+                        dt.datetime.fromtimestamp(item.published_epoch,core.UTC)))
+        kept.append(item)
+    groups=_DIRECTION_PREV_GROUPS_V34(kept)
+    for g in groups:
+        if g.get("category") not in _ALASKA_KEYS_V34:
+            continue
+        stages=sorted({stage for item in g.get("evidence",[])
+                       if (stage:=_alaska_claim_stage_v34(item.title)) is not None})
+        g["direction_stages"]=stages
+        # RSS source identity is not full-text or mutually agreed contract proof.
+        g["verification"]="제목 근거 확인 · 원문 본문·동일 주장 교차 및 실제 계약은 별도 확인"
+    if dropped:
+        print(f"lng_alaska_unrelated_headlines_excluded={dropped}",flush=True)
+    return groups
+
+
+def _actual_source_name_v34(item):
+    raw=str(item.source or "").strip()
+    mapped=_source_ko_v34(raw)
+    if mapped in ("해외 매체","주요 매체","공식 기관"):
+        return raw or "매체명 미확인"
+    return mapped
+
+
+def _direction_evidence_v34(item):
+    raw=str(item.title or "").strip()
+    # Preserve Korean news wording (and its negation), rather than collapsing
+    # a report into 'confirmed easing'. Existing English translation is used
+    # when meaningful; an unverified translation is labelled as such.
+    if re.search(r"[가-힣]{2,}",raw):
+        label=raw
+    elif item.category in _ALASKA_KEYS_V34:
+        stage=_alaska_claim_stage_v34(raw)
+        labels={
+            "constraint":"알래스카 LNG 사업 제약·지연 관련 보도",
+            "review":"알래스카 LNG 사업성·투자 여부 검토 관련 보도",
+            "policy":"알래스카 LNG 정부·정치권 추진 관련 발언 보도",
+            "milestone_report":"알래스카 LNG 계약·발주·투자결정 관련 보도",
+            "project_report":"알래스카 LNG 사업·투자 관련 보도",
+        }
+        label=labels.get(stage,"알래스카 LNG 관련 보도")
+        # Retain material numbers in a short, clearly labelled title summary.
+        figures=re.findall(r"(?:[$€]\s*\d[\d,.]*(?:\s*(?:billion|million|bn|mn))?|\d[\d,.]*\s*(?:billion|million|bn|mn|%))",raw,re.I)
+        if figures:
+            label+=" · 제목 수치 "+", ".join(figures[:5])
+        label+="(제목 요지·본문 확인 전)"
+    else:
+        label=_title_ko_v34(item)
+        if not label or "관련 확정 변화" in label or "관련 사건의 확정 변화" in label:
+            label="기사 제목의 구체 내용 미확인 · 원문에서 확인 필요"
+    source=_actual_source_name_v34(item)
+    date=str(item.published_utc or "")[:10]
+    url=str(item.link or "")
+    label_link="기사 보기(뉴스 경유)" if "news.google.com/" in url else "기사 보기"
+    return (f"• {html.escape(source)} · {html.escape(date)}\n"
+            f"  {html.escape(label)} · "+_mobile_link_v34(url,label_link))
+
+
+def _direction_alaska_summary_v34(groups):
+    stages={stage for g in groups for stage in (g.get("direction_stages") or
+             [_alaska_claim_stage_v34(i.title) for i in g.get("evidence",[])]) if stage}
+    if "constraint" in stages:
+        verdict="사업 제약·추진 불확실성"
+    elif "review" in stages and "policy" in stages:
+        verdict="미국 추진 의지와 투자 검토 단계 병존"
+    elif "review" in stages:
+        verdict="투자 여부 검토 · 확정 진전 아님"
+    elif "milestone_report" in stages:
+        verdict="계약·투자 단계 관련 보도 · 실제 이행 확인 전"
+    elif "policy" in stages:
+        verdict="정책 추진 발언 · 투자 확정 아님"
+    else:
+        verdict="사업 관련 보도 · 실제 진전 여부 확인 전"
+    return verdict
+
+
+def _direction_market_head_v34(quotes,new,cleared):
+    signals=set(new)|set(cleared)
+    rows=[]
+    for key,name in (("brent","브렌트유"),("ttf","유럽 가스"),("jkm","아시아 LNG")):
+        q=quotes.get(key)
+        if q is not None:
+            rows.append((key,name,q))
+    primary=[(k,n,q) for k,n,q in rows if any(s.startswith(k+"_") for s in signals)]
+    moves=[q.change_pct for _,_,q in rows]
+    if primary:
+        _,name,q=primary[0]
+        verdict=f"{name} "+("상승" if q.change_pct>0 else "하락" if q.change_pct<0 else "보합")
+        if all(p>0 for p in moves) and len(moves)>1:
+            verdict="원유·가스 가격 동반 상승 · 수입 부담 확대 가능"
+        elif all(p<0 for p in moves) and len(moves)>1:
+            verdict="원유·가스 가격 동반 하락 · 수입 부담 완화 가능"
+        elif any(p>0 for p in moves) and any(p<0 for p in moves):
+            verdict+=" · 다른 에너지 가격과 방향 엇갈림"
+        return verdict
+    if any("storage_" in s for s in signals):
+        return "유럽 가스 재고 기준 변화"
+    if any(s.startswith(("us10_","bund10_")) for s in signals):
+        return "장기금리 기준 변화"
+    return "시장 참고 수치 · 신규 가격 경보 없음"
+
+
+def _direction_compact_market_v34(quotes,new,cleared,has_news=False,special=False):
+    # Keep the existing numeric/provenance renderer and threshold labels.
+    body=_DIRECTION_OLD_MOBILE_BODY_V34(quotes,new,cleared,special)
+    lines=body.splitlines()
+    if len(lines)>1:
+        lines[1]="<b>"+html.escape(_direction_market_head_v34(quotes,new,cleared))+"</b>"
+    brent=quotes.get("brent")
+    for i,line in enumerate(lines):
+        if brent is not None and line.startswith("• 브렌트유:"):
+            month=re.search(r"계약월=(\d{4}-\d{2})",str(brent.source_note))
+            if month:
+                lines[i]=line.replace("• 브렌트유:",f"• 브렌트유 {month.group(1)}월물:",1)
+        if line.startswith("• 신규 확정 공급·운송 사건은 없습니다.") and has_news:
+            lines[i]="• 시장가격은 뉴스와 별도이며 가격 변동의 직접 원인은 확인 전입니다."
+        if line.startswith("• 물가: 에너지값이 지속 하락하면"):
+            p=[quotes[k].change_pct for k in ("brent","ttf","jkm") if k in quotes]
+            if p and all(x>0 for x in p):
+                lines[i]="• 물가: 원유·가스 상승이 지속되면 수입물가·물가 부담 확대 가능. 금리 인하 지연 위험은 별도 확인."
+            elif p and all(x<0 for x in p):
+                lines[i]="• 물가: 원유·가스 하락이 지속되면 물가 부담 완화 가능. 금리 인하 확정은 아닙니다."
+            else:
+                lines[i]="• 물가: 원유와 가스 방향이 엇갈려 수입물가 전체가 개선됐다고 단정하지 않습니다."
+    body="\n".join(lines)
+    if brent is not None and re.fullmatch(r"BZ[FGHJKMNQUVXZ]\d{2}\.NYM",str(brent.symbol)):
+        body=body.replace("일봉 조회값 · 확정 종가 여부 미확인",
+                          "동일 만기 완료 일봉 조회값 · 공식 결제값과 구분")
+        body=body.replace("https://finance.yahoo.com/quote/BZ%3DF/history/",
+                          f"https://finance.yahoo.com/quote/{brent.symbol}/history/")
+    return body
+
+
+def _build_direction_regular_v34(groups,quotes,new_signals,cleared_signals):
+    title,body,metadata=_DIRECTION_PREV_BUILD_V34(groups,quotes,new_signals,cleared_signals)
+    alaska=[g for g in groups if g.get("category") in _ALASKA_KEYS_V34]
+    other=[g for g in groups if g.get("category") not in _ALASKA_KEYS_V34]
+    special=bool(metadata.get("europe_gas_storage_v34"))
+    if alaska:
+        headline=_direction_alaska_summary_v34(alaska)
+        news=["<b>■ 핵심 판단 | 알래스카 LNG</b>",f"<b>{headline}</b>",
+              "• 현재 단계: 정책 발언·사업성 검토·보도 단계와 확정 계약을 구분합니다.",
+              "", "<b>■ 실제 보도 내용</b>"]
+        for group in alaska:
+            for item in group.get("evidence",[]):
+                news.append(_direction_evidence_v34(item))
+        news.extend(["","<b>■ 그래서 무엇이 달라지나</b>",
+              "• 미국이 투자를 요구하거나 추진을 강조해도 한국의 투자 승인·장기구매계약·최종 투자결정이 확정된 것은 아닙니다.",
+              "• 사업성·비용분담·자금조달 조건이 충족되면 장기 LNG 공급 다변화와 강관·플랜트·조선 발주 기회가 생길 수 있습니다.",
+              "• 사업성 검토가 길어지면 투자·착공·공급 확대 시점도 늦어질 수 있습니다. 당장 LNG 공급량이 늘어나는 뉴스는 아닙니다.",
+              "• 다음 확인: 한국 측 공식 투자결정 → 구속력 있는 구매계약·자금조달 → 최종 투자결정 → 실제 발주·착공.",
+              "  "+_mobile_link_v34("https://english.mofe.go.kr/pc/selectTbPressCenterDtl.do?boardCd=N0001&seq=6492","한미 사업 검토 조건(한국 정부 9/22)"),
+              ])
+        if other:
+            # Preserve non-Alaska special facts; regenerate their own legacy
+            # evidence, excluding the inaccurate Alaska boilerplate.
+            _,other_body,_=_DIRECTION_PREV_BUILD_V34(other,quotes,set(),set())
+            news.extend(["","<b>■ 별도 신규 사건</b>",other_body])
+        body="\n".join(news)
+        title="알래스카 LNG·천연가스 변화 감지"
+        if new_signals or cleared_signals:
+            market=_direction_compact_market_v34(quotes,new_signals,cleared_signals,True,special)
+            body+="\n\n"+market.replace("<b>■ 핵심 판단</b>","<b>■ 별도 시장 변화</b>",1)
+        metadata["alaska_direction_guard"]="actual headline direction, no generic investment-keyword progress"
+    elif not groups and (new_signals or cleared_signals):
+        # Previous renderer has already preserved special appended notes.
+        old=_DIRECTION_OLD_MOBILE_BODY_V34(quotes,new_signals,cleared_signals,special)
+        if body.startswith(old):
+            body=_direction_compact_market_v34(quotes,new_signals,cleared_signals,False,special)+body[len(old):]
+        elif "<b>■ 핵심 판단</b>" in body:
+            # Same verified compact sections; preserve all extra text.
+            body=body.replace(old,_direction_compact_market_v34(quotes,new_signals,cleared_signals,False,special),1)
+    elif groups:
+        # Other news-specific reports retain all their details; front-load the
+        # actual evidence and market direction rather than generic jargon.
+        lead=["<b>■ 핵심 사건·확인 수준</b>"]
+        for g in groups:
+            lead.append("• "+html.escape(core.category_label(str(g.get("category",""))))+
+                        " · "+html.escape(str(g.get("verification","보도 단계"))))
+            for item in g.get("evidence",[])[:1]:
+                lead.append(_direction_evidence_v34(item))
+        if new_signals or cleared_signals:
+            lead.append("• 시장: "+html.escape(_direction_market_head_v34(quotes,new_signals,cleared_signals)))
+        body="\n".join(lead)+"\n\n"+body
+    # Fix contract display even in other legacy news-specific templates.
+    b=quotes.get("brent")
+    if b is not None and re.fullmatch(r"BZ[FGHJKMNQUVXZ]\d{2}\.NYM",str(b.symbol)):
+        body=body.replace("Yahoo Brent 일봉 종가",html.escape(b.label))
+        body=body.replace("https://finance.yahoo.com/quote/BZ%3DF/history/",
+                          f"https://finance.yahoo.com/quote/{b.symbol}/history/")
+    metadata["direction_contract_v34"]={"same_named_contract":True,"headline_claim_guard":True,
+                                      "existing_delivery_gate":True}
+    return title,body,metadata
+
+
+def _self_validate_direction_contract_v34():
+    now=dt.datetime(2026,12,20,7,6,tzinfo=core.UTC)
+    completed=_brent_completed_session_limit_v34(now)
+    assert completed==dt.date(2026,12,18)
+    sym,month=_brent_contract_for_session_v34(completed)
+    assert (sym,month)==("BZG27.NYM","2027-02")
+    assert _brent_contract_for_session_v34(dt.date(2026,12,30))[0]=="BZG27.NYM"
+    assert _brent_contract_for_session_v34(dt.date(2026,12,31))[0]=="BZH27.NYM"
+    assert _brent_completed_session_limit_v34(dt.datetime(2026,12,18,20,tzinfo=core.UTC))==dt.date(2026,12,17)
+    stamps=[dt.datetime(2026,12,d,16,tzinfo=core.UTC).timestamp() for d in (17,18)]
+    def payload(symbol,values):
+        return {"chart":{"result":[{"meta":{"symbol":symbol,"exchangeTimezoneName":"America/New_York"},
+                "timestamp":stamps,"indicators":{"quote":[{"close":values}]}}]}}
+    good=payload(sym,[89.66,90.02])
+    assert _brent_named_pair_v34([good,good],sym,completed)[2:]==(90.02,89.66)
+    for bad in (payload("BZH27.NYM",[87.71,87.80]),payload(sym,[89.66,87.80])):
+        try:
+            _brent_named_pair_v34([good,bad],sym,completed)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("cross-contract or mismatched daily price accepted")
+    assert _direction_polarity_v34("alaska_lng","LNG부터 조선까지 美, 한국 투자 받아들일 준비 안 돼 - 서울경제") is None
+    assert _direction_polarity_v34("alaska_lng","알래스카 LNG 한국 투자 준비 안 돼")=="worsening"
+    assert _alaska_claim_stage_v34("한국 알래스카 LNG 투자, 상업적 합리성부터 확인해야")=="review"
+    assert _alaska_claim_stage_v34("White House touts South Korea Alaska LNG investment")=="policy"
+    assert _direction_alaska_summary_v34([{"direction_stages":["review","policy"]}])=="미국 추진 의지와 투자 검토 단계 병존"
+    print("lng_direction_contract_validation=true named_month/rollover/closed_session/negative_headline/review_vs_claim",flush=True)
+
+
+_self_validate_direction_contract_v34()
+core.classify_polarity=_direction_polarity_v34
+core.confirmed_news_groups=_direction_groups_v34
+core.build_regular_alert=_build_direction_regular_v34
+
 if __name__ == "__main__":
     raise SystemExit(core.main())
 
