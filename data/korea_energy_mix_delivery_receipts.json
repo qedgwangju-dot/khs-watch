@@ -101,9 +101,11 @@
     "complete": false,
     "parts": [
       {
-        "status": "sending",
+        "status": "confirmed",
         "kind": "text",
-        "attempts": 1
+        "attempts": 1,
+        "receipt_digest": "76ebdb6d45c61ca12e622118cc90939ade672adf7890aa2b246405d4884dd75a",
+        "receiver_verified": true
       },
       {
         "status": "ready",
