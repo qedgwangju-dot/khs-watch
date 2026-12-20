@@ -510,6 +510,36 @@
       "expected_chunks": 5,
       "id": "50630305074:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-20T13:26:02.872848+00:00",
+      "events": [
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "CrowdStrike",
+          "key": "stage:policy_evidence:crowd_reach_20261210",
+          "title": "ARTEX 관련 공격 대상 범위 확대",
+          "url": "https://www.crowdstrike.com/en-us/blog/new-details-vapor-panda-global-artex-campaign/"
+        },
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "Microsoft MSRC",
+          "key": "stage:policy_evidence:msrc_20261209",
+          "title": "잠재 취약점 신고 및 수정 급증",
+          "url": "https://www.microsoft.com/en-us/msrc/blog/2026/12/protecting-our-customers-as-we-respond-to-a-new-scale-of-vulnerability-discovery"
+        },
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "Woolworths ASX",
+          "key": "stage:policy_evidence:woolworths_20261214",
+          "title": "울워스 사이버 사고 매출 피해 업데이트",
+          "url": "https://announcements.asx.com.au/asxpdf/20261214/pdf/077t1md67r9rgq.pdf"
+        }
+      ],
+      "expected_chunks": 3,
+      "id": "50630852110:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
