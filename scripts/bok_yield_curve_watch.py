@@ -146,8 +146,13 @@ def spread_meaning(bp,short=2,long=10):
     direction="높음" if bp>0 else "낮음·역전"
     return f"{long}년물이 {short}년물보다 {abs(bp)/100:.3f}%p {direction}"
 
-def spread_change_meaning(bp):
-    return "금리차 확대" if bp>0 else "금리차 축소" if bp<0 else "금리차 보합"
+def spread_change_meaning(old,new):
+    if old==new: return "금리차 보합"
+    if old>=0>new: return "역전 진입"
+    if old<0<=new: return "역전 해소"
+    if old<0 and new<0:
+        return "역전 폭 확대" if new<old else "역전 폭 축소"
+    return "금리차 확대" if new>old else "금리차 축소"
 
 def describe_transition(a,b,n):
     p,c=spread(a,n),spread(b,n)
@@ -193,7 +198,7 @@ def curve_reason_lines(report):
     a,b=report["rows"][-2:]
     ns=sorted({n for n,_ in report["events"]}) or [2]
     return [f"판정(10년−{n}년): {plain_reason(a,b,n)} "
-            f"({spread_change_meaning(round(spread(b,n)-spread(a,n),3))})"
+            f"({spread_change_meaning(spread(a,n),spread(b,n))})"
             for n in ns]
 
 def impact_for_report(report):
@@ -216,7 +221,7 @@ def caption(report):
         delta=round(new-old,3)
         lines.append(f"10년−{n}년 금리차: {old:+.1f} → {new:+.1f}bp "
                      f"({spread_meaning(new,n)})")
-        lines.append(f"전 거래일 대비 {delta:+.1f}bp ({spread_change_meaning(delta)})")
+        lines.append(f"전 거래일 대비 {delta:+.1f}bp ({spread_change_meaning(old,new)})")
     lines.extend(curve_reason_lines(report))
     lines.extend([
         "쉽게 보면: 2·3년물(단기)은 한국은행 기준금리 전망의 영향을 많이 받습니다. "
