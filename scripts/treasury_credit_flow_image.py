@@ -415,13 +415,13 @@ def _equity_alignment_trend(page, data):
         plot_height = 202
         trend_plot(page, (MARGIN, page.y, WIDTH - MARGIN, page.y + plot_height),
                    [(series_by_name[name][0], series_by_name[name][1]) for name in names],
-                   zero=True, precision=0)
+                   zero=True, precision=0, monthly_ticks=True)
         page.y += plot_height + 14
 
     plot_group("10년 실질금리 · 첫 관측 대비", ["실질금리"])
     plot_group("회사채 신용스프레드 OAS · 첫 관측 대비", ["LQD OAS", "HYG OAS"])
     plot_group("단기 조달금리 · 첫 관측 대비", ["SOFR", "TGCR"])
-    page.para("세로축은 각 그래프의 첫 관측값 대비 bp 변화입니다. 위쪽은 해당 지표 상승, 아래쪽은 하락입니다. 실질금리·신용스프레드·조달금리 하락은 부담 완화에 보탬이 될 수 있지만, 경기·정책 맥락과 함께 봐야 하며 단독 매매 신호는 아닙니다. 관측 공백은 선으로 잇지 않습니다.",
+    page.para("세로축은 각 그래프의 첫 관측값 대비 bp 변화입니다. 위쪽은 해당 지표 상승, 아래쪽은 하락입니다. 중간 날짜는 달력축 눈금이며 그 날짜의 관측값 표시는 아닙니다. 관측 공백은 선으로 잇지 않습니다. 실질금리·신용스프레드·조달금리 하락은 부담 완화에 보탬이 될 수 있지만 경기·정책 맥락과 함께 봐야 하며 단독 매매 신호는 아닙니다.",
               size=20, color=MUTED, gap=1)
 
 

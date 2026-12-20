@@ -1,3 +1,4 @@
+import datetime as dt
 import sys
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import treasury_credit_flow_image as chart
-from treasury_trend_plot import Page, WIDTH
+from treasury_trend_plot import Page, WIDTH, monthly_date_ticks
 
 
 def aligned_fixture(*, real=-0.05, lqd=-5.0, hyg=-8.0, sofr=-0.03, tgcr=-0.02):
@@ -39,6 +40,13 @@ def aligned_fixture(*, real=-0.05, lqd=-5.0, hyg=-8.0, sofr=-0.03, tgcr=-0.02):
 
 
 class EquityAlignmentTest(unittest.TestCase):
+    def test_monthly_axis_dates_include_intermediate_calendar_marks(self):
+        ticks = monthly_date_ticks(dt.date(2026, 9, 18), dt.date(2026, 12, 18))
+        self.assertEqual(ticks, [
+            dt.date(2026, 9, 18), dt.date(2026, 10, 18),
+            dt.date(2026, 11, 18), dt.date(2026, 12, 18),
+        ])
+
     def test_supportive_combo_requires_all_three_axes(self):
         summary = chart._equity_alignment(aligned_fixture())
         self.assertEqual(summary["status"], "우호 조합 정렬 · 3/3축")
