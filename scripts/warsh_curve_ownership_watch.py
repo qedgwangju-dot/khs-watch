@@ -2,6 +2,7 @@
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import urllib.parse
@@ -198,7 +199,134 @@ def curve_direction(current, prev):
     return short + ' · ' + long, shape, policy + ' ' + long_detail, impact, follow
 
 
-def curve_message(current, prev):
+def spread_meaning(value, long_year):
+    value=round(value, 1)
+    if value==0: return f"{long_year}년물과 2년물 금리 동일"
+    return (f"{long_year}년물이 2년물보다 {abs(value)/100:.2f}%p "
+            + ("높음" if value>0 else "낮음·역전"))
+
+
+def spread_transition(old,new):
+    old,new=round(old,1),round(new,1)
+    if old==new: return "금리차 보합"
+    if old>=0>new: return "역전 진입"
+    if old<0<=new: return "역전 해소"
+    if old<0 and new<0:
+        return "역전 폭 확대" if new<old else "역전 폭 축소"
+    return "금리차 확대" if new>old else "금리차 축소"
+
+
+def relative_driver(current,prev):
+    """Use each maturity's signed observed change, not curve slope alone."""
+    d2,d10,d30=daily_changes(current,prev)
+    a,b=round(d10-d2,1),round(d30-d2,1)
+    if a>0 and b>0:
+        if d2<0 and min(d10,d30)>0:
+            return ("2년물 하락·10/30년물 상승이 함께 금리차를 확대 "
+                    "(단기 완화 기대 신호와 장기 조달비용 상승이 공존).")
+        if min(d10,d30)>0:
+            return ("10·30년물이 2년물보다 더 많이 상승 "
+                    "(장기 성장·물가 전망, 재정·국채공급, 기간 프리미엄 영향 가능).")
+        if d2<0 and max(d10,d30)<=0:
+            return ("2년물이 10·30년물보다 더 많이 하락 "
+                    "(연준 완화 기대 또는 경기 악화에 따른 금리 인하 기대 가능).")
+    if a<0 and b<0:
+        if d2>0 and max(d10,d30)<0:
+            return ("2년물 상승·10/30년물 하락이 함께 금리차를 축소 "
+                    "(단기 긴축 기대와 장기 성장·물가 둔화 기대 등이 공존할 가능성).")
+        if d2>0 and min(d10,d30)>=0:
+            return ("2년물이 10·30년물보다 더 많이 상승 "
+                    "(연준 기준금리 추가 인상·인하 지연·고금리 장기화 기대 영향 가능).")
+        if max(d10,d30)<0 and d2<=0:
+            return ("10·30년물이 2년물보다 더 많이 하락 "
+                    "(장기 성장·물가 둔화 또는 안전자산 수요 증가 가능).")
+    if a==b==0:
+        return "세 만기의 변화폭 동일 (금리차 변화 없음; 금리 수준 방향은 별도 확인)."
+    details=[]
+    for year,delta,long in ((10,a,d10),(30,b,d30)):
+        if delta>0:
+            movement=("장기금리 상승·2년물 하락" if long>0>d2 else
+                      "장기금리가 상대적으로 더 상승" if long>0 else "2년물이 상대적으로 더 하락")
+        elif delta<0:
+            movement=("장기금리 하락·2년물 상승" if long<0<d2 else
+                      "2년물이 상대적으로 더 상승" if d2>0 else "장기금리가 상대적으로 더 하락")
+        else:
+            movement="변화폭 동일"
+        details.append(f"{year}년−2년: {movement} ({delta:+.1f}bp)")
+    return " / ".join(details)+". 만기별 변화가 달라 단일 원인으로 단정하지 않습니다."
+
+
+REAL_TEXT_URL='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve'
+
+
+def parse_real_rows(raw):
+    """Only matched-date official Treasury TIPS constant-maturity observations."""
+    rows={}
+    for props in ET.fromstring(raw).findall('.//{*}properties'):
+        fields={c.tag.split('}')[-1]:(c.text or '').strip() for c in props}
+        date=fields.get('NEW_DATE','')[:10]
+        if not date or not fields.get('TC_10YEAR'): continue
+        datetime.strptime(date,'%Y-%m-%d')
+        value=float(fields['TC_10YEAR'])
+        if not math.isfinite(value) or not -5<=value<=25:
+            raise ValueError('Invalid official 10Y real yield')
+        if date in rows and rows[date]!=value:
+            raise ValueError('Conflicting official real yield')
+        rows[date]=value
+    if not rows: raise ValueError('No official 10Y real yields')
+    return rows
+
+
+def real_decomposition(current,prev,rows):
+    dates=(prev['date'],current['date'])
+    if any(date not in rows for date in dates): return None
+    old,new=(rows[date] for date in dates)
+    old_bei=round(prev['10y']-old,2)
+    new_bei=round(current['10y']-new,2)
+    if not all(-2<=v<=10 for v in (old_bei,new_bei)): return None
+    return {'previous_date':dates[0],'date':dates[1],
+            'previous_real':old,'real':new,'previous_bei':old_bei,'bei':new_bei,
+            'real_delta':round((new-old)*100,1),'bei_delta':round((new_bei-old_bei)*100,1)}
+
+
+def collect_real_decomposition(current,prev):
+    try:
+        rows={}
+        for year in sorted({int(current['date'][:4]),int(prev['date'][:4])}):
+            url=treasury_xml_url(year).replace('daily_treasury_yield_curve','daily_treasury_real_yield_curve')
+            rows.update(parse_real_rows(fetch_bytes(url,'application/xml,text/xml,*/*')))
+        data=real_decomposition(current,prev,rows)
+        if data is None: print('curve_real_context=publication_or_date_mismatch')
+        return data
+    except Exception as exc:
+        print('curve_real_context=source_withheld '+type(exc).__name__)
+        return None
+
+
+def evidence_lines(context):
+    if not context:
+        return ['• 장기금리 원인 검증: 같은 날짜의 실질금리·물가 보상 확인 불가 (원인 확정 보류).']
+    r,b=context['real_delta'],context['bei_delta']
+    if r>0 and r>b:
+        clue='실질금리 상승의 기여가 더 큼 (물가만이 아닌 장기 조달·할인율 부담 점검).'
+    elif b>0 and b>r:
+        clue='시장 내재 물가 보상 상승의 기여가 더 큼 (물가 위험·유동성 요인 점검).'
+    elif r<0 and r<b:
+        clue='실질금리 하락의 기여가 더 큼 (할인율 완화 또는 경기 둔화 가능).'
+    elif b<0 and b<r:
+        clue='시장 내재 물가 보상 하락의 기여가 더 큼.'
+    else:
+        clue='실질금리와 물가 보상 기여가 비슷함; 원인 분리 필요.'
+    return [
+        f"• 10년 실질금리(물가연동국채 수익률): {context['previous_real']:.2f}% → {context['real']:.2f}% ({r:+.1f}bp)",
+        f"• 10년 손익분기 물가상승률(명목−실질, 물가 위험·유동성 포함): {context['previous_bei']:.2f}% → {context['bei']:.2f}% ({b:+.1f}bp)",
+        '• 수치 분해: '+clue,
+        f'<a href="{REAL_TEXT_URL}">미 재무부 실질금리 공식 원천</a>',
+        '※ 국채 공급·재정 부담·기간 프리미엄의 실제 기여는 이 분해만으로 확정할 수 없습니다.'
+    ]
+
+
+def curve_message(current, prev, context=None):
     s210 = spread(current, '10y')
     s230 = spread(current, '30y')
     p210 = spread(prev, '10y')
@@ -211,15 +339,18 @@ def curve_message(current, prev):
         '<b>[Warsh·미 재무부 금리곡선 변화]</b>',
         f"기준일 {html.escape(current['date'])} | 직전 공식 거래일 {html.escape(prev['date'])}",
         f"방향: <b>{html.escape(verdict)}</b>",
-        f"금리차 판정: {html.escape(shape)}",
+        f"금리차 판정: {html.escape(shape)} (장기금리−단기금리)",
+        f"주도 요인(관측): {html.escape(relative_driver(current,prev))}",
         '',
-        f"• 2년물: {prev['2y']:.2f}% → {current['2y']:.2f}% ({d2:+.0f}bp)",
-        f"• 10년물: {prev['10y']:.2f}% → {current['10y']:.2f}% ({d10:+.0f}bp)",
-        f"• 30년물: {prev['30y']:.2f}% → {current['30y']:.2f}% ({d30:+.0f}bp)",
-        f"• 2년-10년 금리차(2s10s): {p210:+.0f}bp → {s210:+.0f}bp ({d210:+.1f}bp)",
-        f"• 2년-30년 금리차(2s30s): {p230:+.0f}bp → {s230:+.0f}bp ({d230:+.1f}bp)",
+        f"• 2년물: {prev['2y']:.2f}% → {current['2y']:.2f}% ({d2:+.0f}bp) (연준 기준금리 전망에 민감)",
+        f"• 10년물: {prev['10y']:.2f}% → {current['10y']:.2f}% ({d10:+.0f}bp) (장기 성장·물가·위험 보상 반영)",
+        f"• 30년물: {prev['30y']:.2f}% → {current['30y']:.2f}% ({d30:+.0f}bp) (장기 재정·국채공급·위험 보상에도 민감)",
+        f"• 2년-10년 금리차(2s10s, 10년−2년): {p210:+.0f}bp → {s210:+.0f}bp ({d210:+.1f}bp) ({spread_meaning(s210,10)}; {spread_transition(p210,s210)})",
+        f"• 2년-30년 금리차(2s30s, 30년−2년): {p230:+.0f}bp → {s230:+.0f}bp ({d230:+.1f}bp) ({spread_meaning(s230,30)}; {spread_transition(p230,s230)})",
         '',
         f"<b>쉽게 보면</b>: {html.escape(detail)}",
+        '• 기간 프리미엄(장기채를 보유하며 금리 변화 위험을 감수하는 대가)은 별도 추정치이며 만기 금리차와 다릅니다.',
+        *evidence_lines(context),
         f"<b>증시 영향</b>: {html.escape(impact)}",
         f"<b>다음 방향 확인</b>: {html.escape(follow)}",
         '※ 금리 움직임에 근거한 해석이며 실제 연준 결정·원인 또는 향후 방향 확정은 아닙니다.',
@@ -254,7 +385,31 @@ def curve_message_self_test():
     for vals, expected_direction, expected_shape in cases:
         actual = curve_direction(sample(*vals), prev)
         assert actual[:2] == (expected_direction, expected_shape), actual[:2]
-    print(json.dumps({'curve_message_regression': 'passed', 'scenarios': 8}, ensure_ascii=False))
+    assert '연준 기준금리 전망에 민감' in m
+    assert '10년물이 2년물보다 0.19%p 높음' in m
+    assert spread_transition(-1,-4)=='역전 폭 확대'
+    assert spread_transition(-4,-1)=='역전 폭 축소'
+    assert spread_transition(-1,1)=='역전 해소'
+    assert spread_transition(1,-1)=='역전 진입'
+    for values,word in (
+        ((4.72,5.02,5.44),'더 많이 상승'),
+        ((4.79,4.98,5.36),'2년물이 10·30년물보다 더 많이 상승'),
+        ((4.59,4.90,5.30),'더 많이 하락'),
+        ((4.66,4.85,5.23),'10·30년물이 2년물보다 더 많이 하락'),
+        ((4.64,4.97,5.38),'공존'),
+        ((4.69,4.98,5.30),'단일 원인'),
+        ((4.69,4.94,5.33),'변화 없음'),
+    ):
+        assert word in relative_driver(sample(*values),prev)
+    xml=b'<root><properties><NEW_DATE>2026-11-27T00:00:00</NEW_DATE><TC_10YEAR>2.80</TC_10YEAR></properties><properties><NEW_DATE>2026-11-30</NEW_DATE><TC_10YEAR>2.85</TC_10YEAR></properties></root>'
+    real=parse_real_rows(xml)
+    ctx=real_decomposition(observed,prev,real)
+    assert ctx['real_delta']==5.0 and ctx['bei_delta']==-6.0
+    assert real_decomposition(observed,prev,{'2026-11-27':2.80}) is None
+    assert '확인 불가' in curve_message(observed,prev)
+    msg=curve_message(observed,prev,ctx)
+    assert '실질금리 상승의 기여가 더 큼' in msg and len(msg)<3900
+    print(json.dumps({'curve_message_regression':'passed','direction_scenarios':8,'driver_scenarios':7,'matched_real_yields':True},ensure_ascii=False))
 
 
 def buyback_market_message(current, prev, d210, d230):
@@ -318,8 +473,16 @@ def main():
     same_dir = (d210 > 0 and d230 > 0) or (d210 < 0 and d230 < 0)
     significant_curve = (same_dir and abs(d210) >= CURVE_ALERT_BP and abs(d230) >= CURVE_ALERT_BP) or max(abs(d210), abs(d230)) >= CURVE_ALERT_BP * 1.5
 
+    # Diagnose every newly observed official date. Retain existing alert thresholds,
+    # recipient, standalone/integrated deduplication and successful-state semantics.
+    context=None
+    if FORCE_NOTIFY or is_new_date:
+        context=collect_real_decomposition(current,prev)
+        print(json.dumps({'curve_daily_diagnosis':relative_driver(current,prev),
+                          'date':current['date'],'changes_bp':daily_changes(current,prev),
+                          'real_context':context},ensure_ascii=False))
     if FORCE_NOTIFY or (is_new_date and significant_curve):
-        send_html(curve_message(current, prev))
+        send_html(curve_message(current, prev, context))
 
     # During the announced expanded long-end buyback regime, alert only on a material
     # market pattern consistent with Treasury flattening or a term-premium steepening override.
@@ -369,4 +532,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    if '--self-test' in sys.argv:
+        curve_message_self_test()
+    else:
+        main()
