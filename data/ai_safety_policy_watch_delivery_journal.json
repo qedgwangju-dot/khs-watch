@@ -540,6 +540,22 @@
       "expected_chunks": 3,
       "id": "50630852110:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-20T13:30:43.993174+00:00",
+      "events": [
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "글로벌이코노믹(로이터 인용)",
+          "key": "stage:policy_evidence:jpm_target_20261218",
+          "title": "JP모건 PQC 2027년 7월 1일 일부 적용 목표",
+          "url": "https://m.g-enews.com/article/World/2026/12/202612190016103088fda4f5ab74_1"
+        }
+      ],
+      "expected_chunks": 2,
+      "id": "50631314507:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
