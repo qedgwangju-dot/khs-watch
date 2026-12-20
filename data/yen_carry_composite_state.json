@@ -17,16 +17,16 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 94105.20185899734,
+  "fx_age_seconds": 110913.84236097336,
   "fx_signal_eligible": false,
   "initialized": true,
   "policy_path": {
     "cftc_net_short": 27749.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "checked_at_kst": "2026-12-20T09:03:38+09:00",
+    "checked_at_kst": "2026-12-20T13:43:44+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 0.7167511043306458,
+    "fx_vol_ratio": 0.7163015905701472,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
@@ -57,52 +57,13 @@
     "yen_shock": false
   },
   "real_rate_overlay": {
-    "available": true,
-    "checked_at_kst": "2026-12-20T09:03:40+09:00",
+    "available": false,
+    "checked_at_kst": "2026-12-20T13:43:44+09:00",
+    "errors": [
+      "RuntimeError: proxy race timeout=20s HTTPError: HTTP Error 403: Forbidden | direct race timeout=10s HTTPError: HTTP Error 403: Forbidden"
+    ],
     "initialized": true,
-    "inputs": {
-      "boj_effective_date": null,
-      "boj_policy_rate": 1.5,
-      "fed_lower": 4.0,
-      "fed_midpoint": 4.125,
-      "fed_observation_date": "2026-12-19",
-      "fed_upper": 4.25,
-      "jp_cpi_period": "2026-11",
-      "jp_cpi_yoy": 2.5,
-      "us_cpi_latest_period": "2026-11",
-      "us_cpi_period": "2026-11",
-      "us_cpi_yoy": 3.6770105083888227
-    },
-    "metrics": {
-      "changed_sources": [],
-      "jp_real_policy_rate": -1.0,
-      "market_rate_direction": "중립",
-      "nominal_policy_gap": 2.625,
-      "official_event_changed": false,
-      "policy_gap_change_pp": 0.0,
-      "real_gap_change_pp": 0.0,
-      "real_rate_direction": "중립",
-      "signal_alignment": "확인 대기",
-      "structural_bias": "미국 실질금리 우위 — 엔화 구조적 약세 압력",
-      "us_jp_2y_spread_change_bp": 0.0,
-      "us_jp_real_gap": 1.4479894916111773,
-      "us_real_policy_rate": 0.4479894916111773
-    },
-    "note": "사후 실질정책금리는 후행 구조지표로만 사용하며, 단독으로 🟠·🔴 엔캐리 청산 경보를 만들지 않음.",
-    "source_fingerprint": {
-      "boj_policy_rate": 1.5,
-      "fed_midpoint": 4.125,
-      "jp_cpi_period": "2026-11",
-      "jp_cpi_yoy": 2.5,
-      "us_cpi_period": "2026-11",
-      "us_cpi_yoy": 3.677
-    },
-    "thresholds": {
-      "market_direction_bp": 10.0,
-      "policy_gap_alert_pp": 0.25,
-      "real_direction_pp": 0.1,
-      "real_gap_alert_pp": 0.25
-    }
+    "note": "공식 원천 조회 실패 시 실질금리 신호를 점수에 넣지 않음."
   },
   "rebuild_label": "엔화 재약세·캐리 재구축 압력 강화",
   "rebuild_level": 2,
@@ -119,16 +80,16 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-20T09:03:30+09:00"
+    "updated_at_kst": "2026-12-20T13:43:38+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-20T09:03:23+09:00",
+  "updated_at_kst": "2026-12-20T13:43:32+09:00",
   "values": {
     "cftc_net_short": 27749,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "fx_12h_5m_sigma_bps": 1.6503941854048167,
-    "fx_vol_ratio": 0.7167511043306458,
+    "fx_12h_5m_sigma_bps": 1.6495854888575896,
+    "fx_vol_ratio": 0.7163015905701472,
     "jgb2": 1.865,
     "mof_latest_2w_outward_trillion_yen": 1.2986,
     "mof_prior_2w_outward_trillion_yen": 0.2912,
