@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-20T14:53:43+09:00",
+  "updated_at_kst": "2026-12-20T20:21:41+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -276,7 +276,7 @@
     "current_period": "2026년 4분기",
     "qoq_pct": -5.74,
     "bucket": "orange",
-    "average_source": "Fed H.10 공식 과거자료",
+    "average_source": "Fed H.10/FRED",
     "latest_check": "보조 API 2026-12-20 · 차이 0.16% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
@@ -286,12 +286,9 @@
     "current_observations": 49,
     "previous_avg": 1417.24,
     "current_avg": 1335.88,
-    "change_krw": -81.36,
-    "average_source_errors": [
-      "Fed H.10/FRED:HTTPError"
-    ]
+    "change_krw": -81.36
   },
-  "last_scan_items": 1,
+  "last_scan_items": 2,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-17T07:55:28+09:00",
@@ -354,7 +351,7 @@
     "current_period": "2026년 4분기",
     "qoq_pct": -5.74,
     "bucket": "orange",
-    "average_source": "Fed H.10 공식 과거자료",
+    "average_source": "Fed H.10/FRED",
     "latest_check": "보조 API 2026-12-20 · 차이 0.16% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
@@ -364,10 +361,7 @@
     "current_observations": 49,
     "previous_avg": 1417.24,
     "current_avg": 1335.88,
-    "change_krw": -81.36,
-    "average_source_errors": [
-      "Fed H.10/FRED:HTTPError"
-    ]
+    "change_krw": -81.36
   },
   "micron_apple_contract_health": {
     "status": "already_checkpointed"

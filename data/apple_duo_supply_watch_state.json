@@ -408,8 +408,10 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-12-20T14:53:32+09:00",
-  "errors": [],
+  "last_scan_kst": "2026-12-20T20:21:29+09:00",
+  "errors": [
+    "ko:\"아이폰 듀오\" 생산량 증산 출하량 폭스콘… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ],
   "seen_fact_keys": [
     "assembly_yield_60",
     "sep17_assembly_bottleneck"
