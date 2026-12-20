@@ -7,9 +7,9 @@
     "consortium_discussion",
     "tender_open"
   ],
-  "last_checked_at_kst": "2026-12-20T10:03:53+09:00",
+  "last_checked_at_kst": "2026-12-20T15:22:38+09:00",
   "last_message_ids": [],
-  "source_health": "complete",
+  "source_health": "partial",
   "baseline_evidence": [
     {
       "published": "2026-08-20",
@@ -25,7 +25,11 @@
     }
   ],
   "alert_basis": "project_id_plus_confirmed_stage_transition_not_article",
-  "source_success_count": 6,
-  "errors": [],
+  "source_success_count": 3,
+  "errors": [
+    "Google 뉴스 수집: 503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=%22%EC%88%98%EB%8F%84%EA%B6%8C%EC%B2%A0%EB%8F%",
+    "Google 뉴스 수집: 503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=%28%22%ED%96%89%EC%8B%A0%EC%97%AD%22+%22%ED%83",
+    "Google 뉴스 수집: 503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site%3Ainfo.korail.com+%28%22%ED%83%9C%EC%96%9"
+  ],
   "last_delivered_event_types": []
 }
