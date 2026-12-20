@@ -48,7 +48,7 @@ class CurveTests(unittest.TestCase):
         self.assertIn("실적·증시 부담 가능",s)
         png=w.render_image(report)
         im=Image.open(io.BytesIO(png))
-        self.assertEqual(im.size,(1200,1640)); im.verify()
+        self.assertEqual(im.size,(1200,1720)); im.verify()
 
     def test_normalization_and_correct_tenor_explanation(self):
         report={"rows":[B,C],"events":[(2,"역전 해소")],"us":None}
@@ -56,6 +56,22 @@ class CurveTests(unittest.TestCase):
         self.assertNotIn("실적·증시 부담 가능",w.caption(report))
         sample={**B,"3":3.580,"10":3.610}
         self.assertIn("3년 금리 상승",w.plain_reason(B,sample,3))
+
+    def test_inline_plain_definitions(self):
+        self.assertEqual(w.spread_meaning(38,2),"10년물이 2년물보다 0.380%p 높음")
+        self.assertEqual(w.spread_meaning(70,2,30),"30년물이 2년물보다 0.700%p 높음")
+        self.assertEqual(w.spread_meaning(-3.9,2),"10년물이 2년물보다 0.039%p 낮음·역전")
+        self.assertEqual(w.spread_meaning(0,2),"10년물과 2년물 금리 동일")
+        s=w.caption({"rows":[A,B],"events":[(2,"역전 확대")],
+                     "us":{"date":"2026-12-11","bp":14}})
+        self.assertIn("장단기 금리차(장기−단기)",s)
+        self.assertIn("(10년물이 2년물보다 0.039%p 낮음·역전)",s)
+        self.assertIn("전 거래일 대비 -2.3bp (금리차 축소)",s)
+        self.assertIn("2·3년물(단기)",s)
+        self.assertIn("10년물(장기)",s)
+        self.assertIn("기간 프리미엄(오래 빌려주는 위험에 대한 추가 보상)",s)
+        self.assertIn("미국 10년−2년(2s10s)",s)
+        self.assertLessEqual(len(s),1000)
 
     def test_duplicate_key_independent_of_us_context(self):
         r={"rows":[A,B],"events":[(2,"역전 확대")],"us":None}

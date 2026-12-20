@@ -141,6 +141,14 @@ def collect_us(now):
 
 def spread(row,n): return round((row["10"]-row[str(n)])*100,3)
 def change(a,b,n): return round((b[str(n)]-a[str(n)])*100,3)
+def spread_meaning(bp,short=2,long=10):
+    if bp==0: return f"{long}년물과 {short}년물 금리 동일"
+    direction="높음" if bp>0 else "낮음·역전"
+    return f"{long}년물이 {short}년물보다 {abs(bp)/100:.3f}%p {direction}"
+
+def spread_change_meaning(bp):
+    return "금리차 확대" if bp>0 else "금리차 축소" if bp<0 else "금리차 보합"
+
 def describe_transition(a,b,n):
     p,c=spread(a,n),spread(b,n)
     if p>=0>c: return "역전 진입"
@@ -181,6 +189,13 @@ def reason_for_report(report):
     n=report["events"][0][0] if report["events"] else 2
     return plain_reason(a,b,n)
 
+def curve_reason_lines(report):
+    a,b=report["rows"][-2:]
+    ns=sorted({n for n,_ in report["events"]}) or [2]
+    return [f"판정(10년−{n}년): {plain_reason(a,b,n)} "
+            f"({spread_change_meaning(round(spread(b,n)-spread(a,n),3))})"
+            for n in ns]
+
 def impact_for_report(report):
     b=report["rows"][-1]
     if min(spread(b,n) for n in (2,3))>=0:
@@ -194,20 +209,26 @@ def impact_for_report(report):
 def caption(report):
     a,b=report["rows"][-2:]
     events=" / ".join(f"10년−{n}년 {v}" for n,v in report["events"])
-    text=(f"<b>한국 장단기 금리차 | {b['date']}</b>\n"
-          f"{events}\n"
-          f"10년−2년 {spread(a,2):+.1f} → {spread(b,2):+.1f}bp"
-          f" ({spread(b,2)-spread(a,2):+.1f}bp)\n"
-          f"10년−3년 {spread(a,3):+.1f} → {spread(b,3):+.1f}bp\n"
-          f"{reason_for_report(report)}\n"
-          "쉽게: 은행은 돈을 구해 대출하고 이자 차익을 얻습니다.\n"
-          + " ".join(impact_for_report(report)) + "\n"
-          "국채금리차는 실제 은행 예대금리차와 다르며 대출 중단을 뜻하지 않습니다.\n"
-          "다음 확인: 예대금리차·대출태도·실제 대출 증가율·연체율.\n"
-          f'<a href="{SOURCE}">한국은행 ECOS</a> · <a href="{SURVEY_URL}">대출행태 지표 설명</a>')
+    lines=[f"<b>한국 장단기 금리차(장기−단기) | {b['date']}</b>",
+           events, "1bp = 0.01%p"]
+    for n in (2,3):
+        old,new=spread(a,n),spread(b,n)
+        delta=round(new-old,3)
+        lines.append(f"10년−{n}년 금리차: {old:+.1f} → {new:+.1f}bp "
+                     f"({spread_meaning(new,n)})")
+        lines.append(f"전 거래일 대비 {delta:+.1f}bp ({spread_change_meaning(delta)})")
+    lines.extend(curve_reason_lines(report))
+    lines.extend([
+        "쉽게 보면: 2·3년물(단기)은 한국은행 기준금리 전망의 영향을 많이 받습니다. "
+        "10년물(장기)은 성장·물가·재정·국채공급·기간 프리미엄(오래 빌려주는 위험에 대한 추가 보상)의 영향도 받습니다.",
+        " ".join(impact_for_report(report)),
+        "국채금리차는 실제 은행 예대금리차와 다르며 대출 중단을 뜻하지 않습니다.",
+        "다음 확인: 예대금리차·대출태도·실제 대출 증가율·연체율.",
+        f'<a href="{SOURCE}">한국은행 ECOS</a> · <a href="{SURVEY_URL}">대출행태 지표 설명</a>'])
+    text="\n".join(line for line in lines if line)
     u=report.get("us")
     if u and u["date"]<=b["date"]:
-        text+=f"\n미국 10년−2년 {u['bp']:+.1f}bp ({u['date']}, 미 재무부)"
+        text+=f"\n미국 10년−2년(2s10s): {u['bp']:+.1f}bp ({spread_meaning(u['bp'])}; {u['date']}, 미 재무부)"
     else: text+="\n미국 비교: 동일 또는 이전 기준일 공식값 미확인"
     if len(text)>1000: raise ValueError("Telegram caption too long")
     return text
@@ -216,7 +237,7 @@ def render_image(report):
     from PIL import Image,ImageDraw,ImageFont
     rows=report["rows"][-22:]
     a,b=rows[-2:]
-    W,H=1200,1640
+    W,H=1200,1720
     im=Image.new("RGB",(W,H),"#F2F5F9"); d=ImageDraw.Draw(im)
     navy="#18334F"; ink="#182B40"; muted="#536579"; blue="#245AA7"; red="#B3263D"
     cache={}
@@ -234,16 +255,18 @@ def render_image(report):
     def box(x,y,w,h,fill,r=20):
         d.rounded_rectangle((x,y,x+w,y+h),radius=r,fill=fill)
     d.rectangle((0,0,W,182),fill=navy)
-    line(40,28,"한국 장단기 금리차 · 은행 대출",47,"white",True)
+    line(40,28,"한국 장단기 금리차(장기−단기)",47,"white",True)
     line(42,91,f"공식 관측일 {b['date']}  |  단위 bp = 0.01%p",29,"#DCE8F5")
     label=" / ".join(f"10년−{n}년 {v}" for n,v in report["events"]) or "관측값 검증 · 발송 조건 별도"
     line(42,137,label,28,"white",True)
     for i,n in enumerate((2,3)):
         x=32+i*580; p,c=spread(a,n),spread(b,n); color=blue if c<0 else red
         box(x,200,556,185,"white")
-        line(x+20,216,f"10년−{n}년",30,muted,True,516)
-        line(x+20,257,f"{c:+.1f}bp",58,color,True,516)
-        line(x+20,327,f"{p:+.1f} → {c:+.1f}  ({c-p:+.1f}bp)",30,ink,False,516)
+        line(x+20,216,f"10년−{n}년(장기−단기)",28,muted,True,516)
+        line(x+20,253,f"{c:+.1f}bp",52,color,True,516)
+        line(x+20,313,f"({spread_meaning(c,n)})",24,ink,False,516)
+        delta=round(c-p,3)
+        line(x+20,350,f"{p:+.1f} → {c:+.1f}  ({delta:+.1f}bp)",27,ink,False,516)
     box(32,405,1136,440,"white")
     line(54,427,"장단기 금리차 추세",33,navy,True)
     line(54,474,"파랑 10년−2년  |  빨강 10년−3년  |  0 아래 = 역전",25,muted)
@@ -274,21 +297,23 @@ def render_image(report):
         end=center+v/scale*300
         if v: d.rounded_rectangle((min(center,end),y+7,max(center,end),y+29),radius=4,fill=red if v>0 else blue)
         line(940,y,f"{v:+.1f}bp",27,red if v>0 else blue if v<0 else muted,True,195)
-    box(32,1135,1136,362,"white")
-    line(54,1154,"쉽게 해석하면",34,navy,True)
+    box(32,1135,1136,442,"white")
+    line(54,1154,"쉽게 보면",34,navy,True)
     impacts=impact_for_report(report)
-    line(54,1200,reason_for_report(report),29,ink,False,1090)
-    line(54,1240,impacts[0],28,ink)
-    line(54,1281,"가정: 1억원 조달 3%·대출 5% → 조달 4%·대출 4.5%",26,muted)
-    line(54,1318,"연 이자 차익 200만원 → 50만원 (비용 차감 전)",30,blue,True)
-    line(54,1361,impacts[1],28,ink)
-    line(54,1400,impacts[2],27,ink)
-    line(54,1443,"실제 확인: 예대금리차·대출태도·대출 증가율·연체율",25,muted)
-    line(42,1517,"국채 금리차 ≠ 은행의 실제 예대금리차. 역전만으로 침체 확정 금지.",25,muted)
+    line(54,1199,reason_for_report(report),29,ink,False,1090)
+    line(54,1239,"2·3년물(단기): 한국은행 기준금리 전망의 영향",27,ink)
+    line(54,1276,"10년물(장기): 성장·물가·재정·국채공급·장기 위험 보상",27,ink)
+    line(54,1313,impacts[0],28,ink)
+    line(54,1350,"가정: 1억원 조달 3%·대출 5% → 조달 4%·대출 4.5%",26,muted)
+    line(54,1387,"연 이자 차익 200만원 → 50만원 (비용 차감 전)",30,blue,True)
+    line(54,1428,impacts[1],28,ink)
+    line(54,1467,impacts[2],27,ink)
+    line(54,1511,"실제 확인: 예대금리차·대출태도·대출 증가율·연체율",25,muted)
+    line(42,1597,"국채 금리차 ≠ 은행의 실제 예대금리차. 역전만으로 침체 확정 금지.",25,muted)
     u=report.get("us")
-    us=f"미국 10년−2년 {u['bp']:+.1f}bp ({u['date']})" if u and u["date"]<=b["date"] else "미국 비교값 미확인"
-    line(42,1558,us+"  |  출처: 한국은행 ECOS · 미 재무부",25,muted)
-    line(42,1594,"관측된 공식값만 사용 · 예시 이자 차익은 비용 차감 전 가정",24,muted)
+    us=f"미국 10년−2년(2s10s) {u['bp']:+.1f}bp ({u['date']})" if u and u["date"]<=b["date"] else "미국 비교값 미확인"
+    line(42,1638,us+"  |  출처: 한국은행 ECOS · 미 재무부",25,muted)
+    line(42,1674,"관측된 공식값만 사용 · 예시 이자 차익은 비용 차감 전 가정",24,muted)
     buf=io.BytesIO(); im.save(buf,format="PNG",optimize=True)
     png=buf.getvalue()
     if not png.startswith(b"\x89PNG") or len(png)>9_500_000: raise ValueError("Invalid PNG")
