@@ -75,7 +75,7 @@ def document(key,day,source,title,urls,markers,facts,panels=(),issuer=True):
 
 DOCS=(
 document("jpm_target_20261218","2026-12-18","Reuters","JP모건 PQC 2027년 7월 1일 일부 적용 목표",
- ("https://www.reuters.com/world/dimon-told-bank-ceos-jpmorgan-is-targeting-july-post-quantum-encryption-2026-12-18/","https://www.investing.com/news/economy-news/exclusivedimon-told-bank-ceos-jpmorgan-is-targeting-july-for-postquantum-encryption-5094228","https://uk.marketscreener.com/news/dimon-told-bank-ceos-jpmorgan-is-targeting-july-for-post-quantum-encryption-ce7850ddde89f021"),
+ ("https://www.reuters.com/world/dimon-told-bank-ceos-jpmorgan-is-targeting-july-post-quantum-encryption-2026-12-18/","https://www.investing.com/news/economy-news/exclusivedimon-told-bank-ceos-jpmorgan-is-targeting-july-for-postquantum-encryption-5094228","https://uk.marketscreener.com/news/dimon-told-bank-ceos-jpmorgan-is-targeting-july-for-post-quantum-encryption-ce7850ddde89f021","https://m.g-enews.com/article/World/2026/12/202612190016103088fda4f5ab74_1"),
  ("Dimon","July 1","does not expect all work","certain areas","vendors","2030 or beyond","Jeremy Barnum","Reuters"),
  ("로이터 12/18 소식통 2명 인용: 이달 초 비공개 은행 CEO 회의에서 2027-07-01까지 일부 영역 적용 목표. 전면 전환 완료·확정 발주 아님.",
   "BofA: 글로벌 은행권의 대체로 2030년 이후 계획을 재검토. JP모건의 기존 목표일이 2030년이었다는 뜻은 아님.",
@@ -147,15 +147,18 @@ document("woolworths_20261214","2026-12-14","Woolworths ASX","울워스 사이�
  (panel("매출 감소 추정(12/8~13)",[("그룹 전체 약",180),("호주 식품부문 약",140)],"백만 AUD","포함 관계. 그룹 매출 감소 추정이며 신규 순이익 손실 아님.","subset"),)),
 )
 
-def valid_body(doc,body):
+def valid_body(doc,body,url=None):
     t=norm(body)
-    return len(t)>100 and all(norm(s) in t for s in doc["markers"])
+    markers=doc["markers"]
+    if doc["key"].endswith("jpm_target_20261218") and canonical(url)[0]=="m.g-enews.com":
+        markers=("JP모건","다이먼","7월 1일","일부 핵심 영역","전면 완료가 아니라","로이터통신","12월 18일","관계자 2명","2030년 이후","협력업체","제러미 바넘","신제품과 서비스 개발")
+    return len(t)>100 and all(norm(s) in t for s in markers)
 
 def collect_one(doc,get=fetch_text):
     errors=[]
     for url in doc["urls"]:
         try:
-            if not valid_body(doc,get(url)): raise ValueError("document anchors missing")
+            if not valid_body(doc,get(url),url): raise ValueError("document anchors missing")
             return doc,url,errors
         except Exception as e:
             errors.append(canonical(url)[0]+":"+type(e).__name__)
@@ -199,13 +202,19 @@ def enrich():
             errors.append("PQC·사이버 정량 원천 조회 제한: "+key)
             continue
         health[key]="publisher_body_verified" if not failures else "alternate_body_verified_primary_limited"
-        event=dict(key=key,title=doc["title"],entity=doc["source"],category="양자보안·사이버 정량 근거",url=url)
+        korean_report=key.endswith("jpm_target_20261218") and canonical(url)[0]=="m.g-enews.com"
+        source_label="글로벌이코노믹(로이터 인용)" if korean_report else doc["source"]
+        if korean_report:health[key]="korean_attributed_body_verified_original_runner_limited"
+        event=dict(key=key,title=doc["title"],entity=source_label,category="양자보안·사이버 정량 근거",url=url)
         if is_blocked(event,held+records+added): continue
         if failures: errors.append("원출처 조회 제한·대체 본문 확인: "+key)
         lines.extend(["","<b>"+html.escape("누락 복구 | "+doc["day"]+" · "+doc["title"])+"</b>",
                       "• 근거: "+("발행사 원자료" if doc["issuer"] else "언론 보도·목표/계획, 당사자 확정과 구분")])
         lines.extend("• "+html.escape(f) for f in doc["facts"])
         if key.endswith("jpm_target_20261218"):
+            if korean_report:
+                lines.append("• 로이터 원문 및 동일 기사 재게시본 12/20 수동 직접 열람 완료. 실행 환경 영문 원문 HTTP 접근 실패; 글로벌이코노믹 인용 보도의 날짜·일부 도입·공급업체·기존 은행권 일정·CFO 내용 대조 후 발송. 독립적인 별도 확인 아님.")
+                lines.append('<a href="'+doc["urls"][0]+'">로이터 12/18 원문 (수동 검증)</a>')
             cfo="https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/events/2026/jpmorganchase-to-present-at-the-goldman-sachs-us-financial-services-conference/jpm-at-gs-fin-serv-conf-2026-transcript.pdf"
             try:
                 ct=norm(fetch_text(cfo))
@@ -219,9 +228,9 @@ def enrich():
         for p in doc["panels"]:
             if p["mode"]=="compare" and len(p["rows"])==2:
                 a,b=p["rows"]; lines.append("• "+html.escape(p["title"]+": "+f"{a[0]} {a[1]:,g}{p['unit']} → {b[0]} {b[1]:,g}{p['unit']}"))
-        lines.append('<a href="'+html.escape(url,quote=True)+'">확인 출처: '+html.escape(doc["source"])+"</a>")
-        added.append(event);panels.extend(dict(p,note=p["note"]+" | "+doc["source"]+" "+doc["day"]) for p in doc["panels"])
-        state.setdefault("tracked_policy_event_stages",{})[key.removeprefix("stage:")]={"source_url":url,"source":doc["source"],"status":"issuer_body_verified" if doc["issuer"] else "reported_body_verified_not_issuer","published_date":doc["day"],"first_seen_at":dt.datetime.now(UTC).isoformat()}
+        lines.append('<a href="'+html.escape(url,quote=True)+'">확인 출처: '+html.escape(source_label)+"</a>")
+        added.append(event);panels.extend(dict(p,note=p["note"]+" | "+source_label+" "+doc["day"]) for p in doc["panels"])
+        state.setdefault("tracked_policy_event_stages",{})[key.removeprefix("stage:")]={"source_url":url,"source":source_label,"status":"issuer_body_verified" if doc["issuer"] else "reported_body_verified_not_issuer","published_date":doc["day"],"first_seen_at":dt.datetime.now(UTC).isoformat()}
     c=state.setdefault("last_collection",{})
     c["policy_evidence_health"]=health
     c["errors"]=list(c.get("errors") or [])+errors
@@ -432,6 +441,10 @@ def selftest():
     _,resolved,failures=collect_one(jpm,fixture_get)
     assert resolved and "investing.com" in resolved and failures
     assert not valid_body(jpm,"Reuters Dimon July 1 headline")
+    ko=jpm["urls"][-1]
+    ko_fixture="JP모건 다이먼 7월 1일 일부 핵심 영역 전면 완료가 아니라 로이터통신 12월 18일 관계자 2명 2030년 이후 협력업체 제러미 바넘 신제품과 서비스 개발 "+("확인 "*40)
+    assert valid_body(jpm,ko_fixture,ko)
+    assert not valid_body(jpm,ko_fixture.replace("전면 완료가 아니라",""),ko)
     # No Telegram network requests in the regression. Use runner's existing
     # image dependency helper; preview never enters the real send manifest.
     from scripts.ai_safety_policy_japan_statistics import dependencies
