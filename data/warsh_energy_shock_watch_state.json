@@ -1,13 +1,13 @@
 {
   "schema_version": 6,
   "brent": {
-    "date": "2026-12-17",
-    "value": 89.66000366210938,
-    "d20_pct": -2.490476739680403,
+    "date": "2026-12-18",
+    "value": 87.80000305175781,
+    "d20_pct": -4.5444663542303365,
     "last3": [
-      83.16999816894531,
       86.18000030517578,
-      89.66000366210938
+      89.66000366210938,
+      87.80000305175781
     ],
     "active": false,
     "source": "Yahoo Finance 브렌트 선물 완료 일봉",
@@ -27,9 +27,9 @@
     "sloos": "혼합/중립",
     "real_pce_3m_ann": 2.858929814962252,
     "real_pce_date": "2026-10-01",
-    "bei5y": 2.11,
-    "bei5y_10d_bp": -4.0000000000000036,
-    "bei_date": "2026-12-17"
+    "bei5y": 2.13,
+    "bei5y_10d_bp": 0.9999999999999787,
+    "bei_date": "2026-12-18"
   },
   "verdict": "에너지 충격 경보 기준 미충족",
   "oil_rates": {
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-18T21:50:47.631578+00:00",
+    "date": "2026-12-20T10:02:05.930216+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가와 10년물 분리 — 재정·실질금리·기간프리미엄 등 비유가 요인 우세",
-  "updated_at_utc": "2026-12-18T21:51:14.039550+00:00"
+  "updated_at_utc": "2026-12-20T10:02:32.511508+00:00"
 }
