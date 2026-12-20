@@ -36,33 +36,50 @@
       "matched": 9
     },
     "kepco_notice": {
-      "last_ok_kst": "2026-12-21T04:58:40+09:00",
-      "matched": 0
+      "last_ok_kst": "2026-12-21T08:27:54+09:00",
+      "matched": 1
     },
     "kogas_press": {
-      "last_ok_kst": "2026-12-21T04:58:40+09:00",
+      "last_ok_kst": "2026-12-21T08:27:54+09:00",
       "matched": 0
     },
     "kepco_press": {
-      "last_ok_kst": "2026-12-21T04:58:40+09:00",
+      "last_ok_kst": "2026-12-21T08:27:54+09:00",
       "matched": 0
     }
   },
   "seeded_date": "2026-11-16",
-  "updated_at_kst": "2026-12-21T04:58:40+09:00",
+  "updated_at_kst": "2026-12-21T08:27:54+09:00",
   "source_health": {
     "ok": [
       "kepco_notice",
       "kepco_press",
-      "kogas_press",
-      "motir_clarification",
-      "motir_press"
+      "kogas_press"
     ],
     "partial": [],
-    "failed": {},
-    "complete": true
+    "failed": {
+      "motir_press": "ConnectTimeout: HTTPSConnectionPool(host='www.motir.go.kr', port=443): Max retries exceeded with url: /kor/article/ATCL3f49a5a8c?pageIndex=1 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.motir.go.kr', port=443) at 0x7f6661054aa0>, 'Connection to www.motir.go.kr timed out. (connect timeout=10)'))",
+      "motir_clarification": "ConnectTimeout: HTTPSConnectionPool(host='www.motir.go.kr', port=443): Max retries exceeded with url: /kor/article/ATCLe0854704d?pageIndex=1 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.motir.go.kr', port=443) at 0x7f66607e16d0>, 'Connection to www.motir.go.kr timed out. (connect timeout=10)'))"
+    },
+    "complete": false
   },
-  "pending_delivery": {},
+  "pending_delivery": {
+    "kepco:2872": {
+      "document": {
+        "id": "kepco:2872",
+        "title": "2027년 1분기 연료비조정단가 산정내역",
+        "url": "https://www.kepco.co.kr/home/media/newsroom/notice/boardView.do?boardMngNo=14&boardNo=2872",
+        "source": "kepco_notice",
+        "category": "electric_tariff",
+        "list_date": null,
+        "published": "2026-12-18",
+        "stage": "공식 정책 발표(예산·계획·실제 지급 단계 구별)",
+        "prices": {}
+      },
+      "status": "queued",
+      "discovered_at_kst": "2026-12-21T08:27:54+09:00"
+    }
+  },
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
