@@ -1679,7 +1679,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-20T06:55:22+09:00",
+  "last_scan_kst": "2026-12-20T09:27:02+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1687,6 +1687,8 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 11,
+  "fetch_errors": [
+    "direct_nvidia https://blogs.nvidia.com/feed/: HTTPError HTTP Error 403: Forbidden"
+  ]
 }
