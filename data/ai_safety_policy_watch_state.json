@@ -9,7 +9,7 @@
     "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
-      "PQC·사이버 정량 원천 조회 제한: stage:policy_evidence:jpm_target_20261218"
+      "원출처 조회 제한·대체 본문 확인: stage:policy_evidence:jpm_target_20261218"
     ],
     "google_news_queries_failed": 0,
     "google_news_queries_requested": 178,
@@ -17,7 +17,7 @@
     "google_news_rate_limit_429": 0,
     "material_items": 31,
     "new_articles": 0,
-    "new_events": 3,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -77,7 +77,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 416,
+    "raw_items": 413,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -90,10 +90,10 @@
       "stage:policy_evidence:trendforce_hardware_20261211": "journal_blocked_no_blind_replay",
       "stage:policy_evidence:fsc_meeting_20261220": "journal_blocked_no_blind_replay",
       "stage:policy_evidence:crowd_intrusion_20261209": "journal_blocked_no_blind_replay",
-      "stage:policy_evidence:jpm_target_20261218": "source_access_or_parse_failed",
-      "stage:policy_evidence:crowd_reach_20261210": "publisher_body_verified",
-      "stage:policy_evidence:msrc_20261209": "publisher_body_verified",
-      "stage:policy_evidence:woolworths_20261214": "publisher_body_verified"
+      "stage:policy_evidence:crowd_reach_20261210": "journal_blocked_no_blind_replay",
+      "stage:policy_evidence:msrc_20261209": "journal_blocked_no_blind_replay",
+      "stage:policy_evidence:woolworths_20261214": "journal_blocked_no_blind_replay",
+      "stage:policy_evidence:jpm_target_20261218": "korean_attributed_body_verified_original_runner_limited"
     }
   },
   "nvd_cve_monthly": {
@@ -556,11 +556,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-20T13:24:36.283063+00:00",
+    "updated_at": "2026-12-20T13:29:04.512792+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-20T22:24:36+09:00",
+    "as_of_kst": "2026-12-20T22:29:04+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2217,6 +2217,13 @@
       "source_url": "https://www.crowdstrike.com/en-us/blog/rise-of-artex-how-security-leaders-must-respond/",
       "status": "issuer_body_verified"
     },
+    "policy_evidence:crowd_reach_20261210": {
+      "first_seen_at": "2026-12-20T13:26:02.191239+00:00",
+      "published_date": "2026-12-10",
+      "source": "CrowdStrike",
+      "source_url": "https://www.crowdstrike.com/en-us/blog/new-details-vapor-panda-global-artex-campaign/",
+      "status": "issuer_body_verified"
+    },
     "policy_evidence:fsc_meeting_20261220": {
       "first_seen_at": "2026-12-20T13:20:45.162652+00:00",
       "published_date": "2026-12-20",
@@ -2231,11 +2238,25 @@
       "source_url": "https://www.yna.co.kr/view/AKR20261219014800009",
       "status": "reported_body_verified_not_issuer"
     },
+    "policy_evidence:msrc_20261209": {
+      "first_seen_at": "2026-12-20T13:26:02.191298+00:00",
+      "published_date": "2026-12-09",
+      "source": "Microsoft MSRC",
+      "source_url": "https://www.microsoft.com/en-us/msrc/blog/2026/12/protecting-our-customers-as-we-respond-to-a-new-scale-of-vulnerability-discovery",
+      "status": "issuer_body_verified"
+    },
     "policy_evidence:trendforce_hardware_20261211": {
       "first_seen_at": "2026-12-20T13:20:45.162629+00:00",
       "published_date": "2026-12-11",
       "source": "TrendForce",
       "source_url": "https://www.trendforce.com/presscenter/news/20261211-13353.html",
+      "status": "issuer_body_verified"
+    },
+    "policy_evidence:woolworths_20261214": {
+      "first_seen_at": "2026-12-20T13:26:02.191312+00:00",
+      "published_date": "2026-12-14",
+      "source": "Woolworths ASX",
+      "source_url": "https://announcements.asx.com.au/asxpdf/20261214/pdf/077t1md67r9rgq.pdf",
       "status": "issuer_body_verified"
     },
     "qsec_apple:corecrypto_verification_202605": {
@@ -2564,26 +2585,12 @@
       "source_url": "https://www.ft.com/content/e44a17f9-5be0-4a78-89fb-41c4578838ca",
       "status": "2026-10-17 FT / 2026-10-16 Bloomberg and Reuters early discussions; no signed deal"
     },
-    "policy_evidence:crowd_reach_20261210": {
-      "source_url": "https://www.crowdstrike.com/en-us/blog/new-details-vapor-panda-global-artex-campaign/",
-      "source": "CrowdStrike",
-      "status": "issuer_body_verified",
-      "published_date": "2026-12-10",
-      "first_seen_at": "2026-12-20T13:26:02.191239+00:00"
-    },
-    "policy_evidence:msrc_20261209": {
-      "source_url": "https://www.microsoft.com/en-us/msrc/blog/2026/12/protecting-our-customers-as-we-respond-to-a-new-scale-of-vulnerability-discovery",
-      "source": "Microsoft MSRC",
-      "status": "issuer_body_verified",
-      "published_date": "2026-12-09",
-      "first_seen_at": "2026-12-20T13:26:02.191298+00:00"
-    },
-    "policy_evidence:woolworths_20261214": {
-      "source_url": "https://announcements.asx.com.au/asxpdf/20261214/pdf/077t1md67r9rgq.pdf",
-      "source": "Woolworths ASX",
-      "status": "issuer_body_verified",
-      "published_date": "2026-12-14",
-      "first_seen_at": "2026-12-20T13:26:02.191312+00:00"
+    "policy_evidence:jpm_target_20261218": {
+      "source_url": "https://m.g-enews.com/article/World/2026/12/202612190016103088fda4f5ab74_1",
+      "source": "글로벌이코노믹(로이터 인용)",
+      "status": "reported_body_verified_not_issuer",
+      "published_date": "2026-12-18",
+      "first_seen_at": "2026-12-20T13:30:43.242606+00:00"
     }
   },
   "trail_of_bits_mna_seen": {
@@ -2596,11 +2603,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-20T22:24:36+09:00",
+  "updated_at_kst": "2026-12-20T22:29:04+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-20T13:25:59.245294+00:00",
+    "last_success_at": "2026-12-20T13:30:36.838178+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
