@@ -1679,7 +1679,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-20T09:27:02+09:00",
+  "last_scan_kst": "2026-12-20T14:31:26+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1689,6 +1689,6 @@
   "observations": [],
   "fetch_ok": 11,
   "fetch_errors": [
-    "direct_nvidia https://blogs.nvidia.com/feed/: HTTPError HTTP Error 403: Forbidden"
+    "google 애플 M8 Ultra 기업 서버 메모리: HTTPError HTTP Error 429: Too Many Requests"
   ]
 }
