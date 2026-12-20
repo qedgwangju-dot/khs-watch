@@ -2135,7 +2135,7 @@
     "7cae1b8e1eae9c4eb5d3c5a1": {
       "title": "Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - Stocktwits",
       "source": "Stocktwits",
-      "published_kst": "2026-12-14T12:54:00+09:00",
+      "published_kst": "2026-12-14T03:34:59+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     },
     "bb1ffa918b151d739b0e36e8": {
@@ -2341,11 +2341,17 @@
       "source": "24/7 Wall St.",
       "published_kst": "2026-12-16T21:43:00+09:00",
       "first_seen_kst": "2026-12-21T03:02:46+09:00"
+    },
+    "7cfbba20b15a1a768e607917": {
+      "title": "Analysts see memory shortages persisting beyond 2028 despite new fabs - Chosunbiz",
+      "source": "Chosunbiz",
+      "published_kst": "2026-12-21T06:00:00+09:00",
+      "first_seen_kst": "2026-12-21T07:36:11+09:00"
     }
   },
-  "updated_at_kst": "2026-12-21T06:20:38+09:00",
-  "last_scan_count": 28,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-21T07:36:11+09:00",
+  "last_scan_count": 29,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2405,26 +2411,26 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-20T01:07:50+09:00",
+  "last_successful_delivery_kst": "2026-12-21T07:36:39+09:00",
   "telegram_message_ids": [
-    765
+    766
   ],
-  "telegram_message_id": 765,
+  "telegram_message_id": 766,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      765
+      766
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-20T01:07:50+09:00",
-    "alert_signature": "3e274816955f546246dd7f20aec20742a580cd942bb84ccce697aa0523f38ea6",
+    "confirmed_at_kst": "2026-12-21T07:36:39+09:00",
+    "alert_signature": "07f5367e032fdb36d3b7bdfdc6651d710d3c34508fa34e9ddf9015dacab57e67",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      765
+      766
     ],
     "photo_count": 1
   },
@@ -3643,10 +3649,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-21T06:16:02+09:00",
+    "started_at_kst": "2026-12-21T07:31:46+09:00",
     "rss_error_count": 0,
-    "run_id": "50680275373",
-    "finished_at_kst": "2026-12-21T06:21:00+09:00",
+    "run_id": "50688539252",
+    "finished_at_kst": "2026-12-21T07:36:42+09:00",
     "complete": false,
     "source_held": true
   }
