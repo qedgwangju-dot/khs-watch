@@ -2443,6 +2443,29 @@ def _eia_stock_row(text: str, label: str, n: int=6) -> list[int]:
     return result
 
 
+class NoMaterialStockChange(RuntimeError):
+    """The official table was read successfully but no alert condition changed."""
+
+
+def _eia_weekly_release_window(text: str, week: dt.date, current: dt.datetime) -> None:
+    """A weekly observation is not stale merely because its Friday is 8+ days old."""
+    today = current.astimezone(ZoneInfo("America/New_York")).date()
+    age = (today - week).days
+    release = re.search(r"(?<!Next )Release Date:\s*(\d{1,2}/\d{1,2}/\d{4})", text, re.I)
+    next_release = re.search(r"Next Release Date:\s*(\d{1,2}/\d{1,2}/\d{4})", text, re.I)
+    if release or next_release:
+        if not (release and next_release):
+            raise RuntimeError("EIA 발표일/차기 발표일 불완전 · 기간 초과 확인 불가")
+        published = dt.datetime.strptime(release.group(1), "%m/%d/%Y").date()
+        following = dt.datetime.strptime(next_release.group(1), "%m/%d/%Y").date()
+        if not (1 <= (published-week).days <= 10 and 1 <= (following-published).days <= 10
+                and published <= today <= following and 0 <= age <= 17):
+            raise RuntimeError(f"EIA 주간재고 자료 기간 초과·발표 일정 불일치: {week}/{published}/{following}")
+    elif not 0 <= (current.astimezone(UTC).date()-week).days <= 7:
+        # Legacy fixtures/no publication metadata: do not extend the old TTL.
+        raise RuntimeError(f"EIA 주간재고 자료 기간 초과·지연값 경보 금지: {age}일")
+
+
 def parse_eia_weekly_stock_balance(raw_html: str, current: dt.datetime) -> NewsItem:
     txt=_visible_text(raw_html)
     anchor="Total Crude Oil and Petroleum Products (Incl. SPR)"
@@ -2452,14 +2475,13 @@ def parse_eia_weekly_stock_balance(raw_html: str, current: dt.datetime) -> NewsI
     dates=[dt.datetime.strptime(x,"%m/%d/%y").date() for x in date_strings]
     if any((dates[i+1]-dates[i]).days!=7 for i in range(5)):
         raise RuntimeError("EIA 발표 주간 날짜 간격 불일치")
-    age=(current.astimezone(UTC).date()-dates[-1]).days
-    if age<0 or age>7: raise RuntimeError(f"EIA 주간재고 자료 기간 초과·지연값 경보 금지: {age}일")
+    _eia_weekly_release_window(txt, dates[-1], current)
     com=_eia_stock_row(txt,"Commercial Crude Oil (Excl. Lease Stock)")
     sp=_eia_stock_row(txt,"SPR")
     crude_total=_eia_stock_row(txt,"Crude Oil (Including SPR)")
     gas=_eia_stock_row(txt,"Total Motor Gasoline")
     dist=_eia_stock_row(txt,"Distillate Fuel Oil")
-    if any(com[i]+sp[i]!=crude_total[i] for i in (-1,-2)):
+    if any(abs(com[i]+sp[i]-crude_total[i])>1 for i in (-1,-2)):
         raise RuntimeError("EIA 상업용 원유·전략비축유 합계 검산 실패")
     if not (200000<com[-1]<800000 and 100000<gas[-1]<500000
             and 20000<dist[-1]<300000 and 0<sp[-1]<800000):
@@ -2479,8 +2501,12 @@ def parse_eia_weekly_stock_balance(raw_html: str, current: dt.datetime) -> NewsI
         (c_change >= 3000 and g_change >= 3000)
         or (g_change >= 4000 and d_change >= 1500)
     )
-    if not (material_draw or material_reversal or material_joint_build):
-        raise RuntimeError("EIA 재고 경보 변화 임계치 미충족")
+    # A new official weekly SPR draw or refill is its own physical supply
+    # signal, not contingent on commercial crude/gasoline/distillate thresholds.
+    # The existing immutable week-end key still limits it to one alert/week.
+    spr_change = sp[-1] - sp[-2]
+    if not (material_draw or material_reversal or material_joint_build or spr_change != 0):
+        raise NoMaterialStockChange("EIA 재고 경보 변화 임계치 미충족")
     title=(f"EIA stocks week {dates[-1].isoformat()} kbar;"
            f" commercial {com[-1]} delta {com[-1]-com[-2]:+d};"
            f" gasoline {gas[-1]} delta {gas[-1]-gas[-2]:+d};"
@@ -2612,13 +2638,21 @@ def _build_eia_stock_body(rows: list[NewsItem], oil: Quote | None,
     lines=[
         current.astimezone(KST).strftime("%Y년 %m월 %d일 %H:%M KST"),"",
         "[현재 숫자]",f"기준               {m['week']} · 단위 백만 배럴",
-        f"상업용 원유        {mm('commercial'):.3f} · 전주 {mm('c_delta'):+.3f}",
-        f"휘발유             {mm('gasoline'):.3f} · 전주 {mm('g_delta'):+.3f}",
-        f"증류유             {mm('distillate'):.3f} · 전주 {mm('d_delta'):+.3f}",
-        f"전략비축유         {mm('spr'):.3f} · 전주 {mm('spr_delta'):+.3f}",
+        f"전략비축유         {mm('spr')-mm('spr_delta'):.3f} → {mm('spr'):.3f} · 전주 {mm('spr_delta'):+.3f} ({100*mm('spr_delta')/(mm('spr')-mm('spr_delta')):+.2f}%)",
+        f"상업용 원유        {mm('commercial')-mm('c_delta'):.3f} → {mm('commercial'):.3f} · 전주 {mm('c_delta'):+.3f}",
+        f"휘발유             {mm('gasoline')-mm('g_delta'):.3f} → {mm('gasoline'):.3f} · 전주 {mm('g_delta'):+.3f}",
+        f"증류유             {mm('distillate')-mm('d_delta'):.3f} → {mm('distillate'):.3f} · 전주 {mm('d_delta'):+.3f}",
         "","[핵심]",
         "상업용 원유 재고와 전략비축유는 다른 계정입니다. 증류유는 경유·난방유 포함.",
         "상업용 원유 감소만으로 모든 정제품 부족을 확정하지 않습니다.",
+        *(
+            ["전략비축유 감소는 시장 완충 여력 축소 신호입니다. 재고 순감소는 실제 총방출량과 다릅니다.",
+             "방출 종료로 추가 공급이 줄거나 비축유 반환·재매입이 늘면 유가 상승 요인이 될 수 있습니다. 생산 증가·수요 둔화는 반대 요인입니다.",
+             "한국은 유가 상승 시 원유 수입비·항공/운송비·물가 부담 확대 가능. 정유사는 제품별 정제마진을 별도 확인합니다."]
+            if int(m["spr_delta"]) < 0 else
+            ["전략비축유 순증가는 비상 대응 여력 회복 신호입니다. 신규 매입인지 기존 계약 반환인지는 별도 확인합니다."]
+            if int(m["spr_delta"]) > 0 else []
+        ),
         *(
             [
                 "상업용 원유·휘발유 재고 동반 증가가 확인됐습니다. 정제품 재고와 분리해 해석합니다.",
@@ -2861,6 +2895,8 @@ def fetch_news(current: dt.datetime) -> tuple[list[NewsItem], list[str]]:
         try:
             page=fetch_bytes(source_url,timeout=7,attempts=1).decode("utf-8",errors="replace")
             results[description]=(parser(page,current),None)
+        except NoMaterialStockChange:
+            results[description]=(None,None)
         except Exception as exc:
             results[description]=(None,f"{type(exc).__name__}: {exc}")
     for description,source_url,parser,stable_id in extra_official:
@@ -2879,8 +2915,10 @@ def fetch_news(current: dt.datetime) -> tuple[list[NewsItem], list[str]]:
         row,error=results.get(description,(None,"응답 결과 없음"))
         if row is not None:
             items.append(row)
-        else:
+        elif error is not None:
             errors.append(f"{description}: {error}")
+        else:
+            print(f"official_source_no_material_change={description}",flush=True)
 
     # Only attempt secondary corroboration while the dated IEA action remains
     # unreported and the first-party IEA website is inaccessible.
@@ -6043,7 +6081,7 @@ def run_monitor(current: dt.datetime) -> int:
         elif kind == "eia_refining_crack_watch":
             title = "미국 정제마진·정유사 이익 병목 변화"
         elif kind == "eia_weekly_stock_balance":
-            title = "미국 EIA 상업용 원유·경유·휘발유 재고"
+            title = "미국 전략비축유·상업용 원유·정제품 주간 변화"
         elif kind == "iea_oct15_reserve_execution":
             title = "IEA 비축유 잔여 방출·경유 우선 집행"
         elif kind == "delek_tyler_dpa":
@@ -6093,6 +6131,8 @@ def run_monitor(current: dt.datetime) -> int:
         pending_state = build_pending_state(
             state, current_event_id, kind, current, alert["market"]
         )
+        if kind == "eia_weekly_stock_balance":
+            pending_state["alerted_events"] = {**(state.get("alerted_events") or {}), **pending_state["alerted_events"]}
         TITLE_PATH.write_text(title + "\n", encoding="utf-8")
         BODY_PATH.write_text(body, encoding="utf-8")
         ALERT_JSON_PATH.write_text(json.dumps(alert, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

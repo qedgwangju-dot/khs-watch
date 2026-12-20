@@ -75,3 +75,50 @@ class TestVisual(unittest.TestCase):
                 mock.reset_mock()
                 with self.assertRaisesRegex(RuntimeError,"no blind resend"): v.send({"event_id":"event"},"test",[(png,"caption")])
                 self.assertEqual([x.args[1] for x in mock.call_args_list],["getMe","getChat"])
+
+
+    def test_spr_history_full_chart_and_conflicting_table(self):
+        # Synthetic fixture tests continuity and exact matching, never live data.
+        import calendar
+        from PIL import Image
+        week=dt.date(2026,12,11)
+        days=[week-dt.timedelta(weeks=i) for i in range(104,-1,-1)]
+        vals=[393050+200*i if i<64 else 405000-3500*(i-64) for i in range(105)]
+        vals[-2:]=[267072,263108]
+        rows={}
+        for day,value in zip(days,vals):
+            rows.setdefault(day.strftime("%Y-%b"),[]).append(day.strftime("%m/%d")+" "+f"{value:,}")
+        raw="Weekly U.S. Ending Stocks of Crude Oil in SPR (Thousand Barrels) "
+        raw+=" ".join(k+" "+" ".join(x) for k,x in rows.items())
+        raw+=" Release Date: 12/16/2026 Next Release Date: 12/23/2026"
+        metrics={"week":week.isoformat(),"spr":263108,"spr_delta":-3964,
+            "commercial":422481,"c_delta":-2074,"gasoline":226344,"g_delta":3109,
+            "distillate":113340,"d_delta":637}
+        now=dt.datetime(2026,12,20,13,tzinfo=dt.timezone.utc)
+        report=v.spr_history(raw,now,metrics)
+        self.assertEqual(len(report["kbar"]),105)
+        self.assertEqual(report["kbar"][-2:],[267072,263108])
+        with self.assertRaisesRegex(ValueError,"value mismatch"):
+            v.spr_history(raw,now,{**metrics,"spr":263109})
+        with self.assertRaisesRegex(ValueError,"incomplete"):
+            v.spr_history(raw.replace(days[30].strftime("%m/%d")+" "+f"{vals[30]:,}","",1),now,metrics)
+        with tempfile.TemporaryDirectory() as t:
+            entry=v.make_spr_focus(report,Path(t))
+            self.assertEqual(entry["width"],1080)
+            self.assertEqual(entry["height"],2100)
+            self.assertEqual(len(entry["series"][0]["values"]),105)
+            self.assertIn("267.072",entry["caption"])
+            with Image.open(Path(t)/entry["file"]) as png:
+                self.assertEqual(png.format,"PNG")
+                self.assertEqual(png.size,(1080,2100))
+
+    def test_core_caption_overflow_retains_actual_chart(self):
+        import json
+        with tempfile.TemporaryDirectory() as t:
+            folder=Path(t)
+            s=v.series("검증 재고","백만 배럴",["2026-12-04","2026-12-11"],[267.072,263.108],"EIA")
+            text="\n".join("설명 " + "가"*360 for i in range(6))
+            v.make_pages("서식 검증",text,[s],[],folder)
+            m=json.loads((folder/(v.PREFIX+"_manifest.json")).read_text())
+            self.assertTrue(all(p["series"] for p in m["pages"]))
+            self.assertEqual(sum(not x.get("reference_repeat") for p in m["pages"] for x in p["series"]),1)

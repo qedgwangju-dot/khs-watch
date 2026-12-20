@@ -1807,10 +1807,34 @@ class IranHormuzMarketTurnTests(unittest.TestCase):
                .replace("417,797","415,800")
                .replace("694,158","692,161")
                .replace("215,949","211,550")
-               .replace("104,901","103,800"))
+               .replace("104,901","103,800")
+               .replace("276,361","279,535")
+               .replace("692,161","695,335"))
         with self.assertRaisesRegex(RuntimeError,"임계치 미충족"):
             MODULE.parse_eia_weekly_stock_balance(
                 small,dt.datetime(2026,11,19,0,20,tzinfo=dt.timezone.utc))
+
+    def test_spr_weekly_draw_detected_on_valid_publication_window(self):
+        raw="""Weekly Stocks Thousand Barrels
+        11/06/26 11/13/26 11/20/26 11/27/26 12/04/26 12/11/26
+        Total Crude Oil and Petroleum Products (Incl. SPR)
+        1,495,268 1,501,299 1,496,032 1,495,197 1,498,436 1,493,585
+        Crude Oil (Including SPR)
+        693,952 694,158 692,371 692,652 691,627 685,589
+        Commercial Crude Oil (Excl. Lease Stock)
+        414,417 417,797 418,906 422,194 424,555 422,481
+        SPR 279,535 276,361 273,465 270,458 267,072 263,108
+        Total Motor Gasoline 210,757 215,949 217,682 218,820 223,235 226,344
+        Distillate Fuel Oil 103,330 104,901 105,616 106,809 112,703 113,340
+        Release Date: 12/16/2026 Next Release Date: 12/23/2026"""
+        now=dt.datetime(2026,12,20,13,tzinfo=dt.timezone.utc)
+        row=MODULE.parse_eia_weekly_stock_balance(raw,now)
+        m=MODULE._eia_stock_metrics([row])
+        self.assertEqual(m["spr"],263108)
+        self.assertEqual(m["spr_delta"],-3964)
+        self.assertEqual(MODULE.event_id(row.event_kind,[row]),"eia_weekly_stock_balance:2026-12-11")
+        self.assertIn("267.072",MODULE._build_eia_stock_body([row],None,now,None))
+        self.assertRaisesRegex(RuntimeError,"기간 초과",MODULE.parse_eia_weekly_stock_balance,raw,dt.datetime(2026,12,24,18,tzinfo=dt.timezone.utc))
 
     def test_eia_oct16_old_news_cannot_fire_on_oct25(self):
         now=dt.datetime(2026,10,25,1,tzinfo=dt.timezone.utc)
