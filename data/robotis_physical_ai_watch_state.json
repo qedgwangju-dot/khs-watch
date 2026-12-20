@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-20T06:14:23.946194+00:00",
+  "updated_at": "2026-12-20T11:07:55.773413+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1243,25 +1243,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 50303543001,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "eb9feee1e1c6c24ab41b3b888e9a21b99ee9fc7d2f6eca2212148941e88da055",
-        "f0bb0e94ccda9231a6340e8d791a3c87595e21ccd8614be3c2661b92c49a9044"
-      ],
-      "message_ids": [
-        492
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-18T13:19:58.306473+00:00"
-    },
-    {
       "run_id": 50308304124,
       "outcome": "normal_silence",
       "confirmed_event_keys": [],
@@ -1466,17 +1447,27 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-20T06:14:23.946194+00:00"
+    },
+    {
+      "run_id": 50617140121,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-20T11:07:55.773413+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50589915426,
+    "run_id": 50617140121,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-20T06:14:23.946194+00:00"
+    "state_timestamp_utc": "2026-12-20T11:07:55.773413+00:00"
   },
   "last_selected_events": [],
   "message_corrections": {
