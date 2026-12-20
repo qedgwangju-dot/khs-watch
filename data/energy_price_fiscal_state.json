@@ -76,8 +76,10 @@
         "stage": "공식 정책 발표(예산·계획·실제 지급 단계 구별)",
         "prices": {}
       },
-      "status": "queued",
-      "discovered_at_kst": "2026-12-21T08:27:54+09:00"
+      "status": "sending",
+      "discovered_at_kst": "2026-12-21T08:27:54+09:00",
+      "attempt_run_id": "50694715431",
+      "last_attempt_kst": "2026-12-21T08:28:34+09:00"
     }
   },
   "delivery_receipts": {
