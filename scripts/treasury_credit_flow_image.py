@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import exchange_calendars
@@ -16,7 +17,7 @@ from treasury_trend_plot import (
 
 PNG_NAME = "treasury_credit_flow_chart.png"
 DATA_NAME = "treasury_credit_flow_chart_data.json"
-VERSION = "treasury-credit-trends-v2"
+VERSION = "treasury-credit-trends-v3"
 FUND_LABELS = {
     "SHY": "단기 국채", "IEF": "중기 국채", "TLT": "장기 국채",
     "LQD": "투자등급 회사채", "HYG": "고수익 회사채",
@@ -234,6 +235,246 @@ def _funding_and_real(page, data):
               size=22, color=MUTED, gap=5)
 
 
+def _change_from_points(points, *, scale=1.0):
+    """Return the latest adjacent-observation change, preserving missing gaps."""
+    if not points or len(points) < 2:
+        return None, None
+    previous, latest = points[-2], points[-1]
+    try:
+        previous_day = dt.date.fromisoformat(previous[0])
+        latest_day = dt.date.fromisoformat(latest[0])
+        if not 0 < (latest_day - previous_day).days <= 4:
+            return None, latest[0]
+        previous_value, latest_value = previous[1], latest[1]
+        if previous_value is None or latest_value is None:
+            return None, latest[0]
+        previous_value = float(previous_value)
+        latest_value = float(latest_value)
+        if not math.isfinite(previous_value) or not math.isfinite(latest_value):
+            return None, latest[0]
+    except (TypeError, ValueError, IndexError):
+        return None, None
+    return (latest_value - previous_value) * scale, latest[0]
+
+
+def _validated_history(source, key, value_key, *, start):
+    if not isinstance(source, dict):
+        return []
+    date = source.get("date")
+    points = dated_values(source.get("history"), key, start=start, end=date)
+    return points if matches_endpoint(points, date, source.get(value_key)) else []
+
+
+def _history_change(source, key, value_key, *, start):
+    points = _validated_history(source, key, value_key, start=start)
+    return _change_from_points(points, scale=100.0)
+
+
+def _sign_bp(value):
+    if value is None:
+        return None
+    if value > 0.5:
+        return 1
+    if value < -0.5:
+        return -1
+    return 0
+
+
+def _alignment_axis(signs, *, stable_is_supportive=False):
+    if not signs or any(value is None for value in signs):
+        return "unknown"
+    if all(value <= 0 for value in signs) and (stable_is_supportive or any(value < 0 for value in signs)):
+        return "supportive"
+    if all(value >= 0 for value in signs) and any(value > 0 for value in signs):
+        return "burden"
+    if all(value == 0 for value in signs):
+        return "neutral"
+    return "mixed"
+
+
+def _format_alignment_reading(label, change):
+    delta_bp, date = change
+    if delta_bp is None:
+        return f"{label} 확인 대기"
+    if delta_bp > 0.5:
+        direction, amount = "↑", delta_bp
+    elif delta_bp < -0.5:
+        direction, amount = "↓", abs(delta_bp)
+    else:
+        direction, amount = "↔", 0.0
+    suffix = f" · {str(date)[5:]}" if date else ""
+    return f"{label} {direction} {amount:.0f}bp{suffix}"
+
+
+def _equity_alignment(data):
+    """Summarize three jointly interpreted axes without using nominal Treasury yields."""
+    real_change = _history_change(
+        data.get("real_yield"), "real", "real", start=data.get("start"),
+    )
+    oas_source = data.get("oas") or {}
+    oas_changes = {
+        ticker: _change_from_points(oas_source.get(ticker), scale=1.0)
+        for ticker in ("LQD", "HYG")
+    }
+    repo_changes = {
+        key: _history_change(data.get("repo"), key, key, start=data.get("start"))
+        for key in ("SOFR", "TGCR")
+    }
+    real_sign = _sign_bp(real_change[0])
+    credit_signs = [_sign_bp(oas_changes[ticker][0]) for ticker in ("LQD", "HYG")]
+    funding_signs = [_sign_bp(repo_changes[key][0]) for key in ("SOFR", "TGCR")]
+    axes = {
+        "실질금리": "unknown" if real_sign is None else "supportive" if real_sign < 0 else "burden" if real_sign > 0 else "neutral",
+        "신용스프레드": _alignment_axis(credit_signs, stable_is_supportive=True),
+        "단기조달": _alignment_axis(funding_signs, stable_is_supportive=True),
+    }
+    supportive = sum(value == "supportive" for value in axes.values())
+    burden = sum(value == "burden" for value in axes.values())
+    available = sum(value != "unknown" for value in axes.values())
+    if available == 3 and supportive == 3:
+        status, status_color = "우호 조합 정렬 · 3/3축", GREEN
+    elif available == 3 and burden == 3:
+        status, status_color = "부담 조합 정렬 · 3/3축", RED
+    elif available == 3 and supportive == 0 and burden == 0:
+        status, status_color = "보합·혼조 · 한쪽으로 모이지 않음", MUTED
+    else:
+        status = f"혼조·확인 대기 · 우호 {supportive}/3축 · 부담 {burden}/3축 · 확인 가능 {available}/3축"
+        status_color = MUTED
+    readings = [
+        _format_alignment_reading("실질금리", real_change),
+        _format_alignment_reading("LQD OAS", oas_changes["LQD"]),
+        _format_alignment_reading("HYG OAS", oas_changes["HYG"]),
+        _format_alignment_reading("SOFR", repo_changes["SOFR"]),
+        _format_alignment_reading("TGCR", repo_changes["TGCR"]),
+    ]
+    return {"status": status, "status_color": status_color, "axes": axes,
+            "supportive_axes": supportive, "burden_axes": burden,
+            "available_axes": available, "readings": readings}
+
+
+def _relative_bp_series(points, *, scale=1.0):
+    """Express each series as bp change from its first valid observation."""
+    baseline = next((value for _, value in points if value is not None), None)
+    if baseline is None:
+        return [(date, None) for date, _ in points]
+    return [(date, None if value is None else (value - baseline) * scale)
+            for date, value in points]
+
+
+def _equity_alignment_trend_series(data):
+    start = data.get("start")
+    series = []
+    real_points = _validated_history(data.get("real_yield"), "real", "real", start=start)
+    series.append((BLUE, "실질금리", _relative_bp_series(real_points, scale=100.0)))
+
+    oas = data.get("oas") or {}
+    for ticker, color in (("LQD", "#7256A0"), ("HYG", RED)):
+        series.append((color, f"{ticker} OAS", _relative_bp_series(oas.get(ticker, []))))
+
+    repo = data.get("repo")
+    for key, color in (("SOFR", "#9A592B"), ("TGCR", GREEN)):
+        points = _validated_history(repo, key, key, start=start)
+        series.append((color, key, _relative_bp_series(points, scale=100.0)))
+    return series
+
+
+def _equity_alignment_trend(page, data):
+    trend_series = _equity_alignment_trend_series(data)
+    dates = [date for _, _, points in trend_series for date, _ in points]
+    window = f"{min(dates)}~{max(dates)}" if dates else "기간 확인 대기"
+    page.para(f"지표별 추세선 · {window}", size=29, color=NAVY, bold=True, gap=1)
+    page.para("위 조합은 각 지표의 최근 관측 간 변화, 아래 선은 기간 첫 관측값 대비 변화입니다. 두 방향은 다를 수 있습니다.",
+              size=19, color=MUTED, gap=1)
+    series_by_name = {name: (color, points) for color, name, points in trend_series}
+
+    def last_delta(name):
+        points = series_by_name[name][1]
+        return next((value for _, value in reversed(points) if value is not None), None)
+
+    def category(values):
+        if not values or any(value is None for value in values):
+            return "확인 대기", MUTED
+        if all(value <= 0.5 for value in values) and any(value < -0.5 for value in values):
+            return "하락·부담 완화 가능", GREEN
+        if all(value >= -0.5 for value in values) and any(value > 0.5 for value in values):
+            return "상승·부담 가능", RED
+        if all(abs(value) <= 0.5 for value in values):
+            return "보합", MUTED
+        return "혼조", MUTED
+
+    def plot_group(title, names):
+        values = [last_delta(name) for name in names]
+        direction, color = category(values)
+        details = " · ".join(
+            f"{name} {value:+.0f}bp" if value is not None else f"{name} 확인 대기"
+            for name, value in zip(names, values)
+        )
+        page.para(f"{title} · {details} · {direction}", size=23, color=color, bold=True, gap=0)
+        if len(names) > 1:
+            _legend(page, [(name, series_by_name[name][0]) for name in names], spacing=300)
+        plot_height = 202
+        trend_plot(page, (MARGIN, page.y, WIDTH - MARGIN, page.y + plot_height),
+                   [(series_by_name[name][0], series_by_name[name][1]) for name in names],
+                   zero=True, precision=0)
+        page.y += plot_height + 14
+
+    plot_group("10년 실질금리 · 첫 관측 대비", ["실질금리"])
+    plot_group("회사채 신용스프레드 OAS · 첫 관측 대비", ["LQD OAS", "HYG OAS"])
+    plot_group("단기 조달금리 · 첫 관측 대비", ["SOFR", "TGCR"])
+    page.para("세로축은 각 그래프의 첫 관측값 대비 bp 변화입니다. 위쪽은 해당 지표 상승, 아래쪽은 하락입니다. 실질금리·신용스프레드·조달금리 하락은 부담 완화에 보탬이 될 수 있지만, 경기·정책 맥락과 함께 봐야 하며 단독 매매 신호는 아닙니다. 관측 공백은 선으로 잇지 않습니다.",
+              size=20, color=MUTED, gap=1)
+
+
+def _alignment_card(page, x, y, width, *, title, condition, explanation, accent, background):
+    condition_lines = page.wrap(condition, width - 58, 28, True)
+    explanation_lines = page.wrap(explanation, width - 58, 21)
+    height = 26 + 38 + len(condition_lines) * 36 + len(explanation_lines) * 29 + 20
+    page.draw.rounded_rectangle((x, y, x + width, y + height), radius=18, fill=background)
+    page.draw.rounded_rectangle((x, y, x + 9, y + height), radius=4, fill=accent)
+    yy = y + 16
+    page.text(x + 24, yy, title, 24, accent, True)
+    yy += 36
+    for line in condition_lines:
+        page.text(x + 24, yy, line, 28, NAVY, True)
+        yy += 36
+    for line in explanation_lines:
+        page.text(x + 24, yy, line, 21, MUTED)
+        yy += 29
+    return height
+
+
+def _equity_alignment_section(page, data):
+    summary = _equity_alignment(data)
+    page.para("함께 보면 · 주식시장 방향 조합", size=35, color=NAVY, bold=True, gap=1)
+    page.para("명목 국채금리 하나로 방향을 정하지 않고, 실질금리·신용스프레드·단기조달 여건을 함께 봅니다.",
+              size=23, color=MUTED, gap=5)
+    page.para(f"최근 관측 조합: {summary['status']}", size=27,
+              color=summary["status_color"], bold=True, gap=4)
+    page.para("  |  ".join(summary["readings"]), size=21, color=MUTED, gap=7)
+    width = (WIDTH - 2 * MARGIN - 16) // 2
+    x_left, x_right = MARGIN, MARGIN + width + 16
+    y = page.y
+    left_height = _alignment_card(
+        page, x_left, y, width,
+        title="주식에 우호적일 수 있는 조합",
+        condition="실질금리 ↓ + LQD·HYG OAS ↔/↓\nSOFR·TGCR ↔/↓",
+        explanation="할인율 부담, 신용 위험 보상, 단기 조달 부담이 함께 낮아지는지 확인합니다.",
+        accent=GREEN, background="#E5F3ED",
+    )
+    right_height = _alignment_card(
+        page, x_right, y, width,
+        title="주식에 부담이 커질 수 있는 조합",
+        condition="실질금리 ↑ + LQD·HYG OAS ↔/↑\nSOFR·TGCR ↔/↑",
+        explanation="할인율·신용 우려·자금 조달 비용이 동시에 커지는지 확인합니다.",
+        accent=RED, background="#F8E9E7",
+    )
+    page.y = y + max(left_height, right_height) + 8
+    page.para("혼재·미확인 항목이 있으면 방향 판정은 보류합니다. 국채금리 하락은 경기 우려를 반영할 수도 있고, ETF 설정·환매 추정은 주식 순매수가 아닙니다.",
+              size=21, color=MUTED, gap=4)
+    _equity_alignment_trend(page, data)
+    return summary
+
+
 def render_image(data, path):
     page = Page()
     rate = _positive_decimal(data["fx"].get("rate"))
@@ -258,6 +499,7 @@ def render_image(data, path):
     _etf_section(page, data, rate)
     _credit_section(page, data)
     _funding_and_real(page, data)
+    _equity_alignment_section(page, data)
     if rate:
         fx = data["fx"]
         basis_date = str(fx["date"]).split()[0]
