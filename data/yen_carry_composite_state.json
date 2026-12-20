@@ -17,14 +17,14 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 110913.84236097336,
+  "fx_age_seconds": 131486.1817190647,
   "fx_signal_eligible": false,
   "initialized": true,
   "policy_path": {
     "cftc_net_short": 27749.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "checked_at_kst": "2026-12-20T13:43:44+09:00",
+    "checked_at_kst": "2026-12-20T19:26:37+09:00",
     "elevated_vol": false,
     "fx_vol_ratio": 0.7163015905701472,
     "gradual_absorption": true,
@@ -58,7 +58,7 @@
   },
   "real_rate_overlay": {
     "available": false,
-    "checked_at_kst": "2026-12-20T13:43:44+09:00",
+    "checked_at_kst": "2026-12-20T19:26:37+09:00",
     "errors": [
       "RuntimeError: proxy race timeout=20s HTTPError: HTTP Error 403: Forbidden | direct race timeout=10s HTTPError: HTTP Error 403: Forbidden"
     ],
@@ -80,11 +80,11 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-20T13:43:38+09:00"
+    "updated_at_kst": "2026-12-20T19:26:31+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-20T13:43:32+09:00",
+  "updated_at_kst": "2026-12-20T19:26:25+09:00",
   "values": {
     "cftc_net_short": 27749,
     "cftc_net_short_pct_oi": 7.434925313148905,
