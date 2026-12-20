@@ -2,16 +2,20 @@
 """AI 하드웨어·소프트웨어 상대강도: 동일 거래일 종가·독립 가격원천 검증."""
 import hashlib
 import html
+import io
 import json
 import math
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.parse
 import urllib.request
+import uuid
+import warnings
 from datetime import date, datetime, time as clock_time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -26,6 +30,7 @@ THRESH_5D = float(os.getenv('WARSH_ROTATION_5D_PP') or '5')
 THRESH_3D = float(os.getenv('WARSH_ROTATION_3D_PP') or '3')
 MAX_SOURCE_GAP_BP = float(os.getenv('WARSH_AI_ROTATION_MAX_SOURCE_GAP_BP') or '12')
 METHODOLOGY_VERSION = '2026-12-01-v7-exact-exchange-sessions'
+PNG_REPORT_VERSION = '2026-12-20-v1-verified-price-charts'
 UA = 'Mozilla/5.0 (compatible; khs-watch/3.2; +https://github.com/qedgwangju-dot/khs-watch)'
 YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/{}?range=1mo&interval=1d&includePrePost=false'
 SYMBOLS = {
@@ -584,13 +589,13 @@ def get_bot_username():
 def source_link(label, url):
     return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
 
-def send(msg, before_send=None):
+def send(msg, before_send=None, photo=None, audit=True):
     if not CHAT_ID:
         raise RuntimeError('Telegram 채팅 식별값이 없습니다')
     username = get_bot_username()
     if username.lower() != EXPECTED_BOT.lower():
         raise RuntimeError(f'Telegram 봇 불일치: 예상 @{EXPECTED_BOT}, 실제 @{username}')
-    if len(msg) >= 4096:
+    if photo is None and len(msg) >= 4096:
         raise RuntimeError('Telegram 글자 수 초과 — 내용 잘림 전송 금지')
     query = urllib.parse.urlencode({'chat_id': CHAT_ID})
     target = telegram_json(f'https://api.telegram.org/bot{TOKEN}/getChat?{query}')
@@ -603,17 +608,26 @@ def send(msg, before_send=None):
     payload = urllib.parse.urlencode({
         'chat_id': str(resolved), 'text': msg, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'
     }).encode()
-    request = urllib.request.Request(f'https://api.telegram.org/bot{TOKEN}/sendMessage', data=payload, method='POST')
+    request = (photo_request(resolved,msg,photo) if photo is not None else
+               urllib.request.Request(f'https://api.telegram.org/bot{TOKEN}/sendMessage',data=payload,method='POST'))
     if before_send is not None:
         before_send()
-    output = telegram_json(request)
+    output = telegram_json(request,timeout=40 if photo is not None else 25)
     result = output.get('result') or {}
     mid = result.get('message_id')
     if (output.get('ok') is not True or type(mid) is not int or mid <= 0
             or (result.get('chat') or {}).get('id') != resolved):
         raise RuntimeError('Telegram 전송·수신처 미확인 — 보류 기록 대조 전 재시도 금지')
-    print('ai_rotation_response_chat_verified=true', flush=True)
-    print(f'ai_rotation_telegram_delivery_confirmed=true bot=@{username} id={mid}')
+    if photo is not None:
+        sizes=result.get('photo')
+        if not isinstance(sizes,list) or not sizes or not any(
+                isinstance(q,dict) and q.get('file_id') and q.get('width',0)>0 and q.get('height',0)>0 for q in sizes):
+            raise RuntimeError('Telegram 사진 전송 결과 미확인 — 텍스트 대체 성공 처리 금지')
+        if audit:
+            print('ai_rotation_photo_delivery_confirmed=true',flush=True)
+    if audit:
+        print('ai_rotation_response_chat_verified=true', flush=True)
+        print(f'ai_rotation_telegram_delivery_confirmed=true bot=@{username} id={mid}',flush=True)
     return mid
 
 def displayed_signature(s):
@@ -712,6 +726,282 @@ def message(s, correction=False, old=None):
     ]
     return '\n'.join(lines)
 
+
+def chart_data(s, old=None, correction=False):
+    """Use the same checked 7 consecutive closes as the text signal.
+    No extra quote provider, interpolation, simulated prices or inferred flows.
+    """
+    names = list(SYMBOLS)
+    prices = {name: s['source_checks'][name]['checked_close_prices'] for name in names}
+    dates = sorted(prices['반도체'])
+    expected = expected_sessions(datetime.combine(date.fromisoformat(s['date']),
+                                                   clock_time(18), tzinfo=NY))
+    if dates != expected or dates[-1] != s['date'] or any(sorted(v) != dates for v in prices.values()):
+        raise RuntimeError('PNG 원자료의 공식 7개 거래일 불일치')
+    if s['window'] != {'1d':dates[-2], '3d':dates[-4], '5d':dates[-6]}:
+        raise RuntimeError('PNG·본문 비교기간 불일치')
+    if any(not math.isfinite(float(v)) or float(v)<=0
+           for row in prices.values() for v in row.values()):
+        raise RuntimeError('PNG 원자료 종가 오류')
+    def ret(name, end, start):
+        return (float(prices[name][dates[end]])/float(prices[name][dates[start]])-1)*100
+    cur = {name: {w:float(s['returns'][name][w]) for w in ('3d','5d')} for name in names}
+    prev = {name:{'3d':ret(name,-2,-5),'5d':ret(name,-2,-7)} for name in names}
+    prev_date = dates[-2]
+    # A correction compares with the actual preceding same-date snapshot only
+    # if its trading window was valid; normal reports compare prior close.
+    if correction and old and old.get('date')==s['date'] and old.get('window')==s['window']:
+        try:
+            candidate={name:{w:float(old['returns'][name][w]) for w in ('3d','5d')} for name in names}
+            if all(math.isfinite(v) for row in candidate.values() for v in row.values()):
+                prev,prev_date=candidate,old['date']+' 직전판'
+        except (KeyError,TypeError,ValueError):
+            pass
+    for name in names:
+        for w,n in (('3d',-4),('5d',-6)):
+            if abs(ret(name,-1,n)-cur[name][w])>0.005:
+                raise RuntimeError(f'PNG와 본문 수익률 불일치: {name} {w}')
+    def group_values(rows):
+        return {g:sum(rows[n]['5d'] for n in members)/len(members) for g,members in BASKETS.items()}
+    groups=group_values(cur)
+    pgroups=group_values(prev)
+    spread={w:cur['반도체'][w]-cur['소프트웨어'][w] for w in ('3d','5d')}
+    pspread={w:prev['반도체'][w]-prev['소프트웨어'][w] for w in ('3d','5d')}
+    for w in ('3d','5d'):
+        if abs(spread[w]-float(s['relative_'+w]))>1e-8:
+            raise RuntimeError('PNG·본문 반도체 초과수익 불일치')
+    for g,value in groups.items():
+        if abs(value-float(s['baskets'][g]['5d']))>1e-8 or abs(value-cur['소프트웨어']['5d']-float(s['baskets'][g]['vs_software_5d']))>1e-8:
+            raise RuntimeError('PNG·본문 업종 묶음 불일치')
+    return dict(dates=dates,prices=prices,current=cur,previous=prev,prev_date=prev_date,
+                groups=groups,previous_groups=pgroups,spread=spread,previous_spread=pspread)
+
+def visual_interpretation(s, v):
+    # Explain the measured arithmetic change; never invent economic causation.
+    c,p=v['spread']['5d'],v['previous_spread']['5d']
+    direction='확대' if c>p else ('축소' if c<p else '유지')
+    ds=v['current']['반도체']['5d']-v['previous']['반도체']['5d']
+    dw=v['current']['소프트웨어']['5d']-v['previous']['소프트웨어']['5d']
+    count=int(s['confirm_count'])
+    lead=max(s['baskets'],key=lambda g:s['baskets'][g]['vs_software_5d'])
+    return (
+        f'변화 원인(가격 기준): 5일 격차 {direction} {abs(c-p):.1f}%p = 반도체 수익률 변화 {ds:+.1f}%p - 소프트웨어 변화 {dw:+.1f}%p.',
+        f'증시·산업 의미: 5일 상대우위가 가장 큰 표본은 {lead}({s["baskets"][lead]["vs_software_5d"]:+.1f}%p); 확산 기준 충족 {count}/3개.',
+        '실제 자금유입·AI 주문·기업 실적·금리 등 경제적 원인은 이 가격자료만으로 미확인.',
+        f'다음 확인: 3일 격차 {THRESH_3D:g}%p 이상, 5일 {THRESH_5D:g}%p 이상, 3개 묶음 중 2개 이상 {THRESH_5D:g}%p 우위가 동시에 충족되면 하드웨어 우위 신호.',
+        f'5일 격차 -{THRESH_5D:g}%p 이하이면 소프트웨어 우위 신호. 가격 지속성과 실제 ETF 자금흐름·수주를 별도로 확인.',
+    )
+
+def caption_chars(value):
+    plain=html.unescape(re.sub(r'<[^>]+>','',value))
+    return len(plain.encode('utf-16-le'))//2
+
+def report_caption(s, v, correction=False, old=None):
+    base=message(s,correction=correction,old=old)
+    change=(f"\n\n직전 비교({v['prev_date']}): "
+            f"3일 {v['previous_spread']['3d']:+.1f} → {v['spread']['3d']:+.1f}%p "
+            f"({v['spread']['3d']-v['previous_spread']['3d']:+.1f}%p), "
+            f"5일 {v['previous_spread']['5d']:+.1f} → {v['spread']['5d']:+.1f}%p "
+            f"({v['spread']['5d']-v['previous_spread']['5d']:+.1f}%p).")
+    full=base+change
+    if caption_chars(full)<=1024:
+        return full
+    # Telegram photo caption cap. Keep ALL measured headline figures and links;
+    # the chart report contains the full expanded analysis and validation notes.
+    title='정정·AI 하드웨어·소프트웨어 상대강도' if correction else 'AI 하드웨어·소프트웨어 상대강도'
+    semi,sw=s['returns']['반도체'],s['returns']['소프트웨어']
+    lines=[f'<b>[{title}]</b>',f"기준: {s['date']} 미국 정규장 종가",
+           f"3일 {s['window']['3d']} → {s['date']} / 5일 {s['window']['5d']} → {s['date']}",
+           '<b>'+html.escape(s['verdict'])+'</b>',
+           f"반도체(SOXX): 3일 {semi['3d']:+.1f}% · 5일 {semi['5d']:+.1f}%",
+           f"소프트웨어(IGV): 3일 {sw['3d']:+.1f}% · 5일 {sw['5d']:+.1f}%",
+           f"초과수익: 3일 {s['relative_3d']:+.1f}%p · 5일 {s['relative_5d']:+.1f}%p"]
+    for g,b in s['baskets'].items():
+        lines.append(f"{g} {b['sample_count']}개: 5일 {b['5d']:+.1f}% · 대비 {b['vs_software_5d']:+.1f}%p")
+    lines.extend([change.strip(),
+        f"검증: 9종목·7거래일·2원천, 최대 {max(x['max_gap_bp'] for x in s['source_checks'].values()):.2f}bp (한도 {MAX_SOURCE_GAP_BP:g}bp).",
+        '가격 상대강도이며 실제 자금유입·실적 확정 아님. 세부 추세·원인·다음 조건은 이미지 참조.',
+        source_link('SOXX 종가','https://stockanalysis.com/etf/soxx/history/')+' · '+
+        source_link('IGV 종가','https://stockanalysis.com/etf/igv/history/')+' · '+
+        source_link('Yahoo SOXX','https://finance.yahoo.com/quote/SOXX/')+' · '+
+        source_link('Yahoo IGV','https://finance.yahoo.com/quote/IGV/')])
+    result='\n'.join(lines)
+    if caption_chars(result)>1024:
+        raise RuntimeError('PNG 설명문 Telegram 글자수 제한 초과')
+    return result
+
+def render_png(s, v, correction=False):
+    """Render one real-data PNG in an isolated temporary dependency directory."""
+    with tempfile.TemporaryDirectory(prefix='ai-rotation-png-') as temp:
+        tmp=Path(temp)
+        os.environ.setdefault('MPLCONFIGDIR',str(tmp/'mpl-config'))
+        try:
+            import matplotlib
+        except ImportError:
+            target=tmp/'packages'
+            subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check',
+                            '--quiet','--target',str(target),'matplotlib==3.10.8'],
+                           check=True,timeout=100)
+            sys.path.insert(0,str(target))
+            import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        import matplotlib.ticker as mt
+        from matplotlib import font_manager as fm
+        from matplotlib.ft2font import FT2Font
+        from matplotlib.patches import FancyBboxPatch
+        from PIL import Image
+        notes=visual_interpretation(s,v)
+        required=set('AI 하드웨어 소프트웨어 상대강도 '+s['verdict']+' '.join(notes)+' '.join(BASKETS))
+        required={ord(ch) for ch in required if '\uac00'<=ch<='\ud7a3'}
+        paths=[]
+        try:
+            paths=subprocess.check_output(['fc-list',':lang=ko','-f','%{file}\n'],text=True,timeout=8).splitlines()
+        except (OSError,subprocess.SubprocessError):
+            pass
+        family=None
+        def usable(path):
+            try:
+                if required.issubset(FT2Font(str(path)).get_charmap()):
+                    fm.fontManager.addfont(str(path))
+                    return fm.FontProperties(fname=str(path)).get_name()
+            except (OSError,ValueError,RuntimeError):
+                pass
+            return None
+        for path in paths:
+            family=usable(path)
+            if family:
+                break
+        if not family:
+            # Official open-source Noto Sans KR from Google Fonts, no OS
+            # package installation, repository asset, secret or paid service.
+            font=tmp/'NotoSansKR.ttf'
+            url='https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf'
+            req=urllib.request.Request(url,headers={'User-Agent':UA})
+            with urllib.request.urlopen(req,timeout=25) as response:
+                raw=response.read(20_000_001)
+            if len(raw)>20_000_000 or raw[:4] not in (b'\x00\x01\x00\x00',b'OTTO',b'ttcf'):
+                raise RuntimeError('한글 PNG 글꼴 다운로드 검증 실패')
+            font.write_bytes(raw)
+            family=usable(font)
+        if not family:
+            raise RuntimeError('PNG 한글 글꼴 확인 실패 — 깨진 이미지 전송 금지')
+        navy='#172B43'; blue='#2474B7'; teal='#13877C'; red='#B64846'; gray='#5A6A7A'; pale='#EDF3F8'
+        fig=plt.figure(figsize=(10,13.8),dpi=155,facecolor='#FFFFFF')
+        def label(x,y,t,sz=12,color=navy,weight='normal',**kw):
+            return fig.text(x,y,t,fontsize=sz,color=color,fontweight=weight,va='center',**kw)
+        def panel(x,y,w,h):
+            fig.add_artist(FancyBboxPatch((x,y),w,h,transform=fig.transFigure,
+                          boxstyle='round,pad=0.012,rounding_size=0.014',facecolor=pale,
+                          edgecolor='none',zorder=0))
+        try:
+            with plt.rc_context({'font.family':[family,'DejaVu Sans'],'axes.unicode_minus':False,
+                                 'axes.edgecolor':'#C7D1DB','font.size':11}):
+                label(.055,.968,'AI 하드웨어 · 소프트웨어 상대강도',23,weight='bold')
+                label(.055,.942,('정정 보고 · ' if correction else '')+s['date']+' 미국 정규장 마감 종가',11,gray)
+                verdict=s['verdict'].replace('로테이션','순환매')
+                label(.055,.911,verdict,15,weight='bold')
+                for x,w,name,limit in ((.06,'3d','3거래일',THRESH_3D),(.54,'5d','5거래일',THRESH_5D)):
+                    p=v['previous_spread'][w]; c=v['spread'][w]; d=c-p
+                    color=teal if d>0 else red if d<0 else gray
+                    arrow='↑' if d>0 else '↓' if d<0 else '→'
+                    panel(x,.797,.40,.085)
+                    label(x+.018,.868,name+' 반도체 초과수익',11,gray)
+                    label(x+.018,.838,f'{c:+.1f}%p',27,weight='bold')
+                    label(x+.018,.809,f'{p:+.1f} → {c:+.1f}  {arrow} {d:+.1f}%p',11,color,weight='bold')
+                label(.055,.780,f"비교: {v['prev_date']} → {s['date']} · 판정 기준 3일 {THRESH_3D:g}%p / 5일 {THRESH_5D:g}%p · 확산 {s['confirm_count']}/3",10,gray)
+                label(.055,.751,'01  실제 종가 추세 · 5거래일 시작일=100',15,weight='bold')
+                dates=v['dates'][-6:]; xs=list(range(len(dates)))
+                ax=fig.add_axes([.085,.589,.86,.14])
+                for name,color,ticker in (('반도체',blue,'SOXX'),('소프트웨어',teal,'IGV')):
+                    prices=v['prices'][name]; values=[float(prices[d])/float(prices[dates[0]])*100 for d in dates]
+                    ax.plot(xs,values,marker='o',markersize=4,linewidth=2.7,color=color,label=f'{name}({ticker})')
+                ax.axhline(100,color='#A9B7C5',linewidth=.8)
+                ax.set_xticks(xs,[d[5:].replace('-','/') for d in dates])
+                ax.set_ylabel('지수',fontsize=10)
+                ax.grid(axis='y',alpha=.23);ax.spines[['top','right']].set_visible(False)
+                ax.legend(loc='best',frameon=False,fontsize=10,ncol=2)
+                label(.055,.558,'02  수익률 비교 · 동일 거래일 기준',15,weight='bold')
+                labels=['반도체(SOXX)','소프트웨어(IGV)']+list(BASKETS)
+                keys=['반도체','소프트웨어']+list(BASKETS)
+                previous=[v['previous'][k]['5d'] if k in ('반도체','소프트웨어') else v['previous_groups'][k] for k in keys]
+                current=[v['current'][k]['5d'] if k in ('반도체','소프트웨어') else v['groups'][k] for k in keys]
+                ax2=fig.add_axes([.25,.375,.69,.157])
+                ys=list(range(5));ax2.barh([y-.17 for y in ys],previous,height=.30,color='#BAC9D6',label='직전 5일')
+                ax2.barh([y+.17 for y in ys],current,height=.30,color=[blue,teal,blue,blue,blue],label='최신 5일')
+                lo=min(0,*previous,*current);hi=max(0,*previous,*current);span=max(hi-lo,2)
+                ax2.set_xlim(lo-span*.20,hi+span*.24)
+                for y,p,c in zip(ys,previous,current):
+                    ax2.text(p+(span*.012 if p>=0 else -span*.012),y-.17,f'{p:+.1f}%',va='center',ha='left' if p>=0 else 'right',fontsize=9,color=gray)
+                    ax2.text(c+(span*.012 if c>=0 else -span*.012),y+.17,f'{c:+.1f}%',va='center',ha='left' if c>=0 else 'right',fontsize=10,color=navy,fontweight='bold')
+                ax2.set_yticks(ys,labels);ax2.invert_yaxis();ax2.axvline(0,color='#A9B7C5',linewidth=.8)
+                ax2.grid(axis='x',alpha=.20);ax2.spines[['top','right','left']].set_visible(False)
+                ax2.xaxis.set_major_formatter(mt.PercentFormatter(xmax=100,decimals=0))
+                label(.25,.540,'회색: 직전 5일  |  색상: 최신 5일',9,gray)
+                label(.055,.349,f"최신 3일: 반도체 {v['current']['반도체']['3d']:+.1f}%  ·  소프트웨어 {v['current']['소프트웨어']['3d']:+.1f}%",12,weight='bold')
+                label(.055,.319,'03  공급망 확산 · 소프트웨어 대비 5일 초과수익',15,weight='bold')
+                ax3=fig.add_axes([.25,.205,.69,.093])
+                vals=[s['baskets'][g]['vs_software_5d'] for g in BASKETS]
+                ax3.barh(range(3),vals,color=[teal if q>=THRESH_5D else (red if q<0 else '#7A99B6') for q in vals],height=.48)
+                lo=min(0,*vals);hi=max(THRESH_5D,*vals);span=max(hi-lo,2)
+                ax3.set_xlim(lo-span*.22,hi+span*.25)
+                ax3.axvline(0,color='#A9B7C5',linewidth=.8)
+                ax3.axvline(THRESH_5D,color=teal,linewidth=1.3,linestyle='--')
+                for y,q in enumerate(vals):
+                    ax3.text(q+(span*.015 if q>=0 else -span*.015),y,f'{q:+.1f}%p',ha='left' if q>=0 else 'right',va='center',fontsize=10,fontweight='bold',color=navy)
+                ax3.set_yticks(range(3),[f"{g} ({len(BASKETS[g])}개)" for g in BASKETS])
+                ax3.invert_yaxis();ax3.grid(axis='x',alpha=.18);ax3.spines[['top','right','left']].set_visible(False)
+                ax3.xaxis.set_major_formatter(mt.FuncFormatter(lambda val,_:f'{val:g}%p'))
+                label(.055,.182,'04  쉽게 해석 · 다음 확인 조건',14,weight='bold')
+                # Hangul is wide; limit visual rows and reserve footer space.
+                import textwrap
+                y=.162
+                for note in notes:
+                    for line in textwrap.wrap(note,width=76,break_long_words=False,break_on_hyphens=False):
+                        label(.055,y,line,9.3,navy)
+                        y-=.014
+                if y<.035:
+                    raise RuntimeError('PNG 해석 영역 레이아웃 초과')
+                maxgap=max(x['max_gap_bp'] for x in s['source_checks'].values())
+                rounding=' · 반올림 경계 있음(설명문 참조)' if s.get('rounding_uncertainty') else ''
+                label(.055,.026,f"자료: StockAnalysis / Yahoo · 9개 종목·7개 공식 거래일 · 최대 차이 {maxgap:.2f}bp (허용 {MAX_SOURCE_GAP_BP:g}bp){rounding}",8,gray)
+                label(.055,.011,'종가 수익률(배당 제외) · 대표 종목 동일가중 평균 · 실제 자금흐름과 다름 · 미보간',8,gray)
+                out=io.BytesIO()
+                with warnings.catch_warnings():
+                    warnings.filterwarnings('error',message='Glyph .* missing from font')
+                    fig.savefig(out,format='png',dpi=155,facecolor='white')
+                blob=out.getvalue()
+        finally:
+            plt.close(fig)
+        validate_png(blob)
+        # Decode the image fully as an additional local integrity check.
+        with Image.open(io.BytesIO(blob)) as im:
+            im.verify()
+        print(f'ai_rotation_real_data_png_verified=true date={s["date"]} bytes={len(blob)} sha256={hashlib.sha256(blob).hexdigest()}',flush=True)
+        return blob
+
+def validate_png(blob):
+    if not isinstance(blob,bytes) or len(blob)<1000 or len(blob)>9_500_000 or blob[:8]!=b'\x89PNG\r\n\x1a\n' or blob[12:16]!=b'IHDR':
+        raise RuntimeError('PNG 형식 또는 크기 검증 실패')
+    width,height=struct.unpack('>II',blob[16:24])
+    if min(width,height)<800 or width+height>10000 or max(width,height)/min(width,height)>20:
+        raise RuntimeError('PNG 해상도/Telegram 사진 제한 오류')
+    return width,height
+
+def photo_request(chat_id, caption, photo):
+    validate_png(photo)
+    if caption_chars(caption)>1024:
+        raise RuntimeError('Telegram 사진 설명문 길이 초과')
+    boundary='airotation-'+uuid.uuid4().hex
+    chunks=[]
+    for k,value in (('chat_id',str(chat_id)),('caption',caption),('parse_mode','HTML')):
+        chunks.extend([f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'.encode(),
+                       value.encode('utf-8'),b'\r\n'])
+    chunks.extend([f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="ai_rotation.png"\r\nContent-Type: image/png\r\n\r\n'.encode(),
+                   photo,b'\r\n',f'--{boundary}--\r\n'.encode()])
+    return urllib.request.Request(f'https://api.telegram.org/bot{TOKEN}/sendPhoto',
+        data=b''.join(chunks),headers={'Content-Type':f'multipart/form-data; boundary={boundary}'},method='POST')
+
 def main():
     old = load_state()
     if in_actions():
@@ -764,21 +1054,36 @@ def main():
                                         and old_signature != signature)
     should_send = FORCE_NOTIFY or correction or (bool(old) and changed)
 
+    # Rendering is a pre-send gate; the same data drives the caption and PNG.
+    # Validate this format on a real snapshot once even on a no-notify run.
+    # Do not send a format-only replay or mutate existing delivery receipts.
+    png=None
+    if should_send or old.get('png_report_version')!=PNG_REPORT_VERSION:
+        visual=chart_data(s,old,correction)
+        caption=report_caption(s,visual,correction,old)
+        png=render_png(s,visual,correction)
+        s['png_report_version']=PNG_REPORT_VERSION
+    else:
+        s['png_report_version']=old['png_report_version']
     if should_send:
         pending = dict(old) if old else dict(s)
         pending['pending_delivery'] = {
             'date': s['date'], 'signature': signature, 'verdict': s['verdict'],
             'created_at_utc': datetime.now(timezone.utc).isoformat(),
+            'format':'png_photo', 'png_sha256':hashlib.sha256(png).hexdigest(),
         }
         pending['updated_at_utc'] = pending['pending_delivery']['created_at_utc']
         def before_send():
             persist_exact_state(old, pending)
             print('ai_rotation_delivery_intent_persisted=true', flush=True)
-        mid = send(message(s, correction=correction, old=old), before_send=before_send)
+        mid = send(caption, before_send=before_send, photo=png)
         s['last_sent_message_id'] = mid
         s['last_sent_date'] = s['date']
         s['last_sent_verdict'] = s['verdict']
         s['last_sent_signature'] = signature
+        s['last_sent_format']='png_photo'
+        s['last_sent_png_sha256']=hashlib.sha256(png).hexdigest()
+        s['last_sent_photo_verified']=True
         s['updated_at_utc'] = datetime.now(timezone.utc).isoformat()
         # Save a confirmed local receipt even if the remote write races.
         save_state(s)
@@ -789,6 +1094,9 @@ def main():
         s['last_sent_date'] = old.get('last_sent_date')
         s['last_sent_verdict'] = old.get('last_sent_verdict')
         s['last_sent_signature'] = old_signature
+        for key in ('last_sent_format','last_sent_png_sha256','last_sent_photo_verified'):
+            if key in old:
+                s[key]=old[key]
     save_state(s)
     print(json.dumps({
         'data_valid': True, 'date': s['date'], 'methodology': METHODOLOGY_VERSION,
@@ -798,7 +1106,10 @@ def main():
         'visible_changed': relevant_changed,
         'correction': correction, 'content_revision_correction': content_correction,
         'validation_only_upgrade': bool(method_change and not correction), 'sent': bool(should_send),
-        'message_id': s.get('last_sent_message_id') if should_send else None
+        'message_id': s.get('last_sent_message_id') if should_send else None,
+        'png_validated_this_run': png is not None,
+        'png_report_version':s.get('png_report_version'),
+        'photo_sent':bool(should_send),
     }, ensure_ascii=False))
 
 def self_test():
@@ -1024,7 +1335,7 @@ def self_test():
                 {'ok':True,'result':{'username':'test_bot'}},
                 {'ok':True,'result':{'id':1234}},
                 {'ok':True,'result':{'message_id':99,'chat':{'id':1234}}}])}):
-            assert send('test',before_send=before)==99
+            assert send('test',before_send=before,audit=False)==99
             before.assert_called_once()
         before=Mock()
         with patch.dict(globals(), {'telegram_json':Mock(side_effect=[
@@ -1032,12 +1343,49 @@ def self_test():
                 {'ok':True,'result':{'id':1234}},
                 {'ok':True,'result':{'message_id':99,'chat':{'id':9999}}}])}):
             try:
-                send('test',before_send=before)
+                send('test',before_send=before,audit=False)
                 raise AssertionError('wrong destination must not confirm delivery')
             except RuntimeError as exc:
                 assert '미확인' in str(exc)
             before.assert_called_once()
-    print('ai_rotation_regression_tests=true checks=price_gap,display_rounding,spread,baskets,close_alignment,intraday_guard,revision_signature,exact_sessions,holiday,early_close,missing_sessions,delivery_identity')
+    # Numeric/chart/text parity from exact-session fixture (no network).
+    v=chart_data(rebuilt)
+    assert v['dates']==exact and v['spread']['5d']==rebuilt['relative_5d']
+    assert v['prev_date']=='2026-11-27'
+    assert caption_chars(report_caption(rebuilt,v))<=1024
+    assert '5거래일' in report_caption(rebuilt,v) or '5일' in report_caption(rebuilt,v)
+    bad=dict(rebuilt,window=dict(rebuilt['window'],**{'5d':'2026-11-13'}))
+    try:
+        chart_data(bad)
+        raise AssertionError('chart window mismatch must block')
+    except RuntimeError as exc:
+        assert '비교기간' in str(exc)
+    # Multipart structure and response verification tested with mock bytes;
+    # a real PNG decode is separately required in render_png before any send.
+    fake=b'\x89PNG\r\n\x1a\n'+b'\x00\x00\x00\rIHDR'+struct.pack('>II',1000,1400)+b'\0'*1000
+    with patch.dict(globals(), {'TOKEN':'test-token','CHAT_ID':'1234','EXPECTED_BOT':'test_bot'}):
+        from urllib.parse import urlparse
+        req=photo_request(1234,'검증',fake)
+        assert urlparse(req.full_url).path.endswith('/sendPhoto')
+        assert b'name="photo"; filename="ai_rotation.png"' in req.data and fake in req.data
+        for accepted in (True,False):
+            before=Mock()
+            response={'ok':True,'result':{'message_id':99,'chat':{'id':1234}}}
+            if accepted:
+                response['result']['photo']=[{'file_id':'test','width':1000,'height':1400}]
+            with patch.dict(globals(), {'telegram_json':Mock(side_effect=[
+                {'ok':True,'result':{'username':'test_bot'}},
+                {'ok':True,'result':{'id':1234}},response])}):
+                if accepted:
+                    assert send('test',before_send=before,photo=fake,audit=False)==99
+                else:
+                    try:
+                        send('test',before_send=before,photo=fake,audit=False)
+                        raise AssertionError('missing photo receipt must block')
+                    except RuntimeError as exc:
+                        assert '사진' in str(exc)
+                before.assert_called_once()
+    print('ai_rotation_regression_tests=true checks=price_gap,display_rounding,spread,baskets,close_alignment,intraday_guard,revision_signature,exact_sessions,holiday,early_close,missing_sessions,delivery_identity,chart_parity,caption_limit,photo_receipt')
 
 if __name__ == '__main__':
     if '--self-test' in sys.argv:
