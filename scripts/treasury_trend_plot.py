@@ -165,7 +165,28 @@ def matches_endpoint(series, date, value):
         return False
 
 
-def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False):
+def monthly_date_ticks(first_day, last_day):
+    """Return evenly spaced monthly calendar labels bounded by the data window."""
+    if last_day <= first_day:
+        return [first_day]
+    month_span = (last_day.year - first_day.year) * 12 + last_day.month - first_day.month
+    step = max(1, math.ceil(month_span / 6))
+    ticks = [first_day]
+    for offset in range(step, month_span, step):
+        month_index = first_day.year * 12 + first_day.month - 1 + offset
+        year, month_zero = divmod(month_index, 12)
+        month = month_zero + 1
+        next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+        last_date_in_month = (dt.date(next_year, next_month, 1) - dt.timedelta(days=1)).day
+        tick = dt.date(year, month, min(first_day.day, last_date_in_month))
+        if first_day < tick < last_day:
+            ticks.append(tick)
+    ticks.append(last_day)
+    return ticks
+
+
+def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False,
+               monthly_ticks=False):
     """Plot dated measurements, breaking the line at missing days or long gaps."""
     x0, y0, x1, y1 = box
     page.draw.rounded_rectangle(box, radius=12, fill="#F4F7FA")
@@ -190,6 +211,8 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False):
     xa = x0 + 20 + max(page.width(format_value(value), 22) for value in labels)
     xb, ya, yb = x1 - 20, y0 + 15, y1 - 38
 
+    tick_days = monthly_date_ticks(first_day, last_day) if monthly_ticks else [first_day, last_day]
+
     def y(value):
         return yb - (value - low) / (high - low) * (yb - ya)
 
@@ -197,6 +220,10 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False):
         py = y(value)
         page.draw.line((xa, py, xb, py), fill=LINE, width=2)
         page.text(x0 + 7, py - 11, format_value(value), 22, MUTED)
+    if monthly_ticks:
+        for day in tick_days:
+            px = xa + (day - first_day).days / days * (xb - xa)
+            page.draw.line((px, ya, px, yb), fill="#E8EEF3", width=1)
     if zero:
         page.draw.line((xa, y(0), xb, y(0)), fill="#879DAE", width=3)
 
@@ -217,7 +244,20 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False):
             _, px, py = previous
             page.draw.ellipse((px - 7, py - 7, px + 7, py + 7), fill=WHITE, outline=color, width=4)
 
-    page.text(xa, y1 - 31, first_day.strftime("%m/%d"), 23, MUTED)
-    if last_day != first_day:
-        last_label = last_day.strftime("%m/%d")
-        page.text(xb - page.width(last_label, 23), y1 - 31, last_label, 23, MUTED)
+    if monthly_ticks:
+        for index, day in enumerate(tick_days):
+            label = day.strftime("%m/%d")
+            label_width = page.width(label, 23)
+            px = xa + (day - first_day).days / days * (xb - xa)
+            if index == 0:
+                label_x = xa
+            elif index == len(tick_days) - 1:
+                label_x = xb - label_width
+            else:
+                label_x = px - label_width / 2
+            page.text(label_x, y1 - 31, label, 23, MUTED)
+    else:
+        page.text(xa, y1 - 31, first_day.strftime("%m/%d"), 23, MUTED)
+        if last_day != first_day:
+            last_label = last_day.strftime("%m/%d")
+            page.text(xb - page.width(last_label, 23), y1 - 31, last_label, 23, MUTED)
