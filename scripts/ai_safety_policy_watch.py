@@ -2382,6 +2382,12 @@ def qsec_finance_stage(item: dict) -> tuple[str,str] | None:
         return None
     if not any(t in title for t in ("post-quantum","quantum-safe","quantum resistant","quantum-resistant","cryptographic agility","cryptography migration","pqc","양자내성암호")):
         return None
+    # A dated bank-issued target is a planning milestone, not a completed
+    # migration. Require named bank domain and concrete target wording.
+    bank_domains=next(domains for n,domains in QSEC_FINANCE_ACTORS if n=="bank")
+    if any(publisher==d or publisher.endswith("."+d) for d in bank_domains) and any(t in title for t in ("target","deadline","readiness goal","목표")) and re.search(r"\b20\d{2}\b",title) and not any(t in title for t in ("rumor","could","may ","forecast","denies","not confirmed","추정")):
+        sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:12]
+        return "qsec_finance_bank","target_plan_"+date+"_"+sig
     if any(t in title for t in ("could","may ","expected","forecast","rumor","plans to","will ","considering","전망","예정","가능성","검토","warning","warns","urges")):
         return None
     actor=next((n for n,domains in QSEC_FINANCE_ACTORS if any(publisher==d or publisher.endswith("."+d) for d in domains)),None)
@@ -2993,6 +2999,20 @@ def qsec_stage(item: dict) -> tuple[str,str] | None:
     year = year_match.group(1) if year_match else date[:4]
     if not re.fullmatch(r"20\d{2}",year):
         return None
+    # Financial regulator follow-up documents have distinct stages from
+    # the Dec-20 press report of a planned meeting; do not imply completion.
+    try:
+        finhost=(urllib.parse.urlsplit(str(item.get("publisher_url") or item.get("url") or "")).hostname or "").lower().removeprefix("www.")
+    except ValueError:
+        finhost=""
+    if finhost in ("fsc.go.kr","fss.or.kr","fsec.or.kr") and any(x in title for x in ("금융권","금융보안","금융위원회","금융감독원","금융보안원")):
+        phase=""
+        if any(x in title for x in ("최종 기준 확정","공동 기준 확정","가이드라인 확정","전환계획 확정")): phase="final_framework"
+        elif any(x in title for x in ("시범사업 공모","입찰공고","입찰 공고","예산 확정","지원사업 공모")): phase="procurement_or_budget"
+        elif any(x in title for x in ("회의 결과","간담회 결과","공동 대응 방안 발표","전환 로드맵 발표","전환 계획 발표","공동 대응 방안 공개")): phase="official_publication"
+        if phase:
+            signature=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",title).encode()).hexdigest()[:12]
+            return "qsec_kr",f"financial_{phase}_{year}_{signature}"
     # Named government milestones, distinct from private deployment.
     kr = any(t in both for t in ("국정원","국가정보원","국가사이버안보센터","과기정통부","과학기술정보통신부","한국인터넷진흥원","kisa","나라장터","조달청","양자기술산업법","양자보안체계"))
     if ("양자기술산업법" in title and any(x in both for x in ("양자보안체계","18조의2","양자보안"))) or ("제18조의2" in compact and "양자" in title):
@@ -3204,6 +3224,15 @@ CYBER_MARKET_QUERIES = (
     '("security patch" OR "AI security") ("service outage" OR "rollback" OR "patch deployment failure") (confirmed OR investigation OR audit)',
 )
 NEWS_QUERIES.extend(CYBER_MARKET_QUERIES)
+# Targeted additional discovery. Direct-body recovery below remains separate
+# from RSS headline evidence and does not relax the existing source gates.
+NEWS_QUERIES.extend((
+    '("JPMorgan" OR "bank" OR "HSBC" OR "Citi") ("post-quantum encryption" OR "post-quantum cryptography" OR PQC) (deadline OR target OR readiness OR procurement OR vendor)',
+    '("금융위원회" OR "금융감독원" OR "금융보안원" OR "은행") (양자내성암호 OR 양자보안 OR PQC) (간담회 OR 공동 OR 전환 OR 기준 OR 예산 OR 계약)',
+    '(PQC OR "post-quantum cryptography") ("networking equipment" OR "hardware root of trust" OR DRAM OR "NOR Flash" OR HSM) (migration OR specification OR procurement OR rollout)',
+    '("CrowdStrike" OR "Microsoft Security Response Center" OR MSRC) ("AI-assisted intrusions" OR ARTEX OR "vulnerability discovery" OR "vulnerability reports")',
+    '("사이버 공격" OR "정보유출" OR "AI 해킹") (피해액 OR 매출감소 OR 취약점 OR 복구 OR 보험 OR 신규계약)',
+))
 CYBER_MARKET_REFERENCES = {
     "cyber_market:bridgewater_20261113": {"source_url":"https://www.bridgewater.com/research-and-insights/current-efforts-arent-enough-to-slow-the-ai-cyber-virus","status":"historical_reference_not_delivery: Nov 13 research; estimated cyber vulnerabilities chart is 60-day annualized, not annual confirmed attacks; separate time-to-exploitation estimate about one month to 11 days; no proof GLM release alone caused growth"},
     "cyber_market:fireworks_october_disclosure": {"source_url":"https://fireworks.ai/security-bulletins","status":"historical_reference_not_delivery: Nov 17 bulletin confirms two earlier incidents and revised data impact; contained/remediated per vendor"},

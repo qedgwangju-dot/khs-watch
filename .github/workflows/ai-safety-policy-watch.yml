@@ -10,6 +10,7 @@ on:
       - "scripts/ai_safety_policy_japan_statistics.py"
       - "scripts/ai_safety_policy_pqc_migration.py"
       - "scripts/ai_safety_policy_delivery.py"
+      - "scripts/ai_safety_policy_evidence.py"
       - "scripts/ai_sif_regulatory_validation.py"
       - "scripts/ai_si_portal_semantic.py"
       - "scripts/ai_si_portal_policy_enrich.py"
@@ -2769,6 +2770,22 @@ jobs:
           python scripts/ai_si_portal_policy_enrich.py
           grep 'SI.gov' out/ai_safety_policy_watch_status.md >> "$GITHUB_STEP_SUMMARY" || true
 
+      - name: Verify and collect PQC and cyber quantitative evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/ai_safety_policy_evidence.py
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            python -m scripts.ai_safety_policy_evidence --selftest
+          fi
+          python -m scripts.ai_safety_policy_evidence --enrich
+
+      - name: Render and validate real-data PNG companions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.ai_safety_policy_evidence --render
+
       - name: Build one-shot Telegram test
         if: (github.event_name == 'workflow_dispatch' && github.event.inputs.send_test == 'true') || (github.event_name == 'push' && env.POLICY_SEND_CONNECTION_TEST_ON_PUSH == 'true')
         run: |
@@ -2823,11 +2840,24 @@ jobs:
               return out
 
           from scripts.ai_safety_policy_delivery import read_manifest, deliver_batch, telegram_post
+          from scripts.ai_safety_policy_evidence import report_paths
+          from scripts.ai_safety_policy_japan_statistics import photo_post
           ids=[]
           for kind,text in files:
               pieces=chunks(text)
               if kind=="alert":
-                  receipts=deliver_batch(pieces,read_manifest(),lambda chunk:telegram_post(token,chat_id,chunk))
+                  reports=report_paths()
+                  payloads=[("text",piece) for piece in pieces]+[("photo",path) for path in reports]
+                  def post_payload(payload):
+                      typ,value=payload
+                      if typ=="text":
+                          return {"format":"text",**telegram_post(token,chat_id,value)}
+                      return {"format":"photo","report_page":value.name,**photo_post(token,chat_id,value,"AI 보안 감시 · 실제 자료 PNG")}
+                  receipts=deliver_batch(payloads,read_manifest(),post_payload)
+                  photos=[r for r in receipts if r.get("format")=="photo" and r.get("photo_verified") and r.get("chat_id_verified")]
+                  if len(photos)!=len(reports):
+                      raise RuntimeError("PNG receipt count mismatch")
+                  print(f"ai_policy_png_confirmed={len(photos)}")
               else:
                   receipts=[telegram_post(token,chat_id,chunk) for chunk in pieces]
               ids.extend({"kind":kind,**receipt} for receipt in receipts)
@@ -2912,6 +2942,9 @@ jobs:
             out/ai_safety_policy_watch_pending_state.json
             out/ai_safety_policy_watch_telegram_confirmed.json
             out/ai_safety_policy_watch_delivery_manifest.json
+            out/ai_safety_policy_watch_report_*.png
+            out/ai_safety_policy_watch_report_quality.json
+            out/ai_safety_policy_watch_panels.json
             out/ai_safety_policy_japan_statistics.png
             out/ai_safety_policy_japan_statistics_status.json
             out/ai_safety_policy_japan_statistics_telegram_confirmed.json
