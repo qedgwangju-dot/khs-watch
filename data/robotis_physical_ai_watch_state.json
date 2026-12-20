@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-19T22:04:24.806762+00:00",
+  "updated_at": "2026-12-20T00:00:58.696567+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1231,9 +1231,12 @@
     "1645fafe2e1d0b90268452ea6db8a341cfc857a490d1a47c3cf59ea3fbbc695c",
     "f0bb0e94ccda9231a6340e8d791a3c87595e21ccd8614be3c2661b92c49a9044",
     "eb9feee1e1c6c24ab41b3b888e9a21b99ee9fc7d2f6eca2212148941e88da055",
-    "e927f3b64bb15b69dd8312e15bbab46a939c2c0efe921db1d3cae84cdb73e04a"
+    "e927f3b64bb15b69dd8312e15bbab46a939c2c0efe921db1d3cae84cdb73e04a",
+    "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2"
+  ],
   "groups": [
     "battery",
     "ess_battery",
@@ -1241,24 +1244,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50186927729,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "67746725253e590c460de54d9eac197ad83c8f1bc9105b41fc3291ffe14538d9"
-      ],
-      "message_ids": [
-        490
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-17T23:51:54.242505+00:00"
-    },
     {
       "run_id": 50193476254,
       "outcome": "normal_silence",
@@ -1473,19 +1458,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-19T22:04:24.806762+00:00"
+    },
+    {
+      "run_id": 50556774649,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2"
+      ],
+      "message_ids": [
+        494
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-20T00:00:58.696567+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50545413402,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-19T22:04:24.806762+00:00"
+    "run_id": 50556774649,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2"
+    ],
+    "message_ids": [
+      494
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-20T00:00:58.696567+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2",
+      "group": "ess_battery",
+      "title": "LG에너지솔루션, 폴란드 ESS 1GWh 돌파…공정률 80% 시운전 돌입 - 글로벌이코노믹",
+      "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPWmdtQTRWQjd5T2Q2VWRaZUZJako3VmVwd3ZOUEp2alV2MlIxeVRrR1RHTm1BanNrT09zdi1IUFdISEJISXhaMmpOVVRCQ2liSWpDYktDTmtrQmRCWm5qSlBpa3dPTTVERk5IVk81d3dwWGRPVWxmY21KTG1RSGFLMmN3?oc=5",
+      "source": "글로벌이코노믹",
+      "source_url": "https://www.g-enews.com",
+      "published": "2026-12-19T22:22:42+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
