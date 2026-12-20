@@ -75,7 +75,7 @@ def document(key,day,source,title,urls,markers,facts,panels=(),issuer=True):
 
 DOCS=(
 document("jpm_target_20261218","2026-12-18","Reuters","JP모건 PQC 2027년 7월 1일 일부 적용 목표",
- ("https://www.reuters.com/world/dimon-told-bank-ceos-jpmorgan-is-targeting-july-post-quantum-encryption-2026-12-18/","https://uk.marketscreener.com/news/dimon-told-bank-ceos-jpmorgan-is-targeting-july-for-post-quantum-encryption-ce7850ddde89f021"),
+ ("https://www.reuters.com/world/dimon-told-bank-ceos-jpmorgan-is-targeting-july-post-quantum-encryption-2026-12-18/","https://www.investing.com/news/economy-news/exclusivedimon-told-bank-ceos-jpmorgan-is-targeting-july-for-postquantum-encryption-5094228","https://uk.marketscreener.com/news/dimon-told-bank-ceos-jpmorgan-is-targeting-july-for-post-quantum-encryption-ce7850ddde89f021"),
  ("Dimon","July 1","does not expect all work","certain areas","vendors","2030 or beyond","Jeremy Barnum","Reuters"),
  ("로이터 12/18 소식통 2명 인용: 이달 초 비공개 은행 CEO 회의에서 2027-07-01까지 일부 영역 적용 목표. 전면 전환 완료·확정 발주 아님.",
   "BofA: 글로벌 은행권의 대체로 2030년 이후 계획을 재검토. JP모건의 기존 목표일이 2030년이었다는 뜻은 아님.",
@@ -158,7 +158,8 @@ def collect_one(doc,get=fetch_text):
             if not valid_body(doc,get(url)): raise ValueError("document anchors missing")
             return doc,url,errors
         except Exception as e:
-            errors.append(type(e).__name__)
+            errors.append(canonical(url)[0]+":"+type(e).__name__)
+    
     return doc,None,errors
 
 def already(doc,prior,records):
@@ -192,6 +193,7 @@ def enrich():
     lines=[];panels=[];added=[];errors=[]
     for doc,url,failures in observed:
         key=doc["key"]
+        if failures:print("ai_policy_source_attempts="+key+" "+";".join(failures))
         if not url:
             health[key]="source_access_or_parse_failed"
             errors.append("PQC·사이버 정량 원천 조회 제한: "+key)
@@ -262,7 +264,17 @@ def render(body,structured,fonts,outdir=OUT):
     from PIL import Image,ImageDraw,ImageFont
     reg,bold,index=fonts
     W=1080; H=2240; pages=[]; im=None; draw=None; y=0
-    def font(n,b=False):return ImageFont.truetype(bold if b else reg,n,index=index)
+    from functools import lru_cache
+    @lru_cache(maxsize=32)
+    def font(n,b=False):
+        f=ImageFont.truetype(bold if b else reg,n,index=index)
+        if reg==bold:
+            try:
+                axes=f.get_variation_axes()
+                values=[min(a["maximum"],max(a["minimum"],700 if b else 500)) if a["name"].lower() in (b"weight","weight") else a["default"] for a in axes]
+                f.set_variation_by_axes(values)
+            except (OSError,ValueError,AttributeError,TypeError):pass
+        return f
     def wrap(text,size=29,b=False,width=960):
         f=font(size,b); lines=[]; line=""
         for ch in str(text):
@@ -341,7 +353,9 @@ def render(body,structured,fonts,outdir=OUT):
                 a,b=vals
                 delta=(f"{b-a:+.1f}%p" if p["unit"]=="%" else (f"{b/a:.2f}배" if a>0 and b>=0 else f"{b-a:+,.2f}"))
                 write(f"{fmt(a)} → {fmt(b)}{p['unit']}  |  {delta}",38,True,"#b23f36" if b>a else "#245f9c")
-                if p["unit"]!="%":write("증감 "+f"{b-a:+,.2f}".rstrip("0").rstrip(".")+" "+p["unit"],25,True)
+                if p["unit"]=="배" and a>0:
+                    write(f"기준 대비 {(b/a-1)*100:+,.1f}% · 상대지수 차이 {b-a:+,.1f}",25,True)
+                elif p["unit"]!="%":write("증감 "+f"{b-a:+,.2f}".rstrip("0").rstrip(".")+" "+p["unit"],25,True)
             elif p["mode"]=="scenario" and len(vals)==2:
                 a,b=vals;write(f"{fmt(a)} / {fmt(b)}{p['unit']}  |  +{(b/a-1)*100:.1f}%",36,True,"#b23f36")
             elif p["mode"]=="cross_section":write("종가 등락률 비교",32,True,"#245f9c")
@@ -364,7 +378,7 @@ def render(body,structured,fonts,outdir=OUT):
         line=plain(raw).strip()
         if line:
             if "<b>" in raw:ensure(160)
-            write(line,28,"<b>" in raw)
+            write(line,32,"<b>" in raw)
     close()
     if not pages:raise ValueError("no PNG")
     # Check generated images, dimensions, decoding and nonempty chart layout.
@@ -409,6 +423,15 @@ def selftest():
     assert not explicit_pairs("5개 → 30억원")
     assert not explicit_pairs("기존 2027년 → 2030년")
     assert 1184/32==37 and 2420/64==37.8125
+    # Same Reuters story republication: full body anchors required, not a title-only fallback.
+    jpm=DOCS[0]
+    assert any("investing.com" in u for u in jpm["urls"])
+    def fixture_get(u):
+        if "investing.com" not in u:raise OSError("blocked")
+        return " ".join(jpm["markers"])+(" Reuters full body fixture "*20)
+    _,resolved,failures=collect_one(jpm,fixture_get)
+    assert resolved and "investing.com" in resolved and failures
+    assert not valid_body(jpm,"Reuters Dimon July 1 headline")
     # No Telegram network requests in the regression. Use runner's existing
     # image dependency helper; preview never enters the real send manifest.
     from scripts.ai_safety_policy_japan_statistics import dependencies
