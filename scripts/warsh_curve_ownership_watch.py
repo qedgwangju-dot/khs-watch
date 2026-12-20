@@ -307,16 +307,22 @@ def evidence_lines(context):
     if not context:
         return ['• 장기금리 원인 검증: 같은 날짜의 실질금리·물가 보상 확인 불가 (원인 확정 보류).']
     r,b=context['real_delta'],context['bei_delta']
-    if r>0 and r>b:
-        clue='실질금리 상승의 기여가 더 큼 (물가만이 아닌 장기 조달·할인율 부담 점검).'
-    elif b>0 and b>r:
-        clue='시장 내재 물가 보상 상승의 기여가 더 큼 (물가 위험·유동성 요인 점검).'
-    elif r<0 and r<b:
-        clue='실질금리 하락의 기여가 더 큼 (할인율 완화 또는 경기 둔화 가능).'
-    elif b<0 and b<r:
-        clue='시장 내재 물가 보상 하락의 기여가 더 큼.'
+    if r*b<0:
+        clue='실질금리와 물가 보상이 서로 반대로 움직여 상쇄됐습니다. '
+        if abs(r)>abs(b):
+            clue+='실질금리 변화폭이 더 큽니다.'
+        elif abs(b)>abs(r):
+            clue+='물가 보상 변화폭이 더 큽니다.'
+        else:
+            clue+='두 변화폭이 같아 명목금리는 보합입니다.'
+    elif abs(r)>abs(b):
+        clue=('실질금리 상승' if r>0 else '실질금리 하락')+' 기여가 더 큼 (장기 조달·할인율 영향 확인).'
+    elif abs(b)>abs(r):
+        clue=('시장 내재 물가 보상 상승' if b>0 else '시장 내재 물가 보상 하락')+' 기여가 더 큼 (물가 위험·유동성 요인 확인).'
+    elif r==b==0:
+        clue='실질금리와 물가 보상 모두 보합.'
     else:
-        clue='실질금리와 물가 보상 기여가 비슷함; 원인 분리 필요.'
+        clue='실질금리와 물가 보상 변화폭 동일; 원인 추가 확인.'
     return [
         f"• 10년 실질금리(물가연동국채 수익률): {context['previous_real']:.2f}% → {context['real']:.2f}% ({r:+.1f}bp)",
         f"• 10년 손익분기 물가상승률(명목−실질, 물가 위험·유동성 포함): {context['previous_bei']:.2f}% → {context['bei']:.2f}% ({b:+.1f}bp)",
@@ -408,7 +414,9 @@ def curve_message_self_test():
     assert real_decomposition(observed,prev,{'2026-11-27':2.80}) is None
     assert '확인 불가' in curve_message(observed,prev)
     msg=curve_message(observed,prev,ctx)
-    assert '실질금리 상승의 기여가 더 큼' in msg and len(msg)<3900
+    assert '서로 반대로 움직여 상쇄' in msg and '물가 보상 변화폭이 더 큽니다' in msg and len(msg)<3900
+    assert '실질금리 상승 기여가 더 큼' in ' '.join(evidence_lines({**ctx,'real_delta':8,'bei_delta':2}))
+    assert '시장 내재 물가 보상 상승 기여가 더 큼' in ' '.join(evidence_lines({**ctx,'real_delta':2,'bei_delta':8}))
     print(json.dumps({'curve_message_regression':'passed','direction_scenarios':8,'driver_scenarios':7,'matched_real_yields':True},ensure_ascii=False))
 
 
