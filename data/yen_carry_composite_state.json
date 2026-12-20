@@ -17,7 +17,7 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 164520.42273688316,
+  "fx_age_seconds": 176270.56034708023,
   "fx_signal_eligible": false,
   "initialized": true,
   "noncommercial_yen": {
@@ -31,9 +31,9 @@
     "cftc_net_short": 27749.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "checked_at_kst": "2026-12-21T04:37:13+09:00",
+    "checked_at_kst": "2026-12-21T07:53:04+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 0.7163015905701472,
+    "fx_vol_ratio": 0.7167511043306458,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
@@ -65,9 +65,9 @@
   },
   "real_rate_overlay": {
     "available": false,
-    "checked_at_kst": "2026-12-21T04:37:13+09:00",
+    "checked_at_kst": "2026-12-21T07:53:04+09:00",
     "errors": [
-      "RuntimeError: proxy race timeout=20s HTTPError: HTTP Error 403: Forbidden | direct race timeout=10s HTTPError: HTTP Error 403: Forbidden"
+      "RuntimeError: direct race timeout=10s HTTPError: HTTP Error 403: Forbidden | proxy race timeout=20s HTTPError: HTTP Error 403: Forbidden"
     ],
     "initialized": true,
     "note": "공식 원천 조회 실패 시 실질금리 신호를 점수에 넣지 않음."
@@ -87,16 +87,16 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-21T04:37:06+09:00"
+    "updated_at_kst": "2026-12-21T07:52:55+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-21T04:36:59+09:00",
+  "updated_at_kst": "2026-12-21T07:52:49+09:00",
   "values": {
     "cftc_net_short": 27749,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "fx_12h_5m_sigma_bps": 1.6495854888575896,
-    "fx_vol_ratio": 0.7163015905701472,
+    "fx_12h_5m_sigma_bps": 1.6503941854048167,
+    "fx_vol_ratio": 0.7167511043306458,
     "jgb2": 1.865,
     "mof_latest_2w_outward_trillion_yen": 1.2986,
     "mof_prior_2w_outward_trillion_yen": 0.2912,
