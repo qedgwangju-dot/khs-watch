@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-20T23:59:53+09:00",
+  "last_checked_kst": "2026-12-21T04:28:44+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-20T23:59:53+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-21T04:28:44+09:00",
   "last_successful_delivery_kst": "2026-12-15T20:48:20+09:00",
   "telegram_message_ids": [
     731
@@ -904,6 +904,15 @@
       "category": "초기수요 정책",
       "first_seen_kst": "2026-12-19T20:09:20+09:00",
       "suppressed_duplicate": "same_title"
+    },
+    "0e4219e0bc449b2f1f181d49": {
+      "title": "박성현 리벨리온 대표 \"엔비디아 조달난에 日·유럽서 도입 요청\"[현장] - 아이뉴스24",
+      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE1WLU9namM0TExmRUE0eVhXQnprMjg4YlNFTWF4alN1ckRZQm1aUGh0M01MSi1MUGdYSGVxWGswM3dlYVh1bjI4NVVzYw?oc=5",
+      "event_signature": "리벨리온|초기수요 정책|공공수요",
+      "stage": 3,
+      "category": "초기수요 정책",
+      "first_seen_kst": "2026-12-21T04:28:44+09:00",
+      "suppressed_duplicate": "same_event:리벨리온|초기수요 정책|공공수요"
     }
   }
 }
