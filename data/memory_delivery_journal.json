@@ -1,45 +1,19 @@
 {
   "active": {
-    "signature": "3e274816955f546246dd7f20aec20742a580cd942bb84ccce697aa0523f38ea6",
+    "signature": "07f5367e032fdb36d3b7bdfdc6651d710d3c34508fa34e9ddf9015dacab57e67",
     "pending_digests": {
-      "apple_memory_procurement_watch_pending_state.json": "17d7ea549ffdaa213f362cde4c5292aa96bc8dd03413a67af68a52ecaa07ebdd",
-      "memory_spot_cycle_watch_pending_state.json": "a0ee21786467f5580c90a20367fdf8ee74eaed6007d808e38c6b332ef3da190c",
+      "apple_memory_procurement_watch_pending_state.json": "04e59e5210bc08a1589f62d8b634f28cc517d6d0f9d135671a5cbfbaebe20ea5",
+      "memory_spot_cycle_watch_pending_state.json": "57d554ebc4d7302e3db2fb4325d72b540f4a5d29f3593785d7e2f1cb39c0c547",
       "samsung_buds_on_rollout_pending_state.json": "c35c945909d90dd4767da3602d563addf9462a06e7f426dc35e91f97d3c0a069",
-      "samsung_mx_production_watch_pending_state.json": "18ff31b4f5f6a04e6798d664c94a2896f8d0b810fc1e34b919acf66a9da51e92",
-      "smartphone_memory_price_pass_through_pending_state.json": "63491eda9fc8013d39ec965be726d5bb1b8cc2ffeb82111234cc97f5a11bf563"
+      "samsung_mx_production_watch_pending_state.json": "afd7fa92afa7cf3f867a6d241099c45233b0f2530c91698a25ad13fff08285a3",
+      "smartphone_memory_price_pass_through_pending_state.json": "9a11d62ee975f22be0616319076a7458690d7562962c594bc56160df26fb46fb"
     },
-    "status": "confirmed",
-    "run_id": "50507773490",
+    "status": "started",
+    "run_id": "50688539252",
     "counts": [
       1
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 1,
-        "message_ids": [
-          765
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        765
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2026-12-20T01:07:50+09:00",
-      "alert_signature": "3e274816955f546246dd7f20aec20742a580cd942bb84ccce697aa0523f38ea6",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        765
-      ],
-      "photo_count": 1
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
