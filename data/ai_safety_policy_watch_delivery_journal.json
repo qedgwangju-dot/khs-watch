@@ -473,6 +473,43 @@
       "expected_chunks": 1,
       "id": "49605869394:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-20T13:20:46.921332+00:00",
+      "events": [
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "연합뉴스",
+          "key": "stage:policy_evidence:jpm_market_context_20261219",
+          "title": "은행권 PQC 전환 비용·12월 18일 증시 반응 보충",
+          "url": "https://www.yna.co.kr/view/AKR20261219014800009"
+        },
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "TrendForce",
+          "key": "stage:policy_evidence:trendforce_hardware_20261211",
+          "title": "PQC 전환에 따른 통신장비·반도체 사양 상향 전망",
+          "url": "https://www.trendforce.com/presscenter/news/20261211-13353.html"
+        },
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "연합뉴스",
+          "key": "stage:policy_evidence:fsc_meeting_20261220",
+          "title": "금융위 12월 23일 양자보안 간담회 개최 계획 보도",
+          "url": "https://www.yna.co.kr/view/AKR20261219054300002"
+        },
+        {
+          "category": "양자보안·사이버 정량 근거",
+          "entity": "CrowdStrike",
+          "key": "stage:policy_evidence:crowd_intrusion_20261209",
+          "title": "AI 지원 사이버 침입 91배 관측",
+          "url": "https://www.crowdstrike.com/en-us/blog/rise-of-artex-how-security-leaders-must-respond/"
+        }
+      ],
+      "expected_chunks": 5,
+      "id": "50630305074:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
