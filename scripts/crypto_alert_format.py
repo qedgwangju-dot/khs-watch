@@ -560,16 +560,23 @@ def compact_judgement(state: dict) -> tuple[str, str]:
         rate_text = "10Y·30Y 방향 엇갈림"
 
     if last5 is not None and prev5 is not None:
-        if prev5 >= 0 > last5:
+        if prev5 > 0 > last5:
             five_text = "5거래일 수급은 순유입에서 순유출로 전환"
-        elif prev5 <= 0 < last5:
+        elif prev5 < 0 < last5:
             five_text = "5거래일 수급은 순유출에서 순유입으로 전환"
-        elif last5 > prev5:
-            five_text = "5거래일 누적 흐름은 개선"
-        elif last5 < prev5:
-            five_text = "5거래일 순유입 둔화 또는 순유출 확대"
+        elif prev5 == 0 and last5 == 0:
+            five_text = "5거래일 수급은 중립 유지"
+        elif prev5 == 0:
+            direction = "순유입으로" if last5 > 0 else "순유출로"
+            five_text = f"5거래일 수급은 중립에서 {direction} 전환"
+        elif last5 == 0:
+            five_text = "5거래일 수급은 " + ("순유입" if prev5 > 0 else "순유출") + "에서 중립으로 전환"
+        elif last5 > 0:
+            change = "확대" if last5 > prev5 else "축소" if last5 < prev5 else "유지"
+            five_text = f"5거래일 순유입 {change}"
         else:
-            five_text = "5거래일 누적 흐름은 보합"
+            change = "확대" if last5 < prev5 else "축소" if last5 > prev5 else "유지"
+            five_text = f"5거래일 순유출 {change}"
     else:
         five_text = "5거래일 비교는 확인 불가"
 
