@@ -13,7 +13,7 @@
     "google_news_rate_limit_429": 0,
     "material_items": 8,
     "new_material_items": 0,
-    "raw_items": 89,
+    "raw_items": 88,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": false
@@ -102,16 +102,6 @@
       "title": "Anthropic Research: coordinated vulnerability disclosure timelines",
       "url": "https://www.anthropic.com/research/coordinated-vulnerability-disclosure-timelines",
       "vendor": "Anthropic"
-    },
-    "43ae66f0510a5aaf389d096a": {
-      "category": "PHP 코어 취약점·공식 보안패치",
-      "first_seen_at": "2026-11-16T21:34:37.896519+00:00",
-      "published_at": "2026-11-16T16:09:17+00:00",
-      "severity": 3,
-      "source": "Amazon Web Services (AWS)",
-      "title": "PHP2Shell: Using AWS Transform to move legacy PHP onto a patched runtime - Amazon Web Services (AWS)",
-      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQVThUZnphSHczT3otMEhhZ1FtTEt4V1E5SDA5ZUxSako5WGkyS3pQZ0I0NWV5QWdFUVdNN3llNHlLMnVKdFhJSnpiZ3JhclB4dndOSkNYMjRlWURLeEQ0aVU4azlhOWFhbmUzck44VWplU2tmaGVZTC03YmhOREpqbEhwM0psMVRXYU8yTG4xdXZFQ0JaN21ZWUM2bGx4b0sxRU0zSGFpZ3N3V3Y5?oc=5",
-      "vendor": "PHP 재단"
     },
     "624600204b6b8dc4a16188fc": {
       "category": "미분류 AI 보안 변화",
@@ -302,5 +292,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-22T06:28:16+09:00"
+  "updated_at_kst": "2026-12-22T06:47:57+09:00"
 }
