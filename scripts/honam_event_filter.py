@@ -361,6 +361,13 @@ def _power_event(item):
     policy = _power_policy_event(item)
     if policy:
         return policy
+    # A reviewed non-power-policy lead or entry agreement must not be
+    # discarded as an old power baseline merely because it mentions power.
+    family = str(item.get("event_family") or "")
+    if item.get("intake_verified") is True and family.startswith(("honam_fab_lead_", "honam_water_lead_", "honam_settlement_lead_")):
+        return None
+    if _entry_agreement_milestone(item) or _regional_support_recovery_family(item).startswith("honam_fab_lead_grid_procurement_"):
+        return None
     title = _norm(item.get("title") or item.get("headline"))
     if _national_power_policy_hint(title):
         return None
@@ -394,6 +401,8 @@ def _power_event(item):
         # licensed or awarded projects, even if an earlier plant was built.
         nearby = heading[max(0, match.start()-10):min(len(heading), match.end()+18)]
         if POWER_UNCERTAIN.search(nearby):
+            continue
+        if phase == "construction" and re.search(r"(?:내년|내달|다음달|첫\s*삽\s*(?:뜬다|뜰|놓는다)|착공\s*(?:한다|할\s*것))", heading):
             continue
         return {
             "family": "honam_power_" + kind + "_" + phase,
@@ -438,6 +447,33 @@ def _event_key(item):
 
 
 
+
+def _reviewed_cabinet_reprint(item):
+    """Only known same-decision headlines; retain independent risks and new stages."""
+    if item.get("intake_verified") or item.get("source_status") == "공식자료":
+        return ""
+    title = _local_title_identity(item.get("title") or item.get("headline"))
+    pub = _local_publication_day(item)
+    if not title or pub is None:
+        return ""
+    try:
+        events = json.loads((ROOT / "data/honam_verified_event_intake.json").read_text(encoding="utf-8")).get("events", [])
+    except (OSError, ValueError, TypeError):
+        return ""
+    for entry in events:
+        family = str(entry.get("event_family") or "")
+        if not family.startswith("honam_cabinet_land_plan_"):
+            continue
+        try:
+            day = dt.date.fromisoformat(entry["event_date_kst"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not 0 <= (pub - day).days <= 14:
+            continue
+        if title in {_local_title_identity(x) for x in entry.get("covered_title_aliases", [])}:
+            return family
+    return ""
+
 def _regional_cabinet_plan(item):
     family = str(item.get("event_family") or "")
     if item.get("intake_verified") is True and family.startswith("honam_cabinet_land_plan_"):
@@ -461,7 +497,7 @@ def _regional_cabinet_plan(item):
 
 def _regional_support_recovery_family(item):
     family = str(item.get("event_family") or "")
-    prefixes = ("honam_fab_lead_sme_support_", "honam_water_lead_government_inspection_")
+    prefixes = ("honam_fab_lead_sme_support_", "honam_water_lead_government_inspection_", "honam_fab_lead_grid_procurement_")
     if item.get("intake_verified") is True and family.startswith(prefixes):
         return family
     heading = _norm(item.get("title") or item.get("headline"))
@@ -489,7 +525,7 @@ def _regional_support_recovery_family(item):
     return ""
 
 def _is_material_event(item):
-    if _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
+    if _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
         return True
     if _national_power_policy_hint(item.get("title") or item.get("headline")):
         return bool(_power_policy_event(item))
@@ -730,12 +766,21 @@ def _entry_agreement_milestone(item):
                   if any(x in re.sub(r"\s+", "", part) for x in ("입주협약", "입주협약식"))]
     for sentence in sentences:
         clean = re.sub(r"\s+", "", sentence)
-        if pub and any(x in clean for x in ("내년1월", "다음해1월")):
-            target = (pub.year+1, 1, 0)
-            break
-        if pub and any(x in clean for x in ("내달", "다음달")):
-            target = (pub.year+(pub.month==12), pub.month%12+1, 0)
-            break
+        if pub:
+            rel = re.search(r"(?:내년|다음해)(\d{1,2})월(?:(\d{1,2})일)?", clean)
+            if rel:
+                day = int(rel.group(2) or 0)
+                if day and re.match(r"(?:~|∼|～|–|—|-|부터|에서)\d{1,2}", clean[rel.end():]):
+                    day = 0
+                target = (pub.year+1, int(rel.group(1)), day)
+                break
+            rel = re.search(r"(?:내달|다음달)(?:(\d{1,2})일)?", clean)
+            if rel:
+                day = int(rel.group(1) or 0)
+                if day and re.match(r"(?:~|∼|～|–|—|-|부터|에서)\d{1,2}", clean[rel.end():]):
+                    day = 0
+                target = (pub.year+(pub.month==12), pub.month%12+1, day)
+                break
         for match in re.finditer(r"(20\d{2})\s*년\s*(\d{1,2})\s*월(?:\s*(\d{1,2})\s*일)?", sentence):
             year, month, day = (int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
             if pub and (year < pub.year or year > pub.year+1):
@@ -749,7 +794,9 @@ def _entry_agreement_milestone(item):
         if target:
             break
         if pub and pub.year == 2026 and pub.month == 12 and "1월" in clean and ("입주협약" in clean or (sentence == title and joint)):
-            target = (2027, 1, 0)
+            jan = re.search(r"1월(\d{1,2})일", clean)
+            day = int(jan.group(1)) if jan and not re.match(r"(?:~|∼|～|–|—|-|부터|에서)\d{1,2}", clean[jan.end():]) else 0
+            target = (2027, 1, day)
             break
     if not target and pub and "입주협약" in heading and any(x in flat for x in ("순연", "연기", "늦어", "미뤄", "지연")) and dt.date(2026,12,6) <= pub <= dt.date(2026,12,8):
         # The Dec 7 mayor confirmed the earlier date slipped; the January
@@ -792,7 +839,7 @@ def _known_dec7_water_reprint(item):
 
 
 def _is_known_baseline_only(item):
-    if _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
+    if _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
         return False
     if _power_policy_event(item):
         return False
@@ -852,6 +899,8 @@ def _is_proposal_only(item):
 
 
 def _action_level(item):
+    if _reviewed_cabinet_reprint(item):
+        return 1
     if _regional_cabinet_plan(item):
         return 2
     if _regional_support_recovery_family(item):
@@ -891,7 +940,7 @@ def _action_level(item):
 
 
 def _event_family(item):
-    regional = _regional_cabinet_plan(item) or _regional_support_recovery_family(item)
+    regional = _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item)
     if regional:
         return regional
     # Stable incident key for reviewed preliminary developments.  Never use
@@ -1114,7 +1163,19 @@ def _merge_group(items):
         )
 
     power_family = str(first.get("event_family") or _local_event_family(first) or "")
-    if power_family.startswith("honam_cabinet_land_plan_"):
+    if power_family == "honam_fab_lead_entry_agreement_20270107" and first.get("intake_verified"):
+        first["stages"] = ["6_산단투자_기업일정", "5_기반시설_생활SOC"]
+        first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정", "⑤ 전력·용수·교통·생활 인프라"]
+        first["verification_status"] = "협약 예정일 복수 보도 대조 · 인터뷰 세부는 제공 본문 기준(독립 확인 전)"
+        first["source_status"] = first["verification_status"]
+        first["alert_type"] = "선행경보"
+    elif power_family.startswith("honam_fab_lead_grid_procurement_") and first.get("intake_verified"):
+        first["stages"] = ["5_기반시설_생활SOC"]
+        first["stage_labels"] = ["⑤ 전력·용수·교통·생활 인프라"]
+        first["verification_status"] = "개찰 완료는 보도 · 공고 재게시본 대조 · 계약 공식 결과 미확인"
+        first["source_status"] = first["verification_status"]
+        first["alert_type"] = "선행경보"
+    elif power_family.startswith("honam_cabinet_land_plan_"):
         first["stages"] = ["6_산단투자_기업일정"]
         first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
         if not first.get("intake_verified"):

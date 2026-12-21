@@ -86,6 +86,10 @@ QUERIES = [
     '호남 반도체 신장성 신광주 23㎞ 3.1GW 전원 인가 15만t 송수관로',
     '"호남권 반도체 국가산업단지" 확장 추가 부지 조성계획',
     '호남 반도체 삼성전자 SK하이닉스 입주협약 일정 순연 체결',
+    '호남 반도체 입주협약 정진욱 패키징 착공',
+    '호남 반도체 패키징 공장 용수 재활용률',
+    '호남 반도체 특별법 소부장 동반입지 지역 조달 마이스터',
+    '호남 반도체 신광산 전력구 수직구 개찰 계약',
     '이재용 최태원 광주행 입주 협약식 공동 방문',
     '호남 반도체 팹 후공정 패키징 소부장 추가 산단 투자',
     '호남 반도체 산단 부지조성 예타 면제 선양여 특별법',
@@ -134,7 +138,9 @@ BING_QUERIES = [
     "호남 반도체 덕남정수장 송수관 국비 지방비 용수",
     "광주 반도체 동복댐 용수 지방재정 시의회",
     "호남 반도체 삼성전자 SK하이닉스 입주협약 일정 순연 체결",
-    "이재용 최태원 광주행 입주 협약식 공동 방문"
+    "이재용 최태원 광주행 입주 협약식 공동 방문",
+    "호남 반도체 입주협약 정진욱 패키징 착공",
+    "호남 반도체 신광산 전력구 수직구 개찰 계약",
 ]
 
 STAGES = {
@@ -142,8 +148,8 @@ STAGES = {
     "2_수량수질_조사범위": ["수량", "수질", "유량", "수위", "지하수", "취수", "방류", "조사범위", "조사지점", "측정지점", "계절조사", "갈수기", "홍수기", "완충거리", "저감대책", "생태계", "수생태"],
     "3_람사르_심사결과": ["람사르", "ramsar", "등록", "등재", "등록습지", "심사", "보완", "승인", "지정"],
     "4_정주주거_배후도시": ["정주", "주거", "주택", "배후도시", "배후 주거", "택지", "공공주택", "산정지구", "송정역", "상무 도심융합", "금호타이어", "자족형 도시", "주거종합계획", "주거정책", "미분양", "공실", "가구", "세대", "정주 수요"],
-    "5_기반시설_생활SOC": ["전력", "용수", "변전소", "송전", "배전", "전원 인가", "도로", "철도", "교통", "교육", "학교", "의료", "병원", "문화", "생활 soc", "기반시설", "산업용수", "하수", "물류", "공항", "항공화물", "에너지", "분산에너지", "댐", "동복댐", "주암댐", "장흥댐", "보성강댐", "나주댐", "하수재이용수", "재이용수", "하천수", "이수 안전도", "유입량", "유출량", "가뭄", "물 부족", "용수 배분", "목적 외 사용", "사용료", "수자원", "용수 공급", "LNG", "액화천연가스", "열병합", "ESS", "에너지저장장치", "재생에너지", "전력구매계약", "PPA", "발전사업", "발전소", "상업운전", "계통 접속"],
-    "6_산단투자_기업일정": ["국무회의", "산단 조성안", "예타 면제", "중소기업 생태계", "특별보증", "설비투자 자금", "삼성전자", "sk하이닉스", "팹", "fab", "직접 팹", "투자", "착공", "준공", "양산", "생산시설", "생산거점", "후보지", "국가산단 지정", "산업단지 지정", "추가 확장", "추가 부지", "확장", "기업 투자", "실사", "현장 방문", "현장 실사", "부지 점검", "최고경영진", "최태원", "이재용", "회장", "클러스터", "배후기지", "소부장", "공급망", "다핵"],
+    "5_기반시설_생활SOC": ["수직구", "전력구", "용수 재활용", "재활용률", "전력", "용수", "변전소", "송전", "배전", "전원 인가", "도로", "철도", "교통", "교육", "학교", "의료", "병원", "문화", "생활 soc", "기반시설", "산업용수", "하수", "물류", "공항", "항공화물", "에너지", "분산에너지", "댐", "동복댐", "주암댐", "장흥댐", "보성강댐", "나주댐", "하수재이용수", "재이용수", "하천수", "이수 안전도", "유입량", "유출량", "가뭄", "물 부족", "용수 배분", "목적 외 사용", "사용료", "수자원", "용수 공급", "LNG", "액화천연가스", "열병합", "ESS", "에너지저장장치", "재생에너지", "전력구매계약", "PPA", "발전사업", "발전소", "상업운전", "계통 접속"],
+    "6_산단투자_기업일정": ["패키징 공장", "후공정", "반도체특별법", "마이스터 아카데미", "국무회의", "산단 조성안", "예타 면제", "중소기업 생태계", "특별보증", "설비투자 자금", "삼성전자", "sk하이닉스", "팹", "fab", "직접 팹", "투자", "착공", "준공", "양산", "생산시설", "생산거점", "후보지", "국가산단 지정", "산업단지 지정", "추가 확장", "추가 부지", "확장", "기업 투자", "실사", "현장 방문", "현장 실사", "부지 점검", "최고경영진", "최태원", "이재용", "회장", "클러스터", "배후기지", "소부장", "공급망", "다핵"],
 }
 
 STAGE_LABELS = {
@@ -364,14 +370,21 @@ def _rss_items(root):
     return items
 
 
+def parse_rss_items(raw):
+    root = ET.fromstring(raw)
+    if root.tag.rsplit("}", 1)[-1].lower() != "rss" or root.find("./channel") is None:
+        raise ValueError("Invalid RSS response: channel missing")
+    return _rss_items(root)
+
+
 def google_news_items(query: str):
     rss = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=ko&gl=KR&ceid=KR:ko"
-    return _rss_items(ET.fromstring(fetch(rss)))
+    return parse_rss_items(fetch(rss))
 
 
 def bing_news_items(query: str):
     rss = f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}&format=rss&setlang=ko-kr"
-    return _rss_items(ET.fromstring(fetch(rss, timeout=10)))
+    return parse_rss_items(fetch(rss, timeout=10))
 
 def detect_stages(text: str):
     low = text.lower()
@@ -481,7 +494,9 @@ def restore_publisher_url(item):
     """A bounded exact-title alternative search; never fabricate article URLs."""
     domains = {"연합뉴스":"yna.co.kr", "뉴시스":"newsis.com", "뉴스1":"news1.kr",
                "남도일보":"namdonews.com", "무등일보":"mdilbo.com", "전남일보":"jnilbo.com",
-               "KBC광주방송":"ikbc.co.kr", "녹색경제신문":"greened.kr"}
+               "KBC광주방송":"ikbc.co.kr", "녹색경제신문":"greened.kr",
+               "머니투데이":"mt.co.kr", "중앙일보":"joongang.co.kr",
+               "뉴스토마토":"newstomato.com", "아이뉴스24":"inews24.com"}
     source = normalize_publisher_name(item.get("source", ""))
     domain = domains.get(source)
     expected = headline_identity(item.get("title"))
@@ -499,11 +514,11 @@ def restore_publisher_url(item):
 
 
 def article_fact_lines(body):
-    terms = ("건설인력", "공공임대", "모듈러", "주거", "정주", "도심융합특구", "산정지구", "송정역", "노바", "예산", "국비", "지방비", "사업비", "설계", "협의체", "용수", "정수장", "송수관", "동복댐", "전력", "착공", "준공", "양산", "계약", "낙찰", "지정", "공급", "인허가", "환경영향평가", "람사르", "현지조사", "수량", "수질")
+    terms = ("패키징", "후공정", "재활용률", "동반 입지", "반도체특별법", "마이스터", "수직구", "전력구", "건설인력", "공공임대", "모듈러", "주거", "정주", "도심융합특구", "산정지구", "송정역", "노바", "예산", "국비", "지방비", "사업비", "설계", "협의체", "용수", "정수장", "송수관", "동복댐", "전력", "착공", "준공", "양산", "계약", "낙찰", "지정", "공급", "인허가", "환경영향평가", "람사르", "현지조사", "수량", "수질")
     result = []
     for part in re.split(r"(?<=[.!?])\s+|\n+", body or ""):
         text = re.sub(r"\s+", " ", part).strip()
-        if 0 < len(text) <= 450 and any(term in text for term in terms) and (re.search(r"\d[\d,.]*\s*(?:조|억|만|천|명|호|가구|년|월|일|평|㎡|km|㎞|GW|MW|톤|t|%)", text, re.I) or any(s in text for s in ("검토", "미반영", "미편성", "협의", "확보", "착수", "승인", "지시", "요구", "추진", "반려", "지연"))):
+        if 0 < len(text) <= 450 and any(term in text for term in terms) and (re.search(r"\d[\d,.]*\s*(?:조|억|만|천|명|기(?![가-힣])|호|가구|년|월|일|평|㎡|km|㎞|GW|MW|톤|t|%)", text, re.I) or any(s in text for s in ("검토", "미반영", "미편성", "협의", "확보", "착수", "승인", "지시", "요구", "추진", "반려", "지연"))):
             if text not in result:
                 result.append(text)
     return result
@@ -644,6 +659,7 @@ def main():
     errors, all_items = [], []
     rss_success_count = 0
     rss_failure_count = 0
+    transient_failed = []
 
     for query in QUERIES:
         try:
@@ -652,8 +668,13 @@ def main():
         except Exception as exc:
             rss_failure_count += 1
             errors.append(f"RSS 실패: {query}: {type(exc).__name__}: {exc}")
+            if (isinstance(exc, urllib.error.HTTPError) and (exc.code == 429 or 500 <= exc.code < 600)) or isinstance(exc, TimeoutError):
+                transient_failed.append(query)
 
     priority = [query for query in QUERIES if query in BING_QUERIES]
+    # Alternate source only, at most three extra queries; original failures
+    # remain visible rather than being counted as confirmed no-news.
+    priority += [q for q in dict.fromkeys(transient_failed) if q not in priority][:3]
     bing_ok, bing_failed = 0, 0
     for query in priority:
         try:

@@ -1164,5 +1164,74 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         self.assertEqual(msg.count("\n출처\n"), 2)
         self.assertNotIn("<b>출처</b>", msg)
 
+
+    def test_dec21_entry_agreement_exact_day_range_and_power_background(self):
+        family = "honam_fab_lead_entry_agreement_20270107"
+        pub = "Mon, 21 Dec 2026 10:00:00 +0900"
+        for title in ("정진욱 삼성·SK 내년 1월7일 입주협약…호남 반도체 내년 중반 첫 삽",
+                      "이재용·최태원 내달 7일 광주행…호남 반도체",
+                      "호남 반도체 입주협약 1월 7일 예정"):
+            item = {"title":title, "description":"호남 반도체 입주협약과 전력공급 계획", "published":pub}
+            self.assertEqual(_event_family(item), family)
+            self.assertEqual(_action_level(item), 1)
+            self.assertIsNone(_power_event(item))
+        ranged = {"title":"호남 반도체 입주협약 내년 1월 7~10일 조율","published":pub}
+        self.assertEqual(_event_family(ranged), "honam_fab_lead_entry_agreement_202701")
+        shifted = {"title":"호남 반도체 입주협약 내년 1월 10일 예정", "published":pub}
+        self.assertNotEqual(_event_family(shifted), family)
+        signed = {"title":"삼성전자 SK하이닉스 호남 반도체 국가산단 입주협약 체결","source_status":"공식자료"}
+        self.assertEqual(_event_family(signed), "honam_entry_agreement_signed")
+        items = [i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("event_family")==family]
+        self.assertTrue(items)
+        msg = build_message({"new_items":[_merge_group(items)]})
+        for word in ("1월 7일", "패키징 공장 2기", "30%", "70~80%", "독립 확인 전"):
+            self.assertIn(word, msg)
+        self.assertNotIn("<b>출처</b>", msg)
+
+    def test_cabinet_headline_aliases_and_new_risk_not_swallowed(self):
+        family = "honam_cabinet_land_plan_438manpyeong"
+        titles = (
+            "호남 반도체 국가산단 1447만㎡로 1.7배 확장… 예타 면제도 추진",
+            "정부, 호남권 반도체 국가산단 조성 규모 75% 확대·예타 면제 추진",
+            "호남 반도체 국가산단 438만평으로 확대…정부, 예타 면제 추진 [부동산360]",
+        )
+        items = [{"title":title,"published":"Tue, 15 Dec 2026 17:00:00 +0900","source":"보도"} for title in titles]
+        for item in items:
+            self.assertEqual(_event_family(item), family)
+            self.assertEqual(_action_level(item), 1)
+        risk = dict(items[0], title="호남 반도체 산단 438만평으로 확대 … 예타 면제 추진에 검증 부실 우려")
+        self.assertNotEqual(_event_family(risk), family)
+        self.assertNotEqual(_event_family(dict(items[0],title="호남 반도체 국가산단 예타 면제 확정")),family)
+        key = hashlib.sha256(("family|"+family).encode()).hexdigest()[:28]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            alert,state,pending=(root/n for n in ("alert.json","state.json","pending.json"))
+            state.write_text(json.dumps({"seen_event_keys":[key],"event_action_levels":{key:2},"event_status_levels":{key:2}}),encoding="utf-8")
+            alert.write_text(json.dumps({"new_items":items,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+
+    def test_dec21_grid_opening_lead_and_exact_tender_reference(self):
+        family = "honam_fab_lead_grid_procurement_e012607946_opened"
+        items = [i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("event_family")==family]
+        self.assertTrue(items)
+        msg = build_message({"new_items":[_merge_group(items)]})
+        self.assertIn("E012607946",msg)
+        self.assertIn("65억8,208만1천원",msg)
+        self.assertIn("계약 공식 결과 미확인",msg)
+        original = {"title":"호남 반도체산단 전력 공급 공사, 내년 1월 첫 삽 뜬다",
+                    "published":"Mon, 21 Dec 2026 10:20:16 +0900","url":"https://files.newsis.com/view/NISX20261221_0003916959"}
+        self.assertEqual(_event_family(original),family)
+        self.assertIsNone(_power_event(original))
+        other = {"title":"호남 반도체 전력망 내년 1월 첫 삽 뜬다"}
+        self.assertEqual(_power_event(other)["phase"],"baseline")
+        self.assertNotEqual(_event_family(dict(original,title="호남 반도체 전력망 계약 체결")),family)
+
+    def test_valid_empty_rss_is_not_html_success(self):
+        self.assertEqual(honam_watch.parse_rss_items(b"<rss><channel/></rss>"),[])
+        with self.assertRaises(ValueError):
+            honam_watch.parse_rss_items(b"<html><body>429</body></html>")
+
 if __name__ == "__main__":
     unittest.main()
