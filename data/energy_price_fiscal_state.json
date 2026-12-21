@@ -30,40 +30,39 @@
   },
   "sources": {
     "motir_press": {
-      "last_ok_kst": "2026-12-21T04:58:40+09:00",
+      "last_ok_kst": "2026-12-21T14:25:16+09:00",
       "matched": 2
     },
     "motir_clarification": {
-      "last_ok_kst": "2026-12-21T04:58:40+09:00",
+      "last_ok_kst": "2026-12-21T14:25:16+09:00",
       "matched": 9
     },
     "kepco_notice": {
-      "last_ok_kst": "2026-12-21T08:27:54+09:00",
+      "last_ok_kst": "2026-12-21T14:25:16+09:00",
       "matched": 1
     },
     "kogas_press": {
-      "last_ok_kst": "2026-12-21T08:27:54+09:00",
+      "last_ok_kst": "2026-12-21T14:25:16+09:00",
       "matched": 0
     },
     "kepco_press": {
-      "last_ok_kst": "2026-12-21T08:27:54+09:00",
+      "last_ok_kst": "2026-12-21T14:25:16+09:00",
       "matched": 0
     }
   },
   "seeded_date": "2026-11-16",
-  "updated_at_kst": "2026-12-21T08:27:54+09:00",
+  "updated_at_kst": "2026-12-21T14:25:16+09:00",
   "source_health": {
     "ok": [
       "kepco_notice",
       "kepco_press",
-      "kogas_press"
+      "kogas_press",
+      "motir_clarification",
+      "motir_press"
     ],
     "partial": [],
-    "failed": {
-      "motir_press": "ConnectTimeout: HTTPSConnectionPool(host='www.motir.go.kr', port=443): Max retries exceeded with url: /kor/article/ATCL3f49a5a8c?pageIndex=1 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.motir.go.kr', port=443) at 0x7f6661054aa0>, 'Connection to www.motir.go.kr timed out. (connect timeout=10)'))",
-      "motir_clarification": "ConnectTimeout: HTTPSConnectionPool(host='www.motir.go.kr', port=443): Max retries exceeded with url: /kor/article/ATCLe0854704d?pageIndex=1 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.motir.go.kr', port=443) at 0x7f66607e16d0>, 'Connection to www.motir.go.kr timed out. (connect timeout=10)'))"
-    },
-    "complete": false
+    "failed": {},
+    "complete": true
   },
   "pending_delivery": {},
   "delivery_receipts": {
