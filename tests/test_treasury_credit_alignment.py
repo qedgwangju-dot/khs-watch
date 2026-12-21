@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -113,6 +114,72 @@ class EquityAlignmentTest(unittest.TestCase):
                 self.assertEqual(image.size, (WIDTH, rendered["height"]))
             self.assertIn("우호 조합", summary["status"])
 
+    def test_every_report_chart_uses_monthly_calendar_ticks(self):
+        first = dt.date(2026, 9, 18)
+        last = dt.date(2026, 12, 18)
+        days = [
+            (first + dt.timedelta(days=offset)).isoformat()
+            for offset in range((last - first).days + 1)
+            if (first + dt.timedelta(days=offset)).weekday() < 5
+        ]
+        daily = len(days)
+        chart_data = {
+            "date": days[-1],
+            "checked_at_kst": "2026-12-18T08:00:00+09:00",
+            "fx": {"rate": "1345.05", "source": "ECB", "date": "2026-12-18"},
+            "overview": "날짜 눈금 확인용 미리보기",
+            "curve": {"date": days[-1], "2Y": 4.81, "10Y": 4.98, "30Y": 5.37},
+            "previous_curve": {"2Y": 4.81, "10Y": 4.99, "30Y": 5.38},
+            "rates": {
+                key: [(day, value + index * 0.01) for index, day in enumerate(days)]
+                for key, value in (("2Y", 4.5), ("10Y", 4.7), ("30Y", 5.1))
+            },
+            "etf": {
+                ticker: [
+                    {"date": day, "daily_usd": 10_000_000 + index,
+                     "five_usd": 20_000_000 + index * 1_000_000}
+                    for index, day in enumerate(days)
+                ]
+                for ticker in chart.FUND_LABELS
+            },
+            "oas": {
+                "LQD": [(day, 100 + index) for index, day in enumerate(days)],
+                "HYG": [(day, 320 + index) for index, day in enumerate(days)],
+            },
+            "real_yield": {
+                "date": days[-1], "real": 2.80 + (daily - 1) * 0.001,
+                "bei": 2.10 + (daily - 1) * 0.001,
+                "history": [
+                    {"date": day, "real": 2.80 + index * 0.001,
+                     "bei": 2.10 + index * 0.001}
+                    for index, day in enumerate(days)
+                ],
+            },
+            "repo": {
+                "date": days[-1], "SOFR": 4.10 + (daily - 1) * 0.001,
+                "TGCR": 4.08 + (daily - 1) * 0.001,
+                "history": [
+                    {"date": day, "SOFR": 4.10 + index * 0.001,
+                     "TGCR": 4.08 + index * 0.001}
+                    for index, day in enumerate(days)
+                ],
+            },
+            "start": days[0],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "treasury-credit-preview.png"
+            with patch.object(chart, "trend_plot", wraps=chart.trend_plot) as plot:
+                rendered = chart.render_image(chart_data, path)
+            self.assertEqual(plot.call_count, 13)
+            self.assertTrue(all(call.kwargs.get("monthly_ticks") is True
+                                for call in plot.call_args_list))
+            self.assertEqual(rendered["chart_format"], "treasury-credit-trends-v4-monthly-axis")
+            self.assertLessEqual(rendered["height"], 5600)
+            with Image.open(path) as image:
+                self.assertEqual(image.format, "PNG")
+                self.assertEqual(image.size, (WIDTH, rendered["height"]))
+
 
 if __name__ == "__main__":
     unittest.main()
+
