@@ -21,6 +21,7 @@ import json
 import os
 import pathlib
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -202,6 +203,10 @@ def parse_date(v: str | None) -> dt.datetime | None:
 def query_news(q: str) -> list[dict]:
     p = urllib.parse.urlencode({"q": q, "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
     root = ET.fromstring(fetch(f"https://news.google.com/rss/search?{p}"))
+    if root.tag != "rss" or root.find("./channel") is None:
+        # An HTML challenge or provider error document can be valid XML.
+        # It is NOT a successful empty news feed.
+        raise ET.ParseError("Invalid Google News RSS root or missing channel")
     out: list[dict] = []
     for it in root.findall("./channel/item")[:35]:
         title = norm(it.findtext("title"))
@@ -518,6 +523,36 @@ def select_diverse(items: list[dict], seen: set[str], force: bool, limit: int) -
     return chosen
 
 
+def _source_row_key(item):
+    """Stable retry identity for a public article, independent of partial classification."""
+    if not isinstance(item, dict):
+        return hashlib.sha256(repr(item).encode()).hexdigest()
+    fields = (item.get("link"), item.get("title"), item.get("source"))
+    return hashlib.sha256(json.dumps(fields, ensure_ascii=False, default=str).encode()).hexdigest()
+
+
+def _error_label(exc):
+    """Report exception kind and failing code location, not URLs or credentials."""
+    import traceback
+    frames = traceback.extract_tb(exc.__traceback__)
+    location = ""
+    if frames:
+        last = frames[-1]
+        location = f" at {pathlib.Path(last.filename).name}:{last.lineno}:{last.name}"
+    http = f" HTTP_{exc.code}" if isinstance(exc, urllib.error.HTTPError) else ""
+    return type(exc).__name__ + http + location
+
+
+def _transient_feed_error(exc):
+    # Existing Dec-05 retry already covers a first retry. Do not repeatedly
+    # hit a blocked/rate-limited source, or retry programming exceptions.
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in (408, 425, 500, 502, 503, 504)
+    if isinstance(exc, urllib.error.URLError):
+        return isinstance(exc.reason, (TimeoutError, ConnectionError))
+    return isinstance(exc, (TimeoutError, ConnectionError, ET.ParseError))
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     state = load_state()
@@ -540,35 +575,110 @@ def main() -> None:
         except Exception as exc:
             return None, exc, time.monotonic() - started
 
+    failed_items = {}
+    recovered_items = set()
+    fetched_queries = 0
+    fetch_failures = []
+    processing_failures = []
+    failed_feeds = []
+    retry_successes = 0
+
+    def _process_item(item, qid):
+        rid = _source_row_key(item)
+        try:
+            x = dict(item)
+            text = f"{x['title']} {x.get('description','')} {x.get('source','')}"
+            group = topic_group(text)
+            if group is not None:
+                k = key(x)
+                x["key"] = k
+                x["group"] = group
+                x["score"] = score(x)
+                prev = all_items.get(k)
+                if prev is None or x["score"] > prev["score"]:
+                    all_items[k] = x
+            failed_items.pop(rid, None)
+            recovered_items.add(rid)
+            return True
+        except Exception as exc:
+            label = _error_label(exc)
+            # Preserve the original public row, never a partially mutated key
+            # or a sent flag. Other rows in the feed must still be processed.
+            if rid not in recovered_items:
+                if isinstance(item, dict):
+                    failed_items[rid] = {"item": dict(item), "error": label}
+                else:
+                    failed_items[rid] = {"item": {"raw_invalid_row": repr(item)}, "error": label}
+            errors.append(f"item {rid[:12]} query {qid}: {label}")
+            print(f"ROBOTIS article_processing_error query_hash={qid} item_hash={rid[:12]} error={label}", flush=True)
+            return False
+
+    def _process_feed(q, items):
+        nonlocal ok_queries, fetched_queries
+        qid = hashlib.sha256(q.encode()).hexdigest()[:12]
+        fetched_queries += 1
+        complete = True
+        for item in items:
+            if not _process_item(item, qid):
+                complete = False
+        if complete:
+            ok_queries += 1
+        else:
+            processing_failures.append(qid)
+
+    # Replay known processing failures even if the RSS row has disappeared.
+    # The ordinary freshness, source grading, selection and delivery gates
+    # still apply; replay is not a forced historical send.
+    for entry in state.get("source_retry_items") or []:
+        if isinstance(entry, dict) and isinstance(entry.get("item"), dict):
+            _process_item(entry["item"], "retained")
+
     with ThreadPoolExecutor(max_workers=max(1, min(3, len(QUERIES)))) as pool:
         for i, (q, outcome) in enumerate(zip(QUERIES, pool.map(_fetch_one, QUERIES)), 1):
             items, fetch_error, elapsed = outcome
-            # Query hashes make slow/failed feeds diagnosable without logging
-            # entire search terms or private operational configuration.
-            print(f"ROBOTIS feed {i}/{len(QUERIES)} "
-                  f"query_hash={hashlib.sha256(q.encode()).hexdigest()[:12]} "
-                  f"duration_sec={elapsed:.1f} "
-                  f"result={'error' if fetch_error else 'ok'}",
-                  flush=True)
+            qid = hashlib.sha256(q.encode()).hexdigest()[:12]
+            print(f"ROBOTIS feed {i}/{len(QUERIES)} query_hash={qid} duration_sec={elapsed:.1f} result={'error' if fetch_error else 'ok'}", flush=True)
             if fetch_error is not None:
-                errors.append(f"{q}: {type(fetch_error).__name__}: {fetch_error}")
+                print(f"ROBOTIS feed_error query_hash={qid} error={_error_label(fetch_error)}", flush=True)
+                failed_feeds.append((q, fetch_error))
                 continue
-            try:
-                for x in items:
-                    text = f"{x['title']} {x.get('description','')} {x.get('source','')}"
-                    group = topic_group(text)
-                    if group is None:
-                        continue
-                    k = key(x)
-                    x["key"] = k
-                    x["group"] = group
-                    x["score"] = score(x)
-                    prev = all_items.get(k)
-                    if prev is None or x["score"] > prev["score"]:
-                        all_items[k] = x
-                ok_queries += 1
-            except Exception as e:
-                errors.append(f"{q}: {type(e).__name__}: {e}")
+            _process_feed(q, items)
+
+    # A bounded second pass only for unresolved transient feed failures.
+    # No new retries for HTTP 401/403/429 or programming exceptions.
+    eligible = [i for i, (_, exc) in enumerate(failed_feeds) if _transient_feed_error(exc)][:6]
+    retry_results = {}
+    if eligible:
+        time.sleep(1)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for i, outcome in zip(eligible, pool.map(_fetch_one, [failed_feeds[j][0] for j in eligible])):
+                retry_results[i] = outcome
+    for i, (q, exc) in enumerate(failed_feeds):
+        qid = hashlib.sha256(q.encode()).hexdigest()[:12]
+        if i in retry_results:
+            items, retry_error, elapsed = retry_results[i]
+            if retry_error is None:
+                retry_successes += 1
+                print(f"ROBOTIS recovery_retry query_hash={qid} result=recovered", flush=True)
+                _process_feed(q, items)
+                continue
+            exc = retry_error
+        label = _error_label(exc)
+        fetch_failures.append({"query_hash": qid, "error": label})
+        errors.append(f"feed {qid}: {label}")
+        print(f"ROBOTIS unresolved_feed query_hash={qid} error={label}", flush=True)
+
+    source_health = {
+        "checked_at_utc": NOW.isoformat(), "queries_total": len(QUERIES),
+        "queries_fetched": fetched_queries, "queries_complete": ok_queries,
+        "fetch_failures": fetch_failures, "processing_failed_queries": processing_failures,
+        "unresolved_items": len(failed_items), "recovered_feeds": retry_successes,
+    }
+    complete = ok_queries == len(QUERIES) and not failed_items
+    source_health["outcome"] = "complete" if complete else ("failed" if ok_queries == 0 else "partial")
+    (OUT_DIR / "robotis_physical_ai_watch_source_health.json").write_text(
+        json.dumps(source_health, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"ROBOTIS source audit fetched={fetched_queries}/{len(QUERIES)} complete={ok_queries}/{len(QUERIES)} fetch_failed={len(fetch_failures)} processing_failed={len(processing_failures)} unresolved_items={len(failed_items)} recovered_feeds={retry_successes}", flush=True)
 
     if ok_queries == 0:
         raise SystemExit("All source queries failed to fetch or process")
@@ -594,6 +704,7 @@ def main() -> None:
     candidate_audit = {
         "checked_at_utc": NOW.isoformat(),
         "queries_ok": ok_queries, "queries_total": len(QUERIES),
+        "source_health": source_health,
         "events": [dict(
             {field: x.get(field) for field in
              ("key", "group", "score", "title", "link", "source", "source_url", "published")},
@@ -628,6 +739,9 @@ def main() -> None:
             for x in selected
         ],
         "groups": sorted({x.get("group", "") for x in recent}),
+        "source_health": source_health,
+        "source_retry_items": list(failed_items.values()),
+        "last_complete_source_check_utc": NOW.isoformat() if complete else state.get("last_complete_source_check_utc"),
     }
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -696,6 +810,11 @@ def main() -> None:
         "# Physical AI Supply Chain Watch",
         f"- checked_at_kst: {NOW.astimezone(KST).isoformat()}",
         f"- queries_ok: {ok_queries}/{len(QUERIES)}",
+        f"- source_outcome: {source_health['outcome']}",
+        f"- queries_fetched: {fetched_queries}/{len(QUERIES)}",
+        f"- fetch_failures: {len(fetch_failures)}",
+        f"- processing_failed_queries: {len(processing_failures)}",
+        f"- unresolved_items: {len(failed_items)}",
         f"- high_signal_recent: {len(recent)}",
         f"- selected_new: {len(selected)}",
         f"- first_seed: {first}",
