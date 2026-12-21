@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-21T11:26:27+09:00",
+  "last_checked_kst": "2026-12-21T18:25:01+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-21T11:26:27+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-21T18:25:01+09:00",
   "last_successful_delivery_kst": "2026-12-15T20:48:20+09:00",
   "telegram_message_ids": [
     731
@@ -913,6 +913,24 @@
       "category": "초기수요 정책",
       "first_seen_kst": "2026-12-21T04:28:44+09:00",
       "suppressed_duplicate": "same_event:리벨리온|초기수요 정책|공공수요"
+    },
+    "b0c6679fb82d739d9addfde8": {
+      "title": "온팜, 국산 AI반도체 기반 양봉 솔루션 해외실증...뉴질랜드 세미나 참여 - 글로벌에픽",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1Gck9TREhCM3B4d0hLb2MzSWpWYU8xQnhpYlozckpKYTQ3dkZzdWE0MkI1UkdkWEFlTVlibEJWTWtEVjVaUlN1c3pJb0FSdG5ONEcxWXNJNW5aRF9jRDFyWDdidlBNdnR3QzJSdmExcU4yd0YyMzdRenJsbEs?oc=5",
+      "event_signature": "국산AI반도체산업|해외 실증|해외실증",
+      "stage": 4,
+      "category": "해외 실증",
+      "first_seen_kst": "2026-12-21T18:25:01+09:00",
+      "suppressed_stale": true
+    },
+    "056fdf1ada5c5c7ce8808baf": {
+      "title": "정부, 전국 소형 AIDC를 국산 AI네트워크 실증 거점으로 - 전자신문",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5Gc0dlNDV5YkQ3NWxPYjZERS1NcTRqOVYwcWlrRzlWelRZdl9fNWIxVFFpcHJFeWE2M0xRRXRnRUNQelk2UWU5eGJEWWFVUQ?oc=5",
+      "event_signature": "aidc-network|integrated|2027|plan",
+      "stage": 2,
+      "category": "AIDC 네트워크 국산화·기술개발",
+      "first_seen_kst": "2026-12-21T18:25:01+09:00",
+      "baseline": true
     }
   }
 }
