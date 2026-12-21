@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-21T12:53:56.862825+00:00",
+  "updated_at": "2026-12-21T12:58:59.447788+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1247,16 +1247,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 50519854588,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-19T17:53:21.584540+00:00"
-    },
-    {
       "run_id": 50522854006,
       "outcome": "normal_silence",
       "confirmed_event_keys": [],
@@ -1486,17 +1476,27 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-21T12:53:56.862825+00:00"
+    },
+    {
+      "run_id": 50805705162,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-21T12:58:59.447788+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50804800035,
+    "run_id": 50805705162,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-21T12:53:56.862825+00:00"
+    "state_timestamp_utc": "2026-12-21T12:58:59.447788+00:00"
   },
   "last_selected_events": [],
   "message_corrections": {
@@ -1644,10 +1644,10 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-21T12:53:56.862825+00:00",
+    "checked_at_utc": "2026-12-21T12:58:59.447788+00:00",
     "queries_total": 482,
     "queries_fetched": 480,
-    "queries_complete": 474,
+    "queries_complete": 480,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
@@ -1658,294 +1658,11 @@
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
       }
     ],
-    "processing_failed_queries": [
-      "29b3597e86c4",
-      "cf94ebcfd93d",
-      "fd9f16d3843c",
-      "6791b2c642a5",
-      "73b9bf10d0ad",
-      "82a0699fbd9c"
-    ],
-    "unresolved_items": 25,
+    "processing_failed_queries": [],
+    "unresolved_items": 0,
     "recovered_feeds": 0,
     "outcome": "partial"
   },
-  "source_retry_items": [
-    {
-      "item": {
-        "title": "과기정통부, 엔비디아와 지능형 기지국 생태계 협력 양해각서 체결 - NK경제",
-        "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9ITGZuaXAwWjJhX0U5SzlDdVpScEpXSFpvZzhhZXoySVUwRzQzRHJibkpCVmxvYW1yV3dUNXdYY19qMnNZUFN4cWNramFHc1VqMU1IMjhHa0RBTG1BSWprbWlXQnlES2prOXfSAW5BVV95cUxNQ3JmNm9oQUYtbGE0X01ySU13U0tjM1U1SHp3bVUxYklqSHBkVi1hOXllaFlfMzhKZjNFblIwQ2hwaU5iekFLWnpGc0JSWEkzQjRibkZrVno2ZERlbTNtVzhDaWNGaVNENmlaZ1hZZw?oc=5",
-        "description": "과기정통부, 엔비디아와 지능형 기지국 생태계 협력 양해각서 체결 NK경제",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "NK경제",
-        "source_url": "http://www.nkeconomy.com"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부, 엔비디아와 함께 차세대 지능형 기지국 혁신 선도 - 코리아 이슈저널",
-        "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBsNHRnSUVDSHlDaEhmV21WWS1aTHBMSWtmYzE4Q04xU0ZSd05zU011UlpHYjNHTllNTGlNbFBLamNPOWRwOUJvRnpoTkJBNkxEaGdqbDc5eFBsSm1qSkxKa3RQcHNyQnpOM0JPTFRoYlRySmdHSERFQUlZZjI?oc=5",
-        "description": "과기정통부, 엔비디아와 함께 차세대 지능형 기지국 혁신 선도 코리아 이슈저널",
-        "published": "2026-12-08T08:15:11+00:00",
-        "source": "코리아 이슈저널",
-        "source_url": "https://koreaissuejournal.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "연세대, NVIDIA 및 국내 6대 기관과 ‘AI-RAN’ 공동연구 협약 체결 - 한겨레",
-        "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1BWmxPNS1zRExfZ0N2SVFhaWZycUpQOFZ6NFlTdGdxb2wzbTZFdHNBazZSQlNZaFZTZng1R21QUU03YzRnV2RZSDItOXNZZHd3ajJxOUQtYWhlSElUVWxHeEdYb1Z4Y2M?oc=5",
-        "description": "연세대, NVIDIA 및 국내 6대 기관과 ‘AI-RAN’ 공동연구 협약 체결 한겨레",
-        "published": "2025-11-05T08:00:00+00:00",
-        "source": "한겨레",
-        "source_url": "https://www.hani.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "정부·엔비디아, 연세대에 지능형 기지국 연구거점 - 연합뉴스",
-        "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBiQnZSNGJJR0Q2VlIxR0ROY0dxcVB0M1VRaHZmNExSWEZmanZCc01YenVrNEdUcDFRWGZSczVMbHZwcGlEajZvTzZIZVVsemE3Zm91UEVpWXJ1ZDTSAWBBVV95cUxQbVg3ek1PZC1vdXhqcmlpWlZNUllQV015R3FOejJwTzVMeWxuR1Azem9oUXVpTTAxN3plOXJuRE5KelVoWi1nWVVTRzl5RWhLSlFjWVRwTm5QQ0V1Unh6UEM?oc=5",
-        "description": "정부·엔비디아, 연세대에 지능형 기지국 연구거점 연합뉴스",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "연합뉴스",
-        "source_url": "https://www.yna.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부-엔비디아, 차세대 'AI-RAN' 생태계 구축 맞손 - 신아일보",
-        "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1aUHUzY1FqVi1helk4UENGZW1EbWtVNzBydGJYemJtT1k3N0xtZHNhVUg5Z2lxRllfV2d6RG5sOW9YSVg4dFlqeFFCbE8yN0RFZVZaWTNRYUpZZ1FpY29VekNieTh6ZXIwQ29MUUpOc0Y?oc=5",
-        "description": "과기정통부-엔비디아, 차세대 'AI-RAN' 생태계 구축 맞손 신아일보",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "신아일보",
-        "source_url": "https://www.shinailbo.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부·엔비디아, 6G 시대 AI 기지국 생태계 키운다 - 머니투데이",
-        "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9QaUhwTnNTUEhFanA0Sm5kUGdzNjFjNy0xN2VOMmNuejh1c2JTZmVBNXJ2eU1CQndZZ3NEV2kzUllRYURXOEFpdGhXbjZZbVp6RGVVbWYzc2s0a2JCU0s2QkZsWDBBeFHSAWxBVV95cUxOWUJQbGpENmN4NklNTjlPUTBXOGkyT3lRaGRIRURRNF81NTVWbkg2eS0ybVBJbkNXcUVObVRab1JGUGVHbmwtRFlMSnFzaEV4NUo2VkZSSzduZWJlYnR1NlBBVkdtOGNXQkhtMFQ?oc=5",
-        "description": "과기정통부·엔비디아, 6G 시대 AI 기지국 생태계 키운다 머니투데이",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "머니투데이",
-        "source_url": "https://www.mt.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "엔비디아 AI-RAN 장비, 연세대에 무상기증…오픈허브 내년 하반기 목표 - 뉴스핌",
-        "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9EZlJ6emo2ZnNLOWZXUk9nbXFEblZZTFViRTYtcnVoM0VkNEw2clgxc0dBRE9BR2p0V1IwazdCbldYdnhOUlhSVFA5N1I4eWxNcGVHcXh3bHBaN3o1?oc=5",
-        "description": "엔비디아 AI-RAN 장비, 연세대에 무상기증…오픈허브 내년 하반기 목표 뉴스핌",
-        "published": "2026-12-08T07:00:00+00:00",
-        "source": "뉴스핌",
-        "source_url": "https://www.newspim.com"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부, 엔비디아와 함께 차세대 지능형 기지국 혁신 선도 - 뉴스체인지",
-        "link": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE44SHJDb3F1MmhsaWZieUViT3k4bU8xNUZIYlhyWjJhbHhRUmtfWEJDWlRjTEFoSUp4aUVFUXRZLUZlU2U4UmxNY3A1RQ?oc=5",
-        "description": "과기정통부, 엔비디아와 함께 차세대 지능형 기지국 혁신 선도 뉴스체인지",
-        "published": "2026-12-08T07:37:00+00:00",
-        "source": "뉴스체인지",
-        "source_url": "http://www.newschange.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "엔비디아, KT·과기정통부와 AI-RAN 협력 확대 - e4ds news",
-        "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1IQWJIZndvTFBYNGRfRjNDdUtyb1phTWJ3dmFwZmdlb2w1cEpUbjhQOV9sZ2ZoWlFrcGRodU42QmRPNjlrU28yUzNfUWpLLW5KN19uV2dB?oc=5",
-        "description": "엔비디아, KT·과기정통부와 AI-RAN 협력 확대 e4ds news",
-        "published": "2026-12-09T07:51:50+00:00",
-        "source": "e4ds news",
-        "source_url": "https://www.e4ds.com"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "KT도 엔비디아와 맞손…'6G 핵심 기술 개발 나선다' - 뉴스통",
-        "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPNUQzeUpiV2RjT3drLU9kOHU1MEhFOEZFeThxc1N2Vnphanhfam5sWkxaOGJEMXBhd0N0NW1GQzQwSjRNTVN3ejdaS0M4NjhGVklBeXVVanVEM2RIVWN3a2NaSHhXejBqSTAxa2VYUVA2bHl0SWszeEE3YUs2NnQzWFFWYjRkUm4tZXNIS2pLWnNPWmxtT1dBQnlMWWdzSTVUVkhDV0ZMWWFOWGhneDJqZEdaQnhZTk15bFE?oc=5",
-        "description": "KT도 엔비디아와 맞손…'6G 핵심 기술 개발 나선다' 뉴스통",
-        "published": "2026-12-21T03:39:34+00:00",
-        "source": "뉴스통",
-        "source_url": "https://newstong.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "KT, 엔비디아 손잡고 AI 기반 6G 핵심기술 개발한다 - 에너지경제신문",
-        "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1pbVdkUGktQS1yMXAyVHc3QUVVWFkzUW9CYlJ2eUZXSk9QVGVJYjBhNXl5akw1RFVzeXlQcUVFdklNNFlMbkNSSm1aTmJVdGxwZFQwdU82NHBqaFE?oc=5",
-        "description": "KT, 엔비디아 손잡고 AI 기반 6G 핵심기술 개발한다 에너지경제신문",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "에너지경제신문",
-        "source_url": "https://m.ekn.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "KT·엔비디아, AI 6G 핵심 기술 손잡아 - OBC 뉴스",
-        "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9acnJ6Rm5zMHZQRWYyLXRiTzlLOXdzLWJpdmxkME5aRFZsaDY4TjVOaDN6SGN1LWVfMG0teDl0YjJWQWxmZHVtanBoVE1XUkJLY0x1Q2lQcm5DWFRFZGFvMThWajRQQVM0M3c?oc=5",
-        "description": "KT·엔비디아, AI 6G 핵심 기술 손잡아 OBC 뉴스",
-        "published": "2026-12-09T08:00:00+00:00",
-        "source": "OBC 뉴스",
-        "source_url": "https://www.theonetv.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "[더테크 픽] KT·엔비디아, 피지컬 AI 시대 대비…6G 통신망에 AI 접목 - 더테크",
-        "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFBPc1o3Wl8tdmpHcGt0MnlfRzBMV0cxR21BVXhYRW83aVZ4S05xOGNTakJxNDhpRHF5aWE4TUsyUVM1blQ4bVFqZ1pvUFNPcU1VelNaRXpfUl9MUF9HTVNOVTI5RQ?oc=5",
-        "description": "[더테크 픽] KT·엔비디아, 피지컬 AI 시대 대비…6G 통신망에 AI 접목 더테크",
-        "published": "2026-12-08T04:51:22+00:00",
-        "source": "더테크",
-        "source_url": "https://www.the-tech.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "KT, 엔비디아와 6G 기술 개발…통신시설에 AI 연산 더해 - SBS Biz",
-        "link": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE52M1pVV2hGZ19rZU8zV0RkVjhYODhRZm9lR3pwWThRcjBDQU9CeHo4WXFSV1VjcVNYOWJCZUlHMUxEenJVUzRWOEhBMm0tcTZJS0ZN0gFYQVVfeXFMTUllNjJmQkVkeTJ5V1c2QkpvUUZVZkQxa3lTRGhhU2FBcmRCSUV1QXlmd08yMENiWnl2UlRRSGNRT25FVlFYSWdwTlhSckFPdU5Pa3B5dVdyNw?oc=5",
-        "description": "KT, 엔비디아와 6G 기술 개발…통신시설에 AI 연산 더해 SBS Biz",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "SBS Biz",
-        "source_url": "https://biz.sbs.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "통신망에 엔비디아 GPU 심는다…KT, 피지컬 AI 겨냥 6G 기술 개발 - 인더스트리뉴스",
-        "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE1kc29WSDNFdFJ0UUxXQlZaZEVQOUt4VF9oZ1JoNjVCbVN5OGNjT3l1cUxwZ3FUUDBtRHlmLUN5V3FVS1Y2Z3pIMWxTaTBEX082Y1RDUnRDdUhNazE5cEFkQXBqekY3V2NJd2FSeGRETG9PUQ?oc=5",
-        "description": "통신망에 엔비디아 GPU 심는다…KT, 피지컬 AI 겨냥 6G 기술 개발 인더스트리뉴스",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "인더스트리뉴스",
-        "source_url": "https://www.industrynews.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "엔비디아 장비가 연세대로…정부, 6G AI 기지국 실증 거점 만든다 - 뉴스후플러스",
-        "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE0xSk5vRHpjbkdpTnUwN094ejVSc1pyYmR2YkJnX09aN1U2Zmt1R3VacDI0Y1ZEcXhuUDNGai1QQWpKa1pmTmxOSk1xNXNrUFlSNFB3N2ZLRXRhcHNxOERFQ3lqbEhrZ3d4WlVod1lR?oc=5",
-        "description": "엔비디아 장비가 연세대로…정부, 6G AI 기지국 실증 거점 만든다 뉴스후플러스",
-        "published": "2026-12-08T21:00:00+00:00",
-        "source": "뉴스후플러스",
-        "source_url": "https://www.newswhoplus.com"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "\"기지국이 AI 두뇌로\"…정부·엔비디아, 6G 시대 앞당긴다 - edaily.co.kr",
-        "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPa3g3dmZyaUdnRVdjMHJzUWUwb0JObVdBeHdvZFVha29KMnY4Y2VfSGNySGt6RktENm0tZDNmYlNaWXI2eHNyRHBrYmdLN0JNX3lxM1U3VUJBdVcydUd4OG5PblR5VGJBeVR3eWR3SE9zTnRhRldERjdvaU44OEtqLQ?oc=5",
-        "description": "\"기지국이 AI 두뇌로\"…정부·엔비디아, 6G 시대 앞당긴다 edaily.co.kr",
-        "published": "2026-12-08T07:00:03+00:00",
-        "source": "edaily.co.kr",
-        "source_url": "https://www.edaily.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부, 엔비디아와 함께 차세대 지능형 기지국 혁신 선도 - 서울Pn",
-        "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBDWDREV0JtenpoX3NKd2VZMGs3Zzhzc1IwZ014R1hJS3lMSGhFX0JVa0pVTzlpeTVORjVXOV8xaVp2elpOeEVka0gxbHNHYUctUWZrbHRjNVlxOUhrWm4tcDZn?oc=5",
-        "description": "과기정통부, 엔비디아와 함께 차세대 지능형 기지국 혁신 선도 서울Pn",
-        "published": "2026-12-08T07:09:46+00:00",
-        "source": "서울Pn",
-        "source_url": "https://go.seoul.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "정부·엔비디아, 6G 핵심 'AI-RAN' 생태계 육성 맞손…개방형 허브 구축 - https://www.2news.co.kr/",
-        "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9oQ1BuVkpTd0lqcWtkaVhfenJQZkR0UmRIMlVhYkVJeDFYdll4a2g5cUlSdkRGSFkxVXBUcmVPUkdzSUlKUURRWHdMZUg3Mzk5OUNKOHN0MWVVUUFtSkZWMUpKUzQzbHct?oc=5",
-        "description": "정부·엔비디아, 6G 핵심 'AI-RAN' 생태계 육성 맞손…개방형 허브 구축 https://www.2news.co.kr/",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "https://www.2news.co.kr/",
-        "source_url": "https://www.2news.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부·엔비디아, 지능형 기지국 연구 협력 양해각서 - 이즈보험",
-        "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTFB6eFU4WnBtVnE2dWlPTlBNMmsxeWJWdnRZVDJkbVAzelp4dkp0SkE2eXJjTHZOYUItNnc3Wm11MWt4dE5jSjJXS1ZiS25NVmlKWjloMEE5Mk5RQ0ctQ05DdkVfMG9BbG1QMkE?oc=5",
-        "description": "과기정통부·엔비디아, 지능형 기지국 연구 협력 양해각서 이즈보험",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "이즈보험",
-        "source_url": "https://dazabi.com"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "과기정통부, 엔비디아와 AI-RAN 생태계 협력 MOU - 데일리안",
-        "link": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxPNnVVRERXT09wZ3NBcFc1bnVuQmlNeTd1cHVSUnZ4djY4R3M4OXoyRUdROHhOdkNMSkxRV3pidGJYWU5aTmNnYlNxZlZIR1Q0UTdRd3poZTY5NUZKTHBmVV9KZVhXTUQzZnk2SmtzQmJNMjV0MVFJWkZORUFORWFiX2tZSU9hX2RSTEFWcHVYUERFLXpCaGNfN1o2OGVUX2RtODRMZjh5WWdzZFBheDdCaDdsVDI2TkpfbGtpelkxa3VNelM2Z1p0WmZXNTNkb3RCZGVjZ1YtakFtLVVNajZIWmFDbGV0SWZGZjRhU3p3?oc=5",
-        "description": "과기정통부, 엔비디아와 AI-RAN 생태계 협력 MOU 데일리안",
-        "published": "2026-12-08T08:00:00+00:00",
-        "source": "데일리안",
-        "source_url": "https://www.dailian.co.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "인천, 6G 시대 열다... 정부-엔비디아, 'AI 기지국' 생태계 구축 협력 본격화 - 피디언뉴스",
-        "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1CSWVjWWVNbm9IY3UzMFJNU3FWNVlvSlZ3UGh4MzVhMGs1MTcwZ3ZRQk5fYWVRazJmZUhWWGtPc2o5NnJQbF9YYWRZTmpCcmozRS1malFPSk85cVBY?oc=5",
-        "description": "인천, 6G 시대 열다... 정부-엔비디아, 'AI 기지국' 생태계 구축 협력 본격화 피디언뉴스",
-        "published": "2026-12-09T03:02:48+00:00",
-        "source": "피디언뉴스",
-        "source_url": "https://www.pedien.com"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "연세대 엔비디아 주도 AI-RAN 국제 총회 서밋 11 월 개최 - Yonsei University",
-        "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9MbHByNDc0Sk04YkoxUm5OVk1CMG12U2N2V0RyS1A4WngyOXlZTGpGdWpDbER3VXEyRUxaWWRwZ05yXzlTQlV6N3lHLTAzY1hlVEZJaE02dHBhNkhFSWluX3ZJWjk?oc=5",
-        "description": "연세대 엔비디아 주도 AI-RAN 국제 총회 서밋 11 월 개최 Yonsei University",
-        "published": "2026-06-12T07:00:00+00:00",
-        "source": "Yonsei University",
-        "source_url": "https://www.yonsei.ac.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "연세대 , NVIDIA 및 국내 6 대 기관과 ‘AI-RAN’ 공동연구 협약 체결 - Yonsei University",
-        "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5ZLUpfb2hqanlLY1RhREF6SHRPWUsyV3dYU0M3ZjBsSUM5Nkxja1NWU0gxUjFlaXoyb2Q3aENwOS1aeng5Wl9oOGt3dnRZWmVKOTB2WHZPZ0J1eEJuSmhmQVlUbGo?oc=5",
-        "description": "연세대 , NVIDIA 및 국내 6 대 기관과 ‘AI-RAN’ 공동연구 협약 체결 Yonsei University",
-        "published": "2025-10-31T07:00:00+00:00",
-        "source": "Yonsei University",
-        "source_url": "https://www.yonsei.ac.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    },
-    {
-      "item": {
-        "title": "SKT, 노키아·HFR과 함께 ‘AI-RAN’ 기술 검증 완료 - 아이티데일리",
-        "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE13dlduUFZUaTVZV0dlWVNUMk5ybXN6QnQ1Y3k0ZW9mcngyMG0wMEMwdk10a1paMkdmbndCaS0yWS1Nc3B3dmR1V3hvMklkbldPMHBPdVdEMmtwd2dmcXZ0d0o4aVYtU00?oc=5",
-        "description": "SKT, 노키아·HFR과 함께 ‘AI-RAN’ 기술 검증 완료 아이티데일리",
-        "published": "2026-02-26T08:00:00+00:00",
-        "source": "아이티데일리",
-        "source_url": "http://www.itdaily.kr"
-      },
-      "error": "KeyError at robotis_physical_ai_watch.py:314:score"
-    }
-  ],
+  "source_retry_items": [],
   "last_complete_source_check_utc": null
 }
