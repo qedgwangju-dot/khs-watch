@@ -109,6 +109,8 @@ def evidence_lines(item: dict):
     if not groups:
         return []
     lines = ["출처"]
+    compact_sources = bool(item.get("intake_verified")) and len(seen) > 1
+    source_rows = []
     for name, refs in groups.items():
         # Different articles by the same publisher remain separate links,
         # without presenting a syndicated copy as an independent publisher.
@@ -130,7 +132,34 @@ def evidence_lines(item: dict):
                 label = f"{when} · {label}"
             elif when and not item.get("intake_verified"):
                 label += f" · RSS {when}(송고시각 미확인)"
-            lines.append(f"• {esc(name)} · {link_line(url, label)}")
+            if compact_sources:
+                # Publisher names are clickable; link type remains explicit.
+                short_label = name
+                if label == "원문 보기":
+                    short_label += " 원문"
+                elif label == "재게시 링크":
+                    short_label += " 재게시 링크"
+                elif "검색 경유" in label:
+                    short_label += " 검색 경유 링크(원문 미확보)"
+                elif "미확보" in label:
+                    short_label += " 본문 미확보"
+                else:
+                    short_label += " · " + label
+                source_rows.append(link_line(url, short_label))
+            else:
+                lines.append(f"• {esc(name)} · {link_line(url, label)}")
+    # Two short links per row where possible; never omit or truncate a link.
+    row = ""
+    for ref in source_rows:
+        combined = row + " · " + ref if row else ref
+        visible = html.unescape(re.sub(r"<[^>]+>", "", combined))
+        if row and (len(visible) > 43 or len(combined) > 1050):
+            lines.append("• " + row)
+            row = ref
+        else:
+            row = combined
+    if row:
+        lines.append("• " + row)
     return lines
 
 
@@ -190,6 +219,51 @@ def _compact_source_fact(part):
     return text
 
 
+
+# Presentation-only substitutions for reviewed, recurring long phrases.
+# Exact matches deliberately fail open: a new number, date, or qualification
+# must be rendered verbatim rather than accidentally removed.
+DISPLAY_SHORTEN = {
+    "협약: 2026년 12월→2027년 1월 초→1월 7일 예정 발언. 12/9부터 7일 유력 보도; 양사 공식 일정 미확정.":
+        "협약: 2026년 12월 → 2027년 1월 초 → 1월 7일 예정 발언(12/9부터 보도·양사 미확정).",
+    "제공 인터뷰: 2027년 중반 SK하이닉스 패키징 공장 선착공 전망. 삼성 메모리 팹 2기+SK 메모리 팹 2기, 별도 SK 패키징 공장 2기 구상(전공정 4기·후공정 2기, 확정 계약 아님). 양사 첫 메모리 양산 시기는 비슷할 전망.":
+        "공장: 2027년 중반 SK 패키징 선착공 전망. 삼성·SK 메모리 팹 각 2기(전공정 4기) + SK 패키징 공장 2기(후공정), 계약 전. 첫 메모리 양산 시기는 양사 비슷할 전망.",
+    "기존 800조원 투자 구상·2030년 6월 첫 양산 목표. 군공항 이전·무안 주민투표·전력 및 용수 공급이 선행 조건. 4기 초과 추가 투자는 시장 및 기업 전략에 따라 미확정.":
+        "투자·양산: 기존 800조원 구상, 2030년 6월 첫 양산 목표. 군공항 이전·무안 주민투표·전력·용수 필요. 4기 초과 투자는 시장·기업 전략에 따라 미확정.",
+    "용수: 팹 4기 하루 65만t 필요(기존 공급계획). 제공 인터뷰상 공장 내부 재활용률 30% 안팎→장기 70~80% 목표. 하수 재이용수 공급량과 내부 재활용률은 별개.":
+        "용수: 팹 4기 하루 65만t(기존 계획), 내부 재활용률 30% 안팎 → 장기 70~80% 목표(하수 재이용수 공급과 별개).",
+    "전력: 제12차 전력수급기본계획에 10~15년 이후 추가 팹·AI 데이터센터 수요 반영 및 신규 원전 확대 필요성 제안(확정 정책 아님).":
+        "전력: 12차 전력수급기본계획에 10~15년 이후 추가 팹·AI 데이터센터 수요 반영, 신규 원전 확대 제안(정책 미확정).",
+    "소부장 기업 부지 물색·여수석유화학산단 소재 생산기지 전환 및 일자리 3만~5만명 전망(제공 인터뷰). 지역 조달 확대·동반 입지·이전 및 신증설 지원 특별법 개정안 준비, K반도체 마이스터 아카데미 제안. 발의·예산·계약 확정 전.":
+        "소부장·고용: 기업 부지 물색, 여수석유화학산단 소재 생산기지 전환·일자리 3만~5만명 전망.\n입법·교육: 지역 조달·동반 입지·이전·신증설 지원 특별법 개정 준비, K반도체 마이스터 아카데미 제안(발의·예산·계약 전).",
+    "1월 7일은 12/9 뉴스토마토·아이뉴스24 및 중앙일보 등의 기존 독립 보도에서 대조. 정진욱 의원 12/20 머니투데이 인터뷰는 사용자 제공 본문(발행사 원문 URL·독립 열람 미확보). 아래 패키징 공장 수·중반 착공·재활용률·고용·입법 구상의 직접 근거는 제공 본문이며 다른 출처가 동일 세부 수치를 확인한 것으로 해석 금지.":
+        "1월 7일은 기존 복수 보도 대조. 그 외 인터뷰 세부는 12/20 정진욱 의원 머니투데이 제공 본문(원문 URL·독립 열람 미확보).",
+    "협약 예정일 구체화 및 후공정·용수·소부장 지원 구상. 양사 공식 협약·개별 시설 투자·착공 미확정.":
+        "양사 공식 협약·개별 시설 투자·착공 미확정.",
+    "기업·정부 공식 일정, 협약문·부지 배치·별도 패키징 공장 수·선착공 위치와 시기, 용수 재활용 목표·특별법 개정안 실제 발의 추적.":
+        "공식 일정·협약문·부지, 패키징 공장 수·착공 위치/시기, 용수 목표·특별법 발의.",
+    "11/6 입찰공고 → 12/17 10:00 마감·11:00 개찰 예정(공고 재게시본) → 12/21 개찰 완료·연내 계약 절차 진행 보도.":
+        "진행: 11/6 공고 → 12/17 10:00 마감·11:00 개찰 예정(공고 재게시본) → 12/21 개찰 완료·연내 계약 절차 보도.",
+    "공고 E012607946: 기초금액 65억8,208만1천원(부가가치세 포함), 추정가격 59억8,371만원, 착공 후 240일 공사. 실제 낙찰·계약금액 아님.":
+        "공고 E012607946: 기초금액 65억8,208만1천원(부가세 포함), 추정가격 59억8,371만원(낙찰·계약금액 아님), 착공 후 240일.",
+    "345kV 송전 8회선·통신 1조, 수직구 깊이 24.8m. 계약일로부터 20일 이내 착수 조건 보도, 2027년 1월 하순 착공 전망.":
+        "공사: 345kV 송전 8회선·통신 1조, 수직구 24.8m. 계약 후 20일 이내 착수 조건 보도, 2027년 1월 하순 착공 전망.",
+    "기존 23㎞ 송전망·2028년 말 초기 3.1GW 공급 목표·최종 6.3GW 구상 유지. 공사 개찰과 실제 전원 인가는 별도.":
+        "전력: 기존 23㎞ 송전망, 2028년 말 3.1GW → 최종 6.3GW 목표 유지(개찰≠전원 인가).",
+    "뉴시스 최신 기사와 비드프로·서울비드의 한전 입찰공고 재게시본 대조. 공고상 개찰 예정일은 실제 개찰 결과와 다름. 한전 공식 개찰·계약 결과 직접 확인 전.":
+        "뉴시스 보도·한전 공고 재게시본 대조. 개찰 예정일≠실제 결과, 한전 공식 개찰·계약 결과 직접 확인 전.",
+    "전력구 선행 토목공사 개찰·계약 절차 보도. 실제 낙찰업체·계약 체결·착공은 공식 확인 전.":
+        "낙찰업체·계약 체결·착공 공식 확인 전.",
+    "한전 전자조달 공고 E012607946 계약 당사자·계약금액·착수일, 후속 전력구/송전선·변전소 및 전원 인가 확인.":
+        "한전 계약 당사자·금액·착수일, 전력구·송전선·변전소·전원 인가.",
+}
+
+
+def compact_display(value):
+    text = str(value or "").strip()
+    return DISPLAY_SHORTEN.get(text, text)
+
+
 def fact_display(item):
     lines, seen = [], set()
     # Reviewed structured facts are the report; raw article copies remain
@@ -207,7 +281,15 @@ def fact_display(item):
             title = str(field).strip()[1:-1]
             lines.extend(["", f"<b>{esc(title)}</b>"])
             continue
-        for part in _fact_parts(field):
+        # Keep each reviewed topic together. Split only explicit topic
+        # breaks or overly long lines; preserve all unreviewed facts.
+        parts = []
+        if reviewed:
+            for line in compact_display(field).splitlines():
+                parts.extend([line] if len(line) <= 220 else _fact_parts(line))
+        else:
+            parts = _fact_parts(field)
+        for part in parts:
             if not reviewed:
                 part = _compact_source_fact(part)
             key = _fact_identity(part)
@@ -215,7 +297,10 @@ def fact_display(item):
                 continue
             seen.add(key)
             # Short explicit labels make values easier to find on a phone.
-            labeled = re.match(r"^([^:：]{1,24})[:：]\s*(.+)$", part)
+            # Require a real label, not a clock such as 10:00.
+            labeled = re.match(r"^([가-힣A-Za-z][^:：]{0,23})[:：]\s*(.+)$", part)
+            if labeled and re.search(r"\d$", labeled.group(1)) and re.match(r"\d", labeled.group(2)):
+                labeled = None
             if labeled:
                 lines.append(f"• <b>{esc(labeled.group(1))}</b>: {esc(labeled.group(2))}")
             else:
@@ -257,11 +342,11 @@ def _event_block(item, index, official=False):
         lines.extend(["", f"원천 한계: {esc(body_status)}"])
     elif not facts and not official and not item.get("intake_verified"):
         lines.extend(["", "세부 내용: 확인된 원문 핵심 수치·일정 없음(추가 확인 필요)"])
-    note = str(item.get("verification_note") or "").strip()
+    note = compact_display(item.get("verification_note"))
     if note:
-        lines.extend(["", f"검증 범위: {esc(note)}"])
-    impact = impact_label(item.get("impact", ""))
-    reason = str(item.get("reason") or "").strip()
+        lines.extend(["", f"검증: {esc(note)}"])
+    impact = compact_display(impact_label(item.get("impact", "")))
+    reason = compact_display(item.get("reason"))
     generic_impacts = {"영향 확인 필요", "정주·인력유입 준비도 변화", "기반시설·전원 인가 시간표 영향", "산단·팹 투자 시간표 변화"}
     generic_reasons = {
         "2030년 전후 인력 유입을 받을 주택·배후도시 공급 속도가 팹 가동의 정주 병목이 될 수 있음",
@@ -270,9 +355,11 @@ def _event_block(item, index, official=False):
         "호남 반도체 국가산단 진행상황과 직접 연결",
     }
     if impact and impact not in generic_impacts:
-        lines.extend(["", f"<b>판정</b>: {esc(impact)}"])
+        if not note:
+            lines.append("")
+        lines.append(f"<b>판정</b>: {esc(impact)}")
     if reason and reason not in generic_reasons and _fact_identity(reason) != _fact_identity(impact):
-        lines.append(f"다음 단계: {esc(reason)}")
+        lines.append(f"다음 확인: {esc(reason)}")
     sources = evidence_lines(item)
     if sources:
         lines.extend(["", *sources])

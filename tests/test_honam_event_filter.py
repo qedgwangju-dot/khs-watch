@@ -1233,5 +1233,32 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             honam_watch.parse_rss_items(b"<html><body>429</body></html>")
 
+
+    def test_compact_reviewed_report_keeps_numbers_and_caveats(self):
+        from scripts.honam_telegram_formatter import fact_display
+        families = ("honam_fab_lead_entry_agreement_20270107",
+                    "honam_fab_lead_grid_procurement_e012607946_opened")
+        items = verified_intake_events({"seen_event_keys":[]})
+        report = [_merge_group([i for i in items if i.get("event_family")==family]) for family in families]
+        rendered = build_message({"new_items":report})
+        for token in ("1월 7일", "2027년 중반", "전공정 4기", "패키징 공장 2기", "후공정",
+                      "800조원", "2030년 6월", "65만t", "30%", "70~80%", "10~15년",
+                      "3만~5만명", "특별법", "원문 URL·독립 열람 미확보", "미확정",
+                      "E012607946", "10:00", "11:00", "65억8,208만1천원", "59억8,371만원",
+                      "240일", "345kV", "24.8m", "20일", "23㎞", "3.1GW", "6.3GW"):
+            self.assertIn(token, rendered)
+        self.assertNotIn("<b>출처</b>", rendered)
+        self.assertNotIn("다른 출처가 동일 세부 수치를 확인한 것으로 해석 금지", rendered)
+        for item in report:
+            for evidence in item.get("evidence_sources", []):
+                from html import escape
+                self.assertIn(escape(evidence["url"], quote=True), rendered)
+        self.assertTrue(all(len(chunk)<=3900 for chunk in split_message(rendered)))
+        # A clock is not a label, and an unknown changed number is preserved.
+        clock = fact_display({"summary_lines":["12/17 10:00 마감·11:00 개찰 예정."]})
+        self.assertEqual(clock, ["• 12/17 10:00 마감·11:00 개찰 예정."])
+        fresh = "용수: 하루 67만t 목표. 확정 전."
+        self.assertIn("67만t 목표. 확정 전.", " ".join(fact_display({"summary_lines":[fresh]})))
+
 if __name__ == "__main__":
     unittest.main()
