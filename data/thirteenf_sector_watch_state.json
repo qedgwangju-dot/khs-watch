@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-04T05:57:22.563246+00:00",
+  "updated_at": "2026-12-21T22:38:10.747596+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -302,7 +302,11 @@
         "same_day": []
       }
     },
-    "observed": {},
+    "observed": {
+      "0001067983|0001193125-26-505717": {
+        "status": "not_reporting_owner"
+      }
+    },
     "source_validated": true
   },
   "13f_history_v1": {
