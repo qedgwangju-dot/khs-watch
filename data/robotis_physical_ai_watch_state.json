@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-21T02:00:14.667736+00:00",
+  "updated_at": "2026-12-21T06:17:02.421308+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1233,34 +1233,20 @@
     "eb9feee1e1c6c24ab41b3b888e9a21b99ee9fc7d2f6eca2212148941e88da055",
     "e927f3b64bb15b69dd8312e15bbab46a939c2c0efe921db1d3cae84cdb73e04a",
     "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2",
-    "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0"
+    "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0",
+    "b76beeaf4e9dc72273a9ca3b1a4e31fb547caa33dda1565532aaaece182db841",
+    "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8"
   ],
   "last_selected": [
-    "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0"
+    "b76beeaf4e9dc72273a9ca3b1a4e31fb547caa33dda1565532aaaece182db841",
+    "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8"
   ],
   "groups": [
+    "airan",
     "ess_battery",
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50457080960,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "e927f3b64bb15b69dd8312e15bbab46a939c2c0efe921db1d3cae84cdb73e04a"
-      ],
-      "message_ids": [
-        493
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-19T06:58:06.811382+00:00"
-    },
     {
       "run_id": 50461726216,
       "outcome": "normal_silence",
@@ -1466,16 +1452,36 @@
         false
       ],
       "state_timestamp_utc": "2026-12-21T02:00:14.667736+00:00"
+    },
+    {
+      "run_id": 50741484829,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8",
+        "b76beeaf4e9dc72273a9ca3b1a4e31fb547caa33dda1565532aaaece182db841"
+      ],
+      "message_ids": [
+        496
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-21T06:17:02.421308+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50711074252,
+    "run_id": 50741484829,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0"
+      "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8",
+      "b76beeaf4e9dc72273a9ca3b1a4e31fb547caa33dda1565532aaaece182db841"
     ],
     "message_ids": [
-      495
+      496
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1484,17 +1490,26 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-21T02:00:14.667736+00:00"
+    "state_timestamp_utc": "2026-12-21T06:17:02.421308+00:00"
   },
   "last_selected_events": [
     {
-      "key": "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0",
+      "key": "b76beeaf4e9dc72273a9ca3b1a4e31fb547caa33dda1565532aaaece182db841",
       "group": "ess_battery",
-      "title": "SK온, 美 네오볼타와 9GWh 배터리팩 구매계약…ESS 사업 확대 속도 - 헤럴드경제",
-      "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1MendDU2ZwZXp2QnBEZEFidWwzMjJXcXNXTFA0T2daY0EwSkNqZGVsX3puNW0xallSOE9tVFZ4a3NLTVJMeVFhUjhYMzdFYkxHd2tSd2hn?oc=5",
-      "source": "헤럴드경제",
-      "source_url": "https://biz.heraldcorp.com",
-      "published": "2026-12-20T23:57:42+00:00"
+      "title": "엠플러스, 신규 배터리 장비 100억 수주…ESS 라인 개조용 - 디일렉",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE52clp0cXo1SDRjOFlZWDRuczRBUkpKeVZUSzR0UXM1TDQzMEF2TWF0bkx5cnlHaERKalhvNTZ1dUlOOTE5NnRqTnpQZmpMWEgzU0xuek42WlRpY3NlN1BPeVJOdVZrdw?oc=5",
+      "source": "디일렉",
+      "source_url": "https://www.thelec.kr",
+      "published": "2026-12-21T02:21:45+00:00"
+    },
+    {
+      "key": "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8",
+      "group": "airan",
+      "title": "NIA, 국내 첫 엔비디아 ARC-PRO 적용⋯AI-RAN 연구실증망 가동 - 아이뉴스24",
+      "link": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE5fTW9yTHMySW8zOWRuRUNBY2FWWUJTcGRTR0tadFJfYm5HLXh1dERIOHF0UTNDbmkzdnVpU09EOF8ybDJVQm5PNkIzTQ?oc=5",
+      "source": "아이뉴스24",
+      "source_url": "http://www.inews24.com",
+      "published": "2026-12-21T05:31:40+00:00"
     }
   ],
   "message_corrections": {
