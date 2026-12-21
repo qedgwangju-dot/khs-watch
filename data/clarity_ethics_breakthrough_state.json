@@ -2,11 +2,14 @@
   "initialized": true,
   "signature_version": 2,
   "monitoring_unit": "event_state_change_not_article",
-  "last_checked_utc": "2026-12-20T22:32:17+00:00",
+  "last_checked_utc": "2026-12-21T02:15:53+00:00",
   "seen_signatures": [
     "63e22c44853614a5fcdaa2aba977d8b887dcf8f9e00ebb96e5322a8230cf38de"
   ],
   "accepted_current": 0,
-  "raw_articles": 126,
-  "source_errors": []
+  "raw_articles": 78,
+  "source_errors": [
+    "\"CLARITY Act\" Tillis Gallego ethics: HTTP Error 429: Too Many Requests",
+    "\"Trump accepts\" crypto bill ethics: HTTP Error 429: Too Many Requests"
+  ]
 }
