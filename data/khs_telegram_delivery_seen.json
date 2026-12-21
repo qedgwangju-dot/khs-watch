@@ -622,6 +622,16 @@
       "sent_at_utc": "2026-11-12T15:37:25.370064Z",
       "title": "정책 워치: [상] 미 내무부, 북극해 탐사시추 규제 완화안 발표"
     },
+    "6e7fbe5ffb431ab1f032": {
+      "message_id": 785,
+      "message_ids": [
+        785
+      ],
+      "preview": "🚨 정책·규제 고충격 워치 · 2026년 12월 21일 10:48 KST 1. [상·확정] 백악관, 국가안보 대통령각서 발표 - 핵심: 관세·통관 집행 변화는 수입 원가, 가격전가, 공급망 재배치, 수출주 마진을 바꿀 수 있는 정책 변수입니다. - 타임라인: • 2026년 12월 21일: 이번 조치 · 현재 정책 발표 - 출처: <a href=\"https://www.whitehouse.gov",
+      "route": "policy",
+      "sent_at_utc": "2026-12-21T01:48:21.711609Z",
+      "title": "정책 워치: [상] 백악관, 국가안보 대통령각서 발표"
+    },
     "6edfef739e960a12999a": {
       "message_id": 601,
       "message_ids": [
@@ -2489,6 +2499,15 @@
       "route": "policy",
       "sent_at_utc": "2026-10-23T15:28:56.085583Z",
       "title": "신뢰외신 정책 워치: [상·공식 확인] 미 FCC, HiSilicon 감시용 반도체 내장 영상기기 2종 인증 차단 외 1건"
+    },
+    "part-93b47c120998df2abc78a684": {
+      "message_id": 785,
+      "parent_digest": "6e7fbe5ffb431ab1f032",
+      "part_count": 1,
+      "part_index": 1,
+      "route": "policy",
+      "sent_at_utc": "2026-12-21T01:48:21.711609Z",
+      "title": "정책 워치: [상] 백악관, 국가안보 대통령각서 발표"
     },
     "part-96d24b492280cbd3499a1f63": {
       "message_id": 2838,
