@@ -313,10 +313,18 @@
   "confirm_count": 1,
   "active": false,
   "verdict": "뚜렷한 구조적 로테이션 미확인",
-  "updated_at_utc": "2026-12-20T13:04:54.116373+00:00",
+  "updated_at_utc": "2026-12-21T21:54:07.282910+00:00",
   "png_report_version": "2026-12-20-v1-verified-price-charts",
   "last_sent_message_id": 5153,
   "last_sent_date": "2026-12-18",
   "last_sent_verdict": "뚜렷한 구조적 로테이션 미확인",
-  "last_sent_signature": "880d520a0ab432cc1e3985a554fc0240e7d453bc238f11a192682f6fa3a002ba"
+  "last_sent_signature": "880d520a0ab432cc1e3985a554fc0240e7d453bc238f11a192682f6fa3a002ba",
+  "pending_delivery": {
+    "date": "2026-12-21",
+    "signature": "86e33ba9b6208f0f1e3dd7aaf94412fba0e12c510abd961651b8296bc4723312",
+    "verdict": "반도체 우위지만 공급망 확산 확인 부족",
+    "created_at_utc": "2026-12-21T21:54:07.282910+00:00",
+    "format": "png_photo",
+    "png_sha256": "b56ed11ef611061b85a43f8ac9eecea37d1cdeba7713461bdedf196162136b4c"
+  }
 }
