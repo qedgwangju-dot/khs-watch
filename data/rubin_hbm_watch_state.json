@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-21T15:06:45+09:00",
+  "updated_at_kst": "2026-12-21T15:25:33+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -458,13 +458,12 @@
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1345.05,
-    "date": "2026-12-18 일일 기준 · ECB/Frankfurter · 조회 2026-12-21 15:07 KST · 보조 API 2026-12-21 · 차이 0.21% · 일중 기준시각 차이 가능",
+    "date": "2026-12-18 일일 기준 · ECB/Frankfurter · 조회 2026-12-21 15:25 KST · 보조 API 2026-12-21 · 차이 0.21% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "nvhbm_foundry_strategy/en: HTTPError: HTTP Error 429: Too Many Requests",
-    "hbm_supply_allocation/en: HTTPError: HTTP Error 429: Too Many Requests"
+    "micron_sca_visibility/en: HTTPError: HTTP Error 429: Too Many Requests"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-11-23",
@@ -600,7 +599,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-21T15:07:01+09:00",
+    "last_checked_at_kst": "2026-12-21T15:25:52+09:00",
     "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
@@ -956,9 +955,7 @@
       }
     },
     "image_verified_issue": "weekly-radar-011-user-image-unchanged",
-    "errors": [
-      "mlcc_vendor_source:HTTPError"
-    ],
+    "errors": [],
     "photo_numeric_history": [
       {
         "as_of": "2026-11-23",
@@ -1001,14 +998,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-21T15:07:01+09:00",
+        "last_checked_at_kst": "2026-12-21T15:25:52+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-21T15:07:43+09:00",
+    "checked_at_kst": "2026-12-21T15:26:17+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-15T08:36:48+09:00",
@@ -1077,7 +1074,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-21",
-    "last_checked_at_kst": "2026-12-21T15:07:12+09:00",
+    "last_checked_at_kst": "2026-12-21T15:26:04+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1136,7 +1133,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-21T15:07:12+09:00",
+        "checked_at_kst": "2026-12-21T15:26:04+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1214,7 +1211,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-21",
-    "last_checked_at_kst": "2026-12-21T15:07:36+09:00",
+    "last_checked_at_kst": "2026-12-21T15:26:09+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1258,7 +1255,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-21T15:07:37+09:00",
+    "last_checked_at_kst": "2026-12-21T15:26:11+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1382,7 +1379,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-21T15:07:37+09:00",
+      "checked_at_kst": "2026-12-21T15:26:11+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1709,7 +1706,7 @@
     "last_official_stage_change_at": null
   },
   "feed_checks": 52,
-  "feed_healthy": 50,
+  "feed_healthy": 51,
   "nvhbm_foundry_track_version": 1,
   "nvhbm_foundry_strategy": {
     "source_editorial": "TrendForce News 편집 기사(독자 취재/독립 원출처로 중복 계산 금지)",
@@ -1822,7 +1819,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-21T15:07:05+09:00",
+    "checked_at_kst": "2026-12-21T15:25:56+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -1882,7 +1879,7 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-21T15:07:05+09:00",
+        "checked_at_kst": "2026-12-21T15:25:56+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
@@ -1894,7 +1891,7 @@
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-21T15:07:05+09:00",
+      "checked_at_kst": "2026-12-21T15:25:56+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 3,
@@ -1903,15 +1900,15 @@
       "status": "partial"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-21T15:07:05+09:00",
-      "feed_ok": 4,
-      "feed_errors": 0,
+      "checked_at_kst": "2026-12-21T15:25:56+09:00",
+      "feed_ok": 3,
+      "feed_errors": 1,
       "body_errors": 0,
       "held_candidates": 0,
       "verified_keys": [],
       "unique_candidates": 0,
       "attempted_bodies": 0,
-      "status": "checked"
+      "status": "partial"
     }
   }
 }
