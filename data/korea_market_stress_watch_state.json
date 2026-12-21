@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-21T16:49:54+09:00",
+  "updated_at_kst": "2026-12-21T17:52:54+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,15 +95,15 @@
     "fx_1350_down:2026-12-21"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-21T16:49:54+09:00",
+    "checked_at_kst": "2026-12-21T17:52:54+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-21",
-      "value": 1334.0,
+      "value": 1335.2,
       "prev_date": "2026-12-18",
       "prev_value": 1338.1,
-      "change_krw": -4.1,
-      "change_pct": -0.3064,
+      "change_krw": -2.9,
+      "change_pct": -0.2167,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-21",
@@ -122,18 +122,10 @@
       "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261218153251968",
       "seoul_close_title": "*[외환] 원/달러 환율 6.7원 내린 1,338.1원(15:30 기준가)"
     },
-    "ust10": {
-      "date": "2026-12-17",
-      "value": 4.99,
-      "prev_date": "2026-12-16",
-      "prev_value": 4.9,
-      "change_bp": 9.0,
-      "source": "https://fred.stlouisfed.org/series/DGS10"
-    },
     "foreign_flow": {
       "date": "2026-12-21",
-      "daily_eok": -4566.0,
-      "daily_krw": -456600000000,
+      "daily_eok": -4793.0,
+      "daily_krw": -479300000000,
       "three_day_eok": null,
       "three_day_krw": null,
       "three_day_available": false,
@@ -143,27 +135,29 @@
       "ls_validation": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -4566.0,
+        "ls_daily_eok": -4793.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261221&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261221&sosok=01",
         "history_count": 18,
-        "foreign_buy_eok": 47995.0,
-        "foreign_sell_eok": 52561.0,
+        "foreign_buy_eok": 48138.0,
+        "foreign_sell_eok": 52931.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice",
         "canonical_trade_date": "2026-12-21"
       },
       "finality": "잠정",
       "three_day_unavailable_reason": "실제 최근 3거래일의 확정 일별수급이 전부 있어야 누적 판정 가능"
     },
+    "global_wave_news": [],
+    "hyperscaler_capex_news": [],
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
     "ls_flow_validation": {
       "KOSPI": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -4566.0,
+        "ls_daily_eok": -4793.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261221&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261221&sosok=01",
         "history_count": 10,
-        "foreign_buy_eok": 47995.0,
-        "foreign_sell_eok": 52561.0,
+        "foreign_buy_eok": 48138.0,
+        "foreign_sell_eok": 52931.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice"
       }
     },
@@ -353,9 +347,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-21T14:18:30+09:00",
-    "checked_at_kst": "2026-12-21T16:55:38+09:00",
-    "gap_minutes": 157.1,
+    "previous_check_kst": "2026-12-21T16:49:54+09:00",
+    "checked_at_kst": "2026-12-21T17:53:30+09:00",
+    "gap_minutes": 63.6,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -442,7 +436,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-21T16:55:38+09:00",
+    "checked_at_kst": "2026-12-21T17:53:30+09:00",
     "verified_pairs": [
       [
         "2026-12-18",
@@ -462,13 +456,7 @@
       ]
     ],
     "errors": [],
-    "latest_close_date": "2026-12-21",
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-18",
-        "lookup_error": "RuntimeError"
-      }
-    ]
+    "latest_close_date": "2026-12-21"
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",

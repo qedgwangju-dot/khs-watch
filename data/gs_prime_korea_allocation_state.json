@@ -1,8 +1,8 @@
 {
-  "last_checked_at": "2026-12-21T14:19:15+09:00",
+  "last_checked_at": "2026-12-21T17:53:32+09:00",
   "last_candidates": 5,
-  "last_fetched": 1,
-  "last_parsed": 1,
+  "last_fetched": 0,
+  "last_parsed": 0,
   "last_discovery_ok": true,
   "last_known": {
     "asof": "2026-10-14",
@@ -22,7 +22,7 @@
     ]
   },
   "seen_keys": [],
-  "last_decision": "오래된 공개 보고서 — 최신 알림 생략",
+  "last_decision": "해당 지표의 새로운 공개 수치 없음",
   "discovery_revision": 3,
-  "consecutive_source_failures": 0
+  "consecutive_source_failures": 1
 }
