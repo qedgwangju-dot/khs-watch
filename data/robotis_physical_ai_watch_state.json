@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-21T08:49:32.898793+00:00",
+  "updated_at": "2026-12-21T12:32:21.677238+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1236,27 +1236,19 @@
     "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0",
     "b76beeaf4e9dc72273a9ca3b1a4e31fb547caa33dda1565532aaaece182db841",
     "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8",
-    "69dcbfd996f9c91b908633ace12dd7934cc077537befb5011fde7e91ec722052"
+    "69dcbfd996f9c91b908633ace12dd7934cc077537befb5011fde7e91ec722052",
+    "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44"
   ],
   "last_selected": [
-    "69dcbfd996f9c91b908633ace12dd7934cc077537befb5011fde7e91ec722052"
+    "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44"
   ],
   "groups": [
     "airan",
     "ess_battery",
-    "lg_factory_loop"
+    "lg_factory_loop",
+    "robot_learning_data_financing"
   ],
   "delivery_history": [
-    {
-      "run_id": 50493564341,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-19T13:33:50.621748+00:00"
-    },
     {
       "run_id": 50496519878,
       "outcome": "normal_silence",
@@ -1479,16 +1471,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-21T08:49:32.898793+00:00"
+    },
+    {
+      "run_id": 50801126680,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44"
+      ],
+      "message_ids": [
+        498
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-21T12:32:21.677238+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50763274338,
+    "run_id": 50801126680,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "69dcbfd996f9c91b908633ace12dd7934cc077537befb5011fde7e91ec722052"
+      "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44"
     ],
     "message_ids": [
-      497
+      498
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1497,17 +1507,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-21T08:49:32.898793+00:00"
+    "state_timestamp_utc": "2026-12-21T12:32:21.677238+00:00"
   },
   "last_selected_events": [
     {
-      "key": "69dcbfd996f9c91b908633ace12dd7934cc077537befb5011fde7e91ec722052",
-      "group": "ess_battery",
-      "title": "삼성SDI, ESS 수주 120GWh 돌파 관측…두 달 새 10개월치 일감 더 따냈나 - 스마트투데이",
-      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1KcnZubFV6TFNFaGlkaUhyaWtfNjlvWGVURThpZzMxcmV6clpGV2ZtLXRxdGcwWlJMZ0o4TkNNQkhnTzM4dlJTSnVnMVg1WWpPR3B4SUlJcHBFX0d6em00?oc=5",
-      "source": "스마트투데이",
-      "source_url": "https://www.smarttoday.co.kr",
-      "published": "2026-12-21T07:48:00+00:00"
+      "key": "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44",
+      "group": "robot_learning_data_financing",
+      "title": "삼성 등 Mecka 로봇 학습 데이터 시리즈 C 참여 — 12월 8일 발표 누락 복구",
+      "link": "https://n.news.naver.com/mnews/article/215/0001277010",
+      "source": "한국경제TV·Mecka·SBVA",
+      "source_url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612210127",
+      "published": "2026-12-21T19:53:00+09:00"
     }
   ],
   "message_corrections": {
