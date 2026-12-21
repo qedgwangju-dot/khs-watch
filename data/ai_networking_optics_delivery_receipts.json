@@ -260,11 +260,6 @@
     }
   },
   "history_cache": {
-    "49319250036:1": {
-      "checked_at_kst": "2026-12-15T00:47:51+09:00",
-      "fingerprint": "5a7f7ce95be944dcb32d3894a6b76bf8f585f295cadd5e603cd3621cd0b5997f",
-      "outcome": "no_send"
-    },
     "49325670073:1": {
       "checked_at_kst": "2026-12-15T01:35:53+09:00",
       "fingerprint": "0667deed8ae76873290a379711eeafae80134ba98401d07d4ef84c8b7181c706",
@@ -3258,6 +3253,11 @@
     "50704361777:1": {
       "checked_at_kst": "2026-12-21T10:25:38+09:00",
       "fingerprint": "ee4afcaa6807950e8614146d33e2cc3b2643f9d0ae76a083f9a1bc30ce65ddba",
+      "outcome": "no_send"
+    },
+    "50707086782:1": {
+      "checked_at_kst": "2026-12-21T10:33:47+09:00",
+      "fingerprint": "d8af247fe0d44939bfaecb72e84075fe7e7bb3e3b34d10700d591913634155f4",
       "outcome": "no_send"
     }
   },
