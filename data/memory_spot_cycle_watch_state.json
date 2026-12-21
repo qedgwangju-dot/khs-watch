@@ -2135,7 +2135,7 @@
     "7cae1b8e1eae9c4eb5d3c5a1": {
       "title": "Memory Stocks Could Rally 40% Even As Chip Prices Cool, JPMorgan Reportedly Says – BofA Sees $2 Trillion Market - Stocktwits",
       "source": "Stocktwits",
-      "published_kst": "2026-12-14T03:34:59+09:00",
+      "published_kst": "2026-12-13T17:00:00+09:00",
       "first_seen_kst": "2026-12-15T08:18:00+09:00"
     },
     "bb1ffa918b151d739b0e36e8": {
@@ -2377,11 +2377,23 @@
       "source": "TIKR.com",
       "published_kst": "2026-12-22T01:14:03+09:00",
       "first_seen_kst": "2026-12-22T01:57:12+09:00"
+    },
+    "f5ccbf0653e39214a034f5ea": {
+      "title": "DRAM Has “a Much Healthier Supply-Demand Balance” Than NAND. That Favors Micron Over Sandisk - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-22T03:43:42+09:00",
+      "first_seen_kst": "2026-12-22T08:37:03+09:00"
+    },
+    "89898d8fa49962e5c44186a1": {
+      "title": "AMD EPYC™ 9006 SP8 Server CPUs Now in Production: Built for Enterprise. Ready for Agentic AI. - AMD",
+      "source": "AMD",
+      "published_kst": "2026-12-22T01:57:00+09:00",
+      "first_seen_kst": "2026-12-22T08:37:03+09:00"
     }
   },
-  "updated_at_kst": "2026-12-22T03:07:24+09:00",
-  "last_scan_count": 27,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-22T08:37:03+09:00",
+  "last_scan_count": 29,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2441,29 +2453,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-22T01:57:49+09:00",
+  "last_successful_delivery_kst": "2026-12-22T08:37:39+09:00",
   "telegram_message_ids": [
-    779,
-    780
+    781,
+    782
   ],
-  "telegram_message_id": 780,
+  "telegram_message_id": 782,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      779,
-      780
+      781,
+      782
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-22T01:57:49+09:00",
-    "alert_signature": "18532724497d83d2502197e6a3c047ff31760c4682e7aa544166ce0db5548af9",
+    "confirmed_at_kst": "2026-12-22T08:37:39+09:00",
+    "alert_signature": "687e1f91feb111d0e336fa6280ff3bf08d43f188bbb7b540cda4316c145fdc56",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      779,
-      780
+      781,
+      782
     ],
     "photo_count": 2
   },
@@ -3682,10 +3694,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-22T03:02:43+09:00",
+    "started_at_kst": "2026-12-22T08:31:33+09:00",
     "rss_error_count": 0,
-    "run_id": "50863458705",
-    "finished_at_kst": "2026-12-22T03:07:42+09:00",
+    "run_id": "50924888197",
+    "finished_at_kst": "2026-12-22T08:37:42+09:00",
     "complete": false,
     "source_held": true
   }
