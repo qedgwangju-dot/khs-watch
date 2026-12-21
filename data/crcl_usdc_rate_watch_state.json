@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-21T11:02:51+09:00",
+  "updated_at_kst": "2026-12-21T11:39:52+09:00",
   "circle": {
     "date": "2026-12-17",
     "circulation_usd_b": 68.0,
@@ -83,7 +83,6 @@
   "crcl_last_alerted_close_date": "2026-12-18",
   "correction_pending": false,
   "errors": [
-    "sofr: HTTP Error 403: Forbidden",
     "treasury: Treasury curve table could not be parsed"
   ]
 }
