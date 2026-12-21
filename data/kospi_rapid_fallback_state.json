@@ -1,7 +1,12 @@
 {
   "date": "2026-12-21",
-  "samples": [],
-  "session_high": null,
+  "samples": [
+    {
+      "ts": 1797817571.750699,
+      "price": 5192.17
+    }
+  ],
+  "session_high": 5220.3,
   "sent_session_high": false,
   "sent_fast": false,
   "sent_open_gap": false,
