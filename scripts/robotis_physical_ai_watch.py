@@ -583,7 +583,7 @@ def main() -> None:
     failed_feeds = []
     retry_successes = 0
 
-    def _process_item(item, qid):
+    def _process_item(item, qid, query_label=None):
         rid = _source_row_key(item)
         try:
             x = dict(item)
@@ -609,7 +609,7 @@ def main() -> None:
                     failed_items[rid] = {"item": dict(item), "error": label}
                 else:
                     failed_items[rid] = {"item": {"raw_invalid_row": repr(item)}, "error": label}
-            errors.append(f"item {rid[:12]} query {qid}: {label}")
+            errors.append(f"{query_label or qid}: {label} (item {rid[:12]})")
             print(f"ROBOTIS article_processing_error query_hash={qid} item_hash={rid[:12]} error={label}", flush=True)
             return False
 
@@ -619,7 +619,7 @@ def main() -> None:
         fetched_queries += 1
         complete = True
         for item in items:
-            if not _process_item(item, qid):
+            if not _process_item(item, qid, q):
                 complete = False
         if complete:
             ok_queries += 1
@@ -665,7 +665,7 @@ def main() -> None:
             exc = retry_error
         label = _error_label(exc)
         fetch_failures.append({"query_hash": qid, "error": label})
-        errors.append(f"feed {qid}: {label}")
+        errors.append(f"{q}: {label} (feed {qid})")
         print(f"ROBOTIS unresolved_feed query_hash={qid} error={label}", flush=True)
 
     source_health = {
