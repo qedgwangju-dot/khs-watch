@@ -8904,6 +8904,10 @@ _robot_market.install(base)
 import robot_watch_lg_cert_alias_dec14 as _lg_cert_alias
 _lg_cert_alias.install(base)
 
+# Robot-learning data financing: verified Mecka recovery, source-graded future rounds.
+import robot_watch_learning_data_financing as _robot_data_financing
+_robot_data_financing.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()

@@ -143,6 +143,8 @@ jobs:
           python -m py_compile scripts/robot_watch_lg_cert_alias_dec14.py scripts/test_robot_watch_lg_cert_alias_dec14.py
           python scripts/test_robot_watch_lg_cert_alias_dec14.py
           python scripts/test_robot_watch_single_message_correction_404.py
+          python -m py_compile scripts/robot_watch_learning_data_financing.py scripts/test_robot_watch_learning_data_financing.py
+          python scripts/test_robot_watch_learning_data_financing.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
 
       - name: Refresh latest ROBOTIS dedup state without changing checked-out code
