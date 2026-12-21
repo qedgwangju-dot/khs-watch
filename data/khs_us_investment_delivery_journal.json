@@ -760,6 +760,85 @@
       "run_id": "50232830823",
       "started_at": "2026-12-18T05:31:34.036318+00:00",
       "confirmed_at": "2026-12-18T05:31:36.765010+00:00"
+    },
+    "7c6feff59ad7ec19d6a4c66c0f102590b8d2ab7cadb41f724ed381ba71795339": {
+      "status": "in_flight",
+      "events": [
+        {
+          "key": "stateevt_717ac65d148fc08c40dc",
+          "semantic_key": "eventstate_power_equipment_supply_717ac65d148fc08c40dc",
+          "family": "power_equipment_supply",
+          "title": "[상태 변화] 가스터빈·증기터빈·HRSG 공급망 — 비에이치아이",
+          "source": "뉴스핌",
+          "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1rb1hqblNvQUpjSHNlN1lNVDJqY3JqYlNNWjRSVWtoRW51YVEzcDhpSHVlWFRzSTU4NjNJZFlrZXpOdHdmRTg5akdldXdqVTZoV3NqTGRZX0JhT2hz?oc=5",
+          "published": "2026-12-20T23:36:00+00:00",
+          "delta": [
+            "party:bhi"
+          ],
+          "display": [
+            {
+              "fact": "party:bhi",
+              "label": "비에이치아이",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "뉴스핌",
+                  "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1rb1hqblNvQUpjSHNlN1lNVDJqY3JqYlNNWjRSVWtoRW51YVEzcDhpSHVlWFRzSTU4NjNJZFlrZXpOdHdmRTg5akdldXdqVTZoV3NqTGRZX0JhT2hz?oc=5",
+                  "published": "2026-12-20T23:36:00+00:00"
+                },
+                {
+                  "source": "이데일리",
+                  "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNREFlX3ZCVV84aWtfQ2MxemNGRzJVYUEtd1pEMzVIZjZTaUotQ2lGOTF0bWpDeGpVcjMtQkFIX0dzM3p0Nkk4anhZMy1SUHhkY0lhMFJ6Mk1HS2xJc0czTmVfN3B0czVnMFl3TTh6VzYxamRsS1RibW5tb3hycXJBQQ?oc=5",
+                  "published": "2026-12-20T23:39:01+00:00"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-21T01:19:49.782246+00:00",
+          "bucket": {
+            "facts": [
+              "party:bhi",
+              "party:doosan",
+              "stage:수주발주",
+              "stage:체결"
+            ],
+            "slots": {
+              "power_equipment_supply|party:bhi": "party:bhi",
+              "power_equipment_supply|party:doosan": "party:doosan",
+              "power_equipment_supply|stage:수주발주": "stage:수주발주",
+              "power_equipment_supply|stage:체결": "stage:체결"
+            },
+            "initialized_at": "2026-09-21T13:18:34.539905+00:00",
+            "updated_at": "2026-12-21T01:19:55.022734+00:00",
+            "last_title": "[리포트 브리핑]비에이치아이, '대미투자 관련 수주 가시성 높아질 듯' NR - iM증권 - 뉴스핌",
+            "last_source": "뉴스핌",
+            "evidence": [
+              {
+                "source": "뉴스핌",
+                "title": "[모닝 리포트] iM증권 \"비에이치아이, 대미투자 프로젝트로 수주 가시성 높아진다\" - 뉴스핌",
+                "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1TdTJPbDVmRXRZTzlucWgwYkkzaGhSSmYydXBzbFQ3ZlZwN01hRjNhb00zR2pVX2tnRzdPYjJUeWtNdnExX192RGlnbUNsQ1hmOTAzT0FTM2RFbGVO?oc=5",
+                "published": "2026-12-20T23:31:00+00:00"
+              },
+              {
+                "source": "뉴스핌",
+                "title": "[리포트 브리핑]비에이치아이, '대미투자 관련 수주 가시성 높아질 듯' NR - iM증권 - 뉴스핌",
+                "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1rb1hqblNvQUpjSHNlN1lNVDJqY3JqYlNNWjRSVWtoRW51YVEzcDhpSHVlWFRzSTU4NjNJZFlrZXpOdHdmRTg5akdldXdqVTZoV3NqTGRZX0JhT2hz?oc=5",
+                "published": "2026-12-20T23:36:00+00:00"
+              },
+              {
+                "source": "이데일리",
+                "title": "\"비에이치아이, 대미투자 관련 수주 가능성 높아질 듯\"-iM - 이데일리",
+                "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNREFlX3ZCVV84aWtfQ2MxemNGRzJVYUEtd1pEMzVIZjZTaUotQ2lGOTF0bWpDeGpVcjMtQkFIX0dzM3p0Nkk4anhZMy1SUHhkY0lhMFJ6Mk1HS2xJc0czTmVfN3B0czVnMFl3TTh6VzYxamRsS1RibW5tb3hycXJBQQ?oc=5",
+                "published": "2026-12-20T23:39:01+00:00"
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": 1,
+      "message_ids": [],
+      "run_id": "50706704594",
+      "started_at": "2026-12-21T01:19:56.670425+00:00"
     }
   }
 }
