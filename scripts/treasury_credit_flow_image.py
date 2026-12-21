@@ -17,7 +17,7 @@ from treasury_trend_plot import (
 
 PNG_NAME = "treasury_credit_flow_chart.png"
 DATA_NAME = "treasury_credit_flow_chart_data.json"
-VERSION = "treasury-credit-trends-v3"
+VERSION = "treasury-credit-trends-v4-monthly-axis"
 FUND_LABELS = {
     "SHY": "단기 국채", "IEF": "중기 국채", "TLT": "장기 국채",
     "LQD": "투자등급 회사채", "HYG": "고수익 회사채",
@@ -171,7 +171,8 @@ def _etf_section(page, data, rate):
         page.text(MARGIN + 20, y + 10, f"{ticker}   {label}", 28, fund_color, True)
         page.text(MARGIN + 20, y + 51, f"일간 {daily_word}  {_amount(daily, rate)}", 24, daily_color, True)
         page.text(MARGIN + 20, y + 86, f"5일 {five_word}  {_amount(five, rate)}", 24, five_color, True)
-        trend_plot(page, (664, y + 8, WIDTH - MARGIN - 10, y + height - 8), plot_series, zero=True)
+        trend_plot(page, (664, y + 8, WIDTH - MARGIN - 10, y + height - 8),
+                   plot_series, zero=True, monthly_ticks=True)
         page.y += height + 8
         page.para(f"{ticker} 주식 영향 {stock_notes[ticker]}", size=21, color=MUTED, indent=8, gap=1)
     page.para("iShares 발행좌수 증감 × 해당일 기준가(NAV) · 추정치 · 거래일 양쪽 원자료가 맞을 때 계산",
@@ -195,7 +196,8 @@ def _credit_section(page, data):
             if earlier:
                 desc += f" ({value - earlier[-1]:+.1f}bp)"
         page.text(left + 9, y, f"{ticker} {desc}", 27, color, True)
-        trend_plot(page, (left, y + 35, left + width, y + 233), [(color, points)], precision=0)
+        trend_plot(page, (left, y + 35, left + width, y + 233), [(color, points)],
+                   precision=0, monthly_ticks=True)
     page.y += 250
     page.para("LQD OAS (상승·확대: 우량 회사채의 추가 위험 보상이 커져 조달 여건과 주식에 부담일 수 있음; 하락·축소: 부담 완화 가능)",
               size=22, color=MUTED, gap=2)
@@ -221,7 +223,7 @@ def _funding_and_real(page, data):
             (color, dated_values(source["history"], key, start=data["start"], end=source["date"]))
             for key, _, color in keys
         ]
-        trend_plot(page, (left, y + 98, left + width, y + 282), points)
+        trend_plot(page, (left, y + 98, left + width, y + 282), points, monthly_ticks=True)
     page.y += 293
     page.para("BEI = 10년 명목금리에서 실질금리를 뺀 값 · 조달금리 원천 OFR/NY Fed",
               size=23, color=MUTED, gap=5)
@@ -494,7 +496,8 @@ def render_image(data, path):
         legends.append((legend, color))
     _legend(page, legends, spacing=402)
     trend_plot(page, (MARGIN, page.y, WIDTH - MARGIN, page.y + 306),
-               [(color, data["rates"][key]) for color, key in ((GREEN, "2Y"), (BLUE, "10Y"), (RED, "30Y"))])
+               [(color, data["rates"][key]) for color, key in ((GREEN, "2Y"), (BLUE, "10Y"), (RED, "30Y"))],
+               monthly_ticks=True)
     page.y += 323
     _etf_section(page, data, rate)
     _credit_section(page, data)
@@ -517,3 +520,4 @@ def write_chart(out_dir, **inputs):
     (out_dir / DATA_NAME).write_bytes(raw)
     return {"png_sha256": render["sha256"], "data_sha256": hashlib.sha256(raw).hexdigest(),
             "format": VERSION, "width": render["width"], "height": render["height"]}
+
