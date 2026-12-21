@@ -357,7 +357,8 @@
     "stateevt_5664621e7f5cdeb706ec": "2026-12-08T20:41:50.031464+00:00",
     "stateevt_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
     "stateevt_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00",
-    "stateevt_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00"
+    "stateevt_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00",
+    "stateevt_717ac65d148fc08c40dc": "2026-12-21T01:19:49.782246+00:00"
   },
   "semantic_seen": {
     "alaska_participation_pressure": "2026-09-09T06:46:11.750941+00:00",
@@ -406,7 +407,8 @@
     "eventstate_funding_followup_5664621e7f5cdeb706ec": "2026-12-08T20:41:50.031464+00:00",
     "eventstate_funding_execution_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
     "eventstate_funding_followup_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00",
-    "eventstate_encinal_detail_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00"
+    "eventstate_encinal_detail_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00",
+    "eventstate_power_equipment_supply_717ac65d148fc08c40dc": "2026-12-21T01:19:49.782246+00:00"
   },
   "official_status": {
     "status": "official_seen",
@@ -547,31 +549,39 @@
     },
     "power_equipment_supply": {
       "facts": [
+        "party:bhi",
         "party:doosan",
         "stage:수주발주",
         "stage:체결"
       ],
       "slots": {
+        "power_equipment_supply|party:bhi": "party:bhi",
         "power_equipment_supply|party:doosan": "party:doosan",
         "power_equipment_supply|stage:수주발주": "stage:수주발주",
         "power_equipment_supply|stage:체결": "stage:체결"
       },
       "initialized_at": "2026-09-21T13:18:34.539905+00:00",
-      "updated_at": "2026-10-31T21:59:29.049632+00:00",
-      "last_title": "두산에너빌리티, 美서 SMR 첫 원자로 제작 계약 체결 - 매일일보",
-      "last_source": "매일일보",
+      "updated_at": "2026-12-21T01:19:55.022734+00:00",
+      "last_title": "[리포트 브리핑]비에이치아이, '대미투자 관련 수주 가시성 높아질 듯' NR - iM증권 - 뉴스핌",
+      "last_source": "뉴스핌",
       "evidence": [
         {
-          "source": "매일일보",
-          "title": "두산에너빌리티, 美서 SMR 첫 원자로 제작 계약 체결 - 매일일보",
-          "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9ha281RkJiWXRsUXY1dUNUbVlYTHE0Wm1WWk5udC1wa3ZrZjVET2t0NjZqYVBzWlFDQmtPUURoSWtpd1pxY0xKU19QWWJiNkVVUkxJMUZaQWhKZW1UTWlpWGlFSzQ?oc=5",
-          "published": "2026-10-29T08:04:52+00:00"
+          "source": "뉴스핌",
+          "title": "[모닝 리포트] iM증권 \"비에이치아이, 대미투자 프로젝트로 수주 가시성 높아진다\" - 뉴스핌",
+          "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1TdTJPbDVmRXRZTzlucWgwYkkzaGhSSmYydXBzbFQ3ZlZwN01hRjNhb00zR2pVX2tnRzdPYjJUeWtNdnExX192RGlnbUNsQ1hmOTAzT0FTM2RFbGVO?oc=5",
+          "published": "2026-12-20T23:31:00+00:00"
         },
         {
-          "source": "뉴스스페이스",
-          "title": "두산에너빌리티, 美 뉴스케일파워 SMR 첫 원자로 제작 계약 체결 - 뉴스스페이스",
-          "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBvajB0VUdQZUx0am9XcWJfeUU2Z3FrSmFkTkhyNmhSWV9nT0pVdzc2MXVZaC01dDZrcU9QSU45LVJPbHp6eVF5QVdxeXNvYXF5RFd0cGxWcmhEMUE?oc=5",
-          "published": "2026-10-29T05:50:55+00:00"
+          "source": "뉴스핌",
+          "title": "[리포트 브리핑]비에이치아이, '대미투자 관련 수주 가시성 높아질 듯' NR - iM증권 - 뉴스핌",
+          "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1rb1hqblNvQUpjSHNlN1lNVDJqY3JqYlNNWjRSVWtoRW51YVEzcDhpSHVlWFRzSTU4NjNJZFlrZXpOdHdmRTg5akdldXdqVTZoV3NqTGRZX0JhT2hz?oc=5",
+          "published": "2026-12-20T23:36:00+00:00"
+        },
+        {
+          "source": "이데일리",
+          "title": "\"비에이치아이, 대미투자 관련 수주 가능성 높아질 듯\"-iM - 이데일리",
+          "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNREFlX3ZCVV84aWtfQ2MxemNGRzJVYUEtd1pEMzVIZjZTaUotQ2lGOTF0bWpDeGpVcjMtQkFIX0dzM3p0Nkk4anhZMy1SUHhkY0lhMFJ6Mk1HS2xJc0czTmVfN3B0czVnMFl3TTh6VzYxamRsS1RibW5tb3hycXJBQQ?oc=5",
+          "published": "2026-12-20T23:39:01+00:00"
         }
       ]
     },
