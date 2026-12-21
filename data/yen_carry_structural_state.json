@@ -3,16 +3,16 @@
   "source_dates": {
     "auction10": "12/3/2026",
     "auction30": "12/8/2026",
-    "jgb10": "2026/12/17",
+    "jgb10": "2026/12/18",
     "mof_week": "2026-12-06~12-12"
   },
-  "updated_at_kst": "2026-12-21T07:52:57+09:00",
+  "updated_at_kst": "2026-12-21T10:55:29+09:00",
   "values": {
     "auction10_bid_to_cover": 3.3033303330333035,
     "auction10_tail_bp": 1.8000000000000238,
     "auction30_bid_to_cover": 4.432368193604149,
     "auction30_tail_bp": 1.29999999999999,
-    "jgb10": 2.701,
+    "jgb10": 2.733,
     "jgb10_consecutive_days_ge_3": 0,
     "jgb10_ge_3": false,
     "mof_equity_2w_trillion_yen": 1.4764,
