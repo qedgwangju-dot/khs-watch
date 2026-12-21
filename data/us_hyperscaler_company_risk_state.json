@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-21T02:20:52+00:00",
+  "updated_at_utc": "2026-12-21T06:28:00+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -304,18 +304,6 @@
         "source": "popularresistance.org",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24788918404b2d80112e34f3b02287&url=https%3a%2f%2fpopularresistance.org%2fspacexsi-discloses-ongoing-air-pollution-violations-at-colossus-2-data-center%2f&c=6218685561417387108&mkt=en-us",
         "published": "2026-12-15T13:29:00+00:00"
-      },
-      {
-        "title": "Elon Musk’s SpaceXSI Discloses “Ongoing” Air Pollution Violations at Its Gas-fired Colossus 2 Data Center",
-        "source": "DeSmog",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24ebd99a934d779c68b89a73266881&url=https%3a%2f%2fwww.desmog.com%2f2026%2f12%2f14%2felon-musk-spacexsi-air-pollution-violations-colossus2-ai-data-center%2f&c=7960748937135497017&mkt=en-us",
-        "published": "2026-12-14T02:41:00+00:00"
-      },
-      {
-        "title": "Elon Musk’s SpaceXSI Discloses “Ongoing” Air Pollution Violations at Its Gas-fired Colossus 2 Data Center",
-        "source": "DeSmog",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24788a8cf24689a28d6ee71c84b26f&url=https%3a%2f%2fwww.desmog.com%2f2026%2f12%2f14%2felon-musk-spacexsi-air-pollution-violations-colossus2-ai-data-center%2f&c=7960748937135497017&mkt=en-us",
-        "published": "2026-12-14T02:41:00+00:00"
       }
     ],
     "CoreWeave": [],
@@ -364,9 +352,9 @@
       }
     ]
   },
-  "rss_rows_received": 12,
-  "rss_rows_retained": 31,
-  "rss_unpaired_rows": 31,
+  "rss_rows_received": 9,
+  "rss_rows_retained": 29,
+  "rss_unpaired_rows": 29,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
