@@ -1913,7 +1913,7 @@
   },
   "_delivery": {
     "id": "94a3ab57d079069244d51cc90e8a6eb582fd638fb13023f625b673ba2787215e",
-    "status": "partial",
+    "status": "in_flight",
     "created_at_kst": "2026-12-22T01:05:31+09:00",
     "chunks": [
       "<<<LEADTIME_PNG_0>>>",
@@ -4326,6 +4326,6 @@
         "checked": "2026-12-22T01:04:23+09:00"
       }
     },
-    "attempt_at_kst": "2026-12-22T01:05:54+09:00"
+    "attempt_at_kst": "2026-12-22T01:06:01+09:00"
   }
 }
