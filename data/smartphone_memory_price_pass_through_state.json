@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-21T10:44:13+09:00",
+  "updated_at_kst": "2026-12-21T16:02:20+09:00",
   "initial_alert_sent": true,
   "seen": [
     "0476c77ae806a2663597a257",
@@ -65,6 +65,7 @@
     "93e30c314e2322c2bc2cad3b",
     "952fb9cdcbca6c534e6d8925",
     "966d577b17e0ba00d3e4e481",
+    "98cc6ee0d1839a60246a5c0b",
     "99c0b127d051e4ca800a0230",
     "9ce0bc3e87bf5f05ac506e68",
     "a413edfb12f4f465eb10fe30",
@@ -131,11 +132,14 @@
     "dram_2027": "TrendForce 공식: 타이트한 모바일 DRAM 공급·높은 비용 압력",
     "nand_2h27": "TrendForce 공식: 2027 하반기 NAND 공급 완화 가능성"
   },
-  "last_scan_items": 4,
+  "last_scan_items": 5,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-10-06T07:37:33+09:00",
     "kind": "change"
   },
-  "errors": []
+  "errors": [
+    "ko:스마트폰 메모리 원가 사양 축소 저장용량 가격 인상 -> HTTPError",
+    "en:smartphone memory cost storage tier price hike shi -> HTTPError"
+  ]
 }

@@ -2353,11 +2353,29 @@
       "source": "finance.biggo.com",
       "published_kst": "2026-12-20T09:02:08+09:00",
       "first_seen_kst": "2026-12-21T10:43:59+09:00"
+    },
+    "14d228fb7a772d74f7d586f9": {
+      "title": "삼성전자·SK하이닉스, HBM 완판 이후 경쟁…추가 물량에 가격 프리미엄도 - 녹색경제신문",
+      "source": "녹색경제신문",
+      "published_kst": "2026-12-21T15:00:54+09:00",
+      "first_seen_kst": "2026-12-21T16:02:06+09:00"
+    },
+    "43976fba97f08a71fe774c41": {
+      "title": "HBM Market Bulletin - Dec. 21, 2026 Dec 21, 2026 | PDF In 2027 Samsung is set to retake HBM revenue leadership as SK hynix slips, Micron holds steady and Chinese suppliers begin ramping.",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-21T09:00:00+09:00",
+      "first_seen_kst": "2026-12-21T16:02:06+09:00"
+    },
+    "380c8a7dea3890ceff05f419": {
+      "title": "2027 Memory Outlook: BIS Rules Ease Memory Shortage Dec 21, 2026 | PDF Tighter US BIS rules have squeezed cash flow at CSPs and Neoclouds and slowed their server purchasing. At the same time, higher device prices are weighing on consumer demand. As a result, TrendForce h...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-21T09:00:00+09:00",
+      "first_seen_kst": "2026-12-21T16:02:06+09:00"
     }
   },
-  "updated_at_kst": "2026-12-21T10:43:59+09:00",
-  "last_scan_count": 29,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-21T16:02:13+09:00",
+  "last_scan_count": 32,
+  "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2417,31 +2435,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-21T10:44:32+09:00",
+  "last_successful_delivery_kst": "2026-12-21T16:02:40+09:00",
   "telegram_message_ids": [
-    767,
-    768
+    769,
+    770,
+    771
   ],
-  "telegram_message_id": 768,
+  "telegram_message_id": 771,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      767,
-      768
+      769,
+      770,
+      771
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-21T10:44:32+09:00",
-    "alert_signature": "f55effa7c6e16c1932554a0774933d4e7f920505405b7973510a0bb775e95530",
+    "confirmed_at_kst": "2026-12-21T16:02:40+09:00",
+    "alert_signature": "274bf94c706807796b0588e4b1f64ab13025569d0540e43be2998fd76c6108b5",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      767,
-      768
+      769,
+      770,
+      771
     ],
-    "photo_count": 2
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3128,33 +3149,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-18:bb8d942684e150a2",
+    "index_event_id": "ornn-ocpi:2026-12-20:2c76bee8c2eb876f",
     "index": {
-      "settlement_date": "2026-12-18",
+      "settlement_date": "2026-12-20",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.52,
-          "one_day_pct": 0.0,
-          "seven_day_pct": -10.0,
-          "thirty_day_pct": -14.0
+          "usd_per_gpu_hour": 2.63,
+          "one_day_pct": 0.4,
+          "seven_day_pct": -7.7,
+          "thirty_day_pct": -9.3
         },
         "H200": {
-          "usd_per_gpu_hour": 4.94,
-          "one_day_pct": -0.2,
-          "seven_day_pct": -17.3,
-          "thirty_day_pct": -30.5
+          "usd_per_gpu_hour": 5.21,
+          "one_day_pct": 4.2,
+          "seven_day_pct": -9.1,
+          "thirty_day_pct": -15.1
         },
         "B200": {
-          "usd_per_gpu_hour": 8.13,
-          "one_day_pct": -2.6,
-          "seven_day_pct": -5.0,
-          "thirty_day_pct": -11.7
+          "usd_per_gpu_hour": 7.87,
+          "one_day_pct": -1.4,
+          "seven_day_pct": -7.7,
+          "thirty_day_pct": -13.5
         },
         "B300": {
-          "usd_per_gpu_hour": 10.21,
-          "one_day_pct": 0.0,
-          "seven_day_pct": -6.6,
-          "thirty_day_pct": -12.4
+          "usd_per_gpu_hour": 10.36,
+          "one_day_pct": 0.9,
+          "seven_day_pct": -3.3,
+          "thirty_day_pct": -10.6
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3658,10 +3679,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-21T10:39:35+09:00",
+    "started_at_kst": "2026-12-21T15:55:59+09:00",
     "rss_error_count": 0,
-    "run_id": "50708399784",
-    "finished_at_kst": "2026-12-21T10:44:36+09:00",
+    "run_id": "50746043582",
+    "finished_at_kst": "2026-12-21T16:02:43+09:00",
     "complete": false,
     "source_held": true
   }
