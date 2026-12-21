@@ -36,6 +36,21 @@ def run():
     changed=dict(kt,description="추가 수주 100억원")
     assert not ex.family(changed)
     assert ex.reviewed(dt.datetime(2026,12,15,tzinfo=dt.timezone.utc))==[]
+    for old_title in (
+        "과기정통부, 엔비디아와 지능형 기지국 생태계 협력 양해각서 체결",
+        "연세대, NVIDIA 및 국내 6대 기관과 ‘AI-RAN’ 공동연구 협약 체결",
+        "KT도 엔비디아와 맞손…'6G 핵심 기술 개발 나선다'",
+    ):
+        item=mk(old_title,s="뉴스통",url="https://news.example.com",day="2026-12-21T12:39:34+09:00")
+        assert base.score(item)<11,old_title
+    for new_title in (
+        "KT·엔비디아 AI-RAN 공급계약 체결",
+        "과기정통부·엔비디아 연세대 AI-RAN 연구장비 반입 완료",
+        "KT·엔비디아 6G 국사 GPU 실증 성공",
+        "RFHIC 6G AI-RAN 신규 공급계약",
+    ):
+        item=mk(new_title,day="2026-12-21T12:39:34+09:00")
+        assert base.score(item)>=55,new_title
     # Test actual renderer and final filters without a production state mutation.
     with TemporaryDirectory(prefix="robot-korea-airan-") as temp:
         root=Path(temp)

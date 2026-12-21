@@ -180,7 +180,16 @@ def install(base):
         if f=="mou":return 62
         if f=="kt":return 63 if reliable(item) else 0
         t=title(item)
-        old=prev["score"](item)
+        try:
+            old=prev["score"](item)
+        except KeyError as exc:
+            # Only handle the exact delegated topic mismatch, not unrelated
+            # missing fields or programming errors. The material-change gate
+            # below remains authoritative for this extension.
+            text=" ".join(str(item.get(k) or "") for k in ("title","description","source"))
+            if exc.args != (GROUP,) or not scope(text):
+                raise
+            old=0
         if scope(t) and STOCK.search(t) and not MATERIAL.search(t):return 0
         if scope(t) and reliable(item) and day(item) and MATERIAL.search(t):return max(old,55)
         return old
