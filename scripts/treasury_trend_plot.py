@@ -28,7 +28,7 @@ LINE = "#DFE7EC"
 
 class Page:
     def __init__(self):
-        self.image = Image.new("RGB", (WIDTH, 4400), BG)
+        self.image = Image.new("RGB", (WIDTH, 5600), BG)
         self.draw = ImageDraw.Draw(self.image)
         self.fonts = {}
         self.y = 48
@@ -261,3 +261,4 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False,
         if last_day != first_day:
             last_label = last_day.strftime("%m/%d")
             page.text(xb - page.width(last_label, 23), y1 - 31, last_label, 23, MUTED)
+
