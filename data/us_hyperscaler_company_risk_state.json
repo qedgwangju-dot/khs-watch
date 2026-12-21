@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-21T16:28:17+00:00",
+  "updated_at_utc": "2026-12-21T19:13:29+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -315,6 +315,12 @@
     "CoreWeave": [],
     "Nebius": [
       {
+        "title": "DataOne to pay nearly $2M for running unpermitted generators in Vineland - Press of Atlantic City",
+        "source": "Press of Atlantic City",
+        "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNT3I3NXpVZVk4QjItc19zNGQ0VEdleDVwbkRLYVpZTzdpYjdfWkVZeF94MUVCOFFQaDhGWjV5d0dDbnhUOV9PU0pMNy1ySzdBQ3RUWmRkSS1pTnhzM1dEZVNlNFhhMHpzSlI5WTdYRWpYdG1TZkZTZU1UZjVWNXlvNHpYS3E4Q1NSQjBZalFiYUFibUt0Vk1GWW1PVEx5Y3U3dERn?oc=5",
+        "published": "2026-12-21T19:00:00+00:00"
+      },
+      {
         "title": "Trial Lawyers Chase Microsoft Over NJ Data Center Generator Noise - Marcellus Drilling News",
         "source": "Marcellus Drilling News",
         "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOTGxvWW1zZF9DSVFsend0dFhJYXVYWi1SSjhrWDRqMVVvQk1FZ2U4VVdNakVjUW1QYnQwbzJFR3hsMXR1dnRQRUpKVi1tVHFPbGZlWENSVEY0ZXVLZHBTVndCSnE4a2pXUVdlOUFSN1BiMHNfSk1hRjZTbmVhRnF2UTNSS3VpVmIzSzgzNzc3SEZDVzdmVWFma3lOQ3lhWExPM1dHOXNoSQ?oc=5",
@@ -365,8 +371,8 @@
     ]
   },
   "rss_rows_received": 15,
-  "rss_rows_retained": 31,
-  "rss_unpaired_rows": 31,
+  "rss_rows_retained": 32,
+  "rss_unpaired_rows": 32,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
