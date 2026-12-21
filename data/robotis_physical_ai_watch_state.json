@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-21T18:53:25.345522+00:00",
+  "updated_at": "2026-12-21T23:15:11.145515+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1238,25 +1238,20 @@
     "1c359a9cc82e370e23e18b63109e1f96fdd7bb66e13d615c5ec351e789613ca8",
     "69dcbfd996f9c91b908633ace12dd7934cc077537befb5011fde7e91ec722052",
     "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44",
-    "b3b02d1f15035b534a45281a07e26b86c648831df0df162b63596748d6383357"
+    "b3b02d1f15035b534a45281a07e26b86c648831df0df162b63596748d6383357",
+    "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+    "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+    "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
+  ],
   "groups": [
     "airan",
     "ess_battery",
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50545413402,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-19T22:04:24.806762+00:00"
-    },
     {
       "run_id": 50556774649,
       "outcome": "sent",
@@ -1495,19 +1490,66 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-21T18:53:25.345522+00:00"
+    },
+    {
+      "run_id": 50922839399,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+        "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
+      ],
+      "message_ids": [
+        500
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-21T23:15:11.145515+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50874005725,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-21T18:53:25.345522+00:00"
+    "run_id": 50922839399,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+      "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
+    ],
+    "message_ids": [
+      500
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-21T23:15:11.145515+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 물류 협력…“美 ESS·전기차 배터리 공급망 확대” - 헤럴드경제",
+      "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFB4d1EyYXZzZDh6cmdwNXZFQkpTWWdpdFVzRko1Y0g2SVl4Yy1tYnB5cHdHbjJ4ZDgyVnNqSEk5THYxTmo5RGgwV0t2cnFfbXBoRDc3Rl9WSQ?oc=5",
+      "source": "헤럴드경제",
+      "source_url": "https://mbiz.heraldcorp.com",
+      "published": "2026-12-21T23:08:58+00:00"
+    },
+    {
+      "key": "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224",
+      "group": "airan",
+      "title": "NIA, 국내 최초 엔비디아 ARC-PRO 적용 연구실증망 가동 - 컨슈머타임스",
+      "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE4ySVhvNFZya0lVZmtiS2tIc0FRVjdETWFPZ3BJcDRaeGdHZXRfcnVtbkIwRW5EalpOQWlHcWt6MEFzWXQ2RkppcmM1OEl5N0g4VlVna3ZEaUZxRllkNVJDNEkzOTN0bFN3MEE?oc=5",
+      "source": "컨슈머타임스",
+      "source_url": "https://www.cstimes.com",
+      "published": "2026-12-21T19:08:46+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1653,18 +1695,58 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-21T18:53:25.345522+00:00",
+    "checked_at_utc": "2026-12-21T23:15:11.145515+00:00",
     "queries_total": 482,
-    "queries_fetched": 480,
-    "queries_complete": 480,
+    "queries_fetched": 470,
+    "queries_complete": 470,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
       },
       {
+        "query_hash": "decdffb581a8",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "0c64d3c5b9c1",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "8e3ccc64c3c3",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ae78882a2df9",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "64f1b37e75d0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "2948773eb093",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "422045bc9f09",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "7ead31975241",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "33317c5a072c",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "9dfbded33b7a",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       }
     ],
     "processing_failed_queries": [],
