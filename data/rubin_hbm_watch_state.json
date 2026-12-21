@@ -1913,7 +1913,7 @@
   },
   "_delivery": {
     "id": "94a3ab57d079069244d51cc90e8a6eb582fd638fb13023f625b673ba2787215e",
-    "status": "in_flight",
+    "status": "partial",
     "created_at_kst": "2026-12-22T01:05:31+09:00",
     "chunks": [
       "<<<LEADTIME_PNG_0>>>",
@@ -1924,14 +1924,15 @@
       "<<<LEADTIME_PNG_5>>>",
       "<<<LEADTIME_PNG_6>>>"
     ],
-    "next_chunk": 6,
+    "next_chunk": 7,
     "message_ids": [
       772,
       773,
       774,
       775,
       776,
-      777
+      777,
+      778
     ],
     "candidate": {
       "updated_at_kst": "2026-12-22T01:04:00+09:00",
