@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-22T08:48:00.350730+00:00",
+  "updated_at": "2026-12-22T12:03:39.607673+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1253,11 +1253,17 @@
     "95640963116e84208c4744b10aae5dda9f0c44f6a86c99f52a72ceb0f0ec233e",
     "0bb9ae76e2db89d533d30c4edcbf955226ae58600e66afec1d15ce3b585bbe3b",
     "ecca8e0c0a8fd18bdeadb54855892c32885dcba9406e064c2d04e317f8f4297d",
-    "2249afe3c5075cca04eb971e4466cb361c7ce46c2801c08cb77675f9790e8df8"
+    "2249afe3c5075cca04eb971e4466cb361c7ce46c2801c08cb77675f9790e8df8",
+    "f8a32aed7e5e1db167e20985592c5d97db1d37b6bf22e9d34442b2a1ca12a54d",
+    "c12582786bad472abaec60dbd5ee57fa10b2eb2c08620f37e184a4a462399c70",
+    "635754741ee2279d2b089e35992dd579d8a9d00a658fe278265f6b50c7df34ce",
+    "ac49fd29b626a3ca85346c8154c5f11e5ee8056eb3d6e3267b24c90439b51331"
   ],
   "last_selected": [
-    "ecca8e0c0a8fd18bdeadb54855892c32885dcba9406e064c2d04e317f8f4297d",
-    "2249afe3c5075cca04eb971e4466cb361c7ce46c2801c08cb77675f9790e8df8"
+    "f8a32aed7e5e1db167e20985592c5d97db1d37b6bf22e9d34442b2a1ca12a54d",
+    "c12582786bad472abaec60dbd5ee57fa10b2eb2c08620f37e184a4a462399c70",
+    "635754741ee2279d2b089e35992dd579d8a9d00a658fe278265f6b50c7df34ce",
+    "ac49fd29b626a3ca85346c8154c5f11e5ee8056eb3d6e3267b24c90439b51331"
   ],
   "groups": [
     "airan",
@@ -1265,16 +1271,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50589915426,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-20T06:14:23.946194+00:00"
-    },
     {
       "run_id": 50617140121,
       "outcome": "normal_silence",
@@ -1554,17 +1550,40 @@
         false
       ],
       "state_timestamp_utc": "2026-12-22T08:48:00.350730+00:00"
+    },
+    {
+      "run_id": 51052417584,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "635754741ee2279d2b089e35992dd579d8a9d00a658fe278265f6b50c7df34ce",
+        "ac49fd29b626a3ca85346c8154c5f11e5ee8056eb3d6e3267b24c90439b51331",
+        "c12582786bad472abaec60dbd5ee57fa10b2eb2c08620f37e184a4a462399c70",
+        "f8a32aed7e5e1db167e20985592c5d97db1d37b6bf22e9d34442b2a1ca12a54d"
+      ],
+      "message_ids": [
+        506
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-22T12:03:39.607673+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51014263734,
+    "run_id": 51052417584,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "2249afe3c5075cca04eb971e4466cb361c7ce46c2801c08cb77675f9790e8df8",
-      "ecca8e0c0a8fd18bdeadb54855892c32885dcba9406e064c2d04e317f8f4297d"
+      "635754741ee2279d2b089e35992dd579d8a9d00a658fe278265f6b50c7df34ce",
+      "ac49fd29b626a3ca85346c8154c5f11e5ee8056eb3d6e3267b24c90439b51331",
+      "c12582786bad472abaec60dbd5ee57fa10b2eb2c08620f37e184a4a462399c70",
+      "f8a32aed7e5e1db167e20985592c5d97db1d37b6bf22e9d34442b2a1ca12a54d"
     ],
     "message_ids": [
-      505
+      506
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1573,26 +1592,44 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-22T08:48:00.350730+00:00"
+    "state_timestamp_utc": "2026-12-22T12:03:39.607673+00:00"
   },
   "last_selected_events": [
     {
-      "key": "ecca8e0c0a8fd18bdeadb54855892c32885dcba9406e064c2d04e317f8f4297d",
+      "key": "f8a32aed7e5e1db167e20985592c5d97db1d37b6bf22e9d34442b2a1ca12a54d",
       "group": "ess_battery",
-      "title": "SK온, 현대글로비스와 북미 ESS 배터리 공급망 협력 - 전자신문",
-      "link": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5GVURhTnJ2aEVCM3RoVTd0ZzVLOTlkb1A3clZhVmdRc04yRS1MTzEwcEhsWll1NW9OQ3BYZVNQNm9pNkY1ZUl4eWdWVEowdw?oc=5",
-      "source": "전자신문",
-      "source_url": "https://www.etnews.com",
-      "published": "2026-12-22T05:08:55+00:00"
+      "title": "SK온·현대글로비스, 북미 ESS 배터리 공급망 협력 강화 부제 - 투데이에너지",
+      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE03SFp3ZUpYR2ZicW1CZFB2eExLaS13WHZ3YVVVX2M4WHhNakZNcV92M0VkaE9jS25uWmJkaHZGaFJFazV5M0lhSTBWcFpza3kxZ1N6eXE3X0trSDhoN25MbXI2U1h0QTNVQ0RIWnN3?oc=5",
+      "source": "투데이에너지",
+      "source_url": "https://www.todayenergy.kr",
+      "published": "2026-12-22T02:27:10+00:00"
     },
     {
-      "key": "2249afe3c5075cca04eb971e4466cb361c7ce46c2801c08cb77675f9790e8df8",
+      "key": "c12582786bad472abaec60dbd5ee57fa10b2eb2c08620f37e184a4a462399c70",
       "group": "ess_battery",
-      "title": "SK온, 현대글로비스와 손잡고 美 ESS 공급망 강화 나섰다 - ER 이코노믹리뷰",
-      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBodUtqTGVqb2pRQ2NDUVdjNjZuRFlLWWVvd2NIcGJfakhKMEh1clRTajlWQk1YeWR3cXg1MEloVWZEU1RMWTFDZGw3WmVLVzRjTW5PVU5wdEFUTVpXT19fMGhHaGhVVHB0aGs4aw?oc=5",
-      "source": "ER 이코노믹리뷰",
-      "source_url": "https://www.econovill.com",
-      "published": "2026-12-22T05:15:30+00:00"
+      "title": "SK온, 현대글로비스와 美 ESS 물류 협력…현지 공급망 강화 - 브릿지경제",
+      "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE51TXozVEsxaWg3bF82aGdlS2lBZGdPVXVSUV9xYTdmRUdBR2VJaVowLVQ5Q3YtOWtzSldqWHEzTFprUUNqZTBrRnJ5NWpqT1U3NUg0YnFTcHl4Zw?oc=5",
+      "source": "브릿지경제",
+      "source_url": "https://www.viva100.com",
+      "published": "2026-12-22T00:23:00+00:00"
+    },
+    {
+      "key": "635754741ee2279d2b089e35992dd579d8a9d00a658fe278265f6b50c7df34ce",
+      "group": "ess_battery",
+      "title": "가동률 30%대 SK온, 美 ESS 양산·물류 ‘투트랙’ - 서울경제TV",
+      "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5vVTF0NnJ1cGJiTngtWjhHOFJDWUFpODhZb3hPSHRDSHB4VHpPMmhIbGVqLWJUOFE3VW1wWEhqTFAweXJXbnhZYTJaMG9ldWR2dzJsQTVDOXhiUzl1U3VUcGJmNkM?oc=5",
+      "source": "서울경제TV",
+      "source_url": "https://www.sentv.co.kr",
+      "published": "2026-12-22T09:42:43+00:00"
+    },
+    {
+      "key": "ac49fd29b626a3ca85346c8154c5f11e5ee8056eb3d6e3267b24c90439b51331",
+      "group": "ess_battery",
+      "title": "SK온-현대글로비스, 美 ESS 배터리 물류 협력 확대 - 아주경제",
+      "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5fb1EzZ2QwWmZiUloxbF9yT1VUSXdBY2h3c2VXRW9hcENlaXZGNnB3ci1DQnFYRlJkQmZHTkNSdldCUzUwdTE3Nlc5bkJMS1FJUU5wdkhvRzg?oc=5",
+      "source": "아주경제",
+      "source_url": "https://www.ajunews.com",
+      "published": "2026-12-21T23:11:08+00:00"
     }
   ],
   "message_corrections": {
@@ -1740,26 +1777,14 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-22T08:48:00.350730+00:00",
+    "checked_at_utc": "2026-12-22T12:03:39.607673+00:00",
     "queries_total": 482,
-    "queries_fetched": 477,
-    "queries_complete": 477,
+    "queries_fetched": 480,
+    "queries_complete": 480,
     "fetch_failures": [
-      {
-        "query_hash": "31cdaea0c1c6",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "0b159dce6265",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
-      },
-      {
-        "query_hash": "973252c9b3a7",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "0730ad9d1616",
