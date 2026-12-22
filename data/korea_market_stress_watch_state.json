@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-22T15:33:41+09:00",
+  "updated_at_kst": "2026-12-22T16:32:55+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,15 +95,15 @@
     "fx_1350_down:2026-12-22"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-22T15:33:41+09:00",
+    "checked_at_kst": "2026-12-22T16:32:55+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-22",
-      "value": 1339.8,
+      "value": 1341.6,
       "prev_date": "2026-12-21",
       "prev_value": 1332.4,
-      "change_krw": 7.4,
-      "change_pct": 0.5554,
+      "change_krw": 9.2,
+      "change_pct": 0.6905,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-22",
@@ -119,8 +119,8 @@
       "naver_prev_value": 1335.5,
       "comparison_valid": true,
       "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
-      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261221153052907",
-      "seoul_close_title": "*[외환] 원/달러 환율 5.7원 내린 1,332.4원(15:30 기준가)"
+      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261221153519794",
+      "seoul_close_title": "외국환시세(12월21일·15:30 기준가)"
     },
     "ust10": {
       "date": "2026-12-18",
@@ -140,8 +140,8 @@
     },
     "foreign_flow": {
       "date": "2026-12-22",
-      "daily_eok": -11319.0,
-      "daily_krw": -1131900000000,
+      "daily_eok": -11396.0,
+      "daily_krw": -1139600000000,
       "three_day_eok": null,
       "three_day_krw": null,
       "three_day_available": false,
@@ -151,11 +151,11 @@
       "ls_validation": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -11319.0,
+        "ls_daily_eok": -11396.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01",
         "history_count": 19,
-        "foreign_buy_eok": 37205.0,
-        "foreign_sell_eok": 48524.0,
+        "foreign_buy_eok": 37237.0,
+        "foreign_sell_eok": 48633.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice",
         "canonical_trade_date": "2026-12-22"
       },
@@ -169,11 +169,11 @@
       "KOSPI": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -11319.0,
+        "ls_daily_eok": -11396.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01",
         "history_count": 10,
-        "foreign_buy_eok": 37205.0,
-        "foreign_sell_eok": 48524.0,
+        "foreign_buy_eok": 37237.0,
+        "foreign_sell_eok": 48633.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice"
       }
     },
@@ -371,9 +371,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-22T13:09:35+09:00",
-    "checked_at_kst": "2026-12-22T15:33:59+09:00",
-    "gap_minutes": 144.4,
+    "previous_check_kst": "2026-12-22T15:33:41+09:00",
+    "checked_at_kst": "2026-12-22T16:33:13+09:00",
+    "gap_minutes": 59.5,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -424,6 +424,12 @@
       "value": 1332.4,
       "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261221153052907",
       "basis": "서울외환시장 15:30 USD/KRW 종가"
+    },
+    "2026-12-22": {
+      "date": "2026-12-22",
+      "value": 1339.3,
+      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261222153454826",
+      "basis": "서울외환시장 15:30 USD/KRW 종가"
     }
   },
   "fx_close_recovery_pairs": {
@@ -456,12 +462,21 @@
       "current_value": 1332.4,
       "previous_date": "2026-12-18",
       "previous_value": 1338.1
+    },
+    "2026-12-22": {
+      "current_value": 1339.3,
+      "previous_date": "2026-12-21",
+      "previous_value": 1332.4
     }
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-22T15:33:59+09:00",
+    "checked_at_kst": "2026-12-22T16:33:13+09:00",
     "verified_pairs": [
+      [
+        "2026-12-21",
+        "2026-12-22"
+      ],
       [
         "2026-12-18",
         "2026-12-21"
@@ -473,14 +488,16 @@
       [
         "2026-12-16",
         "2026-12-17"
-      ],
-      [
-        "2026-12-15",
-        "2026-12-16"
       ]
     ],
     "errors": [],
-    "latest_close_date": "2026-12-21"
+    "latest_close_date": "2026-12-22",
+    "verified_archive_fallback": [
+      {
+        "date": "2026-12-21",
+        "lookup_error": "ConnectTimeout"
+      }
+    ]
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
