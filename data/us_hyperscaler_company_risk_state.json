@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-22T01:37:00+00:00",
+  "updated_at_utc": "2026-12-22T04:02:07+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -159,29 +159,41 @@
   "failed_queries": 0,
   "verification_pending_events": {
     "event-57e35d3d23ed71869a8db77293f3c31e23780bf0678710ab36dbd3759beea397": {
-      "event_key": "event-57e35d3d23ed71869a8db77293f3c31e23780bf0678710ab36dbd3759beea397",
+      "event_key": "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d",
       "companies": [
+        "Alphabet/Google",
         "Microsoft",
-        "Nebius"
+        "Nebius",
+        "Oracle"
       ],
       "confirmed_companies": [],
-      "company": "Microsoft·Nebius",
+      "company": "Alphabet/Google·Microsoft·Nebius·Oracle",
       "legacy_keys": [
         "19669872b2d7d1b2762e3aaec94ee239ea083130beffc5a0a56e8aef27d57d76",
         "78bc7613e713a980ee1794faa40026ce265e203a6e09f9bbac4111fc4f44f7eb",
-        "event-57e35d3d23ed71869a8db77293f3c31e23780bf0678710ab36dbd3759beea397"
+        "event-57e35d3d23ed71869a8db77293f3c31e23780bf0678710ab36dbd3759beea397",
+        "0581b9803590bcaff8cc31d3ed31213f19ad887d555a9f8368a32b468ea27ff8",
+        "568c18ac19acf415859a1b0aac40acc0a10ff12dc05e16da38e9809cffbb98b7",
+        "daa3710f1f6aeddb81837cafe8ad74cd2e6f9635de24ce6b23ef84b31851822f",
+        "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
-      "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQbnN0ZXlocGZHYktoOTVKS1Fkdk5PNU00LVp1bU9XeDJRQzVlUTZvRnl2V0Flbm5Tbjh5NnRkTmdrczV4UkE3czJsdmxPVC1Qc0NnczNLNVM3eGZtYlRMWlh1NzFTQTZrY2N4SlQ3RVBCY0kzak15RkZha21sR01VSjlhVXRyVGlKWkpDODh2N05EbV9UWmNKR1c0MnlxNXM?oc=5",
-      "published": "2026-12-21T19:33:42+00:00",
+      "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+      "published": "2026-12-21T06:50:00+00:00",
       "sources": [
         "WHYY",
-        "Inquirer.com"
+        "The Philadelphia Inquirer",
+        "New Jersey Globe",
+        "cwibc.co.id",
+        "Insider NJ"
       ],
       "titles": [
         "Vineland data center to pay $2 million to New Jersey over environmental violations",
-        "South Jersey data center owner to pay nearly $2 million after clean-air violations"
+        "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+        "Data center operator to pay nearly $2 million over Vineland environmental violations",
+        "New Jersey Fines DataOne Nearly 2 Million Dollars",
+        "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations"
       ],
       "article_rows": [
         {
@@ -195,16 +207,88 @@
           "source": "Inquirer.com",
           "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQbnN0ZXlocGZHYktoOTVKS1Fkdk5PNU00LVp1bU9XeDJRQzVlUTZvRnl2V0Flbm5Tbjh5NnRkTmdrczV4UkE3czJsdmxPVC1Qc0NnczNLNVM3eGZtYlRMWlh1NzFTQTZrY2N4SlQ3RVBCY0kzak15RkZha21sR01VSjlhVXRyVGlKWkpDODh2N05EbV9UWmNKR1c0MnlxNXM?oc=5",
           "published": "2026-12-21T20:20:09+00:00"
+        },
+        {
+          "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+          "source": "WHYY",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+          "published": "2026-12-21T08:39:00+00:00"
+        },
+        {
+          "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+          "source": "The Philadelphia Inquirer",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+          "published": "2026-12-21T12:20:00+00:00"
+        },
+        {
+          "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+          "source": "The Philadelphia Inquirer",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f635dbda4fcc8150a3399cfc7dd3&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+          "published": "2026-12-21T12:20:00+00:00"
+        },
+        {
+          "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+          "source": "New Jersey Globe",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f635dbda4fcc8150a3399cfc7dd3&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+          "published": "2026-12-21T07:08:00+00:00"
+        },
+        {
+          "title": "New Jersey Fines DataOne Nearly 2 Million Dollars",
+          "source": "cwibc.co.id",
+          "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1VOExfajBlTzhTWlV4dVBUNy1kYWlpVzlkQVBzRjRvdkswZ095MFZUc2xyX0xDODEtbGdJSndQOGhBc0V6S0ROMThmQ25nX1Qta2lVM0Ixb1lFWTJMeWxmQmJsQW5xSUk?oc=5",
+          "published": "2026-12-22T00:29:48+00:00"
+        },
+        {
+          "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+          "source": "WHYY",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+          "published": "2026-12-21T08:39:00+00:00"
+        },
+        {
+          "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+          "source": "The Philadelphia Inquirer",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+          "published": "2026-12-21T12:20:00+00:00"
+        },
+        {
+          "title": "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations",
+          "source": "Insider NJ",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwww.insidernj.com%2fpress-release%2ffor-immediate-release-december-21-2026-governor-sherrill-announces-dataone-will-pay-nearly-2-million-to-state-for-vineland-data-center-violations%2f&c=6515661234666333252&mkt=en-us",
+          "published": "2026-12-21T06:50:00+00:00"
+        },
+        {
+          "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+          "source": "New Jersey Globe",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+          "published": "2026-12-21T07:08:00+00:00"
+        },
+        {
+          "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+          "source": "WHYY",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+          "published": "2026-12-21T08:39:00+00:00"
+        },
+        {
+          "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+          "source": "The Philadelphia Inquirer",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+          "published": "2026-12-21T12:20:00+00:00"
+        },
+        {
+          "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+          "source": "New Jersey Globe",
+          "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+          "published": "2026-12-21T07:08:00+00:00"
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-22T01:36:59+00:00",
-      "verification_offset": 2,
+      "last_verification_attempt": "2026-12-22T04:02:05+00:00",
+      "verification_offset": 6,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 0
+      "verified_original_count": 2
     }
   },
-  "original_read_attempts": 2,
+  "original_read_attempts": 4,
   "rss_discovery_rows": {
     "Amazon/AWS": [
       {
@@ -238,6 +322,24 @@
         "source": "Marcellus Drilling News",
         "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOTGxvWW1zZF9DSVFsend0dFhJYXVYWi1SSjhrWDRqMVVvQk1FZ2U4VVdNakVjUW1QYnQwbzJFR3hsMXR1dnRQRUpKVi1tVHFPbGZlWENSVEY0ZXVLZHBTVndCSnE4a2pXUVdlOUFSN1BiMHNfSk1hRjZTbmVhRnF2UTNSS3VpVmIzSzgzNzc3SEZDVzdmVWFma3lOQ3lhWExPM1dHOXNoSQ?oc=5",
         "published": "2026-12-21T15:13:54+00:00"
+      },
+      {
+        "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+        "source": "The Philadelphia Inquirer",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+        "published": "2026-12-21T12:20:00+00:00"
+      },
+      {
+        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+        "source": "WHYY",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+        "published": "2026-12-21T08:39:00+00:00"
+      },
+      {
+        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
+        "source": "New Jersey 101.5",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
+        "published": "2026-12-20T16:00:00+00:00"
       },
       {
         "title": "Microsoft data centers in New Jersey and France face lawsuits - BeBeez International",
@@ -290,6 +392,24 @@
         "published": "2026-12-21T22:32:01+00:00"
       },
       {
+        "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines",
+        "source": "Yahoo",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f635dbda4fcc8150a3399cfc7dd3&url=https%3a%2f%2fwww.yahoo.com%2fnews%2farticles%2fvineland-data-center-pay-state-203118229.html&c=12233301325333139703&mkt=en-us",
+        "published": "2026-12-21T12:31:00+00:00"
+      },
+      {
+        "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+        "source": "The Philadelphia Inquirer",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f635dbda4fcc8150a3399cfc7dd3&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+        "published": "2026-12-21T12:20:00+00:00"
+      },
+      {
+        "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+        "source": "New Jersey Globe",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f635dbda4fcc8150a3399cfc7dd3&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+        "published": "2026-12-21T07:08:00+00:00"
+      },
+      {
         "title": "The hidden environmental cost of AI data centers - DW.com",
         "source": "DW.com",
         "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOWUpYbjhCemF4MnFWUVZVY1BoSlIzZGhaMFhoaW5lX01rek9Oc0otYWZhcW0zenZHRWpISjNVUTlONncxSVNRR0pfUE5aZmZpcl9NRjJsRW5TMmZWOTJ5RDEtREdhZndkdWliVU1BN3VuNlhHWjdXS01QX2ZTMWhiS0txaExpclNJ0gGIAUFVX3lxTE14UGg0b2FyUW5pVW1PNF9LYnlkVVhIVElxeHE2bzVwazQ0ZVZGUkRFRHcwcFlZVGx5OWVMTnRwdGlVMThpRkRzd2FzMGZQajNid09wVmxITUwtRjNrVVppaFc5Z2ZuVXk4TnN3aVZIckN5aUFXN3RyV1Z5NHBZWU5YcWVwdURoUGE?oc=5",
@@ -334,6 +454,12 @@
     ],
     "Meta": [
       {
+        "title": "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators - gadget.qoo10.co.id",
+        "source": "gadget.qoo10.co.id",
+        "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNQXk3Wi03OFR5czlDR0FWcEp5YXlWR0tIMmhJUGtNZHFxTHdJcVUzeWpOYm1DUU43NEp5MGg4ZHNmLTZqTmRrdWd5c09pdFRTeDNMTkNweUYzc3VFRk80d2g2eUgwZ0J6NC1pT2NWMEFoekVMZ1Y1aDQ4VFhoeW5uMHNuQVBSS01mWVBMRnlqcjI?oc=5",
+        "published": "2026-12-22T00:30:29+00:00"
+      },
+      {
         "title": "Data center operator to pay nearly $2 million over Vineland environmental violations - New Jersey Globe",
         "source": "New Jersey Globe",
         "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQUUVoM241ZDMtUElSbW5GR0E3VlFEMjFjZVNZZG9iNk5hUjhDSWpCUE9OaExVZVNYS2c1NjlHcTRibTVxcjhKbTUzOGVtdmpRRWJ6SlRFSjlYdlZlZVZ6TWR2SzcyUFhnZFhUbWdqRmdqZzN1MVNfNEpiTzNBcTk1Wm10NVFDbVN0V1hBWk9zVG10WXNFNTNmN2NBWGZYUEprdWJrSkxicW9qOXZEenFnMDQ5U0Z6ZTJrN21STw?oc=5",
@@ -358,7 +484,38 @@
         "published": "2026-12-15T16:24:00+00:00"
       }
     ],
-    "Oracle": [],
+    "Oracle": [
+      {
+        "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+        "source": "The Philadelphia Inquirer",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+        "published": "2026-12-21T12:20:00+00:00"
+      },
+      {
+        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+        "source": "WHYY",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+        "published": "2026-12-21T08:39:00+00:00"
+      },
+      {
+        "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+        "source": "New Jersey Globe",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+        "published": "2026-12-21T07:08:00+00:00"
+      },
+      {
+        "title": "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations",
+        "source": "Insider NJ",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwww.insidernj.com%2fpress-release%2ffor-immediate-release-december-21-2026-governor-sherrill-announces-dataone-will-pay-nearly-2-million-to-state-for-vineland-data-center-violations%2f&c=6515661234666333252&mkt=en-us",
+        "published": "2026-12-21T06:50:00+00:00"
+      },
+      {
+        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
+        "source": "New Jersey 101.5",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
+        "published": "2026-12-20T16:00:00+00:00"
+      }
+    ],
     "Alibaba": [],
     "ByteDance": [],
     "Tencent": [],
@@ -378,6 +535,12 @@
       {
         "title": "SpaceXSI Admits to ‘Ongoing’ Air Pollution Violations at Its Colossus 2 Data Center",
         "source": "Gizmodo",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63b04d242058dc337ae86ff1789&url=https%3a%2f%2fgizmodo.com%2fspacexsi-admits-to-ongoing-air-pollution-violations-at-its-colossus-2-data-center-2000853275&c=17398211533562370842&mkt=en-us",
+        "published": "2026-12-16T13:16:00+00:00"
+      },
+      {
+        "title": "SpaceXSI Admits to ‘Ongoing’ Air Pollution Violations at Its Colossus 2 Data Center",
+        "source": "Gizmodo",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24ebd99a934d779c68b89a73266881&url=https%3a%2f%2fgizmodo.com%2fspacexsi-admits-to-ongoing-air-pollution-violations-at-its-colossus-2-data-center-2000853275&c=17398211533562370842&mkt=en-us",
         "published": "2026-12-16T13:16:00+00:00"
       },
@@ -386,6 +549,12 @@
         "source": "Gizmodo",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24788a8cf24689a28d6ee71c84b26f&url=https%3a%2f%2fgizmodo.com%2fspacexsi-admits-to-ongoing-air-pollution-violations-at-its-colossus-2-data-center-2000853275&c=17398211533562370842&mkt=en-us",
         "published": "2026-12-16T13:16:00+00:00"
+      },
+      {
+        "title": "SpaceXSI Discloses Air Pollution Violations At Colossus 2 Data Center",
+        "source": "popularresistance.org",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63b04d242058dc337ae86ff1789&url=https%3a%2f%2fpopularresistance.org%2fspacexsi-discloses-ongoing-air-pollution-violations-at-colossus-2-data-center%2f&c=6218685561417387108&mkt=en-us",
+        "published": "2026-12-15T13:29:00+00:00"
       },
       {
         "title": "SpaceXSI Discloses Air Pollution Violations At Colossus 2 Data Center",
@@ -425,6 +594,30 @@
         "source": "Marcellus Drilling News",
         "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOTGxvWW1zZF9DSVFsend0dFhJYXVYWi1SSjhrWDRqMVVvQk1FZ2U4VVdNakVjUW1QYnQwbzJFR3hsMXR1dnRQRUpKVi1tVHFPbGZlWENSVEY0ZXVLZHBTVndCSnE4a2pXUVdlOUFSN1BiMHNfSk1hRjZTbmVhRnF2UTNSS3VpVmIzSzgzNzc3SEZDVzdmVWFma3lOQ3lhWExPM1dHOXNoSQ?oc=5",
         "published": "2026-12-21T15:13:54+00:00"
+      },
+      {
+        "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+        "source": "The Philadelphia Inquirer",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+        "published": "2026-12-21T12:20:00+00:00"
+      },
+      {
+        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+        "source": "WHYY",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+        "published": "2026-12-21T08:39:00+00:00"
+      },
+      {
+        "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+        "source": "New Jersey Globe",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+        "published": "2026-12-21T07:08:00+00:00"
+      },
+      {
+        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
+        "source": "New Jersey 101.5",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
+        "published": "2026-12-20T16:00:00+00:00"
       },
       {
         "title": "Microsoft data centers in New Jersey and France face lawsuits - BeBeez International",
@@ -470,9 +663,9 @@
       }
     ]
   },
-  "rss_rows_received": 34,
-  "rss_rows_retained": 41,
-  "rss_unpaired_rows": 37,
+  "rss_rows_received": 43,
+  "rss_rows_retained": 59,
+  "rss_unpaired_rows": 47,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
