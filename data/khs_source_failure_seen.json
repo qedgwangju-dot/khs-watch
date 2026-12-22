@@ -32,7 +32,7 @@
     },
     "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json": {
       "lane": "trusted_policy",
-      "last_seen_kst": "2026-12-22T18:23:57+09:00",
+      "last_seen_kst": "2026-12-23T00:05:48+09:00",
       "source": "BIS remote rule official publication",
       "streak": 1
     }
@@ -94,6 +94,17 @@
         "Financial Services Commission stablecoin releases",
         "Financial Services Commission stablecoin explanations",
         "Korea Policy Briefing stablecoin search"
+      ]
+    },
+    "170588679086d9f4": {
+      "failure_count": 1,
+      "first_seen_kst": "2026-12-23T00:05:48+09:00",
+      "logical_failure_count": 1,
+      "logical_keys": [
+        "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json"
+      ],
+      "sources": [
+        "BIS remote rule official publication"
       ]
     },
     "1770061e6597d563": {
