@@ -5,10 +5,13 @@
   "seen_event_types": [
     "site_announced",
     "consortium_discussion",
-    "tender_open"
+    "tender_open",
+    "preferred_selected"
   ],
-  "last_checked_at_kst": "2026-12-22T10:27:24+09:00",
-  "last_message_ids": [],
+  "last_checked_at_kst": "2026-12-22T17:56:09+09:00",
+  "last_message_ids": [
+    309
+  ],
   "source_health": "complete",
   "baseline_evidence": [
     {
@@ -27,5 +30,10 @@
   "alert_basis": "project_id_plus_confirmed_stage_transition_not_article",
   "source_success_count": 6,
   "errors": [],
-  "last_delivered_event_types": []
+  "last_delivered_event_types": [
+    "preferred_selected"
+  ],
+  "last_event_types": [
+    "preferred_selected"
+  ]
 }
