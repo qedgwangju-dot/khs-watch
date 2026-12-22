@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-22T04:22:12+09:00",
+  "last_checked_kst": "2026-12-22T10:42:55+09:00",
   "aidc_network_watch_version": 1,
-  "aidc_network_last_healthy_kst": "2026-12-22T04:22:12+09:00",
+  "aidc_network_last_healthy_kst": "2026-12-22T10:42:55+09:00",
   "last_successful_delivery_kst": "2026-12-15T20:48:20+09:00",
   "telegram_message_ids": [
     731
@@ -940,6 +940,15 @@
       "category": "해외진출 지원",
       "first_seen_kst": "2026-12-22T04:22:12+09:00",
       "suppressed_duplicate": "same_event:리벨리온|해외진출 지원|일반"
+    },
+    "0ba1c8511384bc217b9e40d9": {
+      "title": "수출입은행, 로봇용 AI 반도체 설계사 딥엑스에 200억원 직접투자 - 파이낸셜투데이",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1IZ2ExLW94enhWa0JFcWRWMHYxU0FFeElEUURVQXQxTi0yMFZsU3VYenVqSVJkX0g2dnZvam5FQ2JFeHVhdmpzMHBZd2hIWTRYZTR0RnAxLWw3TC1YVGhXZHZvNWtXdlppblHSAW5BVV95cUxPWWZjWGcxeEszUHNHZmUxVjU5eFZRMVlCWDJOa0lUZWNkeVE5OWxmMVR4Q0t1Yy04YlpBcXlrWnVJU1dCNkhNRWlHMmo2QnNta290QnlkenpvSE5idHBNdXlzOGxFek5qVFBpNG1QQQ?oc=5",
+      "event_signature": "딥엑스|정책금융 확정|정책금융",
+      "stage": 5,
+      "category": "정책금융 확정",
+      "first_seen_kst": "2026-12-22T10:42:55+09:00",
+      "suppressed_stale": true
     }
   }
 }
