@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-22T08:21:32+09:00",
+  "updated_at_kst": "2026-12-22T13:01:52+09:00",
   "policy_rate": 1.25,
   "statement_url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
   "opinion_url": "https://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261030.pdf",
@@ -8,26 +8,26 @@
   "hawkish_hits": [
     "nimble"
   ],
-  "jgb_source_date": "2026/12/18",
+  "jgb_source_date": "2026/12/21",
   "jgb10_above3_active": false,
   "jgb10_above3_streak": 0,
   "yen_carry_combo_active": false,
   "critical_abnormal_active": false,
   "jgb": {
-    "date": "2026/12/18",
-    "jgb2": 1.87,
-    "jgb10": 2.733,
-    "jgb20": 3.628,
-    "jgb30": 3.953,
-    "jgb40": 4.004
+    "date": "2026/12/21",
+    "jgb2": 1.871,
+    "jgb10": 2.744,
+    "jgb20": 3.651,
+    "jgb30": 3.977,
+    "jgb40": 4.036
   },
   "usdjpy": {
-    "date": "2026-12-21T23:21:31Z",
-    "value": 161.69400024414062,
-    "change_pct": -0.005567420136773584,
+    "date": "2026-12-22T04:01:50Z",
+    "value": 161.6909942626953,
+    "change_pct": -0.025350807244424803,
     "source": "Yahoo query1/query2 5분 데이터 교차확인",
     "signal_eligible": true,
-    "age_seconds": 2.607922
+    "age_seconds": 2.76848
   },
   "auctions": {
     "20": {
