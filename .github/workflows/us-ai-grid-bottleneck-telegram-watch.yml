@@ -22,6 +22,8 @@ on:
       - "scripts/us_transformer_import_photo.py"
       - "scripts/korea_export_charts.py"
       - "scripts/korea_export_photo_delivery.py"
+      - "scripts/domestic_transformer_bottleneck.py"
+      - "tests/test_domestic_transformer_bottleneck.py"
       - "tests/test_korea_export_photo.py"
       - "tests/test_us_transformer_import_photo.py"
       - "tests/test_us_ai_grid_bottleneck_watch.py"
@@ -284,3 +286,22 @@ jobs:
         run: |
           echo "Korea export image delivery unconfirmed; export baseline retained, no automatic ambiguous resend." >> "$GITHUB_STEP_SUMMARY"
           exit 1
+
+      - name: Check domestic transformer procurement and deliver its chart
+        if: success() && (github.event_name != 'workflow_dispatch' || github.event.inputs.send_test != 'true')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          rm -f out/domestic_transformer_report.png
+          python -m py_compile scripts/domestic_transformer_bottleneck.py
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_domestic_transformer_bottleneck.py' -v
+          python scripts/domestic_transformer_bottleneck.py
+
+      - name: Archive domestic transformer report PNG
+        if: always() && hashFiles('out/domestic_transformer_report.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: domestic-transformer-charts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/domestic_transformer_report.png
+          if-no-files-found: error
+          retention-days: 14
