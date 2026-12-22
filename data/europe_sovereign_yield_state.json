@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-22T13:22:37+09:00",
+  "last_checked_kst": "2026-12-22T20:59:54+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -828,6 +828,10 @@
       {
         "date": "2026-12-21",
         "value": 4.56
+      },
+      {
+        "date": "2026-12-22",
+        "value": 4.62
       }
     ],
     "de_mkt": [
@@ -1038,6 +1042,10 @@
       {
         "date": "2026-12-21",
         "value": 3.2
+      },
+      {
+        "date": "2026-12-22",
+        "value": 3.23
       }
     ],
     "it10": [
@@ -1248,6 +1256,10 @@
       {
         "date": "2026-12-21",
         "value": 4.21
+      },
+      {
+        "date": "2026-12-22",
+        "value": 4.27
       }
     ],
     "uk_mkt": [
@@ -1458,6 +1470,10 @@
       {
         "date": "2026-12-21",
         "value": 5.03
+      },
+      {
+        "date": "2026-12-22",
+        "value": 5.05
       }
     ]
   },
@@ -1472,18 +1488,18 @@
   "last_source_dates": {
     "de10": "2026-12-21",
     "uk10": "2026-12-17",
-    "fr_mkt": "2026-12-21",
-    "de_mkt": "2026-12-21",
-    "it10": "2026-12-21",
-    "uk_mkt": "2026-12-21"
+    "fr_mkt": "2026-12-22",
+    "de_mkt": "2026-12-22",
+    "it10": "2026-12-22",
+    "uk_mkt": "2026-12-22"
   },
   "last_values": {
     "de10": 3.2,
     "uk10": 5.0,
-    "fr_mkt": 4.56,
-    "de_mkt": 3.2,
-    "it10": 4.21,
-    "uk_mkt": 5.03
+    "fr_mkt": 4.62,
+    "de_mkt": 3.23,
+    "it10": 4.27,
+    "uk_mkt": 5.05
   },
   "last_change_basis": {
     "de10": "공식자료 이전 관측일 2026-12-18 대비",
@@ -2287,10 +2303,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-22T13:22:40+09:00",
-    "source_fail_streak": 283,
+    "checked_at_kst": "2026-12-22T20:59:56+09:00",
+    "source_fail_streak": 284,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-22T13:22:40+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-22T20:59:56+09:00",
     "source_access": "access_restricted"
   }
 }
