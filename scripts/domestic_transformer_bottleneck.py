@@ -3,12 +3,13 @@ Source: public analyst compilation of KEPCO procurement, not original award regi
 Only new/changed factual aggregates alert; no change to other delivery routes.
 """
 from __future__ import annotations
-import base64, hashlib, hmac, io, json, math, os, pathlib, sys, urllib.request
+import base64, hashlib, hmac, io, json, math, os, pathlib, re, sys, urllib.error, urllib.request
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 URLS = ('https://taehyoung0429.github.io/power/assets/kr_tr.json',
         'https://raw.githubusercontent.com/taehyoung0429/power/main/assets/kr_tr.json')
+API_URL = 'https://api.github.com/repos/taehyoung0429/power/contents/assets/kr_tr.json?ref=main'
 SOURCE = 'https://taehyoung0429.github.io/power/indicators.html'
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT/'out'/'domestic_transformer_report.png'
@@ -75,15 +76,47 @@ def summarize(raw,today):
         result['scopes'][code]={'year':year,'days':days,'months':months,'qty':allrow['q'],'amount':allrow['amt'],'share':{'total':tot,'prev_total':old,'vendors':sorted(vendors,key=lambda a:a[0])},'failed_records':len(failed),'open_records':len(notices),'award_digest':digest(sorted(seen))}
     return result
 
+SOURCE_VALIDATION_ERRORS = frozenset(["invalid numeric field","invalid date","source stale/future","product scope changed","no valid award date or future award","award year stale","inconsistent quantity/price/spec","duplicate award row","no current-year verified price rows","share table invalid","share/amount mismatch","share totals mismatch","source exceeds limit","no verified compiled source","older source snapshot","unexpected prior event record"])
+
+def source_error(exc):
+    if isinstance(exc, urllib.error.HTTPError): return 'http_'+str(exc.code)
+    if isinstance(exc, json.JSONDecodeError): return 'invalid_json'
+    if isinstance(exc, UnicodeError): return 'invalid_encoding'
+    if isinstance(exc, (KeyError, IndexError, TypeError)): return 'schema_'+type(exc).__name__
+    if isinstance(exc, ValueError):
+        reason=str(exc)
+        return reason if reason in SOURCE_VALIDATION_ERRORS else 'schema_or_response_value_error'
+    return type(exc).__name__
+
+def read_public_json(url, accept='application/json'):
+    req=urllib.request.Request(url,headers={'User-Agent':'khs-watch domestic transformer data/1.1','Accept':accept})
+    with urllib.request.urlopen(req,timeout=20) as response:
+        data=response.read(20_000_001)
+    if not data or len(data)>20_000_000: raise ValueError('source exceeds limit')
+    return json.loads(data.decode('utf-8-sig'))
+
+def unwrap_public_file(obj):
+    if isinstance(obj,dict) and 'asof' in obj: return obj
+    if not isinstance(obj,dict): raise ValueError('invalid GitHub response')
+    if obj.get('encoding')!='base64' or not obj.get('content'):
+        sha=obj.get('sha','')
+        if not isinstance(sha,str) or not re.fullmatch(r'[0-9a-f]{40}',sha): raise ValueError('invalid GitHub blob reference')
+        obj=read_public_json('https://api.github.com/repos/taehyoung0429/power/git/blobs/'+sha)
+    if obj.get('encoding')!='base64' or not isinstance(obj.get('content'),str): raise ValueError('invalid GitHub encoding')
+    raw=base64.b64decode(''.join(obj['content'].split()),validate=True)
+    if not raw or len(raw)>20_000_000: raise ValueError('source exceeds limit')
+    return json.loads(raw.decode('utf-8-sig'))
+
 def fetch_snapshot(today):
-    for url in URLS:
+    for index,url in enumerate(URLS+(API_URL,),1):
         try:
-            req=urllib.request.Request(url,headers={'User-Agent':'khs-watch domestic transformer data/1.0','Accept':'application/json'})
-            with urllib.request.urlopen(req,timeout=20) as response:
-                data=response.read(20_000_001)
-            if len(data)>20_000_000:raise ValueError('source exceeds limit')
-            return summarize(json.loads(data),today)
-        except Exception as exc:print('domestic_transformer_source_failed='+type(exc).__name__)
+            data=read_public_json(url,'application/vnd.github.raw+json' if url==API_URL else 'application/json')
+            if url==API_URL: data=unwrap_public_file(data)
+            snapshot=summarize(data,today)
+            print('domestic_transformer_source_verified='+str(index)+' asof='+snapshot['asof'])
+            return snapshot
+        except Exception as exc:
+            print('domestic_transformer_source_failed='+str(index)+' category='+source_error(exc))
     raise ValueError('no verified compiled source')
 
 def fact(s):return digest(s['scopes'])

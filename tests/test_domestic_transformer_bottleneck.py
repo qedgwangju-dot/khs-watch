@@ -64,4 +64,22 @@ class DomesticTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d,mock.patch.object(w,'OUT',pathlib.Path(d)/'x.png'):
             w.deliver(s,j,'t','@test',lambda *_:42,send,Rejected);w.deliver(s2,j,'t','@test',lambda *_:42,send,Rejected)
         self.assertEqual(len(j.data['months']),2);self.assertTrue(all(v['status']=='confirmed' for v in j.data['months'].values()))
+    def test_public_api_fallback_preserves_validation(self):
+        with mock.patch.object(w,'read_public_json',side_effect=[ValueError('bad first'),ValueError('bad second'),fixture()]) as read:
+            self.assertEqual(w.fetch_snapshot(date(2026,12,22)),self.sample())
+            self.assertEqual(read.call_count,3)
+        bad=fixture();bad['asof']='2027-01-01'
+        with mock.patch.object(w,'read_public_json',return_value=bad):
+            with self.assertRaisesRegex(ValueError,'no verified compiled source'):w.fetch_snapshot(date(2026,12,22))
+    def test_diagnostic_does_not_expose_response(self):
+        self.assertEqual(w.source_error(ValueError('private response contents')),'schema_or_response_value_error')
+        self.assertEqual(w.source_error(ValueError('source stale/future')),'source stale/future')
+    def test_public_api_blob_wrapper(self):
+        import json,base64
+        encoded=base64.b64encode(json.dumps(fixture()).encode()).decode()
+        wrapped={'encoding':'base64','content':encoded}
+        self.assertEqual(w.unwrap_public_file(wrapped),fixture())
+        with mock.patch.object(w,'read_public_json',return_value=wrapped) as read:
+            self.assertEqual(w.unwrap_public_file({'sha':'a'*40,'encoding':'none'}),fixture())
+            self.assertIn('/git/blobs/',read.call_args.args[0])
 if __name__=='__main__':unittest.main()

@@ -24,6 +24,8 @@ on:
       - "scripts/korea_export_photo_delivery.py"
       - "scripts/domestic_transformer_bottleneck.py"
       - "tests/test_domestic_transformer_bottleneck.py"
+      - "scripts/pjm_grid_reliability.py"
+      - "tests/test_pjm_grid_reliability.py"
       - "tests/test_korea_export_photo.py"
       - "tests/test_us_transformer_import_photo.py"
       - "tests/test_us_ai_grid_bottleneck_watch.py"
@@ -78,6 +80,7 @@ jobs:
           python -m unittest tests.test_us_ai_grid_bottleneck_watch tests.test_us_transformer_import_photo tests.test_korea_export_photo -v
 
       - name: Validate Telegram route
+        id: grid_route
         run: |
           python - <<'PY'
           import json, os, urllib.parse, urllib.request
@@ -303,5 +306,26 @@ jobs:
         with:
           name: domestic-transformer-charts-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/domestic_transformer_report.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Check official PJM reliability and deliver its chart
+        if: ${{ !cancelled() && steps.grid_route.conclusion == 'success' && (github.event_name != 'workflow_dispatch' || github.event.inputs.send_test != 'true') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          rm -f out/pjm_reliability_*.png out/pjm_reliability_health.json
+          python -m py_compile scripts/pjm_grid_reliability.py
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_pjm_grid_reliability.py' -v
+          python scripts/pjm_grid_reliability.py
+
+      - name: Archive PJM reliability verification and charts
+        if: always() && (hashFiles('out/pjm_reliability_health.json') != '' || hashFiles('out/pjm_reliability_*.png') != '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: pjm-grid-reliability-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/pjm_reliability_*.png
+            out/pjm_reliability_health.json
           if-no-files-found: error
           retention-days: 14
