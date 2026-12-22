@@ -2087,7 +2087,7 @@
     "957398b4249db8b27b3a1076": {
       "title": "Signals Emerge That Memory Chip Rally Has Peaked: NAND Falls 30% in Two Weeks, DRAM Contract Price Gains Narrow - BigGo Finance",
       "source": "BigGo Finance",
-      "published_kst": "2026-12-13T21:55:00+09:00",
+      "published_kst": "2026-12-13T17:00:00+09:00",
       "first_seen_kst": "2026-12-14T03:41:43+09:00"
     },
     "10db3200082f8cda62ea598f": {
@@ -2401,11 +2401,23 @@
       "source": "우먼타임스",
       "published_kst": "2026-12-22T15:35:55+09:00",
       "first_seen_kst": "2026-12-22T16:15:23+09:00"
+    },
+    "d7bccdb4322bbfca1ddb2946": {
+      "title": "삼전닉스…2028년 메모리 공급 과잉론에도 증설 속도 - 이코리아",
+      "source": "이코리아",
+      "published_kst": "2026-12-22T17:12:52+09:00",
+      "first_seen_kst": "2026-12-22T21:07:09+09:00"
+    },
+    "9571c70cdbab41ee52490691": {
+      "title": "MU, NVDA, AMD In Spotlight As Beth Kindig Warns Next-Gen AI Memory Could Worsen DRAM Shortage - TradingView",
+      "source": "TradingView",
+      "published_kst": "2026-12-22T16:33:00+09:00",
+      "first_seen_kst": "2026-12-22T21:07:09+09:00"
     }
   },
-  "updated_at_kst": "2026-12-22T16:15:28+09:00",
+  "updated_at_kst": "2026-12-22T21:07:09+09:00",
   "last_scan_count": 33,
-  "last_new_count": 1,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2465,43 +2477,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-22T16:16:00+09:00",
+  "last_successful_delivery_kst": "2026-12-22T21:07:41+09:00",
   "telegram_message_ids": [
-    784,
-    785,
-    786,
-    787,
-    788,
-    789
+    791,
+    792
   ],
-  "telegram_message_id": 789,
+  "telegram_message_id": 792,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      784,
-      785,
-      786,
-      787,
-      788,
-      789
+      791,
+      792
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-22T16:16:00+09:00",
-    "alert_signature": "52d5df8ffedbb559770b1a5519e06ad6c690cbae24f90c0bac0f8dbe47906899",
+    "confirmed_at_kst": "2026-12-22T21:07:41+09:00",
+    "alert_signature": "c23979360ee63040be4c241a0180f274bf5163efce865c8e0ead13cefb22c030",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      784,
-      785,
-      786,
-      787,
-      788,
-      789
+      791,
+      792
     ],
-    "photo_count": 6
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3718,10 +3718,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-22T16:10:38+09:00",
+    "started_at_kst": "2026-12-22T21:02:05+09:00",
     "rss_error_count": 0,
-    "run_id": "50996484378",
-    "finished_at_kst": "2026-12-22T16:16:03+09:00",
+    "run_id": "51051196039",
+    "finished_at_kst": "2026-12-22T21:07:45+09:00",
     "complete": false,
     "source_held": true
   },
