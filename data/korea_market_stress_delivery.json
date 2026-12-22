@@ -85,7 +85,19 @@
       "png_sha256": [
         "9602f36e578ebb8a14100d02822989986a128fb8a3fcc5c6e96f98bb54f92aa2"
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "chat_match": true,
+          "media_kind": "photo",
+          "message_id_valid": true,
+          "photo_match": true,
+          "png_sha256": "9602f36e578ebb8a14100d02822989986a128fb8a3fcc5c6e96f98bb54f92aa2",
+          "receipt_proof": "ae5da27dc01d1dc3e08530a56b0834a38b6b182ba6375f2921246654d3c826f3",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-22T18:20:15+00:00",
+          "text_match": true
+        }
+      ],
       "recorded_at": "2026-12-22T18:20:12.162568+00:00",
       "run_id": "51134197212",
       "status": "in_flight"
