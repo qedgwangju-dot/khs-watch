@@ -2285,7 +2285,7 @@
     "d264853f71fb8a97437b9d13": {
       "title": "Micron (MU) Q1 FY2027 Earnings Call: CapEx, HBM Pricing and Memory Supply Outlook - TradingKey",
       "source": "TradingKey",
-      "published_kst": "2026-12-18T17:00:32+09:00",
+      "published_kst": "2026-12-18T17:00:00+09:00",
       "first_seen_kst": "2026-12-18T17:45:22+09:00"
     },
     "0f06ad0631be8525f823ff7a": {
@@ -2395,9 +2395,15 @@
       "source": "XenoSpectrum",
       "published_kst": "2026-12-22T07:00:00+09:00",
       "first_seen_kst": "2026-12-22T13:16:24+09:00"
+    },
+    "397f9fce52785ca921621dbc": {
+      "title": "HBM 설비투자·생산능력 확충 가속...AI 중심 산업재편 본격화 - 우먼타임스",
+      "source": "우먼타임스",
+      "published_kst": "2026-12-22T15:35:55+09:00",
+      "first_seen_kst": "2026-12-22T16:15:23+09:00"
     }
   },
-  "updated_at_kst": "2026-12-22T13:16:24+09:00",
+  "updated_at_kst": "2026-12-22T16:15:28+09:00",
   "last_scan_count": 33,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
@@ -2459,28 +2465,43 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-22T13:16:58+09:00",
+  "last_successful_delivery_kst": "2026-12-22T16:16:00+09:00",
   "telegram_message_ids": [
-    783
+    784,
+    785,
+    786,
+    787,
+    788,
+    789
   ],
-  "telegram_message_id": 783,
+  "telegram_message_id": 789,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      783
+      784,
+      785,
+      786,
+      787,
+      788,
+      789
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-22T13:16:58+09:00",
-    "alert_signature": "31e36359485fe5b9f83e61ad585bd2f1e4970a344efd6cde431207dbc04991d1",
+    "confirmed_at_kst": "2026-12-22T16:16:00+09:00",
+    "alert_signature": "52d5df8ffedbb559770b1a5519e06ad6c690cbae24f90c0bac0f8dbe47906899",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      783
+      784,
+      785,
+      786,
+      787,
+      788,
+      789
     ],
-    "photo_count": 1
+    "photo_count": 6
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3167,33 +3188,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-20:2c76bee8c2eb876f",
+    "index_event_id": "ornn-ocpi:2026-12-21:ae976e11dc1c2ef8",
     "index": {
-      "settlement_date": "2026-12-20",
+      "settlement_date": "2026-12-21",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.63,
-          "one_day_pct": 0.4,
-          "seven_day_pct": -7.7,
-          "thirty_day_pct": -9.3
+          "usd_per_gpu_hour": 2.82,
+          "one_day_pct": 7.2,
+          "seven_day_pct": 4.1,
+          "thirty_day_pct": -2.4
         },
         "H200": {
-          "usd_per_gpu_hour": 5.21,
-          "one_day_pct": 4.2,
-          "seven_day_pct": -9.1,
-          "thirty_day_pct": -15.1
+          "usd_per_gpu_hour": 4.63,
+          "one_day_pct": -11.1,
+          "seven_day_pct": -18.1,
+          "thirty_day_pct": -22.8
         },
         "B200": {
-          "usd_per_gpu_hour": 7.87,
-          "one_day_pct": -1.4,
-          "seven_day_pct": -7.7,
-          "thirty_day_pct": -13.5
+          "usd_per_gpu_hour": 7.84,
+          "one_day_pct": -0.4,
+          "seven_day_pct": -7.8,
+          "thirty_day_pct": -13.8
         },
         "B300": {
-          "usd_per_gpu_hour": 10.36,
-          "one_day_pct": 0.9,
-          "seven_day_pct": -3.3,
-          "thirty_day_pct": -10.6
+          "usd_per_gpu_hour": 10.09,
+          "one_day_pct": -2.6,
+          "seven_day_pct": -4.7,
+          "thirty_day_pct": -12.3
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3697,11 +3718,80 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-22T13:11:48+09:00",
+    "started_at_kst": "2026-12-22T16:10:38+09:00",
     "rss_error_count": 0,
-    "run_id": "50968801249",
-    "finished_at_kst": "2026-12-22T13:17:03+09:00",
+    "run_id": "50996484378",
+    "finished_at_kst": "2026-12-22T16:16:03+09:00",
     "complete": false,
     "source_held": true
+  },
+  "memory_dec21_supply_and_omdia_detail": {
+    "omdia_id": "omdia-4q26-20261220-dram-revision-v1",
+    "omdia_id_sources": [
+      "https://omdia.tech.informa.com/om147642/dram-market-tracker--4q26-database",
+      "https://www.yna.co.kr/view/AKR20261218148800003?section=industry/all",
+      "https://biz.chosun.com/en/en-it/2026/12/20/AYGQNEQ7QBEHZA4U7H72E2NHFI/"
+    ],
+    "omdia_rows": [
+      [
+        2026,
+        6850,
+        1.67,
+        4093,
+        null,
+        null,
+        29.4
+      ],
+      [
+        2027,
+        11428,
+        2.36,
+        4845,
+        66.8,
+        40.9,
+        18.4
+      ],
+      [
+        2028,
+        12604,
+        2.21,
+        5713,
+        10.3,
+        -6.5,
+        17.9
+      ],
+      [
+        2029,
+        11834,
+        1.68,
+        7026,
+        -6.1,
+        -23.7,
+        23.0
+      ],
+      [
+        2030,
+        12748,
+        1.44,
+        8880,
+        7.7,
+        -14.8,
+        26.4
+      ]
+    ],
+    "omdia_revision": {
+      "asp_pct": [
+        31.5,
+        40.9
+      ],
+      "revenue_pct": [
+        57.8,
+        66.8
+      ],
+      "cagr_pct": [
+        49.2,
+        52.7
+      ]
+    }
   }
 }
