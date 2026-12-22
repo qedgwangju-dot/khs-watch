@@ -260,19 +260,9 @@
     }
   },
   "history_cache": {
-    "49809785773:1": {
-      "checked_at_kst": "2026-12-16T23:24:40+09:00",
-      "fingerprint": "7c3a4ca1c10d6cd2ce082888735d471235ede9467580995cc5c99ea9a9fd06a5",
-      "outcome": "no_send"
-    },
     "49818626757:1": {
       "checked_at_kst": "2026-12-17T00:17:08+09:00",
       "fingerprint": "e45c35fc080d0ebe3def9a4d9469f5a6ea73b59729416990567b85974e688a00",
-      "outcome": "no_send"
-    },
-    "49824205616:1": {
-      "checked_at_kst": "2026-12-17T00:17:07+09:00",
-      "fingerprint": "e0ce761b774f07db594818639441361d3a743f39dff668cce7c3f88bce8112bb",
       "outcome": "no_send"
     },
     "49829911820:1": {
@@ -3258,6 +3248,16 @@
     "51101993633:1": {
       "checked_at_kst": "2026-12-23T01:03:40+09:00",
       "fingerprint": "cacb1ab625f167a978fee2b68e709bb9aa4c59106b15217d5baaa8c89d33bf8d",
+      "outcome": "no_send"
+    },
+    "51103960105:1": {
+      "checked_at_kst": "2026-12-23T01:25:01+09:00",
+      "fingerprint": "d696e9180a39729bc28e938934c39dc8956980f242b21c9fea29475fd99fa94b",
+      "outcome": "no_send"
+    },
+    "51104333476:1": {
+      "checked_at_kst": "2026-12-23T01:25:00+09:00",
+      "fingerprint": "54b308b1ae8346ef766ef62938294bd08a5ffd4f6129141657f1bf7eaa531474",
       "outcome": "no_send"
     }
   },
