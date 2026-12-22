@@ -96,6 +96,15 @@
           "status": "confirmed",
           "telegram_date_utc": "2026-12-22T18:20:15+00:00",
           "text_match": true
+        },
+        {
+          "chat_match": true,
+          "media_kind": "text",
+          "message_id_valid": true,
+          "receipt_proof": "0c5c81963e999594e41d4c3d728b1bef927bf6034eb186272606e0a4ca84cee0",
+          "status": "confirmed",
+          "telegram_date_utc": "2026-12-22T18:20:18+00:00",
+          "text_match": true
         }
       ],
       "recorded_at": "2026-12-22T18:20:12.162568+00:00",
