@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-22T21:54:46+09:00",
+  "updated_at_kst": "2026-12-23T04:38:52+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -27,6 +27,7 @@
     "1202365a1778261a06c785b3",
     "128e2c1a79000b5cc361d4e6",
     "13f96efe731aca32f088e790",
+    "1514a13adbf0b0353ee879cf",
     "160b71780027009949391286",
     "16cff51bc5b8b0633fce0300",
     "16ff3d4a03bf491d8ca202ec",
@@ -156,6 +157,7 @@
     "5d4189c3f33fe71b43c28e71",
     "5e6a78122af20808ecf8415c",
     "5ecbc9bb6ef38f1cbc1c46f7",
+    "5fab174936194e9cd898a7bb",
     "60278e033fd67a73e36763e3",
     "614278a656e9a7eadee8a062",
     "61e2a1af2433eba43a1c15c9",
@@ -459,18 +461,18 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 0,
+  "last_unseen_raw_count": 2,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
-    "rate": 1333.26,
-    "date": "2026-12-21 일일 기준 · ECB/Frankfurter · 조회 2026-12-22 21:55 KST · 보조 API 2026-12-22 · 차이 0.01% · 일중 기준시각 차이 가능",
+    "rate": 1338.88,
+    "date": "2026-12-22 일일 기준 · ECB/Frankfurter · 조회 2026-12-23 04:39 KST · 보조 API 2026-12-22 · 차이 0.43% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "nvhbm_architecture/en: HTTPError: HTTP Error 429: Too Many Requests"
+    "원문 URL 확인 실패: TIKR.com | Extra HBM Requests Come “With Even Higher Prices” Than 2027 Contracts, Says Micron’s CEO. That’s Upside the Selloff Ignores - TIKR.com"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-12-21",
@@ -607,13 +609,13 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-22T21:55:03+09:00",
-    "candidate_count": 7,
+    "last_checked_at_kst": "2026-12-23T04:39:10+09:00",
+    "candidate_count": 3,
     "source_health": {
-      "rss_success_count": 9,
-      "rss_failure_count": 1,
+      "rss_success_count": 10,
+      "rss_failure_count": 0,
       "primary_feed_status": "checked",
-      "source_observation": "partial",
+      "source_observation": "checked",
       "weekly_011_publisher": {
         "status": "not_checked",
         "last_verified_at_kst": "2026-12-07T12:54:24+09:00"
@@ -742,7 +744,7 @@
         }
       },
       "followup_health": {
-        "checked_date": "2026-12-22",
+        "checked_date": "2026-12-23",
         "feed_success": 2,
         "feed_failure": 0,
         "article_failure": 0,
@@ -803,7 +805,7 @@
         }
       },
       "followup_health": {
-        "checked_date": "2026-12-22",
+        "checked_date": "2026-12-23",
         "feed_success": 2,
         "feed_failure": 0,
         "article_failure": 0,
@@ -846,7 +848,7 @@
         "fcbga|2026-11-25|japanese-parts|immediate-to-6-months": "https://www.etnews.com/20261125000352"
       },
       "followup_health": {
-        "checked_date": "2026-12-22",
+        "checked_date": "2026-12-23",
         "feed_success": 2,
         "feed_failure": 0,
         "candidate_count": 0,
@@ -955,7 +957,7 @@
       },
       "source_health": {
         "status": "checked",
-        "checked_date": "2026-12-22",
+        "checked_date": "2026-12-23",
         "events_found": 4,
         "missing_baseline_events": [],
         "conflicts": 0,
@@ -963,9 +965,7 @@
       }
     },
     "image_verified_issue": "",
-    "errors": [
-      "google_news: HTTPError: HTTP Error 429: Too Many Requests"
-    ],
+    "errors": [],
     "photo_numeric_history": [
       {
         "as_of": "2026-11-23",
@@ -1052,14 +1052,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-22T21:55:03+09:00",
-        "source_health": "partial"
+        "last_checked_at_kst": "2026-12-23T04:39:10+09:00",
+        "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-22T21:55:58+09:00",
+    "checked_at_kst": "2026-12-23T04:39:55+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-22T01:06:18+09:00",
@@ -1149,8 +1149,8 @@
       "https://ir.amd.com/news-events/press-releases/detail/1294/aai-2026-amd-delivers-full-stack-compute-for-the-agentic-ai-era",
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
-    "last_validation_cutoff": "2026-12-22",
-    "last_checked_at_kst": "2026-12-22T21:55:45+09:00",
+    "last_validation_cutoff": "2026-12-23",
+    "last_checked_at_kst": "2026-12-23T04:39:22+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1209,7 +1209,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-22T21:55:45+09:00",
+        "checked_at_kst": "2026-12-23T04:39:22+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1218,7 +1218,7 @@
         "rss_coverage_unavailable": false
       },
       "primary_source_audit": {
-        "checked_at_kst": "2026-12-22T16:13:05+09:00",
+        "checked_at_kst": "2026-12-23T04:39:22+09:00",
         "sources": {
           "bnpp_public": {
             "status": "retrieval_unavailable",
@@ -1286,8 +1286,8 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10461",
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
-    "last_checked_cutoff": "2026-12-22",
-    "last_checked_at_kst": "2026-12-22T21:55:50+09:00",
+    "last_checked_cutoff": "2026-12-23",
+    "last_checked_at_kst": "2026-12-23T04:39:47+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1331,7 +1331,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-22T21:55:51+09:00",
+    "last_checked_at_kst": "2026-12-23T04:39:49+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1455,7 +1455,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-22T21:55:51+09:00",
+      "checked_at_kst": "2026-12-23T04:39:49+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1782,7 +1782,7 @@
     "last_official_stage_change_at": null
   },
   "feed_checks": 52,
-  "feed_healthy": 51,
+  "feed_healthy": 52,
   "nvhbm_foundry_track_version": 1,
   "nvhbm_foundry_strategy": {
     "source_editorial": "TrendForce News 편집 기사(독자 취재/독립 원출처로 중복 계산 금지)",
@@ -1895,7 +1895,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-22T21:55:38+09:00",
+    "checked_at_kst": "2026-12-23T04:39:14+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -1955,19 +1955,19 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-22T21:55:38+09:00",
+        "checked_at_kst": "2026-12-23T04:39:14+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
         "held_candidates": 0,
         "verified_keys": [],
-        "candidates": 10,
+        "candidates": 11,
         "bodies_checked": 8,
         "status": "partial"
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-22T21:55:38+09:00",
+      "checked_at_kst": "2026-12-23T04:39:14+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 2,
@@ -1976,7 +1976,7 @@
       "status": "partial"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-22T21:55:38+09:00",
+      "checked_at_kst": "2026-12-23T04:39:14+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 0,
