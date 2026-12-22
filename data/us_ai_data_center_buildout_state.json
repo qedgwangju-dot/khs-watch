@@ -1,8 +1,8 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Dec 14, 2026",
-  "source_hash": "cef3c8c22e7148fbd16e2b69b18b1f112a5a2ad5d7c39b2cf767aeb644134c11",
+  "dataset_updated": "Dec 22, 2026",
+  "source_hash": "f9e2fa752977177964bba83493e9965d8cb6d92feba32a7741432fe9d0882e95",
   "snapshot_hash": "bea52d03be8309c57373fddabf35eaff885a63df6e2417a502350ce50e3f0e17",
   "projects": [
     {
@@ -457,10 +457,10 @@
   ],
   "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-22T04:30:24+00:00",
+  "updated_at_utc": "2026-12-22T09:09:43+00:00",
   "dataset_dates": {
-    "metadata": "Dec 14, 2026",
-    "timeline": "Dec 14, 2026"
+    "metadata": "Dec 22, 2026",
+    "timeline": "Dec 22, 2026"
   },
   "alert_reference_projects": [
     {
@@ -920,5 +920,5 @@
     "Meta Prometheus (OH) 완료시점 2028.3Q→2027.3Q (앞당김)"
   ],
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-12-22T04:30:24+00:00"
+  "last_checked_at_utc": "2026-12-22T09:09:43+00:00"
 }

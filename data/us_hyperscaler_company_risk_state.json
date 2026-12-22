@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-22T04:30:24+00:00",
+  "updated_at_utc": "2026-12-22T09:09:43+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -166,7 +166,9 @@
         "Nebius",
         "Oracle"
       ],
-      "confirmed_companies": [],
+      "confirmed_companies": [
+        "Microsoft"
+      ],
       "company": "Alphabet/Google·Microsoft·Nebius·Oracle",
       "legacy_keys": [
         "19669872b2d7d1b2762e3aaec94ee239ea083130beffc5a0a56e8aef27d57d76",
@@ -175,7 +177,8 @@
         "0581b9803590bcaff8cc31d3ed31213f19ad887d555a9f8368a32b468ea27ff8",
         "568c18ac19acf415859a1b0aac40acc0a10ff12dc05e16da38e9809cffbb98b7",
         "daa3710f1f6aeddb81837cafe8ad74cd2e6f9635de24ce6b23ef84b31851822f",
-        "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d"
+        "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d",
+        "35d5d30e21f76e1d0893114ebf38926873b88853b757b334123408081e8580b3"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
       "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -184,8 +187,10 @@
       "sources": [
         "WHYY",
         "The Philadelphia Inquirer",
+        "Neowin",
         "New Jersey Globe",
         "cwibc.co.id",
+        "gadget.qoo10.co.id",
         "Insider NJ"
       ],
       "titles": [
@@ -193,7 +198,9 @@
         "South Jersey data center owner to pay nearly $2 million after clean-air violations",
         "Data center operator to pay nearly $2 million over Vineland environmental violations",
         "New Jersey Fines DataOne Nearly 2 Million Dollars",
-        "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations"
+        "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations",
+        "Microsoft-linked data center in New Jersey fined $2 million",
+        "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators"
       ],
       "article_rows": [
         {
@@ -279,11 +286,23 @@
           "source": "New Jersey Globe",
           "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
           "published": "2026-12-21T07:08:00+00:00"
+        },
+        {
+          "title": "Microsoft-linked data center in New Jersey fined $2 million",
+          "source": "Neowin",
+          "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPMjc0cFYzS2g4TE5rVUp1R3dsa0lsdUtUdGZQWVozc3V0bnM1c2kxSGlheDZmWFo3cmFvZGh0bTlDd0NVZ0lhUkZlTnAtRHpybmFjVVhDZ1J1TW9Obm9Zc0NZTHVEMHY0WUtPWVgtMTE5M0VQU1VlWWVja3JjRnVKUloybUJOZzE5Z205NG9sOHY?oc=5",
+          "published": "2026-12-22T04:36:00+00:00"
+        },
+        {
+          "title": "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators",
+          "source": "gadget.qoo10.co.id",
+          "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNQXk3Wi03OFR5czlDR0FWcEp5YXlWR0tIMmhJUGtNZHFxTHdJcVUzeWpOYm1DUU43NEp5MGg4ZHNmLTZqTmRrdWd5c09pdFRTeDNMTkNweUYzc3VFRk80d2g2eUgwZ0J6NC1pT2NWMEFoekVMZ1Y1aDQ4VFhoeW5uMHNuQVBSS01mWVBMRnlqcjI?oc=5",
+          "published": "2026-12-22T00:30:29+00:00"
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-22T04:30:22+00:00",
-      "verification_offset": 10,
+      "last_verification_attempt": "2026-12-22T09:09:42+00:00",
+      "verification_offset": 14,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 2
     }
@@ -299,6 +318,12 @@
       }
     ],
     "Microsoft": [
+      {
+        "title": "Microsoft-linked data center in New Jersey fined $2 million - Neowin",
+        "source": "Neowin",
+        "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPMjc0cFYzS2g4TE5rVUp1R3dsa0lsdUtUdGZQWVozc3V0bnM1c2kxSGlheDZmWFo3cmFvZGh0bTlDd0NVZ0lhUkZlTnAtRHpybmFjVVhDZ1J1TW9Obm9Zc0NZTHVEMHY0WUtPWVgtMTE5M0VQU1VlWWVja3JjRnVKUloybUJOZzE5Z205NG9sOHY?oc=5",
+        "published": "2026-12-22T04:36:00+00:00"
+      },
       {
         "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
         "source": "New Jersey 101.5",
@@ -373,6 +398,12 @@
       }
     ],
     "Alphabet/Google": [
+      {
+        "title": "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators - gadget.qoo10.co.id",
+        "source": "gadget.qoo10.co.id",
+        "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNQXk3Wi03OFR5czlDR0FWcEp5YXlWR0tIMmhJUGtNZHFxTHdJcVUzeWpOYm1DUU43NEp5MGg4ZHNmLTZqTmRrdWd5c09pdFRTeDNMTkNweUYzc3VFRk80d2g2eUgwZ0J6NC1pT2NWMEFoekVMZ1Y1aDQ4VFhoeW5uMHNuQVBSS01mWVBMRnlqcjI?oc=5",
+        "published": "2026-12-22T00:30:29+00:00"
+      },
       {
         "title": "New Jersey Fines DataOne Nearly 2 Million Dollars - cwibc.co.id",
         "source": "cwibc.co.id",
@@ -663,9 +694,9 @@
       }
     ]
   },
-  "rss_rows_received": 34,
-  "rss_rows_retained": 59,
-  "rss_unpaired_rows": 47,
+  "rss_rows_received": 35,
+  "rss_rows_retained": 61,
+  "rss_unpaired_rows": 46,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
