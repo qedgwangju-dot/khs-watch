@@ -3,7 +3,7 @@
   "evidence": {
     "rebuild::FX 변동성 비상승": true,
     "rebuild::USD/JPY 상승·엔화 재약세": false,
-    "rebuild::USD/JPY 완만한 상승 방향": false,
+    "rebuild::USD/JPY 완만한 상승 방향": true,
     "rebuild::레버리지 엔화 숏 축소에도 USD/JPY 상승": false,
     "rebuild::미·일 2년 금리차 여전히 넓음": true,
     "rebuild::미·일 2년 금리차 재확대": false,
@@ -16,7 +16,7 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 1.5450150966644287,
+  "fx_age_seconds": 2.529365062713623,
   "fx_signal_eligible": true,
   "initialized": true,
   "noncommercial_yen": {
@@ -30,9 +30,9 @@
     "cftc_net_short": 27749.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "checked_at_kst": "2026-12-22T23:54:30+09:00",
+    "checked_at_kst": "2026-12-23T05:44:04+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 0.9143609707917926,
+    "fx_vol_ratio": 0.7589829743953506,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
@@ -64,7 +64,7 @@
   },
   "real_rate_overlay": {
     "available": true,
-    "checked_at_kst": "2026-12-22T23:54:32+09:00",
+    "checked_at_kst": "2026-12-23T05:44:06+09:00",
     "initialized": true,
     "inputs": {
       "boj_effective_date": null,
@@ -125,25 +125,25 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-22T23:54:23+09:00"
+    "updated_at_kst": "2026-12-23T05:43:56+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-22T23:54:15+09:00",
+  "updated_at_kst": "2026-12-23T05:43:49+09:00",
   "values": {
     "cftc_net_short": 27749,
     "cftc_net_short_pct_oi": 7.434925313148905,
-    "fx_12h_5m_sigma_bps": 1.4039294172942163,
-    "fx_vol_ratio": 0.9143609707917926,
+    "fx_12h_5m_sigma_bps": 1.1778017057193535,
+    "fx_vol_ratio": 0.7589829743953506,
     "jgb2": 1.871,
     "mof_latest_2w_outward_trillion_yen": 1.2986,
     "mof_prior_2w_outward_trillion_yen": 0.2912,
     "us_jp_2y_spread": 2.9890000000000003,
-    "usdjpy": 161.63299560546875,
-    "usdjpy_12h_drawdown_pct": -0.07727593281068944,
-    "usdjpy_15m_pct": 0.0,
-    "usdjpy_30m_pct": -0.023510488783156182,
-    "usdjpy_60m_pct": -0.014234085386389346,
+    "usdjpy": 161.68800354003906,
+    "usdjpy_12h_drawdown_pct": -0.004944838159882283,
+    "usdjpy_15m_pct": 0.007427612863379679,
+    "usdjpy_30m_pct": 0.012373674785093526,
+    "usdjpy_60m_pct": 0.013610266709315944,
     "ust2": 4.86
   }
 }
