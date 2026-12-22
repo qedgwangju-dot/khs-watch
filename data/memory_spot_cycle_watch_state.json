@@ -2415,9 +2415,9 @@
       "first_seen_kst": "2026-12-22T21:07:09+09:00"
     }
   },
-  "updated_at_kst": "2026-12-22T21:07:09+09:00",
-  "last_scan_count": 33,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-23T00:14:31+09:00",
+  "last_scan_count": 34,
+  "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2813,7 +2813,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-22",
+      "checked_date": "2026-12-23",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3718,10 +3718,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-22T21:02:05+09:00",
+    "started_at_kst": "2026-12-23T00:09:22+09:00",
     "rss_error_count": 0,
-    "run_id": "51051196039",
-    "finished_at_kst": "2026-12-22T21:07:45+09:00",
+    "run_id": "51089862182",
+    "finished_at_kst": "2026-12-23T00:14:53+09:00",
     "complete": false,
     "source_held": true
   },
