@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-23T03:14:47+09:00",
+  "updated_at_kst": "2026-12-23T08:22:29+09:00",
   "source_dates": {
     "mof_week": "2026-12-06~12-12",
     "jgb_yield": "2026/12/21",
@@ -15,24 +15,24 @@
     "fima_weekly_change_bn_usd": 0.002,
     "market": {
       "market_date": "2026-12-22",
-      "dgs10_date": "2026-12-21",
-      "dgs30_date": "2026-12-21",
+      "dgs10_date": "2026-12-22",
+      "dgs30_date": "2026-12-22",
       "dgs10": 5.02,
-      "dgs10_change_bp": 3.9999999999999147,
+      "dgs10_change_bp": 0.0,
       "dgs30": 5.41,
-      "dgs30_change_bp": 4.0000000000000036,
+      "dgs30_change_bp": 0.0,
       "sofr_iorb_date": "2026-12-21",
       "sofr_iorb_bp": 1.9999999999999574,
       "sofr_iorb_change_bp": -0.9999999999999787,
       "usdjpy_date": "2026-12-22",
       "usdjpy": 161.53,
       "usdjpy_change_pct": -0.12983801162359532,
-      "dgs2": 4.86,
-      "dgs2_date": "2026-12-21",
-      "dgs2_change_bp": 5.000000000000071,
+      "dgs2": 4.85,
+      "dgs2_date": "2026-12-22",
+      "dgs2_change_bp": -1.0000000000000675,
       "rate_source": "미 재무부 공식 XML",
       "rate_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
-      "rate_previous_date": "2026-12-18",
+      "rate_previous_date": "2026-12-21",
       "sofr_rate": 4.17,
       "iorb_rate": 4.15,
       "iorb_source": "연준 PRATES 공식 XML",
@@ -43,11 +43,11 @@
       },
       "fx_source": "BOJ 17:00 공식 기준값",
       "fx_url": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261222.pdf",
-      "aligned_fx_date": "2026-12-21",
-      "aligned_fx_change_pct": 0.37234702742958703
+      "aligned_fx_date": "2026-12-22",
+      "aligned_fx_change_pct": -0.12983801162359532
     },
     "market_health": {
-      "dgs10_date": false,
+      "dgs10_date": true,
       "sofr_iorb_date": true,
       "usdjpy_date": true
     }
