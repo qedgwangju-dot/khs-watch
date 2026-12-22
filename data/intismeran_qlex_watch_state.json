@@ -129,6 +129,7 @@
     "f90433eb418b03a065c608b9",
     "f98f81724293bdcaf3d9a056",
     "f9ef1744c188a798972b4133",
+    "fa4b50e1381af3c954117e21",
     "fc4efaa3d8874df80e745448",
     "fd5dd6a882bb70c223eb4a4c",
     "fdeb6aacbd76db2ab15fe702"
@@ -223,6 +224,7 @@
     "e58aa81cf2858aa51ad85ae0",
     "e76907e51ecea0fc25501a77",
     "eb0604583a2417233f8928ac",
+    "ec3c1880d6b2c74fb75914be",
     "eec4b30a20b6c2b5088fa24f",
     "f05eb1f199c4b878337ec382",
     "f07456f051865335eb37fa33",
@@ -302,7 +304,7 @@
       "startDate": "2024-10-21",
       "primaryCompletion": "2033-05-16",
       "completion": "2038-01-26",
-      "lastUpdate": "2026-11-17",
+      "lastUpdate": "2026-12-22",
       "firstPosted": "2024-10-02"
     },
     "NCT06833073": {
@@ -313,7 +315,7 @@
       "startDate": "2025-03-11",
       "primaryCompletion": "2031-09-03",
       "completion": "2031-09-03",
-      "lastUpdate": "2026-12-14",
+      "lastUpdate": "2026-12-22",
       "firstPosted": "2025-02-18"
     },
     "NCT06961006": {
@@ -340,10 +342,11 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-22T04:34:35+09:00",
+  "last_check_kst": "2026-12-23T06:26:04+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "2944e3ef2708a6f215b538a0",
+    "86a4420ce69a479b9b4be72a",
     "886e806a7045faf095775b6f",
     "e6f875d4ee2a6aff84300770"
   ],
@@ -355,23 +358,23 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-22T04:34:56+09:00",
+  "last_successful_delivery_kst": "2026-12-23T06:26:28+09:00",
   "telegram_message_ids": [
-    491
+    496
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "75e3179f316824482736b5a89a8f4402027cfa41977dbaeb6bf5354abc7238f8",
-  "message_sha256": "75e3179f316824482736b5a89a8f4402027cfa41977dbaeb6bf5354abc7238f8",
-  "report_sha256": "75e3179f316824482736b5a89a8f4402027cfa41977dbaeb6bf5354abc7238f8",
+  "last_successful_message_sha256": "5eb7abf8b6b8ede5ef90243212ecc1676494817eb39d70de927871a3d5549427",
+  "message_sha256": "5eb7abf8b6b8ede5ef90243212ecc1676494817eb39d70de927871a3d5549427",
+  "report_sha256": "5eb7abf8b6b8ede5ef90243212ecc1676494817eb39d70de927871a3d5549427",
   "verified_event_keys": [],
   "source_health": {
-    "news_succeeded": 35,
-    "news_failed": 0,
+    "news_succeeded": 33,
+    "news_failed": 2,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 25,
-      "deferred": 25,
+      "unverified": 28,
+      "deferred": 28,
       "prepared": 1
     },
     "context_005": "not_due"
@@ -600,16 +603,7 @@
       "published": "Fri, 18 Dec 2026 03:48:00 GMT",
       "text": "[더바이오 성재준 기자] 다국적 제약사 MSD(미국 머크)와 미국 바이오기업 모더나(Moderna)가 공동으로 개발 중인 개인 맞춤형 메신저 리보핵산(mRNA) 항암백신 후보물질인 ‘인티스메란 오토진(intismeran autogene, 이하 인티스메란)’이 흑색종에 이어 고위험 근침 ...",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-22T08:49:23+00:00"
-    },
-    {
-      "source": "Bing News",
-      "title": "Merck and Moderna Receive U.S. FDA Priority Review for Intismeran Autogene Plus KEYTRUDA® (pembrolizumab) as Adjuvant Therapy for Completely Resected Stage IIB-IV Melanoma",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2a663c82bb413fbc7af15f54eca8fb&url=https%3a%2f%2ffinance.yahoo.com%2fhealthcare%2farticles%2fmerck-moderna-receive-u-fda-114500066.html&c=12235108633493038169&mkt=en-us",
-      "published": "Tue, 22 Dec 2026 03:44:00 GMT",
-      "text": "Merck (NYSE: MRK), known as MSD outside of the United States and Canada, and Moderna, Inc. (NASDAQ: MRNA) today announced the U.S. Food and Drug Administration (FDA) has accepted and granted priority ...",
-      "reason": "",
-      "retry_at": ""
+      "retry_at": "2026-12-22T21:56:04+00:00"
     },
     {
       "source": "Bing News",
@@ -617,8 +611,8 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2a663c82bb413fbc7af15f54eca8fb&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
       "published": "Tue, 22 Dec 2026 03:53:00 GMT",
       "text": "Merck and Moderna obtain FDA priority review for intismeran autogene plus Keytruda in resected stage IIB-IV melanoma, with a PDUFA date of June 28, 2027 06:46am US FDA grants priority review to Merck, ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-22T21:56:04+00:00"
     },
     {
       "source": "Google News",
@@ -626,8 +620,8 @@
       "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxObThxdUtaWUgyUTdDZDFGVUxqd2xwSmg3ZGpnMDk2N0ZOLUZkOXp5elNNOHZZT0hnYXFCZU01ZGc4ZUJfLUdBVDFpdHRNdnNYSllYQXdRdTFkODJxU2FJeU1OOGd2QWpaNjhad0Q3bF9fM0Y0UG1lSU9HbFFsMnBtU3k0dXkzTkhLUG1LbzlibnpLMHJENjZON0ttQ3V5WEd2YU5rdnVyMkVrUHYtb1VfSmNlYldKanFINkdwOFNJdw?oc=5",
       "published": "Tue, 22 Dec 2026 17:06:07 GMT",
       "text": "Intismeran BLA accepted for priority review in resected stage IIB-IV melanoma The Pharma Letter",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-22T21:56:04+00:00"
     },
     {
       "source": "Bing News",
@@ -635,23 +629,14 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2acb920a754185bdaad10086abf08f&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
       "published": "Mon, 21 Dec 2026 21:08:00 GMT",
       "text": "Merck and Moderna obtain FDA priority review for intismeran autogene plus Keytruda in resected stage IIB-IV melanoma, with a PDUFA date of June 28, 2027 06:46am US FDA grants priority review to Merck, ...",
-      "reason": "",
-      "retry_at": ""
-    },
-    {
-      "source": "Bing News",
-      "title": "Merck and Moderna Receive U.S. FDA Priority Review for Intismeran Autogene Plus KEYTRUDA® (pembrolizumab) as Adjuvant Therapy for Completely Resected Stage IIB-IV Melanoma",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ae432650947f1b7a68f2e18af32d9&url=https%3a%2f%2fuk.finance.yahoo.com%2fnews%2fmerck-moderna-receive-u-fda-114500066.html&c=9580004611596025619&mkt=en-ca",
-      "published": "Mon, 21 Dec 2026 19:45:00 GMT",
-      "text": "Merck (NYSE: MRK), known as MSD outside of the United States and Canada, and Moderna, Inc. (NASDAQ: MRNA) today announced the U.S. Food and Drug Administration (FDA) has accepted and granted priority ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-22T21:56:04+00:00"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 25,
-    "deferred": 30,
-    "prepared": 0
+    "unverified": 28,
+    "deferred": 28,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -660,5 +645,5 @@
       "source": "https://www.merck.com/news/merck-and-moderna-announce-phase-2-interpath-005-trial-evaluating-intismeran-autogene-plus-keytruda-pembrolizumab-in-patients-with-radically-resected-high-risk-muscle-invasive-urothelial-cance/"
     }
   },
-  "verified_generic_report_sha256": "75e3179f316824482736b5a89a8f4402027cfa41977dbaeb6bf5354abc7238f8"
+  "verified_generic_report_sha256": "5eb7abf8b6b8ede5ef90243212ecc1676494817eb39d70de927871a3d5549427"
 }
