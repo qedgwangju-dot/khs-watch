@@ -86,7 +86,7 @@ class DomesticTests(unittest.TestCase):
         x=fixture()
         for code in w.CODES:
             for row in x['data']['tr.'+code]['price'][0]['points']:
-                row['q']=float(row['q'])
+                if 'q' in row:row['q']=float(row['q'])
         self.assertEqual(w.summarize(x,date(2026,12,22)),self.sample())
     def test_fractional_and_boolean_quantities_remain_invalid(self):
         for bad in (1.5,True,0.0,-1.0):
