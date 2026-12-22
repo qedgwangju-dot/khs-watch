@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-23T05:57:58+09:00",
+  "updated_at_kst": "2026-12-23T08:17:02+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-22"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-23T05:57:58+09:00",
+    "checked_at_kst": "2026-12-23T08:17:02+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-22",
-      "value": 1339.0,
+      "value": 1338.5,
       "prev_date": "2026-12-21",
       "prev_value": 1332.4,
-      "change_krw": 6.6,
-      "change_pct": 0.4953,
+      "change_krw": 6.1,
+      "change_pct": 0.4578,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-22",
@@ -124,11 +124,11 @@
       "seoul_close_title": "*[외환] 원/달러 환율 5.7원 내린 1,332.4원(15:30 기준가)"
     },
     "ust10": {
-      "date": "2026-12-18",
-      "value": 4.98,
-      "prev_date": "2026-12-17",
-      "prev_value": 4.99,
-      "change_bp": -1.0,
+      "date": "2026-12-21",
+      "value": 5.02,
+      "prev_date": "2026-12-18",
+      "prev_value": 4.98,
+      "change_bp": 4.0,
       "source": "https://fred.stlouisfed.org/series/DGS10"
     },
     "policy_spread": {
@@ -369,9 +369,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-23T03:19:54+09:00",
-    "checked_at_kst": "2026-12-23T05:58:14+09:00",
-    "gap_minutes": 158.3,
+    "previous_check_kst": "2026-12-23T05:57:58+09:00",
+    "checked_at_kst": "2026-12-23T08:17:21+09:00",
+    "gap_minutes": 139.4,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -469,7 +469,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-23T05:58:14+09:00",
+    "checked_at_kst": "2026-12-23T08:17:21+09:00",
     "verified_pairs": [
       [
         "2026-12-21",
@@ -489,6 +489,12 @@
       ]
     ],
     "errors": [],
+    "verified_archive_fallback": [
+      {
+        "date": "2026-12-22",
+        "lookup_error": "ConnectTimeout"
+      }
+    ],
     "latest_close_date": "2026-12-22"
   },
   "delivery_health": {
