@@ -115,5 +115,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "148e2d8e56d9bc6231ccedb09016e2296d9f8dc888acc5be2fc389c600374138": {
+    "fingerprint": "67c2df5215713f0550ecc15fdb42f32d082218c9e50dedec59f7544f6abc63a9",
+    "event": "12th-plan|nuclear-general",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
