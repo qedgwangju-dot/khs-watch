@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-22T17:01:24+00:00",
+  "updated_at_utc": "2026-12-22T18:25:55+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -331,8 +331,8 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-22T17:01:21+00:00",
-      "verification_offset": 10,
+      "last_verification_attempt": "2026-12-22T18:25:54+00:00",
+      "verification_offset": 14,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 2
     }
@@ -606,6 +606,12 @@
         "published": "2026-12-22T15:28:00+00:00"
       },
       {
+        "title": "Musk-linked power plant faces air pollution scrutiny as US congressman raises concerns - Business Upturn",
+        "source": "Business Upturn",
+        "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQTlFGTXRDZ25Qbm9FREM1NlZkckhmaWZHQW1uN2xQal94bjNjSElOQWZyWkVVR1dmVFlTLWdvSVBRQzc4cEoxUElIZjMwd012TVFXQU5iNkpIOGF5THpvbE42blFXeXh6cVRrRjdYRm5ENDh6aFRoblVmYnVrN3p1Tks0dmlYYm5jYVRsUXBqNFUzYTNjWHFXQTlhNzJuQVZtVF9Dc052cl9HVlQyd2ZfX210Ymo2ZUt3RmFza3haTlZrWkVGb3c?oc=5",
+        "published": "2026-12-22T15:28:00+00:00"
+      },
+      {
         "title": "Satellites show Memphis-area Colossus 2 plant emitted nearly 19 times more pollution than expected - The Commercial Appeal",
         "source": "The Commercial Appeal",
         "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOUVZaTmtmb1docFJHYnZqWUZ1WHFGa3ZUdjhoWGpVTGd0Um9VRkl1WGh6Rlg2dTE1RS03VW8xS1lnNmhmTWptN0JZWF9IQjlNRW9NVjVvc1VYLVFXVzNteEYzYk9ocDBKcl9CUXFIQTExbXZ4NE9UandDX2pUdDhUUzFuandUbkRkR19RTFQ0aF9BakNuUWE0NWNoOGt2bUptakItNTdJS0tFOGp1cnJYMDFqM2pyLVNfQ2doU1J2VmVmSWhaNUE?oc=5",
@@ -754,9 +760,9 @@
       }
     ]
   },
-  "rss_rows_received": 38,
-  "rss_rows_retained": 66,
-  "rss_unpaired_rows": 51,
+  "rss_rows_received": 41,
+  "rss_rows_retained": 67,
+  "rss_unpaired_rows": 52,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
