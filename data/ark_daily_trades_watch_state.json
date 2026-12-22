@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-18",
-  "digest": "3928fb423235b5cc7d37f011",
+  "last_date": "2026-12-21",
+  "digest": "094295ca6b30f5357c1c2c07",
   "format_version": 3,
   "sector_history": [
     {
@@ -956,22 +956,34 @@
       "buy_rows": {
         "업종 미확인": 1
       }
+    },
+    {
+      "date": "2026-12-21",
+      "digest": "094295ca6b30f5357c1c2c07",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "업종 미확인": 1705077.405438
+      },
+      "sell_usd": {
+        "AI·클라우드·기업용 소프트웨어": 7118415.707993,
+        "반도체·자동화 장비": 1485120.025635
+      },
+      "buy_rows": {
+        "업종 미확인": 1
+      }
     }
   ],
-  "updated_at": "2026-12-19T02:28:47.018524+00:00",
+  "updated_at": "2026-12-22T04:05:10.592939+00:00",
   "last_delivery": {
-    "last_date": "2026-12-18",
-    "digest": "3928fb423235b5cc7d37f011",
+    "last_date": "2026-12-21",
+    "digest": "094295ca6b30f5357c1c2c07",
     "message_ids": [
-      187
+      188
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-19T02:28:51.601838+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-21",
-    "digest": "094295ca6b30f5357c1c2c07",
-    "reserved_at": "2026-12-22T04:05:12.837396+00:00"
+    "confirmed_at": "2026-12-22T04:05:15.942024+00:00"
   }
 }
