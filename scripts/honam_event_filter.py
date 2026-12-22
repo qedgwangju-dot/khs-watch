@@ -1190,6 +1190,12 @@ def _merge_group(items):
     elif power_family.startswith(("honam_settlement_lead_", "honam_local_housing_")):
         first["stages"] = ["4_정주주거_배후도시"]
         first["stage_labels"] = ["④ 정주·주거·배후도시"]
+    elif power_family.startswith("honam_water_lead_reuse_procurement_") and first.get("intake_verified"):
+        first["stages"] = ["5_기반시설_생활SOC"]
+        first["stage_labels"] = ["⑤ 전력·용수·교통·생활 인프라"]
+        first["verification_status"] = "발주기관 공고문 재게시본 확인 · 낙찰·계약 미확인"
+        first["source_status"] = first["verification_status"]
+        first["alert_type"] = "선행경보"
     elif power_family.startswith(("honam_water_lead_", "honam_local_water_")):
         first["stages"] = ["5_기반시설_생활SOC"]
         first["stage_labels"] = ["⑤ 전력·용수·교통·생활 인프라"]
