@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-22T16:42:03.123487+00:00",
+  "updated_at": "2026-12-22T19:37:37.612350+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1261,13 +1261,13 @@
     "34f1c44ebdf8e08abf193a6416a1bdec4138f3876751758ffc233a577806c637",
     "f0f6ae6a72ae84f1079b9be40f7733f3409bb5c8ae8edf81c04a8a30848abc38",
     "ddf6367ac3d61e577b94ba18a6a27debb100881f9c48508e61cb97a543096a1d",
-    "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf"
+    "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf",
+    "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c",
+    "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8"
   ],
   "last_selected": [
-    "34f1c44ebdf8e08abf193a6416a1bdec4138f3876751758ffc233a577806c637",
-    "f0f6ae6a72ae84f1079b9be40f7733f3409bb5c8ae8edf81c04a8a30848abc38",
-    "ddf6367ac3d61e577b94ba18a6a27debb100881f9c48508e61cb97a543096a1d",
-    "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf"
+    "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c",
+    "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8"
   ],
   "groups": [
     "airan",
@@ -1276,16 +1276,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50629760001,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-20T13:14:23.776631+00:00"
-    },
     {
       "run_id": 50649253186,
       "outcome": "normal_silence",
@@ -1587,19 +1577,36 @@
         false
       ],
       "state_timestamp_utc": "2026-12-22T16:42:03.123487+00:00"
+    },
+    {
+      "run_id": 51150995420,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8",
+        "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c"
+      ],
+      "message_ids": [
+        508
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-22T19:37:37.612350+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51112590449,
+    "run_id": 51150995420,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "34f1c44ebdf8e08abf193a6416a1bdec4138f3876751758ffc233a577806c637",
-      "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf",
-      "ddf6367ac3d61e577b94ba18a6a27debb100881f9c48508e61cb97a543096a1d",
-      "f0f6ae6a72ae84f1079b9be40f7733f3409bb5c8ae8edf81c04a8a30848abc38"
+      "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8",
+      "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c"
     ],
     "message_ids": [
-      507
+      508
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1608,44 +1615,26 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-22T16:42:03.123487+00:00"
+    "state_timestamp_utc": "2026-12-22T19:37:37.612350+00:00"
   },
   "last_selected_events": [
     {
-      "key": "34f1c44ebdf8e08abf193a6416a1bdec4138f3876751758ffc233a577806c637",
+      "key": "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c",
       "group": "ess_battery",
-      "title": "SK온·현대글로비스, 북미 ESS·전기차 배터리 공급망 MOU 체결 - 데이터뉴스",
-      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1LcXB6NGZoeVJ5UUxGSFd1Smx2Ykl1czhLcFlzajliRkhwa2VYQmRSQW5udGwwVXBPbDJPalFfM2ctWE5XRS1uZHdZQjdCUDJtR1FadVZZMVNMUjJzZUhB?oc=5",
-      "source": "데이터뉴스",
-      "source_url": "https://datanews.co.kr",
-      "published": "2026-12-22T00:19:42+00:00"
+      "title": "SK온·현대글로비스, 북미 ESS 배터리 공급망 협력 강화 - 투데이에너지",
+      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE03SFp3ZUpYR2ZicW1CZFB2eExLaS13WHZ3YVVVX2M4WHhNakZNcV92M0VkaE9jS25uWmJkaHZGaFJFazV5M0lhSTBWcFpza3kxZ1N6eXE3X0trSDhoN25MbXI2U1h0QTNVQ0RIWnN3?oc=5",
+      "source": "투데이에너지",
+      "source_url": "https://www.todayenergy.kr",
+      "published": "2026-12-22T02:27:10+00:00"
     },
     {
-      "key": "f0f6ae6a72ae84f1079b9be40f7733f3409bb5c8ae8edf81c04a8a30848abc38",
+      "key": "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8",
       "group": "figure_ai",
-      "title": "Introducing The Loop: Real-World Reinforcement Learning at Fleet Scale",
-      "link": "https://www.figure.ai/news/introducing-the-loop-real-world-reinforcement-learning-at-fleet-scale",
-      "source": "Figure AI",
+      "title": "Figure AI, AI·휴머노이드 핵심 업데이트",
+      "link": "https://x.com/adcock_brett/status/2135405574384984472",
+      "source": "Brett Adcock (Figure AI/X)",
       "source_url": null,
-      "published": "2026-12-22T12:00:00+00:00"
-    },
-    {
-      "key": "ddf6367ac3d61e577b94ba18a6a27debb100881f9c48508e61cb97a543096a1d",
-      "group": "lg_factory_loop",
-      "title": "로봇 만드는 LG전자, 가르치는 LG CNS…피지컬 AI로 뭉친 LG그룹 - 소셜밸류",
-      "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE02YXNJdVhJV2c2SzZFWk9vN0xWZGJHaTZhZlVpXzhJMUx2MXh3RC1EN2ZUOFJsMFlBYlJydzdPbjlPWmdTaDNfbjR1V0UyM0piMG5JbC1JUjFiMzVuMFdnd2xlc9IBbEFVX3lxTE1Ua1JDYjdMeVgxMFh0aG9fNXJZbHoyQl9lODlvUkp5LUo0VURBX0R6YWpOX3NhVlVQRmsyWkNZM1BPT01ncDJ6UEZ3QUxEdEZFZE1Ua014VnJHRnpRdXRWZmFRUEhCR2prNGRZaw?oc=5",
-      "source": "소셜밸류",
-      "source_url": "https://www.socialvalue.kr",
-      "published": "2026-12-22T04:55:27+00:00"
-    },
-    {
-      "key": "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf",
-      "group": "ess_battery",
-      "title": "SK온-현대글로비스, 미국 ESS 물류 협력…공급망 경쟁력 강화 - 신아일보",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1EblpFNjJrZFpLbE0yU2RKSjBTWE9ndFQ1S09mRjZtckVBdzUtOUZ1T3FhXzdwVVpyUWJtOVhMWGQybGxYeXFvSU1BOVRBbVFUZkozQzRNSmtpbVFuRHc4bkNvdzZxSm9KOHgxb1hPMHA?oc=5",
-      "source": "신아일보",
-      "source_url": "https://www.shinailbo.co.kr",
-      "published": "2026-12-21T23:44:07+00:00"
+      "published": "2026-12-22T16:02:17+00:00"
     }
   ],
   "message_corrections": {
@@ -1793,15 +1782,11 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-22T16:42:03.123487+00:00",
+    "checked_at_utc": "2026-12-22T19:37:37.612350+00:00",
     "queries_total": 482,
-    "queries_fetched": 480,
-    "queries_complete": 480,
+    "queries_fetched": 481,
+    "queries_complete": 481,
     "fetch_failures": [
-      {
-        "query_hash": "c0f58993d5cc",
-        "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
-      },
       {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
