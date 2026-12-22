@@ -2152,7 +2152,7 @@ CAPACITY_RECOVERY = (
         'https://www.hankyung.com/article/2026122136981',
         'https://www.hankyung.com/article/202612212703i')),
 )
-_PT = r'\bP\s*(?:&|＆|N|and|[- ])\s*T\s*([67])\b'
+_PT = r'(?<![A-Za-z0-9])P\s*(?:&|＆|N|and|[- ])\s*T\s*([67])(?![A-Za-z0-9])'
 _MONTHLY = r'(?:월\s*(?:최대\s*)?|최대\s*월\s*)([\d,]+(?:\.\d+)?)\s*(만)?\s*(?:[~～∼–-]\s*([\d,]+(?:\.\d+)?)\s*(만)?)?\s*장'
 
 
@@ -2189,15 +2189,14 @@ def parse_capacity_facilities(item, body):
     year=int(pub[:4])
     title=item.get('title','')
     raw=html.unescape(body or '')
-    sentences=[re.sub(r'\s+',' ',p).strip() for p in
-               re.split(r'\n+|(?<=[.!?다])\s+(?=[A-Z가-힣])',raw) if p.strip()]
-    # Preserve ordinary Korean sentences where a line break is inside a phrase.
+    # HTML text extraction may insert line breaks inside a Korean phrase.
     text=re.sub(r'\s+',' ',raw)
+    sentences=[p.strip() for p in re.split(r'(?<=[.!?])\s+',text) if p.strip()]
     rows=[]
     if re.search(COMPANIES['skhynix'],title,re.I) or OFFICIAL.get(domain)=='skhynix':
         for n in ('6','7'):
-            site=r'\bP\s*(?:&|＆|N|and|[- ])\s*T\s*'+n+r'\b'
-            relevant=[p for p in sentences if re.search(site,p,re.I)]
+            site=r'(?<![A-Za-z0-9])P\s*(?:&|＆|N|and|[- ])\s*T\s*'+n+r'(?![A-Za-z0-9])'
+            relevant=[p for p in sentences if re.search(site,p,re.I) and len(set(re.findall(_PT,p,re.I)))==1]
             if not relevant or not re.search(r'HBM|고대역폭|첨단\s*패키징',text,re.I):
                 continue
             actual=next((p for p in relevant if re.search(
@@ -2236,16 +2235,18 @@ def parse_capacity_facilities(item, body):
             rows.append(make_record('hbm_packaging_site',['skhynix','PT'+n],value,'stage','current',item,proof,
                       scope='HBM_backend_packaging_not_frontend_WSPM',reference=ref))
     if re.search(COMPANIES['samsung'],title,re.I) or OFFICIAL.get(domain)=='samsung':
-        if not re.search(r'HBM\s*4E',text,re.I) or not re.search(r'\b1c\b',text,re.I):
+        if not re.search(r'HBM\s*4E',text,re.I) or not re.search(r'(?<![A-Za-z0-9])1c(?![A-Za-z0-9])',text,re.I):
             return rows
         new=None; conv=None; capex=None; plan_sentences=[]
         for p in sentences:
-            if re.search(r'\bP4\b.{0,18}?\bP5\b',p,re.I) and re.search(r'신설|신규|새로\s*구축|새로\s*설치|증설|구축할',p):
-                m=re.search(_MONTHLY,p,re.I)
+            sites=re.search(r'(?<![A-Za-z0-9])P4(?![A-Za-z0-9]).{0,18}?(?<![A-Za-z0-9])P5(?![A-Za-z0-9])',p,re.I)
+            if sites and re.search(r'신설|신규|새로\s*구축|새로\s*설치|증설|구축할',p):
+                m=re.search(_MONTHLY,p[sites.end():],re.I)
                 if m:
                     new=_facility_range(m); plan_sentences.append(p)
-            if re.search(r'\bP3\b',p,re.I) and re.search(r'전환|바꿀|바꾸|돌리는|변경',p):
-                m=re.search(_MONTHLY,p,re.I)
+            site3=re.search(r'(?<![A-Za-z0-9])P3(?![A-Za-z0-9])',p,re.I)
+            if site3 and re.search(r'전환|바꿀|바꾸|돌리는|변경',p):
+                m=re.search(_MONTHLY,p[site3.end():],re.I)
                 if m:
                     conv=_facility_range(m); plan_sentences.append(p)
             if re.search(r'HBM\s*4E|7세대.{0,24}HBM|7세대\s*HBM|HBM.{0,32}라인',p,re.I) and re.search(r'투입|투자',p):

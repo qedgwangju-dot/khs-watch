@@ -21,7 +21,7 @@ SK_BODY=('SK하이닉스가 청주 P&T6에서 HBM4 패키징을 시작했다. '
          'M15X에서 생산된 D램을 이용한다. P&T7도 구축하고 있다.')
 SA_BODY=('삼성전자는 내년 HBM4E용 D램 라인 구축에 20조원 이상을 투자할 전망이다. '
          '평택 P4와 P5에 월 11만~12만 장의 1c D램 라인을 새로 구축할 계획이다. '
-         'P3 범용 D램 라인 중 월 3만~4만 장을 전환한다. '
+         'P3의 범용 D램 라인 중 월 3만~4만 장을 전환한다. '
          '이를 통해 최대 월 16만 장을 확보한다. '
          '전체 D램 생산능력(월 75만 장)의 일부다.')
 
@@ -42,6 +42,8 @@ class FacilityTests(unittest.TestCase):
         self.assertEqual(planned[0]['value']['stage'],'planned')
         self.assertFalse(a.parse_capacity_facilities(SK,'HBM4 P&T6 가동 전망만 논의.'))
         self.assertNotIn('wspm',r['value'])
+        self.assertTrue(a.capacity_axis_text('SK하이닉스 P&T6에서 HBM4 조기 가동'))
+        self.assertFalse(a.parse_capacity_facilities(SK,'P&T6와 P&T7의 HBM 가동을 시작했다.'))
 
     def test_samsung_new_vs_conversion(self):
         r=a.parse_capacity_facilities(SA,SA_BODY)[0]
