@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-22T09:09:43+00:00",
+  "updated_at_utc": "2026-12-22T11:36:27+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -301,10 +301,10 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-22T09:09:42+00:00",
-      "verification_offset": 14,
+      "last_verification_attempt": "2026-12-22T11:36:26+00:00",
+      "verification_offset": 18,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 2
+      "verified_original_count": 0
     }
   },
   "original_read_attempts": 4,
@@ -318,6 +318,12 @@
       }
     ],
     "Microsoft": [
+      {
+        "title": "Neighbors said the noise was torture — now N.J. is making massive data center pay nearly $2M - NJ.com",
+        "source": "NJ.com",
+        "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOejd5LURCVHJoS21CdENXVU5iQ3NJM0tzaTM4RTZrVmNjWHNVZEVIdkg5S0U4a2lobHBMaEd6V3N6dG1NcV9hRmp4MGN3NDZIclJqR1ZjMXVkV2RSOGVvUzJpMFN5UE8td0k5MldiQWJENk80OHdaVFFIS3NjYUFLeU96TW5ubVlfVHhEcXNVZktERXpGRW1WSGdWUHczZktCa3p5bTZDY3R6dzl1czdaZUdpLTRSRkJKWjNFVUxSZHNXd9IB1gFBVV95cUxPYWNvYmYtZHYzWDRVVDVLTjFmanAwX0RoV2hVMFFqMHJ0bjM5RElvYXdrSUg5bWVqd1FtTFctc3ZfUnlLUGc1S2dIUF84aVJtWE4wcUZlQVY0djlvTmppTnhPVmtlMHVZMGxiVHVFUHpWbVJxYi04SWYybl83QlhSRjQtbmp0Y3NISF9PWF9zanVoNWt0VlBOckIyZU1Nd0VqbUZKSi1LdTN4cC1DdERMSDFmZTFYV0pJSzRpZDVpVU5IMENOSG1wWERwRF84cy1VeU1EWDF3?oc=5",
+        "published": "2026-12-22T11:01:00+00:00"
+      },
       {
         "title": "Microsoft-linked data center in New Jersey fined $2 million - Neowin",
         "source": "Neowin",
@@ -597,6 +603,12 @@
     "CoreWeave": [],
     "Nebius": [
       {
+        "title": "Neighbors said the noise was torture — now N.J. is making massive data center pay nearly $2M - NJ.com",
+        "source": "NJ.com",
+        "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOejd5LURCVHJoS21CdENXVU5iQ3NJM0tzaTM4RTZrVmNjWHNVZEVIdkg5S0U4a2lobHBMaEd6V3N6dG1NcV9hRmp4MGN3NDZIclJqR1ZjMXVkV2RSOGVvUzJpMFN5UE8td0k5MldiQWJENk80OHdaVFFIS3NjYUFLeU96TW5ubVlfVHhEcXNVZktERXpGRW1WSGdWUHczZktCa3p5bTZDY3R6dzl1czdaZUdpLTRSRkJKWjNFVUxSZHNXd9IB1gFBVV95cUxPYWNvYmYtZHYzWDRVVDVLTjFmanAwX0RoV2hVMFFqMHJ0bjM5RElvYXdrSUg5bWVqd1FtTFctc3ZfUnlLUGc1S2dIUF84aVJtWE4wcUZlQVY0djlvTmppTnhPVmtlMHVZMGxiVHVFUHpWbVJxYi04SWYybl83QlhSRjQtbmp0Y3NISF9PWF9zanVoNWt0VlBOckIyZU1Nd0VqbUZKSi1LdTN4cC1DdERMSDFmZTFYV0pJSzRpZDVpVU5IMENOSG1wWERwRF84cy1VeU1EWDF3?oc=5",
+        "published": "2026-12-22T11:01:00+00:00"
+      },
+      {
         "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
         "source": "New Jersey 101.5",
         "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9VVUh4R1RRN3ktSklFTDYzOEYxMTkyZUtrY095Mno5WFNmZ1R4V1JOV2FLaUlpZDdubU1iOFJWRlBTZ0d4WDk1ZGw0NlZiV0VVTkVuOFRZNTdkOXdVU002Nw?oc=5",
@@ -694,9 +706,9 @@
       }
     ]
   },
-  "rss_rows_received": 35,
-  "rss_rows_retained": 61,
-  "rss_unpaired_rows": 46,
+  "rss_rows_received": 39,
+  "rss_rows_retained": 63,
+  "rss_unpaired_rows": 48,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
