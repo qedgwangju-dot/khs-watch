@@ -1,5 +1,5 @@
 {
-  "last_checked_kst": "2026-12-22T20:59:54+09:00",
+  "last_checked_kst": "2026-12-23T04:10:05+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -380,6 +380,10 @@
       {
         "date": "2026-12-21",
         "value": 3.2
+      },
+      {
+        "date": "2026-12-22",
+        "value": 3.23
       }
     ],
     "uk10": [
@@ -831,7 +835,7 @@
       },
       {
         "date": "2026-12-22",
-        "value": 4.62
+        "value": 4.65
       }
     ],
     "de_mkt": [
@@ -1045,7 +1049,7 @@
       },
       {
         "date": "2026-12-22",
-        "value": 3.23
+        "value": 3.24
       }
     ],
     "it10": [
@@ -1259,7 +1263,7 @@
       },
       {
         "date": "2026-12-22",
-        "value": 4.27
+        "value": 4.29
       }
     ],
     "uk_mkt": [
@@ -1473,7 +1477,7 @@
       },
       {
         "date": "2026-12-22",
-        "value": 5.05
+        "value": 5.03
       }
     ]
   },
@@ -1486,7 +1490,7 @@
     "영국": true
   },
   "last_source_dates": {
-    "de10": "2026-12-21",
+    "de10": "2026-12-22",
     "uk10": "2026-12-17",
     "fr_mkt": "2026-12-22",
     "de_mkt": "2026-12-22",
@@ -1494,20 +1498,19 @@
     "uk_mkt": "2026-12-22"
   },
   "last_values": {
-    "de10": 3.2,
+    "de10": 3.23,
     "uk10": 5.0,
-    "fr_mkt": 4.62,
-    "de_mkt": 3.23,
-    "it10": 4.27,
-    "uk_mkt": 5.05
+    "fr_mkt": 4.65,
+    "de_mkt": 3.24,
+    "it10": 4.29,
+    "uk_mkt": 5.03
   },
   "last_change_basis": {
-    "de10": "공식자료 이전 관측일 2026-12-18 대비",
+    "de10": "공식자료 이전 관측일 2026-12-21 대비",
     "uk10": "공식자료 이전 관측일 2026-12-16 대비",
     "fr_mkt": "자료제공사가 명시한 전 거래일 대비",
     "de_mkt": "자료제공사가 명시한 전 거래일 대비",
-    "it10": "자료제공사가 명시한 전 거래일 대비",
-    "uk_mkt": "자료제공사가 명시한 전 거래일 대비"
+    "it10": "자료제공사가 명시한 전 거래일 대비"
   },
   "stale": [
     "uk10"
@@ -2303,10 +2306,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-22T20:59:56+09:00",
-    "source_fail_streak": 284,
+    "checked_at_kst": "2026-12-23T04:10:07+09:00",
+    "source_fail_streak": 285,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-22T20:59:56+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-23T04:10:07+09:00",
     "source_access": "access_restricted"
   }
 }
