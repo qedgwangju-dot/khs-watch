@@ -2389,11 +2389,17 @@
       "source": "AMD",
       "published_kst": "2026-12-22T01:57:00+09:00",
       "first_seen_kst": "2026-12-22T08:37:03+09:00"
+    },
+    "573745ddc4fc59e299d6e76e": {
+      "title": "AMD EPYC 9006 SP8 enters production: up to 50% better price-performance than Xeon, but 82% of the price gap is memory - XenoSpectrum",
+      "source": "XenoSpectrum",
+      "published_kst": "2026-12-22T07:00:00+09:00",
+      "first_seen_kst": "2026-12-22T13:16:24+09:00"
     }
   },
-  "updated_at_kst": "2026-12-22T09:52:45+09:00",
-  "last_scan_count": 29,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-22T13:16:24+09:00",
+  "last_scan_count": 33,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2453,31 +2459,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-22T08:37:39+09:00",
+  "last_successful_delivery_kst": "2026-12-22T13:16:58+09:00",
   "telegram_message_ids": [
-    781,
-    782
+    783
   ],
-  "telegram_message_id": 782,
+  "telegram_message_id": 783,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      781,
-      782
+      783
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-22T08:37:39+09:00",
-    "alert_signature": "687e1f91feb111d0e336fa6280ff3bf08d43f188bbb7b540cda4316c145fdc56",
+    "confirmed_at_kst": "2026-12-22T13:16:58+09:00",
+    "alert_signature": "31e36359485fe5b9f83e61ad585bd2f1e4970a344efd6cde431207dbc04991d1",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      781,
-      782
+      783
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3694,10 +3697,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-22T09:47:59+09:00",
+    "started_at_kst": "2026-12-22T13:11:48+09:00",
     "rss_error_count": 0,
-    "run_id": "50937408602",
-    "finished_at_kst": "2026-12-22T09:53:02+09:00",
+    "run_id": "50968801249",
+    "finished_at_kst": "2026-12-22T13:17:03+09:00",
     "complete": false,
     "source_held": true
   }
