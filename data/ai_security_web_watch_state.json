@@ -7,16 +7,15 @@
     "deferred_material_items": 0,
     "direct_official_items": 55,
     "errors": [
-      "Google News RSS 실패: \"AI agent\" security vulnerability exploit \"data leak\" \"… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: \"Cathedral\" \"Anthropic\" (security research OR breach OR… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (\"AI model\" OR \"frontier model\") cybersecurity capabili… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 2,
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 63,
-    "google_news_rate_limit_429": 2,
+    "google_news_queries_succeeded": 64,
+    "google_news_rate_limit_429": 1,
     "material_items": 8,
     "new_material_items": 0,
-    "raw_items": 89,
+    "raw_items": 90,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": true
@@ -135,16 +134,6 @@
       "title": "Anthropic Research: self replicating ai",
       "url": "https://www.anthropic.com/research/self-replicating-ai",
       "vendor": "Anthropic"
-    },
-    "68265123c6683b0a4006d4aa": {
-      "category": "미분류 AI 보안 변화",
-      "first_seen_at": "2026-11-17T00:31:40.048193+00:00",
-      "published_at": "2026-11-16T21:42:08+00:00",
-      "severity": 2,
-      "source": "The Guardian",
-      "title": "California sues OpenAI over safety concerns after rogue agent hacking - The Guardian",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQczl5QzNGZ2c2UWZ5U0ppNFFua3NXMVM2Y1dFdjNNNU1md3RCRWtjR0VzQVkyclNWbFNtT0VTUEFVZEhCWndwcE5pWllXOFB1UDlGckhTbWRNVHRKTHhLdmctX0lMTGZ6TWFZcnpRaVp5TXlXQWU0NzJhMlY2UG94VFBHYy1YSXRWLUxaX0Z1azAyZ3lYcHN0QnllM1U?oc=5",
-      "vendor": "OpenAI"
     },
     "69fd93ab0a807dce14e05e2e": {
       "category": "ARTEX 국가 연계 실전 공격·공급망 침해",
@@ -295,5 +284,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-22T09:16:58+09:00"
+  "updated_at_kst": "2026-12-22T09:39:38+09:00"
 }
