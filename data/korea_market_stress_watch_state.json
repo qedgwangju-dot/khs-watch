@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-22T10:00:47+09:00",
+  "updated_at_kst": "2026-12-22T13:09:35+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -95,15 +95,15 @@
     "fx_1350_down:2026-12-22"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-22T10:00:47+09:00",
+    "checked_at_kst": "2026-12-22T13:09:35+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-22",
-      "value": 1335.3,
+      "value": 1340.3,
       "prev_date": "2026-12-21",
       "prev_value": 1332.4,
-      "change_krw": 2.9,
-      "change_pct": 0.2177,
+      "change_krw": 7.9,
+      "change_pct": 0.5929,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-22",
@@ -140,8 +140,8 @@
     },
     "foreign_flow": {
       "date": "2026-12-22",
-      "daily_eok": -3153.0,
-      "daily_krw": -315300000000,
+      "daily_eok": -8496.0,
+      "daily_krw": -849600000000,
       "three_day_eok": null,
       "three_day_krw": null,
       "three_day_available": false,
@@ -151,11 +151,11 @@
       "ls_validation": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -3153.0,
+        "ls_daily_eok": -8496.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01",
         "history_count": 19,
-        "foreign_buy_eok": 9844.0,
-        "foreign_sell_eok": 12997.0,
+        "foreign_buy_eok": 21198.0,
+        "foreign_sell_eok": 29694.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice",
         "canonical_trade_date": "2026-12-22"
       },
@@ -169,11 +169,11 @@
       "KOSPI": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -3153.0,
+        "ls_daily_eok": -8496.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261222&sosok=01",
         "history_count": 10,
-        "foreign_buy_eok": 9844.0,
-        "foreign_sell_eok": 12997.0,
+        "foreign_buy_eok": 21198.0,
+        "foreign_sell_eok": 29694.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice"
       }
     },
@@ -371,9 +371,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-22T08:38:05+09:00",
-    "checked_at_kst": "2026-12-22T10:01:10+09:00",
-    "gap_minutes": 83.1,
+    "previous_check_kst": "2026-12-22T10:00:47+09:00",
+    "checked_at_kst": "2026-12-22T13:09:59+09:00",
+    "gap_minutes": 189.2,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -460,7 +460,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-22T10:01:10+09:00",
+    "checked_at_kst": "2026-12-22T13:09:59+09:00",
     "verified_pairs": [
       [
         "2026-12-18",
