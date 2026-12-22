@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-23T04:13:38+09:00",
+  "last_checked_kst": "2026-12-23T05:57:19+09:00",
   "media_id": null,
   "cftc_date": "December 16, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-23T04:13:38+09:00",
+    "checked_kst": "2026-12-23T05:57:19+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 16, 2026",
@@ -145,11 +145,11 @@
       }
     },
     "yield10": {
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "yield": 5.02,
-      "mean20": 4.9555,
-      "sd20": 0.0717269126618454,
-      "z20": 0.8992440578626784,
+      "mean20": 4.9605,
+      "sd20": 0.07255859700958939,
+      "z20": 0.8200268810618861,
       "distance_to_4_3_bp": 71.99999999999997,
       "window_n": 20,
       "monthly_comparisons": {
@@ -159,12 +159,12 @@
           "change": 0.09999999999999964
         },
         "2": {
-          "date": "2026-10-21",
-          "value": 5.13,
-          "change": -0.11000000000000032
+          "date": "2026-10-22",
+          "value": 4.96,
+          "change": 0.05999999999999961
         },
         "3": {
-          "date": "2026-09-21",
+          "date": "2026-09-22",
           "value": 4.96,
           "change": 0.05999999999999961
         }
@@ -228,7 +228,7 @@
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-21",
         "month": "MAR27",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122214"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122215"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
