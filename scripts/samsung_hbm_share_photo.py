@@ -1,11 +1,17 @@
-"""Samsung HBM route only: publisher-table audit and deterministic PNG preview.
-Never sends or advances confirmed share records. Photo delivery needs approval.
+"""Samsung HBM route only: publisher-table audit and immutable PNG delivery pages.
+Collection never acknowledges delivery. Only the durable delivery adapter may promote state.
 """
 from __future__ import annotations
+import copy
 import hashlib
+import html
 import io
+import json
 import re
+import urllib.error
 import urllib.request
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -45,44 +51,90 @@ def validate_series(series):
 
 
 def parse_table(raw):
+    """Select the newest HBM revenue table, not a historical panel or DRAM."""
     from bs4 import BeautifulSoup
-    soup = BeautifulSoup(raw, 'html.parser')
-    results = []
-    for table in soup.find_all('table'):
-        rows = [[c.get_text(' ', strip=True) for c in tr.find_all(['td','th'], recursive=False)] for tr in table.find_all('tr')]
-        rows = [r for r in rows if r]
-        if not rows or not re.fullmatch(r'HBM\s*\(\s*(?:total|전체)\s*\)', rows[0][0], re.I):
-            continue
-        heading = table.find_previous(['h1','h2','h3','h4','h5','h6','p','strong'])
-        caption = table.find('caption')
-        scope = ' '.join(x.get_text(' ',strip=True) for x in (heading,caption) if x)
-        if not re.search(r'HBM',scope,re.I) or not re.search(r'revenue|매출\s*(?:액\s*)?기준',scope,re.I):
-            raise ValueError('revenue_basis_missing')
-        periods = [quarter(x) for x in rows[0][1:]]
-        aliases = {'sk hynix':'skhynix','sk하이닉스':'skhynix','samsung':'samsung','samsung electronics':'samsung','삼성전자':'samsung','micron':'micron','마이크론':'micron'}
-        series = {q:{} for q in periods}
-        for row in rows[1:]:
-            vendor = aliases.get(row[0].casefold())
-            if not vendor or len(row) != len(periods)+1:
-                raise ValueError('unexpected_vendor_or_column')
-            for q, cell in zip(periods,row[1:]):
-                if vendor in series[q] or not re.fullmatch(r'\d{1,3}(?:\.\d+)?\s*%',cell):
-                    raise ValueError('duplicate_or_missing_share')
-                series[q][vendor] = float(cell.rstrip('%').strip())
-        results.append(validate_series(series))
-    if not results or any(r != results[0] for r in results[1:]):
+    def tables(document):
+        soup = BeautifulSoup(document, 'html.parser')
+        results = []
+        for table in soup.find_all('table'):
+            rows = [[re.sub(r'\s+', ' ', c.get_text(' ', strip=True)).strip()
+                     for c in tr.find_all(['td','th'], recursive=False)]
+                    for tr in table.find_all('tr')]
+            rows = [r for r in rows if any(r)]
+            if not rows:
+                continue
+            header = rows[0][0]
+            explicit = bool(re.fullmatch(r'HBM\s*\(\s*(?:total|전체)\s*\)', header, re.I))
+            heading = table.find_previous(['h1','h2','h3','h4','h5','h6'])
+            caption = table.find('caption')
+            scope = ' '.join(x.get_text(' ',strip=True) for x in (heading,caption) if x)
+            if not re.search(r'HBM',scope,re.I) or not re.search(r'revenue|매출\s*(?:액\s*)?기준',scope,re.I):
+                # Some publisher pages wrap the section title in a paragraph.
+                nearby = table.find_previous(['p','strong'])
+                if nearby:
+                    t = nearby.get_text(' ',strip=True)
+                    if len(t) < 150 and re.search(r'HBM',t,re.I) and re.search(r'revenue|매출\s*(?:액\s*)?기준',t,re.I):
+                        scope = t
+            scoped = bool(re.search(r'HBM',scope,re.I) and re.search(r'revenue|매출\s*(?:액\s*)?기준',scope,re.I))
+            generic = bool(re.fullmatch(r'(?:market|revenue)\s*share|(?:매출\s*)?(?:시장\s*)?점유율',header,re.I))
+            if not explicit and not (generic and scoped):
+                continue
+            if not scoped:
+                raise ValueError('revenue_basis_missing')
+            periods = [quarter(x) for x in rows[0][1:]]
+            if len(set(periods)) != len(periods):
+                raise ValueError('duplicate_quarter')
+            aliases = {'sk hynix':'skhynix','sk하이닉스':'skhynix','samsung':'samsung',
+                       'samsung electronics':'samsung','삼성전자':'samsung','micron':'micron','마이크론':'micron'}
+            series = {q:{} for q in periods}
+            for row in rows[1:]:
+                vendor = aliases.get(row[0].casefold())
+                if not vendor or len(row) != len(periods)+1:
+                    raise ValueError('unexpected_vendor_or_column')
+                for q, cell in zip(periods,row[1:]):
+                    if vendor in series[q] or not re.fullmatch(r'\d{1,3}(?:\.\d+)?\s*%',cell):
+                        raise ValueError('duplicate_or_missing_share')
+                    series[q][vendor] = float(cell.rstrip('%').strip())
+            results.append(validate_series(series))
+        return results
+    results = tables(raw)
+    if not results:
+        # Public page hydration can store the same HTML in escaped JSON.
+        # Decode only embedded text; never execute scripts or invent a table.
+        decoded = html.unescape(raw.replace(r'\u003c','<').replace(r'\u003e','>').replace(r'\u0026','&'))
+        if decoded != raw and '<table' in decoded.lower():
+            results = tables(decoded)
+    if not results:
         raise ValueError('table_missing_or_conflicting')
-    return results[0]
+    latest = max(list(x)[-1] for x in results)
+    newest = [x for x in results if list(x)[-1] == latest]
+    if any(x != newest[0] for x in newest[1:]):
+        raise ValueError('table_missing_or_conflicting')
+    return newest[0]
 
 
 def fetch_table(url):
-    req = urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'text/html,application/xhtml+xml'})
-    with urllib.request.urlopen(req,timeout=10) as response:
+    # Both public host forms resolve to the publisher; no proxy or paid API.
+    try:
+        return _fetch_table_once(url)
+    except (urllib.error.URLError, TimeoutError):
+        if urlparse(url).hostname != 'counterpointresearch.com':
+            raise
+        return _fetch_table_once(url.replace('https://counterpointresearch.com/','https://www.counterpointresearch.com/',1))
+
+
+def _fetch_table_once(url):
+    req = urllib.request.Request(url,headers={
+        'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept':'text/html,application/xhtml+xml',
+        'Accept-Language':'ko-KR,ko;q=0.9,en;q=0.8',
+        'Accept-Encoding':'identity'})
+    with urllib.request.urlopen(req,timeout=15) as response:
         final = urlparse(response.geturl())
         if final.scheme != 'https' or final.hostname not in ('counterpointresearch.com','www.counterpointresearch.com') or final.path.rstrip('/') not in (TABLE_PATH, '/ko'+TABLE_PATH, '/en'+TABLE_PATH):
             raise ValueError('publisher_path_mismatch')
-        raw=response.read(3_000_001)
-        if len(raw)>3_000_000: raise ValueError('oversize_table')
+        raw=response.read(6_000_001)
+        if len(raw)>6_000_000: raise ValueError('oversize_table')
         return raw.decode(response.headers.get_content_charset() or 'utf-8','strict')
 
 
@@ -93,11 +145,13 @@ def differences(series, actuals):
     if latest < max(['2026Q3',*old]):
         raise ValueError('stale_publisher_table')
     revisions = {q:{'before':old[q],'after':row} for q,row in series.items() if q in old and all(v in old[q] for v in VENDORS) and any(old[q][v]!=row[v] for v in VENDORS)}
-    new = latest not in old or any(old[latest].get(v)!=series[latest][v] for v in VENDORS)
+    new = latest not in old
+    if latest in old and set(old[latest]) != set(VENDORS):
+        raise ValueError('incomplete_durable_latest')
     return {'latest':latest,'new_latest':new,'revisions':revisions}
 
 
-def render(series, changes, source_label, notes=()):
+def render(series, changes, source_label, notes=(), *, delivery=False):
     from PIL import Image,ImageDraw,ImageFont
     validate_series(series)
     periods=list(series)[-6:]
@@ -105,12 +159,12 @@ def render(series, changes, source_label, notes=()):
     yoy=f'{int(q[:4])-1}Q{q[-1]}'
     current,previous=series[q],series[prev]
     gap=lambda x:x['skhynix']-x['samsung']
-    img=Image.new('RGB',(1080,3200),'#F2F5FA'); d=ImageDraw.Draw(img)
+    img=Image.new('RGB',(1080,6000),'#F2F5FA'); d=ImageDraw.Draw(img)
     fonts={n:ImageFont.truetype(FONT_BOLD if bold else FONT,size,index=1) for n,size,bold in [('title',47,True),('head',35,True),('big',68,True),('body',32,False),('small',27,False),('chart',27,True)]}
     ink='#182C42'; muted='#516578'; green='#137448'; red='#B52B3A'
     def put(x,y,s,f='body',c=ink,anchor='lt'):
         s=str(s); box=d.textbbox((x,y),s,font=fonts[f],anchor=anchor)
-        if box[0]<0 or box[2]>1080 or box[1]<0 or box[3]>3200: raise ValueError('text_clipped')
+        if box[0]<0 or box[2]>1080 or box[1]<0 or box[3]>6000: raise ValueError('text_clipped')
         d.text((x,y),s,font=fonts[f],fill=c,anchor=anchor)
     def wrap(x,y,s,width=984,f='body',c=ink):
         row=''; step={'body':47,'small':39,'head':50,'title':64}[f]
@@ -186,11 +240,12 @@ def render(series, changes, source_label, notes=()):
     y+=14; y=wrap(42,y,'해석과 다음 확인 조건',f='head')
     y=wrap(42,y,'점유율은 시장 전체 매출 대비 비율이며, 하락만으로 회사의 절대 매출·출하 감소를 단정할 수 없습니다.')
     for note in notes: y=wrap(42,y,note)
-    if q=='2026Q3': y=wrap(42,y,'2분기 최초 발표 합계 101%: 반올림 범위이며 최신 원표와 구분.',f='small',c=muted)
+    if any(sum(x['before'].values()) != 100 for x in changes['revisions'].values()):
+        y=wrap(42,y,'과거 발표치 합계의 반올림 차이는 원래 수치 그대로 보존.',f='small',c=muted)
     y=wrap(42,y,'확인: HBM4 고객 승인·실제 출하량·평균판매단가·수율 및 다음 분기 동일 기준 점유율.')
     y+=14; y=wrap(42,y,source_label,f='small',c=muted)
-    y=wrap(42,y,'발송 전 검증용 · 실제 Telegram 전송 완료 아님',f='small',c=muted)
-    if y+30>3200: raise ValueError('page_clipped')
+    y=wrap(42,y,'공식 조사기관 매출 기준 추정치 · 출하량 점유율과 구분' if delivery else '발송 전 검증용 · 실제 Telegram 전송 완료 아님',f='small',c=muted)
+    if y+30>6000: raise ValueError('page_clipped')
     out=io.BytesIO();img.crop((0,0,1080,y+30)).save(out,format='PNG',optimize=True)
     blob=out.getvalue()
     if len(blob)>9_500_000: raise ValueError('oversize_png')
@@ -201,36 +256,165 @@ def publisher_notes(raw, series):
     from bs4 import BeautifulSoup
     soup=BeautifulSoup(raw,'html.parser')
     notes=[]
-    for p in soup.find_all(['p','li']):
-        text=p.get_text(' ',strip=True)
-        if not re.search(r'HBM4',text,re.I): continue
-        if re.search(r'(?:3사\s*모두|3개\s*공급업체\s*모두|all\s*three\s*(?:suppliers|vendors))',text,re.I) and re.search(r'매출|revenue',text,re.I):
-            notes.append('발행사: 세 공급사 모두 HBM4 매출 발생. 제품별 금액은 별도 확인 필요.')
-        if re.search(r'2027.{0,160}?(?:두\s*자릿수|double.digit)',text,re.I) and re.search(r'전망|예상|expect|forecast|project',text,re.I):
-            notes.append('발행사: 2027년 HBM4 매출 비중 두 자릿수 전망. 실현 여부는 후속 분기 확인.')
-        if re.search(r'(?:삼성전자|Samsung).{0,180}?HBM4.{0,160}?(?:점유율|share)',text,re.I) and re.search(r'전망|예상|expect|forecast',text,re.I):
-            notes.append('발행사: 삼성 HBM4 출하 확대에 따른 점유율 상승 가능성. 계약·수율·물량 확인 필요.')
-    if list(series)[-1]=='2026Q3' and series['2026Q3']['samsung']==35 and re.search(r'Samsung.{0,80}?34\s*%',soup.get_text(' ',strip=True),re.I):
-        notes.append('영문 설명 34%와 원표 35% 불일치: 원표 수치 사용, 별도 확인 필요.')
+    latest=list(series)[-1]
+    # Restrict narrative to the first (latest) HBM panel, not archived commentary.
+    heading=next((h for h in soup.find_all(['h1','h2','h3','h4','h5','h6'])
+                  if re.search(r'HBM',h.get_text(' ',strip=True),re.I)
+                  and re.search(r'revenue|매출\s*(?:액\s*)?기준',h.get_text(' ',strip=True),re.I)),None)
+    paragraphs=[]
+    if heading:
+        for el in heading.find_all_next(['p','li','h1','h2','h3','h4','h5','h6']):
+            t=el.get_text(' ',strip=True)
+            if el.name.startswith('h') and (re.search(r'Q[1-4]\s*20\d{2}|\d{4}년\s*[1-4]분기',t,re.I) or re.search(r'DRAM.*(?:revenue|매출)',t,re.I)):
+                break
+            if el.name in ('p','li') and t:
+                paragraphs.append(t)
+    else:
+        paragraphs=[p.get_text(' ',strip=True) for p in soup.find_all(['p','li'])]
+    for t in paragraphs:
+        if re.search(r'HBM4',t,re.I):
+            if re.search(r'3사\s*모두|3개\s*공급업체\s*모두|all\s*three\s*(?:suppliers|vendors|players)',t,re.I) and re.search(r'매출|revenue',t,re.I):
+                notes.append('발행사: 세 공급사 모두 HBM4 매출 발생. 제품별 금액은 별도 확인 필요.')
+            if re.search(r'2027',t) and re.search(r'두\s*자릿수|double.digit',t,re.I) and re.search(r'전망|예상|expect|forecast|project',t,re.I):
+                notes.append('발행사: 2027년 HBM4 매출 비중 두 자릿수 전망. 세부 매출 분모와 실현 여부 확인 필요.')
+            if re.search(r'삼성전자|Samsung',t,re.I) and re.search(r'점유율|share',t,re.I) and re.search(r'전망|예상|expect|forecast',t,re.I):
+                notes.append('발행사: 삼성 HBM4 출하 확대에 따른 점유율 상승 가능성. 계약·수율·물량 확인 필요.')
+        if latest == '2026Q3' and series[latest]['samsung']==35 and re.search(r'Samsung.{0,80}?34\s*%',t,re.I):
+            notes.append('영문 최신 분기 설명 34%와 원표 35% 불일치: 원표 수치 사용, 별도 확인 필요.')
     return list(dict.fromkeys(notes))
 
 
+PAGE_KIND = 'samsung_counterpoint_revenue_share'
+PREVIEW_FILE = 'leadtime_report_samsung_hbm_share_preview.png'
+DELIVERY_FILE = 'leadtime_report_samsung_hbm_share_delivery.png'
+
+
 def preview(state, out, fetcher=fetch_table):
-    """Read the publisher independently of RSS; do not acknowledge or send."""
+    """Read both publisher editions; preserve historical panels and held sends."""
     errors=[]; out=Path(out); out.mkdir(parents=True,exist_ok=True)
-    png=out/'leadtime_report_samsung_hbm_share_preview.png'
+    png=out/PREVIEW_FILE
     png.unlink(missing_ok=True)
+    valid=[]
     for url in URLS:
         try:
             raw=fetcher(url)
             series=parse_table(raw)
             changes=differences(series,state.get('hbm_share_actuals') or {})
-            if not changes['new_latest'] and not changes['revisions']:
-                return {'status':'verified_no_new_change','source':url,'latest':changes['latest'],'errors':errors}
-            notes=publisher_notes(raw,series) or ['발행사 정성 해설은 이번 조회에서 별도 확인되지 않았습니다.']
-            blob=render(series,changes,'출처: Counterpoint Research 분기별 HBM 매출 점유율 원표',notes)
-            png.write_bytes(blob)
-            return {'status':'verified_preview_not_delivered','source':url,'series':series,'changes':changes,'png_sha256':hashlib.sha256(blob).hexdigest(),'errors':errors}
+            valid.append((url,series,changes,publisher_notes(raw,series)))
         except Exception as exc:
-            errors.append({'source':url,'reason':type(exc).__name__,'detail':str(exc)[:100] if isinstance(exc,ValueError) else ''})
-    return {'status':'source_or_render_held','errors':errors}
+            detail=('HTTP '+str(exc.code) if isinstance(exc,urllib.error.HTTPError)
+                    else str(exc)[:120] if isinstance(exc,ValueError) else '')
+            errors.append({'source':url,'reason':type(exc).__name__,'detail':detail})
+    if not valid:
+        return {'status':'source_or_render_held','errors':errors}
+    latest=max(x[2]['latest'] for x in valid)
+    current=[x for x in valid if x[2]['latest']==latest]
+    url,series,changes,_=current[0]
+    if any(x[1]!=series for x in current[1:]):
+        return {'status':'source_or_render_held','errors':errors+[{'reason':'publisher_edition_conflict'}]}
+    checked=datetime.now(ZoneInfo('Asia/Seoul')).isoformat(timespec='seconds')
+    report={'source':url,'sources':[x[0] for x in current],'latest':latest,'errors':errors,'checked_at_kst':checked}
+    if not changes['new_latest'] and not changes['revisions']:
+        return dict(report,status='verified_no_new_change')
+    notes=list(dict.fromkeys(n for x in current for n in x[3]))
+    if not notes:
+        notes=['발행사 정성 해설은 이번 조회에서 별도 확인되지 않았습니다.']
+    notes.append('시장점유율 변화는 매출 구성 변화입니다. 실제 절대 매출·단가·출하량·이익률은 별도로 확인합니다.')
+    try:
+        blob=render(series,changes,'출처: Counterpoint Research 분기별 HBM 매출 점유율 원표',notes)
+        validate_png(blob)
+        png.write_bytes(blob)
+    except Exception as exc:
+        return dict(report,status='source_or_render_held',errors=errors+[{'reason':type(exc).__name__,'detail':str(exc)[:100] if isinstance(exc,ValueError) else ''}])
+    return dict(report,status='verified_preview_not_delivered',series=series,changes=changes,notes=notes,png_sha256=hashlib.sha256(blob).hexdigest())
+
+
+def validate_png(blob):
+    from PIL import Image
+    if not isinstance(blob,bytes) or len(blob)>9_500_000:
+        raise ValueError('invalid_png_size')
+    with Image.open(io.BytesIO(blob)) as im:
+        w,h=im.size
+        if im.format!='PNG' or w!=1080 or not 1400<=h<=6000 or w+h>10000 or max(w,h)>20*min(w,h):
+            raise ValueError('invalid_png_dimensions')
+        im.verify()
+
+
+def _page_bytes(page):
+    if page.get('kind')!=PAGE_KIND or page.get('source') not in URLS:
+        raise ValueError('invalid_samsung_share_page')
+    series=validate_series(page['series'])
+    if page['changes']['latest']!=list(series)[-1]:
+        raise ValueError('latest_period_mismatch')
+    return render(series,page['changes'],'출처: Counterpoint Research 분기별 HBM 매출 점유율 원표',page['notes'],delivery=True)
+
+
+def render_delivery_page(page):
+    blob=_page_bytes(page)
+    validate_png(blob)
+    if hashlib.sha256(blob).hexdigest()!=page.get('png_sha256'):
+        raise ValueError('immutable_samsung_png_hash_mismatch')
+    return blob
+
+
+def delivery_caption(page):
+    q=page['changes']['latest']
+    values=page['series'][q]
+    kind='신규 분기' if page['changes']['new_latest'] else '과거 발표치 정정'
+    if page['changes']['new_latest'] and page['changes']['revisions']:
+        kind+=' 및 과거 정정'
+    return (f'<b>삼성·SK하이닉스·마이크론 HBM 매출 점유율 | {kind}</b>\n'
+            f'{q}: SK하이닉스 {values["skhynix"]:g}% · 삼성전자 {values["samsung"]:g}% · 마이크론 {values["micron"]:g}%\n'
+            f'조사기관 추정치 / 출하량 기준과 구분\n'
+            f'조회: {html.escape(page["checked_at_kst"])}\n'
+            f'<a href="{html.escape(page["source"],quote=True)}">분기별 공식 원표</a>')
+
+
+def _is_counterpoint_actual(key):
+    return key.startswith('counterpoint|sales|')
+
+
+def prepare_delivery(report, before, candidate, out):
+    """Restore durable Counterpoint actuals before adding an immutable page.
+    Candidate is only a proposal; the shared journal promotes it after ACK.
+    """
+    durable=before.get('hbm_share_actuals') or {}
+    candidate_actuals=candidate.get('hbm_share_actuals') or {}
+    candidate['hbm_share_actuals']={k:copy.deepcopy(v) for k,v in candidate_actuals.items() if not _is_counterpoint_actual(k)}
+    candidate['hbm_share_actuals'].update({k:copy.deepcopy(v) for k,v in durable.items() if _is_counterpoint_actual(k)})
+    output=Path(out)/DELIVERY_FILE
+    output.unlink(missing_ok=True)
+    if report.get('status')!='verified_preview_not_delivered':
+        return []
+    series=validate_series(report['series'])
+    changes=differences(series,durable)
+    if changes!=report['changes'] or not (changes['new_latest'] or changes['revisions']):
+        raise ValueError('samsung_share_baseline_mismatch')
+    page={'kind':PAGE_KIND,'series':series,'changes':changes,'source':report['source'],
+          'sources':report.get('sources',[]),'notes':report['notes'],'checked_at_kst':report['checked_at_kst']}
+    blob=_page_bytes(page)
+    validate_png(blob)
+    page['png_sha256']=hashlib.sha256(blob).hexdigest()
+    output.write_bytes(blob)
+    # Record the entire displayed comparison window as observed baseline,
+    # retaining prior records and explicit revisions. No unseen older periods.
+    for q,row in list(series.items())[-6:]:
+        key='counterpoint|sales|'+q
+        old=durable.get(key) or {}
+        if old and old.get('values')==row:
+            continue
+        rec={'values':row,'source':'Counterpoint Research quarterly HBM revenue share',
+             'observed_at':page['checked_at_kst'],'direct_link':page['source']}
+        if old:
+            rec['revision_history']=copy.deepcopy(old.get('revision_history') or [])+[{
+                k:copy.deepcopy(old[k]) for k in ('values','source','observed_at','direct_link') if k in old}]
+        candidate['hbm_share_actuals'][key]=rec
+    for q,rev in changes['revisions'].items():
+        if q not in list(series)[-6:]:
+            key='counterpoint|sales|'+q
+            old=durable[key]
+            candidate['hbm_share_actuals'][key]={'values':rev['after'],'source':'Counterpoint Research quarterly HBM revenue share',
+                'observed_at':page['checked_at_kst'],'direct_link':page['source'],
+                'revision_history':copy.deepcopy(old.get('revision_history') or [])+[{
+                    k:copy.deepcopy(old[k]) for k in ('values','source','observed_at','direct_link') if k in old}]}
+    return [page]

@@ -386,13 +386,34 @@ def promote(candidate, before):
     return result
 
 
+def _photo_marker(path, index):
+    return ('<<<SAMSUNG_SHARE_PNG_' if path == ROUTES['samsung'][0] else '<<<LEADTIME_PNG_') + str(index) + '>>>'
+
+
+def _route_page(path, page):
+    if path == ROUTES['rubin'][0]:
+        from leadtime_photo import render, caption
+        return render(page), caption(page)
+    if path == ROUTES['samsung'][0]:
+        from samsung_hbm_share_photo import render_delivery_page, delivery_caption
+        return render_delivery_page(page), delivery_caption(page)
+    raise RuntimeError('photo is only allowed on the approved HBM routes')
+
+
+def _samsung_photo_scope(path, pages):
+    if path != ROUTES['samsung'][0]:
+        return False
+    from samsung_hbm_share_photo import PAGE_KIND
+    return len(pages) == 1 and isinstance(pages[0],dict) and pages[0].get('kind') == PAGE_KIND
+
+
 def transact(repo, path, before, candidate, text, send=api, photo_pages=None):
     if before.get('_delivery'):
         raise RuntimeError('pending delivery must be recovered before a new transaction: ' + path)
     candidate = promote(candidate, before)
     photo_pages = photo_pages or []
-    if photo_pages and path != ROUTES['rubin'][0]:
-        raise RuntimeError('lead-time photo is only allowed on Rubin route')
+    if photo_pages and path != ROUTES['rubin'][0] and not _samsung_photo_scope(path, photo_pages):
+        raise RuntimeError('photo is only allowed on Rubin or the approved Samsung share route')
     if not text.strip() and not photo_pages:
         candidate['delivery_check'] = {'checked_at_kst': now(), 'status': 'no_message_due'}
         repo.checkpoint(path, before, candidate)
@@ -404,14 +425,12 @@ def transact(repo, path, before, candidate, text, send=api, photo_pages=None):
         'message_ids': [], 'candidate': candidate,
     }
     if photo_pages:
-        from leadtime_photo import render, caption
         image_jobs = {}
         for page in photo_pages:
             # Validate render and caption before creating the first durable send.
-            render(page)
-            caption(page)
+            _route_page(path, page)
             idx = len(parts)
-            parts.append('<<<LEADTIME_PNG_' + str(idx) + '>>>')
+            parts.append(_photo_marker(path, idx))
             image_jobs[str(idx)] = page
         journal['photo_pages'] = image_jobs
         journal['id'] = digest({'chunks': parts, 'photo_pages': image_jobs, 'candidate': candidate})
@@ -438,20 +457,27 @@ def resume_one(repo, path, state, send=api):
             or not isinstance(journal.get('candidate'), dict)):
         raise RuntimeError('invalid delivery journal; manual review required: ' + path)
     images = journal.get('photo_pages', {})
-    if not isinstance(images, dict) or (images and path != ROUTES['rubin'][0]):
+    if not isinstance(images, dict) or (images and path != ROUTES['rubin'][0] and not _samsung_photo_scope(path, list(images.values()))):
         raise RuntimeError('invalid or out-of-scope image journal')
-    # Every marker must map to one image; reject orphaned/forged placeholders.
-    expected = {str(i) for i, part in enumerate(parts) if part == '<<<LEADTIME_PNG_' + str(i) + '>>>'}
-    if set(images) != expected or any('<<<LEADTIME_PNG_' in part and str(i) not in expected for i, part in enumerate(parts)):
-        raise RuntimeError('lead-time image journal mismatch')
+    # Every marker must map to one image; reject wrong-route placeholders.
+    expected = {str(i) for i, part in enumerate(parts) if part == _photo_marker(path,i)}
+    if set(images) != expected or any(
+            ('<<<LEADTIME_PNG_' in part or '<<<SAMSUNG_SHARE_PNG_' in part) and str(i) not in expected
+            for i, part in enumerate(parts)):
+        raise RuntimeError('image journal mismatch')
     rendered = {}
     if images:
-        from leadtime_photo import render, caption
         for i in range(index_start, len(parts)):
             if str(i) in images:
-                page = images[str(i)]
-                # No send or in-flight marker until the immutable page can be rendered.
-                rendered[i] = (render(page), caption(page))
+                # Never re-query an already queued image.
+                rendered[i] = _route_page(path, images[str(i)])
+    samsung_chat_id = None
+    if images and path == ROUTES['samsung'][0]:
+        destination = os.environ.get('TELEGRAM_CHAT_ID','')
+        chat = read_only_telegram('getChat', {'chat_id':destination})
+        if not recipient_matches(destination,chat) or type(chat.get('id')) is not int:
+            raise RuntimeError('Samsung share recipient lookup mismatch')
+        samsung_chat_id = chat['id']
     if path == ROUTES['rubin'][0]:
         verify_rubin_recipient()
     current = copy.deepcopy(state)
@@ -480,6 +506,8 @@ def resume_one(repo, path, state, send=api):
             if path in PRODUCTION_STATE_PATHS:
                 if not recipient_matches(os.environ.get('TELEGRAM_CHAT_ID'), result.get('chat')):
                     raise RuntimeError('HBM Telegram send recipient mismatch; state not promoted')
+                if samsung_chat_id is not None and result['chat'].get('id') != samsung_chat_id:
+                    raise RuntimeError('Samsung share resolved chat ID mismatch; state not promoted')
                 if path == ROUTES['rubin'][0]:
                     print('telegram_rubin_send_recipient_match=true')
                 else:
@@ -502,9 +530,16 @@ def resume_one(repo, path, state, send=api):
     if path in PRODUCTION_STATE_PATHS:
         receipt['all_message_chat_ids_verified'] = index_start == 0
     if images:
-        receipt['leadtime_photo_message_ids'] = [receipt['message_ids'][i] for i in range(len(parts)) if str(i) in images]
-        receipt['leadtime_photo_pages'] = len(images)
-        print('leadtime_photo_delivery_confirmed=true pages=' + str(len(images)))
+        image_ids = [receipt['message_ids'][i] for i in range(len(parts)) if str(i) in images]
+        if path == ROUTES['samsung'][0]:
+            receipt['samsung_share_photo_message_ids'] = image_ids
+            receipt['samsung_share_photo_pages'] = len(images)
+            receipt['samsung_share_resolved_chat_verified'] = True
+            print('samsung_share_photo_delivery_confirmed=true pages=' + str(len(images)))
+        else:
+            receipt['leadtime_photo_message_ids'] = image_ids
+            receipt['leadtime_photo_pages'] = len(images)
+            print('leadtime_photo_delivery_confirmed=true pages=' + str(len(images)))
     final = promote(journal['candidate'], current)
     final['last_successful_delivery_kst'] = receipt['confirmed_at_kst']
     final['telegram_message_ids'] = receipt['message_ids']
@@ -532,6 +567,10 @@ def begin():
         if name == 'rubin':
             from leadtime_photo import REPORT_FILE
             (OUT / REPORT_FILE).unlink(missing_ok=True)
+        if name == 'samsung':
+            from samsung_hbm_share_photo import PREVIEW_FILE, DELIVERY_FILE
+            for filename in ('hbm_memory_axes_status.json', PREVIEW_FILE, DELIVERY_FILE):
+                (OUT / filename).unlink(missing_ok=True)
         (ROOT / alert).unlink(missing_ok=True)
         if pending:
             (ROOT / pending).unlink(missing_ok=True)
@@ -590,6 +629,14 @@ def finish(name):
         validate_rubin_nvhbm_foundry_notification(text)
         verify_rubin_recipient()
     pages = []
+    share_status = None
+    if name == 'samsung':
+        from samsung_hbm_share_photo import prepare_delivery
+        report = read(OUT / 'hbm_memory_axes_status.json').get('counterpoint_share_preview') or {}
+        share_status = report.get('status','source_or_render_held')
+        pages = prepare_delivery(report, before, candidate, OUT)
+        write(OUT / ('hbm_candidate_' + name + '.json'), candidate)
+        print('samsung_counterpoint_source_status=' + share_status)
     if name == 'rubin':
         from leadtime_photo import REPORT_FILE, valid_spec, prepare_pages
         sidecar = OUT / REPORT_FILE
@@ -607,6 +654,8 @@ def finish(name):
                 (OUT / ('leadtime_report_' + str(page['page']) + '.png')).write_bytes(render(page))
     guard({'state': candidate, 'text': text, 'leadtime_pages': pages})
     receipt = transact(Repository(), path, before, candidate, text, photo_pages=pages) if pages else transact(Repository(), path, before, candidate, text)
+    if name == 'samsung':
+        receipt['counterpoint_share_source_status'] = share_status
     write(OUT / (name + '_hbm_delivery_receipt.json'), receipt)
     print(name + '_hbm_delivery_status=' + receipt['status'] + ' message_ids=' + str(receipt.get('message_ids', [])))
     return receipt
@@ -633,6 +682,26 @@ def run_collectors():
         if entry.get('status') != 'ready':
             errors.append(name + ':recovery_blocked')
             results[name] = {'status': 'blocked', 'stage': 'recovery'}
+            # A quarantined delivery stays quarantined. The same Samsung route
+            # may still inspect the public table and archive a read-only preview.
+            if name == 'samsung' and os.getenv('GITHUB_WORKFLOW') == 'Rubin HBM Telegram Watch':
+                try:
+                    _, durable = Repository().current(ROUTES[name][0])
+                    journal = durable.get('_delivery') or {}
+                    if journal.get('id') and journal.get('status') in ('in_flight','uncertain'):
+                        from samsung_hbm_share_photo import preview
+                        report = preview(durable, OUT)
+                        write(OUT / 'hbm_memory_axes_status.json', {
+                            'delivery_hold': 'unconfirmed_prior_send',
+                            'counterpoint_share_preview': report,
+                            'checked_at_kst': now()})
+                        results[name]['counterpoint_share_source_status'] = report['status']
+                        print('samsung_counterpoint_read_only=' + report['status'])
+                        for err in report.get('errors',[]):
+                            print('samsung_counterpoint_source_diagnostic=' + str(err.get('reason','')) + ':' + str(err.get('detail','')))
+                except Exception as exc:
+                    results[name]['counterpoint_share_source_status'] = 'audit_held'
+                    print('samsung_counterpoint_read_only_held=' + type(exc).__name__)
             continue
         try:
             baseline_path = OUT / ('hbm_before_' + name + '.json')
@@ -644,10 +713,16 @@ def run_collectors():
                 if ('pretty' in args[0] or 'leverage' in args[0]) and not (OUT / 'rubin_hbm_alert.md').exists():
                     continue
                 command_timeout = 720 if args[0].endswith('hbm_memory_axes.py') else 440
-                subprocess.run(['python', *args], cwd=ROOT, check=True, timeout=command_timeout)
+                if name == 'samsung':
+                    env = dict(os.environ, HBM_COUNTERPOINT_PHOTO_ROUTE='1')
+                    subprocess.run(['python', *args], cwd=ROOT, check=True, timeout=command_timeout, env=env)
+                else:
+                    subprocess.run(['python', *args], cwd=ROOT, check=True, timeout=command_timeout)
             alert_path = ROOT / ROUTES[name][1]
             currency_krw_guard.enforce_file(alert_path, hbm_mode=True)
             results[name] = finish(name)
+            if name == 'samsung' and results[name].get('counterpoint_share_source_status') == 'source_or_render_held':
+                errors.append('samsung:counterpoint_source_or_render_held')
         except Exception as exc:
             # A second failure during cleanup must not cancel the next route.
             errors.append(name + ':' + type(exc).__name__)

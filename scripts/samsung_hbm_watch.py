@@ -3579,6 +3579,13 @@ def _main() -> None:
         if observations:
             structured_share_event_ids.add(e.get("id") or "")
         for obs in observations:
+            # This production route has a publisher-table photo transaction for
+            # Counterpoint quarterly revenue actuals. Do not let RSS promote a
+            # competing text-only record. Forecasts and other institutions stay unchanged.
+            if (os.environ.get('HBM_COUNTERPOINT_PHOTO_ROUTE') == '1'
+                    and obs.get('kind') == 'actual'
+                    and obs.get('key','').startswith('counterpoint|sales|')):
+                continue
             old = latest_share_obs.get(obs["key"])
             if old is None or obs.get("published_at_kst", "") > old.get("published_at_kst", ""):
                 latest_share_obs[obs["key"]] = obs
