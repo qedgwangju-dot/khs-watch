@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-22T18:25:55+00:00",
+  "updated_at_utc": "2026-12-22T22:12:09+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -166,9 +166,7 @@
         "Nebius",
         "Oracle"
       ],
-      "confirmed_companies": [
-        "Microsoft"
-      ],
+      "confirmed_companies": [],
       "company": "Alphabet/Google·Microsoft·Nebius·Oracle",
       "legacy_keys": [
         "19669872b2d7d1b2762e3aaec94ee239ea083130beffc5a0a56e8aef27d57d76",
@@ -178,7 +176,9 @@
         "568c18ac19acf415859a1b0aac40acc0a10ff12dc05e16da38e9809cffbb98b7",
         "daa3710f1f6aeddb81837cafe8ad74cd2e6f9635de24ce6b23ef84b31851822f",
         "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d",
-        "35d5d30e21f76e1d0893114ebf38926873b88853b757b334123408081e8580b3"
+        "35d5d30e21f76e1d0893114ebf38926873b88853b757b334123408081e8580b3",
+        "a7689b8d94664918f7a261084d959bceeac5d89ff3065c39c3328f453d153faf",
+        "11f4ba2a0a6d040a7775d9527ac8faee8d7bc32194c047029b09593eae23f413"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
       "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -187,7 +187,7 @@
       "sources": [
         "WHYY",
         "The Philadelphia Inquirer",
-        "Neowin",
+        "PhillyVoice",
         "New Jersey Globe",
         "cwibc.co.id",
         "gadget.qoo10.co.id",
@@ -200,7 +200,8 @@
         "New Jersey Fines DataOne Nearly 2 Million Dollars",
         "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations",
         "Microsoft-linked data center in New Jersey fined $2 million",
-        "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators"
+        "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators",
+        "Vineland data center operator fined nearly $2 million for environmental violations"
       ],
       "article_rows": [
         {
@@ -328,11 +329,17 @@
           "source": "New Jersey Globe",
           "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2aace0ba1b45a1bc76c283c23c79b1&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
           "published": "2026-12-21T07:08:00+00:00"
+        },
+        {
+          "title": "Vineland data center operator fined nearly $2 million for environmental violations",
+          "source": "PhillyVoice",
+          "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
+          "published": "2026-12-22T19:05:23+00:00"
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-22T18:25:54+00:00",
-      "verification_offset": 14,
+      "last_verification_attempt": "2026-12-22T22:12:08+00:00",
+      "verification_offset": 18,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 2
     }
@@ -348,6 +355,12 @@
       }
     ],
     "Microsoft": [
+      {
+        "title": "Vineland data center operator fined nearly $2 million for environmental violations - PhillyVoice",
+        "source": "PhillyVoice",
+        "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
+        "published": "2026-12-22T19:05:23+00:00"
+      },
       {
         "title": "Neighbors said the noise was torture — now N.J. is making massive data center pay nearly $2M - NJ.com",
         "source": "NJ.com",
@@ -612,6 +625,12 @@
         "published": "2026-12-22T15:28:00+00:00"
       },
       {
+        "title": "New Jersey Reaches $1.97 Million Settlement Over Data Center Air Violations - Environmental Protection Online",
+        "source": "Environmental Protection Online",
+        "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPZ2FWdjVrdnRnQ1pRRFZKNmpZakxJTW9yNmw0SjBVTHRyTFVnS3lzU0p6UVFQa3Y0Q1ZFUkVmVkRDblRLSGI2VnRXUVY1MlRNcklsbDFuMU55RnlxVkJMMmdVS1EyTkY2SGpoYzJtbUVPWDU2RkhwNHg5dHJaUTkzZHIxMzRCQ2JjX0RKYnRHcTZfbmJuTXEwZmZ2QkpJVzNEdmlJNm52cVpHdk5aY2tMQUJjV3huM09OUXZpNFQ0Y1Njdw?oc=5",
+        "published": "2026-12-22T14:37:12+00:00"
+      },
+      {
         "title": "Satellites show Memphis-area Colossus 2 plant emitted nearly 19 times more pollution than expected - The Commercial Appeal",
         "source": "The Commercial Appeal",
         "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOUVZaTmtmb1docFJHYnZqWUZ1WHFGa3ZUdjhoWGpVTGd0Um9VRkl1WGh6Rlg2dTE1RS03VW8xS1lnNmhmTWptN0JZWF9IQjlNRW9NVjVvc1VYLVFXVzNteEYzYk9ocDBKcl9CUXFIQTExbXZ4NE9UandDX2pUdDhUUzFuandUbkRkR19RTFQ0aF9BakNuUWE0NWNoOGt2bUptakItNTdJS0tFOGp1cnJYMDFqM2pyLVNfQ2doU1J2VmVmSWhaNUE?oc=5",
@@ -644,6 +663,12 @@
     ],
     "CoreWeave": [],
     "Nebius": [
+      {
+        "title": "Vineland data center operator fined nearly $2 million for environmental violations - PhillyVoice",
+        "source": "PhillyVoice",
+        "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
+        "published": "2026-12-22T19:05:23+00:00"
+      },
       {
         "title": "DataOne hit with $2m fine for operating gas generators at Vineland, New Jersey, data center without a permit - Data Center Dynamics",
         "source": "Data Center Dynamics",
@@ -760,9 +785,9 @@
       }
     ]
   },
-  "rss_rows_received": 41,
-  "rss_rows_retained": 67,
-  "rss_unpaired_rows": 52,
+  "rss_rows_received": 43,
+  "rss_rows_retained": 70,
+  "rss_unpaired_rows": 54,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
