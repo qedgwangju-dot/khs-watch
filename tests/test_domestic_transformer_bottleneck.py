@@ -82,4 +82,16 @@ class DomesticTests(unittest.TestCase):
         with mock.patch.object(w,'read_public_json',return_value=wrapped) as read:
             self.assertEqual(w.unwrap_public_file({'sha':'a'*40,'encoding':'none'}),fixture())
             self.assertIn('/git/blobs/',read.call_args.args[0])
+    def test_integral_json_float_quantities_are_normalized(self):
+        x=fixture()
+        for code in w.CODES:
+            for row in x['data']['tr.'+code]['price'][0]['points']:
+                row['q']=float(row['q'])
+        self.assertEqual(w.summarize(x,date(2026,12,22)),self.sample())
+    def test_fractional_and_boolean_quantities_remain_invalid(self):
+        for bad in (1.5,True,0.0,-1.0):
+            x=fixture()
+            row=next(a for a in x['data']['tr.154']['price'][0]['points'] if a['v'] not in ('유찰','진행 중 공고'))
+            row['q']=bad
+            with self.assertRaises(ValueError):w.summarize(x,date(2026,12,22))
 if __name__=='__main__':unittest.main()

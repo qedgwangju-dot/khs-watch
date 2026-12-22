@@ -47,8 +47,9 @@ def summarize(raw,today):
             if d.year!=year:continue
             if row['v']=='유찰':failed.append(row);continue
             if row['v']=='진행 중 공고':raise ValueError('notice in contracts')
-            q=row['q'];amt=number(row['amt']);mva=number(row['mva']);p=number(row['p'])
-            if type(q) is not int or q<=0 or amt<=0 or p<=0 or abs(amt/q-p)>.03 or abs(mva/q-(60 if code=='154' else 166.7))>.2:raise ValueError('inconsistent quantity/price/spec')
+            q=number(row['q']);amt=number(row['amt']);mva=number(row['mva']);p=number(row['p'])
+            if not q.is_integer() or q<=0 or amt<=0 or p<=0 or abs(amt/q-p)>.03 or abs(mva/q-(60 if code=='154' else 166.7))>.2:raise ValueError('inconsistent quantity/price/spec')
+            q=int(q);row={**row,'q':q}
             if not row.get('n') or not row.get('v'):raise ValueError('missing identity')
             ident=digest([row['d'],row['n'],row['v'],q,amt,row.get('due')])
             if ident in seen:raise ValueError('duplicate award row')
