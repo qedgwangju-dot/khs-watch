@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-21T23:15:11.145515+00:00",
+  "updated_at": "2026-12-22T01:21:57.557479+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1240,11 +1240,21 @@
     "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44",
     "b3b02d1f15035b534a45281a07e26b86c648831df0df162b63596748d6383357",
     "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
-    "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
+    "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224",
+    "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
+    "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
+    "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
+    "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
+    "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
+    "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f"
   ],
   "last_selected": [
-    "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
-    "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
+    "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
+    "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
+    "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
+    "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
+    "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
+    "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f"
   ],
   "groups": [
     "airan",
@@ -1252,24 +1262,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50556774649,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "525fdd912ff4c77d4f2a7a088d4bce5ee7f6de8845687bb7f5d4ef90cfad78c2"
-      ],
-      "message_ids": [
-        494
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-20T00:00:58.696567+00:00"
-    },
     {
       "run_id": 50561756334,
       "outcome": "normal_silence",
@@ -1509,45 +1501,114 @@
         false
       ],
       "state_timestamp_utc": "2026-12-21T23:15:11.145515+00:00"
+    },
+    {
+      "run_id": 50943655118,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
+        "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
+        "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
+        "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
+        "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
+        "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f"
+      ],
+      "message_ids": [
+        501,
+        502
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal",
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false,
+        false
+      ],
+      "state_timestamp_utc": "2026-12-22T01:21:57.557479+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 50922839399,
+    "run_id": 50943655118,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
-      "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224"
+      "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
+      "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
+      "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
+      "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
+      "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
+      "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f"
     ],
     "message_ids": [
-      500
+      501,
+      502
     ],
     "recipient_verified": true,
     "recipient_checks": [
+      "numeric_id_equal",
       "numeric_id_equal"
     ],
     "message_topic_present": [
+      false,
       false
     ],
-    "state_timestamp_utc": "2026-12-21T23:15:11.145515+00:00"
+    "state_timestamp_utc": "2026-12-22T01:21:57.557479+00:00"
   },
   "last_selected_events": [
     {
-      "key": "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+      "key": "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
       "group": "ess_battery",
-      "title": "SK온, 현대글로비스와 물류 협력…“美 ESS·전기차 배터리 공급망 확대” - 헤럴드경제",
-      "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFB4d1EyYXZzZDh6cmdwNXZFQkpTWWdpdFVzRko1Y0g2SVl4Yy1tYnB5cHdHbjJ4ZDgyVnNqSEk5THYxTmo5RGgwV0t2cnFfbXBoRDc3Rl9WSQ?oc=5",
-      "source": "헤럴드경제",
-      "source_url": "https://mbiz.heraldcorp.com",
-      "published": "2026-12-21T23:08:58+00:00"
+      "title": "SK온, 현대글로비스와 북미 배터리 공급망 강화…조지아 LFP·대형 ESS 물류망 뚫는다 - 위키리크스한국",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5OMHBIOFY3SW5WZG5qbVVnVjlMSS1DZEV1cHRZOVRyT3R6aXhIdGFPblZSU3ZEMm1rZjFKUGZSZU5qVlVRb0dOeXU1UURiY1BObHJHZXFEZTcxNGRUTE5rZWFaTzFqU0xZT0ZXc0RQSmI?oc=5",
+      "source": "위키리크스한국",
+      "source_url": "https://www.wikileaks-kr.org",
+      "published": "2026-12-22T01:04:27+00:00"
     },
     {
-      "key": "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224",
-      "group": "airan",
-      "title": "NIA, 국내 최초 엔비디아 ARC-PRO 적용 연구실증망 가동 - 컨슈머타임스",
-      "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE4ySVhvNFZya0lVZmtiS2tIc0FRVjdETWFPZ3BJcDRaeGdHZXRfcnVtbkIwRW5EalpOQWlHcWt6MEFzWXQ2RkppcmM1OEl5N0g4VlVna3ZEaUZxRllkNVJDNEkzOTN0bFN3MEE?oc=5",
-      "source": "컨슈머타임스",
-      "source_url": "https://www.cstimes.com",
-      "published": "2026-12-21T19:08:46+00:00"
+      "key": "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
+      "group": "ess_battery",
+      "title": "현대글로비스·SK온, 북미 EV·ESS 배터리 통합 공급망 만든다 - 아시아경제",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5OQW9LbjlBVUhTclU4WkNFYXRXdTlBcDl4UTRQVVRNSmpKRjZVaEE1Q3ZzbVBWQ1VUNXhxV1lOaFlBZ1dXVm9TU2xCRXJiMTh1RW5aYUlUNUdiZlFsVlRIaQ?oc=5",
+      "source": "아시아경제",
+      "source_url": "https://www.asiae.co.kr",
+      "published": "2026-12-21T23:28:34+00:00"
+    },
+    {
+      "key": "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 ESS 물류 협력 - 디일렉",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9xaUJSSXpFTnRIcndEUTNJT3Y2VW5XakpTcGduOHhzREdHb2M4RjcxWmF1Q2FTMEozbkZhTzFnVkh4MmZfdkxtX3FGUTBmY2NfaFVfLVpvNUJSN2hoRmZQcUsxSmY5Zw?oc=5",
+      "source": "디일렉",
+      "source_url": "https://www.thelec.kr",
+      "published": "2026-12-22T00:19:38+00:00"
+    },
+    {
+      "key": "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 물류 협력…美 ESS 사업 경쟁력 강화 - 뉴스핌",
+      "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9USnpwei01aGtWWU9JUWRBVU9rMGM5ME1aNFhNQUpmRjluWG14S2JJZ1pGeGNEWGR5V3c3S3VkSWduNEY4QWo2MURVTk95ZEpZWTZWTThaNWlBb2xW?oc=5",
+      "source": "뉴스핌",
+      "source_url": "https://www.newspim.com",
+      "published": "2026-12-22T00:06:00+00:00"
+    },
+    {
+      "key": "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 美 ESS 물류 협력…완제품 운송까지 확대 - 이데일리",
+      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNNjI3WHQyc3dnWFZMenhXaEpkdG5fRUg3VnRjNzhyZS1zaVBLcWh2RHpTcWRKcXEtSUJwRTZvSWdIOTZ0c09ZRmRnRlhfM1IzN2xKM0R2dWdlXzF0MnRseWRWUEhCYWl4YVZzY3BZRGl6Q1NwVTZXSmlzU3prSUVRcg?oc=5",
+      "source": "이데일리",
+      "source_url": "https://www.edaily.co.kr",
+      "published": "2026-12-21T23:36:31+00:00"
+    },
+    {
+      "key": "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 손잡고 美 ESS 배터리 물류망 구축 협력 - 뉴시스",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5PMHJmckFLQjRtOVp6VHEtZUprSkJ0UWoxUXp4MHNpYzRaZUR5LWVHa1dRYzRTaDV2a05Vb1lDUHpXR1FNTW5oN3BsdkI2WkFXSXhYYjVLYWtYOFdfR3VESNIBeEFVX3lxTE8zalVuMnZaUXNoM2RYZzRuRGUyOE9MZUVHM2tOdHlmZ2ROTzdCT0ZKSEtFTzRsSjdobnNKbndILUsyT3JwanZQWmJVOE0tdGVNc0hnX0dLSEViNWQ3MS1BcFBuOGg3SkVwSUR2RnhXNlNzUmdwMDNmQg?oc=5",
+      "source": "뉴시스",
+      "source_url": "https://www.newsis.com",
+      "published": "2026-12-21T23:30:13+00:00"
     }
   ],
   "message_corrections": {
@@ -1695,58 +1756,18 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-21T23:15:11.145515+00:00",
+    "checked_at_utc": "2026-12-22T01:21:57.557479+00:00",
     "queries_total": 482,
-    "queries_fetched": 470,
-    "queries_complete": 470,
+    "queries_fetched": 480,
+    "queries_complete": 480,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
       },
       {
-        "query_hash": "decdffb581a8",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "0c64d3c5b9c1",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "8e3ccc64c3c3",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "ae78882a2df9",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "64f1b37e75d0",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "2948773eb093",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "422045bc9f09",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "7ead31975241",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "33317c5a072c",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "9dfbded33b7a",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       }
     ],
     "processing_failed_queries": [],
