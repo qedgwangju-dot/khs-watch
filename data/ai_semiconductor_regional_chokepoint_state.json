@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-22T12:58:00+09:00",
-  "last_scan_count": 2,
+  "updated_at_kst": "2026-12-22T20:32:56+09:00",
+  "last_scan_count": 3,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "03b48b18746ab5324262820c",
     "071fd6e9f428a93a3247e609",
@@ -183,6 +183,7 @@
     "37606eb63e0f12b1e4d22eca",
     "3898ddc3349f7aa8502740b4",
     "38f540c814822258159b1b90",
+    "39ac7ec43ea6d83491d0c8f9",
     "39ec21f6d404c1d4a2efd198",
     "3a4ceb019cb645588007241f",
     "3c256fe8dff8e167b043d264",
@@ -339,7 +340,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "korea|concentration|SK hynix,Samsung Electronics|core",
+      "source": "파이낸셜뉴스",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-22T15:29:20+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
