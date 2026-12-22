@@ -16,8 +16,16 @@
     "operations": [
       {
         "format": "photo",
-        "status": "requested_unconfirmed",
-        "expected_count": 6
+        "status": "confirmed",
+        "expected_count": 6,
+        "message_ids": [
+          784,
+          785,
+          786,
+          787,
+          788,
+          789
+        ]
       }
     ]
   },
