@@ -50,6 +50,8 @@ EXTRA_QUERIES = [
     'HBM4 HBM4E long term supply agreement renewal repricing Samsung SK hynix Micron',
     'HBM 장기공급계약 재협상 재계약 가격 조건 삼성전자 SK하이닉스 마이크론',
     'DRAM HBM fab utilization M15X P4 P5 Micron equipment move-in ramp actual',
+    'SK하이닉스 (P&T6 OR P&T7 OR 청주 후공정) (HBM OR 패키징) (가동 OR 반입 OR 착공 OR 양산 OR 지연)',
+    '삼성전자 HBM4E (P3 OR P4 OR P5 OR 1c) (증설 OR 전환 OR 웨이퍼 OR 설비투자 OR 생산라인)',
     '(HBM4 OR HBM4E) (24Gb OR 32Gb OR 36GB OR 48GB OR 적층 OR 용량)',
     'DDR5 RDIMM (premium OR spot OR contract OR 현물 OR 고정거래)',
     '(HBM OR DDR5) (wafer OR 웨이퍼 OR "glass carrier" OR 글라스 캐리어 OR P5) (allocation OR 비중 OR 세정 OR 가동)',
@@ -238,6 +240,8 @@ def local_period(text, published):
 
 
 def is_axis_text(text):
+    if capacity_axis_text(text):
+        return True
     low = text.lower()
     if (re.search(r'server\s*(?:ddr5|dram)|서버\s*(?:ddr5|dram|d램|디램)', low, re.I)
             and re.search(r'contract\s*price|contract\s*asp|계약\s*가격|계약가|고정거래\s*가격|고정거래가격', low, re.I)):
@@ -2135,9 +2139,191 @@ def parse_hbm_cycle_signals(item, body):
     return list(records.values())
 
 
+# Facility-specific HBM expansion: keep front-end WSPM separate from
+# back-end packaging and preserve the press/issuer evidence boundary.
+CAPACITY_AXES = {'hbm_packaging_site', 'hbm_dram_capacity'}
+CAPACITY_RECOVERY = (
+    ('hbm_packaging_site|skhynix|PT6', '2026-12-21T07:00:00+09:00',
+     'SK하이닉스 청주 P&T6 HBM4 조기 가동', (
+        'https://m.thebell.co.kr/m/newsview.asp?newskey=202612181421330280105212&svccode=04',
+        'https://www.thebell.co.kr/front/newsview.asp?key=202612181421330280105212')),
+    ('hbm_dram_capacity|samsung|HBM4E|2027', '2026-12-21T17:51:00+09:00',
+     '삼성전자 HBM4E 1c D램 생산라인 증설·전환 보도', (
+        'https://www.hankyung.com/article/2026122136981',
+        'https://www.hankyung.com/article/202612212703i')),
+)
+_PT = r'\bP\s*(?:&|＆|N|and|[- ])\s*T\s*([67])\b'
+_MONTHLY = r'(?:월\s*(?:최대\s*)?|최대\s*월\s*)([\d,]+(?:\.\d+)?)\s*(만)?\s*(?:[~～∼–-]\s*([\d,]+(?:\.\d+)?)\s*(만)?)?\s*장'
+
+
+def capacity_axis_text(text):
+    return bool(
+        (re.search(COMPANIES['skhynix'], text, re.I) and re.search(_PT,text,re.I)
+         and re.search(r'HBM|패키징|후공정',text,re.I)
+         and re.search(r'가동|반입|착공|양산|구축|지연|취소|capacity|operation|packaging|ramp',text,re.I))
+        or (re.search(COMPANIES['samsung'],text,re.I) and re.search(r'HBM\s*4E',text,re.I)
+            and re.search(r'증설|전환|투자|확충|생산라인|생산능력|웨이퍼|capacity|investment',text,re.I)))
+
+
+def _facility_range(m):
+    if not m:
+        return None
+    a,u,b,v = m.groups()
+    low=float(a.replace(',',''))*(10000 if u or (b and v) else 1)
+    high=float(b.replace(',',''))*(10000 if v or u else 1) if b else low
+    if not (0 < low <= high <= 1000000 and low.is_integer() and high.is_integer()):
+        return None
+    return [int(low),int(high)]
+
+
+def parse_capacity_facilities(item, body):
+    """Only full-text facility facts; no headline-only CAPA or investment."""
+    url=item.get('direct_link','')
+    domain=host(url)
+    if domain not in ('m.thebell.co.kr','thebell.co.kr','hankyung.com','news.skhynix.co.kr',
+                      'news.skhynix.com','news.samsung.com','semiconductor.samsung.com'):
+        return []
+    pub=item.get('published_at_kst','')
+    if not re.match(r'20\d{2}-\d{2}-\d{2}',pub):
+        return []
+    year=int(pub[:4])
+    title=item.get('title','')
+    raw=html.unescape(body or '')
+    sentences=[re.sub(r'\s+',' ',p).strip() for p in
+               re.split(r'\n+|(?<=[.!?다])\s+(?=[A-Z가-힣])',raw) if p.strip()]
+    # Preserve ordinary Korean sentences where a line break is inside a phrase.
+    text=re.sub(r'\s+',' ',raw)
+    rows=[]
+    if re.search(COMPANIES['skhynix'],title,re.I) or OFFICIAL.get(domain)=='skhynix':
+        for n in ('6','7'):
+            site=r'\bP\s*(?:&|＆|N|and|[- ])\s*T\s*'+n+r'\b'
+            relevant=[p for p in sentences if re.search(site,p,re.I)]
+            if not relevant or not re.search(r'HBM|고대역폭|첨단\s*패키징',text,re.I):
+                continue
+            actual=next((p for p in relevant if re.search(
+                r'조기\s*가동(?:했|에\s*돌입)|(?:가동|패키징|양산)(?:을|에)?\s*(?:시작했|개시했|돌입했)|'
+                r'(?:현재\s*)?가동\s*중(?:인\s*게\s*맞|이다|이라고)|(?:began|started)\s+(?:HBM4\s+)?(?:operations?|packaging|mass production)',
+                p,re.I) and not re.search(r'가동\s*중단|가동하지\s*않|가동.*(?:사실이\s*아니|부인)',p)),None)
+            stage='in_operation' if actual else None
+            proof=actual
+            if not stage:
+                for label,pattern in (
+                    ('cancelled',r'투자\s*(?:취소|철회)|건설\s*취소|(?:가동|양산)\s*취소'),
+                    ('delayed',r'(?:가동|양산|준공)\s*(?:일정이?\s*)?(?:지연|연기|미뤄)'),
+                    ('equipment_move_in',r'장비\s*(?:반입|설치)(?:을)?\s*(?:시작했|완료했|개시했)'),
+                    ('pilot',r'시험\s*생산(?:을)?\s*(?:시작했|개시했)'),
+                    ('construction',r'착공(?:했|에\s*돌입)|공사(?:를)?\s*시작했'),
+                    ('planned',r'가동\s*(?:예정|계획|목표)|양산\s*(?:예정|계획|목표)')):
+                    proof=next((p for p in relevant if re.search(pattern,p,re.I)),None)
+                    if proof:
+                        stage=label;break
+            if not stage:
+                continue
+            # P&T7's unchanged "being built" reference in P&T6 news is context,
+            # not a new P&T7 production or construction milestone.
+            if n=='7' and not re.search(site,title,re.I) and stage=='planned':
+                continue
+            q=None
+            oldq=re.search(r'당초.{0,22}?(?:(20\d{2})\s*년|(내년|올해))\s*([1-4])\s*분기',text)
+            if n=='6' and stage=='in_operation' and oldq:
+                q=f"{int(oldq[1]) if oldq[1] else year+(oldq[2]=='내년')}Q{oldq[3]}"
+            product='HBM4' if any(re.search(r'HBM\s*4(?!E)',p,re.I) for p in relevant) else 'HBM'
+            quote=any(re.search(r'관계자.{0,85}가동.{0,55}(?:현재\s*가동\s*중|가동\s*중인\s*게\s*맞)',p) for p in relevant)
+            value={'site':'PT'+n,'stage':stage,'product':product}
+            ref={'prior_expected_quarter':q,'company_quote_in_press':quote,
+                 'm15x_linked':n=='6' and bool(re.search(r'M15X',text,re.I)),
+                 'pt7_context':n=='6' and bool(re.search(r'P\s*&\s*T\s*7.{0,35}구축하고',text,re.I))}
+            rows.append(make_record('hbm_packaging_site',['skhynix','PT'+n],value,'stage','current',item,proof,
+                      scope='HBM_backend_packaging_not_frontend_WSPM',reference=ref))
+    if re.search(COMPANIES['samsung'],title,re.I) or OFFICIAL.get(domain)=='samsung':
+        if not re.search(r'HBM\s*4E',text,re.I) or not re.search(r'\b1c\b',text,re.I):
+            return rows
+        new=None; conv=None; capex=None; plan_sentences=[]
+        for p in sentences:
+            if re.search(r'\bP4\b.{0,18}?\bP5\b',p,re.I) and re.search(r'신설|신규|새로\s*구축|새로\s*설치|증설|구축할',p):
+                m=re.search(_MONTHLY,p,re.I)
+                if m:
+                    new=_facility_range(m); plan_sentences.append(p)
+            if re.search(r'\bP3\b',p,re.I) and re.search(r'전환|바꿀|바꾸|돌리는|변경',p):
+                m=re.search(_MONTHLY,p,re.I)
+                if m:
+                    conv=_facility_range(m); plan_sentences.append(p)
+            if re.search(r'HBM\s*4E|7세대.{0,24}HBM|7세대\s*HBM|HBM.{0,32}라인',p,re.I) and re.search(r'투입|투자',p):
+                m=re.search(r'([\d,]+(?:\.\d+)?)\s*조\s*(?:원)?\s*(?:이상|\+\s*[αa])',p,re.I)
+                if m:
+                    capex=float(m[1].replace(',','')); plan_sentences.append(p)
+        # P4+P5 is incremental capacity. P3 is a conversion, not incremental
+        # company-wide wafer capacity. Do not infer figures from a title.
+        if not (new and conv and capex and 0<capex<=1000):
+            return rows
+        target=None
+        target_context=' '.join([title,*plan_sentences])
+        m=re.search(r'(20\d{2})\s*년.{0,65}(?:HBM\s*4E|7세대|P4)',target_context,re.I)
+        if m: target=int(m[1])
+        elif re.search(r'내년',target_context): target=year+1
+        elif re.search(r'올해',target_context): target=year
+        if target is None or not year-1<=target<=year+5:
+            return rows
+        total=[new[0]+conv[0],new[1]+conv[1]]
+        # A reported total, if present, must reconcile with the component ranges.
+        for m in re.finditer(r'최대\s*월\s*([\d,]+)\s*(만)?\s*장|월\s*최대\s*([\d,]+)\s*(만)?\s*장',text):
+            amount=int((m[1] or m[3]).replace(',',''))*(10000 if m[2] or m[4] else 1)
+            if amount!=total[1]:
+                return rows
+        stage='reported_plan'
+        if OFFICIAL.get(domain)=='samsung':
+            stage='company_plan'
+            if re.search(r'이사회.{0,35}(?:결의|승인)',text):
+                stage='investment_decision'
+        ref={}
+        m=re.search(r'전체\s*D램\s*생산능력.{0,25}월\s*([\d,]+)\s*(만)?\s*장',text)
+        if m:
+            denom=int(m[1].replace(',',''))*(10000 if m[2] else 1)
+            if denom>=total[1]:ref['company_dram_wspm']=denom
+        m=re.search(r'HBM(?:4| 생산)|6세대 HBM',text,re.I)
+        if m and re.search(r'30\s*%\s*(?:가량|정도)?\s*(?:웃도|많|늘|증가)',text):
+            ref['reported_growth_pct']=30
+        value={'stage':stage,'process':'1c','new_wspm':new,'converted_wspm':conv,
+               'total_wspm':total,'capex_floor_krw_trillion':capex}
+        rows.append(make_record('hbm_dram_capacity',['samsung','HBM4E',str(target)],value,'wafers/month',str(target),item,
+                   'P4·P5 신규 및 P3 전환의 원문 수치 대조',scope='frontend_DRAM_WSPM_not_finished_HBM',reference=ref))
+    return rows
+
+
+def capacity_recovery_group(url):
+    for key,_,_,urls in CAPACITY_RECOVERY:
+        if url in urls:
+            return key
+        if key.startswith('hbm_packaging_site') and 'thebell.co.kr' in host(url) and '202612181421330280105212' in url:
+            return key
+    return ''
+
+
+def recover_capacity_sources(legacy, prior_notified):
+    """Retry these dated originals until a durable acknowledgement exists."""
+    rows=[];gaps=[];verified=set()
+    for key,pub,title,urls in CAPACITY_RECOVERY:
+        if key in prior_notified:
+            continue
+        for url in urls:
+            try:
+                raw=legacy.fetch(url,timeout=10).decode('utf-8',errors='replace')
+                body,_=read_document(raw)
+                found=[r for r in parse_capacity_facilities(
+                    {'direct_link':url,'title':title,'published_at_kst':pub,'source':host(url)},body)
+                    if r['key']==key]
+                if found:
+                    rows.extend(found);verified.add(key);break
+                gaps.append('HBM 설비 원문 판정 보류: '+key+' / '+host(url))
+            except Exception as exc:
+                gaps.append('HBM 설비 원문 조회 실패: '+key+' / '+host(url)+' / '+type(exc).__name__)
+    return rows,gaps,verified
+
+
 def parse_records(item, body):
     records, gaps = [], []
     published = item.get('published_at_kst', '')
+    records.extend(parse_capacity_facilities(item, body))
     malaysia = _malaysia_export_record(item, body)
     if malaysia:
         records.append(malaysia)
@@ -2961,6 +3147,14 @@ def update_state(state, records, now, seeds=None):
         if old and RANK.get(r['evidence'], 0) < RANK.get(old['evidence'], 0):
             state['coverage'][key] = '하위 증거는 기존 확정값을 덮어쓰지 않음'
             continue
+        if old and r['axis']=='hbm_packaging_site':
+            # Later restatements of an already realized site's old plan must
+            # not reset the actual stage. Explicit delay/cancellation stays reportable.
+            ranks={'planned':0,'construction':1,'equipment_move_in':2,'pilot':3,'in_operation':4}
+            before=old['value'].get('stage'); after=r['value'].get('stage')
+            if before in ranks and after in ranks and ranks[after]<ranks[before]:
+                state['coverage'][key]='실제 가동 등 상위 단계 보존: 과거 계획·준비 재인용은 신규 변화 아님'
+                continue
         state['latest'][key] = r
         if r['axis'] in ('rdimm', 'rdimm_quote', 'ddr5_chip_quote') and r['as_of'] < (now - timedelta(days=10)).date().isoformat():
             state['coverage'][key] = '지연 원자료: 현재 가격 알림 보류'
@@ -2983,7 +3177,7 @@ def update_state(state, records, now, seeds=None):
         if old and r['value'] == old['value'] and RANK.get(r['evidence'], 0) > RANK.get(old['evidence'], 0):
             reasons.append('근거 등급 상향')
         fresh = r['as_of'] >= (now - timedelta(days=14)).date().isoformat()
-        if not old and not fresh:
+        if not old and not fresh and r['axis'] not in CAPACITY_AXES:
             state['last_notified'][key] = r
             continue
         if not reasons:
@@ -2995,6 +3189,42 @@ def update_state(state, records, now, seeds=None):
 
 def render(change, rate=None):
     r = change['record']
+    if r['axis'] in CAPACITY_AXES:
+        v=r['value']; ref=r.get('reference') or {}
+        labels={'in_operation':'실제 가동 보도','planned':'가동 계획','construction':'착공',
+                'equipment_move_in':'장비 반입','pilot':'시험생산','delayed':'지연','cancelled':'취소',
+                'reported_plan':'업계 보도·회사 공식 미확정','company_plan':'회사 공식 계획',
+                'investment_decision':'회사 투자결정'}
+        stage=labels.get(v['stage'],v['stage'])
+        if r['axis']=='hbm_packaging_site':
+            site=html.escape(v['site'].replace('PT','P&T'))
+            lines=[f'<b>SK하이닉스 청주 {site} | {stage}</b>',
+                   f'• 제품·공정: {v["product"]} 후공정 패키징']
+            if ref.get('prior_expected_quarter'):
+                lines.append(f'• 기존 {ref["prior_expected_quarter"]} 가동 예상 → {r["as_of"]}까지 가동 확인 보도 (실제 개시일 미공개)')
+            if ref.get('company_quote_in_press'):
+                lines.append('• 회사 관계자 가동 확인 인용 / 회사 자체 공시와 구분')
+            if ref.get('m15x_linked'):
+                lines.append('• M15X D램 전공정과 청주 후공정 연계')
+            if ref.get('pt7_context'):
+                lines.append('• P&T7 추가 구축 진행 보도 / 가동 개시 아님')
+            lines.append('• 월 처리량·수율·완제품 출하량은 미공개; 전공정 웨이퍼 생산능력으로 환산하지 않음')
+        else:
+            f=lambda x:f'{x[0]:,}~{x[1]:,}장' if x[0]!=x[1] else f'{x[0]:,}장'
+            lines=[f'<b>삼성전자 {r["period"]} HBM4E용 D램 증설 | {stage}</b>',
+                   f'• 1c 전공정 투자: {v["capex_floor_krw_trillion"]:g}조원 이상',
+                   f'• P4·P5 신규: 월 {f(v["new_wspm"])}',
+                   f'• P3 범용 D램 전환: 월 {f(v["converted_wspm"])}',
+                   f'• 합계: 월 {f(v["total_wspm"])} (웨이퍼 기준, 신규+전환)']
+            if ref.get('company_dram_wspm'):
+                den=ref['company_dram_wspm']
+                lines.append(f'• 기사 비교 기준 전체 D램 월 {den:,}장 대비 최대 {100*v["total_wspm"][1]/den:.1f}% (기존 기준 대비, 미래 비중 아님)')
+            if ref.get('reported_growth_pct') is not None:
+                lines.append(f'• 기사상 기존 HBM4 생산능력 대비 약 {ref["reported_growth_pct"]}% 확대')
+            lines.append('• P3는 기존 라인 전환으로 전사 순증설과 다름; 고객 승인·장비 반입·수율·양산·매출 별도 확인')
+        lines.extend(['• 변화: '+html.escape(' / '.join(change['reasons'])),
+                      '• 원문 기준일: '+html.escape(r['as_of'])+' · <a href="'+html.escape(r['source_url'],quote=True)+'">원문</a>'])
+        return '\n'.join(lines)
     if r['axis'] in ('cycle_server_dram_price', 'cycle_hbm_renewal', 'cycle_memory_utilization'):
         v = r['value']
         if r['axis'] == 'cycle_server_dram_price':
@@ -3566,7 +3796,10 @@ def main():
     baseline = json.loads((ROOT / 'data/hbm_memory_baselines.json').read_text(encoding='utf-8'))
     original_descriptor = legacy.event_state_descriptor
     rejected_generic = []
+    capacity_handled = set()
     def guarded_descriptor(e):
+        if e.get('id') in capacity_handled and legacy.classify_event(e)[0] in ('생산능력·증산','기타','HBM4E 검증·양산'):
+            return '', '', ''
         text = (e.get('title','') + ' ' + e.get('description','')).lower()
         structured_revenue = (
             'hbm' in text
@@ -3671,7 +3904,7 @@ def main():
         'philoptics', '필옵틱스', 'jntc', '제이앤티씨', 'absolics', '앱솔릭스',
         'samsung electro-mechanics', '삼성전기', 'edaily', '이데일리',
         'dealsite', '딜사이트', 'chemtronics', '켐트로닉스', 'kind.krx.co.kr',
-        'thelec', 'the elec', 'thelec.kr', '국민일보', 'kmib', 'kmib.co.kr',
+        'thelec', 'the elec', 'thelec.kr', 'thebell', '더벨', '국민일보', 'kmib', 'kmib.co.kr',
         'lg innotek', 'lginnotek', 'samsung electro-mechanics', 'samsungsem', 'skc',
         'ctee.com.tw', '工商時報', 'tsmc.com', 'aseglobal.com', 'innolux.com', 'pti.com.tw', 'chipmos.com',
         'opencompute.org', 'sandisk.com', 'news.skhynix.co.kr', 'news.skhynix.com',
@@ -3684,6 +3917,9 @@ def main():
     body_cache = {}
     def gather():
         events = original_read()
+        recovery_rows, recovery_gaps, recovered = recover_capacity_sources(legacy, (initial.get('memory_axes') or {}).get('last_notified') or {})
+        observed.extend(recovery_rows)
+        coverage.extend(recovery_gaps)
         eligible = []
         for e in events:
             if not is_axis_text(e.get('title', '') + ' ' + e.get('description', '')):
@@ -3702,6 +3938,10 @@ def main():
             coverage.append(f'원문 조회 예산 적용: 후보 {len(eligible)}건 중 우선순위 상위 {max_body_fetches}건 정밀 확인')
         for e in eligible[:max_body_fetches]:
             url = e.get('direct_link', '')
+            if capacity_recovery_group(url) in recovered:
+                capacity_handled.add(e.get('id'))
+                # Keep other existing typed parsers active, but use the canonical
+                # full-text recovery record for this specific facility event.
             try:
                 if url not in body_cache:
                     raw = legacy.fetch(url, timeout=8).decode('utf-8', errors='replace')
@@ -3711,10 +3951,18 @@ def main():
                 if pub:
                     source['published_at_kst'] = pub
                 rows, gaps = parse_records(source, body)
+                if any(r['axis'] in CAPACITY_AXES for r in rows):
+                    capacity_handled.add(e.get('id'))
+                group = capacity_recovery_group(url)
+                if group in recovered:
+                    rows = [r for r in rows if r['key']!=group]
                 observed.extend(rows)
                 coverage.extend(gaps)
             except Exception as exc:
                 coverage.append('원문 확인 실패: ' + host(url) + ' / ' + type(exc).__name__)
+        for e in events:
+            if capacity_recovery_group(e.get('direct_link','')) in recovered:
+                capacity_handled.add(e.get('id'))
         return [e for e in events if original_relevant(e.get('title', '') + ' ' + e.get('description', ''))]
     legacy.read_events = gather
     legacy.main()
