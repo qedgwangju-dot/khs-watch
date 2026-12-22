@@ -4354,7 +4354,11 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         report_items = []
     prepared_items = [p for p in (_prepare_report_item(x) for x in report_items) if p is not None]
 
+    # Do not mark eligible, capped-out candidates as already delivered.
+    deferred = ({x["fingerprint"] for x in new_items} - {x["fingerprint"] for x in report_items}) if initialized and not force_notify else set()
     for item in items:
+        if item["fingerprint"] in deferred:
+            continue
         seen[item["fingerprint"]] = {
             "title": item["title"],
             "source": item.get("source"),
@@ -4443,7 +4447,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY,DEC21_EVIDENCE_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -9314,6 +9318,186 @@ def _stage_dec13_details(source_errors,now=None,read=None):
     return True
 
 
+# Independently verified details, not generic headline acknowledgements.
+DEC21_EVIDENCE_KEY = "memory_dec21_supply_and_omdia_detail"
+DEC21_TF_PRIOR = "https://www.trendforce.com/presscenter/news/20261125-13321.html"
+DEC21_TF_OUTLOOK = "https://www.trendforce.com/research/download/RP261218KL"
+DEC21_TF_BULLETIN = "https://www.trendforce.com/research/download/RP261216WI"
+DEC21_ELEC = "https://www.thelec.kr/news/articleView.html?idxno=66972"
+DEC21_OMDIA = "https://omdia.tech.informa.com/om147642/dram-market-tracker--4q26-database"
+DEC21_YNA = "https://www.yna.co.kr/view/AKR20261218148800003?section=industry/all"
+DEC21_CHOSUN = "https://biz.chosun.com/en/en-it/2026/12/20/AYGQNEQ7QBEHZA4U7H72E2NHFI/"
+DEC21_TF_HEADER = "<b>[TrendForce 2027 메모리 수급 전망 반전 — 12/21 보강]</b>"
+DEC21_SPOT_HEADER = "<b>[DRAM 현물·재고·계약가격 선행경보 — 12/16~17 보강]</b>"
+DEC21_OMDIA_HEADER = "<b>[Omdia 2027 DRAM 전망 상향·2030년 추세 — 12/20 보강]</b>"
+DEC21_EVENTS = {"trend_id":"trendforce-20261221-2027-dram-sufficiency-v1",
+                "spot_id":"trendforce-20261216-thelec-66972-spot-v1",
+                "omdia_id":"omdia-4q26-20261220-dram-revision-v1"}
+
+
+def _dec21_norm(body):
+    return _clean(body).casefold().replace("’","'").replace("–","-").replace("％","%")
+
+
+def _dec21_verified(name,body):
+    s=_dec21_norm(body)
+    def all_terms(*terms):return all(t in s for t in terms)
+    if name=="prior":
+        return all_terms("25 november 2026","2027","dram market is expected to remain undersupplied",
+                         "north american csps quickly absorbed","oversupplied market","nand flash")
+    if name=="outlook":
+        return (all_terms("2027 memory outlook: bis rules ease memory shortage","2026-12-21",
+                          "rdimm inventory is piling up","pc oems are also pulling in less",
+                          "consumer dram prices should start falling in late 2027",
+                          "full-year asp and supplier revenue are still expected to grow",
+                          "nand flash oversupply widens","contract prices are expected to fall step by step from 1h27",
+                          "flat full-year asp and revenue growth coming from higher bit shipments",
+                          "server shipment growth downward","notebook and smartphone volumes to decline in 2027",
+                          "enterprise ssd's share of total demand keeps rising",
+                          "lowered its 2027 bit demand forecasts for both dram and nand flash")
+                and ("downgrade in server demand to shift 2027 dram market into mild oversupply" in s
+                     or "market is expected to move into a mild oversupply in 2027" in s)
+                and ("dram undersupply is expected to ease" in s or "dram market's undersupply will be eased" in s))
+    if name=="bulletin":
+        return all_terms("dram market bulletin - dec. 16, 2026","2026-12-16","possibly turn negative by year-end",
+                         "inventory should come back down in 1h27","supply is being redirected to us csps",
+                         "server memory inventory is building","focus on destocking")
+    if name=="elec":
+        s=re.sub(r"[\s,]","",s)
+        return (all_terms("ddr5까지현물가하락","16일시장조사업체트렌드포스")
+                and all(re.search(p,s) for p in (
+                    r"ddr516기가비트\(gb\).{0,120}11\.6%하락.{0,100}52\.5달러.{0,80}61\.5달러.{0,30}14\.6%",
+                    r"ddr48gb.{0,80}39\.8달러.{0,70}47\.04달러.{0,30}15\.4%",
+                    r"ddr416gb.{0,80}68\.5달러.{0,70}83\.61달러.{0,30}18\.1%",
+                    r"지난7일.{0,30}ddr532기가바이트\(gb\)rdimm.{0,80}1365달러.{0,30}12\.78%하락",
+                    r"4분기pc용d램고정거래가격.{0,80}18[~∼-]23%.{0,30}5%p축소")))
+    if name=="catalog":
+        return all_terms("dram market tracker","4q26 database") and ("16 dec 2026" in s or "2026-12-16" in s)
+    if name=="yna":
+        s=re.sub(r"[\s,]","",s)
+        return all_terms("옴디아","2026년12월20일","1gb당2.36달러","1.67달러","40.9%","1.60달러","2.10달러",
+                         "31.5%","9.4%포인트","1조1천428억달러","6천850억달러","66.8%","6천348억달러","1조14억달러","57.8%",
+                         "1조2천604억달러","1조1천834억달러","1조2천748억달러","10.3%","6.1%감소","7.7%",
+                         "49.2%","52.7%","2.21달러","1.68달러","1.44달러","6.5%","23.7%","14.8%",
+                         "4천93억gb","4천845억gb","5천713억gb","7천26억gb","8천880억gb","29.4%","18.4%","17.9%","23.0%","26.4%")
+    if name=="chosun":
+        return all_terms("omdia","2026.12.20","40.9%","31.5%","9.4 percentage points","66.8%","57.8%",
+                         "$1.1428 trillion","$685 billion","$1.2604 trillion","$1.1834 trillion","$1.2748 trillion",
+                         "10.3%","6.1%","7.7%","52.7%","49.2%","$2.21","$1.68","$1.44","484.5 billion gb","888 billion gb")
+    return False
+
+
+def _dec21_family(item):
+    title=_clean(item.get("title") or "").casefold()
+    if re.search(r"정정|철회|correction|retraction|corrected",title):return False
+    url=urllib.parse.urlsplit(str(item.get("link") or ""))
+    for link in (DEC21_TF_OUTLOOK,DEC21_TF_BULLETIN,DEC21_ELEC,DEC21_YNA,DEC21_CHOSUN):
+        u=urllib.parse.urlsplit(link)
+        if (url.hostname or "").removeprefix("www.")==(u.hostname or "").removeprefix("www.") and url.path.rstrip("/")==u.path.rstrip("/"):
+            if link!=DEC21_ELEC or urllib.parse.parse_qs(url.query).get("idxno")==["66972"]:return True
+    day=str(item.get("published_kst") or "")[:10]
+    if "2026-12-16"<=day<="2026-12-22" and title.startswith(("2027 memory outlook: bis rules ease memory shortage","dram market bulletin - dec. 16, 2026","ddr5까지 현물가 하락")):return True
+    return ("2026-12-20"<=day<="2026-12-22" and ("옴디아" in title or "omdia" in title)
+            and bool(re.search(r"40\.9%|32.{0,6}41%|1조.{0,8}달러|1 trillion",title)))
+
+
+DEC21_SPOT = (("DDR5 16Gb","10월 말",61.5,52.5,-14.6),("DDR4 8Gb","10/27",47.04,39.8,-15.4),
+              ("DDR4 16Gb","10/14",83.61,68.5,-18.1))
+DEC21_OMDIA_ROWS = ((2026,6850,1.67,4093,None,None,29.4),(2027,11428,2.36,4845,66.8,40.9,18.4),
+                    (2028,12604,2.21,5713,10.3,-6.5,17.9),(2029,11834,1.68,7026,-6.1,-23.7,23.0),
+                    (2030,12748,1.44,8880,7.7,-14.8,26.4))
+
+
+def _dec21_report(kind):
+    if kind=="trend_id":
+        return [DEC21_TF_HEADER,"기준일: 2026-11-25 → 12-21 공식 공개 요약·목차",
+                "한눈에: <b>2027 DRAM 공급 부족 → 소폭 공급과잉 전망</b>",
+                "• DRAM 수급: 11/25 공급 부족 → 12/21 소폭 공급과잉(목차) 전망.",
+                "• NAND 수급: 11/25 공급과잉 → 12/21 공급과잉 확대 전망.",
+                "• 확인 수준: DRAM 공개 본문은 공급 부족 완화, 목차는 소폭 과잉 전환. 유료 수급률·비트 수급 원표 미확보; 정확한 과잉률 미확인.",
+                "• 미국 산업안보국(BIS) 규제 강화와 일부 클라우드 사업자의 자금 압박으로 2027년 서버 구매·출하 성장 전망 하향(2026년보다 낮음).",
+                "• 중국 서버 DRAM 주문 축소·RDIMM 재고 누적·PC 구매 감소와 제조사 생산능력 확대가 동시 진행.",
+                "• 소비자 DRAM 가격은 2027년 말 하락 전망이나 연간 평균판매단가(ASP)와 공급사 매출 증가 전망 유지.",
+                "• NAND는 2027년 상반기부터 계약가 하락·연간 ASP 보합 전망; 매출은 비트 출하량에 의존. 기업용 SSD 수요 비중은 확대.",
+                "• 노트북·스마트폰 출하 감소 전망, 저사양·대체 부품/저장용량 축소, DRAM/NAND 비트 수요 전망 동반 하향.",
+                "• 기존 12/21 일반 알림의 누락 세부 보충; 신규 보고서나 실제 공급과잉 확정 아님.",
+                "• 영향: 범용 가격 협상력·마진 위험 증가, 고객 조달비 완화 가능; HBM·장기계약·제품 구성은 별도.",
+                "• 다음 확인: 북미 추가 발주/중국 감축분, RDIMM 재고, 생산능력·가동률·계약가·비트 출하."]
+    if kind=="spot_id":
+        lines=[DEC21_SPOT_HEADER,"기준일: 12/16 TrendForce 공개 요약 · 디일렉 12월 중순 보도",
+               "한눈에: <b>DDR4 하락 → DDR5·서버용 RDIMM까지 약세</b>"]
+        for name,date,a,b,pct in DEC21_SPOT:
+            lines += [f"• {name} 기존({date}): {a:g}달러",f"• {name} 신규(기사 직전일): {b:g}달러",f"• {name} 기간 변동률: {pct:g}%."]
+        return lines+["• DDR5 16Gb 4주 변동률: -11.6%.","• DDR5 32GB RDIMM 12/7 현물: 1,365달러",
+                      "• DDR5 32GB RDIMM 주간 변동률: -12.78%.",
+                      "• PC DRAM 3Q26 계약가 상승률: +18~23%.","• PC DRAM 4Q26 상승폭 변화: -5%p.",
+                      "• 비교기간·품목별 기준이 다름. RDIMM 전주 절대 호가 미공개. 4분기 +13~18%는 기존 구간에서 5%p 차감한 자체 계산.",
+                      "• 12/16 공식 요약: 중국 해외 연산능력 제한·서버 메모리 재고 증가, 미국 CSP로 공급 이전. 공급사 재고는 2027년 상반기 감소 전망.",
+                      "• 고객 재고 소진·저사양 전환·신규 구매 축소, 소비자 계약가 상승폭 축소 및 2027년 말 하락 가능성.",
+                      "• 다음 확인: 북미 주문 증가에도 RDIMM 재고가 쌓이면 하반기 범용 DRAM 계약가 전망 하향 위험. 실제 재고량·발주량·취소 건수 미확인."]
+    lines=[DEC21_OMDIA_HEADER,"기준일: 2026-12-16 공식 자료 목록 · 12/20 공개 인용 보도",
+           "한눈에: <b>2027 DRAM 가격 +9.4%p · 매출 성장률 +9%p 상향</b>",
+           "• 2027년 ASP 상승률 수정: +31.5% → +40.9% (+9.4%p).",
+           "• 2027년 매출 성장률 수정: +57.8% → +66.8% (+9.0%p).",
+           "• 2025~2030년 연평균 성장률 수정: +49.2% → +52.7% (+3.5%p).",
+           "• 2026년 9월 예상 매출: 6,348억달러","• 2027년 9월 예상 매출: 10,014억달러",
+           "• 2026년 9월 예상 Gb당 ASP: 1.60달러","• 2027년 9월 예상 Gb당 ASP: 2.10달러"]
+    for year,r,p,q,rg,pg,qg in DEC21_OMDIA_ROWS:
+        lines += [f"• {year}년 시장 매출: {r:,}억달러",f"• {year}년 Gb당 ASP: {p:.2f}달러",f"• {year}년 비트 출하량: {q:,}억Gb"]
+        if rg is not None:lines.append(f"• {year}년 전년비: 매출 {rg:+.1f}% / ASP {pg:+.1f}% / 비트 출하 {qg:+.1f}%.")
+        else:lines.append(f"• {year}년 비트 출하 증가율: {qg:+.1f}%.")
+    return lines+["• 공식 자료 목록과 두 공개 인용 보도 대조; Omdia 유료 원표 미열람. 2026 추정, 2027~2030 전망.",
+                  "• 연간 ASP 전망은 단기 현물 가격과 다름. 2028년 이후 출하량으로 가격 하락을 상쇄하는 모델.",
+                  "• 2029년 가격 -23.7%·출하 +23.0%로 매출 역성장 예상. 장기계약 이행·재협상·재고·공정 수율 확인.",
+                  "• TrendForce는 분기·품목별 공급과잉 경보, Omdia는 시장 전체 연간 가격·물량 전망; 같은 지표로 단정 금지."]
+
+
+def _stage_dec21_evidence(source_errors,now=None,read=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,21):return False
+    previous=load_state()
+    old=dict(previous.get(DEC21_EVIDENCE_KEY) or {})
+    rec=dict(old);notes=[];sections=[]
+    read=read or _kb_dec1_read
+    for key,checks in (("trend_id",(("prior",DEC21_TF_PRIOR),("outlook",DEC21_TF_OUTLOOK))),
+                       ("spot_id",(("bulletin",DEC21_TF_BULLETIN),("elec",DEC21_ELEC))),
+                       ("omdia_id",(("catalog",DEC21_OMDIA),("yna",DEC21_YNA),("chosun",DEC21_CHOSUN)))):
+        if old.get(key)==DEC21_EVENTS[key]:continue
+        valid=True
+        for name,url in checks:
+            try:
+                if not _dec21_verified(name,read(url)):raise ValueError("body_or_scope_unverified")
+            except Exception as exc:
+                valid=False;notes.append((url,type(exc).__name__))
+        if not valid:continue
+        rec[key]=DEC21_EVENTS[key]
+        rec[key+"_sources"]=[u for _,u in checks]
+        if key=="trend_id":
+            rec["dram_sufficiency"]={"old":"undersupply","new":"mild_oversupply_in_toc","summary":"shortage_eases","exact_pct":None}
+        elif key=="spot_id":
+            rec["spot_pairs"]={n:[a,b,p] for n,_,a,b,p in DEC21_SPOT}
+            rec["rdimm"]={"date":"2026-12-07","GB":32,"usd":1365,"wow":-12.78,"prior_usd":None}
+        else:
+            rec["omdia_rows"]=[list(row) for row in DEC21_OMDIA_ROWS]
+            rec["omdia_revision"]={"asp_pct":[31.5,40.9],"revenue_pct":[57.8,66.8],"cagr_pct":[49.2,52.7]}
+        sections.append("\n".join(_dec21_report(key)+[f'• <a href="{html.escape(u,quote=True)}">검증 출처</a>' for _,u in checks]))
+    if notes:
+        print("dec21_evidence_source_held="+repr(notes))
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- 12/21 메모리·Omdia 원천 검증 보류(미발표 아님): "+repr(notes)+"\n")
+    if not sections:return False
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[DEC21_EVIDENCE_KEY]=rec
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified Dec21 details only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(sections+([prior] if prior else []))+"\n",encoding="utf-8")
+    print("dec21_evidence_pending=true")
+    return True
+
+
 def main() -> int:
     scan_started = dt.datetime.now(KST)
     items, errors = collect()
@@ -9330,7 +9514,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not _dec21_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -9394,6 +9578,8 @@ def main() -> int:
                         or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup
                         or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12)
                         else _stage_dec13_details(errors))
+    dec21_evidence=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27 or cycle_followups or bofa_followup or nomura_followup or export_pv_followup or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12 or dec13_details)
+                    else _stage_dec21_evidence(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -9480,6 +9666,10 @@ def main() -> int:
         if old_detail.get("jpm_2027_revision_id") != new_detail.get("jpm_2027_revision_id"):
             required.append("⑧ JP모건 2027년 ASP 상향·수급 전환")
             required.append("2027년 범용 DRAM 수정: +29% → +38% (+9%p).")
+        old_dec21=load_state().get(DEC21_EVIDENCE_KEY) or {}
+        new_dec21=staged_doc.get(DEC21_EVIDENCE_KEY) or {}
+        for key,header in (("trend_id",DEC21_TF_HEADER),("spot_id",DEC21_SPOT_HEADER),("omdia_id",DEC21_OMDIA_HEADER)):
+            if old_dec21.get(key)!=new_dec21.get(key):required.append(header)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -9487,6 +9677,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if dec21_evidence:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"dec21_evidence_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if dec13_details:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"dec13_detail_only_alert=true incomplete_rss_sources={len(errors)}")

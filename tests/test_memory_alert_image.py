@@ -403,5 +403,35 @@ class JPM2027ImageRegressionTests(unittest.TestCase):
                     m.render_pages(value,pathlib.Path(td))
 
 
+
+class Dec21EvidenceImageTests(unittest.TestCase):
+    def test_data_integrity_and_render(self):
+        from scripts import memory_spot_cycle_watch as w
+        from PIL import Image
+        tf="\n".join(w._dec21_report("trend_id"))
+        spot="\n".join(w._dec21_report("spot_id"))
+        omdia="\n".join(w._dec21_report("omdia_id"))
+        charts=m.dec21_evidence_charts(tf+m.BREAK+spot)
+        self.assertEqual(len(charts),5)
+        self.assertEqual(charts[2]["rows"][0],("DDR5 16Gb",-14.6))
+        self.assertEqual(charts[2]["rows"][-1],("RDIMM 32GB · 주간",-12.78))
+        self.assertEqual(charts[3]["rows"][0][1:],(61.5,52.5))
+        for bad in (tf.replace("소폭 공급과잉(목차)","심각한 공급 부족"),spot.replace("52.5달러","52.0달러"),omdia.replace("12,748억달러","12,478억달러")):
+            with self.assertRaises(ValueError):m.dec21_evidence_charts(bad)
+        c=m.dec21_evidence_charts(omdia)
+        self.assertEqual(len(c),6)
+        self.assertEqual(c[-3]["rows"][-1],("2030",12748.0))
+        with tempfile.TemporaryDirectory() as td:
+            for body in (tf+m.BREAK+spot,omdia):
+                pages=m.render_pages(body,pathlib.Path(td))
+                self.assertTrue(pages)
+                for p in pages:
+                    with Image.open(p["path"]) as im:
+                        self.assertEqual(im.format,"PNG")
+                        self.assertEqual(im.width,m.WIDTH)
+                        self.assertLessEqual(im.height,m.MAX_HEIGHT)
+                        im.verify()
+
+
 if __name__=="__main__":
     unittest.main()

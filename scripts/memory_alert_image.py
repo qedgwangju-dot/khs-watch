@@ -429,7 +429,7 @@ def current_comparison_charts(value):
         if kind=="title":
             jp="JP모건 메모리 가격 정점·LTA·HBM 수익성" in line
             jp_present=jp_present or jp
-            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수"))
+            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수","TrendForce 2027 메모리 수급 전망 반전","DRAM 현물·재고·계약가격 선행경보","Omdia 2027 DRAM 전망 상향·2030년 추세"))
         line=line.strip()
         if jp:
             m=re.fullmatch(r"• (범용 DRAM|HBM|NAND) 연간 ASP: 2027년 ("+n+r")% → 2028년 ("+n+r")% \([+\-−]\d+%p\)\.",line)
@@ -575,6 +575,96 @@ def draw_comparison_range(d,chart,fonts,left,right,y,h,card):
             d.line((px(v0),z+34,px(v1),z+34),fill=color,width=8)
             for v in (v0,v1):d.ellipse((px(v)-4,z+30,px(v)+4,z+38),fill=color)
 
+def dec21_evidence_charts(value):
+    sections={};active=None
+    markers={"TrendForce 2027 메모리 수급 전망 반전":"tf","DRAM 현물·재고·계약가격 선행경보":"spot","Omdia 2027 DRAM 전망 상향·2030년 추세":"omdia"}
+    for line,_,kind in parsed_lines(value):
+        if line is None:active=None;continue
+        if kind=="title":
+            active=next((k for marker,k in markers.items() if marker in line),None)
+            if active:sections.setdefault(active,[])
+        if active:sections[active].append(line.strip())
+    result=[]
+    def exact(lines,line):
+        if line not in lines:raise ValueError("dec21_missing_evidence:"+line[:50])
+    def val(lines,label,unit,expected):
+        pattern=r"^• "+re.escape(label)+r":\s*([+-]?\d[\d,]*(?:\.\d+)?)"+re.escape(unit)+r"(?:\s*\([^)]*\))?\.?$"
+        hits=[float(x.group(1).replace(",","")) for line in lines if (x:=re.fullmatch(pattern,line))]
+        if len(hits)!=1 or abs(hits[0]-expected)>1e-8:raise ValueError("dec21_numeric_evidence_mismatch:"+label)
+        return hits[0]
+    def cmp(title,basis,rows,labels,unit,signed=False):
+        return {"kind":"comparison","title":title,"basis":basis,"rows":rows,"labels":labels,"unit":unit,"delta":True,"lower":False,"signed":signed,"links":[]}
+    def series(title,basis,rows,unit,signed=False):
+        return {"kind":"memory_series","title":title,"basis":basis,"rows":rows,"unit":unit,"signed":signed,"links":[]}
+    if "tf" in sections:
+        a=sections["tf"]
+        exact(a,"• DRAM 수급: 11/25 공급 부족 → 12/21 소폭 공급과잉(목차) 전망.")
+        exact(a,"• NAND 수급: 11/25 공급과잉 → 12/21 공급과잉 확대 전망.")
+        result.append({"kind":"order_split","title":"2027 메모리 수급 전망 반전","basis":"TrendForce 11/25 → 12/21 · 공개 목차/요약 · 원표 미확인",
+                       "rows":[("DRAM","11/25 공급 부족","12/21 소폭 공급과잉(목차)"),("NAND","11/25 공급과잉","12/21 공급과잉 확대")],"links":[]})
+        result.append({"kind":"order_split","title":"2027 가격·매출 전망 차이","basis":"12/21 전망 · 확정 실적 아님",
+                       "rows":[("DRAM","소비자용 연말 가격 하락","연간 ASP·매출 증가"),("NAND","상반기부터 계약가 하락","ASP 보합·출하 성장 의존")],"links":[]})
+    if "spot" in sections:
+        a=sections["spot"];pairs=[];rates=[]
+        for name,date,x,z,r in (("DDR5 16Gb","10월 말",61.5,52.5,-14.6),("DDR4 8Gb","10/27",47.04,39.8,-15.4),("DDR4 16Gb","10/14",83.61,68.5,-18.1)):
+            x=val(a,name+" 기존("+date+")","달러",x);z=val(a,name+" 신규(기사 직전일)","달러",z);r=val(a,name+" 기간 변동률","%",r)
+            if abs((z/x-1)*100-r)>0.065:raise ValueError("dec21_spot_delta_mismatch")
+            pairs.append((name+" · "+date,x,z));rates.append((name,r))
+        rates.append(("DDR5 16Gb · 4주",val(a,"DDR5 16Gb 4주 변동률","%",-11.6)))
+        val(a,"DDR5 32GB RDIMM 12/7 현물","달러",1365)
+        rates.append(("RDIMM 32GB · 주간",val(a,"DDR5 32GB RDIMM 주간 변동률","%",-12.78)))
+        exact(a,"• PC DRAM 3Q26 계약가 상승률: +18~23%.");exact(a,"• PC DRAM 4Q26 상승폭 변화: -5%p.")
+        result.append(series("DRAM 현물가격 하락률","디일렉 인용 · 품목별 비교기간 다름",rates,"%",True))
+        result.append(cmp("칩 현물가격 변화","10월 기준 → 기사 직전일 · 달러 호가",pairs,("기준 가격","신규 가격"),"달러"))
+        result.append({"kind":"comparison_range","title":"PC DRAM 계약가 상승폭 둔화","basis":"3Q26 구간 → 4Q26 5%p 차감 계산 · 전망",
+                       "rows":[("분기 계약가 상승률",18,23,13,18)],"unit":"%","links":[]})
+    if "omdia" in sections:
+        a=sections["omdia"]
+        for line in ("• 2027년 ASP 상승률 수정: +31.5% → +40.9% (+9.4%p).",
+                     "• 2027년 매출 성장률 수정: +57.8% → +66.8% (+9.0%p).",
+                     "• 2025~2030년 연평균 성장률 수정: +49.2% → +52.7% (+3.5%p)."):exact(a,line)
+        result.append(cmp("Omdia 전망 상향폭","9월 → 12월 인용 · 원표 미확인",[("2027 ASP 상승률",31.5,40.9),("2027 매출 성장률",57.8,66.8),("2025~2030 연평균",49.2,52.7)],("9월 전망","12월 전망"),"%",True))
+        rev=[];asp=[];bits=[]
+        for y,r,p,q in ((2026,6850,1.67,4093),(2027,11428,2.36,4845),(2028,12604,2.21,5713),(2029,11834,1.68,7026),(2030,12748,1.44,8880)):
+            rev.append((str(y),val(a,f"{y}년 시장 매출","억달러",r)))
+            asp.append((str(y),val(a,f"{y}년 Gb당 ASP","달러",p)))
+            bits.append((str(y),val(a,f"{y}년 비트 출하량","억Gb",q)))
+        oldr=[val(a,"2026년 9월 예상 매출","억달러",6348),val(a,"2027년 9월 예상 매출","억달러",10014)]
+        oldp=[val(a,"2026년 9월 예상 Gb당 ASP","달러",1.60),val(a,"2027년 9월 예상 Gb당 ASP","달러",2.10)]
+        for y,r,p,q in ((2027,66.8,40.9,18.4),(2028,10.3,-6.5,17.9),(2029,-6.1,-23.7,23.0),(2030,7.7,-14.8,26.4)):
+            exact(a,f"• {y}년 전년비: 매출 {r:+.1f}% / ASP {p:+.1f}% / 비트 출하 {q:+.1f}%.")
+            if abs((1+p/100)*(1+q/100)*100-100-r)>0.15:raise ValueError("omdia_price_volume_revenue_inconsistent")
+        result.append(cmp("매출 전망 수정 금액","9월 → 12월 · 억달러",[(str(2026+i),oldr[i],rev[i][1]) for i in range(2)],("9월","12월"),"억달러"))
+        result.append(cmp("Gb당 평균판매단가 수정","9월 → 12월 · 달러/Gb",[(str(2026+i),oldp[i],asp[i][1]) for i in range(2)],("9월","12월"),"달러"))
+        result.extend([series("세계 DRAM 연간 매출","2026 추정 · 2027~2030 전망 · 억달러",rev,"억달러"),
+                       series("Gb당 평균판매단가","2026 추정 · 2027~2030 전망 · 달러",asp,"달러"),
+                       series("DRAM 비트 출하량","2026 추정 · 2027~2030 전망 · 억Gb",bits,"억Gb")])
+    return result
+
+
+def draw_memory_series(d,chart,fonts,left,right,y,h,card):
+    card(h)
+    def fit(txt,x,yy,font,color,anchor="la"):
+        bb=d.textbbox((x,yy),txt,font=font,anchor=anchor)
+        if bb[0]<left+8 or bb[2]>right-8 or bb[1]<y or bb[3]>y+h-12:raise ValueError("memory_series_label_bounds")
+        d.text((x,yy),txt,font=font,fill=color,anchor=anchor)
+    fit(chart["title"],left+24,y+12,fonts["section"],"#14253E")
+    fit(chart["basis"],left+24,y+62,fonts["small"],"#53677D")
+    values=[v for _,v in chart["rows"]];lo=min(0,min(values));hi=max(0,max(values))
+    if hi==lo:hi=lo+1
+    x0=left+325;x1=right-252
+    px=lambda v:x0+(x1-x0)*(v-lo)/(hi-lo)
+    for i,(label,v) in enumerate(chart["rows"]):
+        yy=y+112+i*78
+        fit(label,left+24,yy,fonts["chart"],"#182D43")
+        d.rounded_rectangle((x0,yy+4,x1,yy+34),radius=6,fill="#E2E8F0")
+        z=px(0);end=px(v);color="#B54747" if v<0 else "#087F72"
+        d.line((z,yy,z,yy+39),fill="#8398AD",width=2)
+        if v:d.rectangle((min(z,end),yy+6,max(z,end),yy+31),fill=color)
+        number=(f"{v:+,.2f}" if chart.get("signed") else f"{v:,.2f}").rstrip("0").rstrip(".")
+        fit(number+chart["unit"],right-22,yy,fonts["label"],color,"ra")
+
+
 def dashboard_charts(value, state=None):
     """Only explicitly comparable series. Reference values are dated forecasts,
     never promoted to new observations or used for detection/deduplication."""
@@ -655,7 +745,7 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
                          "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
                          "rows":radar,"links":[]})
-    charts=dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
+    charts=dec21_evidence_charts(value)+dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -720,7 +810,7 @@ def render_pages(value, out=OUT):
     headline=next((p.split("한눈에:",1)[1].strip() for p,_,_ in rows if p and p.startswith("한눈에:")),None)
     title=next((p.strip("[] ") for p,_,k in rows if p and k=="title"),"메모리·GPU 수급 변화")
     charts=dashboard_charts(value)
-    if _requires_explicit_numeric_chart(value) and not any(c["kind"] in {"comparison","comparison_range","gpu","radar_weeks","nomura_asp","shipments","nand_share"} for c in charts):
+    if _requires_explicit_numeric_chart(value) and not any(c["kind"] in {"comparison","comparison_range","gpu","radar_weeks","nomura_asp","shipments","nand_share","memory_series"} for c in charts):
         raise ValueError("explicit_numeric_comparison_missing_chart")
     def finish():
         nonlocal blocks,links,used
@@ -745,7 +835,9 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="order_split":
+        if chart["kind"]=="memory_series":
+            add(("memory_series",chart),chart["links"],136+len(chart["rows"])*78)
+        elif chart["kind"]=="order_split":
             add(("order_split",chart),chart["links"],430)
         elif chart["kind"]=="comparison_range":
             add(("comparison_range",chart),chart["links"],150+len(chart["rows"])*188)
@@ -859,6 +951,8 @@ def render_pages(value, out=OUT):
                     for k,line in enumerate(lines):d.text((left+38,yy+47+k*46),line,font=fonts["body"],fill=ink)
                     if n<2:d.text(((left+right)//2,yy+hh+1),"↓",font=fonts["label"],fill=muted,anchor="ma")
                     yy+=hh+14
+            elif kind=="memory_series":
+                draw_memory_series(d,block[1],fonts,left,right,y,h,card)
             elif kind=="order_split":
                 draw_order_split(d,block[1],fonts,left,right,y,h,card)
             elif kind=="comparison_range":

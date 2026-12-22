@@ -3253,5 +3253,68 @@ class JPM2027RevisionRecoveryTests(unittest.TestCase):
                 self.assertFalse(w._stage_dec13_details([],now,read))
 
 
+
+class Dec21EvidenceTests(unittest.TestCase):
+    PRIOR="25 November 2026. 2027 DRAM market is expected to remain undersupplied. North American CSPs quickly absorbed supply. NAND Flash oversupplied market."
+    OUTLOOK=("2027 Memory Outlook: BIS Rules Ease Memory Shortage 2026-12-21. Downgrade in Server Demand to Shift 2027 DRAM Market into Mild Oversupply. "
+             "DRAM undersupply is expected to ease. RDIMM inventory is piling up. PC OEMs are also pulling in less. Consumer DRAM prices should start falling in late 2027. "
+             "Full-year ASP and supplier revenue are still expected to grow. NAND Flash Oversupply Widens. Contract prices are expected to fall step by step from 1H27. "
+             "Flat full-year ASP and revenue growth coming from higher bit shipments. Server shipment growth downward. Notebook and smartphone volumes to decline in 2027. "
+             "Enterprise SSD's share of total demand keeps rising. Lowered its 2027 bit demand forecasts for both DRAM and NAND Flash.")
+    BULLETIN=("DRAM Market Bulletin - Dec. 16, 2026 2026-12-16. Contract gains possibly turn negative by year-end. "
+              "Inventory should come back down in 1H27. Supply is being redirected to US CSPs. Server memory inventory is building. Focus on destocking.")
+    ELEC=("DDR5까지 현물가 하락. 16일 시장조사업체 트렌드포스. DDR5 16기가비트(Gb) 최근 4주간 11.6% 하락. 52.5달러 61.5달러 대비 14.6%. "
+          "DDR4 8Gb 39.8달러 47.04달러 대비 15.4%. DDR4 16Gb 68.5달러 83.61달러 대비 18.1%. "
+          "지난 7일 기준 DDR5 32기가바이트(GB) RDIMM 1365달러 전주 대비 12.78% 하락. 4분기 PC용 D램 고정거래가격 18~23%보다 5%p 축소.")
+    CATALOG="DRAM Market Tracker – 4Q26 Database 16 Dec 2026"
+    YNA=("옴디아 2026년12월20일 1Gb당 2.36달러 1.67달러 40.9% 1.60달러 2.10달러 31.5% 9.4%포인트 "
+         "1조1천428억달러 6천850억달러 66.8% 6천348억달러 1조14억달러 57.8% 1조2천604억달러 1조1천834억달러 1조2천748억달러 "
+         "10.3% 6.1% 감소 7.7% 49.2% 52.7% 2.21달러 1.68달러 1.44달러 6.5% 23.7% 14.8% "
+         "4천93억Gb 4천845억Gb 5천713억Gb 7천26억Gb 8천880억Gb 29.4% 18.4% 17.9% 23.0% 26.4%")
+    CHOSUN=("Omdia 2026.12.20 40.9% 31.5% 9.4 percentage points 66.8% 57.8% $1.1428 trillion $685 billion "
+            "$1.2604 trillion $1.1834 trillion $1.2748 trillion 10.3% 6.1% 7.7% 52.7% 49.2% $2.21 $1.68 $1.44 484.5 billion Gb 888 billion Gb")
+    def read(self,url):
+        return {w.DEC21_TF_PRIOR:self.PRIOR,w.DEC21_TF_OUTLOOK:self.OUTLOOK,w.DEC21_TF_BULLETIN:self.BULLETIN,w.DEC21_ELEC:self.ELEC,w.DEC21_OMDIA:self.CATALOG,w.DEC21_YNA:self.YNA,w.DEC21_CHOSUN:self.CHOSUN}[url]
+    def test_source_scope(self):
+        for name,body in (("prior",self.PRIOR),("outlook",self.OUTLOOK),("bulletin",self.BULLETIN),("elec",self.ELEC),("catalog",self.CATALOG),("yna",self.YNA),("chosun",self.CHOSUN)):
+            self.assertTrue(w._dec21_verified(name,body),name)
+        self.assertFalse(w._dec21_verified("outlook",self.OUTLOOK.replace("Mild Oversupply","Severe Shortage")))
+        self.assertFalse(w._dec21_verified("outlook",self.OUTLOOK.replace("2026-12-21","2026-12-20")))
+        self.assertFalse(w._dec21_verified("elec",self.ELEC.replace("52.5달러","52.0달러")))
+        self.assertFalse(w._dec21_verified("yna",self.YNA.replace("1조1천428","1조1천482")))
+    def test_independent_recovery_pending_and_no_duplicate(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,22,tzinfo=w.KST)
+        old={"seen":{"generic-tf":{"title":"2027 Memory Outlook: BIS Rules Ease Memory Shortage"}},"unchanged":{"x":1}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old));w.STATUS_PATH.write_text("status\n")
+                def first(u):
+                    if u in (w.DEC21_TF_PRIOR,w.DEC21_TF_OUTLOOK):return self.read(u)
+                    raise TimeoutError()
+                self.assertTrue(w._stage_dec21_evidence(["RSS"],now,first))
+                pending=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(w.load_state(),old)
+                self.assertEqual(pending["seen"],old["seen"])
+                self.assertIsNone(pending[w.DEC21_EVIDENCE_KEY]["dram_sufficiency"]["exact_pct"])
+                self.assertNotIn("spot_id",pending[w.DEC21_EVIDENCE_KEY])
+                self.assertIn("검증 보류",w.STATUS_PATH.read_text())
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text());w.ALERT_PATH.unlink()
+                self.assertTrue(w._stage_dec21_evidence([],now,self.read))
+                new=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(new["unchanged"],old["unchanged"])
+                self.assertNotIn(w.DEC21_TF_HEADER,w.ALERT_PATH.read_text())
+                self.assertIn(w.DEC21_OMDIA_HEADER,w.ALERT_PATH.read_text())
+                self.assertIsNone(new[w.DEC21_EVIDENCE_KEY]["rdimm"]["prior_usd"])
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text());w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_dec21_evidence([],now,self.read))
+    def test_exact_family(self):
+        self.assertTrue(w._dec21_family({"link":w.DEC21_TF_OUTLOOK}))
+        self.assertFalse(w._dec21_family({"link":w.DEC21_TF_OUTLOOK,"title":"정정 발표"}))
+        self.assertFalse(w._dec21_family({"link":w.DEC21_ELEC.replace("66972","66973")}))
+        self.assertFalse(w._dec21_family({"title":"2027 Memory Outlook: January update","published_kst":"2027-01-02"}))
+
+
 if __name__ == "__main__":
     unittest.main()

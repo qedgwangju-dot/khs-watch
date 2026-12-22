@@ -82,6 +82,26 @@ jobs:
           python -m unittest discover -s tests -p 'test_samsung_mx_production_watch.py' -v
           python -m unittest discover -s tests -p 'test_samsung_buds_on_rollout_watch.py' -v
 
+      - name: Render memory evidence PNG regression fixtures (no Telegram)
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          sys.path.insert(0, "scripts")
+          import memory_alert_image as m
+          import memory_spot_cycle_watch as w
+          for name,keys in (("trendforce",("trend_id","spot_id")),("omdia",("omdia_id",))):
+              body=m.BREAK.join("\n".join(w._dec21_report(key)) for key in keys)
+              pages=m.render_pages(body,pathlib.Path("out/memory_dec21_validation")/name)
+              print("memory_png_fixture",name,"pages",len(pages))
+          PY
+      - name: Upload memory PNG regression artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-dec21-validation-${{ github.run_id }}
+          path: out/memory_dec21_validation/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Probe real public repost routes without Telegram (informational)
         if: github.event_name == 'pull_request'
         run: |
