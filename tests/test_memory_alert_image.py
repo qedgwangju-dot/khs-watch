@@ -413,6 +413,7 @@ class Dec21EvidenceImageTests(unittest.TestCase):
         omdia="\n".join(w._dec21_report("omdia_id"))
         charts=m.dec21_evidence_charts(tf+m.BREAK+spot)
         self.assertEqual(len(charts),5)
+        self.assertEqual(charts[0]["risk_rows"],[0,1])
         self.assertEqual(charts[2]["rows"][0],("DDR5 16Gb",-14.6))
         self.assertEqual(charts[2]["rows"][-1],("RDIMM 32GB · 주간",-12.78))
         self.assertEqual(charts[3]["rows"][0][1:],(61.5,52.5))

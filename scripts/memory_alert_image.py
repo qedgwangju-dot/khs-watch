@@ -406,8 +406,9 @@ def draw_order_split(d,chart,fonts,left,right,y,h,card):
     for i,(label,a,b) in enumerate(chart["rows"]):
         yy=y+112+i*150
         fit(label,left+24,yy,fonts["label"],navy)
-        color="#087F72" if i==0 else "#B54747"
-        for l,r,txt,fg,bg in ((left+22,mid-35,a,ink,"#EDF2F7"),(mid+35,right-22,b,color,"#EEF5F4" if i==0 else "#FCEEEE")):
+        risk=(i in chart["risk_rows"]) if "risk_rows" in chart else i!=0
+        color="#B54747" if risk else "#087F72"
+        for l,r,txt,fg,bg in ((left+22,mid-35,a,ink,"#EDF2F7"),(mid+35,right-22,b,color,"#FCEEEE" if risk else "#EEF5F4")):
             d.rounded_rectangle((l,yy+42,r,yy+121),radius=13,fill=bg)
             ls=_wrap(d,txt,fonts["chart"],r-l-24)
             if len(ls)>2:raise ValueError("order_split_text_overflow")
@@ -601,7 +602,7 @@ def dec21_evidence_charts(value):
         exact(a,"• DRAM 수급: 11/25 공급 부족 → 12/21 소폭 공급과잉(목차) 전망.")
         exact(a,"• NAND 수급: 11/25 공급과잉 → 12/21 공급과잉 확대 전망.")
         result.append({"kind":"order_split","title":"2027 메모리 수급 전망 반전","basis":"TrendForce 11/25 → 12/21 · 공개 목차/요약 · 원표 미확인",
-                       "rows":[("DRAM","11/25 공급 부족","12/21 소폭 공급과잉(목차)"),("NAND","11/25 공급과잉","12/21 공급과잉 확대")],"links":[]})
+                       "rows":[("DRAM","11/25 공급 부족","12/21 소폭 공급과잉(목차)"),("NAND","11/25 공급과잉","12/21 공급과잉 확대")],"risk_rows":[0,1],"links":[]})
         result.append({"kind":"order_split","title":"2027 가격·매출 전망 차이","basis":"12/21 전망 · 확정 실적 아님",
                        "rows":[("DRAM","소비자용 연말 가격 하락","연간 ASP·매출 증가"),("NAND","상반기부터 계약가 하락","ASP 보합·출하 성장 의존")],"links":[]})
     if "spot" in sections:
