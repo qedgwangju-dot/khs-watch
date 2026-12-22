@@ -33,16 +33,16 @@
   },
   "verdict": "에너지 충격 경보 기준 미충족",
   "oil_rates": {
-    "date": "2026-12-18",
+    "date": "2026-12-21",
     "observations": 63,
-    "corr_3m": 0.29360571418650866,
+    "corr_3m": 0.3047664038986027,
     "corr_band": "일반",
-    "beta_bp_per_1pct": 0.2661626763797022,
+    "beta_bp_per_1pct": 0.2397845548897382,
     "beta_hot": false,
-    "wti": 81.25,
-    "wti_move_pct": 5.2461181500733645,
-    "dgs10": 4.98,
-    "dgs10_move_bp": 10.000000000000053,
+    "wti": 81.94000244140625,
+    "wti_move_pct": 5.7017621126731255,
+    "dgs10": 5.02,
+    "dgs10_move_bp": 15.999999999999925,
     "move_days": 5,
     "measurement_basis": "WTI 선물 완료 일봉·FRED DGS10 공통 거래일 자체 계산",
     "wti_url": "https://finance.yahoo.com/quote/CL=F/",
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-22T21:07:33.040690+00:00",
+    "date": "2026-12-22T21:45:06.000073+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
-  "updated_at_utc": "2026-12-22T21:07:34.632854+00:00"
+  "updated_at_utc": "2026-12-22T21:45:06.948718+00:00"
 }
