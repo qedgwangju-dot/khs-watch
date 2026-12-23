@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import math
 import os
@@ -74,6 +75,59 @@ def _time(ts: float) -> str:
     return dt.datetime.fromtimestamp(ts, KST).strftime("%H:%M:%S")
 
 
+_NATIVE_HEADER = re.compile(
+    rb'^\{"record_type": "industry_history_snapshot", "source_tr": "t1621", '
+    rb'"market": "(KOSPI|KOSDAQ)", "upcode": "(\d{3})", ')
+_NATIVE_RECEIPT = re.compile(rb', "received_ts": (\d+(?:\.\d+)?)\}\r?\n\Z')
+
+
+def _journal_lines(payload: bytes, market: str, day: dt.date, now: float):
+    """Index the collector's standard lines before decoding large rolling histories.
+
+    Keep ties for conflict checks. The complete selected JSON (including failed
+    reads) still goes through the normal provider and date checks. Nonstandard
+    lines, incomplete tails and coverage records use the full parser.
+    """
+    latest = {}
+    for line in io.BytesIO(payload):
+        if latest and line.startswith(b'{"ts": ') and b'"source_tr": "UBM"' in line:
+            # A dated history for this market takes precedence over UBM.
+            continue
+        head = _NATIVE_HEADER.match(line)
+        if head is None:
+            yield line
+            continue
+        if head[1] != market.encode("ascii"):
+            continue
+        tail = _NATIVE_RECEIPT.search(line, max(0, len(line) - 60))
+        received = _number(tail[1].decode("ascii")) if tail else None
+        if (received is None or not 0 < received <= now
+                or dt.datetime.fromtimestamp(received, KST).date() != day):
+            yield line
+            continue
+        previous = latest.get(head[2])
+        if previous is None or received > previous[0]:
+            latest[head[2]] = (received, [line])
+        elif received == previous[0] and line not in previous[1]:
+            previous[1].append(line)
+    for _, records in latest.values():
+        yield from records
+
+
+def _retain_latest_history(latest: dict, row: dict, market: str, day: dt.date, now: float) -> bool:
+    code = str(row.get("upcode") or "")
+    stamp = _number(row.get("received_ts"))
+    if (row.get("market") != market or not _industry(code, _display_name(row.get("industry")), market)
+            or stamp is None or not 0 < stamp <= now or dt.datetime.fromtimestamp(stamp, KST).date() != day):
+        return False
+    old = latest.get(code)
+    if old is None or stamp > float(old["received_ts"]):
+        latest[code] = row
+    elif stamp == float(old["received_ts"]) and old != row:
+        latest[code] = {**row, "status": "conflicting_same_receipt"}
+    return True
+
+
 def _native_history_context(block: dict[str, Any], records: list[dict[str, Any]],
                             expected: set[str] | None, start: float, end: float,
                             session_open: float) -> dict[str, Any]:
@@ -89,14 +143,9 @@ def _native_history_context(block: dict[str, Any], records: list[dict[str, Any]]
                  timestamp_basis="native dated minute history", rows=[], top=[])
     day = dt.datetime.fromtimestamp(start, KST).date()
     latest: dict[str, dict[str, Any]] = {}
+    now = time.time()
     for record in records:
-        code = str(record.get("upcode") or "")
-        received = _number(record.get("received_ts"))
-        if (record.get("market") != block["market"] or not _industry(code, _display_name(record.get("industry")), block["market"]) or received is None
-                or received > time.time() or dt.datetime.fromtimestamp(received, KST).date() != day):
-            continue
-        if code not in latest or received >= float(latest[code]["received_ts"]):
-            latest[code] = record
+        _retain_latest_history(latest, record, block["market"], day, now)
     block["observed_industries"] = len(latest)
     block["expected_industries"] = len(expected) if expected is not None else None
     field, actor_code = {"개인": ("indmsamt", "indcode"), "외국인": ("formsamt", "forcode"),
@@ -119,6 +168,7 @@ def _native_history_context(block: dict[str, Any], records: list[dict[str, Any]]
         if not isinstance(query, dict):
             query = {}
         if (snapshot.get("status") != "success" or snapshot.get("source_unit") not in (None, "UNVERIFIED")
+                or body.get("rsp_cd") not in (None, "00000", "0000")
                 or not isinstance(header, dict)
                 or str(header.get(actor_code) or "").zfill(4) != INVESTORS[block["investor"]]
                 or header.get("ex_upcode") != "U" + code
@@ -159,6 +209,9 @@ def _native_history_context(block: dict[str, Any], records: list[dict[str, Any]]
                 malformed = True
                 continue
             if not (session_open <= ts <= end) or dt.datetime.fromtimestamp(ts, KST).date() != day:
+                continue
+            if ts > float(snapshot["received_ts"]):
+                malformed = True
                 continue
             value = _number(row.get(field))
             if ts in points and points[ts]["msval"] != value:
@@ -255,7 +308,7 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
     block["journal_sha256"] = hashlib.sha256(payload).hexdigest()
     block["journal_bytes"] = len(payload)
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    histories: list[dict[str, Any]] = []
+    saw_history = False
     tainted: dict[str, list[float]] = defaultdict(list)
     expected: set[str] | None = None
     history_expected: set[str] | None = None
@@ -266,13 +319,16 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
         if received is not None and start - MAX_GAP_SEC <= received <= end:
             tainted[code].append(received)
 
-    lines = payload.splitlines(keepends=True)
-    for index, line in enumerate(lines):
+    # One intraday journal can exceed 200 MB. Keep only the newest dated
+    # response per sector, including failures, without copying every line.
+    newest: dict[str, dict[str, Any]] = {}
+    observed_at = time.time()
+    for line in _journal_lines(payload, market, start_day, observed_at):
         try:
             row = json.loads(line)
         except (ValueError, UnicodeError):
             # A concurrently written trailing fragment is not a source record.
-            key = "incomplete_tail" if index == len(lines) - 1 and not line.endswith(b"\n") else "malformed_json"
+            key = "incomplete_tail" if not line.endswith(b"\n") else "malformed_json"
             invalid[key] += 1
             continue
         if not isinstance(row, dict):
@@ -280,7 +336,9 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
             continue
         if row.get("record_type") == "industry_history_snapshot" and row.get("source_tr") == "t1621":
             if row.get("market") == market:
-                histories.append(row)
+                saw_history = True
+                if not _retain_latest_history(newest, row, market, start_day, observed_at):
+                    invalid["invalid_history_header"] += 1
             continue
         if row.get("record_type") == "subscription_coverage":
             stamp = _number(row.get("ts"))
@@ -338,8 +396,11 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
             "source_time": row["source_time"], "ex_upcode": row["ex_upcode"],
             "investor_code": row["investor_code"],
         })
-    if histories:
-        return _native_history_context(block, histories, history_expected, start, end, session_open_ts)
+    if saw_history:
+        result = _native_history_context(block, list(newest.values()), history_expected, start, end, session_open_ts)
+        if invalid.get("malformed_json") or invalid.get("invalid_record") or invalid.get("invalid_history_header"):
+            result["coverage_complete"] = False
+        return result
     block["source_tr"] = "UBM"
     block["observed_industries"] = len(grouped)
     block["expected_industries"] = len(expected) if expected is not None else None
@@ -406,6 +467,16 @@ def industry_context_lines(block: dict[str, Any] | None, investor: str,
     if expected is not None:
         coverage += f" / 수집 대상 {expected}개"
     coverage += " · 전체 업종 순위 확정 보류" if not block.get("coverage_complete") else " · 수집 대상 모두 정렬 확인"
+    if expected is not None and expected > block["covered_industries"]:
+        missing = expected - block["covered_industries"]
+        excluded = block.get("excluded") or {}
+        timing = min(missing, excluded.get("unaligned_history", 0))
+        reasons = []
+        if timing:
+            reasons.append(f"시각 정렬 불가 {timing}개")
+        if missing > timing:
+            reasons.append(f"자료 미확인 {missing - timing}개")
+        coverage += " (" + " · ".join(reasons) + ")"
     if not top:
         return [f"• 업종 순매수 증가 확인 보류 — {html.escape(str(block.get('reason') or '자료 부족'))}",
                 "• 업종 확인 범위: " + coverage]

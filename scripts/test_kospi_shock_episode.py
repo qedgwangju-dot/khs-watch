@@ -861,16 +861,19 @@ _skew_rows=[
 _skew_rows[-1]["선물"]["sample_ts"]=20260
 assert not _surge_scan(_skew_rows,20305), "현물·선물 종료시각 40초 차이를 동시 매수로 오인"
 _skew_rows[-1]["선물"]["sample_ts"]=20270
-_aligned_surge=_surge_scan(_skew_rows,20305)
+assert not _surge_scan(_skew_rows,20300), "시작점 시차 60초가 동시 매수로 처리됨"
+_skew_rows.insert(1,_surge_row(19970,0,0,0))
+assert not _surge_scan(_skew_rows,20300.01), "종료 표본이 30초 초과"
+_aligned_surge=_surge_scan(_skew_rows,20300)
 assert len(_aligned_surge)==1 and _aligned_surge[0]["actor"]=="외국인",_aligned_surge
 assert _aligned_surge[0]["mode"]=="현물·선물 동시",_aligned_surge
 assert _aligned_surge[0]["confidence"]=="높음",_aligned_surge
 assert _aligned_surge[0]["spot_window"]==(20000.0,20300.0),_aligned_surge
-assert _aligned_surge[0]["futures_window"]==(19940.0,20270.0),_aligned_surge
+assert _aligned_surge[0]["futures_window"]==(19970.0,20270.0),_aligned_surge
 _ts_display_watch=Watch("unused",[], "",False)
-_displayed=_ts_display_watch.build_flow_surge_alert(_aligned_surge[0],20305)
+_displayed=_ts_display_watch.build_flow_surge_alert(_aligned_surge[0],20300)
 assert "실제 수급 표본:" in _displayed,_displayed
-assert ks.fmt_clock(19940) in _displayed and ks.fmt_clock(20270) in _displayed,_displayed
+assert ks.fmt_clock(19970) in _displayed and ks.fmt_clock(20270) in _displayed,_displayed
 print("flow_surge_cross_channel_alignment_regression=true")
 
 # 프로그램 거래는 전체/차익/비차익 검산이 통과하더라도
@@ -884,7 +887,7 @@ _program_lag_rows=[
 _program_lag_rows[-1]["프로그램"]["sample_ts"]=20260
 _lag_surge=_surge_scan(_program_lag_rows,20305)
 assert len(_lag_surge)==1 and _lag_surge[0]["mode"]=="현물·선물 동시",_lag_surge
-assert _lag_surge[0]["program"] is not None and _lag_surge[0]["program"]["valid"],_lag_surge
+assert _lag_surge[0]["program"] is None, "30초를 넘긴 프로그램 표본은 근거에서 제외"
 assert _lag_surge[0]["confidence"]=="중간",_lag_surge
 print("flow_surge_program_timestamp_confidence_regression=true")
 
@@ -1066,8 +1069,14 @@ print("oct13_five_minute_inflow_open_boundary_regression=true preopen_excluded=t
 # 장전·시초 첫 분봉 중 전일 종가 유지값이 이후 급락의 가짜 고점이 되지 않도록 복구 차단.
 _orig_backfill_ls=_oct13_mod.ls_post
 _orig_backfill_session=_oct13_mod.session_state
+from unittest.mock import patch as _backfill_patch
+class _BackfillClock(_oct13_dt.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026,10,13,9,2,30,tzinfo=_oct13_zone("Asia/Seoul")).astimezone(tz)
+
 try:
-    today=_oct13_dt.datetime.now(_oct13_zone("Asia/Seoul")).strftime("%Y%m%d")
+    today="20261013"
     _oct13_mod.ls_post=lambda *_args,**_kwargs: {
        "t8409OutBlock1":[
            {"date":today,"time":"085900","close":"6384.24"},
@@ -1078,7 +1087,9 @@ try:
     }
     _oct13_mod.session_state=lambda now: {"open":_oct13_dt.datetime(
         now.year,now.month,now.day,9,0,tzinfo=_oct13_zone("Asia/Seoul"))}
-    _oct13_bars=_oct13_mod.backfill_index_bars("test")
+    # Keep the end of the 09:02 fixture in the past even during pre-open CI.
+    with _backfill_patch.object(_oct13_mod.dt, "datetime", _BackfillClock):
+        _oct13_bars=_oct13_mod.backfill_index_bars("test")
     assert [x[1] for x in _oct13_bars]==[6178.0,6168.0],_oct13_bars
 finally:
     _oct13_mod.ls_post=_orig_backfill_ls

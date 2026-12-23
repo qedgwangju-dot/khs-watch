@@ -109,6 +109,86 @@ class TraceTests(unittest.TestCase):
         self.assertEqual("OSError", obj.raw["last_flow_trace_error"])
 
 
+class SurgeBoundaryTests(unittest.IsolatedAsyncioTestCase):
+    base = 1793240820.0
+
+    def setup_watch(self):
+        obj = watch.Watch("offline", [], "", False)
+        obj.session_open_ts = self.base
+        obj.session_close_ts = self.base + 3600
+        obj.session_continuous_end_ts = self.base + 3300
+        obj._surge_industry_context = AsyncMock(return_value=None)
+        obj._try_send_event = AsyncMock(return_value=999)
+        obj._record_delivery = Mock()
+        obj._trace_surge_check = Mock()
+        obj._trace_surge_result = Mock()
+        return obj
+
+    def test_age_boundary_for_both_markets_and_cross_market_contamination(self):
+        for market in ("KOSPI", "KOSDAQ"):
+            rows = [{"현물": spot(self.base + t, v, market=market)} for t, v in ((0, 0), (300, 950))]
+            pair = watch._flow_surge_channel_pair
+            self.assertEqual(30, pair(rows, "현물", self.base + 330, market=market)["end_age_sec"])
+            self.assertIsNone(pair(rows, "현물", self.base + 330.001, market=market))
+            self.assertIsNone(pair(rows, "현물", self.base + 299, market=market))
+            other = "KOSDAQ" if market == "KOSPI" else "KOSPI"
+            self.assertIsNone(pair(rows, "현물", self.base + 302, market=other))
+
+    async def test_stale_callback_cannot_send_or_drop_first_kospi_confirmation(self):
+        # Both the spot-only and combined alerts on 12/23 had a callback
+        # between expiry of the first sample and arrival of the next.
+        for combined in (False, True):
+            obj = self.setup_watch()
+            def row(t, amount, future):
+                return {"ts": self.base + t + 2,
+                        "현물": spot(self.base + t, amount, market="KOSPI"),
+                        "선물": spot(self.base + t, future, market="KOSPI")}
+            amount = 400 if combined else 950
+            obj.flows.extend([row(0, 0, 0), row(30, 0, 0), row(300, amount, 460 if combined else 0)])
+            await obj.maybe_alert_flow_surge(self.base + 304)
+            obj.flows.append({"ts": self.base + 331, "프로그램": {}})
+            await obj.maybe_alert_flow_surge(self.base + 331)
+            self.assertEqual(self.base + 300, obj.surge_pending["개인"]["sample_ts"])
+            second = row(330, amount + 10, 500 if combined else 0)
+            if combined:
+                obj.flows.append({"ts": self.base + 331.5, "현물": second["현물"]})
+                await obj.maybe_alert_flow_surge(self.base + 331.6)
+            obj._try_send_event.assert_not_awaited()
+            obj.flows.append(second)
+            await obj.maybe_alert_flow_surge(self.base + 333)
+            await obj.maybe_alert_flow_surge(self.base + 334)
+            obj._try_send_event.assert_awaited_once()
+            self.assertEqual(self.base + 330, obj._try_send_event.await_args.args[2])
+
+    async def test_below_threshold_and_missing_new_baseline_reset_confirmation(self):
+        for final in (330, 390):
+            obj = self.setup_watch()
+            for t, value in ((0, 0), (30, 0), (300, 950), (final, 850)):
+                obj.flows.append({"ts": self.base + t + 2,
+                                  "현물": spot(self.base + t, value, market="KOSPI")})
+                await obj.maybe_alert_flow_surge(self.base + t + 3)
+            self.assertEqual({}, obj.surge_pending)
+            obj._try_send_event.assert_not_awaited()
+
+    async def test_kosdaq_non_spot_tail_does_not_hide_a_valid_tick(self):
+        for amount, stage in ((110, "kosdaq_flow_prealert"), (160, "kosdaq_flow_surge")):
+            obj = self.setup_watch()
+            for t, v in ((0, 0), (30, 0), (300, amount), (330, amount + 5)):
+                obj.kosdaq_flows.append({"ts": self.base + t + 2, "현물": spot(self.base + t, v)})
+                obj.kosdaq_flows.append({"ts": self.base + t + 2.1, "프로그램": {}})
+                await obj.maybe_alert_kosdaq_prealert(self.base + t + 3)
+                await obj.maybe_alert_kosdaq_surge(self.base + t + 3)
+            obj._try_send_event.assert_awaited_once()
+            self.assertEqual(stage, obj._try_send_event.await_args.args[0])
+
+    def test_stale_handoff_cannot_count_toward_confirmation(self):
+        first = {"개인": {"sample_ts": self.base, "seen_at": self.base + 31,
+                         "end_values": {"spot": 1000}}}
+        self.assertFalse(watch.confirm_flow_surge(first, "개인", self.base + 60,
+                                                  self.base + 62, {"spot": 1100}))
+        self.assertEqual(self.base + 60, first["개인"]["sample_ts"])
+
+
 class DecisionTraceTests(unittest.IsolatedAsyncioTestCase):
     async def test_logging_failure_does_not_suppress_confirmed_alert(self):
         obj = new_watch()

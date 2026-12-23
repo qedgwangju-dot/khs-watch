@@ -63,8 +63,8 @@ OPEN_GAP_ALERT_PCT = -1.0
 # 장중 가격 급락과 독립된 5분 수급 급유입 감시 (최초 보수적 기준값).
 # t1602 현물은 억원으로 사용한다. 별도 선물 계열은 단위·상품 범위 미확인 원값이다.
 SURGE_WINDOW_SEC = 5 * 60
-SURGE_MAX_SAMPLE_SKEW_SEC = 30.0
-SURGE_MAX_END_AGE_SEC = 45.0
+SURGE_MAX_SAMPLE_SKEW_SEC = float(MAX_FLOW_ALIGNMENT_SEC)
+SURGE_MAX_END_AGE_SEC = SURGE_MAX_SAMPLE_SKEW_SEC
 SURGE_CONFIRM_SEC = 10.0
 SURGE_COOLDOWN_SEC = 20 * 60
 SURGE_COMBINED_SPOT_EOK = 300.0
@@ -770,12 +770,16 @@ def market_attribution_lines(att: dict[str, Any], market: str, final: bool = Fal
 def _flow_surge_channel_pair(
     rows: list[dict[str, Any]], channel: str, now_ts: float,
     session_open_ts: float | None = None,
+    *, market: str | None = None,
 ) -> dict[str, Any] | None:
     """원자료 시각 기준으로 5분 누적값의 시작/종료를 30초 이내 정렬한다."""
     candidates: list[tuple[float, dict[str, Any]]] = []
     for row in rows:
         block = row.get(channel)
         if not isinstance(block, dict):
+            continue
+        if market and (row.get("market") not in (None, market)
+                       or not block_scope_matches(block, market, channel)):
             continue
         source_ts = fnum(block.get("sample_ts"))
         if (source_ts is None or source_ts > now_ts
@@ -889,10 +893,13 @@ def flow_surge_candidates(
     # 08:59 등 장전 순매수와 정규장 5분 순매수를 합치지 않는다.
     if session_open_ts is not None and now_ts < session_open_ts + SURGE_WINDOW_SEC:
         return []
-    spot = _flow_surge_channel_pair(rows, "현물", now_ts, session_open_ts)
-    fut = _flow_surge_channel_pair(rows, "선물", now_ts, session_open_ts)
+    spot = _flow_surge_channel_pair(rows, "현물", now_ts, session_open_ts, market="KOSPI")
+    fut = _flow_surge_channel_pair(rows, "선물", now_ts, session_open_ts, market="KOSPI")
     if diagnostics is not None:
         diagnostics.update({"spot_pair": spot, "futures_pair": fut})
+        for key, channel, pair in (("spot", "현물", spot), ("futures", "선물", fut)):
+            if pair is None:
+                diagnostics[key + "_latest_ts"] = _latest_surge_sample(rows, channel, now_ts, "KOSPI")
     if not spot and not fut:
         return []
     program = _flow_surge_program(rows, now_ts, session_open_ts)
@@ -903,12 +910,12 @@ def flow_surge_candidates(
         actor_fut = None if actor == "금융투자" else fut
         ds = fnum((spot or {}).get("deltas", {}).get(actor))
         df = fnum((actor_fut or {}).get("deltas", {}).get(actor))
-        # 현물과 선물 표본 종료시점이 서로 멀면 하나의 동시 유입으로 합치지 않는다.
-        # 각 채널은 독립적으로는 신선해도 서로 최대 90초 어긋날 수 있다.
+        # 시작점과 종료점 모두 정렬된 두 구간만 동시 신호로 본다.
         both = (
             ds is not None and df is not None
             and ds >= SURGE_COMBINED_SPOT_EOK
             and df >= SURGE_COMBINED_FUT_EOK
+            and abs(float(spot["start_ts"]) - float(actor_fut["start_ts"])) <= SURGE_MAX_SAMPLE_SKEW_SEC
             and abs(float(spot["end_ts"]) - float(actor_fut["end_ts"])) <= SURGE_MAX_SAMPLE_SKEW_SEC
         )
         spot_only = ds is not None and ds >= SURGE_SINGLE_SPOT_EOK
@@ -950,6 +957,41 @@ def flow_surge_candidates(
     return result
 
 
+def _latest_surge_sample(rows, channel: str, now_ts: float, market: str) -> float | None:
+    # A program/futures callback may be the last row even after a spot arrival.
+    return max((ts for row in rows if isinstance(block := row.get(channel), dict)
+                if row.get("market") in (None, market) and block_scope_matches(block, market, channel)
+                if (ts := fnum(block.get("sample_ts"))) is not None and ts <= now_ts), default=None)
+
+
+def _waiting_for_surge_channel(first: dict, actor: str, now_ts: float, pairs: dict) -> bool:
+    """A partial callback is neither a second observation nor a reversal."""
+    seen = fnum(first.get("seen_at"))
+    sample = fnum(first.get("sample_ts"))
+    values = first.get("end_values") or {}
+    if (seen is None or sample is None or not 0 <= now_ts - seen <= 120
+            or not 0 <= seen - sample <= SURGE_MAX_END_AGE_SEC or not values):
+        return False
+    waiting = False
+    for key, previous in values.items():
+        pair = pairs.get(key + "_pair")
+        if pair is None:
+            # A new but unusable endpoint breaks the streak. A stale repeat
+            # of the first observation can't authorize a send or erase it.
+            latest = pairs.get(key + "_latest_ts")
+            if latest is None or latest != sample:
+                return False
+            waiting = True
+            continue
+        delta = fnum(pair["deltas"].get(actor))
+        current = fnum(pair["end"].get(actor))
+        floor = (SURGE_COMBINED_SPOT_EOK if key == "spot" else SURGE_COMBINED_FUT_EOK)
+        if (len(values) != 2 or delta is None or delta < floor or current is None
+                or fnum(previous) is None or current < float(previous)):
+            return False
+    return waiting
+
+
 def confirm_flow_surge(pending: dict[str, Any], actor: str, sample_ts: float,
                        now_ts: float, end_values: dict[str, float | None]) -> bool:
     """Both markets require new source time AND increased cumulative buying.
@@ -969,6 +1011,7 @@ def confirm_flow_surge(pending: dict[str, Any], actor: str, sample_ts: float,
         old_values = {"spot": float(previous["end_value"])}
     previous_ts, seen_at = fnum(previous.get("sample_ts")), fnum(previous.get("seen_at"))
     reset = (previous_ts is None or seen_at is None or sample_ts < previous_ts
+             or not 0 <= seen_at - previous_ts <= SURGE_MAX_END_AGE_SEC
              or not 0 <= now_ts - seen_at <= 120
              or set(old_values) != set(values)
              or any(fnum(old_values.get(key)) is None or value < float(old_values[key])
@@ -2442,11 +2485,11 @@ class Watch:
         if (start is None or end is None or not (start <= now_ts < end)
                 or (continuous_end is not None and now_ts >= continuous_end)):
             return
-        latest = fnum((self.kosdaq_flows[-1].get("현물") or {}).get("sample_ts"))
+        latest = _latest_surge_sample(self.kosdaq_flows, "현물", now_ts, "KOSDAQ")
         if latest is None or latest <= self.kosdaq_prealert_last_processed_ts:
             return
         self.kosdaq_prealert_last_processed_ts = latest
-        pair = _flow_surge_channel_pair(list(self.kosdaq_flows), "현물", now_ts, start)
+        pair = _flow_surge_channel_pair(list(self.kosdaq_flows), "현물", now_ts, start, market="KOSDAQ")
         candidates = {}
         if pair is not None:
             for actor in KOSDAQ_SURGE_ACTORS:
@@ -2543,11 +2586,11 @@ class Watch:
         if (start is None or end is None or not (start <= now_ts < end)
                 or (continuous_end is not None and now_ts >= continuous_end)):
             return
-        latest = fnum((self.kosdaq_flows[-1].get("현물") or {}).get("sample_ts"))
+        latest = _latest_surge_sample(self.kosdaq_flows, "현물", now_ts, "KOSDAQ")
         if latest is None or latest <= self.kosdaq_surge_last_processed_ts:
             return
         self.kosdaq_surge_last_processed_ts = latest
-        pair = _flow_surge_channel_pair(list(self.kosdaq_flows), "현물", now_ts, start)
+        pair = _flow_surge_channel_pair(list(self.kosdaq_flows), "현물", now_ts, start, market="KOSDAQ")
         candidates = {}
         if pair is not None:
             for actor in KOSDAQ_SURGE_ACTORS:
@@ -2692,7 +2735,8 @@ class Watch:
         )
         current = {str(x["actor"]): x for x in candidates}
         for actor in list(self.surge_pending):
-            if actor not in current:
+            if actor not in current and not _waiting_for_surge_channel(
+                    self.surge_pending[actor], actor, now_ts, diagnostic_pairs):
                 self.surge_pending.pop(actor, None)
         for actor, cand in current.items():
             sample_ts = float(cand["sample_ts"])

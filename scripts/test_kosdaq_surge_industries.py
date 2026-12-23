@@ -353,6 +353,51 @@ class WatchIntegrationTests(IndustryFixture, unittest.TestCase):
 
 
 class NativeHistoryTests(IndustryFixture, unittest.TestCase):
+    def test_collector_order_index_keeps_newest_failure_and_conflicts(self):
+        def ordered(item):
+            result = dict(item)
+            result["received_ts"] = result.pop("received_ts")
+            return result
+
+        old = ordered(native(after=999, received=END + 1))
+        fresh = ordered(native(after=8, received=END + 5))
+        other = ordered(native(after=9, received=END + 5))
+        failed = ordered({**native(received=END + 6), "status": "request_failed", "response": {}})
+        for records in ([old, fresh], [fresh, old], [fresh, fresh]):
+            self.assertEqual(8, self.load(records)["top"][0]["delta_raw"])
+        for records in ([fresh, failed], [failed, fresh], [fresh, other]):
+            self.assertFalse(self.load(records)["available"])
+
+    def test_conflicting_receipt_future_quote_and_rejected_response_are_withheld(self):
+        for rows in ([native(), native(after=999)],
+                     [native(received=END - 1)],
+                     [native(), {**native(received=END + 35), "response": {
+                         **native()["response"], "rsp_cd": "IGW00201"}}]):
+            with self.subTest(count=len(rows)):
+                self.assertFalse(self.load(rows)["available"])
+
+    def test_partial_rank_identifies_unaligned_and_failed_sectors(self):
+        stale = native("320", "제약")
+        stale["response"]["t1621OutBlock1"].pop()
+        failed = {**native("321", "기계"), "status": "request_failed", "response": {}}
+        block = self.load([coverage([("319", "화학"), ("320", "제약"), ("321", "기계")]),
+                           native(), stale, failed])
+        self.assertEqual(["319"], [row["code"] for row in block["top"]])
+        text = "\n".join(industry_context_lines(block, "개인", START, END))
+        for fragment in ("확인 1개 / 수집 대상 3개", "전체 업종 순위 확정 보류", "시각 정렬 불가 1개", "자료 미확인 1개"):
+            self.assertIn(fragment, text)
+        self.assertNotIn("억원", text)
+
+    def test_new_success_after_failed_read_requires_aligned_originals(self):
+        first = native(received=END + 2)
+        first.update(status="request_failed", response={})
+        recovered = native(received=END + 10)
+        recovered.update(attempt=2)
+        result = self.load([first, recovered])
+        self.assertEqual(1, result["covered_industries"])
+        self.assertEqual(5, result["top"][0]["delta_raw"])
+        self.assertEqual(END, result["top"][0]["end"]["source_ts"])
+
     def test_actual_ls_date_alias_uses_explicit_response_date_time(self):
         row = native()
         for point in row["response"]["t1621OutBlock1"]:
@@ -731,7 +776,8 @@ class MarketSurgeParityTests(IndustryFixture, unittest.TestCase):
 
 
 class CollectorHistoryTests(unittest.TestCase):
-    def exercise(self, fail=False, dual=False):
+    def exercise(self, fail=False, dual=False, fail_once=False, retry_budget=True):
+        failed_once = False
         class Signal:
             def connect(self, fn): self.fn = fn
 
@@ -739,12 +785,16 @@ class CollectorHistoryTests(unittest.TestCase):
             def __init__(self): self.on_realtime = Signal(); self.last_message = "fixture"
             async def login(self, *args): return True
             async def request(self, tr, query):
+                nonlocal failed_once
                 if tr == "t8424":
                     rows = [{"upcode": "319", "hname": "화학"}]
                     if dual:
                         rows += [{"upcode": "013", "hname": "전기전자"}]
                     return types.SimpleNamespace(body={"t8424OutBlock": rows})
                 if fail: raise RuntimeError("fixture")
+                if fail_once and not failed_once:
+                    failed_once = True
+                    return None
                 return types.SimpleNamespace(body=native(query["t1621InBlock"]["upcode"])["response"])
             async def add_realtime(self, tr, key):
                 self.on_realtime.fn(self, tr, key, {"upcode": "319", "tjjcode": "0008", "msval": 1,
@@ -758,6 +808,7 @@ class CollectorHistoryTests(unittest.TestCase):
             import kospi_unified_industry_collector as collector
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(collector, "ebest", types.SimpleNamespace(OpenApi=API)), \
+                patch.object(collector, "HISTORY_CYCLE_SEC", 60 if retry_budget else 6), \
                 patch.dict(os.environ, {"LS_OPENAPI_APP_KEY": "fixture", "LS_OPENAPI_APP_SECRET": "fixture"}):
             p = Path(directory) / "journal.jsonl"
             asyncio.run(collector.main(p, dt.time(15, 32), test_seconds=3 if dual else 1))
@@ -772,6 +823,18 @@ class CollectorHistoryTests(unittest.TestCase):
         rows = self.exercise(fail=True)
         self.assertTrue(any(x.get("investor") == "개인" for x in rows))
         self.assertTrue(any(x.get("status") == "request_failed" and x["error_type"] == "RuntimeError" for x in rows))
+
+    def test_failed_sector_rechecked_once_after_both_markets_only_if_time_remains(self):
+        for budget in (True, False):
+            rows = self.exercise(dual=True, fail_once=True, retry_budget=budget)
+            snapshots = [x for x in rows if x.get("record_type") == "industry_history_snapshot"]
+            self.assertEqual([1, 1, 2] if budget else [1, 1], [x["attempt"] for x in snapshots])
+            self.assertNotEqual(snapshots[0]["market"], snapshots[1]["market"])
+            self.assertEqual("request_failed", snapshots[0]["status"])
+            if budget:
+                self.assertEqual(snapshots[0]["request"], snapshots[2]["request"])
+                self.assertEqual("success", snapshots[2]["status"])
+                self.assertGreaterEqual(snapshots[2]["received_ts"] - snapshots[1]["received_ts"], 1.0)
 
     def test_sampler_retains_two_separate_market_populations_and_responses(self):
         rows = self.exercise(dual=True)

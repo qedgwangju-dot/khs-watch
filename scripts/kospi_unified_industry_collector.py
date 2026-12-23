@@ -8,6 +8,7 @@ import json
 import os
 import time
 import threading
+from collections import deque
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -19,6 +20,9 @@ from kosdaq_surge_industries import _industry
 
 KST = ZoneInfo("Asia/Seoul")
 INVESTORS = {"0008": "개인", "0017": "외국인", "0018": "기관", "0003": "투신"}
+HISTORY_CYCLE_SEC = 60.0
+HISTORY_INTERVAL_SEC = 1.1
+HISTORY_TIMEOUT_SEC = 8.0
 
 
 def fnum(value):
@@ -210,15 +214,22 @@ async def main(out_path: Path, until: dt.time, test_seconds: int | None = None) 
                        for items in by_market.values() if i < len(items)]
             while True:
                 cycle_started = time.monotonic()
-                for item in sectors:
+                # Visit both markets first. Only a failed read can use spare
+                # time in this pass. Do not delay the next scheduled cycle.
+                queue = deque((item, 1) for item in sectors)
+                while queue:
+                    item, attempt = queue.popleft()
                     call_started = time.monotonic()
+                    if (attempt == 2 and call_started + HISTORY_TIMEOUT_SEC + HISTORY_INTERVAL_SEC >
+                            cycle_started + HISTORY_CYCLE_SEC):
+                        break
                     request = {"t1621InBlock": {"upcode": item["code"], "nmin": 1,
                                                "cnt": 30, "bgubun": "0", "exchgubun": "U"}}
                     record = {"record_type": "industry_history_snapshot", "source_tr": "t1621",
                               "market": item["market"], "upcode": item["code"], "industry": item["name"],
-                              "request": request, "source_unit": "UNVERIFIED"}
+                              "request": request, "source_unit": "UNVERIFIED", "attempt": attempt}
                     try:
-                        response = await asyncio.wait_for(api.request("t1621", request), timeout=8)
+                        response = await asyncio.wait_for(api.request("t1621", request), timeout=HISTORY_TIMEOUT_SEC)
                         record["response"] = getattr(response, "body", {})
                         record["status"] = "success" if response else "request_failed"
                     except asyncio.CancelledError:
@@ -228,8 +239,10 @@ async def main(out_path: Path, until: dt.time, test_seconds: int | None = None) 
                     record["received_ts"] = time.time()
                     with signature_lock:
                         fp.write(json.dumps(record, ensure_ascii=False) + "\n")
-                    await asyncio.sleep(max(0, 1.1 - (time.monotonic() - call_started)))
-                await asyncio.sleep(max(0, 60 - (time.monotonic() - cycle_started)))
+                    if attempt == 1 and record["status"] == "request_failed":
+                        queue.append((item, 2))
+                    await asyncio.sleep(max(0, HISTORY_INTERVAL_SEC - (time.monotonic() - call_started)))
+                await asyncio.sleep(max(0, HISTORY_CYCLE_SEC - (time.monotonic() - cycle_started)))
 
         history_task = asyncio.create_task(collect_industry_history())
         print(
