@@ -9453,6 +9453,30 @@ def _dec21_report(kind):
                   "• TrendForce는 분기·품목별 공급과잉 경보, Omdia는 시장 전체 연간 가격·물량 전망; 같은 지표로 단정 금지."]
 
 
+# Identical publisher's regional editions: not independent reports.
+DEC21_TW_ALTERNATIVES={
+    "prior":"https://www.trendforce.com.tw/presscenter/news/20261125-13319.html",
+    "outlook":"https://www.trendforce.com.tw/research/download/RP261218WS",
+    "bulletin":"https://www.trendforce.com.tw/research/download/RP261216OR",
+}
+
+
+def _dec21_tw_verified(name,body):
+    s=re.sub(r"\s+","",_dec21_norm(body))
+    def all_terms(*terms):return all(t in s for t in terms)
+    if name=="prior":
+        return all_terms("25november2026","dram市場儘管得以延續供不應求","北美csp即時補上","供過於求","nandflash")
+    if name=="outlook":
+        return all_terms("2026-12-21","2027年記憶體展望","dram供不應求情勢緩解",
+                         "server需求下修帶動2027年dram市場轉為小幅供過於求","中系csps下修採購致庫存攀升",
+                         "2027年底轉跌","全年asp與營收仍成長","nandflash供過於求擴大",
+                         "合約價自上半年起陸續轉跌","asp持平、營收靠出貨成長","nb與smartphone皆衰退","enterprisessd")
+    if name=="bulletin":
+        return all_terms("2026-12-16","dram市場快訊","年底恐轉跌","2027年上半年可望回落",
+                         "供給轉往美系","伺服器記憶體庫存累積","以去化為主")
+    return False
+
+
 def _stage_dec21_evidence(source_errors,now=None,read=None):
     now=now or dt.datetime.now(KST)
     if now.date()<dt.date(2026,12,21):return False
@@ -9464,15 +9488,23 @@ def _stage_dec21_evidence(source_errors,now=None,read=None):
                        ("spot_id",(("bulletin",DEC21_TF_BULLETIN),("elec",DEC21_ELEC))),
                        ("omdia_id",(("catalog",DEC21_OMDIA),("yna",DEC21_YNA),("chosun",DEC21_CHOSUN)))):
         if old.get(key)==DEC21_EVENTS[key]:continue
-        valid=True
+        valid=True;used=[];regional=[]
         for name,url in checks:
             try:
                 if not _dec21_verified(name,read(url)):raise ValueError("body_or_scope_unverified")
+                used.append(url)
             except Exception as exc:
+                alt=DEC21_TW_ALTERNATIVES.get(name)
+                if alt:
+                    try:
+                        if not _dec21_tw_verified(name,read(alt)):raise ValueError("regional_scope_unverified")
+                        used.append(alt);regional.append((name,url,alt));continue
+                    except Exception as alt_exc:notes.append((alt,type(alt_exc).__name__))
                 valid=False;notes.append((url,type(exc).__name__))
         if not valid:continue
         rec[key]=DEC21_EVENTS[key]
-        rec[key+"_sources"]=[u for _,u in checks]
+        rec[key+"_sources"]=used
+        if regional:rec[key+"_regional_fallback"]=regional
         if key=="trend_id":
             rec["dram_sufficiency"]={"old":"undersupply","new":"mild_oversupply_in_toc","summary":"shortage_eases","exact_pct":None}
         elif key=="spot_id":
@@ -9481,7 +9513,11 @@ def _stage_dec21_evidence(source_errors,now=None,read=None):
         else:
             rec["omdia_rows"]=[list(row) for row in DEC21_OMDIA_ROWS]
             rec["omdia_revision"]={"asp_pct":[31.5,40.9],"revenue_pct":[57.8,66.8],"cagr_pct":[49.2,52.7]}
-        sections.append("\n".join(_dec21_report(key)+[f'• <a href="{html.escape(u,quote=True)}">검증 출처</a>' for _,u in checks]))
+        report=_dec21_report(key)
+        if regional:
+            report+=["• 운영 재조회: 영문 접근 실패 시 같은 발행사의 번체판 공개 요약·목차로 대조. RDIMM 세부 표현은 사전 직접 확인한 영문 요약 기준; 유료 원표 미확보."]
+            report += [f'• <a href="{html.escape(original,quote=True)}">사전 확인 영문 원천</a>' for _,original,_ in regional]
+        sections.append("\n".join(report+[f'• <a href="{html.escape(u,quote=True)}">검증 출처</a>' for u in used]))
     if notes:
         print("dec21_evidence_source_held="+repr(notes))
         if STATUS_PATH.exists():

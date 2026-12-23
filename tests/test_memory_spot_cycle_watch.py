@@ -3376,5 +3376,36 @@ class TFAIServerRevisionTests(unittest.TestCase):
                 self.assertFalse(w._stage_tf_ai_revision([],now=tomorrow,read=read,index_read=lambda u:index))
 
 
+
+class Dec21RegionalFallbackTests(unittest.TestCase):
+    def test_same_publisher_chinese_summary(self):
+        prior="25 November 2026 DRAM市場儘管得以延續供不應求態勢 北美CSP即時補上 供過於求 NAND Flash"
+        outlook=("2026-12-21 2027年記憶體展望 DRAM供不應求情勢緩解 Server需求下修帶動2027年DRAM市場轉為小幅供過於求 "
+                 "中系CSPs下修採購致庫存攀升 2027年底轉跌 全年ASP與營收仍成長 NAND Flash供過於求擴大 "
+                 "合約價自上半年起陸續轉跌 ASP持平、營收靠出貨成長 NB與smartphone皆衰退 enterprise SSD")
+        bulletin="2026-12-16 DRAM市場快訊 年底恐轉跌 2027年上半年可望回落 供給轉往美系 伺服器記憶體庫存累積 以去化為主"
+        self.assertTrue(w._dec21_tw_verified("prior",prior))
+        self.assertTrue(w._dec21_tw_verified("outlook",outlook))
+        self.assertTrue(w._dec21_tw_verified("bulletin",bulletin))
+        self.assertFalse(w._dec21_tw_verified("outlook",outlook.replace("小幅供過於求","嚴重供不應求")))
+        import datetime as dt,json
+        now=dt.datetime(2026,12,23,tzinfo=w.KST)
+        old={"seen":{"keep":{}},w.DEC21_EVIDENCE_KEY:{"omdia_id":w.DEC21_EVENTS["omdia_id"]}}
+        bodies={w.DEC21_TW_ALTERNATIVES["prior"]:prior,w.DEC21_TW_ALTERNATIVES["outlook"]:outlook}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old));w.STATUS_PATH.write_text("status\n")
+                def read(url):
+                    if url in bodies:return bodies[url]
+                    raise TimeoutError()
+                self.assertTrue(w._stage_dec21_evidence([],now,read))
+                self.assertEqual(w.load_state(),old)
+                staged=json.loads(w.PENDING_PATH.read_text())[w.DEC21_EVIDENCE_KEY]
+                self.assertEqual(staged["trend_id_sources"],list(bodies))
+                self.assertEqual(staged["omdia_id"],old[w.DEC21_EVIDENCE_KEY]["omdia_id"])
+                self.assertNotIn("spot_id",staged)
+                self.assertIn("번체판",w.ALERT_PATH.read_text())
+
 if __name__ == "__main__":
     unittest.main()

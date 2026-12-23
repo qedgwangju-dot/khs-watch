@@ -450,7 +450,8 @@ class TFAIRevisionImageTests(unittest.TestCase):
         self.assertEqual(charts[1]["rows"][0],("2026",31,32,False,False))
         for bad in (body.replace("2027년 신규 전망: +28~29%.","2027년 신규 전망: +28~30%."),
                     body.replace("2027년 수정폭: 약 -2~-1%p.","2027년 수정폭: -3~-1%p."),
-                    body.replace("2026년 신규 추정: +31~32%.","")):
+                    body.replace("2026년 신규 추정: +31~32%.",""),
+                    body.replace("2027년 최초 비교 전망: 약 +36%.","")):
             with self.assertRaises(ValueError):m.tf_ai_revision_charts(bad)
         with tempfile.TemporaryDirectory() as td:
             pages=m.render_pages(body,pathlib.Path(td))

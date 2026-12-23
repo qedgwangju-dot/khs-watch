@@ -691,7 +691,8 @@ def tf_ai_revision_charts(value):
     def delta(a,b):return [round(b[0]-a[1],6),round(b[1]-a[0],6),a[2] or b[2]]
     for year,old in prior.items():
         if deltas.get((year,"수정폭"))!=delta(old,latest[year]):raise ValueError("tf_ai_delta_mismatch")
-    if ("2027","최초 비교 전망") in fields:
+    initial="기준일: 2026-12-23 · 이전 비교 2026-12-04" in basis
+    if initial or ("2027","최초 비교 전망") in fields:
         if (latest!={"2026":[31,32,False],"2027":[28,29,False],"2028":[8,8,True]}
                 or prior!={"2027":[30,30,True],"2028":[10,10,True]}
                 or fields.get(("2027","최초 비교 전망"))!=[36,36,True]
