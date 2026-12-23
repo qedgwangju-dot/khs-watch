@@ -1,9 +1,11 @@
 {
   "schema_version": 1,
   "batch_id": "38f9016b339120e27432d6a2804ecea2df4b3f7a907d779fc50ff982b8484944",
-  "status": "sending",
+  "status": "confirmed",
   "total_parts": 1,
-  "message_ids": [],
+  "message_ids": [
+    317
+  ],
   "event_keys": [
     "88632697ac4a340a3c8d26b0f98f"
   ],
