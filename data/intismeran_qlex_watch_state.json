@@ -387,7 +387,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Google News",
@@ -396,7 +396,7 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Google News",
@@ -405,7 +405,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Google News",
@@ -414,7 +414,7 @@
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
       "reason": "ValueError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Google News",
@@ -423,7 +423,7 @@
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
       "reason": "ValueError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Google News",
@@ -432,7 +432,7 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Bing News",
@@ -441,7 +441,7 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Bing News",
@@ -450,7 +450,7 @@
       "published": "Thu, 17 Dec 2026 11:29:00 GMT",
       "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
       "reason": "HTTPError",
-      "retry_at": "2026-12-23T08:29:33+00:00"
+      "retry_at": "2026-12-23T14:04:05+00:00"
     },
     {
       "source": "Google News",
@@ -649,11 +649,20 @@
       "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
       "reason": "",
       "retry_at": ""
+    },
+    {
+      "source": "Bing News",
+      "title": "흑색종 넘어 방광암까지…모더나 mRNA 암백신 美 허가 심사",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bcdcb39fc48fba3ecd2ee5f35068a&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
+      "published": "Tue, 22 Dec 2026 22:36:59 GMT",
+      "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
+      "reason": "",
+      "retry_at": ""
     }
   ],
   "candidate_retry_health": {
     "unverified": 27,
-    "deferred": 30,
+    "deferred": 31,
     "prepared": 0
   },
   "supplemental_reports": {
