@@ -3,20 +3,22 @@
   "direct_official_version": 4,
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "deferred_material_items": 0,
     "direct_official_items": 55,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News RSS 실패: site:justice.gov (\"OpenAI\" OR \"AI researcher\") (wiretap… / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 65,
-    "google_news_rate_limit_429": 0,
-    "material_items": 8,
-    "new_material_items": 0,
+    "google_news_queries_succeeded": 64,
+    "google_news_rate_limit_429": 1,
+    "material_items": 9,
+    "new_material_items": 1,
     "raw_items": 136,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
-    "source_access_limited": false
+    "source_access_limited": true
   },
   "openai_insider_case_stages": {
     "initial_oct13_charge": {
@@ -72,6 +74,16 @@
       "title": "⚡ Recap: Exchange 0-Day, iPhone Exploit Kits, AI-Powered Attacks, Fake MCP Servers and More - The Hacker News",
       "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBBV0psMm5aMVZtdHZEMkJfejB0VllPQmROelZEQzdoQjR4M3NIT2lmd211TDZPekJOYU9UanFpWlFXM19UVFlDeU10TE5XcG1iSWV6S0ZSUEVWVDl5bWg1b1FCR2ttdGJSYTJDM19HRkVHbThjY2Q3YWF5emstUQ?oc=5",
       "vendor": "MCP 생태계"
+    },
+    "0c7aaf1316c0672659e5f9f7": {
+      "category": "Safety Case·학습 승인 게이트",
+      "first_seen_at": "2026-12-23T22:55:29.595743+00:00",
+      "published_at": "2026-12-22T19:25:08+00:00",
+      "severity": 1,
+      "source": "OpenAI",
+      "title": "An update on OpenAI’s approach to safety cases - OpenAI",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBYVzFIM0NNR3pjWFJLcURWVW9Lb2JKUGtHQl9HVFdHQmxUSTlFVlZwcjBkeDFGeDNzbWtfOXBvczdmRzExNy1yTGlGby1RWUZ4WWRTNFJZQVk2YmhSMG56YmtB?oc=5",
+      "vendor": "OpenAI"
     },
     "133539b81ece8c44aa4784dc": {
       "category": "국내 AI 악용 개인정보 탈취·피의자 검거",
@@ -262,5 +274,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-24T07:28:48+09:00"
+  "updated_at_kst": "2026-12-24T07:55:29+09:00"
 }
