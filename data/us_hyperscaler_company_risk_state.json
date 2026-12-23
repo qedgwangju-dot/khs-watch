@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-23T00:05:48+00:00",
+  "updated_at_utc": "2026-12-23T02:36:56+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -179,7 +179,8 @@
         "35d5d30e21f76e1d0893114ebf38926873b88853b757b334123408081e8580b3",
         "a7689b8d94664918f7a261084d959bceeac5d89ff3065c39c3328f453d153faf",
         "11f4ba2a0a6d040a7775d9527ac8faee8d7bc32194c047029b09593eae23f413",
-        "b7b32712da5d6caa8cb255617b522856c3367e56dd65fef7ff8935216e719051"
+        "b7b32712da5d6caa8cb255617b522856c3367e56dd65fef7ff8935216e719051",
+        "7289b3a12cd43c7b219e078a6dafcc61b98b9e625f25814396bde90978fa6c72"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
       "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -188,11 +189,12 @@
       "sources": [
         "WHYY",
         "The Philadelphia Inquirer",
-        "PhillyVoice",
+        "VINnews",
         "cwibc.co.id",
         "gadget.qoo10.co.id",
         "Insider NJ",
-        "New Jersey Globe"
+        "New Jersey Globe",
+        "PhillyVoice"
       ],
       "titles": [
         "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -202,7 +204,8 @@
         "Governor Sherrill Announces DataOne Will Pay Nearly $2 Million to State for Vineland Data Center Violations",
         "Microsoft-linked data center in New Jersey fined $2 million",
         "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators",
-        "Vineland data center operator fined nearly $2 million for environmental violations"
+        "Vineland data center operator fined nearly $2 million for environmental violations",
+        "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators"
       ],
       "article_rows": [
         {
@@ -336,13 +339,19 @@
           "source": "PhillyVoice",
           "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
           "published": "2026-12-22T19:05:23+00:00"
+        },
+        {
+          "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators",
+          "source": "VINnews",
+          "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
+          "published": "2026-12-23T00:36:37+00:00"
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-23T00:05:46+00:00",
-      "verification_offset": 4,
+      "last_verification_attempt": "2026-12-23T02:36:55+00:00",
+      "verification_offset": 8,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 1
+      "verified_original_count": 2
     }
   },
   "original_read_attempts": 4,
@@ -356,6 +365,12 @@
       }
     ],
     "Microsoft": [
+      {
+        "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators - VINnews",
+        "source": "VINnews",
+        "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
+        "published": "2026-12-23T00:36:37+00:00"
+      },
       {
         "title": "Vineland data center operator fined nearly $2 million for environmental violations - PhillyVoice",
         "source": "PhillyVoice",
@@ -780,8 +795,8 @@
       }
     ]
   },
-  "rss_rows_received": 44,
-  "rss_rows_retained": 69,
+  "rss_rows_received": 48,
+  "rss_rows_retained": 70,
   "rss_unpaired_rows": 54,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
