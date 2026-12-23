@@ -8,7 +8,7 @@
     "tender_open",
     "preferred_selected"
   ],
-  "last_checked_at_kst": "2026-12-24T02:20:06+09:00",
+  "last_checked_at_kst": "2026-12-24T07:58:10+09:00",
   "last_message_ids": [
     309
   ],
@@ -28,9 +28,8 @@
     }
   ],
   "alert_basis": "project_id_plus_confirmed_stage_transition_not_article",
-  "source_success_count": 5,
+  "source_success_count": 6,
   "errors": [
-    "Google 뉴스 수집: 429 Client Error: Too Many Requests for url: https://news.google.com/rss/search?q=%22%EC%88%98%EB%8F%84%EA%B6%8C%EC%B2%A0%EB%8F%84",
     "후보 원문·게시일·실제 단계 검증 실패: 지투파워, 코레일 300억원 태양광 사업 우선협상대상자 선정",
     "후보 원문·게시일·실제 단계 검증 실패: 지투파워, 코레일 300억 태양광 사업 참여"
   ],
