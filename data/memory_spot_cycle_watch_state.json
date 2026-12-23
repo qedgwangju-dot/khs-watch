@@ -2087,7 +2087,7 @@
     "957398b4249db8b27b3a1076": {
       "title": "Signals Emerge That Memory Chip Rally Has Peaked: NAND Falls 30% in Two Weeks, DRAM Contract Price Gains Narrow - BigGo Finance",
       "source": "BigGo Finance",
-      "published_kst": "2026-12-13T21:57:10+09:00",
+      "published_kst": "2026-12-13T17:00:00+09:00",
       "first_seen_kst": "2026-12-14T03:41:43+09:00"
     },
     "10db3200082f8cda62ea598f": {
@@ -2425,11 +2425,29 @@
       "source": "뉴스1",
       "published_kst": "2026-12-23T07:15:24+09:00",
       "first_seen_kst": "2026-12-23T09:06:51+09:00"
+    },
+    "f6c67ae2ceaeff5766f45815": {
+      "title": "삼성전자·SK하이닉스, HBM 경쟁 새 국면···평택·용인 신규 팹 '속도전' - 시사저널e",
+      "source": "시사저널e",
+      "published_kst": "2026-12-23T11:15:07+09:00",
+      "first_seen_kst": "2026-12-23T14:36:58+09:00"
+    },
+    "4e6a3d2181ae7c5b416db539": {
+      "title": "NAND Flash Market Bulletin - Dec. 23, 2026 Dec 23, 2026 | PDF Contract negotiations for 1Q27 remain deadlocked, with enterprise SSD price increases narrowing and consumer buyers holding out for cuts. Spot price declines are easing, but trading remains thin. Micr...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-23T09:00:00+09:00",
+      "first_seen_kst": "2026-12-23T14:36:58+09:00"
+    },
+    "8b8e55af35ade314b076e751": {
+      "title": "DRAM Market Bulletin - Dec. 23, 2026 Dec 23, 2026 | PDF Contract price negotiations for the first quarter of 2027 are underway, with US suppliers signaling intentions to raise PC and server DRAM prices. In the spot market, prices are falling and trading is...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-23T09:00:00+09:00",
+      "first_seen_kst": "2026-12-23T14:36:58+09:00"
     }
   },
-  "updated_at_kst": "2026-12-23T10:35:36+09:00",
-  "last_scan_count": 35,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-23T14:37:01+09:00",
+  "last_scan_count": 37,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2479,39 +2497,39 @@
     "secondary_fab_timeline_source_kind": "뉴시스 업계 관계자 익명 발언 · TrendForce 공식 가이던스 아님",
     "secondary_fab_timeline_source_url": "https://www.newsis.com/view/NISX20261002_0003812363",
     "source": "TrendForce Research",
-    "source_url": "https://www.trendforce.com/research/download/RP261209WP",
+    "source_url": "https://www.trendforce.com/research/download/RP261223LV",
     "research_url": "https://www.trendforce.com/research/download/RP260924PL",
     "capacity_source_url": "https://www.trendforce.com/research/download/RP260819HW",
     "easing_source_url": "https://www.trendforce.com/presscenter/news/20260721-13148.html",
     "secondary_source_url": "https://www.trendforce.com/presscenter/news/20260921-13246.html",
     "source_rank": 3,
-    "as_of": "2026-12-09"
+    "as_of": "2026-12-23"
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-23T09:07:26+09:00",
+  "last_successful_delivery_kst": "2026-12-23T14:37:33+09:00",
   "telegram_message_ids": [
-    796,
-    797
+    798,
+    799
   ],
-  "telegram_message_id": 797,
+  "telegram_message_id": 799,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      796,
-      797
+      798,
+      799
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-23T09:07:26+09:00",
-    "alert_signature": "71358e6226988847d3db9b0118f3ef399d50c45b96d270d7d2c96396f34165c5",
+    "confirmed_at_kst": "2026-12-23T14:37:33+09:00",
+    "alert_signature": "5baf4d36553625f896514f52aebf044d9cc8464d9f8b5521546cdfdc5a210be7",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      796,
-      797
+      798,
+      799
     ],
     "photo_count": 2
   },
@@ -3200,33 +3218,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-21:ae976e11dc1c2ef8",
+    "index_event_id": "ornn-ocpi:2026-12-22:78c10a0be59bd827",
     "index": {
-      "settlement_date": "2026-12-21",
+      "settlement_date": "2026-12-22",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.82,
-          "one_day_pct": 7.2,
-          "seven_day_pct": 4.1,
-          "thirty_day_pct": -2.4
+          "usd_per_gpu_hour": 2.79,
+          "one_day_pct": -1.1,
+          "seven_day_pct": 2.2,
+          "thirty_day_pct": -4.1
         },
         "H200": {
-          "usd_per_gpu_hour": 4.63,
-          "one_day_pct": -11.1,
-          "seven_day_pct": -18.1,
-          "thirty_day_pct": -22.8
+          "usd_per_gpu_hour": 5.01,
+          "one_day_pct": 8.2,
+          "seven_day_pct": -3.7,
+          "thirty_day_pct": -13.5
         },
         "B200": {
-          "usd_per_gpu_hour": 7.84,
-          "one_day_pct": -0.4,
-          "seven_day_pct": -7.8,
-          "thirty_day_pct": -13.8
+          "usd_per_gpu_hour": 7.86,
+          "one_day_pct": 0.3,
+          "seven_day_pct": -7.7,
+          "thirty_day_pct": -13.4
         },
         "B300": {
-          "usd_per_gpu_hour": 10.09,
-          "one_day_pct": -2.6,
-          "seven_day_pct": -4.7,
-          "thirty_day_pct": -12.3
+          "usd_per_gpu_hour": 10.57,
+          "one_day_pct": 4.8,
+          "seven_day_pct": 2.1,
+          "thirty_day_pct": -7.8
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3730,10 +3748,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-23T10:30:23+09:00",
+    "started_at_kst": "2026-12-23T14:31:58+09:00",
     "rss_error_count": 0,
-    "run_id": "51218309107",
-    "finished_at_kst": "2026-12-23T10:35:57+09:00",
+    "run_id": "51255976557",
+    "finished_at_kst": "2026-12-23T14:37:37+09:00",
     "complete": false,
     "source_held": true
   },
