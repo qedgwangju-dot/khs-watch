@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-23T09:52:17.696579+00:00",
+  "updated_at": "2026-12-23T14:19:16.997642+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1265,10 +1265,11 @@
     "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c",
     "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8",
     "5fbb3e9d4e85b5cb9eedc92a81f2b587c99cf3fe9f45717d9a39be0df1a6973e",
-    "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
+    "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab",
+    "b0e03336553825e2407275a7178ad03d98ff853378cebc3dd17727d8b62b358b"
   ],
   "last_selected": [
-    "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
+    "b0e03336553825e2407275a7178ad03d98ff853378cebc3dd17727d8b62b358b"
   ],
   "groups": [
     "airan",
@@ -1277,24 +1278,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50711074252,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "238fbf6085749422e67daec9496954c342d9a465e57abb5b1a5863c0ca7d71d0"
-      ],
-      "message_ids": [
-        495
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-21T02:00:14.667736+00:00"
-    },
     {
       "run_id": 50741484829,
       "outcome": "sent",
@@ -1613,16 +1596,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-23T09:52:17.696579+00:00"
+    },
+    {
+      "run_id": 51353956365,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "b0e03336553825e2407275a7178ad03d98ff853378cebc3dd17727d8b62b358b"
+      ],
+      "message_ids": [
+        511
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-23T14:19:16.997642+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51302393865,
+    "run_id": 51353956365,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
+      "b0e03336553825e2407275a7178ad03d98ff853378cebc3dd17727d8b62b358b"
     ],
     "message_ids": [
-      510
+      511
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1631,17 +1632,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-23T09:52:17.696579+00:00"
+    "state_timestamp_utc": "2026-12-23T14:19:16.997642+00:00"
   },
   "last_selected_events": [
     {
-      "key": "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab",
+      "key": "b0e03336553825e2407275a7178ad03d98ff853378cebc3dd17727d8b62b358b",
       "group": "ess_battery",
-      "title": "K배터리 3사 ESS 수주 '순항'..연말까지 뒷심 발휘 - 머니투데이",
-      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9zZ2Q3aEIwaWxzVmtmTUcydTJsRG1FS3ZZYnNkNWpFS0tEWDEyUGdxZHM3MGp3Y3hKa3dBVnVBZ0UzY2xpM0hwZXNRS25EN2dxSnppYkRkUGo2dWtZQmRZT1lTZ0t3VzV6ZWduUdIBckFVX3lxTFBSR05BTkJxOC1oQkNWMzR6Yjc4dDUwakRpRjlYM1kxblc2TzA2eDY0RnNBUS1GYkNqdmI2ekNwZG9sRWNoNThiVjVGVWdJUmhYaXJwYjVxTTI1LUppTzk5aWVLbG9ib0JmMTZNeW1wVzUzQQ?oc=5",
-      "source": "머니투데이",
-      "source_url": "https://www.mt.co.kr",
-      "published": "2026-12-23T08:40:00+00:00"
+      "title": "[기업탐방] 한중엔시에스, “삼성SDI의 ESS 생산량 증가와 신규 UPS 사업 확대에 대응하면서 핵심 공급 파트너로서의 지위를 강화” - 네이버 프리미엄콘텐츠",
+      "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBRRzVoZnQxOUpSVE9lOVVrS0hHMlBIajl0Y1FkUDZTZk9xOUJ3UC1ZM25VeF9yczd6RW9Kc1hFengwdzYwR295RHNmdGFYNkN2RGlHMDFFUEZkOXcxbzkzNFRNc0xNQkhlaDYtZ3ZmTnV3VFIzN0F1aw?oc=5",
+      "source": "네이버 프리미엄콘텐츠",
+      "source_url": "https://contents.premium.naver.com",
+      "published": "2026-12-23T01:30:00+00:00"
     }
   ],
   "message_corrections": {
@@ -1789,11 +1790,15 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-23T09:52:17.696579+00:00",
+    "checked_at_utc": "2026-12-23T14:19:16.997642+00:00",
     "queries_total": 482,
-    "queries_fetched": 481,
-    "queries_complete": 481,
+    "queries_fetched": 480,
+    "queries_complete": 480,
     "fetch_failures": [
+      {
+        "query_hash": "c0f58993d5cc",
+        "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
+      },
       {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
