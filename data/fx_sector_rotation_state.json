@@ -8,37 +8,41 @@
     {
       "ts": "2026-12-23T12:21:40+09:00",
       "value": 1337.8
+    },
+    {
+      "ts": "2026-12-23T14:48:57+09:00",
+      "value": 1339.4
     }
   ],
   "last_attempt": {
-    "checked_at": "2026-12-23T12:21:39+09:00",
+    "checked_at": "2026-12-23T14:48:56+09:00",
     "decision": "신규 상향 신호 없음",
     "quality": "validated"
   },
   "last_signal": null,
   "latest": {
     "auto": {
-      "avg": -0.4025,
-      "confirmed": false,
-      "positive": 1,
-      "relative": -0.9724999999999999,
-      "valid": 4
-    },
-    "checked_at": "2026-12-23T12:21:39+09:00",
-    "counter": {
-      "avg": 0.68,
+      "avg": 0.6200000000000001,
       "confirmed": false,
       "positive": 3,
-      "relative": 0.1100000000000001,
+      "relative": -0.41999999999999993,
       "valid": 4
     },
-    "daily_krw": -1.5,
-    "daily_pct": -0.11199880534608075,
-    "defense": {
-      "avg": 1.5525,
+    "checked_at": "2026-12-23T14:48:56+09:00",
+    "counter": {
+      "avg": 1.57,
       "confirmed": false,
+      "positive": 3,
+      "relative": 0.53,
+      "valid": 4
+    },
+    "daily_krw": 0.10000000000013642,
+    "daily_pct": 0.007466587023086113,
+    "defense": {
+      "avg": 2.68,
+      "confirmed": true,
       "positive": 4,
-      "relative": 0.9825,
+      "relative": 1.6400000000000001,
       "valid": 4
     },
     "fx": {
@@ -51,18 +55,18 @@
       "prev_close": 1339.3,
       "prev_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261222153454826",
       "prev_date": "2026-12-22",
-      "queried_at": "2026-12-23T12:21:40+09:00",
-      "sample_gap_minutes": 132.1,
+      "queried_at": "2026-12-23T14:48:57+09:00",
+      "sample_gap_minutes": 147.27,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "source_observed_at": null,
       "source_time_verified": false,
-      "value": 1337.8
+      "value": 1339.4
     },
-    "kospi_pct": 0.57,
+    "kospi_pct": 1.04,
     "kospi_quote_basis": null,
     "kospi_session_close_at": null,
     "kospi_source": "https://m.stock.naver.com/api/index/KOSPI/basic",
-    "kospi_source_observed_at": "2026-12-23T12:21:00+09:00",
+    "kospi_source_observed_at": "2026-12-23T14:48:00+09:00",
     "market_phase": "정규장",
     "quote_sources": {
       "000270": {
@@ -70,126 +74,126 @@
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:22+09:00"
       },
       "003490": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:21+09:00"
       },
       "005380": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:25+09:00"
+        "source_observed_at": "2026-12-23T14:48:25+09:00"
       },
       "009540": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:19+09:00"
+        "source_observed_at": "2026-12-23T14:48:19+09:00"
       },
       "010140": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:23+09:00"
+        "source_observed_at": "2026-12-23T14:48:22+09:00"
       },
       "012330": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:24+09:00"
+        "source_observed_at": "2026-12-23T14:48:23+09:00"
       },
       "012450": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:23+09:00"
       },
       "015760": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:20+09:00"
+        "source_observed_at": "2026-12-23T14:49:07+09:00"
       },
       "036460": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:23+09:00"
       },
       "042660": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:25+09:00"
+        "source_observed_at": "2026-12-23T14:48:26+09:00"
       },
       "047810": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:23+09:00"
       },
       "064350": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:17+09:00"
+        "source_observed_at": "2026-12-23T14:48:22+09:00"
       },
       "079550": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:22+09:00"
       },
       "089590": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:20+09:00"
+        "source_observed_at": "2026-12-23T14:48:22+09:00"
       },
       "204320": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:22+09:00"
+        "source_observed_at": "2026-12-23T14:48:23+09:00"
       },
       "329180": {
         "error": null,
         "session_close_at": null,
         "source": null,
         "source_date": null,
-        "source_observed_at": "2026-12-23T12:21:19+09:00"
+        "source_observed_at": "2026-12-23T14:48:21+09:00"
       }
     },
-    "rebound_krw": 2.8999999999998636,
-    "rebound_pct": 0.21724473743349737,
+    "rebound_krw": 4.5,
+    "rebound_pct": 0.3371039029140821,
     "session_low": 1334.9,
     "ship": {
-      "avg": 0.43,
+      "avg": 1.4849999999999999,
       "confirmed": false,
-      "positive": 2,
-      "relative": -0.13999999999999996,
+      "positive": 4,
+      "relative": 0.44499999999999984,
       "valid": 4
     }
   },
-  "regular_max_gap_minutes": 132.1,
+  "regular_max_gap_minutes": 147.27,
   "regular_sample_low": {
     "ts": "2026-12-23T10:09:33+09:00",
     "value": 1334.9
