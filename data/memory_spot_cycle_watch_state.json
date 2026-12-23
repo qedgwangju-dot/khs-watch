@@ -2411,7 +2411,7 @@
     "9571c70cdbab41ee52490691": {
       "title": "MU, NVDA, AMD In Spotlight As Beth Kindig Warns Next-Gen AI Memory Could Worsen DRAM Shortage - TradingView",
       "source": "TradingView",
-      "published_kst": "2026-12-22T16:33:00+09:00",
+      "published_kst": "2026-12-22T16:33:32+09:00",
       "first_seen_kst": "2026-12-22T21:07:09+09:00"
     },
     "46f8b39003cc6df499bb68d7": {
@@ -2419,11 +2419,17 @@
       "source": "BigGo Finance",
       "published_kst": "2026-12-23T03:25:00+09:00",
       "first_seen_kst": "2026-12-23T04:19:32+09:00"
+    },
+    "80628a32d7b7965176bae5cf": {
+      "title": "U.S. and South Korea Ramp Up HBM as China Expands DRAM and NAND; Market Shake-Up May Intensify Next Year - 뉴스1",
+      "source": "뉴스1",
+      "published_kst": "2026-12-23T07:15:24+09:00",
+      "first_seen_kst": "2026-12-23T09:06:51+09:00"
     }
   },
-  "updated_at_kst": "2026-12-23T06:03:16+09:00",
+  "updated_at_kst": "2026-12-23T09:06:51+09:00",
   "last_scan_count": 34,
-  "last_new_count": 0,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2483,29 +2489,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-23T04:20:10+09:00",
+  "last_successful_delivery_kst": "2026-12-23T09:07:26+09:00",
   "telegram_message_ids": [
-    793,
-    794
+    796,
+    797
   ],
-  "telegram_message_id": 794,
+  "telegram_message_id": 797,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      793,
-      794
+      796,
+      797
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-23T04:20:10+09:00",
-    "alert_signature": "606cc2006e3b94ed36d4d4b880d71c81b7c228993c2c37c7dac9c02356dd2d5a",
+    "confirmed_at_kst": "2026-12-23T09:07:26+09:00",
+    "alert_signature": "71358e6226988847d3db9b0118f3ef399d50c45b96d270d7d2c96396f34165c5",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      793,
-      794
+      796,
+      797
     ],
     "photo_count": 2
   },
@@ -3724,10 +3730,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-23T05:57:55+09:00",
+    "started_at_kst": "2026-12-23T09:01:40+09:00",
     "rss_error_count": 0,
-    "run_id": "51166894234",
-    "finished_at_kst": "2026-12-23T06:03:40+09:00",
+    "run_id": "51202515114",
+    "finished_at_kst": "2026-12-23T09:07:30+09:00",
     "complete": false,
     "source_held": true
   },
