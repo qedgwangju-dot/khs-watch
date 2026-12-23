@@ -143,16 +143,6 @@
       "url": "https://www.washingtonpost.com/technology/2026/10/26/researchers-cybersecurity-start-up-cathedral-got-inside-anthropic/",
       "vendor": "Anthropic"
     },
-    "7c249405717c230bf02af605": {
-      "category": "가상환경·샌드박스",
-      "first_seen_at": "2026-11-18T19:37:56.444703+00:00",
-      "published_at": "2026-11-18T12:00:00+00:00",
-      "severity": 3,
-      "source": "CISA",
-      "title": "BerriAI LiteLLM BerriAI LiteLLM Unprotected Alternate Channel Vulnerability",
-      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-      "vendor": "AI 생태계"
-    },
     "88c85da7af8d41185518f2b5": {
       "category": "미분류 AI 보안 변화",
       "first_seen_at": "2026-11-22T18:51:42.854686+00:00",
@@ -272,5 +262,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-24T04:18:45+09:00"
+  "updated_at_kst": "2026-12-24T04:38:29+09:00"
 }
