@@ -8,6 +8,15 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
+    },
+    "source|2026-12-23|공식 원/달러 환율 원천이 복구됨": {
+      "run_id": "51274179003",
+      "attempted_utc": "2026-12-23T07:17:08+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 1,
+      "png_sha256": [
+        "7c3ca2e85b31b6a93568c49894d891527b97ac9a40d4ec7db8519f701215b922"
+      ]
     }
   },
   "delivered": {
