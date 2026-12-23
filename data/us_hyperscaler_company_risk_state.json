@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-23T03:51:40+00:00",
+  "updated_at_utc": "2026-12-23T06:43:21+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -180,7 +180,8 @@
         "a7689b8d94664918f7a261084d959bceeac5d89ff3065c39c3328f453d153faf",
         "11f4ba2a0a6d040a7775d9527ac8faee8d7bc32194c047029b09593eae23f413",
         "b7b32712da5d6caa8cb255617b522856c3367e56dd65fef7ff8935216e719051",
-        "7289b3a12cd43c7b219e078a6dafcc61b98b9e625f25814396bde90978fa6c72"
+        "7289b3a12cd43c7b219e078a6dafcc61b98b9e625f25814396bde90978fa6c72",
+        "da94acf6c19450a43ae2d3ad182c1a992edade77b3fe51b768c51ee73b5f5573"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
       "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -194,7 +195,7 @@
         "gadget.qoo10.co.id",
         "Insider NJ",
         "New Jersey Globe",
-        "PhillyVoice"
+        "Press of Atlantic City"
       ],
       "titles": [
         "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -205,7 +206,8 @@
         "Microsoft-linked data center in New Jersey fined $2 million",
         "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators",
         "Vineland data center operator fined nearly $2 million for environmental violations",
-        "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators"
+        "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators",
+        "DataOne to pay nearly $2M for running unpermitted generators in Vineland"
       ],
       "article_rows": [
         {
@@ -345,11 +347,17 @@
           "source": "VINnews",
           "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
           "published": "2026-12-23T00:36:37+00:00"
+        },
+        {
+          "title": "DataOne to pay nearly $2M for running unpermitted generators in Vineland",
+          "source": "Press of Atlantic City",
+          "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNT3I3NXpVZVk4QjItc19zNGQ0VEdleDVwbkRLYVpZTzdpYjdfWkVZeF94MUVCOFFQaDhGWjV5d0dDbnhUOV9PU0pMNy1ySzdBQ3RUWmRkSS1pTnhzM1dEZVNlNFhhMHpzSlI5WTdYRWpYdG1TZkZTZU1UZjVWNXlvNHpYS3E4Q1NSQjBZalFiYUFibUt0Vk1GWW1PVEx5Y3U3dERn?oc=5",
+          "published": "2026-12-21T19:00:00+00:00"
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-23T03:51:39+00:00",
-      "verification_offset": 12,
+      "last_verification_attempt": "2026-12-23T06:43:19+00:00",
+      "verification_offset": 16,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 2
     }
@@ -382,6 +390,12 @@
         "source": "NJ.com",
         "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOejd5LURCVHJoS21CdENXVU5iQ3NJM0tzaTM4RTZrVmNjWHNVZEVIdkg5S0U4a2lobHBMaEd6V3N6dG1NcV9hRmp4MGN3NDZIclJqR1ZjMXVkV2RSOGVvUzJpMFN5UE8td0k5MldiQWJENk80OHdaVFFIS3NjYUFLeU96TW5ubVlfVHhEcXNVZktERXpGRW1WSGdWUHczZktCa3p5bTZDY3R6dzl1czdaZUdpLTRSRkJKWjNFVUxSZHNXd9IB1gFBVV95cUxPYWNvYmYtZHYzWDRVVDVLTjFmanAwX0RoV2hVMFFqMHJ0bjM5RElvYXdrSUg5bWVqd1FtTFctc3ZfUnlLUGc1S2dIUF84aVJtWE4wcUZlQVY0djlvTmppTnhPVmtlMHVZMGxiVHVFUHpWbVJxYi04SWYybl83QlhSRjQtbmp0Y3NISF9PWF9zanVoNWt0VlBOckIyZU1Nd0VqbUZKSi1LdTN4cC1DdERMSDFmZTFYV0pJSzRpZDVpVU5IMENOSG1wWERwRF84cy1VeU1EWDF3?oc=5",
         "published": "2026-12-22T11:01:00+00:00"
+      },
+      {
+        "title": "DataOne Agrees to Pay $1.94 Million and Remove 58 Generators at Vineland Data Center - NewsBreak: Local News & Alerts",
+        "source": "NewsBreak: Local News & Alerts",
+        "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
+        "published": "2026-12-22T04:45:06+00:00"
       },
       {
         "title": "Microsoft-linked data center in New Jersey fined $2 million - Neowin",
@@ -680,6 +694,12 @@
     "CoreWeave": [],
     "Nebius": [
       {
+        "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators - VINnews",
+        "source": "VINnews",
+        "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
+        "published": "2026-12-23T00:36:37+00:00"
+      },
+      {
         "title": "Vineland data center operator fined nearly $2 million for environmental violations - PhillyVoice",
         "source": "PhillyVoice",
         "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
@@ -796,8 +816,8 @@
     ]
   },
   "rss_rows_received": 47,
-  "rss_rows_retained": 70,
-  "rss_unpaired_rows": 54,
+  "rss_rows_retained": 72,
+  "rss_unpaired_rows": 56,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
