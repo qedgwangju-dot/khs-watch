@@ -8,15 +8,6 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
-    },
-    "source|2026-12-23|공식 원/달러 환율 원천이 2회 연속 조회 실패": {
-      "run_id": "51270631245",
-      "attempted_utc": "2026-12-23T06:56:33+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 1,
-      "png_sha256": [
-        "6e4980d0e6cdf6b84665d97430ff92705b29b2a9193112aee194d8c80f21a795"
-      ]
     }
   },
   "delivered": {
@@ -383,6 +374,16 @@
       "png_sha256": [
         "803f6f34deff0a621705c39bc6d59e5ede056b56589fa3e374296e93eacccc87",
         "baec48ee8b19f5919a0513399e6755c0296ff043facc312e8eb1ca12b76bbd2d"
+      ]
+    },
+    "source|2026-12-23|공식 원/달러 환율 원천이 2회 연속 조회 실패": {
+      "run_id": "51270631245",
+      "confirmed_utc": "2026-12-23T06:56:37+00:00",
+      "message_ids": [
+        5327
+      ],
+      "png_sha256": [
+        "6e4980d0e6cdf6b84665d97430ff92705b29b2a9193112aee194d8c80f21a795"
       ]
     }
   }
