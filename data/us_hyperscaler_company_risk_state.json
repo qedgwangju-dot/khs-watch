@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-23T11:03:34+00:00",
+  "updated_at_utc": "2026-12-23T14:34:12+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -162,12 +162,13 @@
       "event_key": "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d",
       "companies": [
         "Alphabet/Google",
+        "Meta",
         "Microsoft",
         "Nebius",
         "Oracle"
       ],
       "confirmed_companies": [],
-      "company": "Alphabet/Google·Microsoft·Nebius·Oracle",
+      "company": "Alphabet/Google·Meta·Microsoft·Nebius·Oracle",
       "legacy_keys": [
         "19669872b2d7d1b2762e3aaec94ee239ea083130beffc5a0a56e8aef27d57d76",
         "78bc7613e713a980ee1794faa40026ce265e203a6e09f9bbac4111fc4f44f7eb",
@@ -181,7 +182,8 @@
         "11f4ba2a0a6d040a7775d9527ac8faee8d7bc32194c047029b09593eae23f413",
         "b7b32712da5d6caa8cb255617b522856c3367e56dd65fef7ff8935216e719051",
         "7289b3a12cd43c7b219e078a6dafcc61b98b9e625f25814396bde90978fa6c72",
-        "da94acf6c19450a43ae2d3ad182c1a992edade77b3fe51b768c51ee73b5f5573"
+        "da94acf6c19450a43ae2d3ad182c1a992edade77b3fe51b768c51ee73b5f5573",
+        "44c5a4fa39be2270137ca1c4d5f91e5dda9325400d2b22c500c7ceecfe34dbc8"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
       "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -193,8 +195,8 @@
         "VINnews",
         "cwibc.co.id",
         "gadget.qoo10.co.id",
-        "Insider NJ",
         "New Jersey Globe",
+        "Insider NJ",
         "Press of Atlantic City"
       ],
       "titles": [
@@ -356,8 +358,8 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-23T11:03:32+00:00",
-      "verification_offset": 24,
+      "last_verification_attempt": "2026-12-23T14:34:10+00:00",
+      "verification_offset": 4,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 1
     }
@@ -566,12 +568,6 @@
         "source": "Legal 500",
         "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxNSVhremRRclUtOGswQ2wxZllBMEJJZEtrQzdXVHNRWE9jcXdFX256VWVKM1VnalR6WUM5REZRLTVsWGI3WV84bDhtUE9XZE5qUmpHZm1uSDVmQWFuWjFWRGtjcmNoMHkyRmVlRXBwTWN1TlpCX1NWUmFlaWhPWU5sdGQxQjRON2ttbE5LZ2dHa3NFb2pzZGJpX3F0MDMxcnllZkYyNkNEREpyVDNOcGh6LTdYWmVib2hWTHlpMG9hd3duV1NuRjNGdjVGWEtZVlEwQkxIcm9SMGppVDJtWGNrWkp2dk1TaTdQ?oc=5",
         "published": "2026-12-17T04:26:24+00:00"
-      },
-      {
-        "title": "Environment Lawsuit July 2026: Cases, Payouts, Who Qualifies - LawFold.com",
-        "source": "LawFold.com",
-        "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5zb05pNmM1UmhJZTBzVTdkQVR6eHpUdy1lSUp4Mlp4ZkJWSU1ZNTFqNTJpWjhXdVlHei0zV2xIMk5BQ2ZnMllsTGNpVTRfd0ZqZTctUC15d2lVdkpCSm93?oc=5",
-        "published": "2026-12-16T11:04:56+00:00"
       }
     ],
     "Meta": [
@@ -582,16 +578,40 @@
         "published": "2026-12-22T00:30:29+00:00"
       },
       {
+        "title": "Vineland data center settles; will pay fine for permit violations",
+        "source": "Yahoo",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bdbde8ad545b4b153803826dee8ae&url=https%3a%2f%2fwww.yahoo.com%2fnews%2fus%2farticles%2fvineland-data-center-settles-pay-082251520.html&c=1403984794759434558&mkt=en-us",
+        "published": "2026-12-22T00:22:00+00:00"
+      },
+      {
         "title": "Data center operator to pay nearly $2 million over Vineland environmental violations - New Jersey Globe",
         "source": "New Jersey Globe",
         "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQUUVoM241ZDMtUElSbW5GR0E3VlFEMjFjZVNZZG9iNk5hUjhDSWpCUE9OaExVZVNYS2c1NjlHcTRibTVxcjhKbTUzOGVtdmpRRWJ6SlRFSjlYdlZlZVZ6TWR2SzcyUFhnZFhUbWdqRmdqZzN1MVNfNEpiTzNBcTk1Wm10NVFDbVN0V1hBWk9zVG10WXNFNTNmN2NBWGZYUEprdWJrSkxicW9qOXZEenFnMDQ5U0Z6ZTJrN21STw?oc=5",
         "published": "2026-12-21T20:11:33+00:00"
       },
       {
-        "title": "Modular Gas Generators Provide A Solid Data Center Solution - Forbes",
-        "source": "Forbes",
-        "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOQnBjamFOcmZJeGhhVmJEdU1WeS1YLUgxZnR1TmpHLWtsdjNBa0VVaDE3QjlveEdVa2xYU05acWVDVnhNbmlrOENBUmxUOEhlMFBVdV9KWVBkVXM4ZDdvYmhpam82bTFualQ1ZFdQZW9Oc3M4bWtzeTVzaWhiT3ZRQ0FSbTRWcWMyVDRvckttbThVQ3MtZXg2TlVEdWY0ekdQd01TeGRKV1NRU084RnI1YnBWLTc?oc=5",
-        "published": "2026-12-16T14:07:29+00:00"
+        "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines",
+        "source": "Yahoo",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bdbde8ad545b4b153803826dee8ae&url=https%3a%2f%2fwww.yahoo.com%2fnews%2farticles%2fvineland-data-center-pay-state-203118229.html&c=12233301325333139703&mkt=en-us",
+        "published": "2026-12-21T12:31:00+00:00"
+      },
+      {
+        "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+        "source": "The Philadelphia Inquirer",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bdbde8ad545b4b153803826dee8ae&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
+        "published": "2026-12-21T12:20:00+00:00"
+      },
+      {
+        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
+        "source": "WHYY",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bdbde8ad545b4b153803826dee8ae&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+        "published": "2026-12-21T08:39:00+00:00"
+      },
+      {
+        "title": "Data center operator to pay nearly $2 million over Vineland environmental violations",
+        "source": "New Jersey Globe",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bdbde8ad545b4b153803826dee8ae&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
+        "published": "2026-12-21T07:08:00+00:00"
       }
     ],
     "Oracle": [
@@ -665,24 +685,6 @@
         "source": "NewsBreak: Local News & Alerts",
         "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxORlo4T3hzQTRXR3ZzRjNsLVFJakVVdC1LN1JiY3c3eUU1bmt3VHdLemk1LU11bWZfMTF1MUthZlkwVmVOektpUGx1YXpyVk9XM21kNFhUYUkwVU9rVGJQd3kyNnliaWZtZUU1ejhSNTNJclV4eTBFUDRWbHdXTEdKSzVGRnQ3VkhwR1p6SGRRRzZsWEtjUm5tSW0xeHhaU2xGNm1iRzcwWWM4SXZSWXJOQmxUYzZzOFNuVXZUT1hZZWY0cGIzd19LeGZxQU1PM2FER1gySnVn?oc=5",
         "published": "2026-12-16T21:35:04+00:00"
-      },
-      {
-        "title": "SpaceXSI Admits to ‘Ongoing’ Air Pollution Violations at Its Colossus 2 Data Center",
-        "source": "Gizmodo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63b04d242058dc337ae86ff1789&url=https%3a%2f%2fgizmodo.com%2fspacexsi-admits-to-ongoing-air-pollution-violations-at-its-colossus-2-data-center-2000853275&c=17398211533562370842&mkt=en-us",
-        "published": "2026-12-16T13:16:00+00:00"
-      },
-      {
-        "title": "SpaceXSI Admits to ‘Ongoing’ Air Pollution Violations at Its Colossus 2 Data Center",
-        "source": "Gizmodo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24ebd99a934d779c68b89a73266881&url=https%3a%2f%2fgizmodo.com%2fspacexsi-admits-to-ongoing-air-pollution-violations-at-its-colossus-2-data-center-2000853275&c=17398211533562370842&mkt=en-us",
-        "published": "2026-12-16T13:16:00+00:00"
-      },
-      {
-        "title": "SpaceXSI Admits to ‘Ongoing’ Air Pollution Violations at Its Colossus 2 Data Center",
-        "source": "Gizmodo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24788a8cf24689a28d6ee71c84b26f&url=https%3a%2f%2fgizmodo.com%2fspacexsi-admits-to-ongoing-air-pollution-violations-at-its-colossus-2-data-center-2000853275&c=17398211533562370842&mkt=en-us",
-        "published": "2026-12-16T13:16:00+00:00"
       }
     ],
     "CoreWeave": [],
@@ -809,9 +811,9 @@
       }
     ]
   },
-  "rss_rows_received": 46,
+  "rss_rows_received": 48,
   "rss_rows_retained": 71,
-  "rss_unpaired_rows": 55,
+  "rss_unpaired_rows": 53,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
