@@ -111,7 +111,7 @@
     "confirmed_at_kst": "2026-12-18T04:04:51+09:00"
   },
   "2026-12-23|0.7758|0.1338|744db77c943fbd97b47e": {
-    "status": "attempted",
+    "status": "confirmed",
     "observation": {
       "observation_key": "2026-12-23|0.7758|0.1338",
       "latest": {
@@ -144,6 +144,16 @@
     "attempted_at_kst": "2026-12-24T05:46:50+09:00",
     "mode": "image",
     "expected_count": 6,
-    "chat_id_verified_before_send": true
+    "chat_id_verified_before_send": true,
+    "message_ids": [
+      840,
+      841,
+      842,
+      843,
+      844,
+      845
+    ],
+    "chat_id_verified": true,
+    "confirmed_at_kst": "2026-12-24T05:46:56+09:00"
   }
 }
