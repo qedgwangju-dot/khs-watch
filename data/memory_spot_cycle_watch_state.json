@@ -2411,7 +2411,7 @@
     "9571c70cdbab41ee52490691": {
       "title": "MU, NVDA, AMD In Spotlight As Beth Kindig Warns Next-Gen AI Memory Could Worsen DRAM Shortage - TradingView",
       "source": "TradingView",
-      "published_kst": "2026-12-22T16:33:00+09:00",
+      "published_kst": "2026-12-22T16:33:32+09:00",
       "first_seen_kst": "2026-12-22T21:07:09+09:00"
     },
     "46f8b39003cc6df499bb68d7": {
@@ -2443,11 +2443,23 @@
       "source": "TrendForce Research",
       "published_kst": "2026-12-23T09:00:00+09:00",
       "first_seen_kst": "2026-12-23T14:36:58+09:00"
+    },
+    "c376b34aaee8cea97e12f75a": {
+      "title": "삼성전자·SK하이닉스, 메모리 장기 공급계약 최장 7년으로 연장 - Traders Union",
+      "source": "Traders Union",
+      "published_kst": "2026-12-23T17:14:33+09:00",
+      "first_seen_kst": "2026-12-23T21:47:13+09:00"
+    },
+    "26c2550307159c75d93c2f2d": {
+      "title": "1Q27 Memory Price Forecast Dec 23, 2026 | PDF Memory contract price momentum are slowing down in the first quarter of 2027. US export controls are curbing procurement by Chinese cloud service providers (CSPs), while consumer end demand also remai...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-23T09:00:00+09:00",
+      "first_seen_kst": "2026-12-23T21:47:13+09:00"
     }
   },
-  "updated_at_kst": "2026-12-23T17:04:09+09:00",
+  "updated_at_kst": "2026-12-23T21:47:26+09:00",
   "last_scan_count": 36,
-  "last_new_count": 0,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2507,31 +2519,52 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-23T14:37:33+09:00",
+  "last_successful_delivery_kst": "2026-12-23T21:47:52+09:00",
   "telegram_message_ids": [
-    798,
-    799
+    800,
+    801,
+    802,
+    803,
+    804,
+    805,
+    806,
+    807,
+    808
   ],
-  "telegram_message_id": 799,
+  "telegram_message_id": 808,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      798,
-      799
+      800,
+      801,
+      802,
+      803,
+      804,
+      805,
+      806,
+      807,
+      808
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-23T14:37:33+09:00",
-    "alert_signature": "5baf4d36553625f896514f52aebf044d9cc8464d9f8b5521546cdfdc5a210be7",
+    "confirmed_at_kst": "2026-12-23T21:47:52+09:00",
+    "alert_signature": "8f32d8dda93d3478d212ae752868a75310a85ec8ee5e68d76036f9c15d88ecae",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      798,
-      799
+      800,
+      801,
+      802,
+      803,
+      804,
+      805,
+      806,
+      807,
+      808
     ],
-    "photo_count": 2
+    "photo_count": 9
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3748,10 +3781,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-23T16:58:46+09:00",
+    "started_at_kst": "2026-12-23T21:41:48+09:00",
     "rss_error_count": 0,
-    "run_id": "51280476303",
-    "finished_at_kst": "2026-12-23T17:04:30+09:00",
+    "run_id": "51333724667",
+    "finished_at_kst": "2026-12-23T21:47:56+09:00",
     "complete": false,
     "source_held": true
   },
@@ -3822,6 +3855,119 @@
         49.2,
         52.7
       ]
+    },
+    "trend_id": "trendforce-20261221-2027-dram-sufficiency-v1",
+    "trend_id_sources": [
+      "https://www.trendforce.com.tw/presscenter/news/20261125-13319.html",
+      "https://www.trendforce.com.tw/research/download/RP261218WS"
+    ],
+    "trend_id_regional_fallback": [
+      [
+        "prior",
+        "https://www.trendforce.com/presscenter/news/20261125-13321.html",
+        "https://www.trendforce.com.tw/presscenter/news/20261125-13319.html"
+      ],
+      [
+        "outlook",
+        "https://www.trendforce.com/research/download/RP261218KL",
+        "https://www.trendforce.com.tw/research/download/RP261218WS"
+      ]
+    ],
+    "dram_sufficiency": {
+      "old": "undersupply",
+      "new": "mild_oversupply_in_toc",
+      "summary": "shortage_eases",
+      "exact_pct": null
+    },
+    "spot_id": "trendforce-20261216-thelec-66972-spot-v1",
+    "spot_id_sources": [
+      "https://www.trendforce.com.tw/research/download/RP261216OR",
+      "https://www.thelec.kr/news/articleView.html?idxno=66972"
+    ],
+    "spot_id_regional_fallback": [
+      [
+        "bulletin",
+        "https://www.trendforce.com/research/download/RP261216WI",
+        "https://www.trendforce.com.tw/research/download/RP261216OR"
+      ]
+    ],
+    "spot_pairs": {
+      "DDR5 16Gb": [
+        61.5,
+        52.5,
+        -14.6
+      ],
+      "DDR4 8Gb": [
+        47.04,
+        39.8,
+        -15.4
+      ],
+      "DDR4 16Gb": [
+        83.61,
+        68.5,
+        -18.1
+      ]
+    },
+    "rdimm": {
+      "date": "2026-12-07",
+      "GB": 32,
+      "usd": 1365,
+      "wow": -12.78,
+      "prior_usd": null
+    }
+  },
+  "trendforce_ai_server_forecast_revisions": {
+    "latest": {
+      "date": "2026-12-23",
+      "prior_date": "2026-12-04",
+      "rates": {
+        "2026": [
+          31,
+          32,
+          false
+        ],
+        "2027": [
+          28,
+          29,
+          false
+        ],
+        "2028": [
+          8,
+          8,
+          true
+        ]
+      },
+      "initial": true,
+      "sources": [
+        "https://www.trendforce.com.tw/presscenter/news/20261223-13369.html",
+        "https://www.trendforce.com/presscenter/news/20261204-13338.html",
+        "https://img.trendforce.com/EDM/2026/12/20261223_121526_tf-press-center--10-.jpg",
+        "https://www.trendforce.com/research/download/RP261222YL3"
+      ],
+      "grade": "발행사 본문 실행 재조회 성공 · 12/23 공식 첨부표·독립 보도 사전 직접 대조",
+      "event_id": "2026-12-23:e95bd2c0168b69161456332e"
+    },
+    "events": {
+      "2026-12-23:e95bd2c0168b69161456332e": {
+        "date": "2026-12-23",
+        "rates": {
+          "2026": [
+            31,
+            32,
+            false
+          ],
+          "2027": [
+            28,
+            29,
+            false
+          ],
+          "2028": [
+            8,
+            8,
+            true
+          ]
+        }
+      }
     }
   }
 }
