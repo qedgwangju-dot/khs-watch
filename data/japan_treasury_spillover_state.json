@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-23T19:51:51+09:00",
+  "updated_at_kst": "2026-12-24T02:39:04+09:00",
   "source_dates": {
     "mof_week": "2026-12-06~12-12",
     "jgb_yield": "2026/12/22",
@@ -21,9 +21,9 @@
       "dgs10_change_bp": 0.0,
       "dgs30": 5.41,
       "dgs30_change_bp": 0.0,
-      "sofr_iorb_date": "2026-12-21",
+      "sofr_iorb_date": "2026-12-22",
       "sofr_iorb_bp": 1.9999999999999574,
-      "sofr_iorb_change_bp": -0.9999999999999787,
+      "sofr_iorb_change_bp": 0.0,
       "usdjpy_date": "2026-12-23",
       "usdjpy": 161.725,
       "usdjpy_change_pct": 0.12072060917476257,
@@ -47,7 +47,7 @@
       "aligned_fx_change_pct": -0.12983801162359532
     },
     "market_health": {
-      "dgs10_date": true,
+      "dgs10_date": false,
       "sofr_iorb_date": true,
       "usdjpy_date": true
     }
