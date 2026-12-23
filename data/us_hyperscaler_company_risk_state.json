@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-23T10:23:28+00:00",
+  "updated_at_utc": "2026-12-23T11:03:34+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -356,10 +356,10 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-23T10:23:27+00:00",
-      "verification_offset": 20,
+      "last_verification_attempt": "2026-12-23T11:03:32+00:00",
+      "verification_offset": 24,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 2
+      "verified_original_count": 1
     }
   },
   "original_read_attempts": 4,
@@ -592,12 +592,6 @@
         "source": "Forbes",
         "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOQnBjamFOcmZJeGhhVmJEdU1WeS1YLUgxZnR1TmpHLWtsdjNBa0VVaDE3QjlveEdVa2xYU05acWVDVnhNbmlrOENBUmxUOEhlMFBVdV9KWVBkVXM4ZDdvYmhpam82bTFualQ1ZFdQZW9Oc3M4bWtzeTVzaWhiT3ZRQ0FSbTRWcWMyVDRvckttbThVQ3MtZXg2TlVEdWY0ekdQd01TeGRKV1NRU084RnI1YnBWLTc?oc=5",
         "published": "2026-12-16T14:07:29+00:00"
-      },
-      {
-        "title": "$7.7bn Microsoft Mount Pleasant Data Centers Make Plans to Recede Diesel Generators - Construction Review",
-        "source": "Construction Review",
-        "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxObURubXQxWHNSeTAxMFZnbHRsR1hPbERZMGdyNzVnd2Z4RW0xVk11RjM0YklQR2tTMy12anJDMHV2cGM5dlNIcEtWNkcxbGlSMFF4bG85eWg2WDU0c1FiY3gwVFBGNDlDU3laUnpMUktwc0xncFc1ZzJ1cUJpQjk4UWkwaXNDNDlDUEFrZXhxeXlja1g5RU84dFBNNUdMM1Yydm9ZdXVyT1djU0F2LW8xbWdxNGtiRHEzaVVfQg?oc=5",
-        "published": "2026-12-16T10:45:42+00:00"
       }
     ],
     "Oracle": [
@@ -815,9 +809,9 @@
       }
     ]
   },
-  "rss_rows_received": 47,
-  "rss_rows_retained": 72,
-  "rss_unpaired_rows": 56,
+  "rss_rows_received": 46,
+  "rss_rows_retained": 71,
+  "rss_unpaired_rows": 55,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
