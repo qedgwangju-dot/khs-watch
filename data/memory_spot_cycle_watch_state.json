@@ -2455,11 +2455,17 @@
       "source": "TrendForce Research",
       "published_kst": "2026-12-23T09:00:00+09:00",
       "first_seen_kst": "2026-12-23T21:47:13+09:00"
+    },
+    "820b6a55c8dfe6ef51839ff3": {
+      "title": "TrendForce forecasts mild NAND flash oversupply and improving DRAM supply in 2027 — stricter US government rules against remote AI GPU access from China squeeze cloud service provider revenues, tightening spending plans - Tom's Hardware",
+      "source": "Tom's Hardware",
+      "published_kst": "2026-12-23T21:30:00+09:00",
+      "first_seen_kst": "2026-12-24T01:01:32+09:00"
     }
   },
-  "updated_at_kst": "2026-12-23T21:47:26+09:00",
+  "updated_at_kst": "2026-12-24T01:01:32+09:00",
   "last_scan_count": 36,
-  "last_new_count": 2,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2519,52 +2525,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-23T21:47:52+09:00",
+  "last_successful_delivery_kst": "2026-12-24T01:02:12+09:00",
   "telegram_message_ids": [
-    800,
-    801,
-    802,
-    803,
-    804,
-    805,
-    806,
-    807,
-    808
+    809,
+    810
   ],
-  "telegram_message_id": 808,
+  "telegram_message_id": 810,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      800,
-      801,
-      802,
-      803,
-      804,
-      805,
-      806,
-      807,
-      808
+      809,
+      810
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-23T21:47:52+09:00",
-    "alert_signature": "8f32d8dda93d3478d212ae752868a75310a85ec8ee5e68d76036f9c15d88ecae",
+    "confirmed_at_kst": "2026-12-24T01:02:12+09:00",
+    "alert_signature": "389c19843e203e338456760702f98f83cb166a2055259a283fd188c83aad58f4",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      800,
-      801,
-      802,
-      803,
-      804,
-      805,
-      806,
-      807,
-      808
+      809,
+      810
     ],
-    "photo_count": 9
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2876,7 +2861,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-23",
+      "checked_date": "2026-12-24",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3781,10 +3766,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-23T21:41:48+09:00",
+    "started_at_kst": "2026-12-24T00:56:06+09:00",
     "rss_error_count": 0,
-    "run_id": "51333724667",
-    "finished_at_kst": "2026-12-23T21:47:56+09:00",
+    "run_id": "51373512016",
+    "finished_at_kst": "2026-12-24T01:02:17+09:00",
     "complete": false,
     "source_held": true
   },
