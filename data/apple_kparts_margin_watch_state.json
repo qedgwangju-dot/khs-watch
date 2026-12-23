@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-24T00:47:12+09:00",
+  "updated_at_kst": "2026-12-24T06:02:55+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -300,12 +300,10 @@
     "apple|micron|lpddr5x|modem|2026-12-16|official-agreements",
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
-  "news_source_status": "partial",
-  "news_source_errors": [
-    "ko:HTTPError"
-  ],
+  "news_source_status": "complete",
+  "news_source_errors": [],
   "news_queries_attempted": 10,
-  "news_queries_successful": 9,
+  "news_queries_successful": 10,
   "mlcc_report_health": {
     "status": "already_checkpointed"
   },
