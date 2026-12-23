@@ -2711,29 +2711,31 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
 
 
     def test_main_runs_currency_guard_after_output_generation(self):
-        with patch.object(w, "collect", return_value=([], [])), \
-             patch.object(w, "write_outputs"), \
-             patch.object(w, "_stage_nand_verified_reversal", return_value=False), \
-             patch.object(w, "_stage_nand_nov19_press_update", return_value=False), \
-             patch.object(w, "_stage_dram_nov27_update", return_value=False), \
-             patch.object(w, "_stage_nov28_cycle_followups", return_value=False), \
-             patch.object(w, "_stage_bofa_nov27", return_value=False), \
-             patch.object(w, "_stage_nomura_nov27", return_value=False), \
-             patch.object(w, "_stage_export_pv", return_value=False), \
-             patch.object(w, "_stage_cpu_memory", return_value=False), \
-             patch.object(w, "_stage_gpu_rental", return_value=False), \
-             patch.object(w, "_stage_kb_dec1", return_value=False), \
-             patch.object(w, "_stage_gs_feedback", return_value=False), \
-             patch.object(w, "_stage_dec4_memory_demand", return_value=False), \
-             patch.object(w, "_stage_nomura_dec3", return_value=False), \
-             patch.object(w, "_stage_weekly_radar", return_value=False), \
-             patch.object(w, "_stage_robot_memory", return_value=False), \
-             patch.object(w, "_stage_jpm_dec12", return_value=False), \
-             patch.object(w, "_stage_nand_dec12_evidence", return_value=False), \
-             patch.object(w, "_stage_dec13_details", return_value=False), \
-             patch.object(w, "_stage_dec21_evidence", return_value=False), \
-             patch.object(w, "_stage_tf_ai_revision", return_value=False), \
-             patch.object(w.currency_krw_guard, "enforce_file") as guard:
+        from contextlib import ExitStack
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(w, "collect", return_value=([], [])))
+            stack.enter_context(patch.object(w, "write_outputs"))
+            stack.enter_context(patch.object(w, "_stage_nand_verified_reversal", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_nand_nov19_press_update", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_dram_nov27_update", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_nov28_cycle_followups", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_bofa_nov27", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_nomura_nov27", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_export_pv", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_cpu_memory", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_gpu_rental", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_kb_dec1", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_gs_feedback", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_dec4_memory_demand", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_nomura_dec3", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_weekly_radar", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_robot_memory", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_jpm_dec12", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_nand_dec12_evidence", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_dec13_details", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_dec21_evidence", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_tf_ai_revision", return_value=False))
+            guard = stack.enter_context(patch.object(w.currency_krw_guard, "enforce_file"))
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
 
