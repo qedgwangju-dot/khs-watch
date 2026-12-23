@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-23T20:10:29.574968+00:00",
+  "updated_at": "2026-12-23T22:52:04.066692+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1270,10 +1270,7 @@
     "907de022177f10046a1d3195d1a966ae079f1fca16075e4a36ca0ac1329be90f",
     "c660b1124905d9cc2983ef965eed4cb1ef8efa9e0371c2ed3286ea2f1c96ab4d"
   ],
-  "last_selected": [
-    "907de022177f10046a1d3195d1a966ae079f1fca16075e4a36ca0ac1329be90f",
-    "c660b1124905d9cc2983ef965eed4cb1ef8efa9e0371c2ed3286ea2f1c96ab4d"
-  ],
+  "last_selected": [],
   "groups": [
     "airan",
     "ess_battery",
@@ -1282,24 +1279,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50801126680,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "e76f655e5b5135529dfe59dac4a5331a287106930dddc91822ba0bcca4180e44"
-      ],
-      "message_ids": [
-        498
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-21T12:32:21.677238+00:00"
-    },
     {
       "run_id": 50804800035,
       "outcome": "normal_silence",
@@ -1610,47 +1589,29 @@
         false
       ],
       "state_timestamp_utc": "2026-12-23T20:10:29.574968+00:00"
+    },
+    {
+      "run_id": 51457379545,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-23T22:52:04.066692+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51427205440,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "907de022177f10046a1d3195d1a966ae079f1fca16075e4a36ca0ac1329be90f",
-      "c660b1124905d9cc2983ef965eed4cb1ef8efa9e0371c2ed3286ea2f1c96ab4d"
-    ],
-    "message_ids": [
-      512
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-23T20:10:29.574968+00:00"
+    "run_id": 51457379545,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-23T22:52:04.066692+00:00"
   },
-  "last_selected_events": [
-    {
-      "key": "907de022177f10046a1d3195d1a966ae079f1fca16075e4a36ca0ac1329be90f",
-      "group": "hyundai_atlas_rollout",
-      "title": "현대차그룹, 보스턴다이내믹스 지분 100% 확보 추진... 피지컬 AI 가속화 - 다나와 자동차",
-      "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9keXMwZEFQTmtMeGN0OHhfbGltTjVQNm41YVR1VThHdlgwNVBtSzV6VnlEMk1QaHdXMnNOWGpuTEUtNl9wSF9NZXhSQ0k?oc=5",
-      "source": "다나와 자동차",
-      "source_url": "https://auto.danawa.com",
-      "published": "2026-12-23T14:56:58+00:00"
-    },
-    {
-      "key": "c660b1124905d9cc2983ef965eed4cb1ef8efa9e0371c2ed3286ea2f1c96ab4d",
-      "group": "hyundai_atlas_rollout",
-      "title": "아틀라스, 현대차 공장서 부품 배치 98% 성공...상용화 속도전 - AI타임스",
-      "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE53cklmSUZYLUtnRFN6LWpTVV9HM3l6VlhheWxpSXpyVUgxX1Y0czJvVk53dHFaMXlHeG9pSUVqSHFQRXRGdXNucjRQdWI5S2otZHZ6Q2o0VlFHMmQyRHRQNnRYNHpFYW9xbnc?oc=5",
-      "source": "AI타임스",
-      "source_url": "https://www.aitimes.com",
-      "published": "2026-12-21T05:00:50+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1796,26 +1757,14 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-23T20:10:29.574968+00:00",
+    "checked_at_utc": "2026-12-23T22:52:04.066692+00:00",
     "queries_total": 482,
-    "queries_fetched": 477,
-    "queries_complete": 477,
+    "queries_fetched": 480,
+    "queries_complete": 480,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
-      },
-      {
-        "query_hash": "b0d885dfb9a7",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "198d7baf9119",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "4f7ec1a6a834",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "0730ad9d1616",
