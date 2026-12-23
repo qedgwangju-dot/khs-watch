@@ -157,6 +157,7 @@
     "6460fce7040ec8d3836af8da",
     "64ef7b836039960e5bd2136e",
     "668262b730acfe28fa2129f2",
+    "674a79f0b6a6fca63accf8b9",
     "6828acd858c10e1df838f7e6",
     "689eb94f0d3cdf90fd123d2f",
     "68a2430aa44f01811c0fdf80",
@@ -416,12 +417,9 @@
       "고신뢰 생산 변화"
     ]
   },
-  "last_scan_kst": "2026-12-23T17:01:53+09:00",
+  "last_scan_kst": "2026-12-24T00:46:58+09:00",
   "errors": [
-    "ko:\"아이폰 듀오\" 삼성디스플레이 패널 주문 발주 출하… -> HTTPError: HTTP Error 429: Too Many Requests",
-    "ko:\"아이폰 듀오\" 메모리 FPCB 카메라 부품 주문 상향… -> HTTPError: HTTP Error 429: Too Many Requests",
-    "ko:\"애플 폴더블\" 생산 목표 증산 출하량 힌지 수율… -> HTTPError: HTTP Error 429: Too Many Requests",
-    "en:\"iPhone Duo\" Samsung Display panel order s… -> HTTPError: HTTP Error 429: Too Many Requests"
+    "en:\"Apple foldable\" production target shipmen… -> HTTPError: HTTP Error 429: Too Many Requests"
   ],
   "seen_fact_keys": [
     "assembly_yield_60",
