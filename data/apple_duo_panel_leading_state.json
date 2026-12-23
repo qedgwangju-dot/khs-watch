@@ -355,6 +355,8 @@
       }
     ]
   },
-  "last_scan_kst": "2026-12-23T06:29:32+09:00",
-  "errors": []
+  "last_scan_kst": "2026-12-23T10:47:03+09:00",
+  "errors": [
+    "ko:애플 폴더블 패널 하반기 출하 전년 대비 상반기 대비… -> HTTPError: HTTP Error 429: Too Many Requests"
+  ]
 }
