@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-23T06:31:11.560074+00:00",
+  "updated_at": "2026-12-23T09:52:17.696579+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1264,9 +1264,12 @@
     "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf",
     "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c",
     "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8",
-    "5fbb3e9d4e85b5cb9eedc92a81f2b587c99cf3fe9f45717d9a39be0df1a6973e"
+    "5fbb3e9d4e85b5cb9eedc92a81f2b587c99cf3fe9f45717d9a39be0df1a6973e",
+    "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
+  ],
   "groups": [
     "airan",
     "ess_battery",
@@ -1274,16 +1277,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50696879065,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-20T23:50:26.203867+00:00"
-    },
     {
       "run_id": 50711074252,
       "outcome": "sent",
@@ -1602,19 +1595,55 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-23T06:31:11.560074+00:00"
+    },
+    {
+      "run_id": 51302393865,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
+      ],
+      "message_ids": [
+        510
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-23T09:52:17.696579+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51266313208,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-23T06:31:11.560074+00:00"
+    "run_id": 51302393865,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab"
+    ],
+    "message_ids": [
+      510
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-23T09:52:17.696579+00:00"
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab",
+      "group": "ess_battery",
+      "title": "K배터리 3사 ESS 수주 '순항'..연말까지 뒷심 발휘 - 머니투데이",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9zZ2Q3aEIwaWxzVmtmTUcydTJsRG1FS3ZZYnNkNWpFS0tEWDEyUGdxZHM3MGp3Y3hKa3dBVnVBZ0UzY2xpM0hwZXNRS25EN2dxSnppYkRkUGo2dWtZQmRZT1lTZ0t3VzV6ZWduUdIBckFVX3lxTFBSR05BTkJxOC1oQkNWMzR6Yjc4dDUwakRpRjlYM1kxblc2TzA2eDY0RnNBUS1GYkNqdmI2ekNwZG9sRWNoNThiVjVGVWdJUmhYaXJwYjVxTTI1LUppTzk5aWVLbG9ib0JmMTZNeW1wVzUzQQ?oc=5",
+      "source": "머니투데이",
+      "source_url": "https://www.mt.co.kr",
+      "published": "2026-12-23T08:40:00+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1760,207 +1789,11 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-23T06:31:11.560074+00:00",
+    "checked_at_utc": "2026-12-23T09:52:17.696579+00:00",
     "queries_total": 482,
-    "queries_fetched": 432,
-    "queries_complete": 432,
+    "queries_fetched": 481,
+    "queries_complete": 481,
     "fetch_failures": [
-      {
-        "query_hash": "931d90eefb54",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "737312318376",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "140eeb242001",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "afb6aeac5623",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "d82321a6c320",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "a488eb4b29d3",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "2663fea80a5d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "70355fd1266e",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "629170639973",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "e60a1b1f08d5",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "df2f46e4433b",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "80fc8f2a7ef2",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "19555325416e",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "fa1b654ee92b",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "502b44b981ed",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "90d287e6d9e6",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "dd9faaf17713",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "31e5b13fbf04",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "babdb7c47e9c",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "f9de263b57a8",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "c0f58993d5cc",
-        "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
-      },
-      {
-        "query_hash": "b453182229fd",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "45d99fd327b0",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "b0d885dfb9a7",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "790f058b7564",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "10f4df530abc",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "852eb6fc7e5f",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "7c799e10d7d8",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "19584d85a3fa",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "4d1c81127c43",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "677a1f73766e",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "931f50be2b80",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "aa308abf4778",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "1e4014722a38",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "76f9b57a6571",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "8d8df73d7e59",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "5a72b2b71c59",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "3c63d523731d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "2a09eb392ed0",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "8fce71ab8f38",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "b971094e4f27",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "6bf770da686d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "d842586ade65",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "0b512399f56d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "eccc39369624",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "ea6877cb262e",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "5fc1aa5de4dc",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "a47062e03983",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "a93c985d55b7",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
       {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
