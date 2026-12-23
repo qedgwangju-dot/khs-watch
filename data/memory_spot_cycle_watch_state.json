@@ -2461,11 +2461,17 @@
       "source": "Tom's Hardware",
       "published_kst": "2026-12-23T21:30:00+09:00",
       "first_seen_kst": "2026-12-24T01:01:32+09:00"
+    },
+    "3a77a56d6f5dd42ab01ce5c4": {
+      "title": "Neoclouds Under Pressure: AI Server Outlook Cut - TrendForce",
+      "source": "TrendForce",
+      "published_kst": "2026-12-19T18:16:25+09:00",
+      "first_seen_kst": "2026-12-24T06:33:58+09:00"
     }
   },
-  "updated_at_kst": "2026-12-24T04:36:11+09:00",
-  "last_scan_count": 38,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-24T06:33:58+09:00",
+  "last_scan_count": 39,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2525,29 +2531,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-24T01:02:12+09:00",
+  "last_successful_delivery_kst": "2026-12-24T06:34:32+09:00",
   "telegram_message_ids": [
-    809,
-    810
+    811,
+    812
   ],
-  "telegram_message_id": 810,
+  "telegram_message_id": 812,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      809,
-      810
+      811,
+      812
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-24T01:02:12+09:00",
-    "alert_signature": "389c19843e203e338456760702f98f83cb166a2055259a283fd188c83aad58f4",
+    "confirmed_at_kst": "2026-12-24T06:34:32+09:00",
+    "alert_signature": "6f8ac024aa4cf06837694d956158792cd44831778ef3fabe8aeac345721b3a1d",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      809,
-      810
+      811,
+      812
     ],
     "photo_count": 2
   },
@@ -3766,10 +3772,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-24T04:31:37+09:00",
+    "started_at_kst": "2026-12-24T06:28:21+09:00",
     "rss_error_count": 0,
-    "run_id": "51418648249",
-    "finished_at_kst": "2026-12-24T04:36:33+09:00",
+    "run_id": "51440992581",
+    "finished_at_kst": "2026-12-24T06:34:36+09:00",
     "complete": false,
     "source_held": true
   },
