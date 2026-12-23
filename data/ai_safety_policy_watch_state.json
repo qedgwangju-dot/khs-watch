@@ -9,13 +9,12 @@
     "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
-      "Google News 실패: (NAVER Cloud OR S2W OR SandLab OR \"LG CNS\") cybersecuri / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: site:congress.gov \"Super Intelligence\" AI safety bill / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News 실패: (한국정보인증 OR 한국전자인증 OR 금융결제원 OR 코스콤 OR 한국무역정보통신 OR 이니텍 OR / URLError: <urlopen error _ssl.c:994: The handshake operation timed out>"
     ],
-    "google_news_queries_failed": 2,
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 178,
-    "google_news_queries_succeeded": 176,
-    "google_news_rate_limit_429": 2,
+    "google_news_queries_succeeded": 177,
+    "google_news_rate_limit_429": 0,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -78,7 +77,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 411,
+    "raw_items": 408,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -623,12 +622,12 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-23T22:30:29.988726+00:00",
+    "updated_at": "2026-12-23T22:56:28.988173+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-24T07:30:29+09:00",
-    "coverage_limited": false,
+    "as_of_kst": "2026-12-24T07:56:28+09:00",
+    "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -693,11 +692,11 @@
     "as_of_kst": "2026-12-24",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -706,14 +705,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "기한 경과·완료 여부 미확인",
+    "pilot_program_result": "조회 제한·발표 여부 미확인",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -721,7 +720,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -729,7 +728,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -737,7 +736,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -745,12 +744,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2027년 상반기"
     }
   },
@@ -2679,11 +2678,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-24T07:30:29+09:00",
+  "updated_at_kst": "2026-12-24T07:56:28+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-23T22:33:13.762157+00:00",
+    "last_success_at": "2026-12-23T22:58:34.903751+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
