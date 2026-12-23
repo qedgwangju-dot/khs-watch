@@ -9,6 +9,7 @@ from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
+import pjm_auction_detail as auction_detail
 
 KST=ZoneInfo('Asia/Seoul'); ETZ=ZoneInfo('America/New_York')
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -17,7 +18,7 @@ HOST='insidelines.pjm.com'; FEED='https://'+HOST+'/feed/'
 RISK='https://'+HOST+'/we-are-at-a-reliability-crossroads/'
 FORECAST='https://'+HOST+'/pjms-updated-20-year-forecast-continues-to-see-significant-long-term-load-growth/'
 AUCTION='https://'+HOST+'/pjm-capacity-auction-procures-138318-mw-of-generation-resources-as-work-continues-to-address-growing-electricity-demand/'
-KNOWN={RISK:('2026-12-16','reliability crossroads'),FORECAST:('2026-01-14','updated 20-year forecast'),AUCTION:('2026-07-14','capacity auction procures')}
+KNOWN={RISK:('2026-12-16','reliability crossroads'),FORECAST:('2026-01-14','updated 20-year forecast'),AUCTION:('2026-07-14','capacity auction procures'),auction_detail.CURRENT:('2026-12-22','capacity auction underscores')}
 FLOOR=date(2026,12,12)
 KEYWORDS=re.compile(r'reliability|load forecast|load shed|controlled outage|capacity auction|resource adequacy|power shortage',re.I)
 NUM=r'([0-9][0-9,]*(?:\.[0-9]+)?)'
@@ -98,16 +99,8 @@ def parse_fact(a):
             if old is not None and 0<=old<=30:f['prior_2021_cagr']=old
             q=re.search(r'summer peak is forecasted to be approximately\s+'+NUM+r'\s*MW in (20\d{2})',s,re.I)
             if q and 0<number(q)<2_000_000:f.update(peak_gw=number(q)/1000,peak_year=int(q.group(2)))
-    if not f and 'capacity auction' in t and re.search(r'announced the results|auction (?:cleared|secured|procured)|results of its',s,re.I):
-        p=re.search(r'\b(20\d\d)/(20\d\d|\d\d)\s+(?:Base Residual Auction|Delivery Year)',s,re.I)
-        m=re.search(NUM+r'\s*MW\s+Short of (?:the )?(?:PJM.s )?Reliability Requirement',a['title']+' '+s[:900],re.I)
-        if not m:m=re.search(r'short of (?:PJM.s |the )?reliability requirement by\s+'+NUM+r'\s*MW',s,re.I)
-        if p and m and 0<=number(m)<100_000:
-            yy=p.group(2);period=p.group(1)+'/'+(yy if len(yy)==4 else p.group(1)[:2]+yy)
-            f={'topic':'auction','period':period,'stage':'용량시장 신뢰도 기준 미달','gap_mw':number(m)}
-            prior=number(re.search(r'shortfall of approximately\s+'+NUM+r'\s*MW in the previous capacity auction',s,re.I))
-            if prior is not None and 0<=prior<100_000:
-                y=int(p.group(1));f.update(prior_gap_mw=prior,prior_period=f'{y-1}/{y}')
+    if not f and 'capacity auction' in t:
+        f=auction_detail.parse(a) or {}
     if not f and re.search(r'reliability|outage|load shed',t):
         m=re.search(r'(?:risk could emerge as early as|possible controlled load shed is anticipated beginning in|risk of controlled (?:manual )?load shed.{0,100}?)(?:\s+the)?\s*(summer|winter)(?:\s+of)?\s+(20\d{2})',s,re.I)
         if m and re.search(r'controlled (?:customer )?outages|controlled (?:manual )?load shed',s,re.I):
@@ -152,8 +145,13 @@ def collect(today,fetch=get,fallback=None):
             a=parse_article(u,fetch(u),hint);pub=date.fromisoformat(a['date'])
             if pub>today:raise ValueError('future publication')
             ok.append(u);f=parse_fact(a)
-            if f:found.append(f)
-            elif KEYWORDS.search(a['title']):unparsed.append(u)
+            if f:
+                if f['topic']=='auction' and max(FLOOR,today-timedelta(days=14))<=pub<=today:
+                    f,pdf_status=auction_detail.refine(f)
+                    if pdf_status not in ('verified_dated_report','pdf_verified'):errors.append(pdf_status+':'+u)
+                found.append(f)
+            elif KEYWORDS.search(a['title']) and not ('capacity auction' in a['title'].lower() and re.search(r'\bopens?\b|bidding window',a['title'],re.I) and not re.search(r'announced the results|results of its',a['text'],re.I)):
+                unparsed.append(u)
         except Exception:errors.append('article_unverified:'+u)
     context={}
     for topic in ('forecast','auction'):
@@ -171,9 +169,17 @@ def material_change(new,old):
     if not old:return True
     if new['date']<old['date']:return False
     if any(new.get(k)!=old.get(k) for k in ('topic','period','stage')):return True
+    # A repeat using a rounded release must not overwrite a previously confirmed
+    # higher-precision result. New policy facts still qualify for a supplement.
+    if new.get('topic')=='auction' and str(old.get('precision','')).startswith('official_report') and new.get('precision')=='official_release':
+        keys=('gap_mw','cleared_mw','frr_mw','total_mw','offered_mw','peak_mw','new_mw')
+        if all(k not in new or (k in old and abs(new[k]-old[k])<=1) for k in keys):
+            other=('target_irm','rpm_irm','rto_irm','price','nonfirm_proposal','backstop_march_proposal')
+            if all(k not in new or new[k]==old.get(k) for k in other):return False
     return any(old.get(k)!=v for k,v in semantic(new).items() if k not in ('topic','period','stage'))
 
 def render(f,context,old=None):
+    if f['topic']=='auction':return auction_detail.render(f,old)
     from PIL import Image,ImageDraw,ImageFont
     W,H=1080,2700;ink='#183147';muted='#546b7d';red='#bc3b45';blue='#1e65a5';gray='#a1b1c0';line='#d8e2eb'
     im=Image.new('RGB',(W,H),'#edf2f7');d=ImageDraw.Draw(im);fonts={};boxes=[];charts=0
@@ -269,7 +275,11 @@ def deliver(f,context,journal,token,destination,resolve,send,rejected,output=OUT
     journal.put(key,rec,existing)
     links=[f['url']]+[r['url'] for r in context.values() if r.get('url')!=f['url']]
     links=list(dict.fromkeys(u for u in links if official(u)))
-    caption=f'<b>PJM 전력망 | {f["date"]} | {f["stage"]}</b>\n'+' · '.join(f'<a href="{html.escape(u,quote=True)}">공식자료 {i+1}</a>' for i,u in enumerate(links))+'\n조건부 전망·공급기준·실제 가동 구분'
+    if f['topic']=='auction':
+        for key,period in (('detail_report',f['period']),('prior_report',f.get('prior_period'))):
+            if period and f.get(key)==auction_detail.report_url(period):links.append(f[key])
+    label=' | 정정·보충' if old and old.get('period')==f.get('period') and f['topic']=='auction' else ''
+    caption=f'<b>PJM 전력망 | {f["date"]} | {f["stage"]}{label}</b>\n'+' · '.join(f'<a href="{html.escape(u,quote=True)}">공식자료 {i+1}</a>' for i,u in enumerate(links))+'\n조건부 전망·공급기준·실제 가동 구분'
     try:
         mid=send(token,cid,blob,caption)
         if type(mid) is not int or mid<=0:raise ValueError('invalid acknowledgement')
