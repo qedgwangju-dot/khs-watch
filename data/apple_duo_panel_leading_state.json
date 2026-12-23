@@ -355,8 +355,9 @@
       }
     ]
   },
-  "last_scan_kst": "2026-12-23T10:47:03+09:00",
+  "last_scan_kst": "2026-12-23T17:01:56+09:00",
   "errors": [
+    "ko:아이폰 듀오 OLED 패널 조달 점유율 출하량… -> HTTPError: HTTP Error 429: Too Many Requests",
     "ko:애플 폴더블 패널 하반기 출하 전년 대비 상반기 대비… -> HTTPError: HTTP Error 429: Too Many Requests"
   ]
 }
