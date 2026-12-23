@@ -1,7 +1,7 @@
 {
-  "last_alert_at_kst": "2026-12-20T22:45:03+09:00",
+  "last_alert_at_kst": "2026-12-24T08:31:42+09:00",
   "last_event_kind": "eia_weekly_stock_balance",
-  "last_event_id": "eia_weekly_stock_balance:2026-12-11",
+  "last_event_id": "eia_weekly_stock_balance:2026-12-18",
   "alerted_events": {
     "regional_export_recovery:66183575fab99015": "2026-10-13T21:23:53+09:00",
     "sts_reroute_expansion:a5a5b34c0694d3fd": "2026-10-13T21:11:24+09:00",
@@ -34,10 +34,31 @@
     "libya_oil_supply:sharara:restart:2026-11-23": "2026-11-24T08:28:49+09:00",
     "crude_product_divergence:93059563945b7b4a": "2026-12-08T08:18:16+09:00",
     "eia_weekly_stock_balance:2026-12-04": "2026-12-10T06:43:54+09:00",
-    "eia_weekly_stock_balance:2026-12-11": "2026-12-20T22:45:03+09:00"
+    "eia_weekly_stock_balance:2026-12-11": "2026-12-20T22:45:03+09:00",
+    "eia_weekly_stock_balance:2026-12-18": "2026-12-24T08:31:42+09:00"
   },
   "last_market": {
-    "oil": null,
-    "usdkrw": null
+    "oil": {
+      "symbol": "BZ=F",
+      "label": "Brent",
+      "unit": "달러/배럴",
+      "price": 88.33,
+      "previous_close": 88.45,
+      "change": -0.12000000000000455,
+      "change_pct": -0.13566986998304642,
+      "timestamp_utc": "2026-12-23T23:21:27Z",
+      "timestamp_epoch": 1798068087.0
+    },
+    "usdkrw": {
+      "symbol": "KRW=X",
+      "label": "원·달러",
+      "unit": "원/달러",
+      "price": 1337.04,
+      "previous_close": 1336.6,
+      "change": 0.44000000000005457,
+      "change_pct": 0.03291934759838804,
+      "timestamp_utc": "2026-12-23T23:32:01Z",
+      "timestamp_epoch": 1798068721.0
+    }
   }
 }
