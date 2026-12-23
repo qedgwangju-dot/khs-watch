@@ -1596,6 +1596,7 @@
     "f19432c77c32f5e3b880",
     "f195efd735c127378702",
     "f1b1f3d42f4e08e14999",
+    "f1ddcd37240f449fd67a",
     "f20bd2de3a48511bfcbb",
     "f2256a38e852bf233057",
     "f27e72e642a6f7f0832a",
@@ -1705,7 +1706,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-23T06:08:23+09:00",
+  "last_scan_kst": "2026-12-23T10:26:04+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1713,6 +1714,8 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 11,
+  "fetch_errors": [
+    "bing_news \"Apple\" \"M8 Ultra\" server: ParseError not well-formed (invalid token): line 1, column 41"
+  ]
 }
