@@ -282,6 +282,11 @@ def pjm_power_direction_lines(latest: dict | None = None, prior: dict | None = N
 
 
 def _direction_regression():
+    try:
+        from pjm_policy_capacity_results import regression_checks
+    except ModuleNotFoundError:
+        from scripts.pjm_policy_capacity_results import regression_checks
+    regression_checks()
     assert _trend(618,824).startswith("↑ 증가 +206MW (+33.3%)")
     assert _trend(824,618).startswith("↓ 감소 -206MW (-25.0%)")
     assert _trend(824,824).startswith("→ 변화 없음")
@@ -439,7 +444,7 @@ def main() -> None:
     compact += ["", "<b>⚡ 전력 증가·감소 방향</b>"] + pjm_power_direction_lines()
 
     if current:
-        compact += ["", "<b>📌 기존 공식 기준(새 발표 아님)</b>"] + current[:4]
+        compact += ["", "<b>📌 별도 RBP 조달 기준(최신 BRA 부족량과 구분)</b>"] + current[:4]
         if latest_baseline.get("rbp_proposed_commencement"):
             compact.append("• RBP 수정 제안: 2027-03-01 조달 개시(2026-11-09 ER27-454, FERC 승인 전제), 법규 효력 예정 2027-02-28과 별개.")
 
@@ -462,7 +467,7 @@ def main() -> None:
             label = "⚡ 용량시장 · 2026-07-14 발표 기준"
         else:
             label = "⚡ 용량시장 · 발표일 미확인"
-        compact += ["", f"<b>{label}</b>"] + capacity[:4]
+        compact += ["", f"<b>{label}</b>"] + capacity
 
     if cost:
         money = [x for x in cost if "단순상단" in re.sub(r"<[^>]+>", "", x)]
@@ -471,7 +476,7 @@ def main() -> None:
             compact.append("• <i>확정비용이 아니라 RBP 최대가격·기간을 단순 적용한 상단</i>")
 
     if numeric:
-        compact += ["", "<b>🔄 숫자 변경</b>"] + numeric[:5]
+        compact += ["", "<b>🔄 숫자 변경</b>"] + numeric
 
     if fresh:
         compact += ["", "<b>🆕 신규 확인</b>"] + fresh
