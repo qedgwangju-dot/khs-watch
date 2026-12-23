@@ -93,6 +93,9 @@ jobs:
               body=m.BREAK.join("\n".join(w._dec21_report(key)) for key in keys)
               pages=m.render_pages(body,pathlib.Path("out/memory_dec21_validation")/name)
               print("memory_png_fixture",name,"pages",len(pages))
+          from test_memory_alert_image import TFAIRevisionImageTests
+          pages=m.render_pages(TFAIRevisionImageTests.fixture(),pathlib.Path("out/memory_dec21_validation/ai_server_revision"))
+          print("memory_png_fixture ai_server_revision pages",len(pages))
           PY
       - name: Upload memory PNG regression artifact
         uses: actions/upload-artifact@v4

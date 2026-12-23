@@ -406,6 +406,7 @@ TREND_SEARCH_QUERIES = [
     'site:trendforce.com/research/download QLC enterprise SSD KV cache TrendForce',
     'site:trendforce.com 4Q26 Conventional DRAM 10 15 NAND 15 20 Enterprise SSD 23 28',
     'site:trendforce.com 4Q26 memory price forecast revised DRAM NAND enterprise SSD',
+    'site:trendforce.com/presscenter/news "AI server shipment growth" forecast',
 ]
 
 QUERIES = [
@@ -1051,7 +1052,7 @@ def _collect_trendforce_search(cutoff: dt.datetime) -> tuple[list[dict], list[st
                 is_pc_press = (
                     "/presscenter/news/" in link
                     and any(k in (title + " " + snippet).lower()
-                            for k in ("notebook", "laptop", "노트북", "reballed", "리볼링"))
+                            for k in ("notebook", "laptop", "노트북", "reballed", "리볼링", "ai server shipment growth"))
                 )
                 if host not in ("trendforce.com", "www.trendforce.com") or not (is_report or is_pc_press):
                     continue
@@ -4447,7 +4448,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY,DEC21_EVIDENCE_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY,DEC21_EVIDENCE_KEY,TF_AI_REV_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -9498,6 +9499,251 @@ def _stage_dec21_evidence(source_errors,now=None,read=None):
     return True
 
 
+# Dated global AI-server shipment growth forecasts, not actual shipments,
+# capex, accelerator shipments, or memory bit-demand forecasts.
+TF_AI_REV_KEY="trendforce_ai_server_forecast_revisions"
+TF_AI_REV_HEADER="<b>[TrendForce AI 서버 출하 성장률 전망 변경]</b>"
+TF_AI_EN="https://www.trendforce.com/presscenter/news/20261223-13370.html"
+TF_AI_TW="https://www.trendforce.com.tw/presscenter/news/20261223-13369.html"
+TF_AI_CHART="https://img.trendforce.com/EDM/2026/12/20261223_121526_tf-press-center--10-.jpg"
+TF_AI_REPORT="https://www.trendforce.com/research/download/RP261222YL3"
+TF_AI_RELAYS=("https://udn.com/news/story/7240/9957900",
+              "https://www.knews.com.tw/news/F5F48C84E1A26ADB6DDDECA7E885F6AC")
+TF_AI_DATE="2026-12-23"
+TF_AI_BASE={"2027":[30,30,True],"2028":[10,10,True]}
+TF_AI_FIRST={"2026":[31,32,False],"2027":[28,29,False],"2028":[8,8,True]}
+TF_AI_INDEXES=("https://www.trendforce.com/presscenter/news","https://www.trendforce.com.tw/presscenter/news")
+
+
+def _tf_ai_url_day(url):
+    u=urllib.parse.urlsplit(str(url or ""))
+    if u.scheme!="https" or u.hostname not in ("www.trendforce.com","trendforce.com","www.trendforce.com.tw","trendforce.com.tw"):return ""
+    m=re.fullmatch(r"/presscenter/news/(20\d{6})-\d+\.html",u.path)
+    if not m:return ""
+    try:return dt.datetime.strptime(m[1],"%Y%m%d").date().isoformat()
+    except ValueError:return ""
+
+
+def _tf_ai_title(title):
+    s=_clean(title).casefold()
+    return bool(re.search(r"ai\s*(?:servers?|伺服器)",s)
+                and re.search(r"shipment|出貨",s)
+                and re.search(r"forecast|growth|outlook|預估|下調|上調|下修|上修|增幅|增率",s))
+
+
+def _tf_ai_family(item):
+    title=_clean(item.get("title") or "")
+    url=str(item.get("link") or item.get("direct_link") or "")
+    u=urllib.parse.urlsplit(url)
+    day=_tf_ai_url_day(url)
+    if day>=TF_AI_DATE and _tf_ai_title(title):return True
+    for exact in (TF_AI_EN,TF_AI_TW,*TF_AI_RELAYS):
+        p=urllib.parse.urlsplit(exact)
+        if u.hostname==p.hostname and u.path==p.path:
+            return not (exact in TF_AI_RELAYS and re.search(r"correction|정정|撤回",title,re.I))
+    return (str(item.get("published_kst") or "")[:10]==TF_AI_DATE
+            and bool(re.search(r"trendforce|트렌드포스|集邦",title,re.I))
+            and bool(re.search(r"ai\s*(?:server|서버|伺服器)",title,re.I))
+            and bool(re.search(r"28\s*[-~∼–—]\s*29\s*%",title))
+            and not re.search(r"정정|철회|correction|撤回",title,re.I))
+
+
+def _tf_ai_rates(body):
+    s=_clean(body).casefold().replace("–","-").replace("—","-").replace("％","%")
+    n=r"(?:approximately|around|about|nearly|roughly|~)?\s*\d+(?:\.\d+)?(?:\s*[-~]\s*\d+(?:\.\d+)?)?\s*%"
+    z=r"(?:約為|約|近)?\s*\d+(?:\.\d+)?(?:\s*[-~]\s*\d+(?:\.\d+)?)?\s*%"
+    def value(t):
+        prefix=re.match(r"\s*(?:approximately|around|about|nearly|roughly|~|約為|約|近)\s*",t)
+        if prefix:t=t[prefix.end():]
+        m=re.fullmatch(r"\s*(\d+(?:\.\d+)?)(?:\s*[-~]\s*(\d+(?:\.\d+)?))?\s*%\s*",t)
+        if not m:return None
+        a=float(m[1]);b=float(m[2]) if m[2] else a
+        return [a,b,bool(prefix)] if 0<=a<=b<=500 else None
+    found={}
+    def put(year,raw):
+        v=value(raw)
+        if not v or (year in found and found[year]!=v):return False
+        found[year]=v
+        return True
+    patterns=(
+        (r"global ai server shipment growth to ("+n+r")\s*(?:yoy\s*)?in (20\d{2})\s+and\s+(?:to\s+)?("+n+r")\s*(?:yoy\s*)?in (20\d{2})",(2,1,4,3)),
+        (r"global ai server shipment growth for (20\d{2})\s+(?:has been |was |is )?(?:revised\s+(?:downward|upward)\s+to|forecast\s+(?:to be|at))\s+("+n+r")\s*(?:yoy)?\s*,?\s+with growth expected to (?:slow|rise|accelerate|moderate|ease)\s+to\s+("+n+r")\s*(?:yoy\s*)?in (20\d{2})",(1,2,4,3)),
+    )
+    for pat,g in patterns:
+        for m in re.finditer(pat,s):
+            if not put(m[g[0]],m[g[1]]) or not put(m[g[2]],m[g[3]]):return {}
+    compact=re.sub(r"\s+","",s)
+    for m in re.finditer(r"(?:下調|上調|下修|上修|調整|預估)(20\d{2})年全球ai(?:server|伺服器)出貨(?:量)?年增(?:幅|率)(?:預估)?(?:至|為|降至|升至)("+z+r")[，,、](20\d{2})年("+z+r")",compact):
+        if not put(m[1],m[2]) or not put(m[3],m[4]):return {}
+    years=sorted(int(k) for k in found)
+    return found if len(years)==2 and years[1]==years[0]+1 else {}
+
+
+def _tf_ai_initial_verified(body):
+    s=_clean(body).casefold().replace("–","-").replace("—","-")
+    if _tf_ai_rates(body)!={"2027":[28,29,False],"2028":[8,8,True]}:return False
+    en=("23 december 2026" in s or TF_AI_DATE in s) and all(x in s for x in
+        ("remote access to computing resources","midterm elections","hbm","cpus","ic substrates","high-end mlcc",
+         "assembly cycles","2h27","export controls modernization act","awaiting president trump"))
+    z=re.sub(r"\s+","",s)
+    zh=(any(x in z for x in ("23december2026",TF_AI_DATE,"2026.12.23","2026/12/23","2026年12月23日"))
+        and all(x in z for x in ("遠端存取","期中選舉","hbm","cpu","載板","mlcc","機櫃組裝","2027下半年","出口管制現代化法案","待總統川普簽署")))
+    return bool(en or zh)
+
+
+def _tf_ai_index_read(url):
+    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"text/html,application/xhtml+xml"})
+    with urllib.request.urlopen(req,timeout=8) as response:
+        a=urllib.parse.urlsplit(response.geturl());b=urllib.parse.urlsplit(url)
+        if a.scheme!="https" or a.hostname!=b.hostname or a.path.rstrip("/")!=b.path.rstrip("/"):raise ValueError("index_redirect")
+        raw=response.read(2_500_001)
+        if len(raw)>2_500_000:raise ValueError("index_oversize")
+        return raw.decode(response.headers.get_content_charset() or "utf-8",errors="replace")
+
+
+def _tf_ai_index_links(raw,index,now):
+    result=[]
+    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',raw,re.I|re.S):
+        url=urllib.parse.urljoin(index,html.unescape(m[1])).split("?")[0]
+        day=_tf_ai_url_day(url)
+        if not day or not TF_AI_DATE<=day<=now.date().isoformat():continue
+        if (now.date()-dt.date.fromisoformat(day)).days>10:continue
+        if _tf_ai_title(m[2]):result.append(url)
+    return list(dict.fromkeys(result))[:8]
+
+
+def _tf_ai_fmt(rate,unit="%"):
+    a,b,approx=rate
+    number=f"{a:+g}" if a else "0"
+    if a!=b:number+="~"+(f"{b:+g}" if a<0 or b<0 else f"{b:g}")
+    return ("약 " if approx else "")+number+unit
+
+
+def _tf_ai_delta(old,new):
+    return [round(new[0]-old[1],6),round(new[1]-old[0],6),old[2] or new[2]]
+
+
+def _tf_ai_report(record,prior):
+    current=record["rates"]
+    changes=[y for y in sorted(current) if y in prior and current[y]!=prior[y]]
+    headline=" · ".join(f"{y}년 {_tf_ai_fmt(prior[y])} → {_tf_ai_fmt(current[y])}" for y in changes)
+    lines=[TF_AI_REV_HEADER,f"기준일: {record['date']} · 이전 비교 {record['prior_date']} · 세계 AI 서버 대수 전년비",
+           "한눈에: <b>"+(headline or "신규 연도별 출하 전망")+"</b>"]
+    if record.get("initial"):
+        lines+=["• 2027년 최초 비교 전망: 약 +36%.","• 2027년 누적 수정폭: 약 -8~-7%p.",
+                "• 2026년 31~32%는 12/23 공식 첨부표를 직접 확인한 추정치; 2027~2028년은 전망."]
+    for year in sorted(current):
+        if year in prior:lines.append(f"• {year}년 이전 전망: {_tf_ai_fmt(prior[year])}.")
+        kind="신규 추정" if int(year)<=int(record["date"][:4]) else "신규 전망"
+        lines.append(f"• {year}년 {kind}: {_tf_ai_fmt(current[year])}.")
+        if year in prior:lines.append(f"• {year}년 수정폭: {_tf_ai_fmt(_tf_ai_delta(prior[year],current[year]),'%p')}.")
+    lines+=["• 수정폭은 신규 하한-이전 상한과 신규 상한-이전 하한; 약값·구간 유지. 실제 출하 대수와 취소 물량 미공개.",
+            "• 성장률 둔화는 출하량 감소와 다름. 메모리 비트 수요·기업 실적 하락으로 기계적 환산 금지."]
+    if record.get("initial"):
+        lines+=["<b>하향 원인: 수요와 공급 제약 분리</b>",
+                "• 11월 BIS 원격 연산자원 규정은 동남아 4개국·브라질의 중국 고객 대상 임대에 영향; 미국 국내로 확대는 검토 단계.",
+                "• AI OVERWATCH Act·Chip Security Act·MATCH Act 통합 법안은 12/23 발행사 보도 기준 의회 통과·대통령 서명 대기; 실제 시행 상태는 별도.",
+                "• 중국 배정 연산능력의 미국·타지역 고객 전환은 완화책이나 전환 시차로 2027년 하반기 추가 주문·구축 지연 위험. 일부 출하 보류는 보도 단계.",
+                "• 텍사스·조지아·위스콘신 정책 불확실성은 2028년 데이터센터 구축 위험; 2027년 하반기 선행 영향 확인.",
+                "• HBM·CPU·반도체 기판·고사양 MLCC 부족과 차세대 랙 조립 지연은 수요 둔화와 별개의 공급 제약. 12/22 리서치도 차세대 플랫폼 지연·기판 부족 경고."]
+    else:lines.append("• 후속 전망의 원인·사업 일정은 해당 원문 확인 범위에서 판단; 기존 12/23 원인을 새 사실로 재사용하지 않음.")
+    lines+=["<b>실적·증시 영향과 확인 조건</b>",
+            "• 실제 수요 둔화는 서버 DRAM·HBM·eSSD 주문·재고·가격·마진 기대에 부담; 공급 병목이면 미출하 주문과 부품 가격 강세가 병존 가능.",
+            "• 서버·가속기당 탑재량 증가, ASIC 비중, 장기계약 최소물량·가격·선수금, 북미 추가 주문은 완화 조건.",
+            "• 다음 확인: 고객 주문·취소·재배정, RDIMM 재고, 부품 납기, 랙 검수·전원 인가, 현물/계약가격, HBM 수율·비트 출하, 2028 전망 추가 수정.",
+            "• 확인 수준: "+record["grade"]+"; 유료 원표·신규 절대 출하 대수 미확인."]
+    lines.extend(f'• <a href="{html.escape(u,quote=True)}">검증 출처</a>' for u in dict.fromkeys(record["sources"]))
+    return "\n".join(lines)
+
+
+def _stage_tf_ai_revision(source_errors,items=(),now=None,read=None,index_read=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date.fromisoformat(TF_AI_DATE):return False
+    previous=load_state();old=dict(previous.get(TF_AI_REV_KEY) or {})
+    latest=dict(old.get("latest") or {});events=dict(old.get("events") or {})
+    read=read or _kb_dec1_read;index_read=index_read or _tf_ai_index_read
+    notes=[];record=None
+    prior=latest.get("rates") if latest else TF_AI_BASE
+    prior_date=latest.get("date") if latest else "2026-12-04"
+    if not latest:
+        base=previous.get(TF_SERVER_DEC4_KEY) or {}
+        if (base.get("event_id")!=TF_SERVER_DEC4_ID or base.get("shipment_growth_2027_prior_approx_pct")!=36
+                or base.get("shipment_growth_2027_new_approx_pct")!=30 or base.get("shipment_growth_2028_approx_pct")!=10):
+            try:
+                if not _tf_server_dec4_verified(read(TF_SERVER_DEC4_URL)):raise ValueError("prior_unverified")
+            except Exception as exc:
+                notes.append((TF_SERVER_DEC4_URL,type(exc).__name__));prior=None
+        if prior:
+            official="";relays=[]
+            for url in (TF_AI_EN,TF_AI_TW):
+                try:
+                    if not _tf_ai_initial_verified(read(url)):raise ValueError("body_or_scope_unverified")
+                    official=url;break
+                except Exception as exc:notes.append((url,type(exc).__name__))
+            if not official:
+                for url in TF_AI_RELAYS:
+                    try:
+                        if not _tf_ai_initial_verified(read(url)):raise ValueError("relay_scope_unverified")
+                        relays.append(url)
+                    except Exception as exc:notes.append((url,type(exc).__name__))
+            if official or len(relays)==2:
+                grade=("발행사 본문 실행 재조회 성공" if official else "발행사 실행 재조회 실패·두 인용 보도 확인")
+                record={"date":TF_AI_DATE,"prior_date":prior_date,"rates":TF_AI_FIRST,"initial":True,
+                        "sources":([official] if official else relays)+[TF_SERVER_DEC4_URL,TF_AI_CHART,TF_AI_REPORT],
+                        "grade":grade+" · 12/23 공식 첨부표·독립 보도 사전 직접 대조"}
+    else:
+        urls=[]
+        for item in items:
+            url=str(item.get("link") or item.get("direct_link") or "")
+            if _tf_ai_url_day(url)>=prior_date and _tf_ai_title(item.get("title","")):urls.append(url.split("?")[0])
+        for index in TF_AI_INDEXES:
+            try:
+                raw=index_read(index)
+                if not re.search(r"presscenter/news/20\d{6}-\d+\.html",raw):raise ValueError("index_structure")
+                urls+=_tf_ai_index_links(raw,index,now);break
+            except Exception as exc:notes.append((index,type(exc).__name__))
+        grouped={}
+        for url in dict.fromkeys(urls):
+            day=_tf_ai_url_day(url)
+            if prior_date<=day<=now.date().isoformat():grouped.setdefault(day,[]).append(url)
+        for day,candidates in sorted(grouped.items(),reverse=True):
+            validated=[]
+            for url in candidates[:4]:
+                try:
+                    rates=_tf_ai_rates(read(url))
+                    if not rates:raise ValueError("forecast_scope_unverified")
+                    if day==TF_AI_DATE and rates=={"2027":[28,29,False],"2028":[8,8,True]}:rates=TF_AI_FIRST
+                    if not any(k in prior for k in rates):raise ValueError("no_comparable_year")
+                    validated.append((url,rates))
+                except Exception as exc:notes.append((url,type(exc).__name__))
+            if not validated:continue
+            rates=validated[0][1]
+            if any(v!=rates for _,v in validated):
+                notes.append((day,"conflicting_publisher_values"));continue
+            if all(prior.get(k)==v for k,v in rates.items()):continue
+            record={"date":day,"prior_date":prior_date,"rates":rates,"initial":False,
+                    "sources":[u for u,_ in validated],"grade":"발행사 공개 본문에서 동일 기간 출하 성장률 확인"}
+            break
+    if notes:
+        print("tf_ai_revision_source_held="+repr(notes))
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- AI 서버 전망 원천 일부 검증 보류(미발표 아님): "+repr(notes)+"\n")
+    if not record:return False
+    identity=record["date"]+":"+hashlib.sha256(json.dumps(record["rates"],sort_keys=True,separators=(",",":")).encode()).hexdigest()[:24]
+    if identity in events:return False
+    record["event_id"]=identity;events[identity]={"date":record["date"],"rates":record["rates"]}
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    other=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[TF_AI_REV_KEY]={"latest":record,"events":events}
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified AI-server forecast only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join([_tf_ai_report(record,prior)]+([other] if other else []))+"\n",encoding="utf-8")
+    print("tf_ai_revision_pending=true")
+    return True
+
+
 def main() -> int:
     scan_started = dt.datetime.now(KST)
     items, errors = collect()
@@ -9514,7 +9760,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not _dec21_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not _dec21_family(item) and not _tf_ai_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -9580,6 +9826,8 @@ def main() -> int:
                         else _stage_dec13_details(errors))
     dec21_evidence=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27 or cycle_followups or bofa_followup or nomura_followup or export_pv_followup or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12 or dec13_details)
                     else _stage_dec21_evidence(errors))
+    tf_ai_revision=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27 or cycle_followups or bofa_followup or nomura_followup or export_pv_followup or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12 or dec13_details or dec21_evidence)
+                    else _stage_tf_ai_revision(errors,items))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -9670,6 +9918,8 @@ def main() -> int:
         new_dec21=staged_doc.get(DEC21_EVIDENCE_KEY) or {}
         for key,header in (("trend_id",DEC21_TF_HEADER),("spot_id",DEC21_SPOT_HEADER),("omdia_id",DEC21_OMDIA_HEADER)):
             if old_dec21.get(key)!=new_dec21.get(key):required.append(header)
+        if load_state().get(TF_AI_REV_KEY)!=staged_doc.get(TF_AI_REV_KEY):
+            required.append(TF_AI_REV_HEADER)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -9677,6 +9927,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if tf_ai_revision:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"tf_ai_revision_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if dec21_evidence:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"dec21_evidence_only_alert=true incomplete_rss_sources={len(errors)}")

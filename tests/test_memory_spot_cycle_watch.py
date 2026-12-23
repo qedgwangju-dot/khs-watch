@@ -2731,6 +2731,8 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
              patch.object(w, "_stage_jpm_dec12", return_value=False), \
              patch.object(w, "_stage_nand_dec12_evidence", return_value=False), \
              patch.object(w, "_stage_dec13_details", return_value=False), \
+             patch.object(w, "_stage_dec21_evidence", return_value=False), \
+             patch.object(w, "_stage_tf_ai_revision", return_value=False), \
              patch.object(w.currency_krw_guard, "enforce_file") as guard:
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
@@ -3314,6 +3316,64 @@ class Dec21EvidenceTests(unittest.TestCase):
         self.assertFalse(w._dec21_family({"link":w.DEC21_TF_OUTLOOK,"title":"정정 발표"}))
         self.assertFalse(w._dec21_family({"link":w.DEC21_ELEC.replace("66972","66973")}))
         self.assertFalse(w._dec21_family({"title":"2027 Memory Outlook: January update","published_kst":"2027-01-02"}))
+
+
+
+class TFAIServerRevisionTests(unittest.TestCase):
+    EN=("23 December 2026. Global AI server shipment growth for 2027 has been revised downward to 28-29% YoY, "
+        "with growth expected to slow to around 8% in 2028. TrendForce lowered its forecast for global AI server "
+        "shipment growth to 28–29% YoY in 2027 and to approximately 8% in 2028. "
+        "Remote access to computing resources, midterm elections, HBM, CPUs, IC substrates, high-end MLCCs, "
+        "lengthy assembly cycles, 2H27, Export Controls Modernization Act awaiting President Trump's signature.")
+    TW=("23 December 2026 下調2027年全球AI server出貨年增幅預估至28-29%，2028年約為8%。"
+        "遠端存取 期中選舉 HBM CPU 載板 MLCC 機櫃組裝 2027下半年 出口管制現代化法案 待總統川普簽署生效")
+    NEXT="TrendForce has revised global AI server shipment growth to 26-27% YoY in 2027 and to approximately 6% in 2028."
+    def test_explicit_scope_ranges(self):
+        self.assertTrue(w._tf_ai_initial_verified(self.EN))
+        self.assertTrue(w._tf_ai_initial_verified(self.TW))
+        self.assertFalse(w._tf_ai_initial_verified(self.EN.replace("28–29%","30–31%")))
+        self.assertFalse(w._tf_ai_rates(self.NEXT.replace("AI server","GPU accelerator")))
+        self.assertEqual(w._tf_ai_rates(self.NEXT),{"2027":[26,27,False],"2028":[6,6,True]})
+        self.assertEqual(w._tf_ai_delta([30,30,True],[28,29,False]),[-2,-1,True])
+    def test_pending_fallback_followup_no_duplicate(self):
+        import datetime as dt,json
+        from scripts.memory_alert_image import tf_ai_revision_charts
+        now=dt.datetime(2026,12,23,tzinfo=w.KST)
+        old={"seen":{"keep":{}},w.DEC21_EVIDENCE_KEY:{"omdia_id":"sent"},
+             w.TF_SERVER_DEC4_KEY:{"event_id":w.TF_SERVER_DEC4_ID,"shipment_growth_2027_prior_approx_pct":36,
+             "shipment_growth_2027_new_approx_pct":30,"shipment_growth_2028_approx_pct":10}}
+        next_url="https://www.trendforce.com/presscenter/news/20261224-13400.html"
+        index='<a href="/presscenter/news/20261224-13400.html">Global AI server shipment growth forecast</a>'
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old));w.STATUS_PATH.write_text("status\n")
+                def fail(url):raise TimeoutError()
+                self.assertFalse(w._stage_tf_ai_revision([],now=now,read=fail))
+                self.assertIn("검증 보류",w.STATUS_PATH.read_text())
+                self.assertFalse(w.PENDING_PATH.exists())
+                def read(url):
+                    if url==w.TF_AI_EN:raise TimeoutError()
+                    if url==w.TF_AI_TW:return self.TW
+                    if url==next_url:return self.NEXT
+                    raise AssertionError(url)
+                self.assertTrue(w._stage_tf_ai_revision(["RSS"],now=now,read=read))
+                self.assertEqual(w.load_state(),old)
+                staged=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(staged["seen"],old["seen"])
+                self.assertEqual(staged[w.DEC21_EVIDENCE_KEY],old[w.DEC21_EVIDENCE_KEY])
+                self.assertEqual(staged[w.TF_AI_REV_KEY]["latest"]["rates"],w.TF_AI_FIRST)
+                self.assertEqual(len(tf_ai_revision_charts(w.ALERT_PATH.read_text())),2)
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text());w.ALERT_PATH.unlink()
+                same='<a href="/presscenter/news/20261223-13370.html">AI server shipment growth forecast</a>'
+                self.assertFalse(w._stage_tf_ai_revision([],now=now,read=lambda u:self.EN,index_read=lambda u:same))
+                tomorrow=now+dt.timedelta(days=1)
+                self.assertEqual(w._tf_ai_index_links(index,w.TF_AI_INDEXES[0],tomorrow),[next_url])
+                self.assertTrue(w._stage_tf_ai_revision([],now=tomorrow,read=read,index_read=lambda u:index))
+                self.assertIn("2027년 이전 전망: +28~29%",w.ALERT_PATH.read_text())
+                self.assertIn("2027년 신규 전망: +26~27%",w.ALERT_PATH.read_text())
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text());w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_tf_ai_revision([],now=tomorrow,read=read,index_read=lambda u:index))
 
 
 if __name__ == "__main__":

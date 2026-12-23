@@ -434,5 +434,34 @@ class Dec21EvidenceImageTests(unittest.TestCase):
                         im.verify()
 
 
+
+class TFAIRevisionImageTests(unittest.TestCase):
+    @staticmethod
+    def fixture():
+        from scripts import memory_spot_cycle_watch as w
+        return w._tf_ai_report({"date":w.TF_AI_DATE,"prior_date":"2026-12-04","rates":w.TF_AI_FIRST,
+            "initial":True,"grade":"회귀검사 자료 · 실제 송출 아님","sources":[w.TF_AI_EN,w.TF_AI_CHART]},w.TF_AI_BASE)
+    def test_numeric_bands_and_render(self):
+        from PIL import Image
+        body=self.fixture()
+        charts=m.tf_ai_revision_charts(body)
+        self.assertEqual(len(charts),2)
+        self.assertEqual(charts[0]["rows"][2],("2027 신규",28,29,False,True))
+        self.assertEqual(charts[1]["rows"][0],("2026",31,32,False,False))
+        for bad in (body.replace("2027년 신규 전망: +28~29%.","2027년 신규 전망: +28~30%."),
+                    body.replace("2027년 수정폭: 약 -2~-1%p.","2027년 수정폭: -3~-1%p."),
+                    body.replace("2026년 신규 추정: +31~32%.","")):
+            with self.assertRaises(ValueError):m.tf_ai_revision_charts(bad)
+        with tempfile.TemporaryDirectory() as td:
+            pages=m.render_pages(body,pathlib.Path(td))
+            self.assertTrue(pages)
+            for p in pages:
+                with Image.open(p["path"]) as im:
+                    self.assertEqual(im.format,"PNG")
+                    self.assertEqual(im.width,m.WIDTH)
+                    self.assertLessEqual(im.height,m.MAX_HEIGHT)
+                    im.verify()
+
+
 if __name__=="__main__":
     unittest.main()

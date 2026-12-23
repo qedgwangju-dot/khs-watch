@@ -430,7 +430,7 @@ def current_comparison_charts(value):
         if kind=="title":
             jp="JP모건 메모리 가격 정점·LTA·HBM 수익성" in line
             jp_present=jp_present or jp
-            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수","TrendForce 2027 메모리 수급 전망 반전","DRAM 현물·재고·계약가격 선행경보","Omdia 2027 DRAM 전망 상향·2030년 추세"))
+            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수","TrendForce 2027 메모리 수급 전망 반전","DRAM 현물·재고·계약가격 선행경보","Omdia 2027 DRAM 전망 상향·2030년 추세","TrendForce AI 서버 출하 성장률 전망 변경"))
         line=line.strip()
         if jp:
             m=re.fullmatch(r"• (범용 DRAM|HBM|NAND) 연간 ASP: 2027년 ("+n+r")% → 2028년 ("+n+r")% \([+\-−]\d+%p\)\.",line)
@@ -666,6 +666,74 @@ def draw_memory_series(d,chart,fonts,left,right,y,h,card):
         fit(number+chart["unit"],right-22,yy,fonts["label"],color,"ra")
 
 
+def tf_ai_revision_charts(value):
+    active=False;found=False;basis="";fields={};deltas={}
+    pat=r"^• (20\d{2})년 (최초 비교 전망|이전 전망|신규 전망|신규 추정|수정폭|누적 수정폭): (약 )?([+-]?\d+(?:\.\d+)?)(?:~([+-]?\d+(?:\.\d+)?))?(%p|%)\.$"
+    for line,_,kind in parsed_lines(value):
+        if line is None:active=False;continue
+        if kind=="title":
+            active="TrendForce AI 서버 출하 성장률 전망 변경" in line
+            found=found or active
+        if not active:continue
+        if line.startswith("기준일:"):basis=line
+        match=re.fullmatch(pat,line.strip())
+        if not match:continue
+        year,role,approx,a,b,unit=match.groups()
+        a=float(a);b=float(b) if b is not None else a
+        target=deltas if role in ("수정폭","누적 수정폭") else fields
+        if a>b or not -500<=a<=b<=500 or (year,role) in target or unit!=("%p" if target is deltas else "%"):
+            raise ValueError("tf_ai_range_invalid")
+        target[(year,role)]=[a,b,bool(approx)]
+    if not found:return []
+    prior={y:v for (y,r),v in fields.items() if r=="이전 전망"}
+    latest={y:v for (y,r),v in fields.items() if r in ("신규 전망","신규 추정")}
+    if not basis or not prior or not latest or not set(prior)<=set(latest):raise ValueError("tf_ai_chart_required")
+    def delta(a,b):return [round(b[0]-a[1],6),round(b[1]-a[0],6),a[2] or b[2]]
+    for year,old in prior.items():
+        if deltas.get((year,"수정폭"))!=delta(old,latest[year]):raise ValueError("tf_ai_delta_mismatch")
+    if ("2027","최초 비교 전망") in fields:
+        if (latest!={"2026":[31,32,False],"2027":[28,29,False],"2028":[8,8,True]}
+                or prior!={"2027":[30,30,True],"2028":[10,10,True]}
+                or fields.get(("2027","최초 비교 전망"))!=[36,36,True]
+                or deltas.get(("2027","누적 수정폭"))!=[-8,-7,True]):
+            raise ValueError("tf_ai_dec23_source_mismatch")
+    def band(title,basis,rows):return {"kind":"tf_ai_bands","title":title,"basis":basis,"rows":rows,"links":[]}
+    rows=[]
+    for year,old in sorted(prior.items()):
+        if (year,"최초 비교 전망") in fields:rows.append((year+" 최초",*fields[(year,"최초 비교 전망")],False))
+        rows.append((year+" 이전",*old,False))
+        new=latest[year];rows.append((year+" 신규",*new,new[1]<old[0]))
+    result=[band("AI 서버 출하 성장률 전망 수정","전년 대비 · 약값·구간 유지 · 확정 출하 아님",rows[i:i+6]) for i in range(0,len(rows),6)]
+    result.append(band("연도별 AI 서버 출하 성장 전망","발행사 전망 · 실제 출하 대수와 구분",[(y,*r,False) for y,r in sorted(latest.items())]))
+    return result
+
+
+def draw_tf_ai_bands(d,chart,fonts,left,right,y,h,card):
+    card(h)
+    def fit(txt,x,yy,font,color,anchor="la"):
+        bb=d.textbbox((x,yy),txt,font=font,anchor=anchor)
+        if bb[0]<left+8 or bb[2]>right-8 or bb[1]<y or bb[3]>y+h-12:raise ValueError("tf_ai_label_bounds")
+        d.text((x,yy),txt,font=font,fill=color,anchor=anchor)
+    fit(chart["title"],left+24,y+12,fonts["section"],"#14253E")
+    fit(chart["basis"],left+24,y+62,fonts["small"],"#53677D")
+    low=min(0,min(a for _,a,_,_,_ in chart["rows"]));high=max(0,max(b for _,_,b,_,_ in chart["rows"]))
+    if low==high:high=low+1
+    x0=left+245;x1=right-230
+    px=lambda v:x0+(x1-x0)*(v-low)/(high-low)
+    for i,(label,a,b,approx,risk) in enumerate(chart["rows"]):
+        yy=y+112+i*78;color="#B54747" if risk else "#286BA2"
+        fit(label,left+24,yy,fonts["label"],"#182D43")
+        d.rounded_rectangle((x0,yy+4,x1,yy+35),radius=6,fill="#E2E8F0")
+        z=px(0);l=px(a);r=px(b)
+        d.line((z,yy,z,yy+39),fill="#8398AD",width=2)
+        if a:d.rectangle((min(z,l),yy+6,max(z,l),yy+32),fill=color)
+        if b>a:
+            d.rectangle((l,yy+5,r,yy+33),fill="#D89494" if risk else "#93B6D6")
+            for p in (l,r):d.line((p,yy+1,p,yy+38),fill=color,width=2)
+        s=(f"{a:+g}" if a else "0")+(("~"+(f"{b:+g}" if a<0 or b<0 else f"{b:g}")) if b!=a else "")+"%"
+        fit(("약 " if approx else "")+s,right-22,yy,fonts["label"],color,"ra")
+
+
 def dashboard_charts(value, state=None):
     """Only explicitly comparable series. Reference values are dated forecasts,
     never promoted to new observations or used for detection/deduplication."""
@@ -746,7 +814,7 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
                          "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
                          "rows":radar,"links":[]})
-    charts=dec21_evidence_charts(value)+dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
+    charts=tf_ai_revision_charts(value)+dec21_evidence_charts(value)+dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -811,7 +879,7 @@ def render_pages(value, out=OUT):
     headline=next((p.split("한눈에:",1)[1].strip() for p,_,_ in rows if p and p.startswith("한눈에:")),None)
     title=next((p.strip("[] ") for p,_,k in rows if p and k=="title"),"메모리·GPU 수급 변화")
     charts=dashboard_charts(value)
-    if _requires_explicit_numeric_chart(value) and not any(c["kind"] in {"comparison","comparison_range","gpu","radar_weeks","nomura_asp","shipments","nand_share","memory_series"} for c in charts):
+    if _requires_explicit_numeric_chart(value) and not any(c["kind"] in {"comparison","comparison_range","gpu","radar_weeks","nomura_asp","shipments","nand_share","memory_series","tf_ai_bands"} for c in charts):
         raise ValueError("explicit_numeric_comparison_missing_chart")
     def finish():
         nonlocal blocks,links,used
@@ -836,7 +904,9 @@ def render_pages(value, out=OUT):
     # Put compact comparable charts before detailed evidence. Split reference
     # charts into at most 4 rows, preserving a common scale per chart.
     for chart in charts:
-        if chart["kind"]=="memory_series":
+        if chart["kind"]=="tf_ai_bands":
+            add(("tf_ai_bands",chart),chart["links"],136+len(chart["rows"])*78)
+        elif chart["kind"]=="memory_series":
             add(("memory_series",chart),chart["links"],136+len(chart["rows"])*78)
         elif chart["kind"]=="order_split":
             add(("order_split",chart),chart["links"],430)
@@ -952,6 +1022,8 @@ def render_pages(value, out=OUT):
                     for k,line in enumerate(lines):d.text((left+38,yy+47+k*46),line,font=fonts["body"],fill=ink)
                     if n<2:d.text(((left+right)//2,yy+hh+1),"↓",font=fonts["label"],fill=muted,anchor="ma")
                     yy+=hh+14
+            elif kind=="tf_ai_bands":
+                draw_tf_ai_bands(d,block[1],fonts,left,right,y,h,card)
             elif kind=="memory_series":
                 draw_memory_series(d,block[1],fonts,left,right,y,h,card)
             elif kind=="order_split":
