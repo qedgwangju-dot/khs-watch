@@ -1,21 +1,21 @@
 {
-  "observation_key": "2026-12-17|1.4654|0.4639",
+  "observation_key": "2026-12-23|0.7758|0.1338",
   "latest": {
-    "date": "2026-12-17",
+    "date": "2026-12-23",
     "release": "FRED/Atlanta Fed 공식 GDPNow",
     "quarter": "2026-Q4",
-    "gdp": 1.4654,
-    "cipi": 0.4639,
-    "final_sales": 1.0015,
-    "pce": 1.6848,
-    "equipment": 1.1633,
-    "ipp": 0.4646,
-    "nonres": 0.1736,
-    "residential": -0.4778,
-    "govt": 0.38,
-    "net_exports": -2.3871
+    "gdp": 0.7758,
+    "cipi": 0.1338,
+    "final_sales": 0.642,
+    "pce": 1.2374,
+    "equipment": 1.239,
+    "ipp": 0.4426,
+    "nonres": 0.1742,
+    "residential": -0.4449,
+    "govt": 0.3737,
+    "net_exports": -2.3801
   },
-  "checked_at_kst": "2026-12-18T04:03:56+09:00",
+  "checked_at_kst": "2026-12-24T05:46:12+09:00",
   "history_gap_candidates": [
     {
       "from": "2026-12-09",
