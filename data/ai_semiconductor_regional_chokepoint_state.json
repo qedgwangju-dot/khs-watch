@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-23T12:43:41+09:00",
-  "last_scan_count": 4,
+  "updated_at_kst": "2026-12-23T20:00:12+09:00",
+  "last_scan_count": 5,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 1,
+  "last_held_count": 2,
   "seen_fingerprints": [
     "0019cdab9a0331a8004d480e",
     "03b48b18746ab5324262820c",
@@ -145,6 +145,7 @@
     "0dc994cc42aaf27654d7dabc",
     "0e41d9efb2a1144a4c83a859",
     "0ed7831cd277a62c817ea6a9",
+    "108bbb59270286ba7986bb8d",
     "14ae5dee25727865de2dbbb7",
     "15f2cedda6d3dafd6ffe0b65",
     "16c368278ecdd7da83d01e8c",
@@ -212,6 +213,7 @@
     "573204ba2715a50ae9faaa5b",
     "591d05e5e3f4eaa51513ff0b",
     "5a12be034c7df62bd77c589f",
+    "5bd0b408e26a103ae4787004",
     "5c8c94bb2c49ccbd62063c3e",
     "5f6a2dd0c2d8a08f04aba47d",
     "60ff764d29944988371379e2",
@@ -343,10 +345,16 @@
   ],
   "last_held": [
     {
-      "event_key": "korea|concentration|SK hynix|core",
-      "source": "BigGo Finance",
+      "event_key": "taiwan|capacity|TSMC|2nm",
+      "source": "Seeking Alpha",
       "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-23T09:35:00+09:00"
+      "published_kst": "2026-12-23T16:40:47+09:00"
+    },
+    {
+      "event_key": "taiwan|diversification|TSMC|arizona",
+      "source": "Taiwan News",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-23T14:14:00+09:00"
     }
   ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
