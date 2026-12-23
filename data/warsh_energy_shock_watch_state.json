@@ -17,16 +17,16 @@
     "measurement_basis": "최근 완료 거래일 종가"
   },
   "macro": {
-    "core_3m_ann": 3.6257459295793826,
-    "core_6m_ann": 2.9849689313400374,
-    "core_yoy": 3.26111744583808,
+    "core_3m_ann": 3.70984329275601,
+    "core_6m_ann": 2.9709885201449904,
+    "core_yoy": 3.4130791517159587,
     "employment_soft": true,
     "payroll_change_k": -6.0,
     "unemployment_rate": 4.0,
     "h8": "신용 확장",
     "sloos": "혼합/중립",
-    "real_pce_3m_ann": 2.858929814962252,
-    "real_pce_date": "2026-10-01",
+    "real_pce_3m_ann": 1.375742340874364,
+    "real_pce_date": "2026-11-01",
     "bei5y": 2.16,
     "bei5y_10d_bp": 3.000000000000025,
     "bei_date": "2026-12-22"
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-23T13:24:09.126072+00:00",
+    "date": "2026-12-23T14:09:21.695566+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
-  "updated_at_utc": "2026-12-23T13:24:10.155614+00:00"
+  "updated_at_utc": "2026-12-23T14:09:23.115374+00:00"
 }
