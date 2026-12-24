@@ -1,6 +1,6 @@
 {
   "seen": {
-    "ICI|mmf": "4adaf980127459e34419ff2b88b95674695bd905a943c4052f6c6acde4325bf1",
+    "ICI|mmf": "0e4319b0f83004dafa61520326b1ec68b3d7ea98f0de5da8ba861ff6b7a7710e",
     "FINRA|margin": "1a361b68ecebf299ea3c97e361b74f3e4c6e4055b75b83f26c870f625f5e7034",
     "ICI|combined": "b82a26e4b3efe0fa517e45532540e602628b81cec80186816b96c4306eb1ea66",
     "JPMorganChase Institute|household_withdrawals": "6c6c7de140d30ef3253091d748c839718c430cd42b2e1b65880108e2720f7e29",
@@ -13,30 +13,30 @@
     "ICI|mmf": {
       "source": "ICI",
       "kind": "mmf",
-      "period": "December 16, 2026",
-      "published": "December 17, 2026",
+      "period": "December 23, 2026",
+      "published": "December 24, 2026",
       "url": "https://www.ici.org/research/stats/mmf",
       "horizon_source_url": "https://www.ici.org/mm_summary_data_2026.xls",
       "horizon_error": null,
       "metrics": {
-        "assets_trillion": 8.06757,
-        "weekly_change_bn": -23.22,
-        "assets_bn": 8067.57,
+        "assets_trillion": 8.08102,
+        "weekly_change_bn": 13.45,
+        "assets_bn": 8081.02,
         "asset_balance_horizons": {
           "m1": {
             "months_back": 1,
-            "target_date": "2026-11-16",
-            "anchor_date": "2026-11-11",
-            "end_date": "2026-12-16",
-            "change_bn": 87.552,
+            "target_date": "2026-11-23",
+            "anchor_date": "2026-11-18",
+            "end_date": "2026-12-23",
+            "change_bn": 104.577,
             "reason": null
           },
           "m3": {
             "months_back": 3,
-            "target_date": "2026-09-16",
-            "anchor_date": "2026-09-16",
-            "end_date": "2026-12-16",
-            "change_bn": 146.064,
+            "target_date": "2026-09-23",
+            "anchor_date": "2026-09-23",
+            "end_date": "2026-12-23",
+            "change_bn": 144.3,
             "reason": null
           }
         }
@@ -48,7 +48,7 @@
         "prose_level",
         "history_xls_crosschecked"
       ],
-      "fingerprint": "4adaf980127459e34419ff2b88b95674695bd905a943c4052f6c6acde4325bf1"
+      "fingerprint": "0e4319b0f83004dafa61520326b1ec68b3d7ea98f0de5da8ba861ff6b7a7710e"
     },
     "FINRA|margin": {
       "source": "FINRA",
@@ -222,14 +222,14 @@
       "fingerprint": "c8bc5db6711bf93fb0af941c91e9976ad3f3d281c539458e698eda3c6ea81759"
     }
   },
-  "updated_at_kst": "2026-12-24T07:08:31.736380+09:00",
+  "updated_at_kst": "2026-12-25T03:52:51.726330+09:00",
   "derived": {
     "sp500_drawdown_band": "normal",
-    "sp500_last_date": "2026-12-23",
-    "sp500_last_value": 7378.43994140625,
+    "sp500_last_date": "2026-12-24",
+    "sp500_last_value": 7430.93017578125,
     "sp500_peak_date": "2026-10-06",
     "sp500_peak_value": 7818.93017578125,
-    "sp500_drawdown_pct": -5.63,
+    "sp500_drawdown_pct": -4.96,
     "hartnett_tracking_version": "2026-10-09-v1",
     "hartnett_treasury_date": "2026-11-30",
     "hartnett_10y_pct": 4.93,
@@ -264,12 +264,12 @@
     "fund_horizon_summary_version": "2026-11-03-front-v1"
   },
   "factual_delivery_receipt": {
-    "timestamp_utc": "2026-12-23T22:09:37.875273+00:00",
-    "date_kst": "2026-12-24",
+    "timestamp_utc": "2026-12-24T18:53:58.890858+00:00",
+    "date_kst": "2026-12-25",
     "bot_username": "khs887900887900008879_bot",
     "message_ids": [
-      5330,
-      5331
+      5380,
+      5381
     ]
   }
 }
