@@ -1,48 +1,19 @@
 {
   "active": {
-    "signature": "6f8ac024aa4cf06837694d956158792cd44831778ef3fabe8aeac345721b3a1d",
+    "signature": "4adf1264bd2deb15f843f5d5b53dfd5b21f9f14eaa08afc8c0e79496c17fa9ad",
     "pending_digests": {
       "apple_memory_procurement_watch_pending_state.json": "c0904be0ee2df5cddfb5e89b7f077964c738c6fde64dce94d0d423ac80ee7b3c",
-      "memory_spot_cycle_watch_pending_state.json": "074ff72f9a6f0de8ff0da00ab3d52779e7d1792da5d2ace96eeea89d46a7ff9b",
+      "memory_spot_cycle_watch_pending_state.json": "060d214cd6a39ddd98dc02c3ec28ba87f565935b608fcd6fd416b4065a734099",
       "samsung_buds_on_rollout_pending_state.json": "c35c945909d90dd4767da3602d563addf9462a06e7f426dc35e91f97d3c0a069",
       "samsung_mx_production_watch_pending_state.json": "f12574647d0e1f619738a617d63a786d07cfd815b272076964025f6690e5b01a",
       "smartphone_memory_price_pass_through_pending_state.json": "5b4cda30f3d2f72d319435df92c9a36d4d0ba5004bd6e1e36c3cff4dd9c305a0"
     },
-    "status": "confirmed",
-    "run_id": "51440992581",
+    "status": "started",
+    "run_id": "51487116349",
     "counts": [
       2
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 2,
-        "message_ids": [
-          811,
-          812
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        811,
-        812
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2026-12-24T06:34:32+09:00",
-      "alert_signature": "6f8ac024aa4cf06837694d956158792cd44831778ef3fabe8aeac345721b3a1d",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        811,
-        812
-      ],
-      "photo_count": 2
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
