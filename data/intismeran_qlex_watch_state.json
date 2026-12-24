@@ -387,7 +387,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Google News",
@@ -396,7 +396,7 @@
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Google News",
@@ -405,7 +405,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Google News",
@@ -413,8 +413,8 @@
       "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOT2doXzZOZnpPY20xZlpwSy0xWVJOMjlnREc4bExpTDVnVlBlSjE1c21oaTB1U2F2SVBfRkllM2Q5Y1FOMzh5TjM5VXdYb1FLQm1veGw0a0JnSzk2RFI3a010ZmtsVFlnbUFfODJIV05qVFMyU3g0MFBIVEkyQ2MxMlFzTDVWcU12bHlZd2NDLXpkVWdNemRneTc5anI?oc=5",
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
-      "reason": "ValueError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "reason": "HTTPError",
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Google News",
@@ -422,8 +422,8 @@
       "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOWTRsZ09UYnhnQV9LT1IyQkFQWnhubWhnSjR4eG1EMFloTGdaNEd6dWhPd0NjZ2FNX1ZxdmVGTy1HUGp4NW9IbFN5WnRrMldTS3hiMWNJTmVuMzd0NWlMeEFQUFVqR0g2YU5tR3I4VU8zNjByT2pGRUR1Nmd2bmRkb3NiSkdULVZhc3VnWVdkNkxoU2FtR2lha3R6eW81YXVKLWx0Sg?oc=5",
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
-      "reason": "HTTPError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "reason": "ValueError",
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Google News",
@@ -432,7 +432,7 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Bing News",
@@ -441,7 +441,7 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Bing News",
@@ -450,7 +450,7 @@
       "published": "Thu, 17 Dec 2026 11:29:00 GMT",
       "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
       "reason": "HTTPError",
-      "retry_at": "2026-12-24T06:22:57+00:00"
+      "retry_at": "2026-12-24T08:20:52+00:00"
     },
     {
       "source": "Google News",
@@ -685,11 +685,20 @@
       "text": "Moderna and MSD’s intismeran, a highly anticipated therapy in the oncology space, has a PDUFA date of 28 June 2027.",
       "reason": "",
       "retry_at": ""
+    },
+    {
+      "source": "Bing News",
+      "title": "A Study of V940 With or Without MK-3475A in People With Lung Cancer",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ccedae8ff4f1cbc624ce77df43b65&url=https%3a%2f%2fwww.mskcc.org%2fcancer-care%2fclinical-trials%2f26-398&c=14642171022892284395&mkt=en-us",
+      "published": "Mon, 21 Dec 2026 14:03:00 GMT",
+      "text": "Full Title A Phase 3, Randomized, Placebo-Controlled Study of Adjuvant Intismeran Autogene Plus Subcutaneous Pembrolizumab and Berahyaluronidase Alfa (MK-3475A) or Intismeran Autogene Monotherapy ...",
+      "reason": "",
+      "retry_at": ""
     }
   ],
   "candidate_retry_health": {
     "unverified": 27,
-    "deferred": 34,
+    "deferred": 35,
     "prepared": 0
   },
   "supplemental_reports": {
