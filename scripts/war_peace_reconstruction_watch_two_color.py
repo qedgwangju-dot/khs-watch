@@ -592,6 +592,31 @@ def _reported_ceasefire_start(stage, row):
         prefix, re.IGNORECASE)
 
 
+def _reported_ceasefire_violation_with_harm(row):
+    """Keep a verified source's reported kinetic violations in the risk section."""
+    if not row.get('body_verified'):
+        return False
+    title = str(row.get('title_original') or '').casefold()
+    description = str(row.get('description') or '').casefold()
+    if not re.search(r'\b(?:violations?|breaches?)\b', title):
+        return False
+    if not re.search(r'\b(?:records?|recorded|reports?|reported)\b', title):
+        return False
+    if re.search(r'\b(?:no|not|never|deny|denied|denies|denial|false|unconfirmed|alleged)\b', title):
+        return False
+    if not re.search(r'\b(?:cease[- ]?fire|truce)\b', title + ' ' + description):
+        return False
+    if re.search(r'\b(?:no|without|denied|unconfirmed|alleged)\b.{0,35}\b(?:shelling|strikes?|attacks?|casualties)\b'
+                 r'|\b(?:shelling|strikes?|attacks?|casualties)\b.{0,25}\b(?:denied|unconfirmed|not confirmed)\b',
+                 description):
+        return False
+    # A ceasefire violation can be non-kinetic. Require explicit harm in the
+    # verified source description, and retain the source's reporting language.
+    return bool(re.search(r'\b(?:artillery shelling|shelling|missile strikes?|drone attacks?)\b'
+                          r'|\bviolations?\s+(?:have\s+|had\s+)?caused\s+casualties\b',
+                          description))
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -604,6 +629,8 @@ def direction(stage, row):
         return None
     if _economic_route_reference(stage, row):
         return None
+    if _reported_ceasefire_violation_with_harm(row):
+        return 'red'
     if stage._negotiation_stalling_allegation(title):
         return 'red'
     if _civilian_farming_livelihood(title):
@@ -829,6 +856,12 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         row = candidates[0]
         matched.append(row['id'])
         color = direction(stage, row)
+        if color == 'red' and _reported_ceasefire_violation_with_harm(row):
+            old_tags = ' · '.join(row.get('tags', []))
+            if old_tags:
+                old_label = ' · ' + html.escape(old_tags, quote=False) + ' · '
+                block = [line.replace(old_label, ' · 휴전 위반 보도 · ') for line in block]
+            row['tags'] = ['휴전 위반 보도']
         if color == 'green' and _reported_ceasefire_start(stage, row):
             # Background strikes do not describe a new escalation in this headline.
             row['tags'] = [tag for tag in row.get('tags', []) if tag != '확전']

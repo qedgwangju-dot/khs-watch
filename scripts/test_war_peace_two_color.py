@@ -59,6 +59,48 @@ class TwoColorTests(unittest.TestCase):
         self.presenter.verify_alert()
         return original, self.watch.ALERT.read_text(encoding='utf-8'), json.loads(self.watch.AUDIT.read_text(encoding='utf-8'))
 
+    def test_reported_violation_requires_verified_kinetic_evidence(self):
+        row = {'title_original': 'Officials report ceasefire violations',
+               'description': 'The violations have caused casualties.',
+               'body_verified': True}
+        self.assertTrue(presentation._reported_ceasefire_violation_with_harm(row))
+        for changes in (
+            {'body_verified': False},
+            {'description': 'The violations concern a disputed aid delivery schedule.'},
+            {'description': 'No shelling was reported; the violations concern aid access.'},
+            {'description': 'Shelling remains unconfirmed despite reports of violations.'},
+            {'title_original': 'No ceasefire violations recorded'},
+            {'title_original': 'Officials deny reported ceasefire violations'},
+            {'title_original': 'Officials discuss a possible ceasefire'},
+        ):
+            self.assertFalse(presentation._reported_ceasefire_violation_with_harm(dict(row, **changes)))
+
+    def test_run1083_reported_ceasefire_violations_remain_adverse(self):
+        fixture = json.loads((Path(__file__).parent / 'test_fixtures/war_ceasefire_violations_run1083.json').read_text(encoding='utf-8'))
+        proof, snapshot = fixture['semantic_proof'], fixture['semantic_snapshot']
+        alert = base64.b64decode(snapshot['alert_utf8_base64'])
+        evidence = base64.b64decode(snapshot['evidence_utf8_base64'])
+        self.assertEqual(hashlib.sha256(alert).hexdigest(), proof['alert_sha256'])
+        self.assertEqual(hashlib.sha256(evidence).hexdigest(), proof['evidence_sha256'])
+        shown, receipt = presentation.project(stage, alert.decode('utf-8'), json.loads(evidence), proof, snapshot)
+        rows = {row['id']: row for row in receipt['articles']}
+        for item in ('e718bfede57702402619', 'db8bdaf6253eb5d5556b'):
+            self.assertEqual(rows[item]['classification_color'], 'red')
+            self.assertEqual(rows[item]['display_section'], 'core')
+        self.assertIsNone(rows['8a35d1b7fd097359c58f']['classification_color'])
+        self.assertIn('휴전 위반 보도', shown)
+        self.assertNotIn('참고 2. 우크라이나·러시아', shown)
+        # Verify the projected result through the production integrity gate
+        # using the exact saved stage bytes, without network or delivery.
+        (self.folder / presentation.STAGE_ALERT).write_bytes(alert)
+        (self.folder / presentation.STAGE_EVIDENCE).write_bytes(evidence)
+        self.watch.ALERT.write_text(shown, encoding='utf-8')
+        self.watch.AUDIT.write_text(json.dumps(receipt, ensure_ascii=False), encoding='utf-8')
+        self.watch.PENDING.write_text(json.dumps({'ids': [
+            row['id'] for row in receipt['articles'] if row.get('rendered')
+        ]}), encoding='utf-8')
+        self.presenter.verify_alert()
+
     def test_actual_999_civilian_livelihood_is_not_diplomatic_progress(self):
         fixture = json.loads((Path(__file__).parent / 'test_fixtures/war_civilian_livelihood_run999.json').read_text(encoding='utf-8'))
         proof, snapshot = fixture['semantic_proof'], fixture['semantic_snapshot']
