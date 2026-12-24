@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-24T19:32:03+09:00",
-  "last_scan_count": 3,
+  "updated_at_kst": "2026-12-25T02:33:17+09:00",
+  "last_scan_count": 4,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "0019cdab9a0331a8004d480e",
     "03b48b18746ab5324262820c",
@@ -265,6 +265,7 @@
     "9e85cf8e09a4cdacc261463e",
     "a31b261f810d6bd94f329713",
     "a3f13c66e20ec4df9974a78c",
+    "a4d62244130f8334716a3740",
     "a5c6512b8705aa4e7464c59a",
     "a6c99c39927d996e9d09f384",
     "a86c50312a5534cce8aeaf7d",
@@ -343,7 +344,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "korea|concentration|SK hynix|core",
+      "source": "Moomoo",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-24T20:37:00+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
