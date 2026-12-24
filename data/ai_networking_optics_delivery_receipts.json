@@ -282,26 +282,6 @@
     }
   },
   "history_cache": {
-    "50188724692:1": {
-      "checked_at_kst": "2026-12-18T09:49:53+09:00",
-      "fingerprint": "95e9409477bb384f116f62d58a53c71794a4c9db4890e4d2a74bf3d0f7de19da",
-      "outcome": "no_send"
-    },
-    "50189771908:1": {
-      "checked_at_kst": "2026-12-18T09:49:53+09:00",
-      "fingerprint": "66edaba0d069edbf1f5d650f13e9199e7567e5846955415ce83f6e90f92d7760",
-      "outcome": "no_send"
-    },
-    "50195502832:1": {
-      "checked_at_kst": "2026-12-18T10:03:26+09:00",
-      "fingerprint": "c9e2dce854102b13fea013add52555767b90d517df67485c6efcbb1722a399be",
-      "outcome": "no_send"
-    },
-    "50197447350:1": {
-      "checked_at_kst": "2026-12-18T10:03:25+09:00",
-      "fingerprint": "16aad2a5cc093fc55779fe8cd6c0f15b6085f0f8325f0c93b05a6a8e7b1e626c",
-      "outcome": "no_send"
-    },
     "50197798057:1": {
       "checked_at_kst": "2026-12-18T10:34:22+09:00",
       "fingerprint": "dafcc57d747eff49297f896abb68c6d179d9d308f957632c4d1e343c79ca4463",
@@ -3280,6 +3260,30 @@
     "51489547843:1": {
       "checked_at_kst": "2026-12-24T11:34:18+09:00",
       "fingerprint": "d30b90f8d0f86b1f226b41ac6897710429cd1d657e9e23b5dbb297ad686e08fb",
+      "outcome": "no_send"
+    },
+    "51492148630:1": {
+      "checked_at_kst": "2026-12-24T12:04:13+09:00",
+      "completed": "2026-12-24T02:34:21+00:00",
+      "fingerprint": "e7e812d42cbe770d54fa8925ad7504a1411855c9904444abf8aeaf1311368c97",
+      "outcome": "attempted",
+      "saved": true,
+      "sent_success": true,
+      "started": "2026-12-24T02:34:19+00:00"
+    },
+    "51492620329:1": {
+      "checked_at_kst": "2026-12-24T12:04:13+09:00",
+      "fingerprint": "aa1a08636cef84db687b59f89ffc0b823a843e22dc8957bab0b9ae3dcebe271c",
+      "outcome": "no_send"
+    },
+    "51494892079:1": {
+      "checked_at_kst": "2026-12-24T12:04:13+09:00",
+      "fingerprint": "b66b4359a7a6634f14aa967e29a454f468175867b4456975cba385d6f5940f1c",
+      "outcome": "no_send"
+    },
+    "51495651626:1": {
+      "checked_at_kst": "2026-12-24T12:04:12+09:00",
+      "fingerprint": "787e8dfeaddcf2692e5c9d908c7f75cba7272fbedb3cf69adf0f7f04d318cd0e",
       "outcome": "no_send"
     }
   },
