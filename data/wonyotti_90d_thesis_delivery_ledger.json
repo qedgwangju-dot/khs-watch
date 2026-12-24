@@ -8,6 +8,15 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
+    },
+    "source|2026-12-24|공식 원/달러 환율 원천이 2회 연속 조회 실패": {
+      "run_id": "51479403460",
+      "attempted_utc": "2026-12-24T01:08:31+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 1,
+      "png_sha256": [
+        "b3f40d1d34a88c4e38c13ef7076fae44e741057838bccd0d8428419879ce20a6"
+      ]
     }
   },
   "delivered": {
