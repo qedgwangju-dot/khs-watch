@@ -755,6 +755,15 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "2da14b121da0d199c53adcb8": {
+      "first_seen_kst": "2026-12-24T14:40:04+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "데이터투자"
+      ],
+      "status": "후속 분석",
+      "title": "중국 인화인듐 추가 통제 가능성, AI 광트랜시버 공급망 변수"
+    },
     "2e2c537d68386e0af15b54ec": {
       "first_seen_kst": "2026-08-18T01:53:39+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -1584,6 +1593,15 @@
       ],
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+    },
+    "5ea6f4682f9abfe841f83be7": {
+      "first_seen_kst": "2026-12-24T14:40:04+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "미 국방조달규정 252.225-7052"
+      ],
+      "status": "공식 확인",
+      "title": "미 국방부 희토류 자석 조달 제한, 원료 채굴까지 확대"
     },
     "6062e918cdcfff39c4fa3145": {
       "first_seen_kst": "2026-07-14T06:40:31+09:00",
@@ -3056,6 +3074,15 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "b18bfe2accf070851fae84cb": {
+      "first_seen_kst": "2026-12-24T14:40:04+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "미 에너지부"
+      ],
+      "status": "공식 확인",
+      "title": "미 에너지부, 외국산 대형 전력망 장비 거래 심사안 공개"
+    },
     "b1a7942db85bb0ec0d805199": {
       "first_seen_kst": "2026-11-18T10:36:17+09:00",
       "key": "us_bis_overseas_gpu_remote_access_rule",
@@ -4407,5 +4434,5 @@
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     }
   },
-  "updated_at_kst": "2026-12-24T01:39:55+09:00"
+  "updated_at_kst": "2026-12-24T14:40:04+09:00"
 }
