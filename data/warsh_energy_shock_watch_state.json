@@ -27,9 +27,9 @@
     "sloos": "혼합/중립",
     "real_pce_3m_ann": 1.375742340874364,
     "real_pce_date": "2026-11-01",
-    "bei5y": 2.18,
-    "bei5y_10d_bp": 4.0000000000000036,
-    "bei_date": "2026-12-23"
+    "bei5y": 2.16,
+    "bei5y_10d_bp": 2.0000000000000018,
+    "bei_date": "2026-12-24"
   },
   "verdict": "에너지 충격 경보 기준 미충족",
   "oil_rates": {
@@ -50,7 +50,7 @@
     "cboe_url": "https://www.cboe.com/insights/posts/week-of-9-21-2026-oil-rates-correlation-jumps-to-a-35-year-high"
   },
   "policy": {
-    "date": "2026-12-24T21:37:53.075691+00:00",
+    "date": "2026-12-24T22:06:31.601194+00:00",
     "meeting_date": null,
     "hike25_prob": null,
     "extra_bp": null,
@@ -60,5 +60,5 @@
     "fresh": false
   },
   "oil_rates_verdict": "유가·장기금리 상관 일반 범위",
-  "updated_at_utc": "2026-12-24T21:37:53.536407+00:00"
+  "updated_at_utc": "2026-12-24T22:06:32.187593+00:00"
 }
