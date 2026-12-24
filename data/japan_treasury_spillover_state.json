@@ -1,11 +1,11 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-24T11:47:58+09:00",
+  "updated_at_kst": "2026-12-24T18:32:05+09:00",
   "source_dates": {
     "mof_week": "2026-12-13~12-19",
     "jgb_yield": "2026/12/23",
     "h41": "December 17, 2026",
-    "market": "2026-12-23"
+    "market": "2026-12-24"
   },
   "snapshot": {
     "lt_debt_week_trillion_yen": -1.3617,
@@ -14,7 +14,7 @@
     "fima_bn_usd": 0.003,
     "fima_weekly_change_bn_usd": 0.002,
     "market": {
-      "market_date": "2026-12-23",
+      "market_date": "2026-12-24",
       "dgs10_date": "2026-12-23",
       "dgs30_date": "2026-12-23",
       "dgs10": 5.03,
@@ -24,9 +24,9 @@
       "sofr_iorb_date": "2026-12-22",
       "sofr_iorb_bp": 1.9999999999999574,
       "sofr_iorb_change_bp": 0.0,
-      "usdjpy_date": "2026-12-23",
-      "usdjpy": 161.725,
-      "usdjpy_change_pct": 0.12072060917476257,
+      "usdjpy_date": "2026-12-24",
+      "usdjpy": 161.92000000000002,
+      "usdjpy_change_pct": 0.12057505023961301,
       "dgs2": 4.86,
       "dgs2_date": "2026-12-23",
       "dgs2_change_bp": 1.0000000000000675,
@@ -37,12 +37,12 @@
       "iorb_rate": 4.15,
       "iorb_source": "연준 PRATES 공식 XML",
       "fx_history": {
+        "2026-12-24": 161.92000000000002,
         "2026-12-23": 161.725,
-        "2026-12-22": 161.53,
-        "2026-12-21": 161.74
+        "2026-12-22": 161.53
       },
       "fx_source": "BOJ 17:00 공식 기준값",
-      "fx_url": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261223.pdf",
+      "fx_url": "https://www.boj.or.jp/statistics/market/forex/fxdaily/fxlist/fx261224.pdf",
       "aligned_fx_date": "2026-12-23",
       "aligned_fx_change_pct": 0.12072060917476257
     },
@@ -54,15 +54,15 @@
   },
   "auctions": {
     "2": {
-      "date": "11/30/2026",
-      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261130.htm",
-      "btc": 3.477820681860991,
-      "btc_drop_pct": -13.722417410830944,
-      "tail_bp": 1.0999999999999899,
-      "tail_widen_bp": 0.40000000000000036,
-      "prev_date": "10/29/2026",
-      "prev_btc": 4.030966767371601,
-      "prev_tail_bp": 0.6999999999999895
+      "date": "12/24/2026",
+      "url": "https://www.mof.go.jp/english/policy/jgbs/auction/calendar/eresul/eresul20261224.htm",
+      "btc": 3.71892070069693,
+      "btc_drop_pct": 6.932502877259483,
+      "tail_bp": 0.49999999999998934,
+      "tail_widen_bp": -0.6000000000000005,
+      "prev_date": "11/30/2026",
+      "prev_btc": 3.477820681860991,
+      "prev_tail_bp": 1.0999999999999899
     },
     "10": {
       "date": "12/3/2026",
