@@ -6,11 +6,12 @@
     "site_announced",
     "consortium_discussion",
     "tender_open",
-    "preferred_selected"
+    "preferred_selected",
+    "proposal_submitted"
   ],
-  "last_checked_at_kst": "2026-12-24T07:58:10+09:00",
+  "last_checked_at_kst": "2026-12-24T12:16:39+09:00",
   "last_message_ids": [
-    309
+    318
   ],
   "source_health": "partial",
   "baseline_evidence": [
@@ -34,9 +35,9 @@
     "후보 원문·게시일·실제 단계 검증 실패: 지투파워, 코레일 300억 태양광 사업 참여"
   ],
   "last_delivered_event_types": [
-    "preferred_selected"
+    "proposal_submitted"
   ],
   "last_event_types": [
-    "preferred_selected"
+    "proposal_submitted"
   ]
 }
