@@ -11,13 +11,14 @@ from html.parser import HTMLParser
 import requests
 import bok_mpc_watch_final as mpc
 import bok_rate_signal_upgrade_v3 as signals
+from bok_mpc_chart import render_png, photo_caption
 
 ROOT=Path(__file__).resolve().parents[1]
 STATE=ROOT/"data/bok_mpc_watch_state.json"
 OUT=ROOT/"out"
 OBS=OUT/"bok_mpc_observed_input.json"
 J="_delivery_journal"
-PATHS=[".github/workflows/bok-mpc-telegram-watch.yml","scripts/bok_mpc_watch_v2.py","scripts/bok_mpc_watch_resilient.py","scripts/bok_mpc_watch_correct.py","scripts/bok_mpc_watch_final.py","scripts/bok_rate_signal_upgrade.py","scripts/bok_rate_signal_upgrade_v2.py","scripts/bok_rate_signal_upgrade_v3.py","scripts/bok_mpc_delivery_guard.py","tests/test_bok_policy_semantics.py"]
+PATHS=[".github/workflows/bok-mpc-telegram-watch.yml","scripts/bok_mpc_watch_v2.py","scripts/bok_mpc_watch_resilient.py","scripts/bok_mpc_watch_correct.py","scripts/bok_mpc_watch_final.py","scripts/bok_rate_signal_upgrade.py","scripts/bok_rate_signal_upgrade_v2.py","scripts/bok_rate_signal_upgrade_v3.py","scripts/bok_mpc_delivery_guard.py","scripts/bok_mpc_chart.py","tests/test_bok_policy_semantics.py"]
 
 def digest(s):
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
@@ -65,13 +66,18 @@ def project(state,j):
     result[J]=copy.deepcopy(j)
     return result
 
-def propose(j,observed,message):
+def propose(j,observed,message,visual=False):
+    previous=copy.deepcopy(j["observed"])
     j=copy.deepcopy(j); j["observed"]=copy.deepcopy(observed)
     j["observed"].pop(J,None)
     if message:
         key=digest(message.strip())
         if key not in j["pending"] and key not in j["receipts"]:
-            j["pending"][key]={"parts":[{"text":p,"status":"queued"} for p in split_report(message)]}
+            parts=[{"text":p,"status":"queued"} for p in split_report(message)]
+            if visual:
+                for part in parts:
+                    part["visual"]={"current":copy.deepcopy(observed),"previous":previous}
+            j["pending"][key]={"parts":parts}
     return j
 
 def git(*args):
@@ -144,6 +150,19 @@ def deliver(token,chat,text):
     except Exception:
         return "uncertain",None
 
+def deliver_photo(token,chat,png,caption):
+    try:
+        with Path(png).open("rb") as f:
+            res=requests.post("https://api.telegram.org/bot"+token+"/sendPhoto",
+                data={"chat_id":chat,"caption":caption,"parse_mode":"HTML"},
+                files={"photo":("bok_mpc_report.png",f,"image/png")},timeout=45)
+        body=res.json();status,receipt=classify(res.status_code,body,chat)
+        if status=="confirmed" and not (isinstance(body.get("result",{}).get("photo"),list) and body["result"]["photo"]):
+            return "uncertain",None
+        return status,receipt
+    except Exception:
+        return "uncertain",None
+
 def main():
     dry="--dry-run" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -157,7 +176,8 @@ def main():
     if signals.main()!=0: return 2
     candidate=read(signals.base.PENDING)
     message=signals.base.ALERT.read_text(encoding="utf-8").strip() if signals.base.ALERT.exists() else ""
-    j=propose(j,candidate,message)
+    previous=copy.deepcopy(j["observed"])
+    j=propose(j,candidate,message,visual=True)
     print("candidate_report="+("yes" if message else "no"))
     signal=candidate.get("rate_signal_upgrade",{})
     print("source_health="+json.dumps(signal.get("source_health",{}),ensure_ascii=False,sort_keys=True))
@@ -168,6 +188,8 @@ def main():
         print("source_diagnostics="+signals.base.ERROR.read_text(encoding="utf-8"))
     if dry:
         resolve_route()
+        preview=message or signals.build_message(signal,["시각화 검사 · 새 알림 아님"],[])
+        render_png(candidate,previous,split_report(preview)[0],OUT/"bok_mpc_report.png")
         print("dry_run=true telegram_send=false state_write=false"); return 0
     def persist():
         nonlocal state
@@ -176,14 +198,26 @@ def main():
     persist()
     token,chat=resolve_route()
     for key,report in list(j["pending"].items()):
-        for part in report["parts"]:
+        for index,part in enumerate(report["parts"]):
             status=part["status"]
             if status=="confirmed": continue
             if status!="queued": break
+            visual=part.get("visual")
+            if visual:
+                png=render_png(visual["current"],visual["previous"],part["text"],OUT/("bok_mpc_"+key[:12]+"_"+str(index)+".png"))
+                caption=photo_caption(visual["current"],part["text"])
             part["status"]="sending"; persist()
-            result,receipt=deliver(token,chat,part["text"])
+            if visual:
+                result,receipt=deliver_photo(token,chat,png,caption)
+            else:
+                result,receipt=deliver(token,chat,part["text"])
             part["status"]=result
-            if receipt: part["receipt"]=receipt
+            if receipt:
+                part["receipt"]=receipt
+                if visual:
+                    part["media"]="PNG"
+                    part["png_sha256"]=hashlib.sha256(png.read_bytes()).hexdigest()
+                    print("telegram_photo_confirmed=true chat_match=true message_id_present=true")
             persist()
             print("telegram_delivery_status="+result)
             if result!="confirmed": break

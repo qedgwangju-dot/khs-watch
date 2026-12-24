@@ -207,6 +207,17 @@ def inflation():
     if cur["period"] < cutoff:
         raise RuntimeError(f"물가 최신월 미달: {cur['period']} < {cutoff} (옛 자료 사용 차단)")
     cur["prev_headline_yoy"] = prev.get("headline_yoy") if prev else None; cur["prev_core_yoy"] = prev.get("core_yoy") if prev else None
+    if dt.datetime.now(KST).date() >= dt.date(2026,12,18) and cur["period"]<="2026-11":
+        cur["revision_pending"]=True
+        cur["basis_note"]="12월 18일 2025년 기준 개편: 현재 수치는 개편 전 월간 보도자료, 신기준 월별 비교 미확인"
+        cur["revision_source"]="https://www.korea.kr/briefing/policyBriefingView.do?newsId=156794529"
+    elif cur["period"]>="2026-12":
+        cur["revision_pending"]=False
+        cur["basis_note"]="2025년 기준 공표: 동일 기준연도 비교 확인 필요"
+        if prev and prev["period"]<="2026-11":
+            prev=None
+            cur["prev_headline_yoy"]=cur["prev_core_yoy"]=None
+            cur["basis_note"]="2025년 기준 공표: 직전월 신기준 미확인으로 비교 생략"
     prior_month = (dt.date.fromisoformat(cur["period"]+"-01") - dt.timedelta(days=1)).strftime("%Y-%m")
     if prev and prev["period"] != prior_month:
         prev = None
@@ -321,7 +332,14 @@ def housing():
         if not row["partial"]: return row
     except RuntimeError:
         row=None
-    for pdf in reb_pdf_links(d.text,d.url)[:3]:
+    attachments=reb_pdf_links(d.text,d.url)
+    if not attachments:
+        for tag in soup.find_all(["a","button"]):
+            label=norm(tag.get_text(" ",strip=True))
+            if re.search(r"\.pdf|첨부파일|미리보기",label,re.I):
+                attrs={k:str(val)[:240] for k,val in tag.attrs.items() if k in ("href","onclick","id","class","title") or k.startswith("data-")}
+                if attrs:err("부동산원 첨부 구조: "+json.dumps({"label":label[:120],"attrs":attrs},ensure_ascii=False))
+    for pdf in attachments[:3]:
         try:
             from pypdf import PdfReader
             r=get(pdf,timeout=22)
@@ -363,6 +381,7 @@ def oil():
     return {
         "date": dt.datetime.fromtimestamp(valid[-1][0], dt.timezone.utc).date().isoformat(),
         "brent_usd": round(valid[-1][1], 2),
+        "series": [{"date":dt.datetime.fromtimestamp(stamp,dt.timezone.utc).date().isoformat(),"close":round(price,2)} for stamp,price in valid[-6:]],
         "change_5d_pct": round(change, 2),
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F", "source_tier": "시장자료",

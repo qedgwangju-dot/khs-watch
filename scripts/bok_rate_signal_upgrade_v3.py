@@ -317,7 +317,7 @@ def oil_alert_transition(old_oil: dict | None, new_oil: dict | None) -> str | No
     if new_bucket > old_bucket:
         return f"브렌트 선물 상승압력 강화: 최근 5거래일 {ch:+.1f}%"
     if old_bucket > 0 and new_bucket < old_bucket:
-        return f"브렌트 선물 상승압력 완화: 최근 5거래일 {ch:+.1f}%"
+        return f"브렌트 선물 상승압력 완화: {old_oil.get('change_5d_pct',0):+.1f}% → {ch:+.1f}% (5거래일; 상승 위험은 구간에 따라 잔존)"
     return None
 
 
@@ -368,6 +368,7 @@ def build_message(state: dict, reasons: list[str], new_events: list[dict], new_p
         return f"{icon} {label}: {before}{unit} → <b>{current}{unit}</b> {arrow} ({diff:+.{places}f}{delta_unit})"
     if inf and not inf.get("stale"):
         lines.append(f"• {inf.get('period')} 물가(전년 동월 대비)")
+        if inf.get("basis_note"):lines.append("• "+html.escape(inf["basis_note"]))
         lines.append(compare("전체 물가",inf.get("prev_headline_yoy"),inf.get("headline_yoy"),"%"))
         lines.append(compare("근원물가(식료품·에너지 제외)",inf.get("prev_core_yoy"),inf.get("core_yoy"),"%"))
     else: lines.append("⚪ 물가: 최신 공식자료 조회 실패 / 점수 제외")
@@ -451,6 +452,7 @@ def build_message(state: dict, reasons: list[str], new_events: list[dict], new_p
     links = []
     for label, x in (("소비자물가 공식자료", inf), ("가계대출 공식자료", hh), ("한국부동산원 주간자료", hs)):
         if x and x.get("source"): links.append((label, x["source"]))
+    if inf and inf.get("revision_source"):links.append(("물가지수 개편 공식자료",inf["revision_source"]))
     if state.get("next_mpc_source"): links.append(("한국은행 금통위 일정", state["next_mpc_source"]))
     for e in new_events[:3]:
         if e.get("link"): links.append((e["speaker"] + " 발언 근거", e["link"]))
@@ -738,6 +740,8 @@ def main() -> int:
         or seen_by_day != (old.get("seen_policy_flags_by_day") or {})
         or paper_state != paper_previous
         or candidate.get("source_health") != old.get("source_health")
+        or (oc.get("inflation") or {}).get("revision_pending") != (current.get("inflation") or {}).get("revision_pending")
+        or (oc.get("oil") or {}).get("series") != (current.get("oil") or {}).get("series")
         or candidate.get("next_mpc_verified") != old.get("next_mpc_verified")
         or any((oc.get(key) or {}).get("partial") != (current.get(key) or {}).get("partial") for key in component_fns)
         or any((oc.get(key) or {}).get("stale") != (current.get(key) or {}).get("stale") for key in component_fns)

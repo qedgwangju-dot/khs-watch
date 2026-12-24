@@ -390,5 +390,47 @@ class RebListRecoveryRegression(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             reb_documents('<a href="https://example.com/nttSn=118486">주간아파트가격동향(20261130기준)</a>',"https://www.reb.or.kr/reb/main.do")
 
+
+class BokPngRegression(unittest.TestCase):
+    def fixture(self):
+        return {"rate_signal_upgrade":{"updated_at_kst":"2026-12-24T11:29:47+09:00","risk_score":6,"grade_emoji":"🟠","grade_label":"인상 압력 높음","current_policy_rate":3.25,"next_mpc_date":"2027-01-14","score_parts":{"물가":2,"가계대출":2,"주택가격":0,"유가":1,"공식 정책":1},"source_health":{"housing":"failed"},"components":{"inflation":{"period":"2026-11","headline_yoy":2.7,"prev_headline_yoy":2.8,"core_yoy":2.9,"prev_core_yoy":2.8},"household":{"period":"2026-11","total_trn":5.8,"prev_total_trn":6.4,"mortgage_trn":4.1,"mortgage_prev_trn":3.9},"oil":{"date":"2026-12-23","brent_usd":90.65,"change_5d_pct":5.19},"housing":None}}}
+    def test_png_and_frozen_payload(self):
+        from bok_mpc_delivery_guard import render_png,photo_caption,propose,journal_of
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from PIL import Image
+        cur=self.fixture()
+        old={"rate_signal_upgrade":{"risk_score":7,"components":{"oil":{"date":"2026-12-22","brent_usd":93.9,"change_5d_pct":12.9}}}}
+        msg='<b>이번에 달라진 점</b>\n유가 12.9% → 5.2%\n<a href="https://www.bok.or.kr">공식자료</a>'
+        j=propose(journal_of(old),cur,msg,visual=True)
+        part=next(iter(j["pending"].values()))["parts"][0]
+        self.assertEqual(part["visual"]["previous"]["rate_signal_upgrade"]["risk_score"],7)
+        self.assertEqual(part["visual"]["current"]["rate_signal_upgrade"]["risk_score"],6)
+        with TemporaryDirectory() as tmp:
+            p=render_png(cur,old,msg,Path(tmp)/"report.png")
+            with Image.open(p) as im:
+                self.assertEqual(im.format,"PNG")
+                self.assertEqual(im.width,1440)
+                self.assertGreater(im.height,1200)
+                self.assertLessEqual(im.width+im.height,10000)
+            self.assertGreater(p.stat().st_size,20000)
+        self.assertIn("https://www.bok.or.kr",photo_caption(cur,msg))
+    def test_photo_receipt_requires_media_and_chat(self):
+        from bok_mpc_delivery_guard import deliver_photo
+        from unittest.mock import patch,Mock
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)/"x.png";p.write_bytes(b"mock")
+            response=Mock(status_code=200)
+            with patch("bok_mpc_delivery_guard.requests.post",return_value=response) as post:
+                response.json.return_value={"ok":True,"result":{"chat":{"id":42},"message_id":7,"photo":[{"file_id":"fixture"}]}}
+                self.assertEqual(deliver_photo("fixture",42,p,"test")[0],"confirmed")
+                self.assertTrue(post.call_args.args[0].endswith("/sendPhoto"))
+                response.json.return_value={"ok":True,"result":{"chat":{"id":42},"message_id":7}}
+                self.assertEqual(deliver_photo("fixture",42,p,"test")[0],"uncertain")
+                response.json.return_value={"ok":True,"result":{"chat":{"id":43},"message_id":7,"photo":[{}]}}
+                self.assertEqual(deliver_photo("fixture",42,p,"test")[0],"uncertain")
+
 if __name__ == "__main__":
     unittest.main()
