@@ -1,5 +1,5 @@
 {
-  "gap_since_previous_check_minutes": 45,
+  "gap_since_previous_check_minutes": 434,
   "source_status": {
     "fr10": "verified",
     "de10": "verified",
@@ -12,13 +12,13 @@
   "source_status_fail_streak": {
     "fr10": 0,
     "de10": 0,
-    "uk10": 3,
+    "uk10": 4,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
     "uk_mkt": 0
   },
-  "last_checked_kst": "2026-12-24T12:44:08+09:00",
+  "last_checked_kst": "2026-12-24T19:58:14+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -1114,6 +1114,10 @@
       {
         "date": "2026-12-23",
         "value": 3.26
+      },
+      {
+        "date": "2026-12-24",
+        "value": 3.26
       }
     ],
     "it10": [
@@ -1332,6 +1336,10 @@
       {
         "date": "2026-12-23",
         "value": 4.32
+      },
+      {
+        "date": "2026-12-24",
+        "value": 4.33
       }
     ],
     "uk_mkt": [
@@ -1550,6 +1558,10 @@
       {
         "date": "2026-12-23",
         "value": 5.05
+      },
+      {
+        "date": "2026-12-24",
+        "value": 5.03
       }
     ]
   },
@@ -1566,9 +1578,9 @@
     "de10": "2026-12-23",
     "uk10": "2026-12-17",
     "fr_mkt": "2026-12-23",
-    "de_mkt": "2026-12-23",
-    "it10": "2026-12-23",
-    "uk_mkt": "2026-12-23"
+    "de_mkt": "2026-12-24",
+    "it10": "2026-12-24",
+    "uk_mkt": "2026-12-24"
   },
   "last_values": {
     "fr10": 4.656,
@@ -1576,8 +1588,8 @@
     "uk10": 5.0,
     "fr_mkt": 4.7,
     "de_mkt": 3.26,
-    "it10": 4.32,
-    "uk_mkt": 5.05
+    "it10": 4.33,
+    "uk_mkt": 5.03
   },
   "last_change_basis": {
     "fr10": "공식자료 이전 관측일 2026-12-22 대비",
@@ -2383,10 +2395,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-24T12:44:14+09:00",
-    "source_fail_streak": 293,
+    "checked_at_kst": "2026-12-24T19:58:19+09:00",
+    "source_fail_streak": 294,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-24T12:44:14+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-24T19:58:19+09:00",
     "source_access": "access_restricted"
   }
 }
