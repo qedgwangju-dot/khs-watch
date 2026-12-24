@@ -30,42 +30,57 @@
   },
   "sources": {
     "motir_press": {
-      "last_ok_kst": "2026-12-24T09:13:52+09:00",
-      "matched": 1
+      "last_ok_kst": "2026-12-25T02:13:47+09:00",
+      "matched": 2
     },
     "motir_clarification": {
-      "last_ok_kst": "2026-12-24T09:13:52+09:00",
+      "last_ok_kst": "2026-12-25T02:13:47+09:00",
       "matched": 9
     },
     "kepco_notice": {
-      "last_ok_kst": "2026-12-24T17:45:33+09:00",
+      "last_ok_kst": "2026-12-25T02:13:47+09:00",
       "matched": 1
     },
     "kogas_press": {
-      "last_ok_kst": "2026-12-24T17:45:33+09:00",
+      "last_ok_kst": "2026-12-25T02:13:47+09:00",
       "matched": 0
     },
     "kepco_press": {
-      "last_ok_kst": "2026-12-24T17:45:33+09:00",
+      "last_ok_kst": "2026-12-25T02:13:47+09:00",
       "matched": 0
     }
   },
   "seeded_date": "2026-11-16",
-  "updated_at_kst": "2026-12-24T17:45:33+09:00",
+  "updated_at_kst": "2026-12-25T02:13:47+09:00",
   "source_health": {
     "ok": [
       "kepco_notice",
       "kepco_press",
-      "kogas_press"
+      "kogas_press",
+      "motir_clarification",
+      "motir_press"
     ],
     "partial": [],
-    "failed": {
-      "motir_press": "ConnectTimeout: HTTPSConnectionPool(host='www.motir.go.kr', port=443): Max retries exceeded with url: /kor/article/ATCL3f49a5a8c?pageIndex=1 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.motir.go.kr', port=443) at 0x7fa45dfe1e80>, 'Connection to www.motir.go.kr timed out. (connect timeout=10)'))",
-      "motir_clarification": "ConnectTimeout: HTTPSConnectionPool(host='www.motir.go.kr', port=443): Max retries exceeded with url: /kor/article/ATCLe0854704d?pageIndex=1 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.motir.go.kr', port=443) at 0x7fa45d8656a0>, 'Connection to www.motir.go.kr timed out. (connect timeout=10)'))"
-    },
-    "complete": false
+    "failed": {},
+    "complete": true
   },
-  "pending_delivery": {},
+  "pending_delivery": {
+    "motir:ATCL3f49a5a8c:172585": {
+      "document": {
+        "id": "motir:ATCL3f49a5a8c:172585",
+        "title": "(참고자료)14차 최고가격 동결, 정유사 3분기 손실보전금액 확정",
+        "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172585/view?mno=&pageIndex=1",
+        "source": "motir_press",
+        "category": "oil_compensation",
+        "list_date": null,
+        "published": "2026-12-24",
+        "stage": "손실보전 제도·심의 설명(확정 지급과 구별)",
+        "prices": {}
+      },
+      "status": "queued",
+      "discovered_at_kst": "2026-12-25T02:13:47+09:00"
+    }
+  },
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
