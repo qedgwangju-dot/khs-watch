@@ -2473,11 +2473,23 @@
       "source": "TIKR.com",
       "published_kst": "2026-12-24T08:00:00+09:00",
       "first_seen_kst": "2026-12-24T11:09:56+09:00"
+    },
+    "c81d192514362a77a51285e6": {
+      "title": "Broadcom Purchase Commitments Jump 32% in Three Months as Memory Race Heats Up - Seoul Economic Daily",
+      "source": "Seoul Economic Daily",
+      "published_kst": "2026-12-24T10:21:24+09:00",
+      "first_seen_kst": "2026-12-24T13:55:46+09:00"
+    },
+    "c5991d98cc83fb137e2fa316": {
+      "title": "Memory Outlook 2027: BIS Curbs Strain LTAs Dec 24, 2026 | PDF Tighter US BIS rules have prompted some Chinese CSPs to cut their 2027 memory procurement and seek to renegotiate LTAs. Korean suppliers will redirect server DRAM supply to US CSPs, while NAND Flash w...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-24T09:00:00+09:00",
+      "first_seen_kst": "2026-12-24T13:55:46+09:00"
     }
   },
-  "updated_at_kst": "2026-12-24T11:09:56+09:00",
-  "last_scan_count": 40,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-24T13:55:46+09:00",
+  "last_scan_count": 41,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2537,29 +2549,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-24T11:10:29+09:00",
+  "last_successful_delivery_kst": "2026-12-24T13:56:20+09:00",
   "telegram_message_ids": [
-    813,
-    814
+    816,
+    817
   ],
-  "telegram_message_id": 814,
+  "telegram_message_id": 817,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      813,
-      814
+      816,
+      817
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-24T11:10:29+09:00",
-    "alert_signature": "4adf1264bd2deb15f843f5d5b53dfd5b21f9f14eaa08afc8c0e79496c17fa9ad",
+    "confirmed_at_kst": "2026-12-24T13:56:20+09:00",
+    "alert_signature": "e9e24cdbb28aeba2de25e30edd147a6b265af93c21d473a020ab4d978dd56761",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      813,
-      814
+      816,
+      817
     ],
     "photo_count": 2
   },
@@ -3778,10 +3790,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-24T11:04:55+09:00",
+    "started_at_kst": "2026-12-24T13:50:52+09:00",
     "rss_error_count": 0,
-    "run_id": "51487116349",
-    "finished_at_kst": "2026-12-24T11:10:33+09:00",
+    "run_id": "51511779546",
+    "finished_at_kst": "2026-12-24T13:56:24+09:00",
     "complete": false,
     "source_held": true
   },
