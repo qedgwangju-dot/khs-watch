@@ -1,9 +1,9 @@
 {
-  "updated_at_kst": "2026-12-25T08:12:55+09:00",
-  "fx_observed_at_kst": null,
-  "fx_signal_eligible": false,
-  "fx_age_seconds": null,
+  "updated_at_kst": "2026-12-25T08:45:10+09:00",
+  "fx_observed_at_kst": "2026-12-25T08:45:02+09:00",
+  "fx_signal_eligible": true,
+  "fx_age_seconds": 8.595421,
   "source": "yen-carry-recent-shock",
-  "issue_kind": "market_data_unavailable",
-  "source_error": "RuntimeError: 30-minute reference unavailable; alternate actual five-minute observations unavailable: one-day five-minute fallback incomplete: RuntimeError: 30-minute reference unavailable | RuntimeError: 30-minute reference unavailable"
+  "issue_kind": null,
+  "source_error": null
 }
