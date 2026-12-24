@@ -87,6 +87,21 @@ class TwoColorTests(unittest.TestCase):
                 self.assertEqual(presentation.direction(stage, row), expected)
         self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
 
+    def test_run_1080_reported_ceasefire_start_with_historical_strikes(self):
+        title = "Russia, Ukraine begin Christmas ceasefire after a day of deadly strikes"
+        row = {"title_original": title, "body_verified": True, "tags": ["종전·협상", "확전"]}
+        self.assertTrue(presentation._reported_ceasefire_start(stage, row))
+        self.assertEqual(presentation.direction(stage, row), "green")
+        for title in (
+            "Russia, Ukraine may begin Christmas ceasefire after deadly strikes",
+            "Russia, Ukraine begin ceasefire talks after deadly strikes",
+            "Russia, Ukraine will not begin a ceasefire after deadly strikes",
+        ):
+            with self.subTest(title=title):
+                candidate = dict(row, title_original=title)
+                self.assertFalse(presentation._reported_ceasefire_start(stage, candidate))
+        self.assertFalse(presentation._reported_ceasefire_start(stage, dict(row, body_verified=False)))
+
     def test_actual_977_capture_claim_translation_preserves_claimed_action(self):
         # Actual selected headline and incorrect Korean output from run #977.
         title = 'Russian strikes on Ukraine kill three as Moscow claims to capture village'
