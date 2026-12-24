@@ -39,7 +39,7 @@ DOCS = {
     **dict.fromkeys(m.REGISTER, '{"count":0}'),
 }
 ARTICLES = {
-    m.DONGA: ("원격 클라우드", "중국 기업 미국 내 데이터센터 원격 클라우드 제3국 심사", NOW.replace(day=22)),
+    m.DONGA: ("원격 클라우드", "중국 기업 미국 내 데이터센터 원격 클라우드 제3국 심사 Restricting Foreign Country of Concern Access", NOW.replace(day=22)),
     m.YAHOO: ("Magnets", "Pentagon NdFeB SmCo China Jan. 1", NOW.replace(day=22)),
     m.OPTICS: ("광트랜시버", "미국 의회 3대 칩 통제법 광트랜시버 인듐 인화물(InP) 수출통제 강화 가능성 오이솔루션 북미 공급 이력",
                NOW.replace(day=23)),
@@ -55,6 +55,20 @@ def collect(seen=(), changes=None):
 
 
 class SupplyMilestones(unittest.TestCase):
+    def test_portal_timeout_or_wrong_body_uses_publisher_once(self):
+        def cloud(items):
+            return [item for item in items if item["supply_event"] == "supply:" + m.AI_REVIEW]
+
+        article = ARTICLES[m.DONGA]
+        with patch.dict(ARTICLES, {m.DONGA_ORIGINAL: article}):
+            self.assertEqual(len(cloud(collect())), 1)
+            del ARTICLES[m.DONGA]
+            item, = cloud(collect())
+            self.assertEqual(item["supply_profile"]["links"], [("동아일보", m.DONGA_ORIGINAL)])
+            self.assertIn("중국 기업", item["title"])
+            self.assertFalse(cloud(collect({item["supply_event"]})))
+            self.assertFalse(cloud(collect(changes={m.DONGA_ORIGINAL: ("제목", "관련 없는 본문", article[2])})))
+
     def test_six_inputs_four_topics_full_telegram_roundtrip(self):
         items = collect()
         self.assertEqual({i["supply_event"] for i in items},
