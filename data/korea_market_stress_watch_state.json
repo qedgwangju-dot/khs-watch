@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-24T11:27:09+09:00",
+  "updated_at_kst": "2026-12-24T14:53:56+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-24T11:27:09+09:00",
+    "checked_at_kst": "2026-12-24T14:53:56+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1334.0,
+      "value": 1334.5,
       "prev_date": "2026-12-23",
       "prev_value": 1338.9,
-      "change_krw": -4.9,
-      "change_pct": -0.366,
+      "change_krw": -4.4,
+      "change_pct": -0.3286,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-24",
@@ -120,8 +120,8 @@
       "naver_prev_value": 1338.5,
       "comparison_valid": true,
       "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
-      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153740202",
-      "seoul_close_title": "외국환시세(12월23일·15:30 기준가)"
+      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153124200",
+      "seoul_close_title": "*[외환] 원/달러 환율 0.4원 내린 1,338.9원(15:30 기준가)"
     },
     "ust10": {
       "date": "2026-12-22",
@@ -141,8 +141,8 @@
     },
     "foreign_flow": {
       "date": "2026-12-24",
-      "daily_eok": -3186.0,
-      "daily_krw": -318600000000,
+      "daily_eok": -4282.0,
+      "daily_krw": -428200000000,
       "three_day_eok": null,
       "three_day_krw": null,
       "three_day_available": false,
@@ -152,11 +152,11 @@
       "ls_validation": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -3186.0,
+        "ls_daily_eok": -4282.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01",
         "history_count": 21,
-        "foreign_buy_eok": 11597.0,
-        "foreign_sell_eok": 14783.0,
+        "foreign_buy_eok": 21777.0,
+        "foreign_sell_eok": 26059.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice",
         "canonical_trade_date": "2026-12-24"
       },
@@ -170,11 +170,11 @@
       "KOSPI": {
         "status": "ls_fallback",
         "tr_cd": "t1601",
-        "ls_daily_eok": -3186.0,
+        "ls_daily_eok": -4282.0,
         "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01",
         "history_count": 10,
-        "foreign_buy_eok": 11597.0,
-        "foreign_sell_eok": 14783.0,
+        "foreign_buy_eok": 21777.0,
+        "foreign_sell_eok": 26059.0,
         "source": "https://openapi.ls-sec.co.kr/apiservice"
       }
     },
@@ -388,9 +388,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-24T09:43:04+09:00",
-    "checked_at_kst": "2026-12-24T11:27:30+09:00",
-    "gap_minutes": 104.4,
+    "previous_check_kst": "2026-12-24T11:27:09+09:00",
+    "checked_at_kst": "2026-12-24T14:54:16+09:00",
+    "gap_minutes": 207.1,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -451,7 +451,7 @@
     "2026-12-23": {
       "date": "2026-12-23",
       "value": 1338.9,
-      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153740202",
+      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153124200",
       "basis": "서울외환시장 15:30 USD/KRW 종가"
     }
   },
@@ -499,7 +499,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-24T11:27:30+09:00",
+    "checked_at_kst": "2026-12-24T14:54:16+09:00",
     "verified_pairs": [
       [
         "2026-12-22",
