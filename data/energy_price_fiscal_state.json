@@ -6,7 +6,8 @@
       "motir:ATCL3f49a5a8c:172406",
       "motir:ATCL3f49a5a8c:172481",
       "motir:ATCL3f49a5a8c:172532",
-      "motir:ATCL3f49a5a8c:172541"
+      "motir:ATCL3f49a5a8c:172541",
+      "motir:ATCL3f49a5a8c:172585"
     ],
     "motir_clarification": [
       "motir:ATCLe0854704d:172160",
@@ -64,25 +65,7 @@
     "failed": {},
     "complete": true
   },
-  "pending_delivery": {
-    "motir:ATCL3f49a5a8c:172585": {
-      "document": {
-        "id": "motir:ATCL3f49a5a8c:172585",
-        "title": "(참고자료)14차 최고가격 동결, 정유사 3분기 손실보전금액 확정",
-        "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172585/view?mno=&pageIndex=1",
-        "source": "motir_press",
-        "category": "oil_compensation",
-        "list_date": null,
-        "published": "2026-12-24",
-        "stage": "손실보전 제도·심의 설명(확정 지급과 구별)",
-        "prices": {}
-      },
-      "status": "sending",
-      "discovered_at_kst": "2026-12-25T02:13:47+09:00",
-      "attempt_run_id": "51632166016",
-      "last_attempt_kst": "2026-12-25T02:14:12+09:00"
-    }
-  },
+  "pending_delivery": {},
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
@@ -111,6 +94,13 @@
       "message_id_present": true,
       "receipt_sha256": "0015590314c9708a3be335c1ba2d2cfb91f1e141ab676ae65bf3b022f2a01584",
       "run_id": "50694715431"
+    },
+    "motir:ATCL3f49a5a8c:172585": {
+      "confirmed_at_kst": "2026-12-25T02:14:15+09:00",
+      "chat_match": true,
+      "message_id_present": true,
+      "receipt_sha256": "d11494bdd51dc68cfaf64e53b7fa567b16bdebdff289461441af6f0f879c3977",
+      "run_id": "51632166016"
     }
   }
 }
