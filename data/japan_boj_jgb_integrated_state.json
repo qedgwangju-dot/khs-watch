@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-25T01:39:59+09:00",
+  "updated_at_kst": "2026-12-25T06:31:08+09:00",
   "policy_rate": 1.25,
   "statement_url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
   "opinion_url": "https://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261030.pdf",
@@ -22,12 +22,12 @@
     "jgb40": 4.069
   },
   "usdjpy": {
-    "date": "2026-12-24T16:39:58Z",
-    "value": 161.97300720214844,
-    "change_pct": 0.05003886046745287,
+    "date": "2026-12-24T21:31:08Z",
+    "value": 161.93099975585938,
+    "change_pct": 0.06797672176813781,
     "source": "Yahoo query1/query2 5분 데이터 교차확인",
     "signal_eligible": true,
-    "age_seconds": 2.089123
+    "age_seconds": 1.490535
   },
   "auctions": {
     "20": {
