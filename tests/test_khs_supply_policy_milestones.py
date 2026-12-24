@@ -1,0 +1,143 @@
+"""Exercise the collection-to-delivery path without network access or real messages."""
+import datetime as dt
+import json
+import unittest
+from unittest.mock import MagicMock, patch
+
+from scripts import khs_policy_telegram_formatter as fmt
+from scripts import khs_supply_policy_milestones as m
+from scripts import khs_supply_policy_signals as signals
+from scripts import khs_telegram_delivery_guard as guard
+from scripts import khs_trusted_policy_news_watch as watch
+
+
+NOW = dt.datetime(2026, 12, 24, 14, tzinfo=signals.KST)
+RULE = next(rule for rule in watch.STORY_RULES if rule.key == signals.RULE_KEY)
+DOCS = {
+    m.OIRA: """Pending EO 12866 Regulatory Review RIN: 0694-AK63 Received Date: 12/16/2026
+        Restricting Foreign Country of Concern Access to U.S. Data Centers DOC / BIS Stage: Interim Final Rule""",
+    m.DFARS: """252.225-7052 North Korea China Russian Federation Iran
+        Effective through December 31, 2026, the Contractor shall not deliver under this contract any covered material melted or produced
+        Effective January 1, 2027, the Contractor shall not deliver under this contract any covered material mined, refined, separated, melted, or produced
+        end item, manufactured in any covered country, that contains a covered material
+        cobalt and samarium ore or feedstock, including recycled material
+        mining of neodymium, iron, and boron through production of finished magnets
+        50 percent or more covered material by weight effective January 1, 2027
+        electronic device, unless otherwise specified milling of the recycled material and sintering nonavailability determination""",
+    m.MOFCOM: "2025年第10号 2025年2月4日 3C004.a 磷化铟 申请许可 自发布之日起正式实施",
+    m.GRID_ORDER: """August 26, 2026 acquisition, importation, transfer, or installation
+        Covered Foreign Entity arms embargo or sanctions regime 22 C.F.R. 126.1 undue risk
+        69,000 volts does not include facilities used in the local distribution capacitors
+        substation transformers grid-connected inverters battery energy storage systems
+        high voltage circuit breakers generation turbines software, firmware""",
+    m.DOE: """December 23, 2026 Notice of Proposed Rulemaking transactions initiated after August 26, 2026
+        does not prohibit the purchase or use of any specific equipment removal or replacement of existing equipment
+        60 days after publication in the Federal Register""",
+    m.GRID_PDF: """intended for publication on December 29, 2026 DOE-HQ-2026-1123 RIN 1901-AB79
+        Notice of proposed rulemaking authorize it by license subject to mitigation
+        60 DAYS AFTER DATE OF PUBLICATION January 27, 2027, at 2:00 PM EST""",
+    **dict.fromkeys(m.REGISTER, '{"count":0}'),
+}
+ARTICLES = {
+    m.DONGA: ("원격 클라우드", "중국 기업 미국 내 데이터센터 원격 클라우드 제3국 심사", NOW.replace(day=22)),
+    m.YAHOO: ("Magnets", "Pentagon NdFeB SmCo China Jan. 1", NOW.replace(day=22)),
+    m.OPTICS: ("광트랜시버", "미국 의회 3대 칩 통제법 광트랜시버 인듐 인화물(InP) 수출통제 강화 가능성 오이솔루션 북미 공급 이력",
+               NOW.replace(day=23)),
+    m.INDIUM: ("고려아연", "고려아연 온산제련소 99.999% 이상 연간 약 150톤, 세계 수요의 약 11% 인듐", NOW.replace(day=9)),
+}
+
+
+def collect(seen=(), changes=None):
+    raw = {**DOCS, **ARTICLES, **(changes or {})}
+    with patch.object(signals, "_article", side_effect=lambda data, *args: data), \
+            patch.object(signals, "_pdf", side_effect=raw.__getitem__):
+        return signals.collect(NOW, lambda url, timeout: raw[url], seen.__contains__, feeds={})
+
+
+class SupplyMilestones(unittest.TestCase):
+    def test_six_inputs_four_topics_full_telegram_roundtrip(self):
+        items = collect()
+        self.assertEqual({i["supply_event"] for i in items},
+                         {"supply:" + key for key in [m.AI_REVIEW, m.MAGNETS, m.INP, m.GRID_PROPOSAL]})
+        self.assertEqual(len(watch.alert_item_groups(RULE, items + items)), 4)
+        remaining = collect({item["supply_event"] for item in items[:3]})
+        self.assertEqual(remaining, items[3:])
+        self.assertFalse(collect({item["supply_event"] for item in items}))
+        messages = []
+        for batch in [items[:3], remaining]:
+            alerts = [{"rule": RULE, "items": [i]} for i in batch]
+            self.assertEqual(watch.select_currency_safe_general_alerts(alerts, NOW), alerts)
+            body = watch.render_alert_bundle(alerts, NOW)
+            lane = MagicMock()
+            lane.name = "trusted_policy_news"
+            with patch.object(guard, "read_pair", return_value=("정책 워치: " + batch[0]["title"], body)), \
+                    patch.object(guard, "write_pair") as save, patch.object(guard, "delete_lane") as delete:
+                guard.guard_lane(lane)
+                delete.assert_not_called()
+                _, title, converted = save.call_args.args
+            self.assertFalse(fmt.validate_final_policy_message(title, converted))
+            messages.extend(fmt.prepare_telegram_messages(title, converted))
+        self.assertEqual(len(messages), 2)
+        text = "\n".join(messages)
+        self.assertEqual(text.count("타임라인:"), 4)
+        self.assertNotIn("후속 일정: 원문 확인 필요", text)
+        for term in [m.DFARS, m.GRID_ORDER, m.GRID_PDF, m.DOE, m.OIRA, m.INDIUM, m.OPTICS, m.YAHOO,
+                     "동아일보", "신규 규제 확정 아님", "11%", "원격", "제3국", "2027년 1월 1일",
+                     "채굴·정제·분리", "기성품", "2026년 8월 26일", "60일", "1월 28일 04:00"]:
+            self.assertIn(term, text)
+
+    def test_missing_or_changed_evidence_is_isolated(self):
+        for url, phrase in [(m.GRID_PDF, "60 DAYS"), (m.GRID_ORDER, "69,000"), (m.DOE, "does not"),
+                            (m.OIRA, "0694-AK63"), (m.DFARS, "January 1, 2027"), (m.MOFCOM, "磷化铟")]:
+            with self.subTest(url=url):
+                self.assertEqual(len(collect(changes={url: DOCS[url].replace(phrase, "other")})), 3)
+        self.assertEqual(len(collect(changes={m.INDIUM: ARTICLES[m.OPTICS]})), 3)
+        self.assertEqual(len(collect(changes={m.OPTICS: ("광트랜시버", "제목만", NOW.replace(day=23))})), 3)
+
+    def test_wire_recap_is_not_a_second_grid_ban(self):
+        title = "美, 중국산 변압기·전력망 핵심장비 수입규제 가속"
+        old = "특정 외국산 대용량 전력망 전기 장비와 관련 소프트웨어의 미국 내 구매와 수입, 설치 등을 금지했지만 구체적인 시행 방안은 에너지부에 맡겼다."
+        self.assertIsNone(signals._followup("url", "연합뉴스", title, old, NOW, NOW))
+
+    def test_rss_confirmed_change_vs_reprint_forecast_or_stale(self):
+        cases = [
+            ("중국, 인화인듐 수출통제 강화", "중국 상무부는 광통신용 인화인듐의 대미 수출 통제를 강화했다."),
+            ("미 국방부 희토류 자석 조달 유예", "미 국방부는 중국산 희토류 자석의 방산 납품 제한 시행을 연기했다."),
+            ("미국, 클라우드 규제 철회", "미국 상무부는 중국 기업의 미국 내 클라우드 사용 제한안을 철회했다."),
+            ("미국, 중국산 변압기 수입 승인", "미국 에너지부는 송전용 중국산 변압기의 수입을 조건부로 허가했다."),
+        ]
+        for title, line in cases:
+            with self.subTest(title=title):
+                feed = next(iter(signals.FEEDS))
+                raw = f"<rss><item><title>{title}</title><link>https://www.newsis.com/test</link></item></rss>"
+                self.assertEqual(len(list(signals._candidates(feed, raw))), 1)
+
+                def report(url, sentence=line, stamp=NOW):
+                    return signals._followup(url, "언론", title, sentence, stamp, NOW)
+
+                self.assertEqual(report("one")["supply_event"], report("two")["supply_event"])
+                self.assertIsNone(report("one", "과거 " + line))
+                self.assertIsNone(report("one", line[:-1] + "는 보도를 부인했다."))
+                self.assertIsNone(report("one", stamp=NOW - dt.timedelta(days=3)))
+
+    def test_register_dates_require_document_agency_rin_and_publication(self):
+        # Synthetic dates for a future milestone, not an inferred comment deadline.
+        day = dt.date(2027, 3, 10)
+        row = dict(publication_date=day.isoformat(), title="Securing the United States Bulk-Power System",
+                   regulation_id_numbers=[m.GRID_RIN], agencies=[{"name": "Energy Department"}],
+                   document_number="2027-12345", type="Proposed Rule", comments_close_on="2027-04-15",
+                   html_url="https://www.federalregister.gov/documents/2027/03/10/2027-12345/grid")
+
+        def parse(date=day, **changes):
+            data = json.dumps({"results": [{**row, **changes}]})
+            return list(m.register_events(signals._event, m.GRID_RIN, data, date))
+
+        self.assertIn("2027-04-15", parse()[0]["supply_event"])
+        self.assertFalse(parse(day - dt.timedelta(days=1)))
+        self.assertFalse(parse(regulation_id_numbers=["0694-AK50"]))
+        self.assertFalse(parse(agencies=[{"name": "Commerce Department"}]))
+        self.assertFalse(parse(html_url="https://example.com/grid"))
+        self.assertFalse(parse(comments_close_on=None))
+        self.assertFalse(parse(abstract="Withdrawal of proposal"))
+        self.assertFalse(parse(type="Rule"))
+        self.assertIn("발효", parse(type="Rule", effective_on="2027-05-01")[0]["title"])

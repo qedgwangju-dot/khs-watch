@@ -453,7 +453,11 @@ SOURCE_LINK_GENERIC_LABELS = {
 
 
 def _clean_source_url(url: str) -> str:
-    return str(url or "").strip().rstrip(".,;:)")
+    url = str(url or "").strip().rstrip(",;:)")
+    # The terminal period is part of Acquisition.gov's DFARS section slug.
+    if url.startswith("https://www.acquisition.gov/dfars/"):
+        return url
+    return url.rstrip(".,;:)")
 
 
 def _html_source_link(url: str, label: str = "원문") -> str:
