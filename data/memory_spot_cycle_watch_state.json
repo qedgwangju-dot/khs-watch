@@ -2467,11 +2467,17 @@
       "source": "TrendForce",
       "published_kst": "2026-12-19T18:16:25+09:00",
       "first_seen_kst": "2026-12-24T06:33:58+09:00"
+    },
+    "a619e4a94e530b3cbde0e799": {
+      "title": "Opinion: DRAM Could See “80 to 100% Year-on-Year Price Revisions,” per BofA’s Vivek Arya. Micron’s Flat Margin Guide Looks Cautious - TIKR.com",
+      "source": "TIKR.com",
+      "published_kst": "2026-12-24T08:00:00+09:00",
+      "first_seen_kst": "2026-12-24T11:09:56+09:00"
     }
   },
-  "updated_at_kst": "2026-12-24T09:00:03+09:00",
-  "last_scan_count": 39,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-24T11:09:56+09:00",
+  "last_scan_count": 40,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2531,29 +2537,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-24T06:34:32+09:00",
+  "last_successful_delivery_kst": "2026-12-24T11:10:29+09:00",
   "telegram_message_ids": [
-    811,
-    812
+    813,
+    814
   ],
-  "telegram_message_id": 812,
+  "telegram_message_id": 814,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      811,
-      812
+      813,
+      814
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-24T06:34:32+09:00",
-    "alert_signature": "6f8ac024aa4cf06837694d956158792cd44831778ef3fabe8aeac345721b3a1d",
+    "confirmed_at_kst": "2026-12-24T11:10:29+09:00",
+    "alert_signature": "4adf1264bd2deb15f843f5d5b53dfd5b21f9f14eaa08afc8c0e79496c17fa9ad",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      811,
-      812
+      813,
+      814
     ],
     "photo_count": 2
   },
@@ -3772,10 +3778,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-24T08:55:29+09:00",
+    "started_at_kst": "2026-12-24T11:04:55+09:00",
     "rss_error_count": 0,
-    "run_id": "51467128534",
-    "finished_at_kst": "2026-12-24T09:00:25+09:00",
+    "run_id": "51487116349",
+    "finished_at_kst": "2026-12-24T11:10:33+09:00",
     "complete": false,
     "source_held": true
   },
