@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 
 DONGA = "https://n.news.naver.com/mnews/article/020/0003771573?ntype=RANKING&rc=N&sid=104"
+DONGA_ORIGINAL = "https://www.donga.com/news/amp/all/20261222/135245020/2"
 YAHOO = "https://finance.yahoo.com/markets/stocks/articles/pentagons-ban-chinese-rare-earth-225002407.html?guccounter=1"
 OPTICS = "https://www.datatooza.com/article/202612231429204066afd33d0cda_80"
 INDIUM = "https://www.newsis.com/view/NISX20261209_0003902015"
@@ -17,7 +18,7 @@ DFARS = "https://www.acquisition.gov/dfars/252.225-7052-restriction-acquisition-
 DOE = "https://www.energy.gov/articles/energy-department-implements-president-trumps-executive-order-protect-americas-electric"
 GRID_PDF = "https://www.energy.gov/sites/default/files/2026-12/Securing_the_US_Bulk-Power_System.pdf"
 MOFCOM = "https://www.mofcom.gov.cn/zcfb/zc/art/2025/art_a1e7086f811049659048e96867fc6af0.html"
-ARTICLES = {DONGA, YAHOO, OPTICS, INDIUM}
+ARTICLES = {DONGA, DONGA_ORIGINAL, YAHOO, OPTICS, INDIUM}
 AI_RIN = "0694-AK63"
 GRID_RIN = "1901-AB79"
 AI_REVIEW = "bis:0694-AK63:review"
@@ -43,7 +44,7 @@ def sources(today, us_day, seen):
         return set()
     urls = set(REGISTER)
     if today <= dt.date(2026, 12, 30) and not seen("supply:" + AI_REVIEW):
-        urls.update((OIRA, DONGA))
+        urls.update((OIRA, DONGA, DONGA_ORIGINAL))
     if us_day < dt.date(2027, 1, 1) and not seen("supply:" + MAGNETS):
         urls.update((DFARS, YAHOO))
     if dt.date(2026, 12, 23) <= today <= dt.date(2026, 12, 30) and not seen("supply:" + INP):
@@ -72,18 +73,26 @@ def cloud(event, docs, news):
             "DOC / BIS", "Stage: Interim Final Rule")
     details = ["쟁점은 칩을 수출하지 않고 미국 서버의 AI 연산 능력을 해외 고객에게 제공하는 경우입니다."]
     timeline = ["2026년 12월 16일: 미국 OIRA 접수 · 잠정최종규칙안 심사 중"]
-    links = []
-    if DONGA in news:
-        title, _, _ = article(news, DONGA, 22, "중국 기업", "미국 내 데이터센터", "원격", "클라우드", "제3국", "심사")
-        require(title, "원격", "클라우드")
-        details.append("동아일보는 중국 기업의 AI 연산 임대를 지목했습니다. 11월 제3국 센터 규제와 달라 기존 기준을 그대로 적용할 수 없습니다.")
-        timeline.append("12월 22일: 동아일보 보도 · 적용 고객·연산 기준·예외·발효일은 아직 미확인")
-        links.append(("동아일보", DONGA))
+    # The OIRA record does not name China. Never consume the story on a
+    # portal timeout without validating that part against the publisher.
+    for url in (DONGA, DONGA_ORIGINAL):
+        try:
+            title, body, _ = article(news, url, 22, "중국 기업", "미국 내 데이터센터", "원격",
+                                     "클라우드", "제3국", "심사", "Restricting Foreign Country of Concern Access")
+            require(title, "원격", "클라우드")
+        except (KeyError, ValueError):
+            continue
+        if not re.search(r"사실무근|오보|정정보도|규제안을 철회", body):
+            break
+    else:
+        raise ValueError("cloud-report-not-verified")
+    details.append("동아일보는 중국 기업의 AI 연산 임대를 지목했습니다. 11월 제3국 센터 규제와 달라 기존 기준을 그대로 적용할 수 없습니다.")
+    timeline.append("12월 22일: 동아일보 보도 · 적용 고객·연산 기준·예외·발효일은 아직 미확인")
     return event(AI_REVIEW, dt.date(2026, 12, 16), "미 백악관 OIRA", OIRA,
-                 "미 상무부, 미국 내 데이터센터 원격 접근 제한안 심사",
+                 "미국 내 AI 연산 원격 접근 규제안 심사 · 동아일보는 중국 기업 지목",
                  "미 BIS가 우려국의 미국 내 데이터센터 접근을 제한하는 안을 제출했습니다. 심사 접수는 클라우드 이용 금지 시행이 아닙니다.",
                  details, timeline, "0694-AK63 관보 원문에서 클라우드 사업자의 고객 확인 의무와 허가·시행 조건을 확인합니다.",
-                 links=links)
+                 links=[("동아일보", url)])
 
 
 def magnets(event, docs, news):
