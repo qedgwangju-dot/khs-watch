@@ -8,15 +8,6 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
-    },
-    "source|2026-12-24|공식 원/달러 환율 원천이 복구됨": {
-      "run_id": "51482231627",
-      "attempted_utc": "2026-12-24T01:26:26+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 1,
-      "png_sha256": [
-        "ba1f93d1524c1ec8baea99cf5fcafbed01a47aa63f7d3f673c7268facfd70e8a"
-      ]
     }
   },
   "delivered": {
@@ -489,6 +480,16 @@
       ],
       "png_sha256": [
         "b3f40d1d34a88c4e38c13ef7076fae44e741057838bccd0d8428419879ce20a6"
+      ]
+    },
+    "source|2026-12-24|공식 원/달러 환율 원천이 복구됨": {
+      "run_id": "51482231627",
+      "confirmed_utc": "2026-12-24T01:26:30+00:00",
+      "message_ids": [
+        5360
+      ],
+      "png_sha256": [
+        "ba1f93d1524c1ec8baea99cf5fcafbed01a47aa63f7d3f673c7268facfd70e8a"
       ]
     }
   }
