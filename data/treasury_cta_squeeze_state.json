@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-24T20:19:34+09:00",
+  "last_checked_kst": "2026-12-25T01:35:13+09:00",
   "media_id": null,
   "cftc_date": "December 21, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-24T20:19:34+09:00",
+    "checked_kst": "2026-12-25T01:35:13+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 21, 2026",
@@ -176,28 +176,28 @@
     },
     "repo": {
       "SOFR": {
-        "date": "2026-12-22",
-        "rate": 4.17,
-        "volume_bn": 3255,
-        "previous_date": "2026-12-21",
+        "date": "2026-12-23",
+        "rate": 4.19,
+        "volume_bn": 3241,
+        "previous_date": "2026-12-22",
         "previous_rate": 4.17,
-        "change_bp": 0.0
+        "change_bp": 2.0
       },
       "BGCR": {
-        "date": "2026-12-22",
-        "rate": 4.15,
-        "volume_bn": 1346,
-        "previous_date": "2026-12-21",
-        "previous_rate": 4.14,
-        "change_bp": 1.0
+        "date": "2026-12-23",
+        "rate": 4.17,
+        "volume_bn": 1323,
+        "previous_date": "2026-12-22",
+        "previous_rate": 4.15,
+        "change_bp": 2.0
       },
       "TGCR": {
-        "date": "2026-12-22",
-        "rate": 4.15,
-        "volume_bn": 1312,
-        "previous_date": "2026-12-21",
-        "previous_rate": 4.14,
-        "change_bp": 1.0
+        "date": "2026-12-23",
+        "rate": 4.17,
+        "volume_bn": 1286,
+        "previous_date": "2026-12-22",
+        "previous_rate": 4.15,
+        "change_bp": 2.0
       }
     },
     "format_revision": 14,
@@ -228,7 +228,7 @@
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-23",
         "month": "MAR27",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122406"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122411"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
@@ -367,7 +367,7 @@
       "ten_year_short_oi_share": 51.67095507362029,
       "event_key": null,
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 3
+      "report_age_days": 4
     }
   },
   "format_revision": 14,
