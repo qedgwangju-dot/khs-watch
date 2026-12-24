@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-24T11:34:51+09:00",
+  "updated_at_kst": "2026-12-24T11:37:49+09:00",
   "circle": {
     "date": "2026-12-21",
     "circulation_usd_b": 67.8,
@@ -10,12 +10,12 @@
     }
   },
   "usdxx": {
-    "date": "2026-12-22",
-    "sec_yield_7d": 4.09,
-    "yield_7d": 4.09,
-    "yield_1d": 4.11,
+    "date": "2026-12-23",
+    "sec_yield_7d": 4.1,
+    "yield_7d": 4.1,
+    "yield_1d": null,
     "yield_crosscheck_gap_bp": 0.0,
-    "visible_nav_date": "2026-12-22",
+    "visible_nav_date": "2026-12-23",
     "fund_size_usd_m": 56067.9,
     "fund_size_date": "2026-12-22",
     "source_url": "https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund",
@@ -23,10 +23,10 @@
     "ticker": "USDXX",
     "cusip": "09261A870",
     "_previous_distinct": {
-      "date": "2026-12-21",
+      "date": "2026-12-22",
       "sec_yield_7d": 4.09,
       "fund_size_usd_m": 56067.9,
-      "fund_size_date": "2026-12-21"
+      "fund_size_date": "2026-12-22"
     }
   },
   "sofr": {
@@ -72,18 +72,17 @@
     "daily_pct": -1.02
   },
   "fx": {
-    "rate": 1337.2,
-    "date": "2026-12-22",
-    "requested_date": "2026-12-22",
+    "rate": 1337.6,
+    "date": "2026-12-23",
+    "requested_date": "2026-12-23",
     "source": "한국은행 ECOS 원/미국달러(매매기준율)",
     "source_url": "https://ecos.bok.or.kr/",
     "official": true,
-    "crosscheck": "Yahoo Finance 1,331.51원, 차이 0.43%"
+    "crosscheck": "Yahoo Finance 1,336.33원, 차이 0.09%"
   },
   "crcl_last_alerted_close_date": "2026-12-23",
   "correction_pending": false,
   "errors": [
-    "usdxx: BlackRock USDXX fetch failed on all official URLs: https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-23 sec=[(datetime.date(2026, 12, 22), 4.09), (datetime.date(2026, 12, 22), 4.09)] seven=[(datetime.date(2026, 12, 22), 4.09)] | https://www.blackrock.com/cash/en-us/products/329365/circle-reserve-fund-institutional-shares: 7-day SEC yield failed visible-NAV/date cross-check: nav=2026-12-23 sec=[(datetime.date(2026, 12, 22), 4.09), (datetime.date(2026, 12, 22), 4.09)] seven=[(datetime.date(2026, 12, 22), 4.09)]",
     "treasury: Treasury curve table could not be parsed",
     "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-23 Yahoo=2026-12-22"
   ]
