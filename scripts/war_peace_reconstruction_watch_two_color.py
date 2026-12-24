@@ -571,6 +571,27 @@ def _frontline_energy_workers_attack(stage, row):
     return stage._headline(row) == 'russians attack energy workers in frontline region'
 
 
+def _reported_ceasefire_start(stage, row):
+    """A verified headline reports a ceasefire starting after earlier events."""
+    if not row.get('body_verified') or not (set(row.get('tags', [])) & DIPLOMATIC_TAGS):
+        return False
+    title = stage._headline(row)
+    if (_active_adverse(title) or _separate_attack_headline(title)
+            or _completed_attack_headline(title)):
+        return False
+    start = re.search(
+        r'\b(?:begin|begins|began|start|starts|started)\s+'
+        r'(?:(?:a|an|the)\s+)?(?:(?:christmas|holiday|temporary)\s+)?'
+        r'(?:cease[- ]?fire|truce)\b(?=\s*(?:$|[.!]|(?:after|following)\b))',
+        title, re.IGNORECASE)
+    if not start:
+        return False
+    prefix = title[:start.start()]
+    return not re.search(
+        r'\b(?:will|would|may|might|could|should|to|not|never|denied|denies)\s*$',
+        prefix, re.IGNORECASE)
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -699,6 +720,9 @@ def direction(stage, row):
     # an older classifier inferred a red marker from Ukraine war background.
     if _trilateral_peace_meeting(title):
         return 'green'
+    # A reported start remains diplomatic when earlier strikes appear only as background.
+    if _reported_ceasefire_start(stage, row):
+        return 'green'
     # A separate actual action wins over a diplomatic or financial background.
     if color == 'red':
         return 'red'
@@ -805,6 +829,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         row = candidates[0]
         matched.append(row['id'])
         color = direction(stage, row)
+        if color == 'green' and _reported_ceasefire_start(stage, row):
+            # Background strikes do not describe a new escalation in this headline.
+            row['tags'] = [tag for tag in row.get('tags', []) if tag != '확전']
+            block = [line.replace(' · 확전 · ', ' · ') for line in block]
         title = stage._headline(row)
         commentary = (_election_war_commentary(title)
                       or _political_war_pressure_commentary(title)
