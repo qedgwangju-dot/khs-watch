@@ -1083,11 +1083,11 @@
         "shares_date": "2026-12-23",
         "nav": 81.06,
         "shares": 323000000.0,
-        "sec_yield": 4.67,
+        "sec_yield": 4.69,
         "nav_change_pct": -0.01,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-24T11:08:32+09:00",
+        "fetched_at_kst": "2026-12-25T07:47:47+09:00",
         "flow_usd": -397194000.0
       }
     ],
@@ -2188,11 +2188,11 @@
         "shares_date": "2026-12-23",
         "nav": 90.71,
         "shares": 494300000.0,
-        "sec_yield": 4.83,
+        "sec_yield": 4.85,
         "nav_change_pct": -0.01,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-24T11:08:33+09:00",
+        "fetched_at_kst": "2026-12-25T07:47:48+09:00",
         "flow_usd": -199562000.0
       }
     ],
@@ -3293,11 +3293,11 @@
         "shares_date": "2026-12-23",
         "nav": 79.85,
         "shares": 656700000.0,
-        "sec_yield": 5.37,
+        "sec_yield": 5.38,
         "nav_change_pct": -0.02,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-24T11:08:33+09:00",
+        "fetched_at_kst": "2026-12-25T07:47:48+09:00",
         "flow_usd": 487085000.0
       }
     ],
@@ -4453,9 +4453,9 @@
         "nav_change_pct": 0.05,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-24T11:08:34+09:00",
-        "oas_bps": 98.15,
-        "oas_date": "2026-12-22",
+        "fetched_at_kst": "2026-12-25T07:47:49+09:00",
+        "oas_bps": 97.44,
+        "oas_date": "2026-12-23",
         "flow_usd": 216111000.0
       }
     ],
@@ -5611,9 +5611,9 @@
         "nav_change_pct": 0.08,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-24T11:08:35+09:00",
-        "oas_bps": 300.54,
-        "oas_date": "2026-12-22",
+        "fetched_at_kst": "2026-12-25T07:47:50+09:00",
+        "oas_bps": 296.9,
+        "oas_date": "2026-12-23",
         "flow_usd": 304120000.0
       }
     ]
@@ -5644,11 +5644,11 @@
     "daily_delivery_date_kst": "2026-12-24"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-24",
-    "at_kst": "2026-12-24T07:23:41+09:00",
+    "date_kst": "2026-12-25",
+    "at_kst": "2026-12-25T07:47:51+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      847
+      855
     ],
     "reason": "official_source_date_or_field_validation_withheld"
   }
