@@ -617,6 +617,18 @@ def _reported_ceasefire_violation_with_harm(row):
                           description))
 
 
+def _ceasefire_monitoring_channel_reference(row):
+    """A monitoring channel is context; it does not establish a ceasefire."""
+    if not row.get('body_verified'):
+        return False
+    title = str(row.get('title_original') or '').casefold()
+    return bool(re.search(r'\b(?:communication|contact)\s+channel\b', title)
+                and re.search(r'\b(?:cease[- ]?fire|truce)\s+monitoring\b', title)
+                and not re.search(r'\b(?:attacks?|strikes?|shelling|violations?|breaches?|no|not|denied)\b', title)
+                and not re.search(r'\b(?:attacks?|strikes?|shelling|casualties|violations?|breaches?)\b',
+                                  str(row.get('description') or '').casefold()))
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -631,6 +643,8 @@ def direction(stage, row):
         return None
     if _reported_ceasefire_violation_with_harm(row):
         return 'red'
+    if _ceasefire_monitoring_channel_reference(row):
+        return None
     if stage._negotiation_stalling_allegation(title):
         return 'red'
     if _civilian_farming_livelihood(title):
@@ -846,6 +860,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     civilian_livelihood_reference = False
     economic_route_reference = False
     statement_or_interview_reference = False
+    monitoring_reference_present = False
     for n, start in enumerate(starts):
         end = starts[n + 1] if n + 1 < len(starts) else tail_at
         block = lines[start:end]
@@ -878,6 +893,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                             or _iran_attack_decision_deferred_ko(stage, row))
         satellite_disruption = _unattributed_satellite_disruption(title, row)
         title_only_pledge = _title_only_war_end_pledge(stage, row)
+        monitoring_reference = _ceasefire_monitoring_channel_reference(row)
         summit_venue = stage._summit_venue_description_only(row)
         media_debate = _is_israel_terrorism_media_debate(stage, row)
         civilian_livelihood = _civilian_farming_livelihood(title)
@@ -900,7 +916,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
+        context = (monitoring_reference or negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         if negated_talks_sign:
@@ -982,6 +998,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             # even when the uniquely matched source is only market context.
             # Rebuild the reference heading from that matched article.
             background_reference |= context
+            monitoring_reference_present |= monitoring_reference
             uncertain_reference |= uncertain
             satellite_reference |= satellite_disruption
             summit_venue_reference |= summit_venue
@@ -989,7 +1006,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
             statement_or_interview_reference |= negated_talks_sign or identity_interview
-            if negated_talks_sign:
+            if monitoring_reference:
+                label = '휴전 감시 소통 채널 개설 보도'
+                block = [line.replace(' · 종전·협상 · ', ' · 휴전 감시 보도 · ') for line in block]
+            elif negated_talks_sign:
                 label = '영국 대사 · 러시아 협상 의지 평가'
             elif identity_interview:
                 label = '이란 · 국가 정체성 관련 인터뷰'
@@ -1076,7 +1096,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     if references:
         if background_reference:
             output += ['<b>배경·시장 참고</b>',
-                        ('원인 미확정 폭발음·조건부 발언은 실제 공격·완화 행동을 입증하지 않음'
+                        ('휴전 감시 채널 개설 보도만으로 교전 중단이나 합의 이행을 확정하지 않음'
+                         if monitoring_reference_present else
+                         '원인 미확정 폭발음·조건부 발언은 실제 공격·완화 행동을 입증하지 않음'
                          if uncertain_reference else
                          '위성 시스템 제한은 원인·책임 주체 확인 전까지 공격·완화로 단정하지 않음'
                          if satellite_reference else
