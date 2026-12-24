@@ -7,8 +7,10 @@
     "complete": false,
     "parts": [
       {
-        "status": "sending",
-        "attempts": 1
+        "status": "confirmed",
+        "attempts": 1,
+        "message_id": 318,
+        "receiver_verified": true
       }
     ]
   }
