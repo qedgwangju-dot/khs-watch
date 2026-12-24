@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-24T23:39:26+09:00",
+  "updated_at_kst": "2026-12-25T01:34:25+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-24T23:39:26+09:00",
+    "checked_at_kst": "2026-12-25T01:34:25+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1334.5,
+      "value": 1334.3,
       "prev_date": "2026-12-23",
       "prev_value": 1338.9,
-      "change_krw": -4.4,
-      "change_pct": -0.3286,
+      "change_krw": -4.6,
+      "change_pct": -0.3436,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-24",
@@ -141,91 +141,21 @@
     },
     "foreign_flow": {
       "date": "2026-12-24",
-      "daily_eok": -3987.0,
-      "daily_krw": -398700000000,
+      "daily_eok": null,
+      "daily_krw": null,
       "three_day_eok": null,
       "three_day_krw": null,
       "three_day_available": false,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "LS증권 t1601 잠정 대체값",
-      "phase": "LS증권 t1601 대체값 · 실제 거래일 2026-12-24 기준",
-      "ls_validation": {
-        "status": "ls_fallback",
-        "tr_cd": "t1601",
-        "ls_daily_eok": -3987.0,
-        "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01",
-        "history_count": 21,
-        "foreign_buy_eok": 29130.0,
-        "foreign_sell_eok": 33117.0,
-        "source": "https://openapi.ls-sec.co.kr/apiservice",
-        "canonical_trade_date": "2026-12-24"
-      },
-      "finality": "잠정",
-      "three_day_unavailable_reason": "실제 최근 3거래일의 확정 일별수급이 전부 있어야 누적 판정 가능"
+      "source_label": "일자 지정 과거 수급 확인 필요",
+      "unavailable": true,
+      "unavailable_reason": "최근 거래일과 조회일이 달라 t1601 장전 초기값 사용 금지",
+      "finality": "확인 불가"
     },
     "global_wave_news": [],
     "hyperscaler_capex_news": [],
-    "kospi_close": {
-      "date": "2026-12-24",
-      "close": 5246.43,
-      "change_pct": 0.44,
-      "source": "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=5&page=1"
-    },
-    "flow_finality_note": "외국인 임계치 경보는 18:10 이후 재조회한 마감값으로만 판정. KRX는 당일 최종 투자자별 매매내역을 오후 6시 이후 제공하며, 자동화에서는 접근 가능한 KRX 기반 네이버 국내증시 데이터를 재조회해 사용.",
-    "krx_flow_info_url": "https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT022",
-    "kosdaq_close": {
-      "date": "2026-12-24",
-      "close": 737.23,
-      "change_pct": -0.45,
-      "source": "https://m.stock.naver.com/api/index/KOSDAQ/price?pageSize=5&page=1"
-    },
-    "kosdaq_foreign_flow": {
-      "date": "2026-12-24",
-      "daily_eok": 401.0,
-      "daily_krw": 40100000000,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
-      "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "LS증권 t1601 잠정 대체값",
-      "phase": "LS증권 t1601 대체값 · 실제 거래일 2026-12-24 기준",
-      "ls_validation": {
-        "status": "ls_fallback",
-        "tr_cd": "t1601",
-        "ls_daily_eok": 401.0,
-        "naver_error": "HTTPError: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=02",
-        "history_count": 21,
-        "foreign_buy_eok": 14053.0,
-        "foreign_sell_eok": 13652.0,
-        "source": "https://openapi.ls-sec.co.kr/apiservice",
-        "canonical_trade_date": "2026-12-24"
-      },
-      "finality": "잠정",
-      "three_day_unavailable_reason": "실제 최근 3거래일의 확정 일별수급이 전부 있어야 누적 판정 가능"
-    },
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
-    "ls_flow_validation": {
-      "KOSPI": {
-        "status": "ls_fallback",
-        "tr_cd": "t1601",
-        "ls_daily_eok": -3987.0,
-        "naver_error": "RuntimeError: HTTP 조회 실패: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=01",
-        "history_count": 10,
-        "foreign_buy_eok": 29130.0,
-        "foreign_sell_eok": 33117.0,
-        "source": "https://openapi.ls-sec.co.kr/apiservice"
-      },
-      "KOSDAQ": {
-        "status": "ls_fallback",
-        "tr_cd": "t1601",
-        "ls_daily_eok": 401.0,
-        "naver_error": "HTTPError: 410 Client Error: 410 for url: https://finance.naver.com/sise/investorDealTrendDay.naver?bizdate=20261224&sosok=02",
-        "history_count": 10,
-        "foreign_buy_eok": 14053.0,
-        "foreign_sell_eok": 13652.0,
-        "source": "https://openapi.ls-sec.co.kr/apiservice"
-      }
-    },
+    "ls_flow_validation": {},
     "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
       "KOSPI 2026-12-24 확정 수급 확인 불가; 3거래일 판정 보류",
@@ -421,24 +351,116 @@
     ]
   },
   "ls_date_backfill_candidates": {
-    "KOSPI": {},
-    "KOSDAQ": {}
+    "KOSPI": {
+      "2026-12-24": {
+        "value_eok": -3987.0,
+        "first_checked_at": "2026-12-25T01:34:41+09:00",
+        "exchange_index": "K001",
+        "scale_to_eok": 1.0
+      }
+    },
+    "KOSDAQ": {
+      "2026-12-24": {
+        "value_eok": 401.0,
+        "first_checked_at": "2026-12-25T01:34:41+09:00",
+        "exchange_index": "K301",
+        "scale_to_eok": 1.0
+      }
+    }
   },
   "ls_date_backfill_health": {
     "KOSPI": {
-      "status": "최근 완료 거래일 이력 충분",
-      "missing_dates": []
+      "status": "2회 검증 대기",
+      "missing_dates": [
+        "2026-12-24"
+      ],
+      "last_attempt_at": "2026-12-25T01:34:41+09:00",
+      "validator_revision": 2,
+      "response_market": {
+        "mname": "종       합",
+        "mcode": "001KGG01",
+        "ex_upcode": "001"
+      },
+      "raw_row_count": 21,
+      "scale_to_eok": 1.0,
+      "anchor_dates": [
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23"
+      ],
+      "exchange_index": "K001",
+      "recovered_dates": [],
+      "rows": 21,
+      "remaining_dates": [
+        "2026-12-24"
+      ]
     },
     "KOSDAQ": {
-      "status": "최근 완료 거래일 이력 충분",
-      "missing_dates": []
+      "status": "2회 검증 대기",
+      "missing_dates": [
+        "2026-12-24"
+      ],
+      "last_attempt_at": "2026-12-25T01:34:41+09:00",
+      "validator_revision": 2,
+      "response_market": {
+        "mname": "코스닥 종합",
+        "mcode": "301QGG01",
+        "ex_upcode": "301"
+      },
+      "raw_row_count": 21,
+      "scale_to_eok": 1.0,
+      "anchor_dates": [
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23"
+      ],
+      "exchange_index": "K301",
+      "recovered_dates": [],
+      "rows": 21,
+      "remaining_dates": [
+        "2026-12-24"
+      ]
     }
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-24T18:15:01+09:00",
-    "checked_at_kst": "2026-12-24T23:39:48+09:00",
-    "gap_minutes": 324.8,
+    "previous_check_kst": "2026-12-24T23:39:26+09:00",
+    "checked_at_kst": "2026-12-25T01:34:41+09:00",
+    "gap_minutes": 115.3,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -501,6 +523,12 @@
       "value": 1338.9,
       "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153124200",
       "basis": "서울외환시장 15:30 USD/KRW 종가"
+    },
+    "2026-12-24": {
+      "date": "2026-12-24",
+      "value": 1335.4,
+      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261224154656608",
+      "basis": "서울외환시장 15:30 USD/KRW 종가"
     }
   },
   "fx_close_recovery_pairs": {
@@ -543,20 +571,47 @@
       "current_value": 1338.9,
       "previous_date": "2026-12-22",
       "previous_value": 1339.3
+    },
+    "2026-12-24": {
+      "current_value": 1335.4,
+      "previous_date": "2026-12-23",
+      "previous_value": 1338.9
     }
   },
   "fx_close_recovery_health": {
-    "status": "partial_or_unavailable",
-    "checked_at_kst": "2026-12-24T23:39:48+09:00",
-    "verified_pairs": [],
-    "errors": [
-      "ConnectTimeout"
+    "status": "checked",
+    "checked_at_kst": "2026-12-25T01:34:47+09:00",
+    "verified_pairs": [
+      [
+        "2026-12-23",
+        "2026-12-24"
+      ],
+      [
+        "2026-12-22",
+        "2026-12-23"
+      ],
+      [
+        "2026-12-21",
+        "2026-12-22"
+      ],
+      [
+        "2026-12-18",
+        "2026-12-21"
+      ]
+    ],
+    "errors": [],
+    "latest_close_date": "2026-12-24",
+    "verified_archive_fallback": [
+      {
+        "date": "2026-12-23",
+        "lookup_error": "ConnectTimeout"
+      }
     ]
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
     "recovery": "normal_skip_no_signal",
-    "fx_recovery": "source_partial_no_verified_signal",
+    "fx_recovery": "normal_skip_no_signal",
     "fx_recovery_remaining": 0,
     "normal_png_pending": 0,
     "recovery_remaining": 0,
