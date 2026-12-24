@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-24T03:13:38.889921+00:00",
+  "updated_at": "2026-12-24T07:51:42.481426+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1271,11 +1271,13 @@
     "c660b1124905d9cc2983ef965eed4cb1ef8efa9e0371c2ed3286ea2f1c96ab4d",
     "caf4a232109a7bd92b6c59123067ac280b50bc6220464b7007fd8b01bfebdd42",
     "1c854a4c2b36e2ff9c7fd8fd9edcb6bb6df2270268eede0cd75e9971fb535953",
-    "fa1fb5713a6c5ff067b9a5f4fd5ffa2a11051593fd5052a17944ec93f99233ab"
+    "fa1fb5713a6c5ff067b9a5f4fd5ffa2a11051593fd5052a17944ec93f99233ab",
+    "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277",
+    "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7"
   ],
   "last_selected": [
-    "1c854a4c2b36e2ff9c7fd8fd9edcb6bb6df2270268eede0cd75e9971fb535953",
-    "fa1fb5713a6c5ff067b9a5f4fd5ffa2a11051593fd5052a17944ec93f99233ab"
+    "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277",
+    "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7"
   ],
   "groups": [
     "airan",
@@ -1285,24 +1287,6 @@
     "lg_factory_loop"
   ],
   "delivery_history": [
-    {
-      "run_id": 50842239848,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "b3b02d1f15035b534a45281a07e26b86c648831df0df162b63596748d6383357"
-      ],
-      "message_ids": [
-        499
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-21T16:09:28.078701+00:00"
-    },
     {
       "run_id": 50874005725,
       "outcome": "normal_silence",
@@ -1622,17 +1606,36 @@
         false
       ],
       "state_timestamp_utc": "2026-12-24T03:13:38.889921+00:00"
+    },
+    {
+      "run_id": 51539607388,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7",
+        "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277"
+      ],
+      "message_ids": [
+        515
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-24T07:51:42.481426+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51498226340,
+    "run_id": 51539607388,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "1c854a4c2b36e2ff9c7fd8fd9edcb6bb6df2270268eede0cd75e9971fb535953",
-      "fa1fb5713a6c5ff067b9a5f4fd5ffa2a11051593fd5052a17944ec93f99233ab"
+      "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7",
+      "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277"
     ],
     "message_ids": [
-      514
+      515
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1641,26 +1644,26 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-24T03:13:38.889921+00:00"
+    "state_timestamp_utc": "2026-12-24T07:51:42.481426+00:00"
   },
   "last_selected_events": [
     {
-      "key": "1c854a4c2b36e2ff9c7fd8fd9edcb6bb6df2270268eede0cd75e9971fb535953",
-      "group": "lg_factory_loop",
-      "title": "로봇 두뇌 키우는 LG전자…데이터팩토리에 1000대 배치 - IT조선",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFAtUkt4TW9kbGRYenFVdVFaX21mX0FhanBjQTVnWC1pdWVQYlR2UzN2WGc4b2xhZGJZNzQyeElnbFVHSU5OV2I1bmRvWlZVczBNVTA1RFFlUHN6dlNWSHBsM0VZaWxzWTBBOVpZc1ppeWHSAXRBVV95cUxOT2xNMUROQmdUb0s5T3RmNFAxVlhlUjNRRU90WGYyV2FkUkZ1M1pvLVo0ei14aG9tbXpQVGFWamJvaHk0Zms5UmNUeG1US2ZaMkJRYnRadHlQSGwyci0wcWRYM3FlTHBSU1lNT01KQzdfMTVidw?oc=5",
-      "source": "IT조선",
-      "source_url": "https://it.chosun.com",
-      "published": "2026-12-24T02:43:39+00:00"
+      "key": "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277",
+      "group": "ess_battery",
+      "title": "K배터리 3사 ESS 수주 '순항'..연말까지 뒷심 발휘 - 머니투데이",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9zZ2Q3aEIwaWxzVmtmTUcydTJsRG1FS3ZZYnNkNWpFS0tEWDEyUGdxZHM3MGp3Y3hKa3dBVnVBZ0UzY2xpM0hwZXNRS25EN2dxSnppYkRkUGo2dWtZQmRZT1lTZ0t3VzV6ZWduUdIBckFVX3lxTFBSR05BTkJxOC1oQkNWMzR6Yjc4dDUwakRpRjlYM1kxblc2TzA2eDY0RnNBUS1GYkNqdmI2ekNwZG9sRWNoNThiVjVGVWdJUmhYaXJwYjVxTTI1LUppTzk5aWVLbG9ib0JmMTZNeW1wVzUzQQ?oc=5",
+      "source": "머니투데이",
+      "source_url": "https://www.mt.co.kr",
+      "published": "2026-12-24T07:38:17+00:00"
     },
     {
-      "key": "fa1fb5713a6c5ff067b9a5f4fd5ffa2a11051593fd5052a17944ec93f99233ab",
-      "group": "lg_factory_loop",
-      "title": "[단독] LG전자, 데이터팩토리 로봇 1000대로 늘린다…피지컬AI 상용화 속도 - 서울경제",
-      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5BcktRNlZqcmctUjRuVUFCRHMxdmQ2NG51a05NdDhLS1Yzc0VkanRDQ2swRjFPYXVWTzMtV21UWEVHWU85M0RDOFotTkl4MWRjQUHSAVNBVV95cUxQNzlDYXRKV1ZMWlFOTVctWTFFRFBiRDNpOFJaeVRHT3FhenBrdnhtc0ZXYTZ3ZDFxZXpsYkVzOExZTTdCVXZHSDR6VzhmTFcwcU4xMA?oc=5",
-      "source": "서울경제",
-      "source_url": "https://www.sedaily.com",
-      "published": "2026-12-23T07:56:52+00:00"
+      "key": "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7",
+      "group": "ess_battery",
+      "title": "[2026 배터리·에너지 10대 뉴스] K배터리 ESS 승부수부터 석유화학 구조재편까지 - 뉴스투데이",
+      "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBvcmdzLThrMlBWVlcyNXJZYVBCZnplNmRuc0d2SVc3NWc3UUNQbW1Lb01adERhS1k5cmNrMnp5NzhCT3pNbEU2VVlicmwtZVE0TUNWb3lIaE4xTEk2bmc?oc=5",
+      "source": "뉴스투데이",
+      "source_url": "https://www.news2day.co.kr",
+      "published": "2026-12-24T07:21:00+00:00"
     }
   ],
   "message_corrections": {
@@ -1808,14 +1811,14 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-24T03:13:38.889921+00:00",
+    "checked_at_utc": "2026-12-24T07:51:42.481426+00:00",
     "queries_total": 482,
     "queries_fetched": 480,
     "queries_complete": 480,
     "fetch_failures": [
       {
-        "query_hash": "c0f58993d5cc",
-        "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
+        "query_hash": "d72a1e0855b6",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "0730ad9d1616",
