@@ -313,7 +313,7 @@
   "confirm_count": 0,
   "active": false,
   "verdict": "뚜렷한 구조적 로테이션 미확인",
-  "updated_at_utc": "2026-12-24T00:54:09.872367+00:00",
+  "updated_at_utc": "2026-12-24T18:45:30.019221+00:00",
   "png_report_version": "2026-12-20-v1-verified-price-charts",
   "last_sent_message_id": 5268,
   "last_sent_date": "2026-12-22",
@@ -321,5 +321,13 @@
   "last_sent_signature": "41f300223f74affa33c160fe466f7123ef42c0115e6cd999e247dc5e4fc1c8b6",
   "last_sent_format": "png_photo",
   "last_sent_png_sha256": "2d50b538a3b6e4318b57e9ef0f16ddfd5d1e1db597dcb0facbcc6391987c3ca8",
-  "last_sent_photo_verified": true
+  "last_sent_photo_verified": true,
+  "pending_delivery": {
+    "date": "2026-12-24",
+    "signature": "1d298760d1c829c7033c003d5475a2b9f58dbffe3ee03898e489e87fca47bd8b",
+    "verdict": "소프트웨어 상대우위 — 하드웨어 로테이션 약화",
+    "created_at_utc": "2026-12-24T18:45:30.019221+00:00",
+    "format": "png_photo",
+    "png_sha256": "29288f1bc26865b0f9683cf51ff1b730846aeddf93ebccaa58989fbc3c7595d6"
+  }
 }
