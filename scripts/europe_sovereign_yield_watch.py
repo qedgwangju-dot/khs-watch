@@ -26,6 +26,9 @@ import hashlib
 import html as htmllib
 import io
 import json
+import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 import pathlib
 import re
 import time
@@ -50,6 +53,8 @@ CONFIRMED = OUT / "europe_sovereign_yield_telegram_confirmed.json"
 
 FR_BASE_EN = "https://www.banque-france.fr/en/statistics/rates-and-prices/bond-indexes-{date}"
 FR_BASE_FR = "https://www.banque-france.fr/fr/statistiques/taux-et-cours/indices-obligataires-{date}"
+FR_WEBSTAT = "https://webstat.banque-france.fr/en/catalog/fm/FM.D.FR.EUR.FR2.BB.FRMOYTEC10.HSTA"
+FR_WEBSTAT_SERIES = "FM.D.FR.EUR.FR2.BB.FRMOYTEC10.HSTA"
 DE_CSV = "https://api.statistiken.bundesbank.de/rest/data/BBSSY/D.REN.EUR.A630.000000WT1010.A?format=csv&lang=en"
 DE_PAGE = "https://www.bundesbank.de/en/statistics/money-and-capital-markets/interest-rates-and-yields/daily-yields-of-current-federal-securities-772220"
 UK_SERIES = "IUDMNPY"
@@ -139,58 +144,126 @@ def latest_two(rows: list[Obs]) -> tuple[Obs | None, Obs | None]:
     return rows[-1], rows[-2] if len(rows) >= 2 else None
 
 
+def html_table_rows(document: str):
+    for table in re.findall(r"<table\b[^>]*>(.*?)</table\s*>", document, re.I | re.S):
+        yield [[strip_html(cell).strip() for cell in re.findall(
+            r"<t[dh]\b[^>]*>(.*?)</t[dh]\s*>", row, re.I | re.S)]
+            for row in re.findall(r"<tr\b[^>]*>(.*?)</tr\s*>", table, re.I | re.S)]
+
+
 def parse_france_tec10(document: str, source: str, today: dt.date) -> list[Obs]:
+    """Pair the exact TEC10 cells with their own table's dated header."""
+    def parse_cells(dates, cells):
+        if len(dates) != len(cells) or not dates:
+            return []
+        rows = []
+        for ds, cell in zip(dates, cells):
+            try:
+                day = dt.datetime.strptime(ds, "%d/%m/%Y").date()
+                value = float(cell.replace(",", "."))
+            except ValueError:
+                continue
+            if day <= today and math.isfinite(value) and -10 < value < 40:
+                rows.append(Obs("fr10", "프랑스 10년", day.isoformat(), value, source))
+        return sorted(rows, key=lambda x:x.date)
+
+    tables = list(html_table_rows(document))
+    for table in tables:
+        header = None
+        for cells in table:
+            dates = [v for v in cells if re.fullmatch(r"\d{2}/\d{2}/\d{4}", v)]
+            if dates:
+                header = dates
+            if cells and cells[0].replace(" ", "").upper() == "TEC10" and header:
+                result = parse_cells(header, cells[1:])
+                if result:
+                    return result
+    # Existing text-only official representation, bounded by the daily section.
     plain = strip_html(document)
-    daily = re.split(r"Indices Hebdomadaires|Weekly", plain, maxsplit=1, flags=re.I)[0]
-    dates = []
-    for value in re.findall(r"\b(\d{2}/\d{2}/\d{4})\b", daily):
-        if value not in dates:
-            dates.append(value)
-    # Allow the final number immediately before the next HTML cell/end of row.
-    m = re.search(r"\bTEC10\b\s+((?:-?[0-9]+[,.][0-9]+(?:\s+|$)){1,10})", daily)
+    m = re.search(r"Indices Quotidiens|Daily (?:TEC|indices)|Daily indexes", plain, re.I)
     if not m:
         return []
-    vals = [float(v.replace(",", ".")) for v in re.findall(r"-?[0-9]+[,.][0-9]+", m.group(1))]
-    if not vals or len(dates) < len(vals):
+    daily = re.split(r"Indices Hebdomadaires|Weekly", plain[m.start():], maxsplit=1, flags=re.I)[0]
+    dates = list(dict.fromkeys(re.findall(r"\b(\d{2}/\d{2}/\d{4})\b", daily)))
+    row = re.search(r"\bTEC10\b\s+((?:-?[0-9]+[,.][0-9]+(?:\s+|$)){1,10})", daily)
+    if not row:
         return []
-    rows = []
-    for ds, value in zip(dates[-len(vals):], vals):
-        day = dt.datetime.strptime(ds, "%d/%m/%Y").date()
-        if day <= today and -10 < value < 40:
-            rows.append(Obs("fr10", "프랑스 10년", day.isoformat(), value, source))
-    return sorted(rows, key=lambda x:x.date)
+    vals = re.findall(r"-?[0-9]+[,.][0-9]+", row.group(1))
+    return parse_cells(dates, vals)
 
 
-def fetch_france(now: dt.datetime) -> list[Obs]:
-    from scripts.khs_source_fetch import fetch_text
-    errors, best = [], []
-    today = now.astimezone(PARIS).date()
-    for lag in range(0, 10):
-        day = (today - dt.timedelta(days=lag)).isoformat()
-        for tmpl in (FR_BASE_FR, FR_BASE_EN):
-            url = tmpl.format(date=day)
-            try:
-                # Direct first; use only the existing read-only public-source
-                # recovery path if direct retrieval or parsing fails.
+def parse_france_webstat(document: str, today: dt.date) -> list[Obs]:
+    """Public Webstat series table only, never a different benchmark."""
+    if FR_WEBSTAT_SERIES not in document:
+        return []
+    out = []
+    for table in html_table_rows(document):
+        for cells in table:
+            if len(cells) < 2:
+                continue
+            for fmt in ("%d %b %Y", "%d %B %Y", "%Y-%m-%d", "%d/%m/%Y"):
                 try:
-                    rows = parse_france_tec10(fetch(url, tries=1, timeout=10), url, today)
-                except Exception:
-                    rows = []
-                if not rows and lag < 3:
-                    raw, error = fetch_text(url, UA, timeout=10, attempts=1, accept="text/html")
-                    if raw and error is None:
-                        rows = parse_france_tec10(raw, url, today)
-                    elif error:
-                        errors.append(f"{url}: public-source recovery failed")
-                if rows and (not best or rows[-1].date > best[-1].date):
-                    best = rows
-                if best and best[-1].date >= day:
-                    return best
-            except Exception as exc:
-                errors.append(f"{url}: {type(exc).__name__}")
-        if best:
-            return best
-    raise RuntimeError("Banque de France TEC10 parse failed; " + " | ".join(errors[-3:]))
+                    day = dt.datetime.strptime(cells[0], fmt).date()
+                    break
+                except ValueError:
+                    day = None
+            if day is None or day > today:
+                continue
+            try:
+                value = float(cells[1].replace(",", ".").rstrip("%").strip())
+            except ValueError:
+                continue
+            if math.isfinite(value) and -10 < value < 40:
+                out.append(Obs("fr10", "프랑스 10년", day.isoformat(), value, FR_WEBSTAT))
+    return sorted({x.date:x for x in out}.values(), key=lambda x:x.date)
+
+
+def fetch_france(now: dt.datetime, fetch_page=None) -> list[Obs]:
+    from scripts.khs_source_fetch import fetch_text
+    today = now.astimezone(PARIS).date()
+    if fetch_page is None:
+        def fetch_page(url, parser):
+            raw, err = fetch_text(
+                url, UA, timeout=10, attempts=1, accept="text/html",
+                response_validator=lambda body: None if parser(body) else "No validated TEC10 rows")
+            if err is not None or not raw:
+                return []
+            return parser(raw)
+    # Two bounded waves, parallel date/locale requests. No repeated serial
+    # direct retries; the existing public-source helper validates each response.
+    business_days = []
+    day = today
+    while len(business_days) < 5:
+        if day.weekday() < 5:
+            business_days.append(day)
+        day -= dt.timedelta(days=1)
+    best = {}
+    def get(item):
+        url, parser = item
+        try:
+            return fetch_page(url, parser)
+        except Exception:
+            return []
+    def collect(days, webstat=False):
+        jobs = []
+        for day in days:
+            for tmpl in (FR_BASE_FR, FR_BASE_EN):
+                url = tmpl.format(date=day.isoformat())
+                jobs.append((url, lambda raw, u=url: parse_france_tec10(raw, u, today)))
+        if webstat:
+            jobs.append((FR_WEBSTAT, lambda raw: parse_france_webstat(raw, today)))
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            for rows in pool.map(get, jobs):
+                for row in rows:
+                    # Prefer the daily dated publication over historical table.
+                    if row.date not in best or row.source != FR_WEBSTAT:
+                        best[row.date] = row
+    collect(business_days[:2], webstat=True)
+    if not best or business_lag_days(best[max(best)], now, PARIS) > MAX_BUSINESS_LAG:
+        collect(business_days[2:])
+    if best:
+        return sorted(best.values(), key=lambda x:x.date)
+    raise RuntimeError("Banque de France TEC10 daily publications and Webstat: unavailable or invalid")
 
 
 
@@ -443,24 +516,7 @@ def history_from_state(state: dict, key: str) -> list[dict]:
     return rows if isinstance(rows, list) else []
 
 
-def previous_trading_observation(cur: Obs, today_rows: list[Obs], state: dict) -> Obs | None:
-    """Find an earlier SOURCE DATE: same-day snapshots are never previous close."""
-    candidates = [x for x in today_rows if x.date < cur.date]
-    for x in history_from_state(state, cur.key):
-        day = str(x.get("date") or "")
-        if not day or day >= cur.date:
-            continue
-        try:
-            value = float(x["value"])
-        except (TypeError, ValueError, KeyError):
-            continue
-        candidates.append(Obs(cur.key, cur.label, day, value, cur.source))
-    candidates.sort(key=lambda x: x.date)
-    return candidates[-1] if candidates else None
-
-
-def merge_daily_history(state: dict, key: str, cur: Obs) -> list[dict]:
-    """Replace revised same-date quotes, preserving one observation per date."""
+def merged_observations(state: dict, key: str, rows: list[Obs], cutoff: str) -> dict:
     by_date = {}
     for row in history_from_state(state, key):
         day = str(row.get("date") or "")
@@ -468,11 +524,46 @@ def merge_daily_history(state: dict, key: str, cur: Obs) -> list[dict]:
             value = float(row["value"])
         except (TypeError, ValueError, KeyError):
             continue
-        if parse_iso(day):
+        if parse_iso(day) and day <= cutoff and math.isfinite(value):
             by_date[day] = value
-    by_date[cur.date] = cur.value
+    for row in rows:
+        if row.key == key and parse_iso(row.date) and row.date <= cutoff and math.isfinite(row.value):
+            by_date[row.date] = row.value
+    return by_date
+
+
+def previous_trading_observation(cur: Obs, today_rows: list[Obs], state: dict) -> Obs | None:
+    """Same series, earlier date; the fresh source overrides cached revisions."""
+    candidates = merged_observations(state, cur.key, today_rows, cur.date)
+    earlier = [day for day in candidates if day < cur.date]
+    if not earlier:
+        return None
+    day = max(earlier)
+    return Obs(cur.key, cur.label, day, candidates[day], cur.source)
+
+
+def merge_daily_history(state: dict, key: str, cur: Obs, rows=None) -> list[dict]:
+    """Preserve actual source observations, including verified historical gaps."""
+    by_date = merged_observations(state, key, [*(rows or []), cur], cur.date)
     return [{"date": day, "value": value}
             for day, value in sorted(by_date.items())][-HISTORY_MAX_OBSERVATIONS:]
+
+
+def five_observation_change(state: dict, key: str, cur: Obs, rows: list[Obs]) -> float | None:
+    """Five distinct business-date observations; never count intraday duplicates.
+    Stored market quotes are observations, not claimed to be final closes.
+    Refuse a misleading speed calculation across a long collection gap.
+    """
+    values = merged_observations(state, key, [*rows, cur], cur.date)
+    days = sorted(d for d in values if parse_iso(d).weekday() < 5)
+    if len(days) < 5 or days[-1] != cur.date:
+        return None
+    # Holidays can extend the window, but missing weeks cannot become a
+    # five-observation speed alarm.
+    if (parse_iso(days[-1]) - parse_iso(days[-5])).days > 10:
+        return None
+    return bp(values[days[-1]], values[days[-5]])
+
 
 
 def comparable_market_spread(latest: dict[str, Obs], stale: list[str]) -> float | None:
@@ -603,7 +694,7 @@ def build_alert(latest: dict[str, Obs], changes: dict, spread_bp: float | None, 
         lines.append(f"🇮🇹-🇩🇪 이탈리아-독일 10년 시장금리차 {(it.value - de_mkt.value)*100:.1f}bp (파급 여부 관찰)")
 
     lines += ["", "■ 무엇이 바뀌었나"]
-    for e in events[:8]:
+    for e in events:
         prefix = "• 경계 진입:" if e["type"] == "trigger" else "• 경계 해제:"
         lines.append(f"{prefix} {e['summary']}")
 
@@ -628,7 +719,8 @@ def build_alert(latest: dict[str, Obs], changes: dict, spread_bp: float | None, 
         "■ 출처",
     ]
     if fr:
-        lines.append(f"• Banque de France TEC10: {fr.source}")
+        prefix = "Banque de France Webstat TEC10" if fr.source == FR_WEBSTAT else "Banque de France TEC10"
+        lines.append(f"• {prefix}: {fr.source}")
     if de:
         lines.append(f"• Deutsche Bundesbank 10Y: {DE_PAGE}")
     if uk:
@@ -648,7 +740,9 @@ def build_alert(latest: dict[str, Obs], changes: dict, spread_bp: float | None, 
         dated = [f"{stale_names.get(k, k)} ({latest[k].date})" for k in stale if k in latest]
         lines += ["", "※ 기준일이 늦은 자료는 신규 경보에서 제외: " + ", ".join(dated)]
     if errors:
-        lines += ["※ 일부 보조 소스는 확인 불가였지만, 해당 값은 경보 계산에서 제외했습니다. 상세 오류는 실행 상태에만 기록합니다."]
+        failed = {str(x).split(":",1)[0] for x in errors}
+        source_names = {"fr10":"프랑스 공식 TEC10", "de10":"독일 공식 10년", "uk10":"영국 공식 10년", "fr_mkt":"프랑스 시장금리", "de_mkt":"독일 시장금리", "it10":"이탈리아 시장금리", "uk_mkt":"영국 시장금리"}
+        lines += ["※ 조회 실패·자료 미확보: " + ", ".join(source_names.get(k,k) for k in sorted(failed)) + " (해당 자료 경보 계산 제외; 발표 없음과 구분)."]
 
     detail = {
         "checked_at_kst": now.isoformat(timespec="seconds"),
@@ -668,8 +762,19 @@ def build_alert(latest: dict[str, Obs], changes: dict, spread_bp: float | None, 
 def finalize() -> int:
     if not PENDING.exists():
         return 0
-    if ALERT.exists() and not CONFIRMED.exists():
-        raise RuntimeError("유럽 국채금리 알림이 생성됐지만 Telegram 전송 확인이 없어 상태를 확정하지 않습니다.")
+    if ALERT.exists():
+        ack = load_json(CONFIRMED, {})
+        ids = ack.get("message_ids")
+        verified_ids = isinstance(ids, list) and bool(ids) and all(type(x) is int and x > 0 for x in ids)
+        recovered = (ack.get("recovered_from_journal") is True
+                     and type(ack.get("confirmed_chunks")) is int
+                     and ack["confirmed_chunks"] > 0
+                     and bool(re.fullmatch(r"[0-9a-f]{64}", str(ack.get("journal_event_id", "")))))
+        expected = os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+        if (ack.get("status") != "confirmed" or ack.get("lane") != "europe_sovereign_yields"
+                or ack.get("chat_id_verified") is not True or not (verified_ids or recovered)
+                or (expected and str(ack.get("bot_username","")).lower() != expected.lower())):
+            raise RuntimeError("유럽 국채금리 알림의 검증된 Telegram 전송 응답이 없어 상태 확정 금지.")
     DATA.mkdir(parents=True, exist_ok=True)
     STATE.write_text(PENDING.read_text(encoding="utf-8"), encoding="utf-8")
     return 0
@@ -707,6 +812,8 @@ def main() -> int:
     for key, fn in source_jobs:
         try:
             all_rows[key] = fn()
+            if not all_rows[key]:
+                errors.append(f"{key}: no valid observations")
         except Exception as exc:
             errors.append(f"{key}: {type(exc).__name__}: {exc}")
 
@@ -735,9 +842,10 @@ def main() -> int:
                 prev[key] = old
                 changes[f"{key}_day_bp"] = bp(cur.value, old.value)
                 change_basis[key] = f"공식자료 이전 관측일 {old.date} 대비"
-            if len(rows) >= 5:
-                changes[f"{key}_5obs_bp"] = bp(rows[-1].value, rows[-5].value)
-            history[key] = merge_daily_history(state, key, cur)
+            d5 = five_observation_change(state, key, cur, rows)
+            if d5 is not None:
+                changes[f"{key}_5obs_bp"] = d5
+            history[key] = merge_daily_history(state, key, cur, rows)
 
     active = dict(state.get("active") or {})
     events = []
@@ -789,6 +897,13 @@ def main() -> int:
                 clear_summary=f"{uk_label} 하루 급등 속도 정상화 ({uk_day:+.1f}bp)",
             )
 
+        uk_d5 = changes.get(f"{uk_source_key}_5obs_bp")
+        if uk_d5 is not None:
+            mark_event(events, active, state, f"uk10:5obs:{FIVE_OBS_MOVE_BP}",
+                       uk_d5 >= FIVE_OBS_MOVE_BP,
+                       f"{uk_label} 최근 5개 관측치 +{FIVE_OBS_MOVE_BP:.0f}bp 이상 ({uk_d5:+.1f}bp)",
+                       clear_summary=f"{uk_label} 5개 관측치 급등 속도 정상화 ({uk_d5:+.1f}bp)")
+
     if fresh("fr10"):
         for enter, rearm in FR_EXTRA_LEVELS:
             mark_hysteresis_event(
@@ -825,7 +940,17 @@ def main() -> int:
         and not events
     )
 
+    previous_time = state.get("last_checked_kst")
+    try:
+        gap_minutes = max(0, int((now - dt.datetime.fromisoformat(previous_time)).total_seconds()/60))
+    except (ValueError, TypeError):
+        gap_minutes = None
+    source_status = {k: ("unavailable" if k not in latest else "stale" if k in stale else "verified") for k,_ in source_jobs}
+    source_failures = {k: (0 if v == "verified" else int((state.get("source_status_fail_streak") or {}).get(k) or 0)+1) for k,v in source_status.items()}
     next_state = {
+        "gap_since_previous_check_minutes": gap_minutes,
+        "source_status": source_status,
+        "source_status_fail_streak": source_failures,
         "last_checked_kst": now.isoformat(timespec="seconds"),
         "active": active,
         "history": history,
@@ -841,6 +966,7 @@ def main() -> int:
         "last_photo_delivery": state.get("last_photo_delivery"),
         "monthly_chart_cache": state.get("monthly_chart_cache"),
         "monthly_chart_status": state.get("monthly_chart_status"),
+        "monthly_chart_refresh_error": state.get("monthly_chart_refresh_error"),
     }
     PENDING.write_text(json.dumps(next_state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -850,6 +976,8 @@ def main() -> int:
         f"- 조회: {now.isoformat(timespec='seconds')}",
         f"- 정상 소스: {', '.join(sorted(latest)) if latest else '없음'}",
         f"- 후행 소스: {', '.join(stale) if stale else '없음'}",
+        f"- 이전 성공 상태 이후 경과(분): {gap_minutes}",
+        f"- 원천별 조회 상태: {json.dumps(source_status, ensure_ascii=False)}",
         f"- 신규/해제 경보: {len(events)}건",
         f"- 유효 국가별 자료: {sum(coverage.values())}/4개국",
         f"- 데이터 부족 연속: {bad_streak}회",

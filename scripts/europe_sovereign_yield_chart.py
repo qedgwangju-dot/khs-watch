@@ -113,6 +113,8 @@ def text_receipt(path, expected):
     if not path.is_file():
         return None
     ack = load(path)
+    if ack.get("recovered_from_journal") is True and ack.get("status") == "confirmed" and ack.get("lane") == "europe_sovereign_yields" and ack.get("chat_id_verified") is True:
+        return None  # no raw original message ID in public journal; never duplicate photo
     ids = ack.get("message_ids")
     if (ack.get("status") != "confirmed" or ack.get("lane") != "europe_sovereign_yields"
             or ack.get("chat_id_verified") is not True
@@ -285,19 +287,50 @@ def saved_monthly_rows(entry, key, day):
 
 def month_window(data):
     common = set.intersection(*(set(d for d, _ in data.get(k, [])) for k in MARKETS))
-    if not common:
-        raise ValueError("No common month in four-country chart")
-    end = max(common)
-    n = end.year * 12 + end.month - 1 - (MONTHLY_CHART_MONTHS - 1)
-    floor = dt.date(n // 12, n % 12 + 1, 1)
-    return floor, end
+    for end in sorted(common, reverse=True):
+        n = end.year * 12 + end.month - 1
+        dates = {dt.date(i//12, i%12+1, 1) for i in range(n-MONTHLY_CHART_MONTHS+1,n+1)}
+        if dates.issubset(common):
+            return min(dates), end
+    raise ValueError("No complete 24-month common window; no incomplete chart accepted")
 
 
 def require_monthly_chart(data):
-    if any(len(data.get(k, [])) < 2 for k in MARKETS):
-        raise ValueError("Four-country monthly series incomplete: no empty chart allowed")
-    if any(len(same_date_spread(data[k], data["de_mkt"])) < 2 for k in ("fr_mkt", "it10")):
-        raise ValueError("Monthly matched spreads incomplete: no empty chart allowed")
+    floor, end = month_window(data)
+    for k in MARKETS:
+        rows = {d for d,_ in data.get(k,[]) if floor <= d <= end}
+        if len(rows) != MONTHLY_CHART_MONTHS:
+            raise ValueError("Incomplete 24-month country series")
+
+
+def refresh_monthly_due(state):
+    try:
+        now = dt.datetime.fromisoformat(state["last_checked_kst"])
+        last = dt.datetime.fromisoformat((state.get("monthly_chart_status") or {})["checked_at_kst"])
+        return (now-last).total_seconds() >= 86400 or now.month != last.month
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
+def refresh_monthly_only(state):
+    if not refresh_monthly_due(state):
+        print("europe_monthly_refresh=not_due")
+        return 0
+    try:
+        resolve_monthly_context(state)
+        save(base.PENDING, state)
+        print("europe_monthly_refresh=completed coverage=" +
+              json.dumps(state["monthly_chart_status"]["coverage"], ensure_ascii=False))
+        return 0
+    except Exception as exc:
+        # Record the attempt separately. Never erase an already verified cache
+        # or mark a failed source as a new monthly release.
+        state["monthly_chart_refresh_error"] = {"checked_at_kst": state["last_checked_kst"],
+                                                 "type": type(exc).__name__}
+        save(base.PENDING, state)
+        print("europe_monthly_refresh=failed type=" + type(exc).__name__)
+        return 1
+
 
 
 def resolve_monthly_context(state, fetch=None, seed=None):
@@ -335,10 +368,11 @@ def resolve_monthly_context(state, fetch=None, seed=None):
                         "verified_on": verified,
                         "observations": [{"date": d.isoformat(), "value": v}
                                          for d,v in full[key]]}
-    state["monthly_chart_cache"] = {"schema": 1, "series": entries}
     floor, end = month_window(full)
     shown = {k: [(d,v) for d,v in rows if floor <= d <= end] for k,rows in full.items()}
     require_monthly_chart(shown)
+    state["monthly_chart_cache"] = {"schema": 1, "series": entries}
+    state.pop("monthly_chart_refresh_error", None)
     state["monthly_chart_status"] = {"checked_at_kst":state["last_checked_kst"],
           "latest_common_month": end.isoformat(),
           "last_completed_month": monthly_bounds(day)[1].isoformat(),
@@ -642,6 +676,8 @@ def send_photo(token, chat, expected, mid, png, caption):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     state = load(base.PENDING)
+    if "--refresh-monthly" in sys.argv[1:]:
+        return refresh_monthly_only(state)
     expected = os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
     status = {"checked_at_kst": state["last_checked_kst"], "status": "render_pending"}
     try:

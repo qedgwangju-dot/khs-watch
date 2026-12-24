@@ -431,5 +431,24 @@ class FranceCreditCarryOverlayTests(unittest.TestCase):
         self.assertNotIn("다음 예정",line)
 
 
+
+    def test_sp_explicit_dateline_and_legacy_delivery_alias(self):
+        raw = ('<meta property="article:published_time" content="2026-11-28T01:00:00">'
+               "<p>Paris, le 27 novembre 2026. Le ministre prend acte de la décision de Standard and Poor's de maintenir la notation française à A+ en faisant évoluer la perspective de la France de stable à négative.</p>")
+        result = watch.validate_sp_ministry_notice(raw,watch.SP_MINISTRY_REVIEW_NOTICE,dt.datetime(2026,12,24,11,tzinfo=watch.KST))
+        self.assertEqual(result["date"],"2026-11-27")
+        self.assertTrue(watch.sp_notice_already_delivered(result,{"sp_government_notice:2026-11-28"}))
+        legacy={**result,"date":"2026-11-28"}
+        line,_=watch.sp_context({"france_credit":{"sp_last_government_notice":legacy}},dt.date(2026,12,24))
+        self.assertIn("2026-11-27",line)
+        self.assertNotIn("2026-11-28 평가",line)
+
+    def test_sp_issuer_exact_historical_decision(self):
+        raw = "<h1>France Outlook Revised To Negative</h1><p>27-Nov-2026</p><p>On Nov. 27, 2026, S&P Global Ratings revised its outlook on France to negative from stable. At the same time, we affirmed our 'A+/A-1' unsolicited sovereign credit ratings.</p>"
+        result=watch.parse_sp_issuer_nov27(raw,dt.date(2026,12,24))
+        self.assertEqual(result["source_kind"],"official_issuer_document")
+        self.assertEqual(result["decision_date"],"2026-11-27")
+        self.assertIsNone(watch.parse_sp_issuer_nov27(raw.replace("affirmed","considered"),dt.date(2026,12,24)))
+
 if __name__ == "__main__":
     unittest.main()

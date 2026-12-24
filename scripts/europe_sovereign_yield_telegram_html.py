@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 
 LINKS = (
     ("• Banque de France TEC10: ", "프랑스 중앙은행 TEC10 공식 원문", "www.banque-france.fr"),
+    ("• Banque de France Webstat TEC10: ", "프랑스 중앙은행 Webstat TEC10 공식 시계열", "webstat.banque-france.fr"),
+    ("• S&P France issuer decision: ", "S&P 프랑스 신용등급 공식 결정문", "spratings.spglobal.com"),
     ("• Deutsche Bundesbank 10Y: ", "독일 Bundesbank 10년물 공식 원문", "www.bundesbank.de"),
     ("• Bank of England IUDMNPY: ", "영국 중앙은행 10년물 공식 자료", "www.bankofengland.co.uk"),
     ("• Italy 10Y Trading Economics 보조 시장자료: ", "이탈리아 10년물 시장자료", "tradingeconomics.com"),

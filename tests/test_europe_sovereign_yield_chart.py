@@ -176,5 +176,24 @@ class EuropeYieldChartTests(unittest.TestCase):
         self.assertEqual(result["it10"],[])
 
 
+
+    def test_month_window_falls_back_to_full_common_window(self):
+        data={}
+        for key in c.MARKETS:
+            data[key]=[(dt.date(2024+(10+i)//12,(10+i)%12+1,1),4.0) for i in range(24)]
+        for key in c.MARKETS:
+            data[key].append((dt.date(2026,12,1),4.1))
+        self.assertEqual(c.month_window(data),(dt.date(2024,11,1),dt.date(2026,10,1)))
+        del data["it10"][3]
+        with self.assertRaises(ValueError):
+            c.require_monthly_chart(data)
+
+    def test_no_alert_monthly_refresh_due_without_sending(self):
+        self.state["last_checked_kst"]="2026-12-24T11:43:00+09:00"
+        self.state["monthly_chart_status"]={"checked_at_kst":"2026-12-17T22:50:38+09:00"}
+        self.assertTrue(c.refresh_monthly_due(self.state))
+        self.state["monthly_chart_status"]["checked_at_kst"]="2026-12-24T10:00:00+09:00"
+        self.assertFalse(c.refresh_monthly_due(self.state))
+
 if __name__ == "__main__":
     unittest.main()

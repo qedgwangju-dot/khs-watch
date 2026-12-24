@@ -226,5 +226,33 @@ class EuropeSovereignYieldWatchTests(unittest.TestCase):
         self.assertEqual(len(rows),5)
 
 
+
+    def test_france_tec10_table_ignores_unrelated_dates(self):
+        page = "<p>01/01/2026</p><table><tr><th></th><th>22/12/2026</th><th>23/12/2026</th></tr><tr><td>TEC10</td><td>4,6070</td><td>4,6560</td></tr></table><p>30/12/2026</p>"
+        rows = watch.parse_france_tec10(page,"https://www.banque-france.fr",dt.date(2026,12,24))
+        self.assertEqual([(r.date,r.value) for r in rows],[("2026-12-22",4.607),("2026-12-23",4.656)])
+
+    def test_webstat_requires_exact_series_and_rejects_missing_observation(self):
+        doc = watch.FR_WEBSTAT_SERIES + "<table><tr><td>17 Dec 2026</td><td>4.488</td></tr><tr><td>13 Dec 2026</td><td>-</td></tr></table>"
+        rows = watch.parse_france_webstat(doc,dt.date(2026,12,24))
+        self.assertEqual([(r.date,r.value) for r in rows],[("2026-12-17",4.488)])
+        self.assertEqual(watch.parse_france_webstat(doc.replace(watch.FR_WEBSTAT_SERIES,"OTHER"),dt.date(2026,12,24)),[])
+
+    def test_recent_distinct_observations_from_history(self):
+        key="it10"
+        state={"history":{key:[{"date":"2026-12-17","value":4.0},{"date":"2026-12-18","value":4.1},{"date":"2026-12-21","value":4.2},{"date":"2026-12-22","value":4.23},{"date":"2026-12-23","value":4.24}]}}
+        cur=watch.Obs(key,"Italy","2026-12-23",4.30,"market")
+        self.assertAlmostEqual(watch.five_observation_change(state,key,cur,[cur]),30.0)
+        self.assertEqual(len(watch.merge_daily_history(state,key,cur,[cur])),5)
+        self.assertIsNone(watch.five_observation_change(state,key,watch.Obs(key,"Italy","2027-01-15",4.5,"market"),[]))
+
+    def test_fresh_source_overrides_revised_history(self):
+        key="fr10"
+        cur=watch.Obs(key,"France","2026-12-23",4.656,"official")
+        earlier=watch.Obs(key,"France","2026-12-22",4.607,"official")
+        state={"history":{key:[{"date":"2026-12-22","value":9.9}]}}
+        self.assertEqual(watch.previous_trading_observation(cur,[earlier,cur],state).value,4.607)
+        self.assertEqual(watch.merge_daily_history(state,key,cur,[earlier,cur])[0]["value"],4.607)
+
 if __name__ == "__main__":
     unittest.main()
