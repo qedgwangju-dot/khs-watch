@@ -1,48 +1,19 @@
 {
   "active": {
-    "signature": "e9e24cdbb28aeba2de25e30edd147a6b265af93c21d473a020ab4d978dd56761",
+    "signature": "95592788788e16756ad8e0c06bbd710af5fb50cd0351186f726b5cf3c79f09a2",
     "pending_digests": {
       "apple_memory_procurement_watch_pending_state.json": "c0904be0ee2df5cddfb5e89b7f077964c738c6fde64dce94d0d423ac80ee7b3c",
-      "memory_spot_cycle_watch_pending_state.json": "4b7e023010c918b4ef35383354a66d9494af99878827e04b650ae392e5caed90",
+      "memory_spot_cycle_watch_pending_state.json": "2f9d90ef718c63f283ec7b68d13c904c27f25fb296aecea4705ea773d313fb6d",
       "samsung_buds_on_rollout_pending_state.json": "c35c945909d90dd4767da3602d563addf9462a06e7f426dc35e91f97d3c0a069",
-      "samsung_mx_production_watch_pending_state.json": "35f27414db0d6a6ea148934c3567ea6e2102814889b2e633e49405a1fdce9c0d",
-      "smartphone_memory_price_pass_through_pending_state.json": "60734fadc68e86a38b421c5bc467edc7cea540309a428d0f7936c89cdabf1da9"
+      "samsung_mx_production_watch_pending_state.json": "f12574647d0e1f619738a617d63a786d07cfd815b272076964025f6690e5b01a",
+      "smartphone_memory_price_pass_through_pending_state.json": "5b4cda30f3d2f72d319435df92c9a36d4d0ba5004bd6e1e36c3cff4dd9c305a0"
     },
-    "status": "confirmed",
-    "run_id": "51511779546",
+    "status": "started",
+    "run_id": "51550049694",
     "counts": [
       2
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 2,
-        "message_ids": [
-          816,
-          817
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        816,
-        817
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2026-12-24T13:56:20+09:00",
-      "alert_signature": "e9e24cdbb28aeba2de25e30edd147a6b265af93c21d473a020ab4d978dd56761",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        816,
-        817
-      ],
-      "photo_count": 2
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
