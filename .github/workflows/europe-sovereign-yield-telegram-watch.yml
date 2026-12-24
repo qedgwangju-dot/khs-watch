@@ -68,7 +68,7 @@ jobs:
           python -m unittest tests.test_europe_sovereign_yield_delivery -v
 
       - name: Check official sovereign-yield sources
-        run: python scripts/europe_sovereign_yield_watch.py
+        run: python -m scripts.europe_sovereign_yield_watch
 
       - name: Check official France Moody rating and carry-event milestones
         run: python -m scripts.france_credit_carry_overlay
@@ -115,7 +115,7 @@ jobs:
 
       - name: Finalize state only after safe run or confirmed delivery
         if: always()
-        run: python scripts/europe_sovereign_yield_watch.py --finalize
+        run: python -m scripts.europe_sovereign_yield_watch --finalize
 
       - name: Persist European yield state using SHA-safe GitHub Contents API
         if: success() && hashFiles('data/europe_sovereign_yield_state.json') != ''
