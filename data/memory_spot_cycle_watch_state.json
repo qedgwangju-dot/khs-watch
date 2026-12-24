@@ -2339,7 +2339,7 @@
     "53fbcc33392850109e609157": {
       "title": "Micron’s AI Memory Prices Could Double in 2027. Can MU Stock Do the Same? - 24/7 Wall St.",
       "source": "24/7 Wall St.",
-      "published_kst": "2026-12-16T21:43:00+09:00",
+      "published_kst": "2026-12-16T17:00:00+09:00",
       "first_seen_kst": "2026-12-21T03:02:46+09:00"
     },
     "7cfbba20b15a1a768e607917": {
@@ -2471,7 +2471,7 @@
     "a619e4a94e530b3cbde0e799": {
       "title": "Opinion: DRAM Could See “80 to 100% Year-on-Year Price Revisions,” per BofA’s Vivek Arya. Micron’s Flat Margin Guide Looks Cautious - TIKR.com",
       "source": "TIKR.com",
-      "published_kst": "2026-12-24T08:00:00+09:00",
+      "published_kst": "2026-12-24T17:26:15+09:00",
       "first_seen_kst": "2026-12-24T11:09:56+09:00"
     },
     "c81d192514362a77a51285e6": {
@@ -2501,7 +2501,7 @@
     "9b1b2cd5ccd05cf164738472": {
       "title": "U.S. Export Controls Tighten Demand, TrendForce Forecasts Mild NAND Flash Oversupply in 2027 - BigGo Finance",
       "source": "BigGo Finance",
-      "published_kst": "2026-12-24T12:55:00+09:00",
+      "published_kst": "2026-12-24T20:58:58+09:00",
       "first_seen_kst": "2026-12-24T21:15:57+09:00"
     },
     "e01c6fcf42f5b67a3811e7dd": {
@@ -2509,11 +2509,17 @@
       "source": "TrendForce Research",
       "published_kst": "2026-12-24T09:00:00+09:00",
       "first_seen_kst": "2026-12-24T21:15:57+09:00"
+    },
+    "17ae0c836c014992670ec907": {
+      "title": "中 AI칩 조달난에 낸드 현물가 47% 하락… D램 낙폭의 4배 - S저널",
+      "source": "S저널",
+      "published_kst": "2026-12-24T21:11:07+09:00",
+      "first_seen_kst": "2026-12-25T01:44:47+09:00"
     }
   },
-  "updated_at_kst": "2026-12-24T21:15:57+09:00",
-  "last_scan_count": 42,
-  "last_new_count": 4,
+  "updated_at_kst": "2026-12-25T01:44:47+09:00",
+  "last_scan_count": 43,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2573,34 +2579,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-24T21:16:29+09:00",
+  "last_successful_delivery_kst": "2026-12-25T01:45:20+09:00",
   "telegram_message_ids": [
-    820,
-    821,
-    822
+    823,
+    824
   ],
-  "telegram_message_id": 822,
+  "telegram_message_id": 824,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      820,
-      821,
-      822
+      823,
+      824
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-24T21:16:29+09:00",
-    "alert_signature": "68bb7c88fc090a654cb32921824e5c89910fd8bd27f926b57ed62062e0c12b74",
+    "confirmed_at_kst": "2026-12-25T01:45:20+09:00",
+    "alert_signature": "c53d04f23243f5ec7d5aa96beca3bc9a65d84870ba3620e8a82cceda91e0fe41",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      820,
-      821,
-      822
+      823,
+      824
     ],
-    "photo_count": 3
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2912,7 +2915,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-24",
+      "checked_date": "2026-12-25",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3817,10 +3820,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-24T21:11:27+09:00",
+    "started_at_kst": "2026-12-25T01:39:51+09:00",
     "rss_error_count": 0,
-    "run_id": "51581382428",
-    "finished_at_kst": "2026-12-24T21:16:33+09:00",
+    "run_id": "51625649299",
+    "finished_at_kst": "2026-12-25T01:45:24+09:00",
     "complete": false,
     "source_held": true
   },
