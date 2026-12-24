@@ -6222,7 +6222,7 @@ def source_bits(items: list[dict], limit: int = 1) -> str:
         )
         if item.get("published_precision") == "date" and published:
             date_label = f"{published.year}년 {published.month}월 {published.day}일"
-            provenance = (f"절차 기준일 {date_label}" if item.get("supply_event")
+            provenance = (f"{item.get('supply_date_label', '절차 기준일')} {date_label}" if item.get("supply_event")
                           else f"원문 공개일 {date_label} · 시각 미공개")
         else:
             provenance = f"원천시각 {published_label}"
@@ -7207,6 +7207,9 @@ def render_alert_bundle(alerts: list[dict], now: dt.datetime, limit: int = 3) ->
     official_statuses = {"공식 확인", "공식 공개열람"}
     if statuses and all(status == "후속 분석" for status in statuses):
         header = f"공급망 후속 분석 {len(statuses)}건"
+    elif "후속 분석" in statuses and all(s in official_statuses or s == "후속 분석" for s in statuses):
+        analyses = statuses.count("후속 분석")
+        header = f"공식 절차 {len(statuses) - analyses}건 · 공급망 분석 {analyses}건"
     elif statuses and all(status == "공고·보도 확인" for status in statuses):
         header = f"공식 공고와 공급망 후속 보도 확인 · {len(statuses)}건"
     elif "공고·보도 확인" in statuses:

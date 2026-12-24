@@ -14,10 +14,12 @@ from urllib.parse import urlsplit
 try:
     import khs_china_robot_export_control as china
     import khs_ndaa_ai_policy as congress
+    import khs_supply_policy_milestones as milestones
     from khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
 except ImportError:
     from scripts import khs_china_robot_export_control as china
     from scripts import khs_ndaa_ai_policy as congress
+    from scripts import khs_supply_policy_milestones as milestones
     from scripts.khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
 
 
@@ -52,16 +54,18 @@ def _has(text, *terms):
 def _pdf(url):
     from pypdf import PdfReader
 
-    if url not in (EU, ESS):
+    if url not in (EU, ESS, milestones.GRID_PDF):
         raise ValueError("unexpected policy PDF")
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "KHS-policy-watch"}), timeout=10) as resp:
         data = resp.read(6_000_001)
     if len(data) > 6_000_000 or not data.startswith(b"%PDF"):
         raise ValueError("not a bounded policy PDF")
     reader = PdfReader(io.BytesIO(data))
-    if len(reader.pages) > 30:
+    grid = url == milestones.GRID_PDF
+    if len(reader.pages) > (120 if grid else 30):
         raise ValueError("unexpected policy PDF length")
-    return " ".join(" ".join(page.extract_text() for page in reader.pages).split())
+    pages = reader.pages[:3] if grid else reader.pages
+    return " ".join(" ".join(page.extract_text() for page in pages).split())
 
 
 def _article(raw, url, now, listing=""):
@@ -276,6 +280,24 @@ FEEDS = {
 # Jurisdiction, subject, milestone, next evidence. The first five reports have
 # independent primary-source checks above; reprints are not a new milestone.
 TOPICS = {
+    "cn-inp": (r"중국|中|상무부", r"인화인듐|인듐\s*인화물|인듐인|\bInP\b|광\s*트랜시버", (
+        ("embargo", r"수출을? (?:전면 )?(?:금지했|중단했)"),
+        ("expanded", r"수출\s*(?:통제|제한|허가).{0,24}(?:강화했|확대했)"),
+        ("eased", r"수출\s*(?:통제|제한|허가).{0,24}(?:완화했|해제했)"),
+    ), "중국 상무부 공고와 인화인듐 허가 범위·실제 공급량"),
+    "us-defence-magnets": (r"미국|美|미 국방부|펜타곤", r"희토류\s*자석|영구자석|NdFeB|SmCo", (
+        ("delay", r"(?:조달|납품|제한|금지).{0,32}(?:연기했|유예했)"),
+        ("waiver", r"(?:면제|예외).{0,12}(?:승인했|허용했)"),
+    ), "미 국방부 계약별 적용 범위·면제 기간"),
+    "us-dc": (r"미국|美|미 상무부", r"데이터\s*센터|클라우드|원격\s*접근", (
+        ("withdrawn", r"(?:제한|규제|통제).{0,18}철회했"),
+        ("licensing", r"(?:이용|접근|사용).{0,25}(?:허가 지침을 발표했|예외를 승인했)"),
+    ), "미국 내 컴퓨팅 자원 접근과 제3국 규칙의 적용 차이"),
+    "us-grid": (r"미국|美|미 에너지부", r"전력망|변압기|대규모\s*전력|BESS", (
+        ("withdrawn", r"(?:심사|규제|제한).{0,18}철회했"),
+        ("prohibition", r"(?:거래|도입|설치|수입).{0,15}(?:금지했|불허했)"),
+        ("licence", r"(?:거래|도입|설치|수입).{0,15}조건부(?:로)? (?:허가했|승인했)"),
+    ), "미 에너지부의 대상 거래·장비별 조건과 허가 기한"),
     "cn-inputs": (r"중국|中|미[·ㆍ-]?중", r"인화인듐|광소재|희토류|반도체", (),
                   "수출허가와 고객 납기·원가"),
     "cn-gallium": (r"중국|中|베이징", r"갈륨", (
@@ -399,7 +421,7 @@ def merge_impact_reports(output):
     result, covered = {}, set()
     for key, item in sorted(output.items(), key=lambda row: (
             -len(row[1].get("supply_impact_facts", [])), row[1]["published_kst"], row[1]["link"])):
-        if not item.get("supply_analysis"):
+        if not item.get("supply_impact_facts"):
             result[key] = item
             continue
         fresh = set(item["supply_impact_facts"]) - covered
@@ -420,7 +442,7 @@ def _candidates(feed, raw):
             continue
         if not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
             continue
-        if (re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관", title)
+        if (re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관|수입|불허|철회|면제|유예|연기", title)
                 or impact_candidate(title)):
             yield urlsplit(url)._replace(scheme="https", fragment="").geturl(), (source, title)
 
@@ -444,6 +466,9 @@ def _followup(url, source, title, body, published, now):
                 continue
             if topic == "us-robot" and not re.search(r"중국|中|국방부|국방수권법", sentence):
                 continue
+            if topic in {"cn-inp", "us-defence-magnets", "us-dc", "us-grid"}:
+                if not milestones.followup_matches(topic, sentence):
+                    continue
             for name, change in steps:
                 if re.search(change, sentence):
                     item = _event(f"{topic}:{name}", published.date(), source, url, title, sentence,
@@ -476,7 +501,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
     today = now.astimezone(KST).date()
     us_day = now.astimezone(ET_US).date()
     docs, news, actions, candidates = {}, {}, {}, {}
-    pending = set()
+    pending = milestones.sources(today, us_day, already_seen)
     def due(day, key):
         return 0 <= (today - dt.date(2026, 12, day)).days <= 14 and not already_seen("supply:" + key)
 
@@ -495,10 +520,10 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
     bills = {spec.url: spec for spec in (CAR_STATUS, ROBOT_STATUS)}
     if dt.date(2026, 12, 10) <= today <= dt.date(2027, 1, 20):
         pending.update(bills)
-    articles = {GALLIUM, EU_NEWS, AMR_NEWS, ROBOT_NEWS, CAR_NEWS, ESS_NEWS}
+    articles = {GALLIUM, EU_NEWS, AMR_NEWS, ROBOT_NEWS, CAR_NEWS, ESS_NEWS} | milestones.ARTICLES
 
     def read(url):
-        if url in (EU, ESS):
+        if url in (EU, ESS, milestones.GRID_PDF):
             return _pdf(url)
         if url == congress.RULES_PAGE_URL:
             return _read_section(fetch)
@@ -509,7 +534,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                 raw = fetch(url.replace("://koreaittimes.com", "://www.koreaittimes.com"), timeout=7)
         else:
             raw = fetch(url, timeout=7)
-        if url == china.OFFICIAL_URL:
+        if url == china.OFFICIAL_URL or url in milestones.REGISTER:
             return raw
         if url in bills:
             return _status(bills[url], raw, now)
@@ -547,6 +572,27 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
             if item and not already_seen(item["supply_event"]):
                 output.setdefault(item["supply_event"], item)
 
+        published = set()
+        for url, rin in milestones.REGISTER.items():
+            if url not in docs:
+                continue
+            try:
+                for item in milestones.register_events(_event, rin, docs[url], us_day):
+                    published.add(rin)
+                    add(item)
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                error(url, type(exc).__name__)
+        for url, build in milestones.CHECKS:
+            if url not in pending:
+                continue
+            if ((url == milestones.DOE and milestones.GRID_RIN in published)
+                    or (url == milestones.OIRA and milestones.AI_RIN in published)):
+                continue
+            try:
+                add(build(_event, docs, news))
+            except (ValueError, KeyError, TypeError) as exc:
+                error(url, type(exc).__name__)
+
         for url, make in (
             (GALLIUM, lambda: _gallium(docs, news)),
             (EU, lambda: _diversify(docs, news)),
@@ -564,7 +610,9 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
             except (ValueError, TypeError, KeyError) as exc:
                 error(url, type(exc).__name__)
         # Bound detail fetches; never use the headline alone as a fallback.
-        selected = [url for url in candidates if url not in articles][:10]
+        selected = [url for url in candidates if url not in articles]
+        selected.sort(key=lambda url: not milestones.priority(candidates[url][1]))
+        selected = selected[:10]
         for url, task in [(url, pool.submit(read, url)) for url in selected]:
             try:
                 title, body, stamp = task.result()
