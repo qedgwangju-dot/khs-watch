@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-22",
-  "digest": "558c8be55bbbf695f80c6e6d",
+  "last_date": "2026-12-23",
+  "digest": "63da222186c4eb10e48703b0",
   "format_version": 3,
   "sector_history": [
     {
@@ -990,22 +990,36 @@
       "buy_rows": {
         "업종 미확인": 3
       }
+    },
+    {
+      "date": "2026-12-23",
+      "digest": "63da222186c4eb10e48703b0",
+      "complete": false,
+      "buy_complete": false,
+      "sell_complete": false,
+      "buy_usd": {
+        "업종 미확인": 0.0,
+        "반도체·자동화 장비": 9002690.207062
+      },
+      "sell_usd": {
+        "업종 미확인": 0.0,
+        "전자상거래": 0.0
+      },
+      "buy_rows": {
+        "업종 미확인": 1,
+        "반도체·자동화 장비": 2
+      }
     }
   ],
-  "updated_at": "2026-12-23T07:29:31.271349+00:00",
+  "updated_at": "2026-12-24T02:53:01.178884+00:00",
   "last_delivery": {
-    "last_date": "2026-12-22",
-    "digest": "558c8be55bbbf695f80c6e6d",
+    "last_date": "2026-12-23",
+    "digest": "63da222186c4eb10e48703b0",
     "message_ids": [
-      189
+      190
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-23T07:29:35.065597+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-23",
-    "digest": "63da222186c4eb10e48703b0",
-    "reserved_at": "2026-12-24T02:53:03.245047+00:00"
+    "confirmed_at": "2026-12-24T02:53:06.400065+00:00"
   }
 }
