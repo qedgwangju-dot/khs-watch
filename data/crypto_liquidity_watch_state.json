@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-24T07:20:19+09:00",
+  "updated_at_kst": "2026-12-24T11:49:13+09:00",
   "correction_pending": false,
   "buyback": {
     "sha256": "fb510b050dab3504e1291e77b8763449675924b6d6eed10cb18bbd3203ec5941",
@@ -22,123 +22,132 @@
     "five_day_30y_bp": 0.0
   },
   "btc_etf": {
-    "date": "2026-12-22",
-    "total_usd_m": -77.3,
-    "status": "complete",
-    "reported_funds": 12,
-    "missing_funds": 0,
-    "missing_tickers": [],
-    "prev_date": "2026-12-21",
-    "prev_total_usd_m": -216.6,
-    "day_change_usd_m": 139.3,
-    "day_change_pct": 64.3,
+    "date": "2026-12-23",
+    "total_usd_m": -38.9,
+    "status": "partial",
+    "reported_funds": 10,
+    "missing_funds": 2,
+    "missing_tickers": [
+      "IBIT",
+      "BRRR"
+    ],
+    "prev_date": "2026-12-22",
+    "prev_total_usd_m": -77.3,
+    "day_change_usd_m": 38.4,
+    "day_change_pct": 49.7,
     "source_latest_date": "2026-12-23",
-    "source_latest_status": "pending",
-    "pending_date": "2026-12-23",
-    "latest_recomputed_total_usd_m": -77.3,
+    "source_latest_status": "partial",
+    "pending_date": null,
+    "latest_recomputed_total_usd_m": -38.9,
     "latest_total_gap_usd_m": 0.0,
     "latest_total_validated": true,
-    "last5_usd_m": -652.3,
+    "last5_usd_m": -409.6,
     "last5_dates": [
-      "2026-12-16",
       "2026-12-17",
       "2026-12-18",
       "2026-12-21",
-      "2026-12-22"
+      "2026-12-22",
+      "2026-12-23"
     ],
     "last5_values_usd_m": [
-      -281.6,
       -89.4,
       12.6,
       -216.6,
-      -77.3
+      -77.3,
+      -38.9
     ],
-    "prev5_usd_m": -604.9,
+    "prev5_usd_m": -1063.6,
     "prev5_dates": [
-      "2026-12-09",
       "2026-12-10",
       "2026-12-11",
       "2026-12-14",
-      "2026-12-15"
+      "2026-12-15",
+      "2026-12-16"
     ],
     "prev5_values_usd_m": [
-      177.1,
       -40.8,
       -197.2,
       -293.2,
-      -250.8
+      -250.8,
+      -281.6
     ],
     "five_day_compare_valid": true,
-    "five_day_change_usd_m": -47.4,
-    "five_day_change_pct": -7.8,
-    "five_day_direction": "순자금흐름 악화",
+    "five_day_change_usd_m": 654.0,
+    "five_day_change_pct": 61.5,
+    "five_day_direction": "순자금흐름 개선",
     "windows": {
       "1m": {
         "valid": true,
-        "start": "2026-11-23",
-        "end": "2026-12-22",
+        "start": "2026-11-24",
+        "end": "2026-12-23",
         "trading_days": 21,
         "expected_trading_days": 21,
         "missing_trading_dates": [],
         "unexpected_trading_dates": [],
         "validation_issue": "",
-        "partial_days": 0,
-        "partial_dates": [],
-        "value_usd_m": -4067.1,
-        "prev_start": "2026-10-23",
-        "prev_end": "2026-11-22",
+        "partial_days": 1,
+        "partial_dates": [
+          "2026-12-23"
+        ],
+        "value_usd_m": -3536.3,
+        "prev_start": "2026-10-24",
+        "prev_end": "2026-11-23",
         "prev_trading_days": 21,
         "prev_partial_days": 0,
         "prev_partial_dates": [],
         "prev_expected_trading_days": 21,
         "prev_missing_trading_dates": [],
-        "prev_value_usd_m": -4477.3,
-        "change_usd_m": 410.2,
+        "prev_value_usd_m": -4909.1,
+        "change_usd_m": 1372.8,
         "direction": "순유출 축소",
-        "status": "집계완료(수정가능)",
-        "avg_usd_m_per_session": -193.7,
-        "prev_avg_usd_m_per_session": -213.2
+        "status": "잠정",
+        "avg_usd_m_per_session": -168.4,
+        "prev_avg_usd_m_per_session": -233.8
       },
       "2m": {
         "valid": true,
-        "start": "2026-10-23",
-        "end": "2026-12-22",
+        "start": "2026-10-24",
+        "end": "2026-12-23",
         "trading_days": 42,
         "expected_trading_days": 42,
         "missing_trading_dates": [],
         "unexpected_trading_dates": [],
         "validation_issue": "",
-        "partial_days": 0,
-        "partial_dates": [],
-        "value_usd_m": -8544.4,
-        "prev_start": "2026-08-23",
-        "prev_end": "2026-10-22",
-        "prev_trading_days": 43,
+        "partial_days": 1,
+        "partial_dates": [
+          "2026-12-23"
+        ],
+        "value_usd_m": -8445.4,
+        "prev_start": "2026-08-24",
+        "prev_end": "2026-10-23",
+        "prev_trading_days": 44,
         "prev_partial_days": 0,
         "prev_partial_dates": [],
-        "prev_expected_trading_days": 43,
+        "prev_expected_trading_days": 44,
         "prev_missing_trading_dates": [],
-        "prev_value_usd_m": 3613.3,
-        "change_usd_m": -12157.7,
+        "prev_value_usd_m": 3475.4,
+        "change_usd_m": -11920.8,
         "direction": "순유입→순유출 전환",
-        "status": "집계완료(수정가능)",
-        "avg_usd_m_per_session": -203.4,
-        "prev_avg_usd_m_per_session": 84.0
+        "status": "잠정",
+        "avg_usd_m_per_session": -201.1,
+        "prev_avg_usd_m_per_session": 79.0
       },
       "3m": {
         "valid": true,
-        "start": "2026-09-23",
-        "end": "2026-12-22",
+        "start": "2026-09-24",
+        "end": "2026-12-23",
         "trading_days": 64,
         "expected_trading_days": 64,
         "missing_trading_dates": [],
         "unexpected_trading_dates": [],
         "validation_issue": "",
-        "partial_days": 0,
-        "partial_dates": [],
-        "value_usd_m": -8099.4,
-        "prev_start": "2026-06-23",
-        "prev_end": "2026-09-22",
+        "partial_days": 1,
+        "partial_dates": [
+          "2026-12-23"
+        ],
+        "value_usd_m": -8485.2,
+        "prev_start": "2026-06-24",
+        "prev_end": "2026-09-23",
         "prev_trading_days": 64,
         "prev_partial_days": 2,
         "prev_partial_dates": [
@@ -147,12 +156,12 @@
         ],
         "prev_expected_trading_days": 64,
         "prev_missing_trading_dates": [],
-        "prev_value_usd_m": 3566.4,
-        "change_usd_m": -11665.8,
+        "prev_value_usd_m": 4027.1,
+        "change_usd_m": -12512.3,
         "direction": "순유입→순유출 전환",
         "status": "잠정",
-        "avg_usd_m_per_session": -126.6,
-        "prev_avg_usd_m_per_session": 55.7
+        "avg_usd_m_per_session": -132.6,
+        "prev_avg_usd_m_per_session": 62.9
       }
     },
     "history_source": "https://farside.co.uk/bitcoin-etf-flow-all-data/",
@@ -160,8 +169,8 @@
     "history_error": "",
     "provisional_history": [
       {
-        "observed_at_kst": "2026-12-23T12:32:15+09:00",
-        "total_usd_m": -85.6,
+        "observed_at_kst": "2026-12-24T11:49:13+09:00",
+        "total_usd_m": -38.9,
         "reported_funds": 10,
         "missing_funds": 2,
         "coverage": "10/12"
@@ -179,13 +188,13 @@
     "rates: Treasury 10Y/30Y rows could not be parsed"
   ],
   "last_delivery": {
-    "event_id": "6ff29b9db93acb9b26490a094c606ecae5bfd653f89e83bbd1cf4544e974cea5",
-    "photo_message_id": 608,
-    "run_id": "51451188975",
+    "event_id": "8f195faa7d78493329bdaf45ff3c8eb26d324d19e60530b889612afa0dd25de8",
+    "photo_message_id": 610,
+    "run_id": "51494085218",
     "expected_text_parts": 1,
     "status": "confirmed",
     "text_message_ids": [
-      609
+      611
     ]
   }
 }
