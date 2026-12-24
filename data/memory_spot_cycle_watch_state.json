@@ -2485,11 +2485,35 @@
       "source": "TrendForce Research",
       "published_kst": "2026-12-24T09:00:00+09:00",
       "first_seen_kst": "2026-12-24T13:55:46+09:00"
+    },
+    "188d59095464330a85700350": {
+      "title": "삼성전자·SK하이닉스, 빅테크에 예치금까지 받는다…달라진 메모리 공급계약 - 중앙이코노미뉴스",
+      "source": "중앙이코노미뉴스",
+      "published_kst": "2026-12-24T15:10:36+09:00",
+      "first_seen_kst": "2026-12-24T21:15:57+09:00"
+    },
+    "aa27b69d9dc63419977d253d": {
+      "title": "TrendForce: NAND Flash Prices Expected to Fall and DRAM Market to Ease in 2027 - igor´sLAB",
+      "source": "igor´sLAB",
+      "published_kst": "2026-12-24T14:00:00+09:00",
+      "first_seen_kst": "2026-12-24T21:15:57+09:00"
+    },
+    "9b1b2cd5ccd05cf164738472": {
+      "title": "U.S. Export Controls Tighten Demand, TrendForce Forecasts Mild NAND Flash Oversupply in 2027 - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-24T12:55:00+09:00",
+      "first_seen_kst": "2026-12-24T21:15:57+09:00"
+    },
+    "e01c6fcf42f5b67a3811e7dd": {
+      "title": "New Memory Outlook 2027: BIS Curbs Strain LTAs Dec 24, 2026 | PDF Tighter US BIS rules have prompted some Chinese CSPs to cut their 2027 memory procurement and seek to renegotiate LTAs. Korean suppliers will redirect server DRAM supply to US CSPs, while NAND Flash w...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-24T09:00:00+09:00",
+      "first_seen_kst": "2026-12-24T21:15:57+09:00"
     }
   },
-  "updated_at_kst": "2026-12-24T18:02:05+09:00",
-  "last_scan_count": 41,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-24T21:15:57+09:00",
+  "last_scan_count": 42,
+  "last_new_count": 4,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2549,31 +2573,34 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-24T18:02:33+09:00",
+  "last_successful_delivery_kst": "2026-12-24T21:16:29+09:00",
   "telegram_message_ids": [
-    818,
-    819
+    820,
+    821,
+    822
   ],
-  "telegram_message_id": 819,
+  "telegram_message_id": 822,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      818,
-      819
+      820,
+      821,
+      822
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-24T18:02:33+09:00",
-    "alert_signature": "95592788788e16756ad8e0c06bbd710af5fb50cd0351186f726b5cf3c79f09a2",
+    "confirmed_at_kst": "2026-12-24T21:16:29+09:00",
+    "alert_signature": "68bb7c88fc090a654cb32921824e5c89910fd8bd27f926b57ed62062e0c12b74",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      818,
-      819
+      820,
+      821,
+      822
     ],
-    "photo_count": 2
+    "photo_count": 3
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3790,12 +3817,12 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-24T17:59:39+09:00",
-    "rss_error_count": 1,
-    "run_id": "51550049694",
-    "finished_at_kst": "2026-12-24T18:02:36+09:00",
+    "started_at_kst": "2026-12-24T21:11:27+09:00",
+    "rss_error_count": 0,
+    "run_id": "51581382428",
+    "finished_at_kst": "2026-12-24T21:16:33+09:00",
     "complete": false,
-    "source_held": false
+    "source_held": true
   },
   "memory_dec21_supply_and_omdia_detail": {
     "omdia_id": "omdia-4q26-20261220-dram-revision-v1",
