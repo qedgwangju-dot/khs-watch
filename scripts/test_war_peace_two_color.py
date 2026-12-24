@@ -88,6 +88,13 @@ class TwoColorTests(unittest.TestCase):
             self.assertEqual(rows[item]['classification_color'], 'red')
             self.assertEqual(rows[item]['display_section'], 'core')
         self.assertIsNone(rows['8a35d1b7fd097359c58f']['classification_color'])
+        self.assertEqual(rows['8a35d1b7fd097359c58f']['display_section'], 'context_reference')
+        self.assertIn('휴전 감시 소통 채널 개설 보도', shown)
+        monitor = rows['8a35d1b7fd097359c58f']
+        self.assertFalse(presentation._ceasefire_monitoring_channel_reference(
+            dict(monitor, description='The report also describes new artillery shelling.')))
+        self.assertFalse(presentation._ceasefire_monitoring_channel_reference(
+            dict(monitor, body_verified=False)))
         self.assertIn('휴전 위반 보도', shown)
         self.assertNotIn('참고 2. 우크라이나·러시아', shown)
         # Verify the projected result through the production integrity gate
