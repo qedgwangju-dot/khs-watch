@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-24T15:55:17.579991+00:00",
+  "updated_at": "2026-12-24T18:41:39.193642+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1275,11 +1275,11 @@
     "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277",
     "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7",
     "8c2b160432a8a0d3081f42e30064e51ce6f429e2b4e5539ecbec339ebf5a2de6",
-    "5a397f9cb1fe09aab21114b47f2fd1e4e91abaa611d7fb2f18fa2a5334af8cdd"
+    "5a397f9cb1fe09aab21114b47f2fd1e4e91abaa611d7fb2f18fa2a5334af8cdd",
+    "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336"
   ],
   "last_selected": [
-    "8c2b160432a8a0d3081f42e30064e51ce6f429e2b4e5539ecbec339ebf5a2de6",
-    "5a397f9cb1fe09aab21114b47f2fd1e4e91abaa611d7fb2f18fa2a5334af8cdd"
+    "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336"
   ],
   "groups": [
     "airan",
@@ -1290,32 +1290,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 50943655118,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
-        "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
-        "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
-        "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
-        "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
-        "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f"
-      ],
-      "message_ids": [
-        501,
-        502
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal",
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false,
-        false
-      ],
-      "state_timestamp_utc": "2026-12-22T01:21:57.557479+00:00"
-    },
     {
       "run_id": 50969512906,
       "outcome": "sent",
@@ -1628,17 +1602,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-24T15:55:17.579991+00:00"
+    },
+    {
+      "run_id": 51645818658,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336"
+      ],
+      "message_ids": [
+        517
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-24T18:41:39.193642+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51619196949,
+    "run_id": 51645818658,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "5a397f9cb1fe09aab21114b47f2fd1e4e91abaa611d7fb2f18fa2a5334af8cdd",
-      "8c2b160432a8a0d3081f42e30064e51ce6f429e2b4e5539ecbec339ebf5a2de6"
+      "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336"
     ],
     "message_ids": [
-      516
+      517
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1647,26 +1638,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-24T15:55:17.579991+00:00"
+    "state_timestamp_utc": "2026-12-24T18:41:39.193642+00:00"
   },
   "last_selected_events": [
     {
-      "key": "8c2b160432a8a0d3081f42e30064e51ce6f429e2b4e5539ecbec339ebf5a2de6",
-      "group": "robotis",
-      "title": "[로보티즈 리스크] 해외공장 가동 지연, 방산 물량 이연… 순찰로봇 충돌까지 - 뉴스클레임",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE15TkFIeklwVjBkZ2JIS1lOY3BOSjhCVmtfeThwZFJOWGlBaUZzTXlfMWl2Q2VjWk9DbUxvQ3h5VEZyZnlaYl9ja3JoMWcycnlUVGdTLUE4d2JaWHhLQmVfbEtORnRvQllJY2xDTzZJY3bSAXRBVV95cUxQU0dMMWlfSnM1RUxmdkptR1lQZEhWSXZ3SkFFVU54MEVDamtKcS1NUFlfcHRIQlkxZUZlS2NkdXZuRGRCQW14b3ZqanF2ZDVsbHdwVkhYbWQzUERIVW5SRFM0Nms0SEVub3ZjOWRva2VodjIzSQ?oc=5",
-      "source": "뉴스클레임",
-      "source_url": "https://www.newsclaim.co.kr",
-      "published": "2026-12-24T08:27:22+00:00"
-    },
-    {
-      "key": "5a397f9cb1fe09aab21114b47f2fd1e4e91abaa611d7fb2f18fa2a5334af8cdd",
-      "group": "lg_factory_loop",
-      "title": "[베어로보틱스 리스크] LG전자 로봇사업 인수 2년차… 美 상표 잠정 거절·국내 판매망 축소 - 뉴스클레임",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFB2eGVlSGFKaEJvQnJmNDFQczc3Ni1Qd0huTzh4TUNLU2RrbjViSm1lTFdoUF9LUkhZcjduU1hieGdSN0V4NnpjVEhRS3pNUlRUSmU0R3p0S2VIUXdzckZwR1BncDJsdEd0TmQ0SXBUcUXSAXRBVV95cUxOOVduS2pXTkdzLVd0dTZzQWdoMi1uV1pfVEp4Mm9KVjI4eFZpVFY4bTdNTUVWeVBXM25sVWNQX1VJYWpadE55SXRENmJzTTJPYU1zc1U5TmhXcDdDY09fRVBVUDgxWUpra3h6Vl9jWDVSbGlsWQ?oc=5",
-      "source": "뉴스클레임",
-      "source_url": "https://www.newsclaim.co.kr",
-      "published": "2026-12-24T08:27:22+00:00"
+      "key": "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336",
+      "group": "ess_battery",
+      "title": "삼성SDI, 2조 원대 미국 ESS 시장 진출... 전기차 배터리 라인 LFP 전환 - 다나와 자동차",
+      "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBwalFXZG9KY1oxZ2QzS2tlQzFwczNPTTlYUHNzVHdQMUpLTk1UU19XNVUySDUwdnhfVEFfN3hSNW9OUHdTMEppM2NJOUhxdHRJbVlnTVBWNlZDeWRMWkRtVmZR?oc=5",
+      "source": "다나와 자동차",
+      "source_url": "https://mauto.danawa.com",
+      "published": "2026-12-24T05:28:17+00:00"
     }
   ],
   "message_corrections": {
@@ -1814,18 +1796,14 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-24T15:55:17.579991+00:00",
+    "checked_at_utc": "2026-12-24T18:41:39.193642+00:00",
     "queries_total": 482,
-    "queries_fetched": 479,
-    "queries_complete": 479,
+    "queries_fetched": 480,
+    "queries_complete": 480,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
-      },
-      {
-        "query_hash": "c9351ed03ce0",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "0730ad9d1616",
