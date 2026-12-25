@@ -358,6 +358,8 @@ def _power_event(item):
     Evidence is extracted from the headline. Background paragraphs, e.g. an
     older ESS auction, are not proof of a new semiconductor power contract.
     """
+    if _reviewed_policy_meeting_family(item):
+        return None
     policy = _power_policy_event(item)
     if policy:
         return policy
@@ -524,7 +526,40 @@ def _regional_support_recovery_family(item):
             return family
     return ""
 
+
+def _reviewed_policy_meeting_family(item):
+    prefixes = ("honam_policy_announced_", "honam_settlement_meeting_")
+    family = str(item.get("event_family") or "")
+    if item.get("intake_verified") is True and family.startswith(prefixes):
+        return family
+    title = _norm(item.get("title") or item.get("headline"))
+    if re.search(r"지정\s*(?:고시|완료|됐다)|착공\s*(?:완료|했다|식)|승인\s*(?:완료|됐다)|계약\s*체결|일정\s*(?:변경|연기)|증액|취소|반려|무산|부결", title):
+        return ""
+    pub = _local_publication_day(item)
+    try:
+        entries = json.loads((ROOT / "data/honam_verified_event_intake.json").read_text(encoding="utf-8")).get("events", [])
+    except (OSError, ValueError, TypeError):
+        return ""
+    for entry in entries:
+        family = str(entry.get("event_family") or "")
+        if not family.startswith(prefixes):
+            continue
+        try:
+            day = dt.date.fromisoformat(entry["event_date_kst"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if pub is None or not 0 <= (pub-day).days <= 7:
+            continue
+        aliases = {_local_title_identity(x) for x in entry.get("covered_title_aliases", [])}
+        urls = {_local_url_identity(u) for u in entry.get("covered_article_urls", [])}
+        urls.discard("")
+        if _local_title_identity(title) in aliases or _local_url_identity(item.get("url")) in urls:
+            return family
+    return ""
+
 def _is_material_event(item):
+    if _reviewed_policy_meeting_family(item):
+        return True
     if _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
         return True
     if _national_power_policy_hint(item.get("title") or item.get("headline")):
@@ -839,6 +874,8 @@ def _known_dec7_water_reprint(item):
 
 
 def _is_known_baseline_only(item):
+    if _reviewed_policy_meeting_family(item):
+        return False
     if _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
         return False
     if _power_policy_event(item):
@@ -899,6 +936,8 @@ def _is_proposal_only(item):
 
 
 def _action_level(item):
+    if _reviewed_policy_meeting_family(item):
+        return 2 if item.get("intake_verified") else 1
     if _reviewed_cabinet_reprint(item):
         return 1
     if _regional_cabinet_plan(item):
@@ -940,6 +979,9 @@ def _action_level(item):
 
 
 def _event_family(item):
+    reviewed = _reviewed_policy_meeting_family(item)
+    if reviewed:
+        return reviewed
     regional = _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item)
     if regional:
         return regional
@@ -1070,7 +1112,7 @@ def _refine_report_stages(item, ordered):
         "3_람사르_심사결과": explicit(("람사르", "ramsar"), ("등록", "등재", "심사", "보완", "승인", "지정", "신청")),
     }
     stages = [stage for stage in stages if stage in fixed or stage not in checks or checks[stage]]
-    housing = any(x in heading for x in ("건설인력", "공공임대", "주거대책", "모듈러", "정주", "도심융합특구", "주거벨트", "노바"))
+    housing = any(x in heading for x in ("건설인력", "공공임대", "주거대책", "모듈러", "정주", "도심융합특구", "주거벨트", "노바", "주거·연구", "주거·업무", "주거 복합", "주거 연구"))
     water = any(x in heading for x in ("덕남정수장", "송수관", "동복댐", "산업용수", "반도체 용수"))
     fab = bool(re.search(r"(?:팹|반도체\s*(?:공장|생산시설))[^.!?]{0,18}(?:착공|준공|양산|투자계약|건설계약)", heading))
     if (housing or water) and not fab and "6_산단투자_기업일정" not in fixed:
@@ -1086,6 +1128,13 @@ def _refine_report_stages(item, ordered):
                   "6_산단투자_기업일정": "⑥ 산단·기업투자·팹 일정"}
         item["stages"] = stages
         item["stage_labels"] = [labels[s] for s in stages if s in labels]
+    reason = str(item.get("reason") or "")
+    if "람사르" in reason and "3_람사르_심사결과" not in stages:
+        item["reason"] = (
+            "개발계획·실시계획 승인 여부" if housing else
+            "전력·용수 설계·발주·공사 일정" if "5_기반시설_생활SOC" in stages else
+            "산단 지정·인허가 및 기업 투자 일정" if "6_산단투자_기업일정" in stages else ""
+        )
     if water and "5_기반시설_생활SOC" in stages and "2_수량수질_조사범위" not in stages:
         if "장록" in str(item.get("reason") or "") or "람사르" in str(item.get("reason") or ""):
             item["reason"] = "용수원·정수시설·송수관의 재원, 발주, 준공 및 공급 일정 확인"
@@ -1163,7 +1212,11 @@ def _merge_group(items):
         )
 
     power_family = str(first.get("event_family") or _local_event_family(first) or "")
-    if power_family == "honam_fab_lead_entry_agreement_20270107" and first.get("intake_verified"):
+    if power_family.startswith(("honam_policy_announced_", "honam_settlement_meeting_")) and first.get("intake_verified"):
+        first["stages"] = ["6_산단투자_기업일정", "5_기반시설_생활SOC"] if power_family.startswith("honam_policy_announced_") else ["4_정주주거_배후도시"]
+        first["stage_labels"] = [label for key, label in (("6_산단투자_기업일정", "⑥ 산단·기업투자·팹 일정"), ("5_기반시설_생활SOC", "⑤ 전력·용수·교통·생활 인프라"), ("4_정주주거_배후도시", "④ 정주·주거·배후도시")) if key in first["stages"]]
+        first["alert_type"] = "신규 변화"
+    elif power_family == "honam_fab_lead_entry_agreement_20270107" and first.get("intake_verified"):
         first["stages"] = ["6_산단투자_기업일정", "5_기반시설_생활SOC"]
         first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정", "⑤ 전력·용수·교통·생활 인프라"]
         first["verification_status"] = "협약 예정일 복수 보도 대조 · 인터뷰 세부는 제공 본문 기준(독립 확인 전)"
@@ -1369,7 +1422,7 @@ def main():
     for key, items in new_groups.items():
         merged = _merge_group(items)
         merged["event_key"] = key
-        merged["verification_upgrade"] = int(seen_event_levels.get(key, 0)) > 0
+        merged["verification_upgrade"] = 0 < int(seen_event_levels.get(key, 0)) < 3 and int(merged.get("verification_level", 0)) == 3
         if any(i.get("_kind") == "official" or i.get("source_status") == "공식자료" for i in items):
             merged.pop("_kind", None)
             final_official.append(merged)

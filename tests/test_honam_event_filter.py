@@ -1260,5 +1260,53 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         fresh = "용수: 하루 67만t 목표. 확정 전."
         self.assertIn("67만t 목표. 확정 전.", " ".join(fact_display({"summary_lines":[fresh]})))
 
+
+    def test_dec25_old_environment_rss_blocked(self):
+        import datetime as dt
+        now = dt.datetime(2026,12,25,20,1,tzinfo=honam_watch.KST)
+        start = dt.datetime(2026,8,1,tzinfo=honam_watch.KST)
+        old = honam_watch.parse_news_date("Tue, 27 Oct 2026 18:52:00 +0900")
+        recent = honam_watch.parse_news_date("Thu, 24 Dec 2026 18:52:00 +0900")
+        self.assertFalse(honam_watch.rss_candidate_is_current(old,now,start))
+        self.assertFalse(honam_watch.rss_candidate_is_current(None,now,start))
+        self.assertTrue(honam_watch.rss_candidate_is_current(recent,now,start))
+
+    def test_dec25_policy_and_housing_corrections(self):
+        families = ("honam_policy_announced_2027_20261222","honam_settlement_meeting_20261217")
+        items = verified_intake_events({"seen_event_keys":[]})
+        report = [_merge_group([dict(i) for i in items if i.get("event_family")==family]) for family in families]
+        for item,family in zip(report,families):
+            self.assertEqual(item["event_family"],family)
+            self.assertEqual(item["action_level"],2)
+            self.assertEqual(item["alert_type"],"신규 변화")
+        self.assertEqual(report[0]["verification_level"],3)
+        self.assertEqual(report[1]["verification_level"],2)
+        self.assertEqual(report[1]["stages"],["4_정주주거_배후도시"])
+        msg=build_message({"new_items":report})
+        for x in ("정부 공식 계획 발표(사업 실행 전)","2027년 7월","1분기","2029년","2조5,000억원","2조원","85만2,693㎡","1조5,790억원","협의체 첫 회의 개최(개발 승인 전)","2027년 말","시청 공식 보도자료 직접 확인 전"):
+            self.assertIn(x,msg)
+        self.assertNotIn("람사르 등록 결과",msg)
+        self.assertNotIn("<b>출처</b>",msg)
+        alias={"title":"[2027 경방] 삼성·SK 투자 지원…용인 넘어 호남까지 반도체 거점 확대","published":"Tue, 22 Dec 2026 06:23:00 +0900"}
+        self.assertEqual(_event_family(alias),families[0])
+        self.assertEqual(_action_level(alias),1)
+        self.assertIsNone(_power_event(alias))
+        self.assertNotEqual(_event_family(dict(alias,title="호남 국가산단 지정 고시 완료")),families[0])
+
+    def test_dec25_ramsar_reason_cannot_leak_to_housing(self):
+        item={"title":"전남광주 반도체산단 인근 85만㎡에 주거·연구 복합단지 조성","stages":["3_람사르_심사결과","4_정주주거_배후도시","5_기반시설_생활SOC","6_산단투자_기업일정"],"reason":"람사르 등록 결과가 환경협의 조건과 첫 구간 시간표에 영향을 줄 수 있음","source":"경향신문","url":"https://example.com/housing","source_status":"보도 단계"}
+        merged=_merge_group([item])
+        self.assertEqual(merged["stages"],["4_정주주거_배후도시"])
+        self.assertNotIn("람사르",merged["reason"])
+        self.assertNotIn("람사르",build_message({"new_items":[merged]}))
+
+    def test_dec25_compact_research_preserves_units(self):
+        from scripts.honam_telegram_formatter import fact_display
+        item={"fact_lines":["[투데이에너지 장재진 기자] 신규 반도체 공장(FAB) 투자의 전력수요가 수도권에 쏠리면서 2040년 수도권의 연간 전력 순수입이 최대 181.1 TWh까지 늘어날 수 있다는 분석이 나왔다","제12차 전력수급기본계획(12차 전기본) 수립을 위한 2026년 8월 공개토론회에서는 2040년 첨단산업(반도체) 추가수요 잠정 전망치가 29.3 TWh에서 170.5 TWh로 상향됐다","1단계 사업비 약 1조 4000억 원은 한전이 약 20%, 입주 기업이 약 80%를 부담하는 것으로 알려졌다"]}
+        msg="\n".join(fact_display(item))
+        for x in ("181.1 TWh","연구 전망","29.3 → 170.5 TWh","잠정치","1조4,000억원","20%","80%","보도"):
+            self.assertIn(x,msg)
+        self.assertNotIn("장재진 기자",msg)
+
 if __name__ == "__main__":
     unittest.main()

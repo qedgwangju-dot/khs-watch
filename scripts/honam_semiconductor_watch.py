@@ -114,6 +114,8 @@ QUERIES = [
     'site:news.skhynix.co.kr 광주 반도체 현장 투자',
     '"호남 반도체" 함평 무안 클러스터 추가 부지',
     # 공식자료 우선
+    'site:mofe.go.kr 경제정책방향 호남 반도체 국가산단',
+    '2027 경제정책방향 호남 국가산단 전력 용수 지정',
     'site:lh.or.kr "호남권 반도체 첨단 국가산업단지"',
     'site:ebid.lh.or.kr "호남권 반도체 첨단 국가산업단지"',
     'site:gwangju.go.kr "호남권 반도체"',
@@ -200,6 +202,13 @@ def parse_news_date(value: str):
         return parsed.astimezone(KST)
     except Exception:
         return None
+
+
+def rss_candidate_is_current(published, now_dt, monitor_started):
+    if published is None:
+        return False
+    cutoff = max(monitor_started, now_dt - dt.timedelta(days=7))
+    return cutoff <= published <= now_dt + dt.timedelta(hours=6)
 
 
 def parse_iso_kst(value: str):
@@ -496,7 +505,9 @@ def restore_publisher_url(item):
                "남도일보":"namdonews.com", "무등일보":"mdilbo.com", "전남일보":"jnilbo.com",
                "KBC광주방송":"ikbc.co.kr", "녹색경제신문":"greened.kr",
                "머니투데이":"mt.co.kr", "중앙일보":"joongang.co.kr",
-               "뉴스토마토":"newstomato.com", "아이뉴스24":"inews24.com"}
+               "뉴스토마토":"newstomato.com", "아이뉴스24":"inews24.com",
+               "경향신문":"khan.co.kr", "데일리안":"dailian.co.kr", "아시아경제":"asiae.co.kr",
+               "투데이에너지":"todayenergy.kr", "파이낸셜뉴스":"fnnews.com"}
     source = normalize_publisher_name(item.get("source", ""))
     domain = domains.get(source)
     expected = headline_identity(item.get("title"))
@@ -514,18 +525,19 @@ def restore_publisher_url(item):
 
 
 def article_fact_lines(body):
-    terms = ("패키징", "후공정", "재활용률", "동반 입지", "반도체특별법", "마이스터", "수직구", "전력구", "건설인력", "공공임대", "모듈러", "주거", "정주", "도심융합특구", "산정지구", "송정역", "노바", "예산", "국비", "지방비", "사업비", "설계", "협의체", "용수", "정수장", "송수관", "동복댐", "전력", "착공", "준공", "양산", "계약", "낙찰", "지정", "공급", "인허가", "환경영향평가", "람사르", "현지조사", "수량", "수질")
+    terms = ("순수출", "순수입", "계통 접속", "송전망", "태양광", "풍력", "전력수급", "패키징", "후공정", "재활용률", "동반 입지", "반도체특별법", "마이스터", "수직구", "전력구", "건설인력", "공공임대", "모듈러", "주거", "정주", "도심융합특구", "산정지구", "송정역", "노바", "예산", "국비", "지방비", "사업비", "설계", "협의체", "용수", "정수장", "송수관", "동복댐", "전력", "착공", "준공", "양산", "계약", "낙찰", "지정", "공급", "인허가", "환경영향평가", "람사르", "현지조사", "수량", "수질")
     result = []
     for part in re.split(r"(?<=[.!?])\s+|\n+", body or ""):
         text = re.sub(r"\s+", " ", part).strip()
-        if 0 < len(text) <= 450 and any(term in text for term in terms) and (re.search(r"\d[\d,.]*\s*(?:조|억|만|천|명|기(?![가-힣])|호|가구|년|월|일|평|㎡|km|㎞|GW|MW|톤|t|%)", text, re.I) or any(s in text for s in ("검토", "미반영", "미편성", "협의", "확보", "착수", "승인", "지시", "요구", "추진", "반려", "지연"))):
+        if 0 < len(text) <= 450 and any(term in text for term in terms) and (re.search(r"\d[\d,.]*\s*(?:조|억|만|천|명|기(?![가-힣])|호|가구|년|월|일|평|㎡|km|㎞|GW|MW|TWh|GWh|톤|t|%)", text, re.I) or any(s in text for s in ("검토", "미반영", "미편성", "협의", "확보", "착수", "승인", "지시", "요구", "추진", "반려", "지연"))):
             if text not in result:
                 result.append(text)
     return result
 
 def compact_news_item(item):
     resolved_url, resolved = resolve_google_news_url(item.get("link", ""))
-    if (urllib.parse.urlparse(resolved_url).hostname or "").lower() in ("news.google.com", "bing.com", "www.bing.com"):
+    source_host = (urllib.parse.urlparse(resolved_url).hostname or "").lower()
+    if source_host in ("news.google.com", "bing.com", "www.bing.com", "msn.com") or source_host.endswith(".msn.com"):
         alternate = restore_publisher_url(item)
         if alternate:
             resolved_url, resolved = alternate, True
@@ -537,11 +549,11 @@ def compact_news_item(item):
         "lh.or.kr", "gwangju.go.kr", "jeonnam.go.kr", "molit.go.kr", "motie.go.kr",
         "me.go.kr", "mcee.go.kr", "president.go.kr", "ramsar.org", "korea.kr",
         "nars.go.kr", "kepco.co.kr", "kwater.or.kr",
-        "motir.go.kr", "kpx.or.kr", "energy.or.kr", "news.samsung.com", "mss.go.kr",
+        "motir.go.kr", "kpx.or.kr", "energy.or.kr", "news.samsung.com", "mss.go.kr", "mofe.go.kr",
     ]
     official = any(host == h or host.endswith("." + h) for h in official_hosts)
     excerpt = fetch_article_excerpt(resolved_url, expected_title=item.get("title", "")) if resolved else ""
-    body_status = "발행사 본문 확인" if excerpt else "본문 미확보(제목·검색 요약만 확인)"
+    body_status = ("재게시 본문 확인" if host == "msn.com" or host.endswith(".msn.com") else "발행사 본문 확인") if excerpt else "본문 미확보(제목·검색 요약만 확인)"
     return {
         "title": item.get("title", ""),
         "description": item.get("description", ""),
@@ -623,7 +635,13 @@ def verified_intake_events(state: dict) -> list[dict]:
                 "published": str(src.get("published_rfc2822") or ""),
                 "url": url,
                 "url_resolved": True,
-                "source_status": "보도 단계",
+                "source_status": "공식자료" if (
+                    event.get("event_phase") == "policy_announced"
+                    and src.get("official_release_verified") is True
+                    and (urllib.parse.urlparse(url).hostname or "") in ("m.korea.kr", "www.korea.kr", "mofe.go.kr", "www.mofe.go.kr")
+                ) else "보도 단계",
+                "event_date_kst": str(event.get("event_date_kst") or ""),
+                "display_phase": str(event.get("display_phase") or ""),
                 "event_family": family,
                 "intake_verified": True,
                 "policy_official_index_verified": bool(
@@ -704,7 +722,7 @@ def main():
 
     new_items, stale = [], []
     covered_headlines = registered_covered_headlines()
-    broad_cutoff = max(monitor_started, now_dt - dt.timedelta(days=7))
+    undated_ids = set()
     for item in relevant_items:
         if (
             item["id"] in seen_ids
@@ -715,11 +733,10 @@ def main():
         ):
             continue
         published = parse_news_date(item.get("pubDate", ""))
-        cutoff = broad_cutoff if set(item.get("stages", [])) & BROAD_STAGES else monitor_started
-        if initialized and published and published < cutoff:
-            stale.append(item)
+        if published is None:
+            undated_ids.add(item["id"])
             continue
-        if published and published > now_dt + dt.timedelta(hours=6):
+        if not rss_candidate_is_current(published, now_dt, monitor_started):
             stale.append(item)
             continue
         new_items.append(item)
@@ -780,7 +797,7 @@ def main():
                 continue
             prepared.append(compact)
     send_items = intake_items + prepared
-    relevant_items = [i for i in relevant_items if i["id"] not in deferred_policy_ids]
+    relevant_items = [i for i in relevant_items if i["id"] not in (deferred_policy_ids | undated_ids)]
     send_official = official_changes if initialized else []
 
     pending = {

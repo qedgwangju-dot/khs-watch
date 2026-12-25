@@ -177,9 +177,27 @@ def _fact_identity(value):
 
 def _compact_source_fact(part):
     text = re.sub(r"\s+", " ", str(part or "")).strip().rstrip(".")
+    text = re.sub(r"^\[[^\]]{1,50}기자\]\s*", "", text)
     # Common complete-sentence formulations. A replacement must account for
     # all material information; unmatched sentences pass through intact.
     templates = [
+
+        (r"신규 반도체 공장\(FAB\) 투자의 전력수요가 수도권에 쏠리면서 2040년 수도권의 연간 전력 순수입이 최대 181\.1\s*TWh까지 늘어날 수 있다는 분석이 나왔다",
+         "수도권: 2040년 연간 순수입 최대 181.1 TWh(연구 전망)"),
+        (r"연구진이 공개된 발표와 보도로 확인한 신규 FAB 사업 8건의 계약전력 약 24\.4\s*GW\(보정 전 24\.36\s*GW\) 가운데 약 16\.8\s*GW가 수도권에 몰려 있다",
+         "신규 팹 8건: 계약전력 약 24.4 GW(보정 전 24.36 GW), 수도권 약 16.8 GW(공개 발표·보도 기준)"),
+        (r"발표 사업을 반영한 ['‘]Fab 변경['’] 조건에서 신규 FAB 전력수요 중 서울·경기가 차지하는 비중은 2035년 66\.8%, 2040년 69\.1%에 이른다",
+         "서울·경기 수요 비중: 2035년 66.8% → 2040년 69.1%(발표 팹 반영 시나리오)"),
+        (r"제12차 전력수급기본계획\(12차 전기본\) 수립을 위한 2026년 8월 공개토론회에서는 2040년 첨단산업\(반도체\) 추가수요 잠정 전망치가 29\.3\s*TWh에서 170\.5\s*TWh로 상향됐다",
+         "반도체 추가수요: 2040년 29.3 → 170.5 TWh(2026년 8월 12차 전기본 토론회 잠정치)"),
+        (r"연구진은 2040년의 공급 여유가 광주·전남 태양광\(24\.1→31\.6\s*GW\)과 풍력\(12\.6→20\.7\s*GW\), 광주·전남-서울·경기 HVDC\(16\s*GW\) 등 계획 설비의 적기 건설을 전제로 한다고 짚었다",
+         "호남 공급 전제: 광주·전남 태양광 24.1→31.6 GW, 풍력 12.6→20.7 GW, 광주·전남-서울·경기 초고압직류송전(HVDC) 16 GW 적기 건설"),
+        (r"호남권은 2028년 말 1단계 3\.1\s*GW 공급을 목표로 전력구 설계 용역과 변전소 공사 입찰이 공고됐으나, 현행 제11차 장기 송변전설비계획에 반영되지 않았고 국가기간 전력망 설비로도 지정되지 않았다\(2026년 10월 기준, 지중화 지원사업 제외\)",
+         "호남 전력: 2028년 말 3.1 GW 목표·설계/입찰 공고. 11차 송변전계획 미반영·국가기간 전력망 미지정(2026년 10월 기준, 지중화 지원사업 제외)"),
+        (r"1단계 사업비 약 1조\s*4000억 원은 한전이 약 20%, 입주 기업이 약 80%를 부담하는 것으로 알려졌다",
+         "1단계 비용: 약 1조4,000억원, 한전 약 20%·입주기업 약 80% 부담 보도"),
+        (r"기업에는 단계별 계약전력과 가동 일정을 약정 수준으로 구체화하라고 주문했으며, 계획 지연·철회 시 이미 지은 전력설비 비용이 다른 소비자 요금으로 전가되는 문제를 막기 위해 해외 사례처럼 용량 반납과 비용 부담 기준을 검토할 필요가 있다고 밝혔다",
+         "연구 제안: 단계별 계약전력·가동일 약정, 지연·철회 시 소비자 요금 전가 방지를 위한 용량 반납·비용 부담 기준 검토"),
         (r"(?:통합시는 우선 )?민간 임대주택을 (?:우선 )?활용하되?,?\s*(?:주택 공급이 수요를 따라가지 못할 경우|공급이 부족하면) 기업과 공공(?:기관)?이 협력해 조립식 주택인 모듈러 주택을 공급하는 방안까지 검토하고 있다",
          "주거 공급: 민간임대 우선, 부족 시 기업·공공 협력 모듈러(조립식) 주택 검토"),
         (r"민간 임대주택을 우선 활용하고, 공급이 부족하면 기업과 공공(?:기관)?이 모듈러 주택을 공급하는 방안도 검토한다",
@@ -274,8 +292,7 @@ def fact_display(item):
         fields += list(item.get("fact_lines") or [])
         if not fields and item.get("detail"):
             fields.append(item["detail"])
-        if fields and item.get("fact_lines"):
-            lines.append("<b>핵심 내용</b>")
+        # Headline and factual bullets already identify this section.
     for field in fields:
         if re.fullmatch(r"【[^】]+】", str(field).strip()):
             title = str(field).strip()[1:-1]
@@ -328,20 +345,29 @@ def _event_block(item, index, official=False):
         phase = "선행경보(확정 전)"
     else:
         phase = "신규 상태 변화"
+    phase = str(item.get("display_phase") or phase)
     lines = [
         f"<b>■ {index}. {esc(title)}</b>",
-        f"{esc(labels)} · <b>{esc(phase)}</b> · {esc(verification)}" + (" · 누락 보완" if item.get("recovery") else ""),
+        f"<b>{esc(phase)}</b> · {esc(verification)}" + (" · 누락 보완" if item.get("recovery") else ""),
     ]
+    event_date = str(item.get("event_date_kst") or "")
+    if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", event_date):
+        lines.append(f"사건일: {esc(event_date)} · {esc(labels)}")
+    else:
+        lines.append(esc(labels))
     if item.get("verification_upgrade"):
-        lines.append("검증 변화: 기존 보도보다 확인 단계 상승")
+        lines.append("검증: 공식 확인 단계 상승")
     facts = fact_display(item)
     if facts:
         lines.extend(["", *facts])
     body_status = str(item.get("body_status") or "")
     if "미확보" in body_status:
-        lines.extend(["", f"원천 한계: {esc(body_status)}"])
+        if not facts:
+            lines.append("확인 범위: 제목·요약만(세부 원문 미확보)" if not item.get("intake_verified") else f"원천: {esc(body_status)}")
+        elif not item.get("verification_note"):
+            lines.append(f"원천: {esc(body_status)}")
     elif not facts and not official and not item.get("intake_verified"):
-        lines.extend(["", "세부 내용: 확인된 원문 핵심 수치·일정 없음(추가 확인 필요)"])
+        lines.append("확인된 세부 수치·일정 없음")
     note = compact_display(item.get("verification_note"))
     if note:
         lines.extend(["", f"검증: {esc(note)}"])
@@ -353,6 +379,9 @@ def _event_block(item, index, official=False):
         "전력·용수·교통·교육·의료가 실제 착공·가동과 인력 정착을 결정",
         "앵커기업 투자·팹 착공·준공·양산 일정이 후속 발주와 산단 수요를 결정",
         "호남 반도체 국가산단 진행상황과 직접 연결",
+        "람사르 등록 결과가 환경협의 조건과 첫 구간 시간표에 영향을 줄 수 있음",
+        "환경영향평가가 실제 조사 단계로 넘어가는 핵심 관문",
+        "장록습지 수량·수질 검증 범위가 산단 배치·저감대책과 승인 속도에 연결",
     }
     if impact and impact not in generic_impacts:
         if not note:
@@ -396,7 +425,7 @@ def build_message(data: dict) -> str:
         suffix = f"({count}건)" if count else ""
         footer.append(f"조회 한계: 일부 원천 조회 실패{suffix} · 미감지 분야는 미확인")
     elif unchanged:
-        footer.append(f"기타 감시 {'·'.join(unchanged)}: 조회 범위 내 변화 미감지")
+        footer.append("기타: 조회 범위 내 변화 미감지")
     if footer:
         blocks.append("\n".join(footer))
     return "\n\n".join(blocks).strip()

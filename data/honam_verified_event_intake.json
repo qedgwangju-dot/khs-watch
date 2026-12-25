@@ -720,6 +720,133 @@
           "body_status": "공단 원문 7페이지 재게시본; 용역·예산·기간·지역 가점·마감/개찰 확인"
         }
       ]
+    },
+    {
+      "event_family": "honam_policy_announced_2027_20261222",
+      "event_phase": "policy_announced",
+      "display_phase": "정부 공식 계획 발표(사업 실행 전)",
+      "event_date_kst": "2026-12-22",
+      "event_type": "national_economic_policy_honam_schedule",
+      "alert_type": "신규 변화",
+      "recovery": true,
+      "title": "2027년 정부 경제정책 확정·호남 산단 7월 지정 계획",
+      "description": "12/22 제54회 국무회의에서 경제정책방향 확정·발표. 12/24 발송된 두 단일 보도를 공식 계획 한 사건으로 보완.",
+      "stages": [
+        "6_산단투자_기업일정",
+        "5_기반시설_생활SOC"
+      ],
+      "impact": "정부 계획 확정. 실제 산단 지정·착공·기업 계약은 별도.",
+      "reason": "2027년 1분기 전력 착공, 7월 지정 고시, 하반기 송수관 착공 확인.",
+      "verification_note": "재정경제부·정책브리핑 발표 원문 확인. 세부 일정은 별책 공개 재게시본 및 뉴시스·뉴스1·아시아경제 대조(공식 첨부 직접 열람 실패).",
+      "summary_lines": [
+        "산단: 2027년 7월 국가산단 지정 목표(기존 438만평 조성안 유지).",
+        "전력: 2027년 1분기 1단계 공사 착수 계획.",
+        "용수: 2027년 상반기 기본·실시설계 → 하반기 송수관 착공 → 2029년부터 조기 공급 계획.",
+        "기업 지원: 2027년 메가프로젝트 전용보증 2조5,000억원 신설, 2030년까지 전용재원 2조원 조성(호남 단독 배정 아님).",
+        "인력: 광주과학기술원 설계인력 총 1,400명 중 2027년 290명, 남부권 연합공대 총 3,600명 중 2027년 670명 양성 계획."
+      ],
+      "evidence": [
+        {
+          "source": "재정경제부·정책브리핑",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156794893",
+          "published_rfc2822": "",
+          "body_status": "정부 공식 발표 원문 직접 확인·별책 첨부 직접 열람 실패",
+          "official_release_verified": true
+        },
+        {
+          "source": "공개 정책문서 재게시본",
+          "url": "https://k-onegov.kr/doc/1c513219-5cdd-4a7c-a433-647f9653d04d",
+          "published_rfc2822": "",
+          "body_status": "별책 텍스트 재게시본 확인"
+        },
+        {
+          "source": "뉴시스",
+          "url": "https://www.newsis.com/view/NISX20261222_0003920020",
+          "published_rfc2822": "Tue, 22 Dec 2026 18:03:07 +0900",
+          "body_status": "독립 보도 대조"
+        },
+        {
+          "source": "뉴스1(파이낸셜뉴스 재게시)",
+          "url": "https://www.fnnews.com/news/202612221459466912",
+          "published_rfc2822": "",
+          "body_status": "독립 보도 대조"
+        },
+        {
+          "source": "아시아경제",
+          "url": "https://view.asiae.co.kr/article/economic-general/2026122210454370018",
+          "published_rfc2822": "",
+          "body_status": "독립 보도 대조"
+        }
+      ],
+      "covered_title_aliases": [
+        "[2027 경방] 삼성·SK 투자 지원…용인 넘어 호남까지 반도체 거점 확대",
+        "[2027 경제정책] 반도체 생산지도 넓힌다…호남 국가산단 내년 7월 지정",
+        "'호남반도체 국가산단 7월 지정' 내년 경제정책방향 명시",
+        "정부, 내년 7월 호남권 반도체 국가산단 지정…1분기 전력망 착공",
+        "호남 반도체산단 내년 7월 지정…전력·용수 공사도 시작",
+        "호남권 반도체 클러스터 조성 가시화…정부 내년 경제정책 방향에 일정 담겨"
+      ],
+      "covered_article_urls": [
+        "https://www.newsis.com/view/NISX20261222_0003920020",
+        "https://nwww.newsis.com/view/NISX20261222_0003920020",
+        "https://www.fnnews.com/news/202612221459466912",
+        "https://view.asiae.co.kr/article/economic-general/2026122210454370018",
+        "https://www.mt.co.kr/policy/2026/12/23/2026122223461354157"
+      ]
+    },
+    {
+      "event_family": "honam_settlement_meeting_20261217",
+      "event_phase": "meeting_held",
+      "display_phase": "협의체 첫 회의 개최(개발 승인 전)",
+      "event_date_kst": "2026-12-17",
+      "event_type": "urban_convergence_governance_first_meeting",
+      "alert_type": "신규 변화",
+      "recovery": true,
+      "title": "도심융합특구 85만㎡ 배후복합단지 개발 협의체 첫 회의",
+      "description": "12/17 첫 회의, 12/22 시 발표 인용 보도. 12/24 제목만 발송된 주거·연구 복합단지 내용을 보완.",
+      "stages": [
+        "4_정주주거_배후도시"
+      ],
+      "impact": "개발계획 구체화 단계. 실제 실시계획 승인·착공은 아님.",
+      "reason": "2027년 말 국토부 실시계획 승인 신청 및 후속 승인 확인.",
+      "verification_note": "12/22 경향신문·뉴스1·연합뉴스 독립 보도에서 시 발표 대조. 시청 공식 보도자료 직접 확인 전.",
+      "summary_lines": [
+        "진행: 11/18 광주도시공사 예비사업시행자 지정 → 12/17 시·도시공사·전문가 협의체 첫 회의.",
+        "규모: 치평동·마륵동 85만2,693㎡(약 26만평), 기존 개발 50만5,948㎡·미개발 34만6,745㎡. 기존 총사업비 1조5,790억원(신규 증액 아님).",
+        "개발: 기업·연구기관 유치, 연구·실증·업무·주거·문화 복합공간, 에너지 자립·AI 주거 구상. 군공항 이전 후 고도제한 해제 전제.",
+        "일정: 기본계획 변경·실시계획 수립 → 2027년 말 국토부 실시계획 승인 신청 목표."
+      ],
+      "evidence": [
+        {
+          "source": "경향신문",
+          "url": "https://www.khan.co.kr/article/202612221410001",
+          "published_rfc2822": "Tue, 22 Dec 2026 14:10:00 +0900",
+          "body_status": "발행사 기사 확인"
+        },
+        {
+          "source": "뉴스1",
+          "url": "https://www.news1.kr/local/gwangju-jeonnam/6394598",
+          "published_rfc2822": "Tue, 22 Dec 2026 09:01:00 +0900",
+          "body_status": "독립 보도·면적·총사업비 대조"
+        },
+        {
+          "source": "연합뉴스",
+          "url": "https://www.yna.co.kr/view/AKR20261222042900054",
+          "published_rfc2822": "",
+          "body_status": "독립 보도·회의 날짜 대조"
+        }
+      ],
+      "covered_title_aliases": [
+        "전남광주 반도체산단 인근 85만㎡에 주거·연구 복합단지 조성",
+        "전남광주 “반도체산단 인근 85만㎡에 주거·연구 복합단지 조성”",
+        "호남 반도체 배후에 '혁신정주공간' 조성…도심융합특구 속도",
+        "광주 도심융합특구, 군공항이전 고도제한 해제 '고밀도 개발'"
+      ],
+      "covered_article_urls": [
+        "https://www.khan.co.kr/article/202612221410001",
+        "https://www.news1.kr/local/gwangju-jeonnam/6394598",
+        "https://www.yna.co.kr/view/AKR20261222042900054"
+      ]
     }
   ]
 }
