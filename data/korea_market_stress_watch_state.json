@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-25T15:59:36+09:00",
+  "updated_at_kst": "2026-12-25T17:09:41+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-25T15:59:36+09:00",
+    "checked_at_kst": "2026-12-25T17:09:41+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1335.5,
-      "prev_date": "2026-12-23",
-      "prev_value": 1338.9,
-      "change_krw": -3.4,
-      "change_pct": -0.2539,
+      "value": 1337.0,
+      "prev_date": "2026-12-24",
+      "prev_value": 1337.0,
+      "change_krw": 0.0,
+      "change_pct": 0.0,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-24",
@@ -118,10 +118,9 @@
       },
       "naver_prev_date": "2026-12-23",
       "naver_prev_value": 1338.5,
-      "comparison_valid": true,
-      "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
-      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153124200",
-      "seoul_close_title": "*[외환] 원/달러 환율 0.4원 내린 1,338.9원(15:30 기준가)"
+      "comparison_valid": false,
+      "comparison_basis": "서울외환시장 15:30 종가 조회 실패 — 환율 일간·경계 경보 판정 보류",
+      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=8 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f99507d7a10>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
     },
     "ust10": {
       "date": "2026-12-22",
@@ -385,9 +384,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-25T14:45:12+09:00",
-    "checked_at_kst": "2026-12-25T15:59:55+09:00",
-    "gap_minutes": 74.7,
+    "previous_check_kst": "2026-12-25T15:59:36+09:00",
+    "checked_at_kst": "2026-12-25T17:10:21+09:00",
+    "gap_minutes": 70.8,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -456,6 +455,12 @@
       "value": 1335.4,
       "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261224154656608",
       "basis": "서울외환시장 15:30 USD/KRW 종가"
+    },
+    "2026-12-25": {
+      "date": "2026-12-25",
+      "value": 1334.1,
+      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261225154446264",
+      "basis": "서울외환시장 15:30 USD/KRW 종가"
     }
   },
   "fx_close_recovery_pairs": {
@@ -503,12 +508,21 @@
       "current_value": 1335.4,
       "previous_date": "2026-12-23",
       "previous_value": 1338.9
+    },
+    "2026-12-25": {
+      "current_value": 1334.1,
+      "previous_date": "2026-12-24",
+      "previous_value": 1335.4
     }
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-25T15:59:55+09:00",
+    "checked_at_kst": "2026-12-25T17:10:21+09:00",
     "verified_pairs": [
+      [
+        "2026-12-24",
+        "2026-12-25"
+      ],
       [
         "2026-12-23",
         "2026-12-24"
@@ -520,20 +534,10 @@
       [
         "2026-12-21",
         "2026-12-22"
-      ],
-      [
-        "2026-12-18",
-        "2026-12-21"
       ]
     ],
     "errors": [],
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-24",
-        "lookup_error": "ConnectTimeout"
-      }
-    ],
-    "latest_close_date": "2026-12-24"
+    "latest_close_date": "2026-12-25"
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
