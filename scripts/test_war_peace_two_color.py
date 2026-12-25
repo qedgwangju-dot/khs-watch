@@ -59,6 +59,39 @@ class TwoColorTests(unittest.TestCase):
         self.presenter.verify_alert()
         return original, self.watch.ALERT.read_text(encoding='utf-8'), json.loads(self.watch.AUDIT.read_text(encoding='utf-8'))
 
+    def test_unverified_ceasefire_welcome_preserves_negation_and_market(self):
+        row = {'title_original': 'Trump welcomes Russia-Ukraine Christmas ceasefire',
+               'body_verified': False}
+        self.assertTrue(presentation._unverified_ceasefire_welcome_reference(row))
+        self.assertFalse(presentation._unverified_ceasefire_welcome_reference(
+            dict(row, body_verified=True)))
+        for title in ('Trump denies welcoming ceasefire',
+                      'Oil prices rise on ceasefire hopes',
+                      'Trump welcomes ceasefire but threatens attacks'):
+            self.assertFalse(presentation._unverified_ceasefire_welcome_reference(
+                dict(row, title_original=title)))
+
+    def test_run1090_ceasefire_welcome_is_context_not_market(self):
+        fixture = json.loads((Path(__file__).parent/'test_fixtures/war_ceasefire_welcome_run1090.json').read_text(encoding='utf-8'))
+        proof, snapshot = fixture['semantic_proof'], fixture['semantic_snapshot']
+        alert = base64.b64decode(snapshot['alert_utf8_base64'])
+        source = base64.b64decode(snapshot['evidence_utf8_base64'])
+        self.assertEqual(hashlib.sha256(alert).hexdigest(), proof['alert_sha256'])
+        self.assertEqual(hashlib.sha256(source).hexdigest(), proof['evidence_sha256'])
+        shown, receipt = presentation.project(stage, alert.decode('utf-8'), json.loads(source), proof, snapshot)
+        row = next(r for r in receipt['articles'] if r.get('rendered'))
+        self.assertIsNone(row['classification_color'])
+        self.assertEqual(row['display_section'], 'context_reference')
+        self.assertIn('휴전 환영 발언', shown)
+        self.assertIn('본문 미확인', shown)
+        self.assertNotIn('<b>시장 참고</b>', shown)
+        (self.folder / presentation.STAGE_ALERT).write_bytes(alert)
+        (self.folder / presentation.STAGE_EVIDENCE).write_bytes(source)
+        self.watch.ALERT.write_text(shown, encoding='utf-8')
+        self.watch.AUDIT.write_text(json.dumps(receipt, ensure_ascii=False), encoding='utf-8')
+        self.watch.PENDING.write_text(json.dumps({'ids': [r['id'] for r in receipt['articles'] if r.get('rendered')]}), encoding='utf-8')
+        self.presenter.verify_alert()
+
     def test_reported_violation_requires_verified_kinetic_evidence(self):
         row = {'title_original': 'Officials report ceasefire violations',
                'description': 'The violations have caused casualties.',
