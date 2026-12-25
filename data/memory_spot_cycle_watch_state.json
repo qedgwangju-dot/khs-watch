@@ -2219,7 +2219,7 @@
     "4f4f5e6fd2350a3ae2200559": {
       "title": "Gaming PC Prices Could Increase 15.7% in 2027 Amid Global Memory Shortage - NoobFeed",
       "source": "NoobFeed",
-      "published_kst": "2026-12-17T08:14:00+09:00",
+      "published_kst": "2026-12-17T17:00:00+09:00",
       "first_seen_kst": "2026-12-17T06:57:29+09:00"
     },
     "8fb26304e0a2dc6c1dcc7181": {
@@ -2501,7 +2501,7 @@
     "9b1b2cd5ccd05cf164738472": {
       "title": "U.S. Export Controls Tighten Demand, TrendForce Forecasts Mild NAND Flash Oversupply in 2027 - BigGo Finance",
       "source": "BigGo Finance",
-      "published_kst": "2026-12-24T20:58:58+09:00",
+      "published_kst": "2026-12-24T12:55:00+09:00",
       "first_seen_kst": "2026-12-24T21:15:57+09:00"
     },
     "e01c6fcf42f5b67a3811e7dd": {
@@ -2515,11 +2515,17 @@
       "source": "S저널",
       "published_kst": "2026-12-24T14:12:20+09:00",
       "first_seen_kst": "2026-12-25T01:44:47+09:00"
+    },
+    "8767c525b188d981b3e2fc13": {
+      "title": "메모리 현물가 하락세, NAND 플래시 3~4월 고점 대비 59% 폭락하며 두 달 만에 반토막 - VOCO News",
+      "source": "VOCO News",
+      "published_kst": "2026-12-25T17:46:45+09:00",
+      "first_seen_kst": "2026-12-26T01:48:31+09:00"
     }
   },
-  "updated_at_kst": "2026-12-25T21:05:06+09:00",
-  "last_scan_count": 39,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-26T01:48:31+09:00",
+  "last_scan_count": 40,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2579,29 +2585,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-25T18:15:35+09:00",
+  "last_successful_delivery_kst": "2026-12-26T01:48:59+09:00",
   "telegram_message_ids": [
-    825,
-    826
+    827,
+    828
   ],
-  "telegram_message_id": 826,
+  "telegram_message_id": 828,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      825,
-      826
+      827,
+      828
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-25T18:15:35+09:00",
-    "alert_signature": "9bbc7d2f25d336f3eb594cb00404195a23359ed00054494280bbdd404e954bc9",
+    "confirmed_at_kst": "2026-12-26T01:48:59+09:00",
+    "alert_signature": "8ecb796c3db26ba02100706bc7a4769e39cd37f871eb4a234c62b1529daf9046",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      825,
-      826
+      827,
+      828
     ],
     "photo_count": 2
   },
@@ -2915,7 +2921,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-25",
+      "checked_date": "2026-12-26",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3820,10 +3826,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-25T20:59:29+09:00",
+    "started_at_kst": "2026-12-26T01:43:19+09:00",
     "rss_error_count": 0,
-    "run_id": "51781052397",
-    "finished_at_kst": "2026-12-25T21:05:27+09:00",
+    "run_id": "51815732008",
+    "finished_at_kst": "2026-12-26T01:49:02+09:00",
     "complete": false,
     "source_held": true
   },
