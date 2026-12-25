@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-25T10:47:50+00:00",
+  "updated_at_utc": "2026-12-25T17:00:56+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -360,8 +360,8 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-25T10:47:49+00:00",
-      "verification_offset": 24,
+      "last_verification_attempt": "2026-12-25T17:00:55+00:00",
+      "verification_offset": 4,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 1
     }
@@ -600,18 +600,6 @@
         "source": "explainx.ai",
         "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOZjVZSGNZbFo5Sml4OTBLWVJZNlhPMkdLWlB1VG9mSktFb0tIckVENkM3YlVLMVVudmk4S3Jxc2J2LVJJVUNid3p6M3poWmtnbUJxTFRqdlkwX2pUTl94ZHUwSTFNV0VRNl85aFoyNkJGMmNqNVpBYm4tdFh2M3B5UFBXMXNFTWZFRnJncERmVmVBdGJENGdBcG10TmlQeHBablEwY3MxTjZmT3lsb2FjbnJMTjRyNmlhb3BublBFMEQ1VXBl?oc=5",
         "published": "2026-12-19T00:00:00+00:00"
-      },
-      {
-        "title": "Regulators weigh loosening restrictions for Shell plastics plant with dozens of air violations - NewsBreak: Local News & Alerts",
-        "source": "NewsBreak: Local News & Alerts",
-        "link": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxPbFVYMmhNbVQtOFdudW1iVWFRVnpSUGE5TEp6ZVBuSU80aDRvOGY0VHYwM3pUdF9IMk44NW1tNlhCUzdWY21XMlNoSmhWNDdaNVJxdG9xcmJrZ0FkdEo1WGhobDFaQ1hKRkVYdlF4NnV1bjhPZkU5WmJkckJyUWpJNENGbURjemJUWmVZUlZMTzFxSGJtRDFHR18tR2IzZ3pRU09jTEp3RE5tMGVQdDNlWUdfUHlmMlpadTZOS0FfRHdnV0tTN1NjTnJYdDZCRjB0NmNiREtzXzYxZ1pIc1l2eDF4Q1hjaVpHSkhVdHloOA?oc=5",
-        "published": "2026-12-18T11:28:07+00:00"
-      },
-      {
-        "title": "SpaceXSI failed to conceal the extent of the environmental disaster - Universe Space Tech",
-        "source": "Universe Space Tech",
-        "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNN0dOeHZENGFxT29qbkctSldacHgxalFRSVZlNnFkQjRzTUNGWThrZWlpMmxoQnJYSmRpM0ozQUxFNjBsdDhRRGZLYkRDQTlYS2h2REJLMjQyNDBHVnM5ZVFOVUYzZUl3TjdYem54TnBWZjBkZ3pXMFVvWk8zWElLTGhZWGQ3MkswNHphSW1vc3ZTV2FRMVRFWGZJb2pyY2lua3RjRlpjYWs?oc=5",
-        "published": "2026-12-18T11:05:13+00:00"
       }
     ],
     "Meta": [
@@ -900,8 +888,8 @@
     ]
   },
   "rss_rows_received": 45,
-  "rss_rows_retained": 85,
-  "rss_unpaired_rows": 68,
+  "rss_rows_retained": 83,
+  "rss_unpaired_rows": 66,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
