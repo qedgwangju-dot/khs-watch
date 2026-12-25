@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-25T16:42:14+09:00",
+  "updated_at_kst": "2026-12-26T00:18:40+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -291,7 +291,7 @@
     "current_avg": 1336.38,
     "change_krw": -80.86
   },
-  "last_scan_items": 3,
+  "last_scan_items": 2,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-17T07:55:28+09:00",
