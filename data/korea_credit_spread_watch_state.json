@@ -254,6 +254,16 @@
       "chart_sha256": "a3632b183267d160f5810534fd2983ad960a4468e90008e4b31cc25e25654ee5",
       "resolved_at_kst": "2026-12-24T07:13:32+09:00",
       "message_id": 846
+    },
+    "2026-12-25": {
+      "run_id": "51703498692",
+      "run_attempt": "1",
+      "official_date": "20261224",
+      "status": "unconfirmed",
+      "reserved_at_kst": "2026-12-25T10:42:28+09:00",
+      "policy_ids": [],
+      "message_sha256": "7d69b954dd01661e0103031f67d25113ab43b527a6f008774521fa748e9fce40",
+      "chart_sha256": "9bb4251791d90e63b8d142cdf88d03478444d03b74604633a0986a14a9e92261"
     }
   },
   "policy_reported": {
