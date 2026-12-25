@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-25T06:26:39+09:00",
+  "updated_at_kst": "2026-12-25T09:31:44+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-25T06:26:39+09:00",
+    "checked_at_kst": "2026-12-25T09:31:44+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1334.5,
+      "value": 1334.0,
       "prev_date": "2026-12-23",
       "prev_value": 1338.9,
-      "change_krw": -4.4,
-      "change_pct": -0.3286,
+      "change_krw": -4.9,
+      "change_pct": -0.366,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-24",
@@ -385,9 +385,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-25T05:16:14+09:00",
-    "checked_at_kst": "2026-12-25T06:26:52+09:00",
-    "gap_minutes": 70.6,
+    "previous_check_kst": "2026-12-25T06:26:39+09:00",
+    "checked_at_kst": "2026-12-25T09:32:04+09:00",
+    "gap_minutes": 185.4,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -507,7 +507,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-25T06:26:52+09:00",
+    "checked_at_kst": "2026-12-25T09:32:04+09:00",
     "verified_pairs": [
       [
         "2026-12-23",
@@ -527,12 +527,6 @@
       ]
     ],
     "errors": [],
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-24",
-        "lookup_error": "ConnectTimeout"
-      }
-    ],
     "latest_close_date": "2026-12-24"
   },
   "delivery_health": {
