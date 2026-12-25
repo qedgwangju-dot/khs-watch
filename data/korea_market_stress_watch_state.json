@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-26T05:09:56+09:00",
+  "updated_at_kst": "2026-12-26T05:55:03+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-26T05:09:56+09:00",
+    "checked_at_kst": "2026-12-26T05:55:03+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1339.5,
+      "value": 1340.0,
       "prev_date": "2026-12-23",
       "prev_value": 1338.9,
-      "change_krw": 0.6,
-      "change_pct": 0.0448,
+      "change_krw": 1.1,
+      "change_pct": 0.0822,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-24",
@@ -399,9 +399,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-26T00:46:28+09:00",
-    "checked_at_kst": "2026-12-26T05:10:12+09:00",
-    "gap_minutes": 263.7,
+    "previous_check_kst": "2026-12-26T05:09:56+09:00",
+    "checked_at_kst": "2026-12-26T05:55:19+09:00",
+    "gap_minutes": 45.4,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -532,7 +532,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-26T05:10:12+09:00",
+    "checked_at_kst": "2026-12-26T05:55:19+09:00",
     "verified_pairs": [
       [
         "2026-12-24",
