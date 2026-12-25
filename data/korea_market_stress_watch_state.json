@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-25T10:40:32+09:00",
+  "updated_at_kst": "2026-12-25T14:45:12+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,26 +96,17 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-25T10:40:32+09:00",
+    "checked_at_kst": "2026-12-25T14:45:12+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1334.0,
+      "value": 1335.0,
       "prev_date": "2026-12-23",
       "prev_value": 1338.9,
-      "change_krw": -4.9,
-      "change_pct": -0.366,
+      "change_krw": -3.9,
+      "change_pct": -0.2913,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
-      "ecos_official": {
-        "date": "2026-12-24",
-        "value": 1338.2,
-        "item_name": "원/미국달러(매매기준율)",
-        "unit": "원",
-        "stat_code": "731Y001",
-        "item_code": "0000001",
-        "source": "https://ecos.bok.or.kr/api/",
-        "role": "한국은행 공식 일일 검증값(장중 경보 판정에는 사용하지 않음)"
-      },
+      "ecos_error": "ConnectTimeout: ECOS 공식 일일값 조회 실패(인증정보 비노출)",
       "naver_prev_date": "2026-12-23",
       "naver_prev_value": 1338.5,
       "comparison_valid": true,
@@ -130,14 +121,6 @@
       "prev_value": 5.02,
       "change_bp": 0.0,
       "source": "https://fred.stlouisfed.org/series/DGS10"
-    },
-    "policy_spread": {
-      "date": "2026-12-24",
-      "fed_upper": 4.25,
-      "bok_base": 3.25,
-      "spread_pp": 1.0,
-      "fed_source": "https://fred.stlouisfed.org/series/DFEDTARU",
-      "bok_source": "https://www.bok.or.kr/portal/singl/baseRate/list.do?menuNo=200656"
     },
     "foreign_flow": {
       "date": "2026-12-24",
@@ -385,9 +368,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-25T09:31:44+09:00",
-    "checked_at_kst": "2026-12-25T10:40:50+09:00",
-    "gap_minutes": 69.1,
+    "previous_check_kst": "2026-12-25T10:40:32+09:00",
+    "checked_at_kst": "2026-12-25T14:54:19+09:00",
+    "gap_minutes": 253.8,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -507,7 +490,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-25T10:40:50+09:00",
+    "checked_at_kst": "2026-12-25T14:54:19+09:00",
     "verified_pairs": [
       [
         "2026-12-23",
@@ -527,12 +510,6 @@
       ]
     ],
     "errors": [],
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-24",
-        "lookup_error": "ConnectTimeout"
-      }
-    ],
     "latest_close_date": "2026-12-24"
   },
   "delivery_health": {
