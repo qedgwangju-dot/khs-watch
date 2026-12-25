@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-25T17:09:41+09:00",
+  "updated_at_kst": "2026-12-25T23:39:33+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,31 +96,23 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-25T17:09:41+09:00",
+    "checked_at_kst": "2026-12-25T23:39:33+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
-      "value": 1337.0,
-      "prev_date": "2026-12-24",
-      "prev_value": 1337.0,
-      "change_krw": 0.0,
-      "change_pct": 0.0,
+      "value": 1339.5,
+      "prev_date": "2026-12-23",
+      "prev_value": 1338.9,
+      "change_krw": 0.6,
+      "change_pct": 0.0448,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
-      "ecos_official": {
-        "date": "2026-12-24",
-        "value": 1338.2,
-        "item_name": "원/미국달러(매매기준율)",
-        "unit": "원",
-        "stat_code": "731Y001",
-        "item_code": "0000001",
-        "source": "https://ecos.bok.or.kr/api/",
-        "role": "한국은행 공식 일일 검증값(장중 경보 판정에는 사용하지 않음)"
-      },
+      "ecos_error": "ConnectTimeout: ECOS 공식 일일값 조회 실패(인증정보 비노출)",
       "naver_prev_date": "2026-12-23",
       "naver_prev_value": 1338.5,
-      "comparison_valid": false,
-      "comparison_basis": "서울외환시장 15:30 종가 조회 실패 — 환율 일간·경계 경보 판정 보류",
-      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=8 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f99507d7a10>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
+      "comparison_valid": true,
+      "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
+      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153124200",
+      "seoul_close_title": "*[외환] 원/달러 환율 0.4원 내린 1,338.9원(15:30 기준가)"
     },
     "ust10": {
       "date": "2026-12-22",
@@ -129,14 +121,6 @@
       "prev_value": 5.02,
       "change_bp": 0.0,
       "source": "https://fred.stlouisfed.org/series/DGS10"
-    },
-    "policy_spread": {
-      "date": "2026-12-24",
-      "fed_upper": 4.25,
-      "bok_base": 3.25,
-      "spread_pp": 1.0,
-      "fed_source": "https://fred.stlouisfed.org/series/DFEDTARU",
-      "bok_source": "https://www.bok.or.kr/portal/singl/baseRate/list.do?menuNo=200656"
     },
     "foreign_flow": {
       "date": "2026-12-24",
@@ -152,21 +136,35 @@
     },
     "global_wave_news": [],
     "hyperscaler_capex_news": [],
-    "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
-    "ls_flow_validation": {},
-    "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
+    "kospi_close": {
+      "date": "2026-12-24",
+      "close": 5246.43,
+      "change_pct": 0.44,
+      "source": "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=5&page=1"
+    },
+    "flow_finality_note": "외국인 임계치 경보는 18:10 이후 재조회한 마감값으로만 판정. KRX는 당일 최종 투자자별 매매내역을 오후 6시 이후 제공하며, 자동화에서는 접근 가능한 KRX 기반 네이버 국내증시 데이터를 재조회해 사용.",
+    "krx_flow_info_url": "https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT022",
+    "kosdaq_close": {
+      "date": "2026-12-24",
+      "close": 737.23,
+      "change_pct": -0.45,
+      "source": "https://m.stock.naver.com/api/index/KOSDAQ/price?pageSize=5&page=1"
+    },
     "kosdaq_foreign_flow": {
       "date": "2026-12-24",
       "daily_eok": 401.0,
       "daily_krw": 40100000000,
+      "three_day_eok": -2240.0,
+      "three_day_krw": -224000000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
       "source_label": "LS t1665 일자별 확정 복원",
       "unavailable": false,
-      "finality": "확정",
-      "three_day_eok": -2240.0,
-      "three_day_krw": -224000000000,
-      "three_day_available": true
+      "finality": "확정"
     },
+    "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
+    "ls_flow_validation": {},
+    "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
       "KOSPI 2026-12-24 확정 순수급 -3,987억원; 3거래일 -15,024억원",
       "KOSDAQ 2026-12-24 확정 순수급 +401억원; 3거래일 -2,240억원"
@@ -384,9 +382,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-25T15:59:36+09:00",
-    "checked_at_kst": "2026-12-25T17:10:21+09:00",
-    "gap_minutes": 70.8,
+    "previous_check_kst": "2026-12-25T17:09:41+09:00",
+    "checked_at_kst": "2026-12-25T23:48:45+09:00",
+    "gap_minutes": 399.1,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -517,7 +515,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-25T17:10:21+09:00",
+    "checked_at_kst": "2026-12-25T23:48:45+09:00",
     "verified_pairs": [
       [
         "2026-12-24",
