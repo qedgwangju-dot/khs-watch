@@ -5,7 +5,7 @@
   "parts": [
     {
       "sha256": "6e413e89bfce2c2e576b9d1e418a9f2690ce057f01053932b943b9508bdbdcce",
-      "status": "ready"
+      "status": "inflight"
     },
     {
       "sha256": "9ffb60f340588551c86f08812e5fcf316cd39b4823423b38258810f1f6946a10",
@@ -13,5 +13,5 @@
     }
   ],
   "route_key": "28ab9d37a46e5edf3f96d6f6bbbb292ac9b3a1697f5f90162b233e297eccfc0c",
-  "updated_at_kst": "2026-12-25T12:25:57+09:00"
+  "updated_at_kst": "2026-12-25T12:25:58+09:00"
 }
