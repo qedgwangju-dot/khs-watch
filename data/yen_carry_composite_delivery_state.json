@@ -1,19 +1,17 @@
 {
   "version": 1,
-  "baseline": "2026-12-25T04:38:16+09:00",
-  "event_key": "461bca1df13ff01c52b643b60777be48211d7a78224238242554cc7231291d4c",
+  "baseline": "2026-12-25T08:47:59+09:00",
+  "event_key": "6988eaf9e015375a9b27d8ae4a4aa043fa5d7f197bf29a5fdc4c9473a437cf6d",
   "parts": [
     {
-      "sha256": "085e58ab9cb3423bb0ebfef741dc7a8000852f83f06dcabfbcd1bf3abb4f5576",
-      "status": "confirmed",
-      "receipt_sha256": "ee6a3ef021db36e12884475f72f78a5756f4c6e3a47942e49e840a85c27e542a"
+      "sha256": "6e413e89bfce2c2e576b9d1e418a9f2690ce057f01053932b943b9508bdbdcce",
+      "status": "ready"
     },
     {
-      "sha256": "18ab3372bd5dfd85880a989c33a8f40057029179f779fd10fade446bdd297e72",
-      "status": "confirmed",
-      "receipt_sha256": "25d3ae26cdd4a0efcf86f0a8b6519c07f893129dd949711910730ff5f72f3eac"
+      "sha256": "9ffb60f340588551c86f08812e5fcf316cd39b4823423b38258810f1f6946a10",
+      "status": "ready"
     }
   ],
   "route_key": "28ab9d37a46e5edf3f96d6f6bbbb292ac9b3a1697f5f90162b233e297eccfc0c",
-  "updated_at_kst": "2026-12-25T08:48:57+09:00"
+  "updated_at_kst": "2026-12-25T12:25:57+09:00"
 }
