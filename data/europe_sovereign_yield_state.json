@@ -1,5 +1,5 @@
 {
-  "gap_since_previous_check_minutes": 265,
+  "gap_since_previous_check_minutes": 415,
   "source_status": {
     "fr10": "stale",
     "de10": "stale",
@@ -10,15 +10,15 @@
     "uk_mkt": "verified"
   },
   "source_status_fail_streak": {
-    "fr10": 1,
-    "de10": 1,
-    "uk10": 7,
+    "fr10": 2,
+    "de10": 2,
+    "uk10": 8,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
     "uk_mkt": 0
   },
-  "last_checked_kst": "2026-12-25T11:38:43+09:00",
+  "last_checked_kst": "2026-12-25T18:34:03+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -1130,6 +1130,10 @@
       {
         "date": "2026-12-24",
         "value": 3.26
+      },
+      {
+        "date": "2026-12-25",
+        "value": 3.26
       }
     ],
     "it10": [
@@ -1351,6 +1355,10 @@
       },
       {
         "date": "2026-12-24",
+        "value": 4.33
+      },
+      {
+        "date": "2026-12-25",
         "value": 4.33
       }
     ],
@@ -1590,8 +1598,8 @@
     "de10": "2026-12-23",
     "uk10": "2026-12-17",
     "fr_mkt": "2026-12-24",
-    "de_mkt": "2026-12-24",
-    "it10": "2026-12-24",
+    "de_mkt": "2026-12-25",
+    "it10": "2026-12-25",
     "uk_mkt": "2026-12-24"
   },
   "last_values": {
@@ -1607,6 +1615,7 @@
     "fr10": "공식자료 이전 관측일 2026-12-22 대비",
     "de10": "공식자료 이전 관측일 2026-12-22 대비",
     "uk10": "공식자료 이전 관측일 2026-12-16 대비",
+    "de_mkt": "자료제공사가 명시한 전 거래일 대비",
     "uk_mkt": "자료제공사가 명시한 전 거래일 대비"
   },
   "stale": [
@@ -1706,7 +1715,7 @@
         "series_id": "IRLTLT01GBM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01GBM156N",
-        "verified_on": "2026-12-24T11:58:36+09:00",
+        "verified_on": "2026-12-25T18:34:03+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1858,7 +1867,7 @@
         "series_id": "IRLTLT01FRM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01FRM156N",
-        "verified_on": "2026-12-24T11:58:36+09:00",
+        "verified_on": "2026-12-25T18:34:03+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2010,7 +2019,7 @@
         "series_id": "IRLTLT01ITM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01ITM156N",
-        "verified_on": "2026-12-24T11:58:36+09:00",
+        "verified_on": "2026-12-25T18:34:03+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2158,7 +2167,7 @@
         "series_id": "IRLTLT01DEM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01DEM156N",
-        "verified_on": "2026-12-24T11:58:36+09:00",
+        "verified_on": "2026-12-25T18:34:03+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2309,7 +2318,7 @@
     }
   },
   "monthly_chart_status": {
-    "checked_at_kst": "2026-12-24T11:58:36+09:00",
+    "checked_at_kst": "2026-12-25T18:34:03+09:00",
     "latest_common_month": "2026-10-01",
     "last_completed_month": "2026-11-01",
     "modes": {
@@ -2360,7 +2369,6 @@
       "de_mkt": "2026-11-01"
     }
   },
-  "monthly_chart_refresh_error": null,
   "france_credit": {
     "last_official": {
       "agency": "Moody's",
@@ -2406,10 +2414,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-25T11:38:52+09:00",
-    "source_fail_streak": 297,
+    "checked_at_kst": "2026-12-25T18:34:10+09:00",
+    "source_fail_streak": 298,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-25T11:38:52+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-25T18:34:10+09:00",
     "source_access": "access_restricted"
   }
 }
