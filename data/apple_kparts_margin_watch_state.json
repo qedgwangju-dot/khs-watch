@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-25T10:01:19+09:00",
+  "updated_at_kst": "2026-12-25T16:42:14+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -216,6 +216,7 @@
     "cf5a9c38bf692484c028450f",
     "d05709320f5fd5f6652edaa3",
     "d1b58ea777a8acc655ee721a",
+    "d23182594c32a8f0bd300c8a",
     "d26b9e6039cbd8f121ba55f7",
     "d2f68bfda551eb2398f53e27",
     "d40cd953930c5e0af1cc1035",
@@ -290,7 +291,7 @@
     "current_avg": 1336.38,
     "change_krw": -80.86
   },
-  "last_scan_items": 1,
+  "last_scan_items": 3,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-17T07:55:28+09:00",
@@ -300,16 +301,10 @@
     "apple|micron|lpddr5x|modem|2026-12-16|official-agreements",
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
   ],
-  "news_source_status": "partial",
-  "news_source_errors": [
-    "ko:HTTPError",
-    "ko:HTTPError",
-    "ko:HTTPError",
-    "en:HTTPError",
-    "ko:HTTPError"
-  ],
+  "news_source_status": "complete",
+  "news_source_errors": [],
   "news_queries_attempted": 10,
-  "news_queries_successful": 5,
+  "news_queries_successful": 10,
   "mlcc_report_health": {
     "status": "already_checkpointed"
   },
