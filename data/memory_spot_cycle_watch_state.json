@@ -2267,7 +2267,7 @@
     "0e64c7cfd09025bfbf2180b5": {
       "title": "Micron CEO says HBM5 will need over 5x more wafers than standard DRAM - Crypto Briefing",
       "source": "Crypto Briefing",
-      "published_kst": "2026-12-18T06:43:05+09:00",
+      "published_kst": "2026-12-17T17:00:00+09:00",
       "first_seen_kst": "2026-12-18T08:49:46+09:00"
     },
     "beb1270405c662187489b12a": {
@@ -2517,8 +2517,8 @@
       "first_seen_kst": "2026-12-25T01:44:47+09:00"
     }
   },
-  "updated_at_kst": "2026-12-25T13:39:19+09:00",
-  "last_scan_count": 42,
+  "updated_at_kst": "2026-12-25T18:15:06+09:00",
+  "last_scan_count": 39,
   "last_new_count": 0,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2579,29 +2579,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-25T01:45:20+09:00",
+  "last_successful_delivery_kst": "2026-12-25T18:15:35+09:00",
   "telegram_message_ids": [
-    823,
-    824
+    825,
+    826
   ],
-  "telegram_message_id": 824,
+  "telegram_message_id": 826,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      823,
-      824
+      825,
+      826
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-25T01:45:20+09:00",
-    "alert_signature": "c53d04f23243f5ec7d5aa96beca3bc9a65d84870ba3620e8a82cceda91e0fe41",
+    "confirmed_at_kst": "2026-12-25T18:15:35+09:00",
+    "alert_signature": "9bbc7d2f25d336f3eb594cb00404195a23359ed00054494280bbdd404e954bc9",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      823,
-      824
+      825,
+      826
     ],
     "photo_count": 2
   },
@@ -3290,33 +3290,33 @@
       "existing_covered_service_license_days": 90,
       "rule_source_url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
     },
-    "index_event_id": "ornn-ocpi:2026-12-23:47204ac6171ad38f",
+    "index_event_id": "ornn-ocpi:2026-12-24:818eb9e21e2437ee",
     "index": {
-      "settlement_date": "2026-12-23",
+      "settlement_date": "2026-12-24",
       "models": {
         "H100 SXM": {
-          "usd_per_gpu_hour": 2.58,
-          "one_day_pct": -7.5,
-          "seven_day_pct": -2.3,
-          "thirty_day_pct": -14.9
+          "usd_per_gpu_hour": 2.65,
+          "one_day_pct": 2.7,
+          "seven_day_pct": 5.2,
+          "thirty_day_pct": -16.1
         },
         "H200": {
-          "usd_per_gpu_hour": 4.99,
-          "one_day_pct": -0.4,
-          "seven_day_pct": -1.0,
-          "thirty_day_pct": -18.5
+          "usd_per_gpu_hour": 4.63,
+          "one_day_pct": -7.2,
+          "seven_day_pct": -6.5,
+          "thirty_day_pct": -29.1
         },
         "B200": {
-          "usd_per_gpu_hour": 7.87,
-          "one_day_pct": 0.1,
-          "seven_day_pct": -7.0,
-          "thirty_day_pct": -13.1
+          "usd_per_gpu_hour": 7.81,
+          "one_day_pct": -0.8,
+          "seven_day_pct": -6.5,
+          "thirty_day_pct": -13.9
         },
         "B300": {
-          "usd_per_gpu_hour": 10.1,
-          "one_day_pct": -4.4,
-          "seven_day_pct": -0.8,
-          "thirty_day_pct": -9.7
+          "usd_per_gpu_hour": 9.99,
+          "one_day_pct": -1.1,
+          "seven_day_pct": -2.2,
+          "thirty_day_pct": -8.1
         }
       },
       "source_url": "https://data.ornn.com/gpu-cloud-price-comparison",
@@ -3820,10 +3820,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-25T13:34:34+09:00",
+    "started_at_kst": "2026-12-25T18:10:19+09:00",
     "rss_error_count": 0,
-    "run_id": "51724805638",
-    "finished_at_kst": "2026-12-25T13:39:39+09:00",
+    "run_id": "51759949701",
+    "finished_at_kst": "2026-12-25T18:15:38+09:00",
     "complete": false,
     "source_held": true
   },
