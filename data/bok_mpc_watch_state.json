@@ -238,8 +238,8 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-24T20:54:03+09:00",
-        "risk_score": 6,
+        "updated_at_kst": "2026-12-25T12:01:30+09:00",
+        "risk_score": 5,
         "grade_emoji": "🟠",
         "grade_label": "인상 압력 높음",
         "next_mpc_date": "2027-01-14",
@@ -252,7 +252,7 @@
           "household": "ok",
           "housing": "failed",
           "oil": "ok",
-          "rhetoric": "ok",
+          "rhetoric": "partial",
           "research": "ok",
           "schedule": "planned"
         },
@@ -260,7 +260,7 @@
           "물가": 2,
           "가계대출": 2,
           "주택가격": 0,
-          "유가": 1,
+          "유가": 0,
           "공식 정책": 1
         },
         "components": {
@@ -292,13 +292,9 @@
           },
           "housing": null,
           "oil": {
-            "date": "2026-12-23",
-            "brent_usd": 90.65,
+            "date": "2026-12-24",
+            "brent_usd": 88.22,
             "series": [
-              {
-                "date": "2026-12-16",
-                "close": 86.18
-              },
               {
                 "date": "2026-12-17",
                 "close": 89.66
@@ -318,9 +314,13 @@
               {
                 "date": "2026-12-23",
                 "close": 90.65
+              },
+              {
+                "date": "2026-12-24",
+                "close": 88.22
               }
             ],
-            "change_5d_pct": 5.19,
+            "change_5d_pct": -1.61,
             "price_type": "최근 확정 일봉 종가",
             "source": "Yahoo Finance BZ=F",
             "source_tier": "시장자료",
@@ -354,7 +354,374 @@
         }
       }
     },
-    "pending": {},
+    "pending": {
+      "7c51e588d4664284fea602713c7909bb84adea2816c8283a829d1b67d2f7c3d8": {
+        "parts": [
+          {
+            "text": "🏦 <b>한국은행 추가인상 조건 업데이트 — 🟠 인상 압력 높음</b>\n\n• 현재 판정: <b>🟠 인상 압력 높음</b> / 위험점수 <b>5</b>\n• <b>추가 인상 압력 높음(결정 미확정)</b>\n• 위험점수는 통계적 확률이 아니라 정책 조건 판정값\n• 기준금리 <b>3.25%</b>\n• 다음 금리 결정회의: <b>2027-01-14</b> (공식 연간 예정표·변경 미검증)\n• 점수 구성: 물가 +2 / 가계대출 +2 / 주택가격 +0 / 유가 +0 / 공식 정책 +1\n\n<b>이번에 달라진 점</b>\n• 브렌트 선물 상승압력 완화: +5.2% → -1.6% (5거래일; 상승 위험은 구간에 따라 잔존)\n\n<b>① 핵심 지표 | 직전 → 현재</b>\n🔴 인상압력 강화  🟢 완화  ⚪ 미확인\n• 2026-11 물가(전년 동월 대비)\n• 12월 18일 2025년 기준 개편: 현재 수치는 개편 전 월간 보도자료, 신기준 월별 비교 미확인\n🟢 전체 물가: 2.8% → <b>2.7%</b> ↓ (-0.1%p)\n🔴 근원물가(식료품·에너지 제외): 2.8% → <b>2.9%</b> ↑ (+0.1%p)\n• 2026-11 전 금융권 월간 순증감\n🟢 가계대출: +6.4조원 → <b>+5.8조원</b> ↓ (-0.6조원)\n🔴 주택담보대출: +3.9조원 → <b>+4.1조원</b> ↑ (+0.2조원)\n• 기타대출: <b>+1.7조원</b> (총액−주담대, 반올림 차이 가능)\n▫️ 브렌트유(2026-12-24, 확정 일봉): <b>88.22달러/배럴</b> / 5거래일 -1.6%\n⚪ 주택가격: 공식 자동추출 미확인 / 점수 제외\n\n<b>② 한은 발언 변화</b>\n• 발언 원천 일부/전체 조회 실패: 새 변화 없음으로 확정하지 않음\n\n<b>③ 최종 판정</b>\n• <b>주택담보대출·한은 물가·긴축 관련 발언 때문에 인상 압력이 높은 상태지만, 다음 회의 즉시 인상을 단정할 단계는 아님</b>\n\n<b>원문·근거</b>\n<a href=\"https://mods.go.kr/board.es?mid=b70203010000&amp;bid=213&amp;list_no=448189&amp;act=view&amp;mainXml=Y\">• 소비자물가 공식자료</a>\n<a href=\"https://www.fsc.go.kr/no010101/88341?srchCtgry=&amp;curPage=&amp;srchKey=&amp;srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&amp;srchBeginDt=&amp;srchEndDt=\">• 가계대출 공식자료</a>\n<a href=\"https://www.korea.kr/briefing/policyBriefingView.do?newsId=156794529\">• 물가지수 개편 공식자료</a>\n<a href=\"https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&amp;nttId=11066075\">• 한국은행 금통위 일정</a>",
+            "status": "queued",
+            "visual": {
+              "current": {
+                "updated_at_kst": "2026-12-11T02:58:46+09:00",
+                "event_hash": "010fbff936ae4e08fdc2193c8616ce2aa148731da24c0a04f6d3d43a78d36516",
+                "statement_hash": "82450282cef3e2dd34186e26b9d68c86983dc5c6de8a889d33eb7b233f4cdf63",
+                "statement": {
+                  "title": "통화정책방향(2026.11.26)",
+                  "url": "https://www.bok.or.kr/portal/bbs/P0000559/view.do?nttId=11067084&menuNo=200690",
+                  "hash": "82450282cef3e2dd34186e26b9d68c86983dc5c6de8a889d33eb7b233f4cdf63",
+                  "parser_version": 5,
+                  "rate_from": 3.0,
+                  "rate_to": 3.25,
+                  "vote_for": 5,
+                  "minority_opinions": [
+                    {
+                      "name": "황건일",
+                      "direction": "동결",
+                      "target_rate": 3.0
+                    },
+                    {
+                      "name": "이수형",
+                      "direction": "동결",
+                      "target_rate": 3.0
+                    }
+                  ],
+                  "minority_hold_names": [
+                    "황건일",
+                    "이수형"
+                  ],
+                  "minority_hold": true,
+                  "growth_this": 3.9,
+                  "growth_next": 4.1,
+                  "cpi_this": 2.7,
+                  "cpi_next": 2.4,
+                  "inflation_next_up": true,
+                  "core_this": 2.6,
+                  "core_next": 2.6,
+                  "flags": {
+                    "preemptive": false,
+                    "hike_bias": false,
+                    "timing_speed": true,
+                    "housing": true,
+                    "household_debt": true,
+                    "fx_volatility": false,
+                    "domestic_recovery": true,
+                    "inflation_next_up": true
+                  }
+                },
+                "dotplot_hash": "8715069b2cce873761db745666024bc7e552e5b1deef2bae2b0562b974dd9d3b",
+                "dotplot": {
+                  "title": "금통위원 6개월 금리전망 최고 연 3.50%…1∼2회 추가 인상 우세",
+                  "link": "https://www.yna.co.kr/view/AKR20260827069200002",
+                  "counts": {
+                    "3.00": 5,
+                    "3.25": 10,
+                    "3.50": 6
+                  },
+                  "total": 21,
+                  "hash": "8715069b2cce873761db745666024bc7e552e5b1deef2bae2b0562b974dd9d3b",
+                  "as_of_date": "2026-08-27"
+                },
+                "rate_signal_upgrade": {
+                  "version": 4,
+                  "updated_at_kst": "2026-12-25T12:01:30+09:00",
+                  "risk_score": 5,
+                  "grade_emoji": "🟠",
+                  "grade_label": "인상 압력 높음",
+                  "next_mpc_date": "2027-01-14",
+                  "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
+                  "next_mpc_verified": false,
+                  "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
+                  "current_policy_rate": 3.25,
+                  "source_health": {
+                    "inflation": "ok",
+                    "household": "ok",
+                    "housing": "failed",
+                    "oil": "ok",
+                    "rhetoric": "partial",
+                    "research": "ok",
+                    "schedule": "planned"
+                  },
+                  "score_parts": {
+                    "물가": 2,
+                    "가계대출": 2,
+                    "주택가격": 0,
+                    "유가": 0,
+                    "공식 정책": 1
+                  },
+                  "components": {
+                    "inflation": {
+                      "period": "2026-11",
+                      "headline_yoy": 2.7,
+                      "core_yoy": 2.9,
+                      "source": "https://mods.go.kr/board.es?mid=b70203010000&bid=213&list_no=448189&act=view&mainXml=Y",
+                      "source_tier": "공식",
+                      "prev_headline_yoy": 2.8,
+                      "prev_core_yoy": 2.8,
+                      "revision_pending": true,
+                      "basis_note": "12월 18일 2025년 기준 개편: 현재 수치는 개편 전 월간 보도자료, 신기준 월별 비교 미확인",
+                      "revision_source": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156794529",
+                      "headline_reaccelerating": false,
+                      "core_reaccelerating": true,
+                      "stale": false
+                    },
+                    "household": {
+                      "period": "2026-11",
+                      "total_trn": 5.8,
+                      "prev_total_trn": 6.4,
+                      "mortgage_trn": 4.1,
+                      "mortgage_prev_trn": 3.9,
+                      "mortgage_reaccelerating": true,
+                      "source": "https://www.fsc.go.kr/no010101/88341?srchCtgry=&curPage=&srchKey=&srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&srchBeginDt=&srchEndDt=",
+                      "source_tier": "공식",
+                      "stale": false
+                    },
+                    "housing": null,
+                    "oil": {
+                      "date": "2026-12-24",
+                      "brent_usd": 88.22,
+                      "series": [
+                        {
+                          "date": "2026-12-17",
+                          "close": 89.66
+                        },
+                        {
+                          "date": "2026-12-18",
+                          "close": 90.02
+                        },
+                        {
+                          "date": "2026-12-21",
+                          "close": 90.61
+                        },
+                        {
+                          "date": "2026-12-22",
+                          "close": 93.9
+                        },
+                        {
+                          "date": "2026-12-23",
+                          "close": 90.65
+                        },
+                        {
+                          "date": "2026-12-24",
+                          "close": 88.22
+                        }
+                      ],
+                      "change_5d_pct": -1.61,
+                      "price_type": "최근 확정 일봉 종가",
+                      "source": "Yahoo Finance BZ=F",
+                      "source_tier": "시장자료",
+                      "stale": false
+                    }
+                  },
+                  "rhetoric_score": 1,
+                  "rhetoric_score_source": "한국은행 공식 통화정책방향(뉴스 검색점수 제외)",
+                  "recent_rhetoric": [],
+                  "seen_rhetoric_hashes": [],
+                  "seen_policy_flags_by_day": {},
+                  "topic_policy_version": 1,
+                  "official_potential_research": {
+                    "initialized": true,
+                    "seen_ids": [],
+                    "source": "https://www.bok.or.kr/imerEng/bbs/B0000268/list.do?menuNo=600354&pageIndex=1"
+                  },
+                  "notification_policy": {
+                    "score_only_change_suppressed": true,
+                    "oil_relief_to_neutral_suppressed": true,
+                    "oil_alert_requires_positive_pressure_bucket": true,
+                    "official_data_or_policy_event_priority": true,
+                    "material_same_day_dedup_by_speaker_date": true,
+                    "new_topics_bootstrap_without_replay": true,
+                    "official_working_paper_id_dedup": true,
+                    "official_paper_first_scan_no_replay": true,
+                    "fresh_official_only_scoring": true,
+                    "completed_daily_oil_candles_only": true,
+                    "source_period_validation": true,
+                    "headline_independent_policy_score": true
+                  }
+                }
+              },
+              "previous": {
+                "updated_at_kst": "2026-12-11T02:58:46+09:00",
+                "event_hash": "010fbff936ae4e08fdc2193c8616ce2aa148731da24c0a04f6d3d43a78d36516",
+                "statement_hash": "82450282cef3e2dd34186e26b9d68c86983dc5c6de8a889d33eb7b233f4cdf63",
+                "statement": {
+                  "title": "통화정책방향(2026.11.26)",
+                  "url": "https://www.bok.or.kr/portal/bbs/P0000559/view.do?nttId=11067084&menuNo=200690",
+                  "hash": "82450282cef3e2dd34186e26b9d68c86983dc5c6de8a889d33eb7b233f4cdf63",
+                  "parser_version": 5,
+                  "rate_from": 3.0,
+                  "rate_to": 3.25,
+                  "vote_for": 5,
+                  "minority_opinions": [
+                    {
+                      "name": "황건일",
+                      "direction": "동결",
+                      "target_rate": 3.0
+                    },
+                    {
+                      "name": "이수형",
+                      "direction": "동결",
+                      "target_rate": 3.0
+                    }
+                  ],
+                  "minority_hold_names": [
+                    "황건일",
+                    "이수형"
+                  ],
+                  "minority_hold": true,
+                  "growth_this": 3.9,
+                  "growth_next": 4.1,
+                  "cpi_this": 2.7,
+                  "cpi_next": 2.4,
+                  "inflation_next_up": true,
+                  "core_this": 2.6,
+                  "core_next": 2.6,
+                  "flags": {
+                    "preemptive": false,
+                    "hike_bias": false,
+                    "timing_speed": true,
+                    "housing": true,
+                    "household_debt": true,
+                    "fx_volatility": false,
+                    "domestic_recovery": true,
+                    "inflation_next_up": true
+                  }
+                },
+                "dotplot_hash": "8715069b2cce873761db745666024bc7e552e5b1deef2bae2b0562b974dd9d3b",
+                "dotplot": {
+                  "title": "금통위원 6개월 금리전망 최고 연 3.50%…1∼2회 추가 인상 우세",
+                  "link": "https://www.yna.co.kr/view/AKR20260827069200002",
+                  "counts": {
+                    "3.00": 5,
+                    "3.25": 10,
+                    "3.50": 6
+                  },
+                  "total": 21,
+                  "hash": "8715069b2cce873761db745666024bc7e552e5b1deef2bae2b0562b974dd9d3b",
+                  "as_of_date": "2026-08-27"
+                },
+                "rate_signal_upgrade": {
+                  "version": 4,
+                  "updated_at_kst": "2026-12-24T20:54:03+09:00",
+                  "risk_score": 6,
+                  "grade_emoji": "🟠",
+                  "grade_label": "인상 압력 높음",
+                  "next_mpc_date": "2027-01-14",
+                  "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
+                  "next_mpc_verified": false,
+                  "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
+                  "current_policy_rate": 3.25,
+                  "source_health": {
+                    "inflation": "ok",
+                    "household": "ok",
+                    "housing": "failed",
+                    "oil": "ok",
+                    "rhetoric": "ok",
+                    "research": "ok",
+                    "schedule": "planned"
+                  },
+                  "score_parts": {
+                    "물가": 2,
+                    "가계대출": 2,
+                    "주택가격": 0,
+                    "유가": 1,
+                    "공식 정책": 1
+                  },
+                  "components": {
+                    "inflation": {
+                      "period": "2026-11",
+                      "headline_yoy": 2.7,
+                      "core_yoy": 2.9,
+                      "source": "https://mods.go.kr/board.es?mid=b70203010000&bid=213&list_no=448189&act=view&mainXml=Y",
+                      "source_tier": "공식",
+                      "prev_headline_yoy": 2.8,
+                      "prev_core_yoy": 2.8,
+                      "revision_pending": true,
+                      "basis_note": "12월 18일 2025년 기준 개편: 현재 수치는 개편 전 월간 보도자료, 신기준 월별 비교 미확인",
+                      "revision_source": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156794529",
+                      "headline_reaccelerating": false,
+                      "core_reaccelerating": true,
+                      "stale": false
+                    },
+                    "household": {
+                      "period": "2026-11",
+                      "total_trn": 5.8,
+                      "prev_total_trn": 6.4,
+                      "mortgage_trn": 4.1,
+                      "mortgage_prev_trn": 3.9,
+                      "mortgage_reaccelerating": true,
+                      "source": "https://www.fsc.go.kr/no010101/88341?srchCtgry=&curPage=&srchKey=&srchText=%EA%B0%80%EA%B3%84%EB%8C%80%EC%B6%9C&srchBeginDt=&srchEndDt=",
+                      "source_tier": "공식",
+                      "stale": false
+                    },
+                    "housing": null,
+                    "oil": {
+                      "date": "2026-12-23",
+                      "brent_usd": 90.65,
+                      "series": [
+                        {
+                          "date": "2026-12-16",
+                          "close": 86.18
+                        },
+                        {
+                          "date": "2026-12-17",
+                          "close": 89.66
+                        },
+                        {
+                          "date": "2026-12-18",
+                          "close": 90.02
+                        },
+                        {
+                          "date": "2026-12-21",
+                          "close": 90.61
+                        },
+                        {
+                          "date": "2026-12-22",
+                          "close": 93.9
+                        },
+                        {
+                          "date": "2026-12-23",
+                          "close": 90.65
+                        }
+                      ],
+                      "change_5d_pct": 5.19,
+                      "price_type": "최근 확정 일봉 종가",
+                      "source": "Yahoo Finance BZ=F",
+                      "source_tier": "시장자료",
+                      "stale": false
+                    }
+                  },
+                  "rhetoric_score": 1,
+                  "rhetoric_score_source": "한국은행 공식 통화정책방향(뉴스 검색점수 제외)",
+                  "recent_rhetoric": [],
+                  "seen_rhetoric_hashes": [],
+                  "seen_policy_flags_by_day": {},
+                  "topic_policy_version": 1,
+                  "official_potential_research": {
+                    "initialized": true,
+                    "seen_ids": [],
+                    "source": "https://www.bok.or.kr/imerEng/bbs/B0000268/list.do?menuNo=600354&pageIndex=1"
+                  },
+                  "notification_policy": {
+                    "score_only_change_suppressed": true,
+                    "oil_relief_to_neutral_suppressed": true,
+                    "oil_alert_requires_positive_pressure_bucket": true,
+                    "official_data_or_policy_event_priority": true,
+                    "material_same_day_dedup_by_speaker_date": true,
+                    "new_topics_bootstrap_without_replay": true,
+                    "official_working_paper_id_dedup": true,
+                    "official_paper_first_scan_no_replay": true,
+                    "fresh_official_only_scoring": true,
+                    "completed_daily_oil_candles_only": true,
+                    "source_period_validation": true,
+                    "headline_independent_policy_score": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
     "receipts": {
       "3a6aecb2dcb1b4eab7e2390e72c65816dc0388040cee09232bfca3348b41e686": [
         "85c9a23687f39be4389d255ad2646435cc2e9a6fb3615b37c79352fde5228a2d"
