@@ -10,9 +10,10 @@
     },
     {
       "sha256": "9ffb60f340588551c86f08812e5fcf316cd39b4823423b38258810f1f6946a10",
-      "status": "inflight"
+      "status": "confirmed",
+      "receipt_sha256": "3befb2524131c09ffe7562f374e5e2da48616b1cee5068c7170f8f5c16eed1f9"
     }
   ],
   "route_key": "28ab9d37a46e5edf3f96d6f6bbbb292ac9b3a1697f5f90162b233e297eccfc0c",
-  "updated_at_kst": "2026-12-25T12:26:02+09:00"
+  "updated_at_kst": "2026-12-25T12:26:06+09:00"
 }
