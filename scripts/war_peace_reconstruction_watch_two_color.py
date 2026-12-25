@@ -837,7 +837,7 @@ def direction(stage, row):
     return None
 
 
-def _summary(colors, background_reference=False):
+def _summary(colors, background_reference=False, general_reference=False):
     red, green = colors.count('red'), colors.count('green')
     lines = ['<b>투자 판정</b>']
     if red:
@@ -845,7 +845,8 @@ def _summary(colors, background_reference=False):
     if green:
         lines.append(f'🟢 <b>대화·협상·완화 관련:</b> {green}건')
     if not colors:
-        lines.append('방향성 기사 없음 · 배경·시장 참고만 확인' if background_reference
+        lines.append('방향성 기사 없음 · 배경·참고 기사만 확인' if general_reference
+                     else '방향성 기사 없음 · 배경·시장 참고만 확인' if background_reference
                      else '방향성 기사 없음 · 시장 참고 기사만 확인')
     lines.extend(('- <b>표시 기준:</b> 초록은 대화·협상·완화, 빨강은 공격·타격·공격 예고·결렬·압박',
                   '- <b>현재 단계:</b> 제안·발언·예고와 실제 합의·이행·공격 발생은 기사 문구로 구분',
@@ -866,6 +867,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                                             '시장자료 확인 보류'))), len(lines))
     core, references, matched = [], [], []
     background_reference = False
+    general_reference = False
     uncertain_reference = False
     satellite_reference = False
     summit_venue_reference = False
@@ -1013,6 +1015,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             # even when the uniquely matched source is only market context.
             # Rebuild the reference heading from that matched article.
             background_reference |= context
+            # The upstream section also contains neutral war reporting. Only
+            # describe a reference as market news when its kind supports that.
+            market_kind = stage.non_military_kind(row)
+            if not context and market_kind not in {'oil_market', 'commodity_market', 'market_reaction', 'market_effect'}:
+                general_reference = True
+                row['tags'] = ['참고 보도' if tag == '확전' else tag for tag in row.get('tags', [])]
+                block = [line.replace(' · 확전 · ', ' · 참고 보도 · ') for line in block]
             monitoring_reference_present |= monitoring_reference
             ceasefire_welcome_reference |= ceasefire_welcome
             uncertain_reference |= uncertain
@@ -1114,8 +1123,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             output += block
     if references:
         if background_reference:
-            reference_heading = ('<b>배경 참고</b>' if ceasefire_welcome_reference and not any(
-                row.get('display_section') == 'market_reference' for row in rows) else '<b>배경·시장 참고</b>')
+            reference_heading = ('<b>배경·참고 기사</b>' if general_reference else
+                                 '<b>배경 참고</b>' if ceasefire_welcome_reference and not any(
+                                     row.get('display_section') == 'market_reference' for row in rows)
+                                 else '<b>배경·시장 참고</b>')
             output += [reference_heading,
                         ('휴전 환영 발언만으로 합의 이행이나 교전 중단을 확정하지 않음'
                          if ceasefire_welcome_reference else
@@ -1136,6 +1147,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                           '협상 의지 평가·배경 인터뷰는 실제 접촉이나 공격 변화를 입증하지 않음'
                           if statement_or_interview_reference else
                           '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
+        elif general_reference:
+            output += ['<b>배경·참고 기사</b>', '참고 기사는 전쟁·완화 방향 판정에서 제외', '']
         else:
             output += ['<b>시장 참고</b>', '시장 기사는 전쟁·완화 방향 표시에서 제외', '']
         for block in references:
@@ -1143,7 +1156,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     tail = '\n'.join(lines[tail_at:]).split('<b>투자 판정</b>', 1)[0].rstrip()
     if tail:
         output += [tail, '']
-    output += [_summary(colors, background_reference)]
+    output += [_summary(colors, background_reference, general_reference)]
     text = '\n'.join(output).strip() + '\n'
     visible = html.unescape(re.sub(r'<[^>]+>', '', text))
     if len(visible.encode('utf-16-le')) // 2 > 4000:

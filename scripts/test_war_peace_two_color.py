@@ -59,6 +59,23 @@ class TwoColorTests(unittest.TestCase):
         self.presenter.verify_alert()
         return original, self.watch.ALERT.read_text(encoding='utf-8'), json.loads(self.watch.AUDIT.read_text(encoding='utf-8'))
 
+    def test_run1093_civilian_references_are_not_market_or_escalation(self):
+        fixture = json.loads((Path(__file__).parent/'test_fixtures/war_reference_heading_run1093.json').read_text(encoding='utf-8'))
+        proof, snapshot = fixture['semantic_proof'], fixture['semantic_snapshot']
+        alert = base64.b64decode(snapshot['alert_utf8_base64'])
+        source = base64.b64decode(snapshot['evidence_utf8_base64'])
+        self.assertEqual(hashlib.sha256(alert).hexdigest(), proof['alert_sha256'])
+        self.assertEqual(hashlib.sha256(source).hexdigest(), proof['evidence_sha256'])
+        shown, receipt = presentation.project(stage, alert.decode('utf-8'), json.loads(source), proof, snapshot)
+        self.assertIn('<b>배경·참고 기사</b>', shown)
+        self.assertNotIn('<b>시장 참고</b>', shown)
+        self.assertIn('가자 지구의 미망인', shown)
+        self.assertIn('가자지구 기독교인', shown)
+        references = [r for r in receipt['articles'] if r.get('rendered') and not r.get('classification_color')]
+        self.assertEqual(len(references), 2)
+        self.assertTrue(all('확전' not in r.get('tags', []) for r in references))
+        self.assertEqual([r['classification_color'] for r in receipt['articles'] if r.get('rendered')], ['red', None, None])
+
     def test_unverified_ceasefire_welcome_preserves_negation_and_market(self):
         row = {'title_original': 'Trump welcomes Russia-Ukraine Christmas ceasefire',
                'body_verified': False}
