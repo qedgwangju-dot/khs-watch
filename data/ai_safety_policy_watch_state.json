@@ -1,18 +1,21 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News 실패: (\"Verizon\" OR \"AT&T\" OR \"T-Mobile\" OR Vodafone OR \"Deut / HTTPError: HTTP Error 429: Too Many Requests",
+      "OpenShell 텔레메트리 감시 실패: HTTPError: HTTP Error 503: Backend.max_conn reached"
+    ],
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 178,
-    "google_news_queries_succeeded": 178,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 177,
+    "google_news_rate_limit_429": 1,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -22,7 +25,9 @@
       "2026-11"
     ],
     "nvd_monthly_status": "cached_closed_months",
-    "official_page_skips": [],
+    "official_page_skips": [
+      "NVIDIA OpenShell 지원정책: HTTPError: HTTP Error 503: Backend.max_conn reached"
+    ],
     "other_source_rate_limit_429": 0,
     "quantum_dec_response_sources": {
       "qsec_au:asd_assessment_20261202": "outside_recovery_window",
@@ -78,7 +83,7 @@
     "raw_items": 353,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": false,
+    "source_access_limited": true,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -668,8 +673,8 @@
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-25T21:07:22+09:00",
-    "coverage_limited": false,
+    "as_of_kst": "2026-12-25T21:30:23+09:00",
+    "coverage_limited": true,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -734,11 +739,11 @@
     "as_of_kst": "2026-12-25",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -747,14 +752,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "기한 경과·완료 여부 미확인",
+    "pilot_program_result": "조회 제한·발표 여부 미확인",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -762,7 +767,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -770,7 +775,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -778,7 +783,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -786,12 +791,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "기한 경과·완료 여부 미확인",
+        "status": "조회 제한·발표 여부 미확인",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "예정·확인 전",
+      "status": "조회 제한·발표 여부 미확인",
       "target": "2027년 상반기"
     }
   },
@@ -2720,11 +2725,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-25T21:07:22+09:00",
+  "updated_at_kst": "2026-12-25T21:30:23+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-25T12:08:40.039534+00:00",
+    "last_success_at": "2026-12-25T12:31:59.097752+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
