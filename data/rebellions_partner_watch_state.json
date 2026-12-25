@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-25T21:30:23+09:00",
+  "last_checked_kst": "2026-12-25T22:16:35+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -265,9 +265,9 @@
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-25T21:30:23+09:00",
-  "last_complete_check_kst": "2026-12-25T21:30:23+09:00",
-  "last_scan_transaction": "a9beb23956a149429ba024aa81a5501674c4182cb8316de3d82128766ae1b69a",
+  "last_google_complete_kst": "2026-12-25T22:16:35+09:00",
+  "last_complete_check_kst": "2026-12-25T22:16:35+09:00",
+  "last_scan_transaction": "f2b54137d7bbc33463d25d90fe02b6ccc5a8634347589be941db1896259f1560",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5454,6 +5454,12 @@
       "title": "리벨리온·퓨리오사AI 실전 검증 통과…TTA, 국산 AI 반도체 인증제 시작 - 이데일리",
       "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNNFRTcnBsbjg1dmZWeGs4MUxQMksxaGJPRUpWNkQteTNaTVgzdEVKN1RsMEowbXhRR0VqZGVPMnFwaENEUmp6UERDWWRsTVpST3ZrM0s0NC1sdmJtUFdlNGdPWnFuY3I2WXN1WkVXODk2TzZnczlYNW1FUkRaTndYQQ?oc=5",
       "first_seen_kst": "2026-12-19T01:35:50+09:00",
+      "suppressed_stale": true
+    },
+    "57d6d7e7e0cd084829498a43": {
+      "title": "SKT, 엔비디아·리벨리온과 국산 AI 반도체 실증…2028년 시스템 도입 준비 - 토요경제",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFB1V2xUV3ZocXdiOGVoRnAySjgtTnFidkRzMTJ3Nl9ndW85cnlPeVJrUmNuQTdCQ012aFpyMllyM3padHM3VmliclNRbjZtYWpkbmJfOEpQZkVxWUdlc1BqVNIBb0FVX3lxTE9nVXFMMnJjcmdKNnNrM050N1E1UG50Q19VXy02NUhaT09UdXB5OFRvVUdFWUgzVHZKTmFNVE5rZHdXMVI2ak9pTF9sZUJzSjQ5UTZtUC15T0tNZk1XdXBwV2o5SWhseW1Dam14bHV1cw?oc=5",
+      "first_seen_kst": "2026-12-25T22:16:35+09:00",
       "suppressed_stale": true
     }
   }
