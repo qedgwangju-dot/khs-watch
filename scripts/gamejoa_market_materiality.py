@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 164
+VERSION = 165
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -446,6 +446,12 @@ def focus_matches(title: str, sentence: str) -> bool:
     if DENIAL_HEADLINE.search(title) and not DENIAL_SOURCE.search(sentence):
         return False
     kind = focus_kind(title)
+    if kind == "breadth" and "융자" in title and "금융투자협회" in sentence:
+        # A rotation headline can report a two-market credit balance rather
+        # than advancing stocks. Require the same dated level AND streak.
+        change = measured_market_change(title, sentence)
+        if change and change[0] == "kr_margin_balance":
+            return True
     if kind == 'ai_infrastructure_credit_stress':
         return bool(
             re.search(r"브로드컴|스페이스X|오라클|엔비디아|OpenAI", sentence, re.I)
@@ -4690,7 +4696,110 @@ def foreground_noise_reason(title: str, body: str) -> str:
     return ""
 
 
+BENCHMARK_STAGES = {
+    "kr_margin_balance": ("market_price_or_flow", "flows", 3),
+    "pension_allocation_band": ("policy_scope_or_stage", "flows", 3),
+    "policy_bank_program": ("policy_scope_or_stage", "earnings", 2),
+    "paired_consensus_revisions": ("analyst_revision", "earnings", 2),
+}
+
+
+def _paired_consensus(title: str, rows: list[str]) -> tuple:
+    """One provider, two headline issuers, comparable estimates, opposite revisions."""
+    series = []
+    for row in rows:
+        m = re.search(
+            r"(?P<company>[가-힣A-Za-z0-9&]{2,24})의\s*(?P<year>내년|올해|20\d\d년)\s*영업이익\s*"
+            r"컨센서스(?:\(증권사 전망치 평균\))?는\s*(?P<new>\d[\d,.조억천 ]*원)"
+            r"(?:\(지난\s*\d{1,2}일\s*기준\))?으로\s*(?P<months>\d+)개월\s*전\((?P<old>\d[\d,.조억천 ]*원)\)"
+            r"보다\s*(?P<pct>\d+(?:\.\d+)?)%\s*(?P<sign>높아졌다|낮아졌다|늘었다|줄었다)\.$", row)
+        if not m or m["company"] not in title:
+            continue
+        old, new = (korean_amount_value(m[name][:-1]) for name in ("old", "new"))
+        if not old or not new or Decimal(old) <= 0:
+            return ()
+        # A rounded change must agree with both figures, including direction.
+        sign = 1 if m["sign"] in {"높아졌다", "늘었다"} else -1
+        change = (Decimal(new) / Decimal(old) - 1) * 100
+        if (abs(change) < 10 or abs(change - sign * Decimal(m["pct"])) > Decimal("0.1")
+                or not 1 <= int(m["months"]) <= 12):
+            return ()
+        series.append((m["year"], m["months"], m["company"], old, new, sign, row))
+    if (len(series) != 2 or series[0][:2] != series[1][:2] or series[0][2] == series[1][2]
+            or series[0][5] == series[1][5]
+            or not re.search(r"에프앤가이드|FnGuide", series[0][-1], re.I)):
+        return ()
+    core = " ".join(v[-1] for v in series).replace("(증권사 전망치 평균)", "")
+    return "paired_consensus_revisions", tuple(sorted(s[:5] for s in series)), core
+
+
+@lru_cache(maxsize=128)
+def measured_market_change(title: str, body: str) -> tuple:
+    """Return dated, attributable changes, not undated market commentary."""
+    if (not re.search(r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익", title)
+            or re.search(r"정정|철회|오보|번복|재검토|무산|부인", title)):
+        return ()
+    rows = [s for s in source_sentences(source_reported_body(body))[:28] if s.endswith(".")]
+    streak = re.search(r"신용(?:거래)?융자\s*잔고.{0,18}?(\d+)거래일\s*연속\s*(증가|감소)", title)
+    if streak and int(streak[1]) >= 5:
+        for i, row in enumerate(rows):
+            level = re.search(
+                r"금융투자협회에\s*따르면\s*(?:지난\s*)?([1-9]|[12]\d|3[01])일\s*기준\s*"
+                r"(?:유가증권|코스피)시장과\s*코스닥시장의\s*신용(?:거래)?융자\s*잔고는\s*"
+                r"(\d[\d,.조억천 ]*)원으로\s*집계됐다\.", row)
+            if not level:
+                continue
+            follow = next((s for s in rows[i:i + 3] if re.search(
+                rf"신용(?:거래)?융자\s*잔고.{{0,120}}(?<!\d){streak[1]}거래일\s*연속\s*{streak[2]}", s)), "")
+            amount = korean_amount_value(level[2])
+            if follow and amount and Decimal(amount) > 0 and follow != row:
+                return "kr_margin_balance", (level[1], amount, *streak.groups()), f"{row} {follow}"
+    if "국민연금" in title:
+        for i, row in enumerate(rows):
+            change = re.search(
+                r"국민연금\s*기금운용위원회는.{0,70}?(내년|올해|20\d\d년)\s*(1[0-2]|[1-9])월부터\s*"
+                r"국내주식의\s*전략적\s*자산배분(?:\(SAA\))?\s*허용범위를\s*±\s*(\d+(?:\.\d+)?)%p로\s*"
+                r"(조정|축소|확대)하기로\s*했다\.", row, re.I)
+            if not change:
+                continue
+            companion = rows[i + 1:i + 3]
+            if (len(companion) == 2 and "국내주식" in companion[0] and "목표" in companion[0]
+                    and "범위" in companion[1]):
+                values = [Decimal(v) for v in re.findall(r"(\d+(?:\.\d+)?)%", companion[0])]
+                band = re.search(r"(\d+(?:\.\d+)?)\s*[~∼]\s*(\d+(?:\.\d+)?)%", companion[1])
+                width = Decimal(change[3])
+                if (not band or not values or not 0 < width < 100
+                        or (values[-1] - width, values[-1] + width) != tuple(map(Decimal, band.groups()))):
+                    return ()
+                core = " ".join((change[0], *companion))
+                return "pension_allocation_band", (*change.groups()[:3], *band.groups()), core
+    if re.search(r"산은|산업은행", title) and re.search(r"생산적\s*금융|정책금융", title):
+        for i, row in enumerate(rows[:5]):
+            budget = re.search(r"한국산업은행이\s*(?:자체\s*)?생산적\s*금융\s*프로그램을\s*"
+                               r"(\d[\d,.]*)조원에서\s*(\d[\d,.]*)조원으로\s*(확대|축소)한다\.", row)
+            if not budget or not re.search(rf"(?<![\d.]){re.escape(budget[2])}조", title):
+                continue
+            for s in rows[i + 1:i + 6]:
+                plan = re.search(r"산은은.{1,40}?규모를\s*(\d[\d,.]*)조원으로\s*(?:늘려|줄여)\s*"
+                                 r"(20\d\d)년부터\s*(\d+)년간\s*운용할\s*계획이다\.", s)
+                if not plan or plan[1] != budget[2] or "백서" not in s:
+                    continue
+                old, new = (korean_amount_value(v + "조") for v in budget.groups()[:2])
+                if (not old or not new or old == new or (Decimal(new) > Decimal(old)) != (budget[3] == "확대")
+                        or ("늘려" in plan[0]) != (budget[3] == "확대") or not int(plan[3])):
+                    return ()
+                for v in rows:
+                    actual = re.match(r"(1[0-2]|[1-9])월\s*말\s*기준\s*첨단전략산업\s*공급액은\s*(\d[\d,.조억]*)원", v)
+                    if actual and (issued := korean_amount_value(actual[2])):
+                        return ("policy_bank_program", (old, new, plan[2], plan[3], actual[1], issued),
+                                f"{budget[0]} {plan[0]} {v}")
+    if re.search(r"실적|영업이익|컨센서스", title):
+        return _paired_consensus(title, rows)
+    return ()
+
+
 EVIDENCED_MARKET_STAGES = {
+    *BENCHMARK_STAGES,
     "missed_reporting_deadline", "reported_export_indictment", "reported_transaction_block",
     "reported_short_balance", "sovereign_bid_investigation", "reported_output_stop",
     "reported_substrate_repricing", "contract_with_sales_share", "export_investigation_expansion",
@@ -4701,6 +4810,10 @@ EVIDENCED_MARKET_STAGES = {
 
 def packet_market_evidence(title: str, body: str) -> tuple:
     # Each rule requires subject and measured action in the report, not just its headline.
+    if observation := measured_market_change(title, body):
+        stage, _, core = observation
+        kind, axis, scope = BENCHMARK_STAGES[stage]
+        return ({"source_excerpt": core, "stage": stage}, kind, [axis], stage, 3, scope)
     if deal := material_service_contract(title, body):
         return ({"source_excerpt": deal["source_excerpt"], "stage": "service_contract"},
                 "commercial_order", ["earnings", "timeline"], "service_contract", 4, 2)
@@ -4925,7 +5038,39 @@ def _shipment_forecast_terms(title: str, text: str, day: dt.date) -> tuple:
     return ()
 
 
+@lru_cache(maxsize=128)
+def disclosed_investment_breakdown(title: str, text: str) -> tuple[str, ...]:
+    """Keep the announcement and every funded leg, not different editorial context."""
+    if (not re.search(r"투자|베팅|신공장|증설", title) or not re.search(r"\d[\d,.]*\s*[조억]\s*원", title)
+            or re.search(r"취소|철회|지연|수정|정정|증액|감액|번복|반박|부인", title)):
+        return ()
+    rows = source_sentences(source_reported_body(text))
+    issuer = re.match(r"^(?:\[[^]]+\]\s*)?([A-Za-z0-9가-힣&.-]{2,24})\s*[,，]", title)
+    if not issuer:
+        return ()
+    actor = issuer[1]
+    for i, row in enumerate(rows[:12]):
+        if actor not in row or not re.search(r"투자.{0,42}\d{1,2}일\s*공시했다\.", row):
+            continue
+        details = [row[row.index(actor):]]
+        for s in rows[i+1:]:
+            if re.search(r"정정|취소|철회|번복|증액|감액|유보|연기했다|변경했|합의했|체결했|승인했|납품했|가동했다", s):
+                return ()
+            if ((re.search(r"\d[\d,.조억만천백십 ]*원", s) and re.search(r"투입|투자|설비|공장|구축", s))
+                    or re.search(r"공시했|의결했|발주했|수주했|착공했|집행했|완공했|준공했|납입했", s)):
+                details.append(s)
+        headline_amounts = re.findall(r"\d[\d,.]*\s*[조억]\s*원", title)
+        if (len(details) >= 4
+                and sum(bool(re.search(r"20\d\d년까지", s)) for s in details) >= 2
+                and all(canonical_source_fact(num) in canonical_source_fact(" ".join(details)) for num in headline_amounts)
+                and any(re.search(r"총\s*투자\s*(?:규모|금액|액)", s) for s in details)):
+            return tuple(details)
+    return ()
+
+
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
+    *BENCHMARK_STAGES,
+    "disclosed_capex",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -4933,7 +5078,8 @@ REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
 @lru_cache(maxsize=128)
 def reported_market_event(title: str, text: str, published: str) -> str:
     """Reconstruct the same observation from source text or an acknowledged legacy core."""
-    if not title or not text or not re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드", title, re.I):
+    if not title or not text or not re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설|"
+                                              r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익", title, re.I):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -4947,10 +5093,24 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False).encode()).hexdigest()
         return f"source_event:v2:{family}:{digest}"
 
+    if change := measured_market_change(title, text):
+        stage, terms, _ = change
+        if stage == "kr_margin_balance":
+            anchor = day if int(terms[0]) <= day.day else day.replace(day=1) - dt.timedelta(days=1)
+            try:
+                as_of = anchor.replace(day=int(terms[0]))
+            except ValueError:
+                return ""
+            return identity(stage, as_of.isoformat(), *terms[1:])
+        if stage == "policy_bank_program":
+            return identity(stage, *terms)
+        return identity(stage, day.year, *terms)
     if terms := _reported_flow_terms(title, text, day):
         return identity("measured_investor_flow", *terms)
     if terms := _shipment_forecast_terms(title, text, day):
         return identity("memory_shipment_forecast", *terms)
+    if details := disclosed_investment_breakdown(title, text):
+        return identity("disclosed_capex", day.isoformat(), *map(canonical_source_fact, details))
     lead = " ".join(text[:1100].split())
     if "휴전" in title and re.search(r"공습|공격|미사일|폭격", title):
         # A casualty count alone is not a second market event. Infrastructure

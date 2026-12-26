@@ -338,6 +338,79 @@ def normalized_telegram_core(alert: dict) -> str:
     return core if len(core) >= 50 and not core.startswith("공개된 제목에 따르면") else ""
 
 
+def _edaily_edition(url: str) -> str:
+    """The TV extract and the full web story share a case-insensitive NewsId."""
+    parsed = urllib.parse.urlsplit(url)
+    if (parsed.hostname, parsed.path.lower()) not in {
+        ("tv.edaily.co.kr", "/news/newsread"), ("www.edaily.co.kr", "/news/read"),
+    }:
+        return ""
+    ids = [v for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) if k.lower() == "newsid"]
+    return ids[0] if len(ids) == 1 and re.fullmatch(r"\d{14,20}", ids[0]) else ""
+
+
+def _edition_excerpt_digests(alert: dict) -> set[str]:
+    body = market_materiality.source_reported_body(str(alert.get("source_body") or ""))
+    return {digest_seen(market_materiality.canonical_source_fact(text))
+            for s in market_materiality.source_sentences(body)[:10] if re.search(r"\d", s)
+            for text in (s, re.sub(r"^\d{1,2}일\s+(?=\S+에\s*따르면)", "", s))}
+
+
+def same_publisher_edition(current: dict, prior: dict) -> bool:
+    """Compare the printed claim, not a shared issuer or a general topic."""
+    if not current.get("body_verified") or not (prior.get("body_verified") or prior.get("source_body_digest")):
+        return False
+    titles = [str(a.get("source_title") or "") for a in (current, prior)]
+    if not titles[0] or titles[0][:4] != titles[1][:4]:
+        return False
+    if re.search(r"정정|오보|수정|속보|번복|철회|부인|반박|취소|변경|추가|확정|최종", " ".join(titles)):
+        return False
+    names = [re.sub(r"\s+|\.{2,}|…", "", re.sub(r"\[[가-힣A-Za-z]{2,12}\]\s*$", "", t)) for t in titles]
+    if len(names[0]) < 14 or names[0] != names[1]:
+        return False
+    urls = [str(a.get("link") or "") for a in (current, prior)]
+    if not all(urls) or urls[0] == urls[1]:
+        return False
+    rows = [market_materiality.source_sentences(str(a.get("telegram_core_fact") or "")) for a in (current, prior)]
+    if not all(len(r) >= 2 for r in rows):
+        return False
+    first, other = (market_materiality.canonical_source_fact(r[0]) for r in rows)
+    if first != other or len(first) < 35 or not re.search(r"\d", first):
+        return False
+    tails = [" ".join(r[1:]) for r in rows]
+    if re.search(r"정정|번복|취소|오보|부인|철회|반박|변경|추가|신규|확정|조정했|제재|합의|발효|"
+                 r"(?:상향|하향)(?!세)|지연|승인|완료|공시|계약|수주|발주|체결|전망치|결정|중단|재개", " ".join(tails)):
+        return False
+    edition = _edaily_edition(urls[0])
+    if edition and edition == _edaily_edition(urls[1]):
+        # A matching ID cannot veto a corrected figure. The full edition
+        # must still carry the quantitative evidence shown by the short one.
+        if urllib.parse.urlsplit(urls[0]).hostname == urllib.parse.urlsplit(urls[1]).hostname:
+            return False
+        if urllib.parse.urlsplit(urls[0]).hostname == "tv.edaily.co.kr":
+            evidence = set(prior.get("source_edition_excerpts") or ()) or _edition_excerpt_digests(prior)
+            return bool(evidence) and all(
+                digest_seen(market_materiality.canonical_source_fact(s)) in evidence
+                for s in rows[0][1:] if re.search(r"\d", s)
+            )
+        body = market_materiality.canonical_source_fact(str(current.get("source_body") or ""))
+        return all(market_materiality.canonical_source_fact(s) in body for s in rows[1] if re.search(r"\d", s))
+    day = str(current.get("published") or "")[:10]
+    if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
+            or day != str(prior.get("source_published_kst") or prior.get("published") or "")[:10]
+            or urllib.parse.urlsplit(urls[0]).hostname != urllib.parse.urlsplit(urls[1]).hostname):
+        return False
+    # Re-edited explainers may use different per-unit calculations. They
+    # are not revised orders, actual factory output or a new forecast.
+    return bool(
+        re.search(r"\d+(?:조|억|만)원", first)
+        and all(re.search(r"통상|일반적|원판당|장당|단위당|층마다", t)
+                and re.search(r"수율|생산량|양품|불량률|효율", t)
+                and not re.search(r"억원|조원|달러|\d\s*(?:년|월|분기)|실제|달성|목표|집계|전망|발표|출하했|가동", t)
+                for t in tails)
+    )
+
+
 def alert_seen_keys(alert: dict, *, canonical: dict | None = None) -> list[str]:
     if canonical is None:
         try:
@@ -809,7 +882,8 @@ def filter_previously_seen_alerts(
                     and day == str(entry.get("source_published_kst") or "")[:10]
                     and lead == market_materiality.reported_lead_claim(entry["source_title"], entry["telegram_core_fact"])
                 )
-                if same_verified_fact or same_verified_body or same_link_and_core or repeated_lead:
+                if (same_verified_fact or same_verified_body or same_link_and_core or repeated_lead
+                        or (not identity and not prior_identity and same_publisher_edition(canonical, entry))):
                     matching_entries = [entry]
                     break
         if not matching_entries and body_digest:
@@ -956,6 +1030,8 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
         fact_identity = market_materiality.verified_source_fact_identity(canonical)
         fact_keys = market_materiality.verified_source_fact_keys(canonical)
         body_digest = market_materiality.verified_source_body_digest(canonical)
+        edition = (_edition_excerpt_digests(canonical)
+                   if body_digest and _edaily_edition(str(canonical.get("link") or "")) else set())
         for key in keys:
             existing = seen.get(key) if isinstance(seen.get(key), dict) else {}
             raw_lanes = existing.get("lanes")
@@ -982,6 +1058,7 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
                 "source_supply_terms": supply_terms,
                 "source_fact_identity": fact_identity,
                 "source_fact_keys": fact_keys,
+                **({"source_edition_excerpts": sorted(edition)} if edition else {}),
                 "source_body_digest": body_digest,
                 "source_published_kst": str(alert.get("published") or ""),
                 "issuer_keys": issuer_keys,

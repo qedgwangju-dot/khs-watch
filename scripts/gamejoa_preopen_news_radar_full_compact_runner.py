@@ -4894,6 +4894,8 @@ def fomc_minutes_guidance_core(title: str, body: str) -> str:
 
 def source_focused_article_core(title: str, sentences: list[str]) -> str:
     """Prefer a complete source fact about the headline, never an unrelated number."""
+    if measured := market_materiality.measured_market_change(title, "\n".join(sentences)):
+        return measured[2]
     focus = market_materiality.focus_kind(title)
     source = " ".join(sentences)
     event_core = iea_existing_stock_release_core(title, source)
@@ -5932,6 +5934,21 @@ def scoped_market_change_core(title: str, source: str) -> str:
     def join(first: str, other: str) -> str:
         pair = f"{first} {other}"
         return pair if first and other and core_sentence_is_complete(pair) else first
+
+    if change := market_materiality.measured_market_change(title, source):
+        return change[2] if core_sentence_is_complete(change[2]) else ""
+    if details := market_materiality.disclosed_investment_breakdown(title, source):
+        total = next(s for s in details if re.search(r"총\s*투자\s*(?:규모|금액|액)", s))
+        legs = [row for row in details if re.search(r"20\d\d년까지", row)]
+        if len(legs) == 2 and legs[0].split()[0] == details[0].split()[0]:
+            # Preserve locations, deadlines and planned vs committed scope
+            # even when the headline total is unchanged.
+            schedule = " ".join(legs)
+            schedule = schedule.replace("플립칩-볼그리드어레이(FC-BGA)", "FC-BGA")
+            schedule = schedule.replace("이와 함께 기존", "기존").replace("반도체 기판 생산 경쟁력 강화를 위한 ", "")
+            if core_sentence_is_complete(schedule):
+                return schedule
+        return join(details[0], total)
 
     if not re.search(r"공매도|기판|보고서|10-Q|시총|증발|밀수|밀반출|수출\s*통제|수출\s*규제|거래\s*차단|국고채|"
                      r"D램|디램|LPDDR|공급계약|용역\s*계약|수주|HBM|인수|빅딜|합병|TSMC|월풀|편출|스몰캡|"
@@ -10453,6 +10470,14 @@ def build_verified_korean_business_alert(row: dict, now) -> dict | None:
         row["_exclusion_reason"] = entertainment_reason
         return None
 
+    if row.get("body_verified") and (measured := market_materiality.measured_market_change(
+            title, article_summary_body(body))):
+        # Do not let a product mentioned in the background override a measured
+        # change in the headline's forecast, financial programme or flow.
+        _, axis, _ = market_materiality.BENCHMARK_STAGES[measured[0]]
+        alert = base_korean_business_alert(row, now, score=100, impacts=[MATERIALITY_IMPACT_NAMES[axis]])
+        return apply_generic_korean_business_profile(alert, row, now)
+
     # A macro release owns its headline; background oil/Fed references must
     # not replace the announced indicator with a thematic policy template.
     if (row.get("body_verified") and re.search(r"금리\s*인상|시총|증발", title)
@@ -10472,22 +10497,7 @@ def build_verified_korean_business_alert(row: dict, now) -> dict | None:
         term in title_text for term in ("삼성전자", "sk하이닉스")
     ):
         alert = base_korean_business_alert(row, now, score=112, impacts=["수급"])
-        alert.update(
-            {
-                "policy_plain_summary": (
-                    "외국인이 4거래일간 삼성전자·SK하이닉스를 "
-                    "약 4.5조원 순매수했습니다."
-                ),
-                "telegram_core_fact": "외국인이 삼성전자·SK하이닉스를 약 4.5조원 순매수했습니다.",
-                "investment_view": "외국인 매수 집중은 대형 반도체주의 단기 수급과 지수 기여도를 바꿉니다. 다만 HBM 수요 전망은 매수 이유이지 이번 기사만으로 새 실적이 확정된 것은 아닙니다.",
-                "korea_market_impact": "삼성전자·SK하이닉스의 외국인 순매수 지속 여부와 반도체 장비·부품주로 매수 폭이 넓어지는지 구분해 확인합니다.",
-                "priced_in": "중간. 기사 기준 누적 매수 기간에 두 종목 주가가 이미 반응했을 수 있어 다음 거래일 순매수 지속성이 중요합니다.",
-                "counter": "특정 4거래일 누적치이며 일부 반도체 장비주는 외국인이 순매도해 업종 전체 매수로 일반화하기 어렵습니다.",
-                "interpretation": "외국인이 삼성전자·SK하이닉스에 집중한 수급 신호입니다. 실적 변화보다 당일 지수와 대형주 수급에 직접적입니다.",
-                "failed_signal": "외국인이 순매도로 전환하거나 반도체 업종 확산 없이 두 대형주 거래만 끝나면 후속 수급 재료가 약해집니다.",
-                "korean_business_kind": "foreign_semiconductor_flow",
-            }
-        )
+        alert["korean_business_kind"] = "foreign_semiconductor_flow"
         return alert
 
     if "엑시콘" in text and "cxl 3.1" in text and "양산평가" in text:
@@ -14040,6 +14050,11 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                     continue
                 if prior_published.tzinfo is None:
                     prior_published = prior_published.replace(tzinfo=base.KST)
+                if (telegram.same_publisher_edition(normalized, prior)
+                        and not market_materiality.source_event_identity(normalized)
+                        and not market_materiality.source_event_identity(prior)):
+                    same_day_duplicate = True
+                    break
                 if prior_published.astimezone(base.KST).date() != published_day:
                     continue
                 prior_title = str(prior.get("source_title") or prior.get("original_news") or prior.get("news") or "")
@@ -14730,6 +14745,9 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not source or not core:
         return []
     errors = []
+    measured = market_materiality.measured_market_change(title, source)
+    if measured and re.sub(r"\s+", "", measured[2]) != re.sub(r"\s+", "", core):
+        errors.append("measured_market_change_terms_mismatch")
     if (re.search(r"스톡\s*옵션|주식매수선택권", title)
             and "소각" not in title and re.search(r"자사주.{0,20}소각|소각.{0,20}자사주", core)):
         errors.append("executive_option_exercise_misreported_as_company_buyback_and_cancellation")
