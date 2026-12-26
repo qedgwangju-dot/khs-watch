@@ -7,6 +7,7 @@ import concurrent.futures
 import datetime as dt
 from difflib import SequenceMatcher
 from decimal import Decimal
+from functools import lru_cache
 import html
 import hashlib
 import json
@@ -2182,6 +2183,7 @@ def article_title_restatement(sentence: str, title: str) -> bool:
     )
 
 
+@lru_cache(maxsize=128)
 def article_summary_body(text: str) -> str:
     """Keep article paragraphs, excluding UI chrome and related-story sections."""
     raw = market_materiality.source_reported_body(str(text or ""))
@@ -2293,6 +2295,8 @@ def article_sentences(
 
 def normalized_article_sentence(sentence: str) -> str:
     text = clean_article_summary_text(sentence)
+    text = re.sub(r"^(?:\[(?:[가-힣· ]{1,16}=[^]]{1,32}|[^]]{1,40}\s(?:에디터|기자|특파원))\]|"
+                  r"\([가-힣· ]{1,16}=[^)]{1,24}\)\s*[가-힣]{2,5}\s*(?:특파원|기자)\s*=)\s*", "", text)
     attributed = re.match(
         r"^(로이터통신|블룸버그통신)(?:은|는)\s+[^.!?]{0,100}?인용해\s+(.+?)"
         r"(?:\s+\d{1,2}일\s*\(현지\s*시간\))?\s+보도했다[.!?]?$", text,
@@ -5995,12 +5999,114 @@ def scoped_market_change_core(title: str, source: str) -> str:
     return text
 
 
+# Use a sentence about the measured population, not a single constituent,
+# a historical comparator or a different product in the same story.
+_HEADLINE_MEASURES = (
+    (r"유조선.*(?:기뢰|폭발|충돌)", r"유조선\s*\d+척", r"기뢰.{0,90}(?:보도했다|주장했다|밝혔다)",
+     r"기뢰.{0,50}(?:근거가?\s*(?:없|희박|부족)|확인되지|다르다)"),
+    (r"반도체.*수출\s*(?:통제|규제).*(?:경고|책임|반발)", r"반도체.{0,26}수출\s*(?:통제|규제)",
+     r"시행하면.{0,65}경고했다", r""),
+    (r"조건부\s*승인", r"조건부\s*승인", r"(?:획득했|취득했|받았다)",
+     r"(?:커버드\s*리스트|규제\s*대상|장비\s*목록).{0,25}(?:제외됐|해제됐)"),
+    (r"(?:부과금|부담금).{0,14}면제.{0,18}(?:인상|상향)", r"정부.{0,72}면제", r"\d+월까지\s*연장",
+     r"(?:부담금|부과금).{0,34}\d+(?:\.\d+)?%\s*인상"),
+    (r"오버행.*(?:희비|급락|공모가)", r"주식\s*매도", r"급락|하락",
+     r"^반면.{0,55}(?:보호예수|지분\s*매도).{0,72}공모가"),
+    (r"올해.{0,22}(?:조원|조\s*원|억달러).{0,10}투자", r"올해.{0,22}\d[\d,조억만. ]*달러",
+     r"투자했다", r"올해.{0,18}투자\s*유치\s*라운드.{0,18}건에\s*참여"),
+    (r"서학개미.*순매[수도]", r"국내\s*투자자.{0,26}일", r"달러.{0,22}순매[수도]했다",
+     r"^미국\s*증시\s*상장\s*종목.{0,20}가장\s*큰\s*금액"),
+    (r"휴전.*(?:공격|공습|미사일)", r"휴전.{0,14}(?:종료|끝나)", r"공격을\s*재개했다",
+     r"(?:합의|연장).{0,30}거부했다"),
+    (r"S\s*&\s*P\s*500.*자사주\s*매입", r"S\s*&\s*P\s*500.{0,20}(?:기업|구성|편입)",
+     r"자사주\s*매입.{0,32}\d[\d,조억천만. ]*달러", r""),
+    (r"(?:美|미국).{0,10}물가", r"(?:미\s*상무부|미국).{0,30}\d+월.{0,12}개인소비지출",
+     r"(?:지수|물가).{0,36}\d+(?:\.\d+)?%", r"근원\s*개인소비지출.{0,18}\d+(?:\.\d+)?%"),
+    (r"유럽.{0,8}전기차.{0,8}판매량", r"(?:올해|금년|누적).{0,26}유럽.{0,10}전기차",
+     r"판매량.{0,18}\d[\d,만천. ]*대", r"^전년.{0,24}대비.{0,15}\d+(?:\.\d+)?%"),
+    (r"무역\s*흑자.*%", r"무역\s*흑자.{0,18}\d+(?:\.\d+)?%",
+     r"증가분|기여|차지", r"제외.{0,38}무역수지.{0,35}적자"),
+    (r"전략산업.{0,22}투자", r"(?:일본|한국|중국|미국)\s*정부.{0,65}(?:민관|산업)",
+     r"\d+년간.{0,22}\d[\d,.조억 ]+(?:엔|원|달러|위안).{0,12}투자", r"전체\s*투자액.{0,35}분야"),
+    (r"지방채.{0,12}시장|지방채.{0,20}조달", r"지방채", r"\d[\d,.천조억만 ]*(?:원|달러).{0,36}조달했", r""),
+    (r"인산\s*(?:설비|공장)?.{0,8}증설", r"인산\s*(?:생산|공장|설비)", r"\d[\d,만천. ]*t.{0,30}증설", r""),
+    (r"정관\s*변경.*(?:투자|조달)", r"정관\s*변경.{0,24}신주", r"\d+%.{0,22}(?:삭제|변경|조정)",
+     r"(?:발행|배정)\s*한도.{0,32}(?:높였|조정|늘렸)"),
+    (r"\d+\s*(?:문|기|대|척).{0,12}(?:인수|확보|도입)", r"\d+\s*(?:문|기|대|척).{0,14}(?:인수|확보|도입)",
+     r"(?:완료|인도됐|인수했|납품됐)", r"(?:도입|조달|인수)\s*비용.{0,26}\d"),
+    (r"자사주\s*소각.*(?:배당세|분리과세)", r"(?:배당소득|배당세).{0,30}대상",
+     r"자사주\s*소각.{0,18}(?:반영|포함)", r""),
+    (r"(?:휴전|평화)\s*협상.*제재", r"(?:휴전|평화)\s*협상", r"외무장관|외교장관|대통령|총리",
+     r"(?:경제적?\s*압박|경제\s*제재|제재).{0,35}(?:비판했다|주장했다|밝혔다|강조했다)"),
+    (r"상장폐지.*(?:해산|청산)", r"상장폐지", r"(?:해산|청산).{0,42}공시했다",
+     r"예치자금.{0,42}주주.{0,15}분배|청산인.{0,36}선임"),
+    (r"휴전.*(?:시험대|지킬까|돌입)", r"휴전.{0,55}(?:발효됐다|발효했다|시작됐다)", r"현지|시각|시간", r""),
+    (r"(?:원유|석유).{0,45}우회", r"우회|봉쇄", r"(?:매달|월간).{0,15}\d[\d,조억. ]*원.{0,30}(?:석유|원유)",
+     r"원유.{0,25}섞은.{0,22}표기"),
+    (r"동시\s*협상", r"기술\s*제휴.{0,16}협상", r"협상에\s*들어갔다", r"(?:협상|논의)를?\s*재개했다"),
+    (r"사업\s*재편", r"사업.{0,12}재편", r"정유|배터리|에너지", r"지분.{0,12}매각해"),
+    (r"이자.{0,10}\d+조", r"이자\s*수익", r"\d[\d,조억. ]*원", r"금융상품\s*순취득액.{0,15}\d"),
+)
+
+
+def headline_population_core(title: str, rows: list[str]) -> str:
+    if os.getenv("RADAR_RUN_MODE", "").strip().lower() != "live":
+        return ""
+    # A roundup can quote several brokers. Match the NEW target price and
+    # keep the attribution together; never attach a peer's figure.
+    if re.search(r"목표가|목표주가|원까지\?", title):
+        price = r"(\d[\d,천백십만. ]*)\s*원"
+        targets = re.findall(price, title)
+        wanted = market_materiality.korean_amount_value(targets[-1]) if targets else ""
+        if wanted:
+            for row in rows[:28]:
+                change = re.search(r"증권.{0,90}목표(?:주)?가.{0,15}?" + price + r"에서\s*" + price +
+                                   r"(?:으로|로)\s*(?:상향|하향|낮췄|올렸)", row)
+                target = normalized_article_sentence(row)
+                if (change and market_materiality.korean_amount_value(change[2]) == wanted
+                        and core_sentence_is_complete(target) and not re.search(r"부인|오보|취소", target)):
+                    if market_materiality.core_focus_aligned(title, target):
+                        return target
+                    # In a merger story the broker may not repeat the deal.
+                    # Keep the event itself in the rendered text, not just the price.
+                    if "합병" in title:
+                        for intro in rows[:5]:
+                            context = normalized_article_sentence(intro)
+                            both = context + " " + target
+                            if ("합병" in context and re.search(r"마무리|완료|발표|승인", context)
+                                    and core_sentence_is_complete(context) and core_sentence_is_complete(both)
+                                    and market_materiality.core_focus_aligned(title, both)):
+                                return both
+    for headline, group, measure, context in _HEADLINE_MEASURES:
+        if not re.search(headline, title, re.I):
+            continue
+        for i, row in enumerate(rows[:28]):
+            if not (re.search(group, row, re.I) and re.search(measure, row, re.I)):
+                continue
+            first = normalized_article_sentence(row)
+            if not core_sentence_is_complete(first) or re.search(r"^지난해|^과거|^당시|기자\s*=", first):
+                continue
+            if context:
+                window = 10 if re.search(r"우회|인수|확보|도입|제재|청산|해산|이자", title) else 4
+                for other in rows[i+1:i+1+window]:
+                    if re.search(context, other, re.I):
+                        extra = normalized_article_sentence(other)
+                        if (core_sentence_is_complete(extra) and len(first) + len(extra) + 1 <= GAMEJOA_CORE_MAX_CHARS
+                                and extra != first):
+                            return first + " " + extra
+                        break
+            return first
+    return ""
+
+
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     if scoped := scoped_market_change_core(title, source):
         return scoped
     rows = market_materiality.source_sentences(source)
+    if focused := headline_population_core(title, rows):
+        return focused
 
     def complete(value: str) -> str:
         value = normalized_article_sentence(value)
@@ -13305,6 +13411,99 @@ def listed_company_investigation_observation(title: str, body: str) -> dict:
     }
 
 
+def live_foreground_reason(alert: dict) -> str:
+    """Require a current market event, not a financial word in background copy."""
+    if os.getenv("RADAR_RUN_MODE", "").strip().lower() != "live" or not alert.get("body_verified"):
+        return ""
+    title = str(alert.get("source_title") or alert.get("original_news") or "")
+    audit = alert.get("market_materiality") or {}
+    body = article_summary_body(str(alert.get("source_body") or ""))
+    lead = " ".join(body[:750].split())
+    kinds = {e.get("kind") for e in audit.get("evidence", [])}
+    # A named order, transaction, policy action or outage in the foreground
+    # can matter even if the rest of the story is a profile or a local report.
+    direct = re.search(
+        r"공급\s*계약|계약\s*체결|낙찰|수주|증설|가동\s*(?:중단|재개)|(?:조업|생산|출하|공급)\s*(?:차질|중단)|"
+        r"판매\s*금지|거래\s*정지|상장\s*폐지|영업\s*정지|회생\s*신청|파산\s*신청|손실\s*공시|실적\s*발표|"
+        r"금리\s*(?:인상|인하|동결)|대규모\s*정전|유상증자|자사주\s*(?:매입|소각)|지분\s*매각|"
+        r"투자\s*(?:확정|결정|계약)|인수\s*(?:확정|계약|합의)|(?:관세|수출통제).{0,10}(?:발효|시행|철회|확정)", title)
+    if direct:
+        return ""
+    if (kinds and kinds <= {"capital_or_shareholder_action", "corporate_transaction", "customer_supply_start"}
+            and re.search(r"한\s*주간.{0,40}(?:소식|모아|뉴스)|주간\s*(?:투자|스타트업)|"
+                          r"스타트업씬|뉴스\s*(?:모음|브리핑)|라운드업", lead)
+            and not re.search(r"투자\s*유치|자금\s*조달|인수|합병|발주|공급\s*계약|공모|증자", title)
+            and not re.search(r"투자[를금]?\s*유치|조달했|인수했|공급하기로|계약했", lead)):
+        return "different_company_in_roundup"
+    if (re.search(r"유가족|애도|화재\s*참사|주택\s*화재|삼남매|긴급\s*서한|시민안전보험", title + " " + lead)
+            and re.search(r"화재|참사|희생|애도|유가족|숨진", title)
+            and not re.search(r"공장|물류센터|정유|송유관|발전소|항만|가스관|데이터센터|산단|보험손실|산업단지|"
+                              r"생산\s*중단|정전|운항\s*중단|영업손실|가동\s*중단|공급\s*차질", title + " " + lead)):
+        return "local_casualty_without_operational_disruption"
+    if (re.search(r"투자\s*승률|파이어족|자산가\s*된|월급.{0,25}(?:자산|재테크)|"
+                  r"(?:월|매달)\s*배당.{0,25}(?:퇴사|은퇴)|인생\s*바꾼|건물주가\s*된", title)
+            and re.search(r"연예인|개인|투자자|계좌|월급|퇴사|은퇴|직장인", title + lead)):
+        return "personal_wealth_story_not_capital_flow"
+    if (re.search(r"선거.{0,20}(?:홍보|단체장|후보|좋아요)|단체장.{0,12}업적|"
+                  r"(?:생활임금|지역화폐).{0,20}조례|전통시장.{0,24}(?:방문|행사)", title)
+            or (re.search(r"영화.{0,30}(?:배급|상영|시사회)|(?:드라마|예능).{0,20}출연", title)
+                and not re.search(r"판권|계약금|배상액|매출|손실|실적", title))):
+        return "civic_or_cultural_coverage_not_business_action"
+    if (re.search(r"조카|일가|친척|피고인|구속|면소|기소|무죄", title)
+            and re.search(r"검찰|검사|고소|법원|재판", title + lead)
+            and not re.search(r"상장사|상폐|대표이사|최대주주|거래소|공시|시세조종|주가조작|분식회계|"
+                              r"사업자\s*면허|경영권|횡령액|배임액", title + lead)):
+        return "individual_case_not_a_new_issuer_transaction"
+    if (re.search(r"개인정보|정보\s*털렸|개인\s*정보\s*유출", title) and re.search(r"세관신고|관세청|지자체|시청|구청", title)
+            and not re.search(r"통관\s*(?:중단|지연)|물류\s*차질|영업정지|과징금|결제\s*중단", title + lead)):
+        return "public_data_incident_without_market_disruption"
+    if (re.search(r"(?:\d+원\s*짜리|불티난|굿즈|명품\s*투어|입장\s*예약|[eE]북\s*1위|하루\s*거래액)", title)
+            and re.search(r"시즌|크리스마스|명품|쇼핑|굿즈|판매\s*순위|만화|캠페인", title + lead)
+            and not re.search(r"영업이익|가이던스|수출액|관세|실적\s*전망|월간\s*매출|분기\s*매출", title)):
+        return "retail_campaign_not_issuer_or_industry_results"
+    if (re.search(r"안\s*팔려|매출.{0,6}비상|품절\s*대란", title)
+            and not re.search(r"(?:매출|판매량|출하량|주가|영업이익).{0,26}\d+(?:\.\d+)?%|"
+                              r"목표치\s*(?:상향|하향)|가이던스|실적\s*공시|생산\s*중단|발주\s*취소", title + lead)):
+        return "product_anecdote_without_a_measured_business_change"
+    if (re.search(r"창립|기념일|\d+\s*주년|\d+년.{0,24}\d+년.{0,20}(?:그리|넥스트)|조만장자|"
+                  r"미래.{0,6}승부수|CES.{0,12}승부수|우주\s*패권\s*노리|새\s*옷\s*입", title)
+            and not re.search(r"영업이익|양산|상장|신제품\s*공개|투자액|점유율|검증|도입\s*확정|수출규제|납품|"
+                              r"투자.{0,8}(?:확대|조원)|출시\s*(?:확정|발표)|증가율|주가\s*\d", title)
+            and not re.search(r"(?:이날|이번에|오늘|새로).{0,65}(?:공시했|체결했|확정했|발주했|완료했|의결했)", lead)):
+        return "profile_or_exhibition_using_background_figures"
+    if (re.search(r"(?:시|도|구|군)[,·].{0,18}(?:중소기업|소상공인|지역기업).{0,30}(?:지원|사업|도입)", title)
+            and not re.search(r"대규모|조원|조\s*원|생산시설|설비투자|수출금융|산업단지|투자\s*유치", title + lead)):
+        return "local_assistance_not_industry_finance"
+    if (re.search(r"향방|모멘텀.{0,10}(?:될까|될지)|열쇠|가른다|삼중고|신기루|기대감|"
+                  r"주가.{0,8}전망|승부처|새\s*변수|전선\s*확장|재평가\s*기대", title)
+            and not re.search(r"정책|개정안|소각|증설|관세율|실적\s*발표|분기\s*영업|컨센서스|목표가.{0,8}(?:상향|하향)|"
+                              r"신규\s*공급|출하량|입찰|납품|수주|제재\s*발표|(?:매출|점유율|가격).{0,12}\d+(?:\.\d+)?%", title)
+            and not re.search(r"(?:상향|하향|확정|결정|공시|시행|체결|발효|승인|발표|인상|인하)(?:했|됐|한다|하기로)|"
+                              r"(?:영업이익|순매수|순매도|매출액|계약금액|출하량).{0,24}\d+(?:\.\d+)?%", lead)):
+        return "outlook_not_a_new_measurement_or_decision"
+    if (re.search(r"연말\s*결산|결산[①-⑳]|다사다난|디깅노트|주간\s*IPO|"
+                  r"(?:올해|연초\s*대비).{0,8}주가.{0,20}(?:앞질|승자|수익률)", title)
+            and not re.search(r"분기\s*실적\s*발표|공시했|가이던스.{0,20}(?:조정|변경)|공모가\s*확정|신규\s*발표|"
+                              r"(?:이달|이번).{0,40}공모\s*일정.{0,18}(?:미루|연기했|철회했)", lead)):
+        return "retrospective_without_a_new_catalyst"
+    if re.search(r"관세|제재|규제", title) and re.search(r"재차\s*강조|거듭\s*강조|기존\s*입장.{0,12}재확인", lead):
+        # A quote about a prior signature is not a second signing.
+        previously_signed = re.search(r"앞서.{0,110}(?:서명했다|의결했다|발표했다)", lead)
+        if not re.search(r"신규|기한\s*연장|시행일\s*확정|발효됐다|율을\s*변경|적용\s*확대|철회했다", title + lead) and (
+                previously_signed or "서명했다" not in title + lead):
+            return "restated_policy_not_a_new_step"
+    if (kinds and kinds <= {"capital_or_shareholder_action", "corporate_transaction", "customer_supply_start"}
+            and not re.search(r"지분|자본|조달|발행|상장|IPO|경영권|공급|출자|수주|납품|신설|계약|주주|"
+                              r"전환사채|소각|합작|발주|자사주|합병|유치|투자|투입|사들|인수|매각|주식|매수|매도|"
+                              r"배당|정관|차입|회사채|지방채|자금|빚|증자|펀드|지주사|증설|매입|출시|승인|분할|"
+                              r"양산|수출|합의|달러|조원|억원|M&A|지배구조|거래소|채권|인도|도입|통합|합작|잔고|배치", title, re.I)
+            and re.search("[가-힣]", title)
+            and not re.search(r"신규|체결했|공시했|의결했|주주총회|이사회|최종\s*결정|매매계약|투자하기로|합의했|"
+                              r"(?:인수|매각|도입|납품|출하|양산|선적|인도|거래).{0,12}(?:완료|개시|시작)", lead)):
+        return "transaction_background_only"
+    return ""
+
+
 def live_headline_materiality_reason(alert: dict) -> str:
     if os.getenv("RADAR_RUN_MODE", "").strip().lower() != "live" or not alert.get("body_verified"):
         return ""
@@ -13744,7 +13943,7 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
         if routine_reason:
             alert['_exclusion_reason'] = 'low_impact_live_publication:' + routine_reason
             continue
-        headline_reason = live_headline_materiality_reason(alert)
+        headline_reason = live_foreground_reason(alert) or live_headline_materiality_reason(alert)
         if headline_reason:
             alert["_exclusion_reason"] = "headline_materiality:" + headline_reason
             continue
@@ -13852,6 +14051,19 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                 if market_materiality.same_named_supply_order(current_terms, prior_terms):
                     same_day_duplicate = True
                     break
+                lead = market_materiality.reported_lead_claim(current_title, current_fact)
+                if (lead and lead == market_materiality.reported_lead_claim(prior_title, prior_fact)
+                        and not market_materiality.source_event_identity(normalized)
+                        and not market_materiality.source_event_identity(prior)):
+                    same_day_duplicate = True
+                    break
+                # Keep different measured terms even if both headlines round
+                # to the same amount or quote the same issuer.
+                if key[1] == "event" and key[0].startswith(market_materiality.REPORTED_MARKET_PREFIXES):
+                    prior_id = market_materiality.source_event_identity(prior)
+                    if (prior_id and key[0] != prior_id and
+                            key[0].split(":")[:3] == prior_id.split(":")[:3]):
+                        continue
                 if market_materiality.same_headline_event(current_title, prior_title, current_fact, prior_fact):
                     same_day_duplicate = True
                     break
