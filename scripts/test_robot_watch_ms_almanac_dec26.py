@@ -47,6 +47,17 @@ def run():
         ms.enrich_rendered(b);text=b.ALERT_PATH.read_text(encoding="utf-8")
         assert ms.OFFICIAL in text and ms.REPORT in text and ms.OLD in text
         assert visual.plain(text).count("2026년: 1,180억달러")==1
+        import robot_watch_ms_523_edit as correction
+        synthetic='<b>1. 모건스탠리 연감</b>\n25조달러(약 33,368조7,500억원)(3경 3,385조)\n3,290억달러(약 439조1,328억원)(439조 <b>3,466억원</b>)(보도상 <b>166배</b>)\n<a href="'+ms.MEDIA+'"><b>원문</b></a>\n환율 기준: USD/KRW 1,334.7500원\n'
+        with patch.object(correction,"ORIGINAL_TEXT_SHA",delivery._digest(synthetic.strip())):
+            corrected=correction.replacement(synthetic,p)
+        assert "25조달러(3경 3,385조원)" in corrected and "3,290억달러(439조 3,466억원)(보도상 <b>166배</b>)" in corrected
+        assert "33,368" not in corrected and "1,334.7500" not in corrected
+        assert ms.OFFICIAL in corrected and ms.REPORT in corrected
+        assert ms.normalize_report(corrected,p,remove_auto_footer=True)==corrected
+        assert ms.krw(25)=="3경 3,385조원"
+        assert ms.normalize_report(synthetic,{"last_selected":[]})==synthetic
+        text=ms.normalize_report(text,p)
         plan=send.prepare(text,p,root)
         pages=plan["chunks"][0]["pages"]
         assert len(pages)==2 and all(x["width"]==1080 and x["height"]<4160 for x in pages)

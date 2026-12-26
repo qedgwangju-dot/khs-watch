@@ -8930,4 +8930,5 @@ if __name__ == '__main__':
     _ms_almanac.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
     _robot_readability.apply(base)
+    _ms_almanac.finalize_report(base)
 

@@ -53,7 +53,8 @@ def krw(trillion):
     # Inputs are USD trillion; result is rounded KRW hundred-million won.
     n=int((Decimal(str(trillion))*FX*10000).quantize(Decimal("1")))
     g,n=divmod(n,100000000);j,e=divmod(n,10000)
-    return " ".join(x for x in (f"{g:,}경" if g else "",f"{j:,}조" if j else "",f"{e:,}억원" if e else "") if x) or "0원"
+    value=" ".join(x for x in (f"{g:,}경" if g else "",f"{j:,}조" if j else "",f"{e:,}억원" if e else "") if x) or "0원"
+    return value if value.endswith("원") else value+"원"
 
 def amount(value):
     d=Decimal(str(value))
@@ -256,3 +257,51 @@ def component_png(path):
     p.text("2027년 상용화 속도는 기대보다 느릴 수 있음. 유료 설치·고객 승인·재주문·수율·단가·마진을 함께 확인.",32)
     p.text("출처: WallStreetCN 2026-12-22 본문. 모건스탠리 공식 공개자료와 외부 보고서 요약 교차 검토; 원표 미확보.",27,MUTED)
     return p.finish(path)
+
+
+# Scope FX and source-link normalization to the reviewed MS edition.
+def normalize_report(text,pending,remove_auto_footer=False):
+    from robot_watch_delivery import _ARTICLE,_html_links,build_chunks
+    events={x["link"]:x["key"] for x in pending.get("last_selected_events",[])}
+    if KEY not in pending.get("last_selected",[]):return text
+    money=re.compile(r"(?P<n>\d[\d,.]*)(?P<u>조|억)달러(?P<tail>(?:\([^()\n]*\))*)")
+    def replace_money(m):
+        n,u,tail=m.group("n","u","tail")
+        value=Decimal(n.replace(",",""))/(10000 if u=="억" else 1)
+        keep=[]
+        for p in re.findall(r"\(([^()]*)\)",tail):
+            visible=html.unescape(re.sub(r"<[^>]+>","",p)).strip()
+            if not (re.fullmatch(r"(?:약\s*)?[\d,. \t경조억만원]+",visible) and re.search(r"[경조억만원]",visible)):
+                keep.append(p)
+        return n+u+"달러("+krw(value)+")"+"".join("("+p+")" for p in keep)
+    ms=list(_ARTICLE.finditer(text))
+    if not ms:raise ValueError("MS almanac article missing")
+    parts=[text[:ms[0].start()]]
+    changed=0
+    for i,m in enumerate(ms):
+        block=text[m.start():ms[i+1].start() if i+1<len(ms) else len(text)]
+        links=_html_links(block)
+        if any(events.get(u)==KEY for u in links):
+            changed+=1
+            block=money.sub(replace_money,block)
+            extras=((OFFICIAL,"공식 공개자료"),(REPORT,"12/20 보고서 요약"),(INDEX,"보고서 색인"),(OLD,"2025년 전망"),(FX_SOURCE,"환율"))
+            add=" · ".join('<a href="'+html.escape(u,quote=True)+'">'+label+'</a>' for u,label in extras if u not in links and u not in events)
+            if add:
+                pattern=r'<a href="'+re.escape(html.escape(MEDIA,quote=True))+r'">[^<]*(?:<b>[^<]*</b>)?</a>'
+                block,n=re.subn(pattern,lambda x:x.group(0)+" · "+add,block,count=1)
+                if n!=1:raise ValueError("MS almanac source link missing")
+        parts.append(block)
+    if changed!=1:raise ValueError("MS almanac event mapping differs")
+    result="".join(parts)
+    if remove_auto_footer:
+        if pending.get("last_selected")!=[KEY]:raise ValueError("FX footer removal restricted to original single-event correction")
+        result=re.sub(r"(?m)^환율 기준: USD/KRW [^\n]*\n?$","",result).strip()
+    if [x["event_keys"] for x in build_chunks(result,pending)]!=[x["event_keys"] for x in build_chunks(text,pending)]:raise ValueError("MS normalization changed event grouping")
+    return result
+
+def finalize_report(base):
+    if not base.ALERT_PATH.exists() or not base.PENDING_PATH.exists():return
+    p=json.loads(base.PENDING_PATH.read_text(encoding="utf-8"))
+    text=base.ALERT_PATH.read_text(encoding="utf-8")
+    revised=normalize_report(text,p)
+    if revised!=text:base.ALERT_PATH.write_text(revised,encoding="utf-8")

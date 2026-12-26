@@ -145,7 +145,7 @@ jobs:
           python scripts/test_robot_watch_single_message_correction_404.py
           python -m py_compile scripts/robot_watch_learning_data_financing.py scripts/test_robot_watch_learning_data_financing.py
           python scripts/test_robot_watch_learning_data_financing.py
-          python -m py_compile scripts/robot_watch_ms_almanac_dec26.py scripts/test_robot_watch_ms_almanac_dec26.py
+          python -m py_compile scripts/robot_watch_ms_almanac_dec26.py scripts/robot_watch_ms_523_edit.py scripts/test_robot_watch_ms_almanac_dec26.py
           python scripts/test_robot_watch_ms_almanac_dec26.py
           python -m py_compile scripts/robotis_physical_ai_watch.py scripts/test_robot_watch_source_isolation.py
           python scripts/test_robot_watch_source_isolation.py
@@ -175,6 +175,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/robot_watch_single_message_correction_404.py
+      - name: Correct ROBOTIS MS almanac 523 currency and evidence links
+        if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[robot-ms-523-edit]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/robot_watch_ms_523_edit.py
 
       - name: Check primary news discovery feed before large-scale scan
         if: success() && env.CORRECTION_ONLY != '1'
