@@ -1388,6 +1388,16 @@ class IncrementalNewsTests(unittest.TestCase):
         self.assertIn('delivery_receipt_allows_seen_persistence', step)
         self.assertIn('python scripts/gamejoa_recover_delivered_seen.py', step)
         self.assertIn('No acknowledged Telegram delivery', step)
+        receipt = workflow.index('- name: Upload report artifact')
+        self.assertLess(workflow.index('python scripts/verify_gamejoa_delivery_result.py'), receipt)
+        self.assertLess(receipt, workflow.index('- name: Commit GAMEJOA radar seen state'))
+        self.assertIn('out/gamejoa_preopen_news_radar_delivery.json', workflow[receipt:])
+        for name in ('radar seen state', 'article retrieval queue'):
+            block = workflow.split('- name: Commit GAMEJOA ' + name, 1)[1].split('- name:', 1)[0]
+            self.assertIn('timeout --kill-after=10s 60s git fetch --depth=1 --no-tags origin', block)
+            self.assertIn('git switch --detach origin/main', block)
+            self.assertIn('git push origin HEAD:main', block)
+            self.assertNotIn('git push --force', block)
 
     def test_live_selection_drops_unlisted_crime_and_unscoped_event_speech(self):
         criminal_title = '무자료 석유 팔고 전표 위조해 외항선 공급…60대 대표 징역 3년'

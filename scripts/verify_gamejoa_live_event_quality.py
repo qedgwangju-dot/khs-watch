@@ -171,6 +171,25 @@ class LiveQuality(unittest.TestCase):
                 self.assertIn("measured_market_change_terms_mismatch",
                               q.source_core_fact_errors({**a, "telegram_core_fact": fact[2].replace(old, new)}))
 
+    def test_war_context_does_not_make_a_human_interest_story_market_news(self):
+        evidence = "energy_geopolitics_or_supply_risk"
+        story = ("우크라이나에서는 러시아와 성탄 휴전이 이뤄지며 아이들이 오랜만에 광장에 모였다. "
+                 "소년은 올해 처음으로 광장에 불을 밝힌 기념 장식을 보며 감탄했다.")
+        for title in ("우크라 소년, 태어나 처음 본 성탄 장식에 감탄",
+                      "휴전 속 우크라 가족의 오랜만의 나들이",
+                      "Families reunite during a ceasefire in Ukraine"):
+            self.assertFalse(m.foreground_evidence_is_material(title, story, evidence))
+            self.assertNotEqual(m.assess(title, story)["disposition"], "keep")
+        self.assertFalse(m.foreground_evidence_is_material(
+            "Families reunite during a ceasefire in Ukraine", "Ukraine families met during a ceasefire.", evidence))
+        for headline in (STRIKE[0], "휴전 속 우크라 전력망 피격", "러시아와 우크라이나 휴전 연장 합의",
+                         "Oil rises despite ceasefire talks", "호르무즈 통항 재개"):
+            self.assertTrue(m.foreground_evidence_is_material(headline, STRIKE[1], evidence))
+        self.assertEqual(m.assess(*STRIKE)["disposition"], "keep")
+        self.assertTrue(m.foreground_evidence_is_material(
+            "양국, 석유 회수 프로젝트 추진 발표", "두 나라가 협상에 따라 원유 회수 사업을 발표했다.", evidence))
+        self.assertTrue(m.foreground_evidence_is_material("철강사 합병 협상", story, "corporate_transaction"))
+
     def test_index_ownership_is_not_a_constituent_or_a_reprint(self):
         title = "코스피 외국인 비중 6개월 만에 최저"
         ratio = ("26일 한국거래소에 따르면 코스피 기업 시가총액 대비 외국인 보유 비중은 "
