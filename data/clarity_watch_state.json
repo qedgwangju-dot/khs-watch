@@ -2,8 +2,8 @@
   "initialized": true,
   "source_version": 2,
   "bill": "H.R. 3633 — Digital Asset Market Clarity Act",
-  "last_checked_kst": "2026-12-26T15:04:59+09:00",
-  "last_checked_et": "2026-12-26T01:04:59-05:00",
+  "last_checked_kst": "2026-12-26T22:16:38+09:00",
+  "last_checked_et": "2026-12-26T08:16:38-05:00",
   "seen_event_keys": [
     "006e6ab03073f08fff5abe82f359652dbfac71815d0055090bc72a0df7182a50",
     "014ece5622c668588a744a4fffa905e803f51a087ad35edaafd5a1ef049e8081",
@@ -109,9 +109,14 @@
     "fae400f86e5c7c7497de7708637dc5b3f87d05441c853b65e3742939ae233f84",
     "fe2906beaa0c20857bcf830328fd25f77105af8385b0204d7b2829adad3b2827"
   ],
-  "event_count": 51,
+  "event_count": 49,
   "source_errors": [
-    "Senate Banking: fetch failed: https://www.banking.senate.gov/search/?q=Clarity+Act: HTTPError status=404 attempts=1",
+    "Senate Banking: fetch failed: https://www.banking.senate.gov/search/?q=Clarity+Act: HTTPError status=403 attempts=1",
+    "Senate Agriculture https://www.agriculture.senate.gov/newsroom: fetch failed: https://www.agriculture.senate.gov/newsroom: HTTPError status=403 attempts=1",
+    "Senate Agriculture https://www.agriculture.senate.gov/hearings: fetch failed: https://www.agriculture.senate.gov/hearings: HTTPError status=403 attempts=1",
+    "상원 본회의: fetch failed: https://www.senate.gov/floor/index.htm: HTTPError status=403 attempts=1",
+    "상원 의사기록: fetch failed: https://www.senate.gov/legislative/LIS/floor_activity/all-floor-activity-files.htm: HTTPError status=403 attempts=1",
+    "상원 표결기록: fetch failed: https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_119_2.htm: HTTPError status=403 attempts=1",
     "RegInfo CFTC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3038: no recognizable EO review rows or explicit empty result",
     "RegInfo SEC https://www.reginfo.gov/public/do/eoReviewSearch?agencyCode=3235: no recognizable EO review rows or explicit empty result",
     "SEC SRO crypto orders https://www.sec.gov/taxonomy/term/193081: fetch failed: https://www.sec.gov/taxonomy/term/193081: HTTPError status=403 attempts=1",
