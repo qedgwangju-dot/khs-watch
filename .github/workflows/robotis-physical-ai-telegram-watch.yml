@@ -151,6 +151,8 @@ jobs:
           python scripts/test_robot_watch_ms_521_krw_edit.py
           python -m py_compile scripts/robotis_physical_ai_watch.py scripts/test_robot_watch_source_isolation.py
           python scripts/test_robot_watch_source_isolation.py
+          python -m py_compile scripts/robot_watch_original_date_guard.py scripts/test_robot_watch_original_date_guard.py
+          python scripts/test_robot_watch_original_date_guard.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
 
       - name: Refresh latest ROBOTIS dedup state without changing checked-out code
@@ -327,6 +329,34 @@ jobs:
                      "partial_send" if confirmed else "send_failed")
 
           new_state["seen"] = list(dict.fromkeys(old_seen + proposed_seen))
+
+          # Add only receipt-confirmed article identities, without changing
+          # the existing seen keys or historical delivery records.
+          article_history = {
+              x.get("key"): x for x in (existing.get("verified_article_history") or [])
+              if isinstance(x, dict) and x.get("key")
+          }
+          previous_confirmed = set((existing.get("last_delivery") or {}).get("confirmed_event_keys") or [])
+          for source_rows, verified_keys in (
+              (existing.get("last_selected_events") or [], previous_confirmed),
+              (proposed.get("last_selected_events") or [], confirmed),
+          ):
+              for row in source_rows:
+                  if not isinstance(row, dict) or row.get("key") not in verified_keys:
+                      continue
+                  k = row["key"]
+                  record = {f: row.get(f) for f in (
+                      "key", "group", "title", "source", "link", "published",
+                      "original_date", "modified_date", "original_url"
+                  ) if row.get(f) is not None}
+                  article_history[k] = dict(article_history.get(k, {}), **record)
+          new_state["verified_article_history"] = list(article_history.values())[-700:]
+          # Pending discovery remains separate from confirmed delivery keys.
+          new_state["freshness_pending"] = [
+              row for row in new_state.get("freshness_pending", [])
+              if (row.get("item") or {}).get("key") not in set(new_state["seen"])
+          ]
+
           run_id = os.environ.get("GITHUB_RUN_ID", "")
           run_record = {
               "run_id": int(run_id) if run_id.isdigit() else None,
@@ -385,6 +415,7 @@ jobs:
             out/robotis_physical_ai_watch_status.md
             out/robotis_physical_ai_watch_candidates.json
             out/robotis_physical_ai_watch_source_health.json
+            out/robotis_physical_ai_watch_freshness.json
             out/robotis_physical_ai_watch_telegram.txt
             out/robotis_physical_ai_watch_pending_state.json
             out/robotis_physical_ai_watch_delivery_receipts.json
