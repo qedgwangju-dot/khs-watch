@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 166
+VERSION = 167
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4698,7 +4698,7 @@ def foreground_noise_reason(title: str, body: str) -> str:
 
 _INDEX_OWNERSHIP = r"(코스피|코스닥)\s*(?:시장\s*)?외(?:국)?인\s*(?:보유\s*)?비중"
 _BENCHMARK_TITLE = re.compile(
-    r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익|" + _INDEX_OWNERSHIP)
+    r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익|데이터\s*센터|" + _INDEX_OWNERSHIP)
 
 BENCHMARK_STAGES = {
     "krx_foreign_share": ("market_price_or_flow", "flows", 3),
@@ -4706,7 +4706,34 @@ BENCHMARK_STAGES = {
     "pension_allocation_band": ("policy_scope_or_stage", "flows", 3),
     "policy_bank_program": ("policy_scope_or_stage", "earnings", 2),
     "paired_consensus_revisions": ("analyst_revision", "earnings", 2),
+    "dc_supply_forecast": ("analyst_revision", "earnings", 2),
 }
+
+
+def _dc_supply_forecast(title: str, rows: list[str]) -> tuple:
+    """An attributed change in projected annual supply, never a confirmed order."""
+    if not (re.search(r"데이터\s*센터", title) and re.search(r"전망|수요|투자|공급|호황|수익성|전력", title)):
+        return ()
+    for row in rows:
+        if len(row) > 180 or re.search(r"철회|오보|취소|부인|아니|아닌|않[았는]|반박|불확실",
+                                       re.sub(r"뿐(?:만)?\s*아니라", "", row)):
+            continue
+        match = re.search(
+            r"(골드만\s*삭스|모건\s*스탠리|맥쿼리|JP\s*모건|국제에너지기구)"
+            r"(?:의\s*(?:분석|전망)|에\s*따르면|[은는이가]).{0,24}?데이터\s*센터\s*신규\s*공급(?:\s*규모)?[은는이가]\s*"
+            r"(20\d\d)년\s*(\d+(?:\.\d+)?)\s*(GW|MW)에서\s*(20\d\d)년\s*(\d+(?:\.\d+)?)\s*(GW|MW)(?:으)?로\s*"
+            r"(확대|늘어|증가|감소|축소|줄어).{0,16}?(?:예상|전망|추정)", row, re.I)
+        if not match:
+            continue
+        source, year, old, unit, next_year, new, next_unit, direction = match.groups()
+        before = Decimal(old) * (1000 if unit.upper() == "GW" else 1)
+        after = Decimal(new) * (1000 if next_unit.upper() == "GW" else 1)
+        if (year >= next_year or min(before, after) <= 0 or before == after
+                or (after > before) != (direction in {"확대", "늘어", "증가"})):
+            continue
+        return ("dc_supply_forecast", ("".join(source.lower().split()), year, str(before.normalize()),
+                                       next_year, str(after.normalize())), row)
+    return ()
 
 
 def _paired_consensus(title: str, rows: list[str]) -> tuple:
@@ -4786,6 +4813,8 @@ def measured_market_change(title: str, body: str) -> tuple:
     rows = [s for s in source_sentences(source_reported_body(body))[:28] if s.endswith(".")]
     if ownership := _krx_foreign_share(title, rows):
         return ownership
+    if forecast := _dc_supply_forecast(title, rows):
+        return forecast
     streak = re.search(r"신용(?:거래)?융자\s*잔고.{0,18}?(\d+)거래일\s*연속\s*(증가|감소)", title)
     if streak and int(streak[1]) >= 5:
         for i, row in enumerate(rows):
@@ -5149,7 +5178,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
             except ValueError:
                 return ""
             return identity(stage, as_of.isoformat(), *terms[1:])
-        if stage == "policy_bank_program":
+        if stage in {"policy_bank_program", "dc_supply_forecast"}:
             return identity(stage, *terms)
         return identity(stage, day.year, *terms)
     if terms := _reported_flow_terms(title, text, day):
@@ -6335,6 +6364,21 @@ def foreground_evidence_is_material(title: str, sentence: str, kind: str) -> boo
     """Do not promote concessive macro context into a second event."""
     if kind not in {"rates_fx_or_macro", "energy_geopolitics_or_supply_risk"}:
         return True
+    if kind == "energy_geopolitics_or_supply_risk" and re.search(
+            r"휴전|정전협정|협상|제재|cease[ -]?fire|truce|talks|negotiat|sanction", sentence, re.I):
+        # A country and a ceasefire in the backstory are not an energy shock.
+        # Require a policy, supply or market event in the headline itself.
+        subject = re.sub(
+            r"(?:휴전|협상|제재)\s*(?:속(?:에서)?|와중|기간\s*중|덕분에|틈타)|"
+            r"(?:amid|during|despite|under)\s+(?:(?:a|the|fragile|holiday)\s+)*(?:truce|cease[ -]?fire|talks|sanctions?)",
+            "", title, flags=re.I)
+        if not (ECONOMIC_GEOPOLITICS.search(subject) or DIRECT_HEADLINE_CHANGE.search(subject) or re.search(
+                r"정전협정|종전|평화회담|군사작전|공격|공습|피격|미사일|파병|철수|교전|"
+                r"에너지|정전|전력망|발전소|유류|석유|유전|경유|휘발유|원자재|물량|생산|조업|물가|운송|항공편|공급|무역|관세|"
+                r"선물시장|증시|주가|지수|국채|금리|환율|브렌트|WTI|"
+                r"\b(?:truce|airstrikes?|attacks?|missiles?|power|petroleum|diesel|LNG|LPG|supply|tariffs?|stocks?|yields?)\b",
+                subject, re.I)):
+            return False
     options_headline = bool(
         re.search(r"옵션|options?", title, re.I)
         and re.search(r"베팅|거래|급증|몰려|활발|bet|trad|surge", title, re.I)

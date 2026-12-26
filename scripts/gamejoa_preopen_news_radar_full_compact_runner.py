@@ -9340,7 +9340,7 @@ AUGUST26_ATTACHMENT_PROFILES = (
     (
         "nvidia_amkor_advanced_packaging_contract",
         ("엔비디아", "nvidia"),
-        ("앰코", "amkor", "15억달러", "15억 달러", "선급금", "장기계약", "장기 계약"),
+        ("앰코", "amkor"),
         ["돈 버는 능력", "수급", "시간표"],
         ["반도체/HBM/CXL", "반도체 장비·소재", "AI/데이터센터"],
         ["첨단패키징 장기계약", "선급금", "AI 공급망"],
@@ -9822,10 +9822,6 @@ def build_attachment_verified_event_alert(row: dict, now, text: str) -> dict | N
             term in text for term in ("상용화", "탑재", "출시", "양산")
         ):
             continue
-        if kind == "nvidia_amkor_advanced_packaging_contract" and not any(
-            term in text for term in ("계약", "선급금", "공급", "협력")
-        ):
-            continue
         if kind == "samsung_skhynix_leveraged_etf_outflow" and not any(
             term in text for term in ("자금유출", "자금 유출", "순유출", "빠져나", "이탈")
         ):
@@ -9955,7 +9951,16 @@ def build_attachment_verified_event_alert(row: dict, now, text: str) -> dict | N
         elif kind == "samsung_pim_ai_pc_commercialization":
             core = "삼성전자가 AI PC용 가이아에 LPDDR5X-PIM을 탑재해 PIM 상용화를 추진한다고 밝혔습니다."
         elif kind == "nvidia_amkor_advanced_packaging_contract":
-            core = "엔비디아가 앰코와 첨단패키징 장기계약을 맺고 선급금을 제공했다는 보도가 나왔습니다."
+            # Separate paragraphs about Nvidia and long leases are not an
+            # Amkor deal. Preserve the actual terms instead of assuming prepayment.
+            core = next((s for s in market_materiality.source_sentences(article_summary_body(body))
+                         if s.endswith(".") and re.search(r"엔비디아|\bnvidia\b", s, re.I)
+                         and re.search(r"앰코|\bamkor\b", s, re.I)
+                         and re.search(r"패키징|packaging", s, re.I)
+                         and re.search(r"계약|선급금|contract|prepay", s, re.I)
+                         and not re.search(r"부인|사실무근|오보|무관|아니|않았|denie[ds]|unrelated", s, re.I)), "")
+            if not core:
+                continue
         elif kind == "samsung_skhynix_leveraged_etf_outflow":
             core = "삼성전자·SK하이닉스 연계 레버리지 ETF에서 10억달러(약 1조4000억원) 순유출이 발생했다고 보도됐습니다."
         elif kind == "us_h1b_visa_fee_proposal":

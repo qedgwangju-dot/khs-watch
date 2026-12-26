@@ -791,6 +791,30 @@ def recent_seen_event_entries(seen: dict, now, lane: str) -> list[dict]:
     return sorted(unique.values(), key=lambda row: str(row.get("last_seen_kst") or ""), reverse=True)[:250]
 
 
+def _seen_match_trace(link: str, event: str, body: str, entries: list[dict], rule: str) -> dict:
+    """Link a suppressed candidate to its receipts without logging article text or URLs."""
+    def marker(url: str) -> str:
+        return hashlib.sha256(url.encode("utf-8")).hexdigest()[:24] if url else ""
+
+    previous = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            prior_link = canonical_article_url(str(entry.get("link") or ""))
+        except ValueError:
+            prior_link = ""
+        # Aliases for a single receipt are not independent observations.
+        prior = previous.setdefault(marker(prior_link), set())
+        if event and entry.get("source_event_identity") == event:
+            prior.add("event")
+        if body and entry.get("source_body_digest") == body:
+            prior.add("body")
+        if link and link == prior_link:
+            prior.add("url")
+    return {"candidate": marker(link), "rule": rule, "prior": {k: sorted(v) for k, v in previous.items()}}
+
+
 def filter_previously_seen_alerts(
     alerts: list[dict],
     now,
@@ -822,6 +846,7 @@ def filter_previously_seen_alerts(
                                  [f"fact:{digest_seen(fact_identity)}"] if fact_identity else [])
         core_match_keys = [key for key in keys if key.startswith("core:")]
         matching_entries = [seen[key] for key in structured_match_keys if key in seen]
+        match_rule = "event" if identity else "fact"
         if not matching_entries and identity.startswith(market_materiality.REPORTED_MARKET_PREFIXES):
             # Earlier receipts lack these structured keys. Match only evidence
             # actually shown in a body-verified delivery, never a candidate URL.
@@ -833,9 +858,11 @@ def filter_previously_seen_alerts(
                 )
                 if prior == identity:
                     matching_entries = [entry]
+                    match_rule = "reconstructed_event"
                     break
         if not structured_match_keys:
             matching_entries = [seen[key] for key in keys if key in seen]
+            match_rule = "alias"
         core_matching_entries = [seen[key] for key in core_match_keys if key in seen]
         coarse_entries = [seen[key] for key in keys if key in seen
                           and key.startswith(("link:", "title:", "original:"))
@@ -882,15 +909,27 @@ def filter_previously_seen_alerts(
                     and day == str(entry.get("source_published_kst") or "")[:10]
                     and lead == market_materiality.reported_lead_claim(entry["source_title"], entry["telegram_core_fact"])
                 )
-                if (same_verified_fact or same_verified_body or same_link_and_core or repeated_lead
-                        or (not identity and not prior_identity and same_publisher_edition(canonical, entry))):
-                    matching_entries = [entry]
-                    break
+                if same_verified_fact:
+                    match_rule = "verified_fact"
+                elif same_verified_body:
+                    match_rule = "verified_body"
+                elif same_link_and_core:
+                    match_rule = "link_and_core"
+                elif repeated_lead:
+                    match_rule = "lead"
+                elif not identity and not prior_identity and same_publisher_edition(canonical, entry):
+                    match_rule = "publisher_edition"
+                else:
+                    continue
+                matching_entries = [entry]
+                break
         if not matching_entries and body_digest:
             # A rule upgrade is not a new event, even when fact kinds change.
+            match_rule = "unchanged_body"
             matching_entries = [entry for entry in coarse_entries
                                 if entry.get("source_body_digest") == body_digest]
         if not matching_entries and identity.startswith('source_event:v2:named_supply_order:') and supply_terms:
+            match_rule = "supply_order"
             matching_entries = [entry for entry in recent
                                 if str(entry.get('source_event_identity') or '').startswith('source_event:v2:named_supply_order:')
                                 and market_materiality.same_named_supply_order(supply_terms, entry.get('source_supply_terms') or {})]
@@ -899,9 +938,11 @@ def filter_previously_seen_alerts(
             # An added fact must remain fresh; matching just one is insufficient.
             if all(key in seen for key in fact_keys):
                 matching_entries = [seen[key] for key in fact_keys]
+                match_rule = "all_facts"
         if (identity or fact_identity) and not matching_entries:
             # Legacy receipts without sufficient event terms still protect
             # their exact URL/title. They cannot prove a material revision.
+            match_rule = "legacy_receipt"
             matching_entries = [entry for entry in coarse_entries
                                 if not entry.get("source_body_digest")
                                 and (not entry.get("source_fact_identity")
@@ -949,7 +990,7 @@ def filter_previously_seen_alerts(
             # Otherwise an identical core remains a useful duplicate receipt
             # for publisher rewrites that lack a common URL or event identity.
             matching_entries = core_matching_entries
-        fuzzy_duplicate = False
+            match_rule = "core"
         if (not matching_entries and not structured_revision
                 and body_digest and alert.get("body_verified")):
             candidate_title = str(
@@ -975,10 +1016,12 @@ def filter_previously_seen_alerts(
                     # counterparty, quantity, or other source-backed revision.
                     if candidate_core != base.norm(str(entry.get("telegram_core_fact") or "")):
                         continue
-                fuzzy_duplicate = True
+                match_rule = "headline"
+                matching_entries = [entry]
                 break
-        already_seen = bool(matching_entries) or fuzzy_duplicate
-        if already_seen:
+        if matching_entries:
+            trace = _seen_match_trace(candidate_link, identity, body_digest, matching_entries, match_rule)
+            print("GAMEJOA radar receipt match: " + json.dumps(trace, separators=(",", ":")))
             skipped.append(alert)
             continue
         alert = dict(alert)
