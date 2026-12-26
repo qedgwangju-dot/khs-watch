@@ -554,11 +554,21 @@
       "reason": "ValueError:publisher original unavailable",
       "retry_at": "2026-12-26T14:19:09+00:00",
       "attempt_count": 1
+    },
+    {
+      "source": "Bing News",
+      "title": "Merck and Moderna win FDA priority review for intismeran plus Keytruda in melanoma",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fc61316bd4e868327eb6049b16593&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
+      "published": "Tue, 22 Dec 2026 03:53:00 GMT",
+      "text": "Merck and Moderna obtain FDA priority review for intismeran autogene plus Keytruda in resected stage IIB-IV melanoma, with a PDUFA date of June 28, 2027 06:46am US FDA grants priority review to Merck, ...",
+      "reason": "ValueError:original publication date or full article unavailable",
+      "retry_at": "2026-12-26T14:20:14+00:00",
+      "attempt_count": 1
     }
   ],
   "candidate_retry_health": {
-    "unverified": 17,
-    "deferred": 17,
+    "unverified": 18,
+    "deferred": 18,
     "prepared": 0
   },
   "supplemental_reports": {
@@ -578,7 +588,7 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-26T22:49:09+09:00",
+  "last_regulatory_check_kst": "2026-12-26T22:50:14+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
@@ -590,17 +600,17 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 17,
-      "deferred": 17,
+      "unverified": 18,
+      "deferred": 18,
       "prepared": 0
     },
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-26T22:49:09+09:00",
-  "last_registry_check_kst": "2026-12-26T22:49:09+09:00",
-  "last_issuer_check_kst": "2026-12-26T22:49:09+09:00",
+  "last_registry_attempt_kst": "2026-12-26T22:50:14+09:00",
+  "last_registry_check_kst": "2026-12-26T22:50:14+09:00",
+  "last_issuer_check_kst": "2026-12-26T22:50:14+09:00",
   "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
