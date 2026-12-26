@@ -84,4 +84,19 @@
   {"id":"6250a","topic":"자동차 그룹 창립 기념 회고","source_sha256":"7a9bb244e9ecbabe77acdc0fd3b0e9c28ba5834ec434f1651e13d841dac1f26b","decision":"exclude"},
   {"id":"6251a","topic":"동일 공격의 휴전 만료와의 시차 부각","source_sha256":"fc36f97de8428562feabf3b172324cf5d58934a3bfa5d0172ee7e1643e85ac20","decision":"repeat","original":"6236d"},
   {"id":"6252a","topic":"이란 외무장관 인터뷰의 협상과 제재 입장","source_sha256":"a16dee7f11450860eda2195a6906bcfd2b867004b2194ac9a4301756cbe442d3","decision":"retain"}
-]}
+],"additional_receipt_review":{
+  "source_run":51956628813,
+  "reprints":[
+    [{"message":5573,"run_id":49047844899,"source_sha256":"66ea52c5dc3d602aa5e784a01a1651884e47fff64e37ebe0da06fad0a8667d39"},{"message":5575,"run_id":49051914635,"source_sha256":"dfdda7e8f7e765300552cf82c249bd953dad90fd6262e08e30d41e8eae0dff5b"}],
+    [{"message":5687,"run_id":49478772790,"source_sha256":"3887a5e0ff529f40fe649f917676448585022831423244e81315fe63e8664e59"},{"message":5688,"run_id":49481978045,"source_sha256":"75dfc7d2232044764531c7f97375e66969994c5830a29ba08f84f814d4af08d8"}],
+    [{"message":5703,"run_id":49536337258,"source_sha256":"4452020ae98cddb5a8f2a3eefb00807ab3d8a1a1802637d3f859558f4e45fedf"},{"message":5704,"run_id":49539882764,"source_sha256":"51d50c4965783dbed6bf1e7d5ae7dc6e04d396144c761e6170f88c82233ce6ef"}],
+    [{"message":6150,"run_id":51431315780,"source_sha256":"c12caae7e9a679d3dc7a92c58902c8b983e78acd3e2f43c6c186cc6df6652e52"},{"message":6209,"run_id":51684712681,"source_sha256":"ff6073b6e32f4ba2c6e1feac175285120f9a51b1de9a96efdbcdf806f7e1c24b"}]
+  ],
+  "holdout":[
+    {"topic":"margin_balance","source_sha256":"63d91b8e634784f55ba1a661d994e43f82b4dacf723a99b9ec35d57fa02efce2","expected":"retain"},
+    {"topic":"pension_allocation","source_sha256":"73a6649daaef62cd37240c956f05213979f0164fdd4b55d8f23e2ee53bb54bbc","expected":"retain"},
+    {"topic":"paired_consensus","source_sha256":"239c421890b3ba0a57f58bf93e491e5899a5ec020d68b053c769ca0320cd1155","expected":"retain"},
+    {"topic":"policy_bank","source_sha256":"eb3fd17bd087c98386488b662def6dc8bb5ff0a882092f2519b38f3a1ac6abbd","expected":"retain"},
+    {"topic":"retrospective_investigation","source_sha256":"22a16c2c350022e7d7b027cb9c9cd3c708ea369304c81e0006af6281be4e9154","expected":"exclude"}
+  ]
+}}

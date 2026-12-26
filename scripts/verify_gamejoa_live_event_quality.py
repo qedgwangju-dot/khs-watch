@@ -69,6 +69,116 @@ class LiveQuality(unittest.TestCase):
                 self.assertLess(r["original"], r["id"])
                 self.assertEqual(by_id[r["original"]]["decision"], "retain")
 
+    def test_extended_receipt_inventory(self):
+        doc = json.loads(INVENTORY.read_text(encoding="utf8"))
+        other = doc["additional_receipt_review"]
+        pairs = other["reprints"]
+        self.assertEqual(len(pairs), 4)
+        self.assertEqual(len({r["message"] for pair in pairs for r in pair}), 8)
+        for prior, later in pairs:
+            self.assertLess(prior["message"], later["message"])
+        self.assertEqual(pairs[-1][-1]["source_sha256"],
+                         next(a["source_sha256"] for a in doc["articles"] if a["id"] == "6209b"))
+        self.assertEqual([x["expected"] for x in other["holdout"]], ["retain"] * 4 + ["exclude"])
+        for r in [x for pair in pairs for x in pair] + other["holdout"]:
+            self.assertRegex(r["source_sha256"], "^[a-f0-9]{64}$")
+
+    def test_edition_alias_needs_the_article_id_and_the_original_figures(self):
+        title = "가계의 주식 매수 전환과 통화량 증가율 변화 발표"
+        top = "주식시장에서 개인의 매수세가 늘면서 이달 가계 통화량 증가폭은 직전 달보다 15% 줄었다."
+        figure = "이번 달 개인 순매수 규모는 총 4300억원을 기록했다."
+        short = item((title, top + " " + figure), "https://tv.edaily.co.kr/News/NewsRead?NewsId=12345678901234567&Kind=257")
+        full = item((title, top + " " + figure + " 세부 업종별 차이가 컸다."),
+                    "https://www.edaily.co.kr/News/Read?newsId=12345678901234567")
+        full["telegram_core_fact"] = top + " 개별 업종의 비중은 달랐다."
+        self.assertTrue(tg.same_publisher_edition(full, short))
+        self.assertTrue(tg.same_publisher_edition(short, full))
+        tg.record_seen_alerts([full], NOW)
+        self.assertFalse(tg.filter_previously_seen_alerts([short], NOW)[0])
+        for override in (dict(link=full["link"][:-1] + "6"),
+                         dict(link=full["link"].replace("edaily.co.kr", "else.example")),
+                         dict(source_title="[정정] " + title),
+                         dict(source_body=full["source_body"].replace("4300", "5300")),
+                         dict(telegram_core_fact=top + " 금융당국은 기준을 변경했다."),
+                         dict(body_verified=False)):
+            self.assertFalse(tg.same_publisher_edition({**full, **override}, short), override.keys())
+
+    def test_technical_background_is_not_a_new_factory_decision(self):
+        title = "차세대 인공지능 기판... 주요 장비 회사에 관심 쏠린 이유"
+        top = "장비 제조사들은 대형 컴퓨터용 기판 생산설비를 확충하기 위해 모두 7조원을 투자한다고 밝혔다."
+        a = item((title, top + " 원판당 생산량은 40개에서 14개로 줄어든다."))
+        b = item((title.replace("...", "…") + " [산업리뷰]", top + " 통상 적층 횟수에 따라 수율은 12% 낮아진다."),
+                 "https://news.example/new")
+        self.assertTrue(tg.same_publisher_edition(b, a))
+        for suffix in (" 실제 1분기 생산량이 20% 줄었다.", " 신규 계약을 체결했다.", " 납기가 지연됐다."):
+            changed = {**b, "telegram_core_fact": b["telegram_core_fact"] + suffix}
+            self.assertFalse(tg.same_publisher_edition(changed, a))
+        self.assertFalse(tg.same_publisher_edition({**b, "published": (NOW + dt.timedelta(days=2)).isoformat()}, a))
+
+    def test_same_budget_with_revised_installment_is_new(self):
+        title = "알파제조, 생산시설 4조원 투자"
+        text = ("알파제조는 신규 투자에 나선다고 26일 공시했다. 공시된 투자 규모는 3조원이다. "
+                "알파제조는 2028년까지 국내 공장에 3조원을 투입한다. 2030년까지 설비 개선에 1조원을 투자한다. "
+                "총 투자 규모는 4조원이다.")
+        a = item((title, text))
+        b = item(("[속보]" + title, text + " 업계는 이번 소식을 관심 있게 지켜본다."), "https://wire.example/b")
+        event = m.source_event_identity(a)
+        self.assertTrue(event.startswith("source_event:v2:disclosed_capex:"))
+        self.assertEqual(event, m.source_event_identity(b))
+        for before, after in (("2030", "2031"), ("1조원", "9천억원"), ("국내", "일본"), ("공시했다", "철회했다")):
+            changed = item((title, text.replace(before, after)))
+            self.assertNotEqual(m.source_event_identity(changed), event)
+        changed = item((title, text.replace("2028", "2029")))
+        for x in (a, b, changed):
+            x["telegram_core_fact"] = q.scoped_market_change_core(x["source_title"], x["source_body"])
+        tg.record_seen_alerts([a], NOW)
+        self.assertFalse(tg.filter_previously_seen_alerts([b], NOW)[0])
+        self.assertTrue(tg.filter_previously_seen_alerts([changed], NOW)[0])
+        self.assertIn("2029년", changed["telegram_core_fact"])
+
+    def test_benchmarks_require_the_population_period_and_evidence(self):
+        tests = [
+            ("신용융자 잔고 8거래일 연속 증가", "금융투자협회에 따르면 지난 21일 기준 유가증권시장과 코스닥시장의 "
+             "신용거래융자 잔고는 17조원으로 집계됐다. 신용융자 잔고는 8거래일 연속 증가했다.",
+             "kr_margin_balance", "17조", "18조", [("코스닥시장", "선물시장"), ("8거래일", "9거래일"), ("증가", "감소")]),
+            ("국민연금 국내주식 운용 규정 변경", "국민연금 기금운용위원회는 내년 2월부터 국내주식의 전략적 자산배분 "
+             "허용범위를 ±3%p로 조정하기로 했다. 내년 국내주식 목표 비중은 20%다. 주식 편입 범위는 17~23%다.",
+             "pension_allocation_band", "2월", "3월", [("±3", "±5"), ("조정하기로 했다", "조정할 수 있다")]),
+            ("은행주 실적 눈높이, 미래금융과 한빛금융 엇갈려", "에프앤가이드에 따르면 미래금융의 내년 영업이익 컨센서스는 "
+             "120억원으로 2개월 전(100억원)보다 20% 높아졌다. 한빛금융의 내년 영업이익 컨센서스는 80억원으로 "
+             "2개월 전(100억원)보다 20% 낮아졌다.", "paired_consensus_revisions", "2개월", "3개월",
+             [("120억원", "110억원"), ("한빛금융", "푸른은행"), ("낮아졌다", "높아졌다"), ("에프앤가이드", "업계")]),
+            ("산은, 생산적 금융 180조 계획", "한국산업은행이 생산적 금융 프로그램을 120조원에서 180조원으로 확대한다. "
+             "금융 백서에 따르면 산은은 지원 규모를 180조원으로 늘려 2028년부터 3년간 운용할 계획이다. "
+             "8월 말 기준 첨단전략산업 공급액은 13조원이다.", "policy_bank_program",
+             "2028", "2029", [("늘려", "줄여"), ("확대한다", "확대할지 검토한다"), ("지원 규모를 180", "지원 규모를 160")]),
+        ]
+        for title, body, stage, old, new, errors in tests:
+            with self.subTest(stage=stage):
+                fact = m.measured_market_change(title, body)
+                self.assertTrue(fact)
+                self.assertEqual(fact[0], stage)
+                self.assertIn(old, fact[2])
+                self.assertTrue(m.core_focus_aligned(title, fact[2]))
+                a = item((title, body))
+                key = m.source_event_identity(a)
+                self.assertTrue(key.startswith("source_event:v2:" + stage + ":"), key)
+                self.assertEqual(key, m.source_event_identity(item((title, body + " 더 자세한 내용은 뒤에 나왔다."))))
+                self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(old, new)))))
+                self.assertFalse(m.measured_market_change(title, ""))
+                for x, y in errors:
+                    self.assertFalse(m.measured_market_change(title, body.replace(x, y)), y)
+                self.assertIn("measured_market_change_terms_mismatch",
+                              q.source_core_fact_errors({**a, "telegram_core_fact": fact[2].replace(old, new)}))
+
+    def test_foreign_net_purchase_does_not_inherit_example_amount(self):
+        title = "삼성전자·SK하이닉스, 외국인 순매수 규모 발표"
+        body = "외국인은 사흘간 삼성전자와 SK하이닉스 주식을 합계 8200억원 순매수했다."
+        row = dict(item((title, body)), title=title, published=NOW, source_abstract=body, publisher="테스트")
+        result = q.build_verified_korean_business_alert(row, NOW)
+        self.assertIn("8200억원", result["telegram_core_fact"])
+        self.assertNotIn("4.5조원", str(result))
+
     def test_event_equivalence_and_changes(self):
         controls = [
             (FLOW, FLOW_ALT, ["2억", "18∼", "달러"], ["3억", "17∼", "유로"]),
