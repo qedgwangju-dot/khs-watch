@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-27T02:30:02+09:00",
+  "updated_at_kst": "2026-12-27T03:54:47+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,7 +96,7 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-27T02:30:02+09:00",
+    "checked_at_kst": "2026-12-27T03:54:47+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
@@ -120,7 +120,7 @@
       "naver_prev_value": 1338.5,
       "comparison_valid": false,
       "comparison_basis": "서울외환시장 15:30 종가 조회 실패 — 환율 일간·경계 경보 판정 보류",
-      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=7 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7fb30729cc50>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
+      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=8 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f7204c63c20>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
     },
     "ust10": {
       "date": "2026-12-22",
@@ -398,9 +398,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-26T23:14:47+09:00",
-    "checked_at_kst": "2026-12-27T02:30:46+09:00",
-    "gap_minutes": 196.0,
+    "previous_check_kst": "2026-12-27T02:30:02+09:00",
+    "checked_at_kst": "2026-12-27T03:55:33+09:00",
+    "gap_minutes": 85.5,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -531,7 +531,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-27T02:30:46+09:00",
+    "checked_at_kst": "2026-12-27T03:55:33+09:00",
     "verified_pairs": [
       [
         "2026-12-24",
