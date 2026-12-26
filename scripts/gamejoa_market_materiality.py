@@ -1165,8 +1165,48 @@ def reported_lead_claim(title: str, core: str) -> str:
     return lead
 
 
+@lru_cache(maxsize=1024)
+def _chip_control_forecast(title: str, fact: str) -> tuple[str, ...] | None:
+    """Return (outlet, months), () for a revision, or None for ordinary matching."""
+    if not fact or "격차" not in title or "개월" not in title:
+        return None
+    headline = re.sub(r"\s+", "", title)
+    if not re.search(r"(?:반도체|칩)수출(?:통제|규제|제한)", headline):
+        return None
+    summary = re.sub(r"\s+", "", fact)
+    shown = headline + " " + summary
+    if not (re.search(r"미국|美|미중", shown) and re.search(r"중국|中|미중", shown)
+            and re.search(r"인공지능|AI", shown, re.I)):
+        return None
+    # A decision, correction or second measured change must not fall back to
+    # the fuzzy headline match just because it quotes the previous estimate.
+    if (re.search(r"서명|발효|시행|수정|정정|철회|부인|반박|거부권|유예|예외|상향|하향|단축|축소|좁히|해제|확정", shown)
+            or re.search(r"통과|가결|부결|의결|승인", headline)
+            or re.search(r"\d[\d,.]*(?:%|억|조원|달러|만개|배|년|분기)", shown)):
+        return ()
+    outlets = {alias for alias, pattern in (
+        ("nyt", r"뉴욕타임스|NYT"), ("reuters", r"로이터|Reuters"),
+        ("wsj", r"월스트리트저널|WSJ"), ("bloomberg", r"블룸버그|Bloomberg"),
+    ) if re.search(pattern, shown, re.I)}
+    if len(outlets) != 1:
+        return None
+    gap = re.search(r"격차(?:를|가|는)?(?:최소|최대|약)?(\d+)개월", headline)
+    if (not gap or not re.search(r"개월.{0,12}(?:벌[리릴어]|늘[리릴어]|확대|연장)", headline)
+            or not re.search(r"(?:격차|우위).{0,20}\d+개월", summary)):
+        return None
+    months = set(re.findall(r"\d+(?:[.,]\d+)?(?=개월)", shown))
+    if months != {gap[1]} or re.search(r"최대\d+개월|\d+개월(?:이하|미만)|\d+[~∼-]\d+개월", shown):
+        return ()
+    return outlets.pop(), gap[1]
+
+
 def same_headline_event(title_a: str, title_b: str, fact_a: str = "", fact_b: str = "") -> bool:
     """Conservatively match same-day headline variants without merging new stages."""
+    estimate_a = _chip_control_forecast(title_a, fact_a)
+    estimate_b = _chip_control_forecast(title_b, fact_b)
+    if estimate_a is not None and estimate_b is not None and (estimate_a or estimate_b):
+        return estimate_a == estimate_b
+
     stop = {
         "속보", "종합", "단독", "오늘", "이날", "올해", "내년", "관련", "시장", "기자",
         "전망", "예상", "가능성", "밝혔다", "한다", "했다", "한다는", "위해", "대한",
