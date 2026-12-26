@@ -153,6 +153,8 @@ jobs:
           python scripts/test_robot_watch_source_isolation.py
           python -m py_compile scripts/robot_watch_original_date_guard.py scripts/test_robot_watch_original_date_guard.py
           python scripts/test_robot_watch_original_date_guard.py
+          python -m py_compile scripts/robot_watch_receipt_history.py scripts/test_robot_watch_receipt_history.py
+          python scripts/test_robot_watch_receipt_history.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
 
       - name: Refresh latest ROBOTIS dedup state without changing checked-out code
@@ -332,10 +334,8 @@ jobs:
 
           # Add only receipt-confirmed article identities, without changing
           # the existing seen keys or historical delivery records.
-          article_history = {
-              x.get("key"): x for x in (existing.get("verified_article_history") or [])
-              if isinstance(x, dict) and x.get("key")
-          }
+          from robot_watch_receipt_history import merge_history
+          article_history = {x["key"]: x for x in merge_history(existing)}
           previous_confirmed = set((existing.get("last_delivery") or {}).get("confirmed_event_keys") or [])
           for source_rows, verified_keys in (
               (existing.get("last_selected_events") or [], previous_confirmed),
@@ -369,6 +369,8 @@ jobs:
               "recipient_checks": [x.get("chat_verification") for x in receipts],
               "message_topic_present": [x.get("message_thread_id") is not None for x in receipts],
               "state_timestamp_utc": proposed.get("updated_at"),
+              "source_outcome": (proposed.get("source_health") or {}).get("outcome"),
+              "verification_pending": len(proposed.get("freshness_pending") or []),
           }
           history = existing.get("delivery_history") or []
           if not isinstance(history, list):

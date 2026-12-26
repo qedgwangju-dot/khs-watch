@@ -45,11 +45,11 @@ class OriginalDateTest(unittest.TestCase):
         changed=parsed("2026-12-25","2026-12-26")
         self.assertEqual(guard.classify(row(),changed,NOW,[dict(row(),**original)]),"hold_updated_original")
         different=parsed("2026-12-26",url="https://publisher.example.com/news/other")
-        self.assertEqual(guard.classify(row(),different,NOW,[dict(row(),**original)]),"pass_verified_publication")
+        self.assertEqual(guard.classify(row(link="https://news.google.com/rss/articles/different"),different,NOW,[dict(row(),**original)]),"pass_verified_publication")
     def test_unverified_generic_is_held_but_specialized_is_retained(self):
         self.assertTrue(guard.generic(row()))
         self.assertEqual(guard.classify(row(),None,NOW,[]),"hold_unverified_publication")
-        self.assertEqual(guard.classify(row(),None,NOW,[row()]),"hold_repeated_unverified")
+        self.assertEqual(guard.classify(row(),None,NOW,[row()]),"block_confirmed_article_identity")
         x=dict(row(),key="b"*64)
         self.assertEqual(guard.classify(x,None,NOW,[]),"pass_existing_specialized")
         self.assertEqual(guard.classify(dict(x,direct_recovery=True),None,NOW,[]),"pass_existing")

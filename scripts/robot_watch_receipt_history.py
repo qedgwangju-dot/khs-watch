@@ -27,7 +27,7 @@ FAMILIES={
 # phase. Similar parties alone are insufficient.
 CHANGE=re.compile(
     r"재협상|협상\s*재개|추가\s*(?:수주|발주|계약|공급\s*요청|투입)|신규\s*(?:계약|수주|고객|발주)|"
-    r"본계약|유상\s*(?:계약|공급)|물량\s*(?:증액|감액|확대|변경)|"
+    r"본계약|유상\s*(?:계약|공급)|물량\s*(?:증액|감액|확대|변경)|(?:물류|운송|공급|구매|납품)\s*계약\s*(?:체결|확정|서명)|"
     r"(?:일정|금액|단가|목표|물량|계약기간|납기).{0,16}(?:상향|하향|증액|감액|변경|지연|취소|해지)|"
     r"첫\s*(?:출하|납품)|초도\s*(?:출하|납품)|(?:양산|가동|출하|납품|배치|투입)\s*(?:개시|완료|시작|실현)|"
     r"additional\s+(?:order|contract|shipment|robots)|new\s+customer|first\s+shipment|"
@@ -53,7 +53,7 @@ def merge_history(state):
     if d.get("recipient_verified") is True:
         keys=set(d.get("confirmed_event_keys") or [])
         for x in state.get("last_selected_events") or []:
-            if x.get("key") in keys:history[x["key"]]=dict(history.get(x["key"],{}),**x,receipt_run_id=d.get("run_id"))
+            if x.get("key") in keys:history[x["key"]]={**history.get(x["key"],{}),**x,"receipt_run_id":d.get("run_id")}
     return list(history.values())
 
 def canonical_url(url):
@@ -82,6 +82,7 @@ def same_article(a,b):
 def _same_known_title(row,title):
     return legacy._compact(_title(row))==legacy._compact(title)
 def _body_change(row):
+    if legacy._redundant(row):return False
     title=_title(row)
     for k in ("description","summary","article_text","body","content"):
         value=legacy._plain(row.get(k))
@@ -111,10 +112,10 @@ def family(row, historical=False):
         # A vague future collaboration article outside the known reporting
         # interval needs original-date evidence, not a permanent blanket alias.
         d=legacy._day(row)
-        if d and dt.date(2026,12,21)<=d<=dt.date(2026,12,31):return "sk_glovis_mou"
+        if d and dt.date(2026,12,21)<=d<=dt.date(2026,12,31) and not re.search(r"\d[\d,.]*\s*(?:억원|조원|GWh|MW|대\b|%)",t,re.I):return "sk_glovis_mou"
     if re.search(r"LG\s*전자",t,re.I) and re.search(r"데이터\s*팩토리|data\s*factory",t,re.I) and re.search(r"(?<!\d)1,?000\s*대|(?<!\d)천\s*대",t) and not CHANGE.search(t):
         d=legacy._day(row)
-        if d and dt.date(2026,12,23)<=d<=dt.date(2026,12,31):return "lg_datafactory_target"
+        if d and dt.date(2026,12,23)<=d<=dt.date(2026,12,31) and not re.search(r"\d[\d,.]*\s*(?:억원|조원|GWh|시간|%)|\d\s*만\s*시간|실제\s*가동",t,re.I):return "lg_datafactory_target"
     if re.search(r"SK\s*온|SK\s*On|SK\s*Battery\s*America",t,re.I) and re.search(r"네오볼타|NeoVolta",t,re.I) and re.search(r"(?<!\d)9\s*GWh",t,re.I) and re.search(r"팩|pack",t,re.I) and re.search(r"본계약|구매계약|공급계약|agreement",t,re.I):
         d=legacy._day(row)
         if d and dt.date(2026,12,18)<=d<=dt.date(2026,12,31) and not re.search(r"추가|변경|증액|감액|취소|해지|첫\s*납품|첫\s*출하",t):
@@ -130,6 +131,8 @@ def reviewed_decision(row,history,meta=None):
         return "block_confirmed_event_family",f
     for h in history:
         if not urls(row)&urls(h):continue
+        if meta and h.get("original_url") and meta.get("original_url") and canonical_url(h["original_url"])!=canonical_url(meta["original_url"]):
+            return "hold_conflicting_original_url",""
         if not same_article(row,h) or _body_change(row):
             return "hold_confirmed_article_changed",""
         if meta:

@@ -15,6 +15,7 @@ import urllib.request
 from html.parser import HTMLParser
 from urllib.parse import urlparse, urljoin
 import robot_watch_dec05_integrity as legacy
+import robot_watch_receipt_history as receipts
 
 KST=dt.timezone(dt.timedelta(hours=9))
 MAX_FETCH=12
@@ -206,6 +207,8 @@ def original_identity(meta):
     # Retain meaningful query strings such as article IDs; ignore fragment only.
     return u._replace(fragment="").geturl()
 def classify(item,meta,now,history):
+    reviewed,family=receipts.reviewed_decision(item,history,meta)
+    if family:return reviewed
     if not rss(item) or item.get("direct_recovery") or item.get("user_supplied_publication") or item.get("cp_kind")=="reviewed":return "pass_existing"
     cutoff=now.astimezone(KST).date()-dt.timedelta(days=4)
     if meta:
@@ -218,7 +221,10 @@ def classify(item,meta,now,history):
             if h.get("original_url") and original_identity(h)==original_identity(meta) and h.get("original_date")==meta["original_date"]:
                 if mod and mod> (day(h.get("modified_date")) or pub):return "hold_updated_original"
                 return "block_confirmed_original"
+        if reviewed:return reviewed
         return "pass_verified_publication"
+    if reviewed.startswith("hold_"):return reviewed
+    if reviewed=="block_confirmed_article_identity":return reviewed
     if generic(item):
         return "hold_repeated_unverified" if any(fingerprint(h)==fingerprint(item) for h in history) else "hold_unverified_publication"
     return "pass_existing_specialized"
@@ -226,20 +232,25 @@ def classify(item,meta,now,history):
 class Gate:
     def __init__(self,base,state,verify_fn=verify):
         self.base=base;self.previous=base.select_diverse;self.verify=verify_fn
-        self.history=list(state.get("verified_article_history") or [])
-        # Seed only the last actually confirmed records, never unconfirmed
-        # discovery or an attempted transmission.
-        keys=set((state.get("last_delivery") or {}).get("confirmed_event_keys") or [])
-        self.history.extend(x for x in state.get("last_selected_events",[]) if x.get("key") in keys)
+        self.history=receipts.merge_history(state)
+        self.accepted={}
+        self.expired=list(state.get("freshness_expired") or [])
         self.pending={};self.audit={};self.meta={};self.count=0
         self.old=state.get("freshness_pending") or []
     def decide(self,x):
         k=x.get("key")
         if k in self.audit:return self.audit[k]["decision"]
         meta=None
-        if rss(x) and not (x.get("direct_recovery") or x.get("user_supplied_publication") or x.get("cp_kind")=="reviewed") and self.count<MAX_FETCH:
+        known,family=receipts.reviewed_decision(x,self.history)
+        if not family and rss(x) and not (x.get("direct_recovery") or x.get("user_supplied_publication") or x.get("cp_kind")=="reviewed") and self.count<MAX_FETCH:
             self.count+=1;meta=self.verify(x)
         decision=classify(x,meta,self.base.NOW,self.history)
+        if decision.startswith("pass_") and meta:
+            identity=receipts.canonical_url(meta.get("original_url"))
+            previous=self.accepted.get(identity)
+            if identity and previous and previous!=k:
+                decision="block_same_article_in_run"
+            elif identity:self.accepted[identity]=k
         self.audit[k]={"key":k,"title":x.get("title"),"rss_published":x.get("published"),
                        "decision":decision,"metadata":meta}
         if meta:self.meta[k]=meta
@@ -285,6 +296,8 @@ class Gate:
             pub=day(x.get("published"))
             if k and k not in self.audit and k not in selected and pub and pub>=self.base.NOW.date()-dt.timedelta(days=4):
                 self.pending.setdefault(k,row)
+            elif k and k not in self.audit and k not in selected:
+                self.expired.append({"item":x,"reason":row.get("reason"),"status":"expired_unverified_not_sent","checked_at":self.base.NOW.isoformat()})
         # Report metadata as publication evidence, never as an event date.
         # Preserve original mapped links and existing source grades.
         from robot_watch_delivery import _ARTICLE
@@ -306,12 +319,14 @@ class Gate:
                     parts.append(block)
                 alert.write_text("".join(parts))
         state["freshness_pending"]=[v for k,v in self.pending.items() if k not in selected][:MAX_PENDING]
+        state["freshness_expired"]=list({(r.get("item") or {}).get("key"):r for r in self.expired}.values())[-MAX_PENDING:]
+        state["operational_coverage"]={"source_outcome":(state.get("source_health") or {}).get("outcome"),"verification_pending":len(state["freshness_pending"]),"expired_unverified":len(state["freshness_expired"])}
         p.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n")
         audit={"checked_at":self.base.NOW.isoformat(),"metadata_fetches":self.count,
-               "decisions":list(self.audit.values()),"pending":len(state["freshness_pending"])}
+               "decisions":list(self.audit.values()),"pending":len(state["freshness_pending"]),"receipt_history":len(self.history),"expired_unverified":len(state["freshness_expired"])}
         (self.base.OUT_DIR/"robotis_physical_ai_watch_freshness.json").write_text(json.dumps(audit,ensure_ascii=False,indent=2)+"\n")
         print("ROBOTIS original-date audit: checked="+str(len(self.audit))+" pending="+str(audit["pending"])+
-              " blocked="+str(sum(x["decision"].startswith("block_") for x in self.audit.values())),flush=True)
+              " blocked="+str(sum(x["decision"].startswith("block_") for x in self.audit.values()))+" receipt_history="+str(len(self.history))+" expired_unverified="+str(len(state["freshness_expired"])),flush=True)
 def install(base,state):
     gate=Gate(base,state);base.select_diverse=gate.select
     previous_query=base.query_news

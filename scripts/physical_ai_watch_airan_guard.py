@@ -8918,6 +8918,14 @@ _dec05_integrity.install_reprint_guard(base)
 
 if __name__ == '__main__':
     import robot_watch_original_date_guard as _original_date_guard
+    # Public discovery supplements; not evidence of direct X or publisher coverage.
+    for _source_query in (
+        'site:figure.ai/news (robot OR humanoid OR Helix OR reinforcement) (release OR deployment OR production OR learning)',
+        'site:x.com/adcock_brett/status (Figure OR Helix OR humanoid) (robot OR production OR deployment OR learning)',
+        'site:eetasia.com (humanoid OR robotics) (shipments OR shipment) (Counterpoint OR market)',
+        'site:agibot.com/news (Counterpoint OR 카운터포인트) (humanoid OR shipment OR shipments)',
+    ):
+        if _source_query not in base.QUERIES:base.QUERIES.append(_source_query)
     pre_state = base.load_state()
     freshness_gate = _original_date_guard.install(base, pre_state)
     base.main()
