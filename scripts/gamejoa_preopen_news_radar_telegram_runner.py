@@ -331,11 +331,12 @@ def normalized_telegram_core(alert: dict) -> str:
     return core if len(core) >= 50 and not core.startswith("공개된 제목에 따르면") else ""
 
 
-def alert_seen_keys(alert: dict) -> list[str]:
-    try:
-        canonical = canonical_alert_for_seen(alert)
-    except Exception:
-        canonical = alert
+def alert_seen_keys(alert: dict, *, canonical: dict | None = None) -> list[str]:
+    if canonical is None:
+        try:
+            canonical = canonical_alert_for_seen(alert)
+        except Exception:
+            canonical = alert
     keys: list[str] = []
 
     def add(prefix: str, value: str | None) -> None:
@@ -715,8 +716,8 @@ def filter_previously_seen_alerts(
     fresh: list[dict] = []
     skipped: list[dict] = []
     for alert in alerts:
-        keys = alert_seen_keys(alert)
         canonical = canonical_alert_for_seen(alert)
+        keys = alert_seen_keys(alert, canonical=canonical)
         identity = market_materiality.source_event_identity(alert)
         fact_identity = market_materiality.verified_source_fact_identity(canonical)
         body_digest = market_materiality.verified_source_body_digest(canonical)
@@ -734,6 +735,18 @@ def filter_previously_seen_alerts(
                                  [f"fact:{digest_seen(fact_identity)}"] if fact_identity else [])
         core_match_keys = [key for key in keys if key.startswith("core:")]
         matching_entries = [seen[key] for key in structured_match_keys if key in seen]
+        if not matching_entries and identity.startswith(market_materiality.REPORTED_MARKET_PREFIXES):
+            # Earlier receipts lack these structured keys. Match only evidence
+            # actually shown in a body-verified delivery, never a candidate URL.
+            for entry in recent_seen_event_entries(seen, now, "all"):
+                if not entry.get("source_body_digest"):
+                    continue
+                prior = market_materiality.reported_market_event(
+                    entry["source_title"], entry["telegram_core_fact"], str(entry.get("source_published_kst") or ""),
+                )
+                if prior == identity:
+                    matching_entries = [entry]
+                    break
         if not structured_match_keys:
             matching_entries = [seen[key] for key in keys if key in seen]
         core_matching_entries = [seen[key] for key in core_match_keys if key in seen]
@@ -901,12 +914,25 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
     lane = "live" if os.getenv("RADAR_RUN_MODE", "").strip().lower() == "live" else "preopen"
     seen_at = now.isoformat(timespec="seconds")
     for alert in alerts:
-        keys = list(dict.fromkeys([*(alert.get("_seen_keys") or []), *alert_seen_keys(alert)]))
+        canonical = canonical_alert_for_seen(alert)
+        keys = list(dict.fromkeys([*(alert.get("_seen_keys") or []), *alert_seen_keys(alert, canonical=canonical)]))
         issuer_keys = alert_issuer_keys(alert)
         event_identity = market_materiality.source_event_identity(alert)
         event_type_parts = event_identity.split(":")
         event_type = event_type_parts[2] if len(event_type_parts) >= 4 and event_type_parts[:2] == ["source_event", "v2"] else ""
-        event_signature = issuer_event_signature(alert)
+        event_signature = event_identity or issuer_event_signature(alert)
+        # URL, title and fact aliases all prove the same delivered article.
+        # Do not re-render its source summary for every alias after sending.
+        supply_terms = {
+            field: value for field, value in market_materiality.named_supply_order_observation(
+                str(alert.get('source_title') or alert.get('news') or ''),
+                str(alert.get('source_body') or '') if alert.get('body_verified') else '',
+                str(alert.get('published') or ''),
+            ).items() if field != 'source_excerpt'
+        }
+        fact_identity = market_materiality.verified_source_fact_identity(canonical)
+        fact_keys = market_materiality.verified_source_fact_keys(canonical)
+        body_digest = market_materiality.verified_source_body_digest(canonical)
         for key in keys:
             existing = seen.get(key) if isinstance(seen.get(key), dict) else {}
             raw_lanes = existing.get("lanes")
@@ -929,17 +955,11 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
                                        or alert.get("core") or ""),
                 "source": alert.get("publisher") or alert.get("source") or "",
                 "link": alert.get("link") or "",
-                "source_event_identity": market_materiality.source_event_identity(alert),
-                "source_supply_terms": {
-                    field: value for field, value in market_materiality.named_supply_order_observation(
-                        str(alert.get('source_title') or alert.get('news') or ''),
-                        str(alert.get('source_body') or '') if alert.get('body_verified') else '',
-                        str(alert.get('published') or ''),
-                    ).items() if field != 'source_excerpt'
-                },
-                "source_fact_identity": market_materiality.verified_source_fact_identity(canonical_alert_for_seen(alert)),
-                "source_fact_keys": market_materiality.verified_source_fact_keys(canonical_alert_for_seen(alert)),
-                "source_body_digest": market_materiality.verified_source_body_digest(canonical_alert_for_seen(alert)),
+                "source_event_identity": event_identity,
+                "source_supply_terms": supply_terms,
+                "source_fact_identity": fact_identity,
+                "source_fact_keys": fact_keys,
+                "source_body_digest": body_digest,
                 "source_published_kst": str(alert.get("published") or ""),
                 "issuer_keys": issuer_keys,
                 "issuer_event_signature": event_signature,

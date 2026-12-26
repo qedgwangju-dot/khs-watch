@@ -13,8 +13,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 163
-OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!증권)"
+VERSION = 164
+OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
     r"\boil\b|brent|wti|\bgas\b|hormuz|iran|ukraine|russia|copper|lithium"
@@ -279,7 +279,7 @@ ECONOMIC_GEOPOLITICS = re.compile(
     r"수출|수입|제재|국방\s*예산|방위\s*예산|조달|수주|공급계약|휴전|협상|접촉|"
     r"확전|전면전|전쟁\s*(?:선포|확대)|핵(?:무기)?\s*(?:사용|위협|공격)|핵전쟁|참전|"
     r"추가\s*(?:공격|공습)|공격\s*임박|항공\s*모함|항공모함|항모|병력\s*증강|"
-    r"energy|refiner|pipeline|oil|gas|port|shipping|tanker|hormuz|blockade|sanction|procurement|contract|ceasefire|talks|negotiat|escalat", re.I,
+    r"energy|refiner|pipeline|\b(?:oil|gas|ports?)\b|shipping|tanker|hormuz|blockade|sanction|procurement|contract|ceasefire|talks|negotiat|escalat", re.I,
 )
 REPORTED_CROSS_BLOC_GAS_SALES_EXPLORATION = re.compile(
     r"(?=.*(?:미국|미국과|미국이|\bu\.?s\.?\b|united states))"
@@ -1382,6 +1382,7 @@ def strip_source_photo_caption(line: str) -> str:
     return value
 
 
+@lru_cache(maxsize=128)
 def source_reported_body(body: str) -> str:
     """Keep the report, not a separately labelled leading AI commentary card."""
     lines = [strip_source_photo_caption(line) for line in source_article_body(body).splitlines()]
@@ -4826,6 +4827,128 @@ def bok_industry_loans_identity(title: str, body: str, published: str) -> str:
     return ''
 
 
+def _reported_flow_terms(title: str, text: str, day: dt.date) -> tuple:
+    """Bind a net flow to the security, reporting population, range and original currency."""
+    if not re.search(r"순매[수도]", title) or not re.search(r"서학개미|개인|국내\s*투자자|외국인|기관", title):
+        return ()
+    population = re.search(r"서학개미|국내\s*투자자|개인|외국인|기관", title)[0]
+    if population == "서학개미" or population.startswith("국내"):
+        population = "국내투자자"
+    period = re.compile(r"(?:(\d{1,2})월\s*)?(\d{1,2})일?\s*[~∼～\-–]\s*(?:(\d{1,2})월\s*)?(\d{1,2})일")
+    trade = re.compile(
+        r"(?<![가-힣a-zA-Z0-9])([가-힣A-Za-z0-9.·&-]{2,24})(?:을|를|에|\s*주식을)\s*"
+        r"(\d[\d,.천백십조억만\s]*?)\s*(달러|원|유로|엔|위안)"
+        r"(?:\s*\([^()]{1,36}원\)|,?\s*우리\s*돈\s*[\d,.천백십조억만\s]+원)?"
+        r"(?:어치)?(?:를|을)?\s*(순매수|순매도)"
+    )
+    for row in source_sentences(text[:2200]):
+        span, order = period.search(row), trade.search(row)
+        if not span or not order or order[1] not in title or order[4] not in title:
+            continue
+        if (not re.search(r"순매[수도](?:했|한|했다|를\s*기록)", row)
+                or re.search(r"예상|전망|추정|가능성|의향|가정|아니|않았", row)):
+            continue
+        if population == "국내투자자":
+            if not re.search(r"국내\s*투자자|서학개미", row):
+                continue
+        elif population not in row:
+            continue
+        amount = korean_amount_value(order[2])
+        try:
+            month = int(span[3] or span[1] or day.month)
+            end = dt.date(day.year - (month > day.month), month, int(span[4]))
+            if not 0 <= (day - end).days <= 31:
+                continue
+            start_month = int(span[1] or month)
+            start = dt.date(end.year - (start_month > month), start_month, int(span[2]))
+        except ValueError:
+            continue
+        if amount and amount != "0" and start <= end:
+            return population, order[1], order[4], start.isoformat(), end.isoformat(), amount, order[3]
+    return ()
+
+
+def _shipment_forecast_terms(title: str, text: str, day: dt.date) -> tuple:
+    """A share projection is not a realized result, a revision or a revenue share."""
+    if not re.search(r"HBM|D램|DRAM|낸드", title, re.I) or re.search(
+            r"상향|하향|수정|공시|양산|공급계약|수주|잠정|확정|분기|매출액", title):
+        return ()
+    for row in source_sentences(text[:2400]):
+        if not (re.search(r"예상|전망|예측|추정", row) and "점유율" in row and "출하량" in row):
+            continue
+        provider = re.search(r"카운터포인트(?:리서치)?|트렌드포스|옴디아|가트너|IDC", row, re.I)
+        product = re.search(r"(?<![a-zA-Z])(?:HBM[\dE]*|D램|DRAM|낸드)", row, re.I)
+        subjects = [name for name in ("삼성전자", "SK하이닉스", "마이크론", "YMTC", "키옥시아")
+                    if name in row and (name in title or (name == "삼성전자" and "삼성" in title))]
+        if not provider or not product or len(subjects) != 1:
+            continue
+        if re.search(r"분기|반기|상향|하향|수정|매출액|증가율|중국\s*내|국내\s*시장|출하량\s*증가", row):
+            continue
+        targets = re.findall(r"(20\d{2}년|내년|올해)[^%]{0,32}?(\d+(?:\.\d+)?)%(?!포인트|p)", row, re.I)
+        if not targets:
+            continue
+        when, value = targets[-1]
+        year = {"내년": day.year + 1, "올해": day.year}.get(when) or int(when[:4])
+        if year >= day.year and 0 < float(value) <= 100:
+            return provider[0].removesuffix("리서치"), product[0].upper(), subjects[0], year, float(value)
+    return ()
+
+
+REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
+    "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
+))
+
+
+@lru_cache(maxsize=128)
+def reported_market_event(title: str, text: str, published: str) -> str:
+    """Reconstruct the same observation from source text or an acknowledged legacy core."""
+    if not title or not text or not re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드", title, re.I):
+        return ""
+    try:
+        day = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return ""
+    if re.search(r"정정|번복|철회|취소|사실무근|오보|부인", title):
+        return ""
+    text = source_reported_body(text)
+
+    def identity(family: str, *terms) -> str:
+        digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False).encode()).hexdigest()
+        return f"source_event:v2:{family}:{digest}"
+
+    if terms := _reported_flow_terms(title, text, day):
+        return identity("measured_investor_flow", *terms)
+    if terms := _shipment_forecast_terms(title, text, day):
+        return identity("memory_shipment_forecast", *terms)
+    lead = " ".join(text[:1100].split())
+    if "휴전" in title and re.search(r"공습|공격|미사일|폭격", title):
+        # A casualty count alone is not a second market event. Infrastructure
+        # damage, renewed truce terms or a distinct wave require a fresh review.
+        holiday = re.search(r"성탄(?:절)?|크리스마스|부활절|새해", title)
+        if (holiday and re.search(r"러시아", lead) and re.search(r"키이우|키예프|우크라이나\s*수도", lead)
+                and re.search(r"휴전.{0,16}(?:끝|종료|직후|막을 내리)", lead)
+                and re.search(r"공습|공격|미사일|폭격", lead)
+                and not re.search(r"추가\s*(?:공격|공습)|두\s*번째|재차|[2-9]차\s*공습|전력망|발전소|정유|"
+                                  r"송유관|가스관|항만|항구(?!적)|원전|유조선|수출\s*중단|제재|통항|국제유가|"
+                                  r"휴전.{0,12}(?:재합의|연장에\s*합의|연장했|재개에\s*합의)", title + " " + lead)):
+            marker = re.sub(r"성탄절|크리스마스", "성탄", holiday[0])
+            return identity("truce_expiry_strike", "RU", "Kyiv", marker, day.isoformat())
+    if (re.match(r"^(?:\[.{1,12}\]\s*)?(?:中|중국)", title) and "반도체" in title
+            and re.search(r"수출\s*(?:통제|규제|제한)", title) and re.search(r"경고|반발|책임|대응", title)
+            and re.search(r"중국.{0,70}미국", lead) and re.search(r"반도체.{0,28}(?:수출통제|수출 통제)", lead)
+            and re.search(r"법안.{0,40}(?:시행하면|시행되면|서명.{0,12}(?:예고|의향|하겠))", lead)
+            and re.search(r"경고|반발|책임", lead)
+            and not re.search(r"서명했다|서명 완료|발효됐다|시행했다|시행일 확정|보복관세|수출금지|"
+                              r"대응책 발표|제재 명단|규제 완화|합의 체결|갈륨|희토류|관세 부과", title + " " + lead)):
+        reported = re.search(r"(?<!\d)([12]?\d|3[01])일(?:\s|[,(])", lead)
+        if reported and int(reported[1]) == day.day:
+            bill = re.search(r"\b(?:H\.?\s*R|S)\.?\s*\d{2,6}(?![a-z0-9])", lead, re.I)
+            scope = re.findall(r"HBM|DRAM|낸드|그래픽카드|노광장비|로봇용|차량용", title, re.I)
+            return identity("chip_control_warning", "CN", "US", day.isoformat(),
+                            re.sub(r"[.\s]", "", bill[0]).upper() if bill else "", sorted(set(scope)))
+    return ""
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -4837,6 +4960,8 @@ def source_event_identity(alert: dict) -> str:
     published = str(alert.get('published') or '')
     if body and (loan_identity := bok_industry_loans_identity(title, body, published)):
         return loan_identity
+    if body and (observed := reported_market_event(title, body, published)):
+        return observed
     dated_report = re.match(r'(20\d{2})-(\d{2})-', published)
     if (body and dated_report and re.search(r'증권사', title) and re.search(r'순이익|순익', title)
             and not re.search(r'전망|[가-힣A-Za-z]{2,}증권(?!사)|'
@@ -6115,7 +6240,7 @@ def transmission_scope(title: str, evidence: list[dict]) -> tuple[int, str]:
             and re.search(r"출하량|생산량|수요|점유율|가격|시장", f"{title} {excerpts}", re.I)):
         return 3, 'quantified_global_industry_operating_shift'
     if kinds & {'energy_stockpile_action', 'energy_geopolitics_or_supply_risk'} and re.search(
-        rf"{OIL_PRICE}|원유|비축|경유|천연가스|호르무즈|이란|우크라이나|oil|stockpile|hormuz|iran|ukraine", f"{title} {excerpts}", re.I,
+        rf"{OIL_PRICE}|원유|비축|경유|천연가스|호르무즈|이란|우크라이나|\boil\b|stockpile|hormuz|iran|ukraine", f"{title} {excerpts}", re.I,
     ):
         return 3, 'energy_or_geopolitical_transmission'
     if kinds & {'market_price_or_flow'} and re.search(r"외국인|기관|연기금|ETF|ETN", title, re.I) and re.search(
