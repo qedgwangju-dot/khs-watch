@@ -1398,6 +1398,16 @@ class IncrementalNewsTests(unittest.TestCase):
             self.assertIn('git switch --detach origin/main', block)
             self.assertIn('git push origin HEAD:main', block)
             self.assertNotIn('git push --force', block)
+            if name == 'radar seen state':
+                key = block.split('merge_inputs=$(git ls-tree HEAD --', 1)[1].split(')', 1)[0]
+                for path in ('data/gamejoa_preopen_news_radar_seen.json',
+                             'scripts/merge_gamejoa_preopen_news_radar_seen.py',
+                             'scripts/gamejoa_seen_state_codec.py'):
+                    self.assertIn(path, key)
+                self.assertIn('[[ -n "$merged_from" && "$merge_inputs" == "$merged_from" ]]', block)
+                self.assertLess(block.index('git switch --detach origin/main'), block.index('merge_inputs='))
+                self.assertLess(block.index('python scripts/merge_gamejoa_preopen_news_radar_seen.py'),
+                                block.index('merged_from="$merge_inputs"'))
 
     def test_live_selection_drops_unlisted_crime_and_unscoped_event_speech(self):
         criminal_title = '무자료 석유 팔고 전표 위조해 외항선 공급…60대 대표 징역 3년'

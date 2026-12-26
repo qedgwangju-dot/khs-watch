@@ -55,6 +55,54 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
 
+    def test_supply_outlook_beats_unrelated_chip_and_lease_mentions(self):
+        title = "데이터센터 투자와 공급 전망"
+        estimate = ("골드만삭스의 전망에 따르면 데이터센터 신규 공급 규모는 2026년 18GW에서 "
+                    "2027년 28GW로 확대될 것으로 예상되며 건물뿐 아니라 전력 여건도 변수다.")
+        body = ("데이터센터 투자와 공급 전망이 바뀌면서 엔비디아의 실적이 관심을 모았다. "
+                "장기 계약을 통한 자금 조달도 논의됐다. "
+                + estimate)
+        row = dict(item((title, body)), title=title, published=NOW, channel="korean_business",
+                   publisher="뉴시스", source_abstract=body, _korean_business_news=True)
+        row.pop('telegram_core_fact')
+        candidate = q.build_verified_korean_business_alert(row, NOW)
+        self.assertTrue(candidate)
+        self.assertNotEqual(candidate.get("korean_business_kind"), "nvidia_amkor_advanced_packaging_contract")
+        chosen_set = q.compact_quality_final_alerts([candidate], 7)
+        self.assertEqual(len(chosen_set), 1, candidate.get("_exclusion_reason"))
+        chosen = chosen_set[0]
+        self.assertEqual(chosen["telegram_core_fact"], estimate)
+        self.assertFalse(q.source_core_fact_errors(chosen))
+        event = m.source_event_identity(chosen)
+        self.assertIn('dc_supply_forecast', event)
+        alt = estimate.replace("골드만삭스", "골드만 삭스").replace("28GW", "28000MW")
+        self.assertEqual(event, m.reported_market_event("데이터 센터 공급 확대", alt, "2027-01-01"))
+        revised = m.reported_market_event(title, estimate.replace("28GW", "27GW"), DAY)
+        self.assertTrue(revised)
+        self.assertNotEqual(event, revised)
+        for old, new in (("28GW", "15GW"), ("2027", "2025"), ("골드만삭스", "익명 관계자"),
+                         ("예상되며", "예상되지 않았으며"), ("예상되며", "확정됐으며"),
+                         ("변수다", "변수라며 해당 전망을 철회했다")):
+            self.assertFalse(m.measured_market_change(title, estimate.replace(old, new)))
+
+    def test_packaging_contract_needs_both_parties_in_the_transaction(self):
+        title = "엔비디아의 첨단 패키징 계약"
+        deal = "엔비디아가 앰코와 함께 첨단 패키징 물량을 확보하기 위한 장기 공급 계약을 체결했다."
+
+        def classify(body):
+            row = dict(item((title, body)), title=title, published=NOW)
+            row.pop("telegram_core_fact")
+            return q.build_attachment_verified_event_alert(row, NOW, f"{title} {body}".lower()) or {}
+
+        kind = "nvidia_amkor_advanced_packaging_contract"
+        confirmed = classify(deal)
+        self.assertEqual(confirmed.get('korean_business_kind'), kind)
+        self.assertEqual(confirmed.get('telegram_core_fact'), deal)
+        for body in ("엔비디아는 데이터센터 장기 계약을 추진하고 있다.",
+                     "엔비디아가 투자를 늘렸다. 앰코는 다른 기업과 패키징 공급 계약을 맺었다.",
+                     deal.replace("체결했다", "체결하지 않았다고 부인했다")):
+            self.assertNotEqual(classify(body).get('korean_business_kind'), kind)
+
     def test_inventory(self):
         entries = json.loads(INVENTORY.read_text(encoding="utf8"))["articles"]
         self.assertEqual(len(entries), 85)

@@ -193,6 +193,7 @@ jobs:
           git commit -m "Stage GAMEJOA radar seen state"
           # A PR merged while the runner was sending can introduce a second
           # parent outside the shallow checkout. Only its current tree is needed.
+          merged_from=""
           for attempt in 1 2 3 4 5 6 7 8; do
             if ! timeout --kill-after=10s 60s git fetch --depth=1 --no-tags origin +refs/heads/main:refs/remotes/origin/main; then
               echo "GAMEJOA seen snapshot unavailable; retry=$attempt"
@@ -200,8 +201,18 @@ jobs:
               continue
             fi
             git switch --detach origin/main
-            python scripts/merge_gamejoa_preopen_news_radar_seen.py \
-              "$RUNNER_TEMP/gamejoa_seen_pending.json" data/gamejoa_preopen_news_radar_seen.json
+            # Pending is immutable. Reuse the merge only when the destination
+            # and both pieces of merge code are identical on the new main.
+            merge_inputs=$(git ls-tree HEAD -- data/gamejoa_preopen_news_radar_seen.json \
+              scripts/merge_gamejoa_preopen_news_radar_seen.py scripts/gamejoa_seen_state_codec.py)
+            if [[ -n "$merged_from" && "$merge_inputs" == "$merged_from" ]]; then
+              cp "$RUNNER_TEMP/gamejoa_seen_merged.json" data/gamejoa_preopen_news_radar_seen.json
+            else
+              python scripts/merge_gamejoa_preopen_news_radar_seen.py \
+                "$RUNNER_TEMP/gamejoa_seen_pending.json" data/gamejoa_preopen_news_radar_seen.json
+              cp data/gamejoa_preopen_news_radar_seen.json "$RUNNER_TEMP/gamejoa_seen_merged.json"
+              merged_from="$merge_inputs"
+            fi
             git add data/gamejoa_preopen_news_radar_seen.json
             if git diff --cached --quiet; then
               echo "GAMEJOA radar seen state already present on main."
