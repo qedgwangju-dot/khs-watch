@@ -21,7 +21,7 @@
     "maplight|nobel-optogenetics-bridge",
     "maplight|portfolio|discovery-paused"
   ],
-  "last_checked_kst": "2026-12-27T00:23:28+09:00",
+  "last_checked_kst": "2026-12-27T01:33:38+09:00",
   "nobel_2026_verified": true,
   "seen_event_keys": [
     "00ed4a9deda349c6d10d12e3",
@@ -214,7 +214,16 @@
       "locations": 0
     }
   },
-  "rv001_registry_snapshot": {},
+  "rv001_registry_snapshot": {
+    "trial_id": "jRCT2033240611",
+    "company": "Restore Vision",
+    "program": "RV-001",
+    "status": "Recruiting",
+    "target_sample_size": 45,
+    "last_modified": "",
+    "registry_source": "https://rctportal.mhlw.go.jp/en/detail?trial_id=jRCT2033240611",
+    "last_modified_verified": false
+  },
   "maplight_trial_snapshots": {
     "NCT05889273": {
       "brief_title": "ML-004 Open-Label Extension Study in Adults and Adolescents With Autism Spectrum Disorders (ASD)",
@@ -316,10 +325,7 @@
   "cns_trial_ids": [],
   "relevant_press_events": 0,
   "source_errors": [
-    "GenSight Biologics: HTTPError status=404 retryable=false",
-    "Restore Vision 원문·날짜·사건 검증: ValueError / /en/news/3241674.html",
-    "Augelux Therapeutics 원문·날짜·사건 검증: ValueError / /en/news/press/2026-05-14-asgct-2026-clinical-translation",
-    "jRCT RV-001: HTTPError"
+    "Restore Vision 원문·날짜·사건 검증: ValueError / /en/news/3241674.html"
   ],
   "maplight_source_errors": [
     "MapLight 공식 RSS: MapLight RSS HTTP 403; official newsroom fallback: HTTPError status=403 retryable=false"
