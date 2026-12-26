@@ -407,6 +407,42 @@ class LiveQuality(unittest.TestCase):
         self.assertFalse(m.reported_market_event(FLOW[0], FLOW[1].replace("24일", "35일"), DAY))
         self.assertFalse(m.reported_market_event(SHARE[0], "AI 분석\n" + SHARE[1] + "\n원문은 다르다.", DAY))
 
+    def test_preopen_same_chip_outlook_across_publishers_and_lanes(self):
+        first = ("美 칩수출통제법, 中과 AI 기술 격차 2개월 더 벌릴 것",
+                 "미국 의회가 통과시킨 반도체 수출통제법으로 중국과 AI 기술 격차를 "
+                 "2개월 더 벌릴 수 있다고 뉴욕타임스가 보도했다.")
+        later = ("인공지능 반도체 수출통제법 대중국 기술격차 2개월 늘릴 듯-NYT",
+                 "NYT 분석에 따르면 수출 통제로 중국에 대한 미국의 우위를 최소 2개월 더 연장할 것으로 보인다.")
+
+        def matches(a, b):
+            return m.same_headline_event(a[0], b[0], a[1], b[1])
+
+        self.assertTrue(matches(first, later))
+        self.assertTrue(matches(later, first))
+        for months in ("3개월", "6개월"):
+            self.assertTrue(matches(*(tuple(s.replace("2개월", months) for s in pair)
+                                      for pair in (first, later))))
+        for change in [
+            tuple(s.replace("2개월", "3개월") for s in later),
+            tuple(s.replace("NYT", "로이터") for s in later),
+            (later[0], later[1].replace("최소", "최대")),
+            (later[0], later[1].replace("2개월", "4개월")),
+            (later[0], later[1] + " 미국 대통령은 법안에 서명했다."),
+            ("정정 " + first[0], first[1]),
+            (first[0], first[1] + " 수출 제한이 시행됐다."),
+            (first[0], first[1] + " 관련 수출액은 8% 감소했다."),
+        ]:
+            self.assertFalse(matches(first, change), change)
+            self.assertFalse(matches(change, first), change)
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([item(first)], NOW)
+        other = item(later, "https://other.example/chips")
+        with patch.object(tg, "canonical_alert_for_seen", side_effect=lambda a: a):
+            for live in (False, True):
+                fresh, skipped = tg.filter_alerts_for_run_mode([other], NOW, live)
+                self.assertEqual(fresh, [])
+                self.assertEqual(skipped, [other])
+
     def test_cross_midnight_shorter_reprint_but_not_new_supply_damage(self):
         first = item(("러, 성탄 휴전 끝나자 우크라 공격…북한산 미사일 사용",
                       "젤렌스키는 휴전 종료 후 1시간 만에 탄도미사일 14발이 발사됐다고 밝혔다."))
