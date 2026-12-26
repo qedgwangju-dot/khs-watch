@@ -201,6 +201,9 @@ class BioAlertRegressionTests(unittest.TestCase):
         self.assertIn("steps.stale.outputs.run_opto == 'true'", fallback)
         self.assertIn("opto_age >= 25", fallback)
         self.assertIn('previous_status != "ok" and execution_status != "ok"', fallback)
+        # Preserve explicit source-completeness failure after state persistence.
+        self.assertGreater(primary.index("source_collection_health.py maplight-check"),
+                           primary.index("Commit bio watch states"))
 
     def test_optogenetics_known_products_do_not_require_machine_translation(self):
         line = "- 망막 광유전학: MOGENRY 허가결정·RTx-015 후기임상 전환이 가장 가까운 상용화 검증 신호입니다."
