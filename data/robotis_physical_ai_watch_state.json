@@ -1783,9 +1783,13 @@
       "route_fingerprint": "14816dc9bc6c054e9fdfc5d6ce0871dffed039dc5e8e27016b34273acffdf94e",
       "source_sha256": "b9c72e184310666c6778fe90368882c93008c8519f26c822c8e3a8548d070284",
       "replacement_sha256": "1961083425339f11747f81f48b031f3b8774d7cba934d993dead542ff48cf2d7",
-      "status": "in_flight",
+      "status": "confirmed",
       "attempts": 1,
-      "requested_at_utc": "2026-12-26T03:04:15.224310+00:00"
+      "requested_at_utc": "2026-12-26T03:04:15.224310+00:00",
+      "verified_method": "reply_message_id_recipient_text_equal",
+      "verified_response_text_sha256": "499ea00ef542d8507c33a6477048fb2d62f61cb7205101ebf6d909537480fc36",
+      "chat_verification": "numeric_id_equal",
+      "confirmed_at_utc": "2026-12-26T03:04:17.495851+00:00"
     }
   }
 }
