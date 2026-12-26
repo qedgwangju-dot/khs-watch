@@ -17,7 +17,7 @@
     "unwind::일본 단기금리 상승": false,
     "unwind::최근 공식 공동개입·추가개입 경고": false
   },
-  "fx_age_seconds": 49596.90511894226,
+  "fx_age_seconds": 65180.963252067566,
   "fx_signal_eligible": false,
   "initialized": true,
   "noncommercial_yen": {
@@ -31,9 +31,9 @@
     "cftc_net_short": 18220.0,
     "cftc_net_short_change": 0.0,
     "cftc_net_short_pct_oi": 4.902699444611875,
-    "checked_at_kst": "2026-12-26T07:06:30+09:00",
+    "checked_at_kst": "2026-12-26T11:21:34+09:00",
     "elevated_vol": false,
-    "fx_vol_ratio": 1.1425850140723757,
+    "fx_vol_ratio": 1.1369419955326294,
     "gradual_absorption": true,
     "hawkish_repricing_proxy": false,
     "initialized": true,
@@ -65,7 +65,7 @@
   },
   "real_rate_overlay": {
     "available": true,
-    "checked_at_kst": "2026-12-26T07:06:31+09:00",
+    "checked_at_kst": "2026-12-26T11:21:35+09:00",
     "initialized": true,
     "inputs": {
       "boj_effective_date": null,
@@ -126,16 +126,16 @@
     "initialized": true,
     "stressed_codes": [],
     "stressed_count": 0,
-    "updated_at_kst": "2026-12-26T07:06:23+09:00"
+    "updated_at_kst": "2026-12-26T11:21:27+09:00"
   },
   "unwind_label": "엔캐리 청산 미확인",
   "unwind_level": 0,
-  "updated_at_kst": "2026-12-26T07:06:17+09:00",
+  "updated_at_kst": "2026-12-26T11:21:20+09:00",
   "values": {
     "cftc_net_short": 18220,
     "cftc_net_short_pct_oi": 4.902699444611875,
-    "fx_12h_5m_sigma_bps": 1.3305427240569867,
-    "fx_vol_ratio": 1.1425850140723757,
+    "fx_12h_5m_sigma_bps": 1.3309310231218423,
+    "fx_vol_ratio": 1.1369419955326294,
     "jgb2": 1.892,
     "mof_latest_2w_outward_trillion_yen": 0.041,
     "mof_prior_2w_outward_trillion_yen": 0.0964,
@@ -143,8 +143,8 @@
     "usdjpy": 161.8000030517578,
     "usdjpy_12h_drawdown_pct": -0.1024908701257249,
     "usdjpy_15m_pct": 0.030913787794629055,
-    "usdjpy_30m_pct": 0.0055643920406559,
-    "usdjpy_60m_pct": 0.021015899924322005,
+    "usdjpy_30m_pct": 0.029054835814235833,
+    "usdjpy_60m_pct": 0.016695034076262348,
     "ust2": 4.85
   }
 }
