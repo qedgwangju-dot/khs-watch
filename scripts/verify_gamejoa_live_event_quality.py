@@ -333,9 +333,10 @@ class LiveQuality(unittest.TestCase):
         self.assertEqual(same["candidate"], prior)
         self.assertIn("url", same["prior"][prior])
         self.assertEqual(other["candidate"], hashlib.sha256(b"https://other.example/news").hexdigest()[:24])
+        self.assertEqual(other["rule"], "event")
         self.assertEqual(other["prior"], {prior: ["event"]})
-        self.assertEqual(tg._seen_match_trace("", "", "", [{"link": "https://["}], True)["prior"],
-                         {"": ["headline"]})
+        self.assertEqual(tg._seen_match_trace("", "", "", [{"link": "https://["}], "headline"),
+                         {"candidate": "", "prior": {"": []}, "rule": "headline"})
 
     def test_receipt_across_runs_and_legacy_upgrade(self):
         original = item(FLOW)
