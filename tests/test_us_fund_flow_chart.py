@@ -61,6 +61,41 @@ def sample():
 
 
 class ChartTests(unittest.TestCase):
+    def test_recent_direction_distinguishes_flow_from_balance(self):
+        def item(a, b, days=7):
+            from datetime import timedelta
+            end = date(2026, 12, 23)
+            return {"observations": [(end - timedelta(days=days), a), (end, b)]}
+
+        state = {"values": {
+            "ICI|mmf": {"metrics": {"weekly_change_bn": 13.45}},
+            "FINRA|margin": {"metrics": {"margin_debt_mom_bn": -87.646}},
+        }}
+        flow = chart.recent_comparison("combined", item(1.8, -3.586), state)
+        self.assertEqual(flow["label"], "↓ 순유출 전환")
+        self.assertAlmostEqual(flow["delta"], -5.386)
+        mmf = chart.recent_comparison("mmf", item(8067.564, 8081.018), state)
+        self.assertEqual(mmf["label"], "↑ 잔액 증가")
+        self.assertAlmostEqual(mmf["delta"], 13.454)
+        margin = {"observations": [(date(2026, 10, 1), 1448.360),
+                                    (date(2026, 11, 1), 1360.714)]}
+        debt = chart.recent_comparison("margin", margin, state)
+        self.assertEqual(debt["label"], "↓ 잔액 감소")
+        self.assertAlmostEqual(debt["delta"], -87.646)
+        self.assertEqual(chart._won_label(debt["delta"], 1338.2, signed=True), "-117.3조")
+
+    def test_recent_comparison_withholds_gaps_and_disagreements(self):
+        from datetime import timedelta
+        end = date(2026, 12, 23)
+        points = {"observations": [(end - timedelta(days=14), 10), (end, 20)]}
+        self.assertIsNone(chart.recent_comparison("combined", points, {}))
+        points["observations"][0] = (end - timedelta(days=7), 10)
+        self.assertIsNone(chart.recent_comparison("mmf", points,
+            {"values": {"ICI|mmf": {"metrics": {"weekly_change_bn": 100}}}}))
+        self.assertIsNone(chart.recent_comparison("margin", points, {}))
+        self.assertIsNone(chart.recent_comparison("combined", {"observations": []}, {}))
+        self.assertEqual(chart._won_label(0, 1338.2, signed=True), "0.0조")
+
     def test_mmf_and_margin_explanations_are_explicitly_parenthetical(self):
         self.assertIn("(단기 국채 등에 투자하는 현금성 펀드)", chart.SPECS["mmf"][2])
         self.assertIn("(증권사에서 빌린 투자자금)", chart.SPECS["margin"][2])
@@ -135,7 +170,7 @@ class ChartTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             result = chart.render(data, status, state, "123", Path(tmp))
             with Image.open(result) as image:
-                self.assertEqual(image.size, (1440, 2580))
+                self.assertEqual(image.size, (1440, 2892))
                 self.assertEqual(image.format, "PNG")
                 self.assertNotEqual(image.getpixel((100, 60)), image.getpixel((100, 240)))
 
