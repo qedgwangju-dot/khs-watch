@@ -171,6 +171,50 @@ class LiveQuality(unittest.TestCase):
                 self.assertIn("measured_market_change_terms_mismatch",
                               q.source_core_fact_errors({**a, "telegram_core_fact": fact[2].replace(old, new)}))
 
+    def test_index_ownership_is_not_a_constituent_or_a_reprint(self):
+        title = "코스피 외국인 비중 6개월 만에 최저"
+        ratio = ("26일 한국거래소에 따르면 코스피 기업 시가총액 대비 외국인 보유 비중은 "
+                 "지난 21일 기준 32.41%로 집계됐다. 6개월 만에 가장 낮았다. ")
+        flow = "외국인은 이달 들어 유가증권시장에서 2조3천억원을 순매도했다."
+        body = ratio + flow + " 한빛전자 외국인 지분율은 41.3%로 나타났다."
+
+        def article(headline, text, path):
+            row = dict(item((headline, text), "https://news.example/" + path), title=headline,
+                       published=NOW, source_abstract=text, publisher="연합뉴스")
+            candidate = q.build_verified_korean_business_alert(row, NOW)
+            selected = q.compact_quality_final_alerts([candidate], 7)
+            self.assertEqual(len(selected), 1, candidate.get("_exclusion_reason"))
+            self.assertFalse(q.source_core_fact_errors(selected[0]))
+            return selected[0]
+
+        a = article(title, body, "a")
+        core = a["telegram_core_fact"]
+        self.assertIn("21일 기준 32.41%", core)
+        self.assertIn(flow, core)
+        self.assertNotIn("41.3%", core)
+        key = m.source_event_identity(a)
+        self.assertTrue(key.startswith("source_event:v2:krx_foreign_share:"))
+        tg.record_seen_alerts([a], NOW)
+        alternate = body.replace("3천억원", "3000억원").replace("이달 들어", "이번 달에만")
+        b = article("코스피 외인 비중 6개월만 최저…팔자 지속", alternate, "b")
+        self.assertEqual(m.source_event_identity(b), key)
+        self.assertFalse(tg.filter_alerts_for_run_mode([b], NOW, True)[0])
+        for old, new in (("21일", "22일"), ("32.41%", "32.35%"), ("2조", "3조")):
+            changed = article(title, body.replace(old, new), "c")
+            self.assertIn(new, changed["telegram_core_fact"])
+            self.assertNotEqual(key, m.source_event_identity(changed))
+            self.assertTrue(tg.filter_alerts_for_run_mode([changed], NOW, True)[0])
+        for old, new in (("한국거래소", "업계"), ("유가증권시장", "코스닥시장"), ("순매도", "순매수"),
+                         ("시가총액 대비", "한빛전자"), ("32.41%", "32.41%포인트"), (flow, "")):
+            self.assertFalse(m.measured_market_change(title, body.replace(old, new)))
+        self.assertFalse(m.measured_market_change(title.replace("6개월", "1개월"), body))
+        self.assertFalse(m.measured_market_change("[정정] " + title, body))
+        high = title.replace("코스피", "코스닥").replace("최저", "최고")
+        inflow = (body.replace("코스피", "코스닥").replace("유가증권", "코스닥")
+                  .replace("낮았다", "높았다").replace("순매도", "순매수"))
+        self.assertEqual(m.measured_market_change(high, inflow)[0], "krx_foreign_share")
+        self.assertFalse(m.measured_market_change(high, body))
+
     def test_foreign_net_purchase_does_not_inherit_example_amount(self):
         title = "삼성전자·SK하이닉스, 외국인 순매수 규모 발표"
         body = "외국인은 사흘간 삼성전자와 SK하이닉스 주식을 합계 8200억원 순매수했다."
