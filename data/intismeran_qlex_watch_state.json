@@ -387,7 +387,7 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Google News",
@@ -395,8 +395,8 @@
       "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPSkZLeWgtb0hFNW5lcTZxLU0zVS1WbzFCbjV4c3dyU2tWVUhXbkVMYk1vYjFkNUMxaFY1bHJMNmFMOXJZNFNzenR5SVoyOE1JWmNaQXdReHktN2ZBdmJoM0RuWG4yMFZMTmR1eHpyUkw4SEx5eEFEcXYySnI5QUVlVXR1Q1BqODFwLWJtMVBnWFYxQ1pNVERUR1dWWTVOS3RodklJZk5hbTQ2UHdyNURnWEE5Vi1KOTlfRVcxQ0NpRXBJMXRPc1FlYzJPcWJzbXk5RUpHLTBn?oc=5",
       "published": "Thu, 17 Dec 2026 15:05:00 GMT",
       "text": "Moderna and Merck cancer vaccine clears early test in bladder cancer Proactive financial news",
-      "reason": "ValueError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "reason": "RuntimeError",
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Google News",
@@ -405,7 +405,7 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Google News",
@@ -414,7 +414,7 @@
       "published": "Thu, 17 Dec 2026 16:11:12 GMT",
       "text": "Intismeran, Pembrolizumab Clear Bladder Cancer Bar for Merck, Moderna BioPharm International",
       "reason": "ValueError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Google News",
@@ -422,8 +422,8 @@
       "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOWTRsZ09UYnhnQV9LT1IyQkFQWnhubWhnSjR4eG1EMFloTGdaNEd6dWhPd0NjZ2FNX1ZxdmVGTy1HUGp4NW9IbFN5WnRrMldTS3hiMWNJTmVuMzd0NWlMeEFQUFVqR0g2YU5tR3I4VU8zNjByT2pGRUR1Nmd2bmRkb3NiSkdULVZhc3VnWVdkNkxoU2FtR2lha3R6eW81YXVKLWx0Sg?oc=5",
       "published": "Thu, 17 Dec 2026 17:19:54 GMT",
       "text": "Moderna, Merck vaccine shows ‘early signal’ of activity in bladder cancer BioPharma Dive",
-      "reason": "HTTPError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "reason": "ValueError",
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Google News",
@@ -432,7 +432,7 @@
       "published": "Thu, 17 Dec 2026 17:46:00 GMT",
       "text": "Merck, Moderna Say Personalized mRNA Vaccine with Keytruda May Delay Bladder Cancer Recurrence Briefs Finance",
       "reason": "ValueError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Bing News",
@@ -441,7 +441,7 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Bing News",
@@ -450,7 +450,7 @@
       "published": "Thu, 17 Dec 2026 11:29:00 GMT",
       "text": "Moderna and Merck shares retreat after companies say a Phase 2 bladder cancer trial meets expansion criteria; analysts cite limited efficacy data.",
       "reason": "HTTPError",
-      "retry_at": "2026-12-26T03:48:14+00:00"
+      "retry_at": "2026-12-26T07:18:46+00:00"
     },
     {
       "source": "Google News",
