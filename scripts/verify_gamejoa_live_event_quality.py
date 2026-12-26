@@ -362,11 +362,15 @@ class LiveQuality(unittest.TestCase):
     def test_unrelated_articles_do_not_share_background_issuer_aliases(self):
         story = item(("한빛설계, 국내 매출 공개",
                       "한빛설계는 올해 매출을 공개했다. 고객사 삼성전자의 실적도 언급했다."))
-        other = item(("정부, 국내 AI 사업 설명", "정부는 삼성전자의 지난 실적을 인용했다."),
+        other = item(("정부, 국내 AI 사업 설명", "정부는 국내 AI 사업 예산을 설명했다. 삼성전자의 지난 실적을 인용했다."),
                      "https://news.example/ai")
         self.assertFalse(q.semantic_event_theme(story))
+        self.assertFalse(q.semantic_event_theme(other))
         self.assertNotEqual(q.alert_dedup_key(story), q.alert_dedup_key(other))
         self.assertIn("earnings", q.semantic_event_theme(item(("삼성전자 실적 발표", "삼성전자 실적을 발표했다."))))
+        portfolio = item(("삼전 차세대 기술 공개", "삼성전자가 HBM과 차세대 메모리 로드맵을 소개했다."))
+        rewrite = item(("삼성전자 메모리 생태계 확장", "행사에서 삼성전자는 HBM 기술을 공개했다."))
+        self.assertEqual(q.alert_dedup_key(portfolio), q.alert_dedup_key(rewrite))
         recap = item(("[국내 10대 뉴스] 레버리지 ETF 급락",
                       "레버리지 ETF의 기본예탁금은 지난 7월 31일 올랐다."))
         self.assertNotIn("2026-07-31", q.semantic_event_theme(recap))

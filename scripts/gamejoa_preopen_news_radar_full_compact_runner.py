@@ -11666,7 +11666,14 @@ def semantic_event_theme(alert: dict) -> str:
         and any(term in text for term in ("4.3%", "3.3%", "나스닥 0.6%", "나스닥 0.64%"))
     ):
         return f"us_semiconductor_market_shock:{str(alert.get('published') or '')[:10]}"
-    coverage_theme = coverage.semantic_theme(alert, verified_headline or text)
+    subject = text
+    if verified_headline:
+        # Syndicated headlines can omit the product. Only the lead, not
+        # unrelated later paragraphs, can complete the subject for this key.
+        body = market_materiality.source_reported_body(str(alert.get("source_body") or ""))
+        lead = next(iter(market_materiality.source_sentences(body)), "")
+        subject = base.norm(f"{verified_headline} {lead}")
+    coverage_theme = coverage.semantic_theme(alert, subject)
     if coverage_theme:
         return coverage_theme
     return ""
