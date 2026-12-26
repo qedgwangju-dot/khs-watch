@@ -170,7 +170,7 @@ class ChartTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             result = chart.render(data, status, state, "123", Path(tmp))
             with Image.open(result) as image:
-                self.assertEqual(image.size, (1440, 2892))
+                self.assertEqual(image.size, (1440, 3082))
                 self.assertEqual(image.format, "PNG")
                 self.assertNotEqual(image.getpixel((100, 60)), image.getpixel((100, 240)))
 

@@ -299,7 +299,7 @@ def render(data, status_bytes, state, expected_run, output_dir):
     ink, muted, navy = "#152840", "#52667b", "#112641"
     blue, green, red, pale = "#2c6cae", "#168267", "#c85156", "#eef3f8"
     note_height = 84
-    first_card_top = 522
+    first_card_top = 712
     card_bottom = first_card_top + sum(
         380 + (note_height if kind in DIRECTION_NOTES else 0)
         for kind in SPECS
@@ -326,36 +326,36 @@ def render(data, status_bytes, state, expected_run, output_dir):
 
     # Put the latest comparable change first. Colors describe the numeric
     # direction only; the text keeps the possible equity impact separate.
-    d.text((48, 202), "최근 변화 한눈에 보기 · 기준일과 공표 주기가 다릅니다", fill=ink, font=font(27, True))
-    d.text((1010, 207), "파랑 ↑ 증가 · 주황 ↓ 감소", anchor="ra", fill=muted, font=font(19))
-    d.text((1050, 207), "주식시장 해석 · 조건부", fill=muted, font=font(19))
+    d.text((48, 198), "최근 변화 한눈에 보기", fill=ink, font=font(32, True))
+    d.text((1380, 206), "파랑 ↑ 증가 · 주황 ↓ 감소 · 주식 해석은 조건부", anchor="ra", fill=muted, font=font(23))
     overview_titles = {"combined": ("주식형 순유입", "주간 흐름"), "mmf": ("MMF 잔액", "주간 잔액"),
                        "margin": ("마진부채", "월간 잔액")}
     for i, kind in enumerate(SPECS):
-        row_top = 245 + i * 89
-        d.rounded_rectangle((34, row_top, 1406, row_top + 78), radius=14, fill="white")
+        row_top = 245 + i * 151
+        d.rounded_rectangle((34, row_top, 1406, row_top + 140), radius=16, fill="white")
         title, frequency = overview_titles[kind]
-        d.text((60, row_top + 8), title, fill=ink, font=font(25, True))
-        d.text((60, row_top + 42), frequency, fill=muted, font=font(20))
+        d.text((60, row_top + 6), title, fill=ink, font=font(32, True))
         comparison = recent_comparison(kind, values.get(kind), state)
         if comparison is None:
-            d.text((310, row_top + 15), "직전 비교 불가", fill=muted, font=font(29, True))
-            d.text((620, row_top + 22), "같은 범위의 관측값 확인 필요", fill=muted, font=font(23))
+            d.text((430, row_top + 5), "직전 비교 불가", fill=muted, font=font(38, True))
+            d.text((60, row_top + 62), f"{frequency} · 같은 범위의 관측값 확인 필요", fill=muted, font=font(28))
             continue
         tone = {1: "#176da3", -1: "#a65b23", 0: muted}[comparison["direction"]]
-        d.text((310, row_top + 15), comparison["label"], fill=tone, font=font(32, True))
+        d.text((430, row_top + 3), comparison["label"], fill=tone, font=font(38, True))
         signed = kind == "combined"
         pair = (_won_label(comparison["prior"], rate, signed=signed) + " → "
                 + _won_label(comparison["last"], rate, signed=signed))
-        d.text((620, row_top + 5), pair, fill=ink,
-               font=_fit_font(d, pair, font, 29, 415, strong=True))
+        d.text((60, row_top + 51), pair, fill=ink,
+               font=_fit_font(d, pair, font, 40, 710, strong=True))
         fmt = "%y.%m" if kind == "margin" else "%m.%d"
-        delta_label = (f"{comparison['prior_date']:{fmt}} → {comparison['last_date']:{fmt}}"
-                       f" · 차이 {_won_label(comparison['delta'], rate, signed=True)}")
-        d.text((620, row_top + 43), delta_label, fill=muted,
-               font=_fit_font(d, delta_label, font, 21, 415))
-        impact = _wrap_text_by_width(d, comparison["impact"], font(22), 330)
-        d.multiline_text((1050, row_top + 13), impact, fill=ink, font=font(22), spacing=3)
+        dates = f"{frequency} · {comparison['prior_date']:{fmt}} → {comparison['last_date']:{fmt}}"
+        d.text((1370, row_top + 11), dates, anchor="ra", fill=muted,
+               font=_fit_font(d, dates, font, 27, 490))
+        delta_label = f"차이 {_won_label(comparison['delta'], rate, signed=True)}"
+        d.text((800, row_top + 57), delta_label, fill=ink, font=font(31, True))
+        impact = "주식 해석 · " + comparison["impact"]
+        d.text((60, row_top + 104), impact, fill=muted,
+               font=_fit_font(d, impact, font, 27, 1300))
 
     def card(kind, top):
         note = DIRECTION_NOTES.get(kind)
