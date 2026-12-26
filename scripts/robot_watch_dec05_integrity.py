@@ -186,6 +186,109 @@ def _future_exact_key(item, old_key, upstream, group):
         return old_key
     return _hash("robot|dated-exact-headline-v1|"+group+"|"+day.isoformat()+"|"+normalized)
 
+
+# Dec-26 reviewed replay: Danawa's actual registration is 2025-11-04,
+# despite a 2026-12-26 Google News RSS publication timestamp. KRX requested
+# disclosure on 2025-11-03; the 2026-01-30 contract filing is a later stage
+# with customer/amount withheld. This is NOT a new December negotiation.
+# https://mauto.danawa.com/news/index.php?Work=detail&no=5916011
+# https://kind.krx.co.kr/external/2025/11/03/000764/20251103001708/99812.htm
+# https://news.einfomax.co.kr/news/articleView.html?idxno=4396486
+SDI_TESLA_NEGOTIATION_KEY = "120d635a26174b73d0f4c45caebb87763fef0813d72fedfba93aceb8ce953a82"
+SDI_TESLA_ORIGINAL_DAY = dt.date(2025, 11, 4)
+SDI_TESLA_RSS_PATH = "/rss/articles/CBMipAFBVV95cUxOdEV2V0ltblVUaEMwLUxGT2J4c3lvcWJJOE5ycFYxVXA2Nm9fVFRCM2NTdDBaX0k1VHVnc3lHLTlTT0syRHZ5NDBQeXZoUHpMYm5WclA2UnFnaU5VOEFkMnpZQ3hycTNuMTRFWWw0dEZBMk1fY01WS3hVb2xzVjA4S085ZHRXd2FZcldERDBRZ2tRU2ltdi1lQlZ4LUU3bTItb1ZwOA"
+SDI_TESLA_ORIGINAL_URL = "https://mauto.danawa.com/news/index.php?Work=detail&no=5916011"
+SDI_TESLA_HISTORICAL = re.compile(
+    r"(?:삼성\s*SDI|Samsung\s*SDI)", re.I)
+TESLA_NAME = re.compile(r"테슬라|Tesla|特斯拉", re.I)
+ESS_NAME = re.compile(r"\bESS\b|에너지\s*저장\s*장치|energy\s*storage", re.I)
+THREE_TRILLION = re.compile(r"(?:3\s*조\s*원?|3\s*trillion\s*(?:won|KRW)|KRW\s*3\s*trillion)", re.I)
+NEGOTIATION = re.compile(r"협상|논의|공급\s*추진|negotiat|supply\s+talks|in\s+talks", re.I)
+NEW_STAGE = re.compile(
+    r"재협상|협상\s*재개|추가\s*(?:발주|수주|공급\s*요청|구매\s*주문|계약\s*(?:체결|확정|협상))|"
+    r"신규\s*(?:계약|발주|수주|공급\s*요청|고객)|"
+    r"(?:공급|구매|납품)\s*계약\s*(?:체결|확정|서명|해지|취소)|"
+    r"(?:계약|금액|물량|단가|납기|양산|가동|공급\s*일정).{0,24}(?:증액|감액|상향|하향|변경|연기|지연|취소|해지)|"
+    r"첫\s*(?:납품|출하|공급)|초도\s*(?:납품|출하)|"
+    r"(?:양산|가동|공급|납품|출하)\s*(?:개시|시작|완료|확정)|"
+    r"(?:장비|설비)\s*(?:반입|설치|발주)|"
+    r"\b(?:renegotiat\w*|resum\w*\s+talks|new\s+contract|additional\s+order|contract\s+signed|first\s+shipment|"
+    r"production\s+(?:starts?|started|begins?|began)|revised\s+schedule|cancelled)\b",
+    re.I,
+)
+
+def _new_stage(item):
+    # A bare repeated headline does not prove a fresh negotiation. Preserve
+    # a genuinely changed title or nonredundant body for existing source and
+    # stage gates; don't promote a speculative "could be expanded" phrase.
+    title = _title(item)
+    if NEW_STAGE.search(title):
+        return True
+    for field in ("body", "article_text", "content", "summary", "description"):
+        body = _plain(item.get(field))
+        if body and _compact(body) not in {_compact(title), _compact(title + " " + str(item.get("source") or ""))}:
+            if NEW_STAGE.search(body):
+                return True
+    return False
+
+def _sdi_tesla_original_link(item):
+    from urllib.parse import parse_qs
+    for field in ("link", "original_url", "canonical_url"):
+        try:
+            u = urlparse(str(item.get(field) or ""))
+            host = (u.hostname or "").lower()
+            if host == "news.google.com" and u.path == SDI_TESLA_RSS_PATH:
+                return True
+            if host in {"auto.danawa.com", "mauto.danawa.com", "www.auto.danawa.com"}:
+                if parse_qs(u.query).get("no") == ["5916011"]:
+                    return True
+        except ValueError:
+            continue
+    return False
+
+def historical_replay(item):
+    """Reviewed same-event evidence, not a blanket title/company block."""
+    if _new_stage(item):
+        return False
+    if _sdi_tesla_original_link(item):
+        return True
+    title = _title(item)
+    return all(p.search(title) for p in (
+        SDI_TESLA_HISTORICAL, TESLA_NAME, ESS_NAME, THREE_TRILLION, NEGOTIATION))
+
+def install_reprint_guard(base):
+    """Final watcher-only guard, preserving all existing specialized lanes."""
+    if getattr(base, "_dec26_reprint_guard_installed", False):
+        return
+    prior_key = base.key
+    prior_select = base.select_diverse
+
+    def key(item):
+        if historical_replay(item):
+            return SDI_TESLA_NEGOTIATION_KEY
+        return prior_key(item)
+
+    def select(items, seen, force, limit):
+        # Filter before all downstream ranking/promotion and even FORCE.
+        # Known replay is not a present high-signal event in a force summary.
+        # Retain its real previously delivered key; never edit state/history.
+        remaining = []
+        rejected = 0
+        for item in items:
+            if historical_replay(item):
+                rejected += 1
+            else:
+                remaining.append(item)
+        if rejected:
+            print("ROBOTIS reviewed historical replay blocked: "
+                  + str(rejected) + "; original 2025-11-04; RSS date is not event date",
+                  flush=True)
+        return prior_select(remaining, seen, force, limit)
+
+    base.key = key
+    base.select_diverse = select
+    base._dec26_reprint_guard_installed = True
+
 def install(base):
     if getattr(base, "_dec05_integrity_installed", False):
         return
@@ -282,7 +385,13 @@ def enrich_rendered(base):
                 if len(desc)>120: evidence+="…"
             else:
                 evidence="기사 제목에서 확인되는 사건 단계만 반영; 계약·수량·일정·실적은 원문 확인 전."
-            block=re.sub(r"(?m)^💡 <b>핵심</b>\s*([^\n]*)",lambda x:"💡 <b>확인된 내용</b>  "+html.escape(evidence)+"\n<b>추적 기준</b>  "+x.group(1),block,count=1)
+            if event.get("group") == "ess_battery" and not re.search(r"중국|China|CATL|중국산|Chinese", _title(item), re.I):
+                # Avoid attaching a China-supply thesis to an unrelated ESS
+                # headline. Source grades, checked facts, and links stay intact.
+                block=re.sub(r"(?m)^💡 <b>핵심</b>[^\n]*",lambda _: "💡 <b>확인된 내용</b>  "+html.escape(evidence)+"\n<b>추적 기준</b>  고객·공급사·제품·계약 단계·물량·일정의 실제 변경을 원문과 공식자료에서 확인합니다.",block,count=1)
+                block=re.sub(r"(?m)^⚠️ <b>체크</b>[^\n]*",lambda _: "⚠️ <b>체크</b>  협상·계약·양산·출하는 별개이며, 제목만으로 신규 수주나 매출을 확정하지 않습니다.",block,count=1)
+            else:
+                block=re.sub(r"(?m)^💡 <b>핵심</b>\s*([^\n]*)",lambda x:"💡 <b>확인된 내용</b>  "+html.escape(evidence)+"\n<b>추적 기준</b>  "+x.group(1),block,count=1)
         parts.append(block)
     revised="".join(parts)
     if revised!=original:
