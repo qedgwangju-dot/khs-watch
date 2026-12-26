@@ -642,6 +642,27 @@ def _ceasefire_monitoring_channel_reference(row):
                                   str(row.get('description') or '').casefold()))
 
 
+def _verified_kyiv_launch(row):
+    """Keep the target of a reported launch separate from its launch site."""
+    if row.get('body_verified') is not True:
+        return None
+    original = str(row.get('title_original') or '').strip()
+    metadata = row.get('source_metadata') or {}
+    if not isinstance(metadata, dict) or original != str(metadata.get('title') or '').strip():
+        return None
+    # Accept only a complete affirmative headline. Never infer a target from
+    # a mention in the description, a conditional, a denial or a "from" clause.
+    match = re.fullmatch(
+        r'Russia (?:launches|fires) ballistic missiles? (?:at|towards?) Kyiv'
+        r'( shortly after (Christmas )?(?:ceasefire|truce) ends)?[.]?', original, re.I)
+    if not match:
+        return None
+    timing = ''
+    if match.group(1):
+        timing = ('크리스마스 ' if match.group(2) else '') + '휴전 종료 직후 '
+    return f'러시아, {timing}키이우를 향해 탄도미사일 발사'
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -654,7 +675,7 @@ def direction(stage, row):
         return None
     if _economic_route_reference(stage, row):
         return None
-    if _reported_ceasefire_violation_with_harm(row):
+    if _verified_kyiv_launch(row) or _reported_ceasefire_violation_with_harm(row):
         return 'red'
     if _ceasefire_monitoring_channel_reference(row):
         return None
@@ -887,7 +908,14 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         row = candidates[0]
         matched.append(row['id'])
         color = direction(stage, row)
-        if color == 'red' and _reported_ceasefire_violation_with_harm(row):
+        launch_caption = _verified_kyiv_launch(row)
+        if color == 'red' and launch_caption:
+            block[1] = row['title_ko'] = launch_caption
+            if row.get('tags') == ['종전·협상', '확전']:
+                row['tags'] = ['미사일 발사 보도']
+                block = [line.replace(' · 종전·협상 · 확전 · ', ' · 미사일 발사 보도 · ')
+                         for line in block]
+        elif color == 'red' and _reported_ceasefire_violation_with_harm(row):
             old_tags = ' · '.join(row.get('tags', []))
             if old_tags:
                 old_label = ' · ' + html.escape(old_tags, quote=False) + ' · '
@@ -1100,6 +1128,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 label = '낮은 재공격 가능성 발언·폭발음 원인 미확인'
             else:
                 label = stage.topic_label(row) or '시장 참고'
+                if (label == '이란·호르무즈' and '이란' in title and '내부단속' in title
+                        and not re.search(r'호르무즈|hormuz', title, re.I)):
+                    label = '이란'
+                    row['display_section'] = 'context_reference'
             label = html.escape(label, quote=False)
             suffix = block[0].split('</b>', 1)[1]
             first = f'<b>참고 {len(references) + 1}. {label}</b>' + suffix
