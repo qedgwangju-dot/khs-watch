@@ -164,7 +164,7 @@ def run_dec26_replay(base):
             # Exercise the generic ESS renderer with no China evidence.
             fresh=dict(old,title="삼성SDI ESS 신규 고객 10GWh 공급계약 체결",
                        description="",link="https://example.com/new-contract",
-                       source="보도",key="test_new_ess",group="ess_battery")
+                       source="보도",key="a"*64,group="ess_battery")
             base.PENDING_PATH.write_text(json.dumps({"last_selected":[fresh["key"]],"last_selected_events":[fresh]},ensure_ascii=False))
             (root/"robotis_physical_ai_watch_candidates.json").write_text(json.dumps({"events":[fresh]},ensure_ascii=False))
             base.ALERT_PATH.write_text('<b>알림</b>\n\n<b>1. '+fresh["title"]+'</b>\n<b>분류</b>  ESS\n<b>출처</b>  보도\n<b>확인</b>  보도 단계\n\n💡 <b>핵심</b>  중국 공급조절·가격 반등\n⚠️ <b>체크</b>  중국 공급조절\n<a href="'+fresh["link"]+'"><b>원문</b></a>\n\n──────────────────\n')
