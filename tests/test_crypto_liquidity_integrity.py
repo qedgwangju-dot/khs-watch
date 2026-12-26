@@ -46,6 +46,62 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         with patch.object(watch, "fetch", return_value=html.encode("utf-8")):
             return watch.btc_etf_flow()
 
+    def test_treasury_parse_failure_does_not_publish_cached_yields_as_current(self):
+        # Reproduction of natural run #775: Treasury parsing failed while the
+        # previous 2026-11-30 values were carried into the new Telegram text.
+        prior_rates = {
+            "date": "2026-11-30",
+            "10y": 4.93,
+            "30y": 5.31,
+            "prev_date": "2026-11-27",
+            "prev_10y": 4.94,
+            "prev_30y": 5.33,
+            "daily_10y_bp": -1.0,
+            "daily_30y_bp": -2.0,
+            "prev5_date": "2026-11-20",
+            "prev5_10y": 4.92,
+            "prev5_30y": 5.31,
+            "five_day_10y_bp": 1.0,
+            "five_day_30y_bp": 0.0,
+        }
+        parser_error = "Treasury 10Y/30Y rows could not be parsed"
+        old = {
+            "updated_at_kst": "2026-12-16T16:53:56+09:00",
+            "buyback": {},
+            "rates": copy.deepcopy(prior_rates),
+            "btc_etf": {},
+            "errors": [],
+        }
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            pending_path = root / "pending.json"
+            alert_path = root / "alert.txt"
+            with (
+                patch.object(watch, "OUT_DIR", root),
+                patch.object(watch, "PENDING_STATE", pending_path),
+                patch.object(watch, "ALERT_PATH", alert_path),
+                patch.object(watch, "STATUS_PATH", root / "status.md"),
+                patch.object(watch, "CHART_HISTORY_PATH", root / "chart-history.json"),
+                patch.object(watch, "load_state", return_value=old),
+                patch.object(watch, "buyback_schedule", return_value={}),
+                patch.object(watch, "treasury_rates", side_effect=RuntimeError(parser_error)),
+                patch.object(watch, "btc_etf_flow", return_value={}),
+                patch.object(watch, "carry_partial_history", return_value={}),
+            ):
+                watch.main()
+
+            pending = json.loads(pending_path.read_text(encoding="utf-8"))
+            raw_alert = alert_path.read_text(encoding="utf-8")
+            with patch.object(fmt, "PENDING_STATE_PATH", pending_path):
+                formatted_alert = fmt.format_alert(raw_alert)
+
+        self.assertEqual(pending["rates"], {})
+        self.assertIn(f"rates: {parser_error}", pending["errors"])
+        self.assertNotIn("4.93%", formatted_alert)
+        self.assertNotIn("5.31%", formatted_alert)
+        self.assertIn("원천자료 조회 이상", formatted_alert)
+
     def test_operational_failures_and_schedule_gap_are_visible_once(self):
         old = {"updated_at_kst": "2026-10-13T10:00:00+09:00", "errors": []}
         failed = {"updated_at_kst": "2026-10-13T10:16:00+09:00", "errors": ["btc_etf: timeout"]}
