@@ -28,6 +28,8 @@ on:
       - "scripts/khs_bis_remote_rule.py"
       - "scripts/khs_ndaa_ai_policy.py"
       - "scripts/khs_supply_policy_signals.py"
+      - "scripts/khs_robot_research_impact.py"
+      - "tests/test_khs_robot_research_impact.py"
       - "scripts/khs_supply_policy_milestones.py"
       - "tests/test_khs_supply_policy_milestones.py"
       - "tests/test_khs_policy_clarity.py"
@@ -186,7 +188,7 @@ jobs:
       - name: Validate policy regression tests
         run: |
           PYTHONPATH=. python -m unittest tests.test_khs_bis_remote_rule tests.test_khs_ndaa_ai_policy tests.test_khs_ai_policy_integration -v
-          PYTHONPATH=. python -m unittest tests.test_khs_supply_policy_signals tests.test_khs_supply_policy_milestones tests.test_khs_policy_clarity -v
+          PYTHONPATH=. python -m unittest tests.test_khs_supply_policy_signals tests.test_khs_supply_policy_milestones tests.test_khs_policy_clarity tests.test_khs_robot_research_impact -v
           python -m py_compile scripts/khs_policy_watch.py
           python -m py_compile scripts/khs_domestic_stablecoin_policy_watch.py
           PYTHONPATH=. python -m unittest tests.test_khs_domestic_cbdc_policy_watch -v

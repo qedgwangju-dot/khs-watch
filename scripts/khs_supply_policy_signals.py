@@ -13,11 +13,13 @@ from urllib.parse import urlsplit
 
 try:
     import khs_china_robot_export_control as china
+    import khs_robot_research_impact as research
     import khs_ndaa_ai_policy as congress
     import khs_supply_policy_milestones as milestones
     from khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
 except ImportError:
     from scripts import khs_china_robot_export_control as china
+    from scripts import khs_robot_research_impact as research
     from scripts import khs_ndaa_ai_policy as congress
     from scripts import khs_supply_policy_milestones as milestones
     from scripts.khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
@@ -69,6 +71,12 @@ def _pdf(url):
 
 
 def _article(raw, url, now, listing=""):
+    if urlsplit(url).hostname == "www.chosun.com":
+        return research.publisher_article(raw, url, listing, now, _plain)
+    if url == research.NAVER and not re.search(
+        r'<meta\s+property="og:url"\s+content="' + re.escape(url) + r'"', raw, re.I
+    ):
+        raise ValueError("portal document mismatch")
     article = extract_article_detail(raw, listing_title=listing, source_url=url)
     if not article["body_verified"] or not article["title_aligned"]:
         raise ValueError("article text not verified")
@@ -277,6 +285,7 @@ FEEDS = {
     "https://rss.etnews.com/Section901.xml": ("전자신문", "www.etnews.com"),
     "https://www.hankyung.com/feed/international": ("한국경제", "www.hankyung.com"),
     "https://www.sedaily.com/RSS/International": ("서울경제", "www.sedaily.com"),
+    **{url: ("조선일보", "www.chosun.com") for url in sorted(research.FEEDS)},
 }
 # Jurisdiction, subject, milestone, next evidence. The first five reports have
 # independent primary-source checks above; reprints are not a new milestone.
@@ -372,7 +381,11 @@ def _set_impact_facts(item, facts):
     item["supply_impact_facts"] = sorted(facts)
     digest = hashlib.sha256("|".join(sorted(facts)).encode()).hexdigest()[:24]
     item["supply_event"] = "supply:impact:" + digest
-    item["supply_profile"]["details"] = [row[3] for row in IMPACT_FACTS if row[0] in facts]
+    if item.get("robot_research"):
+        research.describe(item, facts)
+        item["supply_impact_evidence_sha256"] = {k: item["supply_impact_evidence_sha256"][k] for k in facts}
+    else:
+        item["supply_profile"]["details"] = [row[3] for row in IMPACT_FACTS if row[0] in facts]
     return item
 
 
@@ -441,7 +454,11 @@ def _candidates(feed, raw):
         url = (row.findtext("link") or "").strip()
         if not url.startswith(("https://" + host + "/", "http://" + host + "/")):
             continue
-        if not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
+        if research.candidate(title):
+            address = urlsplit(url)
+            yield address._replace(scheme="https", fragment="", query="" if feed in research.FEEDS else address.query).geturl(), (source, title)
+            continue
+        if feed in research.FEEDS or not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
             continue
         if (re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관|수입|불허|철회|면제|유예|연기", title)
                 or impact_candidate(title)):
@@ -503,6 +520,8 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
     us_day = now.astimezone(ET_US).date()
     docs, news, actions, candidates = {}, {}, {}, {}
     pending = milestones.sources(today, us_day, already_seen)
+    if research.recovery_due(now, lambda key: already_seen(impact_fact_key(key))):
+        pending.update((*research.MIRRORS, research.INTERVIEW, china.OFFICIAL_URL))
     def due(day, key):
         return 0 <= (today - dt.date(2026, 12, day)).days <= 14 and not already_seen("supply:" + key)
 
@@ -522,6 +541,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
     if dt.date(2026, 12, 10) <= today <= dt.date(2027, 1, 20):
         pending.update(bills)
     articles = {GALLIUM, EU_NEWS, AMR_NEWS, ROBOT_NEWS, CAR_NEWS, ESS_NEWS} | milestones.ARTICLES
+    articles.update((*research.MIRRORS, research.INTERVIEW))
 
     def read(url):
         if url in (EU, ESS, milestones.GRID_PDF):
@@ -612,18 +632,41 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                 error(url, type(exc).__name__)
         # Bound detail fetches; never use the headline alone as a fallback.
         selected = [url for url in candidates if url not in articles]
-        selected.sort(key=lambda url: not milestones.priority(candidates[url][1]))
+        selected.sort(key=lambda url: not (research.candidate(candidates[url][1])
+                                            or milestones.priority(candidates[url][1])))
         selected = selected[:10]
+        reviews = [(url, "조선일보", news[url]) for url in research.MIRRORS if url in news]
         for url, task in [(url, pool.submit(read, url)) for url in selected]:
             try:
                 title, body, stamp = task.result()
                 source = candidates[url][0]
+                if research.candidate(title):
+                    reviews.append((url, source, (title, body, stamp)))
+                if urlsplit(url).hostname == "www.chosun.com":
+                    continue  # This feed is scoped to supplier exposure, not general headlines.
                 item = _followup(url, source, title, body, stamp, now)
                 if not item:
                     item = supply_impact(url, source, title, body, stamp, now, already_seen)
                 add(item)
             except Exception as exc:
                 error(url, type(exc).__name__)
+        for url, source, article in reviews:
+            facts = {k: v for k, v in research.verified_facts(url, article, now).items()
+                     if not already_seen(impact_fact_key(k))}
+            if not facts:
+                continue
+            if not docs.get(china.OFFICIAL_URL):
+                try:
+                    docs[china.OFFICIAL_URL] = fetch(china.OFFICIAL_URL, timeout=7)
+                except Exception as exc:
+                    error(china.OFFICIAL_URL, type(exc).__name__)
+                    break
+            item = research.research_item(_event, url, source, article, facts,
+                                          docs[china.OFFICIAL_URL] or "", news.get(research.INTERVIEW))
+            if item:
+                add(_set_impact_facts(item, facts))
+            else:
+                error(china.OFFICIAL_URL, "robot-research-scope-unconfirmed")
         output = merge_impact_reports(output)
     print(f"supply_policy verified_articles={len(news)} feed_candidates={len(candidates)} unseen={len(output)}")
     return sorted(output.values(), key=lambda item: (item["published_kst"], item["supply_event"]), reverse=True)
