@@ -8908,6 +8908,10 @@ _lg_cert_alias.install(base)
 import robot_watch_learning_data_financing as _robot_data_financing
 _robot_data_financing.install(base)
 
+# Morgan Stanley 2027 Robot Almanac: reviewed long-term forecast, this watch only.
+import robot_watch_ms_almanac_dec26 as _ms_almanac
+_ms_almanac.install(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
@@ -8923,6 +8927,7 @@ if __name__ == '__main__':
     _korea_airan_dec08.enrich_rendered(base)
     _reducer_competition.enrich_rendered(base)
     _robot_market.enrich_rendered(base)
+    _ms_almanac.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
     _robot_readability.apply(base)
 

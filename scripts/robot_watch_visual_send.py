@@ -9,6 +9,7 @@ import hashlib, html, json, os, re, sys, urllib.request, uuid
 from pathlib import Path
 import robot_watch_delivery as d
 import robot_watch_visual as v
+import robot_watch_ms_almanac_dec26 as ms
 OUT=Path('out/robotis_visual')
 MANIFEST='manifest.json'; JOURNAL='visual_receipts.json'
 def read_json(p):return json.loads(p.read_text(encoding='utf-8'))
@@ -38,6 +39,7 @@ def image_count(key,block):
     A missing eligible chart is an error, not permission to omit its data.
     """
     if key==v.GARTNER_KEY:return 2
+    if key==ms.KEY:return 2
     pairs,ratios=v.numbers(block)
     return 1 if pairs or ratios else 0
 
@@ -54,7 +56,7 @@ def prepare(text,pending,root=OUT):
                 text_only.append(k)
                 print('ROBOTIS text-only event '+k[:12]+': no chartable comparison or ratio; complete text retained',flush=True)
                 continue
-            funcs=[v.gartner,v.hands] if k==v.GARTNER_KEY else [None]
+            funcs=[v.gartner,v.hands] if k==v.GARTNER_KEY else [ms.market_png,ms.component_png] if k==ms.KEY else [None]
             if len(funcs)!=count:raise d.DeliveryError('Visual chart policy mismatch')
             for fn in funcs:
                 name=f'robot_report_{i+1}_{len(pages)+1}.png';path=root/name

@@ -145,6 +145,8 @@ jobs:
           python scripts/test_robot_watch_single_message_correction_404.py
           python -m py_compile scripts/robot_watch_learning_data_financing.py scripts/test_robot_watch_learning_data_financing.py
           python scripts/test_robot_watch_learning_data_financing.py
+          python -m py_compile scripts/robot_watch_ms_almanac_dec26.py scripts/test_robot_watch_ms_almanac_dec26.py
+          python scripts/test_robot_watch_ms_almanac_dec26.py
           python -m py_compile scripts/robotis_physical_ai_watch.py scripts/test_robot_watch_source_isolation.py
           python scripts/test_robot_watch_source_isolation.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
