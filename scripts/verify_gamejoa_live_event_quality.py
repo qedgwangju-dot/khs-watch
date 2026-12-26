@@ -1,5 +1,6 @@
 """Offline controls from the live receipt review. No requests, secrets or sends."""
 import datetime as dt
+import hashlib
 import json
 import os
 import tempfile
@@ -312,6 +313,29 @@ class LiveQuality(unittest.TestCase):
         self.assertFalse(m.reported_market_event(*FLOW, ""))
         self.assertFalse(m.reported_market_event(FLOW[0], FLOW[1].replace("24일", "35일"), DAY))
         self.assertFalse(m.reported_market_event(SHARE[0], "AI 분석\n" + SHARE[1] + "\n원문은 다르다.", DAY))
+
+    def test_skip_trace_distinguishes_another_source_and_does_not_log_text(self):
+        original = item(FLOW)
+        later = item(FLOW_ALT, "https://other.example/news?utm_source=ref")
+        revised = item((FLOW[0], FLOW[1].replace("875만", "890만")), "https://news.example/revised")
+        tg.record_seen_alerts([original], NOW)
+        with patch("builtins.print") as log:
+            fresh, skipped = tg.filter_alerts_for_run_mode([original, later, revised], NOW, True)
+        self.assertEqual(skipped, [original, later])
+        self.assertEqual([a["link"] for a in fresh], [revised["link"]])
+        prefix = "GAMEJOA radar receipt match: "
+        lines = [c.args[0] for c in log.call_args_list if c.args[0].startswith(prefix)]
+        self.assertEqual(len(lines), 2)
+        self.assertNotIn("https", str(lines))
+        self.assertNotIn("알파테크", str(lines))
+        same, other = (json.loads(line[len(prefix):]) for line in lines)
+        prior = hashlib.sha256(original["link"].encode()).hexdigest()[:24]
+        self.assertEqual(same["candidate"], prior)
+        self.assertIn("url", same["prior"][prior])
+        self.assertEqual(other["candidate"], hashlib.sha256(b"https://other.example/news").hexdigest()[:24])
+        self.assertEqual(other["prior"], {prior: ["event"]})
+        self.assertEqual(tg._seen_match_trace("", "", "", [{"link": "https://["}], True)["prior"],
+                         {"": ["headline"]})
 
     def test_receipt_across_runs_and_legacy_upgrade(self):
         original = item(FLOW)

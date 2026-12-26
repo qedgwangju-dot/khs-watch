@@ -791,6 +791,32 @@ def recent_seen_event_entries(seen: dict, now, lane: str) -> list[dict]:
     return sorted(unique.values(), key=lambda row: str(row.get("last_seen_kst") or ""), reverse=True)[:250]
 
 
+def _seen_match_trace(link: str, event: str, body: str, entries: list[dict], headline: bool) -> dict:
+    """Link a suppressed candidate to its receipts without logging article text or URLs."""
+    def marker(url: str) -> str:
+        return hashlib.sha256(url.encode("utf-8")).hexdigest()[:24] if url else ""
+
+    previous = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            prior_link = canonical_article_url(str(entry.get("link") or ""))
+        except ValueError:
+            prior_link = ""
+        # Aliases for a single receipt are not independent observations.
+        prior = previous.setdefault(marker(prior_link), set())
+        if event and entry.get("source_event_identity") == event:
+            prior.add("event")
+        if body and entry.get("source_body_digest") == body:
+            prior.add("body")
+        if link and link == prior_link:
+            prior.add("url")
+        if headline:
+            prior.add("headline")
+    return {"candidate": marker(link), "prior": {k: sorted(v) for k, v in previous.items()}}
+
+
 def filter_previously_seen_alerts(
     alerts: list[dict],
     now,
@@ -976,9 +1002,11 @@ def filter_previously_seen_alerts(
                     if candidate_core != base.norm(str(entry.get("telegram_core_fact") or "")):
                         continue
                 fuzzy_duplicate = True
+                matching_entries = [entry]
                 break
-        already_seen = bool(matching_entries) or fuzzy_duplicate
-        if already_seen:
+        if matching_entries:
+            trace = _seen_match_trace(candidate_link, identity, body_digest, matching_entries, fuzzy_duplicate)
+            print("GAMEJOA radar receipt match: " + json.dumps(trace, separators=(",", ":")))
             skipped.append(alert)
             continue
         alert = dict(alert)
