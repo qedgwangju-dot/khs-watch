@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 165
+VERSION = 166
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4696,7 +4696,12 @@ def foreground_noise_reason(title: str, body: str) -> str:
     return ""
 
 
+_INDEX_OWNERSHIP = r"(코스피|코스닥)\s*(?:시장\s*)?외(?:국)?인\s*(?:보유\s*)?비중"
+_BENCHMARK_TITLE = re.compile(
+    r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익|" + _INDEX_OWNERSHIP)
+
 BENCHMARK_STAGES = {
+    "krx_foreign_share": ("market_price_or_flow", "flows", 3),
     "kr_margin_balance": ("market_price_or_flow", "flows", 3),
     "pension_allocation_band": ("policy_scope_or_stage", "flows", 3),
     "policy_bank_program": ("policy_scope_or_stage", "earnings", 2),
@@ -4733,13 +4738,54 @@ def _paired_consensus(title: str, rows: list[str]) -> tuple:
     return "paired_consensus_revisions", tuple(sorted(s[:5] for s in series)), core
 
 
+def _krx_foreign_share(title: str, rows: list[str]) -> tuple:
+    """Require a KRX index-wide ratio and a separately reported flow, not a single holding."""
+    headline = re.search(_INDEX_OWNERSHIP + r"\D{0,5}(\d+)(개월|년)\s*만(?:에)?\s*(최저|최고)", title)
+    if not headline:
+        return ()
+    market, period, unit, extreme = headline.groups()
+    if int(period) * (12 if unit == "년" else 1) < 3:
+        return ()
+    venues = "(?:유가증권|코스피)" if market == "코스피" else "코스닥"
+    level = re.compile(
+        rf"한국거래소에\s*따르면\s*{venues}\s*(?:시장\s*)?기업\s*시가총액\s*대비\s*"
+        r"외국인\s*보유\s*비중은\s*(?:지난\s*)?([1-9]|[12]\d|3[01])일\s*기준\s*"
+        r"(\d{1,2}(?:\.\d+)?)\s*%로(?:[,\s]|집계|나타)")
+    flow = re.compile(
+        rf"외국인은\s*(?:이달|이번\s*달)(?:\s*들어)?(?:서|에)?만?\s*{venues}시장에서만?\s*"
+        r"(\d[\d,.조억천 ]*[조억])원을\s*(순매도|순매수)했(?:다|는데|고|으며|습니다)")
+    low = extreme == "최저"
+    for i, row in enumerate(rows[:10]):
+        data = level.search(row)
+        if not data or not 0 < Decimal(data[2]) < 100:
+            continue
+        nearby = " ".join(rows[max(0, i - 1):i + 2])
+        if (not re.search(r"최저|가장\s*낮" if low else r"최고|가장\s*높", nearby)
+                or re.search(r"추정|예상|전망|예측|사실이\s*아니", row)):
+            continue
+        for follow in rows[i + 1:i + 8]:
+            trade = flow.search(follow)
+            if not trade or trade[2] != ("순매도" if low else "순매수"):
+                continue
+            amount = korean_amount_value(trade[1])
+            if amount and Decimal(amount) > 0:
+                # The dateline is not the ratio's as-of date. Preserve both
+                # the actual observation date and the month-to-date wording.
+                core = re.sub(r"\[\d{6}\]", "", f"{row[data.start():]} {follow}")
+                return ("krx_foreign_share", (data[1], market, str(Decimal(data[2]).normalize()), trade[2], amount),
+                        core)
+    return ()
+
+
 @lru_cache(maxsize=128)
 def measured_market_change(title: str, body: str) -> tuple:
     """Return dated, attributable changes, not undated market commentary."""
-    if (not re.search(r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익", title)
+    if (not _BENCHMARK_TITLE.search(title)
             or re.search(r"정정|철회|오보|번복|재검토|무산|부인", title)):
         return ()
     rows = [s for s in source_sentences(source_reported_body(body))[:28] if s.endswith(".")]
+    if ownership := _krx_foreign_share(title, rows):
+        return ownership
     streak = re.search(r"신용(?:거래)?융자\s*잔고.{0,18}?(\d+)거래일\s*연속\s*(증가|감소)", title)
     if streak and int(streak[1]) >= 5:
         for i, row in enumerate(rows):
@@ -5078,8 +5124,9 @@ REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
 @lru_cache(maxsize=128)
 def reported_market_event(title: str, text: str, published: str) -> str:
     """Reconstruct the same observation from source text or an acknowledged legacy core."""
-    if not title or not text or not re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설|"
-                                              r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익", title, re.I):
+    if not title or not text or not (
+            _BENCHMARK_TITLE.search(title)
+            or re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -5095,7 +5142,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
 
     if change := measured_market_change(title, text):
         stage, terms, _ = change
-        if stage == "kr_margin_balance":
+        if stage in {"kr_margin_balance", "krx_foreign_share"}:
             anchor = day if int(terms[0]) <= day.day else day.replace(day=1) - dt.timedelta(days=1)
             try:
                 as_of = anchor.replace(day=int(terms[0]))
