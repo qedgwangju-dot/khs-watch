@@ -249,6 +249,13 @@ class NdaaPolicyTests(unittest.TestCase):
         self.assertEqual(doc["action"]["stage"], "amendment-submitted")
 
     def test_cloture_and_failed_passage_do_not_become_passage(self):
+        self.assertEqual(set(watch.STAGE_LABELS), set(watch.STAGE_EXPLANATIONS))
+        item = collect_fixture(status_xml(
+            action="Cloture motion on the motion to proceed not invoked in Senate by Yea-Nay Vote. 50 - 46.",
+            code="",
+        ))[0]
+        self.assertIn("법안 자체가 부결된 것은 아닙니다", item["ndaa_profile"]["core"])
+        self.assertIn("찬성 50표·반대 46표", item["ndaa_profile"]["actual_bullets"][0])
         self.assertEqual(watch.classify_action("Cloture motion on the motion to proceed not invoked in Senate by Yea-Nay Vote. 50 - 46."), "cloture-failed")
         self.assertEqual(watch.classify_action("On passage Failed by the Yeas and Nays: 210 - 220."), "passage-failed")
         self.assertEqual(watch.classify_action("Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 42 - 0."), "committee-approved")

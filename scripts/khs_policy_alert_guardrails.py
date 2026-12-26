@@ -16,8 +16,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
+    from khs_domestic_telecom_policy_watch import has_telecom_subject
     from khs_policy_alert_explainer import LIMITED_IMPACT, display_decision_impacts, ensure_explained, explanation_lines
 except ImportError:  # pragma: no cover - supports module-style local tests.
+    from scripts.khs_domestic_telecom_policy_watch import has_telecom_subject
     from scripts.khs_policy_alert_explainer import LIMITED_IMPACT, display_decision_impacts, ensure_explained, explanation_lines
 
 KST = ZoneInfo("Asia/Seoul")
@@ -356,6 +358,17 @@ def is_low_impact_false_positive(item: dict) -> bool:
     title = str(item.get("title") or "").lower()
     link = str(item.get("link") or "").lower()
 
+    original = str(item.get("original_title") or title)
+    if is_domestic_telecom_policy(item) and not has_telecom_subject(original):
+        item["guardrail_note"] = "원제에 통신 정책 대상이 없어 주변 기사 문구에 따른 오분류 제외"
+        return True
+    if is_whitehouse(item) and re.search(
+        r"\bpresidential message on [^\n/]*\b(?:birthday|anniversary)\b",
+        (original + "\n" + link).replace("-", " "), re.I,
+    ):
+        item["guardrail_note"] = "백악관 기념 메시지는 관세·안보 정책 결정문이 아님"
+        return True
+
     if is_fcc_800_uas_adopted_event(item) and trusted_lane_has_fcc_800_uas_event():
         item["guardrail_note"] = (
             "FCC 800MHz 드론 최종 채택은 Telegram 전송이 확인된 사건이므로"
@@ -512,7 +525,7 @@ def korean_title_for(item: dict) -> str:
         )
         return item["title_ko"]
     if is_domestic_telecom_policy(item):
-        return "정부, 통신비 인하·요금제 개편 정책 압박 확인"
+        return str(item.get("original_title") or original).strip()
     if is_domestic_stablecoin_policy(item):
         return "국내 디지털자산 정책: 원화 스테이블코인 법안·결제 표준 체크"
     if (

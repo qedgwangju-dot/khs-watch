@@ -65,7 +65,9 @@ class SupplyMilestones(unittest.TestCase):
             del ARTICLES[m.DONGA]
             item, = cloud(collect())
             self.assertEqual(item["supply_profile"]["links"], [("동아일보", m.DONGA_ORIGINAL)])
-            self.assertIn("중국 기업", item["title"])
+            self.assertNotIn("중국 기업", item["title"])
+            self.assertIn("동아일보는 중국 기업", str(item["supply_profile"]))
+            self.assertIn("심사 기록은 특정 국가를 명시하지 않았습니다", str(item["supply_profile"]))
             self.assertFalse(cloud(collect({item["supply_event"]})))
             self.assertFalse(cloud(collect(changes={m.DONGA_ORIGINAL: ("제목", "관련 없는 본문", article[2])})))
 

@@ -18,8 +18,10 @@ import urllib.parse
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from khs_source_fetch import fetch_text as fetch_text_shared
-from khs_source_fetch import record_source_failure
+if __package__:
+    from .khs_source_fetch import fetch_text as fetch_text_shared, record_source_failure
+else:
+    from khs_source_fetch import fetch_text as fetch_text_shared, record_source_failure
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,6 +146,12 @@ def is_policy_candidate(text: str, source_name: str) -> bool:
     return has_policy and has_actor
 
 
+def has_telecom_subject(title: str) -> bool:
+    # Listing anchors can contain an entire teaser or neighbouring stories.
+    headline = re.sub(r"\s+", "", clean_link_title(title)[:100])
+    return has_any(headline, [term.replace(" ", "") for term in TITLE_TELECOM_TERMS])
+
+
 def policy_evidence_summary(title: str, detail_text: str) -> str:
     """Keep only article-authored sentences that directly describe telecom policy."""
     sentences = [
@@ -155,18 +163,18 @@ def policy_evidence_summary(title: str, detail_text: str) -> str:
     for sentence in sentences:
         if len(sentence) < 18 or len(sentence) > 260:
             continue
-        if not has_any(sentence, POLICY_TERMS):
+        if not has_telecom_subject(sentence) or not has_any(sentence, POLICY_TERMS):
             continue
         if has_any(sentence, ["관련기사", "많이 본", "메뉴", "로그인", "구독", "저작권"]):
             continue
         if sentence == normalized_title or sentence in evidence:
             continue
+        if evidence and len(" ".join(evidence + [sentence])) > 260:
+            break
         evidence.append(sentence)
         if len(evidence) >= 2:
             break
-    if evidence:
-        return clip_text(" ".join(evidence), 240)
-    return clip_text(normalized_title, 180)
+    return " ".join(evidence)
 
 
 def telecom_event_fingerprint(title: str, evidence: str) -> str:
@@ -209,24 +217,31 @@ def parse_links(text: str, source_name: str, source_url: str, now: dt.datetime) 
         # Listing-page navigation and related-story text must never classify an
         # unrelated article as telecom policy. The linked title itself needs
         # direct telecom-policy evidence before any surrounding context is read.
-        if not has_any(title, TITLE_TELECOM_TERMS):
+        if not has_telecom_subject(title):
             continue
         href = html.unescape(match.group("href"))
         link = urllib.parse.urljoin(source_url, href)
         link_lower = link.lower()
         if not any(domain in link_lower for domain in ("korea.kr", "kcc.go.kr")):
             continue
-        context = clean_text(text[max(0, match.start() - 500): match.end() + 1200])
-        if not is_policy_candidate(f"{title} {context}", source_name):
-            continue
-
         detail_fetches += 1
         detail_text, detail_error = fetch_text(link, timeout=6, attempts=1)
-        detail_clean = clean_text(detail_text or "") if not detail_error else ""
-        haystack = f"{title} {context} {detail_clean[:7000]}"
+        if detail_error or not detail_text:
+            continue
+        article = re.search(r"<article\b[^>]*>(.*?)</article>", detail_text, re.I | re.S)
+        raw = article[1] if article else detail_text
+        raw = re.sub(r"<(nav|aside|header|footer)\b[^>]*>.*?</\1>", " ", raw, flags=re.I | re.S)
+        paragraphs = re.split(r"</(?:p|li)>|<br\s*/?>", raw, flags=re.I)
+        detail_clean = "\n".join(clean_text(p) for p in paragraphs)
+        if len(detail_clean) > 7000:
+            detail_clean = detail_clean[:7000].rpartition("\n")[0]
+        summary = policy_evidence_summary(title, detail_clean)
+        if not summary:
+            continue
+        haystack = f"{title} {summary}"
         if not is_policy_candidate(haystack, source_name):
             continue
-        published = parse_date(haystack)
+        published = parse_date(title) or parse_date(clean_text(detail_text)[:7000])
         age = age_hours(published, now)
         if age is None or age < -1 or age > MAX_AGE_HOURS:
             continue
@@ -235,10 +250,6 @@ def parse_links(text: str, source_name: str, source_url: str, now: dt.datetime) 
         risk_hits = matched_terms(haystack, RISK_TERMS)
         all_hits = list(dict.fromkeys(policy_hits + risk_hits))
         high = has_any(haystack, HIGH_IMPACT_TERMS)
-        summary = policy_evidence_summary(title, detail_clean or context)
-        # Navigation and related-article text must not turn an unrelated article into a telecom alert.
-        if not has_any(f"{title} {summary}", POLICY_TERMS):
-            continue
         fingerprint = telecom_event_fingerprint(title, summary)
         deduped[link] = {
             "source": source_name,

@@ -556,7 +556,66 @@ def _bold_timeline_dates_html(value: str) -> str:
     return "\n".join(output)
 
 
-def prepare_telegram_html(title: str, body: str) -> str:
+def _telegram_layout(title: str, body: str) -> tuple[str, list[str]]:
+    """Only change presentation. The saved title still identifies the delivery receipt."""
+    prefix, blocks = _policy_item_blocks(body)
+    if not blocks or not _POLICY_ITEM_HEADING.match(blocks[0]):
+        return title, [body]
+    articles = [block.strip() for block in blocks]
+    heading = re.sub(r"^\d+\.\s*(?:\[[^]\n]+\]\s*)?", "", articles[0].splitlines()[0])
+    subject = re.sub(r"^(?:KHS )?(?:신뢰외신 )?정책 워치:\s*(?:\[[^]\n]+\]\s*)?", "", title.strip())
+    subject = re.sub(r"\s+외 \d+건$", "", subject)
+    # Keep independent titles (e.g. a correction, or a separate source qualification).
+    if not subject or not (heading == subject or (len(subject) == 70 and heading.startswith(subject))):
+        return title, ([prefix.strip()] if prefix.strip() else []) + articles
+
+    unconfirmed_bundle = re.search(r"(?m)^공식 (?:문서 )?확인 전 정책 뉴스 \d+건 확인$", prefix)
+    notes = []
+    for line in prefix.splitlines():
+        line = line.strip()
+        if not line or re.fullmatch(r"공식 (?:확인(?: 전|·확인 전 혼합)?|문서 확인 전) 정책 뉴스 \d+건 확인", line):
+            continue
+        line = re.sub(r"^🚨\s*정책·규제 고충격 워치 · ", "", line)
+        if re.fullmatch(r"20\d\d년 \d+월 \d+일 \d+:\d+ KST", line):
+            line = "정책 워치 · " + line
+        notes.append(line)
+
+    for i, article in enumerate(articles):
+        first, *lines = article.splitlines()
+        # A confirmed publication is not necessarily a final rule.
+        first = re.sub(r"^(\d+\. )\[(?:상|중|하)·(?:확정|공식 원문 확인)\] ", r"\1", first)
+        status = next((line for line in lines if line.startswith("- 확인 상태:")), "")
+        if status:
+            lines.remove(status)
+            if "기사 본문에 근거한 공급망 후속 분석" in status:
+                first = re.sub(r"^(\d+\. )", r"\1[분석] ", first)
+            elif "공식 확인 전]" not in first and (
+                unconfirmed_bundle or "공식 확인 전" in status or "공식 원문/후속 문서 확인 전" in status
+            ):
+                first = re.sub(r"^(\d+\. )", r"\1[공식 확인 전] ", first)
+                status = status.replace("- 확인 상태: 공식 확인 전 · ", "- 확인 상태: ", 1)
+            # Do not repeat a source label that is already next to the original link.
+            detail, _, sources = status.partition(". 확인 소스: ")
+            if sources and any(sources.removesuffix(".") in line for line in lines if line.startswith("- 출처:")):
+                status = detail + "."
+            if status != "- 확인 상태: 공식 문서의 해당 단계 확인.":
+                source = next((n for n, line in enumerate(lines) if line.startswith(("- 근거:", "- 출처:"))), len(lines))
+                lines.insert(source, status)
+        lines = [line for line in lines if line.strip()]
+        rows = [first]
+        for line in lines:
+            if line.startswith(("- 타임라인:", "- 다음 확인:", "- 실제 내용:", "- 확인 상태:")) or (
+                line.startswith(("- 근거:", "- 출처:")) and not rows[-1].startswith(("- 근거:", "- 확인 상태:"))
+            ):
+                rows.append("")
+            rows.append(line)
+        articles[i] = "\n".join(rows)
+    if notes:
+        articles[-1] += "\n\n" + "\n".join(notes)
+    return "", articles
+
+
+def _telegram_html(title: str, body: str, *, single: bool = False) -> str:
     """Escape message text while preserving safe source links and timeline-date bold."""
     message = f"{title}\n\n{body}".strip()
     anchors: list[str] = []
@@ -575,27 +634,41 @@ def prepare_telegram_html(title: str, body: str) -> str:
     for index, anchor in enumerate(anchors):
         escaped = escaped.replace(f"@@KHS_SOURCE_LINK_{index}@@", anchor)
     escaped = _bold_timeline_dates_html(escaped)
-    escaped = re.sub(r"(?m)^(\d+\.\s+\[[^\]\n]+\][^\n]+)$", r"<b>\1</b>", escaped)
+    escaped = _POLICY_ITEM_HEADING.sub(lambda match: f"<b>{match[0]}</b>", escaped)
+    if single and escaped.startswith("<b>1. "):
+        escaped = "<b>" + escaped.removeprefix("<b>1. ")
     escaped = re.sub(
-        r"(?m)^(- (?:핵심|실제 내용|현재 단계|발표일|채택일|공개일|타임라인|범위 주의|다음 확인):)",
+        r"(?m)^([ \t]*• )((?:쟁점|보도|구분|영향|범위|예외|대상|조건|국내 관련):)",
+        r"\1<b>\2</b>", escaped,
+    )
+    escaped = re.sub(
+        r"(?m)^(- (?:핵심|실제 내용|현재 단계|발표일|채택일|공개일|타임라인|범위 주의|다음 확인|적용 대상|예외|시장 영향):)",
         r"<b>\1</b>",
         escaped,
     )
     return escaped
 
 
+def prepare_telegram_html(title: str, body: str) -> str:
+    title, articles = _telegram_layout(title, body)
+    return _telegram_html(title, "\n\n".join(articles), single=not title and len(articles) == 1)
+
+
 def prepare_telegram_messages(title: str, body: str, limit: int = 4096) -> list[str]:
     """Split on article/field boundaries; preserve every fact and complete source anchor."""
-    articles = re.split(r"(?m)(?=^\d+\.\s+\[[^\]\n]+\])", str(body or "").strip())
+    title, articles = _telegram_layout(title, str(body or "").strip())
+    def render(text: str) -> str:
+        return _telegram_html(title, text, single=not title and len(articles) == 1)
+
     blocks: list[str] = []
     for article in articles:
         if not article.strip():
             continue
-        if len(prepare_telegram_html(title, article)) <= limit:
+        if len(render(article)) <= limit:
             blocks.append(article.strip())
         else:
             for paragraph in re.split(r"\n\s*\n", article.strip()):
-                if len(prepare_telegram_html(title, paragraph)) <= limit:
+                if len(render(paragraph)) <= limit:
                     blocks.append(paragraph)
                 else:
                     blocks.extend(paragraph.splitlines())
@@ -603,16 +676,16 @@ def prepare_telegram_messages(title: str, body: str, limit: int = 4096) -> list[
     current = ""
     for block in blocks:
         candidate = (current + "\n\n" + block).strip() if current else block
-        if len(prepare_telegram_html(title, candidate)) <= limit:
+        if len(render(candidate)) <= limit:
             current = candidate
             continue
         if current:
-            output.append(prepare_telegram_html(title, current))
-        if len(prepare_telegram_html(title, block)) > limit:
+            output.append(render(current))
+        if len(render(block)) > limit:
             raise ValueError("policy_field_exceeds_telegram_limit: preserve source text for review")
         current = block
     if current:
-        output.append(prepare_telegram_html(title, current))
+        output.append(render(current))
     return output
 
 
@@ -744,7 +817,12 @@ def _timeline_ko_date(day: dt.date) -> str:
     return f"{day.year}년 {day.month}월 {day.day}일"
 
 
-_POLICY_ITEM_HEADING = re.compile(r"(?m)^(?:##[ \t]+)?\d+\.[ \t]+\[[^\]\n]+\][ \t]+\S")
+# Trusted-policy headings no longer have a bracketed grade. Require an
+# immediately following labelled field so numbered details aren't articles.
+_POLICY_ITEM_HEADING = re.compile(
+    r"(?m)^(?:##[ \t]+)?\d+\.[ \t]+(?:\[[^\]\n]+\][ \t]+[^\n]+|"
+    r"[^\n]+(?=\n(?:[ \t]*\n)*[ \t]*-[ \t]*(?:확인 상태|핵심|핵심 변화|핵심 내용):))"
+)
 _POLICY_CORE_ROW = re.compile(r"(?m)^-\s*(?:핵심|핵심 변화|핵심 내용)\s*:")
 _POLICY_SOURCE_ROW = re.compile(r"^\s*-\s*(?:출처|원문/출처|근거·교차검증)\s*:")
 _POLICY_TIMELINE_ROW = re.compile(r"^\s*(?:-\s*)?타임라인(?:\s*:\s*(.*))?\s*$")
