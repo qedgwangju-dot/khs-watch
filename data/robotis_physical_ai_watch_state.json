@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-26T12:55:00.169647+00:00",
+  "updated_at": "2026-12-26T13:32:19.234595+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1292,25 +1292,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 51539607388,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7",
-        "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277"
-      ],
-      "message_ids": [
-        515
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-24T07:51:42.481426+00:00"
-    },
-    {
       "run_id": 51574823250,
       "outcome": "normal_silence",
       "confirmed_event_keys": [],
@@ -1556,17 +1537,27 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-26T12:55:00.169647+00:00"
+    },
+    {
+      "run_id": 51954777783,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-26T13:32:19.234595+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51950443765,
+    "run_id": 51954777783,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-26T12:55:00.169647+00:00"
+    "state_timestamp_utc": "2026-12-26T13:32:19.234595+00:00"
   },
   "last_selected_events": [],
   "message_corrections": {
@@ -1714,21 +1705,21 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-26T12:55:00.169647+00:00",
-    "queries_total": 486,
-    "queries_fetched": 483,
-    "queries_complete": 483,
+    "checked_at_utc": "2026-12-26T13:32:19.234595+00:00",
+    "queries_total": 488,
+    "queries_fetched": 485,
+    "queries_complete": 485,
     "fetch_failures": [
       {
-        "query_hash": "19144a4f0645",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
         "query_hash": "c0f58993d5cc",
-        "error": "RuntimeError at physical_ai_watch_figure_entry.py:333:_fetch_figure_founder_x"
+        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
       },
       {
         "query_hash": "0730ad9d1616",
+        "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "3684136257fe",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
       }
     ],
@@ -1771,5 +1762,22 @@
       "download_sha256": "5bd9649257ec8fe5175487e027b983ef96b52abb3ce3ca9126de0c7e86ccbf7e",
       "recipient_verified": true
     }
-  }
+  },
+  "freshness_pending": [
+    {
+      "item": {
+        "title": "LG전자 16만8100원 강보합…LG전자·엔비디아 로봇 학습 거점 추진 - 잡포스트",
+        "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBrd1ItckdsMmJiLUktVjNyM3JfUWJBTEd3bEZhVW1fWWxaT0tjYjdsdFo5NGlZV3B1NU9fNTJzVXNGRnZNYjVCZlZuMnhCTkwyY0xaR3JVT2lKemk1bTVQVFFWNjd1cmFqOEdselFn0gFyQVVfeXFMTTk1aWlLZHpleF9tVWkzMGUxdFZtTlBYZ2xRQWZ6ZTFwQVJwNWtqdksyZk5OZXVUY19XcGhEYUh4OXNucXJuSl9INnJ6RjdnMUZtRDFVSl9mSWhBVG9KLU5EMlBzZnVNMVZXTkZJOGlYY2p3?oc=5",
+        "description": "LG전자 16만8100원 강보합…LG전자·엔비디아 로봇 학습 거점 추진 잡포스트",
+        "published": "2026-12-23T05:01:15+00:00",
+        "source": "잡포스트",
+        "source_url": "https://www.job-post.co.kr",
+        "key": "600b4ce4ed34df915713eee8c344419a14950cea9d21076408a0e1bc67c75de4",
+        "group": "lg_factory_loop",
+        "score": 15
+      },
+      "reason": "hold_unverified_publication"
+    }
+  ],
+  "verified_article_history": []
 }
