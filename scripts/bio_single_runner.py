@@ -242,6 +242,33 @@ def previous_heartbeat() -> dict:
         return {}
 
 
+
+def intismeran_scan_health(path, started):
+    """Use only the current run's dated scan evidence, never an old receipt."""
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+        stamp = dt.datetime.fromisoformat(state["last_registry_attempt_kst"])
+        if stamp.tzinfo is None or stamp < started.replace(microsecond=0):
+            return {"status": "unverified", "observation_written": False}
+        health = state["last_attempt_health"]
+        retry = health["candidate_retry"]
+        ok, failed, deferred = health["news_succeeded"], health["news_failed"], retry["deferred"]
+        if any(type(n) is not int or n < 0 for n in (ok, failed, deferred)) or not isinstance(health["trial_failed"], list):
+            raise ValueError("invalid source health")
+        registry_ok = not health["trial_failed"] and state.get("last_registry_check_kst") == state["last_registry_attempt_kst"]
+        issuer_ok = health.get("issuer_list_verified") is True
+        partial = (ok == 0 or failed > 0 or deferred > 0 or not registry_ok or not issuer_ok
+                   or health.get("regulatory_priority") in ("source_incomplete", "partial")
+                   or str(health.get("context_005", "")).startswith("source_or_format_incomplete")
+                   or health.get("bladder_005") in ("source_or_event_verification_incomplete", "official_trial_verification_failed"))
+        return {"status": "partial" if partial else "complete",
+                "observation_written": True, "registry_verified": registry_ok, "issuer_verified": issuer_ok,
+                "news_succeeded": ok, "news_failed": failed, "deferred": deferred,
+                "checked_at_kst": state["last_registry_attempt_kst"]}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {"status": "unverified", "observation_written": False}
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
@@ -283,6 +310,8 @@ def main() -> int:
         "halozyme_search_failed_tasks": None,
         "halozyme_search_task_count": None,
         "intismeran_retry_pending": False,
+        "intismeran_source_coverage": {"status": "not_checked", "observation_written": False},
+        "execution_status": "started",
         "last_health_notice_date": prev.get("last_health_notice_date", ""),
         "failure_notice_message_id": prev.get("failure_notice_message_id", 0),
         "last_qlex_telegram_message_ids": prev.get("last_qlex_telegram_message_ids", []),
@@ -312,6 +341,7 @@ def main() -> int:
             "qlex_wac_delivery_uncertain.json",
             "intismeran_qlex_alert.md",
             "intismeran_structured_send_confirmed.json",
+            "intismeran_qlex_watch_state_pending.json",
             "jemperli_altb4_alert.md",
             "enhertu_altb4_alert.md",
         ):
@@ -462,6 +492,18 @@ def main() -> int:
             shutil.copy2(int_pending, DATA / "intismeran_qlex_watch_state.json")
             hb["intismeran_state_persisted"] = True
 
+        # The delivered or observation-only checkpoint is fresh only if its
+        # own scan timestamp proves it. A successful POST cannot clear a
+        # partially verified source inventory.
+        coverage = intismeran_scan_health(DATA / "intismeran_qlex_watch_state.json", now_dt)
+        hb["intismeran_source_coverage"] = coverage
+        int_observation_only = (int_rc == 2 and not int_alert.exists()
+                                and coverage["observation_written"] is True
+                                and coverage["status"] == "partial")
+        if int_rc == 0 and int_handled and coverage["status"] != "complete":
+            hb["errors"].append("Intismeran source coverage incomplete: "
+                                + json.dumps(coverage, ensure_ascii=False))
+
         jemp_handled = jemp_rc == 0
         if jemp_rc == 0 and jemp_alert.exists():
             rc, log = run([sys.executable, "scripts/qlex_telegram_send.py", str(jemp_alert.relative_to(ROOT))])
@@ -497,17 +539,17 @@ def main() -> int:
             shutil.copy2(enh_pending, DATA / "enhertu_altb4_watch_state.json")
             hb["enhertu_state_persisted"] = True
 
-        operational = (
+        execution_ok = (
             hb["telegram_route_ok"]
             and qlex_rc == 0
             and wac_rc == 0
-            and int_rc == 0
+            and (int_rc == 0 or int_observation_only)
             and jemp_rc == 0
             and enh_rc == 0
             and halo_rc == 0
             and hb["qlex_state_persisted"]
             and hb["qlex_wac_state_persisted"]
-            and hb["intismeran_state_persisted"]
+            and (hb["intismeran_state_persisted"] or int_observation_only)
             and hb["jemperli_state_persisted"]
             and hb["enhertu_state_persisted"]
             and hb["halozyme_state_persisted"]
@@ -518,6 +560,8 @@ def main() -> int:
             and hb["enhertu_send_outcome"] != "failure"
             and hb["halozyme_run_outcome"] != "failure"
         )
+        hb["execution_status"] = "ok" if execution_ok else "failed"
+        operational = execution_ok and coverage["status"] == "complete"
         hb["status"] = "ok" if operational else "degraded"
 
         today = now_dt.date().isoformat()
@@ -584,6 +628,7 @@ def main() -> int:
 
     except Exception as exc:
         hb["status"] = "failed"
+        hb["execution_status"] = "failed"
         failure_dt = dt.datetime.now(KST)
         detail = f"{type(exc).__name__}: {exc}"
         if not hb.get("failed_component") and "halozyme_legal_watch_v4.py" in detail:

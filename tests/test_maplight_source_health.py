@@ -15,6 +15,69 @@ import optogenetics_translation_watch as mod
 
 
 class MapLightSourceHealthTest(unittest.TestCase):
+
+    def test_independent_lane_partial_coverage_preserves_old_maplight_and_receipt(self):
+        import bio_optogenetics_runner as lane
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
+            root = pathlib.Path(tmp)
+            for name, path in (("OUT", root / "out"), ("STATE", root / "state.json"),
+                               ("HEALTH", root / "health.json"), ("PENDING", root / "out/pending.json"),
+                               ("ALERT", root / "out/alert.md"), ("PROOF", root / "out/proof.json")):
+                stack.enter_context(patch.object(lane, name, path))
+            old = {"initialized": True, "seen_event_keys": ["old"],
+                   "maplight_trial_snapshots": {"trial": {}}, "maplight_seen_milestone_keys": ["old-map"],
+                   "maplight_last_successful_check_kst": "2026-12-18T00:09:59+09:00"}
+            lane.write_object(lane.STATE, old)
+            def collect(cmd, timeout=240):
+                stamp = dt.datetime.now(lane.base.KST).isoformat(timespec="seconds")
+                lane.write_object(lane.PENDING, dict(old, last_checked_kst=stamp, maplight_health_ok=False,
+                                                     source_errors=["source unavailable"], maplight_source_errors=["HTTP 403"]))
+                return 0, "fixture"
+            stack.enter_context(patch.object(lane.base, "run", side_effect=collect))
+            route = stack.enter_context(patch.object(lane.base, "verify_route", side_effect=AssertionError("no report to send")))
+            self.assertEqual(lane.main(), 2)
+            route.assert_not_called()
+            health = lane.read_object(lane.HEALTH)
+            self.assertEqual(health["source_status"], "partial")
+            self.assertEqual(health["execution_status"], "completed")
+            self.assertEqual(health["delivery_status"], "not_needed")
+            self.assertTrue(health["checkpoint_written"])
+            self.assertEqual(lane.read_object(lane.STATE)["maplight_trial_snapshots"], old["maplight_trial_snapshots"])
+
+    def test_independent_lane_ambiguous_receipt_never_promotes_new_events(self):
+        import hashlib
+        import os
+        import bio_optogenetics_runner as lane
+        for valid in (False, True):
+            with self.subTest(valid=valid), tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
+                root = pathlib.Path(tmp)
+                for name, path in (("OUT", root / "out"), ("STATE", root / "state.json"),
+                                   ("HEALTH", root / "health.json"), ("PENDING", root / "out/pending.json"),
+                                   ("ALERT", root / "out/alert.md"), ("PROOF", root / "out/proof.json")):
+                    stack.enter_context(patch.object(lane, name, path))
+                old = {"initialized": True, "seen_event_keys": ["old"]}
+                lane.write_object(lane.STATE, old)
+                def run(cmd, timeout=240):
+                    if "scripts/optogenetics_translation_watch.py" in cmd:
+                        stamp = dt.datetime.now(lane.base.KST).isoformat(timespec="seconds")
+                        report = "새 공식 임상 변화"
+                        lane.ALERT.write_text(report)
+                        reservation = {"status": "delivery_unconfirmed", "run_id": os.getenv("GITHUB_RUN_ID", ""),
+                                       "report_digest": hashlib.sha256(report.encode()).hexdigest()[:24]}
+                        lane.write_object(lane.STATE, dict(old, optogenetics_delivery_pending=reservation))
+                        lane.write_object(lane.PENDING, dict(old, seen_event_keys=["old", "new"],
+                                                             last_checked_kst=stamp, maplight_health_ok=True,
+                                                             source_errors=[], maplight_source_errors=[]))
+                        return 0, "collected"
+                    return (0, "telegram_delivery_confirmed=true chat_verified=true message_ids=[31]") if valid else (1, "delivery unconfirmed")
+                stack.enter_context(patch.object(lane.base, "run", side_effect=run))
+                stack.enter_context(patch.object(lane.base, "verify_route", return_value=("offline", "123", "test")))
+                self.assertEqual(lane.main(), 0 if valid else 1)
+                saved = lane.read_object(lane.STATE)
+                self.assertEqual(saved["seen_event_keys"], ["old", "new"] if valid else ["old"])
+                self.assertEqual(lane.read_object(lane.HEALTH)["delivery_status"], "confirmed" if valid else "unconfirmed")
+                self.assertEqual("optogenetics_delivery_pending" in saved, not valid)
+
     def error(self, code, headers=None):
         return urllib.error.HTTPError(mod.MAPLIGHT_RSS, code, "fixture", headers or {}, None)
 

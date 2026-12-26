@@ -8,6 +8,8 @@ on:
       - "scripts/run_offline_regressions.py"
       - ".github/workflows/bio-qlex-intismeran-watch.yml"
       - "scripts/bio_single_runner.py"
+      - "scripts/bio_optogenetics_runner.py"
+      - ".github/workflows/qlex-sc-bio-fallback.yml"
       - "scripts/bio_single_runner_v2.py"
       - "scripts/bio_single_runner_v3.py"
       - "scripts/bio_korean_guard.py"
@@ -69,87 +71,17 @@ jobs:
           python-version: "3.12"
 
       - name: Run bio regression tests
+        id: bio_regressions
         run: PYTHONPATH=scripts python scripts/run_offline_regressions.py tests/test_bio_alert_regressions.py tests/test_maplight_source_health.py tests/test_intismeran_collection_recovery.py tests/test_intismeran_delivery_recovery.py -v
 
       - name: Run Korean-guarded bio watch
+        id: bio_core
         run: python scripts/bio_single_runner_v3.py
 
       - name: Run optogenetics clinical translation watch
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m py_compile scripts/optogenetics_translation_watch.py
-          python scripts/optogenetics_translation_watch.py
-          cat out/optogenetics_translation_status.md >> "$GITHUB_STEP_SUMMARY"
-
-          sent_ok=0
-          if [ -f out/optogenetics_translation_alert.md ]; then
-            if [ -z "${BIO_TELEGRAM_CHAT_ID:-}" ]; then
-              BIO_TELEGRAM_CHAT_ID=$(python - <<'PY'
-          import os
-          import sys
-          sys.path.insert(0, "scripts")
-          import bio_single_runner
-          token = (os.getenv("BIO_TELEGRAM_BOT_TOKEN") or "").strip()
-          chat_id = bio_single_runner.decrypt_chat_id(token)
-          if not chat_id:
-              raise SystemExit("BIO Telegram encrypted route could not be resolved")
-          print(chat_id)
-          PY
-              )
-              export BIO_TELEGRAM_CHAT_ID
-            fi
-            result=$(python scripts/qlex_telegram_send_v2.py out/optogenetics_translation_alert.md)
-            echo "$result"
-            RESULT="$result" python - <<'PY'
-          import datetime as dt
-          import json
-          import os
-          import pathlib
-          import re
-          from zoneinfo import ZoneInfo
-
-          text = os.environ.get("RESULT", "")
-          m = re.search(r"message_ids=\[([^\]]*)\]", text)
-          ids = []
-          if m:
-              ids = [int(x.strip()) for x in m.group(1).split(",") if x.strip().isdigit()]
-          if not ids:
-              raise SystemExit("optogenetics Telegram message_id missing")
-          proof = {
-              "status": "confirmed",
-              "confirmed_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
-              "bot_username": os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME", ""),
-              "message_ids": ids,
-          }
-          pathlib.Path("out/optogenetics_translation_send_confirmed.json").write_text(
-              json.dumps(proof, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          PY
-            sent_ok=1
-          fi
-
-          if [ ! -f out/optogenetics_translation_alert.md ] || [ "$sent_ok" -eq 1 ]; then
-            cp out/optogenetics_translation_watch_pending_state.json data/optogenetics_translation_watch_state.json
-            if [ "$sent_ok" -eq 1 ]; then
-              python - <<'PY'
-          import json
-          import pathlib
-
-          state_path = pathlib.Path("data/optogenetics_translation_watch_state.json")
-          state = json.loads(state_path.read_text(encoding="utf-8"))
-          proof = json.loads(pathlib.Path("out/optogenetics_translation_send_confirmed.json").read_text(encoding="utf-8"))
-          state["last_successful_delivery_kst"] = proof["confirmed_at_kst"]
-          state["telegram_message_ids"] = proof["message_ids"]
-          state["bot_username"] = proof["bot_username"]
-          state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          PY
-            fi
-          else
-            echo "광유전학 Telegram 전송 미확인 — 상태 기준선을 갱신하지 않습니다." >&2
-            exit 1
-          fi
+        id: optogenetics_watch
+        if: ${{ !cancelled() && steps.bio_regressions.outcome == 'success' }}
+        run: python scripts/bio_optogenetics_runner.py
 
       - name: Publish bio watch status
         if: always()
@@ -188,6 +120,7 @@ jobs:
             data/halozyme_ptab_watch_state.json
             data/bio_watch_heartbeat.json
             data/optogenetics_translation_watch_state.json
+            data/bio_optogenetics_run_health.json
           )
           tmpdir=$(mktemp -d)
           for file in "${files[@]}"; do
@@ -232,10 +165,6 @@ jobs:
           echo "Failed to persist bio watcher states after retries" >&2
           exit 1
 
-      - name: Fail visibly when maplight source coverage is incomplete
-        if: always()
-        run: python scripts/source_collection_health.py maplight-check
-
       - name: Upload bio verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -247,6 +176,8 @@ jobs:
             data/qlex_wac_delivery_uncertain.json
             data/halozyme_ptab_watch_state.json
             data/optogenetics_translation_watch_state.json
+            data/bio_optogenetics_run_health.json
+            data/intismeran_qlex_watch_state.json
             out/optogenetics_translation_status.md
             out/optogenetics_translation_alert.md
             out/optogenetics_translation_watch_pending_state.json

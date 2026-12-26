@@ -76,16 +76,33 @@ jobs:
           heartbeat, heartbeat_age, heartbeat_stamp = load("data/bio_watch_heartbeat.json")
           halozyme, halozyme_age, halozyme_stamp = load("data/halozyme_ptab_watch_state.json")
           previous_status = str(heartbeat.get("status") or "missing")
-
+          # A completed partial scan is not a full recovery, but it must not
+          # cause an immediate replay of the entire six-component pipeline.
+          execution_status = str(heartbeat.get("execution_status") or "")
           stale = (
-              previous_status != "ok"
+              (previous_status != "ok" and execution_status != "ok")
               or heartbeat_age is None
               or heartbeat_age >= 25
               or halozyme_age is None
               or halozyme_age >= 25
           )
 
+          opto, _, _ = load("data/bio_optogenetics_run_health.json")
+          # This is the time of an actual attempt, including a partial one.
+          # Keep the existing 25-minute watchdog cadence; don't spin on 403.
+          try:
+              opto_stamp = dt.datetime.fromisoformat(opto["last_attempt_kst"])
+              if opto_stamp.tzinfo is None:
+                  raise ValueError("missing timezone")
+              opto_age = (now - opto_stamp.astimezone(KST)).total_seconds() / 60
+              opto_stale = opto_age < -1 or opto_age >= 25
+          except (KeyError, ValueError, TypeError, AttributeError):
+              opto_age = None
+              opto_stale = True
+
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f'run_opto={"true" if opto_stale else "false"}\n')
+              out.write(f'opto_age={"unknown" if opto_age is None else round(opto_age, 1)}\n')
               out.write(f'run_bio={"true" if stale else "false"}\n')
               out.write(f'previous_status={previous_status}\n')
               out.write(f'heartbeat_age={"unknown" if heartbeat_age is None else round(heartbeat_age, 1)}\n')
@@ -100,16 +117,24 @@ jobs:
           )
           PY
 
+      - name: Run recovery regression tests
+        id: bio_regressions
+        if: steps.stale.outputs.run_bio == 'true' || steps.stale.outputs.run_opto == 'true'
+        run: PYTHONPATH=scripts python scripts/run_offline_regressions.py tests/test_bio_alert_regressions.py tests/test_maplight_source_health.py tests/test_intismeran_collection_recovery.py tests/test_intismeran_delivery_recovery.py -v
+
       - name: Run integrated bio recovery
-        if: steps.stale.outputs.run_bio == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          PYTHONPATH=scripts python scripts/run_offline_regressions.py tests/test_bio_alert_regressions.py tests/test_maplight_source_health.py tests/test_intismeran_collection_recovery.py tests/test_intismeran_delivery_recovery.py -v
-          python scripts/bio_single_runner_v3.py
+        id: bio_recovery
+        if: steps.stale.outputs.run_bio == 'true' && steps.bio_regressions.outcome == 'success'
+        run: python scripts/bio_single_runner_v3.py
+
+      - name: Run independent optogenetics recovery
+        id: opto_recovery
+        if: ${{ !cancelled() && steps.stale.outputs.run_opto == 'true' && steps.bio_regressions.outcome == 'success' }}
+        run: python scripts/bio_optogenetics_runner.py
 
       - name: Persist recovered bio states
-        if: steps.stale.outputs.run_bio == 'true' && always()
+        id: recovery_persist
+        if: ${{ always() && steps.bio_regressions.outcome == 'success' && (steps.stale.outputs.run_bio == 'true' || steps.stale.outputs.run_opto == 'true') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -122,6 +147,8 @@ jobs:
             data/enhertu_altb4_watch_state.json
             data/halozyme_ptab_watch_state.json
             data/bio_watch_heartbeat.json
+            data/optogenetics_translation_watch_state.json
+            data/bio_optogenetics_run_health.json
           )
 
           tmpdir=$(mktemp -d)
@@ -169,7 +196,7 @@ jobs:
           exit 1
 
       - name: Notify stale-heartbeat recovery
-        if: steps.stale.outputs.run_bio == 'true' && steps.stale.outputs.previous_status == 'ok' && success()
+        if: ${{ !cancelled() && steps.stale.outputs.run_bio == 'true' && steps.stale.outputs.previous_status == 'ok' && steps.bio_recovery.outcome == 'success' && steps.recovery_persist.outcome == 'success' }}
         shell: bash
         run: |
           python - <<'PY'
@@ -194,7 +221,7 @@ jobs:
 
       - name: Notify watchdog recovery failure
         # A degraded heartbeat already owns the failure notice. Avoid repeated recovery-failure spam.
-        if: steps.stale.outputs.run_bio == 'true' && failure() && steps.stale.outputs.previous_status == 'ok'
+        if: steps.stale.outputs.run_bio == 'true' && failure() && steps.stale.outputs.previous_status == 'ok' && (steps.bio_recovery.outcome == 'failure' || steps.bio_regressions.outcome == 'failure' || steps.recovery_persist.outcome == 'failure')
         shell: bash
         run: |
           python - <<'PY'
@@ -231,4 +258,25 @@ jobs:
           echo "previous_status=${{ steps.stale.outputs.previous_status }}" >> "$GITHUB_STEP_SUMMARY"
           echo "heartbeat_age_minutes=${{ steps.stale.outputs.heartbeat_age }}" >> "$GITHUB_STEP_SUMMARY"
           echo "halozyme_age_minutes=${{ steps.stale.outputs.halozyme_age }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Independent optogenetics fallback run=${{ steps.stale.outputs.run_opto }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "optogenetics_age_minutes=${{ steps.stale.outputs.opto_age }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload recovery verification artifacts
+        if: ${{ always() && steps.bio_regressions.outcome == 'success' && (steps.stale.outputs.run_bio == 'true' || steps.stale.outputs.run_opto == 'true') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bio-recovery-${{ github.run_id }}
+          path: |
+            data/bio_watch_heartbeat.json
+            data/intismeran_qlex_watch_state.json
+            data/optogenetics_translation_watch_state.json
+            data/bio_optogenetics_run_health.json
+            out/intismeran_qlex_status.md
+            out/intismeran_qlex_alert.md
+            out/intismeran_structured_send_confirmed.json
+            out/optogenetics_translation_status.md
+            out/optogenetics_translation_alert.md
+            out/optogenetics_translation_send_confirmed.json
+          if-no-files-found: ignore
+          retention-days: 14
 

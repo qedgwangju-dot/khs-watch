@@ -101,7 +101,7 @@ class BioAlertRegressionTests(unittest.TestCase):
     def test_intismeran_runner_never_promotes_unconfirmed_or_mismatched_delivery(self):
         import io
 
-        for outcome in ("confirmed", "missing_proof", "wrong_message_ids", "sender_failed"):
+        for outcome in ("confirmed", "confirmed_partial", "missing_proof", "wrong_message_ids", "sender_failed"):
             with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as temp:
                 root = pathlib.Path(temp)
                 data, out = root / "data", root / "out"
@@ -117,6 +117,13 @@ class BioAlertRegressionTests(unittest.TestCase):
                 def fake_run(cmd, timeout=240):
                     script = cmd[1]
                     if script == "scripts/intismeran_qlex_watch.py":
+                        stamp = dt.datetime.now(bio_runner.KST).isoformat(timespec="seconds")
+                        pending["last_registry_attempt_kst"] = stamp
+                        pending["last_registry_check_kst"] = stamp
+                        pending["last_attempt_health"] = {"news_succeeded": 35, "news_failed": 0,
+                            "trial_failed": [], "issuer_list_verified": True,
+                            "candidate_retry": {"deferred": 12 if outcome == "confirmed_partial" else 0},
+                            "regulatory_priority": "no_new_verified_priority"}
                         (out / "intismeran_qlex_alert.md").write_text(report, encoding="utf-8")
                         (out / "intismeran_qlex_watch_state_pending.json").write_text(json.dumps(pending), encoding="utf-8")
                     elif script == "scripts/intismeran_structured_telegram_send.py":
@@ -145,8 +152,10 @@ class BioAlertRegressionTests(unittest.TestCase):
                     rc = bio_runner.main()
                 hb = json.loads(heartbeat.read_text(encoding="utf-8"))
                 saved = json.loads(int_state.read_text(encoding="utf-8"))
-                if outcome == "confirmed":
-                    self.assertEqual(rc, 0)
+                if outcome in ("confirmed", "confirmed_partial"):
+                    self.assertEqual(rc, 1 if outcome == "confirmed_partial" else 0)
+                    self.assertEqual(hb["execution_status"], "ok")
+                    self.assertEqual(hb["intismeran_source_coverage"]["status"], "partial" if outcome == "confirmed_partial" else "complete")
                     self.assertEqual(hb["intismeran_send_outcome"], "success")
                     self.assertTrue(hb["intismeran_state_persisted"])
                     self.assertEqual(hb["last_intismeran_telegram_message_ids"], [123])
@@ -159,6 +168,39 @@ class BioAlertRegressionTests(unittest.TestCase):
                     self.assertFalse(hb["intismeran_state_persisted"])
                     self.assertEqual(saved["seen"], ["old"])
                     self.assertIn("intismeran_delivery_pending", saved)
+
+
+    def test_intismeran_source_observation_is_independent_of_delivery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "state.json"
+            now = dt.datetime.now(bio_runner.KST)
+            stamp = now.isoformat(timespec="seconds")
+            health = {"news_succeeded": 35, "news_failed": 0, "trial_failed": [],
+                      "issuer_list_verified": True, "candidate_retry": {"deferred": 12},
+                      "regulatory_priority": "no_new_verified_priority"}
+            state = {"last_registry_attempt_kst": stamp, "last_registry_check_kst": stamp,
+                     "last_attempt_health": health}
+            path.write_text(json.dumps(state))
+            self.assertEqual(bio_runner.intismeran_scan_health(path, now)["status"], "partial")
+            health["candidate_retry"]["deferred"] = 0
+            path.write_text(json.dumps(state))
+            self.assertEqual(bio_runner.intismeran_scan_health(path, now)["status"], "complete")
+            self.assertEqual(bio_runner.intismeran_scan_health(path, now + dt.timedelta(minutes=1))["status"], "unverified")
+            path.unlink()
+            self.assertEqual(bio_runner.intismeran_scan_health(path, now)["status"], "unverified")
+
+    def test_optogenetics_runs_independently_and_both_workflows_save_state(self):
+        primary = (ROOT / ".github/workflows/bio-qlex-intismeran-watch.yml").read_text()
+        fallback = (ROOT / ".github/workflows/qlex-sc-bio-fallback.yml").read_text()
+        for workflow in (primary, fallback):
+            self.assertIn("python scripts/bio_optogenetics_runner.py", workflow)
+            self.assertIn("!cancelled() &&", workflow)
+            self.assertIn("steps.bio_regressions.outcome == 'success'", workflow)
+            self.assertIn("data/bio_optogenetics_run_health.json", workflow)
+            self.assertIn("data/optogenetics_translation_watch_state.json", workflow)
+        self.assertIn("steps.stale.outputs.run_opto == 'true'", fallback)
+        self.assertIn("opto_age >= 25", fallback)
+        self.assertIn('previous_status != "ok" and execution_status != "ok"', fallback)
 
     def test_optogenetics_known_products_do_not_require_machine_translation(self):
         line = "- 망막 광유전학: MOGENRY 허가결정·RTx-015 후기임상 전환이 가장 가까운 상용화 검증 신호입니다."
