@@ -13,7 +13,7 @@
     "google_news_rate_limit_429": 0,
     "material_items": 8,
     "new_material_items": 0,
-    "raw_items": 115,
+    "raw_items": 114,
     "replication_reference_suppressed": 0,
     "replication_watch_version": 1,
     "source_access_limited": false
@@ -111,16 +111,6 @@
       "source": "CNBC",
       "title": "AI testing startup linked to OpenAI, Anthropic rogue agent breaches raises $200 million - CNBC",
       "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1yd0tDd2VUVERKd0VOYVpqNTlfZjFUS0xIbTRHTnhxU2szQnRNU01NV3hRS3dWc2VqdlFsald4VUdocUlCeFdrdU42cHVjQUFtV1FhRWRYNkZETS0weE1BcHVaWkRZdnEzRGhTU184Nl_SAXZBVV95cUxNQjNYcnJMS01NLXZsVEgxT295QlpyY3o5Y2I4cllZZmFja3VoSVUyTWs0ZHpqd0lHcm1CSW5qOW9xbzBia3dvSzNvS0ozYUVsQldEajZUMU9QY2M0WklhUkZyNFVhZGdjdzhlR09STUNZRUJhUlF3?oc=5",
-      "vendor": "OpenAI"
-    },
-    "6544dfc8526a45d21833942f": {
-      "category": "평가 인식·모니터 회피",
-      "first_seen_at": "2026-11-21T00:53:20.324583+00:00",
-      "published_at": "2026-11-20T21:04:22+00:00",
-      "severity": 1,
-      "source": "OpenAI",
-      "title": "Metagaming matters for training, evaluation, and oversight - OpenAI",
-      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE93Ql9CWkw4NmdBdmtWQXY4bHNiQ1pHMGhXbmlrSnY5S0Y2a0RIcnRwb3NZQ3pkTVdIYkVrcnc4Z201bXFhZ0ZWTTlnbU1GbzRnbk9tMjZITGNES2c?oc=5",
       "vendor": "OpenAI"
     },
     "654ec051245881d84785930e": {
@@ -262,5 +252,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-26T09:47:29+09:00"
+  "updated_at_kst": "2026-12-26T10:08:32+09:00"
 }
