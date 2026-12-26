@@ -50,8 +50,9 @@ class OriginalDateTest(unittest.TestCase):
         self.assertTrue(guard.generic(row()))
         self.assertEqual(guard.classify(row(),None,NOW,[]),"hold_unverified_publication")
         self.assertEqual(guard.classify(row(),None,NOW,[row()]),"hold_repeated_unverified")
-        x=dict(row(),key="b"*64,direct_recovery=True)
+        x=dict(row(),key="b"*64)
         self.assertEqual(guard.classify(x,None,NOW,[]),"pass_existing_specialized")
+        self.assertEqual(guard.classify(dict(x,direct_recovery=True),None,NOW,[]),"pass_existing")
     def test_publisher_rss_and_public_url_scope(self):
         home="https://publisher.example.com";feed=home+"/rss";article=home+"/news/42"
         docs={home:(home,b'<link rel="alternate" type="application/rss+xml" href="/rss">',"utf-8"),
