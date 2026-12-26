@@ -147,6 +147,8 @@ jobs:
           python scripts/test_robot_watch_learning_data_financing.py
           python -m py_compile scripts/robot_watch_ms_almanac_dec26.py scripts/robot_watch_ms_523_edit.py scripts/test_robot_watch_ms_almanac_dec26.py
           python scripts/test_robot_watch_ms_almanac_dec26.py
+          python -m py_compile scripts/robot_watch_ms_521_krw_edit.py scripts/test_robot_watch_ms_521_krw_edit.py
+          python scripts/test_robot_watch_ms_521_krw_edit.py
           python -m py_compile scripts/robotis_physical_ai_watch.py scripts/test_robot_watch_source_isolation.py
           python scripts/test_robot_watch_source_isolation.py
           python -m unittest discover -s tests -p 'test_hbm_currency_krw_guard.py'
@@ -180,6 +182,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/robot_watch_ms_523_edit.py
+      - name: Correct ROBOTIS MS chart 521 to KRW-first axes and labels
+        if: success() && github.event_name == 'push' && contains(github.event.head_commit.message, '[robot-ms-521-krw-edit]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/robot_watch_ms_521_krw_edit.py
 
       - name: Check primary news discovery feed before large-scale scan
         if: success() && env.CORRECTION_ONLY != '1'

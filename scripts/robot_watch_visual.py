@@ -1,6 +1,7 @@
 """ROBOTIS-only deterministic chart rendering. Text remains a separate full alert."""
 from __future__ import annotations
 import hashlib, html, math, re
+from decimal import Decimal
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 W=1080; PAD=60
@@ -80,12 +81,17 @@ class Page:
             if check.size!=(W,h) or check.mode!='RGB':raise ValueError('Invalid image')
             pixels=hashlib.sha256(check.tobytes()).hexdigest()
         return {'width':W,'height':h,'charts':self.charts,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'pixel_sha256':pixels}
+def historical_krw(usd_billion):
+    return Decimal(str(usd_billion))*Decimal(str(FX))/1000
+
 def gartner(path):
     p=Page(GARTNER_TITLE,'2026.12.09 발표 · 12.11 국내 보도 | 전망치')
-    p.text('420억달러 → 540억달러',51,INK,True,space=0)
-    p.text('+28.6%  |  +120억달러',55,GREEN,True,space=14)
-    p.bars('기업용 스마트 로봇 전체 매출', [('2026년 예상',42,'420억달러 · 55.76조원'),('2027년 전망',54,'540억달러 · 71.70조원')], '동일 시장 · 십억달러 · 하드웨어 + 소프트웨어 + 서비스','출처: Gartner 12/9 공개 발표, 이데일리·NSP통신 12/11')
-    p.ratio('2029년 다기능 로봇 비중',45,'45% · 매출 390억달러 (51.78조원) 전망')
+    p.text('55.76조원 → 71.70조원',51,INK,True,space=0)
+    p.text('원문 420억달러 → 540억달러',31,MUTED,space=8)
+    p.text('+28.6%  |  +15.93조원',48,GREEN,True,space=14)
+    p.bars('기업용 스마트 로봇 전체 매출', [('2026년 예상',float(historical_krw(42)),'55.76조원 (420억달러)'),('2027년 전망',float(historical_krw(54)),'71.70조원 (540억달러)')], '동일 시장 · 조원 · 하드웨어 + 소프트웨어 + 서비스','출처: Gartner 12/9 공개 발표, 이데일리·NSP통신 12/11')
+    p.charts[-1].update(unit='KRW trillion',source_values_usd_billion=[42,54],fx_krw_per_usd=FX)
+    p.ratio('2029년 다기능 로봇 비중',45,'45% · 매출 51.78조원 (390억달러) 전망')
     p.ratio('2030년 글로벌 기업 현장 근로자',80,'80%가 피지컬 AI 지원을 받을 것으로 전망')
     p.head('변화 원인과 확인 조건')
     p.text('인력 부족 + AI 인지·센싱 발전 → 제조·물류 외 유통·의료·접객으로 확대 가능.',34)
@@ -94,9 +100,11 @@ def gartner(path):
     return p.finish(path)
 def hands(path):
     p=Page('로봇손 전문 업체 기업가치','첨부 NH투자증권 그림 76 | 과거 비교 자료')
-    p.text('최고 33억달러 · 최저 3억달러',45,INK,True,space=0)
+    p.text('최고 4.38조원 · 최저 0.40조원',45,INK,True,space=0)
+    p.text('원문 33억달러 · 3억달러',30,MUTED,space=6)
     p.text('최대/최소 11배 (도표값 기준)',40,GREEN,True,space=22)
-    p.bars('중국 로봇손 업체 비교',[(n,v,f'{v*10:g}억달러 · 약 {v*FX/1000:.2f}조원') for n,v in [('Sharpa',3.3),('Linkerbot',3.0),('AGILINK',1.0),('Inspire',0.3)]],'십억달러 · 비상장 기업가치, 매출 아님','출처: 사용자 첨부 도표 (상반기 표기). 원화는 동일 12/11 환율 참고환산.')
+    p.bars('중국 로봇손 업체 비교',[(n,float(historical_krw(v)),f'약 {historical_krw(v):.2f}조원 ({v*10:g}억달러)') for n,v in [('Sharpa',3.3),('Linkerbot',3.0),('AGILINK',1.0),('Inspire',0.3)]],'조원 · 비상장 기업가치, 매출 아님','출처: 사용자 첨부 도표 (상반기 표기). 원화는 동일 12/11 환율 참고환산.')
+    p.charts[-1].update(unit='KRW trillion',source_values_usd_billion=[3.3,3.0,1.0,.3],fx_krw_per_usd=FX)
     p.head('판단 및 확인 조건')
     p.text('Sharpa 220억위안은 8월 공개 보도와도 연결됨. 동일 상반기 평가 시점 및 네 회사 전체 투자 조건은 미확인.',32)
     p.text('수백 개 시제품과 수만 개 양산은 다름. 실제 출하·고객 승인·공급망 관리·수율·단가가 관건.',32)
@@ -111,12 +119,45 @@ RATIO=re.compile(r'(시장점유율|점유율|비중|가동률)\s*(?:은|는|:|�
 def excerpt(s,n):
     s=' '.join(str(s or '').split())
     return s if len(s)<=n else s[:n-1]+'…'
+# Monetary comparisons use ONLY the already verified adjacent KRW conversions
+# from the final delivered article, not an independently guessed exchange rate.
+_CURRENCY=r"(?:싱가포르달러|홍콩달러|캐나다달러|대만달러|호주달러|달러|유로|엔화|위안|파운드|링깃|스위스프랑)"
+_FOREIGN=rf"(?:{NUM}\s*(?:조|십억|억|백만|천만|만)?\s*)+{_CURRENCY}"
+_KRW_SEG=re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(경|조|억|만|원)")
+_KRW_SCALE={"경":Decimal(10)**16,"조":Decimal(10)**12,"억":Decimal(10)**8,"만":Decimal(10)**4,"원":Decimal(1)}
+_FX_PAIR=re.compile(rf"(?P<a>{_FOREIGN})\s*\((?P<ak>[^()\n]+)\)\s*(?:→|->|⇒)\s*(?:이번\s*|신규\s*|기존\s*|약\s*)*(?P<b>{_FOREIGN})\s*\((?P<bk>[^()\n]+)\)",re.I)
+def parse_krw(value):
+    s=re.sub(r"[\s,]","",str(value)).removeprefix("약")
+    if not s.endswith("원"):return None
+    s=s[:-1] if s.endswith(("경원","조원","억원","만원")) else s
+    parts=list(_KRW_SEG.finditer(s))
+    if not parts or "".join(m.group(0) for m in parts)!=s:return None
+    order=[_KRW_SCALE[m.group(2)] for m in parts]
+    if any(a<=b for a,b in zip(order,order[1:])):return None
+    return sum((Decimal(m.group(1))*_KRW_SCALE[m.group(2)] for m in parts),Decimal(0))
+def fx_pairs(s):
+    out=[]
+    for m in _FX_PAIR.finditer(s):
+        a,b=m.group("a","b")
+        ca,cb=re.search(_CURRENCY+"$",a),re.search(_CURRENCY+"$",b)
+        if not ca or not cb or ca.group()!=cb.group():continue
+        x,y=parse_krw(m.group("ak")),parse_krw(m.group("bk"))
+        if x is None or y is None:continue
+        hi=max(abs(x),abs(y))
+        divisor,unit=(Decimal(10)**12,"조원") if hi>=10**12 else (Decimal(10)**8,"억원") if hi>=10**8 else (Decimal(10)**4,"만원") if hi>=10**4 else (Decimal(1),"원")
+        xx,yy=x/divisor,y/divisor
+        def label(n):
+            return f"{n:,.8f}".rstrip("0").rstrip(".")
+        out.append(("외화 원문: "+a+" → "+b+" · 최종 본문 검증 환산값",float(xx),float(yy),unit,label(xx),label(yy)))
+    return out
+
 def numbers(block):
     s=plain(block)
-    pairs=[]; ratios=[]; seen=set()
+    pairs=fx_pairs(s); ratios=[]; seen={(x,y,u.casefold()) for _,x,y,u,_,_ in pairs}
     for m in PAIR.finditer(s):
         a,u,c,v=m.groups()
         if u.casefold()!=v.casefold():continue
+        if '달러' in u:continue  # no unconverted foreign-currency chart
         x=float(a.replace(',',''));y=float(c.replace(',',''))
         if not math.isfinite(x) or not math.isfinite(y):continue
         k=(x,y,u.casefold())

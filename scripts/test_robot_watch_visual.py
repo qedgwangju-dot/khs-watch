@@ -15,13 +15,23 @@ def run():
         plan=s.prepare(text,pending,root)
         pages=plan['chunks'][0]['pages']
         assert len(pages)==2
-        assert pages[0]['charts'][0]['values']==[42,54]
+        assert pages[0]['charts'][0]['source_values_usd_billion']==[42,54]
+        assert pages[0]['charts'][0]['unit']=='KRW trillion'
+        assert pages[0]['charts'][0]['values']==[55.7634,71.6958]
         assert [x.get('value') for x in pages[0]['charts'][1:]]==[45,80]
-        assert pages[1]['charts'][0]['values']==[3.3,3.0,1.0,.3]
+        assert pages[1]['charts'][0]['source_values_usd_billion']==[3.3,3.0,1.0,.3]
+        assert pages[1]['charts'][0]['values']==[4.38141,3.9831,1.3277,.39831]
         assert all(x['width']==1080 and x['height']<4160 for x in pages)
         assert v.numbers('1,000대 → 2,000대')[0][0][1:4]==(1000.0,2000.0,'대')
         assert not v.numbers('2026년 → 2027년')[0]
         assert not v.numbers('1억원 → 2대')[0]
+        assert not v.numbers('100억달러 → 200억달러')[0]
+        assert v.parse_krw('약 3경 2,784조 700억원')==32784070000000000
+        money=v.numbers('시장 1,000억달러(약 133조5,400억원) → 2,000억달러(267조800억원)')[0]
+        assert len(money)==1 and money[0][1:4]==(133.54,267.08,'조원') and '1,000억달러' in money[0][0]
+        assert not v.numbers('10억달러(1조원) → 20억유로(2조원)')[0]
+        monetary=v.generic(root/'monetary.png',{'title':'시장 전망','source':'공식 자료'},'시장 1,000억달러(133조5,400억원) → 2,000억달러(267조800억원)')
+        assert monetary['charts'][0]['values']==[133.54,267.08]
         generic=v.generic(root/'generic.png',{'title':'실제 수치 비교','source':'공식 제목'},'가격 1,000원 → 900원. 가동률 45%.')
         assert [x['type'] for x in generic['charts']]==['bar','ratio']
         assert generic['charts'][0]['values']==[1000,900]

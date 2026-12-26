@@ -62,8 +62,11 @@ def run():
         pages=plan["chunks"][0]["pages"]
         assert len(pages)==2 and all(x["width"]==1080 and x["height"]<4160 for x in pages)
         assert pages[0]["charts"][0]["years"]==[2026,2030,2035,2040,2045,2050]
-        assert pages[0]["charts"][0]["values"]==[.118,.451,2.58,8.61,16.83,24.55]
-        assert pages[0]["charts"][1]["values"]==[10,25,39]
+        assert pages[0]["charts"][0]["values"]==[157.5772,602.2654,3445.332,11497.794,22474.782,32784.07]
+        assert pages[0]["charts"][0]["unit"]=="KRW trillion"
+        assert pages[0]["charts"][0]["source_values_usd_trillion"]==[.118,.451,2.58,8.61,16.83,24.55]
+        assert pages[0]["charts"][1]["values"]==[13354.0,33385.0,52080.6]
+        assert pages[0]["charts"][1]["source_values_usd_trillion"]==[10,25,39]
         assert pages[1]["charts"][0]["values"]==[76,241,210,229,323,192,502,1160]
         assert all(any(c["type"] in ("line","bar") for c in x["charts"]) for x in pages)
         files={};calls=[];mid=[100]

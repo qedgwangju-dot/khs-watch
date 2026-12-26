@@ -212,38 +212,65 @@ def enrich_rendered(base):
     if new!=text:base.ALERT_PATH.write_text(new,encoding="utf-8")
 
 def market_png(path):
-    from robot_watch_visual import Page,font,INK,MUTED,BLUE,GREEN,ORANGE,LINE,PAD,W
+    """KRW-first, fixed common source-date FX; retain the exact USD series."""
+    from robot_watch_visual import Page,font,INK,MUTED,BLUE,GREEN,LINE,PAD,W
     p=Page("모건스탠리 | 글로벌 로봇 하드웨어","2027 로봇 연감 제1권 · 12/20 색인 · 12/22 보도 · 12/26 검토")
-    p.text("2050년 24.55조달러",51,INK,True,space=0)
-    p.text("약 3경 2,784조원",43,INK,True,space=8)
+    p.text("2050년 약 3경 2,784조원",51,INK,True,space=0)
+    p.text("원문 24.55조달러 · 전망치",31,MUTED,space=8)
     p.text(f"{MULT:.1f}배  |  연평균 +{CAGR:.1f}%",48,GREEN,True)
-    p.head("2026~2050년 연간 매출 전망")
-    p.text("첨부 본문 반올림값 · 조달러 · 실적 아님",29,MUTED)
-    left=PAD+70; right=W-PAD-54; top=p.y+35; height=420; bottom=top+height
-    f=font(25); valuefont=font(29,True)
-    for tick in (0,5,10,15,20,25):
-        y=bottom-height*tick/25
+    p.head("연간 매출 전망 | 원화 기준")
+    p.text("세로축·점의 숫자: 조원 · 첨부 반올림 전망값",30,MUTED)
+    left=PAD+116;right=W-PAD-70;top=p.y+43;height=430;bottom=top+height
+    f=font(25);vf=font(29,True);axismax=35000
+    for tick in (0,10000,20000,30000,35000):
+        y=bottom-height*tick/axismax
         p.d.line((left,y,right,y),fill=LINE,width=2)
-        p.d.text((left-14,y),str(tick),font=f,fill=MUTED,anchor="rm")
-    pts=[]
-    for year,value in TRAJECTORY:
-        x=left+(right-left)*(year-2026)/24;y=bottom-height*float(value)/25
-        pts.append((x,y))
+        p.d.text((left-15,y),f"{tick:,}",font=f,fill=MUTED,anchor="rm")
+    values=[Decimal(value)*FX for _,value in TRAJECTORY]
+    pts=[(left+(right-left)*(year-2026)/24,bottom-height*float(val)/axismax) for (year,_),val in zip(TRAJECTORY,values)]
     p.d.line(pts,fill=BLUE,width=7)
-    for (year,value),(x,y) in zip(TRAJECTORY,pts):
+    bounds=[]
+    for ((year,_),val,(x,y)) in zip(TRAJECTORY,values,pts):
         p.d.ellipse((x-7,y-7,x+7,y+7),fill=GREEN if year==2050 else BLUE)
-        p.d.text((x,y-17),value,font=valuefont,fill=INK,anchor="mb")
-        p.d.text((x,bottom+13),str(year),font=f,fill=MUTED,anchor="mt")
-        box=p.d.textbbox((x,y-17),value,font=valuefont,anchor="mb")
-        if box[0]<PAD or box[2]>W-PAD or box[1]<p.y:raise ValueError("MS chart label bounds")
-    p.y=bottom+70
-    p.charts.append({"type":"line","title":"연간 하드웨어 매출 전망","years":[y for y,_ in TRAJECTORY],"values":[float(v) for _,v in TRAJECTORY],"unit":"USD trillion","source_grade":"user_attachment_rounded"})
-    p.text("구간 성장률: 2030~35년 +41.7% → 2045~50년 +7.8% (연평균 자체 계산)",30,INK,space=12)
-    p.bars("2050년 시나리오",[(n,v,f"{v}조달러 · {krw(v)}") for n,v in SCENARIOS],"조달러 · 외부 보고서 요약의 반올림 시나리오","비관~낙관 29조달러 격차. 확정 수요 아님.")
+        label=f"{val:,.1f}"
+        box=p.d.textbbox((x,y-18),label,font=vf,anchor="mb")
+        if box[0]<PAD or box[2]>W-PAD or box[1]<p.y:raise ValueError("KRW trend label bounds")
+        if any(box[0]<b[2]+5 and box[2]+5>b[0] and box[1]<b[3]+5 and box[3]+5>b[1] for b in bounds):raise ValueError("KRW trend label overlap")
+        bounds.append(box)
+        p.d.text((x,y-18),label,font=vf,fill=INK,anchor="mb")
+        p.d.text((x,bottom+14),str(year),font=f,fill=MUTED,anchor="mt")
+    p.y=bottom+72
+    p.charts.append({"type":"line","title":"연간 하드웨어 매출 전망","years":[y for y,_ in TRAJECTORY],
+        "values":[float(x) for x in values],"unit":"KRW trillion","source_values_usd_trillion":[float(v) for _,v in TRAJECTORY],
+        "fx_krw_per_usd":float(FX),"fx_basis":"2026-12-24 15:30 KST","source_grade":"user_attachment_rounded"})
+    p.head("연도별 원화 환산 | 달러 원문")
+    # Separate columns so the primary Korean amounts remain readable at phone width.
+    y=p.y;yf=font(29);kf=font(34,True);uf=font(29)
+    p.d.text((PAD,y),"연도",font=yf,fill=MUTED,anchor="lt")
+    p.d.text((PAD+126,y),"원화 환산",font=yf,fill=MUTED,anchor="lt")
+    p.d.text((W-PAD,y),"달러 원문",font=yf,fill=MUTED,anchor="rt")
+    p.y+=51
+    for year,value in TRAJECTORY:
+        label=krw(value)
+        usd=amount(value).split("(",1)[0]
+        y=p.y
+        if kf.getlength(label)>550 or uf.getlength(usd)>252:raise ValueError("KRW table label exceeds column")
+        p.d.line((PAD,y-9,W-PAD,y-9),fill=LINE,width=2)
+        p.d.text((PAD,y),str(year),font=yf,fill=MUTED,anchor="lt")
+        p.d.text((PAD+126,y),label,font=kf,fill=GREEN if year==2050 else INK,anchor="lt")
+        p.d.text((W-PAD,y+3),usd,font=uf,fill=MUTED,anchor="rt")
+        p.y+=66
+    p.y+=14
+    p.text("2030~35년 +41.7% → 2045~50년 +7.8% (구간 연평균 자체 계산)",30,INK,space=14)
+    p.bars("2050년 시나리오 | 원화 기준",
+           [(n,float(Decimal(v)*FX),f"{krw(v)}  ({v}조달러)") for n,v in SCENARIOS],
+           "조원 · 외부 보고서 요약의 반올림 전망","비관~낙관 격차: "+krw(29)+" (29조달러). 확정 수요 아님.")
+    p.charts[-1].update(unit="KRW trillion",source_values_usd_trillion=[v for _,v in SCENARIOS],fx_krw_per_usd=float(FX))
     p.head("기존 전망과 시장 범위")
-    p.text("2025년 12월에도 2050년 약 25조달러 전망. 이번 공개 자료는 2030년 약 0.45조, 2040년 약 8.6조로 제시. 동일 원표·가정 미확인.",32)
-    p.text("휴머노이드 단독 시장이 아님: 자율주행차·드론·산업용·서비스·가정용 등 원장비 판매; 교체·정비·소프트웨어 제외.",32)
-    p.text("출처: 첨부 본문, Morgan Stanley 공식 공개자료, Hilo 보고서 요약 및 WallStreetCN 12/22. 원보고서 PDF 미확보. 환율 12/24 15:30 KST 1,335.40원.",27,MUTED)
+    p.text("2025년 12월에도 2050년 약 3경 3,385조원(25조달러) 전망. 이번 공개 근사치: 2030년 600조 9,300억원(0.45조달러), 2040년 1경 1,484조 4,400억원(8.6조달러). 동일 원표·가정 미확인.",31)
+    p.text("휴머노이드 단독 시장이 아님: 자율주행차·드론·산업용·서비스·가정용 등 원장비 판매; 교체·정비·소프트웨어 제외.",31)
+    p.text("출처: 첨부 본문, Morgan Stanley 공식 공개자료, Hilo 보고서 요약, WallStreetCN 12/22. 원보고서 PDF 미확보.",27,MUTED)
+    p.text("공통 환산: 2026-12-24 15:30 KST, 1달러 = 1,335.40원. 미래 환율 예측이 아닌 동일 기준 참고환산.",28,MUTED)
     return p.finish(path)
 def component_png(path):
     from robot_watch_visual import Page,INK,MUTED,GREEN
