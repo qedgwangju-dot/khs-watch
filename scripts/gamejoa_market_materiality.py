@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 166
+VERSION = 167
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -6335,6 +6335,21 @@ def foreground_evidence_is_material(title: str, sentence: str, kind: str) -> boo
     """Do not promote concessive macro context into a second event."""
     if kind not in {"rates_fx_or_macro", "energy_geopolitics_or_supply_risk"}:
         return True
+    if kind == "energy_geopolitics_or_supply_risk" and re.search(
+            r"휴전|정전협정|협상|제재|cease[ -]?fire|truce|talks|negotiat|sanction", sentence, re.I):
+        # A country and a ceasefire in the backstory are not an energy shock.
+        # Require a policy, supply or market event in the headline itself.
+        subject = re.sub(
+            r"(?:휴전|협상|제재)\s*(?:속(?:에서)?|와중|기간\s*중|덕분에|틈타)|"
+            r"(?:amid|during|despite|under)\s+(?:(?:a|the|fragile|holiday)\s+)*(?:truce|cease[ -]?fire|talks|sanctions?)",
+            "", title, flags=re.I)
+        if not (ECONOMIC_GEOPOLITICS.search(subject) or DIRECT_HEADLINE_CHANGE.search(subject) or re.search(
+                r"정전협정|종전|평화회담|군사작전|공격|공습|피격|미사일|파병|철수|교전|"
+                r"에너지|정전|전력망|발전소|유류|원자재|물량|생산|조업|물가|운송|항공편|공급|무역|관세|"
+                r"선물시장|증시|주가|지수|국채|금리|환율|브렌트|WTI|"
+                r"\b(?:truce|airstrikes?|attacks?|missiles?|power|supply|tariffs?|stocks?|yields?)\b",
+                subject, re.I)):
+            return False
     options_headline = bool(
         re.search(r"옵션|options?", title, re.I)
         and re.search(r"베팅|거래|급증|몰려|활발|bet|trad|surge", title, re.I)
