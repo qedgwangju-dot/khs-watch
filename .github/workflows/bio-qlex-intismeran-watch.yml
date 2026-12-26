@@ -165,6 +165,11 @@ jobs:
           echo "Failed to persist bio watcher states after retries" >&2
           exit 1
 
+      # Preserve the final source-coverage audit after durable state commit.
+      - name: Fail visibly when maplight source coverage is incomplete
+        if: ${{ !cancelled() && steps.bio_regressions.outcome == 'success' }}
+        run: python scripts/source_collection_health.py maplight-check
+
       - name: Upload bio verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
