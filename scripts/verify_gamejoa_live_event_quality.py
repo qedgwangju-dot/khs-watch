@@ -186,6 +186,8 @@ class LiveQuality(unittest.TestCase):
                          "Oil rises despite ceasefire talks", "호르무즈 통항 재개"):
             self.assertTrue(m.foreground_evidence_is_material(headline, STRIKE[1], evidence))
         self.assertEqual(m.assess(*STRIKE)["disposition"], "keep")
+        self.assertTrue(m.foreground_evidence_is_material(
+            "양국, 석유 회수 프로젝트 추진 발표", "두 나라가 협상에 따라 원유 회수 사업을 발표했다.", evidence))
         self.assertTrue(m.foreground_evidence_is_material("철강사 합병 협상", story, "corporate_transaction"))
 
     def test_index_ownership_is_not_a_constituent_or_a_reprint(self):

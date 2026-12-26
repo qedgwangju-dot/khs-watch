@@ -6345,9 +6345,9 @@ def foreground_evidence_is_material(title: str, sentence: str, kind: str) -> boo
             "", title, flags=re.I)
         if not (ECONOMIC_GEOPOLITICS.search(subject) or DIRECT_HEADLINE_CHANGE.search(subject) or re.search(
                 r"정전협정|종전|평화회담|군사작전|공격|공습|피격|미사일|파병|철수|교전|"
-                r"에너지|정전|전력망|발전소|유류|원자재|물량|생산|조업|물가|운송|항공편|공급|무역|관세|"
+                r"에너지|정전|전력망|발전소|유류|석유|유전|경유|휘발유|원자재|물량|생산|조업|물가|운송|항공편|공급|무역|관세|"
                 r"선물시장|증시|주가|지수|국채|금리|환율|브렌트|WTI|"
-                r"\b(?:truce|airstrikes?|attacks?|missiles?|power|supply|tariffs?|stocks?|yields?)\b",
+                r"\b(?:truce|airstrikes?|attacks?|missiles?|power|petroleum|diesel|LNG|LPG|supply|tariffs?|stocks?|yields?)\b",
                 subject, re.I)):
             return False
     options_headline = bool(
