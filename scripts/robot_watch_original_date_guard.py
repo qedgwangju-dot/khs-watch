@@ -108,36 +108,83 @@ def allowed(url,source):
         return True
     except ValueError:return False
 
+def require_public_dns(url):
+    h=hostname(url)
+    infos=socket.getaddrinfo(h,443,type=socket.SOCK_STREAM)
+    if not infos or any(not ipaddress.ip_address(x[4][0]).is_global for x in infos):
+        raise ValueError("non-public DNS target")
+
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     max_redirections=3
     def __init__(self,source):self.source=source
     def redirect_request(self,req,fp,code,msg,headers,newurl):
         if not allowed(newurl,self.source):raise ValueError("unverified publisher redirect")
+        require_public_dns(newurl)
         return super().redirect_request(req,fp,code,msg,headers,newurl)
+
+class FeedLinks(HTMLParser):
+    def __init__(self):super().__init__();self.links=[]
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=="link" and "alternate" in (a.get("rel") or "").lower().split() and (a.get("type") or "").lower() in {"application/rss+xml","application/atom+xml"}:
+            if a.get("href"):self.links.append(a["href"])
+
+def _public_read(url,source,accept):
+    if not allowed(url,source):raise ValueError("publisher host mismatch")
+    require_public_dns(url)
+    opener=urllib.request.build_opener(SafeRedirect(source))
+    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":accept})
+    with opener.open(req,timeout=4) as r:
+        final=r.geturl()
+        if not allowed(final,source) or hostname(final)=="news.google.com":raise ValueError("original publisher not resolved")
+        raw=r.read(MAX_HTML+1)
+        if len(raw)>MAX_HTML:raise ValueError("public document too large")
+        return final,raw,r.headers.get_content_charset() or "utf-8"
+
+def discover_publisher_article(item,source):
+    """One public, advertised RSS/Atom alternative; title must match."""
+    import xml.etree.ElementTree as ET
+    home=item.get("source_url")
+    if not home:return None
+    try:
+        final,raw,charset=_public_read(home,source,"text/html")
+        parser=FeedLinks();parser.feed(raw.decode(charset,errors="replace"))
+        for feed in parser.links[:1]:
+            url=urljoin(final,feed)
+            if not allowed(url,source):continue
+            _,raw,_=_public_read(url,source,"application/rss+xml,application/atom+xml,application/xml")
+            root=ET.fromstring(raw)
+            for node in root.findall("./channel/item")[:50]+root.findall("{http://www.w3.org/2005/Atom}entry")[:50]:
+                t=node.findtext("title") or node.findtext("{http://www.w3.org/2005/Atom}title") or ""
+                if not headline_match(legacy._title(item),t):continue
+                link=node.findtext("link")
+                if not link:
+                    n=node.find("{http://www.w3.org/2005/Atom}link")
+                    link=n.get("href") if n is not None else ""
+                if link and allowed(link,source):return link
+    except (OSError,ValueError,LookupError,TimeoutError,ET.ParseError):pass
+    return None
 
 def verify(item):
     source=hostname(item.get("source_url",""))
     if not source or source=="news.google.com":return None
     urls=[item.get(k) for k in ("original_url","canonical_url","link")]
-    for url in dict.fromkeys(u for u in urls if u):
-        if not allowed(url,source):continue
+    attempted=set()
+    def read(url):
+        if not url or url in attempted or not allowed(url,source):return None
+        attempted.add(url)
         try:
-            req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"text/html,application/xhtml+xml"})
-            opener=urllib.request.build_opener(SafeRedirect(source))
-            with opener.open(req,timeout=4) as r:
-                final=r.geturl()
-                if not allowed(final,source) or hostname(final)=="news.google.com":continue
-                if "html" not in r.headers.get("Content-Type","").lower():continue
-                raw=r.read(MAX_HTML+1)
-                if len(raw)>MAX_HTML:continue
-                charset=r.headers.get_content_charset() or "utf-8"
+            final,raw,charset=_public_read(url,source,"text/html,application/xhtml+xml")
             meta=parse_metadata(raw.decode(charset,errors="replace"),legacy._title(item))
-            if not meta:continue
+            if not meta:return None
             canonical=urljoin(final,meta.pop("canonical") or final)
             if not allowed(canonical,source) or hostname(canonical)=="news.google.com":canonical=final
             return dict(meta,original_url=canonical)
-        except (OSError,ValueError,LookupError,TimeoutError):continue
-    return None
+        except (OSError,ValueError,LookupError,TimeoutError):return None
+    for url in urls:
+        meta=read(url)
+        if meta:return meta
+    return read(discover_publisher_article(item,source))
 
 def digest(text):return hashlib.sha256(text.encode()).hexdigest()
 def generic(item):
@@ -238,6 +285,26 @@ class Gate:
             pub=day(x.get("published"))
             if k and k not in self.audit and k not in selected and pub and pub>=self.base.NOW.date()-dt.timedelta(days=4):
                 self.pending.setdefault(k,row)
+        # Report metadata as publication evidence, never as an event date.
+        # Preserve original mapped links and existing source grades.
+        from robot_watch_delivery import _ARTICLE
+        alert=self.base.ALERT_PATH
+        if alert.exists():
+            rendered=alert.read_text();matches=list(_ARTICLE.finditer(rendered))
+            if matches:
+                parts=[rendered[:matches[0].start()]]
+                by_link={x.get("link"):x for x in state.get("last_selected_events",[])}
+                for i,m in enumerate(matches):
+                    end=matches[i+1].start() if i+1<len(matches) else len(rendered)
+                    block=rendered[m.start():end]
+                    links=[html.unescape(u) for u in re.findall(r'''href=["']([^"']+)["']''',block)]
+                    row=next((by_link[u] for u in links if u in by_link),None)
+                    if row and row.get("key") in self.meta:
+                        md=self.meta[row["key"]]
+                        note=" · 원문 최초 게시일 "+md["original_date"]+"(사건일 별도 확인)"
+                        block=re.sub(r"(?m)^<b>확인</b>[^\n]*",lambda x:x.group(0)+html.escape(note),block,count=1)
+                    parts.append(block)
+                alert.write_text("".join(parts))
         state["freshness_pending"]=[v for k,v in self.pending.items() if k not in selected][:MAX_PENDING]
         p.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n")
         audit={"checked_at":self.base.NOW.isoformat(),"metadata_fetches":self.count,
