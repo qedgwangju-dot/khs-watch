@@ -78,6 +78,35 @@ class MapLightSourceHealthTest(unittest.TestCase):
                 self.assertEqual(lane.read_object(lane.HEALTH)["delivery_status"], "confirmed" if valid else "unconfirmed")
                 self.assertEqual("optogenetics_delivery_pending" in saved, not valid)
 
+
+    def test_rv001_falls_back_to_official_government_portal_without_guessing_date(self):
+        original = "<html>Trial ID jRCT2033240611 RV-001 Restore Vision Inc. Recruitment status Recruiting Target sample size 45</html>"
+        blocked = urllib.error.HTTPError(mod.JRCT_RV001, 403, "fixture", {}, None)
+        with patch.object(mod, "fetch_text", side_effect=[blocked, original]) as fetch:
+            snap = mod.rv001_registry_snapshot()
+        self.assertEqual(snap["status"], "Recruiting")
+        self.assertEqual(snap["target_sample_size"], 45)
+        self.assertEqual(snap["registry_source"], mod.JRCT_RV001_PORTAL)
+        self.assertFalse(snap["last_modified_verified"])
+        self.assertEqual(fetch.call_count, 2)
+        with self.assertRaises(ValueError):
+            mod.parse_rv001_registry(original.replace("Recruitment status Recruiting", "Help: Recruiting"), mod.JRCT_RV001_PORTAL)
+        with self.assertRaises(ValueError):
+            mod.parse_rv001_registry(original.replace("jRCT2033240611", "jRCT2033240612"), mod.JRCT_RV001_PORTAL)
+
+    def test_historical_issuer_dates_are_not_new_source_failures(self):
+        url = "https://www.augeluxtherapeutics.com/en/news/press/2026-05-14-asgct-2026-clinical-translation/"
+        self.assertEqual(mod.url_publication_day(url), "2026-05-14")
+        self.assertEqual(mod.url_publication_day("https://example.com/news/press/2026-05-14-article/"), "")
+        title = "Restore Vision Announces First-in-Human Clinical Interim Results for RV-001"
+        body = "May. 01 2026 " + title + " " + ("This clinical article reports the original trial results. " * 3)
+        day, _ = mod.press_detail_fields(body, "https://restore-vis.com/en/news/3241674.html", title)
+        self.assertEqual(day, "2026-05-01")
+        self.assertFalse(mod.fresh_publication(day, dt.date(2026, 12, 27)))
+        with self.assertRaises(ValueError):
+            mod.press_detail_fields('<meta property="article:published_time" content="2026-12-26">' + body,
+                                    "https://restore-vis.com/en/news/3241674.html", title)
+
     def error(self, code, headers=None):
         return urllib.error.HTTPError(mod.MAPLIGHT_RSS, code, "fixture", headers or {}, None)
 

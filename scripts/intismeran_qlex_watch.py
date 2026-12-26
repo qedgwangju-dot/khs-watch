@@ -631,6 +631,45 @@ def previous_related_matches(item: Item, record: dict, state: dict) -> bool:
             and record.get("event") in confirmed_event_keys(state))
 
 
+
+def matching_audited_observation(item: Item, state: dict, row: dict) -> dict | None:
+    """Reuse actual verified publisher evidence for identical index copies.
+    Different source, article, wording or a materially different date never
+    inherits a receipt. Preserve the original observation, not just the key.
+    """
+    stamp = parse_published(item.published)
+    if stamp is None or not item.canonical:
+        return None
+    def plain(value):
+        return " ".join(html.unescape(value).split())
+    for prior in (state.get("verified_related_regulatory_sources") or {}).values():
+        if not isinstance(prior, dict) or prior.get("event") not in confirmed_event_keys(state):
+            continue
+        observation = prior.get("audit_original_observation") or prior.get("observation")
+        if not isinstance(observation, dict):
+            continue
+        try:
+            original = candidate_from_record(observation)
+        except (KeyError, TypeError, ValueError):
+            continue
+        old_stamp = parse_published(original.published)
+        if (old_stamp is None or abs((stamp.date() - old_stamp.date()).days) > 1
+                or item.source != original.source or item.canonical != original.canonical
+                or plain(item.title) != plain(original.title)
+                or plain(item.text) != plain(original.text)):
+            continue
+        # Only records with a genuine original publisher URL and audit proof
+        # can stand in for another index observation.
+        publisher = urllib.parse.urlsplit(str(prior.get("source") or ""))
+        if publisher.scheme != "https" or not publisher.hostname or publisher.hostname == "news.google.com":
+            continue
+        return {**prior, "fingerprint": source_observation_fingerprint(item),
+                "audit_original_observation": observation, "observation": row,
+                "alias": "same_verified_url_title_text_index_date_variation",
+                "delivered_as_new_event": False}
+    return None
+
+
 def dated_priority_reprint(item: Item, body: str, url: str, day: dt.date) -> dict | None:
     # A headline may say only "priority review countdown"; bind the full
     # publisher lead to the actual regulatory decision, not historical HRs.
@@ -828,7 +867,7 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
         prior = previously_related.get(key)
         if previous_related_matches(item, prior, state):
             continue
-        audit = audited_related_source(item, state, row)
+        audit = audited_related_source(item, state, row) or matching_audited_observation(item, state, row)
         if audit is not None:
             related[key] = audit
             continue

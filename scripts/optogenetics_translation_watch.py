@@ -32,7 +32,7 @@ NANOSCOPE_NEWS = "https://nanostherapeutics.com/nanoscope-press-release/"
 RAY_NEWS = "https://raytherapeutics.com/category/press-release/"
 RAY_FEED = "https://raytherapeutics.com/feed/"
 RAY_GOOGLE_QUERY = '"Ray Therapeutics" (RTx-015 OR RTx-021 OR optogenetic) (FDA OR EMA OR RMAT OR PRIME OR trial OR phase OR dosing OR data OR results OR financing OR partnership)'
-GENSIGHT_NEWS = "https://www.gensight-biologics.com/subject/gs030/"
+GENSIGHT_NEWS = "https://www.gensight-biologics.com/investors/financial-press-releases/"
 RESTORE_VISION_NEWS = "https://restore-vis.com/en/news/2026/"
 AUGELUX_NEWS = "https://www.augeluxtherapeutics.com/en/news/"
 MAPLIGHT_RSS = "https://ir.maplightrx.com/rss/news-releases.xml"
@@ -51,6 +51,7 @@ MAPLIGHT_BASELINE_MILESTONES = {
     "maplight|portfolio|discovery-paused",
 }
 JRCT_RV001 = "https://jrct.mhlw.go.jp/en-latest-detail/jRCT2033240611"
+JRCT_RV001_PORTAL = "https://rctportal.mhlw.go.jp/en/detail?trial_id=jRCT2033240611"
 
 TRIALS = {
     "NCT06460844": {"company": "Ray Therapeutics", "program": "RTx-015"},
@@ -420,8 +421,19 @@ def publication_day(value: str) -> str:
 
 
 def url_publication_day(url: str) -> str:
-    m = re.search(r"/(20\d{2})/(\d{2})/(\d{2})(?:/|$)", urllib.parse.urlsplit(url).path)
-    return publication_day("-".join(m.groups())) if m else ""
+    path = urllib.parse.urlsplit(url).path
+    m = re.search(r"/(20\d{2})/(\d{2})/(\d{2})(?:/|$)", path)
+    if m:
+        return publication_day("-".join(m.groups()))
+    # Augelux's release slugs begin with the original calendar date.
+    # Use only this verified issuer-specific URL shape, not arbitrary dates
+    # embedded in a report title or an uploaded PDF filename.
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if host in {"www.augeluxtherapeutics.com", "augeluxtherapeutics.com"}:
+        m = re.search(r"/news/press/(20\d{2}-\d{2}-\d{2})(?:-|/|$)", path)
+        if m:
+            return publication_day(m[1])
+    return ""
 
 
 def fresh_publication(day: str, now: dt.date | None = None) -> bool:
@@ -478,17 +490,30 @@ def press_detail_fields(page: str, final: str, title: str, rss_date: str = "") -
     url_day = url_publication_day(final)
     if url_day:
         published.add(url_day)
-    if len(published) > 1:
-        raise ValueError("conflicting original publication dates")
-    # RSS dates are used only after the issuer article has been directly opened.
-    day = next(iter(published), publication_day(rss_date))
-    if not day:
-        raise ValueError("original publication date unavailable")
     body = clean(re.sub(r"<[^>]+>", " ", re.sub(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>", " ", page, flags=re.I | re.S)))
     # Strip website navigation, boilerplate and pipeline recaps from the evidence.
     offset = body.casefold().find(clean(title).casefold())
     if offset < 0:
         raise ValueError("official detail headline mismatch")
+    # Restore Vision explicitly prints "May. 01 2026" immediately
+    # before the article heading. Restrict that date extraction to this
+    # issuer's article layout; never read dates mentioned in the article.
+    host = (urllib.parse.urlsplit(final).hostname or "").lower()
+    if host in {"restore-vis.com", "www.restore-vis.com"}:
+        prefix = body[max(0, offset-100):offset].strip()
+        match = re.search(r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d{2})\s*$", prefix)
+        if match:
+            for fmt in ("%b %d %Y", "%B %d %Y"):
+                try:
+                    published.add(dt.datetime.strptime(" ".join(match.groups()), fmt).date().isoformat())
+                    break
+                except ValueError:
+                    continue
+    if len(published) > 1:
+        raise ValueError("conflicting original publication dates")
+    day = next(iter(published), publication_day(rss_date))
+    if not day:
+        raise ValueError("original publication date unavailable")
     body = body[offset + len(clean(title)):]
     for stop in ("About Nanoscope", "About Ray Therapeutics", "About GenSight", "About Restore Vision", "About Augelux", "Forward-Looking Statements", "Investor Contact"):
         end = body.casefold().find(stop.casefold())
@@ -754,32 +779,38 @@ def trial_changes(old: dict, new: dict) -> list[str]:
     return changes
 
 
-def rv001_registry_snapshot() -> dict:
-    text = clean(re.sub(r"<[^>]+>", " ", fetch_text(JRCT_RV001)))
+def parse_rv001_registry(page: str, url: str) -> dict:
+    text = clean(re.sub(r"<[^>]+>", " ", re.sub(r"<(?:script|style)\b[^>]*>.*?</(?:script|style)>", " ", page, flags=re.I | re.S)))
     low = text.lower()
+    # Read the labelled field rather than the first word "recruiting"
+    # anywhere in a page, which may refer to help text or another study.
     status = ""
     for candidate in ("Active, not recruiting", "Not yet recruiting", "Suspended", "Terminated", "Withdrawn", "Completed", "Recruiting"):
-        if candidate.lower() in low:
+        if re.search(r"\bRecruitment status\s*:?\s*" + re.escape(candidate) + r"\b", text, re.I):
             status = candidate
             break
-    sample = None
-    m = re.search(r"Target sample size\s*([0-9,]+)", text, re.I)
-    if m:
-        sample = int(m.group(1).replace(",", ""))
+    m = re.search(r"Target sample size\s*:?\s*([0-9,]+)\b", text, re.I)
+    sample = int(m[1].replace(",", "")) if m else None
     modified = ""
-    m = re.search(r"Last modified on\s*([A-Za-z]+\.?\s*[0-9]{1,2},?\s*[0-9]{4})", text, re.I)
+    m = re.search(r"Last modified on\s*:?\s*([A-Za-z]+\.?\s*[0-9]{1,2},?\s*[0-9]{4})", text, re.I)
     if m:
-        modified = clean(m.group(1))
-    if "jrct2033240611" not in low or not status or sample is None:
+        modified = clean(m[1])
+    if ("jrct2033240611" not in low or "rv-001" not in low or "restore vision" not in low
+            or not status or sample is None or sample <= 0):
         raise ValueError("RV-001 official registry fields incomplete")
-    return {
-        "trial_id": "jRCT2033240611",
-        "company": "Restore Vision",
-        "program": "RV-001",
-        "status": status,
-        "target_sample_size": sample,
-        "last_modified": modified,
-    }
+    return {"trial_id": "jRCT2033240611", "company": "Restore Vision", "program": "RV-001",
+            "status": status, "target_sample_size": sample, "last_modified": modified,
+            "registry_source": url, "last_modified_verified": bool(modified)}
+
+
+def rv001_registry_snapshot() -> dict:
+    errors = []
+    for url in (JRCT_RV001, JRCT_RV001_PORTAL):
+        try:
+            return parse_rv001_registry(fetch_text(url, timeout=15), url)
+        except Exception as exc:
+            errors.append(type(exc).__name__)
+    raise RuntimeError("RV-001 official registry and government portal unavailable: " + ", ".join(errors))
 
 
 def registry_changes(old: dict, new: dict) -> list[str]:

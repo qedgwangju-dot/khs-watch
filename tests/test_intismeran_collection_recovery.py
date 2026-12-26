@@ -476,6 +476,27 @@ class CollectionRecoveryTests(unittest.TestCase):
                          "ValueError:original publication date or full article unavailable")
         self.assertEqual(watch.safe_candidate_error(ValueError("https://example.com/?secret=hidden")), "ValueError")
 
+
+    def test_audited_publisher_url_survives_index_tracking_and_date_changes(self):
+        original = watch.Item("Bing News", "exact old title", "https://example.com/article",
+                              "2026-12-22T12:00:00Z", "unchanged source text")
+        old = watch.deferred_candidate(original)
+        state = {"verified_regulatory_events": {guard.PRIORITY_001_KEY: {}},
+                 "verified_related_regulatory_sources": {original.key: {
+                     "event": guard.PRIORITY_001_KEY, "source": "https://example.com/article",
+                     "observation": old, "fingerprint": watch.source_observation_fingerprint(original)}}}
+        new = watch.Item(original.source, original.title, original.url + "?utm_source=bing",
+                         "2026-12-23T01:00:00Z", original.text)
+        alias = watch.matching_audited_observation(new, state, watch.deferred_candidate(new))
+        self.assertEqual(alias["event"], guard.PRIORITY_001_KEY)
+        self.assertFalse(alias["delivered_as_new_event"])
+        self.assertEqual(alias["audit_original_observation"], old)
+        for value in (watch.Item(new.source, new.title, new.url, new.published, "new risk data"),
+                      watch.Item(new.source, new.title, "https://example.com/different", new.published, new.text),
+                      watch.Item(new.source, new.title, new.url, "2026-12-26T12:00:00Z", new.text)):
+            self.assertIsNone(watch.matching_audited_observation(value, state, watch.deferred_candidate(value)))
+        self.assertIsNone(watch.matching_audited_observation(new, {}, watch.deferred_candidate(new)))
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
