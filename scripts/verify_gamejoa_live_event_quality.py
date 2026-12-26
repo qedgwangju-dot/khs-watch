@@ -56,6 +56,47 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
 
+    def test_reported_cloud_failure_requires_multiple_actual_shipping_stops(self):
+        title = "한빛통신 자회사에 사이버 공격, 315개 기업 피해"
+        body = ("한빛통신의 자회사 하늘서버가 고객사 피해를 확인했다. "
+                "하늘서버가 지난 25일 기업용 클라우드가 사이버 공격을 받았다고 발표했다. "
+                "이번 장애로 한빛유통은 전국 12곳의 물류센터에서 배송이 중단됐다.")
+        self.assertFalse(m.measured_market_change(title, body))
+        body = body.replace("발표했다.", "발표했다며 기업 315곳에 영향이 발생했다고 보도했다.")
+
+        def select(headline, text, path):
+            row = dict(item((headline, text), "https://news.example/" + path),
+                       title=headline, published=NOW, source_abstract=text, publisher="연합뉴스")
+            candidate = q.build_verified_korean_business_alert(row, NOW)
+            self.assertTrue(candidate)
+            chosen = q.compact_quality_final_alerts([candidate], 7)
+            self.assertEqual(len(chosen), 1, candidate.get("_exclusion_reason"))
+            self.assertFalse(q.source_core_fact_errors(chosen[0]))
+            return chosen[0]
+
+        first = select(title, body, "provider")
+        core = first["telegram_core_fact"]
+        for term in ("한빛통신", "하늘서버", "315곳", "12곳", "배송이 중단됐다."):
+            self.assertIn(term, core)
+        self.assertIn("cloud_logistics_interruption", m.source_event_identity(first))
+        self.assertIn("measured_market_change_terms_mismatch", q.source_core_fact_errors(
+            {**first, "telegram_core_fact": core.replace("315곳", "351곳")}))
+        tg.record_seen_alerts([first], NOW)
+        other = select("하늘서버 사이버 공격, 고객사 315곳에 영향", body, "another")
+        changed = select(title, body.replace("12곳", "14곳"), "update")
+        fresh, skipped = tg.filter_alerts_for_run_mode([other, changed], NOW, True)
+        self.assertEqual(skipped, [other])
+        self.assertEqual([a["link"] for a in fresh], [changed["link"]])
+        for old, new in (("한빛통신", "새빛전자"), ("315곳", "316곳"), ("12곳", "1곳"),
+                         ("중단됐다", "중단될 수 있다"), ("이번 장애로", "별개 사건으로"),
+                         ("공격을", "공격 모의훈련을"), ("발생했다", "발생하지 않았다")):
+            self.assertFalse(m.measured_market_change(title, body.replace(old, new)), new)
+        for number in ("3", "9,5", "0,315"):
+            self.assertFalse(m.measured_market_change(title.replace("315", number), body.replace("315", number)))
+        self.assertFalse(m.measured_market_change(title, body + " 다만 실제 피해 규모는 확인되지 않았다."))
+        self.assertFalse(m.measured_market_change(title, body.replace("기업 315곳", "개인 계정 315곳")))
+        self.assertTrue(m.measured_market_change(title.replace("315", "1,315"), body.replace("315", "1315")))
+
     def test_supply_outlook_beats_unrelated_chip_and_lease_mentions(self):
         title = "데이터센터 투자와 공급 전망"
         estimate = ("골드만삭스의 전망에 따르면 데이터센터 신규 공급 규모는 2026년 18GW에서 "

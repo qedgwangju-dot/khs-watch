@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 167
+VERSION = 168
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -586,6 +586,10 @@ def focus_matches(title: str, sentence: str) -> bool:
     if kind == "cyber_incident":
         if re.search(r"예방|모의\s*훈련|모의\s*해킹|가상\s*공격|시연|가정|유출될|유출되지|유출로\s*이어지지|피해가\s*없", sentence):
             return False
+        if "클라우드" in sentence and "물류" in sentence:
+            observation = measured_market_change(title, sentence)
+            if observation and observation[0] == "cloud_logistics_interruption":
+                return True
         incident = bool(
             re.search(r"해킹|사이버|랜섬웨어|침해|(?:개인|고객|임직원)\s*정보|data breach|ransomware", sentence, re.I)
             and re.search(r"유출(?:됐|되었|됐다|되었다)|유출.{0,55}(?:밝혔다|확인했다|확인됐|파악했다|추정했다)|"
@@ -4697,8 +4701,10 @@ def foreground_noise_reason(title: str, body: str) -> str:
 
 
 _INDEX_OWNERSHIP = r"(코스피|코스닥)\s*(?:시장\s*)?외(?:국)?인\s*(?:보유\s*)?비중"
+_SERVICE_ATTACK = r"(?:랜섬웨어|사이버\s*공격|해킹)"
 _BENCHMARK_TITLE = re.compile(
-    r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익|데이터\s*센터|" + _INDEX_OWNERSHIP)
+    r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익|데이터\s*센터|"
+    + _INDEX_OWNERSHIP + "|" + _SERVICE_ATTACK)
 
 BENCHMARK_STAGES = {
     "krx_foreign_share": ("market_price_or_flow", "flows", 3),
@@ -4707,7 +4713,52 @@ BENCHMARK_STAGES = {
     "policy_bank_program": ("policy_scope_or_stage", "earnings", 2),
     "paired_consensus_revisions": ("analyst_revision", "earnings", 2),
     "dc_supply_forecast": ("analyst_revision", "earnings", 2),
+    "cloud_logistics_interruption": ("cyber_operational_incident", "earnings", 3),
 }
+
+
+def _cloud_logistics_interruption(title: str, rows: list[str]) -> tuple:
+    """Require a provider disclosure and an actual downstream interruption, not exposed users."""
+    if not re.search(_SERVICE_ATTACK, title):
+        return ()
+    # This higher live rank requires at least 100 affected organizations and
+    # multiple stopped sites. Individual accounts are not organizations.
+    count = r"(?<![\d,.])(?P<count>[1-9]\d{0,2}(?:,\d{3}){1,2}|[1-9]\d{2,8})"
+    headline = re.search(count + r"\s*(?:개\s*(?:기업|고객사|기관)|곳)", title)
+    if not headline:
+        return ()
+    lead = " ".join(rows[:8])
+    if re.search(r"모의|가상\s*공격|훈련|대비책|피해가?\s*없|사실무근|정상화|복구\s*완료|오보|부인|"
+                 r"가정|무관|정정|지난해|중단되지|사실이\s*아니|영향이?\s*없|미확인|확인되지|추정", title + " " + lead):
+        return ()
+    affected = headline["count"].replace(",", "")
+    for i, row in enumerate(rows[:5]):
+        disclosure = re.search(
+            r"(?P<provider>[가-힣A-Za-z0-9]{2,24})[이가]\s*(?:지난\s*)?(?P<day>[1-9]|[12]\d|3[01])일\s*"
+            r".{0,24}클라우드.{0,18}" + _SERVICE_ATTACK + r".{0,12}받았다고\s*(?:발표|밝혔).{0,20}"
+            r"(?:기업|고객사|기관).{0,12}?" + count + r"\s*곳에\s*(?:영향|피해)[이가]\s*발생"
+            r"(?:했|하고|하였|한\s*것으로)", row)
+        if not disclosure or disclosure["count"].replace(",", "") != affected:
+            continue
+        provider = disclosure["provider"]
+        parent = re.search(r"([가-힣A-Za-z0-9]{2,24})의\s*자회사\s*" + re.escape(provider), lead)
+        if provider not in title:
+            if not parent or parent[1] not in title:
+                continue
+            if parent[0] not in row:
+                row = row[:disclosure.start("provider")] + parent[0] + row[disclosure.end("provider"):]
+        for detail in rows[i + 1:i + 5]:
+            stop = re.match(
+                r"((?:이번|이)\s*(?:공격|장애)(?:으)?로\s+)(?:[^,]{1,80}(?:됐고|됐으며),\s*)?"
+                r"([^,]{2,48}(?<!\d)([1-9]\d{0,3})곳의\s*물류\s*(?:거점|센터)(?:\s*모두)?에서\s*"
+                r"(?:입하와\s*출하|입출하|출하|배송)[이가]\s*(?:불가능한\s*상태가\s*됐다|중단됐다))\.$", detail)
+            if not stop or int(stop[3]) < 2:
+                continue
+            core = row.replace("이 회사의 법인용", "법인용") + " " + stop[1] + stop[2] + "."
+            if len(core) <= 180:
+                terms = (disclosure["day"], provider.casefold(), affected, stop[3])
+                return "cloud_logistics_interruption", terms, core
+    return ()
 
 
 def _dc_supply_forecast(title: str, rows: list[str]) -> tuple:
@@ -4811,6 +4862,8 @@ def measured_market_change(title: str, body: str) -> tuple:
             or re.search(r"정정|철회|오보|번복|재검토|무산|부인", title)):
         return ()
     rows = [s for s in source_sentences(source_reported_body(body))[:28] if s.endswith(".")]
+    if disruption := _cloud_logistics_interruption(title, rows):
+        return disruption
     if ownership := _krx_foreign_share(title, rows):
         return ownership
     if forecast := _dc_supply_forecast(title, rows):
@@ -5171,7 +5224,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
 
     if change := measured_market_change(title, text):
         stage, terms, _ = change
-        if stage in {"kr_margin_balance", "krx_foreign_share"}:
+        if stage in {"kr_margin_balance", "krx_foreign_share", "cloud_logistics_interruption"}:
             anchor = day if int(terms[0]) <= day.day else day.replace(day=1) - dt.timedelta(days=1)
             try:
                 as_of = anchor.replace(day=int(terms[0]))
