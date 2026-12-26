@@ -642,6 +642,27 @@ def _ceasefire_monitoring_channel_reference(row):
                                   str(row.get('description') or '').casefold()))
 
 
+def _verified_kyiv_launch(row):
+    """Keep the target of a reported launch separate from its launch site."""
+    if row.get('body_verified') is not True:
+        return None
+    original = str(row.get('title_original') or '').strip()
+    metadata = row.get('source_metadata') or {}
+    if not isinstance(metadata, dict) or original != str(metadata.get('title') or '').strip():
+        return None
+    # Accept only a complete affirmative headline. Never infer a target from
+    # a mention in the description, a conditional, a denial or a "from" clause.
+    match = re.fullmatch(
+        r'Russia (?:launches|fires) ballistic missiles? (?:at|towards?) Kyiv'
+        r'( shortly after (Christmas )?(?:ceasefire|truce) ends)?[.]?', original, re.I)
+    if not match:
+        return None
+    timing = ''
+    if match.group(1):
+        timing = ('크리스마스 ' if match.group(2) else '') + '휴전 종료 직후 '
+    return f'러시아, {timing}키이우를 향해 탄도미사일 발사'
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -654,7 +675,7 @@ def direction(stage, row):
         return None
     if _economic_route_reference(stage, row):
         return None
-    if _reported_ceasefire_violation_with_harm(row):
+    if _verified_kyiv_launch(row) or _reported_ceasefire_violation_with_harm(row):
         return 'red'
     if _ceasefire_monitoring_channel_reference(row):
         return None
@@ -837,7 +858,7 @@ def direction(stage, row):
     return None
 
 
-def _summary(colors, background_reference=False):
+def _summary(colors, background_reference=False, general_reference=False):
     red, green = colors.count('red'), colors.count('green')
     lines = ['<b>투자 판정</b>']
     if red:
@@ -845,7 +866,8 @@ def _summary(colors, background_reference=False):
     if green:
         lines.append(f'🟢 <b>대화·협상·완화 관련:</b> {green}건')
     if not colors:
-        lines.append('방향성 기사 없음 · 배경·시장 참고만 확인' if background_reference
+        lines.append('방향성 기사 없음 · 배경·참고 기사만 확인' if general_reference
+                     else '방향성 기사 없음 · 배경·시장 참고만 확인' if background_reference
                      else '방향성 기사 없음 · 시장 참고 기사만 확인')
     lines.extend(('- <b>표시 기준:</b> 초록은 대화·협상·완화, 빨강은 공격·타격·공격 예고·결렬·압박',
                   '- <b>현재 단계:</b> 제안·발언·예고와 실제 합의·이행·공격 발생은 기사 문구로 구분',
@@ -866,6 +888,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                                             '시장자료 확인 보류'))), len(lines))
     core, references, matched = [], [], []
     background_reference = False
+    general_reference = False
     uncertain_reference = False
     satellite_reference = False
     summit_venue_reference = False
@@ -885,7 +908,14 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         row = candidates[0]
         matched.append(row['id'])
         color = direction(stage, row)
-        if color == 'red' and _reported_ceasefire_violation_with_harm(row):
+        launch_caption = _verified_kyiv_launch(row)
+        if color == 'red' and launch_caption:
+            block[1] = row['title_ko'] = launch_caption
+            if row.get('tags') == ['종전·협상', '확전']:
+                row['tags'] = ['미사일 발사 보도']
+                block = [line.replace(' · 종전·협상 · 확전 · ', ' · 미사일 발사 보도 · ')
+                         for line in block]
+        elif color == 'red' and _reported_ceasefire_violation_with_harm(row):
             old_tags = ' · '.join(row.get('tags', []))
             if old_tags:
                 old_label = ' · ' + html.escape(old_tags, quote=False) + ' · '
@@ -1013,6 +1043,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             # even when the uniquely matched source is only market context.
             # Rebuild the reference heading from that matched article.
             background_reference |= context
+            # The upstream section also contains neutral war reporting. Only
+            # describe a reference as market news when its kind supports that.
+            market_kind = stage.non_military_kind(row)
+            if not context and market_kind not in {'oil_market', 'commodity_market', 'market_reaction', 'market_effect'}:
+                general_reference = True
+                row['tags'] = ['참고 보도' if tag == '확전' else tag for tag in row.get('tags', [])]
+                block = [line.replace(' · 확전 · ', ' · 참고 보도 · ') for line in block]
             monitoring_reference_present |= monitoring_reference
             ceasefire_welcome_reference |= ceasefire_welcome
             uncertain_reference |= uncertain
@@ -1091,6 +1128,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 label = '낮은 재공격 가능성 발언·폭발음 원인 미확인'
             else:
                 label = stage.topic_label(row) or '시장 참고'
+                if (label == '이란·호르무즈' and '이란' in title and '내부단속' in title
+                        and not re.search(r'호르무즈|hormuz', title, re.I)):
+                    label = '이란'
+                    row['display_section'] = 'context_reference'
             label = html.escape(label, quote=False)
             suffix = block[0].split('</b>', 1)[1]
             first = f'<b>참고 {len(references) + 1}. {label}</b>' + suffix
@@ -1114,8 +1155,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             output += block
     if references:
         if background_reference:
-            reference_heading = ('<b>배경 참고</b>' if ceasefire_welcome_reference and not any(
-                row.get('display_section') == 'market_reference' for row in rows) else '<b>배경·시장 참고</b>')
+            reference_heading = ('<b>배경·참고 기사</b>' if general_reference else
+                                 '<b>배경 참고</b>' if ceasefire_welcome_reference and not any(
+                                     row.get('display_section') == 'market_reference' for row in rows)
+                                 else '<b>배경·시장 참고</b>')
             output += [reference_heading,
                         ('휴전 환영 발언만으로 합의 이행이나 교전 중단을 확정하지 않음'
                          if ceasefire_welcome_reference else
@@ -1136,6 +1179,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                           '협상 의지 평가·배경 인터뷰는 실제 접촉이나 공격 변화를 입증하지 않음'
                           if statement_or_interview_reference else
                           '정치 발언·전망·구상은 현재 공격·완화 행동을 입증하지 않음'), '']
+        elif general_reference:
+            output += ['<b>배경·참고 기사</b>', '참고 기사는 전쟁·완화 방향 판정에서 제외', '']
         else:
             output += ['<b>시장 참고</b>', '시장 기사는 전쟁·완화 방향 표시에서 제외', '']
         for block in references:
@@ -1143,7 +1188,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     tail = '\n'.join(lines[tail_at:]).split('<b>투자 판정</b>', 1)[0].rstrip()
     if tail:
         output += [tail, '']
-    output += [_summary(colors, background_reference)]
+    output += [_summary(colors, background_reference, general_reference)]
     text = '\n'.join(output).strip() + '\n'
     visible = html.unescape(re.sub(r'<[^>]+>', '', text))
     if len(visible.encode('utf-16-le')) // 2 > 4000:

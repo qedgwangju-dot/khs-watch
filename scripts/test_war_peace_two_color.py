@@ -18,6 +18,62 @@ import war_peace_reconstruction_watch_two_color as presentation
 import war_peace_reconstruction_watch_oct04_guard as quality_guard
 
 
+class VerifiedLaunchTests(unittest.TestCase):
+    original = 'Russia launches ballistic missiles at Kyiv shortly after Christmas ceasefire ends'
+
+    def source(self, title):
+        return dict(id='launch', title_original=title, description='', body_verified=True, body_checked=True,
+                    title_ko='러시아, 크리스마스 휴전 종료 직후 키예프에서 탄도미사일 발사',
+                    source_metadata={'title': title}, link='https://example.org/launch',
+                    tags=['종전·협상', '확전'], rendered=True, classification_color='')
+
+    def test_launch_target_and_ceasefire_sequence(self):
+        row = self.source(self.original)
+        text = ('<b>핵심 변화</b>\n[신규] <b>1. 우크라이나·러시아</b>\n'
+                + row['title_ko'] + '\n보도 07:21 KST · 종전·협상 · 확전 · '
+                '<a href="https://example.org/launch">원문</a>\n<b>투자 판정</b>')
+        before = copy.deepcopy(row)
+        shown, receipt = presentation.project(stage, text, {'articles': [row]}, {}, {})
+        entry = receipt['articles'][0]
+        self.assertEqual(before, row)
+        self.assertEqual(entry['title_original'], self.original)
+        self.assertEqual((entry['classification_color'], entry['display_section']), ('red', 'core'))
+        self.assertIn('휴전 종료 직후 키이우를 향해 탄도미사일 발사', shown)
+        self.assertIn(entry['title_ko'], shown)
+        self.assertNotIn('키예프에서', shown)
+        self.assertNotIn('시장 참고', shown)
+        self.assertIn('미사일 발사 보도', shown)
+        self.assertNotIn('종전·협상', shown)
+        self.assertIn('07:21 KST', shown)
+        self.assertIn(row['link'], shown)
+
+    def test_domestic_reference_does_not_add_a_strait(self):
+        title = '이란, 전쟁 중에도 내부단속 고삐…시위대 처형·대규모 감시망 - 연합뉴스'
+        row = dict(self.source(title), title_ko=title, description=title, tags=[],
+                   classification_color='red', link='https://example.org/iran')
+        text = ('<b>핵심 변화</b>\n🔴 [신규] <b>1. 이란·호르무즈</b>\n'
+                + title + '\n보도 06:47 KST · 전쟁 · <a href="https://example.org/iran">원문</a>'
+                '\n<b>투자 판정</b>')
+        shown, receipt = presentation.project(stage, text, {'articles': [row]}, {}, {})
+        self.assertIn('참고 1. 이란</b>', shown)
+        self.assertNotIn('호르무즈', shown)
+        self.assertIn(title, shown)
+        self.assertEqual(receipt['articles'][0]['display_section'], 'context_reference')
+        self.assertIsNone(receipt['articles'][0]['classification_color'])
+
+    def test_no_target_rewrite_without_corroborated_direction(self):
+        for title in ('Russia launches ballistic missiles from Kyiv',
+                      'Russia may launch ballistic missiles at Kyiv',
+                      'Russia denies launching ballistic missiles at Kyiv',
+                      'Ukraine launches ballistic missiles at Russia',
+                      self.original + ', official denies report'):
+            with self.subTest(title=title):
+                self.assertIsNone(presentation._verified_kyiv_launch(self.source(title)))
+        for override in ({'body_verified': False}, {'source_metadata': {}},
+                         {'source_metadata': {'title': 'Russia launches missiles from Kyiv'}}):
+            self.assertIsNone(presentation._verified_kyiv_launch(dict(self.source(self.original), **override)))
+
+
 class TwoColorTests(unittest.TestCase):
     def setUp(self):
         self.stack = ExitStack()
@@ -58,6 +114,23 @@ class TwoColorTests(unittest.TestCase):
         original = self.prepare(indices)
         self.presenter.verify_alert()
         return original, self.watch.ALERT.read_text(encoding='utf-8'), json.loads(self.watch.AUDIT.read_text(encoding='utf-8'))
+
+    def test_run1093_civilian_references_are_not_market_or_escalation(self):
+        fixture = json.loads((Path(__file__).parent/'test_fixtures/war_reference_heading_run1093.json').read_text(encoding='utf-8'))
+        proof, snapshot = fixture['semantic_proof'], fixture['semantic_snapshot']
+        alert = base64.b64decode(snapshot['alert_utf8_base64'])
+        source = base64.b64decode(snapshot['evidence_utf8_base64'])
+        self.assertEqual(hashlib.sha256(alert).hexdigest(), proof['alert_sha256'])
+        self.assertEqual(hashlib.sha256(source).hexdigest(), proof['evidence_sha256'])
+        shown, receipt = presentation.project(stage, alert.decode('utf-8'), json.loads(source), proof, snapshot)
+        self.assertIn('<b>배경·참고 기사</b>', shown)
+        self.assertNotIn('<b>시장 참고</b>', shown)
+        self.assertIn('가자 지구의 미망인', shown)
+        self.assertIn('가자지구 기독교인', shown)
+        references = [r for r in receipt['articles'] if r.get('rendered') and not r.get('classification_color')]
+        self.assertEqual(len(references), 2)
+        self.assertTrue(all('확전' not in r.get('tags', []) for r in references))
+        self.assertEqual([r['classification_color'] for r in receipt['articles'] if r.get('rendered')], ['red', None, None])
 
     def test_unverified_ceasefire_welcome_preserves_negation_and_market(self):
         row = {'title_original': 'Trump welcomes Russia-Ukraine Christmas ceasefire',
