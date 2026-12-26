@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-26T13:32:19.234595+00:00",
+  "updated_at": "2026-12-26T13:58:16.890950+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1292,16 +1292,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 51574823250,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-24T11:25:26.228592+00:00"
-    },
-    {
       "run_id": 51619196949,
       "outcome": "sent",
       "confirmed_event_keys": [
@@ -1547,17 +1537,31 @@
       "recipient_checks": [],
       "message_topic_present": [],
       "state_timestamp_utc": "2026-12-26T13:32:19.234595+00:00"
+    },
+    {
+      "run_id": 51957657431,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-26T13:58:16.890950+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 0
     }
   ],
   "last_delivery": {
-    "run_id": 51954777783,
+    "run_id": 51957657431,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-26T13:32:19.234595+00:00"
+    "state_timestamp_utc": "2026-12-26T13:58:16.890950+00:00",
+    "source_outcome": "partial",
+    "verification_pending": 0
   },
   "last_selected_events": [],
   "message_corrections": {
@@ -1705,10 +1709,10 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-26T13:32:19.234595+00:00",
-    "queries_total": 488,
-    "queries_fetched": 485,
-    "queries_complete": 485,
+    "checked_at_utc": "2026-12-26T13:58:16.890950+00:00",
+    "queries_total": 492,
+    "queries_fetched": 489,
+    "queries_complete": 489,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
@@ -1763,21 +1767,486 @@
       "recipient_verified": true
     }
   },
-  "freshness_pending": [
+  "freshness_pending": [],
+  "verified_article_history": [
     {
-      "item": {
-        "title": "LG전자 16만8100원 강보합…LG전자·엔비디아 로봇 학습 거점 추진 - 잡포스트",
-        "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBrd1ItckdsMmJiLUktVjNyM3JfUWJBTEd3bEZhVW1fWWxaT0tjYjdsdFo5NGlZV3B1NU9fNTJzVXNGRnZNYjVCZlZuMnhCTkwyY0xaR3JVT2lKemk1bTVQVFFWNjd1cmFqOEdselFn0gFyQVVfeXFMTTk1aWlLZHpleF9tVWkzMGUxdFZtTlBYZ2xRQWZ6ZTFwQVJwNWtqdksyZk5OZXVUY19XcGhEYUh4OXNucXJuSl9INnJ6RjdnMUZtRDFVSl9mSWhBVG9KLU5EMlBzZnVNMVZXTkZJOGlYY2p3?oc=5",
-        "description": "LG전자 16만8100원 강보합…LG전자·엔비디아 로봇 학습 거점 추진 잡포스트",
-        "published": "2026-12-23T05:01:15+00:00",
-        "source": "잡포스트",
-        "source_url": "https://www.job-post.co.kr",
-        "key": "600b4ce4ed34df915713eee8c344419a14950cea9d21076408a0e1bc67c75de4",
-        "group": "lg_factory_loop",
-        "score": 15
-      },
-      "reason": "hold_unverified_publication"
+      "key": "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 물류 협력…“美 ESS·전기차 배터리 공급망 확대” - 헤럴드경제",
+      "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFB4d1EyYXZzZDh6cmdwNXZFQkpTWWdpdFVzRko1Y0g2SVl4Yy1tYnB5cHdHbjJ4ZDgyVnNqSEk5THYxTmo5RGgwV0t2cnFfbXBoRDc3Rl9WSQ?oc=5",
+      "source": "헤럴드경제",
+      "source_url": "https://mbiz.heraldcorp.com",
+      "published": "2026-12-21T23:08:58+00:00",
+      "receipt_run_id": 50922839399,
+      "state_commit": "96c65448b4cb2dfb36d60ce0ec788ac988e9576c"
+    },
+    {
+      "key": "443aa2fd9a057e19e907d6eb7007b668e99aa27bbd7c32f5249b2ee0e3c3e224",
+      "group": "airan",
+      "title": "NIA, 국내 최초 엔비디아 ARC-PRO 적용 연구실증망 가동 - 컨슈머타임스",
+      "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE4ySVhvNFZya0lVZmtiS2tIc0FRVjdETWFPZ3BJcDRaeGdHZXRfcnVtbkIwRW5EalpOQWlHcWt6MEFzWXQ2RkppcmM1OEl5N0g4VlVna3ZEaUZxRllkNVJDNEkzOTN0bFN3MEE?oc=5",
+      "source": "컨슈머타임스",
+      "source_url": "https://www.cstimes.com",
+      "published": "2026-12-21T19:08:46+00:00",
+      "receipt_run_id": 50922839399,
+      "state_commit": "96c65448b4cb2dfb36d60ce0ec788ac988e9576c"
+    },
+    {
+      "key": "65671c14753e4ca6c610d26136b4b04cecddc662cb3e2772cf927118574b972e",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 배터리 공급망 강화…조지아 LFP·대형 ESS 물류망 뚫는다 - 위키리크스한국",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5OMHBIOFY3SW5WZG5qbVVnVjlMSS1DZEV1cHRZOVRyT3R6aXhIdGFPblZSU3ZEMm1rZjFKUGZSZU5qVlVRb0dOeXU1UURiY1BObHJHZXFEZTcxNGRUTE5rZWFaTzFqU0xZT0ZXc0RQSmI?oc=5",
+      "source": "위키리크스한국",
+      "source_url": "https://www.wikileaks-kr.org",
+      "published": "2026-12-22T01:04:27+00:00",
+      "receipt_run_id": 50943655118,
+      "state_commit": "7efb5448886f46a558fe40600541eac47f663b19"
+    },
+    {
+      "key": "73bb1b02c24fa19b80aa488be3c92786e3ac5eba125d3f2cf8d3ea42d4475548",
+      "group": "ess_battery",
+      "title": "현대글로비스·SK온, 북미 EV·ESS 배터리 통합 공급망 만든다 - 아시아경제",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5OQW9LbjlBVUhTclU4WkNFYXRXdTlBcDl4UTRQVVRNSmpKRjZVaEE1Q3ZzbVBWQ1VUNXhxV1lOaFlBZ1dXVm9TU2xCRXJiMTh1RW5aYUlUNUdiZlFsVlRIaQ?oc=5",
+      "source": "아시아경제",
+      "source_url": "https://www.asiae.co.kr",
+      "published": "2026-12-21T23:28:34+00:00",
+      "receipt_run_id": 50943655118,
+      "state_commit": "7efb5448886f46a558fe40600541eac47f663b19"
+    },
+    {
+      "key": "88fcd8a522dd30194dd2ef32ae2c7d71e9ad84032cb7fe24d04f29dd3ad96c21",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 ESS 물류 협력 - 디일렉",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9xaUJSSXpFTnRIcndEUTNJT3Y2VW5XakpTcGduOHhzREdHb2M4RjcxWmF1Q2FTMEozbkZhTzFnVkh4MmZfdkxtX3FGUTBmY2NfaFVfLVpvNUJSN2hoRmZQcUsxSmY5Zw?oc=5",
+      "source": "디일렉",
+      "source_url": "https://www.thelec.kr",
+      "published": "2026-12-22T00:19:38+00:00",
+      "receipt_run_id": 50943655118,
+      "state_commit": "7efb5448886f46a558fe40600541eac47f663b19"
+    },
+    {
+      "key": "2599610cb618fab9bb9676aa3b428a119c5b7a0526ae3ca139260f0bcdca816f",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 물류 협력…美 ESS 사업 경쟁력 강화 - 뉴스핌",
+      "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9USnpwei01aGtWWU9JUWRBVU9rMGM5ME1aNFhNQUpmRjluWG14S2JJZ1pGeGNEWGR5V3c3S3VkSWduNEY4QWo2MURVTk95ZEpZWTZWTThaNWlBb2xW?oc=5",
+      "source": "뉴스핌",
+      "source_url": "https://www.newspim.com",
+      "published": "2026-12-22T00:06:00+00:00",
+      "receipt_run_id": 50943655118,
+      "state_commit": "7efb5448886f46a558fe40600541eac47f663b19"
+    },
+    {
+      "key": "2e1ce688041755b38c026a9feb2e7ac7ff130a91628a7bc2edc0ea8fc2465f7c",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 美 ESS 물류 협력…완제품 운송까지 확대 - 이데일리",
+      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNNjI3WHQyc3dnWFZMenhXaEpkdG5fRUg3VnRjNzhyZS1zaVBLcWh2RHpTcWRKcXEtSUJwRTZvSWdIOTZ0c09ZRmRnRlhfM1IzN2xKM0R2dWdlXzF0MnRseWRWUEhCYWl4YVZzY3BZRGl6Q1NwVTZXSmlzU3prSUVRcg?oc=5",
+      "source": "이데일리",
+      "source_url": "https://www.edaily.co.kr",
+      "published": "2026-12-21T23:36:31+00:00",
+      "receipt_run_id": 50943655118,
+      "state_commit": "7efb5448886f46a558fe40600541eac47f663b19"
+    },
+    {
+      "key": "8cbf8d7a128561e61b36f6d19c9a0b9ba8a5f5300764b5c28f174ff8490a8c5f",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 손잡고 美 ESS 배터리 물류망 구축 협력 - 뉴시스",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5PMHJmckFLQjRtOVp6VHEtZUprSkJ0UWoxUXp4MHNpYzRaZUR5LWVHa1dRYzRTaDV2a05Vb1lDUHpXR1FNTW5oN3BsdkI2WkFXSXhYYjVLYWtYOFdfR3VESNIBeEFVX3lxTE8zalVuMnZaUXNoM2RYZzRuRGUyOE9MZUVHM2tOdHlmZ2ROTzdCT0ZKSEtFTzRsSjdobnNKbndILUsyT3JwanZQWmJVOE0tdGVNc0hnX0dLSEViNWQ3MS1BcFBuOGg3SkVwSUR2RnhXNlNzUmdwMDNmQg?oc=5",
+      "source": "뉴시스",
+      "source_url": "https://www.newsis.com",
+      "published": "2026-12-21T23:30:13+00:00",
+      "receipt_run_id": 50943655118,
+      "state_commit": "7efb5448886f46a558fe40600541eac47f663b19"
+    },
+    {
+      "key": "dcc30dce218c093b9988d28cd7b863fdb2e62ab2a85b403be901aad31b356bc9",
+      "group": "ess_battery",
+      "title": "SK온·현대글로비스, 북미 배터리 물류 협력 확대…ESS 공급망 경쟁력 강화 - Korea IT Times",
+      "link": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9zTDZpZERwcThWek9EV3pNekhxS1FJRnR4eklyZE90enhHVTFzRG9VYjA5a3N5am1BMnVYelpVcFZLWnJxY1ZxcW5rbmNHMmFLVUxmd0ZWTnNELXFUdnFLRzR0Nm5MQ2ZxdExRbWN1cw?oc=5",
+      "source": "Korea IT Times",
+      "source_url": "http://www.koreaittimes.com",
+      "published": "2026-12-22T02:18:53+00:00",
+      "receipt_run_id": 50969512906,
+      "state_commit": "9b07bb74edac8db9bb47ff349da0e9d837a38b09"
+    },
+    {
+      "key": "fc46fb0eef703e40362a0b2d5af2cf922d846b4babb9d372afc4ff81d5ef0a7d",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 ESS 공급망 강화…배터리 운송부터 재활용까지 - 메트로신문",
+      "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBNMHhOS3k1SGtVM2tQZkJ4RG5xS1JSb2RseHZvX2pBNzRHSW9GRHhjdHlDVnRlRWcwMExuM0dJRnhKU2xrcW5HY2tGUnFlUWRtdnFxVG1XUWFGU1FmM1lMYQ?oc=5",
+      "source": "메트로신문",
+      "source_url": "https://www.metroseoul.co.kr",
+      "published": "2026-12-22T01:25:45+00:00",
+      "receipt_run_id": 50969512906,
+      "state_commit": "9b07bb74edac8db9bb47ff349da0e9d837a38b09"
+    },
+    {
+      "key": "91d7f80af3018881603f982c0223f083c62998b362b42d88a0e10d637f48e38c",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 물류 협력 업무협약…미국 ESS 사업 강화 - 연합뉴스",
+      "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9jYVFhMy1zYlFKNDI1ZDQ0WU5UWEFiS2RFUHRtenpwaGQzV2lhVWtPakwtVmhmQmJGYU1vLVBHUW9sX1pCYlZYSElSbWpSNEZxNmx3OXlybmtITjjSAWBBVV95cUxQQ2I4V1B4OEVDa0liUmdYdlMxVlVHUUo0R0VSMGtwR3pCX3I3a3V1U3VvT0hOQXpHTXJnQk5mZGdsdkltSkZnSW53bC1oRnRkaXZnMnZtVmRSallER3ZmUGo?oc=5",
+      "source": "연합뉴스",
+      "source_url": "https://www.yna.co.kr",
+      "published": "2026-12-21T23:54:46+00:00",
+      "receipt_run_id": 50969512906,
+      "state_commit": "9b07bb74edac8db9bb47ff349da0e9d837a38b09"
+    },
+    {
+      "key": "95640963116e84208c4744b10aae5dda9f0c44f6a86c99f52a72ceb0f0ec233e",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 ESS 물류 협력…현지 운송 체계 구축 - 글로벌이코노믹",
+      "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQMnVfRmt4UXNrRkVqNWJ5bVd1OUZKYVBxV19xR1VIUUJfeFZOSW5rMHMxeGxGNDdpVllyRThPVGZjLXJSUU50cndwSGhfbXVMc01kbG9jcmRfYWJqaWFzUFA0MDRaRGdTTUxHZGtnbHk3TF9kcVgwWG1pOVpVanNQZlB3?oc=5",
+      "source": "글로벌이코노믹",
+      "source_url": "https://www.g-enews.com",
+      "published": "2026-12-21T23:22:41+00:00",
+      "receipt_run_id": 50969512906,
+      "state_commit": "9b07bb74edac8db9bb47ff349da0e9d837a38b09"
+    },
+    {
+      "key": "0bb9ae76e2db89d533d30c4edcbf955226ae58600e66afec1d15ce3b585bbe3b",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 '美 ESS 배터리' 물류 협력 확대 - 파이낸셜뉴스",
+      "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5QOFVjZ0Q0OTZQdEZBN2EwRjFUUi01T1JZZlNVZVlxSzNjd1lBS3RxWUpINXpBYWRlYlNjYWVyYmJISFNUU2cxbGNlNUszWWpLQTN3UGozVjV4QQ?oc=5",
+      "source": "파이낸셜뉴스",
+      "source_url": "https://www.fnnews.com",
+      "published": "2026-12-21T23:17:51+00:00",
+      "receipt_run_id": 50969512906,
+      "state_commit": "9b07bb74edac8db9bb47ff349da0e9d837a38b09"
+    },
+    {
+      "key": "ecca8e0c0a8fd18bdeadb54855892c32885dcba9406e064c2d04e317f8f4297d",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 ESS 배터리 공급망 협력 - 전자신문",
+      "link": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5GVURhTnJ2aEVCM3RoVTd0ZzVLOTlkb1A3clZhVmdRc04yRS1MTzEwcEhsWll1NW9OQ3BYZVNQNm9pNkY1ZUl4eWdWVEowdw?oc=5",
+      "source": "전자신문",
+      "source_url": "https://www.etnews.com",
+      "published": "2026-12-22T05:08:55+00:00",
+      "receipt_run_id": 51014263734,
+      "state_commit": "6be767b6998df9f9c1359315046b4e92ffa0f10f"
+    },
+    {
+      "key": "2249afe3c5075cca04eb971e4466cb361c7ce46c2801c08cb77675f9790e8df8",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 손잡고 美 ESS 공급망 강화 나섰다 - ER 이코노믹리뷰",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBodUtqTGVqb2pRQ2NDUVdjNjZuRFlLWWVvd2NIcGJfakhKMEh1clRTajlWQk1YeWR3cXg1MEloVWZEU1RMWTFDZGw3WmVLVzRjTW5PVU5wdEFUTVpXT19fMGhHaGhVVHB0aGs4aw?oc=5",
+      "source": "ER 이코노믹리뷰",
+      "source_url": "https://www.econovill.com",
+      "published": "2026-12-22T05:15:30+00:00",
+      "receipt_run_id": 51014263734,
+      "state_commit": "6be767b6998df9f9c1359315046b4e92ffa0f10f"
+    },
+    {
+      "key": "f8a32aed7e5e1db167e20985592c5d97db1d37b6bf22e9d34442b2a1ca12a54d",
+      "group": "ess_battery",
+      "title": "SK온·현대글로비스, 북미 ESS 배터리 공급망 협력 강화 부제 - 투데이에너지",
+      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE03SFp3ZUpYR2ZicW1CZFB2eExLaS13WHZ3YVVVX2M4WHhNakZNcV92M0VkaE9jS25uWmJkaHZGaFJFazV5M0lhSTBWcFpza3kxZ1N6eXE3X0trSDhoN25MbXI2U1h0QTNVQ0RIWnN3?oc=5",
+      "source": "투데이에너지",
+      "source_url": "https://www.todayenergy.kr",
+      "published": "2026-12-22T02:27:10+00:00",
+      "receipt_run_id": 51052417584,
+      "state_commit": "3ad4a0b2dfaeffc610d111ea4354b0533fd52619"
+    },
+    {
+      "key": "c12582786bad472abaec60dbd5ee57fa10b2eb2c08620f37e184a4a462399c70",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 美 ESS 물류 협력…현지 공급망 강화 - 브릿지경제",
+      "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE51TXozVEsxaWg3bF82aGdlS2lBZGdPVXVSUV9xYTdmRUdBR2VJaVowLVQ5Q3YtOWtzSldqWHEzTFprUUNqZTBrRnJ5NWpqT1U3NUg0YnFTcHl4Zw?oc=5",
+      "source": "브릿지경제",
+      "source_url": "https://www.viva100.com",
+      "published": "2026-12-22T00:23:00+00:00",
+      "receipt_run_id": 51052417584,
+      "state_commit": "3ad4a0b2dfaeffc610d111ea4354b0533fd52619"
+    },
+    {
+      "key": "635754741ee2279d2b089e35992dd579d8a9d00a658fe278265f6b50c7df34ce",
+      "group": "ess_battery",
+      "title": "가동률 30%대 SK온, 美 ESS 양산·물류 ‘투트랙’ - 서울경제TV",
+      "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5vVTF0NnJ1cGJiTngtWjhHOFJDWUFpODhZb3hPSHRDSHB4VHpPMmhIbGVqLWJUOFE3VW1wWEhqTFAweXJXbnhZYTJaMG9ldWR2dzJsQTVDOXhiUzl1U3VUcGJmNkM?oc=5",
+      "source": "서울경제TV",
+      "source_url": "https://www.sentv.co.kr",
+      "published": "2026-12-22T09:42:43+00:00",
+      "receipt_run_id": 51052417584,
+      "state_commit": "3ad4a0b2dfaeffc610d111ea4354b0533fd52619"
+    },
+    {
+      "key": "ac49fd29b626a3ca85346c8154c5f11e5ee8056eb3d6e3267b24c90439b51331",
+      "group": "ess_battery",
+      "title": "SK온-현대글로비스, 美 ESS 배터리 물류 협력 확대 - 아주경제",
+      "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5fb1EzZ2QwWmZiUloxbF9yT1VUSXdBY2h3c2VXRW9hcENlaXZGNnB3ci1DQnFYRlJkQmZHTkNSdldCUzUwdTE3Nlc5bkJMS1FJUU5wdkhvRzg?oc=5",
+      "source": "아주경제",
+      "source_url": "https://www.ajunews.com",
+      "published": "2026-12-21T23:11:08+00:00",
+      "receipt_run_id": 51052417584,
+      "state_commit": "3ad4a0b2dfaeffc610d111ea4354b0533fd52619"
+    },
+    {
+      "key": "34f1c44ebdf8e08abf193a6416a1bdec4138f3876751758ffc233a577806c637",
+      "group": "ess_battery",
+      "title": "SK온·현대글로비스, 북미 ESS·전기차 배터리 공급망 MOU 체결 - 데이터뉴스",
+      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1LcXB6NGZoeVJ5UUxGSFd1Smx2Ykl1czhLcFlzajliRkhwa2VYQmRSQW5udGwwVXBPbDJPalFfM2ctWE5XRS1uZHdZQjdCUDJtR1FadVZZMVNMUjJzZUhB?oc=5",
+      "source": "데이터뉴스",
+      "source_url": "https://datanews.co.kr",
+      "published": "2026-12-22T00:19:42+00:00",
+      "receipt_run_id": 51112590449,
+      "state_commit": "26f61b4ec4b6e262d7f531758d0dd9a10afd5bda"
+    },
+    {
+      "key": "f0f6ae6a72ae84f1079b9be40f7733f3409bb5c8ae8edf81c04a8a30848abc38",
+      "group": "figure_ai",
+      "title": "Introducing The Loop: Real-World Reinforcement Learning at Fleet Scale",
+      "link": "https://www.figure.ai/news/introducing-the-loop-real-world-reinforcement-learning-at-fleet-scale",
+      "source": "Figure AI",
+      "source_url": null,
+      "published": "2026-12-22T12:00:00+00:00",
+      "receipt_run_id": 51112590449,
+      "state_commit": "26f61b4ec4b6e262d7f531758d0dd9a10afd5bda"
+    },
+    {
+      "key": "ddf6367ac3d61e577b94ba18a6a27debb100881f9c48508e61cb97a543096a1d",
+      "group": "lg_factory_loop",
+      "title": "로봇 만드는 LG전자, 가르치는 LG CNS…피지컬 AI로 뭉친 LG그룹 - 소셜밸류",
+      "link": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE02YXNJdVhJV2c2SzZFWk9vN0xWZGJHaTZhZlVpXzhJMUx2MXh3RC1EN2ZUOFJsMFlBYlJydzdPbjlPWmdTaDNfbjR1V0UyM0piMG5JbC1JUjFiMzVuMFdnd2xlc9IBbEFVX3lxTE1Ua1JDYjdMeVgxMFh0aG9fNXJZbHoyQl9lODlvUkp5LUo0VURBX0R6YWpOX3NhVlVQRmsyWkNZM1BPT01ncDJ6UEZ3QUxEdEZFZE1Ua014VnJHRnpRdXRWZmFRUEhCR2prNGRZaw?oc=5",
+      "source": "소셜밸류",
+      "source_url": "https://www.socialvalue.kr",
+      "published": "2026-12-22T04:55:27+00:00",
+      "receipt_run_id": 51112590449,
+      "state_commit": "26f61b4ec4b6e262d7f531758d0dd9a10afd5bda"
+    },
+    {
+      "key": "bf72c3c9221d5abd1fa21edb77d6741ef83b38513c5f84cc4daca89ef9376daf",
+      "group": "ess_battery",
+      "title": "SK온-현대글로비스, 미국 ESS 물류 협력…공급망 경쟁력 강화 - 신아일보",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1EblpFNjJrZFpLbE0yU2RKSjBTWE9ndFQ1S09mRjZtckVBdzUtOUZ1T3FhXzdwVVpyUWJtOVhMWGQybGxYeXFvSU1BOVRBbVFUZkozQzRNSmtpbVFuRHc4bkNvdzZxSm9KOHgxb1hPMHA?oc=5",
+      "source": "신아일보",
+      "source_url": "https://www.shinailbo.co.kr",
+      "published": "2026-12-21T23:44:07+00:00",
+      "receipt_run_id": 51112590449,
+      "state_commit": "26f61b4ec4b6e262d7f531758d0dd9a10afd5bda"
+    },
+    {
+      "key": "b8ba187bb62c21da68f87219b20bbacf18ba1fdaf9ae5a1192244edf2e53ad5c",
+      "group": "ess_battery",
+      "title": "SK온·현대글로비스, 북미 ESS 배터리 공급망 협력 강화 - 투데이에너지",
+      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE03SFp3ZUpYR2ZicW1CZFB2eExLaS13WHZ3YVVVX2M4WHhNakZNcV92M0VkaE9jS25uWmJkaHZGaFJFazV5M0lhSTBWcFpza3kxZ1N6eXE3X0trSDhoN25MbXI2U1h0QTNVQ0RIWnN3?oc=5",
+      "source": "투데이에너지",
+      "source_url": "https://www.todayenergy.kr",
+      "published": "2026-12-22T02:27:10+00:00",
+      "receipt_run_id": 51150995420,
+      "state_commit": "ccb784e7318919237a268b845be83e7bd80d995e"
+    },
+    {
+      "key": "37df2ab728e3d94aa228d4396b669140619561b7e502c9e83b9eefcd1886b4e8",
+      "group": "figure_ai",
+      "title": "Figure AI, AI·휴머노이드 핵심 업데이트",
+      "link": "https://x.com/adcock_brett/status/2135405574384984472",
+      "source": "Brett Adcock (Figure AI/X)",
+      "source_url": null,
+      "published": "2026-12-22T16:02:17+00:00",
+      "receipt_run_id": 51150995420,
+      "state_commit": "ccb784e7318919237a268b845be83e7bd80d995e"
+    },
+    {
+      "key": "5fbb3e9d4e85b5cb9eedc92a81f2b587c99cf3fe9f45717d9a39be0df1a6973e",
+      "group": "ess_battery",
+      "title": "SK온, 현대글로비스와 북미 ESS∙배터리 공급망 강화 - 에너지플랫폼뉴스",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE4wTEF0U2VOU1lNQXR6YXRCZUI0c0xQZHpJS2lYSXZreVNwQmVnZ2JGQm1YTlRZM29iMmMxU2stalJ3S3hUR0NBdkROaGpYNlNlUkh0UklXT3Z3R2lqNWJuUDJzbnpQZU5NOWtwMtIBcEFVX3lxTE8zeDBLejc4eG9fZmI5ajh4QnVkSVdYWVFJWHpGRl9LR1dyZC1rVExIelZuaHhVTS1KMGRWVE5ZVXNXanVtbEMzZWxMWklEQnJXdGZoS0tQNVduT1JFVDR3MU1UZUVHbjZodWFIcXNlVHI?oc=5",
+      "source": "에너지플랫폼뉴스",
+      "source_url": "http://www.e-platform.net",
+      "published": "2026-12-21T23:17:12+00:00",
+      "receipt_run_id": 51179823706,
+      "state_commit": "60ce60b11e1b217e7daa365e1f253abec42cb453"
+    },
+    {
+      "key": "88b7b1786f1a603fae17ed6fdbb6c7f87e22df1ae3eca775ec177b04042718ab",
+      "group": "ess_battery",
+      "title": "K배터리 3사 ESS 수주 '순항'..연말까지 뒷심 발휘 - 머니투데이",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9zZ2Q3aEIwaWxzVmtmTUcydTJsRG1FS3ZZYnNkNWpFS0tEWDEyUGdxZHM3MGp3Y3hKa3dBVnVBZ0UzY2xpM0hwZXNRS25EN2dxSnppYkRkUGo2dWtZQmRZT1lTZ0t3VzV6ZWduUdIBckFVX3lxTFBSR05BTkJxOC1oQkNWMzR6Yjc4dDUwakRpRjlYM1kxblc2TzA2eDY0RnNBUS1GYkNqdmI2ekNwZG9sRWNoNThiVjVGVWdJUmhYaXJwYjVxTTI1LUppTzk5aWVLbG9ib0JmMTZNeW1wVzUzQQ?oc=5",
+      "source": "머니투데이",
+      "source_url": "https://www.mt.co.kr",
+      "published": "2026-12-23T08:40:00+00:00",
+      "receipt_run_id": 51302393865,
+      "state_commit": "2b2d3c46f90ad38b9a4ccecd7e769f4986dc6f77"
+    },
+    {
+      "key": "b0e03336553825e2407275a7178ad03d98ff853378cebc3dd17727d8b62b358b",
+      "group": "ess_battery",
+      "title": "[기업탐방] 한중엔시에스, “삼성SDI의 ESS 생산량 증가와 신규 UPS 사업 확대에 대응하면서 핵심 공급 파트너로서의 지위를 강화” - 네이버 프리미엄콘텐츠",
+      "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBRRzVoZnQxOUpSVE9lOVVrS0hHMlBIajl0Y1FkUDZTZk9xOUJ3UC1ZM25VeF9yczd6RW9Kc1hFengwdzYwR295RHNmdGFYNkN2RGlHMDFFUEZkOXcxbzkzNFRNc0xNQkhlaDYtZ3ZmTnV3VFIzN0F1aw?oc=5",
+      "source": "네이버 프리미엄콘텐츠",
+      "source_url": "https://contents.premium.naver.com",
+      "published": "2026-12-23T01:30:00+00:00",
+      "receipt_run_id": 51353956365,
+      "state_commit": "ab44da78ad63d0cdb781113e17e38b13b4812e87"
+    },
+    {
+      "key": "907de022177f10046a1d3195d1a966ae079f1fca16075e4a36ca0ac1329be90f",
+      "group": "hyundai_atlas_rollout",
+      "title": "현대차그룹, 보스턴다이내믹스 지분 100% 확보 추진... 피지컬 AI 가속화 - 다나와 자동차",
+      "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9keXMwZEFQTmtMeGN0OHhfbGltTjVQNm41YVR1VThHdlgwNVBtSzV6VnlEMk1QaHdXMnNOWGpuTEUtNl9wSF9NZXhSQ0k?oc=5",
+      "source": "다나와 자동차",
+      "source_url": "https://auto.danawa.com",
+      "published": "2026-12-23T14:56:58+00:00",
+      "receipt_run_id": 51427205440,
+      "state_commit": "58b04613a70a9fc415c7f7ef08568b70ee522cfa"
+    },
+    {
+      "key": "c660b1124905d9cc2983ef965eed4cb1ef8efa9e0371c2ed3286ea2f1c96ab4d",
+      "group": "hyundai_atlas_rollout",
+      "title": "아틀라스, 현대차 공장서 부품 배치 98% 성공...상용화 속도전 - AI타임스",
+      "link": "https://news.google.com/rss/articles/CBMiakFVX3lxTE53cklmSUZYLUtnRFN6LWpTVV9HM3l6VlhheWxpSXpyVUgxX1Y0czJvVk53dHFaMXlHeG9pSUVqSHFQRXRGdXNucjRQdWI5S2otZHZ6Q2o0VlFHMmQyRHRQNnRYNHpFYW9xbnc?oc=5",
+      "source": "AI타임스",
+      "source_url": "https://www.aitimes.com",
+      "published": "2026-12-21T05:00:50+00:00",
+      "receipt_run_id": 51427205440,
+      "state_commit": "58b04613a70a9fc415c7f7ef08568b70ee522cfa"
+    },
+    {
+      "key": "caf4a232109a7bd92b6c59123067ac280b50bc6220464b7007fd8b01bfebdd42",
+      "group": "lg_factory_loop",
+      "title": "빨래 개고 청소하고. LG전자 CES 2026에서 홈 로봇 'LG CLOiD' 공개 - 다나와 자동차",
+      "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFA4Q2t5Y1l3VTFBMTJUaG1mLWk1bVJ0R0g4d1cxcTM1ZTRwaG83S2hRYzNiQVk2bnJVemQyRENCLUx5bklLRHJTZG5LMTk?oc=5",
+      "source": "다나와 자동차",
+      "source_url": "https://auto.danawa.com",
+      "published": "2026-12-23T14:16:31+00:00",
+      "receipt_run_id": 51476022492,
+      "state_commit": "4f859b00579385a31748165ff85227ce541c64e7"
+    },
+    {
+      "key": "1c854a4c2b36e2ff9c7fd8fd9edcb6bb6df2270268eede0cd75e9971fb535953",
+      "group": "lg_factory_loop",
+      "title": "로봇 두뇌 키우는 LG전자…데이터팩토리에 1000대 배치 - IT조선",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFAtUkt4TW9kbGRYenFVdVFaX21mX0FhanBjQTVnWC1pdWVQYlR2UzN2WGc4b2xhZGJZNzQyeElnbFVHSU5OV2I1bmRvWlZVczBNVTA1RFFlUHN6dlNWSHBsM0VZaWxzWTBBOVpZc1ppeWHSAXRBVV95cUxOT2xNMUROQmdUb0s5T3RmNFAxVlhlUjNRRU90WGYyV2FkUkZ1M1pvLVo0ei14aG9tbXpQVGFWamJvaHk0Zms5UmNUeG1US2ZaMkJRYnRadHlQSGwyci0wcWRYM3FlTHBSU1lNT01KQzdfMTVidw?oc=5",
+      "source": "IT조선",
+      "source_url": "https://it.chosun.com",
+      "published": "2026-12-24T02:43:39+00:00",
+      "receipt_run_id": 51498226340,
+      "state_commit": "243ec02b8bc5368699561856fce2e7d272fc46b1"
+    },
+    {
+      "key": "fa1fb5713a6c5ff067b9a5f4fd5ffa2a11051593fd5052a17944ec93f99233ab",
+      "group": "lg_factory_loop",
+      "title": "[단독] LG전자, 데이터팩토리 로봇 1000대로 늘린다…피지컬AI 상용화 속도 - 서울경제",
+      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5BcktRNlZqcmctUjRuVUFCRHMxdmQ2NG51a05NdDhLS1Yzc0VkanRDQ2swRjFPYXVWTzMtV21UWEVHWU85M0RDOFotTkl4MWRjQUHSAVNBVV95cUxQNzlDYXRKV1ZMWlFOTVctWTFFRFBiRDNpOFJaeVRHT3FhenBrdnhtc0ZXYTZ3ZDFxZXpsYkVzOExZTTdCVXZHSDR6VzhmTFcwcU4xMA?oc=5",
+      "source": "서울경제",
+      "source_url": "https://www.sedaily.com",
+      "published": "2026-12-23T07:56:52+00:00",
+      "receipt_run_id": 51498226340,
+      "state_commit": "243ec02b8bc5368699561856fce2e7d272fc46b1"
+    },
+    {
+      "key": "d82f55ac999e73277d482357b7493d6dbd8ff4c8693fd6df2e08cc7ca836b277",
+      "group": "ess_battery",
+      "title": "K배터리 3사 ESS 수주 '순항'..연말까지 뒷심 발휘 - 머니투데이",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9zZ2Q3aEIwaWxzVmtmTUcydTJsRG1FS3ZZYnNkNWpFS0tEWDEyUGdxZHM3MGp3Y3hKa3dBVnVBZ0UzY2xpM0hwZXNRS25EN2dxSnppYkRkUGo2dWtZQmRZT1lTZ0t3VzV6ZWduUdIBckFVX3lxTFBSR05BTkJxOC1oQkNWMzR6Yjc4dDUwakRpRjlYM1kxblc2TzA2eDY0RnNBUS1GYkNqdmI2ekNwZG9sRWNoNThiVjVGVWdJUmhYaXJwYjVxTTI1LUppTzk5aWVLbG9ib0JmMTZNeW1wVzUzQQ?oc=5",
+      "source": "머니투데이",
+      "source_url": "https://www.mt.co.kr",
+      "published": "2026-12-24T07:38:17+00:00",
+      "receipt_run_id": 51539607388,
+      "state_commit": "5b696adcb02d2c03012bfcde2f31161781cc6ec7"
+    },
+    {
+      "key": "635d6c05f7fc4a56a183a9c274ac5504006b8d14cf321bbee45544820a695ff7",
+      "group": "ess_battery",
+      "title": "[2026 배터리·에너지 10대 뉴스] K배터리 ESS 승부수부터 석유화학 구조재편까지 - 뉴스투데이",
+      "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBvcmdzLThrMlBWVlcyNXJZYVBCZnplNmRuc0d2SVc3NWc3UUNQbW1Lb01adERhS1k5cmNrMnp5NzhCT3pNbEU2VVlicmwtZVE0TUNWb3lIaE4xTEk2bmc?oc=5",
+      "source": "뉴스투데이",
+      "source_url": "https://www.news2day.co.kr",
+      "published": "2026-12-24T07:21:00+00:00",
+      "receipt_run_id": 51539607388,
+      "state_commit": "5b696adcb02d2c03012bfcde2f31161781cc6ec7"
+    },
+    {
+      "key": "8c2b160432a8a0d3081f42e30064e51ce6f429e2b4e5539ecbec339ebf5a2de6",
+      "group": "robotis",
+      "title": "[로보티즈 리스크] 해외공장 가동 지연, 방산 물량 이연… 순찰로봇 충돌까지 - 뉴스클레임",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE15TkFIeklwVjBkZ2JIS1lOY3BOSjhCVmtfeThwZFJOWGlBaUZzTXlfMWl2Q2VjWk9DbUxvQ3h5VEZyZnlaYl9ja3JoMWcycnlUVGdTLUE4d2JaWHhLQmVfbEtORnRvQllJY2xDTzZJY3bSAXRBVV95cUxQU0dMMWlfSnM1RUxmdkptR1lQZEhWSXZ3SkFFVU54MEVDamtKcS1NUFlfcHRIQlkxZUZlS2NkdXZuRGRCQW14b3ZqanF2ZDVsbHdwVkhYbWQzUERIVW5SRFM0Nms0SEVub3ZjOWRva2VodjIzSQ?oc=5",
+      "source": "뉴스클레임",
+      "source_url": "https://www.newsclaim.co.kr",
+      "published": "2026-12-24T08:27:22+00:00",
+      "receipt_run_id": 51619196949,
+      "state_commit": "147025a9c3dc74483a7334317ac566c4c747960c"
+    },
+    {
+      "key": "5a397f9cb1fe09aab21114b47f2fd1e4e91abaa611d7fb2f18fa2a5334af8cdd",
+      "group": "lg_factory_loop",
+      "title": "[베어로보틱스 리스크] LG전자 로봇사업 인수 2년차… 美 상표 잠정 거절·국내 판매망 축소 - 뉴스클레임",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFB2eGVlSGFKaEJvQnJmNDFQczc3Ni1Qd0huTzh4TUNLU2RrbjViSm1lTFdoUF9LUkhZcjduU1hieGdSN0V4NnpjVEhRS3pNUlRUSmU0R3p0S2VIUXdzckZwR1BncDJsdEd0TmQ0SXBUcUXSAXRBVV95cUxOOVduS2pXTkdzLVd0dTZzQWdoMi1uV1pfVEp4Mm9KVjI4eFZpVFY4bTdNTUVWeVBXM25sVWNQX1VJYWpadE55SXRENmJzTTJPYU1zc1U5TmhXcDdDY09fRVBVUDgxWUpra3h6Vl9jWDVSbGlsWQ?oc=5",
+      "source": "뉴스클레임",
+      "source_url": "https://www.newsclaim.co.kr",
+      "published": "2026-12-24T08:27:22+00:00",
+      "receipt_run_id": 51619196949,
+      "state_commit": "147025a9c3dc74483a7334317ac566c4c747960c"
+    },
+    {
+      "key": "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336",
+      "group": "ess_battery",
+      "title": "삼성SDI, 2조 원대 미국 ESS 시장 진출... 전기차 배터리 라인 LFP 전환 - 다나와 자동차",
+      "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBwalFXZG9KY1oxZ2QzS2tlQzFwczNPTTlYUHNzVHdQMUpLTk1UU19XNVUySDUwdnhfVEFfN3hSNW9OUHdTMEppM2NJOUhxdHRJbVlnTVBWNlZDeWRMWkRtVmZR?oc=5",
+      "source": "다나와 자동차",
+      "source_url": "https://mauto.danawa.com",
+      "published": "2026-12-24T05:28:17+00:00",
+      "receipt_run_id": 51645818658,
+      "state_commit": "0482e312d002202abd5ced7f31e793e5c10cb3a9"
+    },
+    {
+      "key": "97e26560a987111e89c2d78744ea5575900b270a6a4a469d86146665b2c062cc",
+      "group": "ess_battery",
+      "title": "삼성SDI, 2조 원대 미국 ESS 시장 진출... 전기차 배터리 라인 LFP 전환 - 다나와 자동차",
+      "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOcUtxSG1zZENLak85amZGZi1MQ1dYLTZHRm91MU5KVmFaMFI5R1BNN204T2FnZWFWV3poVmVfdlhXUENGSHZySmdFQ0lTV3p1MUFINVRkSi1CSnVtYTdQRFl6UHdxZlNHamNEQ3BWNE5BMFFuVkNyOE42dGxxcFhGWlEtVkZ4eUxSYzRQMEgxbG9rQy1udUNwY2tzczFmNGNNMmVMM0E4Um4wVFhkYWJEOGc3MUlqM1pRcDhZY0h4dUxwc2d0cWxKdlR0bHhIRUJaZzNGOVZn?oc=5",
+      "source": "다나와 자동차",
+      "source_url": "https://auto.danawa.com",
+      "published": "2026-12-25T06:38:34+00:00",
+      "receipt_run_id": 51793343240,
+      "state_commit": "d9c09a29da865cc3f9603af864f2463b045bb8a7"
+    },
+    {
+      "key": "3b81fa5e8d68c2afdc1d993424e23f445295e355ffab69e154a05e170a2a9657",
+      "group": "ess_battery",
+      "title": "SK온 美 법인, 네오볼타와 9GWh ESS 팩 공급 본계약 체결…2028년부터 납품 - 센머니",
+      "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5kcEFhMDQ2VjFTc3FOSzhZXzNhdjl6ZDFtSHJmbjdJWFhCcVFSUmJpVWtURXVPNVVrZFJ2bUQybkpTN3VEVWQyUktwdnpoQl94bHY2UEl5T1FBcXRIV1o5cU9PVVExWDZ5X1NGaw?oc=5",
+      "source": "센머니",
+      "source_url": "https://www.senmoney.co.kr",
+      "published": "2026-12-25T05:22:00+00:00",
+      "receipt_run_id": 51855389091,
+      "state_commit": "a80db6d311c84f7e278954e4069c9de3eca9da80"
+    },
+    {
+      "key": "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63",
+      "group": "lg_factory_loop",
+      "title": "[단독] LG전자, 데이터팩토리 로봇 1000대로 늘린다…피지컬AI 상용화 가속 - 서울경제",
+      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5BcktRNlZqcmctUjRuVUFCRHMxdmQ2NG51a05NdDhLS1Yzc0VkanRDQ2swRjFPYXVWTzMtV21UWEVHWU85M0RDOFotTkl4MWRjQUHSAVNBVV95cUxQNzlDYXRKV1ZMWlFOTVctWTFFRFBiRDNpOFJaeVRHT3FhenBrdnhtc0ZXYTZ3ZDFxZXpsYkVzOExZTTdCVXZHSDR6VzhmTFcwcU4xMA?oc=5",
+      "source": "서울경제",
+      "source_url": "https://www.sedaily.com",
+      "published": "2026-12-23T07:56:52+00:00",
+      "receipt_run_id": 51884941312,
+      "state_commit": "a33703c991653e8fda7504cc45d679aab698e53e"
+    },
+    {
+      "key": "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b",
+      "group": "morgan_stanley_robot_almanac",
+      "title": "모건스탠리 2027 로봇 연감 제1권 — 12/20 전망 누락 복구",
+      "link": "https://wallstreetcn.com/articles/3788693",
+      "source": "모건스탠리 공개자료·12/20 보고서 색인·12/22 WallStreetCN",
+      "source_url": "https://wallstreetcn.com/articles/3788693",
+      "published": null,
+      "receipt_run_id": 51886649837,
+      "state_commit": "a9b00966fd55ed10c385408ede1ba49fc90d0c8f"
+    },
+    {
+      "key": "120d635a26174b73d0f4c45caebb87763fef0813d72fedfba93aceb8ce953a82",
+      "group": "ess_battery",
+      "title": "삼성SDI, 테슬라와 ESS 배터리 공급 협상…3조원 규모 ‘빅딜’ 가시화 - 다나와 자동차",
+      "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOdEV2V0ltblVUaEMwLUxGT2J4c3lvcWJJOE5ycFYxVXA2Nm9fVFRCM2NTdDBaX0k1VHVnc3lHLTlTT0syRHZ5NDBQeXZoUHpMYm5WclA2UnFnaU5VOEFkMnpZQ3hycTNuMTRFWWw0dEZBMk1fY01WS3hVb2xzVjA4S085ZHRXd2FZcldERDBRZ2tRU2ltdi1lQlZ4LUU3bTItb1ZwOA?oc=5",
+      "source": "다나와 자동차",
+      "source_url": "https://auto.danawa.com",
+      "published": "2026-12-25T17:24:10+00:00",
+      "receipt_run_id": 51925311799,
+      "state_commit": "02bb2269f25160ff1b75d850670c8e2b4417cbae"
     }
   ],
-  "verified_article_history": []
+  "freshness_expired": [],
+  "operational_coverage": {
+    "source_outcome": "partial",
+    "verification_pending": 0,
+    "expired_unverified": 0
+  }
 }
