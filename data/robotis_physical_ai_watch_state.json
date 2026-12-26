@@ -1773,5 +1773,19 @@
     "outcome": "partial"
   },
   "source_retry_items": [],
-  "last_complete_source_check_utc": null
+  "last_complete_source_check_utc": null,
+  "ms_almanac_message_edits": {
+    "ms_almanac_20261226_523_fx_links_v1": {
+      "schema_version": 1,
+      "source_run_id": 51886649837,
+      "source_artifact_id": 17887742314,
+      "message_id": 523,
+      "route_fingerprint": "14816dc9bc6c054e9fdfc5d6ce0871dffed039dc5e8e27016b34273acffdf94e",
+      "source_sha256": "b9c72e184310666c6778fe90368882c93008c8519f26c822c8e3a8548d070284",
+      "replacement_sha256": "1961083425339f11747f81f48b031f3b8774d7cba934d993dead542ff48cf2d7",
+      "status": "in_flight",
+      "attempts": 1,
+      "requested_at_utc": "2026-12-26T03:04:15.224310+00:00"
+    }
+  }
 }
