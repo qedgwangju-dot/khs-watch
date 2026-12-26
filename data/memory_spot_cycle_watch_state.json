@@ -1829,7 +1829,7 @@
     "acd59d3a296edee7b2bae28d": {
       "title": "DRAM Prices Rise 10-15% in Q4 as DDR5 Hits $450 [2026] - shattered.io",
       "source": "shattered.io",
-      "published_kst": "2026-12-07T17:00:00+09:00",
+      "published_kst": "2026-12-24T12:39:36+09:00",
       "first_seen_kst": "2026-12-06T20:05:23+09:00"
     },
     "f3bb5d3f25998a42c138cc35": {
@@ -2521,11 +2521,17 @@
       "source": "VOCO News",
       "published_kst": "2026-12-25T17:46:45+09:00",
       "first_seen_kst": "2026-12-26T01:48:31+09:00"
+    },
+    "e46875207e63a2c000828b69": {
+      "title": "Report: NAND Oversupply Builds and DRAM Prices Ease in 2027 - TechPowerUp",
+      "source": "TechPowerUp",
+      "published_kst": "2026-12-24T01:43:52+09:00",
+      "first_seen_kst": "2026-12-26T17:53:23+09:00"
     }
   },
-  "updated_at_kst": "2026-12-26T10:58:42+09:00",
-  "last_scan_count": 35,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-26T17:53:23+09:00",
+  "last_scan_count": 32,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2585,29 +2591,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-26T01:48:59+09:00",
+  "last_successful_delivery_kst": "2026-12-26T17:53:54+09:00",
   "telegram_message_ids": [
-    827,
-    828
+    829,
+    830
   ],
-  "telegram_message_id": 828,
+  "telegram_message_id": 830,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      827,
-      828
+      829,
+      830
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-26T01:48:59+09:00",
-    "alert_signature": "8ecb796c3db26ba02100706bc7a4769e39cd37f871eb4a234c62b1529daf9046",
+    "confirmed_at_kst": "2026-12-26T17:53:54+09:00",
+    "alert_signature": "703a57b8b4fa3cfe76fb730ff94f5f87cb8d6084f8b6d0b4c0c8d049e993e23a",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      827,
-      828
+      829,
+      830
     ],
     "photo_count": 2
   },
@@ -3826,10 +3832,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-26T10:53:59+09:00",
+    "started_at_kst": "2026-12-26T17:48:40+09:00",
     "rss_error_count": 0,
-    "run_id": "51879829893",
-    "finished_at_kst": "2026-12-26T10:59:03+09:00",
+    "run_id": "51923388015",
+    "finished_at_kst": "2026-12-26T17:53:57+09:00",
     "complete": false,
     "source_held": true
   },
