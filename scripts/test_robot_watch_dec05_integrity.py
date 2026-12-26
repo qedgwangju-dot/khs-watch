@@ -102,5 +102,80 @@ def run():
     assert base.STATE_PATH.read_bytes()==saved
     print("Dec-05 33/33 verified delivery fixtures, 7 retained identities, material upgrades, bounded retry and no-send rendering: PASS")
 
+
+
+# Actual delivered message 524 candidate; date variants are intentional.
+DEC26_INCIDENT = json.loads("{\"title\":\"삼성SDI, 테슬라와 ESS 배터리 공급 협상…3조원 규모 ‘빅딜’ 가시화 - 다나와 자동차\",\"source\":\"다나와 자동차\",\"source_url\":\"https://auto.danawa.com\",\"link\":\"https://news.google.com/rss/articles/CBMipAFBVV95cUxOdEV2V0ltblVUaEMwLUxGT2J4c3lvcWJJOE5ycFYxVXA2Nm9fVFRCM2NTdDBaX0k1VHVnc3lHLTlTT0syRHZ5NDBQeXZoUHpMYm5WclA2UnFnaU5VOEFkMnpZQ3hycTNuMTRFWWw0dEZBMk1fY01WS3hVb2xzVjA4S085ZHRXd2FZcldERDBRZ2tRU2ltdi1lQlZ4LUU3bTItb1ZwOA?oc=5\",\"published\":\"2026-12-25T17:24:10+00:00\",\"group\":\"ess_battery\"}")
+
+def run_dec26_replay(base):
+    old = dict(DEC26_INCIDENT, description=repair._title(DEC26_INCIDENT))
+    same = [
+        old,
+        dict(old, published="2027-01-04T02:24:00+09:00"),
+        dict(old, title="삼성SDI 테슬라 ESS 배터리 공급 협상 3조원 빅딜 - 새 매체",
+             source="새 매체", link="https://news.google.com/rss/articles/repost2"),
+        dict(old, title="Samsung SDI in talks with Tesla for ESS battery supply worth 3 trillion won",
+             source="Other media", link="https://news.google.com/rss/articles/repost3"),
+        dict(old, link=repair.SDI_TESLA_ORIGINAL_URL, published="2025-11-04T00:00:00+09:00"),
+        dict(old, description="향후 3년간 연간 10GWh 수준 공급 가능성. 협상 막바지로 알려졌으나 구체 사항 미확정."),
+    ]
+    for x in same:
+        assert repair.historical_replay(x), x["title"]
+        assert base.key(x) == repair.SDI_TESLA_NEGOTIATION_KEY, x["title"]
+        # Even if old history is absent or a force summary runs, no replay.
+        scored = dict(x, key=base.key(x), score=50)
+        assert not base.select_diverse([scored], set(), False, 8), x["title"]
+        assert not base.select_diverse([scored], set(), True, 8), x["title"]
+    updates = [
+        ("삼성SDI, 테슬라 ESS 배터리 추가 공급계약 체결", "추가 공급계약 체결 12GWh"),
+        ("삼성SDI 테슬라 3조원 ESS 배터리 공급 협상 재개", "협상 재개"),
+        ("삼성SDI 테슬라 ESS 3조원 계약 물량 증액", "기존 대비 계약 물량 증액"),
+        ("삼성SDI 테슬라 ESS 배터리 3조원 공급 협상 관련 양산 일정 변경", "양산 일정 변경"),
+        ("삼성SDI, 글로벌 ESS 신규 고객 3조원대 10GWh 계약", "SPE 4라인 320Ah, 장비 반입"),
+        ("삼성SDI, 테슬라 ESS 배터리 3조원 공급 협상", "신규 계약 체결, 12GWh 확정"),
+        ("로보티즈 DYNAMIXEL 신규 고객 2만대 공급계약 체결", "공급계약 체결"),
+    ]
+    for n,(title,body) in enumerate(updates):
+        x=dict(old,title=title,description=body,source="독립 보도",
+               link="https://news.google.com/rss/articles/new"+str(n),
+               group="robotis" if "로보티즈" in title else "ess_battery")
+        assert not repair.historical_replay(x), title
+        assert base.key(x)!=repair.SDI_TESLA_NEGOTIATION_KEY, title
+        x=dict(x,key=base.key(x),score=50)
+        assert x in base.select_diverse([x],set(),False,8), title
+    saved=base.STATE_PATH.read_bytes()
+    with TemporaryDirectory(prefix="robot-dec26-") as d:
+        root=Path(d)
+        with patch.object(base,"STATE_PATH",root/"state.json"), \
+             patch.object(base,"OUT_DIR",root),patch.object(base,"PENDING_PATH",root/"pending.json"), \
+             patch.object(base,"ALERT_PATH",root/"alert.txt"),patch.object(base,"STATUS_PATH",root/"status.md"), \
+             patch.object(base,"NOW",dt.datetime(2026,12,26,9,2,tzinfo=dt.timezone.utc)), \
+             patch.object(base,"QUERIES",["dec26-actual-incident"]),patch.object(base,"query_news",return_value=[old]), \
+             patch.object(base,"FORCE",False),patch("urllib.request.urlopen",side_effect=AssertionError("offline HTTP")):
+            baseline={"seeded":True,"seen":[]}
+            base.STATE_PATH.write_text(json.dumps(baseline))
+            base.main()
+            repair.enrich_rendered(base)
+            base.reconcile_pending_with_rendered(baseline)
+            pending=json.loads(base.PENDING_PATH.read_text())
+            assert not pending["last_selected"]
+            assert not base.ALERT_PATH.read_text().strip()
+            assert repair.SDI_TESLA_NEGOTIATION_KEY not in pending["seen"]
+            # Exercise the generic ESS renderer with no China evidence.
+            fresh=dict(old,title="삼성SDI ESS 신규 고객 10GWh 공급계약 체결",
+                       description="",link="https://example.com/new-contract",
+                       source="보도",key="test_new_ess",group="ess_battery")
+            base.PENDING_PATH.write_text(json.dumps({"last_selected":[fresh["key"]],"last_selected_events":[fresh]},ensure_ascii=False))
+            (root/"robotis_physical_ai_watch_candidates.json").write_text(json.dumps({"events":[fresh]},ensure_ascii=False))
+            base.ALERT_PATH.write_text('<b>알림</b>\n\n<b>1. '+fresh["title"]+'</b>\n<b>분류</b>  ESS\n<b>출처</b>  보도\n<b>확인</b>  보도 단계\n\n💡 <b>핵심</b>  중국 공급조절·가격 반등\n⚠️ <b>체크</b>  중국 공급조절\n<a href="'+fresh["link"]+'"><b>원문</b></a>\n\n──────────────────\n')
+            repair.enrich_rendered(base)
+            rendered=base.ALERT_PATH.read_text()
+            assert "중국 공급조절" not in rendered and "원문 전문" in rendered
+            assert "계약 단계" in rendered and fresh["link"] in rendered
+            assert len(build_chunks(rendered,json.loads(base.PENDING_PATH.read_text())))==1
+    assert base.STATE_PATH.read_bytes()==saved
+    print("Dec-26 historical replay guard: 6 old aliases blocked, 7 material/independent updates eligible, live-pipeline fixture silence and scoped ESS rendering: PASS")
+
 if __name__=="__main__":
     run()
+    run_dec26_replay(entry.base)
