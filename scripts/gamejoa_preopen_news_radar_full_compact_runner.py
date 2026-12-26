@@ -11646,10 +11646,19 @@ def semantic_event_theme(alert: dict) -> str:
         )):
             return "doe-space-pv-pia-selections"
         return "doe-space-pv-pia-2026-08-31"
+    # Background issuers and historical rules are not the subject of a
+    # verified article. Keep the broader fallback for legacy title-only data.
+    headline = base.norm(str(alert.get("source_title") or alert.get("original_news") or alert.get("news") or ""))
+    verified_headline = headline if alert.get("body_verified") else ""
     if (
         "레버리지" in text
         and any(term in text for term in ("etf", "etn"))
         and any(term in text for term in ("기본예탁금", "3000만원", "대용증권", "7월 31일", "31일부터"))
+        and (not verified_headline or (
+            "레버리지" in verified_headline
+            and re.search(r"예탁금|거래\s*규제|대용증권|규제\s*첫날", verified_headline)
+            and re.search(r"7월\s*31일|(?:1000|1천)만원.{0,12}(?:3000|3천)만원", text)
+        ))
     ):
         return "korea_single_stock_leverage_rule:2026-07-31"
     if (
@@ -11657,7 +11666,7 @@ def semantic_event_theme(alert: dict) -> str:
         and any(term in text for term in ("4.3%", "3.3%", "나스닥 0.6%", "나스닥 0.64%"))
     ):
         return f"us_semiconductor_market_shock:{str(alert.get('published') or '')[:10]}"
-    coverage_theme = coverage.semantic_theme(alert, text)
+    coverage_theme = coverage.semantic_theme(alert, verified_headline or text)
     if coverage_theme:
         return coverage_theme
     return ""
@@ -12848,6 +12857,8 @@ def low_impact_live_publication_reason(alert: dict, now) -> str:
     if os.getenv('RADAR_RUN_MODE', '').strip().lower() != 'live':
         return ''
     title = str(alert.get('source_title') or alert.get('news') or '')
+    if re.search(r"^\[[^\]]{0,35}(?:10대\s*뉴스|올해의\s*뉴스|연말\s*결산)[^\]]*\]", title):
+        return 'annual_news_roundup_not_a_new_event'
     body = market_materiality.source_reported_body(
         str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     )

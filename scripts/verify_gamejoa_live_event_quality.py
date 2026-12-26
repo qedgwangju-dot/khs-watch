@@ -308,6 +308,12 @@ class LiveQuality(unittest.TestCase):
         b = article("코스피 외인 비중 6개월만 최저…팔자 지속", alternate, "b")
         self.assertEqual(m.source_event_identity(b), key)
         self.assertFalse(tg.filter_alerts_for_run_mode([b], NOW, True)[0])
+        for headline in ("외인 '팔자' 지속…코스피 보유 비중 6개월 만에 최저",
+                         "외국인 ‘팔자’에 코스피 보유 비중 6개월 만에 최저"):
+            syndicated = article(headline, body.replace("한국거래소", "한국거래소와 연합뉴스"), "wire")
+            self.assertEqual(m.source_event_identity(syndicated), key)
+            self.assertFalse(tg.filter_alerts_for_run_mode([syndicated], NOW, True)[0])
+            self.assertFalse(m.measured_market_change(headline, body.replace("코스피 기업", "코스닥 기업")))
         for old, new in (("21일", "22일"), ("32.41%", "32.35%"), ("2조", "3조")):
             changed = article(title, body.replace(old, new), "c")
             self.assertIn(new, changed["telegram_core_fact"])
@@ -323,6 +329,48 @@ class LiveQuality(unittest.TestCase):
                   .replace("낮았다", "높았다").replace("순매도", "순매수"))
         self.assertEqual(m.measured_market_change(high, inflow)[0], "krx_foreign_share")
         self.assertFalse(m.measured_market_change(high, body))
+
+    def test_only_confirmed_market_falls_share_a_day_key(self):
+        slide = item(("삼전닉스 프리마켓 동반 급락",
+                      "삼성전자는 6.4%, SK하이닉스는 7.3% 하락했다."))
+        sidecar = item(("코스피 매도 사이드카 발동", "코스피에서 매도 사이드카가 발동됐다."),
+                       "https://news.example/sidecar")
+        key = m.KOREA_SELLOFF_PREFIX + DAY
+        self.assertEqual(m.source_event_identity(slide), key)
+        self.assertEqual(m.source_event_identity(sidecar), key)
+        for headline in ("예금보다 못한 종목은 얼마나 되나", "삼성전자·SK하이닉스 공급 전망",
+                         "삼전닉스 실적 급락", "코스피 매도 사이드카 발동 우려"):
+            self.assertFalse(m.korea_semiconductor_selloff_episode_identity(
+                item((headline, slide["source_body"] + " " + sidecar["source_body"]))))
+        for row in ("삼성전자는 6.4% 상승했고 SK하이닉스는 7.3% 하락했다.",
+                    "삼성전자와 SK하이닉스의 매출은 각각 6.4%, 7.3% 하락했다."):
+            self.assertFalse(m.korea_semiconductor_selloff_episode_identity(dict(slide, source_body=row)))
+        self.assertFalse(m.korea_semiconductor_selloff_episode_identity(
+            dict(sidecar, source_body="코스피 매도 사이드카 발동 가능성이 제기됐다.")))
+        # A v163 receipt with this same day key actually discussed HBM share.
+        tg.record_seen_alerts([item(SHARE, "https://news.example/share")], NOW)
+        state = tg.load_seen_state()
+        state["seen"]["event:" + tg.digest_seen(key)] = dict(
+            next(iter(state["seen"].values())), source_event_identity=key)
+        tg.save_seen_state(state, NOW)
+        self.assertTrue(tg.filter_alerts_for_run_mode([slide], NOW, True)[0])
+        tg.record_seen_alerts([slide], NOW)
+        self.assertFalse(tg.filter_alerts_for_run_mode([sidecar], NOW, True)[0])
+        self.assertTrue(tg.filter_alerts_for_run_mode(
+            [dict(sidecar, published=(NOW + dt.timedelta(days=1)).isoformat())], NOW, True)[0])
+
+    def test_unrelated_articles_do_not_share_background_issuer_aliases(self):
+        story = item(("한빛설계, 국내 매출 공개",
+                      "한빛설계는 올해 매출을 공개했다. 고객사 삼성전자의 실적도 언급했다."))
+        other = item(("정부, 국내 AI 사업 설명", "정부는 삼성전자의 지난 실적을 인용했다."),
+                     "https://news.example/ai")
+        self.assertFalse(q.semantic_event_theme(story))
+        self.assertNotEqual(q.alert_dedup_key(story), q.alert_dedup_key(other))
+        self.assertIn("earnings", q.semantic_event_theme(item(("삼성전자 실적 발표", "삼성전자 실적을 발표했다."))))
+        recap = item(("[국내 10대 뉴스] 레버리지 ETF 급락",
+                      "레버리지 ETF의 기본예탁금은 지난 7월 31일 올랐다."))
+        self.assertNotIn("2026-07-31", q.semantic_event_theme(recap))
+        self.assertIn("roundup", q.low_impact_live_publication_reason(recap, NOW))
 
     def test_foreign_net_purchase_does_not_inherit_example_amount(self):
         title = "삼성전자·SK하이닉스, 외국인 순매수 규모 발표"

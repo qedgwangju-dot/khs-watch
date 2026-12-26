@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 168
+VERSION = 169
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -3802,30 +3802,54 @@ def samsung_cxmt_analyst_gap_observation(title: str, body: str) -> dict:
     return {"provider": "KB Securities", "issuers": "Samsung-CXMT", "gap_years": years}
 
 
+KOREA_SELLOFF_PREFIX = "source_event:v2:korea_equity_selloff_episode:"
+
+
+def _paired_chip_names(text: str) -> bool:
+    return bool(re.search(r"삼성전자|삼전", text)
+                and re.search(r"(?:SK\s*)?하이닉스|삼전닉스", text, re.I))
+
+
+def _sell_sidecar(text: str) -> bool:
+    return bool(re.search(r"매도\s*사이드카|sell.?sidecar", text, re.I)
+                and re.search(r"코스피|코스닥|KOSPI|KOSDAQ", text, re.I))
+
+
+def domestic_selloff_headline(title: str) -> bool:
+    """Both new stories and older day-only receipts must concern a price shock."""
+    if re.search(r"정정|철회|해제|오보|발동\s*(?:가능|우려)|전망|예상|가정|회고|작년|지난해|"
+                 r"영업이익|순이익|실적|점유율|비중|현물가|계약가|수출액|매출|공급|배당", title):
+        return False
+    if _sell_sidecar(title):
+        return True
+    return bool(_paired_chip_names(title)
+                and re.search(r"주가|증시|프리마켓|장중|장초반|코스피|동반\s*하락|급락|폭락|\d\s*%", title)
+                and re.search(r"하락|급락|폭락|빠지|빠진|내림|동반\s*약세|[-−]\s*\d", title))
+
+
 def korea_semiconductor_selloff_episode_identity(alert: dict) -> str:
     """Group same-session semiconductor shock and market sell-sidecar reprints."""
     if not alert.get("body_verified"):
         return ""
     title = str(alert.get("source_title") or alert.get("original_news") or alert.get("news") or "")
     body = source_reported_body(str(alert.get("source_body") or ""))
-    text = f"{title} {body}"
     published = str(alert.get("published") or "")
     day = re.match(r"(20\d{2}-\d{2}-\d{2})", published)
-    if not day:
+    if not day or not domestic_selloff_headline(title):
         return ""
-    sidecar = bool(
-        re.search(r"매도\s*사이드카|sell.?sidecar", text, re.I)
-        and re.search(r"코스피|코스닥|KOSPI|KOSDAQ", text, re.I)
-    )
-    semiconductor_pair_shock = bool(
-        re.search(r"삼성전자|삼전", text)
-        and re.search(r"SK\s*하이닉스|하이닉스|삼전닉스", text, re.I)
-        and re.search(r"(?:급락|급락세|큰\s*폭\s*하락|동반\s*하락|하락(?:했다|했|세)?|fell|plunged|dropped)", text, re.I)
-        and len(re.findall(r"\d+(?:\.\d+)?\s*%", text)) >= 2
-    )
-    if not (sidecar or semiconductor_pair_shock):
-        return ""
-    return f"source_event:v2:korea_equity_selloff_episode:{day.group(1)}"
+    for row in source_sentences(body)[:8]:
+        if re.search(r"가능성|우려|예상|전망|않았|아니|가정|전날(?!\s*대비)|지난해|점유율|매출|실적|비중|현물가|영업이익", row):
+            continue
+        if (_sell_sidecar(title) and _sell_sidecar(row)
+                and re.search(r"발동[이을]?\s*(?:됐|했|되었|시켰|시킨)", row)):
+            return KOREA_SELLOFF_PREFIX + day[1]
+        if (_paired_chip_names(title) and _paired_chip_names(row)
+                and not re.search(r"올랐|오른|상승|반등|강세|급등", row)
+                and (re.search(r"하락|급락|폭락|내렸|떨어졌|빠졌", row)
+                     or len(re.findall(r"[-−]\s*\d+(?:\.\d+)?\s*%", row)) >= 2)
+                and len(re.findall(r"\d+(?:\.\d+)?\s*%(?!포인트|p)", row, re.I)) >= 2):
+            return KOREA_SELLOFF_PREFIX + day[1]
+    return ""
 
 
 def solidigm_listing_stage_observation(title: str, body: str, published: str) -> str:
@@ -4700,7 +4724,9 @@ def foreground_noise_reason(title: str, body: str) -> str:
     return ""
 
 
-_INDEX_OWNERSHIP = r"(코스피|코스닥)\s*(?:시장\s*)?외(?:국)?인\s*(?:보유\s*)?비중"
+_INDEX_OWNERSHIP = (r"(?:(코스피|코스닥)\s*(?:시장\s*)?외(?:국)?인|"
+                    r"외(?:국)?인(?:의|\s*['‘“]?팔자['’”]?(?:에|\s*지속)?[,… ]*)?\s*(코스피|코스닥)(?:\s*시장)?)"
+                    r"\s*(?:보유\s*)?비중")
 _SERVICE_ATTACK = r"(?:랜섬웨어|사이버\s*공격|해킹)"
 _BENCHMARK_TITLE = re.compile(
     r"신용(?:거래)?융자|국민연금|산은|산업은행|실적|컨센서스|영업이익|데이터\s*센터|"
@@ -4821,12 +4847,13 @@ def _krx_foreign_share(title: str, rows: list[str]) -> tuple:
     headline = re.search(_INDEX_OWNERSHIP + r"\D{0,5}(\d+)(개월|년)\s*만(?:에)?\s*(최저|최고)", title)
     if not headline:
         return ()
-    market, period, unit, extreme = headline.groups()
+    index, reversed_index, period, unit, extreme = headline.groups()
+    market = index or reversed_index
     if int(period) * (12 if unit == "년" else 1) < 3:
         return ()
     venues = "(?:유가증권|코스피)" if market == "코스피" else "코스닥"
     level = re.compile(
-        rf"한국거래소에\s*따르면\s*{venues}\s*(?:시장\s*)?기업\s*시가총액\s*대비\s*"
+        rf"한국거래소(?:와\s*연합뉴스)?에\s*따르면\s*{venues}\s*(?:시장\s*)?기업\s*시가총액\s*대비\s*"
         r"외국인\s*보유\s*비중은\s*(?:지난\s*)?([1-9]|[12]\d|3[01])일\s*기준\s*"
         r"(\d{1,2}(?:\.\d+)?)\s*%로(?:[,\s]|집계|나타)")
     flow = re.compile(
