@@ -21,6 +21,7 @@ import urllib.request
 import gamejoa_preopen_news_radar_contract_runner as contract
 from khs_article_detail import extract_article_detail, normalized_title_tokens
 from khs_compact_text import concise_text
+from khs_policy_telegram_delivery import validate_telegram_send_receipt
 import gamejoa_news_coverage_extension as coverage
 import gamejoa_article_detail_queue as detail_queue
 import gamejoa_market_materiality as market_materiality
@@ -15562,6 +15563,24 @@ def fit_telegram_text_with_entities(
     return message, kept_entities
 
 
+def telegram_ack_checks(response: dict, chat_id: str, message: str, entities: list[dict]) -> dict:
+    """Keep only comparison results, never the raw recipient or Telegram response."""
+    try:
+        validate_telegram_send_receipt(response, configured_chat=chat_id, route="news_radar")
+        recipient = True
+    except RuntimeError:
+        recipient = False
+    result = response["result"]
+
+    def links(items):
+        return [(e.get("offset"), e.get("length"), e.get("url")) for e in items
+                if isinstance(e, dict) and e.get("type") == "text_link"]
+
+    expected = links(entities)
+    return {"recipient": recipient, "text": result.get("text") == message,
+            "links": bool(expected) and links(result.get("entities") or []) == expected}
+
+
 def send_telegram(text: str) -> None:
     text = guard_preopen_report(text)
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -15596,14 +15615,6 @@ def send_telegram(text: str) -> None:
             message_id = (telegram_response.get("result") or {}).get("message_id")
             if message_id is None:
                 raise RuntimeError("Telegram send succeeded without message_id")
-            write_delivery_status("sent", chat_id, len(text), "", len(message), attempt, message_id,
-                                  report_sha256=hashlib.sha256(text.encode('utf-8')).hexdigest(),
-                                  sent_text_sha256=hashlib.sha256(message.encode('utf-8')).hexdigest())
-            print(
-                f"Telegram: sent message_id={message_id} chars={len(message)} "
-                f"entities={len(entities)} original_chars={len(text)} attempt={attempt}"
-            )
-            return
         except urllib.error.HTTPError as exc:
             error_text = exc.read().decode("utf-8", "replace")[:500]
             last_error = f"Telegram HTTP {exc.code}: {error_text}"
@@ -15619,6 +15630,22 @@ def send_telegram(text: str) -> None:
                 time.sleep(attempt)
                 continue
             break
+        else:
+            # The server already accepted this message. A local receipt error
+            # must never cause a second sendMessage request.
+            checks = telegram_ack_checks(telegram_response, chat_id, message, entities)
+            print(
+                f"Telegram: sent message_id={message_id} chars={len(message)} "
+                f"entities={len(entities)} original_chars={len(text)} attempt={attempt}"
+            )
+            if not all(checks.values()):
+                print("::warning::Telegram acknowledgement mismatch: " +
+                      ", ".join(key for key, value in checks.items() if not value))
+            write_delivery_status("sent", chat_id, len(text), "", len(message), attempt, message_id,
+                                  report_sha256=hashlib.sha256(text.encode('utf-8')).hexdigest(),
+                                  sent_text_sha256=hashlib.sha256(message.encode('utf-8')).hexdigest(),
+                                  ack_checks=checks)
+            return
     write_delivery_status("failed", chat_id, len(text), last_error, len(message), 3)
     raise RuntimeError(f"Telegram delivery failed: {last_error}")
 
@@ -15699,6 +15726,7 @@ def write_delivery_status(
     message_id: int | None = None,
     report_sha256: str = "",
     sent_text_sha256: str = "",
+    ack_checks: dict | None = None,
 ) -> None:
     payload = {
         "status": status,
@@ -15711,6 +15739,8 @@ def write_delivery_status(
         "sent_text_sha256": sent_text_sha256,
         "error": error,
     }
+    if ack_checks is not None:
+        payload["ack_checks"] = ack_checks
     base.OUT.mkdir(exist_ok=True)
     (base.OUT / "gamejoa_preopen_news_radar_delivery.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",

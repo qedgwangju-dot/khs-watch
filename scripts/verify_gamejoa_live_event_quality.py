@@ -431,6 +431,30 @@ class LiveQuality(unittest.TestCase):
         self.assertEqual(tg._seen_match_trace("", "", "", [{"link": "https://["}], "headline"),
                          {"candidate": "", "prior": {"": []}, "rule": "headline"})
 
+    def test_telegram_confirmation_uses_response_and_never_resends_after_acceptance(self):
+        message = "한국 시장 원문"
+        link = {"type": "text_link", "url": "https://news.example/item", "offset": 6, "length": 2}
+        result = dict(message_id=123, chat={"id": -789}, text=message, entities=[link])
+
+        def compare(**changes):
+            response = dict(ok=True, result={**result, **changes})
+            return q.telegram_ack_checks(response, "-789", message, [link])
+
+        self.assertEqual(compare(), {"recipient": True, "text": True, "links": True})
+        self.assertFalse(compare(chat={"id": -987})["recipient"])
+        self.assertFalse(compare(text="한국 시장")["text"])
+        self.assertFalse(compare(entities=[dict(link, offset=5)])["links"])
+        self.assertFalse(compare(entities=[dict(link, url="https://other.example")])["links"])
+        with (patch.dict(os.environ, TELEGRAM_CHAT_ID="-789", TELEGRAM_BOT_TOKEN="dummy"),
+              patch.object(q, "guard_preopen_report", side_effect=lambda text: text),
+              patch.object(q, "telegram_text_and_entities", return_value=(message, [link])),
+              patch.object(q.urllib.request, "urlopen") as call,
+              patch.object(q, "write_delivery_status", side_effect=OSError("receipt unavailable"))):
+            call.return_value.__enter__.return_value.read.return_value = json.dumps({"ok": True, "result": result}).encode()
+            with self.assertRaises(OSError):
+                q.send_telegram(message)
+            self.assertEqual(call.call_count, 1)
+
     def test_receipt_across_runs_and_legacy_upgrade(self):
         original = item(FLOW)
         later = item(FLOW_ALT, "https://other.example/news")
