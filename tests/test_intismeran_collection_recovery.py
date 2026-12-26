@@ -283,6 +283,88 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertEqual(guard.issuer_mechanism_lines("Intismeran phase 2 enrolled 34 patients."), [])
         self.assertEqual(guard.issuer_mechanism_lines("Other mRNA therapy encodes up to 34 neoantigens."), [])
 
+
+    def priority_fixture(self):
+        title = "Merck and Moderna Receive U.S. FDA Priority Review for Intismeran Autogene Plus KEYTRUDA as Adjuvant Therapy for Completely Resected Stage IIB-IV Melanoma"
+        body = ("The U.S. Food and Drug Administration (FDA) has accepted and granted priority review for a BLA for intismeran in melanoma. "
+                "The FDA has set a Prescription Drug User Fee Act (PDUFA), or target action, date of June 28, 2027. "
+                "The trial enrolled 1,137 patients randomized 2:1. After a median follow-up of 24.6 months, "
+                "the combination reduced the risk of recurrence or death by 42% (HR=0.58) and the risk of distant metastasis or death by 38% (HR=0.62). "
+                "The first six months HR=0.99 and HR=1.01. A pre-specified sensitivity analysis HR=0.42 and HR=0.50. "
+                "No new safety signals. Intismeran is an mRNA therapy coding for up to 34 neoantigens.")
+        return watch.Item("Merck 공식", title, guard.PRIORITY_001_URL, "2026-12-22T11:45:00Z", body)
+
+    def test_priority_approval_stage_distinct_and_target_date_bound(self):
+        item = self.priority_fixture()
+        record = guard.priority_record_001(item.title, item.text, item.url, guard.PRIORITY_001_DAY)
+        self.assertEqual(record["key"], guard.PRIORITY_001_KEY)
+        self.assertEqual(record["pdufa"], "2027-06-28")
+        self.assertFalse(watch.looks_like_phase3_result(item))
+        self.assertIsNone(watch.event_key(item))
+        for title, body, url in (
+            (item.title.replace("Receive", "Seek"), item.text, item.url),
+            (item.title, item.text.replace("has accepted and granted", "has not granted"), item.url),
+            (item.title, item.text.replace("June 28, 2027", "June 28, 2026"), item.url),
+            (item.title, item.text, "https://example.com/press"),
+        ):
+            self.assertIsNone(guard.priority_record_001(title, body, url, guard.PRIORITY_001_DAY))
+        with patch.object(korean, "translate_to_korean", side_effect=AssertionError("regulatory report must not require network translation")):
+            report = strict_korean.ensure_korean_text(guard.report_priority_001(record, item.text, True))
+        for value in ("2027-06-28", "1,137명", "42%", "38%", "58%", "50%", "최대 34개", "보완", "판매허가 확정은 아닙니다"):
+            self.assertIn(value, report)
+
+    def test_priority_direct_receipt_gate_and_already_delivered_event(self):
+        item = self.priority_fixture()
+        today = dt.date(2026, 12, 26)
+        with self.isolated() as initial:
+            initial["seen"] = [guard.PRIORITY_001_LEGACY_ITEM]
+            initial["seen_event_keys"] = [guard.PRIORITY_001_LEGACY_EVENT]
+            initial["recipient_verified"] = True
+            initial["last_successful_delivery_kst"] = "2026-12-23T06:26:28+09:00"
+            watch.STATE.write_text(json.dumps(initial))
+            with patch.object(watch, "read_priority_original", return_value=item):
+                reports, records, status = watch.prepare_priority_reports(initial, [], today)
+            self.assertEqual(status, "verified")
+            self.assertIn(guard.PRIORITY_001_KEY, records)
+            self.assertIn("보완", reports[0])
+            watch.OUT.mkdir(parents=True, exist_ok=True)
+            watch.write_priority_batch(initial, reports, records, status)
+            self.assertEqual(json.loads(watch.STATE.read_text()), initial)
+            pending = json.loads(watch.PENDING.read_text())
+            self.assertEqual(pending["verified_generic_report_sha256"], guard.report_digest(watch.ALERT.read_text()))
+            self.assertIn(guard.PRIORITY_001_KEY, pending["verified_regulatory_events"])
+            with patch.object(watch, "read_priority_original", side_effect=AssertionError("duplicate original")):
+                self.assertEqual(watch.prepare_priority_reports(pending, [item], today)[0], [])
+            with patch.object(watch, "read_priority_original", side_effect=TimeoutError()):
+                self.assertEqual(watch.prepare_priority_reports(initial, [], today)[2], "source_incomplete")
+
+    def test_fresh_regulatory_and_older_due_candidates_get_independent_slots(self):
+        item = self.priority_fixture()
+        now = dt.datetime(2026, 12, 26, 12, tzinfo=dt.timezone.utc)
+        rows = [(watch.Item("Bing News", f"old {i}", f"https://example.com/old/{i}", "2026-12-17T12:00:00Z"),
+                 {"reason": "TimeoutError", "retry_at": "2026-12-26T10:00:00Z"}) for i in range(37)]
+        selected = watch.candidate_selection(rows + [(item, {})])
+        self.assertIn(item, selected)
+        self.assertEqual(len(selected), watch.MAX_CANDIDATES_PER_RUN)
+
+    def test_verified_priority_reprint_is_not_a_new_delivery(self):
+        item = self.priority_fixture()
+        record = guard.priority_record_001(item.title, item.text, item.url, guard.PRIORITY_001_DAY)
+        now = dt.datetime(2026, 12, 26, 12, tzinfo=dt.timezone.utc)
+        related = {}
+        state = {"verified_regulatory_events": {record["key"]: record}}
+        with patch.object(watch, "prepare_candidate", return_value=watch.PriorityEvidence(record)):
+            reports, seen, _, _, retry, remaining = watch.prepare_independent_batch(state, [item], now, related)
+        self.assertEqual(reports, [])
+        self.assertNotIn(item.key, seen)
+        self.assertEqual(retry, [])
+        self.assertEqual(remaining, [])
+        self.assertEqual(related[item.key]["event"], record["key"])
+        with patch.object(watch, "prepare_candidate", return_value=watch.PriorityEvidence(record)):
+            reports, _, _, _, _, remaining = watch.prepare_independent_batch({}, [item], now)
+        self.assertEqual(reports, [])
+        self.assertEqual(remaining[0]["reason"], "official_regulatory_event_pending")
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

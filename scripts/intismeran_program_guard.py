@@ -239,6 +239,107 @@ def report_005_context(issuer_row):
     ])
 
 
+
+PRIORITY_001_DAY = dt.date(2026, 12, 22)
+PRIORITY_001_URL = "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
+PRIORITY_001_REUTERS = "https://www.reuters.com/legal/litigation/us-fda-grants-priority-review-merck-modernas-personalized-cancer-vaccine-2026-12-22/"
+# Exact source and event keys matched to the December 23 persisted receipt.
+# A prior generic acceptance report does not prove that PDUFA was displayed.
+PRIORITY_001_LEGACY_ITEM = "fa4b50e1381af3c954117e21"
+PRIORITY_001_LEGACY_EVENT = "86a4420ce69a479b9b4be72a"
+PRIORITY_001_KEY = "intismeran|NCT05933577|FDA|priority_review|2027-06-28"
+
+
+def priority_title_001(title):
+    low = normalize_text(title)
+    if not all(x in low for x in ("fda", "priority review", "melanoma")):
+        return False
+    if not any(x in low for x in ("intismeran", "v940", "mrna-4157")):
+        return False
+    if re.search(r"\b(?:seek|seeks|request|requests|requested|expects|may|could|plans? to|to receive)\b", low):
+        return False
+    return bool(re.search(r"\b(?:receive[sd]?|grant(?:s|ed)?|win[s]?|won|accept(?:s|ed)?|obtain(?:s|ed)?)\b", low))
+
+
+def priority_record_001(title, body, url, day, require_issuer=True):
+    if require_issuer and host_group(url) not in ("merck.com", "msd.com", "modernatx.com"):
+        return None
+    if not isinstance(day, dt.date) or not priority_title_001(title):
+        return None
+    low = normalize_text(body)
+    lead = low[:4500]
+    if not ("intismeran" in lead and "melanoma" in lead and "fda" in lead
+            and re.search(r"(?:accepted and granted|has granted|granted|received|has received|grants|obtain(?:s|ed)?|won)\s+(?:u\.s\. fda\s+|fda\s+)?priority review", lead)):
+        return None
+    if re.search(r"(?:has not|did not|not yet|seeks?|requested|requesting|expects to receive)\s+(?:\w+\s+){0,3}priority review", lead):
+        return None
+    dates = set()
+    for value in re.findall(r"(?:pdufa|target action)[^.;]{0,130}?((?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},\s+20\d{2})", lead):
+        try:
+            dates.add(dt.datetime.strptime(value.title(), "%B %d, %Y").date())
+        except ValueError:
+            return None
+    if len(dates) != 1:
+        return None
+    target = next(iter(dates))
+    if target < day:
+        return None
+    return {"key": "intismeran|NCT05933577|FDA|priority_review|" + target.isoformat(),
+            "trial": "NCT05933577", "stage": "priority_review", "publication": day.isoformat(),
+            "pdufa": target.isoformat(), "source": url}
+
+
+def legacy_priority_001_receipt(state):
+    return (state.get("recipient_verified") is True
+            and bool(state.get("last_successful_delivery_kst"))
+            and PRIORITY_001_LEGACY_ITEM in (state.get("seen") or [])
+            and PRIORITY_001_LEGACY_EVENT in (state.get("seen_event_keys") or []))
+
+
+def report_priority_001(record, body, legacy=False):
+    low = normalize_text(body)
+    lines = ["**인티스메란 흑색종 미국 허가 단계 — " + ("우선심사 지정 보완**" if legacy else "우선심사 지정**"),
+             "■ 공식 발표일: " + record["publication"] + " 미국 현지.",
+             "■ 허가 단계: 미국 식품의약국이 생물의약품 허가신청을 접수하고 우선심사 대상으로 지정했습니다. 판매허가 확정은 아닙니다.",
+             "■ 허가 결정 목표일: " + record["pdufa"] + " (미국 현지).",
+             "■ 대상: 완전 절제된 고위험 흑색종 환자의 수술 후 보조요법으로 인티스메란과 키트루다 병용."]
+    if legacy:
+        lines.append("■ 보완 사유: 기존 기사 발송은 확인됐으나 우선심사 및 결정 예정일의 실제 본문 포함 여부는 미확인입니다. 새로운 임상 결과가 아닙니다.")
+    if re.search(r"stage iib\s*-\s*iv|stage iib through stage iv", low):
+        lines.append("■ 신청 적응증: 완전 절제된 IIB~IV기 흑색종.")
+    count = re.search(r"trial enrolled\s+([\d,]+)\s+patients", low)
+    follow = re.search(r"median follow[- ]up of\s+([\d.]+)\s+months", low)
+    if count:
+        line = "■ 기존 3상 실제 등록 규모: " + count[1] + "명"
+        if "randomized 2:1" in low:
+            line += ", 2:1 무작위 배정"
+        if follow:
+            line += ", 중앙 추적관찰기간 " + follow[1] + "개월"
+        lines.append(line + ".")
+    for phrase, label in (("recurrence or death", "재발·사망"), ("distant metastasis or death", "원격전이·사망")):
+        matches = list(re.finditer(r"risk of " + phrase + r" by\s+(\d+)%\s*\(hr\s*=\s*([\d.]+)", low))
+        if matches:
+            m = matches[0]
+            lines.append(f"■ 기존 3상 {label} 위험: 키트루다 단독 대비 {m[1]}% 감소(위험비 {m[2]}).")
+    if ("first six months" in low and "hr=0.99" in low and "hr=1.01" in low
+            and "pre-specified sensitivity analysis" in low and "hr=0.42" in low and "hr=0.50" in low):
+        lines.append("■ 기존 6개월 분석: 첫 6개월 위험비는 재발·사망 0.99, 원격전이·사망 1.01로 유사했습니다. 이후 사전 설정 민감도 분석에서는 각각 58%·50% 감소(위험비 0.42·0.50)했습니다. 전체 분석과 구별합니다.")
+    if "no new safety signals" in low:
+        lines.append("■ 안전성: 기존 병용요법과 대체로 일치했고 새로운 안전성 신호는 보고되지 않았습니다.")
+    lines.extend(issuer_mechanism_lines(body))
+    if ("nine total phase 2 and phase 3 clinical trials" in low and "renal cell carcinoma" in low
+            and "bladder cancer" in low and "three ongoing phase 3 trials" in low):
+        lines.append("■ 확장: 흑색종·폐암·방광암·신장암 총 9개 2·3상 개발 프로그램; 비소세포폐암 3상 3개 진행. 다른 암종 허가는 미확정입니다.")
+    if "if approved" in low and "available" in low and "june 2027" in low:
+        lines.append("■ 상용화: 회사는 허가 시 2027년 6월 공급을 목표로 합니다. 환자별 유전체 분석·신생항원 설계·맞춤형 생산이 필요하며 실제 공급량과 비용은 미확인입니다.")
+    lines.append("■ 알테오젠: 이 흑색종 시험의 허가 심사와 피하주사 제형의 별도 허가·매출 증가는 구별합니다.")
+    lines.append("- 원문: " + record["source"])
+    lines.append("- 원문: https://clinicaltrials.gov/study/NCT05933577")
+    if record["source"].rstrip("/") == PRIORITY_001_URL.rstrip("/") and record["publication"] == PRIORITY_001_DAY.isoformat():
+        lines.append("- 원문: " + PRIORITY_001_REUTERS)
+    return "\n\n".join(lines)
+
+
 def report_digest(text):
     return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
 

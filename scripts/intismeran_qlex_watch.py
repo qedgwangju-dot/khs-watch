@@ -285,7 +285,7 @@ def extract_hr(text: str, label: str) -> str | None:
 def looks_like_phase3_result(item: Item) -> bool:
     low = item.full.lower()
     title = item.title.lower()
-    if clinical_guard.bladder_005_candidate(title) or re.search(r"\binterpath[- ]?(?!001\b)\d{3}\b", title):
+    if clinical_guard.priority_title_001(item.title) or clinical_guard.bladder_005_candidate(title) or re.search(r"\binterpath[- ]?(?!001\b)\d{3}\b", title):
         return False
     return "interpath-001" in low and ("phase 3" in low or "3상" in low) and any(
         k in low for k in ("rfs", "dmfs", "primary endpoint", "topline", "met endpoint", "meets endpoint")
@@ -324,6 +324,10 @@ def event_key(item: Item) -> str | None:
         return digest("interpath001_phase3_endpoints_met|2차 자료")
 
     title = item.title.lower()
+    if clinical_guard.priority_title_001(item.title):
+        # The official record owns the actual event identity, including PDUFA.
+        # Never consume a legacy acceptance/HR key from a priority headline.
+        return None
     explicit = re.search(r"\b(?:interpath|v940)[- ]?(\d{3})\b", title)
     if explicit and explicit[1] in clinical_guard.TRIAL_IDS and explicit[1] not in {"001", "014"}:
         code = explicit[1]
@@ -587,7 +591,7 @@ MAX_CANDIDATES_PER_RUN = 8
 RETRY_MINUTES = 30
 
 
-def prepare_candidate(item: Item) -> str:
+def prepare_candidate(item: Item) -> str | PriorityEvidence:
     import intismeran_structured_telegram_send as sender
     from bio_korean_guard_strict_v2 import ensure_korean_text
     # The issuer collector has already obtained the official released article,
@@ -618,6 +622,13 @@ def prepare_candidate(item: Item) -> str:
     stamp = parse_published(item.published)
     if stamp is None or abs((stamp.date() - day).days) > 2:
         raise ValueError("index and original publication dates conflict")
+    if clinical_guard.priority_title_001(item.title):
+        # A verified reprint is compared with a confirmed official milestone
+        # by the caller; it cannot silently turn into a melanoma results alert.
+        record = clinical_guard.priority_record_001(item.title, body, resolved, day, require_issuer=False)
+        if record is None:
+            raise ValueError("priority article action/date evidence incomplete")
+        return PriorityEvidence(record)
     report = sender.build_structured_summary(item.title, body, resolved, day)
     if not report.strip():
         raise ValueError("verified article summary empty")
@@ -635,7 +646,7 @@ def candidate_from_record(row: dict) -> Item:
     return Item(*(str(row[k]) for k in ("source", "title", "url", "published", "text")))
 
 
-def persist_deferred_only(state: dict, rows: list[dict], health: dict) -> None:
+def persist_deferred_only(state: dict, rows: list[dict], health: dict, related: dict | None = None) -> None:
     # This is metadata for retry, not a delivered checkpoint. The original
     # seen keys, trials, receipt, and last successful check remain unchanged.
     current = load_state()
@@ -644,10 +655,12 @@ def persist_deferred_only(state: dict, rows: list[dict], health: dict) -> None:
     from intismeran_structured_telegram_send import atomic_json
     current["deferred_candidates"] = rows
     current["candidate_retry_health"] = health
+    if related:
+        current["verified_related_regulatory_sources"] = {**(current.get("verified_related_regulatory_sources") or {}), **related}
     atomic_json(STATE, current)
 
 
-def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime):
+def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, related: dict | None = None):
     seen = set(state.get("seen") or [])
     semantic = set(state.get("seen_semantic") or [])
     events = set(state.get("seen_event_keys") or [])
@@ -659,12 +672,16 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime):
     for item in items:
         existing.setdefault(item.key, deferred_candidate(item))
     queue = {}
-    ready_to_check = []
+    eligible = []
+    regulatory_events = state.get("verified_regulatory_events") or {}
+    previously_related = state.get("verified_related_regulatory_sources") or {}
+    if related is None:
+        related = {}
     delivered_005 = clinical_guard.EVENT_005 in (state.get("verified_clinical_events") or {})
     for key, row in existing.items():
         item = candidate_from_record(row)
         ekey = event_key(item)
-        if key in seen or item.semantic_key in semantic or (ekey and ekey in events):
+        if key in seen or key in previously_related or item.semantic_key in semantic or (ekey and ekey in events):
             continue
         if delivered_005 and is_recovery_story(item):
             continue
@@ -672,8 +689,8 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime):
         retry = parse_published(row.get("retry_at", ""))
         if retry and retry > now:
             continue
-        if len(ready_to_check) < MAX_CANDIDATES_PER_RUN:
-            ready_to_check.append(item)
+        eligible.append((item, row))
+    ready_to_check = candidate_selection(eligible)
 
     def check(item):
         try:
@@ -687,9 +704,20 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime):
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(check, ready_to_check))
     for item, report, error in results:
+        if not error and isinstance(report, PriorityEvidence):
+            key = report.record["key"]
+            if key in regulatory_events:
+                related[item.key] = {"event": key, "status": "verified_same_regulatory_event",
+                                     "source": report.record["source"], "publication": report.record["publication"]}
+                queue.pop(item.key, None)
+                continue
+            error = "official_regulatory_event_pending"
         if error:
+            attempts = int(queue[item.key].get("attempt_count") or 0) + 1
+            delay = min(24*60, RETRY_MINUTES * 2**min(attempts-1, 6))
             queue[item.key] = deferred_candidate(
-                item, error, (now + dt.timedelta(minutes=RETRY_MINUTES)).isoformat(timespec="seconds"))
+                item, error, (now + dt.timedelta(minutes=delay)).isoformat(timespec="seconds"))
+            queue[item.key]["attempt_count"] = attempts
             continue
         ekey = event_key(item)
         # Multiple independently read copies in this batch may share one
@@ -744,6 +772,151 @@ def prepare_005_context(state: dict, today: dt.date) -> tuple[str, str]:
         return "", "source_or_format_incomplete:" + type(exc).__name__
 
 
+
+@dataclass
+class PriorityEvidence:
+    record: dict
+
+
+def read_priority_original() -> Item:
+    """Read the exact issuer article independently of the general RSS queue."""
+    url = clinical_guard.PRIORITY_001_URL
+    slug = urllib.parse.urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    api = "https://www.merck.com/wp-json/wp/v2/news_item?" + urllib.parse.urlencode({
+        "slug": slug, "_fields": "id,status,link,title,content,date_gmt",
+    })
+    try:
+        rows = json.loads(fetch(api, timeout=8))
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise ValueError("priority issuer API article missing")
+        row = rows[0]
+        if row.get("status") != "publish" or canonicalize_url(row.get("link", "")) != canonicalize_url(url):
+            raise ValueError("priority issuer article identity mismatch")
+        stamp = parse_published(row.get("date_gmt", ""))
+        if stamp is None or stamp.date() != clinical_guard.PRIORITY_001_DAY:
+            raise ValueError("priority issuer original date mismatch")
+        title = strip_html((row.get("title") or {}).get("rendered", ""))
+        body = strip_html((row.get("content") or {}).get("rendered", ""))
+        if clinical_guard.priority_record_001(title, body, url, stamp.date()):
+            return Item("Merck 공식", title, url, stamp.isoformat(), body)
+    except Exception:
+        pass
+    from qlex_telegram_send import fetch_response, extract_article_text
+    page, final, ctype = fetch_response(url, timeout=12)
+    if canonicalize_url(final or url) != canonicalize_url(url):
+        raise ValueError("priority issuer page redirected to different article")
+    titles = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.I | re.S)
+    title = next((strip_html(x) for x in titles if clinical_guard.priority_title_001(strip_html(x))), "")
+    day = clinical_guard.article_publication_day(page, url)
+    if day is None:
+        # Only the exact visible original dateline on this article is accepted.
+        plain = strip_html(page)
+        m = re.search(r"\bDecember\s+22,\s+2026\s+6:45\s+am\s+EST\b", plain, re.I)
+        if m:
+            day = clinical_guard.PRIORITY_001_DAY
+    body = extract_article_text(page)
+    if day != clinical_guard.PRIORITY_001_DAY or not clinical_guard.priority_record_001(title, body, url, day):
+        raise ValueError("priority official original/date/action incomplete")
+    return Item("Merck 공식", title, url, day.isoformat(), body)
+
+
+def prepare_priority_reports(state: dict, candidates: list[Item], today: dt.date):
+    """Independent first-party milestone lane; no old article may consume it."""
+    delivered = state.get("verified_regulatory_events") or {}
+    originals = [item for item in candidates
+                 if item.source == "Merck 공식"
+                 and clinical_guard.priority_title_001(item.title)]
+    need_known = (clinical_guard.PRIORITY_001_KEY not in delivered
+                  and 0 <= (today - clinical_guard.PRIORITY_001_DAY).days <= NEWS_MAX_AGE_DAYS
+                  and (clinical_guard.legacy_priority_001_receipt(state)
+                       or any(clinical_guard.priority_title_001(item.title) for item in candidates)))
+    found = {}
+    failed = False
+
+    def inspect(item):
+        nonlocal failed
+        stamp = parse_published(item.published)
+        if stamp is None or not 0 <= (today - stamp.date()).days <= NEWS_MAX_AGE_DAYS:
+            failed = True
+            return
+        record = clinical_guard.priority_record_001(item.title, item.text, item.url, stamp.date())
+        if record is None:
+            failed = True
+            return
+        if record["key"] not in delivered:
+            found[record["key"]] = (record, item.text)
+
+    for item in originals:
+        inspect(item)
+    if need_known and clinical_guard.PRIORITY_001_KEY not in found:
+        try:
+            inspect(read_priority_original())
+        except Exception:
+            failed = True
+    reports, records = [], {}
+    from bio_korean_guard_strict_v2 import ensure_korean_text
+    for key, (record, body) in sorted(found.items()):
+        try:
+            reports.append(ensure_korean_text(clinical_guard.report_priority_001(
+                record, body, legacy=(key == clinical_guard.PRIORITY_001_KEY
+                                      and clinical_guard.legacy_priority_001_receipt(state)))))
+            records[key] = record
+        except Exception:
+            failed = True
+    status = "verified" if records and not failed else "partial" if records else "source_incomplete" if failed else "no_new_verified_priority"
+    return reports, records, status
+
+
+def write_priority_batch(state: dict, reports: list[str], records: dict, status: str) -> None:
+    pending = dict(state)
+    events = dict(state.get("verified_regulatory_events") or {})
+    events.update(records)
+    pending["verified_regulatory_events"] = events
+    pending["last_regulatory_check_kst"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+    pending["regulatory_source_status"] = status
+    pending["last_regulatory_scan_health"] = {"news_succeeded": SOURCE_SUCCEEDED, "news_failed": len(SOURCE_ERRORS)}
+    # Existing report/checkpoint binding, Telegram recipient and message-ID
+    # verification promote this PENDING only after actual delivery.
+    report = build_verified_batch(reports, [], state.get("deferred_candidates") or [])
+    pending["verified_generic_report_sha256"] = clinical_guard.report_digest(report)
+    pending.pop("verified_report_sha256", None)
+    ALERT.write_text(report, encoding="utf-8")
+    PENDING.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    STATUS.write_text("인티스메란 공식 허가 단계 검증 — 기존 기사 대기열과 분리, 발송 확인 전 상태 미확정\n", encoding="utf-8")
+
+
+def candidate_selection(eligible: list[tuple[Item, dict]]) -> list[Item]:
+    # Reserve slots for fresh discoveries and for due retries. Old failures
+    # cannot monopolize every run, and new arrivals cannot starve old records.
+    fresh = [(item, row) for item, row in eligible if not row.get("reason")]
+    retries = [(item, row) for item, row in eligible if row.get("reason")]
+    floor = dt.datetime.min.replace(tzinfo=UTC)
+    fresh.sort(key=lambda pair: (pair[0].source == "Merck 공식",
+                                 clinical_guard.priority_title_001(pair[0].title),
+                                 parse_published(pair[0].published) or floor), reverse=True)
+    retries.sort(key=lambda pair: parse_published(pair[1].get("retry_at", "")) or floor)
+    half = MAX_CANDIDATES_PER_RUN // 2
+    first = min(len(fresh), half)
+    second = min(len(retries), half)
+    selected = fresh[:first] + retries[:second]
+    selected += (fresh[first:] + retries[second:])[:MAX_CANDIDATES_PER_RUN-len(selected)]
+    return [item for item, _ in selected]
+
+
+def save_registry_attempt(current_trials: dict, trial_errors: list, now: str, health: dict) -> None:
+    # This metadata records actual source coverage, not overall success.
+    # Only called when there is no material registry change waiting for POST.
+    from intismeran_structured_telegram_send import atomic_json
+    live = load_state()
+    live["last_attempt_health"] = health
+    live["last_registry_attempt_kst"] = now
+    if (not trial_errors and all(current_trials.get(nct, {}).get("overallStatus")
+            and current_trials.get(nct, {}).get("lastUpdate") for nct in clinical_guard.TRIAL_IDS.values())):
+        live["trials"] = current_trials
+        live["last_registry_check_kst"] = now
+    atomic_json(STATE, live)
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ALERT.unlink(missing_ok=True)
@@ -754,6 +927,10 @@ def main() -> int:
         print("intismeran delivery_unconfirmed: previous receipt requires reconciliation")
         return 2
     candidates = [x for x in collect() if is_recent(x) and is_relevant(x)]
+    priority_reports, priority_records, priority_status = prepare_priority_reports(state, candidates, dt.datetime.now(KST).date())
+    if priority_reports and state.get("initialized"):
+        write_priority_batch(state, priority_reports, priority_records, priority_status)
+        return 0
     recovery, recovery_status = recover_bladder_005(state, candidates)
     if recovery and state.get("initialized"):
         write_recovery_report(state, recovery)
@@ -790,15 +967,18 @@ def main() -> int:
     if "seen_event_keys" not in state:
         seen_events.update(k for x in items if (k := event_key(x)))
 
+    related = {}
     prepared, seen, seen_semantic, seen_events, retry_rows, remaining = prepare_independent_batch(
-        state, items, dt.datetime.now(UTC))
+        state, items, dt.datetime.now(UTC), related)
     retry_health = {"unverified": sum(bool(row.get("reason")) for row in remaining),
                     "deferred": len(remaining), "prepared": len(prepared)}
     # State is a shallow copy after any metadata-only persistence; receipt and
     # existing success history must never be replaced by candidate keys.
-    if retry_rows or state.get("deferred_candidates"):
-        persist_deferred_only(state, retry_rows, retry_health)
+    if retry_rows or state.get("deferred_candidates") or related:
+        persist_deferred_only(state, retry_rows, retry_health, related)
     state = dict(state)
+    if related:
+        state["verified_related_regulatory_sources"] = {**(state.get("verified_related_regulatory_sources") or {}), **related}
     state["deferred_candidates"] = remaining
     state["candidate_retry_health"] = retry_health
 
@@ -846,9 +1026,14 @@ def main() -> int:
     state["last_check_kst"] = now
     state["source_health"] = {"news_succeeded": SOURCE_SUCCEEDED, "news_failed": len(SOURCE_ERRORS),
                               "trial_failed": trial_errors, "bladder_005": recovery_status,
-                              "candidate_retry": retry_health, "context_005": context_status}
+                              "candidate_retry": retry_health, "context_005": context_status,
+                              "regulatory_priority": priority_status}
     state.pop("verified_report_sha256", None)
-    if not ALERT.exists() and (remaining or SOURCE_SUCCEEDED == 0 or trial_errors or recovery_status in ("source_or_event_verification_incomplete", "official_trial_verification_failed")):
+    if not ALERT.exists() and (remaining or SOURCE_SUCCEEDED == 0 or SOURCE_ERRORS or trial_errors
+            or priority_status in ("source_incomplete", "partial")
+            or context_status.startswith("source_or_format_incomplete")
+            or recovery_status in ("source_or_event_verification_incomplete", "official_trial_verification_failed")):
+        save_registry_attempt(current_trials, trial_errors, now, state["source_health"])
         detail = "인티스메란 조회 불완전 — 새 발표 없음으로 판정하지 않음; " + str(state["source_health"])
         STATUS.write_text(detail + "\n", encoding="utf-8")
         print(f"Intismeran candidate verification incomplete; deferred={len(remaining)}; trial_errors={len(trial_errors)}; source_failed={len(SOURCE_ERRORS)}", flush=True)
