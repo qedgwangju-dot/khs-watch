@@ -209,9 +209,14 @@ def _from_figure_x_syndication() -> list[dict]:
     page = legacy._request_text(FIGURE_X_TIMELINE)
     m = re.search(r'<script[^>]+id=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', page, re.I | re.S)
     if not m:
-        return []
+        raise ValueError('X timeline payload missing')
     payload = json.loads(legacy.html_lib.unescape(m.group(1)))
-    entries = payload.get('props', {}).get('pageProps', {}).get('timeline', {}).get('entries', [])
+    entries = payload.get('props', {}).get('pageProps', {}).get('timeline', {}).get('entries')
+    if not isinstance(entries, list) or not any(
+        str((((e.get('content') or {}).get('tweet') or {}).get('user') or {}).get('screen_name') or '').lower() == 'adcock_brett'
+        for e in entries if isinstance(e, dict)
+    ):
+        raise ValueError('X timeline account coverage not verified')
     out: list[dict] = []
     for entry in entries:
         tweet = (entry.get('content') or {}).get('tweet') or {}
@@ -238,12 +243,13 @@ def _parse_nitter_rss(raw: str) -> ET.Element:
     Never parse an HTML access-denied page as a verified single tweet.
     If the RSS is structurally broken, keep the visible collection failure.
     """
-    if not re.match(r"\\s*(?:<\\?xml[^>]*>\\s*)?<(?:rss|feed)\\b", raw, re.I):
+    raw = raw.lstrip("\ufeff")
+    if not re.match(r"\s*(?:<\?xml[^>]*>\s*)?<rss\b", raw, re.I):
         raise ValueError("Nitter returned non-RSS content")
     try:
         return ET.fromstring(raw)
     except ET.ParseError:
-        safe = re.sub(r"[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]", "", raw)
+        safe = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", raw)
         safe = re.sub(
             r"&(?!amp;|lt;|gt;|quot;|apos;|#(?:[0-9]+|[xX][0-9A-Fa-f]+);)",
             "&amp;",
@@ -258,8 +264,17 @@ def _parse_nitter_rss(raw: str) -> ET.Element:
 def _from_figure_nitter(url: str) -> list[dict]:
     raw = legacy._request_text(url)
     root = _parse_nitter_rss(raw)
+    channel = root.find("channel") if root.tag == "rss" else None
+    if channel is None:
+        raise ValueError("Nitter RSS channel missing")
+    nodes = channel.findall("item")[:40]
+    account_header = " ".join(channel.findtext(f) or "" for f in ("title", "link"))
+    account_items = [node for node in nodes if re.search(
+        r"/adcock_brett/status/\d+", (node.findtext("link") or "") + " " + (node.findtext("guid") or ""), re.I)]
+    if not account_items and not (not nodes and re.search(r"\badcock_brett\b", account_header, re.I)):
+        raise ValueError("Nitter RSS account coverage not verified")
     out: list[dict] = []
-    for node in root.findall('.//item')[:40]:
+    for node in account_items:
         link = (node.findtext('link') or '').strip()
         guid = (node.findtext('guid') or '').strip()
         combined = legacy._clean_social_text(f"{node.findtext('title') or ''} {node.findtext('description') or ''}")
@@ -306,6 +321,7 @@ def _from_figure_mirror(url: str) -> list[dict]:
 def _fetch_figure_founder_x() -> list[dict]:
     gathered: dict[str, dict] = {}
     errors: list[str] = []
+    exact_feed_ok = False
     sources = [
         ('X syndication', _from_figure_x_syndication),
         *[(f'Nitter {u}', lambda u=u: _from_figure_nitter(u)) for u in FIGURE_NITTER_FEEDS],
@@ -314,6 +330,8 @@ def _fetch_figure_founder_x() -> list[dict]:
     for label, fn in sources:
         try:
             batch = fn()
+            if not label.startswith('mirror '):
+                exact_feed_ok = True
             for item in batch:
                 sid = item['x_status_id']
                 prev = gathered.get(sid)
@@ -329,9 +347,10 @@ def _fetch_figure_founder_x() -> list[dict]:
                 break
         except Exception as exc:
             errors.append(f'{label}: {type(exc).__name__}: {exc}')
-    if not gathered and errors:
-        raise RuntimeError(' | '.join(errors))
-    return list(gathered.values())
+    if not exact_feed_ok:
+        # Mirrors are discovery-only, not evidence that the account was read.
+        raise RuntimeError('Figure founder exact account sources unresolved: ' + str(len(errors)))
+    return [item for item in gathered.values() if not item.get('discovery_only')]
 
 MONTHS = {
     'January': 1, 'February': 2, 'March': 3, 'April': 4, 'May': 5, 'June': 6,
