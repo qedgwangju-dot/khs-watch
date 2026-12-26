@@ -60,7 +60,7 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-26T18:01:32+09:00",
+    "updated_at_kst": "2026-12-26T18:46:38+09:00",
     "risk_score": 5,
     "grade_emoji": "🟠",
     "grade_label": "인상 압력 높음",
@@ -74,7 +74,7 @@
       "household": "ok",
       "housing": "failed",
       "oil": "ok",
-      "rhetoric": "partial",
+      "rhetoric": "ok",
       "research": "ok",
       "schedule": "planned"
     },
@@ -238,7 +238,7 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-26T18:01:32+09:00",
+        "updated_at_kst": "2026-12-26T18:46:38+09:00",
         "risk_score": 5,
         "grade_emoji": "🟠",
         "grade_label": "인상 압력 높음",
@@ -252,7 +252,7 @@
           "household": "ok",
           "housing": "failed",
           "oil": "ok",
-          "rhetoric": "partial",
+          "rhetoric": "ok",
           "research": "ok",
           "schedule": "planned"
         },
