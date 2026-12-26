@@ -115,6 +115,17 @@ class LiveQuality(unittest.TestCase):
         self.assertEqual(counts(later), (0, 1))
         self.assertEqual(counts(updated), (1, 0))
 
+    def test_identical_wire_lead_does_not_hide_material_updates(self):
+        fact = "해외 반도체 장비 회사는 지난 분기 수출 계약 금액이 700억원으로 집계됐다고 밝혔다."
+        base = m.reported_lead_claim("장비 업체 수출 실적", fact)
+        self.assertTrue(base)
+        self.assertEqual(base, m.reported_lead_claim("반도체 수출 계약 규모", fact + " 시장이 주목하는 대목이다."))
+        for extra in (" 추가로 납품을 계약했다.", " 다음 분기 전망치는 9%다.", " 해당 공시는 정정됐다."):
+            self.assertFalse(m.reported_lead_claim("장비 업체 수출 실적", fact + extra))
+        self.assertFalse(m.reported_lead_claim("장비 회사 900억원 계약", fact))
+        self.assertFalse(m.reported_lead_claim("정정: 업체 수출", fact))
+        self.assertTrue(m.reported_lead_claim("Orders rise", "A chip supplier reported global orders of 12 billion dollars."))
+
     def test_background_is_not_material(self):
         cases = (
             ("배우의 빌딩 투자 승률은", "연예인 개인 투자 사례를 살폈다."),
@@ -152,7 +163,13 @@ class LiveQuality(unittest.TestCase):
             self.assertFalse(q.live_foreground_reason(item((title, "주간 스타트업 소식이다."))))
 
     def test_scope_and_sentence_boundaries(self):
+        brokers = ["가증권은 목표주가를 3만원에서 3만7000원으로 상향했다.",
+                   "나증권은 목표주가를 4만 1000원에서 4만 5000원으로 상향했다."]
+        self.assertEqual(q.headline_population_core("합병 후 주가 4.5만원까지?", brokers), brokers[1])
+        self.assertFalse(q.headline_population_core("합병 후 주가 4.1만원까지?", brokers))
         cases = (
+            ("유조선 4척 기뢰 충돌", ["당국은 항행을 경고했다.", "유조선 4척이 기뢰와 충돌해 항로에 위험이 발생했다고 외신이 현지 방송에 나온 해군 관계자 발언을 인용해 보도했다.",
+                              "하지만 기뢰와 충돌했다는 주장을 입증할 근거가 부족하다는 지적도 있다."]),
             ("미국 물가 상승", ["금리 인상 전망이 나왔다.", "미 상무부는 9월 개인소비지출 물가지수가 전년 대비 3% 올랐다고 발표했다.",
                             "근원 개인소비지출 지수도 2% 상승했다."]),
             ("계열사 상장폐지와 청산", ["정관상 상장폐지는 해산 사유다.", "회사는 상장폐지 이후 청산 일정을 공시했다.",

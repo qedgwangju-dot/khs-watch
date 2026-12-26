@@ -767,6 +767,10 @@ def filter_previously_seen_alerts(
         )
         if not matching_entries and body_digest and alert.get("body_verified"):
             candidate_core = normalized_telegram_core(canonical)
+            day = str(canonical.get("published") or "")[:10]
+            lead = market_materiality.reported_lead_claim(
+                str(canonical.get("source_title") or ""), str(canonical.get("telegram_core_fact") or "")
+            ) if not identity and len(day) == 10 else ""
             for entry in recent_seen_event_entries(seen, now, "all"):
                 prior_digest = str(entry.get("source_body_digest") or "")
                 prior_fact = str(entry.get("source_fact_identity") or "")
@@ -786,7 +790,12 @@ def filter_previously_seen_alerts(
                     candidate_link and candidate_link == prior_link
                     and candidate_core and candidate_core == prior_core
                 )
-                if same_verified_fact or same_verified_body or same_link_and_core:
+                repeated_lead = bool(
+                    lead and prior_digest and not prior_identity
+                    and day == str(entry.get("source_published_kst") or "")[:10]
+                    and lead == market_materiality.reported_lead_claim(entry["source_title"], entry["telegram_core_fact"])
+                )
+                if same_verified_fact or same_verified_body or same_link_and_core or repeated_lead:
                     matching_entries = [entry]
                     break
         if not matching_entries and body_digest:

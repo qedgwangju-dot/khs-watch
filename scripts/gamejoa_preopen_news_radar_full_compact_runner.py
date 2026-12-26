@@ -2295,7 +2295,8 @@ def article_sentences(
 
 def normalized_article_sentence(sentence: str) -> str:
     text = clean_article_summary_text(sentence)
-    text = re.sub(r"^\[(?:[가-힣· ]{1,16}=[^]]{1,32}|[^]]{1,40}\s(?:에디터|기자|특파원))\]\s*", "", text)
+    text = re.sub(r"^(?:\[(?:[가-힣· ]{1,16}=[^]]{1,32}|[^]]{1,40}\s(?:에디터|기자|특파원))\]|"
+                  r"\([가-힣· ]{1,16}=[^)]{1,24}\)\s*[가-힣]{2,5}\s*(?:특파원|기자)\s*=)\s*", "", text)
     attributed = re.match(
         r"^(로이터통신|블룸버그통신)(?:은|는)\s+[^.!?]{0,100}?인용해\s+(.+?)"
         r"(?:\s+\d{1,2}일\s*\(현지\s*시간\))?\s+보도했다[.!?]?$", text,
@@ -6001,12 +6002,22 @@ def scoped_market_change_core(title: str, source: str) -> str:
 # Use a sentence about the measured population, not a single constituent,
 # a historical comparator or a different product in the same story.
 _HEADLINE_MEASURES = (
+    (r"유조선.*(?:기뢰|폭발|충돌)", r"유조선\s*\d+척", r"기뢰.{0,90}(?:보도했다|주장했다|밝혔다)",
+     r"기뢰.{0,50}(?:근거가?\s*(?:없|희박|부족)|확인되지|다르다)"),
+    (r"반도체.*수출\s*(?:통제|규제).*(?:경고|책임|반발)", r"반도체.{0,26}수출\s*(?:통제|규제)",
+     r"시행하면.{0,65}경고했다", r""),
     (r"조건부\s*승인", r"조건부\s*승인", r"(?:획득했|취득했|받았다)",
      r"(?:커버드\s*리스트|규제\s*대상|장비\s*목록).{0,25}(?:제외됐|해제됐)"),
     (r"(?:부과금|부담금).{0,14}면제.{0,18}(?:인상|상향)", r"정부.{0,72}면제", r"\d+월까지\s*연장",
      r"(?:부담금|부과금).{0,34}\d+(?:\.\d+)?%\s*인상"),
-    (r"합병.*(?:종목|주가|만원)", r"증권.{0,18}합병", r"점유율.{0,18}(?:확보|상승)|\d+%.{0,14}점유율",
-     r"목표주가.{0,36}(?:인상|상향|상승|조정)"),
+    (r"오버행.*(?:희비|급락|공모가)", r"주식\s*매도", r"급락|하락",
+     r"^반면.{0,55}(?:보호예수|지분\s*매도).{0,72}공모가"),
+    (r"올해.{0,22}(?:조원|조\s*원|억달러).{0,10}투자", r"올해.{0,22}\d[\d,조억만. ]*달러",
+     r"투자했다", r"올해.{0,18}투자\s*유치\s*라운드.{0,18}건에\s*참여"),
+    (r"서학개미.*순매[수도]", r"국내\s*투자자.{0,26}일", r"달러.{0,22}순매[수도]했다",
+     r"^미국\s*증시\s*상장\s*종목.{0,20}가장\s*큰\s*금액"),
+    (r"휴전.*(?:공격|공습|미사일)", r"휴전.{0,14}(?:종료|끝나)", r"공격을\s*재개했다",
+     r"(?:합의|연장).{0,30}거부했다"),
     (r"S\s*&\s*P\s*500.*자사주\s*매입", r"S\s*&\s*P\s*500.{0,20}(?:기업|구성|편입)",
      r"자사주\s*매입.{0,32}\d[\d,조억천만. ]*달러", r""),
     (r"(?:美|미국).{0,10}물가", r"(?:미\s*상무부|미국).{0,30}\d+월.{0,12}개인소비지출",
@@ -6041,6 +6052,20 @@ _HEADLINE_MEASURES = (
 def headline_population_core(title: str, rows: list[str]) -> str:
     if os.getenv("RADAR_RUN_MODE", "").strip().lower() != "live":
         return ""
+    # A roundup can quote several brokers. Match the NEW target price and
+    # keep the attribution together; never attach a peer's figure.
+    if re.search(r"목표가|목표주가|원까지\?", title):
+        price = r"(\d[\d,천백십만. ]*)\s*원"
+        targets = re.findall(price, title)
+        wanted = market_materiality.korean_amount_value(targets[-1]) if targets else ""
+        if wanted:
+            for row in rows[:28]:
+                change = re.search(r"증권.{0,90}목표(?:주)?가.{0,15}?" + price + r"에서\s*" + price +
+                                   r"(?:으로|로)\s*(?:상향|하향|낮췄|올렸)", row)
+                target = normalized_article_sentence(row)
+                if (change and market_materiality.korean_amount_value(change[2]) == wanted
+                        and core_sentence_is_complete(target) and not re.search(r"부인|오보|취소", target)):
+                    return target
     for headline, group, measure, context in _HEADLINE_MEASURES:
         if not re.search(headline, title, re.I):
             continue
@@ -14013,6 +14038,12 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                 prior_terms = market_materiality.named_supply_order_observation(
                     prior_title, str(prior.get('source_body') or ''), str(prior.get('published') or ''))
                 if market_materiality.same_named_supply_order(current_terms, prior_terms):
+                    same_day_duplicate = True
+                    break
+                lead = market_materiality.reported_lead_claim(current_title, current_fact)
+                if (lead and lead == market_materiality.reported_lead_claim(prior_title, prior_fact)
+                        and not market_materiality.source_event_identity(normalized)
+                        and not market_materiality.source_event_identity(prior)):
                     same_day_duplicate = True
                     break
                 # Keep different measured terms even if both headlines round

@@ -1124,6 +1124,37 @@ def executed_joint_venture_signatures(text: str) -> set[tuple[str, str, str, str
     return found
 
 
+@lru_cache(maxsize=1024)
+def reported_lead_claim(title: str, core: str) -> str:
+    """An identical, measurable top line survives changed wire copy and padding."""
+    if not title or not core:
+        return ""
+    rows = source_sentences(core)
+    if not rows or len(rows[0]) < 35:
+        return ""
+    first, rest = rows[0], " ".join(rows[1:])
+    revision = (r"정정|오보|취소|철회|부인|반박|번복|재개|변경|예외|추가|연장|수정|유보|미확인|부족|위반|"
+                r"확정|승인|체결|시행|발효|서명|중단|전환|수주|계약|결정|지연|폐쇄|감산|증산|상향|하향|"
+                r"매각|공시|인수|수출|납품|양산|공급|금지|조사|거절|부결|해제|유예|적용|협상|소송|"
+                r"deni(?:ed|es)|revis|approv|cancel|confirm|new order|halt|sign(?:s|ed)|delay|deliver|shipment")
+    if (re.search(r"\d|실적|신규|발표|사실무근|전망|체결|제한|차질|실패|합의|개시|논의|보류|중단|" + revision, rest, re.I)
+            or re.search(r"정정|오보|번복|반박|취소|철회|부인|correction|retract", title, re.I)):
+        return ""
+    if not re.search(r"매출|이익|손실|금리|증설|투자|출하|판매량|계약|수출|수입|물가|환율|배당|주문|수주|"
+                     r"revenue|earnings|inflation|interest rate|exports|dividend|shipments|orders|contract", first, re.I):
+        return ""
+    if not re.search(r"\d[\d,.]*\s*(?:%|bp|[조억만천]*(?:원|달러|유로|엔|위안|주|대|톤)|billion|million|percent)", first, re.I):
+        return ""
+    lead = canonical_source_fact(first)
+    numbers = r"\d+(?:[.,]\d+)*%?"
+    if not set(re.findall(numbers, title)).issubset(re.findall(numbers, first)):
+        return ""
+    for term in re.findall(revision, title, re.I):
+        if term.casefold() not in lead:
+            return ""
+    return lead
+
+
 def same_headline_event(title_a: str, title_b: str, fact_a: str = "", fact_b: str = "") -> bool:
     """Conservatively match same-day headline variants without merging new stages."""
     stop = {
