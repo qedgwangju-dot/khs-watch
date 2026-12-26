@@ -8917,7 +8917,9 @@ _dec05_integrity.install_reprint_guard(base)
 
 
 if __name__ == '__main__':
+    import robot_watch_original_date_guard as _original_date_guard
     pre_state = base.load_state()
+    freshness_gate = _original_date_guard.install(base, pre_state)
     base.main()
     qty.current.opt.current.fig.legacy.repair_pending_seen(pre_state)
     qty.current.opt._finalize_alert_text()
@@ -8932,6 +8934,7 @@ if __name__ == '__main__':
     _robot_market.enrich_rendered(base)
     _ms_almanac.enrich_rendered(base)
     base.reconcile_pending_with_rendered(pre_state)
+    freshness_gate.finalize()
     _robot_readability.apply(base)
     _ms_almanac.finalize_report(base)
 
