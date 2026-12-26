@@ -14079,6 +14079,9 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                         and not market_materiality.source_event_identity(prior)):
                     same_day_duplicate = True
                     break
+                if telegram.repeated_truce_statement(normalized, prior):
+                    same_day_duplicate = True
+                    break
                 if prior_published.astimezone(base.KST).date() != published_day:
                     continue
                 prior_title = str(prior.get("source_title") or prior.get("original_news") or prior.get("news") or "")

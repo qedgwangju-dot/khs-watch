@@ -791,6 +791,41 @@ def recent_seen_event_entries(seen: dict, now, lane: str) -> list[dict]:
     return sorted(unique.values(), key=lambda row: str(row.get("last_seen_kst") or ""), reverse=True)[:250]
 
 
+def repeated_truce_statement(current: dict, prior: dict) -> bool:
+    """Compare a shorter dispatch with a previously delivered, attributed statement."""
+    title = str(current.get("source_title") or "")
+    if "휴전" not in title or not current.get("body_verified") or not current.get("telegram_core_fact"):
+        return False
+    previous = str(prior.get("source_title") or "")
+    if "휴전" not in previous or not (prior.get("body_verified") or prior.get("source_body_digest")):
+        return False
+    left = parse_seen_time(str(current.get("published") or ""))
+    right = parse_seen_time(str(prior.get("source_published_kst") or prior.get("published") or ""))
+    if not (left and right and left.tzinfo and right.tzinfo) or abs(left - right) > dt.timedelta(hours=36):
+        return False
+    shown = title + " " + str(current.get("telegram_core_fact") or "")
+    if re.search(r"추가|[2-9]차|두\s*번째|재차|새로|정정|철회|부인|반박|오보|정전|난방|단수|피해|정유|증가|확대|새\s*공습|다시\s*공격|"
+                 r"발전소|전력|송전|에너지|항만|공급|수출|원전|제재|유가|가스|합의|연장|발효", shown):
+        return False
+
+    def signature(headline: str, evidence: str) -> tuple:
+        holiday = re.search(r"성탄절?|크리스마스|부활절|새해", headline)
+        if not holiday or not re.search(r"휴전.{0,8}(?:끝|종료|만료|직후)", headline):
+            return ()
+        text = headline + " " + evidence
+        counts = set(re.findall(r"탄도\s*미사일\s*(\d+)\s*발", text))
+        if (len(counts) != 1 or "젤렌스키" not in text
+                or not re.search(r"북한산\s*(?:탄도\s*)?미사일", text)
+                or not re.search(r"러시아|\b러\b", text)
+                or not re.search(r"우크라|키이우|키예프", text)
+                or not re.search(r"휴전.{0,14}(?:1|한)\s*시간", text)):
+            return ()
+        return (re.sub(r"성탄절|크리스마스", "성탄", holiday[0]), counts.pop())
+
+    old = signature(previous, str(prior.get("telegram_core_fact") or ""))
+    return bool(old and old == signature(title, str(current.get("source_body") or "")[:1400]))
+
+
 def _seen_match_trace(link: str, event: str, body: str, entries: list[dict], rule: str) -> dict:
     """Link a suppressed candidate to its receipts without logging article text or URLs."""
     def marker(url: str) -> str:
@@ -925,6 +960,8 @@ def filter_previously_seen_alerts(
                     match_rule = "link_and_core"
                 elif repeated_lead:
                     match_rule = "lead"
+                elif repeated_truce_statement(canonical, entry):
+                    match_rule = "attributed_statement"
                 elif not identity and not prior_identity and same_publisher_edition(canonical, entry):
                     match_rule = "publisher_edition"
                 else:

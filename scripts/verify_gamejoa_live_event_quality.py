@@ -407,6 +407,26 @@ class LiveQuality(unittest.TestCase):
         self.assertFalse(m.reported_market_event(FLOW[0], FLOW[1].replace("24일", "35일"), DAY))
         self.assertFalse(m.reported_market_event(SHARE[0], "AI 분석\n" + SHARE[1] + "\n원문은 다르다.", DAY))
 
+    def test_cross_midnight_shorter_reprint_but_not_new_supply_damage(self):
+        first = item(("러, 성탄 휴전 끝나자 우크라 공격…북한산 미사일 사용",
+                      "젤렌스키는 휴전 종료 후 1시간 만에 탄도미사일 14발이 발사됐다고 밝혔다."))
+        later = item(("젤렌스키, 러 성탄절 휴전 종료 직후 북한산 미사일 공습 언급",
+                      "러시아가 우크라이나를 공격했다고 젤렌스키가 밝혔다. "
+                      "휴전 종료 한 시간 이내에 탄도 미사일 14발이 발사됐다. 발전소도 피해를 입었다."),
+                     "https://other.example/next-day")
+        later["published"] = (NOW + dt.timedelta(hours=8)).isoformat()
+        later["telegram_core_fact"] = "젤렌스키는 러시아가 우크라이나를 공습했다고 밝혔다."
+        self.assertTrue(tg.repeated_truce_statement(later, first))
+        tg.record_seen_alerts([first], NOW)
+        with patch.object(tg, "canonical_alert_for_seen", side_effect=lambda a: a):
+            self.assertFalse(tg.filter_alerts_for_run_mode([later], NOW + dt.timedelta(hours=9), True)[0])
+        for change in (dict(telegram_core_fact="발전소가 파손돼 전력 공급이 중단됐다."),
+                       dict(source_body=later["source_body"].replace("14발", "16발")),
+                       dict(source_title="러, 성탄 휴전 종료 후 추가 공습"),
+                       dict(published=(NOW + dt.timedelta(days=2)).isoformat()),
+                       dict(body_verified=False)):
+            self.assertFalse(tg.repeated_truce_statement(dict(later, **change), first))
+
     def test_skip_trace_distinguishes_another_source_and_does_not_log_text(self):
         original = item(FLOW)
         later = item(FLOW_ALT, "https://other.example/news?utm_source=ref")
