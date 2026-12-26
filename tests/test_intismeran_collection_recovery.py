@@ -430,6 +430,52 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertEqual(state["last_issuer_check_kst"], "later")
         self.assertEqual(state["last_regulatory_check_kst"], "later")
 
+
+    def test_audited_source_requires_exact_observation_and_delivered_event(self):
+        item = watch.Item("Google News", "archived article", "https://example.com/article",
+                          "2026-12-17T12:00:00Z", "same source snippet")
+        row = watch.deferred_candidate(item, "HTTPError")
+        fp = watch.source_observation_fingerprint(item)
+        audit = {"event": guard.EVENT_005, "source": guard.OFFICIAL_005_URL,
+                 "status": "same_clinical_event", "reason": "checked original"}
+        delivered = {"verified_clinical_events": {guard.EVENT_005: {"trial": guard.TRIAL_IDS["005"]}}}
+        with patch.object(watch, "AUDITED_DEC26", {fp: audit}):
+            self.assertIsNone(watch.audited_related_source(item, {}, row))
+            related = {}
+            with patch.object(watch, "prepare_candidate", side_effect=AssertionError("rechecked audited exact source")):
+                reports, seen, _, _, retry, remaining = watch.prepare_independent_batch(
+                    delivered, [item], dt.datetime(2026, 12, 26, 13, tzinfo=dt.timezone.utc), related)
+            self.assertFalse(reports or seen or retry or remaining)
+            self.assertFalse(related[item.key]["delivered_as_new_event"])
+            self.assertEqual(related[item.key]["observation"]["url"], row["url"])
+            self.assertTrue(watch.previous_related_matches(item, related[item.key], delivered))
+            item.text += " revised new material"
+            self.assertFalse(watch.previous_related_matches(item, related[item.key], delivered))
+            self.assertIsNone(watch.audited_related_source(item, delivered, row))
+
+    def test_priority_countdown_original_body_is_related_not_new_result(self):
+        item = watch.Item("Bing News", "Priority review countdown begins for Moderna and MSD’s personalised cancer vaccine",
+                          "https://example.com/priority", "2026-12-23T12:40:00Z")
+        body = ("The US Food and Drug Administration (FDA) has granted priority review to "
+                "intismeran autogene. A PDUFA date of 28 June next year has been set. "
+                "The BLA is for resected stage IIB-IV melanoma.")
+        date = dt.date(2026, 12, 23)
+        record = watch.dated_priority_reprint(item, body, item.url, date)
+        self.assertIsNotNone(record)
+        self.assertEqual(record["key"], guard.PRIORITY_001_KEY)
+        self.assertIsNone(watch.dated_priority_reprint(item, body.replace("28 June", "29 June"), item.url, date))
+        self.assertIsNone(watch.dated_priority_reprint(item, body.replace("has granted", "has not granted"), item.url, date))
+        item.title = "FDA approves Intismeran after priority review"
+        self.assertIsNone(watch.dated_priority_reprint(item, body, item.url, date))
+
+    def test_source_error_preserves_safe_reason_without_url(self):
+        import urllib.error
+        err = urllib.error.HTTPError("https://example.com/?secret=hidden", 403, "forbidden", {}, None)
+        self.assertEqual(watch.safe_candidate_error(err), "HTTPError:403")
+        self.assertEqual(watch.safe_candidate_error(ValueError("original publication date or full article unavailable")),
+                         "ValueError:original publication date or full article unavailable")
+        self.assertEqual(watch.safe_candidate_error(ValueError("https://example.com/?secret=hidden")), "ValueError")
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

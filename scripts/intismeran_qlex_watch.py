@@ -600,6 +600,87 @@ MAX_CANDIDATES_PER_RUN = 8
 RETRY_MINUTES = 30
 
 
+
+# Read-only evidence reconciliation for the exact observations audited on
+# December 26. This is not a headline blacklist or a sent-event migration.
+# A changed URL, timestamp, headline or snippet requires a new verification.
+AUDITED_DEC26 = json.loads(r'''{"7fa22ba7d4995a368dd017dd4eb5d12b0901814d74086a5650af0c73b675b5e9":{"source":"https://www.proactiveinvestors.com/companies/news/1103769/moderna-and-merck-cancer-vaccine-clears-early-test-in-bladder-cancer-1103769.html","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same 210-person interim cohort; no efficacy estimate; market reaction is historical.","audit_date":"2026-12-26"},"627f468c525b6a637aff5d2c8b02abe769a6a121d79926aad6bd4b9447421971":{"source":"https://www.biopharminternational.com/view/intismeran-pembrolizumab-bladder-cancer-merck-moderna","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same interim DFS threshold, no hazard ratio or formal statistical test; trial design is historical.","audit_date":"2026-12-26"},"2a1c2e41a7bffb2c1f449b9f978353ef3b4c82901c3dd9ab218ddc2199640ac6":{"source":"https://finance.yahoo.com/healthcare/articles/moderna-merck-vaccine-shows-early-171300637.html","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"verified_syndicated_context","reason":"BioPharma Dive syndicated article: same interim result, analyst interpretation and market reaction, not a new readout.","audit_date":"2026-12-26"},"eea7f9c061e2b53f2d8ca9c1783f26e7f89157aeb5257d076fed2e42812629d0":{"source":"https://www.briefs.co/news/merck-moderna-say-personalized-mrna-vaccine-with-keytruda-ma/","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same administrative interim analysis; safety consistent; no new efficacy data.","audit_date":"2026-12-26"},"89e9b835bd1a75d55dd45a600e7e90fdf3aa1ca708e27df42d8ff745f67f64ab":{"source":"https://www.tradingview.com/news/seekingalpha%3Ae20480af6094b%3A0-moderna-retreats-as-analysts-curb-expectations-for-cancer-shot-in-bladder-cancer/","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"verified_analysis_context","reason":"Seeking Alpha syndicated analysis: RBC/Citi/Barclays caution that no HR or formal testing was disclosed; low-mutation cancers remain unproven. Not a new clinical stage.","audit_date":"2026-12-26"},"1a258a63e89cd8c6b8daf5e1999226fe222795d7b4f3019d7141106cf5f5c5b0":{"source":"https://www.targetedonc.com/view/intismeran-pembrolizumab-urothelial-cancer-interpath-005","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same phase 2 interim; 210 randomized 1:1, no disclosed hazard ratio; established dosing/design.","audit_date":"2026-12-26"},"9bf5ddf8ea6e90a13ceebec2394272b126feec5bb7513805c9944c67e20a1752":{"source":"https://www.briefs.co/news/merck-moderna-say-vaccine-with-keytruda-shows-signs-of-delay/","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same intermediate readout and earlier trial design, no final data.","audit_date":"2026-12-26"},"de5b9cbb66777d2805d96b6db152cae6f86e8ff97f44b5856fc9f96ea3d9aacf":{"source":"https://www.briefs.co/news/merck-moderna-say-vaccine-with-keytruda-shows-signs-of-delay/","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same article as alternate indexed headline.","audit_date":"2026-12-26"},"73b7939a5af7db1e5f21c63e44b797e03875219f87ed7cb3ead8bbca2a50ff7a":{"source":"https://www.yakup.com/news/index.html/samsunghospital.com/home/info/bit.ly/www2.nsf.org/%EC%9D%B8%EC%87%84%ED%95%98%EA%B8%B0?cat=all&cat2=&cat3=&mode=view&nid=336846&num_start=0&pmode=","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same publisher and nid 336846, December 18 story about December 17 interim.","audit_date":"2026-12-26"},"c241220410b8a9cc122ac449ce1318d9af610f3e2158cc8044706bcaf0412e4c":{"source":"https://www.thebionews.net/news/articleView.html?idxno=31559","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Full issuer-based article: same 210 cohort, no disclosed risk reduction, historical 9 studies and dosing.","audit_date":"2026-12-26"},"75ce77d424efc762e0cb94beb733cd43f026458d0783a150a7d0f5c2216ac2b7":{"source":"https://www.indianpharmapost.com/clinical-trials/merck-and-moderna-advance-personalised-cancer-vaccine-programme-after-positive-bladder-cancer-trial-results-22672","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same prespecified interim analysis and nine-program context.","audit_date":"2026-12-26"},"a106528d9fac08c3b33bfddd0de04f840402efb793a5aabf9ba162ad1740580c":{"source":"https://kalkine.com.au/news/healthcare/what-does-the-interpath-005-result-mean-for-moderna-nasdaqmrna-and-its-individualized-cancer-therapy","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Analysis explicitly cites December 17 announcement; final testing remains ahead.","audit_date":"2026-12-26"},"8bac9b45be3800576ec07de1304fc20f1a4ea0fffec397df033944bbd7fe8025":{"source":"https://ca.finance.yahoo.com/news/phase-2-bladder-cancer-results-180908291.html","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"verified_analysis_context","reason":"Historical investor narrative and valuation/expiry commentary; same clinical interim.","audit_date":"2026-12-26"},"b2879990b5b9cd8f0b8fd89e392f40f9c0b15b3ef53c5500326138d2ddba9074":{"source":"https://www.investing.com/news/stock-market-news/moderna-and-merck-say-midstage-bladder-cancer-vaccine-trial-results-encouraging-shares-jump-5092688","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"verified_syndicated_context","reason":"Reuters matching article title, wire text and actual December 17 date; same interim and analyst caution.","audit_date":"2026-12-26"},"96bb17d5eec3c9160ca867f3df05152ddea5524e6d9f27f7523225ac7d071dc2":{"source":"https://www.hankyung.com/article/2026121774847","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"verified_syndicated_context","reason":"Matching Hankyung title and article body cites Reuters December 17; market reaction not new clinical event.","audit_date":"2026-12-26"},"341ac80f373584ff264866a4f47c63ed6e2c6de683f50a35ce6ce6ada3cf2f81":{"source":"https://www.marketscreener.com/news/merck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"same_regulatory_event","reason":"Same BLA acceptance, priority review and June 28 2027 action date.","audit_date":"2026-12-26"},"c6583d99f729d58de18ab59fce5815268688e657f2d6e4b76a3e678e9792de29":{"source":"https://sg.finance.yahoo.com/news/trial-success-might-change-case-121006045.html","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"verified_analysis_context","reason":"December 22 investor analysis describes December 17 interim; not a further trial result.","audit_date":"2026-12-26"},"e822398213e1ff43315099d9911e4c7f64b41bbab51f10766181b9ba6a519772":{"source":"https://www.koreadaily.com/article/20261222223732075","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"verified_syndicated_context","reason":"Matching original JoongAng headline and article lead; same December 22 priority review, December 17 bladder background.","audit_date":"2026-12-26"},"1112b6c08d610548d6e24d311b1359da18f31cac019a1021f62d164fa3ffac7b":{"source":"https://www.koreadaily.com/article/20261222223732075","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"verified_syndicated_context","reason":"Matching original JoongAng headline and article lead; same December 22 priority review, December 17 bladder background.","audit_date":"2026-12-26"},"16ddd1bbcb1395f7f15bd0bd886a4e5eb89ee94694d4ee553b103e24cf173984":{"source":"https://www.tikr.com/blog/moderna-soars-14-in-a-week-on-cancer-vaccine-wins-its-valuation-is-hard-to-justify-per-rbc","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"verified_analysis_context","reason":"RBC valuation concern and need for kidney cancer results; covers both already delivered December events, no further clinical milestone.","audit_date":"2026-12-26"},"7dd9f7221093f37b42231b0570b79bd532ae80cc3866e9ab9075c406fc0e054d":{"source":"https://finance.yahoo.com/news/priority-review-countdown-begins-moderna-124055560.html","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"verified_syndicated_context","reason":"Matching Pharmaceutical Technology author and syndication; same June 28 date, December 23 commentary; earlier duplicate receipt not repeated.","audit_date":"2026-12-26"},"64e568ef352cb556f483da71741b490a749731b6e4b8a332510eb539a51d3ed6":{"source":"https://www.targetedonc.com/view/intismeran-pembrolizumab-urothelial-cancer-interpath-005","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Same phase 2 interim; 210 randomized 1:1, no disclosed hazard ratio; established dosing/design.","audit_date":"2026-12-26"},"8dfccae8d9d5020ccf8ee9a38455bca523fe4f29bdc09bae3875a29049c31c44":{"source":"https://oncodaily.com/science/guru-sonpavde-bladder-cancer-655572","event":"intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17","status":"same_clinical_event","reason":"Investigator reiterates 210-person design and same interim result; no new readout.","audit_date":"2026-12-26"},"71e53f053432620d8631854a1ad6293619308a9c9ba72ab5beaf7b694bfd6f4f":{"source":"https://www.pharmabiz.com/PrintArticle.aspx?aid=192809","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"same_regulatory_event","reason":"Same press-release article ID 192809, republished December 24; identical action date.","audit_date":"2026-12-26"},"3f04c1a72b3b343e988a6e5cd93dfc1222e5f04d3b741acd4462571418060f35":{"source":"https://vohnetwork.com/news/precision-medicine/fda-priority-review-intismeran-pembrolizumab-resected-melanoma","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"same_regulatory_event","reason":"Same BLA acceptance, PDUFA and historical 42%/38% and 58%/50% analysis.","audit_date":"2026-12-26"},"7164ba3e5d12ab3d32a74b315c99d29119462bb945f81cf0bf74da6bb081bf3f":{"source":"https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/","event":"intismeran|NCT05933577|FDA|priority_review|2027-06-28","status":"same_regulatory_event","reason":"Exact issuer release title and actual publication timestamp; source original checked directly.","audit_date":"2026-12-26"}}''')
+
+
+def source_observation_fingerprint(item: Item) -> str:
+    return hashlib.sha256("\x1f".join((item.source, item.title, item.url,
+                                       item.published, item.text)).encode("utf-8")).hexdigest()
+
+
+def confirmed_event_keys(state: dict) -> set[str]:
+    return set(state.get("verified_clinical_events") or {}) | set(state.get("verified_regulatory_events") or {})
+
+
+def audited_related_source(item: Item, state: dict, row: dict) -> dict | None:
+    fingerprint = source_observation_fingerprint(item)
+    audit = AUDITED_DEC26.get(fingerprint)
+    if not audit or audit["event"] not in confirmed_event_keys(state):
+        return None
+    return {**audit, "fingerprint": fingerprint, "observation": row,
+            "delivered_as_new_event": False}
+
+
+def previous_related_matches(item: Item, record: dict, state: dict) -> bool:
+    return (isinstance(record, dict)
+            and record.get("fingerprint") == source_observation_fingerprint(item)
+            and record.get("event") in confirmed_event_keys(state))
+
+
+def dated_priority_reprint(item: Item, body: str, url: str, day: dt.date) -> dict | None:
+    # A headline may say only "priority review countdown"; bind the full
+    # publisher lead to the actual regulatory decision, not historical HRs.
+    # For this known action date we accept only affirmative wording and a
+    # publication in the immediate report window. Later/changed events must
+    # enter the normal verification path, not this dated reprint rule.
+    if not 0 <= (day - clinical_guard.PRIORITY_001_DAY).days <= NEWS_MAX_AGE_DAYS:
+        return None
+    title = clinical_guard.normalize_text(item.title)
+    lead = clinical_guard.normalize_text(body)[:1800]
+    if "priority review" not in title or not all(x in lead for x in ("fda", "intismeran", "melanoma", "priority review")):
+        return None
+    if re.search(r"\b(?:withdrawn|withdraws|rejects|rejected|refused|granted approval|approves|approved|extended|extends|delays|delayed|final results|clinical hold)\b", title):
+        return None
+    if not re.search(r"\b(?:granted|grant(?:s|ed)?|received|receives|obtained|won|accepted)\b.{0,90}\bpriority review\b", lead):
+        return None
+    if re.search(r"\b(?:not granted|did not grant|not yet|seeks?|expects?|requested|may receive)\b.{0,45}\bpriority review\b", lead):
+        return None
+    date_context = re.findall(r"(?:pdufa|target action|target date)[^.;]{0,160}", clinical_guard.normalize_text(body)[:4500])
+    date_match = any(re.search(r"\bjune\s+28,\s*2027\b|\b28\s+june\s+2027\b|\b28\s+june\s+next\s+year\b|\bjune\s+28\s+next\s+year\b", value)
+                     for value in date_context)
+    if not date_match or ("next year" in " ".join(date_context) and day.year != 2026):
+        return None
+    return {"key": clinical_guard.PRIORITY_001_KEY, "trial": clinical_guard.TRIAL_IDS["001"],
+            "stage": "priority_review", "pdufa": "2027-06-28",
+            "publication": day.isoformat(), "source": url}
+
+
+def safe_candidate_error(exc: Exception) -> str:
+    # Keep diagnostic detail without leaking a request URL, token or response.
+    import urllib.error
+    if isinstance(exc, urllib.error.HTTPError):
+        return "HTTPError:" + str(exc.code)
+    if isinstance(exc, ValueError):
+        known = {
+            "issuer publication date missing", "publisher original unavailable",
+            "original publication date or full article unavailable",
+            "resolved article trial identity mismatch",
+            "original publication date is in the future",
+            "index and original publication dates conflict",
+            "priority article action/date evidence incomplete",
+            "verified article summary empty",
+        }
+        if str(exc) in known:
+            return "ValueError:" + str(exc)
+    if isinstance(exc, RuntimeError) and "한국어" in str(exc):
+        return "RuntimeError:한국어 검증 실패"
+    return type(exc).__name__
+
+
 def prepare_candidate(item: Item) -> str | PriorityEvidence:
     import intismeran_structured_telegram_send as sender
     from bio_korean_guard_strict_v2 import ensure_korean_text
@@ -631,6 +712,9 @@ def prepare_candidate(item: Item) -> str | PriorityEvidence:
     stamp = parse_published(item.published)
     if stamp is None or abs((stamp.date() - day).days) > 2:
         raise ValueError("index and original publication dates conflict")
+    replay = dated_priority_reprint(item, body, resolved, day)
+    if replay is not None:
+        return PriorityEvidence(replay)
     if clinical_guard.priority_title_001(item.title):
         # A verified reprint is compared with a confirmed official milestone
         # by the caller; it cannot silently turn into a melanoma results alert.
@@ -733,7 +817,7 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
     existing = {candidate_from_record(row).key: row for row in merge_candidate_records(state, items)}
     queue = {}
     eligible = []
-    regulatory_events = state.get("verified_regulatory_events") or {}
+    regulatory_events = confirmed_event_keys(state)
     previously_related = state.get("verified_related_regulatory_sources") or {}
     if related is None:
         related = {}
@@ -741,7 +825,14 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
     for key, row in existing.items():
         item = candidate_from_record(row)
         ekey = event_key(item)
-        if key in seen or key in previously_related or item.semantic_key in semantic or (ekey and ekey in events):
+        prior = previously_related.get(key)
+        if previous_related_matches(item, prior, state):
+            continue
+        audit = audited_related_source(item, state, row)
+        if audit is not None:
+            related[key] = audit
+            continue
+        if key in seen or item.semantic_key in semantic or (ekey and ekey in events):
             continue
         if delivered_005 and is_recovery_story(item):
             continue
@@ -757,7 +848,7 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
             return item, prepare_candidate(item), ""
         except Exception as exc:
             # Do not log an exception URL containing private query credentials.
-            return item, "", type(exc).__name__
+            return item, "", safe_candidate_error(exc)
 
     prepared = []
     accepted = []
@@ -768,7 +859,9 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
             key = report.record["key"]
             if key in regulatory_events:
                 related[item.key] = {"event": key, "status": "verified_same_regulatory_event",
-                                     "source": report.record["source"], "publication": report.record["publication"]}
+                                     "source": report.record["source"], "publication": report.record["publication"],
+                                     "fingerprint": source_observation_fingerprint(item),
+                                     "observation": queue[item.key], "delivered_as_new_event": False}
                 queue.pop(item.key, None)
                 continue
             error = "official_regulatory_event_pending"
