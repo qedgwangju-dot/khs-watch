@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-26T10:01:39+09:00",
+  "updated_at_kst": "2026-12-26T14:37:41+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,7 +96,7 @@
     "fx_1350_down:2026-12-24"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-26T10:01:39+09:00",
+    "checked_at_kst": "2026-12-26T14:37:41+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-24",
@@ -120,7 +120,7 @@
       "naver_prev_value": 1338.5,
       "comparison_valid": false,
       "comparison_basis": "서울외환시장 15:30 종가 조회 실패 — 환율 일간·경계 경보 판정 보류",
-      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=8 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7f43d8e50050>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
+      "seoul_close_error": "ConnectTimeout: HTTPSConnectionPool(host='ksureapi.einfomax.co.kr', port=443): Max retries exceeded with url: /v2/datafeed/ksure/fxlist?page=8 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ksureapi.einfomax.co.kr', port=443) at 0x7fd634360590>, 'Connection to ksureapi.einfomax.co.kr timed out. (connect timeout=25)'))"
     },
     "ust10": {
       "date": "2026-12-22",
@@ -398,9 +398,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-26T08:58:55+09:00",
-    "checked_at_kst": "2026-12-26T10:02:27+09:00",
-    "gap_minutes": 63.5,
+    "previous_check_kst": "2026-12-26T10:01:39+09:00",
+    "checked_at_kst": "2026-12-26T14:38:26+09:00",
+    "gap_minutes": 276.8,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -531,7 +531,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-26T10:02:27+09:00",
+    "checked_at_kst": "2026-12-26T14:38:26+09:00",
     "verified_pairs": [
       [
         "2026-12-24",
@@ -551,12 +551,6 @@
       ]
     ],
     "errors": [],
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-25",
-        "lookup_error": "ConnectTimeout"
-      }
-    ],
     "latest_close_date": "2026-12-25"
   },
   "delivery_health": {
