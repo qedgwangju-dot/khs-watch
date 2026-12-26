@@ -8912,6 +8912,9 @@ _robot_data_financing.install(base)
 import robot_watch_ms_almanac_dec26 as _ms_almanac
 _ms_almanac.install(base)
 
+# Final verified historical replay guard, after all existing ranking layers.
+_dec05_integrity.install_reprint_guard(base)
+
 
 if __name__ == '__main__':
     pre_state = base.load_state()
