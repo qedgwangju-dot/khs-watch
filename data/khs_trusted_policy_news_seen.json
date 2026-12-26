@@ -522,6 +522,16 @@
       "status": "공식 확인 전",
       "title": "미국, 이란 재공격·호르무즈 상선 피격: 휴전·유가 리스크"
     },
+    "2095ab1249dc7002dd68777d": {
+      "assertion": "cn-robot-labs:us-share:80",
+      "first_seen_kst": "2026-12-26T21:42:26+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "조선일보"
+      ],
+      "status": "후속 분석",
+      "title": "중국 로봇 수출통제…미 대학, 미국산 교체 시 구매비 약 10배 추정"
+    },
     "20b4822bcf2a1580b0789152": {
       "first_seen_kst": "2026-08-03T12:35:58+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -781,6 +791,16 @@
       ],
       "status": "공식 확인 전",
       "title": "미국, 이란 재공격·호르무즈 상선 피격: 휴전·유가 리스크"
+    },
+    "3078d75be7fdcb1d96854176": {
+      "assertion": "cn-robot-labs:kr-hardware:13:92.3",
+      "first_seen_kst": "2026-12-26T21:42:26+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "조선일보"
+      ],
+      "status": "후속 분석",
+      "title": "중국 로봇 수출통제…미 대학, 미국산 교체 시 구매비 약 10배 추정"
     },
     "30f14b87f1d78ce0b5268b40": {
       "first_seen_kst": "2026-08-12T13:18:39+09:00",
@@ -1602,6 +1622,16 @@
       ],
       "status": "공식 확인",
       "title": "미 국방부 희토류 자석 조달 제한, 원료 채굴까지 확대"
+    },
+    "5fc788a17b56cf7aeabf4fe5": {
+      "assertion": "cn-robot-labs:kr-software:13:84.6",
+      "first_seen_kst": "2026-12-26T21:42:26+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "조선일보"
+      ],
+      "status": "후속 분석",
+      "title": "중국 로봇 수출통제…미 대학, 미국산 교체 시 구매비 약 10배 추정"
     },
     "6062e918cdcfff39c4fa3145": {
       "first_seen_kst": "2026-07-14T06:40:31+09:00",
@@ -3203,6 +3233,16 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "b70d468c6ed90674a6e8e0b6": {
+      "assertion": "cn-robot-labs:us-cost:10",
+      "first_seen_kst": "2026-12-26T21:42:26+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "조선일보"
+      ],
+      "status": "후속 분석",
+      "title": "중국 로봇 수출통제…미 대학, 미국산 교체 시 구매비 약 10배 추정"
+    },
     "b71f9c847c6c7c13df1f7de4": {
       "first_seen_kst": "2026-09-02T21:42:19+09:00",
       "key": "iran_hormuz_military_escalation",
@@ -4056,6 +4096,15 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "e8191b7021ae1e134a85768e": {
+      "first_seen_kst": "2026-12-26T21:42:26+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "조선일보"
+      ],
+      "status": "후속 분석",
+      "title": "중국 로봇 수출통제…미 대학, 미국산 교체 시 구매비 약 10배 추정"
+    },
     "e97bb657e207f4235ca451cd": {
       "first_seen_kst": "2026-09-07T05:09:50+09:00",
       "key": "iran_hormuz_military_escalation",
@@ -4443,5 +4492,5 @@
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     }
   },
-  "updated_at_kst": "2026-12-24T14:47:35+09:00"
+  "updated_at_kst": "2026-12-26T21:42:26+09:00"
 }
