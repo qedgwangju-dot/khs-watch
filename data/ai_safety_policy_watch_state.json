@@ -1,18 +1,20 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "cyber_rolling60_sources": {
-      "kev": "cached_current_window",
-      "nvd": "cached_current_window"
+      "kev": "retrieved",
+      "nvd": "retrieved"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News 실패: site:fsc.go.kr (\"전자금융거래법\" OR \"전자금융감독규정\") (과징금 OR 정보보호 O / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 1,
     "google_news_queries_requested": 178,
-    "google_news_queries_succeeded": 178,
-    "google_news_rate_limit_429": 0,
+    "google_news_queries_succeeded": 177,
+    "google_news_rate_limit_429": 1,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -75,10 +77,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 336,
+    "raw_items": 317,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": false,
+    "source_access_limited": true,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -130,7 +132,7 @@
     },
     "rolling60": {
       "kev": {
-        "attempted_at": "2026-12-25T00:13:12.985680+00:00",
+        "attempted_at": "2026-12-26T00:15:53.921887+00:00",
         "history": {
           "2026-12-06": {
             "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
@@ -359,6 +361,18 @@
             "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
             "window_end": "2026-12-24",
             "window_start": "2026-10-26"
+          },
+          "2026-12-25": {
+            "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
+            "catalog_released_at": "2026-12-23T17:48:01.474500+00:00",
+            "catalog_total": 1867,
+            "catalog_version": "2026.12.23",
+            "count": 109,
+            "days": 60,
+            "observed_at": "2026-12-26T00:15:53.921887+00:00",
+            "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+            "window_end": "2026-12-25",
+            "window_start": "2026-10-27"
           }
         },
         "latest": {
@@ -366,17 +380,17 @@
           "catalog_released_at": "2026-12-23T17:48:01.474500+00:00",
           "catalog_total": 1867,
           "catalog_version": "2026.12.23",
-          "count": 111,
+          "count": 109,
           "days": 60,
-          "observed_at": "2026-12-25T00:13:12.985680+00:00",
+          "observed_at": "2026-12-26T00:15:53.921887+00:00",
           "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-          "window_end": "2026-12-24",
-          "window_start": "2026-10-26"
+          "window_end": "2026-12-25",
+          "window_start": "2026-10-27"
         },
-        "status": "cached_current_window"
+        "status": "retrieved"
       },
       "nvd": {
-        "attempted_at": "2026-12-25T00:13:12.985680+00:00",
+        "attempted_at": "2026-12-26T00:15:53.921887+00:00",
         "history": {
           "2026-12-06": {
             "annualized_rate": 216445,
@@ -567,19 +581,29 @@
             "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-26T00%3A00%3A00.000Z&pubEndDate=2026-12-24T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
             "window_end": "2026-12-24",
             "window_start": "2026-10-26"
+          },
+          "2026-12-25": {
+            "annualized_rate": 233089,
+            "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
+            "count": 38316,
+            "days": 60,
+            "observed_at": "2026-12-26T00:15:53.921887+00:00",
+            "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-27T00%3A00%3A00.000Z&pubEndDate=2026-12-25T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+            "window_end": "2026-12-25",
+            "window_start": "2026-10-27"
           }
         },
         "latest": {
-          "annualized_rate": 236246,
+          "annualized_rate": 233089,
           "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
-          "count": 38835,
+          "count": 38316,
           "days": 60,
-          "observed_at": "2026-12-25T00:13:12.985680+00:00",
-          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-26T00%3A00%3A00.000Z&pubEndDate=2026-12-24T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
-          "window_end": "2026-12-24",
-          "window_start": "2026-10-26"
+          "observed_at": "2026-12-26T00:15:53.921887+00:00",
+          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-10-27T00%3A00%3A00.000Z&pubEndDate=2026-12-25T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+          "window_end": "2026-12-25",
+          "window_start": "2026-10-27"
         },
-        "status": "cached_current_window"
+        "status": "retrieved"
       }
     },
     "status": "cached_closed_months"
@@ -664,11 +688,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-25T23:53:19.571679+00:00",
+    "updated_at": "2026-12-26T00:15:53.921887+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-26T08:53:19+09:00",
+    "as_of_kst": "2026-12-26T09:15:53+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2720,11 +2744,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-26T08:53:19+09:00",
+  "updated_at_kst": "2026-12-26T09:15:53+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-25T23:54:44.294582+00:00",
+    "last_success_at": "2026-12-26T00:17:39.577750+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
