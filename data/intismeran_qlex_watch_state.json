@@ -461,9 +461,9 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b258f8e4f95468daa06203677dd4812&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fnews%2fother%2f%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-%25EB%25A8%25B8%25ED%2581%25AC-%25EB%2593%25A4%25EC%258D%25A9-mrna-%25EB%25B0%25B1%25EC%258B%25A0-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594-%25EC%259E%25AC%25EB%25B0%259C-%25EB%25B0%25A9%25EC%25A7%2580%2far-AA2jQGk6&c=12390922748684929683&mkt=en-us",
       "published": "Fri, 18 Dec 2026 09:28:00 GMT",
       "text": "미국 머크(MSD)와 모더나가 개발 중인 메신저리보핵산(mRNA) 기반 암 백신이 방광암 수술 환자의 재발을 막는 데 효과가 있다는 초기 연구 결과가 나왔다. 악성 피부암에 이어 다른 암 치료에도 폭넓게 쓰일 것이란 전망이 더해지자 관련 기업 주가가 동반 상승했다.모더나는 17일(현지시간) 방광암 수술을 받은 환자 210명에게 맞춤형 암 백신 ‘인티스메란’ ...",
-      "reason": "ValueError",
-      "retry_at": "2026-12-26T13:55:27+00:00",
-      "attempt_count": 1
+      "reason": "ValueError:original publication date or full article unavailable",
+      "retry_at": "2026-12-26T14:58:53+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Google News",
@@ -491,9 +491,9 @@
       "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPaWpnSWlEWVNCYkdXakZBM3dnWGxLaU5mZFVSWHhEbXVWc1VwYzBBb094Q1gxcmg4T3liLWY5bk1LTV9mWVQzMWJNLTFQQ0d3cWNWUF95T095WmczS3BUYlV3cjhrUVVXaDMxREdFRmg2REFGWjRLSHROUHhtLXA0R2c1aE9TdG0yOE1xMGtVZHF6ZVpnUUJxOVFFOA?oc=5",
       "published": "Tue, 22 Dec 2026 19:01:45 GMT",
       "text": "FDA Grants Priority Review to Intismeran/Pembrolizumab in Melanoma OncLive",
-      "reason": "ValueError",
-      "retry_at": "2026-12-26T13:54:32+00:00",
-      "attempt_count": 1
+      "reason": "ValueError:publisher original unavailable",
+      "retry_at": "2026-12-26T14:58:53+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Bing News",
@@ -501,9 +501,9 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fc00df9834886abf31d1960561e7c&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-as-adjuvant-ce7959dada81f620&c=3155365563789574437&mkt=en-us",
       "published": "Tue, 22 Dec 2026 01:00:00 GMT",
       "text": "Merck and Moderna announced the U.S. Food and Drug Administration (FDA) has accepted and granted priority review for a Biologics License Application (BLA) for intismeran autogene (intismeran), a novel ...",
-      "reason": "ValueError",
-      "retry_at": "2026-12-26T13:55:27+00:00",
-      "attempt_count": 1
+      "reason": "ValueError:original publication date or full article unavailable",
+      "retry_at": "2026-12-26T14:58:53+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Bing News",
@@ -588,7 +588,7 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-26T22:51:03+09:00",
+  "last_regulatory_check_kst": "2026-12-26T22:58:53+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
@@ -608,9 +608,9 @@
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-26T22:51:03+09:00",
-  "last_registry_check_kst": "2026-12-26T22:51:03+09:00",
-  "last_issuer_check_kst": "2026-12-26T22:51:03+09:00",
+  "last_registry_attempt_kst": "2026-12-26T22:58:53+09:00",
+  "last_registry_check_kst": "2026-12-26T22:58:53+09:00",
+  "last_issuer_check_kst": "2026-12-26T22:58:53+09:00",
   "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
