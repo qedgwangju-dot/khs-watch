@@ -313,7 +313,9 @@ def install(base):
         try:
             return previous_query(q)
         except (urllib.error.URLError, TimeoutError, ConnectionError, ET.ParseError) as exc:
-            if isinstance(exc, urllib.error.HTTPError) and exc.code not in {408,425,429,500,502,503,504}:
+            # HTTP 429 is a provider rate limit, not permission for an immediate retry.
+            # Leave it unresolved for the next scheduled scan (no false success).
+            if isinstance(exc, urllib.error.HTTPError) and exc.code not in {408,425,500,502,503,504}:
                 raise
             with retry_lock:
                 if remaining[0] <= 0:
