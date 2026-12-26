@@ -20,13 +20,16 @@ KST=dt.timezone(dt.timedelta(hours=9))
 GROUP="counterpoint_global_humanoid_shipments"
 REVIEW="__counterpoint_reviewed_q3_2026__"
 DIRECT="__counterpoint_public_robotics_coverage__"
+PRESS_INDEX="__counterpoint_public_press_index__"
 QUERIES=(
     'site:counterpointresearch.com humanoid robot (shipments OR shipment share OR deployment) (quarter OR quarterly OR H1 OR H2 OR Q1 OR Q2 OR Q3 OR Q4)',
+    'site:counterpointresearch.com/ko/insights (휴머노이드 OR 로봇) (출하량 OR 점유율) (분기 OR 상반기 OR 하반기 OR 정정)',
     '(Counterpoint OR 카운터포인트) (휴머노이드 OR humanoid) (세계 OR 글로벌 OR global) (출하량 OR 점유율 OR shipments OR shipment share)',
     '(Counterpoint OR 카운터포인트) (휴머노이드 OR humanoid) (출하량 OR shipments) (수정 OR 정정 OR revised OR correction)',
 )
 CP="https://counterpointresearch.com"
 COVERAGE=CP+"/en/coverage/robotics/humanoid-robot"
+PRESS_URL=CP+"/en/insights?category=prs-blogs"
 PRIMARY=CP+"/en/insights/global-humanoid-robot-shipments-top-16000-units-in-q3-2026-as-service"
 H1=CP+"/en/insights/global-humanoid-robot-shipments-soar-nearly-300-percent-yoy-in-h1-2026"
 COMPANY="https://www.agibot.com/news/newsroom/agibot-retains-global-lead-in-humanoid-robot-shi-8ud31f"
@@ -199,19 +202,17 @@ def parse_body(url,parser,now):
         published=date.isoformat()+"T00:00:00+09:00",published_precision="day",
         cp_kind="body",cp_period=p,cp_total=number)
 
-def direct_rows(now):
-    page=fetch_public(COVERAGE)
-    if not re.search(r"Humanoid Robot|Robotics",page.text(),re.I):
-        raise ValueError("official coverage page not recognized")
+def _publication_links(page, index_url):
     urls=[]
     for link in page.links:
-        url=urljoin(COVERAGE,link).split("?")[0].split("#")[0]
+        url=urljoin(index_url,link).split("?")[0].split("#")[0]
         path=urlparse(url).path.lower()
-        if host(url) in {"counterpointresearch.com","www.counterpointresearch.com"} and "/insights/" in path and "humanoid" in path and "shipment" in path and period(path.replace("-"," ")) and url not in urls:
+        if host(url) in {"counterpointresearch.com","www.counterpointresearch.com"} and "/en/insights/" in path and "humanoid" in path and "shipment" in path and period(path.replace("-"," ")) and url not in urls:
             urls.append(url)
-    if not urls:
-        raise ValueError("official research links not extractable; release status unknown")
-    # Parse only the latest relevant publications, keeping runtime bounded.
+    return urls
+
+def _read_listed_reports(page, index_url, now):
+    urls=_publication_links(page,index_url)
     out=[]
     for url in urls[:2]:
         p=period(urlparse(url).path.replace("-"," "))
@@ -220,12 +221,40 @@ def direct_rows(now):
         if item:out.append(item)
     return out
 
+def direct_rows(now):
+    page=fetch_public(COVERAGE)
+    if not re.search(r"Humanoid Robot|Robotics",page.text(),re.I):
+        raise ValueError("official coverage page not recognized")
+    urls=_publication_links(page,COVERAGE)
+    if not urls:
+        # The official robotics page can contain only the most recent
+        # unrelated research links. Do not infer the full catalog is empty.
+        if re.search(r"Latest\s+Research",page.text(),re.I) and any(
+            "/en/insights/" in urlparse(urljoin(COVERAGE,link)).path
+            for link in page.links):
+            print("ROBOTIS Counterpoint robotics page read; no matching listed shipment release; separate press/RSS coverage retained",flush=True)
+            return []
+        raise ValueError("official research links not extractable; release status unknown")
+    return _read_listed_reports(page,COVERAGE,now)
+
+def press_rows(now):
+    # Additional public first-party listing, NOT a replacement for the
+    # dedicated robotics page's coverage status when it returns HTTP 403.
+    page=fetch_public(PRESS_URL)
+    if not re.search(r"Latest\s+insights",page.text(),re.I) or not any(
+        "/en/insights/" in urlparse(urljoin(PRESS_URL,link)).path
+        for link in page.links):
+        raise ValueError("official press listing not recognized")
+    return _read_listed_reports(page,PRESS_URL,now)
+
+
 def install(base):
     if getattr(base,"_counterpoint_shipping_installed",False):return
     prev={k:getattr(base,k) for k in ("query_news","topic_group","score","key","category","meaning","risk","verification","tag_for","select_diverse")}
     def query(q):
         if q==REVIEW:return reviewed(base.NOW)
         if q==DIRECT:return direct_rows(base.NOW)
+        if q==PRESS_INDEX:return press_rows(base.NOW)
         return prev["query_news"](q)
     def group(text):
         if MARKER in text:return GROUP
@@ -276,7 +305,7 @@ def install(base):
             return "공식 배포처 RSS 제목 기준; 원문 전문·도표 추출 미완료"
         return prev["verification"](item,g,text)
     def tag(g):return "시장통계" if g==GROUP else prev["tag_for"](g)
-    for q in (REVIEW,DIRECT,*QUERIES):
+    for q in (REVIEW,DIRECT,PRESS_INDEX,*QUERIES):
         if q not in base.QUERIES:base.QUERIES.append(q)
     base.query_news=query;base.topic_group=group;base.key=key;base.score=score;base.category=category
     base.meaning=meaning;base.risk=risk;base.verification=verification;base.tag_for=tag;base.select_diverse=select
