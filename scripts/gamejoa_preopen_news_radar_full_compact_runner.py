@@ -21,6 +21,7 @@ import urllib.request
 import gamejoa_preopen_news_radar_contract_runner as contract
 from khs_article_detail import extract_article_detail, normalized_title_tokens
 from khs_compact_text import concise_text
+from khs_policy_telegram_delivery import validate_telegram_send_receipt
 import gamejoa_news_coverage_extension as coverage
 import gamejoa_article_detail_queue as detail_queue
 import gamejoa_market_materiality as market_materiality
@@ -11646,10 +11647,19 @@ def semantic_event_theme(alert: dict) -> str:
         )):
             return "doe-space-pv-pia-selections"
         return "doe-space-pv-pia-2026-08-31"
+    # Background issuers and historical rules are not the subject of a
+    # verified article. Keep the broader fallback for legacy title-only data.
+    headline = base.norm(str(alert.get("source_title") or alert.get("original_news") or alert.get("news") or ""))
+    verified_headline = headline if alert.get("body_verified") else ""
     if (
         "레버리지" in text
         and any(term in text for term in ("etf", "etn"))
         and any(term in text for term in ("기본예탁금", "3000만원", "대용증권", "7월 31일", "31일부터"))
+        and (not verified_headline or (
+            "레버리지" in verified_headline
+            and re.search(r"예탁금|거래\s*규제|대용증권|규제\s*첫날", verified_headline)
+            and re.search(r"7월\s*31일|(?:1000|1천)만원.{0,12}(?:3000|3천)만원", text)
+        ))
     ):
         return "korea_single_stock_leverage_rule:2026-07-31"
     if (
@@ -11657,7 +11667,14 @@ def semantic_event_theme(alert: dict) -> str:
         and any(term in text for term in ("4.3%", "3.3%", "나스닥 0.6%", "나스닥 0.64%"))
     ):
         return f"us_semiconductor_market_shock:{str(alert.get('published') or '')[:10]}"
-    coverage_theme = coverage.semantic_theme(alert, text)
+    subject = text
+    if verified_headline:
+        # Syndicated headlines can omit the product. Only the lead, not
+        # unrelated later paragraphs, can complete the subject for this key.
+        body = market_materiality.source_reported_body(str(alert.get("source_body") or ""))
+        lead = next(iter(market_materiality.source_sentences(body)), "")
+        subject = base.norm(f"{verified_headline} {lead}")
+    coverage_theme = coverage.semantic_theme(alert, subject)
     if coverage_theme:
         return coverage_theme
     return ""
@@ -12848,6 +12865,8 @@ def low_impact_live_publication_reason(alert: dict, now) -> str:
     if os.getenv('RADAR_RUN_MODE', '').strip().lower() != 'live':
         return ''
     title = str(alert.get('source_title') or alert.get('news') or '')
+    if re.search(r"^\[[^\]]{0,35}(?:10대\s*뉴스|올해의\s*뉴스|연말\s*결산)[^\]]*\]", title):
+        return 'annual_news_roundup_not_a_new_event'
     body = market_materiality.source_reported_body(
         str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     )
@@ -15544,6 +15563,24 @@ def fit_telegram_text_with_entities(
     return message, kept_entities
 
 
+def telegram_ack_checks(response: dict, chat_id: str, message: str, entities: list[dict]) -> dict:
+    """Keep only comparison results, never the raw recipient or Telegram response."""
+    try:
+        validate_telegram_send_receipt(response, configured_chat=chat_id, route="news_radar")
+        recipient = True
+    except RuntimeError:
+        recipient = False
+    result = response["result"]
+
+    def links(items):
+        return [(e.get("offset"), e.get("length"), e.get("url")) for e in items
+                if isinstance(e, dict) and e.get("type") == "text_link"]
+
+    expected = links(entities)
+    return {"recipient": recipient, "text": result.get("text") == message,
+            "links": bool(expected) and links(result.get("entities") or []) == expected}
+
+
 def send_telegram(text: str) -> None:
     text = guard_preopen_report(text)
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -15578,14 +15615,6 @@ def send_telegram(text: str) -> None:
             message_id = (telegram_response.get("result") or {}).get("message_id")
             if message_id is None:
                 raise RuntimeError("Telegram send succeeded without message_id")
-            write_delivery_status("sent", chat_id, len(text), "", len(message), attempt, message_id,
-                                  report_sha256=hashlib.sha256(text.encode('utf-8')).hexdigest(),
-                                  sent_text_sha256=hashlib.sha256(message.encode('utf-8')).hexdigest())
-            print(
-                f"Telegram: sent message_id={message_id} chars={len(message)} "
-                f"entities={len(entities)} original_chars={len(text)} attempt={attempt}"
-            )
-            return
         except urllib.error.HTTPError as exc:
             error_text = exc.read().decode("utf-8", "replace")[:500]
             last_error = f"Telegram HTTP {exc.code}: {error_text}"
@@ -15601,6 +15630,22 @@ def send_telegram(text: str) -> None:
                 time.sleep(attempt)
                 continue
             break
+        else:
+            # The server already accepted this message. A local receipt error
+            # must never cause a second sendMessage request.
+            checks = telegram_ack_checks(telegram_response, chat_id, message, entities)
+            print(
+                f"Telegram: sent message_id={message_id} chars={len(message)} "
+                f"entities={len(entities)} original_chars={len(text)} attempt={attempt}"
+            )
+            if not all(checks.values()):
+                print("::warning::Telegram acknowledgement mismatch: " +
+                      ", ".join(key for key, value in checks.items() if not value))
+            write_delivery_status("sent", chat_id, len(text), "", len(message), attempt, message_id,
+                                  report_sha256=hashlib.sha256(text.encode('utf-8')).hexdigest(),
+                                  sent_text_sha256=hashlib.sha256(message.encode('utf-8')).hexdigest(),
+                                  ack_checks=checks)
+            return
     write_delivery_status("failed", chat_id, len(text), last_error, len(message), 3)
     raise RuntimeError(f"Telegram delivery failed: {last_error}")
 
@@ -15681,6 +15726,7 @@ def write_delivery_status(
     message_id: int | None = None,
     report_sha256: str = "",
     sent_text_sha256: str = "",
+    ack_checks: dict | None = None,
 ) -> None:
     payload = {
         "status": status,
@@ -15693,6 +15739,8 @@ def write_delivery_status(
         "sent_text_sha256": sent_text_sha256,
         "error": error,
     }
+    if ack_checks is not None:
+        payload["ack_checks"] = ack_checks
     base.OUT.mkdir(exist_ok=True)
     (base.OUT / "gamejoa_preopen_news_radar_delivery.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",

@@ -846,6 +846,14 @@ def filter_previously_seen_alerts(
                                  [f"fact:{digest_seen(fact_identity)}"] if fact_identity else [])
         core_match_keys = [key for key in keys if key.startswith("core:")]
         matching_entries = [seen[key] for key in structured_match_keys if key in seen]
+        if identity.startswith(market_materiality.KOREA_SELLOFF_PREFIX):
+            # Legacy day keys could describe a market-share forecast with
+            # background stock moves, not a market selloff at all.
+            matching_entries = [
+                entry for entry in matching_entries
+                if market_materiality.domestic_selloff_headline(
+                    str(entry.get("source_title") or entry.get("title") or ""))
+            ]
         match_rule = "event" if identity else "fact"
         if not matching_entries and identity.startswith(market_materiality.REPORTED_MARKET_PREFIXES):
             # Earlier receipts lack these structured keys. Match only evidence
