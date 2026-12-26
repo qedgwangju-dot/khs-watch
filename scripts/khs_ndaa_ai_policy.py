@@ -322,6 +322,29 @@ STAGE_LABELS = {
     "cloture-failed": "토론 종결 표결 부결", "cloture-invoked": "토론 종결 가결·법안 통과 전",
     "passage-failed": "법안 통과 표결 부결",
 }
+STAGE_EXPLANATIONS = {
+    "introduced": "미 의회에 법안이 발의됐습니다. 아직 표결을 거치지 않았습니다.",
+    "committee-referred": "법안이 소관 위원회로 넘어갔습니다. 위원회가 가결한 것은 아닙니다.",
+    "committee-approved": "소관 위원회가 법안을 가결했습니다. 본회의 통과 전입니다.",
+    "reported": "소관 위원회가 법안 심사 결과를 보고했습니다. 본회의 의결과는 다릅니다.",
+    "received-senate": "법안이 상원에 접수됐습니다. 상원 통과를 뜻하지 않습니다.",
+    "received-house": "법안이 하원에 접수됐습니다. 하원 통과를 뜻하지 않습니다.",
+    "amendment-submitted": "법안에 대한 수정안이 제출됐습니다. 아직 채택 전입니다.",
+    "amendment-adopted": "수정안이 채택됐습니다. 법안 전체가 통과된 것은 아닙니다.",
+    "passed-house": "미 하원이 법안을 통과시켰습니다.",
+    "passed-senate": "미 상원이 법안을 통과시켰습니다.",
+    "house-agreed-senate-amendment": "미 하원이 상원 수정안에 동의했습니다.",
+    "senate-agreed-house-amendment": "미 상원이 하원 수정안에 동의했습니다.",
+    "conference-house": "미 하원이 양원 협의안을 통과시켰습니다.",
+    "conference-senate": "미 상원이 양원 협의안을 통과시켰습니다.",
+    "presented": "미 의회가 법안을 대통령에게 보냈습니다. 아직 서명 전입니다.",
+    "signed": "미 대통령이 법안에 서명했습니다.",
+    "enacted": "법안이 미국 법률로 제정됐습니다.",
+    "vetoed": "미 대통령이 법안에 거부권을 행사했습니다.",
+    "cloture-failed": "미 상원에서 토론을 끝내자는 동의안이 부결됐습니다. 법안 자체가 부결된 것은 아닙니다.",
+    "cloture-invoked": "미 상원이 토론 시간을 제한하기로 했습니다. 법안 자체를 통과시킨 것은 아닙니다.",
+    "passage-failed": "법안이 통과에 필요한 표를 얻지 못했습니다.",
+}
 _RANK = {name: i for i, name in enumerate(STAGE_LABELS)}
 _RANK.update({"passed-house": 50, "passed-senate": 50, "received-senate": 51,
               "received-house": 51, "house-agreed-senate-amendment": 60,
@@ -544,18 +567,17 @@ def _action_item(doc: dict, fetch: Callable) -> tuple[dict, dict | None]:
     stage, day = action["stage"], action["date"]
     label = TOPICS[spec.topic][0]
     profile = {**_base_profile(), "title": f"{label} {spec.identifier} · {STAGE_LABELS[stage]}",
-        "core": f"{spec.identifier}의 {day.isoformat()} 미국 의회 공식 행동에서 {STAGE_LABELS[stage]}이 확인됐습니다.",
+        "core": STAGE_EXPLANATIONS[stage],
         "stage": STAGE_LABELS[stage], "event_date": day.isoformat(),
         "event_date_label": "미국 의회 기록상 사건일·시각 미공개",
-        "actual_bullets": [f"119대 의회 {spec.identifier}: {day.isoformat()} {STAGE_LABELS[stage]}.",
-                           "법안 처리 단계와 기업별 허가·예외·실제 적용일을 구분해 확인합니다."],
+        "actual_bullets": ["제119대 미국 의회의 처리 기록입니다. 기업별 허가·예외·실제 적용일은 별도로 확인해야 합니다."],
         "scope_note": "공식 행동 기록을 확인했으며, 후속 규칙과 기업별 실적 영향은 별도 검증 대상입니다.",
     }
     if stage == "enacted":
         profile["actual_bullets"].insert(1, f"확인된 법률번호는 {action['suffix']}이며, 법률 성립과 조항별 시행·유예기한은 구분합니다.")
     votes = re.search(r"(?:Yeas and Nays|Yea-Nay Vote).*?:?\s(\d+)\s*-\s*(\d+)\b", action["text"], re.I)
     if votes:
-        profile["actual_bullets"].insert(1, f"공식 행동 기록의 표결은 찬성 {votes.group(1)}표·반대 {votes.group(2)}표입니다.")
+        profile["actual_bullets"].insert(0, f"표결 결과: 찬성 {votes.group(1)}표·반대 {votes.group(2)}표입니다.")
     failure = None
     included = []
     if spec.topic == "ndaa":

@@ -1632,6 +1632,33 @@ def parse_mofcom_html(text: str, source: Source) -> list[dict]:
     return list(deduped.values())[:30]
 
 
+def mofcom_duty_extension(title: str, body: str, published_day: str) -> dict | None:
+    """Only the operative decision matching the original subject can establish an extension."""
+    scope = re.search(r"对原产于([^，。]{1,70}?)的进口([^，。]{1,45}?)所适用反倾销措施的期终复审裁定", title)
+    if not scope:
+        return None
+    origin, product = scope.groups()
+    countries = {"美国": "미국", "韩国": "한국", "欧盟": "EU", "日本": "일본", "英国": "영국", "印度": "인도"}
+    names = re.split("[、和及]", origin)
+    if not all(n in countries for n in names):
+        return None
+    matches = re.findall(
+        r"自(20\d{2})年(\d{1,2})月(\d{1,2})日起[，,]?" + re.escape(f"对原产于{origin}的进口{product}")
+        + r"继续征收反倾销税[，,]实施期限为([1-9]\d?)年[。；]", body,
+    )
+    if len(matches) != 1:
+        return None
+    year, month, day, years = map(int, matches[0])
+    try:
+        effective = dt.date(year, month, day)
+        if effective < dt.date.fromisoformat(published_day):
+            return None
+    except ValueError:
+        return None
+    return {"origin": "·".join(countries[n] for n in names), "product": product,
+            "start": effective.isoformat(), "years": years}
+
+
 def enrich_mofcom_items(items: list[dict], now: dt.datetime) -> list[dict]:
     """Send only a current index entry whose own official page matches its title."""
     verified = []
@@ -1669,6 +1696,13 @@ def enrich_mofcom_items(items: list[dict], now: dt.datetime) -> list[dict]:
             else:
                 candidate["policy_timeline"].append({"date": day.isoformat(), "stage": "공고상 시행일(중국 현지)"})
         candidate["policy_timeline_note"] = "품목·대상·시행 세부와 후속 변경을 원문에서 추가 확인"
+        extension = mofcom_duty_extension(listing_title, compact_raw, published_day)
+        if extension:
+            candidate["mofcom_extension"] = extension
+            candidate["policy_timeline"].append({
+                "date": extension["start"], "stage": f"반덤핑관세 {extension['years']}년 연장 적용(중국 현지)",
+            })
+            candidate["policy_timeline_note"] = "수출업체별 적용 세율·제품 규격과 후속 재심 공고 확인"
         verified.append(candidate)
     return verified
 

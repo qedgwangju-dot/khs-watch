@@ -71,7 +71,7 @@ def cloud(event, docs, news):
     require(docs[OIRA], "Pending EO 12866 Regulatory Review", "RIN: " + AI_RIN,
             "Received Date: 12/16/2026", "Restricting Foreign Country of Concern Access to U.S. Data Centers",
             "DOC / BIS", "Stage: Interim Final Rule")
-    details = ["쟁점은 칩을 수출하지 않고 미국 서버의 AI 연산 능력을 해외 고객에게 제공하는 경우입니다."]
+    details = ["쟁점: 칩을 수출하지 않고 해외 고객에게 미국 서버의 AI 연산 능력을 빌려주는 경우입니다."]
     timeline = ["2026년 12월 16일: 미국 OIRA 접수 · 잠정최종규칙안 심사 중"]
     # The OIRA record does not name China. Never consume the story on a
     # portal timeout without validating that part against the publisher.
@@ -86,11 +86,12 @@ def cloud(event, docs, news):
             break
     else:
         raise ValueError("cloud-report-not-verified")
-    details.append("동아일보는 중국 기업의 AI 연산 임대를 지목했습니다. 11월 제3국 센터 규제와 달라 기존 기준을 그대로 적용할 수 없습니다.")
+    details.append("보도: 동아일보는 중국 기업을 지목했지만 미국 심사 기록은 특정 국가를 명시하지 않았습니다.")
+    details.append("구분: 11월 제3국 데이터센터 규제와 달라 기존 기준을 그대로 적용할 수 없습니다.")
     timeline.append("12월 22일: 동아일보 보도 · 적용 고객·연산 기준·예외·발효일은 아직 미확인")
     return event(AI_REVIEW, dt.date(2026, 12, 16), "미 백악관 OIRA", OIRA,
-                 "미국 내 AI 연산 원격 접근 규제안 심사 · 동아일보는 중국 기업 지목",
-                 "미 BIS가 우려국의 미국 내 데이터센터 접근을 제한하는 안을 제출했습니다. 심사 접수는 클라우드 이용 금지 시행이 아닙니다.",
+                 "미국, AI 서버 원격 이용 제한안 심사",
+                 "미 상무부가 우려국의 미국 내 데이터센터 접근을 제한하는 안을 제출했습니다. 아직 심사 중이며 클라우드 이용이 금지된 것은 아닙니다.",
                  details, timeline, "0694-AK63 관보 원문에서 클라우드 사업자의 고객 확인 의무와 허가·시행 조건을 확인합니다.",
                  links=[("동아일보", url)])
 
@@ -111,10 +112,11 @@ def magnets(event, docs, news):
         require(title, "Magnets")
         links.append(("관련 보도", YAHOO))
     item = event(MAGNETS, dt.date(2026, 12, 22), "미 국방조달규정 252.225-7052", DFARS,
-                 "미 국방부 희토류 자석 조달 제한, 원료 채굴까지 확대",
-                 "중국·러시아·이란·북한이 관련된 네오디뮴철붕소(NdFeB)·사마륨코발트(SmCo) 자석의 공급망을 따집니다. 민간 사용 전면 금지가 아닙니다.",
-                 ["해당 조항이 적용되는 국방 납품은 원료부터 완성 자석까지 확인해야 합니다. 대상국에서 제조한 해당 소재 포함 완제품도 제한됩니다.",
-                  "예외: 계약에 별도 지정이 없는 전자기기, 미국에서 분쇄·소결한 재활용 NdFeB, 조달 불가 공식 판정 등입니다. 대상 소재 중량이 50% 이상인 기성품은 기성품 예외에서 빠집니다."],
+                 "미 국방부, 2027년 1월부터 희토류 자석 원료 채굴국까지 확인",
+                 "미 국방부 납품 제한이 중국·러시아·이란·북한에서 채굴·정제·분리한 원료까지 확대됩니다. 민간 사용을 전면 금지하는 조치는 아닙니다.",
+                 ["대상: 해당 조항이 적용되는 계약의 네오디뮴철붕소(NdFeB)·사마륨코발트(SmCo) 자석과 대상국에서 제조한 해당 소재 포함 완제품입니다.",
+                  "예외: 계약에 별도 지정이 없는 전자기기, 미국에서 분쇄·소결한 재활용 NdFeB, 조달 불가 공식 판정 등입니다.",
+                  "조건: 대상 소재가 중량의 50% 이상이면 기성품 예외를 적용받지 못합니다."],
                  ["2026년 12월 31일: 미국 현행 용융·생산 단계 기준 마지막 날",
                   "2027년 1월 1일: 채굴·정제·분리까지 확대 · SmCo는 재활용 원료도 추적"],
                  "방산업체의 원산지 증빙, 대체 조달 계약과 예외 판정입니다.", links=links)
@@ -131,9 +133,9 @@ def optics(event, docs, news):
     if re.search(r"사실무근|정정보도|오보|가능성을 부인", body + metal):
         raise ValueError("contested-report")
     item = event(INP, stamp.date(), "데이터투자", OPTICS,
-                 "중국 인화인듐 추가 통제 가능성, AI 광트랜시버 공급망 변수",
-                 "미 의회의 대중 반도체 법안 처리 이후 희토류에 이어 광소재도 중국의 대응 카드로 거론됐습니다. 기존 수출허가제 외에 추가 금수가 확인된 것은 아닙니다.",
-                 ["인화인듐(InP) 소자 조달이 늦어지면 서버·GPU를 잇는 광트랜시버 납기와 데이터센터 증설 일정에 부담이 될 수 있습니다.",
+                 "중국의 인화인듐 통제 강화 가능성…광트랜시버 납기 변수",
+                 "중국은 이미 인화인듐(InP) 수출에 허가를 요구합니다. 미 의회의 대중 반도체 법안 처리 이후 추가 통제 가능성이 거론됐지만 새 금수 조치는 확인되지 않았습니다.",
+                 ["영향: InP 소자 조달이 늦어지면 서버·GPU를 잇는 광트랜시버 납기와 데이터센터 증설 일정에 부담이 될 수 있습니다.",
                   "뉴시스: 고려아연 온산제련소의 순도 99.999% 이상 인듐 생산은 연간 약 150톤으로 세계 수요의 약 11%입니다. InP 기판 점유율이 아닙니다.",
                   "데이터투자: 오이솔루션은 북미 통신장비 공급 이력이 있습니다. 신규 AI용 수주나 국내 업체 수혜가 확정된 것은 아닙니다."],
                  ["2025년 2월 4일: 중국 공고 제10호 시행 · InP(3C004.a) 수출허가 대상",
@@ -157,10 +159,11 @@ def grid(event, docs, news):
             "Notice of proposed rulemaking", "authorize it by license subject to mitigation",
             "60 DAYS AFTER DATE OF PUBLICATION", "January 27, 2027, at 2:00 PM EST")
     return event(GRID_PROPOSAL, dt.date(2026, 12, 23), "미 에너지부", DOE,
-                 "미 에너지부, 외국산 대형 전력망 장비 거래 심사안 공개",
-                 "미국의 무기금수·제재 기준 등에 해당하는 외국 주체와 연계되고 안보 위험이 인정된 거래를 금지하거나 위험 완화 조건을 붙여 허가하는 제안입니다.",
-                 ["범위: 69kV 이상 송전선 등을 포함한 대형 전력망의 변압기·차단기·인버터·BESS·터빈·커패시터 및 제어용 소프트웨어 등입니다. 지역 배전은 제외됩니다.",
-                  "중국·러시아 등 특정국 제품을 일괄 금지하거나 기존 설비를 즉시 교체하라는 안이 아닙니다. 국내 업체 수주도 미확정입니다."],
+                 "미 에너지부, 외국산 전력망 장비 거래 심사안 공개",
+                 "미 에너지부는 안보 위험이 있는 거래를 금지하거나 조건부로 허가하는 절차를 제안했습니다. 중국·러시아 등 특정국 제품의 일괄 수입 금지는 아닙니다.",
+                 ["조건: 미국의 무기금수·제재 기준 등에 해당하는 외국 주체와 연계되고 안보 위험이 인정된 거래입니다. 허가에는 위험 완화 조건을 붙일 수 있습니다.",
+                  "범위: 69kV 이상 송전선 등을 포함한 대형 전력망의 변압기·차단기·인버터·BESS·터빈·커패시터 및 제어용 소프트웨어 등입니다. 지역 배전은 제외됩니다.",
+                  "영향: 기존 설비를 즉시 교체하라는 안은 아닙니다. 국내 업체 수주도 확정되지 않았습니다."],
                  ["2026년 8월 26일: 미국 행정명령 · 그 이후 시작한 취득·수입·이전·설치 거래 대상",
                   "12월 23일: 규칙안 공개 → 12월 29일 관보 게재 예정 · 실제 게재 후 60일간 의견수렴",
                   "2027년 1월 27일: 14:00 미 동부 공개회의 예정(한국 1월 28일 04:00) · 최종 발효일 미정"],
@@ -195,7 +198,7 @@ def register_events(event, rin, raw, us_day):
         return
     cloud_rule = rin == AI_RIN
     agency = "Commerce Department" if cloud_rule else "Energy Department"
-    subject = "미국 데이터센터의 우려국 접근 제한" if cloud_rule else "미 대형 전력망 외국산 장비 심사"
+    subject = "미국, 우려국의 자국 데이터센터 접근 제한" if cloud_rule else "미국, 외국산 전력망 장비 거래 심사"
     for row in data["results"]:
         day = dt.date.fromisoformat(row["publication_date"])
         if day < dt.date(2026, 12, 23) or not 0 <= (us_day - day).days <= 14:
@@ -223,6 +226,7 @@ def register_events(event, rin, raw, us_day):
         if milestone < day:
             continue
         phase = "의견 마감" if proposed else "발효"
+        stage = "규칙안" if proposed else "규칙"
         when = f"{milestone.year}년 {milestone.month}월 {milestone.day}일"
         if proposed:
             core = f"규칙안이 연방관보에 게재돼 의견 제출 기한이 {when}로 확인됐습니다. 최종 규정 시행일이 아닙니다."
@@ -231,6 +235,6 @@ def register_events(event, rin, raw, us_day):
         details = ("칩의 물리적 수출과 구분해 미국 내 연산 서비스의 이용자·허가 조건을 확인할 사안입니다."
                    if cloud_rule else "장비의 원산지만으로 거래 금지를 단정할 수 없습니다. 대상 거래와 공급자별 판정을 구분해야 합니다.")
         yield event(f"register:{rin}:{field}:{milestone}", day, "미 연방관보 " + number, link,
-                    f"{subject} · {phase}일 {when}", core, [details],
-                    [f"{day.year}년 {day.month}월 {day.day}일: 미국 관보 게재 → {when} {phase}일"],
+                    f"{subject} {stage} · {when} {phase}", core, [details],
+                    [f"{day.year}년 {day.month}월 {day.day}일: 미국 관보 게재 → {when} {phase}"],
                     f"규제번호 {rin}의 적용 기준·예외와 후속 일정 변경을 확인합니다.")

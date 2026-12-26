@@ -228,12 +228,13 @@ def _bill_change(spec, action):
     label = congress.STAGE_LABELS[stage]
     issue, scope = ("미 커넥티드카 제한안", "우려 외국 기업 정의와 적용 기한") if spec == CAR_STATUS else (
         "미 FY2027 국방수권법", "로봇 조달 관련 발의안 제852조 유지 여부와 적용 범위")
+    change = congress.STAGE_EXPLANATIONS[stage]
     day = action["date"]
     return _event(f"hr{spec.number}:{stage}:{day}", day, "미 의회 · GovInfo", spec.url,
-                  f"{issue} {spec.identifier} · {label}",
-                  f"{spec.identifier}의 의회 처리 기록이 바뀌었습니다. 공식 기록상 단계는 ‘{label}’입니다.",
-                  ["법안 전체의 진행입니다. 최초 문안의 개별 제한이 그대로 시행된다는 의미는 아닙니다."],
-                  [f"{day.year}년 {day.month}월 {day.day}일 미국 현지 · {label}"], scope + "를 새 문안과 대조해야 합니다.")
+                  f"{issue} · {label}",
+                  change + " 최초 문안의 개별 제한이 그대로 시행된다는 의미는 아닙니다.",
+                  [f"대상: {spec.identifier} 법안 전체의 처리 단계입니다."],
+                  [f"{day.year}년 {day.month}월 {day.day}일 미국 현지 · {label}"], f"최신 문안에서 확인할 사항: {scope}.")
 
 
 def _robots(docs, news, action):

@@ -1012,7 +1012,7 @@ def ensure_explained(item: dict) -> dict:
         # Unknown Chinese notices keep the verified original headline instead
         # of inventing a Korean product or legal stage from broad keywords.
         title = re.sub(r"\s+", " ", str(item.get("original_title") or item.get("title") or "")).strip()
-        subjects = (("聚苯硫醚", "폴리페닐렌설파이드(PPS)"), ("机器人", "로봇"),
+        subjects = (("三元乙丙橡胶", "합성고무(EPDM)"), ("聚苯硫醚", "폴리페닐렌설파이드(PPS)"), ("机器人", "로봇"),
                     ("无人机", "드론"), ("半导体", "반도체"), ("稀土", "희토류"),
                     ("石墨", "흑연"), ("镓", "갈륨"), ("锗", "게르마늄"),
                     ("电池", "배터리"), ("光伏", "태양광"), ("盾构机", "터널굴착기"),
@@ -1034,6 +1034,17 @@ def ensure_explained(item: dict) -> dict:
             action = "무역 관련 조치"
         item["title_ko"] = f"중국 상무부, {subject} {action} 공식 공고"
         item["policy_plain_summary"] = f"중국 상무부가 {subject} 관련 {action}을 공고했습니다. 상세 적용 범위와 법적 단계는 원문 확인이 필요합니다."
+        extension = item.get("mofcom_extension")
+        if extension and extension["product"] in dict(subjects):
+            product = dict(subjects)[extension["product"]]
+            country = extension["origin"]
+            years = extension["years"]
+            year, month, day = map(int, extension["start"].split("-"))
+            item["title_ko"] = f"중국, {country}산 {product} 반덤핑관세 {years}년 연장"
+            item["policy_plain_summary"] = (
+                f"중국은 만료 재심을 거쳐 {year}년 {month}월 {day}일부터 {country}산 {product}에 "
+                f"기존 반덤핑관세를 {years}년 더 부과합니다. 다른 품목에 새로 관세를 부과하는 결정은 아닙니다."
+            )
         item["investment_view"] = "품목·대상국·허가 조건과 실제 한국 기업 노출은 원문과 후속 자료로 확인합니다."
         item["korea_market_impact"] = "기업별 직접 수주·매출 영향은 확인되지 않았습니다."
         item["status"] = "공식 원문 확인"
@@ -1188,7 +1199,7 @@ def ensure_explained(item: dict) -> dict:
             impacts=["돈 버는 능력", "시간표"],
             paths=["이익", "정책 타임라인", "요금규제", "수익구조"],
             sectors=["국내 통신정책/통신3사", "AI 데이터센터/IDC", "통신장비"],
-            policy_plain_summary="국내 통신비 인하 압박, 요금제 개편, 선택약정 할인 확대 가능성이 통신사 ARPU와 이익률을 흔들 수 있는 정책 리스크입니다.",
+            policy_plain_summary=item.get("policy_plain_summary") or item.get("summary") or "통신요금 정책의 구체적인 조치는 원문 확인이 필요합니다.",
             investment_view="통신요금 규제는 단기 이익에는 부담입니다. 다만 AI 인프라·IDC·B2B 매출 비중이 커질수록 통신요금 의존도 하락 여부가 더 중요해집니다.",
             korea_market_impact="한국장에서는 SK텔레콤·KT·LG유플러스의 ARPU, 배당 매력, AI/IDC 매출 비중, 전기료 부담을 같이 확인합니다.",
             priced_in="중간. 통신비 인하 압박은 오래된 리스크지만 구체 제도 변경이 나오면 이익 추정 조정이 가능합니다.",

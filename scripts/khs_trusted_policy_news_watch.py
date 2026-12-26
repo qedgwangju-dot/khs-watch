@@ -6627,6 +6627,9 @@ def render_alert_section(rule: StoryRule, items: list[dict], now: dt.datetime, i
     }
     ensure_explained(explain_item)
 
+    # A mixed bundle's header cannot identify which individual report is preliminary.
+    if status_label == "공식 확인 전" and "공식 확인 전" not in status_detail:
+        status_detail = f"공식 확인 전 · {status_detail}"
     return [
         f"{index}. {display_title}",
         f"- 확인 상태: {status_detail}. 확인 소스: {source_names or '확인 불가'}.",
