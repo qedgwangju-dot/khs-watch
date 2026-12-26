@@ -57,11 +57,11 @@
     "active_event_count": 1,
     "window_days": 30
   },
-  "last_fx_krw_per_usd": 1334.691173,
+  "last_fx_krw_per_usd": 1335.39271,
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-25T23:08:45+00:00",
+  "updated_at_utc": "2026-12-26T01:59:27+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -159,7 +159,7 @@
   "failed_queries": 0,
   "verification_pending_events": {
     "event-57e35d3d23ed71869a8db77293f3c31e23780bf0678710ab36dbd3759beea397": {
-      "event_key": "event-b210594a36def66733c385c72cf425c4cb6f3c4cea07be44095c3620b55b864d",
+      "event_key": "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380",
       "companies": [
         "Alphabet/Google",
         "Meta",
@@ -186,15 +186,18 @@
         "da94acf6c19450a43ae2d3ad182c1a992edade77b3fe51b768c51ee73b5f5573",
         "44c5a4fa39be2270137ca1c4d5f91e5dda9325400d2b22c500c7ceecfe34dbc8",
         "747f814202516d5ca5897b813e819b6615f5bc3fdde5d05439534326d16f792c",
-        "9edc4797b867db0345d08dd8fc83c541aedd2287494cc2a8aafe3e939d56070d"
+        "9edc4797b867db0345d08dd8fc83c541aedd2287494cc2a8aafe3e939d56070d",
+        "b27d373ec868ed1f7e4da29bc129db517ea3fc0626e56a99927a792f9f47559c",
+        "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
-      "title": "Vineland data center to pay $2 million to New Jersey over environmental violations",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2c6ee49c51448aae1b450d8f85dbe8&url=https%3a%2f%2fwhyy.org%2farticles%2fvineland-data-center-fine-environmental-violations%2f&c=14018771318709211532&mkt=en-us",
+      "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
+      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ddffb0ded44bf90ebbbc3139c4edc&url=https%3a%2f%2fwww.inquirer.com%2fnews%2fnew-jersey%2fvineland-data-center-dataone-violation-fine-20261221.html&c=17767776889993424202&mkt=en-us",
       "published": "2026-12-21T06:50:00+00:00",
       "sources": [
         "WHYY",
         "The Philadelphia Inquirer",
+        "New Jersey Monitor",
         "VINnews",
         "PhillyVoice",
         "New Jersey Globe",
@@ -211,7 +214,8 @@
         "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators",
         "Vineland data center operator fined nearly $2 million for environmental violations",
         "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators",
-        "DataOne to pay nearly $2M for running unpermitted generators in Vineland"
+        "DataOne to pay nearly $2M for running unpermitted generators in Vineland",
+        "Vineland data center to pay state nearly $2M over unpermitted gas turbines"
       ],
       "article_rows": [
         {
@@ -360,8 +364,8 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-25T23:08:43+00:00",
-      "verification_offset": 24,
+      "last_verification_attempt": "2026-12-26T01:59:24+00:00",
+      "verification_offset": 4,
       "verification_status": "identity_or_original_evidence_pending",
       "verified_original_count": 1
     }
@@ -374,12 +378,6 @@
         "source": "cwibc.co.id",
         "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1VOExfajBlTzhTWlV4dVBUNy1kYWlpVzlkQVBzRjRvdkswZ095MFZUc2xyX0xDODEtbGdJSndQOGhBc0V6S0ROMThmQ25nX1Qta2lVM0Ixb1lFWTJMeWxmQmJsQW5xSUk?oc=5",
         "published": "2026-12-22T00:29:48+00:00"
-      },
-      {
-        "title": "Project Jupiter Pipeline Delayed 3 More Months: What We Know - explainx.ai",
-        "source": "explainx.ai",
-        "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOZjVZSGNZbFo5Sml4OTBLWVJZNlhPMkdLWlB1VG9mSktFb0tIckVENkM3YlVLMVVudmk4S3Jxc2J2LVJJVUNid3p6M3poWmtnbUJxTFRqdlkwX2pUTl94ZHUwSTFNV0VRNl85aFoyNkJGMmNqNVpBYm4tdFh2M3B5UFBXMXNFTWZFRnJncERmVmVBdGJENGdBcG10TmlQeHBablEwY3MxTjZmT3lsb2FjbnJMTjRyNmlhb3BublBFMEQ1VXBl?oc=5",
-        "published": "2026-12-19T00:00:00+00:00"
       }
     ],
     "Microsoft": [
@@ -424,6 +422,12 @@
         "source": "Neowin",
         "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPMjc0cFYzS2g4TE5rVUp1R3dsa0lsdUtUdGZQWVozc3V0bnM1c2kxSGlheDZmWFo3cmFvZGh0bTlDd0NVZ0lhUkZlTnAtRHpybmFjVVhDZ1J1TW9Obm9Zc0NZTHVEMHY0WUtPWVgtMTE5M0VQU1VlWWVja3JjRnVKUloybUJOZzE5Z205NG9sOHY?oc=5",
         "published": "2026-12-22T04:36:00+00:00"
+      },
+      {
+        "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines - New Jersey Monitor",
+        "source": "New Jersey Monitor",
+        "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTFB1MHo5cnJINDdzNkhNSDBmbkxRVW5BOFQtZG5KRV82am5zVGcyOHo3ZFF4OE1WWFdSZHNNSmN3T3dja1pUTk5Ia3p2YmtrU0UxV0VWOXNWa29vTU1GajJzc2E4Yl9wdUZvdnczNUtzWXNEOURK?oc=5",
+        "published": "2026-12-22T00:47:03+00:00"
       },
       {
         "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
@@ -594,12 +598,6 @@
         "source": "DW.com",
         "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOWUpYbjhCemF4MnFWUVZVY1BoSlIzZGhaMFhoaW5lX01rek9Oc0otYWZhcW0zenZHRWpISjNVUTlONncxSVNRR0pfUE5aZmZpcl9NRjJsRW5TMmZWOTJ5RDEtREdhZndkdWliVU1BN3VuNlhHWjdXS01QX2ZTMWhiS0txaExpclNJ0gGIAUFVX3lxTE14UGg0b2FyUW5pVW1PNF9LYnlkVVhIVElxeHE2bzVwazQ0ZVZGUkRFRHcwcFlZVGx5OWVMTnRwdGlVMThpRkRzd2FzMGZQajNid09wVmxITUwtRjNrVVppaFc5Z2ZuVXk4TnN3aVZIckN5aUFXN3RyV1Z5NHBZWU5YcWVwdURoUGE?oc=5",
         "published": "2026-12-19T02:26:35+00:00"
-      },
-      {
-        "title": "Project Jupiter Pipeline Delayed 3 More Months: What We Know - explainx.ai",
-        "source": "explainx.ai",
-        "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOZjVZSGNZbFo5Sml4OTBLWVJZNlhPMkdLWlB1VG9mSktFb0tIckVENkM3YlVLMVVudmk4S3Jxc2J2LVJJVUNid3p6M3poWmtnbUJxTFRqdlkwX2pUTl94ZHUwSTFNV0VRNl85aFoyNkJGMmNqNVpBYm4tdFh2M3B5UFBXMXNFTWZFRnJncERmVmVBdGJENGdBcG10TmlQeHBablEwY3MxTjZmT3lsb2FjbnJMTjRyNmlhb3BublBFMEQ1VXBl?oc=5",
-        "published": "2026-12-19T00:00:00+00:00"
       }
     ],
     "Meta": [
@@ -694,12 +692,6 @@
         "source": "New Jersey 101.5",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
         "published": "2026-12-20T16:00:00+00:00"
-      },
-      {
-        "title": "Project Jupiter Pipeline Delayed 3 More Months: What We Know - explainx.ai",
-        "source": "explainx.ai",
-        "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOZjVZSGNZbFo5Sml4OTBLWVJZNlhPMkdLWlB1VG9mSktFb0tIckVENkM3YlVLMVVudmk4S3Jxc2J2LVJJVUNid3p6M3poWmtnbUJxTFRqdlkwX2pUTl94ZHUwSTFNV0VRNl85aFoyNkJGMmNqNVpBYm4tdFh2M3B5UFBXMXNFTWZFRnJncERmVmVBdGJENGdBcG10TmlQeHBablEwY3MxTjZmT3lsb2FjbnJMTjRyNmlhb3BublBFMEQ1VXBl?oc=5",
-        "published": "2026-12-19T00:00:00+00:00"
       }
     ],
     "Alibaba": [],
@@ -888,8 +880,8 @@
     ]
   },
   "rss_rows_received": 45,
-  "rss_rows_retained": 83,
-  "rss_unpaired_rows": 66,
+  "rss_rows_retained": 81,
+  "rss_unpaired_rows": 64,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
