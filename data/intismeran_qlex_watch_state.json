@@ -412,8 +412,8 @@
       "published": "Thu, 17 Dec 2026 08:04:00 GMT",
       "text": "모더나와 머크가 맞춤형 mRNA 암 백신 ‘인티스메란’과 면역항암제 ‘키트루다’를 병용한 근육층 침윤성 방광암 2상 초기 분석 결과를 발표했다. 무질병 생존기간 개선이 확인되면서 두 회사는 임상 개발 프로그램을 확대하기 위한 기준을 충족했다고 밝혔다.",
       "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2026-12-26T17:33:16+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-26T20:33:09+00:00",
+      "attempt_count": 3
     },
     {
       "source": "Google News",
@@ -442,8 +442,8 @@
       "published": "Fri, 18 Dec 2026 04:44:00 GMT",
       "text": "Moderna Shares Jump After Early Bladder Cancer Vaccine Readout; Merck Also Rises Briefs Finance",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T16:22:59+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-26T20:33:09+00:00",
+      "attempt_count": 3
     },
     {
       "source": "Google News",
@@ -452,8 +452,8 @@
       "published": "Fri, 18 Dec 2026 02:34:35 GMT",
       "text": "Moderna and Merck say bladder cancer vaccine trial suggests broader use, shares rise The Lufkin Daily News",
       "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2026-12-26T16:22:59+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-26T20:33:09+00:00",
+      "attempt_count": 3
     },
     {
       "source": "Bing News",
@@ -472,8 +472,8 @@
       "published": "Thu, 17 Dec 2026 20:44:04 GMT",
       "text": "Moderna and Merck: Intismeran Bladder Cancer News Increases Likelihood of Efficacy Across Cancers Morningstar",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T16:22:59+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-26T20:33:09+00:00",
+      "attempt_count": 3
     },
     {
       "source": "Bing News",
@@ -482,8 +482,8 @@
       "published": "Mon, 21 Dec 2026 14:03:00 GMT",
       "text": "Full Title A Phase 3, Randomized, Placebo-Controlled Study of Adjuvant Intismeran Autogene Plus Subcutaneous Pembrolizumab and Berahyaluronidase Alfa (MK-3475A) or Intismeran Autogene Monotherapy ...",
       "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2026-12-26T16:22:59+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-26T20:33:09+00:00",
+      "attempt_count": 3
     },
     {
       "source": "Google News",
@@ -528,7 +528,7 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-27T01:33:16+09:00",
+  "last_regulatory_check_kst": "2026-12-27T03:33:09+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
@@ -548,9 +548,9 @@
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-27T01:33:16+09:00",
-  "last_registry_check_kst": "2026-12-27T01:33:16+09:00",
-  "last_issuer_check_kst": "2026-12-27T01:33:16+09:00",
+  "last_registry_attempt_kst": "2026-12-27T03:33:09+09:00",
+  "last_registry_check_kst": "2026-12-27T03:33:09+09:00",
+  "last_issuer_check_kst": "2026-12-27T03:33:09+09:00",
   "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
@@ -875,16 +875,15 @@
       "status": "same_regulatory_event",
       "reason": "Same BLA acceptance, priority review and June 28 2027 action date.",
       "audit_date": "2026-12-26",
-      "fingerprint": "a7e288e68e83fefa99b0939b91b88385947c5eb40feb79beffbcbbb75c1b26c6",
+      "fingerprint": "cba46cda5693eb9502f4435cfa3317d20d30caa566fab35dc085e841852f4897",
       "observation": {
         "source": "Bing News",
         "title": "Merck and Moderna win FDA priority review for intismeran plus Keytruda in melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fc61316bd4e868327eb6049b16593&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b300862e35f4197afd2595fa9c2e287&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
         "published": "Tue, 22 Dec 2026 03:53:00 GMT",
         "text": "Merck and Moderna obtain FDA priority review for intismeran autogene plus Keytruda in resected stage IIB-IV melanoma, with a PDUFA date of June 28, 2027 06:46am US FDA grants priority review to Merck, ...",
-        "reason": "ValueError:original publication date or full article unavailable",
-        "retry_at": "2026-12-26T14:20:14+00:00",
-        "attempt_count": 1
+        "reason": "",
+        "retry_at": ""
       },
       "delivered_as_new_event": false,
       "audit_original_observation": {
@@ -962,16 +961,15 @@
       "status": "verified_syndicated_context",
       "reason": "Matching original JoongAng headline and article lead; same December 22 priority review, December 17 bladder background.",
       "audit_date": "2026-12-26",
-      "fingerprint": "71190cd563a6227ac05d099d9381dba4379f74b7218ef137535d5d876cd0f705",
+      "fingerprint": "a80e30516c452cd3a67c8a2b77922a3ba284038cd6895898a388d5f50af01844",
       "observation": {
         "source": "Bing News",
         "title": "흑색종 넘어 방광암까지…모더나 mRNA 암백신 美 허가 심사",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fc5d35fda4b5f851d083fbd56f36d&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3008639aaf41d08fd392a043ade266&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
         "published": "Tue, 22 Dec 2026 22:36:59 GMT",
         "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
-        "reason": "ValueError:original publication date or full article unavailable",
-        "retry_at": "2026-12-26T14:19:09+00:00",
-        "attempt_count": 1
+        "reason": "",
+        "retry_at": ""
       },
       "delivered_as_new_event": false,
       "audit_original_observation": {
@@ -1064,16 +1062,15 @@
       "status": "same_regulatory_event",
       "reason": "Same press-release article ID 192809, republished December 24; identical action date.",
       "audit_date": "2026-12-26",
-      "fingerprint": "1052796c980725088a6a15c04e5d1a87caf230bc4318080b38d28ede4b11d19d",
+      "fingerprint": "88bb9298eb835390eb09a2f8ba7685d2af0178e0d1bf44b9583d65dec8cb8249",
       "observation": {
         "source": "Bing News",
         "title": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fc5d2f34f4688918b30ae92a1d021&url=https%3a%2f%2fwww.pharmabiz.com%2fNewsDetails.aspx%3faid%3d192809%26sid%3d2&c=16490382449896773348&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3008623e044f7c875945e890c45ccb&url=https%3a%2f%2fwww.pharmabiz.com%2fNewsDetails.aspx%3faid%3d192809%26sid%3d2&c=16490382449896773348&mkt=en-us",
         "published": "Thu, 24 Dec 2026 01:00:00 GMT",
         "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ...",
-        "reason": "ValueError:original publication date or full article unavailable",
-        "retry_at": "2026-12-26T14:19:09+00:00",
-        "attempt_count": 1
+        "reason": "",
+        "retry_at": ""
       },
       "delivered_as_new_event": false,
       "audit_original_observation": {
@@ -1125,6 +1122,43 @@
         "attempt_count": 1
       },
       "delivered_as_new_event": false
+    },
+    "40c0918888680cd30dbe27b0": {
+      "source": "https://www.yakup.com/news/index.html/samsunghospital.com/home/info/bit.ly/www2.nsf.org/%EC%9D%B8%EC%87%84%ED%95%98%EA%B8%B0?cat=all&cat2=&cat3=&mode=view&nid=336846&num_start=0&pmode=",
+      "event": "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17",
+      "status": "same_clinical_event",
+      "reason": "Same publisher and nid 336846, December 18 story about December 17 interim.",
+      "audit_date": "2026-12-26",
+      "fingerprint": "9ba9eafb6e695b8ad322d6ced9401bd33718c595456c58799061c9c80f5754d9",
+      "observation": {
+        "source": "Bing News",
+        "title": "인티스메란 오토진+‘키트루다’ 요로상피암 개선",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3008639aaf41d08fd392a043ade266&url=https%3a%2f%2fwww.yakup.com%2fnews%2f%3fmode%3dview%26cat%3d16%26cat3%3d0%26nid%3d336846&c=964005491885600022&mkt=en-us",
+        "published": "Fri, 18 Dec 2026 05:33:00 GMT",
+        "text": "머크&컴퍼니社와 모더나 테라퓨틱스社가 임상 2상 ‘INTerpath-005 시험’에서 도출된 결과가 임상 프로그램 확대를 위한 기준을 충족했다고 17일 공개했다.이 시험은 시험계획서에서 정한 효능 최종 ...",
+        "reason": "",
+        "retry_at": ""
+      },
+      "delivered_as_new_event": false,
+      "audit_original_observation": {
+        "source": "Bing News",
+        "title": "인티스메란 오토진+‘키트루다’ 요로상피암 개선",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b24ef541d174c2cb0d90c53a93d75c8&url=https%3a%2f%2fwww.yakup.com%2fnews%2f%3fmode%3dview%26cat%3d16%26cat3%3d0%26nid%3d336846&c=964005491885600022&mkt=en-ca",
+        "published": "Thu, 17 Dec 2026 15:33:00 GMT",
+        "text": "머크&컴퍼니社와 모더나 테라퓨틱스社가 임상 2상 ‘INTerpath-005 시험’에서 도출된 결과가 임상 프로그램 확대를 위한 기준을 충족했다고 17일 공개했다.이 시험은 시험계획서에서 정한 효능 최종 ...",
+        "reason": "ValueError",
+        "retry_at": "2026-12-26T09:20:05+00:00",
+        "duplicate_index_observations": [
+          {
+            "source": "Bing News",
+            "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b259cc6a7104c86b4b8dec07072579a&url=https%3a%2f%2fwww.yakup.com%2fnews%2f%3fmode%3dview%26cat%3d16%26cat3%3d0%26nid%3d336846&c=964005491885600022&mkt=en-us",
+            "published": "Fri, 18 Dec 2026 05:33:00 GMT",
+            "reason": "ValueError",
+            "retry_at": "2026-12-25T00:18:34+00:00"
+          }
+        ]
+      },
+      "alias": "same_verified_url_title_text_index_date_variation"
     }
   }
 }
