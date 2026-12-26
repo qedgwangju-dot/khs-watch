@@ -1800,8 +1800,11 @@
       "old_sha256": "741316a5307fe0e2998fe59519d082cbedabe3603254b57a0bc4797d186e0e69",
       "new_sha256": "5bd9649257ec8fe5175487e027b983ef96b52abb3ce3ca9126de0c7e86ccbf7e",
       "route_fingerprint": "14816dc9bc6c054e9fdfc5d6ce0871dffed039dc5e8e27016b34273acffdf94e",
-      "status": "in_flight",
-      "attempted_at_utc": "2026-12-26T04:53:45.944825+00:00"
+      "status": "confirmed",
+      "attempted_at_utc": "2026-12-26T04:53:45.944825+00:00",
+      "verified_at_utc": "2026-12-26T04:53:56.916849+00:00",
+      "download_sha256": "5bd9649257ec8fe5175487e027b983ef96b52abb3ce3ca9126de0c7e86ccbf7e",
+      "recipient_verified": true
     }
   }
 }
