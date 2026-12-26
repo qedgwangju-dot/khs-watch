@@ -1,6 +1,6 @@
 {
   "status": "degraded",
-  "checked_at_kst": "2026-12-26T23:02:34+09:00",
+  "checked_at_kst": "2026-12-27T00:22:47+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
@@ -37,10 +37,10 @@
     "observation_written": true,
     "registry_verified": true,
     "issuer_verified": true,
-    "news_succeeded": 35,
-    "news_failed": 0,
+    "news_succeeded": 34,
+    "news_failed": 1,
     "deferred": 18,
-    "checked_at_kst": "2026-12-26T23:02:45+09:00"
+    "checked_at_kst": "2026-12-27T00:22:59+09:00"
   },
   "execution_status": "ok",
   "last_health_notice_date": "2026-12-17",
@@ -58,7 +58,7 @@
   "last_jemperli_telegram_sent_at_kst": "2026-11-13T07:21:43+09:00",
   "last_qlex_telegram_sent_at_kst": "2026-11-26T23:26:12+09:00",
   "errors": [
-    "Intismeran collector rc=2: Intismeran candidate verification incomplete; deferred=18; trial_errors=0; source_failed=0"
+    "Intismeran collector rc=2: Intismeran candidate verification incomplete; deferred=18; trial_errors=0; source_failed=1"
   ],
   "failed_component": "Intismeran",
   "failed_components": [

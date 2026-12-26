@@ -392,8 +392,8 @@
       "published": "Thu, 17 Dec 2026 12:18:00 GMT",
       "text": "Updated: Merck, Moderna push mRNA vaccine further into bladder cancer, shares rise Endpoints News",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Google News",
@@ -402,8 +402,8 @@
       "published": "Thu, 17 Dec 2026 14:08:38 GMT",
       "text": "Morning Movers: Moderna and Merck gain after INTerpath-005 trial results TipRanks",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Bing News",
@@ -422,8 +422,8 @@
       "published": "Thu, 17 Dec 2026 17:34:06 GMT",
       "text": "Moderna Stock Price Forecast — MRNA ($268) $310 Upside Target on Bladder Cancer Vaccine Win With Merck TradingNEWS",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Google News",
@@ -432,8 +432,8 @@
       "published": "Thu, 17 Dec 2026 12:21:31 GMT",
       "text": "Moderna expands Phase 2 INTerpath-005 trial: Can MRNA recover above the MA-50? Traders Union",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Google News",
@@ -442,8 +442,8 @@
       "published": "Fri, 18 Dec 2026 04:44:00 GMT",
       "text": "Moderna Shares Jump After Early Bladder Cancer Vaccine Readout; Merck Also Rises Briefs Finance",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Google News",
@@ -452,8 +452,8 @@
       "published": "Fri, 18 Dec 2026 02:34:35 GMT",
       "text": "Moderna and Merck say bladder cancer vaccine trial suggests broader use, shares rise The Lufkin Daily News",
       "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Bing News",
@@ -472,8 +472,8 @@
       "published": "Thu, 17 Dec 2026 20:44:04 GMT",
       "text": "Moderna and Merck: Intismeran Bladder Cancer News Increases Likelihood of Efficacy Across Cancers Morningstar",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Bing News",
@@ -482,8 +482,8 @@
       "published": "Mon, 21 Dec 2026 14:03:00 GMT",
       "text": "Full Title A Phase 3, Randomized, Placebo-Controlled Study of Adjuvant Intismeran Autogene Plus Subcutaneous Pembrolizumab and Berahyaluronidase Alfa (MK-3475A) or Intismeran Autogene Monotherapy ...",
       "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2026-12-26T14:18:11+00:00",
-      "attempt_count": 1
+      "retry_at": "2026-12-26T16:22:59+00:00",
+      "attempt_count": 2
     },
     {
       "source": "Google News",
@@ -588,15 +588,15 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-26T23:02:45+09:00",
+  "last_regulatory_check_kst": "2026-12-27T00:22:59+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
     "news_failed": 0
   },
   "last_attempt_health": {
-    "news_succeeded": 35,
-    "news_failed": 0,
+    "news_succeeded": 34,
+    "news_failed": 1,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
@@ -608,9 +608,9 @@
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-26T23:02:45+09:00",
-  "last_registry_check_kst": "2026-12-26T23:02:45+09:00",
-  "last_issuer_check_kst": "2026-12-26T23:02:45+09:00",
+  "last_registry_attempt_kst": "2026-12-27T00:22:59+09:00",
+  "last_registry_check_kst": "2026-12-27T00:22:59+09:00",
+  "last_issuer_check_kst": "2026-12-27T00:22:59+09:00",
   "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
