@@ -29,7 +29,7 @@ CHANGE=re.compile(
     r"재협상|협상\s*재개|추가\s*(?:수주|발주|계약|공급\s*요청|투입)|신규\s*(?:계약|수주|고객|발주)|"
     r"본계약|유상\s*(?:계약|공급)|물량\s*(?:증액|감액|확대|변경)|(?:물류|운송|공급|구매|납품)\s*계약\s*(?:체결|확정|서명)|"
     r"(?:일정|금액|단가|목표|물량|계약기간|납기).{0,16}(?:상향|하향|증액|감액|변경|지연|취소|해지)|"
-    r"첫\s*(?:출하|납품)|초도\s*(?:출하|납품)|(?:양산|가동|출하|납품|배치|투입)\s*(?:개시|완료|시작|실현)|"
+    r"첫\s*(?:출하|납품|운송)|초도\s*(?:출하|납품|운송)|(?:양산|가동|출하|납품|배치|투입|운송|물류\s*운영|서비스)\s*(?:개시|완료|시작|실현)|"
     r"additional\s+(?:order|contract|shipment|robots)|new\s+customer|first\s+shipment|"
     r"revised\s+(?:schedule|target)|deployment\s+completed|production\s+started|cancelled",
     re.I)
@@ -115,7 +115,8 @@ def family(row, historical=False):
         if d and dt.date(2026,12,21)<=d<=dt.date(2026,12,31) and not re.search(r"\d[\d,.]*\s*(?:억원|조원|GWh|MW|대\b|%)",t,re.I):return "sk_glovis_mou"
     if re.search(r"LG\s*전자",t,re.I) and re.search(r"데이터\s*팩토리|data\s*factory",t,re.I) and re.search(r"(?<!\d)1,?000\s*대|(?<!\d)천\s*대",t) and not CHANGE.search(t):
         d=legacy._day(row)
-        if d and dt.date(2026,12,23)<=d<=dt.date(2026,12,31) and not re.search(r"\d[\d,.]*\s*(?:억원|조원|GWh|시간|%)|\d\s*만\s*시간|실제\s*가동",t,re.I):return "lg_datafactory_target"
+        if d and dt.date(2026,12,23)<=d<=dt.date(2026,12,31) and not re.search(r"\d[\d,.]*\s*(?:억원|조원|GWh|시간|%)|\d\s*만\s*시간|실제\s*(?:가동|투입|배치)",t,re.I) and (historical or re.search(r"늘린다|늘릴|늘려|계획|예정|목표|수용|배치한다|투입한다|예고",t)):
+            return "lg_datafactory_target"
     if re.search(r"SK\s*온|SK\s*On|SK\s*Battery\s*America",t,re.I) and re.search(r"네오볼타|NeoVolta",t,re.I) and re.search(r"(?<!\d)9\s*GWh",t,re.I) and re.search(r"팩|pack",t,re.I) and re.search(r"본계약|구매계약|공급계약|agreement",t,re.I):
         d=legacy._day(row)
         if d and dt.date(2026,12,18)<=d<=dt.date(2026,12,31) and not re.search(r"추가|변경|증액|감액|취소|해지|첫\s*납품|첫\s*출하",t):
