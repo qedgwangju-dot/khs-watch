@@ -115,9 +115,16 @@ def load_seen_state() -> dict:
         payload = decode_seen_state(json.loads(SEEN_PATH.read_text(encoding="utf-8")))
     except Exception as exc:
         raise RuntimeError(f"Cannot safely load GAMEJOA sent-history state: {SEEN_PATH}") from exc
-    migrate_seen_title_aliases(payload)
-    migrate_seen_verified_event_aliases(payload)
-    migrate_seen_verified_core_receipts(payload)
+    # The remote merge preserves the archive. Only migrate active aliases so
+    # an expired title cannot win setdefault over a more recent receipt.
+    active = {"seen": payload["seen"].copy()}
+    as_of = parse_seen_time(payload.get("updated_at_kst"))
+    if as_of and as_of.tzinfo:
+        prune_seen_state(active, as_of)
+    migrate_seen_title_aliases(active)
+    migrate_seen_verified_event_aliases(active)
+    migrate_seen_verified_core_receipts(active)
+    payload["seen"].update(active["seen"])
     return payload
 
 
@@ -662,8 +669,14 @@ def prune_seen_state(state: dict, now) -> None:
     cutoff = now - dt.timedelta(days=ttl_days)
     seen = state.setdefault("seen", {})
     for key, value in list(seen.items()):
-        first_seen = parse_seen_time(value.get("first_seen_kst") if isinstance(value, dict) else None)
-        if first_seen and first_seen < cutoff:
+        if not isinstance(value, dict):
+            continue
+        # merge_entry retains the earliest first_seen across delivery cycles.
+        # The current TTL starts at the most recent acknowledged delivery.
+        stamp = parse_seen_time(value.get("last_seen_kst"))
+        if not stamp or not stamp.tzinfo or stamp > now + dt.timedelta(minutes=5):
+            stamp = parse_seen_time(value.get("first_seen_kst"))
+        if stamp and stamp.tzinfo and stamp < cutoff:
             seen.pop(key, None)
 
 
@@ -715,6 +728,7 @@ def filter_previously_seen_alerts(
     seen = state.setdefault("seen", {})
     fresh: list[dict] = []
     skipped: list[dict] = []
+    recent = recent_seen_event_entries(seen, now, "all") if alerts else []
     for alert in alerts:
         canonical = canonical_alert_for_seen(alert)
         keys = alert_seen_keys(alert, canonical=canonical)
@@ -738,7 +752,7 @@ def filter_previously_seen_alerts(
         if not matching_entries and identity.startswith(market_materiality.REPORTED_MARKET_PREFIXES):
             # Earlier receipts lack these structured keys. Match only evidence
             # actually shown in a body-verified delivery, never a candidate URL.
-            for entry in recent_seen_event_entries(seen, now, "all"):
+            for entry in recent:
                 if not entry.get("source_body_digest"):
                     continue
                 prior = market_materiality.reported_market_event(
@@ -771,7 +785,7 @@ def filter_previously_seen_alerts(
             lead = market_materiality.reported_lead_claim(
                 str(canonical.get("source_title") or ""), str(canonical.get("telegram_core_fact") or "")
             ) if not identity and len(day) == 10 else ""
-            for entry in recent_seen_event_entries(seen, now, "all"):
+            for entry in recent:
                 prior_digest = str(entry.get("source_body_digest") or "")
                 prior_fact = str(entry.get("source_fact_identity") or "")
                 prior_link = canonical_article_url(str(entry.get("link") or ""))
@@ -803,7 +817,7 @@ def filter_previously_seen_alerts(
             matching_entries = [entry for entry in coarse_entries
                                 if entry.get("source_body_digest") == body_digest]
         if not matching_entries and identity.startswith('source_event:v2:named_supply_order:') and supply_terms:
-            matching_entries = [entry for entry in recent_seen_event_entries(seen, now, 'all')
+            matching_entries = [entry for entry in recent
                                 if str(entry.get('source_event_identity') or '').startswith('source_event:v2:named_supply_order:')
                                 and market_materiality.same_named_supply_order(supply_terms, entry.get('source_supply_terms') or {})]
         if not identity and fact_keys and not matching_entries:
@@ -847,7 +861,7 @@ def filter_previously_seen_alerts(
                     break
         if not matching_entries and not structured_revision and body_digest and candidate_core:
             candidate_link = canonical_article_url(str(canonical.get("link") or ""))
-            for entry in recent_seen_event_entries(seen, now, "all"):
+            for entry in recent:
                 prior_link = canonical_article_url(str(entry.get("link") or ""))
                 prior_digest = str(entry.get("source_body_digest") or "")
                 prior_core = base.norm(str(entry.get("telegram_core_fact") or ""))
@@ -868,7 +882,7 @@ def filter_previously_seen_alerts(
                 canonical.get("source_title") or canonical.get("original_news") or canonical.get("news") or ""
             )
             candidate_fact = str(canonical.get("telegram_core_fact") or "")
-            for entry in recent_seen_event_entries(seen, now, "all"):
+            for entry in recent:
                 prior_title = str(entry.get("source_title") or "")
                 if entry.get("_legacy_title_only"):
                     same_event = market_materiality.same_headline_event(candidate_title, prior_title)

@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import gamejoa_preopen_news_radar_fda_quality_runner as prod
+from merge_gamejoa_preopen_news_radar_seen import merge_entry
 
 q, tg = prod.runner, prod.telegram
 m = q.market_materiality
@@ -115,6 +116,23 @@ class LiveQuality(unittest.TestCase):
         self.assertEqual(counts(later), (0, 1))
         self.assertEqual(counts(updated), (1, 0))
 
+    def test_last_success_survives_archive_merge_and_expired_title_collision(self):
+        old = (NOW - dt.timedelta(days=30)).isoformat()
+        recent = (NOW - dt.timedelta(hours=13)).isoformat()
+        legacy = dict(title=FLOW[0], first_seen_kst=old, last_seen_kst=old, link="https://old.example/news")
+        new = dict(title=FLOW[0], first_seen_kst=recent, last_seen_kst=recent, link="https://new.example/news")
+        merged = merge_entry(legacy, new)
+        self.assertEqual(merged["first_seen_kst"], old)
+        tg.save_seen_state({"seen": {"prior": legacy, "merged": merged}}, NOW)
+        state = tg.load_seen_state()
+        self.assertIn("prior", state["seen"])  # deriving aliases must not delete archived receipts
+        tg.prune_seen_state(state, NOW)
+        self.assertNotIn("prior", state["seen"])
+        self.assertIn("merged", state["seen"])
+        self.assertEqual(state["seen"]["title:" + tg.digest_seen(FLOW[0])]["link"], new["link"])
+        tg.prune_seen_state(state, NOW + dt.timedelta(days=15))
+        self.assertFalse(state["seen"])
+
     def test_identical_wire_lead_does_not_hide_material_updates(self):
         fact = "해외 반도체 장비 회사는 지난 분기 수출 계약 금액이 700억원으로 집계됐다고 밝혔다."
         base = m.reported_lead_claim("장비 업체 수출 실적", fact)
@@ -165,8 +183,12 @@ class LiveQuality(unittest.TestCase):
     def test_scope_and_sentence_boundaries(self):
         brokers = ["가증권은 목표주가를 3만원에서 3만7000원으로 상향했다.",
                    "나증권은 목표주가를 4만 1000원에서 4만 5000원으로 상향했다."]
-        self.assertEqual(q.headline_population_core("합병 후 주가 4.5만원까지?", brokers), brokers[1])
-        self.assertFalse(q.headline_population_core("합병 후 주가 4.1만원까지?", brokers))
+        self.assertEqual(q.headline_population_core("목표주가 4.5만원까지?", brokers), brokers[1])
+        self.assertFalse(q.headline_population_core("목표주가 4.1만원까지?", brokers))
+        merger = "신규 운송사와 자회사의 합병 절차가 모두 완료됐다."
+        full = q.headline_population_core("항공사 합병에 4.5만원까지?", [merger] + brokers)
+        self.assertEqual(full, merger + " " + brokers[1])
+        self.assertTrue(m.core_focus_aligned("항공사 합병에 4.5만원까지?", full))
         cases = (
             ("유조선 4척 기뢰 충돌", ["당국은 항행을 경고했다.", "유조선 4척이 기뢰와 충돌해 항로에 위험이 발생했다고 외신이 현지 방송에 나온 해군 관계자 발언을 인용해 보도했다.",
                               "하지만 기뢰와 충돌했다는 주장을 입증할 근거가 부족하다는 지적도 있다."]),

@@ -6065,7 +6065,18 @@ def headline_population_core(title: str, rows: list[str]) -> str:
                 target = normalized_article_sentence(row)
                 if (change and market_materiality.korean_amount_value(change[2]) == wanted
                         and core_sentence_is_complete(target) and not re.search(r"부인|오보|취소", target)):
-                    return target
+                    if market_materiality.core_focus_aligned(title, target):
+                        return target
+                    # In a merger story the broker may not repeat the deal.
+                    # Keep the event itself in the rendered text, not just the price.
+                    if "합병" in title:
+                        for intro in rows[:5]:
+                            context = normalized_article_sentence(intro)
+                            both = context + " " + target
+                            if ("합병" in context and re.search(r"마무리|완료|발표|승인", context)
+                                    and core_sentence_is_complete(context) and core_sentence_is_complete(both)
+                                    and market_materiality.core_focus_aligned(title, both)):
+                                return both
     for headline, group, measure, context in _HEADLINE_MEASURES:
         if not re.search(headline, title, re.I):
             continue
