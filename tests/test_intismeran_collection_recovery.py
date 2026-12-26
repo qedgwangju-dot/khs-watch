@@ -365,6 +365,71 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertEqual(reports, [])
         self.assertEqual(remaining[0]["reason"], "official_regulatory_event_pending")
 
+
+    def test_same_url_index_copies_preserve_observations_and_updated_snippet(self):
+        old = watch.Item("Bing News", "same clinical source", "https://example.com/trial",
+                         "2026-12-22T03:53:00Z", "same snippet")
+        copy_item = watch.Item("Bing News", old.title, old.url + "?utm_source=bing",
+                               "2026-12-21T21:08:00Z", old.text)
+        revised = watch.Item("Bing News", old.title, old.url, "2026-12-23T04:00:00Z", "new result")
+        original = watch.deferred_candidate(old, "TimeoutError", "2026-12-26T11:00:00Z")
+        rows = watch.merge_candidate_records({"deferred_candidates": [original]}, [copy_item, revised])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["reason"], "TimeoutError")
+        self.assertEqual(rows[0]["duplicate_index_observations"][0]["published"], copy_item.published)
+        self.assertEqual(rows[1]["text"], "new result")
+        retry = watch.carry_retry_metadata({"reason": "TimeoutError"}, rows[0])
+        self.assertEqual(retry["duplicate_index_observations"], rows[0]["duplicate_index_observations"])
+
+    def test_priority_send_also_reads_registry_and_preserves_fresh_candidates(self):
+        item = self.priority_fixture()
+        record = guard.priority_record_001(item.title, item.text, item.url, guard.PRIORITY_001_DAY)
+        good = watch.Item("Bing News", "INTerpath-004 phase 2 trial results",
+                          "https://example.com/new", "2026-12-26T12:00:00Z")
+        nct = guard.TRIAL_IDS["014"]
+        baseline = {code: {"nct": code, "overallStatus": "RECRUITING", "lastUpdate": "2026-12-17", "enrollment": 10}
+                    for code in guard.TRIAL_IDS.values()}
+        actual = {code: dict(snap) for code, snap in baseline.items()}
+        actual[nct]["enrollment"] = 11
+        actual[nct]["lastUpdate"] = "2026-12-26"
+        with self.isolated() as initial:
+            initial["trials"] = baseline
+            watch.STATE.write_text(json.dumps(initial))
+            with patch.object(watch, "collect", return_value=[good]), patch.object(watch, "is_recent", return_value=True), \
+                 patch.object(watch, "SOURCE_SUCCEEDED", 35), patch.object(watch, "ISSUER_QUERY_OK", True), \
+                 patch.object(watch, "prepare_priority_reports", return_value=(["공식 우선심사 지정"], {record["key"]: record}, "verified")), \
+                 patch.object(watch, "recover_bladder_005", return_value=("", "previously_delivered")), \
+                 patch.object(watch, "trial_snapshot", side_effect=lambda code: dict(actual[code])) as registry, \
+                 patch.object(watch, "prepare_candidate", side_effect=AssertionError("priority must not wait for article translations")):
+                self.assertEqual(watch.main(), 0)
+            self.assertEqual(registry.call_count, len(guard.TRIAL_IDS))
+            live = json.loads(watch.STATE.read_text())
+            pending = json.loads(watch.PENDING.read_text())
+            self.assertEqual(live["trials"][nct]["enrollment"], 10)
+            self.assertEqual(pending["trials"][nct]["enrollment"], 11)
+            self.assertNotIn("verified_regulatory_events", live)
+            self.assertIn(record["key"], pending["verified_regulatory_events"])
+            self.assertEqual(pending["deferred_candidates"][0]["title"], good.title)
+            self.assertIn(nct + " 등록 인원: 10 → 11", watch.ALERT.read_text())
+            self.assertIn("last_registry_check_kst", pending)
+            self.assertIn("last_issuer_check_kst", pending)
+            self.assertNotIn("last_complete_check_kst", pending)
+            self.assertEqual(pending["verified_generic_report_sha256"], guard.report_digest(watch.ALERT.read_text()))
+
+    def test_registry_and_issuer_checkpoint_clocks_are_independent(self):
+        trials = {code: {"overallStatus": "RECRUITING", "lastUpdate": "2026-12-17"}
+                  for code in guard.TRIAL_IDS.values()}
+        state = {"last_registry_check_kst": "old", "last_issuer_check_kst": "old"}
+        watch.observe_registry_clock(state, trials, [], "new",
+                                     {"issuer_list_verified": False, "regulatory_priority": "source_incomplete"})
+        self.assertEqual(state["last_registry_check_kst"], "new")
+        self.assertEqual(state["last_issuer_check_kst"], "old")
+        watch.observe_registry_clock(state, trials, ["failed"], "later",
+                                     {"issuer_list_verified": True, "regulatory_priority": "no_new_verified_priority"})
+        self.assertEqual(state["last_registry_check_kst"], "new")
+        self.assertEqual(state["last_issuer_check_kst"], "later")
+        self.assertEqual(state["last_regulatory_check_kst"], "later")
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
