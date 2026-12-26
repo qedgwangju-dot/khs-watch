@@ -71,6 +71,7 @@
     "6d63a051c84bd44908336bfd",
     "6fa28b93499114b0c023eebb",
     "706fd8b67ef1ebc318082567",
+    "737ab4de8af1dd3bf699467b",
     "757fe59af7631ce339cc08d0",
     "75836b2babc91bda578900d8",
     "758b1c582819bd77e65e078e",
@@ -150,6 +151,7 @@
     "157aa68506d880487fceb333",
     "1ac2032193ddcfe9c75a0aa6",
     "1c100bcc6943fd6c9281c2f5",
+    "2128eb71afea425a5741b2c2",
     "225190a964d5ece829cbf25a",
     "29fc0de1d5740eca424a8b90",
     "3002c88c9ab986d754643287",
@@ -342,9 +344,10 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-23T06:26:04+09:00",
+  "last_check_kst": "2026-12-26T22:25:27+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
+    "204d4aaa33db6c49d288767e",
     "2944e3ef2708a6f215b538a0",
     "86a4420ce69a479b9b4be72a",
     "886e806a7045faf095775b6f",
@@ -358,26 +361,28 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-26T21:58:03+09:00",
+  "last_successful_delivery_kst": "2026-12-26T22:25:51+09:00",
   "telegram_message_ids": [
-    502
+    505
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "d8c9cd55178d54e5ad6b47ae3795a256da652a0ce1fa3a543ed712558c9da7fd",
-  "message_sha256": "d8c9cd55178d54e5ad6b47ae3795a256da652a0ce1fa3a543ed712558c9da7fd",
-  "report_sha256": "d8c9cd55178d54e5ad6b47ae3795a256da652a0ce1fa3a543ed712558c9da7fd",
+  "last_successful_message_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
+  "message_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
+  "report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
   "verified_event_keys": [],
   "source_health": {
-    "news_succeeded": 33,
-    "news_failed": 2,
+    "news_succeeded": 35,
+    "news_failed": 0,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 28,
-      "deferred": 28,
+      "unverified": 31,
+      "deferred": 38,
       "prepared": 1
     },
-    "context_005": "not_due"
+    "context_005": "not_due",
+    "regulatory_priority": "no_new_verified_priority",
+    "issuer_list_verified": true
   },
   "deferred_candidates": [
     {
@@ -579,7 +584,8 @@
       "published": "Fri, 18 Dec 2026 09:28:00 GMT",
       "text": "미국 머크(MSD)와 모더나가 개발 중인 메신저리보핵산(mRNA) 기반 암 백신이 방광암 수술 환자의 재발을 막는 데 효과가 있다는 초기 연구 결과가 나왔다. 악성 피부암에 이어 다른 암 치료에도 폭넓게 쓰일 것이란 전망이 더해지자 관련 기업 주가가 동반 상승했다.모더나는 17일(현지시간) 방광암 수술을 받은 환자 210명에게 맞춤형 암 백신 ‘인티스메란’ ...",
       "reason": "ValueError",
-      "retry_at": "2026-12-25T00:18:34+00:00"
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Bing News",
@@ -588,7 +594,8 @@
       "published": "Fri, 18 Dec 2026 07:00:00 GMT",
       "text": "Merck and Moderna reported that their Phase 2 INTerpath-005 trial of personalized mRNA therapy intismeran autogene plus Keytruda in high-risk muscle-invasive urothelial cancer met a pre-specified ...",
       "reason": "RuntimeError",
-      "retry_at": "2026-12-25T00:18:34+00:00"
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Bing News",
@@ -597,7 +604,8 @@
       "published": "Wed, 16 Dec 2026 22:47:00 GMT",
       "text": "Moderna and Merck said on Thursday their personalized ⁠mRNA ⁠cancer vaccine combined with Merck's widely used ⁠immunotherapy Keytruda helped patients with bladder cancer in a mid-stage trial, ...",
       "reason": "HTTPError",
-      "retry_at": "2026-12-25T00:18:34+00:00"
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Bing News",
@@ -606,7 +614,8 @@
       "published": "Thu, 17 Dec 2026 14:15:00 GMT",
       "text": "글로벌 제약회사 모더나와 머크가 맞춤형 메신저 리보핵산(mRNA) 암 백신을 머크의 면역항암제와 병용해 방광암 환자를 대상으로 한 2상 임상시험 초기 분석에서 긍정적인 결과를 거뒀다고 밝혀 프리마켓 주가가 급등했다.17일(현지시간) 로이터통신에 따르면 모더나·머크는 이날 공동 개발한 mRNA 백신인 '인티스메란'과 면역항암제 '키트루다'를 병용한 결과 근육 ...",
       "reason": "ValueError",
-      "retry_at": "2026-12-25T00:18:34+00:00"
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Bing News",
@@ -651,8 +660,9 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2b7f6304e244479dc6a47619888cca&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%25A7%2588%25EB%25B3%2591-%25EB%25B0%258F-%25EC%2583%2581%25ED%2583%259C%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=3808302301338825378&mkt=en-us",
       "published": "Tue, 22 Dec 2026 22:36:59 GMT",
       "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Bing News",
@@ -660,15 +670,6 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bcdcb39fc48fba3ecd2ee5f35068a&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
       "published": "Tue, 22 Dec 2026 22:36:59 GMT",
       "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
-      "reason": "",
-      "retry_at": ""
-    },
-    {
-      "source": "Bing News",
-      "title": "Priority review countdown begins for Moderna and MSD’s personalised cancer vaccine",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bd83c2d3a4efcb628865c17e96b09&url=https%3a%2f%2ffinance.yahoo.com%2fnews%2fpriority-review-countdown-begins-moderna-124055560.html&c=7300917383429898426&mkt=en-us",
-      "published": "Wed, 23 Dec 2026 04:40:00 GMT",
-      "text": "Moderna and MSD’s intismeran, a highly anticipated therapy in the oncology space, has a PDUFA date of 28 June 2027.",
       "reason": "",
       "retry_at": ""
     },
@@ -687,8 +688,9 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2c2460e0794372a0f12b6b153e5a25&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fpriority-review-countdown-begins-for-moderna-and-msd-s-personalised-cancer-vaccine%2far-AA2kd2aI&c=17798975478576216847&mkt=en-us",
       "published": "Wed, 23 Dec 2026 04:40:55 GMT",
       "text": "Moderna and MSD’s intismeran, a highly anticipated therapy in the oncology space, has a PDUFA date of 28 June 2027.",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Bing News",
@@ -743,8 +745,9 @@
       "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fc00df9834886abf31d1960561e7c&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-as-adjuvant-ce7959dada81f620&c=3155365563789574437&mkt=en-us",
       "published": "Tue, 22 Dec 2026 01:00:00 GMT",
       "text": "Merck and Moderna announced the U.S. Food and Drug Administration (FDA) has accepted and granted priority review for a Biologics License Application (BLA) for intismeran autogene (intismeran), a novel ...",
-      "reason": "",
-      "retry_at": ""
+      "reason": "ValueError",
+      "retry_at": "2026-12-26T13:55:27+00:00",
+      "attempt_count": 1
     },
     {
       "source": "Google News",
@@ -768,9 +771,9 @@
     }
   ],
   "candidate_retry_health": {
-    "unverified": 28,
-    "deferred": 39,
-    "prepared": 0
+    "unverified": 31,
+    "deferred": 38,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -779,7 +782,6 @@
       "source": "https://www.merck.com/news/merck-and-moderna-announce-phase-2-interpath-005-trial-evaluating-intismeran-autogene-plus-keytruda-pembrolizumab-in-patients-with-radically-resected-high-risk-muscle-invasive-urothelial-cance/"
     }
   },
-  "verified_generic_report_sha256": "d8c9cd55178d54e5ad6b47ae3795a256da652a0ce1fa3a543ed712558c9da7fd",
   "verified_regulatory_events": {
     "intismeran|NCT05933577|FDA|priority_review|2027-06-28": {
       "key": "intismeran|NCT05933577|FDA|priority_review|2027-06-28",
@@ -790,7 +792,7 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-26T22:24:32+09:00",
+  "last_regulatory_check_kst": "2026-12-26T22:25:27+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
@@ -802,15 +804,16 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 28,
-      "deferred": 39,
-      "prepared": 0
+      "unverified": 31,
+      "deferred": 38,
+      "prepared": 1
     },
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-26T22:24:32+09:00",
-  "last_registry_check_kst": "2026-12-26T22:24:32+09:00",
-  "last_issuer_check_kst": "2026-12-26T22:24:32+09:00"
+  "last_registry_attempt_kst": "2026-12-26T22:25:27+09:00",
+  "last_registry_check_kst": "2026-12-26T22:25:27+09:00",
+  "last_issuer_check_kst": "2026-12-26T22:25:27+09:00",
+  "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493"
 }
