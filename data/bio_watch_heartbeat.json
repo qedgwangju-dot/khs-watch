@@ -1,6 +1,6 @@
 {
   "status": "degraded",
-  "checked_at_kst": "2026-12-26T23:00:30+09:00",
+  "checked_at_kst": "2026-12-26T23:02:34+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
@@ -40,7 +40,7 @@
     "news_succeeded": 35,
     "news_failed": 0,
     "deferred": 18,
-    "checked_at_kst": "2026-12-26T23:00:41+09:00"
+    "checked_at_kst": "2026-12-26T23:02:45+09:00"
   },
   "execution_status": "ok",
   "last_health_notice_date": "2026-12-17",
