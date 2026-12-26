@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-26T02:37:43.920650+00:00",
+  "updated_at": "2026-12-26T02:53:45.470887+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1279,29 +1279,21 @@
     "a20a5d677b28dc332e988d472dd0934c1a6bea1c8a8fa5e1585ea7a5f7f87336",
     "97e26560a987111e89c2d78744ea5575900b270a6a4a469d86146665b2c062cc",
     "3b81fa5e8d68c2afdc1d993424e23f445295e355ffab69e154a05e170a2a9657",
-    "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63"
+    "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63",
+    "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b"
   ],
   "last_selected": [
-    "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63"
+    "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b"
   ],
   "groups": [
     "ess_battery",
     "figure_ai",
     "hyundai_atlas_rollout",
     "lg_factory_loop",
+    "morgan_stanley_robot_almanac",
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 51391259335,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-23T17:13:52.436794+00:00"
-    },
     {
       "run_id": 51427205440,
       "outcome": "sent",
@@ -1567,16 +1559,34 @@
         false
       ],
       "state_timestamp_utc": "2026-12-26T02:37:43.920650+00:00"
+    },
+    {
+      "run_id": 51886649837,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b"
+      ],
+      "message_ids": [
+        523
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-26T02:53:45.470887+00:00"
     }
   ],
   "last_delivery": {
-    "run_id": 51884941312,
+    "run_id": 51886649837,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63"
+      "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b"
     ],
     "message_ids": [
-      520
+      523
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1585,17 +1595,17 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-26T02:37:43.920650+00:00"
+    "state_timestamp_utc": "2026-12-26T02:53:45.470887+00:00"
   },
   "last_selected_events": [
     {
-      "key": "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63",
-      "group": "lg_factory_loop",
-      "title": "[단독] LG전자, 데이터팩토리 로봇 1000대로 늘린다…피지컬AI 상용화 가속 - 서울경제",
-      "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5BcktRNlZqcmctUjRuVUFCRHMxdmQ2NG51a05NdDhLS1Yzc0VkanRDQ2swRjFPYXVWTzMtV21UWEVHWU85M0RDOFotTkl4MWRjQUHSAVNBVV95cUxQNzlDYXRKV1ZMWlFOTVctWTFFRFBiRDNpOFJaeVRHT3FhenBrdnhtc0ZXYTZ3ZDFxZXpsYkVzOExZTTdCVXZHSDR6VzhmTFcwcU4xMA?oc=5",
-      "source": "서울경제",
-      "source_url": "https://www.sedaily.com",
-      "published": "2026-12-23T07:56:52+00:00"
+      "key": "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b",
+      "group": "morgan_stanley_robot_almanac",
+      "title": "모건스탠리 2027 로봇 연감 제1권 — 12/20 전망 누락 복구",
+      "link": "https://wallstreetcn.com/articles/3788693",
+      "source": "모건스탠리 공개자료·12/20 보고서 색인·12/22 WallStreetCN",
+      "source_url": "https://wallstreetcn.com/articles/3788693",
+      "published": null
     }
   ],
   "message_corrections": {
@@ -1743,10 +1753,10 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-26T02:37:43.920650+00:00",
-    "queries_total": 482,
-    "queries_fetched": 480,
-    "queries_complete": 480,
+    "checked_at_utc": "2026-12-26T02:53:45.470887+00:00",
+    "queries_total": 486,
+    "queries_fetched": 484,
+    "queries_complete": 484,
     "fetch_failures": [
       {
         "query_hash": "c0f58993d5cc",
