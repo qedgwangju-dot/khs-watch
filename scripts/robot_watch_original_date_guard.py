@@ -206,7 +206,7 @@ def original_identity(meta):
     # Retain meaningful query strings such as article IDs; ignore fragment only.
     return u._replace(fragment="").geturl()
 def classify(item,meta,now,history):
-    if not rss(item):return "pass_existing"
+    if not rss(item) or item.get("direct_recovery") or item.get("user_supplied_publication") or item.get("cp_kind")=="reviewed":return "pass_existing"
     cutoff=now.astimezone(KST).date()-dt.timedelta(days=4)
     if meta:
         pub=day(meta.get("original_date"));mod=day(meta.get("modified_date"))
@@ -237,7 +237,7 @@ class Gate:
         k=x.get("key")
         if k in self.audit:return self.audit[k]["decision"]
         meta=None
-        if rss(x) and self.count<MAX_FETCH:
+        if rss(x) and not (x.get("direct_recovery") or x.get("user_supplied_publication") or x.get("cp_kind")=="reviewed") and self.count<MAX_FETCH:
             self.count+=1;meta=self.verify(x)
         decision=classify(x,meta,self.base.NOW,self.history)
         self.audit[k]={"key":k,"title":x.get("title"),"rss_published":x.get("published"),
@@ -313,4 +313,14 @@ class Gate:
         print("ROBOTIS original-date audit: checked="+str(len(self.audit))+" pending="+str(audit["pending"])+
               " blocked="+str(sum(x["decision"].startswith("block_") for x in self.audit.values())),flush=True)
 def install(base,state):
-    gate=Gate(base,state);base.select_diverse=gate.select;return gate
+    gate=Gate(base,state);base.select_diverse=gate.select
+    previous_query=base.query_news
+    def query(q):
+        try:return previous_query(q)
+        except Exception:
+            # A public query identifier and its public text are enough to
+            # trace an unresolved feed; never log request headers or tokens.
+            print("ROBOTIS unresolved public query "+digest(str(q))[:12]+": "+str(q).replace("\n"," ")[:220],flush=True)
+            raise
+    base.query_news=query
+    return gate
