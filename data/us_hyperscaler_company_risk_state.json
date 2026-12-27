@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-27T14:47:00+00:00",
+  "updated_at_utc": "2026-12-27T17:09:02+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -365,10 +365,10 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-27T14:46:58+00:00",
-      "verification_offset": 12,
+      "last_verification_attempt": "2026-12-27T17:09:00+00:00",
+      "verification_offset": 16,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 3
+      "verified_original_count": 2
     }
   },
   "original_read_attempts": 4,
@@ -495,18 +495,6 @@
         "source": "New Jersey Globe",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2fd11578f64ec4ba13d43ba31c4b7a&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
         "published": "2026-12-21T07:08:00+00:00"
-      },
-      {
-        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
-        "source": "New Jersey 101.5",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2c6ee49c51448aae1b450d8f85dbe8&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
-        "published": "2026-12-20T16:00:00+00:00"
-      },
-      {
-        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
-        "source": "New Jersey 101.5",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f634d2864118ac55fcee27b45b5b&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
-        "published": "2026-12-20T16:00:00+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -711,12 +699,6 @@
         "source": "Insider NJ",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fwww.insidernj.com%2fpress-release%2ffor-immediate-release-december-21-2026-governor-sherrill-announces-dataone-will-pay-nearly-2-million-to-state-for-vineland-data-center-violations%2f&c=6515661234666333252&mkt=en-us",
         "published": "2026-12-21T06:50:00+00:00"
-      },
-      {
-        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
-        "source": "New Jersey 101.5",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f637a68c4a1b8955206eb68c7453&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
-        "published": "2026-12-20T16:00:00+00:00"
       }
     ],
     "Alibaba": [],
@@ -889,30 +871,12 @@
         "source": "New Jersey Globe",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fnewjerseyglobe.com%2fgovernor%2fdata-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations%2f&c=9908209136866616321&mkt=en-us",
         "published": "2026-12-21T07:08:00+00:00"
-      },
-      {
-        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
-        "source": "New Jersey 101.5",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2c6eec2e27450c9d1e28ce93091773&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
-        "published": "2026-12-20T16:00:00+00:00"
-      },
-      {
-        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
-        "source": "New Jersey 101.5",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2aace0ba1b45a1bc76c283c23c79b1&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
-        "published": "2026-12-20T16:00:00+00:00"
-      },
-      {
-        "title": "NJ shifts DataOne $1M fine, sets up Vineland generator shutdown in phases",
-        "source": "New Jersey 101.5",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b29f63dd4ac4bbc8ca4da30c3bec815&url=https%3a%2f%2fnj1015.com%2fnj-dataone-generator-settlement%2f&c=10796335253437335567&mkt=en-us",
-        "published": "2026-12-20T16:00:00+00:00"
       }
     ]
   },
   "rss_rows_received": 42,
-  "rss_rows_retained": 86,
-  "rss_unpaired_rows": 69,
+  "rss_rows_retained": 80,
+  "rss_unpaired_rows": 63,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
