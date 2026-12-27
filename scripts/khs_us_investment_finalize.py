@@ -760,7 +760,7 @@ def _followup_compact_context(event: dict, state: dict) -> list[str]:
 
 # Group only the accepted delta. Keep the exact facts/links in the manifest.
 _ENCINAL_DETAIL_GROUPS = (
-    ("국내 기업 참여", ("transformer_order", "additional_supply", "local_candidates")),
+    ("국내 기업 참여", ("transformer_order", "vendor", "vendor_scope", "additional_supply", "local_candidates")),
     ("자금 사용·집행 일정", ("first_use", "first_use_until", "second_use", "second_use_items", "receiver")),
     ("사업·계약 진행", ("preparation", "slot_land", "epc", "contract_target")),
     ("단계별 착공·가동 목표", ("phase",)),
@@ -825,7 +825,7 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
                 urllib.parse.urlparse(str(ref.get("link") or "")).hostname in {"korea.kr", "www.korea.kr", "m.korea.kr", "www.mofe.go.kr", "mofe.go.kr", "www.moef.go.kr", "moef.go.kr", "www.motir.go.kr", "motir.go.kr"}
                 for change in display for ref in (change.get("sources") or [])
             )
-            parts.append("정부·언론 근거별 단계 구분" if direct else "정부 발표 인용 보도 기준 · 정부 원문 미확보")
+            parts.append("정부·언론 근거별 단계 구분" if direct else "언론 보도 기준 · 기업/정부 공식 확인 전")
             parts += _encinal_grouped_lines(display)
         if family == "encinal_pm":
             parts += ["정부·당사자 확인 전 선행 신호는 계약·파견 완료와 분리", "", "<b>■ 국내 기업 참여·수주 목표</b>"]

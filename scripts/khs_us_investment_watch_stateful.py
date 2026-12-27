@@ -511,6 +511,8 @@ def _source_key(row: dict) -> str:
         (("머니투데이", "moneytoday", "mt.co.kr", "article/008/"), "머니투데이"),
         (("뉴스1", "news1.kr", "article/421/"), "뉴스1"),
         (("연합뉴스", "yna.co.kr", "article/001/"), "연합뉴스"),
+        (("매일경제", "매경", "mk.co.kr", "article/009/"), "매일경제"),
+        (("이투데이", "etoday.co.kr"), "이투데이"),
         (("reuters", "reuters.com"), "reuters"),
         (("bloomberg", "bloomberg.com"), "bloomberg"),
     )
@@ -1544,7 +1546,13 @@ def _accepted_facts_for_group(family: str, rows: list[dict]) -> tuple[set[str], 
             # A media report alone cannot establish a company investment plan.
             if not official:
                 continue
-        if official or len(sources) >= 2 or firsthand_report or firsthand_tax_report or firsthand_briefing_date or pm_lead:
+        vendor_lead = (
+            family == "encinal_detail"
+            and fact.startswith(("encinal_detail_vendor:", "encinal_detail_vendor_scope:"))
+            and fact.endswith(":reported")
+            and any(_is_encinal_vendor_original_report(r) for r in evidence)
+        )
+        if official or len(sources) >= 2 or firsthand_report or firsthand_tax_report or firsthand_briefing_date or pm_lead or vendor_lead:
             eligible[fact] = evidence
 
     # 한 슬롯에 상충하는 값이 여럿이면 공식성→독립 출처 수→최신성 순으로 하나만 채택한다.
@@ -1689,6 +1697,17 @@ def _human_fact(value: str) -> str:
         if name == "samsung_texas_infrastructure":
             return "나머지 투자금은 기존 미국 사업 기반시설 강화; 오스틴 공정·인프라 개선 중"
     if value.startswith("encinal_detail_"):
+        if value.startswith(("encinal_detail_vendor:", "encinal_detail_vendor_scope:")):
+            prefix, company, product, stage, grade = value.split(":")
+            who = _ENCINAL_VENDOR_LABELS[company]
+            what = _ENCINAL_VENDOR_PRODUCT_LABELS[product]
+            evidence = "정부 원문 확인" if grade == "official" else "언론 보도·기업/정부 공식 확인 전"
+            if prefix.endswith("_scope"):
+                phase = {"phase1":"1단계", "phase34":"3·4단계"}[stage]
+                return f"{who} {what}: {phase} 사업 범위({evidence})"
+            label = _ENCINAL_VENDOR_STAGE_LABELS[stage]
+            tail = "·확정 수주 아님" if stage in {"negotiating", "selected"} else "·개별 금액/물량 별도 확인"
+            return f"{who} {what}: {label}({evidence}{tail})"
         if value.startswith("encinal_detail_phase:"):
             _, phase, capacity, start, operation = value.split(":")
             technology = "가스터빈 단독" if phase in {"1", "2"} else "가스복합"
@@ -2362,6 +2381,9 @@ def _apply_state(family: str, evidence_row: dict, facts: set[str], evidence_map:
     if family == "funding_execution":
         facts = _protect_completed_first_transfer(facts, set(slots.values()) | set(bucket.get("facts") or []), evidence_map)
 
+    if family == "encinal_detail":
+        facts = _suppress_vendor_lower_stages(facts, set(slots.values()) | set(bucket.get("facts") or []))
+
     if family == "funding_execution" and "stage:송금집행" in facts:
         stale = slots.pop("funding_execution|official_status", None)
         if stale == "official_status:unconfirmed":
@@ -2442,6 +2464,20 @@ def _pick_evidence_row(changed: set[str], evidence_map: dict[str, list[dict]], f
     )
     return candidates[0] if candidates else {}
 
+def _evidence_identity(row: dict) -> str:
+    # Preserve scoped body/original-source evidence even if a portal copy
+    # arrived first. Independent-source counting still uses _source_key.
+    scoped = any(row.get(k) for k in ("_encinal_detail_only", "_encinal_pm_only", "_samsung_texas_only"))
+    origin = urllib_parse_host(str(row.get("link") or "")) if scoped else ""
+    body = _norm(str(row.get("detail_body") or "")) if scoped else ""
+    material = (
+        _norm(str(row.get("title") or "")), _source_key(row),
+        bool(row.get("_encinal_detail_only")), bool(row.get("_encinal_pm_only")),
+        bool(row.get("_samsung_texas_only")), origin, body,
+    )
+    return hashlib.sha256(repr(material).encode("utf-8")).hexdigest()[:20]
+
+
 def _collapse_rows(rows: list[dict]) -> list[dict]:
     assert _SHARED_STATE is not None
     now = dt.datetime.now(dt.timezone.utc)
@@ -2449,9 +2485,7 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
     # URL/기사 단위 중복 제거는 수집 정리에만 사용한다. 알림 판정 key에는 쓰지 않는다.
     unique: dict[str, dict] = {}
     for row in rows:
-        evidence_key = hashlib.sha256(
-            f"{_norm(str(row.get('title') or ''))}|{_source_key(row)}|{bool(row.get('_encinal_detail_only'))}|{bool(row.get('_encinal_pm_only'))}|{bool(row.get('_samsung_texas_only'))}".encode("utf-8")
-        ).hexdigest()[:20]
+        evidence_key = _evidence_identity(row)
         unique.setdefault(evidence_key, row)
 
     groups: dict[str, list[dict]] = {}
@@ -3386,6 +3420,30 @@ def _self_test() -> int:
     }
     if not pm_required.issubset(accepted_pm):
         raise RuntimeError(f"PM lead missing scoped facts: {pm_required - accepted_pm}; got {accepted_pm}")
+    portal_pm = {**pm, "link":"https://n.news.naver.com/mnews/article/009/1"}
+    if _evidence_identity(portal_pm) == _evidence_identity(pm) or _source_key(portal_pm) != _source_key(pm):
+        raise RuntimeError("original PM evidence lost or repost counted independently")
+    vendor_rows = recovered[4:6]
+    vendor_accepted, _ = _accepted_facts_for_group("encinal_detail", vendor_rows)
+    vendor_required = {
+        "encinal_detail_vendor:hdhe:transformer:contract:reported",
+        "encinal_detail_vendor_scope:hdhe:transformer:phase1:reported",
+        "encinal_detail_vendor:doosan:steam_turbine:negotiating:reported",
+        "encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported",
+        "encinal_detail_vendor:gevernova:gas_turbine:ordered:reported",
+    }
+    if not vendor_required.issubset(vendor_accepted):
+        raise RuntimeError(f"named vendor milestone missing: {vendor_required - vendor_accepted}")
+    if any(":official" in x or "doosan:steam_turbine:contract:" in x for x in vendor_accepted):
+        raise RuntimeError("vendor reporting promoted to confirmed contract")
+    if "encinal_detail_vendor:hdhe:transformer:selected:reported" in _suppress_vendor_lower_stages(vendor_accepted, set()):
+        raise RuntimeError("same vendor selection repeated after contract report")
+    if _accepted_facts_for_group("encinal_detail", [{**vendor_rows[1], "link":"https://example.com/repost"}])[0]:
+        raise RuntimeError("unverified vendor repost bypassed evidence gate")
+    neg = {**vendor_rows[1], "detail_body":"엔시날 발전소. 관가에 따르면 두산에너빌리티 증기터빈 공급계약은 체결되지 않았다."}
+    if _encinal_vendor_facts(neg, _norm(neg["detail_body"])):
+        raise RuntimeError("negated contract parsed as award")
+    print("encinal_named_vendor_and_original_evidence_self_test=passed")
     if _accepted_facts_for_group("encinal_pm",[{**pm,"link":"https://example.com/repost"}])[0]:
         raise RuntimeError("unverified repost bypassed preliminary gate")
     if any(":appointed:" in x or ":dispatched:" in x for x in accepted_pm):
@@ -3571,11 +3629,141 @@ def _verified_december_followups() -> list[dict]:
             # reported by Yonhap. Do not rely on an invented precise hour.
             "detail_body":"Samsung Texas Taylor investment: more than US$37 billion before expansion, now up to US$133 billion. Approximately US$75 billion will fund three additional fabrication facilities in Taylor. 2-nanometer and below logic, base dies and advanced packaging. First fab in operation, with mass production targeted for 2027. Second fab is under construction, with production targeted to begin in 2030. Remaining funds strengthen infrastructure for ongoing projects, including Austin upgrades.",
         },
+        {
+            "_encinal_detail_only":True, "source":"매일경제",
+            "title":"[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+            "link":"https://m.mk.co.kr/amp/12243736",
+            "published":"2026-12-27T17:17:58+09:00",
+            "detail_body":"관가에 따르면 대미 전략투자 1호 엔시날 발전소에 HD현대일렉트릭 등 국내 기업이 변압기를 공급하기로 했다. 두산에너빌리티는 3·4단계 증기터빈 공급 막판 협상이 진행 중이다. GE버노바에는 가스터빈을 주문한 것으로 전해졌다.",
+        },
+        {
+            "_encinal_detail_only":True, "source":"이투데이",
+            "title":"대미투자 1호 사업 일감 가시화…HD현대일렉트릭, 美 변압기 수주",
+            "link":"https://www.etoday.co.kr/news/view/2665529",
+            "published":"2026-12-27T18:03:00+09:00",
+            "detail_body":"대미 전략투자 1호 텍사스 엔시날 발전소. 관가와 업계에 따르면 HD현대일렉트릭은 1단계 사업 변압기 공급계약 일부를 체결했다. 여러 건으로 발주됐으며 개별 계약 규모는 공개되지 않았다. 두산에너빌리티는 3·4단계 증기터빈 공급 방안이 논의 중이다.",
+        },
     ]
 
 
 # Body evidence has its own event axis. Funding approval can already be sent
 # while new procurement facts still need to be delivered.
+# Vendor and product are independent from the government-level anonymous
+# order. A reported milestone is never a confirmed contract.
+_ENCINAL_VENDOR_NAMES = {
+    "hdhe": ("hd현대일렉트릭", "현대일렉트릭"),
+    "doosan": ("두산에너빌리티",),
+    "gevernova": ("ge버노바", "ge 버노바", "ge vernova"),
+    "hyosung": ("효성중공업",),
+    "ls": ("ls일렉트릭", "ls electric"),
+    "bhi": ("비에이치아이",),
+    "snt": ("snt에너지",),
+}
+_ENCINAL_VENDOR_LABELS = {
+    "hdhe": "HD현대일렉트릭", "doosan": "두산에너빌리티", "gevernova": "GE버노바",
+    "hyosung": "효성중공업", "ls": "LS ELECTRIC", "bhi": "비에이치아이", "snt": "SNT에너지",
+}
+_ENCINAL_VENDOR_PRODUCTS = {
+    "transformer": ("변압기",), "steam_turbine": ("증기터빈", "스팀터빈", "증기 터빈"),
+    "gas_turbine": ("가스터빈", "가스 터빈"), "hrsg": ("배열회수보일러", "hrsg"),
+    "breaker": ("차단기",), "switchgear": ("개폐기",),
+}
+_ENCINAL_VENDOR_PRODUCT_LABELS = {
+    "transformer": "변압기", "steam_turbine": "증기터빈", "gas_turbine": "가스터빈",
+    "hrsg": "배열회수보일러", "breaker": "차단기", "switchgear": "개폐기",
+}
+_ENCINAL_VENDOR_STAGE_LABELS = {
+    "selected": "공급 참여 구체화", "negotiating": "공급 협상·논의", "contract": "공급계약 체결",
+    "ordered": "발주", "delivered": "납품", "cancelled": "계약 해지·취소",
+}
+
+
+def _encinal_vendor_facts(row: dict, body: str) -> set[str]:
+    if not ("엔시날" in body or "encinal" in body or "project star" in body):
+        return set()
+    grade = "official" if _direct_korean_government(row) else "reported"
+    # Split sentences, then named-actor segments. Do not pair a supplier
+    # with another supplier's equipment or a separate project's contract.
+    aliases = {alias: key for key, names in _ENCINAL_VENDOR_NAMES.items() for alias in names}
+    actor_re = re.compile("|".join(re.escape(x) for x in sorted(aliases, key=len, reverse=True)))
+    facts = set()
+    for clause in re.split(r"(?<=[다요])\.\s*|[;\n]", body):
+        if any(x in clause for x in ("다른 발전소", "다른 사업", "별개 프로젝트", "별도 프로젝트", "과거 수주", "기존 수주 물량")):
+            continue
+        matches = list(actor_re.finditer(clause))
+        for i, match in enumerate(matches):
+            key = aliases[match.group()]
+            segment = clause[match.end():matches[i+1].start() if i+1 < len(matches) else len(clause)]
+            products = [p for p, terms in _ENCINAL_VENDOR_PRODUCTS.items() if any(x in segment for x in terms)]
+            if len(products) != 1:
+                continue
+            product = products[0]
+            if any(x in segment for x in ("계약하지", "체결하지", "체결되지", "발주되지", "공급하지", "확정되지", "사실무근", "부인", "미체결", "미발주", "미확정", "수주 여부", "계약 여부", "파악하기 어려운")):
+                continue
+            tentative = any(x in segment for x in ("협상", "논의", "협의", "조율", "검토", "가능성", "전망", "예정", "계획", "목표"))
+            stage = ""
+            if re.search(r"계약.{0,12}(?:해지했다|해지됐|취소됐다|취소했)", segment) and not tentative:
+                stage = "cancelled"
+            elif re.search(r"(?:납품|인도).{0,8}(?:완료|했다|됐다)", segment) and not tentative:
+                stage = "delivered"
+            elif re.search(r"(?:공급)?계약.{0,15}(?:체결했다|체결했|체결됐|체결되었|체결한|체결 완료|일부 체결)", segment) and not tentative:
+                stage = "contract"
+            elif re.search(r"(?:발주|주문).{0,8}(?:했다|됐|완료|한 것으로)", segment) and not tentative:
+                stage = "ordered"
+            elif any(x in segment for x in ("협상", "논의", "협의", "조율")):
+                stage = "negotiating"
+            elif "공급하기로" in segment and not tentative:
+                stage = "selected"
+            if not stage:
+                continue
+            facts.add(f"encinal_detail_vendor:{key}:{product}:{stage}:{grade}")
+            if re.search(r"(?<!\d)3\s*[·,~\-]\s*4\s*단계", segment):
+                facts.add(f"encinal_detail_vendor_scope:{key}:{product}:phase34:{grade}")
+            elif re.search(r"(?<!\d)1\s*단계", segment) and not re.search(r"1\s*[·,~\-]\s*2\s*단계", segment):
+                facts.add(f"encinal_detail_vendor_scope:{key}:{product}:phase1:{grade}")
+    # In a consecutive sentence the contract scope may be explicit, without
+    # repeating the supplier name. Only attach to a single named contract.
+    contracts = [x for x in facts if x.startswith("encinal_detail_vendor:") and ":contract:" in x]
+    if len(contracts) == 1 and re.search(r"(?:성사된 계약|해당 계약|체결된 계약)은\s*1\s*단계 사업 물량", body):
+        _, key, product, _, _ = contracts[0].split(":")
+        facts.add(f"encinal_detail_vendor_scope:{key}:{product}:phase1:{grade}")
+    return facts
+
+
+def _is_encinal_vendor_original_report(row: dict) -> bool:
+    host = urllib_parse_host(str(row.get("link") or ""))
+    source = _source_key(row)
+    body = _norm(str(row.get("detail_body") or ""))
+    original = (
+        (source == "매일경제" and host in {"mk.co.kr", "www.mk.co.kr", "m.mk.co.kr"})
+        or (source == "이투데이" and host in {"etoday.co.kr", "www.etoday.co.kr", "m.etoday.co.kr"})
+    )
+    return original and bool(row.get("_encinal_detail_only")) and any(
+        x in body for x in ("관가", "정부 관계자", "업계에 따르면", "업계 관계자")
+    )
+
+
+def _suppress_vendor_lower_stages(facts: set[str], previous: set[str]) -> set[str]:
+    # A replay of an earlier selection or negotiation is not another award.
+    # A new official confirmation, delivery, or cancellation is independent.
+    rank = {"negotiating": 0, "selected": 1, "ordered": 2, "contract": 3, "delivered": 4}
+    result = set(facts)
+    for fact in facts:
+        if not fact.startswith("encinal_detail_vendor:"):
+            continue
+        parts = fact.split(":")
+        if parts[3] not in rank:
+            continue
+        for other in facts | previous:
+            if not other.startswith("encinal_detail_vendor:"):
+                continue
+            op = other.split(":")
+            if parts[1:3] == op[1:3] and parts[4] == op[4] and rank.get(op[3], -1) > rank[parts[3]]:
+                result.discard(fact)
+                break
+    return result
+
+
 def _encinal_detail_facts(row: dict) -> set[str]:
     if not row.get("_encinal_detail_only") or _publication_year(row) is None:
         return set()
@@ -3586,12 +3774,12 @@ def _encinal_detail_facts(row: dict) -> set[str]:
         and "텍사스" in context and "발전" in context
     )):
         return set()
+    facts = _encinal_vendor_facts(row, body)
     if not any(x in body for x in ("운영위원회", "운영위", "재정경제부", "한미전략투자공사")):
-        return set()
+        return facts
     year = _publication_year(row)
     text = body.replace("내년", f"{year + 1}년")
     sentences = re.split(r"(?<=[다요])\.\s*|[;\n]", text)
-    facts = set()
     direct = _direct_korean_government(row)
     for clause in sentences:
         actual_order = (
@@ -3833,6 +4021,7 @@ _DETAIL_PUBLISHER_FEEDS = {
     "https://www.newsis.com/RSS/economy.xml": "뉴시스",
     "https://www.mk.co.kr/rss/30100041/": "매일경제",
     "https://www.mk.co.kr/rss/50100032/": "매일경제",
+    "https://rss.etoday.co.kr/eto/industry_news.xml": "이투데이",
 }
 
 
@@ -3899,7 +4088,7 @@ def _detail_feed_items(raw: str, feed: str) -> list[dict]:
             continue
         link = (node.findtext("link") or node.findtext("guid") or "").strip()
         host = urllib_parse_host(link)
-        allowed_hosts = {"연합뉴스":{"www.yna.co.kr","yna.co.kr"}, "뉴시스":{"www.newsis.com","newsis.com"}, "매일경제":{"www.mk.co.kr","mk.co.kr","m.mk.co.kr"}}
+        allowed_hosts = {"연합뉴스":{"www.yna.co.kr","yna.co.kr"}, "뉴시스":{"www.newsis.com","newsis.com"}, "매일경제":{"www.mk.co.kr","mk.co.kr","m.mk.co.kr"}, "이투데이":{"www.etoday.co.kr","etoday.co.kr","m.etoday.co.kr"}}
         if host not in allowed_hosts[source]:
             continue
         try:
@@ -3967,7 +4156,7 @@ def _publisher_body(row: dict) -> list[dict]:
     body = re.split(r"관련\s*뉴스|관련\s*기사|저작권자", " ".join(parser.parts), maxsplit=1)[0].strip()
     # Prefer an original publisher's structured articleBody when present.
     # For Maeil Business, the article can be a div rather than article.
-    if row.get("source") == "매일경제" and len(body) < 150 and raw:
+    if row.get("source") in {"매일경제", "이투데이"} and len(body) < 150 and raw:
         for match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', raw, re.S|re.I):
             try:
                 obj = json.loads(match.group(1))
