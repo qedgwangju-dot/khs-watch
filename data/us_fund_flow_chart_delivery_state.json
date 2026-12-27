@@ -1,14 +1,15 @@
 {
   "schema": "us-fund-flow-chart-delivery-v1",
   "parent": {
-    "type": "daily_status",
+    "type": "factual",
     "message_ids": [
-      5391
+      5399,
+      5400
     ]
   },
   "reason": "acknowledged_report",
-  "run_id": "52015473526",
-  "signature_sha256": "8ed5b6e2325eea0a403d31fe837a7922a1d991e168bec7a94ba9148a4c69cefe",
+  "run_id": "52178576530",
+  "signature_sha256": "134b864c3ab938f9a3a1847fca78769a829eb35115e29f2e699ace4438587d1c",
   "sources": {
     "combined": {
       "source": "ICI",
@@ -198,10 +199,45 @@
       }
     }
   },
-  "sha256": "bcbd18d1e4827a2ead458c58ffc22efac66984530130712e552ddfac07e261b4",
+  "sha256": "b4e4b2414eac30d2d6da79af13fd2a530701c4b0987ac274b53261d4e97ad7fc",
+  "method": "sendMediaGroup",
+  "pages": [
+    {
+      "page": 1,
+      "filename": "us_fund_flow_chart_1.png",
+      "sha256": "799d57a172afe153be2558b678d3a436b121639bffe98c59b632b9e058b131fd",
+      "message_id": 5401,
+      "telegram_date": 1798409647
+    },
+    {
+      "page": 2,
+      "filename": "us_fund_flow_chart_2.png",
+      "sha256": "58acd9372f0bc9d69a43a6d7ed0b9e1f2e7bf84fe1623797f1bd2c819083588e",
+      "message_id": 5402,
+      "telegram_date": 1798409647
+    },
+    {
+      "page": 3,
+      "filename": "us_fund_flow_chart_3.png",
+      "sha256": "99e3218679e2fcbf3361835047145869266e9b5e9d665460e1caf4bd6f8907f8",
+      "message_id": 5403,
+      "telegram_date": 1798409647
+    }
+  ],
   "status": "acknowledged",
-  "message_id": 5392,
-  "telegram_date": 1798323244,
+  "message_id": 5401,
+  "message_ids": [
+    5401,
+    5402,
+    5403
+  ],
+  "telegram_date": 1798409647,
+  "telegram_dates": [
+    1798409647,
+    1798409647,
+    1798409647
+  ],
+  "media_group_id": "14387277179118029",
   "bot_username": "khs887900887900008879_bot",
-  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n① 주식형과 최근 변화  ② MMF·마진부채  ③ 가계 자산·확인 대기\n사진을 눌러 각 지표의 기준일과 환율을 확인하세요."
 }
