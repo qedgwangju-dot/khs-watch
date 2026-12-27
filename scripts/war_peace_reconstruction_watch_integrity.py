@@ -607,6 +607,8 @@ def _headline_translation_correction(row):
 
 def _display_headline(row):
     original = str(row.get('title_original') or row.get('title') or '')
+    if _title_only_power_report(row):
+        return ' '.join(original.split())
     corrected = _headline_translation_correction(row)
     if corrected:
         return corrected
@@ -886,6 +888,17 @@ def _statement_with_actual_action(title):
         r'\b(?:attacked|struck|bombed)\b', title))
 
 
+def _title_only_power_report(row):
+    """Two countries in a feed headline do not establish two attack targets."""
+    if row.get('body_verified'):
+        return False
+    title = str(row.get('title_original') or '').partition('\n')[0]
+    return bool('러시아' in title
+                and re.search(r'우크라이나|키이우|키예프', title)
+                and re.search(r'발전소|변전소|전력망|전력\s*시설', title)
+                and re.search(r'공격|공습|폭격|타격|피격', title))
+
+
 def _primary_topic(row):
     leader_stage = _leader_diplomacy_stage(row)
     if leader_stage:
@@ -898,6 +911,8 @@ def _primary_topic(row):
         return '미국·우크라이나·러시아 · 2027년 1월 초 종전 목표 보도'
     title = _headline(row)
     kind = non_military_kind(row)
+    if not kind and _title_only_power_report(row):
+        return '러시아·우크라이나 · 전력시설 관련 보도'
     if _negotiation_stalling_allegation(title):
         return '프랑스·영국·러시아 · 협상 지연 주장·비판'
     if _pakistan_islamabad_talks_proposal(title):
@@ -2857,6 +2872,10 @@ def build_alert(items, markets, now):
         return ''
     for row in items:
         kind = non_military_kind(row)
+        if not kind and _title_only_power_report(row):
+            # Keep legacy IDs, scoring and summary-based dedup above. Render
+            # the attributed headline via _primary_topic, not country guesses.
+            row['signals_ko'] = []
         if _unrwa_staff_dismissal_attack_risk(row):
             # Preserve the report's risk/layoff stage instead of asserting a
             # newly expanded attack solely from the word "attacks".
@@ -3052,6 +3071,10 @@ def verify_alert(test_mode=False):
             raise RuntimeError('WAR_INTEGRITY_GATE: unilateral restraint shown as bilateral peace')
         if (primary or _headline_translation_correction(row)) and (start + 1 >= end or lines[start + 1] != html.escape(_display_headline(row))):
             raise RuntimeError('WAR_INTEGRITY_GATE: rendered headline differs from source headline')
+        if _title_only_power_report(row) and any(
+                phrase in line for line in lines[start + 2:end]
+                for phrase in ('러시아 발전소·변전소·전력망 공격 신호', '우크라이나 에너지 인프라 공격 신호')):
+            raise RuntimeError('WAR_INTEGRITY_GATE: inferred power target after source headline')
         stamp = watch.parse_pub(row.get('published'))
         if stamp is None or stamp > queried + dt.timedelta(minutes=5):
             raise RuntimeError('WAR_INTEGRITY_GATE: unverified or future discovery publication in rendered source')
