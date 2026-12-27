@@ -358,7 +358,11 @@
     "stateevt_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
     "stateevt_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00",
     "stateevt_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00",
-    "stateevt_717ac65d148fc08c40dc": "2026-12-21T01:19:49.782246+00:00"
+    "stateevt_717ac65d148fc08c40dc": "2026-12-21T01:19:49.782246+00:00",
+    "stateevt_3640368d09b1a1d7a2f6": "2026-12-27T08:43:58.183410+00:00",
+    "stateevt_111c3fe26e6da1e3c8ec": "2026-12-27T08:43:58.183410+00:00",
+    "stateevt_33b2a81c0f2b094db3c4": "2026-12-27T08:43:58.183410+00:00",
+    "stateevt_ae9f2c5b6c2c831f5205": "2026-12-27T08:43:58.183410+00:00"
   },
   "semantic_seen": {
     "alaska_participation_pressure": "2026-09-09T06:46:11.750941+00:00",
@@ -408,14 +412,17 @@
     "eventstate_funding_execution_396234ad83abb7b5628a": "2026-12-17T13:46:58.480078+00:00",
     "eventstate_funding_followup_161707f7663d01f6bf57": "2026-12-18T04:03:52.359906+00:00",
     "eventstate_encinal_detail_da016c7f90c6dd20a077": "2026-12-18T05:31:22.626784+00:00",
-    "eventstate_power_equipment_supply_717ac65d148fc08c40dc": "2026-12-21T01:19:49.782246+00:00"
+    "eventstate_power_equipment_supply_717ac65d148fc08c40dc": "2026-12-21T01:19:49.782246+00:00",
+    "eventstate_semiconductor_investment_3640368d09b1a1d7a2f6": "2026-12-27T08:43:58.183410+00:00",
+    "eventstate_encinal_detail_111c3fe26e6da1e3c8ec": "2026-12-27T08:43:58.183410+00:00",
+    "eventstate_funding_followup_33b2a81c0f2b094db3c4": "2026-12-27T08:43:58.183410+00:00",
+    "eventstate_samsung_texas_expansion_ae9f2c5b6c2c831f5205": "2026-12-27T08:43:58.183410+00:00"
   },
   "official_status": {
-    "status": "official_seen",
-    "title": "[상태 변화] 알래스카 LNG — 현지 주의원 발언 보도: Glenfarne FID 이후 한국 별도 상업성 심사, 아직 투자결정 없음 · 알래스카 LNG 보도수치 540억달러",
-    "source": "대한민국 정책브리핑",
-    "updated_at": "2026-12-08T07:37:37.060417+00:00",
-    "restored_original_updated_at": "2026-10-14T01:14:00.594660+00:00"
+    "status": "confirmed",
+    "title": "[상태 변화] 대미투자 후속 자금·추가 송금 — 2026년 텍사스 엔시날 2차 76억달러 의결 공식 확인",
+    "source": "산업통상부",
+    "updated_at": "2026-12-27T08:44:13.966460+00:00"
   },
   "event_states": {
     "nuclear_build": {
@@ -879,6 +886,7 @@
         "followup_due_date_et_reported:2026-12-22",
         "followup_funding:2026:investment:2:76:request_reported",
         "followup_funding:2026:star:2:76:approval_reported",
+        "followup_funding:2026:star:2:76:approved_official",
         "followup_funding:2026:star:2:76:request_reported",
         "followup_funding:2026:star:2:76:review_reported",
         "followup_request_date_reported:2026-10-15"
@@ -887,44 +895,21 @@
         "funding_followup|followup_due_date_et_reported:2026-12-22": "followup_due_date_et_reported:2026-12-22",
         "funding_followup|followup_funding:2026:investment:2:76:request_reported": "followup_funding:2026:investment:2:76:request_reported",
         "funding_followup|followup_funding:2026:star:2:76:approval_reported": "followup_funding:2026:star:2:76:approval_reported",
+        "funding_followup|followup_funding:2026:star:2:76:approved_official": "followup_funding:2026:star:2:76:approved_official",
         "funding_followup|followup_funding:2026:star:2:76:request_reported": "followup_funding:2026:star:2:76:request_reported",
         "funding_followup|followup_funding:2026:star:2:76:review_reported": "followup_funding:2026:star:2:76:review_reported",
         "funding_followup|followup_request_date_reported:2026-10-15": "followup_request_date_reported:2026-10-15"
       },
       "initialized_at": "2026-12-08T07:50:10.574554+00:00",
-      "updated_at": "2026-12-18T04:03:59.420489+00:00",
-      "last_title": "정부, 대미투자 1호에 76억 달러 추가 송금 결정…누적 100억달러 - 뉴스1",
-      "last_source": "뉴스1",
+      "updated_at": "2026-12-27T08:44:13.942269+00:00",
+      "last_title": "제9차 한미전략투자 운영위원회 개최, 텍사스 가스복합화력발전 프로젝트 2차 투자금 76억불 집행 의결",
+      "last_source": "산업통상부",
       "evidence": [
         {
-          "source": "매일경제",
-          "title": "[속보] 정부, 대미투자 1호 프로젝트에 76억달러 추가송금 결정 - 매일경제",
-          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE13UzdhRVQ2aFJhY2IwNE0tTnJicjUzZDhtaEswTER6QmVZNGpyZWhDYmZtWmpmaDRxdGo2d1JxYWFRQlpWVnFoaHFyMm5UYWFyVlZIdw?oc=5",
-          "published": "2026-12-18T02:05:00+00:00"
-        },
-        {
-          "source": "뉴스1",
-          "title": "정부, 대미투자 1호에 76억 달러 추가 송금 결정…누적 100억달러 - 뉴스1",
-          "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE84RzBHc1FEb0kxX1NGNzZ2eWh0WHJab3VfaC1JUW11Y2czc1czZUhDbGxDQWV1SWcwMktaSnViN29KVFlSOWtXM0lqbHdWLWQtamVaRg?oc=5",
-          "published": "2026-12-18T02:23:09+00:00"
-        },
-        {
-          "source": "한국경제",
-          "title": "[속보] 정부, 대미투자 1호 프로젝트에 76억달러 추가송금 결정 - 한국경제",
-          "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE94VDFVclRRUmFyb1dxdU9taUxRLS1ibzNkbEhLcGM2bUdKaVh0QWJtVGtjemFYMU9McnJ6SDJyT0Q1dnV4Tk1pNXRwdDVvMVVZUmFpVFU5c2ZqQQ?oc=5",
-          "published": "2026-12-18T02:02:58+00:00"
-        },
-        {
-          "source": "서울경제",
-          "title": "[속보] 정부, 대미투자 1호 프로젝트에 76억달러 추가송금 결정 - 서울경제",
-          "link": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFAtVFFYY2p2bHQ3aWlRQkxDR2c0V2cwYk9seERIcU54MEVOM2Q5d2RBQkNHc3R3WlhJYWhTZjJzQW1UWXZhZ25lZ2RRb1ZFZ2pZWGdv0gFTQVVfeXFMUC1UUVhjanZsdDdpaVFCTENHZzRXZzBiT2x4REhxTngwRU4zZDl3ZEFCQ0dzdHdaWElhaFNmMnNBbVRZdmFnbmVnZFFvVkVnallYZ28?oc=5",
-          "published": "2026-12-18T02:10:55+00:00"
-        },
-        {
-          "source": "뉴스핌",
-          "title": "정부, 美 텍사스 발전사업에 76억달러 추가 송금 결정…올해만 누적 100억달러 - 뉴스핌",
-          "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5rRDczRWdzZXNnOVZZODVtZTlrOHJObkpDbno1WTM5cDJzMkZUOHBNRnRHbVZCQUc1Q3lZVk9VdjItbnEzOGlNcHdKa0swYzJHSTlURXY4V0NzbzFS?oc=5",
-          "published": "2026-12-18T02:27:00+00:00"
+          "source": "산업통상부",
+          "title": "제9차 한미전략투자 운영위원회 개최, 텍사스 가스복합화력발전 프로젝트 2차 투자금 76억불 집행 의결",
+          "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+          "published": "2026-12-18"
         }
       ]
     },
@@ -948,6 +933,7 @@
         "encinal_detail_second_use:plan_report",
         "encinal_detail_second_use_items:hrsg_transformer",
         "encinal_detail_slot_land:final_signature",
+        "encinal_detail_transformer_order:official",
         "encinal_detail_transformer_order:reported"
       ],
       "slots": {
@@ -969,42 +955,87 @@
         "encinal_detail|encinal_detail_second_use:plan_report": "encinal_detail_second_use:plan_report",
         "encinal_detail|encinal_detail_second_use_items:hrsg_transformer": "encinal_detail_second_use_items:hrsg_transformer",
         "encinal_detail|encinal_detail_slot_land:final_signature": "encinal_detail_slot_land:final_signature",
+        "encinal_detail|encinal_detail_transformer_order:official": "encinal_detail_transformer_order:official",
         "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported"
       },
       "initialized_at": "2026-12-18T05:31:32.753239+00:00",
-      "updated_at": "2026-12-18T05:31:32.753239+00:00",
-      "last_title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
-      "last_source": "연합뉴스",
+      "updated_at": "2026-12-27T08:44:13.939431+00:00",
+      "last_title": "제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
+      "last_source": "산업통상부",
       "evidence": [
         {
-          "source": "연합뉴스",
-          "title": "정부, 대미투자 1호에 76억달러 추가 송금…총 100억달러(종합)",
-          "link": "https://www.yna.co.kr/amp/view/AKR20261218074151002",
-          "published": "2026-12-18T11:35:34+09:00"
+          "source": "산업통상부",
+          "title": "제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
+          "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+          "published": "2026-12-18"
+        }
+      ]
+    },
+    "samsung_texas_expansion": {
+      "facts": [
+        "samsung_texas_additional:96",
+        "samsung_texas_fab1:2027",
+        "samsung_texas_fab2:2030",
+        "samsung_texas_fab_budget:75",
+        "samsung_texas_infrastructure:ongoing_projects",
+        "samsung_texas_new_fabs:3",
+        "samsung_texas_prior:37",
+        "samsung_texas_process:logic_hbm_packaging",
+        "samsung_texas_total:133"
+      ],
+      "slots": {
+        "samsung_texas_expansion|samsung_texas_additional": "samsung_texas_additional:96",
+        "samsung_texas_expansion|samsung_texas_fab1": "samsung_texas_fab1:2027",
+        "samsung_texas_expansion|samsung_texas_fab2": "samsung_texas_fab2:2030",
+        "samsung_texas_expansion|samsung_texas_fab_budget": "samsung_texas_fab_budget:75",
+        "samsung_texas_expansion|samsung_texas_infrastructure": "samsung_texas_infrastructure:ongoing_projects",
+        "samsung_texas_expansion|samsung_texas_new_fabs": "samsung_texas_new_fabs:3",
+        "samsung_texas_expansion|samsung_texas_prior": "samsung_texas_prior:37",
+        "samsung_texas_expansion|samsung_texas_process": "samsung_texas_process:logic_hbm_packaging",
+        "samsung_texas_expansion|samsung_texas_total": "samsung_texas_total:133"
+      },
+      "initialized_at": "2026-12-27T08:44:13.943489+00:00",
+      "updated_at": "2026-12-27T08:44:13.943489+00:00",
+      "last_title": "Samsung Electronics to Expand Advanced Semiconductor Manufacturing Investment in Texas to US$133 Billion",
+      "last_source": "삼성전자",
+      "evidence": [
+        {
+          "source": "삼성전자",
+          "title": "Samsung Electronics to Expand Advanced Semiconductor Manufacturing Investment in Texas to US$133 Billion",
+          "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "semiconductor_investment": {
+      "facts": [
+        "semiconductor_investment_usd:1330억"
+      ],
+      "slots": {
+        "semiconductor_investment|semiconductor_investment_usd": "semiconductor_investment_usd:1330억"
+      },
+      "initialized_at": "2026-12-27T08:44:13.961773+00:00",
+      "updated_at": "2026-12-27T08:44:13.961773+00:00",
+      "last_title": "삼성전자, 美 텍사스 반도체 투자 1330억달러로 확대...첨단 생산거점 강화 - 레디앙",
+      "last_source": "레디앙",
+      "evidence": [
+        {
+          "source": "조선일보",
+          "title": "삼성전자, 美 반도체 투자 1330억달러로 확대…테일러 공장 3곳 더 짓는다 - 조선일보",
+          "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPdXpOSXV4eDV4ZWNmY21yUDQ2c1NkZUJsbnQzS1dxZ2ltenZidTNlRl9qRGRlQlV3YlBQcWNLZW5NNEF2c1ROTHJKWFRUeTJmYWNYc2pCb3plWWZiLTB2ZlFfWG9IQWJ6TlJRWEtDT21WNERZOUFET09razkwbUpsUFdVYw?oc=5",
+          "published": "2026-12-17T08:00:00+00:00"
         },
         {
-          "source": "전기신문",
-          "title": "AI 전력수요 겨냥한 텍사스 발전소 건설 본격화…76억달러 추가 투입",
-          "link": "https://www.electimes.com/news/articleView.html?idxno=376266",
-          "published": "2026-12-18T13:01:38+09:00"
+          "source": "레디앙",
+          "title": "삼성전자, 美 텍사스 반도체 투자 1330억달러로 확대...첨단 생산거점 강화 - 레디앙",
+          "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9tNS1vSy1ZUzNTbFJ6RFpGaHZ3NnYwXzVjRGFib3JwNFJKcC1PVE44aEpNdDZHREk3VnQyeXNnQWRKaWR3ZUo5YXNnQjJPY2Fmc3oyTzJfOU40T2Y4SFltZkozRU1VYVlS?oc=5",
+          "published": "2026-12-18T02:01:34+00:00"
         },
         {
-          "source": "이데일리",
-          "title": "대미투자 1호 텍사스 발전소에 76억달러 추가 송금 의결…22일까지 납입",
-          "link": "https://marketin.edaily.co.kr/News/ReadE?newsId=02692886645679832",
-          "published": "2026-12-18T11:13:14+09:00"
-        },
-        {
-          "source": "뉴시스",
-          "title": "美 텍사스 발전사업 76억弗 요구…정부 송금 여부 검토(종합)",
-          "link": "https://www.newsis.com/view/NISX20261208_0003900802",
-          "published": "2026-12-08"
-        },
-        {
-          "source": "뉴스21통신",
-          "title": "[속보] 정부, 텍사스 가스발전소에 76억달러 추가 송금 의결···누적액 100억달러",
-          "link": "https://www.news21tongsin.co.kr/news/313407",
-          "published": "2026-12-18T14:07:55+09:00"
+          "source": "스타뉴스",
+          "title": "삼성전자, 미국 반도체 투자 1330억 달러로 확대…테일러 공장 3곳 추가 건설 - 스타뉴스",
+          "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9KNl9oUDljVTZkMm9JTVQzb2VCTDFQRFoxclhQZUNJNzllZTkwYWh5cGdQbTYtX2c0YUMxWF93UlVPYkExMmVBUlU5eDFJQ3hkdE1vZTE1VTlaRGVsZXBWYk5sVl9MbDEtREdQZzdhcl9tR2pUVFZmbVpoVkhtUkk?oc=5",
+          "published": "2026-12-17T08:00:00+00:00"
         }
       ]
     }
