@@ -90,6 +90,76 @@ class LiveQuality(unittest.TestCase):
         for wrong in ("SK, HBM4 양산", "SK, HBM4E 12단 양산", "삼성전자 HBM4E 양산", "SK, HBM4E 양산 연기"):
             self.assertFalse(m.hbm_production_observation(wrong, fact, DAY))
 
+    def test_stack_comparison_is_not_a_second_launch(self):
+        direct = item(("SK하이닉스, HBM4E 8단 양산", "SK하이닉스는 26일 HBM4E 8단 제품 양산에 돌입했다."))
+        title = "적층 단수 조정으로 HBM 생산 50% 늘려"
+        detail = "이날 SK하이닉스의 HBM4E 발표에서 새로 양산하는 제품이 12단(48GB)이 아닌 8단(32GB)이라는 점이다."
+        calculation = "같은 수량으로 12단 대신 8단을 생산하면 산술적으로 HBM을 50% 더 확보할 수 있다."
+        body = "SK하이닉스가 26일 HBM4E(7세대) 조기 양산을 발표했다. " + detail + " " + calculation
+        follow = item((title, body), "https://other.example/analysis")
+        identity = m.source_event_identity(direct)
+        self.assertIn(":hbm_production:", identity)
+        self.assertEqual(m.source_event_identity(follow), identity)
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), detail + " " + calculation)
+        self.assertEqual(q.alert_dedup_key(follow), q.alert_dedup_key(direct))
+        for old, new in (("26일", "25일"), ("8단", "16단"), ("이 아닌", "과"), ("조기 양산", "양산 철회"),
+                         ("이날 SK하이닉스", "이날 삼성전자")):
+            self.assertNotEqual(identity, m.source_event_identity(item((title, body.replace(old, new)))))
+        for action in ("신규 공급계약", "출하", "양산 연기", "양산 취소", "수주", "증설"):
+            self.assertNotEqual(identity, m.source_event_identity(item((title + " " + action, body))))
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([direct], NOW)
+        fresh, blocked = tg.filter_alerts_for_run_mode([follow], NOW, True)
+        self.assertEqual((len(fresh), len(blocked)), (0, 1))
+
+    def test_hbm_new_priced_contract_is_not_a_launch_rewrite(self):
+        old = ("SK하이닉스, HBM4E 8단 양산", "SK하이닉스는 26일 HBM4E 8단 제품 양산에 돌입했다.")
+        title = "SK하이닉스 HBM4E 8단 신규 공급계약 체결"
+        contract = "SK하이닉스는 26일 고객사와 HBM4E 8단 제품을 1조원에 공급하는 계약을 체결했다고 공시했다."
+        self.assertFalse(m.same_headline_event(title, old[0], contract, old[1]))
+        self.assertFalse(m.same_headline_event(old[0], title, old[1], contract))
+        for prior, current in (("preopen", "live"), ("live", "preopen")):
+            with patch.dict(os.environ, RADAR_RUN_MODE=prior):
+                tg.record_seen_alerts([item(old)], NOW)
+            with patch.dict(os.environ, RADAR_RUN_MODE=current):
+                candidate = item((title, contract + " " + old[1]), "https://other.example/contract")
+                fresh, blocked = tg.filter_alerts_for_run_mode([candidate], NOW, current == "live")
+                self.assertEqual((len(fresh), len(blocked)), (1, 0))
+
+    def test_hbm_receipt_lookup_requires_matched_prior_delivery(self):
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6280, 6286)]
+        self.assertEqual(len(proofs), 2)
+        self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
+        for p in proofs:
+            key = "event:" + tg.digest_seen(p["source_event_identity"])
+            prior = dict(link=p["link"], title=p["source_title"], first_seen_kst="2026-12-27T17:35+09:00",
+                         source_body_digest=p["source_body_digest"], lanes={"live": "2026-12-27T17:35+09:00"})
+            for edits in (dict(source_body_digest="0"*64), dict(title="다른 기사"), dict(link="https://news.example/other"),
+                          dict(first_seen_kst="2026-12-26T17:35+09:00")):
+                state = {"seen": {"old": dict(prior, **edits)}}
+                tg.migrate_seen_verified_event_aliases(state)
+                self.assertNotIn(key, state["seen"])
+            state = {"seen": {"old": prior}}
+            tg.migrate_seen_verified_event_aliases(state)
+            self.assertEqual(state["seen"][key]["event_alias_evidence_message_id"], p["message_id"])
+            self.assertEqual(state["seen"][key]["lanes"], prior["lanes"])
+
+    def test_market_lead_beats_background_data(self):
+        cases = [
+            ("KT·한화 우주사업 수장 잇단 퇴진", "KT와 한화의 우주사업 수장들이 잇따라 물러났다. "
+             "KT 위성사업 대표에 이어 한화 우주사업총괄 부사장도 보직에서 해임된 것으로 확인됐다."),
+            ("中 배터리·태양광 공급과잉에 제동", "중국 정부가 내년부터 배터리와 태양광 산업의 생산능력 조절을 본격화한다. "
+             "배터리 수출에 적용해 온 세금 환급을 폐지하고 태양광 생산설비에 대한 에너지 효율 기준을 강화한다."),
+            ("수출 증가 전망…반도체 의존도 심화", "한국무역협회의 수출산업경기전망조사(EBSI)에 따르면 내년 1분기 EBSI는 101.7로 집계됐다. "
+             "특히 반도체(143.3)는 7분기 연속 가장 높은 전망지수를 기록했다."),
+        ]
+        for title, facts in cases:
+            with self.subTest(title=title):
+                body = facts + " 지난해 우주 인프라 투자 규모는 2조원을 넘어섰다."
+                self.assertEqual(q.primary_headline_measure_core(title, body, DAY), facts)
+        self.assertNotIn(cases[0][1], q.primary_headline_measure_core(cases[0][0] + " 부인", cases[0][1], DAY))
+        self.assertNotIn("143.3", q.primary_headline_measure_core("자동차 수출 전망", cases[2][1], DAY))
+
     def test_policy_and_survey_keep_comparators(self):
         facility = "금융중개지원대출은 총한도 30조원을 유지하되 통화정책 수단으로서의 기능을 강화하는 방향으로 개편한다."
         inflation = "한국은행이 내년 물가상승률이 목표 수준인 2%를 웃돌 것으로 전망했다."

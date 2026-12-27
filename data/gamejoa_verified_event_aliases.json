@@ -1226,6 +1226,26 @@
       "source_event_identity": "source_event:v2:agency_approved_budget:d42d6244e1176af99f8327d43a453e89136e67bf1552ffb9f65d1592dccbb805",
       "run_id": 47251940069,
       "message_id": 5116
+    },
+    {
+      "source_title": "SK, 첫 HBM4E 양산 발표…내년 차세대 AI메모리 '진검승부'",
+      "link": "https://www.edaily.co.kr/News/Read?newsId=01653126645682784",
+      "source_published_kst": "2026-12-27T15:07+09:00",
+      "source_body_sha256": "9de5ce7c1c01e5f9ea5347f3b44e7d92a397d2d11e1a770dfefb1492599be06b",
+      "source_body_digest": "d72ddf43b0e16a0b4afa60d2eb4b3919a6f65658d10def27eb9fc9419460965f",
+      "source_event_identity": "source_event:v2:hbm_production:04ac805fd3b34525831ef7f8fa8bbe86311c4e150f06d3f92cd5b63afc664e44",
+      "run_id": 52068872507,
+      "message_id": 6280
+    },
+    {
+      "source_title": "빅테크 공급 확대 요청에 … 적층단수 낮춰 HBM 생산 50% 늘려",
+      "link": "https://www.mk.co.kr/news/business/12243710",
+      "source_published_kst": "2026-12-27T17:10+09:00",
+      "source_body_sha256": "c861b19a9fa994aa55beba4f2e6efa9c4f0e26520f34acbfb9fff43949a30e25",
+      "source_body_digest": "a1e9181d6294dda39f2b608f2a167604fec1434a5c00afe1634517987eb176ba",
+      "source_event_identity": "source_event:v2:hbm_production:04ac805fd3b34525831ef7f8fa8bbe86311c4e150f06d3f92cd5b63afc664e44",
+      "run_id": 52081736661,
+      "message_id": 6286
     }
   ]
 }

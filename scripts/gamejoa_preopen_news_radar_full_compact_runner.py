@@ -6142,7 +6142,46 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
 
     if production := market_materiality.hbm_production_observation(title, source, published):
         if announcement := complete(production[1]):
+            if "적층" in title and (rate := re.search(r"\d+(?:\.\d+)?%", title)):
+                for row in rows[:20]:
+                    if ("HBM" in row and "산술적" in row and "생산하면" in row
+                            and re.search(r"(?<![\d.])" + re.escape(rate[0]), row)
+                            and re.search(r"(?<!\d)" + production[0][2] + r"단", row)
+                            and (comparison := complete(row)) and len(announcement) + len(comparison) < GAMEJOA_CORE_MAX_CHARS):
+                        return announcement + " " + comparison
             return announcement
+
+    # Bind the action in the headline before ranking historical investment amounts.
+    departure = r"퇴진|사임|물러났|물러나|해임|사퇴"
+    if re.search(departure, title) and re.search(r"대표|수장|임원|회장|CEO|총괄|사장", title):
+        if not re.search(r"거론|가능성|촉구|요구|예정|부인|반박|정정|번복|사실무근", title):
+            for row, detail in zip(rows[:5], rows[1:6]):
+                if (re.search(r"수장|대표|임원|회장|CEO|총괄|사장", row)
+                        and re.search(r"물러났다\.|퇴진했다\.|사임했다\.|사퇴했다\.|해임됐다\.", row)
+                        and re.search(r"대표|임원|회장|CEO|총괄|사장", detail)
+                        and re.search(departure, detail) and not re.search(r"추정|전망|예상|검토|부인|않|가능성", detail)
+                        and korean_title_core_aligned(title, row) and (lead := complete(row))
+                        and (confirmation := complete(detail)) and len(lead) + len(confirmation) < GAMEJOA_CORE_MAX_CHARS):
+                    return lead + " " + confirmation
+
+    if re.search(r"수출|EBSI", title) and "EBSI" in source and "무역협회" in source:
+        index = next((complete(row) for row in rows[:10] if "무역협회" in row and "수출산업경기전망" in row
+                      and re.search(r"\d분기\s*EBSI[는가]\s*\d+(?:\.\d+)?로\s*집계됐다\.", row)), "")
+        if index:
+            for row in rows[:18]:
+                industry = re.search(r"([가-힣]{2,12})\(\d+(?:\.\d+)?\)", row)
+                if (industry and industry[1] in title and "전망지수" in row and (metric := complete(row))
+                        and len(index) + len(metric) < GAMEJOA_CORE_MAX_CHARS):
+                    return index + " " + metric
+
+    if re.search(r"공급\s*과잉|과잉\s*생산|생산\s*조절", title):
+        for row, detail in zip(rows[:24], rows[1:25]):
+            if (re.search(r"정부|당국|부처", row) and re.search(r"생산능력\s*조절|감산|과잉\s*생산", row)
+                    and re.search(r"환급|보조금|기준|쿼터", detail) and re.search(r"폐지|강화|인하|축소", detail)
+                    and not re.search(r"거론|전망|요구|부인|않|철회", row + detail)
+                    and korean_title_core_aligned(title, row) and (policy := complete(row)) and (measure := complete(detail))
+                    and len(policy) + len(measure) < GAMEJOA_CORE_MAX_CHARS):
+                return policy + " " + measure
 
     if re.search(r"한은|한국은행", title) and "금융중개지원대출" in title:
         cap = re.search(r"(\d[\d,.]*)\s*조", title)
