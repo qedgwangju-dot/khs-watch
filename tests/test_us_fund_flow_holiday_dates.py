@@ -4,7 +4,10 @@ from datetime import date, datetime
 import math
 from pathlib import Path
 import re
+from types import SimpleNamespace
 import unittest
+import xml.etree.ElementTree as ET
+from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 from market_time_windows import subtract_calendar_months
@@ -111,6 +114,74 @@ class HolidayReleaseRegression(unittest.TestCase):
         scope["browser_html"] = lambda url: mmf.replace("Wednesday, December 2", "Tuesday, December 2")
         with self.assertRaisesRegex(RuntimeError, "conflicts with the stated weekday"):
             scope["parse_ici_mmf"]()
+
+
+class TreasuryHistoryRegression(unittest.TestCase):
+    DEC = ("2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31")
+
+    @staticmethod
+    def xml(days):
+        entries = "".join(
+            f"<entry><content><m:properties><d:NEW_DATE>{day}T00:00:00</d:NEW_DATE>"
+            f"<d:BC_2YEAR>4.85</d:BC_2YEAR><d:BC_10YEAR>5.{day[-2:]}</d:BC_10YEAR>"
+            "</m:properties></content></entry>" for day in days)
+        return ('<feed xmlns="http://www.w3.org/2005/Atom" '
+                'xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" '
+                'xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices">'
+                '<title>DailyTreasuryYieldCurveRateData</title>'
+                '<id>https://home.treasury.gov/resource-center/data-chart-center/interest-rates/'
+                'pages/xml-item?data=daily_treasury_yield_curve</id>' + entries + '</feed>')
+
+    def history(self, today, periods):
+        scope = load_functions("_treasury_official_history")
+        def get(url, timeout):
+            key = url.rsplit("=", 1)[-1]
+            self.assertIn("field_tdr_date_value_month=" if len(key) == 6 else "field_tdr_date_value=", url)
+            return SimpleNamespace(url=url, content=periods[key].encode())
+        scope.update(ET=ET, get=get)
+        return scope["_treasury_official_history"](today=today)
+
+    def test_year_rollover_including_before_first_publication(self):
+        dec = self.xml(self.DEC)
+        blank = self.xml([])
+        periods = {"2026": dec, "202612": dec, "2027": blank, "202701": blank}
+        result = self.history(date(2027, 1, 1), periods)
+        self.assertEqual(result["date"], date(2026, 12, 31))
+        self.assertTrue(result["source_url"].endswith("=2026"))
+        self.assertEqual(result["five_day_bp"], 8.0)
+        self.assertEqual(len(result["source_urls"]), 4)
+        jan = self.xml(["2027-01-04"])
+        periods.update({"2027": jan, "202701": jan})
+        result = self.history(date(2027, 1, 4), periods)
+        self.assertEqual(result["observation_dates"], [*self.DEC[1:], "2027-01-04"])
+        self.assertEqual((result["y2"], result["y10"], result["five_day_bp"]), (4.85, 5.04, -20.0))
+        self.assertTrue(result["source_url"].endswith("=2027"))
+        periods["2027"] = blank
+        with self.assertRaisesRegex(RuntimeError, "annual/monthly mismatch"):
+            self.history(date(2027, 1, 4), periods)
+
+    def test_reject_mismatches_incomplete_and_invalid_feeds(self):
+        good = self.xml(self.DEC)
+        for xml in (self.xml(self.DEC[:-1]), good.replace("5.31", "5.30"), good.replace("4.85", "4.80")):
+            with self.subTest(xml=xml[-150:]), self.assertRaisesRegex(RuntimeError, "annual/monthly mismatch"):
+                self.history(date(2026, 12, 31), {"2026": good, "202612": xml})
+        for xml in (self.xml(self.DEC[:5]), self.xml((*self.DEC, self.DEC[-1])),
+                    self.xml(("2026-12-01", *self.DEC[1:])), self.xml((*self.DEC, "2027-01-04")),
+                    good.replace("5.31", "NaN"), good.replace("5.31", "20.00"),
+                    good.replace("<d:BC_2YEAR>", '<d:BC_2YEAR m:null="true">', 1),
+                    good.replace("<d:BC_10YEAR>5.31</d:BC_10YEAR>", ""),
+                    good.replace("</feed>", '<link rel="next"/></feed>'),
+                    good.replace("DailyTreasuryYieldCurveRateData", "OtherSeries")):
+            with self.subTest(xml=xml[-150:]), self.assertRaises(RuntimeError):
+                self.history(date(2026, 12, 31), {"2026": xml, "202612": xml})
+
+    def test_fed_gate_remains_independent(self):
+        scope = load_functions("fetch_hartnett_macro_context", "_fed_target_from_official", "bond_yield_band")
+        scope.update(ZoneInfo=ZoneInfo, _treasury_official_history=lambda: {"date": date(2026, 12, 31)},
+                     rss_items=lambda url: [], FED_MONETARY_RSS="rss",
+                     FED_CURRENT_VERIFIED_FALLBACK="unavailable", get=lambda *a, **kw: SimpleNamespace(text=""))
+        with self.assertRaisesRegex(RuntimeError, "No verified current FOMC statement"):
+            scope["fetch_hartnett_macro_context"]()
 
 
 if __name__ == "__main__":

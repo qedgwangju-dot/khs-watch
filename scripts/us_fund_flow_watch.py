@@ -621,38 +621,74 @@ def fetch_sp500_context():
     }
 
 
-def _treasury_official_history():
-    """Daily par yields; compare 2-year and 10-year on one official date."""
-    treasury_year = datetime.now(ZoneInfo("America/New_York")).year
-    yearly_url = TREASURY_OFFICIAL_CURVE.replace("field_tdr_date_value=2026", f"field_tdr_date_value={treasury_year}")
-    r = get(yearly_url, timeout=20)
-    tables = pd.read_html(StringIO(r.text))
-    candidates = []
-    for tab in tables:
-        t = normalize_columns(tab)
-        date_col = next((x for x in t.columns if re.fullmatch(r"Date", str(x), re.I)), None)
-        two_col = next((x for x in t.columns if re.fullmatch(r"2\s*YR", str(x), re.I)), None)
-        ten_col = next((x for x in t.columns if re.fullmatch(r"10\s*YR", str(x), re.I)), None)
-        if not (date_col and two_col and ten_col):
-            continue
-        for _, row in t.iterrows():
-            try:
-                d = datetime.strptime(str(row[date_col]).strip(), "%m/%d/%Y").date()
-            except Exception:
-                continue
-            y2, y10 = parse_num(row[two_col]), parse_num(row[ten_col])
-            if y2 is not None and y10 is not None and 0.1 < y2 < 20 and 0.1 < y10 < 20:
-                candidates.append((d, y2, y10))
-    by_date = {x[0]: x for x in candidates}
-    dates = sorted(by_date)
-    if len(dates) < 6:
-        raise RuntimeError(f"US Treasury official 2Y/10Y rows insufficient: {len(dates)}")
-    latest = by_date[dates[-1]]
-    prior_5 = by_date[dates[-6]]
+def _treasury_official_history(*, today=None):
+    """Read the Treasury's annual par curve and confirm against monthly feeds."""
+    today = today or datetime.now(ZoneInfo("America/New_York")).date()
+    base = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+    ns = {
+        "a": "http://www.w3.org/2005/Atom",
+        "m": "http://schemas.microsoft.com/ado/2007/08/dataservices/metadata",
+        "d": "http://schemas.microsoft.com/ado/2007/08/dataservices",
+    }
+    urls = {}
+
+    def read_period(period):
+        key = "field_tdr_date_value_month" if len(period) == 6 else "field_tdr_date_value"
+        url = f"{base}?data=daily_treasury_yield_curve&{key}={period}"
+        urls[period] = url
+        response = get(url, timeout=20)
+        if response.url != url:
+            raise RuntimeError("Unexpected Treasury XML destination")
+        root = ET.fromstring(response.content)
+        if (root.tag != f"{{{ns['a']}}}feed"
+                or root.findtext("a:title", namespaces=ns) != "DailyTreasuryYieldCurveRateData"
+                or root.findtext("a:id", namespaces=ns) != base + "-item?data=daily_treasury_yield_curve"
+                or root.find("a:link[@rel='next']", ns) is not None):
+            raise RuntimeError("Unexpected or paginated Treasury par yield curve feed")
+        rows = {}
+        for entry in root.findall("a:entry", ns):
+            props = entry.findall("a:content/m:properties", ns)
+            if len(props) != 1:
+                raise RuntimeError("Invalid Treasury properties")
+            fields = []
+            for field in ("NEW_DATE", "BC_2YEAR", "BC_10YEAR"):
+                cells = props[0].findall("d:" + field, ns)
+                if (len(cells) != 1 or len(cells[0]) or not cells[0].text
+                        or cells[0].get(f"{{{ns['m']}}}null", "false") != "false"):
+                    raise RuntimeError(f"Missing or ambiguous Treasury {field}")
+                fields.append(cells[0].text.strip())
+            stamp, two, ten = fields
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00", stamp):
+                raise RuntimeError("Invalid Treasury observation date")
+            day = date.fromisoformat(stamp[:10])
+            if day in rows or day > today or day.weekday() >= 5 or not day.strftime("%Y%m").startswith(period):
+                raise RuntimeError(f"Duplicate, future or out-of-period Treasury date {day}")
+            if not all(re.fullmatch(r"[0-9]{1,2}(?:\.[0-9]{1,2})?", v) and 0.1 < float(v) < 20
+                       for v in (two, ten)):
+                raise RuntimeError(f"Invalid Treasury 2Y/10Y on {day}")
+            rows[day] = float(two), float(ten)
+        return rows
+
+    rows = read_period(str(today.year))
+    if today.month == 1 and len(rows) < 6:
+        rows.update(read_period(str(today.year - 1)))
+    days = sorted(rows)[-6:]
+    if len(days) != 6:
+        raise RuntimeError(f"US Treasury official 2Y/10Y rows insufficient: {len(days)}")
+    if any((b - a).days > 4 for a, b in zip(days, days[1:] + [today])):
+        raise RuntimeError("Stale or discontinuous Treasury observations")
+    for month in sorted({d.strftime("%Y%m") for d in days + [today]}):
+        monthly = read_period(month)
+        if monthly != {d: v for d, v in rows.items() if d.strftime("%Y%m") == month}:
+            raise RuntimeError(f"Treasury annual/monthly mismatch for {month}")
+    latest, prior_5 = days[-1], days[-6]
+    y2, y10 = rows[latest]
     return {
-        "date": latest[0], "y2": latest[1], "y10": latest[2],
-        "five_day_bp": round((latest[2] - prior_5[2]) * 100.0, 1),
-        "source_url": yearly_url,
+        "date": latest, "y2": y2, "y10": y10,
+        "five_day_bp": round((y10 - rows[prior_5][1]) * 100.0, 1),
+        "source_url": urls[str(latest.year)],
+        "source_urls": list(urls.values()),
+        "observation_dates": [d.isoformat() for d in days],
     }
 
 
