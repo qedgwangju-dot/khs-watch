@@ -90,6 +90,44 @@ class LiveQuality(unittest.TestCase):
         for wrong in ("SK, HBM4 양산", "SK, HBM4E 12단 양산", "삼성전자 HBM4E 양산", "SK, HBM4E 양산 연기"):
             self.assertFalse(m.hbm_production_observation(wrong, fact, DAY))
 
+    def test_generation_headline_resolves_from_dated_source_after_page_controls(self):
+        direct = item(("SK하이닉스, HBM4E 8단 양산", "SK하이닉스는 26일 HBM4E 8단 제품 양산에 돌입했다."))
+        key = m.source_event_identity(direct)
+        self.assertIn(":hbm_production:", key)
+        controls = "인쇄\n폰트크기\n가\n공유하기\n" * 8
+        fact = "SK하이닉스는 7세대 HBM인 HBM4E 8단 제품 개발을 완료하고 양산을 시작한다고 26일 밝혔다."
+        rival = "삼성전자는 내년 상반기 HBM4E 양산에 돌입하고 하반기에는 생산량을 확대할 방침이다."
+        body = controls + "SK하이닉스가 7세대 고대역폭메모리 양산을 시작했다.\n" + fact + " " + rival
+        for title in ("[기획] SK, 7세대 첫 양산…HBM 주도권", "SK하닉, 7세대 고대역폭메모리 첫 양산",
+                      "SK하이닉스, 차세대 메모리 양산", "HBM4E 8단 양산 개시", "SK, HBM 4E 8단 양산"):
+            with self.subTest(title=title):
+                alert = dict(item((title, body), "https://another.example/production"),
+                             korean_business_news=True, telegram_core_fact=rival)
+                self.assertEqual(m.source_event_identity(alert), key)
+                self.assertEqual(q.primary_headline_measure_core(title, body, DAY), fact)
+                self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(alert))
+        for title in ("SK, 6세대 HBM 양산", "SK, HBM4 8단 양산", "삼성전자, 7세대 첫 양산",
+                      "SK, 7세대 HBM 양산 중단", "SK, 7세대 HBM 양산 재개", "SK, 7세대 HBM 양산 가격 공개"):
+            self.assertFalse(m.hbm_production_observation(title, body, DAY))
+        title = "SK, 7세대 HBM 첫 양산"
+        for altered in (body.replace("26일", "1일"), body.replace("26일", "이날"),
+                        body.replace("양산을 시작한다고", "양산을 검토한다고"),
+                        body + " " + fact.replace("8단", "12단"), body.replace("8단", "8단과 12단")):
+            self.assertFalse(m.hbm_production_observation(title, altered, DAY))
+
+    def test_generation_report_and_different_headline_share_seen_history(self):
+        variant = ("SK, 7세대 첫 양산…HBM 최강 굳히기",
+                   "공유\n크게\n작게\n" * 8 +
+                   "SK하이닉스는 7세대 HBM인 HBM4E 8단 제품 개발을 완료하고 양산을 시작한다고 26일 밝혔다.")
+        original = ("SK하이닉스, HBM4E 8단 양산", "SK하이닉스는 26일 HBM4E 8단 제품 양산에 돌입했다.")
+        for first, second in ((variant, original), (original, variant)):
+            with tempfile.TemporaryDirectory() as folder, patch.object(tg, "SEEN_PATH", Path(folder) / "seen.json"):
+                with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+                    tg.record_seen_alerts([item(first)], NOW)
+                fresh, blocked = tg.filter_alerts_for_run_mode(
+                    [item(second, "https://other.example/launch")], NOW + dt.timedelta(minutes=5), True)
+                self.assertEqual((len(fresh), len(blocked)), (0, 1))
+
     def test_stack_comparison_is_not_a_second_launch(self):
         direct = item(("SK하이닉스, HBM4E 8단 양산", "SK하이닉스는 26일 HBM4E 8단 제품 양산에 돌입했다."))
         title = "적층 단수 조정으로 HBM 생산 50% 늘려"
