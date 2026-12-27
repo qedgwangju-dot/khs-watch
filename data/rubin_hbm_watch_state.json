@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-27T15:43:56+09:00",
+  "updated_at_kst": "2026-12-27T16:37:05+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -11,6 +11,7 @@
     "0477059e619a2672dbae4b30",
     "0527753197df20c2d33ac829",
     "053f584729a80e9242a28a68",
+    "06a074fb97d2b423e0a51450",
     "06a59b34b1c9e4bb0d3987bd",
     "0707081c2597b206714e9fb5",
     "081d98bf0cc1d36b72de1345",
@@ -126,6 +127,7 @@
     "476d456fd4a63166fff340d6",
     "4796a391bc93f89ffc36c200",
     "480c176eee3a5d4929892cf4",
+    "4865f34123390e79ee3f6d73",
     "48a2fc67521f1dd6fccd3a14",
     "48ec60acc86c28bf3d5aff51",
     "49c50f6656a4701e9e025a3b",
@@ -157,6 +159,7 @@
     "508271da4f03e4e64f5e8e39",
     "51472fa7253bfc2a1683afa7",
     "522f97838fde7703c1842a9e",
+    "5263f5e34906ba3d938d37b0",
     "53545314fee0a2285fc1b687",
     "55091923d90dc0ed8d04d739",
     "55780720a40688e20319b193",
@@ -361,6 +364,7 @@
     "ba4575f59c582694b678693a",
     "bacc72fbc89dc5689bb2103c",
     "bb3a941f15a9af91d4135098",
+    "bb76d3d8c6a7452e996b4866",
     "bc324fafee625e4460163634",
     "bc36972bfd79436e7ad41fd1",
     "bc729f22764a877ce9ee7d93",
@@ -534,51 +538,23 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 38,
+  "last_unseen_raw_count": 4,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1334.75,
-    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-27 15:44 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
+    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-27 16:37 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "원문 URL 확인 실패: Digg | SK hynix says 32GB HBM4E has clocked in early for mass production - Digg",
-    "원문 URL 확인 실패: 富途牛牛 | SK Hynix Completes R&D for HBM4E and Initiates Mass Production, Achieving Over 20% Improvement in Energy Efficiency - 富途牛牛",
-    "원문 URL 확인 실패: CNA | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - CNA",
-    "원문 URL 확인 실패: Modesto Bee | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - Modesto Bee",
-    "원문 URL 확인 실패: BigGo Finance | SK Hynix Starts Early Mass Production of 8-High HBM4E, Moving to Capture 32GB Demand - BigGo Finance",
-    "원문 URL 확인 실패: Investing.com Australia | SK Hynix begins mass production of next-generation HBM4E chips By Investing.com - Investing.com Australia",
-    "원문 URL 확인 실패: Aju Press | SK hynix starts HBM4E production as lead narrows - Aju Press",
-    "원문 URL 확인 실패: 매일경제 | “World’s First HBM4E 8-Layer Mass Production Begins”... SK hynix Makes a Bold Move in AI Memory - 매일경제",
-    "원문 URL 확인 실패: 재경일보 | SK hynix Begins Mass Production of 7th-Generation 8-Hi HBM4E - 재경일보",
-    "원문 URL 확인 실패: 1049thewolf.com | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - 1049thewolf.com",
-    "원문 URL 확인 실패: 경향신문 | SK hynix is first in industry to begin mass production of 8-layer HBM4E…Next-generation memory race heats up - 경향신문",
-    "원문 URL 확인 실패: bloomingbit | SK Hynix Completes Development of Seventh-Generation HBM4E, Begins Mass Production - bloomingbit",
-    "원문 URL 확인 실패: 뉴스웍스 | SK Hynix begins mass production of HBM4E 8-tier …Pursuing Global Client Verification - 뉴스웍스",
-    "원문 URL 확인 실패: 헤럴드경제 | SK hynix begins world's first mass production of 7th-gen HBM4E 8-layer chips - 헤럴드경제",
-    "원문 URL 확인 실패: The Korea Herald | SK hynix begins mass production of HBM4E - The Korea Herald",
-    "원문 URL 확인 실패: Apa.az | SK Hynix begins HBM4E chip production amid intensifying competition with Samsung - Apa.az",
-    "원문 URL 확인 실패: Startup Fortune | SK hynix starts HBM4E mass production before naming a single customer - Startup Fortune",
-    "원문 URL 확인 실패: remio | SK hynix HBM4E Production Starts With 32GB - remio",
-    "원문 URL 확인 실패: Benzinga | SK Hynix Starts Mass Production of Next-Gen HBM4E Chips as AI Memory Demand Surges - Benzinga",
-    "원문 URL 확인 실패: SBS 뉴스 | SK hynix Completes Development of 7th-Generation HBM4E 8-Layer Chip, Begins Mass Production - SBS 뉴스",
-    "원문 URL 확인 실패: The Hans India | SK hynix starts mass production of next-generation HBM4E chip - The Hans India",
-    "원문 URL 확인 실패: Korea IT Times | SK hynix Begins Early Mass Production of Next-Generation HBM4E, Targeting Growing AI Demand - Korea IT Times",
-    "원문 URL 확인 실패: ShiftDelete.Net | SK hynix starts HBM4E mass production with 8-High 32GB AI memory - ShiftDelete.Net",
-    "원문 URL 확인 실패: 비즈한국 | SK하이닉스, HBM4E 8단 조기 양산… 삼성전자와 AI 메모리 패권 경쟁 가속 - 비즈한국",
-    "원문 URL 확인 실패: MLQ.ai | SK hynix starts early mass production of 32GB 8-high HBM4E - MLQ.ai",
-    "원문 URL 확인 실패: 조선일보 | SK Hynix Starts Mass Production of 7th-Gen HBM4E - 조선일보",
-    "원문 URL 확인 실패: The Korea Herald | SK hynix starts HBM4E mass production early in race with Samsung - The Korea Herald",
-    "원문 URL 확인 실패: The Korea News Plus | SK hynix begins mass production of next-generation HBM4E - The Korea News Plus",
-    "원문 URL 확인 실패: ET Enterprise AI | SK Hynix begins mass production of HBM4E chips as AI memory race with Samsung intensifies - ET Enterprise AI",
-    "원문 URL 확인 실패: Peradaban.id | SK hynix Begins Mass Production of HBM4E AI Memory - Peradaban.id",
-    "원문 URL 확인 실패: cwibc.co.id | SK hynix Starts Mass Production of HBM4E AI Memory - cwibc.co.id",
-    "원문 URL 확인 실패: BigGo Finance | South Korea's SK Hynix Starts Mass Production of HBM4E Ahead of Schedule; Grey-Market Shares Reverse Losses as Memory Chip Price Hikes Seen Lasting Through 2028 - BigGo Finance",
-    "원문 URL 확인 실패: The Defiant | SK hynix Begins Mass Production of HBM4E AI Memory - The Defiant",
-    "원문 URL 확인 실패: KED Global | SK Hynix starts mass production of industry-first 8-layer HBM4E to defend AI lead - KED Global"
+    "rubin_broker_model/ko: HTTPError: HTTP Error 429: Too Many Requests",
+    "hbm_hybrid_bonding/en: HTTPError: HTTP Error 429: Too Many Requests",
+    "원문 URL 확인 실패: Investing.com Canada | SK Hynix begins mass production of next-generation HBM4E chips By Investing.com - Investing.com Canada",
+    "원문 URL 확인 실패: Nikkei Asia | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - Nikkei Asia",
+    "원문 URL 확인 실패: 한겨레 | SK하이닉스, 차세대 메모리 ‘HBM4E’ 8단 양산 개시 - 한겨레",
+    "원문 URL 확인 실패: Borneo Bulletin | SK hynix starts mass production of next-generation HBM4E chips - Borneo Bulletin"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-12-21",
@@ -715,7 +691,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-27T15:44:12+09:00",
+    "last_checked_at_kst": "2026-12-27T16:37:22+09:00",
     "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
@@ -1158,14 +1134,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-27T15:44:12+09:00",
+        "last_checked_at_kst": "2026-12-27T16:37:22+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-27T15:44:54+09:00",
+    "checked_at_kst": "2026-12-27T16:38:26+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-22T01:06:18+09:00",
@@ -1256,7 +1232,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-27",
-    "last_checked_at_kst": "2026-12-27T15:44:21+09:00",
+    "last_checked_at_kst": "2026-12-27T16:38:14+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1315,7 +1291,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-27T15:44:21+09:00",
+        "checked_at_kst": "2026-12-27T16:38:14+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1393,7 +1369,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-27",
-    "last_checked_at_kst": "2026-12-27T15:44:47+09:00",
+    "last_checked_at_kst": "2026-12-27T16:38:18+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1437,7 +1413,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-27T15:44:49+09:00",
+    "last_checked_at_kst": "2026-12-27T16:38:20+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1561,7 +1537,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-27T15:44:49+09:00",
+      "checked_at_kst": "2026-12-27T16:38:20+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -1888,7 +1864,7 @@
     "last_official_stage_change_at": null
   },
   "feed_checks": 52,
-  "feed_healthy": 52,
+  "feed_healthy": 50,
   "nvhbm_foundry_track_version": 1,
   "nvhbm_foundry_strategy": {
     "source_editorial": "TrendForce News 편집 기사(독자 취재/독립 원출처로 중복 계산 금지)",
@@ -2001,7 +1977,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-27T15:44:15+09:00",
+    "checked_at_kst": "2026-12-27T16:38:08+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -2061,7 +2037,7 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-27T15:44:15+09:00",
+        "checked_at_kst": "2026-12-27T16:38:08+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
@@ -2073,7 +2049,7 @@
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-27T15:44:15+09:00",
+      "checked_at_kst": "2026-12-27T16:38:08+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 2,
@@ -2082,7 +2058,7 @@
       "status": "partial"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-27T15:44:15+09:00",
+      "checked_at_kst": "2026-12-27T16:38:08+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 1,
