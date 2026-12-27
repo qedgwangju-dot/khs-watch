@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-28T04:17:22+09:00",
+  "updated_at_kst": "2026-12-28T05:57:20+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -228,6 +228,7 @@
     "6b3aab7496690372941e22df",
     "6ba456fb8989072b8066e266",
     "6bdf8e7a10950b6ca334d063",
+    "6c293e159d0827c1453bff02",
     "6c31c0bc458f7594ee609fbe",
     "6c366f1df262780322f21153",
     "6ca8b0e81b3ce0c8b0b04326",
@@ -255,6 +256,7 @@
     "7970b5a307a9e6b048a1a801",
     "799770ceb50e4d96f28aef5b",
     "79c0abd9a50719543edf1ba8",
+    "79da4bf378358ec976e41991",
     "7a3a66e5e92037cf04195b8a",
     "7aa64c19c6dfe329dbc0a196",
     "7ae441cd60cdb8d1312ea00f",
@@ -581,29 +583,19 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 13,
+  "last_unseen_raw_count": 2,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1334.75,
-    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-28 04:17 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
+    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-28 05:57 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "원문 URL 확인 실패: The Rome News-Tribune | SK hynix Completes Development and Begins Mass Production of 'HBM4E' - The Rome News-Tribune",
-    "원문 URL 확인 실패: KWSN | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - KWSN",
-    "원문 URL 확인 실패: 95.7 KELO-FM | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - 95.7 KELO-FM",
-    "원문 URL 확인 실패: HiTech.Expert | HBM market: prices will increase by 50–90% by 2027, Nvidia's share will fall - HiTech.Expert",
-    "원문 URL 확인 실패: BigGo Finance | SK Hynix Starts Early Mass Production of 8-High HBM4E, Racing Samsung to Capture 32GB Demand - BigGo Finance",
-    "원문 URL 확인 실패: homeland411.com | SK Hynix Begins Early HBM4E Production, Moving Ahead of Samsung in AI Memory Race - homeland411.com",
-    "원문 URL 확인 실패: 국민일보 | SK Hynix Begins Mass Production of Eight-Layer HBM4E as Seventh-Generation HBM Race Intensifies - 국민일보",
-    "원문 URL 확인 실패: 조선일보 | SK Hynix Fires Back at Samsung With Early HBM4E Mass Production - 조선일보",
-    "원문 URL 확인 실패: GameGPU | SK hynix has launched mass production of 32GB HBM4E memory for AI accelerators. - GameGPU",
-    "원문 URL 확인 실패: Traders Union | Jonah Lupton: SK Hynix confirms HBM4e mass production about 3-4 months early - Traders Union",
-    "원문 URL 확인 실패: The Economic Times | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - The Economic Times",
-    "원문 URL 확인 실패: Latin Times | SK hynix begins early HBM4E production as customers shift toward shorter eight-layer stacks - Latin Times"
+    "원문 URL 확인 실패: shattered.io | SK hynix Starts HBM4E Mass Production: 32GB, 16Gbps - shattered.io",
+    "원문 URL 확인 실패: TIKR.com | SK Hynix Has Begun Mass Production of HBM4E, Before Samsung’s Reported March Start. So Where Does That Leave Micron? - TIKR.com"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-12-21",
@@ -740,7 +732,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-28T04:17:41+09:00",
+    "last_checked_at_kst": "2026-12-28T05:57:38+09:00",
     "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
@@ -1183,14 +1175,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-28T04:17:41+09:00",
+        "last_checked_at_kst": "2026-12-28T05:57:38+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-28T04:18:05+09:00",
+    "checked_at_kst": "2026-12-28T05:58:22+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-22T01:06:18+09:00",
@@ -1281,7 +1273,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-28",
-    "last_checked_at_kst": "2026-12-28T04:17:52+09:00",
+    "last_checked_at_kst": "2026-12-28T05:57:49+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1340,7 +1332,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-28T04:17:52+09:00",
+        "checked_at_kst": "2026-12-28T05:57:49+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1349,7 +1341,7 @@
         "rss_coverage_unavailable": false
       },
       "primary_source_audit": {
-        "checked_at_kst": "2026-12-27T23:08:23+09:00",
+        "checked_at_kst": "2026-12-28T05:57:49+09:00",
         "sources": {
           "bnpp_public": {
             "status": "retrieval_unavailable",
@@ -1418,7 +1410,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-28",
-    "last_checked_at_kst": "2026-12-28T04:17:57+09:00",
+    "last_checked_at_kst": "2026-12-28T05:58:15+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1462,7 +1454,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-28T04:17:59+09:00",
+    "last_checked_at_kst": "2026-12-28T05:58:16+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1586,7 +1578,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-28T04:17:59+09:00",
+      "checked_at_kst": "2026-12-28T05:58:16+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -2026,7 +2018,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-28T04:17:44+09:00",
+    "checked_at_kst": "2026-12-28T05:57:41+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -2086,7 +2078,7 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-28T04:17:44+09:00",
+        "checked_at_kst": "2026-12-28T05:57:41+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
@@ -2098,7 +2090,7 @@
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-28T04:17:44+09:00",
+      "checked_at_kst": "2026-12-28T05:57:41+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 0,
@@ -2107,7 +2099,7 @@
       "status": "checked"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-28T04:17:44+09:00",
+      "checked_at_kst": "2026-12-28T05:57:41+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 1,
