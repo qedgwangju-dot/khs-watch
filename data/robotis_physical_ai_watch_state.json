@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-27T20:38:11.791716+00:00",
+  "updated_at": "2026-12-27T23:14:49.390105+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1281,9 +1281,14 @@
     "3b81fa5e8d68c2afdc1d993424e23f445295e355ffab69e154a05e170a2a9657",
     "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63",
     "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b",
-    "120d635a26174b73d0f4c45caebb87763fef0813d72fedfba93aceb8ce953a82"
+    "120d635a26174b73d0f4c45caebb87763fef0813d72fedfba93aceb8ce953a82",
+    "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
+    "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
+    "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0"
+  ],
   "groups": [
     "ess_battery",
     "hyundai_atlas_rollout",
@@ -1291,24 +1296,6 @@
     "robotis"
   ],
   "delivery_history": [
-    {
-      "run_id": 51884941312,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "1aa9621e2a4c26dfe80c194cf0f4ed6863bb91873c231a86aa35b48c6dd45e63"
-      ],
-      "message_ids": [
-        520
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-26T02:37:43.920650+00:00"
-    },
     {
       "run_id": 51886649837,
       "outcome": "sent",
@@ -1540,21 +1527,70 @@
       "state_timestamp_utc": "2026-12-27T20:38:11.791716+00:00",
       "source_outcome": "partial",
       "verification_pending": 0
+    },
+    {
+      "run_id": 52186513185,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
+        "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8"
+      ],
+      "message_ids": [
+        525
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-27T23:14:49.390105+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 1
     }
   ],
   "last_delivery": {
-    "run_id": 52167982421,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-27T20:38:11.791716+00:00",
+    "run_id": 52186513185,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
+      "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8"
+    ],
+    "message_ids": [
+      525
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-27T23:14:49.390105+00:00",
     "source_outcome": "partial",
-    "verification_pending": 0
+    "verification_pending": 1
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
+      "group": "robotis",
+      "title": "하나증권 “로보티즈, 휴머노이드 양산 시대 최대 수혜 기대…시총 10.7조 가능” - 이투데이",
+      "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE00cE11TndRQnF3bG1KTFZmdDU4bjZ0YS13ZEtuckZtb2ozRm1YR3dwOURXZHNsMUctQnlKSzBzNzVlNlhXTWNUYlljdGV2SXBEYXpiSQ?oc=5",
+      "source": "이투데이",
+      "source_url": "https://www.etoday.co.kr",
+      "published": "2026-12-27T22:53:00+00:00"
+    },
+    {
+      "key": "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
+      "group": "robotis",
+      "title": "로보티즈, 우즈베키스탄 공장 가동으로 성장 기대-하나證 - PRESS9",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5UWERsR1ZubWhTaG50Vk9kRUptV0VMZnEyVlZabmRDaEpRN1o2ejI4NHNSSlFhSVRTNWhuQkpqY2hmMGhKUGd3NEV0U2Q4cTdSYk84WnZxOXExd2J2dVFHZW0tZnVHQQ?oc=5",
+      "source": "PRESS9",
+      "source_url": "https://www.press9.kr",
+      "published": "2026-12-27T23:13:10+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1700,14 +1736,14 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-27T20:38:11.791716+00:00",
+    "checked_at_utc": "2026-12-27T23:14:49.390105+00:00",
     "queries_total": 492,
     "queries_fetched": 489,
     "queries_complete": 489,
     "fetch_failures": [
       {
-        "query_hash": "c0f58993d5cc",
-        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
+        "query_hash": "2948773eb093",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "0730ad9d1616",
@@ -1758,7 +1794,22 @@
       "recipient_verified": true
     }
   },
-  "freshness_pending": [],
+  "freshness_pending": [
+    {
+      "item": {
+        "title": "삼성SDI, '전기차 대신 ESS' 승부수 통했다…1.7조 적자 딛고 올해 6300억 흑자 전망 - 소비자가 만드는 신문",
+        "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5QTDdnSmJjem13NWRXRS1EUnNXX3RJWE9kdmpLNHFGLV94Sy12YkM1NmVKd2laeF9iQ3RsMzI4SE9LRWk2bnhqNFJ6VzRkWTVjZ0VIRkp2S1laajFqYk9zNUxya2E5eUhGYURYb0hOU09LV2c?oc=5",
+        "description": "삼성SDI, '전기차 대신 ESS' 승부수 통했다…1.7조 적자 딛고 올해 6300억 흑자 전망 소비자가 만드는 신문",
+        "published": "2026-12-27T21:10:00+00:00",
+        "source": "소비자가 만드는 신문",
+        "source_url": "https://www.consumernews.co.kr",
+        "key": "386509cf3d8a36ef4277ae2316850abc18bc6ee945e1308b17b7d4db02c2a8f5",
+        "group": "ess_battery",
+        "score": 12
+      },
+      "reason": "hold_unverified_publication"
+    }
+  ],
   "verified_article_history": [
     {
       "key": "2760b5a133ea633ced12a3582225bded5d0a68a74231c281904d5de77b615976",
@@ -2232,12 +2283,28 @@
       "published": "2026-12-25T17:24:10+00:00",
       "receipt_run_id": 51925311799,
       "state_commit": "02bb2269f25160ff1b75d850670c8e2b4417cbae"
+    },
+    {
+      "key": "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
+      "group": "robotis",
+      "title": "하나증권 “로보티즈, 휴머노이드 양산 시대 최대 수혜 기대…시총 10.7조 가능” - 이투데이",
+      "source": "이투데이",
+      "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE00cE11TndRQnF3bG1KTFZmdDU4bjZ0YS13ZEtuckZtb2ozRm1YR3dwOURXZHNsMUctQnlKSzBzNzVlNlhXTWNUYlljdGV2SXBEYXpiSQ?oc=5",
+      "published": "2026-12-27T22:53:00+00:00"
+    },
+    {
+      "key": "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
+      "group": "robotis",
+      "title": "로보티즈, 우즈베키스탄 공장 가동으로 성장 기대-하나證 - PRESS9",
+      "source": "PRESS9",
+      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5UWERsR1ZubWhTaG50Vk9kRUptV0VMZnEyVlZabmRDaEpRN1o2ejI4NHNSSlFhSVRTNWhuQkpqY2hmMGhKUGd3NEV0U2Q4cTdSYk84WnZxOXExd2J2dVFHZW0tZnVHQQ?oc=5",
+      "published": "2026-12-27T23:13:10+00:00"
     }
   ],
   "freshness_expired": [],
   "operational_coverage": {
     "source_outcome": "partial",
-    "verification_pending": 0,
+    "verification_pending": 1,
     "expired_unverified": 0
   }
 }
