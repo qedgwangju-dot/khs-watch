@@ -145,9 +145,11 @@
     "complete": false,
     "parts": [
       {
-        "status": "sending",
+        "status": "confirmed",
         "kind": "text",
-        "attempts": 1
+        "attempts": 1,
+        "receipt_digest": "9e11c362bc3d3572970b973d5cd86c073da358b6f9bceaa3be65d1a6487f8819",
+        "receiver_verified": true
       },
       {
         "status": "ready",
