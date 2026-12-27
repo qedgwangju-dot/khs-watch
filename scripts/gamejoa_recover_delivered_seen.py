@@ -34,6 +34,10 @@ def recover_delivered_seen(report_path: Path, markdown_path: Path, receipt_path:
     visible = sum(bool(re.match(r'^\d+\)\s+\S', line)) for line in guarded.splitlines())
     if visible != len(alerts) or receipt.get('original_chars') != len(guarded):
         raise ValueError('Receipt does not match the saved complete report')
+    # Older sends included the Markdown's terminal newline. Only accept the
+    # shorter wire representation when its exact digest is also present.
+    if receipt.get('sent_text_sha256') and receipt['sent_chars'] != len(full_message):
+        full_message = full_message.rstrip('\r\n')
     if receipt['sent_chars'] != len(full_message):
         raise ValueError('Partial or truncated Telegram text cannot seed complete report history')
     for name, text in (('report_sha256', guarded), ('sent_text_sha256', full_message)):

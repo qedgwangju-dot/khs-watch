@@ -94,12 +94,18 @@ def main() -> int:
     if status != expected:
         errors.append(f"runtime Telegram status mismatch: expected={expected} actual={status or 'missing'}")
     if status == "sent":
-        if not isinstance(delivery.get("sent_chars"), int) or delivery.get("sent_chars", 0) <= 0:
+        if type(delivery.get("sent_chars")) is not int or delivery["sent_chars"] <= 0:
             errors.append("runtime Telegram sent status missing sent_chars")
-        if not isinstance(delivery.get("attempts"), int) or delivery.get("attempts", 0) <= 0:
+        if type(delivery.get("attempts")) is not int or delivery["attempts"] <= 0:
             errors.append("runtime Telegram sent status missing attempts")
-        if not isinstance(delivery.get("message_id"), int) or delivery.get("message_id", 0) <= 0:
+        if type(delivery.get("message_id")) is not int or delivery["message_id"] <= 0:
             errors.append("runtime Telegram sent status missing message_id")
+        # Run after the send, never inside the retry loop. A Telegram id alone
+        # proves acceptance, not the recipient, full response text or links.
+        checks = delivery.get("ack_checks")
+        for field in ("recipient", "text", "links"):
+            if not isinstance(checks, dict) or checks.get(field) is not True:
+                errors.append(f"runtime Telegram acknowledgement not verified: {field}")
 
     if errors:
         return fail(errors)
