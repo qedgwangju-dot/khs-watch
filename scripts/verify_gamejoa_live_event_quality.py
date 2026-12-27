@@ -57,6 +57,43 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
 
+    def test_real_price_headline_does_not_pick_nominal_example_or_country(self):
+        title = "전세계 집값, 물가 빼면 4년째 뒷걸음"
+        real = "올해 2분기 세계 실질 집값은 1년 전보다 1.5% 하락했다."
+        streak = "2023년 이후 가장 큰 하락폭으로, 16개 분기 연속 내림세다."
+        nominal = "세계 명목 집값은 전년보다 2% 상승했다."
+        local = "미국의 3분기 실질 집값은 전년보다 1.6% 하락했다."
+        body = " ".join([nominal, local, real, streak])
+        for mode in ("preopen", "live"):
+            with patch.dict(os.environ, RADAR_RUN_MODE=mode):
+                chosen = q.primary_headline_measure_core(title, body)
+                self.assertEqual(chosen, real + " " + streak)
+                self.assertFalse(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=chosen)))
+                for wrong in (local, nominal):
+                    self.assertTrue(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=wrong)))
+                rejected = dict(item((title, nominal)), telegram_core_fact=nominal)
+                self.assertIn("headline_house_price_basis_mismatch", q.source_core_fact_errors(rejected))
+        self.assertEqual(q.primary_headline_measure_core("세계 명목 집값 상승", body), nominal)
+        self.assertEqual(q.primary_headline_measure_core(title, real + " " + local), real)
+        self.assertFalse(q.primary_headline_measure_core(title, real.replace("하락", "상승")))
+        intro = "물가 상승분을 뺀 세계 집값이 4년째 떨어지고 있다."
+        source = " ".join([intro, real, streak, nominal])
+        chosen = q.primary_headline_measure_core(title, source)
+        self.assertEqual(chosen, " ".join([intro, real, streak]))
+        self.assertTrue(m.core_focus_aligned(title, chosen))
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, source)), telegram_core_fact=chosen)))
+
+    def test_named_rollout_keeps_the_announcement_instead_of_historical_growth(self):
+        title = "한빛전자, B2B 전용 솔루션 '한빛 홈' 글로벌로 확대"
+        rollout = "한빛전자가 한빛 홈을 북미에 이어 국내와 유럽 등 글로벌 서비스로 확대한다."
+        growth = "한빛전자는 최근 3년간 북미 사업에서 연평균 45%의 매출 성장을 기록했다."
+        body = growth + " " + rollout
+        self.assertEqual(q.primary_headline_measure_core(title, body), rollout)
+        self.assertTrue(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=growth)))
+        for alternate in (rollout.replace("한빛전자", "한빛전자서비스"), rollout.replace("한빛 홈", "다른 제품"),
+                          rollout.replace("확대한다", "확대할 것으로 관측된다")):
+            self.assertFalse(q.primary_headline_measure_core(title, alternate))
+
     def test_sampled_sales_and_recap_noise_never_fill_either_lane(self):
         samples = [
             ("유통사, 한파에 난방가전 매출 34% 증가", "한파로 난방가전을 할인 판매한다. 전주보다 매출이 34% 증가했다."),
