@@ -1,16 +1,14 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [
-      "OpenShell 텔레메트리 감시 실패: HTTPError: HTTP Error 503: Backend.max_conn reached"
-    ],
+    "errors": [],
     "google_news_queries_failed": 0,
     "google_news_queries_requested": 178,
     "google_news_queries_succeeded": 178,
@@ -80,7 +78,7 @@
     "raw_items": 287,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": true,
+    "source_access_limited": false,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -710,11 +708,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-27T17:16:16.836175+00:00",
+    "updated_at": "2026-12-27T18:18:54.327411+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-28T02:58:44+09:00",
+    "as_of_kst": "2026-12-28T03:18:54+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1229,15 +1227,6 @@
       "source": "Hyperliquid",
       "title": "Hyperliquid post-quantum signature migration roadmap Q1 2027 proposal",
       "url": "https://t.me/hyperliquid_announcements/606?embed=1"
-    },
-    "45864b5c8a5bafcdc4ad1762": {
-      "category": "국제 안전표준·평가",
-      "entity": "AI 안전·보안 생태계",
-      "first_seen_at": "2026-09-28T17:58:59.545379+00:00",
-      "published_at": "2026-09-22T06:32:24+00:00",
-      "source": "zdnet.co.kr",
-      "title": "오픈AI \"AI 국제표준, 미국이 주도해야\" - zdnet.co.kr",
-      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE85czZ3RWsxcEw3U05aZ0FWVGh4b3ZTcU0yRmF5YWg5bDEwX21zQjVib1dxeDdrTlI2NHkyRDkzN2Zsc05lTXFpa29oWlI0X1VYYnFaNzB3?oc=5"
     },
     "46e0a0ef68334fd9c2314639": {
       "category": "양자보안 전환·정책·조달·상용화",
@@ -2757,11 +2746,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-28T02:58:44+09:00",
+  "updated_at_kst": "2026-12-28T03:18:54+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-27T18:00:10.091332+00:00",
+    "last_success_at": "2026-12-27T18:20:08.928205+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
