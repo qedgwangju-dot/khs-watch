@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-27T01:00:48+00:00",
+  "updated_at_utc": "2026-12-27T03:02:23+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -365,10 +365,10 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-27T01:00:46+00:00",
-      "verification_offset": 12,
+      "last_verification_attempt": "2026-12-27T03:02:22+00:00",
+      "verification_offset": 16,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 3
+      "verified_original_count": 2
     }
   },
   "original_read_attempts": 4,
@@ -510,6 +510,12 @@
       }
     ],
     "Alphabet/Google": [
+      {
+        "title": "Texas regulators approve gas plant for data center while agency's permit records remain offline - NewsBreak: Local News & Alerts",
+        "source": "NewsBreak: Local News & Alerts",
+        "link": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQUXVMblRrNXNsTWhPc2FtYmlEbmdpaW0zUHc3VnVDLTVrVVFlRzVNVndwQkZyUHczVHN4MDhIazRGUFd2Vy1YTVdmdUNDRFgyLVdRVUNRVUlpdk5kSnFiNWdDRVhvRzhZWUgzVDI1WWgyanNWbzVpaDRyeDhfZ2lpT2JDanNPaFgzTUhZTG5kZE5SNkR6akQ0Rk5DMGotNXJGc2VSR0ZFYkw3WnlPMncwazU4VDhYT0NpdjRuOU5IYjZraFZtQlNQRW42Um4zQ3N1RkVCTXBBN1V3a19ra1I1aHl5azNqNnNyZzVKNmM1NTU?oc=5",
+        "published": "2026-12-25T16:39:02+00:00"
+      },
       {
         "title": "Vineland Data Center to Pay Nearly $2M Fine to State - New Jersey Business & Industry Association",
         "source": "New Jersey Business & Industry Association",
@@ -759,6 +765,12 @@
         "published": "2026-12-23T15:10:24+00:00"
       },
       {
+        "title": "DataOne Agrees to Pay $1.94 Million and Remove 58 Generators at Vineland Data Center - NewsBreak: Local News & Alerts",
+        "source": "NewsBreak: Local News & Alerts",
+        "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
+        "published": "2026-12-23T00:44:28+00:00"
+      },
+      {
         "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators - VINnews",
         "source": "VINnews",
         "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
@@ -892,9 +904,9 @@
       }
     ]
   },
-  "rss_rows_received": 43,
-  "rss_rows_retained": 83,
-  "rss_unpaired_rows": 66,
+  "rss_rows_received": 42,
+  "rss_rows_retained": 85,
+  "rss_unpaired_rows": 68,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
