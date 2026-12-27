@@ -584,6 +584,8 @@ def compact_judgement(state: dict) -> tuple[str, str]:
         reason = f"{day_text} · {rate_text}. {five_text}."
 
     monthly_labels = (("1m", "1개월"), ("2m", "2개월"), ("3m", "3개월"))
+    if rate_score == 0 and (r10 != 0 or r30 != 0):
+        reason += " 금리는 두 만기가 같은 방향이고 한쪽이 3bp 이상일 때만 점수에 반영."
     monthly = [
         (label, name, float((etf.get("windows") or {})[label]["value_usd_m"]))
         for label, name in monthly_labels
@@ -711,12 +713,13 @@ def format_alert(text: str) -> str:
         str(error).split(":", 1)[0] == "rates"
         for error in (state.get("errors") or [])
     )
-    if rates and rates_verified:
+    if (rates and rates_verified and rates.get("date")
+            and all(rates.get(key) is not None for key in ("10y", "30y", "daily_10y_bp", "daily_30y_bp"))):
         out.append(
-            f"• 금리 · 10Y <b>{float(rates.get('10y', 0.0)):.2f}%</b>"
-            f" ({float(rates.get('daily_10y_bp', 0.0)):+.1f}bp)"
-            f" | 30Y <b>{float(rates.get('30y', 0.0)):.2f}%</b>"
-            f" ({float(rates.get('daily_30y_bp', 0.0)):+.1f}bp)"
+            f"• 금리 · {rates['date']} · 10Y <b>{float(rates['10y']):.2f}%</b>"
+            f" ({float(rates['daily_10y_bp']):+.1f}bp)"
+            f" | 30Y <b>{float(rates['30y']):.2f}%</b>"
+            f" ({float(rates['daily_30y_bp']):+.1f}bp)"
         )
 
     overall, reason = compact_judgement(state)

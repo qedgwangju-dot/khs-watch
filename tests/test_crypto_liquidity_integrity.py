@@ -3,6 +3,7 @@ from unittest.mock import patch
 import datetime as dt
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import pathlib
@@ -41,7 +42,158 @@ def build_html(columns=12, latest_missing=1):
     return "<html><table>" + "".join(rows) + "</table></html>"
 
 
+# Treasury observations read from the annual and monthly par yield feeds on 2026-12-27.
+RATES = [
+    ("2026-12-17", "4.99", "5.38"), ("2026-12-18", "4.98", "5.37"),
+    ("2026-12-21", "5.02", "5.41"), ("2026-12-22", "5.02", "5.41"),
+    ("2026-12-23", "5.03", "5.42"), ("2026-12-24", "5.04", "5.43"),
+]
+
+
+def treasury_feed(rows):
+    entries = "".join(
+        f"<entry><content><m:properties><d:NEW_DATE>{day}T00:00:00</d:NEW_DATE>"
+        f"<d:BC_30YEARDISPLAY>7.77</d:BC_30YEARDISPLAY><d:BC_30YEAR>{y30}</d:BC_30YEAR>"
+        f"<d:BC_10YEAR>{y10}</d:BC_10YEAR></m:properties></content></entry>"
+        for day, y10, y30 in rows
+    )
+    return (
+        '<feed xmlns="http://www.w3.org/2005/Atom" '
+        'xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" '
+        'xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices">'
+        '<title>DailyTreasuryYieldCurveRateData</title>'
+        '<id>https://home.treasury.gov/resource-center/data-chart-center/interest-rates/'
+        'pages/xml-item?data=daily_treasury_yield_curve</id>' + entries + '</feed>'
+    ).encode()
+
+
 class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
+    def test_treasury_xml_dates_yields_and_raw_evidence(self):
+        raw = treasury_feed(RATES)
+        evidence = []
+        with patch.object(watch, "fetch", side_effect=[raw, treasury_feed(reversed(RATES))]) as fetch:
+            rates = watch.treasury_rates(today=dt.date(2026, 12, 27), evidence=evidence)
+        self.assertEqual([arg.args[0] for arg in fetch.call_args_list],
+                         [watch.TREASURY_RATES_URL + "=2026", watch.TREASURY_RATES_URL + "_month=202612"])
+        self.assertEqual(evidence[0]["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(rates["observation_dates"], [r[0] for r in RATES])
+        self.assertEqual([rates[k] for k in ("date", "prev_date", "prev5_date")],
+                         ["2026-12-24", "2026-12-23", "2026-12-17"])
+        self.assertEqual([rates[k] for k in ("10y", "30y", "daily_10y_bp", "daily_30y_bp",
+                                            "five_day_10y_bp", "five_day_30y_bp")],
+                         [5.04, 5.43, 1.0, 1.0, 5.0, 5.0])
+
+    def test_treasury_rejects_unverified_xml_no_fallback_to_earlier_rows(self):
+        raw = treasury_feed(RATES)
+        for bad in (
+            b"<html><body></body></html>",
+            raw.replace(b"DailyTreasuryYield", b"DailyTreasuryRealYield"),
+            raw.replace(b"BC_30YEAR>", b"BC_20YEAR>"),
+            raw.replace(b"5.43", b"NaN"),
+            raw.replace(b"5.43", b"5.43%"),
+            raw.replace(b"<d:BC_30YEAR>5.43", b'<d:BC_30YEAR m:null="true">5.43'),
+            raw.replace(b"5.43", b"5.43</d:BC_30YEAR><d:BC_30YEAR>5.43"),
+            raw.replace(b"2026-12-24", b"2026-12-28"),
+            raw.replace(b"2026-12-24", b"2025-12-24"),
+            treasury_feed(RATES + RATES[-1:]),
+            treasury_feed(RATES[:-1]),
+            treasury_feed([("2026-12-09", "5.00", "5.00")] + RATES[1:]),
+        ):
+            with self.subTest(data=bad[-180:]), patch.object(watch, "fetch", return_value=bad):
+                with self.assertRaises(ValueError):
+                    watch.treasury_rates(today=dt.date(2026, 12, 27))
+        with patch.object(watch, "fetch", return_value=raw), self.assertRaisesRegex(ValueError, "Stale"):
+            watch.treasury_rates(today=dt.date(2026, 12, 29))
+        for monthly in (raw.replace(b"5.43", b"5.44"), treasury_feed(RATES[:-1])):
+            with patch.object(watch, "fetch", side_effect=[raw, monthly]):
+                with self.assertRaisesRegex(ValueError, "mismatch"):
+                    watch.treasury_rates(today=dt.date(2026, 12, 27))
+
+    def test_treasury_rollover_uses_six_distinct_publications(self):
+        # Synthetic year boundary. The current observation cannot serve as its own comparator.
+        dec = treasury_feed([(f"2026-12-{n}", "4.89", "5.21") for n in (24, 28, 29, 30, 31)])
+        jan = treasury_feed([("2027-01-04", "4.95", "5.19")])
+        evidence = []
+        with patch.object(watch, "fetch", side_effect=[jan, dec, dec, jan]):
+            rates = watch.treasury_rates(today=dt.date(2027, 1, 4), evidence=evidence)
+        self.assertEqual([item["period"] for item in evidence], ["2027", "2026", "202612", "202701"])
+        self.assertEqual((rates["prev_date"], rates["prev5_date"]), ("2026-12-31", "2026-12-24"))
+        self.assertEqual((rates["daily_10y_bp"], rates["five_day_30y_bp"]), (6.0, -2.0))
+
+    def run_treasury_poll(self, old, responses, etf=None):
+        class Clock(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 12, 27, 11, 5, tzinfo=watch.KST).astimezone(tz)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            with (
+                patch.multiple(watch, OUT_DIR=root, ALERT_PATH=root / "alert", STATUS_PATH=root / "status",
+                               PENDING_STATE=root / "pending", CHART_HISTORY_PATH=root / "chart"),
+                patch.object(watch.dt, "datetime", Clock),
+                patch.object(watch, "load_state", return_value=copy.deepcopy(old)),
+                patch.object(watch, "buyback_schedule", return_value={}),
+                patch.object(watch, "btc_etf_flow", return_value=copy.deepcopy(etf or old["btc_etf"])),
+                patch.object(watch, "fetch", side_effect=responses),
+            ):
+                watch.main()
+                return (json.loads(watch.PENDING_STATE.read_text(encoding="utf-8")),
+                        watch.STATUS_PATH.read_text(encoding="utf-8"),
+                        watch.ALERT_PATH.read_text(encoding="utf-8") if watch.ALERT_PATH.exists() else "")
+
+    def test_treasury_outage_does_not_reuse_or_regress_rates_and_recovers_once(self):
+        old = {"updated_at_kst": "2026-12-27T07:49:00+09:00", "errors": [],
+               "rates": {"date": "2026-12-24", "10y": 8.88, "30y": 9.99},
+               "btc_etf": {"date": "2026-12-24", "total_usd_m": 281.7, "status": "complete"}}
+        failed, status, alert = self.run_treasury_poll(old, [TimeoutError("timeout")])
+        self.assertEqual(failed["rates"], {})
+        self.assertEqual(failed["last_verified_rate_date"], "2026-12-24")
+        self.assertIn("원천자료 조회 이상: 미 국채 금리", alert)
+        self.assertIn("감시 실행 공백:", alert)
+        self.assertNotIn("8.88", status + alert)
+        self.assertNotIn("판단:", alert)
+        earlier = treasury_feed([("2026-12-16", "5.12", "5.31")] + RATES[:-1])
+        rejected, _, alert = self.run_treasury_poll(failed, [earlier, earlier])
+        self.assertIn("regressed", rejected["errors"][0])
+        self.assertEqual(alert, "")
+        raw = treasury_feed(RATES)
+        ok, _, alert = self.run_treasury_poll(rejected, [raw, raw])
+        self.assertEqual(ok["errors"], [])
+        self.assertIn("원천자료 조회 복구: 미 국채 금리", alert)
+        self.assertIn("10Y 5.04%", alert)
+        self.assertIn("30Y 5.43%", alert)
+        self.assertNotIn("장기금리 큰 변동", alert)
+        self.assertEqual(len(ok["treasury_rate_evidence"]), 2)
+        self.assertEqual(self.run_treasury_poll(ok, [raw, raw])[2], "")
+
+    def test_recovered_rates_label_and_small_move_explanation(self):
+        raw = treasury_feed(RATES)
+        with patch.object(watch, "fetch", return_value=raw):
+            rates = watch.treasury_rates(today=watch.dt.date(2026, 12, 27))
+        state = {"rates": rates, "btc_etf": {"date": "2026-12-24", "total_usd_m": 281.7,
+                 "status": "complete", "last5_usd_m": 20.2, "prev5_usd_m": -1112.2}}
+        with patch.object(fmt, "load_pending_state", return_value=state):
+            text = fmt.format_alert("[크립토 유동성 변화 감지]\n• 원천자료 조회 복구: 미 국채 금리")
+        self.assertIn("금리 · 2026-12-24 · 10Y <b>5.04%</b> (+1.0bp)", text)
+        self.assertIn("30Y <b>5.43%</b> (+1.0bp)", text)
+        self.assertIn("3bp 이상", text)
+
+    def test_gap_only_is_logged_without_etf_resend_and_real_alert_keeps_gap(self):
+        old = {"updated_at_kst": "2026-12-27T07:49:00+09:00", "errors": [],
+               "rates": {"date": "2026-12-24", "10y": 5.04, "30y": 5.43},
+               "btc_etf": {"date": "2026-12-24", "total_usd_m": 281.7, "status": "complete"}}
+        raw = treasury_feed(RATES)
+        pending, status, alert = self.run_treasury_poll(old, [raw, raw])
+        self.assertEqual(alert, "")
+        self.assertIn("196분 (설정 15분 간격)", status)
+        self.assertIn("알림 트리거: 0개", status)
+        self.assertEqual(pending["updated_at_kst"], "2026-12-27T11:05:00+09:00")
+        revised = {**old["btc_etf"], "total_usd_m": 300.5}
+        _, _, alert = self.run_treasury_poll(old, [raw, raw], revised)
+        self.assertIn("당일 합계 수정", alert)
+        self.assertIn("감시 실행 공백:", alert)
+
     def fetch_btc(self, html):
         with patch.object(watch, "fetch", return_value=html.encode("utf-8")):
             return watch.btc_etf_flow()
