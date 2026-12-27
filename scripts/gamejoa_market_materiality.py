@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 171
+VERSION = 172
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4727,6 +4727,13 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
 
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
+    if ((re.search(r"\[[^]]{0,24}(?:TV|티비|방송)[^]]*\]", title, re.I)
+         or re.search(r"방송\s*예고|프로그램에서|코너에서", body[:650]))
+            and re.search(r"(?:오전|오후)\s*\d{1,2}시(?:\s*\d{1,2}분)?", title + " " + body[:220])
+            and re.search(r"짚어본다|살펴본다|진단한다|매수\s*타점|출연한다", body[:750])
+            and not re.search(r"공시|잠정\s*실적|계약\s*체결|수주\s*확정|배당\s*(?:결정|확정)|"
+                              r"자사주\s*(?:매입|소각)|금리\s*(?:인상|인하|동결)\s*결정", title)):
+        return "scheduled_market_program_not_a_new_announcement"
     if (re.search(r"세금|취득세|양도세|상속세|과세|불복", title)
             and re.search(r"주택|아파트|집\s*(?:못|팔|한\s*채)|부동산", title + " " + body[:300])
             and re.search(r"[A-Z가-힣]\s*씨(?:가|의|는|에|[.·,])|개인\s*납세자", body[:800])
@@ -5314,6 +5321,39 @@ def disclosed_investment_breakdown(title: str, text: str) -> tuple[str, ...]:
     return ()
 
 
+def hbm_production_observation(title: str, text: str, published: str) -> tuple:
+    """Tie a launch to the maker, generation, stack and announcement day, not a peer forecast."""
+    if "양산" not in title or "HBM" not in title.upper():
+        return ()
+    if re.search(r"전망|예상|목표|예정|검토|중단|연기|취소|철회|부인|정정|오보|공급\s*계약|수주", title):
+        return ()
+    products = set(re.findall(r"(?<![A-Z])HBM\s*(\d+[A-Z]?)(?![A-Z0-9])", title.upper()))
+    makers = {"SK하이닉스": r"SK\s*하이닉스|하이닉스|(?<![A-Za-z])SK(?=[,\s])",
+              "삼성전자": r"삼성(?:전자)?", "마이크론": r"마이크론"}
+    issuers = [name for name, pattern in makers.items() if re.search(pattern, title, re.I)]
+    if len(products) != 1 or len(issuers) != 1:
+        return ()
+    generation, issuer = next(iter(products)), issuers[0]
+    title_layers = set(re.findall(r"(\d+)\s*단", title))
+    for sentence in source_sentences(text[:1800])[:12]:
+        if not re.search(re.escape(issuer) + r"[은는이가]\s", sentence):
+            continue
+        if any(peer in sentence for peer in makers if peer != issuer):
+            continue
+        if set(re.findall(r"HBM\s*(\d+[A-Z]?)(?![A-Z0-9])", sentence.upper())) != products:
+            continue
+        layers = set(re.findall(r"(\d+)\s*단", sentence))
+        if len(layers) != 1 or (title_layers and layers != title_layers):
+            continue
+        if re.search(r"전망|예상|목표|예정|검토|중단|연기|아니|않|부인|취소|계획|철회|정정|오보", sentence):
+            continue
+        date = re.search(r"(?<!\d)([12]?\d|3[01])일\s*(?:밝혔다|발표했다)", sentence)
+        if (date and (day := recent_source_dateline(published, date[1]))
+                and re.search(r"양산[을에]?\s*(?:돌입|착수|시작|개시)(?:한다고|했다고|했다며)", sentence)):
+            return (issuer, generation, next(iter(layers)), day.isoformat()), sentence
+    return ()
+
+
 def public_survey_observation(title: str, text: str, published: str) -> tuple:
     """Match the underlying statistical release, not the particular metric in the headline."""
     if not re.search(r"벤처|중소기업|창업기업|여성기업|제조업|제조기업", title):
@@ -5422,7 +5462,7 @@ def sales_change_observation(title: str, text: str) -> tuple:
 
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
-    "disclosed_capex", "reported_sales_rate", "public_survey",
+    "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5461,6 +5501,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity(stage, day.year, *terms)
     if terms := _reported_flow_terms(title, text, day):
         return identity("measured_investor_flow", *terms)
+    if production := hbm_production_observation(title, text, published):
+        return identity("hbm_production", *production[0])
     if terms := _shipment_forecast_terms(title, text, day):
         return identity("memory_shipment_forecast", *terms)
     if details := disclosed_investment_breakdown(title, text):
