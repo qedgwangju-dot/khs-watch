@@ -137,5 +137,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "a9fcc857a2d592f6d4b539168be84286942a17516f3365b4840a3706c3c0b9a5": {
+    "fingerprint": "2ad9ce03df55528d339945393629cf8d0f05690462aabf21acdb9e40169b9d23",
+    "event": "12th-plan|schedule|government-draft-target|2027-01-early-mid",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
