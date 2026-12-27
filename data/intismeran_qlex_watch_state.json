@@ -512,8 +512,8 @@
       "published": "Thu, 24 Dec 2026 01:00:00 GMT",
       "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ...",
       "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2026-12-27T03:58:06+00:00",
-      "attempt_count": 3
+      "retry_at": "2026-12-27T09:30:16+00:00",
+      "attempt_count": 4
     }
   ],
   "candidate_retry_health": {
@@ -538,7 +538,7 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-27T11:29:05+09:00",
+  "last_regulatory_check_kst": "2026-12-27T14:30:16+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
@@ -558,9 +558,9 @@
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-27T11:29:05+09:00",
-  "last_registry_check_kst": "2026-12-27T11:29:05+09:00",
-  "last_issuer_check_kst": "2026-12-27T11:29:05+09:00",
+  "last_registry_attempt_kst": "2026-12-27T14:30:16+09:00",
+  "last_registry_check_kst": "2026-12-27T14:30:16+09:00",
+  "last_issuer_check_kst": "2026-12-27T14:30:16+09:00",
   "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
@@ -970,11 +970,11 @@
       "status": "verified_syndicated_context",
       "reason": "Matching original JoongAng headline and article lead; same December 22 priority review, December 17 bladder background.",
       "audit_date": "2026-12-26",
-      "fingerprint": "0374047505c27dadf7dcbd3b869450057c219cad0ef871620cbe9f2600587b6f",
+      "fingerprint": "73c028dde852ef5966791e21e0264f384690ae55166fede7f4ed23a12b1724a3",
       "observation": {
         "source": "Bing News",
         "title": "흑색종 넘어 방광암까지…모더나 mRNA 암백신 美 허가 심사",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3077ef27184423bd6f9e128ba22f36&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b30a26568f948f2afc70a56b6525b0c&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
         "published": "Tue, 22 Dec 2026 22:36:59 GMT",
         "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
         "reason": "",
@@ -1071,11 +1071,11 @@
       "status": "same_regulatory_event",
       "reason": "Same press-release article ID 192809, republished December 24; identical action date.",
       "audit_date": "2026-12-26",
-      "fingerprint": "c354f0b167597cd5cda52f6f42de7d8ce51ef9c3334c4f54f1c4455ac8805a51",
+      "fingerprint": "83b4b7cdc5fd29b25966584299f41f02940f3f2c30bec5da91cb7e727d171e13",
       "observation": {
         "source": "Bing News",
         "title": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3077ee5e4a4874ad2fb7ae919a8935&url=https%3a%2f%2fwww.pharmabiz.com%2fNewsDetails.aspx%3faid%3d192809%26sid%3d2&c=16490382449896773348&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b30a2651d494bfaa6b856fade327081&url=https%3a%2f%2fwww.pharmabiz.com%2fNewsDetails.aspx%3faid%3d192809%26sid%3d2&c=16490382449896773348&mkt=en-us",
         "published": "Thu, 24 Dec 2026 01:00:00 GMT",
         "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ...",
         "reason": "",
