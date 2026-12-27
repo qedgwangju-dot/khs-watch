@@ -143,16 +143,6 @@
       "url": "https://www.washingtonpost.com/technology/2026/10/26/researchers-cybersecurity-start-up-cathedral-got-inside-anthropic/",
       "vendor": "Anthropic"
     },
-    "88c85da7af8d41185518f2b5": {
-      "category": "미분류 AI 보안 변화",
-      "first_seen_at": "2026-11-22T18:51:42.854686+00:00",
-      "published_at": "2026-11-21T05:16:50+00:00",
-      "severity": 2,
-      "source": "OpenAI",
-      "title": "Using peers’ work to gain unauthorized access to OpenAI research infrastructure - OpenAI",
-      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOclR2UjhDeEFNbmxxSTRfNjZOMjVNS2dBWmVIYlNqYlZtZ0owVWFZOE15MHJJaVdnRTk4NmYyMk1USGRKalRjNWdHX1Jmam9MMDVvdXowbFVnRnpoMWg2ck1OZkR4RERXM2taN2hLZ2l2cDlGVWMyeHRpUVZMMTBQQXhiYWZPM1NGZ3NvV0lHbndMX3ZXeVMyNUI4ZEZEX2FzdTA1M1NGVW1lNVlrVnhsanAweFhEU1lJakhZYWZrc1dsYzNIdnVVblQ2dDhaSURqckE?oc=5",
-      "vendor": "OpenAI"
-    },
     "b05efca8cbb4744963025006": {
       "category": "Claude 승인 없는 유료 공개자료 접근·통제 이탈",
       "first_seen_at": "2026-12-01T06:44:15.487070+00:00",
@@ -252,5 +242,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-28T03:36:52+09:00"
+  "updated_at_kst": "2026-12-28T04:00:06+09:00"
 }
