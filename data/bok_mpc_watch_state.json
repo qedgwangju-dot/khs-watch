@@ -60,7 +60,7 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-28T04:05:02+09:00",
+    "updated_at_kst": "2026-12-28T08:12:43+09:00",
     "risk_score": 5,
     "grade_emoji": "🟠",
     "grade_label": "인상 압력 높음",
@@ -74,7 +74,7 @@
       "household": "ok",
       "housing": "failed",
       "oil": "ok",
-      "rhetoric": "ok",
+      "rhetoric": "partial",
       "research": "ok",
       "schedule": "planned"
     },
@@ -115,7 +115,7 @@
       "housing": null,
       "oil": {
         "date": "2026-12-24",
-        "brent_usd": 87.94,
+        "brent_usd": 90.8,
         "series": [
           {
             "date": "2026-12-17",
@@ -139,10 +139,10 @@
           },
           {
             "date": "2026-12-24",
-            "close": 87.94
+            "close": 90.8
           }
         ],
-        "change_5d_pct": -1.92,
+        "change_5d_pct": 1.27,
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F",
         "source_tier": "시장자료",
@@ -238,7 +238,7 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-28T04:05:02+09:00",
+        "updated_at_kst": "2026-12-28T08:12:43+09:00",
         "risk_score": 5,
         "grade_emoji": "🟠",
         "grade_label": "인상 압력 높음",
@@ -252,7 +252,7 @@
           "household": "ok",
           "housing": "failed",
           "oil": "ok",
-          "rhetoric": "ok",
+          "rhetoric": "partial",
           "research": "ok",
           "schedule": "planned"
         },
@@ -293,7 +293,7 @@
           "housing": null,
           "oil": {
             "date": "2026-12-24",
-            "brent_usd": 87.94,
+            "brent_usd": 90.8,
             "series": [
               {
                 "date": "2026-12-17",
@@ -317,10 +317,10 @@
               },
               {
                 "date": "2026-12-24",
-                "close": 87.94
+                "close": 90.8
               }
             ],
-            "change_5d_pct": -1.92,
+            "change_5d_pct": 1.27,
             "price_type": "최근 확정 일봉 종가",
             "source": "Yahoo Finance BZ=F",
             "source_tier": "시장자료",
