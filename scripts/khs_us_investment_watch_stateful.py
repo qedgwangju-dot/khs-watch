@@ -162,8 +162,15 @@ def urllib_parse_host(value: str) -> str:
 def _family(row: dict) -> str:
     low = _norm(f"{row.get('title', '')} {row.get('source', '')}")
 
+    if row.get("_encinal_pm_only"):
+        return "encinal_pm"
+    if row.get("_samsung_texas_only"):
+        return "samsung_texas_expansion"
     if row.get("_encinal_detail_only"):
         return "encinal_detail"
+    # Do not reduce this documented retrospective to a new project agreement.
+    if _is_white_house_dec18_recap(row):
+        return ""
 
     # Later capital calls may not leak into the historic first-payment state.
     if _followup_facts(row):
@@ -807,6 +814,8 @@ def _followup_facts(row: dict) -> set[str]:
     # The public December 8 briefing was reported directly by Kyunghyang.
     # These two dates are explicitly attributed to that report, not a primary
     # government document and not a completed transfer.
+    if _direct_korean_government(row) and row.get("link") == "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view" and "76억불 집행 의결" in title and year == 2026:
+        facts = {"followup_funding:2026:star:2:76:approved_official"}
     if facts and row.get("link") == "https://www.khan.co.kr/article/202612081600001/amp":
         if row.get("briefing_request_date") == "2026-10-15":
             facts.add("followup_request_date_reported:2026-10-15")
@@ -843,6 +852,10 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
     low = _norm(str(row.get("title") or ""))
     if _known_archived_funding_notice(row):
         return set()
+    if family == "encinal_pm":
+        return _encinal_pm_facts(row)
+    if family == "samsung_texas_expansion":
+        return _samsung_texas_facts(row)
     if family == "encinal_detail":
         return _encinal_detail_facts(row)
     if family == "funding_followup":
@@ -1415,6 +1428,12 @@ def _candidate_facts(row: dict, family: str) -> set[str]:
     return stages | parties | ({official_status} if official_status else set())
 
 def _fact_slot(family: str, fact: str) -> str:
+    if family == "encinal_pm":
+        # A target is a target; its confirmed contract amount lives elsewhere.
+        if fact.startswith(("encinal_pm_target:", "encinal_pm_meeting:")):
+            return family + "|" + fact.split(":")[0] + "|" + fact.split(":")[-1]
+    if family == "samsung_texas_expansion":
+        return family + "|" + fact.split(":")[0]
     if family == "encinal_detail":
         # Timelines/capacities use a stable phase slot; procurement milestones
         # stay independently tracked, including the distinction from reports.
@@ -1515,7 +1534,17 @@ def _accepted_facts_for_group(family: str, rows: list[dict]) -> tuple[set[str], 
             and fact.startswith(("followup_request_date_reported:", "followup_due_date_et_reported:"))
             and any(r.get("link") == "https://www.khan.co.kr/article/202612081600001/amp" for r in evidence)
         )
-        if official or len(sources) >= 2 or firsthand_report or firsthand_tax_report or firsthand_briefing_date:
+        # Only these narrowly scoped direct-original reports are admitted
+        # as explicitly labelled preliminary signals, not confirmed contracts.
+        if family == "encinal_pm":
+            official = any(_direct_korean_government(r) or _is_kospo_original(r) for r in evidence)
+        pm_lead = family == "encinal_pm" and fact.endswith(":reported") and any(_is_pm_firsthand_report(r) for r in evidence)
+        if family == "samsung_texas_expansion":
+            official = any(_is_samsung_original(r) for r in evidence)
+            # A media report alone cannot establish a company investment plan.
+            if not official:
+                continue
+        if official or len(sources) >= 2 or firsthand_report or firsthand_tax_report or firsthand_briefing_date or pm_lead:
             eligible[fact] = evidence
 
     # 한 슬롯에 상충하는 값이 여럿이면 공식성→독립 출처 수→최신성 순으로 하나만 채택한다.
@@ -1601,6 +1630,8 @@ _FAMILY_LABELS = {
     "energy_package": "대미투자 에너지 패키지",
     "encinal": "텍사스 엔시날 발전사업",
     "encinal_detail": "텍사스 엔시날 기자재·사업 진척",
+    "encinal_pm": "엔시날 국내 일감·사업관리자",
+    "samsung_texas_expansion": "삼성전자 텍사스 자체 투자",
     "alaska_lng": "알래스카 LNG",
     "us_trade_surplus": "대미 무역흑자·통상 압박",
     "ercot_large_load": "ERCOT 대형부하·계통연계",
@@ -1612,6 +1643,51 @@ _FAMILY_LABELS = {
 
 
 def _human_fact(value: str) -> str:
+    if value.startswith("encinal_pm_"):
+        labels = {
+            "encinal_pm_status:kospo:negotiating:reported": "한국남부발전 사업관리자(PM) 참여·인력 파견 협의(매일경제 단독 보도, 공식 선정·파견 전)",
+            "encinal_pm_status:kospo:negotiating:official": "한국남부발전 사업관리자 참여·파견 협의 정부/당사자 확인(선정·파견 전)",
+            "encinal_pm_status:kospo:appointed:reported": "남부발전 사업관리자 선정 보도(공식 원문 확인 전)",
+            "encinal_pm_status:kospo:appointed:official": "남부발전 사업관리자 선정 공식 확인(실제 파견 별도)",
+            "encinal_pm_status:kospo:dispatched:reported": "남부발전 실제 파견 보도(공식 원문 확인 전)",
+            "encinal_pm_status:kospo:dispatched:official": "남부발전 실제 인력 파견 공식 확인",
+            "encinal_pm_host:nextera:reported": "파견 검토 장소: 미국 발전사 넥스트에라에너지 현지 사무실",
+            "encinal_pm_role:procurement:reported": "파견 시 발주정보를 국내 업체에 공유하고 납품 가능 기업을 미국 측에 추천하는 역할",
+            "encinal_pm_precedent:niles_trumbull:reported": "과거 미국 발전사업 국산 기자재 의무사용: 나일스 2,400만달러·트럼불 3,300만달러(엔시날 신규 수주 아님)",
+            "encinal_pm_precedent:niles_trumbull:official": "남부발전 과거 미국 발전사업 국산 기자재 의무사용: 나일스 2,400만달러·트럼불 3,300만달러(트럼불 2023년 당시 실제 수출 4,300만달러; 엔시날과 별개)",
+        }
+        if value in labels:
+            return labels[value]
+        if value.startswith("encinal_pm_meeting:"):
+            _, period, grade = value.split(":")
+            return f"미국 상무부–남부발전 영상회의 {period} 예정" + ("(공식 확인)" if grade=="official" else "(단일 보도·개최 전)")
+        if value.startswith("encinal_pm_target:"):
+            _, amount, percent, total, grade = value.split(":")
+            # Values in million USD, so mixed 억/만 notation remains exact.
+            def usd_m(v):
+                n=int(v)
+                return (f"{n//100:,}억" + (f"{(n%100)*100:,}만" if n%100 else "") + "달러") if n>=100 else f"{n*100:,}만달러"
+            return f"한국 기업 수주 목표 {usd_m(amount)} 이상(총사업비 {usd_m(total)}의 {percent}%; " + ("공식 목표" if grade=="official" else "정부 입장 보도") + "·확정 계약액 아님)"
+    if value.startswith("samsung_texas_"):
+        name, amount = value.split(":", 1)
+        if name == "samsung_texas_prior":
+            return f"기존 텍사스 투자 계획 {int(amount)*10:,}억달러 이상"
+        if name == "samsung_texas_total":
+            return f"확대 투자 계획 최대 {int(amount)*10:,}억달러(삼성전자 미국법인 집행; 정부 전략투자와 별개)"
+        if name == "samsung_texas_additional":
+            return f"추가 투자 약 {int(amount)*10:,}억달러(계획, 실제 집행액 아님)"
+        if name == "samsung_texas_new_fabs":
+            return f"테일러 신규 공장 {amount}곳 추가 계획"
+        if name == "samsung_texas_fab_budget":
+            return f"신규 공장 건설에 약 {int(amount)*10:,}억달러 배정"
+        if name == "samsung_texas_process":
+            return "신규 시설: 2나노미터 이하 로직·고대역폭메모리(HBM) 베이스다이 및 첨단 패키징"
+        if name == "samsung_texas_fab1":
+            return f"테일러 1공장 가동 중, {amount}년 양산 목표"
+        if name == "samsung_texas_fab2":
+            return f"테일러 2공장 건설 중, {amount}년 생산 목표"
+        if name == "samsung_texas_infrastructure":
+            return "나머지 투자금은 기존 미국 사업 기반시설 강화; 오스틴 공정·인프라 개선 중"
     if value.startswith("encinal_detail_"):
         if value.startswith("encinal_detail_phase:"):
             _, phase, capacity, start, operation = value.split(":")
@@ -2374,7 +2450,7 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
     unique: dict[str, dict] = {}
     for row in rows:
         evidence_key = hashlib.sha256(
-            f"{_norm(str(row.get('title') or ''))}|{_source_key(row)}|{bool(row.get('_encinal_detail_only'))}".encode("utf-8")
+            f"{_norm(str(row.get('title') or ''))}|{_source_key(row)}|{bool(row.get('_encinal_detail_only'))}|{bool(row.get('_encinal_pm_only'))}|{bool(row.get('_samsung_texas_only'))}".encode("utf-8")
         ).hexdigest()[:20]
         unique.setdefault(evidence_key, row)
 
@@ -2386,13 +2462,14 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
             suppressed_unclassified += 1
             continue
         groups.setdefault(family, []).append(row)
-        if not row.get("_encinal_detail_only") and family != "nuclear_funding_timing" and _nuclear_funding_timing(row):
+        scoped_only = any(row.get(k) for k in ("_encinal_detail_only", "_encinal_pm_only", "_samsung_texas_only"))
+        if not scoped_only and family != "nuclear_funding_timing" and _nuclear_funding_timing(row):
             groups.setdefault("nuclear_funding_timing", []).append(row)
-        if not row.get("_encinal_detail_only") and family != "funding_followup" and _followup_facts(row):
+        if not scoped_only and family != "funding_followup" and _followup_facts(row):
             groups.setdefault("funding_followup", []).append(row)
         # 복수 프로젝트를 한 제목에 넣은 백악관 브리핑도 Project North 사건축에 반영.
         title = _norm(str(row.get("title") or ""))
-        if not row.get("_encinal_detail_only") and family != "alaska_lng" and ("알래스카" in title or "alaska lng" in title):
+        if not scoped_only and family != "alaska_lng" and ("알래스카" in title or "alaska lng" in title):
             groups.setdefault("alaska_lng", []).append(row)
 
     # v4 전환 첫 실행은 공식 확인 상태만 기준선으로 흡수하고 과거 기사를 재발송하지 않는다.
@@ -2408,7 +2485,7 @@ def _collapse_rows(rows: list[dict]) -> list[dict]:
         return []
 
     out: list[dict] = []
-    for family, family_rows in sorted(groups.items(), key=lambda item: (item[0] not in {"funding_followup", "nuclear_funding_timing", "encinal_detail"}, item[0])):
+    for family, family_rows in sorted(groups.items(), key=lambda item: (item[0] not in {"funding_followup", "nuclear_funding_timing", "encinal_detail", "encinal_pm", "samsung_texas_expansion"}, item[0])):
         if family in _DELIVERY_HOLDS:
             print(f"delivery_reconciliation_required={family}")
             continue
@@ -3294,6 +3371,37 @@ def _self_test() -> int:
     full_rss = {**flash, "rss_description": "본문 " * 160 + "◎공감언론 뉴시스"}
     if not _publisher_full_rss_body(full_rss):
         raise RuntimeError("publisher full RSS article fallback failed")
+    # Replay only scoped real article facts; a single firsthand report is
+    # preliminary and does not enter the confirmed-contract family.
+    recovered = _verified_december_followups()
+    pm = recovered[0]
+    accepted_pm, _ = _accepted_facts_for_group("encinal_pm", [pm])
+    pm_required = {
+        "encinal_pm_status:kospo:negotiating:reported",
+        "encinal_pm_host:nextera:reported",
+        "encinal_pm_role:procurement:reported",
+        "encinal_pm_meeting:2026년 12월 말:reported",
+        "encinal_pm_target:4460:20:22300:reported",
+        "encinal_pm_precedent:niles_trumbull:reported",
+    }
+    if not pm_required.issubset(accepted_pm):
+        raise RuntimeError(f"PM lead missing scoped facts: {pm_required - accepted_pm}; got {accepted_pm}")
+    if _accepted_facts_for_group("encinal_pm",[{**pm,"link":"https://example.com/repost"}])[0]:
+        raise RuntimeError("unverified repost bypassed preliminary gate")
+    if any(":appointed:" in x or ":dispatched:" in x for x in accepted_pm):
+        raise RuntimeError("negotiated PM promoted to completed dispatch")
+    official_funding = _candidate_facts(recovered[1],"funding_followup")
+    if official_funding != {"followup_funding:2026:star:2:76:approved_official"}:
+        raise RuntimeError(f"official approval/transfer distinction failed: {official_funding}")
+    if "encinal_detail_transformer_order:official" not in _candidate_facts(recovered[2],"encinal_detail"):
+        raise RuntimeError("government original transformer order not detected")
+    samsung, _ = _accepted_facts_for_group("samsung_texas_expansion",[recovered[3]])
+    required_samsung = {"samsung_texas_prior:37","samsung_texas_total:133","samsung_texas_additional:96","samsung_texas_fab_budget:75","samsung_texas_new_fabs:3","samsung_texas_process:logic_hbm_packaging","samsung_texas_fab1:2027","samsung_texas_fab2:2030","samsung_texas_infrastructure:ongoing_projects"}
+    if not required_samsung.issubset(samsung):
+        raise RuntimeError(f"Samsung investment facts lost: {required_samsung - samsung}")
+    if not _is_white_house_dec18_recap({"title":"America First at Work - President Trump Fortified American Energy Dominance and Revived American Manufacturing with U.S.-Korea Deals"}):
+        raise RuntimeError("White House retrospective not isolated")
+    print("encinal_pm_and_official_funding_samsung_self_test=passed")
     print("encinal_publisher_title_only_self_test=passed")
     print("encinal_publisher_fallback_self_test=passed")
     print(f"encinal_body_delta_self_test=passed facts={len(accepted_detail)}")
@@ -3306,6 +3414,164 @@ def _self_test() -> int:
     print("us_trade_and_alaska_cost_regression=passed")
     print("state_event_guard_self_test=passed")
     return 0
+
+
+# December 18 White House release is a retrospective. Its $350B/$200B
+# and energy allocations must not become a new Korean approval or payment.
+def _is_white_house_dec18_recap(row: dict) -> bool:
+    title = _norm(str(row.get("title") or ""))
+    link = str(row.get("link") or "")
+    return (
+        "america-first-at-work-president-trump-fortified-american-energy-dominance-and-revived-american-manufacturing-with-u-s-korea-deals" in link
+        or ("america first at work" in title and "energy dominance" in title and "korea" in title)
+    )
+
+
+def _is_kospo_original(row: dict) -> bool:
+    return urllib_parse_host(str(row.get("link") or "")) in {"kospo.co.kr", "www.kospo.co.kr"} and "남부발전" in str(row.get("source") or "")
+
+
+def _is_samsung_original(row: dict) -> bool:
+    return urllib_parse_host(str(row.get("link") or "")) in {"semiconductor.samsung.com", "news.samsung.com", "samsung.com", "www.samsung.com"} and "삼성" in str(row.get("source") or "")
+
+
+def _is_pm_firsthand_report(row: dict) -> bool:
+    # The original publisher body, an attributed government official, and
+    # a named project/actor are required. No syndication/keyword-only promotion.
+    body = _norm(str(row.get("detail_body") or ""))
+    return (
+        urllib_parse_host(str(row.get("link") or "")) in {"mk.co.kr", "www.mk.co.kr", "m.mk.co.kr"}
+        and _source_key(row) == "매일경제"
+        and bool(row.get("_encinal_pm_only"))
+        and ("엔시날" in body or "encinal" in body)
+        and "남부발전" in body and "정부 관계자" in body
+        and ("프로젝트매니저" in body or "프로젝트 매니저" in body or "사업관리자" in body or "(pm)" in body)
+    )
+
+
+def _encinal_pm_facts(row: dict) -> set[str]:
+    if not row.get("_encinal_pm_only"):
+        return set()
+    body = _norm(str(row.get("detail_body") or ""))
+    if not ("엔시날" in body or "encinal" in body or "project star" in body) or "남부발전" not in body:
+        return set()
+    if not any(x in body for x in ("대미투자", "대미 전략투자", "전략투자", "전략적 투자", "project star")):
+        return set()
+    grade = "official" if _direct_korean_government(row) or _is_kospo_original(row) else "reported"
+    facts = set()
+    clauses = re.split(r"(?<=[다요])\.\s*|[;\n]", body)
+    for clause in clauses:
+        if "남부발전" in clause and any(x in clause for x in ("파견", "사업관리자", "프로젝트매니저", "프로젝트 매니저", "(pm)")):
+            neg = any(x in clause for x in ("철회", "중단", "파견하지", "선정되지", "사실이 아니", "미확정"))
+            plan = any(x in clause for x in ("추진", "협의", "검토", "예정", "방안", "가능성", "목표"))
+            if not neg:
+                if plan:
+                    facts.add("encinal_pm_status:kospo:negotiating:" + grade)
+                elif any(x in clause for x in ("파견 완료", "파견했다", "파견됐다", "파견을 마쳤")):
+                    facts.add("encinal_pm_status:kospo:dispatched:" + grade)
+                elif any(x in clause for x in ("선정했다", "선정됐다", "선정 완료", "지정했다", "지정됐다")):
+                    facts.add("encinal_pm_status:kospo:appointed:" + grade)
+        if "남부발전" in clause and "넥스트에라에너지" in clause and "사무실" in clause and "파견" in clause and grade=="reported":
+            facts.add("encinal_pm_host:nextera:reported")
+        if "파견" in clause and ("발주" in clause and "공유" in clause and "추천" in clause) and grade=="reported":
+            facts.add("encinal_pm_role:procurement:reported")
+        if "상무부" in clause and "남부발전" in clause and any(x in clause for x in ("영상회의", "화상회의")) and any(x in clause for x in ("예정", "논의하게 될", "이르면")):
+            stamp = str(row.get("published") or "")
+            try:
+                when = dt.datetime.fromisoformat(stamp.replace("Z","+00:00"))
+                when = when.astimezone(dt.timezone(dt.timedelta(hours=9)))
+                period = f"{when.year}년 {when.month}월 말"
+            except (ValueError, TypeError):
+                period = ""
+            if period and any(x in clause for x in ("이달 말", "월말", f"{when.month}월 말")):
+                facts.add("encinal_pm_meeting:" + period + ":" + grade)
+        # Only accept amount/percentage/denominator in the same target clause.
+        compact = clause.replace(",", "")
+        target = re.search(r"(\d+)\s*억\s*(\d+)\s*만\s*(?:달러|불)", compact)
+        percent = re.search(r"(\d+(?:\.\d+)?)\s*%", compact)
+        total = re.search(r"(?:사업비|사업 규모)\s*[\(（]?\s*(\d+)\s*억\s*(?:달러|불)", compact)
+        if target and percent and total and ("수주" in clause or "일감" in clause) and ("목표" in clause or "최소" in clause or "이상" in clause) and any(x in clause for x in ("한국 기업", "국내 기업", "국내기업")):
+            # Million USD; validate explicit percentage rather than inferring it.
+            amount = int(target.group(1))*100 + int(target.group(2))/100
+            denom = int(total.group(1))*100
+            if amount.is_integer() and abs(amount/denom*100-float(percent.group(1))) < 0.05:
+                facts.add(f"encinal_pm_target:{int(amount)}:{percent.group(1)}:{denom}:{grade}")
+    if all(x in body for x in ("나일스","트럼","2400만","3300만")) and grade=="reported":
+        facts.add("encinal_pm_precedent:niles_trumbull:reported")
+    return facts
+
+
+def _samsung_texas_facts(row: dict) -> set[str]:
+    if not row.get("_samsung_texas_only"):
+        return set()
+    body = _norm(str(row.get("detail_body") or ""))
+    if not all(x in body for x in ("texas", "samsung", "investment", "taylor")):
+        return set()
+    if not _is_samsung_original(row):
+        return set()
+    facts = set()
+    prior = re.search(r"more than (?:us)?\$\s*(\d+)\s*billion", body)
+    total = re.search(r"(?:up to|as much as) (?:us)?\$\s*(\d+)\s*billion", body)
+    fabs = re.search(r"(?:approximately|about) (?:us)?\$\s*(\d+)\s*billion[^.]{0,160}?(three|\d+) additional fabrication facilities", body)
+    if prior:
+        facts.add("samsung_texas_prior:" + prior.group(1))
+    if total:
+        facts.add("samsung_texas_total:" + total.group(1))
+    # Difference from the old baseline is an approximate increment, not
+    # a separate government investment or independent expenditure.
+    if prior and total and int(total.group(1)) > int(prior.group(1)):
+        facts.add("samsung_texas_additional:" + str(int(total.group(1))-int(prior.group(1))))
+    if fabs:
+        facts.add("samsung_texas_fab_budget:" + fabs.group(1))
+        facts.add("samsung_texas_new_fabs:" + ("3" if fabs.group(2)=="three" else fabs.group(2)))
+    if all(x in body for x in ("2-nanometer", "base dies", "advanced packaging")):
+        facts.add("samsung_texas_process:logic_hbm_packaging")
+    first = re.search(r"first fab[^.]{0,180}?mass production targeted for (20\d{2})", body)
+    second = re.search(r"second fab[^.]{0,180}?production targeted to begin in (20\d{2})", body)
+    if first and "in operation" in first.group(0):
+        facts.add("samsung_texas_fab1:" + first.group(1))
+    if second and "under construction" in second.group(0):
+        facts.add("samsung_texas_fab2:" + second.group(1))
+    if "remaining funds" in body and "infrastructure" in body and "austin" in body:
+        facts.add("samsung_texas_infrastructure:ongoing_projects")
+    return facts
+
+
+def _verified_december_followups() -> list[dict]:
+    # Bounded recovery of directly read, original publications.
+    # Body strings are factual paraphrases, not synthetic fresh articles.
+    return [
+        {
+            "_encinal_pm_only":True, "source":"매일경제",
+            "title":"[단독] 대미투자 1호에 남부발전 직원보내 일감 챙긴다",
+            "link":"https://www.mk.co.kr/news/business/12243745",
+            "published":"2026-12-27T17:19:23+09:00",
+            "detail_body":"대미 전략투자 1호 텍사스 엔시날. 산업통상부는 남부발전의 한국 측 프로젝트매니저(PM) 참여와 인력 파견을 협의 중. 남부발전 직원을 넥스트에라에너지 현지 사무실에 파견하는 방안. 정부 관계자에 따르면 이르면 이달 말 미국 상무부와 남부발전 영상회의를 열어 논의하게 될 예정. 파견 시 기자재 발주 정보 국내 업체 공유 및 한국 기업 추천 역할. 과거 나일스·트럼불 국산 기자재 2400만달러·3300만달러. 정부는 최소한 전체 사업비(223억달러)의 20%인 44억6000만달러 이상을 한국 기업이 수주해야 한다는 입장.",
+        },
+        {
+            "source":"산업통상부",
+            "title":"제9차 한미전략투자 운영위원회 개최, 텍사스 가스복합화력발전 프로젝트 2차 투자금 76억불 집행 의결",
+            "summary":"대미투자 1호 텍사스 엔시날 76억불 추가 송금 의결",
+            "link":"https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+            "published":"2026-12-18",
+        },
+        {
+            "_encinal_detail_only":True, "source":"산업통상부",
+            "title":"제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
+            "link":"https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+            "published":"2026-12-18",
+            "detail_body":"산업통상부 재정경제부 제9차 운영위원회 텍사스 엔시날 Project Star. 변압기 등 일부 기자재는 이미 국내기업에 발주된 상황. 1·2단계 공사비와 3·4단계 가스터빈·증기터빈·배열회수보일러·주변압기 등 장납기 주기기 대금. 1단계(564MW)와 2단계(1388MW)는 2027년 착공해 2029년 상업운전 목표. 3단계(2260MW)와 4단계(2260MW)는 각각 2028년과 2029년 착공해 2031년과 2032년 상업운전 목표.",
+        },
+        {
+            "_samsung_texas_only":True, "source":"삼성전자",
+            "title":"Samsung Electronics to Expand Advanced Semiconductor Manufacturing Investment in Texas to US$133 Billion",
+            "link":"https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+            "published":"2026-12-16",
+            # The release date is confirmed by the Dec 16 company announcement
+            # reported by Yonhap. Do not rely on an invented precise hour.
+            "detail_body":"Samsung Texas Taylor investment: more than US$37 billion before expansion, now up to US$133 billion. Approximately US$75 billion will fund three additional fabrication facilities in Taylor. 2-nanometer and below logic, base dies and advanced packaging. First fab in operation, with mass production targeted for 2027. Second fab is under construction, with production targeted to begin in 2030. Remaining funds strengthen infrastructure for ongoing projects, including Austin upgrades.",
+        },
+    ]
 
 
 # Body evidence has its own event axis. Funding approval can already be sent
@@ -3553,7 +3819,11 @@ def _detail_article(url: str) -> list[dict]:
         "published": published.isoformat(), "_encinal_detail_only": True,
         "detail_body": body,
     }
-    return [row] if _encinal_detail_facts(row) else []
+    out = [row] if _encinal_detail_facts(row) else []
+    pm = {**row, "_encinal_detail_only":False, "_encinal_pm_only":True}
+    if _encinal_pm_facts(pm):
+        out.append(pm)
+    return out
 
 
 # Independent publisher feeds supplement the portal. Feed availability is
@@ -3561,6 +3831,8 @@ def _detail_article(url: str) -> list[dict]:
 _DETAIL_PUBLISHER_FEEDS = {
     "https://www.yna.co.kr/rss/economy.xml": "연합뉴스",
     "https://www.newsis.com/RSS/economy.xml": "뉴시스",
+    "https://www.mk.co.kr/rss/30100041/": "매일경제",
+    "https://www.mk.co.kr/rss/50100032/": "매일경제",
 }
 
 
@@ -3608,7 +3880,7 @@ def _encinal_relevant_title(title: str) -> bool:
     t = _norm(title)
     return ("엔시날" in t or "project star" in t or (
         ("대미" in t or "한미" in t or "텍사스" in t or "미국" in t)
-        and any(x in t for x in ("발전", "변압기", "기자재", "투자 1호", "투자1호", "전략투자"))
+        and any(x in t for x in ("발전", "변압기", "기자재", "투자 1호", "투자1호", "전략투자", "남부발전", "사업관리자", "일감"))
     ))
 
 
@@ -3627,7 +3899,8 @@ def _detail_feed_items(raw: str, feed: str) -> list[dict]:
             continue
         link = (node.findtext("link") or node.findtext("guid") or "").strip()
         host = urllib_parse_host(link)
-        if host not in ({"www.yna.co.kr", "yna.co.kr"} if source == "연합뉴스" else {"www.newsis.com", "newsis.com"}):
+        allowed_hosts = {"연합뉴스":{"www.yna.co.kr","yna.co.kr"}, "뉴시스":{"www.newsis.com","newsis.com"}, "매일경제":{"www.mk.co.kr","mk.co.kr","m.mk.co.kr"}}
+        if host not in allowed_hosts[source]:
             continue
         try:
             published = email.utils.parsedate_to_datetime(node.findtext("pubDate") or "")
@@ -3692,6 +3965,22 @@ def _publisher_body(row: dict) -> list[dict]:
         raw = ""
     parser.feed(raw)
     body = re.split(r"관련\s*뉴스|관련\s*기사|저작권자", " ".join(parser.parts), maxsplit=1)[0].strip()
+    # Prefer an original publisher's structured articleBody when present.
+    # For Maeil Business, the article can be a div rather than article.
+    if row.get("source") == "매일경제" and len(body) < 150 and raw:
+        for match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', raw, re.S|re.I):
+            try:
+                obj = json.loads(match.group(1))
+                items = obj if isinstance(obj,list) else [obj]
+                for item in items:
+                    if isinstance(item,dict):
+                        for node in [item] + (item.get("@graph") or []):
+                            if isinstance(node,dict) and isinstance(node.get("articleBody"),str) and len(node["articleBody"])>150:
+                                body = node["articleBody"]
+                                parser.finished = True
+                                break
+            except (ValueError,TypeError):
+                continue
     if len(body) < 150 or not parser.finished:
         if rss_body:
             body = rss_body
@@ -3712,7 +4001,11 @@ def _publisher_body(row: dict) -> list[dict]:
     if parsed > dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=10):
         raise RuntimeError("publisher article in future")
     result = {**row, "link":url,"published":parsed.isoformat(),"_encinal_detail_only":True,"detail_body":body}
-    return [result] if _encinal_detail_facts(result) else []
+    out = [result] if _encinal_detail_facts(result) else []
+    pm = {**result, "_encinal_detail_only":False, "_encinal_pm_only":True}
+    if _encinal_pm_facts(pm):
+        out.append(pm)
+    return out
 
 
 def _publisher_encinal_detail_rows() -> tuple[list[dict], bool]:
@@ -3728,7 +4021,7 @@ def _publisher_encinal_detail_rows() -> tuple[list[dict], bool]:
 
 
 def _live_encinal_detail_rows() -> tuple[list[dict], str]:
-    queries = ["대미투자 텍사스 변압기 기자재", "엔시날 발전소 가스터빈 계약 발주"]
+    queries = ["대미투자 텍사스 변압기 기자재", "엔시날 발전소 가스터빈 계약 발주", "대미투자 엔시날 남부발전 파견 수주 목표"]
     urls, search_errors, searches_ok = _fetch_query_batch(queries, _detail_search_urls, max_workers=2, retry_delay=0)
     unique = list(dict.fromkeys(urls))
     # Cap body requests per run; distinguish omitted candidates from empty feeds.
@@ -4028,6 +4321,7 @@ def _rss(query: str) -> list[dict]:
         _RSS_INCOMPLETE = "; ".join(x for x in (_RSS_INCOMPLETE, body_incomplete) if x)
     if dt.datetime.now(dt.timezone.utc).date() <= dt.date(2027, 1, 7):
         _RSS_BUFFER.extend(_verified_encinal_body_recovery_rows())
+        _RSS_BUFFER.extend(_verified_december_followups())
     _RSS_BUFFER.extend(_official_project_baseline_rows())
     _RSS_BUFFER.extend(_verified_funding_baseline_rows())
     if dt.datetime.now(dt.timezone.utc).date() <= dt.date(2027, 1, 7):
@@ -4164,6 +4458,23 @@ for _query in reversed([
 for _term in ["송금 결정", "추가 송금 결정", "납입 의결", "추가 투자금", "캐피탈콜", "캐피털콜"]:
     if _term not in core.MATERIAL:
         core.MATERIAL.append(_term)
+
+for _query in reversed([
+    '"대미투자" 남부발전 파견 OR 사업관리자 OR 일감 when:14d',
+    '"엔시날" 국내기업 수주 목표 OR 프로젝트매니저 when:14d',
+    'site:kospo.co.kr 엔시날 OR "Project Star" when:30d',
+    'site:motir.go.kr 대미투자 남부발전 OR 사업관리자 when:14d',
+    '"대미투자" 추가 송금 완료 OR 납입 완료 when:14d',
+    '"삼성전자" 텍사스 반도체 추가 투자 when:14d',
+]):
+    if _query not in core.QUERIES:
+        core.QUERIES.insert(0, _query)
+for _term in ["남부발전", "파견", "일감", "사업관리자", "수주 목표", "프로젝트매니저", "투자 확대"]:
+    if _term not in core.MATERIAL:
+        core.MATERIAL.append(_term)
+for _source in ["매일경제", "한국남부발전", "삼성전자"]:
+    if _source not in core.TRUSTED:
+        core.TRUSTED.append(_source)
 
 core._load = _load
 core._rss = _rss

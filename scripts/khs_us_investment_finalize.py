@@ -670,6 +670,8 @@ _COMPACT_LABELS = {
     "westinghouse_stake": "웨스팅하우스 지분",
     "encinal": "텍사스 엔시날(Project Star)",
     "encinal_detail": "텍사스 엔시날 | 국내 발주·사업 진척",
+    "encinal_pm": "텍사스 엔시날 | 국내 수주·남부발전 참여",
+    "samsung_texas_expansion": "삼성전자 | 텍사스 자체 투자 확대",
     "alaska_lng": "알래스카 LNG(Project North)",
     "ercot_large_load": "텍사스 전력망",
     "power_equipment_supply": "발전 기자재·대체전원",
@@ -699,6 +701,8 @@ def _delta_next(family: str) -> str:
         "westinghouse_stake": "최종계약·실사·규제승인·거래종결",
         "encinal": "계약 상대·기자재 발주·전력구매계약·착공",
         "encinal_detail": "실제 국내 공급사·계약금액·물량·납기·가스터빈/EPC 본계약·인허가·전력구매계약",
+        "encinal_pm": "영상회의 결과·PM 선정/실제 파견·확정 발주 및 업체별 금액·납기",
+        "samsung_texas_expansion": "공장별 투자 집행·착공·장비 발주·양산·고객 계약",
         "alaska_lng": "법률·최종투자결정·금융종결·한국 투자 승인",
         "ercot_large_load": "계통 승인·전원 인가·실제 가동",
         "power_equipment_supply": "제조사·확정 발주·물량·납기",
@@ -823,6 +827,14 @@ def _compact_delta(events: list[dict], state: dict, lookup_time: str) -> str:
             )
             parts.append("정부·언론 근거별 단계 구분" if direct else "정부 발표 인용 보도 기준 · 정부 원문 미확보")
             parts += _encinal_grouped_lines(display)
+        if family == "encinal_pm":
+            parts += ["정부·당사자 확인 전 선행 신호는 계약·파견 완료와 분리", "", "<b>■ 국내 기업 참여·수주 목표</b>"]
+            priority = ("status", "target", "meeting", "host", "role", "precedent")
+            display = sorted(display,key=lambda x:(next((i for i,k in enumerate(priority) if str(x.get("fact","")).startswith("encinal_pm_"+k)),len(priority)),str(x.get("fact",""))))
+        if family == "samsung_texas_expansion":
+            parts += ["회사 자체 투자 계획 · 정부 전략투자금과 중복 합산 금지", "", "<b>■ 투자액·공장 일정</b>"]
+            priority = ("prior","total","additional","fab_budget","new_fabs","process","fab1","fab2","infrastructure")
+            display = sorted(display,key=lambda x:(next((i for i,k in enumerate(priority) if str(x.get("fact","")).startswith("samsung_texas_"+k+":")),len(priority)),str(x.get("fact",""))))
         for change in display:
             value = str(change.get("label") or "").strip()
             previous = str(change.get("previous") or "").strip()
