@@ -842,6 +842,390 @@
       "run_id": "50706704594",
       "started_at": "2026-12-21T01:19:56.670425+00:00",
       "confirmed_at": "2026-12-21T01:19:59.733933+00:00"
+    },
+    "a07a684dae6764242e68c46b5e3e050e41731a1ec1d32373f6bb952bb87f2cac": {
+      "status": "in_flight",
+      "events": [
+        {
+          "key": "stateevt_3640368d09b1a1d7a2f6",
+          "semantic_key": "eventstate_semiconductor_investment_3640368d09b1a1d7a2f6",
+          "family": "semiconductor_investment",
+          "title": "[상태 변화] 반도체 대미투자 — 반도체 대미투자 1330억달러",
+          "source": "레디앙",
+          "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9tNS1vSy1ZUzNTbFJ6RFpGaHZ3NnYwXzVjRGFib3JwNFJKcC1PVE44aEpNdDZHREk3VnQyeXNnQWRKaWR3ZUo5YXNnQjJPY2Fmc3oyTzJfOU40T2Y4SFltZkozRU1VYVlS?oc=5",
+          "published": "2026-12-18T02:01:34+00:00",
+          "delta": [
+            "semiconductor_investment_usd:1330억"
+          ],
+          "display": [
+            {
+              "fact": "semiconductor_investment_usd:1330억",
+              "label": "반도체 대미투자 1330억달러",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "레디앙",
+                  "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9tNS1vSy1ZUzNTbFJ6RFpGaHZ3NnYwXzVjRGFib3JwNFJKcC1PVE44aEpNdDZHREk3VnQyeXNnQWRKaWR3ZUo5YXNnQjJPY2Fmc3oyTzJfOU40T2Y4SFltZkozRU1VYVlS?oc=5",
+                  "published": "2026-12-18T02:01:34+00:00"
+                },
+                {
+                  "source": "조선일보",
+                  "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPdXpOSXV4eDV4ZWNmY21yUDQ2c1NkZUJsbnQzS1dxZ2ltenZidTNlRl9qRGRlQlV3YlBQcWNLZW5NNEF2c1ROTHJKWFRUeTJmYWNYc2pCb3plWWZiLTB2ZlFfWG9IQWJ6TlJRWEtDT21WNERZOUFET09razkwbUpsUFdVYw?oc=5",
+                  "published": "2026-12-17T08:00:00+00:00"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-27T08:43:58.183410+00:00",
+          "bucket": {
+            "facts": [
+              "semiconductor_investment_usd:1330억"
+            ],
+            "slots": {
+              "semiconductor_investment|semiconductor_investment_usd": "semiconductor_investment_usd:1330억"
+            },
+            "initialized_at": "2026-12-27T08:44:13.961773+00:00",
+            "updated_at": "2026-12-27T08:44:13.961773+00:00",
+            "last_title": "삼성전자, 美 텍사스 반도체 투자 1330억달러로 확대...첨단 생산거점 강화 - 레디앙",
+            "last_source": "레디앙",
+            "evidence": [
+              {
+                "source": "조선일보",
+                "title": "삼성전자, 美 반도체 투자 1330억달러로 확대…테일러 공장 3곳 더 짓는다 - 조선일보",
+                "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPdXpOSXV4eDV4ZWNmY21yUDQ2c1NkZUJsbnQzS1dxZ2ltenZidTNlRl9qRGRlQlV3YlBQcWNLZW5NNEF2c1ROTHJKWFRUeTJmYWNYc2pCb3plWWZiLTB2ZlFfWG9IQWJ6TlJRWEtDT21WNERZOUFET09razkwbUpsUFdVYw?oc=5",
+                "published": "2026-12-17T08:00:00+00:00"
+              },
+              {
+                "source": "레디앙",
+                "title": "삼성전자, 美 텍사스 반도체 투자 1330억달러로 확대...첨단 생산거점 강화 - 레디앙",
+                "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9tNS1vSy1ZUzNTbFJ6RFpGaHZ3NnYwXzVjRGFib3JwNFJKcC1PVE44aEpNdDZHREk3VnQyeXNnQWRKaWR3ZUo5YXNnQjJPY2Fmc3oyTzJfOU40T2Y4SFltZkozRU1VYVlS?oc=5",
+                "published": "2026-12-18T02:01:34+00:00"
+              },
+              {
+                "source": "스타뉴스",
+                "title": "삼성전자, 미국 반도체 투자 1330억 달러로 확대…테일러 공장 3곳 추가 건설 - 스타뉴스",
+                "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9KNl9oUDljVTZkMm9JTVQzb2VCTDFQRFoxclhQZUNJNzllZTkwYWh5cGdQbTYtX2c0YUMxWF93UlVPYkExMmVBUlU5eDFJQ3hkdE1vZTE1VTlaRGVsZXBWYk5sVl9MbDEtREdQZzdhcl9tR2pUVFZmbVpoVkhtUkk?oc=5",
+                "published": "2026-12-17T08:00:00+00:00"
+              }
+            ]
+          }
+        },
+        {
+          "key": "stateevt_111c3fe26e6da1e3c8ec",
+          "semantic_key": "eventstate_encinal_detail_111c3fe26e6da1e3c8ec",
+          "family": "encinal_detail",
+          "title": "[상태 변화] 텍사스 엔시날 기자재·사업 진척 — 국내 변압기 등 일부 기자재 실제 발주 정부 원문 확인(기업명·금액·물량 별도 확인)",
+          "source": "산업통상부",
+          "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+          "published": "2026-12-18",
+          "delta": [
+            "encinal_detail_transformer_order:official"
+          ],
+          "display": [
+            {
+              "fact": "encinal_detail_transformer_order:official",
+              "label": "국내 변압기 등 일부 기자재 실제 발주 정부 원문 확인(기업명·금액·물량 별도 확인)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "산업통상부",
+                  "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+                  "published": "2026-12-18"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-27T08:43:58.183410+00:00",
+          "bucket": {
+            "facts": [
+              "encinal_detail_additional_supply:negotiating",
+              "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "encinal_detail_epc:negotiation",
+              "encinal_detail_first_use:confirmed_report",
+              "encinal_detail_first_use_until:1:2027- 1분기",
+              "encinal_detail_local_candidates:recommended",
+              "encinal_detail_monitoring:us_office",
+              "encinal_detail_phase:1:564:2027:2029",
+              "encinal_detail_phase:2:1388:2027:2029",
+              "encinal_detail_phase:3:2260:2028:2031",
+              "encinal_detail_phase:4:2260:2029:2032",
+              "encinal_detail_preparation:reported",
+              "encinal_detail_receiver:planned_ispv",
+              "encinal_detail_risk:credit_customer",
+              "encinal_detail_risk:procurement",
+              "encinal_detail_second_use:plan_report",
+              "encinal_detail_second_use_items:hrsg_transformer",
+              "encinal_detail_slot_land:final_signature",
+              "encinal_detail_transformer_order:official",
+              "encinal_detail_transformer_order:reported"
+            ],
+            "slots": {
+              "encinal_detail|encinal_detail_additional_supply:negotiating": "encinal_detail_additional_supply:negotiating",
+              "encinal_detail|encinal_detail_contract_target:gt_epc": "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "encinal_detail|encinal_detail_epc:negotiation": "encinal_detail_epc:negotiation",
+              "encinal_detail|encinal_detail_first_use:confirmed_report": "encinal_detail_first_use:confirmed_report",
+              "encinal_detail|encinal_detail_first_use_until:1": "encinal_detail_first_use_until:1:2027- 1분기",
+              "encinal_detail|encinal_detail_local_candidates:recommended": "encinal_detail_local_candidates:recommended",
+              "encinal_detail|encinal_detail_monitoring:us_office": "encinal_detail_monitoring:us_office",
+              "encinal_detail|encinal_detail_phase:1": "encinal_detail_phase:1:564:2027:2029",
+              "encinal_detail|encinal_detail_phase:2": "encinal_detail_phase:2:1388:2027:2029",
+              "encinal_detail|encinal_detail_phase:3": "encinal_detail_phase:3:2260:2028:2031",
+              "encinal_detail|encinal_detail_phase:4": "encinal_detail_phase:4:2260:2029:2032",
+              "encinal_detail|encinal_detail_preparation:reported": "encinal_detail_preparation:reported",
+              "encinal_detail|encinal_detail_receiver:planned_ispv": "encinal_detail_receiver:planned_ispv",
+              "encinal_detail|encinal_detail_risk:credit_customer": "encinal_detail_risk:credit_customer",
+              "encinal_detail|encinal_detail_risk:procurement": "encinal_detail_risk:procurement",
+              "encinal_detail|encinal_detail_second_use:plan_report": "encinal_detail_second_use:plan_report",
+              "encinal_detail|encinal_detail_second_use_items:hrsg_transformer": "encinal_detail_second_use_items:hrsg_transformer",
+              "encinal_detail|encinal_detail_slot_land:final_signature": "encinal_detail_slot_land:final_signature",
+              "encinal_detail|encinal_detail_transformer_order:official": "encinal_detail_transformer_order:official",
+              "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported"
+            },
+            "initialized_at": "2026-12-18T05:31:32.753239+00:00",
+            "updated_at": "2026-12-27T08:44:13.939431+00:00",
+            "last_title": "제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
+            "last_source": "산업통상부",
+            "evidence": [
+              {
+                "source": "산업통상부",
+                "title": "제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
+                "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+                "published": "2026-12-18"
+              }
+            ]
+          }
+        },
+        {
+          "key": "stateevt_33b2a81c0f2b094db3c4",
+          "semantic_key": "eventstate_funding_followup_33b2a81c0f2b094db3c4",
+          "family": "funding_followup",
+          "title": "[상태 변화] 대미투자 후속 자금·추가 송금 — 2026년 텍사스 엔시날 2차 76억달러 의결 공식 확인",
+          "source": "산업통상부",
+          "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+          "published": "2026-12-18",
+          "delta": [
+            "followup_funding:2026:star:2:76:approved_official"
+          ],
+          "display": [
+            {
+              "fact": "followup_funding:2026:star:2:76:approved_official",
+              "label": "2026년 텍사스 엔시날 2차 76억달러 의결 공식 확인",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "산업통상부",
+                  "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+                  "published": "2026-12-18"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-27T08:43:58.183410+00:00",
+          "bucket": {
+            "facts": [
+              "followup_due_date_et_reported:2026-12-22",
+              "followup_funding:2026:investment:2:76:request_reported",
+              "followup_funding:2026:star:2:76:approval_reported",
+              "followup_funding:2026:star:2:76:approved_official",
+              "followup_funding:2026:star:2:76:request_reported",
+              "followup_funding:2026:star:2:76:review_reported",
+              "followup_request_date_reported:2026-10-15"
+            ],
+            "slots": {
+              "funding_followup|followup_due_date_et_reported:2026-12-22": "followup_due_date_et_reported:2026-12-22",
+              "funding_followup|followup_funding:2026:investment:2:76:request_reported": "followup_funding:2026:investment:2:76:request_reported",
+              "funding_followup|followup_funding:2026:star:2:76:approval_reported": "followup_funding:2026:star:2:76:approval_reported",
+              "funding_followup|followup_funding:2026:star:2:76:approved_official": "followup_funding:2026:star:2:76:approved_official",
+              "funding_followup|followup_funding:2026:star:2:76:request_reported": "followup_funding:2026:star:2:76:request_reported",
+              "funding_followup|followup_funding:2026:star:2:76:review_reported": "followup_funding:2026:star:2:76:review_reported",
+              "funding_followup|followup_request_date_reported:2026-10-15": "followup_request_date_reported:2026-10-15"
+            },
+            "initialized_at": "2026-12-08T07:50:10.574554+00:00",
+            "updated_at": "2026-12-27T08:44:13.942269+00:00",
+            "last_title": "제9차 한미전략투자 운영위원회 개최, 텍사스 가스복합화력발전 프로젝트 2차 투자금 76억불 집행 의결",
+            "last_source": "산업통상부",
+            "evidence": [
+              {
+                "source": "산업통상부",
+                "title": "제9차 한미전략투자 운영위원회 개최, 텍사스 가스복합화력발전 프로젝트 2차 투자금 76억불 집행 의결",
+                "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
+                "published": "2026-12-18"
+              }
+            ]
+          }
+        },
+        {
+          "key": "stateevt_ae9f2c5b6c2c831f5205",
+          "semantic_key": "eventstate_samsung_texas_expansion_ae9f2c5b6c2c831f5205",
+          "family": "samsung_texas_expansion",
+          "title": "[상태 변화] 삼성전자 텍사스 자체 투자 — 추가 투자 약 960억달러(계획, 실제 집행액 아님) · 테일러 1공장 가동 중, 2027년 양산 목표 · 테일러 2공장 건설 중, 2030년 생산 목표 · 신규 공장 건설에 약 750억달러 배정 · 나머지 투자금은 기존 미국 사업 기반시설 강화; 오스틴 공정·인프라 개선 중 · 테일러 신규 공장 3곳 추가 계획",
+          "source": "삼성전자",
+          "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+          "published": "2026-12-16",
+          "delta": [
+            "samsung_texas_additional:96",
+            "samsung_texas_fab1:2027",
+            "samsung_texas_fab2:2030",
+            "samsung_texas_fab_budget:75",
+            "samsung_texas_infrastructure:ongoing_projects",
+            "samsung_texas_new_fabs:3",
+            "samsung_texas_prior:37",
+            "samsung_texas_process:logic_hbm_packaging",
+            "samsung_texas_total:133"
+          ],
+          "display": [
+            {
+              "fact": "samsung_texas_additional:96",
+              "label": "추가 투자 약 960억달러(계획, 실제 집행액 아님)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_fab1:2027",
+              "label": "테일러 1공장 가동 중, 2027년 양산 목표",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_fab2:2030",
+              "label": "테일러 2공장 건설 중, 2030년 생산 목표",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_fab_budget:75",
+              "label": "신규 공장 건설에 약 750억달러 배정",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_infrastructure:ongoing_projects",
+              "label": "나머지 투자금은 기존 미국 사업 기반시설 강화; 오스틴 공정·인프라 개선 중",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_new_fabs:3",
+              "label": "테일러 신규 공장 3곳 추가 계획",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_prior:37",
+              "label": "기존 텍사스 투자 계획 370억달러 이상",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_process:logic_hbm_packaging",
+              "label": "신규 시설: 2나노미터 이하 로직·고대역폭메모리(HBM) 베이스다이 및 첨단 패키징",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            },
+            {
+              "fact": "samsung_texas_total:133",
+              "label": "확대 투자 계획 최대 1,330억달러(삼성전자 미국법인 집행; 정부 전략투자와 별개)",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "삼성전자",
+                  "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                  "published": "2026-12-16"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-27T08:43:58.183410+00:00",
+          "bucket": {
+            "facts": [
+              "samsung_texas_additional:96",
+              "samsung_texas_fab1:2027",
+              "samsung_texas_fab2:2030",
+              "samsung_texas_fab_budget:75",
+              "samsung_texas_infrastructure:ongoing_projects",
+              "samsung_texas_new_fabs:3",
+              "samsung_texas_prior:37",
+              "samsung_texas_process:logic_hbm_packaging",
+              "samsung_texas_total:133"
+            ],
+            "slots": {
+              "samsung_texas_expansion|samsung_texas_additional": "samsung_texas_additional:96",
+              "samsung_texas_expansion|samsung_texas_fab1": "samsung_texas_fab1:2027",
+              "samsung_texas_expansion|samsung_texas_fab2": "samsung_texas_fab2:2030",
+              "samsung_texas_expansion|samsung_texas_fab_budget": "samsung_texas_fab_budget:75",
+              "samsung_texas_expansion|samsung_texas_infrastructure": "samsung_texas_infrastructure:ongoing_projects",
+              "samsung_texas_expansion|samsung_texas_new_fabs": "samsung_texas_new_fabs:3",
+              "samsung_texas_expansion|samsung_texas_prior": "samsung_texas_prior:37",
+              "samsung_texas_expansion|samsung_texas_process": "samsung_texas_process:logic_hbm_packaging",
+              "samsung_texas_expansion|samsung_texas_total": "samsung_texas_total:133"
+            },
+            "initialized_at": "2026-12-27T08:44:13.943489+00:00",
+            "updated_at": "2026-12-27T08:44:13.943489+00:00",
+            "last_title": "Samsung Electronics to Expand Advanced Semiconductor Manufacturing Investment in Texas to US$133 Billion",
+            "last_source": "삼성전자",
+            "evidence": [
+              {
+                "source": "삼성전자",
+                "title": "Samsung Electronics to Expand Advanced Semiconductor Manufacturing Investment in Texas to US$133 Billion",
+                "link": "https://semiconductor.samsung.com/sas/local-news/samsung-electronics-to-expand-advanced-semiconductor-manufacturing-investment-in-texas-to-us133-billion/",
+                "published": "2026-12-16"
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": 1,
+      "message_ids": [],
+      "run_id": "52083157666",
+      "started_at": "2026-12-27T08:44:15.841610+00:00"
     }
   }
 }
