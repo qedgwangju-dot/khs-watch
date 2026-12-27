@@ -68,6 +68,8 @@ class LiveQuality(unittest.TestCase):
             ("고배당 ETF가 답일까", "연 4%를 주는 ETF를 매수할걸 하는 생각이 들었다."),
             ("신약 판권 계약 확정…다른 업체 경영진 지분 매도 [바이오 주간 결산]",
              "12월 넷째 주에는 두 기업의 소식이 전해졌다. 지난주 지분을 처분했다."),
+            ("경매 지연에 집 못 팔아 세금 폭탄, 불복 결과는",
+             "A씨가 취득한 주택은 공동소유여서 지분 처분이 쉽지 않았다. 조세심판원에 불복했다."),
         ]
         for lane in ("preopen", "live"):
             with patch.dict(os.environ, RADAR_RUN_MODE=lane):
@@ -82,6 +84,8 @@ class LiveQuality(unittest.TestCase):
             ("유통사, 한파에 난방가전 매출 34% 증가", samples[0][1] + " 회사는 올해 가이던스를 상향했다."),
             ("지역 인재 양성 사업 장비 공급 계약 체결", samples[2][1]),
             ("레버리지 ETF 예탁금 규제 강화", samples[6][1]),
+            ("정부, 다주택자 취득세 시행령 개정", samples[-1][1]),
+            ("상장사 주식 지분 처분 후 양도세 불복", samples[-1][1]),
         ):
             self.assertFalse(m.non_catalyst_context(title, body))
 

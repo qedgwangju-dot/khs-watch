@@ -4727,6 +4727,13 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
 
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
+    if (re.search(r"세금|취득세|양도세|상속세|과세|불복", title)
+            and re.search(r"주택|아파트|집\s*(?:못|팔|한\s*채)|부동산", title + " " + body[:300])
+            and re.search(r"[A-Z가-힣]\s*씨(?:가|의|는|에|[.·,])|개인\s*납세자", body[:800])
+            and re.search(r"불복|심판청구|심판원|부과처분|과세관청", body[:800])
+            and not re.search(r"상장사|기업|주식|리츠|부동산\s*PF|세법|개정|시행령|정책|정부|"
+                              r"세율\s*(?:인상|인하)|대법원|위헌|판례\s*변경", title)):
+        return "personal_housing_tax_dispute_not_an_issuer_stake"
     if (re.search(r"\[[^]]{0,15}(?:주간\s*결산|한\s*주\s*요약|주간\s*종합)\]", title)
             and re.search(r"…|\.{3}|·.{0,15}등", title)
             and re.search(r"이번\s*주|지난\s*한\s*주|[첫둘셋넷다섯]+째\s*주|한\s*주간", body[:500])
