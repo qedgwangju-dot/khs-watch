@@ -6117,6 +6117,16 @@ def headline_population_core(title: str, rows: list[str]) -> str:
     return ""
 
 
+def house_price_basis(text: str) -> str:
+    if not re.search(r"집값|주택\s*가격", text):
+        return ""
+    real = re.search(r"실질\s*(?:집값|주택\s*가격)|물가(?:\s*상승분)?[을를]?\s*(?:뺀|빼면|제외한|제외하면)", text)
+    nominal = re.search(r"명목\s*(?:집값|주택\s*가격)", text)
+    if real and not nominal:
+        return "real"
+    return "nominal" if nominal and not real else ""
+
+
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
@@ -6129,6 +6139,45 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     def complete(value: str) -> str:
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
+
+    # Do not let a nominal example or a country breakdown replace the index.
+    basis = house_price_basis(title)
+    if basis and re.search(r"세계|글로벌", title) and not re.search(r"전망|예상|추정", title):
+        falling = r"하락|내림세|뒷걸음|떨어|내렸"
+        rising = r"상승|오름세|올랐"
+        movement = falling if re.search(falling, title) else rising if re.search(rising, title) else ""
+        for i, row in enumerate(rows[:10]):
+            if (house_price_basis(row) != basis or not re.search(r"(?:세계|글로벌)\s*(?:실질|명목)?\s*(?:집값|주택\s*가격)", row)
+                    or not re.search(r"\d+(?:\.\d+)?\s*%", row) or not re.search(r"분기|전년|년\s*전|전월", row)
+                    or re.search(r"전망|예상|아니|않았", row) or not complete(row)
+                    or (movement and not re.search(movement, row))):
+                continue
+            fact = complete(row)
+            if basis == "real" and "물가" in title and "물가" not in fact and movement:
+                intro = next((complete(r) for r in rows[:i] if "물가" in r and house_price_basis(r) == basis
+                              and re.search(r"(?:세계|글로벌)\s*(?:집값|주택\s*가격)", r)
+                              and re.search(movement, r) and not re.search(r"전망|예상|아니|않았|%", r)
+                              and complete(r) and len(r) + len(row) < 185), "")
+                if intro:
+                    fact = intro + " " + fact
+            following = rows[i + 1] if i + 1 < len(rows) else ""
+            if (movement and re.search(r"\d+\s*개?\s*분기\s*연속\s*(?:" + movement + ")", following)
+                    and not re.search(r"집값|주택|명목|실질|전망|예상|%", following)
+                    and re.match(r"(?:\d{4}년\s*이후\s*가장\s*큰\s*(?:하락|상승)폭으로,\s*)?\d+\s*개?\s*분기", following)
+                    and complete(following) and len(fact) + len(following) <= 190):
+                return fact + " " + complete(following)
+            return fact
+
+    if re.search(r"글로벌|해외|세계", title) and re.search(r"(?:솔루션|설루션|서비스).{0,48}확대", title):
+        issuer = re.match(r"([가-힣A-Za-z0-9&]{2,24})[,，]", title)
+        product = re.search(r"['‘“]([^'’”]{2,32})['’”]", title)
+        if issuer and product and not re.search(r"전망|추정|검토|관측|취소|철회|중단", title):
+            for row in rows[:5]:
+                fact = complete(row)
+                if (re.match(re.escape(issuer[1]) + r"[은는이가]\s", fact) and product[1] in fact
+                        and re.search(r"글로벌|해외|세계", fact)
+                        and re.search(r"확대(?:한다|했다|하기로\s*했다)\.", fact)):
+                    return fact
 
     if sales := market_materiality.sales_change_observation(title, source):
         if fact := complete(sales[1]):
@@ -14802,6 +14851,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     measured = market_materiality.measured_market_change(title, source)
     if measured and re.sub(r"\s+", "", measured[2]) != re.sub(r"\s+", "", core):
         errors.append("measured_market_change_terms_mismatch")
+    if (basis := house_price_basis(title)) and house_price_basis(core) != basis:
+        errors.append("headline_house_price_basis_mismatch")
     if (re.search(r"스톡\s*옵션|주식매수선택권", title)
             and "소각" not in title and re.search(r"자사주.{0,20}소각|소각.{0,20}자사주", core)):
         errors.append("executive_option_exercise_misreported_as_company_buyback_and_cancellation")
