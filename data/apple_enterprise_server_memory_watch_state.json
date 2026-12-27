@@ -258,6 +258,7 @@
     "23b99b134feaa33bfe33",
     "23bc8a4f0ca8d534aaac",
     "23c53e404ae218e896a9",
+    "23ce6f903f123b0b43b4",
     "23e6e53cd74783f8e59b",
     "2419bb8488b2d76d8750",
     "24717d02c834c7214f1d",
@@ -551,6 +552,7 @@
     "5136bf15849c8b08b5ed",
     "517423115666e9f61d56",
     "5193744477c2c710de60",
+    "51b8edcea1bff4a7a3fa",
     "51bd3518b9ad9c38b824",
     "51d6f35646af881e25d0",
     "51e52a99142b7877b3a4",
@@ -955,6 +957,7 @@
     "89392cfc5948efa28aa0",
     "8988be244cd7851ad7cad958",
     "89cec3e901f1a363b26e",
+    "89cf7e86cb4ef3d8013e",
     "8a2f5689358a5b4507e5",
     "8a60eab840a7d84ada1b",
     "8a7054ee9797dad00ce4",
@@ -1757,7 +1760,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-27T21:12:30+09:00",
+  "last_scan_kst": "2026-12-28T07:18:13+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1765,6 +1768,9 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 10,
+  "fetch_errors": [
+    "google 애플 M8 Ultra 기업 서버 메모리: HTTPError HTTP Error 503: Service Unavailable",
+    "google Apple M8 Ultra enterprise server NV: HTTPError HTTP Error 503: Service Unavailable"
+  ]
 }
