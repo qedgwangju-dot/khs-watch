@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Attach one chart only to this run's acknowledged fund-flow delivery."""
+"""Send the verified fund-flow pages as one Telegram album."""
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import requests
+from PIL import Image
 
-from us_fund_flow_chart import SPECS, _source_notice, render, validate
+from us_fund_flow_chart import SPECS, _source_notice, page_paths, render, validate
 
 OUT = Path("out")
 STATE = Path("data/us_fund_flow_state.json")
@@ -52,7 +54,9 @@ def verify_destination(chat_id, chat):
 
 def _write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp = path.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(path)
 
 
 def chart_state_path():
@@ -102,6 +106,10 @@ def delivery_decision(parent, natural_trigger, signature, sources, previous):
             and previous.get("signature_sha256") == signature):
         return None, "previous_photo_attempt_unconfirmed"
     if parent:
+        if (previous and previous.get("status") == "acknowledged"
+                and previous.get("parent") == parent
+                and previous.get("signature_sha256") == signature):
+            return None, "parent_already_acknowledged"
         return "acknowledged_report", None
     if not natural_trigger:
         return None, "no_parent_outside_natural_schedule"
@@ -119,27 +127,111 @@ def delivery_decision(parent, natural_trigger, signature, sources, previous):
     return None, "chart_content_unchanged"
 
 
-def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_report",
+def _positive(value):
+    return type(value) is int and value > 0
+
+
+def _album_files(output_dir):
+    """Read once, validate and hash the exact bytes bound to each attachment."""
+    paths = page_paths(output_dir)
+    if len(paths) != 3:
+        raise RuntimeError("Expected three fund-flow chart pages")
+    pages, files = [], {}
+    for number, path in enumerate(paths, 1):
+        data = path.read_bytes()
+        if not data or len(data) > 10_000_000:
+            raise RuntimeError("Invalid Telegram photo size")
+        with Image.open(io.BytesIO(data)) as image:
+            w, h = image.size
+            if image.format != "PNG" or w + h > 10000 or max(w, h) > 20 * min(w, h):
+                raise RuntimeError("Invalid Telegram photo format or dimensions")
+            image.verify()
+        pages.append({"page": number, "filename": path.name, "sha256": hashlib.sha256(data).hexdigest()})
+        files[f"page{number}"] = (path.name, data, "image/png")
+    if len({page["sha256"] for page in pages}) != len(pages):
+        raise RuntimeError("Duplicate fund-flow chart page")
+    return pages, files
+
+
+def _verify_album(items, pages, chat_id, bot, caption):
+    if not isinstance(items, list) or len(items) != len(pages):
+        raise RuntimeError("Telegram album acknowledgement incomplete")
+    group_id = destination = None
+    ids, dates, photo_ids = [], [], set()
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise RuntimeError("Invalid Telegram album item")
+        group = item.get("media_group_id")
+        if not isinstance(group, str) or not group.strip() or (index and group != group_id):
+            raise RuntimeError("Telegram album group mismatch")
+        group_id = group
+        message_id = item.get("message_id")
+        if not _positive(message_id) or (ids and message_id <= ids[-1]):
+            raise RuntimeError("Invalid, duplicate or unordered Telegram album message ID")
+        if not _positive(item.get("date")):
+            raise RuntimeError("Telegram album timestamp missing")
+        sender, chat = item.get("from"), item.get("chat")
+        if (not isinstance(sender, dict) or sender.get("is_bot") is not True
+                or not _positive(sender.get("id")) or sender["id"] != bot["id"]
+                or str(sender.get("username") or "").casefold() != bot["username"].casefold()):
+            raise RuntimeError("Telegram album sender mismatch")
+        if (not isinstance(chat, dict) or type(chat.get("id")) is not int or not chat["id"]
+                or (index and chat["id"] != destination)):
+            raise RuntimeError("Telegram album destination mismatch")
+        verify_destination(chat_id, chat)
+        destination = chat["id"]
+        if item.get("caption", "") != (caption if index == 0 else ""):
+            raise RuntimeError("Telegram album caption mismatch")
+        photo = item.get("photo")
+        if (not isinstance(photo, list) or not photo
+                or not all(isinstance(size, dict) and _positive(size.get("width"))
+                           and _positive(size.get("height"))
+                           and all(isinstance(size.get(key), str) and size[key].strip()
+                                   for key in ("file_id", "file_unique_id")) for size in photo)):
+            raise RuntimeError("Telegram album photo missing or invalid")
+        unique = {size["file_unique_id"] for size in photo}
+        if unique & photo_ids:
+            raise RuntimeError("Telegram returned a duplicate photo")
+        photo_ids.update(unique)
+        ids.append(message_id)
+        dates.append(item["date"])
+    return group_id, ids, dates
+
+
+def send_album(token, chat_id, expected, path, parent, reason="acknowledged_report",
                signature=None, sources=None, context_sources=None, *, session=requests):
+    pages, files = _album_files(path.parent)
+    archive_sha = hashlib.sha256(path.read_bytes()).hexdigest()
     if signature is None:
-        signature = hashlib.sha256(path.read_bytes()).hexdigest()
+        signature = archive_sha
     if sources is None:
         sources = {}
     if context_sources is None:
         context_sources = {}
-    identity = session.get(f"https://api.telegram.org/bot{token}/getMe", timeout=25).json()
-    actual = str((identity.get("result") or {}).get("username") or "")
-    if identity.get("ok") is not True or actual.lower() != expected.lstrip("@").lower():
+    try:
+        identity = session.get(f"https://api.telegram.org/bot{token}/getMe", timeout=25,
+                               allow_redirects=False)
+        payload = identity.json()
+    except (requests.RequestException, ValueError):
+        raise RuntimeError("Telegram bot identity unavailable") from None
+    bot = payload.get("result") if isinstance(payload, dict) else None
+    if (identity.status_code != 200 or not isinstance(bot, dict) or payload.get("ok") is not True
+            or bot.get("is_bot") is not True or not _positive(bot.get("id"))
+            or not isinstance(bot.get("username"), str) or not bot["username"]
+            or bot["username"].casefold() != expected.lstrip("@").casefold()):
         raise RuntimeError("Telegram bot identity mismatch")
+    actual = bot["username"]
     if parent:
-        caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n이미지의 기준일과 원화 환산 기준을 확인하세요."
+        caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세"
     elif reason == "source_recovery":
         caption = "🇺🇸 미국 증시 자금흐름 | 원천 복구 후 이미지 갱신\n검증된 MMF 잔액과 최신 추세를 반영했습니다."
     else:
         caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다."
-    # Save the attempt locally before calling Telegram. The workflow persists
-    # this state afterward, including ambiguous responses, so the same image
-    # is never blindly retried on a later run.
+    caption += "\n① 주식형과 최근 변화  ② MMF·마진부채  ③ 가계 자산·확인 대기\n사진을 눌러 각 지표의 기준일과 환율을 확인하세요."
+    media = [{"type": "photo", "media": f"attach://{key}"} for key in files]
+    media[0]["caption"] = caption
+    # Persist the intent before the single POST. An ambiguous album cannot be
+    # safely retried as a whole or supplemented with individual photos.
     attempt = {
         "schema": "us-fund-flow-chart-delivery-v1",
         "parent": parent,
@@ -148,28 +240,29 @@ def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_repo
         "signature_sha256": signature,
         "sources": sources,
         "context_sources": context_sources,
-        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "sha256": archive_sha,
+        "method": "sendMediaGroup",
+        "pages": pages,
         "status": "attempted_unconfirmed",
     }
     _write_json(OUT / "us_fund_flow_chart_attempt.json", attempt)
     _write_json(chart_state_path(), attempt)
-    with path.open("rb") as image:
-        response = session.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={
-            "chat_id": chat_id, "caption": caption,
-        }, files={"photo": (path.name, image, "image/png")}, timeout=(10, 45)).json()
-    item = response.get("result") or {}
-    message_id = item.get("message_id")
-    if response.get("ok") is not True or type(message_id) is not int or message_id <= 0:
-        raise RuntimeError("Telegram image acknowledgement missing or ambiguous")
-    if str((item.get("from") or {}).get("username") or "").lower() != actual.lower():
-        raise RuntimeError("Telegram image sender mismatch")
-    verify_destination(chat_id, item.get("chat") or {})
-    if item.get("caption") != caption or not isinstance(item.get("photo"), list) or not item["photo"]:
-        raise RuntimeError("Telegram image acknowledgement lacks matching caption/photo")
-    if type(item.get("date")) is not int or item["date"] <= 0:
-        raise RuntimeError("Telegram image acknowledgement timestamp missing")
-    receipt = dict(attempt, status="acknowledged", message_id=message_id,
-                   telegram_date=item["date"], bot_username=actual, caption=caption)
+    try:
+        response = session.post(f"https://api.telegram.org/bot{token}/sendMediaGroup", data={
+            "chat_id": chat_id, "media": json.dumps(media, ensure_ascii=False),
+        }, files=files, timeout=(10, 45), allow_redirects=False)
+        payload = response.json()
+    except (requests.RequestException, ValueError):
+        raise RuntimeError("Telegram album response unavailable, delivery unconfirmed") from None
+    if response.status_code != 200 or not isinstance(payload, dict) or payload.get("ok") is not True:
+        raise RuntimeError("Telegram album acknowledgement missing or ambiguous")
+    group_id, ids, dates = _verify_album(payload.get("result"), pages, chat_id, bot, caption)
+    # The original singular fields refer to the caption-bearing first message.
+    receipt = dict(attempt, status="acknowledged", message_id=ids[0], message_ids=ids,
+                   telegram_date=dates[0], telegram_dates=dates, media_group_id=group_id,
+                   pages=[dict(page, message_id=mid, telegram_date=date)
+                          for page, mid, date in zip(pages, ids, dates)],
+                   bot_username=actual, caption=caption)
     _write_json(chart_state_path(), receipt)
     _write_json(OUT / "us_fund_flow_chart_receipt.json", receipt)
     return receipt
@@ -200,9 +293,12 @@ def main():
     expected = (os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip()
     if not token or not chat_id or not expected:
         raise RuntimeError("Telegram route unavailable")
+    for page in page_paths(OUT):
+        page.unlink(missing_ok=True)
     path = render(data, status_bytes, saved, run_id, OUT)
-    receipt = send_photo(token, chat_id, expected, path, parent, reason, signature, sources, context_sources)
-    print(f"us_fund_flow_chart_acknowledged=true message_id={receipt['message_id']} reason={reason}")
+    receipt = send_album(token, chat_id, expected, path, parent, reason, signature, sources, context_sources)
+    print(f"us_fund_flow_chart_acknowledged=true message_id={receipt['message_id']} reason={reason} "
+          f"message_ids={receipt['message_ids']}")
 
 if __name__ == "__main__":
     main()
