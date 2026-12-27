@@ -57,6 +57,62 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
 
+    def test_scheduled_program_needs_both_time_and_preview(self):
+        title = "[경제TV] 배당락 이후 증시 자금 어디로 갈까"
+        body = ("마켓 리포트(27일 오후 6시 30분) 주주환원 정책을 짚어본다. "
+                "증시 코너에서는 삼성전자 배당락 전후 수급과 내년 매수 타점을 진단한다.")
+        for mode in ("live", "preopen"):
+            with patch.dict(os.environ, RADAR_RUN_MODE=mode):
+                self.assertIn("scheduled_market_program", m.non_catalyst_context(title, body))
+                self.assertFalse(m.non_catalyst_context("[경제TV] 삼성전자 배당 결정 공시", body))
+                self.assertFalse(m.non_catalyst_context(title, body.split(") ")[1]))
+                self.assertFalse(m.non_catalyst_context(title, "27일 오후 6시 이사회에서 배당을 결의했다."))
+
+    def test_hbm_launch_keeps_named_stack_not_competitor_share(self):
+        title = "SK, 첫 HBM4E 양산 발표…차세대 메모리 경쟁"
+        fact = "SK하이닉스는 HBM4E 8단 제품의 개발을 완료하고 양산에 돌입한다고 26일 밝혔다."
+        body = fact + " " + SHARE[1]
+        alert = dict(item((title, body)), korean_business_news=True, telegram_core_fact=SHARE[1])
+        key = m.source_event_identity(alert)
+        self.assertIn(":hbm_production:", key)
+        self.assertEqual(q.verified_alert_core(alert, title), fact)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(alert))
+        other = item(("SK하이닉스, HBM4E 8단 양산 개시", fact.replace("돌입", "착수")), "https://news.example/b")
+        other["published"] = "2026-12-27T01:00:00+09:00"
+        self.assertEqual(key, m.source_event_identity(other))
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([dict(alert, telegram_core_fact=fact)], NOW)
+        fresh, blocked = tg.filter_alerts_for_run_mode([other], NOW + dt.timedelta(hours=9), True)
+        self.assertEqual((len(fresh), len(blocked)), (0, 1))
+        for old, new in (("8단", "12단"), ("26일", "25일"), ("SK하이닉스", "삼성전자"),
+                         ("HBM4E", "HBM4"), ("돌입한다고", "돌입하지 않는다고")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, fact.replace(old, new)))))
+        for wrong in ("SK, HBM4 양산", "SK, HBM4E 12단 양산", "삼성전자 HBM4E 양산", "SK, HBM4E 양산 연기"):
+            self.assertFalse(m.hbm_production_observation(wrong, fact, DAY))
+
+    def test_policy_and_survey_keep_comparators(self):
+        facility = "금융중개지원대출은 총한도 30조원을 유지하되 통화정책 수단으로서의 기능을 강화하는 방향으로 개편한다."
+        inflation = "한국은행이 내년 물가상승률이 목표 수준인 2%를 웃돌 것으로 전망했다."
+        title = "한은, 내년 물가·금융안정에 방점…30조 금융중개지원대출 개편"
+        body = inflation + " " + facility
+        self.assertEqual(q.primary_headline_measure_core(title, body), body)
+        self.assertNotIn(facility, q.primary_headline_measure_core(title.replace("30조", "40조"), body))
+        survey = ("유럽 경제학자 설문조사에서 응답자의 60% 이상은 국가부채 위기를 최대 위협으로 꼽았다. "
+                  "인플레이션을 위협으로 지목한 응답자(49%)보다 높은 비율이다.")
+        self.assertEqual(q.primary_headline_measure_core("물가보다 무서운 국가부채", survey), survey)
+
+    def test_caption_repetition_preserves_changes_and_qualifiers(self):
+        first = "이스라엘이 6개월 만에 레바논 수도 베이루트 일대를 공습해 친이란 무장단체 헤즈볼라의 2인자를 제거했다."
+        second = "이스라엘군은 6월 휴전 이후 처음으로 베이루트 일대를 공습해 친이란 무장단체 헤즈볼라의 2인자이자 군사령관인 빌랄 아부 이사를 제거했다."
+        body = first + " " + second
+        self.assertEqual(q.repeated_lead_and_caption(body), (second, first))
+        title = "이스라엘, 6개월 만에 베이루트 일대 공습…헤즈볼라 2인자 제거"
+        alert = dict(item((title, body)), korean_business_news=True)
+        self.assertEqual(q.verified_alert_core(alert, title), second)
+        self.assertFalse(q.repeated_lead_and_caption(body.replace("6월", "7월")))
+        self.assertFalse(q.repeated_lead_and_caption(body.replace("처음으로", "다만 예상을 깨고")))
+        self.assertFalse(q.repeated_lead_and_caption(body.replace("이스라엘군", "다른 세력")))
+
     def test_agency_survey_is_one_release_across_metrics_and_delivery_lanes(self):
         first = item(("벤처기업 작년 매출 128조원·고용 41만명",
                       "중기부가 발표한 벤처기업정밀실태조사에 따르면 지난해 기준 벤처기업은 "

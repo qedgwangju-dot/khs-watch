@@ -6140,6 +6140,30 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    if production := market_materiality.hbm_production_observation(title, source, published):
+        if announcement := complete(production[1]):
+            return announcement
+
+    if re.search(r"한은|한국은행", title) and "금융중개지원대출" in title:
+        cap = re.search(r"(\d[\d,.]*)\s*조", title)
+        for row in rows[:30]:
+            if (cap and re.search(r"금융중개지원대출[은의]?\s*총한도[를가]?\s*" + re.escape(cap[1])
+                                  + r"\s*조\s*원[을를]?\s*유지", row)
+                    and "개편" in row and (facility := complete(row))):
+                outlook = next((complete(s) for s in rows[:5] if "한국은행" in s and "물가" in s
+                                and "전망" in s and "금융중개지원대출" not in s), "")
+                if "물가" in title and outlook and len(outlook) + len(facility) < GAMEJOA_CORE_MAX_CHARS:
+                    return outlook + " " + facility
+                return facility
+
+    if "국가부채" in title and re.search(r"물가|인플레이션", title):
+        for row, comparison in zip(rows[:12], rows[1:13]):
+            if ("국가부채" in row and "설문" in row and "응답자" in row and "%" in row
+                    and re.search(r"물가|인플레이션", comparison) and "응답자" in comparison and "%" in comparison
+                    and (debt := complete(row)) and (inflation := complete(comparison))
+                    and len(debt) + len(inflation) < GAMEJOA_CORE_MAX_CHARS):
+                return debt + " " + inflation
+
     survey = market_materiality.public_survey_observation(title, source, published)
     if survey and survey[0] == "mss_annual_firms":
         _, group, _, _, turnover = survey
@@ -14678,7 +14702,35 @@ def source_bound_mou_or_bond_core(title: str, body: str) -> str:
     return ''
 
 
+def repeated_lead_and_caption(core: str) -> tuple:
+    """Return alternatives for a repeated lead, never a changed number or qualification."""
+    rows = market_materiality.source_sentences(core)
+    if len(rows) != 2 or re.search(r"전망|예상|추정|부인|반박|다만|그러나|반면|취소|철회|정정|않|아니|없|가능성|"
+                                   r"다시|재차|추가로|각각|별도로|새로|작년|지난해|내년|전년|전월|대비", core):
+        return ()
+    left, right = [re.sub(r"[^a-z0-9가-힣]", "", s.casefold()) for s in rows]
+    shorter = min(len(left), len(right))
+    if (shorter < 30 or left[:3] != right[:3] or left[-4:] != right[-4:]
+            or re.findall(r"[+-]?\d[\d,.]*%?", rows[0]) != re.findall(r"[+-]?\d[\d,.]*%?", rows[1])):
+        return ()
+    blocks = SequenceMatcher(None, left, right, autojunk=False).get_matching_blocks()
+    if max(m.size for m in blocks) >= 20 and sum(m.size for m in blocks if m.size >= 3) >= 0.72 * shorter:
+        return tuple(sorted(rows, key=len, reverse=True))
+    return ()
+
+
 def verified_alert_core(alert: dict, title: str) -> str:
+    core = _verified_alert_core(alert, title)
+    if alert.get("korean_business_news") and alert.get("body_verified") and core:
+        for lead in repeated_lead_and_caption(core):
+            if (core_sentence_is_complete(lead) and lead in str(alert.get("source_body") or "")
+                    and market_materiality.core_focus_aligned(title, lead)
+                    and not source_core_fact_errors({**alert, "telegram_core_fact": lead})):
+                return lead
+    return core
+
+
+def _verified_alert_core(alert: dict, title: str) -> str:
     """Recover a complete headline fact; publication still applies source guards."""
     is_business = bool(alert.get("korean_business_news"))
     source_title = clean_article_summary_text(
