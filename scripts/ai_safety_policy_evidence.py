@@ -145,20 +145,85 @@ document("woolworths_20261214","2026-12-14","Woolworths ASX","울워스 사이�
  ("12/8~13 그룹 매출 감소 추정 약 1억8천만 호주달러(12/15 당시 855.46원 환산 약 1,540억원), 호주 식품부문 약 1억4천만 호주달러(약 1,198억원) 포함.",
   "12/14 공시 당시 온라인 영업 중단·물류 차질, 복구 시한 미공개, 보험사 통보. AI 사용·순이익 손실·보험 수령 확정 아님. 이후 복구·추가 손실 확인."),
  (panel("매출 감소 추정(12/8~13)",[("그룹 전체 약",180),("호주 식품부문 약",140)],"백만 AUD","포함 관계. 그룹 매출 감소 추정이며 신규 순이익 손실 아님.","subset"),)),
+
+document("google_cryptanalysis_rollout_20261227","2026-12-27","Google DeepMind","Gemini Carbon·Neon 암호 해독 안전장치 적용 개시",
+ ("https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/",),
+ ("December 27, 2026","Dedicated cryptanalysis safeguards for Gemini","started rolling out safeguards","Carbon and Neon","widely used cryptographic schemes","hardness assumptions","computational complexity classes","will be updating","post-quantum cryptography","defensive security operations","mathematical proofs","false positives"),
+ ("12/27 공식 발표: Carbon·Neon 두 모델 암호 해독 전용 안전장치 적용 개시. 전체 적용 완료·실제 암호체계 무력화 아님.",
+  "미 정부·보안 관계자 협의 후 생성형 AI 이용금지 정책 개정 예정. 널리 쓰이는 암호체계 해독 및 암호 안전성을 약화하는 수학·계산복잡도 연구 제한.",
+  "PQC 전환, 정상 암호 구현, 보안 검토·방어 활동, 교육 및 일반 수학 증명은 지속 지원. 정상 연구 오차단 가능성 인정, 실제 차단율 미공개.",
+  "금융·통신·클라우드 암호자산 식별과 전환 압력 증가 가능. 확정 예산·장비 계약·매출 아님. 다음: 약관 명문화, 적용 모델·범위, 오차단 개선, PQC 실증·발주."),
+ (panel("구글 암호보안 정책 단계",[("2026.12.27","Carbon·Neon 2종 적용 개시"),("공식 이용정책","개정 예정"),("후속","명문화·실제 시행 확인")],"","기술적 제한과 약관 개정은 별개 단계.","timeline"),)),
+dict(document("google_policy_preview_20261228","2026-12-28","Google","생성형 AI 이용금지 정책 2027년 1월 5일 개정 예고",
+ ("https://policies.google.com/terms/generative-ai/use-policy/update",),
+ ("preview of the updated Generative AI Prohibited Use Policy","takes effect on January 5, 2027","existing Generative AI Prohibited Use Policy","Last Modified: January 5, 2027"),
+ ("12/28 확인한 공식 예고문: 개정판 적용 예정일 2027-01-05, 그 전에는 기존 약관 적용. 예고 게시일 미공개.",
+  "12/27 모델 안전장치와 약관 실제 시행은 별개. 날짜 경과만으로 암호 해독 금지 명문화·발효 확인 금지."),
+ (panel("약관 개정 일정",[("2026.12.28 확인","개정판 미리보기"),("2027.01.05","시행 예정")],"","공식 예고 일정; 실제 시행 확인 전.","timeline"),)),observed_only=True),
+document("anthropic_crypto_models_20261221","2026-12-21","Anthropic","Claude Opus·Sonnet 5.6 암호학 연구 안전장치 강화",
+ ("https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",),
+ ("Dec 21, 2026","Cryptography and advanced mathematics","implemented classifiers on Opus 5.6 and Sonnet 5.6","number theory","complexity theory","quantum algorithms","false positives"),
+ ("12/21 Opus 5.6·Sonnet 5.6에 암호학·고급 수학 안전장치 적용. 12/5 공동성명, 12/8 이용정책 개정과 별개의 신모델 적용 단계.",
+  "정상 연구 오차단 가능성 인정, 단계적 책임 공개 체계 마련 및 오차단 축소 계획. 실제 암호체계 피해·금융권 전환 완료 아님.",
+  "다음: 공식 공개 체계, 연구 허용 범위, PQC 전환 실제 계약·검수."),
+ (panel("앤트로픽 신모델 단계",[("2026.12.21","Opus·Sonnet 5.6 적용"),("후속","오차단 축소·책임 공개 체계")],"","신모델 적용과 후속 계획을 분리.","timeline"),)),
+document("openai_crypto_policy_20261217","2026-12-17","OpenAI","OpenAI 암호 공격 관련 이용정책 개정 발효",
+ ("https://openai.com/policies/usage-policies/",),
+ ("Effective: December 17, 2026","developing or improving attacks on cryptography widely used to protect real-world systems","mathematical work that directly and materially advances","designing new cryptographic schemes"),
+ ("12/17 이용정책 발효: 실사용 암호체계 공격 개발·개선 및 직접 관련 수학 연구 금지 명문화. 12/5 공동성명 재보도 아님.",
+  "공개 연구 설명·정상 암호 사용·새 암호 설계·무관한 수학 연구 허용. 모델별 차단률·금융권 발주 미공개."),
+ (panel("OpenAI 정책 단계",[("2026.12.05","공동성명"),("2026.12.17","이용정책 개정 발효")],"","공식 발표·정책 효력일과 실제 침해를 분리.","timeline"),)),
+dict(document("anthropic_crypto_policy_20261208","2026-12-08","Anthropic","Anthropic 암호 공격 관련 이용정책 개정 발효",
+ ("https://www.anthropic.com/legal/aup",),
+ ("Dec 8, 2026","Do Not Develop Cryptographic Attacks","widely used cryptography deployed in real-world systems","unrelated mathematical research"),
+ ("12/8 적용 이용정책: 실사용 암호체계 공격 개발 및 관련 수학적 공격 연구 금지. 공개 연구 학습·교육, 암호 구현, 신규 암호 설계·관련 없는 수학 연구와 구분.",
+  "12/5 공동성명 및 12/21 모델 안전장치 강화와 별개 정책 발효 단계. 실제 피해·보안 수주 아님."),
+ (panel("앤트로픽 정책 단계",[("2026.12.05","공동성명"),("2026.12.08","이용정책 개정 발효")],"","공식 적용일; 실제 피해와 구분.","timeline"),)),
+ alternate_markers=(("Dec 8, 2026","암호 공격 개발 금지","실제 시스템에 널리 사용되는 암호","관련 없는 수학 연구"),("December 8, 2026","Do Not Develop Cryptographic Attacks","widely used cryptography deployed in real-world systems","unrelated mathematical research"))),
+dict(document("google_crypto_policy_live","2027-01-05","Google","구글 현행 이용정책 암호 해독 제한 명문화 확인",
+ ("https://policies.google.com/terms/generative-ai/use-policy",),
+ ("Generative AI Prohibited Use Policy","Last Modified","Do not compromise the security"),
+ ("현행 공식 약관에서 암호 해독 관련 금지 문구 확인. 12/27 모델 적용과 개정 예고의 후속 단계.",
+  "실제 금융·통신·클라우드 PQC 발주와 전환 완료는 별도 추적."),()),followup=True,match_url=False),
 )
+
+def observe_google_policy(doc,body,today):
+    # Keep the current applicable policy separate from preview / blog / navigation.
+    t=plain(body)
+    low=t.casefold()
+    section=re.split(r"Archived versions",t,maxsplit=1,flags=re.I)[-1]
+    section=re.split(r"Opens in a new tab|Privacy & Terms",section,maxsplit=1,flags=re.I)[0]
+    clause=bool(re.search(r"(?:cryptanalysis|cryptograph\w*|encryption)[^.]{0,180}(?:prohibit|break|attack|weaken|compromise|reduce the security)|(?:prohibit|break|attack|weaken|compromise|reduce the security)[^.]{0,180}(?:cryptanalysis|cryptograph\w*|encryption)",section,re.I))
+    if doc["key"].endswith("google_policy_preview_20261228"):
+        detail=("공개 예고문에서 암호 관련 제한 문구 관측; 시행 전." if clause else "공개 예고문에 암호 해독 전용 금지 조항은 아직 확인되지 않음. 일반 보안·역공학 제한과 전용 조항을 구분.")
+        return dict(doc,facts=tuple(doc["facts"])+(detail,)),True
+    match=re.search(r"Last Modified\s*:\s*([A-Za-z]+\s+\d{1,2},\s+20\d{2})",t,re.I)
+    if not match:raise ValueError("current policy version date missing")
+    modified=dt.datetime.strptime(match.group(1),"%B %d, %Y").date()
+    if "this page offers a preview" in low or "until then, the existing" in low or modified>today:
+        return dict(doc,observed_status="preview_not_effective"),False
+    if modified<dt.date(2027,1,5):
+        return dict(doc,observed_status="current_version_not_yet_updated"),False
+    if not clause:
+        return dict(doc,observed_status="updated_current_policy_no_explicit_crypto_clause"),False
+    return dict(doc,day=modified.isoformat(),panels=(panel("구글 약관 실제 시행 단계",[("2026.12.27","모델 안전장치 적용 개시"),(modified.isoformat(),"현행 약관 명문 확인")],"","현행 약관 본문 기준.","timeline"),)),True
 
 def valid_body(doc,body,url=None):
     t=norm(body)
     markers=doc["markers"]
     if doc["key"].endswith("jpm_target_20261218") and canonical(url)[0]=="m.g-enews.com":
         markers=("JP모건","다이먼","7월 1일","일부 핵심 영역","전면 완료가 아니라","로이터통신","12월 18일","관계자 2명","2030년 이후","협력업체","제러미 바넘","신제품과 서비스 개발")
-    return len(t)>100 and all(norm(s) in t for s in markers)
+    return len(t)>100 and any(all(norm(s) in t for s in group) for group in (markers,)+tuple(doc.get("alternate_markers",())))
 
 def collect_one(doc,get=fetch_text):
     errors=[]
     for url in doc["urls"]:
         try:
-            if not valid_body(doc,get(url),url): raise ValueError("document anchors missing")
+            body=get(url)
+            if not valid_body(doc,body,url): raise ValueError("document anchors missing")
+            if doc["key"].endswith(("google_policy_preview_20261228","google_crypto_policy_live")):
+                doc,ready=observe_google_policy(doc,body,dt.datetime.now(KST).date())
+                if not ready:return doc,None,errors
             return doc,url,errors
         except Exception as e:
             errors.append(canonical(url)[0]+":"+type(e).__name__)
@@ -167,10 +232,10 @@ def collect_one(doc,get=fetch_text):
 
 def already(doc,prior,records):
     urls={canonical(u) for u in doc["urls"]}
-    known=[r for r in records if r.get("key")==doc["key"] or canonical(r.get("url")) in urls]
+    known=[r for r in records if r.get("key")==doc["key"] or (doc.get("match_url",True) and canonical(r.get("url")) in urls)]
     if known:return True
     if doc["key"].removeprefix("stage:") in (prior.get("tracked_policy_event_stages") or {}): return True
-    return any(canonical(v.get("url")) in urls for v in (prior.get("seen") or {}).values())
+    return doc.get("match_url",True) and any(canonical(v.get("url")) in urls for v in (prior.get("seen") or {}).values())
 
 def enrich():
     from scripts.ai_safety_policy_delivery import read_manifest,write_manifest,blocked_records,is_blocked
@@ -186,7 +251,8 @@ def enrich():
     for doc in DOCS:
         if already(doc,{},held): health[doc["key"]]="journal_blocked_no_blind_replay"
         elif already(doc,prior,records): health[doc["key"]]="prior_or_current_batch_record_no_replay"
-        elif not dt.date.fromisoformat(doc["day"])<=today<=RECOVERY_END: health[doc["key"]]="outside_targeted_recovery_window"
+        elif today<dt.date.fromisoformat(doc["day"]): health[doc["key"]]="scheduled_followup_not_due" if doc.get("followup") else "not_yet_published"
+        elif not doc.get("followup") and today>RECOVERY_END: health[doc["key"]]="outside_targeted_recovery_window"
         else: eligible.append(doc)
     # Preserve the base watcher event limit and defer excess recoveries without marking seen.
     remaining=max(0,5-int(state.get("last_collection",{}).get("new_events") or 0))
@@ -197,6 +263,9 @@ def enrich():
     for doc,url,failures in observed:
         key=doc["key"]
         if failures:print("ai_policy_source_attempts="+key+" "+";".join(failures))
+        if not url and doc.get("observed_status"):
+            health[key]=doc["observed_status"]
+            continue
         if not url:
             health[key]="source_access_or_parse_failed"
             errors.append("PQC·사이버 정량 원천 조회 제한: "+key)
@@ -230,7 +299,7 @@ def enrich():
                 a,b=p["rows"]; lines.append("• "+html.escape(p["title"]+": "+f"{a[0]} {a[1]:,g}{p['unit']} → {b[0]} {b[1]:,g}{p['unit']}"))
         lines.append('<a href="'+html.escape(url,quote=True)+'">확인 출처: '+html.escape(source_label)+"</a>")
         added.append(event);panels.extend(dict(p,note=p["note"]+" | "+source_label+" "+doc["day"]) for p in doc["panels"])
-        state.setdefault("tracked_policy_event_stages",{})[key.removeprefix("stage:")]={"source_url":url,"source":source_label,"status":"issuer_body_verified" if doc["issuer"] else "reported_body_verified_not_issuer","published_date":doc["day"],"first_seen_at":dt.datetime.now(UTC).isoformat()}
+        state.setdefault("tracked_policy_event_stages",{})[key.removeprefix("stage:")]={"source_url":url,"source":source_label,"status":"issuer_body_verified" if doc["issuer"] else "reported_body_verified_not_issuer","published_date":None if doc.get("observed_only") else doc["day"],"observed_date":today.isoformat(),"first_seen_at":dt.datetime.now(UTC).isoformat()}
     c=state.setdefault("last_collection",{})
     c["policy_evidence_health"]=health
     c["errors"]=list(c.get("errors") or [])+errors
@@ -424,9 +493,21 @@ def selftest():
         fixture=" ".join(doc["markers"])+(" context "*30)
         assert valid_body(doc,fixture)
         assert not valid_body(doc,"unrelated page")
-        assert already(doc,{"seen":{"x":{"url":doc["urls"][0]}}},[])
+        assert already(doc,{"seen":{"x":{"url":doc["urls"][0]}}},[])==doc.get("match_url",True)
         assert already(doc,{},[{"key":doc["key"],"url":"https://example.invalid"}])
         assert not already(doc,{},[])
+    gd=next(d for d in DOCS if d["key"].endswith("google_cryptanalysis_rollout_20261227"))
+    assert not valid_body(gd,"December 27, 2026 Dedicated cryptanalysis safeguards for Gemini")
+    assert not valid_body(gd," ".join(x for x in gd["markers"] if x!="started rolling out safeguards"))
+    live=next(d for d in DOCS if d["key"].endswith("google_crypto_policy_live"))
+    old="Generative AI Prohibited Use Policy Last Modified: December 17, 2024 Do not compromise the security."
+    today=dt.date(2027,1,5)
+    assert observe_google_policy(live,old,today)[0]["observed_status"]=="current_version_not_yet_updated"
+    new=old.replace("December 17, 2024","January 5, 2027")
+    assert observe_google_policy(live,new,today)[0]["observed_status"]=="updated_current_policy_no_explicit_crypto_clause"
+    assert observe_google_policy(live,new+" Do not develop attacks on widely used cryptography.",today)[1]
+    assert not observe_google_policy(live,new+" This page offers a preview.",today)[1]
+    assert not already(live,{"seen":{"x":{"url":live["urls"][0]}}},[])
     assert len(explicit_pairs("신고 1,300건 → 22,300건"))==1
     assert not explicit_pairs("약 1,300건 → 22,300건 초과")
     assert not explicit_pairs("5개 → 30억원")
