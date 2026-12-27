@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-27T17:48:54+09:00",
+  "updated_at_kst": "2026-12-28T00:48:41+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -93,6 +93,7 @@
     "47da74d8b439888ed7253e59",
     "48126fc327fb6c1072543499",
     "4911109dba2a3182d20aac30",
+    "49920ef2714ddabef12f87d2",
     "4d92e5228ba7502377154f02",
     "4e38f028e505a1387551333e",
     "4e927f9ce7cec64857958eea",
@@ -291,7 +292,7 @@
     "current_avg": 1336.38,
     "change_krw": -80.86
   },
-  "last_scan_items": 2,
+  "last_scan_items": 3,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-17T07:55:28+09:00",
