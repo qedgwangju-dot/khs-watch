@@ -61,8 +61,17 @@ def clean_topic_label(x):
         parts.append("이란·호르무즈")
     if any(k in text for k in ("ukraine", "russia", "putin", "zelensky", "zelenskiy", "우크라이나", "러시아", "푸틴", "젤렌스키")):
         parts.append("우크라이나·러시아")
-    if any(k in text for k in ("israel", "hezbollah", "lebanon", "이스라엘", "헤즈볼라", "레바논")):
-        parts.append("이스라엘·레바논")
+    # Name the actors actually present. A headline-only report about
+    # Hezbollah does not establish Lebanon as the event location.
+    israel_terms = (
+        ("이스라엘", ("israel", "이스라엘")),
+        ("헤즈볼라", ("hezbollah", "헤즈볼라")),
+        ("레바논", ("lebanon", "lebanese", "레바논")),
+    )
+    actor_text = text if x.get("body_verified") else (x.get("title_original") or x.get("title_ko") or "").lower()
+    actors = [label for label, terms in israel_terms if any(term in actor_text for term in terms)]
+    if actors:
+        parts.append("·".join(actors))
     if "재건" in x.get("tags", []) or any(k in text for k in ("reconstruction", "rebuilding", "재건", "복구")):
         parts.append("재건")
     return " · ".join(dict.fromkeys(parts)) or "종전·협상"
