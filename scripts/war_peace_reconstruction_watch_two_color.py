@@ -875,6 +875,20 @@ def _summary(colors, background_reference=False, general_reference=False):
     return '\n'.join(lines)
 
 
+def _reference_topic_from_headline(label, title):
+    """Avoid assigning a reference to a place mentioned only as background."""
+    if label != '이란·호르무즈':
+        return label
+    iran = bool(re.search(r'이란|\bIran(?:ian)?\b', title, re.IGNORECASE))
+    hormuz = bool(re.search(r'호르무즈|\bHormuz\b', title, re.IGNORECASE))
+    if iran or hormuz:
+        return '이란·호르무즈' if iran and hormuz else '이란' if iran else '호르무즈'
+    if re.search(r'쿠바|\bCuba(?:n)?\b', title, re.IGNORECASE):
+        us = re.search(r'미군|미국|트럼프|\b(?:United States|American|Trump|U\.?S\.?)\b', title, re.IGNORECASE)
+        return '쿠바·미국' if us else '쿠바'
+    return '전쟁·외교'
+
+
 def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     """Deterministic presentation of already selected and verified sources."""
     receipt = copy.deepcopy(semantic_evidence)
@@ -1132,6 +1146,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                         and not re.search(r'호르무즈|hormuz', title, re.I)):
                     label = '이란'
                     row['display_section'] = 'context_reference'
+            label = _reference_topic_from_headline(label, title)
             label = html.escape(label, quote=False)
             suffix = block[0].split('</b>', 1)[1]
             first = f'<b>참고 {len(references) + 1}. {label}</b>' + suffix
