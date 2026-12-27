@@ -6140,6 +6140,40 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    survey = market_materiality.public_survey_observation(title, source, published)
+    if survey and survey[0] == "mss_annual_firms":
+        _, group, _, _, turnover = survey
+        facts = [fact for r in rows[:18] if "소셜" not in r and (fact := complete(r))]
+        total = next((r for r in facts if group in r and (m := re.search(
+            r"총\s*매출(?:액)?[은이가]?\s*(\d[\d,. 조억만천백십]{0,24})\s*원", r))
+            and market_materiality.korean_amount_value(m[1]) == turnover), "")
+        if total:
+            extras = []
+            if re.search(r"고용|종사자", title) and not re.search(r"고용|종사자", total):
+                extras.append(next((r for r in facts if group in r and re.search(
+                    r"종사자\s*수[는가]?\s*\d[\d,만천백십 ]*명", r)), ""))
+            if re.search(r"평균\s*매출", title):
+                extras.append(next((r for r in facts if re.search(r"기업당\s*평균\s*매출", r)), ""))
+            if "순이익" in title:
+                extras.append(next((r for r in facts if "평균 순이익" in r and "전환" in r), ""))
+            for extra in extras:
+                if extra and extra not in total and len(total) + len(extra) <= 190:
+                    total += " " + extra
+            return total
+
+    review = re.match(r"([가-힣A-Za-z0-9&]{2,24})[,，].{0,45}증설\s*검토", title)
+    if review and not re.search(r"중단|보류|철회|부인|확정", title):
+        size = re.search(r"\d+(?:\.\d+)?\s*(?:인치|나노|nm|㎚)", title, re.I)
+        for i, row in enumerate(rows[:8]):
+            if (re.search(re.escape(review[1]) + r"[은는이가]\s", row)
+                    and (not size or re.search(r"(?<![\d.])" + re.escape(re.sub(r"\s", "", size[0])),
+                                               re.sub(r"\s", "", row), re.I))
+                    and re.search(r"증설.{0,15}검토(?:하고\s*있다|한다|중이다)\.", row) and complete(row)):
+                next_row = complete(rows[i + 1]) if i + 1 < len(rows) else ""
+                if re.search(r"투자\s*규모|증설\s*일정", next_row) and "확정되지 않" in next_row:
+                    return complete(row) + " " + next_row
+                return complete(row)
+
     # Do not let a nominal example or a country breakdown replace the index.
     basis = house_price_basis(title)
     if basis and re.search(r"세계|글로벌", title) and not re.search(r"전망|예상|추정", title):
