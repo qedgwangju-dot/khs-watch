@@ -202,6 +202,7 @@
     "745f8ed43fac2f64570055ed899ebc91c2abb0cb32a385697c4364f1940d8617",
     "74b58638e8b8c53e8a9be7250b50efc78e743adcb6d2dad9c8f5aff64eabe94c",
     "75e088922789e6098760bdf26647f61f0ad039a706318bf9baff28d5081a9f6d",
+    "76c801ee3d97d32fd0f6833aeaeb7686ae75da9bfd5570078033be7845adc2c6",
     "772812ce6826821f9bdee8b54000989f557f9bc81a7c2f6f719d9897e8190de6",
     "772c54b5e03072fa3ac965b67397da02032789284bcd69c1a51efe593b4812c3",
     "779051ef2fac480f99d32e57e0077e0f8de403a9b0052f9f19fcca77bdc4926e",
@@ -340,6 +341,7 @@
     "ccff5e21fc2bd1870ff19bcf491753af13fcbaba1f924e2d99d618961c876073",
     "cebe3062bdc9becf7210f584ab18fef8ad1228b015dd38519abf054f58215064",
     "d154da29753b80f9b908f91b550fc95f5e78a22352ab7ca25bf628d705386215",
+    "d1a7977fd6a35f935f252b481e3d4f247b7d3aaa64f209150af325306194054d",
     "d21facf9ad31f295e80817edba15acf461808807c359856b4dcfa143250759c7",
     "d261acadece9dc7b282251b3c8963986a211cc9fb2c66615f86f81a797266902",
     "d2ae2f49481a083641aeda2fc9643df767d99363ca99f597705f0283e2465744",
@@ -415,6 +417,7 @@
     "f5e7efe21981433d2e7a344d0a6223419d5d40e49dbfc6150c399de4a4eeea2a",
     "f6623b055c61a92729c7dcaba8b036478fdfca24156616f89f141b6f11b4d265",
     "f66ab96ece71ea71632692a1eea94be6dcb60d194bae144c7233c29a4292d62f",
+    "f676202779c091a5c205a7d224f49fe79aec7f1dc5b6cbcf849910d94a548f86",
     "f6ce267bd4cb15c58056f1f796a6e172ee3af311e571d2dbc1ba39569ac1e1ef",
     "f6e300552047fb1787cc4449368a35b2f3f76d36c220fefc27af2ef906daa826",
     "f7133af845fff95bf6c81092ea933bc3b783963f9a7b3af6e2a47815336351f8",
@@ -460,6 +463,7 @@
     "12th-plan|fact|404025aac9b03e7a": 1,
     "12th-plan|fact|42c4a6983c91ad5e": 0,
     "12th-plan|fact|46913fc634842fed": 0,
+    "12th-plan|fact|46b5f102be971afc": 0,
     "12th-plan|fact|479487c5fdd61817": 0,
     "12th-plan|fact|4a1d4af8213c5ed1": 0,
     "12th-plan|fact|4cb94e033d270636": 1,
@@ -516,6 +520,7 @@
     "12th-plan|nuclear-general": 1,
     "12th-plan|nuclear-opinion": 0,
     "12th-plan|nuclear-presidential-review|conditional-expansion": 1,
+    "12th-plan|nuclear-recommendation|20261217": 1,
     "12th-plan|nuclear|9ba028209c633bdd": 2,
     "12th-plan|nuclear|9eaf7e3753fa54c0": 1,
     "12th-plan|renewable-2040-capacity": 1,
@@ -524,6 +529,7 @@
     "12th-plan|renewable-capacity|b983d50dcde1": 1,
     "12th-plan|renewable-general": 1,
     "12th-plan|schedule|government-draft-delay": 1,
+    "12th-plan|schedule|government-draft-target|2027-01-early-mid": 1,
     "2026-08-26|12th-plan|renewable-2040-capacity": 1,
     "2026-08-27|12th-plan|5b25f85ea4c170f6": 1,
     "2026-08-28|12th-plan|nuclear": 1,
@@ -545,5 +551,5 @@
     "2026-09-25|12th-plan|nuclear": 1,
     "renewable-contract|2026|2|notice|ee419754e3c2a2dc": 1
   },
-  "updated_at": "2026-12-22T23:27:38.306975+00:00"
+  "updated_at": "2026-12-27T19:50:02.789889+00:00"
 }
