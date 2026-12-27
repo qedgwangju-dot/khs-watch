@@ -6130,6 +6130,33 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    if sales := market_materiality.sales_change_observation(title, source):
+        if fact := complete(sales[1]):
+            return fact
+    if "이익률" in title and not re.search(r"목표|전망|예상|추정", title):
+        for row in rows[:12]:
+            subject = re.match(r"([가-힣A-Za-z0-9&]{2,24})(?:의|은|는|이|가)\s", row)
+            if (subject and subject[1] in title and re.search(r"[1-4]분기|반기|연간", row)
+                    and re.search(r"이익률[은이]?\s*\d+(?:\.\d+)?%.{0,32}\d+(?:\.\d+)?%\s*(?:포인트|p)", row, re.I)
+                    and not re.search(r"목표|추정|예상|전망|아니|않았", row)
+                    and complete(row)):
+                return complete(row)
+    if "자영업자" in title and "금리" in title and "이자" in title:
+        for row in rows[:12]:
+            if (re.search(r"금리.{0,15}\d+(?:\.\d+)?%\s*(?:포인트|p)", row, re.I)
+                    and re.search(r"자영업자.{0,24}이자.{0,25}\d[\d,천백조억 ]*원", row)
+                    and re.search(r"추산|추정|시나리오|경우", row) and complete(row)):
+                return complete(row)
+    if "벤처투자" in title and re.search(r"연기금|퇴직연금", title) and re.search(r"허용\s*추진|허용안", title):
+        proposal = next((r for r in rows[:12] if "벤처투자" in r and "퇴직연금" in r
+                         and "허용" in r and re.search(r"개정|시행령", r)
+                         and re.search(r"방침|추진|계획", r) and complete(r)), "")
+        if proposal:
+            scale = next((r for r in rows[:5] if "퇴직연금" in r and "벤처투자" in r
+                          and re.search(r"\d[\d,.]*\s*[조억]\s*원\s*규모", r)
+                          and "개선" in r and complete(r) and r != proposal), "")
+            return " ".join(complete(r) for r in (scale, proposal) if r)
+
     if re.search(r"투자금\s*회수|지분\s*(?:처분|매각)|풋옵션\s*행사", title):
         heading = re.sub(r"^\s*(?:\[[^\]]{1,18}\]\s*)+", "", title)
         entity = re.match(r"([가-힣A-Za-z0-9&]{2,24})(?:[,，\s]|$)", heading)
@@ -15600,6 +15627,9 @@ def send_telegram(text: str) -> None:
         write_delivery_status("blocked", chat_id, len(text), "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing")
         raise RuntimeError("Telegram delivery blocked: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing")
     message, entities = telegram_text_and_entities(text)
+    # Telegram drops terminal line breaks. Compare its reply to the exact
+    # outgoing payload, keeping the saved Markdown and entity offsets intact.
+    message = message.rstrip("\r\n")
     message, entities = fit_telegram_text_with_entities(message, entities, base.TELEGRAM_LIMIT)
     body = urllib.parse.urlencode({
         "chat_id": chat_id,

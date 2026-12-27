@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -55,6 +56,90 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(tg, "SEEN_PATH", Path(folder) / "history.json"))
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
+
+    def test_sampled_sales_and_recap_noise_never_fill_either_lane(self):
+        samples = [
+            ("유통사, 한파에 난방가전 매출 34% 증가", "한파로 난방가전을 할인 판매한다. 전주보다 매출이 34% 증가했다."),
+            ("온라인 영상 효과로 가맹점 매출 71.5% 급증", "전국 250곳의 매장당 주간 매출은 71.5% 증가했다."),
+            ("교육통합 역량 모아 AI 지역인재 양성", "교육청이 반도체 생산기지 조성 계획에 맞춰 영재학교 설립을 제안했다."),
+            ("관광개발사업장 도민 고용 453명 증가", "도민 고용률은 직전 조사보다 1.7%포인트 올랐다."),
+            ("시, 민생경제 평가 우수 특교세 확보", "정부 평가 결과 지자체가 높은 점수를 받아 교부세를 확보했다."),
+            ("장기 투자로 연 8% 수익률 가능", "과거 위기 때 주식을 매수했다는 투자 경험을 공개했다."),
+            ("고배당 ETF가 답일까", "연 4%를 주는 ETF를 매수할걸 하는 생각이 들었다."),
+            ("신약 판권 계약 확정…다른 업체 경영진 지분 매도 [바이오 주간 결산]",
+             "12월 넷째 주에는 두 기업의 소식이 전해졌다. 지난주 지분을 처분했다."),
+            ("경매 지연에 집 못 팔아 세금 폭탄, 불복 결과는",
+             "A씨가 취득한 주택은 공동소유여서 지분 처분이 쉽지 않았다. 조세심판원에 불복했다."),
+        ]
+        for lane in ("preopen", "live"):
+            with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                for pair in samples:
+                    with self.subTest(lane=lane, headline=pair[0]):
+                        candidate = item(pair)
+                        self.assertEqual(q.source_market_materiality(candidate)["disposition"], "exclude")
+                        self.assertFalse(q.compact_quality_final_alerts([candidate], 7))
+        for title, body in (
+            ("유통사, 한파에 분기 매출 34% 증가", samples[0][1]),
+            ("동일 매장 매출 5% 증가", samples[1][1]),
+            ("유통사, 한파에 난방가전 매출 34% 증가", samples[0][1] + " 회사는 올해 가이던스를 상향했다."),
+            ("지역 인재 양성 사업 장비 공급 계약 체결", samples[2][1]),
+            ("레버리지 ETF 예탁금 규제 강화", samples[6][1]),
+            ("정부, 다주택자 취득세 시행령 개정", samples[-1][1]),
+            ("상장사 주식 지분 처분 후 양도세 불복", samples[-1][1]),
+        ):
+            self.assertFalse(m.non_catalyst_context(title, body))
+
+    def test_sales_reprints_match_even_when_secondary_statistics_differ(self):
+        pair = ("한빛전자, 산업용기기 매출 34% 증가",
+                "한빛전자는 지난 18일부터 23일까지 산업용기기 매출이 전주보다 34% 증가했다고 밝혔다.")
+        other = ("해외 호조에 한빛전자 산업용기기 매출 34.0%↑",
+                 "한빛전자에 따르면 18일부터 23일까지 산업용기기 매출은 전주 대비 약 34.0% 뛰었다.")
+        first = dict(item(pair), telegram_core_fact="다른 부문 매출은 42% 늘었다.")
+        rewrite = dict(item(other, "https://other.example/report"), telegram_core_fact="부품 매출도 22% 증가했다.")
+        key = m.source_event_identity(first)
+        self.assertIn("reported_sales_rate", key)
+        self.assertEqual(key, m.source_event_identity(rewrite))
+        self.assertEqual(q.alert_dedup_key(first), q.alert_dedup_key(rewrite))
+        self.assertEqual(q.primary_headline_measure_core(*other), other[1])
+        self.assertTrue(q.source_core_fact_errors(rewrite))
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([first], NOW)
+        self.assertEqual(tg.filter_alerts_for_run_mode([rewrite], NOW, True), ([], [rewrite]))
+        for before, after in (("한빛전자", "하늘전자"), ("산업용기기", "통신용기기"), ("34.0%", "35%"),
+                              ("18일", "17일"), ("전주", "전월")):
+            update = item(tuple(part.replace(before, after) for part in other), "https://other.example/update")
+            self.assertNotEqual(key, m.source_event_identity(update))
+        for invalid in (dict(first, body_verified=False), dict(first, source_body=pair[1].replace("34%", "24%")),
+                        dict(first, source_body=pair[1].replace("증가", "감소")),
+                        dict(first, source_title="정정 " + pair[0])):
+            self.assertNotEqual(key, m.source_event_identity(invalid))
+        revised = item(tuple(part.replace("34.0%", "35%") for part in other), "https://other.example/revised")
+        fresh, skipped = tg.filter_alerts_for_run_mode([revised], NOW, True)
+        self.assertEqual([r["link"] for r in fresh], [revised["link"]])
+        self.assertFalse(skipped)
+
+    def test_weekly_store_sample_matches_regardless_of_comparison_order(self):
+        first = item(("한빛상점 매출 71.5% 급증",
+                      "한빛상점 매장 250곳은 10월 마지막주와 비교한 12월 셋째 주 매장당 주간 매출이 71.5% 급증했다."))
+        other = item(("인기 영상, 한빛상점 매출 71.5% 끌어올렸다",
+                      "전국 한빛상점 매장 250곳의 12월 셋째 주 매장당 주간 매출은 10월 마지막 주 대비 71.5% 증가했다."))
+        identity = m.source_event_identity(first)
+        self.assertIn("reported_sales_rate", identity)
+        self.assertEqual(identity, m.source_event_identity(other))
+        self.assertNotEqual(identity, m.source_event_identity(
+            dict(other, source_body=other["source_body"].replace("셋째 주", "넷째 주"))))
+
+    def test_primary_numbers_keep_source_scope_and_qualification(self):
+        margin = "한빛전자의 올해 3분기 영업이익률은 12.4%로 전년비 4.1%포인트 상승했다."
+        competitor = margin.replace("한빛전자", "하늘전자")
+        title = "한빛전자, 이익률 개선폭 1위"
+        self.assertEqual(q.primary_headline_measure_core(title, competitor + " " + margin), margin)
+        self.assertFalse(q.primary_headline_measure_core(title, competitor))
+        debt = "대출금리가 0.25%포인트만 올라도 자영업자의 연간 이자 부담은 1조9천억원 늘어나는 것으로 추산됐다."
+        self.assertEqual(q.primary_headline_measure_core("자영업자 빚, 금리 오르면 이자 급증", debt), debt)
+        proposal = "정부는 내년 시행령을 개정해 퇴직연금기금의 벤처투자를 허용할 방침이다."
+        self.assertEqual(q.primary_headline_measure_core("정부, 퇴직연금 벤처투자 허용 추진",
+                         "올해 출자액은 3%에 불과했다. " + proposal), proposal)
 
     def test_reported_cloud_failure_requires_multiple_actual_shipping_stops(self):
         title = "한빛통신 자회사에 사이버 공격, 315개 기업 피해"
@@ -509,6 +594,62 @@ class LiveQuality(unittest.TestCase):
             call.return_value.__enter__.return_value.read.return_value = json.dumps({"ok": True, "result": result}).encode()
             with self.assertRaises(OSError):
                 q.send_telegram(message)
+            self.assertEqual(call.call_count, 1)
+
+    def test_runtime_success_requires_the_actual_three_telegram_checks(self):
+        import verify_gamejoa_delivery_result as runtime
+        folder = tg.SEEN_PATH.parent
+        report, data, receipt = (folder / name for name in ("message.md", "items.json", "receipt.json"))
+        report.write_text("1) News\n", encoding="utf-8")
+        data.write_text(json.dumps(dict(alerts=[{}], selection_diagnostics=dict(selected_alerts=1),
+                                        query_time_kst=NOW.isoformat())), encoding="utf-8")
+        correct = dict(recipient=True, text=True, links=True)
+        sent = dict(status="sent", sent_chars=7, attempts=1, message_id=123, ack_checks=correct)
+        with (patch.object(runtime, "REPORT", report), patch.object(runtime, "JSON_REPORT", data),
+              patch.object(runtime, "DELIVERY", receipt), patch("builtins.print")):
+            receipt.write_text(json.dumps(sent), encoding="utf-8")
+            self.assertEqual(runtime.main(), 0)
+            for checks in (None, {}, dict(correct, recipient=False), dict(correct, links=False),
+                           dict(correct, text=False), dict(correct, text="true")):
+                receipt.write_text(json.dumps(dict(sent, ack_checks=checks)), encoding="utf-8")
+                self.assertEqual(runtime.main(), 1)
+
+    def test_telegram_wire_text_and_recovery_use_the_same_untruncated_message(self):
+        import gamejoa_recover_delivered_seen as recovery
+        folder = INVENTORY.parent / "gamejoa_receipt_recovery_fixture_20261006"
+        markdown = folder / "gamejoa_preopen_news_radar.md"
+        report = folder / "gamejoa_preopen_news_radar.json"
+        saved = markdown.read_text(encoding="utf-8").rstrip("\r\n") + "\n"
+        copy = tg.SEEN_PATH.parent / "report.md"
+        copy.write_text(saved, encoding="utf-8")
+        receipt = copy.with_suffix(".json")
+        raw, entities = q.telegram_text_and_entities(q.guard_preopen_report(saved))
+        wire = raw.rstrip("\r\n")
+        self.assertNotEqual(raw, wire)
+        self.assertIn("\n", wire)
+        response = dict(ok=True, result=dict(chat={"id": -789}, message_id=123, text=wire, entities=entities))
+        with (patch.dict(os.environ, TELEGRAM_CHAT_ID="-789", TELEGRAM_BOT_TOKEN="dummy"),
+              patch.object(q.urllib.request, "urlopen") as call,
+              patch.object(q, "write_delivery_status") as record):
+            call.return_value.__enter__.return_value.read.return_value = json.dumps(response).encode()
+            q.send_telegram(saved)
+            self.assertEqual(call.call_count, 1)
+            payload = urllib.parse.parse_qs(call.call_args.args[0].data.decode())
+            self.assertEqual(payload["text"], [wire])
+            self.assertEqual(json.loads(payload["entities"][0]), entities)
+            args, checked = record.call_args
+            self.assertEqual(checked["ack_checks"], {"text": True, "recipient": True, "links": True})
+            self.assertEqual(checked["sent_text_sha256"], hashlib.sha256(wire.encode()).hexdigest())
+            proof = dict(status=args[0], original_chars=args[2], sent_chars=args[4],
+                         attempts=args[5], message_id=args[6], **checked)
+            receipt.write_text(json.dumps(proof), encoding="utf-8")
+            self.assertEqual(recovery.recover_delivered_seen(report, copy, receipt), 7)
+            self.assertEqual(recovery.recover_delivered_seen(report, copy, receipt), 0)
+            for short in (wire[:-1], wire[:-4]):
+                bad = dict(proof, sent_chars=len(short), sent_text_sha256=hashlib.sha256(short.encode()).hexdigest())
+                receipt.write_text(json.dumps(bad), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    recovery.recover_delivered_seen(report, copy, receipt)
             self.assertEqual(call.call_count, 1)
 
     def test_receipt_across_runs_and_legacy_upgrade(self):

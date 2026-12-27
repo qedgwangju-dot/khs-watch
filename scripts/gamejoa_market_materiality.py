@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 169
+VERSION = 170
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4725,8 +4725,59 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     return ""
 
 
+def non_catalyst_context(title: str, body: str) -> str:
+    """Do not let a background number promote an anecdote into issuer results."""
+    if (re.search(r"세금|취득세|양도세|상속세|과세|불복", title)
+            and re.search(r"주택|아파트|집\s*(?:못|팔|한\s*채)|부동산", title + " " + body[:300])
+            and re.search(r"[A-Z가-힣]\s*씨(?:가|의|는|에|[.·,])|개인\s*납세자", body[:800])
+            and re.search(r"불복|심판청구|심판원|부과처분|과세관청", body[:800])
+            and not re.search(r"상장사|기업|주식|리츠|부동산\s*PF|세법|개정|시행령|정책|정부|"
+                              r"세율\s*(?:인상|인하)|대법원|위헌|판례\s*변경", title)):
+        return "personal_housing_tax_dispute_not_an_issuer_stake"
+    if (re.search(r"\[[^]]{0,15}(?:주간\s*결산|한\s*주\s*요약|주간\s*종합)\]", title)
+            and re.search(r"…|\.{3}|·.{0,15}등", title)
+            and re.search(r"이번\s*주|지난\s*한\s*주|[첫둘셋넷다섯]+째\s*주|한\s*주간", body[:500])
+            and not re.search(r"속보|단독|정정|추가\s*공시|오늘\s*(?:공시|확정|체결)", title)):
+        return "multi_event_weekly_recap_not_a_new_announcement"
+    if not re.search(r"매출|판매량|판매액|인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
+                     r"특별교부세|특교세|수익률|장기\s*투자|ETF", title, re.I):
+        return ""
+    # A fresh corporate action or a change in terms is a separate catalyst.
+    if re.search(r"공시|영업(?:이익|익|손실)|순이익|잠정\s*실적|연결\s*매출|가이던스|"
+                 r"실적\s*(?:전망|발표|상향|하향)|공급\s*계약|수주|공장\s*(?:중단|증설|착공)|"
+                 r"상장\s*(?:승인|폐지)|거래\s*정지|자사주|유상증자|배당\s*(?:확정|결정)|"
+                 r"규제\s*(?:강화|완화|시행)|편입\s*(?:확정|결정)", title):
+        return ""
+    lead = " ".join(body[:1100].split())
+    if (re.search(r"매출|판매량|판매액", title) and re.search(r"\d[\d.]*\s*%", title)
+            and not re.search(r"분기|반기|연간|전사|기존점|동일\s*매장|수출|출하|점유율|"
+                              r"시장\s*전체|산업\s*동향|소매판매|소매\s*판매액\s*지수", title)):
+        store_sample = re.search(r"매장당|점포당|매장\s*\d+곳|카드\s*매출|가맹점당", lead)
+        seasonal_promo = (re.search(r"한파|폭염|추위|더위|폭설|영하권|장마|명절|할인\s*행사", title + " " + lead)
+                          and re.search(r"할인\s*판매|판촉|기획전|행사\s*상품|품목별|고객\s*수요", lead))
+        if ((store_sample or seasonal_promo)
+                and re.search(r"주간|전주|지난\s*주|[첫둘셋넷]째\s*주|\d+\s*일(?:부터|[~∼-])", lead)
+                and not re.search(r"(?:분기|연결|전사|연간)\s*(?:기준\s*)?(?:매출|실적)|"
+                                  r"(?:영업이익|가이던스|실적\s*전망).{0,24}(?:상향|하향|공시|발표)", lead)):
+            return "short_term_retail_sample_not_issuer_results"
+    # Sponsorship agreements have their own material-amount and issuer checks.
+    if ((re.search(r"지역\s*인재\s*(?:양성|육성)|교육\s*통합", title)
+         and re.search(r"교육청|교육과정|학교|학생", lead)
+         and not re.search(r"장학회|장학사업|업무\s*협약|상생\s*협약", title + " " + lead))
+            or (re.search(r"[도시군]민\s*고용", title) and re.search(r"지도.?점검|고용률|직전\s*조사", lead))
+            or (re.search(r"특별교부세|특교세", title) and re.search(r"평가|우수|포상", title + " " + lead))):
+        return "local_administration_not_industrial_execution"
+    if (re.search(r"수익률|장기\s*투자|ETF", title, re.I)
+            and re.search(r"투자\s*경험|경험담|투자\s*습관|매수할걸|샀더라면|투자했더라면", lead)
+            and not re.search(r"순매[수도]|순유[입출]|상장|규제|예탁금|운용보수|분배금|편입|편출|배당락", title)):
+        return "investor_anecdote_not_a_new_market_event"
+    return ""
+
+
 def foreground_noise_reason(title: str, body: str) -> str:
     """Background financial terms, subsidies and sporting sanctions are not issuer news."""
+    if reason := non_catalyst_context(title, body):
+        return reason
     if (re.search(r"확대하나|양극화\s*심화|관세\s*엄포.{0,16}안통해|합병\s*불씨|빅딜\s*가능성.{0,8}주목", title)
             and not re.search(r"발의했|의결했|통과했|시행하기로|재개했|서명했|공시했|체결했|확정했|가이던스를\s*수정", body[:1300])):
         return "commentary_without_new_action"
@@ -5263,9 +5314,69 @@ def disclosed_investment_breakdown(title: str, text: str) -> tuple[str, ...]:
     return ()
 
 
+def sales_change_observation(title: str, text: str) -> tuple:
+    """Bind a headline rate to one seller, scope and period in the same source sentence."""
+    if "매출" not in title or "%" not in title:
+        return ()
+    if re.search(r"정정|수정|잠정|확정|전망|예상|목표|추정|가이던스|영업이익|순이익|계약|수주|인수|합병", title):
+        return ()
+    rate = r"(\d+(?:\.\d+)?)\s*%(?!\s*(?:p|포인트))"
+    heading = re.search(r"매출(?:액)?(?:이|은)?\s*(?:약\s*)?" + rate, title, re.I)
+    if not heading or title.count("%") != 1:
+        return ()
+    direction = re.compile(r"(?P<up>증가|급증|상승|늘|뛰|올랐|끌어올|↑)|감소|급감|하락|줄|떨어|↓")
+    move = direction.match(title[heading.end():].lstrip())
+    if not move:
+        return ()
+    def normalized_rate(value: str) -> str:
+        return value.rstrip("0").rstrip(".") if "." in value else value
+
+    amount = normalized_rate(heading[1])
+    period = re.compile(r"(?:\d{1,2}월\s*)?\d{1,2}일?\s*(?:부터|[~∼-])\s*(?:\d{1,2}월\s*)?\d{1,2}일|"
+                        r"\d{1,2}월\s*(?:첫|둘째|셋째|넷째|다섯째|마지막)\s*주|"
+                        r"(?:20\d\d년|올해|작년|지난해)?\s*[1-4]분기")
+    for row in source_sentences(text[:1800]):
+        if ("매출" not in row or len(row) > 300 or row.count("%") != 1
+                or re.search(r"정정|변경|전망|추정|예상|아니|않았|취소|철회|전해진|사실무근", row)):
+            continue
+        value = re.search(r"매출(?:액)?(?:이|은)?(?:(?!매출)[^%]){0,50}?(?<![\d.,])" + rate, row, re.I)
+        if not value or normalized_rate(value[1]) != amount:
+            continue
+        change = direction.match(row[value.end():].lstrip())
+        if not change or move.lastgroup != change.lastgroup:
+            continue
+        prefix = row[:value.start()]
+        subjects = {s for s in re.findall(r"(?<![\w])([가-힣a-zA-Z0-9]{3,24})(?=에\s*따르면|[은는이가의]\s|\s+매장)", prefix)
+                    if s in title and not re.search(r"기간|지난|올해|분기|전년|전주|매장|기준|고객|계절", s)}
+        if len(subjects) != 1:
+            continue
+        issuer = subjects.pop()
+        scope = re.search(r"([가-힣A-Za-z0-9]{2,20})\s*$", prefix)
+        if not scope:
+            continue
+        product = scope[1]
+        if product in ("주간", "월간") and re.search(r"매장당|점포당", prefix):
+            # The comparison week may precede or follow the target week.
+            weeks = re.findall(r"\d{1,2}월\s*(?:첫|둘째|셋째|넷째|다섯째|마지막)\s*주", row)
+            if len(weeks) != 2 or not re.search(r"비교|대비", row):
+                continue
+            periods = tuple(sorted(re.sub(r"\s+", "", w) for w in weeks))
+            product = "per_store_" + product
+        else:
+            if product not in title or product in ("전체", "국내", "해외", "기준", "지난", "기간", "비교"):
+                continue
+            periods = tuple(re.sub(r"\s+", "", p) for p in period.findall(prefix))
+            if len(periods) != 1:
+                continue
+        basis = tuple(sorted(set(re.findall(r"전년|전분기|전월|전주|별도|연결|누적", row))))
+        terms = issuer, product, periods, basis, amount, "up" if move.lastgroup else "down"
+        return terms, row
+    return ()
+
+
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
-    "disclosed_capex",
+    "disclosed_capex", "reported_sales_rate",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5275,7 +5386,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
     """Reconstruct the same observation from source text or an acknowledged legacy core."""
     if not title or not text or not (
             _BENCHMARK_TITLE.search(title)
-            or re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설", title, re.I)):
+            or re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설|매출", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -5307,6 +5418,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("memory_shipment_forecast", *terms)
     if details := disclosed_investment_breakdown(title, text):
         return identity("disclosed_capex", day.isoformat(), *map(canonical_source_fact, details))
+    if sales := sales_change_observation(title, text):
+        return identity("reported_sales_rate", day.isoformat(), *sales[0])
     lead = " ".join(text[:1100].split())
     if "휴전" in title and re.search(r"공습|공격|미사일|폭격", title):
         # A casualty count alone is not a second market event. Infrastructure
