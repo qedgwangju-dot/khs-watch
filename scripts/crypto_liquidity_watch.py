@@ -9,7 +9,9 @@ import os
 import pathlib
 import re
 import urllib.request
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
@@ -24,7 +26,13 @@ CHART_HISTORY_PATH = OUT_DIR / "crypto_etf_chart_history.json"
 
 TREASURY_BUYBACK_XML = "https://home.treasury.gov/system/files/221/Tentative-Buyback-Schedule.xml"
 TREASURY_BUYBACK_PAGE = "https://www.treasurydirect.gov/auctions/announcements-data-results/buy-backs/"
-TREASURY_RATES_URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+TREASURY_XML_BASE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+TREASURY_RATES_URL = TREASURY_XML_BASE + "?data=daily_treasury_yield_curve&field_tdr_date_value"
+TREASURY_NS = {
+    "a": "http://www.w3.org/2005/Atom",
+    "m": "http://schemas.microsoft.com/ado/2007/08/dataservices/metadata",
+    "d": "http://schemas.microsoft.com/ado/2007/08/dataservices",
+}
 FARSIDE_BTC_ETF_URL = "https://farside.co.uk/btc/"
 FARSIDE_BTC_HISTORY_URL = "https://farside.co.uk/bitcoin-etf-flow-all-data/"
 FUND_TICKERS = ("IBIT", "FBTC", "BITB", "ARKB", "BTCO", "EZBC", "BRRR", "HODL", "BTCW", "MSBT", "GBTC", "BTC")
@@ -111,42 +119,73 @@ def fund_ticker_labels_for_date(day: dt.date) -> list[str]:
     ]
 
 
-def treasury_rates() -> dict:
-    html = fetch(TREASURY_RATES_URL).decode("utf-8", errors="replace")
-    soup = BeautifulSoup(html, "html.parser")
-    rows: list[tuple[dt.date, float, float]] = []
-    for tr in soup.find_all("tr"):
-        cells = [" ".join(td.get_text(" ", strip=True).split()) for td in tr.find_all(["td", "th"])]
-        if len(cells) < 4:
-            continue
-        d = parse_date(cells[0])
-        if not d:
-            continue
-        y10 = parse_number(cells[-3])
-        y30 = parse_number(cells[-1])
-        if y10 is None or y30 is None:
-            continue
-        rows.append((d, y10, y30))
-    if not rows:
-        raise RuntimeError("Treasury 10Y/30Y rows could not be parsed")
-    rows.sort(key=lambda x: x[0])
-    latest = rows[-1]
-    prev = rows[-2] if len(rows) >= 2 else latest
-    prev5 = rows[-6] if len(rows) >= 6 else rows[0]
+def _treasury_rows(period: str, today: dt.date, evidence: list[dict]) -> dict:
+    """Read one Treasury par-yield Atom feed. Never drop a malformed observation."""
+    url = TREASURY_RATES_URL + ("_month=" if len(period) == 6 else "=") + period
+    record = {"url": url, "period": period}
+    evidence.append(record)
+    raw = fetch(url)
+    record.update(sha256=hashlib.sha256(raw).hexdigest(), fetched_at_kst=dt.datetime.now(KST).isoformat(timespec="seconds"))
+    root = ET.fromstring(raw)
+    ns = TREASURY_NS
+    if (root.tag != f"{{{ns['a']}}}feed"
+            or root.findtext("a:title", namespaces=ns) != "DailyTreasuryYieldCurveRateData"
+            or root.findtext("a:id", namespaces=ns) != TREASURY_XML_BASE + "-item?data=daily_treasury_yield_curve"
+            or root.find("a:link[@rel='next']", ns) is not None):
+        raise ValueError("Unexpected or paginated Treasury par yield curve feed")
+    rows = {}
+    for entry in root.findall("a:entry", ns):
+        properties = entry.findall("a:content/m:properties", ns)
+        if len(properties) != 1:
+            raise ValueError("Invalid Treasury properties")
+        values = []
+        for field in ("NEW_DATE", "BC_10YEAR", "BC_30YEAR"):
+            cells = properties[0].findall("d:" + field, ns)
+            if (len(cells) != 1 or len(cells[0]) or not cells[0].text
+                    or cells[0].get(f"{{{ns['m']}}}null", "false") != "false"):
+                raise ValueError(f"Missing or ambiguous Treasury {field}")
+            values.append(cells[0].text.strip())
+        date_text, y10, y30 = values
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00", date_text):
+            raise ValueError("Invalid Treasury observation date")
+        day = dt.date.fromisoformat(date_text[:10])
+        if day in rows or day > today or day.weekday() >= 5 or not day.strftime("%Y%m").startswith(period):
+            raise ValueError(f"Duplicate, future or out-of-period Treasury date {day}")
+        if not all(re.fullmatch(r"[0-9]{1,2}(?:\.[0-9]{1,2})?", value) for value in (y10, y30)):
+            raise ValueError(f"Invalid Treasury yield on {day}")
+        rows[day] = Decimal(y10), Decimal(y30)
+    record.update(row_count=len(rows), latest_date=max(rows).isoformat() if rows else None)
+    return rows
+
+
+def treasury_rates(*, today: dt.date | None = None, evidence: list[dict] | None = None) -> dict:
+    today = today or dt.datetime.now(ZoneInfo("America/New_York")).date()
+    evidence = evidence if evidence is not None else []
+    rows = _treasury_rows(str(today.year), today, evidence)
+    if today.month == 1 and len(rows) < 6:
+        rows.update(_treasury_rows(str(today.year - 1), today, evidence))
+    days = sorted(rows)[-6:]
+    if len(days) != 6:
+        raise ValueError("Need six distinct Treasury observations")
+    # A Friday observation may remain current through a Monday holiday and Tuesday morning.
+    if any((end - start).days > 4 for start, end in zip(days, days[1:] + [today])):
+        raise ValueError("Stale or discontinuous Treasury observations")
+    # Check the current calendar month too, even before its first observation.
+    for month in sorted({d.strftime("%Y%m") for d in days + [today]}):
+        monthly = _treasury_rows(month, today, evidence)
+        if monthly != {d: row for d, row in rows.items() if d.strftime("%Y%m") == month}:
+            raise ValueError(f"Treasury annual/monthly mismatch for {month}")
+    latest, prev, prev5 = days[-1], days[-2], days[-6]
     return {
-        "date": latest[0].isoformat(),
-        "10y": latest[1],
-        "30y": latest[2],
-        "prev_date": prev[0].isoformat(),
-        "prev_10y": prev[1],
-        "prev_30y": prev[2],
-        "daily_10y_bp": round((latest[1] - prev[1]) * 100, 1),
-        "daily_30y_bp": round((latest[2] - prev[2]) * 100, 1),
-        "prev5_date": prev5[0].isoformat(),
-        "prev5_10y": prev5[1],
-        "prev5_30y": prev5[2],
-        "five_day_10y_bp": round((latest[1] - prev5[1]) * 100, 1),
-        "five_day_30y_bp": round((latest[2] - prev5[2]) * 100, 1),
+        "date": latest.isoformat(), "prev_date": prev.isoformat(), "prev5_date": prev5.isoformat(),
+        "observation_dates": [d.isoformat() for d in days],
+        "10y": float(rows[latest][0]), "30y": float(rows[latest][1]),
+        "prev_10y": float(rows[prev][0]), "prev_30y": float(rows[prev][1]),
+        "prev5_10y": float(rows[prev5][0]), "prev5_30y": float(rows[prev5][1]),
+        "daily_10y_bp": float((rows[latest][0] - rows[prev][0]) * 100),
+        "daily_30y_bp": float((rows[latest][1] - rows[prev][1]) * 100),
+        "five_day_10y_bp": float((rows[latest][0] - rows[prev5][0]) * 100),
+        "five_day_30y_bp": float((rows[latest][1] - rows[prev5][1]) * 100),
     }
 
 
@@ -698,7 +737,7 @@ def source_error_keys(state: dict) -> set[str]:
 
 
 def operational_triggers(old: dict, new: dict, now_kst: str) -> list[str]:
-    """Report new source failures/recoveries and missed monitoring intervals once."""
+    """Collect source transitions and gap notes. A gap alone is not a data alert."""
     triggers: list[str] = []
     old_errors = source_error_keys(old)
     new_errors = source_error_keys(new)
@@ -740,11 +779,22 @@ def main() -> None:
         errors.append(f"buyback: {e}")
         buyback = old.get("buyback") or {}
 
+    rate_evidence: list[dict] = []
+    old_rates = old.get("rates") or {}
+    last_rate_date = old.get("last_verified_rate_date") or old_rates.get("date")
+    rate_day = dt.datetime.fromisoformat(now_kst).astimezone(ZoneInfo("America/New_York")).date()
     try:
-        rates = treasury_rates()
+        rates = treasury_rates(today=rate_day, evidence=rate_evidence)
+        if last_rate_date and rates["date"] < last_rate_date:
+            raise ValueError(f"Treasury date regressed from {last_rate_date} to {rates['date']}")
+        last_rate_date = rates["date"]
     except Exception as e:
         errors.append(f"rates: {e}")
-        rates = old.get("rates") or {}
+        # Keep the date watermark across outages, never old numbers as this poll's rates.
+        rates = {}
+    rates_url = TREASURY_RATES_URL + "=" + rates.get("date", rate_day.isoformat())[:4]
+    rate_status = (f"{rates['10y']:.2f}% / {rates['30y']:.2f}% ({rates['date']})"
+                   if rates else "조회·검증 실패로 확인 불가")
 
     try:
         etf = btc_etf_flow(chart_history_path=CHART_HISTORY_PATH)
@@ -766,11 +816,13 @@ def main() -> None:
         "correction_pending": False,
         "buyback": buyback,
         "rates": rates,
+        "last_verified_rate_date": last_rate_date,
+        "treasury_rate_evidence": rate_evidence,
         "btc_etf": etf,
         "sources": {
             "treasury_buyback_xml": TREASURY_BUYBACK_XML,
             "treasury_buyback_page": TREASURY_BUYBACK_PAGE,
-            "treasury_rates": TREASURY_RATES_URL,
+            "treasury_rates": rates_url,
             "farside_btc_etf": FARSIDE_BTC_ETF_URL,
             "farside_btc_etf_all": FARSIDE_BTC_HISTORY_URL,
         },
@@ -784,7 +836,7 @@ def main() -> None:
             "",
             "- 상태: 최초 기준값 저장 예정(텔레그램 미전송)",
             f"- 조회시각(KST): {now_kst}",
-            f"- 미 국채 10Y/30Y: {rates.get('10y', 'N/A')}% / {rates.get('30y', 'N/A')}% ({rates.get('date', 'N/A')})",
+            f"- 미 국채 10Y/30Y: {rate_status}",
             f"- BTC 현물 ETF 최신/직전: {signed_millions(etf.get('total_usd_m', 0.0)) if etf else 'N/A'} / {signed_millions(etf.get('prev_total_usd_m', 0.0)) if etf else 'N/A'} ({etf.get('date', 'N/A') if etf else 'N/A'} / {etf.get('prev_date', 'N/A') if etf else 'N/A'})",
             f"- BTC ETF 최근5/이전5: {signed_millions(etf.get('last5_usd_m', 0.0)) if etf else 'N/A'} / {signed_millions(etf.get('prev5_usd_m', 0.0)) if etf and etf.get('prev5_usd_m') is not None else 'N/A'}",
             f"- 오류: {'; '.join(errors) if errors else '없음'}",
@@ -792,7 +844,9 @@ def main() -> None:
         atomic_write(STATUS_PATH, "\n".join(status) + "\n")
         return
 
-    triggers: list[str] = operational_triggers(old, new_state, now_kst)
+    observations = operational_triggers(old, new_state, now_kst)
+    gaps = [item for item in observations if item.startswith("감시 실행 공백:")]
+    triggers = [item for item in observations if item not in gaps]
     if correction_pending:
         triggers.append(
             "BTC 현물 ETF 종합해석 정정: 10월 9일 기준 최근 5거래일은 "
@@ -804,10 +858,11 @@ def main() -> None:
     if buyback and old_buyback and buyback.get("sha256") != old_buyback.get("sha256"):
         triggers.append("미 재무부 공식 바이백 일정 XML 변경")
 
-    old_rates = old.get("rates") or {}
-    if rates and old_rates and rates.get("date") != old_rates.get("date"):
-        d10 = (rates.get("10y", 0.0) - old_rates.get("10y", rates.get("10y", 0.0))) * 100
-        d30 = (rates.get("30y", 0.0) - old_rates.get("30y", rates.get("30y", 0.0))) * 100
+    if (rates and old_rates and "rates" not in source_error_keys(old)
+            and rates.get("date") != old_rates.get("date")
+            and all(old_rates.get(key) is not None for key in ("date", "10y", "30y"))):
+        d10 = (Decimal(str(rates["10y"])) - Decimal(str(old_rates["10y"]))) * 100
+        d30 = (Decimal(str(rates["30y"])) - Decimal(str(old_rates["30y"]))) * 100
         if max(abs(d10), abs(d30)) >= 10.0:
             triggers.append(f"미 국채 장기금리 큰 변동: 10Y {d10:+.1f}bp / 30Y {d30:+.1f}bp")
 
@@ -949,6 +1004,7 @@ def main() -> None:
             f"조회시각(KST): {now_kst}",
             "",
             *[f"• {x}" for x in triggers],
+            *[f"• {x}" for x in gaps],
             "",
         ]
         if rates:
@@ -959,6 +1015,8 @@ def main() -> None:
                 "※ 미 재무부 일일 수익률은 장중 실시간 시세가 아니라 약 3:30 PM ET 시장 호가를 바탕으로 산출되는 공식 일일값",
                 "",
             ]
+        else:
+            lines += ["미 국채 — 이번 조회 검증 실패로 금리 및 종합판정 보류", ""]
         if etf:
             etf_status = "잠정 집계" if etf.get("status") == "partial" else "현재 집계 완료(추후 수정 가능)"
             lines += [
@@ -1003,13 +1061,13 @@ def main() -> None:
             if etf.get("pending_date"):
                 lines += [f"※ {etf.get('pending_date')}: 전 ETF 미보고(-) → 0.0으로 간주하지 않고 미집계 처리"]
             lines += [""]
-        if rates and etf:
+        if rates and etf and "btc_etf" not in source_error_keys(new_state):
             lines += [f"판단: {market_read(rates, etf)}"]
         lines += [
             "",
             "공식·데이터 원천:",
             f'• 미 재무부 바이백: <a href="{TREASURY_BUYBACK_PAGE}">원문</a>',
-            f'• 미 국채 금리: <a href="{TREASURY_RATES_URL}">원문</a>',
+            f'• 미 국채 금리: <a href="{rates_url.replace("&", "&amp;")}">원문</a>',
             f'• BTC 현물 ETF: <a href="{FARSIDE_BTC_ETF_URL}">원문</a>',
             "",
             "※ CLARITY Act는 기존 별도 공식 웹감시가 계속 담당합니다.",
@@ -1021,8 +1079,9 @@ def main() -> None:
         "",
         f"- 조회시각(KST): {now_kst}",
         f"- 알림 트리거: {len(triggers)}개",
+        *[f"- {x}" for x in gaps],
         f"- 바이백 XML 변경: {'예' if (buyback and old_buyback and buyback.get('sha256') != old_buyback.get('sha256')) else '아니오'}",
-        f"- 미 국채 10Y/30Y: {rates.get('10y', 'N/A')}% / {rates.get('30y', 'N/A')}% ({rates.get('date', 'N/A')})",
+        f"- 미 국채 10Y/30Y: {rate_status}",
         f"- BTC 현물 ETF: {signed_millions(etf.get('total_usd_m', 0.0)) if etf else 'N/A'} ({etf.get('date', 'N/A') if etf else 'N/A'})",
         f"- ETF 1M: {((etf.get('windows') or {}).get('1m') or {}).get('value_usd_m', 'unavailable')} (status: {((etf.get('windows') or {}).get('1m') or {}).get('status', 'unknown')})",
         f"- ETF 2M: {((etf.get('windows') or {}).get('2m') or {}).get('value_usd_m', 'unavailable')} (status: {((etf.get('windows') or {}).get('2m') or {}).get('status', 'unknown')})",
