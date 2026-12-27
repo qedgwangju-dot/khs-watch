@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 172
+VERSION = 173
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -1206,6 +1206,19 @@ def same_headline_event(title_a: str, title_b: str, fact_a: str = "", fact_b: st
     estimate_b = _chip_control_forecast(title_b, fact_b)
     if estimate_a is not None and estimate_b is not None and (estimate_a or estimate_b):
         return estimate_a == estimate_b
+
+    # Background about a prior production start can dominate the word overlap
+    # even when the new, separately priced order is the actual headline.
+    if "HBM" in title_a.upper() and "HBM" in title_b.upper():
+        for title, fact, earlier, prior in ((title_a, fact_a, title_b, fact_b), (title_b, fact_b, title_a, fact_a)):
+            if (re.search(r"공급\s*계약|수주", title) and "양산" in earlier
+                    and not re.search(r"계약|수주", earlier + " " + prior)
+                    and not re.search(r"전망|예상|검토|취소|철회|부인|정정|오보|추정", title)
+                    and any("HBM" in row.upper() and re.search(r"\d[\d,.]*\s*[조억만]\s*(?:원|달러|유로|엔)", row)
+                            and re.search(r"계약[을를]?\s*체결했|수주했", row)
+                            and not re.search(r"않|아니|부인|취소|검토|예상|정정", row)
+                            for row in source_sentences(fact))):
+                return False
 
     stop = {
         "속보", "종합", "단독", "오늘", "이날", "올해", "내년", "관련", "시장", "기자",
@@ -5323,19 +5336,40 @@ def disclosed_investment_breakdown(title: str, text: str) -> tuple[str, ...]:
 
 def hbm_production_observation(title: str, text: str, published: str) -> tuple:
     """Tie a launch to the maker, generation, stack and announcement day, not a peer forecast."""
-    if "양산" not in title or "HBM" not in title.upper():
+    if "HBM" not in title.upper() or not re.search(r"양산|적층.{0,25}생산", title):
         return ()
-    if re.search(r"전망|예상|목표|예정|검토|중단|연기|취소|철회|부인|정정|오보|공급\s*계약|수주", title):
+    if re.search(r"전망|예상|목표|예정|검토|중단|연기|취소|철회|부인|정정|오보|계약|수주|납품|출하|증설|인증", title):
         return ()
     products = set(re.findall(r"(?<![A-Z])HBM\s*(\d+[A-Z]?)(?![A-Z0-9])", title.upper()))
     makers = {"SK하이닉스": r"SK\s*하이닉스|하이닉스|(?<![A-Za-z])SK(?=[,\s])",
               "삼성전자": r"삼성(?:전자)?", "마이크론": r"마이크론"}
     issuers = [name for name, pattern in makers.items() if re.search(pattern, title, re.I)]
+    title_layers = set(re.findall(r"(\d+)\s*단", title))
+    rows = source_sentences(text[:1800])
+    # An analysis may describe the same launch in two adjacent sentences.
+    # Match the positively selected stack, not the alternative it replaced.
+    if "적층" in title and "생산" in title:
+        for lead, detail in zip(rows[:12], rows[1:13]):
+            match = re.search(r"(SK하이닉스|삼성전자|마이크론)[은는이가]\s+(\d{1,2})일\s+"
+                              r"HBM(\d+[A-Z]?)(?:\([^)]{1,12}\))?\s*(?:조기\s*)?양산을\s*발표(?:하면서|했다)", lead)
+            if not match or not (day := recent_source_dateline(published, match[2])):
+                continue
+            issuer, generation = match[1], match[3]
+            if (issuers and issuers != [issuer]) or (products and products != {generation}):
+                continue
+            if not re.search(re.escape(issuer) + r"의\s+HBM" + generation + r"\s*발표", detail):
+                continue
+            stack = re.search(r"양산.{0,15}제품이\s*(\d+)단(?:\([^)]{1,12}\))?이?\s*아닌\s*"
+                              r"(\d+)단(?:\([^)]{1,12}\))?이?라는\s*점이다\.", detail)
+            if not stack or (title_layers and title_layers != {stack[2]}):
+                continue
+            if re.search(r"정정|오보|취소|철회|부인|사실무근|중단|연기", lead + detail):
+                continue
+            return (issuer, generation, stack[2], day.isoformat()), detail
     if len(products) != 1 or len(issuers) != 1:
         return ()
     generation, issuer = next(iter(products)), issuers[0]
-    title_layers = set(re.findall(r"(\d+)\s*단", title))
-    for sentence in source_sentences(text[:1800])[:12]:
+    for sentence in rows[:12]:
         if not re.search(re.escape(issuer) + r"[은는이가]\s", sentence):
             continue
         if any(peer in sentence for peer in makers if peer != issuer):
@@ -5348,8 +5382,11 @@ def hbm_production_observation(title: str, text: str, published: str) -> tuple:
         if re.search(r"전망|예상|목표|예정|검토|중단|연기|아니|않|부인|취소|계획|철회|정정|오보", sentence):
             continue
         date = re.search(r"(?<!\d)([12]?\d|3[01])일\s*(?:밝혔다|발표했다)", sentence)
+        action = r"양산[을에]?\s*(?:돌입|착수|시작|개시)"
+        if not date and re.search(action + r"했다\.", sentence):
+            date = re.search(re.escape(issuer) + r"[은는이가]\s*(\d{1,2})일\s", sentence)
         if (date and (day := recent_source_dateline(published, date[1]))
-                and re.search(r"양산[을에]?\s*(?:돌입|착수|시작|개시)(?:한다고|했다고|했다며)", sentence)):
+                and re.search(action + r"(?:한다고|했다고|했다며|했다\.)", sentence)):
             return (issuer, generation, next(iter(layers)), day.isoformat()), sentence
     return ()
 
