@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-28T07:46:26+09:00",
+  "updated_at_kst": "2026-12-28T08:40:06+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -93,18 +93,18 @@
     "foreign1d_neg:2026-12-22:final"
   ],
   "active_keys": [
-    "fx_1350_down:2026-12-24"
+    "fx_1350_down:2026-12-28"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-28T07:46:26+09:00",
+    "checked_at_kst": "2026-12-28T08:40:06+09:00",
     "watch_version": 4,
     "usdkrw": {
-      "date": "2026-12-24",
-      "value": 1340.2,
-      "prev_date": "2026-12-23",
-      "prev_value": 1338.9,
-      "change_krw": 1.3,
-      "change_pct": 0.0971,
+      "date": "2026-12-28",
+      "value": 1336.0,
+      "prev_date": "2026-12-25",
+      "prev_value": 1334.1,
+      "change_krw": 1.9,
+      "change_pct": 0.1424,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-24",
@@ -116,12 +116,12 @@
         "source": "https://ecos.bok.or.kr/api/",
         "role": "한국은행 공식 일일 검증값(장중 경보 판정에는 사용하지 않음)"
       },
-      "naver_prev_date": "2026-12-23",
-      "naver_prev_value": 1338.5,
+      "naver_prev_date": "2026-12-24",
+      "naver_prev_value": 1340.0,
       "comparison_valid": true,
       "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
-      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261223153124200",
-      "seoul_close_title": "*[외환] 원/달러 환율 0.4원 내린 1,338.9원(15:30 기준가)"
+      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261225154446264",
+      "seoul_close_title": "*[외환] 원/달러 환율 1,334.1원 보합(15:30 기준가)"
     },
     "ust10": {
       "date": "2026-12-22",
@@ -385,9 +385,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-28T04:58:37+09:00",
-    "checked_at_kst": "2026-12-28T07:46:47+09:00",
-    "gap_minutes": 168.2,
+    "previous_check_kst": "2026-12-28T07:46:26+09:00",
+    "checked_at_kst": "2026-12-28T08:40:18+09:00",
+    "gap_minutes": 53.9,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -518,7 +518,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-28T07:46:47+09:00",
+    "checked_at_kst": "2026-12-28T08:40:18+09:00",
     "verified_pairs": [
       [
         "2026-12-24",
@@ -538,12 +538,6 @@
       ]
     ],
     "errors": [],
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-25",
-        "lookup_error": "ConnectTimeout"
-      }
-    ],
     "latest_close_date": "2026-12-25"
   },
   "delivery_health": {
