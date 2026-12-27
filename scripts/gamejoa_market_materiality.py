@@ -4760,8 +4760,10 @@ def non_catalyst_context(title: str, body: str) -> str:
                 and not re.search(r"(?:분기|연결|전사|연간)\s*(?:기준\s*)?(?:매출|실적)|"
                                   r"(?:영업이익|가이던스|실적\s*전망).{0,24}(?:상향|하향|공시|발표)", lead)):
             return "short_term_retail_sample_not_issuer_results"
+    # Sponsorship agreements have their own material-amount and issuer checks.
     if ((re.search(r"지역\s*인재\s*(?:양성|육성)|교육\s*통합", title)
-         and re.search(r"교육청|교육과정|학교|학생", lead))
+         and re.search(r"교육청|교육과정|학교|학생", lead)
+         and not re.search(r"장학회|장학사업|업무\s*협약|상생\s*협약", title + " " + lead))
             or (re.search(r"[도시군]민\s*고용", title) and re.search(r"지도.?점검|고용률|직전\s*조사", lead))
             or (re.search(r"특별교부세|특교세", title) and re.search(r"평가|우수|포상", title + " " + lead))):
         return "local_administration_not_industrial_execution"
