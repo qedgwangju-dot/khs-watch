@@ -2886,5 +2886,23 @@ class Run873NoDealRejectionTests(unittest.TestCase):
             'title_original': title, 'body_verified': False}), 'green')
 
 
+class ReferenceHeadlineTopicTests(unittest.TestCase):
+    def test_body_analogy_does_not_override_headline_location(self):
+        cases = [
+            ('미군, 쿠바 앞바다 집결… 트럼프 "공격 여부 몇주내 결정"', '쿠바·미국'),
+            ('쿠바 주변 군사 동향', '쿠바'),
+            ('이란 외교 당국 발표', '이란'),
+            ('호르무즈 항행 상황', '호르무즈'),
+            ('이란, 호르무즈 항행 관련 발표', '이란·호르무즈'),
+            ('군사·외교 동향', '전쟁·외교'),
+        ]
+        for title, expected in cases:
+            with self.subTest(title=title):
+                self.assertEqual(presentation._reference_topic_from_headline(
+                    '이란·호르무즈', title), expected)
+        self.assertEqual(presentation._reference_topic_from_headline(
+            '우크라이나·러시아', '우크라이나 관련 보도'), '우크라이나·러시아')
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
