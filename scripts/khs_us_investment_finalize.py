@@ -700,7 +700,7 @@ def _delta_next(family: str) -> str:
         "nuclear_build": "개별 부지·최종계약·인허가·기자재 발주",
         "westinghouse_stake": "최종계약·실사·규제승인·거래종결",
         "encinal": "계약 상대·기자재 발주·전력구매계약·착공",
-        "encinal_detail": "실제 국내 공급사·계약금액·물량·납기·가스터빈/EPC 본계약·인허가·전력구매계약",
+        "encinal_detail": "국내 공급사·계약금액·물량·납기·EPC 본계약·중소 기자재 설명회/직접 발주·인허가·전력구매계약",
         "encinal_pm": "영상회의 결과·PM 선정/실제 파견·확정 발주 및 업체별 금액·납기",
         "samsung_texas_expansion": "공장별 투자 집행·착공·장비 발주·양산·고객 계약",
         "alaska_lng": "법률·최종투자결정·금융종결·한국 투자 승인",
@@ -760,7 +760,7 @@ def _followup_compact_context(event: dict, state: dict) -> list[str]:
 
 # Group only the accepted delta. Keep the exact facts/links in the manifest.
 _ENCINAL_DETAIL_GROUPS = (
-    ("국내 기업 참여", ("transformer_order", "vendor", "vendor_scope", "additional_supply", "local_candidates")),
+    ("국내 기업 참여", ("transformer_order", "vendor", "vendor_scope", "participation", "additional_supply", "local_candidates")),
     ("자금 사용·집행 일정", ("first_use", "first_use_until", "second_use", "second_use_items", "receiver")),
     ("사업·계약 진행", ("preparation", "slot_land", "epc", "contract_target")),
     ("단계별 착공·가동 목표", ("phase",)),

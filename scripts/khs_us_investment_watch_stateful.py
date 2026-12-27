@@ -1548,7 +1548,7 @@ def _accepted_facts_for_group(family: str, rows: list[dict]) -> tuple[set[str], 
                 continue
         vendor_lead = (
             family == "encinal_detail"
-            and fact.startswith(("encinal_detail_vendor:", "encinal_detail_vendor_scope:"))
+            and fact.startswith(("encinal_detail_vendor:", "encinal_detail_vendor_scope:", "encinal_detail_participation:"))
             and fact.endswith(":reported")
             and any(_is_encinal_vendor_original_report(r) for r in evidence)
         )
@@ -1697,6 +1697,22 @@ def _human_fact(value: str) -> str:
         if name == "samsung_texas_infrastructure":
             return "나머지 투자금은 기존 미국 사업 기반시설 강화; 오스틴 공정·인프라 개선 중"
     if value.startswith("encinal_detail_"):
+        if value.startswith("encinal_detail_participation:"):
+            _, kind, stage, grade = value.split(":")
+            labels = {
+                ("epc", "planned"): "국내 건설사의 설계·조달·시공(EPC) 참여 확대 추진(개별 수주 아님)",
+                ("sme_direct", "planned"): "중소 기자재 업체의 미국 발주처 직접 납품 기회 확대 방침(개별 발주 아님)",
+                ("doosan_delivery", "phase12_constrained"): "두산에너빌리티: 기존 수주 물량 때문에 2029년 가동 목표 1·2단계 납기 제약",
+                ("hdhe_orders", "split"): "HD현대일렉트릭 1단계 변압기: 복수 건 분할 발주(개별 계약액 미공개)",
+                ("hdhe_orders", "below_disclosure"): "HD현대일렉트릭: 개별 변압기 계약액이 공시 기준 미달로 비공개라는 보도",
+            }
+            if kind == "briefing_scheduled":
+                label = f"국내 중소 기자재 업체 엔시날 사업 설명회 {stage} 개최 계획(개최 완료 아님)"
+            elif kind == "briefing_held":
+                label = f"국내 중소 기자재 업체 엔시날 사업 설명회 {stage} 개최"
+            else:
+                label = labels[(kind, stage)]
+            return label + (" · 정부 원문" if grade == "official" else " · 보도 단계/공식 확인 전")
         if value.startswith(("encinal_detail_vendor:", "encinal_detail_vendor_scope:")):
             prefix, company, product, stage, grade = value.split(":")
             who = _ENCINAL_VENDOR_LABELS[company]
@@ -3436,6 +3452,24 @@ def _self_test() -> int:
         raise RuntimeError(f"named vendor milestone missing: {vendor_required - vendor_accepted}")
     if any(":official" in x or "doosan:steam_turbine:contract:" in x for x in vendor_accepted):
         raise RuntimeError("vendor reporting promoted to confirmed contract")
+    participation_required = {
+        "encinal_detail_participation:epc:planned:reported",
+        "encinal_detail_participation:sme_direct:planned:reported",
+        "encinal_detail_participation:briefing_scheduled:2027년 초:reported",
+        "encinal_detail_participation:doosan_delivery:phase12_constrained:reported",
+        "encinal_detail_participation:hdhe_orders:split:reported",
+        "encinal_detail_participation:hdhe_orders:below_disclosure:reported",
+    }
+    if not participation_required.issubset(vendor_accepted):
+        raise RuntimeError(f"Encinal participation facts missing: {participation_required - vendor_accepted}")
+    if any(":briefing_held:" in x for x in vendor_accepted):
+        raise RuntimeError("planned briefing classified as held")
+    foreign = {**vendor_rows[0], "detail_body":"관가에 따르면 별개 사업의 국내 건설사 EPC 참여를 추진한다."}
+    if _encinal_participation_facts(foreign, _norm(foreign["detail_body"])):
+        raise RuntimeError("unrelated EPC entered Encinal facts")
+    if _accepted_facts_for_group("encinal_detail", [{**vendor_rows[0], "link":"https://example.com/repost"}])[0]:
+        raise RuntimeError("unverified single-source procurement lead bypassed gate")
+    print("encinal_participation_scope_and_missing_details_self_test=passed")
     if "encinal_detail_vendor:hdhe:transformer:selected:reported" in _suppress_vendor_lower_stages(vendor_accepted, set()):
         raise RuntimeError("same vendor selection repeated after contract report")
     if _accepted_facts_for_group("encinal_detail", [{**vendor_rows[1], "link":"https://example.com/repost"}])[0]:
@@ -3632,16 +3666,16 @@ def _verified_december_followups() -> list[dict]:
         {
             "_encinal_detail_only":True, "source":"매일경제",
             "title":"[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
-            "link":"https://m.mk.co.kr/amp/12243736",
-            "published":"2026-12-27T17:17:58+09:00",
-            "detail_body":"관가에 따르면 대미 전략투자 1호 엔시날 발전소에 HD현대일렉트릭 등 국내 기업이 변압기를 공급하기로 했다. 두산에너빌리티는 3·4단계 증기터빈 공급 막판 협상이 진행 중이다. GE버노바에는 가스터빈을 주문한 것으로 전해졌다.",
+            "link":"https://www.mk.co.kr/news/business/12243736",
+            "published":"2026-12-27T17:17:00+09:00",
+            "detail_body":"관가에 따르면 대미 전략투자 1호 엔시날 발전소에 HD현대일렉트릭 등 국내 기업이 변압기를 공급하기로 했다. 두산에너빌리티는 3·4단계 증기터빈 공급 막판 협상이 진행 중이다. GE버노바에는 가스터빈을 주문한 것으로 전해졌다. 두산에너빌리티는 기존 수주 물량이 쌓여 있어 2029년 가동 목표인 1·2단계에는 납기를 맞추기 어렵다. 산업부는 국내 건설사의 EPC 참여를 추진한다. 중소 기자재 업체가 미국 발주처에 직접 납품할 기회를 넓힐 방침이다. 2027년 초 국내 중소 기자재 업체 대상 엔시날 발전소 사업 설명회를 열기로 했다.",
         },
         {
             "_encinal_detail_only":True, "source":"이투데이",
             "title":"대미투자 1호 사업 일감 가시화…HD현대일렉트릭, 美 변압기 수주",
             "link":"https://www.etoday.co.kr/news/view/2665529",
             "published":"2026-12-27T18:03:00+09:00",
-            "detail_body":"대미 전략투자 1호 텍사스 엔시날 발전소. 관가와 업계에 따르면 HD현대일렉트릭은 1단계 사업 변압기 공급계약 일부를 체결했다. 여러 건으로 발주됐으며 개별 계약 규모는 공개되지 않았다. 두산에너빌리티는 3·4단계 증기터빈 공급 방안이 논의 중이다.",
+            "detail_body":"대미 전략투자 1호 텍사스 엔시날 발전소. 관가와 업계에 따르면 HD현대일렉트릭은 1단계 사업 변압기 공급계약 일부를 체결했다. 여러 건으로 분할 발주됐으며 개별 계약 규모는 공시 기준에 미치지 않아 공개되지 않았다. 두산에너빌리티는 3·4단계 증기터빈 공급 방안이 논의 중이다.",
         },
     ]
 
@@ -3764,6 +3798,55 @@ def _suppress_vendor_lower_stages(facts: set[str], previous: set[str]) -> set[st
     return result
 
 
+# Procurement-access milestones are distinct from an awarded EPC or
+# component contract. Scope and evidence are mandatory.
+def _encinal_participation_facts(row: dict, body: str) -> set[str]:
+    if not ("엔시날" in body or "encinal" in body or "project star" in body):
+        return set()
+    year = _publication_year(row)
+    if year is None:
+        return set()
+    grade = "official" if _direct_korean_government(row) else "reported"
+    text = body.replace("내년", f"{year+1}년")
+    facts = set()
+    clauses = re.split(r"(?<=[다요])\.\s*|[;\n]", text)
+    for clause in clauses:
+        if any(x in clause for x in ("다른 프로젝트", "별개 사업", "다른 발전소", "사실무근", "추진하지", "추진하지 않", "개최하지", "열지 않", "참여하지 않", "납품하지 않")):
+            continue
+        domestic = any(x in clause for x in ("국내 건설사", "한국 건설사", "국내건설사", "우리 건설사"))
+        epc = "epc" in clause or all(x in clause for x in ("설계", "조달", "시공"))
+        if domestic and epc and any(x in clause for x in ("참여", "수주")):
+            if any(x in clause for x in ("추진", "지원", "확대", "협의", "검토", "방침")):
+                facts.add(f"encinal_detail_participation:epc:planned:{grade}")
+        sme = any(x in clause for x in ("중소 기자재", "중소기자재", "중소기업", "중소 업체"))
+        if sme and "직접" in clause and ("납품" in clause or "공급" in clause) and ("미국" in clause or "발주처" in clause) and any(x in clause for x in ("기회", "확대", "방침", "추진", "지원", "넓힐")):
+            facts.add(f"encinal_detail_participation:sme_direct:planned:{grade}")
+        # The original report says early 2027, not a particular date.
+        # A later actual meeting date can be independently announced.
+        if ("설명회" in clause or "사업설명회" in clause) and sme:
+            stamp = re.search(r"(20\d{2})년\s*(초|상반기|[1-9]\d?월(?:\s*[1-9]\d?일)?)", clause)
+            if stamp:
+                when = stamp.group(1) + "년 " + stamp.group(2)
+                if any(x in clause for x in ("개최했다", "개최됐다", "열었다", "마쳤다")) and not any(x in clause for x in ("예정", "계획", "열기로")):
+                    facts.add(f"encinal_detail_participation:briefing_held:{when}:{grade}")
+                elif any(x in clause for x in ("열기로", "개최 예정", "개최할", "개최하기로", "열 계획", "개최한다", "개최 계획")):
+                    facts.add(f"encinal_detail_participation:briefing_scheduled:{when}:{grade}")
+        if ("두산에너빌리티" in clause and "2029년" in clause and re.search(r"1\s*[·,~\-]\s*2\s*단계", clause)
+            and "납기" in clause and any(x in clause for x in ("맞추기 어렵", "부족", "제약", "불가능"))
+            and any(x in clause for x in ("기존 수주", "수주 물량", "수주잔고", "기존 물량"))):
+            facts.add(f"encinal_detail_participation:doosan_delivery:phase12_constrained:{grade}")
+    # A contract reference may be followed by separate detail sentences.
+    # Tie these details only to one identified HD transformer contract.
+    vendor = _encinal_vendor_facts(row, body)
+    contracts = [x for x in vendor if x.startswith("encinal_detail_vendor:") and ":contract:" in x]
+    if contracts == [f"encinal_detail_vendor:hdhe:transformer:contract:{grade}"]:
+        if re.search(r"(?:여러 건|복수 건|여러 차례)[^.]{0,55}분할\s*발주", text):
+            facts.add(f"encinal_detail_participation:hdhe_orders:split:{grade}")
+        if re.search(r"개별 계약[^.]{0,65}공시 기준[^.]{0,30}(?:미치지|미달)[^.]{0,40}(?:공개되지|미공개)", text):
+            facts.add(f"encinal_detail_participation:hdhe_orders:below_disclosure:{grade}")
+    return facts
+
+
 def _encinal_detail_facts(row: dict) -> set[str]:
     if not row.get("_encinal_detail_only") or _publication_year(row) is None:
         return set()
@@ -3774,7 +3857,7 @@ def _encinal_detail_facts(row: dict) -> set[str]:
         and "텍사스" in context and "발전" in context
     )):
         return set()
-    facts = _encinal_vendor_facts(row, body)
+    facts = _encinal_vendor_facts(row, body) | _encinal_participation_facts(row, body)
     if not any(x in body for x in ("운영위원회", "운영위", "재정경제부", "한미전략투자공사")):
         return facts
     year = _publication_year(row)
@@ -4210,7 +4293,7 @@ def _publisher_encinal_detail_rows() -> tuple[list[dict], bool]:
 
 
 def _live_encinal_detail_rows() -> tuple[list[dict], str]:
-    queries = ["대미투자 텍사스 변압기 기자재", "엔시날 발전소 가스터빈 계약 발주", "대미투자 엔시날 남부발전 파견 수주 목표"]
+    queries = ["대미투자 텍사스 변압기 기자재", "엔시날 발전소 가스터빈 계약 발주", "대미투자 엔시날 남부발전 파견 수주 목표", "엔시날 발전소 국내 건설사 EPC 중소 기자재 사업설명회", "대미투자 엔시날 두산 증기터빈 납기 공급 계약"]
     urls, search_errors, searches_ok = _fetch_query_batch(queries, _detail_search_urls, max_workers=2, retry_delay=0)
     unique = list(dict.fromkeys(urls))
     # Cap body requests per run; distinguish omitted candidates from empty feeds.
@@ -4220,11 +4303,15 @@ def _live_encinal_detail_rows() -> tuple[list[dict], str]:
     if search_errors or body_errors or len(unique) > 10:
         supplemental, complete = _publisher_encinal_detail_rows()
         rows.extend(supplemental)
-        if complete:
-            print("encinal_body_fallback=publisher_feeds_complete portal_partial=true")
-        else:
-            incomplete = f"Encinal body coverage incomplete: portal {len(searches_ok)}/{len(queries)}, article {len(bodies_ok)}/{len(unique)}; publisher fallback incomplete"
-            print("encinal_body_incomplete=true " + incomplete)
+        # A current publisher feed is not equivalent to the portal's
+        # 14-day search window. A successful fallback must not turn missing
+        # portal coverage into a verified no-news result.
+        incomplete = (
+            f"Encinal body coverage incomplete: portal {len(searches_ok)}/{len(queries)}, "
+            f"article {len(bodies_ok)}/{len(unique)}; "
+            f"publisher fallback {'complete within feeds' if complete else 'incomplete'}"
+        )
+        print("encinal_body_incomplete=true " + incomplete)
     return rows, incomplete
 
 
@@ -4653,6 +4740,8 @@ for _query in reversed([
     '"엔시날" 국내기업 수주 목표 OR 프로젝트매니저 when:14d',
     'site:kospo.co.kr 엔시날 OR "Project Star" when:30d',
     'site:motir.go.kr 대미투자 남부발전 OR 사업관리자 when:14d',
+    '"엔시날" EPC OR 사업설명회 OR 중소기업 OR 직접납품 when:14d',
+    'site:motir.go.kr 엔시날 기자재 설명회 OR EPC OR 참여 when:30d',
     '"대미투자" 추가 송금 완료 OR 납입 완료 when:14d',
     '"삼성전자" 텍사스 반도체 추가 투자 when:14d',
 ]):
