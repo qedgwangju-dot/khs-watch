@@ -1538,6 +1538,199 @@
       "run_id": "52161997298",
       "started_at": "2026-12-27T19:47:23.669440+00:00",
       "confirmed_at": "2026-12-27T19:47:26.695177+00:00"
+    },
+    "15caa89924f9e01ec672396413a5cb9ea81c367273b2c3357e0c7505bffeb441": {
+      "status": "in_flight",
+      "events": [
+        {
+          "key": "stateevt_5e28877669909d6fd265",
+          "semantic_key": "eventstate_encinal_detail_5e28877669909d6fd265",
+          "family": "encinal_detail",
+          "title": "[상태 변화] 텍사스 엔시날 기자재·사업 진척 — 국내 중소 기자재 업체 엔시날 사업 설명회 2027년 초 개최 계획(개최 완료 아님) · 보도 단계/공식 확인 전 · 두산에너빌리티: 기존 수주 물량 때문에 2029년 가동 목표 1·2단계 납기 제약 · 보도 단계/공식 확인 전 · 국내 건설사의 설계·조달·시공(EPC) 참여 확대 추진(개별 수주 아님) · 보도 단계/공식 확인 전 · HD현대일렉트릭: 개별 변압기 계약액이 공시 기준 미달로 비공개라는 보도 · 보도 단계/공식 확인 전 · HD현대일렉트릭 1단계 변압기: 복수 건 분할 발주(개별 계약액 미공개) · 보도 단계/공식 확인 전 · 중소 기자재 업체의 미국 발주처 직접 납품 기회 확대 방침(개별 발주 아님) · 보도 단계/공식 확인 전",
+          "source": "매일경제",
+          "link": "https://n.news.naver.com/mnews/article/009/0005783305",
+          "published": "2026-12-27T17:19:14+09:00",
+          "delta": [
+            "encinal_detail_participation:briefing_scheduled:2027년 초:reported",
+            "encinal_detail_participation:doosan_delivery:phase12_constrained:reported",
+            "encinal_detail_participation:epc:planned:reported",
+            "encinal_detail_participation:hdhe_orders:below_disclosure:reported",
+            "encinal_detail_participation:hdhe_orders:split:reported",
+            "encinal_detail_participation:sme_direct:planned:reported"
+          ],
+          "display": [
+            {
+              "fact": "encinal_detail_participation:briefing_scheduled:2027년 초:reported",
+              "label": "국내 중소 기자재 업체 엔시날 사업 설명회 2027년 초 개최 계획(개최 완료 아님) · 보도 단계/공식 확인 전",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "매일경제",
+                  "link": "https://www.mk.co.kr/news/business/12243736",
+                  "published": "2026-12-27T17:17:00+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_participation:doosan_delivery:phase12_constrained:reported",
+              "label": "두산에너빌리티: 기존 수주 물량 때문에 2029년 가동 목표 1·2단계 납기 제약 · 보도 단계/공식 확인 전",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "매일경제",
+                  "link": "https://n.news.naver.com/mnews/article/009/0005783305",
+                  "published": "2026-12-27T17:19:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_participation:epc:planned:reported",
+              "label": "국내 건설사의 설계·조달·시공(EPC) 참여 확대 추진(개별 수주 아님) · 보도 단계/공식 확인 전",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "매일경제",
+                  "link": "https://n.news.naver.com/mnews/article/009/0005783305",
+                  "published": "2026-12-27T17:19:14+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_participation:hdhe_orders:below_disclosure:reported",
+              "label": "HD현대일렉트릭: 개별 변압기 계약액이 공시 기준 미달로 비공개라는 보도 · 보도 단계/공식 확인 전",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "이투데이",
+                  "link": "https://www.etoday.co.kr/news/view/2665529",
+                  "published": "2026-12-27T18:03:00+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_participation:hdhe_orders:split:reported",
+              "label": "HD현대일렉트릭 1단계 변압기: 복수 건 분할 발주(개별 계약액 미공개) · 보도 단계/공식 확인 전",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "이투데이",
+                  "link": "https://www.etoday.co.kr/news/view/2665529",
+                  "published": "2026-12-27T18:03:00+09:00"
+                }
+              ]
+            },
+            {
+              "fact": "encinal_detail_participation:sme_direct:planned:reported",
+              "label": "중소 기자재 업체의 미국 발주처 직접 납품 기회 확대 방침(개별 발주 아님) · 보도 단계/공식 확인 전",
+              "previous": "",
+              "sources": [
+                {
+                  "source": "매일경제",
+                  "link": "https://n.news.naver.com/mnews/article/009/0005783305",
+                  "published": "2026-12-27T17:19:14+09:00"
+                }
+              ]
+            }
+          ],
+          "seen_at": "2026-12-27T20:05:58.765295+00:00",
+          "bucket": {
+            "facts": [
+              "encinal_detail_additional_supply:negotiating",
+              "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "encinal_detail_epc:negotiation",
+              "encinal_detail_first_use:confirmed_report",
+              "encinal_detail_first_use_until:1:2027- 1분기",
+              "encinal_detail_local_candidates:recommended",
+              "encinal_detail_monitoring:us_office",
+              "encinal_detail_participation:briefing_scheduled:2027년 초:reported",
+              "encinal_detail_participation:doosan_delivery:phase12_constrained:reported",
+              "encinal_detail_participation:epc:planned:reported",
+              "encinal_detail_participation:hdhe_orders:below_disclosure:reported",
+              "encinal_detail_participation:hdhe_orders:split:reported",
+              "encinal_detail_participation:sme_direct:planned:reported",
+              "encinal_detail_phase:1:564:2027:2029",
+              "encinal_detail_phase:2:1388:2027:2029",
+              "encinal_detail_phase:3:2260:2028:2031",
+              "encinal_detail_phase:4:2260:2029:2032",
+              "encinal_detail_preparation:reported",
+              "encinal_detail_receiver:planned_ispv",
+              "encinal_detail_risk:credit_customer",
+              "encinal_detail_risk:procurement",
+              "encinal_detail_second_use:plan_report",
+              "encinal_detail_second_use_items:hrsg_transformer",
+              "encinal_detail_slot_land:final_signature",
+              "encinal_detail_transformer_order:official",
+              "encinal_detail_transformer_order:reported",
+              "encinal_detail_vendor:doosan:steam_turbine:negotiating:reported",
+              "encinal_detail_vendor:gevernova:gas_turbine:ordered:reported",
+              "encinal_detail_vendor:hdhe:transformer:contract:reported",
+              "encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported",
+              "encinal_detail_vendor_scope:hdhe:transformer:phase1:reported"
+            ],
+            "slots": {
+              "encinal_detail|encinal_detail_additional_supply:negotiating": "encinal_detail_additional_supply:negotiating",
+              "encinal_detail|encinal_detail_contract_target:gt_epc": "encinal_detail_contract_target:gt_epc:2027- 1분기",
+              "encinal_detail|encinal_detail_epc:negotiation": "encinal_detail_epc:negotiation",
+              "encinal_detail|encinal_detail_first_use:confirmed_report": "encinal_detail_first_use:confirmed_report",
+              "encinal_detail|encinal_detail_first_use_until:1": "encinal_detail_first_use_until:1:2027- 1분기",
+              "encinal_detail|encinal_detail_local_candidates:recommended": "encinal_detail_local_candidates:recommended",
+              "encinal_detail|encinal_detail_monitoring:us_office": "encinal_detail_monitoring:us_office",
+              "encinal_detail|encinal_detail_participation:briefing_scheduled:2027년 초:reported": "encinal_detail_participation:briefing_scheduled:2027년 초:reported",
+              "encinal_detail|encinal_detail_participation:doosan_delivery:phase12_constrained:reported": "encinal_detail_participation:doosan_delivery:phase12_constrained:reported",
+              "encinal_detail|encinal_detail_participation:epc:planned:reported": "encinal_detail_participation:epc:planned:reported",
+              "encinal_detail|encinal_detail_participation:hdhe_orders:below_disclosure:reported": "encinal_detail_participation:hdhe_orders:below_disclosure:reported",
+              "encinal_detail|encinal_detail_participation:hdhe_orders:split:reported": "encinal_detail_participation:hdhe_orders:split:reported",
+              "encinal_detail|encinal_detail_participation:sme_direct:planned:reported": "encinal_detail_participation:sme_direct:planned:reported",
+              "encinal_detail|encinal_detail_phase:1": "encinal_detail_phase:1:564:2027:2029",
+              "encinal_detail|encinal_detail_phase:2": "encinal_detail_phase:2:1388:2027:2029",
+              "encinal_detail|encinal_detail_phase:3": "encinal_detail_phase:3:2260:2028:2031",
+              "encinal_detail|encinal_detail_phase:4": "encinal_detail_phase:4:2260:2029:2032",
+              "encinal_detail|encinal_detail_preparation:reported": "encinal_detail_preparation:reported",
+              "encinal_detail|encinal_detail_receiver:planned_ispv": "encinal_detail_receiver:planned_ispv",
+              "encinal_detail|encinal_detail_risk:credit_customer": "encinal_detail_risk:credit_customer",
+              "encinal_detail|encinal_detail_risk:procurement": "encinal_detail_risk:procurement",
+              "encinal_detail|encinal_detail_second_use:plan_report": "encinal_detail_second_use:plan_report",
+              "encinal_detail|encinal_detail_second_use_items:hrsg_transformer": "encinal_detail_second_use_items:hrsg_transformer",
+              "encinal_detail|encinal_detail_slot_land:final_signature": "encinal_detail_slot_land:final_signature",
+              "encinal_detail|encinal_detail_transformer_order:official": "encinal_detail_transformer_order:official",
+              "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported",
+              "encinal_detail|encinal_detail_vendor:doosan:steam_turbine:negotiating:reported": "encinal_detail_vendor:doosan:steam_turbine:negotiating:reported",
+              "encinal_detail|encinal_detail_vendor:gevernova:gas_turbine:ordered:reported": "encinal_detail_vendor:gevernova:gas_turbine:ordered:reported",
+              "encinal_detail|encinal_detail_vendor:hdhe:transformer:contract:reported": "encinal_detail_vendor:hdhe:transformer:contract:reported",
+              "encinal_detail|encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported": "encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported",
+              "encinal_detail|encinal_detail_vendor_scope:hdhe:transformer:phase1:reported": "encinal_detail_vendor_scope:hdhe:transformer:phase1:reported"
+            },
+            "initialized_at": "2026-12-18T05:31:32.753239+00:00",
+            "updated_at": "2026-12-27T20:06:18.172059+00:00",
+            "last_title": "[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+            "last_source": "매일경제",
+            "evidence": [
+              {
+                "source": "매일경제",
+                "title": "[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+                "link": "https://www.mk.co.kr/news/business/12243736",
+                "published": "2026-12-27T17:17:00+09:00"
+              },
+              {
+                "source": "매일경제",
+                "title": "[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+                "link": "https://n.news.naver.com/mnews/article/009/0005783305",
+                "published": "2026-12-27T17:19:14+09:00"
+              },
+              {
+                "source": "이투데이",
+                "title": "대미투자 1호 사업 일감 가시화…HD현대일렉트릭, 美 변압기 수주",
+                "link": "https://www.etoday.co.kr/news/view/2665529",
+                "published": "2026-12-27T18:03:00+09:00"
+              }
+            ]
+          }
+        }
+      ],
+      "chunks": 1,
+      "message_ids": [],
+      "run_id": "52164003740",
+      "started_at": "2026-12-27T20:06:19.768097+00:00"
     }
   }
 }
