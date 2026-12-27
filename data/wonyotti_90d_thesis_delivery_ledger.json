@@ -8,15 +8,6 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
-    },
-    "source|2026-12-27|빅테크·메모리·주주환원 뉴스 교차검색 원천이 복구됨": {
-      "run_id": "52125615875",
-      "attempted_utc": "2026-12-27T14:51:56+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 1,
-      "png_sha256": [
-        "bc7649e2678e6a5af3a4d3286023ca2510311bb012dc41c47fc305ae5f8d00af"
-      ]
     }
   },
   "delivered": {
@@ -521,6 +512,16 @@
       "png_sha256": [
         "ab7d2e5022cbc8cc4cd96ecf3764df21a2ff0ff4cfaa85c56861b2545da58072",
         "a193ecb48d4c20a89cf4ab8f7f06eeb1cf83d63c851da1079a101eb3adb21920"
+      ]
+    },
+    "source|2026-12-27|빅테크·메모리·주주환원 뉴스 교차검색 원천이 복구됨": {
+      "run_id": "52125615875",
+      "confirmed_utc": "2026-12-27T14:52:00+00:00",
+      "message_ids": [
+        5395
+      ],
+      "png_sha256": [
+        "bc7649e2678e6a5af3a4d3286023ca2510311bb012dc41c47fc305ae5f8d00af"
       ]
     }
   }
