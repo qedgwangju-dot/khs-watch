@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 170
+VERSION = 171
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5314,6 +5314,52 @@ def disclosed_investment_breakdown(title: str, text: str) -> tuple[str, ...]:
     return ()
 
 
+def public_survey_observation(title: str, text: str, published: str) -> tuple:
+    """Match the underlying statistical release, not the particular metric in the headline."""
+    if not re.search(r"벤처|중소기업|창업기업|여성기업|제조업|제조기업", title):
+        return ()
+    if re.search(r"정정|수정치|확정치|잠정|철회|오류|계약|수주|상장|폐업|인수|지원책|지원금", title):
+        return ()
+    try:
+        year = dt.date.fromisoformat(published[:10]).year
+    except ValueError:
+        return ()
+    lead = re.sub(r"[\s,]", "", text[:1300])
+    if re.search(r"정정(?:했다|한다|발표)|수정(?:치|공표)|잠정치|집계오류|통계오류", lead):
+        return ()
+    if (re.search(r"제조업|제조기업", title) and re.search(r"경기|BSI", title, re.I)
+            and re.search(r"대한상공회의소|대한상의", lead)
+            and re.search(r"전국\d+개(?:제조기업|제조업체|제조사)", lead)):
+        index = re.search(r"(20\d{2}년|내년|올해)([1-4])분기제조업(?:기업)?경기전망지수"
+                          r"(?:\(BSI\))?[가는]?(\d{1,3})(?:로|으로|를|이다|이었다)", lead, re.I)
+        if index:
+            period = int(index[1][:4]) if index[1].startswith("20") else year + (index[1] == "내년")
+            return "kcci_manufacturing_bsi", period, index[2], index[3]
+    if (not re.search(r"중소벤처기업부|중기부", lead)
+            or not re.search(r"매출|고용|종사자|영업익|영업이익|순이익|흑자|수익성", title)
+            or re.search(r"소셜\s*벤처|전망|예상", title)):
+        return ()
+    # The publication year in a survey name can differ from the reference year.
+    population = re.search(r"벤처(?:기업)?|중소기업|창업기업|여성기업", title)
+    if not population:
+        return ()
+    group = "벤처기업" if population[0] == "벤처" else population[0]
+    subject = r"(?<!소셜)" + group
+    survey_label = r"(?:[·및]소셜벤처(?:기업)?)?(?:정밀)?실태조사"
+    if not re.search(subject + survey_label, lead):
+        return ()
+    years = {int(y[:4]) if y.startswith("20") else year - (y != "올해")
+             for y in re.findall(r"(20\d{2}년|지난해|작년|올해)(?:말)?(?:기준)?(?:국내)?" + subject
+                                 + r"(?!부|" + survey_label + r")", lead)}
+    sizes = {korean_amount_value(n) for n in re.findall(
+        subject + r"(?:수)?[은이가]?(?:총)?(\d[\d만천백십]{0,16})(?:개사|곳)", lead)}
+    totals = {korean_amount_value(n) for n in re.findall(
+        r"총매출(?:액)?[은이가]?(\d[\d.조억만천백십]{0,22})원(?![을를]?넘|대|가량|이상|이하)", lead)}
+    if len(years) == len(sizes) == len(totals) == 1 and all(sizes) and all(totals):
+        return "mss_annual_firms", group, years.pop(), sizes.pop(), totals.pop()
+    return ()
+
+
 def sales_change_observation(title: str, text: str) -> tuple:
     """Bind a headline rate to one seller, scope and period in the same source sentence."""
     if "매출" not in title or "%" not in title:
@@ -5376,7 +5422,7 @@ def sales_change_observation(title: str, text: str) -> tuple:
 
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
-    "disclosed_capex", "reported_sales_rate",
+    "disclosed_capex", "reported_sales_rate", "public_survey",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5386,7 +5432,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
     """Reconstruct the same observation from source text or an acknowledged legacy core."""
     if not title or not text or not (
             _BENCHMARK_TITLE.search(title)
-            or re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설|매출", title, re.I)):
+            or re.search(r"순매[수도]|휴전|반도체|HBM|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
+                         r"벤처|중소기업|창업기업|여성기업|제조업|제조기업", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -5418,6 +5465,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("memory_shipment_forecast", *terms)
     if details := disclosed_investment_breakdown(title, text):
         return identity("disclosed_capex", day.isoformat(), *map(canonical_source_fact, details))
+    if survey := public_survey_observation(title, text, published):
+        return identity("public_survey", *survey)
     if sales := sales_change_observation(title, text):
         return identity("reported_sales_rate", day.isoformat(), *sales[0])
     lead = " ".join(text[:1100].split())

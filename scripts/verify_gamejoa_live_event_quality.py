@@ -57,6 +57,56 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
 
+    def test_agency_survey_is_one_release_across_metrics_and_delivery_lanes(self):
+        first = item(("벤처기업 작년 매출 128조원·고용 41만명",
+                      "중기부가 발표한 벤처기업정밀실태조사에 따르면 지난해 기준 벤처기업은 "
+                      "2만3천456개사이고, 총매출액은 128조5천억원으로 전년보다 3% 늘었다. "
+                      "벤처기업의 총종사자 수는 41만명으로 증가했다."))
+        other = item(("국내 벤처, 평균 매출 증가…순이익 흑자 전환",
+                      "중소벤처기업부의 2026년 벤처기업·소셜벤처 실태조사 결과다. "
+                      "2025년 기준 벤처기업 2만3456개사의 총매출은 128.5조원으로 집계됐다. "
+                      "기업당 평균 매출액은 54억7000만원으로 늘었다. 평균 순이익도 흑자로 전환했다."),
+                     "https://other.example/survey")
+        key = m.source_event_identity(first)
+        self.assertIn(":public_survey:", key)
+        self.assertEqual(q.alert_dedup_key(first), q.alert_dedup_key(other))
+        self.assertEqual(key, m.source_event_identity(dict(other, published="2026-12-27T02:00:00+09:00")))
+        for entry, term in [(first, "41만명"), (other, "54억7000만원")]:
+            core = q.primary_headline_measure_core(entry["source_title"], entry["source_body"], NOW.isoformat())
+            self.assertIn(term, core)
+            self.assertIn("총매출", core)
+            self.assertNotIn("소셜벤처", core)
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([first], NOW)
+        fresh, blocked = tg.filter_alerts_for_run_mode([other], NOW, True)
+        self.assertEqual((len(fresh), len(blocked)), (0, 1))
+        for old, new in (("2025년 기준", "2024년 기준"), ("2만3456", "2만3457"), ("128.5", "129.5"),
+                         ("중소벤처기업부", "민간연구소"), ("실태조사", "실태조사 수정치")):
+            revised = dict(other, source_body=other["source_body"].replace(old, new))
+            self.assertNotEqual(key, m.source_event_identity(revised))
+        for title in ("소셜벤처 매출 사상 최대", "정정 벤처기업 평균매출 변경", "벤처기업 매출 전망 상향"):
+            self.assertNotEqual(key, m.source_event_identity(dict(first, source_title=title)))
+        self.assertNotEqual(key, m.source_event_identity(dict(first, body_verified=False)))
+
+    def test_manufacturing_survey_keeps_period_value_and_scope(self):
+        title = "제조업 체감경기 하락"
+        row = "대한상의는 전국 2200개 제조기업을 조사한 내년 1분기 제조업 기업경기전망지수(BSI)가 82로 하락했다고 밝혔다."
+        key = m.source_event_identity(item((title, row)))
+        self.assertIn(":public_survey:", key)
+        self.assertEqual(key, m.source_event_identity(item(("제조기업 BSI 하락", row.replace("내년", "2027년")))))
+        for a, b in (("1분기", "2분기"), ("82로", "85로"), ("전국", "대전"), ("대한상의", "한국은행")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, row.replace(a, b)))))
+
+    def test_expansion_review_does_not_turn_into_confirmed_investment(self):
+        title = "한빛전자, 12인치 라인 증설 검토"
+        detail = "한빛전자는 12인치 생산라인의 추가 증설 방안을 검토하고 있다."
+        limit = "투자 규모와 증설 일정은 확정되지 않았다."
+        full = "한빛전자가 생산능력 확대에 나선다. " + detail + " " + limit
+        self.assertEqual(q.primary_headline_measure_core(title, full), detail + " " + limit)
+        self.assertFalse(q.primary_headline_measure_core(title, full.replace("한빛전자", "다른회사")))
+        self.assertFalse(q.primary_headline_measure_core(title, full.replace("12인치", "8인치")))
+        self.assertFalse(q.primary_headline_measure_core(title + " 중단", full))
+
     def test_real_price_headline_does_not_pick_nominal_example_or_country(self):
         title = "전세계 집값, 물가 빼면 4년째 뒷걸음"
         real = "올해 2분기 세계 실질 집값은 1년 전보다 1.5% 하락했다."
