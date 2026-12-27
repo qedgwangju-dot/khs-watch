@@ -875,3 +875,31 @@ def test_december_plan_recovery_preserves_seen_and_uses_chart(tmp_path,monkeypat
         assert im.width==1080
         im.verify()
     assert not energy_runner._known_plan_rows(datetime(2026,12,28),{energy_runner.PLAN_JAN_KEY:1,energy_runner.PLAN_NUCLEAR_KEY:1,energy_runner.PLAN_COAL_KEY:1},[])
+
+
+def test_future_verified_timetable_not_lost_after_december_correction():
+    from datetime import datetime
+    from unittest.mock import patch
+    body="김성환 장관은 12차 전기본 정부안을 2027년 2월 말까지 확정하겠다고 밝혔다. 공청회와 국회 보고는 이후 진행한다."
+    target=energy_runner._future_draft_target(body,"2027-01-25")
+    assert target and target[1]=="2027년 2월 말"
+    member={"title":"12차 전기본 정부안 2월 말로","url":"https://www.mcee.go.kr/example"}
+    doc={"publisher":"기후에너지환경부","domain":"mcee.go.kr","url":member["url"],"official":True,
+         "day":"2027-01-25","body":body,"evidence":{"published":"2027-01-25"}}
+    with patch.object(energy_runner,"_plan_update_source",return_value=doc):
+        found=energy_runner._new_plan_rows([member],datetime(2027,1,25),{energy_runner.PLAN_JAN_KEY:1},[])
+    assert len(found)==1 and semantic_event_key(found[0])!=energy_runner.PLAN_JAN_KEY
+    assert found[0]["_plan_policy"]["kind"]=="future-schedule"
+
+def test_actual_plan_release_not_suppressed_by_old_forecast_key():
+    from datetime import datetime
+    from unittest.mock import patch
+    member={"title":"12차 전기본 정부안 공개","url":"https://www.mcee.go.kr/example"}
+    body="기후에너지환경부가 12차 전기본 정부안을 공개했다. 구체적인 정부안을 공청회에 제출했다."
+    doc={"publisher":"기후에너지환경부","domain":"mcee.go.kr","url":member["url"],"official":True,
+         "day":"2027-01-25","body":body,"evidence":{"published":"2027-01-25"}}
+    with patch.object(energy_runner,"_plan_update_source",return_value=doc):
+        found=energy_runner._new_plan_rows([member],datetime(2027,1,25),{"12th-plan|government-draft":1},[])
+    assert len(found)==1
+    assert semantic_event_key(found[0])=="12th-plan|government-draft|verified-published"
+    assert not energy_runner._actual_plan_release("12차 전기본 정부안을 1월 중순 공개한다는 목표","12th-plan|government-draft")

@@ -180,6 +180,11 @@ def plan_policy_page(row,prefix):
         c.txt("750TWh 미만에서는 30% 미만도 함께 검토.",33,SUB)
         c.flow("확인 단계",["권고안 제출(12월 17일)","정부안 반영 내용","최종 전기본 및 신규 기수"])
         c.txt("발전량 비중과 설비용량·신규 원전 수는 다름.",30,SUB)
+    elif f["kind"] in ("future-schedule","release-draft","release-final"):
+        c.title(str(row.get("title")))
+        c.txt(f.get("target",str(row.get("plan_stage"))),44,TEAL,True)
+        c.flow("확인된 정책 단계",["원문 확인","정부안·최종 의결 상태 구분","전원별 세부 수치·송변전계획·발주 확인"])
+        c.txt("확인된 비교 수치가 없으면 임의 추세나 용량을 만들지 않음.",30,SUB)
     else:
         c.title("석탄발전 폐지·지원 로드맵")
         c.txt("39기 → 60기 | +21기",48,TEAL,True)
@@ -189,7 +194,7 @@ def plan_policy_page(row,prefix):
         c.flow("다음 확인",["정부 로드맵","발전기별 폐지 및 대체전원 확정","입법·재원·실제 발주"])
         c.txt("LNG·양수·ESS 전환 방향과 실제 계약·준공 시점은 별도.",30,SUB)
     c.txt("정책 원문 발표일: "+f["event_day"],25,SUB)
-    return [c.save(str(prefix)+"_1.png",f["kind"]!="schedule" or bool(f.get("ranges")))]
+    return [c.save(str(prefix)+"_1.png",f["kind"] in ("nuclear","coal") or bool(f.get("ranges")))]
 
 def render(row,report,prefix,checkpoint):
     prefix=Path(prefix);prefix.parent.mkdir(parents=True,exist_ok=True)
