@@ -28,6 +28,19 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+  # Completion is a wake-up only. Never use the upstream checkout, data or artifacts.
+  workflow_run:
+    workflows:
+      - "Global Rates & Yen Carry Telegram Watch"
+      - "Memory Spot Contract HBM Telegram Watch"
+      - "Yen carry composite flow alert"
+      - "Korea Market Stress and Global Wave Telegram Watch"
+      - "US AI Grid Bottleneck Telegram Watch"
+      - "ROBOTIS Physical AI Telegram Watch"
+      - "BOK MPC Telegram Watch"
+      - "LNG supply crisis Telegram alert"
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -35,6 +48,8 @@ permissions:
 concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'crypto-liquidity-watch-telegram' || format('crypto-offline-{0}', github.ref) }}
   cancel-in-progress: false
+  # Preserve pending direct schedules when several wake-ups arrive together.
+  queue: max
 
 jobs:
   chart-offline-regressions:
@@ -68,8 +83,74 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  recovery:
+    if: >-
+      github.event_name == 'workflow_run' && github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.event == 'schedule' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.run_attempt == 1 && github.run_attempt == '1' &&
+      contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      due: ${{ steps.age.outputs.due }}
+      baseline: ${{ steps.age.outputs.baseline }}
+    steps:
+      - name: Check the latest persisted crypto poll under the shared lock
+        id: age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/data/crypto_liquidity_watch_state.json?ref=main" \
+            --jq .content | base64 --decode > "$RUNNER_TEMP/crypto-baseline.json"
+          python3 - <<'PY'
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          source = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["workflow_run"]
+          allowed = {
+              ".github/workflows/global-rates-telegram-watch.yml",
+              ".github/workflows/memory-spot-cycle-telegram-watch.yml",
+              ".github/workflows/yen-carry-composite-alert.yml",
+              ".github/workflows/korea-market-stress-telegram-watch.yml",
+              ".github/workflows/us-ai-grid-bottleneck-telegram-watch.yml",
+              ".github/workflows/robotis-physical-ai-telegram-watch.yml",
+              ".github/workflows/bok-mpc-telegram-watch.yml",
+              ".github/workflows/lng-supply-crisis-alert.yml",
+          }
+          if source["path"] not in allowed:
+              raise ValueError("Unexpected upstream workflow path")
+          raw = (Path(os.environ["RUNNER_TEMP"]) / "crypto-baseline.json").read_bytes()
+          last = dt.datetime.fromisoformat(json.loads(raw)["updated_at_kst"])
+          if last.utcoffset() != dt.timedelta(hours=9):
+              raise ValueError("Expected a KST crypto poll time")
+          elapsed = dt.datetime.now(dt.timezone.utc) - last
+          if elapsed < dt.timedelta(0):
+              raise ValueError("Crypto poll time is in the future")
+          due = elapsed >= dt.timedelta(minutes=15)
+          audit = (f"crypto_recovery upstream={int(source['id'])} previous={last.isoformat()} "
+                   f"age_seconds={int(elapsed.total_seconds())} due={str(due).lower()}")
+          print(audit)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(audit, file=summary)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"due={str(due).lower()}", file=output)
+              print(f"baseline={hashlib.sha256(raw).hexdigest()}", file=output)
+          PY
+
   monitor:
-    if: github.ref == 'refs/heads/main'
+    needs: recovery
+    if: >-
+      github.ref == 'refs/heads/main' && !cancelled() &&
+      (github.event_name != 'workflow_run' ||
+       (needs.recovery.result == 'success' && needs.recovery.outputs.due == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -79,7 +160,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+
+      - name: Refresh watcher state after acquiring the lock
+        id: refresh
+        env:
+          RECOVERY_BASELINE: ${{ needs.recovery.outputs.baseline }}
+        run: |
+          set -euo pipefail
+          # Keep code at GITHUB_SHA. Queued runs may predate another run's state commit.
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          state=data/crypto_liquidity_watch_state.json
+          git restore --source=origin/main --worktree -- "$state"
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            test -n "$RECOVERY_BASELINE"
+            test "$(sha256sum "$state" | cut -d' ' -f1)" = "$RECOVERY_BASELINE" || {
+              echo "::error::Crypto state changed since the recovery check. Holding this run."
+              exit 1
+            }
+          else
+            git restore --source=origin/main --worktree -- \
+              data/samsung_wallet_stablecoin_watch_state.json data/coinbase_stablecoin_catalyst_state.json
+          fi
+          echo "crypto_code=$(git rev-parse HEAD) state_source=$(git rev-parse origin/main)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -95,12 +198,15 @@ jobs:
           python -m py_compile scripts/crypto_liquidity_watch_runner.py
           python -m py_compile scripts/crypto_alert_krw.py
           python -m py_compile scripts/crypto_alert_format.py
-          python -m py_compile scripts/samsung_wallet_stablecoin_watch.py
-          python -m py_compile scripts/verify_samsung_wallet_stablecoin_state.py
-          python scripts/verify_samsung_wallet_stablecoin_state.py
           python -m py_compile scripts/coin_alert_korean_terms.py
-          python -m py_compile scripts/coinbase_stablecoin_catalyst_watch.py
-          python -m unittest tests/test_coinbase_stablecoin_catalyst_watch.py tests/test_coin_alert_korean_terms.py tests/test_crypto_liquidity_integrity.py -v
+          python -m unittest tests/test_crypto_liquidity_integrity.py -v
+          if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then
+            python -m py_compile scripts/samsung_wallet_stablecoin_watch.py
+            python -m py_compile scripts/verify_samsung_wallet_stablecoin_state.py
+            python scripts/verify_samsung_wallet_stablecoin_state.py
+            python -m py_compile scripts/coinbase_stablecoin_catalyst_watch.py
+            python -m unittest tests/test_coinbase_stablecoin_catalyst_watch.py tests/test_coin_alert_korean_terms.py -v
+          fi
           python - <<'PY'
           import json
           import pathlib
@@ -337,11 +443,11 @@ jobs:
         run: PYTHONPATH=. python scripts/crypto_liquidity_watch_runner.py
 
       - name: Check Samsung Wallet stablecoin adoption
-        if: always()
+        if: always() && github.event_name != 'workflow_run' && steps.refresh.outcome == 'success'
         run: python scripts/samsung_wallet_stablecoin_watch.py
 
       - name: Check Coinbase stablecoin business and CFTC clearing catalysts
-        if: always()
+        if: always() && github.event_name != 'workflow_run' && steps.refresh.outcome == 'success'
         run: python scripts/coinbase_stablecoin_catalyst_watch.py
 
       - name: Verify KRW conversion source
@@ -509,7 +615,7 @@ jobs:
         run: python scripts/crypto_delivery_parts.py send
 
       - name: Send Samsung Wallet stablecoin change as separate Telegram alert
-        if: hashFiles('out/samsung_wallet_stablecoin_telegram.txt') != ''
+        if: github.event_name != 'workflow_run' && hashFiles('out/samsung_wallet_stablecoin_telegram.txt') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -571,7 +677,7 @@ jobs:
           PY
 
       - name: Send Coinbase stablecoin business catalyst as separate Telegram alert
-        if: hashFiles('out/coinbase_stablecoin_catalyst_telegram.txt') != ''
+        if: github.event_name != 'workflow_run' && hashFiles('out/coinbase_stablecoin_catalyst_telegram.txt') != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -662,14 +768,15 @@ jobs:
         run: python scripts/crypto_delivery_parts.py verify
 
       - name: Persist baseline or confirmed state
-        if: always()
+        id: persist_crypto
+        if: always() && steps.refresh.outcome == 'success'
         env:
           COLLECTION_OUTCOME: ${{ steps.collect_crypto.outcome }}
           BUNDLE_OUTCOME: ${{ steps.verify_crypto_delivery.outcome }}
         run: python scripts/crypto_delivery_parts.py persist
 
       - name: Persist independent Wallet and Coinbase states
-        if: always()
+        if: always() && github.event_name != 'workflow_run' && steps.refresh.outcome == 'success'
         run: |
           if [ ! -f out/samsung_wallet_stablecoin_telegram.txt ] || [ -f out/samsung_wallet_stablecoin_telegram_confirmed.json ]; then
             if [ -f out/samsung_wallet_stablecoin_watch_pending_state.json ]; then
@@ -687,7 +794,9 @@ jobs:
           fi
 
       - name: Commit watcher state
-        if: always()
+        if: always() && steps.refresh.outcome == 'success' && (github.event_name != 'workflow_run' || steps.persist_crypto.outcome == 'success')
+        env:
+          RECOVERY_BASELINE: ${{ needs.recovery.outputs.baseline }}
         run: |
           if [ ! -f data/crypto_liquidity_watch_state.json ]; then
             exit 0
@@ -697,7 +806,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           desired_dir="$(mktemp -d)"
-          for file in             crypto_liquidity_watch_state.json             samsung_wallet_stablecoin_watch_state.json             coinbase_stablecoin_catalyst_state.json
+          files=(crypto_liquidity_watch_state.json)
+          if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then
+            files+=(samsung_wallet_stablecoin_watch_state.json coinbase_stablecoin_catalyst_state.json)
+          fi
+          for file in "${files[@]}"
           do
             if [ -f "data/$file" ]; then
               cp "data/$file" "$desired_dir/$file"
@@ -707,6 +820,20 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
+
+            # A recovery may only replace the exact crypto file it checked, even on a push race.
+            if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+              state=data/crypto_liquidity_watch_state.json
+              if cmp -s "$state" "$desired_dir/crypto_liquidity_watch_state.json"; then
+                echo "Crypto recovery state already persisted"
+                exit 0
+              fi
+              test -n "$RECOVERY_BASELINE"
+              test "$(sha256sum "$state" | cut -d' ' -f1)" = "$RECOVERY_BASELINE" || {
+                echo "::error::Crypto baseline advanced during recovery. Refusing to overwrite."
+                exit 1
+              }
+            fi
 
             DESIRED_DIR="$desired_dir" python - <<'PY'
           import datetime as dt
@@ -755,9 +882,9 @@ jobs:
                   print(f"state_apply_desired=true file={name}")
           PY
 
-            git add data/crypto_liquidity_watch_state.json
-            [ ! -f data/samsung_wallet_stablecoin_watch_state.json ] || git add data/samsung_wallet_stablecoin_watch_state.json
-            [ ! -f data/coinbase_stablecoin_catalyst_state.json ] || git add data/coinbase_stablecoin_catalyst_state.json
+            for file in "${files[@]}"; do
+              [ ! -f "data/$file" ] || git add -- "data/$file"
+            done
 
             if git diff --cached --quiet; then
               echo "Crypto liquidity state unchanged after newest-state merge"
