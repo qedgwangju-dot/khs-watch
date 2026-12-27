@@ -2539,11 +2539,17 @@
       "source": "Yahoo Finance",
       "published_kst": "2026-12-23T21:30:00+09:00",
       "first_seen_kst": "2026-12-27T22:57:15+09:00"
+    },
+    "90f23defdd9ab6db89cc80c5": {
+      "title": "[2027 IT 산업 대전망] 반도체, AI 반도체 호황…메모리·패키징 공급 제약 - 아이티데일리",
+      "source": "아이티데일리",
+      "published_kst": "2026-12-28T06:50:00+09:00",
+      "first_seen_kst": "2026-12-28T07:55:05+09:00"
     }
   },
-  "updated_at_kst": "2026-12-28T03:53:26+09:00",
-  "last_scan_count": 26,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-28T07:55:05+09:00",
+  "last_scan_count": 27,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2603,31 +2609,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-27T15:27:26+09:00",
+  "last_successful_delivery_kst": "2026-12-28T07:55:32+09:00",
   "telegram_message_ids": [
-    834,
-    835
+    836
   ],
-  "telegram_message_id": 835,
+  "telegram_message_id": 836,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      834,
-      835
+      836
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-27T15:27:26+09:00",
-    "alert_signature": "8c985c7d82461524211553fb2c2b24fce30d3045b3af8079180c26a5e302dab5",
+    "confirmed_at_kst": "2026-12-28T07:55:32+09:00",
+    "alert_signature": "e08016bf8fe7caa0e5539b7c15d88f31691bfbda00585a0c93f92ea5b27923f3",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      834,
-      835
+      836
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3844,10 +3847,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-28T03:48:41+09:00",
+    "started_at_kst": "2026-12-28T07:50:27+09:00",
     "rss_error_count": 0,
-    "run_id": "52154109706",
-    "finished_at_kst": "2026-12-28T03:53:47+09:00",
+    "run_id": "52183231138",
+    "finished_at_kst": "2026-12-28T07:55:36+09:00",
     "complete": false,
     "source_held": true
   },
