@@ -222,7 +222,7 @@
       "fingerprint": "c8bc5db6711bf93fb0af941c91e9976ad3f3d281c539458e698eda3c6ea81759"
     }
   },
-  "updated_at_kst": "2026-12-25T03:52:51.726330+09:00",
+  "updated_at_kst": "2026-12-28T07:12:43.951459+09:00",
   "derived": {
     "sp500_drawdown_band": "normal",
     "sp500_last_date": "2026-12-24",
@@ -231,13 +231,13 @@
     "sp500_peak_value": 7818.93017578125,
     "sp500_drawdown_pct": -4.96,
     "hartnett_tracking_version": "2026-10-09-v1",
-    "hartnett_treasury_date": "2026-11-30",
-    "hartnett_10y_pct": 4.93,
-    "hartnett_10y_5d_bp": 1.0,
+    "hartnett_treasury_date": "2026-12-24",
+    "hartnett_10y_pct": 5.04,
+    "hartnett_10y_5d_bp": 5.0,
     "hartnett_bond_level": "below_5_30",
     "hartnett_bond_momentum": "neutral",
-    "hartnett_fed_target_upper_pct": 4.0,
-    "hartnett_fed_effective_date": "2026-10-28",
+    "hartnett_fed_target_upper_pct": 4.25,
+    "hartnett_fed_effective_date": "2026-12-09",
     "hartnett_election_stage": "past",
     "retail_survey": {
       "aaii": {
@@ -264,12 +264,12 @@
     "fund_horizon_summary_version": "2026-11-03-front-v1"
   },
   "factual_delivery_receipt": {
-    "timestamp_utc": "2026-12-24T18:53:58.890858+00:00",
-    "date_kst": "2026-12-25",
+    "timestamp_utc": "2026-12-27T22:13:52.481859+00:00",
+    "date_kst": "2026-12-28",
     "bot_username": "khs887900887900008879_bot",
     "message_ids": [
-      5380,
-      5381
+      5399,
+      5400
     ]
   }
 }
