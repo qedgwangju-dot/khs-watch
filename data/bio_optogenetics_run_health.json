@@ -1,13 +1,13 @@
 {
-  "run_id": "52028286820",
-  "started_at_kst": "2026-12-27T08:59:40+09:00",
+  "run_id": "52040703187",
+  "started_at_kst": "2026-12-27T10:58:24+09:00",
   "execution_status": "completed",
   "source_status": "partial",
   "delivery_status": "not_needed",
   "collector_rc": 0,
   "checkpoint_written": true,
   "last_complete_check_kst": "",
-  "general_source_errors": 1,
-  "maplight_source_errors": 0,
-  "last_attempt_kst": "2026-12-27T08:59:48+09:00"
+  "general_source_errors": 2,
+  "maplight_source_errors": 1,
+  "last_attempt_kst": "2026-12-27T10:58:41+09:00"
 }
