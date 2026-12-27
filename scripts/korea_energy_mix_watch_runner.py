@@ -60,6 +60,234 @@ _PRESIDENT_NUCLEAR_SEARCHES = (
 )
 
 
+
+# The Dec 17 published correction is a new material state, not another
+# newspaper headline for the old government-draft or deliberation keys.
+PLAN_JAN_KEY = "12th-plan|schedule|government-draft-target|2027-01-early-mid"
+PLAN_NUCLEAR_KEY = "12th-plan|nuclear-recommendation|20261217"
+PLAN_COAL_KEY = "12th-plan|coal-transition-roadmap|20261216"
+PLAN_RECOVERY_DAYS = 30
+PLAN_SOURCES = {
+    "schedule": (
+        ("기후에너지환경부 공식 브리핑", "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156794438", "2026-12-17", True),
+        ("연합뉴스", "https://www.yna.co.kr/view/AKR20261217086900530", "2026-12-17", False),
+        ("이데일리", "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03017606645679504", "2026-12-17", False),
+        ("파이낸셜뉴스", "https://www.fnnews.com/news/202612271814505186", "2026-12-27", False),
+    ),
+    "nuclear": (
+        ("기후에너지환경부", "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156794223", "2026-12-17", True),
+        ("기후에너지환경부 공식자료(KDI)", "https://eiec.kdi.re.kr/policy/materialView.do?num=291532", "2026-12-17", True),
+        ("기후에너지환경부 공식 브리핑", "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156794438", "2026-12-17", True),
+    ),
+    "coal": (
+        ("기후에너지환경부", "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156794044", "2026-12-16", True),
+        ("대한민국 정책브리핑", "https://www.korea.kr/news/policyNewsView.do?newsId=148978145", "2026-12-16", True),
+        ("기후에너지환경부 공식자료(KDI)", "https://eiec.kdi.re.kr/policy/materialView.do?num=291485", "2026-12-16", True),
+    ),
+}
+def _compact_plan(s):
+    import unicodedata
+    return re.sub(r"\s+|,", "", unicodedata.normalize("NFKC",str(s)).lower())
+
+def _plan_candidate(title):
+    """Only current issue: distinguish an expected date from an actual draft.
+    Do not alter the existing October delay key or unrelated energy sources."""
+    s=_compact_plan(title)
+    plan=("전기본" in s or "전력수급기본계획" in s)
+    if "11차" in s and "12차" not in s:return ""
+    if "석탄발전" in s and ("로드맵" in s or "60기" in s) and ("폐지" in s or "전환" in s):
+        return "coal"
+    if "원전" in s and ("공론화" in s or "공론위" in s) and any(x in s for x in ("권고","결과","발전량비중","원전비중")):
+        # A future government-draft date has precedence over the recommendation.
+        if not (plan and any(x in s for x in ("내년","연초","1월","2월","2027년")) and ("정부안" in s or "확정" in s)):
+            return "nuclear"
+    if plan and any(x in s for x in ("정부안","확정","1월로","2월로","연초로")):
+        if re.search(r"내년|연초|연내|2027년|(?:^|[^\d])(?:1[012]|[1-9])월",s):
+            # Actual publication and actual final approval remain eligible.
+            if any(x in s for x in ("공개했다","공개완료","최종공고","확정했다","확정완료")) and not any(x in s for x in ("예정","전망","하겠다","할계획","할듯")):
+                return ""
+            return "schedule"
+    return ""
+
+def _schedule_dec17(body):
+    s=_compact_plan(body)
+    if not ("12차전기본" in s or "12차전력수급기본계획" in s):return False
+    if not ("권고" in s and ("장관" in s or "김성환" in s) and ("정부안" in s or "정부의견" in s)):return False
+    # Require the quoted early-to-mid January target and later procedures,
+    # not a headline containing only "확정".
+    return bool(re.search(r"1월초[·ㆍ~∼–\-]?중순",s)
+        and re.search(r"공청회",s) and re.search(r"국회(?:에)?보고",s)
+        and any(x in s for x in ("확정하겠다","확정하고","확정을하고","확정할","확정하겠","확정하겠다","확정하겠다며","확정하고자","확정하겠다고")))
+
+def _nuclear_dec17(body):
+    s=_compact_plan(body)
+    return ("권고" in s and "2040년" in s and "319명" in s
+        and bool(re.search(r"750twh이상.{0,200}?30%이상.{0,22}?50%미만",s))
+        and bool(re.search(r"750twh미만.{0,200}?30%이상.{0,22}?40%미만.{0,100}?30%미만",s)))
+
+def _coal_dec16(body):
+    s=_compact_plan(body)
+    return (all(x in s for x in ("석탄발전","로드맵","2040년","60기","39기","23기","16기","21기","최대9기","안보전원"))
+        and bool(re.search(r"2027년.{0,22}?2032년.{0,85}?23기",s))
+        and bool(re.search(r"2033년.{0,22}?2037년.{0,85}?16기",s))
+        and bool(re.search(r"2038년.{0,22}?2040년.{0,85}?21기",s))
+        and "대체전원" in s and "12차전력수급기본계획" in s)
+
+def _published_day(evidence):
+    dt=parse_timestamp(evidence.get("published"))
+    return dt.date().isoformat() if dt else ""
+
+def _policy_document(ref,check):
+    """Fresh original retrieval; select an article container that actually
+    contains the required facts, not site navigation or a list of headlines."""
+    from urllib.parse import urlsplit
+    publisher,url,day,official=ref
+    response=requests.get(url,headers=_HEADERS,timeout=10,allow_redirects=True)
+    response.raise_for_status()
+    a=(urlsplit(url).hostname or "").lower().removeprefix("www.").removeprefix("m.")
+    b=(urlsplit(response.url).hostname or "").lower().removeprefix("www.").removeprefix("m.")
+    if a!=b or urlsplit(response.url).scheme!="https":raise ValueError("unexpected publisher redirect")
+    evidence=extract_original_dates(response.text)
+    soup=BeautifulSoup(response.text,"html.parser")
+    # A government page often has an explicit date above a DIV body.
+    actual=_published_day(evidence)
+    if actual!=day:
+        if actual:raise ValueError("publisher posting date mismatch")
+        whole=soup.get_text(" ",strip=True)
+        y,m,d=map(int,day.split("-"))
+        if not re.search(fr"{y}\s*[.\-/년]\s*0?{m}\s*[.\-/월]\s*0?{d}(?!\d)",whole[:12000]):
+            raise ValueError("publisher posting date not verified")
+        evidence["published"]=day
+        evidence["published_source"]="원문 게시일 표시"
+    for node in soup.select("script,style,noscript,nav,header,footer,aside,.related,.recommend,.popular,.hot_news"):
+        node.decompose()
+    candidates=[]
+    for sel in ("#articleBody","#article_body","#articleBodyContents","#article-view-content-div",
+                "#news_body_area","#news_body","#newsBody","#newsContent","#articleView",
+                ".article_view",".article-view",".article-body",".article_body",".article_txt",
+                ".news_body",".view_cont",".view-content",".view_body",".article_content",
+                "article","main","#contents","#content","body"):
+        for node in soup.select(sel):
+            body=node.get_text(" ",strip=True)
+            if 100<=len(body)<=100000 and check(body):candidates.append(body)
+    if not candidates:raise ValueError("required material facts not verified in original")
+    return {"publisher":publisher,"url":response.url,"official":official,"day":day,
+            "body":min(candidates,key=len),"evidence":evidence}
+
+def _policy_row(kind,key,title,stage,category,docs,facts):
+    from datetime import datetime
+    from email.utils import format_datetime
+    first=docs[0]
+    pub=parse_timestamp(first["evidence"].get("published") or first["day"])
+    row={"id":watch.digest(key),"title":title,"publisher":first["publisher"],"source":"직접 원문 대조",
+         "official":any(d["official"] for d in docs),"url":first["url"],
+         "published":format_datetime(pub),"category":category,"plan_stage":stage,"stage":9,
+         "event_key":key,"_plan_policy":dict(facts,kind=kind,key=key),
+         "_original_body":"\n".join(d["body"] for d in docs),"_original_url":first["url"],
+         "_original_fetch_error":"","_timeline_evidence":dict(first["evidence"]),
+         "evidence_publishers":list(dict.fromkeys(d["publisher"] for d in docs)),
+         "evidence_count":len(docs),"_policy_links":[(d["publisher"],d["url"]) for d in docs]}
+    row["members"]=[dict(row)]
+    return row
+
+def _known_plan_rows(now,seen,errors):
+    """Bounded, source-verified recovery. Existing receipts and seen keys
+    are not reset; the new keys represent an actual correction or omitted milestone."""
+    from datetime import date
+    result=[]
+    checks={"schedule":_schedule_dec17,"nuclear":_nuclear_dec17,"coal":_coal_dec16}
+    keys={"schedule":PLAN_JAN_KEY,"nuclear":PLAN_NUCLEAR_KEY,"coal":PLAN_COAL_KEY}
+    for kind in ("schedule","nuclear","coal"):
+        day="2026-12-16" if kind=="coal" else "2026-12-17"
+        if not 0 <= (now.date()-date.fromisoformat(day)).days <= PLAN_RECOVERY_DAYS:continue
+        if int(seen.get(keys[kind],0))>=1:continue
+        docs=[];failed=[]
+        for ref in PLAN_SOURCES[kind]:
+            try:
+                doc=_policy_document(ref,checks[kind])
+                docs.append(doc)
+                # The official recommendation and roadmap are complete first-party
+                # policy documents. Schedule may instead use two independent reports.
+                if kind!="schedule" and doc["official"]:break
+                if kind=="schedule" and (any(x["official"] for x in docs) or len({x["publisher"] for x in docs})>=2):break
+            except Exception as exc:failed.append(ref[0]+": "+type(exc).__name__)
+        ok=bool(docs) and (any(d["official"] for d in docs) or (kind=="schedule" and len({d["publisher"] for d in docs})>=2))
+        if not ok:
+            errors.append("전기본 "+kind+" 공식/교차 원문 미확인: "+", ".join(failed))
+            print("energy_plan_source_held=true kind="+kind)
+            continue
+        facts={"event_day":day}
+        if kind=="schedule":
+            # Obtain the linked follow-up for the historical range, not as
+            # a fresh event. Require exact labels and both range endpoints.
+            try:
+                article=_policy_document(PLAN_SOURCES["schedule"][-1],_schedule_dec17)
+                body=_compact_plan(article["body"])
+                if all(x in body for x in ("657.6","694.1","847.3","885.1","4월","8월","전력소비량")):
+                    facts["ranges"]=[[657.6,694.1],[847.3,885.1]]
+                    facts["range_basis"]="12월27일 보도에서 확인한 4·8월 잠정 전망(최종치 아님)"
+                if article["url"] not in {d["url"] for d in docs}:docs.append(article)
+            except Exception as exc:
+                # The verified Dec 17 schedule is not invalidated by an
+                # inaccessible supplementary article.
+                print("energy_plan_followup_unavailable="+type(exc).__name__)
+            facts["target"]="2027년 1월 초·중순"
+            result.append(_policy_row(kind,keys[kind],"12차 전기본 일정 정정: 1월 정부안 목표, 최종 확정 전",
+                "정부안 마련 목표 (공개·확정 전)","전기본 수립 일정",docs,facts))
+        elif kind=="nuclear":
+            facts.update(threshold=750,high=[30,50],low=[30,40],participants=319)
+            result.append(_policy_row(kind,keys[kind],"12월 17일 원전 공론화 정책권고안 제출",
+                "공론화 권고안 제출 (정부 결정 전)","원전·전원믹스",docs,facts))
+        else:
+            facts.update(previous=39,total=60,periods=[23,16,21],reserve_max=9)
+            result.append(_policy_row(kind,keys[kind],"12월 16일 석탄발전 폐지·지원 로드맵",
+                "정부 로드맵 발표 (발전기별 일정 미확정)","석탄발전·전원믹스",docs,facts))
+        print("energy_plan_source_verified=true kind="+kind+" sources="+str(len(docs)))
+    return result
+
+def _plan_lines(row):
+    f=row["_plan_policy"]
+    if f["kind"]=="schedule":
+        lines=[
+            "• 정정: 12월 17일에 장관이 제시한 것은 2027년 1월 초·중순 정부안 마련 목표이며 당시 정부안이 공개된 것이 아님.",
+            "• 12월 27일 후속 보도는 동일한 일정의 재확인; 별도 신규 확정으로 계산하지 않음.",
+            "• 공청회·국회 보고·전력정책심의위원회 심의 등 후속 절차 이후 최종 확정; 2027년 2월 이후 전망은 확정 날짜가 아님.",
+            "• 신규 원전 기수·석탄 대체전원·송변전설비계획은 최종 전기본 및 개별 후속 계획 확인 필요.",
+        ]
+        if f.get("ranges"):
+            a,b=f["ranges"]
+            lines.insert(2,f"• 2040년 소비량 잠정전망: 2026년 4월 {a[0]:.1f}~{a[1]:.1f} → 8월 {b[0]:.1f}~{b[1]:.1f}TWh (하단 +{b[0]-a[0]:.1f}, 상단 +{b[1]-a[1]:.1f}TWh). "+f["range_basis"]+".")
+        lines.append("• 경제·산업 영향: 발전원별 투자 규모와 전력망 발주 일정의 불확실성 지속; 기존 확정 사업 취소를 의미하지 않음.")
+    elif f["kind"]=="nuclear":
+        lines=[
+            "• 12월 17일 시민참여단 319명의 숙의 결과에 따른 정책권고안 제출.",
+            "• 2040년 전력수요 750TWh 이상이면 원전 발전량 비중 30% 이상 50% 미만 권고.",
+            "• 750TWh 미만이면 30% 이상 40% 미만 중심, 30% 미만도 함께 검토.",
+            "• 발전량 비중은 설비용량·신규 원전 기수와 다름; 정부안과 최종 전기본에 실제 반영되는 내용 확인.",
+        ]
+    else:
+        lines=[
+            "• 기존 11차 전기본 2038년까지 39기 폐지 → 정부 로드맵 2040년까지 60기 상업운전 종료 목표 (+21기).",
+            "• 2027~2032년 23기: 대체전원 상업운전에 맞춰 폐지.",
+            "• 2033~2037년 16기: 수급에 맞춰 폐지 일정 조정, LNG·양수발전·ESS 등 전환 추진.",
+            "• 2038~2040년 잔여 21기: 순차 조기폐지; 이 중 최대 9기는 2035년까지 비상 예비전원으로 지정하는 방안.",
+            "• 최대 9기는 상업운전 지속 확정 또는 60기에 추가되는 물량이 아님.",
+            "• 발전기별 폐지 시점·대체전원·재원·실제 설비 발주는 아직 확정 전.",
+        ]
+    return "\n".join(["<b>검증된 정책 변화</b>"]+ [html.escape(x) for x in lines]+
+        ["<b>원문 대조</b>"]+[f'<a href="{html.escape(url,quote=True)}"><b>{html.escape(name)}</b></a>' for name,url in row["_policy_links"]])
+
+def _actual_plan_release(body,key):
+    """Future scheduled wording is not a released plan, even on government sites."""
+    s=_compact_plan(body)
+    if not ("12차전기본" in s or "12차전력수급기본계획" in s):return False
+    if key=="12th-plan|government-draft":
+        return bool(re.search(r"정부안.{0,22}?(?:공개했다|발표했다|공개하였다|발표하였다|확정했다|확정하였다|공개한다)",s))
+    if key=="12th-plan|final":
+        return bool(re.search(r"(?:전력정책심의위원회|전력정책심의회).{0,120}?(?:심의.{0,10}?확정했다|의결했다|의결하였다|확정하였다)",s))
+    return False
+
+
 def _president_nuclear_headline(title: str) -> bool:
     import unicodedata
     value = unicodedata.normalize("NFKC", watch.norm(title)).lower()
@@ -158,7 +386,12 @@ def semantic_event_key(row: dict[str, Any]) -> str:
     """기사 날짜·언론사가 아니라 정책 주제와 실제 상태를 기준으로 묶는다."""
     if row.get("_solar_facts"):
         return solar.key(row["_solar_facts"])
+    if row.get("_plan_policy"):
+        return row["_plan_policy"]["key"]
     title = watch.norm(str(row.get("title", ""))).lower()
+    candidate=_plan_candidate(title)
+    if candidate:
+        return "12th-plan|verified-candidate|"+candidate
 
     if _president_nuclear_headline(title):
         return PRESIDENT_NUCLEAR_REVIEW_KEY
@@ -288,8 +521,10 @@ def semantic_event_key(row: dict[str, Any]) -> str:
 def semantic_event_level(row: dict[str, Any]) -> int:
     """정책 상태가 없는 기사·여론 재인용은 알림 트리거에서 제외한다."""
     key = semantic_event_key(row)
-    if row.get("_solar_facts"):
+    if row.get("_solar_facts") or row.get("_plan_policy"):
         return 1
+    if key.startswith("12th-plan|verified-candidate|"):
+        return 0
     title = watch.norm(str(row.get("title", ""))).lower()
 
     if key == PRESIDENT_NUCLEAR_REVIEW_KEY:
@@ -513,6 +748,10 @@ def _generic_extract(body: str) -> list[str]:
     scored: list[tuple[int, int, str]] = []
     for idx, sentence in enumerate(_sentences(body)):
         lower = sentence.lower()
+        # Unrelated headlines, timestamps and numeric recommendations are not
+        # policy evidence. Require an energy-domain term before scoring numbers.
+        if not any(k in lower for k in ("전력","원전","원자력","재생에너지","태양광","풍력","석탄","lng","가스발전","발전소","계통","송전","변전","ess","전기본","전원믹스")):
+            continue
         score = sum(3 for k in keywords if k in lower)
         score += min(len(re.findall(r"\d+(?:\.\d+)?(?:gw|기|년|%)?", lower)), 4) * 2
         if "정부" in sentence or "기후" in sentence:
@@ -780,6 +1019,8 @@ def _interpret_nuclear_coal_lng(body: str) -> list[str]:
 
 
 def interpret_article_body(row: dict[str, Any], body: str, error: str) -> str:
+    if row.get("_plan_policy"):
+        return _plan_lines(row)
     if row.get("_solar_facts"):
         return "\n".join(["<b>공식 태양광·계약시장 핵심 변화</b>"] + [html.escape(x) for x in solar.lines(row["_solar_facts"])])
     if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY and body:
@@ -855,7 +1096,7 @@ def verify_source_dates_before_notify(
     notify, next_ids, next_events = _ORIGINAL_SELECT_NOTIFY(rows, seen_ids, seen_events)
     checked: list[dict[str, Any]] = []
     for row in notify:
-        if row.get("_solar_facts"):
+        if row.get("_solar_facts") or row.get("_plan_policy"):
             checked.append(row)
             continue
         if row.get("event_key") == PRESIDENT_NUCLEAR_REVIEW_KEY:
@@ -907,7 +1148,22 @@ def verify_source_dates_before_notify(
                         next_ids.discard(member_id)
                 print("aidc_power_cut_held=true reason=insufficient_original_text retained_for_retry=true")
                 continue
+        # Check stale originals before other validation to preserve the existing
+        # reindex suppression semantics. Actual release must be verified, not
+        # inferred from a future-tense headline.
         age = verified_age_days(evidence)
+        if key in ("12th-plan|government-draft","12th-plan|final"):
+            if error or not evidence.get("published") or not _actual_plan_release(body,key):
+                _restore_unsent_event(row,seen_ids,seen_events,next_ids,next_events)
+                if _PRESIDENT_SOURCE_ERRORS is not None:
+                    _PRESIDENT_SOURCE_ERRORS.append("전기본 실제 공개/확정 원문 미확인: "+str(row.get("title",""))[:100])
+                print("energy_plan_actual_release_held=true key="+key)
+                continue
+        if key=="12th-plan|forum" and (error or not _generic_extract(body)):
+            _restore_unsent_event(row,seen_ids,seen_events,next_ids,next_events)
+            if _PRESIDENT_SOURCE_ERRORS is not None:_PRESIDENT_SOURCE_ERRORS.append("전기본 토론회 본문·정책변화 미확인")
+            print("energy_plan_forum_held=true")
+            continue
         modified = parse_timestamp(evidence.get("modified", ""))
         modified_age_hours = None
         if modified is not None:
@@ -1100,10 +1356,26 @@ def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[s
     kept=[]
     for item in rows:
         members=item.get("members") or [item]
-        remaining=[m for m in members if not solar.auction_title(str(m.get("title","")))]
+        remaining=[m for m in members if not solar.auction_title(str(m.get("title",""))) and not _plan_candidate(str(m.get("title","")))]
         if len(remaining)==len(members):kept.append(item)
         elif remaining:kept.extend(watch.collapse_events(remaining))
-    rows = solar_rows + kept
+    # Known correction / missing milestones get a dedicated direct-source route.
+    # Do not silently turn the same forecast headline into a government draft.
+    prior=watch.load_state().get("seen_events",{})
+    plan_rows=_known_plan_rows(now.astimezone(watch.KST),prior,errors)
+    # Retain unverified NEW timetable/roadmap candidates as source failures
+    # rather than quietly consuming them; the known Dec 17/16 replay is
+    # suppressed after its verified receipt.
+    for item in rows:
+        for member in item.get("members") or [item]:
+            kind=_plan_candidate(str(member.get("title","")))
+            if not kind:continue
+            k={"schedule":PLAN_JAN_KEY,"nuclear":PLAN_NUCLEAR_KEY,"coal":PLAN_COAL_KEY}[kind]
+            title=_compact_plan(member.get("title",""))
+            known=(kind=="schedule" and any(x in title for x in ("1월","2월","연초","내년")) and not re.search(r"2027년[3-9]월",title)) or kind in ("coal","nuclear")
+            if not known:
+                errors.append("전기본 신규 일정/권고 원문 확인 보류: "+str(member.get("title",""))[:100])
+    rows = plan_rows + solar_rows + kept
     return rows, errors
 
 

@@ -829,3 +829,49 @@ def test_president_nuclear_source_failure_keeps_retry_state(monkeypatch):
     assert len(found) == 1 and key in events
     assert found[0]["plan_stage"] == "대통령 발언·조건부 검토"
     assert "확정이 아니" in runner.interpret_article_body(found[0], good["_original_body"], "")
+
+
+def test_december_plan_forecast_is_not_published_draft():
+    a={"title":"김성환 내년 1월 초·중순 12차 전기본 정부안 확정","official":False}
+    b={"title":"12차 전기본 내년 1월로… 원전·석탄·송전망 계획 순연","official":False}
+    assert energy_runner._plan_candidate(a["title"])=="schedule"
+    assert energy_runner._plan_candidate(b["title"])=="schedule"
+    assert semantic_event_key(a)==semantic_event_key(b)=="12th-plan|verified-candidate|schedule"
+    assert semantic_event_level(a)==0
+    assert not energy_runner._actual_plan_release("12차 전기본 정부안을 1월 초 중순 확정하겠다","12th-plan|government-draft")
+    assert energy_runner._actual_plan_release("정부는 12차 전기본 정부안을 공개했다.","12th-plan|government-draft")
+    assert energy_runner._plan_candidate("12차 전기본 정부안 공개했다")==""
+
+def test_december_plan_official_material_and_stage():
+    schedule="김성환 기후부 장관은 12차 전기본 권고를 포함해 정부안을 1월 초·중순 확정하겠다고 말했다. 이후 국회 보고와 공청회 절차를 거친다."
+    nuclear="시민참여단 319명. 2040년 전력수요 750TWh 이상인 경우 원전 발전량 비중 30% 이상 50% 미만 권고. 750TWh 미만이면 30% 이상 40% 미만 중심으로 30% 미만도 고려."
+    coal="석탄발전 폐지 및 지원 로드맵. 기존 39기에서 2040년까지 60기. 2027년부터 2032년까지 23기. 2033년부터 2037년까지 16기. 2038년부터 2040년까지 잔여 21기 중 최대 9기 안보전원. 대체전원은 12차 전력수급기본계획에서 확정."
+    assert energy_runner._schedule_dec17(schedule)
+    assert energy_runner._nuclear_dec17(nuclear)
+    assert energy_runner._coal_dec16(coal)
+    assert not energy_runner._coal_dec16(coal.replace("최대 9기","9기"))
+    assert not energy_runner._nuclear_dec17(nuclear.replace("50% 미만","50% 이상"))
+    assert not energy_runner._schedule_dec17(schedule.replace("초·중순","말"))
+    assert not energy_runner._generic_extract("FA 선수 이적 4년 55억원 계약. 12월 고용 증가 11만명. 등록 2026.12.20 14:00.")
+
+def test_december_plan_recovery_preserves_seen_and_uses_chart(tmp_path,monkeypatch):
+    from datetime import datetime
+    from PIL import Image
+    d={"publisher":"기후에너지환경부","url":energy_runner.PLAN_SOURCES["coal"][0][1],"official":True,"day":"2026-12-16",
+       "body":"검증된 공식 자료","evidence":{"published":"2026-12-16"}}
+    def source(ref,check):
+        return dict(d,day=ref[2],evidence={"published":ref[2]},url=ref[1],publisher=ref[0])
+    monkeypatch.setattr(energy_runner,"_policy_document",source)
+    rows=energy_runner._known_plan_rows(datetime(2026,12,28),{energy_runner.PLAN_JAN_KEY:1,energy_runner.PLAN_NUCLEAR_KEY:1},[])
+    assert len(rows)==1
+    row=rows[0]
+    assert semantic_event_key(row)==energy_runner.PLAN_COAL_KEY
+    assert semantic_event_level(row)==1
+    report=energy_runner._plan_lines(row)
+    assert "최대 9기" in report and "39기" in report and "60기" in report
+    charts=energy_runner.visual.render(row,report,tmp_path/"coal","발전기별 일정")
+    assert charts[0]["bars"]>=2
+    with Image.open(charts[0]["path"]) as im:
+        assert im.width==1080
+        im.verify()
+    assert not energy_runner._known_plan_rows(datetime(2026,12,28),{energy_runner.PLAN_JAN_KEY:1,energy_runner.PLAN_NUCLEAR_KEY:1,energy_runner.PLAN_COAL_KEY:1},[])

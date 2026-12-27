@@ -159,7 +159,40 @@ def generic_page(row,report,prefix,checkpoint):
     c.txt("원문 게시일: "+str((row.get("_timeline_evidence") or {}).get("published","미확인"))[:10]+" | "+str(row.get("publisher","출처 미확인")),25,SUB)
     return [c.save(str(prefix)+"_1.png",bool(pairs))]
 
+def plan_policy_page(row,prefix):
+    f=row["_plan_policy"];c=Canvas()
+    if f["kind"]=="schedule":
+        c.title("12차 전기본 일정 정정")
+        c.txt("정부안 목표 | 2027년 1월 초·중순",44,RED,True)
+        c.txt("12월 17일 장관 발표 · 이미 공개된 정부안 아님",31,TEAL,True)
+        if f.get("ranges"):
+            a,b=f["ranges"]
+            c.bar("2040년 전력소비량 잠정 전망 하단",["2026년 4월","2026년 8월"],[a[0],b[0]],"TWh",[BLUE,TEAL],lambda x:f"{x:.1f}")
+            c.bar("2040년 전력소비량 잠정 전망 상단",["2026년 4월","2026년 8월"],[a[1],b[1]],"TWh",[BLUE,TEAL],lambda x:f"{x:.1f}")
+            c.txt(f"↑ {b[0]-a[0]:.1f}~{b[1]-a[1]:.1f}TWh 범위 끝점 증가",32,TEAL,True)
+            c.txt("12월 27일 보도에 나온 과거 잠정치 · 최종 수요 재산정 전",26,SUB)
+        c.flow("향후 절차",["정부안 마련 목표","공청회·국회 보고 등","전력정책심의위원회 심의·최종 확정","발전원별 투자계획·송변전 후속 계획"])
+        c.txt("위험: 수요 재산정·원전 기수·대체전원·송변전 발주 지연. 기존 계약 취소 확정 아님.",31,SUB)
+    elif f["kind"]=="nuclear":
+        c.title("원전 공론화 권고안 제출")
+        c.txt("319명 숙의 · 750TWh 조건부 기준",37,TEAL,True)
+        c.bar("권고 범위의 하한·상한 (상한 미포함)",["750TWh 이상 하한","750TWh 이상 상한","750TWh 미만 중심 하한","750TWh 미만 중심 상한"],[30,50,30,40],"%",[BLUE,BLUE,TEAL,TEAL])
+        c.txt("750TWh 미만에서는 30% 미만도 함께 검토.",33,SUB)
+        c.flow("확인 단계",["권고안 제출(12월 17일)","정부안 반영 내용","최종 전기본 및 신규 기수"])
+        c.txt("발전량 비중과 설비용량·신규 원전 수는 다름.",30,SUB)
+    else:
+        c.title("석탄발전 폐지·지원 로드맵")
+        c.txt("39기 → 60기 | +21기",48,TEAL,True)
+        c.bar("기존 계획 대비 폐지 목표",["기존 11차 전기본(~2038)","정부 로드맵(~2040)"],[f["previous"],f["total"]],"기",[BLUE,TEAL])
+        c.bar("기간별 폐지·전환 대상",["2027~2032","2033~2037","2038~2040"],f["periods"],"기")
+        c.txt("최대 9기는 마지막 21기에 포함되는 비상 예비전원 지정 계획.",32,SUB)
+        c.flow("다음 확인",["정부 로드맵","발전기별 폐지 및 대체전원 확정","입법·재원·실제 발주"])
+        c.txt("LNG·양수·ESS 전환 방향과 실제 계약·준공 시점은 별도.",30,SUB)
+    c.txt("정책 원문 발표일: "+f["event_day"],25,SUB)
+    return [c.save(str(prefix)+"_1.png",f["kind"]!="schedule" or bool(f.get("ranges")))]
+
 def render(row,report,prefix,checkpoint):
     prefix=Path(prefix);prefix.parent.mkdir(parents=True,exist_ok=True)
+    if row.get("_plan_policy"):return plan_policy_page(row,prefix)
     if row.get("_solar_facts",{}).get("vintage"):return solar_pages(row,prefix)
     return generic_page(row,report,prefix,checkpoint)
