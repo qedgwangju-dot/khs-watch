@@ -362,7 +362,9 @@
     "stateevt_3640368d09b1a1d7a2f6": "2026-12-27T08:43:58.183410+00:00",
     "stateevt_111c3fe26e6da1e3c8ec": "2026-12-27T08:43:58.183410+00:00",
     "stateevt_33b2a81c0f2b094db3c4": "2026-12-27T08:43:58.183410+00:00",
-    "stateevt_ae9f2c5b6c2c831f5205": "2026-12-27T08:43:58.183410+00:00"
+    "stateevt_ae9f2c5b6c2c831f5205": "2026-12-27T08:43:58.183410+00:00",
+    "stateevt_7bd6fe419177e0f2d3e1": "2026-12-27T19:47:06.991492+00:00",
+    "stateevt_4a0082212d02d9e3a7dd": "2026-12-27T19:47:06.991492+00:00"
   },
   "semantic_seen": {
     "alaska_participation_pressure": "2026-09-09T06:46:11.750941+00:00",
@@ -416,7 +418,9 @@
     "eventstate_semiconductor_investment_3640368d09b1a1d7a2f6": "2026-12-27T08:43:58.183410+00:00",
     "eventstate_encinal_detail_111c3fe26e6da1e3c8ec": "2026-12-27T08:43:58.183410+00:00",
     "eventstate_funding_followup_33b2a81c0f2b094db3c4": "2026-12-27T08:43:58.183410+00:00",
-    "eventstate_samsung_texas_expansion_ae9f2c5b6c2c831f5205": "2026-12-27T08:43:58.183410+00:00"
+    "eventstate_samsung_texas_expansion_ae9f2c5b6c2c831f5205": "2026-12-27T08:43:58.183410+00:00",
+    "eventstate_encinal_pm_7bd6fe419177e0f2d3e1": "2026-12-27T19:47:06.991492+00:00",
+    "eventstate_encinal_detail_4a0082212d02d9e3a7dd": "2026-12-27T19:47:06.991492+00:00"
   },
   "official_status": {
     "status": "confirmed",
@@ -934,7 +938,12 @@
         "encinal_detail_second_use_items:hrsg_transformer",
         "encinal_detail_slot_land:final_signature",
         "encinal_detail_transformer_order:official",
-        "encinal_detail_transformer_order:reported"
+        "encinal_detail_transformer_order:reported",
+        "encinal_detail_vendor:doosan:steam_turbine:negotiating:reported",
+        "encinal_detail_vendor:gevernova:gas_turbine:ordered:reported",
+        "encinal_detail_vendor:hdhe:transformer:contract:reported",
+        "encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported",
+        "encinal_detail_vendor_scope:hdhe:transformer:phase1:reported"
       ],
       "slots": {
         "encinal_detail|encinal_detail_additional_supply:negotiating": "encinal_detail_additional_supply:negotiating",
@@ -956,18 +965,35 @@
         "encinal_detail|encinal_detail_second_use_items:hrsg_transformer": "encinal_detail_second_use_items:hrsg_transformer",
         "encinal_detail|encinal_detail_slot_land:final_signature": "encinal_detail_slot_land:final_signature",
         "encinal_detail|encinal_detail_transformer_order:official": "encinal_detail_transformer_order:official",
-        "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported"
+        "encinal_detail|encinal_detail_transformer_order:reported": "encinal_detail_transformer_order:reported",
+        "encinal_detail|encinal_detail_vendor:doosan:steam_turbine:negotiating:reported": "encinal_detail_vendor:doosan:steam_turbine:negotiating:reported",
+        "encinal_detail|encinal_detail_vendor:gevernova:gas_turbine:ordered:reported": "encinal_detail_vendor:gevernova:gas_turbine:ordered:reported",
+        "encinal_detail|encinal_detail_vendor:hdhe:transformer:contract:reported": "encinal_detail_vendor:hdhe:transformer:contract:reported",
+        "encinal_detail|encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported": "encinal_detail_vendor_scope:doosan:steam_turbine:phase34:reported",
+        "encinal_detail|encinal_detail_vendor_scope:hdhe:transformer:phase1:reported": "encinal_detail_vendor_scope:hdhe:transformer:phase1:reported"
       },
       "initialized_at": "2026-12-18T05:31:32.753239+00:00",
-      "updated_at": "2026-12-27T08:44:13.939431+00:00",
-      "last_title": "제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
-      "last_source": "산업통상부",
+      "updated_at": "2026-12-27T19:47:21.671704+00:00",
+      "last_title": "[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+      "last_source": "매일경제",
       "evidence": [
         {
-          "source": "산업통상부",
-          "title": "제9차 한미전략투자 운영위원회 Project Star 사업 진행상황",
-          "link": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172559/view",
-          "published": "2026-12-18"
+          "source": "매일경제",
+          "title": "[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+          "link": "https://n.news.naver.com/mnews/article/009/0005783305",
+          "published": "2026-12-27T17:19:14+09:00"
+        },
+        {
+          "source": "매일경제",
+          "title": "[단독] HD 변압기·두산 터빈…텍사스서 일감 챙긴다",
+          "link": "https://m.mk.co.kr/amp/12243736",
+          "published": "2026-12-27T17:17:58+09:00"
+        },
+        {
+          "source": "이투데이",
+          "title": "대미투자 1호 사업 일감 가시화…HD현대일렉트릭, 美 변압기 수주",
+          "link": "https://www.etoday.co.kr/news/view/2665529",
+          "published": "2026-12-27T18:03:00+09:00"
         }
       ]
     },
@@ -1036,6 +1062,42 @@
           "title": "삼성전자, 미국 반도체 투자 1330억 달러로 확대…테일러 공장 3곳 추가 건설 - 스타뉴스",
           "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9KNl9oUDljVTZkMm9JTVQzb2VCTDFQRFoxclhQZUNJNzllZTkwYWh5cGdQbTYtX2c0YUMxWF93UlVPYkExMmVBUlU5eDFJQ3hkdE1vZTE1VTlaRGVsZXBWYk5sVl9MbDEtREdQZzdhcl9tR2pUVFZmbVpoVkhtUkk?oc=5",
           "published": "2026-12-17T08:00:00+00:00"
+        }
+      ]
+    },
+    "encinal_pm": {
+      "facts": [
+        "encinal_pm_host:nextera:reported",
+        "encinal_pm_meeting:2026년 12월 말:reported",
+        "encinal_pm_precedent:niles_trumbull:reported",
+        "encinal_pm_role:procurement:reported",
+        "encinal_pm_status:kospo:negotiating:reported",
+        "encinal_pm_target:4460:20:22300:reported"
+      ],
+      "slots": {
+        "encinal_pm|encinal_pm_host:nextera:reported": "encinal_pm_host:nextera:reported",
+        "encinal_pm|encinal_pm_meeting|reported": "encinal_pm_meeting:2026년 12월 말:reported",
+        "encinal_pm|encinal_pm_precedent:niles_trumbull:reported": "encinal_pm_precedent:niles_trumbull:reported",
+        "encinal_pm|encinal_pm_role:procurement:reported": "encinal_pm_role:procurement:reported",
+        "encinal_pm|encinal_pm_status:kospo:negotiating:reported": "encinal_pm_status:kospo:negotiating:reported",
+        "encinal_pm|encinal_pm_target|reported": "encinal_pm_target:4460:20:22300:reported"
+      },
+      "initialized_at": "2026-12-27T19:47:21.672801+00:00",
+      "updated_at": "2026-12-27T19:47:21.672801+00:00",
+      "last_title": "[단독] 대미투자 1호에 남부발전 직원보내 일감 챙긴다",
+      "last_source": "매일경제",
+      "evidence": [
+        {
+          "source": "매일경제",
+          "title": "[단독] 대미투자 1호에 남부발전 직원보내 일감 챙긴다",
+          "link": "https://n.news.naver.com/mnews/article/009/0005783311",
+          "published": "2026-12-27T17:20:23+09:00"
+        },
+        {
+          "source": "매일경제",
+          "title": "[단독] 대미투자 1호에 남부발전 직원보내 일감 챙긴다",
+          "link": "https://www.mk.co.kr/news/business/12243745",
+          "published": "2026-12-27T17:19:23+09:00"
         }
       ]
     }
