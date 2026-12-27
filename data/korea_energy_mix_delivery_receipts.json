@@ -159,5 +159,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "10674593438817b5833b432c2d590b59beec8b633528339082ad04b369c126e6": {
+    "fingerprint": "783a94a12c1f2e524f5990f8fe3f5bf6f8382c0d85f92e07cc4b0b62ab8ab961",
+    "event": "12th-plan|nuclear-recommendation|20261217",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
