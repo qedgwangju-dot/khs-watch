@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-28T05:57:20+09:00",
+  "updated_at_kst": "2026-12-28T08:21:56+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -71,6 +71,7 @@
     "212af2eec8932d13733e68c8",
     "21e5e5b07f01f4edaf905615",
     "21e84f4d7bcbfa46a6b63dee",
+    "239ab9ca87b33fbd2d0671f0",
     "23e1b2ffed5d29e750cc3b26",
     "24d5e9fe4897a82c667cba2f",
     "24d724784a608cfa35b56f7d",
@@ -121,6 +122,7 @@
     "3e558cd323572ee3ece83f3f",
     "40660e881b3fe6bde98047a2",
     "4127757df616e22a61ff42e4",
+    "41f513aac1784feb549a685c",
     "4247585e3b18e9cad642ceec",
     "4247b04678644c4743f6ef69",
     "4254884b8b0b799b2b6b87a7",
@@ -197,6 +199,7 @@
     "5e6a78122af20808ecf8415c",
     "5ecbc9bb6ef38f1cbc1c46f7",
     "5fab174936194e9cd898a7bb",
+    "5fd6adafaedd9a47bab9611c",
     "60278e033fd67a73e36763e3",
     "614278a656e9a7eadee8a062",
     "61e2a1af2433eba43a1c15c9",
@@ -259,6 +262,7 @@
     "79da4bf378358ec976e41991",
     "7a3a66e5e92037cf04195b8a",
     "7aa64c19c6dfe329dbc0a196",
+    "7abb3c45e4c3bb55e11bdd06",
     "7ae441cd60cdb8d1312ea00f",
     "7b0e19d05c77bcc0612162c5",
     "7b2ca3af2826eafc28861221",
@@ -311,6 +315,7 @@
     "929f9a220aa59ef4585afa3b",
     "92a9488842a3f019af6ec9e9",
     "938a3ca7a8d5c62207b3659e",
+    "93fb949d175c6972d86223c8",
     "942249bed778a37a967938bc",
     "94e0bb7f59a31374d524f8f3",
     "9549013b15373f757186b208",
@@ -443,6 +448,7 @@
     "cd91b83f939039e9592ca871",
     "cda01ca9509416f143adfbf8",
     "cdb74aa9fe6a1d10fc0d28c2",
+    "cde90d8e587ab97bbdb7c6bc",
     "ce6d7456de440f221d3eb004",
     "cf097cdc5303ab69a81e9252",
     "d0370894a67495d4b01e176f",
@@ -583,19 +589,22 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 2,
+  "last_unseen_raw_count": 6,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1334.75,
-    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-28 05:57 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
+    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-28 08:22 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "원문 URL 확인 실패: shattered.io | SK hynix Starts HBM4E Mass Production: 32GB, 16Gbps - shattered.io",
-    "원문 URL 확인 실패: TIKR.com | SK Hynix Has Begun Mass Production of HBM4E, Before Samsung’s Reported March Start. So Where Does That Leave Micron? - TIKR.com"
+    "원문 URL 확인 실패: 富途牛牛 | Race to Mass Production! SK Hynix Brings HBM4E to Market Early - 富途牛牛",
+    "원문 URL 확인 실패: 104.1 WIKY | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - 104.1 WIKY",
+    "원문 URL 확인 실패: Tekedia | SK Hynix Begins Production of Next-Generation HBM4E Chips as Samsung Competition Intensifies - Tekedia",
+    "원문 URL 확인 실패: TIKR.com | SK하이닉스, 삼성전자의 3월 시작 예정보다 앞서 HBM4E 양산 시작. 그렇다면 마이크론은 어디에 있나? - TIKR.com",
+    "원문 URL 확인 실패: NeoTeo | SK hynix begins HBM4E mass production with 8-High, 32 GB stack - NeoTeo"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-12-21",
@@ -732,8 +741,8 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-28T05:57:38+09:00",
-    "candidate_count": 3,
+    "last_checked_at_kst": "2026-12-28T08:22:16+09:00",
+    "candidate_count": 7,
     "source_health": {
       "rss_success_count": 10,
       "rss_failure_count": 0,
@@ -1175,14 +1184,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-28T05:57:38+09:00",
+        "last_checked_at_kst": "2026-12-28T08:22:16+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-28T05:58:22+09:00",
+    "checked_at_kst": "2026-12-28T08:23:14+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-22T01:06:18+09:00",
@@ -1273,7 +1282,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-28",
-    "last_checked_at_kst": "2026-12-28T05:57:49+09:00",
+    "last_checked_at_kst": "2026-12-28T08:22:59+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1332,7 +1341,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-28T05:57:49+09:00",
+        "checked_at_kst": "2026-12-28T08:22:59+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1410,7 +1419,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-28",
-    "last_checked_at_kst": "2026-12-28T05:58:15+09:00",
+    "last_checked_at_kst": "2026-12-28T08:23:05+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1454,7 +1463,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-28T05:58:16+09:00",
+    "last_checked_at_kst": "2026-12-28T08:23:07+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1578,7 +1587,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-28T05:58:16+09:00",
+      "checked_at_kst": "2026-12-28T08:23:07+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -2018,7 +2027,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-28T05:57:41+09:00",
+    "checked_at_kst": "2026-12-28T08:22:53+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -2078,7 +2087,7 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-28T05:57:41+09:00",
+        "checked_at_kst": "2026-12-28T08:22:53+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
@@ -2090,7 +2099,7 @@
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-28T05:57:41+09:00",
+      "checked_at_kst": "2026-12-28T08:22:53+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 0,
@@ -2099,7 +2108,7 @@
       "status": "checked"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-28T05:57:41+09:00",
+      "checked_at_kst": "2026-12-28T08:22:53+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 1,
