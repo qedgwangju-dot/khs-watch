@@ -889,6 +889,21 @@ def _reference_topic_from_headline(label, title):
     return '전쟁·외교'
 
 
+def _unverified_us_iran_direct_talks_proposal(stage, row):
+    """A proposal headline alone does not establish that contact took place."""
+    if (row.get('body_verified') or stage.non_military_kind(row) != 'diplomatic_contact'
+            or '외교 접촉 보도' not in row.get('tags', [])):
+        return False
+    title = stage._headline(row)
+    proposal = re.search(r"직접\s*협상[’'\"”\s]*(?:을|를)?\s*(?:공식\s*)?(?:제안|제의)", title)
+    if not (proposal and re.search(r'미국|美|미(?=[,，\s])', title) and '이란' in title):
+        return False
+    # A separate completed contact or a denial requires its own classification.
+    return not bool(re.search(
+        r'거부|부인|철회|무산|결렬|제안하지\s*않|제의하지\s*않|'
+        r'(?:협상|회담|접촉)(?:을|를|이|가)?\s*(?:진행했|개최했|시작했|재개했|가졌|성사)', title))
+
+
 def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     """Deterministic presentation of already selected and verified sources."""
     receipt = copy.deepcopy(semantic_evidence)
@@ -1016,6 +1031,14 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
                 block = [line.replace(' · 외교 접촉 보도 · ', ' · 회담 제안 · ')
                          for line in block]
+            elif color == 'green' and _unverified_us_iran_direct_talks_proposal(stage, row):
+                label = '미국·이란 · 직접 협상 제안'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 협상 제안·접촉 미확인 · ')
+                         for line in block]
+                row['tags'] = ['협상 제안·접촉 미확인' if tag == '외교 접촉 보도' else tag
+                               for tag in row.get('tags', [])]
             elif estonian_blockade:
                 label = '에스토니아·러시아 · 조건부 봉쇄 발언'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
