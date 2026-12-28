@@ -6194,6 +6194,33 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
                             and context and (pair := joined(move, context))):
                         return pair
 
+    # A funding disclosure may concern only some of a director's purchases.
+    # Keep the reported series, never attach a subtotal or subsidiary sales.
+    quantity = re.search(r"(?:지분|주식|보통주)\s*(\d[\d,만천백십]*)\s*주\s*(?:매수|매입)", title)
+    if quantity and not re.search(r"계획|공개\s*매수|정정|매도|예정|추진|철회", title):
+        for i, row in enumerate(rows[:9]):
+            trade = re.search(r"(\d+)차례.{0,28}?([가-힣A-Za-z0-9]+)\s*(?:주식|보통주)\s*"
+                              r"(\d[\d,만천백십]*)\s*주[를을]?\s*장내\s*(?:매수|매입)했다\.", row)
+            if (not trade or trade[2] not in title or not re.search(r"금융감독원|전자공시|공시에\s*따르면", row)
+                    or not re.search(r"대표|임원|사장|회장|이사", row)
+                    or not market_materiality.korean_amount_value(trade[3])
+                    or market_materiality.korean_amount_value(trade[3]) != market_materiality.korean_amount_value(quantity[1])):
+                continue
+            if (i + 2 < len(rows) and trade[2] in rows[i + 1] and "보유" in rows[i + 1]
+                    and re.fullmatch(r"지분율은\s*[\d.]+%로\s*확대됐다\.", rows[i + 2])
+                    and (pair := joined(row, rows[i + 2]))):
+                return pair
+            if fact := complete(row):
+                return fact
+    if (re.search(r"차입|빌리고|빌려", title) and "대여" in title
+            and not re.search(r"정정|상환|연장|회수", title)):
+        values = re.findall(r"\d[\d,.]*\s*억", title)
+        for row in rows[:6]:
+            if (len(values) == 2 and all(v in row for v in values)
+                    and re.search(r"차입한.{0,75}대여했다\.", row)
+                    and korean_title_core_aligned(title, row) and (fact := complete(row))):
+                return fact
+
     # A voting commitment is not the outcome of the shareholder vote.
     vote = re.search(r"찬성|반대", title)
     if (vote and re.search(r"합병|주식\s*교환|인수", title) and re.search(r"약정|확약|약속", title)
@@ -15623,6 +15650,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     errors = []
     if re.search(r"[?？][.。]?$|(?:기자|앵커)[,，].{0,150}(?:나요|다고요|습니까)\b", core):
         errors.append("interview_question_not_a_reported_fact")
+    if re.search(r"^등의\s*대량보유|[0-9]원를\s*매수", core):
+        errors.append("incomplete_share_purchase_attribution")
     measured = market_materiality.measured_market_change(title, source)
     if measured and re.sub(r"\s+", "", measured[2]) != re.sub(r"\s+", "", core):
         errors.append("measured_market_change_terms_mismatch")

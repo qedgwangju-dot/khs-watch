@@ -5131,7 +5131,8 @@ def non_catalyst_context(title: str, body: str) -> str:
             return "local_award_not_market_investment"
         if (re.search(r"창업.{0,20}주관\s*기관\s*선정", title)
                 and re.search(r"육성|멘토링|창업\s*지원", title + lead)
-                and not re.search(r"투자\s*(?:유치|확정)|펀드\s*결성|출자\s*결정", title + lead)):
+                and not re.search(r"투자\s*유치(?:에\s*성공|를?\s*완료|했)|투자\s*확정|펀드\s*결성|출자\s*결정|"
+                                  r"\d[\d,.]*\s*(?:억|조)원\s*(?:규모의?\s*)?투자(?:를\s*)?유치", title + lead)):
             return "startup_host_selection_not_funding"
         if (re.search(r"기대감?\s*부각|부각되며\s*주목|관심\s*집중", title)
                 and re.search(r"기대가\s*커졌|매수세로\s*이어진\s*것|투자자\s*관심이\s*몰렸", lead)

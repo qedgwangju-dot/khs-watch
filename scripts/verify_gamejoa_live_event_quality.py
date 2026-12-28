@@ -114,6 +114,7 @@ class LiveQuality(unittest.TestCase):
             ("반도체 종목 공략법", "방송에서 어드바이저가 투자 전략을 추천했다."),
             ("지방 재정 우수, 교부세 8억원 확보", "장관상을 받아 인센티브로 교부세를 받았다."),
             ("창업패키지 주관기관 선정", "창업 지원과 멘토링을 맡는다."),
+            ("초기창업패키지 주관기관 선정…창업기업 육성", "첫 투자유치까지 창업을 지원한다."),
             ("자회사 사채 발행 부각되며 주목", "저금리 기대가 매수세로 이어진 것으로 보입니다."),
             ("비트코인 우위 지속", "시장 전망 보고서에서 가격 핵심 변수를 지목했다."),
             ("방산 기업과 LOI 체결", "구속력이 없는 의향서로 계약 당사자를 정하지 않았다."),
@@ -156,6 +157,18 @@ class LiveQuality(unittest.TestCase):
                     self.assertIn(anchor, core)
                 self.assertTrue(m.core_focus_aligned(title, core))
                 self.assertFalse(q.source_core_fact_errors(dict(item((title, source)), telegram_core_fact=core)))
+
+    def test_personal_purchase_total_over_funding_subset_or_subsidiary_sales(self):
+        title = "베타식품 대표, 지분 1만주 매수"
+        trade = "금융감독원 전자공시시스템에 따르면 김 대표는 13차례에 걸쳐 베타식품 주식 1만주를 장내 매수했다."
+        source = (trade + " 이에 김 대표가 보유한 베타식품 주식은 1만1000주로 늘어났다. 지분율은 0.29%로 확대됐다. "
+                  "네 차례의 매입에 증여 자금 12억원을 활용했다. 해외법인 매출은 566억원으로 늘었다.")
+        self.assertEqual(q.primary_headline_measure_core(title, source), trade + " 지분율은 0.29%로 확대됐다.")
+        self.assertFalse(q.primary_headline_measure_core(title, source.replace("13차례", "이달").replace("1만주", "5천주")))
+        self.assertIn("incomplete_share_purchase_attribution", q.source_core_fact_errors(
+            dict(item((title, source)), telegram_core_fact="등의 대량보유상황보고서에 따르면 김 대표 12억원를 매수했습니다.")))
+        line = "가람건설은 이사에게 200억원을 단기 차입한 지 사흘 만에 세원에 190억원을 대여했다."
+        self.assertEqual(q.primary_headline_measure_core("가람건설, 200억 빌리고 세원에 190억 대여", line), line)
 
     def test_industry_reserve_plan_balance_and_reduction_are_one_release(self):
         title = "해약준비금 손질에 보험사 배당 여력 확대"
