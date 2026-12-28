@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 2,
   "last_errors": [],
-  "updated_at_utc": "2026-12-28T18:01:11+00:00",
+  "updated_at_utc": "2026-12-28T20:10:31+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -187,18 +187,18 @@
         "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380",
         "26ed63a98b2fc12dbef58733e1e31ac1725b83e18bdd60e659722dce7dde6771",
         "c8e778c39d6e8816b3cf2f664907f93604fa1631b9a3472baad60aa2fe218a8a",
-        "ba36e03cb1304bcf295f63ccc5b9b4679d46235ba7e5824c8655785e077ece59"
+        "ba36e03cb1304bcf295f63ccc5b9b4679d46235ba7e5824c8655785e077ece59",
+        "616e0567e26738ec5ec382bc6f692f199135600a0ab925fb3575d23b2a0ca88b",
+        "ec1f51eec92f9ff444b61b69ba0a297ebf9bf0dd36e6eb07f86e7acbc5616c0c"
       ],
       "date_basis": "최초 확인 기사 게시일(실제 사건일 미확인)",
       "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
       "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQbnN0ZXlocGZHYktoOTVKS1Fkdk5PNU00LVp1bU9XeDJRQzVlUTZvRnl2V0Flbm5Tbjh5NnRkTmdrczV4UkE3czJsdmxPVC1Qc0NnczNLNVM3eGZtYlRMWlh1NzFTQTZrY2N4SlQ3RVBCY0kzak15RkZha21sR01VSjlhVXRyVGlKWkpDODh2N05EbV9UWmNKR1c0MnlxNXM?oc=5",
-      "published": "2026-12-21T19:00:00+00:00",
+      "published": "2026-12-21T20:20:09+00:00",
       "sources": [
-        "WHYY",
         "Inquirer.com",
         "New Jersey Monitor",
-        "VINnews",
-        "Press of Atlantic City"
+        "VINnews"
       ],
       "titles": [
         "Vineland data center to pay $2 million to New Jersey over environmental violations",
@@ -360,10 +360,10 @@
         }
       ],
       "first_observed_utc": "2026-12-21T23:12:09+00:00",
-      "last_verification_attempt": "2026-12-28T18:01:10+00:00",
-      "verification_offset": 8,
+      "last_verification_attempt": "2026-12-28T20:10:29+00:00",
+      "verification_offset": 12,
       "verification_status": "identity_or_original_evidence_pending",
-      "verified_original_count": 2
+      "verified_original_count": 3
     }
   },
   "original_read_attempts": 4,
@@ -448,12 +448,6 @@
         "source": "Inquirer.com",
         "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQbnN0ZXlocGZHYktoOTVKS1Fkdk5PNU00LVp1bU9XeDJRQzVlUTZvRnl2V0Flbm5Tbjh5NnRkTmdrczV4UkE3czJsdmxPVC1Qc0NnczNLNVM3eGZtYlRMWlh1NzFTQTZrY2N4SlQ3RVBCY0kzak15RkZha21sR01VSjlhVXRyVGlKWkpDODh2N05EbV9UWmNKR1c0MnlxNXM?oc=5",
         "published": "2026-12-21T20:20:09+00:00"
-      },
-      {
-        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations - WHYY",
-        "source": "WHYY",
-        "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNWTBFOFpBSDVsbjlNU29FTUZMMk9JWXdzWDU3NDMzOEZpX092NFBzQ1ZDWFl6RThYRlMySHdrYVQ3bDhYQ0VDUDFRWGtXWktHVi1sTFdtMHRDbDdCQU1lby1Ja2p0b3B0LUs2QmlBZkJvZTdZOXRPdHJiTTczVDRZM0ZGdw?oc=5",
-        "published": "2026-12-21T19:33:42+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -644,6 +638,12 @@
         "published": "2026-12-22T08:58:58+00:00"
       },
       {
+        "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines - New Jersey Monitor",
+        "source": "New Jersey Monitor",
+        "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTFB1MHo5cnJINDdzNkhNSDBmbkxRVW5BOFQtZG5KRV82am5zVGcyOHo3ZFF4OE1WWFdSZHNNSmN3T3dja1pUTk5Ia3p2YmtrU0UxV0VWOXNWa29vTU1GajJzc2E4Yl9wdUZvdnczNUtzWXNEOURK?oc=5",
+        "published": "2026-12-22T00:47:03+00:00"
+      },
+      {
         "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
         "source": "New Jersey 101.5",
         "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9VVUh4R1RRN3ktSklFTDYzOEYxMTkyZUtrY095Mno5WFNmZ1R4V1JOV2FLaUlpZDdubU1iOFJWRlBTZ0d4WDk1ZGw0NlZiV0VVTkVuOFRZNTdkOXdVU002Nw?oc=5",
@@ -654,23 +654,11 @@
         "source": "Inquirer.com",
         "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQbnN0ZXlocGZHYktoOTVKS1Fkdk5PNU00LVp1bU9XeDJRQzVlUTZvRnl2V0Flbm5Tbjh5NnRkTmdrczV4UkE3czJsdmxPVC1Qc0NnczNLNVM3eGZtYlRMWlh1NzFTQTZrY2N4SlQ3RVBCY0kzak15RkZha21sR01VSjlhVXRyVGlKWkpDODh2N05EbV9UWmNKR1c0MnlxNXM?oc=5",
         "published": "2026-12-21T20:20:09+00:00"
-      },
-      {
-        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations - WHYY",
-        "source": "WHYY",
-        "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNWTBFOFpBSDVsbjlNU29FTUZMMk9JWXdzWDU3NDMzOEZpX092NFBzQ1ZDWFl6RThYRlMySHdrYVQ3bDhYQ0VDUDFRWGtXWktHVi1sTFdtMHRDbDdCQU1lby1Ja2p0b3B0LUs2QmlBZkJvZTdZOXRPdHJiTTczVDRZM0ZGdw?oc=5",
-        "published": "2026-12-21T19:33:42+00:00"
-      },
-      {
-        "title": "DataOne to pay nearly $2M for running unpermitted generators in Vineland - Press of Atlantic City",
-        "source": "Press of Atlantic City",
-        "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNT3I3NXpVZVk4QjItc19zNGQ0VEdleDVwbkRLYVpZTzdpYjdfWkVZeF94MUVCOFFQaDhGWjV5d0dDbnhUOV9PU0pMNy1ySzdBQ3RUWmRkSS1pTnhzM1dEZVNlNFhhMHpzSlI5WTdYRWpYdG1TZkZTZU1UZjVWNXlvNHpYS3E4Q1NSQjBZalFiYUFibUt0Vk1GWW1PVEx5Y3U3dERn?oc=5",
-        "published": "2026-12-21T19:00:00+00:00"
       }
     ]
   },
-  "rss_rows_received": 35,
-  "rss_rows_retained": 47,
+  "rss_rows_received": 41,
+  "rss_rows_retained": 45,
   "rss_unpaired_rows": 39,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
