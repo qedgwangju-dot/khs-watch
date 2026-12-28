@@ -1,6 +1,8 @@
 import importlib.util
 import pathlib
+import datetime as dt
 import unittest
+from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -12,6 +14,70 @@ SPEC.loader.exec_module(MOD)
 
 
 class CoinbaseStablecoinCatalystWatchTest(unittest.TestCase):
+    def sitemap(self, *urls):
+        return '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
+            f"<url><loc>{url}</loc><lastmod>2026-12-28T12:00:00Z</lastmod></url>" for url in urls
+        ) + "</urlset>"
+
+    def test_blog_baseline_does_not_resend_historical_posts(self):
+        url = "https://www.coinbase.com/blog/coinbase-launches-stablecoin-payments"
+        errors = []
+        with patch.object(MOD, "fetch_text", return_value=self.sitemap(url)):
+            events, hashes, initialized = MOD.collect_recent_coinbase_blog(errors, dt.date(2026, 12, 29), {})
+        self.assertTrue(initialized)
+        self.assertEqual(events, [])
+        self.assertEqual(hashes, [MOD.blog_url_hash(url)])
+        self.assertEqual(errors, [])
+
+    def test_new_blog_card_is_emitted_once_and_key_is_stable(self):
+        old = "https://www.coinbase.com/blog/old-post"
+        new = "https://www.coinbase.com/blog/coinbase-launches-stablecoin-payments"
+        state = {"blog_sitemap_initialized": True, "blog_sitemap_url_hashes": [MOD.blog_url_hash(old)]}
+        card = ("Coinbase launches stablecoin payments", "2026-12-28", "Coinbase launches new payment services.")
+        with patch.object(MOD, "fetch_text", return_value=self.sitemap(old, new)), \
+             patch.object(MOD, "blog_index_cards", return_value={new: card}):
+            events, hashes, initialized = MOD.collect_recent_coinbase_blog([], dt.date(2026, 12, 29), state)
+            again, _, _ = MOD.collect_recent_coinbase_blog(
+                [], dt.date(2026, 12, 29), {"blog_sitemap_initialized": initialized, "blog_sitemap_url_hashes": hashes}
+            )
+        self.assertEqual(len(events), 1)
+        self.assertEqual(again, [])
+        changed = MOD.Event(events[0].kind, "Updated title", new, "2026-12-28", "Official", "Updated summary")
+        self.assertEqual(events[0].key, changed.key)
+
+    def test_inaccessible_or_future_blog_remains_pending(self):
+        url = "https://www.coinbase.com/blog/coinbase-launches-stablecoin-payments"
+        state = {"blog_sitemap_initialized": True, "blog_sitemap_url_hashes": []}
+        for result in (ValueError("403"), ("Title", "2027-01-01", "stablecoin launch")):
+            errors = []
+            options = {"side_effect": result} if isinstance(result, Exception) else {"return_value": result}
+            with patch.object(MOD, "fetch_text", return_value=self.sitemap(url)), \
+                 patch.object(MOD, "blog_index_cards", return_value={}), \
+                 patch.object(MOD, "blog_article_metadata", **options):
+                events, hashes, _ = MOD.collect_recent_coinbase_blog(errors, dt.date(2026, 12, 29), state)
+            self.assertEqual(events, [])
+            self.assertNotIn(MOD.blog_url_hash(url), hashes)
+            self.assertTrue(errors)
+
+    def test_sitemap_failure_keeps_previous_baseline(self):
+        state = {"blog_sitemap_initialized": True, "blog_sitemap_url_hashes": ["abc"]}
+        errors = []
+        with patch.object(MOD, "fetch_text", side_effect=ValueError("unavailable")):
+            events, hashes, initialized = MOD.collect_recent_coinbase_blog(errors, dt.date(2026, 12, 29), state)
+        self.assertEqual((events, hashes, initialized), ([], ["abc"], True))
+        self.assertTrue(errors)
+
+    def test_official_blog_cards_and_url_validation(self):
+        markup = ('<div data-testid="card-article"><a href="/blog/test-launch"></a>'
+                  '<h3 data-testid="card-article-title">Stablecoin launch</h3>'
+                  '<span>Dec 28, 2026</span><p>Payments launch.</p></div>')
+        with patch.object(MOD, "fetch_text", return_value=markup):
+            cards = MOD.blog_index_cards()
+        self.assertEqual(cards["https://www.coinbase.com/blog/test-launch"],
+                         ("Stablecoin launch", "2026-12-28", "Payments launch."))
+        self.assertEqual(MOD.canonical_blog_url("https://example.org/blog/test"), "")
+        self.assertEqual(MOD.canonical_blog_url("/blog/landing"), "")
+
     def test_extract_coinbase_dco_registered_row(self):
         sample = (
             "Gemini Olympus, LLC Registered 04/29/2026 Registered by Commission order. "
