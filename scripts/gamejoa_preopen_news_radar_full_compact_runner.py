@@ -6145,6 +6145,11 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # Do not present an attributed willingness to talk as a bilateral agreement.
+    if claim := market_materiality.unconfirmed_talks_after_attack(title, source):
+        if fact := joined(*claim[2:]):
+            return fact
+
     # Prefer the two named market moves over a third asset's background rate.
     if (re.search(r"달러\s*강세", title) and re.search(r"(?:가상화폐|비트코인).{0,12}하락", title)):
         for i, row in enumerate(rows[:12]):
@@ -14634,6 +14639,10 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
     candidates = sorted(
         candidates,
         key=lambda alert: (
+            # A more recent unconfirmed remark must not outrank the actual
+            # action or its measured market impact within this same packet.
+            not market_materiality.unconfirmed_talks_after_attack(
+                str(alert.get("source_title") or ""), str(alert.get("source_body") or "")),
             alert["market_materiality"].get("news_value_rank", 0),
             alert["market_materiality"]["priority"],
             alert["market_materiality"].get("transmission_scope_rank", 0),
@@ -14765,7 +14774,8 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                         and not market_materiality.source_event_identity(prior)):
                     same_day_duplicate = True
                     break
-                if telegram.repeated_truce_statement(normalized, prior):
+                if (telegram.repeated_truce_statement(normalized, prior)
+                        or telegram.repeated_attack_commentary(normalized, prior)):
                     same_day_duplicate = True
                     break
                 if prior_published.astimezone(base.KST).date() != published_day:
