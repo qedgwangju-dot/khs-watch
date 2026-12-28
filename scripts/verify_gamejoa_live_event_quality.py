@@ -540,6 +540,51 @@ class LiveQuality(unittest.TestCase):
         self.assertNotIn(estimate, q.primary_headline_measure_core(title, body.replace("나래전자는", "다른회사는"), DAY))
         self.assertNotIn(estimate, q.primary_headline_measure_core(title + " 허가 취소", body, DAY))
 
+    def test_household_filing_example_is_not_a_corporate_tax_change(self):
+        title = "외국인 근로자도 연말정산, 단일세율 선택하면 공제 제외"
+        body = ("국세청은 외국인 근로자 연말정산 유의사항을 안내했다. "
+                "19% 단일세율을 선택할 수 있다. 근로소득 2억원이면 결정세액은 3800만원이다.")
+        self.assertEqual(m.assess(title, body)["reason"], "personal_tax_filing_guide_without_market_change")
+        for change in ("배당소득 분리과세", "반도체 투자 세액공제", "기업 법인세 인하", "세법 개정안 국회 통과"):
+            self.assertFalse(m.non_catalyst_context(change + " 및 " + title, body))
+
+    def test_unnamed_probe_requires_identifiable_issuer_or_exchange_action(self):
+        title = "수사 당국, 회계부정 혐의 코스닥 상장사 압수수색"
+        body = "코스닥 상장사 H사는 매출을 부풀린 혐의를 받는다. 앞서 5억원의 과징금이 부과됐다."
+        self.assertEqual(m.assess(title, body)["reason"], "anonymous_issuer_investigation_without_market_action")
+        for name in ("한빛전자", "H사(123456)", "H사 거래정지", "H사 상장적격성 심사"):
+            self.assertFalse(m.non_catalyst_context(title, body.replace("H사", name)))
+
+    def test_index_reprints_match_by_session_time_and_level(self):
+        title = "코스피 약세, 코스닥은 상승 전환"
+        kospi = "26일 한국거래소에 따르면 오후 12시 53분 기준 코스피는 전 거래일 대비 53.51p(1.02%) 내린 5192.92에 거래되고 있다."
+        kosdaq = "코스닥 지수는 전 거래일 대비 4.20p(0.57%) 오른 741.43에 거래되고 있다."
+        body = kospi + " 반도체주 중심으로 매물이 나왔다. " + kosdaq
+        other = body.replace("53.51p(1.02%) 내린 5192.92", "1.02% 하락한 5,192.92")
+        key = self.assert_one_release((title, body), ("코스닥 반등…코스피는 하락", other), "krx_index_print")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY),
+                         q.normalized_article_sentence(kospi) + " " + kosdaq)
+        for before, after in (("53분", "58분"), ("26일", "25일"), ("741.43", "751.43"),
+                              ("오른", "내린"), ("코스닥", "다른"), ("오후 12시 53분 기준", "")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(before, after)))))
+        self.assertFalse(m.korean_index_snapshot("정정 " + title, body, DAY))
+        self.assertFalse(m.korean_index_snapshot(title.replace("약세", "강세"), body, DAY))
+        self.assertFalse(m.korean_index_snapshot(title, body.replace("26일", "11월 26일"), DAY))
+        self.assertFalse(m.korean_index_snapshot(title, body.replace("코스닥 지수", "25일 코스닥 지수"), DAY))
+        self.assertFalse(m.korean_index_snapshot(title, body.replace("코스닥 지수", "오후 1시 코스닥 지수"), DAY))
+        self.assertFalse(m.korean_index_snapshot(title, body.replace("코스닥 지수", "오후 1시 11분 기준 코스닥 지수"), DAY))
+        self.assertFalse(m.korean_index_snapshot(title, body + " " + kosdaq, DAY))
+
+    def test_index_open_uses_same_market_flows_not_close_or_other_board(self):
+        title = "코스피, 외국인과 기관 매도에 1.4% 하락 출발"
+        price = "한국거래소에 따르면 이날 코스피는 전 거래일보다 1.40% 내린 5173.20에 개장했다."
+        flow = "외국인과 기관은 각각 65억원, 638억원을 순매도하고 있다."
+        body = "코스피가 26일 약세로 출발했다. " + price + " " + flow
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), price + " " + flow)
+        self.assertNotIn(flow, q.primary_headline_measure_core(title, body.replace(flow, "코스닥에서는 " + flow), DAY))
+        close = (title.replace("출발", "마감"), body.replace("개장했다", "마감했다"))
+        self.assertNotEqual(m.source_event_identity(item((title, body))), m.source_event_identity(item(close)))
+
     def test_routine_notices_do_not_override_material_news(self):
         cases = [
             ("주거공사, 전세주택 400가구 입주자 모집", "다음 주 400가구를 공급한다.", "미분양 PF 대책"),
@@ -710,6 +755,39 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(item((t, b.replace(old, new)))))
         self.assertNotEqual(key, m.source_event_identity(item((t + " 정정", b))))
         self.assertFalse(m.institutional_release(t, a, "2027-06-04"))
+
+    def test_bank_component_rewrite_with_total_after_eighteenth_sentence(self):
+        title = "기업 달러예금 두 달 연속 증가"
+        aggregate = "한국은행이 발표한 '11월 거주자 외화예금 동향'에 따르면 거주자 외화예금은 1234억5000만 달러다."
+        lead = ("한국은행이 발표한 '2026년 11월중 거주자외화예금 동향'에 따르면 "
+                "기업 달러화예금 잔액은 전월보다 1억달러 늘어난 990억달러로 집계됐다.")
+        total = "지난달 말 전체 거주자외화예금 잔액은 1천234억5천만달러로 전월보다 2억달러 늘었다."
+        body = lead + " 기업의 수출 대금이 유입됐다." * 24 + " " + total
+        key = self.assert_one_release(("11월 외화예금 증가", aggregate), (title, body), "institutional_release")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), lead + " " + total)
+        for old, new in (("전체", "국내은행의"), ("지난달", "10월"), ("지난달", "작년 11월"),
+                         ("5천만", "6천만"), ("11월중", "10월중"), ("전체 거주자", "전체 비거주자"),
+                         ("발표한", "수정 발표한")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(old, new)))))
+        self.assertFalse(m.institutional_release(title, lead, DAY))
+        self.assertFalse(m.institutional_release(title, lead.replace("전월보다", "10월 말 기준") + " " + total, DAY))
+        self.assertFalse(m.institutional_release(title, body + " " + total.replace("5천만", "8천만"), DAY))
+
+    def test_product_grant_and_survey_leads_beat_background_statistics(self):
+        title = "한빛, A국 화장품·B국 의료기기 허가"
+        grant = "한빛이 A국에서 화장품, B국에서 의료기기 품목허가를 획득했다고 밝혔다."
+        background = "한빛은 지난해 현지 시장점유율이 15%를 넘어섰다."
+        self.assertEqual(q.primary_headline_measure_core(title, grant + " " + background, DAY), grant)
+        self.assertNotEqual(q.primary_headline_measure_core(title.replace("B국", "C국"), grant, DAY), grant)
+        self.assertNotEqual(q.primary_headline_measure_core(title + " 신청", grant, DAY), grant)
+        report = "대한상공회의소는 '2027년 산업 기상도' 조사 결과를 발표했다."
+        lead = "반도체가 11개 업종 중 유일하게 맑음으로 예보됐다. 철강과 석유화학은 흐림으로 전망됐다."
+        self.assertEqual(q.primary_headline_measure_core("산업 기상도, 반도체만 맑음…철강은 흐림",
+                                                      lead + " " + report + " " + background, DAY), report + " " + lead)
+        sample = "한국산업기술진흥협회는 500개사를 대상으로 한 연구개발전망조사 결과를 발표했다."
+        rsi = "내년 투자 전망지수(RSI)는 102.4, 인력 RSI는 99.0으로 집계됐다."
+        self.assertEqual(q.primary_headline_measure_core("내년 기업 R&D 투자 반등",
+                                                      sample + " " + rsi + " " + background, DAY), sample + " " + rsi)
 
     def test_named_forecast_requires_same_publisher_release_date_and_amount(self):
         title = "세계 광통신 시장 견조한 성장"

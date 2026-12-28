@@ -6145,6 +6145,44 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    if snapshot := market_materiality.korean_index_snapshot(title, source, published):
+        _, quotes, flows = snapshot
+        if fact := joined(quotes[0], *flows, *quotes[1:]) or joined(*quotes):
+            return fact
+
+    # A prior market share is not evidence of a new approval. Require the
+    # issuer, markets and products named in the headline in the grant itself.
+    if (grant := re.match(r"^([가-힣A-Za-z0-9]{2,24})[,，]\s*(.{2,50}?)\s*(?:품목\s*)?허가", title)):
+        terms = re.findall(r"[가-힣A-Za-z0-9]{2,}", grant[2])
+        if len(terms) >= 2 and not re.search(r"신청|검토|추진|예정|기대|보류|거절|취소|철회|정정", title):
+            for row in rows[:6]:
+                if (grant[1] in row and all(word in row for word in terms)
+                        and re.search(r"품목\s*허가(?:를)?\s*(?:획득했|취득했|받았)", row)
+                        and not re.search(r"작년|지난해|과거|예정|취소|부인|아니|않았", row)
+                        and (fact := complete(row))):
+                    return fact
+
+    # Prefer the survey population and actual result over a secondary industry
+    # or the fraction holding spending flat.
+    if re.search(r"산업\s*기상도|업종.{0,24}(?:맑음|흐림)", title):
+        report = next((r for r in rows[:14] if re.search(r"20\d\d년\s*산업\s*기상도", r)
+                       and re.search(r"협회|상공회의소|대한상의", r) and re.search(r"발표|공개", r)), "")
+        summary = [r for r in rows[:12] if re.search(r"맑음|흐림", r)
+                   and re.search(r"예보됐|전망됐|분류됐|전망했다", r)
+                   and any(token in title for token in re.findall(r"([가-힣]{2,})(?:가|는|은|이|과|와)\s", r))]
+        if report and len(summary) >= 2 and (fact := joined(report, *summary[:2])):
+            return fact
+    if re.search(r"R&D|연구개발", title, re.I) and re.search(r"투자|인력", title):
+        for i, survey in enumerate(rows[:10]):
+            if not (re.search(r"연구개발\s*전망\s*조사|R&D\s*전망\s*조사", survey, re.I)
+                    and re.search(r"발표|공개", survey) and re.search(r"\d[\d,]*개사", survey)):
+                continue
+            for observation in rows[i+1:i+3]:
+                if (re.search(r"투자.{0,15}RSI\)?는\s*\d", observation)
+                        and re.search(r"인력\s*RSI는\s*\d", observation)
+                        and (fact := joined(survey, observation))):
+                    return fact
+
     # A scheduled release is not the decision in the preceding meeting. Keep
     # the release date and a separately attributed market expectation together.
     if (re.search(r"FOMC|연준|연방공개시장위원회", title, re.I) and "의사록" in title
@@ -6199,7 +6237,7 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
             and (amount := re.search(r"(\d[\d,.억만천백십\s]*억(?:\s*[\d,천백십]+만)?)\s*달러", title))):
         headline_value = market_materiality.korean_amount_value(amount[1])
         release = next((r for r in rows[:12] if re.search(r"한국은행|한은", r)
-                        and re.search(r"\d{1,2}월\s*거주자\s*외화예금\s*동향", r)
+                        and re.search(r"\d{1,2}월\s*(?:중\s*)?거주자\s*외화예금\s*동향", r)
                         and re.search(r"거주자\s*외화예금[은이].{0,30}달러", r)), "")
         for row in rows[:16]:
             value = re.search(r"(?:통화별로는\s*)?(?:미국\s*)?달러\s*예금[이은]\s*(\d[\d,.억만천백십\s]*)달러", row)
@@ -6210,6 +6248,10 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
 
     if publication := market_materiality.institutional_release(title, source, published):
         key, evidence = publication
+        if (key[0] == "bok_resident_fx" and re.search(r"기업\s*달러화?\s*예금", title)
+                and re.search(r"기업\s*달러화?\s*예금\s*잔액[은이]", evidence[0])):
+            if fact := joined(*evidence) or complete(evidence[0]):
+                return fact
         if (key[0] != "bok_resident_fx" or ("외화예금" in title and not re.search(r"기업|개인|법인", title))):
             if (fact := joined(*evidence)) and market_materiality.core_focus_aligned(title, fact):
                 return fact

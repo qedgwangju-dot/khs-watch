@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 180
+VERSION = 181
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4800,6 +4800,23 @@ def retail_metric_scope_reason(title: str, lead: str) -> str:
 
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
+    # Payroll examples and historical penalties are not issuer earnings.
+    lead = body[:950]
+    if (re.search(r"연말\s*정산|근로\s*소득세|근로자.{0,18}(?:단일\s*세율|소득\s*공제)|"
+                  r"종합\s*소득세.{0,16}(?:신고|환급)", title)
+            and re.search(r"근로자|직장인|근로\s*소득|부양\s*가족|납세자|간소화\s*서비스", lead)
+            and re.search(r"안내|유의\s*사항|신고\s*(?:기간|방법)|신청\s*(?:기한|방법)|"
+                          r"선택할\s*수|고를\s*수|계산\s*(?:사례|예시)|절세\s*(?:팁|방법)", lead)
+            and not re.search(r"배당\s*소득|금융투자소득|증권거래세|대주주\s*양도|법인세|투자\s*세액\s*공제|"
+                              r"세법\s*개정|시행령\s*개정|국회.{0,15}(?:의결|통과)|세수\s*(?:결손|추계)|"
+                              r"(?:세율|공제\s*한도).{0,12}(?:인상|인하|상향|하향|변경|확대|축소)", title + " " + lead)):
+        return "personal_tax_filing_guide_without_market_change"
+    if (re.search(r"상장(?:사|\s*기업)", title)
+            and re.search(r"압수\s*수색|강제\s*수사|회계\s*부정|분식\s*회계|배임|횡령", title)
+            and re.search(r"상장(?:사|\s*기업)\s*['‘“]?[A-Z]\s*사(?:['’”]|[는가에의와를도]|[\s.,])", lead)
+            and not re.search(r"\(\d{6}\)|거래\s*정지|상장\s*(?:폐지|적격성)|관리\s*종목|"
+                              r"감사\s*의견|투자\s*주의|공시했|공시를\s*통해|주가.{0,14}(?:하락|급락|%)", title + " " + lead)):
+        return "anonymous_issuer_investigation_without_market_action"
     # Participation notices and isolated fund payouts are not market-wide flows.
     if (re.search(r"(?:전세|임대|행복|공공)\s*주택|공공\s*임대", title)
             and re.search(r"(?:예비\s*)?입주자\s*(?:공개\s*)?모집", title)
@@ -5867,6 +5884,50 @@ def sales_change_observation(title: str, text: str) -> tuple:
     return ()
 
 
+def _resident_fx_release(text: str, day: dt.date) -> tuple:
+    """Resolve the release month and the all-currency total, even below a component story."""
+    month_re = re.compile(r"(?:(20\d\d)년\s*)?(?<!\d)(1[012]|[1-9])월\s*(?:중\s*)?(?:거주자|말\s*기준)")
+    total_re = re.compile(r"(?<!비)거주자\s*외화\s*예금(?:\s*잔액)?[은이]\s*(\d[\d,.조억만천백십\s]{0,24})\s*달러")
+    report_re = re.compile(r"(?<!비)거주자\s*외화\s*예금\s*동향")
+    if not report_re.search(text):
+        return ()
+    rows = source_sentences(text)
+    observations = {}
+    for i, release in enumerate(rows):
+        if not (report_re.search(release) and re.search(r"한국은행|한은", release)
+                and re.search(r"발표|공개|공표", release) and (period := month_re.search(release))):
+            continue
+        if re.search(r"정정|수정|잠정|종전|추정치|조정했다|상향|하향|전망|예상", release):
+            return ()
+        if len({int(m[2]) for m in month_re.finditer(release)}) != 1:
+            return ()
+        month = int(period[2])
+        year = int(period[1]) if period[1] else day.year - int(month > day.month)
+        lag = 12 * (day.year - year) + day.month - month
+        if not 0 <= lag <= 2:
+            continue
+        for j in range(i, len(rows)):
+            row = rows[j]
+            if i != j and report_re.search(row):
+                break
+            if not (total := total_re.search(row)):
+                continue
+            if total_re.search(row, total.end()) or re.search(r"정정|수정|잠정|추정치|전망|예상", row):
+                return ()
+            if i != j:
+                # A later paragraph can also contain domestic-bank subtotals
+                # and prior-year comparisons. Only take an explicitly dated total.
+                prefix = row[:total.start()]
+                if not re.fullmatch(rf"\s*(?:{year}년\s*)?(?:{month}월|지난달)\s*말\s*(?:기준\s*)?전체\s*", prefix):
+                    continue
+                if "지난달" in prefix and lag != 1:
+                    continue
+            if amount := korean_amount_value(total[1]):
+                key = ("bok_resident_fx", year, month, amount, "달러")
+                observations[key] = (release,) if i == j else (release, row)
+    return next(iter(observations.items())) if len(observations) == 1 else ()
+
+
 def institutional_release(title: str, text: str, published: str) -> tuple:
     """Identify a publication across different headline metrics, never by topic alone."""
     if (not re.search(r"예금|매출|실태조사|시장|산업|협회|協", title)
@@ -5876,23 +5937,13 @@ def institutional_release(title: str, text: str, published: str) -> tuple:
         day = dt.date.fromisoformat(published[:10])
     except ValueError:
         return ()
+    if "예금" in title and (fx := _resident_fx_release(text, day)):
+        return fx
     rows = source_sentences(text[:2400])[:18]
     money = r"(\d[\d,.조억만천백십\s]{0,24})\s*(달러|원)"
     observations = {}
     for i, row in enumerate(rows):
         if re.search(r"정정|수정|잠정|종전|추정치|조정했다|상향|하향", row):
-            continue
-        if "예금" in title and re.search(r"한국은행|한은", row) and re.search(r"거주자\s*외화예금\s*동향", row):
-            # The dollar balance is a component; use the same unrounded total for all currencies.
-            period = re.search(r"(?:(20\d\d)년\s*)?(?<!\d)(1[012]|[1-9])월\s*(?:거주자|말\s*기준)", row)
-            total = re.search(r"거주자\s*외화예금(?:\s*잔액)?[은이]\s*" + money, row)
-            if (period and total and total[2] == "달러" and re.search(r"발표|공개|공표", row)
-                    and not re.search(r"전망|예상|전월\s*(?:과|보다)\s*$", row)
-                    and (amount := korean_amount_value(total[1]))):
-                month = int(period[2])
-                year = int(period[1]) if period[1] else day.year - int(month > day.month)
-                if 0 <= 12 * (day.year - year) + day.month - month <= 2:
-                    observations[("bok_resident_fx", year, month, amount, total[2])] = (row,)
             continue
         agency = re.search(r"((?:한국|대한)[가-힣A-Za-z]{2,22}협회|[가-힣]{2,12}청|[가-힣]{2,12}부)"
                            r"(?:은|는|이|가|에서)\s", row)
@@ -5998,9 +6049,90 @@ REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
     "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
     "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure", "outlet_sales", "policy_meeting",
-    "contract_volume", "institutional_release",
+    "contract_volume", "institutional_release", "krx_index_print",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
+
+
+_KR_INDEX_PRINT = re.compile(
+    r"(?P<market>코스피|코스닥)\s*(?:지수)?(?:는|가|은|이)\s*전\s*(?:거래일|장|일)\s*(?:대비|보다)"
+    r"\s*(?:[\d,.]+\s*(?:p|포인트)\s*\()?(?P<rate>\d+(?:\.\d+)?)%\)?\s*"
+    r"(?P<direction>내린|오른|하락한|상승한)\s*(?P<level>\d[\d,]*\.\d+)(?:에|으로|로|을|를)\s*"
+    r"(?P<stage>거래되고\s*있다|거래\s*중이다|거래를\s*시작했다|개장했다|출발했다|마감했다|장을\s*마쳤다)\.",
+    re.I,
+)
+
+
+@lru_cache(maxsize=128)
+def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
+    """Bind each index to a dated KRX print, not a forecast or a stock in that index."""
+    markets = set(re.findall(r"코스피|코스닥", title))
+    if not markets or re.search(r"정정|오보|번복|전망|예상|목표|사이드카|서킷브레이커|선물|거래\s*정지", title):
+        return ()
+    try:
+        date = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return ()
+    rows = source_sentences(source_reported_body(text))[:15]
+    if not re.search(r"한국거래소|거래소에\s*따르면", " ".join(rows[:6])):
+        return ()
+    terms, quotes, flows = {}, [], []
+    phase = stamp = ""
+    for idx, row in enumerate(rows):
+        match = _KR_INDEX_PRINT.search(row)
+        if not match:
+            continue
+        market = match["market"]
+        if market not in markets:
+            continue
+        if (market in terms or re.search(r"지난|당시|만약|전날[에는]|가정|정정|전망|예상", row)
+                or len(re.findall(r"코스피|코스닥", row)) != 1):
+            return ()
+        if any(int(n) != date.day for n in re.findall(r"(?<!\d)(\d{1,2})일", row)):
+            return ()
+        if any(int(n) != date.month for n in re.findall(r"(?<!\d)(\d{1,2})월", row)):
+            return ()
+        session = ("live" if match["stage"].endswith(("있다", "중이다")) else
+                   "close" if match["stage"].startswith(("마감", "장")) else "open")
+        time = re.search(r"(오전|오후)\s*(1[0-2]|[1-9])시\s*([0-5]?\d)분\s*(?:기준|현재)", row)
+        if session == "live":
+            if not time and (not stamp or re.search(r"오전|오후|\d시|\d:\d", row)):
+                return ()
+            if time:
+                minute = (int(time[2]) % 12 + 12 * (time[1] == "오후")) * 60 + int(time[3])
+                if not 540 <= minute <= 930 or (stamp and stamp != str(minute)):
+                    return ()
+                stamp = str(minute)
+        if phase and phase != session:
+            return ()
+        phase = session
+        rising = match["direction"] in ("오른", "상승한")
+        contradiction = r"하락|급락|약세" if rising else r"상승|급등|강세"
+        if re.search(rf"{market}\s*(?:지수)?(?:는|가|은|이)?\s*(?:\d+(?:\.\d+)?%[대]?\s*)?(?:{contradiction})", title):
+            return ()
+        terms[market] = (rising, _normalized_decimal_rate(match["rate"]),
+                         _normalized_decimal_rate(match["level"].replace(",", "")))
+        quotes.append(row)
+        if len(quotes) == 1:
+            anchor = " ".join(rows[max(0, idx-2):idx+1])
+            if not re.search(rf"(?<!\d){date.day}일(?!\s*전)", anchor):
+                return ()
+            for other in rows[idx+1:idx+4]:
+                if re.search(r"코스닥|코스피|전날|전일|지난|선물|시\s*\d+분|뉴욕|나스닥", other):
+                    break
+                if market == "코스닥" and "유가증권시장" in other:
+                    break
+                if (re.search(r"개인|기관|외국인", other) and re.search(r"\d[\d,]*\s*억\s*원", other)
+                        and re.search(r"순매[수도]", other) and other.endswith(".")):
+                    flows.append(other)
+                    break
+    if set(terms) != markets:
+        return ()
+    if ((phase != "open" and re.search(r"개장|출발", title))
+            or (phase != "close" and re.search(r"마감|종가", title))
+            or (phase != "live" and re.search(r"장중|오전|오후", title))):
+        return ()
+    return (date.isoformat(), phase, stamp, tuple(sorted(terms.items()))), tuple(quotes), tuple(flows)
 
 
 @lru_cache(maxsize=128)
@@ -6011,7 +6143,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
                          r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
-                         r"예금|실태조사|시장|산업|협회|協", title, re.I)):
+                         r"예금|실태조사|시장|산업|협회|協|코스피|코스닥", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -6025,6 +6157,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False).encode()).hexdigest()
         return f"source_event:v2:{family}:{digest}"
 
+    if snapshot := korean_index_snapshot(title, text, published):
+        return identity("krx_index_print", *snapshot[0])
     if change := measured_market_change(title, text):
         stage, terms, _ = change
         if stage in {"kr_margin_balance", "krx_foreign_share", "cloud_logistics_interruption"}:
