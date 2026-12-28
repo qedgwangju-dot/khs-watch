@@ -475,7 +475,8 @@ _NOT_NEW = r"정정보도|사실무근|오보|부인했|반박했|근거가?\s*�
 
 
 def _supply_headline(title):
-    return bool((re.search(_CHINA, title) and re.search(_POLICY_RISK, title)
+    return bool((re.search(r"비가시권|BVLOS", title) and re.search(_DRONE, title))
+                or (re.search(_CHINA, title) and re.search(_POLICY_RISK, title)
                  and any(re.search(subject, title) for _, subject in _SUBJECTS))
                 or (re.search(_FCC + r"|미국|美", title) and re.search(_DRONE, title)
                     and re.search(r"판매|중단|제재|수입|규제|금지|철회|유예|리브랜딩|재브랜딩|인증", title)))
@@ -593,7 +594,17 @@ def _supply_update(url, source, title, body, published):
 
 def _candidates(feed, raw):
     source, host = FEEDS[feed]
-    for row in ET.fromstring(raw).iter("item"):
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        if host != "www.yna.co.kr":
+            raise
+        # Bare ampersands occur in YNA's embedded-video attributes. Leave article
+        # links, titles, CDATA and all other parse errors to the XML parser.
+        raw = re.sub(r'(<media:content\s+url=")(https://www\.youtube\.com/[^"]+)(")',
+                     lambda m: m[1] + re.sub(r"&(?=[\w-]+=)", "&amp;", m[2]) + m[3], raw)
+        root = ET.fromstring(raw)
+    for row in root.iter("item"):
         title = _plain(row.findtext("title") or "")
         url = (row.findtext("link") or "").strip()
         if not url.startswith(("https://" + host + "/", "http://" + host + "/")):
@@ -817,11 +828,28 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                                             or milestones.priority(candidates[url][1])))
         selected = selected[:10]
         reviews = [(url, "조선일보", news[url]) for url in research.MIRRORS if url in news]
+        review_needed = (milestones.BVLOS_RIN not in published
+                         and not already_seen("supply:" + milestones.BVLOS_KEY))
         for url, task in [(url, pool.submit(read, url)) for url in selected]:
             try:
                 title, body, stamp = task.result()
                 articles_read += 1
                 source = candidates[url][0]
+                if (review_needed and re.search(r"비가시권|BVLOS", title) and re.search(_DRONE, title)
+                        and dt.timedelta(0) <= now - stamp <= dt.timedelta(hours=48)
+                        and re.search(r"OIRA|정보규제국", body) and not re.search(_NOT_NEW, title + body)):
+                    try:
+                        if milestones.BVLOS_REVIEW not in docs:
+                            docs[milestones.BVLOS_REVIEW] = _plain(fetch(milestones.BVLOS_REVIEW, timeout=8))
+                        completed = milestones.bvlos_review(_event, docs[milestones.BVLOS_REVIEW],
+                                                           (url, source, body, stamp), us_day)
+                        if completed:
+                            add(completed)
+                            matched += 1
+                            review_needed = False
+                            continue
+                    except (OSError, ValueError, TypeError, KeyError) as exc:
+                        error(milestones.BVLOS_REVIEW, type(exc).__name__)
                 if research.candidate(title):
                     reviews.append((url, source, (title, body, stamp)))
                 if urlsplit(url).hostname == "www.chosun.com":

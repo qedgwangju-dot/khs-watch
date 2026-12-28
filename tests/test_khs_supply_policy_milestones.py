@@ -55,6 +55,34 @@ def collect(seen=(), changes=None):
 
 
 class SupplyMilestones(unittest.TestCase):
+    def test_bad_video_attribute_cannot_drop_all_yonhap_articles(self):
+        feed = "https://www.yna.co.kr/rss/international.xml"
+        raw = ('<rss xmlns:media="http://search.yahoo.com/mrss/"><item>'
+               '<media:content url="https://www.youtube.com/embed/watch?v=123&feature=youtu.be"/></item>'
+               '<item><title>中, 광트랜시버 수출 제한</title>'
+               '<link>https://www.yna.co.kr/view/ABC?a=b&amp;c=d</link></item></rss>')
+        self.assertEqual(list(signals._candidates(feed, raw))[0][0], "https://www.yna.co.kr/view/ABC?a=b&c=d")
+        with self.assertRaises(signals.ET.ParseError):
+            list(signals._candidates(feed, raw.replace("&amp;", "&")))
+
+    def test_drone_review_requires_both_a_current_story_and_the_matching_review(self):
+        review = ("RIN: 2120-AL82 Received Date: 07/10/2026 "
+                  "Title: Normalizing Unmanned Aircraft Systems Beyond Visual Line of Sight Operations "
+                  "Agency/Subagency: DOT / FAA Stage: Final Rule Concluded Action: Consistent with Change "
+                  "Concluded Date: 12/22/2026 Publication Date: ")
+        body = "미 백악관 정보규제국(OIRA)은 지난 22일 연방항공청(FAA)의 비가시권 운항 심사를 완료했다. Part 108 관련이다."
+        pub = NOW.replace(day=28)
+        article = ("https://www.irobotnews.com/article/1", "로봇신문", body, pub)
+        self.assertTrue(signals._supply_headline("미국 비가시권 드론 운항 개선안 심사 완료"))
+        item = m.bvlos_review(signals._event, review, article, pub.date())
+        self.assertEqual(item["supply_event"], "supply:" + m.BVLOS_KEY)
+        self.assertTrue(item["official_direct_verified"])
+        self.assertIn("운항 허가 아님", item["title"])
+        self.assertFalse(m.bvlos_review(signals._event, review + "01/06/2027", article, pub.date()))
+        self.assertFalse(m.bvlos_review(signals._event, review.replace("/22/", "/23/"), article, pub.date()))
+        with self.assertRaises(ValueError):
+            m.bvlos_review(signals._event, review.replace("FAA", "FCC"), article, pub.date())
+
     def test_new_supply_articles_use_verified_bodies_and_semantic_receipts(self):
         feed = "https://rss.donga.com/international.xml"
         raw = '<rss><channel>'
