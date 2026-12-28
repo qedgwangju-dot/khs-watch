@@ -6179,6 +6179,119 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
             if lead != outlook[0] and (fact := joined(lead, outlook[0])):
                 return fact
 
+    if survey := market_materiality.price_outlook_survey(title, source, published):
+        survey_row = complete(survey[1])
+        if survey_row and "가격" in survey_row and market_materiality.core_focus_aligned(title, survey_row):
+            return survey_row
+        for row in rows:
+            if ("기업" in row and "물가" in row and re.search(r"가격\s*인상", row)
+                    and not re.search(r"임금|인건비|급여", row)
+                    and (fact := joined(survey_row, row)) and market_materiality.core_focus_aligned(title, fact)):
+                return fact
+
+    if "회사채" in title and "순발행" in title and not re.search(r"예상|추정|전망|정정", title):
+        for i, gross in enumerate(rows[:14]):
+            if not ("회사채" in gross and "발행액" in gross and "집계" in gross
+                    and re.search(r"금융투자협회|금감원|금융감독원|한국예탁결제원", gross)
+                    and re.search(r"올해|이달|[1-4]분기|\d+월", gross)):
+                continue
+            for row in rows[i+1:i+5]:
+                if (re.search(r"발행액에서\s*상환액을\s*뺀\s*순발행액", row)
+                        and re.search(r"\d[\d,조억.]*원.{0,48}\d+(?:\.\d+)?%", row)
+                        and market_materiality.period_matches(title, gross) and (fact := joined(gross, row))):
+                    return fact
+
+    if ((issuer := re.match(r"^([가-힣A-Za-z0-9&.]{2,24})\s*[,，]", title))
+            and re.search(r"공급|조달|납품", title) and re.search(r"추진|협의|계획", title)
+            and not re.search(r"중단|무산|확정|결렬|철회|취소|체결|부결|부인|정정", title)):
+        # A proposal and a pending approval are not a completed order.
+        for i, proposal in enumerate(rows[:5]):
+            if not (re.match(re.escape(issuer[1]) + r"(?:은|는|이|가)\s", proposal)
+                    and re.search(r"계약|협약", proposal) and re.search(r"공급|납품|조달", proposal)
+                    and re.search(r"추진한다|추진하고 있다|협의 중이다", proposal)):
+                continue
+            counterpart = re.search(r"([가-힣A-Za-z0-9&.]{2,24})(?:와|과)\s", title)
+            if counterpart and counterpart[1] not in title_core_alignment_tokens(proposal) and counterpart[0] not in proposal:
+                continue
+            scope = rows[i+1:i+6]
+            if any(re.search(r"부결|최종\s*승인|철회|보류|확정했다|체결했다", r) for r in scope):
+                continue
+            approval = next((r for r in scope if re.match(r"(?:이\s*계약은\s*)?(?:주주총회|주총|이사회|규제당국)", r)
+                             and re.search(r"승인을\s*(?:남겨|앞두|받아야)", r)), "")
+            if approval and (fact := joined(proposal, approval)):
+                return fact
+
+    if (re.search(r"조선|조선소|선박", title) and re.search(r"보증|금융|RG", title)
+            and not re.search(r"연기|철회|반려|부실|회수|부도|중단", title)):
+        for i, line in enumerate(rows[:16]):
+            if (re.search(r"선수금\s*환급\s*(?:특례\s*)?보증", line)
+                    and re.search(r"\d[\d,.]*\s*[조억]\s*원.{0,12}확대", line) and "조선" in line
+                    and not re.search(r"전망|가능성|검토|예상|제안|요청|불발", line)
+                    and any("조선" in r and re.search(r"정부|산업통상부|해양수산부|금융위원회", r)
+                            and "발표했다" in r for r in rows[max(0, i-3):i+4])):
+                if i and "정부" in rows[i-1] and "조선" in rows[i-1] and (fact := joined(rows[i-1], line)):
+                    return fact
+                if fact := complete(line):
+                    return fact
+
+    if "금융" in title and (goal := re.search(r"(\d+(?:\.\d+)?)배\s*(?:달성|집행|공급)", title)):
+        for lead in rows[:5]:
+            if (title[:3] in lead and "금융" in lead and "목표" in lead
+                    and re.search(r"(?<![\d.])" + re.escape(goal[1]) + "배", lead)
+                    and re.search(r"\d[\d,.]*\s*[조억]\s*원.{0,8}(?:공급|집행|지원)했다", lead)):
+                if fact := complete(lead):
+                    return fact
+
+    if ("주가" in title and "누르기" in title
+            and market_materiality.policy_meeting_terms(title, source, published)):
+        policy = next((r for r in rows[:9] if "정부" in r and "배당" in r and "소각" in r
+                       and "평가" in r and "주가" in r and "누르기" in r and complete(r)), "")
+        payment = next((r for r in rows[:10] if "상장주식" in r and "물납" in r
+                        and re.search(r"검토|들여다보기로|논의", r) and complete(r)), "")
+        scope = next((r for r in rows[:14] if "PBR" in r and "상장주식" in r and "시행" in r
+                      and "상속" in r and "증여" in r and re.search(r"20\d\d년", r)), "")
+        if "물납" in title and (fact := joined(policy, payment)):
+            return fact
+        if "물납" in title and "막기 위해, 정부가" in policy:
+            action = policy[policy.index("정부가", policy.index("막기 위해,")):]
+            if fact := joined(action, payment):
+                return fact
+        if fact := joined(policy, scope):
+            return fact
+        threshold = next((r for r in rows[:12] if "기본 적용 요건" in r
+                          and re.search(r"PBR\s*\d+(?:\.\d+)?배\s*미만", r)), "")
+        if "제외" in policy and (fact := joined(policy, threshold)):
+            return fact
+        if fact := complete(policy):
+            return fact
+
+    # Do not turn a production transfer and projected cost saving into a
+    # recap of historical revenue. Keep the qualifier and its immediate scope.
+    if (re.search(r"자체\s*생산|생산\s*내재화", title) and not re.search(r"철회|취소|연기|반려|불허", title)):
+        issuer = re.match(r"^([가-힣A-Za-z0-9]{2,24})\s*[,，]", title)
+        for i, permit in enumerate(rows[:20]):
+            if (not re.search(r"자체\s*생산|생산\s*내재화", permit)
+                    or not re.search(r"(?:허가|승인)(?:를|을)?\s*(?:획득했다|받았다)\.", permit)
+                    or re.search(r"철회|취소|보류|연기|반려|불허", permit)):
+                continue
+            named = re.match(r"^([가-힣A-Za-z0-9]{2,24})(?:은|는|이|가)\s", permit)
+            if issuer and named and issuer[1] != named[1]:
+                continue
+            same_product = any(k in title for k in re.findall(r"[가-힣A-Za-z]{3,}", permit)
+                               if k not in ("생산을", "생산의", "자체생산", "내재화", "획득했다", "받았다",
+                                            "변경허가", "허가를", "승인을", "제품을", "수익성", "회사는"))
+            if not (same_product or (issuer and named and issuer[1] == named[1])):
+                continue
+            change, schedule = (rows[i+1:i+3] + ["", ""])[:2]
+            if (re.search(r"(?:회사|해당\s*제품)", change)
+                    and re.search(r"자체\s*생산|생산\s*내재화", change)
+                    and re.search(r"(?:원가|비용).{0,24}\d+%.{0,15}절감.{0,18}(?:예상|기대|전망)", change)):
+                if (re.search(r"분기|\d+월", schedule) and re.search(r"자체\s*생산", schedule)
+                        and (fact := joined(permit, change, schedule))):
+                    return fact
+                if fact := joined(permit, change):
+                    return fact
+
     if disclosure := market_materiality.priced_disclosure(title, source, published):
         issuer = disclosure[0][0]
         parties, amount = disclosure[1]
