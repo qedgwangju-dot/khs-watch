@@ -613,7 +613,9 @@ def source_observation_fingerprint(item: Item) -> str:
 
 
 def confirmed_event_keys(state: dict) -> set[str]:
-    return set(state.get("verified_clinical_events") or {}) | set(state.get("verified_regulatory_events") or {})
+    return (set(state.get("verified_clinical_events") or {})
+            | set(state.get("verified_regulatory_events") or {})
+            | set(state.get("delivered_original_articles") or {}))
 
 
 def audited_related_source(item: Item, state: dict, row: dict) -> dict | None:
@@ -720,7 +722,122 @@ def safe_candidate_error(exc: Exception) -> str:
     return type(exc).__name__
 
 
-def prepare_candidate(item: Item) -> str | PriorityEvidence:
+
+# Dec 29 incident audit: the exact Yahoo/Stocktwits article is a December 28
+# analyst opinion, not a new clinical readout. The user received this article
+# three times, and the last successful route receipt was independently checked.
+# Preserve those observations as related context, not as a new sent milestone.
+PIPER_AUDIT_DAY = dt.date(2026, 12, 28)
+PIPER_AUDIT_URL = "https://finance.yahoo.com/healthcare/articles/moderna-merck-cancer-vaccine-shows-141223036.html"
+PIPER_ORIGINAL_URL = "https://stocktwits.com/news-articles/markets/equity/moderna-merck-cancer-vaccine-shows-potential-beyond-melanoma-bladder-cancer-piper-sandler-says/cNdMFHSRaaR"
+PIPER_AUDIT_ROWS = json.loads(r'''[{"source":"Google News","title":"Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says - Yahoo Finance","url":"https://news.google.com/rss/articles/CBMimwFBVV95cUxOa3djcTdyRXBVb1lCUjR1T0ZvZjZCMXVmYThGdHl1b1ptUzY0WUFFMFJTUkw2d295UXVhd0RTd0Y1TDhLUF9xZVY5NFNhXy1qOURHalVyYjNXR0dQYmRvX2NrZzJEaEM5eG14QnJxeG9FNlgzM0MtMUs4VjdCLW5naUtfSVNXc0hOekEyYTFYNndtTnVCMVg2YndMdw?oc=5","published":"Mon, 28 Dec 2026 14:12:23 GMT","text":"Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says Yahoo Finance"},{"source":"Google News","title":"Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says - Stocktwits","url":"https://news.google.com/rss/articles/CBMi7wFBVV95cUxOYTlpbnIzaXRrblVMWGh3UHVDOXFGZkpHSWpWTEFSeUlmOXlkZUhvUHA3RkRaNFliOUNfXzJyU3dieFBYZTNtRGJhOGhfYTB3MGFsOVRXVUJSZWxwZWg5Rm9mSmVnM2kzakZXRWR4NHhEcGZzNV8xbUFtMzR0alRRT3JBQXczaXFsQWZZNFFVbDNpY3BHV09ULVhKMWJWRV9PdGxVSUh0aDZ5d2Y1QTB5dkF2MVdLUGtMRE5EY3NPWkxHQ2FHLUs3ZnlYeG9wUjh0VF9UTDRRYzVTc295RVRwazltLVRnT0hZb0tBT1R4cw?oc=5","published":"Mon, 28 Dec 2026 14:12:00 GMT","text":"Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says Stocktwits"}]''')
+PIPER_AUDIT_HEADING = "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says"
+
+
+@dataclass
+class VerifiedArticle:
+    report: str
+    record: dict
+
+
+def verified_article_record(resolved: str, day: dt.date, body: str, kind: str = "clinical") -> dict:
+    # Use verified original body, not the volatile RSS title/translation.
+    # Identical publisher text across different index URLs or publishers is
+    # one observation. A changed body/date remains eligible for verification.
+    import unicodedata
+    clean_body = " ".join(unicodedata.normalize("NFKC", html.unescape(body))
+                          .translate(str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"',
+                                                    "–": "-", "—": "-"})).casefold().split())
+    if not clean_body:
+        raise ValueError("verified article body empty")
+    url = canonicalize_url(resolved)
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.hostname == "news.google.com":
+        raise ValueError("publisher original unavailable")
+    body_hash = hashlib.sha256(clean_body.encode("utf-8")).hexdigest()
+    content_key = "article|" + hashlib.sha256((day.isoformat() + "|" + body_hash).encode("utf-8")).hexdigest()
+    return {"key": content_key, "source": url, "publication": day.isoformat(),
+            "body_sha256": body_hash, "kind": kind}
+
+
+def audited_piper_observation(item: Item, state: dict, row: dict) -> dict | None:
+    if not {clinical_guard.EVENT_005, clinical_guard.PRIORITY_001_KEY}.issubset(confirmed_event_keys(state)):
+        return None
+    # A legacy observation is reconciled only if all fields match the
+    # independently audited original-index observation. It is not marked sent.
+    exact = any(source_observation_fingerprint(item) ==
+                source_observation_fingerprint(candidate_from_record(observed))
+                for observed in PIPER_AUDIT_ROWS)
+    if not exact:
+        return None
+    return {"source": PIPER_ORIGINAL_URL, "event": clinical_guard.EVENT_005,
+            "also_related_event": clinical_guard.PRIORITY_001_KEY,
+            "status": "audited_analyst_context_not_new_clinical_event",
+            "audit_date": "2026-12-29", "publication": PIPER_AUDIT_DAY.isoformat(),
+            "analyst_context": "Piper Sandler reiterated Overweight and $305 target; expects new studies beyond lung and kidney cancer. Citi $80 Sell and RBC $145 Sector Perform cited as earlier counterviews. No new clinical milestone in this article.",
+            "fingerprint": source_observation_fingerprint(item), "observation": row,
+            "delivered_as_new_event": False}
+
+
+def analyst_context_article(title: str, body: str) -> bool:
+    # Source's lead must attribute an opinion to an analyst. Do not classify
+    # an issuer announcement or a trial result as an analyst note merely
+    # because an analyst appears in the background.
+    heading = clinical_guard.normalize_text(title)
+    lead = clinical_guard.normalize_text(body)[:1400]
+    broker = r"(?:piper sandler|td cowen|jefferies|citi|rbc capital|barclays|deutsche bank|jpmorgan|needham|william blair|morgan stanley|analysts?|brokerage)"
+    if not re.search(broker, heading):
+        return False
+    return bool(re.search(broker, lead) and re.search(
+        r"\b(?:in a note|note to investors|reiterat\w*|maintain\w*|price target|rating|expects?|sees|believes?|forecast\w*)\b", lead))
+
+
+def piper_recap_evidence(title: str, body: str, url: str, day: dt.date) -> dict | None:
+    # Scope to the exact dated article, not every future Piper commentary.
+    if day != PIPER_AUDIT_DAY or canonicalize_url(url) not in {
+            canonicalize_url(PIPER_AUDIT_URL), canonicalize_url(PIPER_ORIGINAL_URL)}:
+        return None
+    if not analyst_context_article(title, body):
+        return None
+    low = clinical_guard.normalize_text(body)
+    if (not all(token in low for token in ("piper sandler", "interpath-005", "priority review", "305", "june 28, 2027"))
+            or not re.search(r"\bearlier this month\b.{0,400}\binterim analysis\b", low)
+            or not re.search(r"\b(?:expects?|expecting)\b.{0,160}\bnew studies\b", low)):
+        return None
+    # If the original has been substantively updated with a new result or
+    # different action, don't silently consume it as the old commentary.
+    if re.search(r"\b(?:newly announced|today announced|final results (?:show|were|met)|clinical hold|withdrawn|complete response letter|first patient (?:dosed|enrolled))\b", low):
+        return None
+    return {"key": clinical_guard.EVENT_005, "trial": clinical_guard.TRIAL_IDS["005"],
+            "source": canonicalize_url(url), "publication": day.isoformat(),
+            "stage": "analyst_context", "status": "audited_analyst_context_not_new_clinical_event",
+            "also_related_event": clinical_guard.PRIORITY_001_KEY}
+
+
+def build_analyst_context_report(title: str, body: str, url: str, day: dt.date) -> str:
+    import intismeran_structured_telegram_send as sender
+    # Take attributed analyst claims instead of recycling a trial's background
+    # paragraphs. Preserve genuine analyst changes and numbers as opinions.
+    broker = r"\b(?:piper sandler|td cowen|jefferies|citi|rbc capital|barclays|deutsche bank|jpmorgan|needham|william blair|morgan stanley|analysts?|brokerage|the firm)\b"
+    action = r"\b(?:reiterat\w*|maintain\w*|raise[sd]?|lower\w*|downgrad\w*|upgrad\w*|price target|rating|expect\w*|believ\w*|sees|caution\w*|skeptic\w*|forecast\w*)\b"
+    sentences = []
+    for sentence in sender.sentence_candidates(body[:6500]):
+        if (30 <= len(sentence) <= 700 and re.search(broker, sentence, re.I)
+                and re.search(action, sentence, re.I) and sentence not in sentences):
+            sentences.append(sentence)
+    if not sentences:
+        raise ValueError("analyst opinion details unavailable")
+    # Do not turn an unverifiable translation into a successful checkpoint.
+    lines = ["**인티스메란 관련 증권사 분석 — 신규 임상 발표와 구별**",
+             "- **원문 발표일:** " + day.isoformat(),
+             "- **구분:** 증권사 의견·전망이며 회사의 신규 임상 또는 허가 발표가 아닙니다."]
+    lines.extend("- **증권사 의견:** " + sender.source_excerpt_ko(s) for s in sentences)
+    lines += ["- **해석:** 실제 새 임상 등록·환자 투여·유효성 결과·규제기관 결정을 별도로 확인해야 합니다.",
+              "- 원문: " + url]
+    return "\n".join(lines)
+
+
+def prepare_candidate(item: Item) -> str | PriorityEvidence | VerifiedArticle:
     import intismeran_structured_telegram_send as sender
     from bio_korean_guard_strict_v2 import ensure_korean_text
     # The issuer collector has already obtained the official released article,
@@ -761,11 +878,18 @@ def prepare_candidate(item: Item) -> str | PriorityEvidence:
         if record is None:
             raise ValueError("priority article action/date evidence incomplete")
         return PriorityEvidence(record)
-    report = sender.build_structured_summary(item.title, body, resolved, day)
+    recap = piper_recap_evidence(item.title, body, resolved, day)
+    if recap is not None:
+        return PriorityEvidence(recap)
+    analyst = analyst_context_article(item.title, body)
+    record = verified_article_record(resolved, day, body, "analyst_context" if analyst else "clinical")
+    report = (build_analyst_context_report(item.title, body, resolved, day) if analyst
+              else sender.build_structured_summary(item.title, body, resolved, day))
     if not report.strip():
         raise ValueError("verified article summary empty")
-    # Language errors are also confined to this candidate before any send.
-    return ensure_korean_text(report)
+    # Identity is bound before translation and survives differently translated
+    # index titles. The runner still owns actual receipt promotion.
+    return VerifiedArticle(ensure_korean_text(report), record)
 
 
 def deferred_candidate(item: Item, reason: str = "", retry_at: str = "") -> dict:
@@ -848,7 +972,7 @@ def observe_registry_clock(checkpoint: dict, current_trials: dict,
         checkpoint["last_regulatory_check_kst"] = now
 
 
-def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, related: dict | None = None):
+def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, related: dict | None = None, article_updates: dict | None = None):
     seen = set(state.get("seen") or [])
     semantic = set(state.get("seen_semantic") or [])
     events = set(state.get("seen_event_keys") or [])
@@ -860,6 +984,9 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
     previously_related = state.get("verified_related_regulatory_sources") or {}
     if related is None:
         related = {}
+    if article_updates is None:
+        article_updates = {}
+    delivered_articles = state.get("delivered_original_articles") or {}
     delivered_005 = clinical_guard.EVENT_005 in (state.get("verified_clinical_events") or {})
     for key, row in existing.items():
         item = candidate_from_record(row)
@@ -867,7 +994,8 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
         prior = previously_related.get(key)
         if previous_related_matches(item, prior, state):
             continue
-        audit = audited_related_source(item, state, row) or matching_audited_observation(item, state, row)
+        audit = (audited_piper_observation(item, state, row) or audited_related_source(item, state, row)
+                 or matching_audited_observation(item, state, row))
         if audit is not None:
             related[key] = audit
             continue
@@ -896,8 +1024,9 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
     for item, report, error in results:
         if not error and isinstance(report, PriorityEvidence):
             key = report.record["key"]
-            if key in regulatory_events:
-                related[item.key] = {"event": key, "status": "verified_same_regulatory_event",
+            also = report.record.get("also_related_event")
+            if key in regulatory_events and (not also or also in regulatory_events):
+                related[item.key] = {"event": key, "status": report.record.get("status", "verified_same_regulatory_event"),
                                      "source": report.record["source"], "publication": report.record["publication"],
                                      "fingerprint": source_observation_fingerprint(item),
                                      "observation": queue[item.key], "delivered_as_new_event": False}
@@ -911,6 +1040,22 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
                 item, error, (now + dt.timedelta(minutes=delay)).isoformat(timespec="seconds")), queue[item.key])
             queue[item.key]["attempt_count"] = attempts
             continue
+        original = report.record if isinstance(report, VerifiedArticle) else None
+        if original is not None:
+            original_key = original["key"]
+            if original_key in delivered_articles:
+                related[item.key] = {"event": original_key, "status": "same_receipt_verified_original_body",
+                    "source": original["source"], "publication": original["publication"],
+                    "fingerprint": source_observation_fingerprint(item), "observation": queue[item.key],
+                    "delivered_as_new_event": False}
+                queue.pop(item.key, None)
+                continue
+            if original_key in article_updates:
+                # A second copy in this same batch can only be removed on
+                # receipt of the first copy. Keep it in the live retry queue.
+                accepted.append(item.key)
+                continue
+            report = report.report
         ekey = event_key(item)
         # Multiple independently read copies in this batch may share one
         # clinical-event key; only the reported one advances it on receipt.
@@ -918,6 +1063,8 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
             accepted.append(item.key)
             continue
         prepared.append(report)
+        if original is not None:
+            article_updates[original["key"]] = original
         accepted.append(item.key)
         seen.add(item.key)
         semantic.add(item.semantic_key)
@@ -1154,6 +1301,7 @@ def main() -> int:
         seen_events.update(k for x in items if (k := event_key(x)))
 
     related = {}
+    article_updates = {}
     if priority_reports:
         # A verified priority report must not wait for eight unrelated article
         # translations. Registry queries above still run, and the entire
@@ -1164,7 +1312,7 @@ def main() -> int:
                      if candidate_from_record(row).key not in seen]
     else:
         prepared, seen, seen_semantic, seen_events, retry_rows, remaining = prepare_independent_batch(
-            state, items, dt.datetime.now(UTC), related)
+            state, items, dt.datetime.now(UTC), related, article_updates)
     retry_health = {"unverified": sum(bool(row.get("reason")) for row in remaining),
                     "deferred": len(remaining), "prepared": len(prepared)}
     # State is a shallow copy after any metadata-only persistence; receipt and
@@ -1176,6 +1324,10 @@ def main() -> int:
         state["verified_related_regulatory_sources"] = {**(state.get("verified_related_regulatory_sources") or {}), **related}
     state["deferred_candidates"] = remaining
     state["candidate_retry_health"] = retry_health
+    if article_updates:
+        # Only PENDING receives these delivery-dependent records. The existing
+        # verified Telegram receipt gate is required to publish this state.
+        state["delivered_original_articles"] = {**(state.get("delivered_original_articles") or {}), **article_updates}
     if priority_records:
         state["verified_regulatory_events"] = {**(state.get("verified_regulatory_events") or {}), **priority_records}
         state["regulatory_source_status"] = priority_status

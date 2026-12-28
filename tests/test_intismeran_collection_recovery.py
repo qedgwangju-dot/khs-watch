@@ -497,6 +497,84 @@ class CollectionRecoveryTests(unittest.TestCase):
             self.assertIsNone(watch.matching_audited_observation(value, state, watch.deferred_candidate(value)))
         self.assertIsNone(watch.matching_audited_observation(new, {}, watch.deferred_candidate(new)))
 
+
+    def test_dec29_piper_same_article_is_related_analysis_not_fourth_alert(self):
+        state = {"verified_clinical_events": {guard.EVENT_005: {}},
+                 "verified_regulatory_events": {guard.PRIORITY_001_KEY: {}}}
+        rows = watch.PIPER_AUDIT_ROWS
+        related = {}
+        with patch.object(watch, "prepare_candidate", side_effect=AssertionError("audited exact source should not fetch again")):
+            result = watch.prepare_independent_batch(state, [watch.candidate_from_record(row) for row in rows],
+                dt.datetime(2026, 12, 29, 0, tzinfo=dt.timezone.utc), related)
+        self.assertFalse(result[0] or result[-1])
+        self.assertEqual(len(related), len(rows))
+        self.assertTrue(all(r["delivered_as_new_event"] is False for r in related.values()))
+        item = watch.candidate_from_record(rows[0])
+        item.text += " genuinely changed article evidence"
+        self.assertIsNone(watch.audited_piper_observation(item, state, watch.deferred_candidate(item)))
+        self.assertIsNone(watch.audited_piper_observation(watch.candidate_from_record(rows[0]), {}, rows[0]))
+
+    def test_piper_recap_original_date_and_body_not_new_trial(self):
+        title = watch.PIPER_AUDIT_HEADING
+        body = ("Piper Sandler said in a note to investors on Monday it expects the companies to announce new studies. "
+                "The firm reiterated its Overweight rating on Moderna with a $305 price target. "
+                "Earlier this month, the companies announced an interim analysis of their Phase 2 INTerpath-005 trial. "
+                "Last week the FDA granted Priority Review, setting June 28, 2027 as the deadline.")
+        day = watch.PIPER_AUDIT_DAY
+        self.assertTrue(watch.analyst_context_article(title, body))
+        self.assertEqual(watch.piper_recap_evidence(title, body, watch.PIPER_ORIGINAL_URL, day)["key"], guard.EVENT_005)
+        self.assertIsNone(watch.piper_recap_evidence(title, body + " Today announced first patient dosed.", watch.PIPER_ORIGINAL_URL, day))
+        self.assertIsNone(watch.piper_recap_evidence(title, body, watch.PIPER_ORIGINAL_URL, day + dt.timedelta(days=1)))
+        self.assertFalse(watch.analyst_context_article("Merck announces new Phase 3 results", body))
+
+    def test_verified_original_body_dedupes_index_title_and_publisher_variants(self):
+        day = dt.date(2026, 12, 29)
+        one = watch.Item("Bing News", "INTerpath-004 phase 2 trial results", "https://example.com/one", day.isoformat(), "first")
+        two = watch.Item("Google News", "INTerpath-004 phase 2 clinical data", "https://example.com/two", day.isoformat(), "second")
+        body = "Actual independently verified clinical results: HR=0.42."
+        rec1 = watch.verified_article_record("https://publisher.example/article?utm_source=a", day, body)
+        rec2 = watch.verified_article_record("https://mirror.example/article", day, body.replace(" ", "  "))
+        self.assertEqual(rec1["key"], rec2["key"])
+        revised = watch.verified_article_record(rec1["source"], day, body.replace("0.42", "0.37"))
+        self.assertNotEqual(rec1["key"], revised["key"])
+        now = dt.datetime(2026, 12, 29, 0, tzinfo=dt.timezone.utc)
+        updates = {}
+        related = {}
+        with patch.object(watch, "event_key", return_value=None), \
+             patch.object(watch, "prepare_candidate", side_effect=[watch.VerifiedArticle("검증 결과", rec1),
+                                                                   watch.VerifiedArticle("다른 제목 결과", rec2)]):
+            result = watch.prepare_independent_batch({}, [one, two], now, related, updates)
+        self.assertEqual(len(result[0]), 1)
+        self.assertEqual(len(updates), 1)
+        self.assertEqual(len(result[-2]), 2)  # both retryable before receipt
+        self.assertEqual(result[-1], [])
+        self.assertFalse(related)
+        delivered = {"delivered_original_articles": updates}
+        with patch.object(watch, "event_key", return_value=None), \
+             patch.object(watch, "prepare_candidate", return_value=watch.VerifiedArticle("다른 제목 결과", rec2)):
+            result = watch.prepare_independent_batch(delivered, [two], now, related, {})
+        self.assertEqual(result[0], [])
+        self.assertEqual(result[-1], [])
+        self.assertEqual(related[two.key]["status"], "same_receipt_verified_original_body")
+
+    def test_original_article_checkpoint_only_pending_until_receipt(self):
+        item = watch.Item("Bing News", "INTerpath-004 phase 2 trial results", "https://example.com/new",
+                          "2026-12-29T00:00:00Z")
+        rec = watch.verified_article_record(item.url, dt.date(2026, 12, 29), "new clinical data")
+        with self.isolated() as initial:
+            with patch.object(watch, "collect", return_value=[item]), patch.object(watch, "is_recent", return_value=True), \
+                 patch.object(watch, "SOURCE_SUCCEEDED", 35), patch.object(watch, "ISSUER_QUERY_OK", True), \
+                 patch.object(watch, "prepare_priority_reports", return_value=([], {}, "no_new_verified_priority")), \
+                 patch.object(watch, "recover_bladder_005", return_value=("", "previously_delivered")), \
+                 patch.object(watch, "trial_snapshot", side_effect=lambda nct: {"nct": nct}), \
+                 patch.object(watch, "prepare_candidate", return_value=watch.VerifiedArticle("새 임상 결과", rec)):
+                self.assertEqual(watch.main(), 0)
+            live = json.loads(watch.STATE.read_text())
+            pending = json.loads(watch.PENDING.read_text())
+            self.assertNotIn("delivered_original_articles", live)
+            self.assertEqual(pending["delivered_original_articles"][rec["key"]], rec)
+            self.assertIn("새 임상 결과", watch.ALERT.read_text())
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
