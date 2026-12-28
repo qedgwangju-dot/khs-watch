@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-27T23:14:49.390105+00:00",
+  "updated_at": "2026-12-28T00:59:33.960733+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1283,37 +1283,22 @@
     "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b",
     "120d635a26174b73d0f4c45caebb87763fef0813d72fedfba93aceb8ce953a82",
     "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
-    "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0"
+    "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
+    "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
+    "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8"
   ],
   "last_selected": [
-    "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
-    "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0"
+    "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
+    "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8"
   ],
   "groups": [
     "ess_battery",
     "hyundai_atlas_rollout",
     "lg_factory_loop",
-    "robotis"
+    "robotis",
+    "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 51886649837,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "41467b2f6ab5bbbc3552207838aa667189340d5fc087e6e912c71c1f734ecc4b"
-      ],
-      "message_ids": [
-        523
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-26T02:53:45.470887+00:00"
-    },
     {
       "run_id": 51904600840,
       "outcome": "normal_silence",
@@ -1548,17 +1533,38 @@
       "state_timestamp_utc": "2026-12-27T23:14:49.390105+00:00",
       "source_outcome": "partial",
       "verification_pending": 1
+    },
+    {
+      "run_id": 52198778793,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
+        "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587"
+      ],
+      "message_ids": [
+        526
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-28T00:59:33.960733+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 1
     }
   ],
   "last_delivery": {
-    "run_id": 52186513185,
+    "run_id": 52198778793,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
-      "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8"
+      "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
+      "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587"
     ],
     "message_ids": [
-      525
+      526
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1567,28 +1573,28 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-27T23:14:49.390105+00:00",
+    "state_timestamp_utc": "2026-12-28T00:59:33.960733+00:00",
     "source_outcome": "partial",
     "verification_pending": 1
   },
   "last_selected_events": [
     {
-      "key": "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
+      "key": "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
       "group": "robotis",
-      "title": "하나증권 “로보티즈, 휴머노이드 양산 시대 최대 수혜 기대…시총 10.7조 가능” - 이투데이",
-      "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE00cE11TndRQnF3bG1KTFZmdDU4bjZ0YS13ZEtuckZtb2ozRm1YR3dwOURXZHNsMUctQnlKSzBzNzVlNlhXTWNUYlljdGV2SXBEYXpiSQ?oc=5",
-      "source": "이투데이",
-      "source_url": "https://www.etoday.co.kr",
-      "published": "2026-12-27T22:53:00+00:00"
+      "title": "하나證 \"로보티즈, 테슬라 양산 주목…기업가치 10.7조 가능\" - 뉴스1",
+      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE82RG9wa2IzQUEtWUNrZUVmUENVODRQMlFscEtrWmhjVW9DWkFDcGxrTGRIVXM4WDZTclJuUkM4MkVYZlRZSXdyNFEya0dEX1JiSFNkTE5rdVpwcVZ0Qmw0?oc=5",
+      "source": "뉴스1",
+      "source_url": "https://www.news1.kr",
+      "published": "2026-12-28T00:45:17+00:00"
     },
     {
-      "key": "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
-      "group": "robotis",
-      "title": "로보티즈, 우즈베키스탄 공장 가동으로 성장 기대-하나證 - PRESS9",
-      "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5UWERsR1ZubWhTaG50Vk9kRUptV0VMZnEyVlZabmRDaEpRN1o2ejI4NHNSSlFhSVRTNWhuQkpqY2hmMGhKUGd3NEV0U2Q4cTdSYk84WnZxOXExd2J2dVFHZW0tZnVHQQ?oc=5",
-      "source": "PRESS9",
-      "source_url": "https://www.press9.kr",
-      "published": "2026-12-27T23:13:10+00:00"
+      "key": "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
+      "group": "robotis_excess_demand",
+      "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 - 파이낸셜포스트",
+      "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE14MHFJN3R3WGNKRERxMFJRaWs0V3gxMnYyb18wcjhTVU5aSnp0UmdIQ2NjSVJlT05VaWlXY0ZPaktKS0RJNnFJdUhubEI4ZTlJWjcwb0kxZHhnZ1Q2cUwxOVB5cmN6YlZDTTR3S1oza3ZKMUJL?oc=5",
+      "source": "파이낸셜포스트",
+      "source_url": "https://www.financialpost.co.kr",
+      "published": "2026-12-28T00:41:10+00:00"
     }
   ],
   "message_corrections": {
@@ -1736,15 +1742,11 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-27T23:14:49.390105+00:00",
+    "checked_at_utc": "2026-12-28T00:59:33.960733+00:00",
     "queries_total": 492,
-    "queries_fetched": 489,
-    "queries_complete": 489,
+    "queries_fetched": 490,
+    "queries_complete": 490,
     "fetch_failures": [
-      {
-        "query_hash": "2948773eb093",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
       {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
@@ -2290,7 +2292,9 @@
       "title": "하나증권 “로보티즈, 휴머노이드 양산 시대 최대 수혜 기대…시총 10.7조 가능” - 이투데이",
       "source": "이투데이",
       "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE00cE11TndRQnF3bG1KTFZmdDU4bjZ0YS13ZEtuckZtb2ozRm1YR3dwOURXZHNsMUctQnlKSzBzNzVlNlhXTWNUYlljdGV2SXBEYXpiSQ?oc=5",
-      "published": "2026-12-27T22:53:00+00:00"
+      "published": "2026-12-27T22:53:00+00:00",
+      "source_url": "https://www.etoday.co.kr",
+      "receipt_run_id": 52186513185
     },
     {
       "key": "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
@@ -2298,7 +2302,25 @@
       "title": "로보티즈, 우즈베키스탄 공장 가동으로 성장 기대-하나證 - PRESS9",
       "source": "PRESS9",
       "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5UWERsR1ZubWhTaG50Vk9kRUptV0VMZnEyVlZabmRDaEpRN1o2ejI4NHNSSlFhSVRTNWhuQkpqY2hmMGhKUGd3NEV0U2Q4cTdSYk84WnZxOXExd2J2dVFHZW0tZnVHQQ?oc=5",
-      "published": "2026-12-27T23:13:10+00:00"
+      "published": "2026-12-27T23:13:10+00:00",
+      "source_url": "https://www.press9.kr",
+      "receipt_run_id": 52186513185
+    },
+    {
+      "key": "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
+      "group": "robotis",
+      "title": "하나證 \"로보티즈, 테슬라 양산 주목…기업가치 10.7조 가능\" - 뉴스1",
+      "source": "뉴스1",
+      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE82RG9wa2IzQUEtWUNrZUVmUENVODRQMlFscEtrWmhjVW9DWkFDcGxrTGRIVXM4WDZTclJuUkM4MkVYZlRZSXdyNFEya0dEX1JiSFNkTE5rdVpwcVZ0Qmw0?oc=5",
+      "published": "2026-12-28T00:45:17+00:00"
+    },
+    {
+      "key": "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
+      "group": "robotis_excess_demand",
+      "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 - 파이낸셜포스트",
+      "source": "파이낸셜포스트",
+      "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE14MHFJN3R3WGNKRERxMFJRaWs0V3gxMnYyb18wcjhTVU5aSnp0UmdIQ2NjSVJlT05VaWlXY0ZPaktKS0RJNnFJdUhubEI4ZTlJWjcwb0kxZHhnZ1Q2cUwxOVB5cmN6YlZDTTR3S1oza3ZKMUJL?oc=5",
+      "published": "2026-12-28T00:41:10+00:00"
     }
   ],
   "freshness_expired": [],
