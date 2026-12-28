@@ -727,6 +727,10 @@ class LiveQuality(unittest.TestCase):
         for a, b in (("26일", "25일"), ("5139.09", "5139.10"), ("2.05%", "2.06%"), ("코스피", "코스닥")):
             self.assertNotEqual(key, m.source_event_identity(item((title, first.replace(a, b)))))
         self.assertFalse(m.korean_index_snapshot("정정 " + alt, second, DAY))
+        for outlook in ("박스피 갇힌 코스피, 11월 연말 랠리 올까?", "코스피 5500선 돌파 가능할까",
+                        "코스피 수급 분석…외국인 순매도 배경"):
+            self.assertFalse(m.korean_index_snapshot(outlook, second, DAY))
+            self.assertNotEqual(key, m.source_event_identity(item((outlook, second))))
 
     def test_index_reprints_match_by_session_time_and_level(self):
         title = "코스피 약세, 코스닥은 상승 전환"

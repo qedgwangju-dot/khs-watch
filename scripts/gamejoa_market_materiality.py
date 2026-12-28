@@ -6348,6 +6348,11 @@ def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
     markets = set(re.findall(r"코스피|코스닥", title))
     if not markets or re.search(r"정정|오보|번복|전망|예상|목표|사이드카|서킷브레이커|선물|거래\s*정지", title):
         return ()
+    # Outlooks also quote the latest close, but that is not the event they report.
+    if (re.search(r"올까|할까|갈까|될까|이어질까|가능할까|향방|관전\s*포인트", title)
+            or not re.search(r"약세|강세|하락|상승|보합|급락|급등|반등|후퇴|밀려|내려|오르|내린|돌파|붕괴|"
+                             r"하회|상회|마감|종가|개장|출발|장중|장\s*막판|[\d,]{3,}선|[↑↓]", title)):
+        return ()
     try:
         date = dt.date.fromisoformat(published[:10])
     except ValueError:
