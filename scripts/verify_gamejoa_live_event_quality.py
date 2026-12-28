@@ -489,6 +489,99 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(dict(first, source_title=title)))
         self.assertNotEqual(key, m.source_event_identity(dict(first, body_verified=False)))
 
+    def test_survey_headline_threshold_is_not_a_second_exact_total(self):
+        title = "벤처기업 매출 128조원 돌파"
+        row = ("중기부가 발표한 벤처기업정밀실태조사 결과다. 지난해 기준 벤처기업 2만3456개사를 조사했다. "
+               "지난해 벤처기업의 총매출은 128조5000억원으로 전년 대비 증가했다.")
+        headline = "국내 벤처기업의 총매출이 128조원을 돌파했다. "
+        self.assert_one_release((title, row), ("벤처기업 매출 성장", headline + row), "public_survey")
+        self.assertIn("128조5000억원", q.primary_headline_measure_core(title, headline + row, DAY))
+        for extra in (headline.replace("128조", "130조"), "총매출은 127조원으로 확인됐다. "):
+            self.assertFalse(m.public_survey_observation(title, extra + row, DAY))
+        self.assertFalse(m.public_survey_observation(title, headline + row.split("지난해 벤처기업의")[0], DAY))
+
+    def test_named_meeting_rewrite_keeps_a_later_vote_or_another_session(self):
+        title = "정부, 주가 누르기 방지 기준 마련…물납 검토"
+        agenda = ("정부가 주가 누르기 적용에서 제외할 기업의 배당 확대와 자사주 소각 노력을 평가하기로 했다. "
+                  "정부는 상장주식 물납도 검토한다.")
+        meeting = "재정경제부는 26일 '주가 누르기 방지 전문가 태스크포스(TF)' 첫 회의를 주재했다."
+        other = "주가 누르기 예외기준 엄격 설정…배당 평가"
+        rewrite = "재정경제부 1차관은 26일 ‘주가 누르기 방지 전문가 TF’ 1차 회의를 열고 기준을 논의했다."
+        key = self.assert_one_release((title, agenda + " " + meeting), (other, rewrite), "policy_meeting")
+        self.assertEqual(q.primary_headline_measure_core(title, title + "\n" + agenda + " " + meeting, DAY), agenda)
+        for attr, changed in (("1차 회의", "2차 회의"), ("26일", "25일"), ("재정경제부", "금융위원회"),
+                              ("방지", "대응"), ("열고", "취소하고")):
+            self.assertNotEqual(key, m.source_event_identity(item((other, rewrite.replace(attr, changed)))))
+        for action in (" 시행령 의결", " 입법예고", " 공포", " 기준 확정"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + action, meeting))))
+
+    def test_price_survey_matches_only_one_publisher_independent_observation(self):
+        title = "美 기업 가격 인상에 고물가 우려"
+        cohort = "듀크대와 리치먼드·애틀랜타 연방준비은행의 기업 CFO 설문조사에서 올해 평균 가격 인상률은 "
+        row = cohort + "1분기 3.6%에서 11월 6%로 높아졌다."
+        other = cohort + "1분기에 평균 3.6%로 집계됐으나 지난달에는 6.0%로 올랐다."
+        key = self.assert_one_release((title, row), ("미국 기업들 가격 인상 지속", other), "public_survey")
+        context = "미국 기업들의 가격 인상은 물가 안정의 변수가 될 수 있다."
+        self.assertEqual(q.primary_headline_measure_core(title, row + " " + context, DAY), row + " " + context)
+        self.assertEqual(q.primary_headline_measure_core("미국 기업 가격 인상 지속", row, DAY), row)
+        for old, new in (("3.6%", "3.2%"), ("11월", "10월"), ("6%로", "7%로"), ("듀크대", "타 연구원"),
+                         ("가격 인상률", "임금 인상률"), ("리치먼드", "다른 지역")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, row.replace(old, new)))))
+        self.assertNotEqual(key, m.source_event_identity(item((title + "…연준 금리 동결", row))))
+
+    def test_in_house_production_does_not_use_old_earnings_as_the_lead(self):
+        title = "나래전자, 핵심 부품 자체 생산…원가 절감"
+        previous = "나래전자의 지난해 3분기 매출은 전년보다 64% 늘었다."
+        permit = "나래전자는 부품 자체 생산을 위한 변경허가를 획득했다."
+        estimate = "회사는 해당 제품을 자체 생산하면 제조원가를 약 40% 절감할 수 있을 것으로 예상한다."
+        body = " ".join((previous, permit, estimate))
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), permit + " " + estimate)
+        self.assertNotIn(estimate, q.primary_headline_measure_core(title, body.replace("획득했다", "신청했다"), DAY))
+        self.assertNotIn(estimate, q.primary_headline_measure_core(title, body.replace("나래전자는", "다른회사는"), DAY))
+        self.assertNotIn(estimate, q.primary_headline_measure_core(title + " 허가 취소", body, DAY))
+
+    def test_routine_notices_do_not_override_material_news(self):
+        cases = [
+            ("주거공사, 전세주택 400가구 입주자 모집", "다음 주 400가구를 공급한다.", "미분양 PF 대책"),
+            ("A ETF, 11월 분배금 161원 지급", "11월 분배금으로 주당 161원을 지급한다.", "분배금 삭감"),
+            ("일자리창출 '우수기업' 선정…고용 52% 증가", "고용 우수기업에 선정됐다.", "공급 계약 체결"),
+        ]
+        for title, body, action in cases:
+            with self.subTest(title=title):
+                self.assertTrue(m.non_catalyst_context(title, body))
+                self.assertFalse(m.non_catalyst_context(title + " " + action, body))
+
+    def test_pending_supply_does_not_lose_vote_status(self):
+        title = "엔진테크, 한빛전자와 내년까지 장비 공급 추진"
+        proposal = "엔진테크가 한빛전자와 내년까지 생산장비 납품을 보장하는 계약을 추진한다."
+        approval = "주주총회 승인을 남겨뒀으며 총 계약액은 공개하지 않았다."
+        body = proposal + " 최근 장비 공급망 재편이 가속화됐다. " + approval
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), proposal + " " + approval)
+        for wrong in (title.replace("추진", "추진 중단"), "다른전자, 타사와 납품 계약 추진",
+                      title.replace("한빛전자", "타사전자")):
+            self.assertNotIn(approval, q.primary_headline_measure_core(wrong, body, DAY))
+        self.assertNotIn(approval, q.primary_headline_measure_core(title, body.replace(approval, "별개 회사는 " + approval), DAY))
+        self.assertNotIn(approval, q.primary_headline_measure_core(title, body + " 이후 부결됐다.", DAY))
+
+    def test_gross_and_net_issuance_are_not_interchangeable(self):
+        title = "올해 회사채 순발행액 15% 감소"
+        gross = "금융투자협회에 따르면 올해 회사채 발행액은 100조원으로 집계됐다."
+        net = "발행액에서 상환액을 뺀 순발행액은 15조원으로 지난해보다 15.1% 감소했다."
+        rows = gross + " 상환액은 85조원에 달했다. " + net
+        self.assertEqual(q.primary_headline_measure_core(title, rows, DAY), gross + " " + net)
+        self.assertNotEqual(q.primary_headline_measure_core(title + " 전망", rows, DAY), gross + " " + net)
+
+    def test_credit_support_or_lending_preserves_actual_scope(self):
+        title = "중소조선소 보증 확대"
+        measure = "내년 선수금환급 특례보증 규모를 2조원으로 확대하고 중소조선소에 금융 혜택을 제공한다."
+        prior = "중소조선사 한 곳은 지난해 8척을 수주했다. "
+        release = " 해양수산부는 중소조선 지원 방안을 발표했다."
+        self.assertEqual(q.primary_headline_measure_core(title, prior + measure + release, DAY), measure)
+        self.assertNotIn(measure, q.primary_headline_measure_core(title, prior + measure, DAY))
+        credit = "한국금융이 연간 목표액의 1.5배에 달하는 25조원을 공급했다."
+        self.assertEqual(q.primary_headline_measure_core("한국금융, 목표 1.5배 달성", credit, DAY), credit)
+        self.assertFalse(q.primary_headline_measure_core("한국금융, 목표 5배 달성", credit, DAY))
+
     def test_manufacturing_survey_keeps_period_value_and_scope(self):
         title = "제조업 체감경기 하락"
         row = "대한상의는 전국 2200개 제조기업을 조사한 내년 1분기 제조업 기업경기전망지수(BSI)가 82로 하락했다고 밝혔다."
