@@ -25,6 +25,11 @@ IDENTITY = ['-c', 'user.name=War delivery regression', '-c',
 
 class GitDeliveryTests(unittest.TestCase):
     def setUp(self):
+        # Keep mocked Telegram responses out of the production validation log.
+        self.output = io.StringIO()
+        self.stdout_patch = patch('sys.stdout', self.output)
+        self.stdout_patch.start()
+        self.addCleanup(self.stdout_patch.stop)
         self.temporary = tempfile.TemporaryDirectory(prefix='war_delivery_git_')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
@@ -163,6 +168,32 @@ class GitDeliveryTests(unittest.TestCase):
         changed = set(self.git(self.root, '--git-dir=' + str(self.remote), 'diff', '--name-only',
                                concurrent_head, 'main').stdout.splitlines())
         self.assertEqual(changed, {self.ledger_relative, self.ops_relative})
+
+    def test_unchanged_ops_flushes_an_earlier_unpublished_delivery_commit(self):
+        expected = {'version': 1, 'deliveries': {'confirmed': {'status': 'confirmed'}}}
+        ledger_path = self.write(self.runner, self.ledger_relative, expected)
+
+        def unavailable_push(args, **kwargs):
+            if 'push' in args:
+                return subprocess.CompletedProcess(args, 1, '', 'mock unavailable push')
+            return REAL_RUN(args, **kwargs)
+
+        with patch.object(delivery.subprocess, 'run', side_effect=unavailable_push):
+            with self.assertRaisesRegex(RuntimeError, 'state push unconfirmed'):
+                delivery.persist_watch_paths(self.runner, [ledger_path], 'Queued confirmed receipt')
+        self.assertEqual(json.loads(self.remote_bytes(self.ledger_relative)),
+                         {'version': 1, 'deliveries': {}})
+        queued_head = self.git(self.runner, 'rev-parse', 'HEAD').stdout.strip()
+        ops_path = self.runner / self.ops_relative
+        before_ops = ops_path.read_bytes()
+        # There is no new ops diff, but the acknowledged delivery commit from
+        # the previous failed push still needs to reach the remote repository.
+        delivery.persist_watch_paths(self.runner, [ops_path], 'Unchanged operations state')
+        self.assertEqual(json.loads(self.remote_bytes(self.ledger_relative)), expected)
+        self.assertEqual(self.remote_head(), queued_head)
+        self.assertEqual(ops_path.read_bytes(), before_ops)
+        self.assertEqual(json.loads(self.remote_bytes(self.ops_relative)), {'active': False})
+        self.assert_remote_preserved('original other-alert state\n')
 
     def test_accepted_intent_push_timeout_is_verified_before_one_telegram_post(self):
         self.make_payload()

@@ -186,10 +186,11 @@ def persist_watch_paths(root, paths, message):
     if staged - set(relative):
         raise RuntimeError('WAR_DELIVERY: unrelated staged changes; refusing commit')
     git('add', '--', *relative)
-    if git('diff', '--cached', '--quiet', check=False).returncode == 0:
+    changed = git('diff', '--cached', '--quiet', check=False).returncode != 0
+    if not changed and not pending_paths:
         return
-    git('-c', 'user.name=github-actions[bot]', '-c',
-        'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-m', message)
+    if changed:
+        git('commit', '-m', message)
     for attempt in range(3):
         try:
             if git('push', 'origin', 'HEAD:main', check=False).returncode == 0:
