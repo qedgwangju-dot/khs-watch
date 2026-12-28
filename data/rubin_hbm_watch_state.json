@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-28T08:21:56+09:00",
+  "updated_at_kst": "2026-12-28T10:34:32+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -80,6 +80,7 @@
     "25c2f9c37e2c2c53ba4e9d63",
     "26c54e01df4302a688940e35",
     "27f85e070f62c260de7cb002",
+    "2a652921fb182efa3706fce4",
     "2b939f56287ecd7e580d3744",
     "2bbcf7558c4c7a8dec5398c4",
     "2be0be8e884a3ee98a77efec",
@@ -119,6 +120,7 @@
     "3939cd9ef4ce57de0ff64a39",
     "3a918efd74807b23ab0190b2",
     "3bdb0af261e69dea2351cda7",
+    "3ce2bdca518bed1dc220bc8d",
     "3e558cd323572ee3ece83f3f",
     "40660e881b3fe6bde98047a2",
     "4127757df616e22a61ff42e4",
@@ -480,6 +482,7 @@
     "dacbfdc3ad5ea572af81e028",
     "db214221175d61c970e40b81",
     "db5c06865dc97dfb95eda18a",
+    "db907158eddc9450469aae75",
     "dba6f2279684bd09d2f05d15",
     "dc4c574b05c7e77af0e1e451",
     "dc56121fa09bdc29881c9a13",
@@ -589,22 +592,20 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 6,
+  "last_unseen_raw_count": 3,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1334.75,
-    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-28 08:22 KST · 보조 API 2026-12-27 · 차이 0.03% · 일중 기준시각 차이 가능",
+    "date": "2026-12-24 일일 기준 · ECB/Frankfurter · 조회 2026-12-28 10:34 KST · 보조 API 2026-12-28 · 차이 0.07% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
   "errors": [
-    "원문 URL 확인 실패: 富途牛牛 | Race to Mass Production! SK Hynix Brings HBM4E to Market Early - 富途牛牛",
-    "원문 URL 확인 실패: 104.1 WIKY | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - 104.1 WIKY",
-    "원문 URL 확인 실패: Tekedia | SK Hynix Begins Production of Next-Generation HBM4E Chips as Samsung Competition Intensifies - Tekedia",
-    "원문 URL 확인 실패: TIKR.com | SK하이닉스, 삼성전자의 3월 시작 예정보다 앞서 HBM4E 양산 시작. 그렇다면 마이크론은 어디에 있나? - TIKR.com",
-    "원문 URL 확인 실패: NeoTeo | SK hynix begins HBM4E mass production with 8-High, 32 GB stack - NeoTeo"
+    "원문 URL 확인 실패: Classic Rock 103.5 WIMZ | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - Classic Rock 103.5 WIMZ",
+    "원문 URL 확인 실패: marketscreener.com | SK Hynix Begins Mass Production of HBM4E Memory for AI - marketscreener.com",
+    "원문 URL 확인 실패: Seoul Economic Daily | SK hynix Starts World's First HBM4E Output, Locking In Rubin Ultra Supply - Seoul Economic Daily"
   ],
   "ai_component_leadtime": {
     "as_of": "2026-12-21",
@@ -741,8 +742,8 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-28T08:22:16+09:00",
-    "candidate_count": 7,
+    "last_checked_at_kst": "2026-12-28T10:34:50+09:00",
+    "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
       "rss_failure_count": 0,
@@ -1184,14 +1185,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-28T08:22:16+09:00",
+        "last_checked_at_kst": "2026-12-28T10:34:50+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-28T08:23:14+09:00",
+    "checked_at_kst": "2026-12-28T10:35:11+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-22T01:06:18+09:00",
@@ -1282,7 +1283,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-28",
-    "last_checked_at_kst": "2026-12-28T08:22:59+09:00",
+    "last_checked_at_kst": "2026-12-28T10:34:59+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1341,7 +1342,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-28T08:22:59+09:00",
+        "checked_at_kst": "2026-12-28T10:34:59+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1419,7 +1420,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-28",
-    "last_checked_at_kst": "2026-12-28T08:23:05+09:00",
+    "last_checked_at_kst": "2026-12-28T10:35:04+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1463,7 +1464,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-28T08:23:07+09:00",
+    "last_checked_at_kst": "2026-12-28T10:35:05+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1587,7 +1588,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-28T08:23:07+09:00",
+      "checked_at_kst": "2026-12-28T10:35:05+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -2027,7 +2028,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-28T08:22:53+09:00",
+    "checked_at_kst": "2026-12-28T10:34:53+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -2087,19 +2088,19 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-28T08:22:53+09:00",
+        "checked_at_kst": "2026-12-28T10:34:53+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
         "held_candidates": 0,
         "verified_keys": [],
-        "candidates": 27,
+        "candidates": 28,
         "bodies_checked": 8,
         "status": "partial"
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-28T08:22:53+09:00",
+      "checked_at_kst": "2026-12-28T10:34:53+09:00",
       "feed_ok": 2,
       "feed_errors": 0,
       "body_errors": 0,
@@ -2108,7 +2109,7 @@
       "status": "checked"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-28T08:22:53+09:00",
+      "checked_at_kst": "2026-12-28T10:34:53+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 1,
