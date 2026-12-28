@@ -1,5 +1,5 @@
 {
-  "gap_since_previous_check_minutes": 267,
+  "gap_since_previous_check_minutes": 229,
   "source_status": {
     "fr10": "stale",
     "de10": "stale",
@@ -7,18 +7,18 @@
     "fr_mkt": "verified",
     "de_mkt": "verified",
     "it10": "verified",
-    "uk_mkt": "verified"
+    "uk_mkt": "stale"
   },
   "source_status_fail_streak": {
-    "fr10": 13,
-    "de10": 13,
-    "uk10": 19,
+    "fr10": 14,
+    "de10": 14,
+    "uk10": 20,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
-    "uk_mkt": 0
+    "uk_mkt": 1
   },
-  "last_checked_kst": "2026-12-28T05:10:40+09:00",
+  "last_checked_kst": "2026-12-28T09:00:17+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
@@ -1595,7 +1595,7 @@
     "프랑스": true,
     "독일": true,
     "이탈리아": true,
-    "영국": true
+    "영국": false
   },
   "last_source_dates": {
     "fr10": "2026-12-23",
@@ -1625,7 +1625,8 @@
   "stale": [
     "fr10",
     "de10",
-    "uk10"
+    "uk10",
+    "uk_mkt"
   ],
   "last_photo_delivery": {
     "checked_at_kst": "2026-12-17T22:50:38+09:00",
@@ -2419,10 +2420,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-28T05:10:48+09:00",
-    "source_fail_streak": 309,
+    "checked_at_kst": "2026-12-28T09:00:27+09:00",
+    "source_fail_streak": 310,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-28T05:10:48+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-28T09:00:27+09:00",
     "source_access": "access_restricted"
   }
 }
