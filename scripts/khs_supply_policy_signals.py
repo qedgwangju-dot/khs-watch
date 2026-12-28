@@ -285,6 +285,8 @@ FEEDS = {
     "https://rss.etnews.com/Section901.xml": ("전자신문", "www.etnews.com"),
     "https://www.hankyung.com/feed/international": ("한국경제", "www.hankyung.com"),
     "https://www.sedaily.com/RSS/International": ("서울경제", "www.sedaily.com"),
+    "https://rss.donga.com/international.xml": ("동아일보", "www.donga.com"),
+    "https://rss.donga.com/economy.xml": ("동아일보", "www.donga.com"),
     **{url: ("조선일보", "www.chosun.com") for url in sorted(research.FEEDS)},
 }
 # Jurisdiction, subject, milestone, next evidence. The first five reports have
@@ -457,6 +459,138 @@ def merge_impact_reports(output):
     return result
 
 
+_OPTICS = r"(?:광|光)\s*(?:트랜시버|송수신기|모듈|송수신\s*모듈)"
+_DRONE = r"드론|무인항공기|무인기|\bUAS\b|DJI|XAG"
+_FCC = r"FCC|미(?:국)?\s*연방통신위"
+_SUBJECTS = (
+    ("optics", _OPTICS), ("inp", r"인화인듐|인듐\s*인화물|인듐인|\bInP\b"),
+    ("magnets", r"영구\s*자석|희토류\s*자석"), ("rare-earth", r"희토류"),
+    ("gallium", r"갈륨"), ("germanium", r"게르마늄"), ("graphite", r"흑연"),
+    ("robot", r"로봇|휴머노이드|액추에이터"), ("grid", r"변압기|인버터|전력망"),
+    ("battery", r"배터리|ESS|에너지저장장치"),
+)
+_CHINA = r"중국|中|상무부"
+_POLICY_RISK = r"보복|반격|맞불|무기화|대응\s*카드|수출(?:을|에 대한)?\s*(?:제한|통제|중단|규제|금지|허가)|빗장"
+_NOT_NEW = r"정정보도|사실무근|오보|부인했|반박했|근거가?\s*없|발표하지\s*않|사실이\s*아니"
+
+
+def _supply_headline(title):
+    return bool((re.search(_CHINA, title) and re.search(_POLICY_RISK, title)
+                 and any(re.search(subject, title) for _, subject in _SUBJECTS))
+                or (re.search(_FCC + r"|미국|美", title) and re.search(_DRONE, title)
+                    and re.search(r"판매|중단|제재|수입|규제|금지|철회|유예|리브랜딩|재브랜딩|인증", title)))
+
+
+def _supply_update(url, source, title, body, published):
+    """Require independent evidence in the article, not just the feed's framing."""
+    if not _supply_headline(title) or re.search(_NOT_NEW, title + " " + body[:1800]):
+        return
+    rows = [s for s in re.split(r"(?<=[.!?])\s+", " ".join(body.split())[:2600])
+            if 20 <= len(s) <= 205 and s.endswith("다.") and not re.search(r"기자\s*=|https?://|[<>]", s)]
+    timeline = [f"{published:%Y년 %m월 %d일 %H:%M} KST 보도 · 결정일·시행일과 구분"]
+    if re.search(_DRONE, title):
+        for i, row in enumerate(rows):
+            if (not re.search(r"(?:FCC|연방통신위원회)(?:\s*\(FCC\))?(?:는|가|이|은)", row)
+                    or not re.search(_DRONE, row)
+                    or not re.search(r"(?:판매|수입|유통|인증).{0,28}(?:금지|중단|제한|취소)(?:했다|했으며|.{0,14}(?:명령했|결정했|의결했|명령을 내렸))", row)
+                    or re.search(r"제안|검토|전망|가능성|촉구|주장|철회|유예|추정|않|과거|지난해|당시|앞서|했지만|했으나", row)):
+                continue
+            # Never reissue the already tracked DA 26-1374 decision as a press story.
+            docket = re.search(r"\b(DA|FCC)[ -]*(\d{2})[–-](\d{1,5})\b", row, re.I)
+            names = {"오텔": "autel", "스카이디오": "skydio"}
+            makers = sorted({names.get(x, x.lower()) for x in re.findall(r"DJI|XAG|오텔|Autel|스카이디오|Skydio", row, re.I)})
+            if not docket and not makers:
+                continue
+            if ((docket and docket.groups()[1:] == ("26", "1374")) or
+                    (not docket and set(makers) <= {"dji", "xag"} and
+                     re.search(r"리브랜딩|재브랜딩|상표|브랜드|XAG|26-184|26-1374", body))):
+                return
+            scope = "-".join(docket.groups()).lower() if docket else "-".join(makers)
+            details = []
+            for note in rows[i+1:i+4]:
+                if not re.search(_DRONE + r"|해당\s*(?:장비|제품|조치|규정)|이번\s*(?:명령|조치)", note):
+                    continue
+                if re.search(r"적용|시행|발효|유예", note) and re.search(r"\d+\s*(?:월|일)|관보", note):
+                    timeline.append(note)
+                elif re.search(r"기존|재고|수리|예외|제외|인증", note):
+                    details.append(note)
+            item = _event("us-uas:restriction:" + scope, published.date(), source, url, title, row,
+                          details[:2] + ["언론 보도 기준입니다. 판매 제한과 기존 기기의 운용 금지는 별개입니다."],
+                          timeline[:3], "FCC 원문에서 대상 모델·예외와 관보 게재일·적용일을 확인합니다.", reported=True)
+            break
+        else:
+            return
+    else:
+        # Keep a dated authority action separate from industry forecasts.
+        for topic, subject in _SUBJECTS:
+            if not re.search(subject, title):
+                continue
+            for row in rows:
+                if (not re.search(r"중국\s*(?:정부|상무부|해관총서)(?:가|는|은|이)", row)
+                        or re.search(r"과거|당시|앞서|기존|검토|전망|가능성|촉구|예상|아니|않|했지만|했으나|주장", row)
+                        or not re.search(subject, row)):
+                    continue
+                date_pattern = r"(?:(20\d\d)년\s*)?(\d{1,2})월\s*(\d{1,2})일(?:부터|에|자로)"
+                dates = list(re.finditer(date_pattern, row))
+                if len(dates) != 1:
+                    continue
+                date = dates[0]
+                clause = row[:date.start()] + row[date.end():]
+                action = re.search(r"수출\s*(금지|제한|허가제|통제|규제)(?:\s*(?:조치|대상|시행))?"
+                                   r"(?:를|을|에)?\s*(시행|발표|도입|확대|완화|해제|연기|공고)했다", clause)
+                if (not action or not re.search(r"(?:" + subject + r")(?:\s*완제품)?(?:의|에\s*대한)?\s*$",
+                                                clause[:action.start()])):
+                    continue
+                if not date[1] and (int(date[2]) < published.month - 1 or re.search(r"내년|지난해", row)):
+                    continue
+                try:
+                    day = dt.date(int(date[1] or published.year), int(date[2]), int(date[3]))
+                except ValueError:
+                    continue
+                if not -2 <= (day - published.date()).days <= 366:
+                    continue
+                stage = {"발표": "notice", "공고": "notice"}.get(action[2], action[2])
+                key = f"cn-export:{topic}:{action[1]}:{stage}:{day.isoformat()}"
+                notes = [s for s in rows if s != row and re.search(subject, s)
+                         and re.search(r"허가\s*대상|예외|제외|유예|적용\s*범위|승인\s*조건", s)]
+                item = _event(key, published.date(), source, url, title, row, notes[:2],
+                              timeline + [f"{day.year}년 {day.month}월 {day.day}일: 보도상 수출{action[1]} {action[2]} · 공고 대조 전"],
+                              "중국 상무부 공고의 시행일·허가 예외와 실제 수출·공급 변화를 확인합니다.", reported=True)
+                item.update(published_kst=published.isoformat(), published_precision="time")
+                return item
+        # A possible countermeasure is analysis only. Require an attributed
+        # scenario plus a separate concrete supply consequence for that product.
+        for topic, subject in _SUBJECTS:
+            if not re.search(subject, title):
+                continue
+            scenario = next((s for s in rows if _matches(s, _CHINA, subject)
+                             and re.search(_POLICY_RISK, s)
+                             and re.search(r"전망했|분석했|내다봤|경고했|지적했|보도했|진단했", s)
+                             and re.search(r"가능성|수\s*있|카드|우려", s)
+                             and not re.search(r"않|무관|과거|앞서|반박", s)), "")
+            if not scenario:
+                continue
+            impact = next((s for s in rows if s != scenario and re.search(subject, s)
+                           and re.search(r"납기|인도\s*지연|공급\s*(?:부족|차질|지연)|조달\s*(?:비용|차질)|"
+                                         r"대체.{0,10}(?:생산|공급|인증)|생산\s*차질|공급량|점유율", s)
+                           and re.search(r"\d+(?:[.]\d+)?\s*(?:%|개월|주|배|분의|일)|지연|차질|부족", s)
+                           and not re.search(r"예전에|해소|무관|종목|추천|수혜주", s)), "")
+            if not impact:
+                continue
+            key = "cn-risk:" + topic + (":delay" if re.search(r"납기|지연|차질", impact) else ":exposure")
+            if topic == "optics" and re.search(r"카운터포인트|미국의소리|3분의\s*2", body):
+                key = milestones.MODULE_RISK
+            item = _event(key, published.date(), source, url, title, scenario, ["공급망 영향: " + impact],
+                          timeline + ["가능성에 대한 분석입니다. 별도 수출금지 결정이나 시행일을 뜻하지 않습니다."],
+                          "상무부의 품목별 공고·허가 기준과 실제 조달 비용·납기 변화를 확인합니다.", reported=True)
+            item["supply_analysis"] = True
+            break
+        else:
+            return
+    item.update(published_kst=published.isoformat(), published_precision="time")
+    return item
+
+
 def _candidates(feed, raw):
     source, host = FEEDS[feed]
     for row in ET.fromstring(raw).iter("item"):
@@ -468,11 +602,22 @@ def _candidates(feed, raw):
             address = urlsplit(url)
             yield address._replace(scheme="https", fragment="", query="" if feed in research.FEEDS else address.query).geturl(), (source, title)
             continue
-        if feed in research.FEEDS or not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
+        if feed in research.FEEDS:
             continue
-        if (re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관|수입|불허|철회|면제|유예|연기", title)
-                or impact_candidate(title)):
-            yield urlsplit(url)._replace(scheme="https", fragment="").geturl(), (source, title)
+        if not _supply_headline(title):
+            if not any(_matches(title, country, subject) for country, subject, *_ in TOPICS.values()):
+                continue
+            if not (re.search(r"관세|쿼터|통제|승인|허가|수출|선적|공급망|다변화|조달|규제|금지|제한|232조|시행|통관|수입|불허|철회|면제|유예|연기", title)
+                    or impact_candidate(title)):
+                continue
+        address = urlsplit(url)
+        if host == "www.donga.com":
+            # Keep the same date, article ID and revision; the standard page can return a recommendation rail.
+            path = re.fullmatch(r"/news/(?:[A-Za-z]+/)?article/all/(\d{8}/\d+/\d+)/?", address.path)
+            if not path:
+                continue
+            address = address._replace(path="/news/amp/all/" + path[1], query="")
+        yield address._replace(scheme="https", fragment="").geturl(), (source, title)
 
 
 def _followup(url, source, title, body, published, now):
@@ -514,6 +659,7 @@ def _followup(url, source, title, body, published, now):
                                   check + "입니다.", reported=True)
                     item.update(published_kst=published.isoformat(), published_precision="time")
                     return item
+    return _supply_update(url, source, title, body, published)
 
 
 def _read_section(fetch):
@@ -538,6 +684,9 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
     today = now.astimezone(KST).date()
     us_day = now.astimezone(ET_US).date()
     docs, news, actions, candidates = {}, {}, {}, {}
+    feeds_read = 0
+    articles_read = 0
+    matched = 0
     pending = milestones.sources(today, us_day, already_seen)
     if research.recovery_due(now, lambda key: already_seen(impact_fact_key(key))):
         pending.update((*research.MIRRORS, research.INTERVIEW, china.OFFICIAL_URL))
@@ -580,10 +729,10 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
             return _status(bills[url], raw, now)
         if url in feeds:
             return dict(_candidates(url, raw))
-        if url in articles:
-            return _article(raw, url, now)
         if url in candidates:
             return _article(raw, url, now, candidates[url][1])
+        if url in articles:
+            return _article(raw, url, now)
         return _plain(raw)
 
     def error(url, issue):
@@ -598,6 +747,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
             try:
                 data = task.result()
                 if url in feeds:
+                    feeds_read += 1
                     candidates.update(data)
                 elif url in articles:
                     news[url] = data
@@ -660,14 +810,17 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
             except (ValueError, TypeError, KeyError) as exc:
                 error(url, type(exc).__name__)
         # Bound detail fetches; never use the headline alone as a fallback.
-        selected = [url for url in candidates if url not in articles]
-        selected.sort(key=lambda url: not (research.candidate(candidates[url][1])
+        selected = [url for url in candidates if url not in articles or
+                    (urlsplit(url).hostname == "www.donga.com" and url not in news)]
+        selected.sort(key=lambda url: not (_supply_headline(candidates[url][1])
+                                            or research.candidate(candidates[url][1])
                                             or milestones.priority(candidates[url][1])))
         selected = selected[:10]
         reviews = [(url, "조선일보", news[url]) for url in research.MIRRORS if url in news]
         for url, task in [(url, pool.submit(read, url)) for url in selected]:
             try:
                 title, body, stamp = task.result()
+                articles_read += 1
                 source = candidates[url][0]
                 if research.candidate(title):
                     reviews.append((url, source, (title, body, stamp)))
@@ -676,6 +829,8 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                 item = _followup(url, source, title, body, stamp, now)
                 if not item:
                     item = supply_impact(url, source, title, body, stamp, now, already_seen)
+                if item:
+                    matched += 1
                 add(item)
             except Exception as exc:
                 error(url, type(exc).__name__)
@@ -697,5 +852,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
             else:
                 error(china.OFFICIAL_URL, "robot-research-scope-unconfirmed")
         output = merge_impact_reports(output)
+    print(f"supply_policy_rss feeds_ok={feeds_read}/{len(feeds)} candidates={len(candidates)} "
+          f"verified={articles_read}/{len(selected)} matched={matched}")
     print(f"supply_policy verified_articles={len(news)} feed_candidates={len(candidates)} unseen={len(output)}")
     return sorted(output.values(), key=lambda item: (item["published_kst"], item["supply_event"]), reverse=True)
