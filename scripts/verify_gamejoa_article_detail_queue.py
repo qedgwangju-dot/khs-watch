@@ -234,6 +234,47 @@ class DetailQueueChecks(unittest.TestCase):
         self.assertEqual(stats['selection_refresh'], 1)
         self.assertNotIn('source_body', pending['entries'][queue.article_key(old)])
 
+    def test_upgrade_cannot_monopolize_the_urgent_tier(self):
+        old = [article(i) for i in range(180)]
+        _, state, _ = queue.plan_details(old, {"entries": {}}, NOW, len(old))
+        for row in old:
+            queue.record_attempt(state, row, NOW, verified=True, selection_version=1, source_disposition="keep")
+        news = [article(i) for i in range(180, 365)]
+        later = NOW + dt.timedelta(minutes=10)
+        selected, _, stats = queue.plan_details(old + news, state, later, 160, selection_version=2)
+        self.assertEqual(stats["selection_refresh"], 180)
+        self.assertEqual(stats["refresh_promoted"], 20)
+        self.assertEqual(stats["fair_slots"], 80)
+        self.assertEqual(stats["first_attempts"], 140)
+        self.assertEqual(selected[:20], old[:20])
+        self.assertEqual(selected[20:80], news[:60])
+        self.assertEqual(len({r["link"] for r in selected}), 160)
+        # No reserved slot is left idle when only older receipts need attention.
+        self.assertEqual(len(queue.plan_details(old, state, later, 160, selection_version=2)[0]), 160)
+
+    def test_delivery_deprioritization_does_not_hide_revisions_or_block_spare_slots(self):
+        recent = article(0, NOW - dt.timedelta(minutes=50))
+        receipt = dict(source_title=recent["title"], last_seen_kst=(NOW - dt.timedelta(minutes=10)).isoformat(),
+                       source_published_kst=recent["published"].isoformat(), source_body_digest="e" * 64)
+        def status(**updates):
+            return radar.prior_delivery_for_detail({**recent, **updates}, [receipt], NOW, False)
+        self.assertEqual(status(), "defer")
+        self.assertEqual(radar.prior_delivery_for_detail(recent, [receipt], NOW, True), "recent")
+        self.assertFalse(status(published=NOW))
+        self.assertFalse(status(published=NOW - dt.timedelta(minutes=20)))
+        self.assertFalse(status(published=None))
+        self.assertFalse(status(title="기업0 신규 공급계약 금액 정정"))
+        self.assertFalse(status(_pinned_direct_article=True))
+        self.assertFalse(radar.prior_delivery_for_detail(recent, [dict(receipt, source_body_digest="")], NOW, False))
+        delivered = dict(recent, _detail_prior_delivery=True)
+        articles = [delivered] + [article(i) for i in range(1, 6)]
+        for live in (True, False):
+            selected, state, stats = queue.plan_details(articles, {"entries": {}}, NOW, 4, respect_cooldown=live)
+            self.assertNotIn(delivered, selected)
+            self.assertEqual(stats["delivered_deferred"], 1)
+            self.assertNotIn("_detail_prior_delivery", json.dumps(state))
+            self.assertIn(delivered, queue.plan_details(articles, state, NOW, 6, respect_cooldown=live)[0])
+
     def test_industry_analysis_uses_attributed_estimate_not_generic_price_support(self):
         title = '270조 투자 호재에도 원전주는 시큰둥…먼저 돈 되는 곳 따로 있다고?'
         generic = '같은 AI 투자 사이클에서 상대적으로 수주·매출 가능성이 높은 데이터센터는 최근 금리 상승기에도 불구하고 대형 건설사 주가를 지탱하고 있다.'
@@ -262,10 +303,17 @@ class DetailQueueChecks(unittest.TestCase):
         row = {'title': title, 'source_title': title, 'source_body': body, 'source_abstract': body,
                'body_verified': True, 'publisher': '매일경제', 'source': '매일경제',
                'link': 'https://stock.mk.co.kr/news/view/1169349', 'published': NOW}
-        alert = radar.build_verified_korean_business_alert(row, NOW)
-        selected = radar.quality_display_alerts([alert], 1)
-        self.assertEqual(len(selected), 1, alert.get('_exclusion_reason'))
-        self.assertEqual(radar.source_core_fact_errors(selected[0]), [])
+        # An attributed sector estimate is useful context for the digest, not
+        # a booked order or a market-wide breaking event.
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            alert = radar.build_verified_korean_business_alert(dict(row), NOW)
+            selected = radar.quality_display_alerts([alert], 1)
+            self.assertEqual(len(selected), 1, alert.get('_exclusion_reason'))
+            self.assertEqual(radar.source_core_fact_errors(selected[0]), [])
+        with patch.dict(os.environ, RADAR_RUN_MODE="live"):
+            alert = radar.build_verified_korean_business_alert(dict(row), NOW)
+            self.assertEqual(radar.quality_display_alerts([alert], 1), [])
+            self.assertEqual(alert.get('_exclusion_reason'), "live_quality_floor_below_rank_3_without_market_wide_scope")
 
     def test_political_profile_macro_background_is_not_new_market_release(self):
         title = '중남미 7개 대선 모두 우파 승리…룰라·보우소나루 아들 4일 격돌(종합)'

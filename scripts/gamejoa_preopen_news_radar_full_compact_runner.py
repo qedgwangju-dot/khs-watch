@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 
 import gamejoa_preopen_news_radar_contract_runner as contract
-from khs_article_detail import extract_article_detail, normalized_title_tokens
+from khs_article_detail import extract_article_detail
 from khs_compact_text import concise_text
 from khs_policy_telegram_delivery import validate_telegram_send_receipt
 import gamejoa_news_coverage_extension as coverage
@@ -10929,23 +10929,41 @@ def build_verified_korean_business_alert(row: dict, now) -> dict | None:
     return apply_generic_korean_business_profile(alert, row, now)
 
 
+def prior_delivery_for_detail(row: dict, entries: list[dict], now, live_mode: bool) -> str:
+    """Preserve the live one-hour hold; older matches can still use spare slots."""
+    title = " ".join(str(row.get("title") or "").split())
+    published = detail_queue.parse_time(row.get("published"))
+    if not title or not published or row.get("_pinned_direct_article"):
+        return ""
+    result = ""
+    for entry in entries:
+        sent = detail_queue.parse_time(entry.get("last_seen_kst"))
+        if not sent or not published <= sent <= now:
+            continue
+        if title not in {" ".join(str(entry.get(key) or "").split()) for key in ("source_title", "title")}:
+            continue
+        original = detail_queue.parse_time(entry.get("source_published_kst"))
+        if original and published > original + dt.timedelta(minutes=1):
+            continue
+        if live_mode and now - sent < dt.timedelta(hours=1):
+            return "recent"
+        if entry.get("source_body_digest"):
+            result = "defer"
+    return result
+
+
 def hydrate_korean_business_details(rows: list[dict], now) -> list[str]:
     candidates = []
     unique_links = set()
     live_mode = os.getenv("RADAR_RUN_MODE", "").strip().lower() == "live"
     queue_state = detail_queue.load_state(detail_queue.STATE_PATH)
-    seen_entries = list(telegram.load_seen_state().get("seen", {}).values()) if live_mode else []
-    recent_sent = {}
+    seen_entries = telegram.load_seen_state().get("seen", {}).values()
     sent_by_link = {}
     sent_links = set()
     for entry in seen_entries:
         if not isinstance(entry, dict) or not entry.get("link"):
             continue
-        sent_links.add(str(entry["link"]))
         sent_by_link.setdefault(str(entry["link"]), []).append(entry)
-        sent_at = detail_queue.parse_time(entry.get("last_seen_kst"))
-        if sent_at and dt.timedelta() <= now - sent_at < dt.timedelta(hours=1):
-            recent_sent.setdefault(str(entry["link"]), []).append(entry)
     backlog_resumed = 0
     invalid_url_skipped = 0
     canonicalized_urls = 0
@@ -10994,15 +11012,15 @@ def hydrate_korean_business_details(rows: list[dict], now) -> list[str]:
             ) or "nonmarket_ceremonial_or_sports"
             nonmarket_skipped += 1
             continue
-        title_tokens = normalized_title_tokens(str(row.get("title") or ""))
-        if title_tokens and any(
-            normalized_title_tokens(str(entry.get("title") or "")) == title_tokens
-            and (detail_queue.parse_time(row.get("published")) or now) <= detail_queue.parse_time(entry["last_seen_kst"])
-            for entry in recent_sent.get(link, [])
-        ):
+        row.pop("_detail_prior_delivery", None)
+        prior = prior_delivery_for_detail(row, sent_by_link[link], now, live_mode) if link in sent_by_link else ""
+        if prior == "recent":
             row["_detail_skipped_reason"] = "recently_delivered_unchanged_title"
             sent_skipped += 1
             continue
+        if prior == "defer":
+            row["_detail_prior_delivery"] = True
+            sent_links.add(link)
         candidates.append(row)
     candidates = rank_korean_business_detail_candidates(candidates, sent_links, live_mode)
     selected, pending, stats = detail_queue.plan_details(
@@ -11102,6 +11120,8 @@ def hydrate_korean_business_details(rows: list[dict], now) -> list[str]:
         f"fair_slots={stats['fair_slots']} retry_cooldown={stats['cooling']} "
         f"nonmaterial_recheck={stats['nonmaterial_recheck']} "
         f"selection_refresh={stats['selection_refresh']} "
+        f"refresh_promoted={stats['refresh_promoted']} first_attempts={stats['first_attempts']} "
+        f"delivered_deferred={stats['delivered_deferred']} "
         f"backlog_resumed={backlog_resumed} "
         f"invalid_url_skipped={invalid_url_skipped} canonicalized_urls={canonicalized_urls} "
         f"already_sent_skipped={sent_skipped} nonmarket_skipped={nonmarket_skipped}",

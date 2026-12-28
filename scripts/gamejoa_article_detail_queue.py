@@ -120,13 +120,33 @@ def plan_details(
     # Keep room for urgent candidates while guaranteeing progress for the
     # oldest waiting articles, independent of company-name keyword scores.
     priority_slots = max(1, limit // 2)
-    # This is only a retrieval hint. Recovered important candidates still need
-    # a new source receipt and all current publication checks.
-    eligible.sort(key=lambda row: bool(row.get("_source_revalidation_priority")), reverse=True)
+    # A rule upgrade can make thousands of old receipts due at once. Boost
+    # only a quarter of the priority tier, then serve new and retryable sources
+    # in the caller's market ranking. Empty slots remain available to rechecks.
+    refresh_limit = max(1, priority_slots // 4)
+    promoted = set()
+    for row in eligible:
+        if row.get("_source_revalidation_priority") and not row.get("_detail_prior_delivery"):
+            promoted.add(article_key(row))
+            if len(promoted) >= refresh_limit:
+                break
+
+    def priority(row):
+        key = article_key(row)
+        pinned = bool(row.get("_pinned_direct_article"))
+        return (
+            not pinned,
+            bool(row.get("_detail_prior_delivery")),
+            key not in promoted,
+            pending["entries"][key].get("verification_status") == "verified",
+        )
+
+    eligible.sort(key=priority)
     selected = eligible[:priority_slots]
     chosen = {article_key(row) for row in selected}
     waiting = [row for row in eligible if article_key(row) not in chosen]
     waiting.sort(key=lambda row: (
+        bool(row.get("_detail_prior_delivery")),
         parse_time(pending["entries"][article_key(row)].get("last_attempt_kst"))
         or dt.datetime.min.replace(tzinfo=dt.timezone.utc),
         parse_time(pending["entries"][article_key(row)].get("first_discovered_kst")) or now,
@@ -142,6 +162,10 @@ def plan_details(
         "eligible": len(eligible), "cooling": cooling,
         "nonmaterial_recheck": nonmaterial_recheck,
         "selection_refresh": selection_refresh,
+        "refresh_promoted": len(promoted & chosen),
+        "first_attempts": sum(not pending["entries"][key].get("last_attempt_kst") for key in chosen),
+        "delivered_deferred": sum(bool(row.get("_detail_prior_delivery")) and
+                                  article_key(row) not in chosen for row in eligible),
         "fair_slots": max(0, len(selected) - min(priority_slots, len(selected))),
         "deferred": len(rows) - len(selected),
     }
