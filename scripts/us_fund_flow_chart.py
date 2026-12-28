@@ -241,11 +241,7 @@ def recent_comparison(kind, item, state):
     if not item or len(item.get("observations") or []) < 2:
         return None
     (prior_date, prior), (last_date, last) = item["observations"][-2:]
-    if kind == "margin":
-        months = (last_date.year - prior_date.year) * 12 + last_date.month - prior_date.month
-        if months != 1:
-            return None
-    elif not 5 <= (last_date - prior_date).days <= 9:
+    if not _adjacent(kind, prior_date, last_date):
         return None
     source = SPECS[kind][0]
     metrics = ((state.get("values") or {}).get(f"{source}|{kind}") or {}).get("metrics") or {}
@@ -292,14 +288,10 @@ def _fit_font(draw, text, make_font, size, width, *, strong=False, minimum=16):
     raise ValueError("Chart label exceeds allocated width")
 
 
-PAGE_SIZE = (1024, 1280)
-INK, MUTED, NAVY = "#102840", "#384f66", "#102841"
-BLUE, DOWN, GREEN = "#125ca5", "#a14311", "#00745f"
-PALE, GRID = "#edf3f9", "#cedbe7"
-
-
-def page_paths(output_dir):
-    return tuple(output_dir / f"us_fund_flow_chart_{i}.png" for i in range(1, 4))
+WIDTH = 1080
+INK, MUTED, NAVY = "#102840", "#39526b", "#0e2843"
+BLUE, DOWN, GREEN = "#135fa9", "#a14311", "#00745f"
+PALE, GRID = "#edf3f9", "#d5e0eb"
 
 
 def _adjacent(kind, a, b):
@@ -317,65 +309,68 @@ def _short_date(kind, date):
     return date.strftime("%y.%m" if kind == "margin" else "%m/%d")
 
 
-class _Page:
-    def __init__(self, number, title, checked, rate, fx_date):
-        self.image = Image.new("RGB", PAGE_SIZE, PALE)
+class _Report:
+    """One full-width chart per series, with the comparison inside its own panel."""
+    def __init__(self, checked, rate, fx_date):
+        self.image = Image.new("RGB", (WIDTH, 3000), PALE)
         self.d = ImageDraw.Draw(self.image)
         self.rate = rate
         regular, bold = _fonts()
         self.font = lambda size, strong=False: ImageFont.truetype(bold if strong else regular, size)
-        self.d.rectangle((0, 0, 1024, 131), fill=NAVY)
-        self.label(37, 43, title, 45, 820, "white")
-        self.label(985, 43, f"{number} / 3", 30, 110, "#b4e5fe", "rm")
+        self.d.rectangle((0, 0, WIDTH, 123), fill=NAVY)
+        self.label(40, 41, "미국 증시 자금흐름", 46, 528, "white")
+        self.label(1038, 43, f"조회 {checked:%Y.%m.%d %H:%M} KST", 29, 453, "#dbebfd", "rm")
         day = datetime.strptime(fx_date, "%Y%m%d")
-        self.label(38, 99, f"조회 {checked:%Y.%m.%d %H:%M} KST   ·   ECOS {day:%Y.%m.%d}   1달러 = {rate:,.2f}원",
-                   27, 948, "#e0ecfa")
+        self.label(40, 92, f"한국은행 ECOS  {day:%Y.%m.%d}   ·   1달러 = {rate:,.2f}원", 29, 764, "#e3edf8")
+        self.label(1038, 92, "차트 단위  조원", 28, 222, "#9fe4d4", "rm")
+        self.next_y = 140
 
-    def label(self, x, y, text, size, width, color=INK, anchor="lm", strong=True):
-        f = _fit_font(self.d, text, self.font, size, width, strong=strong, minimum=22)
+    def label(self, x, y, text, size, width, color=INK, anchor="lm"):
+        f = _fit_font(self.d, text, self.font, size, width, strong=True, minimum=24)
         left, top, right, bottom = self.d.textbbox((x, y), text, font=f, anchor=anchor)
-        if left < 0 or right > self.image.width or top < 0 or bottom > self.image.height:
-            raise ValueError("Chart text outside page")
+        if left < 0 or right > WIDTH or top < 0 or bottom > self.image.height:
+            raise ValueError("Chart text outside report")
         self.d.text((x, y), text, font=f, fill=color, anchor=anchor)
 
-    def card(self, top, height):
-        self.d.rounded_rectangle((21, top, 1003, top + height), 22, fill="white")
+    def card(self, height):
+        top = self.next_y
+        self.d.rounded_rectangle((20, top, WIDTH-20, top+height), 22, fill="white")
+        self.next_y += height + 14
+        return top
 
-    def series(self, kind, points, top, height):
-        """Plot confirmed observations only. Bars start at zero. Balance axes are zoomed."""
-        signed = kind == "combined"
+    def series(self, kind, points, y):
+        # Keep values and dates in fixed rows so no line crosses a label.
         points = points[-6:]
-        amounts = [v * self.rate / 1000 for _, v in points]
+        signed = kind == "combined"
+        amounts = [v*self.rate/1000 for _, v in points]
         low, high = min(amounts), max(amounts)
         if signed:
             low, high = min(0, low), max(0, high)
         if high == low:
             low, high = low - 1, high + 1
-        scale = lambda v: round(top + (high - v) * height / (high - low))
-        pitch = 956 / len(points)
-        for y in [top, top + height // 2, top + height]:
-            self.d.line((51, y, 973, y), GRID, 2)
+        top, height = y+30, 78
+        scale = lambda v: round(top + (high-v)*height/(high-low))
+        pitch = 1000 / len(points)
+        coords = [(round(40+(i+0.5)*pitch), scale(v)) for i, v in enumerate(amounts)]
+        for grid_y in (top, top+height//2, top+height):
+            self.d.line((48, grid_y, 1032, grid_y), GRID, 2)
         if signed:
-            self.d.line((51, scale(0), 973, scale(0)), "#688098", 3)
-        coords = [(round(34 + (i + 0.5) * pitch), scale(v)) for i, v in enumerate(amounts)]
-        if not signed:
+            self.d.line((48, scale(0), 1032, scale(0)), "#7791a8", 3)
+        else:
             for i in range(1, len(points)):
                 if _adjacent(kind, points[i-1][0], points[i][0]):
                     self.d.line((coords[i-1], coords[i]), BLUE, 6)
-        for i, ((day, v), (x, y)) in enumerate(zip(points, coords)):
+        for (day, v), (x, z) in zip(points, coords):
             color = (GREEN if v > 0 else "#b43d49" if v < 0 else MUTED) if signed else BLUE
             if signed:
                 baseline = scale(0)
-                if y != baseline:
-                    self.d.rectangle((x-32, min(y, baseline), x+32, max(y, baseline)), color)
+                if z != baseline:
+                    self.d.rectangle((x-35, min(z, baseline), x+35, max(z, baseline)), color)
             else:
-                self.d.ellipse((x-9, y-9, x+9, y+9), fill=BLUE)
-            # A fixed row keeps balance labels clear of steep neighbouring segments.
-            label_y = (y + (25 if v < 0 else -29)) if signed else top - 34
-            self.label(x, label_y, _won_label(v, self.rate, signed=signed),
-                       29, pitch-12, color, "mm")
-            self.label(x, top + height + (70 if signed else 33), _short_date(kind, day),
-                       27, pitch-5, MUTED, "mm")
+                self.d.ellipse((x-8, z-8, x+8, z+8), fill=BLUE)
+            value = _won_label(v, self.rate, signed=signed).removesuffix("조")
+            self.label(x, y, value, 30, pitch-12, color, "mm")
+            self.label(x, top+height+30, _short_date(kind, day), 28, pitch-5, MUTED, "mm")
 
     def horizons(self, kind, item, y):
         for i, key in enumerate(("m1", "m3")):
@@ -390,134 +385,108 @@ class _Page:
             amount = _money(value, self.rate, True, 1) if valid else "확인 불가"
             if not valid and h.get("reason") == "weekly_history_does_not_cover_target_window":
                 amount += " (주간 자료 부족)"
-            self.label(51, y + 45*i, heading, 26, 454, MUTED)
-            self.label(972, y + 45*i, amount, 29, 455, INK if valid else DOWN, "rm")
+            self.label(47, y+39*i, heading, 28, 500, MUTED)
+            self.label(1032, y+39*i, amount, 29, 474, INK if valid else DOWN, "rm")
 
-    def overview(self, values, state, errors):
-        for i, (kind, name) in enumerate(zip(SPECS, ("주식형 순유입", "MMF 잔액", "마진부채"))):
-            y = 149 + i*176
-            self.card(y, 162)
-            self.label(51, y+34, name, 32, 260)
-            comp = recent_comparison(kind, values.get(kind), state)
-            if not comp:
-                self.label(51, y+98, "최근 변화 확인 불가 · 연속 자료 또는 검산값 부족", 30, 920, MUTED)
-                continue
+    def indicator(self, kind, item, state):
+        source, title, definition, _ = SPECS[kind]
+        points = (item or {}).get("observations", [])
+        flow = kind == "combined"
+        y = self.card((428 if flow else 558) if points else 110)
+        self.label(47, y+35, title, 36, 450)
+        if not points:
+            self.label(1032, y+35, "이번 조회 확인 불가", 30, 488, DOWN, "rm")
+            self.label(47, y+78, f"{source}   ·   {definition}", 28, 983, MUTED)
+            return
+        date, last = points[-1]
+        self.label(1032, y+35, _money(last, self.rate, flow), 32, 522, INK, "rm")
+        period = date.strftime("%Y.%m" if kind == "margin" else "%Y.%m.%d")
+        comp = recent_comparison(kind, item, state)
+        if flow:
+            definition = "ETF + 장기펀드 추정" + (f"  ·  {comp['impact']}" if comp else "")
+        self.label(47, y+78, definition, 28, 654, MUTED)
+        freq = "월간" if kind == "margin" else "주간"
+        self.label(1032, y+78, f"{source}  {freq}  {period}", 27, 321, MUTED, "rm")
+        if comp:
             color = {1: BLUE, 0: MUTED, -1: DOWN}[comp["direction"]]
-            self.label(347, y+34, comp["label"], 32, 310, color)
-            frequency = "월간" if kind == "margin" else "주간"
-            period = " → ".join(_short_date(kind, comp[k]) for k in ("prior_date", "last_date"))
-            self.label(972, y+34, f"{frequency}   {period}", 27, 300, MUTED, "rm")
-            pair = " → ".join(_won_label(comp[k], self.rate, signed=kind == "combined")
-                              for k in ("prior", "last"))
-            self.label(51, y+86, pair, 42, 618)
+            pair = " → ".join(_won_label(comp[k], self.rate, signed=flow) for k in ("prior", "last"))
             delta = _won_label(comp["delta"], self.rate, signed=True)
-            self.label(972, y+86, f"차이 {delta}", 35, 284, color, "rm")
-            self.label(52, y+133, comp["impact"], 27, 916, MUTED)
-        self.card(679, 519)
-        self.label(51, 719, "미국 국내주식형 순유입", 34, 450)
-        item = values.get("combined")
-        if item and item["observations"]:
-            points = item["observations"]
-            date, last = points[-1]
-            self.label(972, 719, _money(last, self.rate, True), 30, 457, INK, "rm")
-            self.label(51, 770, f"ICI  {date}   ·   ETF + 장기펀드 추정   ·   주간 순유입 (조원)   ·   0 기준", 26, 921, MUTED)
-            self.series("combined", points, 845, 149)
-            self.horizons("combined", item, 1113)
+            self.label(47, y+130, pair, 43, 556)
+            self.label(1032, y+130, f"{comp['label']}   차이 {delta}", 38, 419, color, "rm")
         else:
-            self.label(51, 843, "이번 조회에서 확인 불가", 32, 919, MUTED)
-        text = f"원천 {len(errors)}건 확인 대기 · 3장 참고" if errors else "각 지표의 기준일 확인"
-        self.label(41, 1236, text, 27, 449, DOWN if errors else MUTED)
-        self.label(980, 1236, "원화는 같은 환율로 환산한 참고액", 26, 472, MUTED, "rm")
-
-    def balances(self, values):
-        for kind, y in (("mmf", 149), ("margin", 696)):
-            self.card(y, 533)
-            item = values.get(kind)
-            source, title, subtitle, _ = SPECS[kind]
-            self.label(51, y+40, title, 35, 361)
-            self.label(51, y+90, subtitle, 27, 570, MUTED)
-            if not item or not item["observations"]:
-                self.label(51, y+203, "이번 조회에서 잔액 확인 불가", 33, 915, MUTED)
-                continue
-            points = item["observations"]
-            date, last = points[-1]
-            label = date.strftime("%Y.%m" if kind == "margin" else "%Y.%m.%d")
-            self.label(972, y+40, _money(last, self.rate), 31, 542, INK, "rm")
-            self.label(972, y+90, f"{source}   {label}", 27, 326, MUTED, "rm")
-            self.series(kind, points, y+163, 96)
-            self.horizons(kind, item, y+343)
-            self.d.rounded_rectangle((40, y+420, 984, y+517), 12, fill=PALE)
+            self.label(47, y+130, "최근 변화 확인 불가 · 연속 자료 또는 검산값 부족", 31, 980, MUTED)
+        self.series(kind, points, y+185)
+        self.horizons(kind, item, y+359)
+        if not flow:
+            if comp:
+                self.label(47, y+444, comp["impact"], 29, 982, color)
+            self.d.rounded_rectangle((36, y+464, 1044, y+542), 14, fill="#eff5fb")
             for i, line in enumerate(DIRECTION_NOTES[kind].splitlines()):
-                self.label(54, y+447+i*41, line, 27, 916, INK)
-        self.label(512, 1252, "단위 조원 · 잔액 축 확대 · 잔액 변화만으로 주식 매매를 알 수 없습니다.", 25, 963, MUTED, "mm")
+                self.label(49, y+485+i*35, line.strip(), 28, 981)
 
-    def context(self, items, status_bytes):
-        for kind, top, height in (("household_withdrawals", 149, 433),
-                                  ("household_balance_sheet", 598, 461)):
-            self.card(top, height)
-            source, title, keys = CONTEXT_SPECS[kind]
-            self.label(51, top+40, title, 35, 630)
-            item = items.get(kind)
-            if not item:
-                self.label(51, top+180, "이번 조회에서 확인 불가", 32, 900, MUTED)
-                continue
-            self.label(972, top+40, item["period"], 26, 337, MUTED, "rm")
-            withdrawal = kind == "household_withdrawals"
-            units = "순인출 고객 비율" if withdrawal else "자산 잔액"
-            ceiling = 25 if withdrawal else 250
-            vals = [item["metrics"][k] for k in keys]
-            count = 3 if withdrawal else 4
-            ceiling *= max(1, math.ceil(max(vals[:count])/ceiling))
-            unit = "%" if withdrawal else "조달러"
-            self.label(51, top+91, f"{source}   ·   {units}   ·   막대 기준 0~{ceiling}{unit}", 26, 918, MUTED)
-            labels = (("전체 고객", "소득 상위 10%", "중위소득 미만") if withdrawal else
-                      ("직접·간접 주식", "금융자산", "총자산", "순자산"))
-            for i, name in enumerate(labels):
-                y = top + 151 + i*(58 if withdrawal else 53)
-                self.label(51, y, name, 28, 219)
-                val = vals[i]
-                span = 549 if withdrawal else 257
-                self.d.rounded_rectangle((287, y-14, 287+span, y+14), 7, fill="#e2eaf4")
-                length = round(span * val/ceiling)
-                if length:
-                    self.d.rounded_rectangle((287, y-14, 287+length, y+14), 7,
-                                             fill=GREEN if not withdrawal and not i else BLUE)
-                value = f"{val:.1f}%" if withdrawal else f"{val:,.4f}조달러 (약 {val*self.rate:,.1f}조원)"
-                self.label(972, y, value, 30 if withdrawal else 26, 660-span, INK, "rm")
-            if withdrawal:
-                self.label(51, top+337, f"소비액 중 투자자산 인출로 충당한 비율   {vals[3]:.1f}%", 30, 914, BLUE)
-                self.label(51, top+393, "Chase 활성 고객 표본입니다. 인출이 주식 매도를 뜻하지는 않습니다.", 26, 918, MUTED)
-            else:
-                self.label(51, top+370, f"주식 비중    총자산의 {vals[4]:.1f}%   ·   금융자산의 {vals[5]:.1f}%", 30, 911, GREEN)
-                self.label(51, top+421, "주식 비중이 클수록 주가 변동이 가계 자산에 미치는 영향이 큽니다.", 26, 920, MUTED)
-        self.label(42, 1098, "가계 자료는 시점별 현황입니다. 전기 대비 증감은 확인하지 못했습니다.", 26, 940)
-        text = _source_notice(status_bytes)
-        for size in range(27, 21, -1):
-            lines = _wrap_text_by_width(self.d, text, self.font(size, True), 935).splitlines()
-            if len(lines) <= 4:
-                break
-        if len(lines) > 4:
-            raise ValueError("Source warnings exceed page space")
+    def household(self, kind, item):
+        withdrawal = kind == "household_withdrawals"
+        source, title, keys = CONTEXT_SPECS[kind]
+        y = self.card((225 if withdrawal else 330) if item else 83)
+        self.label(47, y+36, title, 34, 495)
+        if not item:
+            self.label(1032, y+36, "이번 조회 확인 불가", 30, 460, DOWN, "rm")
+            return
+        vals = [item["metrics"][k] for k in keys]
+        period = item["period"]
+        if withdrawal:
+            self.label(1032, y+36, period, 29, 470, MUTED, "rm")
+            limit = 25 * max(1, math.ceil(max(vals[:3])/25))
+            self.label(47, y+79, f"{source}  ·  활성 고객 중 순인출 비율  ·  막대 0~{limit}%", 28, 982, MUTED)
+            for i, label in enumerate(("전체", "소득 상위 10%", "중위소득 미만")):
+                x = 47 + 338*i
+                self.label(x, y+124, label, 28, 201)
+                self.label(x+306, y+124, f"{vals[i]:.1f}%", 32, 102, BLUE, "rm")
+                self.bar(x, y+158, 306, vals[i]/limit, BLUE)
+            self.label(47, y+197, f"소비액 중 투자자산 인출로 충당한 비율  {vals[3]:.1f}%   ·   주식 매도 여부는 미확인",
+                       28, 986, MUTED)
+        else:
+            self.label(1032, y+36, f"{source}   ·   {period}", 28, 477, MUTED, "rm")
+            limit = max(vals[:4]) or 1
+            for i, label in enumerate(("직접·간접 주식", "금융자산", "총자산", "순자산")):
+                row = y+83+40*i
+                self.label(47, row, label, 28, 202)
+                self.bar(264, row, 293, vals[i]/limit, GREEN if i == 0 else BLUE)
+                self.label(1032, row, f"{vals[i]:,.4f}조달러 (약 {vals[i]*self.rate:,.1f}조원)",
+                           28, 459, INK, "rm")
+            self.label(47, y+254, f"주식 비중   총자산의 {vals[4]:.1f}%  ·  금융자산의 {vals[5]:.1f}%",
+                       31, 684, GREEN)
+            self.label(1032, y+254, "막대는 최댓값 기준", 26, 274, MUTED, "rm")
+            self.label(47, y+297, "주식 비중이 클수록 가계 자산이 주가 변동에 민감해집니다.", 28, 983, MUTED)
+
+    def bar(self, x, y, width, fraction, color):
+        self.d.rounded_rectangle((x, y-9, x+width, y+9), 7, fill="#e2eaf4")
+        length = round(width*fraction)
+        if length:
+            self.d.rounded_rectangle((x, y-9, x+length, y+9), min(7, length//2), fill=color)
+
+    def finish(self, status_bytes):
+        self.label(40, self.next_y+19, "원화는 같은 환율을 적용한 참고액입니다. 잔액 그래프는 세로축을 확대했습니다.", 27, 996, MUTED)
+        self.label(40, self.next_y+56, "잔액 변화만으로 주식 매매를 알 수 없습니다. 가계 자료는 전기 비교가 없습니다.", 27, 996, MUTED)
+        notice = _source_notice(status_bytes)
+        color = DOWN if _source_error_labels(status_bytes) else MUTED
+        lines = _wrap_text_by_width(self.d, notice, self.font(27, True), 994).splitlines()
         for i, line in enumerate(lines):
-            self.label(43, 1143+i*37, line, size, 936, DOWN if _source_error_labels(status_bytes) else MUTED)
+            self.label(40, self.next_y+94+i*36, line, 27, 996, color)
+        return self.image.crop((0, 0, WIDTH, self.next_y+97+len(lines)*36))
 
 
 def render(data, status_bytes, state, expected_run, output_dir):
     rate, fx_date, checked, values, context = validate(data, status_bytes, state, expected_run)
-    titles = ("미국 증시 자금흐름", "MMF와 마진부채 추세", "가계 자산과 인출 현황")
-    pages = [_Page(i, t, checked, rate, fx_date) for i, t in enumerate(titles, 1)]
-    pages[0].overview(values, state, _source_error_labels(status_bytes))
-    pages[1].balances(values)
-    pages[2].context(context, status_bytes)
-    # The existing workflow archives this lossless contact sheet. Only individual
-    # pages are uploaded to Telegram, in a single album after parent validation.
+    report = _Report(checked, rate, fx_date)
+    for kind in SPECS:
+        report.indicator(kind, values.get(kind), state)
+    for kind in CONTEXT_SPECS:
+        report.household(kind, context.get(kind))
+    image = report.finish(status_bytes)
     output_dir.mkdir(parents=True, exist_ok=True)
-    archive = Image.new("RGB", (PAGE_SIZE[0], len(pages)*PAGE_SIZE[1]))
-    for i, (page, path) in enumerate(zip(pages, page_paths(output_dir))):
-        page.image.save(path, format="PNG")
-        archive.paste(page.image, (0, i*PAGE_SIZE[1]))
     path = output_dir / "us_fund_flow_chart.png"
-    archive.save(path, format="PNG")
+    image.save(path, format="PNG")
     return path
 
 
