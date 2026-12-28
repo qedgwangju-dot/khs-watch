@@ -173,6 +173,26 @@ class LiveQuality(unittest.TestCase):
         for mismatch in (terms.replace("나래", "다른기업"), terms.replace("내년", "지난해")):
             self.assertNotIn(mismatch, q.primary_headline_measure_core(title, lead + " " + mismatch))
 
+    def test_product_or_broadcast_growth_does_not_promote_company_earnings(self):
+        examples = (
+            ("모바일 쇼핑 매출 연평균 87% 성장",
+             "유통사는 자체 라이브커머스 방송의 매출이 연평균 87% 증가했다고 발표했다. 회당 평균 주문액도 40% 늘었다."),
+            ("겨울 생활용품 판매량 303% 증가",
+             "유통사는 신상품 출시 이후 판매량이 303% 늘었다고 밝혔다. 쇼핑 행사에서 소비자들의 관심을 모았다."),
+            ("단독 판매 행사 주문액 5배로",
+             "기획전이 진행된 자체 쇼핑몰 주문액이 5배로 늘었다. 참여 브랜드가 늘었다."),
+        )
+        for title, body in examples:
+            with self.subTest(title=title):
+                self.assertTrue(m.retail_metric_scope_reason(title, body))
+                self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+                for protected in ("영업이익 공시", "연결 매출 발표", "공급 계약 체결", "기존점 매출 동향", "수출 증가"):
+                    self.assertFalse(m.retail_metric_scope_reason(title + " " + protected, body))
+                for fact in ("연결 기준 매출액은 200억원을 기록했다.", "산업통상부 통계상 시장이 성장했다.",
+                             "회사는 매출 전망을 상향했다."):
+                    self.assertFalse(m.retail_metric_scope_reason(title, body + " " + fact))
+        self.assertFalse(m.retail_metric_scope_reason("기업 매출 87% 성장", "올해 공장 가동률이 오르며 매출이 87% 성장했다."))
+
     def test_unconfirmed_agency_rumour_does_not_inherit_old_profit(self):
         title = "배우 소속사 떠나나…결별설에 결정된 사항 없다"
         body = ("배우의 전속 계약과 관련해 소속사는 확정된 바는 없다고 밝혔다. "
