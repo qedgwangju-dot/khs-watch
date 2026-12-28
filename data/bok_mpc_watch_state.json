@@ -60,23 +60,23 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-28T08:45:13+09:00",
+    "updated_at_kst": "2026-12-28T15:07:33+09:00",
     "risk_score": 5,
     "grade_emoji": "🟠",
     "grade_label": "인상 압력 높음",
     "next_mpc_date": "2027-01-14",
-    "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
-    "next_mpc_verified": false,
-    "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
+    "next_mpc_source": "https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200755&mtgSe=A&pYear=2027",
+    "next_mpc_verified": true,
+    "next_mpc_source_type": null,
     "current_policy_rate": 3.25,
     "source_health": {
       "inflation": "ok",
       "household": "ok",
       "housing": "failed",
       "oil": "ok",
-      "rhetoric": "ok",
+      "rhetoric": "partial",
       "research": "ok",
-      "schedule": "planned"
+      "schedule": "ok"
     },
     "score_parts": {
       "물가": 2,
@@ -238,23 +238,23 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-28T08:45:13+09:00",
+        "updated_at_kst": "2026-12-28T15:07:33+09:00",
         "risk_score": 5,
         "grade_emoji": "🟠",
         "grade_label": "인상 압력 높음",
         "next_mpc_date": "2027-01-14",
-        "next_mpc_source": "https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201263&nttId=11066075",
-        "next_mpc_verified": false,
-        "next_mpc_source_type": "공식 연간 예정표(실시간 변경 미검증)",
+        "next_mpc_source": "https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200755&mtgSe=A&pYear=2027",
+        "next_mpc_verified": true,
+        "next_mpc_source_type": null,
         "current_policy_rate": 3.25,
         "source_health": {
           "inflation": "ok",
           "household": "ok",
           "housing": "failed",
           "oil": "ok",
-          "rhetoric": "ok",
+          "rhetoric": "partial",
           "research": "ok",
-          "schedule": "planned"
+          "schedule": "ok"
         },
         "score_parts": {
           "물가": 2,
