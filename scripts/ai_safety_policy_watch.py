@@ -3006,6 +3006,18 @@ def qsec_stage(item: dict) -> tuple[str,str] | None:
     except ValueError:
         finhost=""
     if finhost in ("fsc.go.kr","fss.or.kr","fsec.or.kr") and any(x in title for x in ("금융권","금융보안","금융위원회","금융감독원","금융보안원")):
+        # A planned meeting/roadmap is not an actual coordination body or testbed.
+        pending_terms=("예정","계획","추진","검토","논의","준비","목표","구축 방안","출범 방안")
+        if re.fullmatch(r"20\d{2}-\d{2}-\d{2}",date[:10]) and not any(x in title for x in pending_terms):
+            actual=""
+            if ("협의체" in title or "워킹그룹" in title or "작업반" in title) and any(x in title for x in ("출범","구성 완료","운영 개시","첫 회의 개최")):
+                actual="coordination_started"
+            elif ("테스트베드" in title or "시험환경" in title) and any(x in title for x in ("구축 완료","개소","운영 개시","검수 완료","가동 개시")):
+                actual="testbed_ready"
+            elif any(x in title for x in ("디지털자산","가상자산","거래소","거래지원")) and any(x in title for x in ("자율규제 확정","모범사례 개정 완료","모범규준 확정","보안기준 시행")):
+                actual="digital_asset_rules"
+            if actual:
+                return "qsec_kr",f"financial_{actual}_{date[:10]}"
         phase=""
         if any(x in title for x in ("최종 기준 확정","공동 기준 확정","가이드라인 확정","전환계획 확정")): phase="final_framework"
         elif any(x in title for x in ("시범사업 공모","입찰공고","입찰 공고","예산 확정","지원사업 공모")): phase="procurement_or_budget"

@@ -185,7 +185,64 @@ dict(document("google_crypto_policy_live","2027-01-05","Google","구글 현행 �
  ("Generative AI Prohibited Use Policy","Last Modified","Do not compromise the security"),
  ("현행 공식 약관에서 암호 해독 관련 금지 문구 확인. 12/27 모델 적용과 개정 예고의 후속 단계.",
   "실제 금융·통신·클라우드 PQC 발주와 전환 완료는 별도 추적."),()),followup=True,match_url=False),
+
+document("fsc_financial_roadmap_20261228","2026-12-28","비즈워치","금융권 PQC 간담회 개최·공동망·인증서·디지털자산 단계별 전환 방안",
+ ("https://news.bizwatch.co.kr/article/finance/2026/12/28/0018","https://n.news.naver.com/article/648/0000053843","https://www.yna.co.kr/view/AKR20261228107600002","https://ytn.co.kr/_ln/0102_202612281500158349","https://www.fnnews.com/news/202612281502110154"),
+ ("금융권 PQC 전환 간담회","28일","신진창","내년 1월","전자금융공동망","인증서","통신 구간","통신규약","카드결제","금감원","테스트베드","금결원","하이브리드","디지털자산","2분기","하반기","4분기","2028~2030년"),
+ ("12/20 보도상 12/23 위원장 주재 예정 → 12/28 신진창 부위원장 주재 간담회 개최 보도. 2027년 1월 민관 협의체 출범·로드맵·가이드라인 마련 계획; 로드맵 최종 확정·전환 완료 아님.",
+  "참석: 금융감독원·금융결제원·금융보안원, 업권별 협회, 디지털자산거래소 공동협의체(DAXA). 기존 암호화 데이터의 장기 보호와 기관 간 호환성 문제에 공동 대응.",
+  "5단계: 준비 → 현황 파악 → 핵심 시스템 우선 전환 → 전면 확대 → 완료. 회사 규모·시스템 중요도에 맞춰 일정 설정. 국가 중요 시스템 목표 2031년과 금융권 전체 일정은 구분.",
+  "우선 전환: 전자금융공동망 인증서와 기관 간 통신 동시 전환, 전자서명·암호키 크기 증가에 맞춘 전문·통신규약 통일, 대형 금융사의 인터넷뱅킹·카드결제. 대형사 전환계획 금감원 제출.",
+  "금융결제원 공동 테스트베드: 모의 서버·시험 인증기관에서 인증서 발급·폐기, 기관 간 암호통신, 거래 집중 시 처리속도·응답 지연·상호운용성 검증. 중소 금융사·핀테크에도 개방, PQC 프로그램 제공 계획.",
+  "금융보안원 암호자산 목록화 기준 및 기술 검토; 금융결제원과 공동 비상계획, 기존 암호와 PQC 병행 적용. 테스트·검수·장애 복구 조건은 실제 시행 자료로 추적.",
+  "디지털자산: 2027년 2분기 지갑 공개키 노출 최소화 자율규제, 하반기 코인 상장 양자보안 심사, 4분기 이용자 통신·본인인증 우선 전환, 2028~2030년 나머지 전산시스템 확대. 핫월렛 필요 최소자산 유지, 콜드월렛 공개키 노출 주소 보관 제한 방향. 향후 법령 반영 계획.",
+  "투자 연결: 인증서·전자서명·키관리·암호모듈·HSM·VPN·금융 전산·테스트 및 전환 서비스. 구체적인 예산·공급업체·발주·매출은 미공개; 가동 중단·인증 호환성·처리 지연 위험. 다음: 협의체 실제 출범, 가이드라인 확정, 공동망 시험환경 조달, 은행별 제출·실증·검수."),
+ (panel("간담회 진행 단계",[("12/20 보도","12/23 개최 예정"),("12/28","간담회 실제 개최 보도"),("2027년 1월","협의체 출범 예정"),("후속","로드맵·가이드라인 확정 확인")],"","기존 예정 보도와 이번 개최 보도 비교; 예산·수주·전환 완료 아님.","timeline"),
+  panel("금융권 전환 5단계",[("1","전환 준비"),("2","현황 파악"),("3","핵심 시스템 우선 전환"),("4","전면 확대"),("5","전환 완료")],"","계획 절차이며 실제 진척률은 미공개.","timeline"),
+  panel("디지털자산 전환 계획",[("2027년 2분기","지갑 보안 자율규제"),("2027년 하반기","상장 심사에 보안 반영"),("2027년 4분기","통신·본인인증 우선 전환"),("2028~2030년","나머지 전산시스템 확대")],"","발표된 목표 단계; 규제 발효·실제 완료와 구분.","timeline")),False),
 )
+
+def collect_fsc_roadmap(doc,get):
+    """One meeting, not one event per article. Check two distinct publishers.
+    Detailed-source facts are not promoted from a headline or a shorter recap.
+    """
+    urls=doc["urls"]
+    def fetch_checked(url):
+        try:
+            body=get(url)
+            return url,body,None
+        except Exception as exc:
+            return url,"",canonical(url)[0]+":"+type(exc).__name__
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows=list(pool.map(fetch_checked,(urls[0],urls[2],urls[3],urls[4])))
+    bodies={u:b for u,b,_ in rows}
+    failures=[err for _,_,err in rows if err]
+    def has(url,markers):
+        t=norm(bodies.get(url,""))
+        return len(t)>100 and all(norm(x) in t for x in markers)
+    detail=urls[0] if valid_body(doc,bodies.get(urls[0],""),urls[0]) else None
+    if not detail:
+        failures.append("bizwatch:detail_body_unverified")
+        u,b,err=fetch_checked(urls[1]);bodies[u]=b
+        if err:failures.append(err)
+        if valid_body(doc,b,u):detail=u
+    yna=has(urls[2],("28일","신진창","양자내성암호","1월","협의체","전자금융공동망","인증서","테스트베드","전환계획"))
+    ytn=has(urls[3],("28일","신진창","양자내성암호","1월","협의체","인터넷뱅킹시스템","카드결제시스템"))
+    news1=has(urls[4],("28일","신진창","2027년 2분기","2027년 4분기","2028~2030년","거래지원 모범사례","스테이블코인","법령"))
+    if not detail or not (yna or ytn or news1):
+        return doc,None,failures+["금융권 PQC 상세 본문 또는 독립 교차 확인 부족"]
+    facts=list(doc["facts"])
+    refs=[(detail,"비즈워치 상세 원문" if detail==urls[0] else "비즈워치 네이버 동일 기사")]
+    if yna:
+        refs.append((urls[2],"연합뉴스 독립 보도"))
+        if has(urls[2],("신용정보원","코스콤","주기적으로 보고","전담조직","워킹그룹","외부업체","합동 사전 모의훈련")):
+            facts.append("연합뉴스 추가: 신용정보원·코스콤도 참석. 대형사 책임자·전담조직·예산·전문인력 포함 계획과 주기적 보고, 핵심 시스템별 작업반, 외부 보안제품 암호기술 정보 공유, 공동 모의훈련 추진.")
+    if ytn:refs.append((urls[3],"YTN 독립 보도"))
+    if news1:
+        refs.append((urls[4],"뉴스1 독립 보도(파이낸셜뉴스 게재)"))
+        facts.append("뉴스1 추가: 거래지원 심사 및 보안 정보 공개, 백서 신고수리·수시공시·안전성 확보 의무와 스테이블코인 발행 심사에도 차세대 보안 요건 반영 검토. 자율규제 우선, 법제화·시행 미확정.")
+    facts.append("근거 범위: 상세 기사 및 독립 보도 본문 교차 확인. 금융위 보도자료와 첨부 원문은 별도 확인 대상; 기사만으로 최종 의무·예산 확정 처리하지 않음.")
+    return dict(doc,facts=tuple(facts),verified_links=tuple(refs)),detail,failures
 
 def observe_google_policy(doc,body,today):
     # Keep the current applicable policy separate from preview / blog / navigation.
@@ -216,6 +273,8 @@ def valid_body(doc,body,url=None):
     return len(t)>100 and any(all(norm(s) in t for s in group) for group in (markers,)+tuple(doc.get("alternate_markers",())))
 
 def collect_one(doc,get=fetch_text):
+    if doc["key"].endswith("fsc_financial_roadmap_20261228"):
+        return collect_fsc_roadmap(doc,get)
     errors=[]
     for url in doc["urls"]:
         try:
@@ -298,6 +357,8 @@ def enrich():
             if p["mode"]=="compare" and len(p["rows"])==2:
                 a,b=p["rows"]; lines.append("• "+html.escape(p["title"]+": "+f"{a[0]} {a[1]:,g}{p['unit']} → {b[0]} {b[1]:,g}{p['unit']}"))
         lines.append('<a href="'+html.escape(url,quote=True)+'">확인 출처: '+html.escape(source_label)+"</a>")
+        for link,label in doc.get("verified_links",()):
+            if link!=url:lines.append('<a href="'+html.escape(link,quote=True)+'">'+html.escape(label)+"</a>")
         added.append(event);panels.extend(dict(p,note=p["note"]+" | "+source_label+" "+doc["day"]) for p in doc["panels"])
         state.setdefault("tracked_policy_event_stages",{})[key.removeprefix("stage:")]={"source_url":url,"source":source_label,"status":"issuer_body_verified" if doc["issuer"] else "reported_body_verified_not_issuer","published_date":None if doc.get("observed_only") else doc["day"],"observed_date":today.isoformat(),"first_seen_at":dt.datetime.now(UTC).isoformat()}
     c=state.setdefault("last_collection",{})
@@ -508,6 +569,31 @@ def selftest():
     assert observe_google_policy(live,new+" Do not develop attacks on widely used cryptography.",today)[1]
     assert not observe_google_policy(live,new+" This page offers a preview.",today)[1]
     assert not already(live,{"seen":{"x":{"url":live["urls"][0]}}},[])
+    fsc=next(d for d in DOCS if d["key"].endswith("fsc_financial_roadmap_20261228"))
+    detail=" ".join(fsc["markers"])+" 상세 본문 "*40
+    cross="28일 신진창 양자내성암호 1월 협의체 인터넷뱅킹시스템 카드결제시스템 "+"독립 기사 "*40
+    def fsc_fixture(u):
+        if u==fsc["urls"][0]:return detail
+        if u==fsc["urls"][3]:return cross
+        raise OSError("synthetic unavailable")
+    fd,fu,fe=collect_one(fsc,fsc_fixture)
+    assert fu==fsc["urls"][0] and len(fd["verified_links"])==2
+    assert collect_one(fsc,lambda u:detail if u==fsc["urls"][0] else "unrelated")[1] is None
+    assert collect_one(fsc,lambda u:"제목만 금융권 PQC 전환 간담회")[1] is None
+    def fsc_alternate(u):
+        if u==fsc["urls"][1]:return detail
+        if u==fsc["urls"][3]:return cross
+        raise OSError("synthetic unavailable")
+    assert collect_one(fsc,fsc_alternate)[1]==fsc["urls"][1]
+    assert not already(fsc,{"tracked_policy_event_stages":{"policy_evidence:fsc_meeting_20261220":{}}},[])
+    assert already(fsc,{},[{"key":fsc["key"],"url":fsc["urls"][1]}])
+    from scripts.ai_safety_policy_watch import qsec_stage
+    def official(title):
+        return {"title":title,"published_at":"2027-01-15T00:00:00+00:00","url":"https://www.fsc.go.kr/example","publisher_url":"https://www.fsc.go.kr","source":"금융위원회"}
+    assert qsec_stage(official("금융권 PQC 전환 협의체 출범"))==("qsec_kr","financial_coordination_started_2027-01-15")
+    assert qsec_stage(official("금융권 PQC 공동 테스트베드 구축 완료"))==("qsec_kr","financial_testbed_ready_2027-01-15")
+    assert qsec_stage(official("금융권 PQC 전환 협의체 출범 예정")) is None
+    assert qsec_stage(official("금융권 PQC 공동 테스트베드 구축 추진")) is None
     assert len(explicit_pairs("신고 1,300건 → 22,300건"))==1
     assert not explicit_pairs("약 1,300건 → 22,300건 초과")
     assert not explicit_pairs("5개 → 30억원")
