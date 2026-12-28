@@ -193,6 +193,37 @@ class LiveQuality(unittest.TestCase):
                 self.assertTrue(m.non_catalyst_context(title, body))
                 self.assertFalse(m.non_catalyst_context(title + " " + exception, body))
 
+    def test_public_spending_and_advice_need_a_market_action(self):
+        cases = (
+            ("해솔구, 교육예산 120억 돌파…미래 인재 양성 투자",
+             "해솔구는 학교 교육 환경 개선 예산을 120억원으로 확정했다. "
+             "인공지능 교육과 로봇 방과 후 활동에 1억원을 투자한다.",
+             "local_school_spending_not_issuer_investment", "교육 장비 공급계약 체결"),
+            ("LH 경기지역본부, 민간 신축매입약정 주택 조기 착공 지원",
+             "지역본부는 착공 지연 해소를 위해 전담지원반을 운영한다. "
+             "담당 직원 4명이 행정절차 단축을 요청했다.",
+             "housing_administration_not_construction_start", "공공주택 2천 가구 착공 확정"),
+            ("[人사이트] 채권연구센터장 “단기 국고채 도입해 수요 넓혀야”",
+             "연구원은 정부가 단기물로 국채 발행 부담을 줄일 수 있다고 설명했다. "
+             "지난해 MMF 규모는 250조원이었다.",
+             "bond_policy_advice_without_issuance_change", "기재부, 단기 국채 발행 확정"),
+            ("직장인 물가 부담, 스텔스 증세 손볼까",
+             "정부는 근로소득세 과세표준 물가연동제를 대안 중 하나로 검토 중이다. "
+             "기존 과표구간은 18년째 그대로다.",
+             "household_tax_options_without_new_decision", "소득세법 개정안 국회 통과"),
+        )
+        for title, body, reason, action in cases:
+            with self.subTest(title=title):
+                self.assertEqual(m.assess(title, body)["reason"], reason)
+                self.assertFalse(m.non_catalyst_context(title + " " + action, body))
+                self.assertFalse(m.non_catalyst_context(title, action + ". " + body))
+        self.assertFalse(m.non_catalyst_context(
+            "정부, AI 인프라에 내년 교육 예산 배정", "전국 학교에 GPU 서버를 도입한다."))
+        self.assertFalse(m.non_catalyst_context(
+            "지방 공기업, 공공주택 착공 지연", "지역본부 지원반이 공사 중단과 PF 부도 원인을 조사한다."))
+        self.assertFalse(m.non_catalyst_context(
+            "연구원 “국고채 금리 반등”", "국고채 3년물 금리가 전일 대비 15bp 올랐다."))
+
     def test_certification_change_retains_threshold_date_and_benefit(self):
         title = "가정용 히트펌프 고효율 인증…공공기관 우선구매"
         scope = "히트펌프의 고효율 인증을 20㎾ 이하 가정용 제품으로 확대한다."
