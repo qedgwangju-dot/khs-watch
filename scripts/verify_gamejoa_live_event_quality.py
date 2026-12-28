@@ -866,6 +866,21 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(dict(first, source_title=title)))
         self.assertNotEqual(key, m.source_event_identity(dict(first, body_verified=False)))
 
+    def test_survey_edition_is_not_the_sales_reference_year(self):
+        first = ("우주항공산업 매출 13조 돌파…발사체 제작 급증",
+                 "26일 우주항공청이 발표한 '우주산업 및 항공제조산업 실태조사'에 따르면, "
+                 "지난해 국내 우주항공산업 기업 매출액은 13조4319억원으로 전년 대비 19.9% 증가했다.")
+        other = ("작년 국내 우주항공산업 매출 13.4조…전년 대비 19.9% 증가",
+                 "우주항공청은 26일 '2026년 우주산업·항공제조산업 실태조사' 결과를 발표했다. "
+                 "조사에 따르면 2025년 국내 우주산업·항공제조산업 기업의 전체 매출은 13조4319억원을 기록했다.")
+        key = self.assert_one_release(first, other, "institutional_release")
+        for old, new in (("2025년", "2024년"), ("2026년", "2025년"), ("26일", "25일"),
+                         ("우주항공청", "통계청"), ("4319", "4320"), ("항공제조", "항공수출"),
+                         ("발표했다", "수정 발표했다")):
+            with self.subTest(change=new):
+                self.assertNotEqual(key, m.source_event_identity(item((other[0], other[1].replace(old, new)))))
+        self.assertNotEqual(key, m.source_event_identity(item((first[0], first[1].replace("지난해", "올해")))))
+
     def test_survey_headline_threshold_is_not_a_second_exact_total(self):
         title = "벤처기업 매출 128조원 돌파"
         row = ("중기부가 발표한 벤처기업정밀실태조사 결과다. 지난해 기준 벤처기업 2만3456개사를 조사했다. "

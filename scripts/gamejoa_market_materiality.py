@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 194
+VERSION = 195
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -6594,7 +6594,19 @@ def institutional_release(title: str, text: str, published: str) -> tuple:
                     or re.search(r"정정|수정|상향|하향", detail)
                     or not (amount := korean_amount_value(value[1]))):
                 continue
-            key = (agency[1], stamp.isoformat(), canonical_source_fact(name[1]), amount, value[2])
+            label = canonical_source_fact(name[1])
+            if name[1].endswith("실태조사"):
+                # The survey edition can be this year while sales refer to last year.
+                # Preserve the legacy unprefixed key only for an explicit prior year.
+                period = re.search(r"(20\d\d년|지난해|작년|올해|내년)\s*(?:기준\s*)?$",
+                                   detail[:value.start()])
+                if period:
+                    if period[1] in {"지난해", "작년", f"{stamp.year - 1}년"}:
+                        joined = re.sub(r"(?<=[가-힣])(?:\s+및\s+|\s*·\s*)(?=[가-힣])", "및", name[1])
+                        label = canonical_source_fact(re.sub(rf"^{stamp.year}년\s*", "", joined))
+                    else:
+                        label += ":" + period[1]
+            key = (agency[1], stamp.isoformat(), label, amount, value[2])
             observations[key] = (row,) if detail == row else (row, detail)
             break
     return next(iter(observations.items())) if len(observations) == 1 else ()
