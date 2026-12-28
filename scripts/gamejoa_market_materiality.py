@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 181
+VERSION = 182
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -446,6 +446,9 @@ def focus_matches(title: str, sentence: str) -> bool:
     if DENIAL_HEADLINE.search(title) and not DENIAL_SOURCE.search(sentence):
         return False
     kind = focus_kind(title)
+    if kind == "commercial_order" and "예약" in title:
+        if forward_booking(title, sentence):
+            return True
     if kind == "breadth" and "융자" in title and "금융투자협회" in sentence:
         # A rotation headline can report a two-market credit balance rather
         # than advancing stocks. Require the same dated level AND streak.
@@ -1516,6 +1519,22 @@ def current_event_sentence(sentence: str) -> bool:
     """A retrospective action is context, not today's newly announced action."""
     return not (BACKGROUND.search(sentence) or HISTORICAL_ACTION.search(sentence)
                 or COMPANY_PROFILE.search(sentence) or PHOTO_DESCRIPTION.search(sentence))
+
+
+def historical_transaction_only(core: str, published: str) -> bool:
+    """Reject a prior-year deal as the entire update, not a comparator in a new action."""
+    try:
+        year = dt.date.fromisoformat(published[:10]).year
+    except ValueError:
+        return False
+    dates = re.findall(r"(?<!\d)((?:19|20)\d\d)년(?!\s*(?:만|간|째|전))", core)
+    if not dates or max(map(int, dates)) >= year - 1:
+        return False
+    if re.search(r"올해|금년|내년|이날|이번|이달|지난달|최근|현재|오늘|공시했|발표했|밝혔|"
+                 r"인수한|인수했던|인수해|이후|대비|처음|최초", core):
+        return False
+    return len(source_sentences(core)) == 1 and bool(re.search(
+        r"(?:인수|매각|합병|출시|설립|상장|계약을?\s*체결|지분.{0,24}확보)(?:했다|됐다|하였다|되었다)\.?$", core))
 
 
 def additional_committed_execution(body: str) -> list[str]:
@@ -6045,11 +6064,101 @@ def outlet_sales_terms(title: str, text: str, day: dt.date) -> tuple:
     return found.pop() if len(found) == 1 else ()
 
 
+def forward_booking(title: str, text: str) -> tuple:
+    """A reservation horizon is neither a booked order nor revenue."""
+    horizon = re.search(r"(20\d\d)년.{0,16}예약", title)
+    if not horizon or re.search(r"취소|철회|해지|지연|연기|확정|계약\s*체결|중단|정정", title):
+        return ()
+    product = re.search(r"가스\s*터빈|변압기|발전기|항공기|선박|전력\s*케이블|HBM\d*[A-Za-z]*", title, re.I)
+    if not product:
+        return ()
+    name = re.sub(r"\s", "", product[0]).casefold()
+    rows = source_sentences(source_reported_body(text))
+    for i, sentence in enumerate(rows):
+        if (name not in re.sub(r"\s", "", sentence).casefold()
+                or not re.search(horizon[1] + r"년\s*(?:출하|생산|인도|납품)?\s*물량까지\s*예약(?:을)?\s*(?:받고|받았)", sentence)
+                or re.search(r"취소|철회|못|않|정정|아니|관측|추정|가능성", sentence)):
+            continue
+        issuers = {n for n in re.findall(r"([A-Za-z가-힣0-9]{2,26})(?:은|는|이|가)\s", sentence)
+                   if n in title and n.casefold() not in {name, "물량", "예약", "수요", "공급", "부족", "공백"}}
+        if len(issuers) != 1:
+            continue
+        issuer = issuers.pop()
+        if i + 1 < len(rows):
+            plan = rows[i+1]
+            terms = re.search(r"연간\s*(\d[\d,]*)\s*(기|대|척).{0,32}생산\s*능력.{0,8}(20\d\d)년까지\s*"
+                              r"(\d[\d,]*)\s*\2(?:로|으로)\s*확대할\s*(?:계획|예정)", plan)
+            owner = re.match(r"([A-Za-z가-힣0-9]{2,26})(?:은|는|이|가)\s+(?!수요|주문|물량)", plan)
+            if (terms and name in re.sub(r"\s", "", plan).casefold()
+                    and (not owner or owner[1] in {issuer, "회사", "생산능력"})
+                    and not re.search(r"취소|철회|중단|못|않|아니|타사|경쟁사|다른\s*업체", plan)):
+                return (issuer, name, horizon[1], *terms.groups()), (sentence, plan)
+        return (), (sentence,)
+    return ()
+
+
+def scheduled_project_event(title: str, text: str, published: str) -> tuple:
+    """Bind a tentative project date to its site, industry and stage, not to a later signing."""
+    stage = re.search(r"입주\s*협약식|기공식|착공식|준공식", title)
+    if not stage:
+        return ()
+    date_re = re.compile(r"(내년|올해|20\d\d년)\s*(1[0-2]|[1-9])월\s*(3[01]|[12]\d|[1-9])일")
+    date = date_re.search(title)
+    sector = re.search(r"반도체|이차전지|배터리|데이터\s*센터|바이오|디스플레이|원전|풍력", title)
+    if not (date and sector) or re.search(r"정정|수정|확정|변경|연기|취소|보류|무산|체결|잇따라|승인|착공했다", title):
+        return ()
+
+    def resolve(match, today: dt.date):
+        year = (today.year + int(match[1] == "내년") if match[1] in ("내년", "올해")
+                else int(match[1][:4]))
+        return dt.date(year, int(match[2]), int(match[3]))
+
+    try:
+        today = dt.date.fromisoformat(published[:10])
+        target = resolve(date, today)
+        if target < today:
+            return ()
+    except ValueError:
+        return ()
+    sector_key, action = (re.sub(r"\s+", "", match[0]) for match in (sector, stage))
+    rows = source_sentences(source_reported_body(text))[:14]
+    if any(action in re.sub(r"\s+", "", r) and re.search(
+            r"정정|취소|확정했|최종\s*결정|변경됐|연기됐|개최했|열렸다", r) for r in rows):
+        return ()
+    for i, row in enumerate(rows):
+        compact = re.sub(r"\s+", "", row)
+        if (sector_key not in compact or action not in compact or not (when := date_re.search(row))
+                or not re.search(r"열릴|예정|계획|검토", row) or re.search(r"공식\s*확정|결정했|취소|정정|않|무산", row)):
+            continue
+        try:
+            if resolve(when, today) != target or date_re.search(row, when.end()):
+                return ()
+        except ValueError:
+            return ()
+        context = next((s for s in rows[i+1:i+4] if re.search(
+            r"변동\s*(?:여지|가능성)|공식\s*발표.{0,12}(?:미뤄|아직|전이)|확정되지\s*않", s)), "")
+        if not context:
+            continue
+        anchor = re.search(r"([가-힣]{2,8}권|[가-힣]{2,10}산단)\s*" + sector[0], title)
+        parties = set()
+        if anchor and anchor[1] in compact:
+            for line in rows:
+                if anchor[1] not in line or sector[0] not in line or "투자" not in line:
+                    continue
+                for a, b in re.findall(r"([A-Za-z가-힣0-9]{2,25})(?:와|과|·)\s*"
+                                       r"([A-Za-z가-힣0-9]{2,25})(?:가|이|의|는|은)\s", line):
+                    parties.add(tuple(sorted((a, b))))
+        terms = ((anchor[1], sector_key, action, target.isoformat(), "tentative", parties.pop())
+                 if len(parties) == 1 else ())
+        return terms, (row, context)
+    return ()
+
+
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
     "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
     "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure", "outlet_sales", "policy_meeting",
-    "contract_volume", "institutional_release", "krx_index_print",
+    "contract_volume", "institutional_release", "krx_index_print", "project_schedule", "capacity_booking",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -6143,7 +6252,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
                          r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
-                         r"예금|실태조사|시장|산업|협회|協|코스피|코스닥", title, re.I)):
+                         r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공식|준공식", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -6157,6 +6266,10 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         digest = hashlib.sha256(json.dumps(terms, ensure_ascii=False).encode()).hexdigest()
         return f"source_event:v2:{family}:{digest}"
 
+    if "예약" in title and (booking := forward_booking(title, text)) and booking[0]:
+        return identity("capacity_booking", *booking[0])
+    if (schedule := scheduled_project_event(title, text, published)) and schedule[0]:
+        return identity("project_schedule", *schedule[0])
     if snapshot := korean_index_snapshot(title, text, published):
         return identity("krx_index_print", *snapshot[0])
     if change := measured_market_change(title, text):

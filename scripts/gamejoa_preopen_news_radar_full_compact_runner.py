@@ -6149,6 +6149,33 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         _, quotes, flows = snapshot
         if fact := joined(quotes[0], *flows, *quotes[1:]) or joined(*quotes):
             return fact
+    if schedule := market_materiality.scheduled_project_event(title, source, published):
+        if fact := joined(*schedule[1]):
+            return fact
+    if booking := market_materiality.forward_booking(title, source):
+        if fact := joined(*booking[1]) or complete(booking[1][0]):
+            return fact
+
+    # Some profiles lead with an old acquisition. Only use the current
+    # segment result when the lead and the measurement name the same business.
+    if (re.search(r"M&A|인수|다변화", title, re.I)
+            and re.search(r"다변화|사업\s*확장|수요처|전방산업", title)
+            and any(market_materiality.historical_transaction_only(r, published) for r in rows)):
+        subject = re.search(r"(?:^|\]\s*)([가-힣A-Za-z0-9]{2,26})[,，]", title)
+        if subject and subject[1] in " ".join(rows[:5]):
+            lead = next((s for s in rows[:6] if subject[1] in s
+                         and re.search(r"사업.{0,14}(?:넓히|확대|확장)|수요처.{0,8}넓히", s)), "")
+            results = []
+            for i, sentence in enumerate(rows):
+                segment = re.match(r"올해\s*[1-4]분기\s*(?:누적\s*)?([가-힣A-Za-z ]{2,24})\s*부문\s*매출(?:액)?[은이]", sentence)
+                if (segment and re.search(r"\d[\d,]*억\s*원.{0,22}전년\s*동기\s*대비\s*\d+(?:\.\d+)?%\s*(?:증가|감소)", sentence)
+                        and not re.search(r"예상|전망|계획|추정", sentence)
+                        and subject[1] in " ".join(rows[max(0, i-2):i])
+                        and any(re.search(re.escape(segment[1].strip()) + r"\s*부문\s*매출", s)
+                                for s in rows[:min(6, i)])):
+                    results.append(sentence)
+            if len(results) == 1 and (fact := joined(lead, results[0])):
+                return fact
 
     # A prior market share is not evidence of a new approval. Require the
     # issuer, markets and products named in the headline in the grant itself.
@@ -15516,7 +15543,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     expected_covered_call = covered_call_market_assets_fact(title, source)
     if expected_covered_call and re.sub(r"\s+", "", expected_covered_call) != re.sub(r"\s+", "", core):
         errors.append("covered_call_market_size_or_population_mismatch")
-    if any(market_materiality.HISTORICAL_ACTION.search(row) for row in market_materiality.source_sentences(core)):
+    if (any(market_materiality.HISTORICAL_ACTION.search(row) for row in market_materiality.source_sentences(core))
+            or market_materiality.historical_transaction_only(core, str(alert.get("published") or ""))):
         errors.append('historical_action_replaces_current_headline_event')
     expected_observation = skydance_acquisition_financing_core(title, source)
     if not expected_observation:
