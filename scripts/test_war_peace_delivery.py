@@ -41,6 +41,11 @@ def acknowledge_offline_delivery(watch):
 
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
+        # Synthetic acknowledgements must not resemble live receipts in CI logs.
+        self.output = io.StringIO()
+        self.stdout_patch = patch('sys.stdout', self.output)
+        self.stdout_patch.start()
+        self.addCleanup(self.stdout_patch.stop)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)

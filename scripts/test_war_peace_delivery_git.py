@@ -25,6 +25,11 @@ IDENTITY = ['-c', 'user.name=War delivery regression', '-c',
 
 class GitDeliveryTests(unittest.TestCase):
     def setUp(self):
+        # Keep mocked Telegram responses out of the production validation log.
+        self.output = io.StringIO()
+        self.stdout_patch = patch('sys.stdout', self.output)
+        self.stdout_patch.start()
+        self.addCleanup(self.stdout_patch.stop)
         self.temporary = tempfile.TemporaryDirectory(prefix='war_delivery_git_')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
