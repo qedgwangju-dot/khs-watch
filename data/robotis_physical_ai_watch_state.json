@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-28T18:57:42.693101+00:00",
+  "updated_at": "2026-12-28T22:57:54.703156+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1291,9 +1291,7 @@
     "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212",
     "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
   ],
-  "last_selected": [
-    "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
-  ],
+  "last_selected": [],
   "groups": [
     "ess_battery",
     "humanoid_component_global",
@@ -1303,16 +1301,6 @@
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 51954777783,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-26T13:32:19.234595+00:00"
-    },
     {
       "run_id": 51957657431,
       "outcome": "normal_silence",
@@ -1583,39 +1571,33 @@
       "state_timestamp_utc": "2026-12-28T18:57:42.693101+00:00",
       "source_outcome": "partial",
       "verification_pending": 2
+    },
+    {
+      "run_id": 52403636463,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-28T22:57:54.703156+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 2
     }
   ],
   "last_delivery": {
-    "run_id": 52363117759,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
-    ],
-    "message_ids": [
-      529
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-28T18:57:42.693101+00:00",
+    "run_id": 52403636463,
+    "outcome": "normal_silence",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-28T22:57:54.703156+00:00",
     "source_outcome": "partial",
     "verification_pending": 2
   },
-  "last_selected_events": [
-    {
-      "key": "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914",
-      "group": "robotis",
-      "title": "로보티즈, 흑자전환 전망…우즈벡 공장 가동 '분수령' [종목e슈] - 이데일리",
-      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNcUZfcUJ2ejlwcWJhbWpTNE1MdG5hZVhuRFhRbkNfbWZybzFZM05mSVRfdnpwbEJRUE1Ccm1kUmsyVWNNRXk0Tm9fdWZFRDFFdlBMblNaNm1EUTlncTRRTWwwSEpUVmpTS0c0WUk0OG9vMnIxd3E5eHl5cnA0NHVYVw?oc=5",
-      "source": "이데일리",
-      "source_url": "https://www.edaily.co.kr",
-      "published": "2026-12-28T15:00:03+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1761,7 +1743,7 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-28T18:57:42.693101+00:00",
+    "checked_at_utc": "2026-12-28T22:57:54.703156+00:00",
     "queries_total": 492,
     "queries_fetched": 489,
     "queries_complete": 489,
@@ -2399,7 +2381,9 @@
       "title": "로보티즈, 흑자전환 전망…우즈벡 공장 가동 '분수령' [종목e슈] - 이데일리",
       "source": "이데일리",
       "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNcUZfcUJ2ejlwcWJhbWpTNE1MdG5hZVhuRFhRbkNfbWZybzFZM05mSVRfdnpwbEJRUE1Ccm1kUmsyVWNNRXk0Tm9fdWZFRDFFdlBMblNaNm1EUTlncTRRTWwwSEpUVmpTS0c0WUk0OG9vMnIxd3E5eHl5cnA0NHVYVw?oc=5",
-      "published": "2026-12-28T15:00:03+00:00"
+      "published": "2026-12-28T15:00:03+00:00",
+      "source_url": "https://www.edaily.co.kr",
+      "receipt_run_id": 52363117759
     }
   ],
   "freshness_expired": [],
