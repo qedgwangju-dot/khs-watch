@@ -6145,6 +6145,49 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    if disclosure := market_materiality.priced_disclosure(title, source, published):
+        issuer = disclosure[0][0]
+        parties, amount = disclosure[1]
+        # Keep the immediate lead if it identifies the end user, not just the buyer.
+        index = rows.index(parties)
+        if index and "공급" in title:
+            lead = rows[index-1]
+            if (issuer in lead and lead.endswith("공급한다.") and "예정" not in lead
+                    and any(k in title for k in re.findall(r"[A-Za-z]+\d+|[가-힣]{2,}", lead)
+                            if k not in (issuer, "공급한다", "이어"))
+                    and (fact := joined(lead, parties, amount))):
+                return fact
+        if fact := joined(parties, amount):
+            return fact
+
+    if ("유상증자" in title and "철회" in title and re.search(r"CB|전환사채", title)
+            and "발행" in title and not re.search(r"검토|연기|번복|계획|부인|추진", title)):
+        issuer = re.match(r"^(?:\[[^]]+\]\s*)?([가-힣A-Za-z0-9&.-]{2,30})[,，]", title)
+        amounts = re.findall(r"(\d[\d,.]*)\s*억", title)
+        if issuer and len(amounts) == 2:
+            for i, withdrawal in enumerate(rows[:12]):
+                if (issuer[1] not in withdrawal or "유상증자" not in withdrawal
+                        or not re.search(r"철회했다\.$", withdrawal)
+                        or not re.search(r"(?<![\d,.])" + re.escape(amounts[0]) + r"\s*억원", withdrawal)):
+                    continue
+                for financing in rows[i+1:i+4]:
+                    if (financing.startswith(("회사는 철회 당일", issuer[1] + "는 철회 당일", issuer[1] + "은 철회 당일"))
+                            and re.search(r"(?<![\d,.])" + re.escape(amounts[1]) + r"\s*억원.{0,25}전환사채.{0,15}발행을\s*결의했", financing)
+                            and not re.search(r"번복|발행\s*철회|취소|부인|연기|정정", financing)
+                            and (fact := joined(withdrawal, financing))):
+                        return fact
+
+    if (re.search(r"궤도|로켓", title) and "발사" in title and re.search(r"기록|돌파", title)
+            and (count := re.search(r"(\d+)회", title)) and not re.search(r"목표|계획|예상|누적", title)):
+        for launch, tally in zip(rows[:10], rows[1:11]):
+            if (re.search(r"상업용\s*위성\s*\d+개", launch) and "발사" in launch
+                    and re.search(r"궤도에\s*진입시켰다\.", launch)
+                    and re.search(r"(?:이날|이번)\s*궤도\s*발사는\s*" + count[1] + r"회째", tally)
+                    and any(country in launch and (country in title or short in title)
+                            for country, short in (("중국", "中"), ("미국", "美"), ("일본", "日"), ("한국", "韓")))
+                    and (fact := joined(launch, tally))):
+                return fact
+
     if statement := market_materiality.unsigned_chip_bill_statement(title, source, published):
         lead = next((re.sub(r"^.{0,45}연합뉴스(?=도널드 트럼프)", "", row) for row in rows[:6]
                      if "트럼프" in row and "반도체" in row and "서명" in row and "수출" in row), "")

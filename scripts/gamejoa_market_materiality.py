@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 175
+VERSION = 176
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4740,6 +4740,12 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
 
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
+    if (re.search(r"결별설|이적설|불화설|계약\s*만료설|떠나나|재계약\s*불발설", title)
+            and re.search(r"배우|가수|연예인|매니지먼트|소속사|전속\s*계약", body[:750])
+            and re.search(r"결정된\s*(?:사항|바|것)[은이가]?\s*없|확정된\s*(?:사항|바|것)[은이가]?\s*없|"
+                          r"확인\s*불가|사실무근|논의\s*중|입장\s*없", title + " " + body[:750])
+            and not re.search(r"공시|지분\s*(?:매각|취득)|인수\s*확정|영업손실|실적\s*발표|계약\s*해지\s*확정", title)):
+        return "unconfirmed_talent_rumour_not_issuer_results"
     if (re.search(r"청약\s*일정|무순위\s*(?:공급|청약)|청약\s*캘린더", title)
             and re.search(r"건설사|아파트|가구|세대|무순위", body[:850])
             and not re.search(r"IPO|공모주|증자|리츠|공시|부도|미분양|PF|규제|청약률|경쟁률|제도", title, re.I)):
@@ -5501,6 +5507,53 @@ def bok_annual_guidance_observation(title: str, text: str, published: str) -> tu
     return day.isoformat(), year, rate, direction
 
 
+def priced_disclosure(title: str, text: str, published: str) -> tuple:
+    """Bind a quoted contract and the immediately following price to a dated disclosure."""
+    if (not re.search(r"계약|수주|공급", title) or not re.search(r"공시했다", text[:1800])
+            or re.search(r"철회|정정|취소|변경|증액|감액|추가|연장|납품\s*개시|완료|전망|예상|공급설|해지|지연", title)):
+        return ()
+    rows = source_sentences(text[:1800])
+    party = r"[A-Za-z0-9가-힣&·.-]{2,30}"
+    terms = {}
+    for row, amount_row in zip(rows, rows[1:]):
+        signed = re.search(
+            rf"(?P<issuer>{party})[은는이가]\s+(?P<buyer>{party})(?:와|과)\s*['‘“\"]"
+            r"(?P<subject>[^'’”\"]{3,60})['’”\"]\s*(?:공급\s*)?계약을\s*체결했다고\s*(?P<day>\d{1,2})일\s*공시했다\.$", row)
+        if not signed or signed["issuer"] not in title or signed["buyer"] in ("고객사", "미공개", "비공개"):
+            continue
+        day = recent_source_dateline(published, signed["day"])
+        price = re.match(r"(?:이번\s*)?계약\s*금액은\s*" + SOURCE_MONEY, amount_row)
+        if (not day or not price or price[2] != "원" or not amount_row.endswith(".")
+                or not re.search(r"매출.{0,25}\d+(?:\.\d+)?%", amount_row)
+                or re.search(r"정정|변경|추가|증액|감액|해지|최대|최소|미확정|유동적", row + amount_row)):
+            continue
+        exact = korean_amount_value(price[1])
+        if not exact or len(exact) > 20 or not int(exact):
+            continue
+        subject = canonical_source_fact(signed["subject"])
+        # The headline can round to whole eok; two different exact prices
+        # never share a key, even if their headlines round to the same number.
+        headline_amounts = re.findall(r"(?<![\d.])(\d[\d,]*(?:\.\d+)?)\s*억(?:원)?", title)
+        if len(headline_amounts) > 1 or re.search(r"억\s*(?:달러|위안|유로|엔)|조\s*\d", title):
+            continue
+        if headline_amounts:
+            amount = headline_amounts[0].replace(",", "")
+            if not re.fullmatch(r"\d{1,12}(?:\.\d{1,8})?", amount):
+                continue
+            quoted = Decimal(amount)
+            if (Decimal(exact) / 10**8).quantize(quoted, rounding="ROUND_HALF_UP") != quoted:
+                continue
+        tokens = re.findall(r"[A-Za-z]+\d+[A-Za-z0-9-]*|[가-힣]{2,}", signed["subject"])
+        if not any(k in title for k in tokens if k not in ("양산", "공급", "계약", "납품", "사업", "제조")):
+            continue
+        models = set(re.findall(r"(?<![A-Za-z0-9])[A-Za-z]+\d+[A-Za-z0-9-]*", title.upper()))
+        if models and not all(model in signed["subject"].upper() for model in models):
+            continue
+        key = (signed["issuer"], signed["buyer"], subject, day.isoformat(), exact)
+        terms[key] = (row, amount_row)
+    return next(iter(terms.items())) if len(terms) == 1 else ()
+
+
 def unsigned_chip_bill_statement(title: str, text: str, published: str) -> tuple:
     """Distinguish a dated presidential statement from a warning, veto or enactment."""
     if (not all(word in title for word in ("트럼프", "반도체", "서명"))
@@ -5676,7 +5729,7 @@ def sales_change_observation(title: str, text: str) -> tuple:
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
     "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
-    "unsigned_chip_bill", "ex_dividend_report",
+    "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5687,7 +5740,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
     if not title or not text or not (
             _BENCHMARK_TITLE.search(title)
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
-                         r"벤처|중소기업|창업기업|여성기업|제조업|제조기업", title, re.I)):
+                         r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -5723,6 +5776,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("unsigned_chip_bill", *statement[0])
     if report := ex_dividend_report(title, text, published):
         return identity("ex_dividend_report", *report[0])
+    if disclosure := priced_disclosure(title, text, published):
+        return identity("priced_disclosure", *disclosure[0])
     if terms := _shipment_forecast_terms(title, text, day):
         return identity("memory_shipment_forecast", *terms)
     if details := disclosed_investment_breakdown(title, text):
