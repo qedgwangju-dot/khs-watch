@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 186
+VERSION = 187
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -6185,10 +6185,61 @@ def numbered_threshold_decision(title: str, text: str, published: str) -> tuple:
     return key, (actions[0],) if set(amounts) <= stated else (actions[0], row)
 
 
+@lru_cache(maxsize=128)
+def indexed_survey_release(title: str, text: str, published: str) -> tuple:
+    """Bind different angles on one named survey to the same sample and measured indices."""
+    if (not re.search(r"(?:전망|동향|경기|실태)\s*조사", text[:1600])
+            or re.search(r"정정|수정|변경|오류|재공표|잠정|확정|철회|계약|수주|상장|신설|속보치", title)):
+        return ()
+    rows = source_sentences(source_reported_body(text))[:22]
+    if re.search(r"정정했|수정치|집계\s*오류|변경됐|정정\s*발표", " ".join(rows[:10])):
+        return ()
+    reports = {}
+    for i, row in enumerate(rows[:10]):
+        survey = re.search(r"['‘“\"](20\d\d년[^'’”\"]{2,48}?(?:전망|동향|경기|실태)\s*조사)['’”\"]", row)
+        agency = re.search(r"((?:한국|대한|전국)[가-힣]{1,22}(?:협회|회의소|연합회|연구원|진흥원|은행))"
+                           r"(?:은|는|이|가|에서)\s", row)
+        date = re.search(r"(?<!\d)(\d{1,2})일", row)
+        sample = re.findall(r"(\d[\d,]*)\s*(개사|개\s*기업|개\s*업체|명)", row)
+        if (not survey or not agency or not date or len(sample) != 1 or not re.search(r"발표|공개|공표", row)
+                or not (stamp := recent_source_dateline(published, date[1]))):
+            continue
+        name = canonical_source_fact(re.sub(r"R&D", "연구개발", survey[1], flags=re.I))
+        topic = re.sub(r"20\d\d년|\d분기|(?:전망|동향|경기|실태)조사$", "", name)
+        if len(topic) < 3 or topic not in canonical_source_fact(re.sub(r"R&D", "연구개발", title, flags=re.I)):
+            continue
+        for headline in rows[i:i+2]:
+            measure = re.search(r"([가-힣]{2,10}?)\s*(?:전망|경기)?지수\s*\(([A-Z]{2,6})\)"
+                                r"(?:는|은|가|이)\s*(\d+(?:\.\d+)?)(?=,|\s|로|으로|이다)", headline)
+            if not measure or not re.search(r"집계됐|기록했|나타났", headline):
+                continue
+            terms = [(measure[1], _normalized_decimal_rate(measure[3]))]
+            evidence = list(dict.fromkeys((row, headline)))
+            # A sector-specific value elsewhere in the story is not the aggregate.
+            if measure[1] == "투자":
+                for other in rows[i:]:
+                    staff = re.search(r"(?:^|,\s*|내년\s+|전체\s+)인력\s*" + re.escape(measure[2])
+                                      + r"(?:는|가)\s*(\d+(?:\.\d+)?)(?=로|으로|이다)", other)
+                    if staff:
+                        terms.append(("인력", _normalized_decimal_rate(staff[1])))
+                        if other not in evidence:
+                            evidence.append(other)
+                        break
+                if len(terms) != 2:
+                    continue
+            size, unit = sample[0]
+            key = ("survey_index", agency[1], stamp.isoformat(), name, int(size.replace(",", "")),
+                   "명" if unit == "명" else "기업", measure[2], tuple(terms))
+            reports[key] = tuple(evidence)
+    return next(iter(reports.items())) if len(reports) == 1 else ()
+
+
 def institutional_release(title: str, text: str, published: str) -> tuple:
     """Identify a publication across different headline metrics, never by topic alone."""
     if decision := numbered_threshold_decision(title, text, published):
         return decision
+    if survey := indexed_survey_release(title, text, published):
+        return survey
     if (not re.search(r"예금|매출|실태조사|시장|산업|협회|協|착공|주택\s*공급|사업\s*기간|공사비", title)
             or re.search(r"정정|수정|상향|하향|철회|반박|잠정|확정|재공표|속보치|개정|계약|상장|체결|공시", title)):
         return ()
@@ -6631,7 +6682,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
                          r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
                          r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공|준공식|공업|물동량|주택\s*공급|사업\s*기간|공사비|"
-                         r"가스전|유전|광산|발전소|시행|도입|적용", title, re.I)):
+                         r"가스전|유전|광산|발전소|시행|도입|적용|연구개발|R&D|조사|지수|전망", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
