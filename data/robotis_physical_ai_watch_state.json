@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-28T12:23:49.055094+00:00",
+  "updated_at": "2026-12-28T18:57:42.693101+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1288,27 +1288,21 @@
     "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
     "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6",
     "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
-    "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212"
+    "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212",
+    "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
+  ],
   "groups": [
     "ess_battery",
     "humanoid_component_global",
+    "hyundai_atlas_rollout",
     "lg_factory_loop",
     "robotis",
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 51950443765,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-26T12:55:00.169647+00:00"
-    },
     {
       "run_id": 51954777783,
       "outcome": "normal_silence",
@@ -1569,21 +1563,59 @@
       "state_timestamp_utc": "2026-12-28T12:23:49.055094+00:00",
       "source_outcome": "partial",
       "verification_pending": 2
+    },
+    {
+      "run_id": 52363117759,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
+      ],
+      "message_ids": [
+        529
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-28T18:57:42.693101+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 2
     }
   ],
   "last_delivery": {
-    "run_id": 52294102306,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-28T12:23:49.055094+00:00",
+    "run_id": 52363117759,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914"
+    ],
+    "message_ids": [
+      529
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-28T18:57:42.693101+00:00",
     "source_outcome": "partial",
     "verification_pending": 2
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914",
+      "group": "robotis",
+      "title": "로보티즈, 흑자전환 전망…우즈벡 공장 가동 '분수령' [종목e슈] - 이데일리",
+      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNcUZfcUJ2ejlwcWJhbWpTNE1MdG5hZVhuRFhRbkNfbWZybzFZM05mSVRfdnpwbEJRUE1Ccm1kUmsyVWNNRXk0Tm9fdWZFRDFFdlBMblNaNm1EUTlncTRRTWwwSEpUVmpTS0c0WUk0OG9vMnIxd3E5eHl5cnA0NHVYVw?oc=5",
+      "source": "이데일리",
+      "source_url": "https://www.edaily.co.kr",
+      "published": "2026-12-28T15:00:03+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1729,54 +1761,14 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-28T12:23:49.055094+00:00",
+    "checked_at_utc": "2026-12-28T18:57:42.693101+00:00",
     "queries_total": 492,
-    "queries_fetched": 479,
-    "queries_complete": 479,
+    "queries_fetched": 489,
+    "queries_complete": 489,
     "fetch_failures": [
       {
-        "query_hash": "5713e1fdfb17",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "141deb3c990c",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "270d62cbf976",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "312267eda8ec",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "9f79aa50d5bb",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "19555325416e",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "724b83d90d3d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "cffe19d9ca13",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "8e5f04f4975f",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "790f058b7564",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "96d9ff2065c9",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+        "query_hash": "c0f58993d5cc",
+        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
       },
       {
         "query_hash": "0730ad9d1616",
@@ -1847,7 +1839,7 @@
         "title": "[CES 2027] 이족보행 클로이드부터 116형 마이크로 RGB까지…LG전자, 피지컬 AI 총공세 - 위키리크스한국",
         "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBDb0xEZU9FSTZHczRQWkNnX3dDc2QzcFlhVWNIem9GWWNDQjloTWJQWEJnYUNWeHlnX3lqd201OExIci0tS2tuZ0ZSVS1leFhrRVdYMnVOdjducmFBazJkYnhpNWtzYzBzX2g0WmZWZGE?oc=5",
         "description": "[CES 2027] 이족보행 클로이드부터 116형 마이크로 RGB까지…LG전자, 피지컬 AI 총공세 위키리크스한국",
-        "published": "2026-12-28T09:13:19+00:00",
+        "published": "2026-12-28T09:13:00+00:00",
         "source": "위키리크스한국",
         "source_url": "https://www.wikileaks-kr.org",
         "key": "60cbbe1fd58da2adee286b35dac4e4063c84886488944ac600f1ad488b66cd57",
@@ -2400,6 +2392,14 @@
       "published": "2026-12-28T05:57:50+00:00",
       "source_url": null,
       "receipt_run_id": 52252545616
+    },
+    {
+      "key": "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914",
+      "group": "robotis",
+      "title": "로보티즈, 흑자전환 전망…우즈벡 공장 가동 '분수령' [종목e슈] - 이데일리",
+      "source": "이데일리",
+      "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNcUZfcUJ2ejlwcWJhbWpTNE1MdG5hZVhuRFhRbkNfbWZybzFZM05mSVRfdnpwbEJRUE1Ccm1kUmsyVWNNRXk0Tm9fdWZFRDFFdlBMblNaNm1EUTlncTRRTWwwSEpUVmpTS0c0WUk0OG9vMnIxd3E5eHl5cnA0NHVYVw?oc=5",
+      "published": "2026-12-28T15:00:03+00:00"
     }
   ],
   "freshness_expired": [],
