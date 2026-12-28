@@ -711,6 +711,23 @@ class LiveQuality(unittest.TestCase):
         for name in ("한빛전자", "H사(123456)", "H사 거래정지", "H사 상장적격성 심사"):
             self.assertFalse(m.non_catalyst_context(title, body.replace("H사", name)))
 
+    def test_closing_print_does_not_depend_on_the_publishers_session_verb(self):
+        title = "코스피, 장 막판 낙폭 키우며 5130선 후퇴"
+        first = "26일 코스피가 반도체주 약세로 하락했다. 한국거래소에 따르면 이날 코스피는 전 거래일보다 2.05% 내린 5139.09에 거래를 마쳤다."
+        alt = "코스피 2% 하락해 5130선 마감"
+        second = "26일 한국거래소에 따르면 코스피 지수는 전 거래일 대비 107.34p(2.05%) 내린 5,139.09에 장을 마감했다."
+        key = self.assert_one_release((title, first), (alt, second), "krx_index_print")
+        self.assertIn("5139.09", q.primary_headline_measure_core(title, first, DAY))
+        for verb in ("장을 마쳤다", "거래를 마쳤다", "거래를 마감했다", "마감했다"):
+            self.assertEqual(key, m.source_event_identity(item((alt, second.replace("장을 마감했다", verb)))))
+        for verb in ("장을 시작했다", "거래를 시작했다", "개장했다"):
+            opening = second.replace("장을 마감했다", verb)
+            self.assertEqual(m.korean_index_snapshot("코스피 하락 출발", opening, DAY)[0][1], "open")
+            self.assertFalse(m.korean_index_snapshot(alt, opening, DAY))
+        for a, b in (("26일", "25일"), ("5139.09", "5139.10"), ("2.05%", "2.06%"), ("코스피", "코스닥")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, first.replace(a, b)))))
+        self.assertFalse(m.korean_index_snapshot("정정 " + alt, second, DAY))
+
     def test_index_reprints_match_by_session_time_and_level(self):
         title = "코스피 약세, 코스닥은 상승 전환"
         kospi = "26일 한국거래소에 따르면 오후 12시 53분 기준 코스피는 전 거래일 대비 53.51p(1.02%) 내린 5192.92에 거래되고 있다."

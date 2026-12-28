@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 184
+VERSION = 185
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -6334,8 +6334,10 @@ REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
 _KR_INDEX_PRINT = re.compile(
     r"(?P<market>코스피|코스닥)\s*(?:지수)?(?:는|가|은|이)\s*전\s*(?:거래일|장|일)\s*(?:대비|보다)"
     r"\s*(?:[\d,.]+\s*(?:p|포인트)\s*\()?(?P<rate>\d+(?:\.\d+)?)%\)?\s*"
-    r"(?P<direction>내린|오른|하락한|상승한)\s*(?P<level>\d[\d,]*\.\d+)(?:에|으로|로|을|를)\s*"
-    r"(?P<stage>거래되고\s*있다|거래\s*중이다|거래를\s*시작했다|개장했다|출발했다|마감했다|장을\s*마쳤다)\.",
+    r"(?P<direction>내린|오른|하락한|상승한)\s*(?P<level>\d[\d,]*\.\d+)\s*(?:포인트)?(?:에|으로|로|을|를)\s*"
+    r"(?:(?P<live>거래되고\s*있다|거래\s*중이다)|"
+    r"(?P<open>(?:거래를|장을)\s*시작했다|개장했다|출발했다)|"
+    r"(?P<close>(?:(?:거래를|장을)\s*)?마감했다|(?:거래를|장을)\s*마쳤다))\.",
     re.I,
 )
 
@@ -6369,8 +6371,8 @@ def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
             return ()
         if any(int(n) != date.month for n in re.findall(r"(?<!\d)(\d{1,2})월", row)):
             return ()
-        session = ("live" if match["stage"].endswith(("있다", "중이다")) else
-                   "close" if match["stage"].startswith(("마감", "장")) else "open")
+        # Both opening and closing reports can start with "거래를" or "장을".
+        session = match.lastgroup
         time = re.search(r"(오전|오후)\s*(1[0-2]|[1-9])시\s*([0-5]?\d)분\s*(?:기준|현재)", row)
         if session == "live":
             if not time and (not stamp or re.search(r"오전|오후|\d시|\d:\d", row)):

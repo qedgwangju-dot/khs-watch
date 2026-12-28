@@ -1426,6 +1426,26 @@
       "source_event_identity": "source_event:v2:institutional_release:6c0724be6a562a4a4d3ace7e4b669ea0c745b8128fe9980b39589a6101b2cad4",
       "run_id": 52241630649,
       "message_id": 6321
+    },
+    {
+      "source_title": "코스피, 장 막판 낙폭 키우며 5130선으로 후퇴…반도체 투톱 '휘청'",
+      "link": "https://www.newsis.com/view/NISX20261228_0003926208",
+      "source_published_kst": "2026-12-28T15:53+09:00",
+      "source_body_sha256": "923fbf3321196f3a090d96abd6e6103eca5c2fd47dca121ab4a670359f1b496a",
+      "source_body_digest": "aadbc978989f2a8e1e7c529ef6358cad7848de0a001fc9c99983f74c56796cbd",
+      "source_event_identity": "source_event:v2:krx_index_print:dac8e6e25dd94e0821851c6f0a2af5fcc5f79129c953080bfad4a1e7b498a859",
+      "run_id": 52244839423,
+      "message_id": 6322
+    },
+    {
+      "source_title": "코스피 2% 하락해 5130선 마감⋯배당 막차에도 짐 싼 개미",
+      "link": "https://www.etoday.co.kr/news/view/2665956",
+      "source_published_kst": "2026-12-28T16:00+09:00",
+      "source_body_sha256": "6634be0bca74f93dc2d394a3ce386aecfd5cca3636ab2c6473ef8c6db85f075b",
+      "source_body_digest": "fb049d862534af130ae893c606478813712e8d42eff865bd6a0ceaa6dd895982",
+      "source_event_identity": "source_event:v2:krx_index_print:dac8e6e25dd94e0821851c6f0a2af5fcc5f79129c953080bfad4a1e7b498a859",
+      "run_id": 52244839423,
+      "message_id": 6322
     }
   ]
 }
