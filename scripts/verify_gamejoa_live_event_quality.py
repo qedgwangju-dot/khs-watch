@@ -124,6 +124,57 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(item((title, first.replace(a, b)))))
         self.assertNotEqual(key, m.source_event_identity(item((title + " 장중 실제 하락폭", first))))
 
+    def test_only_old_transaction_is_not_a_current_update(self):
+        title = "[기업 탐방] 한빛전자, M&A로 전방산업 다변화"
+        old = "한빛전자는 2023년 장비업체 새빛을 인수했다."
+        self.assertTrue(m.historical_transaction_only(old, DAY))
+        self.assertIn("historical_action_replaces_current_headline_event", q.source_core_fact_errors(item((title, old))))
+        self.assertFalse(m.historical_transaction_only("한빛전자는 2023년 인수한 새빛을 올해 매각했다.", DAY))
+        self.assertFalse(m.historical_transaction_only(old.replace("2023", "2026"), DAY))
+        self.assertFalse(m.historical_transaction_only(old, ""))
+        lead = "한빛전자가 의료 분야로 사업 영역을 넓히고 있다."
+        context = "장비 부문 매출은 회복세다."
+        measured = "올해 3분기 누적 장비 부문 매출은 120억원으로 전년 동기 대비 15% 증가했다."
+        body = " ".join((lead, context, old, "한빛전자는 수요처도 늘렸다.", measured))
+        result = measured.replace("전년 동기 대비", "전년비")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), lead + " " + result)
+        self.assertNotIn(result, q.primary_headline_measure_core(title, body.replace("장비 부문 매출은 회복", "제약 부문 매출은 회복"), DAY))
+        self.assertNotIn(result, q.primary_headline_measure_core(title, body.replace("올해", "다른전자는 올해"), DAY))
+
+    def test_forward_booking_is_not_a_firm_order_or_different_capacity(self):
+        title = "한빛산업, 가스터빈 2031년 물량까지 예약…수주 공백 메워"
+        fact = "한빛산업은 가스터빈 2031년 출하 물량까지 예약을 받고 있다."
+        plan = "밀려드는 수요에 대응해 연간 8기 수준인 대형 가스터빈 생산능력도 2028년까지 12기로 확대할 계획이다."
+        body = fact + " " + plan
+        alt = "2031년까지 가스터빈 예약 받는 한빛산업"
+        key = self.assert_one_release((title, body), (alt, body.replace("출하", "생산")), "capacity_booking")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), body)
+        self.assertTrue(m.core_focus_aligned(title, body))
+        for old, new in (("2031", "2032"), ("2028", "2029"), ("12기", "13기"),
+                         ("예약을 받고", "예약을 받지 않고"), ("밀려드는 수요에 대응해", "다른전자는")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(old, new)))))
+        self.assertNotIn("12기", q.primary_headline_measure_core(title, body.replace("밀려드는 수요에 대응해", "타사는"), DAY))
+        self.assertFalse(m.forward_booking(title + " 계약 체결", body))
+        self.assertFalse(m.forward_booking(title, body.replace("한빛산업", "한빛기계")))
+
+    def test_tentative_calendar_keeps_uncertainty_and_only_same_parties_match(self):
+        title = "호남권 반도체 입주 협약식 내년 1월 7일 열릴 듯"
+        site = "호남권 반도체 입주 협약식이 내년 1월 7일 열릴 예정으로 알려졌다."
+        caveat = "기업 일정에 따라 변동 여지가 있어 아직 공식 발표 전이다."
+        firms = "호남권 반도체 단지에 한빛전자와 새빛전자가 공동 투자한다."
+        body = " ".join((site, caveat, firms))
+        alt = title.replace("내년", "2027년").replace("입주 협약식", "입주협약식")
+        key = self.assert_one_release((title, body), (alt, body.replace("한빛전자와 새빛전자", "새빛전자와 한빛전자")),
+                                      "project_schedule")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), site + " " + caveat)
+        for old, new in (("호남권", "충청권"), ("새빛전자", "다른전자"), ("7일", "8일"),
+                         ("입주 협약식", "착공식"), ("내년", "올해"), ("1월 7일", "2월 30일")):
+            self.assertNotEqual(key, m.source_event_identity(item((title.replace(old, new), body.replace(old, new)))))
+        for change in ("확정", "취소", "연기"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + " " + change, body))))
+        self.assertNotEqual(key, m.source_event_identity(item((title, site + " " + caveat))))
+        self.assertFalse(m.scheduled_project_event(title, body + " 입주협약식이 취소됐다.", DAY))
+
     def test_weak_hooks_and_historical_figures_are_not_new_market_events(self):
         cases = [
             ("[오늘의 청약 일정] 부산 아파트 무순위 공급", "아파트 2가구에 대한 청약이 진행된다.", "공모주 청약 일정"),
@@ -405,10 +456,19 @@ class LiveQuality(unittest.TestCase):
         proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6280, 6286)]
         self.assertEqual(len(proofs), 2)
         self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
+        self.check_delivery_proofs(proofs, "2026-12-27T17:35+09:00")
+
+    def test_schedule_and_booking_need_distinct_verified_receipts(self):
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] == 6317]
+        self.assertEqual({p["source_event_identity"].split(":")[2] for p in proofs},
+                         {"capacity_booking", "project_schedule"})
+        self.check_delivery_proofs(proofs, "2026-12-28T14:23:56+09:00")
+
+    def check_delivery_proofs(self, proofs, received):
         for p in proofs:
             key = "event:" + tg.digest_seen(p["source_event_identity"])
-            prior = dict(link=p["link"], title=p["source_title"], first_seen_kst="2026-12-27T17:35+09:00",
-                         source_body_digest=p["source_body_digest"], lanes={"live": "2026-12-27T17:35+09:00"})
+            prior = dict(link=p["link"], title=p["source_title"], first_seen_kst=received,
+                         source_body_digest=p["source_body_digest"], lanes={"live": received})
             for edits in (dict(source_body_digest="0"*64), dict(title="다른 기사"), dict(link="https://news.example/other"),
                           dict(first_seen_kst="2026-12-26T17:35+09:00")):
                 state = {"seen": {"old": dict(prior, **edits)}}
