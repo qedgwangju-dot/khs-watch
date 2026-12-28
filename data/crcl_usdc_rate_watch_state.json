@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-29T00:38:49+09:00",
+  "updated_at_kst": "2026-12-29T01:03:34+09:00",
   "circle": {
     "date": "2026-12-21",
     "circulation_usd_b": 67.8,
@@ -51,17 +51,17 @@
   },
   "crcl": {
     "date": "2026-12-28",
-    "close": 46.1349983215332,
+    "close": 45.935001373291016,
     "prev_date": "2026-12-24",
     "prev_close": 47.90999984741211,
-    "daily_pct": -3.7,
+    "daily_pct": -4.12,
     "source": "Yahoo Finance daily chart",
     "source_url": "https://finance.yahoo.com/quote/CRCL/history/",
     "crosscheck_source": "ChartExchange historical",
     "crosscheck_date": "2026-12-28",
-    "crosscheck_close": 46.11,
-    "crosscheck_daily_pct": -3.76,
-    "crosscheck_gap_pct": 0.0542,
+    "crosscheck_close": 45.94,
+    "crosscheck_daily_pct": -4.11,
+    "crosscheck_gap_pct": 0.0109,
     "crosscheck_status": "rounding_difference"
   },
   "tbx": {
@@ -83,7 +83,6 @@
   "crcl_last_alerted_close_date": "2026-12-24",
   "correction_pending": false,
   "errors": [
-    "treasury: Treasury curve table could not be parsed",
-    "crcl: CRCL cross-source close discrepancy: ChartExchange=46.43 Yahoo=46.29"
+    "treasury: Treasury curve table could not be parsed"
   ]
 }
