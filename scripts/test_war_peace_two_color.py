@@ -2964,5 +2964,86 @@ class IranNuclearBackgroundTests(unittest.TestCase):
             stage, self.row(body_verified=False)))
 
 
+class CubaHeadlineAttributionTests(unittest.TestCase):
+    """Run 1126 showed unrelated countries and a cached facility signal."""
+
+    def row(self, original, translated, link, **extra):
+        return dict(id=link, title_original=original, title_ko=translated,
+                    link=link, rendered=True, tags=[], **extra)
+
+    def test_actual_headlines_bind_labels_to_named_actors(self):
+        cases = (
+            ('China, Russia condemn U.S. strikes on Cuba, pledge support for Havana',
+             '미국·중국·러시아·쿠바'),
+            ('전문가들 "美 공습은 국제법 위반" [美, 쿠바 공습]', '미국·쿠바'),
+            ('Photos show Cuba\'s "somewhat crude" drone arsenal', '쿠바'),
+        )
+        for title, expected in cases:
+            with self.subTest(title=title):
+                self.assertEqual(presentation._cuba_headline_actors({'title_original': title}), expected)
+        self.assertIsNone(presentation._cuba_headline_actors(
+            {'title_original': 'Russia and Ukraine discuss energy supplies'}))
+
+    def test_cached_unrelated_signal_is_replaced_with_the_source_title(self):
+        title = '쿠바의 \'다소 조잡한\' 드론 무기고를 보여주는 사진들'
+        signal = '러시아 정유시설 공격·피격 신호 — 화재·가동중단·처리량 감소 여부 후속 확인'
+        row = {'title_original': 'Photos show Cuba\'s "somewhat crude" drone arsenal',
+               'title_ko': title, 'signals_ko': [signal],
+               'tags': ['반대신호', '에너지위험', '참고 보도'],
+               'forced_tags': ['확전', '에너지위험', '반대신호']}
+        block = ['<b>참고 1. 러시아·우크라이나 · 에너지 인프라 공격</b>', signal,
+                 'RSS 보도 · 반대신호 · 에너지위험 · 참고 보도 · <a href="https://example.org">원문</a>']
+        shown = presentation._remove_unrelated_energy_signals(row, block)
+        self.assertEqual(shown[1], html.escape(title, quote=False))
+        self.assertEqual(row['signals_ko'], [])
+        self.assertEqual(row['tags'], ['참고 보도'])
+        self.assertNotIn('에너지위험', shown[2])
+        self.assertIn('https://example.org', shown[2])
+
+    def test_real_energy_headline_keeps_its_signal(self):
+        signal = '러시아 정유시설 공격·피격 신호'
+        row = {'title_original': 'Cuba discusses Russian energy supplies',
+               'signals_ko': [signal], 'tags': ['에너지위험']}
+        block = ['heading', signal, 'metadata']
+        self.assertEqual(presentation._remove_unrelated_energy_signals(row, block), block)
+        self.assertEqual(row['signals_ko'], [signal])
+        row.update(title_original='Cuba discusses its position', body_verified=True)
+        self.assertEqual(presentation._remove_unrelated_energy_signals(row, block), block)
+
+    def test_full_projection_rebinds_stale_core_and_reference_headings(self):
+        rows = [
+            {'id': '1', 'title_original': 'China, Russia condemn U.S. strikes on Cuba, pledge support for Havana',
+             'title_ko': '중국과 러시아, 미국의 쿠바 공격을 비난하며 쿠바에 대한 지지 약속',
+             'link': 'https://example.org/1', 'rendered': True, 'tags': ['외교반응·개입검토']},
+            {'id': '2', 'title_original': '전문가들 "美 공습은 국제법 위반" [美, 쿠바 공습]',
+             'title_ko': '전문가들 "美 공습은 국제법 위반" [美, 쿠바 공습]',
+             'link': 'https://example.org/2', 'rendered': True, 'tags': ['공격·타격 관련']},
+            {'id': '3', 'title_original': 'Photos show Cuba\'s "somewhat crude" drone arsenal',
+             'title_ko': '쿠바의 사진 보도', 'link': 'https://example.org/3', 'rendered': True,
+             'tags': ['반대신호', '에너지위험', '참고 보도'],
+             'signals_ko': ['러시아 정유시설 공격·피격 신호']},
+        ]
+        for row in rows:
+            row['description'] = ''
+        text = ('<b>핵심 변화</b>\n'
+                '🔴 [속보] <b>1. 미국·우크라이나·러시아 · 외교반응·개입검토</b>\n'
+                + rows[0]['title_ko'] + '\n<a href="https://example.org/1">원문</a>\n'
+                '🔴 [신규] <b>2. 이란·호르무즈</b>\n' + rows[1]['title_ko']
+                + '\n<a href="https://example.org/2">원문</a>\n'
+                '🔴 [신규] <b>3. 러시아·우크라이나 · 에너지 인프라 공격</b>\n'
+                '러시아 정유시설 공격·피격 신호\n'
+                'RSS 보도 · 반대신호 · 에너지위험 · 참고 보도 · <a href="https://example.org/3">원문</a>\n'
+                '<b>투자 판정</b>')
+        shown, receipt = presentation.project(stage, text, {'articles': rows}, {}, {})
+        self.assertNotIn('미국·우크라이나·러시아', shown)
+        self.assertNotIn('이란·호르무즈', shown)
+        self.assertNotIn('러시아 정유시설 공격·피격 신호', shown)
+        self.assertIn('미국·중국·러시아·쿠바', shown)
+        self.assertIn('미국·쿠바', shown)
+        self.assertIn('쿠바 · 참고 보도', shown)
+        self.assertEqual([r['id'] for r in receipt['articles']], ['1', '2', '3'])
+        self.assertEqual(rows[2]['signals_ko'], ['러시아 정유시설 공격·피격 신호'])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
