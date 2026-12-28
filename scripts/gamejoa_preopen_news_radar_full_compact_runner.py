@@ -14061,7 +14061,8 @@ def is_nonmarket_business_event(item: dict) -> bool:
 
 
 def is_stale_intraday_market_report(alert: dict, now) -> bool:
-    if os.getenv("RADAR_RUN_MODE", "").strip().lower() not in {"live", "preopen"}:
+    mode = os.getenv("RADAR_RUN_MODE", "").strip().lower()
+    if mode not in {"live", "preopen"}:
         return False
     title = base.norm(str(alert.get("source_title") or alert.get("news") or ""))
     if not has_term(title, ("코스피", "코스닥", "한국 증시", "국내 증시")):
@@ -14075,7 +14076,7 @@ def is_stale_intraday_market_report(alert: dict, now) -> bool:
         published = published.astimezone(now.tzinfo)
     if published and published.date() < now.date() and (published.hour, published.minute) < (15, 30):
         return True
-    if (now.hour, now.minute) < (15, 45):
+    if mode != "live" or (now.hour, now.minute) < (15, 45):
         return False
     if published and published.date() == now.date() and (published.hour, published.minute) < (15, 30):
         return True
