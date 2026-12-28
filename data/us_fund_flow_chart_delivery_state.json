@@ -1,15 +1,9 @@
 {
   "schema": "us-fund-flow-chart-delivery-v1",
-  "parent": {
-    "type": "factual",
-    "message_ids": [
-      5399,
-      5400
-    ]
-  },
-  "reason": "acknowledged_report",
-  "run_id": "52178576530",
-  "signature_sha256": "134b864c3ab938f9a3a1847fca78769a829eb35115e29f2e699ace4438587d1c",
+  "parent": null,
+  "reason": "verified_source_update",
+  "run_id": "52200487674",
+  "signature_sha256": "2240c3fc6b90b88b3ee2c811e50c9c599938b1e144a18b6f5f0477e86b252091",
   "sources": {
     "combined": {
       "source": "ICI",
@@ -199,45 +193,26 @@
       }
     }
   },
-  "sha256": "b4e4b2414eac30d2d6da79af13fd2a530701c4b0987ac274b53261d4e97ad7fc",
-  "method": "sendMediaGroup",
+  "sha256": "a86bf50049cf4ae3d0bc778f1211afabdd7da6254f964b3983b4e38e3c6b0e6f",
+  "method": "sendPhoto",
   "pages": [
     {
       "page": 1,
-      "filename": "us_fund_flow_chart_1.png",
-      "sha256": "799d57a172afe153be2558b678d3a436b121639bffe98c59b632b9e058b131fd",
-      "message_id": 5401,
-      "telegram_date": 1798409647
-    },
-    {
-      "page": 2,
-      "filename": "us_fund_flow_chart_2.png",
-      "sha256": "58acd9372f0bc9d69a43a6d7ed0b9e1f2e7bf84fe1623797f1bd2c819083588e",
-      "message_id": 5402,
-      "telegram_date": 1798409647
-    },
-    {
-      "page": 3,
-      "filename": "us_fund_flow_chart_3.png",
-      "sha256": "99e3218679e2fcbf3361835047145869266e9b5e9d665460e1caf4bd6f8907f8",
-      "message_id": 5403,
-      "telegram_date": 1798409647
+      "filename": "us_fund_flow_chart.png",
+      "sha256": "a86bf50049cf4ae3d0bc778f1211afabdd7da6254f964b3983b4e38e3c6b0e6f",
+      "message_id": 5419,
+      "telegram_date": 1798420858
     }
   ],
   "status": "acknowledged",
-  "message_id": 5401,
+  "message_id": 5419,
   "message_ids": [
-    5401,
-    5402,
-    5403
+    5419
   ],
-  "telegram_date": 1798409647,
+  "telegram_date": 1798420858,
   "telegram_dates": [
-    1798409647,
-    1798409647,
-    1798409647
+    1798420858
   ],
-  "media_group_id": "14387277179118029",
   "bot_username": "khs887900887900008879_bot",
-  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n① 주식형과 최근 변화  ② MMF·마진부채  ③ 가계 자산·확인 대기\n사진을 눌러 각 지표의 기준일과 환율을 확인하세요."
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다.\n사진을 눌러 각 지표의 기준일과 원화 환산 기준을 확인하세요."
 }
