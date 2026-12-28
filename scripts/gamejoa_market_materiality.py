@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 190
+VERSION = 191
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -1576,6 +1576,52 @@ def historical_transaction_only(core: str, published: str) -> bool:
         return False
     return len(source_sentences(core)) == 1 and bool(re.search(
         r"(?:인수|매각|합병|출시|설립|상장|계약을?\s*체결|지분.{0,24}확보)(?:했다|됐다|하였다|되었다)\.?$", core))
+
+
+def historical_disclosure_reprint(title: str, body: str, published: str) -> bool:
+    """Posting a disclosure today need not mean the underlying action is new."""
+    if (not re.search(r"인수|합병|매각|자사주|자기주식", title)
+            or re.search(r"정정|변경|철회|취소|조정|승인|종결|완료|확정|상향|한도\s*(?:추가|확대)|"
+                         r"이사회|주총|회장|대표|임원|최대주주|CEO|경영권|결의|의결", title, re.I)):
+        return False
+    try:
+        publication = dt.date.fromisoformat(published[:10])
+    except (ValueError, TypeError):
+        return False
+    if re.search(r"(?:정정|수정|변경)\s*공시|(?:새로|처음으로)\s*(?:공개|확인|공시)|"
+                 r"(?:조건|가격|금액|비율|기한|한도|일정|제안).{0,22}"
+                 r"(?:상향|하향|조정|변경|수정|철회|연장|취소)(?:했|됐|한|된|하기로)|"
+                 r"(?:승인|허가|의결|체결|합병|종결|인수|소각|거래).{0,12}(?:마쳤|완료했|완료됐|결의했|받았다)|"
+                 r"(?:법원|당국|이사회|주주총회).{0,35}(?:승인했|불허했|의결했|부결했)", body):
+        return False
+    rows = source_sentences(body)[:18]
+    for i, row in enumerate(rows):
+        # Only match explicit backwards references, not any old date in a filing.
+        if (re.search(r"자사주|자기주식", title) and re.search(r"한도.{0,12}소진", title)
+                and re.search(r"(?:자사주|자기주식).{0,15}(?:매입했|취득했)", row)
+                and re.search(r"승인.{0,15}한도.{0,20}소진", row)
+                and any(re.search(r"익일\s*공시\s*보고서|Next Day Disclosure Return", s, re.I)
+                        for s in rows[i+1:i+3])):
+            dateline = re.search(r"(?<!\d)(?:(\d{1,2})월\s*)?(\d{1,2})일\s*\(현지시간\)", row)
+        elif (re.search(r"인수|합병|매각", title) and re.search(r"(?:인수|합병|매각).{0,28}계약.{0,12}체결했", row)
+              and any(re.search(r"(?:이|해당)\s*내용.{0,65}(?:공시한|제출한).{0,28}보고서에도\s*(?:담겼|포함됐)", s)
+                      for s in rows[i+1:i+4])):
+            dateline = re.search(r"(?<!\d)(\d{1,2})월\s*(\d{1,2})일(?:\(현지시간\))?\s*(?:발표했|밝혔)", row)
+        else:
+            continue
+        if dateline:
+            # Do not guess the previous month for an undated local day.
+            month = int(dateline[1] or publication.month)
+            day = int(dateline[2])
+            if not dateline[1] and day > publication.day:
+                continue
+            try:
+                then = dt.date(publication.year - int(month > publication.month), month, day)
+            except ValueError:
+                continue
+            if 7 <= (publication - then).days <= 31:
+                return True
+    return False
 
 
 def historical_order_milestone(title: str, body: str, published: str) -> bool:
@@ -9660,6 +9706,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if noise := foreground_noise_reason(title, body):
         result.update(disposition="exclude", priority=0, reason=noise)
+        return result
+    if historical_disclosure_reprint(title, body, published):
+        result.update(disposition="exclude", priority=0, reason="prior_announcement_reprinted_in_filing")
         return result
     if historical_order_milestone(title, body, published):
         result.update(disposition="exclude", priority=0, reason="historical_order_milestone_without_new_action")
