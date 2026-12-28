@@ -42,7 +42,9 @@ class CryptoRecoveryTest(unittest.TestCase):
             root = pathlib.Path(tmp)
             raw = json.dumps({"updated_at_kst": stamp}).encode()
             (root / "crypto-baseline.json").write_bytes(raw)
-            (root / "event").write_text(json.dumps({"workflow_run": {"id": 123, "path": path}}))
+            (root / "event").write_text(json.dumps({"workflow_run": {
+                "id": 123, "path": path, "event": "schedule"
+            }}))
             env = dict(RUNNER_TEMP=tmp, GITHUB_EVENT_PATH=str(root / "event"),
                        GITHUB_OUTPUT=str(root / "result"), GITHUB_STEP_SUMMARY=str(root / "summary"))
             with mock.patch.dict(os.environ, env), mock.patch.object(dt, "datetime", Frozen):
@@ -64,7 +66,7 @@ class CryptoRecoveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_gate("2026-12-27T11:05:34+09:00", path=".github/workflows/untrusted.yml")
 
-    def test_only_direct_schedules_can_wake_the_recovery_job(self):
+    def test_only_trusted_schedules_and_watchdog_can_wake_the_recovery_job(self):
         triggers, jobs = self.workflow.split("\njobs:", 1)
         self.assertIn('cron: "7,22,37,52 * * * *"', triggers)
         self.assertIn("branches: [main]", triggers)
@@ -75,6 +77,8 @@ class CryptoRecoveryTest(unittest.TestCase):
         gate, monitor = jobs.split("\n  monitor:", 1)
         gate = gate.split("\n  recovery:", 1)[1]
         for condition in ("workflow_run.event == 'schedule'", "workflow_run.head_branch == 'main'",
+                          "workflow_run.path == '.github/workflows/yen-carry-watchdog.yml'",
+                          "workflow_run.event == 'workflow_run'",
                           "workflow_run.head_repository.full_name == github.repository",
                           "workflow_run.run_attempt == 1", "github.run_attempt == '1'",
                           "contents: read", "?ref=main"):
@@ -88,14 +92,15 @@ class CryptoRecoveryTest(unittest.TestCase):
         self.assertIn("needs.recovery.outputs.baseline", monitor)
         self.assertIn('sha256sum "$state"', monitor)
 
-    def test_supplement_cannot_collect_send_or_publish_sibling_state(self):
+    def test_full_watch_is_required_for_sibling_state_and_delivery(self):
         for step in ("Check Samsung Wallet", "Check Coinbase", "Send Samsung Wallet",
                      "Send Coinbase", "Persist independent Wallet and Coinbase states"):
             with self.subTest(step=step):
-                self.assertIn("github.event_name != 'workflow_run'", step_block(self.workflow, step))
+                self.assertIn("env.FULL_CRYPTO_WATCH == 'true'", step_block(self.workflow, step))
         commit = step_block(self.workflow, "Commit watcher state")
         self.assertIn("files=(crypto_liquidity_watch_state.json)", commit)
-        self.assertIn('if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then\n            files+=(samsung_', commit)
+        self.assertIn('if [ "$FULL_CRYPTO_WATCH" = true ]; then\n            files+=(samsung_', commit)
+        self.assertIn("Independent crypto baseline advanced during recovery", commit)
         self.assertEqual(commit.count('for file in "${files[@]}"'), 2)
         self.assertIn("needs.recovery.outputs.baseline", commit)
         self.assertLess(commit.index("git reset --hard origin/main"), commit.index('sha256sum "$state"'))
