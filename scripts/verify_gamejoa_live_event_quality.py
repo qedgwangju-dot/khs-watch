@@ -737,6 +737,35 @@ class LiveQuality(unittest.TestCase):
                          ("26일", "25일"), ("장을 마감했다", "거래를 시작했다")):
             self.assertFalse(m.korean_index_snapshot(title, wire.replace(old, new), DAY))
 
+    def test_survey_reprint_checks_measures_not_just_topic_or_headline_angle(self):
+        title = "기업 R&D 투자 반등…기업 규모별 온도차"
+        sample = "한국산업기술진흥협회는 26일 기업 500개사를 대상으로 한 '2027년 연구개발전망조사' 결과를 발표했다."
+        first = sample + " 내년 전체 투자 전망지수(RSI)는 102.4, 인력 RSI는 99.0으로 집계됐다."
+        alt = "기업 연구개발 인력 채용은 감소 전망"
+        second = ("한국산업기술진흥협회가 26일 발표한 ‘2027년 연구개발 전망조사’에 따르면 기업 500개사의 투자 전망지수(RSI)는 102.40으로 집계됐다. "
+                  "정보통신 업종의 인력 RSI는 90.0으로 나타났다. 내년 인력 RSI는 99로 집계됐다.")
+        key = self.assert_one_release((title, first), (alt, second), "institutional_release")
+        core = q.primary_headline_measure_core(alt, second, DAY)
+        self.assertIn("102.40", core)
+        self.assertIn("99로", core)
+        self.assertNotIn("90.0", core)
+        for pair in (("26일", "25일"), ("500개사", "550개사"), ("102.40", "102.41"),
+                     ("99로", "98로"), ("2027년", "2028년"), ("협회", "연구원")):
+            self.assertNotEqual(key, m.source_event_identity(item((alt, second.replace(*pair)))))
+        self.assertFalse(m.indexed_survey_release("정정 " + title, first, DAY))
+        self.assertFalse(m.indexed_survey_release(alt, second.split(" 내년 인력")[0], DAY))
+
+    def test_regulator_discussion_and_market_outlook_keep_context(self):
+        title = "한빛제약, 허가임상 눈앞"
+        earlier = "지난 1월에 기술이전 계약을 체결했다."
+        status = "한빛제약은 식약처와 추가 임상 시험계획(IND) 협의를 진행하고 있다. 내년 승인을 받을 계획이다."
+        body = earlier + " " + status
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), status)
+        self.assertFalse(q.primary_headline_measure_core(title + " 반려", body, DAY))
+        self.assertFalse(q.primary_headline_measure_core(title, body.replace("한빛제약", "다른회사"), DAY))
+        outlook = "아시아 증시 불안이 이어질 것이라는 관측이 나왔다. 통신사는 인터뷰를 토대로 분석했다. 코스피는 지난달 고점 대비 4% 하락했다."
+        self.assertEqual(q.primary_headline_measure_core("아시아 증시 변동성 전망", outlook, DAY), outlook)
+
     def test_annual_profile_does_not_resurface_old_investment_as_new(self):
         title = "가온전자 대표, 50조원 투자 결단[올해의 CEO]"
         body = "가온전자는 6월 중장기 투자 계획을 발표했다. 지난 3분기 누적 실적은 역대 최대였다."

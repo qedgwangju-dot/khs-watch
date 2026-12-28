@@ -6145,6 +6145,29 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # A pending regulatory discussion is not an approval or a historical licensing deal.
+    if (re.search(r"허가\s*임상|임상.{0,8}(?:앞둬|눈앞|논의|협의|추진)", title)
+            and not re.search(r"승인|불허|보류|철회|중단|반려|실패|정정", title)):
+        for i, row in enumerate(rows[:8]):
+            if (re.search(r"식약처|식품의약품안전처|FDA", row) and re.search(r"임상.{0,15}(?:시험계획|IND)", row)
+                    and re.search(r"(?:논의|협의).{0,20}(?:진행|중)", row)
+                    and not re.search(r"승인받았|보류|취소|철회|반려|중단|실패", row)
+                    and any(name in row for name in re.findall(r"[가-힣A-Za-z]{3,}", title)[:1])):
+                following = rows[i+1] if i+1 < len(rows) else ""
+                if re.search(r"승인.{0,45}(?:계획|목표|예정)", following):
+                    if fact := joined(row, following):
+                        return fact
+                if fact := joined(row):
+                    return fact
+    if re.search(r"증시.{0,25}전망", title) and re.search(r"아시아|세계|글로벌|해외", title):
+        for i, row in enumerate(rows[:10]):
+            if (re.search(r"증시|주식시장", row) and re.search(r"관측이|전망이|예측이", row)
+                    and i+2 < len(rows) and re.search(r"분석했다|전망했다", rows[i+1])
+                    and re.search(r"코스피|코스닥|니케이|닛케이|나스닥|항셍|지수", rows[i+2])
+                    and re.search(r"대비.{0,10}\d+(?:\.\d+)?%", rows[i+2])):
+                if fact := joined(row, *rows[i+1:i+3]):
+                    return fact
+
     # Keep planned stages and targets in the original sentences, not a slogan
     # from a speech or a past administrative notice given as context.
     if not re.search(r"연기|철회|정정|취소|중단|미정|무산|수정|확정|수주|승인", title):
