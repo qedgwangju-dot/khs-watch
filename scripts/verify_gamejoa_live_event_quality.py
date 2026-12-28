@@ -866,6 +866,22 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(dict(first, source_title=title)))
         self.assertNotEqual(key, m.source_event_identity(dict(first, body_verified=False)))
 
+    def test_completed_deal_and_conditional_payment_are_kept_together(self):
+        title = "[외신]한빛, 안과질환 치료제 업체 인수 완료…주가 상승"
+        deal = "외신에 따르면 한빛은 새봄바이오 인수를 완료했다고 발표했다."
+        price = "선지급 인수대금은 22억원으로 향후 허가 성과에 따라 추가 지급금이 발생할 수 있다."
+        self.assertEqual(q.primary_headline_measure_core(title, deal + " " + price, DAY), deal + " " + price)
+        for body in (deal.replace("한빛", "다른회사") + " " + price, deal + " 다른 거래도 소개됐다. " + price):
+            self.assertNotIn("22억원", q.primary_headline_measure_core(title, body, DAY))
+
+    def test_permanent_ceasefire_stance_does_not_replace_temporary_dates(self):
+        title = '러 외무 "우크라 영구 휴전 불가…협상 중에도 군사작전 계속"'
+        stance = "러시아 외무장관은 우크라이나와 영구 휴전에는 동의하지 않겠다는 입장을 재확인했다."
+        dates = "미국 중재로 추진되는 임시 휴전 중 두 번째 휴전이 오는 31일부터 내년 1월 2일 발효된다."
+        self.assertEqual(q.primary_headline_measure_core(title, stance + " " + dates, DAY), stance + " " + dates)
+        for other in (dates.replace("발효된다", "발효될 수 있다"), dates + " " + dates.replace("2일", "5일")):
+            self.assertNotIn("31일부터", q.primary_headline_measure_core(title, stance + " " + other, DAY))
+
     def test_survey_edition_is_not_the_sales_reference_year(self):
         first = ("우주항공산업 매출 13조 돌파…발사체 제작 급증",
                  "26일 우주항공청이 발표한 '우주산업 및 항공제조산업 실태조사'에 따르면, "
