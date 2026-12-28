@@ -318,6 +318,24 @@ def _direction_regression():
     rows=" ".join(pjm_power_direction_lines(saved,saved))
     assert "직전 인도연도 경매 대비 신뢰도 부족" in rows and "+9,482MW" in rows
     assert "직전 저장값 대비: → 변화 없음" in rows and "반올림" in rows
+    # The existing code-push-only validation already calls this function.
+    # Exercise both of the two explicitly scoped alert modules before the
+    # unrelated legacy check. No live queries, state writes, or Telegram.
+    import os
+    if os.environ.get("GITHUB_EVENT_NAME") == "push":
+        import subprocess,sys,tempfile,shutil
+        root=Path(__file__).resolve().parent
+        subprocess.run([sys.executable,str(root/"us_hyperscaler_company_risk_watch.py"),"--self-test"],check=True,timeout=45)
+        with tempfile.TemporaryDirectory(prefix="pjm-guard-test-") as tmp:
+            dst=Path(tmp)/"scripts"
+            dst.mkdir()
+            for name in ("pjm_data_center_policy_watch.py","guard_pjm_baseline_source.py","pjm_policy_capacity_results.py"):
+                shutil.copyfile(root/name,dst/name)
+            target=dst/"pjm_data_center_policy_watch.py"
+            target.write_text(target.read_text(encoding="utf-8").replace("FORMAT_VERSION = 2","FORMAT_VERSION = 5",1),encoding="utf-8")
+            subprocess.run([sys.executable,str(dst/"guard_pjm_baseline_source.py")],cwd=tmp,check=True,timeout=20)
+            compile(target.read_text(encoding="utf-8"),str(target),"exec")
+        print("pjm_hyperscaler_scoped_offline_regressions=passed")
 
 
 def main() -> None:

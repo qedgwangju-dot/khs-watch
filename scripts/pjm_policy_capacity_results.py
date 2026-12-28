@@ -6,6 +6,9 @@ import datetime as dt
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 
@@ -113,6 +116,61 @@ def checked(fetch,url,timeout):
     if not official(getattr(r,"url",url)): raise ValueError("non-PJM redirect")
     return r
 
+def extract_pdf_bytes(data):
+    """Bounded PJM-only extraction. Do not install into the shared runner.
+    Use the system tool when available, otherwise a hash-pinned pure-Python
+    wheel in a temporary directory, with no third-party dependencies."""
+    if not data.startswith(b"%PDF") or len(data)>25000000:
+        raise ValueError("invalid PDF")
+    exe=shutil.which("pdftotext")
+    if exe:
+        try:
+            result=subprocess.run([exe,"-layout","-","-"],input=data,stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,timeout=20,check=True)
+            return result.stdout.decode("utf-8","replace")
+        except (OSError,subprocess.SubprocessError):
+            pass
+    with tempfile.TemporaryDirectory(prefix="pjm-pdf-") as tmp:
+        root=Path(tmp)
+        req=root/"requirements.txt"
+        req.write_text("pypdf==7.4.2 --hash=sha256:50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7\n",encoding="utf-8")
+        # Download only the reviewed wheel, no global install or source build.
+        subprocess.run([sys.executable,"-I","-m","pip","--isolated","--disable-pip-version-check",
+            "download","--no-deps","--only-binary=:all:","--require-hashes","--retries","0",
+            "--timeout","8","--index-url","https://pypi.org/simple","-r",str(req),"-d",tmp],
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,check=True)
+        wheel=root/"pypdf-7.4.2-py3-none-any.whl"
+        if not wheel.is_file(): raise RuntimeError("pinned PDF extractor unavailable")
+        import hashlib
+        if hashlib.sha256(wheel.read_bytes()).hexdigest()!="50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7":
+            raise RuntimeError("PDF extractor integrity failure")
+        code="""import sys
+from io import BytesIO
+sys.path.insert(0,sys.argv[1])
+from pypdf import PdfReader
+doc=PdfReader(BytesIO(sys.stdin.buffer.read()))
+if len(doc.pages)>100: raise ValueError("page limit")
+for page in doc.pages:
+    print(page.extract_text(extraction_mode="layout") or "")
+"""
+        result=subprocess.run([sys.executable,"-I","-c",code,str(wheel)],input=data,
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,check=True)
+        return result.stdout.decode("utf-8","replace")
+
+def precision_only(previous,current,key):
+    """A more precise copy of the same release is not a new economic event."""
+    if (previous.get("capacity_delivery_year")!=current.get("capacity_delivery_year") or
+        previous.get("capacity_release_date")!=current.get("capacity_release_date") or
+        previous.get("capacity_precision")!="official_press_rounded" or
+        current.get("capacity_precision")!="official_pdf"):
+        return False
+    if key not in CORE: return False
+    try:
+        tol=50.0 if key=="capacity_peak_load_increase_mw" else 0.51 if key.endswith("_mw") else 0.005
+        return abs(float(previous[key])-float(current[key]))<=tol
+    except (KeyError,TypeError,ValueError):
+        return False
+
 def latest_capacity(previous,fetch,errors):
     saved={k:v for k,v in previous.items() if k.startswith("capacity_")}
     try: links=reports_from_index(checked(fetch,INDEX,25).text)
@@ -124,24 +182,8 @@ def latest_capacity(previous,fetch,errors):
     latest=max(candidates); chosen=None
     try:
         url=candidates[latest]
-        exe=shutil.which("pdftotext")
-        # Prefer the existing executable; use a locally available Python
-        # reader only when installed. Never install packages or change shared CI.
-        if not exe:
-            try:
-                from pypdf import PdfReader
-            except ImportError as exc:
-                raise RuntimeError("pdftotext/pypdf 미설치") from exc
         r=checked(fetch,url,30)
-        if not r.content.startswith(b"%PDF") or len(r.content)>25000000: raise ValueError("invalid PDF")
-        if exe:
-            result=subprocess.run([exe,"-layout","-","-"],input=r.content,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20,check=True)
-            raw=result.stdout.decode("utf-8","replace")
-        else:
-            from io import BytesIO
-            doc=PdfReader(BytesIO(r.content))
-            if len(doc.pages)>100: raise ValueError("PDF page limit exceeded")
-            raw="\n".join((p.extract_text(extraction_mode="layout") or "") for p in doc.pages)
+        raw=extract_pdf_bytes(r.content)
         chosen=pdf_text(raw,url)
     except Exception as e:
         detail=" · PDF 추출기 미설치" if isinstance(e,RuntimeError) and "미설치" in str(e) else ""
@@ -177,7 +219,8 @@ def latest_capacity(previous,fetch,errors):
         prior={k:v for k,v in saved.items() if k in CORE or k in ("capacity_delivery_year","capacity_rpm_reserve_margin_pct","capacity_target_reserve_margin_pct")}
         prior.update(chosen.get("capacity_prior_table",{}))
         chosen["capacity_previous"]=prior
-    elif saved.get("capacity_previous"): chosen["capacity_previous"]=saved["capacity_previous"]
+    elif saved.get("capacity_previous"):
+        chosen["capacity_previous"]={**saved["capacity_previous"],**chosen.get("capacity_prior_table",{})}
     return chosen
 
 def regression_checks():
@@ -201,6 +244,9 @@ The auction cleared 1,344 MW UCAP of new generation and generation uprates.</art
     assert a["capacity_shortfall_mw"]==16313.3 and a["capacity_reserve_margin_pct"]==8
     assert a["capacity_rpm_reserve_margin_pct"]==7.1 and a["capacity_prior_table"]["capacity_rpm_reserve_margin_pct"]==14.4
     assert b["capacity_shortfall_mw"]==16313 and b["capacity_frr_mw"]==10933
+    assert all(precision_only(b,a,k) for k in CORE)
+    assert not precision_only(b,dict(a,capacity_shortfall_mw=17000),"capacity_shortfall_mw")
+    assert not precision_only(b,dict(a,capacity_delivery_year="2030/2031"),"capacity_shortfall_mw")
     assert reports_from_index('<a href="'+RECOVERY_PDF+'">Report</a>')["2029/2030"]==RECOVERY_PDF
     try: press(raw.replace("16,313 MW short","16,313 MW"),RECOVERY_PRESS)
     except ValueError: pass

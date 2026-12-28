@@ -326,6 +326,7 @@ ENFORCEMENT_KEY = "dataone-vineland-generator-enforcement-20260922"
 # This is a later administrative settlement, not the September notice or December civil suit.
 SETTLEMENT_KEY = "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380"
 SETTLEMENT_NJDEP = "https://dep.nj.gov/newsrel/26_0058/"
+SETTLEMENT_CORRECTION_KEY = "dataone-vineland-20261221-official-amount-generator-deadlines-correction-v1"
 SETTLEMENT_MEDIA = (
     ("The Philadelphia Inquirer", "South Jersey data center owner to pay nearly $2 million after clean-air violations", "https://www.inquirer.com/news/new-jersey/vineland-data-center-dataone-violation-fine-20261221.html"),
     ("WHYY", "Vineland data center to pay $2 million to New Jersey over environmental violations", "https://whyy.org/articles/vineland-data-center-fine-environmental-violations/"),
@@ -1071,12 +1072,19 @@ def verify_vineland_settlement(old, errors, reader=None, official_body=None):
     reader = reader or read_original
     try:
         if official_body is None:
-            response=requests.get(SETTLEMENT_NJDEP,headers=HEADERS,timeout=(4,7))
-            response.raise_for_status()
-            if urllib.parse.urlsplit(response.url).hostname != "dep.nj.gov":
-                raise ValueError("unexpected NJDEP host")
-            official_body=BeautifulSoup(response.content[:2000000],"html.parser").get_text(" ",strip=True)
-        facts=settlement_facts(official_body)
+            for source_url in (SETTLEMENT_NJDEP,SETTLEMENT_NJDEP.rstrip("/")):
+                try:
+                    response=requests.get(source_url,headers=HEADERS,timeout=(4,7))
+                    response.raise_for_status()
+                    if urllib.parse.urlsplit(response.url).hostname != "dep.nj.gov":
+                        raise ValueError("unexpected NJDEP host")
+                    body=BeautifulSoup(response.content[:2000000],"html.parser").get_text(" ",strip=True)
+                    if settlement_facts(body):
+                        official_body=body
+                        break
+                except (requests.RequestException,ValueError):
+                    continue
+        facts=settlement_facts(official_body or "")
         if facts is None: raise ValueError("NJDEP settlement facts incomplete")
     except Exception as exc:
         errors.append("DataOne NJDEP 최종 합의 공식 원문: "+type(exc).__name__)
@@ -1085,9 +1093,10 @@ def verify_vineland_settlement(old, errors, reader=None, official_body=None):
     for source,title,url in SETTLEMENT_MEDIA:
         article=reader({"source":source,"title":title,"link":url,"published":"2026-12-21T00:00:00+00:00"})
         if not article: continue
-        body=headline_id(article.get("body",""))
+        body=headline_id(article.get("title","")+" "+article.get("body",""))
         stamp=article_date(article.get("published"))
-        if (stamp and stamp.date()==dt.date(2026,12,21) and
+        from zoneinfo import ZoneInfo
+        if (stamp and (stamp.date()==dt.date(2026,12,21) or stamp.astimezone(ZoneInfo("America/New_York")).date()==dt.date(2026,12,21)) and
             all(x in body for x in ("dataone","vineland","486 000","april 16","generators")) and
             ("jan 1" in body or "january 1" in body) and "nebius" in body and "microsoft" in body):
             checked=article; break
@@ -1103,6 +1112,16 @@ def verify_vineland_settlement(old, errors, reader=None, official_body=None):
                                 {"url":checked["url"],"title":checked["title"],"published":checked["published"]}],
             "verification_status":"originals_checked","official_settlement_verified":True,"settlement_facts":facts,
             "driver":"전력·인허가","incident_group":ENFORCEMENT_KEY}
+
+def pending_settlement_correction(old,history):
+    """Only enrich an actually delivered incomplete report with a distinct,
+    material correction. Do not create another incident in the registry."""
+    seen=set(old.get("seen_events") or [])
+    event=history.get(SETTLEMENT_KEY) or {}
+    if (SETTLEMENT_KEY not in seen or SETTLEMENT_CORRECTION_KEY in seen or
+        not event.get("official_settlement_verified")):
+        return None
+    return {**event,"correction_notice":True}
 
 def authoritative_seed_events() -> list[dict]:
     # Official enforcement + official commercial link. This is deliberately
@@ -1317,6 +1336,9 @@ def render(events: list[dict], fx: float | None, fx_source: str, signal: dict) -
     for event in events[:8]:
         cat, direct = classify_event(event)
         facts = extract_facts(event, fx)
+        if event.get("correction_notice"):
+            lines.append("<b>중요 정정 · 12월 29일 수신한 DataOne 보고</b>")
+            lines.append("• 기존 약 200만달러 보도의 확정 금액·직접 책임자·철거 일정을 보완합니다. 동일 사건의 새 발생이 아닙니다.")
         lines.append(f"<b>{html.escape(event['company'])}</b> · {html.escape(cat)}")
         lines.append(f"• 당사자 구분: <b>{html.escape(direct)}</b>")
         lines.append(f"• {html.escape(event['title'])}")
@@ -1458,6 +1480,11 @@ def _risk_regression():
     hh,ss=restore_history(prior,[confirmed])
     assert hh[SETTLEMENT_KEY]["official_settlement_verified"] and SETTLEMENT_KEY in ss
     assert not select_new(hh,ss,dt.datetime(2026,12,29,tzinfo=dt.timezone.utc))
+    assert pending_settlement_correction(prior,hh)["correction_notice"]
+    assert pending_settlement_correction(dict(prior,seen_events=[SETTLEMENT_KEY,SETTLEMENT_CORRECTION_KEY]),hh) is None
+    assert pending_settlement_correction({"seen_events":[]},hh) is None
+    corrected=render([pending_settlement_correction(prior,hh)],1333.8,"fixture",{})
+    assert "중요 정정" in corrected and "1,971,000" in corrected and "2027-04-16" in corrected
     print("hyperscaler_original_priority_settlement_no_replay_regression=passed")
     print("hyperscaler_company_risk_regression=passed")
 
@@ -1514,9 +1541,14 @@ def main() -> int:
     signal = signal_assessment(events)
     baseline = not old.get("initialized")
     new_events = select_new(history, seen, now, baseline)
+    correction = pending_settlement_correction(old,history)
+    if correction:
+        # Real correction to the already received #1541 report; no test send.
+        new_events = [correction]+new_events[:7]
     # This is pending only. Shared workflow saves it after successful delivery.
     # Unrendered events remain queued in history; no format-only replay.
-    all_seen = list(dict.fromkeys(old.get("seen_events", []) + sorted(seen) + [x["event_key"] for x in new_events]))
+    all_seen = list(dict.fromkeys(old.get("seen_events", []) + sorted(seen) + [
+        SETTLEMENT_CORRECTION_KEY if x.get("correction_notice") else x["event_key"] for x in new_events]))
     active_cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
     active_issues_by_company = defaultdict(list)
     for event in events:

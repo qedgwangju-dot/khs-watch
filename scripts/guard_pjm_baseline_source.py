@@ -135,10 +135,10 @@ def parse_legislation_status(previous=None):
         # Official Congressional Record supports historical status only.
         # It does not establish that no newer Senate action occurred.
         try:
-            text = _policy_page_text("https://www.govinfo.gov/content/pkg/CREC-2026-09-30/html/CREC-2026-09-30-pt1-PgS5192-2.htm").lower()
-            if not ("s. 5028" in text and "unanimous passage" in text and "blocked it" in text):
+            text = _policy_page_text("https://www.govinfo.gov/content/pkg/CREC-2026-09-29/html/CREC-2026-09-29-pt1-PgS5132.htm").lower()
+            if not ("husted" in text and "ratepayer protection act" in text and "blocked a bill" in text):
                 raise ValueError("Senate historical record mismatch")
-            PJM_SOURCE_ERRORS.append("S.5028 상원 발언: 원주소 조회 실패·9월30일 의회기록으로 과거 단계 확인(최신 여부 미확인)")
+            PJM_SOURCE_ERRORS.append("S.5028 상원 발언: 원주소 조회 실패·9월29일 의회 발언으로 과거 경과 참고(최신 여부 미확인)")
         except Exception as fallback:
             PJM_SOURCE_ERRORS.append(f"S.5028 상원 발언: {type(exc).__name__}/{type(fallback).__name__}")
 
@@ -165,7 +165,14 @@ def parse_legislation_status(previous=None):
             out["rm26_4_threshold_mw"] = float(m.group(1))
     except Exception as exc:
         _status = getattr(getattr(exc, "response", None), "status_code", None)
-        PJM_SOURCE_ERRORS.append(f"FERC RM26-4: {type(exc).__name__}" + (f" HTTP {_status}" if _status else "") + " · 기존 단계 유지·최신 확인 실패")
+        try:
+            alt = _policy_page_text("https://www.ferc.gov/cost-transparency-customer-protection")
+            if "RM26" not in alt or "remains open" not in alt.lower() or "20 megawatts" not in alt.lower():
+                raise ValueError("FERC historical guidance mismatch")
+            detail = " · 공식 대체 설명 확인(20MW·절차 진행)·최신 의결 여부 미확인"
+        except Exception:
+            detail = " · 기존 단계 유지·최신 확인 실패"
+        PJM_SOURCE_ERRORS.append(f"FERC RM26-4: {type(exc).__name__}" + (f" HTTP {_status}" if _status else "") + detail)
     return out
 '''
 
@@ -266,6 +273,13 @@ changes_new = '''    ("planned_start", "RBP 효력 예정일"),\n    ("rbp_ferc_
 if changes_old not in text:
     raise SystemExit("PJM changes-loop insertion point not found")
 text = text.replace(changes_old, changes_new, 1)
+_precision_anchor = '    if old_v is not None and new_v is not None and old_v != new_v:\n'
+if text.count(_precision_anchor)!=1:
+    raise SystemExit("PJM precision comparison anchor missing")
+text = text.replace(_precision_anchor,
+    '    from pjm_policy_capacity_results import precision_only\n'
+    '    if precision_only(old.get("baseline", {}), baseline, key):\n'
+    '        continue\n'+_precision_anchor,1)
 
 msg_anchor = '''    if baseline.get("planned_start"):\n        msg.append(f"• 개시 목표  <b>{h(baseline['planned_start'])}</b> · FERC 승인 전제")\n\n    if annual_usd or total_usd:\n'''
 msg_new = '''    if baseline.get("planned_start"):\n        msg.append(\n            f"• 현재 일정  <b>{h(baseline['planned_start'])}</b> · {h(baseline.get('rbp_ferc_status') or 'FERC 추가 절차 확인 중')}"\n        )\n\n    msg += ["", "<b>🏛 연방법안·FERC 비용배분 상태</b>"]\n    msg.append(\n        f"• <b>H.R.9340</b> │ <b>{h(baseline.get('hr9340_stage'))}</b> │ {baseline.get('hr9340_threshold_mw'):g}MW+ │ 하원 {baseline.get('hr9340_vote_yes'):,.0f}대{baseline.get('hr9340_vote_no'):,.0f}"\n    )\n    msg.append(f"  ↳ {h(baseline.get('hr9340_force'))}")\n    msg.append(\n        f"• <b>S.5028</b> │ <b>{h(baseline.get('s5028_stage'))}</b> │ {baseline.get('s5028_threshold_mw'):g}MW+"\n    )\n    msg.append(f"  ↳ {h(baseline.get('s5028_force'))}")\n    msg.append(\n        f"• <b>S.5199 GRID Savings Act</b> │ <b>{h(baseline.get('s5199_stage'))}</b> │ {baseline.get('s5199_threshold_mw'):g}MW+"\n    )\n    msg.append(f"  ↳ {h(baseline.get('s5199_force'))}")\n    msg.append(\n        f"• <b>FERC RM26-4</b> │ <b>{h(baseline.get('rm26_4_stage'))}</b> │ 대형부하 일반 기준 {baseline.get('rm26_4_threshold_mw'):g}MW+"\n    )\n    msg.append("• <b>판정:</b> 하원 통과·상원 계류·FERC 규칙제정·최종 법률을 서로 다른 단계로 표시하고, 단순 발의나 정치 발언을 확정 의무로 보지 않습니다.")\n\n    msg += ["", "<b>⚡ 용량시장 실제 스트레스</b>"]\n    msg.append(\n        f"• <b>{h(baseline.get('capacity_delivery_year'))} BRA</b> │ 낙찰 <b>${baseline.get('capacity_price_usd_mw_day'):,.2f}/MW-day</b> │ 신뢰도 부족 <b>{baseline.get('capacity_shortfall_mw'):,.0f}MW</b>"\n    )\n    msg.append(\n        f"• <b>확보용량</b> │ 경매 {baseline.get('capacity_cleared_mw'):,.0f}MW + FRR {baseline.get('capacity_frr_mw'):,.0f}MW = 총 {baseline.get('capacity_total_mw'):,.0f}MW"\n    )\n    msg.append(\n        f"• <b>신규발전·증설</b> │ <b>{baseline.get('capacity_new_generation_uprates_mw'):,.0f}MW</b> │ 피크부하 전망은 전년 경매 대비 약 +{baseline.get('capacity_peak_load_increase_mw'):,.0f}MW"\n    )\n    msg.append(\n        f"• <b>전체 지역(RTO) 예비율</b> │ {baseline.get('capacity_reserve_margin_pct'):g}% │ 가격이 상한에 걸려도 신규 공급이 수요 증가를 못 따라가는지 판정"\n    )\n    if baseline.get("capacity_rpm_reserve_margin_pct") is not None:\n        msg.append(f"• 경매(RPM) 예비율 {baseline['capacity_rpm_reserve_margin_pct']:g}% / 목표 {baseline.get('capacity_target_reserve_margin_pct','미확인')}% · 전체 지역 예비율과 구분")\n    msg.append("• RBP 기존 조달 목표와 최신 BRA 부족량은 별개이며 자동 합산·대체하지 않습니다.")\n\n    if annual_usd or total_usd:\n'''
