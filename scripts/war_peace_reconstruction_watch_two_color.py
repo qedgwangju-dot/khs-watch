@@ -663,12 +663,28 @@ def _verified_kyiv_launch(row):
     return f'러시아, {timing}키이우를 향해 탄도미사일 발사'
 
 
+def _iran_nuclear_cooperation_background(stage, row):
+    """The opening airstrike is historical context for nuclear cooperation."""
+    if not row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    background = re.search(r'공습에도\s*멈추지\s*않은\s*이란\s*핵', title)
+    if not (background and re.search(r'사찰.{0,15}문\s*걸어\s*잠그', title)
+            and re.search(r'러시아와\s*손잡', title)):
+        return False
+    # A separate new attack or pressure action must retain its own classification.
+    return not bool(re.search(r'공습|공격|타격|미사일|폭격|피격|폭발|사살|침공|보복|제재',
+                              title[background.end():]))
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _iran_nuclear_cooperation_background(stage, row):
+        return None
     if (_negated_russian_talks_sign(stage, row) or _iran_identity_interview(stage, row)
             or _unattributed_aircraft_crash(stage, row) or _conditional_g20_summit_outlook(stage, row)
             or _g20_bilateral_meeting_outlook(stage, row)):
@@ -889,6 +905,21 @@ def _reference_topic_from_headline(label, title):
     return '전쟁·외교'
 
 
+def _unverified_us_iran_direct_talks_proposal(stage, row):
+    """A proposal headline alone does not establish that contact took place."""
+    if (row.get('body_verified') or stage.non_military_kind(row) != 'diplomatic_contact'
+            or '외교 접촉 보도' not in row.get('tags', [])):
+        return False
+    title = stage._headline(row)
+    proposal = re.search(r"직접\s*협상[’'\"”\s]*(?:을|를)?\s*(?:공식\s*)?(?:제안|제의)", title)
+    if not (proposal and re.search(r'미국|美|미(?=[,，\s])', title) and '이란' in title):
+        return False
+    # A separate completed contact or a denial requires its own classification.
+    return not bool(re.search(
+        r'거부|부인|철회|무산|결렬|제안하지\s*않|제의하지\s*않|'
+        r'(?:협상|회담|접촉)(?:을|를|이|가)?\s*(?:진행했|개최했|시작했|재개했|가졌|성사)', title))
+
+
 def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     """Deterministic presentation of already selected and verified sources."""
     receipt = copy.deepcopy(semantic_evidence)
@@ -951,6 +982,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                             or _iran_attack_decision_deferred_ko(stage, row))
         satellite_disruption = _unattributed_satellite_disruption(title, row)
         title_only_pledge = _title_only_war_end_pledge(stage, row)
+        nuclear_background = _iran_nuclear_cooperation_background(stage, row)
         monitoring_reference = _ceasefire_monitoring_channel_reference(row)
         ceasefire_welcome = _unverified_ceasefire_welcome_reference(row)
         summit_venue = stage._summit_venue_description_only(row)
@@ -975,7 +1007,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (monitoring_reference or ceasefire_welcome or negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
+        context = (nuclear_background or monitoring_reference or ceasefire_welcome or negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         if negated_talks_sign:
@@ -1016,6 +1048,14 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
                 block = [line.replace(' · 외교 접촉 보도 · ', ' · 회담 제안 · ')
                          for line in block]
+            elif color == 'green' and _unverified_us_iran_direct_talks_proposal(stage, row):
+                label = '미국·이란 · 직접 협상 제안'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 협상 제안·접촉 미확인 · ')
+                         for line in block]
+                row['tags'] = ['협상 제안·접촉 미확인' if tag == '외교 접촉 보도' else tag
+                               for tag in row.get('tags', [])]
             elif estonian_blockade:
                 label = '에스토니아·러시아 · 조건부 봉쇄 발언'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
@@ -1073,7 +1113,12 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
             statement_or_interview_reference |= negated_talks_sign or identity_interview
-            if monitoring_reference:
+            if nuclear_background:
+                label = '이란·러시아 · 핵 사찰·협력 보도'
+                block = [line.replace(' · 확전 · ', ' · 핵 사찰·협력 보도 · ') for line in block]
+                row['tags'] = ['핵 사찰·협력 보도' if tag == '확전' else tag
+                               for tag in row.get('tags', [])]
+            elif monitoring_reference:
                 label = '휴전 감시 소통 채널 개설 보도'
                 block = [line.replace(' · 종전·협상 · ', ' · 휴전 감시 보도 · ') for line in block]
             elif ceasefire_welcome:

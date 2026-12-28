@@ -2904,5 +2904,65 @@ class ReferenceHeadlineTopicTests(unittest.TestCase):
             '우크라이나·러시아', '우크라이나 관련 보도'), '우크라이나·러시아')
 
 
+class DirectTalksProposalTests(unittest.TestCase):
+    title = '美, 이란에 \'직접 협상\' 제안…"긴장 고조 피하려면 수일 내 접촉해야" - 뉴스1'
+
+    def row(self, title=None, **changes):
+        title = title or self.title
+        return dict(dict(id='proposal', title_original=title, title_ko=title,
+                         body_verified=False, rendered=True, tags=['외교 접촉 보도'],
+                         link='https://example.org/proposal'), **changes)
+
+    def test_headline_proposal_is_not_completed_contact(self):
+        row = self.row()
+        text = ('<b>핵심 변화</b>\n[신규] <b>1. 미국·이란 · 외교 접촉 보도</b>\n'
+                + html.escape(self.title, quote=False)
+                + '\n보도 05:15 KST · 외교 접촉 보도 · <a href="https://example.org/proposal">원문</a>'
+                + ' · 제목 기준·본문 미확인\n<b>투자 판정</b>')
+        shown, receipt = presentation.project(stage, text, {'articles': [row]}, {}, {})
+        self.assertIn('미국·이란 · 직접 협상 제안', shown)
+        self.assertIn('협상 제안·접촉 미확인', shown)
+        self.assertNotIn('외교 접촉 보도', shown)
+        self.assertEqual(receipt['articles'][0]['tags'], ['협상 제안·접촉 미확인'])
+        self.assertEqual(row['tags'], ['외교 접촉 보도'])
+
+    def test_other_or_completed_or_denied_events_unchanged(self):
+        for title in ('미국·이란 직접 협상 개최', '美, 이란에 직접 협상 제안 부인',
+                      '美, 이란에 직접 협상 제안 후 회담을 개최했다',
+                      '미국, 유럽에 직접 협상 제안', '美, 이란에 직접 협상 제안하지 않았다'):
+            with self.subTest(title=title):
+                self.assertFalse(presentation._unverified_us_iran_direct_talks_proposal(stage, self.row(title)))
+        self.assertFalse(presentation._unverified_us_iran_direct_talks_proposal(
+            stage, self.row(body_verified=True)))
+
+
+class IranNuclearBackgroundTests(unittest.TestCase):
+    title = '공습에도 멈추지 않은 이란 핵…사찰 문 걸어 잠그고 러시아와 손잡았다 - 글로벌이코노믹'
+
+    def row(self, title=None, **changes):
+        title = title or self.title
+        return dict(dict(id='nuclear', title_original=title, title_ko=title, body_verified=True,
+                         rendered=True, tags=['확전'], link='https://example.org/nuclear'), **changes)
+
+    def test_background_airstrike_does_not_make_a_new_attack(self):
+        row = self.row()
+        text = ('<b>핵심 변화</b>\n🔴 [속보] <b>1. 우크라이나·러시아</b>\n' + self.title
+                + '\n보도 09:26 KST · 확전 · <a href="https://example.org/nuclear">원문</a>'
+                + '\n<b>투자 판정</b>')
+        shown, receipt = presentation.project(stage, text, {'articles': [row]}, {}, {})
+        self.assertIn('참고 1. 이란·러시아 · 핵 사찰·협력 보도', shown)
+        self.assertNotIn('우크라이나', shown)
+        self.assertNotIn(' · 확전 · ', shown)
+        self.assertIsNone(receipt['articles'][0]['classification_color'])
+        self.assertEqual(receipt['articles'][0]['display_section'], 'context_reference')
+        self.assertEqual(row['tags'], ['확전'])
+
+    def test_separate_attack_or_unverified_source_is_not_suppressed(self):
+        self.assertFalse(presentation._iran_nuclear_cooperation_background(
+            stage, self.row(self.title + '…이란 추가 공습')))
+        self.assertFalse(presentation._iran_nuclear_cooperation_background(
+            stage, self.row(body_verified=False)))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
