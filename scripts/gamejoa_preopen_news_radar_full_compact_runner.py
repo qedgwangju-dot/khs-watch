@@ -6140,6 +6140,86 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         value = normalized_article_sentence(value)
         return value if core_sentence_is_complete(value) else ''
 
+    def joined(*parts: str) -> str:
+        sentences = [complete(p) for p in parts]
+        joined_text = " ".join(sentences)
+        return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
+
+    if statement := market_materiality.unsigned_chip_bill_statement(title, source, published):
+        lead = next((re.sub(r"^.{0,45}연합뉴스(?=도널드 트럼프)", "", row) for row in rows[:6]
+                     if "트럼프" in row and "반도체" in row and "서명" in row and "수출" in row), "")
+        if lead and "허용" in lead and (fact := complete(lead)):
+            return fact
+        if fact := joined(lead, statement[1]):
+            return fact
+        condition = next((r for r in rows[:8] if "서명하지 않더라도" in r and "거부권" in r and "법률" in r), "")
+        if fact := joined(lead, condition):
+            return fact
+        if fact := complete(statement[1]):
+            return fact
+
+    if report := market_materiality.ex_dividend_report(title, source, published):
+        name = report[0][0]
+        lead = next((r for r in rows[:6] if name in r and "배당락" in r and "코스피" in r and r != report[1]), "")
+        if fact := joined(lead, report[1]):
+            return fact
+        if fact := complete(report[1]):
+            return fact
+
+    if ("고효율" in title and "인증" in title and not re.search(r"검토|철회|연기|취소|보류", title)):
+        equipment = [word for word in ("히트펌프", "콜드체인", "인버터", "냉동기", "보일러") if word in title]
+        scope = next((r for r in rows[:18] if any(w in r for w in equipment) and "인증" in r
+                      and re.search(r"확대한다|포함한다|추가한다", r) and not re.search(r"검토|예정|철회|않", r)), "")
+        effective = next((r for r in rows[:12] if re.search(r"고효율.{0,30}(?:규정|고시)", r)
+                          and re.search(r"\d+월\s*\d+일부터\s*시행한다", r)), "")
+        benefit = next((r for r in rows[:15] if "인증" in r and "우선구매" in r and "혜택" in r), "")
+        if scope and effective and scope != effective:
+            if "우선구매" in title and benefit not in (scope, effective) and (fact := joined(scope, effective, benefit)):
+                return fact
+            if fact := joined(scope, effective):
+                return fact
+
+    if ("ETF" in title and re.search(r"레버리지|국내|국장", title) and "미국" in title
+            and re.search(r"순매도|팔아|팔고|매수|담았|사들", title) and not re.search(r"규제|예탁금", title)):
+        sales = [r for r in rows[:22] if "개인" in r and "ETF" in r and "레버리지" in r and "국내" in r
+                 and "최근 한 달" in r and re.search(r"총\s*[\d,]+억원.{0,8}순매도했다", r)]
+        buys = [r for r in rows[:22] if "미국" in r and "지수" in r and "ETF" in r
+                and re.search(r"개인\s*순매수액은\s*총\s*[\d,]+억원", r)]
+        if len(sales) == len(buys) == 1:
+            context = rows[rows.index(sales[0])+1:rows.index(buys[0])]
+            if (any("최근 한 달" in r and "미국" in r for r in context[-3:])
+                    and not any(re.search(r"작년|지난해|한 주간|올해 누적", r) for r in context[-2:])
+                    and (fact := joined(sales[0], buys[0]))):
+                return fact
+
+    if re.search(r"사명|간판|이름\s*(?:바꾸|변경)", title):
+        for conversion, rename in zip(rows[:6], rows[1:7]):
+            issuer = re.search(r"([가-힣A-Za-z0-9]+)의\s*\d[\d,]*억원\s*규모", conversion)
+            if (issuer and issuer[1] in title and re.search(r"전환사채|CB", conversion)
+                    and re.search(r"전환청구가\s*시작된다\.", conversion)
+                    and re.search(r"\d+일.{0,12}(?:회사 이름|사명).{0,55}바뀐다\.", rename)
+                    and (fact := joined(conversion, rename))):
+                return fact
+
+    if re.search(r"흑자\s*전환|적자\s*전환", title) and re.search(r"전망|추정|예상", title):
+        for lead in rows[:7]:
+            match = re.search(r"([가-힣A-Z]+증권)은\s*\d+일\s+([가-힣A-Za-z0-9]+)[에을를]", lead)
+            if not match or match[2] not in title or "전환" not in lead or "전망" not in lead:
+                continue
+            for detail in rows[:24]:
+                if (detail != lead and all(w in detail for w in (match[1], match[2], "매출", "영업이익"))
+                        and any(period in lead and period in detail and period in title for period in ("내년", "올해"))
+                        and re.search(r"억원.{0,10}(?:추정|전망|예상)했다", detail) and (fact := joined(lead, detail))):
+                    return fact
+
+    if ("리밸런싱" in title and "시장" in title and re.search(r"연기금|연금|GPIF", title)
+            and not re.search(r"비중\s*변경|중단|유예|확대|축소|조정안", title)):
+        for allocation, execution in zip(rows[:60], rows[1:61]):
+            if ("자산군" in allocation and re.search(r"\d+%씩\s*투자한다", allocation)
+                    and "리밸런싱" in execution and "시장" in execution and "분산" in execution
+                    and (fact := joined(allocation, execution))):
+                return fact
+
     if production := market_materiality.hbm_production_observation(title, source, published):
         if announcement := complete(production[1]):
             if "적층" in title and (rate := re.search(r"\d+(?:\.\d+)?%", title)):
@@ -6814,31 +6894,18 @@ def insider_purchase_fact(title: str, sentences: list[str]) -> str:
 
 
 def single_stock_leverage_kosdaq_fact(title: str, body: str) -> str:
-    text = clean_article_summary_text(f"{title} {body}")
-    if not (
-        "단일종목" in text
-        and "레버리지" in text
-        and "코스닥" in text
-        and any(term in text for term in ("규제", "기본예탁금", "시행"))
-    ):
+    if not (all(word in title for word in ("레버리지", "코스닥"))
+            and re.search(r"규제|기본예탁금|시행", title)):
         return ""
-
-    date_match = re.search(r"(?:오는\s*)?(\d{1,2})일부터", text)
-    analyst_signal = any(
-        term in text
-        for term in ("유안타증권", "연구원", "분석", "보고서", "전망")
-    )
-    prefix = (
-        f"{date_match.group(1)}일부터 단일종목 레버리지 ETF 규제가 시행돼"
-        if date_match
-        else "단일종목 레버리지 ETF 규제로"
-    )
-    interpretation = (
-        " 대형 반도체 쏠림 완화와 코스닥 우량 성장주 수급 회복 가능성이 제기됐습니다."
-        if analyst_signal
-        else " 대형주 쏠림 완화와 코스닥 수급 변화 가능성을 확인해야 합니다."
-    )
-    return concise_text(prefix + interpretation, limit=GAMEJOA_CORE_MAX_CHARS)
+    rows = market_materiality.source_sentences(article_summary_body(body))
+    for change, analysis in zip(rows[:15], rows[1:16]):
+        if ("단일종목" in change and "레버리지" in change and re.search(r"시행|적용", change)
+                and "코스닥" in analysis and re.search(r"자금|수급|기회비용", analysis)
+                and re.search(r"연구원|증권|보고서", analysis)):
+            fact = f"코스닥 수급 분석: {change} {analysis}"
+            if len(fact) <= GAMEJOA_CORE_MAX_CHARS and core_sentence_is_complete(fact):
+                return fact
+    return ""
 
 
 def shareholder_schedule_fact(sentences: list[str]) -> str:

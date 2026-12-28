@@ -57,6 +57,122 @@ class LiveQuality(unittest.TestCase):
         self.enterContext(patch.object(q.base, "kst_now", return_value=NOW))
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("offline only")))
 
+    def assert_one_release(self, first, second, family):
+        alerts = [item(first), item(second, "https://other.example/second")]
+        key = m.source_event_identity(alerts[0])
+        self.assertIn(":" + family + ":", key)
+        self.assertEqual(m.source_event_identity(alerts[1]), key)
+        self.assertEqual(q.alert_dedup_key(alerts[0]), q.alert_dedup_key(alerts[1]))
+        for previous, current in (("live", "preopen"), ("preopen", "live"), ("live", "live")):
+            with patch.object(tg, "SEEN_PATH", tg.SEEN_PATH.with_name(previous + current + ".json")):
+                with patch.dict(os.environ, RADAR_RUN_MODE=previous):
+                    tg.record_seen_alerts(alerts[:1], NOW)
+                with patch.dict(os.environ, RADAR_RUN_MODE=current):
+                    fresh, blocked = tg.filter_alerts_for_run_mode(alerts[1:], NOW, current == "live")
+                    self.assertEqual((len(fresh), len(blocked)), (0, 1))
+        return key
+
+    def test_bok_rewrites_require_dated_annual_report_and_same_outlook(self):
+        body = ("한국은행이 내년 물가상승률이 상당 기간 목표 수준인 2%를 웃돌 것으로 전망했다. "
+                "한은은 26일 '2027년 통화신용정책 운영방향'을 발표했다.")
+        title = "한은, 내년 물가와 금융안정에 방점"
+        other = ("한은은 26일 내놓은 '2027년 통화신용정책 운영 방향'에서 정책 방향을 밝혔다. "
+                 "한은은 내년에도 물가가 목표치인 2.0%를 상회할 것으로 내다봤다.")
+        key = self.assert_one_release((title, body), ("한국은행 내년 물가 2% 상회 전망", other),
+                                      "bok_annual_guidance")
+        for old, new in (("2027", "2028"), ("26일", "24일"), ("2%", "3%"), ("웃돌", "밑돌"),
+                         ("통화신용정책 운영방향", "소비자물가 조사"), ("전망했다", "전망하지 않았다")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(old, new)))))
+        for extra in (" 금통위 금리 동결", " 전망치 수정", " 목표 3%", " 근원물가 발표"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + extra, body))))
+
+    def test_hbm_stack_in_direct_following_sentence_not_later_sample(self):
+        title = "SK하이닉스 HBM4E 조기 양산"
+        direct = "SK하이닉스는 26일 HBM4E 8단 제품 양산에 돌입했다."
+        launch = "SK하이닉스는 7세대 HBM인 HBM4E 개발을 완료하고 양산을 시작한다고 26일 밝혔다."
+        detail = "이번에 양산하는 제품은 D램 칩 8개를 쌓아 올린 32GB 용량의 8단 제품이다."
+        other = "삼성전자는 12단 제품의 샘플을 공개했다."
+        body = " ".join([launch, detail, other])
+        key = self.assert_one_release((title, direct), ("SK, 차세대 HBM4E 양산", body), "hbm_production")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), launch + " " + detail)
+        for wrong in (detail.replace("8단", "12단"), detail.replace("제품은", "제품은 삼성전자의"),
+                      detail.replace("제품은", "제품은 HBM4의"), other + " " + detail, detail.replace("이번에", "내년에")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, launch + " " + wrong))))
+
+    def test_unsigned_statement_is_not_a_warning_or_enactment(self):
+        title = "트럼프, 반도체 수출통제법 서명 않고 발효 허용"
+        source = ("트럼프 미국 대통령이 대중국 반도체 수출통제 강화 법안에 서명하지 않겠다고 밝혔다. "
+                  "트럼프 대통령은 25일(현지시간) 트루스소셜을 통해 법안이 입법 절차를 밟도록 허용하지만 서명하지는 않을 것이라고 밝혔다.")
+        alternate = ("트럼프 미국 대통령이 대중국 반도체 수출통제법 발효를 허용하되 서명은 하지 않기로 했다. "
+                     "25일(현지시간) 트럼프 대통령은 트루스소셜에 법안이 진행되도록 두겠지만 서명하진 않을 것이라고 적었다.")
+        key = self.assert_one_release((title, source), ("트럼프 대중 반도체 수출규제, 서명은 안 해", alternate),
+                                      "unsigned_chip_bill")
+        for change in ("시행일 확정", "법률로 발효됐다", "거부권 행사", "서명했다", "입장 번복"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + " " + change, source))))
+        self.assertNotEqual(key, m.source_event_identity(item(("트럼프, 반도체 수출통제법에 경고", source))))
+        self.assertNotEqual(key, m.source_event_identity(item((title, source.replace("25일", "26일")))))
+
+    def test_report_rewrites_require_same_analyst_terms_and_dates(self):
+        title = "가상證 배당락에 코스피 60P 하락 전망"
+        first = ("김가람 가상증권 연구원은 26일 코스피 배당락 영향을 분석했다. "
+                 "김 연구원은 27일 배당락에 따른 코스피 하락 폭을 약 60포인트로 추산했다.")
+        second = ("가상증권은 26일 코스피 배당락을 일시적인 조정으로 봤다. "
+                  "가상증권 김가람 연구원은 이날 보고서에서 27일 배당락에 따른 예상 하락폭을 60포인트로 제시했다.")
+        key = self.assert_one_release((title, first), ("가상증권, 배당락은 일시적", second), "ex_dividend_report")
+        for a, b in (("김가람", "김다름"), ("26일", "25일"), ("27일", "28일"), ("60포인트", "30포인트"),
+                     ("코스피", "코스닥"), ("가상증권", "다른증권")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, first.replace(a, b)))))
+        self.assertNotEqual(key, m.source_event_identity(item((title + " 장중 실제 하락폭", first))))
+
+    def test_weak_hooks_and_historical_figures_are_not_new_market_events(self):
+        cases = [
+            ("[오늘의 청약 일정] 부산 아파트 무순위 공급", "아파트 2가구에 대한 청약이 진행된다.", "공모주 청약 일정"),
+            ("[시론] 반도체 경쟁력", "2023년 수입 비중은 98%였다.", "반도체 공급계약 체결 공시"),
+            ("물가 30% 오른 지역, 트럭 뒤집히자 500명 몰려", "주민들이 현장에 모였다.", "파업으로 물류 차질"),
+            ("빌린 돈 조심하라…우량주에 장기 투자하라", "장기 투자해야 한다는 전문가의 조언이다.", "레버리지 규제 시행"),
+            ("새해 첫 사장단 회의…로봇 논의할듯", "신년 만찬 회의를 연다. 작년 2조원에 인수했다.", "신규 투자 결정"),
+            ("수익률 150% 오른 ETF", "올해 ETF 수익률 상위 상품을 정리했다.", "ETF 순유입"),
+            ("내년 서울 집값 조정 올까", "실수요자와 은퇴자는 전략을 재정비해야 한다.", "부동산 대책 발표"),
+            ("[오늘의 증시] 수급 경계…변수는 배당락", "조정 가능성이 제기됐다.", "금리 결정"),
+            ("밀크티 매출 81% 상승…브랜드 협업 확대", "편의점 신상품 밀크티가 인기다.", "연결 매출 발표"),
+            ("플래그십 스토어의 외국인 공략법", "명동 플래그십 매장의 외국인 고객 매출이 늘었다.", "분기 실적 발표"),
+        ]
+        for title, body, exception in cases:
+            with self.subTest(title=title):
+                self.assertTrue(m.non_catalyst_context(title, body))
+                self.assertFalse(m.non_catalyst_context(title + " " + exception, body))
+
+    def test_certification_change_retains_threshold_date_and_benefit(self):
+        title = "가정용 히트펌프 고효율 인증…공공기관 우선구매"
+        scope = "히트펌프의 고효율 인증을 20㎾ 이하 가정용 제품으로 확대한다."
+        date = "정부는 고효율 기자재 규정을 개정해 내년 1월 1일부터 시행한다고 밝혔다."
+        benefit = "인증 제품은 공공기관 우선구매 혜택을 받는다."
+        history = "고효율 인증은 1996년에 도입됐다."
+        source = " ".join([date, history, benefit, scope])
+        self.assertEqual(q.primary_headline_measure_core(title, source), " ".join([scope, date, benefit]))
+        self.assertNotIn("우선구매", q.primary_headline_measure_core(title, source.replace(benefit, "")))
+        self.assertNotIn(scope, q.primary_headline_measure_core(title + " 시행 연기", source))
+        self.assertNotIn(scope, q.primary_headline_measure_core(title.replace("히트펌프", "냉동기"), source))
+
+    def test_etf_rotation_never_invents_a_regulatory_prediction(self):
+        title = "국장 레버리지 팔고 미국 지수 ETF 담았다"
+        sell = "최근 한 달간 개인은 국내 레버리지 ETF 4종을 총 5336억원어치 순매도했다."
+        buy = "미국 대표지수 ETF의 개인 순매수액은 총 8339억원에 달했다."
+        background = "단일종목 레버리지 규제와 코스닥 시장도 변수다."
+        body = " ".join([sell, background, "반면 최근 한 달간 미국 주식에 자금이 몰렸다.", buy])
+        self.assertEqual(q.primary_headline_measure_core(title, body), sell + " " + buy)
+        self.assertFalse(q.single_stock_leverage_kosdaq_fact(title, body))
+        self.assertFalse(q.single_stock_leverage_kosdaq_fact("레버리지 규제와 코스닥", background))
+        self.assertNotIn(buy, q.primary_headline_measure_core(title, body.replace("반면 최근 한 달간", "지난해")))
+
+    def test_analyst_estimate_keeps_actor_period_rationale_and_units(self):
+        title = "한빛증권, 나래 내년 흑자전환 전망"
+        lead = "한빛증권은 26일 나래에 대해 신규 납품에 따라 내년 흑자전환을 전망했다."
+        terms = "한빛증권은 나래의 내년 매출액을 269억원, 영업이익을 46억원으로 추정했다."
+        self.assertEqual(q.primary_headline_measure_core(title, lead + " " + terms), lead + " " + terms)
+        for mismatch in (terms.replace("나래", "다른기업"), terms.replace("내년", "지난해")):
+            self.assertNotIn(mismatch, q.primary_headline_measure_core(title, lead + " " + mismatch))
+
     def test_scheduled_program_needs_both_time_and_preview(self):
         title = "[경제TV] 배당락 이후 증시 자금 어디로 갈까"
         body = ("마켓 리포트(27일 오후 6시 30분) 주주환원 정책을 짚어본다. "
