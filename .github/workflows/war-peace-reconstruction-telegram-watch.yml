@@ -119,6 +119,10 @@ jobs:
           python -m py_compile scripts/war_peace_reconstruction_watch_evidence.py
           python -m py_compile scripts/war_peace_reconstruction_watch_integrity.py
           python scripts/test_war_peace_offline.py
+      - name: Recover confirmed delivery state without resending
+        id: recover_delivery
+        if: env.DRY_RUN != 'true' && env.TELEGRAM_TEST != 'true'
+        run: python scripts/war_peace_reconstruction_watch_delivery.py --reconcile
       - name: Check war peace reconstruction conditions
         id: check_conditions
         if: env.DRY_RUN != 'true'
@@ -142,193 +146,40 @@ jobs:
           if [ -f out/war_peace_reconstruction_ops_warning.txt ]; then printf '\n---\n\n' >> "$GITHUB_STEP_SUMMARY"; cat out/war_peace_reconstruction_ops_warning.txt >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Send Telegram alert
         id: send_telegram
-        if: always() && env.DRY_RUN != 'true' && ((steps.check_conditions.outcome == 'success' && hashFiles('out/war_peace_reconstruction_alert.txt') != '' && (env.TELEGRAM_TEST == 'true' || hashFiles('out/war_peace_reconstruction_coverage.json') != '')) || (steps.prepare_ops.outcome == 'success' && hashFiles('out/war_peace_reconstruction_ops_warning.txt') != ''))
+        if: always() && env.DRY_RUN != 'true' && (env.TELEGRAM_TEST == 'true' || steps.recover_delivery.outcome == 'success') && ((steps.check_conditions.outcome == 'success' && hashFiles('out/war_peace_reconstruction_alert.txt') != '' && (env.TELEGRAM_TEST == 'true' || hashFiles('out/war_peace_reconstruction_coverage.json') != '')) || (steps.prepare_ops.outcome == 'success' && hashFiles('out/war_peace_reconstruction_ops_warning.txt') != ''))
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.WAR_PEACE_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.WAR_PEACE_TELEGRAM_CHAT_ID }}
           EXPECTED_TELEGRAM_BOT_USERNAME: "khs887900887900_bot"
-        run: |
-          python - <<'PY'
-          import datetime as dt, hashlib, json, os, pathlib, time, urllib.error, urllib.parse, urllib.request
-
-          def request_json(req, retries=3, *, retry_read_timeout=False):
-              last = None
-              mutating = isinstance(req, urllib.request.Request) and req.get_method() != "GET"
-              for attempt in range(1, retries + 1):
-                  try:
-                      with urllib.request.urlopen(req, timeout=25) as r:
-                          return json.loads(r.read().decode())
-                  except urllib.error.HTTPError as e:
-                      last = e
-                      if (mutating and e.code != 429) or e.code not in (429, 500, 502, 503, 504) or attempt == retries:
-                          raise
-                      retry_after = e.headers.get("Retry-After")
-                      time.sleep(float(retry_after) if retry_after else 2 * attempt)
-                  except urllib.error.URLError as e:
-                      last = e
-                      if mutating or attempt == retries:
-                          raise
-                      time.sleep(2 * attempt)
-                  except TimeoutError:
-                      # A read timeout is safe to retry only for the read-only getMe call.
-                      if not retry_read_timeout or attempt == retries:
-                          raise
-                      time.sleep(2 * attempt)
-              raise RuntimeError(f"Telegram request failed: {last}")
-
-          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-          expected = os.environ["EXPECTED_TELEGRAM_BOT_USERNAME"].strip().lstrip("@")
-          if not token or not chat_id: raise RuntimeError("WAR_PEACE Telegram secret missing")
-
-          identity = request_json(f"https://api.telegram.org/bot{token}/getMe", retry_read_timeout=True)
-          actual = identity.get("result", {}).get("username", "")
-          if not identity.get("ok") or actual != expected:
-              raise RuntimeError(f"Telegram bot mismatch: expected @{expected}, got @{actual or 'unknown'}")
-
-          alert_path = pathlib.Path("out/war_peace_reconstruction_alert.txt")
-          ops_path = pathlib.Path("out/war_peace_reconstruction_ops_warning.txt")
-          if alert_path.exists() and ops_path.exists():
-              raise RuntimeError("normal and operational war alerts cannot be sent together")
-          if os.environ.get("TELEGRAM_TEST") == "true":
-              kind = "war_telegram_test"
-              source_path = alert_path
-          elif alert_path.exists():
-              coverage = json.loads(pathlib.Path("out/war_peace_reconstruction_coverage.json").read_text(encoding="utf-8"))
-              kind = ("war_situation_alert_partial" if coverage.get("source_coverage_complete") is False
-                      else "war_situation_alert")
-              source_path = alert_path
-          elif ops_path.exists():
-              kind = "operational_source_coverage_warning"
-              source_path = ops_path
-          else:
-              raise RuntimeError("no verified war alert payload is available")
-          text = source_path.read_text(encoding="utf-8").strip()
-
-          def split_messages(src, limit=3900):
-              if len(src) <= limit:
-                  return [src]
-              chunks, current = [], ""
-              for line in src.splitlines():
-                  candidate = line if not current else current + "\n" + line
-                  if len(candidate) <= limit:
-                      current = candidate
-                      continue
-                  if current:
-                      chunks.append(current)
-                      current = ""
-                  if len(line) > limit:
-                      raise RuntimeError(f"Telegram single line too long: {len(line)}")
-                  current = line
-              if current:
-                  chunks.append(current)
-              return chunks
-
-          message_ids = []
-          chunks = split_messages(text)
-          for idx, chunk in enumerate(chunks, 1):
-              payload = urllib.parse.urlencode({
-                  "chat_id": chat_id,
-                  "text": chunk,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true",
-              }).encode()
-              req = urllib.request.Request(
-                  f"https://api.telegram.org/bot{token}/sendMessage",
-                  data=payload,
-                  method="POST",
-              )
-              result = request_json(req)
-              if not result.get("ok"): raise RuntimeError(f"Telegram rejected: {result}")
-              sent = result.get("result", {})
-              returned_chat = sent.get("chat") or {}
-              if chat_id.lstrip("-").isdigit():
-                  target_matches = str(returned_chat.get("id")) == chat_id
-              else:
-                  target_matches = (returned_chat.get("username") or "").casefold() == chat_id.lstrip("@").casefold()
-              if not target_matches:
-                  raise RuntimeError("Telegram response chat differs from the configured destination")
-              message_id = sent.get("message_id")
-              if not message_id: raise RuntimeError(f"Telegram response missing message_id: {result}")
-              message_ids.append(message_id)
-              print(f"telegram_chunk_confirmed={idx}/{len(chunks)} message_id={message_id}")
-
-          pathlib.Path("out/war_peace_reconstruction_delivery.json").write_text(json.dumps({
-              "status": "confirmed", "bot_username": actual, "message_ids": message_ids,
-              "target_chat_verified": True,
-              "kind": kind,
-              "source_coverage_complete": coverage.get("source_coverage_complete") if alert_path.exists() and os.environ.get("TELEGRAM_TEST") != "true" else None,
-              "confirmed_at_kst": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(),
-              "code_sha": os.environ.get("WAR_WATCH_CODE_SHA"), "run_id": os.environ.get("GITHUB_RUN_ID"),
-              "alert_sha256": hashlib.sha256(text.encode()).hexdigest(),
-          }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print(
-              f"telegram_delivery_confirmed=true bot=@{actual} "
-              f"message_ids={','.join(map(str, message_ids))}"
-          )
-          PY
+        run: python scripts/war_peace_reconstruction_watch_delivery.py --deliver
+      - name: Preserve delivery proof before state writes
+        if: always() && env.DRY_RUN != 'true' && hashFiles('out/war_peace_reconstruction_delivery.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: war-peace-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/war_peace_reconstruction_delivery.json
+            out/war_peace_reconstruction_alert.txt
+            out/war_peace_reconstruction_pending.json
+            out/war_peace_reconstruction_evidence.json
+            out/war_peace_reconstruction_ops_warning.txt
+            out/war_peace_reconstruction_ops_state_pending.json
+            data/war_peace_reconstruction_watch_delivery_state.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Finalize state after confirmed delivery
-        if: success() && env.DRY_RUN != 'true' && hashFiles('out/war_peace_reconstruction_alert.txt') != ''
-        run: python scripts/war_peace_reconstruction_watch_integrity.py --finalize
-      - name: Commit confirmed alert state
-        if: success() && env.DRY_RUN != 'true' && hashFiles('data/war_peace_reconstruction_watch_state.json') != ''
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/war_peace_reconstruction_watch_state.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update war peace reconstruction watch state"
-            ok=false
-            for attempt in 1 2 3; do
-              if git pull --rebase origin main && git push; then ok=true; break; fi
-              git rebase --abort >/dev/null 2>&1 || true
-              sleep $((attempt * 2))
-            done
-            if [ "$ok" != "true" ]; then
-              echo "state_push_failed_after_retries=true"
-              exit 1
-            fi
-          fi
+        if: success() && env.DRY_RUN != 'true' && steps.send_telegram.outcome == 'success' && hashFiles('out/war_peace_reconstruction_alert.txt') != ''
+        run: python scripts/war_peace_reconstruction_watch_delivery.py --finalize
       - name: Commit source coverage warning state
         if: always() && env.DRY_RUN != 'true' && steps.prepare_ops.outcome == 'success' && hashFiles('out/war_peace_reconstruction_ops_state_pending.json') != '' && (hashFiles('out/war_peace_reconstruction_ops_warning.txt') == '' || steps.send_telegram.outcome == 'success')
         run: |
           python scripts/war_peace_reconstruction_watch_operations.py --finalize
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/war_peace_reconstruction_watch_ops_state.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update war source coverage warning state"
-            ok=false
-            for attempt in 1 2 3; do
-              if git pull --rebase origin main && git push; then ok=true; break; fi
-              git rebase --abort >/dev/null 2>&1 || true
-              sleep $((attempt * 2))
-            done
-            if [ "$ok" != "true" ]; then
-              echo "ops_state_push_failed=true"
-              exit 1
-            fi
-          fi
+          python scripts/war_peace_reconstruction_watch_delivery.py --commit-data ops
       - name: Commit source access cooldown state
         if: always() && env.DRY_RUN != 'true' && env.TELEGRAM_TEST != 'true' && hashFiles('out/war_peace_reconstruction_source_backoff_pending.json') != ''
         run: |
           cp out/war_peace_reconstruction_source_backoff_pending.json data/war_peace_reconstruction_watch_source_backoff.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/war_peace_reconstruction_watch_source_backoff.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update war source access cooldown state"
-            ok=false
-            for attempt in 1 2 3; do
-              if git pull --rebase origin main && git push; then ok=true; break; fi
-              git rebase --abort >/dev/null 2>&1 || true
-              sleep $((attempt * 2))
-            done
-            if [ "$ok" != "true" ]; then
-              echo "source_backoff_state_push_failed=true"
-              exit 1
-            fi
-          fi
+          python scripts/war_peace_reconstruction_watch_delivery.py --commit-data backoff
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v7
@@ -345,6 +196,7 @@ jobs:
             out/war_peace_reconstruction_rejected_evidence.json
             out/war_peace_reconstruction_delivery.json
             data/war_peace_reconstruction_watch_state.json
+            data/war_peace_reconstruction_watch_delivery_state.json
             out/war_peace_reconstruction_ops_warning.txt
             data/war_peace_reconstruction_watch_ops_state.json
             data/war_peace_reconstruction_watch_source_backoff.json
