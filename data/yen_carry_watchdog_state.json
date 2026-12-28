@@ -1,8 +1,8 @@
 {
-  "alert_active": true,
+  "alert_active": false,
   "first_invalid_at_kst": null,
   "last_alert_at_kst": "2026-12-28T07:07:52+09:00",
-  "last_repair_at_kst": "2026-12-28T09:06:32+09:00",
-  "last_recovered_at_kst": "2026-12-28T06:44:22+09:00",
-  "last_failure_detail": "독립 시장확인 heartbeat: 마지막 정상 확인 2026-12-28T09:06:52+09:00"
+  "last_repair_at_kst": "2026-12-28T09:38:51+09:00",
+  "last_recovered_at_kst": "2026-12-28T09:39:15+09:00",
+  "last_failure_detail": null
 }
