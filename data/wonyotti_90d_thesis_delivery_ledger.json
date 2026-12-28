@@ -8,6 +8,26 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
+    },
+    "source|2026-12-29|BTC 현물 ETF 자금흐름 원천이 복구됨": {
+      "run_id": "52407573028",
+      "attempted_utc": "2026-12-28T23:23:17+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 2,
+      "png_sha256": [
+        "f52649c258fd17c61e21bb046d389041f93eef61deb7e865c6074c18e95ea7d9",
+        "f144ab0eb69631f9a63390389461f34504912dfe124c136eff4fecab3effc463"
+      ]
+    },
+    "source|2026-12-29|ETH 현물 ETF 자금흐름 원천이 복구됨": {
+      "run_id": "52407573028",
+      "attempted_utc": "2026-12-28T23:23:17+00:00",
+      "status": "unconfirmed",
+      "expected_message_count": 2,
+      "png_sha256": [
+        "f52649c258fd17c61e21bb046d389041f93eef61deb7e865c6074c18e95ea7d9",
+        "f144ab0eb69631f9a63390389461f34504912dfe124c136eff4fecab3effc463"
+      ]
     }
   },
   "delivered": {
