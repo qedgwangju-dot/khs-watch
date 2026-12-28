@@ -616,6 +616,22 @@
       "expected_chunks": 3,
       "id": "52238664385:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-28T17:19:58.756084+00:00",
+      "events": [
+        {
+          "category": "BlueField 증분 장착·DPU 수익화",
+          "entity": "OpenAI",
+          "key": "fp:7a2efe59b90b0799bf8d799c",
+          "title": "Daniel’s Archive — Conceptual Research Note — Silent Model Revision and the Erosion of Accessible Intelligence - OpenAI Developer Community",
+          "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPdVJzSWJueVd2bFA4ZDNpNHBZbHZwdFBmR0V4OFVJUmt3cDVMQU11a3h0aS10ZjN1ZENRNFVGcEplNF9fN1p2TDExUDVfTVJod3FVRkhCcWZzczhtTjJtUi0xaXNlc3JKZXBZU081dzhlQTFPTjRENkVSaE9uUzJIS0ZXN2luRVphdkVmYTVZWjkwXzUzNXNxLS1kcEtNbjd4OE84Y0pTS2NEbF9ZMzVLNE8zMEFzRHFhcmE0V3dtN1RuVHJmUDE4Mm5OZ1VidnFTSDI4T2gxVEs2X0lPenc?oc=5"
+        }
+      ],
+      "expected_chunks": 2,
+      "id": "52345872628:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
