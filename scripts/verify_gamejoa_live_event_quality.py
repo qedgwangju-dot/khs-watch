@@ -731,6 +731,26 @@ class LiveQuality(unittest.TestCase):
                         "코스피 수급 분석…외국인 순매도 배경"):
             self.assertFalse(m.korean_index_snapshot(outlook, second, DAY))
             self.assertNotEqual(key, m.source_event_identity(item((outlook, second))))
+        wire = "26일 코스피가 하락했다. 이날 코스피 지수는 전장보다 107.34포인트(2.05%) 내린 5,139.09로 장을 마감했다."
+        self.assertEqual(key, m.source_event_identity(item(("반도체 약세에 코스피 2%↓(종합)", wire))))
+        for old, new in (("107.34", "100.00"), ("107.34포인트(2.05%)", "2.05%"),
+                         ("26일", "25일"), ("장을 마감했다", "거래를 시작했다")):
+            self.assertFalse(m.korean_index_snapshot(title, wire.replace(old, new), DAY))
+
+    def test_issuer_project_forecast_binds_unrounded_amount_and_horizon(self):
+        title = "가나다라에너지, 북해 가스전서 연평균 영업이익 기대"
+        first = "가나다라에너지는 북해 가스전에서 2029년부터 22년간 연평균 약 1억3200만 달러(약 1800억원)의 영업이익을 거둘 것으로 추산했다."
+        alt = "가나다라, 북해 해상 가스전 연 1.3억달러 이익 전망"
+        second = ("가나다라에너지는 북해 해상 가스전에서 매년 평균 1억3천200만달러의 영업이익을 예측했다. "
+                  "가나다라에너지는 2029년 이후 22년간 이 정도의 이익을 기대한다고 밝혔다.")
+        key = self.assert_one_release((title, first), (alt, second), "project_profit_guidance")
+        self.assertEqual(q.primary_headline_measure_core(alt, second, DAY), second)
+        for change in (("에너지", "자원"), ("북해", "남해"), ("22년", "20년"), ("2029", "2030"),
+                       ("3천200만", "3천300만"), ("달러", "유로"), ("영업이익", "매출"), ("예측", "확정")):
+            self.assertNotEqual(key, m.source_event_identity(item((alt, second.replace(*change)))))
+        self.assertFalse(m.project_profit_guidance(alt, second.split(". ")[0]))
+        self.assertFalse(m.project_profit_guidance(alt + " 하향", second))
+        self.assertFalse(m.project_profit_guidance(alt, second.replace("가나다라에너지는 2029", "다른회사는 2029")))
 
     def test_index_reprints_match_by_session_time_and_level(self):
         title = "코스피 약세, 코스닥은 상승 전환"

@@ -6326,14 +6326,55 @@ REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
     "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure", "outlet_sales", "policy_meeting",
     "contract_volume", "institutional_release", "krx_index_print", "project_schedule", "capacity_booking",
+    "project_profit_guidance",
     "port_annual_forecast", "industrial_profit_yoy",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
 
+@lru_cache(maxsize=128)
+def project_profit_guidance(title: str, text: str) -> tuple:
+    """Bind an issuer's project estimate to the full operating profit and production horizon."""
+    if (not re.search(r"가스전|유전|광산|발전소", title) or not re.search(r"이익|수익", title)
+            or re.search(r"정정|실적|매각|체결|철회|무산|확정|하향|상향|순이익|적자|재산정", title)):
+        return ()
+    issuer = re.match(r"^(?:\[[^]]{1,10}\]\s*)?([가-힣A-Za-z0-9&]{2,24})(?=[,，“‘'\s\"])", title)
+    site = re.search(r"([가-힣A-Za-z0-9-]{2,18}?)\s*(?:(?:해상|육상)\s*)?(가스전|유전|광산|발전소)", title)
+    if not issuer or not site or site[1] in {"해외", "국내", "신규", "대형", "해상", "육상"}:
+        return ()
+    company = re.compile(r"(?<![가-힣A-Za-z0-9])(" + re.escape(issuer[1])
+                         + (r"[가-힣A-Za-z]{0,10}?" if len(issuer[1]) >= 4 else "")
+                         + r")(?:은|는|이|가)\s")
+    project = re.escape(site[1]) + r"\s*(?:(?:해상|육상)\s*)?" + site[2]
+    period = re.compile(r"(20\d{2})년\s*(?:부터|이후)\s*(\d{1,2})년간")
+    profit = re.compile(r"(?:매년\s*평균|연\s*평균)\s*(?:약\s*)?" + SOURCE_MONEY
+                        + r"(?:\s*\([^()]{1,30}\))?\s*(?:의\s*)?영업\s*이익")
+    rows = source_sentences(source_reported_body(text))[:12]
+    found = {}
+    for i, row in enumerate(rows):
+        firm, value = company.search(row), profit.search(row)
+        if not (firm and value and re.search(project, row) and re.search(r"기대|전망|예측|예상|추산", row)):
+            continue
+        scope = [row]
+        if not period.search(row) and i+1 < len(rows):
+            following = rows[i+1]
+            other = company.search(following)
+            if not other or other[1] != firm[1] or not re.search(r"이\s*(?:정도|규모)|해당\s*이익", following):
+                continue
+            scope.append(following)
+        context = " ".join(scope)
+        years = period.findall(context)
+        amount = korean_amount_value(value[1])
+        if (len(years) != 1 or not int(years[0][1]) or not amount or len(profit.findall(context)) != 1
+                or re.search(r"정정|부인|조정했|않았|하향|상향|불가능|재산정", context)):
+            return ()
+        found[(firm[1], site[1], site[2], *years[0], value[2], amount)] = tuple(scope)
+    return next(iter(found.items())) if len(found) == 1 else ()
+
+
 _KR_INDEX_PRINT = re.compile(
     r"(?P<market>코스피|코스닥)\s*(?:지수)?(?:는|가|은|이)\s*전\s*(?:거래일|장|일)\s*(?:대비|보다)"
-    r"\s*(?:[\d,.]+\s*(?:p|포인트)\s*\()?(?P<rate>\d+(?:\.\d+)?)%\)?\s*"
+    r"\s*(?:(?P<points>\d[\d,]*(?:\.\d+)?)\s*(?:p|포인트)\s*\()?(?P<rate>\d+(?:\.\d+)?)%\)?\s*"
     r"(?P<direction>내린|오른|하락한|상승한)\s*(?P<level>\d[\d,]*\.\d+)\s*(?:포인트)?(?:에|으로|로|을|를)\s*"
     r"(?:(?P<live>거래되고\s*있다|거래\s*중이다)|"
     r"(?P<open>(?:거래를|장을)\s*시작했다|개장했다|출발했다)|"
@@ -6358,8 +6399,7 @@ def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
     except ValueError:
         return ()
     rows = source_sentences(source_reported_body(text))[:15]
-    if not re.search(r"한국거래소|거래소에\s*따르면", " ".join(rows[:6])):
-        return ()
+    exchange = re.search(r"한국거래소|거래소에\s*따르면", " ".join(rows[:6]))
     terms, quotes, flows = {}, [], []
     phase = stamp = ""
     for idx, row in enumerate(rows):
@@ -6378,6 +6418,16 @@ def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
             return ()
         # Both opening and closing reports can start with "거래를" or "장을".
         session = match.lastgroup
+        rising = match["direction"] in ("오른", "상승한")
+        if not exchange:
+            # Some closing wires omit KRX. Require a consistent point move, rate and close.
+            if session != "close" or not match["points"]:
+                return ()
+            points = Decimal(match["points"].replace(",", ""))
+            level = Decimal(match["level"].replace(",", ""))
+            previous = level - points if rising else level + points
+            if previous <= 0 or abs(points * 100 / previous - Decimal(match["rate"])) > Decimal("0.005"):
+                return ()
         time = re.search(r"(오전|오후)\s*(1[0-2]|[1-9])시\s*([0-5]?\d)분\s*(?:기준|현재)", row)
         if session == "live":
             if not time and (not stamp or re.search(r"오전|오후|\d시|\d:\d", row)):
@@ -6390,7 +6440,6 @@ def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
         if phase and phase != session:
             return ()
         phase = session
-        rising = match["direction"] in ("오른", "상승한")
         contradiction = r"하락|급락|약세" if rising else r"상승|급등|강세"
         if re.search(rf"{market}\s*(?:지수)?(?:는|가|은|이)?\s*(?:\d+(?:\.\d+)?%[대]?\s*)?(?:{contradiction})", title):
             return ()
@@ -6427,7 +6476,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|칩\s*수출|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
                          r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
-                         r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공|준공식|공업|물동량|주택\s*공급|사업\s*기간|공사비", title, re.I)):
+                         r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공|준공식|공업|물동량|주택\s*공급|사업\s*기간|공사비|"
+                         r"가스전|유전|광산|발전소", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -6447,6 +6497,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("project_schedule", *schedule[0])
     if snapshot := korean_index_snapshot(title, text, published):
         return identity("krx_index_print", *snapshot[0])
+    if guidance := project_profit_guidance(title, text):
+        return identity("project_profit_guidance", *guidance[0])
     if statistic := headline_statistic(title, text, published):
         return identity(statistic[0], *statistic[1])
     if change := measured_market_change(title, text):
