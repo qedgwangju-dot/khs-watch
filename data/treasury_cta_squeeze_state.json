@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-29T05:43:44+09:00",
+  "last_checked_kst": "2026-12-29T06:14:17+09:00",
   "media_id": null,
   "cftc_date": "December 21, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-29T05:43:44+09:00",
+    "checked_kst": "2026-12-29T06:14:17+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 21, 2026",
@@ -85,10 +85,10 @@
         "display_symbol": "TY/ZN",
         "ticker": "ZN=F",
         "month": "",
-        "last": 105.875,
-        "settlement": 105.875,
-        "change": -0.015625,
-        "pct_change": -0.014755791648224381,
+        "last": 105.890625,
+        "settlement": 105.890625,
+        "change": 0.0,
+        "pct_change": 0.0,
         "open_interest": 6300708,
         "oi_source": "CFTC TFF 주간 전체 시장 OI (December 21, 2026)",
         "oi_comparable": true,
@@ -103,10 +103,10 @@
         "display_symbol": "US/ZB",
         "ticker": "ZB=F",
         "month": "",
-        "last": 105.71875,
-        "settlement": 105.71875,
-        "change": 0.0,
-        "pct_change": 0.0,
+        "last": 105.75,
+        "settlement": 105.75,
+        "change": 0.03125,
+        "pct_change": 0.029559562518466365,
         "open_interest": 1895967,
         "oi_source": "CFTC TFF 주간 전체 시장 OI (December 21, 2026)",
         "oi_comparable": true,
@@ -121,10 +121,10 @@
         "display_symbol": "WN/UB",
         "ticker": "UB=F",
         "month": "",
-        "last": 106.96875,
-        "settlement": 106.96875,
-        "change": 0.0,
-        "pct_change": 0.0,
+        "last": 107.0,
+        "settlement": 107.0,
+        "change": 0.03125,
+        "pct_change": 0.029214139643585213,
         "open_interest": 2502749,
         "oi_source": "CFTC TFF 주간 전체 시장 OI (December 21, 2026)",
         "oi_comparable": true,
@@ -136,28 +136,28 @@
       }
     },
     "yield10": {
-      "date": "2026-12-24",
+      "date": "2026-12-28",
       "yield": 5.04,
-      "mean20": 4.976,
-      "sd20": 0.06959885056522122,
-      "z20": 0.9195554162209264,
+      "mean20": 4.981,
+      "sd20": 0.07042016756583298,
+      "z20": 0.8378281682565358,
       "distance_to_4_3_bp": 74.00000000000003,
       "window_n": 20,
       "monthly_comparisons": {
         "1": {
-          "date": "2026-11-24",
-          "value": 4.91,
-          "change": 0.1299999999999999
+          "date": "2026-11-27",
+          "value": 4.94,
+          "change": 0.09999999999999964
         },
         "2": {
-          "date": "2026-10-23",
-          "value": 5.0,
-          "change": 0.040000000000000036
+          "date": "2026-10-28",
+          "value": 5.05,
+          "change": -0.009999999999999787
         },
         "3": {
-          "date": "2026-09-24",
-          "value": 5.18,
-          "change": -0.13999999999999968
+          "date": "2026-09-28",
+          "value": 5.24,
+          "change": -0.20000000000000018
         }
       },
       "source_years": [
@@ -219,7 +219,7 @@
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-24",
         "month": "MAR27",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122815"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122816"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
@@ -341,7 +341,6 @@
       "repo_worse": [],
       "data_fresh": false,
       "stale_reasons": [
-        "미 재무부 10년물 2026-12-24 · 5일 경과",
         "NY Fed SOFR 2026-12-24 · 5일 경과",
         "NY Fed BGCR 2026-12-24 · 5일 경과",
         "NY Fed TGCR 2026-12-24 · 5일 경과"
@@ -380,7 +379,6 @@
     "repo_not_worse": true,
     "data_fresh": false,
     "stale_reasons": [
-      "미 재무부 10년물 2026-12-24 · 5일 경과",
       "NY Fed SOFR 2026-12-24 · 5일 경과",
       "NY Fed BGCR 2026-12-24 · 5일 경과",
       "NY Fed TGCR 2026-12-24 · 5일 경과"
