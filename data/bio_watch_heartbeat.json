@@ -1,34 +1,34 @@
 {
   "status": "degraded",
-  "checked_at_kst": "2026-12-29T02:40:22+09:00",
+  "checked_at_kst": "2026-12-29T05:43:43+09:00",
   "route_source": "encrypted-route",
   "telegram_route_ok": true,
   "qlex_collector_rc": 0,
   "qlex_wac_collector_rc": 0,
-  "intismeran_collector_rc": 2,
+  "intismeran_collector_rc": 0,
   "jemperli_collector_rc": 0,
   "enhertu_collector_rc": 0,
   "halozyme_collector_rc": 0,
   "qlex_alert_present": false,
   "qlex_wac_alert_present": false,
-  "intismeran_alert_present": false,
+  "intismeran_alert_present": true,
   "jemperli_alert_present": false,
   "enhertu_alert_present": false,
   "qlex_send_outcome": "skipped",
   "qlex_wac_send_outcome": "skipped",
-  "intismeran_send_outcome": "skipped",
+  "intismeran_send_outcome": "success",
   "jemperli_send_outcome": "skipped",
   "enhertu_send_outcome": "skipped",
   "halozyme_run_outcome": "success",
   "qlex_state_persisted": true,
   "qlex_wac_state_persisted": true,
-  "intismeran_state_persisted": false,
+  "intismeran_state_persisted": true,
   "jemperli_state_persisted": true,
   "enhertu_state_persisted": true,
   "halozyme_state_persisted": true,
   "halozyme_source_health": "ok",
   "cms_policy_status": "previously_delivered",
-  "maplight_source_health": "last_incomplete",
+  "maplight_source_health": "last_verified",
   "halozyme_search_failed_tasks": 0,
   "halozyme_search_task_count": 80,
   "intismeran_retry_pending": false,
@@ -39,8 +39,8 @@
     "issuer_verified": true,
     "news_succeeded": 35,
     "news_failed": 0,
-    "deferred": 15,
-    "checked_at_kst": "2026-12-29T02:40:34+09:00"
+    "deferred": 16,
+    "checked_at_kst": "2026-12-29T05:43:54+09:00"
   },
   "execution_status": "ok",
   "last_health_notice_date": "2026-12-17",
@@ -49,16 +49,16 @@
     419
   ],
   "last_intismeran_telegram_message_ids": [
-    505
+    510
   ],
-  "last_intismeran_telegram_sent_at_kst": "2026-12-26T22:25:51+09:00",
+  "last_intismeran_telegram_sent_at_kst": "2026-12-29T05:44:15+09:00",
   "last_jemperli_telegram_message_ids": [
     341
   ],
   "last_jemperli_telegram_sent_at_kst": "2026-11-13T07:21:43+09:00",
   "last_qlex_telegram_sent_at_kst": "2026-11-26T23:26:12+09:00",
   "errors": [
-    "Intismeran collector rc=2: Intismeran candidate verification incomplete; deferred=15; trial_errors=0; source_failed=0"
+    "Intismeran source coverage incomplete: {\"status\": \"partial\", \"observation_written\": true, \"registry_verified\": true, \"issuer_verified\": true, \"news_succeeded\": 35, \"news_failed\": 0, \"deferred\": 16, \"checked_at_kst\": \"2026-12-29T05:43:54+09:00\"}"
   ],
   "failed_component": "Intismeran",
   "failed_components": [

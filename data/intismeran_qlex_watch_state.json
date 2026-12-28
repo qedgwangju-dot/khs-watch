@@ -69,6 +69,7 @@
     "6b4181fef7360c3e7d6c4d44",
     "6b9a04a58515705b2eca423c",
     "6d63a051c84bd44908336bfd",
+    "6e3cf9972877fce7fa683591",
     "6fa28b93499114b0c023eebb",
     "706fd8b67ef1ebc318082567",
     "737ab4de8af1dd3bf699467b",
@@ -209,6 +210,7 @@
     "b057842f70dc62562a2d1933",
     "b0c1be8f84e3d4e6f2d4c358",
     "b2c86898375fd6f31534bfa6",
+    "bb03451125216a2a3f867073",
     "bf645c466cf4a8059f986668",
     "c3c6f5db3ad504aa5f1381a8",
     "c634a09810a5c0682a2595bd",
@@ -344,7 +346,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-26T22:25:27+09:00",
+  "last_check_kst": "2026-12-29T05:43:54+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "204d4aaa33db6c49d288767e",
@@ -361,14 +363,14 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-26T22:25:51+09:00",
+  "last_successful_delivery_kst": "2026-12-29T05:44:15+09:00",
   "telegram_message_ids": [
-    505
+    510
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
-  "message_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
-  "report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
+  "last_successful_message_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19",
+  "message_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19",
+  "report_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19",
   "verified_event_keys": [],
   "source_health": {
     "news_succeeded": 35,
@@ -376,8 +378,8 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 31,
-      "deferred": 38,
+      "unverified": 16,
+      "deferred": 16,
       "prepared": 1
     },
     "context_005": "not_due",
@@ -522,8 +524,8 @@
       "published": "Mon, 28 Dec 2026 14:35:00 GMT",
       "text": "Piper Sandler Sees Moderna-Merck Cancer Vaccine Expanding Beyond Bladder Cancer as MRNA Stock Surges 750% This Year BigGo Finance",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-28T18:40:34+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-28T22:43:54+00:00",
+      "attempt_count": 3
     },
     {
       "source": "Google News",
@@ -532,14 +534,24 @@
       "published": "Mon, 28 Dec 2026 14:12:23 GMT",
       "text": "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says Yahoo Finance",
       "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2026-12-28T18:40:34+00:00",
-      "attempt_count": 2
+      "retry_at": "2026-12-28T22:43:54+00:00",
+      "attempt_count": 3
+    },
+    {
+      "source": "Google News",
+      "title": "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says - Stocktwits",
+      "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxOYTlpbnIzaXRrblVMWGh3UHVDOXFGZkpHSWpWTEFSeUlmOXlkZUhvUHA3RkRaNFliOUNfXzJyU3dieFBYZTNtRGJhOGhfYTB3MGFsOVRXVUJSZWxwZWg5Rm9mSmVnM2kzakZXRWR4NHhEcGZzNV8xbUFtMzR0alRRT3JBQXczaXFsQWZZNFFVbDNpY3BHV09ULVhKMWJWRV9PdGxVSUh0aDZ5d2Y1QTB5dkF2MVdLUGtMRE5EY3NPWkxHQ2FHLUs3ZnlYeG9wUjh0VF9UTDRRYzVTc295RVRwazltLVRnT0hZb0tBT1R4cw?oc=5",
+      "published": "Mon, 28 Dec 2026 14:12:00 GMT",
+      "text": "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says Stocktwits",
+      "reason": "ValueError:publisher original unavailable",
+      "retry_at": "2026-12-28T21:13:54+00:00",
+      "attempt_count": 1
     }
   ],
   "candidate_retry_health": {
-    "unverified": 15,
-    "deferred": 15,
-    "prepared": 0
+    "unverified": 16,
+    "deferred": 16,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -558,7 +570,7 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-29T02:40:34+09:00",
+  "last_regulatory_check_kst": "2026-12-29T05:43:54+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
@@ -570,18 +582,17 @@
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 15,
-      "deferred": 15,
-      "prepared": 0
+      "unverified": 16,
+      "deferred": 16,
+      "prepared": 1
     },
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-29T02:40:34+09:00",
-  "last_registry_check_kst": "2026-12-29T02:40:34+09:00",
-  "last_issuer_check_kst": "2026-12-29T02:40:34+09:00",
-  "verified_generic_report_sha256": "8478cff0abb3e62b7e6c2ae212054f134f1724dfdb6a03a5978ff301fc0b4493",
+  "last_registry_attempt_kst": "2026-12-29T05:43:54+09:00",
+  "last_registry_check_kst": "2026-12-29T05:43:54+09:00",
+  "last_issuer_check_kst": "2026-12-29T05:43:54+09:00",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
       "source": "https://www.proactiveinvestors.com/companies/news/1103769/moderna-and-merck-cancer-vaccine-clears-early-test-in-bladder-cancer-1103769.html",
@@ -905,11 +916,11 @@
       "status": "same_regulatory_event",
       "reason": "Same BLA acceptance, priority review and June 28 2027 action date.",
       "audit_date": "2026-12-26",
-      "fingerprint": "a44be6285e089c884ab79ba4e24e760906628ca1ce8e94ab03d8f2b5bf8a7162",
+      "fingerprint": "409a4ef64cb922bf8949e29b8d2583deb31acaf1efb7107cd84e4458fc6d6bba",
       "observation": {
         "source": "Bing News",
         "title": "Merck and Moderna win FDA priority review for intismeran plus Keytruda in melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b329f0fba464bc5a99a90d80f278b50&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b32ca094def42beb664c2c83521eefa&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
         "published": "Tue, 22 Dec 2026 03:53:00 GMT",
         "text": "Merck and Moderna obtain FDA priority review for intismeran autogene plus Keytruda in resected stage IIB-IV melanoma, with a PDUFA date of June 28, 2027 06:46am US FDA grants priority review to Merck, ...",
         "reason": "",
@@ -990,11 +1001,11 @@
       "status": "verified_syndicated_context",
       "reason": "Matching original JoongAng headline and article lead; same December 22 priority review, December 17 bladder background.",
       "audit_date": "2026-12-26",
-      "fingerprint": "f39d7d993c17c74dc4fa1da775e56074d2e1984a4bdbd8df23031691dd3c1e31",
+      "fingerprint": "854fefe8fc7980bd3d520b6885aa1baac2cf5312104466ed2c4765ef3ab05064",
       "observation": {
         "source": "Bing News",
         "title": "흑색종 넘어 방광암까지…모더나 mRNA 암백신 美 허가 심사",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b329f0ff4094035b752eaa74d4d8b32&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b32ca09afd14afca94784b1a6a08d1c&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
         "published": "Tue, 22 Dec 2026 22:36:59 GMT",
         "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
         "reason": "",
@@ -1189,5 +1200,6 @@
       },
       "alias": "same_verified_url_title_text_index_date_variation"
     }
-  }
+  },
+  "verified_generic_report_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19"
 }
