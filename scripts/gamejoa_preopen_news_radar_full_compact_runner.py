@@ -6145,6 +6145,26 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # Keep the signed terms and the conditional ceiling in the same sentence.
+    if "마일스톤" in title and "계약" in title:
+        cap = re.search(r"최대(?:약)?\d[\d,.]*(?:만|억|조)?(?:달러|원|유로)", re.sub(r"\s+", "", title))
+        for row in rows[:8]:
+            if not (cap and "마일스톤" in row and re.search(r"계약.{0,30}체결했", row)
+                    and cap[0].replace("약", "") in re.sub(r"\s+", "", row).replace("최대약", "최대")
+                    and ("독점" not in title or "독점" in row)):
+                continue
+            if len(row) <= GAMEJOA_CORE_MAX_CHARS - 16 and (fact := complete(row)):
+                return fact
+            # Leave room for KRW. Preserve the parties, territory, conditions and both dates.
+            brief = re.sub(r"(자회사 )[가-힣 ]{3,45}\(([A-Z]{2,8})\)(?=[이가은는]\s)", r"\1\2", row)
+            brief = re.sub(r"(?<=[가-힣])\([A-Za-z]+\)(?=의\s|[와과]\s| 의약품)", "", brief)
+            brief = (brief.replace("지식재산권(IP)", "IP").replace("미국 및 미국 영토", "미국·미 영토")
+                     .replace("개발·상업화를 위한", "개발·상업화"))
+            if brief.count("의약품 후보물질") > 1:
+                brief = brief.replace("첫 의약품 후보물질 기준", "첫 후보물질 기준")
+            if fact := complete(brief):
+                return fact
+
     # Do not present an attributed willingness to talk as a bilateral agreement.
     if claim := market_materiality.unconfirmed_talks_after_attack(title, source):
         if fact := joined(*claim[2:]):
@@ -15435,19 +15455,14 @@ def _verified_alert_core(alert: dict, title: str) -> str:
             ))
             if focused_fact and valid_source_fact(focused_fact):
                 return focused_fact
-        source_body = article_summary_body(
-            "\n".join(
-                str(alert.get(key) or "")
-                for key in (
-                    "source_body",
-                    "article_body",
-                    "source_abstract",
-                    "summary",
-                    "original_summary",
-                )
+        # Re-appending a cached abstract can reinsert a stripped commentary card.
+        if alert.get("body_verified") and alert.get("source_body"):
+            source_body = article_summary_body(str(alert["source_body"]))
+        else:
+            source_body = article_summary_body("\n".join(
+                str(alert[key]) for key in ("source_body", "article_body", "source_abstract", "summary", "original_summary")
                 if alert.get(key)
-            )
-        )
+            ))
         if source_body:
             regenerated = detailed_article_core(source_title or title, source_body)
         if not source_core_fact_errors(alert):
@@ -15549,6 +15564,9 @@ def source_core_fact_errors(alert: dict) -> list[str]:
           and "소각" not in f"{title} {source}"):
         errors.append("share_cancellation_not_in_source")
     core_sentences = market_materiality.source_sentences(core)
+    if any(sentence.endswith("요.") and sentence not in source and sentence in str(alert.get("source_body") or "")
+           for sentence in core_sentences):
+        errors.append("publisher_commentary_not_a_reported_fact")
     normalized_core_sentences = [
         re.sub(r"[^a-z0-9가-힣]", "", sentence.casefold())
         for sentence in core_sentences

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 192
+VERSION = 193
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -1534,6 +1534,16 @@ def source_reported_body(body: str) -> str:
         # This publisher layout has one summary paragraph followed by the report.
         start = nonempty[2] if len(nonempty) > 2 else len(lines)
         lines = lines[start:]
+    elif len(nonempty) >= 5:
+        # Some feeds drop the card label: three teasers, a conversational
+        # price outlook, then the dated issuer disclosure. Keep the raw digest intact.
+        intro, outlook, report = nonempty[:3], lines[nonempty[3]], lines[nonempty[4]]
+        if (all(len(lines[i]) < 120 and not lines[i].endswith(".") for i in intro)
+                and not re.search(r"[“”‘’\"']", outlook)
+                and outlook.endswith("요.") and outlook.count("요.") >= 2
+                and re.search(r"주가|단기|투자심리|긍정적|부정적|영향|부담", outlook)
+                and re.search(r"\d{1,2}일.{0,40}(?:발표했|공시했|밝혔|전했)", report)):
+            lines.pop(nonempty[3])
     reported = []
     skip_ai_summary = False
     for line in lines:
@@ -7856,12 +7866,24 @@ COMPILED_RULES = tuple(
     (kind, axes, re.compile(subject, re.I), re.compile(action, re.I))
     for kind, axes, subject, action in RULES
 )
+CAPITAL_SUBJECTS = {
+    kind: subject for kind, _, subject, _ in COMPILED_RULES
+    if kind in {"capital_or_shareholder_action", "corporate_ownership_execution"}
+}
+EXISTING_HOLDING = re.compile(
+    r"(?:지분\s*\d+(?:\.\d+)?\s*%|\d+(?:\.\d+)?\s*%\s*(?:의\s*)?지분)(?:을|를)?\s*"
+    r"(?:보유(?:하고\s*있|하)는|보유한|가진|갖고\s*있는)\s*(?:해외\s*|현지\s*)?(?:자회사|관계사|계열사)"
+)
 
 
 def evidence_is_new_event(kind: str, sentence: str) -> bool:
     """Do not promote service descriptions or event support into transactions."""
     if not current_event_sentence(sentence) or ACCOUNTING_NOTE.search(sentence):
         return False
+    # The parent's existing stake isn't the object of a subsidiary's new announcement.
+    if kind in CAPITAL_SUBJECTS and EXISTING_HOLDING.search(sentence):
+        if not CAPITAL_SUBJECTS[kind].search(EXISTING_HOLDING.sub("", sentence)):
+            return False
     if (NEGATED_MARKET_EVENT.search(sentence)
             and not NEW_EXECUTION.search(sentence)
             and not FORMAL_POLICY_EXECUTION.search(sentence)):

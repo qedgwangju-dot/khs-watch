@@ -99,6 +99,48 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(item((title + " " + change, body))))
         self.assertFalse(m.insurer_reserve_release(title, body + " 보험사는 주당 500원 배당을 결정했다.", DAY))
 
+    def test_existing_stake_is_not_a_new_equity_event(self):
+        title = "전기차 충전기 디자인 국제 등록"
+        for holding in ("지분 51%를 보유한 자회사", "32.5% 지분을 보유하고 있는 관계사"):
+            context = "모회사는 " + holding
+            note = context + " 세움이 전기차 충전기 디자인 등록을 확보했다고 28일 발표했다."
+            self.assertFalse(m.assess(title, note, published=DAY)["evidence"])
+            for kind in ("capital_or_shareholder_action", "corporate_ownership_execution"):
+                self.assertFalse(m.evidence_is_new_event(kind, note))
+                self.assertTrue(m.evidence_is_new_event(kind, context + "의 잔여 지분 49%를 취득했다고 발표했다."))
+            self.assertTrue(m.evidence_is_new_event("capital_or_shareholder_action",
+                                                   context + "가 300억원의 설비투자를 결정했다고 공시했다."))
+
+    def test_unlabelled_commentary_does_not_return_via_abstract_or_cached_core(self):
+        teasers = "회사 지분 취득 발표\n주식 교환 없는 현금 인수\n향후 인수 일정 공개\n"
+        card = "주가가 단기적으로 오를 수 있어요. 다만 부채 부담이 있어요."
+        statement = "가온은 세움 지분 52%를 650억원에 인수하는 계약을 체결했다고 28일 발표했다."
+        body = teasers + card + "\n" + statement
+        title = "가온, 세움 지분 52% 인수 계약 체결"
+        alert = dict(item((title, body)), source_abstract=body, korean_business_news=True, telegram_core_fact=card)
+        self.assertEqual(m.source_reported_body(body), teasers + statement)
+        self.assertIn("publisher_commentary_not_a_reported_fact", q.source_core_fact_errors(alert))
+        self.assertNotIn("있어요", q.verified_alert_core(alert, title))
+        self.assertIn("650억원", q.verified_alert_core(alert, title))
+        for keep in (card, teasers + "“" + card + "”\n" + statement, teasers + card + "\n다음은 인터뷰 전문이다."):
+            self.assertIn(card, m.source_reported_body(keep))
+
+    def test_long_licensing_lead_keeps_cap_dates_and_converted_value(self):
+        title = "가온바이오, 美 독점 공급계약…마일스톤 최대 130만 달러"
+        lead = ("가온바이오메디컬(GBM)의 100% 자회사 텍사스 의약품 연구개발센터(TXC)가 관계사 세움바이오(SeumBio)와 "
+                "미국 및 미국 영토 내 신물질 의약품 후보물질의 개발·상업화를 위한 독점 지식재산권(IP) 라이선스, "
+                "공급, 미국 도매 유통 본계약을 12월 14일 체결했으며, 첫 의약품 후보물질 기준 "
+                "개발·규제 마일스톤은 최대 약 130만 달러라고 12월 28일 발표했다.")
+        fact = q.primary_headline_measure_core(title, lead, DAY)
+        fx = {"amounts": [{"original": "130만 달러", "krw_text": "17.4억원", "krw_value": 1740000000}]}
+        wire = q.compact_converted_core(fact, fx)
+        self.assertTrue(m.core_focus_aligned(title, wire))
+        self.assertTrue(q.core_sentence_is_complete(wire))
+        for part in ("자회사 TXC", "관계사 세움바이오", "독점", "12월 14일 체결", "최대 약 130만 달러(약 17.4억원)", "12월 28일 발표"):
+            self.assertIn(part, wire)
+        for altered in (lead.replace("130만", "150만"), lead.replace("최대 약", "정액"), lead.replace("체결했", "논의 중이")):
+            self.assertNotEqual(q.primary_headline_measure_core(title, altered, DAY), fact)
+
     def test_editorial_call_for_cooperation_is_not_customer_negotiation(self):
         title = "차세대 메모리 띄운 관영매체…신흥시장과 협력 주문"
         story = ("신형 HBM 개발 계기로 협력 확대 강조\n"
