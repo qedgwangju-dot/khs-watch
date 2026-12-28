@@ -388,6 +388,8 @@ def build_alert(events):
 
 
 def main():
+    plan_path = OUT_DIR / "coinbase_stablecoin_catalyst_delivery_plan.json"
+    plan_path.unlink(missing_ok=True)
     today = dt.datetime.now(ZoneInfo("Asia/Seoul")).date()
     errors = []
     events = []
@@ -420,6 +422,10 @@ def main():
         ALERT_PATH.unlink()
     if new_events:
         ALERT_PATH.write_text(build_alert(new_events), encoding="utf-8")
+        plan_path.write_text(
+            json.dumps({"members": [e.key for e in new_events]}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
 
     STATUS_PATH.write_text(
         "\n".join([

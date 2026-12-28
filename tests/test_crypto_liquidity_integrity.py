@@ -120,7 +120,7 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         self.assertEqual((rates["prev_date"], rates["prev5_date"]), ("2026-12-31", "2026-12-24"))
         self.assertEqual((rates["daily_10y_bp"], rates["five_day_30y_bp"]), (6.0, -2.0))
 
-    def run_treasury_poll(self, old, responses, etf=None):
+    def run_treasury_poll(self, old, responses, etf=None, etf_error=None):
         class Clock(dt.datetime):
             @classmethod
             def now(cls, tz=None):
@@ -134,7 +134,8 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
                 patch.object(watch.dt, "datetime", Clock),
                 patch.object(watch, "load_state", return_value=copy.deepcopy(old)),
                 patch.object(watch, "buyback_schedule", return_value={}),
-                patch.object(watch, "btc_etf_flow", return_value=copy.deepcopy(etf or old["btc_etf"])),
+                patch.object(watch, "btc_etf_flow", return_value=copy.deepcopy(etf or old["btc_etf"]),
+                             side_effect=etf_error),
                 patch.object(watch, "fetch", side_effect=responses),
             ):
                 watch.main()
@@ -637,6 +638,59 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
             rows, dt.date(2026, 9, 10), end, 12
         )["valid"])  # current 1M alone has real observations
         self.assertFalse(periods["3m"]["valid"])
+
+    def test_nested_history_counts_unique_dates_and_holds_short_windows(self):
+        import datetime as dt
+        start = dt.date(2026, 10, 1)
+        dates = [start + dt.timedelta(days=i) for i in range(80)]
+        header = '<tr><th>Date</th>' + ''.join(
+            f'<th>{v}</th>' for v in watch.FUND_TICKERS
+        ) + '<th>Total</th></tr>'
+        rows = ''.join(
+            '<tr><td>' + day.strftime("%d %b %Y") + '</td>'
+            + '<td>1.0</td>' * 12 + '<td>12.0</td></tr>'
+            for day in dates
+        )
+        live = ('<table>' + header + rows + '</table>').encode()
+        nested = ('<table><tr><td>' + live.decode() + '</td></tr></table>').encode()
+        with patch.object(watch, "fetch", side_effect=lambda url, **kw:
+                          nested if url == watch.FARSIDE_BTC_HISTORY_URL else live):
+            result = watch.btc_etf_flow()
+        self.assertEqual(result["history_row_count"], len(dates))
+        self.assertIn("unique dates", result["history_error"])
+        self.assertTrue(all(not item["valid"] for item in result["windows"].values()))
+
+    def test_history_failure_and_recovery_are_distinct_source_transitions(self):
+        old = {"updated_at_kst": "2026-10-13T10:30:00+09:00", "errors": []}
+        failed = {**old, "errors": ["btc_etf_history: timeout"]}
+        self.assertEqual(watch.source_error_keys(failed), {"btc_etf_history"})
+        self.assertTrue(watch.operational_triggers(old, failed, old["updated_at_kst"]))
+        self.assertFalse(watch.operational_triggers(failed, failed, old["updated_at_kst"]))
+        self.assertTrue(watch.operational_triggers(failed, old, old["updated_at_kst"]))
+
+    def test_live_failure_does_not_claim_history_recovered(self):
+        old = {
+            "updated_at_kst": "2026-12-27T11:04:00+09:00",
+            "errors": ["btc_etf_history: timeout"],
+            "btc_etf": {"date": "2026-12-24", "total_usd_m": 281.7, "status": "complete"},
+        }
+        failed, _, alert = self.run_treasury_poll(
+            old, [TimeoutError("rates")], etf_error=TimeoutError("live")
+        )
+        self.assertIn("btc_etf_history", watch.source_error_keys(failed))
+        self.assertIn("btc_etf", watch.source_error_keys(failed))
+        self.assertNotIn("원천자료 조회 복구: BTC ETF 과거 이력", alert)
+
+    def test_history_failure_is_persisted_and_reported_once(self):
+        old = {
+            "updated_at_kst": "2026-12-27T11:04:00+09:00",
+            "errors": [],
+            "btc_etf": {"date": "2026-12-24", "total_usd_m": 281.7, "status": "complete"},
+        }
+        current = {**old["btc_etf"], "history_error": "timeout"}
+        failed, _, alert = self.run_treasury_poll(old, [TimeoutError("rates")], etf=current)
+        self.assertIn("btc_etf_history", watch.source_error_keys(failed))
+        self.assertIn("BTC ETF 과거 이력", alert)
 
     def test_full_history_upgrades_incomplete_live_snapshot(self):
         import datetime as dt

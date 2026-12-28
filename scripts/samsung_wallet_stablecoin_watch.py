@@ -539,6 +539,8 @@ def main() -> int:
     OUT_DIR.mkdir(exist_ok=True)
     DATA_DIR.mkdir(exist_ok=True)
     ALERT_PATH.unlink(missing_ok=True)
+    plan_path = OUT_DIR / "samsung_wallet_stablecoin_delivery_plan.json"
+    plan_path.unlink(missing_ok=True)
 
     now_kst = dt.datetime.now(KST)
     now_utc = now_kst.astimezone(UTC)
@@ -614,6 +616,9 @@ def main() -> int:
         if len(alert_text) >= 3300:
             raise RuntimeError(f"Samsung alert exceeded compact format: {len(alert_text)}")
         ALERT_PATH.write_text(alert_text, encoding="utf-8")
+        plan_path.write_text(
+            json.dumps({"members": changes}, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     status = [
         "# Samsung Wallet stablecoin adoption state watch",

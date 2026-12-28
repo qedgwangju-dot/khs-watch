@@ -11,6 +11,8 @@ on:
       - "scripts/crypto_etf_flow_chart.py"
       - "scripts/crypto_etf_chart_telegram.py"
       - "scripts/crypto_delivery_parts.py"
+      - "scripts/crypto_independent_delivery.py"
+      - "tests/test_crypto_independent_delivery.py"
       - "scripts/telegram_delivery_evidence.py"
       - "tests/test_telegram_delivery_evidence.py"
       - "scripts/samsung_wallet_stablecoin_watch.py"
@@ -39,6 +41,7 @@ on:
       - "ROBOTIS Physical AI Telegram Watch"
       - "BOK MPC Telegram Watch"
       - "LNG supply crisis Telegram alert"
+      - "Yen carry monitor watchdog"
     types: [completed]
     branches: [main]
 
@@ -71,7 +74,7 @@ jobs:
           sudo apt-get install -y -qq fonts-nanum
           python -m pip install 'beautifulsoup4' 'matplotlib==3.11.2'
       - name: Run chart regressions without sending
-        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart tests.test_crypto_etf_workflow_image_gate tests.test_telegram_delivery_evidence -v
+        run: python -m unittest tests.test_crypto_liquidity_integrity.CryptoLiquidityDataIntegrityTest tests.test_crypto_etf_flow_chart tests.test_crypto_etf_workflow_image_gate tests.test_crypto_independent_delivery tests.test_telegram_delivery_evidence -v
       - name: Upload synthetic chart for inspection
         if: always()
         uses: actions/upload-artifact@v4
@@ -86,7 +89,9 @@ jobs:
   recovery:
     if: >-
       github.event_name == 'workflow_run' && github.ref == 'refs/heads/main' &&
-      github.event.workflow_run.event == 'schedule' &&
+      (github.event.workflow_run.event == 'schedule' ||
+       (github.event.workflow_run.path == '.github/workflows/yen-carry-watchdog.yml' &&
+        github.event.workflow_run.event == 'workflow_run')) &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.run_attempt == 1 && github.run_attempt == '1' &&
@@ -98,6 +103,9 @@ jobs:
     outputs:
       due: ${{ steps.age.outputs.due }}
       baseline: ${{ steps.age.outputs.baseline }}
+      full: ${{ steps.age.outputs.full }}
+      wallet_baseline: ${{ steps.age.outputs.wallet_baseline }}
+      coinbase_baseline: ${{ steps.age.outputs.coinbase_baseline }}
     steps:
       - name: Check the latest persisted crypto poll under the shared lock
         id: age
@@ -107,6 +115,14 @@ jobs:
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/contents/data/crypto_liquidity_watch_state.json?ref=main" \
             --jq .content | base64 --decode > "$RUNNER_TEMP/crypto-baseline.json"
+          if [ "$(jq -r '.workflow_run.path' "$GITHUB_EVENT_PATH")" = ".github/workflows/yen-carry-watchdog.yml" ]; then
+            for pair in "wallet:samsung_wallet_stablecoin_watch_state.json" "coinbase:coinbase_stablecoin_catalyst_state.json"; do
+              label="${pair%%:*}"
+              file="${pair#*:}"
+              gh api "repos/$GITHUB_REPOSITORY/contents/data/$file?ref=main" \
+                --jq .content | base64 --decode > "$RUNNER_TEMP/$label-baseline.json"
+            done
+          fi
           python3 - <<'PY'
           import datetime as dt
           import hashlib
@@ -124,17 +140,33 @@ jobs:
               ".github/workflows/robotis-physical-ai-telegram-watch.yml",
               ".github/workflows/bok-mpc-telegram-watch.yml",
               ".github/workflows/lng-supply-crisis-alert.yml",
+              ".github/workflows/yen-carry-watchdog.yml",
           }
           if source["path"] not in allowed:
               raise ValueError("Unexpected upstream workflow path")
-          raw = (Path(os.environ["RUNNER_TEMP"]) / "crypto-baseline.json").read_bytes()
+          full = source["path"] == ".github/workflows/yen-carry-watchdog.yml"
+          if source["event"] != "schedule" and not (full and source["event"] == "workflow_run"):
+              raise ValueError("Unexpected upstream event")
+          folder = Path(os.environ["RUNNER_TEMP"])
+          raw = (folder / "crypto-baseline.json").read_bytes()
           last = dt.datetime.fromisoformat(json.loads(raw)["updated_at_kst"])
-          if last.utcoffset() != dt.timedelta(hours=9):
-              raise ValueError("Expected a KST crypto poll time")
-          elapsed = dt.datetime.now(dt.timezone.utc) - last
-          if elapsed < dt.timedelta(0):
-              raise ValueError("Crypto poll time is in the future")
-          due = elapsed >= dt.timedelta(minutes=15)
+          now = dt.datetime.now(dt.timezone.utc)
+          def age(stamp):
+              if stamp.utcoffset() != dt.timedelta(hours=9):
+                  raise ValueError("Expected a KST poll time")
+              elapsed = now - stamp
+              if elapsed < dt.timedelta(0):
+                  raise ValueError("Poll time is in the future")
+              return elapsed
+          elapsed = age(last)
+          baselines = {}
+          ages = [elapsed]
+          if full:
+              for label, field in (("wallet", "updated_at_kst"), ("coinbase", "last_checked_kst")):
+                  data = (folder / (label + "-baseline.json")).read_bytes()
+                  baselines[label] = hashlib.sha256(data).hexdigest()
+                  ages.append(age(dt.datetime.fromisoformat(json.loads(data)[field])))
+          due = any(value >= dt.timedelta(minutes=15) for value in ages)
           audit = (f"crypto_recovery upstream={int(source['id'])} previous={last.isoformat()} "
                    f"age_seconds={int(elapsed.total_seconds())} due={str(due).lower()}")
           print(audit)
@@ -143,6 +175,9 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"due={str(due).lower()}", file=output)
               print(f"baseline={hashlib.sha256(raw).hexdigest()}", file=output)
+              print(f"full={str(full).lower()}", file=output)
+              for label in ("wallet", "coinbase"):
+                  print(f"{label}_baseline={baselines.get(label, '')}", file=output)
           PY
 
   monitor:
@@ -154,6 +189,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
+      FULL_CRYPTO_WATCH: ${{ github.event_name != 'workflow_run' || needs.recovery.outputs.full == 'true' }}
       EXPECTED_TELEGRAM_BOT_USERNAME: "khs88790088790000_bot"
 
     steps:
@@ -166,6 +202,8 @@ jobs:
         id: refresh
         env:
           RECOVERY_BASELINE: ${{ needs.recovery.outputs.baseline }}
+          WALLET_BASELINE: ${{ needs.recovery.outputs.wallet_baseline }}
+          COINBASE_BASELINE: ${{ needs.recovery.outputs.coinbase_baseline }}
         run: |
           set -euo pipefail
           # Keep code at GITHUB_SHA. Queued runs may predate another run's state commit.
@@ -178,9 +216,15 @@ jobs:
               echo "::error::Crypto state changed since the recovery check. Holding this run."
               exit 1
             }
-          else
+          fi
+          if [ "$FULL_CRYPTO_WATCH" = true ]; then
             git restore --source=origin/main --worktree -- \
               data/samsung_wallet_stablecoin_watch_state.json data/coinbase_stablecoin_catalyst_state.json
+            if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+              test -n "$WALLET_BASELINE" && test -n "$COINBASE_BASELINE"
+              test "$(sha256sum data/samsung_wallet_stablecoin_watch_state.json | cut -d' ' -f1)" = "$WALLET_BASELINE"
+              test "$(sha256sum data/coinbase_stablecoin_catalyst_state.json | cut -d' ' -f1)" = "$COINBASE_BASELINE"
+            fi
           fi
           echo "crypto_code=$(git rev-parse HEAD) state_source=$(git rev-parse origin/main)"
 
@@ -200,7 +244,9 @@ jobs:
           python -m py_compile scripts/crypto_alert_format.py
           python -m py_compile scripts/coin_alert_korean_terms.py
           python -m unittest tests/test_crypto_liquidity_integrity.py -v
-          if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then
+          if [ "$FULL_CRYPTO_WATCH" = true ]; then
+            python -m py_compile scripts/crypto_independent_delivery.py
+            python -m unittest tests/test_crypto_independent_delivery.py -v
             python -m py_compile scripts/samsung_wallet_stablecoin_watch.py
             python -m py_compile scripts/verify_samsung_wallet_stablecoin_state.py
             python scripts/verify_samsung_wallet_stablecoin_state.py
@@ -443,11 +489,13 @@ jobs:
         run: PYTHONPATH=. python scripts/crypto_liquidity_watch_runner.py
 
       - name: Check Samsung Wallet stablecoin adoption
-        if: always() && github.event_name != 'workflow_run' && steps.refresh.outcome == 'success'
+        id: check_wallet
+        if: always() && env.FULL_CRYPTO_WATCH == 'true' && steps.refresh.outcome == 'success'
         run: python scripts/samsung_wallet_stablecoin_watch.py
 
       - name: Check Coinbase stablecoin business and CFTC clearing catalysts
-        if: always() && github.event_name != 'workflow_run' && steps.refresh.outcome == 'success'
+        id: check_coinbase
+        if: always() && env.FULL_CRYPTO_WATCH == 'true' && steps.refresh.outcome == 'success'
         run: python scripts/coinbase_stablecoin_catalyst_watch.py
 
       - name: Verify KRW conversion source
@@ -615,150 +663,22 @@ jobs:
         run: python scripts/crypto_delivery_parts.py send
 
       - name: Send Samsung Wallet stablecoin change as separate Telegram alert
-        if: github.event_name != 'workflow_run' && hashFiles('out/samsung_wallet_stablecoin_telegram.txt') != ''
+        if: env.FULL_CRYPTO_WATCH == 'true' && steps.check_wallet.outcome == 'success' && hashFiles('out/samsung_wallet_stablecoin_telegram.txt') != ''
         env:
+          DELIVERY_STATE_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
-        run: |
-          python - <<'PY'
-          import datetime as dt
-          import json
-          import os
-          import pathlib
-          import urllib.parse
-          import urllib.request
-          from zoneinfo import ZoneInfo
-
-          token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
-          chat_id = (os.getenv("TELEGRAM_CHAT_ID_PRIMARY") or os.getenv("TELEGRAM_CHAT_ID_FALLBACK") or "").strip()
-          expected = (os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
-          if not token or not chat_id:
-              raise RuntimeError("Telegram token/chat id is missing")
-          with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=25) as response:
-              identity = json.loads(response.read().decode("utf-8"))
-          username = str((identity.get("result") or {}).get("username") or "")
-          if not identity.get("ok") or username.lower() != expected.lower():
-              raise RuntimeError(f"Wrong Telegram bot: expected @{expected}, got @{username or 'unknown'}")
-
-          text = pathlib.Path("out/samsung_wallet_stablecoin_telegram.txt").read_text(encoding="utf-8").strip()
-          if not text:
-              raise RuntimeError("Samsung Wallet stablecoin alert is empty")
-          if len(text) > 3900:
-              raise RuntimeError(f"Samsung Wallet stablecoin alert too long: {len(text)}")
-
-          payload = urllib.parse.urlencode({
-              "chat_id": chat_id,
-              "text": text,
-              "parse_mode": "HTML",
-              "disable_web_page_preview": "true",
-          }).encode("utf-8")
-          req = urllib.request.Request(
-              f"https://api.telegram.org/bot{token}/sendMessage",
-              data=payload,
-              method="POST",
-          )
-          with urllib.request.urlopen(req, timeout=25) as response:
-              result = json.loads(response.read().decode("utf-8"))
-          if not result.get("ok"):
-              raise RuntimeError(f"Telegram rejected Samsung Wallet alert: {result}")
-          message_id = (result.get("result") or {}).get("message_id")
-          confirmed = {
-              "status": "confirmed",
-              "bot_username": username,
-              "message_id": message_id,
-              "confirmed_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
-          }
-          pathlib.Path("out/samsung_wallet_stablecoin_telegram_confirmed.json").write_text(
-              json.dumps(confirmed, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          print(f"samsung_wallet_stablecoin_delivery_confirmed=true bot=@{username} message_id={message_id}")
-          PY
+        run: python scripts/crypto_independent_delivery.py samsung_wallet
 
       - name: Send Coinbase stablecoin business catalyst as separate Telegram alert
-        if: github.event_name != 'workflow_run' && hashFiles('out/coinbase_stablecoin_catalyst_telegram.txt') != ''
+        if: env.FULL_CRYPTO_WATCH == 'true' && steps.check_coinbase.outcome == 'success' && hashFiles('out/coinbase_stablecoin_catalyst_telegram.txt') != ''
         env:
+          DELIVERY_STATE_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.CRYPTO_LIQUIDITY_TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID_PRIMARY: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHAT_ID_FALLBACK: ${{ secrets.YEN_CARRY_TELEGRAM_CHAT_ID }}
-        run: |
-          python - <<'PY'
-          import datetime as dt
-          import json
-          import os
-          import pathlib
-          import urllib.parse
-          import urllib.request
-          from zoneinfo import ZoneInfo
-
-          token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
-          chat_id = (os.getenv("TELEGRAM_CHAT_ID_PRIMARY") or os.getenv("TELEGRAM_CHAT_ID_FALLBACK") or "").strip()
-          expected = (os.getenv("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
-          if not token or not chat_id:
-              raise RuntimeError("Telegram token/chat id is missing")
-          with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/getMe", timeout=25) as response:
-              identity = json.loads(response.read().decode("utf-8"))
-          username = str((identity.get("result") or {}).get("username") or "")
-          if not identity.get("ok") or username.lower() != expected.lower():
-              raise RuntimeError(f"Wrong Telegram bot: expected @{expected}, got @{username or 'unknown'}")
-
-          text = pathlib.Path("out/coinbase_stablecoin_catalyst_telegram.txt").read_text(encoding="utf-8").strip()
-          if not text:
-              raise RuntimeError("Coinbase catalyst alert is empty")
-
-          def split_message(value, limit=3900):
-              chunks, current = [], ""
-              for paragraph in value.split("\n\n"):
-                  candidate = paragraph if not current else current + "\n\n" + paragraph
-                  if len(candidate) <= limit:
-                      current = candidate
-                      continue
-                  if current:
-                      chunks.append(current)
-                      current = ""
-                  while len(paragraph) > limit:
-                      cut = paragraph.rfind("\n", 0, limit)
-                      if cut < 1:
-                          cut = limit
-                      chunks.append(paragraph[:cut])
-                      paragraph = paragraph[cut:].lstrip()
-                  current = paragraph
-              if current:
-                  chunks.append(current)
-              return chunks
-
-          ids = []
-          for chunk in split_message(text):
-              payload = urllib.parse.urlencode({
-                  "chat_id": chat_id,
-                  "text": chunk,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true",
-              }).encode("utf-8")
-              req = urllib.request.Request(
-                  f"https://api.telegram.org/bot{token}/sendMessage",
-                  data=payload,
-                  method="POST",
-              )
-              with urllib.request.urlopen(req, timeout=25) as response:
-                  result = json.loads(response.read().decode("utf-8"))
-              if not result.get("ok"):
-                  raise RuntimeError(f"Telegram rejected Coinbase catalyst alert: {result}")
-              ids.append((result.get("result") or {}).get("message_id"))
-
-          confirmed = {
-              "status": "confirmed",
-              "bot_username": username,
-              "message_ids": ids,
-              "confirmed_at_kst": dt.datetime.now(ZoneInfo("Asia/Seoul")).isoformat(timespec="seconds"),
-          }
-          pathlib.Path("out/coinbase_stablecoin_catalyst_telegram_confirmed.json").write_text(
-              json.dumps(confirmed, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          print(f"coinbase_catalyst_delivery_confirmed=true bot=@{username} message_ids={ids}")
-          PY
+        run: python scripts/crypto_independent_delivery.py coinbase
 
       - name: Validate crypto text and chart delivery
         id: verify_crypto_delivery
@@ -776,16 +696,19 @@ jobs:
         run: python scripts/crypto_delivery_parts.py persist
 
       - name: Persist independent Wallet and Coinbase states
-        if: always() && github.event_name != 'workflow_run' && steps.refresh.outcome == 'success'
+        if: always() && env.FULL_CRYPTO_WATCH == 'true' && steps.refresh.outcome == 'success'
+        env:
+          WALLET_CHECK: ${{ steps.check_wallet.outcome }}
+          COINBASE_CHECK: ${{ steps.check_coinbase.outcome }}
         run: |
-          if [ ! -f out/samsung_wallet_stablecoin_telegram.txt ] || [ -f out/samsung_wallet_stablecoin_telegram_confirmed.json ]; then
+          if [ "$WALLET_CHECK" = success ] && { [ ! -f out/samsung_wallet_stablecoin_telegram.txt ] || [ -f out/samsung_wallet_stablecoin_telegram_confirmed.json ]; }; then
             if [ -f out/samsung_wallet_stablecoin_watch_pending_state.json ]; then
               cp out/samsung_wallet_stablecoin_watch_pending_state.json data/samsung_wallet_stablecoin_watch_state.json
             fi
           else
             echo "Samsung Wallet Telegram delivery was not confirmed; Samsung watcher state intentionally not advanced."
           fi
-          if [ ! -f out/coinbase_stablecoin_catalyst_telegram.txt ] || [ -f out/coinbase_stablecoin_catalyst_telegram_confirmed.json ]; then
+          if [ "$COINBASE_CHECK" = success ] && { [ ! -f out/coinbase_stablecoin_catalyst_telegram.txt ] || [ -f out/coinbase_stablecoin_catalyst_telegram_confirmed.json ]; }; then
             if [ -f out/coinbase_stablecoin_catalyst_pending_state.json ]; then
               cp out/coinbase_stablecoin_catalyst_pending_state.json data/coinbase_stablecoin_catalyst_state.json
             fi
@@ -797,6 +720,8 @@ jobs:
         if: always() && steps.refresh.outcome == 'success' && (github.event_name != 'workflow_run' || steps.persist_crypto.outcome == 'success')
         env:
           RECOVERY_BASELINE: ${{ needs.recovery.outputs.baseline }}
+          WALLET_BASELINE: ${{ needs.recovery.outputs.wallet_baseline }}
+          COINBASE_BASELINE: ${{ needs.recovery.outputs.coinbase_baseline }}
         run: |
           if [ ! -f data/crypto_liquidity_watch_state.json ]; then
             exit 0
@@ -807,7 +732,7 @@ jobs:
 
           desired_dir="$(mktemp -d)"
           files=(crypto_liquidity_watch_state.json)
-          if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then
+          if [ "$FULL_CRYPTO_WATCH" = true ]; then
             files+=(samsung_wallet_stablecoin_watch_state.json coinbase_stablecoin_catalyst_state.json)
           fi
           for file in "${files[@]}"
@@ -824,15 +749,26 @@ jobs:
             # A recovery may only replace the exact crypto file it checked, even on a push race.
             if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
               state=data/crypto_liquidity_watch_state.json
-              if cmp -s "$state" "$desired_dir/crypto_liquidity_watch_state.json"; then
-                echo "Crypto recovery state already persisted"
-                exit 0
+              if ! cmp -s "$state" "$desired_dir/crypto_liquidity_watch_state.json"; then
+                test -n "$RECOVERY_BASELINE"
+                test "$(sha256sum "$state" | cut -d' ' -f1)" = "$RECOVERY_BASELINE" || {
+                  echo "::error::Crypto baseline advanced during recovery. Refusing to overwrite."
+                  exit 1
+                }
               fi
-              test -n "$RECOVERY_BASELINE"
-              test "$(sha256sum "$state" | cut -d' ' -f1)" = "$RECOVERY_BASELINE" || {
-                echo "::error::Crypto baseline advanced during recovery. Refusing to overwrite."
-                exit 1
-              }
+              if [ "$FULL_CRYPTO_WATCH" = true ]; then
+                for pair in "samsung_wallet_stablecoin_watch_state.json:$WALLET_BASELINE" "coinbase_stablecoin_catalyst_state.json:$COINBASE_BASELINE"; do
+                  file="${pair%%:*}"
+                  baseline="${pair#*:}"
+                  if [ -f "$desired_dir/$file" ] && ! cmp -s "data/$file" "$desired_dir/$file"; then
+                    test -n "$baseline"
+                    test "$(sha256sum "data/$file" | cut -d' ' -f1)" = "$baseline" || {
+                      echo "::error::Independent crypto baseline advanced during recovery. Refusing to overwrite."
+                      exit 1
+                    }
+                  fi
+                done
+              fi
             fi
 
             DESIRED_DIR="$desired_dir" python - <<'PY'

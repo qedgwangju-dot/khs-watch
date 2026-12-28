@@ -379,7 +379,9 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
             raise RuntimeError(f"Farside {source} 12-ETF header not verified")
         page_rows = normalized_page_rows
         if source == "all-data":
-            history_row_count = sum(parse_date(row[0]) is not None for row in page_rows if row)
+            # Nested tables may repeat rows. Count unique dates for the guard.
+            history_row_count = len({d for row in page_rows if row
+                                     if (d := parse_date(row[0])) is not None})
         table_rows += [(source, cells) for cells in page_rows]
     # A layout change must never silently move totals between funds or treat
     # a missing fund report as a literal zero.
@@ -520,6 +522,8 @@ def btc_etf_flow(chart_history_path: pathlib.Path | None = None) -> dict:
         else:
             five_day_direction = "변화 없음"
 
+    if not history_error and history_row_count < 120:
+        history_error = f"Farside historical source incomplete: {history_row_count} unique dates (<120)"
     windows = calendar_windows(valid_rows, latest_valid["date"])
     if history_error or history_row_count < 120:
         for window in windows.values():
@@ -725,6 +729,7 @@ SOURCE_ERROR_LABELS = {
     "buyback": "미 재무부 바이백",
     "rates": "미 국채 금리",
     "btc_etf": "BTC ETF",
+    "btc_etf_history": "BTC ETF 과거 이력",
 }
 
 
@@ -798,6 +803,8 @@ def main() -> None:
 
     try:
         etf = btc_etf_flow(chart_history_path=CHART_HISTORY_PATH)
+        if etf.get("history_error"):
+            errors.append(f"btc_etf_history: {etf['history_error']}")
         regression = reject_etf_source_regression(old.get("btc_etf") or {}, etf)
         if regression:
             discard_chart_history()
@@ -806,6 +813,12 @@ def main() -> None:
     except Exception as e:
         discard_chart_history()
         errors.append(f"btc_etf: {e}")
+        # A failed live fetch can prevent the history request from running.
+        # Keep its previous failure until a successful history check proves recovery.
+        errors.extend(
+            str(error) for error in (old.get("errors") or [])
+            if str(error).split(":", 1)[0] == "btc_etf_history"
+        )
         etf = old.get("btc_etf") or {}
 
     etf = carry_partial_history(old, etf, now_kst)
