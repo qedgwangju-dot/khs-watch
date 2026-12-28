@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 188
+VERSION = 189
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -1535,6 +1535,36 @@ def historical_transaction_only(core: str, published: str) -> bool:
         return False
     return len(source_sentences(core)) == 1 and bool(re.search(
         r"(?:인수|매각|합병|출시|설립|상장|계약을?\s*체결|지분.{0,24}확보)(?:했다|됐다|하였다|되었다)\.?$", core))
+
+
+def historical_order_milestone(title: str, body: str, published: str) -> bool:
+    """A cumulative milestone tied to a past order is not a new award."""
+    if (not re.search(r"누적\s*(?:수주|계약).{0,35}(?:돌파|넘[겨어]|달성)", title)
+            or re.search(r"정정|철회|신규|추가|변경|연기|해지|공시|발표|확정|실적|납품|상향|하향|착공|첫\s*공급", title)):
+        return False
+    try:
+        publication = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return False
+    historical = False
+    for row in source_sentences(body):
+        if (re.search(r"(?:오늘|이날|이번\s*달|이달|새로|신규|(?<!\d)\d{1,2}일).{0,85}"
+                      r"(?:계약|수주|체결|납품|공시|발표|확정|공급을\s*시작)|"
+                      r"(?:계약|수주|금액|납기|공급|발주|계획|가이던스|전망치).{0,35}"
+                      r"(?:공시했|발표했|취소했|해지했|변경했|조정했|연기했|상향했|하향했)", row)):
+            return False
+        if not re.search(r"누적\s*(?:수주|계약).{0,55}(?:돌파했|넘었|달성했)", row):
+            continue
+        # Use the latest dated order in the same sentence, not the first deal.
+        dates = re.findall(r"(20\d\d)년\s*(1[0-2]|[1-9])월", row.split("누적")[0])
+        if not dates or re.search(r"현재|최근|이번|지난달|이달|올해\s+\d+월|새로", row):
+            return False
+        months = min((publication.year - int(year)) * 12 + publication.month - int(month)
+                     for year, month in dates)
+        if months < 2 or not re.search(r"월.{0,95}(?:계약|수주).{0,50}누적", row):
+            return False
+        historical = True
+    return historical
 
 
 def additional_committed_execution(body: str) -> list[str]:
@@ -4948,6 +4978,14 @@ def non_catalyst_context(title: str, body: str) -> str:
     lead = body[:950]
     if reason := public_program_context(title, lead):
         return reason
+    if (re.search(r"[eE]\s*스포츠|프로\s*스포츠|팀\s*리그|게임\s*리그", title)
+            and re.search(r"브랜드|후원|공동\s*투자|리그\s*(?:개막|출범|운영)", title)
+            and re.search(r"리그|종목|경기\s*일정|대회\s*운영", lead)
+            and not re.search(r"중계권|판권|독점\s*중계|유료\s*가입자|영업이익|가이던스|공시|지분\s*(?:인수|매각|취득)|"
+                              r"수익\s*배분|인수\s*계약|증자|상장\s*추진|규제|과징금", title + " " + lead)
+            and not re.search(r"(?:투자|출자|후원금|매출|계약금).{0,30}\d[\d,.]*\s*(?:조|억|만)?\s*(?:원|달러|유로|위안|엔|%)|"
+                              r"\d[\d,.]*\s*(?:조|억|만)?\s*(?:원|달러|유로|위안|엔).{0,25}(?:투자|출자|후원|계약)", title + " " + body[:2400])):
+        return "league_promotion_without_disclosed_business_terms"
     # The motive for an already reported action isn't a second market event.
     # Keep the event itself, measured reactions and independently reported follow-ups.
     if (re.search(r"공습|폭격|군사\s*작전|무력\s*충돌|봉쇄|경제\s*제재", title)
@@ -6209,29 +6247,52 @@ def indexed_survey_release(title: str, text: str, published: str) -> tuple:
     if re.search(r"정정했|수정치|집계\s*오류|변경됐|정정\s*발표", " ".join(rows[:10])):
         return ()
     reports = {}
-    for i, row in enumerate(rows[:10]):
-        survey = re.search(r"['‘“\"](20\d\d년[^'’”\"]{2,48}?(?:전망|동향|경기|실태)\s*조사)['’”\"]", row)
+    for i, row in enumerate(rows[:14]):
+        survey = re.search(r"['‘“\"](20\d\d년[^'’”\"]{2,48}?(?:전망|동향|경기|실태)\s*조사)['’”\"]"
+                           r"(?:\s*\(([A-Z]{2,6})\))?", row)
         agency = re.search(r"((?:한국|대한|전국)[가-힣]{1,22}(?:협회|회의소|연합회|연구원|진흥원|은행))"
                            r"(?:은|는|이|가|에서)\s", row)
         date = re.search(r"(?<!\d)(\d{1,2})일", row)
-        sample = re.findall(r"(\d[\d,]*)\s*(개사|개\s*기업|개\s*업체|명)", row)
-        if (not survey or not agency or not date or len(sample) != 1 or not re.search(r"발표|공개|공표", row)
+        if (not survey or not agency or not date or not re.search(r"발표|공개|공표", row)
                 or not (stamp := recent_source_dateline(published, date[1]))):
             continue
         name = canonical_source_fact(re.sub(r"R&D", "연구개발", survey[1], flags=re.I))
         topic = re.sub(r"20\d\d년|\d분기|(?:전망|동향|경기|실태)조사$", "", name)
         if len(topic) < 3 or topic not in canonical_source_fact(re.sub(r"R&D", "연구개발", title, flags=re.I)):
             continue
-        for headline in rows[i:i+2]:
+        # Some wires introduce the study and acronym before giving the sample.
+        # Never borrow a sample or sub-index from a separate survey or sector.
+        sample_pattern = r"(\d[\d,]*)\s*(개\s*사|개\s*기업|개\s*업체|명)"
+        sample = re.findall(sample_pattern, row)
+        sample_index = i
+        if not sample and survey[2]:
+            for j, detail in enumerate(rows[i+1:i+4], i+1):
+                if re.search(r"별도|정정|수정|업종별|산업별|특정\s*업종|다른\s*조사|발표|공표|(?:전망|동향|경기|실태)\s*조사", detail):
+                    break
+                if re.search(sample_pattern, detail):
+                    if re.match(r"(?:전체\s*)?(?:표본\s*(?:기업|업체)?|조사\s*대상\s*(?:기업|업체)?)\s*\d", detail):
+                        sample = re.findall(sample_pattern, detail)
+                        sample_index = j
+                    break
+        if len(sample) != 1:
+            continue
+        for headline in rows[sample_index:sample_index+2]:
             measure = re.search(r"([가-힣]{2,10}?)\s*(?:전망|경기)?지수\s*\(([A-Z]{2,6})\)"
                                 r"(?:는|은|가|이)\s*(\d+(?:\.\d+)?)(?=,|\s|로|으로|이다)", headline)
+            if not measure and survey[2]:
+                measure = re.search(r"(?:결과|내년|전체)\s+(투자|고용|매출|생산)\s+(" + re.escape(survey[2])
+                                    + r")(?:는|은|가|이)\s*(\d+(?:\.\d+)?)(?=,|\s|로|으로|이다)", headline)
             if not measure or not re.search(r"집계됐|기록했|나타났", headline):
                 continue
+            if survey[2] and (survey[2] != measure[2] or re.search(r"(?:업종|업계|부문|대기업|중견기업|중소기업)의?\s*(?:내년\s*)?투자\s", headline)):
+                continue
             terms = [(measure[1], _normalized_decimal_rate(measure[3]))]
-            evidence = list(dict.fromkeys((row, headline)))
+            evidence = list(dict.fromkeys((row, rows[sample_index], headline)))
             # A sector-specific value elsewhere in the story is not the aggregate.
             if measure[1] == "투자":
-                for other in rows[i:]:
+                for other in rows[sample_index:]:
+                    if other != row and re.search(r"별도\s*조사|다른\s*조사|정정|수정치|조사\s*기관|전망\s*조사", other):
+                        break
                     staff = re.search(r"(?:^|,\s*|내년\s+|전체\s+)인력\s*" + re.escape(measure[2])
                                       + r"(?:는|가)\s*(\d+(?:\.\d+)?)(?=로|으로|이다)", other)
                     if staff:
@@ -9558,6 +9619,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if noise := foreground_noise_reason(title, body):
         result.update(disposition="exclude", priority=0, reason=noise)
+        return result
+    if historical_order_milestone(title, body, published):
+        result.update(disposition="exclude", priority=0, reason="historical_order_milestone_without_new_action")
         return result
     if (re.search(r"감사패|감사장|공로상|표창", title)
             and re.search(r"감사패|감사장|공로상|표창", body[:1200])
