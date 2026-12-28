@@ -8,26 +8,6 @@
       "png_sha256": [
         "1fc4b1c9179f9bdf38e84e75f483e4bf956cba68d3cd7254ecd2f9ec53121752"
       ]
-    },
-    "source|2026-12-29|BTC 현물 ETF 자금흐름 원천이 2회 연속 조회 실패": {
-      "run_id": "52327601821",
-      "attempted_utc": "2026-12-28T15:37:20+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 2,
-      "png_sha256": [
-        "be02f5eebf72f2463be0ac353ac15ff715185bcafb03353b0cf18d6f29d64244",
-        "6418a2232b4a0f0ba032601e3eb5d1b31b765aeba38d1c21e7a461686a6af2bb"
-      ]
-    },
-    "source|2026-12-29|ETH 현물 ETF 자금흐름 원천이 2회 연속 조회 실패": {
-      "run_id": "52327601821",
-      "attempted_utc": "2026-12-28T15:37:20+00:00",
-      "status": "unconfirmed",
-      "expected_message_count": 2,
-      "png_sha256": [
-        "be02f5eebf72f2463be0ac353ac15ff715185bcafb03353b0cf18d6f29d64244",
-        "6418a2232b4a0f0ba032601e3eb5d1b31b765aeba38d1c21e7a461686a6af2bb"
-      ]
     }
   },
   "delivered": {
@@ -542,6 +522,30 @@
       ],
       "png_sha256": [
         "bc7649e2678e6a5af3a4d3286023ca2510311bb012dc41c47fc305ae5f8d00af"
+      ]
+    },
+    "source|2026-12-29|BTC 현물 ETF 자금흐름 원천이 2회 연속 조회 실패": {
+      "run_id": "52327601821",
+      "confirmed_utc": "2026-12-28T15:37:25+00:00",
+      "message_ids": [
+        5438,
+        5439
+      ],
+      "png_sha256": [
+        "be02f5eebf72f2463be0ac353ac15ff715185bcafb03353b0cf18d6f29d64244",
+        "6418a2232b4a0f0ba032601e3eb5d1b31b765aeba38d1c21e7a461686a6af2bb"
+      ]
+    },
+    "source|2026-12-29|ETH 현물 ETF 자금흐름 원천이 2회 연속 조회 실패": {
+      "run_id": "52327601821",
+      "confirmed_utc": "2026-12-28T15:37:25+00:00",
+      "message_ids": [
+        5438,
+        5439
+      ],
+      "png_sha256": [
+        "be02f5eebf72f2463be0ac353ac15ff715185bcafb03353b0cf18d6f29d64244",
+        "6418a2232b4a0f0ba032601e3eb5d1b31b765aeba38d1c21e7a461686a6af2bb"
       ]
     }
   }
