@@ -55,6 +55,87 @@ def collect(seen=(), changes=None):
 
 
 class SupplyMilestones(unittest.TestCase):
+    def test_final_ua_notice_and_optics_analysis_do_not_mix_or_repeat(self):
+        now = NOW.replace(day=29)
+        day = NOW.replace(day=28, hour=4, minute=30)
+        report = ("희토류 이어 光송수신기… 새 반격카드 가능성",
+                  "카운터포인트리서치 25일 미국의소리 미국의 AI 인프라 세계 광송수신기 공급량의 3분의 2. "
+                  "지난해 2월 인화인듐을 수출 허가 대상에 포함. 블룸버그는 광송수신기 수출을 통제하거나 "
+                  "인화인듐의 공급을 줄일 수 있다고 21일 전망했다. 26일 동맹국의 참여 수준.", day)
+        official = (
+            "DA 26-1374 Released: December 22, 2026 PS Docket No. 26-184 "
+            "prohibit the continued importation and marketing of certain previously authorized "
+            "(rebranded) DJI communications and video surveillance equipment listed in section 1709 "
+            "nine entities and their affiliates and subsidiaries Anzu Robotics Cogito Tech Fikaxo "
+            "Lyno Dynamics Skyhigh Tech Spatial Hover SZ Knowact WaveGo Xtra Technology "
+            "foreign-produced UAS and UAS critical components produced by Guangzhou Xaircraft Technology Co. Ltd (XAG) "
+            "advertising, distribution, and sale use, operation, or repair on December 22, 2025 "
+            "On July 17, 2026 On August 10, 2026 will take effect 60 days after the publication of this Public Notice in the Federal Register "
+            "within 60 days after publication in the Federal Register held in inventory, or subject to existing commercial agreements "
+            "does not affect the continued use or operation of already-purchased equipment "
+            "exceptions for federal government use and commercial testing and product development"
+        )
+        raw = {m.MODULE_ARTICLE: "article", m.MODULE_PORTAL: "mirror", m.UAS_NOTICE: official,
+               m.UAS_REGISTER: '{"count": 0}'}
+
+        def read(sent=()):
+            def seen(key):
+                return key in sent or key not in {"supply:" + x for x in (m.UAS_ORDER, m.UAS_PUBLICATION, m.MODULE_RISK)}
+            with patch.object(signals, "_article", return_value=report), patch.object(signals, "_pdf", return_value=""):
+                return signals.collect(now, lambda url, timeout: raw[url], seen, feeds={})
+
+        items = read()
+        self.assertEqual([a["link"] for a in items], [m.MODULE_ARTICLE, m.UAS_PDF])
+        self.assertTrue(items[0]["supply_analysis"])
+        self.assertFalse(items[0]["official_direct_verified"])
+        self.assertTrue(items[1]["official_direct_verified"])
+        bundle = [{"rule": RULE, "items": [i]} for i in items]
+        self.assertEqual(watch.select_currency_safe_general_alerts(bundle, now), bundle)
+        text = watch.render_alert_bundle(bundle, now)
+        for phrase in ("관보 게재 60일", "일괄 금지가 아닙니다", "재고", "제품 개발", "XAG",
+                       "3분의 2", "인화인듐", "새 금지 발표는 아님", "관심 종목", "수혜를 확인한 것은 아닙니다"):
+            self.assertIn(phrase, text)
+        self.assertEqual(text.count("타임라인:"), 2)
+        self.assertEqual(read({i["supply_event"] for i in items}), [])
+        raw.pop(m.MODULE_ARTICLE)
+        raw[m.UAS_NOTICE] = official.replace("60 days", "30 days")
+        self.assertEqual([a["link"] for a in read()], [m.MODULE_PORTAL])
+        with self.assertRaises(ValueError):
+            m.module_risk(signals._event, {}, {m.MODULE_ARTICLE: (report[0], "제목만 반복", day)})
+
+    def test_fcc_publication_requires_issuer_scope_and_matching_dates(self):
+        day = dt.date(2027, 1, 4)
+        row = dict(document_number="2027-00011", publication_date=day.isoformat(),
+                   html_url="https://www.federalregister.gov/documents/2027/01/04/2027-00011/covered-uas",
+                   agencies=[{"name": "Federal Communications Commission"}],
+                   title="Covered UAS equipment", docket_ids=["PS 26-184", "DA 26-1374"],
+                   effective_on=(day + dt.timedelta(days=60)).isoformat())
+
+        def search(**kw):
+            return m.uas_publication(signals._event, json.dumps({"results": [{**row, **kw}]}), day)
+
+        self.assertEqual(search()["supply_event"], "supply:" + m.UAS_PUBLICATION)
+        self.assertIsNone(search(docket_ids=["DA 26-1375"]))
+        self.assertIsNone(search(agencies=[]))
+        self.assertIsNone(search(action="Proposed rule"))
+        self.assertIsNone(search(publication_date="2027-01-05"))
+        with self.assertRaises(ValueError):
+            search(effective_on="2027-01-12")
+
+    def test_module_and_drone_changes_not_predictions_or_material_only(self):
+        cases = [
+            ("中, 光송수신기 수출 제한", "중국 상무부가 데이터센터용 광송수신기 완제품의 수출 통제를 강화했다."),
+            ("FCC, DJI 장비 규제 유예", "미국 FCC는 DJI 리브랜딩 드론에 대한 판매 금지의 적용을 유예했다."),
+        ]
+        for title, line in cases:
+            def signal(body):
+                return signals._followup("https://example.org", "언론", title, body, NOW, NOW)
+            self.assertTrue(signal(line))
+            self.assertFalse(signal("앞서 " + line))
+            self.assertFalse(signal(line[:-2] + "다는 전망이 나왔다."))
+        self.assertFalse(signals._followup("url", "뉴스", cases[0][0],
+                         "중국이 광송수신기 소재인 인화인듐 수출 통제를 강화했다.", NOW, NOW))
+
     def test_portal_timeout_or_wrong_body_uses_publisher_once(self):
         def cloud(items):
             return [item for item in items if item["supply_event"] == "supply:" + m.AI_REVIEW]

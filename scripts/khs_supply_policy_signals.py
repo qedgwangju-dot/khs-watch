@@ -290,6 +290,16 @@ FEEDS = {
 # Jurisdiction, subject, milestone, next evidence. The first five reports have
 # independent primary-source checks above; reprints are not a new milestone.
 TOPICS = {
+    "cn-optical-module": (r"중국|中|상무부", r"(?:광|光)\s*(?:트랜시버|송수신기)", (
+        ("embargo", r"수출을?\s*(?:전면\s*)?(?:금지했|중단했)"),
+        ("expanded", r"수출\s*(?:통제|제한|허가).{0,24}(?:강화했|확대했|도입했)"),
+        ("eased", r"수출\s*(?:통제|제한|허가).{0,24}(?:완화했|해제했)"),
+    ), "중국 상무부의 완제품 품목 명세와 허가 조건·적용일"),
+    "us-uas": (r"FCC|미\s*연방통신위", r"DJI|XAG|리브랜딩|재브랜딩", (
+        ("delayed", r"(?:판매|수입).{0,40}(?:유예했|연기했)"),
+        ("eased", r"(?:판매|수입).{0,40}(?:철회했|해제했|완화했)"),
+        ("expanded", r"(?:판매|수입).{0,30}(?:대상|범위).{0,10}확대했"),
+    ), "FCC 변경 공고와 대상 모델·예외 및 적용 시점"),
     "cn-inp": (r"중국|中|상무부", r"인화인듐|인듐\s*인화물|인듐인|\bInP\b|광\s*트랜시버", (
         ("embargo", r"수출을? (?:전면 )?(?:금지했|중단했)"),
         ("expanded", r"수출\s*(?:통제|제한|허가).{0,24}(?:강화했|확대했)"),
@@ -478,6 +488,15 @@ def _followup(url, source, title, body, published, now):
                 continue
             if topic == "cn-gallium" and not re.search(r"미국|미국행|대미|對美", sentence):
                 continue
+            if topic in {"cn-optical-module", "us-uas"}:
+                if re.search(r"추진|방침|계획|추정|과거|당시|앞서|했지만|했으나|철회하라|사실무근|오보|반박", sentence):
+                    continue
+                if topic == "cn-optical-module" and not re.search(
+                        r"(?:중국(?:\s*(?:정부|상무부))?|中\s*상무부)(?:이|가|은|는).{0,65}"
+                        r"(?:광|光)\s*(?:트랜시버|송수신기)(?:\s*완제품)?(?:의|에\s*대한)?\s*수출", sentence):
+                    continue
+                if topic == "us-uas" and not re.search(r"드론|무인항공기|무인기|UAS|영상감시", sentence):
+                    continue
             if topic == "us-ess" and not re.search(r"232조|국가안보|안보 조사", sentence):
                 continue
             if topic == "eu-parts" and not re.search(r"조달|의존|다변화|공급망", sentence):
@@ -555,7 +574,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                 raw = fetch(url.replace("://koreaittimes.com", "://www.koreaittimes.com"), timeout=7)
         else:
             raw = fetch(url, timeout=7)
-        if url == china.OFFICIAL_URL or url in milestones.REGISTER:
+        if url in (china.OFFICIAL_URL, milestones.UAS_REGISTER) or url in milestones.REGISTER:
             return raw
         if url in bills:
             return _status(bills[url], raw, now)
@@ -594,6 +613,14 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                 output.setdefault(item["supply_event"], item)
 
         published = set()
+        if milestones.UAS_REGISTER in docs:
+            try:
+                notice = milestones.uas_publication(_event, docs[milestones.UAS_REGISTER], us_day)
+                if notice:
+                    published.add(milestones.UAS_ORDER)
+                    add(notice)
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                error(milestones.UAS_REGISTER, type(exc).__name__)
         for url, rin in milestones.REGISTER.items():
             if url not in docs:
                 continue
@@ -605,6 +632,8 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                 error(url, type(exc).__name__)
         for url, build in milestones.CHECKS:
             if url not in pending:
+                continue
+            if url == milestones.UAS_NOTICE and milestones.UAS_ORDER in published:
                 continue
             if ((url == milestones.DOE and milestones.GRID_RIN in published)
                     or (url == milestones.OIRA and milestones.AI_RIN in published)):
