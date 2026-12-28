@@ -1386,6 +1386,46 @@
       "source_event_identity": "source_event:v2:project_schedule:d3633ecdfcd5d5e4f99130c4ddf9837c822c7dd4c97be1de5394c5fe8c19ad05",
       "run_id": 52230401437,
       "message_id": 6317
+    },
+    {
+      "source_title": "지난해 줄어든 인천항 컨테이너 물동량…올해 소폭 반등 전망 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261228106100065",
+      "source_published_kst": "2026-12-28T14:43+09:00",
+      "source_body_sha256": "50777c75d611619e85941f11a903cd83d110da8c0d971ed12f6cde811ba068d6",
+      "source_body_digest": "0f90909c7b8438f63e7eaa21611a1146291f3223961f7fab727c0b681d2c0128",
+      "source_event_identity": "source_event:v2:port_annual_forecast:df0ab8ac13d509dd5e253366b1650c62e58b36f4085702d0c82ddc23513683e9",
+      "run_id": 52238596839,
+      "message_id": 6320
+    },
+    {
+      "source_title": "[올댓차이나] 11월 中 공업기업 이익 143조원·4.9%↑…\"증가률 급격 둔화\"",
+      "link": "https://www.newsis.com/view/NISX20261228_0003926119",
+      "source_published_kst": "2026-12-28T15:17+09:00",
+      "source_body_sha256": "7d9e22040e627a75d02176dc52419bcb3b7c82c262faf558f1868c9d065a87d6",
+      "source_body_digest": "58748129e8b4051b78471b0047d81806f5a1c7e477a2dbc5710827cefd7b9cb4",
+      "source_event_identity": "source_event:v2:industrial_profit_yoy:872b663014f2eb5006412614e84c1a8b03dd970e78d8cf1ec98b23a27fd44f66",
+      "run_id": 52238596839,
+      "message_id": 6320
+    },
+    {
+      "source_title": "대통령 언급한 '원형지 분양'…LH, 1만호 착공 4개월 앞당긴다",
+      "link": "https://www.newsis.com/view/NISX20261228_0003926081",
+      "source_published_kst": "2026-12-28T15:42+09:00",
+      "source_body_sha256": "2d394e99cf23ccdcca80eedac982650db306729662bd859ec9bccf4883437161",
+      "source_body_digest": "d5008ca693be6c0c9dd46d2d0a1bc73890a49b0504b4a962030e083beaf86ce9",
+      "source_event_identity": "source_event:v2:institutional_release:6c0724be6a562a4a4d3ace7e4b669ea0c745b8128fe9980b39589a6101b2cad4",
+      "run_id": 52241630649,
+      "message_id": 6321
+    },
+    {
+      "source_title": "LH, 택지 조성·주택 건설 병행⋯3기 신도시 등 1만 가구 착공 속도",
+      "link": "https://www.etoday.co.kr/news/view/2665697",
+      "source_published_kst": "2026-12-28T15:00+09:00",
+      "source_body_sha256": "beba625231126f1bdcefb97323a5d795a569eeb154c07247d729356435faf5a3",
+      "source_body_digest": "2301ddc683482206256c76f9e875c889ba92a64bbd453a4ec4a09d84d8bff4ad",
+      "source_event_identity": "source_event:v2:institutional_release:6c0724be6a562a4a4d3ace7e4b669ea0c745b8128fe9980b39589a6101b2cad4",
+      "run_id": 52241630649,
+      "message_id": 6321
     }
   ]
 }
