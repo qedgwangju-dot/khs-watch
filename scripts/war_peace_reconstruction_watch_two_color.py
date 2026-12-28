@@ -920,6 +920,43 @@ def _unverified_us_iran_direct_talks_proposal(stage, row):
         r'(?:협상|회담|접촉)(?:을|를|이|가)?\s*(?:진행했|개최했|시작했|재개했|가졌|성사)', title))
 
 
+def _qualified_escalation_tag(stage, row):
+    """Keep a broad risk score separate from a claim that fighting intensified."""
+    title = str(row.get('title_original') or '')
+    description = str(row.get('description') or '')
+    uncertain = re.search(
+        r'\b(?:no|not|never|den(?:y|ies|ied)|may|might|could|would|if|risks?|'
+        r'threat\w*|plans?|planned|consider\w*|warn\w*)\b|'
+        r'부인|가능성|우려|전망|검토|계획|예고|않|조건', title, re.I)
+    explicit = re.search(
+        r'\b(?:escalat(?:es|ed)|intensif(?:ies|ied)|expand(?:s|ed))\s+'
+        r'(?:(?:the|its|their|military|air|ongoing|cross.border)\s+){0,3}'
+        r'(?:attacks?|strikes?|fighting|conflict|war)\b|'
+        r'\b(?:attacks?|strikes?|fighting|conflict)\s+'
+        r'(?:escalat(?:es|ed)|intensif(?:ies|ied)|expand(?:s|ed))\b', title, re.I)
+    if not uncertain and (explicit or stage._reported_attack_escalation(title)
+                          or stage._reported_conflict_escalation(title)):
+        return '확전'
+    if re.search(r'\b(?:air[ -]?strikes?|strikes?|attacks?|bombings?|shelling|'
+                 r'missiles?|drones?)\b|공습|폭격|포격|공격|타격|미사일|드론',
+                 title + ' ' + description, re.I):
+        return '공격·타격 관련'
+    if re.search(r'\b(?:blockade|closure)\b|봉쇄', title + ' ' + description, re.I):
+        return '봉쇄 관련'
+    return '군사행동·위협 관련'
+
+
+def _qualify_risk_tag(stage, row, block):
+    if '확전' not in row.get('tags', []):
+        return block
+    tag = _qualified_escalation_tag(stage, row)
+    if tag == '확전':
+        return block
+    row['tags'] = [tag if value == '확전' else value for value in row['tags']]
+    return [line.replace(' · 확전 · ', ' · ' + tag + ' · ')
+            if (' KST' in line or line.lstrip().startswith('└')) else line for line in block]
+
+
 def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     """Deterministic presentation of already selected and verified sources."""
     receipt = copy.deepcopy(semantic_evidence)
@@ -1023,6 +1060,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             row['title_ko'] = block[1]
             row['tags'] = ['공격 보도' if tag == '확전' else tag
                            for tag in row.get('tags', [])]
+        if color == 'red':
+            block = _qualify_risk_tag(stage, row, block)
         row['semantic_classification_color'] = row.get('classification_color')
         row['classification_color'] = color
         row['display_section'] = 'core' if color else ('context_reference' if context
