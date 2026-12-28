@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-28T17:25:37+09:00",
+  "updated_at_kst": "2026-12-28T20:02:17+09:00",
   "initial_alert_sent": true,
   "seen": [
     "0476c77ae806a2663597a257",
@@ -140,5 +140,7 @@
     "at_kst": "2026-10-06T07:37:33+09:00",
     "kind": "change"
   },
-  "errors": []
+  "errors": [
+    "ko:\"갤럭시 S27\" LPDDR6 UFS 5.1 가격 -> HTTPError"
+  ]
 }
