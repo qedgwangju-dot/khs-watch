@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 177
+VERSION = 178
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4738,20 +4738,45 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     return ""
 
 
+_RETAIL_TITLE = re.compile(r"매출|판매|거래액|주문액|주문량|외국인|방한|관광객|마케팅|고객|판촉|개봉|흥행|박스오피스|완판|품절")
+
+
 def retail_metric_scope_reason(title: str, lead: str) -> str:
     """Separate promotional channel/SKU growth from issuer results and broad demand."""
-    if not re.search(r"매출|판매(?:량|액|고|율)?|거래액|주문액|주문량", title):
-        return ""
-    if not re.search(r"\d[\d,.]*\s*(?:%|배|건|개|장)|신기록|역대\s*최대|최고치|급증|폭증|완판|품절", title):
+    if not _RETAIL_TITLE.search(title):
         return ""
     # A segment metric may accompany a real company action or a market-wide print.
     if re.search(r"공시|실적|가이던스|영업(?:이익|익|손실)|순이익|연결\s*매출|전사\s*매출|"
                  r"신규\s*(?:공장|설비)|수주|공급\s*계약|인수|합병|감원|구조조정|불매|리콜|"
-                 r"점유율|출하|수출|시장\s*전체|산업\s*동향|소매\s*판매(?:액)?\s*지수|기존점|동일\s*매장", title):
+                 r"점유율|출하|수출|시장\s*전체|산업\s*동향|소매\s*판매(?:액)?\s*지수|기존점|동일\s*매장|"
+                 r"제재|규제|투자\s*(?:결정|확정)|증자|거래\s*정지|배당|실적\s*전망|판권\s*계약", title):
         return ""
     if re.search(r"(?:연결|별도|전사|분기)\s*(?:기준\s*)?(?:실적|매출액?)\D{0,12}\d[\d,.]*\s*[억조]\s*원|"
                  r"영업(?:이익|익|손실)\D{0,12}\d[\d,.]*\s*[억조]\s*원|(?:매출|이익)\s*전망.{0,20}(?:상향|하향)|"
-                 r"(?:통계청|산업통상부|국가데이터처|관세청).{0,25}(?:통계|집계|동향|발표)", lead):
+                 r"(?:통계청|산업통상부|국가데이터처|관세청).{0,25}(?:통계|집계|동향|발표)|"
+                 r"(?:공급|납품|판권|수출)\s*계약.{0,25}(?:체결|공시)|(?:설비\s*투자|증설|유상증자).{0,20}(?:결정|공시)", lead):
+        return ""
+    # A headline can omit the sales figure entirely. Check what was counted
+    # before treating a percentage or ticket receipts as company-wide results.
+    if (re.search(r"방한|외국인|관광객|고객\s*(?:경험|유치)|마케팅", title)
+            and re.search(r"플래그십\s*(?:매장|스토어)|팝업\s*스토어", lead)
+            and re.search(r"외국인.{0,15}매출|방문객", lead)
+            and re.search(r"고객\s*(?:경험|유치|접점)|관광객|마케팅|체험|공략", title + " " + lead)
+            and not re.search(r"연결|전사|분기|전국|관광\s*수지", title)):
+        return "single_store_marketing_not_issuer_sales"
+    if (re.search(r"개봉|박스오피스|흥행", title)
+            and re.search(r"영화|극장|배급사", lead)
+            and re.search(r"개봉.{0,28}(?:매출|수입|관객|벌었)|박스오피스.{0,15}(?:위|돌파)", lead)
+            and not re.search(r"제작사|배급사|이익|손익|적자|흑자|시장\s*규모|주가|투자금", title)):
+        return "film_box_office_not_issuer_results"
+    if (re.search(r"출시|완판|판매|품절", title)
+            and re.search(r"신제품|신상품|출시|한정판", lead)
+            and re.search(r"\d[\d,.만천]*\s*(?:봉지?|박스|병|팩|켤레|벌|캔)(?![가-힣]{3})", title + " " + lead)
+            and re.search(r"소비자가|편의점|제과|식품|음료|생활용품|패션|외식|의류|유통업계", lead)):
+        return "retail_product_units_not_issuer_sales"
+    if not re.search(r"매출|판매|거래액|주문액|주문량", title):
+        return ""
+    if not re.search(r"\d[\d,.]*\s*(?:%|배|건|개|장)|신기록|역대\s*최대|최고치|급증|폭증|완판|품절", title):
         return ""
     channel = re.search(r"라이브\s*커머스|쇼핑\s*라이브|모바일\s*쇼핑|팝업\s*스토어|전용\s*판매\s*채널|"
                         r"자체\s*(?:온라인몰|쇼핑몰|자사몰)|플래그십\s*스토어", lead)
@@ -4830,8 +4855,8 @@ def non_catalyst_context(title: str, body: str) -> str:
             and re.search(r"이번\s*주|지난\s*한\s*주|[첫둘셋넷다섯]+째\s*주|한\s*주간", body[:500])
             and not re.search(r"속보|단독|정정|추가\s*공시|오늘\s*(?:공시|확정|체결)", title)):
         return "multi_event_weekly_recap_not_a_new_announcement"
-    if not re.search(r"매출|판매|주문량|주문액|거래액|외국인\s*공략|마케팅|인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
-                     r"특별교부세|특교세|수익률|장기\s*투자|ETF", title, re.I):
+    if not (_RETAIL_TITLE.search(title) or re.search(r"인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
+                                                     r"특별교부세|특교세|수익률|장기\s*투자|ETF", title, re.I)):
         return ""
     # A fresh corporate action or a change in terms is a separate catalyst.
     if re.search(r"공시|영업(?:이익|익|손실)|순이익|잠정\s*실적|연결\s*매출|가이던스|"
@@ -4842,11 +4867,6 @@ def non_catalyst_context(title: str, body: str) -> str:
     lead = " ".join(body[:1100].split())
     if scope := retail_metric_scope_reason(title, lead):
         return scope
-    if (re.search(r"외국인\s*공략|마케팅|고객\s*유치", title)
-            and re.search(r"플래그십\s*(?:매장|스토어)|팝업\s*스토어", lead)
-            and re.search(r"외국인.{0,15}매출|방문객", lead)
-            and not re.search(r"연결|전사|시장\s*점유율|분기|수출|전국", title)):
-        return "single_store_marketing_not_issuer_sales"
     if (re.search(r"매출|판매량|판매액", title) and re.search(r"\d[\d.]*\s*%", title)
             and not re.search(r"분기|반기|연간|전사|기존점|동일\s*매장|수출|출하|점유율|"
                               r"시장\s*전체|산업\s*동향|소매판매|소매\s*판매액\s*지수", title)):
@@ -5758,10 +5778,38 @@ def sales_change_observation(title: str, text: str) -> tuple:
     return ()
 
 
+def outlet_sales_terms(title: str, text: str, day: dt.date) -> tuple:
+    """Require a named outlet, exact date range, customer group and signed YoY rate."""
+    if (not re.search(r"외국인|방한|관광객|고객|매출", title) or "플래그십" not in text
+            or re.search(r"정정|공시|실적|계약|수주|영업익|영업이익|전망|변경|증설|인수|투자", title)):
+        return ()
+    found = set()
+    for row in source_sentences(text[:1800]):
+        if ("플래그십" not in row or row.count("%") != 1 or re.search(r"예상|전망|정정|아니|않|예정", row)):
+            continue
+        metric = re.search(
+            r"플래그십\s*(?:매장|스토어)\s*['‘“\"]([가-힣a-zA-Z0-9 ]{3,36})['’”\"]의?\s*"
+            r"올해\s*(\d{1,2})월\s*(\d{1,2})일부터\s*(?:(\d{1,2})월|이달)\s*(\d{1,2})일까지\s*"
+            r"(외국인|내국인)\s*(?:고객\s*)?매출(?:액)?[은이]?\s*전년\s*(?:동기\s*대)?비\s*"
+            r"(\d+(?:\.\d+)?)%\s*(증가|감소)했다[.。]", row)
+        if not metric:
+            continue
+        outlet, sm, sd, em, ed, segment, rate, direction = metric.groups()
+        try:
+            start = dt.date(day.year, int(sm), int(sd))
+            end = dt.date(day.year, int(em or day.month), int(ed))
+        except ValueError:
+            continue
+        if start <= end <= day:
+            found.add((canonical_source_fact(outlet), start.isoformat(), end.isoformat(), segment,
+                       rate.rstrip("0").rstrip(".") if "." in rate else rate, direction))
+    return found.pop() if len(found) == 1 else ()
+
+
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
     "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
-    "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure",
+    "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure", "outlet_sales",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5772,7 +5820,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
     if not title or not text or not (
             _BENCHMARK_TITLE.search(title)
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
-                         r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급", title, re.I)):
+                         r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -5816,6 +5864,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("disclosed_capex", day.isoformat(), *map(canonical_source_fact, details))
     if survey := public_survey_observation(title, text, published):
         return identity("public_survey", *survey)
+    if outlet := outlet_sales_terms(title, text, day):
+        return identity("outlet_sales", *outlet)
     if sales := sales_change_observation(title, text):
         return identity("reported_sales_rate", day.isoformat(), *sales[0])
     lead = " ".join(text[:1100].split())

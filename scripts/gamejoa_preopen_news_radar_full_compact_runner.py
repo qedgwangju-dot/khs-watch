@@ -6145,6 +6145,40 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # A scheduled release is not the decision in the preceding meeting. Keep
+    # the release date and a separately attributed market expectation together.
+    if (re.search(r"FOMC|연준|연방공개시장위원회", title, re.I) and "의사록" in title
+            and re.search(r"주목|예정|이번\s*주|주간|앞두", title)
+            and not re.search(r"공개됐|공개된|공개한|공개\s*후|연기|취소|의사록에\s*따르면", title)):
+        releases = [r for r in rows[:12] if re.search(r"FOMC|연준|연방공개시장위원회", r, re.I)
+                    and "의사록" in r and market_materiality.period_matches(title, r)
+                    and re.search(r"\d{1,2}일(?:에)?\s*공개(?:되는|될|할|한다|한다는|할\s*예정)", r)
+                    and not re.search(r"않|당초|연기|취소|변경|공개된", r)]
+        if len(releases) == 1:
+            release = releases[0]
+            index = rows.index(release)
+            expectation = next((r for r in rows[index+1:index+5]
+                                if "의사록" in r and "금리" in r and "시장" in r
+                                and re.search(r"(?:가능성|확률).{0,16}\d+(?:\.\d+)?%.{0,14}반영", r)), "")
+            if fact := joined(release, expectation):
+                return fact
+            if fact := complete(release):
+                return fact
+
+    if ("경기" in title and "전망" in title
+            and (period := re.search(r"(올해|내년|다음|이번)\s*([1-4])분기", title))
+            and re.search(r"설문|조사", source[:800]) and "BSI" in source[:800]):
+        period_re = re.compile(period[1] + r"\s*" + period[2] + "분기")
+        outlook = [r for r in rows[:14] if period_re.search(r)
+                   and re.search(r"전망\s*(?:기업)?(?:경기실사지수\s*\()?BSI\)?[는가]\s*\d", r)
+                   and not re.search(r"직전\s*조사에서|당초|정정|변경|아니", r)]
+        if len(outlook) == 1:
+            lead = next((r for r in rows[:6] if period_re.search(r) and "경기" in r
+                         and re.search(r"전망했다|내다봤다|예상했다", r)
+                         and any(k in r and k in title for k in ("회계사", "기업", "제조업", "경제인", "중소기업"))), "")
+            if lead != outlook[0] and (fact := joined(lead, outlook[0])):
+                return fact
+
     if disclosure := market_materiality.priced_disclosure(title, source, published):
         issuer = disclosure[0][0]
         parties, amount = disclosure[1]
