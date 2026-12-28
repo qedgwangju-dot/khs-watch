@@ -23,7 +23,8 @@ STATUS_PATH = OUT_DIR / "coinbase_stablecoin_catalyst_status.md"
 
 COINBASE_CITI_URL = "https://www.coinbase.com/blog/coinbase-brings-bank-grade-fiat-and-stablecoin-payments-to-businesses-in-collaboration-with-citi"
 CITI_COINBASE_MIRROR_URL = "https://www.publicnow.com/view/D682EA4A264447E4504E93A8E4808992D0FEAF4E"
-COINBASE_BLOG_LANDING = "https://www.coinbase.com/blog/landing"
+COINBASE_BLOG_LANDING = "https://www.coinbase.com/blog"
+COINBASE_BLOG_SITEMAP = "https://www.coinbase.com/sitemap-blog.xml"
 COINBASE_USDC_URL = "https://www.coinbase.com/earn"
 CFTC_DCO_URL = "https://www.cftc.gov/IndustryOversight/IndustryFilings/ClearingOrganizations?col=Status&dir=DESC"
 CFTC_DCM_URL = "https://www.cftc.gov/IndustryOversight/IndustryFilings/TradingOrganizations?col=Organization&dir=ASC"
@@ -64,6 +65,8 @@ class Event:
 
     @property
     def key(self):
+        if self.kind == "coinbase_strategic_business_update":
+            return hashlib.sha256(f"{self.kind}|{self.url}".encode("utf-8")).hexdigest()
         raw = "|".join([self.kind, self.title, self.url, self.date, self.detail])
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -261,45 +264,108 @@ def collect_coinbase_dco(errors):
     )]
 
 
-def collect_recent_coinbase_blog(errors, today):
-    events = []
-    try:
-        soup = BeautifulSoup(fetch_text(COINBASE_BLOG_LANDING), "html.parser")
-    except Exception as exc:
-        errors.append(f"Coinbase blog landing: {exc}")
-        return events
-    seen = set()
-    for a in soup.find_all("a", href=True):
-        title = clean(a.get_text(" ", strip=True))
-        if len(title) < 12 or not STRATEGIC_TITLE_RE.search(title) or not STRATEGIC_ACTION_RE.search(title):
-            continue
-        href = urllib.parse.urljoin(COINBASE_BLOG_LANDING, a.get("href"))
-        if "/blog/" not in href or href in seen or href == COINBASE_CITI_URL:
-            continue
-        seen.add(href)
+def canonical_blog_url(value):
+    url = urllib.parse.urlsplit(urllib.parse.urljoin(COINBASE_BLOG_LANDING, value or ""))
+    path = url.path.rstrip("/")
+    if (url.scheme != "https" or url.netloc.lower() not in {"coinbase.com", "www.coinbase.com"}
+            or not path.startswith("/blog/") or path.startswith("/blog/landing")):
+        return ""
+    return urllib.parse.urlunsplit(("https", "www.coinbase.com", path, "", ""))
+
+
+def blog_url_hash(url):
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()
+
+
+def blog_index_cards():
+    soup = BeautifulSoup(fetch_text(COINBASE_BLOG_LANDING), "html.parser")
+    cards = {}
+    for card in soup.select('[data-testid="card-article"]'):
+        link = card.select_one("a[href]")
+        title = card.select_one('[data-testid="card-article-title"]')
+        summary = card.find("p")
+        url = canonical_blog_url(link.get("href")) if link else ""
+        date = next((parse_date_from_text(clean(s.get_text(" ", strip=True)))
+                     for s in card.find_all("span")
+                     if parse_date_from_text(clean(s.get_text(" ", strip=True)))), "")
+        if url and title and summary and date:
+            cards[url] = (clean(title.get_text(" ", strip=True)), date, clean(summary.get_text(" ", strip=True)))
+    return cards
+
+
+def blog_article_metadata(url):
+    soup = BeautifulSoup(fetch_text(url), "html.parser")
+    article = soup.find("article") or soup
+    heading = article.find("h1")
+    published = soup.find("meta", attrs={"property": "article:published_time"})
+    time_tag = article.find("time")
+    iso = (published.get("content") if published else "") or (time_tag.get("datetime") if time_tag else "")
+    date = ""
+    if iso:
         try:
-            body = clean(BeautifulSoup(fetch_text(href), "html.parser").get_text(" ", strip=True))
-        except Exception:
-            continue
-        date = parse_date_from_text(body)
-        if not date:
-            continue
-        d = dt.date.fromisoformat(date)
-        if (today - d).days < 0 or (today - d).days > 7:
-            continue
-        signal = f"{title} {body[:3000]}"
-        if not (STRATEGIC_TITLE_RE.search(signal) and STRATEGIC_ACTION_RE.search(signal)):
-            continue
-        detail = clean(body[:900])
-        events.append(Event(
-            "coinbase_strategic_business_update",
-            title,
-            href,
-            date,
-            "Coinbase 공식 블로그",
-            detail,
+            date = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).date().isoformat()
+        except ValueError:
+            pass
+    body = clean(article.get_text(" ", strip=True))
+    date = date or parse_date_from_text(body[:1500])
+    title = clean(heading.get_text(" ", strip=True)) if heading else ""
+    if not title or not date:
+        raise ValueError("official article title or publication date unavailable")
+    return title, date, body
+
+
+def collect_recent_coinbase_blog(errors, today, state):
+    known = set(state.get("blog_sitemap_url_hashes") or [])
+    initialized = bool(state.get("blog_sitemap_initialized"))
+    try:
+        root = ET.fromstring(fetch_text(COINBASE_BLOG_SITEMAP))
+        if root.tag.split("}")[-1] != "urlset":
+            raise ValueError("unexpected sitemap format")
+        urls = list(dict.fromkeys(
+            url for node in root.iter() if node.tag.split("}")[-1] == "loc"
+            if (url := canonical_blog_url(node.text))
         ))
-    return events
+        if not urls:
+            raise ValueError("empty official blog sitemap")
+    except Exception as exc:
+        errors.append(f"Coinbase blog sitemap: {exc}")
+        return [], sorted(known), initialized
+
+    if not initialized:
+        # Seed historical URLs without sending them again. Future additions are checked individually.
+        return [], sorted(known | {blog_url_hash(url) for url in urls}), True
+
+    new_urls = [url for url in urls if blog_url_hash(url) not in known]
+    if not new_urls:
+        return [], sorted(known), True
+    try:
+        cards = blog_index_cards()
+    except Exception as exc:
+        errors.append(f"Coinbase blog index: {exc}")
+        cards = {}
+
+    events = []
+    # Bound network work per run. Unprocessed or inaccessible URLs remain eligible for retry.
+    for url in new_urls[:20]:
+        try:
+            title, date, body = cards[url] if url in cards else blog_article_metadata(url)
+            age = (today - dt.date.fromisoformat(date)).days
+            if age < 0:
+                raise ValueError("publication date is in the future")
+            signal = f"{title} {body[:3000]}"
+            if age <= 7 and STRATEGIC_TITLE_RE.search(signal) and STRATEGIC_ACTION_RE.search(signal):
+                if url != COINBASE_CITI_URL:
+                    events.append(Event(
+                        "coinbase_strategic_business_update", title, url, date,
+                        "Coinbase 공식 블로그 목록" if url in cards else "Coinbase 공식 블로그",
+                        clean(body[:900]),
+                    ))
+            known.add(blog_url_hash(url))
+        except Exception as exc:
+            errors.append(f"Coinbase blog entry {url}: {exc}")
+    if len(new_urls) > 20:
+        errors.append(f"Coinbase blog sitemap: {len(new_urls) - 20} entries pending")
+    return events, sorted(known), True
 
 
 def event_summary(event):
@@ -391,15 +457,16 @@ def main():
     plan_path = OUT_DIR / "coinbase_stablecoin_catalyst_delivery_plan.json"
     plan_path.unlink(missing_ok=True)
     today = dt.datetime.now(ZoneInfo("Asia/Seoul")).date()
+    state = load_state()
     errors = []
     events = []
     events.extend(collect_citi_coinbase(errors))
     events.extend(collect_coinbase_dco(errors))
-    events.extend(collect_recent_coinbase_blog(errors, today))
+    blog_events, blog_hashes, blog_initialized = collect_recent_coinbase_blog(errors, today, state)
+    events.extend(blog_events)
     events = list({e.key: e for e in events}.values())
     events.sort(key=lambda e: (e.date, e.kind, e.title))
 
-    state = load_state()
     seen = set(state.get("seen_event_keys") or [])
     is_first_run = not bool(state)
     if is_first_run:
@@ -415,6 +482,8 @@ def main():
         "seen_event_keys": merged[-1000:],
         "event_count": len(events),
         "source_errors": errors,
+        "blog_sitemap_initialized": blog_initialized,
+        "blog_sitemap_url_hashes": blog_hashes,
     }
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
