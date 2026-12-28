@@ -108,6 +108,25 @@ class LiveQuality(unittest.TestCase):
                 self.assertFalse(q.is_stale_intraday_market_report(dict(a, source_title="코스피 하락 마감"), then))
                 self.assertFalse(q.is_stale_intraday_market_report(dict(a, source_title="뉴욕증시 장중 상승"), then))
 
+    def test_us_premarket_price_does_not_replay_after_midnight(self):
+        article = dict(source_title="[美특징주] 알파칩, 차세대 메모리 양산…개장 전 주가는↓",
+                       source_body="알파칩이 양산을 시작했지만 미국 개장 전 거래에서 주가는 3% 넘게 밀리고 있다.",
+                       published=DAY + "T20:30:00+09:00")
+        stamp = dt.datetime.fromisoformat(article["published"])
+        morning = stamp + dt.timedelta(hours=10, minutes=44)
+        for lane in ("live", "preopen"):
+            with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                self.assertFalse(q.is_stale_opening_market_report(article, stamp + dt.timedelta(minutes=119)))
+                self.assertTrue(q.is_stale_opening_market_report(article, stamp + dt.timedelta(hours=2)))
+                self.assertTrue(q.is_stale_opening_market_report(article, morning))
+                fresh = dict(article, source_title="미국 증시 프리마켓 하락", published=stamp.astimezone(dt.timezone.utc).isoformat())
+                self.assertFalse(q.is_stale_opening_market_report(fresh, stamp + dt.timedelta(minutes=20)))
+                self.assertTrue(q.is_stale_opening_market_report(fresh, morning))
+                for title in ("미국 증시 하락 마감", "미국 개장 전 알파칩 신규 공급계약 공시",
+                              "미국 개장 전 주가 하락에도 정규장 반등", "미국 프리마켓 거래 방식 시행"):
+                    self.assertFalse(q.is_stale_opening_market_report(dict(article, source_title=title), morning))
+                self.assertFalse(q.is_stale_opening_market_report(dict(article, source_body="새 양산 일정을 발표했다."), morning))
+
     def test_financial_words_are_not_evidence_of_investable_news(self):
         cases = [
             ("개인 주식 매수 고민", "방송인이 투자자의 사연을 유튜브에서 상담했다."),

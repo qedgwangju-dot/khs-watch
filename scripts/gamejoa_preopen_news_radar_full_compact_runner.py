@@ -14106,9 +14106,23 @@ def low_impact_live_publication_reason(alert: dict, now) -> str:
 
 
 def is_stale_opening_market_report(alert: dict, now) -> bool:
-    if os.getenv("RADAR_RUN_MODE", "").strip().lower() != "live" or now.hour < 12:
+    mode = os.getenv("RADAR_RUN_MODE", "").strip().lower()
+    if mode not in {"live", "preopen"}:
         return False
     title = base.norm(str(alert.get("source_title") or alert.get("news") or ""))
+    # An overnight US premarket quote can be stale before noon in Korea.
+    # Require a reported price move, not just a filing published before the open.
+    quote = r"개장\s*전|프리\s*마켓|장전\s*거래|pre[- ]?market"
+    if re.search(quote, title, re.I) and not re.search(r"종가|마감|정규장|시간외|거래\s*방식|규정|시행", title):
+        lead = str(alert.get("source_body") or alert.get("source_abstract") or "")[:450]
+        if (re.search(r"美|미국|뉴욕|나스닥|NYSE|NASDAQ", title + " " + lead, re.I)
+                and re.search(r"주가|등락|강세|약세|급등|급락|상승|하락|[↑↓]", title)
+                and re.search(quote, lead, re.I)
+                and re.search(r"\d+(?:\.\d+)?\s*%.{0,20}(?:하락|상승|급등|급락|밀리|올랐|내렸|뛰었|떨어)", lead)):
+            published = detail_queue.parse_time(alert.get("published"))
+            return bool(published and now - published >= dt.timedelta(hours=2))
+    if mode != "live" or now.hour < 12:
+        return False
     return has_term(title, ("약세 출발", "강세 출발", "상승 출발", "하락 출발", "프리마켓", "프리 마켓")) and has_term(
         title, ("삼성전자", "SK하이닉스", "삼전", "닉스", "코스피", "코스닥", "증시")
     ) and not has_term(title, ("규정", "거래방식", "거래 방식", "규제", "시행", "전면 개편"))
