@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 174
+VERSION = 175
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4740,6 +4740,41 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
 
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
+    if (re.search(r"청약\s*일정|무순위\s*(?:공급|청약)|청약\s*캘린더", title)
+            and re.search(r"건설사|아파트|가구|세대|무순위", body[:850])
+            and not re.search(r"IPO|공모주|증자|리츠|공시|부도|미분양|PF|규제|청약률|경쟁률|제도", title, re.I)):
+        return "residential_subscription_calendar_not_equity_supply"
+    if (re.search(r"뒤집히|전복|교통사고|화물차|트럭", title)
+            and re.search(r"몰려|싹쓸이|약탈|주워|줍기", title)
+            and not re.search(r"운송\s*중단|물류\s*(?:차질|대란)|가격\s*급등|공급\s*차질|봉쇄|파업", title)):
+        return "accident_anecdote_not_a_macro_release"
+    if (re.search(r"^\s*\[(?:시론|기고|사설|칼럼|독자투고)\]", title)
+            and not re.search(r"공시|의결|계약\s*체결|법안\s*통과|발효|수주\s*확정|실적\s*발표", title)):
+        return "opinion_without_new_market_action"
+    if (re.search(r"\[오늘의?\s*(?:증시|투자전략|시장전망)\]", title)
+            and re.search(r"경계|공방|관전|주목|변수", title)
+            and not re.search(r"\d[\d,.]*\s*(?:%|포인트|조원|억원)|금리\s*결정|발표|공시|합의|매매\s*정지", title)):
+        return "routine_trading_preview_without_new_market_terms"
+    if (re.search(r"ETF|ETN", title, re.I) and re.search(r"수익률\s*\d[\d,.]*\s*%", title)
+            and re.search(r"연초\s*이후|올해|한\s*해", body[:700])
+            and re.search(r"수익률\s*상위|수익률\s*순위", body[:700])
+            and not re.search(r"순유입|유출|순매수|순매도|상장폐지|괴리율|거래정지|분배금", title)):
+        return "retrospective_etf_ranking_without_new_flows"
+    if (re.search(r"집값|내\s*집\s*마련|아파트\s*(?:가격|값)", title)
+            and re.search(r"올까|갈까|살까|팔까|지금이|사야|될까", title)
+            and re.search(r"실수요자|은퇴자|내\s*집|재테크", body[:1200])
+            and not re.search(r"통계|지수|발표|시행|규제|대책|개정안|한국부동산원|전년\s*대비", title)):
+        return "personal_housing_advice_not_a_policy_change"
+    if not re.search(r"공시|의결|계약\s*체결|수주|정책\s*발표|투자\s*(?:확정|결정)|"
+                     r"(?:실적|가이던스)\s*(?:발표|상향|하향)|규제|거래\s*정지|의무화", title):
+        if (re.search(r"투자하라|투자해라|사라[”'\"… ]|사지\s*마|팔아라|피하라|하지\s*마라|조심하라", title)
+                and re.search(r"장기\s*투자|우량주|빚투|레버리지|종잣돈|추격\s*매수|몰빵", title)
+                and re.search(r"전문가의?\s*조언|조언했|투자해야|투자\s*습관|재테크|종잣돈", body[:900])):
+            return "personal_investment_advice_not_a_market_event"
+        if (re.search(r"사장단|임원진|경영진", title) and re.search(r"신년|새해|만찬|송년", title + " " + body[:500])
+                and re.search(r"논의할\s*듯|논의할\s*전망|다룰\s*듯|모일\s*듯|논의\s*예상", title)
+                and re.search(r"회의를\s*연다|논의하는\s*자리|만찬을\s*갖|모일\s*예정", body[:1200])):
+            return "executive_meeting_preview_without_decision"
     if ((re.search(r"\[[^]]{0,24}(?:TV|티비|방송)[^]]*\]", title, re.I)
          or re.search(r"방송\s*예고|프로그램에서|코너에서", body[:650]))
             and re.search(r"(?:오전|오후)\s*\d{1,2}시(?:\s*\d{1,2}분)?", title + " " + body[:220])
@@ -4759,7 +4794,7 @@ def non_catalyst_context(title: str, body: str) -> str:
             and re.search(r"이번\s*주|지난\s*한\s*주|[첫둘셋넷다섯]+째\s*주|한\s*주간", body[:500])
             and not re.search(r"속보|단독|정정|추가\s*공시|오늘\s*(?:공시|확정|체결)", title)):
         return "multi_event_weekly_recap_not_a_new_announcement"
-    if not re.search(r"매출|판매량|판매액|인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
+    if not re.search(r"매출|판매량|판매액|외국인\s*공략|마케팅|인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
                      r"특별교부세|특교세|수익률|장기\s*투자|ETF", title, re.I):
         return ""
     # A fresh corporate action or a change in terms is a separate catalyst.
@@ -4769,10 +4804,20 @@ def non_catalyst_context(title: str, body: str) -> str:
                  r"규제\s*(?:강화|완화|시행)|편입\s*(?:확정|결정)", title):
         return ""
     lead = " ".join(body[:1100].split())
+    if (re.search(r"외국인\s*공략|마케팅|고객\s*유치", title)
+            and re.search(r"플래그십\s*(?:매장|스토어)|팝업\s*스토어", lead)
+            and re.search(r"외국인.{0,15}매출|방문객", lead)
+            and not re.search(r"연결|전사|시장\s*점유율|분기|수출|전국", title)):
+        return "single_store_marketing_not_issuer_sales"
     if (re.search(r"매출|판매량|판매액", title) and re.search(r"\d[\d.]*\s*%", title)
             and not re.search(r"분기|반기|연간|전사|기존점|동일\s*매장|수출|출하|점유율|"
                               r"시장\s*전체|산업\s*동향|소매판매|소매\s*판매액\s*지수", title)):
         store_sample = re.search(r"매장당|점포당|매장\s*\d+곳|카드\s*매출|가맹점당", lead)
+        if (re.search(r"협업|콜라보|판촉|행사|기획전|출시|신상품", title)
+                and re.search(r"편의점|마트|카페|백화점|GS25|CU\b|세븐일레븐", lead)
+                and re.search(r"음료|밀크티|스무디|과자|주스|디저트|신발|간식|도시락|커피", title)
+                and not re.search(r"실적\s*발표|연결\s*매출|영업이익|순이익|전사\s*매출", lead)):
+            return "retail_product_promotion_not_issuer_sales"
         seasonal_promo = (re.search(r"한파|폭염|추위|더위|폭설|영하권|장마|명절|할인\s*행사", title + " " + lead)
                           and re.search(r"할인\s*판매|판촉|기획전|행사\s*상품|품목별|고객\s*수요", lead))
         if ((store_sample or seasonal_promo)
@@ -5350,7 +5395,9 @@ def hbm_production_observation(title: str, text: str, published: str) -> tuple:
     issuers = [name for name, pattern in makers.items() if re.search(pattern, title, re.I)]
     title_layers = set(re.findall(r"(\d+)\s*단", title))
     # Page controls and unpunctuated subheads must not consume the lead window.
-    rows = [s for s in source_sentences(text[:4000]) if s.endswith((".", "。"))][:16]
+    raw_rows = source_sentences(text[:4000])
+    numbered_rows = [(i, s) for i, s in enumerate(raw_rows) if s.endswith((".", "。"))][:16]
+    rows = [s for _, s in numbered_rows]
     # An analysis may describe the same launch in two adjacent sentences.
     # Match the positively selected stack, not the alternative it replaced.
     if "적층" in title and "생산" in title:
@@ -5374,7 +5421,7 @@ def hbm_production_observation(title: str, text: str, published: str) -> tuple:
     if len(products) > 1 or len(issuers) > 1 or (not products and not issuers):
         return ()
     observations = {}
-    for sentence in rows:
+    for index, sentence in numbered_rows:
         subject = re.search(r"(SK\s*하이닉스|삼성전자|마이크론)[은는이가]\s", sentence)
         if not subject:
             continue
@@ -5387,6 +5434,18 @@ def hbm_production_observation(title: str, text: str, published: str) -> tuple:
         if generations and set(re.findall(r"(\d+)\s*세대", sentence)) != generations:
             continue
         layers = set(re.findall(r"(\d+)\s*단", sentence))
+        detail = ""
+        if not layers and index + 1 < len(raw_rows):
+            # Only an explicit description of this launch may supply the stack.
+            # Later paragraphs frequently discuss a competitor or a sample.
+            following = raw_rows[index + 1]
+            if (re.match(r"이번에\s*(?:(?:새로|조기)\s*)?양산하는\s*제품[은는]", following)
+                    and following.endswith("제품이다.")
+                    and not re.search(r"예정|샘플|시제품|아니|아닌|계획|시험|예상|변경|중단|검토", following)
+                    and not any(peer in following for peer in makers)
+                    and not set(product.findall(following.upper())) - models):
+                layers = set(re.findall(r"(\d+)\s*단", following))
+                detail = " " + following
         if len(layers) != 1 or (title_layers and layers != title_layers):
             continue
         if re.search(r"전망|예상|목표|예정|검토|중단|연기|아니|않|부인|취소|계획|철회|정정|오보|재개|시험\s*양산|시범\s*양산", sentence):
@@ -5398,8 +5457,114 @@ def hbm_production_observation(title: str, text: str, published: str) -> tuple:
         if (date and (day := recent_source_dateline(published, date[1]))
                 and re.search(action + r"(?:한다고|했다고|했다며|했다\.)", sentence)):
             terms = (issuer, next(iter(models)), next(iter(layers)), day.isoformat())
-            observations.setdefault(terms, sentence)
+            observations.setdefault(terms, sentence + detail)
     return next(iter(observations.items())) if len(observations) == 1 else ()
+
+
+def bok_annual_guidance_observation(title: str, text: str, published: str) -> tuple:
+    """Identify one dated BOK annual policy release, not every mention of its inflation target."""
+    if (not re.search(r"한국은행|(?<![가-힣])한은", title) or not re.search(r"물가|통화신용정책", title)
+            or re.search(r"근원물가|정정|수정|상향|하향|오보|번복|철회|금통위|의사록|"
+                         r"금리.{0,10}(?:결정|동결|인상|인하)|확정|추가\s*대책|실제\s*물가", title)):
+        return ()
+    lead = text[:2200]
+    dates = set(re.findall(r"(?:한국은행|(?<![가-힣])한은)[은는이가]\s*(\d{1,2})일[^.!?\n]{0,36}?"
+                           r"(20\d{2})년\s*통화신용정책\s*운영\s*방향", lead))
+    if len(dates) != 1:
+        return ()
+    reported, year = dates.pop()
+    day = recent_source_dateline(published, reported)
+    if not day or int(year) not in (day.year, day.year + 1):
+        return ()
+    period = "내년" if int(year) > day.year else "올해"
+    periods = set(re.findall(r"20\d{2}년|내년|올해", title))
+    if periods - {year + "년", period}:
+        return ()
+    observations = set()
+    for row in source_sentences(lead):
+        if (not re.search(r"한국은행|한은", row) or not re.search(r"전망|내다봤|예상", row)
+                or not re.search(rf"(?:{period}|{year}년).{{0,42}}물가", row)
+                or re.search(r"정정|수정|아니|않|상향|하향|부인|근원물가", row)):
+            continue
+        target = re.search(r"목표(?:\s*수준|치)?(?:인)?\s*(\d+(?:\.\d+)?)\s*%\s*[를을]?\s*"
+                           r"(웃돌|상회|밑돌|하회)", row)
+        if target:
+            rate = format(Decimal(target[1]).normalize(), "f")
+            observations.add((rate, "above" if target[2] in ("웃돌", "상회") else "below"))
+    if len(observations) != 1:
+        return ()
+    rate, direction = observations.pop()
+    title_rates = {format(Decimal(x).normalize(), "f") for x in re.findall(r"(\d+(?:\.\d+)?)\s*%", title)}
+    if (title_rates - {rate} or (direction == "above" and re.search(r"밑돌|하회", title))
+            or (direction == "below" and re.search(r"웃돌|상회", title))):
+        return ()
+    return day.isoformat(), year, rate, direction
+
+
+def unsigned_chip_bill_statement(title: str, text: str, published: str) -> tuple:
+    """Distinguish a dated presidential statement from a warning, veto or enactment."""
+    if (not all(word in title for word in ("트럼프", "반도체", "서명"))
+            or not re.search(r"수출\s*(?:통제|규제)", title)
+            or re.search(r"발효됐다|시행됐다|거부권\s*행사|시행일|보복|정정|철회|번복|합의|서명했다", title)):
+        return ()
+    lead = " ".join(text[:1250].split())
+    if not re.search(r"대중국|대중\s*반도체|중국", lead) or not re.search(r"반도체.{0,25}수출\s*(?:통제|규제).{0,10}법", lead):
+        return ()
+    if re.search(r"거부권을?\s*행사했다|발효됐다|법률로\s*확정됐다|서명하기로\s*했다|입장을\s*번복", lead):
+        return ()
+    bills = set(re.findall(r"\b(?:H\.?\s*R|S)\.?\s*\d{2,6}(?![a-z0-9])", lead, re.I))
+    if len(bills) > 1:
+        return ()
+    for row in source_sentences(text[:1600]):
+        stamp = re.search(r"(?<!\d)(\d{1,2})일\s*\(현지시간\)", row)
+        if (stamp and "트럼프" in row and re.search(r"트루스\s*소셜", row)
+                and re.search(r"법안.{0,38}(?:허용|진행되도록\s*두|진행을\s*막지)", row)
+                and re.search(r"서명(?:은|을)?\s*(?:하지는?\s*않|하진\s*않|하지\s*않|안\s*해)", row)
+                and (day := recent_source_dateline(published, stamp[1]))):
+            bill = re.sub(r"[.\s]", "", next(iter(bills), "")).upper()
+            return ("US", "CN", day.isoformat(), bill), row
+    return ()
+
+
+def ex_dividend_report(title: str, text: str, published: str) -> tuple:
+    """Require the same broker, analyst, issue day, index and point estimate."""
+    if "배당락" not in title or re.search(r"정정|수정|번복|상향|하향|마감|장중|실제|확정", title):
+        return ()
+    broker = re.search(r"([가-힣A-Za-z]{2,12})(?:증권|證)", title)
+    if not broker:
+        return ()
+    name = broker[1] + "증권"
+    lead = text[:1600]
+    if "코스피" not in lead or re.search(r"코스닥|코스피\s*200", title + " " + lead):
+        return ()
+    analysts = set()
+    reports = set()
+    rows = source_sentences(lead)
+    for row in rows:
+        if name in row:
+            analyst = re.search(r"([가-힣]{2,4})\s+" + re.escape(name) + r"\s*연구원|" +
+                                re.escape(name) + r"\s+([가-힣]{2,4})\s*연구원", row)
+            if analyst:
+                analysts.add(analyst[1] or analyst[2])
+            stamp = re.search(re.escape(name) + r"(?:은|는|\s*연구원[은는])\s*(\d{1,2})일", row)
+            if stamp and (date := recent_source_dateline(published, stamp[1])):
+                reports.add(date.isoformat())
+    if len(analysts) != 1 or len(reports) != 1:
+        return ()
+    estimates = {}
+    for row in rows:
+        match = re.search(r"(\d{1,2})일\s*배당락.{0,55}하락\s*폭을?\s*(?:약\s*)?(\d+(?:\.\d+)?)\s*포인트", row)
+        if (match and re.search(r"추산|제시|전망|예상", row)
+                and not re.search(r"상향|하향|지난|코스닥|철회|정정", row)
+                and not re.search(r"아니|않|아닌", row[match.end():])):
+            points = format(Decimal(match[2]).normalize(), "f")
+            estimates[(match[1], points)] = row
+    if len(estimates) != 1:
+        return ()
+    (ex_day, points), detail = estimates.popitem()
+    if any(Decimal(n) != Decimal(points) for n in re.findall(r"(\d+(?:\.\d+)?)\s*(?:[pP]\b|포인트)", title)):
+        return ()
+    return (name, analysts.pop(), reports.pop(), "KOSPI", ex_day, points), detail
 
 
 def public_survey_observation(title: str, text: str, published: str) -> tuple:
@@ -5510,7 +5675,8 @@ def sales_change_observation(title: str, text: str) -> tuple:
 
 REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
-    "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production",
+    "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
+    "unsigned_chip_bill", "ex_dividend_report",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5520,7 +5686,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
     """Reconstruct the same observation from source text or an acknowledged legacy core."""
     if not title or not text or not (
             _BENCHMARK_TITLE.search(title)
-            or re.search(r"순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
+            or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업", title, re.I)):
         return ""
     try:
@@ -5551,6 +5717,12 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("measured_investor_flow", *terms)
     if production := hbm_production_observation(title, text, published):
         return identity("hbm_production", *production[0])
+    if guidance := bok_annual_guidance_observation(title, text, published):
+        return identity("bok_annual_guidance", *guidance)
+    if statement := unsigned_chip_bill_statement(title, text, published):
+        return identity("unsigned_chip_bill", *statement[0])
+    if report := ex_dividend_report(title, text, published):
+        return identity("ex_dividend_report", *report[0])
     if terms := _shipment_forecast_terms(title, text, day):
         return identity("memory_shipment_forecast", *terms)
     if details := disclosed_investment_breakdown(title, text):
