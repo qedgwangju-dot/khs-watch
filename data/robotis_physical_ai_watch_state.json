@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-28T00:59:33.960733+00:00",
+  "updated_at": "2026-12-28T03:16:17.349908+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1285,30 +1285,19 @@
     "6e7bfbc101bc3b8efdc705f51077e641284088136e0d5ead93224010b1828ea8",
     "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
     "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
-    "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8"
+    "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
+    "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
   ],
   "last_selected": [
-    "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
-    "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8"
+    "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
   ],
   "groups": [
     "ess_battery",
     "hyundai_atlas_rollout",
-    "lg_factory_loop",
     "robotis",
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 51904600840,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-26T05:44:41.314401+00:00"
-    },
     {
       "run_id": 51925311799,
       "outcome": "sent",
@@ -1554,17 +1543,36 @@
       "state_timestamp_utc": "2026-12-28T00:59:33.960733+00:00",
       "source_outcome": "partial",
       "verification_pending": 1
+    },
+    {
+      "run_id": 52215445608,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
+      ],
+      "message_ids": [
+        527
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-28T03:16:17.349908+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 1
     }
   ],
   "last_delivery": {
-    "run_id": 52198778793,
+    "run_id": 52215445608,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
-      "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587"
+      "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
     ],
     "message_ids": [
-      526
+      527
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1573,28 +1581,19 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-28T00:59:33.960733+00:00",
+    "state_timestamp_utc": "2026-12-28T03:16:17.349908+00:00",
     "source_outcome": "partial",
     "verification_pending": 1
   },
   "last_selected_events": [
     {
-      "key": "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
-      "group": "robotis",
-      "title": "하나證 \"로보티즈, 테슬라 양산 주목…기업가치 10.7조 가능\" - 뉴스1",
-      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE82RG9wa2IzQUEtWUNrZUVmUENVODRQMlFscEtrWmhjVW9DWkFDcGxrTGRIVXM4WDZTclJuUkM4MkVYZlRZSXdyNFEya0dEX1JiSFNkTE5rdVpwcVZ0Qmw0?oc=5",
-      "source": "뉴스1",
-      "source_url": "https://www.news1.kr",
-      "published": "2026-12-28T00:45:17+00:00"
-    },
-    {
-      "key": "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
+      "key": "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6",
       "group": "robotis_excess_demand",
-      "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 - 파이낸셜포스트",
-      "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE14MHFJN3R3WGNKRERxMFJRaWs0V3gxMnYyb18wcjhTVU5aSnp0UmdIQ2NjSVJlT05VaWlXY0ZPaktKS0RJNnFJdUhubEI4ZTlJWjcwb0kxZHhnZ1Q2cUwxOVB5cmN6YlZDTTR3S1oza3ZKMUJL?oc=5",
-      "source": "파이낸셜포스트",
-      "source_url": "https://www.financialpost.co.kr",
-      "published": "2026-12-28T00:41:10+00:00"
+      "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 By FinancialPost - Investing.com 한국어",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1IeUw3ZF9NT18xUHNLVk1XeG9LTllXRXVKWGVVZm43NWRkTjVtTmlOX2U4VUJhVGpNeWJpOTF3VjJqbWtRM0prTnN0WW8zYzh6MzN2NF9wYUJQcFJKaHMzNjZIdlRRaGNRbURCT1hMUi0?oc=5",
+      "source": "Investing.com 한국어",
+      "source_url": "https://kr.investing.com",
+      "published": "2026-12-28T01:24:00+00:00"
     }
   ],
   "message_corrections": {
@@ -1742,11 +1741,51 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-28T00:59:33.960733+00:00",
+    "checked_at_utc": "2026-12-28T03:16:17.349908+00:00",
     "queries_total": 492,
-    "queries_fetched": 490,
-    "queries_complete": 490,
+    "queries_fetched": 480,
+    "queries_complete": 480,
     "fetch_failures": [
+      {
+        "query_hash": "c0f58993d5cc",
+        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
+      },
+      {
+        "query_hash": "acb61f781562",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "7c799e10d7d8",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "26f7976b8ebe",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "931f50be2b80",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d8643ad0188d",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d1228eb5a30b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6e457f50d734",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ab2cf8e77b7a",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ef40fe72bd3b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
       {
         "query_hash": "0730ad9d1616",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
@@ -2312,7 +2351,9 @@
       "title": "하나證 \"로보티즈, 테슬라 양산 주목…기업가치 10.7조 가능\" - 뉴스1",
       "source": "뉴스1",
       "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE82RG9wa2IzQUEtWUNrZUVmUENVODRQMlFscEtrWmhjVW9DWkFDcGxrTGRIVXM4WDZTclJuUkM4MkVYZlRZSXdyNFEya0dEX1JiSFNkTE5rdVpwcVZ0Qmw0?oc=5",
-      "published": "2026-12-28T00:45:17+00:00"
+      "published": "2026-12-28T00:45:17+00:00",
+      "source_url": "https://www.news1.kr",
+      "receipt_run_id": 52198778793
     },
     {
       "key": "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
@@ -2320,7 +2361,17 @@
       "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 - 파이낸셜포스트",
       "source": "파이낸셜포스트",
       "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE14MHFJN3R3WGNKRERxMFJRaWs0V3gxMnYyb18wcjhTVU5aSnp0UmdIQ2NjSVJlT05VaWlXY0ZPaktKS0RJNnFJdUhubEI4ZTlJWjcwb0kxZHhnZ1Q2cUwxOVB5cmN6YlZDTTR3S1oza3ZKMUJL?oc=5",
-      "published": "2026-12-28T00:41:10+00:00"
+      "published": "2026-12-28T00:41:10+00:00",
+      "source_url": "https://www.financialpost.co.kr",
+      "receipt_run_id": 52198778793
+    },
+    {
+      "key": "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6",
+      "group": "robotis_excess_demand",
+      "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 By FinancialPost - Investing.com 한국어",
+      "source": "Investing.com 한국어",
+      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1IeUw3ZF9NT18xUHNLVk1XeG9LTllXRXVKWGVVZm43NWRkTjVtTmlOX2U4VUJhVGpNeWJpOTF3VjJqbWtRM0prTnN0WW8zYzh6MzN2NF9wYUJQcFJKaHMzNjZIdlRRaGNRbURCT1hMUi0?oc=5",
+      "published": "2026-12-28T01:24:00+00:00"
     }
   ],
   "freshness_expired": [],
