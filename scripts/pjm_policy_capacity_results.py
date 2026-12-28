@@ -123,13 +123,30 @@ def latest_capacity(previous,fetch,errors):
     candidates.setdefault(report_year(RECOVERY_PDF),RECOVERY_PDF)
     latest=max(candidates); chosen=None
     try:
-        if not shutil.which("pdftotext"): raise RuntimeError("pdftotext unavailable")
-        url=candidates[latest]; r=checked(fetch,url,30)
+        url=candidates[latest]
+        exe=shutil.which("pdftotext")
+        # Prefer the existing executable; use a locally available Python
+        # reader only when installed. Never install packages or change shared CI.
+        if not exe:
+            try:
+                from pypdf import PdfReader
+            except ImportError as exc:
+                raise RuntimeError("pdftotext/pypdf 미설치") from exc
+        r=checked(fetch,url,30)
         if not r.content.startswith(b"%PDF") or len(r.content)>25000000: raise ValueError("invalid PDF")
-        result=subprocess.run(["pdftotext","-layout","-","-"],input=r.content,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20,check=True)
-        chosen=pdf_text(result.stdout.decode("utf-8","replace"),url)
+        if exe:
+            result=subprocess.run([exe,"-layout","-","-"],input=r.content,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20,check=True)
+            raw=result.stdout.decode("utf-8","replace")
+        else:
+            from io import BytesIO
+            doc=PdfReader(BytesIO(r.content))
+            if len(doc.pages)>100: raise ValueError("PDF page limit exceeded")
+            raw="\n".join((p.extract_text(extraction_mode="layout") or "") for p in doc.pages)
+        chosen=pdf_text(raw,url)
     except Exception as e:
-        errors.append("PJM 최신 경매 상세 PDF: "+type(e).__name__)
+        detail=" · PDF 추출기 미설치" if isinstance(e,RuntimeError) and "미설치" in str(e) else ""
+        status=getattr(getattr(e,"response",None),"status_code",None)
+        errors.append("PJM 최신 경매 상세 PDF: "+type(e).__name__+detail+(f" HTTP {status}" if status else ""))
     if chosen is None:
         urls=[RECOVERY_PRESS]
         try:
@@ -153,6 +170,8 @@ def latest_capacity(previous,fetch,errors):
     if chosen["capacity_delivery_year"]==old:
         if saved.get("capacity_precision")=="official_pdf" and chosen["capacity_precision"]!="official_pdf": return saved
         if all(k in saved and abs(chosen[k]-saved[k])<=.5 for k in CORE):
+            if saved.get("capacity_precision")!="official_pdf" and chosen.get("capacity_precision")=="official_pdf":
+                return {**saved,**chosen}
             return {**chosen,**saved}
     if old and old!=chosen["capacity_delivery_year"]:
         prior={k:v for k,v in saved.items() if k in CORE or k in ("capacity_delivery_year","capacity_rpm_reserve_margin_pct","capacity_target_reserve_margin_pct")}

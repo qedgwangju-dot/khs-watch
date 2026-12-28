@@ -132,7 +132,15 @@ def parse_legislation_status(previous=None):
             if previous.get("s5028_stage") in (None, "상원 에너지·천연자원위원회 회부", LEGISLATION_DEFAULTS["s5028_stage"]):
                 out["s5028_stage"] = LEGISLATION_DEFAULTS["s5028_stage"]
     except Exception as exc:
-        PJM_SOURCE_ERRORS.append(f"S.5028 상원 발언: {type(exc).__name__}")
+        # Official Congressional Record supports historical status only.
+        # It does not establish that no newer Senate action occurred.
+        try:
+            text = _policy_page_text("https://www.govinfo.gov/content/pkg/CREC-2026-09-30/html/CREC-2026-09-30-pt1-PgS5192-2.htm").lower()
+            if not ("s. 5028" in text and "unanimous passage" in text and "blocked it" in text):
+                raise ValueError("Senate historical record mismatch")
+            PJM_SOURCE_ERRORS.append("S.5028 상원 발언: 원주소 조회 실패·9월30일 의회기록으로 과거 단계 확인(최신 여부 미확인)")
+        except Exception as fallback:
+            PJM_SOURCE_ERRORS.append(f"S.5028 상원 발언: {type(exc).__name__}/{type(fallback).__name__}")
 
     try:
         text = _policy_page_text(GOVINFO_S5199)
@@ -156,7 +164,8 @@ def parse_legislation_status(previous=None):
         if m:
             out["rm26_4_threshold_mw"] = float(m.group(1))
     except Exception as exc:
-        PJM_SOURCE_ERRORS.append(f"FERC RM26-4: {type(exc).__name__}")
+        _status = getattr(getattr(exc, "response", None), "status_code", None)
+        PJM_SOURCE_ERRORS.append(f"FERC RM26-4: {type(exc).__name__}" + (f" HTTP {_status}" if _status else "") + " · 기존 단계 유지·최신 확인 실패")
     return out
 '''
 

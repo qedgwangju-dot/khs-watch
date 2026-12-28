@@ -160,6 +160,15 @@ def parse_baseline():
     }
 
 
+def is_group_navigation(url: str) -> bool:
+    # Group indexes are discovery locations, not dated decisions or filings.
+    p = urllib.parse.urlsplit(url)
+    host = (p.hostname or "").lower()
+    path = p.path.lower().rstrip("/")
+    return (host == "pjm.com" or host.endswith(".pjm.com")) and bool(re.fullmatch(
+        r"/committees-and-groups/(?:closed-groups|workshops|task-forces|committees|subcommittees)/[^/]+(?:\.aspx)?", path
+    )) and not p.query
+
 def collect_pjm_page(url: str, label: str):
     soup = BeautifulSoup(fetch(url).text, "html.parser")
     items = []
@@ -170,7 +179,7 @@ def collect_pjm_page(url: str, label: str):
     for link in soup.find_all("a"):
         text = normalize(link.get_text(" "))
         href = absurl(url, link.get("href"))
-        if not text or not href.startswith("http"):
+        if not text or not href.startswith("http") or is_group_navigation(href):
             continue
         blob = f"{text} {href}"
         if not relevant(blob):
@@ -262,6 +271,10 @@ def policy_news_regression() -> None:
     assert policy_news_is_material("PJM files revised reliability backstop procurement at FERC")
     assert policy_news_is_material("Consumer advocates file complaint seeking postponement of PJM capacity auction")
     assert policy_news_is_material("PJM proposes Fast Energization process for large loads")
+    for path in ("closed-groups/llaw", "closed-groups/rbpw", "closed-groups/rastf", "workshops/rbpw"):
+        assert is_group_navigation("https://www.pjm.com/committees-and-groups/" + path)
+    assert not is_group_navigation("https://www.pjm.com/-/media/DotCom/committees-groups/workshops/20261229-rbp-order.pdf")
+    assert not is_group_navigation("https://www.pjm.com/committees-and-groups/issue-tracking/issue-tracking-details.aspx?Issue=example")
 
 
 def collect_google_news():

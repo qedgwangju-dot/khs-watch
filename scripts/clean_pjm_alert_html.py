@@ -271,13 +271,15 @@ def pjm_power_direction_lines(latest: dict | None = None, prior: dict | None = N
     if parts:
         result.append("• <b>공급·수요 차이</b> │ "+" / ".join(parts))
     if shortage is not None:
-        diff = (
-            _trend(prior.get("capacity_shortfall_mw"), shortage)
-            if prior.get("capacity_shortfall_mw") is not None
-            and float(prior.get("capacity_shortfall_mw")) != float(shortage)
-            else "증가·감소 비교 불가(동일 저장값 또는 이전 같은 기준 미확인)"
-        )
-        result.append(f"• <b>신뢰도 부족</b> │ {float(shortage):,.0f}MW · 부족량 추세: {diff}")
+        diff = _trend(prior.get("capacity_shortfall_mw"), shortage)
+        result.append(f"• <b>신뢰도 부족</b> │ {float(shortage):,.0f}MW · 직전 저장값 대비: {diff}")
+    previous = latest.get("capacity_previous") or {}
+    if previous.get("capacity_delivery_year") and previous.get("capacity_delivery_year") != latest.get("capacity_delivery_year"):
+        for field,label in (("capacity_shortfall_mw","신뢰도 부족"),("capacity_cleared_mw","경매 확보량"),("capacity_total_mw","FRR 포함 총량")):
+            if previous.get(field) is not None and latest.get(field) is not None:
+                result.append(f"• <b>직전 인도연도 경매 대비 {label}</b> │ {_trend(previous[field],latest[field])} · 오늘 변화 아님")
+    if latest.get("capacity_precision") == "official_press_rounded":
+        result.append("• 자료 정밀도: 공식 보도자료 반올림 수치 · 상세 PDF 검증과 구분")
     return result
 
 
@@ -312,6 +314,10 @@ def _direction_regression():
     assert event_key(a) != event_key(b)
     assert event_key(a) == event_key(dict(a))
     assert classify("PJM ER27-531 Fast Energization") == "대형부하 접속·등록·운영 요건"
+    saved=dict(benchmark,capacity_delivery_year="2029/2030",capacity_shortfall_mw=16313,capacity_previous=benchmark,capacity_precision="official_press_rounded")
+    rows=" ".join(pjm_power_direction_lines(saved,saved))
+    assert "직전 인도연도 경매 대비 신뢰도 부족" in rows and "+9,482MW" in rows
+    assert "직전 저장값 대비: → 변화 없음" in rows and "반올림" in rows
 
 
 def main() -> None:
