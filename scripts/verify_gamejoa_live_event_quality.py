@@ -1677,6 +1677,36 @@ class LiveQuality(unittest.TestCase):
                 self.assertEqual(fresh, [])
                 self.assertEqual(skipped, [other])
 
+    def test_talks_claim_requires_prior_action_same_target_and_explicit_caveat(self):
+        first = item(("트럼프 쿠바 공습 소식에 달러 강세", "미국이 쿠바를 공습하면서 달러 지수가 0.3% 상승했다."))
+        quote = "트럼프 대통령은 인터뷰에서 쿠바가 대화할 준비가 돼 있다고 밝혔다."
+        caveat = "쿠바 정부가 협상 의사를 전달했는지는 확인되지 않았다."
+        title = "쿠바 직접 공격한 미국…트럼프 쿠바는 대화할 준비 돼 있다"
+        later = item((title, quote + " " + caveat), "https://wire.example/b")
+        later["published"] = (NOW + dt.timedelta(hours=8)).isoformat()
+        self.assertEqual(q.primary_headline_measure_core(title, later["source_body"], DAY), quote + " " + caveat)
+        self.assertTrue(tg.repeated_attack_commentary(later, first))
+        self.assertFalse(tg.repeated_attack_commentary(first, later))
+        for change in (dict(source_title="이란 직접 공격한 트럼프"), dict(source_title="트럼프 쿠바 공습 검토"),
+                       dict(body_verified=False), dict(source_title="미국 쿠바 공습")):
+            self.assertFalse(tg.repeated_attack_commentary(later, {**first, **change}))
+        for change in (dict(source_body=quote), dict(body_verified=False), dict(source_title="쿠바 공격 직후 회담 합의"),
+                       dict(published=(NOW - dt.timedelta(minutes=1)).isoformat()),
+                       dict(published=(NOW + dt.timedelta(hours=19)).isoformat())):
+            self.assertFalse(tg.repeated_attack_commentary({**later, **change}, first))
+        for update in ("이후 협상을 개시했다.", "양국이 휴전에 합의했다.", "원유 공급에 차질이 생겼다.",
+                       "추가 공습을 단행했다.", "국제유가는 5% 급등했다.", "쿠바 정부가 반박했다."):
+            followup = later["source_body"] + " " + "후속 취재. " * 200 + update
+            self.assertFalse(tg.repeated_attack_commentary({**later, "source_body": followup}, first))
+        for prev, next_mode in (("live", "preopen"), ("preopen", "live"), ("live", "live")):
+            with patch.object(tg, "SEEN_PATH", tg.SEEN_PATH.with_name(prev + next_mode + ".json")):
+                with patch.dict(os.environ, RADAR_RUN_MODE=prev):
+                    tg.record_seen_alerts([first], NOW)
+                with patch.dict(os.environ, RADAR_RUN_MODE=next_mode), patch.object(tg, "_seen_match_trace", wraps=tg._seen_match_trace) as trace:
+                    fresh, blocked = tg.filter_alerts_for_run_mode([later], NOW + dt.timedelta(hours=9), next_mode == "live")
+                    self.assertEqual((len(fresh), len(blocked)), (0, 1))
+                    self.assertEqual(trace.call_args.args[-1], "attack_commentary")
+
     def test_cross_midnight_shorter_reprint_but_not_new_supply_damage(self):
         first = item(("러, 성탄 휴전 끝나자 우크라 공격…북한산 미사일 사용",
                       "젤렌스키는 휴전 종료 후 1시간 만에 탄도미사일 14발이 발사됐다고 밝혔다."))

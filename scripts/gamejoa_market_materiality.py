@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 189
+VERSION = 190
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -1135,6 +1135,47 @@ def executed_joint_venture_signatures(text: str) -> set[tuple[str, str, str, str
         geography = "us" if re.search(r"미국|\bU\.S\.?\b|\bUSA\b|\bUnited States\b", sentence, re.I) else ""
         found.add((issuer_key, counterparty_key, scope, geography, legal_stage))
     return found
+
+
+def reported_attack_target(headline: str) -> str:
+    hit = re.search(r"(?<![가-힣])([가-힣]{2,12}?)(?:에\s*대한|[을를])?\s*"
+                    r"(?:직접(?:적인)?\s*)?(?:군사\s*)?(?:공습|공격|폭격|타격|침공)", headline)
+    if not hit or hit[1] in {"직접", "군사", "추가", "보복", "기습", "정밀", "미사일", "드론", "공중", "지상"}:
+        return ""
+    return hit[1]
+
+
+@lru_cache(maxsize=48)
+def unconfirmed_talks_after_attack(title: str, body: str) -> tuple:
+    """Bind a speaker's claim to the source's explicit caveat, never infer talks."""
+    willingness = r"(?:대화|협상)(?:할|에\s*나설|를\s*할)?\s*준비"
+    if not re.search(willingness, title) or not (target := reported_attack_target(title)):
+        return ()
+    source = source_reported_body(body)
+    if attack_followup_is_material(title + " " + source):
+        return ()
+    rows = source_sentences(source)[:14]
+    for i, row in enumerate(rows[:8]):
+        if (target not in row or not re.search(willingness, row)
+                or not re.search(r"밝혔다|주장했다|말했다|전했다", row)):
+            continue
+        speaker = re.search(r"(?<![가-힣])([가-힣]{2,12})\s+(?:대통령|총리|외무장관|국무장관)", row)
+        if not speaker or speaker[1] not in title or speaker[1] == target:
+            continue
+        for detail in rows[i+1:i+7]:
+            if (target in detail and re.search(r"(?:대화|협상|접촉).{0,35}(?:확인되지\s*않|확인된\s*바\s*없|확인할\s*수\s*없)", detail)):
+                return target, speaker[1], row, detail
+    return ()
+
+
+def attack_followup_is_material(text: str) -> bool:
+    return bool(re.search(
+        r"정정|오보|철회|부인|반박|추가\s*(?:공격|공습|제재)|재공습|재차\s*공격|[2-9]차\s*(?:공습|공격)|"
+        r"(?:보복|반격).{0,12}(?:개시|단행|돌입|시작)|휴전|정전\s*합의|"
+        r"(?:협상|대화|회담|접촉)[을를이에]?\s*(?:실제로\s*)?(?:일정|시작|합의|타결|개시|재개|돌입|중단|무산|결렬|확정)|"
+        r"(?:봉쇄|제재|금수|수출|선적|생산|통항|운항|공급|조업).{0,18}(?:중단|재개|부과|시행|해제|차질|금지)|"
+        r"(?:정유|전력|항만|발전소|유전|송전|가스관).{0,18}(?:피해|타격|파괴|손상)|"
+        r"(?:유가|원유|달러|환율|금리|선물|지수|주가|증시|운임|금값).{0,45}(?:%|bp|상승|하락|급등|급락|돌파|폭등|폭락)", text, re.I))
 
 
 @lru_cache(maxsize=1024)

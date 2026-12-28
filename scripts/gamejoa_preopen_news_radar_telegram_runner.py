@@ -795,6 +795,31 @@ def recent_seen_event_entries(seen: dict, now, lane: str) -> list[dict]:
     return sorted(unique.values(), key=lambda row: str(row.get("last_seen_kst") or ""), reverse=True)[:250]
 
 
+def repeated_attack_commentary(current: dict, prior: dict) -> bool:
+    """Suppress only a later, unconfirmed overture about an already sent action."""
+    if (not current.get("body_verified") or not current.get("telegram_core_fact")
+            or not (prior.get("source_body_digest") or prior.get("body_verified"))):
+        return False
+    title = str(current.get("source_title") or "")
+    if "준비" not in title:
+        return False
+    body = str(current.get("source_body") or "")
+    claim = market_materiality.unconfirmed_talks_after_attack(title, body)
+    if not claim:
+        return False
+    old = str(prior.get("source_title") or "")
+    target, official = claim[:2]
+    if official not in old or market_materiality.reported_attack_target(old) != target:
+        return False
+    left = parse_seen_time(current.get("published"))
+    right = parse_seen_time(prior.get("source_published_kst") or prior.get("published"))
+    if not (left and right and left.tzinfo and right.tzinfo and dt.timedelta() <= left - right <= dt.timedelta(hours=18)):
+        return False
+    if re.search(r"위협|위기|가능성|검토|계획|예고|임박|할\s*경우|경고|하지\s*않", old):
+        return False
+    return not market_materiality.attack_followup_is_material(str(current["telegram_core_fact"]))
+
+
 def repeated_truce_statement(current: dict, prior: dict) -> bool:
     """Compare a shorter dispatch with a previously delivered, attributed statement."""
     title = str(current.get("source_title") or "")
@@ -968,6 +993,8 @@ def filter_previously_seen_alerts(
                     match_rule = "lead"
                 elif repeated_truce_statement(canonical, entry):
                     match_rule = "attributed_statement"
+                elif repeated_attack_commentary(canonical, entry):
+                    match_rule = "attack_commentary"
                 elif not identity and not prior_identity and same_publisher_edition(canonical, entry):
                     match_rule = "publisher_edition"
                 else:
