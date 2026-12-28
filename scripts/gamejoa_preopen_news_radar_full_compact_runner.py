@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 
 import gamejoa_preopen_news_radar_contract_runner as contract
-from khs_article_detail import extract_article_detail, normalized_title_tokens
+from khs_article_detail import extract_article_detail
 from khs_compact_text import concise_text
 from khs_policy_telegram_delivery import validate_telegram_send_receipt
 import gamejoa_news_coverage_extension as coverage
@@ -6145,6 +6145,40 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # A scheduled release is not the decision in the preceding meeting. Keep
+    # the release date and a separately attributed market expectation together.
+    if (re.search(r"FOMC|연준|연방공개시장위원회", title, re.I) and "의사록" in title
+            and re.search(r"주목|예정|이번\s*주|주간|앞두", title)
+            and not re.search(r"공개됐|공개된|공개한|공개\s*후|연기|취소|의사록에\s*따르면", title)):
+        releases = [r for r in rows[:12] if re.search(r"FOMC|연준|연방공개시장위원회", r, re.I)
+                    and "의사록" in r and market_materiality.period_matches(title, r)
+                    and re.search(r"\d{1,2}일(?:에)?\s*공개(?:되는|될|할|한다|한다는|할\s*예정)", r)
+                    and not re.search(r"않|당초|연기|취소|변경|공개된", r)]
+        if len(releases) == 1:
+            release = releases[0]
+            index = rows.index(release)
+            expectation = next((r for r in rows[index+1:index+5]
+                                if "의사록" in r and "금리" in r and "시장" in r
+                                and re.search(r"(?:가능성|확률).{0,16}\d+(?:\.\d+)?%.{0,14}반영", r)), "")
+            if fact := joined(release, expectation):
+                return fact
+            if fact := complete(release):
+                return fact
+
+    if ("경기" in title and "전망" in title
+            and (period := re.search(r"(올해|내년|다음|이번)\s*([1-4])분기", title))
+            and re.search(r"설문|조사", source[:800]) and "BSI" in source[:800]):
+        period_re = re.compile(period[1] + r"\s*" + period[2] + "분기")
+        outlook = [r for r in rows[:14] if period_re.search(r)
+                   and re.search(r"전망\s*(?:기업)?(?:경기실사지수\s*\()?BSI\)?[는가]\s*\d", r)
+                   and not re.search(r"직전\s*조사에서|당초|정정|변경|아니", r)]
+        if len(outlook) == 1:
+            lead = next((r for r in rows[:6] if period_re.search(r) and "경기" in r
+                         and re.search(r"전망했다|내다봤다|예상했다", r)
+                         and any(k in r and k in title for k in ("회계사", "기업", "제조업", "경제인", "중소기업"))), "")
+            if lead != outlook[0] and (fact := joined(lead, outlook[0])):
+                return fact
+
     if disclosure := market_materiality.priced_disclosure(title, source, published):
         issuer = disclosure[0][0]
         parties, amount = disclosure[1]
@@ -10895,23 +10929,41 @@ def build_verified_korean_business_alert(row: dict, now) -> dict | None:
     return apply_generic_korean_business_profile(alert, row, now)
 
 
+def prior_delivery_for_detail(row: dict, entries: list[dict], now, live_mode: bool) -> str:
+    """Preserve the live one-hour hold; older matches can still use spare slots."""
+    title = " ".join(str(row.get("title") or "").split())
+    published = detail_queue.parse_time(row.get("published"))
+    if not title or not published or row.get("_pinned_direct_article"):
+        return ""
+    result = ""
+    for entry in entries:
+        sent = detail_queue.parse_time(entry.get("last_seen_kst"))
+        if not sent or not published <= sent <= now:
+            continue
+        if title not in {" ".join(str(entry.get(key) or "").split()) for key in ("source_title", "title")}:
+            continue
+        original = detail_queue.parse_time(entry.get("source_published_kst"))
+        if original and published > original + dt.timedelta(minutes=1):
+            continue
+        if live_mode and now - sent < dt.timedelta(hours=1):
+            return "recent"
+        if entry.get("source_body_digest"):
+            result = "defer"
+    return result
+
+
 def hydrate_korean_business_details(rows: list[dict], now) -> list[str]:
     candidates = []
     unique_links = set()
     live_mode = os.getenv("RADAR_RUN_MODE", "").strip().lower() == "live"
     queue_state = detail_queue.load_state(detail_queue.STATE_PATH)
-    seen_entries = list(telegram.load_seen_state().get("seen", {}).values()) if live_mode else []
-    recent_sent = {}
+    seen_entries = telegram.load_seen_state().get("seen", {}).values()
     sent_by_link = {}
     sent_links = set()
     for entry in seen_entries:
         if not isinstance(entry, dict) or not entry.get("link"):
             continue
-        sent_links.add(str(entry["link"]))
         sent_by_link.setdefault(str(entry["link"]), []).append(entry)
-        sent_at = detail_queue.parse_time(entry.get("last_seen_kst"))
-        if sent_at and dt.timedelta() <= now - sent_at < dt.timedelta(hours=1):
-            recent_sent.setdefault(str(entry["link"]), []).append(entry)
     backlog_resumed = 0
     invalid_url_skipped = 0
     canonicalized_urls = 0
@@ -10960,15 +11012,15 @@ def hydrate_korean_business_details(rows: list[dict], now) -> list[str]:
             ) or "nonmarket_ceremonial_or_sports"
             nonmarket_skipped += 1
             continue
-        title_tokens = normalized_title_tokens(str(row.get("title") or ""))
-        if title_tokens and any(
-            normalized_title_tokens(str(entry.get("title") or "")) == title_tokens
-            and (detail_queue.parse_time(row.get("published")) or now) <= detail_queue.parse_time(entry["last_seen_kst"])
-            for entry in recent_sent.get(link, [])
-        ):
+        row.pop("_detail_prior_delivery", None)
+        prior = prior_delivery_for_detail(row, sent_by_link[link], now, live_mode) if link in sent_by_link else ""
+        if prior == "recent":
             row["_detail_skipped_reason"] = "recently_delivered_unchanged_title"
             sent_skipped += 1
             continue
+        if prior == "defer":
+            row["_detail_prior_delivery"] = True
+            sent_links.add(link)
         candidates.append(row)
     candidates = rank_korean_business_detail_candidates(candidates, sent_links, live_mode)
     selected, pending, stats = detail_queue.plan_details(
@@ -11068,6 +11120,8 @@ def hydrate_korean_business_details(rows: list[dict], now) -> list[str]:
         f"fair_slots={stats['fair_slots']} retry_cooldown={stats['cooling']} "
         f"nonmaterial_recheck={stats['nonmaterial_recheck']} "
         f"selection_refresh={stats['selection_refresh']} "
+        f"refresh_promoted={stats['refresh_promoted']} first_attempts={stats['first_attempts']} "
+        f"delivered_deferred={stats['delivered_deferred']} "
         f"backlog_resumed={backlog_resumed} "
         f"invalid_url_skipped={invalid_url_skipped} canonicalized_urls={canonicalized_urls} "
         f"already_sent_skipped={sent_skipped} nonmarket_skipped={nonmarket_skipped}",

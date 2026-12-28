@@ -193,6 +193,62 @@ class LiveQuality(unittest.TestCase):
                     self.assertFalse(m.retail_metric_scope_reason(title, body + " " + fact))
         self.assertFalse(m.retail_metric_scope_reason("기업 매출 87% 성장", "올해 공장 가동률이 오르며 매출이 87% 성장했다."))
 
+    def test_different_store_marketing_angles_reconstruct_the_same_dated_fact(self):
+        title = "짐 보관 서비스 등 새봄의 외국인 공략법"
+        row = "새봄의 서울 플래그십 스토어 '테스트 서울'의 올해 1월1일부터 이달 20일까지 외국인 매출은 전년비 80% 증가했다."
+        other = "새봄, 방한 관광객 대상 고객 경험 강화"
+        restated = ("관광객을 겨냥한 서비스 확대를 발표했다. "
+                    "플래그십 매장 ‘테스트 서울’의 올해 1월 1일부터 12월 20일까지 외국인 매출은 전년 동기 대비 80.0% 증가했다.")
+        key = self.assert_one_release((title, row), (other, restated), "outlet_sales")
+        self.assertEqual(m.reported_market_event(title, row, DAY), key)
+        for source, replacement in (("서울", "부산"), ("80%", "88%"), ("20일", "21일"), ("20일", "31일"),
+                                    ("외국인", "내국인"), ("증가", "감소"), ("전년비", "전월비")):
+            self.assertNotEqual(m.reported_market_event(title, row.replace(source, replacement), DAY), key)
+        self.assertNotEqual(m.reported_market_event(title + " 매출 정정", row, DAY), key)
+        self.assertNotEqual(m.reported_market_event(title, row, "2026-11-26"), key)
+        self.assertFalse(m.reported_market_event(title, row + " " + row.replace("80%", "83%"), DAY))
+        self.assertFalse(m.reported_market_event(title, "", DAY))
+        self.assertEqual(m.assess(other, restated)["disposition"], "exclude")
+
+    def test_box_office_and_product_counts_need_independent_issuer_evidence(self):
+        cases = (
+            ("해외 영화 개봉 12일 만에 2조원 넘게 벌었다",
+             "새 영화가 세계 개봉 12일 만에 누적 매출액 15억 달러를 넘어섰다."),
+            ("새 간식, 출시 한 달 만에 200만봉 판매",
+             "신제품 판매량이 200만 봉지를 돌파했다. 소비자가 기준 매출은 36억원으로 집계됐다."),
+            ("한국 관광객 고객 경험 확대", "현지 플래그십 매장의 외국인 매출은 전년비 80% 증가했다."),
+        )
+        for title, body in cases:
+            with self.subTest(title=title):
+                self.assertTrue(m.non_catalyst_context(title, body))
+                self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+                for action in ("공급계약 체결", "영업익 발표", "수출 규제", "가이던스 하향"):
+                    self.assertFalse(m.non_catalyst_context(title + " " + action, body))
+                for action in ("공급계약을 체결했다.", "분기 매출은 500억원으로 늘었다."):
+                    self.assertFalse(m.non_catalyst_context(title, body + " " + action))
+        self.assertFalse(m.non_catalyst_context("완성차 출시 첫 달 200만대 판매", "신제품 판매가 급증했다."))
+
+    def test_weekly_preview_is_about_the_forthcoming_release_not_the_old_rate(self):
+        title = "주간 뉴욕증시, 12월 FOMC 의사록 주목"
+        release = "투자자들은 30일 공개되는 12월 FOMC 의사록을 주목하고 있다."
+        history = "연준은 지난 회의에서 기준금리를 0.25%포인트 인상했다."
+        forward = "시장은 내년 1월 금리 인상 가능성을 85%로 반영하고 있어 이번 의사록에 관심이 크다."
+        source = " ".join((release, history, forward))
+        self.assertEqual(q.primary_headline_measure_core(title, source), release + " " + forward)
+        for altered in ("공개된", "공개되지 않는", "당초 공개될", "연기된"):
+            self.assertNotIn(forward, q.primary_headline_measure_core(title, source.replace("공개되는", altered)))
+        self.assertNotIn(forward, q.primary_headline_measure_core(title, source.replace("12월", "9월")))
+
+    def test_bsi_outlook_requires_correct_forward_quarter(self):
+        title = "회계사들 내년 1분기 경기 개선 전망"
+        lead = "회계사들은 내년 1분기 경기 개선 폭이 제한될 것으로 전망했다."
+        history = "설문조사에서 올해 4분기 현황 BSI는 97로 하락했다."
+        outlook = "내년 1분기 전망 BSI는 102로 전기 대비 11포인트 하락했다."
+        source = " ".join((lead, history, outlook))
+        self.assertEqual(q.primary_headline_measure_core(title, source), lead + " " + outlook)
+        for period in ("올해 1분기", "내년 2분기"):
+            self.assertNotIn("102", q.primary_headline_measure_core(title, source.replace(outlook, outlook.replace("내년 1분기", period))))
+
     def test_unconfirmed_agency_rumour_does_not_inherit_old_profit(self):
         title = "배우 소속사 떠나나…결별설에 결정된 사항 없다"
         body = ("배우의 전속 계약과 관련해 소속사는 확정된 바는 없다고 밝혔다. "
