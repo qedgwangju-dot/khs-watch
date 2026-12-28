@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 193
+VERSION = 194
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -2623,9 +2623,35 @@ def _reprint_anchors(words: str, stride: int) -> tuple:
                  for i in range(0, len(words)-13, stride))
 
 
+def private_placement_terms(title: str, text: str) -> dict:
+    """Match issued subsidiary debt with a distinctive equity right, not a plan."""
+    if not ("자회사" in title and "사채" in title and "발행" in title):
+        return {}
+    issuer = re.match(r"^(?:\[[^\]]+\]\s*)?([가-힣A-Za-z0-9]{3,})(?:\s|,|…)", title)
+    nominal = re.search(r"(\d[\d,.천백십억만조]*)\s*(원|엔|달러|위안|유로)", title)
+    lead = text[:650]
+    rates = {korean_amount_value(v) for v in re.findall(r"(?:연|금리|이자율)\s*(\d+(?:\.\d+)?)\s*%", lead)}
+    if (not issuer or not nominal or len(rates) != 1 or "" in rates
+            or not re.search(r"자회사.{0,140}사채.{0,45}발행(?:했|해|하였|을\s*완료)", lead, re.S)
+            or "사모" not in lead or not re.search(r"신주.{0,9}우선권", lead)
+            or re.search(r"변경|정정|추가\s*발행|제\s*\d+\s*회|재발행|취소|철회|전환사채|신주인수권부|"
+                         r"만기.{0,15}연장(?:했|키로|을\s*결정)|조기\s*상환(?:했|을\s*결정)|"
+                         r"미지급|연체|부도|거래정지|주가.{0,22}\d+(?:\.\d+)?%", title + " " + lead)):
+        return {}
+    amount = korean_amount_value(nominal[1])
+    if not amount or not any(korean_amount_value(v) == amount for v in
+                             re.findall(r"(\d[\d,.천백십억만조]*)\s*" + nominal[2], lead)):
+        return {}
+    dates = re.findall(r"(?:발행일|만기)(?:일)?(?:은|는|이|가)?\s*((?:20\d\d년\s*)?\d+월\s*\d+일)", lead)
+    return {"parent": issuer[1].lower(), "issue": amount + nominal[2], "rate": rates.pop(),
+            "dates": [re.sub(r"\s", "", d) for d in dates]}
+
+
 def reprint_evidence(alert: dict, *, stored: bool) -> dict:
     if not alert.get("body_verified"):
         return {}
+    if placement := private_placement_terms(str(alert.get("source_title") or ""), str(alert.get("source_body") or "")):
+        return {"placement": placement}
     data = _reprint_material(str(alert.get("source_title") or ""), str(alert.get("source_body") or ""),
                              str(alert.get("telegram_core_fact") or ""))
     if not data:
@@ -2640,6 +2666,20 @@ def same_quantified_reprint(current: dict, prior: dict, evidence: dict) -> bool:
     """Fallback only: same subject, day, terms and several verbatim passages, not a topic block."""
     if not evidence or not current.get("body_verified"):
         return False
+    if placement := evidence.get("placement"):
+        if not (prior.get("body_verified") or prior.get("source_body_digest")):
+            return False
+        try:
+            a = dt.datetime.fromisoformat(current["published"])
+            b = dt.datetime.fromisoformat(prior.get("source_published_kst") or prior.get("published"))
+            if not (a.tzinfo and b.tzinfo and abs(a - b) <= dt.timedelta(hours=24)):
+                return False
+        except (TypeError, ValueError, KeyError):
+            return False
+        old = (prior.get("source_reprint") or {}).get("placement") or private_placement_terms(
+            str(prior.get("source_title") or ""), str(prior.get("source_body") or prior.get("telegram_core_fact") or ""))
+        return (all(old.get(k) == placement[k] for k in ("parent", "issue", "rate"))
+                and set(placement["dates"]).issubset(old.get("dates", [])))
     date = str(current.get("published") or "")[:10]
     if (not re.fullmatch(r"20\d\d-\d\d-\d\d", date)
             or date != str(prior.get("source_published_kst") or prior.get("published") or "")[:10]):
@@ -5075,6 +5115,44 @@ def non_catalyst_context(title: str, body: str) -> str:
     lead = body[:950]
     if reason := public_program_context(title, lead):
         return reason
+    # Financial terms in personal stories, TV picks and civic prizes are not
+    # evidence of a change for the company, a market or its suppliers.
+    if not re.search(r"공시|공급\s*계약|신규\s*수주|실적\s*발표|금리\s*결정|과징금|입찰\s*공고|발주\s*확정", title):
+        if (re.search(r"매수|매도|주식|투자|수익|손실|평가익", title)
+                and re.search(r"(?:투자자|주주|직장인|시청자|구독자|개미|사연자).{0,15}사연", lead)
+                and re.search(r"유튜브|방송인|상담|조언|사연자", lead)):
+            return "personal_investing_story_not_issuer_news"
+        if (re.search(r"공략법|공략주|추천주|관심주|오늘의\s*픽", title)
+                and re.search(r"방송|어드바이저|진행자|전문가가", lead)
+                and re.search(r"투자\s*전략|매매\s*전략|추천|목표가|공략", lead)):
+            return "broadcast_stock_picks_without_new_event"
+        if ("교부세" in title and re.search(r"장관상|포상|수상|우수\s*기관", lead)
+                and re.search(r"인센티브|포상금|시상금", lead)):
+            return "local_award_not_market_investment"
+        if (re.search(r"창업.{0,20}주관\s*기관\s*선정", title)
+                and re.search(r"육성|멘토링|창업\s*지원", title + lead)
+                and not re.search(r"투자\s*(?:유치|확정)|펀드\s*결성|출자\s*결정", title + lead)):
+            return "startup_host_selection_not_funding"
+        if (re.search(r"기대감?\s*부각|부각되며\s*주목|관심\s*집중", title)
+                and re.search(r"기대가\s*커졌|매수세로\s*이어진\s*것|투자자\s*관심이\s*몰렸", lead)
+                and not re.search(r"(?:주가|장중|종가|전일\s*대비).{0,30}\d+(?:\.\d+)?\s*%|"
+                                  r"정정|공시했|체결했다고.{0,10}밝혔|발표했|조건\s*변경", title + lead)):
+            return "price_chatter_without_a_measured_move_or_new_disclosure"
+        if (re.search(r"비트코인|가상자산", title) and re.search(r"우위\s*지속|핵심\s*변수", title)
+                and re.search(r"시장\s*전망.{0,10}보고서", lead)
+                and not re.search(r"현물\s*ETF|순유[출입]|거래\s*중단|상장\s*폐지|규제\s*(?:시행|발표)", title + lead)):
+            return "crypto_outlook_without_a_new_market_event"
+        if (re.search(r"의향서|\bLOI\b", title, re.I) and re.search(r"구속력(?:이)?\s*없", lead)
+                and not re.search(r"공급량|발주량|계약금|최소\s*구매|수주액|투자액|발주\s*확정|"
+                                  r"\d[\d,.]*\s*(?:조|억|만)?\s*(?:원|달러|유로|엔)", title + lead)):
+            return "nonbinding_intent_without_order_or_financial_terms"
+        if ("정관" in title and "의결권" in title and re.search(r"채택일.{0,30}공란", lead)
+                and not re.search(r"주총\s*통과|가결됐|시행일\s*확정|의결권\s*변경\s*확정", title + lead)):
+            return "undated_charter_attachment_not_a_new_vote"
+        if ("신탁" in title and "예치" in title and re.search(r"기업인수목적회사|SPAC|스팩", lead)
+                and re.search(r"IPO를\s*마쳤|공모를\s*마쳤", lead)
+                and not re.search(r"상장\s*첫날|합병\s*(?:계약|철회)|환매|추가\s*공모", title + lead)):
+            return "post_ipo_trust_account_recap"
     if (re.search(r"[eE]\s*스포츠|프로\s*스포츠|팀\s*리그|게임\s*리그", title)
             and re.search(r"브랜드|후원|공동\s*투자|리그\s*(?:개막|출범|운영)", title)
             and re.search(r"리그|종목|경기\s*일정|대회\s*운영", lead)

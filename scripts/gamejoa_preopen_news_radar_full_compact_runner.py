@@ -6145,6 +6145,55 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # Require the action and its reported metric together. An administrative
+    # follow-up, a reporter's question or "buybacks continue" is not the fact.
+    stake = re.search(r"지분\s*(\d+(?:\.\d+)?)\s*%", title) if "편입" in title else None
+    end = re.search(r"(20\d\d)년까지", title) if "계약" in title and "연장" in title else None
+    holding = re.search(r"(ETH|BTC)\s*공급량\s*(\d+(?:\.\d+)?)\s*%", title)
+    control = ("수출" in title and "통제" in title and re.search(r"로봇|휴머노이드", title))
+    relief = ("보험" in title and "규제" in title and re.search(r"배당|주주환원", title))
+    if (stake or end or holding or control or relief) and not re.search(r"정정|철회|취소|부인|해지|연기", title):
+        for row in rows[:10]:
+            if not row.endswith((".", "다", "요")) or "?" in row or not (fact := complete(row)):
+                continue
+            if (stake and re.search(r"지분\s*" + re.escape(stake[1]) + r"\s*%", row)
+                    and re.search(r"취득|인수", row) and re.search(r"확보했|취득했", row)
+                    and re.search(r"공시했|밝혔", row) and korean_title_core_aligned(title, row)):
+                return fact
+            if (end and end[1] + "년" in row and "계약" in row and "연장" in row
+                    and re.search(r"연장했|늘어났|합의했", row) and korean_title_core_aligned(title, row)):
+                return fact
+            if (holding and holding[1] in row and "보유량" in row and "공급량" in row
+                    and re.search(r"도달했|확보했", row) and re.search(r"발표했|밝혔", row)
+                    and any(market_materiality.korean_amount_value(v) == market_materiality.korean_amount_value(holding[2])
+                            for v in re.findall(r"공급량[^%]{0,35}?[의\s](\d+(?:\.\d+)?)\s*%", row))
+                    and korean_title_core_aligned(title, row)):
+                if "자사주" not in title:
+                    return fact
+                bound = re.match(r"(.+?도달)했으며(?:,|\s)", row)
+                if bound:
+                    for purchase in rows[:5]:
+                        if (re.match(r"회사는.{0,24}보통주\s*(?:약\s*)?\d", purchase)
+                                and re.search(r"총\s*\d.+매입했다고\s*밝혔다", purchase)
+                                and "매입" in title
+                                and (pair := joined(bound[1] + "했다.", purchase.replace("보통주", "자사주(보통주)", 1)))):
+                            return pair
+            if (control and re.search(r"로봇|휴머노이드", row) and re.search(r"수출\s*통제", row)
+                    and re.search(r"\d+일\)?부터", row) and re.search(r"시행|실시|나섭니다|나선다", row)
+                    and korean_title_core_aligned(title, row)):
+                # Keep the calendar day when a broadcast is read after midnight.
+                return re.sub(r"(?:내일|오늘|어제)\((\d+일)\)", r"\1", fact)
+            if (relief and re.search(r"보험.{0,20}규제.{0,15}완화", row)
+                    and re.search(r"금융당국|금융위원회|금융감독원", row)):
+                context = next((r for r in rows[:12] if "규제" in r and "보험" in r
+                                and "배당" in r and "기대" in r and "주주환원" in r), "")
+                for move in rows[:12]:
+                    if (re.search(r"전 거래일.{0,12}\d+(?:\.\d+)?%\s*(?:오른|내린)", move)
+                            and re.search(r"거래를 마쳤|마감했", move)
+                            and any(w in move for w in re.findall(r"[가-힣]{2,}(?:해상|보험|손보|생명)", title))
+                            and context and (pair := joined(move, context))):
+                        return pair
+
     # A voting commitment is not the outcome of the shareholder vote.
     vote = re.search(r"찬성|반대", title)
     if (vote and re.search(r"합병|주식\s*교환|인수", title) and re.search(r"약정|확약|약속", title)
@@ -14012,19 +14061,23 @@ def is_nonmarket_business_event(item: dict) -> bool:
 
 
 def is_stale_intraday_market_report(alert: dict, now) -> bool:
-    if os.getenv("RADAR_RUN_MODE", "").strip().lower() != "live" or (now.hour, now.minute) < (15, 45):
+    if os.getenv("RADAR_RUN_MODE", "").strip().lower() not in {"live", "preopen"}:
         return False
     title = base.norm(str(alert.get("source_title") or alert.get("news") or ""))
     if not has_term(title, ("코스피", "코스닥", "한국 증시", "국내 증시")):
         return False
     if has_term(title, ("마감", "종가")) or not has_term(
-        title, ("장중", "오전", "상승세 전환", "하락세 전환", "상승 전환", "하락 전환"),
+        title, ("장중", "오전", "오후시황", "오후 시황", "상승세 전환", "하락세 전환", "상승 전환", "하락 전환"),
     ):
         return False
     published = detail_queue.parse_time(alert.get("published"))
-    if published and published.astimezone(now.tzinfo).date() == now.date() and (
-        published.astimezone(now.tzinfo).hour, published.astimezone(now.tzinfo).minute
-    ) < (15, 30):
+    if published:
+        published = published.astimezone(now.tzinfo)
+    if published and published.date() < now.date() and (published.hour, published.minute) < (15, 30):
+        return True
+    if (now.hour, now.minute) < (15, 45):
+        return False
+    if published and published.date() == now.date() and (published.hour, published.minute) < (15, 30):
         return True
     body = str(alert.get("source_body") or alert.get("source_abstract") or "")
     return bool(re.search(r"(?:오전\s*(?:9|10|11)|오후\s*(?:12|1|2))\s*시(?:\s*\d+\s*분)?\s*(?:기준|현재)", body))
@@ -14850,12 +14903,12 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                         or telegram.repeated_attack_commentary(normalized, prior)):
                     same_day_duplicate = True
                     break
-                if prior_published.astimezone(base.KST).date() != published_day:
-                    continue
                 if (reprint and not market_materiality.source_event_identity(prior)
                         and market_materiality.same_quantified_reprint(normalized, prior, reprint)):
                     same_day_duplicate = True
                     break
+                if prior_published.astimezone(base.KST).date() != published_day:
+                    continue
                 prior_title = str(prior.get("source_title") or prior.get("original_news") or prior.get("news") or "")
                 prior_fact = str(prior.get("telegram_core_fact") or "")
                 current_terms = market_materiality.named_supply_order_observation(
@@ -15567,6 +15620,8 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not source or not core:
         return []
     errors = []
+    if re.search(r"[?？][.。]?$|(?:기자|앵커)[,，].{0,150}(?:나요|다고요|습니까)\b", core):
+        errors.append("interview_question_not_a_reported_fact")
     measured = market_materiality.measured_market_change(title, source)
     if measured and re.sub(r"\s+", "", measured[2]) != re.sub(r"\s+", "", core):
         errors.append("measured_market_change_terms_mismatch")
