@@ -243,7 +243,18 @@ def source_class(source: str) -> str:
         return "신뢰보도"
     return "기타"
 
+def direct_discovery_url(link: str) -> str:
+    # Bing RSS often contains the publisher URL as an explicit parameter.
+    # Resolve that locally; never treat an aggregator as a publisher.
+    p = urllib.parse.urlsplit(link)
+    if (p.hostname or "").lower() in {"bing.com", "www.bing.com"} and p.path == "/news/apiclick.aspx":
+        values = urllib.parse.parse_qs(p.query).get("url", [])
+        if len(values) == 1 and original_url_allowed(values[0]):
+            return values[0]
+    return link
+
 def resolve(link: str) -> str:
+    link = direct_discovery_url(link)
     if "news.google.com" not in link:
         return link
     try:
@@ -311,6 +322,14 @@ VINELAND_HEADLINES = (
     "Lieff Cabraser and Co-Counsel Announce Federal Class Action Lawsuit for Data Center Harms Against Microsoft, Nebius, and DataOne",
 )
 ENFORCEMENT_KEY = "dataone-vineland-generator-enforcement-20260922"
+# Preserve the key actually delivered in Actions #1541, 2026-12-28 20:30 UTC.
+# This is a later administrative settlement, not the September notice or December civil suit.
+SETTLEMENT_KEY = "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380"
+SETTLEMENT_NJDEP = "https://dep.nj.gov/newsrel/26_0058/"
+SETTLEMENT_MEDIA = (
+    ("The Philadelphia Inquirer", "South Jersey data center owner to pay nearly $2 million after clean-air violations", "https://www.inquirer.com/news/new-jersey/vineland-data-center-dataone-violation-fine-20261221.html"),
+    ("WHYY", "Vineland data center to pay $2 million to New Jersey over environmental violations", "https://whyy.org/articles/vineland-data-center-fine-environmental-violations/"),
+)
 FIXED_INCIDENTS = frozenset({VINELAND_CASE, ENFORCEMENT_KEY})
 # These redistributors appeared in the actual false-positive reports.
 # They may be discovery leads, but cannot establish independent corroboration.
@@ -552,6 +571,13 @@ def combine_history(previous, incoming):
         return combined
     if incoming.get("event_key") in FIXED_INCIDENTS:
         return dict(incoming)
+    if incoming.get("event_key") == SETTLEMENT_KEY and incoming.get("official_settlement_verified"):
+        # Enrich the already-delivered record, retaining all historic aliases
+        # and discovery/receipt-related metadata. No new alert key.
+        merged = {**previous, **incoming}
+        for name in ("sources", "titles", "legacy_keys"):
+            merged[name] = list(dict.fromkeys(incoming.get(name, []) + previous.get(name, [])))
+        return merged
     merged = dict(previous)
     for name in ("companies", "confirmed_companies", "sources", "titles", "legacy_keys"):
         merged[name] = list(dict.fromkeys(previous.get(name, []) + incoming.get(name, [])))
@@ -892,8 +918,38 @@ def merge_candidate_rows(previous, current):
     result["legacy_keys"] = [x for x in result["legacy_keys"] if x]
     result["first_observed_utc"] = previous.get("first_observed_utc") or current.get("first_observed_utc")
     result["last_verification_attempt"] = previous.get("last_verification_attempt", "")
+    result["verified_original_rows"] = previous.get("verified_original_rows", [])
     result["verification_offset"] = previous.get("verification_offset", 0)
     return result
+
+def original_candidate_rows(event):
+    """Prioritize direct URLs and different publishers over repeated RSS copies."""
+    unique = {}
+    for row in event.get("article_rows", []):
+        direct = direct_discovery_url(row["link"])
+        publisher = publisher_id(row["source"])
+        key = (publisher, headline_id(clean_title(row["title"], row["source"])))
+        item = {**row, "link": direct}
+        rank = (int("news.google.com" in direct or "bing.com/news/apiclick" in direct),
+                0 if source_class(row["source"]) == "공식" else 1 if source_class(row["source"]) == "신뢰보도" else 2)
+        if key not in unique or rank < unique[key][0]:
+            unique[key] = (rank, item)
+    ordered = [v[1] for v in sorted(unique.values(), key=lambda v:(v[0],v[1]["published"],v[1]["link"]))]
+    if not ordered: return []
+    offset = int(event.get("verification_offset",0)) % len(ordered)
+    ordered = ordered[offset:] + ordered[:offset]
+    prior = event.get("verified_original_rows") or []
+    # Previously successful source is re-read, not treated as a cached proof.
+    first, extra, pubs, urls = [], [], set(), set()
+    for row in prior + ordered:
+        key = url_id(row["link"])
+        publisher = publisher_id(row["source"])
+        if key in urls: continue
+        urls.add(key)
+        if publisher not in pubs:
+            first.append(row); pubs.add(publisher)
+        else: extra.append(row)
+    return first + extra
 
 def verify_candidates(old, incoming, history, seen, now, reader=None):
     reader = reader or read_original
@@ -924,18 +980,23 @@ def verify_candidates(old, incoming, history, seen, now, reader=None):
         if budget < 2:
             break
         originals = []
-        rows = event.get("article_rows", [])
-        # Rotate sources across attempts so an inaccessible first URL cannot starve others.
-        offset = int(event.get("verification_offset", 0)) % max(1, len(rows))
-        rows = rows[offset:] + rows[:offset]
+        rows = original_candidate_rows(event)
+        # Rotate the discovery pool; reread previously accessible sources first.
+        offset = int(event.get("verification_offset", 0))
         used = 0
+        accessible = []
         for row in rows[:min(4, budget)]:
             used += 1
             a = reader(row)
             if a:
                 originals.append(a)
-            if candidate_verdict(event, originals)[0] == "same":
+                if a.get("url") and a.get("title") and a.get("source"):
+                    accessible.append({**row, "link": a["url"], "title": a["title"], "source": a["source"]})
+            verdict_now, distinct_now = candidate_verdict(event, originals)
+            if verdict_now == "same" or (verdict_now == "new" and len(distinct_now) >= 2):
                 break
+        # Store only source pointers/metadata, never full article text.
+        event["verified_original_rows"] = accessible[:2]
         budget -= used
         attempted += used
         event["last_verification_attempt"] = now.isoformat(timespec="seconds")
@@ -973,6 +1034,76 @@ def verify_candidates(old, incoming, history, seen, now, reader=None):
     return approved, pending, attempted
 
 
+def settlement_facts(body):
+    """Extract a complete, internally reconciled NJDEP settlement. Reject
+    a rounded headline, another case, or a partial/ambiguous official release."""
+    t = norm(body).lower()
+    if not all(x in t for x in ("dataone", "vineland", "administrative consent order", "environmental mitigation", "fuel cells")):
+        return None
+    def number(pattern):
+        m = re.search(pattern, t, re.I)
+        return int(m.group(1).replace(",", "")) if m else None
+    fine = number(r"settled amount of\s+\$([\d,]+)")
+    mitigation = number(r"additional\s+\$([\d,]+)\s+to support environmental mitigation")
+    total = number(r"in total,\s+the state is securing\s+\$([\d,]+)")
+    if (fine, mitigation, total) != (486000,1485000,1971000) or fine + mitigation != total:
+        return None
+    if not (re.search(r"16 of the 58 generators.*?january 1,\s*2027", t) and
+            re.search(r"by april 16,?\s+all 58 generators", t) and
+            re.search(r"\$4,000 per day per operating generator", t) and
+            re.search(r"\$10,000 per day per generator", t)):
+        return None
+    return {"fine_usd":fine,"mitigation_usd":mitigation,"total_usd":total,
+            "first_stop":16,"total_generators":58,"first_deadline":"2027-01-01","final_deadline":"2027-04-16",
+            "first_daily_usd":4000,"final_daily_usd":10000,"replacement":"연료전지 설치 중"}
+
+def verify_vineland_settlement(old, errors, reader=None, official_body=None):
+    """A direct official-source recovery for the already monitored enforcement.
+    The corrected NJDEP body must reconcile and an independent original must
+    confirm the same stage, fine and deadlines. No format-only replay."""
+    saved=(old.get("event_registry") or {}).get(SETTLEMENT_KEY) or {}
+    if saved.get("official_settlement_verified"):
+        return None
+    # Historical enrichment is only attempted for an already tracked incident.
+    # Do not resurrect unrelated old news on a new installation.
+    if not saved and SETTLEMENT_KEY not in (old.get("seen_events") or []):
+        return None
+    reader = reader or read_original
+    try:
+        if official_body is None:
+            response=requests.get(SETTLEMENT_NJDEP,headers=HEADERS,timeout=(4,7))
+            response.raise_for_status()
+            if urllib.parse.urlsplit(response.url).hostname != "dep.nj.gov":
+                raise ValueError("unexpected NJDEP host")
+            official_body=BeautifulSoup(response.content[:2000000],"html.parser").get_text(" ",strip=True)
+        facts=settlement_facts(official_body)
+        if facts is None: raise ValueError("NJDEP settlement facts incomplete")
+    except Exception as exc:
+        errors.append("DataOne NJDEP 최종 합의 공식 원문: "+type(exc).__name__)
+        return None
+    checked=None
+    for source,title,url in SETTLEMENT_MEDIA:
+        article=reader({"source":source,"title":title,"link":url,"published":"2026-12-21T00:00:00+00:00"})
+        if not article: continue
+        body=headline_id(article.get("body",""))
+        stamp=article_date(article.get("published"))
+        if (stamp and stamp.date()==dt.date(2026,12,21) and
+            all(x in body for x in ("dataone","vineland","486 000","april 16","generators")) and
+            ("jan 1" in body or "january 1" in body) and "nebius" in body and "microsoft" in body):
+            checked=article; break
+    if not checked:
+        errors.append("DataOne NJDEP 최종 합의: 독립 원문 검증 대기")
+        return None
+    return {**saved,"event_key":SETTLEMENT_KEY,"companies":["Microsoft","Nebius"],"confirmed_companies":["Microsoft","Nebius"],
+            "company":"Microsoft·Nebius","title":"뉴저지 환경보호국, DataOne Vineland 무허가 발전기 최종 합의·철거 명령",
+            "url":SETTLEMENT_NJDEP,"published":"2026-12-21T00:00:00+00:00","date_basis":"뉴저지 환경보호국 공식 발표일(미국 현지 날짜)",
+            "sources":["New Jersey Department of Environmental Protection",checked["source"]],
+            "titles":list(dict.fromkeys(saved.get("titles",[])+[checked["title"]])),
+            "original_sources":[{"url":SETTLEMENT_NJDEP,"title":"NJDEP DataOne 최종 합의","published":"2026-12-21"},
+                                {"url":checked["url"],"title":checked["title"],"published":checked["published"]}],
+            "verification_status":"originals_checked","official_settlement_verified":True,"settlement_facts":facts,
+            "driver":"전력·인허가","incident_group":ENFORCEMENT_KEY}
+
 def authoritative_seed_events() -> list[dict]:
     # Official enforcement + official commercial link. This is deliberately
     # separate from news search so a Google RSS outage cannot hide a material
@@ -997,7 +1128,10 @@ def authoritative_seed_events() -> list[dict]:
 
 def active_issue_payload(event: dict, company: str) -> dict:
     cat, relation = classify_event(event)
-    if event.get("event_key") == "dataone-vineland-generator-enforcement-20260922":
+    if event.get("official_settlement_verified") and event.get("event_key")==SETTLEMENT_KEY:
+        relationship = "파트너·고객 연계" if company=="Microsoft" else "사업·운영 연계"
+        summary = event["title"] + " · 직접 행정처분 DataOne, 최종 197.1만달러·2027-04-16 전체 철거"
+    elif event.get("event_key") == "dataone-vineland-generator-enforcement-20260922":
         if company == "Microsoft":
             relationship = "파트너·고객 연계"
             summary = (
@@ -1034,6 +1168,8 @@ def active_issue_payload(event: dict, company: str) -> dict:
 
 
 def classify_event(event: dict) -> tuple[str, str]:
+    if event.get("official_settlement_verified") and event.get("event_key")==SETTLEMENT_KEY:
+        return "규제·환경 위반", "직접 행정처분: DataOne / Nebius 시설 운영 연계 / Microsoft 전용 용량 고객"
     if event.get("event_key") == VINELAND_CASE:
         return "환경·지역사회", "민사소송 피고: DataOne·Nebius·Microsoft / 소장상 주장, 위법·배상책임 미확정"
     blob = " ".join(event["titles"]).lower()
@@ -1098,7 +1234,7 @@ def signal_assessment(events: list[dict]) -> dict:
     )
     for event in active:
         driver = risk_driver(event)
-        by_driver[driver]["events"].add(event.get("event_key", ""))
+        by_driver[driver]["events"].add(event.get("incident_group") or event.get("event_key", ""))
         by_driver[driver]["companies"].update(event.get("confirmed_companies", event.get("companies", [])))
 
     if not by_driver:
@@ -1129,12 +1265,21 @@ def signal_assessment(events: list[dict]) -> dict:
         "driver": driver,
         "driver_event_count": event_count,
         "driver_company_count": company_count,
-        "active_event_count": len({x.get("event_key", "") for x in active}),
+        "active_event_count": len({x.get("incident_group") or x.get("event_key", "") for x in active}),
         "window_days": SIGNAL_WINDOW_DAYS,
     }
 
 
 def extract_facts(event: dict, fx: float | None) -> list[str]:
+    if event.get("official_settlement_verified") and event.get("event_key")==SETTLEMENT_KEY:
+        f=event["settlement_facts"]
+        def money(n):
+            return f"${n:,} ("+f"{n*fx/1e8:,.2f}억원)" if fx else f"${n:,} (환산 미확인)"
+        return [
+            f"최종 합의 {money(f['total_usd'])} = 벌금 {money(f['fine_usd'])} + 환경개선 {money(f['mitigation_usd'])}",
+            f"기존 107만달러 제재의 후속 합의 · {f['first_deadline']} 16기 중단 / {f['final_deadline']} 전체 58기 중단·철거",
+            f"기한 미준수 시 발전기당 하루 {money(f['first_daily_usd'])} → 최종기한 이후 {money(f['final_daily_usd'])} · 연료전지 설치 중",
+        ]
     blob = " ".join(event["titles"])
     facts = []
     # Monetary fines / penalties
@@ -1183,6 +1328,10 @@ def render(events: list[dict], fx: float | None, fx_source: str, signal: dict) -
             lines.append(f"• 기준일: {html.escape(event['published'][:10])} · {html.escape(event['date_basis'])}")
         if event.get("event_key") == VINELAND_CASE:
             lines.append("• 같은 12월 2일 소송의 후속 기사이며, 9월 DataOne 행정처분과 별개 사건입니다.")
+        if event.get("event_key")==SETTLEMENT_KEY and event.get("official_settlement_verified"):
+            lines.append("• 최종 합의는 9월 행정처분의 후속 단계이며 12월 민사소송과 구분합니다. 전력 대체·가동 중단 여부를 추적합니다.")
+            for original in event.get("original_sources",[])[1:]:
+                lines.append(f'• <a href="{html.escape(original["url"],quote=True)}">독립 확인 원문</a>')
         lines.append(f'• <a href="{html.escape(event["url"], quote=True)}">원문</a>')
         if event.get("event_key") == "dataone-vineland-generator-enforcement-20260922":
             ms_usd = 17.4e9
@@ -1286,6 +1435,30 @@ def _risk_regression():
     assert stats["overflow"] == 1 and len(retained["Microsoft"]) == 1
     print("hyperscaler_discovery_cache_regression=passed")
 
+    # Regression: Bing duplicates cannot consume every original read.
+    direct="https://example.com/article"
+    wrapped="http://www.bing.com/news/apiclick.aspx?url="+urllib.parse.quote(direct,safe="")
+    assert direct_discovery_url(wrapped)==direct
+    e={"article_rows":[dict(lead_a,link=wrapped),dict(lead_a,link=direct),dict(lead_b,link="https://other.example.com/story")]}
+    assert len(original_candidate_rows(e))==2
+    # Verify the actual reported settlement stage without network or replay.
+    body=("DataOne Vineland Administrative Consent Order settled amount of $486,000 "
+          "and pay an additional $1,485,000 to support environmental mitigation. "
+          "In total, the state is securing $1,971,000. Stop operations on 16 of the 58 generators "
+          "by January 1, 2027. $4,000 per day per operating generator. By April 16, all 58 generators "
+          "must stop operations. $10,000 per day per generator. fuel cells.")
+    assert settlement_facts(body)["total_usd"]==1971000
+    assert settlement_facts(body.replace("1,485,000","1,450,000")) is None
+    delivered={"event_key":SETTLEMENT_KEY,"companies":["Microsoft","Nebius"],"title":"Vineland data center to pay state nearly $2M over unpermitted gas turbines","titles":["Vineland data center to pay state nearly $2M over unpermitted gas turbines"],"published":"2026-12-21T20:08:59+00:00","sources":["The Philadelphia Inquirer"],"url":SETTLEMENT_MEDIA[0][2]}
+    prior={"event_registry":{SETTLEMENT_KEY:delivered},"seen_events":[SETTLEMENT_KEY]}
+    err=[]
+    confirmed=verify_vineland_settlement(prior,err,reader=lambda row:{"source":row["source"],"url":row["link"],"title":row["title"],"published":"2026-12-21T20:20:09+00:00","body":"DataOne Vineland $486,000 generators April 16 Jan. 1 Nebius Microsoft"},official_body=body)
+    assert confirmed and not err and "DataOne" in classify_event(confirmed)[1]
+    assert "1,971,000" in extract_facts(confirmed,1333.80)[0]
+    hh,ss=restore_history(prior,[confirmed])
+    assert hh[SETTLEMENT_KEY]["official_settlement_verified"] and SETTLEMENT_KEY in ss
+    assert not select_new(hh,ss,dt.datetime(2026,12,29,tzinfo=dt.timezone.utc))
+    print("hyperscaler_original_priority_settlement_no_replay_regression=passed")
     print("hyperscaler_company_risk_regression=passed")
 
 
@@ -1331,6 +1504,9 @@ def main() -> int:
     paired_links = {row["link"] for event in events for row in event.get("article_rows", [])}
     unpaired_rows = sum(1 for rows in discovery_cache.values() for row in rows if row["link"] not in paired_links)
     seeds = authoritative_seed_events() + [vineland_filing()]
+    settlement = verify_vineland_settlement(old, errors)
+    if settlement:
+        seeds.append(settlement)
     prior, prior_seen = restore_history(old, seeds)
     approved, verification_pending, original_attempts = verify_candidates(old, events, prior, prior_seen, now)
     history, seen = restore_history(old, seeds + approved)
