@@ -112,6 +112,71 @@ class LiveQuality(unittest.TestCase):
         self.assertNotEqual(key, m.source_event_identity(item(("트럼프, 반도체 수출통제법에 경고", source))))
         self.assertNotEqual(key, m.source_event_identity(item((title, source.replace("25일", "26일")))))
 
+    def test_chip_bill_implementation_speculation_is_not_a_new_action(self):
+        first = ("트럼프, 반도체 수출통제법 서명 않고 발효 허용",
+                 "대중국 반도체 수출통제 강화 법안이 의회를 통과했다. "
+                 "트럼프는 25일(현지시간) 트루스소셜에 법안의 진행을 막지 않되 서명하지 않겠다고 썼다.")
+        title = "美 칩수출통제법 발효 유력…트럼프 손에 효과 완화될 수도"
+        scope = "대중국 반도체 수출통제 강화법안의 발효가 유력하지만 실제 적용은 미정이다."
+        statement = "트럼프 미국 대통령은 25일(현지시간) 서명을 거부하면서도 거부권은 행사하지 않기로 했다."
+        body = scope + " " + statement + " 이후 집행 방식에 따라 일부 조정될 수 있다는 분석이다."
+        key = self.assert_one_release(first, (title, body), "unsigned_chip_bill")
+        for change in ("거부권을 행사했다.", "법률로 확정됐다.", "대통령이 서명했다.",
+                       "상무부는 최종 시행 규정을 공표했다."):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body + " " + change))))
+        for changed in (body.replace("하지 않기로", "하기로"), body.replace("25일", "26일"),
+                        body.replace("대중국", "대러시아"), scope, body + " H.R. 1234"):
+            self.assertNotEqual(key, m.source_event_identity(item((title, changed))))
+        for update in ("상무부 시행일 확정", "중국 보복 조치 발표", "미국 칩수출통제법 시행령 초안 공개"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + " " + update, body))))
+
+    def test_one_month_of_industrial_profit_is_not_cumulative_revenue(self):
+        title = "11월 中 공업기업 이익 4.9%↑"
+        news = "중국 11월 공업기업 이익은 전년 동월 대비 4.9% 늘어나 증가율이 둔화했다."
+        unrelated = "중국 1~11월 공업기업 매출은 전년 동기 대비 6.6% 늘었다."
+        other = "중국 1~11월 공업기업 이익은 전년 동월 대비 8% 늘었다."
+        body = " ".join((unrelated, other, news))
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), news)
+        key = self.assert_one_release((title, body), ("중국 11월 공업이익 4.90% 증가", news),
+                                      "industrial_profit_yoy")
+        for changed in (news.replace("11월", "10월"), unrelated, other, news.replace("늘어나", "줄어"),
+                        news.replace("4.9", "5.1"), news.replace("중국", "한국"), news + " " + news.replace("4.9", "3.9")):
+            self.assertFalse(m.headline_statistic(title, changed, DAY))
+        self.assertNotEqual(key, m.source_event_identity(item((title + " 정정", news))))
+
+    def test_port_annual_outlook_is_not_bulk_freight(self):
+        title = "인천항 컨테이너 물동량 올해 반등 전망"
+        scope = "인천항의 컨테이너 물동량이 올해 소폭 늘어날 전망이다."
+        amount = "올해 연간 컨테이너 물동량은 348만TEU로 예상된다."
+        bulk = "반면 올해 인천항 벌크 물동량은 작년보다 4% 줄었다."
+        body = " ".join([scope, amount, bulk])
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), scope + " " + amount)
+        ytd = "1~11월 인천항의 컨테이너 물동량은 317만TEU로 전년 동기보다 1% 늘었다."
+        self.assertEqual(q.primary_headline_measure_core(title, ytd + " " + body, DAY), ytd + " " + amount)
+        key = self.assert_one_release((title, body),
+                                      ("올해 인천항의 컨테이너 물동량 전망", amount.replace("348만", "3,480,000") + " " + scope),
+                                      "port_annual_forecast")
+        for changed in (bulk, body.replace("올해", "내년"), body.replace("인천항", "부산항"),
+                        body + " " + amount.replace("348만", "359만"), body.replace("TEU", "RT")):
+            self.assertFalse(m.headline_statistic(title, changed, DAY))
+        self.assertNotEqual(key, m.source_event_identity(item((title, body.replace("348만", "359만")))))
+
+    def test_named_plan_requires_agency_day_units_and_same_effects(self):
+        title = "LH, 1만호 착공 4개월 앞당긴다"
+        report = "LH는 '원형지 사업 추진 방안'을 마련했다고 25일 밝혔다."
+        scope = "LH는 내년부터 주택 1만호에 원형지 방식을 적용할 계획이다."
+        saving = "착공 기간이 평균 4개월 단축되고 공사비 총 119억원이 절감될 것으로 추산된다."
+        body = " ".join((report, scope, "이를 통해", saving))
+        other = ("LH, 주택공급 10,000가구 착공 속도", body.replace("1만호", "1만 가구")
+                 .replace("사업 추진", "사업추진").replace("4개월 단축되고", "4개월 앞당겨지고"))
+        key = self.assert_one_release((title, body), other, "institutional_release")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), scope + " " + saving)
+        for a, b in (("25일", "26일"), ("1만호", "2만호"), ("119억", "110억"),
+                     ("4개월", "3개월"), ("원형지", "신도시"), ("LH", "다른공사")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(a, b)))))
+        for action in ("취소", "연기", "입찰 공고", "계약 체결", "착공식", "준공"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + " " + action, body))))
+
     def test_report_rewrites_require_same_analyst_terms_and_dates(self):
         title = "가상證 배당락에 코스피 60P 하락 전망"
         first = ("김가람 가상증권 연구원은 26일 코스피 배당락 영향을 분석했다. "
