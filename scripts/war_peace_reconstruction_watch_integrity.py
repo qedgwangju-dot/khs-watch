@@ -508,6 +508,85 @@ def _reported_major_airstrike(title):
     return not re.search(r'보류|중단|부인|불발|가능성|계획|예고|우려|검토|전망|추진|준비|시도|없|않|\?', qualifier)
 
 
+def _verified_continuing_attack(row):
+    """Retain a verified Israel/Hezbollah continuing-attack headline in replay.
+
+    Evidence keeps a body digest, not the body itself. A complete affirmative
+    publisher headline must therefore survive without recovering body text.
+    """
+    metadata = row.get('source_metadata')
+    if (row.get('body_verified') is not True or not isinstance(metadata, dict)
+            or metadata.get('publication_status') != 'verified'):
+        return False
+    source = str(row.get('source') or '').strip()
+    original = str(row.get('title_original') or '').strip()
+    published_title = str(metadata.get('title') or '').strip()
+    if not source or not original or not published_title:
+        return False
+
+    def without_publisher(value):
+        value = html.unescape(value)
+        value = re.sub(r'\s+[-|]\s+' + re.escape(source) + r'\s*$', '', value)
+        return ' '.join(value.split())
+
+    title = without_publisher(original)
+    if title != without_publisher(published_title):
+        return False
+    if re.search(r'부인|사실무근|허위|오보|미확인', title):
+        return False
+    first_clause = re.split(r'…|\.{3}|[;；]', title, maxsplit=1)[0].strip()
+    # Match the whole action clause: "공격 중단/계획/가능성/하지 않았다"
+    # cannot satisfy it. A later appeal to stop does not erase the attack.
+    return bool(re.fullmatch(
+        r'이스라엘(?:군)?\s*[,，]?\s*헤즈볼라(?:를)?\s*겨냥(?:해)?\s*'
+        r'(?:이틀|사흘|나흘|닷새|\d+\s*일)\s+연속\s*'
+        r'(?:공격|공습|포격|폭격)[.!]?', first_clause))
+
+
+def _verified_ceasefire_holding(row):
+    """Keep this verified maintenance report together with its violation risk."""
+    metadata = row.get('source_metadata')
+    if (row.get('body_verified') is not True or not isinstance(metadata, dict)
+            or metadata.get('publication_status') != 'verified'):
+        return False
+    original = str(row.get('title_original') or '').strip()
+    source = str(row.get('source') or '').strip()
+    if not original or not source:
+        return False
+
+    def normalized(value):
+        value = html.unescape(str(value or ''))
+        value = re.sub(r'\s+[-|]\s+' + re.escape(source) + r'\s*$', '', value)
+        return ' '.join(value.split())
+
+    title = normalized(original)
+    if title != normalized(metadata.get('title')):
+        return False
+    if not re.fullmatch(
+            r"우크라(?:이나)?[·ㆍ]러시아\s*['’“\"]?성탄절\s*48시간\s*휴전['’”\"]?\s*대체로\s*유지", title):
+        return False
+    # The saved source description explicitly reports both maintenance and
+    # casualties during smaller violations. Do not replace it with a claim
+    # of an unbroken ceasefire or infer current harm from earlier strikes.
+    description = html.unescape(str(row.get('description') or ''))
+    return bool(re.search(r'일부\s*위반\s*보고에도\s*불구하고.{0,80}휴전이\s*대체로\s*유지', description)
+                and re.search(r'소형\s*드론\s*공격과\s*포격[·ㆍ]총격으로\s*["“]?'
+                              r'사상자가\s*발생했다["”]?고\s*전했다', description))
+
+
+def _cuba_attack_review_headline(row):
+    """Identify the contemplated target without asserting an attack occurred."""
+    if not row.get('title_original'):
+        return False
+    title = _headline(row)
+    source = str(row.get('source') or '').strip().lower()
+    if source:
+        title = re.sub(r'\s+[-|]\s+' + re.escape(source) + r'\s*$', '', title)
+    return bool(re.fullmatch(
+        r'(?:베네수(?:엘라)?\s*[,，]\s*)?이란\s*다음은\s*쿠바[?？]\s*(?:…|\.{3})\s*'
+        r'트럼프\s*[“\"]수\s*주\s*내\s*결단[”\"]\s*공습\s*저울질', title))
+
+
 def _oil_price_outlook_headline(title):
     """A conditional oil-price outlook is market context, not a war event."""
     return bool(re.search(r'유가|\b(?:oil|crude)\s+prices?\b', title)
@@ -911,6 +990,10 @@ def _primary_topic(row):
         return '미국·우크라이나·러시아 · 2027년 1월 초 종전 목표 보도'
     title = _headline(row)
     kind = non_military_kind(row)
+    if _verified_ceasefire_holding(row):
+        return '우크라이나·러시아 · 휴전 대체로 유지 보도'
+    if _cuba_attack_review_headline(row):
+        return '미국·쿠바 · 공습 검토·결정 대기'
     if not kind and _title_only_power_report(row):
         return '러시아·우크라이나 · 전력시설 관련 보도'
     if _negotiation_stalling_allegation(title):
@@ -2411,6 +2494,10 @@ def final_color(row):
     title = _headline(row)
     if _conditional_nuclear_inspection_headline(row):
         return 'yellow'
+    if _verified_ceasefire_holding(row):
+        return 'green'
+    if _verified_continuing_attack(row):
+        return 'red'
     if _reported_energy_facility_missile_use(title):
         return 'red'
     if _reported_major_airstrike(title):
@@ -2827,25 +2914,37 @@ def _distinct_rendered_event_summaries(items):
 def build_alert(items, markets, now):
     state = watch.load_state()
     aliases, seen = _source_aliases(state), set(state.get('seen', []))
+    import war_peace_reconstruction_watch_delivery as delivery
+    held = delivery.unresolved_articles(items, watch.STATE.with_name(delivery.LEDGER_NAME))
     for row in items:
         # These annotations belong to this render, not an earlier replay.
         if row.get('render_withheld') in ('duplicate_source_article', 'source_alias_already_seen', 'discovery_publication_stale',
                                         'discovery_publication_unverified', 'discovery_publication_future',
                                         'same_headline_distinct_publisher', 'same_rendered_event_summary',
-                                        'title_only_stalled_negotiations'):
+                                        'title_only_stalled_negotiations', 'delivery_unconfirmed'):
             row.pop('render_withheld')
             row.pop('duplicate_of', None)
             row.pop('duplicate_basis', None)
+        if row.get('id') in held:
+            row['render_withheld'] = 'delivery_unconfirmed'
+            continue
         target = aliases.get(row.get('id'))
         if target in seen:
             row['render_withheld'] = 'source_alias_already_seen'
             row['duplicate_of'] = target
-    targets = [row for row in items[:8] if row.get('render_withheld') != 'source_alias_already_seen']
+    targets = [row for row in items[:8] if row.get('render_withheld') not in
+               ('source_alias_already_seen', 'delivery_unconfirmed')]
     with ThreadPoolExecutor(max_workers=max(1, min(8, len(items)))) as executor:
         list(executor.map(body_parallel._safe_enrich, targets))
+    # A different feed ID may resolve to the same unresolved publisher article.
+    # Hold that article only, allowing independent new items to keep flowing.
+    held.update(delivery.unresolved_articles(items, watch.STATE.with_name(delivery.LEDGER_NAME)))
+    for row in items:
+        if row.get('id') in held:
+            row['render_withheld'] = 'delivery_unconfirmed'
     visible = []
     for row in items:
-        if row.get('render_withheld') == 'source_alias_already_seen':
+        if row.get('render_withheld') in ('source_alias_already_seen', 'delivery_unconfirmed'):
             continue
         if _unverified_stalled_talks_without_action(row):
             row['render_withheld'] = 'title_only_stalled_negotiations'
@@ -2872,6 +2971,12 @@ def build_alert(items, markets, now):
         return ''
     for row in items:
         kind = non_military_kind(row)
+        if _verified_ceasefire_holding(row):
+            row['tags'] = ['휴전 유지 보도', '일부 위반·사상자 보고']
+            row['signals_ko'] = []
+            row['forced_tags'] = []
+            row.pop('newidea_marks', None)
+            row.pop('deep_signal', None)
         if not kind and _title_only_power_report(row):
             # Keep legacy IDs, scoring and summary-based dedup above. Render
             # the attributed headline via _primary_topic, not country guesses.
@@ -2994,6 +3099,9 @@ def finalize():
     """Remember proved aliases only after their rendered target is delivered."""
     if not watch.PENDING.exists():
         return
+    import war_peace_reconstruction_watch_delivery as delivery
+    delivery.require_confirmed_delivery(watch.ALERT, watch.PENDING, watch.AUDIT,
+                                        watch.ALERT.parent / delivery.RECEIPT_NAME)
     pending = json.loads(watch.PENDING.read_text(encoding='utf-8'))
     state = watch.load_state()
     aliases = dict(_source_aliases(state))
@@ -3071,6 +3179,12 @@ def verify_alert(test_mode=False):
             raise RuntimeError('WAR_INTEGRITY_GATE: unilateral restraint shown as bilateral peace')
         if (primary or _headline_translation_correction(row)) and (start + 1 >= end or lines[start + 1] != html.escape(_display_headline(row))):
             raise RuntimeError('WAR_INTEGRITY_GATE: rendered headline differs from source headline')
+        if _verified_ceasefire_holding(row):
+            required = ['휴전 유지 보도', '일부 위반·사상자 보고']
+            if (row.get('classification_color') != 'green' or not lines[start].startswith('🟢')
+                    or row.get('tags') != required or any(label not in block for label in required)
+                    or row.get('signals_ko') or row.get('forced_tags')):
+                raise RuntimeError('WAR_INTEGRITY_GATE: ceasefire holding must retain the violation risk')
         if _title_only_power_report(row) and any(
                 phrase in line for line in lines[start + 2:end]
                 for phrase in ('러시아 발전소·변전소·전력망 공격 신호', '우크라이나 에너지 인프라 공격 신호')):

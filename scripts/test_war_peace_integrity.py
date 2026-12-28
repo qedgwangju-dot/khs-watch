@@ -18,6 +18,7 @@ import war_peace_reconstruction_watch_precise as market
 import war_peace_reconstruction_watch_diplomacy_flash as quality
 import war_peace_reconstruction_watch_newideas as newideas
 import war_peace_reconstruction_watch_bodycolor as source_body
+from test_war_peace_delivery import acknowledge_offline_delivery
 
 watch = integrity.watch
 NOW = dt.datetime(2026, 10, 13, 1, 57, tzinfo=watch.KST)
@@ -457,7 +458,7 @@ class IntegrityTests(unittest.TestCase):
             ids=[x['id']for x in receipt['articles']if x['rendered']]
             watch.ALERT.write_text(text,encoding='utf-8');watch.AUDIT.write_text(json.dumps(receipt),encoding='utf-8')
             watch.PENDING.write_text(json.dumps({'ids':ids}),encoding='utf-8')
-            integrity.verify_alert();watch.finalize()
+            integrity.verify_alert();acknowledge_offline_delivery(watch);watch.finalize()
             state=json.loads(watch.STATE.read_text())
             self.assertEqual(state['seen'],ids)
             self.assertNotIn(rows[1]['id'],state['seen'])
@@ -3354,7 +3355,8 @@ class IntegrityTests(unittest.TestCase):
             pending = json.loads(watch.PENDING.read_text(encoding='utf-8'))
             self.assertEqual(pending['ids'], [origin['id']])
             self.assertEqual(json.loads(watch.STATE.read_text()), initial)
-            # Offline simulation of the existing post-delivery finalize stage.
+            # Offline simulation of a fully acknowledged post-delivery boundary.
+            acknowledge_offline_delivery(watch)
             watch.finalize()
             confirmed = json.loads(watch.STATE.read_text(encoding='utf-8'))
             self.assertEqual(confirmed['seen'], ['already-confirmed', origin['id']])
@@ -3376,11 +3378,12 @@ class IntegrityTests(unittest.TestCase):
         shown['rendered'] = True
         with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
             root = Path(folder)
-            for attr, name in {'STATE': 'state.json', 'PENDING': 'pending.json', 'AUDIT': 'evidence.json'}.items():
+            for attr, name in {'STATE': 'state.json', 'ALERT': 'alert.txt', 'PENDING': 'pending.json', 'AUDIT': 'evidence.json'}.items():
                 stack.enter_context(patch.object(watch, attr, root/name))
             watch.STATE.write_text('{"seen":["old"]}', encoding='utf-8')
             watch.PENDING.write_text(json.dumps({'ids': [shown['id']]}), encoding='utf-8')
             watch.AUDIT.write_text(json.dumps({'articles': [feed, origin, shown]}), encoding='utf-8')
+            acknowledge_offline_delivery(watch)
             watch.finalize()
             state = json.loads(watch.STATE.read_text())
             self.assertEqual(state['seen'], ['old', shown['id']])
@@ -3393,12 +3396,13 @@ class IntegrityTests(unittest.TestCase):
         origin['published'] = 'Wed, 14 Oct 2026 14:00:00 +0900'
         with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
             root = Path(folder)
-            for attr, name in {'STATE': 'state.json', 'PENDING': 'pending.json', 'AUDIT': 'evidence.json'}.items():
+            for attr, name in {'STATE': 'state.json', 'ALERT': 'alert.txt', 'PENDING': 'pending.json', 'AUDIT': 'evidence.json'}.items():
                 stack.enter_context(patch.object(watch, attr, root/name))
             before = '{"seen":["old"]}'
             watch.STATE.write_text(before, encoding='utf-8')
             watch.PENDING.write_text(json.dumps({'ids': [origin['id']]}), encoding='utf-8')
             watch.AUDIT.write_text(json.dumps({'articles': [feed, origin]}), encoding='utf-8')
+            acknowledge_offline_delivery(watch)
             with self.assertRaisesRegex(RuntimeError, 'source alias lacks matching'):
                 watch.finalize()
             self.assertEqual(watch.STATE.read_text(), before)

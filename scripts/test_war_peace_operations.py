@@ -319,7 +319,9 @@ class OperationsWarningTests(unittest.TestCase):
         self.assertIn('out/war_peace_reconstruction_alert.txt', sender)
         self.assertIn('out/war_peace_reconstruction_ops_warning.txt', sender)
         self.assertIn('secrets.WAR_PEACE_TELEGRAM_BOT_TOKEN', sender)
-        self.assertEqual(workflow.count('bot{token}/sendMessage'), 1)
+        delivery = (operations.ROOT / 'scripts/war_peace_reconstruction_watch_delivery.py').read_text(encoding='utf-8')
+        self.assertEqual(workflow.count('war_peace_reconstruction_watch_delivery.py --deliver'), 1)
+        self.assertEqual(delivery.count('bot{token}/sendMessage'), 1)
         # Same five-minute cadence, offset to avoid the top-of-hour scheduler peak.
         self.assertIn('cron: "2-57/5 * * * *"', workflow)
         # A no-send push is exclusively an offline regression. It must not
@@ -332,10 +334,13 @@ class OperationsWarningTests(unittest.TestCase):
         cooldown = workflow.split('- name: Commit source access cooldown state', 1)[1].split('- name: Upload verification artifacts', 1)[0]
         self.assertIn("hashFiles('out/war_peace_reconstruction_source_backoff_pending.json') != ''", cooldown)
         self.assertIn("env.TELEGRAM_TEST != 'true'", cooldown)
-        self.assertIn('git add data/war_peace_reconstruction_watch_source_backoff.json', cooldown)
+        self.assertIn('war_peace_reconstruction_watch_delivery.py --commit-data backoff', cooldown)
         self.assertNotIn('sendMessage', cooldown)
         self.assertGreater(workflow.index('- name: Commit source access cooldown state'),
-                           workflow.index('- name: Commit confirmed alert state'))
+                           workflow.index('- name: Finalize state after confirmed delivery'))
+        self.assertLess(workflow.index('- name: Preserve delivery proof before state writes'),
+                        workflow.index('- name: Finalize state after confirmed delivery'))
+        self.assertIn("steps.recover_delivery.outcome == 'success'", sender)
 
     def test_operational_state_links_to_actual_run_without_claiming_delivery(self):
         from unittest.mock import patch

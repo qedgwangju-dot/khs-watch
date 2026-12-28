@@ -12,6 +12,7 @@ from unittest.mock import patch
 import war_peace_reconstruction_watch_integrity as stage
 import war_peace_reconstruction_watch_two_color as presentation
 import war_peace_reconstruction_watch_evidence as evidence
+from test_war_peace_delivery import acknowledge_offline_delivery
 
 
 class Run984SemanticsTest(unittest.TestCase):
@@ -52,6 +53,7 @@ class Run984SemanticsTest(unittest.TestCase):
                 presenter.verify_alert()
                 final = stage.watch.ALERT.read_text(encoding='utf-8')
                 projected = json.loads(stage.watch.AUDIT.read_text(encoding='utf-8'))
+                acknowledge_offline_delivery(stage.watch)
                 stage.finalize()
                 seen = json.loads(stage.watch.STATE.read_text(encoding='utf-8'))['seen']
 
