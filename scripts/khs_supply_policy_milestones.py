@@ -18,7 +18,19 @@ DFARS = "https://www.acquisition.gov/dfars/252.225-7052-restriction-acquisition-
 DOE = "https://www.energy.gov/articles/energy-department-implements-president-trumps-executive-order-protect-americas-electric"
 GRID_PDF = "https://www.energy.gov/sites/default/files/2026-12/Securing_the_US_Bulk-Power_System.pdf"
 MOFCOM = "https://www.mofcom.gov.cn/zcfb/zc/art/2025/art_a1e7086f811049659048e96867fc6af0.html"
-ARTICLES = {DONGA, DONGA_ORIGINAL, YAHOO, OPTICS, INDIUM}
+MODULE_ARTICLE = "https://www.donga.com/news/amp/all/20261228/135273293/2"
+MODULE_PORTAL = "https://n.news.naver.com/article/020/0003772780"
+MODULE_RISK = "cn-optical-modules:counterpoint:2026-12-25"
+UAS_NOTICE = "https://docs.fcc.gov/public/attachments/DA-26-1374A1.txt"
+UAS_PDF = UAS_NOTICE.removesuffix(".txt") + ".pdf"
+UAS_ORDER = "fcc:26-184:da-26-1374:decision"
+UAS_PUBLICATION = "fcc:26-184:da-26-1374:published"
+UAS_REGISTER = "https://www.federalregister.gov/api/v1/documents.json?" + urlencode({
+    "conditions[term]": '"DA 26-1374"', "order": "newest", "per_page": 5,
+    "fields[]": ["title", "document_number", "publication_date", "agencies", "html_url",
+                 "docket_ids", "abstract", "dates", "effective_on", "action"],
+}, doseq=True)
+ARTICLES = {DONGA, DONGA_ORIGINAL, YAHOO, OPTICS, INDIUM, MODULE_ARTICLE, MODULE_PORTAL}
 AI_RIN = "0694-AK63"
 GRID_RIN = "1901-AB79"
 AI_REVIEW = "bis:0694-AK63:review"
@@ -43,6 +55,12 @@ def sources(today, us_day, seen):
     if today < dt.date(2026, 12, 22):
         return set()
     urls = set(REGISTER)
+    if dt.date(2026, 12, 28) <= today <= dt.date(2027, 1, 3) and not seen("supply:" + MODULE_RISK):
+        urls.update((MODULE_ARTICLE, MODULE_PORTAL))
+    if dt.date(2026, 12, 28) <= us_day and not seen("supply:" + UAS_PUBLICATION):
+        urls.add(UAS_REGISTER)
+        if us_day <= dt.date(2027, 1, 5) and not seen("supply:" + UAS_ORDER):
+            urls.add(UAS_NOTICE)
     if today <= dt.date(2026, 12, 30) and not seen("supply:" + AI_REVIEW):
         urls.update((OIRA, DONGA, DONGA_ORIGINAL))
     if us_day < dt.date(2027, 1, 1) and not seen("supply:" + MAGNETS):
@@ -171,7 +189,99 @@ def grid(event, docs, news):
                  links=[("행정명령", GRID_ORDER), ("규칙안 PDF", GRID_PDF)])
 
 
-CHECKS = ((OIRA, cloud), (DFARS, magnets), (OPTICS, optics), (DOE, grid))
+def module_risk(event, docs, news):
+    # Distinct from the Dec 23 InP material story. Require the reported
+    # finished-module scenario and attribution, not just an industry keyword.
+    for url in (MODULE_ARTICLE, MODULE_PORTAL):
+        if url not in news:
+            continue
+        try:
+            title, body, stamp = article(news, url, 28, "카운터포인트리서치", "25일", "미국의소리",
+                                         "미국의 AI 인프라", "세계 광송수신기 공급량의 3분의 2",
+                                         "지난해 2월", "인화인듐을 수출 허가 대상", "블룸버그",
+                                         "광송수신기 수출을 통제하거나 인화인듐의 공급을 줄일 수",
+                                         "21일 전망", "26일", "동맹국의 참여 수준")
+            require(title, "송수신기", "반격카드", "가능성")
+        except ValueError:
+            continue
+        if re.search(r"정정보도|사실무근|오보|반박|수출\s*금지\s*확정", body):
+            continue
+        item = event(MODULE_RISK, stamp.date(), "동아일보", url,
+                     "중국, 광송수신기 완제품도 수출 제한할 가능성…새 금지 발표는 아님",
+                     "동아일보가 전한 분석은 중국의 대응 수단이 소재인 인화인듐(InP)에서 완제품인 광송수신기로 넓어질 수 있다는 것입니다.",
+                     ["영향: 보도에 따르면 중국이 세계 공급량의 약 3분의 2를 차지합니다. 완제품 공급이 줄면 미국 AI 데이터센터의 광통신망 구축이 지연될 수 있습니다.",
+                      "사용자 관심 종목: RF머트리얼즈·오이솔루션·빛과전자. 기사에서 이들 기업의 인증·수주나 수혜를 확인한 것은 아닙니다."],
+                     ["2025년 2월: 중국이 InP를 수출허가 대상에 포함. 광송수신기 전체에 대한 금지가 아닙니다.",
+                      "2026년 12월 21일: 블룸버그 전망 → 25일: 카운터포인트의 VOA 인터뷰",
+                      "12월 26일: 미국 규제 이행과 동맹국 참여가 변수라는 분석 → 28일: 동아일보 보도. 새 시행일은 없습니다."],
+                     "중국 상무부 공고의 품목·허가 조건, 실제 납기 변화와 대체 공급사 인증을 확인합니다.",
+                     reported=True)
+        item.update(supply_analysis=True, published_precision="time", published_kst=stamp.isoformat())
+        return item
+    raise ValueError("optical-module-evidence-missing")
+
+
+def uas_decision(event, docs, news):
+    raw = docs[UAS_NOTICE]
+    require(raw, "DA 26-1374 Released: December 22, 2026", "PS Docket No. 26-184",
+            "prohibit the continued importation and marketing of certain previously authorized",
+            "(rebranded) DJI communications and video surveillance equipment listed in section 1709",
+            "nine entities and their affiliates and subsidiaries", "Anzu Robotics", "Cogito Tech",
+            "Fikaxo", "Lyno Dynamics", "Skyhigh Tech", "Spatial Hover", "SZ Knowact", "WaveGo", "Xtra Technology",
+            "foreign-produced UAS and UAS critical components produced by Guangzhou Xaircraft Technology Co. Ltd (XAG)",
+            "advertising, distribution, and sale", "use, operation, or repair",
+            "On July 17, 2026", "On August 10, 2026", "on December 22, 2025",
+            "will take effect 60 days after the publication of this Public Notice in the Federal Register",
+            "held in inventory, or subject to existing commercial agreements",
+            "exceptions for federal government use and commercial testing and product development")
+    require(raw[-2000:], "within 60 days after publication in the Federal Register",
+            "does not affect the continued use or operation of already-purchased equipment")
+    return event(UAS_ORDER, dt.date(2026, 12, 22), "미 FCC · DA 26-1374", UAS_PDF,
+                 "미 FCC, DJI 재브랜딩 장비·XAG 드론 등 수입·판매 제한 결정",
+                 "기존에 인증받은 대상 장비도 연방관보 게재 60일 뒤부터 미국 수입·광고·유통·판매가 금지됩니다. 12월 22일 즉시 시행은 아닙니다.",
+                 ["DJI: 2025회계연도 국방수권법 1709조의 통신·영상감시 장비 중 다른 상표로 판매되는 제품입니다. 모든 DJI 드론에 대한 일괄 금지가 아닙니다.",
+                  "대상 9개사 및 계열·자회사: Anzu Robotics, Cogito, Fikaxo, Lyno Dynamics, Skyhigh Tech, Spatial Hover, SZ Knowact, WaveGo, Xtra.",
+                  "XAG는 별도 대상입니다. XAG가 미국 밖에서 생산한 무인항공기 시스템과 핵심 부품에 적용됩니다.",
+                  "기존 재고·계약에도 적용됩니다. 이미 구매한 기기의 사용·운용·수리는 금지하지 않습니다. 연방정부 사용, 상업 시험·제품 개발 목적은 예외입니다."],
+                 ["2025년 12월 22일: 제한 목록 등재 → 2026년 7월 17일·8월 10일: 의견수렴 공고",
+                  "12월 22일: FCC 최종 공고(미국 현지) → 연방관보 게재 후 60일: 제한 적용"],
+                 "관보 게재일과 적용일, 미국 유통사 재고 처리 및 대체 장비 발주를 확인합니다.")
+
+
+def uas_publication(event, raw, us_day):
+    data = json.loads(raw)
+    if data.get("count") == 0:
+        return
+    for row in data["results"]:
+        day = dt.date.fromisoformat(row["publication_date"])
+        number, url = row["document_number"], row["html_url"]
+        record = " ".join([str(row.get(k) or "") for k in ("title", "abstract", "action", "dates", "docket_ids")])
+        if (not dt.date(2026, 12, 22) <= day <= us_day
+                or not re.fullmatch(r"\d{4}-\d{5}", number)
+                or not url.startswith(f"https://www.federalregister.gov/documents/{day:%Y/%m/%d}/{number}/")
+                or not any(a.get("name") == "Federal Communications Commission" for a in row["agencies"])
+                or not re.search(r"\bDA\s*26-1374\b", record, re.I)
+                or not re.search(r"UAS|uncrewed aircraft|unmanned aircraft", record, re.I)
+                or re.search(r"proposed|seeking comment|withdraw|correction|postpon|delay|reconsider", record, re.I)):
+            continue
+        if row.get("effective_on"):
+            when = dt.date.fromisoformat(row["effective_on"])
+            if when != day + dt.timedelta(days=60):
+                raise ValueError("uas-effective-date-changed")
+            effective = f"{when.year}년 {when.month}월 {when.day}일: 관보에 명시된 적용일"
+        else:
+            effective = "적용 기준: 관보 게재 후 60일. 관보에서 별도 발효일은 확인되지 않았습니다."
+        return event(UAS_PUBLICATION, day, "미 연방관보 · FCC", url,
+                     "미 FCC, DJI 재브랜딩·XAG 대상 장비 수입·판매 제한 관보 게재",
+                     "기존에 공고한 제한의 기준일이 정해졌습니다. 이미 구매한 장비의 사용을 금지하는 새 조치는 아닙니다.",
+                     ["대상: 지정 9개사와 계열·자회사의 DJI 재브랜딩 통신·영상감시 장비, XAG의 외국산 무인항공기 시스템 및 핵심 부품.",
+                      "재고와 기존 계약도 적용 대상이며 연방정부 사용, 상업 시험·제품 개발 목적은 예외입니다."],
+                     ["2026년 12월 22일: FCC 공고", f"{day.year}년 {day.month}월 {day.day}일: 관보 게재(미국 현지)", effective],
+                     "후속 유예·정정 여부와 재고 판매 종료를 확인합니다.", links=[("FCC 결정문", UAS_PDF)])
+
+
+CHECKS = ((OIRA, cloud), (DFARS, magnets), (OPTICS, optics), (DOE, grid),
+          (MODULE_ARTICLE, module_risk), (UAS_NOTICE, uas_decision))
 
 FOLLOWUP_CONTEXT = {
     "cn-inp": (r"중국|中", r"인화인듐|인듐\s*인화물|인듐인|\bInP\b", r"수출"),
@@ -182,7 +292,7 @@ FOLLOWUP_CONTEXT = {
 
 
 def priority(title):
-    return re.search(r"인화인듐|인듐\s*인화물|광\s*트랜시버|희토류\s*자석|영구자석|원격\s*접근|클라우드|전력망|변압기", title)
+    return re.search(r"인화인듐|인듐\s*인화물|(?:광|光)\s*(?:트랜시버|송수신기)|희토류\s*자석|영구자석|원격\s*접근|클라우드|전력망|변압기|DJI|XAG", title)
 
 
 def followup_matches(topic, sentence):
