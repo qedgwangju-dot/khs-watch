@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-28T20:02:20+09:00",
+  "updated_at_kst": "2026-12-29T04:24:21+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-10-08T04:00:00+09:00",
   "seen": [
@@ -75,6 +75,7 @@
     "db6949cc466804f84bae4765",
     "db8d0844d4cc2e6f42c5ffe0",
     "e366b74eda1fb625251e34f0",
+    "e5b30cd7387c408ed95d3837",
     "e654b19ff1becbc374eb3efa",
     "e6789886011e3e0bccaaddd5",
     "e74ae381ff1ccbc78f0146b6",
@@ -106,12 +107,9 @@
     "mx_network_q3_op_est_krw_eok": -19000,
     "mx_network_q3_status": "메리츠증권 추정·삼성 공식 미확정"
   },
-  "last_scan_items": 0,
+  "last_scan_items": 1,
   "last_new_signal_count": 0,
-  "errors": [
-    "ko: HTTPError",
-    "en: HTTPError"
-  ],
+  "errors": [],
   "last_alert": {
     "at_kst": "2026-10-08T15:02:49+09:00",
     "kind": "baseline"
