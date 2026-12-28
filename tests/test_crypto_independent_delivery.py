@@ -151,6 +151,17 @@ class RecoveryPolicyTest(unittest.TestCase):
                                      "schedule", [1, 2, 3])
         self.assertEqual((rc, result["due"]), (0, "false"))
 
+    def test_additional_trusted_wakeups_check_all_lanes(self):
+        for path, event in (
+            (".github/workflows/ai-security-web-watch.yml", "workflow_run"),
+            (".github/workflows/wonyotti-90d-thesis-telegram-watch.yml", "workflow_run"),
+            (".github/workflows/rubin-hbm-telegram.yml", "schedule"),
+        ):
+            with self.subTest(path=path):
+                rc, result = self.run_policy(path, event, [2, 2, 20])
+                self.assertEqual((rc, result["full"], result["due"]), (0, "true", "true"))
+                self.assertEqual(len(result["coinbase_baseline"]), 64)
+
     def test_other_upstream_workflow_run_and_future_times_are_rejected(self):
         self.assertNotEqual(self.run_policy(".github/workflows/global-rates-telegram-watch.yml",
                                              "workflow_run", [20, 20, 20])[0], 0)
