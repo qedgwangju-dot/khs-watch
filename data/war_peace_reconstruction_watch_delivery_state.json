@@ -38,6 +38,37 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2026-12-28T16:35:21+09:00",
       "state_applied_at_kst": "2026-12-28T16:35:24+09:00"
+    },
+    "52352619332:1:b506b718ba25a9f832978dd82b5e5678f9a4d4e81c18cf7eb82b257eed90c026": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "0c9f25d65dbb55b71015",
+        "7a66524eec1825b48ff2",
+        "f7a355b86fbfa5987336"
+      ],
+      "source_urls": [
+        "https://www.axios.com/2026/12/28/china-russia-cuba-us-strikes",
+        "https://www.axios.com/2026/12/28/cuba-drone-program-us-strikes",
+        "https://www.fnnews.com/news/202612290207518011"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "b506b718ba25a9f832978dd82b5e5678f9a4d4e81c18cf7eb82b257eed90c026",
+      "pending_sha256": "1b18bd063895159d959c9c79285fbbc032c0010d952147f8b72e7be0df07c1bb",
+      "evidence_sha256": "b401017b90ea13ab507364bad46d790ca8f40dd5c88bc8b6b0a03df024917fda",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-29T02:59:43+09:00",
+      "run_id": "52352619332",
+      "run_attempt": "1",
+      "code_sha": "1808291836444074468810686388443b98212e61",
+      "chunk_count": 1
     }
   }
 }
