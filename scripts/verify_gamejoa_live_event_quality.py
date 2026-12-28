@@ -882,6 +882,22 @@ class LiveQuality(unittest.TestCase):
         for other in (dates.replace("발효된다", "발효될 수 있다"), dates + " " + dates.replace("2일", "5일")):
             self.assertNotIn("31일부터", q.primary_headline_measure_core(title, stance + " " + other, DAY))
 
+    def test_one_monthly_financing_release_across_stock_bond_and_total_angles(self):
+        total = "26일 금융감독원에 따르면 11월 중 주식 및 회사채 공모발행액은 32조1595억원으로 집계됐다."
+        detail = " 주식 발행액은 2조9562억원으로 전월 대비 76.1% 늘었다. 회사채 발행액은 29조2033억원으로 전월 대비 8.2% 감소했다."
+        first = ("11월 주식 발행액 76.1% 증가", total + detail)
+        other = ("11월 주식·회사채 조달 32.1조…전월 대비 4.0% 감소",
+                 "26일 금감원이 발표한 '11월 중 기업의 직접금융 조달실적'에 따르면 지난달 주식과 회사채 공모 발행액은 총 32조1595억원으로 감소했다.")
+        key = self.assert_one_release(first, other, "institutional_release")
+        bond = ("기업 자금조달 4% 감소…회사채 발행 줄어", total.replace(" 및 ", "·"))
+        self.assertEqual(key, m.source_event_identity(item(bond)))
+        core = q.primary_headline_measure_core(*first, DAY)
+        for term in ("32조1595억원", "76.1%", "8.2%"):
+            self.assertIn(term, core)
+        self.assertEqual(len(m.monthly_issuance_release(first[0], first[1].replace("9562", "9550"), DAY)[1]), 1)
+        for old, new in (("26일", "25일"), ("1595", "1596"), ("11월", "10월"), ("금감원", "거래소"), ("발표", "정정 발표")):
+            self.assertNotEqual(key, m.source_event_identity(item((other[0], other[1].replace(old, new)))))
+
     def test_survey_edition_is_not_the_sales_reference_year(self):
         first = ("우주항공산업 매출 13조 돌파…발사체 제작 급증",
                  "26일 우주항공청이 발표한 '우주산업 및 항공제조산업 실태조사'에 따르면, "

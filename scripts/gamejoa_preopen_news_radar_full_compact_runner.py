@@ -6469,6 +6469,10 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
 
     if publication := market_materiality.institutional_release(title, source, published):
         key, evidence = publication
+        if key[0] == "fss_issuance":
+            detail = next((r for r in evidence[1:] if ("주식" if "주식" in title else "회사채") in r), "")
+            if fact := joined(*evidence) or joined(evidence[0], detail) or complete(evidence[0]):
+                return fact
         if key[0] == "insurer_reserve_plan" and market_materiality.focus_kind(title) == "shareholder":
             for row in rows[:20]:
                 if (not re.search(r"해약(?:환급금)?\s*준비금|해준금", row)
