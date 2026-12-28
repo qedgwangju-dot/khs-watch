@@ -173,6 +173,51 @@ class LiveQuality(unittest.TestCase):
         for mismatch in (terms.replace("나래", "다른기업"), terms.replace("내년", "지난해")):
             self.assertNotIn(mismatch, q.primary_headline_measure_core(title, lead + " " + mismatch))
 
+    def test_unconfirmed_agency_rumour_does_not_inherit_old_profit(self):
+        title = "배우 소속사 떠나나…결별설에 결정된 사항 없다"
+        body = ("배우의 전속 계약과 관련해 소속사는 확정된 바는 없다고 밝혔다. "
+                "매니지먼트 회사의 영업이익은 2021년 40억원에서 2023년 15억원으로 줄었다.")
+        self.assertIn("unconfirmed_talent", m.non_catalyst_context(title, body))
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        self.assertFalse(m.non_catalyst_context("엔터사 전속 계약 해지 확정 공시", body))
+
+    def test_disclosure_uses_exact_price_after_nearest_eok_headline(self):
+        title = "나래전기, 3729억원 규모 X2 변압기 계약"
+        deal = "나래전기는 가상전력과 'X2 변압기 4차 공급' 계약을 체결했다고 26일 공시했다."
+        amount = "계약금액은 3728억7400만원으로 지난해 연결 매출액의 6.4%에 해당한다."
+        body = deal + " " + amount
+        alt = "나래전기 X2 변압기 공급계약 체결"
+        key = self.assert_one_release((title, body), (alt, body.replace("3728억7400만", "3728.74억")),
+                                      "priced_disclosure")
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), body)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=deal)))
+        for old, new in (("7400만", "7500만"), ("가상전력", "다른전력"), ("26일", "25일"),
+                         ("4차", "5차"), ("계약금액은", "누적 수주액은"), ("공시했다", "전망했다")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body.replace(old, new)))))
+        for wrong in (title.replace("X2", "X3"), title.replace("3729", "3829"), title + " 해지",
+                      title.replace("억원", "억달러"), title + " 정정", title + " 추가 수주"):
+            self.assertFalse(m.priced_disclosure(wrong, body, DAY))
+
+    def test_financing_withdrawal_includes_replacement_not_just_cancellation(self):
+        title = "나래, 103억 유상증자 철회…최대주주 대상 60억 CB 발행"
+        first = "나래가 103억원 유상증자를 자진 철회했다."
+        next_action = "회사는 철회 당일 최대주주를 상대로 60억원 전환사채(CB) 발행을 결의했다."
+        self.assertEqual(q.primary_headline_measure_core(title, first + " " + next_action), first + " " + next_action)
+        for wrong in (next_action.replace("60억", "70억"), next_action.replace("회사는", "다른 회사는"),
+                      next_action.replace("결의했다", "검토했다"), next_action.replace("철회 당일", "지난해")):
+            self.assertNotIn(wrong, q.primary_headline_measure_core(title, first + " " + wrong))
+
+    def test_annual_launch_total_not_a_single_spaceport_history(self):
+        title = "中 올해 궤도 로켓 발사 99회 신기록"
+        new = "중국은 26일 로켓을 발사해 상업용 위성 12개를 궤도에 진입시켰다."
+        total = "집계 결과 이날 궤도 발사는 99회째로 나타났다."
+        port = "해당 우주항은 지금까지 31회 발사를 통해 181개 위성을 궤도에 진입시켰다."
+        body = " ".join([new, total, port])
+        self.assertEqual(q.primary_headline_measure_core(title, body), new + " " + total)
+        self.assertNotIn(total, q.primary_headline_measure_core(title.replace("99회", "199회"), body))
+        self.assertNotIn(total, q.primary_headline_measure_core(title.replace("中", "美"), body))
+
     def test_scheduled_program_needs_both_time_and_preview(self):
         title = "[경제TV] 배당락 이후 증시 자금 어디로 갈까"
         body = ("마켓 리포트(27일 오후 6시 30분) 주주환원 정책을 짚어본다. "
