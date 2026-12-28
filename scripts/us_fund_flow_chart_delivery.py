@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send the verified fund-flow pages as one Telegram album."""
+"""Send one verified fund-flow PNG to the existing Telegram destination."""
 import hashlib
 import io
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 from PIL import Image
 
-from us_fund_flow_chart import SPECS, _source_notice, page_paths, render, validate
+from us_fund_flow_chart import SPECS, _source_notice, render, validate
 
 OUT = Path("out")
 STATE = Path("data/us_fund_flow_state.json")
@@ -131,77 +131,50 @@ def _positive(value):
     return type(value) is int and value > 0
 
 
-def _album_files(output_dir):
-    """Read once, validate and hash the exact bytes bound to each attachment."""
-    paths = page_paths(output_dir)
-    if len(paths) != 3:
-        raise RuntimeError("Expected three fund-flow chart pages")
-    pages, files = [], {}
-    for number, path in enumerate(paths, 1):
-        data = path.read_bytes()
-        if not data or len(data) > 10_000_000:
-            raise RuntimeError("Invalid Telegram photo size")
-        with Image.open(io.BytesIO(data)) as image:
-            w, h = image.size
-            if image.format != "PNG" or w + h > 10000 or max(w, h) > 20 * min(w, h):
-                raise RuntimeError("Invalid Telegram photo format or dimensions")
-            image.verify()
-        pages.append({"page": number, "filename": path.name, "sha256": hashlib.sha256(data).hexdigest()})
-        files[f"page{number}"] = (path.name, data, "image/png")
-    if len({page["sha256"] for page in pages}) != len(pages):
-        raise RuntimeError("Duplicate fund-flow chart page")
-    return pages, files
+def _photo_bytes(path):
+    """Validate the same bytes used for the archived hash and single upload."""
+    data = path.read_bytes()
+    if not data or len(data) > 10_000_000:
+        raise RuntimeError("Invalid Telegram photo size")
+    with Image.open(io.BytesIO(data)) as image:
+        w, h = image.size
+        if (image.format != "PNG" or image.is_animated or w + h > 10000
+                or max(w, h) > 20 * min(w, h)):
+            raise RuntimeError("Invalid Telegram photo format or dimensions")
+        image.verify()
+    return data
 
 
-def _verify_album(items, pages, chat_id, bot, caption):
-    if not isinstance(items, list) or len(items) != len(pages):
-        raise RuntimeError("Telegram album acknowledgement incomplete")
-    group_id = destination = None
-    ids, dates, photo_ids = [], [], set()
-    for index, item in enumerate(items):
-        if not isinstance(item, dict):
-            raise RuntimeError("Invalid Telegram album item")
-        group = item.get("media_group_id")
-        if not isinstance(group, str) or not group.strip() or (index and group != group_id):
-            raise RuntimeError("Telegram album group mismatch")
-        group_id = group
-        message_id = item.get("message_id")
-        if not _positive(message_id) or (ids and message_id <= ids[-1]):
-            raise RuntimeError("Invalid, duplicate or unordered Telegram album message ID")
-        if not _positive(item.get("date")):
-            raise RuntimeError("Telegram album timestamp missing")
-        sender, chat = item.get("from"), item.get("chat")
-        if (not isinstance(sender, dict) or sender.get("is_bot") is not True
-                or not _positive(sender.get("id")) or sender["id"] != bot["id"]
-                or str(sender.get("username") or "").casefold() != bot["username"].casefold()):
-            raise RuntimeError("Telegram album sender mismatch")
-        if (not isinstance(chat, dict) or type(chat.get("id")) is not int or not chat["id"]
-                or (index and chat["id"] != destination)):
-            raise RuntimeError("Telegram album destination mismatch")
-        verify_destination(chat_id, chat)
-        destination = chat["id"]
-        if item.get("caption", "") != (caption if index == 0 else ""):
-            raise RuntimeError("Telegram album caption mismatch")
-        photo = item.get("photo")
-        if (not isinstance(photo, list) or not photo
-                or not all(isinstance(size, dict) and _positive(size.get("width"))
-                           and _positive(size.get("height"))
-                           and all(isinstance(size.get(key), str) and size[key].strip()
-                                   for key in ("file_id", "file_unique_id")) for size in photo)):
-            raise RuntimeError("Telegram album photo missing or invalid")
-        unique = {size["file_unique_id"] for size in photo}
-        if unique & photo_ids:
-            raise RuntimeError("Telegram returned a duplicate photo")
-        photo_ids.update(unique)
-        ids.append(message_id)
-        dates.append(item["date"])
-    return group_id, ids, dates
+def _verify_photo(item, chat_id, bot, caption):
+    if not isinstance(item, dict) or "media_group_id" in item:
+        raise RuntimeError("Expected a single Telegram photo acknowledgement")
+    if not _positive(item.get("message_id")) or not _positive(item.get("date")):
+        raise RuntimeError("Invalid Telegram message ID or timestamp")
+    sender, chat = item.get("from"), item.get("chat")
+    if (not isinstance(sender, dict) or sender.get("is_bot") is not True
+            or not _positive(sender.get("id")) or sender["id"] != bot["id"]
+            or str(sender.get("username") or "").casefold() != bot["username"].casefold()):
+        raise RuntimeError("Telegram photo sender mismatch")
+    if not isinstance(chat, dict) or type(chat.get("id")) is not int or not chat["id"]:
+        raise RuntimeError("Telegram photo destination missing")
+    verify_destination(chat_id, chat)
+    if item.get("caption") != caption:
+        raise RuntimeError("Telegram photo caption mismatch")
+    photo = item.get("photo")
+    if (not isinstance(photo, list) or not photo
+            or not all(isinstance(size, dict) and _positive(size.get("width"))
+                       and _positive(size.get("height"))
+                       and all(isinstance(size.get(key), str) and size[key].strip()
+                               for key in ("file_id", "file_unique_id")) for size in photo)):
+        raise RuntimeError("Telegram photo missing or invalid")
+    return item["message_id"], item["date"]
 
 
-def send_album(token, chat_id, expected, path, parent, reason="acknowledged_report",
+def send_photo(token, chat_id, expected, path, parent, reason="acknowledged_report",
                signature=None, sources=None, context_sources=None, *, session=requests):
-    pages, files = _album_files(path.parent)
-    archive_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    photo = _photo_bytes(path)
+    archive_sha = hashlib.sha256(photo).hexdigest()
+    page = {"page": 1, "filename": path.name, "sha256": archive_sha}
     if signature is None:
         signature = archive_sha
     if sources is None:
@@ -227,11 +200,8 @@ def send_album(token, chat_id, expected, path, parent, reason="acknowledged_repo
         caption = "🇺🇸 미국 증시 자금흐름 | 원천 복구 후 이미지 갱신\n검증된 MMF 잔액과 최신 추세를 반영했습니다."
     else:
         caption = "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다."
-    caption += "\n① 주식형과 최근 변화  ② MMF·마진부채  ③ 가계 자산·확인 대기\n사진을 눌러 각 지표의 기준일과 환율을 확인하세요."
-    media = [{"type": "photo", "media": f"attach://{key}"} for key in files]
-    media[0]["caption"] = caption
-    # Persist the intent before the single POST. An ambiguous album cannot be
-    # safely retried as a whole or supplemented with individual photos.
+    caption += "\n사진을 눌러 각 지표의 기준일과 원화 환산 기준을 확인하세요."
+    # Persist intent before the only POST. Do not retry an ambiguous response.
     attempt = {
         "schema": "us-fund-flow-chart-delivery-v1",
         "parent": parent,
@@ -241,27 +211,25 @@ def send_album(token, chat_id, expected, path, parent, reason="acknowledged_repo
         "sources": sources,
         "context_sources": context_sources,
         "sha256": archive_sha,
-        "method": "sendMediaGroup",
-        "pages": pages,
+        "method": "sendPhoto",
+        "pages": [page],
         "status": "attempted_unconfirmed",
     }
     _write_json(OUT / "us_fund_flow_chart_attempt.json", attempt)
     _write_json(chart_state_path(), attempt)
     try:
-        response = session.post(f"https://api.telegram.org/bot{token}/sendMediaGroup", data={
-            "chat_id": chat_id, "media": json.dumps(media, ensure_ascii=False),
-        }, files=files, timeout=(10, 45), allow_redirects=False)
+        response = session.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={
+            "chat_id": chat_id, "caption": caption,
+        }, files={"photo": (path.name, photo, "image/png")}, timeout=(10, 45), allow_redirects=False)
         payload = response.json()
     except (requests.RequestException, ValueError):
-        raise RuntimeError("Telegram album response unavailable, delivery unconfirmed") from None
+        raise RuntimeError("Telegram photo response unavailable, delivery unconfirmed") from None
     if response.status_code != 200 or not isinstance(payload, dict) or payload.get("ok") is not True:
-        raise RuntimeError("Telegram album acknowledgement missing or ambiguous")
-    group_id, ids, dates = _verify_album(payload.get("result"), pages, chat_id, bot, caption)
-    # The original singular fields refer to the caption-bearing first message.
-    receipt = dict(attempt, status="acknowledged", message_id=ids[0], message_ids=ids,
-                   telegram_date=dates[0], telegram_dates=dates, media_group_id=group_id,
-                   pages=[dict(page, message_id=mid, telegram_date=date)
-                          for page, mid, date in zip(pages, ids, dates)],
+        raise RuntimeError("Telegram photo acknowledgement missing or ambiguous")
+    mid, date = _verify_photo(payload.get("result"), chat_id, bot, caption)
+    receipt = dict(attempt, status="acknowledged", message_id=mid, message_ids=[mid],
+                   telegram_date=date, telegram_dates=[date],
+                   pages=[dict(page, message_id=mid, telegram_date=date)],
                    bot_username=actual, caption=caption)
     _write_json(chart_state_path(), receipt)
     _write_json(OUT / "us_fund_flow_chart_receipt.json", receipt)
@@ -293,10 +261,9 @@ def main():
     expected = (os.environ.get("EXPECTED_TELEGRAM_BOT_USERNAME") or "").strip()
     if not token or not chat_id or not expected:
         raise RuntimeError("Telegram route unavailable")
-    for page in page_paths(OUT):
-        page.unlink(missing_ok=True)
+    (OUT / "us_fund_flow_chart.png").unlink(missing_ok=True)
     path = render(data, status_bytes, saved, run_id, OUT)
-    receipt = send_album(token, chat_id, expected, path, parent, reason, signature, sources, context_sources)
+    receipt = send_photo(token, chat_id, expected, path, parent, reason, signature, sources, context_sources)
     print(f"us_fund_flow_chart_acknowledged=true message_id={receipt['message_id']} reason={reason} "
           f"message_ids={receipt['message_ids']}")
 

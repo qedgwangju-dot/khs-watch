@@ -165,26 +165,62 @@ class ChartTests(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 chart.validate(data, status, state, "123")
 
-    def test_image_is_rendered_at_readable_dimensions(self):
+    def test_one_png_includes_flow_and_household_charts_with_partial_sources(self):
         data, status, state = sample()
         with TemporaryDirectory() as tmp:
             result = chart.render(data, status, state, "123", Path(tmp))
+            self.assertEqual(list(Path(tmp).glob("*.png")), [result])
+            self.assertEqual(result.name, "us_fund_flow_chart.png")
             with Image.open(result) as image:
-                self.assertEqual(image.size, (1024, 3840))
+                self.assertEqual(image.width, 1080)
+                self.assertLess(image.height, 2000)
                 self.assertEqual(image.format, "PNG")
                 self.assertNotEqual(image.getpixel((100, 60)), image.getpixel((100, 240)))
-                paths = chart.page_paths(Path(tmp))
-                self.assertEqual(len(paths), 3)
-                for i, page in enumerate(paths):
-                    with Image.open(page) as single:
-                        self.assertEqual(single.size, (1024, 1280))
-                        self.assertEqual(single.format, "PNG")
-                        crop = image.crop((0, 1280*i, 1024, 1280*(i+1)))
-                        self.assertEqual(crop.tobytes(), single.tobytes())
-                # Verified weekly points straddle zero. Both signs need visible bars.
-                colors = dict((rgb, n) for n, rgb in image.crop((45, 826, 979, 1022)).getcolors(99999))
-                self.assertGreater(colors[(0, 116, 95)], 1000)
-                self.assertGreater(colors[(180, 61, 73)], 60)
+                # Both signs have visible bars. Household metrics stay on the same sheet.
+                palette = image.crop((40, 350, 1040, 440)).getcolors(99999)
+                counts = {rgb: n for n, rgb in palette}
+                self.assertGreater(counts[(0, 116, 95)], 1000)
+                self.assertGreater(counts[(180, 61, 73)], 60)
+                self.assertGreater(sum(n for n, rgb in image.crop((0, 820, 1080, image.height)).getcolors(99999)
+                                       if rgb == (19, 95, 169)), 5000)
+
+    def test_full_report_keeps_all_sections_and_warning_on_one_photo(self):
+        data, status, state = sample()
+        for kind, source, period, dates, values, latest, delta in (
+                ("mmf", "ICI", "December 23, 2026", ("2026-12-16", "2026-12-23"),
+                 (8067.564, 8081.018), "assets_bn", "weekly_change_bn"),
+                ("margin", "FINRA", "Nov-26", ("2026-10-01", "2026-11-01"),
+                 (1448.36, 1360.714), "margin_debt_bn", "margin_debt_mom_bn")):
+            identity = {"period": period, "fingerprint": "d"*64}
+            data["sources"][kind] = dict(identity, source=source, observations=[
+                {"date": d, "value_bn": v} for d, v in zip(dates, values)])
+            state["values"][f"{source}|{kind}"] = dict(identity, metrics={
+                latest: values[-1], delta: values[-1] - values[0]})
+            status += f"- {source} {kind} | {period} | dddddddddddd\n".encode()
+        status += b"- error: BofA/EPFR Reuters: missing\n- error: LSEG: missing\n"
+        data["status_sha256"] = hashlib.sha256(status).hexdigest()
+        labels = []
+        draw_label = chart._Report.label
+
+        def record(report, x, y, text, *args, **kwargs):
+            labels.append(text)
+            return draw_label(report, x, y, text, *args, **kwargs)
+
+        with TemporaryDirectory() as tmp, patch.object(chart._Report, "label", record):
+            path = chart.render(data, status, state, "123", Path(tmp))
+            self.assertEqual(list(Path(tmp).glob("*.png")), [path])
+            with Image.open(path) as image:
+                self.assertLessEqual(image.height, 2560)
+                for top in (797, 1369):
+                    region = image.crop((40, top, 1040, top+80))
+                    self.assertGreater(sum(n for n, rgb in region.getcolors(99999)
+                                           if rgb == (19, 95, 169)), 1500)
+        text = "\n".join(labels)
+        for expected in ("↓ 순유출 전환", "↑ 잔액 증가", "↓ 잔액 감소", "12/16", "12/23",
+                         "26.10", "26.11", "20.3%", "74.8887조달러", "48.6%",
+                         "BofA/EPFR Reuters", "LSEG", "주식 매수세에 부담", "강제 매도 위험"):
+            self.assertIn(expected, text)
+        self.assertNotIn("3장", text)
 
     def test_chart_continuity_excludes_missing_calendar_observations(self):
         self.assertFalse(chart._adjacent("mmf", date(2026, 11, 18), date(2026, 12, 2)))
@@ -281,93 +317,97 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(delivery.delivery_decision(None, True, "sig-2", sources, missing_source),
                          (None, "validated_source_set_shrank"))
 
-    def _album_setup(self, root, mutate=None):
+    def _photo_setup(self, root, mutate=None):
         from unittest.mock import Mock
         archive = root / "us_fund_flow_chart.png"
-        for i, path in enumerate((archive, *delivery.page_paths(root))):
-            Image.new("RGB", (80, 100), (i * 30, 0, 0)).save(path)
+        Image.new("RGB", (80, 100), "navy").save(archive)
         bot = {"username": "ExampleBot", "id": 42, "is_bot": True}
         session = Mock()
         session.get.return_value.status_code = 200
         session.get.return_value.json.return_value = {"ok": True, "result": bot}
 
         def respond(url, *, data, files, **params):
-            self.assertTrue(url.endswith("/sendMediaGroup"))
+            self.assertTrue(url.endswith("/sendPhoto"))
+            self.assertEqual(set(data), {"chat_id", "caption"})
             self.assertEqual(data["chat_id"], "-12")
             self.assertFalse(params["allow_redirects"])
-            self.assertEqual(delivery.read_json(delivery.chart_state_path())["status"], "attempted_unconfirmed")
-            items = json.loads(data["media"])
-            self.assertEqual([i["media"] for i in items], ["attach://page1", "attach://page2", "attach://page3"])
-            self.assertEqual([i["type"] for i in items], ["photo"] * 3)
-            self.assertEqual(["caption" in i for i in items], [True, False, False])
-            self.assertIn("미국 증시 자금흐름", items[0]["caption"])
-            for i, path in enumerate(delivery.page_paths(root), 1):
-                self.assertEqual(files[f"page{i}"], (path.name, path.read_bytes(), "image/png"))
-            messages = [{"media_group_id": "group1", "message_id": 17+i, "date": 100+i,
-                         "from": dict(bot), "chat": {"id": -12},
-                         "photo": [{"width": 80, "height": 100, "file_id": f"file{i}",
-                                    "file_unique_id": f"unique{i}"}]} for i in range(3)]
-            messages[0]["caption"] = items[0]["caption"]
+            attempt = delivery.read_json(delivery.chart_state_path())
+            self.assertEqual(attempt["status"], "attempted_unconfirmed")
+            self.assertEqual(attempt["method"], "sendPhoto")
+            self.assertIn("미국 증시 자금흐름", data["caption"])
+            self.assertNotIn("③", data["caption"])
+            self.assertEqual(files, {"photo": (archive.name, archive.read_bytes(), "image/png")})
+            self.assertEqual(attempt["sha256"], hashlib.sha256(files["photo"][1]).hexdigest())
+            message = {"message_id": 17, "date": 100, "from": dict(bot), "chat": {"id": -12},
+                       "caption": data["caption"],
+                       "photo": [{"width": 80, "height": 100, "file_id": "file1",
+                                  "file_unique_id": "unique1"}]}
+            payload = {"ok": True, "result": message}
             if mutate:
-                mutate(messages)
+                mutate(payload)
             response = Mock(status_code=200)
-            response.json.return_value = {"ok": True, "result": messages}
+            response.json.return_value = payload
             return response
         session.post.side_effect = respond
         return archive, session
 
-    def test_three_page_album_with_durable_receipts_and_legacy_dedup(self):
+    def test_single_photo_with_durable_receipt_and_legacy_album_dedup(self):
         with TemporaryDirectory() as tmp, patch.object(delivery, "OUT", Path(tmp)):
             root = Path(tmp)
-            archive, session = self._album_setup(root)
+            archive, session = self._photo_setup(root)
+            # Stale files on a reused runner must never be uploaded.
+            (root / "us_fund_flow_chart_1.png").write_bytes(b"stale")
             parent = {"message_ids": [7]}
-            receipt = delivery.send_album("secret", "-12", "ExampleBot", archive, parent,
+            receipt = delivery.send_photo("secret", "-12", "ExampleBot", archive, parent,
                                           signature="sig", session=session)
             session.post.assert_called_once()
+            self.assertEqual(receipt["method"], "sendPhoto")
             self.assertEqual(receipt["status"], "acknowledged")
-            self.assertEqual(receipt["message_ids"], [17, 18, 19])
-            self.assertEqual(receipt["telegram_dates"], [100, 101, 102])
+            self.assertEqual(receipt["message_ids"], [17])
+            self.assertEqual(receipt["telegram_dates"], [100])
             self.assertEqual(receipt["message_id"], 17)
             self.assertEqual(receipt["telegram_date"], 100)
-            self.assertEqual(receipt["media_group_id"], "group1")
-            self.assertEqual(receipt["sha256"], hashlib.sha256(archive.read_bytes()).hexdigest())
+            self.assertNotIn("media_group_id", receipt)
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual(receipt["sha256"], digest)
             self.assertEqual(receipt, delivery.read_json(delivery.chart_state_path()))
             self.assertEqual(receipt, delivery.read_json(root / "us_fund_flow_chart_receipt.json"))
-            self.assertEqual(len(receipt["pages"]), 3)
-            for i, path in enumerate(delivery.page_paths(root)):
-                self.assertEqual(receipt["pages"][i], {
-                    "page": i+1, "filename": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                    "message_id": 17+i, "telegram_date": 100+i,
-                })
+            self.assertEqual(receipt["pages"], [{
+                "page": 1, "filename": archive.name, "sha256": digest,
+                "message_id": 17, "telegram_date": 100,
+            }])
             legacy = {"status": "acknowledged", "signature_sha256": "sig", "parent": parent, "message_id": 17}
-            for previous in (legacy, receipt):
+            album = dict(legacy, method="sendMediaGroup", message_ids=[17, 18, 19], media_group_id="group1")
+            for previous in (legacy, album, receipt):
                 self.assertEqual(delivery.delivery_decision(parent, True, "sig", {}, previous),
                                  (None, "parent_already_acknowledged"))
                 self.assertEqual(delivery.delivery_decision({"message_ids": [8]}, True, "sig", {}, previous),
                                  ("acknowledged_report", None))
+                self.assertEqual(delivery.delivery_decision(
+                    parent, True, "sig", {}, dict(previous, status="attempted_unconfirmed")),
+                    (None, "previous_photo_attempt_unconfirmed"))
 
-    def test_incomplete_or_ambiguous_album_never_retried(self):
+    def test_incomplete_or_ambiguous_photo_never_retried(self):
         cases = {
-            "partial": lambda m: m.pop(),
-            "wrong_group": lambda m: m[1].update(media_group_id="group2"),
-            "duplicate_id": lambda m: m[1].update(message_id=17),
-            "invalid_id": lambda m: m[2].update(message_id=True),
-            "invalid_date": lambda m: m[2].update(date=0),
-            "wrong_chat": lambda m: m[2]["chat"].update(id=-13),
-            "wrong_sender": lambda m: m[2]["from"].update(id=43),
-            "wrong_caption": lambda m: m[0].update(caption="wrong"),
-            "extra_caption": lambda m: m[1].update(caption="extra"),
-            "missing_photo": lambda m: m[1].update(photo=[]),
-            "duplicate_photo": lambda m: m[2].update(photo=m[0]["photo"]),
+            "denial": lambda p: p.update(ok=False),
+            "album": lambda p: p.update(result=[p["result"]]),
+            "group": lambda p: p["result"].update(media_group_id="group1"),
+            "invalid_id": lambda p: p["result"].update(message_id=True),
+            "invalid_date": lambda p: p["result"].update(date=0),
+            "wrong_chat": lambda p: p["result"]["chat"].update(id=-13),
+            "wrong_sender": lambda p: p["result"]["from"].update(id=43),
+            "wrong_caption": lambda p: p["result"].update(caption="wrong"),
+            "missing_photo": lambda p: p["result"].update(photo=[]),
+            "invalid_photo": lambda p: p["result"]["photo"][0].update(file_unique_id=""),
             "timeout": None,
         }
         for case, mutate in cases.items():
             with self.subTest(case=case), TemporaryDirectory() as tmp, patch.object(delivery, "OUT", Path(tmp)):
-                archive, session = self._album_setup(Path(tmp), mutate)
+                archive, session = self._photo_setup(Path(tmp), mutate)
                 if case == "timeout":
                     session.post.side_effect = delivery.requests.Timeout("ambiguous response")
                 with self.assertRaises(RuntimeError):
-                    delivery.send_album("secret", "-12", "ExampleBot", archive, None,
+                    delivery.send_photo("secret", "-12", "ExampleBot", archive, None,
                                         reason="source_recovery", signature="sig", session=session)
                 session.post.assert_called_once()
                 self.assertFalse((Path(tmp) / "us_fund_flow_chart_receipt.json").exists())
@@ -378,19 +418,18 @@ class DeliveryTests(unittest.TestCase):
                     self.assertEqual(delivery.delivery_decision(parent, True, "sig", {"mmf": {}}, attempt),
                                      (None, "previous_photo_attempt_unconfirmed"))
 
-    def test_bad_files_or_bot_do_not_start_album(self):
+    def test_bad_files_or_bot_do_not_start_photo(self):
         with TemporaryDirectory() as tmp, patch.object(delivery, "OUT", Path(tmp)):
-            root = Path(tmp)
-            archive, session = self._album_setup(root)
+            archive, session = self._photo_setup(Path(tmp))
             with self.assertRaises(RuntimeError):
-                delivery.send_album("secret", "-12", "OtherBot", archive, None, session=session)
-            one, _, three = delivery.page_paths(root)
-            three.write_bytes(one.read_bytes())
-            with self.assertRaises(RuntimeError):
-                delivery.send_album("secret", "-12", "ExampleBot", archive, None, session=session)
-            three.unlink()
+                delivery.send_photo("secret", "-12", "OtherBot", archive, None, session=session)
+            for size, fmt in (((80, 100), "JPEG"), ((1, 21), "PNG")):
+                Image.new("RGB", size).save(archive, format=fmt)
+                with self.assertRaises(RuntimeError):
+                    delivery.send_photo("secret", "-12", "ExampleBot", archive, None, session=session)
+            archive.unlink()
             with self.assertRaises(FileNotFoundError):
-                delivery.send_album("secret", "-12", "ExampleBot", archive, None, session=session)
+                delivery.send_photo("secret", "-12", "ExampleBot", archive, None, session=session)
             session.post.assert_not_called()
             self.assertFalse(delivery.chart_state_path().exists())
 
