@@ -670,6 +670,94 @@ class LiveQuality(unittest.TestCase):
         ):
             self.assertFalse(m.non_catalyst_context(title, body))
 
+    def test_issuer_background_is_not_the_stage_of_the_reported_order(self):
+        heading = '한빛솔루션 "올해 유럽·중동 공급계약 전년比 66%↑"'
+        rewrite = "한빛솔루션, 유럽·중동 공급계약 건수 급증…전년比 66%↑"
+        outcome = "한빛솔루션은 올해 11월까지 유럽·중동 공급계약 건수가 58건을 기록해 전년 대비 66% 증가했다고 밝혔다."
+        first = "코스닥 상장을 추진 중인 정보기술 기업 " + outcome
+        next_report = "한빛솔루션은 올해 1월부터 11월까지 유럽과 중동 지역에서 총 58건의 공급계약을 체결했다고 밝혔다."
+        self.assertTrue(m.same_headline_event(heading, rewrite, first, next_report))
+        key = self.assert_one_release((heading, first), (rewrite, next_report), "contract_volume")
+        self.assertEqual(key, m.reported_market_event(heading, first, DAY))
+        prior = "이는 지난해 같은 기간(35건)보다 66% 증가한 수치다."
+        self.assertEqual(q.primary_headline_measure_core(rewrite, next_report + " " + prior, DAY), next_report + " " + prior)
+        for mismatch in (prior.replace("66%", "166%"), prior.replace("증가", "감소"), prior.replace("수치", "매출")):
+            self.assertNotIn(mismatch, q.primary_headline_measure_core(rewrite, next_report + " " + mismatch, DAY))
+        self.assertFalse(m.same_headline_event(heading, rewrite, "한빛솔루션은 공급계약을 검토 중이다.", next_report))
+        self.assertFalse(m.same_headline_event(heading + " 상장 추진", rewrite, first, next_report))
+        for old, new in (("58건", "59건"), ("1월부터", "2월부터"), ("11월까지", "10월까지"),
+                         ("중동", "북미"), ("66%", "67%"), ("↑", "↓"), ("한빛솔루션", "다른솔루션")):
+            changed = item((rewrite.replace(old, new), next_report.replace(old, new)))
+            self.assertNotEqual(key, m.source_event_identity(changed))
+        self.assertFalse(m.reported_contract_volume(heading, outcome.replace("증가", "감소"), DAY))
+        self.assertFalse(m.reported_contract_volume(heading, outcome.replace("66%", "68%"), DAY))
+        self.assertFalse(m.reported_contract_volume(heading, outcome.replace("기록해", "기록할 것으로 예상해"), DAY))
+        for suffix in (" 정정", " 신규 수주", " 계약 해지", " 금액 확정"):
+            self.assertNotEqual(key, m.source_event_identity(item((heading + suffix, first))))
+        tg.record_seen_alerts([item((heading, first))], NOW)
+        update = item((rewrite, next_report.replace("58건", "59건")), "https://other.example/update")
+        fresh, blocked = tg.filter_alerts_for_run_mode([update], NOW, True)
+        self.assertEqual((len(fresh), len(blocked)), (1, 0))
+
+    def test_monthly_release_uses_unrounded_total_not_headline_breakdown(self):
+        t = "10월 외화예금 1천201억달러 돌파"
+        a = "한국은행이 발표한 '10월 거주자 외화예금 동향'에 따르면 거주자 외화예금은 1201억7000만 달러다."
+        b = ("한국은행이 26일 발표한 거주자 외화예금 동향에 따르면 10월 말 기준 국내 외국환은행의 거주자 "
+             "외화예금 잔액은 1천201억7천만달러로 전월보다 3억달러 늘었다.")
+        key = self.assert_one_release(("기업 달러예금 4개월째 증가", a), (t, b), "institutional_release")
+        for old, new in (("10월", "11월"), ("7천만", "6천만"), ("한국은행", "다른은행"),
+                         ("거주자 외화예금 잔액", "기업 달러예금 잔액")):
+            self.assertNotEqual(key, m.source_event_identity(item((t, b.replace(old, new)))))
+        self.assertNotEqual(key, m.source_event_identity(item((t + " 정정", b))))
+        self.assertFalse(m.institutional_release(t, a, "2027-06-04"))
+
+    def test_named_forecast_requires_same_publisher_release_date_and_amount(self):
+        title = "세계 광통신 시장 견조한 성장"
+        first = "한국광통신협회는 26일 ‘2027년 광통신 전망’을 발표했다. 내년 세계 시장 규모는 980억달러로 예상했다."
+        next_report = "한국광통신협회가 2027년 글로벌 광통신 시장 규모가 980억 달러라는 '2027년 광통신 전망'을 26일 내놨다."
+        key = self.assert_one_release((title, first), ("광통신協 “2027년 시장 980억달러”", next_report), "institutional_release")
+        self.assertEqual(q.primary_headline_measure_core(title, first, DAY), first)
+        for old, new in (("26일", "25일"), ("한국광통신협회", "대한광통신협회"),
+                         ("980억", "990억"), ("2027년", "2028년"), ("달러", "원")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, next_report.replace(old, new)))))
+        for headline in ("다른 산업 시장", title + " 수정", title + " 신규 계약 체결"):
+            self.assertNotEqual(key, m.source_event_identity(item((headline, first))))
+
+    def test_closed_deals_and_actual_revenue_precede_old_plans_or_definitions(self):
+        title = "서진전자, 아람소재 인수 완료"
+        past = "서진전자는 앞서 아람소재 인수 작업을 연내 마칠 것이라고 예고했다."
+        closed = "서진전자가 아람소재 인수를 마쳤다고 26일 밝혔다."
+        self.assertEqual(q.primary_headline_measure_core(title, closed + " " + past, DAY), closed)
+        self.assertNotIn(closed, q.primary_headline_measure_core(title.replace("아람", "다른"), closed, DAY))
+        actual = "운송 기업 예시산업이 연간 반복매출(ARR) 71억 원을 돌파했다고 밝혔다."
+        title = "예시산업, 연간 반복매출 71억원 돌파"
+        self.assertEqual(q.primary_headline_measure_core(title, actual, DAY), actual)
+        self.assertNotIn(actual, q.primary_headline_measure_core(title.replace("71", "1"), actual, DAY))
+        outlook = "조사업체는 내년 HBM 시장 규모가 전년보다 2배 늘어난 150억 달러에 이를 것으로 봤다."
+        self.assertEqual(q.primary_headline_measure_core("내년 HBM 시장 2배", outlook, DAY), outlook)
+        self.assertNotIn(outlook, q.primary_headline_measure_core("올해 HBM 시장 2배", outlook, DAY))
+
+    def test_deposit_headline_keeps_currency_total_distinct_from_company_balances(self):
+        title = "달러예금 800.5억 달러 기록"
+        release = "한국은행이 발표한 '10월 거주자 외화예금 동향'에 따르면 거주자 외화예금은 930억 달러다."
+        dollar = "통화별로는 미국 달러예금이 800억5000만 달러로 사상 최대를 기록했다."
+        firm = "기업 달러예금은 720억 달러로 집계됐다."
+        body = " ".join((release, firm, dollar))
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), release + " " + dollar)
+        self.assertNotIn(dollar, q.primary_headline_measure_core(title.replace("800.5", "720"), body, DAY))
+        self.assertNotIn(dollar, q.primary_headline_measure_core("기업 " + title, body, DAY))
+
+    def test_program_budget_is_not_the_first_grant_round(self):
+        title = "중소기업 협력 R&D 내년 650억 지원"
+        lead = "협력 R&D 사업에 내년 총 650억원을 투입할 계획이다."
+        full = "내년 협력기술개발 지원 규모는 총 650억원 내외, 300개 과제다."
+        first = "이번 1차 공고에서는 총 100개 과제(130억원)를 우선 선정한다."
+        body = " ".join((lead, full, first))
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), lead + " " + first)
+        self.assertTrue(m.core_focus_aligned(title, q.primary_headline_measure_core(title, body, DAY)))
+        self.assertNotIn(full, q.primary_headline_measure_core(title.replace("650", "50"), body, DAY))
+        self.assertNotIn(full, q.primary_headline_measure_core(title + " 보류", body, DAY))
+
     def test_sales_reprints_match_even_when_secondary_statistics_differ(self):
         pair = ("한빛전자, 산업용기기 매출 34% 증가",
                 "한빛전자는 지난 18일부터 23일까지 산업용기기 매출이 전주보다 34% 증가했다고 밝혔다.")
