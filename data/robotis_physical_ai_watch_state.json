@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-28T03:16:17.349908+00:00",
+  "updated_at": "2026-12-28T08:00:57.818784+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1286,36 +1286,22 @@
     "6d53436cd210dfa46f00b1e4c7898a8afcf899d1ba987f18eb3636b3ba9872e0",
     "4de52c2712bf8351c4c45b53b82ab848c8091a1a906ff6aa021f046da53dc587",
     "02d04352126b8b9de4f615ff97b91da654a7a78d68f72456d1c07c744e66e3e8",
-    "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
+    "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6",
+    "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
+    "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212"
   ],
   "last_selected": [
-    "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
+    "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
+    "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212"
   ],
   "groups": [
     "ess_battery",
+    "humanoid_component_global",
     "hyundai_atlas_rollout",
     "robotis",
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 51925311799,
-      "outcome": "sent",
-      "confirmed_event_keys": [
-        "120d635a26174b73d0f4c45caebb87763fef0813d72fedfba93aceb8ce953a82"
-      ],
-      "message_ids": [
-        524
-      ],
-      "recipient_verified": true,
-      "recipient_checks": [
-        "numeric_id_equal"
-      ],
-      "message_topic_present": [
-        false
-      ],
-      "state_timestamp_utc": "2026-12-26T09:02:18.543133+00:00"
-    },
     {
       "run_id": 51950368181,
       "outcome": "normal_silence",
@@ -1563,16 +1549,38 @@
       "state_timestamp_utc": "2026-12-28T03:16:17.349908+00:00",
       "source_outcome": "partial",
       "verification_pending": 1
+    },
+    {
+      "run_id": 52252545616,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
+        "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212"
+      ],
+      "message_ids": [
+        528
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-28T08:00:57.818784+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 1
     }
   ],
   "last_delivery": {
-    "run_id": 52215445608,
+    "run_id": 52252545616,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6"
+      "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
+      "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212"
     ],
     "message_ids": [
-      527
+      528
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1581,19 +1589,28 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-28T03:16:17.349908+00:00",
+    "state_timestamp_utc": "2026-12-28T08:00:57.818784+00:00",
     "source_outcome": "partial",
     "verification_pending": 1
   },
   "last_selected_events": [
     {
-      "key": "3d6f8b5b9e66052dbb799adca1b3301e90f564c1666c259de3df998b530272d6",
-      "group": "robotis_excess_demand",
-      "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 By FinancialPost - Investing.com 한국어",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1IeUw3ZF9NT18xUHNLVk1XeG9LTllXRXVKWGVVZm43NWRkTjVtTmlOX2U4VUJhVGpNeWJpOTF3VjJqbWtRM0prTnN0WW8zYzh6MzN2NF9wYUJQcFJKaHMzNjZIdlRRaGNRbURCT1hMUi0?oc=5",
-      "source": "Investing.com 한국어",
-      "source_url": "https://kr.investing.com",
-      "published": "2026-12-28T01:24:00+00:00"
+      "key": "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
+      "group": "robotis",
+      "title": "[ET특징주]로보티즈, 휴머노이드 양산 기대감에 상승세 - 전자신문",
+      "link": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE9TaHR6bm82elBUNm82c3lVMlVGdWRqU292U3dGQzdnNnhkWnRWa2UtZXl4bjZMWHhpYy14V01JOUllTGJJMDVvZ2kzY1RSUQ?oc=5",
+      "source": "전자신문",
+      "source_url": "https://www.etnews.com",
+      "published": "2026-12-28T05:22:19+00:00"
+    },
+    {
+      "key": "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212",
+      "group": "humanoid_component_global",
+      "title": "Boston Dynamics to Hire Program Lead for Mass Production of Atlas 'Robot Hand'... 'Weekly Meetings With Korean Suppliers' - 파이낸셜뉴스",
+      "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1TME16QUhaa0EtSmNUQ0FDdHBYOWdnNkx3bDdBRGNWSDFvcVRRY3k4SmVDWGRqeDVDaVZVTllZcTItaEpTdEgzdE1nUVgyVmtZcVhTRTcyWmE?oc=5",
+      "source": "파이낸셜뉴스",
+      "source_url": null,
+      "published": "2026-12-28T05:57:50+00:00"
     }
   ],
   "message_corrections": {
@@ -1741,29 +1758,209 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-28T03:16:17.349908+00:00",
+    "checked_at_utc": "2026-12-28T08:00:57.818784+00:00",
     "queries_total": 492,
-    "queries_fetched": 480,
-    "queries_complete": 480,
+    "queries_fetched": 398,
+    "queries_complete": 398,
     "fetch_failures": [
+      {
+        "query_hash": "9f79aa50d5bb",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "98165a58484c",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "36b91b5264b3",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "df2f46e4433b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "20522c549c65",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "608f09048eb9",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "fb2ab003ebec",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6425757195d0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "90d287e6d9e6",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f00d08645da8",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "5962150329ad",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f9401451cd0c",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "7f0f6f97afe9",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "c4f93e53eb8c",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "fcfadec560e7",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "84d66fcc23d5",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "2a660b1dc1fe",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "a18bdc68a208",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ceb254736b80",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "3ddecca502b4",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "3456acadf404",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
       },
       {
-        "query_hash": "acb61f781562",
+        "query_hash": "b0d885dfb9a7",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "7c799e10d7d8",
+        "query_hash": "3592d58bc602",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "26f7976b8ebe",
+        "query_hash": "96beb4ef16a1",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "931f50be2b80",
+        "query_hash": "198d7baf9119",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "739c1ffcc75f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "790f058b7564",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6150716feef0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "51905d377ded",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "eb1fa59d8643",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d82ca2a19b7b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f5380bfebd72",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "852eb6fc7e5f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d212633bc06b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "aaa32557dd1f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "8abc6cd165b0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "072245e5c867",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6cbaf4f885d7",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "4d1c81127c43",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ecc7fed74053",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6990cab21e1a",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "1231790daa08",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "be07ade6f6d1",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f8422d269b8b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "78e4a8e31000",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "c486e91ba5a2",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "588df6afd718",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "e79948f39670",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "dd00148d3382",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
@@ -1771,19 +1968,143 @@
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "d1228eb5a30b",
+        "query_hash": "4481f80fa7f6",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "6e457f50d734",
+        "query_hash": "1e4014722a38",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "ab2cf8e77b7a",
+        "query_hash": "02dd479ebd17",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "ef40fe72bd3b",
+        "query_hash": "71e7fafcd4b5",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "cf94ebcfd93d",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ff02b583db54",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d9ea9e2fb774",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "47dbf9bd42ea",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "2a09eb392ed0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "0c64d3c5b9c1",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "8fce71ab8f38",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6bf770da686d",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "54e77a9a3e11",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "8e3ccc64c3c3",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "384b684bd192",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "56b7e544304b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "62c401e183df",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "a6f0f835ff60",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ea6877cb262e",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "74ad3c146507",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "225f5613f1c4",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "9999688628f1",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6fed1d0b6524",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f6e3f97fed5b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "a39b83a842c0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "88594f9fa28d",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "630584a8f782",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "0a0243a0be55",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "64f1b37e75d0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "691d3d7c811b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "2948773eb093",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f5996c42f424",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "090e1bcb58b1",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "052b593223b3",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "fcbeaada982a",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
@@ -1793,6 +2114,30 @@
       {
         "query_hash": "3684136257fe",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "5552ccd6b5ea",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "73b9bf10d0ad",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "2d889970353d",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "9c78957073e0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "e07ff1f1fd40",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "6e1bff0e3af7",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       }
     ],
     "processing_failed_queries": [],
@@ -2371,7 +2716,25 @@
       "title": "로보티즈, 시총 3.9조→10.7조 시나리오 등장…휴머노이드 액추에이터 200만개 출하 시 기업가치 급증 By FinancialPost - Investing.com 한국어",
       "source": "Investing.com 한국어",
       "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1IeUw3ZF9NT18xUHNLVk1XeG9LTllXRXVKWGVVZm43NWRkTjVtTmlOX2U4VUJhVGpNeWJpOTF3VjJqbWtRM0prTnN0WW8zYzh6MzN2NF9wYUJQcFJKaHMzNjZIdlRRaGNRbURCT1hMUi0?oc=5",
-      "published": "2026-12-28T01:24:00+00:00"
+      "published": "2026-12-28T01:24:00+00:00",
+      "source_url": "https://kr.investing.com",
+      "receipt_run_id": 52215445608
+    },
+    {
+      "key": "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
+      "group": "robotis",
+      "title": "[ET특징주]로보티즈, 휴머노이드 양산 기대감에 상승세 - 전자신문",
+      "source": "전자신문",
+      "link": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE9TaHR6bm82elBUNm82c3lVMlVGdWRqU292U3dGQzdnNnhkWnRWa2UtZXl4bjZMWHhpYy14V01JOUllTGJJMDVvZ2kzY1RSUQ?oc=5",
+      "published": "2026-12-28T05:22:19+00:00"
+    },
+    {
+      "key": "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212",
+      "group": "humanoid_component_global",
+      "title": "Boston Dynamics to Hire Program Lead for Mass Production of Atlas 'Robot Hand'... 'Weekly Meetings With Korean Suppliers' - 파이낸셜뉴스",
+      "source": "파이낸셜뉴스",
+      "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1TME16QUhaa0EtSmNUQ0FDdHBYOWdnNkx3bDdBRGNWSDFvcVRRY3k4SmVDWGRqeDVDaVZVTllZcTItaEpTdEgzdE1nUVgyVmtZcVhTRTcyWmE?oc=5",
+      "published": "2026-12-28T05:57:50+00:00"
     }
   ],
   "freshness_expired": [],
