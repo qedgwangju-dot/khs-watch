@@ -6149,6 +6149,9 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         _, quotes, flows = snapshot
         if fact := joined(quotes[0], *flows, *quotes[1:]) or joined(*quotes):
             return fact
+    if guidance := market_materiality.project_profit_guidance(title, source):
+        if fact := joined(*guidance[1]):
+            return fact
     if statistic := market_materiality.headline_statistic(title, source, published):
         if fact := joined(*statistic[2]):
             return fact
