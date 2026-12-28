@@ -813,6 +813,49 @@ class LiveQuality(unittest.TestCase):
         self.assertFalse(m.indexed_survey_release("정정 " + title, first, DAY))
         self.assertFalse(m.indexed_survey_release(alt, second.split(" 내년 인력")[0], DAY))
 
+    def test_indexed_survey_acronym_and_separate_sample_sentence(self):
+        title = "내년 R&D 투자 5년 만 반등"
+        agency = "한국산업기술진흥협회는 26일 "
+        first = (agency + "기업 500개사를 대상으로 한 '2027년 연구개발전망조사' 결과를 발표했다. "
+                 "내년 전체 투자 전망지수(RSI)는 102.4, 인력 RSI는 99.0으로 집계됐다.")
+        second = (agency + "'2027년 연구개발전망조사'(RSI) 결과를 발표했다. "
+                  "산기협은 매년 기업의 연구인력 채용 전망을 조사한다. "
+                  "표본기업 500개 사를 조사한 결과 내년 투자 RSI는 102.40, 인력 RSI는 99로 집계됐다.")
+        alt = "대기업 내년 R&D 채용 축소 전망"
+        key = self.assert_one_release((title, first), (alt, second), "institutional_release")
+        core = q.primary_headline_measure_core(alt, second, DAY)
+        self.assertIn("표본기업 500", core)
+        self.assertIn("102.40", core)
+        self.assertIn("99로", core)
+        for old, new in (("500개", "450개"), ("26일", "25일"), ("협회", "연구원"), ("2027년", "2028년"),
+                         ("99로", "98로"), ("102.40", "102.5"), ("표본기업", "IT기업"), ("(RSI)", "(BSI)"),
+                         ("산기협은", "다른 조사 결과를 발표했다. 산기협은"), ("투자 RSI", "중견기업 투자 RSI"),
+                         ("표본기업", "별도 조사 표본기업"), ("표본기업", "정정 발표. 표본기업")):
+            with self.subTest(replacement=new):
+                self.assertNotEqual(key, m.source_event_identity(item((alt, second.replace(old, new)))))
+
+    def test_league_promotion_requires_revenue_rights_or_an_investment_amount(self):
+        title = "두 회사, e스포츠 브랜드 출범…팀리그 공동 투자"
+        plan = "양사는 리그를 함께 운영하고 대회 종목을 늘린다. 본선은 16강으로 확대된다."
+        self.assertEqual(m.non_catalyst_context(title, plan), "league_promotion_without_disclosed_business_terms")
+        for update in ("중계권 계약을 체결했다.", "회사는 450억원을 출자한다.", "공동 투자액은 60억원이다.",
+                       "리그의 매출이 20% 증가했다.", "기업 간 수익 배분 조건을 확정했다."):
+            self.assertFalse(m.non_catalyst_context(title, plan + " " + update))
+
+    def test_past_cumulative_total_is_not_a_fresh_supply_order(self):
+        title = "한빛전기, 변압기 누적 수주 5000억원 돌파"
+        old = ("한빛전기는 2025년 4월 고객사와 첫 계약을 체결한 이후 2026년 10월 변압기 공급 계약을 추가하며 "
+               "누적 수주액 5000억원을 돌파했다.")
+        self.assertEqual(m.assess(title, old, published=DAY)["reason"], "historical_order_milestone_without_new_action")
+        self.assertFalse(m.historical_order_milestone(title, old.replace("10월", "12월"), DAY))
+        self.assertFalse(m.historical_order_milestone(title, old, ""))
+        self.assertFalse(m.historical_order_milestone(title, old, "2026-11-30"))
+        for action in ("신규 계약", "정정", "추가 수주", "납품 개시"):
+            self.assertFalse(m.historical_order_milestone(title + " " + action, old, DAY))
+        for sentence in ("한빛전기는 26일 추가 계약을 체결했다.", "이번에 공급 납기를 변경했다.",
+                         "한빛전기는 새로 계약을 체결했다.", "올해 누적 수주액이 6000억원을 넘었다."):
+            self.assertFalse(m.historical_order_milestone(title, old + " " + sentence, DAY))
+
     def test_regulator_discussion_and_market_outlook_keep_context(self):
         title = "한빛제약, 허가임상 눈앞"
         earlier = "지난 1월에 기술이전 계약을 체결했다."
