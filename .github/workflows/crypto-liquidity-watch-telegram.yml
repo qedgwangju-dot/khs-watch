@@ -42,6 +42,9 @@ on:
       - "BOK MPC Telegram Watch"
       - "LNG supply crisis Telegram alert"
       - "Yen carry monitor watchdog"
+      - "AI Security Web Watch"
+      - "Wonyotti 90D Thesis Telegram Watch"
+      - "Rubin HBM Telegram Watch"
     types: [completed]
     branches: [main]
 
@@ -90,7 +93,10 @@ jobs:
     if: >-
       github.event_name == 'workflow_run' && github.ref == 'refs/heads/main' &&
       (github.event.workflow_run.event == 'schedule' ||
-       (github.event.workflow_run.path == '.github/workflows/yen-carry-watchdog.yml' &&
+       ((github.event.workflow_run.path == '.github/workflows/yen-carry-watchdog.yml' ||
+         github.event.workflow_run.path == '.github/workflows/ai-security-web-watch.yml' ||
+         github.event.workflow_run.path == '.github/workflows/wonyotti-90d-thesis-telegram-watch.yml' ||
+         github.event.workflow_run.path == '.github/workflows/rubin-hbm-telegram.yml') &&
         github.event.workflow_run.event == 'workflow_run')) &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
@@ -115,14 +121,16 @@ jobs:
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/contents/data/crypto_liquidity_watch_state.json?ref=main" \
             --jq .content | base64 --decode > "$RUNNER_TEMP/crypto-baseline.json"
-          if [ "$(jq -r '.workflow_run.path' "$GITHUB_EVENT_PATH")" = ".github/workflows/yen-carry-watchdog.yml" ]; then
+          case "$(jq -r '.workflow_run.path' "$GITHUB_EVENT_PATH")" in
+            .github/workflows/yen-carry-watchdog.yml|.github/workflows/ai-security-web-watch.yml|.github/workflows/wonyotti-90d-thesis-telegram-watch.yml|.github/workflows/rubin-hbm-telegram.yml)
             for pair in "wallet:samsung_wallet_stablecoin_watch_state.json" "coinbase:coinbase_stablecoin_catalyst_state.json"; do
               label="${pair%%:*}"
               file="${pair#*:}"
               gh api "repos/$GITHUB_REPOSITORY/contents/data/$file?ref=main" \
                 --jq .content | base64 --decode > "$RUNNER_TEMP/$label-baseline.json"
             done
-          fi
+            ;;
+          esac
           python3 - <<'PY'
           import datetime as dt
           import hashlib
@@ -141,10 +149,18 @@ jobs:
               ".github/workflows/bok-mpc-telegram-watch.yml",
               ".github/workflows/lng-supply-crisis-alert.yml",
               ".github/workflows/yen-carry-watchdog.yml",
+              ".github/workflows/ai-security-web-watch.yml",
+              ".github/workflows/wonyotti-90d-thesis-telegram-watch.yml",
+              ".github/workflows/rubin-hbm-telegram.yml",
           }
           if source["path"] not in allowed:
               raise ValueError("Unexpected upstream workflow path")
-          full = source["path"] == ".github/workflows/yen-carry-watchdog.yml"
+          full = source["path"] in {
+              ".github/workflows/yen-carry-watchdog.yml",
+              ".github/workflows/ai-security-web-watch.yml",
+              ".github/workflows/wonyotti-90d-thesis-telegram-watch.yml",
+              ".github/workflows/rubin-hbm-telegram.yml",
+          }
           if source["event"] != "schedule" and not (full and source["event"] == "workflow_run"):
               raise ValueError("Unexpected upstream event")
           folder = Path(os.environ["RUNNER_TEMP"])
