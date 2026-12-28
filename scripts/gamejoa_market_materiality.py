@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 195
+VERSION = 196
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -6946,8 +6946,9 @@ def project_profit_guidance(title: str, text: str) -> tuple:
 
 
 _KR_INDEX_PRINT = re.compile(
-    r"(?P<market>코스피|코스닥)\s*(?:지수)?(?:는|가|은|이)\s*전\s*(?:거래일|장|일)\s*(?:대비|보다)"
-    r"\s*(?:(?P<points>\d[\d,]*(?:\.\d+)?)\s*(?:p|포인트)\s*\()?(?P<rate>\d+(?:\.\d+)?)%\)?\s*"
+    r"(?P<market>코스피|코스닥)\s*(?:지수)?(?:는|가|은|이)\s*(?P<basis>전\s*(?:거래일|장|일)\s*(?:대비|보다))?"
+    r"\s*(?:(?P<points>\d[\d,]*(?:\.\d+)?)\s*(?:p|포인트)\s*\(\s*)?(?P<rate>\d+(?:\.\d+)?)%"
+    r"(?(points)\s*\)|(?:\s*\(\s*(?P<after>\d[\d,]*(?:\.\d+)?)\s*(?:p|포인트)\s*\))?)\s*"
     r"(?P<direction>내린|오른|하락한|상승한)\s*(?P<level>\d[\d,]*\.\d+)\s*(?:포인트)?(?:에|으로|로|을|를)\s*"
     r"(?:(?P<live>거래되고\s*있다|거래\s*중이다)|"
     r"(?P<open>(?:거래를|장을)\s*시작했다|개장했다|출발했다)|"
@@ -6992,11 +6993,13 @@ def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
         # Both opening and closing reports can start with "거래를" or "장을".
         session = match.lastgroup
         rising = match["direction"] in ("오른", "상승한")
-        if not exchange:
-            # Some closing wires omit KRX. Require a consistent point move, rate and close.
-            if session != "close" or not match["points"]:
+        # Closing wires may print rate(points) without the previous-session label.
+        # Never infer a session from a bare percentage or inconsistent point move.
+        points_text = match["points"] or match["after"]
+        if not exchange or not match["basis"] or match["after"]:
+            if session != "close" or not points_text:
                 return ()
-            points = Decimal(match["points"].replace(",", ""))
+            points = Decimal(points_text.replace(",", ""))
             level = Decimal(match["level"].replace(",", ""))
             previous = level - points if rising else level + points
             if previous <= 0 or abs(points * 100 / previous - Decimal(match["rate"])) > Decimal("0.005"):
