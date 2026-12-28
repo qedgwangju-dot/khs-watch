@@ -55,6 +55,82 @@ def collect(seen=(), changes=None):
 
 
 class SupplyMilestones(unittest.TestCase):
+    def test_new_supply_articles_use_verified_bodies_and_semantic_receipts(self):
+        feed = "https://rss.donga.com/international.xml"
+        raw = '<rss><channel>'
+        pages = {}
+        now = dt.datetime(2027, 3, 7, 10, tzinfo=signals.KST)
+        scenario = "시장조사기관은 중국이 광트랜시버 수출을 제한할 수 있다고 전망했다."
+        impact = "중국 업체들의 광트랜시버 시장 점유율은 62%로 집계됐다."
+        restriction = "미국 FCC는 오텔 드론 일부 기종의 미국 내 판매 중단을 명령했다."
+        limit = "해당 장비는 기존 재고에도 적용되며 관보 게재 45일 후 시행된다."
+        for i, (title, body) in enumerate([
+            ("中 광송수신기 반격 카드 가능성", scenario + " " + impact),
+            ("중국 광트랜시버 보복 가능성", scenario + " " + impact),
+            ("FCC, 드론 판매 금지 명령", restriction + " " + limit),
+            ("FCC, 드론 판매 중단 검토", "미국 FCC는 드론 판매 중단을 검토하고 있다고 보도했다."),
+        ]):
+            link = "https://www.donga.com/news/Inter/article/all/20270307/12345678" + str(i) + "/1"
+            raw += f"<item><title>{title}</title><link>{link}</link></item>"
+            pages[link.replace("/Inter/article/", "/amp/")] = (title, body, now)
+        pages[feed] = raw + "</channel></rss>"
+
+        def scan(sent=()):
+            def read(page, url, clock, listing):
+                self.assertEqual(listing, page[0])
+                return page
+            def fetch(url, timeout):
+                if url not in pages:
+                    raise OSError("unrelated agency unavailable")
+                return pages[url]
+            with patch.object(signals, "_article", side_effect=read):
+                return signals.collect(now, fetch, sent.__contains__, feeds={feed: signals.FEEDS[feed]})
+
+        items = scan()
+        self.assertEqual(len(items), 2)
+        self.assertFalse(any(i["official_direct_verified"] for i in items))
+        self.assertEqual(sum(bool(i.get("supply_analysis")) for i in items), 1)
+        text = watch.render_alert_bundle([{"rule": RULE, "items": [i]} for i in items], now)
+        for phrase in ("62%", "45일", "후속 분석", "공식 확인 전", "기존 재고", "판매 중단"):
+            self.assertIn(phrase, text)
+        self.assertEqual(text.count("타임라인:"), 2)
+        self.assertFalse(scan({i["supply_event"] for i in items}))
+        self.assertFalse(list(signals._candidates(feed, raw.replace("www.donga.com", "www.donga.com.example")
+                                               + "</channel></rss>")))
+
+    def test_new_dated_export_measure_is_neither_analysis_nor_a_fresh_copy_each_day(self):
+        title = "중국, 흑연 수출 허가제 도입"
+        line = "중국 상무부는 배터리용 흑연 수출 허가제를 3월 7일부터 시행했다."
+        now = dt.datetime(2027, 3, 7, 10, tzinfo=signals.KST)
+        def detect(body, clock=now):
+            return signals._followup("url", "신문", title, body, clock, clock)
+        item = detect(line)
+        self.assertFalse(item["official_direct_verified"])
+        self.assertNotIn("supply_analysis", item)
+        self.assertEqual(item["supply_event"], detect(line, now + dt.timedelta(days=1))["supply_event"])
+        self.assertEqual(item["supply_event"], detect("중국 상무부는 3월 7일부터 배터리용 흑연 수출 허가제를 시행했다.")["supply_event"])
+        self.assertNotEqual(item["supply_event"], detect(line.replace("시행", "해제"))["supply_event"])
+        for text in (line.replace("7일", "32일"), line.replace("시행했다", "검토했다"),
+                     line.replace("흑연", "흑연이 아닌 철강"), line.replace("상무부", "제조사")):
+            self.assertIsNone(detect(text))
+
+    def test_watch_never_promotes_a_reprint_denial_or_forecast_to_a_decision(self):
+        def find(title, text, hours=0):
+            return signals._followup("url", "신문", title, text, NOW - dt.timedelta(hours=hours), NOW)
+        title = "미 FCC, 드론 판매 금지"
+        order = "미국 FCC는 DA 27-321 결정에서 신형 드론의 판매 금지를 명령했다."
+        self.assertTrue(find(title, order))
+        for text in (order.replace("27-321", "26-1374"), order + " 당국은 사실무근이라고 부인했다.",
+                     order.replace("명령했다", "검토했다"), "미국 FCC는 DJI 리브랜딩 드론의 미국 판매 중단을 명령했다."):
+            self.assertIsNone(find(title, text))
+        self.assertIsNone(find(title, order, 49))
+        title = "희토류 이어 光송수신기… 中, 새 반격카드 가능성"
+        note = "외신은 중국이 광송수신기 수출을 통제할 수 있다고 전망했다."
+        self.assertIsNone(find(title, note))
+        self.assertIsNone(find(title, note + " 중국은 세계 로봇 공급량의 3분의 2를 차지하고 있다."))
+        item = find(title, note + " 중국은 세계 광송수신기 공급량의 3분의 2를 차지하고 있다.")
+        self.assertEqual(item["supply_event"], "supply:" + m.MODULE_RISK)
+
     def test_final_ua_notice_and_optics_analysis_do_not_mix_or_repeat(self):
         now = NOW.replace(day=29)
         day = NOW.replace(day=28, hour=4, minute=30)
