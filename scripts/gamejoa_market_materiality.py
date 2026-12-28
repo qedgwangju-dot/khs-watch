@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 194
+VERSION = 195
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5139,6 +5139,10 @@ def non_catalyst_context(title: str, body: str) -> str:
                 and not re.search(r"(?:주가|장중|종가|전일\s*대비).{0,30}\d+(?:\.\d+)?\s*%|"
                                   r"정정|공시했|체결했다고.{0,10}밝혔|발표했|조건\s*변경", title + lead)):
             return "price_chatter_without_a_measured_move_or_new_disclosure"
+        if (re.search(r"비트코인|가상자산", title) and re.search(r"위험권|최대\s*고비", title)
+                and re.search(r"면.{0,30}위험|내년.{0,24}고비", title)
+                and not re.search(r"거래\s*(?:정지|중단)|실제\s*피해|피해액|유출됐|시행일|규제\s*(?:확정|시행)|순유[출입]", title + lead)):
+            return "hypothetical_crypto_risk_not_observed_market_event"
         if (re.search(r"비트코인|가상자산", title) and re.search(r"우위\s*지속|핵심\s*변수", title)
                 and re.search(r"시장\s*전망.{0,10}보고서", lead)
                 and not re.search(r"현물\s*ETF|순유[출입]|거래\s*중단|상장\s*폐지|규제\s*(?:시행|발표)", title + lead)):
@@ -6547,6 +6551,41 @@ def insurer_reserve_release(title: str, text: str, published: str) -> tuple:
     return ("insurer_reserve_plan", date.isoformat(), source[3], balance, *rounded), evidence
 
 
+def monthly_issuance_release(title: str, text: str, published: str) -> tuple:
+    """One FSS release, whether the headline leads with equity, debt or the combined total."""
+    if (not re.search(r"주식\s*발행|주식[·과]\s*회사채|회사채\s*발행|직접금융|기업\s*자금조달", title)
+            or re.search(r"정정|수정|철회|잠정|확정|전망|예정|신고서|수요예측|단독|발행\s*결정", title)):
+        return ()
+    rows = source_sentences(source_reported_body(text))[:35]
+    if re.search(r"정정|수정치|재공표|집계\s*오류", " ".join(rows[:12])):
+        return ()
+    releases = {}
+    for i, row in enumerate(rows[:14]):
+        release = re.search(r"(?<!\d)(\d{1,2})일\s*(?:금융감독원|금감원).{0,42}?(?<!\d)(1[012]|[1-9])월", row)
+        total = re.search(r"주식\s*(?:및|과|·)\s*회사채\s*공모\s*발행액은\s*(?:총\s*)?(\d[\d,.\s조억천]*억)\s*원", row)
+        if not release or not total or release.end() > total.start():
+            continue
+        stamp = recent_source_dateline(published, release[1])
+        amount = korean_amount_value(total[1])
+        if not stamp or not amount:
+            continue
+        period = stamp.replace(day=1) - dt.timedelta(days=1)
+        if int(release[2]) != period.month or re.search(r"취소|추정|변경|예상|전망", row):
+            continue
+        breakdown = []
+        for kind in ("주식", "회사채"):
+            for s in rows[i+1:]:
+                part = re.match(r"^(?:이 가운데 |반면 )?" + kind + r"\s*발행(?:액)?은\s*(\d[\d,.\s조억천]*)원.*전월.*%.*다[.]$", s)
+                if part and (term := korean_amount_value(part[1])):
+                    breakdown.append((s, term))
+                    break
+        evidence = (row,)
+        if len(breakdown) == 2 and sum(Decimal(v) for _, v in breakdown) == Decimal(amount):
+            evidence += tuple(s for s, _ in breakdown)
+        releases[("fss_issuance", stamp.isoformat(), period.isoformat(), amount)] = evidence
+    return next(iter(releases.items())) if len(releases) == 1 else ()
+
+
 def institutional_release(title: str, text: str, published: str) -> tuple:
     """Identify a publication across different headline metrics, never by topic alone."""
     if reserve := insurer_reserve_release(title, text, published):
@@ -6555,6 +6594,8 @@ def institutional_release(title: str, text: str, published: str) -> tuple:
         return decision
     if survey := indexed_survey_release(title, text, published):
         return survey
+    if issuance := monthly_issuance_release(title, text, published):
+        return issuance
     if (not re.search(r"예금|매출|실태조사|시장|산업|협회|協|착공|주택\s*공급|사업\s*기간|공사비", title)
             or re.search(r"정정|수정|상향|하향|철회|반박|잠정|확정|재공표|속보치|개정|계약|상장|체결|공시", title)):
         return ()
@@ -6594,7 +6635,19 @@ def institutional_release(title: str, text: str, published: str) -> tuple:
                     or re.search(r"정정|수정|상향|하향", detail)
                     or not (amount := korean_amount_value(value[1]))):
                 continue
-            key = (agency[1], stamp.isoformat(), canonical_source_fact(name[1]), amount, value[2])
+            label = canonical_source_fact(name[1])
+            if name[1].endswith("실태조사"):
+                # The survey edition can be this year while sales refer to last year.
+                # Preserve the legacy unprefixed key only for an explicit prior year.
+                period = re.search(r"(20\d\d년|지난해|작년|올해|내년)\s*(?:기준\s*)?$",
+                                   detail[:value.start()])
+                if period:
+                    if period[1] in {"지난해", "작년", f"{stamp.year - 1}년"}:
+                        joined = re.sub(r"(?<=[가-힣])(?:\s+및\s+|\s*·\s*)(?=[가-힣])", "및", name[1])
+                        label = canonical_source_fact(re.sub(rf"^{stamp.year}년\s*", "", joined))
+                    else:
+                        label += ":" + period[1]
+            key = (agency[1], stamp.isoformat(), label, amount, value[2])
             observations[key] = (row,) if detail == row else (row, detail)
             break
     return next(iter(observations.items())) if len(observations) == 1 else ()
@@ -6997,7 +7050,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
                          r"물가|인플레|가격\s*인상|주가\s*누르기|배당|해약(?:환급금)?\s*준비금|해준금|자사주|상속세|증여세|시행령|전문가\s*TF|"
                          r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공|준공식|공업|물동량|주택\s*공급|사업\s*기간|공사비|"
-                         r"가스전|유전|광산|발전소|시행|도입|적용|연구개발|R&D|조사|지수|전망", title, re.I)):
+                         r"주식\s*발행|회사채|직접금융|기업\s*자금조달|가스전|유전|광산|발전소|시행|도입|적용|연구개발|R&D|조사|지수|전망", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])

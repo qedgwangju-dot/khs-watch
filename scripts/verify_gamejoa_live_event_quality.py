@@ -866,6 +866,53 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(dict(first, source_title=title)))
         self.assertNotEqual(key, m.source_event_identity(dict(first, body_verified=False)))
 
+    def test_completed_deal_and_conditional_payment_are_kept_together(self):
+        title = "[외신]한빛, 안과질환 치료제 업체 인수 완료…주가 상승"
+        deal = "외신에 따르면 한빛은 새봄바이오 인수를 완료했다고 발표했다."
+        price = "선지급 인수대금은 22억원으로 향후 허가 성과에 따라 추가 지급금이 발생할 수 있다."
+        self.assertEqual(q.primary_headline_measure_core(title, deal + " " + price, DAY), deal + " " + price)
+        for body in (deal.replace("한빛", "다른회사") + " " + price, deal + " 다른 거래도 소개됐다. " + price):
+            self.assertNotIn("22억원", q.primary_headline_measure_core(title, body, DAY))
+
+    def test_permanent_ceasefire_stance_does_not_replace_temporary_dates(self):
+        title = '러 외무 "우크라 영구 휴전 불가…협상 중에도 군사작전 계속"'
+        stance = "러시아 외무장관은 우크라이나와 영구 휴전에는 동의하지 않겠다는 입장을 재확인했다."
+        dates = "미국 중재로 추진되는 임시 휴전 중 두 번째 휴전이 오는 31일부터 내년 1월 2일 발효된다."
+        self.assertEqual(q.primary_headline_measure_core(title, stance + " " + dates, DAY), stance + " " + dates)
+        for other in (dates.replace("발효된다", "발효될 수 있다"), dates + " " + dates.replace("2일", "5일")):
+            self.assertNotIn("31일부터", q.primary_headline_measure_core(title, stance + " " + other, DAY))
+
+    def test_one_monthly_financing_release_across_stock_bond_and_total_angles(self):
+        total = "26일 금융감독원에 따르면 11월 중 주식 및 회사채 공모발행액은 32조1595억원으로 집계됐다."
+        detail = " 주식 발행액은 2조9562억원으로 전월 대비 76.1% 늘었다. 회사채 발행액은 29조2033억원으로 전월 대비 8.2% 감소했다."
+        first = ("11월 주식 발행액 76.1% 증가", total + detail)
+        other = ("11월 주식·회사채 조달 32.1조…전월 대비 4.0% 감소",
+                 "26일 금감원이 발표한 '11월 중 기업의 직접금융 조달실적'에 따르면 지난달 주식과 회사채 공모 발행액은 총 32조1595억원으로 감소했다.")
+        key = self.assert_one_release(first, other, "institutional_release")
+        bond = ("기업 자금조달 4% 감소…회사채 발행 줄어", total.replace(" 및 ", "·"))
+        self.assertEqual(key, m.source_event_identity(item(bond)))
+        core = q.primary_headline_measure_core(*first, DAY)
+        for term in ("32조1595억원", "76.1%", "8.2%"):
+            self.assertIn(term, core)
+        self.assertEqual(len(m.monthly_issuance_release(first[0], first[1].replace("9562", "9550"), DAY)[1]), 1)
+        for old, new in (("26일", "25일"), ("1595", "1596"), ("11월", "10월"), ("금감원", "거래소"), ("발표", "정정 발표")):
+            self.assertNotEqual(key, m.source_event_identity(item((other[0], other[1].replace(old, new)))))
+
+    def test_survey_edition_is_not_the_sales_reference_year(self):
+        first = ("우주항공산업 매출 13조 돌파…발사체 제작 급증",
+                 "26일 우주항공청이 발표한 '우주산업 및 항공제조산업 실태조사'에 따르면, "
+                 "지난해 국내 우주항공산업 기업 매출액은 13조4319억원으로 전년 대비 19.9% 증가했다.")
+        other = ("작년 국내 우주항공산업 매출 13.4조…전년 대비 19.9% 증가",
+                 "우주항공청은 26일 '2026년 우주산업·항공제조산업 실태조사' 결과를 발표했다. "
+                 "조사에 따르면 2025년 국내 우주산업·항공제조산업 기업의 전체 매출은 13조4319억원을 기록했다.")
+        key = self.assert_one_release(first, other, "institutional_release")
+        for old, new in (("2025년", "2024년"), ("2026년", "2025년"), ("26일", "25일"),
+                         ("우주항공청", "통계청"), ("4319", "4320"), ("항공제조", "항공수출"),
+                         ("발표했다", "수정 발표했다")):
+            with self.subTest(change=new):
+                self.assertNotEqual(key, m.source_event_identity(item((other[0], other[1].replace(old, new)))))
+        self.assertNotEqual(key, m.source_event_identity(item((first[0], first[1].replace("지난해", "올해")))))
+
     def test_survey_headline_threshold_is_not_a_second_exact_total(self):
         title = "벤처기업 매출 128조원 돌파"
         row = ("중기부가 발표한 벤처기업정밀실태조사 결과다. 지난해 기준 벤처기업 2만3456개사를 조사했다. "

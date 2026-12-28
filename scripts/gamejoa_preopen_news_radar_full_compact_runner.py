@@ -6469,6 +6469,10 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
 
     if publication := market_materiality.institutional_release(title, source, published):
         key, evidence = publication
+        if key[0] == "fss_issuance":
+            detail = next((r for r in evidence[1:] if ("주식" if "주식" in title else "회사채") in r), "")
+            if fact := joined(*evidence) or joined(evidence[0], detail) or complete(evidence[0]):
+                return fact
         if key[0] == "insurer_reserve_plan" and market_materiality.focus_kind(title) == "shareholder":
             for row in rows[:20]:
                 if (not re.search(r"해약(?:환급금)?\s*준비금|해준금", row)
@@ -6521,6 +6525,25 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
                         and i + 1 < len(rows) and re.search(r"리츠\s*지분.{0,16}%.*상장폐지", rows[i+1])
                         and (fact := joined(row, rows[i+1]))):
                     return fact
+
+    # Keep a conditional payment distinct from the amount paid at closing.
+    buyer = re.search(r"^(?:\[[^\]]+\]\s*)?([가-힣A-Za-z0-9&.]{2,24})[,，].{2,50}인수\s*완료", title)
+    if buyer and not re.search(r"예정|정정|철회|연기|무산|부인", title):
+        for row, price in zip(rows[:7], rows[1:8]):
+            if (re.search(re.escape(buyer[1]) + r"(?:은|는|이|가)\s+.{2,45}인수(?:를)?\s*완료했다고\s*발표했다", row)
+                    and not re.search(r"부인|취소|않았|철회|다른\s*인수", row + price)
+                    and re.match(r"선지급\s*인수대금은\s*" + market_materiality.SOURCE_MONEY, price)
+                    and (fact := joined(row, price)) and korean_title_core_aligned(title, fact)):
+                return fact
+
+    if (re.search(r"영구\s*휴전", title) and re.search(r"불가|거부|반대", title)
+            and not re.search(r"취소|철회|연기|정정|파기", title)):
+        stance = next((r for r in rows[:8] if re.search(r"영구\s*휴전.{0,30}동의하지\s*않겠다는\s*입장", r)
+                       and korean_title_core_aligned(title, r)), "")
+        dates = [r for r in rows[:12] if re.search(
+            r"임시\s*휴전.{0,25}\d{1,2}일부터.{0,15}\d{1,2}일\s*발효된다[.]$", r)]
+        if stance and len(dates) == 1 and (fact := joined(stance, dates[0])):
+            return fact
 
     # A completed acquisition supersedes last week's signing or timetable.
     if (deal := re.search(r"^([가-힣A-Za-z0-9&.]{2,24})[,，]\s*([가-힣A-Za-z0-9&.]{2,24})\s+인수\s*완료\s*$", title)):
