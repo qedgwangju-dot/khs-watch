@@ -2822,7 +2822,9 @@ jobs:
           if test.exists() and test.read_text(encoding="utf-8").strip():
               files.append(("test",test.read_text(encoding="utf-8").strip()))
           if alert.exists() and alert.read_text(encoding="utf-8").strip():
-              body=alert.read_text(encoding="utf-8").strip()
+              from scripts.ai_safety_policy_evidence import readable_alert
+              body=readable_alert(alert.read_text(encoding="utf-8")).strip()
+              pathlib.Path("out/ai_safety_policy_watch_telegram_readable.html").write_text(body+"\n",encoding="utf-8")
               if title.exists():
                   body=title.read_text(encoding="utf-8").strip()+"\n\n"+body
               files.append(("alert",body))
@@ -2939,6 +2941,8 @@ jobs:
             out/ai_safety_policy_watch_status.md
             out/ai_safety_policy_watch_alert_title.txt
             out/ai_safety_policy_watch_alert.html
+            out/ai_safety_policy_watch_telegram_readable.html
+            out/ai_safety_policy_watch_readability_preview.html
             out/ai_safety_policy_watch_pending_state.json
             out/ai_safety_policy_watch_telegram_confirmed.json
             out/ai_safety_policy_watch_delivery_manifest.json

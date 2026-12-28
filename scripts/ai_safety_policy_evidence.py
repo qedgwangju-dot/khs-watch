@@ -528,6 +528,109 @@ def render(body,structured,fonts,outdir=OUT):
             if pic.width!=W or not 160<pic.height<=H:raise ValueError("invalid PNG dimensions")
     return pages,dict(status="rendered",pages=len(pages),numeric_charts=chart_count,explicit_pairs=len(pairs),structured_panels=len(structured),quality_scope="known verified panels and exact same-unit comparisons; unstructured data may need additional adapters")
 
+
+def compact_financial_roadmap(block):
+    """Approved factual layout for the verified Dec 28 meeting only.
+    Never condense a changed/unrecognized body. Preserve additional lines and
+    every verified source; the full original remains in the report and artifact.
+    """
+    doc=next(d for d in DOCS if d["key"].endswith("fsc_financial_roadmap_20261228"))
+    header="<b>"+html.escape("누락 복구 | "+doc["day"]+" · "+doc["title"])+"</b>"
+    lines=block.splitlines()
+    required=["• "+html.escape(f) for f in doc["facts"]]
+    if header not in lines or not all(line in lines for line in required):
+        return block
+    known=set(required+[header,"• 근거: 언론 보도·목표/계획, 당사자 확정과 구분"])
+    detail_y="• 연합뉴스 추가: 신용정보원·코스콤도 참석. 대형사 책임자·전담조직·예산·전문인력 포함 계획과 주기적 보고, 핵심 시스템별 작업반, 외부 보안제품 암호기술 정보 공유, 공동 모의훈련 추진."
+    detail_n="• 뉴스1 추가: 거래지원 심사 및 보안 정보 공개, 백서 신고수리·수시공시·안전성 확보 의무와 스테이블코인 발행 심사에도 차세대 보안 요건 반영 검토. 자율규제 우선, 법제화·시행 미확정."
+    caveat="• 근거 범위: 상세 기사 및 독립 보도 본문 교차 확인. 금융위 보도자료와 첨부 원문은 별도 확인 대상; 기사만으로 최종 의무·예산 확정 처리하지 않음."
+    has_y=detail_y in lines
+    has_n=detail_n in lines
+    known.update((detail_y,detail_n,caveat))
+    # Each section carries the underlying facts, not invented progress/metrics.
+    out=[
+        "<b>12/28 | 금융권 양자내성암호(PQC) 전환</b>",
+        "<b>핵심 변화</b>",
+        "• 12/23 위원장 주재 예정 → 12/28 신진창 부위원장 주재 간담회 개최(보도).",
+        "• 2027년 1월 민관 협의체 출범 예정. 로드맵·가이드라인 최종 확정 전.",
+        "",
+        "<b>1. 전환 대상·절차</b>",
+        "• 공동망: 인증서·기관 간 통신 동시 교체, 커진 암호키·전자서명에 맞춰 거래 메시지·통신규약 통일.",
+        "• 대형 금융사: 인터넷뱅킹·카드결제 우선, 금감원에 전환계획 제출.",
+        "• 5단계: 준비 → 현황 파악 → 핵심 시스템 → 전면 확대 → 완료.",
+        "• 회사 규모·시스템 중요도별 일정. 국가 중요 시스템 2031년 목표와 금융권 전체 기한은 별개.",
+        "",
+        "<b>2. 기관별 역할</b>",
+        "• 참석: 금감원·금융결제원·금융보안원·업권별 협회·디지털자산거래소 공동협의체(DAXA)"+("·신용정보원·코스콤." if has_y else "."),
+        "• 금융결제원: 모의 서버·시험 인증기관으로 인증서 발급·폐기, 암호통신, 피크 처리속도·지연·호환성 검증. 중소 금융사·핀테크 개방 및 PQC 프로그램 제공.",
+        "• 금융보안원: 암호자산 목록 기준·기술 검토. 금융결제원과 비상계획, 기존 암호·PQC 병행.",
+    ]
+    if has_y:
+        out += ["• 대형사 계획: 책임자·전담조직·예산·인력 포함 및 주기적 보고. 작업반·공급사 암호정보 공유·공동 모의훈련 추진."]
+    out += [
+        "",
+        "<b>3. 디지털자산 일정(계획)</b>",
+        "• 2027년 2분기: 지갑 공개키 노출 최소화 자율규제.",
+        "• 2027년 하반기: 코인 상장 심사에 양자보안 반영.",
+        "• 2027년 4분기: 이용자 인증·통신 우선 전환.",
+        "• 2028~2030년: 나머지 전산시스템으로 확대.",
+        "• 온라인 지갑 최소 필요자산, 오프라인 지갑 공개키 노출 주소 보관 제한 방향.",
+    ]
+    if has_n:
+        out+=["• 법제화 검토: 거래지원·보안 공개, 백서 신고·수시공시·안전성 의무 및 스테이블코인 발행 심사."]
+    else:
+        out+=["• 향후 관련 법령 반영 계획."]
+    out += [
+        "",
+        "<b>4. 투자 의미·다음 확인</b>",
+        "• 장기 암호데이터 보호·기관 간 호환성 대응. 인증서·전자서명·키관리·암호모듈·하드웨어 보안 모듈(HSM)·가상사설망(VPN)·금융 전산·시험/전환 수요.",
+        "• 예산·공급사·발주·매출 미공개. 서비스 중단·호환성·처리 지연 위험.",
+        "• 다음: 협의체 실제 출범 → 기준 확정 → 공동 시험환경 발주 → 은행별 계획·실증·검수·장애 복구 검증.",
+        "",
+        "<b>확인 수준</b>: 언론 본문 교차 확인. 금융위 원문·첨부, 최종 의무·예산·법제화·시행은 미확정 또는 미확인. 전체 근거는 동봉 PNG."
+    ]
+    extra=[line for line in lines if line.strip() and line not in known]
+    if extra:out.extend(["",*extra])
+    return "\n".join(out)
+
+def readable_alert(body):
+    """Presentation only: known factual layout plus lossless formatting.
+    Unknown alerts are never truncated, rewritten or reduced to a top-N list.
+    HTML links, stage qualifiers and all figures remain intact.
+    """
+    blocks=re.split(r"(?m)(?=^<b>누락 복구 \| )",body)
+    body="\n".join(compact_financial_roadmap(b) for b in blocks if b.strip())
+    out=[];links=[]
+    def flush_links():
+        if links:
+            out.append(" · ".join(links))
+            links.clear()
+    for raw in body.splitlines():
+        line=raw.strip()
+        if re.fullmatch(r'<a href="[^"]+">[^<]*</a>',line):
+            links.append(line)
+            continue
+        flush_links()
+        if not line:
+            if out and out[-1]!="":out.append("")
+            continue
+        if re.fullmatch(r"<b>[^<]+</b>",line) and out and out[-1]!="":
+            out.append("")
+        # Separate long plain-text bullets at sentence/semicolon boundaries.
+        # Do not break any HTML tags, entities, links, decimals or numbers.
+        if line.startswith("• ") and len(line)>100 and not any(x in line for x in ("<",">","&")):
+            parts=re.split(r"(?<=[가-힣][.])\s+|(?<=[가-힣0-9];)\s+",line[2:])
+            line="• "+parts[0]
+            more=["  - "+p for p in parts[1:] if p]
+        else:
+            more=[]
+        m=re.match(r"^(• )([^<>:&]{2,24}): (.+)$",line)
+        if m:line=m[1]+"<b>"+m[2]+"</b>: "+m[3]
+        out.extend([line,*more])
+    flush_links()
+    return "\n".join(out).strip()+"\n"
+
+
 def prepare():
     from scripts.ai_safety_policy_japan_statistics import dependencies
     alert=OUT/(PREFIX+"_alert.html")
@@ -622,6 +725,26 @@ def selftest():
         assert paths and q["numeric_charts"]>=2
         paths,q=render("정책 회의 개최 계획 보도\n• 시행 확정 아님",[],dependencies(),p)
         assert paths and q["numeric_charts"]==0
+    # Verify actual previously delivered factual layout without replaying it.
+    fsc=next(d for d in DOCS if d["key"].endswith("fsc_financial_roadmap_20261228"))
+    original="\n".join(["<b>"+html.escape("누락 복구 | "+fsc["day"]+" · "+fsc["title"])+"</b>","• 근거: 언론 보도·목표/계획, 당사자 확정과 구분",*["• "+html.escape(f) for f in fsc["facts"]],
+        "• 연합뉴스 추가: 신용정보원·코스콤도 참석. 대형사 책임자·전담조직·예산·전문인력 포함 계획과 주기적 보고, 핵심 시스템별 작업반, 외부 보안제품 암호기술 정보 공유, 공동 모의훈련 추진.",
+        "• 뉴스1 추가: 거래지원 심사 및 보안 정보 공개, 백서 신고수리·수시공시·안전성 확보 의무와 스테이블코인 발행 심사에도 차세대 보안 요건 반영 검토. 자율규제 우선, 법제화·시행 미확정.",
+        "• 근거 범위: 상세 기사 및 독립 보도 본문 교차 확인. 금융위 보도자료와 첨부 원문은 별도 확인 대상; 기사만으로 최종 의무·예산 확정 처리하지 않음.",
+        *['<a href="'+u+'">원문</a>' for u in (fsc["urls"][0],*fsc["urls"][2:])]])
+    short=readable_alert(original)
+    for value in ("12/23","12/28","2027년 1월","2031년","5단계","2027년 2분기","2027년 하반기","2027년 4분기","2028~2030년","신용정보원","코스콤","스테이블코인","발주·매출 미공개","금융위 원문·첨부","PQC"):
+        assert value in short,value
+    for url in (fsc["urls"][0],*fsc["urls"][2:]):assert url in short
+    assert len(plain(short))<len(plain(original))
+    assert "신규 확인 78억원" in readable_alert(original+"\n• 신규 확인 78억원")
+    assert "신용정보원" not in readable_alert("\n".join(x for x in original.splitlines() if not x.startswith("• 연합뉴스 추가:")))
+    unknown="• 확인: 1,300건 → 22,300건 이상. 공급계약 미확정.\n<a href=\"https://example.invalid/a\">원문</a>"
+    assert norm(plain(unknown))==norm(plain(readable_alert(unknown)))
+    # Preview artifact is not an alert and is never used by the send step.
+    OUT.mkdir(parents=True,exist_ok=True)
+    (OUT/(PREFIX+"_readability_preview.html")).write_text(short,encoding="utf-8")
+    print("ai_policy_readability_regression=PASS full_chars="+str(len(plain(original)))+" readable_chars="+str(len(plain(short))))
     print("ai_policy_evidence_regression=PASS")
 
 if __name__=="__main__":
