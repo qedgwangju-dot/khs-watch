@@ -35,6 +35,13 @@
       "observed_epoch": 1798442357.4820178,
       "retry_at_epoch": 1798449557.4820178,
       "denials": 7
+    },
+    "news.err.ee": {
+      "reason": "HTTPError",
+      "code": 403,
+      "observed_epoch": 1798443213.045713,
+      "retry_at_epoch": 1798464813.045713,
+      "denials": 1
     }
   }
 }
