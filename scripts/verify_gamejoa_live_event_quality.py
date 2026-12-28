@@ -737,6 +737,81 @@ class LiveQuality(unittest.TestCase):
                          ("26일", "25일"), ("장을 마감했다", "거래를 시작했다")):
             self.assertFalse(m.korean_index_snapshot(title, wire.replace(old, new), DAY))
 
+    def test_annual_profile_does_not_resurface_old_investment_as_new(self):
+        title = "가온전자 대표, 50조원 투자 결단[올해의 CEO]"
+        body = "가온전자는 6월 중장기 투자 계획을 발표했다. 지난 3분기 누적 실적은 역대 최대였다."
+        self.assertEqual(m.non_catalyst_context(title, body), "annual_executive_profile_without_new_disclosure")
+        self.assertFalse(m.non_catalyst_context(title, "가온전자는 이날 공급 계약을 체결했다. " + body))
+        self.assertFalse(m.non_catalyst_context(title + " 신규 투자", body))
+        self.assertFalse(m.non_catalyst_context(title.replace("[올해의 CEO]", ""), body))
+
+    def test_ministry_program_dates_and_proposals_outrank_slogans(self):
+        title = "산업부 장관, 차세대 SMR 공급망 이끌 것"
+        lead = "장관은 공급망을 주도하겠다고 밝혔다."
+        goals = ("장관은 내년부터 SMR 연구개발과 검증을 지원하겠다고 말했다. "
+                 "정부는 SMR 표준설계를 2028년까지 마치고 2035년까지 상용화한다는 목표다.")
+        body = lead + " " + goals
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), goals)
+        self.assertNotEqual(q.primary_headline_measure_core(title + " 일정 연기", body, DAY), goals)
+        self.assertNotEqual(q.primary_headline_measure_core(title.replace("SMR", "배터리"), body, DAY), goals)
+        title = "양자클러스터 3곳 산업화 준비…2곳 추가 지정 추진"
+        plan = "정부가 세 지역 양자클러스터의 지정 범위를 정했다. 내년에는 2개 내외의 클러스터 추가 지정도 추진한다."
+        self.assertEqual(q.primary_headline_measure_core(title, plan + " 앞서 행정예고했다.", DAY), plan)
+        self.assertNotEqual(q.primary_headline_measure_core(title + " 취소", plan, DAY), plan)
+
+    def test_cross_publisher_copy_needs_multiple_passages_figures_and_no_new_terms(self):
+        shared = ("실증 과정에서 확보한 자료는 협력업체에 순차적으로 전달된다. "
+                  "이날 협의체는 현장별 수요를 집계하고 지역별 준비 상황을 점검했다. "
+                  "각 부문 전문가들은 운영 상황을 검토하는 한편 시장 동향을 공유했다. ")
+        first = item(("한빛소재 기술 검증 추진", "한빛소재가 실증을 추진한다. " + shared +
+                      "시범 사업은 45개사에 125억원을 배분하며 인력은 700명이다."))
+        copy = item(("소재 국산화 공동실험 나선 한빛소재", "실험이 본격화된다. " + shared +
+                     "현장 인력은 700명, 예산은 125억 원, 참여사는 45개사다."), "https://other.example/b")
+
+        def same(a, b=first):
+            return m.same_quantified_reprint(a, b, m.reprint_evidence(a, stored=False))
+
+        self.assertTrue(same(copy))
+        self.assertFalse(same({**copy, "body_verified": False}))
+        self.assertFalse(same({**copy, "published": "2026-12-27"}))
+        self.assertFalse(same({**copy, "source_title": "다른기관의 공동실험"}))
+        for new in ("정정 ", "신규 수주 ", "목표가 상향 ", "2027년 5월 ", "예산 200억원 "):
+            self.assertFalse(same({**copy, "source_title": new + copy["source_title"]}))
+        for body in (copy["source_body"].replace("700명", "701명"), copy["source_body"].replace(shared, "")):
+            self.assertFalse(same({**copy, "source_body": body}))
+        self.assertFalse(m.source_event_identity(first))
+        self.assertFalse(m.source_event_identity(copy))
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([first], NOW)
+        entry = next(iter(tg.load_seen_state()["seen"].values()))
+        self.assertNotIn(shared, json.dumps(entry["source_reprint"], ensure_ascii=False))
+        self.assertTrue(same(copy, entry))
+        self.assertFalse(same(copy, {**entry, "source_body_digest": ""}))
+        with patch.object(tg, "_seen_match_trace", wraps=tg._seen_match_trace) as trace:
+            fresh, blocked = tg.filter_alerts_for_run_mode([copy], NOW, True)
+            self.assertEqual((len(fresh), len(blocked)), (0, 1))
+            self.assertEqual(trace.call_args.args[-1], "quantified_reprint")
+
+    def test_numbered_vote_uses_agenda_effective_month_and_actual_price_bands(self):
+        title = "배출권 가격 급등락 막는다…내년 1월부터 예비분 자동 공급"
+        caption = "정부, 제22차 배출권 할당위원회 개최\n"
+        vote = "정부는 26일 제22차 배출권 할당위원회를 개최했다고 밝혔다. '시장안정화예비분(K-MSR) 제도 운영방안'이 의결됐다."
+        action = "정부가 배출권 경매 공급량을 자동 조절하는 제도를 내년 1월 도입한다."
+        price = "배출권 발동가격은 하단 2만원, 1단계 상단 4만5000원, 2단계 상단 6만원이다."
+        first = caption + " ".join((action, vote, price))
+        alt = "탄소배출권 2만원 아래면 공급 축소…2027년 1월 시행"
+        other = "정부가 2027년 1월부터 탄소배출권 가격이 2만원 미만이면 공급을 줄이고 4.5만원과 6만원에 도달하면 추가 공급한다."
+        second = " ".join((other, vote.replace("(K-MSR)", ""), price.replace("4만5000원", "45,000원")))
+        key = self.assert_one_release((title, first), (alt, second), "institutional_release")
+        self.assertEqual(q.primary_headline_measure_core(title, first, DAY), action + " " + price)
+        self.assertEqual(q.primary_headline_measure_core(alt, second, DAY), other)
+        for a, b in (("22차", "23차"), ("26일", "25일"), ("의결됐다", "보류됐다"),
+                     ("시장안정화", "수급조절"), ("4만5000원", "4만6000원"),
+                     ("1월", "2월"), ("1단계 상단", "3단계 상단")):
+            self.assertNotEqual(key, m.source_event_identity(item((title.replace(a, b), first.replace(a, b)))))
+        self.assertFalse(m.numbered_threshold_decision(alt, second.replace("4.5만원", "4.6만원"), DAY))
+        self.assertFalse(m.numbered_threshold_decision(alt + " 연기", second, DAY))
+
     def test_issuer_project_forecast_binds_unrounded_amount_and_horizon(self):
         title = "가나다라에너지, 북해 가스전서 연평균 영업이익 기대"
         first = "가나다라에너지는 북해 가스전에서 2029년부터 22년간 연평균 약 1억3200만 달러(약 1800억원)의 영업이익을 거둘 것으로 추산했다."

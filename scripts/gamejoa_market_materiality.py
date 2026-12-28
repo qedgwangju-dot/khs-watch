@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 185
+VERSION = 186
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -2449,6 +2449,92 @@ def _verified_source_fact_keys(title: str, body: str, source_url: str) -> tuple[
 SOURCE_MONEY = r"(\d[\d,.\s조억만천백십]*?)\s*(달러|유로|위안|원)"
 
 
+_PRINT_VALUE = re.compile(
+    r"(?<![\d.,])([+-]?)(\d[\d,.조억만천백십 ]{0,24}?)\s*"
+    r"(달러|유로|위안|원|%포인트|%p|%|톤|t(?![a-zA-Z])|명|개사|건|척|MW|GW|TEU|가구|세대|개월|분기|"
+    r"주(?!가|년)|배(?!터)|대(?!한|비)|개(?!발)|호(?!기))"
+)
+_NEW_DEVELOPMENT = re.compile(
+    r"정정|수정|변경|추가\s*(?:합의|계약|수주)|속보|번복|공시|철회|연기|취소|중단|재개|확대\s*결정|"
+    r"반박|해명|오보|부인|신규|확정|최종|체결|승인|상향|하향|목표가|실적|장중|마감|개장|거래\s*정지|"
+    r"전망치|시행령|발효|잠정|본계약|양해각서|발주|낙찰자|입법예고|통과|가결|부결|반전|후속|"
+    r"공급계약|수주|합병|매각|철수|조기|연장|재협상|시한|[0-9]시\s*\d+분"
+)
+
+
+@lru_cache(maxsize=128)
+def _reprint_material(title: str, body: str, core: str) -> tuple:
+    """Numeric evidence plus source wording for releases without a structured event key."""
+    if not title or not body or not core or _NEW_DEVELOPMENT.search(title + " " + core):
+        return ()
+    lead = " ".join(source_sentences(source_reported_body(body))[:20])[:2800]
+    if re.search(r"정정|번복|철회|수정했|추가\s*계약|변경했|오보|부인했|연기했", lead):
+        return ()
+    terms = set()
+    source = " ".join((title, lead, core))
+    for sign, raw, unit in _PRINT_VALUE.findall(source):
+        value = korean_amount_value(raw)
+        if not value:
+            return ()
+        terms.add(sign + value + {"t": "톤", "%포인트": "%p"}.get(unit, unit))
+    if not 3 <= len(terms) <= 32:
+        return ()
+    # Historical comparisons can quote a different base year. Always protect
+    # the headline, displayed facts and every reported change to a deadline.
+    timing = " ".join(row for row in source_sentences(lead) if re.search(
+        r"부터|까지|개시|예정|납기|시행일|기한|공급일|변경|시점|적용일|상장일", row))
+    terms.update(re.findall(r"(?:20\d\d년|내년|올해|지난해|(?<!\d)\d{1,2}[월일])",
+                            " ".join((title, core, timing))))
+    words = re.sub(r"[^가-힣a-z]", "", lead.lower())[:1100]
+    return tuple(sorted(terms)), words
+
+
+@lru_cache(maxsize=128)
+def _reprint_anchors(words: str, stride: int) -> tuple:
+    # Persist only non-overlapping spans from a verified send, never its source body.
+    return tuple(hashlib.sha256(words[i:i+14].encode()).hexdigest()[:16]
+                 for i in range(0, len(words)-13, stride))
+
+
+def reprint_evidence(alert: dict, *, stored: bool) -> dict:
+    if not alert.get("body_verified"):
+        return {}
+    data = _reprint_material(str(alert.get("source_title") or ""), str(alert.get("source_body") or ""),
+                             str(alert.get("telegram_core_fact") or ""))
+    if not data:
+        return {}
+    terms, words = data
+    anchors = _reprint_anchors(words, 14 if stored else 1)
+    return {"terms": list(terms), "anchors": list(anchors)} if stored else {
+        "terms": frozenset(terms), "anchors": frozenset(anchors), "lead": frozenset(anchors[:350])}
+
+
+def same_quantified_reprint(current: dict, prior: dict, evidence: dict) -> bool:
+    """Fallback only: same subject, day, terms and several verbatim passages, not a topic block."""
+    if not evidence or not current.get("body_verified"):
+        return False
+    date = str(current.get("published") or "")[:10]
+    if (not re.fullmatch(r"20\d\d-\d\d-\d\d", date)
+            or date != str(prior.get("source_published_kst") or prior.get("published") or "")[:10]):
+        return False
+    old = (reprint_evidence(prior, stored=True) if prior.get("body_verified")
+           else prior.get("source_reprint") if prior.get("source_body_digest") else None)
+    if not isinstance(old, dict) or not old.get("anchors") or not evidence["terms"].issubset(old.get("terms") or ()):
+        return False
+    common = evidence["anchors"].intersection(old["anchors"])
+    if len(common) < 3 or not common.intersection(old["anchors"][:25], evidence["lead"]):
+        return False
+
+    def subjects(item):
+        title = re.split(r"[|｜]", str(item.get("source_title") or ""))[0]
+        return {word[i:i+3] for word in re.findall(r"[가-힣]{3,}|[a-z]{3,}", title.lower())
+                for i in range(len(word)-2)}
+
+    shared = subjects(current) & subjects(prior)
+    return bool(shared - {"올해에", "내년부", "년부터", "역대급", "최대치", "지난해", "사상최", "상최대",
+                          "전년비", "외국인", "글로벌", "본격화", "데이터", "반도체", "위원회", "대통령"})
+
+
 def korean_amount_value(raw: str) -> str:
     """Parse numeric Korean unit groups; never infer a missing number/unit."""
     raw = re.sub(r"[\s,]", "", raw)
@@ -4862,6 +4948,13 @@ def non_catalyst_context(title: str, body: str) -> str:
     lead = body[:950]
     if reason := public_program_context(title, lead):
         return reason
+    if (re.search(r"올해의\s*(?:CEO|경영인|기업인|인물|리더)|올해를\s*빛낸\s*(?:CEO|경영인|기업인)", title, re.I)
+            and not re.search(r"공시|경영권\s*변경|사임|취임|자사주\s*(?:매입|매수|소각)|신규\s*(?:투자|계약)|"
+                              r"계약\s*체결|인수\s*완료|가이던스\s*(?:상향|하향)", title)
+            and not re.search(r"(?:오늘|이날|새로|(?<!\d)\d{1,2}일)\s*.{0,75}?"
+                              r"(?:공시했|의결했|체결했|승인했|취득했|신규.{0,30}발표했)", lead)
+            and not additional_committed_execution(lead)):
+        return "annual_executive_profile_without_new_disclosure"
     if (re.search(r"연말\s*정산|근로\s*소득세|근로자.{0,18}(?:단일\s*세율|소득\s*공제)|"
                   r"종합\s*소득세.{0,16}(?:신고|환급)", title)
             and re.search(r"근로자|직장인|근로\s*소득|부양\s*가족|납세자|간소화\s*서비스", lead)
@@ -6033,8 +6126,69 @@ def public_works_release(title: str, text: str, published: str) -> tuple:
     return ()
 
 
+@lru_cache(maxsize=128)
+def numbered_threshold_decision(title: str, text: str, published: str) -> tuple:
+    """Identify the voted schedule, not every announcement by the same committee."""
+    start = re.compile(r"(내년|올해|20\d{2}년)\s*(1[012]|[1-9])월")
+    if (not start.search(title) or not re.search(r"시행|도입|공급|적용", title)
+            or re.search(r"검토|제안|연기|수정|제외|철회|번복|정정|무산|보류|재의결|개정|반발|논란", title)):
+        return ()
+    rows = source_sentences(source_reported_body(text))[:18]
+    lead = " ".join(rows[:10])
+    if not re.search(r"의결(?:했|됐|하였|되었)", lead) or re.search(r"부결|보류|철회|정정|연기됐|수정했", lead):
+        return ()
+    # A caption such as "제N차 ...위원회 개최" has no meeting date.
+    meetings = list(re.finditer(r"제\s*(\d{1,4})\s*(?:차|회)\s*([가-힣A-Za-z· ]{3,32}?위원회)"
+                                r"(?:를|가|에서)?\s*(?:개최(?:했|하|해)|열고|열었)", lead))
+    agenda = re.findall(r"['‘“\"]([^'’”\"]{4,65}?제도\s*운영\s*방안)['’”\"]", lead)
+    if len(meetings) != 1 or len(agenda) != 1:
+        return ()
+    meeting = meetings[0]
+    dates = re.findall(r"(?<!\d)(\d{1,2})일(?!\s*전)", lead[:meeting.start()][-85:])
+    if not dates or not (stamp := recent_source_dateline(published, dates[-1])):
+        return ()
+    board = re.sub(r"\s", "", meeting[2])
+    subject = canonical_source_fact(re.sub(r"\([^()]*\)", "", agenda[0]))
+    if board[:3] not in canonical_source_fact(title):
+        return ()
+
+    def month(match):
+        year = match[1]
+        return (stamp.year + (year == "내년") if year in ("내년", "올해") else int(year[:4]), int(match[2]))
+
+    months = {month(m) for m in start.finditer(title)}
+    actions = [row for row in rows[:10] if row.endswith(".") and board[:3] in canonical_source_fact(row)
+               and (date := start.search(row)) and months == {month(date)}
+               and re.search(r"도입한다|공급한다|시행한다|적용한다", row)]
+    if len(actions) != 1:
+        return ()
+    bands = []
+    for row in rows:
+        if not re.search(r"하단", row) or "상단" not in row or board[:3] not in canonical_source_fact(row):
+            continue
+        terms = re.findall(r"(하단|[1-9]단계상단)(?:기준)?(?:은|는)?" + SOURCE_MONEY, re.sub(r"\s", "", row))
+        labels = [label for label, _, _ in terms]
+        amounts = tuple(korean_amount_value(raw) for _, raw, _ in terms)
+        if (len(terms) < 3 or labels != ["하단"] + [f"{n}단계상단" for n in range(1, len(terms))]
+                or not all(amounts) or len({unit for _, _, unit in terms}) != 1
+                or any(Decimal(b) <= Decimal(a) for a, b in zip(amounts, amounts[1:]))):
+            return ()
+        bands.append((row, terms[0][2], amounts))
+    if len(bands) != 1:
+        return ()
+    row, unit, amounts = bands[0]
+    if any(currency != unit or korean_amount_value(n) not in amounts
+           for n, currency in re.findall(SOURCE_MONEY, title + " " + actions[0])):
+        return ()
+    key = ("threshold_vote", stamp.isoformat(), board, meeting[1], subject, *next(iter(months)), unit, amounts)
+    stated = {korean_amount_value(n) for n, c in re.findall(SOURCE_MONEY, actions[0]) if c == unit}
+    return key, (actions[0],) if set(amounts) <= stated else (actions[0], row)
+
+
 def institutional_release(title: str, text: str, published: str) -> tuple:
     """Identify a publication across different headline metrics, never by topic alone."""
+    if decision := numbered_threshold_decision(title, text, published):
+        return decision
     if (not re.search(r"예금|매출|실태조사|시장|산업|협회|協|착공|주택\s*공급|사업\s*기간|공사비", title)
             or re.search(r"정정|수정|상향|하향|철회|반박|잠정|확정|재공표|속보치|개정|계약|상장|체결|공시", title)):
         return ()
@@ -6477,7 +6631,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
                          r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
                          r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공|준공식|공업|물동량|주택\s*공급|사업\s*기간|공사비|"
-                         r"가스전|유전|광산|발전소", title, re.I)):
+                         r"가스전|유전|광산|발전소|시행|도입|적용", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])

@@ -6145,6 +6145,28 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # Keep planned stages and targets in the original sentences, not a slogan
+    # from a speech or a past administrative notice given as context.
+    if not re.search(r"연기|철회|정정|취소|중단|미정|무산|수정|확정|수주|승인", title):
+        if (re.search(r"공급망|실증|상용화", title) and re.search(r"부총리|장관|정부", title)):
+            for i, row in enumerate(rows[1:22], 1):
+                if (re.search(r"정부[는가]", row) and len(set(re.findall(r"20\d{2}년까지", row))) >= 2
+                        and re.search(r"설계|실증|검증", row) and re.search(r"상용화|양산", row)
+                        and re.search(r"목표|계획", row) and not re.search(r"과거|앞서|당초|무산|연기", row)
+                        and re.search(r"내년|올해|20\d\d년", rows[i-1])
+                        and re.search(r"실증|연구개발|검증", rows[i-1])
+                        and any(term in row and term in rows[i-1] for term in re.findall(
+                            r"[A-Z]{3,}|반도체|소형원전|이차전지|수소|양자|우주|원자로|배터리", title))):
+                    if fact := joined(rows[i-1], row):
+                        return fact
+        if (sector := re.search(r"[가-힣A-Za-z]{2,10}클러스터", title)) and "지정" in title:
+            for i, row in enumerate(rows[:5]):
+                if (sector[0] in row and "정부" in row and re.search(r"지정|착수", row)
+                        and i+1 < len(rows) and re.search(r"추가\s*지정.{0,8}추진", rows[i+1])
+                        and re.search(r"\d+\s*(?:곳|개)", rows[i+1])):
+                    if fact := joined(row, rows[i+1]):
+                        return fact
+
     if snapshot := market_materiality.korean_index_snapshot(title, source, published):
         _, quotes, flows = snapshot
         if fact := joined(quotes[0], *flows, *quotes[1:]) or joined(*quotes):
@@ -14671,6 +14693,8 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
             published_day = published.astimezone(base.KST).date()
             current_title = str(normalized.get("source_title") or normalized.get("original_news") or normalized.get("news") or "")
             current_fact = str(normalized.get("telegram_core_fact") or "")
+            reprint = ({} if market_materiality.source_event_identity(normalized)
+                       else market_materiality.reprint_evidence(normalized, stored=False))
             for prior in selected:
                 prior_published = detail_queue.parse_time(prior.get("published"))
                 if not prior.get("body_verified") or not prior_published:
@@ -14687,6 +14711,10 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                     break
                 if prior_published.astimezone(base.KST).date() != published_day:
                     continue
+                if (reprint and not market_materiality.source_event_identity(prior)
+                        and market_materiality.same_quantified_reprint(normalized, prior, reprint)):
+                    same_day_duplicate = True
+                    break
                 prior_title = str(prior.get("source_title") or prior.get("original_news") or prior.get("news") or "")
                 prior_fact = str(prior.get("telegram_core_fact") or "")
                 current_terms = market_materiality.named_supply_order_observation(
