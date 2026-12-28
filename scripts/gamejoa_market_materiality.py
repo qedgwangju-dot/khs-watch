@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 182
+VERSION = 183
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4817,10 +4817,51 @@ def retail_metric_scope_reason(title: str, lead: str) -> str:
     return ""
 
 
+def public_program_context(title: str, lead: str) -> str:
+    """A local allocation or an expert's proposal need not change issuers' cash flows."""
+    foreground = title + " " + lead
+    if (re.search(r"교육\s*(?:예산|경비|투자|지원)|인재\s*양성", title)
+            and LOCAL_AUTHORITY.search(foreground)
+            and re.search(r"관내|방과\s*후|학교\s*(?:교육|시설)|교육\s*환경|진로.{0,5}진학", lead)
+            and not re.search(r"전국|국가\s*예산|정부\s*예산|교육부|산업단지|설비투자", title)):
+        reason = "local_school_spending_not_issuer_investment"
+    elif (re.search(r"주택|매입\s*약정|임대\s*단지", title)
+          and re.search(r"착공.{0,10}(?:지원|단축|독려|지연)|착공\s*전담", title)
+          and re.search(r"지역\s*본부|지방자치단체|관할\s*지자체|LH\s*[가-힣]+본부", foreground)
+          and re.search(r"전담.{0,4}반|지원반|행정\s*절차|간담회", lead)):
+        reason = "housing_administration_not_construction_start"
+    elif (re.search(r"국고채|국채|재정증권", title)
+          and re.search(r"해야|혀야|려야|필요|제언|제안|촉구", title)
+          and re.search(r"연구원|교수|연구센터장|이코노미스트|연구위원", foreground)
+          and re.search(r"\s수\s*있|한다면|필요하|제안했|제언했|(?:되|하)면", lead)):
+        reason = "bond_policy_advice_without_issuance_change"
+    elif (re.search(r"직장인|근로소득세|월급|스텔스\s*증세", title)
+          and re.search(r"손볼까|바뀔까|개편될까|검토|가능성|논의", title)
+          and re.search(r"근로\s*소득세|과세\s*표준|과표\s*구간", lead)
+          and re.search(r"대안\s*중|논의할\s*가능성|검토\s*중|거론되", lead)):
+        reason = "household_tax_options_without_new_decision"
+    else:
+        return ""
+    # Keep the direct change even when a publisher frames the headline as advice.
+    for row in [title, *source_sentences(lead)]:
+        if PAST_ACTION.search(row):
+            continue
+        if (DIRECT_HEADLINE_CHANGE.search(row) or FORMAL_POLICY_EXECUTION.search(row)
+                or re.search(r"입찰\s*공고|낙찰|발주\s*확정|공급\s*계약|수주|공시|공사\s*중단|"
+                             r"PF\s*(?:부도|연체|위기)|착공(?:을\s*)?(?:했다|한다|\s*확정)|"
+                             r"(?:발행|입찰)(?:량|액|규모|계획)?(?:을|를)?\s*(?:발표|확정|변경|축소|확대)|"
+                             r"(?:법안|개정안|세제개편안).{0,22}(?:통과|의결|대표발의|제출|공포|시행|확정)|"
+                             r"(?:금리|수익률|주가).{0,24}\d+(?:\.\d+)?\s*(?:bp|%p|%포인트)", row, re.I)):
+            return ""
+    return reason
+
+
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     # Payroll examples and historical penalties are not issuer earnings.
     lead = body[:950]
+    if reason := public_program_context(title, lead):
+        return reason
     if (re.search(r"연말\s*정산|근로\s*소득세|근로자.{0,18}(?:단일\s*세율|소득\s*공제)|"
                   r"종합\s*소득세.{0,16}(?:신고|환급)", title)
             and re.search(r"근로자|직장인|근로\s*소득|부양\s*가족|납세자|간소화\s*서비스", lead)
