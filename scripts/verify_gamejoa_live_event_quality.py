@@ -72,6 +72,64 @@ class LiveQuality(unittest.TestCase):
                     self.assertEqual((len(fresh), len(blocked)), (0, 1))
         return key
 
+    def test_industry_reserve_plan_balance_and_reduction_are_one_release(self):
+        title = "해약준비금 손질에 보험사 배당 여력 확대"
+        basis = ("26일 금융당국에 따르면 올해 9월 말 기준 67조6000억원인 보험업권의 해약환급금준비금은 "
+                 "이번 제도 개선으로 28조8000억원까지 줄어들 전망이다.")
+        split = "업권별 감소 규모는 생명보험사 24조3000억원, 손해보험사 14조4000억원으로 추산된다."
+        when = "금융당국은 내년 1월 감독규정을 개정해 올해 말 결산부터 적용할 계획이다."
+        context = "보험사의 해약환급금준비금 감소로 주주환원 여력이 늘어날 전망이다."
+        body = " ".join([context, basis, split, when])
+        other_title = "보험사 배당여력 높여주고 과당경쟁 제동"
+        other = ("보험사는 해약환급금준비금(해준금) 부담으로 배당을 하지 못했다. "
+                 "26일 금융위원회에 따르면 보험업권 전체 해준금은 지난해 34조원에서 올해 9월 말 67조6000억원으로 늘었다. "
+                 "제도 개선으로 해준금은 약 39조원(생보사 약 24조원, 손보사 약 14조원) 줄고 자본비율도 개선될 전망이다.")
+        key = self.assert_one_release((title, body), (other_title, other), "institutional_release")
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertTrue(m.core_focus_aligned(title, core))
+        self.assertIn("28조8000억원", core)
+        self.assertIn(when, core)
+        other_core = q.primary_headline_measure_core(other_title, other, DAY)
+        self.assertTrue(m.core_focus_aligned(other_title, other_core))
+        self.assertIn("약 39조원", other_core)
+        for old, new in (("26일", "25일"), ("9월", "8월"), ("67조", "68조"), ("금융위원회", "증권사"),
+                         ("39조", "38조"), ("생보사", "타기관"), ("14조", "15조"), ("줄고", "늘고")):
+            self.assertNotEqual(key, m.source_event_identity(item((other_title, other.replace(old, new)))))
+        for change in ("이사회 배당 결정", "감독규정 시행", "추정치 수정", "적용일 연기"):
+            self.assertNotEqual(key, m.source_event_identity(item((title + " " + change, body))))
+        self.assertFalse(m.insurer_reserve_release(title, body + " 보험사는 주당 500원 배당을 결정했다.", DAY))
+
+    def test_conflict_motives_without_new_action_do_not_replay_a_market_move(self):
+        title = "양국 견제까지 노리나…공습 이유"
+        body = "하루 전 공습의 배경이 분석된다. 유가의 불확실성을 키울 수 있다."
+        self.assertIn("geopolitical_motive", m.non_catalyst_context(title, body))
+        self.assertFalse(m.non_catalyst_context("북부 항만 공습", body))
+        for action in ("국제유가는 배럴당 4% 급등했다.", "원유 공급을 중단했다.",
+                       "양국이 휴전에 합의했다.", "군이 추가 공습을 단행했다."):
+            self.assertFalse(m.non_catalyst_context(title, action + " " + body))
+        market_title = "공습에 달러 강세, 가상화폐 가격 하락"
+        market_body = ("국채 10년물 금리는 1bp 하락했다. 달러현물지수가 전 거래일보다 0.3% 상승했다. "
+                       "반면 비트코인은 3% 넘게 하락했다.")
+        core = q.primary_headline_measure_core(market_title, market_body, DAY)
+        self.assertIn("0.3%", core)
+        self.assertIn("3% 넘게", core)
+        self.assertNotIn("국채", core)
+
+    def test_core_keeps_transition_schedule_and_divestiture_cash_basis(self):
+        plan = ("금융위원회는 금융권 공동망 전환 방안을 논의했다. 내년 1월 협의체를 구성해 전환 로드맵을 마련한다. "
+                "우선 전환 대상은 공동망과 대형 금융사다.")
+        self.assertEqual(plan, q.primary_headline_measure_core("금융권 결제망 전환 대비", plan, DAY))
+        deal = ("예시지주가 경영권을 6000억원에 매각하지만 투자차익은 미미할 전망이다. "
+                "이번 지분의 투자원가는 1962억원인 반면 순현금은 약 2000억원에 그친다.")
+        self.assertEqual(deal, q.primary_headline_measure_core("예시지주, 장기 투자 사실상 본전", deal, DAY))
+
+    def test_supply_notice_uses_the_actual_counterparty_particle(self):
+        for issuer, partner in (("예시산업은", "고객사와"), ("예시테크는", "제조업체와"), ("예시기계는", "공급원과")):
+            title = f"{issuer[:-1]} 수주공시 - 반도체 기판 검사장비 68.6억원"
+            body = (f"{issuer[:-1]}(420770){issuer[-1]} 반도체 기판 검사장비에 관한 단일판매 공급계약체결을 26일에 공시했다. "
+                    f"계약 상대방은 {partner[:-1]}이고, 계약금액은 68.6억원 규모다.")
+            self.assertIn(issuer + " " + partner, q.primary_headline_measure_core(title, body, DAY))
+
     def test_bok_rewrites_require_dated_annual_report_and_same_outlook(self):
         body = ("한국은행이 내년 물가상승률이 상당 기간 목표 수준인 2%를 웃돌 것으로 전망했다. "
                 "한은은 26일 '2027년 통화신용정책 운영방향'을 발표했다.")

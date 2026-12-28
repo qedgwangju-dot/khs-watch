@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 187
+VERSION = 188
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4948,6 +4948,20 @@ def non_catalyst_context(title: str, body: str) -> str:
     lead = body[:950]
     if reason := public_program_context(title, lead):
         return reason
+    # The motive for an already reported action isn't a second market event.
+    # Keep the event itself, measured reactions and independently reported follow-ups.
+    if (re.search(r"공습|폭격|군사\s*작전|무력\s*충돌|봉쇄|경제\s*제재", title)
+            and re.search(r"이유|배경|노림수|속내|왜\s*했|무엇을\s*노렸", title)
+            and not re.search(r"속보|추가\s*(?:공습|공격|제재)|재공습|재개|휴전\s*(?:합의|타결)|"
+                              r"보복\s*(?:공격|공습|조치)|공급\s*(?:중단|차질)|수출\s*금지|"
+                              r"급등|급락|상승|하락|돌파|폭등|폭락|거래\s*정지", title)
+            and not re.search(r"(?:유가|원유|환율|금리|달러|선물|지수|주가|비트코인|운임|증시|금값)"
+                              r".{0,65}?\d+(?:\.\d+)?\s*(?:%|bp|달러|원|포인트).{0,20}?"
+                              r"(?:올랐|뛰었|내렸|떨어졌|상승|[하급]락|돌파|급등)|"
+                              r"(?:선적|생산|공급|수출|수입|통항|운항|운송|협상).{0,18}(?:중단|중지|재개|차단|금지)(?:했|됐|하기로)|"
+                              r"(?:추가\s*(?:공습|공격|제재)|보복\s*(?:공격|조치)|항만\s*봉쇄|휴전|금수).{0,22}"
+                              r"(?:단행했|개시했|가했|발표했|시작했|발효됐|합의했|체결했)", lead, re.I)):
+        return "geopolitical_motive_without_new_action_or_market_move"
     if (re.search(r"올해의\s*(?:CEO|경영인|기업인|인물|리더)|올해를\s*빛낸\s*(?:CEO|경영인|기업인)", title, re.I)
             and not re.search(r"공시|경영권\s*변경|사임|취임|자사주\s*(?:매입|매수|소각)|신규\s*(?:투자|계약)|"
                               r"계약\s*체결|인수\s*완료|가이던스\s*(?:상향|하향)", title)
@@ -6234,8 +6248,58 @@ def indexed_survey_release(title: str, text: str, published: str) -> tuple:
     return next(iter(reports.items())) if len(reports) == 1 else ()
 
 
+def insurer_reserve_release(title: str, text: str, published: str) -> tuple:
+    """A regulator's industry estimate, not an individual dividend or a rule taking effect."""
+    if not re.search(r"해약(?:환급금)?\s*준비금|해준금|보험사.{0,10}배당", title):
+        return ()
+    lead = text[:1800]
+    if (re.search(r"정정|수정|번복|철회|변경|확정|시행|의결|개정|공시|배당\s*(?:결정|발표)|주당|이사회|"
+                  r"추가\s*(?:대책|완화)|연기|발효", title)
+            or re.search(r"정정했|수정했|의결했|개정됐다|시행됐다|배당.{0,10}결정했|이사회.{0,15}공시했", lead)
+            or not re.search(r"보험업권|보험업계", lead)):
+        return ()
+    rows = source_sentences(lead)
+    money = r"(\d[\d,.]{0,10}\s*조(?:\s*\d[\d,천백십]{0,8}\s*억)?)\s*원"
+    basis = [(row, m) for row in rows if re.search(r"해약(?:환급금)?\s*준비금|해준금", row)
+             if (m := re.search(r"(?<!\d)(\d{1,2})일\s*금융(?:당국|위(?:원회)?)에\s*따르면.{0,70}?"
+                                r"(올해|20\d\d년)\s*(1[0-2]|[1-9])월\s*말\s*(?:기준\s*)?" + money, row))]
+    if len(basis) != 1:
+        return ()
+    base_row, source = basis[0]
+    date = recent_source_dateline(published, source[1])
+    balance = korean_amount_value(source[4])
+    if not date or not balance or int(source[3]) > date.month or source[2] not in ("올해", f"{date.year}년"):
+        return ()
+    # One wire gives the projected balance, another gives the reduction. Only
+    # compare estimates at wire precision with BOTH segment breakdowns present.
+    target = re.search(r"제도\s*개선으로\s*" + money + r"까지\s*줄어들", base_row)
+    if target and (remaining := korean_amount_value(target[1])):
+        reduction = Decimal(balance) - Decimal(remaining)
+        split = next((row for row in rows if re.search(r"업권별\s*감소", row)), "")
+        timeline = next((row for row in rows if re.search(r"감독규정.{0,15}개정.{0,30}적용할\s*계획", row)), "")
+        evidence = (base_row, timeline) if timeline else (base_row, split)
+    else:
+        split = next((row for row in rows if re.search(r"제도\s*개선으로.{0,85}줄고", row)), "")
+        estimate = re.search(r"(?:해준금|해약(?:환급금)?준비금)은\s*약\s*" + money + r"\s*\(", split)
+        if not estimate or not (delta := korean_amount_value(estimate[1])):
+            return ()
+        reduction = Decimal(delta)
+        evidence = (base_row, split)
+    breakdown = re.search(r"(?:생명보험사|생보사)\s*(?:약\s*)?" + money
+                          + r"\s*[,·]\s*(?:손해보험사|손보사)\s*(?:약\s*)?" + money, split)
+    if not breakdown or not (life := korean_amount_value(breakdown[1])) or not (nonlife := korean_amount_value(breakdown[2])):
+        return ()
+    amounts = reduction, Decimal(life), Decimal(nonlife)
+    if min(amounts) <= 0 or reduction >= Decimal(balance) or abs(reduction - sum(amounts[1:])) > 10**12:
+        return ()
+    rounded = tuple(str((v / 10**12).quantize(Decimal(1), rounding="ROUND_HALF_UP")) for v in amounts)
+    return ("insurer_reserve_plan", date.isoformat(), source[3], balance, *rounded), evidence
+
+
 def institutional_release(title: str, text: str, published: str) -> tuple:
     """Identify a publication across different headline metrics, never by topic alone."""
+    if reserve := insurer_reserve_release(title, text, published):
+        return reserve
     if decision := numbered_threshold_decision(title, text, published):
         return decision
     if survey := indexed_survey_release(title, text, published):
@@ -6680,7 +6744,7 @@ def reported_market_event(title: str, text: str, published: str) -> str:
             _BENCHMARK_TITLE.search(title)
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|칩\s*수출|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
-                         r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
+                         r"물가|인플레|가격\s*인상|주가\s*누르기|배당|해약(?:환급금)?\s*준비금|해준금|자사주|상속세|증여세|시행령|전문가\s*TF|"
                          r"예금|실태조사|시장|산업|협회|協|코스피|코스닥|예약|협약식|기공식|착공|준공식|공업|물동량|주택\s*공급|사업\s*기간|공사비|"
                          r"가스전|유전|광산|발전소|시행|도입|적용|연구개발|R&D|조사|지수|전망", title, re.I)):
         return ""

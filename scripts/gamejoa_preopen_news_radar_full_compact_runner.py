@@ -6145,6 +6145,33 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # Prefer the two named market moves over a third asset's background rate.
+    if (re.search(r"달러\s*강세", title) and re.search(r"(?:가상화폐|비트코인).{0,12}하락", title)):
+        for i, row in enumerate(rows[:12]):
+            if not re.search(r"달러.{0,12}지수.{0,34}\d+(?:\.\d+)?%.{0,10}상승했다", row):
+                continue
+            bitcoin = next((r for r in rows[i+1:i+5] if re.search(
+                r"비트코인.{0,20}\d+(?:\.\d+)?%.{0,10}하락했다", r)), "")
+            lead = rows[i-1] if i else ""
+            if (any(event in lead and event in title for event in ("공습", "제재", "봉쇄", "폭격", "금리", "관세"))
+                    and (fact := joined(lead, row, bitcoin))):
+                return fact
+            if fact := joined(row, bitcoin):
+                return fact
+    if re.search(r"금융권|인터넷뱅킹|카드결제", title) and re.search(r"전환|대비|바꾼다", title):
+        for i, row in enumerate(rows[:8]):
+            if (re.search(r"금융위원회|금융위[가는]", row) and re.search(r"전환.{0,35}논의했다", row)
+                    and i + 2 < len(rows) and re.search(r"\d+월.{0,45}(?:로드맵|일정)", rows[i+1])
+                    and re.search(r"우선\s*전환\s*대상", rows[i+2])):
+                if fact := joined(*rows[i:i+3]) or joined(row, rows[i+1]):
+                    return fact
+    if re.search(r"본전|투자\s*(?:차익|회수|수익률)", title):
+        for i, row in enumerate(rows[:7]):
+            if (re.search(r"(?:경영권|지분).{0,40}매각", row) and re.search(r"투자차익|투자수익", row)
+                    and i + 1 < len(rows) and re.search(r"투자원가.{0,24}원.{0,40}순현금.{0,16}원", rows[i+1])
+                    and (fact := joined(row, rows[i+1]))):
+                return fact
+
     # A pending regulatory discussion is not an approval or a historical licensing deal.
     if (re.search(r"허가\s*임상|임상.{0,8}(?:앞둬|눈앞|논의|협의|추진)", title)
             and not re.search(r"승인|불허|보류|철회|중단|반려|실패|정정", title)):
@@ -6326,6 +6353,14 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
 
     if publication := market_materiality.institutional_release(title, source, published):
         key, evidence = publication
+        if key[0] == "insurer_reserve_plan" and market_materiality.focus_kind(title) == "shareholder":
+            for row in rows[:20]:
+                if (not re.search(r"해약(?:환급금)?\s*준비금|해준금", row)
+                        or not re.search(r"배당|주주환원", row) or row in evidence):
+                    continue
+                measured = next((r for r in evidence if re.search(r"제도\s*개선으로", r)), "")
+                if (fact := joined(row, *evidence) or joined(row, measured)) and market_materiality.core_focus_aligned(title, fact):
+                    return fact
         if (key[0] == "bok_resident_fx" and re.search(r"기업\s*달러화?\s*예금", title)
                 and re.search(r"기업\s*달러화?\s*예금\s*잔액[은이]", evidence[0])):
             if fact := joined(*evidence) or complete(evidence[0]):
@@ -7025,10 +7060,11 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
                         core += ' ' + rows[index + 2]
                     return complete(core)
             if re.search(r"수주공시", title):
-                product = re.search(r"는\s*([^.!?]{2,60}?)에\s*관한\s*단일판매", source)
+                product = re.search(r"[은는]\s*([^.!?]{2,60}?)에\s*관한\s*단일판매", source)
                 terms = re.search(r"계약\s*상대방은\s*([^,]{2,40}?)(?:\s*주식회사)?이고,\s*계약금액은\s*(" + market_materiality.SOURCE_MONEY + r")", source)
                 if product and terms and re.search(rf"{re.escape(issuer[1])}\(\d{{6}}\).*공시했다", source):
-                    core = f"{issuer[1]}는 {terms[1]}과 {terms[2]} 규모 {product[1]} 계약을 공시했다."
+                    with_party = "와" if korean_topic_particle(terms[1]) == "는" else "과"
+                    core = f"{issuer[1]}{korean_topic_particle(issuer[1])} {terms[1]}{with_party} {terms[2]} 규모 {product[1]} 계약을 공시했다."
                     period = re.search(r"이번\s*계약의\s*기간은\s*(20\d{2}년\s*\d{1,2}월\s*\d{1,2}일)\s*부터\s*(20\d{2}년\s*\d{1,2}월\s*\d{1,2}일)까지", source)
                     if period:
                         core += f" 기간은 {period[1]}부터 {period[2]}까지다."
