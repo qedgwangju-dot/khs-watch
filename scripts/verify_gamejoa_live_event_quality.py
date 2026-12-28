@@ -72,6 +72,104 @@ class LiveQuality(unittest.TestCase):
                     self.assertEqual((len(fresh), len(blocked)), (0, 1))
         return key
 
+    def test_subsidiary_private_debt_across_midnight_and_radar_lanes(self):
+        first = item(("알파텍 홀딩스, 자회사 3억 엔 사채 발행",
+                      "알파텍 자회사가 총 3억 엔 사채를 사모 방식으로 발행했으며 연 5.0%와 신주 인수 우선권을 부여했다."))
+        second = item(("알파텍, 자회사 3억엔 사채 발행으로 자금 확보",
+                       "자회사가 3억엔 규모 사모사채를 발행해 자금을 확보했다. 연 5% 금리에 신주 우선권도 준다."),
+                      "https://other.example/bonds")
+        later = NOW + dt.timedelta(hours=13)
+        second["published"] = later.isoformat()
+
+        def repeat(alert):
+            return m.same_quantified_reprint(alert, first, m.reprint_evidence(alert, stored=False))
+
+        self.assertTrue(repeat(second))
+        for changed in (dict(second, published=(NOW + dt.timedelta(hours=25)).isoformat()),
+                        dict(second, source_title=second["source_title"].replace("알파텍", "베타텍")),
+                        dict(second, body_verified=False),
+                        dict(second, source_title="정정 " + second["source_title"]),
+                        dict(second, source_body=second["source_body"].replace("5%", "6%")),
+                        dict(second, source_body=second["source_body"] + " 만기를 연장했다."),
+                        dict(second, source_body=second["source_body"] + " 만기는 2028년 3월 1일이다.")):
+            self.assertFalse(repeat(changed))
+        tg.record_seen_alerts([first], NOW)
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            fresh, blocked = tg.filter_alerts_for_run_mode([second], later, False)
+            self.assertEqual((len(fresh), len(blocked)), (0, 1))
+
+    def test_intraday_snapshot_stays_stale_after_midnight(self):
+        a = dict(source_title="코스피 1.7% 하락, 기관 순매수 [오후시황]", published=DAY + "T14:19+09:00")
+        self.assertFalse(q.is_stale_intraday_market_report(a, NOW.replace(hour=14, minute=30)))
+        for lane in ("live", "preopen"):
+            with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                then = NOW + dt.timedelta(hours=13)
+                self.assertTrue(q.is_stale_intraday_market_report(a, then))
+                self.assertFalse(q.is_stale_intraday_market_report(dict(a, source_title="코스피 하락 마감"), then))
+                self.assertFalse(q.is_stale_intraday_market_report(dict(a, source_title="뉴욕증시 장중 상승"), then))
+
+    def test_financial_words_are_not_evidence_of_investable_news(self):
+        cases = [
+            ("개인 주식 매수 고민", "방송인이 투자자의 사연을 유튜브에서 상담했다."),
+            ("반도체 종목 공략법", "방송에서 어드바이저가 투자 전략을 추천했다."),
+            ("지방 재정 우수, 교부세 8억원 확보", "장관상을 받아 인센티브로 교부세를 받았다."),
+            ("창업패키지 주관기관 선정", "창업 지원과 멘토링을 맡는다."),
+            ("초기창업패키지 주관기관 선정…창업기업 육성", "첫 투자유치까지 창업을 지원한다."),
+            ("자회사 사채 발행 부각되며 주목", "저금리 기대가 매수세로 이어진 것으로 보입니다."),
+            ("비트코인 우위 지속", "시장 전망 보고서에서 가격 핵심 변수를 지목했다."),
+            ("방산 기업과 LOI 체결", "구속력이 없는 의향서로 계약 당사자를 정하지 않았다."),
+            ("주당 150표 의결권 정관 공개", "정관의 채택일과 효력 발생일은 공란이다."),
+            ("공모액 전액 신탁 예치", "기업인수목적회사가 지난주 IPO를 마쳤다."),
+        ]
+        for title, body in cases:
+            with self.subTest(title=title):
+                self.assertTrue(m.non_catalyst_context(title, body))
+        self.assertFalse(m.non_catalyst_context("신규 수주 공시", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context("방산사와 LOI 체결", "구속력 없는 의향서에 최소 구매 조건을 명시했다."))
+
+    def test_direct_terms_replace_questions_and_ancillary_filing_text(self):
+        title = "중앙산업, 베타전기 지분 36% 확보해 자회사 편입"
+        lead = "중앙산업은 베타전기 주식을 취득해 지분 36%를 확보했다고 공시했다."
+        other = "중앙산업은 공정거래위원회에 계열편입을 신고할 예정이다."
+        self.assertEqual(q.primary_headline_measure_core(title, lead + " " + other), lead)
+        self.assertFalse(q.primary_headline_measure_core(title, lead.replace("36%", "30%")))
+        question = "김 기자, 로봇 핵심 기술 수출까지 통제한다고요?."
+        a = item(("중국 휴머노이드 기술 수출통제", "중국이 29일부터 로봇 기술 수출 통제에 나섭니다."))
+        self.assertIn("interview_question_not_a_reported_fact",
+                      q.source_core_fact_errors(dict(a, telegram_core_fact=question)))
+
+    def test_two_material_facts_survive_the_rendered_headline_check(self):
+        cases = [
+            ("알파투자, ETH 공급량 5% 확보..자사주 매입",
+             "알파투자는 이더리움(ETH) 보유량이 늘어 전체 ETH 공급량의 5.00%에 도달했으며 보유액을 발표했다. "
+             "회사는 지난 한 주 동안 보통주 약 200만 주를 총 300억원에 매입했다고 밝혔다.",
+             ("5.00%", "자사주", "300억원")),
+            ("보험규제 풀려...현대해상 배당·주주환원 나설까",
+             "금융당국이 보험업권의 건전성 규제를 일부 완화하는 안을 내놓았기 때문이다. "
+             "보험업권의 규제가 배당을 가로막아 이번 조치로 주주환원 확대 기대감이 나온다. "
+             "현대해상은 전 거래일보다 4.54% 오른 4만7200원에 주간 거래를 마쳤다.",
+             ("4.54%", "기대감")),
+        ]
+        for title, source, anchors in cases:
+            core = q.primary_headline_measure_core(title, source)
+            with self.subTest(title=title):
+                for anchor in anchors:
+                    self.assertIn(anchor, core)
+                self.assertTrue(m.core_focus_aligned(title, core))
+                self.assertFalse(q.source_core_fact_errors(dict(item((title, source)), telegram_core_fact=core)))
+
+    def test_personal_purchase_total_over_funding_subset_or_subsidiary_sales(self):
+        title = "베타식품 대표, 지분 1만주 매수"
+        trade = "금융감독원 전자공시시스템에 따르면 김 대표는 13차례에 걸쳐 베타식품 주식 1만주를 장내 매수했다."
+        source = (trade + " 이에 김 대표가 보유한 베타식품 주식은 1만1000주로 늘어났다. 지분율은 0.29%로 확대됐다. "
+                  "네 차례의 매입에 증여 자금 12억원을 활용했다. 해외법인 매출은 566억원으로 늘었다.")
+        self.assertEqual(q.primary_headline_measure_core(title, source), trade + " 지분율은 0.29%로 확대됐다.")
+        self.assertFalse(q.primary_headline_measure_core(title, source.replace("13차례", "이달").replace("1만주", "5천주")))
+        self.assertIn("incomplete_share_purchase_attribution", q.source_core_fact_errors(
+            dict(item((title, source)), telegram_core_fact="등의 대량보유상황보고서에 따르면 김 대표 12억원를 매수했습니다.")))
+        line = "가람건설은 이사에게 200억원을 단기 차입한 지 사흘 만에 세원에 190억원을 대여했다."
+        self.assertEqual(q.primary_headline_measure_core("가람건설, 200억 빌리고 세원에 190억 대여", line), line)
+
     def test_industry_reserve_plan_balance_and_reduction_are_one_release(self):
         title = "해약준비금 손질에 보험사 배당 여력 확대"
         basis = ("26일 금융당국에 따르면 올해 9월 말 기준 67조6000억원인 보험업권의 해약환급금준비금은 "
