@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "deliveries": {
+    "52248737950:1:ee73e164b03c8f9cdda9dbdec2d97bf0c854c4feebd28f15067975d7191ccf3c": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "8fe04569d1af3b7e6273"
+      ],
+      "source_urls": [
+        "https://www.aljazeera.com/video/newsfeed/2026/12/28/israeli-air-strike-interrupts-live-report-in-eastern-lebanon?traffic_source=rss"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "ee73e164b03c8f9cdda9dbdec2d97bf0c854c4feebd28f15067975d7191ccf3c",
+      "pending_sha256": "6772e3bc52826816b6f714b90f5cbe2402f752f9238d9d3ed40bd510b823c8ea",
+      "evidence_sha256": "a57e483a0533020268a19a78899ac442943668347f802eaff73b6295a8d35f2d",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-28T16:35:17+09:00",
+      "run_id": "52248737950",
+      "run_attempt": "1",
+      "code_sha": "1a692e464dcdec2cb5a1e171253e2d91a2250f9d",
+      "chunk_count": 1
+    }
+  }
+}
