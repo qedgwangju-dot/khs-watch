@@ -65,7 +65,28 @@
       "schedule_source": "https://www.boj.or.jp/about/calendar/index.htm"
     }
   },
-  "unconfirmed_deliveries": {},
+  "unconfirmed_deliveries": {
+    "2026-12-28|summary_of_opinions|summary of opinions at the monetary policy meeting on december 17 and 18 2026": {
+      "status": "unconfirmed",
+      "attempt_id": "52199850937:1:eea4e2773625872e516acff1",
+      "event_id": "2026-12-28|summary_of_opinions|summary of opinions at the monetary policy meeting on december 17 and 18 2026",
+      "signal_key": "eea4e2773625872e516acff1",
+      "run_id": "52199850937",
+      "baseline_signal_key": "564642da97a0bc5721cf40c2",
+      "title": "Summary of Opinions at the Monetary Policy Meeting on December 17 and 18, 2026",
+      "source": "Bank of Japan",
+      "published_at_kst": "2026-12-28T08:50:00+09:00",
+      "prepared_at_kst": "2026-12-28T10:10:20+09:00",
+      "png_sha256": "38f69bf5c084f181319e9abc2965e075ebc408631c277b9b86668d139eed7644",
+      "png_pages": [
+        {
+          "name": "boj_policy_report_01.png",
+          "sha256": "bb4a6549c0ac96473b0e6450eb49c1bb7a72d4e7ad1f8ee665c5bf7c2ebebf39",
+          "size": 617724
+        }
+      ]
+    }
+  },
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
