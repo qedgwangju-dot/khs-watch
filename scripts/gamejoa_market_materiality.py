@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 176
+VERSION = 177
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -4738,6 +4738,36 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     return ""
 
 
+def retail_metric_scope_reason(title: str, lead: str) -> str:
+    """Separate promotional channel/SKU growth from issuer results and broad demand."""
+    if not re.search(r"매출|판매(?:량|액|고|율)?|거래액|주문액|주문량", title):
+        return ""
+    if not re.search(r"\d[\d,.]*\s*(?:%|배|건|개|장)|신기록|역대\s*최대|최고치|급증|폭증|완판|품절", title):
+        return ""
+    # A segment metric may accompany a real company action or a market-wide print.
+    if re.search(r"공시|실적|가이던스|영업(?:이익|익|손실)|순이익|연결\s*매출|전사\s*매출|"
+                 r"신규\s*(?:공장|설비)|수주|공급\s*계약|인수|합병|감원|구조조정|불매|리콜|"
+                 r"점유율|출하|수출|시장\s*전체|산업\s*동향|소매\s*판매(?:액)?\s*지수|기존점|동일\s*매장", title):
+        return ""
+    if re.search(r"(?:연결|별도|전사|분기)\s*(?:기준\s*)?(?:실적|매출액?)\D{0,12}\d[\d,.]*\s*[억조]\s*원|"
+                 r"영업(?:이익|익|손실)\D{0,12}\d[\d,.]*\s*[억조]\s*원|(?:매출|이익)\s*전망.{0,20}(?:상향|하향)|"
+                 r"(?:통계청|산업통상부|국가데이터처|관세청).{0,25}(?:통계|집계|동향|발표)", lead):
+        return ""
+    channel = re.search(r"라이브\s*커머스|쇼핑\s*라이브|모바일\s*쇼핑|팝업\s*스토어|전용\s*판매\s*채널|"
+                        r"자체\s*(?:온라인몰|쇼핑몰|자사몰)|플래그십\s*스토어", lead)
+    campaign = re.search(r"(?:회당|방송당|점포당|방송\s*횟수|입점\s*브랜드|참여\s*브랜드|콘텐츠\s*경쟁력|"
+                         r"단독\s*판매|할인\s*행사|할인전|쇼핑\s*행사|판촉|신상품|특가전|기획전|사은품|한정판)", lead)
+    if channel and campaign:
+        return "channel_promotion_not_issuer_sales"
+    product = re.search(r"(?:출시|론칭|판매\s*시작)\s*(?:이후|후|한\s*지)|행사\s*상품|해당\s*제품|"
+                        r"브랜드.{0,32}(?:수요|공략|상품|제품)|(?:출시|판매)\s*\d+\s*(?:일|주|개월)\s*만", lead)
+    retail = re.search(r"편의점|백화점|대형마트|온라인몰|쇼핑|소비자|가맹점|매장|유통업계|소매업|"
+                       r"(?:뷰티|식품|패션|외식|의류|생활용품|스포츠)\s*(?:업계|브랜드|시장|수요)", lead)
+    if product and campaign and retail:
+        return "retail_product_promotion_not_issuer_sales"
+    return ""
+
+
 def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     if (re.search(r"결별설|이적설|불화설|계약\s*만료설|떠나나|재계약\s*불발설", title)
@@ -4800,7 +4830,7 @@ def non_catalyst_context(title: str, body: str) -> str:
             and re.search(r"이번\s*주|지난\s*한\s*주|[첫둘셋넷다섯]+째\s*주|한\s*주간", body[:500])
             and not re.search(r"속보|단독|정정|추가\s*공시|오늘\s*(?:공시|확정|체결)", title)):
         return "multi_event_weekly_recap_not_a_new_announcement"
-    if not re.search(r"매출|판매량|판매액|외국인\s*공략|마케팅|인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
+    if not re.search(r"매출|판매|주문량|주문액|거래액|외국인\s*공략|마케팅|인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
                      r"특별교부세|특교세|수익률|장기\s*투자|ETF", title, re.I):
         return ""
     # A fresh corporate action or a change in terms is a separate catalyst.
@@ -4810,6 +4840,8 @@ def non_catalyst_context(title: str, body: str) -> str:
                  r"규제\s*(?:강화|완화|시행)|편입\s*(?:확정|결정)", title):
         return ""
     lead = " ".join(body[:1100].split())
+    if scope := retail_metric_scope_reason(title, lead):
+        return scope
     if (re.search(r"외국인\s*공략|마케팅|고객\s*유치", title)
             and re.search(r"플래그십\s*(?:매장|스토어)|팝업\s*스토어", lead)
             and re.search(r"외국인.{0,15}매출|방문객", lead)
