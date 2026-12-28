@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 179
+VERSION = 180
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -1389,15 +1389,20 @@ def same_headline_event(title_a: str, title_b: str, fact_a: str = "", fact_b: st
         r"signed|launched|approved|filed|started|completed|closed", re.I,
     )
 
-    def stage(text: str) -> str:
+    def stage(title: str, fact: str) -> str:
+        # Background about an issuer's IPO is not the status of its orders.
+        if not re.search(r"상장|기업공개|\bIPO\b", title, re.I):
+            fact = re.sub(r"(?:상장|기업공개|IPO)(?:을|를)?\s*(?:추진|계획|검토)\s*"
+                          r"(?:중인|중에\s*있는|하고\s*있는)\s+", " ", fact, flags=re.I)
+        text = f"{title} {fact}"
         if completed.search(text):
             return "executed"
         if early.search(text):
             return "early"
         return "unstated"
 
-    left_stage = stage(f"{title_a} {fact_a}")
-    right_stage = stage(f"{title_b} {fact_b}")
+    left_stage = stage(title_a, fact_a)
+    right_stage = stage(title_b, fact_b)
     if left_stage != right_stage and "unstated" not in {left_stage, right_stage}:
         return False
     return True
@@ -5862,6 +5867,105 @@ def sales_change_observation(title: str, text: str) -> tuple:
     return ()
 
 
+def institutional_release(title: str, text: str, published: str) -> tuple:
+    """Identify a publication across different headline metrics, never by topic alone."""
+    if (not re.search(r"예금|매출|실태조사|시장|산업|협회|協", title)
+            or re.search(r"정정|수정|상향|하향|철회|반박|잠정|확정|재공표|속보치|개정|계약|상장|체결|공시", title)):
+        return ()
+    try:
+        day = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return ()
+    rows = source_sentences(text[:2400])[:18]
+    money = r"(\d[\d,.조억만천백십\s]{0,24})\s*(달러|원)"
+    observations = {}
+    for i, row in enumerate(rows):
+        if re.search(r"정정|수정|잠정|종전|추정치|조정했다|상향|하향", row):
+            continue
+        if "예금" in title and re.search(r"한국은행|한은", row) and re.search(r"거주자\s*외화예금\s*동향", row):
+            # The dollar balance is a component; use the same unrounded total for all currencies.
+            period = re.search(r"(?:(20\d\d)년\s*)?(?<!\d)(1[012]|[1-9])월\s*(?:거주자|말\s*기준)", row)
+            total = re.search(r"거주자\s*외화예금(?:\s*잔액)?[은이]\s*" + money, row)
+            if (period and total and total[2] == "달러" and re.search(r"발표|공개|공표", row)
+                    and not re.search(r"전망|예상|전월\s*(?:과|보다)\s*$", row)
+                    and (amount := korean_amount_value(total[1]))):
+                month = int(period[2])
+                year = int(period[1]) if period[1] else day.year - int(month > day.month)
+                if 0 <= 12 * (day.year - year) + day.month - month <= 2:
+                    observations[("bok_resident_fx", year, month, amount, total[2])] = (row,)
+            continue
+        agency = re.search(r"((?:한국|대한)[가-힣A-Za-z]{2,22}협회|[가-힣]{2,12}청|[가-힣]{2,12}부)"
+                           r"(?:은|는|이|가|에서)\s", row)
+        name = re.search(r"['‘“\"]([^'’”\"\n]{4,80}?(?:전망|실태조사|동향))['’”\"]", row)
+        date = re.search(r"(?<!\d)(\d{1,2})일", row)
+        if not agency or not name or not date or not re.search(r"발표|공개|내놨|공표", row):
+            continue
+        stamp = recent_source_dateline(published, date[1])
+        subject = re.sub(r"실태조사|동향|전망|\d+년", "", name[1])
+        shared_sector = any(t in title for t in re.findall(r"[가-힣A-Za-z]{3,}", subject)
+                            if t not in {"키워드", "국내외", "글로벌", "지난해", "산업별", "기업별"})
+        if not stamp or not (shared_sector or (len(agency[1]) >= 4 and agency[1][:-1] in title)):
+            continue
+        if name[1].endswith("전망"):
+            metric = r"(?:세계|글로벌).{0,18}시장\s*규모.{0,35}?" + money
+        else:
+            metric = r"(?:국내|기업).{0,24}(?:총\s*)?매출(?:액)?[은이가]\s*" + money
+        for detail in rows[i:i+2]:
+            value = re.search(metric, detail)
+            if (not value or not re.search(r"20\d\d년|올해|지난해|내년", detail)
+                    or re.search(r"정정|수정|상향|하향", detail)
+                    or not (amount := korean_amount_value(value[1]))):
+                continue
+            key = (agency[1], stamp.isoformat(), canonical_source_fact(name[1]), amount, value[2])
+            observations[key] = (row,) if detail == row else (row, detail)
+            break
+    return next(iter(observations.items())) if len(observations) == 1 else ()
+
+
+def reported_contract_volume(title: str, text: str, published: str) -> tuple:
+    """Bind a year-to-date count to the issuer, geography, cut-off and signed YoY rate."""
+    if (not re.search(r"공급\s*계약|수출\s*계약|수주|납품\s*계약", title)
+            or re.search(r"상장|전망|예상|계획|협상|제안|검토|추진|예정|잠정|확정|신규|정정|수정|금액|취소|철회|해지", title)):
+        return ()
+    issuer = re.match(r"^(?:\[(?:단독|속보|종합)\]\s*)?([가-힣A-Za-z0-9&.]{2,24})(?=[,，“‘'\s\"])", title)
+    growth = re.search(r"전년\s*(?:동기\s*)?(?:比|대비|보다)?\s*(\d+(?:\.\d+)?)%\s*"
+                       r"(↑|증가|늘|급증|성장|상승|↓|감소|줄|급감|하락)", title)
+    if not issuer or not growth or title.count("%") != 1:
+        return ()
+    try:
+        day = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return ()
+    region = r"유럽|중동|아시아|북미|남미|중남미|아프리카|동남아|미국|일본|중국|국내|해외"
+    regions = set(re.findall(region, title[issuer.end():]))
+    if not regions:
+        return ()
+    measure = re.search(r"공급계약|수출계약|수주|납품계약", re.sub(r"\s", "", title))[0]
+    found = {}
+    for row in source_sentences(text[:1600]):
+        if (not re.search(r"(?<![가-힣A-Za-z0-9])" + re.escape(issuer[1]) + r"(?:은|는|이|가)\s", row)
+                or measure not in re.sub(r"\s", "", row) or len(re.findall(r"\d[\d,]*\s*건", row)) != 1
+                or re.search(r"철회|예상|전망|취소|미체결|체결할|추정|조정|정정|수정|않았|협의|예정", row)
+                or not re.search(r"기록했|기록해|집계됐|체결했|달성했|수주했", row)):
+            continue
+        period = re.search(r"(올해|20\d\d년)\s*(?:1월?부터\s*|1월?\s*[~∼-]\s*)?(1[012]|[1-9])월까지", row)
+        if not period or set(re.findall(region, row[period.end():])) != regions:
+            continue
+        year = day.year if period[1] == "올해" else int(period[1][:4])
+        if (year, int(period[2])) > (day.year, day.month):
+            continue
+        count = int(re.search(r"(\d[\d,]*)\s*건", row)[1].replace(",", ""))
+        rate = _normalized_decimal_rate(growth[1])
+        rising = growth[2] in ("↑", "증가", "늘", "급증", "성장", "상승")
+        if "%" in row and (row.count("%") != 1 or not re.search(r"(?<![\d.])" + re.escape(rate)
+                              + (r"0*" if "." in rate else r"(?:\.0+)?") + r"%\s*"
+                              + (r"(?:증가|늘|급증|성장|상승)" if rising else r"(?:감소|줄|급감|하락)"), row)):
+            continue
+        key = (issuer[1].casefold(), measure, tuple(sorted(regions)), year, int(period[2]), count, rate, rising)
+        found[key] = row
+    return next(iter(found.items())) if len(found) == 1 else ()
+
+
 def outlet_sales_terms(title: str, text: str, day: dt.date) -> tuple:
     """Require a named outlet, exact date range, customer group and signed YoY rate."""
     if (not re.search(r"외국인|방한|관광객|고객|매출", title) or "플래그십" not in text
@@ -5894,6 +5998,7 @@ REPORTED_MARKET_PREFIXES = tuple(f"source_event:v2:{kind}:" for kind in (
     *BENCHMARK_STAGES,
     "disclosed_capex", "reported_sales_rate", "public_survey", "hbm_production", "bok_annual_guidance",
     "unsigned_chip_bill", "ex_dividend_report", "priced_disclosure", "outlet_sales", "policy_meeting",
+    "contract_volume", "institutional_release",
     "measured_investor_flow", "memory_shipment_forecast", "truce_expiry_strike", "chip_control_warning",
 ))
 
@@ -5905,7 +6010,8 @@ def reported_market_event(title: str, text: str, published: str) -> str:
             _BENCHMARK_TITLE.search(title)
             or re.search(r"한은|한국은행|배당락|순매[수도]|휴전|반도체|HBM|양산|D램|DRAM|낸드|투자|베팅|신공장|증설|매출|"
                          r"벤처|중소기업|창업기업|여성기업|제조업|제조기업|계약|수주|공급|외국인|방한|관광객|고객|"
-                         r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF", title, re.I)):
+                         r"물가|인플레|가격\s*인상|주가\s*누르기|배당|자사주|상속세|증여세|시행령|전문가\s*TF|"
+                         r"예금|실태조사|시장|산업|협회|協", title, re.I)):
         return ""
     try:
         day = dt.date.fromisoformat(published[:10])
@@ -5947,12 +6053,16 @@ def reported_market_event(title: str, text: str, published: str) -> str:
         return identity("memory_shipment_forecast", *terms)
     if details := disclosed_investment_breakdown(title, text):
         return identity("disclosed_capex", day.isoformat(), *map(canonical_source_fact, details))
+    if volume := reported_contract_volume(title, text, published):
+        return identity("contract_volume", *volume[0])
     if meeting := policy_meeting_terms(title, text, published):
         return identity("policy_meeting", *meeting)
     if outlook := price_outlook_survey(title, text, published):
         return identity("public_survey", *outlook[0])
     if survey := public_survey_observation(title, text, published):
         return identity("public_survey", *survey)
+    if publication := institutional_release(title, text, published):
+        return identity("institutional_release", *publication[0])
     if outlet := outlet_sales_terms(title, text, day):
         return identity("outlet_sales", *outlet)
     if sales := sales_change_observation(title, text):

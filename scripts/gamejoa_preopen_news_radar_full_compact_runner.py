@@ -6179,6 +6179,84 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
             if lead != outlook[0] and (fact := joined(lead, outlook[0])):
                 return fact
 
+    if volume := market_materiality.reported_contract_volume(title, source, published):
+        terms, report = volume
+        if report in rows and "%" not in report:
+            pos = rows.index(report) + 1
+            comparison = rows[pos] if pos < len(rows) else ""
+            rate = re.search(r"(\d+(?:\.\d+)?)%\s*(증가|늘|급증|상승|감소|줄|급감|하락)", comparison)
+            if (rate and re.match(r"^(?:이는\s*)?(?:지난해\s*같은\s*기간|전년\s*동기)", comparison)
+                    and not re.search(r"전망|예상|아니|않|다른|매출|이익|금액", comparison)
+                    and float(rate[1]) == float(terms[-2])
+                    and (rate[2] in ("증가", "늘", "급증", "상승")) == terms[-1]
+                    and (fact := joined(report, comparison))):
+                return fact
+        if fact := complete(report):
+            return fact
+
+    # Keep the currency breakdown separate from the total and corporate deposits.
+    if (re.search(r"달러\s*예금", title) and not re.search(r"기업|개인|법인|외국인|전망|추정|정정", title)
+            and (amount := re.search(r"(\d[\d,.억만천백십\s]*억(?:\s*[\d,천백십]+만)?)\s*달러", title))):
+        headline_value = market_materiality.korean_amount_value(amount[1])
+        release = next((r for r in rows[:12] if re.search(r"한국은행|한은", r)
+                        and re.search(r"\d{1,2}월\s*거주자\s*외화예금\s*동향", r)
+                        and re.search(r"거주자\s*외화예금[은이].{0,30}달러", r)), "")
+        for row in rows[:16]:
+            value = re.search(r"(?:통화별로는\s*)?(?:미국\s*)?달러\s*예금[이은]\s*(\d[\d,.억만천백십\s]*)달러", row)
+            if (value and headline_value and market_materiality.korean_amount_value(value[1]) == headline_value
+                    and not re.search(r"기업|개인|법인|전망|추정|지난해", row)
+                    and release != row and (fact := joined(release, row))):
+                return fact
+
+    if publication := market_materiality.institutional_release(title, source, published):
+        key, evidence = publication
+        if (key[0] != "bok_resident_fx" or ("외화예금" in title and not re.search(r"기업|개인|법인", title))):
+            if (fact := joined(*evidence)) and market_materiality.core_focus_aligned(title, fact):
+                return fact
+
+    # A completed acquisition supersedes last week's signing or timetable.
+    if (deal := re.search(r"^([가-힣A-Za-z0-9&.]{2,24})[,，]\s*([가-힣A-Za-z0-9&.]{2,24})\s+인수\s*완료\s*$", title)):
+        for row in rows[:6]:
+            if (row.startswith(deal[1]) and deal[2] in row and re.search(r"인수(?:를)?\s*(?:마쳤|완료했)", row)
+                    and not re.search(r"계획|예정|검토|부인|않|아니|철회|무산", row) and (fact := complete(row))):
+                return fact
+
+    if re.search(r"반복\s*매출|\bARR\b", title, re.I) and not re.search(r"목표|예상|전망|추정", title):
+        amount = re.search(r"(\d[\d,.]*)\s*억", title)
+        for row in rows[:8]:
+            if (amount and title[:3] in row and re.search(r"반복\s*매출|\bARR\b", row, re.I)
+                    and re.search(r"(?<![\d.])" + re.escape(amount[1]) + r"\s*억\s*원.{0,12}(?:기록|돌파|넘|달성)", row)
+                    and not re.search(r"목표|예상|전망|가정|추정|계획", row) and (fact := complete(row))):
+                return fact
+
+    if (outlook := re.search(r"(내년|올해|20\d\d년)\s*([A-Za-z가-힣0-9]+)\s*시장\s*(\d+(?:\.\d+)?)배", title)):
+        for row in rows[:18]:
+            if (outlook[1] in row and re.search(re.escape(outlook[2]) + r"\s*시장\s*규모", row)
+                    and re.search(r"(?<![\d.])" + re.escape(outlook[3]) + r"배", row)
+                    and re.search(r"억\s*(?:원|달러)", row) and re.search(r"분석|전망|예상|내다봤|것으로\s*봤", row)
+                    and not re.search(r"수정|정정|철회|않았", row) and (fact := complete(row))):
+                return fact
+
+    if (re.search(r"R&D|연구개발", title, re.I) and re.search(r"투입|지원|편성|배정", title)
+            and (budget := re.search(r"(?<![\d.])(\d[\d,]*)억", title))):
+        for i, row in enumerate(rows[:12]):
+            if (re.search(r"R&D|연구개발", row, re.I) and re.search(r"(?:계획|예정)이다|투입한다", row)
+                    and re.search(r"(?<![\d.])" + budget[1] + r"억\s*원", row)
+                    and ("내년" not in title or "내년" in row)
+                    and not re.search(r"취소|철회|반려|보류|감액|검토|중단", title + row)):
+                total = next((r for r in rows[i+1:i+4] if "과제" in r and "지원" in r
+                              and re.search(r"(?<![\d.])" + budget[1] + r"억\s*원", r)), "")
+                first = next((r for r in rows[i+1:i+5] if "1차" in r and "과제" in r and "우선 선정" in r
+                              and "억원" in r and not re.search(r"지난해|다른 사업|반면|제외|취소", r)), "")
+                if total:
+                    for pair in ((total, first), (row, first), (row, total)):
+                        if (fact := joined(*pair)) and market_materiality.core_focus_aligned(title, fact):
+                            return fact
+                if i and "사업" in rows[i-1] and "기술" in rows[i-1] and (fact := joined(rows[i-1], row)):
+                    return fact
+                if fact := complete(row):
+                    return fact
+
     if survey := market_materiality.price_outlook_survey(title, source, published):
         survey_row = complete(survey[1])
         if survey_row and "가격" in survey_row and market_materiality.core_focus_aligned(title, survey_row):
