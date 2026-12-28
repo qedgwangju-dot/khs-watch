@@ -851,6 +851,8 @@ def _seen_match_trace(link: str, event: str, body: str, entries: list[dict], rul
             prior.add("body")
         if link and link == prior_link:
             prior.add("url")
+        if rule == "quantified_reprint":
+            prior.add("reprint")
     return {"candidate": marker(link), "rule": rule, "prior": {k: sorted(v) for k, v in previous.items()}}
 
 
@@ -977,6 +979,14 @@ def filter_previously_seen_alerts(
             match_rule = "unchanged_body"
             matching_entries = [entry for entry in coarse_entries
                                 if entry.get("source_body_digest") == body_digest]
+        if (not matching_entries and not identity and body_digest
+                and (evidence := market_materiality.reprint_evidence(canonical, stored=False))):
+            for entry in recent:
+                if (not entry.get("source_event_identity")
+                        and market_materiality.same_quantified_reprint(canonical, entry, evidence)):
+                    matching_entries = [entry]
+                    match_rule = "quantified_reprint"
+                    break
         if not matching_entries and identity.startswith('source_event:v2:named_supply_order:') and supply_terms:
             match_rule = "supply_order"
             matching_entries = [entry for entry in recent
@@ -1124,6 +1134,7 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
         body_digest = market_materiality.verified_source_body_digest(canonical)
         edition = (_edition_excerpt_digests(canonical)
                    if body_digest and _edaily_edition(str(canonical.get("link") or "")) else set())
+        reprint = market_materiality.reprint_evidence(canonical, stored=True) if body_digest and not event_identity else {}
         for key in keys:
             existing = seen.get(key) if isinstance(seen.get(key), dict) else {}
             raw_lanes = existing.get("lanes")
@@ -1152,6 +1163,7 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
                 "source_fact_keys": fact_keys,
                 **({"source_edition_excerpts": sorted(edition)} if edition else {}),
                 "source_body_digest": body_digest,
+                "source_reprint": reprint,
                 "source_published_kst": str(alert.get("published") or ""),
                 "issuer_keys": issuer_keys,
                 "issuer_event_signature": event_signature,
