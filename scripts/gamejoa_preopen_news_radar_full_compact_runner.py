@@ -6374,6 +6374,43 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
             if (fact := joined(*evidence)) and market_materiality.core_focus_aligned(title, fact):
                 return fact
 
+    # A financing step is not a closed acquisition. Link the transaction to
+    # the adjacent source terms and preserve the distinction between fixed
+    # and conditional consideration.
+    if not re.search(r"정정|철회|거절|해지|부결|무산|취소|제안|연기|결렬|인수\s*완료", title):
+        if "어음" in title and "인수" in title:
+            price = re.search(market_materiality.SOURCE_MONEY, title)
+            for i, row in enumerate(rows[:12]):
+                if (price and re.sub(r"\s", "", price[0]) in {
+                        re.sub(r"\s", "", m[0]) for m in re.finditer(market_materiality.SOURCE_MONEY, row)}
+                        and re.search(r"인수\s*추진.{0,65}약속어음.{0,35}계약을\s*체결했", row)
+                        and i + 1 < len(rows)
+                        and re.search(r"대가로.{0,25}\d+(?:\.\d+)?%.{0,22}만기.{0,20}어음을\s*발행", rows[i+1])
+                        and (fact := joined(row, rows[i+1]))):
+                    return fact
+        if "지분" in title and "매각" in title and "최대" in title:
+            for i, row in enumerate(rows[:12]):
+                share = re.search(r"지분\s*(\d+(?:\.\d+)?%).{0,60}매각.{0,16}계약을\s*체결했", row)
+                if not (share and share[1] in re.findall(r"\d+(?:\.\d+)?%", title)
+                        and i + 1 < len(rows) and "기본대가" in rows[i+1].replace(" ", "")
+                        and re.search(r"조건부\s*대가", rows[i+1])):
+                    continue
+                for terms in rows[i+2:i+10]:
+                    if re.search(r"별도\s*거래|다른\s*거래|반면|정정|취소|재협상|변경됐", terms):
+                        break
+                    maximum = re.search(r"기본\s*대가와\s*조건부\s*대가를\s*합친\s*최대.{0,14}?"
+                                        + market_materiality.SOURCE_MONEY, terms)
+                    if (maximum and re.sub(r"\s", "", maximum[1] + maximum[2]) in {
+                            re.sub(r"\s", "", m[0]) for m in re.finditer(market_materiality.SOURCE_MONEY, title)}
+                            and (fact := joined(row, terms))):
+                        return fact
+        if "리츠" in title and "공개매수" in title:
+            for i, row in enumerate(rows[:28]):
+                if (re.search(r"리츠.{0,65}\d[\d,.\s조억만천백십]*(?:원|엔|달러|유로|위안).{0,40}공개매수를\s*(?:개시|시작)했다", row)
+                        and i + 1 < len(rows) and re.search(r"리츠\s*지분.{0,16}%.*상장폐지", rows[i+1])
+                        and (fact := joined(row, rows[i+1]))):
+                    return fact
+
     # A completed acquisition supersedes last week's signing or timetable.
     if (deal := re.search(r"^([가-힣A-Za-z0-9&.]{2,24})[,，]\s*([가-힣A-Za-z0-9&.]{2,24})\s+인수\s*완료\s*$", title)):
         for row in rows[:6]:

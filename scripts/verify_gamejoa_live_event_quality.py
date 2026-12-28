@@ -834,6 +834,47 @@ class LiveQuality(unittest.TestCase):
             with self.subTest(replacement=new):
                 self.assertNotEqual(key, m.source_event_identity(item((alt, second.replace(old, new)))))
 
+    def test_filing_date_is_not_the_announcement_date(self):
+        title = "한빛, 새봄 주식 전량 인수"
+        filing = ("한빛은 새봄을 인수하는 계약을 체결했으며 지분 가치는 300억원이라고 12월 16일 발표했다. "
+                  "주식 교환 방식이다. 이 내용은 회사가 12월 26일 공시한 중대변경보고서에도 담겼다.")
+        buyback = "예시기업, 자사주 매입 한도 40% 소진"
+        purchase = ("예시기업이 15일(현지시간) 자사주를 매입했으며 주총에서 승인한 한도를 40% 소진했다. "
+                    "회사는 거래소에 익일공시보고서를 제출했다.")
+        for name, body in ((title, filing), (buyback, purchase)):
+            self.assertEqual(m.assess(name, body, published=DAY)["reason"], "prior_announcement_reprinted_in_filing")
+            self.assertFalse(m.historical_disclosure_reprint(name, body, ""))
+            for new in ("인수 조건을 변경했다.", "이사회가 계획을 승인했다.", "거래를 완료했다.", "새로 공개했다."):
+                self.assertFalse(m.historical_disclosure_reprint(name, body + " " + new, DAY))
+        self.assertTrue(m.historical_disclosure_reprint(title, filing, "2027-01-02"))
+        self.assertFalse(m.historical_disclosure_reprint(title, filing.replace("16일", "24일"), DAY))
+        self.assertFalse(m.historical_disclosure_reprint(title, filing.split(" 이 내용")[0], DAY))
+        self.assertFalse(m.historical_disclosure_reprint(buyback, purchase, "2027-01-02"))
+        self.assertFalse(m.historical_disclosure_reprint(buyback, purchase.replace("15일", "25일"), DAY))
+        for term in ("임원", "회장", "이사회", "한도 상향", "소각 완료"):
+            self.assertFalse(m.historical_disclosure_reprint(term + " " + buyback, purchase, DAY))
+
+    def test_keep_deal_stage_and_conditional_consideration_together(self):
+        note = "한빛, 새봄 인수 추진 416만 달러 어음 확보"
+        agreement = ("한빛은 새봄 인수 추진을 위해 416만달러의 약속어음 취득 계약을 체결했다. "
+                     "한빛은 그 대가로 연 10% 금리에 만기 12개월인 약속어음을 발행한다.")
+        fact = q.primary_headline_measure_core(note, agreement, DAY)
+        self.assertIn("인수 추진", fact)
+        self.assertIn("만기 12개월", fact)
+        self.assertNotIn("만기 12개월", q.primary_headline_measure_core(note.replace("416", "16"), agreement, DAY))
+        sale = "한빛에너지 지분 10.67% 매각 최대 4억 달러"
+        detail = ("한빛에너지가 사업 지분 10.67%를 새봄에 매각하는 계약을 체결했다. "
+                  "기본대가는 3억달러이며 조건부 대가는 1억달러다. "
+                  "기본대가와 조건부 대가를 합친 최대 거래 규모는 4억 달러다.")
+        core = q.primary_headline_measure_core(sale, detail, DAY)
+        self.assertIn("10.67%", core)
+        self.assertIn("조건부 대가", core)
+        for other in (sale.replace("10.67", "0.67"), sale.replace("4억", "14억")):
+            self.assertNotIn("합친 최대", q.primary_headline_measure_core(other, detail, DAY))
+        tender = ("한빛은 새봄리츠에 총 2740억엔 규모의 공개매수를 개시했다. "
+                  "각 리츠 지분을 최대 49%까지 확보하되 상장폐지는 추진하지 않는다.")
+        self.assertIn("49%", q.primary_headline_measure_core("일본 리츠 공개매수", tender, DAY))
+
     def test_league_promotion_requires_revenue_rights_or_an_investment_amount(self):
         title = "두 회사, e스포츠 브랜드 출범…팀리그 공동 투자"
         plan = "양사는 리그를 함께 운영하고 대회 종목을 늘린다. 본선은 16강으로 확대된다."
