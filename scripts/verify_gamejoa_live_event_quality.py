@@ -1005,6 +1005,38 @@ class LiveQuality(unittest.TestCase):
                          ("26일", "25일"), ("장을 마감했다", "거래를 시작했다")):
             self.assertFalse(m.korean_index_snapshot(title, wire.replace(old, new), DAY))
 
+    def test_reverse_point_notation_matches_the_previous_live_close(self):
+        first = ("코스피 반도체 약세에 하락", "26일 한국거래소에 따르면 코스피 지수는 전 거래일 대비 107.34p(2.05%) 내린 5,139.09에 장을 마감했다.")
+        title = "반도체 규제 예고에 코스피, 2% 하락 5100선 마감"
+        body = "26일 한국거래소에 따르면 이날 코스피는 2.05%(107.34P) 하락한 5139.09에 거래를 마쳤다."
+        key = self.assert_one_release(first, (title, body), "krx_index_print")
+        self.assertIn("5139.09", q.primary_headline_measure_core(title, body, DAY))
+        for change in ("107.34포인트", "107.34p"):
+            self.assertEqual(key, m.source_event_identity(item((title, body.replace("107.34P", change)))))
+        for old, new in (("107.34P", "101.34P"), ("(107.34P)", ""), ("26일", "25일"),
+                         ("마쳤다", "시작했다"), ("2.05%", "2.15%"), ("하락한", "상승한")):
+            self.assertFalse(m.korean_index_snapshot(title, body.replace(old, new), DAY))
+
+    def test_list_removal_prefers_the_named_action_over_supply_background(self):
+        title = "美국방부, ABCD 군사기업 명단서 제외…메모리주 약세"
+        action = "미국 국방부가 메모리 업체(ABCD)를 군사기업 명단에서 제외했다."
+        limit = "다만 ABCD 반도체에 대한 연방정부 조달 제한은 여전히 유지된다."
+        body = action + " " + limit + " 데이터센터 수요 증가로 메모리 공급이 부족하다."
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), action + " " + limit)
+        for other in (title.replace("ABCD", "EFGH"), title + " 검토", title + " 부인"):
+            self.assertNotIn(action, q.primary_headline_measure_core(other, body, DAY))
+
+    def test_ny_close_does_not_lead_with_a_wire_photo_credit(self):
+        title = "뉴욕증시, 기술주 약세에 하락…나스닥 0.38%↓"
+        lead = "뉴욕증시는 기술주 약세로 하락했다."
+        photo = "뉴욕/로이터연합뉴스" + lead
+        move = ("25일 뉴욕증권거래소에서 다우지수는 전 거래일 대비 0.11% 하락한 5만481.92에 마감했다. "
+                "S&P500지수는 0.16% 내린 7418.97, 나스닥지수는 96.52포인트(0.38%) 하락한 2만5090.63에 거래를 마쳤다.")
+        self.assertEqual(q.normalized_article_sentence(photo), lead)
+        self.assertEqual(q.primary_headline_measure_core(title, photo + " " + move, DAY), move)
+        for other in (title.replace("↓", "↑"), title.replace("0.38", "0.39"), title + " 장중"):
+            self.assertNotEqual(q.primary_headline_measure_core(other, move, DAY), move)
+
     def test_survey_reprint_checks_measures_not_just_topic_or_headline_angle(self):
         title = "기업 R&D 투자 반등…기업 규모별 온도차"
         sample = "한국산업기술진흥협회는 26일 기업 500개사를 대상으로 한 '2027년 연구개발전망조사' 결과를 발표했다."

@@ -2296,6 +2296,7 @@ def article_sentences(
 
 def normalized_article_sentence(sentence: str) -> str:
     text = clean_article_summary_text(sentence)
+    text = re.sub(r"^뉴욕\s*/\s*(?:로이터|AP|AFP|신화)\s*연합뉴스\s*(?=뉴욕\s*증시|뉴욕증권거래소)", "", text)
     text = re.sub(r"^(?:\[(?:[가-힣· ]{1,16}=[^]]{1,32}|[^]]{1,40}\s(?:에디터|기자|특파원))\]|"
                   r"\([가-힣· ]{1,16}=[^)]{1,24}\)\s*[가-힣]{2,5}\s*(?:특파원|기자)\s*=)\s*", "", text)
     attributed = re.match(
@@ -6144,6 +6145,38 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         sentences = [complete(p) for p in parts]
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
+
+    if (re.search(r"국방부|미군|펜타곤", title) and re.search(r"명단|블랙리스트", title)
+            and re.search(r"제외|삭제|해제", title)
+            and not re.search(r"예정|전망|추진|촉구|검토|요청|철회|취소|부인|정정|\?", title)):
+        issuers = set(re.findall(r"\b[A-Z][A-Z0-9]{2,9}\b", title)) - {"ADR", "NDAA", "USA"}
+        if len(issuers) == 1:
+            issuer = re.compile(r"(?<![A-Za-z0-9])" + next(iter(issuers)) + r"(?![A-Za-z0-9])")
+            for i, row in enumerate(rows[:10]):
+                if (issuer.search(row) and re.search(r"국방부|펜타곤", row)
+                        and re.search(r"(?:명단|블랙리스트)에서?\s*(?:제외|삭제|해제)했다\.$", row)
+                        and (fact := complete(row))):
+                    for limit in rows[i+1:i+9]:
+                        if issuer.search(limit) and re.search(r"조달\s*제한|재지정|다시\s*지정", limit):
+                            # A qualification beginning with "다만" needs its main clause.
+                            if complete(limit.removeprefix("다만 ")):
+                                combined = fact + " " + normalized_article_sentence(limit)
+                                if core_sentence_is_complete(combined):
+                                    return combined
+                    return fact
+
+    nasdaq = re.search(r"나스닥(?:지수)?\s*(\d+(?:\.\d+)?)%\s*([↑↓])", title)
+    if nasdaq and re.search(r"뉴욕\s*증시", title) and not re.search(r"전망|장중|선물|개장|정정", title):
+        move = "하락한|내린" if nasdaq[2] == "↓" else "상승한|오른"
+        for i, row in enumerate(rows[:8]):
+            if (re.search(r"뉴욕증권거래소.{0,15}다우.{0,60}마감했다\.$", row)
+                    and not re.search(r"지난|예상|전망|전날", row) and i + 1 < len(rows)):
+                following = rows[i+1]
+                if ("S&P500" in following and re.search(r"거래를 마쳤다\.$", following)
+                        and re.search(r"나스닥(?:지수)?는 [\d,.]+포인트\(" + re.escape(nasdaq[1])
+                                      + r"%\) (?:" + move + r")", following)
+                        and (fact := joined(row, following))):
+                    return fact
 
     # Require the action and its reported metric together. An administrative
     # follow-up, a reporter's question or "buybacks continue" is not the fact.
