@@ -47,11 +47,43 @@ def register_url(rin):
     }, doseq=True)
 
 
-REGISTER = {register_url(rin): rin for rin in (AI_RIN, GRID_RIN)}
+BVLOS_RIN = "2120-AL82"
+BVLOS_REVIEW = "https://www.reginfo.gov/public/do/eoDetails?rrid=1460211"
+BVLOS_KEY = "faa:2120-al82:oira:1460211"
+REGISTER = {register_url(rin): rin for rin in (AI_RIN, GRID_RIN, BVLOS_RIN)}
+
+
+def bvlos_review(event, review, article, us_day):
+    """A newly discovered report of OIRA review is not permission to fly."""
+    link, source, body, stamp = article
+    if not re.search(r"비가시권|BVLOS", body) or not re.search(r"파트\s*108|Part\s*108", body, re.I):
+        return
+    require(review, "RIN: " + BVLOS_RIN, "Title: Normalizing Unmanned Aircraft Systems Beyond Visual Line of Sight Operations",
+            "Agency/Subagency: DOT / FAA", "Stage: Final Rule", "Concluded Action: Consistent with Change")
+    dates = re.findall(r"(?:Received|Concluded) Date: (\d{2}/\d{2}/\d{4})", review)
+    if len(dates) != 2 or re.search(r"Publication Date:\s*\d|Withdrawn", review):
+        return
+    received, closed = [dt.datetime.strptime(d, "%m/%d/%Y").date() for d in dates]
+    if not (received <= closed <= us_day and 0 <= (stamp.date() - closed).days <= 14):
+        return
+    if not re.search(r"(?:정보규제국|OIRA)[^.]{0,40}(?<!\d)" + str(closed.day) +
+                     r"일[^.]{0,65}(?:연방항공청|FAA)[^.]{0,60}심사(?:를)?\s*완료했다", body):
+        return
+    def label(day):
+        return f"{day.year}년 {day.month}월 {day.day}일"
+    return event(BVLOS_KEY, closed, "미 백악관 정보규제국(OIRA)", BVLOS_REVIEW,
+                 "미 FAA 드론 비가시권 운항 규칙, 백악관 심사 완료 · 운항 허가 아님",
+                 "조종자가 눈으로 볼 수 없는 거리에서 드론을 운항하는 규칙에 대해 OIRA가 수정 사항을 반영한 심사를 마쳤습니다.",
+                 ["배송·시설 점검 사업의 운항 요건과 비용에 영향을 줄 수 있습니다. 개별 사업자의 운항 승인이나 장비 발주가 확정된 것은 아닙니다.",
+                  "FCC의 장비 판매 제한과 별개입니다. 심사 기록만으로 적용 대상과 시행일을 확정할 수 없습니다."],
+                 [label(received) + ": OIRA 접수(미국 현지)", label(closed) + ": 심사 종료(Consistent with Change)",
+                  label(stamp.date()) + ": 국내 보도(KST)"],
+                 "연방관보 규제번호 2120-AL82의 최종 문안과 발효일, 사업자별 안전·인증 요건을 확인합니다.",
+                 links=[(source, link)])
 
 
 def sources(today, us_day, seen):
-    # The one-time reports expire; the two rule dockets continue independently.
+    # The one-time reports expire; rule dockets continue independently.
     if today < dt.date(2026, 12, 22):
         return set()
     urls = set(REGISTER)
@@ -307,8 +339,10 @@ def register_events(event, rin, raw, us_day):
     if data.get("count") == 0:
         return
     cloud_rule = rin == AI_RIN
-    agency = "Commerce Department" if cloud_rule else "Energy Department"
-    subject = "미국, 우려국의 자국 데이터센터 접근 제한" if cloud_rule else "미국, 외국산 전력망 장비 거래 심사"
+    drone = rin == BVLOS_RIN
+    agency = "Federal Aviation Administration" if drone else "Commerce Department" if cloud_rule else "Energy Department"
+    subject = ("미 FAA, 드론 비가시권 운항" if drone else
+               "미국, 우려국의 자국 데이터센터 접근 제한" if cloud_rule else "미국, 외국산 전력망 장비 거래 심사")
     for row in data["results"]:
         day = dt.date.fromisoformat(row["publication_date"])
         if day < dt.date(2026, 12, 23) or not 0 <= (us_day - day).days <= 14:
@@ -320,7 +354,8 @@ def register_events(event, rin, raw, us_day):
                 and re.fullmatch(rf"https://www\.federalregister\.gov/documents/{day:%Y/%m/%d}/{number}/[\w-]+", link)):
             continue
         text = row["title"] + " " + (row.get("abstract") or "")
-        if not re.search(r"data centers?" if cloud_rule else r"bulk[- ]power system", text, re.I):
+        topic = r"beyond visual line of sight" if drone else r"data centers?" if cloud_rule else r"bulk[- ]power system"
+        if not re.search(topic, text, re.I):
             continue
         if cloud_rule and not re.search(r"foreign countr(?:y|ies) of concern", text, re.I):
             continue
@@ -342,7 +377,8 @@ def register_events(event, rin, raw, us_day):
             core = f"규칙안이 연방관보에 게재돼 의견 제출 기한이 {when}로 확인됐습니다. 최종 규정 시행일이 아닙니다."
         else:
             core = f"연방관보에 규칙이 게재됐습니다. 문서상 발효일은 {when}이며, 개별 의무의 준수일과는 다를 수 있습니다."
-        details = ("칩의 물리적 수출과 구분해 미국 내 연산 서비스의 이용자·허가 조건을 확인할 사안입니다."
+        details = ("드론 배송과 시설 점검의 안전 요건에 관한 절차입니다. 개별 사업자의 운항 허가와 장비의 판매 인증은 별개입니다."
+                   if drone else "칩의 물리적 수출과 구분해 미국 내 연산 서비스의 이용자·허가 조건을 확인할 사안입니다."
                    if cloud_rule else "장비의 원산지만으로 거래 금지를 단정할 수 없습니다. 대상 거래와 공급자별 판정을 구분해야 합니다.")
         yield event(f"register:{rin}:{field}:{milestone}", day, "미 연방관보 " + number, link,
                     f"{subject} {stage} · {when} {phase}", core, [details],
