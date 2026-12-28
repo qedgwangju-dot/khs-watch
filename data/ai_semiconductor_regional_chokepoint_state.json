@@ -69,7 +69,7 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-28T06:04:48+09:00",
+  "updated_at_kst": "2026-12-28T10:04:26+09:00",
   "last_scan_count": 3,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 1,
+  "last_held_count": 0,
   "seen_fingerprints": [
     "0019cdab9a0331a8004d480e",
     "03a4163d4639262168316107",
@@ -347,14 +347,7 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [
-    {
-      "event_key": "korea|capacity|SK hynix|core",
-      "source": "머니투데이",
-      "reason": "출처 신뢰도 부족",
-      "published_kst": "2026-12-27T19:58:44+09:00"
-    }
-  ],
+  "last_held": [],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
