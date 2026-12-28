@@ -1,31 +1,31 @@
 {
-  "gap_since_previous_check_minutes": 359,
+  "gap_since_previous_check_minutes": 619,
   "source_status": {
-    "fr10": "stale",
-    "de10": "stale",
+    "fr10": "verified",
+    "de10": "verified",
     "uk10": "stale",
     "fr_mkt": "verified",
     "de_mkt": "verified",
     "it10": "verified",
-    "uk_mkt": "stale"
+    "uk_mkt": "verified"
   },
   "source_status_fail_streak": {
-    "fr10": 15,
-    "de10": 15,
-    "uk10": 21,
+    "fr10": 0,
+    "de10": 0,
+    "uk10": 22,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
-    "uk_mkt": 2
+    "uk_mkt": 0
   },
-  "last_checked_kst": "2026-12-28T14:59:54+09:00",
+  "last_checked_kst": "2026-12-29T01:19:04+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": false,
     "fr10:above:5.0": false,
     "fr10:daymove:10.0": false,
     "fr10:5obs:25.0": false,
-    "de10:above:3.25": false,
+    "de10:above:3.25": true,
     "de10:above:3.5": false,
     "de10:above:3.75": false,
     "de10:daymove:10.0": false,
@@ -218,6 +218,10 @@
       {
         "date": "2026-12-23",
         "value": 4.656
+      },
+      {
+        "date": "2026-12-28",
+        "value": 4.711
       }
     ],
     "de10": [
@@ -444,6 +448,10 @@
       {
         "date": "2026-12-23",
         "value": 3.24
+      },
+      {
+        "date": "2026-12-28",
+        "value": 3.27
       }
     ],
     "uk10": [
@@ -916,6 +924,10 @@
       {
         "date": "2026-12-27",
         "value": 4.7
+      },
+      {
+        "date": "2026-12-28",
+        "value": 4.72
       }
     ],
     "de_mkt": [
@@ -1142,6 +1154,10 @@
       {
         "date": "2026-12-25",
         "value": 3.26
+      },
+      {
+        "date": "2026-12-28",
+        "value": 3.25
       }
     ],
     "it10": [
@@ -1368,6 +1384,10 @@
       {
         "date": "2026-12-25",
         "value": 4.33
+      },
+      {
+        "date": "2026-12-28",
+        "value": 4.32
       }
     ],
     "uk_mkt": [
@@ -1590,6 +1610,10 @@
       {
         "date": "2026-12-24",
         "value": 5.04
+      },
+      {
+        "date": "2026-12-28",
+        "value": 5.03
       }
     ]
   },
@@ -1599,41 +1623,39 @@
     "프랑스": true,
     "독일": true,
     "이탈리아": true,
-    "영국": false
+    "영국": true
   },
   "last_source_dates": {
-    "fr10": "2026-12-23",
-    "de10": "2026-12-23",
+    "fr10": "2026-12-28",
+    "de10": "2026-12-28",
     "uk10": "2026-12-17",
-    "fr_mkt": "2026-12-27",
-    "de_mkt": "2026-12-25",
-    "it10": "2026-12-25",
-    "uk_mkt": "2026-12-24"
+    "fr_mkt": "2026-12-28",
+    "de_mkt": "2026-12-28",
+    "it10": "2026-12-28",
+    "uk_mkt": "2026-12-28"
   },
   "last_values": {
-    "fr10": 4.656,
-    "de10": 3.24,
+    "fr10": 4.711,
+    "de10": 3.27,
     "uk10": 5.0,
-    "fr_mkt": 4.7,
-    "de_mkt": 3.26,
-    "it10": 4.33,
-    "uk_mkt": 5.04
+    "fr_mkt": 4.72,
+    "de_mkt": 3.25,
+    "it10": 4.32,
+    "uk_mkt": 5.03
   },
   "last_change_basis": {
-    "fr10": "공식자료 이전 관측일 2026-12-22 대비",
-    "de10": "공식자료 이전 관측일 2026-12-22 대비",
+    "fr10": "공식자료 이전 관측일 2026-12-23 대비",
+    "de10": "공식자료 이전 관측일 2026-12-23 대비",
     "uk10": "공식자료 이전 관측일 2026-12-16 대비",
+    "fr_mkt": "자료제공사가 명시한 전 거래일 대비",
     "de_mkt": "자료제공사가 명시한 전 거래일 대비",
-    "uk_mkt": "자료제공사가 명시한 전 거래일 대비"
+    "it10": "자료제공사가 명시한 전 거래일 대비"
   },
   "stale": [
-    "fr10",
-    "de10",
-    "uk10",
-    "uk_mkt"
+    "uk10"
   ],
   "last_photo_delivery": {
-    "checked_at_kst": "2026-12-17T22:50:38+09:00",
+    "checked_at_kst": "2026-12-29T01:19:04+09:00",
     "status": "confirmed",
     "width": 1500,
     "height": 3300,
@@ -1664,7 +1686,7 @@
       }
     },
     "monthly_quality": {
-      "checked_at_kst": "2026-12-17T22:50:38+09:00",
+      "checked_at_kst": "2026-12-29T01:19:04+09:00",
       "latest_common_month": "2026-10-01",
       "last_completed_month": "2026-11-01",
       "modes": {
@@ -1724,7 +1746,7 @@
         "series_id": "IRLTLT01GBM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01GBM156N",
-        "verified_on": "2026-12-28T00:43:31+09:00",
+        "verified_on": "2026-12-29T01:19:04+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -1876,7 +1898,7 @@
         "series_id": "IRLTLT01FRM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01FRM156N",
-        "verified_on": "2026-12-28T00:43:31+09:00",
+        "verified_on": "2026-12-29T01:19:04+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2028,7 +2050,7 @@
         "series_id": "IRLTLT01ITM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01ITM156N",
-        "verified_on": "2026-12-28T00:43:31+09:00",
+        "verified_on": "2026-12-29T01:19:04+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2176,7 +2198,7 @@
         "series_id": "IRLTLT01DEM156N",
         "source": "OECD SDMX CSV",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01DEM156N",
-        "verified_on": "2026-12-28T00:43:31+09:00",
+        "verified_on": "2026-12-29T01:19:04+09:00",
         "observations": [
           {
             "date": "2023-12-01",
@@ -2327,7 +2349,7 @@
     }
   },
   "monthly_chart_status": {
-    "checked_at_kst": "2026-12-28T00:43:31+09:00",
+    "checked_at_kst": "2026-12-29T01:19:04+09:00",
     "latest_common_month": "2026-10-01",
     "last_completed_month": "2026-11-01",
     "modes": {
@@ -2378,7 +2400,6 @@
       "de_mkt": "2026-11-01"
     }
   },
-  "monthly_chart_refresh_error": null,
   "france_credit": {
     "last_official": {
       "agency": "Moody's",
@@ -2424,10 +2445,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-28T14:59:59+09:00",
-    "source_fail_streak": 311,
+    "checked_at_kst": "2026-12-29T01:19:08+09:00",
+    "source_fail_streak": 312,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-28T14:59:59+09:00",
+    "sp_ministry_last_checked_kst": "2026-12-29T01:19:08+09:00",
     "source_access": "access_restricted"
   }
 }
