@@ -99,6 +99,16 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(item((title + " " + change, body))))
         self.assertFalse(m.insurer_reserve_release(title, body + " 보험사는 주당 500원 배당을 결정했다.", DAY))
 
+    def test_voting_commitment_is_not_a_merger_result_or_the_buyers_motive(self):
+        title = "가온 인프라, 세움 1억유닛 합병 찬성 약정"
+        lead = ("가온 인프라의 최대 주주 세움 계열 2개 법인이 보유 지분 전량인 약 1억112만 유닛을 "
+                "합병 승인 안건에 찬성 투표하기로 약정했다고 회사가 28일 발표했다.")
+        body = lead + " 인수 측은 합병계약 체결의 조건으로 이번 약정을 요구했다."
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), lead)
+        self.assertEqual(q.verified_alert_core(dict(item((title, body)), korean_business_news=True), title), lead)
+        for other in (title + " 철회", title.replace("찬성", "반대"), "가온 인프라 합병 안건 가결"):
+            self.assertNotEqual(q.primary_headline_measure_core(other, body, DAY), lead)
+
     def test_existing_stake_is_not_a_new_equity_event(self):
         title = "전기차 충전기 디자인 국제 등록"
         for holding in ("지분 51%를 보유한 자회사", "32.5% 지분을 보유하고 있는 관계사"):

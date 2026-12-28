@@ -6145,6 +6145,21 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         joined_text = " ".join(sentences)
         return joined_text if all(sentences) and len(joined_text) <= GAMEJOA_CORE_MAX_CHARS else ""
 
+    # A voting commitment is not the outcome of the shareholder vote.
+    vote = re.search(r"찬성|반대", title)
+    if (vote and re.search(r"합병|주식\s*교환|인수", title) and re.search(r"약정|확약|약속", title)
+            and not re.search(r"철회|번복|파기|해지|취소|부결|가결", title)):
+        for row in rows[:5]:
+            if (vote[0] in row and re.search(r"합병|주식\s*교환|인수", row)
+                    and re.search(r"지분|의결권|투표|주주", row)
+                    and re.search(r"\d[\d,.억만천]*\s*(?:주|유닛|%)", row)
+                    and re.search(vote[0] + r".{0,24}(?:약정|확약|약속)했", row)
+                    and not re.search(r"철회|번복|파기|해지|취소|부결|가결|과거|지난해", row)
+                    and market_materiality.core_focus_aligned(title, row)
+                    and korean_title_core_aligned(title, row)
+                    and (fact := complete(row))):
+                return fact
+
     # Keep the signed terms and the conditional ceiling in the same sentence.
     if "마일스톤" in title and "계약" in title:
         cap = re.search(r"최대(?:약)?\d[\d,.]*(?:만|억|조)?(?:달러|원|유로)", re.sub(r"\s+", "", title))
