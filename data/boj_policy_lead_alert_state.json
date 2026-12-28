@@ -1,12 +1,12 @@
 {
-  "last_signal_key": "564642da97a0bc5721cf40c2",
-  "last_alert_at_kst": "2026-12-18T16:47:30+09:00",
-  "last_published_at_kst": "2026-12-18T15:58:42+09:00",
-  "last_source": "Reuters",
-  "last_title": "Bank of Japan Governor Ueda's comments at news conference - Reuters",
+  "last_signal_key": "eea4e2773625872e516acff1",
+  "last_alert_at_kst": "2026-12-28T10:10:44+09:00",
+  "last_published_at_kst": "2026-12-28T08:50:00+09:00",
+  "last_source": "Bank of Japan",
+  "last_title": "Summary of Opinions at the Monetary Policy Meeting on December 17 and 18, 2026",
   "signature": {
-    "level": 1,
-    "event_type": "press_conference",
+    "level": 2,
+    "event_type": "summary_of_opinions",
     "policy_rate": null,
     "hike_bp": null,
     "vote_for": null,
@@ -26,67 +26,14 @@
     "official_statement_detail_verified": false,
     "further_hikes": true,
     "conditional_pace": true,
-    "accommodative": true,
-    "neutral_rate": true,
-    "inflation_upside": false,
+    "accommodative": false,
+    "neutral_rate": false,
+    "inflation_upside": true,
     "risk_channels": true,
     "rate_unchanged": false,
-    "underlying_target_reached": false,
-    "speaker": "우에다 가즈오 총재",
-    "speech_event": "기자회견",
-    "speech_evidence": [
-      "현재 정책금리 1.50% — 오전 25bp 인상과 7대2 표결의 후속 회견; 새 금리 결정 없음",
-      "인상 시기·속도: 미리 정한 인상 간격 없이 회의마다 경제·물가·금융 데이터를 확인; 다음 인상 시점 미확정",
-      "금융환경은 공식 통계상 상당히 완화적이나 설문조사 선행지표에서 인상 효과가 나타나기 시작",
-      "기업 대출금리는 인상에도 크게 오르지 않았지만 일부 기업은 단기 대출 또는 고정금리에서 변동금리 대출로 전환",
-      "일부 중소기업의 차입비용 상승이 조사에서 포착; 금리 인상의 파급 효과가 커질 수 있어 점검",
-      "물가: 10월 전망에 대체로 부합; 10월 이후 상방 위험이 뚜렷이 확대됐다는 평가 아님",
-      "2027년 봄 물가상승률이 2%를 향해 점진 둔화하면서 소비 회복을 지원할 전망",
-      "경기: 고용·임금·소득 여건이 양호해 소비와 경제가 견조",
-      "환율: 기업 임금·가격 설정이 적극화되어 환율이 물가에 미치는 영향이 커졌고 기대인플레이션을 통해 기조물가에도 파급 가능",
-      "미국 경기·금융시장 및 환율이 일본 경제·물가·정책에 미치는 영향을 면밀히 점검",
-      "중립금리: 추가 데이터 확보 후 추정치 수정 가능성을 검토; 새 추정치 발표 또는 최종 금리 확정 아님",
-      "기존 중립금리 추정 범위 1.1~2.5% (12월 17일 자료); 이번 회견에서 새 범위는 제시되지 않음",
-      "제공 메모: 2027년 춘투 결과가 추가 인상의 핵심 변수라는 직접 문구는 12월 21일 공식 회견록 대조 전"
-    ],
-    "speech_verified": true,
-    "speech_conditional": true,
-    "conference_details": {
-      "meeting": "2026-12-18",
-      "basis": "2026-12-18 16:37 KST Reuters 공개 보도 발췌 확인 기록; 이번 직접 조회의 전체 본문 확인 불완전",
-      "published_at": "2026-12-18T15:58:42+09:00",
-      "current_rate": 1.5,
-      "neutral_range": [
-        1.1,
-        2.5
-      ],
-      "neutral_source": "https://www.oanda.jp/lab-education/market_news/20261217_boj_dec_preview/",
-      "official_transcript_due": "2026-12-21",
-      "schedule_source": "https://www.boj.or.jp/about/calendar/index.htm"
-    }
+    "underlying_target_reached": false
   },
-  "unconfirmed_deliveries": {
-    "2026-12-28|summary_of_opinions|summary of opinions at the monetary policy meeting on december 17 and 18 2026": {
-      "status": "unconfirmed",
-      "attempt_id": "52199850937:1:eea4e2773625872e516acff1",
-      "event_id": "2026-12-28|summary_of_opinions|summary of opinions at the monetary policy meeting on december 17 and 18 2026",
-      "signal_key": "eea4e2773625872e516acff1",
-      "run_id": "52199850937",
-      "baseline_signal_key": "564642da97a0bc5721cf40c2",
-      "title": "Summary of Opinions at the Monetary Policy Meeting on December 17 and 18, 2026",
-      "source": "Bank of Japan",
-      "published_at_kst": "2026-12-28T08:50:00+09:00",
-      "prepared_at_kst": "2026-12-28T10:10:20+09:00",
-      "png_sha256": "38f69bf5c084f181319e9abc2965e075ebc408631c277b9b86668d139eed7644",
-      "png_pages": [
-        {
-          "name": "boj_policy_report_01.png",
-          "sha256": "bb4a6549c0ac96473b0e6450eb49c1bb7a72d4e7ad1f8ee665c5bf7c2ebebf39",
-          "size": 617724
-        }
-      ]
-    }
-  },
+  "unconfirmed_deliveries": {},
   "delivered_member_events": {
     "2026-11-26|다무라 나오키 위원|speech": {
       "signal_key": "c851b9e960f8a086abb0d89c",
@@ -108,39 +55,25 @@
     "lane": "boj_policy",
     "bot_username": "khs8879887988798879_bot",
     "route_secret": "GLOBAL_RATES_TELEGRAM_*",
-    "message_id": 802,
-    "attempt_id": "50250918340:1:564642da97a0bc5721cf40c2",
-    "signal_key": "564642da97a0bc5721cf40c2",
-    "render_mode": "PNG_DOCUMENT_ALBUM",
-    "png_sha256": "128ac303c7add7ee0ffffbe1a135675df3b5f55ed3ebdc2fe79980bb683664e2",
+    "message_id": 877,
+    "attempt_id": "52199850937:1:eea4e2773625872e516acff1",
+    "signal_key": "eea4e2773625872e516acff1",
+    "render_mode": "PNG_DOCUMENT_HTML_CAPTION",
+    "png_sha256": "38f69bf5c084f181319e9abc2965e075ebc408631c277b9b86668d139eed7644",
     "chat_verified": true,
-    "document_file_id": "BQACAgUAAxUHayTlEdAN1noPhCG55Kmlu9EirBYAAqklAAIPFilVxtJQl9vznOU9BA",
-    "document_size": 897170,
+    "document_file_id": "BQACAgUAAxkDAAIDbWsxtxQTGNvgCgzwC4TZCWGnKqcQAAKbIAAClRuQVYmdLCPxk_b2PQQ",
+    "document_size": 617724,
     "document_pages": [
       {
         "name": "boj_policy_report_01.png",
-        "sha256": "006e26715397830a582d48b40905b3abb83e710037a3bd5ab4470b719f4c8b00",
-        "size": 352742,
-        "message_id": 802,
-        "document_file_id": "BQACAgUAAxUHayTlEdAN1noPhCG55Kmlu9EirBYAAqklAAIPFilVxtJQl9vznOU9BA"
-      },
-      {
-        "name": "boj_policy_report_02.png",
-        "sha256": "82d484509d2dfad270f59a152fa82b355ca9e7facaf36c97ecbc18b602bad29e",
-        "size": 387149,
-        "message_id": 803,
-        "document_file_id": "BQACAgUAAxUHayTlESFPQRYivdgngnafeRFAqk8AAqslAAIPFilVqnOQx5v03JE9BA"
-      },
-      {
-        "name": "boj_policy_report_03.png",
-        "sha256": "01f82c569cdcc0e6e0793428092ed1a2bd93748b78977deae7adc5a3fd8d61c7",
-        "size": 157279,
-        "message_id": 804,
-        "document_file_id": "BQACAgUAAxUHayTlERahUr702Crmixj0gM63csQAAqolAAIPFilVMxh9WhHCIfg9BA"
+        "sha256": "bb4a6549c0ac96473b0e6450eb49c1bb7a72d4e7ad1f8ee665c5bf7c2ebebf39",
+        "size": 617724,
+        "message_id": 877,
+        "document_file_id": "BQACAgUAAxkDAAIDbWsxtxQTGNvgCgzwC4TZCWGnKqcQAAKbIAAClRuQVYmdLCPxk_b2PQQ"
       }
     ],
     "source_link_label": "원문/중계 링크 구분",
-    "confirmed_at_kst": "2026-12-18T16:47:30+09:00"
+    "confirmed_at_kst": "2026-12-28T10:10:44+09:00"
   },
   "superseded_delivery_receipts": {
     "683": {
