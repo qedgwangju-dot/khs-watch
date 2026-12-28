@@ -99,6 +99,19 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(key, m.source_event_identity(item((title + " " + change, body))))
         self.assertFalse(m.insurer_reserve_release(title, body + " 보험사는 주당 500원 배당을 결정했다.", DAY))
 
+    def test_editorial_call_for_cooperation_is_not_customer_negotiation(self):
+        title = "차세대 메모리 띄운 관영매체…신흥시장과 협력 주문"
+        story = ("신형 HBM 개발 계기로 협력 확대 강조\n"
+                 "관영매체가 신형 메모리의 양산 개시 발표를 두고 국내 반도체 업계에 협력 확대를 주문했다. "
+                 "미 의회는 최근 수출통제법을 가결했고 지난달 반도체 수출 비중은 51.8%였다.")
+        result = m.assess(title, story, published=DAY)
+        self.assertEqual((result["disposition"], result["reason"]), ("exclude", "opinion_without_new_market_action"))
+        for action in ("양사가 공급계약을 체결했다.", "정부는 수출 통제 조치를 발표했다.",
+                       "두 회사가 기술 협의에 착수했다.", "해당 기업의 주가는 이날 3.2% 상승했다."):
+            self.assertFalse(m.non_catalyst_context(title, story + " " + action))
+        self.assertFalse(m.non_catalyst_context("미국, 수출통제 시행…관영매체는 협력 주문", story))
+        self.assertFalse(m.non_catalyst_context(title, "반도체 기업 대표가 현지 공급망 협력 확대를 촉구했다."))
+
     def test_conflict_motives_without_new_action_do_not_replay_a_market_move(self):
         title = "양국 견제까지 노리나…공습 이유"
         body = "하루 전 공습의 배경이 분석된다. 유가의 불확실성을 키울 수 있다."

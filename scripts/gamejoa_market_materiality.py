@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 191
+VERSION = 192
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5144,6 +5144,20 @@ def non_catalyst_context(title: str, body: str) -> str:
         return "accident_anecdote_not_a_macro_release"
     if (re.search(r"^\s*\[(?:시론|기고|사설|칼럼|독자투고)\]", title)
             and not re.search(r"공시|의결|계약\s*체결|법안\s*통과|발효|수주\s*확정|실적\s*발표", title)):
+        return "opinion_without_new_market_action"
+    # A newspaper urging cooperation over an earlier launch is not a customer negotiation.
+    if (re.search(r"협력|협업|제휴|공조", title)
+            and re.search(r"주문(?!량|액|서|건)|촉구|당부|해야|강조|역설|제언", title)
+            and re.search(r"(?:관영\s*(?:매체|언론|지)|사설에서|논평에서|기고에서|칼럼에서)"
+                          r"[^.!?\n]{0,130}(?:협력|협업|제휴|공조)[^.!?\n]{0,32}"
+                          r"(?:주문했|촉구했|당부했|강조했|역설했|제언했|해야)", lead)
+            and not re.search(r"공시|체결|수주|협상|협의|회담|합의|발효|가결|시행|관세|제재|통제|규제|"
+                              r"수출\s*금지|공급\s*중단|실적\s*발표|상승|하락|급등|급락", title)
+            and not re.search(r"(?:계약|협약|양해각서|합의서|MOU)[^.!?\n]{0,20}(?:체결했|맺었|파기했)|"
+                              r"(?:협상|협의|회담|공급|생산)[^.!?\n]{0,18}(?:개시했|시작했|재개했|중단했|착수했)|"
+                              r"(?:관세|수출\s*통제|제재|규제|금수|금지)[^.!?\n]{0,35}(?:발표했|시행했|발효됐|철회했|예고했)|"
+                              r"(?:주가|환율|유가|증시|지수|금리|가격)[^!?\n]{0,42}\d[\d,.]*\s*(?:%|bp|원|달러|포인트)"
+                              r".{0,15}(?:올랐|내렸|상승|하락|급등|급락|뛰었|떨어졌)", lead, re.I)):
         return "opinion_without_new_market_action"
     if (re.search(r"\[오늘의?\s*(?:증시|투자전략|시장전망)\]", title)
             and re.search(r"경계|공방|관전|주목|변수", title)
