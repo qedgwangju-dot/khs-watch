@@ -907,6 +907,12 @@ def _cuba_headline_actors(row):
     return '·'.join([name for name, pattern in patterns if re.search(pattern, title)] + ['쿠바'])
 
 
+def _cuba_heading_needs_rebind(heading, actors):
+    """Preserve an existing specific label when its actors are supported."""
+    names = ('미국', '중국', '러시아', '우크라이나', '이란', '호르무즈', '쿠바')
+    return any(name in heading and name not in actors for name in names)
+
+
 def _remove_unrelated_energy_signals(row, block):
     """Discard cached facility signals absent from the current headline."""
     if row.get('body_verified'):
@@ -1180,7 +1186,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 label = html.escape(stage.topic_label(row), quote=False)
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
-            if cuba_actors:
+            if cuba_actors and _cuba_heading_needs_rebind(first, cuba_actors):
                 # Historical context in a description cannot identify the
                 # participants of this headline. Keep the source's event stage.
                 headline = html.unescape(str(row.get('title_original') or row.get('title_ko') or '')).casefold()
@@ -1294,7 +1300,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                         and not re.search(r'호르무즈|hormuz', title, re.I)):
                     label = '이란'
                     row['display_section'] = 'context_reference'
-            label = (cuba_actors + ' · 참고 보도' if cuba_actors
+            label = (cuba_actors + ' · 참고 보도' if cuba_actors and _cuba_heading_needs_rebind(block[0], cuba_actors)
                      else _reference_topic_from_headline(label, title))
             label = html.escape(label, quote=False)
             suffix = block[0].split('</b>', 1)[1]
