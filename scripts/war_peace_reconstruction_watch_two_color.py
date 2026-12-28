@@ -891,6 +891,53 @@ def _summary(colors, background_reference=False, general_reference=False):
     return '\n'.join(lines)
 
 
+def _cuba_headline_actors(row):
+    """Name only actors explicitly present in a Cuba headline."""
+    title = html.unescape(str(row.get('title_original') or row.get('title_ko') or '')).casefold()
+    if not re.search(r'\bcuba(?:n)?\b|쿠바', title):
+        return None
+    patterns = (
+        ('미국', r'미국|트럼프|\bu\.s\.(?=\W|$)|\b(?:us|united states|american|trump)\b|(?:^|[\s\[,])美(?=[\s,，\]"”]|$)'),
+        ('중국', r'중국|\b(?:china|chinese)\b'),
+        ('러시아', r'러시아|\brussia(?:n)?\b'),
+        ('우크라이나', r'우크라이나|\bukrain(?:e|ian)\b'),
+        ('이란', r'이란|\biran(?:ian)?\b'),
+        ('호르무즈', r'호르무즈|\bhormuz\b'),
+    )
+    return '·'.join([name for name, pattern in patterns if re.search(pattern, title)] + ['쿠바'])
+
+
+def _remove_unrelated_energy_signals(row, block):
+    """Discard cached facility signals absent from the current headline."""
+    if row.get('body_verified'):
+        return block
+    title = html.unescape(str(row.get('title_original') or row.get('title_ko') or '')).casefold()
+    energy = r'정유|에너지|발전|전력|송유|가스|원유|\b(?:refiner\w*|energy|power|pipeline|gas|oil)\b'
+    signals = list(row.get('signals_ko') or [])
+    bad = [signal for signal in signals
+           if re.search(r'(?:러시아|우크라이나|이란|호르무즈).{0,30}(?:정유|에너지|발전|전력|송유|가스|원유)', signal)
+           and not re.search(energy, title)]
+    if not bad:
+        return block
+    row['signals_ko'] = [signal for signal in signals if signal not in bad]
+    discarded = {'에너지위험', '반대신호'}
+    if not re.search(r'확전|\bescalat\w*\b', title):
+        discarded.add('확전')
+    for key in ('tags', 'forced_tags'):
+        row[key] = [tag for tag in row.get(key, [])
+                    if tag not in discarded]
+    result = [block[0]]
+    for index, line in enumerate(block[1:], 1):
+        if any(signal in html.unescape(line) for signal in bad):
+            if index == 1:
+                result.append(html.escape(str(row.get('title_ko') or row.get('title_original') or ''), quote=False))
+            continue
+        for tag in sorted(discarded | {'본문형 신호'}):
+            line = line.replace(' · ' + tag + ' · ', ' · ')
+        result.append(line)
+    return result
+
+
 def _reference_topic_from_headline(label, title):
     """Avoid assigning a reference to a place mentioned only as background."""
     if label != '이란·호르무즈':
@@ -990,6 +1037,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         row = candidates[0]
         matched.append(row['id'])
         color = direction(stage, row)
+        cuba_actors = _cuba_headline_actors(row)
+        if cuba_actors:
+            block = _remove_unrelated_energy_signals(row, block)
         launch_caption = _verified_kyiv_launch(row)
         if color == 'red' and launch_caption:
             block[1] = row['title_ko'] = launch_caption
@@ -1130,6 +1180,20 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 label = html.escape(stage.topic_label(row), quote=False)
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+            if cuba_actors:
+                # Historical context in a description cannot identify the
+                # participants of this headline. Keep the source's event stage.
+                headline = html.unescape(str(row.get('title_original') or row.get('title_ko') or '')).casefold()
+                if re.search(r'비난|규탄|\b(?:condemn\w*|denounc\w*|criticiz\w*)\b', headline):
+                    detail = ' · 외교 반응'
+                elif re.search(r'국제법|\binternational law\b', headline):
+                    detail = ' · 공습 관련 법적 평가' if re.search(r'공습|\b(?:strike\w*|airstrike\w*)\b', headline) else ' · 법적 평가'
+                elif re.search(r'공습|\b(?:airstrike\w*|strikes?)\b', headline):
+                    detail = ' · 공습 관련 보도'
+                else:
+                    detail = ''
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {html.escape(cuba_actors + detail, quote=False)}</b>', first, count=1)
             core.append([first] + block[1:])
         else:
             # The semantic block heading can carry an unrelated event label
@@ -1230,7 +1294,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                         and not re.search(r'호르무즈|hormuz', title, re.I)):
                     label = '이란'
                     row['display_section'] = 'context_reference'
-            label = _reference_topic_from_headline(label, title)
+            label = (cuba_actors + ' · 참고 보도' if cuba_actors
+                     else _reference_topic_from_headline(label, title))
             label = html.escape(label, quote=False)
             suffix = block[0].split('</b>', 1)[1]
             first = f'<b>참고 {len(references) + 1}. {label}</b>' + suffix
