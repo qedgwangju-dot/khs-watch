@@ -561,7 +561,240 @@ def migrate_state(items: list[Item], state: dict) -> None:
     )
 
 
-def check(items: list[Item], state: dict) -> None:
+# Korean reimbursement is a market-access milestone, not a conversion rate.
+# The dated initial recovery is independently corroborated; future Korean
+# reimbursement news is collected and verified on its own lane.
+KR_NOTICE_URL = "https://www.mohw.go.kr/board.es?act=view&bid=0026&list_no=1493347&mid=a10409020000"
+KR_NOTICE_BOARD = "https://www.mohw.go.kr/board.es?mid=a10409020000&bid=0026"
+KR_HIRA_NOTICE_BOARD = "https://www.hira.or.kr/rc/drug/anticancer/antiCncrAnnceList.do?pgmid=HIRAA030023020000"
+KR_MSD_NEWS = "https://www.biospectator.com/news/view/30845"
+KR_PRICE_NEWS = "https://pharm.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03178326645683440"
+KR_SECOND_PRICE_NEWS = "https://www.newsmp.com/news/articleView.html?idxno=260206"
+KR_EVENT_ID = "KR|KEYTRUDA_SC|REIMBURSEMENT|FINAL|2027-01-01|13|19"
+KR_EVENT_DAY = dt.date(2026, 12, 29)
+KR_QUERIES = ('키트루다 피하주사 급여', '키트루다SC 건강보험 약가')
+
+
+def kr_reimbursement_candidate(item: Item) -> bool:
+    text = re.sub(r"\s+", "", item.full.lower())
+    return (any(x in text for x in ("키트루다", "펨브롤리주맙", "keytruda"))
+            and any(x in text for x in ("피하주사", "피하제형", "키트루다sc", "keytrudasc", "큐렉스", "qlex"))
+            and any(x in text for x in ("급여", "건강보험", "약가"))
+            and not any(x in text for x in ("미국cms", "미국메디케어")))
+
+
+def korean_publication_day(page: str) -> dt.date | None:
+    # Prefer original publisher metadata, not the index's recrawl date.
+    values = set(re.findall(r'"datePublished"\s*:\s*"(20\d{2}-\d{2}-\d{2})', page, re.I))
+    values.update(re.findall(r'(?:article:published_time|datePublished)["\'][^>]*content=["\'](20\d{2}-\d{2}-\d{2})', page, re.I))
+    if not values:
+        plain = strip_html(page)
+        m = re.search(r"(?:기사입력|입력|등록|송고|발행일|작성일)\s*:?\s*(20\d{2})[-.년]\s*(\d{1,2})[-.월]\s*(\d{1,2})", plain)
+        if m:
+            values.add(f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}")
+    if len(values) != 1:
+        return None
+    try:
+        return dt.date.fromisoformat(next(iter(values)))
+    except ValueError:
+        return None
+
+
+def parse_kr_coverage(body: str, day: dt.date) -> dict | None:
+    """Require a dated Korean SC coverage claim and explicit scope.
+    An application, consultation or predicted award cannot become a final event.
+    """
+    low = re.sub(r"\s+", "", body.lower())
+    if not kr_reimbursement_candidate(Item("원문", "", "", text=body)):
+        return None
+    if not ("건강보험" in low or "보험급여" in low):
+        return None
+    if not re.search(r"급여(?:가|를)?(?:적용된다|적용받는다|적용받게|적용한다고|적용된다고|적용|등재)", low):
+        return None
+    # Do not infer finality from an unrelated final regulation or an opinion.
+    if any(word in low[:1800] for word in ("급여적용검토", "급여적용여부검토", "급여기준개정안에대한의견조회", "급여등재신청", "급여진입눈앞", "급여적용예정안")):
+        return None
+    scope = re.search(r"(\d{1,2})개암종[·,및과의]*?(\d{1,3})개적응증", low)
+    if not scope:
+        return None
+    date = re.search(r"(20\d{2})년(\d{1,2})월(\d{1,2})일(?:부터|부로)", low)
+    relative = re.search(r"(내년|올해|금년)(\d{1,2})월(\d{1,2})일(?:부터|부로)", low)
+    try:
+        if date:
+            effective = dt.date(int(date[1]), int(date[2]), int(date[3]))
+        elif relative:
+            effective = dt.date(day.year + (relative[1] == "내년"), int(relative[2]), int(relative[3]))
+        else:
+            return None
+    except ValueError:
+        return None
+    if not -30 <= (effective-day).days <= 366:
+        return None
+    if not ("보건복지부고시" in low or "건강보험심사평가원" in low or "심평원" in low):
+        return None
+    n, indications = int(scope[1]), int(scope[2])
+    if n < 1 or indications < n:
+        return None
+    key = f"KR|KEYTRUDA_SC|REIMBURSEMENT|FINAL|{effective.isoformat()}|{n}|{indications}"
+    return {"key": key, "effective": effective.isoformat(), "cancers": n, "indications": indications,
+            "publication": day.isoformat(), "same_iv": ("동일한급여기준" in low or "동일한기준" in low or "같은급여기준" in low)}
+
+
+def kr_initial_reimbursement(state: dict, today: dt.date) -> tuple[list[dict], str]:
+    if KR_EVENT_ID in set(state.get("seen_regulatory_events") or []):
+        return [], "previously_delivered"
+    if not 0 <= (today-KR_EVENT_DAY).days <= 30:
+        return [], "outside_initial_recovery_window"
+    from concurrent.futures import ThreadPoolExecutor
+    urls = (KR_NOTICE_URL, KR_MSD_NEWS, KR_PRICE_NEWS, KR_SECOND_PRICE_NEWS)
+    def load(url):
+        try:
+            return strip_html(fetch(url, timeout=10))
+        except Exception:
+            return ""
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        official, msd, price, price2 = pool.map(load, urls)
+    compact = lambda body: re.sub(r"[\s,]", "", body).lower()
+    gov, issuer, a, b = map(compact, (official, msd, price, price2))
+    official_ok = all(x in gov for x in ("제2026-285호", "약제급여목록및급여상한금액표", "개정발령", "2026년12월28일"))
+    evidence = parse_kr_coverage(msd, KR_EVENT_DAY)
+    if not official_ok or not evidence or evidence["key"] != KR_EVENT_ID or not evidence["same_iv"]:
+        return [], "initial_notice_or_product_scope_unverified"
+    def amount_ok(body):
+        return (("420만1112원" in body or "4201112원" in body)
+                and ("840만2224원" in body or "8402224원" in body)
+                and "키트루다" in body and "피하주사" in body)
+    # The official attachment was unavailable in the manual audit; do not claim
+    # direct price-table verification. Prices must be corroborated by both
+    # independently read publications, or be explicitly missing in the alert.
+    prices_ok = amount_ok(a) and amount_ok(b)
+    lines = [
+        "[바이오 감시] 키트루다 피하주사 국내 건강보험 급여 확정 — 누락 복구", "",
+        "**■ 고시:** 2026-12-28 13:50 보건복지부 게시, 제2026-285호.", "",
+        "**■ 회사 발표:** 2026-12-29 한국MSD 발표; 시행 2027-01-01.", "",
+        "**■ 급여 범위:** 13개 암종·19개 적응증, 기존 정맥주사와 동일한 기준.", "",
+        "**■ 실제 이용:** 신규 환자의 피하주사 선택과 기존 환자의 제형 전환이 가능해집니다. 환자별 세부 급여 조건은 별도입니다.", "",
+    ]
+    if prices_ok:
+        lines += ["**■ 공개 급여 상한금액:** 395mg(3주 간격) 420만 1,112원, 790mg(6주 간격) 840만 2,224원. 품목별 고시 첨부표 직접 확인 전이며 두 독립 보도 대조 기준입니다.", ""]
+    else:
+        lines += ["**■ 급여 상한금액:** 두 독립 원문 재확인 불완전; 이번 발송에서 확정 금액으로 쓰지 않습니다.", ""]
+    if "147명" in issuer and "65%" in issuer and "68%" in issuer:
+        lines += ["**■ 환자 선호도:** 두 제형을 경험한 147명 중 65%가 피하주사를 선호했고 후속 치료 피하주사 선택은 68%였습니다. 실제 국내 처방 전환율이 아닙니다.", ""]
+    if "30분" in issuer and ("1~2분" in issuer or ("약1분" in issuer and "약2분" in issuer)):
+        lines += ["**■ 투여 편의:** 정맥주사 약 30분 대비 피하주사 약 1~2분.", ""]
+    lines += ["**■ 알테오젠:** 국내 급여 장벽 완화 → 제형 선택·전환 → 실제 판매 → 계약상 마일스톤·로열티 순서로 추적합니다. 급여 상한금액은 순판매가격이나 알테오젠 매출이 아닙니다.", "",
+              "**■ 검증:** 정부 고시 본문 직접 조회와 회사 발표 보도 대조. 품목별 첨부표 직접 확인 전.", "",
+              "보건복지부 고시", "- 원문: " + KR_NOTICE_URL, "",
+              "한국MSD 발표 보도", "- 원문: " + KR_MSD_NEWS]
+    if prices_ok:
+        lines += ["", "약가 교차 확인", "- 원문: " + KR_PRICE_NEWS, "- 원문: " + KR_SECOND_PRICE_NEWS]
+    evidence.update({"lines": lines, "source": KR_NOTICE_URL, "official_notice_verified": True, "prices_verified_from_reports": prices_ok})
+    return [evidence], "initial_verified" if prices_ok else "initial_scope_verified_price_partial"
+
+
+def kr_reimbursement_rss(query: str, engine: str) -> list[Item]:
+    if engine == "Google News":
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": query, "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
+    else:
+        url = "https://www.bing.com/news/search?" + urllib.parse.urlencode({"q": query, "format": "rss", "mkt": "ko-KR"})
+    root = ET.fromstring(fetch(url, timeout=8))
+    if root.tag.rsplit("}", 1)[-1].lower() != "rss" or root.find("channel") is None:
+        raise ValueError("KR reimbursement source feed invalid")
+    return [Item(engine, node.findtext("title") or "", node.findtext("link") or "", node.findtext("pubDate") or "",
+                 strip_html(node.findtext("description") or ""))
+            for node in root.findall(".//item")[:20] if node.findtext("link")]
+
+
+def kr_reimbursement_scan(state: dict) -> tuple[list[dict], str]:
+    """Independent ongoing Korean reimbursement discovery, never a sales metric.
+    Future media-reported changes require matching dated original bodies from
+    two publishers; do not describe them as independently verified government
+    decisions until the relevant government attachment is checked.
+    """
+    today = dt.datetime.now(KST).date()
+    initial, status = kr_initial_reimbursement(state, today)
+    if initial or status == "initial_notice_or_product_scope_unverified":
+        return initial, status
+    from concurrent.futures import ThreadPoolExecutor
+    from qlex_telegram_send import resolve_google_news_url, fetch_response, extract_article_text
+    errors = 0
+    tasks = [(q, engine) for q in KR_QUERIES for engine in ("Google News", "Bing News")]
+    items = []
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(kr_reimbursement_rss, q, engine) for q, engine in tasks]
+        for future in futures:
+            try:
+                items.extend(future.result())
+            except Exception:
+                errors += 1
+    # Check the official index as a discovery source; a generic notice title
+    # does not prove that a specific product is covered by its attachment.
+    for url in (KR_NOTICE_BOARD, KR_HIRA_NOTICE_BOARD):
+        try:
+            body = strip_html(fetch(url, timeout=8))
+            if not body or "급여" not in body:
+                raise ValueError("official reimbursement index incomplete")
+        except Exception:
+            errors += 1
+    candidates = {}
+    for item in items:
+        stamp = parse_published(item.published)
+        if stamp and -1 <= (today-stamp.astimezone(KST).date()).days <= NEWS_MAX_AGE_DAYS and kr_reimbursement_candidate(item):
+            candidates.setdefault(item.canonical_url, item)
+    def inspect(item):
+        try:
+            resolved = resolve_google_news_url(item.title, item.url)
+            page, final, ctype = fetch_response(resolved, timeout=10)
+            final = final or resolved
+            host = (urllib.parse.urlsplit(final).hostname or "").lower()
+            if not host or host.endswith("news.google.com"):
+                raise ValueError("original publisher unresolved")
+            day = korean_publication_day(page)
+            body = extract_article_text(page)
+            if day is None or not body:
+                raise ValueError("article original date/body missing")
+            if not 0 <= (today-day).days <= NEWS_MAX_AGE_DAYS:
+                return None, False
+            record = parse_kr_coverage(body, day)
+            if record:
+                record.update(source=final, publisher=host.removeprefix("www."))
+            # A relevant but unclassified reimbursement article is still an
+            # unresolved observation, not proof of no new policy event.
+            return record, record is None
+        except Exception:
+            return None, True
+    groups = {}
+    # Finite scan; overflow remains an explicit incomplete observation.
+    if len(candidates) > 12:
+        errors += 1
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for record, failed in pool.map(inspect, list(candidates.values())[:12]):
+            errors += int(failed)
+            if record and record["key"] not in set(state.get("seen_regulatory_events") or []):
+                groups.setdefault(record["key"], {})[record["publisher"]] = record
+    reports = []
+    for key, matching in groups.items():
+        rows = list(matching.values())
+        if len(rows) < 2:
+            errors += 1
+            continue
+        rec = dict(rows[0])
+        rec["lines"] = [
+            "[바이오 감시] 키트루다 피하주사 국내 급여 변화 — 보도 확인", "",
+            "**■ 보도 확인일:** " + rec["publication"], "",
+            "**■ 시행일:** " + rec["effective"], "",
+            f"**■ 보도상 범위:** {rec['cancers']}개 암종·{rec['indications']}개 적응증.", "",
+            "**■ 확인 수준:** 일치하는 두 매체의 원문 확인. 해당 고시의 제품별 첨부표 직접 확인 전이며 법적 확정 및 실제 판매량은 별도입니다.", "",
+            "**■ 사업 영향:** 국가별 급여·실제 처방·판매·알테오젠 계약 수익을 구분합니다.", "",
+        ]
+        for row in rows[:3]:
+            rec["lines"] += ["- 원문: " + row["source"]]
+        reports.append(rec)
+    return reports, "partial_source_coverage" if errors else "news_and_notice_index_checked"
+
+
+def check(items: list[Item], state: dict, kr_result: tuple[list[dict], str] | None = None) -> None:
     if int(state.get("dedupe_version", 0) or 0) != DEDUPE_VERSION:
         migrate_state(items, state)
         return
@@ -572,6 +805,8 @@ def check(items: list[Item], state: dict) -> None:
     regulatory_due = eu_mibc_approval_due(state)
     cms_rule_due, cms_policy_status = cms_final_rule_signal(state)
     correction_due = qlex_false_conversion_correction_due(state)
+    kr_events, kr_status = kr_result if kr_result is not None else ([], "not_checked")
+    kr_events = [x for x in kr_events if x["key"] not in set(state.get("seen_regulatory_events") or [])]
 
     fresh: list[Item] = []
     silent: list[Item] = []
@@ -580,6 +815,11 @@ def check(items: list[Item], state: dict) -> None:
             continue
         if not is_recent_news(item):
             silent.append(item)
+            continue
+        # Do not interpret insurance coverage or patient preferences as an
+        # actual conversion rate. The dedicated Korean lane owns these news.
+        if (kr_reimbursement_candidate(item) and any(x in item.title for x in ("급여", "건강보험", "약가"))
+                and not any(x in item.title.lower() for x in ("전환율", "매출", "로열티", "마일스톤", "sales", "conversion", "royalty", "milestone"))):
             continue
         item = enrich(item)
         if relevant(item):
@@ -612,17 +852,27 @@ def check(items: list[Item], state: dict) -> None:
     pending["seen_semantic_keys"] = cap(seen_semantic)
     pending["last_check_kst"] = dt.datetime.now(KST).isoformat(timespec="seconds")
     pending["cms_policy_status"] = cms_policy_status
+    pending["kr_reimbursement_source_status"] = kr_status
+    pending["last_kr_reimbursement_attempt_kst"] = pending["last_check_kst"]
 
-    if not fresh and not regulatory_due and not cms_rule_due and not correction_due:
+    if not fresh and not regulatory_due and not cms_rule_due and not correction_due and not kr_events:
         write_pending(pending)
         STATUS.write_text(
-            f"changed=false fresh_alerts=0 cms_policy_status={cms_policy_status} "
+            f"changed=false fresh_alerts=0 cms_policy_status={cms_policy_status} kr_reimbursement_source_status={kr_status} "
             f"stale_or_irrelevant={len(silent)} at={pending['last_check_kst']}\n",
             encoding="utf-8",
         )
         return
 
     lines = cms_final_rule_lines() if cms_rule_due else []
+    for event in kr_events:
+        lines += (["", ""] if lines else []) + event["lines"]
+        # The shared runner promotes PENDING only after the existing sender
+        # confirms actual Telegram message IDs. No live state is changed here.
+        keys = set(pending.get("seen_regulatory_events") or [])
+        keys.add(event["key"])
+        pending["seen_regulatory_events"] = sorted(keys)
+        pending["last_kr_reimbursement_event"] = {k: v for k, v in event.items() if k != "lines"}
     if correction_due:
         lines += (["", ""] if lines else []) + qlex_false_conversion_correction_lines()
         acknowledged = set(pending.get("seen_operational_corrections") or [])
@@ -704,7 +954,7 @@ def check(items: list[Item], state: dict) -> None:
     STATUS.write_text(
         f"changed=true alerts={len(chosen)} regulatory_approval={'true' if regulatory_due else 'false'} "
         f"cms_final_rule={'true' if cms_rule_due else 'false'} correction={'true' if correction_due else 'false'} "
-        f"cms_policy_status={cms_policy_status} "
+        f"cms_policy_status={cms_policy_status} kr_reimbursement_source_status={kr_status} "
         f"stale_or_irrelevant={len(silent)} at={pending['last_check_kst']}\n",
         encoding="utf-8",
     )
@@ -723,7 +973,7 @@ def main() -> int:
     if args.mode == "baseline":
         migrate_state(items, state)
     else:
-        check(items, state)
+        check(items, state, kr_reimbursement_scan(state))
     return 0
 
 

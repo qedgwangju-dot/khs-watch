@@ -540,6 +540,53 @@ class BioAlertRegressionTests(unittest.TestCase):
         for phrase in required:
             self.assertIn(phrase, rendered)
 
+
+    def test_qlex_kr_reimbursement_separate_from_conversion_and_receipt_gate(self):
+        day = dt.date(2026, 12, 29)
+        notice = "보건복지부 고시 제2026-285호 약제 급여 목록 및 급여 상한금액표를 다음과 같이 개정 발령합니다. 2026년 12월 28일"
+        msd = ("한국MSD는 키트루다 피하주사가 보건복지부 고시에 따라 내년 1월1일부터 "
+               "13개 암종 19개 적응증에서 건강보험 급여가 적용된다고 밝혔다. 기존 정맥주사와 동일한 급여 기준.")
+        price = "키트루다 피하주사 상한금액 420만1112원, 840만2224원."
+        mapping = {qlex_watch.KR_NOTICE_URL: notice, qlex_watch.KR_MSD_NEWS: msd,
+                   qlex_watch.KR_PRICE_NEWS: price, qlex_watch.KR_SECOND_PRICE_NEWS: price}
+        with patch.object(qlex_watch, "fetch", side_effect=lambda url, **kw: mapping[url]):
+            rows, status = qlex_watch.kr_initial_reimbursement({}, day)
+        self.assertEqual(status, "initial_verified")
+        self.assertEqual(rows[0]["key"], qlex_watch.KR_EVENT_ID)
+        self.assertEqual(rows[0]["effective"], "2027-01-01")
+        self.assertIn("420만 1,112원", "\n".join(rows[0]["lines"]))
+        self.assertIn("첨부표 직접 확인 전", "\n".join(rows[0]["lines"]))
+        self.assertIsNone(qlex_watch.parse_kr_coverage(msd.replace("내년 1월1일부터", "내년부터"), day))
+        self.assertIsNone(qlex_watch.parse_kr_coverage("급여등재 신청 " + msd, day))
+        self.assertIsNone(qlex_watch.parse_kr_coverage(msd.replace("피하주사", "정맥주사"), day))
+        with patch.object(qlex_watch, "fetch", side_effect=TimeoutError()):
+            self.assertEqual(qlex_watch.kr_initial_reimbursement({}, day),
+                             ([], "initial_notice_or_product_scope_unverified"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            state = {"dedupe_version": qlex_watch.DEDUPE_VERSION,
+                     "seen_regulatory_events": [qlex_watch.EU_MIBC_REGULATORY_EVENT_ID, qlex_watch.CMS_2029_FINAL_RULE_ID],
+                     "last_conversion": 10.5, "last_qlex_sales_m": 830}
+            with patch.object(qlex_watch, "OUT", root), patch.object(qlex_watch, "PENDING", root / "pending.json"), \
+                 patch.object(qlex_watch, "ALERT", root / "alert.md"), patch.object(qlex_watch, "STATUS", root / "status.md"), \
+                 patch.object(qlex_watch, "cms_final_rule_signal", return_value=(False, "previously_delivered")):
+                qlex_watch.check([], state, (rows, status))
+                pending = json.loads(qlex_watch.PENDING.read_text())
+                self.assertNotIn(qlex_watch.KR_EVENT_ID, state["seen_regulatory_events"])
+                self.assertIn(qlex_watch.KR_EVENT_ID, pending["seen_regulatory_events"])
+                self.assertEqual(pending["last_conversion"], 10.5)
+                self.assertEqual(pending["last_qlex_sales_m"], 830)
+                report = qlex_watch.ALERT.read_text()
+                self.assertIn("2027-01-01", report)
+                with patch.object(basic_guard, "translate_to_korean", side_effect=AssertionError("network translation")):
+                    guard.ensure_korean_text(report)
+                qlex_watch.ALERT.unlink()
+                qlex_watch.check([], pending, (rows, status))
+                self.assertFalse(qlex_watch.ALERT.exists())
+        with patch.object(qlex_watch, "fetch", side_effect=AssertionError("already delivered")):
+            self.assertEqual(qlex_watch.kr_initial_reimbursement({"seen_regulatory_events": [qlex_watch.KR_EVENT_ID]}, day),
+                             ([], "previously_delivered"))
+
     def test_qlex_new_eu_mibc_approval_is_distinct_from_june_approval(self):
         old = dt.datetime(2026, 10, 21, 10, 44, tzinfo=dt.timezone.utc)
         new = dt.datetime(2026, 10, 21, 10, 46, tzinfo=dt.timezone.utc)
