@@ -13,6 +13,19 @@
       "payload_sha": "0a394d3f7b25c7a4657875be88764255255598b336d78837eb792c776f571b06",
       "run_id": "52335222373",
       "updated_at": "2026-12-28T16:19:25+00:00"
+    },
+    "d515de7550d39fc7647cdf6d6a7cd10a160f9df8442d72fbb414eb9a5d02d2f9": {
+      "baseline": "2026-12-29T16:44:12+09:00",
+      "events": [
+        "market:trigger:fr10:above:4.75"
+      ],
+      "destination": "9bbedfc24c056b8e750b5d6e6f3e2287691d3e3365a7b33e3ab4cdd92ea594b8",
+      "status": "in_flight",
+      "confirmed_chunks": 0,
+      "chunk_count": 1,
+      "payload_sha": "5b25c649977a6b043be76bd2362b2beedb5428015eeec9ac25f9ab5d104c45b6",
+      "run_id": "52558363546",
+      "updated_at": "2026-12-29T15:59:50+00:00"
     }
   }
 }
