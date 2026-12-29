@@ -246,6 +246,7 @@
     "21b9179073f3e228aeb1",
     "21fe18adfa2f1fc5813b",
     "22060e6a6b6b8385a01f",
+    "221439e69fbae24e8a0e",
     "2235f379798633e1af71",
     "2276a402dcb55cfff0d6",
     "22888c2594896f773787",
@@ -521,6 +522,7 @@
     "4c98e16fbd3a68a14516",
     "4cbc32786d3285eb98fd",
     "4cc103beec3d5278e586",
+    "4cd73953395351a26b0a",
     "4cdcd6ef2e756dfea5f6",
     "4d662f4541cddfab38db",
     "4d6cb1391cdc6b8a0bad4270",
@@ -540,6 +542,7 @@
     "4edc3829ec3feaa7be46",
     "4ee2305d3137fa1382e823b2",
     "4eea6d4891d07bd3f5a7",
+    "4fa82669f884d2b83f17",
     "4fc25492ad47daf117c9",
     "4fe80e2b6991b2b7ab96",
     "4ff46df3d7746a463c97",
@@ -1067,6 +1070,7 @@
     "99164dc9dbaa2347c166",
     "9931a6b9f9cb415b132e",
     "994632a66fcd897551be",
+    "997e7f2beeb86e8ad24c",
     "998edffa9d8d20b68be6",
     "9990190b57f6226b419b",
     "99bbadc50421c76635e9",
@@ -1432,6 +1436,7 @@
     "d0095d7da4a612df46f8",
     "d0182eecb2c869cca046",
     "d03f8a5d132d9c12551e4f13",
+    "d056e0b8cbbc32ead1a7",
     "d08172cd62ba02b3aa21",
     "d0b7fad4d52e3792f799c6f1",
     "d0c86933956d442bf6c9",
@@ -1480,6 +1485,7 @@
     "d79b28ea39bd3f2455ab",
     "d7ca256883dce7448ed0",
     "d7f20c0fbffe3e6a0f8d",
+    "d81755efe9fb5f534a1c",
     "d87503c4cf7f7bb55a5f",
     "d899bc3c214201184c3d",
     "d8aaabf33fb521280da8",
@@ -1773,7 +1779,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-29T20:04:59+09:00",
+  "last_scan_kst": "2026-12-30T03:46:36+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1781,6 +1787,8 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 11,
+  "fetch_errors": [
+    "google 애플 M8 Ultra 기업 서버 메모리: HTTPError HTTP Error 429: Too Many Requests"
+  ]
 }
