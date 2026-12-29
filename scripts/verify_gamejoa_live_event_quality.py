@@ -2309,6 +2309,12 @@ class ReceiptRepairQuality(unittest.TestCase):
             "보유 현금이 급감한 가운데 615억원 규모 CB의 조기상환청구 시기가 겹쳤다.",
             *rows,
         ]), " ".join(rows).removeprefix("이에 "))
+        overview = "아스트가 워크아웃을 졸업하고 3조원대 수주잔액을 앞세워 경영 정상화에 나섰다."
+        expected = overview + " " + " ".join(rows).removeprefix("이에 ")
+        title = "아스트, 수주잔액 3조…현금 확보·CB 대응 과제"
+        self.assertEqual(q.material_detail_core(title, [overview, *rows]), expected)
+        block = f"1) {title}\n- 핵심: {expected}\n- 출처: <a href=\"https://news.example/risk\">원문 뉴스보기</a>"
+        self.assertFalse(q.compact_alert_block_errors(block))
 
     def test_household_benefits_and_administration_recap_are_not_market_news(self):
         cases = [

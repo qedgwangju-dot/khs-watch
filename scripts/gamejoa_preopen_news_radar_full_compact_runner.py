@@ -6142,6 +6142,9 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
     if re.search(r"유동성|현금\s*확보|CB\s*대응|전환사채\s*상환", title, re.I):
+        overview = next((r for r in rows[:4] if "수주잔액" in title and "수주잔액" in r
+                         and re.search(r"\d[\d,.]*\s*조\s*원", r)
+                         and korean_title_core_aligned(title, r)), "")
         cash = next((r for r in rows if re.search(
             r"(?:현금성?\s*자산|보유\s*현금).{0,60}\d[\d,.]*억\s*원(?:으로|까지|이다|에\s*불과)", r)
             and re.search(r"급감|줄었|감소", r)), "")
@@ -6152,7 +6155,7 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         after_put = rows[rows.index(put)+1:rows.index(put)+3] if put else []
         maturity = next((r for r in after_put if re.search(r"만기(?:도|는).*(?:내년|20\d\d년).*\d+월", r)), "")
         if cash and liability and put:
-            return joined([re.sub(r"^이에\s+", "", cash), liability, put, maturity])
+            return joined([overview, re.sub(r"^이에\s+", "", cash), liability, put, maturity])
 
     if re.search(r"보험사|보험업|해약환급금", title) and re.search(r"준비금|사업비", title):
         basis = next((r for r in rows if re.search(r"준비금.*계산|준비금.*산정", r)
