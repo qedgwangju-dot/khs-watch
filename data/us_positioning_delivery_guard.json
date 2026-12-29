@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "status": "unconfirmed",
+  "status": "retry_safe",
   "attempt_id": "c1cc59b63c6b3ac1eff4bfdd884649fa2a2915d96c9033212f90ebd9eef4768e",
   "attempt_count": 114,
   "attempted_at_utc": "2026-12-29T05:00:59.828714+00:00",
@@ -37,5 +37,8 @@
       "bytes": 230348,
       "sha256": "3810fcb3d9c226f02c9f5c6cda8a98d96d522116a28ec737c730b705a18cc97a"
     }
-  ]
+  ],
+  "retry_safe_at_utc": "2026-12-29T05:01:16.825479+00:00",
+  "last_rejection_kind": "telegram_api_rejected",
+  "last_rejection_error_code": 400
 }
