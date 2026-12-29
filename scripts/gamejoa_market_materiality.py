@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 222
+VERSION = 223
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -7901,6 +7901,56 @@ def ceasefire_attack_warning_terms(title: str, body: str, published: str) -> dic
                 approximate_missiles=counts.pop())
 
 
+def staged_acquisition_terms(title: str, body: str, published: str) -> dict:
+    """Bind a completed first tranche to its parties, period and unexercised option."""
+    if (not re.search(r"인수|투자", title) or not re.match(r"20\d{2}-\d{2}-\d{2}", published)
+            or re.search(r"정정|철회|취소|부결|무산|전량|추가\s*취득|잔여\s*지분.*(?:완료|확정)|옵션.*행사", title)):
+        return {}
+    lead = source_reported_body(body)[:1800]
+    action = re.search(
+        r"(?P<buyer>[A-Za-z가-힣0-9]{2,30})(?:은|는|이|가)\s+"
+        r"(?P<month>이달|이번\s*달|지난달|(?:20\d{2}년\s*)?\d{1,2}월)\s*"
+        r"(?P<phase>초|중순|말)\s+(?P<target>[A-Za-z가-힣0-9]{2,30}?)의?\s+지분\s*"
+        r"(?P<share>\d+(?:\.\d+)?\s*%|일부)(?:를)?\s*"
+        r"(?:인수를\s*완료했|인수한\s*것으로\s*알려졌|취득했|확보했)", lead,
+    )
+    if not action or any(action[k] not in title for k in ("buyer", "target")):
+        return {}
+    remaining = re.search(r"잔여\s*지분.{0,65}(?:매수청구권|콜옵션|추가로\s*확보할\s*수|사들일\s*수)", lead)
+    if not remaining:
+        return {}
+    if re.search(re.escape(action["target"]) + r".{0,80}잔여\s*지분.{0,60}(?:인수\s*완료|취득\s*완료|행사했|행사하기로)", lead):
+        return {}
+    date = dt.date.fromisoformat(published[:10])
+    month = re.sub(r"\s+", "", action["month"])
+    if month == "지난달":
+        date = date.replace(day=1) - dt.timedelta(days=1)
+    elif month not in ("이달", "이번달"):
+        explicit = re.fullmatch(r"(?:(20\d{2})년)?(\d{1,2})월", month)
+        if not explicit or not 1 <= int(explicit[2]) <= 12:
+            return {}
+        year = int(explicit[1]) if explicit[1] else date.year - (int(explicit[2]) > date.month)
+        date = dt.date(year, int(explicit[2]), 1)
+    terms = dict(buyer=action["buyer"], target=action["target"],
+                 period=date.strftime("%Y-%m") + ":" + action["phase"],
+                 stage="first_tranche_acquired_remaining_option_unexercised")
+    if action["share"] != "일부":
+        terms["stake_pct"] = str(float(action["share"].replace("%", "").strip()))
+    price = re.search(r"거래금액은\s*([\d,]+)\s*억원\s*안팎", lead[action.end():action.end() + 160])
+    if price:
+        terms["price_approx_eok_krw"] = price[1].replace(",", "")
+    residual = re.search(r"잔여\s*지분\s*(\d+(?:\.\d+)?)%", lead)
+    if residual:
+        terms["remaining_pct"] = str(float(residual[1]))
+    return terms
+
+
+def same_staged_acquisition(candidate: dict, previous: dict) -> bool:
+    required = ("buyer", "target", "period", "stage")
+    return bool(candidate and previous and all(candidate.get(k) and candidate[k] == previous.get(k) for k in required)
+                and all(previous.get(k) == v for k, v in candidate.items() if k not in required))
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7915,6 +7965,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("staged_acquisition", staged_acquisition_terms(title, body, published)),
             ("monthly_port_throughput", monthly_port_throughput_terms(title, body, published)),
             ("sovereign_issuance_plan", sovereign_issuance_plan_terms(title, body, published)),
             ("ceasefire_attack_warning", ceasefire_attack_warning_terms(title, body, published)),

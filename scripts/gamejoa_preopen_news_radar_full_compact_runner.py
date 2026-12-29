@@ -6142,6 +6142,16 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if all(sector in title for sector in ("반도체", "조선", "전력기기")):
+        overview = next((r for r in rows[:8] if re.search(r"신용평가\s*3사의\s*20\d{2}년\s*산업\s*전망", r)
+                         and all(name in r for name in ("한국신용평가", "한국기업평가", "NICE신용평가"))), "")
+        revision = next((r for r in rows if re.search(r"한신평과\s*한기평은\s*메모리반도체.*긍정적", r)
+                         and re.search(r"나신평은\s*기존.*긍정적.*안정적.*조정", r)), "")
+        reason = next((r for r in rows if re.search(r"나신평.*본부장은.*AI\s*투자여력\s*저하", r)
+                       and re.search(r"전력\s*인프라.*데이터센터.*지연", r)), "")
+        if overview and revision and reason:
+            return joined([overview, revision, reason])
+
     if re.search(r"스톡옵션.*부여|부여.*스톡옵션", title):
         action = next((r for r in rows if re.search(r"Class A\).*스톡옵션을\s*조건부로\s*부여.*결의", r)), "")
         actor = re.match(r"([^()]{2,25})\([A-Z.]+\)는", action)
@@ -15705,6 +15715,7 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
             continue
         published = detail_queue.parse_time(normalized.get("published"))
         same_day_duplicate = False
+        less_complete_transaction = None
         if normalized.get("body_verified") and published:
             if published.tzinfo is None:
                 published = published.replace(tzinfo=base.KST)
@@ -15736,6 +15747,16 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
                     continue
                 prior_title = str(prior.get("source_title") or prior.get("original_news") or prior.get("news") or "")
                 prior_fact = str(prior.get("telegram_core_fact") or "")
+                acquisition = market_materiality.staged_acquisition_terms(
+                    current_title, str(normalized.get("source_body") or ""), str(normalized.get("published") or ""))
+                prior_acquisition = market_materiality.staged_acquisition_terms(
+                    prior_title, str(prior.get("source_body") or ""), str(prior.get("published") or ""))
+                if market_materiality.same_staged_acquisition(acquisition, prior_acquisition):
+                    same_day_duplicate = True
+                    break
+                if market_materiality.same_staged_acquisition(prior_acquisition, acquisition):
+                    less_complete_transaction = prior
+                    continue
                 current_terms = market_materiality.named_supply_order_observation(
                     current_title, str(normalized.get('source_body') or ''), str(normalized.get('published') or ''))
                 prior_terms = market_materiality.named_supply_order_observation(
@@ -15792,6 +15813,8 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
             alert["_exclusion_reason"] = "covered_by_data_center_cluster"
             continue
         alert.pop("_exclusion_reason", None)
+        if less_complete_transaction is not None:
+            selected.remove(less_complete_transaction)
         selected.append(normalized)
         seen.add(key)
         seen_facts.update(fact_keys)
