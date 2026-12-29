@@ -6142,6 +6142,24 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"계약", title) and re.search(r"증액|감액|변경", title):
+        action = next((r for r in rows[:10] if re.search(r"계약\s*금액을.*억원.*(?:확정|변경).*공시했다", r)), "")
+        change = next((r for r in rows[:10] if re.search(r"당시.*계약\s*금액.*억원.*발표.*억원.*(?:증액|감액)", r)), "")
+        scale = next((r for r in rows[:12] if re.search(r"변경된\s*계약\s*금액.*매출.*%", r)), "")
+        period = next((r for r in rows[:12] if re.search(r"계약기간은.*부터.*까지", r)), "")
+        if action and change and scale and period:
+            return joined([action, change, scale, period])
+
+    if re.search(r"사업.*(?:안갯속|불투명)|진출.*(?:지연|불투명)", title):
+        permit = next((r for r in rows[:8] if re.search(r"재무부.*첫.*거래시장\s*운영\s*허가를\s*내줬다", r)), "")
+        limit = next((r for r in rows[:8] if re.search(r"허가할\s*수\s*있는\s*사업자는\s*최대", r)), "")
+        unrelated = next((r for r in rows[:10] if re.search(r"협력을\s*밝힌\s*기업이\s*아니다", r)), "")
+        review = next((r for r in rows[:12] if re.search(r"협력사.*초기\s*서류심사.*들지\s*못했다", r)), "")
+        qualification = next((r for r in rows if re.search(r"서류의\s*적격성.*최종\s*운영\s*허가를\s*불허한\s*것은\s*아니", r)), "")
+        pending = next((r for r in rows if re.search(r"양사는.*구체적인\s*일정을\s*밝히지\s*않았다", r)), "")
+        if permit and limit and unrelated and review and qualification and pending:
+            return joined([permit, limit, unrelated, review, qualification, pending])
+
     if re.search(r"전환사채|CB", title, re.I) and re.search(r"만기\s*전\s*취득", title):
         action = next((r for r in rows[:6] if re.search(r"전환사채.*만기\s*전\s*취득.*공시했다", r)), "")
         disposal = next((r for r in rows[:8] if re.search(r"취득\s*사유.*취득\s*후\s*소각할\s*예정", r)), "")
@@ -16368,6 +16386,9 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not source or not core:
         return []
     errors = []
+    monetary_amount = r"\d[\d,.]*\s*(?:(?:조|억|만)?\s*(?:원|달러|유로|엔)|(?:조|억)(?![가-힣]))"
+    if re.search(monetary_amount, title) and re.search(monetary_amount, source) and not re.search(monetary_amount, core):
+        errors.append("headline_financial_amount_omitted_from_core")
     if re.search(r"[?？][.。]?$|(?:기자|앵커)[,，].{0,150}(?:나요|다고요|습니까)\b", core):
         errors.append("interview_question_not_a_reported_fact")
     if re.search(r"^등의\s*대량보유|[0-9]원를\s*매수", core):

@@ -2251,6 +2251,47 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_reviewed_cmo_revision_aliases_require_both_receipt_and_exact_body(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["source_event_identity"] == "source_event:v2:commercial_order:18832bcc7342b360709fcd900322d20544b2d9c72091d58ff4ed62f3c94f6492"]
+        self.assertEqual(len(proofs), 2)
+        self.check_delivery_proofs(proofs, "2026-12-29T19:22:47+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_research_acceptance_and_staff_housing_need_a_market_execution(self):
+        self.assertEqual(m.non_catalyst_context("알파, AI 논문 2편 채택",
+            "학회에서 메모리 70% 절감 논문이 채택됐다. 대표는 기술을 고도화하겠다고 말했다."),
+            "academic_paper_acceptance_without_commercial_execution")
+        self.assertFalse(m.non_catalyst_context("알파, AI 논문 2편 채택",
+            "학회에서 논문이 채택됐다. 오늘 고객사와 100억원 공급 계약을 체결했다고 공시했다."))
+        title = "이전 공무원에 임대주택 3000호 추가 공급"
+        body = "정부가 공무원들의 주거 부담을 덜기 위해 공무원 임대주택 3000호를 공급한다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "civil_service_housing_not_market_wide_supply_or_contractor_award")
+        self.assertFalse(m.non_catalyst_context(title, body + " 시공사 선정 후 오늘 2000억원 공급 계약을 체결했다고 공시했다."))
+
+    def test_contract_revision_core_does_not_replace_amounts_with_annual_ranking(self):
+        title = "알파, 위탁생산 계약 1800억 증액"
+        rows = ["알파는 유럽 제약사와 계약 금액을 2738억원으로 확정했다고 공시했다.",
+                "당시 계약 금액을 935억원으로 발표했지만 1803억원을 증액했다.",
+                "변경된 계약 금액은 지난해 매출의 6.01%에 해당한다.",
+                "계약기간은 올해 10월 2일부터 2031년 12월 31일까지다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertIn("headline_financial_amount_omitted_from_core", q.source_core_fact_errors(
+            dict(item((title, " ".join(rows))), telegram_core_fact="이번 증액 계약은 올해 공시 수주 중 네 번째다.")))
+
+    def test_overseas_permission_is_not_the_korean_partners_final_denial(self):
+        title = "국내 거래소의 해외 사업은 안갯속"
+        rows = ["재무부는 첫 가상자산 거래시장 운영 허가를 내줬다.",
+                "허가할 수 있는 사업자는 최대 5곳이다.",
+                "그러나 이 업체는 국내 거래소가 협력을 밝힌 기업이 아니다.",
+                "협력사들은 초기 서류심사를 통과한 5곳에도 들지 못했다.",
+                "당시 심사는 서류의 적격성을 판단한 절차로 최종 운영 허가를 불허한 것은 아니었다.",
+                "양사는 사업의 구체적인 일정을 밝히지 않았다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
     def test_monthly_port_release_is_shared_but_period_and_measurement_changes_are_not(self):
         first = ("울산항 11월 물동량 4% 감소",
                  "울산항만공사는 지난달 울산항 물동량이 전년 대비 4.0% 감소한 1562만 톤을 기록했다고 26일 밝혔다.")

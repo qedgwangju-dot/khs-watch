@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 218
+VERSION = 219
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5180,6 +5180,15 @@ def non_catalyst_context(title: str, body: str) -> str:
                       r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
         for row in source_sentences(body)
     )
+    if (re.search(r"논문.*채택|학회.*논문|학술대회.*논문", title)
+            and not commercial_award and not fresh_execution
+            and not re.search(r"상용\s*제품.*출시|양산.*개시|고객사.*도입|임상\s*[123]상.*결과", lead)):
+        return "academic_paper_acceptance_without_commercial_execution"
+    if (re.search(r"공무원.*(?:임대주택|주거)|(?:임대주택|주거).*공무원", title)
+            and re.search(r"이전|전용|복지", title + " " + lead)
+            and not commercial_award
+            and not re.search(r"상장사|시공사.*선정|전국.*공급계획|건설.*수주", title + " " + lead)):
+        return "civil_service_housing_not_market_wide_supply_or_contractor_award"
     if (re.search(r"기술\s*개발.*(?:경쟁력|강화)", title)
             and re.search(r"연구개발.*일환|알고리즘을\s*개발하고", lead)
             and re.search(r"기술\s*개발에\s*나섰다", lead)
