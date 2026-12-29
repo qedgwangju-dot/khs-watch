@@ -898,7 +898,8 @@ def us_equity_close_identity(alert: dict) -> str:
     """Identify an observed US session close across publishers, not an intraday quote."""
     title = str(alert.get("source_title") or alert.get("news") or "")
     body = str(alert.get("source_body") or "") if alert.get("body_verified") else ""
-    if not re.search(r"뉴욕마감|뉴욕증시|월가|나스닥", title) or not body:
+    if (not re.search(r"뉴욕마감|뉴욕\s*증시|미국\s*증시|월가|나스닥", title) or not body
+            or re.search(r"장중|선물|개장|전망|주간|정정|오보|시간외|장\s*마감\s*후", title)):
         return ""
     session = re.search(
         r"(?:(?P<month_before>\d{1,2})월\s*)?(?P<day_before>\d{1,2})일\s*\(현지(?:시간)?\)"
@@ -910,8 +911,9 @@ def us_equity_close_identity(alert: dict) -> str:
         r"나스닥(?:종합)?(?:지수)?(?![A-Za-z0-9])(?:는|가|이)?(?:(?!S&P|스탠더드|다우)[^!?\n]){0,100}?"
         r"\((?P<rate>[+-]?\d+(?:\.\d+)?)%\)\s*"
         r"(?P<direction>오른|뛴|상승한|내린|하락한|떨어진)\s*"
-        r"(?P<level>\d[\d,]*(?:만[\d,]+)?(?:\.\d+)?)\s*(?:에|로)\s*"
-        r"(?:마감했다|거래를\s*(?:마쳤다|끝냈다))", body,
+        r"(?P<level>\d[\d,]*(?:만[\d,]+)?(?:\.\d+)?)"
+        r"(?=\s*(?:(?:에|로)\s*(?:마감했다|거래를\s*(?:마쳤다|끝냈다))|"
+        r",\s*(?:S&P|스탠더드)[^!?\n]{0,160}?(?:마감했다|거래를\s*(?:마쳤다|끝냈다))))", body,
     )
     try:
         published = dt.datetime.fromisoformat(str(alert.get("published") or "").replace("Z", "+00:00"))
@@ -7424,35 +7426,6 @@ def blockchain_sandbox_terms(title: str, body: str, published: str) -> dict:
                 dedicated_gateway=True, security_review=True)
 
 
-def us_equity_close_terms(title: str, body: str, published: str) -> dict:
-    """Same US session and index closes are one wrap, even with different stock anecdotes."""
-    if (not re.search(r"뉴욕\s*증시|미국\s*증시", title)
-            or re.search(r"장중|선물|개장|전망|주간|정정|오보|시간외|장\s*마감\s*후", title)):
-        return {}
-    text = source_reported_body(body)
-    dates = {day for stamp in re.finditer(
-        r"(?<!\d)(\d{1,2})일\s*\(현지시간\)(?=[^.!?\n]{0,60}(?:뉴욕증권거래소|뉴욕증시))",
-        text[:1600]) if (day := recent_source_dateline(published, stamp[1]))}
-    if len(dates) != 1:
-        return {}
-    day = dates.pop()
-    values = {}
-    patterns = {"nasdaq": r"나스닥(?:지수)?",
-                "sp500": r"S&P\s*500|스탠더드앤드푸어스\(S&P\)500"}
-    for row in source_sentences(text)[:24]:
-        if not re.search(r"마감|거래를\s*마쳤|장을\s*마쳤", row):
-            continue
-        for name, pattern in patterns.items():
-            found = re.search(r"(?:" + pattern + r")(?![A-Za-z0-9])(?:은|는)?[^;\n]{0,100}?"
-                              r"(?:하락한|내린|상승한|오른)\s*(\d[\d,.]*(?:만[\d,.]*)?)", row)
-            if found:
-                value = korean_amount_value(found[1])
-                if not value or (name in values and values[name] != value):
-                    return {}
-                values[name] = value
-    return dict(session=day.isoformat(), market="us_equities", phase="close", **values) if len(values) == 2 else {}
-
-
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7465,7 +7438,6 @@ def source_event_identity(alert: dict) -> str:
     if body:
         for family, terms in (
             ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
-            ("us_equity_close", us_equity_close_terms(title, body, published)),
         ):
             if terms:
                 digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()

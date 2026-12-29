@@ -2333,12 +2333,13 @@ class ReceiptRepairQuality(unittest.TestCase):
         a, b = [dict(item(pair, link), published=now.isoformat())
                 for pair, link in [(first, "https://news.example/close"), (second, "https://other.example/close")]]
         key = m.source_event_identity(a)
-        self.assertIn(":us_equity_close:", key)
+        self.assertIn(":us:equity_close:", key)
         self.assertEqual(key, m.source_event_identity(b))
         self.assertNotIn("nasdaq=7418.97", m.us_equity_close_identity(b))
-        for changed in (second[1].replace("7418.97", "7500.12"), second[1].replace("28일", "29일")):
+        for changed in (second[1].replace("2만5090.63", "2만5200.12"), second[1].replace("28일", "29일")):
             self.assertNotEqual(key, m.source_event_identity(dict(b, source_body=changed)))
         self.assertNotEqual(key, m.source_event_identity(dict(b, source_title="뉴욕증시 선물 장중 상승")))
+        self.assertNotEqual(key, m.source_event_identity(dict(b, source_title="뉴욕증시 마감 수치 정정")))
         with tempfile.TemporaryDirectory() as tmp, patch.object(tg, "SEEN_PATH", Path(tmp) / "seen.json"):
             with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
                 tg.record_seen_alerts([a], now)
@@ -2824,7 +2825,8 @@ class ReceiptRepairQuality(unittest.TestCase):
 
     def test_session_and_sandbox_receipt_upgrade_requires_existing_sent_body(self):
         proofs = [p for p in m.verified_event_aliases()
-                  if re.search(r":(?:us_equity_close|financial_blockchain_sandbox):", p["source_event_identity"])]
+                  if (p["message_id"] in (6356, 6374)
+                      and re.search(r":(?:us:equity_close|financial_blockchain_sandbox):", p["source_event_identity"]))]
         self.assertEqual(len(proofs), 4)
         self.check_delivery_proofs(proofs, "2026-12-29T13:08:10+09:00")
         state = {"seen": {}}

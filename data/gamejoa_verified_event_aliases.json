@@ -7,7 +7,7 @@
       "source_published_kst": "2026-12-29T06:25+09:00",
       "source_body_sha256": "eea19da2d8601a38d30eb0860c1d8ceae3123b6b8104ea9d5f0f21cc38671534",
       "source_body_digest": "a08224d107689a620930960ccac6972435c4529e9c56ec29d410000af54a41d9",
-      "source_event_identity": "source_event:v2:us_equity_close:caae19d479ee193c406a6e5c21df443d6d7175cc25ea0ee9edf1dd126b32bee9",
+      "source_event_identity": "source_event:v1:us:equity_close:2026-12-28:nasdaq=25090.63:change=-0.38",
       "run_id": 52389707274,
       "message_id": 6356
     },
@@ -27,7 +27,7 @@
       "source_published_kst": "2026-12-29T09:00+09:00",
       "source_body_sha256": "ca7886d55014592d432a32349b43304deaff8156f4d6a1438346eccae3250c27",
       "source_body_digest": "783c0695b7f7f4f4f36aa7079186799e2aaa94a905ae9a176082d080589b8e5d",
-      "source_event_identity": "source_event:v2:us_equity_close:caae19d479ee193c406a6e5c21df443d6d7175cc25ea0ee9edf1dd126b32bee9",
+      "source_event_identity": "source_event:v1:us:equity_close:2026-12-28:nasdaq=25090.63:change=-0.38",
       "run_id": 52445362918,
       "message_id": 6374
     },
