@@ -60,7 +60,7 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-29T10:02:08+09:00",
+    "updated_at_kst": "2026-12-29T13:53:09+09:00",
     "risk_score": 5,
     "grade_emoji": "🟠",
     "grade_label": "인상 압력 높음",
@@ -74,7 +74,7 @@
       "household": "ok",
       "housing": "failed",
       "oil": "ok",
-      "rhetoric": "partial",
+      "rhetoric": "ok",
       "research": "ok",
       "schedule": "ok"
     },
@@ -114,13 +114,9 @@
       },
       "housing": null,
       "oil": {
-        "date": "2026-12-24",
-        "brent_usd": 90.8,
+        "date": "2026-12-28",
+        "brent_usd": 90.15,
         "series": [
-          {
-            "date": "2026-12-17",
-            "close": 89.66
-          },
           {
             "date": "2026-12-18",
             "close": 90.02
@@ -140,9 +136,13 @@
           {
             "date": "2026-12-24",
             "close": 90.8
+          },
+          {
+            "date": "2026-12-28",
+            "close": 90.15
           }
         ],
-        "change_5d_pct": 1.27,
+        "change_5d_pct": 0.14,
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F",
         "source_tier": "시장자료",
@@ -238,7 +238,7 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-29T10:02:08+09:00",
+        "updated_at_kst": "2026-12-29T13:53:09+09:00",
         "risk_score": 5,
         "grade_emoji": "🟠",
         "grade_label": "인상 압력 높음",
@@ -252,7 +252,7 @@
           "household": "ok",
           "housing": "failed",
           "oil": "ok",
-          "rhetoric": "partial",
+          "rhetoric": "ok",
           "research": "ok",
           "schedule": "ok"
         },
@@ -292,13 +292,9 @@
           },
           "housing": null,
           "oil": {
-            "date": "2026-12-24",
-            "brent_usd": 90.8,
+            "date": "2026-12-28",
+            "brent_usd": 90.15,
             "series": [
-              {
-                "date": "2026-12-17",
-                "close": 89.66
-              },
               {
                 "date": "2026-12-18",
                 "close": 90.02
@@ -318,9 +314,13 @@
               {
                 "date": "2026-12-24",
                 "close": 90.8
+              },
+              {
+                "date": "2026-12-28",
+                "close": 90.15
               }
             ],
-            "change_5d_pct": 1.27,
+            "change_5d_pct": 0.14,
             "price_type": "최근 확정 일봉 종가",
             "source": "Yahoo Finance BZ=F",
             "source_tier": "시장자료",
