@@ -1,21 +1,18 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [
-      "Google News 실패: (\"bank\" OR \"financial institution\") (\"AI agents\" OR \"ag / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: 네이버클라우드 S2W 샌즈랩 LG CNS 사이버보안 AI 계약 실증 / HTTPError: HTTP Error 429: Too Many Requests"
-    ],
-    "google_news_queries_failed": 2,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 178,
-    "google_news_queries_succeeded": 176,
-    "google_news_rate_limit_429": 2,
+    "google_news_queries_succeeded": 178,
+    "google_news_rate_limit_429": 0,
     "material_items": 31,
     "new_articles": 0,
     "new_events": 0,
@@ -78,10 +75,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 315,
+    "raw_items": 313,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": true,
+    "source_access_limited": false,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -762,11 +759,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-29T14:31:02.519453+00:00",
+    "updated_at": "2026-12-29T14:49:07.726055+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-29T23:31:02+09:00",
+    "as_of_kst": "2026-12-29T23:49:07+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2094,15 +2091,6 @@
       "title": "Europe plans €50 billion sovereign tech equity fund to boost quantum technology - Reuters",
       "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNQXB4bkpfdVM2Rkh0NTZKZmIxOHJkOEZGMnNkdy1mVHl5T2NTSmxzQVUzUHd4eHBKeFFKQU5DUnFmTG9neTRHakJCSkF2aTk3eUlPdEVZMWI2YUVGZjBoTTVjQkJqc3hmUW9ua2JQR3BsTHVKSDdoWU5oOE1qUC1hdkhYZVZRdFNMbEc2WWtQaXJHYkNxMmxPU2ZLU0EyQ0hxb2JEZjZUWEtRYXFSUUVKSm56MlZRdkMzWmlvRnBNbkc?oc=5"
     },
-    "ef69717d7372f63293bcdad3": {
-      "category": "법규·의무 보고·감사",
-      "entity": "AI 안전·보안 생태계",
-      "first_seen_at": "2026-09-30T14:43:48.560644+00:00",
-      "published_at": "2026-09-30T14:39:23+00:00",
-      "source": "매일경제",
-      "title": "AI속도조절론 거리두는 트럼프…“규제 만드는 대신 기업에 맡길것” - 매일경제",
-      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1nUGFNdklnZVhSemdadTI5cXB6R0NocDk1SjBUbEVfZk51YlVrOEhoc2hyeWJwSXZ5OE9UbU1pcGRpRER3RVF5cVk2SDhWUQ?oc=5"
-    },
     "f1b5321de28c5dc9c7ad6ac6": {
       "category": "Anthropic 프런티어 AI 안전법안 입법 단계",
       "entity": "Anthropic AI 안전법안",
@@ -2848,11 +2836,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-29T23:31:02+09:00",
+  "updated_at_kst": "2026-12-29T23:49:07+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-29T14:33:19.488357+00:00",
+    "last_success_at": "2026-12-29T14:50:51.558580+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
