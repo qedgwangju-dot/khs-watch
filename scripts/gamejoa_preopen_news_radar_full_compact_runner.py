@@ -6150,7 +6150,12 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         reason = next((r for r in rows if re.search(r"나신평.*본부장은.*AI\s*투자여력\s*저하", r)
                        and re.search(r"전력\s*인프라.*데이터센터.*지연", r)), "")
         if overview and revision and reason:
-            return joined([overview, revision, reason])
+            overview = re.sub(r"^.*?신용평가\s*3사의\s*(20\d{2}년)\s*산업\s*전망을\s*종합하면", r"\1 산업 전망:", overview)
+            backlog = next((r for r in rows if re.search(r"전력기기\s*3사의\s*합산\s*수주잔고", r)
+                            and re.search(r"\d+년\s*말.*조.*올해\s*\d+월\s*말.*조.*배\s*늘었다", r)), "")
+            if "수주잔고" in title and not backlog:
+                return ""
+            return joined([overview, revision, reason, backlog if "수주잔고" in title else ""])
 
     if re.search(r"스톡옵션.*부여|부여.*스톡옵션", title):
         action = next((r for r in rows if re.search(r"Class A\).*스톡옵션을\s*조건부로\s*부여.*결의", r)), "")

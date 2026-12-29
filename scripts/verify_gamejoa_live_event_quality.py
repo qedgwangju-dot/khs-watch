@@ -2112,12 +2112,18 @@ class LiveQuality(unittest.TestCase):
         reason = "나신평 본부장은 AI 투자여력 저하, 전력 인프라 및 데이터센터 건축 지연을 위험으로 꼽았다."
         backlog = "전력기기 수주잔고는 44조원으로 7.7배 늘었다."
         source = " ".join((overview, revision, reason, backlog))
-        expected = " ".join((overview, revision, reason))
+        expected = " ".join((overview.replace("국내 신용평가 3사의 2027년 산업 전망을 종합하면", "2027년 산업 전망:"), revision, reason))
         self.assertEqual(q.material_detail_core(title, m.source_sentences(source)), expected)
         alert = dict(item((title, source)), telegram_core_fact=backlog)
         self.assertTrue(q.source_core_fact_errors(alert))
         self.assertFalse(q.source_core_fact_errors(dict(alert, telegram_core_fact=expected)))
         self.assertFalse(q.material_detail_core(title, m.source_sentences(source.replace(revision, ""))))
+        headline = "AI가 밀고 수주잔고가 받치고…반도체·조선·전력기기 전망"
+        period = "국내 주요 전력기기 3사의 합산 수주잔고는 2021년 말 5조7000억원에서 올해 9월 말 약 44조원으로 7.7배 늘었다."
+        detailed = q.material_detail_core(headline, m.source_sentences(source + " " + period))
+        self.assertIn(period, detailed)
+        block = f'1) {headline}\n- 핵심: {detailed}\n- 출처: <a href="https://news.example/report">원문 뉴스보기</a>'
+        self.assertFalse(q.compact_alert_block_errors(block))
 
     def test_telegram_confirmation_uses_response_and_never_resends_after_acceptance(self):
         message = "한국 시장 원문"
