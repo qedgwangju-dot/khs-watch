@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-29T04:56:20.097218+00:00",
+  "updated_at": "2026-12-29T10:50:01.577439+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1290,30 +1290,19 @@
     "5cb2ae74984e6a1b2a8f53777cc1800b134ffc49aba526b2f822a93fc8d48bd0",
     "94b738b2adc796caed52a76ab1e00700ac039dc779bbe42e20ccde334ef31212",
     "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914",
-    "8d885da9f07c5027262678a83702bd35d5fa71d68b70af367bddbb7aad5ab5bc"
+    "8d885da9f07c5027262678a83702bd35d5fa71d68b70af367bddbb7aad5ab5bc",
+    "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d"
   ],
-  "last_selected": [],
+  "last_selected": [
+    "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d"
+  ],
   "groups": [
-    "ess_battery",
-    "humanoid_component_global",
     "hyundai_atlas_rollout",
     "lg_factory_loop",
     "robotis",
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 51986573598,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-26T18:02:26.294824+00:00",
-      "source_outcome": "partial",
-      "verification_pending": 0
-    },
     {
       "run_id": 52003814197,
       "outcome": "normal_silence",
@@ -1592,21 +1581,59 @@
       "state_timestamp_utc": "2026-12-29T04:56:20.097218+00:00",
       "source_outcome": "partial",
       "verification_pending": 2
+    },
+    {
+      "run_id": 52504423162,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d"
+      ],
+      "message_ids": [
+        531
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-29T10:50:01.577439+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 2
     }
   ],
   "last_delivery": {
-    "run_id": 52452384777,
-    "outcome": "normal_silence",
-    "confirmed_event_keys": [],
-    "message_ids": [],
-    "recipient_verified": null,
-    "recipient_checks": [],
-    "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-29T04:56:20.097218+00:00",
+    "run_id": 52504423162,
+    "outcome": "sent",
+    "confirmed_event_keys": [
+      "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d"
+    ],
+    "message_ids": [
+      531
+    ],
+    "recipient_verified": true,
+    "recipient_checks": [
+      "numeric_id_equal"
+    ],
+    "message_topic_present": [
+      false
+    ],
+    "state_timestamp_utc": "2026-12-29T10:50:01.577439+00:00",
     "source_outcome": "partial",
     "verification_pending": 2
   },
-  "last_selected_events": [],
+  "last_selected_events": [
+    {
+      "key": "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d",
+      "group": "robotis",
+      "title": "출하량 1.5배 늘고도 '적자'…로보티즈, '저가 판매' 덫 벗어날까 - 블로터",
+      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFA0Mjdsb3pULXVxWjFVb0JwMWFDOC1odmhveFdwUXVVbmFybFZNTE1ZUms3Q2JmS09FVU10dGY1VThMU1IzSlRlSGpVT04xXzdWcXhyUzB5bVpmMjVOS2pHaHRqNFJCSmJU0gFsQVVfeXFMUDdGZXpqNE5kRU5LZEhQT2JLb3FsaDNNdTdqYW4xdmV1cUhlbkZ0RGFZaHdLMGhLc1BFbzRhYmtndWc5a2o4Q3J1WnB0V2NwSk5xcHVCYVd6bjBBcmw4SVNMU0g0VHp1WFNKcjVU?oc=5",
+      "source": "블로터",
+      "source_url": "https://www.bloter.net",
+      "published": "2026-12-29T09:42:24+00:00"
+    }
+  ],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1752,41 +1779,53 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-29T04:56:20.097218+00:00",
+    "checked_at_utc": "2026-12-29T10:50:01.577439+00:00",
     "queries_total": 492,
-    "queries_fetched": 482,
-    "queries_complete": 482,
+    "queries_fetched": 479,
+    "queries_complete": 479,
     "fetch_failures": [
       {
-        "query_hash": "c0f58993d5cc",
-        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
-      },
-      {
-        "query_hash": "d212633bc06b",
+        "query_hash": "31a156f9e5e4",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "4d1c81127c43",
+        "query_hash": "4a6bb8ace898",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "c8ae78e47282",
+        "query_hash": "7eb53c3f2b19",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "931f50be2b80",
+        "query_hash": "7d63cdd1cf60",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "1e4014722a38",
+        "query_hash": "996771eaeb16",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "1a1d5eb08639",
+        "query_hash": "2663fea80a5d",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "eccc39369624",
+        "query_hash": "d84248fbcd23",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "629170639973",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "98165a58484c",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "2a660b1dc1fe",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d4bd12b3225d",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
@@ -2431,6 +2470,14 @@
       "published": "2026-12-28T23:15:00+00:00",
       "source_url": "https://www.dailyinvest.kr",
       "receipt_run_id": 52432378588
+    },
+    {
+      "key": "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d",
+      "group": "robotis",
+      "title": "출하량 1.5배 늘고도 '적자'…로보티즈, '저가 판매' 덫 벗어날까 - 블로터",
+      "source": "블로터",
+      "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFA0Mjdsb3pULXVxWjFVb0JwMWFDOC1odmhveFdwUXVVbmFybFZNTE1ZUms3Q2JmS09FVU10dGY1VThMU1IzSlRlSGpVT04xXzdWcXhyUzB5bVpmMjVOS2pHaHRqNFJCSmJU0gFsQVVfeXFMUDdGZXpqNE5kRU5LZEhQT2JLb3FsaDNNdTdqYW4xdmV1cUhlbkZ0RGFZaHdLMGhLc1BFbzRhYmtndWc5a2o4Q3J1WnB0V2NwSk5xcHVCYVd6bjBBcmw4SVNMU0g0VHp1WFNKcjVU?oc=5",
+      "published": "2026-12-29T09:42:24+00:00"
     }
   ],
   "freshness_expired": [],
