@@ -3,6 +3,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import tempfile
 import unittest
 import urllib.parse
@@ -2250,6 +2251,199 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_growth_fund_same_decision_not_new_eligibility_or_effect(self):
+        title = "국민성장펀드, 우주항공·양자 지원 대상 확대"
+        body = ("29일 금융위원회에 따르면 한국산업은행법 시행령 개정안이 국무회의에서 의결됐다. "
+                "기존 12대 첨단전략산업에서 14대 첨단전략산업으로 확대한다. "
+                "우주항공 분야의 항공기·발사체·위성, 양자컴퓨팅·양자통신·양자센싱과 소프트웨어가 포함된다. "
+                "내년 1월 초 공포·시행될 예정이다.")
+        a = dict(item((title, body)), published="2026-12-29T13:00+09:00")
+        b = dict(a, source_title="국민성장펀드 지원, 우주항공·양자 추가",
+                 source_body=body.replace("금융위원회", "금융위").replace("한국산업은행법", "산은법"))
+        key = m.source_event_identity(a)
+        self.assertIn(":growth_fund_sectors:", key)
+        self.assertEqual(key, m.source_event_identity(b))
+        self.assertEqual(key, m.source_event_identity(dict(b, published="2026-12-30T06:30+09:00")))
+        self.assertEqual(key, m.source_event_identity(dict(b, published="2027-01-01T06:30+09:00")))
+        for changed in (body.replace("1월", "2월"), body.replace("14대", "15대"),
+                        body.replace("의결됐다", "논의 중이다"), body.replace("소프트웨어", "검토 항목")):
+            self.assertNotEqual(key, m.source_event_identity(dict(a, source_body=changed)))
+
+    def test_construction_award_retains_share_and_relative_completion_period(self):
+        title = "알파건설, 4407억 규모 신축공사 수주"
+        rows = ["알파건설은 4407억원 신축공사를 수주했다고 29일 공시했다.",
+                "이는 지난해 매출액 대비 25.30%에 해당하며 계약 기간은 실착공일로부터 50개월이다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_trade_deficit_core_preserves_actual_revision_consensus_and_driver(self):
+        title = "美 11월 상품무역 적자 1627억달러…AI 설비 수입 급증"
+        rows = ["미국 2026년 11월 상품수지 적자가 전월보다 8.7% 늘어난 1627억 달러를 기록했다.",
+                "10월 적자는 애초 1495억 달러에서 1497억 달러로 조정했다.",
+                "시장에서는 적자가 1464억 달러로 줄어든다고 예상했다.",
+                "자본재 수입은 전월에 비해 5.2% 늘어난 1815억 달러로 역대 최대다.",
+                "원자재 수입 감소가 전체 수입 증가를 제한했다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows[:4]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[-1])))
+
+    def test_advocacy_and_multiyear_roundup_do_not_borrow_background_numbers(self):
+        title = "게임산업, 전환기 맞아 정부 지원 필요"
+        body = "국회 토론회에서 협회는 세액공제 확대를 제안했다. 과거 게임산업 매출은 13조원이었다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "industry_support_advocacy_not_adopted_policy_or_new_release")
+        self.assertFalse(m.non_catalyst_context(title, body + " 정부는 지원 규모를 확정했다."))
+        title = "알파건설, 정비사업 확대…2년간 1조원 수주"
+        body = "지난해부터 올해까지 2년간 수주한 공사 금액을 집계했다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "multi_year_construction_order_roundup_not_new_disclosed_award")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이날 신규 계약을 체결했다."))
+
+    def test_disclosed_supply_contract_keeps_revenue_share_and_period(self):
+        rows = ["알파전자는 베타연구소와 9억원 공급계약을 체결했다고 29일 공시했다.",
+                "이는 지난해 매출액 대비 14.64%로 계약 기간은 2030년 7월 29일까지다."]
+        title = "알파전자, 9억원 장치 공급계약"
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])))
+
+    def test_growth_fund_scope_keeps_vote_sectors_and_planned_effect(self):
+        title = "국민성장펀드, 우주항공·양자산업 지원 확대…시행령 개정"
+        rows = ["지원 대상을 확대하는 시행령 개정안이 국무회의에서 의결됐다.",
+                "우주항공 분야의 소재·부품·장비 생산기업과 응용서비스 기업이 포함된다.",
+                "양자산업 분야의 소재·부품·장비와 시스템·소프트웨어 기업도 지원한다.",
+                "이번 시행령 개정안은 내년 1월 초 공포·시행될 예정이다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_unpriced_device_talks_and_payout_rehash_are_not_new_execution(self):
+        title = "AI 기업, LG와 손잡나…기기 협력 논의"
+        body = ("파트너십을 논의하지만 구체적으로 어느 계열사와 어떤 기기를 놓고 협의하는지 밝히지 않았다. "
+                "구체적인 투자액은 공개하지 않았다. 과거 투자 라운드가 있었다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "unpriced_device_collaboration_talks_with_background_funding")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이번에는 탑재 계약을 체결했다."))
+        self.assertEqual(m.non_catalyst_context("배당 빗장 풀리나…주주환원 시동",
+                         "하나증권에 따르면 금융당국은 전날 준비금 제도 개선방안을 발표했다."),
+                         "broker_dividend_expectation_rehash_not_new_payout")
+        self.assertFalse(m.non_catalyst_context("배당 빗장 풀리나…주주환원 시동",
+                         "하나증권에 따르면 금융당국은 전날 준비금 제도 개선방안을 발표했다. 주당 500원 배당금을 의결했다."))
+
+    def test_local_building_finish_rule_needs_material_market_contract(self):
+        title = "알파시, 창고용 가설건축물 마감재료 규제 완화"
+        body = "'알파시 건축 조례'를 개정해 강판 사용을 허용한다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "municipal_building_finish_rule_without_material_market_transmission")
+        self.assertFalse(m.non_catalyst_context(title, body + " 신규 공급 계약 금액은 800억원이다."))
+
+    def test_regional_production_release_retains_year_population_and_real_growth(self):
+        title = "반도체 호황에 수도권 생산비중 53.3% 역대 최대"
+        rows = [
+            "국가데이터처가 29일 발표한 '2025년 지역소득(잠정)'에 따르면 작년 전국의 지역내총생산(명목)은 2천680조원으로 전년보다 4.4% 증가했다.",
+            "인천까지 수도권이 1천429조원으로 전국의 53.3%를 차지했다.",
+            "수도권 실질 성장률은 2.0%로 비수도권(0.2%)보다 1.8%p 높았다.",
+        ]
+        core = q.material_detail_core(title, rows)
+        for token in ("2025년", "잠정", "명목", "2천680조원", "1천429조원", "53.3%", "실질", "0.2%"):
+            self.assertIn(token, core)
+        self.assertFalse(core.startswith("인천까지"))
+
+    def test_supply_chain_entry_keeps_indirect_channel_and_no_sales_yet(self):
+        title = "알파산업, 로봇업체 공급망 진입"
+        rows = ["알파산업은 홈페이지 고객 명단에 베타로봇을 추가했다.",
+                '알파산업 관계자는 "직접 공급하는 것은 아니고 1차 협력사를 통해 납품한다"고 설명했다.',
+                '이 관계자는 "아직 로봇 매출은 발생하지 않았지만 내년부터 매출을 기대한다"고 설명했다.']
+        core = q.material_detail_core(title, rows)
+        self.assertEqual(core, " ".join(rows))
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, core)), telegram_core_fact=core)))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, core)), telegram_core_fact=rows[1])))
+
+    def test_blockchain_sandbox_rewrites_share_only_the_same_stage_and_scope(self):
+        first = ("금융당국, 내년부터 블록체인 활용 망분리 규제 특례 추진",
+                 "29일 금융위원회는 망분리 규제 완화를 추진한다고 밝혔다. 내년 1월부터 블록체인 활용 혁신금융서비스 지정 절차를 추진한다. "
+                 "서비스 혁신성과 대체 보안수단을 평가해 지정 여부를 결정한다. "
+                 "스테이블코인 발행·이전·결제·송금 서비스는 특례 대상에서 제외한다. "
+                 "고유식별정보와 개인신용정보는 블록체인에 직접 기록할 수 없다. "
+                 "내부 업무망과 블록체인 네트워크의 직접 연결도 차단한다. "
+                 "외부 연계는 보안통제된 전용 시스템을 통해서만 허용한다.")
+        second = ("금융권 블록체인 망분리 규제 푼다…스테이블코인은 제외",
+                  first[1].replace("내년", "새해").replace("금융위원회", "금융위"))
+        now = dt.datetime.fromisoformat("2026-12-29T13:00+09:00")
+        a, b = [dict(item(pair, link), published=now.isoformat(), korean_business_news=True)
+                for pair, link in [(first, "https://www.newsis.com/view/fixture-one"),
+                                   (second, "https://www.etnews.com/fixture-two")]]
+        key = m.source_event_identity(a)
+        self.assertIn(":financial_blockchain_sandbox:", key)
+        self.assertEqual(key, m.source_event_identity(b))
+        for previous, lane in (("preopen", "live"), ("live", "preopen"), ("live", "live")):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(tg, "SEEN_PATH", Path(tmp) / "seen.json"):
+                with patch.dict(os.environ, RADAR_RUN_MODE=previous):
+                    tg.record_seen_alerts([a], now)
+                with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                    fresh, repeated = tg.filter_alerts_for_run_mode([b], now, lane == "live")
+                self.assertFalse(fresh)
+                self.assertEqual(len(repeated), 1)
+        for changed in (first[1].replace("1월", "2월"),
+                        first[1].replace("대상에서 제외한다", "대상에 포함한다"),
+                        first[1].replace("지정 절차를 추진한다", "지정을 완료했다")):
+            self.assertNotEqual(key, m.source_event_identity(dict(a, source_body=changed)))
+        core = q.primary_headline_measure_core(*first, a["published"])
+        for detail in ("2027년 1월", "추진", "스테이블코인", "심사", "직접 기록", "직접 연결", "전용시스템"):
+            self.assertIn(detail, core)
+        self.assertFalse(q.source_core_fact_errors(dict(a, telegram_core_fact=core)))
+        self.assertTrue(m.core_focus_aligned(first[0], core))
+        with patch.dict(os.environ, RADAR_RUN_MODE="live"), patch.object(q.base, "kst_now", return_value=now):
+            selected = q.compact_quality_final_alerts([dict(a), dict(b)], 7)
+        self.assertEqual(len(selected), 1)
+        self.assertIn("망분리", selected[0]["telegram_core_fact"])
+
+    def test_us_close_wraps_share_session_and_observed_indices_not_publication_title(self):
+        first = ("뉴욕증시, 반도체 규제 우려로 하락 마감",
+                 "뉴욕증권거래소에서 15일(현지시간) 트레이더가 주가를 살피고 있다.\n"
+                 "28일(현지시간) 뉴욕증시는 하락했다. S&P500지수는 11.96포인트(0.16%) 내린 7418.97, "
+                 "나스닥지수는 96.52포인트(0.38%) 하락한 2만5090.63에 거래를 마쳤다.")
+        second = ("[뉴욕증시] 칩 수출통제법에 소폭 하락…반도체 ETF 상승",
+                  "28일(현지시간) 뉴욕증시가 하락했다. 나스닥은 96.52p(0.38%) 하락한 2만5090.63, "
+                  "스탠더드앤드푸어스(S&P)500은 11.96p(0.16%) 내린 7418.97로 마감했다. "
+                  "나스닥100은 78.88p(0.28%) 내린 2만7924.64로 마감했다.")
+        now = dt.datetime.fromisoformat("2026-12-29T13:00+09:00")
+        a, b = [dict(item(pair, link), published=now.isoformat())
+                for pair, link in [(first, "https://news.example/close"), (second, "https://other.example/close")]]
+        key = m.source_event_identity(a)
+        self.assertIn(":us:equity_close:", key)
+        self.assertEqual(key, m.source_event_identity(b))
+        self.assertNotIn("nasdaq=7418.97", m.us_equity_close_identity(b))
+        for changed in (second[1].replace("2만5090.63", "2만5200.12"), second[1].replace("28일", "29일")):
+            self.assertNotEqual(key, m.source_event_identity(dict(b, source_body=changed)))
+        self.assertNotEqual(key, m.source_event_identity(dict(b, source_title="뉴욕증시 선물 장중 상승")))
+        self.assertNotEqual(key, m.source_event_identity(dict(b, source_title="뉴욕증시 마감 수치 정정")))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tg, "SEEN_PATH", Path(tmp) / "seen.json"):
+            with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+                tg.record_seen_alerts([a], now)
+            fresh, repeated = tg.filter_alerts_for_run_mode([b], now, True)
+            self.assertFalse(fresh)
+            self.assertEqual(len(repeated), 1)
+
+    def test_macro_release_keeps_actual_prior_revision_and_consensus(self):
+        title = "11월 美 도매재고 0.2% 증가"
+        rows = ["미국의 11월 도매재고가 전월보다 0.2% 늘어났다.",
+                "상무부 인구조사국에 따르면 도매 재고액(속보치)은 1조280억 달러를 기록했다.",
+                "증가율은 10월 1.1%(조정치)에서 둔화했다.",
+                "시장 예상치 0.5%도 미달했다."]
+        core = q.material_detail_core(title, rows)
+        self.assertEqual(core, " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, core)), telegram_core_fact=rows[0])))
+
+    def test_anonymous_fx_outlook_and_program_intake_are_not_market_execution(self):
+        self.assertEqual(m.non_catalyst_context("환율 내년 1200원대 안착 가능할까",
+                         "금융권 등에 따르면 내년 연평균 환율은 1280~1400원으로 전망된다."),
+                         "anonymous_fx_outlook_roundup_without_new_forecast_revision")
+        self.assertFalse(m.non_catalyst_context("환율 전망 하향", "키움증권은 환율 전망치를 하향했다."))
+        body = "중기부는 스마트서비스 지원사업을 개편하고 주관기관 모집을 공고한다."
+        self.assertEqual(m.non_catalyst_context("스마트서비스 사업 100개사 지원", body),
+                         "support_program_operator_intake_without_awarded_market_contract")
+        self.assertFalse(m.non_catalyst_context("스마트서비스 공급 계약 체결", body))
+
     def test_existing_fund_strategy_promotion_is_not_a_new_flow(self):
         title = "미래에셋운용, 미국 배당주에 커버드콜 더해 월 2회 현금흐름 추구"
         body = ("미국 배당주 ETF가 투자 대안으로 주목받고 있다. "
@@ -2696,10 +2890,21 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertFalse(q.material_detail_core(title, [rows[0], rows[2], rows[3]]))
 
     def test_designation_receipt_upgrade_never_creates_unsent_history(self):
-        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)]
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)
+                  and ":military_list_action:" in p["source_event_identity"]]
         self.assertEqual(len(proofs), 2)
         self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
         self.check_delivery_proofs(proofs, "2026-12-29T08:21:40+09:00")
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
+
+    def test_session_and_sandbox_receipt_upgrade_requires_existing_sent_body(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if (p["message_id"] in (6356, 6374)
+                      and re.search(r":(?:us:equity_close|financial_blockchain_sandbox):", p["source_event_identity"]))]
+        self.assertEqual(len(proofs), 4)
+        self.check_delivery_proofs(proofs, "2026-12-29T13:08:10+09:00")
         state = {"seen": {}}
         tg.migrate_seen_verified_event_aliases(state)
         self.assertFalse(state["seen"])

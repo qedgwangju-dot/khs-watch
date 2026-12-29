@@ -6142,6 +6142,69 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"공급\s*계약|신축공사\s*수주", title):
+        action = next((r for r in rows[:5] if re.search(r"(?:공급\s*계약.*체결|신축공사.*수주).*공시", r)
+                       and korean_title_core_aligned(title, r)), "")
+        terms = next((r for r in rows[:7] if re.search(r"매출액\s*대비.*%.*계약\s*기간.*(?:까지|개월)", r)), "")
+        if action and terms:
+            return joined([action, terms])
+
+    if re.search(r"국민성장펀드", title) and re.search(r"지원.*확대|시행령\s*개정", title):
+        decision = next((r for r in rows if re.search(r"지원\s*대상.*시행령.*국무회의.*의결", r)), "")
+        aerospace = next((r for r in rows if re.search(r"(?:우주항공\s*분야|항공기.*발사체.*위성).*생산기업.*서비스\s*기업.*(?:포함|지원)", r)), "")
+        quantum = next((r for r in rows if re.search(r"(?:양자산업\s*분야|양자컴퓨팅).*소프트웨어.*지원", r)), "")
+        start = next((r for r in rows if re.search(r"(?:시행령\s*)?개정안.*\d+월.*공포.*시행.*예정", r)), "")
+        if decision and aerospace and quantum and start:
+            return joined([decision, aerospace, quantum, start])
+
+    if re.search(r"(?:美|미국).*\d+월.*상품.*(?:무역|수지).*적자", title):
+        actual = next((r for r in rows[:5] if re.search(r"미국\s*20\d{2}년.*상품수지\s*적자.*전월.*달러", r)), "")
+        prior = next((r for r in rows[:8] if re.search(r"적자는.*애초.*달러.*조정", r)), "")
+        consensus = next((r for r in rows[:10] if re.search(r"시장에서는.*적자.*달러.*예상", r)), "")
+        driver = next((r for r in rows if re.search(r"자본재\s*수입은.*전월.*%.*달러", r)), "")
+        if actual and prior and consensus and driver:
+            actual = re.sub(r"^=\s*", "", actual)
+            old = re.search(r"(\d{1,2})월\s*적자는\s*애초(?:\s*발표한)?\s*(\d[\d,]*억\s*달러)에서", prior)
+            revised = next((re.search(r"무역적자가\s*전월\s*(\d[\d,]*억\s*달러)보다", r)
+                            for r in rows[:8] if re.search(r"무역적자가\s*전월\s*\d", r)), None)
+            if old and revised and re.search(r"상향\s*조정", prior):
+                prior = f"{old[1]}월 적자는 처음 발표한 {old[2]}에서 {revised[1]}로 상향 조정됐다."
+            return joined([actual, prior, consensus, driver])
+
+    if re.search(r"모기업.*계열사.*로열티", title):
+        fiscal = next((r for r in rows if re.search(r"회계연도.*매출.*전년\s*대비.*증가", r)), "")
+        earnings = next((r for r in rows if re.search(r"같은\s*기간\s*영업이익.*당기순이익.*각각", r)), "")
+        total = next((r for r in rows if re.search(r"법인과의\s*로열티.*배당\s*몫.*전년.*증가", r)), "")
+        royalty = next((r for r in rows if re.search(r"판매비와관리비.*로열티.*전년\s*대비", r)), "")
+        if fiscal and earnings and total and royalty:
+            return joined([fiscal, earnings, total, royalty])
+
+    if re.search(r"수도권.*생산\s*비중", title):
+        release = next((r for r in rows if re.search(r"20\d{2}년\s*지역소득.*잠정", r)
+                        and "지역내총생산" in r and "명목" in r and "발표" in r), "")
+        share = next((r for r in rows if re.search(r"인천까지\s*수도권이.*전국의.*%.*차지", r)), "")
+        growth = next((r for r in rows if re.search(r"수도권\s*실질\s*성장률.*비수도권.*%", r)), "")
+        if release and share and growth:
+            share = re.sub(r"^인천까지\s*수도권이", "수도권의 명목 지역내총생산은", share)
+            return joined([release, share, growth])
+
+    if re.search(r"공급망\s*진입", title):
+        customer = next((r for r in rows[:8] if re.search(r"홈페이지.*고객\s*명단.*추가", r)), "")
+        channel = next((r for r in rows[:8] if re.search(r"직접\s*공급.*아니.*1차\s*협력사.*납품", r)), "")
+        timing = next((r for r in rows[:8] if re.search(r"아직.*매출.*발생하지\s*않.*내년.*매출.*기대", r)), "")
+        if customer and channel and timing:
+            return joined([customer, channel, timing])
+
+    if re.search(r"도매\s*재고", title):
+        release = next((r for r in rows[:6] if re.search(r"도매\s*재고액.*속보치", r)
+                        and "인구조사국" in r), "")
+        change = next((r for r in rows[:5] if re.search(r"도매재고.*전월.*\d+(?:\.\d+)?%.*늘", r)
+                       and not re.search(r"애널리스트|평가|분석", r)), "")
+        previous = next((r for r in rows[:8] if re.search(r"증가율은.*\d+월.*조정치", r)), "")
+        consensus = next((r for r in rows[:9] if re.search(r"시장\s*예상치.*\d+(?:\.\d+)?%", r)), "")
+        if change and release and previous and consensus:
+            return joined([change, release, previous, consensus])
+
     if re.search(r"신약|치료제|의약품", title) and re.search(r"계약|공급|기술\s*이전", title):
         action = next((r for r in rows[:4] if re.search(r"독점.*(?:공급|실시권).*계약.*체결", r)
                        and korean_title_core_aligned(title, r)), "")
@@ -6381,6 +6444,14 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    if sandbox := market_materiality.blockchain_sandbox_terms(title, body, published):
+        year, month = sandbox["start_month"].split("-")
+        return (
+            f"금융당국은 {year}년 {int(month)}월부터 블록체인 활용 혁신금융서비스 지정을 통한 망분리 규제 완화를 추진한다. "
+            "특례는 서비스 혁신성과 대체 보안수단 심사를 거치며, 스테이블코인 발행·이전·결제·송금은 제외된다. "
+            "고유식별정보·개인신용정보의 블록체인 직접 기록과 내부 업무망의 직접 연결은 금지하고, "
+            "보안통제된 전용시스템으로만 외부 접속을 허용한다."
+        )
     if terms := market_materiality.military_list_action_terms(title, body, published):
         rows = market_materiality.source_sentences(source)
         action = next((r for r in rows[:8] if terms["issuer"] in r
@@ -6395,6 +6466,10 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
                              normalized_article_sentence(limit), normalized_article_sentence(remaining)])
     if scoped := scoped_market_change_core(title, source):
         return scoped
+    if re.search(r"공급\s*계약", title):
+        contract = source_headline_event_fact(title, body, published)
+        if contract and "매출" in contract and "%" in contract and re.search(r"계약\s*기간|까지", contract):
+            return contract
     rows = market_materiality.source_sentences(source)
     if detail := material_detail_core(title, rows):
         return detail

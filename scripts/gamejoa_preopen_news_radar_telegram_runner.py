@@ -660,7 +660,7 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             (identity.startswith("source_event:v1:us:equity_close:")
              or (re.fullmatch(r"source_event:v2:(?:hbm_production|bok_annual_guidance|unsigned_chip_bill|ex_dividend_report|"
                               r"priced_disclosure|policy_meeting|public_survey|institutional_release|capacity_booking|"
-                              r"project_schedule|project_profit_guidance|port_annual_forecast|industrial_profit_yoy|krx_index_print|military_list_action):[0-9a-f]{64}", identity)
+                               r"project_schedule|project_profit_guidance|port_annual_forecast|industrial_profit_yoy|krx_index_print|military_list_action|financial_blockchain_sandbox|growth_fund_sectors):[0-9a-f]{64}", identity)
                  and proof.get("source_body_digest"))
              or re.fullmatch(r"source_event:v2:(?:wti_settlement|lh_provisional_capex|kr_budget_passage|fss_payment_fee_release|iran_economic_pressure_statement|local_investment_award|reported_tour_gross|diesel_cargo_diversion|customs_export_support_plan|ticker_merger_agreement|named_vessel_boarding|executive_share_purchase|agency_approved_budget|sector_preliminary_earnings|factory_acquisition_plan|bok_industry_loans):[0-9a-f]{64}", identity)
              or re.fullmatch(r"source_event:v2:(?:fsc_market_stability_renewal|korea_monthly_cpi|bok_core_outlook|funding_round|overseas_abs_issue|license_claim|assembly_winddown):[0-9a-f]{64}", identity)
