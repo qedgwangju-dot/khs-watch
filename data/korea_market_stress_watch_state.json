@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-29T20:42:54+09:00",
+  "updated_at_kst": "2026-12-29T21:59:58+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-29"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-29T20:42:54+09:00",
+    "checked_at_kst": "2026-12-29T21:59:58+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-29",
-      "value": 1331.0,
+      "value": 1331.4,
       "prev_date": "2026-12-28",
       "prev_value": 1335.8,
-      "change_krw": -4.8,
-      "change_pct": -0.3593,
+      "change_krw": -4.4,
+      "change_pct": -0.3294,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-29",
@@ -143,11 +143,11 @@
       "date": "2026-12-29",
       "daily_eok": -4180.0,
       "daily_krw": -418000000000,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
+      "three_day_eok": -2867.0,
+      "three_day_krw": -286700000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "LS증권 t1601 잠정 대체값",
+      "source_label": "LS증권 t1601 확정 대체값",
       "phase": "LS증권 t1601 대체값 · 실제 거래일 2026-12-29 기준",
       "ls_validation": {
         "status": "ls_fallback",
@@ -160,8 +160,7 @@
         "source": "https://openapi.ls-sec.co.kr/apiservice",
         "canonical_trade_date": "2026-12-29"
       },
-      "finality": "잠정",
-      "three_day_unavailable_reason": "실제 최근 3거래일의 확정 일별수급이 전부 있어야 누적 판정 가능"
+      "finality": "확정"
     },
     "global_wave_news": [],
     "hyperscaler_capex_news": [],
@@ -183,11 +182,11 @@
       "date": "2026-12-29",
       "daily_eok": 1697.0,
       "daily_krw": 169700000000,
-      "three_day_eok": null,
-      "three_day_krw": null,
-      "three_day_available": false,
+      "three_day_eok": 3958.0,
+      "three_day_krw": 395800000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
-      "source_label": "LS증권 t1601 잠정 대체값",
+      "source_label": "LS증권 t1601 확정 대체값",
       "phase": "LS증권 t1601 대체값 · 실제 거래일 2026-12-29 기준",
       "ls_validation": {
         "status": "ls_fallback",
@@ -200,8 +199,7 @@
         "source": "https://openapi.ls-sec.co.kr/apiservice",
         "canonical_trade_date": "2026-12-29"
       },
-      "finality": "잠정",
-      "three_day_unavailable_reason": "실제 최근 3거래일의 확정 일별수급이 전부 있어야 누적 판정 가능"
+      "finality": "확정"
     },
     "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
     "ls_flow_validation": {
@@ -228,29 +226,29 @@
     },
     "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
-      "KOSPI 2026-12-29 확정 수급 확인 불가; 3거래일 판정 보류",
-      "KOSDAQ 2026-12-29 확정 수급 확인 불가; 3거래일 판정 보류"
+      "KOSPI 2026-12-29 확정 순수급 -4,180억원; 3거래일 -2,867억원",
+      "KOSDAQ 2026-12-29 확정 순수급 +1,697억원; 3거래일 +3,958억원"
     ]
   },
   "flow_fallback_candidate": {
     "KOSPI": {
       "market": "KOSPI",
       "date": "2026-12-29",
-      "checked_at": "2026-12-29T20:43:18+09:00",
+      "checked_at": "2026-12-29T22:00:23+09:00",
       "status": "ls_fallback",
-      "stable": false,
-      "observations": 1,
-      "reason": "네이버 조회 실패 · 20:10 이후 LS t1601 2회 연속 확인 대기",
+      "stable": true,
+      "observations": 2,
+      "reason": "네이버 조회 실패 · 20:10 이후 LS t1601 단독값 2회 연속 안정성 확인 완료",
       "value_eok": -4180.0
     },
     "KOSDAQ": {
       "market": "KOSDAQ",
       "date": "2026-12-29",
-      "checked_at": "2026-12-29T20:43:18+09:00",
+      "checked_at": "2026-12-29T22:00:23+09:00",
       "status": "ls_fallback",
-      "stable": false,
-      "observations": 1,
-      "reason": "네이버 조회 실패 · 20:10 이후 LS t1601 2회 연속 확인 대기",
+      "stable": true,
+      "observations": 2,
+      "reason": "네이버 조회 실패 · 20:10 이후 LS t1601 단독값 2회 연속 안정성 확인 완료",
       "value_eok": 1697.0
     }
   },
@@ -343,6 +341,10 @@
       {
         "date": "2026-12-28",
         "daily_eok": 5300.0
+      },
+      {
+        "date": "2026-12-29",
+        "daily_eok": -4180.0
       }
     ],
     "KOSDAQ": [
@@ -433,6 +435,10 @@
       {
         "date": "2026-12-28",
         "daily_eok": 1860.0
+      },
+      {
+        "date": "2026-12-29",
+        "daily_eok": 1697.0
       }
     ]
   },
@@ -452,22 +458,14 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-29T15:57:31+09:00",
-    "checked_at_kst": "2026-12-29T20:43:18+09:00",
-    "gap_minutes": 285.8,
+    "previous_check_kst": "2026-12-29T20:42:54+09:00",
+    "checked_at_kst": "2026-12-29T22:00:23+09:00",
+    "gap_minutes": 77.5,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
   "fx_close_recovery_queue": {},
   "fx_close_recovery_history": {
-    "2026-12-11": {
-      "date": "2026-12-11",
-      "value": 1327.7,
-      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261211153330228",
-      "basis": "서울외환시장 15:30 USD/KRW 종가",
-      "verified_at_kst": "2026-12-14T22:53:25+09:00",
-      "state_commit": "700c6f4802f637e7f16d9befeba8c2f1298cb40d"
-    },
     "2026-12-14": {
       "date": "2026-12-14",
       "value": 1322.3,
@@ -535,6 +533,12 @@
       "value": 1335.8,
       "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261228153046609",
       "basis": "서울외환시장 15:30 USD/KRW 종가"
+    },
+    "2026-12-29": {
+      "date": "2026-12-29",
+      "value": 1330.3,
+      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261229153157417",
+      "basis": "서울외환시장 15:30 USD/KRW 종가"
     }
   },
   "fx_close_recovery_pairs": {
@@ -592,20 +596,47 @@
       "current_value": 1335.8,
       "previous_date": "2026-12-25",
       "previous_value": 1334.1
+    },
+    "2026-12-29": {
+      "current_value": 1330.3,
+      "previous_date": "2026-12-28",
+      "previous_value": 1335.8
     }
   },
   "fx_close_recovery_health": {
-    "status": "partial_or_unavailable",
-    "checked_at_kst": "2026-12-29T20:43:18+09:00",
-    "verified_pairs": [],
-    "errors": [
-      "ConnectTimeout"
+    "status": "checked",
+    "checked_at_kst": "2026-12-29T22:00:23+09:00",
+    "verified_pairs": [
+      [
+        "2026-12-28",
+        "2026-12-29"
+      ],
+      [
+        "2026-12-25",
+        "2026-12-28"
+      ],
+      [
+        "2026-12-24",
+        "2026-12-25"
+      ],
+      [
+        "2026-12-23",
+        "2026-12-24"
+      ]
+    ],
+    "errors": [],
+    "latest_close_date": "2026-12-29",
+    "verified_archive_fallback": [
+      {
+        "date": "2026-12-28",
+        "lookup_error": "ConnectTimeout"
+      }
     ]
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
     "recovery": "normal_skip_no_signal",
-    "fx_recovery": "source_partial_no_verified_signal",
+    "fx_recovery": "normal_skip_no_signal",
     "fx_recovery_remaining": 0,
     "normal_png_pending": 0,
     "recovery_remaining": 0,
