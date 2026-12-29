@@ -2267,6 +2267,38 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_brand_experience_cannot_borrow_a_past_quarters_sales(self):
+        title = "힐튼호텔 조식에 등장한 신라면…농심, 현지 마케팅 확대"
+        body = ("농심은 호텔 브랜드 체험 공간을 조성했다. SNS 인증 이벤트도 마련했다. "
+                "올해 3분기 중국법인 매출은 1105억원으로 전년 대비 20.8% 증가했다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "brand_experience_marketing_not_new_issuer_results")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 농심은 300억원 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.non_catalyst_context("농심, 중국법인 매출 실적 발표", body))
+
+    def test_conditional_executive_options_keep_vote_vesting_and_dilution(self):
+        title = "리 오토, 대표 스톡옵션 1억주 부여 추진"
+        rows = [
+            "리 오토(LI)는 이사회가 리샹 이사회 의장 겸 대표에게 일반주식(Class A) 1억306만1466주를 매수할 수 있는 스톡옵션을 조건부로 부여하기로 결의했다고 발표했다.",
+            "이는 자기주식을 제외한 전체 발행주식의 약 5.00%에 해당하며, 주주총회에서 승인돼야 확정된다.",
+            "옵션은 5개 구간으로 나뉘어 각 20%씩 확정되며, 시가총액이 처음으로 2000억·4000억·6000억·8000억 홍콩달러, 1조 홍콩달러에 도달할 때마다 행사 가능하다.",
+            "시가총액은 30거래일 연속 평균 종가에 발행주식 수를 곱해 산정한다.",
+            "행사 기간은 부여일로부터 최장 10년이다.",
+            "임시주주총회는 2027년 2월 19일 열릴 예정이다.",
+            "이번 스톡옵션의 행사가격은 ADS(미국예탁증권, 1ADS=Class A 2주) 기준 14.38달러다.",
+            "모든 권리가 행사돼 신주로 충당되면 신주는 확대된 총발행주식의 약 4.76%를 차지한다.",
+            "임시주주총회에서 독립 주주의 별도 승인이 필요하다.",
+        ]
+        core = q.material_detail_core(title, rows)
+        for fact in ("조건부", "5.00%", "2027년 2월 19일", "독립 주주", "30거래일",
+                     "2000억 홍콩달러", "1조 홍콩달러", "5단계", "20%", "14.38달러", "2주", "10년", "4.76%"):
+            self.assertIn(fact, core)
+        self.assertLessEqual(len(core), q.GAMEJOA_CORE_MAX_CHARS)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])))
+        self.assertFalse(q.material_detail_core(title, rows[:-1]))
+
     def test_weekly_buyback_progress_is_not_a_new_capital_action(self):
         title = "알파 그룹, 자사주 매입 40% 소화…누적 6억 유로"
         body = ("알파가 한 주간 자사주를 매입했다. 이번 발표는 기존 프로그램의 "

@@ -6142,6 +6142,40 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"스톡옵션.*부여|부여.*스톡옵션", title):
+        action = next((r for r in rows if re.search(r"Class A\).*스톡옵션을\s*조건부로\s*부여.*결의", r)), "")
+        actor = re.match(r"([^()]{2,25})\([A-Z.]+\)는", action)
+        executive = re.search(r"([가-힣]{2,5})\s*이사회\s*의장\s*겸\s*대표에게", action)
+        shares = re.search(r"Class A\)\s*(\d[\d,억만]*주)", action)
+        scope = next((r for r in rows if re.search(r"자기주식을\s*제외한\s*전체\s*발행주식의.*%.*주주총회.*승인", r)), "")
+        percent = re.search(r"발행주식의\s*약\s*(\d+(?:\.\d+)?)%", scope)
+        vest = next((r for r in rows if re.search(r"옵션은\s*\d+개\s*구간.*시가총액이\s*처음으로", r)), "")
+        steps = re.search(r"옵션은\s*(\d+)개\s*구간.*각\s*(\d+)%씩", vest)
+        limits = re.search(r"시가총액이\s*처음으로\s*(.*?)에\s*도달", vest)
+        targets = [re.sub(r"\s*홍콩달러", "", t).strip()
+                   for t in re.split(r"[·,]", limits[1])] if limits else []
+        expiry = next((re.search(r"행사\s*기간은.*최장\s*(\d+)년", r) for r in rows
+                       if re.search(r"행사\s*기간은.*최장\s*\d+년", r)), None)
+        meeting = next((re.search(r"임시주주총회는\s*(20\d{2}년\s*\d+월\s*\d+일)", r) for r in rows
+                        if re.search(r"임시주주총회는\s*20\d{2}년", r)), None)
+        strike = next((re.search(r"ADS\(.*?1ADS=Class A\s*(\d+)주\)\s*기준\s*(\d+(?:\.\d+)?)달러", r)
+                       for r in rows if re.search(r"행사가격은\s*ADS\(", r)), None)
+        dilution = next((re.search(r"확대된\s*총발행주식의\s*약\s*(\d+(?:\.\d+)?)%", r) for r in rows
+                         if re.search(r"모든\s*권리가\s*행사돼\s*신주로\s*충당되면", r)), None)
+        if (all((actor, executive, shares, percent, steps, expiry, meeting, strike, dilution))
+                and len(targets) == int(steps[1]) and int(steps[1]) * int(steps[2]) == 100
+                and all(re.fullmatch(r"\d[\d,]*(?:억|조)", t) for t in targets)
+                and korean_title_core_aligned(title, action)
+                and any(re.search(r"30거래일\s*연속\s*평균\s*종가", r) for r in rows)
+                and any(re.search(r"독립\s*주주의\s*별도\s*승인", r) for r in rows)):
+            return joined([
+                f"{actor[1]} 이사회는 {executive[1]} 대표에게 {shares[1]}(자기주식 제외 발행주식 {percent[1]}%) 스톡옵션을 조건부 부여하기로 했다.",
+                f"{meeting[1]} 주총에서 독립 주주 승인이 필요하다.",
+                f"권리확정은 30거래일 평균종가 기준 시총 {targets[0]} 홍콩달러~{targets[-1]} 홍콩달러의 {steps[1]}단계(각 {steps[2]}%)다.",
+                f"행사가격은 ADS당 {strike[2]}달러(1ADS=Class A {strike[1]}주), 행사기간은 최장 {expiry[1]}년이다.",
+                f"전량 신주 충당 시 확대 후 주식의 {dilution[1]}%다.",
+            ])
+
     if re.search(r"영업익|영업이익|실적", title) and re.search(r"전망|추정", title):
         for index, row in enumerate(rows[:10]):
             if not (re.search(r"증권\s*연구원은.*리포트|증권은.*리포트", row)
