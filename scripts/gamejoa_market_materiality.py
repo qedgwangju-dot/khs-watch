@@ -7936,9 +7936,13 @@ def staged_acquisition_terms(title: str, body: str, published: str) -> dict:
                  stage="first_tranche_acquired_remaining_option_unexercised")
     if action["share"] != "일부":
         terms["stake_pct"] = str(float(action["share"].replace("%", "").strip()))
-    price = re.search(r"거래금액은\s*([\d,]+)\s*억원\s*안팎", lead[action.end():action.end() + 160])
+    price_scope = lead[action.end():action.end() + 160]
+    price = re.search(r"(?:거래금액은|인수가격은)\s*(약\s*)?([\d,]+)\s*억\s*원\s*(안팎|수준|정도)?", price_scope)
     if price:
-        terms["price_approx_eok_krw"] = price[1].replace(",", "")
+        field = "price_approx_eok_krw" if price[1] or price[3] else "price_exact_eok_krw"
+        terms[field] = price[2].replace(",", "")
+    elif re.search(r"거래금액|인수가격", price_scope):
+        return {}
     residual = re.search(r"잔여\s*지분\s*(\d+(?:\.\d+)?)%", lead)
     if residual:
         terms["remaining_pct"] = str(float(residual[1]))

@@ -2084,6 +2084,14 @@ class LiveQuality(unittest.TestCase):
         for extra in (" 정정", " 잔여 지분 인수 완료", " 콜옵션 행사", " 계약 철회"):
             changed = dict(rewrite, source_title=rewrite["source_title"] + extra)
             self.assertFalse(m.staged_acquisition_terms(changed["source_title"], changed["source_body"], DAY))
+        for price in ("거래금액은 2000억원이다.", "인수가격은 약 2000억원이다."):
+            changed = dict(rewrite, source_body=rewrite["source_body"].replace("알려졌다.", "알려졌다. " + price),
+                           link="https://other.example/price-change")
+            terms = m.staged_acquisition_terms(changed["source_title"], changed["source_body"], DAY)
+            self.assertTrue(terms)
+            self.assertFalse(m.same_staged_acquisition(terms, a))
+        unknown_price = rewrite["source_body"].replace("알려졌다.", "알려졌다. 인수가격은 1조5000억원이다.")
+        self.assertFalse(m.staged_acquisition_terms(rewrite["source_title"], unknown_price, DAY))
         self.assertFalse(m.staged_acquisition_terms(first["source_title"], first["source_body"], ""))
         self.assertFalse(m.source_event_identity(dict(first, body_verified=False)))
 
