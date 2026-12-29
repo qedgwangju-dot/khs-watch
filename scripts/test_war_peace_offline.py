@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ('test_war_peace_delivery.py', 'test_war_peace_delivery_git.py',
            'test_war_peace_continuing_attack.py', 'test_war_peace_verified_headline_stage.py',
            'test_war_peace_run1106_power_target.py', 'test_war_peace_run1103_actor_label.py',
+           'test_war_peace_run1134_actor_label.py',
            'test_war_peace_runtime.py', 'test_war_peace_regression.py',
            'test_war_peace_oct04_regression.py', 'test_war_peace_integrity.py',
            'test_war_peace_two_color.py', 'test_war_peace_escalation_display.py', 'test_war_peace_operations.py',
