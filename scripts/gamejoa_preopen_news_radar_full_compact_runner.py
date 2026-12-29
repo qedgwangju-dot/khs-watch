@@ -6142,6 +6142,36 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"산단|산업단지", title) and re.search(r"이전단지|계획.*승인", title):
+        action = next((r for r in rows[:6] if re.search(r"산업단지계획.*변경안.*승인.*고시", r)), "")
+        scope = next((r for r in rows[:8] if re.search(r"이전단지.*규모로\s*조성", r)), "")
+        purpose = next((r for r in rows[:10] if re.search(r"변경안.*이전해야\s*하는\s*기업.*포함", r)), "")
+        water = next((r for r in rows[:10] if re.search(r"배수지\s*설치\s*계획.*반영", r)), "")
+        if action and scope and purpose:
+            return joined([action, purpose, scope, water])
+
+    if re.search(r"최대주주", title) and re.search(r"된다|변경|교체", title):
+        action = next((r for r in rows[:6] if re.search(r"최대주주\s*변경.*주식양수도\s*계약.*체결", r)), "")
+        amount = next((r for r in rows[:8] if re.search(r"보통주.*%.*억원에\s*취득", r)), "")
+        seller = next((r for r in rows[:10] if re.search(r"거래\s*후.*지분율.*%.*%.*낮아진다", r)), "")
+        buyer = next((r for r in rows[:10] if re.search(r"직간접\s*보유.*특수관계인.*%.*늘어난다", r)), "")
+        if action and amount and buyer:
+            return joined([action, amount, seller, buyer])
+
+    if re.search(r"임금|임단협", title) and "잠정" in title and "합의" in title:
+        action = next((r for r in rows[:6] if re.search(r"노사.*임금.*%.*잠정\s*합의했다", r)), "")
+        bonus = next((r for r in rows[:10] if re.search(r"일시금.*(?:기본급|상여기초).*%.*알려졌다", r)), "")
+        vote = next((r for r in rows[:12] if re.search(r"쟁의행위.*중단.*\d+일.*찬반투표", r)), "")
+        if action and bonus and vote:
+            return joined([action, bonus, vote])
+
+    if re.search(r"페이|결제", title) and re.search(r"오프라인.*확장|매장.*확대", title):
+        action = next((r for r in rows[:8] if re.search(r"결제\s*자회사.*QR코드\s*결제\s*서비스를\s*열었다", r)), "")
+        pilot = next((r for r in rows[:10] if re.search(r"정식\s*출시에\s*앞서.*시범운영", r)), "")
+        previous = next((r for r in rows[:12] if re.search(r"기존에는.*온라인몰에서만.*사용할\s*수", r)), "")
+        if action and pilot and previous:
+            return joined([action, pilot, previous])
+
     if re.search(r"주식.*취득|지분.*취득", title):
         action = next((r for r in rows[:8] if re.search(r"상장사.*주식.*억원에\s*취득.*공시했다", r)
                        and korean_title_core_aligned(title, r)), "")
@@ -6600,6 +6630,16 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
             if retail_volume and retail_volume != retail:
                 parts.append(retail_volume)
             return " ".join(dict.fromkeys(map(normalized_article_sentence, [*parts, retail])))
+    if market_materiality.sovereign_issuance_observation(title, source, published):
+        minimum = next((r for r in source_rows if re.search(
+            r"정부는.*내년\s*[1-4]분기부터.*최소\s*청약단위를.*만원에서.*만원으로", r)), "")
+        hours = next((r for r in source_rows if re.search(r"주말과\s*공휴일.*24시간\s*비대면\s*청약", r)), "")
+        boundary = next((r for r in source_rows if re.search(r"다만\s*청약\s*첫날.*마지막\s*날.*신청", r)), "")
+        retirement = next((r for r in source_rows if re.search(r"내년\s*[1-4]분기부터는\s*5년물에도\s*투자", r)), "")
+        isa = next((r for r in source_rows if re.search(r"내년\s*[1-4]분기부터는\s*생산적\s*금융\s*ISA", r)), "")
+        if minimum and hours and boundary:
+            return " ".join(dict.fromkeys(map(normalized_article_sentence,
+                                              filter(None, [minimum, hours, boundary, retirement, isa]))))
     if re.search(r"협상.*(?:결렬|실패|불응)", title) and re.search(r"행동|공격|공습", title):
         threat = next((r for r in source_rows if re.search(r"트럼프\s*대통령은.*협상이\s*실패하면.*행동.*경고했다", r)), "")
         condition = next((r for r in source_rows if re.search(r"협상\s*조건은\s*명확.*인내심.*한계", r)), "")

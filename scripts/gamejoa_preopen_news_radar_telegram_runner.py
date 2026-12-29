@@ -674,6 +674,10 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             terms_digest = hashlib.sha256(json.dumps(proof['source_supply_terms'], ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
             if identity != f'source_event:v2:named_supply_order:{terms_digest}':
                 raise ValueError('Verified supply terms do not match the event identity')
+        if proof.get("source_issuance_terms"):
+            terms_digest = hashlib.sha256(json.dumps(proof["source_issuance_terms"], sort_keys=True).encode()).hexdigest()
+            if identity != f"source_event:v2:sovereign_issuance_plan:{terms_digest}":
+                raise ValueError("Verified issuance terms do not match the event identity")
         # A discovery-side equivalence references another article's receipt;
         # it cannot create sent history for the still-unsent source.
         if 'receipt_source' in proof:
@@ -693,6 +697,8 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             entry["source_event_identity"] = identity
             if proof.get('source_supply_terms'):
                 entry['source_supply_terms'] = proof['source_supply_terms']
+            if proof.get("source_issuance_terms"):
+                entry["source_issuance_terms"] = proof["source_issuance_terms"]
             entry.setdefault("source_published_kst", proof["source_published_kst"])
             key = f"event:{digest_seen(identity)}"
             if key not in seen:
@@ -878,6 +884,8 @@ def _seen_match_trace(link: str, event: str, body: str, entries: list[dict], rul
             prior.add("url")
         if rule == "quantified_reprint":
             prior.add("reprint")
+        if rule == "same_dated_issuance_plan":
+            prior.add("issuance_plan")
     return {"candidate": marker(link), "rule": rule, "prior": {k: sorted(v) for k, v in previous.items()}}
 
 
@@ -904,6 +912,11 @@ def filter_previously_seen_alerts(
             str(canonical.get('source_body') or '') if canonical.get('body_verified') else '',
             str(canonical.get('published') or ''),
         )
+        issuance_terms = market_materiality.sovereign_issuance_observation(
+            str(canonical.get("source_title") or canonical.get("news") or ""),
+            str(canonical.get("source_body") or "") if canonical.get("body_verified") else "",
+            str(canonical.get("published") or ""),
+        )
         fact_keys = [f"source_fact:{digest_seen(key)}" for key in verified_fact_keys]
         candidate_core = normalized_telegram_core(canonical)
         # A sourced change of amount/stage may keep the same title or URL.
@@ -921,6 +934,19 @@ def filter_previously_seen_alerts(
                     str(entry.get("source_title") or entry.get("title") or ""))
             ]
         match_rule = "event" if identity else "fact"
+        if not matching_entries and issuance_terms and body_digest:
+            for entry in recent:
+                if not entry.get("source_body_digest"):
+                    continue
+                prior_terms = entry.get("source_issuance_terms") or market_materiality.sovereign_issuance_observation(
+                    str(entry.get("source_title") or entry.get("title") or ""),
+                    str(entry.get("telegram_core_fact") or ""),
+                    str(entry.get("source_published_kst") or ""),
+                )
+                if market_materiality.same_sovereign_issuance_plan(issuance_terms, prior_terms):
+                    matching_entries = [entry]
+                    match_rule = "same_dated_issuance_plan"
+                    break
         if not matching_entries and identity.startswith(market_materiality.REPORTED_MARKET_PREFIXES):
             # Earlier receipts lack these structured keys. Match only evidence
             # actually shown in a body-verified delivery, never a candidate URL.
@@ -934,7 +960,7 @@ def filter_previously_seen_alerts(
                     matching_entries = [entry]
                     match_rule = "reconstructed_event"
                     break
-        if not structured_match_keys:
+        if not structured_match_keys and not matching_entries:
             matching_entries = [seen[key] for key in keys if key in seen]
             match_rule = "alias"
         core_matching_entries = [seen[key] for key in core_match_keys if key in seen]
@@ -1159,6 +1185,11 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
         fact_identity = market_materiality.verified_source_fact_identity(canonical)
         fact_keys = market_materiality.verified_source_fact_keys(canonical)
         body_digest = market_materiality.verified_source_body_digest(canonical)
+        issuance_terms = market_materiality.sovereign_issuance_observation(
+            str(canonical.get("source_title") or canonical.get("news") or ""),
+            str(canonical.get("source_body") or "") if canonical.get("body_verified") else "",
+            str(canonical.get("published") or ""),
+        )
         edition = (_edition_excerpt_digests(canonical)
                    if body_digest and _edaily_edition(str(canonical.get("link") or "")) else set())
         reprint = market_materiality.reprint_evidence(canonical, stored=True) if body_digest and not event_identity else {}
@@ -1186,6 +1217,7 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
                 "link": alert.get("link") or "",
                 "source_event_identity": event_identity,
                 "source_supply_terms": supply_terms,
+                **({"source_issuance_terms": issuance_terms} if issuance_terms else {}),
                 "source_fact_identity": fact_identity,
                 "source_fact_keys": fact_keys,
                 **({"source_edition_excerpts": sorted(edition)} if edition else {}),
