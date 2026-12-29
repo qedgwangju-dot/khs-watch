@@ -22,7 +22,9 @@ CORE = ("capacity_cleared_mw", "capacity_frr_mw", "capacity_total_mw", "capacity
         "capacity_new_generation_uprates_mw")
 
 def norm(s):
-    return " ".join(s.replace("\u2019", "'").replace("\u2013", "-").split())
+    s=s.replace("\u2019","'").replace("\u2013","-").replace("\u00ad","")
+    s=re.sub(r"[\u200b\u200c\u200d\ufeff]","",s)
+    return " ".join(s.split())
 
 def val(s, *patterns):
     for p in patterns:
@@ -64,30 +66,79 @@ def validate(row):
     return row
 
 def pdf_text(raw,url):
+    """Validate the actual BRA, not Appendix no-cap simulation. Accept either
+    row-oriented or line-wrapped extraction; every value retains its cohort."""
     year=report_year(url); s=norm(raw)
-    if not year or not re.search(re.escape(year)+r"\s+Base Residual Auction Report",s,re.I):
-        raise ValueError("BRA PDF delivery-year mismatch")
-    def table(y):
-        m=re.search(r"(?m)^\s*"+re.escape(y)+r"\s+\$"+N+r"\s+"+N+r"\s+"+N+r"%\s+"+N+r"%\s+"+N+r"%",raw)
-        if not m: raise ValueError("BRA Table 2 row missing")
-        p,cl,t,rpm,rto=map(lambda x:float(x.replace(",","")),m.groups())
-        return dict(capacity_price_usd_mw_day=p,capacity_cleared_mw=cl,
-                    capacity_target_reserve_margin_pct=t,capacity_rpm_reserve_margin_pct=rpm,
-                    capacity_reserve_margin_pct=rto)
-    row=table(year[:4]+"/"+year[-2:])
-    if abs(row["capacity_cleared_mw"]-val(s,r"BRA\)\s+cleared\s+"+N+r"\s*MW of Unforced Capacity"))>.2:
-        raise ValueError("BRA summary/table mismatch")
-    row.update(capacity_delivery_year=year,capacity_release_date=date(s[:1500]),
-        capacity_frr_mw=val(s,r"Fixed Resource Requirement \(FRR\)\s+committed\s+"+N+r"\s*MW UCAP to meet"),
-        capacity_total_mw=val(s,r"FRR obligation,\s+is\s+"+N+r"\s*MW UCAP or"),
-        capacity_shortfall_mw=val(s,r"MW UCAP or\s+"+N+r"\s*MW UCAP below the RTO Reliability Requirement"),
-        capacity_new_generation_uprates_mw=val(s,r"new generation and generation uprates relative to the\s+\d{4}/\d{4}\s+BRA was\s+"+N+r"\s*MW UCAP"),
-        capacity_peak_load_increase_mw=val(s,r"RTO Forecast Peak Load \(MW\)\s+increased\s+"+N),
-        capacity_source_url=url,capacity_precision="official_pdf")
+    if not year or not re.search(re.escape(year)+r"\s*Base\s+Residual\s+Auction\s+Report",s,re.I):
+        raise ValueError("BRA PDF delivery-year/title mismatch")
+    def required(field,*patterns):
+        try: return val(s,*patterns)
+        except ValueError as exc: raise ValueError("BRA PDF field missing: "+field) from exc
+    cleared=required("summary cleared UCAP",re.escape(year)+r"\s+Reliability\s+Pricing\s+Model\s*\(RPM\)\s+Base\s+Residual\s+Auction\s*\(BRA\)\s+cleared\s+"+N+r"\s*MW of Unforced Capacity")
+    frr=required("FRR obligation",r"Fixed\s+Resource\s+Requirement\s*\(FRR\)\s+committed\s+"+N+r"\s*MW\s+UCAP")
+    total=required("total UCAP",r"total procured capacity in the RTO.{0,300}?\bis\s+"+N+r"\s*MW\s+UCAP\s+or")
+    gap=required("shortfall UCAP",r"MW\s+UCAP\s+or\s+"+N+r"\s*MW\s+UCAP\s+below\s+the\s+RTO\s+Reliability\s+Requirement")
+    new=required("new/uprate UCAP",r"new generation and generation uprates(?: relative to the\s+\d{4}/\d{4}\s+BRA)?\s+was\s+"+N+r"\s*MW\s+UCAP")
+    peak=required("forecast peak change",r"RTO\s+Forecast\s+Peak\s+Load\s*\(MW\)\s+increased(?:\s+by)?\s+"+N)
+    # A page-order change must not select the appendix's simulated auction.
+    # Search all rows, validate current-year row against actual summary MW,
+    # then cross-check the actual price and reserve margins if present.
+    def table(y,actual_mw=None):
+        pat=(r"(?<!\d)"+re.escape(y)+r"\s*\$\s*"+N+r"\s+"+N+
+             r"\s+"+N+r"\s*%\s+"+N+r"\s*%\s+"+N+r"\s*%")
+        found=[]
+        for match in re.finditer(pat,s,re.I):
+            p,cl,t,rpm,rto=map(lambda x:float(x.replace(",","")),match.groups())
+            if actual_mw is not None and abs(cl-actual_mw)>.2: continue
+            if not (p>0 and cl>0 and 0<t<100 and -100<rpm<100 and -100<rto<100): continue
+            row=dict(capacity_price_usd_mw_day=p,capacity_cleared_mw=cl,
+                     capacity_target_reserve_margin_pct=t,capacity_rpm_reserve_margin_pct=rpm,
+                     capacity_reserve_margin_pct=rto)
+            if row not in found: found.append(row)
+        if len(found)!=1: raise ValueError("BRA actual Table 2 row missing/ambiguous: "+y)
+        return found[0]
+    yy=year[:4]+"/"+year[-2:]
+    row=table(yy,cleared)
     try:
-        row["capacity_prior_table"]=table(str(int(year[:4])-1)+"/"+year[2:4])
-    except ValueError: pass
+        actual_price=val(s,r"all prices cleared at the price cap of\s*\$\s*"+N)
+    except ValueError: actual_price=None
+    if actual_price is not None and abs(actual_price-row["capacity_price_usd_mw_day"])>.005:
+        raise ValueError("BRA actual price/table mismatch")
+    try:
+        actual_rpm=val(s,r"RPM cleared at a\s+"+N+r"\s*%\s*Installed Reserve Margin")
+    except ValueError: actual_rpm=None
+    if actual_rpm is not None and abs(actual_rpm-row["capacity_rpm_reserve_margin_pct"])>.05:
+        raise ValueError("BRA RPM reserve/table mismatch")
+    try:
+        actual_rto=val(s,r"reserve margin procured for the entire RTO.{0,240}?\bis\s+"+N+r"\s*%")
+    except ValueError: actual_rto=None
+    if actual_rto is not None and abs(actual_rto-row["capacity_reserve_margin_pct"])>.05:
+        raise ValueError("BRA RTO reserve/table mismatch")
+    row.update(capacity_delivery_year=year,capacity_release_date=date(s[:1500]),
+               capacity_frr_mw=frr,capacity_total_mw=total,capacity_shortfall_mw=gap,
+               capacity_new_generation_uprates_mw=new,capacity_peak_load_increase_mw=peak,
+               capacity_source_url=url,capacity_precision="official_pdf")
+    # Prior figures must use the same actual auction table and narrative.
+    prior_y=str(int(year[:4])-1)+"/"+year[2:4]
+    prior={}
+    try:
+        prev=val(s,r"cleared\s+(?:decreased|increased)\s+by\s+[\d,.]+\s*MW\s*\(UCAP\)\s+from\s+"+N+r"\s*MW\s*\(UCAP\)\s+in the\s+"+
+                 re.escape(str(int(year[:4])-1)+"/"+year[:4])+r"\s+BRA\s+to\s+[\d,.]+\s*MW\s*\(UCAP\)\s+in the\s+"+re.escape(year)+r"\s+BRA")
+        # Cross-check candidate actual prior cleared MW; offered MW may also
+        # appear in the report. A nonmatching Table 2 row is never accepted.
+        prior=table(prior_y,prev)
+    except ValueError:
+        try: prior=table(prior_y)
+        except ValueError: pass
+    for field,pattern in (
+        ("capacity_shortfall_mw",r"prior BRA\s*\("+N+r"\s*MW\s+UCAP\)\s+to this BRA"),
+        ("capacity_new_generation_uprates_mw",r"new, uprated and reactivated generation increased from\s+"+N+r"\s*MW"),
+    ):
+        try: prior[field]=val(s,pattern)
+        except ValueError: pass
+    if prior: row["capacity_prior_table"]=prior
     return validate(row)
+
 
 def press(raw,url):
     s=norm(BeautifulSoup(raw,"html.parser").get_text(" "))
@@ -120,14 +171,17 @@ def extract_pdf_bytes(data):
     """Bounded PJM-only extraction. Do not install into the shared runner.
     Use the system tool when available, otherwise a hash-pinned pure-Python
     wheel in a temporary directory, with no third-party dependencies."""
-    if not data.startswith(b"%PDF") or len(data)>25000000:
-        raise ValueError("invalid PDF")
+    if not isinstance(data,bytes) or b"%PDF-" not in data[:1024] or len(data)>25000000:
+        raise ValueError("BRA PDF download invalid header/size")
     exe=shutil.which("pdftotext")
     if exe:
         try:
             result=subprocess.run([exe,"-layout","-","-"],input=data,stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,timeout=20,check=True)
-            return result.stdout.decode("utf-8","replace")
+            layout=result.stdout.decode("utf-8","replace")
+            plain=subprocess.run([exe,"-","-"],input=data,stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,timeout=15,check=True).stdout.decode("utf-8","replace")
+            return layout,plain
         except (OSError,subprocess.SubprocessError):
             pass
     with tempfile.TemporaryDirectory(prefix="pjm-pdf-") as tmp:
@@ -150,12 +204,22 @@ sys.path.insert(0,sys.argv[1])
 from pypdf import PdfReader
 doc=PdfReader(BytesIO(sys.stdin.buffer.read()))
 if len(doc.pages)>100: raise ValueError("page limit")
-for page in doc.pages:
-    print(page.extract_text(extraction_mode="layout") or "")
+import json
+def extract(mode):
+    chunks=[]
+    for page in doc.pages:
+        try: chunks.append(page.extract_text(extraction_mode=mode) or "")
+        except Exception: chunks.append("")
+    return "\\n".join(chunks)
+print(json.dumps([extract("layout"),extract("plain")],ensure_ascii=True))
 """
         result=subprocess.run([sys.executable,"-I","-c",code,str(wheel)],input=data,
             stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,check=True)
-        return result.stdout.decode("utf-8","replace")
+        import json
+        variants=json.loads(result.stdout.decode("utf-8","replace"))
+        if not isinstance(variants,list) or len(variants)!=2 or not all(isinstance(x,str) for x in variants):
+            raise ValueError("BRA PDF extractor output invalid")
+        return tuple(variants)
 
 def precision_only(previous,current,key):
     """A more precise copy of the same release is not a new economic event."""
@@ -183,10 +247,19 @@ def latest_capacity(previous,fetch,errors):
     try:
         url=candidates[latest]
         r=checked(fetch,url,30)
-        raw=extract_pdf_bytes(r.content)
-        chosen=pdf_text(raw,url)
+        failures=[]
+        for mode,raw in zip(("layout","plain"),extract_pdf_bytes(r.content)):
+            try:
+                chosen=pdf_text(raw,url)
+                print("pjm_bra_pdf_verified=true mode="+mode)
+                break
+            except ValueError as exc:
+                failures.append(mode+":"+str(exc))
+        if chosen is None:
+            raise ValueError("; ".join(failures))
     except Exception as e:
-        detail=" · PDF 추출기 미설치" if isinstance(e,RuntimeError) and "미설치" in str(e) else ""
+        # ValueError strings above describe only static fields, never URLs or secrets.
+        detail=" · "+str(e)[:240] if isinstance(e,ValueError) else " · PDF 추출기 미설치" if isinstance(e,RuntimeError) and "미설치" in str(e) else ""
         status=getattr(getattr(e,"response",None),"status_code",None)
         errors.append("PJM 최신 경매 상세 PDF: "+type(e).__name__+detail+(f" HTTP {status}" if status else ""))
     if chosen is None:
@@ -227,11 +300,14 @@ def regression_checks():
     pdf="""2029/2030 Base Residual Auction Report December 22, 2026
 The 2029/2030 Reliability Pricing Model (RPM) Base Residual Auction (BRA) cleared 131,466.2 MW of Unforced Capacity.
 The Fixed Resource Requirement (FRR) committed 10,932.9 MW UCAP to meet the FRR obligation.
-FRR obligation, is 142,399.1 MW UCAP or 16,313.3 MW UCAP below the RTO Reliability Requirement.
+The total procured capacity in the RTO, which includes RPM and the amount of FRR committed to meet the FRR obligation, is 142,399.1 MW UCAP or 16,313.3 MW UCAP below the RTO Reliability Requirement. Prior BRA (6,831.3 MW UCAP) to this BRA (16,313.3 MW UCAP).
 The total amount of new generation and generation uprates relative to the 2028/2029 BRA was 1,343.7 MW UCAP.
 RTO Forecast Peak Load (MW) increased 5,963.
 2028/29 $325.00 138,317.8 20.0% 14.4% 14.7% $16.4
-2029/30 $337.83 131,466.2 20.4% 7.1% 8.0% $16.2"""
+2029/30
+$337.83 131,466.2 20.4% 7.1% 8.0% $16.2
+Appendix: auction simulation
+2029/30 $594.48 131,965.6 20.4% 7.8% 8.7% $32.4"""
     raw="""<article>December 22, 2026
 PJM announced the results of its 2029/2030 Base Residual Auction, which secured 131,466 MW of unforced capacity.
 The capacity procured in the auction is 16,313 MW short of PJM’s Reliability Requirement.
@@ -243,6 +319,13 @@ The auction cleared 1,344 MW UCAP of new generation and generation uprates.</art
     a=pdf_text(pdf,RECOVERY_PDF); b=press(raw,RECOVERY_PRESS)
     assert a["capacity_shortfall_mw"]==16313.3 and a["capacity_reserve_margin_pct"]==8
     assert a["capacity_rpm_reserve_margin_pct"]==7.1 and a["capacity_prior_table"]["capacity_rpm_reserve_margin_pct"]==14.4
+    assert a["capacity_prior_table"]["capacity_shortfall_mw"]==6831.3
+    try: pdf_text(pdf.replace("131,466.2 20.4%","131,965.6 20.4%"),RECOVERY_PDF)
+    except ValueError: pass
+    else: raise AssertionError("simulated auction accepted")
+    try: pdf_text(pdf.replace("RTO Forecast Peak Load","unrelated load"),RECOVERY_PDF)
+    except ValueError as exc: assert "forecast peak change" in str(exc)
+    else: raise AssertionError("missing PDF field accepted")
     assert b["capacity_shortfall_mw"]==16313 and b["capacity_frr_mw"]==10933
     assert all(precision_only(b,a,k) for k in CORE)
     assert not precision_only(b,dict(a,capacity_shortfall_mw=17000),"capacity_shortfall_mw")

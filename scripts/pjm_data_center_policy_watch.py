@@ -164,7 +164,10 @@ def is_group_navigation(url: str) -> bool:
     # Group indexes are discovery locations, not dated decisions or filings.
     p = urllib.parse.urlsplit(url)
     host = (p.hostname or "").lower()
-    path = p.path.lower().rstrip("/")
+    path = urllib.parse.unquote(p.path).lower().rstrip("/")
+    if host == "pjm.com" or host.endswith(".pjm.com"):
+        if path.startswith("/forms/registration/") or path.endswith("/meeting registration.aspx"):
+            return True
     return (host == "pjm.com" or host.endswith(".pjm.com")) and bool(re.fullmatch(
         r"/committees-and-groups/(?:closed-groups|workshops|task-forces|committees|subcommittees)/[^/]+(?:\.aspx)?", path
     )) and not p.query
@@ -182,7 +185,7 @@ def collect_pjm_page(url: str, label: str):
         if not text or not href.startswith("http") or is_group_navigation(href):
             continue
         blob = f"{text} {href}"
-        if not relevant(blob):
+        if not relevant(blob) or not policy_news_is_material(text):
             continue
         key = (text.lower(), href)
         if key in seen_url_title:
@@ -211,6 +214,67 @@ def collect_pjm_page(url: str, label: str):
 
     return list({x["id"]: x for x in items}.values())
 
+
+def dated_pjm_document(url):
+    p=urllib.parse.urlsplit(url)
+    host=(p.hostname or "").lower()
+    path=urllib.parse.unquote(p.path).lower()
+    if not (host=="pjm.com" or host.endswith(".pjm.com")): return None
+    match=re.search(r"/documents/ferc/(filings|orders)/20\d{2}/(20\d{6})[-_][^/]+\.pdf$",path)
+    if not match: return None
+    try: day=dt.datetime.strptime(match.group(2),"%Y%m%d").date()
+    except ValueError: return None
+    return (path,day,match.group(1))
+
+def collect_pjm_library():
+    """Official operator index, not a substitute for a FERC final decision.
+    Only recent, dated, tracked-docket filing/order documents are selected."""
+    label="PJM 공식 문서목록"
+    url="https://www.pjm.com/library"
+    soup=BeautifulSoup(fetch(url,20).text,"html.parser")
+    now=dt.datetime.now(dt.timezone.utc).date()
+    out=[]
+    for a_tag in soup.find_all("a",href=True):
+        href=absurl(url,a_tag["href"])
+        title=normalize(a_tag.get_text(" "))
+        info=dated_pjm_document(href)
+        if not info or not any(d.lower() in (title+" "+href).lower() for d in DOCKETS):
+            continue
+        path,day,kind=info
+        if not (now-dt.timedelta(days=7)<=day<=now): continue
+        stage="PJM/FERC 제출 문서" if kind=="filings" else "FERC 결정 문서 목록"
+        out.append({"id":sig(label,title,href),"source":label,
+            "title":f"{day.isoformat()} {title} · {stage} (공식 목록 확인·본문 검토 필요)",
+            "url":href,"official":True,"raw_title":title,"published_utc":day.isoformat()})
+    if not any(dated_pjm_document(absurl(url,a_tag["href"])) for a_tag in soup.find_all("a",href=True)):
+        PJM_SOURCE_ERRORS.append("PJM 공식 문서목록: 날짜가 확인되는 문서 링크 추출 실패")
+    return out
+
+def coalesce_documents(items,old_ids):
+    """Stable document identity across page/title variants, while respecting
+    previous source-specific keys. Never mark a newly discovered doc delivered."""
+    groups={}; others=[]
+    for row in items:
+        info=dated_pjm_document(row.get("url","")) if row.get("official") else None
+        if not info:
+            others.append(row); continue
+        path,day,kind=info
+        groups.setdefault(path,[]).append(row)
+    for path,rows in groups.items():
+        key=sig("PJM official dated document",path)
+        aliases={key}
+        for row in rows:
+            aliases.add(row["id"])
+            title=row.get("raw_title") or row["title"]
+            for label in ("PJM 최신 공시·명령","PJM RBP 공식 페이지","FERC 결정·명령","PJM 공식 문서목록"):
+                aliases.add(sig(label,title,row["url"]))
+        # Prefer a substantive source title, not a menu label. Retain all
+        # legacy IDs so migrating keys cannot replay a known delivered document.
+        selected=max(rows,key=lambda r:(r.get("source")=="PJM 공식 문서목록",len(r["title"])))
+        selected={**selected,"id":key,"delivery_aliases":sorted(aliases),
+                  "previously_seen":bool(aliases & old_ids)}
+        others.append(selected)
+    return others
 
 def collect_federal_register():
     out = []
@@ -275,6 +339,24 @@ def policy_news_regression() -> None:
         assert is_group_navigation("https://www.pjm.com/committees-and-groups/" + path)
     assert not is_group_navigation("https://www.pjm.com/-/media/DotCom/committees-groups/workshops/20261229-rbp-order.pdf")
     assert not is_group_navigation("https://www.pjm.com/committees-and-groups/issue-tracking/issue-tracking-details.aspx?Issue=example")
+    registration="https://www.pjm.com/forms/registration/Meeting%20Registration.aspx?ID=%7B55b90112-b552-4e36-ab8d-bc62ae6fdc0c%7D"
+    assert is_group_navigation(registration)
+    assert not policy_news_is_material("Interim Resource Adequacy Service (IRAS) Workshop")
+    assert policy_news_is_material("Interim Resource Adequacy Service Updated Proposal - Presentation")
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    source='<a href="'+registration+'">Interim Resource Adequacy Service (IRAS) Workshop</a>'
+    source+='<a href="/-media/iras-updated-proposal.pdf">Interim Resource Adequacy Service Updated Proposal - Presentation</a>'
+    with patch.dict(globals(),{"fetch":lambda *args:SimpleNamespace(text=source)}):
+        selected=collect_pjm_page(PJM_RBP,"fixture")
+        assert len(selected)==1 and "Updated Proposal" in selected[0]["title"]
+    href="https://www.pjm.com/-/media/DotCom/documents/ferc/filings/2026/20261222-er27-454-000.pdf"
+    a={"id":sig("PJM 최신 공시·명령","Docket No. ER27-454-000 PDF",href),"source":"PJM 최신 공시·명령","title":"Docket No. ER27-454-000 PDF","url":href,"official":True}
+    b=dict(a,id="fixture-other",source="PJM 공식 문서목록",raw_title=a["title"])
+    assert len(coalesce_documents([a,b],set()))==1
+    assert coalesce_documents([b],{a["id"]})[0]["previously_seen"]
+    assert not coalesce_documents([a,b],set())[0]["previously_seen"]
+    print("pjm_registration_noise_and_material_proposal_regression=passed")
 
 
 def collect_google_news():
@@ -392,6 +474,10 @@ for url, label in (
     except Exception as exc:
         errors.append(f"{label}: {type(exc).__name__}")
 try:
+    items += collect_pjm_library()
+except Exception as exc:
+    errors.append(f"PJM 공식 문서목록: {type(exc).__name__}")
+try:
     items += collect_federal_register()
 except Exception as exc:
     errors.append(f"Federal Register: {type(exc).__name__}")
@@ -404,7 +490,8 @@ items = list({x["id"]: x for x in items}.values())
 items.sort(key=lambda x: (event_priority(x), 0 if x.get("official") else 1, x["source"], x["title"]))
 old_seen = list(old.get("seen_ids", []))
 old_ids = set(old_seen)
-new_items = [x for x in items if x["id"] not in old_ids]
+items = coalesce_documents(items,old_ids)
+new_items = [x for x in items if x["id"] not in old_ids and not x.get("previously_seen")]
 baseline_run = not old.get("initialized")
 format_upgrade = int(old.get("format_version", 0) or 0) < FORMAT_VERSION
 
@@ -433,7 +520,7 @@ for key, label in (
 # splits long messages; never silently acknowledge invisible items.
 should_alert = baseline_run or format_upgrade or bool(changes) or bool(new_items)
 
-seen = list(dict.fromkeys(old_seen + [x["id"] for x in items]))[-SEEN_ID_LIMIT:]
+seen = list(dict.fromkeys(old_seen + [key for x in items for key in (x.get("delivery_aliases") or [x["id"]])]))[-SEEN_ID_LIMIT:]
 pending = {
     "initialized": True,
     "format_version": FORMAT_VERSION,

@@ -280,6 +280,8 @@ def pjm_power_direction_lines(latest: dict | None = None, prior: dict | None = N
                 result.append(f"• <b>직전 인도연도 경매 대비 {label}</b> │ {_trend(previous[field],latest[field])} · 오늘 변화 아님")
     if latest.get("capacity_precision") == "official_press_rounded":
         result.append("• 자료 정밀도: 공식 보도자료 반올림 수치 · 상세 PDF 검증과 구분")
+    elif latest.get("capacity_precision") == "official_pdf":
+        result.append("• 자료 정밀도: 공식 상세 PDF 검산 완료 · 실제 공급/가동 MW와 구분")
     return result
 
 
@@ -335,6 +337,22 @@ def _direction_regression():
             target.write_text(target.read_text(encoding="utf-8").replace("FORMAT_VERSION = 2","FORMAT_VERSION = 5",1),encoding="utf-8")
             subprocess.run([sys.executable,str(dst/"guard_pjm_baseline_source.py")],cwd=tmp,check=True,timeout=20)
             compile(target.read_text(encoding="utf-8"),str(target),"exec")
+            import ast
+            parsed=ast.parse(target.read_text(encoding="utf-8"))
+            # Load definitions and constants only; do not run the live main.
+            nodes=[]
+            for node in parsed.body:
+                if isinstance(node,(ast.Import,ast.ImportFrom,ast.FunctionDef,ast.ClassDef)):
+                    nodes.append(node)
+                elif isinstance(node,(ast.Assign,ast.AnnAssign)) and node.lineno < 90:
+                    nodes.append(node)
+                else:
+                    if isinstance(node,ast.Expr) and isinstance(node.value,ast.Call) and isinstance(node.value.func,ast.Attribute) and node.value.func.attr=="mkdir":
+                        break
+            module=ast.Module(body=nodes,type_ignores=[])
+            env={"__name__":"pjm_offline_fixture"}
+            exec(compile(module,str(target),"exec"),env)
+            env["policy_news_regression"]()
         print("pjm_hyperscaler_scoped_offline_regressions=passed")
 
 
@@ -460,7 +478,7 @@ def main() -> None:
     latest_baseline = current_state.get("baseline") or {}
     failures = current_state.get("source_errors") or []
     if failures:
-        compact.append(f"• <b>원천 조회 일부 실패</b> │ {len(failures)}건. 공식 신규 0건은 발표 없음과 다름.")
+        compact.append(f"• <b>원천 조회 일부 실패</b> │ {len(failures)}건. 조회 실패 원천의 신규 발표 여부는 미확인.")
         for error in failures:
             compact.append("  ↳ " + html.escape(str(error)))
     if chosen and any(row["badge"] == "보도" for row in chosen):
