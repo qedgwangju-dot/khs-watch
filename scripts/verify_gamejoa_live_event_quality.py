@@ -2251,6 +2251,57 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_monthly_port_release_is_shared_but_period_and_measurement_changes_are_not(self):
+        first = ("울산항 11월 물동량 4% 감소",
+                 "울산항만공사는 지난달 울산항 물동량이 전년 대비 4.0% 감소한 1562만 톤을 기록했다고 26일 밝혔다.")
+        second = ("11월 울산항 물동량 감소",
+                  "26일 울산항만공사에 따르면 11월 울산항 물동량은 1천562만t으로 작년보다 4.0% 줄었다.")
+        key = self.assert_one_release(first, second, "monthly_port_throughput")
+        for title, body in [
+            (first[0].replace("11월", "10월"), first[1]),
+            (first[0], first[1].replace("1562만", "1563만")),
+            (first[0], first[1].replace("4.0%", "5.0%")),
+            (first[0].replace("울산", "부산"), first[1].replace("울산", "부산")),
+            ("정정 " + first[0], first[1]),
+        ]:
+            self.assertNotEqual(key, m.source_event_identity(item((title, body))))
+        self.assertNotEqual(key, m.source_event_identity(dict(item(first), published="2027-12-26T17:00:00+09:00")))
+        self.assertFalse(m.source_event_identity(dict(item(first), body_verified=False)))
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["source_event_identity"].startswith("source_event:v2:monthly_port_throughput:")]
+        self.assertEqual(len(proofs), 2)
+        self.check_delivery_proofs(proofs, "2026-12-29T19:02:08+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_conditional_deal_and_debt_disposal_keep_economic_terms(self):
+        title = "알파, 베타 인수 추진"
+        rows = ["투자은행 업계에 따르면 알파는 베타 지분 15% 인수를 완료했다.",
+                "거래금액은 1000억원 안팎으로 알려졌다.",
+                "잔여 지분 85% 콜옵션 행사가격은 행사 시점에 재평가해 산정하기로 했다.",
+                "매도자는 콜옵션을 행사하지 않으면 지분을 되살 수 있는 권리를 확보했다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertEqual(q.material_detail_core(title, ["로그인 안내"] * 7 + rows), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])))
+        title = "알파, 11억 전환사채 만기 전 취득"
+        rows = ["알파는 11억원 전환사채를 만기 전 취득했다고 공시했다.",
+                "취득 사유는 상호 협의에 따른 것이며 취득 후 소각할 예정이라고 설명했다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertNotIn("소각했다", q.material_detail_core(title, rows))
+
+    def test_cpo_interview_keeps_order_base_attributed_forecast_and_factory_target(self):
+        title = "알파 대표, CPO 양산 전환 목표"
+        rows = ["올해 알파의 연간 신규 수주액은 890억원으로 집계됐다.",
+                '대표는 "파일럿 고객이 내년 초기 양산으로 전환할 가능성이 있어 신규 수주는 최대 2배 늘어날 수 있다"고 말했다.',
+                "내년 6월 준공을 목표로 신공장을 짓고 있다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertIn("가능성", q.material_detail_core(title, rows))
+        self.assertIn("목표", q.material_detail_core(title, rows))
+        action = '대표는 인터뷰에서 "CPO 파일럿 물량을 양산 수주로 연결하겠다"고 밝혔다.'
+        self.assertEqual(q.material_detail_core(title, [action] + rows), " ".join([action] + rows))
+
     def test_audited_issuance_terms_upgrade_only_matching_existing_receipts(self):
         proofs = [p for p in m.verified_event_aliases() if p.get("source_issuance_terms")]
         self.assertEqual(len(proofs), 2)
@@ -2593,7 +2644,8 @@ class ReceiptRepairQuality(unittest.TestCase):
 
     def test_closing_and_fiscal_aliases_require_existing_matching_receipts(self):
         proofs = [p for p in m.verified_event_aliases()
-                  if p["message_id"] in (6382, 6384)]
+                  if p["message_id"] in (6382, 6384)
+                  and not p["source_event_identity"].startswith("source_event:v2:monthly_port_throughput:")]
         self.assertEqual(len(proofs), 3)
         self.check_delivery_proofs(proofs, "2026-12-29T16:52:09+09:00")
         empty = {"seen": {}}

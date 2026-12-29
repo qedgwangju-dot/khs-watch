@@ -6142,6 +6142,29 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"전환사채|CB", title, re.I) and re.search(r"만기\s*전\s*취득", title):
+        action = next((r for r in rows[:6] if re.search(r"전환사채.*만기\s*전\s*취득.*공시했다", r)), "")
+        disposal = next((r for r in rows[:8] if re.search(r"취득\s*사유.*취득\s*후\s*소각할\s*예정", r)), "")
+        if action and disposal:
+            return joined([action, disposal])
+
+    if "인수" in title:
+        acquired = next((r for r in rows[:18] if re.search(r"업계에\s*따르면.*지분.*%.*인수를\s*완료했다", r)), "")
+        price = next((r for r in rows[:18] if re.search(r"거래금액은.*억원\s*안팎.*알려졌다", r)), "")
+        option = next((r for r in rows[:18] if re.search(r"잔여\s*지분.*%.*행사가격.*재평가.*산정", r)), "")
+        reversal = next((r for r in rows[:18] if re.search(r"콜옵션을\s*행사하지\s*않으면.*되살\s*수\s*있는\s*권리", r)), "")
+        if acquired and price and option and reversal:
+            return joined([acquired, price, option, reversal])
+
+    if re.search(r"CPO", title, re.I) and re.search(r"양산", title):
+        action = next((r for r in rows if re.search(r"대표는.*인터뷰.*CPO\s*파일럿.*양산\s*수주.*밝혔다", r)), "")
+        orders = next((r for r in rows if re.search(r"올해.*연간\s*신규\s*수주액.*억원.*집계", r)), "")
+        guidance = next((r for r in rows if re.search(r"대표는.*파일럿.*내년.*초기\s*양산.*가능성", r)
+                         and re.search(r"신규\s*수주.*배.*말했다", r)), "")
+        factory = next((r for r in rows if re.search(r"내년\s*\d+월\s*준공을\s*목표로.*신공장을\s*짓고", r)), "")
+        if orders and guidance and factory:
+            return joined([action, orders, guidance, factory])
+
     if re.search(r"산단|산업단지", title) and re.search(r"이전단지|계획.*승인", title):
         action = next((r for r in rows[:6] if re.search(r"산업단지계획.*변경안.*승인.*고시", r)), "")
         scope = next((r for r in rows[:8] if re.search(r"이전단지.*규모로\s*조성", r)), "")
@@ -6226,7 +6249,9 @@ def material_detail_core(title: str, rows: list[str]) -> str:
             return joined([estimate, income, pending])
 
     if re.search(r"물동량", title):
-        total = next((r for r in rows[:5] if re.search(r"항만공사.*물동량.*전년.*톤.*밝혔다", r)), "")
+        total = next((r for r in rows[:8] if re.search(r"항만공사.*물동량", r)
+                      and re.search(r"전년|작년|지난해", r)
+                      and re.search(r"\d.*(?:톤|t).*(?:기록|밝혔다)|물동량.*\d.*(?:톤|t).*%", r, re.I)), "")
         oil = next((r for r in rows[:10] if re.search(r"원유.*%.*석유정제품.*%", r)), "")
         exports = next((r for r in rows if re.search(r"차량.*%.*철강.*%.*감소", r)), "")
         if total and oil and exports:

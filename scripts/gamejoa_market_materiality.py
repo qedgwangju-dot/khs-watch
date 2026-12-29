@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 217
+VERSION = 218
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -7759,6 +7759,36 @@ def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
                 deduction_limit_income_manwon=int(higher[1])*10000+int(higher[2]))
 
 
+def monthly_port_throughput_terms(title: str, body: str, published: str) -> dict:
+    """Identify one authority's monthly total, not a port-wide news theme."""
+    port = re.search(r"([가-힣]{2,8}항)(?=\s|의|에서|물동량)", title)
+    month = re.search(r"(?<!\d)(1[0-2]|[1-9])월", title)
+    observed = re.match(r"(20\d{2})-(\d{2})-", published)
+    if not port or not month or not observed or "물동량" not in title:
+        return {}
+    if re.search(r"정정|오보|수정치|확정치", title):
+        return {}
+    year = int(observed[1]) - (int(month[1]) > int(observed[2]))
+    explicit_year = re.search(r"(20\d{2})년\s*" + month[1] + r"월", title)
+    if explicit_year:
+        year = int(explicit_year[1])
+    authority = port[1] + "만공사"
+    for row in source_sentences(source_reported_body(body)):
+        if (authority not in row or "물동량" not in row
+                or not re.search(r"전년|작년|지난해", row)
+                or not re.search(r"지난달|(?<!\d)" + month[1] + r"월", row)):
+            continue
+        if "지난달" in row and int(month[1]) != (int(observed[2]) - 2) % 12 + 1:
+            continue
+        volume = re.search(r"(\d[\d,.천백십만억]*)(?:\s*)(?:톤|t)(?![a-z])", row, re.I)
+        change = re.search(r"(\d+(?:\.\d+)?)%\s*(감소|줄|증가|늘)", row)
+        if volume and change and (tonnes := korean_amount_value(volume[1])):
+            delta = Decimal(change[1]) * (-1 if change[2] in ("감소", "줄") else 1)
+            return dict(authority=authority, port=port[1], year=year, month=int(month[1]),
+                        tonnes=tonnes, yoy_percent=str(delta.normalize()))
+    return {}
+
+
 def sovereign_issuance_observation(title: str, body: str, published: str) -> dict:
     """Keep shared plan terms even when a report omits one issuance component."""
     if not re.search(r"국고채|국채", title) or re.search(r"정정|철회|취소|계획\s*변경|추가\s*발행", title):
@@ -7843,6 +7873,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("monthly_port_throughput", monthly_port_throughput_terms(title, body, published)),
             ("sovereign_issuance_plan", sovereign_issuance_plan_terms(title, body, published)),
             ("ceasefire_attack_warning", ceasefire_attack_warning_terms(title, body, published)),
             ("income_tax_fiscal_estimate", income_tax_fiscal_estimate_terms(title, body, published)),
