@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 196
+VERSION = 197
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -358,7 +358,7 @@ def local_administration_without_execution(title: str, lead: str, evidence: list
 def focus_kind(title: str) -> str:
     if (re.search(r"AI", title or '', re.I)
             and re.search(r"빚|차입|대출|부채|자금\s*조달", title or '')
-            and re.search(r"신용|CDS|위험|경고|금리", title or '', re.I)):
+            and re.search(r"신용|CDS|부도\s*보험료|위험|경고|금리", title or '', re.I)):
         return 'ai_infrastructure_credit_stress'
     if (re.search(r"프랑스|佛", title or '') and re.search(r"독일|獨", title or '')
             and re.search(r"국채.{0,30}(?:격차|스프레드)|(?:격차|스프레드).{0,30}국채|유로존.{0,20}전염", title or '')):
@@ -1547,6 +1547,8 @@ def source_reported_body(body: str) -> str:
     reported = []
     skip_ai_summary = False
     for line in lines:
+        # Live ticker widgets are not the article's timestamped price observation.
+        line = re.sub(r"\(\d[\d,]*원\s+(?:[▲▼]\s*\d[\d,]*\s*[+-]?\d+(?:\.\d+)?%|0%)\)", "", line)
         if re.fullmatch(r'AI\s*기사요약', line.strip()):
             skip_ai_summary = True
             continue
@@ -1825,6 +1827,20 @@ def iraq_syria_oil_route_observation(title: str, body: str) -> dict:
     return {'stage': 'early_signal', 'source_excerpt': excerpt,
             'daily_trucks': '1천대 이상', 'barrels_per_truck': '약 220배럴',
             'iraq_exports_daily': '약 270만배럴/일'}
+
+
+def observed_ai_credit_spreads(title: str, body: str) -> list[str]:
+    """Keep named issuers, observation periods and levels; reject illustrative pricing."""
+    if focus_kind(title) != "ai_infrastructure_credit_stress":
+        return []
+    rows = [row for row in source_sentences(source_reported_body(body))
+            if re.search(r"\d[\d,.천]*\s*bp", row, re.I)
+            and re.search(r"오라클|스페이스X|소프트뱅크|코어위브|브로드컴|엔비디아", row)
+            and re.search(r"CDS|프리미엄|소프트뱅크|코어위브", row, re.I)
+            and re.search(r"이달|지난달|이번\s*주|전주|최근|[0-9]+월|[0-9]+일", row)
+            and re.search(r"넘어|넘긴|올라|올랐|최고|기록|나타냈", row)
+            and not re.search(r"의미다|예를\s*들|가정하면|보장받|전망|예상|가능성", row)]
+    return rows if len(rows) >= 2 else []
 
 
 def ai_infrastructure_credit_stress_observation(title: str, body: str) -> dict:
@@ -5033,6 +5049,11 @@ def retail_metric_scope_reason(title: str, lead: str) -> str:
                  r"(?:통계청|산업통상부|국가데이터처|관세청).{0,25}(?:통계|집계|동향|발표)|"
                  r"(?:공급|납품|판권|수출)\s*계약.{0,25}(?:체결|공시)|(?:설비\s*투자|증설|유상증자).{0,20}(?:결정|공시)", lead):
         return ""
+    if (re.search(r"서브\s*(?:브랜드|라인)|(?:별도|독립)\s*(?:브랜드|상품\s*기획)|캡슐\s*컬렉션", title + " " + lead)
+            and re.search(r"매출|판매|구매\s*고객", title)
+            and re.search(r"패션|의류|캐주얼|여성복|남성복|뷰티|화장품", lead)
+            and re.search(r"\d[\d,.]*\s*(?:배|%)|급증|증가", title)):
+        return "subbrand_growth_without_issuer_materiality"
     # A headline can omit the sales figure entirely. Check what was counted
     # before treating a percentage or ticket receipts as company-wide results.
     if (re.search(r"방한|외국인|관광객|고객\s*(?:경험|유치)|마케팅", title)
@@ -5113,6 +5134,29 @@ def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     # Payroll examples and historical penalties are not issuer earnings.
     lead = body[:950]
+    quantified_business_action = bool(re.search(
+        r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
+        r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (re.search(r"로봇", title) and re.search(r"공급|납품", title)
+            and re.search(r"영업점|체험관|전시장|객장", lead)
+            and re.search(r"웰니스|안내\s*로봇|공기\s*정화|방문\s*고객", body)
+            and not quantified_business_action):
+        return "single_venue_service_robot_without_material_contract_terms"
+    if (re.search(r"\d[\d,.만천]*명.*찾|방문객", title)
+            and re.search(r"매장|패션|의류|관광", lead)
+            and not quantified_business_action):
+        return "retail_footfall_promotion_without_issuer_materiality"
+    if (re.search(r"증권|證", title) and re.search(r"보험|생명|손보", title)
+            and re.search(r"배당.*기대|주목", title)
+            and re.search(r"금융당국|금융위원회|금융감독원", lead)
+            and re.search(r"전날|이미|앞서", lead)
+            and not re.search(r"배당\s*(?:결정|확정)|주당|자사주\s*(?:매입|소각)|상향|하향", title)):
+        return "broker_dividend_expectation_rehash_not_new_payout"
+    if (re.search(r"\[(?:오늘의?\s*증시|굿모닝\s*증시|마켓뷰|장전\s*시황)\]", title)
+            and re.search(r"전망|가능성|예상|부담|출발|반등|하락|상승", title)
+            and not re.search(r"속보|긴급|매매\s*정지|금리\s*결정|실적\s*발표|신규\s*수주|"
+                              r"추가\s*(?:관세|제재)|정책\s*발표|법안\s*(?:가결|통과)", title)):
+        return "routine_session_preview_not_incremental_news"
     if reason := public_program_context(title, lead):
         return reason
     # Financial terms in personal stories, TV picks and civic prizes are not
@@ -6950,7 +6994,7 @@ _KR_INDEX_PRINT = re.compile(
     r"\s*(?:(?P<points>\d[\d,]*(?:\.\d+)?)\s*(?:p|포인트)\s*\(\s*)?(?P<rate>\d+(?:\.\d+)?)%"
     r"(?(points)\s*\)|(?:\s*\(\s*(?P<after>\d[\d,]*(?:\.\d+)?)\s*(?:p|포인트)\s*\))?)\s*"
     r"(?P<direction>내린|오른|하락한|상승한)\s*(?P<level>\d[\d,]*\.\d+)\s*(?:포인트)?(?:에|으로|로|을|를)\s*"
-    r"(?:(?P<live>거래되고\s*있다|거래\s*중이다)|"
+    r"(?:(?P<live>거래되고\s*있다|거래\s*중이다|나타내고\s*있다)|"
     r"(?P<open>(?:거래를|장을)\s*시작했다|개장했다|출발했다)|"
     r"(?P<close>(?:(?:거래를|장을)\s*)?마감했다|(?:거래를|장을)\s*마쳤다))\.",
     re.I,
@@ -6961,19 +7005,22 @@ _KR_INDEX_PRINT = re.compile(
 def korean_index_snapshot(title: str, text: str, published: str) -> tuple:
     """Bind each index to a dated KRX print, not a forecast or a stock in that index."""
     markets = set(re.findall(r"코스피|코스닥", title))
+    opening_report = bool(re.match(r"^\s*\[개장시황\]", text))
+    if not markets and opening_report:
+        markets = set(re.findall(r"코스피|코스닥", text[:250]))
     if not markets or re.search(r"정정|오보|번복|전망|예상|목표|사이드카|서킷브레이커|선물|거래\s*정지", title):
         return ()
     # Outlooks also quote the latest close, but that is not the event they report.
     if (re.search(r"올까|할까|갈까|될까|이어질까|가능할까|향방|관전\s*포인트", title)
-            or not re.search(r"약세|강세|하락|상승|보합|급락|급등|반등|후퇴|밀려|내려|오르|내린|돌파|붕괴|"
-                             r"하회|상회|마감|종가|개장|출발|장중|장\s*막판|[\d,]{3,}선|[↑↓]", title)):
+            or not (opening_report or re.search(r"약세|강세|하락|상승|보합|급락|급등|반등|후퇴|밀려|내려|오르|내린|돌파|붕괴|"
+                             r"하회|상회|마감|종가|개장|출발|장중|장\s*막판|[\d,]{3,}선|[↑↓]", title))):
         return ()
     try:
         date = dt.date.fromisoformat(published[:10])
     except ValueError:
         return ()
-    rows = source_sentences(source_reported_body(text))[:15]
-    exchange = re.search(r"한국거래소|거래소에\s*따르면", " ".join(rows[:6]))
+    rows = source_sentences(source_reported_body(text))[:40]
+    exchange = re.search(r"한국거래소|거래소에\s*따르면", " ".join(rows))
     terms, quotes, flows = {}, [], []
     phase = stamp = ""
     for idx, row in enumerate(rows):
@@ -7148,6 +7195,44 @@ def reported_market_event(title: str, text: str, published: str) -> str:
     return ""
 
 
+def military_list_action_terms(title: str, body: str, published: str) -> dict:
+    """Bind a completed designation change to its issuer, legal list and action date."""
+    if (not re.search(r"국방부|펜타곤", title) or not re.search(r"명단|블랙리스트", title)
+            or re.search(r"검토|예정|요청|가능|전망|부인|정정|오보|철회|취소|\?", title)
+            or not re.search(r"1260\s*H", body, re.I)
+            or not re.search(r"미국\s*국방부|미\s*국방부|美\s*국방부|펜타곤", title + " " + body[:600])):
+        return {}
+    issuers = set(re.findall(r"\b[A-Z][A-Z0-9]{2,9}\b", title)) - {"ADR", "NDAA", "USA", "DOD"}
+    if len(issuers) != 1:
+        return {}
+    issuer = next(iter(issuers))
+    action = ("removed" if re.search(r"제외|삭제|해제", title) else
+              "added" if re.search(r"편입|추가|재지정|지정", title) else "")
+    if not action:
+        return {}
+    verb = r"제외|삭제|해제" if action == "removed" else r"편입|추가|재지정|지정"
+    rows = source_sentences(source_reported_body(body))[:8]
+    actions = [row for row in rows if issuer in row and re.search(r"명단|블랙리스트", row)
+               and re.search(r"1260\s*H", row, re.I)
+               and re.search(r"(?:" + verb + r")(?:했다|한다고\s*밝혔다|하기로\s*(?:했다|결정했다))", row)
+               and not re.search(r"경우|가능|예정|검토|반박|않았", row)]
+    for row in actions:
+        dates = list(re.finditer(r"(?:(20\d{2})년\s*)?(?:(\d{1,2})월\s*)?(\d{1,2})일", row))
+        for stamp in dates:
+            day = recent_source_dateline(published, stamp[3])
+            if not day:
+                continue
+            try:
+                day = day.replace(year=int(stamp[1] or day.year), month=int(stamp[2] or day.month))
+                if day > dt.date.fromisoformat(published[:10]):
+                    continue
+            except ValueError:
+                continue
+            return {"issuer": issuer, "agency": "us_dod", "list": "1260H",
+                    "action": action, "action_date": day.isoformat()}
+    return {}
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7157,6 +7242,12 @@ def source_event_identity(alert: dict) -> str:
     title = str(alert.get('source_title') or alert.get('original_news') or alert.get('news') or '')
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
+    if body and re.match(r"^\s*\[개장시황\]", body) and (snapshot := korean_index_snapshot(title, body, published)):
+        digest = hashlib.sha256(json.dumps(snapshot[0], ensure_ascii=False).encode()).hexdigest()
+        return f"source_event:v2:krx_index_print:{digest}"
+    if body and (terms := military_list_action_terms(title, body, published)):
+        digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+        return f"source_event:v2:military_list_action:{digest}"
     if body and (loan_identity := bok_industry_loans_identity(title, body, published)):
         return loan_identity
     if body and (observed := reported_market_event(title, body, published)):
@@ -9381,6 +9472,8 @@ def equity_publication_assessment(
                             for row in source_rows)
     current_hard_execution = any(current_event_sentence(row) and not PAST_ACTION.search(row)
                                  and not re.search(r'최근.{0,30}(?:인도량|실적|매출)|이미\s*발표', row)
+                                 and not (maintained_broker_view and re.search(
+                                     r'최근|이미|앞서|지난|기존|예정|목표로|추진\s*중|계획이다', row))
                                  and NEW_EXECUTION.search(row) for row in source_rows)
     primary_metrics = (r'수출', r'수주(?:잔고|\s*비중|\s*북미)', r'매출', r'영업이익',
                        r'순이익|EPS', r'시장\s*점유율', r'설비투자|CAPEX')
@@ -10804,6 +10897,11 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         matches.append((3, 100, 0, ["earnings", "discount_rate"], {
             "kind": "ai_infrastructure_credit_stress", "stage": credit_stress["stage"],
             "source_excerpt": credit_stress["source_excerpt"],
+        }))
+    elif observed_spreads := observed_ai_credit_spreads(title, body):
+        matches.append((3, 100, 0, ["discount_rate"], {
+            "kind": "ai_infrastructure_credit_stress", "stage": "observed_credit_spreads",
+            "source_excerpt": " ".join(observed_spreads),
         }))
     sovereign_spread = sovereign_credit_spread_observation(title, body)
     if sovereign_spread:

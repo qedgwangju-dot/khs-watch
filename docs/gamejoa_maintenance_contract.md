@@ -101,10 +101,23 @@ replay remain separate from the main workflow's real Telegram acknowledgement.
   footers are not article evidence.
 - Separately labelled leading AI commentary cards are not the reported event.
   Select the sourced issuer action, counterparty, amount, observation period and
-  execution stage first. Concise radar cores allow up to 180 characters so an
+  execution stage first. Concise radar cores allow up to 360 characters so an
   actual event is not displaced by a shorter background sentence. Inline KRW
   conversions and complete-prose/source-alignment guards still apply. Do not
   change legacy body receipts just because the summary input is cleaned.
+- Keep material deal conditions, retained debt, comparison periods and observation
+  times beside the main fact. Do not shorten the core by dropping a condition after
+  KRW conversion. Budget whole items including clickable sources before Telegram
+  delivery; never truncate the final message inside an item.
+- Completed military-list changes are keyed by issuer, agency, legal list, action
+  and action date across live and preopen. Upgrade older receipts only with
+  matching audited source-body evidence, never by clearing delivered history.
+- Ignore live stock-quote widgets inside article prose. A rewritten market-open
+  headline is not a new event when its dated index observation is unchanged;
+  preserve changed index levels, observation times and actual new policy actions.
+- Routine opening previews, maintained broker recaps without a new estimate or
+  execution, and subbrand promotional growth without issuer materiality are not
+  fresh equity catalysts.
 - Client-rendered News1 articles use only typed text in the linked article's
   `articleView`, bound to its requested URL article ID and aligned title. Empty,
   malformed or mismatched client data cannot fall back to recommendation HTML.

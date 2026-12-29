@@ -1707,7 +1707,7 @@ KOREAN_WON_AMOUNT_PATTERN = (
     r"(?=\d)(?:\d[\d,.]*조)?(?:\d[\d,.]*억)?"
     r"(?:\d[\d,.]*만)?(?:\d[\d,.]*)?원"
 )
-GAMEJOA_CORE_MAX_CHARS = 180
+GAMEJOA_CORE_MAX_CHARS = 360
 GAMEJOA_INVESTMENT_MAX_CHARS = 100
 GAMEJOA_ARTICLE_FACT_LIMIT = 2
 FX_QUERY_TIMEOUT_SECONDS = max(3, int(os.getenv("RADAR_FX_TIMEOUT_SECONDS", "8")))
@@ -2118,7 +2118,9 @@ def compact_converted_core(core: str, conversion: dict, limit: int = GAMEJOA_COR
     if len(converted) <= limit:
         return converted
 
-    return complete_prose_text(converted, limit=limit)
+    # Dropping a sentence after FX expansion can discard a condition or risk.
+    # Let the item-level quality gate defer it instead of sending a partial fact.
+    return ""
 
 
 def fx_provenance_text(conversion: dict) -> str:
@@ -6128,12 +6130,135 @@ def house_price_basis(text: str) -> str:
     return "nominal" if nominal and not real else ""
 
 
+def material_detail_core(title: str, rows: list[str]) -> str:
+    """Keep the source's headline fact together with its material limits."""
+    rows = [normalized_article_sentence(row) for row in rows
+            if re.search(r"[.!?]$", row) and not article_title_restatement(row, title)]
+
+    def joined(parts: list[str]) -> str:
+        value = " ".join(dict.fromkeys(part for part in parts if part))
+        # An overlong required fact must fail the item gate, not fall back to a
+        # shorter side fact that omits the deal's conditions.
+        return value if core_sentence_is_complete(value, limit=4096) else ""
+
+    if re.search(r"공습|충돌|전쟁|확전", title) and re.search(r"물류|해운|운항|항로", title):
+        status = next((r for r in rows[:8] if re.search(r"운항\s*차질", r)
+                       and re.search(r"확인되지\s*않|없", r)
+                       and re.search(r"확대|확전|가능|관측", r)), "")
+        advisory = next((r for r in rows if re.search(r"위험\s*수역.*지정", r)
+                         and re.search(r"\d+월\s*\d+일까지", r)), "")
+        limitation = next((r for r in rows if re.search(r"아직\s*봉쇄.*않", r)), "")
+        route = next((r for r in rows if re.search(r"운영하는.*노선", r)
+                      and re.search(r"긴장|영향", r)), "")
+        if status and advisory and limitation and route:
+            if core := joined([status, advisory, limitation, route]):
+                return core
+
+    if re.search(r"마스터\s*계약", title):
+        for i, row in enumerate(rows):
+            if re.search(r"마스터\s*계약.*체결", row) and korean_title_core_aligned(title, row):
+                scope = next((r for r in rows[i+1:i+3] if re.search(r"제품군.*공급", r)
+                              and re.search(r"\d+개국", r)), "")
+                priority = next((r for r in rows[i+1:i+5] if re.search(r"신제품.*우선.*협의", r)), "")
+                if scope and priority:
+                    clauses = [re.sub(r"\([A-Za-z][A-Za-z &-]*\)", "", p) for p in (row, scope, priority)]
+                    if core := joined(clauses):
+                        return core
+
+    if re.search(r"장비|설비", title) and re.search(r"출하|납품", title):
+        for i, row in enumerate(rows[:4]):
+            if (re.search(r"출하했|납품했", row) and re.search(r"\d[\d,.]*억\s*원", row)
+                    and korean_title_core_aligned(title, row)):
+                share = next((r for r in rows[i+1:i+2] if re.search(r"매출액의\s*\d+(?:\.\d+)?%", r)), "")
+                if core := joined([row, share]):
+                    return core
+
+    if re.search(r"분기.*매출.*(?:목표|기대).*(?:밑도|미달)", title):
+        for i, row in enumerate(rows):
+            if (re.search(r"분기.*매출\s*목표.*밑돌", row) and korean_title_core_aligned(title, row)):
+                response = next((r for r in rows[i+1:i+2] if re.search(r"광고|판매|비용", r)
+                                 and re.search(r"검토|추진|확대", r)), "")
+                if core := joined([row, response]):
+                    return core
+
+    if re.search(r"CDS|부도\s*보험료|신용부도스와프", title, re.I):
+        measures = market_materiality.observed_ai_credit_spreads(title, " ".join(rows))
+        if len(measures) >= 2 and (core := joined(measures[:4])):
+            return core
+        if measures and (core := joined(measures[:1])):
+            return core
+
+    if re.search(r"수주|공급\s*계약|양산\s*계약", title):
+        for i, row in enumerate(rows[:5]):
+            if (re.search(r"공급\s*계약|양산\s*계약|수주", row)
+                    and re.search(r"체결했|수주했|맺었다", row)
+                    and korean_title_core_aligned(title, row)):
+                details = [r for r in rows[i+1:i+4]
+                           if re.search(r"계약에\s*따라|1차\s*물량|이번\s*계약|연간", r)
+                           and re.search(r"\d[\d,.]*\s*(?:기|대|척|년|월)|납품", r)
+                           and re.search(r"발주|수주|납품|공급", r)]
+                if details and (core := joined([row, *details])):
+                    return core
+
+    if re.search(r"증권|證", title) and re.search(r"실적|이익", title):
+        for i, row in enumerate(rows):
+            if (re.search(r"합산\s*영업이익", row) and re.search(r"하반기", row)
+                    and re.search(r"\d[\d,.]*%.*전망", row)):
+                caveats = [r for r in rows[i+1:i+5]
+                           if re.search(r"연간\s*합산|영업이익률|중립", r)]
+                if caveats and (core := joined([row, *caveats])):
+                    return core
+
+    if re.search(r"최근\s*12개월|12개월|LTM", title, re.I):
+        for i, row in enumerate(rows[:5]):
+            if re.search(r"최근\s*12개월|LTM", row, re.I) and re.search(r"EBITDA|매출", row, re.I):
+                comparison = next((r for r in rows[i+1:i+3]
+                                   if re.search(r"연간", r) and re.search(r"비교하면|대비", r)), "")
+                if comparison and (core := joined([row, comparison])):
+                    return core
+
+    if re.search(r"유가|브렌트|WTI", title, re.I):
+        for i, row in enumerate(rows):
+            if (re.search(r"브렌트|WTI|서부텍사스", row, re.I)
+                    and re.search(r"배럴당\s*[\d.]+\s*달러", row)
+                    and re.search(r"거래\s*중|거래되고", row)):
+                timing = next((r for r in rows[i+1:i+2]
+                               if re.search(r"한국시간|KST", r) and re.search(r"\d+시\s*\d+분", r)), "")
+                if timing and (core := joined([row, timing])):
+                    return core
+
+    if re.search(r"사업|자산", title) and re.search(r"매각", title):
+        for i, row in enumerate(rows[:4]):
+            if re.search(r"매각하고.*현금.*수령|매각.*대금.*수령", row) and korean_title_core_aligned(title, row):
+                conditional = next((r for r in rows[i+1:i+3]
+                                    if re.search(r"성과급|earnout|조건부", r, re.I)), "")
+                retained = next((r for r in rows[i+1:i+8]
+                                 if re.search(r"차입금|차입\s*부담", r)
+                                 and re.search(r"회사에\s*남|그대로", r)), "")
+                if core := joined([row, conditional, retained]):
+                    return core
+
+    if re.search(r"차입|대출\s*약정", title):
+        for row in rows[:4]:
+            if (re.search(r"대출\s*약정", row) and re.search(r"초기\s*대출", row)
+                    and korean_title_core_aligned(title, row)):
+                cash = next((r for r in rows if re.search(r"실수령액은", r)
+                             and re.search(r"초기\s*대출액", r)), "")
+                dilution = next((r for r in rows if re.search(r"주가가\s*약세", r)
+                                 and re.search(r"발행\s*주식\s*수", r)), "")
+                if core := joined([row, cash, dilution]):
+                    return core
+    return ""
+
+
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     if scoped := scoped_market_change_core(title, source):
         return scoped
     rows = market_materiality.source_sentences(source)
+    if detail := material_detail_core(title, rows):
+        return detail
     if focused := headline_population_core(title, rows):
         return focused
 
@@ -12266,7 +12391,7 @@ def source_output_aligned(alert: dict) -> bool:
         return bool(
             (alert.get("body_verified") or alert.get("title_fact_verified"))
             and source_title
-            and rendered_title == source_title
+            and (rendered_title == source_title or rendered_title == base.norm(scoped_bid_compliance_title(alert)))
             and len(summary) >= 12
             and not core_has_ui_garbage(summary)
             and korean_business_source_allowed(alert)
@@ -13266,6 +13391,17 @@ def china_mofcom_action_label(alert: dict) -> str:
     return "수출통제"
 
 
+def scoped_bid_compliance_title(alert: dict) -> str:
+    """A minimum-bid cure is not a clearance of every delisting risk."""
+    raw = str(alert.get("source_title") or "")
+    body = str(alert.get("source_body") or "")
+    if (alert.get("body_verified") and re.search(r"나스닥.*최소\s*(?:매수)?호가.*회복", raw)
+            and re.search(r"최소\s*매수호가.*요건.*(?:회복|충족)", body)
+            and re.search(r"(?:관련\s*사안|해당\s*건)(?:이|은)?\s*종결", body)):
+        return re.sub(r"상장폐지\s*(?:우려|위험)\s*해소", "최소호가 미달 사안 종결", raw)
+    return ""
+
+
 def korean_title(alert: dict) -> str:
     # A verified source-body profile may expose the actual price-moving event
     # when a broad market-recap title would hide it.
@@ -13280,7 +13416,7 @@ def korean_title(alert: dict) -> str:
             or ""
         ).strip()
         if raw and not mostly_ascii(raw):
-            return raw
+            return scoped_bid_compliance_title(alert) or raw
     profile = federal_register_profile(alert)
     if profile:
         return str(profile["title"])
@@ -14880,6 +15016,9 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
     seen_cores: set[str] = set()
     seen_projects: set[str] = set()
     for alert in candidates:
+        if is_stale_session_preview(alert, now):
+            alert["_exclusion_reason"] = "stale_session_preview"
+            continue
         if alert["market_materiality"]["disposition"] == "exclude":
             alert["_exclusion_reason"] = "market_materiality:" + alert["market_materiality"]["reason"]
             continue
@@ -14929,9 +15068,6 @@ def quality_display_alerts(alerts: list[dict], limit: int) -> list[dict]:
             continue
         if is_stale_opening_market_report(alert, now):
             alert["_exclusion_reason"] = "stale_opening_market_report"
-            continue
-        if is_stale_session_preview(alert, now):
-            alert["_exclusion_reason"] = "stale_session_preview"
             continue
         if is_stale_intraday_market_report(alert, now):
             alert["_exclusion_reason"] = "stale_intraday_market_report"
@@ -16252,6 +16388,7 @@ def compact_quality_final_alerts(alerts: list[dict], limit: int) -> list[dict]:
     needs_fx = any(extract_foreign_amounts(alert_text(alert)) for alert in candidates)
     fx_snapshot = collect_fx_snapshot(candidates, now) if needs_fx else {"rates": {}}
     selected: list[dict] = []
+    message_units = 450  # Header and the longer preopen footer, in UTF-16 units.
     for alert in candidates:
         alert["fx_conversion"] = build_alert_fx_conversion(alert, fx_snapshot, now)
         block = compact_alert(alert, len(selected) + 1, now, {}, {})
@@ -16263,7 +16400,12 @@ def compact_quality_final_alerts(alerts: list[dict], limit: int) -> list[dict]:
                 f"title={display_news(alert)!r} errors={','.join(block_errors)}"
             )
             continue
+        item_units = telegram_utf16_length(telegram_text_and_entities(block)[0]) + 2
+        if message_units + item_units > base.TELEGRAM_LIMIT:
+            alert["_exclusion_reason"] = "telegram_whole_item_budget"
+            continue
         selected.append(alert)
+        message_units += item_units
         if len(selected) >= limit:
             break
     return selected
@@ -16293,6 +16435,7 @@ def compact_report(alerts: list[dict], fred: dict, te: dict, now) -> str:
 
     visible: list[dict] = []
     rendered: list[str] = []
+    message_units = 450
     for alert in candidates:
         block = compact_alert(alert, len(rendered) + 1, now, fred, te)
         block_errors = compact_alert_block_errors(block)
@@ -16302,8 +16445,12 @@ def compact_report(alerts: list[dict], fred: dict, te: dict, now) -> str:
                 f"title={display_news(alert)!r} errors={','.join(block_errors)}"
             )
             continue
+        item_units = telegram_utf16_length(telegram_text_and_entities(block)[0]) + 2
+        if message_units + item_units > base.TELEGRAM_LIMIT:
+            continue
         visible.append(alert)
         rendered.append(block)
+        message_units += item_units
         if len(rendered) >= limit:
             break
 
@@ -16559,6 +16706,8 @@ def send_telegram(text: str) -> None:
     # Telegram drops terminal line breaks. Compare its reply to the exact
     # outgoing payload, keeping the saved Markdown and entity offsets intact.
     message = message.rstrip("\r\n")
+    if telegram_utf16_length(message) > base.TELEGRAM_LIMIT:
+        raise RuntimeError("Telegram report exceeds whole-item budget; partial delivery blocked")
     message, entities = fit_telegram_text_with_entities(message, entities, base.TELEGRAM_LIMIT)
     body = urllib.parse.urlencode({
         "chat_id": chat_id,
