@@ -5148,6 +5148,17 @@ def non_catalyst_context(title: str, body: str) -> str:
             and re.search(r"(?:시|군|구)\s*건축\s*조례", lead)
             and not quantified_business_action):
         return "municipal_building_finish_rule_without_material_market_transmission"
+    if (re.search(r"배당|주주환원", title)
+            and re.search(r"풀리나|기대|시동", title)
+            and re.search(r"증권에\s*따르면", lead)
+            and re.search(r"전날.*(?:개선방안|제도|준비금).*발표", lead)
+            and not re.search(r"주당\s*\d|배당금.*(?:의결|결정|공시)|추정치.*(?:상향|하향|수정)", lead)):
+        return "broker_dividend_expectation_rehash_not_new_payout"
+    if (re.search(r"손잡나|기기\s*협력\s*논의|파트너십\s*논의", title)
+            and re.search(r"구체적.*(?:투자액|투자금).{0,12}공개하지\s*않", lead)
+            and re.search(r"구체적.*(?:계열사|기기).{0,35}밝히지\s*않", lead)
+            and not re.search(r"(?:공급|판매|탑재)\s*계약.*(?:체결|서명)|(?:도입|탑재)\s*(?:일정|수량).*확정", lead)):
+        return "unpriced_device_collaboration_talks_with_background_funding"
     if (re.search(r"환율", title) and re.search(r"내년.*가능할까|안착\s*가능", title)
             and re.search(r"금융권\s*등에\s*따르면.*연평균.*전망", lead)
             and not re.search(r"(?:증권|은행|연구원|기관).{0,50}전망.{0,20}(?:상향|하향|수정|제시)", lead)):

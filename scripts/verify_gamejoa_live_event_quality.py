@@ -2251,6 +2251,35 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_disclosed_supply_contract_keeps_revenue_share_and_period(self):
+        rows = ["알파전자는 베타연구소와 9억원 공급계약을 체결했다고 29일 공시했다.",
+                "이는 지난해 매출액 대비 14.64%로 계약 기간은 2030년 7월 29일까지다."]
+        title = "알파전자, 9억원 장치 공급계약"
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])))
+
+    def test_growth_fund_scope_keeps_vote_sectors_and_planned_effect(self):
+        title = "국민성장펀드, 우주항공·양자산업 지원 확대…시행령 개정"
+        rows = ["지원 대상을 확대하는 시행령 개정안이 국무회의에서 의결됐다.",
+                "우주항공 분야의 소재·부품·장비 생산기업과 응용서비스 기업이 포함된다.",
+                "양자산업 분야의 소재·부품·장비와 시스템·소프트웨어 기업도 지원한다.",
+                "이번 시행령 개정안은 내년 1월 초 공포·시행될 예정이다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_unpriced_device_talks_and_payout_rehash_are_not_new_execution(self):
+        title = "AI 기업, LG와 손잡나…기기 협력 논의"
+        body = ("파트너십을 논의하지만 구체적으로 어느 계열사와 어떤 기기를 놓고 협의하는지 밝히지 않았다. "
+                "구체적인 투자액은 공개하지 않았다. 과거 투자 라운드가 있었다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "unpriced_device_collaboration_talks_with_background_funding")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이번에는 탑재 계약을 체결했다."))
+        self.assertEqual(m.non_catalyst_context("배당 빗장 풀리나…주주환원 시동",
+                         "하나증권에 따르면 금융당국은 전날 준비금 제도 개선방안을 발표했다."),
+                         "broker_dividend_expectation_rehash_not_new_payout")
+        self.assertFalse(m.non_catalyst_context("배당 빗장 풀리나…주주환원 시동",
+                         "하나증권에 따르면 금융당국은 전날 준비금 제도 개선방안을 발표했다. 주당 500원 배당금을 의결했다."))
+
     def test_local_building_finish_rule_needs_material_market_contract(self):
         title = "알파시, 창고용 가설건축물 마감재료 규제 완화"
         body = "'알파시 건축 조례'를 개정해 강판 사용을 허용한다."

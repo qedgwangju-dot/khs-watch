@@ -6142,6 +6142,29 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"공급\s*계약", title):
+        action = next((r for r in rows[:5] if re.search(r"공급\s*계약.*체결.*공시", r)
+                       and korean_title_core_aligned(title, r)), "")
+        terms = next((r for r in rows[:7] if re.search(r"매출액\s*대비.*%.*계약\s*기간.*까지", r)), "")
+        if action and terms:
+            return joined([action, terms])
+
+    if re.search(r"국민성장펀드", title) and re.search(r"지원\s*확대|시행령\s*개정", title):
+        decision = next((r for r in rows if re.search(r"지원\s*대상.*시행령.*국무회의.*의결", r)), "")
+        aerospace = next((r for r in rows if re.search(r"우주항공\s*분야.*생산기업.*서비스\s*기업.*포함", r)), "")
+        quantum = next((r for r in rows if re.search(r"양자산업\s*분야.*소프트웨어.*지원", r)), "")
+        start = next((r for r in rows if re.search(r"시행령\s*개정안.*\d+월.*공포.*시행.*예정", r)), "")
+        if decision and aerospace and quantum and start:
+            return joined([decision, aerospace, quantum, start])
+
+    if re.search(r"모기업.*계열사.*로열티", title):
+        fiscal = next((r for r in rows if re.search(r"회계연도.*매출.*전년\s*대비.*증가", r)), "")
+        earnings = next((r for r in rows if re.search(r"같은\s*기간\s*영업이익.*당기순이익.*각각", r)), "")
+        total = next((r for r in rows if re.search(r"법인과의\s*로열티.*배당\s*몫.*전년.*증가", r)), "")
+        royalty = next((r for r in rows if re.search(r"판매비와관리비.*로열티.*전년\s*대비", r)), "")
+        if fiscal and earnings and total and royalty:
+            return joined([fiscal, earnings, total, royalty])
+
     if re.search(r"수도권.*생산\s*비중", title):
         release = next((r for r in rows if re.search(r"20\d{2}년\s*지역소득.*잠정", r)
                         and "지역내총생산" in r and "명목" in r and "발표" in r), "")
