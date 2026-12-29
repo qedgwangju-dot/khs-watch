@@ -2099,16 +2099,17 @@ def build_alert_fx_conversion(alert: dict, snapshot: dict, now) -> dict:
 
 def apply_krw_conversions(core: str, conversion: dict) -> str:
     text = clean_article_summary_text(core)
-    for item in conversion.get("amounts") or []:
+    for item in sorted(conversion.get("amounts") or [],
+                       key=lambda value: len(str(value.get("original") or "")), reverse=True):
         original = str(item.get("original") or "").strip()
         krw_text = str(item.get("krw_text") or "원화 환산 확인 불가")
         replacement = f"{original}(약 {krw_text})" if item.get("krw_value") is not None else f"{original}({krw_text})"
         if original and original in text:
             text = re.sub(
-                re.escape(original) + r"(?:\s*\((?:(?:한화|원화)\s*)?(?:약\s*)?[\d,.조억만천\s]{1,40}원\))*",
+                r"(?<![\d,.조억만천])" + re.escape(original)
+                + r"(?:\s*\((?:(?:(?:한화|원화)\s*)?(?:약\s*)?[\d,.조억만천\s]{1,40}원|원화\s*환산\s*확인\s*불가)\))*",
                 replacement,
                 text,
-                count=1,
             )
     return text
 
@@ -6140,6 +6141,31 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # An overlong required fact must fail the item gate, not fall back to a
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
+
+    if re.search(r"신약|치료제|의약품", title) and re.search(r"계약|공급|기술\s*이전", title):
+        action = next((r for r in rows[:4] if re.search(r"독점.*(?:공급|실시권).*계약.*체결", r)
+                       and korean_title_core_aligned(title, r)), "")
+        maximum = next((r for r in rows[:8] if re.search(r"계약\s*규모.*마일스톤.*최대", r)), "")
+        upfront = next((r for r in rows[:8] if re.search(r"계약금.*품목허가.*기술료.*수령", r)), "")
+        condition = next((r for r in rows[:9] if re.search(r"매출\s*목표.*달성하면.*마일스톤", r)), "")
+        royalty = next((r for r in rows[:10] if re.search(r"순매출액.*\d+(?:\.\d+)?%.*로열티", r)
+                        and re.search(r"공급\s*대금.*별도", r)), "")
+        if action and maximum and upfront and condition and royalty:
+            return joined([action, maximum, upfront, condition, royalty])
+
+    if re.search(r"현금", title) and re.search(r"늘|불린|증가|넘겼|확보", title):
+        balance = next((r for r in rows[:9] if re.search(r"연결\s*기준.*현금.*단기금융상품", r)
+                        and re.search(r"총\s*\d[\d,.]*억\s*원", r)
+                        and korean_title_core_aligned(title, r)), "")
+        if balance:
+            after = rows[rows.index(balance)+1:rows.index(balance)+7]
+            comparisons = [r for r in after[:2] if re.search(r"대비|비교하면", r)
+                           and re.search(r"\d+(?:\.\d+)?%.*(?:증가|늘)", r)]
+            cashflow = next((r for r in after if re.search(r"영업활동현금흐름.*순유입", r)), "")
+            earnings = next((r for r in after if re.search(r"같은\s*분기.*매출액.*영업이익", r)), "")
+            debt = next((r for r in rows if re.search(r"\d+월\s*말\s*기준.*차입금\s*잔액", r)), "")
+            if comparisons and cashflow:
+                return joined([balance, *comparisons, cashflow, earnings, debt])
 
     if re.search(r"수출통제|반도체.*통제", title) and re.search(r"서명", title):
         statement = next((r for r in rows[:5] if re.search(r"대통령.*서명하지\s*않", r)), "")

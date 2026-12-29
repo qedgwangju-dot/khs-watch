@@ -2250,6 +2250,52 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_existing_fund_strategy_promotion_is_not_a_new_flow(self):
+        title = "미래에셋운용, 미국 배당주에 커버드콜 더해 월 2회 현금흐름 추구"
+        body = ("미국 배당주 ETF가 투자 대안으로 주목받고 있다. "
+                "기존 ETF 순자산은 4조6000억원이며 연 10% 분배를 목표로 한다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "existing_fund_income_strategy_promotion_without_new_market_change")
+        for changed in ("미국 배당주 ETF 순유입 급증", "커버드콜 ETF 분배금 삭감",
+                        "미국 배당주 ETF 보수 인하", "국내 최초 배당주 ETF 승인",
+                        "'순자산 30조' 커버드콜 ETF 시장 확대"):
+            self.assertFalse(m.non_catalyst_context(changed, body))
+        self.assertFalse(m.non_catalyst_context("'순자산 30조' 커버드콜 ETF 시장 확대",
+                         "월 현금흐름을 추구하는 ETF 시장의 순자산은 연초보다 14조원 증가했다."))
+
+    def test_drug_supply_summary_keeps_conditional_maximum_and_separate_royalties(self):
+        title = "지엘팜텍, 안구건조증 신약 태국 공급 계약"
+        rows = [
+            "지엘팜텍은 신약 레코듀의 태국 독점 실시권 및 공급 계약을 체결했다.",
+            "계약 규모는 계약금과 마일스톤을 포함해 최대 1250만달러다.",
+            "지엘팜텍은 계약금 25만달러와 품목허가 취득에 따른 기술료 25만달러를 수령한다.",
+            "이후 매출 목표를 달성하면 추가 마일스톤을 받는다.",
+            "현지 순매출액에 연동해 10% 이상의 로열티와 공급 대금을 별도로 받는다.",
+        ]
+        expected = " ".join(rows)
+        self.assertEqual(q.material_detail_core(title, rows), expected)
+        self.assertFalse(q.material_detail_core(title, rows[:2]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, expected)), telegram_core_fact=rows[0])))
+        changed = [r.replace("1250만", "1500만").replace("25만", "30만") for r in rows]
+        self.assertEqual(q.material_detail_core(title, changed), " ".join(changed))
+
+    def test_cash_balance_summary_uses_issuer_period_not_other_biotech_financing(self):
+        title = "유바이오로직스, 석 달 만에 현금 늘려 1000억원 넘겼다"
+        rows = [
+            "유바이오로직스의 9월 말 연결 기준 현금 및 단기금융상품은 총 1052억원이다.",
+            "지난해 말 745억원 대비 41.2% 증가했다.",
+            "6월 말 664억원과 비교하면 3개월 만에 58.6% 늘었다.",
+            "올해 3분기 영업활동현금흐름은 411억원의 순유입을 기록했다.",
+            "같은 분기 매출액과 영업이익은 각각 496억원과 219억원이다.",
+            "9월 말 기준 금융 차입금 잔액은 없다.",
+        ]
+        other = "다른 바이오기업들은 전환사채 발행으로 운영자금을 마련한다."
+        self.assertEqual(q.material_detail_core(title, [other, *rows]), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, other + " " + " ".join(rows))),
+                                                     telegram_core_fact=other)))
+
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
@@ -2299,6 +2345,18 @@ class ReceiptRepairQuality(unittest.TestCase):
             self.assertEqual(q.apply_krw_conversions("100달러" + annotation + "를 확보했다.", conversion),
                              "100달러(약 14만원)를 확보했다.")
         self.assertIn("(조건부)", q.apply_krw_conversions("100달러(조건부)를 확보했다.", conversion))
+
+    def test_repeated_foreign_amounts_are_annotated_without_substring_or_repeat_corruption(self):
+        conversion = {"amounts": [{"original": "25만달러", "krw_text": "3억5000만원", "krw_value": 350000000}]}
+        core = "계약금 25만달러와 허가 조건부 25만달러를 받는다. 최대액은 125만달러다."
+        result = q.apply_krw_conversions(core, conversion)
+        self.assertEqual(result.count("25만달러(약 3억5000만원)"), 2)
+        self.assertIn("최대액은 125만달러다.", result)
+        self.assertEqual(q.apply_krw_conversions(result, conversion), result)
+        missing = {"amounts": [{"original": "25만달러", "krw_value": None}]}
+        unknown = q.apply_krw_conversions(core, missing)
+        self.assertEqual(unknown.count("(원화 환산 확인 불가)"), 2)
+        self.assertEqual(q.apply_krw_conversions(unknown, missing), unknown)
 
     def test_household_tax_debate_and_old_sector_survey_are_not_current_decisions(self):
         debate = "정책위의장은 소득세 물가연동제 도입을 검토할 필요가 있다고 말했다."

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 201
+VERSION = 202
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5377,6 +5377,13 @@ def non_catalyst_context(title: str, body: str) -> str:
             and not re.search(r"공시|미분양|청약률|경쟁률|PF|부도|연체|사업비|예산|규제|시행령|"
                               r"개정|정책|제도|금리|착공|수주|공급\s*계약|전국\s*통계", title, re.I)):
         return "rental_application_notice_not_market_supply_policy"
+    if (re.search(r"ETF|배당주|커버드콜", title, re.I)
+            and re.search(r"ETF|상장지수펀드", lead, re.I)
+            and re.search(r"현금\s*흐름.*추구|월\s*\d+\s*회.*현금|장기\s*적립식", title)
+            and not re.search(r"순유[입출]|순매[수도]|거래\s*중단|상장\s*폐지|괴리율|"
+                              r"보수\s*(?:인하|인상)|규제|승인|첫\s*상장|최초|"
+                              r"분배(?:금|율).*(?:변경|인상|인하|삭감)", title)):
+        return "existing_fund_income_strategy_promotion_without_new_market_change"
     if (re.search(r"ETF|상장지수펀드", title, re.I)
             and re.search(r"분배금|월\s*분배", title)
             and re.search(r"\d{1,2}월\s*(?:정기\s*)?분배금|월(?:말|중)?\s*분배\s*상품", body[:650])
