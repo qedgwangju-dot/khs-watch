@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-29T20:48:31+09:00",
+  "last_checked_kst": "2026-12-30T03:10:19+09:00",
   "media_id": null,
   "cftc_date": "December 21, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-29T20:48:31+09:00",
+    "checked_kst": "2026-12-30T03:10:19+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 21, 2026",
@@ -89,8 +89,8 @@
         "settlement": 105.859375,
         "change": -0.03125,
         "pct_change": -0.029511583296443857,
-        "open_interest": 6263471,
-        "oi_change": 65815,
+        "open_interest": 6241431,
+        "oi_change": 43775,
         "volume": 1068401,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-28",
@@ -110,8 +110,8 @@
         "settlement": 105.6875,
         "change": -0.03125,
         "pct_change": -0.02955956251847473,
-        "open_interest": 1863845,
-        "oi_change": 7742,
+        "open_interest": 1863624,
+        "oi_change": 7521,
         "volume": 257046,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-28",
@@ -131,8 +131,8 @@
         "settlement": 106.9375,
         "change": -0.03125,
         "pct_change": -0.029214139643587496,
-        "open_interest": 2465993,
-        "oi_change": 3102,
+        "open_interest": 2466131,
+        "oi_change": 3240,
         "volume": 220787,
         "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
         "trade_date_iso": "2026-12-28",
@@ -176,28 +176,28 @@
     },
     "repo": {
       "SOFR": {
-        "date": "2026-12-24",
+        "date": "2026-12-28",
         "rate": 4.22,
-        "volume_bn": 3244,
-        "previous_date": "2026-12-23",
-        "previous_rate": 4.19,
-        "change_bp": 3.0
+        "volume_bn": 3246,
+        "previous_date": "2026-12-24",
+        "previous_rate": 4.22,
+        "change_bp": 0.0
       },
       "BGCR": {
-        "date": "2026-12-24",
+        "date": "2026-12-28",
         "rate": 4.2,
-        "volume_bn": 1320,
-        "previous_date": "2026-12-23",
-        "previous_rate": 4.17,
-        "change_bp": 3.0
+        "volume_bn": 1318,
+        "previous_date": "2026-12-24",
+        "previous_rate": 4.2,
+        "change_bp": 0.0
       },
       "TGCR": {
-        "date": "2026-12-24",
+        "date": "2026-12-28",
         "rate": 4.2,
-        "volume_bn": 1275,
-        "previous_date": "2026-12-23",
-        "previous_rate": 4.17,
-        "change_bp": 3.0
+        "volume_bn": 1280,
+        "previous_date": "2026-12-24",
+        "previous_rate": 4.2,
+        "change_bp": 0.0
       }
     },
     "format_revision": 14,
@@ -220,15 +220,15 @@
         "previous_close": 28272.5,
         "pct_change": -0.31037226987355204,
         "change_points": -87.75,
-        "open_interest": 260384,
-        "oi_change": 7059,
+        "open_interest": 260119,
+        "oi_change": 6794,
         "oi_scope": "CME EMINI NASD FUT total product daily",
         "source": "CME Daily Bulletin PG11 official settlement/OI",
         "official": true,
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-28",
         "month": "MAR27",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122906"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026122913"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
@@ -341,19 +341,15 @@
       "nq_price_fresh": true,
       "nq_price_expected_session": "2026-12-28",
       "nq_weekly_oi_down": true,
-      "nq_daily_oi_change": 7059,
+      "nq_daily_oi_change": 6794,
       "nq_daily_oi_down": false,
       "nq_oi_down": false,
       "nq_short_cover": false,
       "nq_confirmed": false,
       "repo_ok": true,
       "repo_worse": [],
-      "data_fresh": false,
-      "stale_reasons": [
-        "NY Fed SOFR 2026-12-24 · 5일 경과",
-        "NY Fed BGCR 2026-12-24 · 5일 경과",
-        "NY Fed TGCR 2026-12-24 · 5일 경과"
-      ]
+      "data_fresh": true,
+      "stale_reasons": []
     },
     "cta_short_breadth": {
       "status": "조건 미충족",
@@ -371,7 +367,256 @@
       "ten_year_short_oi_share": 51.67095507362029,
       "event_key": null,
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 8
+      "report_age_days": 9
+    },
+    "monthly_trends": {
+      "cftc": {
+        "2Y": {
+          "1": {
+            "date": "2026-11-17",
+            "value": -1288895.0,
+            "change": 112868.0
+          },
+          "2": {
+            "date": "2026-10-20",
+            "value": -1285548.0,
+            "change": 109521.0
+          },
+          "3": {
+            "date": "2026-09-15",
+            "value": -1294575.0,
+            "change": 118548.0
+          }
+        },
+        "5Y": {
+          "1": {
+            "date": "2026-11-17",
+            "value": -2224698.0,
+            "change": -241940.0
+          },
+          "2": {
+            "date": "2026-10-20",
+            "value": -2117544.0,
+            "change": -349094.0
+          },
+          "3": {
+            "date": "2026-09-15",
+            "value": -1986928.0,
+            "change": -479710.0
+          }
+        },
+        "10Y": {
+          "1": {
+            "date": "2026-11-17",
+            "value": -2482443.0,
+            "change": -124789.0
+          },
+          "2": {
+            "date": "2026-10-20",
+            "value": -2107224.0,
+            "change": -500008.0
+          },
+          "3": {
+            "date": "2026-09-15",
+            "value": -1868126.0,
+            "change": -739106.0
+          }
+        },
+        "ULTRA10Y": {
+          "1": {
+            "date": "2026-11-17",
+            "value": -343870.0,
+            "change": -53974.0
+          },
+          "2": {
+            "date": "2026-10-20",
+            "value": -318477.0,
+            "change": -79367.0
+          },
+          "3": {
+            "date": "2026-09-15",
+            "value": -399246.0,
+            "change": 1402.0
+          }
+        },
+        "BOND": {
+          "1": {
+            "date": "2026-11-17",
+            "value": -145229.0,
+            "change": 8214.0
+          },
+          "2": {
+            "date": "2026-10-20",
+            "value": -162757.0,
+            "change": 25742.0
+          },
+          "3": {
+            "date": "2026-09-15",
+            "value": -211735.0,
+            "change": 74720.0
+          }
+        },
+        "ULTRABOND": {
+          "1": {
+            "date": "2026-11-17",
+            "value": -868604.0,
+            "change": -19130.0
+          },
+          "2": {
+            "date": "2026-10-20",
+            "value": -804808.0,
+            "change": -82926.0
+          },
+          "3": {
+            "date": "2026-09-15",
+            "value": -813426.0,
+            "change": -74308.0
+          }
+        }
+      },
+      "repo": {
+        "SOFR": {
+          "1": {
+            "date": "2026-11-27",
+            "value": 3.98,
+            "change": 0.23999999999999977
+          },
+          "2": {
+            "date": "2026-10-28",
+            "value": 3.94,
+            "change": 0.2799999999999998
+          },
+          "3": {
+            "date": "2026-09-28",
+            "value": 3.9,
+            "change": 0.31999999999999984
+          }
+        },
+        "BGCR": {
+          "1": {
+            "date": "2026-11-27",
+            "value": 3.95,
+            "change": 0.25
+          },
+          "2": {
+            "date": "2026-10-28",
+            "value": 3.92,
+            "change": 0.28000000000000025
+          },
+          "3": {
+            "date": "2026-09-28",
+            "value": 3.89,
+            "change": 0.31000000000000005
+          }
+        },
+        "TGCR": {
+          "1": {
+            "date": "2026-11-27",
+            "value": 3.95,
+            "change": 0.25
+          },
+          "2": {
+            "date": "2026-10-28",
+            "value": 3.92,
+            "change": 0.28000000000000025
+          },
+          "3": {
+            "date": "2026-09-28",
+            "value": 3.89,
+            "change": 0.31000000000000005
+          }
+        }
+      },
+      "futures": {
+        "ZN": {
+          "date": "2026-12-28",
+          "current": 105.859375,
+          "comparisons": {
+            "1": {
+              "date": "2026-11-27",
+              "value": 106.65625,
+              "change": -0.796875
+            },
+            "2": {
+              "date": "2026-10-28",
+              "value": 105.796875,
+              "change": 0.0625
+            },
+            "3": {
+              "date": "2026-09-28",
+              "value": 104.484375,
+              "change": 1.375
+            }
+          },
+          "source": "https://query1.finance.yahoo.com/v8/finance/chart/ZN%3DF?range=6mo&interval=1d&includePrePost=false"
+        },
+        "ZB": {
+          "date": "2026-12-28",
+          "current": 105.6875,
+          "comparisons": {
+            "1": {
+              "date": "2026-11-27",
+              "value": 107.46875,
+              "change": -1.78125
+            },
+            "2": {
+              "date": "2026-10-28",
+              "value": 106.75,
+              "change": -1.0625
+            },
+            "3": {
+              "date": "2026-09-28",
+              "value": 103.75,
+              "change": 1.9375
+            }
+          },
+          "source": "https://query1.finance.yahoo.com/v8/finance/chart/ZB%3DF?range=6mo&interval=1d&includePrePost=false"
+        },
+        "UB": {
+          "date": "2026-12-28",
+          "current": 106.9375,
+          "comparisons": {
+            "1": {
+              "date": "2026-11-27",
+              "value": 109.0,
+              "change": -2.0625
+            },
+            "2": {
+              "date": "2026-10-28",
+              "value": 108.25,
+              "change": -1.3125
+            },
+            "3": {
+              "date": "2026-09-28",
+              "value": 104.90625,
+              "change": 2.03125
+            }
+          },
+          "source": "https://query1.finance.yahoo.com/v8/finance/chart/UB%3DF?range=6mo&interval=1d&includePrePost=false"
+        },
+        "NQ": {
+          "date": "2026-12-28",
+          "current": 28184.75,
+          "comparisons": {
+            "1": {
+              "date": "2026-11-27",
+              "value": 26765.0,
+              "change": 1419.75
+            },
+            "2": {
+              "date": "2026-10-28",
+              "value": 29979.5,
+              "change": -1794.75
+            },
+            "3": {
+              "date": "2026-09-28",
+              "value": 30566.25,
+              "change": -2381.5
+            }
+          },
+          "source": "https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?range=6mo&interval=1d&includePrePost=false"
+        }
+      }
     }
   },
   "format_revision": 14,
@@ -386,18 +631,14 @@
     "matched_short_bias": false,
     "z_below_minus_1": false,
     "repo_not_worse": true,
-    "data_fresh": false,
-    "stale_reasons": [
-      "NY Fed SOFR 2026-12-24 · 5일 경과",
-      "NY Fed BGCR 2026-12-24 · 5일 경과",
-      "NY Fed TGCR 2026-12-24 · 5일 경과"
-    ],
+    "data_fresh": true,
+    "stale_reasons": [],
     "composite_confirmed": false,
     "stage": 0,
     "oi_scope_fixes": []
   },
   "last_fomc_eve_report": "2026-12-09",
-  "last_weekly_report_key": "2026-W52",
+  "last_weekly_report_key": "2026-W53",
   "nasdaq_cross_asset_stage": 0,
   "short_bias_markets": [],
   "nasdaq_cross_asset_alerted_stage": 0,
