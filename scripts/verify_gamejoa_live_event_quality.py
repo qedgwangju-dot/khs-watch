@@ -263,7 +263,7 @@ class LiveQuality(unittest.TestCase):
         wire = q.compact_converted_core(fact, fx)
         self.assertTrue(m.core_focus_aligned(title, wire))
         self.assertTrue(q.core_sentence_is_complete(wire))
-        for part in ("자회사 TXC", "관계사 세움바이오", "독점", "12월 14일 체결", "최대 약 130만 달러(약 17.4억원)", "12월 28일 발표"):
+        for part in ("자회사 텍사스 의약품 연구개발센터(TXC)", "관계사 세움바이오", "독점", "12월 14일 체결", "최대 약 130만 달러(약 17.4억원)", "12월 28일 발표"):
             self.assertIn(part, wire)
         for altered in (lead.replace("130만", "150만"), lead.replace("최대 약", "정액"), lead.replace("체결했", "논의 중이")):
             self.assertNotEqual(q.primary_headline_measure_core(title, altered, DAY), fact)
@@ -2247,6 +2247,182 @@ class LiveQuality(unittest.TestCase):
         with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
             self.assertFalse(q.headline_population_core(cases[0][0], cases[0][1]))
             self.assertFalse(q.live_foreground_reason(item(("연예인 투자 승률", "개인 계좌 보도"))))
+
+
+class ReceiptRepairQuality(unittest.TestCase):
+    setUp = LiveQuality.setUp
+    assert_one_release = LiveQuality.assert_one_release
+    check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_designation_is_one_event_across_lanes_but_not_new_action(self):
+        title = "美국방부, CXMT 中군사기업 명단서 제외"
+        body = "미국 국방부는 25일 CXMT를 국방수권법 1260H조 중국 군사기업 명단에서 삭제한다고 밝혔다."
+        alternate = ("미 국방부, CXMT 블랙리스트서 제외",
+                     "25일 미국 국방부는 1260H조 군사기업 명단에서 CXMT를 삭제했다.")
+        key = self.assert_one_release((title, body), alternate, "military_list_action")
+        for other in (
+            item((title.replace("제외", "재지정"), body.replace("삭제", "재지정"))),
+            item((title, body.replace("25일", "26일"))),
+            item((title.replace("CXMT", "SMIC"), body.replace("CXMT", "SMIC"))),
+            item((title, body.replace("1260H", "BIS Entity List"))),
+            item((title + " 검토", body.replace("삭제한다고 밝혔다", "삭제를 검토하고 있다"))),
+            dict(item((title, body)), body_verified=False),
+        ):
+            self.assertNotEqual(key, m.source_event_identity(other))
+
+    def test_live_ticker_widgets_and_rewritten_heading_do_not_create_new_index_news(self):
+        title = "코스피·코스닥 1%대 상승"
+        body = ("[개장시황]\n코스피와 코스닥은 1%대 오름세를 보인다. "
+                "26일 오전 9시24분 현재 코스피는 전 거래일 대비 56.74포인트(1.10%) 오른 5195.83을 나타내고 있다. "
+                "한국거래소에서 기관은 999억원을 순매도했다. "
+                "삼성전자(181,400원 ▲2,700 +1.51%)가 상승 중이다. "
+                "코스닥은 전 거래일 대비 8.23포인트(1.12%) 오른 745.93을 나타내고 있다.")
+        alternative = body.replace("181,400원 ▲2,700 +1.51%", "179,800원 ▲1,100 +0.62%")
+        key = self.assert_one_release((title, body), ("미장 약세에도 삼전닉스 껑충", alternative), "krx_index_print")
+        self.assertEqual(m.source_reported_body(body), m.source_reported_body(alternative))
+        self.assertNotEqual(m.verified_source_body_digest(item((title, body))),
+                            m.verified_source_body_digest(item((title, alternative))))
+        for changed in (body.replace("9시24분", "10시24분"), body.replace("5195.83", "5200.83")):
+            self.assertNotEqual(m.source_event_identity(item((title, changed))), key)
+        self.assertNotIn("181,400", q.primary_headline_measure_core(title, body, DAY))
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6365, 6366)]
+        self.assertEqual(len(proofs), 2)
+        self.check_delivery_proofs(proofs, "2026-12-29T10:12:00+09:00")
+
+    def test_completed_equipment_delivery_is_not_an_old_contract(self):
+        title = "자비스, 34억원 배터리 검사장비 출하"
+        current = "자비스는 지난 9월 공시한 34억원 계약에 따라 검사장비를 출하했다고 26일 밝혔다."
+        share = "이 계약은 전년 연결 매출액의 12.19%에 해당한다."
+        body = current + " " + share + " 10월에는 배터리 검사장비 3대 공급 계약을 맺었다."
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), current + " " + share)
+
+    def test_quarterly_target_gap_beats_past_annualised_revenue(self):
+        title = "4분기 매출 목표 밑도는 오픈AI…광고 확대 검토"
+        gap = "오픈AI가 올 4분기 자체 매출 목표를 밑돌고 있는 것으로 나타났다."
+        response = "성장 둔화에 광고 사업을 확대하고 자체 칩 판매까지 검토하고 있다."
+        history = "여름 연환산 매출은 500억달러를 기록했다."
+        self.assertEqual(q.primary_headline_measure_core(title, gap + " " + response + " " + history, DAY),
+                         gap + " " + response)
+
+    def test_designation_receipt_upgrade_never_creates_unsent_history(self):
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)]
+        self.assertEqual(len(proofs), 2)
+        self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
+        self.check_delivery_proofs(proofs, "2026-12-29T08:21:40+09:00")
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
+
+    def test_preview_subbrand_and_broker_recaps_are_not_new_catalysts(self):
+        pairs = [
+            ("[마켓뷰] 쿠바 공습 속 코스피 하락 출발 전망", "간밤 재료를 반영해 하락 출발할 전망이다."),
+            ("LF 헤지스 서브라인 매출 2.2배 증가",
+             "패션 브랜드의 서브라인 의류 매출은 전년보다 늘었다."),
+            ('하나증권 "보험사 배당 재개 기대감…한화생명 주목"',
+             "금융당국이 전날 발표한 준비금 완화로 보험사들의 배당 기대가 높아졌다."),
+        ]
+        for title, body in pairs:
+            self.assertTrue(m.non_catalyst_context(title, body))
+            self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        self.assertFalse(m.non_catalyst_context("[마켓뷰] 긴급 금리 결정 발표", "기준금리를 낮췄다."))
+        self.assertFalse(m.non_catalyst_context(
+            "LF 분기 영업이익 40% 증가", "의류 서브라인 성장으로 회사 분기 영업이익은 500억원이다."))
+        title = "하나증권 포스코인터 가스전 인수 평가…매수 유지"
+        body = ("하나증권은 투자의견 매수와 목표주가 8만원을 유지했다. "
+                "최근 포스코인터내셔널은 가스전 지분 인수 계약을 체결했다.")
+        self.assertFalse(m.assess(title, body)["equity_publication"]["eligible"])
+        revised = body + " 내년 영업이익 추정치를 기존 1조원에서 1조3000억원으로 상향했다."
+        self.assertTrue(m.assess(title.replace("매수 유지", "이익 추정치 상향"), revised)["equity_publication"]["eligible"])
+
+    def test_complete_detail_groups_preserve_terms_and_comparison_basis(self):
+        cases = [
+            ("알파 에너지, 배터리 사업 매각",
+             ["알파 에너지는 배터리 사업을 매각하고 현금 200만달러를 수령했다.",
+              "성과급으로 최대 400만달러를 추가 수령할 수 있다.",
+              "차입금과 거래 전 세금 부채는 회사에 남는다."]),
+            ("아우라, 12개월 EBITDA 61% 증가",
+             ["아우라는 최근 12개월(LTM) 조정 EBITDA 8억달러를 기록했다.",
+              "2025년 연간 조정 EBITDA 5억달러와 비교하면 60% 증가했다."]),
+            ("조어, 최대 3000만달러 차입 약정",
+             ["조어는 최대 3000만달러 대출 약정을 맺고 초기 대출 750만달러를 실행했다.",
+              "실수령액은 초기 대출액의 절반에 못 미친다.",
+              "주가가 약세이면 변동 전환가격 때문에 발행 주식 수가 늘어날 수 있다."]),
+            ("대신증권, 게임산업 하반기 실적 반등 전망",
+             ["게임사 8곳의 내년 하반기 합산 영업이익은 29% 증가할 것으로 전망했다.",
+              "연간 합산 영업이익률은 22.3%에서 21.6%로 낮아질 것으로 봤다.",
+              "업종 의견은 중립으로 제시했다."]),
+            ("영광, 연료전지 설비 공급 계약",
+             ["영광은 연료전지 설비 공급 계약을 체결했다고 밝혔다.",
+              "이번 계약에 따라 연간 200기 발주가 예정돼 있고 1차 90기를 내년 5월까지 납품한다."]),
+            ("국제유가 안정…호르무즈 경계",
+             ["브렌트유 2월물은 0.62% 내린 배럴당 90.24달러에 거래 중이다.",
+              "한국시간 29일 오전 7시33분 기준이다."]),
+        ]
+        for title, rows in cases:
+            with self.subTest(title=title):
+                expected = " ".join(rows)
+                self.assertEqual(q.material_detail_core(title, rows), expected)
+                self.assertTrue(q.core_sentence_is_complete(expected))
+                self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                              q.source_core_fact_errors(dict(item((title, expected)), telegram_core_fact=rows[0])))
+
+    def test_credit_levels_are_not_capex_or_insurance_cost_examples(self):
+        title = "AI 투자 빚의 역습…빅테크 부도보험료 최고"
+        rows = ["오라클의 5년물 CDS는 이달 420bp를 넘어선 뒤 내렸다.",
+                "소프트뱅크의 CDS는 이달 600bp까지 올라 최고를 기록했다.",
+                "코어위브의 CDS는 지난달 1400bp를 넘긴 뒤 진정됐다."]
+        body = " ".join(rows)
+        self.assertEqual(q.material_detail_core(title, rows), body)
+        self.assertTrue(m.assess(title, body)["equity_publication"]["eligible"])
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=body)))
+        self.assertFalse(m.observed_ai_credit_spreads(title, body.replace("이달", "향후 전망").replace("지난달", "향후 전망")))
+        self.assertFalse(m.observed_ai_credit_spreads(title, "예를 들면 오라클 CDS가 이달 500bp까지 올라 보험료가 커진다."))
+
+    def test_bid_compliance_does_not_clear_all_delisting_risks(self):
+        title = "AI 파이낸셜, 나스닥 최소호가 회복…상장폐지 우려 해소"
+        body = "AI 파이낸셜은 나스닥 최소 매수호가 요건을 회복해 관련 사안이 종결됐다고 밝혔다."
+        a = dict(item((title, body)), korean_business_news=True)
+        self.assertIn("최소호가 미달 사안 종결", q.korean_title(a))
+        self.assertEqual(a["source_title"], title)
+        self.assertNotIn("최소호가 미달 사안 종결", q.korean_title(dict(a, body_verified=False)))
+
+    def test_fx_limit_does_not_discard_the_last_condition(self):
+        core = "회사는 200만달러를 수령했다. 추가 400만달러는 성과 조건을 충족해야 받는다."
+        with patch.object(q, "apply_krw_conversions", return_value=core):
+            self.assertEqual(q.compact_converted_core(core, {}, limit=25), "")
+            self.assertEqual(q.compact_converted_core(core, {}, limit=360), core)
+
+    def test_required_detail_overflow_cannot_fall_back_to_a_side_fact(self):
+        title = "알파 에너지, 배터리 사업 매각"
+        fact = "알파 에너지는 배터리 사업을 매각하고 현금 200만달러를 수령했다."
+        condition = "성과급은 " + ("개별 사업 조건과 고객 검수 기준을 함께 충족해야 한다는 조건 " * 14) + "하에 지급된다."
+        body = fact + " " + condition
+        expected = q.primary_headline_measure_core(title, body, DAY)
+        self.assertGreater(len(expected), q.GAMEJOA_CORE_MAX_CHARS)
+        a = dict(item((title, body)), korean_business_news=True, telegram_core_fact=fact)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(a))
+        self.assertFalse(q.verified_alert_core(a, title))
+
+    def test_telegram_budget_keeps_whole_items_and_source_entities(self):
+        alerts = [dict(item(("기사", "내용")), n=n, impacts=[]) for n in range(7)]
+        def block(a, number, *_):
+            return f"{number}) 기업 공급 계약\n- 핵심: " + ("가" * 350) + f'다.\n- 출처: <a href="https://news.example/{a["n"]}">원문</a>\n'
+        with (patch.object(q, "quality_display_alerts", side_effect=lambda a, limit: a),
+              patch.object(q, "collect_fx_snapshot", return_value={"rates": {}}),
+              patch.object(q, "build_alert_fx_conversion", return_value={}),
+              patch.object(q, "compact_alert", side_effect=block),
+              patch.object(q, "compact_alert_block_errors", return_value=[]),
+              patch.object(q, "guard_preopen_report", side_effect=lambda text: text),
+              patch.object(q.base, "TELEGRAM_LIMIT", 1600)):
+            for lane in ("preopen", "live"):
+                with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                    chosen = q.compact_quality_final_alerts(alerts, 7)
+                    text = q.compact_report(chosen, {}, {}, NOW.replace(hour=6, minute=30))
+                    message, entities = q.telegram_text_and_entities(text)
+                    self.assertGreater(len(chosen), 0)
+                    self.assertLess(len(chosen), 7)
+                    self.assertLessEqual(q.telegram_utf16_length(message), 1600)
+                    self.assertEqual(message.count("- 출처:"), len(chosen))
+                    self.assertEqual(len([e for e in entities if e["type"] == "text_link"]), len(chosen))
 
 
 if __name__ == "__main__":
