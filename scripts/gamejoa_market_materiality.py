@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 200
+VERSION = 201
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5141,6 +5141,17 @@ def non_catalyst_context(title: str, body: str) -> str:
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (re.search(r"소득세|과세표준", title + lead)
+            and re.search(r"검토해야|논의가\s*필요|검토할\s*필요", title + lead)
+            and re.search(r"의원|정책위의장|정당", lead)
+            and not re.search(r"법안\s*발의|발의했|본회의\s*통과|의결했|공포|시행일|"
+                              r"세법\s*개정안\s*발표|정부.{0,20}확정", title + lead)):
+        return "household_tax_debate_without_new_legislative_action"
+    if (re.search(r"증권사", title) and re.search(r"작년|지난해", title)
+            and re.search(r"자본시장연구원|연구위원", lead)
+            and re.search(r"현황.{0,15}발전방향|자본\s*효율성", lead)
+            and not re.search(r"전망\s*(?:상향|하향)|실적\s*정정|공시|당국.{0,15}규제\s*변경", title)):
+        return "historical_broker_survey_not_current_earnings_revision"
     if re.search(r"신년사|새해\s*포부|신년\s*덕담", title):
         new_terms = any(
             not PAST_ACTION.search(row)
@@ -7310,14 +7321,17 @@ def reported_market_event(title: str, text: str, published: str) -> str:
 
 def military_list_action_terms(title: str, body: str, published: str) -> dict:
     """Bind a completed designation change to its issuer, legal list and action date."""
-    if (not re.search(r"명단|블랙리스트", title)
+    agency = r"(?:미국|미|美)\s*(?:국방|전쟁(?:\(국방\))?)부|펜타곤"
+    if (not re.search(r"명단|블랙리스트|제재\s*(?:일부|해제|풀)", title)
             or re.search(r"검토|예정|요청|가능|전망|부인|정정|오보|철회|취소", title)
-            or not re.search(r"미국\s*국방부|미\s*국방부|美\s*국방부|펜타곤", title + " " + body[:600])):
+            or not re.search(agency, title + " " + body[:600])):
         return {}
     issuers = set(re.findall(r"\b[A-Z][A-Z0-9]{2,9}\b", title)) - {"ADR", "NDAA", "USA", "DOD"}
+    if re.search(r"창신\s*메모리", title) and re.search(r"\bCXMT\b", body):
+        issuers.add("CXMT")
     if not issuers:
         return {}
-    action = ("removed" if re.search(r"제외|삭제|해제", title) else
+    action = ("removed" if re.search(r"제외|삭제|해제|풀어|풀렸", title) else
               "added" if re.search(r"편입|추가|재지정|지정", title) else "")
     if not action:
         return {}
@@ -7326,13 +7340,13 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
     actions = [row for row in rows if re.search(r"명단|블랙리스트", row)
                and (re.search(r"1260\s*H", row, re.I)
                     or (re.search(r"중국\s*군사기업\s*명단", row)
-                        and re.search(r"미국\s*국방부|미\s*국방부|美\s*국방부|펜타곤", row)))
+                         and re.search(agency, row)))
                and re.search(r"(?:" + verb + r")(?:했다|한다고\s*밝혔다|하기로\s*(?:했다|결정했다))", row)
                and not re.search(r"경우|가능|예정|검토|반박|않았|\bBIS\b|Entity\s*List|상무부|재무부", row, re.I)]
     matches = []
     for row in actions:
         targets = [name for name in issuers if re.search(
-            r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?:를|을|에\s*대해|에\s*대한)", row)]
+            r"(?<![A-Za-z0-9])" + re.escape(name) + r"\)?\s*(?:를|을|에\s*대해|에\s*대한)", row)]
         if len(targets) != 1:
             continue
         dates = list(re.finditer(r"(?:(20\d{2})년\s*)?(?:(\d{1,2})월\s*)?(\d{1,2})일", row))

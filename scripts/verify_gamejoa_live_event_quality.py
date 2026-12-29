@@ -2253,6 +2253,73 @@ class ReceiptRepairQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_military_list_korean_name_and_agency_alias_preserve_identity(self):
+        first = ("미국 국방부, CXMT 중국 군사기업 명단서 제외",
+                 "미국 국방부는 28일 CXMT를 1260H 중국 군사기업 명단에서 제외한다고 밝혔다.")
+        second = ("美, 中 창신메모리 제재 일부 풀어…D램 업계 긴장",
+                  "재지정 가능 단서 달아\n美 전쟁부가 명단을 변경했다. 정부는 28일 중국 창신메모리테크놀로지(CXMT)를 1260H 명단에서 삭제한다고 밝혔다. "
+                  "다만 전쟁부는 추가 사유가 있으면 CXMT를 다시 지정할 수 있다는 단서를 달았다. "
+                  "CXMT의 조달 제한은 다른 조항에 따라 내년 12월 23일부터 시행된다. "
+                  "상무부의 거래 금지 명단도 별도로 존재한다.")
+        a = dict(item(first), published="2026-12-29T09:00+09:00")
+        b = dict(item(second, "https://other.example/rewrite"), published=a["published"])
+        self.assertTrue(m.source_event_identity(a))
+        self.assertEqual(m.source_event_identity(a), m.source_event_identity(b))
+        core = q.primary_headline_measure_core(second[0], second[1], b["published"])
+        for fact in ("1260H", "다시 지정", "다른 조항", "12월 23일"):
+            self.assertIn(fact, core)
+        self.assertNotIn("단서 달아", core)
+        other = dict(b, source_body=second[1].replace("1260H", "BIS Entity List"))
+        self.assertNotEqual(m.source_event_identity(b), m.source_event_identity(other))
+
+    def test_signature_withheld_is_not_a_veto(self):
+        title = "트럼프, 반도체 수출통제법 서명 않겠다"
+        rows = ["트럼프 대통령은 수출통제법에 서명하지 않겠다고 밝혔다.",
+                "다만 거부권은 행사하지 않아 법안이 자동 발효되도록 두겠다고 시사했다.",
+                "서명하지 않더라도 거부권을 행사하지 않으면 법률로 성립하며 시한은 내년 1월 1일까지다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertFalse(q.material_detail_core(title, rows[:1]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))),
+                                                     telegram_core_fact=rows[0])))
+
+    def test_fx_opening_uses_the_observed_time_not_late_publication(self):
+        a = dict(item(("달러·원 환율 상승 출발", "29일 오전 9시 8분 서울 외환시장에서 환율은 1337.5원에 거래됐다.")),
+                 published="2026-12-29T12:00+09:00")
+        for lane in ("live", "preopen"):
+            with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                self.assertTrue(q.is_stale_intraday_market_report(a, dt.datetime.fromisoformat("2026-12-29T12:20+09:00")))
+                self.assertFalse(q.is_stale_intraday_market_report(a, dt.datetime.fromisoformat("2026-12-29T09:20+09:00")))
+                self.assertFalse(q.is_stale_intraday_market_report(dict(a, source_title="환율 1337원 마감"),
+                                                                 dt.datetime.fromisoformat("2026-12-29T12:20+09:00")))
+
+    def test_fx_conversion_replaces_existing_korean_translation_once(self):
+        conversion = {"amounts": [{"original": "100달러", "krw_text": "14만원", "krw_value": 140000}]}
+        for annotation in ("(한화 약 13만원)", "(원화 약 13만원)", "(약 13만원)", "(13만원)"):
+            self.assertEqual(q.apply_krw_conversions("100달러" + annotation + "를 확보했다.", conversion),
+                             "100달러(약 14만원)를 확보했다.")
+        self.assertIn("(조건부)", q.apply_krw_conversions("100달러(조건부)를 확보했다.", conversion))
+
+    def test_household_tax_debate_and_old_sector_survey_are_not_current_decisions(self):
+        debate = "정책위의장은 소득세 물가연동제 도입을 검토할 필요가 있다고 말했다."
+        self.assertEqual(m.non_catalyst_context("소득세 물가연동제 도입 검토해야", debate),
+                         "household_tax_debate_without_new_legislative_action")
+        self.assertFalse(m.non_catalyst_context("소득세 물가연동 법안 발의", debate))
+        survey = "자본시장연구원 연구위원은 해외사업 현황 및 발전방향 보고서에서 낮은 자본효율성을 지적했다."
+        self.assertEqual(m.non_catalyst_context("국내증권사 작년 해외서 역대급 순익", survey),
+                         "historical_broker_survey_not_current_earnings_revision")
+        self.assertFalse(m.non_catalyst_context("국내증권사 분기 실적 전망 상향", survey))
+
+    def test_disclosure_rules_keep_effective_date_scope_and_frequency(self):
+        title = "기업공시서식 개정…임원 보수 공시 연 1회"
+        rows = [
+            "금감원은 임원 보수 공시를 연 1회로 조정하도록 기업공시서식을 개정한다고 밝혔다.",
+            "내년 1월 1일 이후 제출되는 사업보고서부터 적용한다.",
+            "기존 반기보고서까지 연 2회 공시했으나 사업보고서 연 1회로 바꿨다.",
+            "공시 대상에서 감사와 독립이사를 제외하고 사내이사는 포함한다.",
+        ]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
     def test_annual_governance_survey_and_new_year_aspirations_need_fresh_actions(self):
         cases = [
             ("지주회사 총수 지분율 28.8%…상승 폭 최대",

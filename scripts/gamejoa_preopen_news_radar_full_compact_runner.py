@@ -2105,7 +2105,7 @@ def apply_krw_conversions(core: str, conversion: dict) -> str:
         replacement = f"{original}(약 {krw_text})" if item.get("krw_value") is not None else f"{original}({krw_text})"
         if original and original in text:
             text = re.sub(
-                re.escape(original) + r"(?:\s*\(약\s*[^)]{1,40}원\))?",
+                re.escape(original) + r"(?:\s*\((?:(?:한화|원화)\s*)?(?:약\s*)?[\d,.조억만천\s]{1,40}원\))*",
                 replacement,
                 text,
                 count=1,
@@ -6141,6 +6141,25 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"수출통제|반도체.*통제", title) and re.search(r"서명", title):
+        statement = next((r for r in rows[:5] if re.search(r"대통령.*서명하지\s*않", r)), "")
+        no_veto = next((r for r in rows[:5] if re.search(r"거부권.*행사하지\s*않", r)
+                       and re.search(r"자동.*발효|법률.*성립", r)), "")
+        deadline = next((r for r in rows if re.search(r"서명하지\s*않더라도.*거부권", r)
+                        and re.search(r"시한.*\d+월\s*\d+일", r)), "")
+        if statement and no_veto:
+            return joined([statement, no_veto, deadline])
+
+    if re.search(r"기업\s*공시\s*서식|보수.*공시", title):
+        scope = next((r for r in rows[:3] if re.search(r"보수.*공시.*연\s*1회", r)
+                      and re.search(r"개정", r)), "")
+        start = next((r for r in rows[:4] if re.search(r"\d+월\s*\d+일.*제출.*부터\s*적용", r)), "")
+        cycle = next((r for r in rows if re.search(r"기존.*반기.*연\s*2회", r)
+                      and re.search(r"연\s*1회", r)), "")
+        people = next((r for r in rows if re.search(r"공시\s*대상.*감사.*독립이사.*제외", r)), "")
+        if scope and start and cycle and people:
+            return joined([scope, start, cycle, people])
+
     if re.search(r"유동성|현금\s*확보|CB\s*대응|전환사채\s*상환", title, re.I):
         overview = next((r for r in rows[:4] if "수주잔액" in title and "수주잔액" in r
                          and re.search(r"\d[\d,.]*\s*조\s*원", r)
@@ -6336,6 +6355,18 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    if terms := market_materiality.military_list_action_terms(title, body, published):
+        rows = market_materiality.source_sentences(source)
+        action = next((r for r in rows[:8] if terms["issuer"] in r
+                       and re.search(r"1260\s*H", r, re.I)
+                       and re.search(r"명단.*(?:삭제|제외|지정).*밝혔다", r)), "")
+        limit = next((r for r in rows if re.search(r"다시\s*지정|재지정", r)
+                      and re.search(r"사유|단서", r) and re.search(r"다[.!?]$", r)), "")
+        remaining = next((r for r in rows if terms["issuer"] in r
+                          and re.search(r"조달\s*제한.*다른\s*조항.*\d+월\s*\d+일.*시행", r)), "")
+        if action and limit and remaining:
+            return " ".join([normalized_article_sentence(action),
+                             normalized_article_sentence(limit), normalized_article_sentence(remaining)])
     if scoped := scoped_market_change_core(title, source):
         return scoped
     rows = market_materiality.source_sentences(source)
@@ -14380,6 +14411,22 @@ def is_stale_intraday_market_report(alert: dict, now) -> bool:
     if mode not in {"live", "preopen"}:
         return False
     title = base.norm(str(alert.get("source_title") or alert.get("news") or ""))
+    if (alert.get("body_verified") and re.search(r"환율", title)
+            and re.search(r"출발|장중|오전|거래", title) and not re.search(r"마감|종가", title)):
+        for row in market_materiality.source_sentences(str(alert.get("source_body") or "")):
+            if not (re.search(r"서울\s*외환시장", row) and re.search(r"환율", row)):
+                continue
+            stamp = re.search(r"(?:(\d{1,2})일\s*)?(오전|오후)\s*(\d{1,2})시(?:\s*(\d{1,2})분)?", row)
+            published = detail_queue.parse_time(alert.get("published"))
+            if not stamp or not published:
+                continue
+            day = market_materiality.recent_source_dateline(str(alert.get("published")), stamp[1]) if stamp[1] else published.date()
+            hour, minute = int(stamp[3]), int(stamp[4] or 0)
+            if not day or not (1 <= hour <= 12 and 0 <= minute < 60):
+                continue
+            hour = hour % 12 + (12 if stamp[2] == "오후" else 0)
+            observed = dt.datetime.combine(day, dt.time(hour, minute), tzinfo=now.tzinfo)
+            return now - observed >= dt.timedelta(minutes=90)
     if alert.get("body_verified"):
         snapshot = market_materiality.korean_index_snapshot(
             title, str(alert.get("source_body") or ""), str(alert.get("published") or ""))
