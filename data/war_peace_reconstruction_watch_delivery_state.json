@@ -158,6 +158,39 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2026-12-29T17:49:41+09:00",
       "state_applied_at_kst": "2026-12-29T17:49:44+09:00"
+    },
+    "52567523555:1:faa80d05b259f6711504ec403ca219845e4e85addd598cbd9df18288708229bc": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "54d7eb1ffdd1efd02be9",
+        "0032f85fa7e25f8db5e7",
+        "34a5e46b2d04bc965aea",
+        "4f6c9f2052f6b46f8a3f"
+      ],
+      "source_urls": [
+        "https://www.axios.com/2026/12/29/vance-iran-war-meeting-israel",
+        "https://www.fnnews.com/news/202612300105550906",
+        "https://www.fnnews.com/news/202612300122107100",
+        "https://www.fnnews.com/news/202612300138060507"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "faa80d05b259f6711504ec403ca219845e4e85addd598cbd9df18288708229bc",
+      "pending_sha256": "06acf43cde9f7dcd8aa3e779ef515ef3e3b4cf125efac1af001ed80b90b71890",
+      "evidence_sha256": "327e99ff9f2d18d8b0fb93d50d77309331183dc10cd347e56ca8488b1f88a699",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-30T01:52:55+09:00",
+      "run_id": "52567523555",
+      "run_attempt": "1",
+      "code_sha": "98c8ea6ffd0ea3e2aafa1dc1bffa01b48fcaaf9f",
+      "chunk_count": 1
     }
   }
 }
