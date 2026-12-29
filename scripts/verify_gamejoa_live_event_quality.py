@@ -2251,6 +2251,51 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_past_strategy_decks_and_unfunded_startup_profiles_are_not_new_actions(self):
+        title = "그룹 전략 성과 가시화…핵심자원 공급망 확대"
+        body = ("그룹은 지난 7월 전략을 발표했다. 지난 10월 리튬 공장을 준공했다. "
+                "지난 11월 가스전을 인수했다. 사업 연계를 강화할 계획이다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "corporate_strategy_roundup_of_past_actions_not_new_execution")
+        self.assertFalse(m.non_catalyst_context(title, body + " 오늘 신규 투자 1조원을 확정했다."))
+        title = "스타트업 스케일업…폐자원의 재발견"
+        body = ("기술지주 출자기업인 스타트업은 재생연료 기술을 개발했다. "
+                "당시 19억원 투자유치를 받았고 누적 투자유치는 80억원이다. "
+                "내년 자금 조달과 착공을 거쳐 공장을 건립할 계획이다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "startup_profile_with_unfunded_factory_not_current_market_execution")
+        self.assertFalse(m.non_catalyst_context(title, body + " 오늘 500억원 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.evidence_is_new_event(
+            "capital_or_shareholder_action", "기술지주의 출자기업 알파는 생산 기술을 보유한 기업이다."))
+        self.assertTrue(m.evidence_is_new_event(
+            "capital_or_shareholder_action", "기술지주가 출자기업에 추가 출자하기로 결정했다."))
+
+    def test_money_market_aum_is_not_net_inflow(self):
+        title = "5조원 몰린 ETF, 무엇?"
+        body = ("머니마켓 ETF의 순자산이 5조원을 돌파했다. 연환산 수익률은 3.9%다. "
+                "총보수는 0.04%로 현금관리 수단이다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "money_market_fund_aum_promotion_without_new_flow_or_terms")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이번 주 순유입은 1조원이다."))
+        self.assertFalse(m.non_catalyst_context(title, body + " 총보수를 0.03%로 인하했다."))
+
+    def test_current_attack_not_old_embargo_and_euv_estimate_not_order(self):
+        title = "트럼프, 쿠바 수도 공습"
+        body = ("트럼프 대통령이 28일(현지시간) 새벽 쿠바 수도를 타격했다. "
+                "지난 1월 원유 봉쇄를 시작했다. "
+                "블룸버그통신에 따르면 달러지수는 0.3% 상승했고 미 국채 금리는 1bp 하락했다.")
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertIn("28일", core)
+        self.assertIn("0.3%", core)
+        self.assertNotIn("지난 1월", core)
+        title = "EUV 수요도 HBM이 주도"
+        body = ("불과 3년 전 EUV 수요는 GPU 중심이었지만 올해 HBM 수요가 GPU를 넘어선 것으로 추산됐다. "
+                "장비업체 주가 반등에는 설비투자 확대 기대가 있다는 분석이 나온다.")
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertIn("추산됐다", core)
+        self.assertIn("기대", core)
+        self.assertNotIn("수주했다", core)
+
     def test_holiday_brand_sales_are_not_issuer_earnings(self):
         title = "외식 브랜드 연휴 매출 200억원 돌파"
         body = ("레스토랑 브랜드는 크리스마스 나흘간 매출 200억원을 기록했다. "

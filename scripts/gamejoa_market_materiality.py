@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 208
+VERSION = 209
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5173,6 +5173,35 @@ def non_catalyst_context(title: str, body: str) -> str:
         and re.search(r"공시|체결|확정", row)
         for row in source_sentences(lead)
     )
+    fresh_execution = any(
+        not PAST_ACTION.search(row)
+        and re.search(r"오늘|이날|이번에|\d{1,2}일", row)
+        and re.search(r"공시했|계약을\s*체결|인수.*완료했|가동을\s*시작|준공했다고|"
+                      r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
+        for row in source_sentences(body)
+    )
+    past_executions = [
+        row for row in source_sentences(body)
+        if PAST_ACTION.search(row) and re.search(r"발표|준공|인수|투자|계약", row)
+    ]
+    if (re.search(r"성과\s*가시화|전략.*성과|전략.*결실", title)
+            and len(past_executions) >= 2
+            and not fresh_execution and not commercial_award):
+        return "corporate_strategy_roundup_of_past_actions_not_new_execution"
+    if (re.search(r"ETF|상장지수펀드", title, re.I)
+            and re.search(r"머니마켓|단기\s*자금", lead)
+            and re.search(r"순자산.*(?:돌파|넘겼|넘어)", lead)
+            and re.search(r"연환산\s*수익률|총보수|현금관리\s*수단", body)
+            and not re.search(r"순유입|순유출|순매수|순매도|"
+                              r"(?:보수|수수료).{0,20}(?:인하|변경|상향)|신규\s*상장", title + " " + body)):
+        return "money_market_fund_aum_promotion_without_new_flow_or_terms"
+    if (re.search(r"스케일업|재발견|창업\s*스토리", title)
+            and re.search(r"기술지주|출자기업|창업진|스타트업", lead)
+            and re.search(r"당시.*투자유치|누적\s*투자유치", body)
+            and re.search(r"(?:내년|향후).*자금\s*조달.*착공|공장.*건립을\s*추진", body)
+            and not re.search(r"코스피|코스닥|상장사|상장\s*모기업", lead)
+            and not fresh_execution and not commercial_award):
+        return "startup_profile_with_unfunded_factory_not_current_market_execution"
     if (re.search(r"지역사회|지역\s*상생|상생형|사회공헌", title + " " + lead)
             and re.search(r"기부|기부금", lead)
             and re.search(r"지역사회.{0,30}환원|사회공헌기금|취약\s*계층.{0,30}지원", body)
@@ -8711,6 +8740,10 @@ def evidence_is_new_event(kind: str, sentence: str) -> bool:
             r"(?:acquir|merg).{0,35}(?:announc|agree|complete|consider|negotiat)|acquired|acquisition of", sentence, re.I,
         ))
     if kind == "capital_or_shareholder_action":
+        if (re.search(r"출자기업", sentence)
+                and not re.search(r"신규\s*출자|추가\s*출자|출자하기로|출자를\s*결정|"
+                                  r"투자금.{0,20}\d|투자를\s*유치", sentence)):
+            return False
         if re.search(r'서비스는|기능은|상품은', sentence) and re.search(r'투자할\s*수\s*있도록|매수\s*서비스다|이용할\s*수\s*있', sentence):
             return False
         if re.search(r"포함될\s*수\s*있|사용할\s*수\s*있|일반\s*운영자금에는", sentence) and not re.search(

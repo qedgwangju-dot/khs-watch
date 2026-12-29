@@ -6506,6 +6506,29 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if re.search(r"공습|폭격|타격|공격|수도.*때렸", title):
+        action = next((r for r in source_rows[:8]
+                       if re.search(r"\d{1,2}일.{0,20}(?:현지시간|새벽|오전|오후)", r)
+                       and re.search(r"대통령|미군|러시아군|이스라엘군", r)
+                       and re.search(r"타격했다|공습했다|공격했다|폭격했다", r)
+                       and korean_title_core_aligned(title, r)), "")
+        market = next((r for r in source_rows if re.search(r"블룸버그통신에\s*따르면", r)
+                       and re.search(r"달러.*%.*국채.*bp", r, re.I)), "")
+        qualification = next((r for r in source_rows if re.search(r"추가\s*공격.*생각이\s*없", r)
+                              and re.search(r"보복.*반격", r)), "")
+        if action and market:
+            parts = [normalized_article_sentence(action), normalized_article_sentence(market)]
+            if qualification and len(" ".join([*parts, qualification])) <= GAMEJOA_CORE_MAX_CHARS:
+                parts.append(normalized_article_sentence(qualification))
+            return " ".join(parts)
+    if re.search(r"EUV", title, re.I) and re.search(r"HBM", title, re.I):
+        baseline = next((r for r in source_rows
+                         if re.search(r"불과\s*\d+년\s*전.*EUV.*올해.*HBM.*GPU.*추산", r)), "")
+        expectation = next((r for r in source_rows
+                            if re.search(r"장비업체.*주가.*설비투자.*기대.*분석", r)), "")
+        if baseline and expectation:
+            return " ".join(map(normalized_article_sentence, [baseline, expectation]))
     if tax := market_materiality.income_tax_indexation_terms(title, body, published):
         rates = dict(tax["brackets"])
         old_meal, new_meal = tax["meal_allowance"]
