@@ -3,7 +3,9 @@
   "batch_id": "01bf65f22e4faa16f4f1150a4e1dc06f0c056bafd80216a4fd92a5b9bebe5098",
   "status": "sending",
   "total_parts": 2,
-  "message_ids": [],
+  "message_ids": [
+    335
+  ],
   "event_keys": [
     "44d1eca27981d37243e6ee7aee1c",
     "5d6b2260dfac616c31b2e3e6e952",
