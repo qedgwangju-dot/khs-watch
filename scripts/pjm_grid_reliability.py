@@ -276,8 +276,8 @@ def deliver(f,context,journal,token,destination,resolve,send,rejected,output=OUT
     links=[f['url']]+[r['url'] for r in context.values() if r.get('url')!=f['url']]
     links=list(dict.fromkeys(u for u in links if official(u)))
     if f['topic']=='auction':
-        for key,period in (('detail_report',f['period']),('prior_report',f.get('prior_period'))):
-            if period and f.get(key)==auction_detail.report_url(period):links.append(f[key])
+        for report_key,period in (('detail_report',f['period']),('prior_report',f.get('prior_period'))):
+            if period and f.get(report_key)==auction_detail.report_url(period):links.append(f[report_key])
     label=' | 정정·보충' if old and old.get('period')==f.get('period') and f['topic']=='auction' else ''
     caption=f'<b>PJM 전력망 | {f["date"]} | {f["stage"]}{label}</b>\n'+' · '.join(f'<a href="{html.escape(u,quote=True)}">공식자료 {i+1}</a>' for i,u in enumerate(links))+'\n조건부 전망·공급기준·실제 가동 구분'
     try:
