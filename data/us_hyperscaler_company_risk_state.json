@@ -91,7 +91,7 @@
   "fx_source": "ER-API",
   "last_event_count": 3,
   "last_errors": [],
-  "updated_at_utc": "2026-12-29T18:56:53+00:00",
+  "updated_at_utc": "2026-12-29T19:23:20+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -466,12 +466,6 @@
         "source": "VINnews",
         "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
         "published": "2026-12-23T00:36:37+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations - PhillyVoice",
-        "source": "PhillyVoice",
-        "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
-        "published": "2026-12-22T19:05:23+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -550,18 +544,12 @@
         "source": "VINnews",
         "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
         "published": "2026-12-23T00:36:37+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations - PhillyVoice",
-        "source": "PhillyVoice",
-        "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
-        "published": "2026-12-22T19:05:23+00:00"
       }
     ]
   },
-  "rss_rows_received": 20,
-  "rss_rows_retained": 19,
-  "rss_unpaired_rows": 19,
+  "rss_rows_received": 15,
+  "rss_rows_retained": 17,
+  "rss_unpaired_rows": 17,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
