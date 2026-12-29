@@ -6466,6 +6466,10 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
                              normalized_article_sentence(limit), normalized_article_sentence(remaining)])
     if scoped := scoped_market_change_core(title, source):
         return scoped
+    if re.search(r"공급\s*계약", title):
+        contract = source_headline_event_fact(title, body, published)
+        if contract and "매출" in contract and "%" in contract and re.search(r"계약\s*기간|까지", contract):
+            return contract
     rows = market_materiality.source_sentences(source)
     if detail := material_detail_core(title, rows):
         return detail
