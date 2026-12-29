@@ -358,7 +358,7 @@ def _power_event(item):
     Evidence is extracted from the headline. Background paragraphs, e.g. an
     older ESS auction, are not proof of a new semiconductor power contract.
     """
-    if _reviewed_policy_meeting_family(item):
+    if _reviewed_policy_meeting_family(item) or _project_execution_family(item):
         return None
     policy = _power_policy_event(item)
     if policy:
@@ -528,13 +528,12 @@ def _regional_support_recovery_family(item):
 
 
 def _reviewed_policy_meeting_family(item):
-    prefixes = ("honam_policy_announced_", "honam_settlement_meeting_")
+    prefixes = ("honam_policy_announced_", "honam_settlement_meeting_", "honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")
     family = str(item.get("event_family") or "")
     if item.get("intake_verified") is True and family.startswith(prefixes):
         return family
     title = _norm(item.get("title") or item.get("headline"))
-    if re.search(r"지정\s*(?:고시|완료|됐다)|착공\s*(?:완료|했다|식)|승인\s*(?:완료|됐다)|계약\s*체결|일정\s*(?:변경|연기)|증액|취소|반려|무산|부결", title):
-        return ""
+    later_execution = re.search(r"지정\s*(?:고시|완료|됐다)|착공\s*(?:완료|했다|식)|승인\s*(?:완료|됐다)|계약\s*체결|일정\s*(?:변경|연기)|증액|취소|반려|무산|부결", title)
     pub = _local_publication_day(item)
     try:
         entries = json.loads((ROOT / "data/honam_verified_event_intake.json").read_text(encoding="utf-8")).get("events", [])
@@ -553,11 +552,53 @@ def _reviewed_policy_meeting_family(item):
         aliases = {_local_title_identity(x) for x in entry.get("covered_title_aliases", [])}
         urls = {_local_url_identity(u) for u in entry.get("covered_article_urls", [])}
         urls.discard("")
-        if _local_title_identity(title) in aliases or _local_url_identity(item.get("url")) in urls:
+        exact = _local_title_identity(title) in aliases
+        # New reviewed milestone aliases are exact incident headlines, so a
+        # known announcement with '고시' may be deduped. Unreviewed future
+        # execution headlines must remain eligible, even on a reused URL.
+        if later_execution:
+            if exact and family.startswith(("honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")):
+                return family
+            continue
+        if exact or _local_url_identity(item.get("url")) in urls:
             return family
     return ""
 
+
+def _project_execution_family(item):
+    """Narrow explicit headlines; no background or future goals as execution."""
+    heading = _norm(item.get("title") or item.get("headline"))
+    flat = re.sub(r"\s+", "", heading).casefold()
+    if any(x in flat for x in ("예정", "목표", "전망", "계획", "추진", "가능성", "검토", "미확정", "확정전", "앞두", "내년", "내달", "다음달", "지연", "연기", "취소", "반려", "무산", "부결")):
+        return ""
+    local = any(x in flat for x in ("호남", "전남광주", "광주군공항"))
+    if local and "반도체" in flat:
+        # Only the first/63-manpyeong milestones are keyed here. Other
+        # projects and multiple fabs continue through the existing rules.
+        if "국가산단" in flat or "국가산업단지" in flat:
+            if re.search(r"지정(?:고시|완료|됐다)", flat):
+                return "honam_project_execution_industrial_park_designated"
+        if "63만평" in flat and ("부지" in flat or "산단" in flat):
+            if re.search(r"(?:인허가|설계)(?:를|가)?(?:완료|마쳤다)", flat):
+                return "honam_project_execution_priority_land_" + ("permit" if "인허가" in flat else "design")
+            if re.search(r"착공(?:했다|완료|식|$)|공사(?:에)?착수(?:했다|$)|첫삽(?:떴다|$)", flat):
+                return "honam_project_execution_priority_land_started"
+        if re.search(r"(?:첫(?:번째)?|1호)팹", flat):
+            if re.search(r"준공(?:했다|완료|식|$)", flat):
+                return "honam_project_execution_first_fab_completed"
+            if re.search(r"착공(?:했다|완료|식|$)", flat):
+                return "honam_project_execution_first_fab_started"
+    if "광주" in flat and "군공항" in flat and "이전" in flat:
+        if "주민투표" in flat and re.search(r"(?:투표요구|투표를요구)(?:했다|$)", flat):
+            return "honam_project_execution_airport_vote_requested"
+        if re.search(r"이전부지(?:를|가)?최종선정(?:됐다|했다|$)", flat):
+            return "honam_project_execution_airport_final_site"
+    return ""
+
+
 def _is_material_event(item):
+    if _project_execution_family(item):
+        return True
     if _reviewed_policy_meeting_family(item):
         return True
     if _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
@@ -874,6 +915,8 @@ def _known_dec7_water_reprint(item):
 
 
 def _is_known_baseline_only(item):
+    if _project_execution_family(item):
+        return False
     if _reviewed_policy_meeting_family(item):
         return False
     if _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item):
@@ -938,6 +981,8 @@ def _is_proposal_only(item):
 def _action_level(item):
     if _reviewed_policy_meeting_family(item):
         return 2 if item.get("intake_verified") else 1
+    if _project_execution_family(item):
+        return 3 if item.get("source_status") == "공식자료" else 2
     if _reviewed_cabinet_reprint(item):
         return 1
     if _regional_cabinet_plan(item):
@@ -982,6 +1027,9 @@ def _event_family(item):
     reviewed = _reviewed_policy_meeting_family(item)
     if reviewed:
         return reviewed
+    execution = _project_execution_family(item)
+    if execution:
+        return execution
     regional = _reviewed_cabinet_reprint(item) or _regional_cabinet_plan(item) or _regional_support_recovery_family(item)
     if regional:
         return regional
@@ -1212,7 +1260,17 @@ def _merge_group(items):
         )
 
     power_family = str(first.get("event_family") or _local_event_family(first) or "")
-    if power_family.startswith(("honam_policy_announced_", "honam_settlement_meeting_")) and first.get("intake_verified"):
+    if power_family.startswith(("honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")) and first.get("intake_verified"):
+        first["stages"] = ["6_산단투자_기업일정"]
+        first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
+        first["alert_type"] = "선행경보" if power_family.startswith("honam_project_schedule_") else "신규 변화"
+        if power_family.startswith("honam_airport_support_"):
+            first["verification_status"] = "지원지역 의결 공식 확인·고시는 복수 보도"
+            first["source_status"] = first["verification_status"]
+    elif power_family.startswith("honam_project_execution_"):
+        first["stages"] = ["6_산단투자_기업일정"]
+        first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
+    elif power_family.startswith(("honam_policy_announced_", "honam_settlement_meeting_")) and first.get("intake_verified"):
         first["stages"] = ["6_산단투자_기업일정", "5_기반시설_생활SOC"] if power_family.startswith("honam_policy_announced_") else ["4_정주주거_배후도시"]
         first["stage_labels"] = [label for key, label in (("6_산단투자_기업일정", "⑥ 산단·기업투자·팹 일정"), ("5_기반시설_생활SOC", "⑤ 전력·용수·교통·생활 인프라"), ("4_정주주거_배후도시", "④ 정주·주거·배후도시")) if key in first["stages"]]
         first["alert_type"] = "신규 변화"

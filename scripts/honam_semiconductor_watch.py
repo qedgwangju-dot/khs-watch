@@ -81,6 +81,11 @@ QUERIES = [
     '"호남권 반도체 국가산업단지" 삼성전자 SK하이닉스 투자 팹',
     '"호남권 반도체 국가산업단지" 착공 양산 준공 일정',
     '호남 반도체 팹 착공 2027년 7월 2028년 일정 조정 국토부',
+    '호남 반도체 부지 조성 설계 인허가 상반기 하반기 착공 일정',
+    '전남광주 반도체전략위원회 분과 기업 요구사항 정책 반영',
+    '광주 군공항 이전 무안 주변지역 고시 지원계획 주민투표',
+    'site:korea.kr 광주 군 공항 이전 지원위원회 주변지역 결정',
+    'site:jeonnam-gwangju.go.kr 반도체전략위원회 국가산단 설계 인허가',
     '호남 반도체 삼성전자 남측 SK하이닉스 북측 120만평 100만평 배치 입주협약',
     '호남 반도체 63만평 우선개발 성토재 공사 허가 시유지 야적',
     '호남 반도체 신장성 신광주 23㎞ 3.1GW 전원 인가 15만t 송수관로',
@@ -401,6 +406,17 @@ def detect_stages(text: str):
 
 
 def relevant(item):
+    # Related airport administrative steps may not mention semiconductors.
+    # Only collect the specific relocation and project-governance topic;
+    # the event filter still distinguishes actual decisions from plans.
+    title = re.sub(r"\s+", "", str(item.get("title") or ""))
+    if ("광주" in title and "군공항" in title and
+            any(x in title for x in ("이전", "주민투표")) and
+            any(x in title for x in ("주변지역", "지원지역", "지원계획", "주민투표", "이전부지", "분산배치"))):
+        return True, ["6_산단투자_기업일정"]
+    if ("반도체" in title and ("전략위원회" in title or "전략위" in title) and
+            any(x in title for x in ("전남광주", "호남", "광주", "통합특별시"))):
+        return True, ["6_산단투자_기업일정"]
     # A national policy headline is only a body-inspection candidate.
     if _national_power_policy_hint(item.get("title", "")):
         return True, ["5_기반시설_생활SOC"]
@@ -636,7 +652,7 @@ def verified_intake_events(state: dict) -> list[dict]:
                 "url": url,
                 "url_resolved": True,
                 "source_status": "공식자료" if (
-                    event.get("event_phase") == "policy_announced"
+                    event.get("event_phase") in ("policy_announced", "airport_support_decision")
                     and src.get("official_release_verified") is True
                     and (urllib.parse.urlparse(url).hostname or "") in ("m.korea.kr", "www.korea.kr", "mofe.go.kr", "www.mofe.go.kr")
                 ) else "보도 단계",

@@ -847,6 +847,192 @@
         "https://www.news1.kr/local/gwangju-jeonnam/6394598",
         "https://www.yna.co.kr/view/AKR20261222042900054"
       ]
+    },
+    {
+      "event_family": "honam_project_schedule_land_20261228",
+      "event_phase": "schedule_revision",
+      "display_phase": "부지 착공 목표 지연·양산 목표 유지",
+      "event_date_kst": "2026-12-28",
+      "event_type": "priority_land_schedule_revision",
+      "alert_type": "선행경보",
+      "recovery": true,
+      "title": "63만평 우선부지 착공 목표 상반기→하반기",
+      "description": "9/22 통합시 설명과 12/28 시장 기자회견 비교. 입주협약 날짜 재보도가 아니라 부지 공사 일정 변경.",
+      "stages": [
+        "6_산단투자_기업일정"
+      ],
+      "impact": "부지 공사 목표 늦어짐. 첫 팹 준공·양산 목표는 유지(실제 공사·투자계약 전).",
+      "reason": "상반기 설계·인허가 완료, 7월 국가산단 지정 및 하반기 실제 부지 공사 확인.",
+      "verification_note": "9/22 연합뉴스의 시 설명 및 12/28 시장 기자회견 보도, 12/29 더리더스 대조. 시청 회견 원문 직접 확인 전.",
+      "summary_lines": [
+        "부지: 63만평 우선 조성, 2027년 상반기 착공 가능성(9/22) → 상반기 설계·인허가 완료, 하반기 부지 공사 착수 목표(12/28).",
+        "국가산단: 2027년 7월 지정 정부 목표와 실제 개발제한구역 해제·인허가를 별도 확인.",
+        "팹: 2029년 첫 준공·2030년 6월 첫 양산 목표 유지. 1월 7일 입주협약 전망은 12/21 발송 기준선, 기업 공식 확정 전."
+      ],
+      "evidence": [
+        {
+          "source": "연합뉴스(12/28 시장 기자회견)",
+          "url": "https://www.yna.co.kr/view/AKR20261228056100054",
+          "published_rfc2822": "Mon, 28 Dec 2026 10:30:00 +0900",
+          "body_status": "기자회견 발언 보도"
+        },
+        {
+          "source": "연합뉴스(12/28 입주협약)",
+          "url": "https://www.yna.co.kr/view/AKR20261228092100054",
+          "published_rfc2822": "Mon, 28 Dec 2026 13:55:00 +0900",
+          "body_status": "직접 본문 확인"
+        },
+        {
+          "source": "연합뉴스(9/22 기존 계획)",
+          "url": "https://www.yna.co.kr/view/AKR20260922108500054",
+          "published_rfc2822": "",
+          "body_status": "기존 상반기 가능성 확인"
+        },
+        {
+          "source": "더리더스",
+          "url": "https://www.theleader.co.kr/news/articleView.html?idxno=14334",
+          "published_rfc2822": "",
+          "body_status": "12/29 일정 변화 대조"
+        },
+        {
+          "source": "헤럴드경제",
+          "url": "https://biz.heraldcorp.com/article/10981783",
+          "published_rfc2822": "Mon, 28 Dec 2026 14:30:48 +0900",
+          "body_status": "시장 발언 대조"
+        }
+      ],
+      "covered_title_aliases": [
+        "호남권 반도체 입주 협약식 내년 1월 7일 열릴 듯",
+        "민형배 전남광주시장 새해 대한민국 반도체특별시 꿈을 현실로",
+        "800조 호남반도체 입주 협약식 내년 1월 7일 예정",
+        "[뉴스기획]호남반도체 일정 해넘기며 줄줄이 지연…우려스럽다"
+      ],
+      "covered_article_urls": [
+        "https://www.yna.co.kr/view/AKR20261228056100054",
+        "https://www.yna.co.kr/view/AKR20261228092100054",
+        "https://biz.heraldcorp.com/article/10981783"
+      ]
+    },
+    {
+      "event_family": "honam_strategy_meeting_20261222",
+      "event_phase": "meeting_held",
+      "display_phase": "첫 회의·분과 운영안 의결",
+      "event_date_kst": "2026-12-22",
+      "event_type": "strategy_committee_first_meeting",
+      "alert_type": "신규 변화",
+      "recovery": true,
+      "title": "반도체전략위원회 29명·5개 분과 가동",
+      "description": "12/22 첫 회의 개최 및 분과 운영안 의결. 경제정책 발표와 별개 사건.",
+      "stages": [
+        "6_산단투자_기업일정"
+      ],
+      "impact": "민관 과제 조정 기구 가동. 기업 요구 수용·예산 집행·계약 확정은 별도.",
+      "reason": "2027년 1월 분과 활동과 실제 기업 요구 반영·후속 정책 의결 확인.",
+      "verification_note": "12/22 연합뉴스 직접 본문 및 현장뉴스·더리더스 보도 대조. 시청 발표 원문 직접 확인 전.",
+      "summary_lines": [
+        "조직: 민형배 시장·정은승 삼성전자 고문 공동위원장, 전문가 등 29명; 기반시설·인재양성·정주·산업생태계·상생협력 5개 분과 운영안 의결.",
+        "협의: 삼성전자 8회·SK하이닉스 12회, 삼성 요구 교육·교통·하수 재이용 3개(협의 실적, 승인 아님).",
+        "목표: 2030년 인재 2만5천명, 2031년 전력 약 6GW, 2032년 용수 하루 106만t(예비 포함, 기존 6.3GW·팹 4기 용수 65만t 계획과 범위 구분).",
+        "후속: 2027년 1월 분과별 활동 시작 계획, 정책 반영 여부 추적."
+      ],
+      "evidence": [
+        {
+          "source": "연합뉴스",
+          "url": "https://www.yna.co.kr/view/AKR20261222166600054",
+          "published_rfc2822": "Tue, 22 Dec 2026 17:38:00 +0900",
+          "body_status": "발행사 본문 직접 확인"
+        },
+        {
+          "source": "현장뉴스",
+          "url": "https://www.fieldnews.co.kr/news/articleView.html?idxno=248833",
+          "published_rfc2822": "Tue, 22 Dec 2026 19:58:00 +0900",
+          "body_status": "첫 회의·위원 수 보도 대조"
+        },
+        {
+          "source": "더리더스",
+          "url": "https://www.theleader.co.kr/news/articleView.html?idxno=14026",
+          "published_rfc2822": "",
+          "body_status": "분과 의결·1월 활동 계획 보도"
+        }
+      ],
+      "covered_title_aliases": [
+        "전남광주 반도체 전략위 가동…민 시장 반도체 신도시 기대",
+        "전남광주통합특별시 반도체전략위 5개 분과 활동 개시",
+        "전남광주통합특별시 반도체전략위원회, 5개 분과 활동 본격화"
+      ],
+      "covered_article_urls": [
+        "https://www.yna.co.kr/view/AKR20261222166600054"
+      ]
+    },
+    {
+      "event_family": "honam_airport_support_20261228_29",
+      "event_phase": "airport_support_decision",
+      "display_phase": "지원지역 의결 완료·고시 보도",
+      "event_date_kst": "2026-12-28",
+      "event_type": "airport_relocation_support_area_and_vote",
+      "alert_type": "신규 변화",
+      "recovery": true,
+      "title": "군공항 이전 지원지역 무안군 결정·주민투표 2~3월 전망",
+      "description": "12/28 국무조정실·국방부 발표, 12/29 고시 보도. 반도체 산단 부지 확보의 선행절차 변화.",
+      "stages": [
+        "6_산단투자_기업일정"
+      ],
+      "impact": "이전 지원절차 진전, 주민투표 및 최종 이전부지·군공항 이전·종전부지 확보는 미완료.",
+      "reason": "국방부 고시 원문·지원계획·공청회·주민투표 요구 및 실제 투표·최종 이전부지 선정 확인.",
+      "verification_note": "12/28 국무조정실 공식 발표 직접 열람. 12/29 지정 고시는 연합뉴스·무안신문 대조, 관보 원문 직접 확인 전.",
+      "summary_lines": [
+        "결정: 12/28 정부 지원위원회가 이전 지원지역 무안군을 의결 → 12/29 무안군 전체 451.78㎢ 지정 고시 보도(관보 직접 확인 전).",
+        "주민투표: 2027년 1월 중 실시 어려움 → 2~3월 전망(12/28 시장 발언), 날짜 미확정.",
+        "지원: 기존 1조원 주민지원 구상은 지원계획 수립·재원·지급조건 확인 필요; 목포·신안 제외로 반발 가능성.",
+        "후속: 지원계획·공청회·위원회 심의 → 국방부 주민투표 요구 → 유치 신청·최종 이전부지 선정."
+      ],
+      "evidence": [
+        {
+          "source": "국무조정실·정책브리핑",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156795644",
+          "published_rfc2822": "",
+          "body_status": "12/28 공식 의결 발표 원문 확인·고시는 별도",
+          "official_release_verified": true
+        },
+        {
+          "source": "국방부·정책브리핑",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156795640",
+          "published_rfc2822": "",
+          "body_status": "동일 정부 발표·별도 독립 근거 아님",
+          "official_release_verified": true
+        },
+        {
+          "source": "연합뉴스",
+          "url": "https://www.yna.co.kr/view/AKR20261228143100054",
+          "published_rfc2822": "",
+          "body_status": "주민투표 전망 보도"
+        },
+        {
+          "source": "연합뉴스",
+          "url": "https://www.yna.co.kr/view/AKR20261229068200054",
+          "published_rfc2822": "Tue, 29 Dec 2026 10:44:00 +0900",
+          "body_status": "12/29 고시 보도"
+        },
+        {
+          "source": "무안신문",
+          "url": "https://www.muannews.com/news/articleView.html?idxno=510275",
+          "published_rfc2822": "Tue, 29 Dec 2026 13:19:00 +0900",
+          "body_status": "고시·지원 지역 보도 대조"
+        }
+      ],
+      "covered_title_aliases": [
+        "광주 군공항 무안 이전 주민투표 내년 2∼3월 전망",
+        "광주 군공항 지원 무안 한정…인접지역 반발 주목",
+        "광주 군공항 이전 지원 ‘무안군 전역’ 확정",
+        "광주 군 공항 이전부지 주변지역 결정",
+        "[보도자료] 국무조정실장 주재 광주 군 공항 이전사업 지원위원회",
+        "광주 軍공항 '이전 주변지역'에 전남 무안군…지원사업 대상"
+      ],
+      "covered_article_urls": [
+        "https://www.yna.co.kr/view/AKR20261228143100054",
+        "https://www.yna.co.kr/view/AKR20261229068200054",
+        "https://www.yna.co.kr/view/AKR20261228142100001"
+      ]
     }
   ]
 }

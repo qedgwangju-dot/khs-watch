@@ -1308,5 +1308,32 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
             self.assertIn(x,msg)
         self.assertNotIn("장재진 기자",msg)
 
+
+    def test_dec29_reviewed_milestones_and_new_execution_are_separate(self):
+        families = ("honam_project_schedule_land_20261228", "honam_strategy_meeting_20261222", "honam_airport_support_20261228_29")
+        items = [i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("event_family") in families]
+        self.assertEqual({i["event_family"] for i in items},set(families))
+        report = [_merge_group([dict(i) for i in items if i.get("event_family")==family]) for family in families]
+        self.assertEqual(report[0]["alert_type"],"선행경보")
+        self.assertEqual(report[1]["alert_type"],"신규 변화")
+        self.assertEqual(report[2]["verification_level"],3)
+        for item,family in zip(report,families):
+            self.assertEqual(item["event_family"],family)
+        rendered = build_message({"new_items":report})
+        for value in ("63만평","상반기","하반기","2029년","29명","5개 분과","8회","12회","2만5천명","451.78㎢","2~3월","관보"):
+            self.assertIn(value,rendered)
+        self.assertNotIn("<b>출처</b>",rendered)
+        known = {"title":"호남권 반도체 입주 협약식 내년 1월 7일 열릴 듯","published":"Mon, 28 Dec 2026 13:55:00 +0900"}
+        self.assertEqual(_event_family(known),families[0])
+        vote = {"title":"광주 군공항 이전 주민투표를 요구했다","source_status":"공식자료"}
+        self.assertEqual(_event_family(vote),"honam_project_execution_airport_vote_requested")
+        land = {"title":"호남 반도체 63만평 부지 공사에 착수했다","source_status":"공식자료"}
+        self.assertEqual(_event_family(land),"honam_project_execution_priority_land_started")
+        self.assertNotEqual(_event_family(dict(land,title="호남 반도체 63만평 부지 착공 예정")),_event_family(land))
+        self.assertTrue(honam_watch.relevant({"title":"광주 군 공항 이전부지 주변지역 결정","description":""})[0])
+        self.assertTrue(honam_watch.relevant({"title":"전남광주 반도체전략위 5개 분과 가동","description":""})[0])
+        keys=[hashlib.sha256(("family|"+family).encode()).hexdigest()[:28] for family in families]
+        self.assertFalse([i for i in verified_intake_events({"seen_event_keys":keys}) if i.get("event_family") in families])
+
 if __name__ == "__main__":
     unittest.main()
