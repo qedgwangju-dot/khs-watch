@@ -2545,11 +2545,17 @@
       "source": "아이티데일리",
       "published_kst": "2026-12-28T06:50:00+09:00",
       "first_seen_kst": "2026-12-28T07:55:05+09:00"
+    },
+    "a1f36dbc1baf4dbf7464e8a4": {
+      "title": "엔비디아 AI칩, 2027년 EUV 생산능력 8~9% 차지…절반 이상 HBM - 테크42",
+      "source": "테크42",
+      "published_kst": "2026-12-29T09:19:39+09:00",
+      "first_seen_kst": "2026-12-29T11:41:10+09:00"
     }
   },
-  "updated_at_kst": "2026-12-29T06:33:10+09:00",
-  "last_scan_count": 23,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-29T11:41:10+09:00",
+  "last_scan_count": 24,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2609,28 +2615,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-28T07:55:32+09:00",
+  "last_successful_delivery_kst": "2026-12-29T11:41:40+09:00",
   "telegram_message_ids": [
-    836
+    838,
+    839
   ],
-  "telegram_message_id": 836,
+  "telegram_message_id": 839,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      836
+      838,
+      839
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-28T07:55:32+09:00",
-    "alert_signature": "e08016bf8fe7caa0e5539b7c15d88f31691bfbda00585a0c93f92ea5b27923f3",
+    "confirmed_at_kst": "2026-12-29T11:41:40+09:00",
+    "alert_signature": "1993eb69112df29c02bd7d187344b827f59c659c9b208a9cede67b17da7fcce0",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      836
+      838,
+      839
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3847,10 +3856,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-29T06:27:50+09:00",
+    "started_at_kst": "2026-12-29T11:36:07+09:00",
     "rss_error_count": 0,
-    "run_id": "52387950149",
-    "finished_at_kst": "2026-12-29T06:33:31+09:00",
+    "run_id": "52433536412",
+    "finished_at_kst": "2026-12-29T11:41:44+09:00",
     "complete": false,
     "source_held": true
   },
