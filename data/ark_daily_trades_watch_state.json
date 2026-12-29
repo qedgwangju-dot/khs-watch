@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-24",
-  "digest": "a77f38044b939dd0518f0266",
+  "last_date": "2026-12-28",
+  "digest": "5833e7d55f3b7524f846313d",
   "format_version": 3,
   "sector_history": [
     {
@@ -1025,22 +1025,31 @@
       "buy_rows": {
         "업종 미확인": 1
       }
+    },
+    {
+      "date": "2026-12-28",
+      "digest": "5833e7d55f3b7524f846313d",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "업종 미확인": 280549.212437
+      },
+      "sell_usd": {},
+      "buy_rows": {
+        "업종 미확인": 1
+      }
     }
   ],
-  "updated_at": "2026-12-25T03:19:02.531626+00:00",
+  "updated_at": "2026-12-29T03:53:50.357562+00:00",
   "last_delivery": {
-    "last_date": "2026-12-24",
-    "digest": "a77f38044b939dd0518f0266",
+    "last_date": "2026-12-28",
+    "digest": "5833e7d55f3b7524f846313d",
     "message_ids": [
-      191
+      192
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-25T03:19:07.881184+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-28",
-    "digest": "5833e7d55f3b7524f846313d",
-    "reserved_at": "2026-12-29T03:53:51.431055+00:00"
+    "confirmed_at": "2026-12-29T03:53:54.036804+00:00"
   }
 }
