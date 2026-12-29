@@ -2217,6 +2217,23 @@ class LiveQuality(unittest.TestCase):
         self.assertNotEqual(a, m.port_casualty_claim_terms(title, other.replace('28명이', '31명이'), '2026-12-30'))
         self.assertNotEqual(a, m.port_casualty_claim_terms(title, other.replace('오늘(29일)', '오늘(30일)'), '2026-12-30'))
 
+    def test_headline_material_risks_are_not_lost_to_earnings_numbers(self):
+        release = '알파메디컬은 상반기 순손실 1억원을 기록했다고 29일 발표했다.'
+        warning = '회사는 계속기업으로서의 존속 능력에 중대한 의문이 있다고 공시했다.'
+        title = '알파메디컬, 상반기 순손실 1억원..계속기업 의문'
+        self.assertEqual(q.headline_financial_risk_core(title, release + ' ' + warning), release + ' ' + warning)
+        self.assertFalse(q.headline_financial_risk_core(title, release))
+        trial = ('알파바이오(ABCD)가 2026 회계연도 4분기(7~9월) 순손실 1828만 달러, '
+                 '주당순손실 0.20달러를 기록해 전년 동기(순손실 983만 달러)보다 적자가 커졌다고 29일 발표했다. '
+                 '회사는 레트 증후군 3상 임상시험의 소아 투여량 피드백을 받았다. '
+                 'FDA는 소아 용량에 동의하지 않았다. FDA와 용량에 합의할 때까지 임상 개시 준비를 중단했다. '
+                 '합의 시점과 시험 개시 시기를 예측할 수 없다고 밝혔다. 취약 X 증후군 프로그램도 멈췄다.')
+        core = q.headline_financial_risk_core('알파바이오, 적자 확대·레트 임상 중단', trial)
+        for term in ('1828만 달러', '983만 달러', 'FDA', '개시 준비를 중단', '미정'):
+            self.assertIn(term, core)
+        self.assertFalse(q.headline_financial_risk_core('알파바이오, 적자 확대·레트 임상 중단',
+                                                      trial.replace('소아 용량에 동의하지 않았다', '소아 용량에 동의했다')))
+
     def test_agricultural_package_keys_amounts_and_announcement_not_outlet(self):
         title = '대동 경영위기 대응 농기계 지원자금'
         body = ('농식품부는 TF를 꾸렸다고 29일 밝혔다. 내년 생산 지원 자금은 3700억원이다. '

@@ -3351,12 +3351,55 @@ def us_session_close_core(title: str, body: str, published: str) -> str:
     return core if "나스닥" in core and ("S&P" in core or "다우" in core) and core_sentence_is_complete(core) else ""
 
 
+def headline_financial_risk_core(title: str, body: str) -> str:
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    if "계속기업" in title:
+        release = next((normalized_article_sentence(r) for r in rows
+                        if "순손실" in r and re.search(r"\d+일\s*발표했다", r)), "")
+        warning = next((normalized_article_sentence(r) for r in rows
+                        if re.search(r"계속기업.*존속.*중대한\s*의문.*공시했다", r)), "")
+        if release and warning:
+            return release + " " + warning
+    if re.search(r"레트.*임상\s*중단", title):
+        release = next((r for r in rows if re.search(r"회계연도\s*4분기.*순손실.*\d+일\s*발표했다", r)), "")
+        main = re.search(r"^(.+?)가\s*(20\d{2})\s*회계연도\s*4분기\(7~9월\)\s*순손실\s*([\d,]+만\s*달러)", release)
+        prior = re.search(r"전년\s*동기\(순손실\s*([\d,]+만\s*달러)", release)
+        required = (r"레트\s*증후군\s*3상.*소아\s*투여량", r"FDA.*소아\s*용량에\s*동의하지\s*않",
+                    r"FDA와\s*용량에\s*합의할\s*때까지\s*임상\s*개시\s*준비를\s*중단",
+                    r"합의\s*시점.*시험\s*개시\s*시기를\s*예측할\s*수\s*없", r"취약\s*X\s*증후군\s*프로그램도\s*멈췄")
+        if main and prior and all(re.search(pattern, body) for pattern in required):
+            return (f"{main[1]}가 {main[2]} 회계연도 4분기(7~9월) 순손실 {main[3]}를 발표했다. "
+                    f"전년 동기 {prior[1]}보다 손실이 커졌다. FDA가 제안된 소아 용량에 동의하지 않아 "
+                    "레트 증후군 3상과 취약 X 증후군 임상 개시 준비를 중단했다. "
+                    "FDA와 용량 합의 전에는 시작하지 않으며 합의·개시 시점은 미정이다.")
+    if "공급계약" in title and "총계약가치" in body and "추가 계약이 아니다" in body:
+        action = next((r for r in rows if "서비스 계약을 체결" in r and "발표했다" in r), "")
+        issuer = re.match(r"(.+?)\([A-Z]+\)이\s*자회사", action)
+        customer = re.search(r"업체\s*(.+?)\([A-Za-z ,]+\)와", action)
+        capacity = re.search(r"(\d+MW)\s*전용\s*IT\s*용량.*?(\d+)년\s*서비스", action)
+        total = re.search(r"총계약가치\(TCV\)는\s*약\s*([\d억만천,]+\s*달러)", body)
+        advance = re.search(r"영업일\s*기준\s*(\d+)일\s*이내에\s*([\d만억,]+\s*달러)", body)
+        splits = re.search(r"이\s*가운데\s*([\d억만,]+\s*달러)는\s*일회성\s*설치비이고,\s*나머지\s*([\d억만,]+\s*달러)는", body)
+        start = re.search(r"서비스\s*개시\s*목표\s*시점은\s*(20\d{2}년\s*\d+월\s*중순)", body)
+        revenue = re.search(r"반복\s*매출은\s*(20\d{2}년\s*\d분기)부터", body)
+        required = (r"이미.*지급해야\s*했던\s*금액을\s*앞당겨\s*정산", r"인식\s*매출액이\s*아니",
+                    r"인도되지\s*않은\s*용량의\s*계약을\s*해지", r"설치비\s*일부를\s*환불")
+        if all((issuer, customer, capacity, total, advance, splits, start, revenue)) and all(re.search(r, body) for r in required):
+            return (f"{issuer[1]}의 {customer[1]} 대상 {capacity[1]}·{capacity[2]}년 서비스 계약은 기존 계약을 대체하며 추가 계약이 아니다. "
+                    f"총계약가치 약 {total[1]}는 인식 매출이 아니다. {advance[1]}영업일 내 지급액 {advance[2]} 중 "
+                    f"{splits[1]}는 설치비, {splits[2]}는 기존 매매대금 조기 정산이다. "
+                    f"서비스 개시는 {start[1]}, 반복 매출은 {revenue[1]} 목표다. 인도 지연 시 해지·설치비 환불 위험이 있다.")
+    return ""
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if risk := headline_financial_risk_core(title, source):
+        return risk
     if maritime := maritime_followup_reports_core(title, source):
         return maritime
     if close := us_session_close_core(title, source, published):
@@ -6833,6 +6876,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if risk := headline_financial_risk_core(title, source):
+        return risk
     if maritime := maritime_followup_reports_core(title, source):
         return maritime
     if close := us_session_close_core(title, source, published):
