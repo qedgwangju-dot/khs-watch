@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 207
+VERSION = 210
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5046,13 +5046,24 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     return ""
 
 
-_RETAIL_TITLE = re.compile(r"매출|판매|거래액|주문액|주문량|외국인|방한|관광객|마케팅|고객|판촉|개봉|흥행|박스오피스|완판|품절")
+_RETAIL_TITLE = re.compile(r"매출|실적|판매|거래액|주문액|주문량|외국인|방한|관광객|마케팅|고객|판촉|개봉|흥행|박스오피스|완판|품절")
 
 
 def retail_metric_scope_reason(title: str, lead: str) -> str:
     """Separate promotional channel/SKU growth from issuer results and broad demand."""
     if not _RETAIL_TITLE.search(title):
         return ""
+    holiday_promotion = (
+        re.search(r"연휴|크리스마스|명절|블랙프라이데이|특수", title + " " + lead)
+        and re.search(r"나흘|이틀|사흘|닷새|주말|\d+\s*일간", title + " " + lead)
+        and re.search(r"매장|외식|레스토랑|브랜드", lead)
+        and re.search(r"예약|메뉴|시즌\s*상품|프로모션|방문객", lead)
+        and not re.search(r"(?:연결|별도|전사|분기|회계연도).{0,24}(?:매출|실적)|"
+                          r"영업(?:이익|손실)|가이던스|실적\s*전망.{0,12}(?:상향|하향)|"
+                          r"공급\s*계약.{0,20}(?:체결|공시)|신규\s*수주|리콜", title + " " + lead)
+    )
+    if holiday_promotion:
+        return "holiday_brand_sales_promotion_not_issuer_results"
     # A segment metric may accompany a real company action or a market-wide print.
     if re.search(r"공시|실적|가이던스|영업(?:이익|익|손실)|순이익|연결\s*매출|전사\s*매출|"
                  r"신규\s*(?:공장|설비)|수주|공급\s*계약|인수|합병|감원|구조조정|불매|리콜|"
@@ -5155,6 +5166,75 @@ def non_catalyst_context(title: str, body: str) -> str:
         and re.search(r"체결|확정|의결|통과|발의|공포|착공", row)
         for row in source_sentences(lead)
     )
+    commercial_award = any(
+        not PAST_ACTION.search(row)
+        and re.search(r"공급\s*계약|수주|계약\s*금액", row)
+        and re.search(r"\d[\d,.]*\s*(?:조|억)\s*원", row)
+        and re.search(r"공시|체결|확정", row)
+        for row in source_sentences(lead)
+    )
+    fresh_execution = any(
+        not PAST_ACTION.search(row)
+        and re.search(r"오늘|이날|이번에|\d{1,2}일", row)
+        and re.search(r"공시했|계약을\s*체결|인수.*완료했|가동을\s*시작|준공했다고|"
+                      r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
+        for row in source_sentences(body)
+    )
+    past_executions = [
+        row for row in source_sentences(body)
+        if PAST_ACTION.search(row) and re.search(r"발표|준공|인수|투자|계약", row)
+    ]
+    if (re.search(r"(?:최악|장기).*(?:경제난|경제\s*침체)", title)
+            and re.search(r"지난\s*\d+일\s*발표한\s*보고서|이달\s*초.*경제\s*상황", body)
+            and re.search(r"\d+년\s*이후\s*최악|당시.*옛\s*소련|수십년간", body)
+            and not foreground_execution and not fresh_execution
+            and not any(
+                re.search(r"오늘|이날|\d+일.{0,15}현지시간", row)
+                and re.search(r"공격했다|공습했다|금리.*(?:인상|인하)|"
+                              r"(?:새|신규).*제재.*(?:시행|발표)|"
+                              r"(?:유가|달러|국채|주가).*\d.*(?:상승|하락)", row)
+                for row in source_sentences(body)
+            )):
+        return "retrospective_country_crisis_not_new_macro_or_policy_action"
+    if (re.search(r"성과\s*가시화|전략.*성과|전략.*결실", title)
+            and len(past_executions) >= 2
+            and not fresh_execution and not commercial_award):
+        return "corporate_strategy_roundup_of_past_actions_not_new_execution"
+    if (re.search(r"ETF|상장지수펀드", title, re.I)
+            and re.search(r"머니마켓|단기\s*자금", lead)
+            and re.search(r"순자산.*(?:돌파|넘겼|넘어)", lead)
+            and re.search(r"연환산\s*수익률|총보수|현금관리\s*수단", body)
+            and not re.search(r"순유입|순유출|순매수|순매도|"
+                              r"(?:보수|수수료).{0,20}(?:인하|변경|상향)|신규\s*상장", title + " " + body)):
+        return "money_market_fund_aum_promotion_without_new_flow_or_terms"
+    if (re.search(r"스케일업|재발견|창업\s*스토리", title)
+            and re.search(r"기술지주|출자기업|창업진|스타트업", lead)
+            and re.search(r"당시.*투자유치|누적\s*투자유치", body)
+            and re.search(r"(?:내년|향후).*자금\s*조달.*착공|공장.*건립을\s*추진", body)
+            and not re.search(r"코스피|코스닥|상장사|상장\s*모기업", lead)
+            and not fresh_execution and not commercial_award):
+        return "startup_profile_with_unfunded_factory_not_current_market_execution"
+    if (re.search(r"지역사회|지역\s*상생|상생형|사회공헌", title + " " + lead)
+            and re.search(r"기부|기부금", lead)
+            and re.search(r"지역사회.{0,30}환원|사회공헌기금|취약\s*계층.{0,30}지원", body)
+            and re.search(r"사옥|옥상|주민\s*출자|임직원.{0,20}출자|협동조합", lead)
+            and not commercial_award):
+        return "donation_funded_community_project_not_market_capital_action"
+    if (re.search(r"사모펀드|PEF", lead, re.I)
+            and re.search(r"인수한|보유한|경영권을\s*확보", lead)
+            and re.search(r"리조트|카지노|호텔|외식", lead)
+            and re.search(r"영업손실|실적\s*개선|정상화|매출", title)
+            and not re.search(r"코스피|코스닥|상장\s*(?:사|기업|모기업)|주가|주식\s*거래|"
+                              r"\b(?:NYSE|NASDAQ)\b|기업공개.{0,20}(?:신청|승인|공모)", title + " " + lead, re.I)
+            and not any(
+                not PAST_ACTION.search(row)
+                and re.search(r"이날|오늘|이번|\d{1,2}일", row)
+                and re.search(r"채무불이행|부도|연체|회생\s*신청|차환.{0,30}(?:성공|실패)|"
+                              r"대출\s*약정.{0,20}(?:변경|위반)", row)
+                for row in source_sentences(body)
+            )
+            and not commercial_award):
+        return "private_consumer_operator_results_without_public_market_event"
     if (re.search(r"서울|부산|대구|광주|대전|울산|인천", title)
             and re.search(r"외식.*매출|매출.*외식", title)
             and re.search(r"점포당.*카드\s*매출|외식업\s*사업장.*카드\s*매출", lead)
@@ -7533,6 +7613,29 @@ def growth_fund_sector_terms(title: str, body: str, published: str) -> tuple:
             year, int(effect[2]), effect[3] or "", "planned_effect")
 
 
+def income_tax_fiscal_estimate_terms(title: str, body: str, published: str) -> dict:
+    """A new fiscal-cost estimate is a follow-up, not another enactment."""
+    if not re.search(r"소득세|과표", title) or "세수" not in title:
+        return {}
+    source = source_reported_body(body)
+    if not re.search(r"물가연동|물가.*과세표준", source):
+        return {}
+    estimate = next((r for r in source_sentences(source)[:8]
+                     if re.search(r"청와대|기획재정부|재정경제부", r)
+                     and re.search(r"세수\s*(?:완화|감소).*추정", r)), "")
+    day_match = re.search(r"(\d{1,2})일", estimate)
+    amount = re.search(SOURCE_MONEY, estimate)
+    income_year = re.search(r"(20\d{2})년\s*소득분", source)
+    if not (day_match and amount and income_year):
+        return {}
+    day = recent_source_dateline(published, day_match[1])
+    if not day or not korean_amount_value(amount[1]):
+        return {}
+    return dict(day=day.isoformat(), stage="reported_fiscal_estimate",
+                income_year=int(income_year[1]),
+                amount=[amount[2], korean_amount_value(amount[1])])
+
+
 def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
     """A proposed tax package is one event across articles, not an enacted law."""
     if not re.search(r"소득세|과표", title):
@@ -7578,6 +7681,7 @@ def source_event_identity(alert: dict) -> str:
     published = str(alert.get('published') or '')
     if body:
         for family, terms in (
+            ("income_tax_fiscal_estimate", income_tax_fiscal_estimate_terms(title, body, published)),
             ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
             ("growth_fund_sectors", growth_fund_sector_terms(title, body, published)),
             ("income_tax_indexation_plan", income_tax_indexation_terms(title, body, published)),
@@ -8672,6 +8776,10 @@ def evidence_is_new_event(kind: str, sentence: str) -> bool:
             r"(?:acquir|merg).{0,35}(?:announc|agree|complete|consider|negotiat)|acquired|acquisition of", sentence, re.I,
         ))
     if kind == "capital_or_shareholder_action":
+        if (re.search(r"출자기업", sentence)
+                and not re.search(r"신규\s*출자|추가\s*출자|출자하기로|출자를\s*결정|"
+                                  r"투자금.{0,20}\d|투자를\s*유치", sentence)):
+            return False
         if re.search(r'서비스는|기능은|상품은', sentence) and re.search(r'투자할\s*수\s*있도록|매수\s*서비스다|이용할\s*수\s*있', sentence):
             return False
         if re.search(r"포함될\s*수\s*있|사용할\s*수\s*있|일반\s*운영자금에는", sentence) and not re.search(

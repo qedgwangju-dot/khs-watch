@@ -2251,6 +2251,152 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_old_crisis_context_is_not_a_new_macro_release(self):
+        title = "[군사 공격] 33년 만의 최악 경제난"
+        body = ("유엔은 지난 16일 발표한 보고서에서 경제가 11.5% 감소할 것으로 추산했다. "
+                "이번 침체는 1993년 이후 최악이다. 당시 옛 소련의 지원이 중단됐다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "retrospective_country_crisis_not_new_macro_or_policy_action")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 중앙은행이 금리를 2%포인트 인상했다."))
+
+    def test_fiscal_estimate_is_attributed_followup_not_enactment(self):
+        title = "소득세 물가연동제로 2.6조 세수 완화 추정"
+        rows = ["청와대는 25일 소득세 과세표준 조정으로 2조6000억원 세수 완화 효과를 추정했다.",
+                "소득세 물가연동제 도입안이다.",
+                "과표 조정은 2027년 소득분부터 적용된다.",
+                "정부는 소득세법 개정안을 발의해 국회와 협의할 방침이다."]
+        core = q.material_detail_core(title, rows)
+        self.assertIn("2조6000억원", core)
+        self.assertIn("2027년 소득분", core)
+        self.assertIn("국회와 협의", core)
+        a = item((title, " ".join(rows)))
+        key = m.source_event_identity(a)
+        self.assertIn(":income_tax_fiscal_estimate:", key)
+        self.assertEqual(key, m.source_event_identity(dict(a, source_title="靑 소득세 세수 감소 추산")))
+        self.assertNotEqual(key, m.source_event_identity(
+            dict(a, source_body=a["source_body"].replace("2조6000억원", "3조6000억원"))))
+
+    def test_market_close_and_hbm_forecast_preserve_measures_and_basis(self):
+        rows = ["29일 한국거래소에 따르면 코스피 지수는 1.93% 오른 5238.44에 거래를 마쳤다.",
+                "코스닥 지수도 3.27% 상승한 761.80에 장을 마감했다.",
+                "이날은 외국인과 기관이 순매도했으나 개인의 매수세가 이를 상쇄했다."]
+        core = q.material_detail_core("코스피·코스닥 강세", rows)
+        self.assertEqual(core, " ".join(map(q.normalized_article_sentence, rows)))
+        rows = ["29일 시장조사업체 카운터포인트에 따르면 2028년 AI 서버용 ASIC의 HBM 비트 수요가 2024년 대비 약 35배 증가할 것으로 내다봤다.",
+                "2028년에는 HBM3E가 56.3%, HBM4가 22.1%의 비중을 차지할 것으로 예상된다.",
+                "AI 추론 서비스에서는 대화가 길어질수록 KV 캐시가 커진다."]
+        core = q.material_detail_core("AI 추론이 바꾸는 HBM 시장", rows)
+        self.assertEqual(core, " ".join(map(q.normalized_article_sentence, rows)))
+
+    def test_port_monthly_volume_keeps_total_and_mixed_components(self):
+        rows = ["항만공사는 11월 물동량이 전년 대비 4% 감소한 1562만 톤이라고 밝혔다.",
+                "원유는 9.3% 감소한 반면 석유정제품은 7.2% 늘었다.",
+                "차량 13.9%, 철강 23.1% 감소가 전체 물동량 감소에 영향을 줬다."]
+        self.assertEqual(q.material_detail_core("11월 항만 물동량 감소", rows), " ".join(rows))
+
+    def test_past_strategy_decks_and_unfunded_startup_profiles_are_not_new_actions(self):
+        title = "그룹 전략 성과 가시화…핵심자원 공급망 확대"
+        body = ("그룹은 지난 7월 전략을 발표했다. 지난 10월 리튬 공장을 준공했다. "
+                "지난 11월 가스전을 인수했다. 사업 연계를 강화할 계획이다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "corporate_strategy_roundup_of_past_actions_not_new_execution")
+        self.assertFalse(m.non_catalyst_context(title, body + " 오늘 신규 투자 1조원을 확정했다."))
+        title = "스타트업 스케일업…폐자원의 재발견"
+        body = ("기술지주 출자기업인 스타트업은 재생연료 기술을 개발했다. "
+                "당시 19억원 투자유치를 받았고 누적 투자유치는 80억원이다. "
+                "내년 자금 조달과 착공을 거쳐 공장을 건립할 계획이다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "startup_profile_with_unfunded_factory_not_current_market_execution")
+        self.assertFalse(m.non_catalyst_context(title, body + " 오늘 500억원 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.evidence_is_new_event(
+            "capital_or_shareholder_action", "기술지주의 출자기업 알파는 생산 기술을 보유한 기업이다."))
+        self.assertTrue(m.evidence_is_new_event(
+            "capital_or_shareholder_action", "기술지주가 출자기업에 추가 출자하기로 결정했다."))
+
+    def test_money_market_aum_is_not_net_inflow(self):
+        title = "5조원 몰린 ETF, 무엇?"
+        body = ("머니마켓 ETF의 순자산이 5조원을 돌파했다. 연환산 수익률은 3.9%다. "
+                "총보수는 0.04%로 현금관리 수단이다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "money_market_fund_aum_promotion_without_new_flow_or_terms")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이번 주 순유입은 1조원이다."))
+        self.assertFalse(m.non_catalyst_context(title, body + " 총보수를 0.03%로 인하했다."))
+
+    def test_current_attack_not_old_embargo_and_euv_estimate_not_order(self):
+        title = "트럼프, 쿠바 수도 공습"
+        body = ("트럼프 대통령이 28일(현지시간) 새벽 쿠바 수도를 타격했다. "
+                "지난 1월 원유 봉쇄를 시작했다. "
+                "블룸버그통신에 따르면 달러지수는 0.3% 상승했고 미 국채 금리는 1bp 하락했다.")
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertIn("28일", core)
+        self.assertIn("0.3%", core)
+        self.assertNotIn("지난 1월", core)
+        title = "EUV 수요도 HBM이 주도"
+        body = ("불과 3년 전 EUV 수요는 GPU 중심이었지만 올해 HBM 수요가 GPU를 넘어선 것으로 추산됐다. "
+                "장비업체 주가 반등에는 설비투자 확대 기대가 있다는 분석이 나온다.")
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertIn("추산됐다", core)
+        self.assertIn("기대", core)
+        self.assertNotIn("수주했다", core)
+
+    def test_holiday_brand_sales_are_not_issuer_earnings(self):
+        title = "외식 브랜드 연휴 매출 200억원 돌파"
+        body = ("레스토랑 브랜드는 크리스마스 나흘간 매출 200억원을 기록했다. "
+                "전국 매장 방문객은 20% 늘었으며 예약과 시즌 메뉴 판매가 증가했다.")
+        reason = "holiday_brand_sales_promotion_not_issuer_results"
+        self.assertEqual(m.retail_metric_scope_reason(title, body), reason)
+        self.assertEqual(m.retail_metric_scope_reason("외식 브랜드 연휴 실적 역대 최대", body), reason)
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        self.assertFalse(m.retail_metric_scope_reason(
+            "외식기업 분기 연결 매출 2조원",
+            body + " 회사의 분기 연결 매출은 2조원, 영업이익은 500억원이다."))
+        self.assertFalse(m.retail_metric_scope_reason(
+            "외식 브랜드 공급 계약 체결", body + " 회사가 공급 계약을 체결했다고 공시했다."))
+
+    def test_donation_and_private_operator_results_need_market_transmission(self):
+        title = "국민연금, 지역사회 상생형 햇빛발전소 설립"
+        body = ("국민연금은 사옥 옥상을 협동조합에 임대했다. "
+                "임직원과 주민 출자, KB금융 기부금으로 설립했다. "
+                "수익은 사회공헌기금으로 지역사회에 환원한다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "donation_funded_community_project_not_market_capital_action")
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 상장사와 500억원 공급 계약을 체결했다고 공시했다."))
+        private_title = "사모펀드 리조트 정상화…영업손실 축소"
+        private = ("사모펀드가 인수한 카지노 리조트의 실적이 개선됐다. "
+                   "회계연도 매출 5148억원, 영업손실 37억원을 기록했다. "
+                   "지난해 11월 1조2700억원 PF 차환에 성공했다.")
+        self.assertEqual(m.non_catalyst_context(private_title, private),
+                         "private_consumer_operator_results_without_public_market_event")
+        self.assertFalse(m.non_catalyst_context(
+            private_title, private + " 상장 모기업의 연결 실적에 포함됐다."))
+        self.assertFalse(m.non_catalyst_context(
+            private_title, private + " 오늘 대출 차환에 실패해 채무불이행을 발표했다."))
+
+    def test_new_transaction_and_adoption_metrics_keep_basis(self):
+        title = "물류센터 5곳 인수"
+        rows = ["하인즈는 물류센터 5곳을 인수했다고 29일 밝혔다.",
+                "이번 거래의 총 매입가는 약 4042억원이다.",
+                "물류센터 5곳의 총면적은 약 20만5000제곱미터다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        title = "국내 스마트폰 10대 중 9대는 AI폰"
+        rows = ["카운터포인트리서치에 따르면 3분기 국내 스마트폰 판매량 중 AI폰 비중은 90%로 집계됐다.",
+                "지난해 같은 기간 75%보다 15%포인트 상승했다.",
+                "같은 기간 글로벌 AI폰 판매 비중은 35%에서 42%로 늘었다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_direct_financing_summary_preserves_decline_and_exception(self):
+        title = "유상증자 빼면…기업 자금조달 전방위 축소"
+        rows = ["대규모 유상증자를 제외하면 모든 분야에서 조달 규모가 감소했다.",
+                "금융감독원이 29일 발표한 11월 직접금융 조달실적은 총 32조1595억원으로 집계됐다.",
+                "전월 대비 1조3470억원 감소(4.0% 감소)한 규모다.",
+                "회사채 발행실적은 29조2033억원으로 전월 대비 8.2% 감소했다."]
+        core = q.material_detail_core(title, rows)
+        for phrase in ("유상증자를 제외하면", "32조1595억원", "4.0%", "회사채", "8.2%"):
+            self.assertIn(phrase, core)
+
     def test_tax_receipt_upgrade_requires_existing_sent_source(self):
         proofs = [p for p in m.verified_event_aliases()
                   if p["message_id"] in (6378, 6379)

@@ -6142,6 +6142,59 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"소득세|과표", title) and "세수" in title:
+        estimate = next((r for r in rows[:8] if re.search(r"청와대|기획재정부|재정경제부", r)
+                         and re.search(r"세수\s*(?:완화|감소).*추정", r)), "")
+        income = next((r for r in rows if re.search(r"과표\s*조정은\s*20\d{2}년\s*소득분", r)), "")
+        pending = next((r for r in rows if re.search(r"소득세법\s*개정안.*발의.*국회.*(?:방침|계획)", r)), "")
+        if estimate and income and pending:
+            return joined([estimate, income, pending])
+
+    if re.search(r"물동량", title):
+        total = next((r for r in rows[:5] if re.search(r"항만공사.*물동량.*전년.*톤.*밝혔다", r)), "")
+        oil = next((r for r in rows[:10] if re.search(r"원유.*%.*석유정제품.*%", r)), "")
+        exports = next((r for r in rows if re.search(r"차량.*%.*철강.*%.*감소", r)), "")
+        if total and oil and exports:
+            return joined([total, oil, exports])
+
+    if re.search(r"코스피|코스닥", title):
+        kospi = next((r for r in rows[:8] if re.search(r"^한국거래소.*코스피.*%.*거래를\s*마쳤다", r)), "")
+        kosdaq = next((r for r in rows[:8] if re.search(r"코스닥.*%.*장을\s*마감했다", r)), "")
+        flow = next((r for r in rows if re.search(r"이날은.*외국인.*기관.*순매도.*개인.*매수세", r)), "")
+        if kospi and kosdaq and flow:
+            return joined([kospi, kosdaq, flow])
+
+    if re.search(r"HBM", title, re.I) and re.search(r"수요|시장|대용량", title):
+        forecast = next((r for r in rows[:8] if re.search(r"시장조사업체.*따르면.*20\d{2}년.*HBM.*수요.*20\d{2}년.*대비.*배.*내다봤다", r)), "")
+        mix = next((r for r in rows[:10] if re.search(r"20\d{2}년.*HBM3E.*%.*HBM4.*%.*예상", r)), "")
+        mechanism = next((r for r in rows[:8] if re.search(r"AI\s*추론.*KV.*캐시.*커진다", r)), "")
+        if forecast and mix and mechanism:
+            return joined([forecast, mix, mechanism])
+
+    if re.search(r"물류센터", title) and re.search(r"인수|매입", title):
+        action = next((r for r in rows[:6] if re.search(r"물류센터.*인수했다고.*밝혔다", r)), "")
+        consideration = next((r for r in rows[:9] if re.search(r"총\s*매입가.*\d.*억원", r)), "")
+        scope = next((r for r in rows[:8] if re.search(r"물류센터.*총면적", r)), "")
+        if action and consideration:
+            return joined([action, consideration, scope])
+
+    if re.search(r"스마트폰|AI폰", title):
+        observed = next((r for r in rows[:5] if re.search(r"카운터포인트리서치에\s*따르면.*분기.*국내.*판매량.*비중.*집계", r)), "")
+        change = next((r for r in rows[:7] if re.search(r"지난해\s*같은\s*기간.*%.*포인트.*(?:상승|하락)", r)), "")
+        global_share = next((r for r in rows[:8] if re.search(r"같은\s*기간\s*글로벌.*판매\s*비중.*%.*에서.*%", r)), "")
+        if observed and change and global_share:
+            return joined([observed, change, global_share])
+
+    if re.search(r"기업.*자금조달|직접금융", title):
+        exception = next((r for r in rows[:5] if re.search(r"유상증자를\s*제외하면.*조달.*감소", r)), "")
+        total = next((r for r in rows[:7] if re.search(r"금융감독원.*직접금융\s*조달실적.*총.*집계", r)), "")
+        index = rows.index(total) if total else -1
+        movement = rows[index + 1] if index >= 0 and index + 1 < len(rows) else ""
+        bonds = next((r for r in rows if re.search(r"^회사채\s*발행실적.*전월.*대비.*감소", r)), "")
+        if exception and total and bonds and re.search(r"^전월\s*대비.*감소.*%", movement):
+            total = re.sub(r"금융감독원이\s*\d+일\s*발표한\s*", "금감원의 ", total)
+            return joined([exception, total, movement, bonds])
+
     if re.search(r"공급\s*계약.*해지|해지.*공급\s*계약", title):
         action = next((r for r in rows[:5] if re.search(r"공급\s*계약.*해지.*공시", r)
                        and korean_title_core_aligned(title, r)), "")
@@ -6482,6 +6535,29 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if re.search(r"공습|폭격|타격|공격|수도.*때렸", title):
+        action = next((r for r in source_rows[:8]
+                       if re.search(r"\d{1,2}일.{0,20}(?:현지시간|새벽|오전|오후)", r)
+                       and re.search(r"대통령|미군|러시아군|이스라엘군", r)
+                       and re.search(r"타격했다|공습했다|공격했다|폭격했다", r)
+                       and korean_title_core_aligned(title, r)), "")
+        market = next((r for r in source_rows if re.search(r"블룸버그통신에\s*따르면", r)
+                       and re.search(r"달러.*%.*국채.*bp", r, re.I)), "")
+        qualification = next((r for r in source_rows if re.search(r"추가\s*공격.*생각이\s*없", r)
+                              and re.search(r"보복.*반격", r)), "")
+        if action and market:
+            parts = [normalized_article_sentence(action), normalized_article_sentence(market)]
+            if qualification and len(" ".join([*parts, qualification])) <= GAMEJOA_CORE_MAX_CHARS:
+                parts.append(normalized_article_sentence(qualification))
+            return " ".join(parts)
+    if re.search(r"EUV", title, re.I) and re.search(r"HBM", title, re.I):
+        baseline = next((r for r in source_rows
+                         if re.search(r"불과\s*\d+년\s*전.*EUV.*올해.*HBM.*GPU.*추산", r)), "")
+        expectation = next((r for r in source_rows
+                            if re.search(r"장비업체.*주가.*설비투자.*기대.*분석", r)), "")
+        if baseline and expectation:
+            return " ".join(map(normalized_article_sentence, [baseline, expectation]))
     if tax := market_materiality.income_tax_indexation_terms(title, body, published):
         rates = dict(tax["brackets"])
         old_meal, new_meal = tax["meal_allowance"]
