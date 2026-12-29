@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 198
+VERSION = 199
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5139,9 +5139,32 @@ def non_catalyst_context(title: str, body: str) -> str:
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
     if (re.search(r"공사|공단|공공기관", title + lead) and re.search(r"자회사", title)
             and re.search(r"합병|통합", title) and re.search(r"경비|시설관리", lead)
-            and re.search(r"100%\s*.*보유|지분\s*100%", body)
+            and re.search(r"100%\s*.*보유|지분\s*100%|공공기관\s*기능개혁", body)
+            and not quantified_business_action
             and not re.search(r"상장사|코스피|코스닥|기업공개|민영화|매각\s*대금|합병\s*대가", title + lead)):
         return "public_agency_internal_support_reorganisation_not_equity_event"
+    if (LOCAL_AUTHORITY.search(title + " " + lead)
+            and re.search(r"전기(?:자동)?차", title)
+            and re.search(r"군비|시비|주민|군민|시민", lead)
+            and re.search(r"구매\s*보조금|보급\s*(?:보조금|지원)", lead)
+            and not re.search(r"전국|국가\s*보조금|정부\s*보조금\s*개편|보조금\s*기준\s*변경|"
+                              r"공급\s*계약|수주\s*확정|공장\s*(?:투자|증설)", title)):
+        return "local_household_ev_grant_not_market_policy_change"
+    if (re.search(r"\d+년간.{0,30}(?:지켜|선두|왕좌)|브랜드\s*(?:역사|연혁)", title)
+            and re.search(r"출시\s*첫해|창립|설립|첫\s*출시", body)
+            and not re.search(r"분기\s*실적|영업이익|실적\s*전망|가이던스|신규\s*수주|공급\s*계약|"
+                              r"공장\s*(?:증설|투자)|인수|매각|증자|자사주", title)):
+        return "brand_history_not_current_issuer_results"
+    if (re.search(r"원료.*누적\s*\d+건.*인정", title)
+            and re.search(r"농림축산식품부|농식품부|한국식품연구원", lead)
+            and re.search(r"개발.*지원|지원.*개발|누적\s*성과", body)
+            and not re.search(r"공시|기술이전|공급\s*계약|신규\s*허가", title)):
+        return "cumulative_public_program_approvals_not_new_issuer_catalyst"
+    if (re.search(r"호텔|리조트|객실", title) and re.search(r"공급|납품", title)
+            and re.search(r"매트리스|침구|가구|식자재|정수기", title)
+            and not quantified_business_action
+            and not re.search(r"매출\s*대비|공급\s*계약\s*금액|전국.*체인.*계약", title + lead)):
+        return "ordinary_hospitality_supply_without_material_contract_terms"
     if (re.search(r"스타트업|창업", title) and re.search(r"지원\s*프로그램|지원사업|주관기관", lead)
             and re.search(r"데모데이|비즈니스\s*미팅|투자\s*검토|협력\s*가능성", body)
             and not quantified_business_action

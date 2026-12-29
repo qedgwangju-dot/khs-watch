@@ -6141,6 +6141,16 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if "앤트로픽" in title and "오픈AI" in title and re.search(r"공모가", title) and re.search(r"투자\s*유치", title):
+        funding = next((r for r in rows if "오픈AI는" in r and re.search(r"최대.*달러.*모으려", r)), "")
+        secured = next((r for r in rows if "오픈AI는" in r and re.search(r"달러.*확보했지만", r)), "")
+        peak = next((r for r in rows if re.search(r"지난\s*\d+일.*공모가.*종가\s*기준", r)), "")
+        unlock = next((r for r in rows if re.search(r"다음달\s*\d+일.*주식\s*최대.*시장에\s*나올", r)), "")
+        if funding and secured and peak and unlock:
+            peak = re.sub(r"^(지난\s*\d+일)에는\s*", r"\1 ", peak)
+            if core := joined([funding, secured, "앤트로픽은 " + peak, unlock]):
+                return core
+
     if re.search(r"코스닥.*신규\s*상장", title):
         total = next((r for r in rows if re.search(r"거래소.*신규\s*상장", r)
                       and re.search(r"스팩\s*제외", r) and re.search(r"\d+개사.*지난해", r)), "")
@@ -14306,6 +14316,15 @@ def is_stale_intraday_market_report(alert: dict, now) -> bool:
     if mode not in {"live", "preopen"}:
         return False
     title = base.norm(str(alert.get("source_title") or alert.get("news") or ""))
+    if alert.get("body_verified"):
+        snapshot = market_materiality.korean_index_snapshot(
+            title, str(alert.get("source_body") or ""), str(alert.get("published") or ""))
+        if snapshot and snapshot[0][1] == "live" and snapshot[0][2]:
+            day, _, minute, _ = snapshot[0]
+            observed = dt.datetime.combine(
+                dt.date.fromisoformat(day), dt.time(*divmod(int(minute), 60)), tzinfo=now.tzinfo)
+            if now - observed >= dt.timedelta(minutes=90):
+                return True
     if not has_term(title, ("코스피", "코스닥", "한국 증시", "국내 증시")):
         return False
     if has_term(title, ("마감", "종가")) or not has_term(
