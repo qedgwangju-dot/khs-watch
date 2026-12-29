@@ -339,4 +339,48 @@ The auction cleared 1,344 MW UCAP of new generation and generation uprates.</art
     assert latest_capacity(a,fail,errs)==a and errs
     print("pjm_policy_capacity_discovery_precision_hold_regression=passed")
 
-if __name__=="__main__": regression_checks()
+def live_probe():
+    """Read-only official-source check on a PJM code-push, never send or save."""
+    import json
+    import requests
+    state=Path("data/pjm_data_center_policy_state.json")
+    saved={}
+    if state.exists():
+        saved=json.loads(state.read_text(encoding="utf-8")).get("baseline") or {}
+    errors=[]
+    def fetch(url,timeout):
+        r=requests.get(url,headers={"User-Agent":"khs-watch/1.0 (+https://github.com/qedgwangju-dot/khs-watch)"},
+                       timeout=(5,min(timeout,20)))
+        r.raise_for_status()
+        return r
+    try:
+        # Probe the same published report and the same extraction/parser as production,
+        # rather than a hard-coded success or the rounded press fallback.
+        response=checked(fetch,RECOVERY_PDF,25)
+        issues=[]
+        parsed=None
+        for mode,raw in zip(("layout","plain"),extract_pdf_bytes(response.content)):
+            try:
+                parsed=pdf_text(raw,RECOVERY_PDF)
+                print("pjm_live_pdf_probe=passed mode="+mode+" delivery_year="+parsed["capacity_delivery_year"]+
+                      " shortage="+str(parsed["capacity_shortfall_mw"])+" cleared="+str(parsed["capacity_cleared_mw"])+
+                      " peak_change="+str(parsed["capacity_peak_load_increase_mw"]))
+                break
+            except ValueError as exc:
+                issues.append(mode+":"+str(exc))
+        if parsed is None:
+            print("pjm_live_pdf_probe=failed reason="+"; ".join(issues)[:400])
+            return 2
+        if saved:
+            assert parsed["capacity_delivery_year"]>=saved.get("capacity_delivery_year","")
+        return 0
+    except Exception as exc:
+        # Do not emit HTTP exception strings containing request details.
+        print("pjm_live_pdf_probe=failed type="+type(exc).__name__+
+              (" detail="+str(exc)[:250] if isinstance(exc,ValueError) else ""))
+        return 2
+
+if __name__=="__main__":
+    if sys.argv[1:]==["--live-probe"]:
+        raise SystemExit(live_probe())
+    regression_checks()

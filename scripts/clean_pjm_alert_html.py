@@ -354,6 +354,23 @@ def _direction_regression():
             exec(compile(module,str(target),"exec"),env)
             env["policy_news_regression"]()
         print("pjm_hyperscaler_scoped_offline_regressions=passed")
+        # No network added to unrelated validation pushes. This probe runs
+        # only when a push actually modifies the PJM parser, never on schedule.
+        try:
+            event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+            commits=event.get("commits",[])+([event["head_commit"]] if event.get("head_commit") else [])
+            changed={p for commit in commits for key in ("added","modified") for p in commit.get(key,[])}
+        except (KeyError,OSError,ValueError,TypeError):
+            changed=set()
+        if "scripts/pjm_policy_capacity_results.py" in changed:
+            try:
+                probe=subprocess.run([sys.executable,str(root/"pjm_policy_capacity_results.py"),"--live-probe"],
+                                     cwd=root.parent,timeout=95,check=False)
+                print("pjm_live_probe_exit="+str(probe.returncode))
+            except subprocess.TimeoutExpired:
+                print("pjm_live_pdf_probe=failed reason=bounded_timeout")
+        else:
+            print("pjm_live_pdf_probe=not_requested_on_this_push")
 
 
 def main() -> None:

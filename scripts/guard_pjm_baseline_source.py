@@ -167,7 +167,8 @@ def parse_legislation_status(previous=None):
         _status = getattr(getattr(exc, "response", None), "status_code", None)
         try:
             alt = _policy_page_text("https://www.govinfo.gov/content/pkg/FR-2026-08-14/html/2026-16616.htm")
-            if not ("RM26-4-000" in alt and "Interconnection of Large Loads" in alt and "Next Action Undetermined" in alt):
+            alt = alt.lower()
+            if not ("rm26-4-000" in alt and "interconnection of large loads" in alt and "next action undetermined" in alt):
                 raise ValueError("FERC historical guidance mismatch")
             detail = " · 8월14일 공식 연방관보 과거 단계 확인·최신 의결 여부 미확인"
         except Exception:

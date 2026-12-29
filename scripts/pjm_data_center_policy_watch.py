@@ -187,6 +187,10 @@ def collect_pjm_page(url: str, label: str):
         blob = f"{text} {href}"
         if not relevant(blob) or not policy_news_is_material(text):
             continue
+        # Bare agenda/meeting administration is not a new policy decision.
+        # Explicit updated proposals or decisions remain eligible.
+        if re.fullmatch(r"(?:meeting\s+)?(?:agenda(?:\s*[-–]\s*updated)?|minutes|attendance|registration)(?:\s*[-–]?\s*(?:pdf|docx?|xls[x]?))*",text,re.I):
+            continue
         key = (text.lower(), href)
         if key in seen_url_title:
             continue
@@ -346,6 +350,7 @@ def policy_news_regression() -> None:
     from types import SimpleNamespace
     from unittest.mock import patch
     source='<a href="'+registration+'">Interim Resource Adequacy Service (IRAS) Workshop</a>'
+    source+='<a href="/-media/iras-agenda.pdf">Agenda PDF</a>'
     source+='<a href="/-media/iras-updated-proposal.pdf">Interim Resource Adequacy Service Updated Proposal - Presentation</a>'
     with patch.dict(globals(),{"fetch":lambda *args:SimpleNamespace(text=source)}):
         selected=collect_pjm_page(PJM_RBP,"fixture")
