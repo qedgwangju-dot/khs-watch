@@ -6142,6 +6142,44 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"공급\s*계약.*해지|해지.*공급\s*계약", title):
+        action = next((r for r in rows[:5] if re.search(r"공급\s*계약.*해지.*공시", r)
+                       and korean_title_core_aligned(title, r)), "")
+        share = next((r for r in rows[:7] if re.search(r"매출액\s*대비.*%.*규모", r)), "")
+        reason = next((r for r in rows[:8] if re.search(r"해지\s*사유", r)), "")
+        if action and share and reason:
+            return joined([action, share, reason])
+
+    if re.search(r"삼성D|삼성디스플레이", title) and re.search(r"LGD|LG디스플레이", title):
+        basis = next((r for r in rows[:7] if re.search(r"옴디아에\s*따르면", r)
+                      and re.search(r"태블릿용\s*OLED.*전망", r)), "")
+        current = next((r for r in rows[:9] if re.search(r"올해\s*\d분기\s*매출\s*기준", r)
+                        and "LG디스플레이와 삼성디스플레이" in r and "시장점유율" in r), "")
+        forecast = next((r for r in rows[:10] if re.search(r"내년\s*\d분기\s*점유율\s*전망치", r)
+                         and re.search(r"각각.*%.*%", r)), "")
+        if basis and current and forecast:
+            return joined(["옴디아의 태블릿용 OLED 전망이다.", current, forecast])
+
+    if re.search(r"소득세", title) and re.search(r"물가연동|과표", title):
+        brackets = next((r for r in rows if re.search(r"정부가\s*제시한\s*예시안", r)
+                         and re.search(r"세율.*과표\s*상한.*에서.*상한.*에서", r)), "")
+        unchanged = next((r for r in rows if re.search(r"세율.*이상.*구간은\s*그대로", r)), "")
+        cadence = next((r for r in rows if re.search(r"정부는\s*\d+년\s*뒤.*소득세\s*물가연동제", r)), "")
+        meals = next((r for r in rows if re.search(r"식대\s*비과세\s*한도는.*(?:에서|된\s*지).*으로\s*오른다", r)), "")
+        income = next((r for r in rows if re.search(r"바뀐\s*기준은\s*\d{4}년에\s*번\s*소득부터", r)), "")
+        filing = next((r for r in rows if re.search(r"근로자는\s*\d{4}년.*연말정산.*자영업자는.*종합소득세", r)), "")
+        stage = next((r for r in rows if re.search(r"정부는\s*소득세법\s*개정안을\s*발의하고.*계획", r)), "")
+        if brackets and unchanged and cadence and meals and income and filing and stage:
+            # Keep the proposal and tax-year/filing-year distinction, not the
+            # restaurant-price background that merely motivates the measure.
+            brackets = re.sub(r"정부가 제시한 예시안에서 ", "정부 예시안에서 ", brackets)
+            cadence = re.sub(r"정부는 (\d+)년 뒤에도.*소득세 물가연동제를 구현하기로 했다\.",
+                             r"과표구간은 \1년마다 물가를 반영해 조정할 계획이다.", cadence)
+            meals = re.sub(r"(\d{4}년\s*)?월 (\d+만원)이 된 지 \d+년 만에 (\d+만원)으로",
+                           r"월 \2에서 \3으로", meals)
+            stage = re.sub(r"하고 후속 대책을 차례로 내놓을", "할", stage)
+            return joined([brackets, unchanged, cadence, meals, income, filing, stage])
+
     if re.search(r"공급\s*계약|신축공사\s*수주", title):
         action = next((r for r in rows[:5] if re.search(r"(?:공급\s*계약.*체결|신축공사.*수주).*공시", r)
                        and korean_title_core_aligned(title, r)), "")
@@ -6444,6 +6482,23 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    if tax := market_materiality.income_tax_indexation_terms(title, body, published):
+        rates = dict(tax["brackets"])
+        old_meal, new_meal = tax["meal_allowance"]
+        threshold = tax["deduction_limit_income_manwon"]
+        threshold_text = (f"{threshold // 10000}억{threshold % 10000}만원"
+                          if threshold >= 10000 and threshold % 10000 else f"{threshold}만원")
+        core = (
+            f"정부는 소득세 물가연동 개편안을 발표했다. 예시안의 과표 상한은 세율 6% 구간 "
+            f"1400만원에서 {rates[6]}만원, 15% 구간 5000만원에서 {rates[15]}만원이다. "
+            f"2년마다 물가를 반영하고 연봉 {threshold_text} 초과자의 공제한도는 줄일 계획이다. "
+            f"식대 비과세 한도는 월 {old_meal}만원에서 {new_meal}만원으로 올린다. "
+            f"{tax['income_year']}년 소득·식대 지급분 적용이 목표이며, 소득세법 개정안 발의와 국회 처리가 남아 있다."
+        )
+        qualifications = [r for r in market_materiality.source_sentences(source)
+                          if re.search(r"세율.*이상.*구간은\s*그대로", r)
+                          or re.search(r"근로자는\s*\d{4}년.*연말정산.*자영업자는.*종합소득세", r)]
+        return " ".join([core, *qualifications])
     if sandbox := market_materiality.blockchain_sandbox_terms(title, body, published):
         year, month = sandbox["start_month"].split("-")
         return (
@@ -6456,11 +6511,12 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         rows = market_materiality.source_sentences(source)
         action = next((r for r in rows[:8] if terms["issuer"] in r
                        and re.search(r"1260\s*H", r, re.I)
-                       and re.search(r"명단.*(?:삭제|제외|지정).*밝혔다", r)), "")
-        limit = next((r for r in rows if re.search(r"다시\s*지정|재지정", r)
+                       and re.search(r"명단.*(?:삭제|제외|지정).*(?:밝혔다|공고했다)", r)), "")
+        limit = next((r for r in rows if re.search(r"다시\s*지정|재지정|재등재", r)
                       and re.search(r"사유|단서", r) and re.search(r"다[.!?]$", r)), "")
         remaining = next((r for r in rows if terms["issuer"] in r
-                          and re.search(r"조달\s*제한.*다른\s*조항.*\d+월\s*\d+일.*시행", r)), "")
+                          and (re.search(r"조달\s*제한.*다른\s*조항.*\d+월\s*\d+일.*시행", r)
+                               or re.search(r"5949조.*\d+월\s*\d+일.*조달.*별도\s*규정", r))), "")
         if action and limit and remaining:
             return " ".join([normalized_article_sentence(action),
                              normalized_article_sentence(limit), normalized_article_sentence(remaining)])

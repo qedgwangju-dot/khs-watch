@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 205
+VERSION = 207
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -780,6 +780,15 @@ def focus_score(title: str, sentence: str) -> int:
 
 
 def core_focus_aligned(title: str, core: str) -> bool:
+    if (re.search(r"군사기업|1260\s*H|국방부.{0,40}(?:명단|블랙리스트)", title or "", re.I)
+            and re.search(r"삭제|제외|편입|재지정", title or "")):
+        action = r"제외|삭제" if re.search(r"제외|삭제", title) else r"편입|재지정|추가"
+        issuer = re.search(r"\b(?!NDAA\b|DOD\b|USA\b)[A-Z][A-Z0-9]{2,9}\b", title)
+        return bool((not issuer or issuer[0] in core)
+                    and re.search(r"(?:미국|미)\s*국방부|펜타곤", core)
+                    and re.search(r"1260\s*H|군사기업|블랙리스트", core, re.I)
+                    and re.search(r"(?:" + action + r")(?:했다|한다고\s*(?:공고했다|밝혔다)|하기로\s*했다)", core)
+                    and period_matches(title, core))
     return focus_matches(title, core) and period_matches(title, core)
 
 
@@ -5140,6 +5149,42 @@ def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     # Payroll examples and historical penalties are not issuer earnings.
     lead = body[:950]
+    foreground_execution = any(
+        not PAST_ACTION.search(row)
+        and re.search(r"(?:오늘|이날|이번).{0,60}(?:공급\s*계약|수주|예산|법안|투자)|공시", row)
+        and re.search(r"체결|확정|의결|통과|발의|공포|착공", row)
+        for row in source_sentences(lead)
+    )
+    if (re.search(r"서울|부산|대구|광주|대전|울산|인천", title)
+            and re.search(r"외식.*매출|매출.*외식", title)
+            and re.search(r"점포당.*카드\s*매출|외식업\s*사업장.*카드\s*매출", lead)
+            and not re.search(r"상장사|상장\s*기업|공시|전국\s*소매판매|기준금리|세율|새\s*규제", lead)):
+        return "local_merchant_card_sales_not_national_macro_or_issuer_results"
+    if (re.search(r"공략\s*속도|시장\s*공략", title)
+            and re.search(r"업계에\s*따르면", lead)
+            and re.search(r"지난\s*\d+일.*(?:인수|공급).*계약", body)
+            and not re.search(r"신규\s*계약|계약\s*체결|인수\s*확정|최종\s*투자|착공|생산\s*개시", title)
+            and not foreground_execution):
+        return "industry_expansion_roundup_with_prior_deal_not_new_execution"
+    if (re.search(r"투자\s*유치", title)
+            and re.search(r"스타트업|창업기업", body)
+            and re.search(r"구원투자|레스큐\s*펀딩", lead)
+            and not re.search(r"상장사|상장\s*기업|코스피|코스닥|공시|공급\s*계약|수주|"
+                              r"조\s*원|billion|\d+\s*억\s*달러", lead, re.I)):
+        return "private_rescue_funding_without_public_market_execution"
+    if (re.search(r"이어져야|필요|제언|해야", title)
+            and re.search(r"정책지|연구보고서|정책보고서|전문가|연구기관", lead)
+            and re.search(r"제언|제안|주장|필요성", lead)
+            and not foreground_execution):
+        return "research_policy_recommendation_not_new_market_execution"
+    if (re.search(r"올해|연간|역대\s*최대", title)
+            and re.search(r"투자\s*(?:규모|실적)|\d+\s*개사", title)
+            and re.search(r"액셀러레이터|창업기획자|초기\s*투자\s*전문", lead)
+            and re.search(r"연말|잠정\s*집계|올해.*투자|연간\s*투자액", lead)
+            and not re.search(r"상장사|상장\s*기업|코스피|코스닥|공시|공급\s*계약|"
+                              r"(?:기업공개|IPO).{0,20}(?:신청|승인|공모)", lead, re.I)
+            and not foreground_execution):
+        return "accelerator_annual_portfolio_roundup_without_public_market_event"
     if (re.search(r"(?:정부|정책)\s*지원\s*필요|지원해야|지원\s*확대\s*촉구", title)
             and re.search(r"토론회|세미나|협회|국회", lead)
             and re.search(r"제안|주장|뒷받침해야|강조했다", body)
@@ -7383,7 +7428,7 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
                and (re.search(r"1260\s*H", row, re.I)
                     or (re.search(r"중국\s*군사기업\s*명단", row)
                          and re.search(agency, row)))
-               and re.search(r"(?:" + verb + r")(?:했다|한다고\s*밝혔다|하기로\s*(?:했다|결정했다))", row)
+               and re.search(r"(?:" + verb + r")(?:했다|한다고\s*(?:밝혔다|공고했다)|하기로\s*(?:했다|결정했다))", row)
                and not re.search(r"경우|가능|예정|검토|반박|않았|\bBIS\b|Entity\s*List|상무부|재무부", row, re.I)]
     matches = []
     for row in actions:
@@ -7407,6 +7452,16 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
             if terms not in matches:
                 matches.append(terms)
     return matches[0] if len(matches) == 1 else {}
+
+
+def military_list_action_observation(title: str, body: str, published: str) -> dict:
+    terms = military_list_action_terms(title, body, published)
+    if not terms:
+        return {}
+    row = next((r for r in source_sentences(source_reported_body(body))[:8]
+                if terms["issuer"] in r and re.search(r"1260\s*H|중국\s*군사기업\s*명단", r, re.I)
+                and re.search(r"제외|삭제|편입|재지정|추가", r)), "")
+    return dict(stage="published_designation_change", source_excerpt=row) if row else {}
 
 
 def blockchain_sandbox_terms(title: str, body: str, published: str) -> dict:
@@ -7478,6 +7533,40 @@ def growth_fund_sector_terms(title: str, body: str, published: str) -> tuple:
             year, int(effect[2]), effect[3] or "", "planned_effect")
 
 
+def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
+    """A proposed tax package is one event across articles, not an enacted law."""
+    if not re.search(r"소득세|과표", title):
+        return {}
+    source = source_reported_body(body)
+    if not all(re.search(p, source) for p in (
+        r"월급방위대", r"물가연동|물가에\s*연동", r"2년", r"1400만원", r"5000만원",
+        r"소득세법\s*개정안.*발의.*(?:계획|추진)",
+    )):
+        return {}
+    rows = source_sentences(source)
+    proposals = {}
+    for row in rows:
+        if "예시안" not in row:
+            continue
+        for match in re.finditer(
+            r"(?:세율\s*)?(\d+)%[^\d.%]{0,35}(?:상한|상단)(?:은|을)?\s*"
+            r"(\d[\d,]*)만원(?:에서\s*(\d[\d,]*)만원)?", row
+        ):
+            proposals[int(match[1])] = int((match[3] or match[2]).replace(",", ""))
+    meals = re.search(r"식대.{0,60}월\s*(\d+)만원에서\s*(?:월\s*)?(\d+)만원", source)
+    income_year = re.search(r"(20\d{2})년(?:에\s*번)?\s*소득(?!세)", source)
+    higher = re.search(r"연봉\s*(\d+)억\s*(\d+)만원\s*초과자.{0,25}공제\s*한도.{0,15}(?:줄|축소)", source)
+    announcement = next((r for r in rows if "비서실장" in r and re.search(r"\d+일.*(?:과제|브리핑)", r)), "")
+    day_match = re.search(r"(\d{1,2})일", announcement)
+    day = recent_source_dateline(published, day_match[1]) if day_match else None
+    if set(proposals) != {6, 15} or not (meals and income_year and higher and day):
+        return {}
+    return dict(day=day.isoformat(), stage="announced_legislative_plan",
+                brackets=sorted(proposals.items()), cadence_years=2,
+                meal_allowance=list(map(int, meals.groups())), income_year=int(income_year[1]),
+                deduction_limit_income_manwon=int(higher[1])*10000+int(higher[2]))
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7491,6 +7580,7 @@ def source_event_identity(alert: dict) -> str:
         for family, terms in (
             ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
             ("growth_fund_sectors", growth_fund_sector_terms(title, body, published)),
+            ("income_tax_indexation_plan", income_tax_indexation_terms(title, body, published)),
         ):
             if terms:
                 digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
@@ -10407,6 +10497,14 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         result.update(disposition="exclude", priority=0, reason="short_term_book_sales_not_company_earnings")
         return result
     event_overrides = (
+        (
+            military_list_action_observation(title, body, published),
+            "policy_scope_or_stage",
+            ["earnings", "timeline"],
+            "published_defense_designation_change",
+            4,
+            3,
+        ),
         (
             hormuz_carrier_share_observation(title, body),
             "energy_geopolitics_or_supply_risk",

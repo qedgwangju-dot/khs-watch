@@ -2251,6 +2251,133 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_tax_receipt_upgrade_requires_existing_sent_source(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["message_id"] in (6378, 6379)
+                  and ":income_tax_indexation_plan:" in p["source_event_identity"]]
+        self.assertEqual(len(proofs), 2)
+        self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
+        self.check_delivery_proofs(proofs, "2026-12-29T14:55:42+09:00")
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
+
+    def test_tax_package_rewrites_keep_event_year_not_past_tax_law(self):
+        title = "소득세 과표 상향·물가연동제 추진"
+        common = ("비서실장은 25일 월급방위대 과제 브리핑을 발표했다. "
+                  "연봉 1억2000만원 초과자의 공제한도를 축소한다. "
+                  "식대 비과세는 월 20만원에서 25만원으로 올린다. "
+                  "2년마다 물가에 연동한다. 정부는 소득세법 개정안을 발의할 계획이다. "
+                  "2027년 소득분에 적용할 계획이다.")
+        a = ("정부 예시안에서 세율 6%를 매기는 과표 상한은 1400만원에서 1500만원으로, "
+             "15%를 매기는 상한은 5000만원에서 5300만원으로 오른다. " + common)
+        b = ("기존 상단은 1400만원, 5000만원이다. "
+             "예시안에서 세율 6% 구간 상단은 1500만원, 15% 구간 상단은 5300만원이다. "
+             "2022년 소득세법 개정이 있었다. " + common)
+        first, other = item((title, a)), item(("정부 소득세 개편안 발표", b))
+        key = m.source_event_identity(first)
+        self.assertIn(":income_tax_indexation_plan:", key)
+        self.assertEqual(key, m.source_event_identity(other))
+        self.assertEqual(key, m.source_event_identity(dict(other, published="2026-12-27T06:30+09:00")))
+        for changed in (b.replace("5300만원", "5400만원"), b.replace("2027년 소득", "2028년 소득"),
+                        b.replace("25만원", "30만원"), b.replace("발의할 계획", "공포했다"),
+                        b.replace("25일", "26일")):
+            self.assertNotEqual(key, m.source_event_identity(dict(other, source_body=changed)))
+        core = q.primary_headline_measure_core(title, b, DAY)
+        self.assertIn("2027년 소득", core)
+        self.assertNotIn("2022년", core)
+        self.assertIn("국회 처리가 남아", core)
+        self.assertIn("1억2000만원", core)
+
+    def test_published_designation_notice_not_proposed_or_different_list(self):
+        title = "美 CXMT 군사기업 명단서 삭제"
+        a = "미 국방부는 25일 CXMT를 1260H 명단에서 제외했다고 밝혔다."
+        b = "25일 로이터에 따르면 미 국방부는 연방관보를 통해 CXMT를 1260H 명단에서 제외한다고 공고했다."
+        key = self.assert_one_release((title, a), (title, b), "military_list_action")
+        self.assertTrue(m.core_focus_aligned(title + "…메모리 업계 우려", b))
+        self.assertFalse(m.core_focus_aligned(title + "…메모리 업계 우려", "CXMT는 D램 점유율 9%를 기록했다."))
+        self.assertFalse(m.core_focus_aligned(title, b.replace("CXMT", "YMTC")))
+        self.assertEqual(m.assess(title, b, published=NOW.isoformat())["disposition"], "keep")
+        block = "1) " + title + "…메모리 업계 우려\n- 핵심: " + b + '\n- 출처: <a href="https://news.example/">원문</a>'
+        self.assertFalse(q.compact_alert_block_errors(block))
+        for changed in (b.replace("공고했다", "공고할 예정이다"),
+                        b.replace("국방부", "상무부"), b.replace("25일", "26일")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, changed))))
+
+    def test_local_retail_old_project_and_private_rescue_without_execution(self):
+        pairs = [
+            ("서울 외식 매출 3주 연속 감소", "서울 외식업 사업장의 카드 매출이 감소했다. 점포당 카드 매출은 3.1% 줄었다.",
+             "local_merchant_card_sales_not_national_macro_or_issuer_results"),
+            ("기업들 동남아 LNG 시장 공략 속도",
+             "업계에 따르면 기업들은 사업을 확대하고 있다. 지난 23일 자산 인수 계약을 맺었다.",
+             "industry_expansion_roundup_with_prior_deal_not_new_execution"),
+            ("스타트업, 로봇 무선충전 65억 투자유치",
+             "창업기업은 투자 유치를 발표했다. 자금난 해소를 위한 구원투자(레스큐 펀딩)다.",
+             "private_rescue_funding_without_public_market_execution"),
+        ]
+        for title, body, reason in pairs:
+            self.assertEqual(m.non_catalyst_context(title, body), reason)
+        self.assertFalse(m.non_catalyst_context("기업들 동남아 LNG 시장 공략 속도",
+                         pairs[1][1] + " 이번 신규 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.non_catalyst_context(pairs[2][0], pairs[2][1] + " 상장 기업이 투자를 공시했다."))
+        self.assertFalse(m.non_catalyst_context("전국 소매판매 감소", pairs[0][1]))
+
+    def test_research_advice_and_private_portfolio_roundup_not_new_policy(self):
+        t = "연구원, 공공기술 지역기업 성장으로 이어져야"
+        b = ("연구기관의 정책지가 지역 기술사업화 생태계가 필요하다는 제언을 발표했다. "
+             "2027년 1월 법률 시행을 계기로 한 필요성을 짚었다. 과거 연구개발비는 73%가 수도권에 집중됐다.")
+        self.assertEqual(m.non_catalyst_context(t, b),
+                         "research_policy_recommendation_not_new_market_execution")
+        self.assertFalse(m.non_catalyst_context(t, b + " 이번 100억원 공급 계약을 체결했다고 공시했다."))
+        t = '초기투자사, 올해 96개사에 237억원 "역대 최대 투자 규모"'
+        b = ("투자 전문 액셀러레이터는 올해 투자 규모를 잠정 집계했다. "
+             "17개 분야 96개 기업에 투자했다. 연간 투자액은 237억원이다.")
+        self.assertEqual(m.non_catalyst_context(t, b),
+                         "accelerator_annual_portfolio_roundup_without_public_market_event")
+        self.assertFalse(m.non_catalyst_context(t, b + " 코스닥 상장사가 이번 투자계약을 공시했다."))
+
+    def test_cancelled_order_keeps_revenue_exposure_and_reason(self):
+        title = "알파건설, 2673억 규모 공급계약 해지"
+        rows = ["알파건설은 2673억원 아파트 공급계약이 해지됐다고 29일 공시했다.",
+                "이는 지난해 매출액 대비 24.29%에 해당하는 규모다.",
+                "해지 사유는 상호 합의에 따른 대여금 및 공사대금 전액 상환과 시공권 포기다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertFalse(q.material_detail_core(title, rows[:-1]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])))
+
+    def test_oled_share_core_preserves_current_vs_forecast_and_attribution(self):
+        title = "삼성D, LGD 과반 점유율 흔든다"
+        rows = ["옴디아에 따르면 태블릿용 OLED 매출이 늘어날 전망이다.",
+                "올해 3분기 매출 기준 LG디스플레이와 삼성디스플레이의 글로벌 태블릿용 OLED 시장점유율은 각각 60%, 22%다.",
+                "내년 3분기 점유율 전망치는 각각 49%, 39%로 양사의 격차가 10%p까지 좁혀진다."]
+        expected = "옴디아의 태블릿용 OLED 전망이다. " + " ".join(rows[1:])
+        self.assertEqual(q.material_detail_core(title, rows), expected)
+        self.assertFalse(q.material_detail_core(title, rows[:2]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[1])))
+
+    def test_income_tax_plan_keeps_rates_scope_and_legislative_status(self):
+        title = "정부, 소득세 물가연동제 도입 추진"
+        rows = [
+            "정부가 제시한 예시안에서 세율 6%를 매기는 과표 상한은 1400만원에서 1500만원으로, 15%를 매기는 상한은 5000만원에서 5300만원으로 오른다.",
+            "세율 35% 이상을 매기는 8800만원 초과 구간은 그대로다.",
+            "정부는 2년 뒤에도 물가를 반영해 과표구간을 다시 조정하고, 이를 주기적으로 반복하는 방식으로 소득세 물가연동제를 구현하기로 했다.",
+            "식대 비과세 한도는 2023년 월 20만원이 된 지 4년 만에 25만원으로 오른다.",
+            "바뀐 기준은 2027년에 번 소득부터 적용된다.",
+            "근로자는 2028년 초 연말정산에서, 자영업자는 2028년 5월 종합소득세 신고에서 줄어든 세금을 적용받는다.",
+            "정부는 소득세법 개정안을 발의하고 후속 대책을 차례로 내놓을 계획이다.",
+            "정부는 외식 물가가 9.1% 올랐다는 점을 반영했다.",
+        ]
+        core = q.material_detail_core(title, rows)
+        for term in ("6%", "15%", "35%", "1400만원", "5300만원", "2027년", "2028년", "2년마다", "개정안을 발의할 계획"):
+            self.assertIn(term, core)
+        self.assertNotIn("9.1%", core)
+        self.assertLessEqual(len(core), q.GAMEJOA_CORE_MAX_CHARS)
+        self.assertFalse(q.material_detail_core(title, rows[:6] + rows[7:]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[-1])))
+
     def test_growth_fund_same_decision_not_new_eligibility_or_effect(self):
         title = "국민성장펀드, 우주항공·양자 지원 대상 확대"
         body = ("29일 금융위원회에 따르면 한국산업은행법 시행령 개정안이 국무회의에서 의결됐다. "
