@@ -3,6 +3,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import tempfile
 import unittest
 import urllib.parse
@@ -2250,6 +2251,92 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_blockchain_sandbox_rewrites_share_only_the_same_stage_and_scope(self):
+        first = ("금융당국, 내년부터 블록체인 활용 망분리 규제 특례 추진",
+                 "29일 금융위원회는 망분리 규제 완화를 추진한다고 밝혔다. 내년 1월부터 블록체인 활용 혁신금융서비스 지정 절차를 추진한다. "
+                 "서비스 혁신성과 대체 보안수단을 평가해 지정 여부를 결정한다. "
+                 "스테이블코인 발행·이전·결제·송금 서비스는 특례 대상에서 제외한다. "
+                 "고유식별정보와 개인신용정보는 블록체인에 직접 기록할 수 없다. "
+                 "내부 업무망과 블록체인 네트워크의 직접 연결도 차단한다. "
+                 "외부 연계는 보안통제된 전용 시스템을 통해서만 허용한다.")
+        second = ("금융권 블록체인 망분리 규제 푼다…스테이블코인은 제외",
+                  first[1].replace("내년", "새해").replace("금융위원회", "금융위"))
+        now = dt.datetime.fromisoformat("2026-12-29T13:00+09:00")
+        a, b = [dict(item(pair, link), published=now.isoformat(), korean_business_news=True)
+                for pair, link in [(first, "https://www.newsis.com/view/fixture-one"),
+                                   (second, "https://www.etnews.com/fixture-two")]]
+        key = m.source_event_identity(a)
+        self.assertIn(":financial_blockchain_sandbox:", key)
+        self.assertEqual(key, m.source_event_identity(b))
+        for previous, lane in (("preopen", "live"), ("live", "preopen"), ("live", "live")):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(tg, "SEEN_PATH", Path(tmp) / "seen.json"):
+                with patch.dict(os.environ, RADAR_RUN_MODE=previous):
+                    tg.record_seen_alerts([a], now)
+                with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                    fresh, repeated = tg.filter_alerts_for_run_mode([b], now, lane == "live")
+                self.assertFalse(fresh)
+                self.assertEqual(len(repeated), 1)
+        for changed in (first[1].replace("1월", "2월"),
+                        first[1].replace("대상에서 제외한다", "대상에 포함한다"),
+                        first[1].replace("지정 절차를 추진한다", "지정을 완료했다")):
+            self.assertNotEqual(key, m.source_event_identity(dict(a, source_body=changed)))
+        core = q.primary_headline_measure_core(*first, a["published"])
+        for detail in ("2027년 1월", "추진", "스테이블코인", "심사", "직접 기록", "직접 연결", "전용시스템"):
+            self.assertIn(detail, core)
+        self.assertFalse(q.source_core_fact_errors(dict(a, telegram_core_fact=core)))
+        self.assertTrue(m.core_focus_aligned(first[0], core))
+        with patch.dict(os.environ, RADAR_RUN_MODE="live"), patch.object(q.base, "kst_now", return_value=now):
+            selected = q.compact_quality_final_alerts([dict(a), dict(b)], 7)
+        self.assertEqual(len(selected), 1)
+        self.assertIn("망분리", selected[0]["telegram_core_fact"])
+
+    def test_us_close_wraps_share_session_and_observed_indices_not_publication_title(self):
+        first = ("뉴욕증시, 반도체 규제 우려로 하락 마감",
+                 "뉴욕증권거래소에서 15일(현지시간) 트레이더가 주가를 살피고 있다.\n"
+                 "28일(현지시간) 뉴욕증시는 하락했다. S&P500지수는 11.96포인트(0.16%) 내린 7418.97, "
+                 "나스닥지수는 96.52포인트(0.38%) 하락한 2만5090.63에 거래를 마쳤다.")
+        second = ("[뉴욕증시] 칩 수출통제법에 소폭 하락…반도체 ETF 상승",
+                  "28일(현지시간) 뉴욕증시가 하락했다. 나스닥은 96.52p(0.38%) 하락한 2만5090.63, "
+                  "스탠더드앤드푸어스(S&P)500은 11.96p(0.16%) 내린 7418.97로 마감했다. "
+                  "나스닥100은 78.88p(0.28%) 내린 2만7924.64로 마감했다.")
+        now = dt.datetime.fromisoformat("2026-12-29T13:00+09:00")
+        a, b = [dict(item(pair, link), published=now.isoformat())
+                for pair, link in [(first, "https://news.example/close"), (second, "https://other.example/close")]]
+        key = m.source_event_identity(a)
+        self.assertIn(":us_equity_close:", key)
+        self.assertEqual(key, m.source_event_identity(b))
+        self.assertNotIn("nasdaq=7418.97", m.us_equity_close_identity(b))
+        for changed in (second[1].replace("7418.97", "7500.12"), second[1].replace("28일", "29일")):
+            self.assertNotEqual(key, m.source_event_identity(dict(b, source_body=changed)))
+        self.assertNotEqual(key, m.source_event_identity(dict(b, source_title="뉴욕증시 선물 장중 상승")))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tg, "SEEN_PATH", Path(tmp) / "seen.json"):
+            with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+                tg.record_seen_alerts([a], now)
+            fresh, repeated = tg.filter_alerts_for_run_mode([b], now, True)
+            self.assertFalse(fresh)
+            self.assertEqual(len(repeated), 1)
+
+    def test_macro_release_keeps_actual_prior_revision_and_consensus(self):
+        title = "11월 美 도매재고 0.2% 증가"
+        rows = ["미국의 11월 도매재고가 전월보다 0.2% 늘어났다.",
+                "상무부 인구조사국에 따르면 도매 재고액(속보치)은 1조280억 달러를 기록했다.",
+                "증가율은 10월 1.1%(조정치)에서 둔화했다.",
+                "시장 예상치 0.5%도 미달했다."]
+        core = q.material_detail_core(title, rows)
+        self.assertEqual(core, " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, core)), telegram_core_fact=rows[0])))
+
+    def test_anonymous_fx_outlook_and_program_intake_are_not_market_execution(self):
+        self.assertEqual(m.non_catalyst_context("환율 내년 1200원대 안착 가능할까",
+                         "금융권 등에 따르면 내년 연평균 환율은 1280~1400원으로 전망된다."),
+                         "anonymous_fx_outlook_roundup_without_new_forecast_revision")
+        self.assertFalse(m.non_catalyst_context("환율 전망 하향", "키움증권은 환율 전망치를 하향했다."))
+        body = "중기부는 스마트서비스 지원사업을 개편하고 주관기관 모집을 공고한다."
+        self.assertEqual(m.non_catalyst_context("스마트서비스 사업 100개사 지원", body),
+                         "support_program_operator_intake_without_awarded_market_contract")
+        self.assertFalse(m.non_catalyst_context("스마트서비스 공급 계약 체결", body))
+
     def test_existing_fund_strategy_promotion_is_not_a_new_flow(self):
         title = "미래에셋운용, 미국 배당주에 커버드콜 더해 월 2회 현금흐름 추구"
         body = ("미국 배당주 ETF가 투자 대안으로 주목받고 있다. "
@@ -2696,10 +2783,20 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertFalse(q.material_detail_core(title, [rows[0], rows[2], rows[3]]))
 
     def test_designation_receipt_upgrade_never_creates_unsent_history(self):
-        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)]
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)
+                  and ":military_list_action:" in p["source_event_identity"]]
         self.assertEqual(len(proofs), 2)
         self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
         self.check_delivery_proofs(proofs, "2026-12-29T08:21:40+09:00")
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
+
+    def test_session_and_sandbox_receipt_upgrade_requires_existing_sent_body(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if re.search(r":(?:us_equity_close|financial_blockchain_sandbox):", p["source_event_identity"])]
+        self.assertEqual(len(proofs), 4)
+        self.check_delivery_proofs(proofs, "2026-12-29T13:08:10+09:00")
         state = {"seen": {}}
         tg.migrate_seen_verified_event_aliases(state)
         self.assertFalse(state["seen"])

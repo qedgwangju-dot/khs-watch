@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 202
+VERSION = 203
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -907,7 +907,7 @@ def us_equity_close_identity(alert: dict) -> str:
         r"(?:(?P<month_after>\d{1,2})월\s*)?(?P<day_after>\d{1,2})일\s*\(현지(?:시간)?\)", body,
     )
     close = re.search(
-        r"나스닥(?:종합)?(?:지수)?(?:는|가|이)?[^!?\n]{0,100}?"
+        r"나스닥(?:종합)?(?:지수)?(?![A-Za-z0-9])(?:는|가|이)?(?:(?!S&P|스탠더드|다우)[^!?\n]){0,100}?"
         r"\((?P<rate>[+-]?\d+(?:\.\d+)?)%\)\s*"
         r"(?P<direction>오른|뛴|상승한|내린|하락한|떨어진)\s*"
         r"(?P<level>\d[\d,]*(?:만[\d,]+)?(?:\.\d+)?)\s*(?:에|로)\s*"
@@ -5141,6 +5141,14 @@ def non_catalyst_context(title: str, body: str) -> str:
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (re.search(r"환율", title) and re.search(r"내년.*가능할까|안착\s*가능", title)
+            and re.search(r"금융권\s*등에\s*따르면.*연평균.*전망", lead)
+            and not re.search(r"(?:증권|은행|연구원|기관).{0,50}전망.{0,20}(?:상향|하향|수정|제시)", lead)):
+        return "anonymous_fx_outlook_roundup_without_new_forecast_revision"
+    if (re.search(r"스마트서비스\s*(?:지원)?사업", title + lead)
+            and re.search(r"주관기관\s*모집.*공고|주관기관.*공개\s*모집", lead)
+            and not re.search(r"선정\s*기업\s*확정|공급\s*계약.*체결|수주|상장사.*계약", title + lead)):
+        return "support_program_operator_intake_without_awarded_market_contract"
     if (re.search(r"소득세|과세표준", title + lead)
             and re.search(r"검토해야|논의가\s*필요|검토할\s*필요", title + lead)
             and re.search(r"의원|정책위의장|정당", lead)
@@ -7374,6 +7382,72 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
     return matches[0] if len(matches) == 1 else {}
 
 
+def blockchain_sandbox_terms(title: str, body: str, published: str) -> dict:
+    """Match the same proposed sandbox package, not later grants or expanded scope."""
+    if (not ("망분리" in title and "블록체인" in title)
+            or re.search(r"정정|철회|취소|특례\s*부여\s*완료|지정\s*완료", title)):
+        return {}
+    rows = source_sentences(source_reported_body(body))
+    lead = " ".join(rows[:8])
+    announcement = re.search(r"(?<!\d)(\d{1,2})일", lead)
+    start = re.search(r"(내년|새해|20\d{2}년)\s*(\d{1,2})월(?:부터)?", lead)
+    if (not announcement or not start or not re.search(r"금융위원회|금융위|금융감독원", lead)
+            or not re.search(r"혁신금융서비스.*지정.*추진", lead)):
+        return {}
+    date = recent_source_dateline(published, announcement[1])
+    if not date:
+        return {}
+    year = (int(start[1][:4]) if start[1].endswith("년") and start[1][:4].isdigit()
+            else date.year + int(start[1] == "내년" or (start[1] == "새해" and date.month == 12)))
+    excluded = any(re.search(r"스테이블코인.*(?:대상에서\s*제외|대상.*제외)", r)
+                   and all(term in r for term in ("발행", "이전", "결제", "송금")) for r in rows)
+    privacy = any("고유식별정보" in r and "개인신용정보" in r
+                  and re.search(r"직접\s*기록할\s*수\s*없", r) for r in rows)
+    isolation = any(re.search(r"업무망|전산시스템", r) and re.search(r"직접\s*연결", r)
+                    and re.search(r"없|차단", r) for r in rows)
+    dedicated = any(re.search(r"전용\s*시스템|전용시스템", r)
+                    and re.search(r"통해서만|통해(?:서)?만", r) for r in rows)
+    review = any(re.search(r"혁신성", r) and re.search(r"보안수단", r)
+                 and re.search(r"심사|평가", r) for r in rows)
+    if not all((excluded, privacy, isolation, dedicated, review)):
+        return {}
+    if re.search(r"스테이블코인.{0,50}(?:제외\s*대상에서\s*삭제|특례\s*대상에\s*포함|특례를\s*부여)", body):
+        return {}
+    return dict(agency="korean_financial_authorities", action="sandbox_designation_proposal",
+                announcement=date.isoformat(), start_month=f"{year:04d}-{int(start[2]):02d}",
+                stablecoin_excluded=True, personal_data_recording=False, direct_connection=False,
+                dedicated_gateway=True, security_review=True)
+
+
+def us_equity_close_terms(title: str, body: str, published: str) -> dict:
+    """Same US session and index closes are one wrap, even with different stock anecdotes."""
+    if (not re.search(r"뉴욕\s*증시|미국\s*증시", title)
+            or re.search(r"장중|선물|개장|전망|주간|정정|오보|시간외|장\s*마감\s*후", title)):
+        return {}
+    text = source_reported_body(body)
+    dates = {day for stamp in re.finditer(
+        r"(?<!\d)(\d{1,2})일\s*\(현지시간\)(?=[^.!?\n]{0,60}(?:뉴욕증권거래소|뉴욕증시))",
+        text[:1600]) if (day := recent_source_dateline(published, stamp[1]))}
+    if len(dates) != 1:
+        return {}
+    day = dates.pop()
+    values = {}
+    patterns = {"nasdaq": r"나스닥(?:지수)?",
+                "sp500": r"S&P\s*500|스탠더드앤드푸어스\(S&P\)500"}
+    for row in source_sentences(text)[:24]:
+        if not re.search(r"마감|거래를\s*마쳤|장을\s*마쳤", row):
+            continue
+        for name, pattern in patterns.items():
+            found = re.search(r"(?:" + pattern + r")(?![A-Za-z0-9])(?:은|는)?[^;\n]{0,100}?"
+                              r"(?:하락한|내린|상승한|오른)\s*(\d[\d,.]*(?:만[\d,.]*)?)", row)
+            if found:
+                value = korean_amount_value(found[1])
+                if not value or (name in values and values[name] != value):
+                    return {}
+                values[name] = value
+    return dict(session=day.isoformat(), market="us_equities", phase="close", **values) if len(values) == 2 else {}
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7383,6 +7457,14 @@ def source_event_identity(alert: dict) -> str:
     title = str(alert.get('source_title') or alert.get('original_news') or alert.get('news') or '')
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
+    if body:
+        for family, terms in (
+            ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
+            ("us_equity_close", us_equity_close_terms(title, body, published)),
+        ):
+            if terms:
+                digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
+                return f"source_event:v2:{family}:{digest}"
     if body and re.match(r"^\s*\[개장시황\]", body) and (snapshot := korean_index_snapshot(title, body, published)):
         digest = hashlib.sha256(json.dumps(snapshot[0], ensure_ascii=False).encode()).hexdigest()
         return f"source_event:v2:krx_index_print:{digest}"

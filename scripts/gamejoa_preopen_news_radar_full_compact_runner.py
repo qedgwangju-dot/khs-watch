@@ -6142,6 +6142,16 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"도매\s*재고", title):
+        release = next((r for r in rows[:6] if re.search(r"도매\s*재고액.*속보치", r)
+                        and "인구조사국" in r), "")
+        change = next((r for r in rows[:5] if re.search(r"도매재고.*전월.*\d+(?:\.\d+)?%.*늘", r)
+                       and not re.search(r"애널리스트|평가|분석", r)), "")
+        previous = next((r for r in rows[:8] if re.search(r"증가율은.*\d+월.*조정치", r)), "")
+        consensus = next((r for r in rows[:9] if re.search(r"시장\s*예상치.*\d+(?:\.\d+)?%", r)), "")
+        if change and release and previous and consensus:
+            return joined([change, release, previous, consensus])
+
     if re.search(r"신약|치료제|의약품", title) and re.search(r"계약|공급|기술\s*이전", title):
         action = next((r for r in rows[:4] if re.search(r"독점.*(?:공급|실시권).*계약.*체결", r)
                        and korean_title_core_aligned(title, r)), "")
@@ -6381,6 +6391,14 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    if sandbox := market_materiality.blockchain_sandbox_terms(title, body, published):
+        year, month = sandbox["start_month"].split("-")
+        return (
+            f"금융당국은 {year}년 {int(month)}월부터 블록체인 활용 혁신금융서비스 지정을 통한 망분리 규제 완화를 추진한다. "
+            "특례는 서비스 혁신성과 대체 보안수단 심사를 거치며, 스테이블코인 발행·이전·결제·송금은 제외된다. "
+            "고유식별정보·개인신용정보의 블록체인 직접 기록과 내부 업무망의 직접 연결은 금지하고, "
+            "보안통제된 전용시스템으로만 외부 접속을 허용한다."
+        )
     if terms := market_materiality.military_list_action_terms(title, body, published):
         rows = market_materiality.source_sentences(source)
         action = next((r for r in rows[:8] if terms["issuer"] in r

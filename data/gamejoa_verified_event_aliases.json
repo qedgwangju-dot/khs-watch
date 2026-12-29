@@ -2,6 +2,46 @@
   "version": 1,
   "entries": [
     {
+      "source_title": "뉴욕증시, 미국 쿠바 공격ㆍ대중 반도체 규제에 하락⋯나스닥 0.38%↓ [상보]",
+      "link": "https://www.etoday.co.kr/news/view/2666084",
+      "source_published_kst": "2026-12-29T06:25+09:00",
+      "source_body_sha256": "eea19da2d8601a38d30eb0860c1d8ceae3123b6b8104ea9d5f0f21cc38671534",
+      "source_body_digest": "a08224d107689a620930960ccac6972435c4529e9c56ec29d410000af54a41d9",
+      "source_event_identity": "source_event:v2:us_equity_close:caae19d479ee193c406a6e5c21df443d6d7175cc25ea0ee9edf1dd126b32bee9",
+      "run_id": 52389707274,
+      "message_id": 6356
+    },
+    {
+      "source_title": "금융당국, 내년부터 '블록체인 활용' 망분리 규제 특례 추진",
+      "link": "https://www.newsis.com/view/NISX20261229_0003927197",
+      "source_published_kst": "2026-12-29T12:00+09:00",
+      "source_body_sha256": "1c5c0b0a3d164fe7fabc89e3ff4ae3de52970b84c2d12d01a0b7ed8bd1021d29",
+      "source_body_digest": "449086befe00b2f7c817fc8eff60fe987156a0dd2246cec931c19a1b15c841a5",
+      "source_event_identity": "source_event:v2:financial_blockchain_sandbox:867bc4499f2be7df6336818850c620b957e0e6172668ac67bb54eb589b08b263",
+      "run_id": 52445362918,
+      "message_id": 6374
+    },
+    {
+      "source_title": "[뉴욕증시] 쿠바 공습·칩 수출통제법에 소폭 하락…'속슬' 2.2% 상승",
+      "link": "https://busan.fnnews.com/news/202612290620419176",
+      "source_published_kst": "2026-12-29T09:00+09:00",
+      "source_body_sha256": "ca7886d55014592d432a32349b43304deaff8156f4d6a1438346eccae3250c27",
+      "source_body_digest": "783c0695b7f7f4f4f36aa7079186799e2aaa94a905ae9a176082d080589b8e5d",
+      "source_event_identity": "source_event:v2:us_equity_close:caae19d479ee193c406a6e5c21df443d6d7175cc25ea0ee9edf1dd126b32bee9",
+      "run_id": 52445362918,
+      "message_id": 6374
+    },
+    {
+      "source_title": "금융권 블록체인 망분리 규제 푼다…스테이블코인은 제외",
+      "link": "https://www.etnews.com/20261229000146",
+      "source_published_kst": "2026-12-29T12:00+09:00",
+      "source_body_sha256": "4e912269e629817e4f3ad177450d62cf2a6f19889bde21ee5a7936b2d34a7ba1",
+      "source_body_digest": "092e12a5871d9f1be6b5d7b45a899b6fa117e7ca66073cc16bd44896a1b95d26",
+      "source_event_identity": "source_event:v2:financial_blockchain_sandbox:867bc4499f2be7df6336818850c620b957e0e6172668ac67bb54eb589b08b263",
+      "run_id": 52445362918,
+      "message_id": 6374
+    },
+    {
       "source_title": "코스피·코스닥 1%대 상승… 美 쿠바 공습에도 삼전닉스↑",
       "link": "https://www.mt.co.kr/stock/2026/12/29/2026122908465613647",
       "source_published_kst": "2026-12-29T09:30+09:00",
