@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 221
+VERSION = 222
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5208,6 +5208,11 @@ def non_catalyst_context(title: str, body: str) -> str:
             and not re.search(r"(?:신규|추가|증액|변경).{0,20}(?:매입\s*계획|매입\s*한도).*"
                               r"(?:의결|확정|발표)|매입\s*프로그램.*(?:조기\s*종료|완료).*공시", lead)):
         return "routine_weekly_buyback_progress_without_changed_capital_action"
+    if (re.search(r"마케팅|체험\s*공간|호텔\s*조식|조식에\s*등장", title)
+            and re.search(r"브랜드\s*체험|체험\s*마케팅|포토존|SNS\s*인증\s*이벤트", body)
+            and not commercial_award and not foreground_execution and not fresh_execution
+            and not re.search(r"실적\s*발표|영업이익|가이던스|매출.*(?:공시|발표)", title)):
+        return "brand_experience_marketing_not_new_issuer_results"
     if (re.search(r"논문.*채택|학회.*논문|학술대회.*논문", title)
             and not commercial_award and not fresh_execution
             and not re.search(r"상용\s*제품.*출시|양산.*개시|고객사.*도입|임상\s*[123]상.*결과", lead)):
