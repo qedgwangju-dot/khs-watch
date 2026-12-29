@@ -869,7 +869,7 @@ def dashboard_charts(value, state=None):
             state={}
     ref=state.get("trendforce_3q4q_pace") if isinstance(state,dict) else None
     plain="\n".join(x[0] or "" for x in rows)
-    if "TrendForce 1Q27 계약가격 전망 하향·공식 확인" in plain:ref=None
+    if any(label in plain for label in ("TrendForce 1Q27 계약가격 전망 하향·공식 확인","TrendForce 3Q26 NAND 매출 내 기업용 SSD 비중 검산")):ref=None
     if isinstance(ref,dict) and ref.get("source")=="TrendForce" and re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?",str(ref.get("as_of",""))) and str(ref.get("source_url","")).startswith("https://www.trendforce.com/"):
         specs=[]
         if re.search(r"NAND|eSSD|기업용 SSD|Enterprise SSD|낸드",plain,re.I):

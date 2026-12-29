@@ -476,6 +476,8 @@ class Dec29ImageTests(unittest.TestCase):
         self.assertEqual(cs[0]["rows"][-1],("전체 NAND",8,13,-8,-3))
         self.assertEqual(cs[2]["rows"][-2],("샌디스크",43.5))
         self.assertEqual(cs[2]["maximum"],100)
+        stale={"trendforce_3q4q_pace":{"source":"TrendForce","as_of":"2026-09","source_url":"https://www.trendforce.com/presscenter/news/20260930-13258.html","q4_total_nand_min_pct":15,"q4_total_nand_max_pct":20}}
+        self.assertFalse(any(c["kind"]=="range" for body in (price,mix) for c in m.dashboard_charts(body,state=stale)))
         for bad in (price.replace("-8~-3%","-7~-3%"),mix.replace("비중 43.5%.","비중 54.5%."),mix.replace("110.31억달러","110.13억달러")):
             with self.assertRaises(ValueError):m.dec29_evidence_charts(bad)
         with tempfile.TemporaryDirectory() as td:

@@ -97,7 +97,8 @@ jobs:
           pages=m.render_pages(w._tf_ai_report(record,w.TF_AI_BASE),pathlib.Path("out/memory_dec21_validation/ai_server_revision"))
           print("memory_png_fixture ai_server_revision pages",len(pages))
           for kind in ("price","mix"):
-              body="\n".join(w._dec29_report(kind))
+              links=([w.DEC29_PRICE_URL,w.DEC29_PRICE_TABLE,w.DEC29_NAND_PRIOR,w.DEC29_REPORT] if kind=="price" else [u for pair in (w.DEC29_NAND_SOURCES[0],w.DEC29_ESSD_SOURCES[0]) for u in pair])
+              body="\n".join(w._dec29_report(kind)+[f'• <a href="{u}">원문·첨부표</a>' for u in links])
               pages=m.render_pages(body,pathlib.Path("out/memory_dec21_validation/dec29_"+kind))
               print("memory_png_fixture dec29_"+kind,"pages",len(pages))
           PY
