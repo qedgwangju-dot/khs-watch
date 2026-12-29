@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 210
+VERSION = 211
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5180,6 +5180,20 @@ def non_catalyst_context(title: str, body: str) -> str:
                       r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
         for row in source_sentences(body)
     )
+    if (re.search(r"배당.*(?:수익|성과)|수익.*배당", title)
+            and re.search(r"매수\s*시점|매수했다면|투자\s*수익률을\s*분석", body)
+            and re.search(r"(?:매수|사들여).*(?:매도|팔았).*가정|세금과\s*거래비용을\s*반영하지", body)
+            and not re.search(r"신규|새로|추가|증액|감액|배당\s*정책\s*변경|배당\s*결정", title)
+            and not foreground_execution and not fresh_execution):
+        return "hypothetical_dividend_return_backtest_not_new_payout"
+    if (re.search(r"내년.*(?:주목|기회|유망)|투자\s*전망", title)
+            and re.search(r"대체투자\s*운용사|자산운용사|사모펀드\s*운용사", lead)
+            and re.search(r"주요\s*투자\s*테마|유망\s*투자처", lead)
+            and re.search(r"20\d{2}년\s*투자\s*전망", body)
+            and not re.search(r"목표가.*(?:상향|하향)|실적\s*추정.*(?:상향|하향)|"
+                              r"신규\s*(?:약정|펀드|투자액)|확정\s*투자", title + " " + lead)
+            and not foreground_execution and not fresh_execution and not commercial_award):
+        return "asset_manager_annual_theme_outlook_not_new_market_execution"
     past_executions = [
         row for row in source_sentences(body)
         if PAST_ACTION.search(row) and re.search(r"발표|준공|인수|투자|계약", row)

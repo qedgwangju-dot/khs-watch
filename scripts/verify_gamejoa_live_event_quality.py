@@ -2251,6 +2251,21 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_return_backtest_and_annual_theme_outlook_need_new_execution(self):
+        title = "배당금 미리 공개한 8곳, 수익 지켰나"
+        body = ("기자가 투자 수익률을 분석했다. 28일 종가에 매수해 29일 종가에 매도했다고 가정했다. "
+                "매수 시점에 따라 수익률이 달랐다. 세금과 거래비용을 반영하지 않았다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "hypothetical_dividend_return_backtest_not_new_payout")
+        self.assertFalse(m.non_catalyst_context("신규 배당 결정과 수익 전망", body))
+        title = "운용사 내년 AI 주목…투자 기회 확대"
+        body = ("대체투자 운용사는 주요 투자 테마로 AI와 국방을 꼽았다. "
+                "2027년 투자 전망에서 지난해 누적 투자액을 소개했다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "asset_manager_annual_theme_outlook_not_new_market_execution")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 신규 투자 1조원을 확정했다."))
+
     def test_old_crisis_context_is_not_a_new_macro_release(self):
         title = "[군사 공격] 33년 만의 최악 경제난"
         body = ("유엔은 지난 16일 발표한 보고서에서 경제가 11.5% 감소할 것으로 추산했다. "
