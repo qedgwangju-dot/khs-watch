@@ -5818,7 +5818,8 @@ def foreground_noise_reason(title: str, body: str) -> str:
         return "publisher_ai_reaction_without_new_sourced_event"
     hard_action = re.search(r"수주|공급계약|납품계약|실적|가이던스|투자\s*확정|양산\s*개시|"
                             r"매출액|영업이익|규제\s*시행|법안\s*통과", title)
-    if re.search(r"상표\s*(?:출원|등록)", title) and not hard_action:
+    if (re.search(r"상표\s*(?:출원|등록)", title) and not hard_action
+            and not re.search(r"심사|피해|예산|법안|정책|규제", title)):
         return "trademark_filing_without_commercial_execution"
     if (re.search(r"돌아가도|회고|소회|경영철학", title + " " + lead[:700])
             and re.search(r"인터뷰|매거진|회고|소회", lead) and not hard_action):

@@ -6,11 +6,15 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+# Keep the suite's many independent patterns cached; matching behavior is unchanged.
+re._MAXCACHE = 20000
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gamejoa_preopen_news_radar_fda_quality_runner as production
@@ -2513,7 +2517,8 @@ class IncrementalNewsTests(unittest.TestCase):
             item['published'] = '2026-10-06T15:57+09:00'
         identity = materiality.source_event_identity(hankyung)
         self.assertEqual(identity, materiality.source_event_identity(etoday))
-        self.assertEqual(identity, 'source_event:v1:us:equity_close:2026-10-05:nasdaq=27477.31:change=1.05')
+        self.assertEqual(identity, 'source_event:v1:us:equity_close:2026-10-05:nasdaq=27477.31')
+        self.assertEqual(identity, materiality.source_event_identity({**etoday, 'source_body': etoday['source_body'].replace('1.05%', '1.06%')}))
         self.assertNotEqual(identity, materiality.source_event_identity({**etoday, 'source_body': etoday['source_body'].replace('5일(현지시간)', '6일(현지시간)')}))
         self.assertNotEqual(identity, materiality.source_event_identity({**etoday, 'source_body': etoday['source_body'].replace('2만7477.31', '2만7500.00')}))
         intraday = alert('유가·美 국채 내리자…S&P500·나스닥 사상 최고치 돌파',

@@ -3333,6 +3333,8 @@ def maritime_followup_reports_core(title: str, body: str) -> str:
 
 
 def us_session_close_core(title: str, body: str, published: str) -> str:
+    if market_materiality.new_york_index_close_observation(title, body):
+        return ""
     if not market_materiality.us_equity_close_identity(dict(source_title=title, source_body=body,
                                                           body_verified=True, published=published)):
         return ""
@@ -6995,7 +6997,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     if detail := material_detail_core(title, rows):
         return detail
     if announcement := headline_money_announcement_core(title, source_rows):
-        return announcement
+        if not source_headline_event_fact(title, source, published):
+            return announcement
     if focused := headline_population_core(title, rows):
         return focused
 
