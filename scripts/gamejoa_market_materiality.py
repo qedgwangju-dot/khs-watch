@@ -360,6 +360,9 @@ def local_administration_without_execution(title: str, lead: str, evidence: list
 
 @lru_cache(maxsize=2048)
 def focus_kind(title: str) -> str:
+    if (re.search(r"군사기업|1260\s*H|국방부.{0,40}(?:명단|블랙리스트)", title or "", re.I)
+            and re.search(r"삭제|제외|편입|재지정", title or "")):
+        return "military_designation_action"
     if (re.search(r"AI", title or '', re.I)
             and re.search(r"빚|차입|대출|부채|자금\s*조달", title or '')
             and re.search(r"신용|CDS|부도\s*보험료|위험|경고|금리", title or '', re.I)):
@@ -449,6 +452,11 @@ def focus_matches(title: str, sentence: str) -> bool:
         return False
     if DENIAL_HEADLINE.search(title) and not DENIAL_SOURCE.search(sentence):
         return False
+    if focus_kind(title) == "military_designation_action":
+        action = r"제외|삭제" if re.search(r"제외|삭제", title) else r"편입|재지정|추가"
+        return bool(re.search(r"(?:미국|미)\s*국방부|펜타곤", sentence)
+                    and re.search(r"명단|블랙리스트", sentence)
+                    and re.search(r"(?:" + action + r")(?:했다|한다고\s*(?:공고했다|밝혔다)|하기로\s*했다)", sentence))
     kind = focus_kind(title)
     if kind == "commercial_order" and "예약" in title:
         if forward_booking(title, sentence):
