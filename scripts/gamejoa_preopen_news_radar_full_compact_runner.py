@@ -6142,6 +6142,72 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"영업익|영업이익|실적", title) and re.search(r"전망|추정", title):
+        for index, row in enumerate(rows[:10]):
+            if not (re.search(r"증권\s*연구원은.*리포트|증권은.*리포트", row)
+                    and re.search(r"내년\s*영업이익.*억원.*(?:추산|전망|예상)", row)
+                    and korean_title_core_aligned(title, row)):
+                continue
+            owner = re.match(r"([가-힣]{2,4})\s+\S*증권\s*연구원", row)
+            revision = next((r for r in rows[index + 1:index + 3]
+                             if re.search(r"내년\s*영업이익\s*추정치를\s*기존.*억원에서.*%.*(?:하향|상향)", r)
+                             and owner and re.match(re.escape(owner[1][0]) + r"\s*연구원은", r)), "")
+            if revision:
+                return joined([row, revision])
+
+    if re.search(r"HBM", title, re.I) and re.search(r"수요", title):
+        forecast = next((r for r in rows[:12]
+                         if re.search(r"시장조사업체.*(?:리서치|연구소)", r)
+                         and re.search(r"20\d{2}년.*HBM.*수요.*20\d{2}년\s*대비.*\d+(?:\.\d+)?배", r, re.I)
+                         and re.search(r"내다봤|예상했|전망했", r)), "")
+        if forecast:
+            mix = next((r for r in rows[:16]
+                        if re.search(r"20\d{2}년에는.*HBM3E.*%.*HBM4.*%.*(?:예상|전망)", r, re.I)), "")
+            capacity = next((r for r in rows[:18]
+                             if re.search(r"AI\s*추론.*메모리\s*용량.*중요성.*보인다", r)), "")
+            return joined([forecast, mix, capacity])
+
+    if re.search(r"계약", title) and re.search(r"증액|감액|변경", title):
+        action = next((r for r in rows[:10] if re.search(r"계약\s*금액을.*억원.*(?:확정|변경).*공시했다", r)), "")
+        change = next((r for r in rows[:10] if re.search(r"당시.*계약\s*금액.*억원.*발표.*억원.*(?:증액|감액)", r)), "")
+        scale = next((r for r in rows[:12] if re.search(r"변경된\s*계약\s*금액.*매출.*%", r)), "")
+        period = next((r for r in rows[:12] if re.search(r"계약기간은.*부터.*까지", r)), "")
+        if action and change and scale and period:
+            return joined([action, change, scale, period])
+
+    if re.search(r"사업.*(?:안갯속|불투명)|진출.*(?:지연|불투명)", title):
+        permit = next((r for r in rows[:8] if re.search(r"재무부.*첫.*거래시장\s*운영\s*허가를\s*내줬다", r)), "")
+        limit = next((r for r in rows[:8] if re.search(r"허가할\s*수\s*있는\s*사업자는\s*최대", r)), "")
+        unrelated = next((r for r in rows[:10] if re.search(r"협력을\s*밝힌\s*기업이\s*아니다", r)), "")
+        review = next((r for r in rows[:12] if re.search(r"협력사.*초기\s*서류심사.*들지\s*못했다", r)), "")
+        qualification = next((r for r in rows if re.search(r"서류의\s*적격성.*최종\s*운영\s*허가를\s*불허한\s*것은\s*아니", r)), "")
+        pending = next((r for r in rows if re.search(r"양사는.*구체적인\s*일정을\s*밝히지\s*않았다", r)), "")
+        if permit and limit and unrelated and review and qualification and pending:
+            return joined([permit, limit, unrelated, review, qualification, pending])
+
+    if re.search(r"전환사채|CB", title, re.I) and re.search(r"만기\s*전\s*취득", title):
+        action = next((r for r in rows[:6] if re.search(r"전환사채.*만기\s*전\s*취득.*공시했다", r)), "")
+        disposal = next((r for r in rows[:8] if re.search(r"취득\s*사유.*취득\s*후\s*소각할\s*예정", r)), "")
+        if action and disposal:
+            return joined([action, disposal])
+
+    if "인수" in title:
+        acquired = next((r for r in rows[:18] if re.search(r"업계에\s*따르면.*지분.*%.*인수를\s*완료했다", r)), "")
+        price = next((r for r in rows[:18] if re.search(r"거래금액은.*억원\s*안팎.*알려졌다", r)), "")
+        option = next((r for r in rows[:18] if re.search(r"잔여\s*지분.*%.*행사가격.*재평가.*산정", r)), "")
+        reversal = next((r for r in rows[:18] if re.search(r"콜옵션을\s*행사하지\s*않으면.*되살\s*수\s*있는\s*권리", r)), "")
+        if acquired and price and option and reversal:
+            return joined([acquired, price, option, reversal])
+
+    if re.search(r"CPO", title, re.I) and re.search(r"양산", title):
+        action = next((r for r in rows if re.search(r"대표는.*인터뷰.*CPO\s*파일럿.*양산\s*수주.*밝혔다", r)), "")
+        orders = next((r for r in rows if re.search(r"올해.*연간\s*신규\s*수주액.*억원.*집계", r)), "")
+        guidance = next((r for r in rows if re.search(r"대표는.*파일럿.*내년.*초기\s*양산.*가능성", r)
+                         and re.search(r"신규\s*수주.*배.*말했다", r)), "")
+        factory = next((r for r in rows if re.search(r"내년\s*\d+월\s*준공을\s*목표로.*신공장을\s*짓고", r)), "")
+        if orders and guidance and factory:
+            return joined([action, orders, guidance, factory])
+
     if re.search(r"산단|산업단지", title) and re.search(r"이전단지|계획.*승인", title):
         action = next((r for r in rows[:6] if re.search(r"산업단지계획.*변경안.*승인.*고시", r)), "")
         scope = next((r for r in rows[:8] if re.search(r"이전단지.*규모로\s*조성", r)), "")
@@ -6226,7 +6292,9 @@ def material_detail_core(title: str, rows: list[str]) -> str:
             return joined([estimate, income, pending])
 
     if re.search(r"물동량", title):
-        total = next((r for r in rows[:5] if re.search(r"항만공사.*물동량.*전년.*톤.*밝혔다", r)), "")
+        total = next((r for r in rows[:8] if re.search(r"항만공사.*물동량", r)
+                      and re.search(r"전년|작년|지난해", r)
+                      and re.search(r"\d.*(?:톤|t).*(?:기록|밝혔다)|물동량.*\d.*(?:톤|t).*%", r, re.I)), "")
         oil = next((r for r in rows[:10] if re.search(r"원유.*%.*석유정제품.*%", r)), "")
         exports = next((r for r in rows if re.search(r"차량.*%.*철강.*%.*감소", r)), "")
         if total and oil and exports:
@@ -16343,6 +16411,12 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     if not source or not core:
         return []
     errors = []
+    monetary_amount = r"\d[\d,.]*\s*(?:(?:조|억|만)?\s*(?:(?:캐나다|호주|미국|홍콩)\s*)?(?:원|달러|유로|엔)|(?:조|억)(?![가-힣]))"
+    scoped_metric = re.search(r"\d[\d,.]*(?:만\d*)?\s*(?:%|주(?!가)|bp\b)", core, re.I)
+    legal_outcome = re.search(r"부결|철회|불허|기각|해지|취소|자사주\s*매입.{0,30}종료", core)
+    if (re.search(monetary_amount, title) and re.search(monetary_amount, source)
+            and not re.search(monetary_amount, core) and not scoped_metric and not legal_outcome):
+        errors.append("headline_financial_amount_omitted_from_core")
     if re.search(r"[?？][.。]?$|(?:기자|앵커)[,，].{0,150}(?:나요|다고요|습니까)\b", core):
         errors.append("interview_question_not_a_reported_fact")
     if re.search(r"^등의\s*대량보유|[0-9]원를\s*매수", core):
@@ -17167,8 +17241,20 @@ def telegram_ack_checks(response: dict, chat_id: str, message: str, entities: li
         recipient = False
     result = response["result"]
 
+    def acknowledgement_url(value):
+        # An empty HTTP path and "/" are the same resource. Do not relax
+        # article paths, queries, fragments, scheme or entity spans.
+        raw = str(value or "")
+        try:
+            parsed = urllib.parse.urlsplit(raw)
+        except ValueError:
+            return raw
+        if parsed.scheme in {"http", "https"} and parsed.netloc and not parsed.path:
+            return urllib.parse.urlunsplit(parsed._replace(path="/"))
+        return raw
+
     def links(items):
-        return [(e.get("offset"), e.get("length"), e.get("url")) for e in items
+        return [(e.get("offset"), e.get("length"), acknowledgement_url(e.get("url"))) for e in items
                 if isinstance(e, dict) and e.get("type") == "text_link"]
 
     expected = links(entities)

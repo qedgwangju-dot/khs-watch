@@ -2078,6 +2078,22 @@ class LiveQuality(unittest.TestCase):
                 q.send_telegram(message)
             self.assertEqual(call.call_count, 1)
 
+    def test_telegram_root_url_equivalence_does_not_relax_article_or_span_checks(self):
+        message = "원문 환율"
+        link = dict(type="text_link", offset=3, length=2, url="https://rates.example")
+        def check(url, **changes):
+            response = dict(ok=True, result=dict(message_id=123, chat={"id": -789},
+                text=message, entities=[dict(link, url=url, **changes)]))
+            return q.telegram_ack_checks(response, "-789", message, [link])["links"]
+        self.assertTrue(check("https://rates.example/"))
+        for changed in ("http://rates.example/", "https://other.example/", "https://rates.example/path",
+                        "https://rates.example/?different=1", "https://rates.example/#different"):
+            self.assertFalse(check(changed))
+        self.assertFalse(check("https://rates.example/", offset=2))
+        self.assertFalse(check("https://rates.example/", length=1))
+        link["url"] = "https://news.example/article"
+        self.assertFalse(check("https://news.example/article/"))
+
     def test_runtime_success_requires_the_actual_three_telegram_checks(self):
         import verify_gamejoa_delivery_result as runtime
         folder = tg.SEEN_PATH.parent
@@ -2251,6 +2267,158 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_weekly_buyback_progress_is_not_a_new_capital_action(self):
+        title = "알파 그룹, 자사주 매입 40% 소화…누적 6억 유로"
+        body = ("알파가 한 주간 자사주를 매입했다. 이번 발표는 기존 프로그램의 "
+                "주간 진행 상황을 알리는 정례 공시다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "routine_weekly_buyback_progress_without_changed_capital_action")
+        for change in (" 신규 계획", " 한도 증액", " 매입 완료", " 조기 종료", " 소각"):
+            self.assertFalse(m.non_catalyst_context(title + change, body))
+        self.assertFalse(m.non_catalyst_context(title, body + " 추가 매입 한도 1조원을 의결했다."))
+
+    def test_attraction_staffing_is_not_a_funded_investment(self):
+        title = "경제자유구역청, 투자 유망기업에 전담 전문관 배정"
+        body = "경자청은 전문관 5명을 배치했다. 투자 의향 기업과 MOU 단계 기업의 상담을 맡는다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "investment_attraction_staffing_without_committed_market_execution")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 상장기업은 2000억원 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 이번 투자 예산 5000억원을 확정했다."))
+
+    def test_annual_platform_usage_roundup_needs_a_public_market_execution(self):
+        title = "알파, 올해 80억원 투자 유치…누적 전자처방 100만건 돌파"
+        body = "플랫폼 기업 알파는 올해 투자 유치로 누적 투자액 227억원을 기록했다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "annual_service_funding_and_usage_roundup_without_public_market_execution")
+        for extra in (" 상장기업이 지분을 취득했다고 공시했다.",
+                      " 기업공개 공모 신청을 완료했다.",
+                      " 이번 시리즈 B 투자 라운드를 마감했다.",
+                      " 오늘 300억원 공급 계약을 체결했다고 공시했다."):
+            self.assertFalse(m.non_catalyst_context(title, body + extra))
+        self.assertFalse(m.non_catalyst_context(title.replace("80억원", "2000억원"), body))
+        self.assertFalse(m.non_catalyst_context(title.replace("80억원", "1조원"), body))
+
+    def test_annual_profit_growth_keeps_a_downward_forecast_revision(self):
+        title = '교보證 "삼성전자, 내년 영업익 591兆 전망…목표가 유지"'
+        forecast = ("최보영 교보증권 연구원은 29일 리포트를 통해 삼성전자의 올해 영업이익을 "
+                    "379조9000억원, 내년 영업이익은 55.7% 늘어난 591조5000억원으로 추산했다.")
+        revision = ('최 연구원은 "SSD 주문 둔화를 반영해 내년 영업이익 추정치를 기존 '
+                    '644조2000억원에서 8.2% 하향했다"고 설명했다.')
+        expected = forecast + " " + revision
+        self.assertEqual(q.material_detail_core(title, [forecast, revision]), expected)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, expected)), telegram_core_fact=forecast)))
+        for changed in (revision.replace("최 연구원", "김 연구원"), revision.replace("내년", "올해")):
+            self.assertFalse(q.material_detail_core(title, [forecast, changed]))
+
+    def test_demand_forecast_keeps_attribution_base_year_and_target_year(self):
+        title = "주문형 칩 HBM 수요, 2028년까지 35배…다음은 용량"
+        forecast = ("29일 시장조사업체 카운터포인트리서치는 오는 2028년 AI 서버용 ASIC의 "
+                    "HBM 비트 수요가 2024년 대비 약 35배 증가할 것으로 내다봤다.")
+        mix = ("2028년에는 HBM3E가 56.3%로 과반을 차지할 것으로 예상되며, "
+               "HBM4는 22.1%, HBM4E는 15.6%의 비중이 예상된다.")
+        capacity = "AI 추론 서비스의 확대로 메모리 용량의 중요성이 점차 높아질 것으로 보인다."
+        expected = " ".join((forecast, mix, capacity))
+        self.assertEqual(q.material_detail_core(title, [forecast, mix, capacity]), expected)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, expected)), telegram_core_fact=capacity)))
+        self.assertFalse(q.material_detail_core(title, [forecast.replace("2024년 대비", "향후")]))
+        self.assertFalse(q.material_detail_core(title, [forecast.replace("내다봤다", "집계됐다")]))
+
+    def test_reviewed_cmo_revision_aliases_require_both_receipt_and_exact_body(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["source_event_identity"] == "source_event:v2:commercial_order:18832bcc7342b360709fcd900322d20544b2d9c72091d58ff4ed62f3c94f6492"]
+        self.assertEqual(len(proofs), 2)
+        self.check_delivery_proofs(proofs, "2026-12-29T19:22:47+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_research_acceptance_and_staff_housing_need_a_market_execution(self):
+        self.assertEqual(m.non_catalyst_context("알파, AI 논문 2편 채택",
+            "학회에서 메모리 70% 절감 논문이 채택됐다. 대표는 기술을 고도화하겠다고 말했다."),
+            "academic_paper_acceptance_without_commercial_execution")
+        self.assertFalse(m.non_catalyst_context("알파, AI 논문 2편 채택",
+            "학회에서 논문이 채택됐다. 오늘 고객사와 100억원 공급 계약을 체결했다고 공시했다."))
+        title = "이전 공무원에 임대주택 3000호 추가 공급"
+        body = "정부가 공무원들의 주거 부담을 덜기 위해 공무원 임대주택 3000호를 공급한다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "civil_service_housing_not_market_wide_supply_or_contractor_award")
+        self.assertFalse(m.non_catalyst_context(title, body + " 시공사 선정 후 오늘 2000억원 공급 계약을 체결했다고 공시했다."))
+
+    def test_contract_revision_core_does_not_replace_amounts_with_annual_ranking(self):
+        title = "알파, 위탁생산 계약 1800억 증액"
+        rows = ["알파는 유럽 제약사와 계약 금액을 2738억원으로 확정했다고 공시했다.",
+                "당시 계약 금액을 935억원으로 발표했지만 1803억원을 증액했다.",
+                "변경된 계약 금액은 지난해 매출의 6.01%에 해당한다.",
+                "계약기간은 올해 10월 2일부터 2031년 12월 31일까지다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertIn("headline_financial_amount_omitted_from_core", q.source_core_fact_errors(
+            dict(item((title, " ".join(rows))), telegram_core_fact="이번 증액 계약은 올해 공시 수주 중 네 번째다.")))
+
+    def test_overseas_permission_is_not_the_korean_partners_final_denial(self):
+        title = "국내 거래소의 해외 사업은 안갯속"
+        rows = ["재무부는 첫 가상자산 거래시장 운영 허가를 내줬다.",
+                "허가할 수 있는 사업자는 최대 5곳이다.",
+                "그러나 이 업체는 국내 거래소가 협력을 밝힌 기업이 아니다.",
+                "협력사들은 초기 서류심사를 통과한 5곳에도 들지 못했다.",
+                "당시 심사는 서류의 적격성을 판단한 절차로 최종 운영 허가를 불허한 것은 아니었다.",
+                "양사는 사업의 구체적인 일정을 밝히지 않았다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_monthly_port_release_is_shared_but_period_and_measurement_changes_are_not(self):
+        first = ("울산항 11월 물동량 4% 감소",
+                 "울산항만공사는 지난달 울산항 물동량이 전년 대비 4.0% 감소한 1562만 톤을 기록했다고 26일 밝혔다.")
+        second = ("11월 울산항 물동량 감소",
+                  "26일 울산항만공사에 따르면 11월 울산항 물동량은 1천562만t으로 작년보다 4.0% 줄었다.")
+        key = self.assert_one_release(first, second, "monthly_port_throughput")
+        for title, body in [
+            (first[0].replace("11월", "10월"), first[1]),
+            (first[0], first[1].replace("1562만", "1563만")),
+            (first[0], first[1].replace("4.0%", "5.0%")),
+            (first[0].replace("울산", "부산"), first[1].replace("울산", "부산")),
+            ("정정 " + first[0], first[1]),
+        ]:
+            self.assertNotEqual(key, m.source_event_identity(item((title, body))))
+        self.assertNotEqual(key, m.source_event_identity(dict(item(first), published="2027-12-26T17:00:00+09:00")))
+        self.assertFalse(m.source_event_identity(dict(item(first), body_verified=False)))
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["source_event_identity"].startswith("source_event:v2:monthly_port_throughput:")]
+        self.assertEqual(len(proofs), 2)
+        self.check_delivery_proofs(proofs, "2026-12-29T19:02:08+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_conditional_deal_and_debt_disposal_keep_economic_terms(self):
+        title = "알파, 베타 인수 추진"
+        rows = ["투자은행 업계에 따르면 알파는 베타 지분 15% 인수를 완료했다.",
+                "거래금액은 1000억원 안팎으로 알려졌다.",
+                "잔여 지분 85% 콜옵션 행사가격은 행사 시점에 재평가해 산정하기로 했다.",
+                "매도자는 콜옵션을 행사하지 않으면 지분을 되살 수 있는 권리를 확보했다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertEqual(q.material_detail_core(title, ["로그인 안내"] * 7 + rows), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])))
+        title = "알파, 11억 전환사채 만기 전 취득"
+        rows = ["알파는 11억원 전환사채를 만기 전 취득했다고 공시했다.",
+                "취득 사유는 상호 협의에 따른 것이며 취득 후 소각할 예정이라고 설명했다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertNotIn("소각했다", q.material_detail_core(title, rows))
+
+    def test_cpo_interview_keeps_order_base_attributed_forecast_and_factory_target(self):
+        title = "알파 대표, CPO 양산 전환 목표"
+        rows = ["올해 알파의 연간 신규 수주액은 890억원으로 집계됐다.",
+                '대표는 "파일럿 고객이 내년 초기 양산으로 전환할 가능성이 있어 신규 수주는 최대 2배 늘어날 수 있다"고 말했다.',
+                "내년 6월 준공을 목표로 신공장을 짓고 있다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertIn("가능성", q.material_detail_core(title, rows))
+        self.assertIn("목표", q.material_detail_core(title, rows))
+        action = '대표는 인터뷰에서 "CPO 파일럿 물량을 양산 수주로 연결하겠다"고 밝혔다.'
+        self.assertEqual(q.material_detail_core(title, [action] + rows), " ".join([action] + rows))
+
     def test_audited_issuance_terms_upgrade_only_matching_existing_receipts(self):
         proofs = [p for p in m.verified_event_aliases() if p.get("source_issuance_terms")]
         self.assertEqual(len(proofs), 2)
@@ -2593,7 +2761,8 @@ class ReceiptRepairQuality(unittest.TestCase):
 
     def test_closing_and_fiscal_aliases_require_existing_matching_receipts(self):
         proofs = [p for p in m.verified_event_aliases()
-                  if p["message_id"] in (6382, 6384)]
+                  if p["message_id"] in (6382, 6384)
+                  and not p["source_event_identity"].startswith("source_event:v2:monthly_port_throughput:")]
         self.assertEqual(len(proofs), 3)
         self.check_delivery_proofs(proofs, "2026-12-29T16:52:09+09:00")
         empty = {"seen": {}}

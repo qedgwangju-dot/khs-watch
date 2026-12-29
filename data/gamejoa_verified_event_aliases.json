@@ -1776,6 +1776,46 @@
       "source_event_identity": "source_event:v2:sovereign_issuance_plan:017c91e8b1b81d18eff5e51b75b04edd433f005e1a620363ecb6dba1d3268084",
       "run_id": 52485258939,
       "message_id": 6387
+    },
+    {
+      "source_title": "원유·자동차·철강 줄줄이 감소…울산항 11월 물동량 4%↓",
+      "link": "https://www.news1.kr/local/ulsan/6401733",
+      "source_published_kst": "2026-12-29T14:44+09:00",
+      "source_body_sha256": "7791a8f08542ccaa5a901901def5b838d5406de478d7dda120742068f1e3c7a4",
+      "source_body_digest": "e579532a669dde6100cc80ef45890df7e034b231a39796b1280952007414fcf7",
+      "source_event_identity": "source_event:v2:monthly_port_throughput:969b7f4f48e42bddc46849d72412331c2569973053921f2842601ea2864d3aa3",
+      "run_id": 52469059189,
+      "message_id": 6382
+    },
+    {
+      "source_title": "11월 울산항 물동량 4.0%↓…원유·차량·철강 약세 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261229162500057",
+      "source_published_kst": "2026-12-29T17:43+09:00",
+      "source_body_sha256": "dcba9eda67a4cba92aa8d2f01e18bb85091866fe7ca9d56ebf098b2f1f098b82",
+      "source_body_digest": "4c9bd699ee3feb654d8099e366438611f606ed8b8e870b774a1bcaee6c9f6a97",
+      "source_event_identity": "source_event:v2:monthly_port_throughput:969b7f4f48e42bddc46849d72412331c2569973053921f2842601ea2864d3aa3",
+      "run_id": 52495719568,
+      "message_id": 6390
+    },
+    {
+      "source_title": "삼성바이오로직스 수주공시 - 의약품 위탁생산계약 2,737.7억원 (매출액대비 6.01 %)",
+      "link": "https://www.hankyung.com/article/202612298969L",
+      "source_published_kst": "2026-12-29T16:45+09:00",
+      "source_body_sha256": "3e1f3cdcb15b7b021d7aea6dc4ea509c4f966ce2b17f0459b1668dafde5844bd",
+      "source_body_digest": "c870daa6cca5c130ad48bde7156c86fc542f5d8cce9488057f50f559cf03e5dd",
+      "source_event_identity": "source_event:v2:commercial_order:18832bcc7342b360709fcd900322d20544b2d9c72091d58ff4ed62f3c94f6492",
+      "run_id": 52482168861,
+      "message_id": 6386
+    },
+    {
+      "source_title": "삼성바이오, 유럽 제약사와 위탁생산 계약 1800억 증액",
+      "link": "https://www.etnews.com/20261229000462",
+      "source_published_kst": "2026-12-29T18:51+09:00",
+      "source_body_sha256": "4665aa5a10d84d39a79429906d9972d736f13460f78fd073dd0e596fc436deab",
+      "source_body_digest": "c25c1a98371d210fff5fec5214d421d31b39a6d544ff4a59a3dae016b2d65afc",
+      "source_event_identity": "source_event:v2:commercial_order:18832bcc7342b360709fcd900322d20544b2d9c72091d58ff4ed62f3c94f6492",
+      "run_id": 52499354152,
+      "message_id": 6391
     }
   ]
 }

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 217
+VERSION = 221
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5180,6 +5180,43 @@ def non_catalyst_context(title: str, body: str) -> str:
                       r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
         for row in source_sentences(body)
     )
+    if (re.search(r"전담\s*(?:전문관|직원|담당자).*(?:배정|배치)|투자유치\s*책임관리제", title)
+            and re.search(r"경제자유구역청|경자청|지자체|시청|도청", title + " " + lead)
+            and not commercial_award and not foreground_execution and not fresh_execution):
+        return "investment_attraction_staffing_without_committed_market_execution"
+    annual_service_funding = (
+        re.search(r"올해|연간", title) and re.search(r"투자\s*유치", title)
+        and re.search(r"누적.*(?:처방|가입자|이용자|회원|다운로드)", title)
+        and re.search(r"플랫폼\s*기업|스타트업|창업기업", lead)
+    )
+    if annual_service_funding:
+        major_funding = any(
+            amount[2] == "원" and Decimal(korean_amount_value(amount[1]) or "0") >= 100000000000
+            for amount in re.finditer(SOURCE_MONEY, title)
+        )
+        public_execution = re.search(
+            r"상장사|상장\s*기업|코스피|코스닥|공시|"
+            r"(?:기업공개|IPO).{0,20}(?:신청|승인|공모)|"
+            r"(?:신규|이번).{0,25}(?:시리즈\s*[A-F]|투자\s*라운드).{0,25}(?:완료|마감)",
+            title + " " + lead, re.I,
+        )
+        if not major_funding and not public_execution and not commercial_award and not fresh_execution:
+            return "annual_service_funding_and_usage_roundup_without_public_market_execution"
+    if (re.search(r"자사주\s*매입", title) and re.search(r"누적|소화|집행|진행", title)
+            and re.search(r"기존\s*프로그램.*주간\s*진행|정례\s*(?:진행\s*보고|공시)", body)
+            and not re.search(r"신규|증액|완료|종료|소각|한도\s*변경", title)
+            and not re.search(r"(?:신규|추가|증액|변경).{0,20}(?:매입\s*계획|매입\s*한도).*"
+                              r"(?:의결|확정|발표)|매입\s*프로그램.*(?:조기\s*종료|완료).*공시", lead)):
+        return "routine_weekly_buyback_progress_without_changed_capital_action"
+    if (re.search(r"논문.*채택|학회.*논문|학술대회.*논문", title)
+            and not commercial_award and not fresh_execution
+            and not re.search(r"상용\s*제품.*출시|양산.*개시|고객사.*도입|임상\s*[123]상.*결과", lead)):
+        return "academic_paper_acceptance_without_commercial_execution"
+    if (re.search(r"공무원.*(?:임대주택|주거)|(?:임대주택|주거).*공무원", title)
+            and re.search(r"이전|전용|복지", title + " " + lead)
+            and not commercial_award
+            and not re.search(r"상장사|시공사.*선정|전국.*공급계획|건설.*수주", title + " " + lead)):
+        return "civil_service_housing_not_market_wide_supply_or_contractor_award"
     if (re.search(r"기술\s*개발.*(?:경쟁력|강화)", title)
             and re.search(r"연구개발.*일환|알고리즘을\s*개발하고", lead)
             and re.search(r"기술\s*개발에\s*나섰다", lead)
@@ -7759,6 +7796,36 @@ def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
                 deduction_limit_income_manwon=int(higher[1])*10000+int(higher[2]))
 
 
+def monthly_port_throughput_terms(title: str, body: str, published: str) -> dict:
+    """Identify one authority's monthly total, not a port-wide news theme."""
+    port = re.search(r"([가-힣]{2,8}항)(?=\s|의|에서|물동량)", title)
+    month = re.search(r"(?<!\d)(1[0-2]|[1-9])월", title)
+    observed = re.match(r"(20\d{2})-(\d{2})-", published)
+    if not port or not month or not observed or "물동량" not in title:
+        return {}
+    if re.search(r"정정|오보|수정치|확정치", title):
+        return {}
+    year = int(observed[1]) - (int(month[1]) > int(observed[2]))
+    explicit_year = re.search(r"(20\d{2})년\s*" + month[1] + r"월", title)
+    if explicit_year:
+        year = int(explicit_year[1])
+    authority = port[1] + "만공사"
+    for row in source_sentences(source_reported_body(body)):
+        if (authority not in row or "물동량" not in row
+                or not re.search(r"전년|작년|지난해", row)
+                or not re.search(r"지난달|(?<!\d)" + month[1] + r"월", row)):
+            continue
+        if "지난달" in row and int(month[1]) != (int(observed[2]) - 2) % 12 + 1:
+            continue
+        volume = re.search(r"(\d[\d,.천백십만억]*)(?:\s*)(?:톤|t)(?![a-z])", row, re.I)
+        change = re.search(r"(\d+(?:\.\d+)?)%\s*(감소|줄|증가|늘)", row)
+        if volume and change and (tonnes := korean_amount_value(volume[1])):
+            delta = Decimal(change[1]) * (-1 if change[2] in ("감소", "줄") else 1)
+            return dict(authority=authority, port=port[1], year=year, month=int(month[1]),
+                        tonnes=tonnes, yoy_percent=str(delta.normalize()))
+    return {}
+
+
 def sovereign_issuance_observation(title: str, body: str, published: str) -> dict:
     """Keep shared plan terms even when a report omits one issuance component."""
     if not re.search(r"국고채|국채", title) or re.search(r"정정|철회|취소|계획\s*변경|추가\s*발행", title):
@@ -7843,6 +7910,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("monthly_port_throughput", monthly_port_throughput_terms(title, body, published)),
             ("sovereign_issuance_plan", sovereign_issuance_plan_terms(title, body, published)),
             ("ceasefire_attack_warning", ceasefire_attack_warning_terms(title, body, published)),
             ("income_tax_fiscal_estimate", income_tax_fiscal_estimate_terms(title, body, published)),
