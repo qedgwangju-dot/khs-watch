@@ -2251,6 +2251,36 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_local_building_finish_rule_needs_material_market_contract(self):
+        title = "알파시, 창고용 가설건축물 마감재료 규제 완화"
+        body = "'알파시 건축 조례'를 개정해 강판 사용을 허용한다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "municipal_building_finish_rule_without_material_market_transmission")
+        self.assertFalse(m.non_catalyst_context(title, body + " 신규 공급 계약 금액은 800억원이다."))
+
+    def test_regional_production_release_retains_year_population_and_real_growth(self):
+        title = "반도체 호황에 수도권 생산비중 53.3% 역대 최대"
+        rows = [
+            "국가데이터처가 29일 발표한 '2025년 지역소득(잠정)'에 따르면 작년 전국의 지역내총생산(명목)은 2천680조원으로 전년보다 4.4% 증가했다.",
+            "인천까지 수도권이 1천429조원으로 전국의 53.3%를 차지했다.",
+            "수도권 실질 성장률은 2.0%로 비수도권(0.2%)보다 1.8%p 높았다.",
+        ]
+        core = q.material_detail_core(title, rows)
+        for token in ("2025년", "잠정", "명목", "2천680조원", "1천429조원", "53.3%", "실질", "0.2%"):
+            self.assertIn(token, core)
+        self.assertFalse(core.startswith("인천까지"))
+
+    def test_supply_chain_entry_keeps_indirect_channel_and_no_sales_yet(self):
+        title = "알파산업, 로봇업체 공급망 진입"
+        rows = ["알파산업은 홈페이지 고객 명단에 베타로봇을 추가했다.",
+                '알파산업 관계자는 "직접 공급하는 것은 아니고 1차 협력사를 통해 납품한다"고 설명했다.',
+                '이 관계자는 "아직 로봇 매출은 발생하지 않았지만 내년부터 매출을 기대한다"고 설명했다.']
+        core = q.material_detail_core(title, rows)
+        self.assertEqual(core, " ".join(rows))
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, core)), telegram_core_fact=core)))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, core)), telegram_core_fact=rows[1])))
+
     def test_blockchain_sandbox_rewrites_share_only_the_same_stage_and_scope(self):
         first = ("금융당국, 내년부터 블록체인 활용 망분리 규제 특례 추진",
                  "29일 금융위원회는 망분리 규제 완화를 추진한다고 밝혔다. 내년 1월부터 블록체인 활용 혁신금융서비스 지정 절차를 추진한다. "

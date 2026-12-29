@@ -6142,6 +6142,22 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"수도권.*생산\s*비중", title):
+        release = next((r for r in rows if re.search(r"20\d{2}년\s*지역소득.*잠정", r)
+                        and "지역내총생산" in r and "명목" in r and "발표" in r), "")
+        share = next((r for r in rows if re.search(r"인천까지\s*수도권이.*전국의.*%.*차지", r)), "")
+        growth = next((r for r in rows if re.search(r"수도권\s*실질\s*성장률.*비수도권.*%", r)), "")
+        if release and share and growth:
+            share = re.sub(r"^인천까지\s*수도권이", "수도권의 명목 지역내총생산은", share)
+            return joined([release, share, growth])
+
+    if re.search(r"공급망\s*진입", title):
+        customer = next((r for r in rows[:8] if re.search(r"홈페이지.*고객\s*명단.*추가", r)), "")
+        channel = next((r for r in rows[:8] if re.search(r"직접\s*공급.*아니.*1차\s*협력사.*납품", r)), "")
+        timing = next((r for r in rows[:8] if re.search(r"아직.*매출.*발생하지\s*않.*내년.*매출.*기대", r)), "")
+        if customer and channel and timing:
+            return joined([customer, channel, timing])
+
     if re.search(r"도매\s*재고", title):
         release = next((r for r in rows[:6] if re.search(r"도매\s*재고액.*속보치", r)
                         and "인구조사국" in r), "")

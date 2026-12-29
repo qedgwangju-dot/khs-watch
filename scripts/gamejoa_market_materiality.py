@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 203
+VERSION = 204
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5141,6 +5141,11 @@ def non_catalyst_context(title: str, body: str) -> str:
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (re.search(r"가설건축물|창고용\s*건축물", title)
+            and re.search(r"마감재료|마감재|외장재", title)
+            and re.search(r"(?:시|군|구)\s*건축\s*조례", lead)
+            and not quantified_business_action):
+        return "municipal_building_finish_rule_without_material_market_transmission"
     if (re.search(r"환율", title) and re.search(r"내년.*가능할까|안착\s*가능", title)
             and re.search(r"금융권\s*등에\s*따르면.*연평균.*전망", lead)
             and not re.search(r"(?:증권|은행|연구원|기관).{0,50}전망.{0,20}(?:상향|하향|수정|제시)", lead)):
