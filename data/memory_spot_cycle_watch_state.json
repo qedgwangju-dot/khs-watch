@@ -2551,11 +2551,17 @@
       "source": "테크42",
       "published_kst": "2026-12-29T09:19:39+09:00",
       "first_seen_kst": "2026-12-29T11:41:10+09:00"
+    },
+    "b4a39bdc7e649f2c54950957": {
+      "title": "US Curbs Speed China's AI Self-Sufficiency; Advanced Nodes, HBM Are Bottlenecks Dec 29, 2026 | PDF US AI controls on China are moving into legislation. The pending bill is expected to become law automatically after the review period ends on New Year's Day. China's AI chip market will shift faster t...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-29T09:00:00+09:00",
+      "first_seen_kst": "2026-12-29T19:17:16+09:00"
     }
   },
-  "updated_at_kst": "2026-12-29T13:04:50+09:00",
-  "last_scan_count": 23,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-29T19:17:26+09:00",
+  "last_scan_count": 24,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2615,31 +2621,43 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-29T11:41:40+09:00",
+  "last_successful_delivery_kst": "2026-12-29T19:17:53+09:00",
   "telegram_message_ids": [
-    838,
-    839
+    841,
+    842,
+    843,
+    844,
+    845,
+    846
   ],
-  "telegram_message_id": 839,
+  "telegram_message_id": 846,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      838,
-      839
+      841,
+      842,
+      843,
+      844,
+      845,
+      846
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-29T11:41:40+09:00",
-    "alert_signature": "1993eb69112df29c02bd7d187344b827f59c659c9b208a9cede67b17da7fcce0",
+    "confirmed_at_kst": "2026-12-29T19:17:53+09:00",
+    "alert_signature": "70faffe91fee56642af843b87d5a1bf9ac4faa2991b04338153b6b118b8af508",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      838,
-      839
+      841,
+      842,
+      843,
+      844,
+      845,
+      846
     ],
-    "photo_count": 2
+    "photo_count": 6
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3856,10 +3874,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-29T12:59:18+09:00",
+    "started_at_kst": "2026-12-29T19:12:00+09:00",
     "rss_error_count": 0,
-    "run_id": "52444358095",
-    "finished_at_kst": "2026-12-29T13:05:13+09:00",
+    "run_id": "52497141223",
+    "finished_at_kst": "2026-12-29T19:17:58+09:00",
     "complete": false,
     "source_held": true
   },
@@ -4044,5 +4062,90 @@
         }
       }
     }
+  },
+  "memory_dec29_price_and_essd_mix": {
+    "price_id": "tf-20261229-1q27-price-confirmation-v1",
+    "price_rows": [
+      [
+        "범용 DRAM",
+        10,
+        15,
+        3,
+        8
+      ],
+      [
+        "HBM Blended",
+        15,
+        20,
+        10,
+        15
+      ],
+      [
+        "전체 NAND",
+        8,
+        13,
+        -8,
+        -3
+      ]
+    ],
+    "nand_prior": [
+      -5,
+      0
+    ],
+    "nand_latest": [
+      -8,
+      -3
+    ],
+    "price_sources": [
+      "https://www.trendforce.com.tw/presscenter/news/20261229-13374.html",
+      "https://img.trendforce.com.tw/EDM/2026/12/20261229_094125_1.jpg",
+      "https://www.trendforce.com/presscenter/news/20261119-13314.html",
+      "https://www.trendforce.com/research/download/RP261223FW"
+    ],
+    "price_grade": "manual_official_table_20261229_runtime_body_attachment_identity",
+    "as_of": "2026-12-29",
+    "mix_id": "tf-3q26-nand-essd-revenue-ratio-20261202-07-v1",
+    "mix_period": "2026Q3",
+    "mix_rows_usd_m": [
+      [
+        "삼성전자",
+        19210.0,
+        28000.0
+      ],
+      [
+        "SK하이닉스 그룹",
+        13472.7,
+        17708.9
+      ],
+      [
+        "마이크론",
+        11602.0,
+        14500.0
+      ],
+      [
+        "키옥시아",
+        6606.0,
+        15012.0
+      ],
+      [
+        "샌디스크",
+        4800.0,
+        11031.0
+      ]
+    ],
+    "mix_pct": {
+      "삼성전자": 68.6,
+      "SK하이닉스 그룹": 76.1,
+      "마이크론": 80.0,
+      "키옥시아": 44.0,
+      "샌디스크": 43.5
+    },
+    "mix_sources": [
+      "https://www.trendforce.com.tw/presscenter/news/20261202-13334.html",
+      "https://img.trendforce.com.tw/EDM/2026/12/20261202_112351_1.jpg",
+      "https://www.trendforce.com.tw/presscenter/news/20261207-13340.html",
+      "https://img.trendforce.com.tw/EDM/2026/12/20261207_113752_1.jpg"
+    ],
+    "mix_grade": "manual_official_tables_20261229_runtime_body_attachment_identity"
   }
 }
