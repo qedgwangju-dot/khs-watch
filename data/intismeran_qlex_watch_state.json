@@ -526,11 +526,21 @@
       "reason": "ValueError:publisher original unavailable",
       "retry_at": "2026-12-29T05:01:47+00:00",
       "attempt_count": 4
+    },
+    {
+      "source": "Google News",
+      "title": "Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM - NewsBreak: Local News & Alerts",
+      "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9xT2lSbkNBZ29WMURVMzctbkVEY1RPZmVuLVVXU0xHbHpjdl9UdTdzYmhLOFlxc1ZOYWFrS3dCekRPSDN2Zmx4WVV0TlpqUDVOemloZWNlZw?oc=5",
+      "published": "Thu, 24 Dec 2026 13:20:22 GMT",
+      "text": "Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM NewsBreak: Local News & Alerts",
+      "reason": "ValueError:publisher original unavailable",
+      "retry_at": "2026-12-29T04:27:27+00:00",
+      "attempt_count": 1
     }
   ],
   "candidate_retry_health": {
-    "unverified": 14,
-    "deferred": 14,
+    "unverified": 15,
+    "deferred": 15,
     "prepared": 0
   },
   "supplemental_reports": {
@@ -550,29 +560,29 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2026-12-29T12:16:53+09:00",
+  "last_regulatory_check_kst": "2026-12-29T12:57:27+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
     "news_failed": 0
   },
   "last_attempt_health": {
-    "news_succeeded": 34,
-    "news_failed": 1,
+    "news_succeeded": 31,
+    "news_failed": 4,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 14,
-      "deferred": 14,
+      "unverified": 15,
+      "deferred": 15,
       "prepared": 0
     },
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2026-12-29T12:16:53+09:00",
-  "last_registry_check_kst": "2026-12-29T12:16:53+09:00",
-  "last_issuer_check_kst": "2026-12-29T12:16:53+09:00",
+  "last_registry_attempt_kst": "2026-12-29T12:57:27+09:00",
+  "last_registry_check_kst": "2026-12-29T12:57:27+09:00",
+  "last_issuer_check_kst": "2026-12-29T12:57:27+09:00",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
       "source": "https://www.proactiveinvestors.com/companies/news/1103769/moderna-and-merck-cancer-vaccine-clears-early-test-in-bladder-cancer-1103769.html",
@@ -896,11 +906,11 @@
       "status": "same_regulatory_event",
       "reason": "Same BLA acceptance, priority review and June 28 2027 action date.",
       "audit_date": "2026-12-26",
-      "fingerprint": "c74f6931b97f11c53304d03cc2d6fd036944144e628b781825e5377351c85a74",
+      "fingerprint": "b33082ebdad438d2aedd89c6ddff982ca17d1b9427763bfb2d12a139e32266cd",
       "observation": {
         "source": "Bing News",
         "title": "Merck and Moderna win FDA priority review for intismeran plus Keytruda in melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b332623c308431fa8ecae1b6fcf2ee8&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b332fa41eea4d96bf502dd6de150caa&url=https%3a%2f%2fwww.marketscreener.com%2fnews%2fmerck-and-moderna-win-fda-priority-review-for-intismeran-plus-keytruda-in-melanoma-ce7850d3d18aff26&c=2088218599304687093&mkt=en-us",
         "published": "Tue, 22 Dec 2026 03:53:00 GMT",
         "text": "Merck and Moderna obtain FDA priority review for intismeran autogene plus Keytruda in resected stage IIB-IV melanoma, with a PDUFA date of June 28, 2027 06:46am US FDA grants priority review to Merck, ...",
         "reason": "",
@@ -1209,12 +1219,12 @@
       "audit_date": "2026-12-29",
       "publication": "2026-12-28",
       "analyst_context": "Piper Sandler reiterated Overweight and $305 target; expects new studies beyond lung and kidney cancer. Citi $80 Sell and RBC $145 Sector Perform cited as earlier counterviews. No new clinical milestone in this article.",
-      "fingerprint": "b59297f88a648bc0f891e55238f3b49d93a78fde7c25fe620c38cf2814e17c0f",
+      "fingerprint": "a9710d04f03ee3cf0a10d67886c0e4b8eb7fa3667e8c1662d2933c585b12aca7",
       "observation": {
         "source": "Google News",
         "title": "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says - Stocktwits",
         "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxOYTlpbnIzaXRrblVMWGh3UHVDOXFGZkpHSWpWTEFSeUlmOXlkZUhvUHA3RkRaNFliOUNfXzJyU3dieFBYZTNtRGJhOGhfYTB3MGFsOVRXVUJSZWxwZWg5Rm9mSmVnM2kzakZXRWR4NHhEcGZzNV8xbUFtMzR0alRRT3JBQXczaXFsQWZZNFFVbDNpY3BHV09ULVhKMWJWRV9PdGxVSUh0aDZ5d2Y1QTB5dkF2MVdLUGtMRE5EY3NPWkxHQ2FHLUs3ZnlYeG9wUjh0VF9UTDRRYzVTc295RVRwazltLVRnT0hZb0tBT1R4cw?oc=5",
-        "published": "Mon, 28 Dec 2026 14:18:28 GMT",
+        "published": "Mon, 28 Dec 2026 14:15:30 GMT",
         "text": "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melanoma, Bladder Cancer, Piper Sandler Says Stocktwits",
         "reason": "",
         "retry_at": ""
