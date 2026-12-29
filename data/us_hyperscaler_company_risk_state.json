@@ -84,11 +84,13 @@
     "active_event_count": 2,
     "window_days": 30
   },
-  "last_fx_krw_per_usd": 1333.804212,
+  "last_fx_krw_per_usd": 1338.595884,
   "fx_source": "ER-API",
   "last_event_count": 3,
-  "last_errors": [],
-  "updated_at_utc": "2026-12-28T20:29:32+00:00",
+  "last_errors": [
+    "DataOne NJDEP 최종 합의 공식 원문: ValueError"
+  ],
+  "updated_at_utc": "2026-12-29T02:05:55+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -401,20 +403,13 @@
       "queued_at_utc": "2026-12-21T23:12:09+00:00"
     }
   },
-  "last_check_status": "new_change",
+  "last_check_status": "partial_source_error",
   "successful_queries": 30,
-  "failed_queries": 0,
+  "failed_queries": 1,
   "verification_pending_events": {},
-  "original_read_attempts": 4,
+  "original_read_attempts": 0,
   "rss_discovery_rows": {
-    "Amazon/AWS": [
-      {
-        "title": "New Jersey Fines DataOne Nearly 2 Million Dollars - cwibc.co.id",
-        "source": "cwibc.co.id",
-        "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1VOExfajBlTzhTWlV4dVBUNy1kYWlpVzlkQVBzRjRvdkswZ095MFZUc2xyX0xDODEtbGdJSndQOGhBc0V6S0ROMThmQ25nX1Qta2lVM0Ixb1lFWTJMeWxmQmJsQW5xSUk?oc=5",
-        "published": "2026-12-22T00:29:48+00:00"
-      }
-    ],
+    "Amazon/AWS": [],
     "Microsoft": [
       {
         "title": "Microsoft sued over AI data center’s alleged round-the-clock racket - Digg",
@@ -469,24 +464,6 @@
         "source": "Neowin",
         "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPMjc0cFYzS2g4TE5rVUp1R3dsa0lsdUtUdGZQWVozc3V0bnM1c2kxSGlheDZmWFo3cmFvZGh0bTlDd0NVZ0lhUkZlTnAtRHpybmFjVVhDZ1J1TW9Obm9Zc0NZTHVEMHY0WUtPWVgtMTE5M0VQU1VlWWVja3JjRnVKUloybUJOZzE5Z205NG9sOHY?oc=5",
         "published": "2026-12-22T04:36:00+00:00"
-      },
-      {
-        "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines - New Jersey Monitor",
-        "source": "New Jersey Monitor",
-        "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTFB1MHo5cnJINDdzNkhNSDBmbkxRVW5BOFQtZG5KRV82am5zVGcyOHo3ZFF4OE1WWFdSZHNNSmN3T3dja1pUTk5Ia3p2YmtrU0UxV0VWOXNWa29vTU1GajJzc2E4Yl9wdUZvdnczNUtzWXNEOURK?oc=5",
-        "published": "2026-12-22T00:47:03+00:00"
-      },
-      {
-        "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
-        "source": "New Jersey 101.5",
-        "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9VVUh4R1RRN3ktSklFTDYzOEYxMTkyZUtrY095Mno5WFNmZ1R4V1JOV2FLaUlpZDdubU1iOFJWRlBTZ0d4WDk1ZGw0NlZiV0VVTkVuOFRZNTdkOXdVU002Nw?oc=5",
-        "published": "2026-12-22T00:13:29+00:00"
-      },
-      {
-        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations - WHYY",
-        "source": "WHYY",
-        "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNWTBFOFpBSDVsbjlNU29FTUZMMk9JWXdzWDU3NDMzOEZpX092NFBzQ1ZDWFl6RThYRlMySHdrYVQ3bDhYQ0VDUDFRWGtXWktHVi1sTFdtMHRDbDdCQU1lby1Ja2p0b3B0LUs2QmlBZkJvZTdZOXRPdHJiTTczVDRZM0ZGdw?oc=5",
-        "published": "2026-12-21T23:28:49+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -519,48 +496,6 @@
         "source": "PhillyVoice",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ddffb0ded44bf90ebbbc3139c4edc&url=https%3a%2f%2fwww.phillyvoice.com%2fvineland-dataone-center-fined-violations-new-jersey%2f&c=16214956484727176041&mkt=en-us",
         "published": "2026-12-22T11:05:00+00:00"
-      },
-      {
-        "title": "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators - gadget.qoo10.co.id",
-        "source": "gadget.qoo10.co.id",
-        "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNQXk3Wi03OFR5czlDR0FWcEp5YXlWR0tIMmhJUGtNZHFxTHdJcVUzeWpOYm1DUU43NEp5MGg4ZHNmLTZqTmRrdWd5c09pdFRTeDNMTkNweUYzc3VFRk80d2g2eUgwZ0J6NC1pT2NWMEFoekVMZ1Y1aDQ4VFhoeW5uMHNuQVBSS01mWVBMRnlqcjI?oc=5",
-        "published": "2026-12-22T00:30:29+00:00"
-      },
-      {
-        "title": "New Jersey Fines DataOne Nearly 2 Million Dollars - cwibc.co.id",
-        "source": "cwibc.co.id",
-        "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1VOExfajBlTzhTWlV4dVBUNy1kYWlpVzlkQVBzRjRvdkswZ095MFZUc2xyX0xDODEtbGdJSndQOGhBc0V6S0ROMThmQ25nX1Qta2lVM0Ixb1lFWTJMeWxmQmJsQW5xSUk?oc=5",
-        "published": "2026-12-22T00:29:48+00:00"
-      },
-      {
-        "title": "Vineland data center settles; will pay fine for permit violations",
-        "source": "Yahoo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b32a3ddc79d4ceba899733c3f44e2ba&url=https%3a%2f%2fwww.yahoo.com%2fnews%2fus%2farticles%2fvineland-data-center-settles-pay-082251520.html&c=1403984794759434558&mkt=en-us",
-        "published": "2026-12-22T00:22:00+00:00"
-      },
-      {
-        "title": "Vineland data center settles; will pay fine for permit violations",
-        "source": "Yahoo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ddffb0ded44bf90ebbbc3139c4edc&url=https%3a%2f%2fwww.yahoo.com%2fnews%2fus%2farticles%2fvineland-data-center-settles-pay-082251520.html&c=1403984794759434558&mkt=en-us",
-        "published": "2026-12-22T00:22:00+00:00"
-      },
-      {
-        "title": "Vineland data center settles; will pay fine for permit violations",
-        "source": "Yahoo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2aacd86f90447db49ce0919028def2&url=https%3a%2f%2fwww.yahoo.com%2fnews%2fus%2farticles%2fvineland-data-center-settles-pay-082251520.html&c=1403984794759434558&mkt=en-us",
-        "published": "2026-12-22T00:22:00+00:00"
-      },
-      {
-        "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
-        "source": "New Jersey 101.5",
-        "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9VVUh4R1RRN3ktSklFTDYzOEYxMTkyZUtrY095Mno5WFNmZ1R4V1JOV2FLaUlpZDdubU1iOFJWRlBTZ0d4WDk1ZGw0NlZiV0VVTkVuOFRZNTdkOXdVU002Nw?oc=5",
-        "published": "2026-12-22T00:13:29+00:00"
-      },
-      {
-        "title": "AVAIO Digital expands lawsuit, seeking to exempt its entire data center project from county regulations - Arkansas Times",
-        "source": "Arkansas Times",
-        "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxPRE1lTWxMeGxoY1h3c29xdmFudzFhNlJvWlFZLUpJWV9MeFR1SWRQMy1yT081bll3WVNDRHU5OEdHS1VOWnp6Wmd5MnJZYkFwR1BONW5VTVM2NEJ3ZThZVmlwU2g4cEtub1NHQWluS2d2R3dZZDJNajFzRDlNS1o3S1dkSWN3a0ZtY2tFVkZNUTgyOHY2Mld1ZXdvYkdvYUJkZlU5M0ZSSWJIOFdacTVNTGNORG9XQlZzd2xhbEFhSVBWZlZrTjdXQWtmRjRfVUFxM3p1NkUxVEdyU2tKV0ZyY01n?oc=5",
-        "published": "2026-12-21T22:32:01+00:00"
       }
     ],
     "Meta": [
@@ -569,18 +504,6 @@
         "source": "www.techtimes.co.uk",
         "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxOUm5wREo2WkZwaWtJc0FpQjkyRmNKN2E2aGRIR0V1S0pvOFd5V2d0V2tTREdtdW9uM002QzB0anJzS3BaelEyLTFpUV82c2llWXNLd2FJZ2t3MjJha1NuekxDSUUxRHhhNHVmTDlydVN2YUZfZ01Jd0xRbnBNLTFoTmhvTlFQVjU0YWc?oc=5",
         "published": "2026-12-26T13:57:09+00:00"
-      },
-      {
-        "title": "New Jersey Fines DataOne Nearly $2 Million Over Unpermitted Gas Generators - gadget.qoo10.co.id",
-        "source": "gadget.qoo10.co.id",
-        "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNQXk3Wi03OFR5czlDR0FWcEp5YXlWR0tIMmhJUGtNZHFxTHdJcVUzeWpOYm1DUU43NEp5MGg4ZHNmLTZqTmRrdWd5c09pdFRTeDNMTkNweUYzc3VFRk80d2g2eUgwZ0J6NC1pT2NWMEFoekVMZ1Y1aDQ4VFhoeW5uMHNuQVBSS01mWVBMRnlqcjI?oc=5",
-        "published": "2026-12-22T00:30:29+00:00"
-      },
-      {
-        "title": "Vineland data center settles; will pay fine for permit violations",
-        "source": "Yahoo",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2bdbde8ad545b4b153803826dee8ae&url=https%3a%2f%2fwww.yahoo.com%2fnews%2fus%2farticles%2fvineland-data-center-settles-pay-082251520.html&c=1403984794759434558&mkt=en-us",
-        "published": "2026-12-22T00:22:00+00:00"
       }
     ],
     "Oracle": [
@@ -669,30 +592,12 @@
         "source": "NJ.com, True New Jersey (English) - News on MSN",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3184be59a845b5904d770eadb71b53&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fneighbors-said-the-noise-was-torture-now-nj-is-making-massive-data-center-pay-nearly-2m%2far-AA2k6RNZ&c=12296668348075860992&mkt=en-us",
         "published": "2026-12-22T08:58:58+00:00"
-      },
-      {
-        "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines - New Jersey Monitor",
-        "source": "New Jersey Monitor",
-        "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTFB1MHo5cnJINDdzNkhNSDBmbkxRVW5BOFQtZG5KRV82am5zVGcyOHo3ZFF4OE1WWFdSZHNNSmN3T3dja1pUTk5Ia3p2YmtrU0UxV0VWOXNWa29vTU1GajJzc2E4Yl9wdUZvdnczNUtzWXNEOURK?oc=5",
-        "published": "2026-12-22T00:47:03+00:00"
-      },
-      {
-        "title": "Vineland data center generators to shut down in phases under $2M NJ settlement - New Jersey 101.5",
-        "source": "New Jersey 101.5",
-        "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9VVUh4R1RRN3ktSklFTDYzOEYxMTkyZUtrY095Mno5WFNmZ1R4V1JOV2FLaUlpZDdubU1iOFJWRlBTZ0d4WDk1ZGw0NlZiV0VVTkVuOFRZNTdkOXdVU002Nw?oc=5",
-        "published": "2026-12-22T00:13:29+00:00"
-      },
-      {
-        "title": "Vineland data center to pay $2 million to New Jersey over environmental violations - WHYY",
-        "source": "WHYY",
-        "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNWTBFOFpBSDVsbjlNU29FTUZMMk9JWXdzWDU3NDMzOEZpX092NFBzQ1ZDWFl6RThYRlMySHdrYVQ3bDhYQ0VDUDFRWGtXWktHVi1sTFdtMHRDbDdCQU1lby1Ja2p0b3B0LUs2QmlBZkJvZTdZOXRPdHJiTTczVDRZM0ZGdw?oc=5",
-        "published": "2026-12-21T23:28:49+00:00"
       }
     ]
   },
-  "rss_rows_received": 35,
-  "rss_rows_retained": 44,
-  "rss_unpaired_rows": 38,
+  "rss_rows_received": 19,
+  "rss_rows_retained": 28,
+  "rss_unpaired_rows": 28,
   "rss_cache_overflow": 0,
-  "rss_candidate_groups": 1
+  "rss_candidate_groups": 0
 }
