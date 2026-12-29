@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-29T14:47:25+09:00",
+  "last_checked_kst": "2026-12-29T15:48:06+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -262,12 +262,20 @@
         "run_id": "49701297676",
         "confirmed_at_kst": "2026-12-16T11:25:35+09:00"
       }
+    },
+    "da89420299436d511be02ce9a1d62f4d": {
+      "status": "queued",
+      "keys": [
+        "8ce9f8719a14dd08045f6252"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-29 15:48 KST\n신규 핵심 변화: 1건\n\n1. [투자·지분·인수] 디딤, 리벨리온과 국산 NPU 공략…AIDC 관리시장 넓힌다 - 데이터투자\n- 출처: 데이터투자\n- 공개시각: 2026-12-29T15:08+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMic0FVX3lxTFBHLVhOdEFsd3ZHbC1jekEwZUIwV2hrT1BwUzdjOTc5WUcyOFA5Ty0yejJoMXh1N3JDRW5hNzFIYTNjcHNaek1rd3N5MGFEZk9BOWVVR3RxNi1jMjE5UlFEX2tRQ2tuM2FRQk81d05MN1k5OWs?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-29T15:48:06+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-29T14:47:25+09:00",
-  "last_complete_check_kst": "2026-12-29T14:47:25+09:00",
-  "last_scan_transaction": "4b4ec7be98ed789fe0e4ab200d0e6e7db4a757ca739814dd2fd354390524a305",
+  "last_google_complete_kst": "2026-12-29T15:48:06+09:00",
+  "last_complete_check_kst": "2026-12-29T15:48:06+09:00",
+  "last_scan_transaction": "42392f67dbe6c25399452961f11ccf90323ad0d794a5aac62a35f1fcfd4becf2",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5461,6 +5469,23 @@
       "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFB1V2xUV3ZocXdiOGVoRnAySjgtTnFidkRzMTJ3Nl9ndW85cnlPeVJrUmNuQTdCQ012aFpyMllyM3padHM3VmliclNRbjZtYWpkbmJfOEpQZkVxWUdlc1BqVNIBb0FVX3lxTE9nVXFMMnJjcmdKNnNrM050N1E1UG50Q19VXy02NUhaT09UdXB5OFRvVUdFWUgzVHZKTmFNVE5rZHdXMVI2ak9pTF9sZUJzSjQ5UTZtUC15T0tNZk1XdXBwV2o5SWhseW1Dam14bHV1cw?oc=5",
       "first_seen_kst": "2026-12-25T22:16:35+09:00",
       "suppressed_stale": true
+    },
+    "8ce9f8719a14dd08045f6252": {
+      "title": "디딤, 리벨리온과 국산 NPU 공략…AIDC 관리시장 넓힌다 - 데이터투자",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBHLVhOdEFsd3ZHbC1jekEwZUIwV2hrT1BwUzdjOTc5WUcyOFA5Ty0yejJoMXh1N3JDRW5hNzFIYTNjcHNaek1rd3N5MGFEZk9BOWVVR3RxNi1jMjE5UlFEX2tRQ2tuM2FRQk81d05MN1k5OWs?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBHLVhOdEFsd3ZHbC1jekEwZUIwV2hrT1BwUzdjOTc5WUcyOFA5Ty0yejJoMXh1N3JDRW5hNzFIYTNjcHNaek1rd3N5MGFEZk9BOWVVR3RxNi1jMjE5UlFEX2tRQ2tuM2FRQk81d05MN1k5OWs?oc=5",
+      "summary": "디딤, 리벨리온과 국산 NPU 공략…AIDC 관리시장 넓힌다 데이터투자",
+      "source": "데이터투자",
+      "official": false,
+      "capital_body_status": null,
+      "display_title": "디딤, 리벨리온과 국산 NPU 공략…AIDC 관리시장 넓힌다 - 데이터투자",
+      "fx_basis": "",
+      "published_kst": "2026-12-29T15:08+09:00",
+      "event_signature": null,
+      "material_stage": 0,
+      "first_seen_kst": "2026-12-29T15:48:06+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
