@@ -1,14 +1,14 @@
 {
   "current_shock": false,
-  "fx_age_seconds": 1.595504,
-  "fx_observed_at_kst": "2026-12-30T05:30:36+09:00",
+  "fx_age_seconds": 2.096823,
+  "fx_observed_at_kst": "2026-12-30T05:31:20+09:00",
   "fx_signal_eligible": true,
   "history_shock": false,
   "initialized": true,
   "last_history_alert_trough_epoch": null,
   "last_history_alert_trough_price": null,
   "recent_shock": false,
-  "updated_at_kst": "2026-12-30T05:30:37+09:00",
+  "updated_at_kst": "2026-12-30T05:31:22+09:00",
   "values": {
     "change_15m_pct": -0.015974647559338223,
     "change_30m_pct": 0.0018471634461168828,
@@ -21,17 +21,17 @@
     "history_peak_epoch": 1798556700.0,
     "history_peak_price": 162.73800659179688,
     "history_shock": false,
-    "history_trough_age_minutes": 255.6,
+    "history_trough_age_minutes": 256.3333333333333,
     "history_trough_epoch": 1798560900.0,
     "history_trough_price": 162.62100219726562,
-    "latest_epoch": 1798576236.0,
+    "latest_epoch": 1798576280.0,
     "latest_price": 162.73800659179688,
     "max_drawdown_pct": -0.01658390805934218,
     "peak_epoch": 1798575600.0,
     "peak_price": 162.76499938964844,
     "recent_shock": false,
     "trough_age_minutes": 0.0,
-    "trough_epoch": 1798576236.0,
+    "trough_epoch": 1798576280.0,
     "trough_price": 162.73800659179688
   }
 }
