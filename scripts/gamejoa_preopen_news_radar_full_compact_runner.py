@@ -3341,6 +3341,13 @@ def us_session_close_core(title: str, body: str, published: str) -> str:
               if re.search(r"다우|S&P.*500|나스닥", r)
               and re.search(r"마감했다|거래를\s*(?:마쳤다|끝냈다)|장을\s*마쳤다", r)]
     core = " ".join(closes[:2])
+    if "금리" in title:
+        yield_row = next((normalized_article_sentence(r) for r in rows
+                          if re.search(r"미국.*10년물.*국채\s*금리", r)
+                          and re.search(r"\d+(?:\.\d+)?%", r)
+                          and not re.search(r"전망|예상|가능성", r)), "")
+        if yield_row and core_sentence_is_complete(core + " " + yield_row):
+            core += " " + yield_row
     return core if "나스닥" in core and ("S&P" in core or "다우" in core) and core_sentence_is_complete(core) else ""
 
 

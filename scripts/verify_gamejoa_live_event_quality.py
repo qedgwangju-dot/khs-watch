@@ -3488,6 +3488,12 @@ class ReceiptRepairQuality(unittest.TestCase):
             fresh, repeated = tg.filter_alerts_for_run_mode([b], now, True)
             self.assertFalse(fresh)
             self.assertEqual(len(repeated), 1)
+        yield_title = "뉴욕증시, 국채금리 상승에 하락 마감"
+        yield_body = first[1] + " 미국 10년물 국채금리는 장중 5.105%까지 오른 뒤 5.06%로 내려왔다."
+        core = q.primary_headline_measure_core(yield_title, yield_body, now.isoformat())
+        for token in ("S&P500", "나스닥", "5.105%", "5.06%"):
+            self.assertIn(token, core)
+        self.assertFalse(q.compact_alert_block_errors(f"1) {yield_title}\n- 핵심: {core}\n- 출처: 원문"))
 
     def test_macro_release_keeps_actual_prior_revision_and_consensus(self):
         title = "11월 美 도매재고 0.2% 증가"
