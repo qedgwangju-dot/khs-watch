@@ -6141,6 +6141,23 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if (re.search(r"3D|3차원", title, re.I) and re.search(r"적층", title)
+            and re.search(r"메모리|D램|디램", title)):
+        for i, row in enumerate(rows[:10]):
+            if not (re.search(r"SK하이닉스|삼성전자|마이크론", row)
+                    and re.search(r"명칭|제품명", row)
+                    and re.search(r"sHBM|zHBM|vHBM", row, re.I)):
+                continue
+            following = rows[i+1:i+5]
+            prototype = next((r for r in following
+                              if "시제품" in r and re.search(r"목표|예정|계획", r)), "")
+            commercial = next((r for r in following
+                               if "상용화" in r and re.search(r"20\d\d년", r)), "")
+            names = next((r for r in following
+                          if "제품명" in r and re.search(r"sHBM|zHBM|vHBM", r, re.I)), "")
+            if prototype and commercial and (core := joined([row, prototype, names, commercial])):
+                return core
+
     if "앤트로픽" in title and "오픈AI" in title and re.search(r"공모가", title) and re.search(r"투자\s*유치", title):
         funding = next((r for r in rows if "오픈AI는" in r and re.search(r"최대.*달러.*모으려", r)), "")
         secured = next((r for r in rows if "오픈AI는" in r and re.search(r"달러.*확보했지만", r)), "")

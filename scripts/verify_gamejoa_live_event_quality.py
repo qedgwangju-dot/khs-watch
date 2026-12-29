@@ -2303,6 +2303,17 @@ class ReceiptRepairQuality(unittest.TestCase):
         ):
             self.assertFalse(m.non_catalyst_context(title, body + update))
 
+    def test_stacked_memory_prototype_is_not_commercial_mass_production(self):
+        title = "반도체 기업, 3D 적층 메모리 상용화 개발 속도"
+        rows = [
+            "SK하이닉스는 최근 3D 적층 D램의 명칭을 sHBM으로 정했다.",
+            "이 회사는 내년 시제품 출시를 목표로 성능 검증 장비를 설치하고 있다.",
+            "삼성전자는 제품명을 zHBM, 마이크론은 vHBM으로 정했다.",
+            "상용화 시점은 2030년 전후로 예상된다.",
+        ]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertFalse(q.material_detail_core(title, rows[:-1]))
+
     def test_entertainment_release_cannot_reuse_background_investment(self):
         title = "아이돌, 일본 게임 프로젝트와 신곡 합작"
         body = ("그룹 아이돌이 신곡과 뮤직비디오를 제작한다. 팬들이 댄스 협업을 반겼다. "
