@@ -1,44 +1,41 @@
 {
   "schema_version": 2,
-  "status": "retry_safe",
-  "attempt_id": "2d254a9b643057cf08f379136c4757fd4acb661ace22dd34aaffab8a325e92a4",
-  "attempt_count": 112,
-  "attempted_at_utc": "2026-12-28T08:44:53.214066+00:00",
-  "run_id": "52257631789",
-  "head_sha": "e8d639f6c45e56c58a3c0bdfdc3de470a55add8b",
+  "status": "unconfirmed",
+  "attempt_id": "9bd40a979d3ee9e563d75ac978ffb3fbbd650f17ba89254f5c8539eaa32fdc4e",
+  "attempt_count": 113,
+  "attempted_at_utc": "2026-12-29T04:49:32.853537+00:00",
+  "run_id": "52450202905",
+  "head_sha": "2bce8baa4b6a38a36e4cf651a01ba4a14cdcde72",
   "delivery_method": "sendMediaGroup",
   "bot_username": "khs887900887900008879_bot",
   "recipient_sha256": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
-  "alert_text_sha256": "83a09d01b717f4cb8cc71789c9f8918dafff811f1f92c37cb8a4c4050992e00d",
-  "caption_sha256": "46ccfbcc7eb9a56ba652e1c8650abcbda9cc69663660fc461bebc5b65845358f",
-  "album_sha256": "366d05741c0b44cb9c759953c0a7071c1b1f66ee1bcc1002b702fefba6a01d03",
+  "alert_text_sha256": "32fac601b188fc2d2b6f713223e774a64a63748dcdb7d373abeb16b1b2ec53b1",
+  "caption_sha256": "87b2e8c81c434e82248208437321ed26ee35350465edd952f93fc43b5c24e2a8",
+  "album_sha256": "2d30eb7c9114180747f03d2f7ac807aa7948ad44eb25daf32f076194badc69e5",
   "pages": [
     {
       "width": 1280,
       "height": 924,
-      "bytes": 152743,
-      "sha256": "55401fecc410f44ae69b2e564f29ae5f903bdd0a45eeedcff26ae3cae2fc408e"
+      "bytes": 153944,
+      "sha256": "a3789b49273a15f25e7a878af8dce37ee8fad873b1b3d8fcbc38edfb32c8ee10"
     },
     {
       "width": 1280,
       "height": 1048,
-      "bytes": 146281,
-      "sha256": "49bc4d719ff89bf45358088c091be8362bb8eaeab4e4d7e78cd3ab76f9636742"
+      "bytes": 145952,
+      "sha256": "1a4736b5c57f579cfce7f3525f00bb972de4be66bb7f7bf152062a1e59d1bb65"
     },
     {
       "width": 1280,
       "height": 1135,
-      "bytes": 187067,
-      "sha256": "52556d445004c4db6624b6810415526e3b7115eebfd615880394359e59229c47"
+      "bytes": 193361,
+      "sha256": "d055b092178d43f2b22da0f4d0c31cd90ede9f3b8b33a646bec5c9d398f21963"
     },
     {
       "width": 1280,
       "height": 1406,
-      "bytes": 227296,
-      "sha256": "17126169592d42598c74421c42f900abd7a317f70aa869ce4d7e0f3ad94051a4"
+      "bytes": 230348,
+      "sha256": "3810fcb3d9c226f02c9f5c6cda8a98d96d522116a28ec737c730b705a18cc97a"
     }
-  ],
-  "retry_safe_at_utc": "2026-12-28T08:44:58.943805+00:00",
-  "last_rejection_kind": "telegram_api_rejected",
-  "last_rejection_error_code": 400
+  ]
 }
