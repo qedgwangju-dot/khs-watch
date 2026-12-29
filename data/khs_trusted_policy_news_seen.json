@@ -2931,6 +2931,15 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "a71e602173bd76b1da140b7e": {
+      "first_seen_kst": "2026-12-30T04:07:06+09:00",
+      "key": "us_bis_overseas_gpu_remote_access_rule",
+      "sources": [
+        "미 연방관보·BIS"
+      ],
+      "status": "공식 확인",
+      "title": "미 상무부, 제3국 데이터센터 GPU 원격 접근 제한 추진"
+    },
     "a7a3f09f6a12d78b9f5e0793": {
       "first_seen_kst": "2026-11-21T04:06:49+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -4528,5 +4537,5 @@
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     }
   },
-  "updated_at_kst": "2026-12-30T00:18:19+09:00"
+  "updated_at_kst": "2026-12-30T04:07:06+09:00"
 }
