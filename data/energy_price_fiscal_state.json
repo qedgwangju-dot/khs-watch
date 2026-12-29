@@ -31,11 +31,11 @@
   },
   "sources": {
     "motir_press": {
-      "last_ok_kst": "2026-12-29T18:26:10+09:00",
+      "last_ok_kst": "2026-12-30T02:55:45+09:00",
       "matched": 1
     },
     "motir_clarification": {
-      "last_ok_kst": "2026-12-29T18:26:10+09:00",
+      "last_ok_kst": "2026-12-30T02:55:45+09:00",
       "matched": 9
     },
     "kepco_notice": {
@@ -43,7 +43,7 @@
       "matched": 1
     },
     "kogas_press": {
-      "last_ok_kst": "2026-12-29T18:26:10+09:00",
+      "last_ok_kst": "2026-12-30T02:55:45+09:00",
       "matched": 0
     },
     "kepco_press": {
@@ -52,18 +52,19 @@
     }
   },
   "seeded_date": "2026-11-16",
-  "updated_at_kst": "2026-12-29T18:26:10+09:00",
+  "updated_at_kst": "2026-12-30T02:55:45+09:00",
   "source_health": {
     "ok": [
-      "kepco_notice",
-      "kepco_press",
       "kogas_press",
       "motir_clarification",
       "motir_press"
     ],
     "partial": [],
-    "failed": {},
-    "complete": true
+    "failed": {
+      "kepco_notice": "HTTPError: 503 Server Error: Service Unavailable for url: https://www.kepco.co.kr/home/media/newsroom/notice/boardList.do",
+      "kepco_press": "HTTPError: 503 Server Error: Service Unavailable for url: https://www.kepco.co.kr/home/media/newsroom/pr/boardList.do"
+    },
+    "complete": false
   },
   "pending_delivery": {},
   "delivery_receipts": {
