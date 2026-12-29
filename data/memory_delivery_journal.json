@@ -1,45 +1,19 @@
 {
   "active": {
-    "signature": "e08016bf8fe7caa0e5539b7c15d88f31691bfbda00585a0c93f92ea5b27923f3",
+    "signature": "1993eb69112df29c02bd7d187344b827f59c659c9b208a9cede67b17da7fcce0",
     "pending_digests": {
-      "apple_memory_procurement_watch_pending_state.json": "238640087c4fc76428435a8efb3300a1d34f8b8dbc246053e8147a453fa8283e",
-      "memory_spot_cycle_watch_pending_state.json": "42e59ec46fd882a65d7d2857c2836edb5dd096386495bb9b88b63b41f1bd59a4",
-      "samsung_buds_on_rollout_pending_state.json": "c35c945909d90dd4767da3602d563addf9462a06e7f426dc35e91f97d3c0a069",
-      "samsung_mx_production_watch_pending_state.json": "7cad2f6b5212af71d5d69e6bebf92e16c64dea6e9d6fcb05230d8b6672760b87",
-      "smartphone_memory_price_pass_through_pending_state.json": "4f56d4a21a2defcb06ac099c5069fffcdca2ca63ca17e25e2eec4a0a2d90f375"
+      "apple_memory_procurement_watch_pending_state.json": "d4a596e67c6f6fa7cd52edac801269b85efc95e2e9732d27025815260e3c62f2",
+      "memory_spot_cycle_watch_pending_state.json": "03166218e504ce9ab3d1be92b37a4b88f802ef8bf2c2778051deb35a51024418",
+      "samsung_buds_on_rollout_pending_state.json": "a39f3e18d249803c9dace247db3449d1dc57cf21ba8268924f8001181ae52367",
+      "samsung_mx_production_watch_pending_state.json": "a1025a4fe6790b359be7e53ebf682c6b36c687b92607777723464037907030ba",
+      "smartphone_memory_price_pass_through_pending_state.json": "df44ff1181235b8fb14be12a95c9f6a6e8dd3f94a9fa44f8ae27b37c5ddd5add"
     },
-    "status": "confirmed",
-    "run_id": "52183231138",
+    "status": "started",
+    "run_id": "52433536412",
     "counts": [
-      1
+      2
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 1,
-        "message_ids": [
-          836
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        836
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2026-12-28T07:55:32+09:00",
-      "alert_signature": "e08016bf8fe7caa0e5539b7c15d88f31691bfbda00585a0c93f92ea5b27923f3",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        836
-      ],
-      "photo_count": 1
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
