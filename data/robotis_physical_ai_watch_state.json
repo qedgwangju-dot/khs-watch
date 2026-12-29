@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-29T18:47:06.899717+00:00",
+  "updated_at": "2026-12-29T21:31:40.113015+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1302,18 +1302,6 @@
   ],
   "delivery_history": [
     {
-      "run_id": 52028359683,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-27T00:00:17.105225+00:00",
-      "source_outcome": "partial",
-      "verification_pending": 0
-    },
-    {
       "run_id": 52037933738,
       "outcome": "normal_silence",
       "confirmed_event_keys": [],
@@ -1599,17 +1587,29 @@
       "state_timestamp_utc": "2026-12-29T18:47:06.899717+00:00",
       "source_outcome": "partial",
       "verification_pending": 2
+    },
+    {
+      "run_id": 52618034723,
+      "outcome": "normal_silence",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-29T21:31:40.113015+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 2
     }
   ],
   "last_delivery": {
-    "run_id": 52589078088,
+    "run_id": 52618034723,
     "outcome": "normal_silence",
     "confirmed_event_keys": [],
     "message_ids": [],
     "recipient_verified": null,
     "recipient_checks": [],
     "message_topic_present": [],
-    "state_timestamp_utc": "2026-12-29T18:47:06.899717+00:00",
+    "state_timestamp_utc": "2026-12-29T21:31:40.113015+00:00",
     "source_outcome": "partial",
     "verification_pending": 2
   },
@@ -1759,21 +1759,33 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-29T18:47:06.899717+00:00",
+    "checked_at_utc": "2026-12-29T21:31:40.113015+00:00",
     "queries_total": 492,
-    "queries_fetched": 479,
-    "queries_complete": 479,
+    "queries_fetched": 468,
+    "queries_complete": 468,
     "fetch_failures": [
       {
-        "query_hash": "2087353b021a",
+        "query_hash": "bccfe54a1520",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "cfa41379ad83",
+        "query_hash": "dba5e9dc069e",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "d25c56c08c06",
+        "query_hash": "58cac450ee61",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "5713e1fdfb17",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "bfa89e95c6f0",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "d39739d558cf",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
@@ -1781,32 +1793,64 @@
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "143daaff20be",
+        "query_hash": "adc5c665ad84",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "ab921aaf8d93",
+        "query_hash": "7eb53c3f2b19",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "608f09048eb9",
+        "query_hash": "68a95c17cb12",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "130fa52cfb65",
+        "query_hash": "996771eaeb16",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "f9401451cd0c",
+        "query_hash": "70355fd1266e",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "788f652d4733",
+        "query_hash": "36b91b5264b3",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "10eb5d8feb1a",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "fb2ab003ebec",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "ca914e6b528f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "423b1e526b3f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f20269036b84",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "3e6692eb1419",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "3456acadf404",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "c0f58993d5cc",
         "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
+      },
+      {
+        "query_hash": "cffe19d9ca13",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "0730ad9d1616",
