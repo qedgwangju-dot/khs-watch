@@ -2557,11 +2557,17 @@
       "source": "TrendForce Research",
       "published_kst": "2026-12-29T09:00:00+09:00",
       "first_seen_kst": "2026-12-29T19:17:16+09:00"
+    },
+    "38968475726375c2b060256b": {
+      "title": "Memory Market Outlook Splits: BNP Paribas Sees NAND Plunging as Much as 70%, While TrendForce Expects DRAM Prices to Keep Rising - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-29T18:35:00+09:00",
+      "first_seen_kst": "2026-12-30T03:17:29+09:00"
     }
   },
-  "updated_at_kst": "2026-12-29T21:09:48+09:00",
-  "last_scan_count": 24,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-30T03:17:29+09:00",
+  "last_scan_count": 25,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2621,43 +2627,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-29T19:17:53+09:00",
+  "last_successful_delivery_kst": "2026-12-30T03:18:03+09:00",
   "telegram_message_ids": [
-    841,
-    842,
-    843,
-    844,
-    845,
-    846
+    847,
+    848
   ],
-  "telegram_message_id": 846,
+  "telegram_message_id": 848,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      841,
-      842,
-      843,
-      844,
-      845,
-      846
+      847,
+      848
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-29T19:17:53+09:00",
-    "alert_signature": "70faffe91fee56642af843b87d5a1bf9ac4faa2991b04338153b6b118b8af508",
+    "confirmed_at_kst": "2026-12-30T03:18:03+09:00",
+    "alert_signature": "9d5ac817e45d7e8e0f0e4f71ceaf16d7760a0317b087ebec1d7433bce88a9f28",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      841,
-      842,
-      843,
-      844,
-      845,
-      846
+      847,
+      848
     ],
-    "photo_count": 6
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2969,7 +2963,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-29",
+      "checked_date": "2026-12-30",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3874,10 +3868,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-29T21:04:44+09:00",
+    "started_at_kst": "2026-12-30T03:12:46+09:00",
     "rss_error_count": 0,
-    "run_id": "52515887837",
-    "finished_at_kst": "2026-12-29T21:10:10+09:00",
+    "run_id": "52581712730",
+    "finished_at_kst": "2026-12-30T03:18:06+09:00",
     "complete": false,
     "source_held": true
   },
