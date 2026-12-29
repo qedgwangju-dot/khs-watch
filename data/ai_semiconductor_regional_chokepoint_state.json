@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-30T03:03:02+09:00",
-  "last_scan_count": 2,
+  "updated_at_kst": "2026-12-30T08:35:37+09:00",
+  "last_scan_count": 4,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "0019cdab9a0331a8004d480e",
     "03a4163d4639262168316107",
@@ -165,6 +165,7 @@
     "23a8fa0d901655f184733b80",
     "251c1accc253a9f376cb0dc9",
     "27650637d7cee11dae304675",
+    "296a1ea4f5adb78d2427eba0",
     "29a0ad5be1d0bdb75add8470",
     "2ae1e9765b7f711072162d1c",
     "2b04eb17a0ebb0a08a2d3235",
@@ -295,6 +296,7 @@
     "c182d99ccc02222a244eb96e",
     "c21f43569955742f3d6b1742",
     "c4e7a43a7cd819f07bf3e3a1",
+    "c53d13f87180a331b140b080",
     "c579cb29ce77119cfbcdf008",
     "c7506192eb29571a57b8853f",
     "cc4a78dfd62ca6b75f7b1788",
@@ -348,7 +350,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|diversification|TSMC|arizona",
+      "source": "天下雜誌",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-30T07:57:09+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
