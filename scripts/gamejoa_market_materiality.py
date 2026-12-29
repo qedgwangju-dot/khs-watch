@@ -5153,6 +5153,13 @@ def non_catalyst_context(title: str, body: str) -> str:
             and not re.search(r"공시|공급\s*계약|수주|발주\s*확정|공사\s*중단|PF\s*부도|"
                               r"법안\s*(?:발의|통과)|공포|시행|신규\s*예산|공장\s*(?:착공|가동)", title)):
         return "local_administration_retrospective_not_new_policy"
+    if (re.search(r"수출|고용|일자리|서비스\s*산업", title)
+            and re.search(r"\d+\s*개국.{0,20}\d+\s*개\s*지역|지역별.{0,25}표본", body)
+            and re.search(r"\d+\s*년간.{0,35}(?:추이|관계|분석)|\d{4}\s*[~～∼-]\s*\d{4}년", body)
+            and re.search(r"증가율(?:이|의).{0,30}높은\s*지역|상관\s*관계|증가율\s*간\s*관계", body)
+            and not re.search(r"성장률\s*전망|전망\s*(?:상향|하향)|고용보고서|고용\s*통계\s*발표|"
+                              r"금리\s*(?:결정|인상|인하)|법안\s*(?:발의|통과)|공포|시행", title)):
+        return "regional_long_run_correlation_not_current_macro_release"
     if (re.search(r"투자\s*유치", title)
             and re.search(r"시드|프리\s*[AB]|시리즈\s*[ABC]", title + " " + lead, re.I)
             and re.search(r"(?:증권|자산운용|벤처투자|운용사).{0,25}운용.{0,15}(?:조합|펀드)|"

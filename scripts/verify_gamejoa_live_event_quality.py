@@ -2278,6 +2278,17 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertFalse(m.non_catalyst_context(title, "코스닥 상장기업이 주체다. " + body))
         self.assertFalse(m.non_catalyst_context("기업, 공간데이터 공급 계약 체결", body))
 
+    def test_long_run_regional_correlations_are_not_new_employment_releases(self):
+        title = "수출 늘어도 일자리는 제자리…서비스 산업 비중 낮아"
+        body = ("연구보고서는 22개국 257개 지역의 약 10년간 수출과 고용 추이를 분석했다. "
+                "수출 증가율이 2%p 높은 지역의 일자리 증가율도 0.8%p 높았다. "
+                "고용률과 경제활동참가율 상승 폭도 각각 0.3%p 높았다. "
+                "지난달 반도체 수출액은 역대 최대였다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "regional_long_run_correlation_not_current_macro_release")
+        self.assertFalse(m.non_catalyst_context("미국 고용보고서 발표, 일자리 20만개 증가", body))
+        self.assertFalse(m.non_catalyst_context("OECD, 한국 성장률 전망 하향", body))
+
     def test_entertainment_release_cannot_reuse_background_investment(self):
         title = "아이돌, 일본 게임 프로젝트와 신곡 합작"
         body = ("그룹 아이돌이 신곡과 뮤직비디오를 제작한다. 팬들이 댄스 협업을 반겼다. "
