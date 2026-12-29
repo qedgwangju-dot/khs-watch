@@ -1060,8 +1060,10 @@ class MaterialityChecks(unittest.TestCase):
                            "25일(현지시간) 트레이더 사진. 뉴욕증시가 2일(현지시간) 상승했다. 나스닥지수는 319.27포인트(1.19%) 뛴 27190.86에 거래를 끝냈다."),
                   "published": "2026-10-03T06:47+09:00", "link": "https://www.etoday.co.kr/news/view/market-fixture"}
         identity = materiality.source_event_identity(first)
-        self.assertEqual(identity, "source_event:v1:us:equity_close:2026-10-02:nasdaq=27190.86:change=1.19")
+        self.assertEqual(identity, "source_event:v1:us:equity_close:2026-10-02:nasdaq=27190.86")
         self.assertEqual(identity, materiality.source_event_identity(second))
+        rounded_change = {**second, "source_body": second["source_body"].replace("1.19%", "1.20%")}
+        self.assertEqual(identity, materiality.source_event_identity(rounded_change))
         changed_level = {**second, "source_body": second["source_body"].replace("27190.86", "27191.86")}
         self.assertNotEqual(identity, materiality.source_event_identity(changed_level))
         next_day = {**second, "source_body": second["source_body"].replace("2일(현지시간)", "3일(현지시간)"),
@@ -1075,8 +1077,8 @@ class MaterialityChecks(unittest.TestCase):
                 patch.object(radar.telegram, "load_seen_state", return_value=state), \
                 patch.object(radar.telegram, "save_seen_state", side_effect=lambda *_: None):
             radar.telegram.record_seen_alerts([first], seen_time)
-            fresh, skipped = radar.telegram.filter_previously_seen_alerts([second, changed_level, next_day], seen_time, "live")
-        self.assertEqual(len(skipped), 1)
+            fresh, skipped = radar.telegram.filter_previously_seen_alerts([second, rounded_change, changed_level, next_day], seen_time, "live")
+        self.assertEqual(len(skipped), 2)
         self.assertEqual(len(fresh), 2)
 
     def test_known_legacy_delivery_gets_verified_close_alias_without_new_sent_records(self):
