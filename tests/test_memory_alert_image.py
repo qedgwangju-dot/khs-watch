@@ -464,5 +464,30 @@ class TFAIRevisionImageTests(unittest.TestCase):
                     im.verify()
 
 
+
+class Dec29ImageTests(unittest.TestCase):
+    def test_ranges_and_mix_denominator(self):
+        from scripts import memory_spot_cycle_watch as w
+        from PIL import Image
+        price="\n".join(w._dec29_report("price"))
+        mix="\n".join(w._dec29_report("mix"))
+        cs=m.dec29_evidence_charts(price+m.BREAK+mix)
+        self.assertEqual(len(cs),3)
+        self.assertEqual(cs[0]["rows"][-1],("전체 NAND",8,13,-8,-3))
+        self.assertEqual(cs[2]["rows"][-2],("샌디스크",43.5))
+        self.assertEqual(cs[2]["maximum"],100)
+        for bad in (price.replace("-8~-3%","-7~-3%"),mix.replace("비중 43.5%.","비중 54.5%."),mix.replace("110.31억달러","110.13억달러")):
+            with self.assertRaises(ValueError):m.dec29_evidence_charts(bad)
+        with tempfile.TemporaryDirectory() as td:
+            for body in (price,mix):
+                pages=m.render_pages(body,pathlib.Path(td))
+                self.assertTrue(pages)
+                for page in pages:
+                    with Image.open(page["path"]) as im:
+                        self.assertEqual(im.format,"PNG")
+                        self.assertEqual(im.width,m.WIDTH)
+                        self.assertLessEqual(im.height,m.MAX_HEIGHT)
+                        im.verify()
+
 if __name__=="__main__":
     unittest.main()

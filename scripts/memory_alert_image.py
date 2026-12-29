@@ -430,7 +430,7 @@ def current_comparison_charts(value):
         if kind=="title":
             jp="JP모건 메모리 가격 정점·LTA·HBM 수익성" in line
             jp_present=jp_present or jp
-            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수","TrendForce 2027 메모리 수급 전망 반전","DRAM 현물·재고·계약가격 선행경보","Omdia 2027 DRAM 전망 상향·2030년 추세","TrendForce AI 서버 출하 성장률 전망 변경"))
+            native=any(x in line for x in ("메모리 전망 하향·가격·지역별 주문","NAND 증설 검토·웨이퍼 투입량·현물가격","TrendForce 주간 AI 부품 수급·납기 변화","노무라 범용 D램 평균판매단가·장기계약 상하한","TrendForce AI 서버 출하·설비투자 전망 하향","샌디스크 NAND 수요·기업용 SSD 계약","GPU 실제 임대 거래지수","TrendForce 2027 메모리 수급 전망 반전","DRAM 현물·재고·계약가격 선행경보","Omdia 2027 DRAM 전망 상향·2030년 추세","TrendForce AI 서버 출하 성장률 전망 변경","TrendForce 1Q27 계약가격 전망 하향·공식 확인","TrendForce 3Q26 NAND 매출 내 기업용 SSD 비중 검산"))
         line=line.strip()
         if jp:
             m=re.fullmatch(r"• (범용 DRAM|HBM|NAND) 연간 ASP: 2027년 ("+n+r")% → 2028년 ("+n+r")% \([+\-−]\d+%p\)\.",line)
@@ -651,7 +651,7 @@ def draw_memory_series(d,chart,fonts,left,right,y,h,card):
         d.text((x,yy),txt,font=font,fill=color,anchor=anchor)
     fit(chart["title"],left+24,y+12,fonts["section"],"#14253E")
     fit(chart["basis"],left+24,y+62,fonts["small"],"#53677D")
-    values=[v for _,v in chart["rows"]];lo=min(0,min(values));hi=max(0,max(values))
+    values=[v for _,v in chart["rows"]];lo=min(0,min(values));hi=max(0,max(values),chart.get("maximum",0))
     if hi==lo:hi=lo+1
     x0=left+325;x1=right-252
     px=lambda v:x0+(x1-x0)*(v-lo)/(hi-lo)
@@ -735,6 +735,49 @@ def draw_tf_ai_bands(d,chart,fonts,left,right,y,h,card):
         fit(("약 " if approx else "")+s,right-22,yy,fonts["label"],color,"ra")
 
 
+def dec29_evidence_charts(value):
+    sections={};active=None
+    for line,_,kind in parsed_lines(value):
+        if line is None:active=None;continue
+        if kind=="title":
+            active=("price" if "TrendForce 1Q27 계약가격 전망 하향·공식 확인" in line else
+                    "mix" if "TrendForce 3Q26 NAND 매출 내 기업용 SSD 비중 검산" in line else None)
+            if active:sections.setdefault(active,[])
+        if active:sections[active].append(line.strip())
+    result=[]
+    if "price" in sections:
+        a=sections["price"];rows=[]
+        expected=(("범용 DRAM",10,15,3,8),("HBM Blended",15,20,10,15),("전체 NAND",8,13,-8,-3))
+        for label,x,y,c,d in expected:
+            line=f"• {label} 분기 비교: {x:+g}~{y:+g}% → {c:+g}~{d:+g}% (하한 {c-x:+g}%p / 상한 {d-y:+g}%p)."
+            if a.count(line)!=1:raise ValueError("dec29_price_row_missing_or_changed")
+            rows.append((label,x,y,c,d))
+        if a.count("• 1Q27 전체 NAND 동일 분기 수정: -5%~0% → -8%~-3% (하한 -3%p / 상한 -3%p).")!=1:
+            raise ValueError("dec29_nand_revision_missing")
+        result.append({"kind":"comparison_range","title":"분기 계약가격 전망","basis":"2026년 4분기 추정 → 2027년 1분기 전망 · 전분기비",
+                       "rows":rows,"unit":"%","links":[]})
+        result.append({"kind":"comparison_range","title":"1Q27 NAND 전망 추가 하향","basis":"11월 19일 → 12월 29일 · 같은 분기 · 양 끝 -3%p",
+                       "rows":[("전체 NAND", -5,0,-8,-3)],"unit":"%","links":[]})
+    if "mix" in sections:
+        a=sections["mix"];rows=[];money=[]
+        expected=(("삼성전자",192.1,280.0),("SK하이닉스 그룹",134.727,177.089),("마이크론",116.02,145.0),
+                  ("키옥시아",66.06,150.12),("샌디스크",48.0,110.31),("주요 5사 합계",556.907,862.519))
+        number=r"([\d,]+(?:\.\d+)?)"
+        for name,e,n in expected:
+            pattern=r"^• "+re.escape(name)+r": eSSD "+number+r"억달러(?:\s*\([^)]*\))? / NAND "+number+r"억달러(?:\s*\([^)]*\))? / 비중 "+number+r"%\.$"
+            matches=[m for line in a if (m:=re.fullmatch(pattern,line))]
+            if len(matches)!=1:raise ValueError("dec29_mix_row_missing:"+name)
+            x,y,p=(float(v.replace(",","")) for v in matches[0].groups())
+            if abs(x-e)>1e-8 or abs(y-n)>1e-8 or abs(p-round(100*x/y,1))>1e-8 or not 0<=p<=100:
+                raise ValueError("dec29_mix_row_mismatch:"+name)
+            rows.append((name,p));money.append((name,x,y))
+        if abs(sum(x for _,x,_ in money[:-1])-money[-1][1])>1e-8 or abs(sum(y for _,_,y in money[:-1])-money[-1][2])>1e-8:
+            raise ValueError("dec29_mix_total_mismatch")
+        result.append({"kind":"memory_series","title":"NAND 매출 중 기업용 SSD 비중","basis":"2026년 3분기 · 동일 분기 공식 두 표로 계산 · 시장점유율 아님",
+                       "rows":rows,"unit":"%","maximum":100,"links":[]})
+    return result
+
+
 def dashboard_charts(value, state=None):
     """Only explicitly comparable series. Reference values are dated forecasts,
     never promoted to new observations or used for detection/deduplication."""
@@ -815,7 +858,7 @@ def dashboard_charts(value, state=None):
         charts.insert(0,{"kind":"radar_weeks","title":"AI 핵심 부품 7종 납기 변화",
                          "basis":"메리츠 재전달 기준 · 유료 원표 미확인 · 주 단위, 범위 상한 막대",
                          "rows":radar,"links":[]})
-    charts=tf_ai_revision_charts(value)+dec21_evidence_charts(value)+dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
+    charts=dec29_evidence_charts(value)+tf_ai_revision_charts(value)+dec21_evidence_charts(value)+dec13_detail_charts(value)+nand_dec12_charts(value)+current_comparison_charts(value)+charts
     # A qualitative NAND/DRAM alert may have no price measurement at all.
     # Use the persisted, previously validated TrendForce table ONLY as context.
     # Do not connect forecasts into a time series, or mix different sources.
@@ -826,6 +869,7 @@ def dashboard_charts(value, state=None):
             state={}
     ref=state.get("trendforce_3q4q_pace") if isinstance(state,dict) else None
     plain="\n".join(x[0] or "" for x in rows)
+    if "TrendForce 1Q27 계약가격 전망 하향·공식 확인" in plain:ref=None
     if isinstance(ref,dict) and ref.get("source")=="TrendForce" and re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?",str(ref.get("as_of",""))) and str(ref.get("source_url","")).startswith("https://www.trendforce.com/"):
         specs=[]
         if re.search(r"NAND|eSSD|기업용 SSD|Enterprise SSD|낸드",plain,re.I):

@@ -2735,6 +2735,7 @@ class MemorySpotCycleWatchTests(unittest.TestCase):
             stack.enter_context(patch.object(w, "_stage_dec13_details", return_value=False))
             stack.enter_context(patch.object(w, "_stage_dec21_evidence", return_value=False))
             stack.enter_context(patch.object(w, "_stage_tf_ai_revision", return_value=False))
+            stack.enter_context(patch.object(w, "_stage_dec29_evidence", return_value=False))
             guard = stack.enter_context(patch.object(w.currency_krw_guard, "enforce_file"))
             w.main()
         guard.assert_called_once_with(w.ALERT_PATH)
@@ -3408,6 +3409,52 @@ class Dec21RegionalFallbackTests(unittest.TestCase):
                 self.assertEqual(staged["omdia_id"],old[w.DEC21_EVIDENCE_KEY]["omdia_id"])
                 self.assertNotIn("spot_id",staged)
                 self.assertIn("번체판",w.ALERT_PATH.read_text())
+
+
+class Dec29EvidenceTests(unittest.TestCase):
+    PRICE=("29 December 2026 1Q27 conventional DRAM合約價格季增3-8%，整體NAND Flash價格季減3-8%，僅enterprise SSD可望持平前一季 "
+           "遠端存取禁令 先進製程投片 server DRAM價格持續上漲 LPDDR4X LPDDR5X consumer DRAM價格將大致持平前一季 "
+           "client SSD合約價將轉為下跌 eMMC/UFS wafer將成為跌幅最深 "+w.DEC29_PRICE_TABLE)
+    NAND=("2 December 2026 NAND Flash 25.2% Samsung 28 billion SK hynix Solidigm 17.7 billion "
+          "Kioxia 15 billion Micron 14.5 billion SanDisk 11 billion total 86.25 billion "+w.DEC29_NAND_SOURCES[0][1])
+    ESSD=("7 December 2026 Enterprise SSD 48.2% Samsung 19.21 billion SK hynix Solidigm 13.47 billion "
+          "Kioxia 6.6 billion Micron 11.6 billion SanDisk 4.8 billion total 55.69 billion "+w.DEC29_ESSD_SOURCES[0][1])
+    def test_source_scope_and_signed_revision(self):
+        self.assertTrue(w._dec29_check("price",self.PRICE,w.DEC29_PRICE_TABLE))
+        self.assertFalse(w._dec29_check("price",self.PRICE.replace("價格季減3-8%","價格季增3-8%"),w.DEC29_PRICE_TABLE))
+        self.assertFalse(w._dec29_check("price",self.PRICE.replace(w.DEC29_PRICE_TABLE,""),w.DEC29_PRICE_TABLE))
+        self.assertTrue(w._dec29_check("nand",self.NAND,w.DEC29_NAND_SOURCES[0][1]))
+        self.assertTrue(w._dec29_check("essd",self.ESSD,w.DEC29_ESSD_SOURCES[0][1]))
+        self.assertFalse(w._dec29_check("essd",self.ESSD.replace("4.8 billion","6.0 billion"),w.DEC29_ESSD_SOURCES[0][1]))
+    def test_pending_independent_and_no_duplicate(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,29,tzinfo=w.KST)
+        old={"seen":{"keep":{}},w.DEC21_EVIDENCE_KEY:{"omdia_id":"sent"},
+             "nand_2027_reversal_samr":{"press_20261119_event_id":w.NAND_NOV19_PRESS_EVENT_ID,"contract_price_2027q1_qoq_pct":[-5,0]}}
+        bodies={w.DEC29_PRICE_URL:self.PRICE,w.DEC29_NAND_SOURCES[0][0]:self.NAND,w.DEC29_ESSD_SOURCES[0][0]:self.ESSD}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text(json.dumps(old));w.STATUS_PATH.write_text("status\n")
+                self.assertTrue(w._stage_dec29_evidence(["RSS"],now,lambda u:bodies[u]))
+                self.assertEqual(w.load_state(),old)
+                staged=json.loads(w.PENDING_PATH.read_text())
+                self.assertEqual(staged["seen"],old["seen"])
+                self.assertEqual(staged[w.DEC21_EVIDENCE_KEY],old[w.DEC21_EVIDENCE_KEY])
+                self.assertEqual(staged[w.DEC29_KEY]["mix_pct"]["샌디스크"],43.5)
+                w.STATE_PATH.write_text(w.PENDING_PATH.read_text());w.ALERT_PATH.unlink()
+                self.assertFalse(w._stage_dec29_evidence([],now,lambda u:bodies[u]))
+    def test_lookup_failure_not_delivered(self):
+        import datetime as dt,json
+        now=dt.datetime(2026,12,29,tzinfo=w.KST)
+        with tempfile.TemporaryDirectory() as tmp:
+            p=pathlib.Path(tmp)
+            with patch.object(w,"STATE_PATH",p/"state.json"),patch.object(w,"PENDING_PATH",p/"pending.json"),patch.object(w,"ALERT_PATH",p/"alert.txt"),patch.object(w,"STATUS_PATH",p/"status.md"):
+                w.STATE_PATH.write_text("{}");w.STATUS_PATH.write_text("status\n")
+                def fail(u):raise TimeoutError()
+                self.assertFalse(w._stage_dec29_evidence([],now,fail))
+                self.assertIn("검증 보류",w.STATUS_PATH.read_text())
+                self.assertFalse(w.PENDING_PATH.exists())
 
 if __name__ == "__main__":
     unittest.main()

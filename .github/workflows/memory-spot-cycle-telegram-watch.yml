@@ -96,6 +96,10 @@ jobs:
           record={"date":w.TF_AI_DATE,"prior_date":"2026-12-04","rates":w.TF_AI_FIRST,"initial":True,"grade":"회귀검사 자료 · 실제 송출 아님","sources":[w.TF_AI_EN,w.TF_AI_CHART]}
           pages=m.render_pages(w._tf_ai_report(record,w.TF_AI_BASE),pathlib.Path("out/memory_dec21_validation/ai_server_revision"))
           print("memory_png_fixture ai_server_revision pages",len(pages))
+          for kind in ("price","mix"):
+              body="\n".join(w._dec29_report(kind))
+              pages=m.render_pages(body,pathlib.Path("out/memory_dec21_validation/dec29_"+kind))
+              print("memory_png_fixture dec29_"+kind,"pages",len(pages))
           PY
       - name: Upload memory PNG regression artifact
         uses: actions/upload-artifact@v4

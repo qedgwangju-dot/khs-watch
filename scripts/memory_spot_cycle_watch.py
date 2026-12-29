@@ -407,6 +407,8 @@ TREND_SEARCH_QUERIES = [
     'site:trendforce.com 4Q26 Conventional DRAM 10 15 NAND 15 20 Enterprise SSD 23 28',
     'site:trendforce.com 4Q26 memory price forecast revised DRAM NAND enterprise SSD',
     'site:trendforce.com/presscenter/news "AI server shipment growth" forecast',
+    'site:trendforce.com/presscenter/news DRAM NAND contract price quarterly forecast',
+    'site:trendforce.com/presscenter/news enterprise SSD NAND revenue ranking',
 ]
 
 QUERIES = [
@@ -1052,7 +1054,7 @@ def _collect_trendforce_search(cutoff: dt.datetime) -> tuple[list[dict], list[st
                 is_pc_press = (
                     "/presscenter/news/" in link
                     and any(k in (title + " " + snippet).lower()
-                            for k in ("notebook", "laptop", "노트북", "reballed", "리볼링", "ai server shipment growth"))
+                            for k in ("notebook", "laptop", "노트북", "reballed", "리볼링", "ai server shipment growth", "dram contract price", "nand flash contract price", "enterprise ssd brands", "nand flash suppliers"))
                 )
                 if host not in ("trendforce.com", "www.trendforce.com") or not (is_report or is_pc_press):
                     continue
@@ -4448,7 +4450,7 @@ def write_outputs(items: list[dict], errors: list[str], foxconn_record: dict | N
         pending[KB_DEC1_STATE_KEY] = state[KB_DEC1_STATE_KEY]
     if GS_FEEDBACK_STATE_KEY in state:
         pending[GS_FEEDBACK_STATE_KEY] = state[GS_FEEDBACK_STATE_KEY]
-    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY,DEC21_EVIDENCE_KEY,TF_AI_REV_KEY):
+    for key in (TF_SERVER_DEC4_KEY,SNDK_DEC2_KEY,NOMURA_DEC3_KEY,RADAR_KEY,ROBOT_MEMORY_KEY,JPM_DEC12_KEY,NAND_DEC12_KEY,DEC13_DETAIL_KEY,DEC21_EVIDENCE_KEY,TF_AI_REV_KEY,DEC29_KEY):
         if key in state:
             pending[key]=state[key]
     PENDING_PATH.write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -9780,6 +9782,157 @@ def _stage_tf_ai_revision(source_errors,items=(),now=None,read=None,index_read=N
     return True
 
 
+# Dec29 public price table and independently calculated 3Q26 enterprise SSD mix.
+# Exact table rows were manually inspected on 2026-12-29. Runtime must
+# recheck the dated publisher body and attachment identity. This is NOT OCR
+# of the attachment and cannot silently approve a changed table.
+DEC29_KEY="memory_dec29_price_and_essd_mix"
+DEC29_PRICE_HEADER="<b>[TrendForce 1Q27 계약가격 전망 하향·공식 확인]</b>"
+DEC29_MIX_HEADER="<b>[TrendForce 3Q26 NAND 매출 내 기업용 SSD 비중 검산]</b>"
+DEC29_PRICE_URL="https://www.trendforce.com.tw/presscenter/news/20261229-13374.html"
+DEC29_PRICE_TABLE="https://img.trendforce.com.tw/EDM/2026/12/20261229_094125_1.jpg"
+DEC29_REPORT="https://www.trendforce.com/research/download/RP261223FW"
+DEC29_NAND_PRIOR="https://www.trendforce.com/presscenter/news/20261119-13314.html"
+DEC29_NAND_PRIOR_TW="https://www.trendforce.com.tw/presscenter/news/20261119-13313.html"
+DEC29_NAND_SOURCES=(
+    ("https://www.trendforce.com/presscenter/news/20261202-13336.html","https://img.trendforce.com/EDM/2026/12/20261202_141350_3.jpg"),
+    ("https://www.trendforce.com.tw/presscenter/news/20261202-13334.html","https://img.trendforce.com.tw/EDM/2026/12/20261202_112351_1.jpg"),
+)
+DEC29_ESSD_SOURCES=(
+    ("https://www.trendforce.com/presscenter/news/20261207-13341.html","https://img.trendforce.com/EDM/2026/12/20261207_131854_3.jpg"),
+    ("https://www.trendforce.com.tw/presscenter/news/20261207-13340.html","https://img.trendforce.com.tw/EDM/2026/12/20261207_113752_1.jpg"),
+)
+DEC29_EVENTS={"price":"tf-20261229-1q27-price-confirmation-v1","mix":"tf-3q26-nand-essd-revenue-ratio-20261202-07-v1"}
+# Source unit USD million; SK hynix includes Solidigm in BOTH tables.
+DEC29_MIX_ROWS=(("삼성전자",19210.0,28000.0),("SK하이닉스 그룹",13472.7,17708.9),
+                ("마이크론",11602.0,14500.0),("키옥시아",6606.0,15012.0),("샌디스크",4800.0,11031.0))
+DEC29_PRICE_ROWS=(("범용 DRAM",10,15,3,8),("HBM Blended",15,20,10,15),("전체 NAND",8,13,-8,-3))
+
+
+def _dec29_check(kind,raw,attachment=None):
+    s=_clean(raw).casefold().replace("–","-").replace("—","-").replace("～","~").replace("％","%")
+    z=re.sub(r"[\s,]","",s)
+    if attachment and attachment.rsplit("/",1)[-1] not in raw:return False
+    if kind=="price":
+        return all(x in z for x in ("29december2026","1q27","conventionaldram合約價格季增3-8%",
+            "整體nandflash價格季減3-8%","enterprise ssd可望持平前一季".replace(" ",""),
+            "遠端存取禁令","先進製程投片","serverdram價格持續上漲","lpddr4x","lpddr5x",
+            "consumerdram價格將大致持平前一季","clientssd合約價將轉為下跌","emmc/ufs","wafer將成為跌幅最深"))
+    if kind=="prior":
+        return (all(x in z for x in ("19november2026","nandflash","0-5%","8-13%"))
+                and ("priceswilldeclineby0-5%qoqinthefirstquarter" in z or "第一季整體nandflash合約價格將季減0-5%" in z))
+    if kind=="nand":
+        if not all(x in z for x in ("2december2026","nandflash","25.2%","samsung","skhynix","solidigm","kioxia","micron","sandisk")):return False
+        return (all(x in z for x in ("86.25billion","28billion","17.7billion","15billion","14.5billion","11billion"))
+                or all(x in z for x in ("862.5億美元","280億美元","177億美元","150億美元","145億美元","110億美元")))
+    if kind=="essd":
+        if not all(x in z for x in ("7december2026","enterprisessd","48.2%","samsung","skhynix","solidigm","kioxia","micron","sandisk")):return False
+        return (all(x in z for x in ("55.69billion","19.21billion","13.47billion","11.6billion","6.6billion","4.8billion"))
+                or all(x in z for x in ("556.9億美元","192.1億美元","134.7億美元","116億美元","66億美元","48億美元")))
+    return False
+
+
+def _dec29_family(item):
+    title=_clean(item.get("title") or "")
+    if re.search(r"정정|철회|correction|corrected|撤回|更正",title,re.I):return False
+    u=urllib.parse.urlsplit(str(item.get("link") or ""))
+    p=urllib.parse.urlsplit(DEC29_PRICE_URL)
+    # Only the exact dated press release. Future updates and older generic
+    # revenue news remain eligible; the mix is a distinct derived observation.
+    return u.hostname==p.hostname and u.path==p.path
+
+
+def _dec29_range(a,b):
+    return f"{a:+g}~{b:+g}%"
+
+
+def _dec29_money(v):
+    # USD million /100 = USD 100m; use the source's 3Q26 average
+    # exchange rate (1,418 KRW/USD), not a present-day FX quotation.
+    return f"{v/100:,.3f}".rstrip("0").rstrip(".")+"억달러"+f"(약 {v*14.18:,.1f}억원)"
+
+
+def _dec29_report(kind):
+    if kind=="price":
+        lines=[DEC29_PRICE_HEADER,"기준일: 2026-12-29 공식 발표 · 4Q26 추정 / 1Q27 전망",
+               "한눈에: <b>NAND -5~0% → -8~-3% (양 끝 -3%p) · 범용 DRAM +3~8% 공식 확인</b>"]
+        for name,a,b,c,d in DEC29_PRICE_ROWS:
+            lines.append(f"• {name} 분기 비교: {_dec29_range(a,b)} → {_dec29_range(c,d)} (하한 {c-a:+g}%p / 상한 {d-b:+g}%p).")
+        lines+=["• 1Q27 전체 NAND 동일 분기 수정: -5%~0% → -8%~-3% (하한 -3%p / 상한 -3%p).",
+                "• 범용 DRAM 1Q27 +3~8%는 기존 11월 제공표 수치의 공식 확인이며, 11월 중순 인용 +5~10% 대비 양 끝 -2%p. 같은 분기 재차 하향으로 중복 계산하지 않음.",
+                "• HBM Blended는 공식 표의 혼합가격 지표; HBM 단일 제품 계약가나 연간 HBM ASP와 동일시 금지.",
+                "• 1Q27 제품별 방향: 서버·모바일 DRAM 상승, PC·그래픽 DRAM 소폭 상승, 소비자 DRAM 보합.",
+                "• NAND: 기업용 SSD만 보합; PC용 SSD·eMMC/UFS 하락, NAND 웨이퍼 최대 하락 전망. 품목별 미공개 하락률은 생성하지 않음.",
+                "• 원인: 수출규제 및 중국 CSP·해외 신생 클라우드 발주 감소, 소비자 기기 판매 부진, 고객 재고 소진, 북미 재배정과 HBM 생산 확대, 장기계약 가격 제약.",
+                "• 영향: 범용 가격 상승폭 축소와 NAND 단가 하락은 공급사 이익 기대에 부담. 기업용 SSD의 보합과 장기계약이 방어 조건이나 실제 출하·가격·재고·수율 확인 필요.",
+                "• 다음 확인: 1Q27 계약 체결, 중국 주문·북미 추가 발주, RDIMM·SSD 재고, 웨이퍼 가격, 2Q27 기업용 SSD 가격 및 LTA 재협상.",
+                "• 확인 수준: 12/29 공식 본문과 공개 첨부표 수동 직접 대조. 운영 재조회는 본문과 첨부 파일명 확인이며 자동 이미지 판독은 아님. 유료 원표 미확보. 기존 12/23 연구와 같은 전망 방향."]
+        return lines
+    lines=[DEC29_MIX_HEADER,"기준일: 2026년 3분기 · NAND 12/2 / eSSD 12/7 공식 표",
+           "한눈에: <b>마이크론 80.0% · SK하이닉스 그룹 76.1% · 샌디스크 54.5% → 43.5% 정정</b>"]
+    for name,e,n in DEC29_MIX_ROWS:
+        lines.append(f"• {name}: eSSD {_dec29_money(e)} / NAND {_dec29_money(n)} / 비중 {100*e/n:.1f}%.")
+    e=sum(row[1] for row in DEC29_MIX_ROWS);n=sum(row[2] for row in DEC29_MIX_ROWS)
+    lines += [f"• 주요 5사 합계: eSSD {_dec29_money(e)} / NAND {_dec29_money(n)} / 비중 {100*e/n:.1f}%.",
+              "• 원화 환산: 두 공식 표의 2026년 3분기 평균환율 1달러당 1,418원. 원문 백만달러를 억달러로 단위 변환; 각 비율은 환산 전 원표로 계산.",
+              "• 샌디스크 제공 수치 54.5%는 분모 불일치: 공식 표 4,800.0 / 11,031.0 (백만 USD) = 43.5%. 11.0%p 정정.",
+              "• 비중은 기업용 SSD 매출을 해당 NAND 매출로 나눈 자체 계산값이며 시장점유율·전체 기업 매출 비중·이익률 아님. SK하이닉스는 솔리다임 포함.",
+              "• 1Q27 기업용 SSD 보합 전망은 마이크론·SK하이닉스 등의 NAND 제품 구성 방어 요인. 기업용 SSD 가격·물량 하락시 반대로 민감도가 높을 수 있음.",
+              "• 다음 확인: 4Q26 동일 두 원표, 기업용 SSD 계약가·비트 출하·장기계약 이행, 제품 구성과 실제 이익률. 차기 분기 미발표 수치 생성 금지.",
+              "• 확인 수준: 12/2·12/7 공식 첨부표를 12/29 직접 대조한 과거 수치; 운영 재조회는 본문과 첨부 파일명 확인이며 자동 이미지 판독 아님."]
+    return lines
+
+
+def _stage_dec29_evidence(source_errors,now=None,read=None):
+    now=now or dt.datetime.now(KST)
+    if now.date()<dt.date(2026,12,29):return False
+    previous=load_state();rec=dict(previous.get(DEC29_KEY) or {})
+    read=read or _tf_ai_index_read
+    sections=[];notes=[]
+    def verified(kind,pairs):
+        for url,attachment in pairs:
+            try:
+                if not _dec29_check(kind,read(url),attachment):raise ValueError("body_or_attachment_unverified")
+                return [url,attachment] if attachment else [url]
+            except Exception as exc:notes.append((url,type(exc).__name__))
+        return []
+    if rec.get("price_id")!=DEC29_EVENTS["price"]:
+        prior=previous.get("nand_2027_reversal_samr") or {}
+        prior_ok=(prior.get("press_20261119_event_id")==NAND_NOV19_PRESS_EVENT_ID
+                  and prior.get("contract_price_2027q1_qoq_pct")==[-5,0])
+        sources=verified("price",((DEC29_PRICE_URL,DEC29_PRICE_TABLE),))
+        old_sources=[DEC29_NAND_PRIOR] if prior_ok else verified("prior",((DEC29_NAND_PRIOR,None),(DEC29_NAND_PRIOR_TW,None)))
+        if sources and old_sources:
+            rec.update(price_id=DEC29_EVENTS["price"],price_rows=[list(x) for x in DEC29_PRICE_ROWS],
+                       nand_prior=[-5,0],nand_latest=[-8,-3],price_sources=sources+old_sources+[DEC29_REPORT],
+                       price_grade="manual_official_table_20261229_runtime_body_attachment_identity",
+                       as_of="2026-12-29")
+            sections.append(("price",rec["price_sources"]))
+    if rec.get("mix_id")!=DEC29_EVENTS["mix"]:
+        a=verified("nand",DEC29_NAND_SOURCES);b=verified("essd",DEC29_ESSD_SOURCES)
+        if a and b:
+            rec.update(mix_id=DEC29_EVENTS["mix"],mix_period="2026Q3",mix_rows_usd_m=[list(x) for x in DEC29_MIX_ROWS],
+                       mix_pct={name:round(100*e/n,1) for name,e,n in DEC29_MIX_ROWS},
+                       mix_sources=a+b,mix_grade="manual_official_tables_20261229_runtime_body_attachment_identity")
+            sections.append(("mix",a+b))
+    if notes:
+        print("dec29_evidence_source_held="+repr(notes))
+        if STATUS_PATH.exists():
+            with STATUS_PATH.open("a",encoding="utf-8") as f:f.write("- 12/29 가격·eSSD 원천 검증 보류(미발표 아님): "+repr(notes)+"\n")
+    if not sections:return False
+    pending=dict(previous) if source_errors or not PENDING_PATH.exists() else json.loads(PENDING_PATH.read_text(encoding="utf-8"))
+    prior_alert=ALERT_PATH.read_text(encoding="utf-8").strip() if not source_errors and ALERT_PATH.exists() else ""
+    pending[DEC29_KEY]=rec
+    pending["updated_at_kst"]=now.isoformat(timespec="seconds")
+    if source_errors:pending["rss_outage_note"]="Verified Dec29 only; unrelated RSS not acknowledged"
+    PENDING_PATH.parent.mkdir(parents=True,exist_ok=True)
+    PENDING_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    messages=["\n".join(_dec29_report(kind)+[f'• <a href="{html.escape(u,quote=True)}">원문·첨부표</a>' for u in sources]) for kind,sources in sections]
+    ALERT_PATH.write_text("\n<<<TELEGRAM_MESSAGE_BREAK>>>\n".join(messages+([prior_alert] if prior_alert else []))+"\n",encoding="utf-8")
+    print("dec29_evidence_pending="+",".join(k for k,_ in sections))
+    return True
+
+
 def main() -> int:
     scan_started = dt.datetime.now(KST)
     items, errors = collect()
@@ -9796,7 +9949,7 @@ def main() -> int:
                      and not _is_bofa_nov27_story(item) and not _is_nomura_nov27_story(item)
                      and not _cpu_baseline_story(item) and not _gpu_rental_story(item)
                      and not _is_kb_dec1_story(item) and not _is_gs_feedback_story(item)
-                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not _dec21_family(item) and not _tf_ai_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
+                     and not _dec4_family(item) and not _nomura_dec3_family(item) and not _radar_family(item) and not _robot_family(item) and not _jpm_dec12_family(item) and not _dec13_jpm_repost_family(item) and not _dec21_family(item) and not _tf_ai_family(item) and not _dec29_family(item) and not (nand_review_seen and _nand_dec12_review_family(item)) and not (dec13_reprint_seen and _dec13_reprint_family(item))]
     write_outputs(generic_items, errors, foxconn, price, warnings)
     verified_nand_alert = _stage_nand_verified_reversal(errors)
     verified_nand_nov19 = _stage_nand_nov19_press_update(errors)
@@ -9864,6 +10017,8 @@ def main() -> int:
                     else _stage_dec21_evidence(errors))
     tf_ai_revision=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27 or cycle_followups or bofa_followup or nomura_followup or export_pv_followup or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12 or dec13_details or dec21_evidence)
                     else _stage_tf_ai_revision(errors,items))
+    dec29_evidence=(False if errors and (verified_nand_alert or verified_nand_nov19 or verified_dram_nov27 or cycle_followups or bofa_followup or nomura_followup or export_pv_followup or cpu_followup or gpu_rental_followup or kb_followup or gs_followup or dec4_followup or nomura_dec3_followup or radar_followup or robot_followup or jpm_dec12 or nand_dec12 or dec13_details or dec21_evidence or tf_ai_revision)
+                    else _stage_dec29_evidence(errors))
     # A pending semantic key must never be checkpointed unless its exact alert
     # section exists. In particular no-alert state saves must not acknowledge
     # an unsent analyst model detail or future publisher-stage upgrade.
@@ -9956,6 +10111,10 @@ def main() -> int:
             if old_dec21.get(key)!=new_dec21.get(key):required.append(header)
         if load_state().get(TF_AI_REV_KEY)!=staged_doc.get(TF_AI_REV_KEY):
             required.append(TF_AI_REV_HEADER)
+        old_dec29=load_state().get(DEC29_KEY) or {}
+        new_dec29=staged_doc.get(DEC29_KEY) or {}
+        for key,header in (("price_id",DEC29_PRICE_HEADER),("mix_id",DEC29_MIX_HEADER)):
+            if old_dec29.get(key)!=new_dec29.get(key):required.append(header)
         if required:
             body = ALERT_PATH.read_text(encoding="utf-8") if ALERT_PATH.exists() else ""
             missing_sections = [section for section in required if section not in body]
@@ -9963,6 +10122,10 @@ def main() -> int:
                 raise RuntimeError("Memory event key staged without matching Telegram section; state save blocked: "
                                    + ", ".join(missing_sections))
     if errors:
+        if dec29_evidence:
+            currency_krw_guard.enforce_file(ALERT_PATH)
+            print(f"dec29_evidence_only_alert=true incomplete_rss_sources={len(errors)}")
+            return 0
         if tf_ai_revision:
             currency_krw_guard.enforce_file(ALERT_PATH)
             print(f"tf_ai_revision_only_alert=true incomplete_rss_sources={len(errors)}")
