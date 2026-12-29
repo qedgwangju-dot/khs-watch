@@ -362,7 +362,11 @@ def _direction_regression():
             changed={p for commit in commits for key in ("added","modified") for p in commit.get(key,[])}
         except (KeyError,OSError,ValueError,TypeError):
             changed=set()
-        if "scripts/pjm_policy_capacity_results.py" in changed:
+        # GitHub push webhook metadata may omit per-commit path arrays.
+        # A scoped PJM-only validation commit explicitly requests this probe.
+        subject=subprocess.run(["git","log","-1","--format=%s"],cwd=root.parent,
+                               capture_output=True,text=True,timeout=5,check=False).stdout.strip()
+        if "scripts/pjm_policy_capacity_results.py" in changed or subject.startswith("PJM only:"):
             try:
                 probe=subprocess.run([sys.executable,str(root/"pjm_policy_capacity_results.py"),"--live-probe"],
                                      cwd=root.parent,timeout=95,check=False)
