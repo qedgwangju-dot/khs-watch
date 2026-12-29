@@ -3045,5 +3045,40 @@ class CubaHeadlineAttributionTests(unittest.TestCase):
         self.assertEqual(rows[2]['signals_ko'], ['러시아 정유시설 공격·피격 신호'])
 
 
+
+class Run1131MarketComparisonTests(unittest.TestCase):
+    # Source title and card from scheduled run 52484260609, message 615.
+    title = '제한적인 경제적 영향...시장 눈은 미중 관계와 호르무즈, 미국 이란 협상에 더 주목 [미 쿠바 공습]'
+    link = 'https://www.fnnews.com/news/202612291534063202'
+
+    def row(self, title=None, verified=True):
+        title = title or self.title
+        return dict(id='3b3fe3165fceda4cae9d', title_original=title, title_ko=title,
+                    description='미국의 쿠바 공습은 글로벌 경제와 한국에 미치는 직접적인 충격은 제한적이었다.',
+                    link=self.link, resolved_url=self.link, rendered=True,
+                    body_verified=verified, classification_color='red', tags=['확전'])
+
+    def test_market_comparison_is_reference(self):
+        row = self.row()
+        card = ('<b>핵심 변화</b>\n🔴 [신규] <b>1. 이란·호르무즈</b>\n'
+                + self.title + '\n보도 16:09 KST · 확전 · <a href="' + self.link
+                + '">파이낸셜뉴스 원문</a>\n<b>투자 판정</b>')
+        shown, receipt = presentation.project(stage, card, {'articles': [row]}, {}, {})
+        self.assertIsNone(presentation.direction(stage, row))
+        self.assertIn('시장 영향 평가', shown)
+        self.assertIn(self.title, shown)
+        self.assertIn(self.link, shown)
+        self.assertNotIn('🔴 [신규]', shown)
+        self.assertNotIn('1. 이란·호르무즈', shown)
+        self.assertEqual(receipt['articles'][0]['display_section'], 'market_reference')
+        self.assertNotIn('확전', receipt['articles'][0]['tags'])
+        self.assertEqual(row['tags'], ['확전'])
+
+    def test_explicit_new_action_and_unverified_body_are_not_reclassified(self):
+        active = self.title + '…미국이 쿠바 공습을 감행했다'
+        self.assertEqual(presentation.direction(stage, self.row(active)), 'red')
+        self.assertEqual(presentation.direction(stage, self.row(verified=False)), 'red')
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
