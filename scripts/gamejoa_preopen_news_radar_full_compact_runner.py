@@ -6142,6 +6142,14 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"운송비|보험료|운임", title) and re.search(r"공습|공급망", title):
+        price = next((r for r in rows if re.search(r"운반선\s*운임.*t당\s*\d[\d,.]*달러.*집계", r)), "")
+        index = rows.index(price) if price else -1
+        comparison = rows[index+1] if 0 <= index < len(rows)-1 else ""
+        qualifier = next((r for r in rows if re.search(r"선적과\s*수출에\s*즉각적인\s*영향은\s*없", r)), "")
+        if (price and qualifier and re.search(r"전\s*거래일과\s*같.*지난\s*\d+일.*%.*상승", comparison)):
+            return joined([price, comparison, qualifier])
+
     if re.search(r"해킹|탈취|털렸", title):
         estimate = next((r for r in rows if re.search(r"탈취액|피해액", r)
                          and re.search(r"\d[\d,]*만달러", r) and re.search(r"추산|추정", r)), "")
@@ -6633,6 +6641,13 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         if action and limit and remaining:
             return " ".join([normalized_article_sentence(action),
                              normalized_article_sentence(limit), normalized_article_sentence(remaining)])
+        broadcast_action = next((r for r in rows[:16] if terms["issuer"] in r
+                                 and re.search(r"국방부.*\d+일.*명단.*제외한다고\s*밝혔", r)), "")
+        scope = next((r for r in rows if re.search(r"이번\s*결정.*수출통제\s*완화.*아닙니다", r)), "")
+        reentry = next((r for r in rows if terms["issuer"] in r
+                       and re.search(r"추가\s*근거.*다시\s*군사기업.*지정할\s*수", r)), "")
+        if broadcast_action and scope and reentry:
+            return " ".join(map(normalized_article_sentence, [broadcast_action, scope, reentry]))
     if scoped := scoped_market_change_core(title, source):
         return scoped
     if re.search(r"공급\s*계약", title):

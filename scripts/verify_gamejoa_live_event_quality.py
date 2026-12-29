@@ -2251,6 +2251,55 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_genre_filters_do_not_depend_on_financial_words_in_headline(self):
+        cases = [
+            ("북미 로봇용 영구자석 수주…매수자금 부족하다면",
+             "국내 기업이 영구자석 공급계약을 체결했다. 하이스탁론은 주식자금 상품을 운영한다. "
+             "신용미수 대환 상담센터에서 대출 상담을 할 수 있다.",
+             "investment_loan_solicitation_not_market_news"),
+            ("양산시, 혼인신고하면 50만원 지원",
+             "경남 양산시는 혼인신고한 국민에게 개인별 50만원을 현금으로 지급한다. 신혼부부 신청을 안내했다.",
+             "local_household_benefits_without_market_scope"),
+            ("스테이크 먹으려 4시간 대기…성탄 연휴 패밀리레스토랑 특수",
+             "크리스마스 연휴 나흘간 주요 레스토랑 매장 매출이 늘었다. 방문객과 한정 메뉴 판매가 증가했다.",
+             "holiday_brand_sales_promotion_not_issuer_results"),
+            ("관세청, 올해 금융범죄 4666억원 적발",
+             "관세청이 합동단속 활동실적을 발표했다. 연간 범죄 적발액을 집계한 운영실적이다.",
+             "annual_enforcement_totals_not_new_issuer_or_market_rule"),
+        ]
+        for title, body, reason in cases:
+            with self.subTest(title=title):
+                result = m.assess(title, body, published=DAY)
+                self.assertEqual(result["disposition"], "exclude")
+                self.assertEqual(result["reason"], reason)
+        self.assertFalse(m.retail_metric_scope_reason(
+            "외식기업 연결 매출 실적 발표",
+            "크리스마스 연휴 나흘간 매장 방문객이 늘었다. 분기 연결 매출 1조원과 영업이익을 공시했다."))
+
+    def test_broadcast_designation_uses_action_not_past_earnings(self):
+        body = ("미국이 CXMT를 중국 군사기업 명단에서 제외했습니다. "
+                "지난 7월 CXMT가 상장했습니다. 상장 당시 주가가 올랐습니다. 자금을 확보했습니다. "
+                "미국 국방부는 현지시간 25일 연방관보를 통해 중국군을 지원하는 기업 명단에서 CXMT를 제외한다고 밝혔습니다. "
+                "다만 이번 결정이 미국의 대중국 반도체 수출통제 완화를 의미하는 건 아닙니다. "
+                "미국 국방부는 추가 근거를 확보하면 CXMT를 다시 군사기업으로 지정할 수 있다는 입장을 밝혔습니다.")
+        title = "미 군사기업 명단서 빠진 중국 CXMT…추격 빨라지나"
+        key = m.source_event_identity(item((title, body)))
+        self.assertIn(":military_list_action:", key)
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertIn("25일", core)
+        self.assertIn("명단", core)
+        self.assertIn("완화를 의미하는 건", core)
+        self.assertNotIn("지난 7월", core)
+        self.assertTrue(m.core_focus_aligned(title, core))
+        self.assertNotEqual(key, m.source_event_identity(item(("정정 " + title, body))))
+
+    def test_freight_comparison_does_not_attribute_prior_rise_to_new_attack(self):
+        rows = ["미국 걸프에서 유럽으로 향하는 운반선 운임은 이날 t당 123.09달러로 집계됐다.",
+                "전 거래일과 같지만 지난 22일보다 29.4% 상승했다.",
+                '한 LNG 거래업자는 "선적과 수출에 즉각적인 영향은 없을 것으로 본다"고 밝혔다.']
+        core = q.material_detail_core("공습으로 공급망 긴장…운송비 우려", rows)
+        self.assertEqual(core, " ".join(rows))
+
     def test_plan_and_warning_aliases_require_matching_sent_receipts(self):
         proofs = [p for p in m.verified_event_aliases() if p["message_id"] == 6385]
         self.assertEqual(len(proofs), 4)

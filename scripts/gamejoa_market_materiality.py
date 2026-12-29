@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 213
+VERSION = 214
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -275,7 +275,7 @@ MONTH = re.compile(r"(?<!\d)(1[0-2]|[1-9])월")
 ASPIRATION = re.compile(r"관계자는|기대한다|기대된다|키워나|키워\s*나|키우고|성장축|비전을|최선을|응원|company spokesperson", re.I)
 DENIAL_HEADLINE = re.compile(r"확정.{0,8}(?:아냐|아니|않)|합의\s*(?:안\s*(?:됐|되)|하지\s*않|에\s*없는)|미합의|미확정|부인|사실무근|보도.{0,12}반박|품목.{0,8}아냐|denies|not final", re.I)
 DENIAL_SOURCE = re.compile(r"확정[^.!?]{0,20}(?:아냐|아니|않|없)|합의\s*(?:안\s*(?:됐|되)|하지\s*않|에\s*없는)|팩트시트[^.!?]{0,40}(?:없|포함[^.!?]{0,15}않)|(?:보도|의혹|주장)[^.!?]{0,100}(?:반박|사실과\s*다르|확인된\s*사실이\s*아니)|(?:수출|공급)여부[^.!?]{0,35}확인된\s*사실이\s*아니|미합의|미확정|부인|사실무근|denies|not final", re.I)
-SOLICITATION_HEADLINE = re.compile(r"잡으려면|활용\s*가능한\s*기회|스탁론|주식자금.{0,20}(?:대출|상담|마련)|투자자금.{0,20}(?:상담|마련)", re.I)
+SOLICITATION_HEADLINE = re.compile(r"잡으려면|활용\s*가능한\s*기회|스탁론|매수자금.{0,15}부족|주식자금.{0,20}(?:대출|상담|마련)|투자자금.{0,20}(?:상담|마련)", re.I)
 SOLICITATION_BODY = re.compile(r"스탁론|고객상담|상담센터|주식자금\s*(?:상품|대출)|투자금을\s*준비|신용.{0,8}대환|loan consultation", re.I)
 TACTICAL_HEADLINE = re.compile(r"(?:미사일|무기|드론).{0,25}(?:첫\s*실전|실전\s*투입|시험\s*발사)|(?:진지|전차).{0,15}(?:타격|격파)|격추", re.I)
 ECONOMIC_GEOPOLITICS = re.compile(
@@ -781,13 +781,13 @@ def focus_score(title: str, sentence: str) -> int:
 
 def core_focus_aligned(title: str, core: str) -> bool:
     if (re.search(r"군사기업|1260\s*H|국방부.{0,40}(?:명단|블랙리스트)", title or "", re.I)
-            and re.search(r"삭제|제외|편입|재지정", title or "")):
-        action = r"제외|삭제" if re.search(r"제외|삭제", title) else r"편입|재지정|추가"
+            and re.search(r"삭제|제외|편입|재지정|빠진|뺀", title or "")):
+        action = r"제외|삭제" if re.search(r"제외|삭제|빠진|뺀", title) else r"편입|재지정|추가"
         issuer = re.search(r"\b(?!NDAA\b|DOD\b|USA\b)[A-Z][A-Z0-9]{2,9}\b", title)
         return bool((not issuer or issuer[0] in core)
                     and re.search(r"(?:미국|미)\s*국방부|펜타곤", core)
-                    and re.search(r"1260\s*H|군사기업|블랙리스트", core, re.I)
-                    and re.search(r"(?:" + action + r")(?:했다|한다고\s*(?:공고했다|밝혔다)|하기로\s*했다)", core)
+                    and re.search(r"1260\s*H|군사기업|블랙리스트|중국군을\s*지원하는\s*기업\s*명단", core, re.I)
+                    and re.search(r"(?:" + action + r")(?:했(?:다|습니다)|한다고\s*(?:공고했|밝혔)(?:다|습니다)|하기로\s*했다)", core)
                     and period_matches(title, core))
     return focus_matches(title, core) and period_matches(title, core)
 
@@ -5051,8 +5051,6 @@ _RETAIL_TITLE = re.compile(r"매출|실적|판매|거래액|주문액|주문량|
 
 def retail_metric_scope_reason(title: str, lead: str) -> str:
     """Separate promotional channel/SKU growth from issuer results and broad demand."""
-    if not _RETAIL_TITLE.search(title):
-        return ""
     holiday_promotion = (
         re.search(r"연휴|크리스마스|명절|블랙프라이데이|특수", title + " " + lead)
         and re.search(r"나흘|이틀|사흘|닷새|주말|\d+\s*일간", title + " " + lead)
@@ -5064,6 +5062,8 @@ def retail_metric_scope_reason(title: str, lead: str) -> str:
     )
     if holiday_promotion:
         return "holiday_brand_sales_promotion_not_issuer_results"
+    if not _RETAIL_TITLE.search(title):
+        return ""
     # A segment metric may accompany a real company action or a market-wide print.
     if re.search(r"공시|실적|가이던스|영업(?:이익|익|손실)|순이익|연결\s*매출|전사\s*매출|"
                  r"신규\s*(?:공장|설비)|수주|공급\s*계약|인수|합병|감원|구조조정|불매|리콜|"
@@ -5349,11 +5349,17 @@ def non_catalyst_context(title: str, body: str) -> str:
                               r"규정\s*(?:개정|신설)|배당\s*(?:결정|공시)|공개\s*매수|지분\s*매각\s*계약", title)):
         return "annual_ownership_survey_without_new_enforcement_or_capital_action"
     if (LOCAL_AUTHORITY.search(title + " " + lead)
-            and re.search(r"바우처|생활지원금|생계\s*급여|농식품\s*지원|주민\s*지원금", title)
-            and re.search(r"가구|주민|취약\s*계층|주민센터|수급자", lead)
+            and re.search(r"바우처|생활지원금|생계\s*급여|농식품\s*지원|주민\s*지원금|"
+                          r"혼인신고|혼인지원금|결혼지원금|출산지원금|출생축하금", title)
+            and re.search(r"가구|주민|취약\s*계층|주민센터|수급자|신혼부부|개인별.*현금", lead)
             and not re.search(r"전국|정부\s*예산|국가\s*예산|세율|법안|공급\s*계약|수주|"
                               r"연결\s*매출|영업이익|분기\s*실적", title)):
         return "local_household_benefits_without_market_scope"
+    if (re.search(r"관세청|경찰|검찰", title) and re.search(r"올해|연간|누적", title)
+            and re.search(r"범죄|단속", title) and "적발" in title
+            and re.search(r"활동실적|운영실적|합동단속", body)
+            and not re.search(r"법안|시행령|공포|규정.*시행|거래정지|상장폐지|과징금\s*부과", title)):
+        return "annual_enforcement_totals_not_new_issuer_or_market_rule"
     if (LOCAL_AUTHORITY.search(lead)
             and re.search(r"민선|도정|시정|군정", lead)
             and re.search(r"되짚어\s*본|돌아본|회고|결산\s*특집|행정\s*성과|올해\s*(?:도정\s*)?(?:주요\s*)?성과", title + " " + lead)
@@ -5651,6 +5657,8 @@ def non_catalyst_context(title: str, body: str) -> str:
             and re.search(r"이번\s*주|지난\s*한\s*주|[첫둘셋넷다섯]+째\s*주|한\s*주간", body[:500])
             and not re.search(r"속보|단독|정정|추가\s*공시|오늘\s*(?:공시|확정|체결)", title)):
         return "multi_event_weekly_recap_not_a_new_announcement"
+    if scope := retail_metric_scope_reason(title, " ".join(body[:1100].split())):
+        return scope
     if not (_RETAIL_TITLE.search(title) or re.search(r"인재\s*(?:양성|육성)|교육\s*통합|[도시군]민\s*고용|"
                                                      r"특별교부세|특교세|수익률|장기\s*투자|ETF", title, re.I)):
         return ""
@@ -5661,8 +5669,6 @@ def non_catalyst_context(title: str, body: str) -> str:
                  r"규제\s*(?:강화|완화|시행)|편입\s*(?:확정|결정)", title):
         return ""
     lead = " ".join(body[:1100].split())
-    if scope := retail_metric_scope_reason(title, lead):
-        return scope
     if (re.search(r"매출|판매량|판매액", title) and re.search(r"\d[\d.]*\s*%", title)
             and not re.search(r"분기|반기|연간|전사|기존점|동일\s*매장|수출|출하|점유율|"
                               r"시장\s*전체|산업\s*동향|소매판매|소매\s*판매액\s*지수", title)):
@@ -7525,17 +7531,17 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
         issuers.add("CXMT")
     if not issuers:
         return {}
-    action = ("removed" if re.search(r"제외|삭제|해제|풀어|풀렸", title) else
+    action = ("removed" if re.search(r"제외|삭제|해제|풀어|풀렸|빠진|뺀", title) else
               "added" if re.search(r"편입|추가|재지정|지정", title) else "")
     if not action:
         return {}
     verb = r"제외|삭제|해제" if action == "removed" else r"편입|추가|재지정|지정"
-    rows = source_sentences(source_reported_body(body))[:8]
+    rows = source_sentences(source_reported_body(body))[:16]
     actions = [row for row in rows if re.search(r"명단|블랙리스트", row)
                and (re.search(r"1260\s*H", row, re.I)
-                    or (re.search(r"중국\s*군사기업\s*명단", row)
+                     or (re.search(r"중국\s*군사기업\s*명단|중국군을\s*지원하는\s*기업\s*명단", row)
                          and re.search(agency, row)))
-               and re.search(r"(?:" + verb + r")(?:했다|한다고\s*(?:밝혔다|공고했다)|하기로\s*(?:했다|결정했다))", row)
+               and re.search(r"(?:" + verb + r")(?:했(?:다|습니다)|한다고\s*(?:밝혔|공고했)(?:다|습니다)|하기로\s*(?:했다|결정했다))", row)
                and not re.search(r"경우|가능|예정|검토|반박|않았|\bBIS\b|Entity\s*List|상무부|재무부", row, re.I)]
     matches = []
     for row in actions:
