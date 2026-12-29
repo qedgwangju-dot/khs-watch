@@ -2303,6 +2303,28 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertEqual(q.primary_headline_measure_core(title, gap + " " + response + " " + history, DAY),
                          gap + " " + response)
 
+    def test_promotional_venue_deployment_is_not_a_quantified_rollout(self):
+        title = "알파AI, 신협 웰니스 로봇 공급"
+        body = "알파AI는 신협 영업점에 방문 고객용 웰니스 로봇을 공급했다. 다른 영업점에도 보급을 확대할 계획이다."
+        self.assertEqual(m.non_catalyst_context(title, body), "single_venue_service_robot_without_material_contract_terms")
+        self.assertFalse(m.non_catalyst_context(title, body + " 계약 금액은 100억원이다."))
+        self.assertFalse(m.non_catalyst_context(title, body + " 전국 영업점 공급 계약을 확정했다."))
+        self.assertEqual(m.non_catalyst_context("올해 4500만명 찾은 의류 매장", "패션 매장 방문객이 늘었다."),
+                         "retail_footfall_promotion_without_issuer_materiality")
+        self.assertFalse(m.non_catalyst_context("올해 4500만명 찾은 의류 매장", "패션 회사 연결 매출은 4000억원이다."))
+
+    def test_master_contract_retains_partners_scope_and_negotiation_right(self):
+        title = "엘앤케이바이오, 드퓨신테스와 아태 마스터 계약"
+        rows = ["엘앤케이바이오는 드퓨 신테스(DePuy Synthes)와 아태지역 마스터 계약(Master Agreement)을 체결했다.",
+                "이번 계약은 제품군 공급을 기반으로 말레이시아 등 4개국을 거점으로 한다.",
+                "신제품 출시에 대해서는 우선 공급 협의권을 부여하는 조항이 포함됐다."]
+        core = q.material_detail_core(title, rows)
+        self.assertIn("엘앤케이바이오", core)
+        self.assertIn("드퓨 신테스", core)
+        self.assertIn("4개국", core)
+        self.assertIn("우선 공급 협의권", core)
+        self.assertNotIn("Master Agreement", core)
+
     def test_designation_receipt_upgrade_never_creates_unsent_history(self):
         proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)]
         self.assertEqual(len(proofs), 2)

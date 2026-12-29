@@ -6141,6 +6141,17 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"마스터\s*계약", title):
+        for i, row in enumerate(rows):
+            if re.search(r"마스터\s*계약.*체결", row) and korean_title_core_aligned(title, row):
+                scope = next((r for r in rows[i+1:i+3] if re.search(r"제품군.*공급", r)
+                              and re.search(r"\d+개국", r)), "")
+                priority = next((r for r in rows[i+1:i+5] if re.search(r"신제품.*우선.*협의", r)), "")
+                if scope and priority:
+                    clauses = [re.sub(r"\([A-Za-z][A-Za-z &-]*\)", "", p) for p in (row, scope, priority)]
+                    if core := joined(clauses):
+                        return core
+
     if re.search(r"장비|설비", title) and re.search(r"출하|납품", title):
         for i, row in enumerate(rows[:4]):
             if (re.search(r"출하했|납품했", row) and re.search(r"\d[\d,.]*억\s*원", row)

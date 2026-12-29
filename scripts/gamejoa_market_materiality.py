@@ -5134,6 +5134,18 @@ def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     # Payroll examples and historical penalties are not issuer earnings.
     lead = body[:950]
+    quantified_business_action = bool(re.search(
+        r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
+        r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (re.search(r"로봇", title) and re.search(r"공급|납품", title)
+            and re.search(r"영업점|체험관|전시장|객장", lead)
+            and re.search(r"웰니스|안내\s*로봇|공기\s*정화|방문\s*고객", body)
+            and not quantified_business_action):
+        return "single_venue_service_robot_without_material_contract_terms"
+    if (re.search(r"\d[\d,.만천]*명.*찾|방문객", title)
+            and re.search(r"매장|패션|의류|관광", lead)
+            and not quantified_business_action):
+        return "retail_footfall_promotion_without_issuer_materiality"
     if (re.search(r"증권|證", title) and re.search(r"보험|생명|손보", title)
             and re.search(r"배당.*기대|주목", title)
             and re.search(r"금융당국|금융위원회|금융감독원", lead)
