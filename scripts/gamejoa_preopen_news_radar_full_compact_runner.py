@@ -6142,6 +6142,15 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"주식.*취득|지분.*취득", title):
+        action = next((r for r in rows[:8] if re.search(r"상장사.*주식.*억원에\s*취득.*공시했다", r)
+                       and korean_title_core_aligned(title, r)), "")
+        ownership = next((r for r in rows[:8] if re.search(r"취득\s*뒤.*지분율.*%.*된다", r)), "")
+        timing = next((r for r in rows[:8] if re.search(r"취득\s*예정일.*월.*일", r)), "")
+        purpose = next((r for r in rows[:12] if re.search(r"이번\s*주식\s*취득의\s*목적", r)), "")
+        if action and ownership and timing:
+            return joined([action, ownership, timing, purpose])
+
     if re.search(r"운송비|보험료|운임", title) and re.search(r"공습|공급망", title):
         price = next((r for r in rows if re.search(r"운반선\s*운임.*t당\s*\d[\d,.]*달러.*집계", r)), "")
         index = rows.index(price) if price else -1

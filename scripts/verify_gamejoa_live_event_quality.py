@@ -2251,6 +2251,77 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_retrospective_and_personal_reports_do_not_borrow_market_numbers(self):
+        cases = [
+            ("하반기 낙폭 코스피 3분의 1…잘 버틴 ETF",
+             "최근 6개월간 ETF의 평균 수익률은 -13%였다. 비교지수와 포트폴리오를 살폈다.",
+             "fund_historical_relative_returns_not_incremental_market_news"),
+            ("직장인 세금 얼마나 줄까…연봉 8500만원 최대 55만원",
+             "과표 변경에 따른 개인별 세 부담 경감액을 계산했다.",
+             "personal_tax_calculation_not_new_legislative_action"),
+            ("수십조원 공급한 생산적 금융…금융지주별 셈법",
+             "금융지주들이 연간 목표 달성 실적을 백서로 공개했다. 집계 기준이 달라 공급액을 비교하기 어렵다.",
+             "bank_annual_financing_roundup_with_incomparable_bases"),
+            ("김해시의회, 수의계약 논란 의원 사퇴 요구",
+             "의원의 배우자가 소유한 회사와 수의계약을 했다는 개인 이해충돌 논란이다.",
+             "local_political_procurement_dispute_without_market_scope"),
+        ]
+        for title, body, reason in cases:
+            with self.subTest(title=title):
+                self.assertEqual(m.non_catalyst_context(title, body), reason)
+                for lane in ("live", "preopen"):
+                    with patch.dict(os.environ, RADAR_RUN_MODE=lane):
+                        self.assertEqual(m.assess(title, body, published=DAY)["disposition"], "exclude")
+        self.assertFalse(m.non_catalyst_context(
+            "ETF 수익률 반등·신규 상장", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context(
+            "ETF 수익률 반등", cases[0][1] + " 이번 주 순유입은 1조원이다."))
+        self.assertFalse(m.non_catalyst_context(
+            "소득세 법안 국회 통과", cases[1][1]))
+        self.assertFalse(m.non_catalyst_context(
+            "생산적 금융 신규 대출 약정 체결", cases[2][1]))
+        self.assertFalse(m.non_catalyst_context(
+            "상장사, 공공 공급계약 해지 공시", cases[3][1]))
+
+    def test_disclosed_stake_purchase_keeps_amount_ownership_and_pending_date(self):
+        title = '알파글로벌 "계열사 베타 주식 41억원에 취득"'
+        rows = ["코스피 상장사 알파글로벌은 계열사 베타의 주식 2만5500주를 41억원에 취득한다고 26일 공시했다.",
+                "주식 취득 뒤 알파글로벌의 베타 지분율은 51%가 된다.",
+                "주식 취득 예정일은 내년 1월 6일이다.",
+                '알파글로벌은 이번 주식 취득의 목적을 "사업 확장"이라고 밝혔다.']
+        core = q.material_detail_core(title, rows)
+        self.assertEqual(core, " ".join(rows))
+        self.assertIn("예정일", core)
+        self.assertNotIn("완료했다", core)
+        a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[1])
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(a))
+
+    def test_exact_audited_body_overrides_lossy_parsing_but_not_changed_facts(self):
+        title = "내년 국고채 219.8조원 발행"
+        body = ("재정경제부는 26일 '2027년 국고채 발행계획 및 국채시장 정책방향'을 발표했다. "
+                "국고채 총 발행계획은 219.8조원이다. 순발행 규모는 91조3000원이다. "
+                "차환발행 규모는 128조6000억원이다. 내년 2분기부터 최소 청약단위를 10만원에서 1만원으로 낮춘다.")
+        a = item((title, body))
+        raw_key = m.source_event_identity(a)
+        self.assertTrue(raw_key)
+        reviewed_key = "source_event:v2:sovereign_issuance_plan:" + "a" * 64
+        proof = dict(source_title=title, link=a["link"], source_published_kst=a["published"],
+                     source_body_sha256=hashlib.sha256(body.encode()).hexdigest(),
+                     source_event_identity=reviewed_key, run_id=123, message_id=456)
+        with patch.object(m, "verified_event_aliases", return_value=(proof,)):
+            self.assertEqual(m.source_event_identity(a), reviewed_key)
+            for changed in (dict(a, source_body=body.replace("2분기", "3분기")),
+                            dict(a, source_title="정정 " + title), dict(a, body_verified=False),
+                            dict(a, link="https://other.example/changed")):
+                self.assertNotEqual(m.source_event_identity(changed), reviewed_key)
+        self.assertEqual(m.source_event_identity(a), raw_key)
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] == 6387]
+        self.assertEqual(len(proofs), 1)
+        self.check_delivery_proofs(proofs, "2026-12-29T17:57:30+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
     def test_genre_filters_do_not_depend_on_financial_words_in_headline(self):
         cases = [
             ("북미 로봇용 영구자석 수주…매수자금 부족하다면",

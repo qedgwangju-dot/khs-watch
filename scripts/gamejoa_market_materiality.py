@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 214
+VERSION = 215
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5180,6 +5180,33 @@ def non_catalyst_context(title: str, body: str) -> str:
                       r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
         for row in source_sentences(body)
     )
+    if (re.search(r"(?:시|군|구|도)의회|지방의회", title)
+            and re.search(r"사퇴|징계|의혹|논란", title)
+            and re.search(r"수의계약|이해충돌", lead)
+            and re.search(r"배우자|동생|가족|개인", body)
+            and not re.search(r"상장사|코스피|코스닥|거래정지|계약\s*해지|생산\s*중단", title + " " + lead)
+            and not foreground_execution):
+        return "local_political_procurement_dispute_without_market_scope"
+    if (re.search(r"세금\s*얼마|연봉.{0,30}최대.{0,15}만원", title)
+            and re.search(r"과세표준|과표", body)
+            and re.search(r"경감|세\s*부담|세금.*줄", lead)
+            and not re.search(r"세수|법안|국회|의결|통과|발의|공포|시행", title)):
+        return "personal_tax_calculation_not_new_legislative_action"
+    if (re.search(r"ETF|상장지수펀드", title, re.I)
+            and re.search(r"낙폭|선방|잘\s*버틴|수익률", title)
+            and re.search(r"최근\s*6개월|지난\s*6개월|하반기", lead)
+            and re.search(r"평균\s*수익률|비교지수|포트폴리오", body)
+            and not re.search(r"순유입|순유출|순매수|순매도|신규\s*상장|"
+                              r"(?:보수|수수료).*(?:인하|변경)|분배금.*(?:변경|확정)", title + " " + lead)
+            and not foreground_execution):
+        return "fund_historical_relative_returns_not_incremental_market_news"
+    if ("생산적 금융" in title and re.search(r"금융지주|은행", lead)
+            and re.search(r"임팩트북|백서", lead)
+            and re.search(r"연간\s*목표", lead)
+            and re.search(r"집계\s*기준|산정\s*방식|산정\s*기준", body)
+            and not re.search(r"신규\s*(?:대출|약정|투자)|확정|체결|공시|연체|부실", title)
+            and not foreground_execution and not commercial_award):
+        return "bank_annual_financing_roundup_with_incomparable_bases"
     if (re.search(r"상권|출점|매장|브랜드", title)
             and re.search(r"라이프스타일\s*브랜드|생활용품|숍인숍", lead)
             and re.search(r"매장을?.{0,35}\d+개.{0,20}(?:늘리|확대)", lead)
@@ -7763,6 +7790,9 @@ def source_event_identity(alert: dict) -> str:
     body = str(alert.get('source_body') or '') if alert.get('body_verified') else ''
     published = str(alert.get('published') or '')
     if body:
+        # Exact, receipt-backed source review outranks lossy third-party unit parsing.
+        if audited := audited_source_event_identity(alert):
+            return audited
         for family, terms in (
             ("sovereign_issuance_plan", sovereign_issuance_plan_terms(title, body, published)),
             ("ceasefire_attack_warning", ceasefire_attack_warning_terms(title, body, published)),
