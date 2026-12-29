@@ -267,6 +267,38 @@ class IntismeranDeliveryRecoveryTests(unittest.TestCase):
         self.assertIsInstance(self.network.call_args.args[0], str)
         self.assertEqual(self.read(self.state_path), self.baseline)
 
+
+    def test_older_confirmed_message_cannot_repeat_after_another_report(self):
+        first, second = "첫 임상 발표", "별도 신규 허가 발표"
+        self.network.side_effect = [response(receipt(31)), response(receipt(32))]
+        sender.send_message(first)
+        first_state = self.read(self.pending_path)
+        sender.atomic_json(self.state_path, first_state)
+        sender.atomic_json(self.pending_path, first_state)
+        sender.send_message(second)
+        second_state = self.read(self.pending_path)
+        sender.atomic_json(self.state_path, second_state)
+        sender.atomic_json(self.pending_path, second_state)
+        history = second_state["confirmed_message_history"]
+        self.assertEqual(set(history), {clinical.report_digest(first), clinical.report_digest(second)})
+        self.assertEqual(history[clinical.report_digest(first)]["message_ids"], [31])
+        self.assertEqual(history[clinical.report_digest(second)]["message_ids"], [32])
+        with self.assertRaisesRegex(RuntimeError, "already delivered"):
+            sender.send_message(first)
+        self.assertEqual(self.network.call_count, 2)
+
+    def test_stale_candidate_checkpoint_cannot_erase_confirmed_history(self):
+        prior = "기존 확인된 알림"
+        key = clinical.report_digest(prior)
+        state = dict(self.baseline, confirmed_message_history={key: {
+            "recipient_verified": True, "confirmed_at_kst": "2026-12-29T10:00:00+09:00",
+            "message_ids": [31]}})
+        sender.atomic_json(self.state_path, state)
+        with self.assertRaisesRegex(RuntimeError, "would lose confirmed delivery history"):
+            sender.send_message("새로 준비된 알림")
+        self.network.assert_not_called()
+        self.assertEqual(self.read(self.state_path), state)
+
     def test_pending_receipt_stops_blind_retry(self):
         state = dict(self.baseline, intismeran_delivery_pending={"status": "delivery_unconfirmed"})
         sender.atomic_json(self.state_path, state)

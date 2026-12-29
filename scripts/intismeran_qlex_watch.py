@@ -151,12 +151,44 @@ def strip_html(value: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(value)).strip()
 
 
+def fetch_news_xml(url: str) -> str:
+    """One bounded retry for transient read failures, never for denied access.
+    Respect Retry-After; a long/invalid delay remains a real source failure.
+    No POST or shared network policy is touched.
+    """
+    import time
+    import urllib.error
+    import ssl
+    try:
+        return fetch(url, timeout=8)
+    except (urllib.error.URLError, TimeoutError, ConnectionResetError) as exc:
+        delay = 0.5
+        if isinstance(exc, urllib.error.HTTPError):
+            if exc.code not in {408, 425, 429, 500, 502, 503, 504}:
+                raise
+            header = exc.headers.get("Retry-After") if exc.headers else None
+            if exc.code == 429 and not header:
+                raise
+            if header:
+                try:
+                    delay = float(header)
+                except (ValueError, TypeError):
+                    raise exc
+                if not 0 <= delay <= 2:
+                    raise exc
+        elif isinstance(exc, urllib.error.URLError):
+            if isinstance(exc.reason, ssl.SSLCertVerificationError) or not isinstance(exc.reason, (TimeoutError, ConnectionResetError)):
+                raise
+        time.sleep(delay)
+        return fetch(url, timeout=8)
+
+
 def rss(query: str, engine: str) -> list[Item]:
     if engine == "Google News":
         url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"})
     else:
         url = "https://www.bing.com/news/search?" + urllib.parse.urlencode({"q": query, "format": "rss"})
-    root = ET.fromstring(fetch(url, timeout=8))
+    root = ET.fromstring(fetch_news_xml(url))
     if root.tag.rsplit("}", 1)[-1].lower() not in ("rss", "feed"):
         raise ValueError("invalid news feed")
     out: list[Item] = []
@@ -738,6 +770,8 @@ PIPER_AUDIT_HEADING = "Moderna-Merck Cancer Vaccine Shows Potential Beyond Melan
 class VerifiedArticle:
     report: str
     record: dict
+    title: str = ""
+    body: str = ""
 
 
 def verified_article_record(resolved: str, day: dt.date, body: str, kind: str = "clinical") -> dict:
@@ -839,7 +873,6 @@ def build_analyst_context_report(title: str, body: str, url: str, day: dt.date) 
 
 def prepare_candidate(item: Item) -> str | PriorityEvidence | VerifiedArticle:
     import intismeran_structured_telegram_send as sender
-    from bio_korean_guard_strict_v2 import ensure_korean_text
     # The issuer collector has already obtained the official released article,
     # date, publisher and full body through its validated first-party API.
     if item.source == "Merck 공식" and clinical_guard.host_group(item.canonical) == "merck.com" and len(item.text) >= 120:
@@ -883,13 +916,24 @@ def prepare_candidate(item: Item) -> str | PriorityEvidence | VerifiedArticle:
         return PriorityEvidence(recap)
     analyst = analyst_context_article(item.title, body)
     record = verified_article_record(resolved, day, body, "analyst_context" if analyst else "clinical")
-    report = (build_analyst_context_report(item.title, body, resolved, day) if analyst
-              else sender.build_structured_summary(item.title, body, resolved, day))
+    # Return verified identity first. A duplicate must never need translation,
+    # which can itself fail or produce a different headline on every poll.
+    return VerifiedArticle("", record, item.title, body)
+
+
+def render_verified_article(article: VerifiedArticle) -> str:
+    import intismeran_structured_telegram_send as sender
+    from bio_korean_guard_strict_v2 import ensure_korean_text
+    if article.report:
+        return article.report
+    day = dt.date.fromisoformat(article.record["publication"])
+    url = article.record["source"]
+    report = (build_analyst_context_report(article.title, article.body, url, day)
+              if article.record["kind"] == "analyst_context"
+              else sender.build_structured_summary(article.title, article.body, url, day))
     if not report.strip():
         raise ValueError("verified article summary empty")
-    # Identity is bound before translation and survives differently translated
-    # index titles. The runner still owns actual receipt promotion.
-    return VerifiedArticle(ensure_korean_text(report), record)
+    return ensure_korean_text(report)
 
 
 def deferred_candidate(item: Item, reason: str = "", retry_at: str = "") -> dict:
@@ -1021,7 +1065,31 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
     accepted = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(check, ready_to_check))
+    # Translate at most one representative of each new verified body.
+    # A failed translation leaves every associated candidate retryable; it
+    # cannot block independently verified originals or registry changes.
+    to_render = {}
+    for item, result, error in results:
+        if not error and isinstance(result, VerifiedArticle):
+            key = result.record["key"]
+            if key not in delivered_articles and key not in article_updates:
+                to_render.setdefault(key, result)
+
+    def render_one(pair):
+        key, article = pair
+        try:
+            return key, (render_verified_article(article), "")
+        except Exception as exc:
+            return key, ("", safe_candidate_error(exc))
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rendered = dict(pool.map(render_one, to_render.items()))
+
     for item, report, error in results:
+        if not error and isinstance(report, VerifiedArticle):
+            key = report.record["key"]
+            if key in rendered and rendered[key][1]:
+                error = rendered[key][1]
         if not error and isinstance(report, PriorityEvidence):
             key = report.record["key"]
             also = report.record.get("also_related_event")
@@ -1055,7 +1123,7 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
                 # receipt of the first copy. Keep it in the live retry queue.
                 accepted.append(item.key)
                 continue
-            report = report.report
+            report = rendered[original_key][0]
         ekey = event_key(item)
         # Multiple independently read copies in this batch may share one
         # clinical-event key; only the reported one advances it on receipt.

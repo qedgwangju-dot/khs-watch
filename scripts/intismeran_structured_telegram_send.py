@@ -393,6 +393,25 @@ def expected_chat_id(token, configured):
     return chat['id']
 
 
+def confirmed_message_history(state: dict) -> dict:
+    history = state.get("confirmed_message_history", {})
+    if (not isinstance(history, dict) or any(
+            not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{64}", key)
+            or not isinstance(value, dict) or value.get("recipient_verified") is not True
+            for key, value in history.items())):
+        raise RuntimeError("Intismeran confirmed message history invalid")
+    history = dict(history)
+    # Migrate only a real existing verified receipt; never invent older sends.
+    last = state.get("last_successful_message_sha256")
+    ids = state.get("telegram_message_ids")
+    stamp = state.get("last_successful_delivery_kst")
+    if (state.get("recipient_verified") is True and isinstance(last, str)
+            and re.fullmatch(r"[0-9a-f]{64}", last) and isinstance(stamp, str) and stamp
+            and isinstance(ids, list) and ids and all(type(mid) is int and mid > 0 for mid in ids)):
+        history.setdefault(last, {"recipient_verified": True, "confirmed_at_kst": stamp, "message_ids": ids})
+    return history
+
+
 def send_message(text: str) -> list[int]:
     if not text.strip():
         raise RuntimeError('Intismeran report empty before POST')
@@ -414,8 +433,14 @@ def send_message(text: str) -> list[int]:
     if not state.get('initialized') or state.get('intismeran_delivery_pending') or not pending.get('initialized'):
         raise RuntimeError('Intismeran prior receipt unresolved or checkpoint missing')
     digest = clinical_guard.report_digest(text)
-    if state.get('last_successful_message_sha256') == digest:
+    history = confirmed_message_history(state)
+    if state.get('last_successful_message_sha256') == digest or digest in history:
         raise RuntimeError('Intismeran report already delivered; refusing duplicate POST')
+    # Never overwrite receipt evidence with a stale pending checkpoint.
+    pending_history = confirmed_message_history(pending)
+    if any(key not in pending_history or pending_history[key] != value
+           for key, value in history.items()):
+        raise RuntimeError('Intismeran pending checkpoint would lose confirmed delivery history')
     # Existing workflow always persists this state after sender failure. No
     # seen keys are advanced by this local reservation. A hard runner crash
     # before GitHub persistence remains a limitation, not a confirmed send.
@@ -448,6 +473,9 @@ def send_message(text: str) -> list[int]:
     pending['recipient_verified'] = True
     pending['last_successful_message_sha256'] = digest
     pending['message_sha256'] = digest
+    history[digest] = {"recipient_verified": True,
+                       "confirmed_at_kst": pending['last_successful_delivery_kst'], "message_ids": list(ids)}
+    pending['confirmed_message_history'] = history
     pending.pop('intismeran_delivery_pending', None)
     atomic_json(PENDING_PATH, pending)
     return ids

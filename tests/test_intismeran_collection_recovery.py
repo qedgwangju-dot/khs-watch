@@ -575,6 +575,56 @@ class CollectionRecoveryTests(unittest.TestCase):
             self.assertEqual(pending["delivered_original_articles"][rec["key"]], rec)
             self.assertIn("새 임상 결과", watch.ALERT.read_text())
 
+
+    def test_original_identity_checked_before_translation_and_only_one_translation_per_body(self):
+        day = dt.date(2026, 12, 29)
+        a = watch.Item("Bing News", "INTerpath-004 phase 2 trial results", "https://example.com/a", day.isoformat())
+        b = watch.Item("Google News", "INTerpath-004 phase 2 data", "https://example.com/b", day.isoformat())
+        rec = watch.verified_article_record("https://publisher.example/article", day, "same verified original")
+        article = watch.VerifiedArticle("", rec, "source title", "same verified original")
+        now = dt.datetime(2026, 12, 29, tzinfo=dt.timezone.utc)
+        with patch.object(watch, "event_key", return_value=None), \
+             patch.object(watch, "prepare_candidate", return_value=article), \
+             patch.object(watch, "render_verified_article", return_value="검증된 새 결과") as render:
+            updates = {}
+            result = watch.prepare_independent_batch({}, [a, b], now, {}, updates)
+            render.assert_called_once()
+            self.assertEqual(len(result[0]), 1)
+            self.assertEqual(len(updates), 1)
+            self.assertEqual(len(result[-2]), 2)
+            self.assertEqual(result[-1], [])
+            render.reset_mock()
+            result = watch.prepare_independent_batch({"delivered_original_articles": updates}, [a, b], now, {}, {})
+            render.assert_not_called()
+            self.assertFalse(result[0] or result[-1])
+        with patch.object(watch, "event_key", return_value=None), \
+             patch.object(watch, "prepare_candidate", return_value=article), \
+             patch.object(watch, "render_verified_article", side_effect=RuntimeError("한국어 검증 실패")) as render:
+            updates = {}
+            result = watch.prepare_independent_batch({}, [a, b], now, {}, updates)
+            render.assert_called_once()
+            self.assertFalse(result[0] or updates)
+            self.assertEqual(len(result[-1]), 2)
+
+    def test_news_retry_is_bounded_and_does_not_treat_access_failure_as_empty(self):
+        import time
+        import urllib.error
+        for code, headers, retry in ((503, {}, True), (429, {"Retry-After": "1"}, True),
+                                     (403, {}, False), (429, {"Retry-After": "60"}, False)):
+            err = urllib.error.HTTPError("https://example.com/rss", code, "fixture", headers, None)
+            with self.subTest(code=code, headers=headers), \
+                 patch.object(watch, "fetch", side_effect=[err, "<rss><channel/></rss>"]) as fetch, \
+                 patch.object(time, "sleep") as sleep:
+                if retry:
+                    self.assertEqual(watch.rss("fixture", "Bing News"), [])
+                    self.assertEqual(fetch.call_count, 2)
+                    sleep.assert_called_once()
+                else:
+                    with self.assertRaises(urllib.error.HTTPError):
+                        watch.rss("fixture", "Bing News")
+                    fetch.assert_called_once()
+                    sleep.assert_not_called()
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
