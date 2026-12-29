@@ -2253,6 +2253,52 @@ class ReceiptRepairQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_local_consumer_grants_and_product_history_are_not_stock_catalysts(self):
+        cases = [
+            ("신안군, 전기차 14대 추가 지원",
+             "신안군은 군비 1억원을 편성해 군민 전기자동차 구매 보조금을 지원한다.",
+             "local_household_ev_grant_not_market_policy_change"),
+            ("생수 브랜드, 28년간 지켜온 시장 왕좌",
+             "출시 첫해 매출은 88억원이었다. 2021년 연 매출은 3000억원을 기록했다.",
+             "brand_history_not_current_issuer_results"),
+            ("국산 건강기능식품 원료 누적 44건 인정",
+             "농식품부는 원료 개발을 지원했다. 누적 성과로 한 기업의 과거 매출이 70억원이었다.",
+             "cumulative_public_program_approvals_not_new_issuer_catalyst"),
+            ("침대회사, 호텔 객실에 매트리스 공급",
+             "호텔 객실에 매트리스를 공급했다. 5년간 호텔 시장을 공략해 왔다.",
+             "ordinary_hospitality_supply_without_material_contract_terms"),
+        ]
+        for title, body, reason in cases:
+            self.assertEqual(m.non_catalyst_context(title, body), reason)
+        self.assertFalse(m.non_catalyst_context("전국 전기차 보조금 기준 변경", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context(cases[3][0], cases[3][1] + " 계약 금액은 100억원이다."))
+        self.assertFalse(m.non_catalyst_context("생수 업체, 분기 영업이익 50% 증가", cases[1][1]))
+        rewritten = "공공기관 기능개혁에 따라 경비와 시설관리 자회사를 통합한다."
+        self.assertTrue(m.non_catalyst_context("조폐공사 자회사 합병계약 체결", rewritten))
+
+    def test_intraday_snapshot_expires_by_observation_not_headline_wording(self):
+        title = "[속보] 코스피 1%대 상승"
+        body = ("26일 한국거래소에 따르면 오전 9시10분 현재 코스피는 전 거래일 대비 "
+                "55.57포인트(1.08%) 상승한 5194.66에 거래되고 있다.")
+        a = item((title, body))
+        with patch.dict(os.environ, RADAR_RUN_MODE="live"):
+            self.assertFalse(q.is_stale_intraday_market_report(a, NOW.replace(hour=9, minute=30)))
+            self.assertTrue(q.is_stale_intraday_market_report(a, NOW.replace(hour=11, minute=15)))
+        a["source_title"] = "코스피 마감"
+        a["source_body"] = body.replace("오전 9시10분 현재 ", "").replace("거래되고 있다", "거래를 마쳤다")
+        self.assertFalse(q.is_stale_intraday_market_report(a, NOW.replace(hour=17)))
+
+    def test_ai_funding_comparison_keeps_raised_cash_and_dated_equity_risk(self):
+        title = "앤트로픽 주가 공모가 2배…오픈AI 투자 유치 난항"
+        rows = [
+            "오픈AI는 최대 200억달러를 모으려 하고 있지만 투자자가 난색을 보였다.",
+            "오픈AI는 110억달러를 확보했지만 나머지 조달에 어려움을 겪었다.",
+            "지난 24일에는 공모가보다 89% 높은 157달러로 종가 기준 최고치를 찍었다.",
+            "다음달 5일에는 주식 최대 3억주가 시장에 나올 수 있다.",
+        ]
+        expected = rows[:2] + ["앤트로픽은 " + rows[2].replace("24일에는", "24일"), rows[3]]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(expected))
+
     def test_designation_without_section_number_or_agency_in_heading(self):
         first = ("미 국방부, CXMT 중국 군사기업 명단 제외",
                  "미국 국방부는 25일 CXMT를 1260H조 중국 군사기업 명단에서 제외했다.")
