@@ -2251,6 +2251,71 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_tax_receipt_upgrade_requires_existing_sent_source(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["message_id"] in (6378, 6379)
+                  and ":income_tax_indexation_plan:" in p["source_event_identity"]]
+        self.assertEqual(len(proofs), 2)
+        self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
+        self.check_delivery_proofs(proofs, "2026-12-29T14:55:42+09:00")
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
+
+    def test_tax_package_rewrites_keep_event_year_not_past_tax_law(self):
+        title = "소득세 과표 상향·물가연동제 추진"
+        common = ("비서실장은 25일 월급방위대 과제 브리핑을 발표했다. "
+                  "연봉 1억2000만원 초과자의 공제한도를 축소한다. "
+                  "식대 비과세는 월 20만원에서 25만원으로 올린다. "
+                  "2년마다 물가에 연동한다. 정부는 소득세법 개정안을 발의할 계획이다. "
+                  "2027년 소득분에 적용할 계획이다.")
+        a = ("정부 예시안에서 세율 6%를 매기는 과표 상한은 1400만원에서 1500만원으로, "
+             "15%를 매기는 상한은 5000만원에서 5300만원으로 오른다. " + common)
+        b = ("기존 상단은 1400만원, 5000만원이다. "
+             "예시안에서 세율 6% 구간 상단은 1500만원, 15% 구간 상단은 5300만원이다. "
+             "2022년 소득세법 개정이 있었다. " + common)
+        first, other = item((title, a)), item(("정부 소득세 개편안 발표", b))
+        key = m.source_event_identity(first)
+        self.assertIn(":income_tax_indexation_plan:", key)
+        self.assertEqual(key, m.source_event_identity(other))
+        self.assertEqual(key, m.source_event_identity(dict(other, published="2026-12-27T06:30+09:00")))
+        for changed in (b.replace("5300만원", "5400만원"), b.replace("2027년 소득", "2028년 소득"),
+                        b.replace("25만원", "30만원"), b.replace("발의할 계획", "공포했다"),
+                        b.replace("25일", "26일")):
+            self.assertNotEqual(key, m.source_event_identity(dict(other, source_body=changed)))
+        core = q.primary_headline_measure_core(title, b, DAY)
+        self.assertIn("2027년 소득", core)
+        self.assertNotIn("2022년", core)
+        self.assertIn("국회 처리가 남아", core)
+        self.assertIn("1억2000만원", core)
+
+    def test_published_designation_notice_not_proposed_or_different_list(self):
+        title = "美 CXMT 군사기업 명단서 삭제"
+        a = "미 국방부는 25일 CXMT를 1260H 명단에서 제외했다고 밝혔다."
+        b = "25일 로이터에 따르면 미 국방부는 연방관보를 통해 CXMT를 1260H 명단에서 제외한다고 공고했다."
+        key = self.assert_one_release((title, a), (title, b), "military_list_action")
+        for changed in (b.replace("공고했다", "공고할 예정이다"),
+                        b.replace("국방부", "상무부"), b.replace("25일", "26일")):
+            self.assertNotEqual(key, m.source_event_identity(item((title, changed))))
+
+    def test_local_retail_old_project_and_private_rescue_without_execution(self):
+        pairs = [
+            ("서울 외식 매출 3주 연속 감소", "서울 외식업 사업장의 카드 매출이 감소했다. 점포당 카드 매출은 3.1% 줄었다.",
+             "local_merchant_card_sales_not_national_macro_or_issuer_results"),
+            ("기업들 동남아 LNG 시장 공략 속도",
+             "업계에 따르면 기업들은 사업을 확대하고 있다. 지난 23일 자산 인수 계약을 맺었다.",
+             "industry_expansion_roundup_with_prior_deal_not_new_execution"),
+            ("스타트업, 로봇 무선충전 65억 투자유치",
+             "창업기업은 투자 유치를 발표했다. 자금난 해소를 위한 구원투자(레스큐 펀딩)다.",
+             "private_rescue_funding_without_public_market_execution"),
+        ]
+        for title, body, reason in pairs:
+            self.assertEqual(m.non_catalyst_context(title, body), reason)
+        self.assertFalse(m.non_catalyst_context("기업들 동남아 LNG 시장 공략 속도",
+                         pairs[1][1] + " 이번 신규 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.non_catalyst_context(pairs[2][0], pairs[2][1] + " 상장 기업이 투자를 공시했다."))
+        self.assertFalse(m.non_catalyst_context("전국 소매판매 감소", pairs[0][1]))
+
     def test_research_advice_and_private_portfolio_roundup_not_new_policy(self):
         t = "연구원, 공공기술 지역기업 성장으로 이어져야"
         b = ("연구기관의 정책지가 지역 기술사업화 생태계가 필요하다는 제언을 발표했다. "

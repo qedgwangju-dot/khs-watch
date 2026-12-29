@@ -6482,6 +6482,23 @@ def material_detail_core(title: str, rows: list[str]) -> str:
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
+    if tax := market_materiality.income_tax_indexation_terms(title, body, published):
+        rates = dict(tax["brackets"])
+        old_meal, new_meal = tax["meal_allowance"]
+        threshold = tax["deduction_limit_income_manwon"]
+        threshold_text = (f"{threshold // 10000}억{threshold % 10000}만원"
+                          if threshold >= 10000 and threshold % 10000 else f"{threshold}만원")
+        core = (
+            f"정부는 소득세 물가연동 개편안을 발표했다. 예시안의 과표 상한은 세율 6% 구간 "
+            f"1400만원에서 {rates[6]}만원, 15% 구간 5000만원에서 {rates[15]}만원이다. "
+            f"2년마다 물가를 반영하고 연봉 {threshold_text} 초과자의 공제한도는 줄일 계획이다. "
+            f"식대 비과세 한도는 월 {old_meal}만원에서 {new_meal}만원으로 올린다. "
+            f"{tax['income_year']}년 소득·식대 지급분 적용이 목표이며, 소득세법 개정안 발의와 국회 처리가 남아 있다."
+        )
+        qualifications = [r for r in market_materiality.source_sentences(source)
+                          if re.search(r"세율.*이상.*구간은\s*그대로", r)
+                          or re.search(r"근로자는\s*\d{4}년.*연말정산.*자영업자는.*종합소득세", r)]
+        return " ".join([core, *qualifications])
     if sandbox := market_materiality.blockchain_sandbox_terms(title, body, published):
         year, month = sandbox["start_month"].split("-")
         return (
@@ -6494,11 +6511,12 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         rows = market_materiality.source_sentences(source)
         action = next((r for r in rows[:8] if terms["issuer"] in r
                        and re.search(r"1260\s*H", r, re.I)
-                       and re.search(r"명단.*(?:삭제|제외|지정).*밝혔다", r)), "")
-        limit = next((r for r in rows if re.search(r"다시\s*지정|재지정", r)
+                       and re.search(r"명단.*(?:삭제|제외|지정).*(?:밝혔다|공고했다)", r)), "")
+        limit = next((r for r in rows if re.search(r"다시\s*지정|재지정|재등재", r)
                       and re.search(r"사유|단서", r) and re.search(r"다[.!?]$", r)), "")
         remaining = next((r for r in rows if terms["issuer"] in r
-                          and re.search(r"조달\s*제한.*다른\s*조항.*\d+월\s*\d+일.*시행", r)), "")
+                          and (re.search(r"조달\s*제한.*다른\s*조항.*\d+월\s*\d+일.*시행", r)
+                               or re.search(r"5949조.*\d+월\s*\d+일.*조달.*별도\s*규정", r))), "")
         if action and limit and remaining:
             return " ".join([normalized_article_sentence(action),
                              normalized_article_sentence(limit), normalized_article_sentence(remaining)])
