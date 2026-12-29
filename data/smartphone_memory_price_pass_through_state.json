@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-29T11:41:22+09:00",
+  "updated_at_kst": "2026-12-29T13:05:02+09:00",
   "initial_alert_sent": true,
   "seen": [
     "0476c77ae806a2663597a257",
@@ -141,8 +141,7 @@
     "kind": "change"
   },
   "errors": [
-    "ko:스마트폰 가격 인상 메모리 DRAM NAND 애플 OPPO vivo 구글 -> HTTPError",
     "en:\"Galaxy S27\" price increase memory LPDDR6 UFS 5.1 -> HTTPError",
-    "en:\"Galaxy S27\" 130000 won price increase -> HTTPError"
+    "en:smartphone price increase memory DRAM NAND Samsung -> HTTPError"
   ]
 }
