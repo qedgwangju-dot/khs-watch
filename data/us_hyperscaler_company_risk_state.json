@@ -12,7 +12,8 @@
     "25585a5f6045f12d0863e4e4e723758cc1439ab77fff4bd0c8b0c56b9b135f7b",
     "us-njd-1-26-cv-15404-filed-20261202",
     "event-0bd302b540149415c00eda4ec398851b3d0f1bbfa249c77b75dd779a4c1d3103",
-    "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380"
+    "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380",
+    "dataone-vineland-20261221-official-amount-generator-deadlines-correction-v1"
   ],
   "active_issues_by_company": {
     "Microsoft": [
@@ -20,11 +21,12 @@
         "fingerprint": "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380",
         "company": "Microsoft",
         "label": "규제·환경 위반",
-        "relationship": "검색 연관 후보 · 원문 확인 필요",
-        "summary": "Vineland data center to pay state nearly $2M over unpermitted gas turbines",
-        "published": "2026-12-21T20:08:59+00:00",
-        "url": "https://www.inquirer.com/news/new-jersey/vineland-data-center-dataone-violation-fine-20261221.html",
+        "relationship": "파트너·고객 연계",
+        "summary": "뉴저지 환경보호국, DataOne Vineland 무허가 발전기 최종 합의·철거 명령 · 직접 행정처분 DataOne, 최종 197.1만달러·2027-04-16 전체 철거",
+        "published": "2026-12-21T00:00:00+00:00",
+        "url": "https://dep.nj.gov/newsrel/26_0058/",
         "sources": [
+          "New Jersey Department of Environmental Protection",
           "The Philadelphia Inquirer",
           "New Jersey Globe"
         ]
@@ -50,11 +52,12 @@
         "fingerprint": "event-a9f7d0ebfd60ddab626805ed1dc4fb49e716fd420dbef5be34c0706b268f0380",
         "company": "Nebius",
         "label": "규제·환경 위반",
-        "relationship": "검색 연관 후보 · 원문 확인 필요",
-        "summary": "Vineland data center to pay state nearly $2M over unpermitted gas turbines",
-        "published": "2026-12-21T20:08:59+00:00",
-        "url": "https://www.inquirer.com/news/new-jersey/vineland-data-center-dataone-violation-fine-20261221.html",
+        "relationship": "사업·운영 연계",
+        "summary": "뉴저지 환경보호국, DataOne Vineland 무허가 발전기 최종 합의·철거 명령 · 직접 행정처분 DataOne, 최종 197.1만달러·2027-04-16 전체 철거",
+        "published": "2026-12-21T00:00:00+00:00",
+        "url": "https://dep.nj.gov/newsrel/26_0058/",
         "sources": [
+          "New Jersey Department of Environmental Protection",
           "The Philadelphia Inquirer",
           "New Jersey Globe"
         ]
@@ -87,10 +90,8 @@
   "last_fx_krw_per_usd": 1338.595884,
   "fx_source": "ER-API",
   "last_event_count": 3,
-  "last_errors": [
-    "DataOne NJDEP 최종 합의 공식 원문: ValueError"
-  ],
-  "updated_at_utc": "2026-12-29T09:48:52+00:00",
+  "last_errors": [],
+  "updated_at_utc": "2026-12-29T11:50:37+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -188,7 +189,10 @@
         "Microsoft",
         "Nebius"
       ],
-      "confirmed_companies": [],
+      "confirmed_companies": [
+        "Microsoft",
+        "Nebius"
+      ],
       "company": "Microsoft·Nebius",
       "legacy_keys": [
         "19669872b2d7d1b2762e3aaec94ee239ea083130beffc5a0a56e8aef27d57d76",
@@ -217,11 +221,12 @@
         "d8e38d79c9f1aef8c2b10f7e75746fe29113bd4962efb5b417fed224d7084fe2",
         "bf51d337c6df7b9cec1426c61261945de5570cf08e89a1bd39412cafcc491716"
       ],
-      "date_basis": "원문 게시일(사건일 별도 확인 필요)",
-      "title": "Vineland data center to pay state nearly $2M over unpermitted gas turbines",
-      "url": "https://www.inquirer.com/news/new-jersey/vineland-data-center-dataone-violation-fine-20261221.html",
-      "published": "2026-12-21T20:08:59+00:00",
+      "date_basis": "뉴저지 환경보호국 공식 발표일(미국 현지 날짜)",
+      "title": "뉴저지 환경보호국, DataOne Vineland 무허가 발전기 최종 합의·철거 명령",
+      "url": "https://dep.nj.gov/newsrel/26_0058/",
+      "published": "2026-12-21T00:00:00+00:00",
       "sources": [
+        "New Jersey Department of Environmental Protection",
         "The Philadelphia Inquirer",
         "New Jersey Globe"
       ],
@@ -389,23 +394,38 @@
       "verification_offset": 16,
       "original_sources": [
         {
+          "url": "https://dep.nj.gov/newsrel/26_0058/",
+          "title": "NJDEP DataOne 최종 합의",
+          "published": "2026-12-21"
+        },
+        {
           "url": "https://www.inquirer.com/news/new-jersey/vineland-data-center-dataone-violation-fine-20261221.html",
           "title": "South Jersey data center owner to pay nearly $2 million after clean-air violations",
           "published": "2026-12-21T20:20:09+00:00"
-        },
-        {
-          "url": "https://newjerseyglobe.com/governor/data-center-operator-to-pay-nearly-2-million-over-vineland-environmental-violations/",
-          "title": "Data center operator to pay nearly $2 million over Vineland environmental violations - New Jersey Globe",
-          "published": "2026-12-21T20:08:59+00:00"
         }
       ],
       "verification_status": "originals_checked",
-      "queued_at_utc": "2026-12-21T23:12:09+00:00"
+      "queued_at_utc": "2026-12-21T23:12:09+00:00",
+      "official_settlement_verified": true,
+      "settlement_facts": {
+        "fine_usd": 486000,
+        "mitigation_usd": 1485000,
+        "total_usd": 1971000,
+        "first_stop": 16,
+        "total_generators": 58,
+        "first_deadline": "2027-01-01",
+        "final_deadline": "2027-04-16",
+        "first_daily_usd": 4000,
+        "final_daily_usd": 10000,
+        "replacement": "연료전지 설치 중"
+      },
+      "driver": "전력·인허가",
+      "incident_group": "dataone-vineland-generator-enforcement-20260922"
     }
   },
-  "last_check_status": "partial_source_error",
+  "last_check_status": "new_change",
   "successful_queries": 30,
-  "failed_queries": 1,
+  "failed_queries": 0,
   "verification_pending_events": {},
   "original_read_attempts": 0,
   "rss_discovery_rows": {
@@ -436,6 +456,12 @@
         "published": "2026-12-23T07:26:07+00:00"
       },
       {
+        "title": "DataOne Agrees to Pay $1.94 Million and Remove 58 Generators at Vineland Data Center - NewsBreak: Local News & Alerts",
+        "source": "NewsBreak: Local News & Alerts",
+        "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
+        "published": "2026-12-23T00:44:28+00:00"
+      },
+      {
         "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators - VINnews",
         "source": "VINnews",
         "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
@@ -446,18 +472,6 @@
         "source": "PhillyVoice",
         "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPb0ZCQkcwd09QeDJqa3M5RjlBc3lDQVlkU0ZqLUdvODQ0bms5Ml9hSkhWRmRMd1FIY3l0Skh0amdWR2JPbEVTS1hvLUc5N0hfT2hKZlNMLTJPRENCeVQ5a1VUOGQ2LVZpQXpBNFM1OHBndjF1UVd1SHNNOVpTUXVQQzNycGc0NWM?oc=5",
         "published": "2026-12-22T19:05:23+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations",
-        "source": "PhillyVoice",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3147f8fd5f4180a71f9a83f698af51&url=https%3a%2f%2fwww.phillyvoice.com%2fvineland-dataone-center-fined-violations-new-jersey%2f&c=16214956484727176041&mkt=en-us",
-        "published": "2026-12-22T11:05:00+00:00"
-      },
-      {
-        "title": "Neighbors said the noise was torture — now N.J. is making massive data center pay nearly $2M - NJ.com",
-        "source": "NJ.com",
-        "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOejd5LURCVHJoS21CdENXVU5iQ3NJM0tzaTM4RTZrVmNjWHNVZEVIdkg5S0U4a2lobHBMaEd6V3N6dG1NcV9hRmp4MGN3NDZIclJqR1ZjMXVkV2RSOGVvUzJpMFN5UE8td0k5MldiQWJENk80OHdaVFFIS3NjYUFLeU96TW5ubVlfVHhEcXNVZktERXpGRW1WSGdWUHczZktCa3p5bTZDY3R6dzl1czdaZUdpLTRSRkJKWjNFVUxSZHNXd9IB1gFBVV95cUxPYWNvYmYtZHYzWDRVVDVLTjFmanAwX0RoV2hVMFFqMHJ0bjM5RElvYXdrSUg5bWVqd1FtTFctc3ZfUnlLUGc1S2dIUF84aVJtWE4wcUZlQVY0djlvTmppTnhPVmtlMHVZMGxiVHVFUHpWbVJxYi04SWYybl83QlhSRjQtbmp0Y3NISF9PWF9zanVoNWt0VlBOckIyZU1Nd0VqbUZKSi1LdTN4cC1DdERMSDFmZTFYV0pJSzRpZDVpVU5IMENOSG1wWERwRF84cy1VeU1EWDF3?oc=5",
-        "published": "2026-12-22T11:01:00+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -484,18 +498,6 @@
         "source": "New Jersey Business & Industry Association",
         "link": "https://news.google.com/rss/articles/CBMiekFVX3lxTE93bmJYX3FfMmJVTE1DVU1EelJMQmI3VjJBMEV4RkRWRVI5eWJzTk1VN1VyQnlkU0dBNFhMa1BHMW03NURZN3RtWnotQXVsM1VjVk93YzQwb1RxVS1tX09sc1htSzZ0akxFNlNIemViR3YxNG4tUllsUkRn?oc=5",
         "published": "2026-12-22T21:11:51+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations",
-        "source": "PhillyVoice",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b32a3ddc79d4ceba899733c3f44e2ba&url=https%3a%2f%2fwww.phillyvoice.com%2fvineland-dataone-center-fined-violations-new-jersey%2f&c=16214956484727176041&mkt=en-us",
-        "published": "2026-12-22T11:05:00+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations",
-        "source": "PhillyVoice",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ddffb0ded44bf90ebbbc3139c4edc&url=https%3a%2f%2fwww.phillyvoice.com%2fvineland-dataone-center-fined-violations-new-jersey%2f&c=16214956484727176041&mkt=en-us",
-        "published": "2026-12-22T11:05:00+00:00"
       }
     ],
     "Meta": [
@@ -574,30 +576,12 @@
         "source": "Data Center Dynamics",
         "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxPenZuY24xYTFJY19VZWRNd0pLSlpZWG5KNzlJdnlBNzVnTDQ4SllZdTgzY2lEd2p3QWZRT1ExN0lVaGIzTWQtOEh4Rk9SQ1FoaU1JMV9rd3JBTnVDNVl0UURYNS1BaGw1NXRnZHBjRVF1cTFzbVNpQVpSNm5LMFFtc2pHQjlONzg0ck9xU3B6Nkd5bUg1OGdad0ZzakpKTmtyZ01xTDktN3haakU5aVNfZVlUemY3XzJpd29lZ3ZpRjNKVnFid1RxeUhaaXJkek5qOGZwZlcyeS13Sm9mOGpIdGx5VQ?oc=5",
         "published": "2026-12-22T16:33:15+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations",
-        "source": "PhillyVoice",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3184be59a845b5904d770eadb71b53&url=https%3a%2f%2fwww.phillyvoice.com%2fvineland-dataone-center-fined-violations-new-jersey%2f&c=16214956484727176041&mkt=en-us",
-        "published": "2026-12-22T11:05:00+00:00"
-      },
-      {
-        "title": "Vineland data center operator fined nearly $2 million for environmental violations",
-        "source": "PhillyVoice",
-        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2c6eec2e27450c9d1e28ce93091773&url=https%3a%2f%2fwww.phillyvoice.com%2fvineland-dataone-center-fined-violations-new-jersey%2f&c=16214956484727176041&mkt=en-us",
-        "published": "2026-12-22T11:05:00+00:00"
-      },
-      {
-        "title": "Neighbors said the noise was torture — now N.J. is making massive data center pay nearly $2M - NJ.com",
-        "source": "NJ.com",
-        "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOejd5LURCVHJoS21CdENXVU5iQ3NJM0tzaTM4RTZrVmNjWHNVZEVIdkg5S0U4a2lobHBMaEd6V3N6dG1NcV9hRmp4MGN3NDZIclJqR1ZjMXVkV2RSOGVvUzJpMFN5UE8td0k5MldiQWJENk80OHdaVFFIS3NjYUFLeU96TW5ubVlfVHhEcXNVZktERXpGRW1WSGdWUHczZktCa3p5bTZDY3R6dzl1czdaZUdpLTRSRkJKWjNFVUxSZHNXd9IB1gFBVV95cUxPYWNvYmYtZHYzWDRVVDVLTjFmanAwX0RoV2hVMFFqMHJ0bjM5RElvYXdrSUg5bWVqd1FtTFctc3ZfUnlLUGc1S2dIUF84aVJtWE4wcUZlQVY0djlvTmppTnhPVmtlMHVZMGxiVHVFUHpWbVJxYi04SWYybl83QlhSRjQtbmp0Y3NISF9PWF9zanVoNWt0VlBOckIyZU1Nd0VqbUZKSi1LdTN4cC1DdERMSDFmZTFYV0pJSzRpZDVpVU5IMENOSG1wWERwRF84cy1VeU1EWDF3?oc=5",
-        "published": "2026-12-22T11:01:00+00:00"
       }
     ]
   },
-  "rss_rows_received": 26,
-  "rss_rows_retained": 28,
-  "rss_unpaired_rows": 22,
+  "rss_rows_received": 21,
+  "rss_rows_retained": 22,
+  "rss_unpaired_rows": 16,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 1
 }
