@@ -6141,6 +6141,19 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"공습|충돌|전쟁|확전", title) and re.search(r"물류|해운|운항|항로", title):
+        status = next((r for r in rows[:8] if re.search(r"운항\s*차질", r)
+                       and re.search(r"확인되지\s*않|없", r)
+                       and re.search(r"확대|확전|가능|관측", r)), "")
+        advisory = next((r for r in rows if re.search(r"위험\s*수역.*지정", r)
+                         and re.search(r"\d+월\s*\d+일까지", r)), "")
+        limitation = next((r for r in rows if re.search(r"아직\s*봉쇄.*않", r)), "")
+        route = next((r for r in rows if re.search(r"운영하는.*노선", r)
+                      and re.search(r"긴장|영향", r)), "")
+        if status and advisory and limitation and route:
+            if core := joined([status, advisory, limitation, route]):
+                return core
+
     if re.search(r"마스터\s*계약", title):
         for i, row in enumerate(rows):
             if re.search(r"마스터\s*계약.*체결", row) and korean_title_core_aligned(title, row):

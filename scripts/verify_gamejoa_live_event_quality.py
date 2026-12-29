@@ -2325,6 +2325,24 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertIn("우선 공급 협의권", core)
         self.assertNotIn("Master Agreement", core)
 
+    def test_shipping_risk_keeps_no_disruption_advisory_deadline_and_route(self):
+        title = '美 쿠바 공습에 車·해운 "당장 차질 없어"…확전 땐 물류 영향권'
+        rows = [
+            "운항 차질은 확인되지 않았지만 충돌이 확대되면 완성차와 부품 운송을 비롯한 해상 물류 전반이 흔들릴 수 있다는 관측이 나온다.",
+            "외신에 따르면 해상보안업체 EOS 리스크 그룹은 플로리다 해협 4개 구역을 내년 1월 4일까지 위험 수역으로 지정했다.",
+            "아직 봉쇄로 이어지지는 않았으나, 긴장이 지속되면 항로 조정과 해상 보험료 인상이 뒤따를 것이라는 우려도 있다.",
+            "HMM이 운영하는 부산~미국 휴스턴·모빌 노선도 파나마 운하를 거쳐 쿠바 인근 해역을 지나는 만큼, 긴장이 길어지면 영향을 받을 수 있다.",
+        ]
+        side_fact = "물류 차질 외에 시장 수요의 위축도 변수다."
+        expected = " ".join(rows)
+        body = expected + " " + side_fact
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), expected)
+        self.assertTrue(q.core_sentence_is_complete(expected))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=side_fact)))
+        self.assertNotIn("봉쇄했다", expected)
+        self.assertFalse(q.material_detail_core(title, [rows[0], rows[2], rows[3]]))
+
     def test_designation_receipt_upgrade_never_creates_unsent_history(self):
         proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)]
         self.assertEqual(len(proofs), 2)
