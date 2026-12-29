@@ -2343,6 +2343,18 @@ class ReceiptRepairQuality(unittest.TestCase):
                              "100달러(약 14만원)를 확보했다.")
         self.assertIn("(조건부)", q.apply_krw_conversions("100달러(조건부)를 확보했다.", conversion))
 
+    def test_repeated_foreign_amounts_are_annotated_without_substring_or_repeat_corruption(self):
+        conversion = {"amounts": [{"original": "25만달러", "krw_text": "3억5000만원", "krw_value": 350000000}]}
+        core = "계약금 25만달러와 허가 조건부 25만달러를 받는다. 최대액은 125만달러다."
+        result = q.apply_krw_conversions(core, conversion)
+        self.assertEqual(result.count("25만달러(약 3억5000만원)"), 2)
+        self.assertIn("최대액은 125만달러다.", result)
+        self.assertEqual(q.apply_krw_conversions(result, conversion), result)
+        missing = {"amounts": [{"original": "25만달러", "krw_value": None}]}
+        unknown = q.apply_krw_conversions(core, missing)
+        self.assertEqual(unknown.count("(원화 환산 확인 불가)"), 2)
+        self.assertEqual(q.apply_krw_conversions(unknown, missing), unknown)
+
     def test_household_tax_debate_and_old_sector_survey_are_not_current_decisions(self):
         debate = "정책위의장은 소득세 물가연동제 도입을 검토할 필요가 있다고 말했다."
         self.assertEqual(m.non_catalyst_context("소득세 물가연동제 도입 검토해야", debate),

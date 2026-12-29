@@ -2099,16 +2099,17 @@ def build_alert_fx_conversion(alert: dict, snapshot: dict, now) -> dict:
 
 def apply_krw_conversions(core: str, conversion: dict) -> str:
     text = clean_article_summary_text(core)
-    for item in conversion.get("amounts") or []:
+    for item in sorted(conversion.get("amounts") or [],
+                       key=lambda value: len(str(value.get("original") or "")), reverse=True):
         original = str(item.get("original") or "").strip()
         krw_text = str(item.get("krw_text") or "원화 환산 확인 불가")
         replacement = f"{original}(약 {krw_text})" if item.get("krw_value") is not None else f"{original}({krw_text})"
         if original and original in text:
             text = re.sub(
-                re.escape(original) + r"(?:\s*\((?:(?:한화|원화)\s*)?(?:약\s*)?[\d,.조억만천\s]{1,40}원\))*",
+                r"(?<![\d,.조억만천])" + re.escape(original)
+                + r"(?:\s*\((?:(?:(?:한화|원화)\s*)?(?:약\s*)?[\d,.조억만천\s]{1,40}원|원화\s*환산\s*확인\s*불가)\))*",
                 replacement,
                 text,
-                count=1,
             )
     return text
 
