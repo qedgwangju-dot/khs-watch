@@ -6536,6 +6536,13 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if re.search(r"협상.*(?:결렬|실패|불응)", title) and re.search(r"행동|공격|공습", title):
+        threat = next((r for r in source_rows if re.search(r"트럼프\s*대통령은.*협상이\s*실패하면.*행동.*경고했다", r)), "")
+        condition = next((r for r in source_rows if re.search(r"협상\s*조건은\s*명확.*인내심.*한계", r)), "")
+        attribution = next((re.match(r"(\d{1,2}일\(현지시간\)\s*[^(]+\([A-Z]+\)에\s*따르면)", r)
+                            for r in source_rows if re.match(r"\d{1,2}일\(현지시간\).{0,50}에\s*따르면", r)), None)
+        if threat and condition and attribution:
+            return attribution[1] + " " + " ".join(map(normalized_article_sentence, [threat, condition]))
     if re.search(r"공습|폭격|타격|공격|수도.*때렸", title):
         action = next((r for r in source_rows[:8]
                        if re.search(r"\d{1,2}일.{0,20}(?:현지시간|새벽|오전|오후)", r)

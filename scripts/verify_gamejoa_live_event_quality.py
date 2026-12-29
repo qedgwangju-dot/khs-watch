@@ -2251,6 +2251,59 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_closing_and_fiscal_aliases_require_existing_matching_receipts(self):
+        proofs = [p for p in m.verified_event_aliases()
+                  if p["message_id"] in (6382, 6384)]
+        self.assertEqual(len(proofs), 3)
+        self.check_delivery_proofs(proofs, "2026-12-29T16:52:09+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_closing_both_indices_do_not_depend_on_title_scope_or_particle(self):
+        a = ("코스피 1.9%·코스닥 3% 강세",
+             "26일 한국거래소에 따르면 코스피 지수는 전장보다 99.35포인트(1.93%) 오른 5238.44에 거래를 마쳤다. "
+             "코스닥 지수도 24.10포인트(3.27%) 상승한 761.80에 장을 마감했다.")
+        b = ("코스피 5200선 회복",
+             "[마감시황] 26일 코스피는 전 거래일 대비 99.35포인트(1.93%) 오른 5238.44에 거래를 마쳤다. "
+             "코스닥은 전 거래일 대비 24.10포인트(3.27%) 오른 761.80에 마감했다.")
+        key = self.assert_one_release(a, b, "krx_index_print")
+        self.assertNotEqual(key, m.source_event_identity(item((b[0], b[1].replace("761.80", "771.80")))))
+        self.assertNotEqual(key, m.source_event_identity(item(("정정 " + b[0], b[1]))))
+
+    def test_unfunded_brand_targets_do_not_borrow_competitor_results(self):
+        title = "경쟁사 견제하는 브랜드, 동네 상권 파고든다"
+        body = ("라이프스타일 브랜드가 매장을 400개까지 늘리며 생활용품 시장에 진출한다. "
+                "중장기적으로 확대하지만 구체적인 일정은 확정되지 않았다. "
+                "경쟁사 의류용품 매출은 90% 늘었다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "brand_store_target_without_committed_market_execution")
+        self.assertFalse(m.non_catalyst_context(title, body + " 오늘 신규 투자 1조원을 확정했다."))
+
+    def test_negotiation_warning_keeps_statement_not_assumed_attack_order(self):
+        body = ("28일(현지시간) 파이낸셜타임스(FT)에 따르면 트럼프 대통령은 기자회견을 했다. "
+                "트럼프 대통령은 협상이 실패하면 행동에 나설 것이라고 경고했다. "
+                "이어 협상 조건은 명확하고 인내심에 한계가 있다고 말했다.")
+        core = q.primary_headline_measure_core("트럼프, 쿠바 협상 결렬 시 행동", body, DAY)
+        self.assertIn("28일(현지시간)", core)
+        self.assertIn("협상이 실패하면", core)
+        self.assertNotIn("공습을 명령", core)
+
+    def test_return_backtest_and_annual_theme_outlook_need_new_execution(self):
+        title = "배당금 미리 공개한 8곳, 수익 지켰나"
+        body = ("기자가 투자 수익률을 분석했다. 28일 종가에 매수해 29일 종가에 매도했다고 가정했다. "
+                "매수 시점에 따라 수익률이 달랐다. 세금과 거래비용을 반영하지 않았다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "hypothetical_dividend_return_backtest_not_new_payout")
+        self.assertFalse(m.non_catalyst_context("신규 배당 결정과 수익 전망", body))
+        title = "운용사 내년 AI 주목…투자 기회 확대"
+        body = ("대체투자 운용사는 주요 투자 테마로 AI와 국방을 꼽았다. "
+                "2027년 투자 전망에서 지난해 누적 투자액을 소개했다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "asset_manager_annual_theme_outlook_not_new_market_execution")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 신규 투자 1조원을 확정했다."))
+
     def test_old_crisis_context_is_not_a_new_macro_release(self):
         title = "[군사 공격] 33년 만의 최악 경제난"
         body = ("유엔은 지난 16일 발표한 보고서에서 경제가 11.5% 감소할 것으로 추산했다. "
