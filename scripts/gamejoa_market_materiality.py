@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 205
+VERSION = 206
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5140,6 +5140,25 @@ def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     # Payroll examples and historical penalties are not issuer earnings.
     lead = body[:950]
+    foreground_execution = any(
+        not PAST_ACTION.search(row)
+        and re.search(r"(?:오늘|이날|이번).{0,60}(?:공급\s*계약|수주|예산|법안|투자)|공시", row)
+        and re.search(r"체결|확정|의결|통과|발의|공포|착공", row)
+        for row in source_sentences(lead)
+    )
+    if (re.search(r"이어져야|필요|제언|해야", title)
+            and re.search(r"정책지|연구보고서|정책보고서|전문가|연구기관", lead)
+            and re.search(r"제언|제안|주장|필요성", lead)
+            and not foreground_execution):
+        return "research_policy_recommendation_not_new_market_execution"
+    if (re.search(r"올해|연간|역대\s*최대", title)
+            and re.search(r"투자\s*(?:규모|실적)|\d+\s*개사", title)
+            and re.search(r"액셀러레이터|창업기획자|초기\s*투자\s*전문", lead)
+            and re.search(r"연말|잠정\s*집계|올해.*투자|연간\s*투자액", lead)
+            and not re.search(r"상장사|상장\s*기업|코스피|코스닥|공시|공급\s*계약|"
+                              r"(?:기업공개|IPO).{0,20}(?:신청|승인|공모)", lead, re.I)
+            and not foreground_execution):
+        return "accelerator_annual_portfolio_roundup_without_public_market_event"
     if (re.search(r"(?:정부|정책)\s*지원\s*필요|지원해야|지원\s*확대\s*촉구", title)
             and re.search(r"토론회|세미나|협회|국회", lead)
             and re.search(r"제안|주장|뒷받침해야|강조했다", body)

@@ -6142,6 +6142,44 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"공급\s*계약.*해지|해지.*공급\s*계약", title):
+        action = next((r for r in rows[:5] if re.search(r"공급\s*계약.*해지.*공시", r)
+                       and korean_title_core_aligned(title, r)), "")
+        share = next((r for r in rows[:7] if re.search(r"매출액\s*대비.*%.*규모", r)), "")
+        reason = next((r for r in rows[:8] if re.search(r"해지\s*사유", r)), "")
+        if action and share and reason:
+            return joined([action, share, reason])
+
+    if re.search(r"삼성D|삼성디스플레이", title) and re.search(r"LGD|LG디스플레이", title):
+        basis = next((r for r in rows[:7] if re.search(r"옴디아에\s*따르면", r)
+                      and re.search(r"태블릿용\s*OLED.*전망", r)), "")
+        current = next((r for r in rows[:9] if re.search(r"올해\s*\d분기\s*매출\s*기준", r)
+                        and "LG디스플레이와 삼성디스플레이" in r and "시장점유율" in r), "")
+        forecast = next((r for r in rows[:10] if re.search(r"내년\s*\d분기\s*점유율\s*전망치", r)
+                         and re.search(r"각각.*%.*%", r)), "")
+        if basis and current and forecast:
+            return joined(["옴디아의 태블릿용 OLED 전망이다.", current, forecast])
+
+    if re.search(r"소득세", title) and re.search(r"물가연동|과표", title):
+        brackets = next((r for r in rows if re.search(r"정부가\s*제시한\s*예시안", r)
+                         and re.search(r"세율.*과표\s*상한.*에서.*상한.*에서", r)), "")
+        unchanged = next((r for r in rows if re.search(r"세율.*이상.*구간은\s*그대로", r)), "")
+        cadence = next((r for r in rows if re.search(r"정부는\s*\d+년\s*뒤.*소득세\s*물가연동제", r)), "")
+        meals = next((r for r in rows if re.search(r"식대\s*비과세\s*한도는.*(?:에서|된\s*지).*으로\s*오른다", r)), "")
+        income = next((r for r in rows if re.search(r"바뀐\s*기준은\s*\d{4}년에\s*번\s*소득부터", r)), "")
+        filing = next((r for r in rows if re.search(r"근로자는\s*\d{4}년.*연말정산.*자영업자는.*종합소득세", r)), "")
+        stage = next((r for r in rows if re.search(r"정부는\s*소득세법\s*개정안을\s*발의하고.*계획", r)), "")
+        if brackets and unchanged and cadence and meals and income and filing and stage:
+            # Keep the proposal and tax-year/filing-year distinction, not the
+            # restaurant-price background that merely motivates the measure.
+            brackets = re.sub(r"정부가 제시한 예시안에서 ", "정부 예시안에서 ", brackets)
+            cadence = re.sub(r"정부는 (\d+)년 뒤에도.*소득세 물가연동제를 구현하기로 했다\.",
+                             r"과표구간은 \1년마다 물가를 반영해 조정할 계획이다.", cadence)
+            meals = re.sub(r"(\d{4}년\s*)?월 (\d+만원)이 된 지 \d+년 만에 (\d+만원)으로",
+                           r"월 \2에서 \3으로", meals)
+            stage = re.sub(r"하고 후속 대책을 차례로 내놓을", "할", stage)
+            return joined([brackets, unchanged, cadence, meals, income, filing, stage])
+
     if re.search(r"공급\s*계약|신축공사\s*수주", title):
         action = next((r for r in rows[:5] if re.search(r"(?:공급\s*계약.*체결|신축공사.*수주).*공시", r)
                        and korean_title_core_aligned(title, r)), "")
