@@ -1743,6 +1743,7 @@ FOREIGN_CURRENCY_SPECS = {
     "THB": {"labels": ("태국 바트", "바트", "THB"), "symbol": "THBKRW=X"},
     "PHP": {"labels": ("필리핀 페소", "필리핀페소", "PHP"), "symbol": "PHPKRW=X"},
     "ZAR": {"labels": ("남아공 랜드", "랜드", "ZAR"), "symbol": "ZARKRW=X"},
+    "ILS": {"labels": ("이스라엘 세켈", "세켈", "ILS"), "symbol": "ILSKRW=X"},
 }
 FOREIGN_NUMBER_PATTERN = r"\d[\d,.]*(?:\s*[천백십조억만](?:\s*\d[\d,.]*)?)*"
 ENGLISH_SCALE_MULTIPLIERS = {
@@ -6141,6 +6142,25 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # An overlong required fact must fail the item gate, not fall back to a
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
+
+    if "인수" in title:
+        action = next((r for r in rows[:8] if re.search(r"지분.*인수.*구속력(?:이)?\s*없는\s*의향서를\s*제출", r)), "")
+        loan = next((re.search(r"대여금\s*(.+?)을\s*별도로\s*지원", r) for r in rows[:10]
+                     if re.search(r"채권단.*(?:채무|부채)\s*조정.*대여금.*별도로\s*지원", r)), None)
+        bridge = next((re.search(r"최대\s*(.+?)의\s*단기\s*브리지\s*금융", r) for r in rows[:16]
+                       if re.search(r"회생비용.*최대.*단기\s*브리지\s*금융.*추가\s*제공", r)), None)
+        security = next((r for r in rows[:18] if re.search(r"브리지\s*금융은.*법원.*승인.*전제.*매출채권.*담보", r)), "")
+        conditions = next((re.search(r"구속력이\s*없는\s*만큼\s*(.+?)이\s*모두\s*충족돼야\s*거래가\s*성사된다", r)
+                           for r in rows if re.search(r"구속력이\s*없는\s*만큼.*실사.*채권자.*법원.*확정\s*계약", r)), None)
+        if action and loan and bridge and security and conditions:
+            action = re.sub(r"\([^)]*[A-Za-z][^)]*\)", "", action)
+            action = re.sub(r"제출했다고\s*\d+월\s*\d+일\s*발표했다", "제출했다", action)
+            condition = re.sub(r"^[A-Za-z.]+의\s*", "", conditions[1])
+            condition = condition.replace(", ", "·").replace(" 및 ", "·")
+            return joined([action,
+                f"인수대금 외 채무조정 대여금 {loan[1]}, 회생비용 최대 {bridge[1]}의 단기 브리지 금융을 제안했다.",
+                "브리지 금융은 법원 승인과 매출채권 담보가 전제다.",
+                f"{condition}이 필요한 미확정 거래다."])
 
     if all(sector in title for sector in ("반도체", "조선", "전력기기")):
         overview = next((r for r in rows[:8] if re.search(r"신용평가\s*3사의\s*20\d{2}년\s*산업\s*전망", r)

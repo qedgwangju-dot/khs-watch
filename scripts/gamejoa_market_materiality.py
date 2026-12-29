@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 223
+VERSION = 224
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5801,6 +5801,33 @@ def foreground_noise_reason(title: str, body: str) -> str:
     """Background financial terms, subsidies and sporting sanctions are not issuer news."""
     if reason := non_catalyst_context(title, body):
         return reason
+    rows = source_sentences(body)
+    lead = " ".join(rows[:12])
+    customer_count_promotion = bool(
+        re.search(r"(?:고객|고객사).{0,18}\d[\d,]*\s*(?:곳|개사).{0,10}(?:돌파|확보)", title)
+        and re.search(r"출시|플랫폼|클라우드|서비스", title)
+        and re.search(r"(?:구체적인|정확한).{0,15}(?:매출\s*가이던스|매출액|수익성\s*지표).{0,20}(?:없|않|미공개)", body)
+    )
+    priced_contract = any(re.search(r"계약금액|수주금액|공급금액|납품금액", row)
+                          and re.search(SOURCE_MONEY, row) for row in rows)
+    realized_revenue = any(
+        re.search(r"(?:회사|서비스|플랫폼|사업부|분기|반기|연간).{0,30}매출(?:액)?", row)
+        and re.search(SOURCE_MONEY, row)
+        and re.search(r"기록했다|집계됐다|발생했다|달성했다|공시했다", row)
+        and not re.search(r"시장\s*규모|시장(?:은|의)|전망|예상|기대|추정", row)
+        for row in rows)
+    if customer_count_promotion and not priced_contract and not realized_revenue:
+        return "customer_count_publicity_without_priced_contract_or_realized_revenue"
+    treasury_profile = bool(re.search(r"조달\s*워치|조달.{0,15}다변화|만기.{0,15}다변화", title)
+                            and re.search(r"올\s*\d분기|지난해\s*말|전년\s*동기", lead))
+    new_financing = any(
+        re.search(r"오늘|이날|신규|새로|추가|\d+일", row)
+        and re.search(r"발행(?:했다|하기로)|차환(?:했다|하기로)|계약을\s*체결|조달(?:했다|하기로)|공시했다", row)
+        and re.search(SOURCE_MONEY, row)
+        and not PAST_ACTION.search(row) for row in rows)
+    credit_event = re.search(r"신용등급.{0,20}(?:하향|강등)|채무불이행|지급불능|부도|파산|차환\s*실패", title + " " + lead)
+    if treasury_profile and not new_financing and not credit_event:
+        return "retrospective_treasury_profile_without_new_financing_or_credit_event"
     if (re.search(r"확대하나|양극화\s*심화|관세\s*엄포.{0,16}안통해|합병\s*불씨|빅딜\s*가능성.{0,8}주목", title)
             and not re.search(r"발의했|의결했|통과했|시행하기로|재개했|서명했|공시했|체결했|확정했|가이던스를\s*수정", body[:1300])):
         return "commentary_without_new_action"

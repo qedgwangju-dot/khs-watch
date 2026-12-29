@@ -2133,6 +2133,48 @@ class LiveQuality(unittest.TestCase):
         block = f'1) {headline}\n- 핵심: {detailed}\n- 출처: <a href="https://news.example/report">원문 뉴스보기</a>'
         self.assertFalse(q.compact_alert_block_errors(block))
 
+    def test_customer_counts_need_financial_evidence_not_vague_revenue_aspiration(self):
+        title = "알파테크, AI 클라우드 출시 3개월 고객 100곳 돌파"
+        body = ("알파테크는 AI 플랫폼 계약 고객사 100곳을 확보했다고 발표했다. "
+                "2027년 수천만 위안 신규 매출을 기대하지만 구체적인 매출 가이던스 수치는 제시되지 않았다. "
+                "글로벌 출판 시장은 1338억 달러에 이를 전망이다.")
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        for added in (" 플랫폼 서비스 매출액은 300만 달러를 기록했다.",
+                      " 고객 공급계약의 계약금액은 500만 달러다."):
+            self.assertNotEqual(m.foreground_noise_reason(title, body + added),
+                                "customer_count_publicity_without_priced_contract_or_realized_revenue")
+
+    def test_retrospective_funding_profile_keeps_new_financing_and_credit_events(self):
+        title = "[조달 워치] 알파카드, 만기·채널 다변화"
+        body = "알파카드의 올 3분기 평균 조달금리는 지난해 말 3.5%에서 3.9%로 올랐다."
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        for extra in (" 이날 신규 회사채 3000억원을 발행했다.", " 신용등급을 하향했다."):
+            self.assertNotEqual(m.foreground_noise_reason(title, body + extra),
+                                "retrospective_treasury_profile_without_new_financing_or_credit_event")
+
+    def test_nonbinding_rescue_acquisition_keeps_separate_financing_and_conditions(self):
+        title = "알파테크, 베타컴 인수 제안..212만 달러 대여 지원"
+        action = "알파테크(ABCD)가 베타컴 지분 100%를 1세켈에 인수하는 구속력 없는 의향서를 제출했다고 12월 29일 발표했다."
+        body = (action + " 인수 대가와 별도로 채권단 채무조정에 쓸 대여금 704만2천 세켈(약 212만 달러)을 별도로 지원한다. "
+                "회생비용 명목으로 최대 300만 세켈(약 90만 달러)의 단기 브리지 금융을 추가 제공한다. "
+                "브리지 금융은 법원의 해당 지위 승인을 전제로 하며 베타컴 매출채권을 담보로 한다. "
+                "구속력이 없는 만큼 ABCD의 실사 완료, 최종 조건 합의, 채권자 동의, 법원 및 관계 당국 승인, 확정 계약 체결이 모두 충족돼야 거래가 성사된다.")
+        core = q.material_detail_core(title, m.source_sentences(body))
+        self.assertEqual(core, q.material_detail_core(title, m.source_sentences(
+            body.replace("채권단 채무조정", "채권단 부채 조정"))))
+        for term in ("구속력 없는", "1세켈", "704만2천", "212만 달러", "최대 300만", "90만 달러",
+                     "법원 승인", "매출채권 담보", "실사 완료", "채권자 동의", "확정 계약", "미확정"):
+            self.assertIn(term, core)
+        alert = item((title, body))
+        self.assertTrue(q.source_core_fact_errors(dict(alert, telegram_core_fact=action)))
+        self.assertFalse(q.source_core_fact_errors(dict(alert, telegram_core_fact=core)))
+        fx = q.build_alert_fx_conversion(dict(alert, telegram_core_fact=core), {"rates": {}}, NOW)
+        self.assertEqual({a["currency"] for a in fx["amounts"]}, {"ILS", "USD"})
+        self.assertIn("1세켈(원화 환산 확인 불가)", q.apply_krw_conversions(core, fx))
+        self.assertTrue(q.compact_converted_core(core, fx))
+        for amount in ("704만2천 세켈", "300만 세켈", "212만 달러", "90만 달러"):
+            self.assertIn(amount + "(원화 환산 확인 불가)", q.apply_krw_conversions(core, fx))
+
     def test_telegram_confirmation_uses_response_and_never_resends_after_acceptance(self):
         message = "한국 시장 원문"
         link = {"type": "text_link", "url": "https://news.example/item", "offset": 6, "length": 2}
