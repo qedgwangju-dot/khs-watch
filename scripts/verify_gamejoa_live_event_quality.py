@@ -2257,6 +2257,7 @@ class ReceiptRepairQuality(unittest.TestCase):
                 "전국 매장 방문객은 20% 늘었으며 예약과 시즌 메뉴 판매가 증가했다.")
         reason = "holiday_brand_sales_promotion_not_issuer_results"
         self.assertEqual(m.retail_metric_scope_reason(title, body), reason)
+        self.assertEqual(m.retail_metric_scope_reason("외식 브랜드 연휴 실적 역대 최대", body), reason)
         self.assertEqual(m.assess(title, body)["disposition"], "exclude")
         self.assertFalse(m.retail_metric_scope_reason(
             "외식기업 분기 연결 매출 2조원",

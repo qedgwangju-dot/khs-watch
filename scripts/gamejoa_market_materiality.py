@@ -5046,7 +5046,7 @@ def verified_packet_event_key(title: str, body: str, published: str) -> str:
     return ""
 
 
-_RETAIL_TITLE = re.compile(r"매출|판매|거래액|주문액|주문량|외국인|방한|관광객|마케팅|고객|판촉|개봉|흥행|박스오피스|완판|품절")
+_RETAIL_TITLE = re.compile(r"매출|실적|판매|거래액|주문액|주문량|외국인|방한|관광객|마케팅|고객|판촉|개봉|흥행|박스오피스|완판|품절")
 
 
 def retail_metric_scope_reason(title: str, lead: str) -> str:
