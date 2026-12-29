@@ -2078,6 +2078,22 @@ class LiveQuality(unittest.TestCase):
                 q.send_telegram(message)
             self.assertEqual(call.call_count, 1)
 
+    def test_telegram_root_url_equivalence_does_not_relax_article_or_span_checks(self):
+        message = "원문 환율"
+        link = dict(type="text_link", offset=3, length=2, url="https://rates.example")
+        def check(url, **changes):
+            response = dict(ok=True, result=dict(message_id=123, chat={"id": -789},
+                text=message, entities=[dict(link, url=url, **changes)]))
+            return q.telegram_ack_checks(response, "-789", message, [link])["links"]
+        self.assertTrue(check("https://rates.example/"))
+        for changed in ("http://rates.example/", "https://other.example/", "https://rates.example/path",
+                        "https://rates.example/?different=1", "https://rates.example/#different"):
+            self.assertFalse(check(changed))
+        self.assertFalse(check("https://rates.example/", offset=2))
+        self.assertFalse(check("https://rates.example/", length=1))
+        link["url"] = "https://news.example/article"
+        self.assertFalse(check("https://news.example/article/"))
+
     def test_runtime_success_requires_the_actual_three_telegram_checks(self):
         import verify_gamejoa_delivery_result as runtime
         folder = tg.SEEN_PATH.parent
@@ -2251,6 +2267,16 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_weekly_buyback_progress_is_not_a_new_capital_action(self):
+        title = "알파 그룹, 자사주 매입 40% 소화…누적 6억 유로"
+        body = ("알파가 한 주간 자사주를 매입했다. 이번 발표는 기존 프로그램의 "
+                "주간 진행 상황을 알리는 정례 공시다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "routine_weekly_buyback_progress_without_changed_capital_action")
+        for change in (" 신규 계획", " 한도 증액", " 매입 완료", " 조기 종료", " 소각"):
+            self.assertFalse(m.non_catalyst_context(title + change, body))
+        self.assertFalse(m.non_catalyst_context(title, body + " 추가 매입 한도 1조원을 의결했다."))
+
     def test_attraction_staffing_is_not_a_funded_investment(self):
         title = "경제자유구역청, 투자 유망기업에 전담 전문관 배정"
         body = "경자청은 전문관 5명을 배치했다. 투자 의향 기업과 MOU 단계 기업의 상담을 맡는다."

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 220
+VERSION = 221
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5202,6 +5202,12 @@ def non_catalyst_context(title: str, body: str) -> str:
         )
         if not major_funding and not public_execution and not commercial_award and not fresh_execution:
             return "annual_service_funding_and_usage_roundup_without_public_market_execution"
+    if (re.search(r"자사주\s*매입", title) and re.search(r"누적|소화|집행|진행", title)
+            and re.search(r"기존\s*프로그램.*주간\s*진행|정례\s*(?:진행\s*보고|공시)", body)
+            and not re.search(r"신규|증액|완료|종료|소각|한도\s*변경", title)
+            and not re.search(r"(?:신규|추가|증액|변경).{0,20}(?:매입\s*계획|매입\s*한도).*"
+                              r"(?:의결|확정|발표)|매입\s*프로그램.*(?:조기\s*종료|완료).*공시", lead)):
+        return "routine_weekly_buyback_progress_without_changed_capital_action"
     if (re.search(r"논문.*채택|학회.*논문|학술대회.*논문", title)
             and not commercial_award and not fresh_execution
             and not re.search(r"상용\s*제품.*출시|양산.*개시|고객사.*도입|임상\s*[123]상.*결과", lead)):

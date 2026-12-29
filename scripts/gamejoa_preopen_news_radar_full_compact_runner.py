@@ -17241,8 +17241,20 @@ def telegram_ack_checks(response: dict, chat_id: str, message: str, entities: li
         recipient = False
     result = response["result"]
 
+    def acknowledgement_url(value):
+        # An empty HTTP path and "/" are the same resource. Do not relax
+        # article paths, queries, fragments, scheme or entity spans.
+        raw = str(value or "")
+        try:
+            parsed = urllib.parse.urlsplit(raw)
+        except ValueError:
+            return raw
+        if parsed.scheme in {"http", "https"} and parsed.netloc and not parsed.path:
+            return urllib.parse.urlunsplit(parsed._replace(path="/"))
+        return raw
+
     def links(items):
-        return [(e.get("offset"), e.get("length"), e.get("url")) for e in items
+        return [(e.get("offset"), e.get("length"), acknowledgement_url(e.get("url"))) for e in items
                 if isinstance(e, dict) and e.get("type") == "text_link"]
 
     expected = links(entities)
