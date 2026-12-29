@@ -2245,6 +2245,33 @@ class LiveQuality(unittest.TestCase):
         self.assertEqual(a, m.agricultural_support_package_terms(title, alternative, '2026-12-30'))
         self.assertNotEqual(a, m.agricultural_support_package_terms(title, body.replace('3700', '4700'), '2026-12-29'))
 
+    def test_industrial_activity_release_groups_outlet_angles_but_keeps_revisions(self):
+        title = "11월 산업생산 반등 소비 감소"
+        body = ("국가데이터처가 30일 발표한 '11월 산업활동동향'에 따르면 전산업생산은 전월보다 0.6% 증가했다. "
+                "소매판매는 전월보다 1.8% 감소했다. 설비투자는 전월보다 1.3% 감소했다.")
+        other = body.replace("'11월", "'2026년 11월").replace("전월보다", "전월대비")
+        a = dict(item((title, body)), published="2026-12-30T08:00+09:00")
+        b = dict(item(("생산 늘었지만 소비 투자 감소", other)), published=a["published"])
+        identity = m.source_event_identity(a)
+        self.assertTrue(identity.startswith("source_event:v2:monthly_industrial_activity:"))
+        self.assertEqual(identity, m.source_event_identity(b))
+        for before, after in (("1.8%", "1.9%"), ("11월", "10월"), ("30일", "29일")):
+            self.assertNotEqual(identity, m.source_event_identity(dict(b, source_body=other.replace(before, after))))
+        self.assertFalse(m.industrial_activity_release_terms("정정 " + title, body, a["published"]))
+        for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
+            core = extract(title, body, a["published"])
+            for required in ("2026년 11월", "전월 대비", "0.6% 증가", "1.8% 감소", "1.3% 감소"):
+                self.assertIn(required, core)
+
+    def test_regional_economic_profiles_do_not_replace_national_market_news(self):
+        for title in ("전북 경제 0% 성장 지역총소득 전국 16위", "충남북부상의 내년 1분기 BSI 88"):
+            self.assertEqual(m.foreground_noise_reason(title, "지역 조사와 비교 통계입니다."),
+                             "regional_economic_indicator_without_national_or_issuer_catalyst")
+        self.assertNotEqual(m.foreground_noise_reason("전북 경제 기업 1000억원 공급계약 체결", "공급계약을 공시했다."),
+                            "regional_economic_indicator_without_national_or_issuer_catalyst")
+        self.assertNotEqual(m.foreground_noise_reason("반도체 호황에 수도권 생산비중 53.3%", "전국의 지역내총생산 발표입니다."),
+                            "regional_economic_indicator_without_national_or_issuer_catalyst")
+
     def test_nonbinding_rescue_acquisition_keeps_separate_financing_and_conditions(self):
         title = "알파테크, 베타컴 인수 제안..212만 달러 대여 지원"
         action = "알파테크(ABCD)가 베타컴 지분 100%를 1세켈에 인수하는 구속력 없는 의향서를 제출했다고 12월 29일 발표했다."

@@ -5818,6 +5818,10 @@ def foreground_noise_reason(title: str, body: str) -> str:
         return "publisher_ai_reaction_without_new_sourced_event"
     hard_action = re.search(r"수주|공급계약|납품계약|실적|가이던스|투자\s*확정|양산\s*개시|"
                             r"매출액|영업이익|규제\s*시행|법안\s*통과", title)
+    if (re.search(r"(?:전북|전남|경북|경남|충북|충남|강원|제주|부산|대구|대전|울산)[가-힣 ]{0,12}(?:경제|상의|상공회의소)", title)
+            and re.search(r"성장|지역총소득|BSI|경기전망지수", title)
+            and not hard_action):
+        return "regional_economic_indicator_without_national_or_issuer_catalyst"
     if (re.search(r"상표\s*(?:출원|등록)", title) and not hard_action
             and not re.search(r"심사|피해|예산|법안|정책|규제", title)):
         return "trademark_filing_without_commercial_execution"
@@ -8055,6 +8059,36 @@ def agricultural_support_package_terms(title: str, body: str, published: str) ->
                 stage="planned_expedited_industry_loans")
 
 
+def industrial_activity_release_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"산업생산|소매판매|소비|투자|생산", title)
+            or re.search(r"정정|수정치|확정치", title)):
+        return {}
+    source = source_reported_body(body)
+    release = re.search(r"(?:국가데이터처|통계청)가\s*(\d{1,2})일\s*발표한\s*['‘]?"
+                        r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*산업활동동향", source)
+    if not release or not re.search(r"전월\s*(?:보다|대비)", source):
+        return {}
+    day = recent_source_dateline(published, release[1])
+    if not day:
+        return {}
+    rates = {}
+    for key, label in (("production", "전산업생산"), ("retail", "소매판매"), ("investment", "설비투자")):
+        for row in source_sentences(source):
+            if label not in row or not row.endswith("다."):
+                continue
+            moves = re.findall(r"(\d+(?:\.\d+)?)%\s*(증가|감소)", row)
+            if moves:
+                value, direction = moves[-1]
+                rates[key] = str((Decimal(value) * (-1 if direction == "감소" else 1)).normalize())
+                break
+    if len(rates) != 3:
+        return {}
+    month = int(release[3])
+    year = int(release[2]) if release[2] else day.year - (month > day.month)
+    return dict(agency="korea_statistics", day=day.isoformat(), period=f"{year:04d}-{month:02d}",
+                stage="monthly_industrial_activity_release", mom=rates)
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -8069,6 +8103,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("monthly_industrial_activity", industrial_activity_release_terms(title, body, published)),
             ("reported_port_casualties", port_casualty_claim_terms(title, body, published)),
             ("agricultural_support_package", agricultural_support_package_terms(title, body, published)),
             ("staged_acquisition", staged_acquisition_terms(title, body, published)),

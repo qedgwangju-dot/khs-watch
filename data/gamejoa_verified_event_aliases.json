@@ -1915,6 +1915,26 @@
       "source_event_identity": "source_event:v1:us:equity_close:2026-12-29:nasdaq=24936.33",
       "run_id": 52628303524,
       "message_id": 6416
+    },
+    {
+      "source_title": "[2보] 11월 산업생산 0.6% 반등…소매판매 두 달째 감소 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261230017851002",
+      "source_published_kst": "2026-12-30T08:00+09:00",
+      "source_body_sha256": "db2e634f0782e36fbaab1b8a27d9ea58699ccea94e5c921f34d3468c8a888c70",
+      "source_body_digest": "fac9c8ee5ca9b321035bfe6e69377012f3d24b9b991e03b80f5d95c3a7ea5a01",
+      "source_event_identity": "source_event:v2:monthly_industrial_activity:70ba743a58c348a79f25c9fd711fb9b19931eacd30e829db3574fce9d5788981",
+      "run_id": 52635309854,
+      "message_id": 6418
+    },
+    {
+      "source_title": "생산 늘었지만 소비·투자 2개월 연속 '감소'…자동차 생산 2.6%↓",
+      "link": "https://www.mt.co.kr/economy/2026/12/30/2026123007413283643",
+      "source_published_kst": "2026-12-30T08:00+09:00",
+      "source_body_sha256": "ffc377e294119249826fc757192fb4af643973e39392a11bab18b3cf45d329a2",
+      "source_body_digest": "96882812edf56ec2d8553cbe1ca536cfe9912e43b81593ae5b29de1a279875e6",
+      "source_event_identity": "source_event:v2:monthly_industrial_activity:70ba743a58c348a79f25c9fd711fb9b19931eacd30e829db3574fce9d5788981",
+      "run_id": 52635309854,
+      "message_id": 6418
     }
   ]
 }

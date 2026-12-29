@@ -3394,12 +3394,38 @@ def headline_financial_risk_core(title: str, body: str) -> str:
     return ""
 
 
+def industrial_activity_release_core(title: str, body: str, published: str) -> str:
+    terms = market_materiality.industrial_activity_release_terms(title, body, published)
+    if not terms:
+        return ""
+    def move(key: str) -> str:
+        value = terms["mom"][key]
+        return value.lstrip("-") + "% " + ("감소" if value.startswith("-") else "증가")
+    year, month = terms["period"].split("-")
+    core = (f"국가데이터처가 {int(terms['day'][-2:])}일 발표한 {year}년 {int(month)}월 산업활동동향에서 "
+            f"전산업생산은 전월 대비 {move('production')}했다. 소매판매는 {move('retail')}했고 "
+            f"설비투자는 {move('investment')}했다.")
+    rows = market_materiality.source_sentences(body)
+    for i, row in enumerate(rows):
+        if re.search(r"광공업\s*생산", row) and re.search(r"\d+(?:\.\d+)?%\s*감소", row):
+            details = [row]
+            if i + 1 < len(rows) and re.search(r"반도체|자동차", rows[i + 1]) and "생산" in rows[i + 1]:
+                details.append(rows[i + 1])
+            expanded = core + " " + " ".join(normalized_article_sentence(r) for r in details)
+            if core_sentence_is_complete(expanded):
+                core = expanded
+            break
+    return core
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if industrial := industrial_activity_release_core(title, source, published):
+        return industrial
     if risk := headline_financial_risk_core(title, source):
         return risk
     if maritime := maritime_followup_reports_core(title, source):
@@ -6878,6 +6904,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if industrial := industrial_activity_release_core(title, source, published):
+        return industrial
     if risk := headline_financial_risk_core(title, source):
         return risk
     if maritime := maritime_followup_reports_core(title, source):
