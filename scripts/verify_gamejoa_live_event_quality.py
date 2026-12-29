@@ -2257,8 +2257,11 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertEqual(m.assess(title, body)["reason"],
                          "existing_fund_income_strategy_promotion_without_new_market_change")
         for changed in ("미국 배당주 ETF 순유입 급증", "커버드콜 ETF 분배금 삭감",
-                        "미국 배당주 ETF 보수 인하", "국내 최초 배당주 ETF 승인"):
+                        "미국 배당주 ETF 보수 인하", "국내 최초 배당주 ETF 승인",
+                        "'순자산 30조' 커버드콜 ETF 시장 확대"):
             self.assertFalse(m.non_catalyst_context(changed, body))
+        self.assertFalse(m.non_catalyst_context("'순자산 30조' 커버드콜 ETF 시장 확대",
+                         "월 현금흐름을 추구하는 ETF 시장의 순자산은 연초보다 14조원 증가했다."))
 
     def test_drug_supply_summary_keeps_conditional_maximum_and_separate_royalties(self):
         title = "지엘팜텍, 안구건조증 신약 태국 공급 계약"

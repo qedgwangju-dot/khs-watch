@@ -5379,7 +5379,7 @@ def non_catalyst_context(title: str, body: str) -> str:
         return "rental_application_notice_not_market_supply_policy"
     if (re.search(r"ETF|배당주|커버드콜", title, re.I)
             and re.search(r"ETF|상장지수펀드", lead, re.I)
-            and re.search(r"현금\s*흐름.*추구|월\s*\d+\s*회.*현금|장기\s*적립식", title + " " + lead)
+            and re.search(r"현금\s*흐름.*추구|월\s*\d+\s*회.*현금|장기\s*적립식", title)
             and not re.search(r"순유[입출]|순매[수도]|거래\s*중단|상장\s*폐지|괴리율|"
                               r"보수\s*(?:인하|인상)|규제|승인|첫\s*상장|최초|"
                               r"분배(?:금|율).*(?:변경|인상|인하|삭감)", title)):
