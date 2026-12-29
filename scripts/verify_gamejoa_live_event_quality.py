@@ -2251,6 +2251,51 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_growth_fund_same_decision_not_new_eligibility_or_effect(self):
+        title = "국민성장펀드, 우주항공·양자 지원 대상 확대"
+        body = ("29일 금융위원회에 따르면 한국산업은행법 시행령 개정안이 국무회의에서 의결됐다. "
+                "기존 12대 첨단전략산업에서 14대 첨단전략산업으로 확대한다. "
+                "우주항공 분야의 항공기·발사체·위성, 양자컴퓨팅·양자통신·양자센싱과 소프트웨어가 포함된다. "
+                "내년 1월 초 공포·시행될 예정이다.")
+        a = dict(item((title, body)), published="2026-12-29T13:00+09:00")
+        b = dict(a, source_title="국민성장펀드 지원, 우주항공·양자 추가",
+                 source_body=body.replace("금융위원회", "금융위").replace("한국산업은행법", "산은법"))
+        key = m.source_event_identity(a)
+        self.assertIn(":growth_fund_sectors:", key)
+        self.assertEqual(key, m.source_event_identity(b))
+        for changed in (body.replace("1월", "2월"), body.replace("14대", "15대"),
+                        body.replace("의결됐다", "논의 중이다"), body.replace("소프트웨어", "검토 항목")):
+            self.assertNotEqual(key, m.source_event_identity(dict(a, source_body=changed)))
+
+    def test_construction_award_retains_share_and_relative_completion_period(self):
+        title = "알파건설, 4407억 규모 신축공사 수주"
+        rows = ["알파건설은 4407억원 신축공사를 수주했다고 29일 공시했다.",
+                "이는 지난해 매출액 대비 25.30%에 해당하며 계약 기간은 실착공일로부터 50개월이다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_trade_deficit_core_preserves_actual_revision_consensus_and_driver(self):
+        title = "美 11월 상품무역 적자 1627억달러…AI 설비 수입 급증"
+        rows = ["미국 2026년 11월 상품수지 적자가 전월보다 8.7% 늘어난 1627억 달러를 기록했다.",
+                "10월 적자는 애초 1495억 달러에서 1497억 달러로 조정했다.",
+                "시장에서는 적자가 1464억 달러로 줄어든다고 예상했다.",
+                "자본재 수입은 전월에 비해 5.2% 늘어난 1815억 달러로 역대 최대다.",
+                "원자재 수입 감소가 전체 수입 증가를 제한했다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows[:4]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[-1])))
+
+    def test_advocacy_and_multiyear_roundup_do_not_borrow_background_numbers(self):
+        title = "게임산업, 전환기 맞아 정부 지원 필요"
+        body = "국회 토론회에서 협회는 세액공제 확대를 제안했다. 과거 게임산업 매출은 13조원이었다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "industry_support_advocacy_not_adopted_policy_or_new_release")
+        self.assertFalse(m.non_catalyst_context(title, body + " 정부는 지원 규모를 확정했다."))
+        title = "알파건설, 정비사업 확대…2년간 1조원 수주"
+        body = "지난해부터 올해까지 2년간 수주한 공사 금액을 집계했다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "multi_year_construction_order_roundup_not_new_disclosed_award")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이날 신규 계약을 체결했다."))
+
     def test_disclosed_supply_contract_keeps_revenue_share_and_period(self):
         rows = ["알파전자는 베타연구소와 9억원 공급계약을 체결했다고 29일 공시했다.",
                 "이는 지난해 매출액 대비 14.64%로 계약 기간은 2030년 7월 29일까지다."]

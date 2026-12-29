@@ -6142,20 +6142,34 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
-    if re.search(r"공급\s*계약", title):
-        action = next((r for r in rows[:5] if re.search(r"공급\s*계약.*체결.*공시", r)
+    if re.search(r"공급\s*계약|신축공사\s*수주", title):
+        action = next((r for r in rows[:5] if re.search(r"(?:공급\s*계약.*체결|신축공사.*수주).*공시", r)
                        and korean_title_core_aligned(title, r)), "")
-        terms = next((r for r in rows[:7] if re.search(r"매출액\s*대비.*%.*계약\s*기간.*까지", r)), "")
+        terms = next((r for r in rows[:7] if re.search(r"매출액\s*대비.*%.*계약\s*기간.*(?:까지|개월)", r)), "")
         if action and terms:
             return joined([action, terms])
 
-    if re.search(r"국민성장펀드", title) and re.search(r"지원\s*확대|시행령\s*개정", title):
+    if re.search(r"국민성장펀드", title) and re.search(r"지원.*확대|시행령\s*개정", title):
         decision = next((r for r in rows if re.search(r"지원\s*대상.*시행령.*국무회의.*의결", r)), "")
-        aerospace = next((r for r in rows if re.search(r"우주항공\s*분야.*생산기업.*서비스\s*기업.*포함", r)), "")
-        quantum = next((r for r in rows if re.search(r"양자산업\s*분야.*소프트웨어.*지원", r)), "")
-        start = next((r for r in rows if re.search(r"시행령\s*개정안.*\d+월.*공포.*시행.*예정", r)), "")
+        aerospace = next((r for r in rows if re.search(r"(?:우주항공\s*분야|항공기.*발사체.*위성).*생산기업.*서비스\s*기업.*(?:포함|지원)", r)), "")
+        quantum = next((r for r in rows if re.search(r"(?:양자산업\s*분야|양자컴퓨팅).*소프트웨어.*지원", r)), "")
+        start = next((r for r in rows if re.search(r"(?:시행령\s*)?개정안.*\d+월.*공포.*시행.*예정", r)), "")
         if decision and aerospace and quantum and start:
             return joined([decision, aerospace, quantum, start])
+
+    if re.search(r"(?:美|미국).*\d+월.*상품.*(?:무역|수지).*적자", title):
+        actual = next((r for r in rows[:5] if re.search(r"미국\s*20\d{2}년.*상품수지\s*적자.*전월.*달러", r)), "")
+        prior = next((r for r in rows[:8] if re.search(r"적자는.*애초.*달러.*조정", r)), "")
+        consensus = next((r for r in rows[:10] if re.search(r"시장에서는.*적자.*달러.*예상", r)), "")
+        driver = next((r for r in rows if re.search(r"자본재\s*수입은.*전월.*%.*달러", r)), "")
+        if actual and prior and consensus and driver:
+            actual = re.sub(r"^=\s*", "", actual)
+            old = re.search(r"(\d{1,2})월\s*적자는\s*애초(?:\s*발표한)?\s*(\d[\d,]*억\s*달러)에서", prior)
+            revised = next((re.search(r"무역적자가\s*전월\s*(\d[\d,]*억\s*달러)보다", r)
+                            for r in rows[:8] if re.search(r"무역적자가\s*전월\s*\d", r)), None)
+            if old and revised and re.search(r"상향\s*조정", prior):
+                prior = f"{old[1]}월 적자는 처음 발표한 {old[2]}에서 {revised[1]}로 상향 조정됐다."
+            return joined([actual, prior, consensus, driver])
 
     if re.search(r"모기업.*계열사.*로열티", title):
         fiscal = next((r for r in rows if re.search(r"회계연도.*매출.*전년\s*대비.*증가", r)), "")

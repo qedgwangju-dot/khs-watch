@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 204
+VERSION = 205
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5140,6 +5140,15 @@ def non_catalyst_context(title: str, body: str) -> str:
     """Do not let a background number promote an anecdote into issuer results."""
     # Payroll examples and historical penalties are not issuer earnings.
     lead = body[:950]
+    if (re.search(r"(?:정부|정책)\s*지원\s*필요|지원해야|지원\s*확대\s*촉구", title)
+            and re.search(r"토론회|세미나|협회|국회", lead)
+            and re.search(r"제안|주장|뒷받침해야|강조했다", body)
+            and not re.search(r"국무회의.*의결|법안.*발의|정부.*(?:확정|발표)|예산안.*통과|계약.*체결", lead)):
+        return "industry_support_advocacy_not_adopted_policy_or_new_release"
+    if (re.search(r"정비사업", title) and re.search(r"\d+년간.*수주", title)
+            and re.search(r"지난해.*올해.*\d+년간.*수주", lead)
+            and not re.search(r"(?:이날|오늘).{0,70}(?:계약을\s*체결|시공사로\s*선정됐)|수주했다고.{0,15}공시", lead)):
+        return "multi_year_construction_order_roundup_not_new_disclosed_award"
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
@@ -7437,6 +7446,29 @@ def blockchain_sandbox_terms(title: str, body: str, published: str) -> dict:
                 dedicated_gateway=True, security_review=True)
 
 
+def growth_fund_sector_terms(title: str, body: str, published: str) -> tuple:
+    if ("국민성장펀드" not in title or not all(x in body for x in ("우주항공", "양자"))
+            or re.search(r"정정|철회|취소|부인|시행\s*완료|지원금\s*확정", title)):
+        return ()
+    try:
+        day = dt.date.fromisoformat(published[:10])
+    except ValueError:
+        return ()
+    text = source_reported_body(body)
+    if not (re.search(r"(?:산업은행법|산은법)\s*시행령\s*개정안", text)
+            and re.search(r"국무회의.{0,15}의결", text)
+            and re.search(rf"(?<!\d){day.day}일\s*금융(?:위원회|위)", text)):
+        return ()
+    count = re.search(r"기존.{0,140}?(\d+)대\s*첨단전략산업.{0,180}?(\d+)대\s*(?:첨단전략)?산업", text)
+    effect = re.search(r"(내년|새해|20\d{2}년)\s*(\d{1,2})월\s*(초|중순|말)?.{0,12}공포.{0,8}시행.{0,6}예정", text)
+    scopes = ("항공기", "발사체", "위성", "양자컴퓨팅", "양자통신", "양자센싱", "소프트웨어")
+    if not count or not effect or not all(s in text for s in scopes):
+        return ()
+    year = day.year + 1 if effect[1] in ("내년", "새해") else int(effect[1][:4])
+    return (day.isoformat(), "cabinet_approved_decree", *count.groups(), scopes,
+            year, int(effect[2]), effect[3] or "", "planned_effect")
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7449,6 +7481,7 @@ def source_event_identity(alert: dict) -> str:
     if body:
         for family, terms in (
             ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
+            ("growth_fund_sectors", growth_fund_sector_terms(title, body, published)),
         ):
             if terms:
                 digest = hashlib.sha256(json.dumps(terms, sort_keys=True).encode()).hexdigest()
