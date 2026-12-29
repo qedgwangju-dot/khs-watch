@@ -1676,6 +1676,36 @@
       "source_event_identity": "source_event:v2:institutional_release:f432d95f3b456bbd0d8307c9d009b969d002520567f0895bb1812de1187f0711",
       "run_id": 52274232060,
       "message_id": 6330
+    },
+    {
+      "source_title": "靑 \"소득세 물가연동제로 2.6조 세수 완화 효과…2년 뒤 과표 조정폭 5% 정도\"",
+      "link": "https://www.newsis.com/view/NISX20261229_0003927846",
+      "source_published_kst": "2026-12-29T15:24+09:00",
+      "source_body_sha256": "6ac2435e99f52707b3c3230517b2164e0129f9654a0f7b1c16b41840f521b4ee",
+      "source_body_digest": "376b0385b3c64a65274b96298734a6d6cf189568011b8c5f51448f22a50a5b33",
+      "source_event_identity": "source_event:v2:income_tax_fiscal_estimate:7b610c755a1529b7503cca071ae4893cf3d9929bc60615587c18e4794682001c",
+      "run_id": 52469059189,
+      "message_id": 6382
+    },
+    {
+      "source_title": "美 쿠바 공습·반도체법 충격 제한적…코스피 1.9%·코스닥 3% 강세",
+      "link": "https://www.etoday.co.kr/news/view/2666503",
+      "source_published_kst": "2026-12-29T16:03+09:00",
+      "source_body_sha256": "d885557771f357b2ac2939ebd5798d67401e30b24a9d9c7dffb65023dca66b05",
+      "source_body_digest": "0ee942153880a8b5d30de0fc942598983eb06526866157b1805d1387ec5ba7e8",
+      "source_event_identity": "source_event:v2:krx_index_print:231bf75440dcf44389a9cfbbf179805f13bb36c940eb41ea75a052b9273c371a",
+      "run_id": 52469059189,
+      "message_id": 6382
+    },
+    {
+      "source_title": "개미 '사자' 힘입어 코스피 5200선 회복… 美 쿠바 공습에도 1%대 ↑",
+      "link": "https://www.mt.co.kr/stock/2026/12/29/2026122915222257421",
+      "source_published_kst": "2026-12-29T16:21+09:00",
+      "source_body_sha256": "0fbb8a46f794f399dbea4bc1020b550c769f5740dcd3fae1bc0fc13405fd207b",
+      "source_body_digest": "31a8586227e138c8e926de39bc1a7b4faf513543df1de47c28779242de76a410",
+      "source_event_identity": "source_event:v2:krx_index_print:231bf75440dcf44389a9cfbbf179805f13bb36c940eb41ea75a052b9273c371a",
+      "run_id": 52475503842,
+      "message_id": 6384
     }
   ]
 }
