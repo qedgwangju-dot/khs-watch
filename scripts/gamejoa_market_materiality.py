@@ -5160,6 +5160,21 @@ def non_catalyst_context(title: str, body: str) -> str:
             and not re.search(r"성장률\s*전망|전망\s*(?:상향|하향)|고용보고서|고용\s*통계\s*발표|"
                               r"금리\s*(?:결정|인상|인하)|법안\s*(?:발의|통과)|공포|시행", title)):
         return "regional_long_run_correlation_not_current_macro_release"
+    if (re.search(r"인수|합병|증자", title)
+            and re.search(r"희석\s*우려|조달\s*부담|인수\s*부담", title)):
+        new_action = any(
+            not PAST_ACTION.search(row)
+            and (
+                re.search(r"공시했|조건.{0,15}(?:변경|수정)|교환\s*비율.{0,15}(?:변경|수정)|"
+                          r"(?:인수|합병|증자|계약).{0,25}(?:철회|취소|부결)", row)
+                or (re.search(r"\d{1,2}일|오늘|이날", row)
+                    and re.search(r"체결했|승인했|완료했|종결했|거절했", row))
+                or re.search(r"(?:주가|종가|장중|시간외|전일\s*대비).{0,35}\d+(?:\.\d+)?\s*%", row)
+            )
+            for row in source_sentences(body)
+        )
+        if not new_action:
+            return "deal_risk_recap_without_new_terms_or_measured_reaction"
     if (re.search(r"투자\s*유치", title)
             and re.search(r"시드|프리\s*[AB]|시리즈\s*[ABC]", title + " " + lead, re.I)
             and re.search(r"(?:증권|자산운용|벤처투자|운용사).{0,25}운용.{0,15}(?:조합|펀드)|"

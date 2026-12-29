@@ -2289,6 +2289,20 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertFalse(m.non_catalyst_context("미국 고용보고서 발표, 일자리 20만개 증가", body))
         self.assertFalse(m.non_catalyst_context("OECD, 한국 성장률 전망 하향", body))
 
+    def test_deal_risk_recap_requires_a_new_action_or_observed_market_reaction(self):
+        title = "에너지기업, 우라늄업체 전액 주식 인수에 지분 희석 우려 부각"
+        body = ("우라늄업체를 전액 주식 교환 방식으로 100% 인수하기로 하면서 지분 희석 우려가 커졌다. "
+                "승인과 종결 조건 충족, 자금 조달 부담이 남아 있어 매도세가 나타나고 있다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "deal_risk_recap_without_new_terms_or_measured_reaction")
+        for update in (
+            " 회사는 28일 확정 계약을 체결했다고 발표했다.",
+            " 회사는 계약 조건을 수정했다고 공시했다.",
+            " 주가는 전일 대비 12% 하락했다.",
+            " 당국은 28일 인수를 승인했다.",
+        ):
+            self.assertFalse(m.non_catalyst_context(title, body + update))
+
     def test_entertainment_release_cannot_reuse_background_investment(self):
         title = "아이돌, 일본 게임 프로젝트와 신곡 합작"
         body = ("그룹 아이돌이 신곡과 뮤직비디오를 제작한다. 팬들이 댄스 협업을 반겼다. "
