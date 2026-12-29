@@ -360,9 +360,6 @@ def local_administration_without_execution(title: str, lead: str, evidence: list
 
 @lru_cache(maxsize=2048)
 def focus_kind(title: str) -> str:
-    if (re.search(r"군사기업|1260\s*H|국방부.{0,40}(?:명단|블랙리스트)", title or "", re.I)
-            and re.search(r"삭제|제외|편입|재지정", title or "")):
-        return "military_designation_action"
     if (re.search(r"AI", title or '', re.I)
             and re.search(r"빚|차입|대출|부채|자금\s*조달", title or '')
             and re.search(r"신용|CDS|부도\s*보험료|위험|경고|금리", title or '', re.I)):
@@ -452,11 +449,6 @@ def focus_matches(title: str, sentence: str) -> bool:
         return False
     if DENIAL_HEADLINE.search(title) and not DENIAL_SOURCE.search(sentence):
         return False
-    if focus_kind(title) == "military_designation_action":
-        action = r"제외|삭제" if re.search(r"제외|삭제", title) else r"편입|재지정|추가"
-        return bool(re.search(r"(?:미국|미)\s*국방부|펜타곤", sentence)
-                    and re.search(r"명단|블랙리스트", sentence)
-                    and re.search(r"(?:" + action + r")(?:했다|한다고\s*(?:공고했다|밝혔다)|하기로\s*했다)", sentence))
     kind = focus_kind(title)
     if kind == "commercial_order" and "예약" in title:
         if forward_booking(title, sentence):
@@ -788,6 +780,15 @@ def focus_score(title: str, sentence: str) -> int:
 
 
 def core_focus_aligned(title: str, core: str) -> bool:
+    if (re.search(r"군사기업|1260\s*H|국방부.{0,40}(?:명단|블랙리스트)", title or "", re.I)
+            and re.search(r"삭제|제외|편입|재지정", title or "")):
+        action = r"제외|삭제" if re.search(r"제외|삭제", title) else r"편입|재지정|추가"
+        issuer = re.search(r"\b(?!NDAA\b|DOD\b|USA\b)[A-Z][A-Z0-9]{2,9}\b", title)
+        return bool((not issuer or issuer[0] in core)
+                    and re.search(r"(?:미국|미)\s*국방부|펜타곤", core)
+                    and re.search(r"1260\s*H|군사기업|블랙리스트", core, re.I)
+                    and re.search(r"(?:" + action + r")(?:했다|한다고\s*(?:공고했다|밝혔다)|하기로\s*했다)", core)
+                    and period_matches(title, core))
     return focus_matches(title, core) and period_matches(title, core)
 
 
@@ -7453,6 +7454,16 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
     return matches[0] if len(matches) == 1 else {}
 
 
+def military_list_action_observation(title: str, body: str, published: str) -> dict:
+    terms = military_list_action_terms(title, body, published)
+    if not terms:
+        return {}
+    row = next((r for r in source_sentences(source_reported_body(body))[:8]
+                if terms["issuer"] in r and re.search(r"1260\s*H|중국\s*군사기업\s*명단", r, re.I)
+                and re.search(r"제외|삭제|편입|재지정|추가", r)), "")
+    return dict(stage="published_designation_change", source_excerpt=row) if row else {}
+
+
 def blockchain_sandbox_terms(title: str, body: str, published: str) -> dict:
     """Match the same proposed sandbox package, not later grants or expanded scope."""
     if (not ("망분리" in title and "블록체인" in title)
@@ -10486,6 +10497,14 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         result.update(disposition="exclude", priority=0, reason="short_term_book_sales_not_company_earnings")
         return result
     event_overrides = (
+        (
+            military_list_action_observation(title, body, published),
+            "policy_scope_or_stage",
+            ["earnings", "timeline"],
+            "published_defense_designation_change",
+            4,
+            3,
+        ),
         (
             hormuz_carrier_share_observation(title, body),
             "energy_geopolitics_or_supply_risk",

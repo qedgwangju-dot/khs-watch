@@ -2296,6 +2296,8 @@ class ReceiptRepairQuality(unittest.TestCase):
         key = self.assert_one_release((title, a), (title, b), "military_list_action")
         self.assertTrue(m.core_focus_aligned(title + "…메모리 업계 우려", b))
         self.assertFalse(m.core_focus_aligned(title + "…메모리 업계 우려", "CXMT는 D램 점유율 9%를 기록했다."))
+        self.assertFalse(m.core_focus_aligned(title, b.replace("CXMT", "YMTC")))
+        self.assertEqual(m.assess(title, b, published=NOW.isoformat())["disposition"], "keep")
         block = "1) " + title + "…메모리 업계 우려\n- 핵심: " + b + '\n- 출처: <a href="https://news.example/">원문</a>'
         self.assertFalse(q.compact_alert_block_errors(block))
         for changed in (b.replace("공고했다", "공고할 예정이다"),
