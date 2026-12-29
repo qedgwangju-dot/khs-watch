@@ -660,7 +660,7 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             (identity.startswith("source_event:v1:us:equity_close:")
              or (re.fullmatch(r"source_event:v2:(?:hbm_production|bok_annual_guidance|unsigned_chip_bill|ex_dividend_report|"
                               r"priced_disclosure|policy_meeting|public_survey|institutional_release|capacity_booking|"
-                                r"project_schedule|project_profit_guidance|port_annual_forecast|monthly_port_throughput|industrial_profit_yoy|krx_index_print|military_list_action|financial_blockchain_sandbox|growth_fund_sectors|income_tax_indexation_plan|income_tax_fiscal_estimate|sovereign_issuance_plan|ceasefire_attack_warning):[0-9a-f]{64}", identity)
+                                 r"project_schedule|project_profit_guidance|port_annual_forecast|monthly_port_throughput|staged_acquisition|industrial_profit_yoy|krx_index_print|military_list_action|financial_blockchain_sandbox|growth_fund_sectors|income_tax_indexation_plan|income_tax_fiscal_estimate|sovereign_issuance_plan|ceasefire_attack_warning):[0-9a-f]{64}", identity)
                  and proof.get("source_body_digest"))
              or re.fullmatch(r"source_event:v2:(?:wti_settlement|lh_provisional_capex|kr_budget_passage|fss_payment_fee_release|iran_economic_pressure_statement|local_investment_award|reported_tour_gross|diesel_cargo_diversion|customs_export_support_plan|ticker_merger_agreement|named_vessel_boarding|executive_share_purchase|agency_approved_budget|sector_preliminary_earnings|factory_acquisition_plan|bok_industry_loans):[0-9a-f]{64}", identity)
              or re.fullmatch(r"source_event:v2:(?:fsc_market_stability_renewal|korea_monthly_cpi|bok_core_outlook|funding_round|overseas_abs_issue|license_claim|assembly_winddown):[0-9a-f]{64}", identity)
@@ -678,6 +678,10 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             terms_digest = hashlib.sha256(json.dumps(proof["source_issuance_terms"], sort_keys=True).encode()).hexdigest()
             if identity != f"source_event:v2:sovereign_issuance_plan:{terms_digest}":
                 raise ValueError("Verified issuance terms do not match the event identity")
+        if proof.get("source_acquisition_terms"):
+            digest = hashlib.sha256(json.dumps(proof["source_acquisition_terms"], sort_keys=True).encode()).hexdigest()
+            if identity != f"source_event:v2:staged_acquisition:{digest}":
+                raise ValueError("Verified acquisition terms do not match the event identity")
         # A discovery-side equivalence references another article's receipt;
         # it cannot create sent history for the still-unsent source.
         if 'receipt_source' in proof:
@@ -699,6 +703,8 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
                 entry['source_supply_terms'] = proof['source_supply_terms']
             if proof.get("source_issuance_terms"):
                 entry["source_issuance_terms"] = proof["source_issuance_terms"]
+            if proof.get("source_acquisition_terms"):
+                entry["source_acquisition_terms"] = proof["source_acquisition_terms"]
             entry.setdefault("source_published_kst", proof["source_published_kst"])
             key = f"event:{digest_seen(identity)}"
             if key not in seen:
@@ -918,6 +924,11 @@ def filter_previously_seen_alerts(
             str(canonical.get("published") or ""),
         )
         fact_keys = [f"source_fact:{digest_seen(key)}" for key in verified_fact_keys]
+        acquisition_terms = market_materiality.staged_acquisition_terms(
+            str(canonical.get("source_title") or ""),
+            str(canonical.get("source_body") or "") if canonical.get("body_verified") else "",
+            str(canonical.get("published") or ""),
+        )
         candidate_core = normalized_telegram_core(canonical)
         # A sourced change of amount/stage may keep the same title or URL.
         # Its structured identity must outrank older coarse title/link keys.
@@ -934,6 +945,12 @@ def filter_previously_seen_alerts(
                     str(entry.get("source_title") or entry.get("title") or ""))
             ]
         match_rule = "event" if identity else "fact"
+        if not matching_entries and acquisition_terms and body_digest:
+            matching_entries = [entry for entry in recent if entry.get("source_body_digest")
+                                and market_materiality.same_staged_acquisition(
+                                    acquisition_terms, entry.get("source_acquisition_terms") or {})]
+            if matching_entries:
+                match_rule = "same_staged_acquisition"
         if not matching_entries and issuance_terms and body_digest:
             for entry in recent:
                 if not entry.get("source_body_digest"):
@@ -968,7 +985,7 @@ def filter_previously_seen_alerts(
                           and key.startswith(("link:", "title:", "original:"))
                           and isinstance(seen[key], dict)]
         revision_families = ('source_event:v2:factory_acquisition_plan:', 'source_event:v2:agency_approved_budget:',
-                             'source_event:v2:bok_industry_loans:')
+                             'source_event:v2:bok_industry_loans:', 'source_event:v2:staged_acquisition:')
         candidate_link = canonical_article_url(str(canonical.get("link") or ""))
         structured_source_revision = any(
             identity and prior_identity and identity != prior_identity
@@ -1193,6 +1210,11 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
         edition = (_edition_excerpt_digests(canonical)
                    if body_digest and _edaily_edition(str(canonical.get("link") or "")) else set())
         reprint = market_materiality.reprint_evidence(canonical, stored=True) if body_digest and not event_identity else {}
+        acquisition_terms = market_materiality.staged_acquisition_terms(
+            str(canonical.get("source_title") or ""),
+            str(canonical.get("source_body") or "") if canonical.get("body_verified") else "",
+            str(canonical.get("published") or ""),
+        )
         for key in keys:
             existing = seen.get(key) if isinstance(seen.get(key), dict) else {}
             raw_lanes = existing.get("lanes")
@@ -1218,6 +1240,7 @@ def record_seen_alerts(alerts: list[dict], now) -> None:
                 "source_event_identity": event_identity,
                 "source_supply_terms": supply_terms,
                 **({"source_issuance_terms": issuance_terms} if issuance_terms else {}),
+                **({"source_acquisition_terms": acquisition_terms} if acquisition_terms else {}),
                 "source_fact_identity": fact_identity,
                 "source_fact_keys": fact_keys,
                 **({"source_edition_excerpts": sorted(edition)} if edition else {}),

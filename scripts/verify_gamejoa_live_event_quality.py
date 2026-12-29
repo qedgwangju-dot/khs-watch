@@ -2054,6 +2054,85 @@ class LiveQuality(unittest.TestCase):
         self.assertEqual(tg._seen_match_trace("", "", "", [{"link": "https://["}], "headline"),
                          {"candidate": "", "prior": {"": []}, "rule": "headline"})
 
+    def test_staged_investment_reprint_keeps_changed_terms_and_exercise_fresh(self):
+        first = item(("한빛글로벌, 하늘뷰티 인수 추진",
+                      "한빛글로벌은 이달 초 하늘뷰티 지분 15% 인수를 완료했다. "
+                      "거래금액은 1000억원 안팎으로 알려졌다. "
+                      "잔여 지분 85%에 대한 콜옵션 행사가격은 추후 산정한다."))
+        rewrite = item(("상장 앞둔 한빛글로벌, 하늘뷰티 대상 전략적 투자",
+                        "한빛글로벌은 이달 초 하늘뷰티 지분 일부를 인수한 것으로 알려졌다. "
+                        "향후 잔여 지분을 추가로 확보할 수 있는 조건도 계약에 담겼다."),
+                       "https://other.example/shorter")
+        a = m.staged_acquisition_terms(first["source_title"], first["source_body"], DAY)
+        b = m.staged_acquisition_terms(rewrite["source_title"], rewrite["source_body"], DAY)
+        self.assertTrue(a and b)
+        self.assertTrue(m.same_staged_acquisition(b, a))
+        self.assertFalse(m.same_staged_acquisition(a, b))
+        self.assertIn(":staged_acquisition:", m.source_event_identity(first))
+        with patch.dict(os.environ, RADAR_RUN_MODE="preopen"):
+            tg.record_seen_alerts([first], NOW)
+        self.assertEqual(tg.filter_alerts_for_run_mode([rewrite], NOW, True), ([], [rewrite]))
+        for old, new in (("15%", "20%"), ("1000억원", "2000억원"), ("85%", "80%"),
+                         ("이달 초", "지난달 초"), ("이달 초", "이달 말"),
+                         ("하늘뷰티", "새빛뷰티"), ("한빛글로벌", "다른글로벌")):
+            changed = dict(first, source_title=first["source_title"].replace(old, new),
+                           source_body=first["source_body"].replace(old, new),
+                           telegram_core_fact=first["source_body"].replace(old, new),
+                           link="https://other.example/changed")
+            self.assertNotEqual(m.source_event_identity(first), m.source_event_identity(changed))
+            self.assertTrue(tg.filter_alerts_for_run_mode([changed], NOW, True)[0], new)
+        for extra in (" 정정", " 잔여 지분 인수 완료", " 콜옵션 행사", " 계약 철회"):
+            changed = dict(rewrite, source_title=rewrite["source_title"] + extra)
+            self.assertFalse(m.staged_acquisition_terms(changed["source_title"], changed["source_body"], DAY))
+        for price in ("거래금액은 2000억원이다.", "인수가격은 약 2000억원이다."):
+            changed = dict(rewrite, source_body=rewrite["source_body"].replace("알려졌다.", "알려졌다. " + price),
+                           link="https://other.example/price-change")
+            terms = m.staged_acquisition_terms(changed["source_title"], changed["source_body"], DAY)
+            self.assertTrue(terms)
+            self.assertFalse(m.same_staged_acquisition(terms, a))
+        unknown_price = rewrite["source_body"].replace("알려졌다.", "알려졌다. 인수가격은 1조5000억원이다.")
+        self.assertFalse(m.staged_acquisition_terms(rewrite["source_title"], unknown_price, DAY))
+        self.assertFalse(m.staged_acquisition_terms(first["source_title"], first["source_body"], ""))
+        self.assertFalse(m.source_event_identity(dict(first, body_verified=False)))
+
+    def test_staged_acquisition_migration_requires_matching_delivered_source(self):
+        proof = next(p for p in m.verified_event_aliases() if p.get("source_acquisition_terms"))
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
+        entry = dict(title=proof["source_title"], link=proof["link"],
+                     first_seen_kst="2026-12-29T19:02:00+09:00", source_body_digest="wrong")
+        state["seen"]["legacy"] = entry
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertNotIn("source_acquisition_terms", entry)
+        entry["source_body_digest"] = proof["source_body_digest"]
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertEqual(entry["source_acquisition_terms"], proof["source_acquisition_terms"])
+        self.assertEqual(state["seen"]["event:" + tg.digest_seen(proof["source_event_identity"])]["first_seen_kst"],
+                         entry["first_seen_kst"])
+
+    def test_sector_credit_outlook_preserves_divergence_not_only_background_backlog(self):
+        title = "반도체·조선·전력기기 내년 전망"
+        overview = ("국내 신용평가 3사의 2027년 산업 전망을 종합하면 한국신용평가는 메모리반도체·조선·전력기기, "
+                    "한국기업평가는 반도체·조선, NICE신용평가는 조선·전력기기를 긍정적으로 평가했다.")
+        revision = ("한신평과 한기평은 메모리반도체의 신용도 전망을 긍정적으로 평가했지만 "
+                    "나신평은 기존 긍정적에서 안정적으로 조정했다.")
+        reason = "나신평 본부장은 AI 투자여력 저하, 전력 인프라 및 데이터센터 건축 지연을 위험으로 꼽았다."
+        backlog = "전력기기 수주잔고는 44조원으로 7.7배 늘었다."
+        source = " ".join((overview, revision, reason, backlog))
+        expected = " ".join((overview.replace("국내 신용평가 3사의 2027년 산업 전망을 종합하면", "2027년 산업 전망:"), revision, reason))
+        self.assertEqual(q.material_detail_core(title, m.source_sentences(source)), expected)
+        alert = dict(item((title, source)), telegram_core_fact=backlog)
+        self.assertTrue(q.source_core_fact_errors(alert))
+        self.assertFalse(q.source_core_fact_errors(dict(alert, telegram_core_fact=expected)))
+        self.assertFalse(q.material_detail_core(title, m.source_sentences(source.replace(revision, ""))))
+        headline = "AI가 밀고 수주잔고가 받치고…반도체·조선·전력기기 전망"
+        period = "국내 주요 전력기기 3사의 합산 수주잔고는 2021년 말 5조7000억원에서 올해 9월 말 약 44조원으로 7.7배 늘었다."
+        detailed = q.material_detail_core(headline, m.source_sentences(source + " " + period))
+        self.assertIn(period, detailed)
+        block = f'1) {headline}\n- 핵심: {detailed}\n- 출처: <a href="https://news.example/report">원문 뉴스보기</a>'
+        self.assertFalse(q.compact_alert_block_errors(block))
+
     def test_telegram_confirmation_uses_response_and_never_resends_after_acceptance(self):
         message = "한국 시장 원문"
         link = {"type": "text_link", "url": "https://news.example/item", "offset": 6, "length": 2}
