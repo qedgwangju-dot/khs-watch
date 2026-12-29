@@ -26,6 +26,8 @@ on:
       - "tests/test_domestic_transformer_bottleneck.py"
       - "scripts/pjm_grid_reliability.py"
       - "tests/test_pjm_grid_reliability.py"
+      - "scripts/power_equipment_backlog.py"
+      - "tests/test_power_equipment_backlog.py"
       - "tests/test_korea_export_photo.py"
       - "tests/test_us_transformer_import_photo.py"
       - "tests/test_us_ai_grid_bottleneck_watch.py"
@@ -327,5 +329,27 @@ jobs:
           path: |
             out/pjm_reliability_*.png
             out/pjm_reliability_health.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Verify quarterly Korea power-equipment backlog and deliver chart
+        if: ${{ !cancelled() && steps.grid_route.conclusion == 'success' && (github.event_name != 'workflow_dispatch' || github.event.inputs.send_test != 'true') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+        run: |
+          rm -f out/power_backlog_report.png out/power_backlog_health.json
+          python -m py_compile scripts/power_equipment_backlog.py
+          PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_power_equipment_backlog.py' -v
+          python scripts/power_equipment_backlog.py
+
+      - name: Archive power-equipment backlog verification and PNG
+        if: always() && (hashFiles('out/power_backlog_health.json') != '' || hashFiles('out/power_backlog_report.png') != '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: power-backlog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/power_backlog_report.png
+            out/power_backlog_health.json
           if-no-files-found: error
           retention-days: 14
