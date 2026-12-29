@@ -2253,6 +2253,142 @@ class ReceiptRepairQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_annual_governance_survey_and_new_year_aspirations_need_fresh_actions(self):
+        cases = [
+            ("지주회사 총수 지분율 28.8%…상승 폭 최대",
+             "공정위가 2026년 지주회사 소유·출자 현황 및 수익구조 분석을 발표했다. 총수일가의 지배력을 살펴볼 필요가 있다고 밝혔다.",
+             "annual_ownership_survey_without_new_enforcement_or_capital_action"),
+            ("지주사 밖 계열사 85개 증가",
+             "공정거래위원회의 지주회사 소유·출자 현황 및 수익 구조 분석 결과다. 지난해 상표권 수익이 1조원으로 늘었다.",
+             "annual_ownership_survey_without_new_enforcement_or_capital_action"),
+            ("회장, 수출 성과 기술·사람에 재투자 [신년사]",
+             "회장은 신년사에서 기술과 사람에 대한 투자를 늘리겠다고 밝혔다. 지난해 수출은 1조달러였다.",
+             "new_year_aspiration_without_committed_market_change"),
+        ]
+        for title, body, reason in cases:
+            self.assertEqual(m.assess(title, body)["reason"], reason)
+        self.assertFalse(m.non_catalyst_context("지주회사에 과징금 부과", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context(cases[2][0],
+                         "회사는 신규 생산시설 투자금 2조원을 확정했다고 발표했다."))
+
+    def test_disclosed_merger_terms_are_not_blocked_as_risk_recap(self):
+        title = "C.H.로빈슨, RXO 58억달러 인수 합의 후 주식 희석 우려"
+        body = "기업가치 58억달러의 RXO를 현금·주식으로 인수하기로 합의하면서 희석 우려가 커졌다."
+        self.assertFalse(m.non_catalyst_context(title, body))
+
+    def test_distress_policy_and_buyback_summaries_preserve_material_limits(self):
+        cases = [
+            ("항공부품사, 현금 확보·CB 대응 과제",
+             ["이에 현금성자산은 연초 258억원에서 9월 말 17억원으로 급감했다.",
+              "외부 투자자가 보유한 CB는 액면 기준 615억원이 남아 있다.",
+              "두 CB는 올해 9월부터 3개월마다 연 5.5% 수익률로 조기상환청구권 행사가 가능하다.",
+              "만기도 내년 9~10월에 도래한다."]),
+            ("보험사 사업비 직접규제…준비금 39조 축소",
+             ["이에 금융위는 올해 말 결산부터 준비금을 계산할 때 음수인 보험부채를 0원으로 간주한다.",
+              "올해 9월 말 기준 개편안을 적용하면 준비금은 약 39조원 줄어든다.",
+              "금융위는 내년 1월부터 분급제를 시행하고 보험업법 개정을 추진한다.",
+              "이번 개선으로 모든 보험사가 배당을 재개할 수 있는 것은 아니다."]),
+            ("농기계 업체 회생 신청…정부 금융 지원",
+             ["대동은 18일 서울회생법원에 회생절차 개시를 신청했다.",
+              "정부는 내년도 농기계 융자금 3890억원을 신속히 집행할 계획이다.",
+              "3890억원은 업계 전체를 대상으로 한 두 사업의 융자 규모다.",
+              "정부는 대동 관련 업체의 별도 배정액이나 우대 조건을 밝히지 않았다."]),
+            ("삐아, 20억 규모 자사주 취득 신탁계약",
+             ["삐아는 소각 목적으로 20억원 자사주 취득 신탁계약을 체결했다고 29일 공시했다.",
+              "계약 기간은 내년 6월 28일까지다."]),
+        ]
+        for title, rows in cases:
+            with self.subTest(title=title):
+                expected = " ".join(rows).removeprefix("이에 ")
+                self.assertEqual(q.material_detail_core(title, rows), expected)
+                a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])
+                self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                              q.source_core_fact_errors(a))
+        title, rows = cases[0]
+        self.assertEqual(q.material_detail_core(title, [
+            "보유 현금이 급감한 가운데 615억원 규모 CB의 조기상환청구 시기가 겹쳤다.",
+            *rows,
+        ]), " ".join(rows).removeprefix("이에 "))
+        overview = "아스트가 워크아웃을 졸업하고 3조원대 수주잔액을 앞세워 경영 정상화에 나섰다."
+        expected = overview + " " + " ".join(rows).removeprefix("이에 ")
+        title = "아스트, 수주잔액 3조…현금 확보·CB 대응 과제"
+        self.assertEqual(q.material_detail_core(title, [overview, *rows]), expected)
+        block = f"1) {title}\n- 핵심: {expected}\n- 출처: <a href=\"https://news.example/risk\">원문 뉴스보기</a>"
+        self.assertFalse(q.compact_alert_block_errors(block))
+
+    def test_household_benefits_and_administration_recap_are_not_market_news(self):
+        cases = [
+            ("전주시, 내년 농식품바우처 25% 인상",
+             "전주시는 취약계층 가구의 지원금을 25% 올린다. 사용처는 GS25와 CU다.",
+             "local_household_benefits_without_market_scope"),
+            ("집값 25%만 내세요…나머지 돈은 어떻게",
+             "민선 경기도의 지난 6개월을 되짚어 본다. 지난달 공급한 지분적립형 주택의 지분을 20년에 걸쳐 취득한다.",
+             "local_administration_retrospective_not_new_policy"),
+        ]
+        for title, body, reason in cases:
+            self.assertEqual(m.assess(title, body)["reason"], reason)
+        self.assertFalse(m.non_catalyst_context("정부, 전국 소비바우처 10조원 예산 확정", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context("경기도, 반도체 공장 착공", cases[1][1]))
+
+    def test_unpriced_private_round_is_not_listed_manager_financing(self):
+        title = "공간데이터 기업, 증권사 운용 조합서 시리즈A 투자 유치"
+        body = ("공간데이터 기업은 증권사가 운용하는 투자조합에서 시리즈A 투자를 유치했다. "
+                "회사는 내년 매출 200억원을 목표로 해외 촬영에 투자를 집중할 방침이다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "unpriced_fund_portfolio_round_without_public_market_terms")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이번 라운드에서는 300억원 투자를 유치했다."))
+        self.assertFalse(m.non_catalyst_context(title, body + " 투자금은 300억원이다."))
+        self.assertFalse(m.non_catalyst_context(title, "코스닥 상장기업이 주체다. " + body))
+        self.assertFalse(m.non_catalyst_context("기업, 공간데이터 공급 계약 체결", body))
+
+    def test_long_run_regional_correlations_are_not_new_employment_releases(self):
+        title = "수출 늘어도 일자리는 제자리…서비스 산업 비중 낮아"
+        body = ("연구보고서는 22개국 257개 지역의 약 10년간 수출과 고용 추이를 분석했다. "
+                "수출 증가율이 2%p 높은 지역의 일자리 증가율도 0.8%p 높았다. "
+                "고용률과 경제활동참가율 상승 폭도 각각 0.3%p 높았다. "
+                "지난달 반도체 수출액은 역대 최대였다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "regional_long_run_correlation_not_current_macro_release")
+        self.assertFalse(m.non_catalyst_context("미국 고용보고서 발표, 일자리 20만개 증가", body))
+        self.assertFalse(m.non_catalyst_context("OECD, 한국 성장률 전망 하향", body))
+
+    def test_deal_risk_recap_requires_a_new_action_or_observed_market_reaction(self):
+        title = "에너지기업, 우라늄업체 전액 주식 인수에 지분 희석 우려 부각"
+        body = ("우라늄업체를 전액 주식 교환 방식으로 100% 인수하기로 하면서 지분 희석 우려가 커졌다. "
+                "승인과 종결 조건 충족, 자금 조달 부담이 남아 있어 매도세가 나타나고 있다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "deal_risk_recap_without_new_terms_or_measured_reaction")
+        for update in (
+            " 회사는 28일 확정 계약을 체결했다고 발표했다.",
+            " 회사는 계약 조건을 수정했다고 공시했다.",
+            " 주가는 전일 대비 12% 하락했다.",
+            " 당국은 28일 인수를 승인했다.",
+        ):
+            self.assertFalse(m.non_catalyst_context(title, body + update))
+
+    def test_stacked_memory_prototype_is_not_commercial_mass_production(self):
+        title = "반도체 기업, 3D 적층 메모리 상용화 개발 속도"
+        rows = [
+            "SK하이닉스는 최근 3D 적층 D램의 명칭을 sHBM으로 정했다.",
+            "이 회사는 내년 시제품 출시를 목표로 성능 검증 장비를 설치하고 있다.",
+            "삼성전자는 제품명을 zHBM, 마이크론은 vHBM으로 정했다.",
+            "상용화 시점은 2030년 전후로 예상된다.",
+        ]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        self.assertFalse(q.material_detail_core(title, rows[:-1]))
+
+    def test_entertainment_release_cannot_reuse_background_investment(self):
+        title = "아이돌, 일본 게임 프로젝트와 신곡 합작"
+        body = ("그룹 아이돌이 신곡과 뮤직비디오를 제작한다. 팬들이 댄스 협업을 반겼다. "
+                "소속사는 최근 게임업체에서 52억원 투자를 유치했다.")
+        reason = "entertainment_release_with_background_financing"
+        self.assertEqual(m.nonmarket_entertainment_reason(title, body), reason)
+        self.assertNotEqual(m.assess(title, body)["disposition"], "keep")
+        self.assertFalse(m.nonmarket_entertainment_reason(
+            "소속사, 게임업체에서 52억원 전략적 투자 유치", body))
+        self.assertFalse(m.nonmarket_entertainment_reason(
+            "소속사, 새 앨범 호조에 분기 영업이익 30% 증가", body))
+
     def test_local_consumer_grants_and_product_history_are_not_stock_catalysts(self):
         cases = [
             ("신안군, 전기차 14대 추가 지원",

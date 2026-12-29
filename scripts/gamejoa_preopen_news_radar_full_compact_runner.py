@@ -6141,6 +6141,70 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"유동성|현금\s*확보|CB\s*대응|전환사채\s*상환", title, re.I):
+        overview = next((r for r in rows[:4] if "수주잔액" in title and "수주잔액" in r
+                         and re.search(r"\d[\d,.]*\s*조\s*원", r)
+                         and korean_title_core_aligned(title, r)), "")
+        cash = next((r for r in rows if re.search(
+            r"(?:현금성?\s*자산|보유\s*현금).{0,60}\d[\d,.]*억\s*원(?:으로|까지|이다|에\s*불과)", r)
+            and re.search(r"급감|줄었|감소", r)), "")
+        liability = next((r for r in rows if re.search(r"CB|전환사채", r, re.I)
+                          and re.search(r"액면|잔액", r) and re.search(r"\d[\d,.]*억\s*원", r)), "")
+        put = next((r for r in rows if re.search(r"조기\s*상환\s*청구권|풋옵션", r)
+                    and re.search(r"\d+개월|연\s*\d+(?:\.\d+)?%", r)), "")
+        after_put = rows[rows.index(put)+1:rows.index(put)+3] if put else []
+        maturity = next((r for r in after_put if re.search(r"만기(?:도|는).*(?:내년|20\d\d년).*\d+월", r)), "")
+        if cash and liability and put:
+            return joined([overview, re.sub(r"^이에\s+", "", cash), liability, put, maturity])
+
+    if re.search(r"보험사|보험업|해약환급금", title) and re.search(r"준비금|사업비", title):
+        basis = next((r for r in rows if re.search(r"준비금.*계산|준비금.*산정", r)
+                      and re.search(r"결산부터|적용일부터", r)), "")
+        effect = next((r for r in rows if re.search(r"개편안.*적용", r)
+                       and re.search(r"준비금.*\d[\d,.]*\s*조\s*원.*줄", r)), "")
+        fee = next((r for r in rows if re.search(r"분급제.*시행", r)
+                    and re.search(r"법.*개정.*추진", r)), "")
+        caveat = next((r for r in rows if re.search(r"모든\s*보험사.*배당", r)
+                       and re.search(r"아니|않", r)), "")
+        if basis and effect and fee and caveat:
+            return joined([re.sub(r"^이에\s+", "", basis), effect, fee, caveat])
+
+    if re.search(r"회생\s*신청|회생\s*절차", title):
+        filing = next((r for r in rows if re.search(r"회생(?:절차)?\s*개시.*신청했", r)
+                       and re.search(r"\d+일.*법원", r)), "")
+        funding = next((r for r in rows if re.search(r"융자금.*\d[\d,.]*억\s*원", r)
+                        and re.search(r"집행.*계획", r)), "")
+        scope = next((r for r in rows if re.search(r"업계\s*전체.*대상", r)
+                      and re.search(r"융자\s*규모", r)), "")
+        caveat = next((r for r in rows if re.search(r"별도\s*배정액|우대\s*조건", r)
+                       and re.search(r"않", r)), "")
+        if filing and funding and scope and caveat:
+            return joined([filing, funding, scope, caveat])
+
+    if re.search(r"자사주.*신탁\s*계약", title):
+        action = next((r for r in rows if re.search(r"자사주.*신탁\s*계약.*체결", r)
+                       and re.search(r"공시했", r) and korean_title_core_aligned(title, r)), "")
+        term = next((r for r in rows if re.search(r"계약\s*기간.*\d+월\s*\d+일.*까지", r)), "")
+        if action and term:
+            return joined([action, term])
+
+    if (re.search(r"3D|3차원", title, re.I) and re.search(r"적층", title)
+            and re.search(r"메모리|D램|디램", title)):
+        for i, row in enumerate(rows[:10]):
+            if not (re.search(r"SK하이닉스|삼성전자|마이크론", row)
+                    and re.search(r"명칭|제품명", row)
+                    and re.search(r"sHBM|zHBM|vHBM", row, re.I)):
+                continue
+            following = rows[i+1:i+5]
+            prototype = next((r for r in following
+                              if "시제품" in r and re.search(r"목표|예정|계획", r)), "")
+            commercial = next((r for r in following
+                               if "상용화" in r and re.search(r"20\d\d년", r)), "")
+            names = next((r for r in following
+                          if "제품명" in r and re.search(r"sHBM|zHBM|vHBM", r, re.I)), "")
+            if prototype and commercial and (core := joined([row, prototype, names, commercial])):
+                return core
+
     if "앤트로픽" in title and "오픈AI" in title and re.search(r"공모가", title) and re.search(r"투자\s*유치", title):
         funding = next((r for r in rows if "오픈AI는" in r and re.search(r"최대.*달러.*모으려", r)), "")
         secured = next((r for r in rows if "오픈AI는" in r and re.search(r"달러.*확보했지만", r)), "")
