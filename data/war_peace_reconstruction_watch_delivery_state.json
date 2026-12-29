@@ -120,6 +120,33 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2026-12-29T10:32:46+09:00",
       "state_applied_at_kst": "2026-12-29T10:32:49+09:00"
+    },
+    "52484260609:1:faa897a89920e27ab0348339142b599f1200830e9f135f008acf24f5802138bf": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "3b3fe3165fceda4cae9d"
+      ],
+      "source_urls": [
+        "https://www.fnnews.com/news/202612291534063202"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "faa897a89920e27ab0348339142b599f1200830e9f135f008acf24f5802138bf",
+      "pending_sha256": "cd08cf212357b0caf1de8fe533759541b09cb1f69e3460198568f67c0312c5a6",
+      "evidence_sha256": "f45940ca5c60d32ba6652d172abbb48ef892df9579f2086822da516bcfb3e95f",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-29T17:49:37+09:00",
+      "run_id": "52484260609",
+      "run_attempt": "1",
+      "code_sha": "4103922a681e1130061644ed5c4e6374716d8b30",
+      "chunk_count": 1
     }
   }
 }
