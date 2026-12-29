@@ -2251,6 +2251,72 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_plan_and_warning_aliases_require_matching_sent_receipts(self):
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] == 6385]
+        self.assertEqual(len(proofs), 4)
+        self.check_delivery_proofs(proofs, "2026-12-29T17:14:22+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_annual_issuance_plan_is_one_release_across_headline_angles(self):
+        rows = [
+            "재정경제부는 26일 '2027년 국고채 발행계획 및 국채시장 정책방향'을 발표했다.",
+            "국고채 총 발행계획은 219조8천억원으로 정해졌다.",
+            "순발행 규모는 91조3천억원, 차환발행 규모는 128조6천억원이다.",
+            "내년 2분기부터는 최소 청약단위도 10만원에서 1만원으로 낮춘다.",
+        ]
+        first = ("내년 국고채 219.8조 발행", " ".join(rows))
+        second = ("개인 국채 1만원부터 산다", " ".join(rows).replace("219조8천억", "219.8조"))
+        key = self.assert_one_release(first, second, "sovereign_issuance_plan")
+        core = q.primary_headline_measure_core(*first, DAY)
+        self.assertIn("219조8천억원", core)
+        self.assertIn("91조3천억원", core)
+        self.assertIn("2분기부터", core)
+        for title, body in (
+            ("정정 " + first[0], first[1]), (first[0], first[1].replace("219조8천억", "229조8천억")),
+            (first[0], first[1].replace("26일", "25일")), (first[0], first[1].replace("2027년", "2028년")),
+            (first[0], first[1].replace("2분기", "3분기")),
+        ):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body))))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item(first), telegram_core_fact=rows[-1])))
+
+    def test_intelligence_warning_does_not_duplicate_but_attack_is_new(self):
+        body = ("새해 휴전을 앞두고 러시아의 미사일 공격 가능성을 우크라이나 정보당국이 경고했다. "
+                "25일(현지 시간) 우크라이나 국방정보국장은 러시아가 공습을 준비 중이라고 밝혔다. "
+                "미사일 약 70발이 동원될 가능성이 있다.")
+        first = ("러시아, 새해 휴전 전 공습 준비", body)
+        second = ('우크라 "러, 미사일 70발 가능성"', body.replace("미사일 약 70발", "미사일 70발 이상"))
+        key = self.assert_one_release(first, second, "ceasefire_attack_warning")
+        for pair in (("러시아, 실제 공격 개시", body),
+                     (first[0], body.replace("70발", "100발")),
+                     (first[0], body.replace("25일", "26일")),
+                     ("우크라, 러시아 경고 부인", body)):
+            self.assertNotEqual(key, m.source_event_identity(item(pair)))
+        self.assertFalse(m.source_event_identity(dict(item(first), body_verified=False)))
+
+    def test_administration_annual_achievements_are_not_new_capex(self):
+        title = "강원도, AI 데이터센터 착공 등 올해 성과 발표"
+        body = ("강원도는 AI 데이터센터 착공 등을 올해 도정 주요 성과로 꼽았다. "
+                "29일 도정 주요 성과를 발표했다. 민선 출범 이후 투자유치를 추진했다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "local_administration_retrospective_not_new_policy")
+        self.assertFalse(m.non_catalyst_context("강원도, 공장 착공과 신규 예산 확정", body))
+
+    def test_hack_loss_summary_preserves_amount_attribution_and_customer_scope(self):
+        title = "코인베이스 소액 털렸다더니 영업익 1.4배"
+        rows = ["미국 거래소 코인베이스의 해킹 피해액이 8640만달러로 추산됐다.",
+                "가상자산 전문매체 더블록은 거래 기록을 분석해 탈취액을 8640만달러로 추산했다.",
+                "코인베이스의 3분기 영업이익의 약 1.4배다.",
+                "코인베이스는 정확한 탈취액을 공개하지 않았다.",
+                "코인베이스는 고객 자금에는 피해가 없다고 밝혔다."]
+        core = q.primary_headline_measure_core(title, " ".join(rows), DAY)
+        for term in ("더블록", "8640만달러", "추산", "공개하지", "고객 자금"):
+            self.assertIn(term, core)
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=core)))
+        self.assertTrue(q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[2])))
+
     def test_closing_and_fiscal_aliases_require_existing_matching_receipts(self):
         proofs = [p for p in m.verified_event_aliases()
                   if p["message_id"] in (6382, 6384)]

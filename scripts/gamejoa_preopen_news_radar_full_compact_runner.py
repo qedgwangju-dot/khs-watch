@@ -6142,6 +6142,16 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"해킹|탈취|털렸", title):
+        estimate = next((r for r in rows if re.search(r"탈취액|피해액", r)
+                         and re.search(r"\d[\d,]*만달러", r) and re.search(r"추산|추정", r)), "")
+        attribution = next((r for r in rows if re.search(r"더블록|보안업체|조사업체", r)
+                            and re.search(r"탈취액|피해액", r) and re.search(r"추산|추정", r)), "")
+        no_disclosure = next((r for r in rows if re.search(r"정확한\s*탈취액.*공개하지", r)), "")
+        customer = next((r for r in rows if re.search(r"고객\s*자금.*피해가\s*없.*밝혔다", r)), "")
+        if estimate and attribution and no_disclosure and customer:
+            return joined([attribution, no_disclosure, customer])
+
     if re.search(r"소득세|과표", title) and "세수" in title:
         estimate = next((r for r in rows[:8] if re.search(r"청와대|기획재정부|재정경제부", r)
                          and re.search(r"세수\s*(?:완화|감소).*추정", r)), "")
@@ -6536,6 +6546,25 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if market_materiality.sovereign_issuance_plan_terms(title, source, published):
+        release = next((r for r in source_rows if re.search(
+            r"(?:기획재정부|재정경제부|기재부|재경부)는\s*\d+일", r)
+            and "국고채 발행계획" in r and re.search(r"확정|발표", r)), "")
+        gross = next((r for r in source_rows if re.search(
+            r"국고채\s*총\s*발행\s*(?:계획|규모)(?:은|는|이)?\s*\d", r)
+            and re.search(r"정해졌다|이다|줄어든다", r)), "")
+        net = next((r for r in source_rows if re.search(r"순발행\s*규모는\s*\d", r)), "")
+        refinance = next((r for r in source_rows if re.search(r"차환발행\s*(?:규모)?(?:은|는)\s*\d", r)), "")
+        retail = next((r for r in source_rows if re.search(
+            r"내년\s*[1-4]분기부터(?:는)?\s*최소\s*청약(?:금액|단위)(?:을|를|도)?\s*(?:기존\s*)?\d+만원", r)), "")
+        retail_volume = next((r for r in source_rows if re.search(
+            r"개인투자용\s*국채(?:를|의)?\s*\d+조원\s*이상\s*발행|"
+            r"개인투자용\s*국채를.*\d+조원\s*이상\s*발행", r)), "")
+        if all((release, gross, net, refinance, retail)):
+            parts = [release, gross, net, refinance]
+            if retail_volume and retail_volume != retail:
+                parts.append(retail_volume)
+            return " ".join(dict.fromkeys(map(normalized_article_sentence, [*parts, retail])))
     if re.search(r"협상.*(?:결렬|실패|불응)", title) and re.search(r"행동|공격|공습", title):
         threat = next((r for r in source_rows if re.search(r"트럼프\s*대통령은.*협상이\s*실패하면.*행동.*경고했다", r)), "")
         condition = next((r for r in source_rows if re.search(r"협상\s*조건은\s*명확.*인내심.*한계", r)), "")

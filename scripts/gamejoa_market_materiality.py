@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 212
+VERSION = 213
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5356,7 +5356,7 @@ def non_catalyst_context(title: str, body: str) -> str:
         return "local_household_benefits_without_market_scope"
     if (LOCAL_AUTHORITY.search(lead)
             and re.search(r"민선|도정|시정|군정", lead)
-            and re.search(r"되짚어\s*본|돌아본|회고|결산\s*특집|행정\s*성과", lead)
+            and re.search(r"되짚어\s*본|돌아본|회고|결산\s*특집|행정\s*성과|올해\s*(?:도정\s*)?(?:주요\s*)?성과", title + " " + lead)
             and not re.search(r"공시|공급\s*계약|수주|발주\s*확정|공사\s*중단|PF\s*부도|"
                               r"법안\s*(?:발의|통과)|공포|시행|신규\s*예산|공장\s*(?:착공|가동)", title)):
         return "local_administration_retrospective_not_new_policy"
@@ -7697,6 +7697,56 @@ def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
                 deduction_limit_income_manwon=int(higher[1])*10000+int(higher[2]))
 
 
+def sovereign_issuance_plan_terms(title: str, body: str, published: str) -> dict:
+    """Bind articles to one dated annual plan, not all news about government debt."""
+    if not re.search(r"국고채|국채", title) or re.search(r"정정|철회|취소|계획\s*변경|추가\s*발행", title):
+        return {}
+    source = source_reported_body(body)
+    plan = re.search(r"(20\d{2})년\s*국고채\s*발행계획\s*및\s*국채시장\s*정책방향", source)
+    release = next((row for row in source_sentences(source) if re.search(
+        r"(?:기획재정부|재정경제부|기재부|재경부)는\s*\d+일", row)
+        and "국고채 발행계획" in row and re.search(r"확정|발표", row)), "")
+    stamp = re.search(r"(\d{1,2})일", release)
+    day = recent_source_dateline(published, stamp[1]) if stamp else None
+    amount = r"(\d[\d,.\s조억만천백십]*?)\s*원"
+    gross = re.search(r"국고채\s*총\s*발행\s*(?:계획|규모)(?:은|는|이)?\s*" + amount, source)
+    net = re.search(r"순발행\s*규모(?:은|는|이)\s*" + amount, source)
+    refinance = re.search(r"차환발행(?:\s*규모)?(?:은|는|이)?\s*" + amount, source)
+    minimum = re.search(r"내년\s*([1-4])분기부터(?:는)?\s*최소\s*청약(?:금액|단위)(?:을|를|도)?\s*"
+                        r"(?:기존\s*)?(\d+)만원에서\s*(\d+)만원", source)
+    if not (plan and day and gross and net and refinance and minimum):
+        return {}
+    values = [korean_amount_value(match[1]) for match in (gross, net, refinance)]
+    # Preserve separately rounded published values; do not derive or replace totals.
+    if not all(values) or any(Decimal(v) <= 0 or Decimal(v) >= Decimal(values[0]) for v in values[1:]):
+        return {}
+    return dict(day=day.isoformat(), year=int(plan[1]), stage="annual_plan_announced",
+                gross=values[0], net=values[1], refinance=values[2],
+                retail_minimum_manwon=list(map(int, minimum.groups()[1:])),
+                retail_effective_quarter=int(minimum[1]))
+
+
+def ceasefire_attack_warning_terms(title: str, body: str, published: str) -> dict:
+    """A dated intelligence warning is not an attack, ceasefire or procurement order."""
+    if (not re.search(r"러시아|(?<![가-힣])러[,\s…]", title) or not re.search(r"공습|미사일", title)
+            or not re.search(r"준비|가능성|쏘나|경고", title)
+            or re.search(r"정정|오보|부인|취소|실제\s*공격|공습\s*(?:개시|강행)|격추", title)):
+        return {}
+    lead = " ".join(source_sentences(source_reported_body(body))[:7])
+    if not (re.search(r"새해\s*휴전", lead) and "우크라이나" in lead
+            and re.search(r"정보(?:당국|국장|총국장)|정보국장|국방정보국", lead)
+            and re.search(r"준비\s*(?:중|하고)|가능성|공격할\s*수", lead)):
+        return {}
+    stamp = re.search(r"(\d{1,2})일\s*\(현지\s*시간\)", lead)
+    day = recent_source_dateline(published, stamp[1]) if stamp else None
+    counts = {int(n) for n in re.findall(r"미사일(?:을|이)?\s*(?:약\s*)?(\d+)\s*발", lead)}
+    if not day or len(counts) != 1:
+        return {}
+    return dict(day=day.isoformat(), issuer="ukraine_intelligence", attacker="russia",
+                target="ukraine", stage="reported_pre_new_year_ceasefire_attack_warning",
+                approximate_missiles=counts.pop())
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7708,6 +7758,8 @@ def source_event_identity(alert: dict) -> str:
     published = str(alert.get('published') or '')
     if body:
         for family, terms in (
+            ("sovereign_issuance_plan", sovereign_issuance_plan_terms(title, body, published)),
+            ("ceasefire_attack_warning", ceasefire_attack_warning_terms(title, body, published)),
             ("income_tax_fiscal_estimate", income_tax_fiscal_estimate_terms(title, body, published)),
             ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
             ("growth_fund_sectors", growth_fund_sector_terms(title, body, published)),

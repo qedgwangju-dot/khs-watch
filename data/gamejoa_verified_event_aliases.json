@@ -1706,6 +1706,46 @@
       "source_event_identity": "source_event:v2:krx_index_print:231bf75440dcf44389a9cfbbf179805f13bb36c940eb41ea75a052b9273c371a",
       "run_id": 52475503842,
       "message_id": 6384
+    },
+    {
+      "source_title": "국채 1만원부터 산다⋯내년 개인투자용 국채 3조 발행",
+      "link": "https://www.etoday.co.kr/news/view/2666422",
+      "source_event_identity": "source_event:v2:sovereign_issuance_plan:017c91e8b1b81d18eff5e51b75b04edd433f005e1a620363ecb6dba1d3268084",
+      "source_published_kst": "2026-12-29T17:00+09:00",
+      "source_body_sha256": "6113928a9506b83759c842636bae67778a9ffe13d32b63fe725f5282ca6332b3",
+      "source_body_digest": "7d2e64ca3d290bfa18b85c36a56101949f88069048889b4727070b478840ad35",
+      "run_id": 52478824239,
+      "message_id": 6385
+    },
+    {
+      "source_title": "휴전 직전 때리고 끝나자 또 때린 러…이번엔 미사일 70발 쏘나",
+      "link": "https://www.newsis.com/view/NISX20261229_0003928161",
+      "source_event_identity": "source_event:v2:ceasefire_attack_warning:063e033b1af11516d2c0f92b2fdc62826c1da85cde69765c5744d272d14fa863",
+      "source_published_kst": "2026-12-29T17:06+09:00",
+      "source_body_sha256": "484ab264f484a3f769250701378b138fa5dc46c96b7aa5299e520205b3665c2f",
+      "source_body_digest": "a51d17311e87beeb7025ff2d8d90982e6d5984334997cccd7442330b89b88776",
+      "run_id": 52478824239,
+      "message_id": 6385
+    },
+    {
+      "source_title": "우크라 \"러, 새해 휴전 앞두고 공습 준비…미사일 70발 동원 가능성\"",
+      "link": "https://www.newsis.com/view/NISX20261229_0003927567",
+      "source_event_identity": "source_event:v2:ceasefire_attack_warning:063e033b1af11516d2c0f92b2fdc62826c1da85cde69765c5744d272d14fa863",
+      "source_published_kst": "2026-12-29T16:01+09:00",
+      "source_body_sha256": "d5ff9b8169d86a7637b773fb8f0d259ccdfc0714b1a81e3467b54aca2ca4788c",
+      "source_body_digest": "627e00cc45bff18b4317ff1bfc73bdb67e573bff1fa8b35b728be9fb83862495",
+      "run_id": 52478824239,
+      "message_id": 6385
+    },
+    {
+      "source_title": "내년 국고채 219.8조원 발행…1만원으로도 국채 투자 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261229142900002",
+      "source_event_identity": "source_event:v2:sovereign_issuance_plan:017c91e8b1b81d18eff5e51b75b04edd433f005e1a620363ecb6dba1d3268084",
+      "source_published_kst": "2026-12-29T17:00+09:00",
+      "source_body_sha256": "f2e6dcb6b323e604f3731fbbb81132fa891f66cc928e8af58ee9989dd759e080",
+      "source_body_digest": "092fb0b6c25b12705960a53eebbb4382b3d35959c3706ae002c2361a781a14e2",
+      "run_id": 52478824239,
+      "message_id": 6385
     }
   ]
 }
