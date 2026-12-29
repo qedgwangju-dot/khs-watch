@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 216
+VERSION = 217
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5194,6 +5194,14 @@ def non_catalyst_context(title: str, body: str) -> str:
             and re.search(r"보증료|보증비율", body)
             and not re.search(r"전국|상장사|기업별\s*확정|대출\s*실행|부실|연체", title + " " + lead)):
         return "regional_guarantee_offer_not_disclosed_issuer_financing"
+    if (re.search(r"공습|공격|전쟁", title)
+            and re.search(r"침묵|종전.*밀리나|협상.*밀리나", title)
+            and re.search(r"논평.*(?:않|없)|침묵", lead)
+            and re.search(r"우려|해석|가능성", lead)
+            and not re.search(r"추가\s*(?:공습|공격)|휴전\s*(?:합의|타결)|"
+                              r"협상\s*(?:중단|재개|취소)\s*(?:확정|발표)|"
+                              r"(?:유가|금리|주가|운임).*\d.*(?:%|bp|달러)", title)):
+        return "geopolitical_silence_speculation_without_new_market_action"
     if (re.search(r"시장\s*(?:충격|영향).{0,12}제한적", title)
             and re.search(r"공습|공격", title)
             and re.search(r"연구원.*보고서", body)
@@ -7751,8 +7759,8 @@ def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
                 deduction_limit_income_manwon=int(higher[1])*10000+int(higher[2]))
 
 
-def sovereign_issuance_plan_terms(title: str, body: str, published: str) -> dict:
-    """Bind articles to one dated annual plan, not all news about government debt."""
+def sovereign_issuance_observation(title: str, body: str, published: str) -> dict:
+    """Keep shared plan terms even when a report omits one issuance component."""
     if not re.search(r"국고채|국채", title) or re.search(r"정정|철회|취소|계획\s*변경|추가\s*발행", title):
         return {}
     source = source_reported_body(body)
@@ -7766,18 +7774,38 @@ def sovereign_issuance_plan_terms(title: str, body: str, published: str) -> dict
     gross = re.search(r"국고채\s*총\s*발행\s*(?:계획|규모)(?:은|는|이)?\s*" + amount, source)
     net = re.search(r"순발행\s*규모(?:은|는|이)\s*" + amount, source)
     refinance = re.search(r"차환발행(?:\s*규모)?(?:은|는|이)?\s*" + amount, source)
-    minimum = re.search(r"내년\s*([1-4])분기부터(?:는)?\s*최소\s*청약(?:금액|단위)(?:을|를|도)?\s*"
-                        r"(?:기존\s*)?(\d+)만원에서\s*(\d+)만원", source)
-    if not (plan and day and gross and net and refinance and minimum):
+    minimum = re.search(r"내년\s*([1-4])분기부터(?:는)?\s*(?:개인투자용\s*국채\s*)?"
+                        r"최소\s*청약(?:금액|단위)(?:을|를|도)?\s*"
+                        r"(?:(?:기존|현행)\s*)?(\d+)만원에서\s*(\d+)만원", source)
+    if not (plan and day and gross and net and minimum):
         return {}
-    values = [korean_amount_value(match[1]) for match in (gross, net, refinance)]
+    values = [korean_amount_value(match[1]) for match in (gross, net)]
     # Preserve separately rounded published values; do not derive or replace totals.
     if not all(values) or any(Decimal(v) <= 0 or Decimal(v) >= Decimal(values[0]) for v in values[1:]):
         return {}
-    return dict(day=day.isoformat(), year=int(plan[1]), stage="annual_plan_announced",
-                gross=values[0], net=values[1], refinance=values[2],
-                retail_minimum_manwon=list(map(int, minimum.groups()[1:])),
-                retail_effective_quarter=int(minimum[1]))
+    result = dict(day=day.isoformat(), year=int(plan[1]), stage="annual_plan_announced",
+                  gross=values[0], net=values[1],
+                  retail_minimum_manwon=list(map(int, minimum.groups()[1:])),
+                  retail_effective_quarter=int(minimum[1]))
+    if refinance:
+        value = korean_amount_value(refinance[1])
+        if not value or not 0 < Decimal(value) < Decimal(values[0]):
+            return {}
+        result["refinance"] = value
+    return result
+
+
+def sovereign_issuance_plan_terms(title: str, body: str, published: str) -> dict:
+    terms = sovereign_issuance_observation(title, body, published)
+    return terms if "refinance" in terms else {}
+
+
+def same_sovereign_issuance_plan(current: dict, previous: dict) -> bool:
+    required = {"day", "year", "stage", "gross", "net",
+                "retail_minimum_manwon", "retail_effective_quarter"}
+    if not required.issubset(current) or not required.issubset(previous):
+        return False
+    return all(current[key] == previous[key] for key in current.keys() & previous.keys())
 
 
 def ceasefire_attack_warning_terms(title: str, body: str, published: str) -> dict:

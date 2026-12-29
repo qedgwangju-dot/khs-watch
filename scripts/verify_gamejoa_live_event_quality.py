@@ -2251,6 +2251,92 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_silence_speculation_is_not_an_independent_geopolitical_event(self):
+        title = "쿠바 공격에 침묵하는 대통령…종전 논의 또 밀리나"
+        body = "쿠바 공격 이후 대통령이 논평을 내놓지 않고 있다. 종전 논의가 지체될 수 있다는 우려와 해석이다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "geopolitical_silence_speculation_without_new_market_action")
+        for changed in ("쿠바 추가 공격", "협상 재개 확정 발표", "쿠바 공격 후 유가 5% 상승"):
+            self.assertFalse(m.non_catalyst_context(changed, body))
+
+    def test_partial_annual_plan_matches_full_receipt_without_deriving_missing_amount(self):
+        release = "재정경제부는 26일 '2027년 국고채 발행계획 및 국채시장 정책방향'을 발표했다. "
+        full = release + ("국고채 총 발행규모는 219조8000억원이다. 순발행 규모는 91조3000억원이다. "
+                          "차환발행 규모는 128조6000억원이다. 내년 2분기부터 최소 청약단위를 10만원에서 1만원으로 낮춘다.")
+        partial = release + ("내년 국고채 총발행 규모는 219조8000억원이다. 순발행 규모는 91조3000억원이다. "
+                             "내년 2분기부터 개인투자용 국채 최소 청약단위를 현행 10만원에서 1만원으로 낮춘다.")
+        first = item(("내년 국고채 219.8조 발행", full))
+        second = item(("내년 1만원으로 국채 투자", partial), "https://other.example/retail")
+        observed = m.sovereign_issuance_observation(second["news"], partial, DAY)
+        self.assertTrue(observed)
+        self.assertNotIn("refinance", observed)
+        for previous, current in (("live", "preopen"), ("preopen", "live"), ("live", "live")):
+            with patch.object(tg, "SEEN_PATH", tg.SEEN_PATH.with_name(previous + current + "_plan.json")):
+                with patch.dict(os.environ, RADAR_RUN_MODE=previous):
+                    tg.record_seen_alerts([first], NOW)
+                state = tg.load_seen_state()
+                for entry in state["seen"].values():
+                    entry.pop("source_issuance_terms", None)
+                tg.save_seen_state(state, NOW)
+                with patch.dict(os.environ, RADAR_RUN_MODE=current):
+                    fresh, blocked = tg.filter_alerts_for_run_mode([second], NOW, current == "live")
+                    self.assertEqual((len(fresh), len(blocked)), (0, 1))
+                    for changed in (partial.replace("219조8000", "229조8000"),
+                                    partial.replace("91조3000", "95조3000"),
+                                    partial.replace("2분기", "3분기"),
+                                    partial.replace("26일", "25일"),
+                                    partial.replace("2027년", "2028년")):
+                        candidate = dict(second, source_body=changed, telegram_core_fact=changed)
+                        fresh, blocked = tg.filter_alerts_for_run_mode([candidate], NOW, current == "live")
+                        self.assertEqual((len(fresh), len(blocked)), (1, 0))
+        self.assertFalse(m.same_sovereign_issuance_plan(observed, {"day": observed["day"]}))
+        self.assertFalse(m.sovereign_issuance_observation("정정 " + second["news"], partial, DAY))
+        contradictory = m.sovereign_issuance_observation(first["news"], full.replace("128조6000", "129조6000"), DAY)
+        self.assertFalse(m.same_sovereign_issuance_plan(
+            m.sovereign_issuance_observation(first["news"], full, DAY), contradictory))
+
+    def test_retail_plan_core_keeps_subscription_window_and_exceptions(self):
+        title = "내년 1만원으로 국채 투자…24시간 청약"
+        prefix = ("재정경제부는 26일 '2027년 국고채 발행계획 및 국채시장 정책방향'을 발표했다. "
+                  "국고채 총발행 규모는 219조8000억원이다. 순발행 규모는 91조3000억원이다. ")
+        rows = ["정부는 내년 2분기부터 개인투자용 국채 최소 청약단위를 현행 10만원에서 1만원으로 낮춘다.",
+                "주말과 공휴일을 포함해 24시간 비대면 청약을 받는다.",
+                "다만 청약 첫날은 오전 9시부터, 마지막 날은 오후 4시까지만 신청할 수 있다.",
+                "내년 2분기부터는 5년물에도 투자할 수 있어 만기를 선택할 수 있다.",
+                "내년 4분기부터는 생산적 금융 ISA에서도 직접 투자할 수 있다."]
+        body = prefix + " ".join(rows)
+        self.assertEqual(q.primary_headline_measure_core(title, body, DAY), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, body)), telegram_core_fact=rows[3])))
+
+    def test_headline_actions_keep_approval_scope_control_and_pending_vote(self):
+        cases = [
+            ("반도체 국가산단 기업이전단지 조성", [
+                "시는 산업단지계획 2차 변경안이 국토부 승인을 받아 고시됐다고 밝혔다.",
+                "변경안은 이전해야 하는 기업을 위해 기업이전단지를 포함했다.",
+                "이전단지는 약 49만제곱미터 규모로 조성된다.",
+                "하루 3만2000세제곱미터 배수지 설치 계획도 반영됐다."]),
+            ("대표, 최대주주 된다", [
+                "회사는 최대주주 변경을 수반하는 주식양수도 계약을 체결했다.",
+                "매수자는 보통주 541만주(6.22%)를 약 154억원에 취득한다.",
+                "거래 후 매도자 지분율은 15.54%에서 9.33%로 낮아진다.",
+                "대표의 직간접 보유 주식은 특수관계인 포함 16.26%로 늘어난다."]),
+            ("알파 노사, 임금 6.2% 인상안 잠정 합의", [
+                "알파 노사는 임금을 6.2% 인상하기로 잠정 합의했다.",
+                "일시금은 월 기본급인 상여기초의 200%로 알려졌다.",
+                "노조는 쟁의행위를 중단하고 30일까지 조합원 찬반투표를 진행한다."]),
+            ("알파페이, 오프라인 결제 영역 확장", [
+                "알파의 결제 자회사는 최근 앱을 내놓고 편의점 3사에서 QR코드 결제 서비스를 열었다.",
+                "지금은 정식 출시에 앞서 시작한 시범운영 기간이다.",
+                "기존에는 알파 플랫폼과 일부 외부 온라인몰에서만 사용할 수 있었다."]),
+        ]
+        for title, rows in cases:
+            with self.subTest(title=title):
+                self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+                stale = dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])
+                self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                              q.source_core_fact_errors(stale))
+
     def test_ongoing_strategy_and_local_offers_do_not_replace_new_market_events(self):
         cases = [
             ("알파, 전력 기술 개발…경쟁력 강화",
