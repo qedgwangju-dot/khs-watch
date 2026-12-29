@@ -1,12 +1,12 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-09-27T18:11:08+09:00",
-  "last_checked_kst": "2026-12-29T03:17:47+09:00",
+  "last_checked_kst": "2026-12-29T11:03:55+09:00",
   "aidc_network_watch_version": 1,
   "aidc_network_last_healthy_kst": "2026-12-29T03:17:47+09:00",
-  "last_successful_delivery_kst": "2026-12-15T20:48:20+09:00",
+  "last_successful_delivery_kst": "2026-12-29T11:04:02+09:00",
   "telegram_message_ids": [
-    731
+    837
   ],
   "telegram_bot_username": "khs88798879887988798879_bot",
   "telegram_chat_identity_verified": true,
@@ -949,6 +949,26 @@
       "category": "정책금융 확정",
       "first_seen_kst": "2026-12-22T10:42:55+09:00",
       "suppressed_stale": true
+    },
+    "c16c440cfa392243c8ccdfd1": {
+      "title": "삼성 4나노로 만든 국산 AI칩…하이퍼엑셀, 태국서 첫 해외 실증 - 한국경제",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE55ajVYQjFZcnZrODlYMzlBU3lwR1VrcVJ1dmdiblNvblJPX19TTXlQc2xuMVI1M0F1Y2ZnUjBZUzQtNkFYY3M2TDZBOFJPczBJVG04Nk5mQ1hSUQ?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE55ajVYQjFZcnZrODlYMzlBU3lwR1VrcVJ1dmdiblNvblJPX19TTXlQc2xuMVI1M0F1Y2ZnUjBZUzQtNkFYY3M2TDZBOFJPczBJVG04Nk5mQ1hSUQ?oc=5",
+      "event_signature": "하이퍼엑셀|해외 실증|해외실증",
+      "stage": 4,
+      "category": "해외 실증",
+      "first_seen_kst": "2026-12-29T11:03:55+09:00",
+      "alerted": true
+    },
+    "3e15a11980d44d80d510e653": {
+      "title": "하이퍼엑셀, 삼성 4나노 AI 반도체 양산 돌입…태국서 첫 해외 실증 - 이데일리",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNQVdEaGlINUNkQ3Q4bzN0ODdBN09BMHE2R1c5WVFxZlI0Uk1PWWg1TGM2WWdoSlhMaWVUOXNBaFZ1OGVyRzBERGk2Zi1TX2xvMUN6dGo3UkV0UWktN2RLbTFGeTNUalo1MlBaNkpHbUpLSFZfNWNpTEpaTkdjVHRtdQ?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNQVdEaGlINUNkQ3Q4bzN0ODdBN09BMHE2R1c5WVFxZlI0Uk1PWWg1TGM2WWdoSlhMaWVUOXNBaFZ1OGVyRzBERGk2Zi1TX2xvMUN6dGo3UkV0UWktN2RLbTFGeTNUalo1MlBaNkpHbUpLSFZfNWNpTEpaTkdjVHRtdQ?oc=5",
+      "event_signature": "하이퍼엑셀|해외 실증|해외실증",
+      "stage": 4,
+      "category": "해외 실증",
+      "first_seen_kst": "2026-12-29T11:03:55+09:00",
+      "alerted": true
     }
   }
 }
