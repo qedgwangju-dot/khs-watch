@@ -677,6 +677,17 @@ def _iran_nuclear_cooperation_background(stage, row):
                               title[background.end():]))
 
 
+def _market_attention_comparison(stage, row):
+    """A verified market-impact comparison does not report a new attack."""
+    if not row.get('body_verified'):
+        return False
+    title = stage._headline(row)
+    impact = re.search(r'경제(?:적)?\s*(?:영향|충격|파급(?:효과)?)', title)
+    comparison = re.search(r'시장\s*(?:눈|시선|관심)(?:은|이)?[^…\n]{0,80}더\s*주목', title)
+    return bool(impact and comparison and not _separate_attack_headline(title)
+                and not _completed_attack_headline(title) and not _active_adverse(title))
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
@@ -689,7 +700,7 @@ def direction(stage, row):
             or _unattributed_aircraft_crash(stage, row) or _conditional_g20_summit_outlook(stage, row)
             or _g20_bilateral_meeting_outlook(stage, row)):
         return None
-    if _economic_route_reference(stage, row):
+    if _market_attention_comparison(stage, row) or _economic_route_reference(stage, row):
         return None
     if _verified_kyiv_launch(row) or _reported_ceasefire_violation_with_harm(row):
         return 'red'
@@ -1083,6 +1094,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         civilian_livelihood = _civilian_farming_livelihood(title)
         estonian_blockade = _conditional_estonian_blockade_reference(stage, row)
         economic_route = _economic_route_reference(stage, row)
+        market_comparison = _market_attention_comparison(stage, row)
         unexplained_crash = _unattributed_aircraft_crash(stage, row)
         conditional_g20 = _conditional_g20_summit_outlook(stage, row)
         g20_meeting_outlook = _g20_bilateral_meeting_outlook(stage, row)
@@ -1208,7 +1220,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             background_reference |= context
             # The upstream section also contains neutral war reporting. Only
             # describe a reference as market news when its kind supports that.
-            market_kind = stage.non_military_kind(row)
+            market_kind = 'market_effect' if market_comparison else stage.non_military_kind(row)
             if not context and market_kind not in {'oil_market', 'commodity_market', 'market_reaction', 'market_effect'}:
                 general_reference = True
                 row['tags'] = ['참고 보도' if tag == '확전' else tag for tag in row.get('tags', [])]
@@ -1222,7 +1234,15 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
             statement_or_interview_reference |= negated_talks_sign or identity_interview
-            if nuclear_background:
+            if market_comparison:
+                label = '시장 영향 평가'
+                row['non_military_kind'] = 'market_effect'
+                row['tags'] = [label if tag in ('확전', '공격·타격 관련') else tag
+                               for tag in row.get('tags', [])]
+                block = [line.replace(' · 확전 · ', ' · 시장 영향 평가 · ')
+                         .replace(' · 공격·타격 관련 · ', ' · 시장 영향 평가 · ')
+                         for line in block]
+            elif nuclear_background:
                 label = '이란·러시아 · 핵 사찰·협력 보도'
                 block = [line.replace(' · 확전 · ', ' · 핵 사찰·협력 보도 · ') for line in block]
                 row['tags'] = ['핵 사찰·협력 보도' if tag == '확전' else tag
@@ -1300,7 +1320,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                         and not re.search(r'호르무즈|hormuz', title, re.I)):
                     label = '이란'
                     row['display_section'] = 'context_reference'
-            label = (cuba_actors + ' · 참고 보도' if cuba_actors and _cuba_heading_needs_rebind(block[0], cuba_actors)
+            label = (label if market_comparison else
+                     cuba_actors + ' · 참고 보도' if cuba_actors and _cuba_heading_needs_rebind(block[0], cuba_actors)
                      else _reference_topic_from_headline(label, title))
             label = html.escape(label, quote=False)
             suffix = block[0].split('</b>', 1)[1]
