@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 209
+VERSION = 210
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5184,6 +5184,18 @@ def non_catalyst_context(title: str, body: str) -> str:
         row for row in source_sentences(body)
         if PAST_ACTION.search(row) and re.search(r"발표|준공|인수|투자|계약", row)
     ]
+    if (re.search(r"(?:최악|장기).*(?:경제난|경제\s*침체)", title)
+            and re.search(r"지난\s*\d+일\s*발표한\s*보고서|이달\s*초.*경제\s*상황", body)
+            and re.search(r"\d+년\s*이후\s*최악|당시.*옛\s*소련|수십년간", body)
+            and not foreground_execution and not fresh_execution
+            and not any(
+                re.search(r"오늘|이날|\d+일.{0,15}현지시간", row)
+                and re.search(r"공격했다|공습했다|금리.*(?:인상|인하)|"
+                              r"(?:새|신규).*제재.*(?:시행|발표)|"
+                              r"(?:유가|달러|국채|주가).*\d.*(?:상승|하락)", row)
+                for row in source_sentences(body)
+            )):
+        return "retrospective_country_crisis_not_new_macro_or_policy_action"
     if (re.search(r"성과\s*가시화|전략.*성과|전략.*결실", title)
             and len(past_executions) >= 2
             and not fresh_execution and not commercial_award):
@@ -7601,6 +7613,29 @@ def growth_fund_sector_terms(title: str, body: str, published: str) -> tuple:
             year, int(effect[2]), effect[3] or "", "planned_effect")
 
 
+def income_tax_fiscal_estimate_terms(title: str, body: str, published: str) -> dict:
+    """A new fiscal-cost estimate is a follow-up, not another enactment."""
+    if not re.search(r"소득세|과표", title) or "세수" not in title:
+        return {}
+    source = source_reported_body(body)
+    if not re.search(r"물가연동|물가.*과세표준", source):
+        return {}
+    estimate = next((r for r in source_sentences(source)[:8]
+                     if re.search(r"청와대|기획재정부|재정경제부", r)
+                     and re.search(r"세수\s*(?:완화|감소).*추정", r)), "")
+    day_match = re.search(r"(\d{1,2})일", estimate)
+    amount = re.search(SOURCE_MONEY, estimate)
+    income_year = re.search(r"(20\d{2})년\s*소득분", source)
+    if not (day_match and amount and income_year):
+        return {}
+    day = recent_source_dateline(published, day_match[1])
+    if not day or not korean_amount_value(amount[1]):
+        return {}
+    return dict(day=day.isoformat(), stage="reported_fiscal_estimate",
+                income_year=int(income_year[1]),
+                amount=[amount[2], korean_amount_value(amount[1])])
+
+
 def income_tax_indexation_terms(title: str, body: str, published: str) -> dict:
     """A proposed tax package is one event across articles, not an enacted law."""
     if not re.search(r"소득세|과표", title):
@@ -7646,6 +7681,7 @@ def source_event_identity(alert: dict) -> str:
     published = str(alert.get('published') or '')
     if body:
         for family, terms in (
+            ("income_tax_fiscal_estimate", income_tax_fiscal_estimate_terms(title, body, published)),
             ("financial_blockchain_sandbox", blockchain_sandbox_terms(title, body, published)),
             ("growth_fund_sectors", growth_fund_sector_terms(title, body, published)),
             ("income_tax_indexation_plan", income_tax_indexation_terms(title, body, published)),

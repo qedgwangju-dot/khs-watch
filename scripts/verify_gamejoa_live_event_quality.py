@@ -2251,6 +2251,50 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_old_crisis_context_is_not_a_new_macro_release(self):
+        title = "[군사 공격] 33년 만의 최악 경제난"
+        body = ("유엔은 지난 16일 발표한 보고서에서 경제가 11.5% 감소할 것으로 추산했다. "
+                "이번 침체는 1993년 이후 최악이다. 당시 옛 소련의 지원이 중단됐다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "retrospective_country_crisis_not_new_macro_or_policy_action")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 중앙은행이 금리를 2%포인트 인상했다."))
+
+    def test_fiscal_estimate_is_attributed_followup_not_enactment(self):
+        title = "소득세 물가연동제로 2.6조 세수 완화 추정"
+        rows = ["청와대는 25일 소득세 과세표준 조정으로 2조6000억원 세수 완화 효과를 추정했다.",
+                "소득세 물가연동제 도입안이다.",
+                "과표 조정은 2027년 소득분부터 적용된다.",
+                "정부는 소득세법 개정안을 발의해 국회와 협의할 방침이다."]
+        core = q.material_detail_core(title, rows)
+        self.assertIn("2조6000억원", core)
+        self.assertIn("2027년 소득분", core)
+        self.assertIn("국회와 협의", core)
+        a = item((title, " ".join(rows)))
+        key = m.source_event_identity(a)
+        self.assertIn(":income_tax_fiscal_estimate:", key)
+        self.assertEqual(key, m.source_event_identity(dict(a, source_title="靑 소득세 세수 감소 추산")))
+        self.assertNotEqual(key, m.source_event_identity(
+            dict(a, source_body=a["source_body"].replace("2조6000억원", "3조6000억원"))))
+
+    def test_market_close_and_hbm_forecast_preserve_measures_and_basis(self):
+        rows = ["29일 한국거래소에 따르면 코스피 지수는 1.93% 오른 5238.44에 거래를 마쳤다.",
+                "코스닥 지수도 3.27% 상승한 761.80에 장을 마감했다.",
+                "이날은 외국인과 기관이 순매도했으나 개인의 매수세가 이를 상쇄했다."]
+        core = q.material_detail_core("코스피·코스닥 강세", rows)
+        self.assertEqual(core, " ".join(map(q.normalized_article_sentence, rows)))
+        rows = ["29일 시장조사업체 카운터포인트에 따르면 2028년 AI 서버용 ASIC의 HBM 비트 수요가 2024년 대비 약 35배 증가할 것으로 내다봤다.",
+                "2028년에는 HBM3E가 56.3%, HBM4가 22.1%의 비중을 차지할 것으로 예상된다.",
+                "AI 추론 서비스에서는 대화가 길어질수록 KV 캐시가 커진다."]
+        core = q.material_detail_core("AI 추론이 바꾸는 HBM 시장", rows)
+        self.assertEqual(core, " ".join(map(q.normalized_article_sentence, rows)))
+
+    def test_port_monthly_volume_keeps_total_and_mixed_components(self):
+        rows = ["항만공사는 11월 물동량이 전년 대비 4% 감소한 1562만 톤이라고 밝혔다.",
+                "원유는 9.3% 감소한 반면 석유정제품은 7.2% 늘었다.",
+                "차량 13.9%, 철강 23.1% 감소가 전체 물동량 감소에 영향을 줬다."]
+        self.assertEqual(q.material_detail_core("11월 항만 물동량 감소", rows), " ".join(rows))
+
     def test_past_strategy_decks_and_unfunded_startup_profiles_are_not_new_actions(self):
         title = "그룹 전략 성과 가시화…핵심자원 공급망 확대"
         body = ("그룹은 지난 7월 전략을 발표했다. 지난 10월 리튬 공장을 준공했다. "

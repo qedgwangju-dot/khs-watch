@@ -6142,6 +6142,35 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"소득세|과표", title) and "세수" in title:
+        estimate = next((r for r in rows[:8] if re.search(r"청와대|기획재정부|재정경제부", r)
+                         and re.search(r"세수\s*(?:완화|감소).*추정", r)), "")
+        income = next((r for r in rows if re.search(r"과표\s*조정은\s*20\d{2}년\s*소득분", r)), "")
+        pending = next((r for r in rows if re.search(r"소득세법\s*개정안.*발의.*국회.*(?:방침|계획)", r)), "")
+        if estimate and income and pending:
+            return joined([estimate, income, pending])
+
+    if re.search(r"물동량", title):
+        total = next((r for r in rows[:5] if re.search(r"항만공사.*물동량.*전년.*톤.*밝혔다", r)), "")
+        oil = next((r for r in rows[:10] if re.search(r"원유.*%.*석유정제품.*%", r)), "")
+        exports = next((r for r in rows if re.search(r"차량.*%.*철강.*%.*감소", r)), "")
+        if total and oil and exports:
+            return joined([total, oil, exports])
+
+    if re.search(r"코스피|코스닥", title):
+        kospi = next((r for r in rows[:8] if re.search(r"^한국거래소.*코스피.*%.*거래를\s*마쳤다", r)), "")
+        kosdaq = next((r for r in rows[:8] if re.search(r"코스닥.*%.*장을\s*마감했다", r)), "")
+        flow = next((r for r in rows if re.search(r"이날은.*외국인.*기관.*순매도.*개인.*매수세", r)), "")
+        if kospi and kosdaq and flow:
+            return joined([kospi, kosdaq, flow])
+
+    if re.search(r"HBM", title, re.I) and re.search(r"수요|시장|대용량", title):
+        forecast = next((r for r in rows[:8] if re.search(r"시장조사업체.*따르면.*20\d{2}년.*HBM.*수요.*20\d{2}년.*대비.*배.*내다봤다", r)), "")
+        mix = next((r for r in rows[:10] if re.search(r"20\d{2}년.*HBM3E.*%.*HBM4.*%.*예상", r)), "")
+        mechanism = next((r for r in rows[:8] if re.search(r"AI\s*추론.*KV.*캐시.*커진다", r)), "")
+        if forecast and mix and mechanism:
+            return joined([forecast, mix, mechanism])
+
     if re.search(r"물류센터", title) and re.search(r"인수|매입", title):
         action = next((r for r in rows[:6] if re.search(r"물류센터.*인수했다고.*밝혔다", r)), "")
         consideration = next((r for r in rows[:9] if re.search(r"총\s*매입가.*\d.*억원", r)), "")
