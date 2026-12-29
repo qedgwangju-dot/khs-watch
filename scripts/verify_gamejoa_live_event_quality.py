@@ -2263,6 +2263,8 @@ class ReceiptRepairQuality(unittest.TestCase):
         key = m.source_event_identity(a)
         self.assertIn(":growth_fund_sectors:", key)
         self.assertEqual(key, m.source_event_identity(b))
+        self.assertEqual(key, m.source_event_identity(dict(b, published="2026-12-30T06:30+09:00")))
+        self.assertEqual(key, m.source_event_identity(dict(b, published="2027-01-01T06:30+09:00")))
         for changed in (body.replace("1월", "2월"), body.replace("14대", "15대"),
                         body.replace("의결됐다", "논의 중이다"), body.replace("소프트웨어", "검토 항목")):
             self.assertNotEqual(key, m.source_event_identity(dict(a, source_body=changed)))

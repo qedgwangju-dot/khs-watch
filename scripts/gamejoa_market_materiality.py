@@ -7455,17 +7455,26 @@ def growth_fund_sector_terms(title: str, body: str, published: str) -> tuple:
     except ValueError:
         return ()
     text = source_reported_body(body)
+    announcement = re.search(r"(?<!\d)(\d{1,2})일\s*금융(?:위원회|위)", text)
+    if not announcement:
+        return ()
+    month = day if int(announcement[1]) <= day.day else day.replace(day=1) - dt.timedelta(days=1)
+    try:
+        decision_day = month.replace(day=int(announcement[1]))
+    except ValueError:
+        return ()
+    if (day - decision_day).days > 14:
+        return ()
     if not (re.search(r"(?:산업은행법|산은법)\s*시행령\s*개정안", text)
-            and re.search(r"국무회의.{0,15}의결", text)
-            and re.search(rf"(?<!\d){day.day}일\s*금융(?:위원회|위)", text)):
+            and re.search(r"국무회의.{0,15}의결", text)):
         return ()
     count = re.search(r"기존.{0,140}?(\d+)대\s*첨단전략산업.{0,180}?(\d+)대\s*(?:첨단전략)?산업", text)
     effect = re.search(r"(내년|새해|20\d{2}년)\s*(\d{1,2})월\s*(초|중순|말)?.{0,12}공포.{0,8}시행.{0,6}예정", text)
     scopes = ("항공기", "발사체", "위성", "양자컴퓨팅", "양자통신", "양자센싱", "소프트웨어")
     if not count or not effect or not all(s in text for s in scopes):
         return ()
-    year = day.year + 1 if effect[1] in ("내년", "새해") else int(effect[1][:4])
-    return (day.isoformat(), "cabinet_approved_decree", *count.groups(), scopes,
+    year = decision_day.year + 1 if effect[1] in ("내년", "새해") else int(effect[1][:4])
+    return (decision_day.isoformat(), "cabinet_approved_decree", *count.groups(), scopes,
             year, int(effect[2]), effect[3] or "", "planned_effect")
 
 
