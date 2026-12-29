@@ -2305,14 +2305,14 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertFalse(m.non_catalyst_context("강원도, 공장 착공과 신규 예산 확정", body))
 
     def test_hack_loss_summary_preserves_amount_attribution_and_customer_scope(self):
-        title = "코인베이스 소액 털렸다더니 영업익 1.4배"
+        title = "코인베이스 소액 털렸다더니 3분기 영업익 1.4배"
         rows = ["미국 거래소 코인베이스의 해킹 피해액이 8640만달러로 추산됐다.",
                 "가상자산 전문매체 더블록은 거래 기록을 분석해 탈취액을 8640만달러로 추산했다.",
                 "코인베이스의 3분기 영업이익의 약 1.4배다.",
                 "코인베이스는 정확한 탈취액을 공개하지 않았다.",
                 "코인베이스는 고객 자금에는 피해가 없다고 밝혔다."]
         core = q.primary_headline_measure_core(title, " ".join(rows), DAY)
-        for term in ("더블록", "8640만달러", "추산", "공개하지", "고객 자금"):
+        for term in ("더블록", "8640만달러", "추산", "3분기 영업이익", "공개하지", "고객 자금"):
             self.assertIn(term, core)
         self.assertFalse(q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=core)))
         self.assertTrue(q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[2])))

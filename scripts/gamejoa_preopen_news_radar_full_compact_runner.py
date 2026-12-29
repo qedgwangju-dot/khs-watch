@@ -6149,8 +6149,9 @@ def material_detail_core(title: str, rows: list[str]) -> str:
                             and re.search(r"탈취액|피해액", r) and re.search(r"추산|추정", r)), "")
         no_disclosure = next((r for r in rows if re.search(r"정확한\s*탈취액.*공개하지", r)), "")
         customer = next((r for r in rows if re.search(r"고객\s*자금.*피해가\s*없.*밝혔다", r)), "")
+        comparison = next((r for r in rows if re.search(r"[1-4]분기\s*영업이익.*배", r)), "")
         if estimate and attribution and no_disclosure and customer:
-            return joined([attribution, no_disclosure, customer])
+            return joined([attribution, comparison, no_disclosure, customer])
 
     if re.search(r"소득세|과표", title) and "세수" in title:
         estimate = next((r for r in rows[:8] if re.search(r"청와대|기획재정부|재정경제부", r)
