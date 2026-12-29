@@ -80,6 +80,35 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2026-12-29T02:59:46+09:00",
       "state_applied_at_kst": "2026-12-29T02:59:48+09:00"
+    },
+    "52425478881:1:333ad6d2acb49f44385ca96f22166dbb0a94bc833def12399be84bcd2e54eed4": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "d77eb62ba86ca8a547ab",
+        "172d2907e7a1e78df1a1"
+      ],
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMicEFVX3lxTE5rVHJRbWFRN2tBUnVuOWtUMkVOVFVWcWhScE02UU5BdFZfb1hlMk1HTlB2d1MtM1JOcHRCRzZBMUU1elpuTnBsbzdnLUR2Tlc0bUFYVjNjQWNSMXF0ZXc4cUxNRjJueU5pOHpiNDB4cTI?oc=5",
+        "https://www.aljazeera.com/news/2026/12/28/british-couple-imprisoned-in-iran-plead-for-international-help?traffic_source=rss"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "333ad6d2acb49f44385ca96f22166dbb0a94bc833def12399be84bcd2e54eed4",
+      "pending_sha256": "34790b2e4271a5162d605c2640610cd269e0a2350999e4148ceee9f5896bf82e",
+      "evidence_sha256": "a9c1b2a41210094eb5d6e16991c6b0b5e4a929ad828d8083bee0bdf30cd6013e",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-29T10:32:43+09:00",
+      "run_id": "52425478881",
+      "run_attempt": "1",
+      "code_sha": "1c84b261cb00a536d1a10249ef04a1e7d48b7914",
+      "chunk_count": 1
     }
   }
 }
