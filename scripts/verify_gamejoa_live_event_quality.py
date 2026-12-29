@@ -2251,6 +2251,24 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_audited_issuance_terms_upgrade_only_matching_existing_receipts(self):
+        proofs = [p for p in m.verified_event_aliases() if p.get("source_issuance_terms")]
+        self.assertEqual(len(proofs), 2)
+        self.check_delivery_proofs(proofs, "2026-12-29T17:14:22+09:00")
+        for proof in proofs:
+            digest = hashlib.sha256(json.dumps(proof["source_issuance_terms"], sort_keys=True).encode()).hexdigest()
+            self.assertEqual(proof["source_event_identity"], "source_event:v2:sovereign_issuance_plan:" + digest)
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "proof.json"
+            bad = dict(proofs[0], source_issuance_terms=dict(proofs[0]["source_issuance_terms"], gross="1"))
+            path.write_text(json.dumps({"entries": [bad]}), encoding="utf-8")
+            with patch.object(tg, "VERIFIED_EVENT_ALIAS_PATH", path):
+                with self.assertRaisesRegex(ValueError, "issuance terms"):
+                    tg.migrate_seen_verified_event_aliases({"seen": {}})
+
     def test_silence_speculation_is_not_an_independent_geopolitical_event(self):
         title = "쿠바 공격에 침묵하는 대통령…종전 논의 또 밀리나"
         body = "쿠바 공격 이후 대통령이 논평을 내놓지 않고 있다. 종전 논의가 지체될 수 있다는 우려와 해석이다."

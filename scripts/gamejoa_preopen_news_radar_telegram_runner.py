@@ -674,6 +674,10 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             terms_digest = hashlib.sha256(json.dumps(proof['source_supply_terms'], ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
             if identity != f'source_event:v2:named_supply_order:{terms_digest}':
                 raise ValueError('Verified supply terms do not match the event identity')
+        if proof.get("source_issuance_terms"):
+            terms_digest = hashlib.sha256(json.dumps(proof["source_issuance_terms"], sort_keys=True).encode()).hexdigest()
+            if identity != f"source_event:v2:sovereign_issuance_plan:{terms_digest}":
+                raise ValueError("Verified issuance terms do not match the event identity")
         # A discovery-side equivalence references another article's receipt;
         # it cannot create sent history for the still-unsent source.
         if 'receipt_source' in proof:
@@ -693,6 +697,8 @@ def migrate_seen_verified_event_aliases(state: dict) -> None:
             entry["source_event_identity"] = identity
             if proof.get('source_supply_terms'):
                 entry['source_supply_terms'] = proof['source_supply_terms']
+            if proof.get("source_issuance_terms"):
+                entry["source_issuance_terms"] = proof["source_issuance_terms"]
             entry.setdefault("source_published_kst", proof["source_published_kst"])
             key = f"event:{digest_seen(identity)}"
             if key not in seen:
