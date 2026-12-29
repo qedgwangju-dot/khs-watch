@@ -3309,12 +3309,51 @@ def fss_sector_revision_core(title: str, body: str, published: str) -> str:
     return fact if core_sentence_is_complete(fact) else ''
 
 
+def maritime_followup_reports_core(title: str, body: str) -> str:
+    """Separate newly attributed vessel reports from an unverified earlier mine claim."""
+    if not ("호르무즈" in title and "IRGC" in body and "UKMTO" in body and "나킬라트" in body):
+        return ""
+    rows = market_materiality.source_sentences(body)
+    dated = re.search(r"(\d{1,2})일\(현지시간\)\s*신화통신에\s*따르면", body)
+    required = (
+        r"UKMTO.*알파우.*42해리.*유조선.*발사체.*폭발",
+        r"UKMTO.*선박\s*파손.*인명\s*피해.*오염.*보고되지\s*않",
+        r"UKMTO.*전날.*카사브.*유조선.*피격.*화재",
+        r"나킬라트.*부\s*삼라.*전날.*피격",
+        r"나킬라트.*물적\s*피해",
+        r"인명\s*피해는\s*발생하지\s*않았다",
+        r"IRGC.*UKMTO.*나킬라트.*같은\s*사건인지는\s*확인되지\s*않",
+    )
+    if not dated or not all(any(re.search(pattern, row) for row in rows) for pattern in required):
+        return ""
+    return (f"UKMTO는 {dated[1]}일 알파우 남쪽 42해리에서 유조선 부근 발사체 폭발을 보고했으나 "
+            "선박·인명 피해나 오염은 보고되지 않았다. 전날 카사브 앞바다에서는 유조선 피격·화재를 보고했다. "
+            "나킬라트도 전날 LNG선 '부 삼라'의 피격과 물적 피해를 알렸으며 인명 피해는 없었다. "
+            "이 사례들이 IRGC가 주장한 기뢰 폭발 유조선 3척과 같은 사건인지는 확인되지 않았다.")
+
+
+def us_session_close_core(title: str, body: str, published: str) -> str:
+    if not market_materiality.us_equity_close_identity(dict(source_title=title, source_body=body,
+                                                          body_verified=True, published=published)):
+        return ""
+    rows = market_materiality.source_sentences(body)
+    closes = [normalized_article_sentence(r) for r in rows[:12]
+              if re.search(r"다우|S&P.*500|나스닥", r)
+              and re.search(r"마감했다|거래를\s*(?:마쳤다|끝냈다)|장을\s*마쳤다", r)]
+    core = " ".join(closes[:2])
+    return core if "나스닥" in core and ("S&P" in core or "다우" in core) and core_sentence_is_complete(core) else ""
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if maritime := maritime_followup_reports_core(title, source):
+        return maritime
+    if close := us_session_close_core(title, source, published):
+        return close
     review_core = strategic_alternatives_review_core(title, source, published)
     if review_core:
         return review_core
@@ -6744,10 +6783,53 @@ def material_detail_core(title: str, rows: list[str]) -> str:
     return ""
 
 
+def headline_money_announcement_core(title: str, rows: list[str]) -> str:
+    """Bind headline money to the announcing sentence, not a later fleet/profile quote."""
+    if re.search(r"정정|취소|철회|부인|의혹|전망치\s*비교", title):
+        return ""
+    def money(text: str) -> set[tuple[str, str]]:
+        return {(value, unit) for raw, unit in re.findall(market_materiality.SOURCE_MONEY, text)
+                if (value := market_materiality.korean_amount_value(raw))}
+    amounts = money(title)
+    if not amounts or not re.search(r"매각|매출|가이던스|공급계약|투자|지원자금", title):
+        return ""
+    for row in rows[:12]:
+        if (not amounts.issubset(money(row))
+                or not re.search(r"\d+일.*(?:발표했다|밝혔다|공시했다)|신속하게\s*집행", row)
+                or not korean_title_core_aligned(title, row)):
+            continue
+        core = normalized_article_sentence(row)
+        if not core_sentence_is_complete(core):
+            continue
+        # Preserve opposing current-year revisions alongside next-year guidance.
+        if "가이던스" in title:
+            revisions = [normalized_article_sentence(r) for r in rows
+                         if "가이던스" in r and "기존" in r
+                         and re.search(r"낮췄다|높였다|하향했다|상향했다", r)]
+            revenue_down = next((r for r in revisions if "매출" in r and re.search(r"낮췄다|하향했다", r)), "")
+            ebitda_up = next((r for r in revisions if "조정 EBITDA" in r and re.search(r"높였다|상향했다", r)), "")
+            years = re.findall(r"20\d{2}년", core)
+            if (revenue_down and ebitda_up and len(set(years)) == 2
+                    and money(revenue_down) & money(core) and money(ebitda_up) & money(core)):
+                # The announcement already carries both revised amounts; avoid
+                # repeating ten foreign amounts and overflowing the FX-rendered core.
+                return core + f" {min(years)} 매출 목표는 하향, 조정 EBITDA 목표는 상향했다."
+            for revision in revisions:
+                combined = core + " " + revision
+                if core_sentence_is_complete(combined):
+                    core = combined
+        return core
+    return ""
+
+
 def primary_headline_measure_core(title: str, body: str, published: str = "") -> str:
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if maritime := maritime_followup_reports_core(title, source):
+        return maritime
+    if close := us_session_close_core(title, source, published):
+        return close
     if market_materiality.sovereign_issuance_plan_terms(title, source, published):
         release = next((r for r in source_rows if re.search(
             r"(?:기획재정부|재정경제부|기재부|재경부)는\s*\d+일", r)
@@ -6857,6 +6939,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         contract = source_headline_event_fact(title, body, published)
         if contract and "매출" in contract and "%" in contract and re.search(r"계약\s*기간|까지", contract):
             return contract
+    if announcement := headline_money_announcement_core(title, source_rows):
+        return announcement
     rows = market_materiality.source_sentences(source)
     if detail := material_detail_core(title, rows):
         return detail

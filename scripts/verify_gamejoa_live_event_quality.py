@@ -2144,6 +2144,56 @@ class LiveQuality(unittest.TestCase):
             self.assertNotEqual(m.foreground_noise_reason(title, body + added),
                                 "customer_count_publicity_without_priced_contract_or_realized_revenue")
 
+    def test_short_ai_reaction_is_not_a_second_earnings_or_investment_release(self):
+        body = ("2027년 투자에 1억5000만 달러를 배정했지만 지분 희석 부담이 커질 수 있습니다. "
+                "< 초이스스탁 AI 투자속보 >")
+        title = "알파테크, 투자 계획 발표 속 지분 희석 우려 부각"
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        for update in (" 회사는 30일 새 공급계약 체결을 발표했다.",
+                       " 30일 주가는 전날보다 8.5% 하락한 12달러에 마감했다."):
+            self.assertNotEqual(m.foreground_noise_reason(title, body + update),
+                                "publisher_ai_reaction_without_new_sourced_event")
+        self.assertNotEqual(m.foreground_noise_reason(title, body.replace("초이스스탁 AI 투자속보", "통신사 취재")),
+                            "publisher_ai_reaction_without_new_sourced_event")
+
+    def test_administrative_and_retrospective_profiles_do_not_borrow_background_financial_terms(self):
+        negatives = [
+            ("알파테크, 데이터센터 상표 출원", "상표를 출원했다. 향후 매출 확대를 기대한다."),
+            ("알파항공 회장, 인수 돌아가도 같은 결정", "매거진 인터뷰에서 과거 인수 소회를 밝혔다. 방산 비중은 58%다."),
+            ("30대 여성 고용률 10년 새 상승", "최근 10년간 고용률이 15%포인트 상승했다."),
+            ("알파 사장·베타 사장, 전문경영인 자사주 1·2위", "올해 경영인 자사주 취득액을 조사했다. 보상으로 받은 주식이 61.6%다."),
+            ("알파바이오, 자폐 임상 면허 갱신", "연간 면허를 갱신했으나 새로운 임상 결과는 없다."),
+        ]
+        for title, body in negatives:
+            with self.subTest(title=title):
+                self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        for title, body in [
+            ("알파테크, 데이터센터 상표 등록과 공급계약 체결", "이날 공급계약 500억원을 체결했다."),
+            ("알파바이오, 임상 면허 갱신·중단 시험 재개", "안전성 보류가 해제돼 시험을 재개했다."),
+            ("알파 사장, 자사주 1만주 신규 매수", "30일 1만주를 30억원에 장내 매수했다고 공시했다."),
+        ]:
+            with self.subTest(title=title):
+                self.assertFalse(m.foreground_noise_reason(title, body))
+
+    def test_headline_money_prefers_announced_transaction_and_guidance(self):
+        title = "알파해운, 유조선 7000만 달러 매각..순현금 3100만 달러 확보"
+        fact = ("알파해운이 유조선을 특수관계사에 7000만 달러에 매각해 대출 상환 후 거래비용 차감 전 "
+                "3100만 달러의 순현금을 확보한다고 29일 발표했다.")
+        background = "매각이 마무리되면 알파해운의 선단은 5만톤 선박 2척과 30만톤 선박 3척으로 구성된다."
+        self.assertEqual(q.headline_money_announcement_core(title, [fact, background]), fact)
+        self.assertEqual(q.headline_money_announcement_core(title, [background]), "")
+        guidance = "알파모빌리티, 2027년 매출 가이던스 1억2000만 달러"
+        primary = ("알파모빌리티가 2027년 매출 가이던스로 1억2000만 달러, 조정 EBITDA로 1300만 달러를 "
+                   "제시하고 2026년 매출은 8300만 달러, 조정 EBITDA는 900만 달러로 수정한다고 29일 발표했다.")
+        revisions = ["매출 가이던스는 기존 8500만 달러에서 8300만 달러로 낮췄다.",
+                     "조정 EBITDA 가이던스는 기존 700만 달러에서 900만 달러로 높였다."]
+        core = q.headline_money_announcement_core(guidance, [primary, *revisions])
+        self.assertEqual(core, primary + " 2026년 매출 목표는 하향, 조정 EBITDA 목표는 상향했다.")
+        self.assertTrue(q.core_sentence_is_complete(core))
+        alert = item((guidance, " ".join([primary, *revisions])))
+        fx = q.build_alert_fx_conversion(dict(alert, telegram_core_fact=core), {"rates": {}}, NOW)
+        self.assertTrue(q.compact_converted_core(core, fx))
+
     def test_retrospective_funding_profile_keeps_new_financing_and_credit_events(self):
         title = "[조달 워치] 알파카드, 만기·채널 다변화"
         body = "알파카드의 올 3분기 평균 조달금리는 지난해 말 3.5%에서 3.9%로 올랐다."
@@ -2151,6 +2201,32 @@ class LiveQuality(unittest.TestCase):
         for extra in (" 이날 신규 회사채 3000억원을 발행했다.", " 신용등급을 하향했다."):
             self.assertNotEqual(m.foreground_noise_reason(title, body + extra),
                                 "retrospective_treasury_profile_without_new_financing_or_credit_event")
+
+    def test_port_claim_uses_report_date_and_preserves_casualty_updates(self):
+        title = '후티 "사우디 공격에 28명 숨져"'
+        first = ('29일(현지시간) 로이터통신에 따르면 후티는 항구도시 모카에서 발생한 사우디 공격으로 '
+                 '사망자가 최소 28명으로 늘었다고 밝혔다. 후티는 12명이 다쳤다고 주장했다. '
+                 '예멘 정부는 민간인 공격을 부인했다.')
+        other = ('26일 사나 공격 사진. 후티는 사우디가 항구도시 모카를 공격해 지금까지 28명이 사망했다고 '
+                 '오늘(29일) 밝혔습니다. 로이터는 부상자도 12명이라고 전했다. 정부는 민간인 공격을 부인했다.')
+        a = m.port_casualty_claim_terms(title, first, '2026-12-29T20:00+09:00')
+        b = m.port_casualty_claim_terms(title, other, '2026-12-30T05:00+09:00')
+        self.assertTrue(a)
+        self.assertEqual(a, b)
+        self.assertEqual(a['report_date'], '2026-12-29')
+        self.assertNotEqual(a, m.port_casualty_claim_terms(title, other.replace('28명이', '31명이'), '2026-12-30'))
+        self.assertNotEqual(a, m.port_casualty_claim_terms(title, other.replace('오늘(29일)', '오늘(30일)'), '2026-12-30'))
+
+    def test_agricultural_package_keys_amounts_and_announcement_not_outlet(self):
+        title = '대동 경영위기 대응 농기계 지원자금'
+        body = ('농식품부는 TF를 꾸렸다고 29일 밝혔다. 내년 생산 지원 자금은 3700억원이다. '
+                '나머지 190억원은 사후관리 지원자금이다.')
+        alternative = body.replace('생산 지원 자금은', '생산지원 자금').replace(
+            '나머지 190억원은 사후관리 지원자금이다.', '사후관리 지원자금 190억원을 집행할 예정이다.')
+        a = m.agricultural_support_package_terms(title, body, '2026-12-29')
+        self.assertTrue(a)
+        self.assertEqual(a, m.agricultural_support_package_terms(title, alternative, '2026-12-30'))
+        self.assertNotEqual(a, m.agricultural_support_package_terms(title, body.replace('3700', '4700'), '2026-12-29'))
 
     def test_nonbinding_rescue_acquisition_keeps_separate_financing_and_conditions(self):
         title = "알파테크, 베타컴 인수 제안..212만 달러 대여 지원"
@@ -3400,6 +3476,8 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertIn(":us:equity_close:", key)
         self.assertEqual(key, m.source_event_identity(b))
         self.assertNotIn("nasdaq=7418.97", m.us_equity_close_identity(b))
+        bare_percent = second[1].replace('(현지시간)', '(현지 시각)').replace('96.52p(0.38%)', '0.37%')
+        self.assertEqual(key, m.source_event_identity(dict(b, source_body=bare_percent)))
         for changed in (second[1].replace("2만5090.63", "2만5200.12"), second[1].replace("28일", "29일")):
             self.assertNotEqual(key, m.source_event_identity(dict(b, source_body=changed)))
         self.assertNotEqual(key, m.source_event_identity(dict(b, source_title="뉴욕증시 선물 장중 상승")))
