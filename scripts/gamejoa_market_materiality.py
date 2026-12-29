@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 215
+VERSION = 216
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5180,6 +5180,27 @@ def non_catalyst_context(title: str, body: str) -> str:
                       r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
         for row in source_sentences(body)
     )
+    if (re.search(r"기술\s*개발.*(?:경쟁력|강화)", title)
+            and re.search(r"연구개발.*일환|알고리즘을\s*개발하고", lead)
+            and re.search(r"기술\s*개발에\s*나섰다", lead)
+            and not re.search(r"성공|검증|실증|완료|양산|상용화|수주|계약|특허|"
+                              r"효율.{0,15}\d[\d,.]*%|\d[\d,.]*\s*배(?![가-힣])|"
+                              r"\d[\d,.]*\s*(?:조|억)\s*원", title + " " + lead)
+            and not foreground_execution and not commercial_award):
+        return "ongoing_rd_strategy_without_verified_milestone_or_commercial_terms"
+    if (re.search(r"지역\s*중소기업|지역\s*中企", title)
+            and re.search(r"보증\s*공급|보증\s*지원|규모\s*보증", title)
+            and re.search(r"협약보증|금융지원\s*업무협약", body)
+            and re.search(r"보증료|보증비율", body)
+            and not re.search(r"전국|상장사|기업별\s*확정|대출\s*실행|부실|연체", title + " " + lead)):
+        return "regional_guarantee_offer_not_disclosed_issuer_financing"
+    if (re.search(r"시장\s*(?:충격|영향).{0,12}제한적", title)
+            and re.search(r"공습|공격", title)
+            and re.search(r"연구원.*보고서", body)
+            and re.search(r"간밤|지난해\s*기준", body)
+            and not re.search(r"추가\s*공습|[2-9]차|새\s*공습|회담|발효|합의|확정|"
+                              r"\d.*(?:%|bp|달러|원)", title)):
+        return "attack_market_impact_commentary_not_new_action_or_market_print"
     if (re.search(r"(?:시|군|구|도)의회|지방의회", title)
             and re.search(r"사퇴|징계|의혹|논란", title)
             and re.search(r"수의계약|이해충돌", lead)

@@ -2251,6 +2251,53 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_ongoing_strategy_and_local_offers_do_not_replace_new_market_events(self):
+        cases = [
+            ("알파, 전력 기술 개발…경쟁력 강화",
+             "알파는 전력 기술 개발에 나섰다. 29일 업계에 따르면 연구개발 일환으로 제어 알고리즘을 개발하고 있다. 기술 개발 배경은 재생에너지 확대다.",
+             "ongoing_rd_strategy_without_verified_milestone_or_commercial_terms"),
+            ("기보, 강원지역 중소기업에 1000억원 규모 보증 공급",
+             "기보가 지역 중소기업을 대상으로 협약보증을 공급한다. 금융지원 업무협약으로 보증료를 감면한다.",
+             "regional_guarantee_offer_not_disclosed_issuer_financing"),
+            ("미 쿠바 공습, 시장 충격은 제한적…장기화 주목",
+             "연구원은 보고서에서 충격이 제한적이라고 전망했다. 간밤 시장의 반응을 해설했다.",
+             "attack_market_impact_commentary_not_new_action_or_market_print"),
+        ]
+        for title, body, reason in cases:
+            with self.subTest(title=title):
+                self.assertEqual(m.non_catalyst_context(title, body), reason)
+                self.assertEqual(m.assess(title, body, published=DAY)["disposition"], "exclude")
+        self.assertFalse(m.non_catalyst_context(
+            "알파, 전력 기술 개발 성공·효율 30% 개선", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context(
+            "전국 중소기업 신규 보증 공급 확정", cases[1][1]))
+        self.assertFalse(m.non_catalyst_context(
+            "쿠바 추가 공습, 시장 충격은 제한적", cases[2][1]))
+        self.assertFalse(m.non_catalyst_context(
+            "쿠바 공습 후 유가 5% 상승", cases[2][1]))
+
+    def test_automated_contract_disclosure_keeps_counterparty_price_and_dates(self):
+        title = "알파 수주공시 - 2026년 IT 서비스 계약 4403.1억원"
+        rows = ["알파는 2026년 IT 서비스 계약에 관한 단일판매ㆍ공급계약체결을 26일 공시했다.",
+                "계약 상대방은 베타이고, 계약금액은 4403.1억원으로 최근 알파 매출액 대비 3.16%다.",
+                "이번 계약의 기간은 2026년 01월 01일부터 2026년 12월 31일까지로 약 11개월이다."]
+        core = q.material_detail_core(title, rows)
+        self.assertIn(rows[1], core)
+        self.assertIn("2026년 01월 01일부터 2026년 12월 31일까지다.", core)
+        self.assertNotIn("11개월", core)
+        a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(a))
+
+    def test_board_injunction_keeps_ruling_and_conditional_control_change(self):
+        title = "알파, 가처분 고비 넘어 이사회 우위·3월 주총 준비"
+        rows = ["서울중앙지법은 전날 알파 이사 6명의 직무집행정지 가처분 신청을 모두 기각했다.",
+                "모두 인용됐다면 이사회 구도가 12대 7에서 6대 7로 역전될 상황이었다.",
+                "경영권 분쟁은 내년 3월 정기주총에서 분수령을 맞는다.",
+                "전체 이사 19명 중 9명이 임기 만료를 앞두고 있다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[-1])
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(a))
+
     def test_retrospective_and_personal_reports_do_not_borrow_market_numbers(self):
         cases = [
             ("하반기 낙폭 코스피 3분의 1…잘 버틴 ETF",
@@ -2293,6 +2340,9 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertEqual(core, " ".join(rows))
         self.assertIn("예정일", core)
         self.assertNotIn("완료했다", core)
+        same_day = rows.copy()
+        same_day[2] = "주식 취득 예정일은 공시 당일이다."
+        self.assertIn(same_day[2], q.material_detail_core(title, same_day))
         a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[1])
         self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(a))
 
