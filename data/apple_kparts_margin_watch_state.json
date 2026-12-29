@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-29T02:05:22+09:00",
+  "updated_at_kst": "2026-12-29T10:08:20+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -281,16 +281,16 @@
     "qoq_pct": -5.71,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-28 · 차이 0.42% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-29 · 차이 0.06% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
-    "average_as_of": "2026-12-18",
+    "average_as_of": "2026-12-24",
     "previous_observations": 64,
-    "current_observations": 54,
+    "current_observations": 58,
     "previous_avg": 1417.24,
-    "current_avg": 1336.38,
-    "change_krw": -80.86
+    "current_avg": 1336.35,
+    "change_krw": -80.89
   },
   "last_scan_items": 4,
   "last_signal_count": 0,
@@ -356,16 +356,16 @@
     "qoq_pct": -5.71,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-28 · 차이 0.42% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-29 · 차이 0.06% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
-    "average_as_of": "2026-12-18",
+    "average_as_of": "2026-12-24",
     "previous_observations": 64,
-    "current_observations": 54,
+    "current_observations": 58,
     "previous_avg": 1417.24,
-    "current_avg": 1336.38,
-    "change_krw": -80.86
+    "current_avg": 1336.35,
+    "change_krw": -80.89
   },
   "micron_apple_contract_health": {
     "status": "already_checkpointed"
