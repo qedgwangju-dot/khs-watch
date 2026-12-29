@@ -203,5 +203,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "18ac2e6ae08936146d750342f2e8a8ca2b1ad0c40a218400024833f9d3ad3fe6": {
+    "fingerprint": "aceb8600a1ec80b6d8a6819a45367a9809b4de7dd73d2fd6387f9afa795c1dea",
+    "event": "12th-plan|renewable-capacity|747a1ae8d55d",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
