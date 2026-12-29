@@ -6141,6 +6141,31 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"신약|치료제|의약품", title) and re.search(r"계약|공급|기술\s*이전", title):
+        action = next((r for r in rows[:4] if re.search(r"독점.*(?:공급|실시권).*계약.*체결", r)
+                       and korean_title_core_aligned(title, r)), "")
+        maximum = next((r for r in rows[:8] if re.search(r"계약\s*규모.*마일스톤.*최대", r)), "")
+        upfront = next((r for r in rows[:8] if re.search(r"계약금.*품목허가.*기술료.*수령", r)), "")
+        condition = next((r for r in rows[:9] if re.search(r"매출\s*목표.*달성하면.*마일스톤", r)), "")
+        royalty = next((r for r in rows[:10] if re.search(r"순매출액.*\d+(?:\.\d+)?%.*로열티", r)
+                        and re.search(r"공급\s*대금.*별도", r)), "")
+        if action and maximum and upfront and condition and royalty:
+            return joined([action, maximum, upfront, condition, royalty])
+
+    if re.search(r"현금", title) and re.search(r"늘|불린|증가|넘겼|확보", title):
+        balance = next((r for r in rows[:9] if re.search(r"연결\s*기준.*현금.*단기금융상품", r)
+                        and re.search(r"총\s*\d[\d,.]*억\s*원", r)
+                        and korean_title_core_aligned(title, r)), "")
+        if balance:
+            after = rows[rows.index(balance)+1:rows.index(balance)+7]
+            comparisons = [r for r in after[:2] if re.search(r"대비|비교하면", r)
+                           and re.search(r"\d+(?:\.\d+)?%.*(?:증가|늘)", r)]
+            cashflow = next((r for r in after if re.search(r"영업활동현금흐름.*순유입", r)), "")
+            earnings = next((r for r in after if re.search(r"같은\s*분기.*매출액.*영업이익", r)), "")
+            debt = next((r for r in rows if re.search(r"\d+월\s*말\s*기준.*차입금\s*잔액", r)), "")
+            if comparisons and cashflow:
+                return joined([balance, *comparisons, cashflow, earnings, debt])
+
     if re.search(r"수출통제|반도체.*통제", title) and re.search(r"서명", title):
         statement = next((r for r in rows[:5] if re.search(r"대통령.*서명하지\s*않", r)), "")
         no_veto = next((r for r in rows[:5] if re.search(r"거부권.*행사하지\s*않", r)

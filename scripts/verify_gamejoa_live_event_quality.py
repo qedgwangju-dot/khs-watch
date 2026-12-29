@@ -2250,6 +2250,49 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_existing_fund_strategy_promotion_is_not_a_new_flow(self):
+        title = "미래에셋운용, 미국 배당주에 커버드콜 더해 월 2회 현금흐름 추구"
+        body = ("미국 배당주 ETF가 투자 대안으로 주목받고 있다. "
+                "기존 ETF 순자산은 4조6000억원이며 연 10% 분배를 목표로 한다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "existing_fund_income_strategy_promotion_without_new_market_change")
+        for changed in ("미국 배당주 ETF 순유입 급증", "커버드콜 ETF 분배금 삭감",
+                        "미국 배당주 ETF 보수 인하", "국내 최초 배당주 ETF 승인"):
+            self.assertFalse(m.non_catalyst_context(changed, body))
+
+    def test_drug_supply_summary_keeps_conditional_maximum_and_separate_royalties(self):
+        title = "지엘팜텍, 안구건조증 신약 태국 공급 계약"
+        rows = [
+            "지엘팜텍은 신약 레코듀의 태국 독점 실시권 및 공급 계약을 체결했다.",
+            "계약 규모는 계약금과 마일스톤을 포함해 최대 1250만달러다.",
+            "지엘팜텍은 계약금 25만달러와 품목허가 취득에 따른 기술료 25만달러를 수령한다.",
+            "이후 매출 목표를 달성하면 추가 마일스톤을 받는다.",
+            "현지 순매출액에 연동해 10% 이상의 로열티와 공급 대금을 별도로 받는다.",
+        ]
+        expected = " ".join(rows)
+        self.assertEqual(q.material_detail_core(title, rows), expected)
+        self.assertFalse(q.material_detail_core(title, rows[:2]))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, expected)), telegram_core_fact=rows[0])))
+        changed = [r.replace("1250만", "1500만").replace("25만", "30만") for r in rows]
+        self.assertEqual(q.material_detail_core(title, changed), " ".join(changed))
+
+    def test_cash_balance_summary_uses_issuer_period_not_other_biotech_financing(self):
+        title = "유바이오로직스, 석 달 만에 현금 늘려 1000억원 넘겼다"
+        rows = [
+            "유바이오로직스의 9월 말 연결 기준 현금 및 단기금융상품은 총 1052억원이다.",
+            "지난해 말 745억원 대비 41.2% 증가했다.",
+            "6월 말 664억원과 비교하면 3개월 만에 58.6% 늘었다.",
+            "올해 3분기 영업활동현금흐름은 411억원의 순유입을 기록했다.",
+            "같은 분기 매출액과 영업이익은 각각 496억원과 219억원이다.",
+            "9월 말 기준 금융 차입금 잔액은 없다.",
+        ]
+        other = "다른 바이오기업들은 전환사채 발행으로 운영자금을 마련한다."
+        self.assertEqual(q.material_detail_core(title, [other, *rows]), " ".join(rows))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, other + " " + " ".join(rows))),
+                                                     telegram_core_fact=other)))
+
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
