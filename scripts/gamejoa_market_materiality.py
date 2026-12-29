@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 199
+VERSION = 200
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -115,7 +115,7 @@ PRIVATE_LIFE_FOREGROUND = re.compile(
 )
 ENTERTAINMENT_MARKET_EVENT = re.compile(
     r"매출|영업(?:이익|익|손실)|순(?:이익|익|손실)|가이던스|현금흐름|"
-    r"자사주|주주환원|배당|유상증자|자금조달|기업공개|\bipo\b|"
+    r"자사주|주주환원|배당|유상증자|자금조달|투자\s*유치|기업공개|\bipo\b|"
     r"(?:코스피|코스닥|나스닥|증시)\s*상장|상장\s*(?:추진|신청|승인|철회)|"
     r"(?:주식|지분).{0,25}(?:매수|매도|매각|매입|취득|인수|이전)|"
     r"인수|합병|공급\s*계약|납품\s*계약|수주|발주|설비투자|"
@@ -186,6 +186,10 @@ def nonmarket_entertainment_reason(title: str, body: str = "", source_url: str =
     entertainment_section = bool(re.search(r"/(?:entertainment|entertain|showbiz|celebrity)(?:/|$)", path))
     if entertainment_section and not market_event:
         return "entertainment_without_headline_market_event"
+    if (not market_event
+            and re.search(r"신곡|새\s*앨범|컴백|뮤직비디오|팬미팅|댄스\s*챌린지", title)
+            and re.search(r"가수|아이돌|그룹|팬들|댄스|가요", foreground)):
+        return "entertainment_release_with_background_financing"
     return ""
 
 # Prefer the first event mentioned in the headline, not a sector assigned by
@@ -5137,6 +5141,33 @@ def non_catalyst_context(title: str, body: str) -> str:
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (LOCAL_AUTHORITY.search(title + " " + lead)
+            and re.search(r"바우처|생활지원금|생계\s*급여|농식품\s*지원|주민\s*지원금", title)
+            and re.search(r"가구|주민|취약\s*계층|주민센터|수급자", lead)
+            and not re.search(r"전국|정부\s*예산|국가\s*예산|세율|법안|공급\s*계약|수주|"
+                              r"연결\s*매출|영업이익|분기\s*실적", title)):
+        return "local_household_benefits_without_market_scope"
+    if (LOCAL_AUTHORITY.search(lead)
+            and re.search(r"민선|도정|시정|군정", lead)
+            and re.search(r"되짚어\s*본|돌아본|회고|결산\s*특집|행정\s*성과", lead)
+            and not re.search(r"공시|공급\s*계약|수주|발주\s*확정|공사\s*중단|PF\s*부도|"
+                              r"법안\s*(?:발의|통과)|공포|시행|신규\s*예산|공장\s*(?:착공|가동)", title)):
+        return "local_administration_retrospective_not_new_policy"
+    if (re.search(r"투자\s*유치", title)
+            and re.search(r"시드|프리\s*[AB]|시리즈\s*[ABC]", title + " " + lead, re.I)
+            and re.search(r"(?:증권|자산운용|벤처투자|운용사).{0,25}운용.{0,15}(?:조합|펀드)|"
+                          r"블라인드\s*(?:조합|펀드)|창조경제혁신센터.{0,20}(?:지원|투자)\s*기업", body)
+            and not re.search(r"(?:코스닥|코스피|나스닥)\s*상장(?:사|기업)", title + " " + lead)):
+        funding_terms = any(
+            not re.search(r"매출.{0,20}(?:목표|전망)|작년|지난해|과거|누적\s*투자", row)
+            and re.search(
+                r"\d[\d,.]*\s*(?:조|억|만)?\s*(?:원|달러|유로).{0,20}(?:투자|출자|유치)|"
+                r"(?:투자금|유치금액|조달금액|기업가치|투자\s*규모).{0,20}\d[\d,.]*\s*(?:조|억|만)?\s*(?:원|달러|유로)|"
+                r"지분\s*\d+(?:\.\d+)?\s*%.{0,15}(?:취득|확보)", row)
+            for row in source_sentences(body)
+        )
+        if not funding_terms and not re.search(r"공급\s*계약|납품\s*계약|수주|기업공개|상장\s*신청", title):
+            return "unpriced_fund_portfolio_round_without_public_market_terms"
     if (re.search(r"공사|공단|공공기관", title + lead) and re.search(r"자회사", title)
             and re.search(r"합병|통합", title) and re.search(r"경비|시설관리", lead)
             and re.search(r"100%\s*.*보유|지분\s*100%|공공기관\s*기능개혁", body)

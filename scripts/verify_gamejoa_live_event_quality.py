@@ -2253,6 +2253,43 @@ class ReceiptRepairQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_household_benefits_and_administration_recap_are_not_market_news(self):
+        cases = [
+            ("전주시, 내년 농식품바우처 25% 인상",
+             "전주시는 취약계층 가구의 지원금을 25% 올린다. 사용처는 GS25와 CU다.",
+             "local_household_benefits_without_market_scope"),
+            ("집값 25%만 내세요…나머지 돈은 어떻게",
+             "민선 경기도의 지난 6개월을 되짚어 본다. 지난달 공급한 지분적립형 주택의 지분을 20년에 걸쳐 취득한다.",
+             "local_administration_retrospective_not_new_policy"),
+        ]
+        for title, body, reason in cases:
+            self.assertEqual(m.assess(title, body)["reason"], reason)
+        self.assertFalse(m.non_catalyst_context("정부, 전국 소비바우처 10조원 예산 확정", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context("경기도, 반도체 공장 착공", cases[1][1]))
+
+    def test_unpriced_private_round_is_not_listed_manager_financing(self):
+        title = "공간데이터 기업, 증권사 운용 조합서 시리즈A 투자 유치"
+        body = ("공간데이터 기업은 증권사가 운용하는 투자조합에서 시리즈A 투자를 유치했다. "
+                "회사는 내년 매출 200억원을 목표로 해외 촬영에 투자를 집중할 방침이다.")
+        self.assertEqual(m.assess(title, body)["reason"],
+                         "unpriced_fund_portfolio_round_without_public_market_terms")
+        self.assertFalse(m.non_catalyst_context(title, body + " 이번 라운드에서는 300억원 투자를 유치했다."))
+        self.assertFalse(m.non_catalyst_context(title, body + " 투자금은 300억원이다."))
+        self.assertFalse(m.non_catalyst_context(title, "코스닥 상장기업이 주체다. " + body))
+        self.assertFalse(m.non_catalyst_context("기업, 공간데이터 공급 계약 체결", body))
+
+    def test_entertainment_release_cannot_reuse_background_investment(self):
+        title = "아이돌, 일본 게임 프로젝트와 신곡 합작"
+        body = ("그룹 아이돌이 신곡과 뮤직비디오를 제작한다. 팬들이 댄스 협업을 반겼다. "
+                "소속사는 최근 게임업체에서 52억원 투자를 유치했다.")
+        reason = "entertainment_release_with_background_financing"
+        self.assertEqual(m.nonmarket_entertainment_reason(title, body), reason)
+        self.assertNotEqual(m.assess(title, body)["disposition"], "keep")
+        self.assertFalse(m.nonmarket_entertainment_reason(
+            "소속사, 게임업체에서 52억원 전략적 투자 유치", body))
+        self.assertFalse(m.nonmarket_entertainment_reason(
+            "소속사, 새 앨범 호조에 분기 영업이익 30% 증가", body))
+
     def test_local_consumer_grants_and_product_history_are_not_stock_catalysts(self):
         cases = [
             ("신안군, 전기차 14대 추가 지원",
