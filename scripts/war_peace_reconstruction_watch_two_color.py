@@ -910,7 +910,7 @@ def _cuba_headline_actors(row):
     patterns = (
         ('미국', r'미국|트럼프|\bu\.s\.(?=\W|$)|\b(?:us|united states|american|trump)\b|(?:^|[\s\[,])美(?=[\s,，\]"”]|$)'),
         ('중국', r'중국|\b(?:china|chinese)\b'),
-        ('러시아', r'러시아|\brussia(?:n)?\b'),
+        ('러시아', r'러시아|푸틴|크렘린|\b(?:russia(?:n)?|putin|kremlin)\b'),
         ('우크라이나', r'우크라이나|\bukrain(?:e|ian)\b'),
         ('이란', r'이란|\biran(?:ian)?\b'),
         ('호르무즈', r'호르무즈|\bhormuz\b'),
@@ -921,7 +921,9 @@ def _cuba_headline_actors(row):
 def _cuba_heading_needs_rebind(heading, actors):
     """Preserve an existing specific label when its actors are supported."""
     names = ('미국', '중국', '러시아', '우크라이나', '이란', '호르무즈', '쿠바')
-    return any(name in heading and name not in actors for name in names)
+    return (any(name in heading and name not in actors for name in names)
+            or ('러시아' in actors and '러시아' not in heading)
+            or ('쿠바' in actors and '쿠바' not in heading))
 
 
 def _remove_unrelated_energy_signals(row, block):
@@ -1202,7 +1204,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 # Historical context in a description cannot identify the
                 # participants of this headline. Keep the source's event stage.
                 headline = html.unescape(str(row.get('title_original') or row.get('title_ko') or '')).casefold()
-                if re.search(r'비난|규탄|\b(?:condemn\w*|denounc\w*|criticiz\w*)\b', headline):
+                if (color == 'green'
+                        and re.search(r'푸틴|크렘린|\b(?:putin|kremlin)\b', headline)
+                        and re.search(r'연대|통화|대화|협상|\b(?:call|talks?|solidarity)\b', headline)):
+                    detail = ' · 외교 접촉 보도'
+                elif re.search(r'비난|규탄|\b(?:condemn\w*|denounc\w*|criticiz\w*)\b', headline):
                     detail = ' · 외교 반응'
                 elif re.search(r'국제법|\binternational law\b', headline):
                     detail = ' · 공습 관련 법적 평가' if re.search(r'공습|\b(?:strike\w*|airstrike\w*)\b', headline) else ' · 법적 평가'
