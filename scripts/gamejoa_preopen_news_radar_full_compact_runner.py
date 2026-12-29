@@ -16388,7 +16388,7 @@ def source_core_fact_errors(alert: dict) -> list[str]:
     errors = []
     monetary_amount = r"\d[\d,.]*\s*(?:(?:조|억|만)?\s*(?:(?:캐나다|호주|미국|홍콩)\s*)?(?:원|달러|유로|엔)|(?:조|억)(?![가-힣]))"
     scoped_metric = re.search(r"\d[\d,.]*(?:만\d*)?\s*(?:%|주(?!가)|bp\b)", core, re.I)
-    legal_outcome = re.search(r"부결|철회|불허|기각|해지|취소", core)
+    legal_outcome = re.search(r"부결|철회|불허|기각|해지|취소|자사주\s*매입.{0,30}종료", core)
     if (re.search(monetary_amount, title) and re.search(monetary_amount, source)
             and not re.search(monetary_amount, core) and not scoped_metric and not legal_outcome):
         errors.append("headline_financial_amount_omitted_from_core")
