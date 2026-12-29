@@ -2251,6 +2251,121 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_genre_filters_do_not_depend_on_financial_words_in_headline(self):
+        cases = [
+            ("북미 로봇용 영구자석 수주…매수자금 부족하다면",
+             "국내 기업이 영구자석 공급계약을 체결했다. 하이스탁론은 주식자금 상품을 운영한다. "
+             "신용미수 대환 상담센터에서 대출 상담을 할 수 있다.",
+             "investment_loan_solicitation_not_market_news"),
+            ("양산시, 혼인신고하면 50만원 지원",
+             "경남 양산시는 혼인신고한 국민에게 개인별 50만원을 현금으로 지급한다. 신혼부부 신청을 안내했다.",
+             "local_household_benefits_without_market_scope"),
+            ("스테이크 먹으려 4시간 대기…성탄 연휴 패밀리레스토랑 특수",
+             "크리스마스 연휴 나흘간 주요 레스토랑 매장 매출이 늘었다. 방문객과 한정 메뉴 판매가 증가했다.",
+             "holiday_brand_sales_promotion_not_issuer_results"),
+            ("관세청, 올해 금융범죄 4666억원 적발",
+             "관세청이 합동단속 활동실적을 발표했다. 연간 범죄 적발액을 집계한 운영실적이다.",
+             "annual_enforcement_totals_not_new_issuer_or_market_rule"),
+        ]
+        for title, body, reason in cases:
+            with self.subTest(title=title):
+                result = m.assess(title, body, published=DAY)
+                self.assertEqual(result["disposition"], "exclude")
+                self.assertEqual(result["reason"], reason)
+        self.assertFalse(m.retail_metric_scope_reason(
+            "외식기업 연결 매출 실적 발표",
+            "크리스마스 연휴 나흘간 매장 방문객이 늘었다. 분기 연결 매출 1조원과 영업이익을 공시했다."))
+
+    def test_broadcast_designation_uses_action_not_past_earnings(self):
+        body = ("미국이 CXMT를 중국 군사기업 명단에서 제외했습니다. "
+                "지난 7월 CXMT가 상장했습니다. 상장 당시 주가가 올랐습니다. 자금을 확보했습니다. "
+                "미국 국방부는 현지시간 25일 연방관보를 통해 중국군을 지원하는 기업 명단에서 CXMT를 제외한다고 밝혔습니다. "
+                "다만 이번 결정이 미국의 대중국 반도체 수출통제 완화를 의미하는 건 아닙니다. "
+                "미국 국방부는 추가 근거를 확보하면 CXMT를 다시 군사기업으로 지정할 수 있다는 입장을 밝혔습니다.")
+        title = "미 군사기업 명단서 빠진 중국 CXMT…추격 빨라지나"
+        key = m.source_event_identity(item((title, body)))
+        self.assertIn(":military_list_action:", key)
+        core = q.primary_headline_measure_core(title, body, DAY)
+        self.assertIn("25일", core)
+        self.assertIn("명단", core)
+        self.assertIn("완화를 의미하는 건", core)
+        self.assertNotIn("지난 7월", core)
+        self.assertTrue(m.core_focus_aligned(title, core))
+        self.assertNotEqual(key, m.source_event_identity(item(("정정 " + title, body))))
+
+    def test_freight_comparison_does_not_attribute_prior_rise_to_new_attack(self):
+        rows = ["미국 걸프에서 유럽으로 향하는 운반선 운임은 이날 t당 123.09달러로 집계됐다.",
+                "전 거래일과 같지만 지난 22일보다 29.4% 상승했다.",
+                '한 LNG 거래업자는 "선적과 수출에 즉각적인 영향은 없을 것으로 본다"고 밝혔다.']
+        core = q.material_detail_core("공습으로 공급망 긴장…운송비 우려", rows)
+        self.assertEqual(core, " ".join(rows))
+
+    def test_plan_and_warning_aliases_require_matching_sent_receipts(self):
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] == 6385]
+        self.assertEqual(len(proofs), 4)
+        self.check_delivery_proofs(proofs, "2026-12-29T17:14:22+09:00")
+        empty = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertFalse(empty["seen"])
+
+    def test_annual_issuance_plan_is_one_release_across_headline_angles(self):
+        rows = [
+            "재정경제부는 26일 '2027년 국고채 발행계획 및 국채시장 정책방향'을 발표했다.",
+            "국고채 총 발행계획은 219조8천억원으로 정해졌다.",
+            "순발행 규모는 91조3천억원, 차환발행 규모는 128조6천억원이다.",
+            "내년 2분기부터는 최소 청약단위도 10만원에서 1만원으로 낮춘다.",
+        ]
+        first = ("내년 국고채 219.8조 발행", " ".join(rows))
+        second = ("개인 국채 1만원부터 산다", " ".join(rows).replace("219조8천억", "219.8조"))
+        key = self.assert_one_release(first, second, "sovereign_issuance_plan")
+        core = q.primary_headline_measure_core(*first, DAY)
+        self.assertIn("219조8천억원", core)
+        self.assertIn("91조3천억원", core)
+        self.assertIn("2분기부터", core)
+        for title, body in (
+            ("정정 " + first[0], first[1]), (first[0], first[1].replace("219조8천억", "229조8천억")),
+            (first[0], first[1].replace("26일", "25일")), (first[0], first[1].replace("2027년", "2028년")),
+            (first[0], first[1].replace("2분기", "3분기")),
+        ):
+            self.assertNotEqual(key, m.source_event_identity(item((title, body))))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item(first), telegram_core_fact=rows[-1])))
+
+    def test_intelligence_warning_does_not_duplicate_but_attack_is_new(self):
+        body = ("새해 휴전을 앞두고 러시아의 미사일 공격 가능성을 우크라이나 정보당국이 경고했다. "
+                "25일(현지 시간) 우크라이나 국방정보국장은 러시아가 공습을 준비 중이라고 밝혔다. "
+                "미사일 약 70발이 동원될 가능성이 있다.")
+        first = ("러시아, 새해 휴전 전 공습 준비", body)
+        second = ('우크라 "러, 미사일 70발 가능성"', body.replace("미사일 약 70발", "미사일 70발 이상"))
+        key = self.assert_one_release(first, second, "ceasefire_attack_warning")
+        for pair in (("러시아, 실제 공격 개시", body),
+                     (first[0], body.replace("70발", "100발")),
+                     (first[0], body.replace("25일", "26일")),
+                     ("우크라, 러시아 경고 부인", body)):
+            self.assertNotEqual(key, m.source_event_identity(item(pair)))
+        self.assertFalse(m.source_event_identity(dict(item(first), body_verified=False)))
+
+    def test_administration_annual_achievements_are_not_new_capex(self):
+        title = "강원도, AI 데이터센터 착공 등 올해 성과 발표"
+        body = ("강원도는 AI 데이터센터 착공 등을 올해 도정 주요 성과로 꼽았다. "
+                "29일 도정 주요 성과를 발표했다. 민선 출범 이후 투자유치를 추진했다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "local_administration_retrospective_not_new_policy")
+        self.assertFalse(m.non_catalyst_context("강원도, 공장 착공과 신규 예산 확정", body))
+
+    def test_hack_loss_summary_preserves_amount_attribution_and_customer_scope(self):
+        title = "코인베이스 소액 털렸다더니 3분기 영업익 1.4배"
+        rows = ["미국 거래소 코인베이스의 해킹 피해액이 8640만달러로 추산됐다.",
+                "가상자산 전문매체 더블록은 거래 기록을 분석해 탈취액을 8640만달러로 추산했다.",
+                "코인베이스의 3분기 영업이익의 약 1.4배다.",
+                "코인베이스는 정확한 탈취액을 공개하지 않았다.",
+                "코인베이스는 고객 자금에는 피해가 없다고 밝혔다."]
+        core = q.primary_headline_measure_core(title, " ".join(rows), DAY)
+        for term in ("더블록", "8640만달러", "추산", "3분기 영업이익", "공개하지", "고객 자금"):
+            self.assertIn(term, core)
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=core)))
+        self.assertTrue(q.source_core_fact_errors(dict(item((title, " ".join(rows))), telegram_core_fact=rows[2])))
+
     def test_closing_and_fiscal_aliases_require_existing_matching_receipts(self):
         proofs = [p for p in m.verified_event_aliases()
                   if p["message_id"] in (6382, 6384)]
