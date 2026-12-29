@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 197
+VERSION = 198
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5137,6 +5137,26 @@ def non_catalyst_context(title: str, body: str) -> str:
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if (re.search(r"공사|공단|공공기관", title + lead) and re.search(r"자회사", title)
+            and re.search(r"합병|통합", title) and re.search(r"경비|시설관리", lead)
+            and re.search(r"100%\s*.*보유|지분\s*100%", body)
+            and not re.search(r"상장사|코스피|코스닥|기업공개|민영화|매각\s*대금|합병\s*대가", title + lead)):
+        return "public_agency_internal_support_reorganisation_not_equity_event"
+    if (re.search(r"스타트업|창업", title) and re.search(r"지원\s*프로그램|지원사업|주관기관", lead)
+            and re.search(r"데모데이|비즈니스\s*미팅|투자\s*검토|협력\s*가능성", body)
+            and not quantified_business_action
+            and not re.search(r"투자\s*유치(?:에\s*성공|를?\s*완료|했)|투자\s*확정|펀드\s*결성|출자\s*결정|"
+                              r"\d[\d,.]*\s*(?:억|조)원\s*(?:규모의?\s*)?투자(?:를\s*)?유치", body)):
+        return "startup_support_promotion_without_committed_funding"
+    if (re.search(r"AI.*고용.*명암|AI.*신입.*좁은문", title, re.I)
+            and re.search(r"연구원|교수|논문|인터뷰", body)
+            and not re.search(r"고용보고서|고용통계|비농업|급여\s*통계|감원\s*(?:확정|발표)|실적\s*전망\s*하향", title)):
+        return "workplace_ai_feature_without_new_market_catalyst"
+    if (re.search(r"산업.*실태조사|양극화.{0,30}(?:특징|정책\s*방향)", lead)
+            and re.search(r"지난해|202[0-9]년", lead)
+            and not re.search(r"전망\s*(?:상향|하향)|가이던스|신규\s*수주|공급\s*계약|금리\s*결정|"
+                              r"증자|자사주|배당\s*결정|추가\s*관세|수출\s*통제|공장\s*폐쇄", title)):
+        return "retrospective_sector_structure_survey_not_current_market_catalyst"
     if (re.search(r"로봇", title) and re.search(r"공급|납품", title)
             and re.search(r"영업점|체험관|전시장|객장", lead)
             and re.search(r"웰니스|안내\s*로봇|공기\s*정화|방문\s*고객", body)
@@ -7197,26 +7217,31 @@ def reported_market_event(title: str, text: str, published: str) -> str:
 
 def military_list_action_terms(title: str, body: str, published: str) -> dict:
     """Bind a completed designation change to its issuer, legal list and action date."""
-    if (not re.search(r"국방부|펜타곤", title) or not re.search(r"명단|블랙리스트", title)
-            or re.search(r"검토|예정|요청|가능|전망|부인|정정|오보|철회|취소|\?", title)
-            or not re.search(r"1260\s*H", body, re.I)
+    if (not re.search(r"명단|블랙리스트", title)
+            or re.search(r"검토|예정|요청|가능|전망|부인|정정|오보|철회|취소", title)
             or not re.search(r"미국\s*국방부|미\s*국방부|美\s*국방부|펜타곤", title + " " + body[:600])):
         return {}
     issuers = set(re.findall(r"\b[A-Z][A-Z0-9]{2,9}\b", title)) - {"ADR", "NDAA", "USA", "DOD"}
-    if len(issuers) != 1:
+    if not issuers:
         return {}
-    issuer = next(iter(issuers))
     action = ("removed" if re.search(r"제외|삭제|해제", title) else
               "added" if re.search(r"편입|추가|재지정|지정", title) else "")
     if not action:
         return {}
     verb = r"제외|삭제|해제" if action == "removed" else r"편입|추가|재지정|지정"
     rows = source_sentences(source_reported_body(body))[:8]
-    actions = [row for row in rows if issuer in row and re.search(r"명단|블랙리스트", row)
-               and re.search(r"1260\s*H", row, re.I)
+    actions = [row for row in rows if re.search(r"명단|블랙리스트", row)
+               and (re.search(r"1260\s*H", row, re.I)
+                    or (re.search(r"중국\s*군사기업\s*명단", row)
+                        and re.search(r"미국\s*국방부|미\s*국방부|美\s*국방부|펜타곤", row)))
                and re.search(r"(?:" + verb + r")(?:했다|한다고\s*밝혔다|하기로\s*(?:했다|결정했다))", row)
-               and not re.search(r"경우|가능|예정|검토|반박|않았", row)]
+               and not re.search(r"경우|가능|예정|검토|반박|않았|\bBIS\b|Entity\s*List|상무부|재무부", row, re.I)]
+    matches = []
     for row in actions:
+        targets = [name for name in issuers if re.search(
+            r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?:를|을|에\s*대해|에\s*대한)", row)]
+        if len(targets) != 1:
+            continue
         dates = list(re.finditer(r"(?:(20\d{2})년\s*)?(?:(\d{1,2})월\s*)?(\d{1,2})일", row))
         for stamp in dates:
             day = recent_source_dateline(published, stamp[3])
@@ -7228,9 +7253,11 @@ def military_list_action_terms(title: str, body: str, published: str) -> dict:
                     continue
             except ValueError:
                 continue
-            return {"issuer": issuer, "agency": "us_dod", "list": "1260H",
-                    "action": action, "action_date": day.isoformat()}
-    return {}
+            terms = {"issuer": targets[0], "agency": "us_dod", "list": "1260H",
+                     "action": action, "action_date": day.isoformat()}
+            if terms not in matches:
+                matches.append(terms)
+    return matches[0] if len(matches) == 1 else {}
 
 
 def source_event_identity(alert: dict) -> str:

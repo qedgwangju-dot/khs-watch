@@ -6141,6 +6141,14 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"코스닥.*신규\s*상장", title):
+        total = next((r for r in rows if re.search(r"거래소.*신규\s*상장", r)
+                      and re.search(r"스팩\s*제외", r) and re.search(r"\d+개사.*지난해", r)), "")
+        delay = next((r for r in rows if re.search(r"\d+개사가.*상장을\s*연기", r)), "")
+        capital = next((r for r in rows if re.search(r"공모\s*금액은.*지난해.*올해", r)), "")
+        if total and delay and capital and (core := joined([total, delay, capital])):
+            return core
+
     if re.search(r"공습|충돌|전쟁|확전", title) and re.search(r"물류|해운|운항|항로", title):
         status = next((r for r in rows[:8] if re.search(r"운항\s*차질", r)
                        and re.search(r"확인되지\s*않|없", r)

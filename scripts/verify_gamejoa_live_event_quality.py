@@ -2253,6 +2253,51 @@ class ReceiptRepairQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_designation_without_section_number_or_agency_in_heading(self):
+        first = ("미 국방부, CXMT 중국 군사기업 명단 제외",
+                 "미국 국방부는 25일 CXMT를 1260H조 중국 군사기업 명단에서 제외했다.")
+        alternate = ("美, 中 CXMT 블랙리스트서 제외…삼성·SK 추격 속도",
+                     "미국 국방부는 현지시간 25일 연방관보 공고를 통해 중국 D램 제조사 CXMT를 중국 군사기업 명단에서 제외했다고 밝혔다.")
+        key = self.assert_one_release(first, alternate, "military_list_action")
+        for body in (
+            alternate[1].replace("미국 국방부", "미국 상무부").replace("중국 군사기업", "BIS 수출통제"),
+            alternate[1].replace("제외했다고 밝혔다", "제외를 검토하고 있다"),
+            alternate[1].replace("25일", "26일"),
+            alternate[1].replace("CXMT를", "SK를"),
+        ):
+            self.assertNotEqual(key, m.source_event_identity(item((alternate[0], body))))
+
+    def test_public_administration_and_support_promotion_are_not_stock_catalysts(self):
+        cases = [
+            ("공사 자회사 합병 통합법인 출범",
+             "공사가 경비와 시설관리 자회사를 합병한다. 공사는 두 회사의 지분 100%를 보유한다.",
+             "public_agency_internal_support_reorganisation_not_equity_event"),
+            ("AI 스타트업 글로벌 시장 진출 성과",
+             "창업 지원 프로그램은 데모데이와 비즈니스 미팅을 진행했다. 투자 검토와 협력 가능성을 논의했다.",
+             "startup_support_promotion_without_committed_funding"),
+            ("AI발 고용 명암…신입 좁은문",
+             "교수의 논문과 기업 인터뷰가 채용 변화를 설명했다.",
+             "workplace_ai_feature_without_new_market_catalyst"),
+            ("크리에이터 산업 매출 첫 6조 돌파",
+             "산업 실태조사 결과 지난해 산업 전체 매출액은 6조원이다.",
+             "retrospective_sector_structure_survey_not_current_market_catalyst"),
+        ]
+        for title, body, reason in cases:
+            self.assertEqual(m.non_catalyst_context(title, body), reason)
+        self.assertFalse(m.non_catalyst_context(cases[0][0], cases[0][1] + " 코스피 상장사와 통합한다."))
+        self.assertFalse(m.non_catalyst_context(cases[1][0], cases[1][1] + " 100억원 투자를 유치했다."))
+        self.assertFalse(m.non_catalyst_context("미국 비농업 고용보고서 발표", cases[2][1]))
+        self.assertFalse(m.non_catalyst_context("반도체 실적 전망 상향", cases[3][1]))
+
+    def test_ipo_summary_keeps_count_scope_and_capital_not_only_delays(self):
+        title = "올해 코스닥 신규 상장 12년만 최저"
+        rows = [
+            "한국거래소에 따르면 올해 코스닥 신규 상장 기업(스팩 제외)은 65개사로 지난해 84개보다 줄었다.",
+            "올해 상장을 추진한 16개사가 시장 변동성 때문에 상장을 연기한 영향이다.",
+            "공모 금액은 지난해 2조3천억원에서 올해 2조원으로 감소했다.",
+        ]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
     def test_designation_is_one_event_across_lanes_but_not_new_action(self):
         title = "美국방부, CXMT 中군사기업 명단서 제외"
         body = "미국 국방부는 25일 CXMT를 국방수권법 1260H조 중국 군사기업 명단에서 삭제한다고 밝혔다."
