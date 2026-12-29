@@ -57,7 +57,7 @@
   "last_scan_count": 8,
   "last_new_signal_count": 0,
   "alert_generated": false,
-  "updated_at_kst": "2026-12-30T03:17:40+09:00",
+  "updated_at_kst": "2026-12-30T05:27:50+09:00",
   "macbook_neo_watch": {
     "official_checked_date": "2026-12-30",
     "official_spec": "a18pro_8gb",
@@ -72,8 +72,7 @@
   },
   "source_status": "complete",
   "neo_source_health": {
-    "official_source": "a18pro_8gb",
-    "report_source": "not_checked",
-    "official_checked_date": "2026-12-30"
+    "official_source": "verified_today",
+    "report_source": "not_checked"
   }
 }
