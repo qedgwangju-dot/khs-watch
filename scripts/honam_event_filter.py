@@ -553,6 +553,22 @@ def _reviewed_policy_meeting_family(item):
         urls = {_local_url_identity(u) for u in entry.get("covered_article_urls", [])}
         urls.discard("")
         exact = _local_title_identity(title) in aliases
+        if family == "honam_airport_support_20261228_29" and 0 <= (pub-day).days <= 2:
+            # One reviewed Dec 28-29 support-area decision, not a new
+            # resident vote, funding decision, revised designation or final site.
+            flat = re.sub(r"\s+", "", title).replace("軍", "군")
+            same_decision = (
+                "광주군공항" in flat and "무안" in flat
+                and any(x in flat for x in ("이전주변지역", "이전부지주변지역", "이전지원지역", "지원지역"))
+                and any(x in flat for x in ("결정", "확정", "고시"))
+                and not any(x in flat for x in (
+                    "지원계획", "지원사업확정", "주민투표", "공청회", "최종선정",
+                    "추가지정", "재지정", "정정", "변경", "취소", "철회",
+                    "추가편입", "확대", "축소", "재검토", "반려", "예정", "검토"
+                ))
+            )
+            if same_decision:
+                return family
         # New reviewed milestone aliases are exact incident headlines, so a
         # known announcement with '고시' may be deduped. Unreviewed future
         # execution headlines must remain eligible, even on a reused URL.

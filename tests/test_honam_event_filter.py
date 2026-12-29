@@ -1335,5 +1335,32 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         keys=[hashlib.sha256(("family|"+family).encode()).hexdigest()[:28] for family in families]
         self.assertFalse([i for i in verified_intake_events({"seen_event_keys":keys}) if i.get("event_family") in families])
 
+
+    def test_dec29_support_area_reprints_do_not_replay_or_hide_followups(self):
+        family = "honam_airport_support_20261228_29"
+        pub = "Tue, 29 Dec 2026 10:56:00 +0900"
+        titles = (
+            "광주 군공항 이전주변지역 ‘무안군’ 확정…목포·신안 제외",
+            "광주 군공항 이전 주변지역에 무안군 결정…지원 계획 수립",
+            "광주 군공항 이전부지 주변지역 무안군 지정 고시",
+        )
+        items = [{"title":title,"published":pub,"source":"보도"} for title in titles]
+        for item in items:
+            self.assertEqual(_event_family(item),family)
+            self.assertEqual(_action_level(item),1)
+        for title in ("광주 군공항 이전 지원계획 확정·무안군 지원지역 결정",
+                      "광주 군공항 이전 주변지역 무안군 확대 변경 고시",
+                      "광주 군공항 이전 주민투표를 요구했다"):
+            self.assertNotEqual(_event_family(dict(items[0],title=title)),family)
+        key=hashlib.sha256(("family|"+family).encode()).hexdigest()[:28]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            alert,state,pending=(root/n for n in ("alert.json","state.json","pending.json"))
+            state.write_text(json.dumps({"seen_event_keys":[key],"event_action_levels":{key:2},"event_status_levels":{key:3}}),encoding="utf-8")
+            alert.write_text(json.dumps({"new_items":items,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+
 if __name__ == "__main__":
     unittest.main()
