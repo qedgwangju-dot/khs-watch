@@ -5141,6 +5141,21 @@ def non_catalyst_context(title: str, body: str) -> str:
     quantified_business_action = bool(re.search(
         r"(?:계약\s*금액|수주액|설비\s*투자|연결\s*매출|영업이익).{0,35}\d[\d,.]*\s*(?:억|조)\s*원|"
         r"매출액의\s*\d+(?:\.\d+)?%|(?:전국|전\s*영업점|전\s*매장).{0,25}(?:일괄|납품|공급|도입)\s*(?:계약|확정)", body))
+    if re.search(r"신년사|새해\s*포부|신년\s*덕담", title):
+        new_terms = any(
+            not PAST_ACTION.search(row)
+            and re.search(r"공시했|결의했|의결했|체결했|확정했|시행한다|상향했다|하향했다", row)
+            and re.search(r"투자|계약|배당|수주|관세|금리|가이던스|생산", row)
+            for row in source_sentences(title + ". " + lead)
+        )
+        if not new_terms:
+            return "new_year_aspiration_without_committed_market_change"
+    if (re.search(r"지주(?:회사|사)", title)
+            and re.search(r"소유\s*[·ㆍ/]\s*출자\s*현황.{0,15}수익\s*구조\s*분석", body)
+            and re.search(r"공정거래위원회|공정위", lead)
+            and not re.search(r"과징금|시정\s*명령|제재\s*(?:결정|부과)|고발|법안|시행령|"
+                              r"규정\s*(?:개정|신설)|배당\s*(?:결정|공시)|공개\s*매수|지분\s*매각\s*계약", title)):
+        return "annual_ownership_survey_without_new_enforcement_or_capital_action"
     if (LOCAL_AUTHORITY.search(title + " " + lead)
             and re.search(r"바우처|생활지원금|생계\s*급여|농식품\s*지원|주민\s*지원금", title)
             and re.search(r"가구|주민|취약\s*계층|주민센터|수급자", lead)
@@ -5169,6 +5184,8 @@ def non_catalyst_context(title: str, body: str) -> str:
                           r"(?:인수|합병|증자|계약).{0,25}(?:철회|취소|부결)", row)
                 or (re.search(r"\d{1,2}일|오늘|이날", row)
                     and re.search(r"체결했|승인했|완료했|종결했|거절했", row))
+                or (re.search(r"인수.*합의|합병\s*계약.*체결", row)
+                    and re.search(r"\d[\d,.]*\s*(?:조|억|만)?\s*(?:달러|원|유로)", title + " " + row))
                 or re.search(r"(?:주가|종가|장중|시간외|전일\s*대비).{0,35}\d+(?:\.\d+)?\s*%", row)
             )
             for row in source_sentences(body)

@@ -2253,6 +2253,63 @@ class ReceiptRepairQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
     check_delivery_proofs = LiveQuality.check_delivery_proofs
+    def test_annual_governance_survey_and_new_year_aspirations_need_fresh_actions(self):
+        cases = [
+            ("지주회사 총수 지분율 28.8%…상승 폭 최대",
+             "공정위가 2026년 지주회사 소유·출자 현황 및 수익구조 분석을 발표했다. 총수일가의 지배력을 살펴볼 필요가 있다고 밝혔다.",
+             "annual_ownership_survey_without_new_enforcement_or_capital_action"),
+            ("지주사 밖 계열사 85개 증가",
+             "공정거래위원회의 지주회사 소유·출자 현황 및 수익 구조 분석 결과다. 지난해 상표권 수익이 1조원으로 늘었다.",
+             "annual_ownership_survey_without_new_enforcement_or_capital_action"),
+            ("회장, 수출 성과 기술·사람에 재투자 [신년사]",
+             "회장은 신년사에서 기술과 사람에 대한 투자를 늘리겠다고 밝혔다. 지난해 수출은 1조달러였다.",
+             "new_year_aspiration_without_committed_market_change"),
+        ]
+        for title, body, reason in cases:
+            self.assertEqual(m.assess(title, body)["reason"], reason)
+        self.assertFalse(m.non_catalyst_context("지주회사에 과징금 부과", cases[0][1]))
+        self.assertFalse(m.non_catalyst_context(cases[2][0],
+                         "회사는 신규 생산시설 투자금 2조원을 확정했다고 발표했다."))
+
+    def test_disclosed_merger_terms_are_not_blocked_as_risk_recap(self):
+        title = "C.H.로빈슨, RXO 58억달러 인수 합의 후 주식 희석 우려"
+        body = "기업가치 58억달러의 RXO를 현금·주식으로 인수하기로 합의하면서 희석 우려가 커졌다."
+        self.assertFalse(m.non_catalyst_context(title, body))
+
+    def test_distress_policy_and_buyback_summaries_preserve_material_limits(self):
+        cases = [
+            ("항공부품사, 현금 확보·CB 대응 과제",
+             ["이에 현금성자산은 연초 258억원에서 9월 말 17억원으로 급감했다.",
+              "외부 투자자가 보유한 CB는 액면 기준 615억원이 남아 있다.",
+              "두 CB는 올해 9월부터 3개월마다 연 5.5% 수익률로 조기상환청구권 행사가 가능하다.",
+              "만기도 내년 9~10월에 도래한다."]),
+            ("보험사 사업비 직접규제…준비금 39조 축소",
+             ["이에 금융위는 올해 말 결산부터 준비금을 계산할 때 음수인 보험부채를 0원으로 간주한다.",
+              "올해 9월 말 기준 개편안을 적용하면 준비금은 약 39조원 줄어든다.",
+              "금융위는 내년 1월부터 분급제를 시행하고 보험업법 개정을 추진한다.",
+              "이번 개선으로 모든 보험사가 배당을 재개할 수 있는 것은 아니다."]),
+            ("농기계 업체 회생 신청…정부 금융 지원",
+             ["대동은 18일 서울회생법원에 회생절차 개시를 신청했다.",
+              "정부는 내년도 농기계 융자금 3890억원을 신속히 집행할 계획이다.",
+              "3890억원은 업계 전체를 대상으로 한 두 사업의 융자 규모다.",
+              "정부는 대동 관련 업체의 별도 배정액이나 우대 조건을 밝히지 않았다."]),
+            ("삐아, 20억 규모 자사주 취득 신탁계약",
+             ["삐아는 소각 목적으로 20억원 자사주 취득 신탁계약을 체결했다고 29일 공시했다.",
+              "계약 기간은 내년 6월 28일까지다."]),
+        ]
+        for title, rows in cases:
+            with self.subTest(title=title):
+                expected = " ".join(rows).removeprefix("이에 ")
+                self.assertEqual(q.material_detail_core(title, rows), expected)
+                a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[0])
+                self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                              q.source_core_fact_errors(a))
+        title, rows = cases[0]
+        self.assertEqual(q.material_detail_core(title, [
+            "보유 현금이 급감한 가운데 615억원 규모 CB의 조기상환청구 시기가 겹쳤다.",
+            *rows,
+        ]), " ".join(rows).removeprefix("이에 "))
+
     def test_household_benefits_and_administration_recap_are_not_market_news(self):
         cases = [
             ("전주시, 내년 농식품바우처 25% 인상",
