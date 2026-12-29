@@ -2251,6 +2251,56 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_attraction_staffing_is_not_a_funded_investment(self):
+        title = "경제자유구역청, 투자 유망기업에 전담 전문관 배정"
+        body = "경자청은 전문관 5명을 배치했다. 투자 의향 기업과 MOU 단계 기업의 상담을 맡는다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "investment_attraction_staffing_without_committed_market_execution")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 오늘 상장기업은 2000억원 공급 계약을 체결했다고 공시했다."))
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 이번 투자 예산 5000억원을 확정했다."))
+
+    def test_annual_platform_usage_roundup_needs_a_public_market_execution(self):
+        title = "알파, 올해 80억원 투자 유치…누적 전자처방 100만건 돌파"
+        body = "플랫폼 기업 알파는 올해 투자 유치로 누적 투자액 227억원을 기록했다."
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "annual_service_funding_and_usage_roundup_without_public_market_execution")
+        for extra in (" 상장기업이 지분을 취득했다고 공시했다.",
+                      " 기업공개 공모 신청을 완료했다.",
+                      " 이번 시리즈 B 투자 라운드를 마감했다.",
+                      " 오늘 300억원 공급 계약을 체결했다고 공시했다."):
+            self.assertFalse(m.non_catalyst_context(title, body + extra))
+        self.assertFalse(m.non_catalyst_context(title.replace("80억원", "2000억원"), body))
+        self.assertFalse(m.non_catalyst_context(title.replace("80억원", "1조원"), body))
+
+    def test_annual_profit_growth_keeps_a_downward_forecast_revision(self):
+        title = '교보證 "삼성전자, 내년 영업익 591兆 전망…목표가 유지"'
+        forecast = ("최보영 교보증권 연구원은 29일 리포트를 통해 삼성전자의 올해 영업이익을 "
+                    "379조9000억원, 내년 영업이익은 55.7% 늘어난 591조5000억원으로 추산했다.")
+        revision = ('최 연구원은 "SSD 주문 둔화를 반영해 내년 영업이익 추정치를 기존 '
+                    '644조2000억원에서 8.2% 하향했다"고 설명했다.')
+        expected = forecast + " " + revision
+        self.assertEqual(q.material_detail_core(title, [forecast, revision]), expected)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, expected)), telegram_core_fact=forecast)))
+        for changed in (revision.replace("최 연구원", "김 연구원"), revision.replace("내년", "올해")):
+            self.assertFalse(q.material_detail_core(title, [forecast, changed]))
+
+    def test_demand_forecast_keeps_attribution_base_year_and_target_year(self):
+        title = "주문형 칩 HBM 수요, 2028년까지 35배…다음은 용량"
+        forecast = ("29일 시장조사업체 카운터포인트리서치는 오는 2028년 AI 서버용 ASIC의 "
+                    "HBM 비트 수요가 2024년 대비 약 35배 증가할 것으로 내다봤다.")
+        mix = ("2028년에는 HBM3E가 56.3%로 과반을 차지할 것으로 예상되며, "
+               "HBM4는 22.1%, HBM4E는 15.6%의 비중이 예상된다.")
+        capacity = "AI 추론 서비스의 확대로 메모리 용량의 중요성이 점차 높아질 것으로 보인다."
+        expected = " ".join((forecast, mix, capacity))
+        self.assertEqual(q.material_detail_core(title, [forecast, mix, capacity]), expected)
+        self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(
+            dict(item((title, expected)), telegram_core_fact=capacity)))
+        self.assertFalse(q.material_detail_core(title, [forecast.replace("2024년 대비", "향후")]))
+        self.assertFalse(q.material_detail_core(title, [forecast.replace("내다봤다", "집계됐다")]))
+
     def test_reviewed_cmo_revision_aliases_require_both_receipt_and_exact_body(self):
         proofs = [p for p in m.verified_event_aliases()
                   if p["source_event_identity"] == "source_event:v2:commercial_order:18832bcc7342b360709fcd900322d20544b2d9c72091d58ff4ed62f3c94f6492"]

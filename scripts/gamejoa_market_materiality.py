@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 219
+VERSION = 220
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5180,6 +5180,28 @@ def non_catalyst_context(title: str, body: str) -> str:
                       r"신규\s*투자.*확정|발주.*확정|실적을\s*발표", row)
         for row in source_sentences(body)
     )
+    if (re.search(r"전담\s*(?:전문관|직원|담당자).*(?:배정|배치)|투자유치\s*책임관리제", title)
+            and re.search(r"경제자유구역청|경자청|지자체|시청|도청", title + " " + lead)
+            and not commercial_award and not foreground_execution and not fresh_execution):
+        return "investment_attraction_staffing_without_committed_market_execution"
+    annual_service_funding = (
+        re.search(r"올해|연간", title) and re.search(r"투자\s*유치", title)
+        and re.search(r"누적.*(?:처방|가입자|이용자|회원|다운로드)", title)
+        and re.search(r"플랫폼\s*기업|스타트업|창업기업", lead)
+    )
+    if annual_service_funding:
+        major_funding = any(
+            amount[2] == "원" and Decimal(korean_amount_value(amount[1]) or "0") >= 100000000000
+            for amount in re.finditer(SOURCE_MONEY, title)
+        )
+        public_execution = re.search(
+            r"상장사|상장\s*기업|코스피|코스닥|공시|"
+            r"(?:기업공개|IPO).{0,20}(?:신청|승인|공모)|"
+            r"(?:신규|이번).{0,25}(?:시리즈\s*[A-F]|투자\s*라운드).{0,25}(?:완료|마감)",
+            title + " " + lead, re.I,
+        )
+        if not major_funding and not public_execution and not commercial_award and not fresh_execution:
+            return "annual_service_funding_and_usage_roundup_without_public_market_execution"
     if (re.search(r"논문.*채택|학회.*논문|학술대회.*논문", title)
             and not commercial_award and not fresh_execution
             and not re.search(r"상용\s*제품.*출시|양산.*개시|고객사.*도입|임상\s*[123]상.*결과", lead)):

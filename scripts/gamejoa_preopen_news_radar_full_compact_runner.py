@@ -6142,6 +6142,31 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"영업익|영업이익|실적", title) and re.search(r"전망|추정", title):
+        for index, row in enumerate(rows[:10]):
+            if not (re.search(r"증권\s*연구원은.*리포트|증권은.*리포트", row)
+                    and re.search(r"내년\s*영업이익.*억원.*(?:추산|전망|예상)", row)
+                    and korean_title_core_aligned(title, row)):
+                continue
+            owner = re.match(r"([가-힣]{2,4})\s+\S*증권\s*연구원", row)
+            revision = next((r for r in rows[index + 1:index + 3]
+                             if re.search(r"내년\s*영업이익\s*추정치를\s*기존.*억원에서.*%.*(?:하향|상향)", r)
+                             and owner and re.match(re.escape(owner[1][0]) + r"\s*연구원은", r)), "")
+            if revision:
+                return joined([row, revision])
+
+    if re.search(r"HBM", title, re.I) and re.search(r"수요", title):
+        forecast = next((r for r in rows[:12]
+                         if re.search(r"시장조사업체.*(?:리서치|연구소)", r)
+                         and re.search(r"20\d{2}년.*HBM.*수요.*20\d{2}년\s*대비.*\d+(?:\.\d+)?배", r, re.I)
+                         and re.search(r"내다봤|예상했|전망했", r)), "")
+        if forecast:
+            mix = next((r for r in rows[:16]
+                        if re.search(r"20\d{2}년에는.*HBM3E.*%.*HBM4.*%.*(?:예상|전망)", r, re.I)), "")
+            capacity = next((r for r in rows[:18]
+                             if re.search(r"AI\s*추론.*메모리\s*용량.*중요성.*보인다", r)), "")
+            return joined([forecast, mix, capacity])
+
     if re.search(r"계약", title) and re.search(r"증액|감액|변경", title):
         action = next((r for r in rows[:10] if re.search(r"계약\s*금액을.*억원.*(?:확정|변경).*공시했다", r)), "")
         change = next((r for r in rows[:10] if re.search(r"당시.*계약\s*금액.*억원.*발표.*억원.*(?:증액|감액)", r)), "")
