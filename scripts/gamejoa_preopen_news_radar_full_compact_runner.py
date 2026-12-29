@@ -6991,11 +6991,11 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
         contract = source_headline_event_fact(title, body, published)
         if contract and "매출" in contract and "%" in contract and re.search(r"계약\s*기간|까지", contract):
             return contract
-    if announcement := headline_money_announcement_core(title, source_rows):
-        return announcement
     rows = market_materiality.source_sentences(source)
     if detail := material_detail_core(title, rows):
         return detail
+    if announcement := headline_money_announcement_core(title, source_rows):
+        return announcement
     if focused := headline_population_core(title, rows):
         return focused
 

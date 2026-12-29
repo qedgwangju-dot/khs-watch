@@ -2861,6 +2861,11 @@ class ReceiptRepairQuality(unittest.TestCase):
         same_day = rows.copy()
         same_day[2] = "주식 취득 예정일은 공시 당일이다."
         self.assertIn(same_day[2], q.material_detail_core(title, same_day))
+        investment_title = title.replace("계열사 베타", "베타투자조합")
+        investment_body = " ".join(same_day).replace("계열사 베타", "베타투자조합").replace("베타 지분율", "베타투자조합 지분율")
+        full_core = q.primary_headline_measure_core(investment_title, investment_body, DAY)
+        for required in ("41억원", "51%", "취득 예정일은 공시 당일"):
+            self.assertIn(required, full_core)
         a = dict(item((title, " ".join(rows))), telegram_core_fact=rows[1])
         self.assertIn("headline_primary_amount_period_or_population_mismatch", q.source_core_fact_errors(a))
 
