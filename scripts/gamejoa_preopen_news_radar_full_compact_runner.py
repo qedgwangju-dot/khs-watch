@@ -6142,6 +6142,30 @@ def material_detail_core(title: str, rows: list[str]) -> str:
         # shorter side fact that omits the deal's conditions.
         return value if core_sentence_is_complete(value, limit=4096) else ""
 
+    if re.search(r"물류센터", title) and re.search(r"인수|매입", title):
+        action = next((r for r in rows[:6] if re.search(r"물류센터.*인수했다고.*밝혔다", r)), "")
+        consideration = next((r for r in rows[:9] if re.search(r"총\s*매입가.*\d.*억원", r)), "")
+        scope = next((r for r in rows[:8] if re.search(r"물류센터.*총면적", r)), "")
+        if action and consideration:
+            return joined([action, consideration, scope])
+
+    if re.search(r"스마트폰|AI폰", title):
+        observed = next((r for r in rows[:5] if re.search(r"카운터포인트리서치에\s*따르면.*분기.*국내.*판매량.*비중.*집계", r)), "")
+        change = next((r for r in rows[:7] if re.search(r"지난해\s*같은\s*기간.*%.*포인트.*(?:상승|하락)", r)), "")
+        global_share = next((r for r in rows[:8] if re.search(r"같은\s*기간\s*글로벌.*판매\s*비중.*%.*에서.*%", r)), "")
+        if observed and change and global_share:
+            return joined([observed, change, global_share])
+
+    if re.search(r"기업.*자금조달|직접금융", title):
+        exception = next((r for r in rows[:5] if re.search(r"유상증자를\s*제외하면.*조달.*감소", r)), "")
+        total = next((r for r in rows[:7] if re.search(r"금융감독원.*직접금융\s*조달실적.*총.*집계", r)), "")
+        index = rows.index(total) if total else -1
+        movement = rows[index + 1] if index >= 0 and index + 1 < len(rows) else ""
+        bonds = next((r for r in rows if re.search(r"^회사채\s*발행실적.*전월.*대비.*감소", r)), "")
+        if exception and total and bonds and re.search(r"^전월\s*대비.*감소.*%", movement):
+            total = re.sub(r"금융감독원이\s*\d+일\s*발표한\s*", "금감원의 ", total)
+            return joined([exception, total, movement, bonds])
+
     if re.search(r"공급\s*계약.*해지|해지.*공급\s*계약", title):
         action = next((r for r in rows[:5] if re.search(r"공급\s*계약.*해지.*공시", r)
                        and korean_title_core_aligned(title, r)), "")

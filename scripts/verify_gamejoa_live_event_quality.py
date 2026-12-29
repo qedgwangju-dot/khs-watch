@@ -2251,6 +2251,62 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_holiday_brand_sales_are_not_issuer_earnings(self):
+        title = "외식 브랜드 연휴 매출 200억원 돌파"
+        body = ("레스토랑 브랜드는 크리스마스 나흘간 매출 200억원을 기록했다. "
+                "전국 매장 방문객은 20% 늘었으며 예약과 시즌 메뉴 판매가 증가했다.")
+        reason = "holiday_brand_sales_promotion_not_issuer_results"
+        self.assertEqual(m.retail_metric_scope_reason(title, body), reason)
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        self.assertFalse(m.retail_metric_scope_reason(
+            "외식기업 분기 연결 매출 2조원",
+            body + " 회사의 분기 연결 매출은 2조원, 영업이익은 500억원이다."))
+        self.assertFalse(m.retail_metric_scope_reason(
+            "외식 브랜드 공급 계약 체결", body + " 회사가 공급 계약을 체결했다고 공시했다."))
+
+    def test_donation_and_private_operator_results_need_market_transmission(self):
+        title = "국민연금, 지역사회 상생형 햇빛발전소 설립"
+        body = ("국민연금은 사옥 옥상을 협동조합에 임대했다. "
+                "임직원과 주민 출자, KB금융 기부금으로 설립했다. "
+                "수익은 사회공헌기금으로 지역사회에 환원한다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "donation_funded_community_project_not_market_capital_action")
+        self.assertEqual(m.assess(title, body)["disposition"], "exclude")
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 상장사와 500억원 공급 계약을 체결했다고 공시했다."))
+        private_title = "사모펀드 리조트 정상화…영업손실 축소"
+        private = ("사모펀드가 인수한 카지노 리조트의 실적이 개선됐다. "
+                   "회계연도 매출 5148억원, 영업손실 37억원을 기록했다. "
+                   "지난해 11월 1조2700억원 PF 차환에 성공했다.")
+        self.assertEqual(m.non_catalyst_context(private_title, private),
+                         "private_consumer_operator_results_without_public_market_event")
+        self.assertFalse(m.non_catalyst_context(
+            private_title, private + " 상장 모기업의 연결 실적에 포함됐다."))
+        self.assertFalse(m.non_catalyst_context(
+            private_title, private + " 오늘 대출 차환에 실패해 채무불이행을 발표했다."))
+
+    def test_new_transaction_and_adoption_metrics_keep_basis(self):
+        title = "물류센터 5곳 인수"
+        rows = ["하인즈는 물류센터 5곳을 인수했다고 29일 밝혔다.",
+                "이번 거래의 총 매입가는 약 4042억원이다.",
+                "물류센터 5곳의 총면적은 약 20만5000제곱미터다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+        title = "국내 스마트폰 10대 중 9대는 AI폰"
+        rows = ["카운터포인트리서치에 따르면 3분기 국내 스마트폰 판매량 중 AI폰 비중은 90%로 집계됐다.",
+                "지난해 같은 기간 75%보다 15%포인트 상승했다.",
+                "같은 기간 글로벌 AI폰 판매 비중은 35%에서 42%로 늘었다."]
+        self.assertEqual(q.material_detail_core(title, rows), " ".join(rows))
+
+    def test_direct_financing_summary_preserves_decline_and_exception(self):
+        title = "유상증자 빼면…기업 자금조달 전방위 축소"
+        rows = ["대규모 유상증자를 제외하면 모든 분야에서 조달 규모가 감소했다.",
+                "금융감독원이 29일 발표한 11월 직접금융 조달실적은 총 32조1595억원으로 집계됐다.",
+                "전월 대비 1조3470억원 감소(4.0% 감소)한 규모다.",
+                "회사채 발행실적은 29조2033억원으로 전월 대비 8.2% 감소했다."]
+        core = q.material_detail_core(title, rows)
+        for phrase in ("유상증자를 제외하면", "32조1595억원", "4.0%", "회사채", "8.2%"):
+            self.assertIn(phrase, core)
+
     def test_tax_receipt_upgrade_requires_existing_sent_source(self):
         proofs = [p for p in m.verified_event_aliases()
                   if p["message_id"] in (6378, 6379)
