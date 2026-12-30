@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 228
+VERSION = 229
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5824,6 +5824,13 @@ def foreground_noise_reason(title: str, body: str) -> str:
         return "publisher_ai_reaction_without_new_sourced_event"
     hard_action = re.search(r"수주|공급계약|납품계약|실적|가이던스|투자\s*확정|양산\s*개시|"
                             r"매출액|영업이익|규제\s*시행|법안\s*통과", title)
+    if (re.search(r"특화주택|고령자복지주택|일자리연계형\s*지원주택", title)
+            and re.search(r"공모사업|사업을\s*선정|공공임대주택", lead)
+            and not re.search(r"수주|낙찰|시공\s*계약|계약\s*체결|사업비|착공|규제\s*시행", title)):
+        return "public_housing_allocation_without_market_execution"
+    if (re.search(r"누적\s*(?:투자|보육|지원)\s*기업", title)
+            and not re.search(r"수주|공급\s*계약|신규\s*펀드|출자\s*확정|자금\s*유치|공모가|영업이익", title)):
+        return "portfolio_count_review_without_new_market_transaction"
     if (re.search(r"체어|안마|매트|정수기|냉장고|청소기", title)
             and re.search(r"판매(?:량|액)?.{0,25}\d[\d.]*%", title)
             and re.search(r"제품군|소비자|제품\s*경쟁력", lead)

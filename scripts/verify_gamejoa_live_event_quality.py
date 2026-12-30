@@ -2397,6 +2397,23 @@ class LiveQuality(unittest.TestCase):
         self.assertNotEqual(m.foreground_noise_reason("정부, 재생에너지 전력망 6.8GW 조기 접속", body.split("지주회사")[0]),
                             "multi_issue_digest_without_single_event_scope")
 
+    def test_public_housing_allocation_needs_business_execution(self):
+        title = "서울 강서 하남 등에 청년특화주택 982가구 공급"
+        body = "국토교통부는 하반기 특화주택 공모사업을 통해 공공임대주택 사업을 선정했다고 30일 밝혔다."
+        reason = "public_housing_allocation_without_market_execution"
+        self.assertEqual(m.foreground_noise_reason(title, body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("알파건설, 청년특화주택 600억원 시공계약 체결", body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("전국 주택 공급 규제 완화 시행", body), reason)
+
+    def test_cumulative_portfolio_count_is_not_a_current_capital_action(self):
+        title = "알파기술지주, 누적 투자기업 143개사 사업화 저변 확대"
+        body = ("대표는 올해 투자와 회수에서 성과를 거뒀으며 앞으로 생태계를 이끄는 기관 역할을 다하겠다고 말했다. "
+                "올해 투자기업 5곳 중 한 곳이 코스닥에 상장했다.")
+        reason = "portfolio_count_review_without_new_market_transaction"
+        self.assertEqual(m.foreground_noise_reason(title, body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("알파기술지주, 1조원 신규 펀드 결성 확정", body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("알파기술지주 투자기업, 600억원 공급계약 수주", body), reason)
+
     def test_single_consumer_product_growth_needs_issuer_financial_scope(self):
         title = "알파헬스, 순환 체어 11월 판매량 114% 증가"
         body = "알파헬스는 순환 체어 판매량이 전월 대비 114% 증가했다고 밝혔다. 소비자 관심에 제품군을 확대한다."
