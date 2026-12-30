@@ -18,7 +18,8 @@
       "motir:ATCLe0854704d:172329",
       "motir:ATCLe0854704d:172347",
       "motir:ATCLe0854704d:172392",
-      "motir:ATCLe0854704d:172393"
+      "motir:ATCLe0854704d:172393",
+      "motir:ATCLe0854704d:172600"
     ],
     "kepco_notice": [
       "kepco:2872"
@@ -65,25 +66,7 @@
     "failed": {},
     "complete": true
   },
-  "pending_delivery": {
-    "motir:ATCLe0854704d:172600": {
-      "document": {
-        "id": "motir:ATCLe0854704d:172600",
-        "title": "(설명자료)15차 석유 최고가격은 결정된 바 없습니다",
-        "url": "https://www.motir.go.kr/kor/article/ATCLe0854704d/172600/view?mno=&pageIndex=1",
-        "source": "motir_clarification",
-        "category": "oil_cap",
-        "list_date": null,
-        "published": "2026-12-30",
-        "stage": "정유사 주유소 공급가격 상한(소비자 주유소 가격 아님)",
-        "prices": {}
-      },
-      "status": "sending",
-      "discovered_at_kst": "2026-12-30T15:07:18+09:00",
-      "attempt_run_id": "52766659847",
-      "last_attempt_kst": "2026-12-30T23:09:38+09:00"
-    }
-  },
+  "pending_delivery": {},
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
@@ -119,6 +102,13 @@
       "message_id_present": true,
       "receipt_sha256": "d11494bdd51dc68cfaf64e53b7fa567b16bdebdff289461441af6f0f879c3977",
       "run_id": "51632166016"
+    },
+    "motir:ATCLe0854704d:172600": {
+      "confirmed_at_kst": "2026-12-30T23:09:40+09:00",
+      "chat_match": true,
+      "message_id_present": true,
+      "receipt_sha256": "c19a5ee6d9c68da1a3768b4b7bfb5448b4894251011594df7e1d6dc42278f79a",
+      "run_id": "52766659847"
     }
   }
 }
