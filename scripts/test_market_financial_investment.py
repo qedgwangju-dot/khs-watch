@@ -1,4 +1,5 @@
-"""Financial-investment display from preserved/provider-defined fields; no network."""
+"""Institutional subgroups from preserved/provider-defined fields; no network."""
+import asyncio
 from collections import deque
 import copy
 import html
@@ -8,7 +9,7 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import requests
 import kospi_shock_episode_watch as watch
@@ -66,6 +67,126 @@ class FinancialInvestment(unittest.TestCase):
             block = {"source_tr": "t1602", "기관": 100, "금융투자": value, "source_row": {"sv_01": value}}
             self.assertIsNone(subgroup_value(block, "금융투자"))
 
+    def pension_point(self, ts, value, *, code="", financial=0, foreign=0,
+                      request=("1", "001", "U")):
+        provider = {"time": watch.fmt_clock(ts).replace(":", "") + "00",
+                    "sv_17": foreign, "sv_18": 0, "sv_08": -foreign, "sv_03": 0,
+                    "sv_01": financial, "sv_06": value, "sv_11": 2900, "sv_00": 2400}
+        body = {"t1602OutBlock": {"ex_upcode": request[2]+request[1], "jjcode_06": code},
+                "t1602OutBlock1": [provider]}
+        with patch.object(watch, "ls_post", return_value=body) as post, \
+                patch.object(watch.time, "time", return_value=ts+1):
+            spot = watch.investor_current("unused", *request)
+        post.assert_called_once()
+        self.assertEqual(post.call_args.args[3]["t1602InBlock"]["gubun1"], "2")
+        self.assertEqual(spot["sample_ts"], ts)
+        return {"ts": ts+1, "현물": spot}
+
+    def test_pension_only_uses_integrated_kospi_spot_net_amount(self):
+        for request in [("3", "301", "U"), ("4", "900", "K"), ("1", "001", "K")]:
+            self.assertNotIn("연기금", self.pension_point(NOW, 5000, request=request)["현물"])
+        self.assertNotIn("연기금", watch.KOSDAQ_SURGE_ACTORS)
+        self.assertNotIn("연기금", DISPLAY_ACTORS)
+        zero = self.pension_point(START, 0)["현물"]
+        self.assertEqual(subgroup_value(zero, "연기금"), 0)
+        for value, code in [(None, ""), ("", ""), ("NaN", ""), ("inf", ""), (True, ""), (1200, "0001")]:
+            block = self.pension_point(NOW, value, code=code)["현물"]
+            self.assertIsNone(block["연기금"])
+            self.assertFalse(block["actor_quality"]["연기금"]["verified"])
+        valid = self.pension_point(NOW, 1000, code="0006")["현물"]
+        self.assertEqual(subgroup_value(valid, "연기금"), 1000)
+        for bad in [{"연기금": 2000}, {"source_row": {}}, {"source_tr": "t8463"},
+                    {"returned_ex_upcode": "K001"}, {"unit": "주"}, {"gubun1": "1"}]:
+            self.assertIsNone(subgroup_value({**valid, **bad}, "연기금"))
+
+    def test_pension_900_boundary_uses_delta_even_if_cumulative_is_negative(self):
+        start = self.pension_point(START, -1200)
+        for amount, expected in [(0, False), (300, False), (899, False), (900, True), (910, True)]:
+            end = self.pension_point(NOW, -1200+amount)
+            for point, future in [(start, 0), (end, 5000)]:
+                point["선물"] = {**point["현물"], "연기금": future, "source_row": {"sv_06": future}}
+            signals = watch.flow_surge_candidates([start, end], NOW+1, START-60)
+            self.assertEqual([s["actor"] for s in signals], ["연기금"] if expected else [])
+            if expected:
+                signal = signals[0]
+                self.assertEqual((signal["spot"], signal["mode"]), (amount, "현물 중심"))
+                self.assertIsNone(signal["futures"])
+                self.assertIsNone(signal["futures_window"])
+        self.assertFalse(watch.flow_surge_candidates([start, end], NOW+31, START-60))
+        rows = [self.pension_point(START, 2500), self.pension_point(NOW, 2501)]
+        self.assertFalse(watch.flow_surge_candidates(rows, NOW+1, START-60))
+
+    def test_other_kospi_alerts_show_same_pension_delta_without_adding_to_parent(self):
+        w = watch.Watch("unused", [], "", False)
+        for value, display in [(25, "-25억원"), (50, "+0억원"), (None, "확인 불가")]:
+            rows = [self.pension_point(START, 50),
+                    self.pension_point(NOW, value, financial=930, foreign=960)]
+            signals = watch.flow_surge_candidates(rows, NOW+1, START-60)
+            self.assertEqual({s["actor"] for s in signals}, {"외국인", "금융투자"})
+            for signal in signals:
+                text = w.build_flow_surge_alert(signal, NOW+1)
+                self.assertIn(f"• 연기금(기관계 내): <b>{display}</b>", text)
+                self.assertIn("• 기관계: <b>" + watch.fmt_eok(0) + "</b>", text)
+
+    def test_pension_confirmation_handoff_delivery_and_actor_cooldown(self):
+        def worker():
+            w = watch.Watch("unused", [], "", False)
+            w.session_open_ts, w.session_close_ts = START-60, NOW+3600
+            w.session_continuous_end_ts = NOW+3000
+            w._try_send_event = AsyncMock(return_value=81006)
+            w._surge_industry_context = AsyncMock(return_value=None)
+            w._record_delivery = Mock()
+            w._checkpoint_handoff = Mock()
+            return w
+
+        w = worker()
+        w.surge_sent_at["금융투자"] = NOW
+        w.flows.extend([self.pension_point(START, -1000), self.pension_point(NOW, -100)])
+        asyncio.run(w.maybe_alert_flow_surge(NOW+1))
+        w._try_send_event.assert_not_awaited()
+        path = Path(self.temp.name) / "handoff.json"
+        with patch.object(watch.time, "time", return_value=NOW+2):
+            w.save_handoff(path)
+            w = worker()
+            w.load_handoff(path)
+        self.assertIn("연기금", w.surge_pending)
+        for delay, value in [(5, -100), (10, -100), (15, -99)]:
+            w.flows.append(self.pension_point(NOW+delay, value))
+            asyncio.run(w.maybe_alert_flow_surge(NOW+delay+1))
+            if delay < 15:
+                w._try_send_event.assert_not_awaited()
+        w._try_send_event.assert_awaited_once()
+        stage, context, _, text = w._try_send_event.await_args.args
+        self.assertEqual((stage, context["market"], context["actor"]), ("flow_surge", "KOSPI", "연기금"))
+        self.assertIn("연기금(기관 내)", text)
+        self.assertIn("• 연기금(기관계 내): <b>+901억원</b>", text)
+        self.assertIn("현물 900억원 이상", text)
+        self.assertNotIn("현물 300억원", text)
+        self.assertLessEqual(len(text), 4096)
+        evidence = w._record_delivery.call_args.kwargs["evidence"]
+        self.assertEqual(evidence["spot_5m_by_investor_eok"]["연기금"], 901)
+        self.assertEqual(evidence["confirmation_first"]["end_values"], {"spot": -100})
+        self.assertEqual(evidence["confirmation_second"]["end_values"], {"spot": -99})
+        with patch.object(watch.time, "time", return_value=NOW+17):
+            w.save_handoff(path)
+            w = worker()
+            w.load_handoff(path)
+        self.assertEqual(w.surge_sent_at["연기금"], NOW+16)
+        for delay in (20, 30):
+            w.flows.append(self.pension_point(NOW+delay, -100+delay))
+            asyncio.run(w.maybe_alert_flow_surge(NOW+delay+1))
+        w._try_send_event.assert_not_awaited()
+
+    def test_pension_and_financial_signals_are_independent_on_the_same_pair(self):
+        start = self.pension_point(START, 0)
+        end = self.pension_point(NOW, 900, financial=900)
+        signals = watch.flow_surge_candidates([start, end], NOW+1, START-60)
+        self.assertEqual({s["actor"] for s in signals}, {"금융투자", "연기금"})
+        del start["현물"]["source_row"]["sv_06"]
+        signals = watch.flow_surge_candidates([start, end], NOW+1, START-60)
+        self.assertEqual([s["actor"] for s in signals], ["금융투자"])
+        self.assertIsNone(signals[0]["spot_deltas"]["연기금"])
+
     def test_exact_future_code_amount_and_integer_volume_in_both_markets(self):
         for market in ("KOSPI", "KOSDAQ"):
             row = channels.parse_futures(future(market), market, NOW+1)
@@ -119,7 +240,7 @@ class FinancialInvestment(unittest.TestCase):
         self.assertIn("금융투자", DISPLAY_ACTORS)
         self.assertNotIn("금융투자", ALERT_ACTORS)
 
-    def test_both_market_surge_bodies_show_five_aligned_cash_investors(self):
+    def test_both_market_surge_bodies_show_aligned_cash_investors(self):
         def cash_row(ts, market, personal, foreign, institution, financial, trust):
             fields = {"sv_08": personal, "sv_17": foreign, "sv_18": institution,
                       "sv_01": financial, "sv_03": trust}
@@ -145,7 +266,12 @@ class FinancialInvestment(unittest.TestCase):
                 text = w.build_kosdaq_flow_surge_alert("외국인", 1000, pair, NOW+1)
             positions = [text.index(item) for item in expected]
             self.assertEqual(positions, sorted(positions), market)
-            self.assertIn("금융투자·투신은 기관계 안의 하위 항목", text)
+            if market == "KOSPI":
+                self.assertIn("금융투자·투신·연기금은 기관계 안의 하위 항목", text)
+                self.assertIn("• 연기금(기관계 내): <b>확인 불가</b>", text)
+            else:
+                self.assertIn("금융투자·투신은 기관계 안의 하위 항목", text)
+                self.assertNotIn("연기금", text)
             self.assertLessEqual(len(html.unescape(re.sub("<[^>]+>", "", text))), 4096)
 
             rows[-1]["현물"]["source_row"]["sv_01"] = None
@@ -163,7 +289,7 @@ class FinancialInvestment(unittest.TestCase):
         text = watch.Watch("unused", [], "", False).build_flow_surge_alert(
             {"actor": "외국인", "mode": "선물 중심", "futures": 1400,
              "futures_window": (START, NOW), "spot": None, "spot_window": None}, NOW+1)
-        for label in ("개인", "외국인", "기관계", "금융투자(기관계 내)", "투신(기관계 내)"):
+        for label in ("개인", "외국인", "기관계", "금융투자(기관계 내)", "투신(기관계 내)", "연기금(기관계 내)"):
             self.assertIn(f"• {label}: <b>확인 불가</b>", text)
         self.assertIn("현물 5분 기준점이 없어", text)
 

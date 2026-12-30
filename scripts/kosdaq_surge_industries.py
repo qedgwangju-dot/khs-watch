@@ -29,6 +29,7 @@ from market_investors import actor_label
 KST = ZoneInfo("Asia/Seoul")
 INVESTORS = {"개인": "0008", "외국인": "0017", "기관": "0018", "투신": "0003",
              "금융투자": "0001"}
+KOSPI_HISTORY_INVESTORS = {**INVESTORS, "연기금": "0006"}
 MAX_GAP_SEC = 30.0
 SOURCE = "LS UBM 통합 업종별투자자별매매현황"
 GUIDE_URL = "https://openapi.ls-sec.co.kr/apiservice?api_id=9a2800c3-9bf2-4d67-8d83-905074f06646"
@@ -148,9 +149,11 @@ def _native_history_context(block: dict[str, Any], records: list[dict[str, Any]]
         _retain_latest_history(latest, record, block["market"], day, now)
     block["observed_industries"] = len(latest)
     block["expected_industries"] = len(expected) if expected is not None else None
+    codes = KOSPI_HISTORY_INVESTORS if block["market"] == "KOSPI" else INVESTORS
     field, actor_code = {"개인": ("indmsamt", "indcode"), "외국인": ("formsamt", "forcode"),
                          "기관": ("sysmsamt", "syscode"), "투신": ("invmsamt", "invcode"),
-                         "금융투자": ("stomsamt", "stocode")}[block["investor"]]
+                         "금융투자": ("stomsamt", "stocode"),
+                         "연기금": ("monmsamt", "moncode")}[block["investor"]]
     block["source_amount_field"] = field
     block["ranking_basis"] = "positive end_" + field + " - start_" + field
     exclusions: dict[str, int] = defaultdict(int)
@@ -170,7 +173,7 @@ def _native_history_context(block: dict[str, Any], records: list[dict[str, Any]]
         if (snapshot.get("status") != "success" or snapshot.get("source_unit") not in (None, "UNVERIFIED")
                 or body.get("rsp_cd") not in (None, "00000", "0000")
                 or not isinstance(header, dict)
-                or str(header.get(actor_code) or "").zfill(4) != INVESTORS[block["investor"]]
+                or str(header.get(actor_code) or "").zfill(4) != codes[block["investor"]]
                 or header.get("ex_upcode") != "U" + code
                 or query.get("upcode") != code or query.get("exchgubun") != "U"
                 or query.get("bgubun") != "0"):
@@ -289,7 +292,8 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
     if market not in {"KOSPI", "KOSDAQ"}:
         return hold("업종 시장 구분 확인 불가")
     start, end = _number(start_ts), _number(end_ts)
-    if investor not in INVESTORS or start is None or end is None or not 300 <= end - start <= 330:
+    codes = KOSPI_HISTORY_INVESTORS if market == "KOSPI" else INVESTORS
+    if investor not in codes or start is None or end is None or not 300 <= end - start <= 330:
         return hold("같은 투자자의 유효한 5분 구간 없음")
     try:
         start_day = dt.datetime.fromtimestamp(start, KST).date()
@@ -355,7 +359,8 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
                     expected = {str(x.get("code")) for x in items if isinstance(x, dict)
                                 and _industry(str(x.get("code")), _display_name(x.get("name")), market)}
             continue
-        if row.get("investor") != investor:
+        # The KOSPI pension series is only sourced from dated t1621 rows.
+        if investor not in INVESTORS or row.get("investor") != investor:
             continue
         code = str(row.get("upcode") or "").strip()
         name = _display_name(row.get("industry"))
@@ -401,6 +406,8 @@ def industry_buy_context(start_ts: float, end_ts: float, investor: str,
         if invalid.get("malformed_json") or invalid.get("invalid_record") or invalid.get("invalid_history_header"):
             result["coverage_complete"] = False
         return result
+    if investor not in INVESTORS:
+        return hold("연기금 업종별 5분 원자료 확인 불가")
     block["source_tr"] = "UBM"
     block["observed_industries"] = len(grouped)
     block["expected_industries"] = len(expected) if expected is not None else None

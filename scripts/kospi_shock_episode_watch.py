@@ -75,7 +75,8 @@ SURGE_SINGLE_FUT_EOK = 1300.0
 KOSDAQ_SURGE_PREALERT_SPOT_EOK = 100.0
 KOSDAQ_SURGE_SINGLE_SPOT_EOK = 150.0
 KOSDAQ_SURGE_ACTORS = DISPLAY_ACTORS
-KOSPI_SURGE_ACTORS = DISPLAY_ACTORS
+KOSPI_SURGE_ACTORS = (*DISPLAY_ACTORS, "연기금")
+KOSPI_SPOT_ONLY_ACTORS = frozenset({"금융투자", "연기금"})
 KOSDAQ_URL = "https://m.stock.naver.com/domestic/index/KOSDAQ/total"
 KOSDAQ_NEWS_URL = "https://search.naver.com/search.naver?where=news&query=" + urllib.parse.quote("코스닥 급락")
 # 코스닥 가격/수급은 같은 기존 프로세스의 독립 상태로 관리하며 코스피 수급·파생과 합산하지 않는다.
@@ -360,7 +361,7 @@ def investor_current(token: str, market: str, upcode: str, exchgubun: str = "K",
     ex_upcode = str((d.get("t1602OutBlock") or {}).get("ex_upcode") or "").strip()
     if ex_upcode and not ex_upcode.endswith(upcode):
         raise ValueError("t1602 returned industry code conflicts with request")
-    return {"time": row.get("time"), "sample_ts": market_clock_epoch(row.get("time"), fetched_ts),
+    block = {"time": row.get("time"), "sample_ts": market_clock_epoch(row.get("time"), fetched_ts),
             "market": {"001": "KOSPI", "301": "KOSDAQ"}.get(upcode),
             "source_tr": "t1602", "request_market": market, "upcode": upcode,
             "exchgubun": exchgubun, "returned_ex_upcode": ex_upcode,
@@ -376,6 +377,18 @@ def investor_current(token: str, market: str, upcode: str, exchgubun: str = "K",
                 "금융투자": {"parent": "기관", "provider_label": "증권", "amount_field": "sv_01",
                     "verified": fnum(row.get("sv_01")) is not None,
                     "reason": None if fnum(row.get("sv_01")) is not None else "증권 원값sv_01 미제공"}}}
+    if (market, upcode, exchgubun) == ("1", "001", "U"):
+        block["gubun1"] = body["t1602InBlock"]["gubun1"]
+        block["jjcode_06"] = (d.get("t1602OutBlock") or {}).get("jjcode_06")
+        block["연기금"] = fnum(row.get("sv_06"))
+        verified = subgroup_value(block, "연기금") is not None
+        if not verified:
+            block["연기금"] = None
+        block["actor_quality"]["연기금"] = {
+            "parent": "기관", "provider_label": "기금", "amount_field": "sv_06",
+            "verified": verified, "reason": None if verified else "기금 원값 또는 통합 현물 구분 확인 불가",
+        }
+    return block
 
 
 def program_current(token: str, market: str = "KOSPI") -> dict[str, Any]:
@@ -602,11 +615,12 @@ def backfill_index_bars(token: str, max_rows: int = 500, upcode: str = "001") ->
 
 
 
-def _actor_delta(start: dict[str, Any] | None, end: dict[str, Any] | None) -> dict[str, float | None]:
+def _actor_delta(start: dict[str, Any] | None, end: dict[str, Any] | None,
+                 actors: tuple[str, ...] = DISPLAY_ACTORS) -> dict[str, float | None]:
     out: dict[str, float | None] = {}
-    for actor in DISPLAY_ACTORS:
-        a = subgroup_value(start, actor) if actor in {'투신', '금융투자'} else fnum((start or {}).get(actor))
-        b = subgroup_value(end, actor) if actor in {'투신', '금융투자'} else fnum((end or {}).get(actor))
+    for actor in actors:
+        a = fnum((start or {}).get(actor)) if actor in PRIMARY_ACTORS else subgroup_value(start, actor)
+        b = fnum((end or {}).get(actor)) if actor in PRIMARY_ACTORS else subgroup_value(end, actor)
         out[actor] = (b - a) if a is not None and b is not None else None
     return out
 
@@ -640,21 +654,24 @@ def fmt_raw(v: float | None) -> str:
 
 
 def flow_surge_investor_lines(spot_deltas: dict[str, float | None] | None,
-                             spot_window: tuple | list | None) -> list[str]:
-    """Show the five cash-market investors from one aligned five-minute pair."""
+                             spot_window: tuple | list | None, *, market: str) -> list[str]:
+    """Show cash-market investors from one aligned five-minute pair."""
     lines = ["<b>같은 5분 구간 현물 수급 · 주체별 순매수</b>"]
-    for actor, label in (("개인", "개인"), ("외국인", "외국인"),
-                         ("기관", "기관계"), ("금융투자", "금융투자(기관계 내)"),
-                         ("투신", "투신(기관계 내)")):
+    subgroups = ("금융투자", "투신", "연기금") if market == "KOSPI" else ("금융투자", "투신")
+    labels = [("개인", "개인"), ("외국인", "외국인"), ("기관", "기관계")]
+    labels.extend((actor, actor + "(기관계 내)") for actor in subgroups)
+    for actor, label in labels:
         value = fnum((spot_deltas or {}).get(actor)) if spot_window else None
         shown = fmt_eok(value) if value is not None else "확인 불가"
         lines.append(f"• {label}: <b>{shown}</b>")
     if not spot_window:
         lines.append("• 현물 5분 기준점이 없어 주체별 수급을 확인할 수 없습니다.")
     elif any(fnum((spot_deltas or {}).get(actor)) is None
-             for actor in ("개인", "외국인", "기관", "금융투자", "투신")):
+             for actor, _ in labels):
         lines.append("• 확인 불가 항목은 원값 또는 같은 구간 기준점이 부족합니다. 0으로 간주하지 않습니다.")
-    lines.append("• 금융투자·투신은 기관계 안의 하위 항목이며 기관계와 합산하지 않습니다.")
+    lines.append("• " + "·".join(subgroups) + "은 기관계 안의 하위 항목이며 기관계와 합산하지 않습니다.")
+    if market == "KOSPI":
+        lines.append("• 연기금은 LS증권 원자료의 기금 항목입니다.")
     return lines
 
 
@@ -808,7 +825,8 @@ def _flow_surge_channel_pair(
         "start_ts": start_ts, "end_ts": end_ts,
         "start": start, "end": end, "start_skew_sec": skew,
         "end_age_sec": now_ts - end_ts,
-        "deltas": _actor_delta(start, end),
+        "deltas": _actor_delta(start, end, KOSPI_SURGE_ACTORS
+                               if market == "KOSPI" and channel == "현물" else DISPLAY_ACTORS),
     }
 
 
@@ -905,9 +923,8 @@ def flow_surge_candidates(
     program = _flow_surge_program(rows, now_ts, session_open_ts)
     result = []
     for actor in KOSPI_SURGE_ACTORS:
-        # 금융투자 현물은 검증된 sv_01 항목이다. 별도 KOSPI 선물의
-        # 상품 범위와 금액 단위는 미확인이므로 이 주체에는 사용하지 않는다.
-        actor_fut = None if actor == "금융투자" else fut
+        # 금융투자와 연기금은 통합 현물 단독 기준만 적용한다.
+        actor_fut = None if actor in KOSPI_SPOT_ONLY_ACTORS else fut
         ds = fnum((spot or {}).get("deltas", {}).get(actor))
         df = fnum((actor_fut or {}).get("deltas", {}).get(actor))
         # 시작점과 종료점 모두 정렬된 두 구간만 동시 신호로 본다.
@@ -1857,10 +1874,14 @@ class Watch:
                 fields = ("time", "sample_ts", "received_ts", "market", "source_tr",
                           "request_market", "upcode", "exchgubun", "returned_ex_upcode",
                           "timestamp_basis", "source_row", "actor_quality")
+                actors = DISPLAY_ACTORS
+                if market == "KOSPI" and channel == "현물":
+                    actors = KOSPI_SURGE_ACTORS
+                    fields += ("gubun1", "jjcode_06")
                 event = {"market": market, "channel": channel,
                          "observed_ts": time.time(),
                          "source": {k: block.get(k) for k in fields},
-                         "actor_values": {actor: fnum(block.get(actor)) for actor in DISPLAY_ACTORS},
+                         "actor_values": {actor: fnum(block.get(actor)) for actor in actors},
                          "unit": "억원" if channel == "현물" else None,
                          "unit_scope": "spot" if channel == "현물" else "futures_unverified"}
                 print("market_flow_sample=" + json.dumps(event, ensure_ascii=False), flush=True)
@@ -2340,7 +2361,7 @@ class Watch:
             f"• 실제 수급 표본: {' / '.join(windows) if windows else '확인 불가'}",
             f"• {name} 현물(통합) <b>{fmt_eok(spot)}</b>",
         ]
-        lines.extend(flow_surge_investor_lines(spot_deltas, spot_window))
+        lines.extend(flow_surge_investor_lines(spot_deltas, spot_window, market=market))
         if fnum(spot) is not None and spot > 0 and spot_window:
             lines.extend(industry_context_lines(industries, actor, *spot_window, market=market))
         else:
@@ -2352,7 +2373,7 @@ class Watch:
         lines.extend(extra_lines or [])
         if actor == "금융투자":
             lines.extend(["• " + SUBGROUP_NOTE, "• " + FINANCIAL_NOTE])
-        else:
+        elif actor != "연기금":
             lines.append("• " + TRUST_NOTE)
         lines += [
             f"• 감지 기준: {html.escape(threshold)} · 두 차례 연속 확인",
@@ -2673,8 +2694,8 @@ class Watch:
         if cand.get("futures_window"):
             window = cand["futures_window"]
             windows.append(f"선물 {fmt_clock(window[0])}~{fmt_clock(window[1])}")
-        if cand["actor"] == "금융투자":
-            lines = ["• 금융투자 선물: 상품 범위·단위 확인 전으로 감지에 사용하지 않음"]
+        if cand["actor"] in KOSPI_SPOT_ONLY_ACTORS:
+            lines = [f"• {cand['actor']} 선물: 상품 범위·단위 확인 전으로 감지에 사용하지 않음"]
         else:
             lines = [f"• LS 선물 수급 원값 {fmt_raw(fut)} (상품 범위·단위 미확인; 현물 업종 순위와 분리)"]
         p = cand.get("program") or {}
@@ -2695,7 +2716,7 @@ class Watch:
                     change = pct(prior[1], now_price)
                     if change is not None:
                         lines.append(f"• 같은 구간 KOSPI {change:+.2f}% (가격 보조지표)")
-        threshold = (f"현물 {SURGE_SINGLE_SPOT_EOK:,.0f}억원 이상" if cand["actor"] == "금융투자" else
+        threshold = (f"현물 {SURGE_SINGLE_SPOT_EOK:,.0f}억원 이상" if cand["actor"] in KOSPI_SPOT_ONLY_ACTORS else
                      f"현물 {SURGE_SINGLE_SPOT_EOK:,.0f}억원 또는 LS 선물 원값 {SURGE_SINGLE_FUT_EOK:,.0f} 이상, "
                      f"또는 현물 {SURGE_COMBINED_SPOT_EOK:,.0f}억원·LS 선물 원값 {SURGE_COMBINED_FUT_EOK:,.0f} 동시 증가")
         return self._build_market_flow_surge_alert(
@@ -2775,6 +2796,7 @@ class Watch:
                 "market": "KOSPI", "actor": actor, "mode": cand["mode"],
                 "sample_ts": sample_ts, "message_id": msg_id,
                 "spot_5m_eok": cand["spot"], "futures_5m_raw": cand["futures"],
+                "spot_5m_by_investor_eok": cand.get("spot_deltas"),
                 "futures_unit_verified": False, "futures_scope_verified": False,
                 "confidence": ("현물 단독 신호" if cand["mode"] == "현물 중심" else
                                "잠정 · 선물 상품 범위·단위 미확인"),

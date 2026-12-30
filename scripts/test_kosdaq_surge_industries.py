@@ -478,6 +478,24 @@ class KOSPIIndustryTests(IndustryFixture, unittest.TestCase):
     def load(self, rows, actor="외국인", **kwargs):
         return super().load(rows, actor, market="KOSPI", **kwargs)
 
+    def test_pension_ranks_only_matching_kospi_fund_history(self):
+        snapshot = self.history()
+        body = snapshot["response"]
+        body["t1621OutBlock"]["moncode"] = "0006"
+        rows = body["t1621OutBlock1"]
+        rows[0]["monmsamt"], rows[1]["monmsamt"] = -20, -9
+        result = self.load([snapshot], "연기금")
+        self.assertEqual(result["source_amount_field"], "monmsamt")
+        self.assertEqual([item["delta_raw"] for item in result["top"]], [11])
+        self.assertFalse(result["unit_verified"])
+        text = "\n".join(industry_context_lines(result, "연기금", START, END, market="KOSPI"))
+        self.assertIn("연기금(기관 내) 업종 순매수 증가", text)
+        self.assertNotIn("억원", text)
+        self.assertFalse(super().load([snapshot], "연기금", market="KOSDAQ")["available"])
+        body["t1621OutBlock"]["moncode"] = "0001"
+        self.assertFalse(self.load([snapshot], "연기금")["available"])
+        self.assertFalse(self.load([], "연기금")["available"])
+
     @staticmethod
     def history(code="013", name="전기전자", before=500, after=530):
         row = native(code, name, before, after)
@@ -642,6 +660,17 @@ class MarketSurgeParityTests(IndustryFixture, unittest.TestCase):
                     # Market-specific thresholds/channels remain explicit extras.
                     common = [line for line in text.splitlines() if not any(key in line for key in
                               ("감지 기준:", "프로그램:", "LS 선물 수급 원값", "프로그램 교차검증:", "href="))]
+                    # Only the KOSPI spot table adds pension funds.
+                    if market == "KOSPI":
+                        self.assertEqual([line for line in common if "연기금" in line], [
+                            "• 연기금(기관계 내): <b>확인 불가</b>",
+                            "• 금융투자·투신·연기금은 기관계 안의 하위 항목이며 기관계와 합산하지 않습니다.",
+                            "• 연기금은 LS증권 원자료의 기금 항목입니다.",
+                        ])
+                        common = [line.replace("투신·연기금은", "투신은") for line in common
+                                  if not line.startswith("• 연기금")]
+                    else:
+                        self.assertNotIn("연기금", text)
                     normalized = "\n".join(common).replace("코스피", "시장").replace("코스닥", "시장")
                     normalized = normalized.replace("전기전자", "업종").replace("화학", "업종")
                     bodies.append(normalized)

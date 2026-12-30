@@ -17,7 +17,7 @@ LEADER_NOTE = "최다매도 비교는 외국인·기관·개인 기준이며 투
 
 
 def actor_label(actor: str) -> str:
-    return actor + "(기관 내)" if actor in {"투신", "금융투자"} else actor
+    return actor + "(기관 내)" if actor in {"투신", "금융투자", "연기금"} else actor
 
 
 def trust_value(block: dict | None) -> float | None:
@@ -34,9 +34,23 @@ def subgroup_value(block: dict | None, actor: str) -> float | None:
         except (ValueError, TypeError, OverflowError):
             return None
     block = block or {}
+    value = number(block.get(actor))
+    if actor == "연기금":
+        # Only integrated KOSPI spot amounts. Recheck both saved endpoints
+        # against the provider row, including after a worker handoff.
+        row = block.get("source_row")
+        code = block.get("jjcode_06")
+        code = "" if code is None else str(code).strip()
+        if (block.get("source_tr") != "t1602" or block.get("market") != "KOSPI"
+                or block.get("request_market") != "1" or block.get("upcode") != "001"
+                or block.get("exchgubun") != "U" or block.get("returned_ex_upcode") != "U001"
+                or block.get("gubun1") != "2" or block.get("unit") not in (None, "억원")
+                or (code and code.zfill(4) != "0006")
+                or not isinstance(row, dict) or value != number(row.get("sv_06"))):
+            return None
+        return value
     prefix, code, spot_field = {"투신": ("inv", "0003", "sv_03"),
                                 "금융투자": ("sto", "0001", "sv_01")}[actor]
-    value = number(block.get(actor))
     if block.get('source_tr') == 't8463':
         row = block.get('source_row') or {}
         volume = number(row.get(prefix + 'msvol'))
