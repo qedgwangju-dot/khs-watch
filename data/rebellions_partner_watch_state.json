@@ -280,7 +280,7 @@
       }
     },
     "81f3e6bd39ebf87e1a5a73451093e7ea": {
-      "status": "attempting",
+      "status": "confirmed",
       "keys": [
         "6b96568053367449b4417637"
       ],
@@ -288,7 +288,12 @@
       "created_at_kst": "2026-12-30T11:50:11+09:00",
       "attempt_owner": "52665975364:1",
       "attempted_at_kst": "2026-12-30T11:50:29+09:00",
-      "retry_not_before_kst": null
+      "retry_not_before_kst": null,
+      "receipt": {
+        "message_id": 849,
+        "run_id": "52665975364",
+        "confirmed_at_kst": "2026-12-30T11:50:31+09:00"
+      }
     }
   },
   "last_collection_outcome": "passed",
@@ -5525,8 +5530,13 @@
       "event_signature": null,
       "material_stage": 2,
       "first_seen_kst": "2026-12-30T11:50:11+09:00",
-      "pending_alert": true,
-      "delivery_status": "attempting"
+      "delivery_status": "confirmed",
+      "alerted": true,
+      "delivery_receipt": {
+        "message_id": 849,
+        "run_id": "52665975364",
+        "confirmed_at_kst": "2026-12-30T11:50:31+09:00"
+      }
     }
   }
 }
