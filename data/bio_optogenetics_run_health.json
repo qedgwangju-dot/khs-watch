@@ -1,6 +1,6 @@
 {
-  "run_id": "52646093259",
-  "started_at_kst": "2026-12-30T09:30:11+09:00",
+  "run_id": "52667067549",
+  "started_at_kst": "2026-12-30T11:59:05+09:00",
   "execution_status": "completed",
   "source_status": "partial",
   "delivery_status": "not_needed",
@@ -8,6 +8,6 @@
   "checkpoint_written": true,
   "last_complete_check_kst": "",
   "general_source_errors": 1,
-  "maplight_source_errors": 0,
-  "last_attempt_kst": "2026-12-30T09:30:20+09:00"
+  "maplight_source_errors": 1,
+  "last_attempt_kst": "2026-12-30T11:59:11+09:00"
 }
