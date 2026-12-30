@@ -10,9 +10,9 @@
   "deferred_report_events": 0,
   "ray_official_index_verified": true,
   "maplight_track_version": 3,
-  "maplight_last_successful_check_kst": "2026-12-29T20:23:06+09:00",
-  "maplight_health_ok": false,
-  "maplight_optogenetics_bridge_verified": false,
+  "maplight_last_successful_check_kst": "2026-12-30T09:30:20+09:00",
+  "maplight_health_ok": true,
+  "maplight_optogenetics_bridge_verified": true,
   "maplight_seen_milestone_keys": [
     "maplight|financing|pipe-150m",
     "maplight|ml004|iris-phase2-results",
@@ -21,7 +21,7 @@
     "maplight|nobel-optogenetics-bridge",
     "maplight|portfolio|discovery-paused"
   ],
-  "last_checked_kst": "2026-12-30T07:30:56+09:00",
+  "last_checked_kst": "2026-12-30T09:30:20+09:00",
   "nobel_2026_verified": true,
   "seen_event_keys": [
     "00ed4a9deda349c6d10d12e3",
@@ -225,38 +225,6 @@
     "last_modified_verified": false
   },
   "maplight_trial_snapshots": {
-    "NCT07459660": {
-      "brief_title": "An Open-Label Study of ML-007C-MA in Adults With Alzheimer's Disease Psychosis",
-      "overall_status": "ENROLLING_BY_INVITATION",
-      "phases": [
-        "PHASE2"
-      ],
-      "enrollment": 210,
-      "start_date": "2026-03-25",
-      "primary_completion": "2029-03",
-      "study_completion": "2029-03",
-      "last_update": "2026-11-12",
-      "conditions": [
-        "Psychosis Associated With Alzheimer's Disease"
-      ],
-      "locations": 11
-    },
-    "NCT05889273": {
-      "brief_title": "ML-004 Open-Label Extension Study in Adults and Adolescents With Autism Spectrum Disorders (ASD)",
-      "overall_status": "ACTIVE_NOT_RECRUITING",
-      "phases": [
-        "PHASE2"
-      ],
-      "enrollment": 120,
-      "start_date": "2023-06-01",
-      "primary_completion": "2027-11",
-      "study_completion": "2027-12",
-      "last_update": "2026-07-20",
-      "conditions": [
-        "Autism Spectrum Disorder"
-      ],
-      "locations": 21
-    },
     "NCT07038876": {
       "brief_title": "A Study to Assess the Efficacy and Safety of ML-007C-MA for the Treatment of Inpatient Adults With Schizophrenia",
       "overall_status": "COMPLETED",
@@ -289,6 +257,22 @@
       ],
       "locations": 45
     },
+    "NCT06887192": {
+      "brief_title": "A Study to Assess the Efficacy and Safety of ML-007C-MA for the Treatment of Alzheimer's Disease Psychosis",
+      "overall_status": "RECRUITING",
+      "phases": [
+        "PHASE2"
+      ],
+      "enrollment": 300,
+      "start_date": "2025-08-15",
+      "primary_completion": "2027-12",
+      "study_completion": "2027-12",
+      "last_update": "2026-11-12",
+      "conditions": [
+        "Psychosis Associated With Alzheimer's Disease"
+      ],
+      "locations": 69
+    },
     "NCT05081245": {
       "brief_title": "ML-004 in Adolescents and Adults With Autism Spectrum Disorders (ASD)",
       "overall_status": "COMPLETED",
@@ -305,21 +289,37 @@
       ],
       "locations": 29
     },
-    "NCT06887192": {
-      "brief_title": "A Study to Assess the Efficacy and Safety of ML-007C-MA for the Treatment of Alzheimer's Disease Psychosis",
-      "overall_status": "RECRUITING",
+    "NCT05889273": {
+      "brief_title": "ML-004 Open-Label Extension Study in Adults and Adolescents With Autism Spectrum Disorders (ASD)",
+      "overall_status": "ACTIVE_NOT_RECRUITING",
       "phases": [
         "PHASE2"
       ],
-      "enrollment": 300,
-      "start_date": "2025-08-15",
-      "primary_completion": "2027-12",
+      "enrollment": 120,
+      "start_date": "2023-06-01",
+      "primary_completion": "2027-11",
       "study_completion": "2027-12",
+      "last_update": "2026-07-20",
+      "conditions": [
+        "Autism Spectrum Disorder"
+      ],
+      "locations": 21
+    },
+    "NCT07459660": {
+      "brief_title": "An Open-Label Study of ML-007C-MA in Adults With Alzheimer's Disease Psychosis",
+      "overall_status": "ENROLLING_BY_INVITATION",
+      "phases": [
+        "PHASE2"
+      ],
+      "enrollment": 210,
+      "start_date": "2026-03-25",
+      "primary_completion": "2029-03",
+      "study_completion": "2029-03",
       "last_update": "2026-11-12",
       "conditions": [
         "Psychosis Associated With Alzheimer's Disease"
       ],
-      "locations": 69
+      "locations": 11
     }
   },
   "cns_trial_ids": [],
@@ -327,9 +327,7 @@
   "source_errors": [
     "Restore Vision 원문·날짜·사건 검증: ValueError / /en/news/3241674.html"
   ],
-  "maplight_source_errors": [
-    "MapLight 공식 RSS: MapLight RSS HTTP 403; official newsroom fallback: HTTPError status=403 retryable=false"
-  ],
+  "maplight_source_errors": [],
   "last_successful_delivery_kst": "2026-12-12T16:57:50+09:00",
   "telegram_message_ids": [
     458
