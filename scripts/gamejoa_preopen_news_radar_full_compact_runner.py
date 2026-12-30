@@ -3499,7 +3499,7 @@ def current_operating_update_core(title: str, body: str, published: str = "") ->
     rows = [r for r in rows if core_sentence_is_complete(r)]
     chosen = []
     if (re.search(r"공급|출하|생산", title) and re.search(r"\d+(?:\.\d+)?%", title)
-            and not re.search(r"전망|예상|목표", title)):
+            and not re.search(r"전망|예상|목표|매출|영업이익|순이익|실적|가이던스", title)):
         for i, row in enumerate(rows):
             if (re.search(r"(?:공급|출하|생산)량", row)
                     and re.search(r"분기|반기|이달|월간", row)
