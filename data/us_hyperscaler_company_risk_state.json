@@ -91,7 +91,7 @@
   "fx_source": "ER-API",
   "last_event_count": 3,
   "last_errors": [],
-  "updated_at_utc": "2026-12-30T00:44:27+00:00",
+  "updated_at_utc": "2026-12-30T01:03:52+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -454,12 +454,6 @@
         "source": "NJ.com on MSN",
         "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2c6ee49c51448aae1b450d8f85dbe8&url=https%3a%2f%2fwww.msn.com%2fen-us%2fnews%2fother%2fneighbors-said-the-noise-was-torture-now-nj-is-making-massive-data-center-pay-nearly-2m%2far-AA2k6RNZ&c=12296668348075860992&mkt=en-us",
         "published": "2026-12-23T07:26:07+00:00"
-      },
-      {
-        "title": "DataOne Agrees to Pay $1.94 Million and Remove 58 Generators at Vineland Data Center - NewsBreak: Local News & Alerts",
-        "source": "NewsBreak: Local News & Alerts",
-        "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
-        "published": "2026-12-23T00:44:28+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -517,22 +511,22 @@
         "published": "2026-12-29T04:26:00+00:00"
       },
       {
+        "title": "Running 62 gas generators without a permit costs New Jersey AI data center over $2 million",
+        "source": "Yahoo",
+        "link": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b345877aec64a3fbb7769a99c54b232&url=https%3a%2f%2fwww.yahoo.com%2fnews%2fus%2farticles%2frunning-62-gas-generators-without-042600465.html&c=1536331838805849372&mkt=en-us",
+        "published": "2026-12-28T15:59:00+00:00"
+      },
+      {
         "title": "Microsoft sued over AI data center’s alleged round-the-clock racket - Digg",
         "source": "Digg",
         "link": "https://news.google.com/rss/articles/CBMiREFVX3lxTE00QTJaalBMSjBBYmFJTGZBWDJ3X0x4RENaS2RSRlpuM2FydEFfY3NnbnlXd0d1amxTc1dCZGRNU3NVT3Uz?oc=5",
         "published": "2026-12-23T15:10:24+00:00"
-      },
-      {
-        "title": "DataOne Agrees to Pay $1.94 Million and Remove 58 Generators at Vineland Data Center - NewsBreak: Local News & Alerts",
-        "source": "NewsBreak: Local News & Alerts",
-        "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
-        "published": "2026-12-23T00:44:28+00:00"
       }
     ]
   },
-  "rss_rows_received": 15,
-  "rss_rows_retained": 14,
-  "rss_unpaired_rows": 14,
+  "rss_rows_received": 12,
+  "rss_rows_retained": 13,
+  "rss_unpaired_rows": 13,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
