@@ -2911,6 +2911,30 @@ def _distinct_rendered_event_summaries(items):
     return selected
 
 
+
+def _qualify_truce_discussion_tags(row):
+    """Separate a truce discussion headline from fighting mentioned as background."""
+    tags = list(row.get('tags') or [])
+    if '확전' not in tags or not {'종전·협상', '휴전·평화'}.intersection(tags):
+        return False
+    title = str(row.get('title_original') or '')
+    description = str(row.get('description') or '')
+    if re.search(r'\b(?:no|not|never|den(?:y|ies|ied)|reject\w*|refus\w*|'
+                 r'attack\w*|strik\w*|bombard\w*|missiles?|shell\w*|offensive)\b', title, re.I):
+        return False
+    if not re.search(r'\bdiscuss(?:ed|es|ing)?\b.{0,100}\b(?:truce|cease[- ]?fire)\b', title, re.I):
+        return False
+    if not re.search(r'\b(?:bombard(?:ed|ing)?|attacked|struck)\b.{0,90}'
+                     r'\b(?:ahead of|before|prior to)\b.{0,45}\b(?:truce|cease[- ]?fire)\b',
+                     description, re.I | re.S):
+        return False
+    if final_color(row) != 'green':
+        return False
+    # The discovery score may flag a separate background clause. The headline
+    # reports discussion of the truce; the label must not claim escalation.
+    row['tags'] = ['교전 배경 언급' if tag == '확전' else tag for tag in tags]
+    return True
+
 def build_alert(items, markets, now):
     state = watch.load_state()
     aliases, seen = _source_aliases(state), set(state.get('seen', []))
@@ -3002,6 +3026,8 @@ def build_alert(items, markets, now):
             row['tags'].append(_headline_event_label(row, kind))
             row['tags'] = list(dict.fromkeys(row['tags']))
             row['signals_ko'] = []
+    for row in visible:
+        _qualify_truce_discussion_tags(row)
     text = _build(visible, markets, now)
     lines = text.splitlines()
     positions = [i for i, line in enumerate(lines) if re.match(r'^[🔴🟢🟡]?\s*\[(?:신규|속보|후속)\]\s*<b>\d+\.', line)]
