@@ -1132,7 +1132,7 @@
         "nav_change_pct": 0.0,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-30T12:00:56+09:00",
+        "fetched_at_kst": "2026-12-31T07:33:54+09:00",
         "flow_usd": 48672000.0
       }
     ],
@@ -2278,11 +2278,11 @@
         "shares_date": "2026-12-29",
         "nav": 90.5,
         "shares": 493600000.0,
-        "sec_yield": 4.86,
+        "sec_yield": 4.87,
         "nav_change_pct": -0.21,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-30T12:00:56+09:00",
+        "fetched_at_kst": "2026-12-31T07:33:54+09:00",
         "flow_usd": 9050000.0
       }
     ],
@@ -3428,11 +3428,11 @@
         "shares_date": "2026-12-29",
         "nav": 79.42,
         "shares": 657700000.0,
-        "sec_yield": 5.39,
+        "sec_yield": 5.4,
         "nav_change_pct": -0.32,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
-        "fetched_at_kst": "2026-12-30T12:00:57+09:00",
+        "fetched_at_kst": "2026-12-31T07:33:55+09:00",
         "flow_usd": 39710000.0
       }
     ],
@@ -4639,9 +4639,9 @@
         "nav_change_pct": -0.16,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-30T12:00:57+09:00",
-        "oas_bps": 97.54,
-        "oas_date": "2026-12-28",
+        "fetched_at_kst": "2026-12-31T07:33:56+09:00",
+        "oas_bps": 97.23,
+        "oas_date": "2026-12-29",
         "flow_usd": -41080000.0
       }
     ],
@@ -5848,9 +5848,9 @@
         "nav_change_pct": -0.02,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
-        "fetched_at_kst": "2026-12-30T12:00:58+09:00",
-        "oas_bps": 292.86,
-        "oas_date": "2026-12-28",
+        "fetched_at_kst": "2026-12-31T07:33:57+09:00",
+        "oas_bps": 291.55,
+        "oas_date": "2026-12-29",
         "flow_usd": 296985000.0
       }
     ]
@@ -5881,11 +5881,11 @@
     "daily_delivery_date_kst": "2026-12-30"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-28",
-    "at_kst": "2026-12-28T07:08:02+09:00",
+    "date_kst": "2026-12-31",
+    "at_kst": "2026-12-31T07:33:58+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      875
+      888
     ],
     "reason": "official_source_date_or_field_validation_withheld"
   }
