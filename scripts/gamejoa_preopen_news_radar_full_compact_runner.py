@@ -3467,9 +3467,27 @@ def facility_timetable_core(title: str, body: str) -> str:
     grant = re.search(r"(1[0-2]|[1-9])월[^.]{0,220}?총\s*([\d억만천,]+원)\s*규모의\s*정부\s*연구개발\s*지원금을\s*확보", body)
     paid = re.search(r"(\d{1,2})일\s*([\d억만천,]+원)\s*규모의\s*CB\s*납입을\s*마무리", body)
     if grant and paid:
-        core += (f" {grant[1]}월 정부 연구개발 지원금 {grant[2]}를 확보했고, "
+        core += (f" {grant[1]}월 정부 연구개발 지원금 {grant[2]}을 확보했고, "
                  f"{paid[1]}일 전환사채(CB) {paid[2]} 납입을 마무리했다.")
     return core if core_sentence_is_complete(core) else ""
+
+
+def takeover_board_vote_core(title: str, body: str) -> str:
+    if not re.search(r"주인|경영권|이사회|이사진|인수|매각", title):
+        return ""
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    for i, row in enumerate(rows[:6]):
+        vote = re.search(r"([가-힣A-Za-z0-9]{2,30})(?:은|는)\s*\d+일\s*임시주주총회를\s*열고\s*"
+                         r"신임\s*이사\s*\d+명을\s*선임했다", row)
+        if not vote or vote[1] not in title:
+            continue
+        condition = next((r for r in rows[i + 1:i + 3] if "선임 효력" in r
+                          and re.search(r"매각.*완료되면.*발생", r)), "")
+        payment = next((r for r in rows if re.search(r"잔금\s*[\d,]+억원의\s*지급이\s*이날\s*예정", r)), "")
+        core = " ".join(normalized_article_sentence(r) for r in (row, condition, payment))
+        if condition and payment and core_sentence_is_complete(core):
+            return core
+    return ""
 
 
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
@@ -3478,6 +3496,8 @@ def source_headline_event_fact(title: str, body: str, published: str = "") -> st
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if vote := takeover_board_vote_core(title, source):
+        return vote
     if facility := facility_timetable_core(title, source):
         return facility
     if retail := retail_sales_release_core(title, source, published):
@@ -6964,6 +6984,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if vote := takeover_board_vote_core(title, source):
+        return vote
     if facility := facility_timetable_core(title, source):
         return facility
     if retail := retail_sales_release_core(title, source, published):

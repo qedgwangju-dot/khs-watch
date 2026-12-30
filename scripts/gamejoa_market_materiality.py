@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 227
+VERSION = 228
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -8116,9 +8116,14 @@ def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
                          r"공급계약|수주|배당|자사주|상장|회생|증자", title)):
         return {}
     source = " ".join(source_reported_body(body).split())
-    release = re.search(r"산업통상(?:자원)?부(?:가|는)\s*(\d{1,2})일.{0,130}?발표", source)
-    period = re.search(r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*주요\s*유통업체\s*매출\s*동향", source)
-    if not release or not period or not re.search(r"전년\s*동월", source):
+    agency = r"산업통상(?:자원)?부"
+    release = (re.search(agency + r"(?:가|는)\s*(\d{1,2})일.{0,130}?발표", source)
+               or re.search(r"(\d{1,2})일\s*" + agency + r"에\s*따르면", source)
+               or re.search(agency + r"에\s*따르면\s*(\d{1,2})일", source))
+    period = re.search(r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*(?:국내\s*)?주요\s*"
+                       r"(?:\d+개\s*)?유통업체\s*매출", source)
+    yoy = r"(?:전년\s*동월|(?:작년|지난해)\s*같은\s*달)\s*(?:대비|보다)\s*"
+    if not release or not period or not re.search(yoy, source):
         return {}
     day = recent_source_dateline(published, release[1])
     if not day:
@@ -8132,8 +8137,10 @@ def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
                             if re.search(r"업태별|감소|하락|역성장|부진|증가|성장", row)
                             and not re.search(r"비중|점유율", row)
                             if (match := re.search(label + r"\s*\((-?\d+(?:\.\d+)?)%\)", row))), None)
-        move = re.search(label + r"\s*(?:유통업체|매출)(?:은|는|이)?\s*"
-                         r"(?:전년\s*동월\s*(?:대비|보다)\s*)?(\d+(?:\.\d+)?)%\s*"
+        subject = (r"(?:전체(?:\s*유통업체)?|유통업체)\s*매출" if key == "total"
+                   else label + r"\s*(?:유통업체|매출)?")
+        move = re.search(subject + r"(?:은|는|이|에서)?\s*(?:" + yoy + r")?"
+                         r"(\d+(?:\.\d+)?)%\s*(?:나\s*)?"
                          r"(증가|감소|늘|줄|성장)", source)
         if move:
             rates[key] = str((Decimal(move[1]) * (-1 if move[2] in ("감소", "줄") else 1)).normalize())
@@ -8145,6 +8152,33 @@ def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
     year = int(period[1]) if period[1] else day.year - (month > day.month)
     return dict(agency="motie", day=day.isoformat(), period=f"{year:04d}-{month:02d}",
                 stage="monthly_retail_sales_release", yoy=rates)
+
+
+def takeover_board_vote_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"주인|경영권|이사회|이사진|인수|매각", title)
+            or re.search(r"정정|취소|부결|철회", title)):
+        return {}
+    source = source_reported_body(body)
+    action = re.search(r"([가-힣A-Za-z0-9]{2,30})(?:은|는)\s*(\d{1,2})일[^.!?]{0,60}"
+                       r"임시\s*주주총회를\s*열고\s*([^.!?]{1,150})", source)
+    if not action or action[1] not in title or not re.search(r"선임했다|안건을\s*통과시켰다", action[3]):
+        return {}
+    day = recent_source_dateline(published, action[2])
+    total = re.search(r"신임\s*이사\s*(\d+)명", action[3])
+    inside = re.search(r"사내이사\s*(\d+)(?:명|인)", action[3])
+    outside = re.search(r"사외이사\s*(\d+)(?:명|인)", action[3])
+    count = int(total[1]) if total else int(inside[1]) + int(outside[1]) if inside and outside else 0
+    deal = re.search(r"보유(?:한)?\s*[^.!?]{0,30}?지분\s*전량\((\d+(?:\.\d+)?)%\)(?:을|를)\s*"
+                     r"([가-힣A-Za-z0-9]{2,30})에\s*([\d천백십억만,]+원)에\s*매각하는\s*계약을\s*체결", source)
+    pending = re.search(r"(?:선임\s*효력.{0,80}매각.*완료되면|잔금\s*지급과\s*지분\s*이전\s*절차가\s*끝나면)", source)
+    if not day or not count or not deal or not pending:
+        return {}
+    amount = korean_amount_value(deal[3][:-1])
+    if not amount:
+        return {}
+    return dict(issuer=action[1], day=day.isoformat(), directors=count, buyer=deal[2],
+                seller_stake_pct=str(Decimal(deal[1]).normalize()), consideration_won=amount,
+                stage="board_vote_pending_acquisition_close")
 
 
 def source_event_identity(alert: dict) -> str:
@@ -8161,6 +8195,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("takeover_board_vote", takeover_board_vote_terms(title, body, published)),
             ("monthly_retail_sales", retail_sales_release_terms(title, body, published)),
             ("monthly_industrial_activity", industrial_activity_release_terms(title, body, published)),
             ("reported_port_casualties", port_casualty_claim_terms(title, body, published)),
