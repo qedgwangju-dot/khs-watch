@@ -2326,6 +2326,22 @@ class LiveQuality(unittest.TestCase):
                 self.assertNotEqual(identity, m.source_event_identity(dict(b, source_body=source.replace("2.1%", "2.2%"))))
         self.assertFalse(m.retail_sales_release_terms(title, reported.replace("산업통상부", "민간업체"), a["published"]))
 
+    def test_same_takeover_vote_across_buyer_and_new_owner_angles(self):
+        deal = "최대주주는 보유 지분 전량(39.33%)을 베타인수에 9200억원에 매각하는 계약을 체결했다."
+        a = ("알파게임은 30일 임시 주주총회를 열고 사내이사 4인 및 감사위원을 맡는 사외이사 2인을 "
+             "신규 선임하고 정관상 이사 수 상한을 없애는 안건을 통과시켰다. " + deal +
+             " 베타인수는 이날로 예정된 매각대금 잔금 지급과 지분 이전 절차가 끝나면 최대주주가 된다.")
+        b = ("알파게임은 30일 임시주주총회를 열고 신임 이사 6명을 선임했다. "
+             "이들의 선임 효력은 보유 지분 매각이 완료되면 발생한다. " + deal.replace("9200", "9천200"))
+        first = dict(item(("알파게임, 외국 컨소시엄에 인수 완료", a)), published="2026-12-30T09:00+09:00")
+        other = dict(item(("알파게임 주인, 외국자본으로 바뀐다", b)), published="2026-12-30T11:30+09:00")
+        identity = m.source_event_identity(first)
+        self.assertTrue(identity.startswith("source_event:v2:takeover_board_vote:"))
+        self.assertEqual(identity, m.source_event_identity(other))
+        for old, new in (("6명", "7명"), ("30일", "29일"), ("9천200", "9천300"), ("베타인수", "감마인수")):
+            self.assertNotEqual(identity, m.source_event_identity(dict(other, source_body=b.replace(old, new))))
+        self.assertFalse(m.takeover_board_vote_terms(other["news"], b.replace("선임했다", "선임할 예정이다"), other["published"]))
+
     def test_takeover_board_vote_summary_preserves_pending_closing_condition(self):
         title = "알파게임 주인, 외국자본으로 바뀐다"
         vote = "알파게임은 30일 임시주주총회를 열고 신임 이사 6명을 선임했다."

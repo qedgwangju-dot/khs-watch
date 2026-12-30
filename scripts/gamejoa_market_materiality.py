@@ -8154,6 +8154,33 @@ def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
                 stage="monthly_retail_sales_release", yoy=rates)
 
 
+def takeover_board_vote_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"주인|경영권|이사회|이사진|인수|매각", title)
+            or re.search(r"정정|취소|부결|철회", title)):
+        return {}
+    source = source_reported_body(body)
+    action = re.search(r"([가-힣A-Za-z0-9]{2,30})(?:은|는)\s*(\d{1,2})일[^.!?]{0,60}"
+                       r"임시\s*주주총회를\s*열고\s*([^.!?]{1,150})", source)
+    if not action or action[1] not in title or not re.search(r"선임했다|안건을\s*통과시켰다", action[3]):
+        return {}
+    day = recent_source_dateline(published, action[2])
+    total = re.search(r"신임\s*이사\s*(\d+)명", action[3])
+    inside = re.search(r"사내이사\s*(\d+)(?:명|인)", action[3])
+    outside = re.search(r"사외이사\s*(\d+)(?:명|인)", action[3])
+    count = int(total[1]) if total else int(inside[1]) + int(outside[1]) if inside and outside else 0
+    deal = re.search(r"보유(?:한)?\s*[^.!?]{0,30}?지분\s*전량\((\d+(?:\.\d+)?)%\)(?:을|를)\s*"
+                     r"([가-힣A-Za-z0-9]{2,30})에\s*([\d천백십억만,]+원)에\s*매각하는\s*계약을\s*체결", source)
+    pending = re.search(r"(?:선임\s*효력.{0,80}매각.*완료되면|잔금\s*지급과\s*지분\s*이전\s*절차가\s*끝나면)", source)
+    if not day or not count or not deal or not pending:
+        return {}
+    amount = korean_amount_value(deal[3][:-1])
+    if not amount:
+        return {}
+    return dict(issuer=action[1], day=day.isoformat(), directors=count, buyer=deal[2],
+                seller_stake_pct=str(Decimal(deal[1]).normalize()), consideration_won=amount,
+                stage="board_vote_pending_acquisition_close")
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -8168,6 +8195,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("takeover_board_vote", takeover_board_vote_terms(title, body, published)),
             ("monthly_retail_sales", retail_sales_release_terms(title, body, published)),
             ("monthly_industrial_activity", industrial_activity_release_terms(title, body, published)),
             ("reported_port_casualties", port_casualty_claim_terms(title, body, published)),
