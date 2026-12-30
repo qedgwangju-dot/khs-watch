@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-30T01:16:15.070084+00:00",
+  "updated_at": "2026-12-30T01:16:17.492356+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -704,6 +704,45 @@
           "sic_matches": 10,
           "sic_errors": 0
         }
+      },
+      "Duquesne Family Office|0001536411|2026-09-30|51f277d064e75948e13a1e2d|20261230-industry-v2|1": {
+        "message_id": 194,
+        "recipient_fingerprint": "46ff1e104ec2e07b",
+        "confirmed_at": "2026-12-30T01:16:17.492266+00:00",
+        "pages": 2,
+        "audit": {
+          "rows": 102,
+          "classified": 102,
+          "unclassified": 0,
+          "changes": 89,
+          "ambiguities": 0,
+          "groups": 30,
+          "up": 32,
+          "down": 57,
+          "options": [
+            9,
+            5
+          ],
+          "other": [
+            0,
+            0
+          ],
+          "sic_matches": 0,
+          "sic_errors": 0,
+          "corporate_actions": [
+            {
+              "issuer": "Wave Life Sciences",
+              "old_cusip": "Y95308105",
+              "new_cusip": "94352A104",
+              "ratio": "1:1",
+              "effective": "2026-08-10",
+              "source": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-560"
+            }
+          ],
+          "unresolved_sample": [],
+          "unclassified_sample": []
+        },
+        "body_sha256": "ab644b4e2906f8e7cd847dd5de2b1a846c1bf4f0837d6981699b8c96ab901e28"
       }
     },
     "attempts": {
@@ -749,9 +788,5 @@
         }
       }
     }
-  },
-  "pending_13f_industry_overview": {
-    "key": "Duquesne Family Office|0001536411|2026-09-30|51f277d064e75948e13a1e2d|20261230-industry-v2|1",
-    "reserved_at": "2026-12-30T01:16:15.070012+00:00"
   }
 }
