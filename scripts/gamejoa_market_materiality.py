@@ -11036,7 +11036,8 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if noise := annual_recap_noise_reason(title, body):
         result.update(disposition="exclude", priority=0, reason=noise)
         return result
-    if re.search(r"산단|산업단지|시설\s*용지", title):
+    if (re.search(r"산단|산업단지|시설\s*용지", title)
+            and not re.search(r"취소|철회|해지|해제|무산|부인|정정", title)):
         rows = source_sentences(body[:1800])
         contract = next((r for r in rows if re.search(r"(?:용지|부지)\s*매매계약을\s*체결했다고\s*(?:\d+일\s*)?밝혔다", r)
                          and re.search(r"기업|소재|반도체|배터리|이차전지|제조", r)), "")

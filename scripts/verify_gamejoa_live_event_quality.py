@@ -4427,6 +4427,7 @@ class CurrentOperatingQuality(unittest.TestCase):
         self.assertIn("개발 단계", core)
         self.assertNotIn("7850", core)
         self.assertEqual(q.source_core_fact_errors({**a, "telegram_core_fact": core}), [])
+        self.assertFalse(q.current_operating_update_core(title + " 검증 실패", body, NOW.isoformat()))
 
 
 if __name__ == "__main__":

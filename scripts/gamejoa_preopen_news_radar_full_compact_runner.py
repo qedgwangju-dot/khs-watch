@@ -3492,6 +3492,8 @@ def takeover_board_vote_core(title: str, body: str) -> str:
 
 def current_operating_update_core(title: str, body: str, published: str = "") -> str:
     """Keep the current headline action ahead of historical numbers and PR quotes."""
+    if re.search(r"취소|철회|해지|해제|무산|실패|부인|정정", title):
+        return ""
     source = market_materiality.source_reported_body(article_summary_body(body))
     rows = [normalized_article_sentence(r) for r in market_materiality.source_sentences(source)]
     rows = [r for r in rows if core_sentence_is_complete(r)]
