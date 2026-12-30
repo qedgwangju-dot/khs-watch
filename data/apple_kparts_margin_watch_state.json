@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-30T19:40:33+09:00",
+  "updated_at_kst": "2026-12-31T03:05:51+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -138,6 +138,7 @@
     "79b21c7aa8226ee44cbebc1b",
     "7a97bdba8724a92a4c8d3b37",
     "7aa99fac531b68530ccf03e2",
+    "7ad5f23ef3c0f72405e0053c",
     "7b3fbd299b22185b1a954c05",
     "818bd84a305e4a6dd9955187",
     "81ac3521994eb19904bd4c19",
@@ -273,8 +274,8 @@
   ],
   "last_fx_bucket": "orange",
   "last_fx": {
-    "latest_rate": 1331.27,
-    "latest_date": "2026-12-29",
+    "latest_rate": 1333.4,
+    "latest_date": "2026-12-30",
     "latest_source": "ECB/Frankfurter",
     "latest_status": "verified",
     "average_status": "verified",
@@ -283,7 +284,7 @@
     "qoq_pct": -5.71,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-30 · 차이 0.01% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-30 · 차이 0.15% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
@@ -349,8 +350,8 @@
     "latest_error": null
   },
   "last_verified_fx": {
-    "latest_rate": 1331.27,
-    "latest_date": "2026-12-29",
+    "latest_rate": 1333.4,
+    "latest_date": "2026-12-30",
     "latest_source": "ECB/Frankfurter",
     "latest_status": "verified",
     "average_status": "verified",
@@ -359,7 +360,7 @@
     "qoq_pct": -5.71,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-30 · 차이 0.01% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-30 · 차이 0.15% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
